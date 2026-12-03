@@ -2,8 +2,20 @@ import { Schema } from 'effect'
 
 const NonNegativeInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 
-export const MediaKind = Schema.Literals(['video', 'image'])
+const Unit = Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 1 }))
+
+export const MediaKind = Schema.Literals(['video', 'image', 'audio'])
 export type MediaKind = typeof MediaKind.Type
+
+export const FilterKind = Schema.Literals([
+  'mono',
+  'sepia',
+  'vivid',
+  'warm',
+  'cool',
+  'fade',
+])
+export type FilterKind = typeof FilterKind.Type
 
 export const Asset = Schema.Struct({
   id: Schema.String,
@@ -20,8 +32,33 @@ export const Clip = Schema.Struct({
   assetId: Schema.String,
   inUs: NonNegativeInt,
   outUs: NonNegativeInt,
+  volume: Unit,
+  filter: Schema.NullOr(FilterKind),
 })
 export type Clip = typeof Clip.Type
+
+export const TextOverlay = Schema.Struct({
+  id: Schema.String,
+  text: Schema.String,
+  startUs: NonNegativeInt,
+  endUs: NonNegativeInt,
+  x: Unit,
+  y: Unit,
+  size: Unit,
+  color: Schema.String.check(Schema.isPattern(/^#[0-9a-f]{6}$/i)),
+  background: Schema.Boolean,
+})
+export type TextOverlay = typeof TextOverlay.Type
+
+export const AudioClip = Schema.Struct({
+  id: Schema.String,
+  assetId: Schema.String,
+  startUs: NonNegativeInt,
+  inUs: NonNegativeInt,
+  outUs: NonNegativeInt,
+  volume: Unit,
+})
+export type AudioClip = typeof AudioClip.Type
 
 const PositiveInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))
 
@@ -32,7 +69,7 @@ export const Canvas = Schema.Struct({
 })
 export type Canvas = typeof Canvas.Type
 
-export const PROJECT_VERSION = 1
+export const PROJECT_VERSION = 2
 
 export const Project = Schema.Struct({
   version: Schema.Literal(PROJECT_VERSION),
@@ -43,6 +80,8 @@ export const Project = Schema.Struct({
   canvas: Canvas,
   assets: Schema.Record(Schema.String, Asset),
   clips: Schema.Array(Clip),
+  texts: Schema.Array(TextOverlay),
+  audioClips: Schema.Array(AudioClip),
 })
 export type Project = typeof Project.Type
 
@@ -53,7 +92,7 @@ export const createProject = (input: {
   name: string
   now: number
 }): Project => ({
-  version: 1,
+  version: PROJECT_VERSION,
   id: input.id,
   name: input.name,
   createdAt: input.now,
@@ -61,6 +100,8 @@ export const createProject = (input: {
   canvas: DEFAULT_CANVAS,
   assets: {},
   clips: [],
+  texts: [],
+  audioClips: [],
 })
 
 export const canvasFor = (asset: Asset, fps = DEFAULT_CANVAS.fps): Canvas => {

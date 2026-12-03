@@ -1,4 +1,4 @@
-import { type Asset, createProject } from './project.ts'
+import { type Asset, createProject, type TextOverlay } from './project.ts'
 import { insertClips } from './timeline.ts'
 
 export const videoAsset = (id: string, durationUs: number): Asset => ({
@@ -17,6 +17,31 @@ export const imageAsset = (id: string): Asset => ({
   durationUs: 0,
   width: 1080,
   height: 1920,
+})
+
+export const audioAsset = (id: string, durationUs: number): Asset => ({
+  id,
+  uri: `file:///media/${id}.m4a`,
+  kind: 'audio',
+  durationUs,
+  width: 0,
+  height: 0,
+})
+
+export const textOverlay = (
+  id: string,
+  startUs: number,
+  endUs: number
+): TextOverlay => ({
+  id,
+  text: id,
+  startUs,
+  endUs,
+  x: 0.5,
+  y: 0.5,
+  size: 0.06,
+  color: '#ffffff',
+  background: false,
 })
 
 export const projectWith = (...assets: Asset[]) =>

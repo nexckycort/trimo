@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { projectWith, videoAsset } from './fixtures.test-support.ts'
+import {
+  projectWith,
+  textOverlay,
+  videoAsset,
+} from './fixtures.test-support.ts'
 import { decodeProject, encodeProject } from './project-file.ts'
 
 describe('project files', () => {
@@ -32,5 +36,64 @@ describe('project files', () => {
       clips: [{ ...negative.clips[0], inUs: -5 }],
     })
     expect(decodeProject(json)._tag).toBe('Corrupt')
+  })
+
+  test('a version 1 file migrates without losing its clips', async () => {
+    const json = await Bun.file(
+      new URL(
+        '../fixtures/projects/v1/two-clips-and-a-photo.json',
+        import.meta.url
+      )
+    ).text()
+
+    const decoded = decodeProject(json)
+
+    expect(decoded._tag).toBe('Ok')
+    if (decoded._tag !== 'Ok') return
+    expect(decoded.migratedFrom).toBe(1)
+    expect(decoded.project.version).toBe(2)
+    expect(decoded.project.texts).toEqual([])
+    expect(decoded.project.audioClips).toEqual([])
+    expect(decoded.project.clips).toEqual([
+      {
+        id: 'c1',
+        assetId: 'a1',
+        inUs: 0,
+        outUs: 5_000_000,
+        volume: 1,
+        filter: null,
+      },
+      {
+        id: 'c3',
+        assetId: 'a1',
+        inUs: 5_000_000,
+        outUs: 12_480_000,
+        volume: 1,
+        filter: null,
+      },
+      {
+        id: 'c2',
+        assetId: 'a2',
+        inUs: 0,
+        outUs: 3_000_000,
+        volume: 1,
+        filter: null,
+      },
+    ])
+  })
+
+  test('text colors and volumes are validated', () => {
+    const project = projectWith(videoAsset('a', 1_000_000))
+    const loud = JSON.stringify({
+      ...project,
+      clips: [{ ...project.clips[0], volume: 2 }],
+    })
+    const badColor = JSON.stringify({
+      ...project,
+      texts: [{ ...textOverlay('t', 0, 1), color: 'red' }],
+    })
+
+    expect(decodeProject(loud)._tag).toBe('Corrupt')
+    expect(decodeProject(badColor)._tag).toBe('Corrupt')
   })
 })

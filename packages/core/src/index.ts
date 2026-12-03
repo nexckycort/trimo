@@ -1,13 +1,16 @@
 export {
   Asset,
+  AudioClip,
   Canvas,
   canvasFor,
   Clip,
   createProject,
   DEFAULT_CANVAS,
+  FilterKind,
   MediaKind,
   Project,
   PROJECT_VERSION,
+  TextOverlay,
 } from './project.ts'
 export {
   type DecodedProject,
@@ -41,7 +44,9 @@ export {
 } from './history.ts'
 export {
   ENGINE_SCHEMA_VERSION,
+  type EngineAudio,
   type EngineSegment,
+  type EngineText,
   type EngineTimeline,
   toEngineTimeline,
 } from './engine.ts'
