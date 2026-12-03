@@ -1,0 +1,147 @@
+---
+import Icon from './Icon.astro'
+
+const projects = [
+  { name: 'Viaje a la costa', meta: '4 clips · Hace 2 h', time: '0:18', cover: 'dusk' },
+  { name: 'Cumple de Sofi', meta: '7 clips · Ayer', time: '0:42', cover: 'warm' },
+  { name: 'Mañana en el lago', meta: '3 clips · Hace 3 días', time: '0:25', cover: 'lake' },
+  { name: 'Ciudad de noche', meta: '5 clips · Hace 5 días', time: '1:04', cover: 'night' },
+]
+---
+
+<div class='home'>
+  <div class='top'>
+    <span class='heading'>Trimo</span>
+    <Icon name='info' />
+  </div>
+  <div class='grid'>
+    {
+      projects.map((project) => (
+        <div class='card'>
+          <span class:list={['cover', project.cover]}>
+            <span class='badge'>{project.time}</span>
+          </span>
+          <span class='name'>{project.name}</span>
+          <span class='meta'>{project.meta}</span>
+        </div>
+      ))
+    }
+  </div>
+  <span class='new'><Icon name='add' />Nuevo proyecto</span>
+</div>
+
+<style>
+  .home {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0 5cqw;
+    overflow: hidden;
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 3cqw 0 4cqw;
+  }
+
+  .heading {
+    font-size: 7cqw;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .top :global(svg) {
+    width: 5.5cqw;
+    height: 5.5cqw;
+    color: #9a9aae;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4cqw 3cqw;
+  }
+
+  .card {
+    display: grid;
+    gap: 1cqw;
+  }
+
+  .cover {
+    position: relative;
+    aspect-ratio: 9 / 16;
+    margin-bottom: 1cqw;
+    border-radius: 3cqw;
+    background: var(--app-surface);
+  }
+
+  .dusk {
+    background:
+      radial-gradient(circle at 62% 46%, #fff1d6 0 5%, transparent 12%),
+      linear-gradient(180deg, #1f2252, #6a4c98 32%, #e9806b 48%, #ffc98f 52%, #3a3473 56%, #0d0d22);
+  }
+
+  .warm {
+    background:
+      radial-gradient(circle at 30% 30%, #ffe6b0 0 4%, transparent 20%),
+      radial-gradient(circle at 70% 60%, #ff9f7a 0 6%, transparent 24%),
+      linear-gradient(180deg, #3b2030, #8a3f4f 45%, #2b1622);
+  }
+
+  .lake {
+    background: linear-gradient(180deg, #7fb6e0, #d4ebf2 46%, #6c9a83 48%, #2c5245 75%, #1b3029);
+  }
+
+  .night {
+    background:
+      linear-gradient(90deg, transparent 0 20%, #f2b45a 20% 23%, transparent 23% 55%, #8fb0ff 55% 57%, transparent 57%) 0 58% / 100% 3% no-repeat,
+      linear-gradient(180deg, #0d1030, #2a2560 55%, #15142a 58%);
+  }
+
+  .badge {
+    position: absolute;
+    right: 2cqw;
+    bottom: 2cqw;
+    padding: 0.6cqw 1.6cqw;
+    border-radius: 1.4cqw;
+    background: rgb(0 0 0 / 0.6);
+    font-size: 2.6cqw;
+    font-weight: 600;
+  }
+
+  .name {
+    font-size: 3.4cqw;
+    font-weight: 600;
+  }
+
+  .meta {
+    color: #9a9aae;
+    font-size: 2.8cqw;
+  }
+
+  .new {
+    position: absolute;
+    bottom: 3cqw;
+    left: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 1.6cqw;
+    padding: 3.4cqw 5.5cqw;
+    border-radius: 99px;
+    background: var(--app-primary);
+    box-shadow: 0 3cqw 8cqw rgb(0 0 0 / 0.6);
+    font-size: 3.5cqw;
+    font-weight: 600;
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+
+  .new :global(svg) {
+    width: 4.5cqw;
+    height: 4.5cqw;
+  }
+</style>

@@ -1,0 +1,188 @@
+---
+interface Props {
+  src?: string
+  width?: number
+  height?: number
+  alt?: string
+  bare?: boolean
+  eager?: boolean
+  class?: string
+}
+
+const props = Astro.props
+const chrome = !props.src && !props.bare
+---
+
+<div
+  class:list={['phone', props.class]}
+  style={props.src ? `--ratio: ${props.width} / ${props.height}` : undefined}
+>
+  <div class='body'>
+    <div class='screen'>
+      {
+        props.src ? (
+          <img
+            src={props.src}
+            width={props.width}
+            height={props.height}
+            alt={props.alt ?? ''}
+            loading={props.eager ? 'eager' : 'lazy'}
+            decoding='async'
+          />
+        ) : (
+          <div class='mock' aria-hidden='true'>
+            {chrome && (
+              <div class='status'>
+                <span>10:24</span>
+                <svg viewBox='0 0 44 12' fill='currentColor'>
+                  <path d='M0 9h2v3H0zm4-2h2v5H4zm4-2h2v7H8zm4-3h2v10h-2z' />
+                  <path d='M20 4.5a9 9 0 0 1 12 0l-1.4 1.5a7 7 0 0 0-9.2 0zm2.8 3a5 5 0 0 1 6.4 0L26 11z' />
+                  <rect x='35' y='2' width='8' height='9' rx='1.6' opacity='.4' />
+                  <rect x='35' y='4.5' width='8' height='6.5' rx='1.4' />
+                </svg>
+              </div>
+            )}
+            <div class='content'>
+              <slot />
+            </div>
+            {chrome && (
+              <div class='nav-area'>
+                <span class='gesture' />
+              </div>
+            )}
+          </div>
+        )
+      }
+      <span class='camera' aria-hidden='true'></span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .phone {
+    container-type: inline-size;
+    position: relative;
+    width: 100%;
+  }
+
+  .body {
+    position: relative;
+    padding: 2.6cqw;
+    border-radius: 14cqw;
+    background: linear-gradient(150deg, #3b3b44, #17171b 38%, #0e0e11 70%, #2a2a31);
+    box-shadow:
+      inset 0 0 0 0.3cqw rgb(255 255 255 / 0.12),
+      inset 0 0 0 1.1cqw #050506,
+      0 8cqw 16cqw -6cqw rgb(0 0 0 / 0.85),
+      0 2cqw 5cqw -2cqw rgb(0 0 0 / 0.6);
+  }
+
+  .body::before,
+  .body::after {
+    content: '';
+    position: absolute;
+    right: -0.8cqw;
+    width: 1cqw;
+    border-radius: 0 1cqw 1cqw 0;
+    background: linear-gradient(90deg, #1c1c21, #3d3d46);
+  }
+
+  .body::before {
+    top: 22%;
+    height: 9%;
+  }
+
+  .body::after {
+    top: 35%;
+    height: 16%;
+  }
+
+  .screen {
+    position: relative;
+    display: flex;
+    overflow: hidden;
+    aspect-ratio: var(--ratio, 9 / 19.5);
+    border-radius: 11.6cqw;
+    background: var(--app-bg);
+    isolation: isolate;
+  }
+
+  .screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: linear-gradient(118deg, rgb(255 255 255 / 0.07), transparent 32%);
+    pointer-events: none;
+  }
+
+  .mock {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    color: #f4f4f8;
+    font-family: var(--font);
+    line-height: 1.2;
+    letter-spacing: 0;
+  }
+
+  .content {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 9cqw;
+    padding: 1cqw 8cqw 0;
+    font-size: 3.4cqw;
+    font-weight: 600;
+  }
+
+  .status svg {
+    width: 12cqw;
+  }
+
+  .nav-area {
+    display: grid;
+    place-items: center;
+    height: 6.5cqw;
+  }
+
+  .gesture {
+    width: 30cqw;
+    height: 1.2cqw;
+    border-radius: 1cqw;
+    background: rgb(255 255 255 / 0.6);
+  }
+
+  .camera {
+    position: absolute;
+    top: 3cqw;
+    left: 50%;
+    z-index: 4;
+    width: 3.8cqw;
+    height: 3.8cqw;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 35% 35%,
+      #34416a 0 14%,
+      #0b0c12 34%,
+      #000 70%
+    );
+    box-shadow: 0 0 0 0.5cqw #000;
+    transform: translateX(-50%);
+  }
+</style>
