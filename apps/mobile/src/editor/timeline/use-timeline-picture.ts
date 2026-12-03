@@ -3,6 +3,7 @@ import type { PlacedClip } from '@trimo/core'
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated'
 import type { useAudioLane } from '../audio/use-audio-lane'
 import type { useMarkerSnap } from '../beats/use-marker-snap'
+import { cutoutProgress } from '../cutout/cutout-store'
 import type { useOverlayLane } from '../overlay/use-overlay-lane'
 import type { useTextLane } from '../text/use-text-lane'
 import type { useReverseProgress } from '../timing/reverse-store'
@@ -76,6 +77,7 @@ export const useTimelinePicture = (input: {
       },
       reorder: reorder.get(),
       reversing: reversing.get(),
+      cuttingOut: cutoutProgress.get(),
       overlays: overlays.get(),
       selectedOverlayIndex,
       overlayDrag: overlayDrag.get(),

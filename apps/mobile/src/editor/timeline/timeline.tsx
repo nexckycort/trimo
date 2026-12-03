@@ -1,6 +1,7 @@
 import { Canvas, Picture } from '@shopify/react-native-skia'
 import {
   layoutClips,
+  mediaAssets,
   type Project,
   type TrimEdge,
   trimRangeUs,
@@ -80,7 +81,7 @@ export function Timeline({
   const clips = layoutClips(project.clips)
   const durationUs = clips.at(-1)?.endUs ?? 0
   const drawnClips = useSharedValue(clips)
-  const thumbnails = useThumbnails(project.assets)
+  const thumbnails = useThumbnails(mediaAssets(project))
   const pxPerSecond = useSharedValue(DEFAULT_PX_PER_SECOND)
   const panStartUs = useSharedValue(0)
   const pinchStart = useSharedValue(DEFAULT_PX_PER_SECOND)
