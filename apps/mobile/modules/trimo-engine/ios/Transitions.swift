@@ -20,7 +20,7 @@ final class TransitionLayer {
   let incoming: VideoLayer
   let kind: String
   let window: CMTimeRange
-  private let dissolve = CIFilter.dissolveTransition()
+  private let crossfade = CIFilter.dissolveTransition()
   private let outgoingBlur = CIFilter.gaussianBlur()
   private let incomingBlur = CIFilter.gaussianBlur()
   private let wipeMask = CIFilter.smoothLinearGradient()
@@ -86,10 +86,10 @@ final class TransitionLayer {
   }
 
   private func dissolve(_ from: CIImage, _ to: CIImage, _ time: CGFloat) -> CIImage {
-    dissolve.inputImage = from
-    dissolve.targetImage = to
-    dissolve.time = Float(time)
-    return dissolve.outputImage ?? to
+    crossfade.inputImage = from
+    crossfade.targetImage = to
+    crossfade.time = Float(time)
+    return crossfade.outputImage ?? to
   }
 
   private func slide(_ from: CIImage, by fromOffset: CGPoint, _ to: CIImage, by toOffset: CGPoint, over black: CIImage) -> CIImage {
