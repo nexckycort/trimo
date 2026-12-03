@@ -2,10 +2,8 @@ package expo.modules.trimoengine
 
 import android.net.Uri
 import androidx.annotation.OptIn
-import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -26,17 +24,10 @@ object CompositionFactory {
       renderHeight,
       Presentation.LAYOUT_SCALE_TO_FIT,
     )
-    val imageEffects = Effects(emptyList(), listOf(presentation))
-    val videoEffects = Effects(
-      emptyList(),
-      listOfNotNull<Effect>(
-        exportFps?.let { FrameDropEffect.createDefaultFrameDropEffect(it.toFloat()) },
-        presentation,
-      ),
-    )
+    val effects = Effects(emptyList(), listOf(presentation))
     val fps = exportFps ?: timeline.canvas.fps
     val items = timeline.segments.map { segment ->
-      if (segment.isImage) buildImage(segment, fps, imageEffects) else buildVideo(segment, videoEffects)
+      if (segment.isImage) buildImage(segment, fps, effects) else buildVideo(segment, effects)
     }
     return Composition.Builder(EditedMediaItemSequence.withAudioAndVideoFrom(items))
       .experimentalSetForceAudioTrack(exportFps != null)
