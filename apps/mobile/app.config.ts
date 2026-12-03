@@ -1,4 +1,5 @@
 import type { ExpoConfig } from 'expo/config'
+import { type ConfigPlugin, withGradleProperties } from 'expo/config-plugins'
 
 const EAS_PROJECT_ID = '48bdcb9d-724c-4415-8b45-d8bd20d91fbc'
 
@@ -55,4 +56,20 @@ const config: ExpoConfig = {
   owner: 'vornway',
 }
 
-export default config
+const withPhoneAbis: ConfigPlugin = (expoConfig) =>
+  withGradleProperties(expoConfig, (gradle) => {
+    gradle.modResults = [
+      ...gradle.modResults.filter(
+        (item) =>
+          item.type !== 'property' || item.key !== 'reactNativeArchitectures'
+      ),
+      {
+        type: 'property',
+        key: 'reactNativeArchitectures',
+        value: 'armeabi-v7a,arm64-v8a',
+      },
+    ]
+    return gradle
+  })
+
+export default withPhoneAbis(config)
