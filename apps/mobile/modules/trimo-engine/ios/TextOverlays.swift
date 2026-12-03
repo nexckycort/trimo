@@ -5,26 +5,53 @@ import CoreText
 import Foundation
 
 struct TextLayer {
-  let image: CIImage
+  let rendered: CIImage
+  let placed: CIImage
+  let canvas: CGSize
+  let startUs: Double
+  let maxSize: Double
+  let keyframes: Keyframes
   let timeRange: CMTimeRange
+
+  func image(at time: CMTime) -> CIImage {
+    guard !keyframes.isEmpty else { return placed }
+    let values = keyframes.evaluate(at: time.microseconds - startUs)
+    let scale = CGFloat(values[2] / maxSize)
+    return rendered.transformed(by: CGAffineTransform(
+      translationX: -rendered.extent.width / 2,
+      y: -rendered.extent.height / 2
+    )
+    .concatenating(CGAffineTransform(scaleX: scale, y: scale))
+    .concatenating(CGAffineTransform(
+      translationX: CGFloat(values[0]) * canvas.width,
+      y: (1 - CGFloat(values[1])) * canvas.height
+    )))
+  }
 }
 
 enum TextOverlays {
   static func render(_ texts: [TimelineText], into canvas: CGSize) -> [TextLayer] {
     texts.compactMap { text in
-      guard let rendered = bitmap(for: text, canvas: canvas) else { return nil }
-      let image = CIImage(cgImage: rendered)
+      let keyframes = text.animation
+      let maxSize = keyframes.max(2) ?? text.size
+      guard let bitmap = bitmap(for: text, size: maxSize, canvas: canvas) else { return nil }
+      let image = CIImage(cgImage: bitmap)
       let originX = (CGFloat(text.x) * canvas.width - image.extent.width / 2).rounded()
       let originY = ((1 - CGFloat(text.y)) * canvas.height - image.extent.height / 2).rounded()
       return TextLayer(
-        image: image.transformed(by: CGAffineTransform(translationX: originX, y: originY)),
+        rendered: image,
+        placed: image.transformed(by: CGAffineTransform(translationX: originX, y: originY)),
+        canvas: canvas,
+        startUs: text.startUs,
+        maxSize: maxSize,
+        keyframes: keyframes,
         timeRange: CMTimeRange(start: cmTime(us: text.startUs), end: cmTime(us: text.endUs))
       )
     }
   }
 
-  private static func bitmap(for text: TimelineText, canvas: CGSize) -> CGImage? {
-    let fontSize = CGFloat(text.size) * canvas.height
+  private static func bitmap(for text: TimelineText, size: Double, canvas: CGSize) -> CGImage? {
+    let fontSize = CGFloat(size) * canvas.height
     let font = CTFontCreateUIFontForLanguage(.emphasizedSystem, fontSize, nil)
       ?? CTFontCreateWithName("Helvetica-Bold" as CFString, fontSize, nil)
     let attributes: [NSAttributedString.Key: Any] = [

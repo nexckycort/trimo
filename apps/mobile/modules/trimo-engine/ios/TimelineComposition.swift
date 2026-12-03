@@ -34,6 +34,7 @@ struct TimelineText: Decodable, Equatable {
   let size: Double
   let color: String
   let background: Bool
+  let keyframes: [TimelineTextKeyframe]
 }
 
 struct TimelineAudio: Decodable, Equatable {

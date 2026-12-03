@@ -35,11 +35,11 @@ final class FrameInstruction: NSObject, AVVideoCompositionInstructionProtocol, @
   func renderFrame(at time: CMTime, source: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage {
     let video = layer.flatMap { layer in source(layer.trackID).map { layer.image(from: $0).composited(over: background) } }
     let layered = overlays.reduce(video ?? background) { image, overlay in
-      guard overlay.timeRange.containsTime(time), let top = overlay.image(source: source) else { return image }
+      guard overlay.timeRange.containsTime(time), let top = overlay.image(at: time, source: source) else { return image }
       return top.composited(over: image)
     }
     let frame = texts.reduce(layered) { image, text in
-      text.timeRange.containsTime(time) ? text.image.composited(over: image) : image
+      text.timeRange.containsTime(time) ? text.image(at: time).composited(over: image) : image
     }
     return frame.cropped(to: background.extent)
   }

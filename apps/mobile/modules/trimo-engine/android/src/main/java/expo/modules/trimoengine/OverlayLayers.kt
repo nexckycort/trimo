@@ -39,7 +39,7 @@ object OverlayLayers {
       AudioMix.sequences(timeline)
     val settings = LayerSettings(
       outputSize,
-      lanes.map { lane -> lane.map { PlacedLayer.of(it, outputSize.width) } },
+      lanes.map { lane -> lane.map { PlacedLayer.of(it, outputSize.width, fps) } },
     )
     return Composition.Builder(sequences)
       .setVideoCompositorSettings(settings)
@@ -96,7 +96,7 @@ object OverlayLayers {
   fun baseSize(overlay: EngineOverlay, outputWidth: Int): Size {
     val aspect =
       if (overlay.width > 0 && overlay.height > 0) overlay.height.toFloat() / overlay.width else 1f
-    val width = even(outputWidth * overlay.transform.scale.coerceAtMost(1f))
+    val width = even(outputWidth * overlay.maxScale.coerceAtMost(1f))
     return Size(width, even(width * aspect))
   }
 
@@ -104,18 +104,25 @@ object OverlayLayers {
 }
 
 @OptIn(UnstableApi::class)
-private class PlacedLayer(val startUs: Long, val endUs: Long, val settings: OverlaySettings) {
+private class PlacedLayer(val startUs: Long, val endUs: Long, val settings: SettingsTrack) {
   companion object {
-    fun of(overlay: EngineOverlay, outputWidth: Int): PlacedLayer {
-      val transform = overlay.transform
-      val base = OverlayLayers.baseSize(overlay, outputWidth)
-      val scale = transform.scale * outputWidth / base.width
-      val settings = StaticOverlaySettings.Builder()
-        .setBackgroundFrameAnchor((transform.x * 2 - 1).coerceIn(-1f, 1f), (1 - transform.y * 2).coerceIn(-1f, 1f))
-        .setScale(scale, scale)
-        .setRotationDegrees(-transform.rotation)
-        .setAlphaScale(transform.opacity.coerceIn(0f, 1f))
-        .build()
+    fun of(overlay: EngineOverlay, outputWidth: Int, fps: Int): PlacedLayer {
+      val sizeRatio = outputWidth.toFloat() / OverlayLayers.baseSize(overlay, outputWidth).width
+      val settings = SettingsTrack.of(
+        overlay.startUs,
+        overlay.endUs,
+        overlay.keyframes,
+        fps,
+        overlay.transform.values(),
+      ) { values ->
+        val scale = values[2] * sizeRatio
+        StaticOverlaySettings.Builder()
+          .setBackgroundFrameAnchor((values[0] * 2 - 1).coerceIn(-1f, 1f), (1 - values[1] * 2).coerceIn(-1f, 1f))
+          .setScale(scale, scale)
+          .setRotationDegrees(-values[3])
+          .setAlphaScale(values[4].coerceIn(0f, 1f))
+          .build()
+      }
       return PlacedLayer(overlay.startUs, overlay.endUs, settings)
     }
   }
@@ -133,7 +140,9 @@ private class LayerSettings(
     val lane = lanes.getOrNull(inputId - 1) ?: return FULL_FRAME
     for (index in lane.indices) {
       val layer = lane[index]
-      if (presentationTimeUs >= layer.startUs && presentationTimeUs < layer.endUs) return layer.settings
+      if (presentationTimeUs >= layer.startUs && presentationTimeUs < layer.endUs) {
+        return layer.settings.at(presentationTimeUs)
+      }
     }
     return HIDDEN
   }

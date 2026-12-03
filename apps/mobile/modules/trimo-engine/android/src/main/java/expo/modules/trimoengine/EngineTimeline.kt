@@ -30,7 +30,10 @@ data class EngineText(
   val size: Float,
   val color: Int,
   val background: Boolean,
-)
+  val keyframes: Keyframes,
+) {
+  val maxSize: Float = if (keyframes.isEmpty) size else keyframes.max(2)
+}
 
 data class EngineAudio(
   val id: String,
@@ -50,7 +53,13 @@ data class EngineTransform(
   val scale: Float,
   val rotation: Float,
   val opacity: Float,
-)
+) {
+  fun values() = floatArrayOf(x, y, scale, rotation, opacity)
+
+  companion object {
+    fun of(values: FloatArray) = EngineTransform(values[0], values[1], values[2], values[3], values[4])
+  }
+}
 
 data class EngineOverlay(
   val id: String,
@@ -63,10 +72,12 @@ data class EngineOverlay(
   val width: Int,
   val height: Int,
   val transform: EngineTransform,
+  val keyframes: Keyframes,
   val volume: Float,
 ) {
   val durationUs: Long get() = outUs - inUs
   val endUs: Long get() = startUs + durationUs
+  val maxScale: Float = if (keyframes.isEmpty) transform.scale else keyframes.max(2)
 }
 
 data class EngineTimeline(
@@ -110,6 +121,9 @@ data class EngineTimeline(
           size = t.getDouble("size").toFloat(),
           color = Color.parseColor(t.getString("color")),
           background = t.getBoolean("background"),
+          keyframes = Keyframes.parse(t.getJSONArray("keyframes")) { k ->
+            floatArrayOf(k.getDouble("x").toFloat(), k.getDouble("y").toFloat(), k.getDouble("size").toFloat())
+          },
         )
       }
       val audio = root.getJSONArray("audio").objects().map { a ->
@@ -124,7 +138,6 @@ data class EngineTimeline(
         )
       }.filter { it.durationUs > 0 }
       val overlays = root.getJSONArray("overlays").objects().map { o ->
-        val t = o.getJSONObject("transform")
         EngineOverlay(
           id = o.getString("id"),
           uri = o.getString("uri"),
@@ -135,13 +148,8 @@ data class EngineTimeline(
           sourceDurationUs = o.getDouble("sourceDurationUs").toLong(),
           width = o.getInt("width"),
           height = o.getInt("height"),
-          transform = EngineTransform(
-            x = t.getDouble("x").toFloat(),
-            y = t.getDouble("y").toFloat(),
-            scale = t.getDouble("scale").toFloat(),
-            rotation = t.getDouble("rotation").toFloat(),
-            opacity = t.getDouble("opacity").toFloat(),
-          ),
+          transform = EngineTransform.of(o.getJSONObject("transform").transformValues()),
+          keyframes = Keyframes.parse(o.getJSONArray("keyframes")) { it.getJSONObject("transform").transformValues() },
           volume = o.getDouble("volume").toFloat(),
         )
       }.filter { it.durationUs > 0 }
@@ -154,6 +162,14 @@ data class EngineTimeline(
         overlays,
       )
     }
+
+    private fun JSONObject.transformValues() = floatArrayOf(
+      getDouble("x").toFloat(),
+      getDouble("y").toFloat(),
+      getDouble("scale").toFloat(),
+      getDouble("rotation").toFloat(),
+      getDouble("opacity").toFloat(),
+    )
 
     private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
   }

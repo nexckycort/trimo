@@ -3,6 +3,7 @@ package expo.modules.trimoengine
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -25,24 +26,34 @@ object TextOverlays {
   // OverlayShaderProgram rejects more than 15 SDR overlays per effect.
   private const val MAX_OVERLAYS_PER_EFFECT = 15
 
-  fun forSegment(timeline: EngineTimeline, segment: EngineSegment): List<Effect> {
+  fun forSegment(timeline: EngineTimeline, segment: EngineSegment, fps: Int): List<Effect> {
     val segmentEndUs = segment.startUs + segment.durationUs
     return timeline.texts
       .filter { it.startUs < segmentEndUs && it.endUs > segment.startUs }
-      .map<EngineText, TextureOverlay> { TextBitmapOverlay(it) }
+      .map<EngineText, TextureOverlay> { TextBitmapOverlay(it, fps) }
       .chunked(MAX_OVERLAYS_PER_EFFECT)
       .map { OverlayEffect(it) }
   }
 }
 
 @OptIn(UnstableApi::class)
-private class TextBitmapOverlay(private val text: EngineText) : BitmapOverlay() {
+private class TextBitmapOverlay(private val text: EngineText, fps: Int) : BitmapOverlay() {
   private var bitmap: Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
   private var renderedHeight = 0
 
-  private val visible: OverlaySettings = StaticOverlaySettings.Builder()
-    .setBackgroundFrameAnchor(text.x * 2 - 1, 1 - text.y * 2)
-    .build()
+  private val visible = SettingsTrack.of(
+    text.startUs,
+    text.endUs,
+    text.keyframes,
+    fps,
+    floatArrayOf(text.x, text.y, text.size),
+  ) { values ->
+    val scale = values[2] / text.maxSize
+    StaticOverlaySettings.Builder()
+      .setBackgroundFrameAnchor(values[0] * 2 - 1, 1 - values[1] * 2)
+      .setScale(scale, scale)
+      .build()
+  }
   private val hidden: OverlaySettings = StaticOverlaySettings.Builder().setAlphaScale(0f).build()
 
   override fun configure(videoSize: Size) {
@@ -54,7 +65,11 @@ private class TextBitmapOverlay(private val text: EngineText) : BitmapOverlay() 
   override fun getBitmap(presentationTimeUs: Long): Bitmap = bitmap
 
   override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings =
-    if (presentationTimeUs >= text.startUs && presentationTimeUs < text.endUs) visible else hidden
+    if (presentationTimeUs >= text.startUs && presentationTimeUs < text.endUs) {
+      visible.at(presentationTimeUs)
+    } else {
+      hidden
+    }
 }
 
 @OptIn(UnstableApi::class)
@@ -68,6 +83,9 @@ class TextLayer : BitmapOverlay() {
   private var renderedTexts: List<EngineText>? = null
   private var rendered: List<Bitmap> = emptyList()
   private var drawnKey = Long.MIN_VALUE
+  private val placement = FloatArray(3)
+  private val matrix = Matrix()
+  private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
 
   override fun configure(videoSize: Size) {
     if (videoSize.width == frameWidth && videoSize.height == frameHeight) return
@@ -94,12 +112,12 @@ class TextLayer : BitmapOverlay() {
         val text = current[index]
         if (presentationTimeUs < text.startUs || presentationTimeUs >= text.endUs) continue
         val bitmap = rendered[index]
-        canvas.drawBitmap(
-          bitmap,
-          text.x * frameWidth - bitmap.width / 2f,
-          text.y * frameHeight - bitmap.height / 2f,
-          null,
-        )
+        text.placementAt(presentationTimeUs, placement)
+        val scale = placement[2] / text.maxSize
+        matrix.setTranslate(-bitmap.width / 2f, -bitmap.height / 2f)
+        matrix.postScale(scale, scale)
+        matrix.postTranslate(placement[0] * frameWidth, placement[1] * frameHeight)
+        canvas.drawBitmap(bitmap, matrix, paint)
       }
     }
     return layer
@@ -109,14 +127,28 @@ class TextLayer : BitmapOverlay() {
     var key = 1L
     for (index in texts.indices) {
       val text = texts[index]
-      if (presentationTimeUs >= text.startUs && presentationTimeUs < text.endUs) key = key * 31 + index + 1
+      if (presentationTimeUs < text.startUs || presentationTimeUs >= text.endUs) continue
+      key = key * 31 + index + 1
+      if (!text.keyframes.isEmpty) {
+        key = key * 31 + (presentationTimeUs - text.startUs).coerceIn(text.keyframes.firstUs, text.keyframes.lastUs)
+      }
     }
     return key
   }
 }
 
+private fun EngineText.placementAt(timeUs: Long, out: FloatArray) {
+  if (keyframes.isEmpty) {
+    out[0] = x
+    out[1] = y
+    out[2] = size
+    return
+  }
+  keyframes.evaluate(timeUs - startUs, out)
+}
+
 private fun render(text: EngineText, frameWidth: Int, frameHeight: Int): Bitmap {
-  val fontSize = text.size * frameHeight
+  val fontSize = text.maxSize * frameHeight
   val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
     color = text.color
     textSize = fontSize
