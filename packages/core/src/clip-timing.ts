@@ -96,15 +96,17 @@ export const replaceClipMedia = (
 ): Project => {
   const target = project.clips.find((clip) => clip.id === clipId)
   if (!target || asset.kind === 'audio') return project
-  const wantedUs = Math.round(clipDurationUs(target) * target.speed)
+  const speed = asset.kind === 'image' ? 1 : target.speed
+  const wantedUs = Math.round(clipDurationUs(target) * speed)
   const outUs =
     asset.kind === 'image' ? wantedUs : Math.min(asset.durationUs, wantedUs)
-  if (outUs / target.speed < MIN_CLIP_US) return project
+  if (outUs / speed < MIN_CLIP_US) return project
   return {
     ...updateClip(project, clipId, {
       assetId: asset.id,
       inUs: 0,
       outUs,
+      speed,
       reversed: null,
     }),
     assets: { ...project.assets, [asset.id]: asset },
@@ -134,6 +136,8 @@ export const insertFreezeFrame = (
         assetId: asset.id,
         inUs: 0,
         outUs: IMAGE_CLIP_US,
+        fadeInUs: 0,
+        fadeOutUs: 0,
         speed: 1,
         reversed: null,
         transform: transformAtOffset(target, atUs - target.startUs),
