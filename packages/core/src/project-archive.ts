@@ -1,0 +1,127 @@
+import { Option, Schema } from 'effect'
+import { decodeProject, encodeProject } from './project-file.ts'
+import type { Project } from './project.ts'
+import { pruneAssets } from './timeline.ts'
+
+export const ARCHIVE_EXTENSION = 'trimo'
+export const ARCHIVE_MIME_TYPE = 'application/vnd.trimo.project'
+export const ARCHIVE_FORMAT_VERSION = 1
+export const ARCHIVE_MANIFEST = 'manifest.json'
+export const ARCHIVE_PROJECT = 'project.json'
+export const LARGE_ARCHIVE_BYTES = 2_000_000_000
+
+export const ArchiveManifest = Schema.Struct({
+  format: Schema.Literal('trimo-project'),
+  formatVersion: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+  appVersion: Schema.String,
+  createdAt: Schema.Number,
+})
+export type ArchiveManifest = typeof ArchiveManifest.Type
+
+export type ArchiveEntry = { path: string; uri: string }
+
+export type ProjectArchive = {
+  manifest: string
+  project: string
+  media: ArchiveEntry[]
+}
+
+export type ImportedArchive =
+  | { _tag: 'Ok'; project: Project; media: ArchiveEntry[] }
+  | { _tag: 'NotAProject' }
+  | { _tag: 'Corrupt' }
+  | { _tag: 'FromNewerVersion' }
+
+export const toProjectArchive = (
+  project: Project,
+  info: { appVersion: string; now: number }
+): ProjectArchive => {
+  const pruned = pruneAssets(project)
+  const assets = Object.values(pruned.assets).map((asset) => ({
+    asset,
+    path: `${MEDIA_DIR}${asset.id}${extensionOf(asset.uri)}`,
+  }))
+  return {
+    manifest: JSON.stringify({
+      format: 'trimo-project',
+      formatVersion: ARCHIVE_FORMAT_VERSION,
+      appVersion: info.appVersion,
+      createdAt: info.now,
+    } satisfies ArchiveManifest),
+    project: encodeProject({
+      ...pruned,
+      assets: Object.fromEntries(
+        assets.map((entry) => [
+          entry.asset.id,
+          { ...entry.asset, uri: entry.path },
+        ])
+      ),
+    }),
+    media: assets.map((entry) => ({ path: entry.path, uri: entry.asset.uri })),
+  }
+}
+
+export const fromProjectArchive = (input: {
+  manifest: string | null
+  project: string | null
+  files: readonly string[]
+  mediaDirUri: string
+  existingIds: readonly string[]
+  newId: () => string
+  now: number
+}): ImportedArchive => {
+  const manifest = decodeManifest(input.manifest ?? '')
+  if (Option.isNone(manifest) || input.project === null)
+    return { _tag: 'NotAProject' }
+  if (manifest.value.formatVersion > ARCHIVE_FORMAT_VERSION)
+    return { _tag: 'FromNewerVersion' }
+  const decoded = decodeProject(input.project)
+  if (decoded._tag === 'FromNewerVersion') return { _tag: 'FromNewerVersion' }
+  if (decoded._tag === 'Corrupt') return { _tag: 'Corrupt' }
+  const project = decoded.project
+  const assets = Object.values(project.assets)
+  if (!assets.every((asset) => isPackedAsset(asset, input.files)))
+    return { _tag: 'Corrupt' }
+  const mediaDir = input.mediaDirUri.replace(/\/+$/, '')
+  const located = assets.map((asset) => ({
+    asset,
+    uri: `${mediaDir}/${asset.uri.slice(MEDIA_DIR.length)}`,
+  }))
+  return {
+    _tag: 'Ok',
+    project: {
+      ...project,
+      id: input.existingIds.includes(project.id) ? input.newId() : project.id,
+      updatedAt: input.now,
+      assets: Object.fromEntries(
+        located.map((entry) => [
+          entry.asset.id,
+          { ...entry.asset, uri: entry.uri },
+        ])
+      ),
+    },
+    media: located.map((entry) => ({ path: entry.asset.uri, uri: entry.uri })),
+  }
+}
+
+const MEDIA_DIR = 'media/'
+
+const SAFE_ID = /^[A-Za-z0-9_-]+$/
+
+const decodeManifest = Schema.decodeUnknownOption(
+  Schema.fromJsonString(ArchiveManifest)
+)
+
+const isPackedAsset = (
+  asset: { id: string; uri: string },
+  files: readonly string[]
+) =>
+  SAFE_ID.test(asset.id) &&
+  asset.uri === `${MEDIA_DIR}${asset.id}${extensionOf(asset.uri)}` &&
+  files.includes(asset.uri)
+
+const extensionOf = (uri: string) => {
+  const name = uri.split(/[?#]/)[0]!.split('/').at(-1) ?? ''
+  const match = /\.[A-Za-z0-9]{1,8}$/.exec(name)
+  return match ? match[0].toLowerCase() : ''
+}
