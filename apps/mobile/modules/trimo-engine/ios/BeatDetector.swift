@@ -94,7 +94,7 @@ struct OnsetDetector {
   private static let minEnergy = 2e-4
   private static let minGapUs = 300_000.0
 
-  private var history = [Double](repeating: 0, count: historyWindows)
+  private var history = [Double](repeating: 0, count: OnsetDetector.historyWindows)
   private var filled = 0
   private var cursor = 0
   private var windowFrames = 0
