@@ -50,5 +50,5 @@ useEditor.subscribe((state, previous) => {
   clearTimeout(pendingSave)
   const project = state.history.present
   if (!project.id) return
-  pendingSave = setTimeout(() => saveProject(project), 400)
+  pendingSave = setTimeout(() => void saveProject(project), 400)
 })
