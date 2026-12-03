@@ -1,0 +1,158 @@
+---
+const tools = [
+  {
+    icon: 'M12 3a9 9 0 1 0 9 9M12 7v5l3 2M17 3l4 4-4 4',
+    title: 'Velocidad y reversa',
+    text: 'Cámara lenta, cámara rápida o el clip al revés, de 0.1× a 10×.',
+  },
+  {
+    icon: 'M3 5h7v14H3zM14 5h7v14h-7zM10 12h4',
+    title: 'Transiciones',
+    text: 'Fundido, disolvencia, deslizar y zoom entre un clip y el siguiente.',
+  },
+  {
+    icon: 'M4 4h16v16H4zM9 4v16M4 9h16',
+    title: 'Formato y encuadre',
+    text: '9:16, 1:1, 16:9 o 4:5, con fondo desenfocado o de color y recorte libre.',
+  },
+  {
+    icon: 'M4 6h16v10H8l-4 4zM8 10h8M8 13h5',
+    title: 'Subtítulos automáticos',
+    text: 'Trimo escucha tu video y escribe los subtítulos, sin subirlo a ningún lado.',
+  },
+  {
+    icon: 'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM5 11a7 7 0 0 0 14 0M12 18v3',
+    title: 'Voz en off y ritmo',
+    text: 'Graba tu voz, separa el audio de un clip, suaviza entradas y marca el ritmo.',
+  },
+  {
+    icon: 'M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6',
+    title: 'Ajustes y LUTs',
+    text: 'Brillo, contraste, saturación y temperatura a mano, o tu propio LUT .cube.',
+  },
+  {
+    icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12 4 7.5',
+    title: 'Pantalla verde y máscaras',
+    text: 'Quita el fondo verde, recorta en círculo o corazón y mezcla capas.',
+  },
+  {
+    icon: 'M5 5h14M12 5v14M8 19h8',
+    title: 'Texto animado y stickers',
+    text: 'Entradas tipo máquina de escribir o rebote, más fuentes, emojis y stickers.',
+  },
+  {
+    icon: 'M8 4H5a1 1 0 0 0-1 1v3M16 4h3a1 1 0 0 1 1 1v3M8 20H5a1 1 0 0 1-1-1v-3M16 20h3a1 1 0 0 0 1-1v-3M9 9h6v6H9z',
+    title: 'Edición rápida',
+    text: 'Congela un fotograma, duplica o reemplaza un clip y reordena arrastrando.',
+  },
+  {
+    icon: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM6 20a6 6 0 0 1 12 0',
+    title: 'Recorte de personas',
+    text: 'Separa a la persona del fondo sin pantalla verde, procesado en tu teléfono.',
+  },
+  {
+    icon: 'M4 7h11v10H4zM15 10l5-3v10l-5-3M7 4h5',
+    title: 'Graba con teleprompter',
+    text: 'Lee tu guion mientras grabas, directo dentro de Trimo.',
+  },
+  {
+    icon: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+    title: 'Exporta y comparte proyectos',
+    text: '60 fps, HEVC o solo audio, y lleva tu proyecto a otro teléfono en un archivo.',
+  },
+]
+---
+
+<section class='section toolkit' aria-labelledby='toolkit-title'>
+  <div class='wrap'>
+    <header class='head reveal'>
+      <p class='eyebrow'>Caja de herramientas</p>
+      <h2 id='toolkit-title' class='title'>
+        Todo lo que esperas de un editor. En tu bolsillo.
+      </h2>
+    </header>
+
+    <ul class='grid'>
+      {
+        tools.map((tool, index) => (
+          <li class='card reveal' style={`--delay: ${(index % 3) * 0.06}s`}>
+            <svg
+              viewBox='0 0 24 24'
+              aria-hidden='true'
+              fill='none'
+              stroke='currentColor'
+              stroke-width='1.8'
+              stroke-linecap='round'
+              stroke-linejoin='round'
+            >
+              <path d={tool.icon} />
+            </svg>
+            <h3>{tool.title}</h3>
+            <p>{tool.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .toolkit {
+    border-top: 1px solid var(--line);
+  }
+
+  .head {
+    display: grid;
+    gap: 1.25rem;
+    max-width: 44rem;
+    margin-bottom: clamp(2.5rem, 6vw, 4rem);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .card {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem;
+    padding: 1.4rem;
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    background: linear-gradient(180deg, #1f1f25, var(--surface) 70%);
+  }
+
+  svg {
+    width: 1.6rem;
+    height: 1.6rem;
+    margin-bottom: 0.4rem;
+    color: var(--accent);
+  }
+
+  h3 {
+    font-size: 1.05rem;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  @media (max-width: 64rem) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
