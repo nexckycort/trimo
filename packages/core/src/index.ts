@@ -52,6 +52,7 @@ export {
   redo,
   undo,
 } from './history.ts'
+export { FILTER_KINDS, setClipFilter, setFilterForAllClips } from './filters.ts'
 export {
   ENGINE_SCHEMA_VERSION,
   type EngineAudio,
