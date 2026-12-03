@@ -9,6 +9,8 @@ const theme = {
   colors: { ...DarkTheme.colors, background: Colors.background },
 }
 
+export const unstable_settings = { initialRouteName: 'index' }
+
 const SHEET = {
   presentation: 'formSheet',
   sheetAllowedDetents: 'fitToContents',
@@ -36,6 +38,7 @@ export default function RootLayout() {
             <Stack.Screen name='editor/export' options={SHEET} />
             <Stack.Screen name='record' options={CAMERA} />
             <Stack.Screen name='about' options={SHEET} />
+            <Stack.Screen name='import' options={SHEET} />
           </Stack>
         </PortalProvider>
       </ThemeProvider>

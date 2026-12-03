@@ -11,10 +11,12 @@ import { strings } from '@/i18n/strings'
 export function ProjectMenuContent({
   name,
   onRename,
+  onShare,
   onDelete,
 }: {
   name: string
   onRename: () => void
+  onShare: () => void
   onDelete: () => void
 }) {
   return (
@@ -23,6 +25,10 @@ export function ProjectMenuContent({
       <DropdownMenuItem onSelect={onRename}>
         <DropdownMenuItemIcon name={RENAME_ICON} />
         <DropdownMenuItemText>{strings.projects.rename}</DropdownMenuItemText>
+      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={onShare}>
+        <DropdownMenuItemIcon name={SHARE_ICON} />
+        <DropdownMenuItemText>{strings.projects.share}</DropdownMenuItemText>
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem variant='destructive' onSelect={onDelete}>
@@ -34,4 +40,9 @@ export function ProjectMenuContent({
 }
 
 const RENAME_ICON = { ios: 'pencil', android: 'edit', web: 'edit' } as const
+const SHARE_ICON = {
+  ios: 'square.and.arrow.up',
+  android: 'share',
+  web: 'share',
+} as const
 const DELETE_ICON = { ios: 'trash', android: 'delete', web: 'delete' } as const

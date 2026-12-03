@@ -12,6 +12,8 @@ const CAMERA_PERMISSION =
 
 const MICROPHONE_PERMISSION =
   'Trimo uses the microphone to record sound with your videos and voice-overs.'
+const PROJECT_FILE_UTI = 'com.vornway.trimo.project'
+const PROJECT_FILE_MIME = 'application/vnd.trimo.project'
 
 const config: ExpoConfig = {
   name: 'Trimo',
@@ -31,6 +33,26 @@ const config: ExpoConfig = {
         'Trimo saves the videos you export to your photo library.',
       NSSpeechRecognitionUsageDescription:
         'Trimo turns the speech in your videos into captions on your device. Your audio never leaves your phone.',
+      LSSupportsOpeningDocumentsInPlace: false,
+      CFBundleDocumentTypes: [
+        {
+          CFBundleTypeName: 'Trimo project',
+          CFBundleTypeRole: 'Editor',
+          LSHandlerRank: 'Owner',
+          LSItemContentTypes: [PROJECT_FILE_UTI],
+        },
+      ],
+      UTExportedTypeDeclarations: [
+        {
+          UTTypeIdentifier: PROJECT_FILE_UTI,
+          UTTypeDescription: 'Trimo project',
+          UTTypeConformsTo: ['public.data', 'public.content'],
+          UTTypeTagSpecification: {
+            'public.filename-extension': ['trimo'],
+            'public.mime-type': [PROJECT_FILE_MIME],
+          },
+        },
+      ],
     },
   },
   android: {
@@ -41,6 +63,29 @@ const config: ExpoConfig = {
       foregroundImage: './assets/images/android-icon-foreground.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
+    intentFilters: [
+      {
+        action: 'VIEW',
+        category: ['DEFAULT', 'BROWSABLE'],
+        data: [
+          { scheme: 'content', mimeType: PROJECT_FILE_MIME },
+          { scheme: 'file', mimeType: PROJECT_FILE_MIME },
+        ],
+      },
+      {
+        action: 'VIEW',
+        category: ['DEFAULT', 'BROWSABLE'],
+        data: ['application/octet-stream', 'application/zip'].flatMap(
+          (mimeType) =>
+            ['content', 'file'].map((scheme) => ({
+              scheme,
+              host: '*',
+              mimeType,
+              pathPattern: '.*\\.trimo',
+            }))
+        ),
+      },
+    ],
     blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW'],
   },
   locales: { es: './locales/es.json' },

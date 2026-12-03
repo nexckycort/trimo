@@ -23,6 +23,8 @@ const files = () =>
     .list()
     .filter((entry): entry is File => entry instanceof File)
 
+export const projectExists = (id: string) => projectFile(id).exists
+
 export const saveProject = async (project: Project) => {
   const temp = new File(projectsDir(), `${project.id}.json.tmp`)
   await temp.write(encodeProject(project))
