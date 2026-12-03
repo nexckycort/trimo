@@ -6,6 +6,7 @@ import type {
   ExportVideoResult,
   PreviewViewProps,
   ProxyProgressEvent,
+  VideoProbe,
 } from './trimo-engine.types'
 
 type TrimoEngineEvents = {
@@ -21,6 +22,7 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
   ): Promise<string[]>
   createProxy(uri: string, assetId: string): Promise<string>
   probeAudio(uri: string): Promise<number>
+  probeVideo(uri: string): Promise<VideoProbe>
   exportVideo(
     timeline: string,
     options: ExportVideoOptions
@@ -43,4 +45,5 @@ export type {
   PreviewViewRef,
   ProxyProgressEvent,
   TimeUpdateEvent,
+  VideoProbe,
 } from './trimo-engine.types'

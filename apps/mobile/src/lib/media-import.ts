@@ -57,12 +57,36 @@ const toAsset = async (
   }
 }
 
+export const importRecording = async (uri: string): Promise<Asset | null> => {
+  const id = randomUUID()
+  const source = new File(uri)
+  const target = new File(libraryDir(), `${id}${source.extension}`)
+  await source.move(target)
+  const probe = await TrimoEngine.probeVideo(target.uri).catch(() => null)
+  if (!probe || probe.durationUs < MIN_CLIP_US) {
+    target.delete()
+    return null
+  }
+  return {
+    id,
+    uri: target.uri,
+    kind: 'video',
+    durationUs: Math.round(probe.durationUs),
+    width: probe.width,
+    height: probe.height,
+  }
+}
+
 // The picker hands out files in a cache folder the OS may purge.
 const copyIntoLibrary = async (uri: string, id: string) => {
-  const dir = new Directory(Paths.document, 'media')
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
   const source = new File(uri)
-  const target = new File(dir, `${id}${source.extension}`)
+  const target = new File(libraryDir(), `${id}${source.extension}`)
   await source.copy(target)
   return target.uri
+}
+
+const libraryDir = () => {
+  const dir = new Directory(Paths.document, 'media')
+  if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
+  return dir
 }

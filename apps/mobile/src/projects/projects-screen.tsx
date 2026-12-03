@@ -1,4 +1,5 @@
 import {
+  type Asset,
   createProject,
   insertClips,
   type Project,
@@ -19,10 +20,11 @@ import {
   renameProject,
   saveProject,
 } from '@/lib/project-storage'
+import { recordVideo } from '@/recorder/record-video'
 import { DeleteDialog } from './delete-dialog'
 import { EmptyState } from './empty-state'
 import { HomeHeader } from './home-header'
-import { NewProjectButton } from './new-project-button'
+import { NewProjectButton, RecordVideoButton } from './new-project-button'
 import { ProjectCard } from './project-card'
 import { createRelativeDate } from './relative-date'
 import { RenameDialog } from './rename-dialog'
@@ -52,8 +54,14 @@ export function ProjectsScreen() {
   const openProject = (id: string) =>
     push({ pathname: '/editor/[id]', params: { id } })
 
-  const newProject = async () => {
-    const assets = await pickMedia()
+  const newProject = async () => createProjectWith(await pickMedia())
+
+  const recordProject = async () => {
+    const asset = await recordVideo()
+    if (asset) await createProjectWith([asset])
+  }
+
+  const createProjectWith = async (assets: Asset[]) => {
     if (assets.length === 0) return
     const now = Date.now()
     const project = insertClips(
@@ -101,7 +109,10 @@ export function ProjectsScreen() {
           <View style={styles.emptyHeader}>
             <HomeHeader />
           </View>
-          <EmptyState onCreate={newProject} />
+          <EmptyState>
+            <NewProjectButton onPress={newProject} />
+            <RecordVideoButton onPress={recordProject} />
+          </EmptyState>
         </>
       ) : (
         <>
@@ -135,6 +146,7 @@ export function ProjectsScreen() {
             }}
           />
           <View style={[styles.fab, { bottom: insets.bottom + Spacing.lg }]}>
+            <RecordVideoButton onPress={recordProject} />
             <NewProjectButton onPress={newProject} />
           </View>
         </>
@@ -169,5 +181,11 @@ const styles = StyleSheet.create({
   emptyHeader: { paddingHorizontal: Spacing.lg },
   list: { paddingHorizontal: Spacing.lg, gap: Spacing.xl },
   row: { gap: GAP },
-  fab: { position: 'absolute', right: Spacing.lg, pointerEvents: 'box-none' },
+  fab: {
+    position: 'absolute',
+    right: Spacing.lg,
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    pointerEvents: 'box-none',
+  },
 })
