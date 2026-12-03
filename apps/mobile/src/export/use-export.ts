@@ -1,6 +1,7 @@
 import { type ExportSettings, type Project, toExportRequest } from '@trimo/core'
 import { CodedError } from 'expo'
 import { useEffect, useState } from 'react'
+import { useSharedValue } from 'react-native-reanimated'
 import {
   EXPORT_CANCELLED,
   type ExportVideoResult,
@@ -9,29 +10,27 @@ import {
 
 export type ExportPhase =
   | { tag: 'Idle' }
-  | { tag: 'Exporting'; progress: number }
+  | { tag: 'Exporting' }
   | { tag: 'Saved'; result: ExportVideoResult; media: 'video' | 'audio' }
   | { tag: 'Failed'; message: string }
 
 export const useExport = () => {
   const [phase, setPhase] = useState<ExportPhase>({ tag: 'Idle' })
+  const progress = useSharedValue(0)
 
   useEffect(() => {
     const subscription = TrimoEngine.addListener('onExportProgress', (event) =>
-      setPhase((current) =>
-        current.tag === 'Exporting'
-          ? { tag: 'Exporting', progress: event.progress }
-          : current
-      )
+      progress.set(event.progress)
     )
     return () => {
       subscription.remove()
       void TrimoEngine.cancelExport()
     }
-  }, [])
+  }, [progress])
 
   const start = async (project: Project, settings: ExportSettings) => {
-    setPhase({ tag: 'Exporting', progress: 0 })
+    progress.set(0)
+    setPhase({ tag: 'Exporting' })
     const request = toExportRequest(project, settings)
     setPhase(
       await TrimoEngine.exportVideo(
@@ -50,6 +49,7 @@ export const useExport = () => {
 
   return {
     phase,
+    progress,
     start,
     cancel: () => void TrimoEngine.cancelExport(),
     reset: () => setPhase({ tag: 'Idle' }),
