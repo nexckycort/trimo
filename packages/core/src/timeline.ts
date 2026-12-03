@@ -29,9 +29,10 @@ export const clipAtTime = (project: Project, timeUs: number) => {
 
 export const insertClips = (
   project: Project,
-  entries: readonly { clipId: string; asset: Asset }[],
+  candidates: readonly { clipId: string; asset: Asset }[],
   atUs: number
 ): Project => {
+  const entries = candidates.filter((entry) => entry.asset.kind !== 'audio')
   const first = entries[0]
   if (!first) return project
   const index = insertionIndex(project, atUs)
@@ -158,5 +159,5 @@ const insertionIndex = (project: Project, atUs: number) => {
 const maxOutUs = (asset: Asset | undefined) =>
   !asset || asset.kind === 'image' ? Number.POSITIVE_INFINITY : asset.durationUs
 
-const clamp = (value: number, min: number, max: number) =>
+export const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max)

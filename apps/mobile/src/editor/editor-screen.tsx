@@ -1,23 +1,29 @@
 import {
+  clipAtTime,
   deleteClip,
   insertClips,
+  moveAudioClip,
   projectDurationUs,
   splitClip,
+  trimAudioClip,
   trimClip,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { PreviewViewRef } from 'trimo-engine'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { pickMedia } from '@/lib/media-import'
+import { AudioButton } from './audio/audio-button'
+import { SelectionPanel } from './audio/selection-panel'
 import { useEditor, useProject } from './editor-store'
 import { EditorToolbar, ToolbarButton } from './editor-toolbar'
+import { ClipFilters } from './filters/clip-filters'
 import { Preview } from './preview'
 import { Timecode } from './timecode'
 import { Timeline } from './timeline/timeline'
@@ -30,6 +36,8 @@ export function EditorScreen() {
   const durationUs = projectDurationUs(project)
   const previewRef = useRef<PreviewViewRef>(null)
   const playback = usePlayback(previewRef, durationUs)
+  const [filterClipId, setFilterClipId] = useState<string | null>(null)
+  const filtering = project.clips.some((clip) => clip.id === filterClipId)
 
   const addMedia = async () => {
     const assets = await pickMedia()
@@ -84,7 +92,14 @@ export function EditorScreen() {
         </Pressable>
       </View>
 
-      <Preview project={project} previewRef={previewRef} playback={playback} />
+      <View style={styles.stage}>
+        <Preview
+          project={project}
+          previewRef={previewRef}
+          playback={playback}
+        />
+        <SelectionPanel />
+      </View>
 
       <View style={styles.transport}>
         <Timecode playheadUs={playback.playheadUs} durationUs={durationUs} />
@@ -144,15 +159,35 @@ export function EditorScreen() {
         </View>
       </View>
 
-      <Timeline
-        project={project}
-        playback={playback}
-        selectedClipId={editor.selectedClipId}
-        onSelect={editor.select}
-        onTrim={(clipId, edge, deltaUs) =>
-          editor.edit((current) => trimClip(current, clipId, edge, deltaUs))
-        }
-      />
+      <View>
+        <Timeline
+          project={project}
+          playback={playback}
+          selectedClipId={editor.selectedClipId}
+          onSelect={editor.select}
+          onTrim={(clipId, edge, deltaUs) =>
+            editor.edit((current) => trimClip(current, clipId, edge, deltaUs))
+          }
+          selectedAudioClipId={editor.selectedAudioClipId}
+          onSelectAudio={editor.selectAudio}
+          onMoveAudio={(audioClipId, startUs) =>
+            editor.edit((current) =>
+              moveAudioClip(current, audioClipId, startUs)
+            )
+          }
+          onTrimAudio={(audioClipId, edge, deltaUs) =>
+            editor.edit((current) =>
+              trimAudioClip(current, audioClipId, edge, deltaUs)
+            )
+          }
+        />
+        {filterClipId === null ? null : (
+          <ClipFilters
+            clipId={filterClipId}
+            onDone={() => setFilterClipId(null)}
+          />
+        )}
+      </View>
 
       <EditorToolbar>
         <ToolbarButton
@@ -183,9 +218,31 @@ export function EditorScreen() {
           }}
         />
         <ToolbarButton
+          label={strings.filters.title}
+          symbol={{
+            ios: 'camera.filters',
+            android: 'photo_filter',
+            web: 'photo_filter',
+          }}
+          disabled={durationUs === 0}
+          onPress={() =>
+            setFilterClipId(
+              filtering
+                ? null
+                : (editor.selectedClipId ??
+                    clipAtTime(project, playback.playheadUs.get())?.id ??
+                    null)
+            )
+          }
+        />
+        <ToolbarButton
           label={strings.editor.add}
           symbol={{ ios: 'plus', android: 'add', web: 'add' }}
           onPress={addMedia}
+        />
+        <AudioButton
+          playheadUs={playback.playheadUs}
+          disabled={durationUs === 0}
         />
       </EditorToolbar>
     </SafeAreaView>
@@ -194,6 +251,7 @@ export function EditorScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
+  stage: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

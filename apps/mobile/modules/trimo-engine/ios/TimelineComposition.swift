@@ -60,6 +60,7 @@ struct VideoPlacement {
   let time: CMTime
   let naturalSize: CGSize
   let preferredTransform: CGAffineTransform
+  let filter: String?
 }
 
 struct BuiltTimeline {
@@ -70,6 +71,7 @@ struct BuiltTimeline {
   let placements: [VideoPlacement]
   let canvasSize: CGSize
   let frameDuration: CMTime
+  let audioMix: AVAudioMix?
 
   func previewRenderSize(fittingPixels pixels: CGSize) -> CGSize {
     let viewScale = pixels.width > 0 && pixels.height > 0
@@ -83,28 +85,47 @@ struct BuiltTimeline {
     let duration = composition.duration
     guard let videoTrack, duration > .zero else { return nil }
 
-    let layerInstruction = AVMutableVideoCompositionLayerInstruction(assetTrack: videoTrack)
-    for placement in placements {
-      layerInstruction.setTransform(
-        Self.aspectFitTransform(
-          naturalSize: placement.naturalSize,
-          preferredTransform: placement.preferredTransform,
-          into: renderSize
-        ),
-        at: placement.time
+    let leading = FrameInstruction(
+      timeRange: CMTimeRange(start: .zero, end: placements.first?.time ?? duration),
+      canvas: renderSize,
+      layer: nil
+    )
+    let ends = placements.dropFirst().map(\.time) + [duration]
+    let layered = zip(placements, ends).map { placement, end in
+      FrameInstruction(
+        timeRange: CMTimeRange(start: placement.time, end: end),
+        canvas: renderSize,
+        layer: VideoLayer(
+          trackID: videoTrack.trackID,
+          transform: Self.coreImageTransform(
+            naturalSize: placement.naturalSize,
+            preferredTransform: placement.preferredTransform,
+            into: renderSize
+          ),
+          filter: VideoFilters.make(placement.filter)
+        )
       )
     }
 
-    let instruction = AVMutableVideoCompositionInstruction()
-    instruction.timeRange = CMTimeRange(start: .zero, duration: duration)
-    instruction.backgroundColor = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
-    instruction.layerInstructions = [layerInstruction]
-
     let videoComposition = AVMutableVideoComposition()
+    videoComposition.customVideoCompositorClass = TimelineCompositor.self
     videoComposition.renderSize = renderSize
     videoComposition.frameDuration = frameDuration
-    videoComposition.instructions = [instruction]
+    videoComposition.colorPrimaries = AVVideoColorPrimaries_ITU_R_709_2
+    videoComposition.colorTransferFunction = AVVideoTransferFunction_ITU_R_709_2
+    videoComposition.colorYCbCrMatrix = AVVideoYCbCrMatrix_ITU_R_709_2
+    videoComposition.instructions = ([leading] + layered).filter { $0.timeRange.duration > .zero }
     return videoComposition
+  }
+
+  private static func coreImageTransform(
+    naturalSize: CGSize,
+    preferredTransform: CGAffineTransform,
+    into canvas: CGSize
+  ) -> CGAffineTransform {
+    CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: naturalSize.height)
+      .concatenating(aspectFitTransform(naturalSize: naturalSize, preferredTransform: preferredTransform, into: canvas))
+      .concatenating(CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: canvas.height))
   }
 
   private static func aspectFitTransform(
@@ -160,7 +181,7 @@ final class TimelineCompositionBuilder {
   private var assets: [String: AVURLAsset] = [:]
 
   func build(_ timeline: Timeline) async throws -> BuiltTimeline {
-    let usedUris = Set(timeline.segments.map(\.uri))
+    let usedUris = Set(timeline.segments.map(\.uri) + timeline.audio.map(\.uri))
     assets = assets.filter { usedUris.contains($0.key) }
 
     let composition = AVMutableComposition()
@@ -205,7 +226,12 @@ final class TimelineCompositionBuilder {
 
         Self.pad(videoTrack, to: start)
         try videoTrack.insertTimeRange(range, of: sourceVideo, at: start)
-        placements.append(VideoPlacement(time: start, naturalSize: naturalSize, preferredTransform: preferredTransform))
+        placements.append(VideoPlacement(
+          time: start,
+          naturalSize: naturalSize,
+          preferredTransform: preferredTransform,
+          filter: segment.filter
+        ))
 
         if let sourceAudio = try await asset.loadTracks(withMediaType: .audio).first {
           let audioRange = try await range.intersection(sourceAudio.load(.timeRange))
@@ -218,16 +244,24 @@ final class TimelineCompositionBuilder {
       }
     }
 
-    if audioTrack.segments.allSatisfy(\.isEmpty) {
+    let mainAudio = audioTrack.segments.allSatisfy(\.isEmpty) ? nil : audioTrack
+    if mainAudio == nil {
       composition.removeTrack(audioTrack)
     }
+    let audioMix = try await AudioMix.build(
+      main: mainAudio,
+      segments: timeline.segments,
+      clips: timeline.audio,
+      in: composition
+    ) { asset(for: $0) }
 
     return BuiltTimeline(
       composition: composition,
       videoTrack: videoTrack.segments.isEmpty ? nil : videoTrack,
       placements: placements,
       canvasSize: CGSize(width: evenDimension(timeline.canvas.width), height: evenDimension(timeline.canvas.height)),
-      frameDuration: Self.frameDuration(fps: timeline.canvas.fps)
+      frameDuration: Self.frameDuration(fps: timeline.canvas.fps),
+      audioMix: audioMix
     )
   }
 
@@ -243,7 +277,7 @@ final class TimelineCompositionBuilder {
     return asset
   }
 
-  private static func pad(_ track: AVMutableCompositionTrack, to time: CMTime) {
+  static func pad(_ track: AVMutableCompositionTrack, to time: CMTime) {
     let end = track.segments.last?.timeMapping.target.end ?? .zero
     if time > end {
       track.insertEmptyTimeRange(CMTimeRange(start: end, end: time))

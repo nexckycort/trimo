@@ -174,6 +174,7 @@ final class TrimoPreviewView: ExpoView {
     let item = AVPlayerItem(asset: built.composition)
     renderSize = built.previewRenderSize(fittingPixels: viewPixelSize)
     item.videoComposition = built.videoComposition(renderSize: renderSize)
+    item.audioMix = built.audioMix
     item.seekingWaitsForVideoCompositionRendering = true
     if isScrubbing {
       item.preferredForwardBufferDuration = Self.scrubForwardBuffer

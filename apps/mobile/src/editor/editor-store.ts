@@ -14,18 +14,25 @@ import { ensureProxies } from './proxy-store'
 type EditorState = {
   history: History<Project>
   selectedClipId: string | null
+  selectedAudioClipId: string | null
   open: (project: Project) => void
   edit: (change: (project: Project) => Project) => void
   undo: () => void
   redo: () => void
   select: (clipId: string | null) => void
+  selectAudio: (audioClipId: string | null) => void
 }
 
 export const useEditor = create<EditorState>()((set) => ({
   history: createHistory(createProject({ id: '', name: '', now: 0 })),
   selectedClipId: null,
+  selectedAudioClipId: null,
   open: (project) =>
-    set({ history: createHistory(project), selectedClipId: null }),
+    set({
+      history: createHistory(project),
+      selectedClipId: null,
+      selectedAudioClipId: null,
+    }),
   edit: (change) =>
     set((state) => {
       const next = change(state.history.present)
@@ -36,7 +43,10 @@ export const useEditor = create<EditorState>()((set) => ({
     }),
   undo: () => set((state) => ({ history: undo(state.history) })),
   redo: () => set((state) => ({ history: redo(state.history) })),
-  select: (selectedClipId) => set({ selectedClipId }),
+  select: (selectedClipId) =>
+    set({ selectedClipId, selectedAudioClipId: null }),
+  selectAudio: (selectedAudioClipId) =>
+    set({ selectedAudioClipId, selectedClipId: null }),
 }))
 
 export const useProject = () => useEditor((state) => state.history.present)

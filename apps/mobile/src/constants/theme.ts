@@ -10,6 +10,7 @@ export const Colors = {
   playhead: '#FFFFFF',
   clip: '#2A2A36',
   clipSelected: '#FFFFFF',
+  audioClip: '#1F7A63',
   destructive: '#FF5A5F',
 } as const
 

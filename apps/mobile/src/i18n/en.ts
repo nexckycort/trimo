@@ -40,6 +40,28 @@ export const en = {
     fromNewerVersion:
       'This project was saved by a newer version of Trimo. Update the app to open it.',
   },
+  audio: {
+    add: 'Audio',
+    musicVolume: 'Audio volume',
+    clipVolume: 'Clip volume',
+    mute: 'Mute',
+    unmute: 'Unmute',
+    deleteMusic: 'Delete audio',
+  },
+  filters: {
+    title: 'Filters',
+    none: 'None',
+    applyToAll: 'Apply to all',
+    done: 'Done',
+    kinds: {
+      mono: 'B&W',
+      sepia: 'Sepia',
+      vivid: 'Vivid',
+      warm: 'Warm',
+      cool: 'Cool',
+      fade: 'Fade',
+    },
+  },
   export: {
     title: 'Export',
     estimate: (size: string) => `About ${size}`,

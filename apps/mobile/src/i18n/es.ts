@@ -42,6 +42,28 @@ export const es: Strings = {
     fromNewerVersion:
       'Este proyecto se guardó con una versión más nueva de Trimo. Actualiza la app para abrirlo.',
   },
+  audio: {
+    add: 'Audio',
+    musicVolume: 'Volumen del audio',
+    clipVolume: 'Volumen del clip',
+    mute: 'Silenciar',
+    unmute: 'Activar sonido',
+    deleteMusic: 'Eliminar audio',
+  },
+  filters: {
+    title: 'Filtros',
+    none: 'Ninguno',
+    applyToAll: 'Aplicar a todos',
+    done: 'Listo',
+    kinds: {
+      mono: 'B/N',
+      sepia: 'Sepia',
+      vivid: 'Vívido',
+      warm: 'Cálido',
+      cool: 'Frío',
+      fade: 'Desvanecido',
+    },
+  },
   export: {
     title: 'Exportar',
     estimate: (size) => `Aprox. ${size}`,
