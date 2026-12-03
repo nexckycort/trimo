@@ -16,6 +16,8 @@ data class EngineSegment(
   val sourceDurationUs: Long,
   val volume: Float,
   val filter: String?,
+  val fadeInUs: Long,
+  val fadeOutUs: Long,
 ) {
   val durationUs: Long get() = outUs - inUs
 }
@@ -43,6 +45,8 @@ data class EngineAudio(
   val outUs: Long,
   val sourceDurationUs: Long,
   val volume: Float,
+  val fadeInUs: Long,
+  val fadeOutUs: Long,
 ) {
   val durationUs: Long get() = outUs - inUs
 }
@@ -108,6 +112,8 @@ data class EngineTimeline(
           sourceDurationUs = s.optDouble("sourceDurationUs", s.getDouble("outUs")).toLong(),
           volume = s.getDouble("volume").toFloat(),
           filter = if (s.isNull("filter")) null else s.getString("filter"),
+          fadeInUs = s.optDouble("fadeInUs", 0.0).toLong(),
+          fadeOutUs = s.optDouble("fadeOutUs", 0.0).toLong(),
         )
       }.filter { it.durationUs > 0 }
       val texts = root.getJSONArray("texts").objects().map { t ->
@@ -135,6 +141,8 @@ data class EngineTimeline(
           outUs = a.getDouble("outUs").toLong(),
           sourceDurationUs = a.getDouble("sourceDurationUs").toLong(),
           volume = a.getDouble("volume").toFloat(),
+          fadeInUs = a.optDouble("fadeInUs", 0.0).toLong(),
+          fadeOutUs = a.optDouble("fadeOutUs", 0.0).toLong(),
         )
       }.filter { it.durationUs > 0 }
       val overlays = root.getJSONArray("overlays").objects().map { o ->

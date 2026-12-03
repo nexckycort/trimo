@@ -1,6 +1,7 @@
 import { NativeModule, requireNativeModule, requireNativeView } from 'expo'
 import type { ComponentType } from 'react'
 import type {
+  BeatProgressEvent,
   ExportProgressEvent,
   ExportVideoOptions,
   ExportVideoResult,
@@ -12,6 +13,7 @@ import type {
 type TrimoEngineEvents = {
   onProxyProgress: (event: ProxyProgressEvent) => void
   onExportProgress: (event: ExportProgressEvent) => void
+  onBeatProgress: (event: BeatProgressEvent) => void
 }
 
 declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
@@ -23,6 +25,7 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
   createProxy(uri: string, assetId: string): Promise<string>
   probeAudio(uri: string): Promise<number>
   probeVideo(uri: string): Promise<VideoProbe>
+  detectBeats(uri: string, startUs: number, endUs: number): Promise<number[]>
   exportVideo(
     timeline: string,
     options: ExportVideoOptions
@@ -38,6 +41,7 @@ export const PreviewView: ComponentType<PreviewViewProps> =
   requireNativeView('TrimoEngine')
 
 export type {
+  BeatProgressEvent,
   ExportProgressEvent,
   ExportVideoOptions,
   ExportVideoResult,

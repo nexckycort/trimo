@@ -1,18 +1,22 @@
 import { audioTools } from '../audio/tools'
+import { beatTools } from '../beats/tools'
 import { clipTools } from '../clip/tools'
 import { filterTools } from '../filters/tools'
 import { overlayTools } from '../overlay/tools'
 import { recordTools } from '../record/tools'
 import { textTools } from '../text/tools'
+import { voiceOverTools } from '../voice-over/tools'
 import type { Tool, ToolScope } from './types'
 
 export const TOOLS: readonly Tool[] = [
   ...audioTools,
+  ...beatTools,
   ...clipTools,
   ...filterTools,
   ...overlayTools,
   ...recordTools,
   ...textTools,
+  ...voiceOverTools,
 ].sort((a, b) => a.order - b.order)
 
 export const toolsIn = (scope: ToolScope) =>

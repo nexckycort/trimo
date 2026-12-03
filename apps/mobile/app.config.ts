@@ -11,7 +11,7 @@ const CAMERA_PERMISSION =
   'Trimo uses the camera to record videos for your projects.'
 
 const MICROPHONE_PERMISSION =
-  'Trimo uses the microphone to record sound with your videos.'
+  'Trimo uses the microphone to record sound with your videos and voice-overs.'
 
 const config: ExpoConfig = {
   name: 'Trimo',
@@ -64,6 +64,13 @@ const config: ExpoConfig = {
         microphonePermission: MICROPHONE_PERMISSION,
         recordAudioAndroid: true,
         barcodeScannerEnabled: false,
+      },
+    ],
+    [
+      'expo-audio',
+      {
+        microphonePermission: MICROPHONE_PERMISSION,
+        enableBackgroundPlayback: false,
       },
     ],
     [

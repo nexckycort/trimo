@@ -6,13 +6,23 @@ public final class TrimoEngineModule: Module {
   public func definition() -> ModuleDefinition {
     Name("TrimoEngine")
 
-    Events("onProxyProgress", "onExportProgress")
+    Events("onProxyProgress", "onExportProgress", "onBeatProgress")
 
     AsyncFunction("generateThumbnails") { (uri: String, timesUs: [Double], maxSize: Int) async throws -> [String] in
       do {
         return try await ThumbnailGenerator.generate(uri: uri, timesUs: timesUs, maxSize: maxSize)
       } catch {
         throw ThumbnailFailedException(uri).causedBy(error)
+      }
+    }
+
+    AsyncFunction("detectBeats") { [weak self] (uri: String, startUs: Double, endUs: Double) async throws -> [Double] in
+      do {
+        return try await BeatDetector.detect(uri: uri, startUs: startUs, endUs: endUs) { progress in
+          self?.sendEvent("onBeatProgress", ["progress": progress])
+        }
+      } catch {
+        throw BeatDetectionFailedException(uri).causedBy(error)
       }
     }
 
@@ -85,6 +95,11 @@ public final class TrimoEngineModule: Module {
       }
       .runOnQueue(.main)
 
+      AsyncFunction("setMuted") { (view: TrimoPreviewView, muted: Bool) in
+        MainActor.assumeIsolated { view.setMuted(muted) }
+      }
+      .runOnQueue(.main)
+
       AsyncFunction("getCurrentTime") { (view: TrimoPreviewView) -> Double in
         MainActor.assumeIsolated { view.currentTimeUs() }
       }
@@ -108,6 +123,12 @@ final class VideoProbeException: GenericException<String> {
 final class ProxyFailedException: GenericException<String> {
   override var reason: String {
     "Could not create a proxy for asset '\(param)'"
+  }
+}
+
+final class BeatDetectionFailedException: GenericException<String> {
+  override var reason: String {
+    "Could not detect the beats of '\(param)'"
   }
 }
 

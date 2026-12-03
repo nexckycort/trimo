@@ -39,7 +39,7 @@ class TrimoEngineModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("TrimoEngine")
 
-    Events("onProxyProgress", "onExportProgress")
+    Events("onProxyProgress", "onExportProgress", "onBeatProgress")
 
     AsyncFunction("generateThumbnails") { uri: String, timesUs: List<Double>, maxSize: Int, promise: Promise ->
       val generator = thumbnails
@@ -47,6 +47,19 @@ class TrimoEngineModule : Module() {
         runCatching { generator.generate(uri, timesUs, maxSize) }
           .onSuccess { promise.resolve(it) }
           .onFailure { promise.reject("ERR_THUMBNAILS", it.message, it) }
+      }
+    }
+
+    AsyncFunction("detectBeats") { uri: String, startUs: Double, endUs: Double, promise: Promise ->
+      val applicationContext = context.applicationContext
+      thumbnailQueue.value.execute {
+        runCatching {
+          BeatDetector.detect(applicationContext, uri, startUs.toLong(), endUs.toLong()) { progress ->
+            sendEvent("onBeatProgress", mapOf("progress" to progress))
+          }
+        }
+          .onSuccess { promise.resolve(it) }
+          .onFailure { promise.reject("ERR_BEATS", it.message, it) }
       }
     }
 
@@ -97,6 +110,10 @@ class TrimoEngineModule : Module() {
 
       AsyncFunction("setScrubbing") { view: TrimoPreviewView, enabled: Boolean ->
         view.setScrubbing(enabled)
+      }.runOnQueue(Queues.MAIN)
+
+      AsyncFunction("setMuted") { view: TrimoPreviewView, muted: Boolean ->
+        view.setMuted(muted)
       }.runOnQueue(Queues.MAIN)
 
       AsyncFunction("getCurrentTime") { view: TrimoPreviewView ->
