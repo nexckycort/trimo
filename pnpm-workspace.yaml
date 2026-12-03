@@ -7,6 +7,7 @@ packages:
   - 'packages/*'
 
 allowBuilds:
+  '@shopify/react-native-skia': true
   esbuild: true
 
 catalog:
@@ -25,3 +26,6 @@ minimumReleaseAgeExclude:
   - effect@4.1.7
   - '@expo/*'
   - '@react-native/*'
+  - expo-server
+  - noxcturnal
+  - '@noxcturnal/*'

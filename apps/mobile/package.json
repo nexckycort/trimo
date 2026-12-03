@@ -17,7 +17,7 @@
     "doctor": "react-doctor"
   },
   "dependencies": {
-    "@shopify/react-native-skia": "2.4.7",
+    "@shopify/react-native-skia": "2.14.0",
     "@trimo/core": "workspace:*",
     "effect": "catalog:",
     "expo": "~58.1.0",
