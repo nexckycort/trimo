@@ -115,6 +115,10 @@ export const projectHasAudio = (project: Project) =>
     (item) => project.assets[item.assetId]?.kind === 'video'
   )
 
+export const canExportAudioOnly = (project: Project) =>
+  projectHasAudio(project) &&
+  project.clips.every((clip) => clip.speed === 1 && clip.reversed === null)
+
 export const toExportRequest = (
   project: Project,
   settings: ExportSettings

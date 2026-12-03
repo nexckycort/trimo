@@ -9,6 +9,7 @@ import {
   exportFrameRates,
   exportResolutions,
   exportVideoBitrate,
+  canExportAudioOnly,
   projectHasAudio,
   toExportRequest,
 } from './export.ts'
@@ -256,5 +257,19 @@ describe('estimateExportBytes', () => {
     const settings = { ...defaultExportSettings(project), audioOnly: true }
 
     expect(estimateExportBytes(project, settings)).toBe(AUDIO_BITRATE)
+  })
+})
+
+describe('canExportAudioOnly', () => {
+  test('needs audio and clips at normal speed that are not reversed', () => {
+    const project = projectWith(videoAsset('a', 1_000_000))
+    const fast = {
+      ...project,
+      clips: project.clips.map((clip) => ({ ...clip, speed: 2 })),
+    }
+
+    expect(canExportAudioOnly(project)).toBe(true)
+    expect(canExportAudioOnly(fast)).toBe(false)
+    expect(canExportAudioOnly(projectWith(imageAsset('a')))).toBe(false)
   })
 })

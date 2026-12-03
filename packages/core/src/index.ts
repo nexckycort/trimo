@@ -174,6 +174,7 @@ export {
   type ExportSettings,
   exportVideoBitrate,
   projectHasAudio,
+  canExportAudioOnly,
   toExportRequest,
 } from './export.ts'
 export {

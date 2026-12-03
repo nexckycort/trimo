@@ -6,7 +6,7 @@ import {
   exportResolutions,
   type ExportSettings,
   type Project,
-  projectHasAudio,
+  canExportAudioOnly,
 } from '@trimo/core'
 import { createContext, type ReactNode, use, useState } from 'react'
 import { useExportCapabilities } from './use-export-capabilities'
@@ -36,7 +36,7 @@ export function ExportSettingsProvider({
   const capabilities = useExportCapabilities(project)
   const [chosen, setChosen] = useState(() => defaultExportSettings(project))
   const codecs: ExportCodec[] = capabilities.hevc ? ['h264', 'hevc'] : ['h264']
-  const canExportAudio = projectHasAudio(project)
+  const canExportAudio = canExportAudioOnly(project)
   const settings = {
     ...chosen,
     codec: codecs.includes(chosen.codec) ? chosen.codec : 'h264',
