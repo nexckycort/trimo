@@ -1,0 +1,51 @@
+---
+import { CONTACT_EMAIL } from '../site'
+---
+
+<footer class='footer'>
+  <a class='footer-brand' href='/'>
+    <img src='/favicon.svg' alt='' width='24' height='24' />
+    Trimo
+  </a>
+  <nav aria-label='Enlaces'>
+    <a href='/privacidad'>Privacidad</a>
+    <a href={`mailto:${CONTACT_EMAIL}`}>Contacto</a>
+    <a href='https://nyv.app'>nyv</a>
+  </nav>
+</footer>
+
+<style>
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    padding: 1.5rem max(1rem, calc((100% - 64rem) / 2));
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .footer-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .footer-brand img {
+    border-radius: 6px;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+  }
+
+  nav a:hover {
+    color: var(--text);
+  }
+</style>
