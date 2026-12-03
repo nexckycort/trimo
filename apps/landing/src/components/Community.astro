@@ -1,0 +1,137 @@
+---
+import { CONTACT_EMAIL, GITHUB_URL } from '../site'
+import Icon from './Icon.astro'
+
+const changes = [
+  'feat(timeline): trim clips by dragging their edges',
+  'feat(mobile): show project covers on the home',
+  'feat(engine): export the timeline to the gallery',
+  'feat(mobile): localize the app to Spanish',
+  'feat(engine): play proxies and add a scrubbing mode',
+]
+---
+
+<section class='section community' aria-labelledby='community-title'>
+  <div class='wrap layout'>
+    <div class='copy reveal'>
+      <p class='eyebrow'>Comunidad</p>
+      <h2 id='community-title' class='title'>Se construye a la vista.</h2>
+      <p class='lede'>
+        Todo el desarrollo de Trimo es público. Puedes leer el código, proponer
+        mejoras, reportar errores o simplemente contarnos qué te gustaría editar
+        desde tu celular.
+      </p>
+      <div class='actions'>
+        <a class='btn btn-ghost' href={GITHUB_URL}>
+          <Icon name='github' />
+          Ver en GitHub
+        </a>
+        <a class='btn btn-ghost' href={`mailto:${CONTACT_EMAIL}`}>
+          <Icon name='mail' />
+          {CONTACT_EMAIL}
+        </a>
+      </div>
+    </div>
+
+    <figure class='log reveal' style='--delay: 0.1s'>
+      <figcaption>Cambios recientes en el repositorio</figcaption>
+      <ol>
+        {changes.map((change) => <li>{change}</li>)}
+      </ol>
+    </figure>
+  </div>
+</section>
+
+<style>
+  .community {
+    border-top: 1px solid var(--line);
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: clamp(3rem, 7vw, 6rem);
+    align-items: center;
+  }
+
+  .copy {
+    display: grid;
+    justify-items: start;
+    gap: 1.5rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+
+  .log {
+    margin: 0;
+    padding: 1.5rem 1.5rem 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    background: var(--bg-deep);
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
+    font-size: 0.82rem;
+  }
+
+  figcaption {
+    margin-bottom: 1rem;
+    color: var(--faint);
+    font-family: var(--font);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  ol {
+    position: relative;
+    display: grid;
+    gap: 1rem;
+    margin: 0;
+    padding: 0 0 0 1.4rem;
+    list-style: none;
+  }
+
+  ol::before {
+    content: '';
+    position: absolute;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    left: 0.3rem;
+    width: 1px;
+    background: var(--line-strong);
+  }
+
+  li {
+    position: relative;
+    color: #d4d4d8;
+    overflow-wrap: anywhere;
+  }
+
+  li::before {
+    content: '';
+    position: absolute;
+    top: 0.45rem;
+    left: -1.4rem;
+    width: 0.65rem;
+    height: 0.65rem;
+    border: 2px solid var(--primary);
+    border-radius: 50%;
+    background: var(--bg-deep);
+  }
+
+  li:first-child::before {
+    background: var(--primary);
+    box-shadow: 0 0 12px var(--primary);
+  }
+
+  @media (max-width: 56rem) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

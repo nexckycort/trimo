@@ -1,0 +1,107 @@
+---
+import { EARLY_ACCESS_URL, GITHUB_URL } from '../site'
+import Icon from './Icon.astro'
+import Wordmark from './Wordmark.astro'
+---
+
+<span class='nav-sentinel' aria-hidden='true'></span>
+<header class='nav'>
+  <div class='wrap nav-inner'>
+    <a class='brand' href='/' aria-label='Trimo, inicio'><Wordmark /></a>
+    <nav aria-label='Principal'>
+      <a class='link features-link' href='/#caracteristicas'>Características</a>
+      <a class='link' href={GITHUB_URL}>
+        <Icon name='github' />
+        <span class='github-label'>GitHub</span>
+      </a>
+      <a class='btn btn-primary cta' href={EARLY_ACCESS_URL}>
+        Acceso anticipado
+      </a>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .nav-sentinel {
+    position: absolute;
+    top: 0;
+    height: 1px;
+    width: 1px;
+  }
+
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    border-bottom: 1px solid transparent;
+    transition:
+      background-color 0.3s var(--ease),
+      border-color 0.3s var(--ease);
+  }
+
+  .nav:global(.scrolled) {
+    border-color: var(--line);
+    background: rgb(16 16 18 / 0.72);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+  }
+
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: 4rem;
+  }
+
+  .brand {
+    display: inline-flex;
+    padding: 0.4rem 0;
+  }
+
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0 0.8rem;
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 0.92rem;
+    font-weight: 500;
+    transition: color 0.2s var(--ease);
+  }
+
+  .link:hover {
+    color: var(--text);
+  }
+
+  .link :global(svg) {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  .cta {
+    min-height: 2.5rem;
+    margin-left: 0.5rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+  }
+
+  @media (max-width: 40rem) {
+    .features-link,
+    .github-label {
+      display: none;
+    }
+
+    .cta {
+      margin-left: 0;
+    }
+  }
+</style>

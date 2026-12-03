@@ -1,0 +1,112 @@
+---
+import { screens } from '../screens'
+import { EARLY_ACCESS_URL } from '../site'
+import HomeScreen from './HomeScreen.astro'
+import Icon from './Icon.astro'
+import Phone from './Phone.astro'
+---
+
+<section class='final' aria-labelledby='final-title'>
+  <div class='wrap layout'>
+    <div class='copy reveal'>
+      <p class='eyebrow'>Acceso anticipado</p>
+      <h2 id='final-title'>Edita en el celular que ya tienes.</h2>
+      <p class='lede'>
+        Trimo llega pronto a Google Play. Escríbenos y te avisamos para probarlo
+        antes que nadie en tu Android.
+      </p>
+      <div class='actions'>
+        <a class='btn btn-primary' href={EARLY_ACCESS_URL}>
+          Obtén acceso anticipado
+          <Icon name='arrow' />
+        </a>
+        <span class='play-badge'>
+          <Icon name='store' />
+          <span><small>Próximamente en</small><strong>Google Play</strong></span>
+        </span>
+      </div>
+    </div>
+
+    <div class='stage reveal' style='--delay: 0.1s'>
+      <Phone
+        class='final-phone'
+        {...screens.home}
+        alt='La pantalla de inicio de Trimo con los proyectos guardados'
+      >
+        <HomeScreen />
+      </Phone>
+    </div>
+  </div>
+</section>
+
+<style>
+  .final {
+    position: relative;
+    overflow: clip;
+    padding-top: clamp(5rem, 12vw, 8rem);
+    border-top: 1px solid var(--line);
+    background:
+      radial-gradient(60% 70% at 75% 100%, rgb(91 131 245 / 0.3), transparent 70%),
+      var(--bg-deep);
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    gap: 3rem;
+    align-items: end;
+  }
+
+  .copy {
+    display: grid;
+    justify-items: start;
+    gap: 1.5rem;
+    padding-bottom: clamp(5rem, 12vw, 8rem);
+  }
+
+  h2 {
+    max-width: 12ch;
+    font-size: clamp(2.6rem, 8.4vw, 6rem);
+    font-weight: 700;
+    letter-spacing: -0.055em;
+    line-height: 0.95;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+
+  .stage {
+    display: grid;
+    justify-items: center;
+    height: clamp(24rem, 40vw, 32rem);
+    overflow: hidden;
+  }
+
+  .stage :global(.final-phone) {
+    width: min(100%, 20rem);
+  }
+
+  @media (max-width: 56rem) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .copy {
+      padding-bottom: 3.5rem;
+    }
+
+    .stage {
+      height: min(95vw, 26rem);
+    }
+
+    .stage :global(.final-phone) {
+      width: min(72vw, 18rem);
+    }
+  }
+</style>

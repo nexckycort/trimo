@@ -1,0 +1,665 @@
+---
+import Icon from './Icon.astro'
+import Scene from './Scene.astro'
+
+interface Props {
+  id: string
+  animated?: boolean
+}
+---
+
+<div class:list={['editor', { animated: Astro.props.animated }]}>
+  <div class='bar'>
+    <Icon name='close' class='close' />
+    <span class='name'>Viaje a la costa</span>
+    <span class='export'>Exportar</span>
+  </div>
+
+  <div class='preview'>
+    <Scene id={Astro.props.id} class='kenburns' />
+    <span class='morning'></span>
+  </div>
+
+  <div class='transport'>
+    <span class='tc'><span class='now'></span><span class='total'></span></span>
+    <span class='toggle'>
+      <Icon name='play' class='ic-play' />
+      <Icon name='pause' class='ic-pause' />
+    </span>
+    <span class='history'>
+      <Icon name='undo' />
+      <Icon name='redo' />
+    </span>
+  </div>
+
+  <div class='timeline'>
+    <div class='reel'>
+      <span class='ticks'></span>
+      <div class='clips'>
+        <span class='clip a'><span class='frames'></span></span>
+        <span class='clip b1'><span class='frames'></span></span>
+        <span class='clip b2'>
+          <span class='frames'></span>
+          <span class='sel'></span>
+          <span class='touch t-select'></span>
+          <span class='touch t-drag'></span>
+        </span>
+        <span class='clip c'><span class='frames'></span></span>
+      </div>
+    </div>
+    <span class='playhead'></span>
+  </div>
+
+  <div class='tools'>
+    <span class='tool split'>
+      <Icon name='cut' />Dividir<span class='touch t-split'></span>
+    </span>
+    <span class='tool delete'><Icon name='trash' />Eliminar</span>
+    <span class='tool'><Icon name='add' />Agregar</span>
+  </div>
+</div>
+
+<style>
+  @property --t {
+    syntax: '<integer>';
+    inherits: false;
+    initial-value: 4;
+  }
+
+  @property --d {
+    syntax: '<integer>';
+    inherits: false;
+    initial-value: 18;
+  }
+
+  .editor {
+    --cycle: 11s;
+    --dim: #9a9aae;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--app-bg);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 3cqw;
+    height: 11cqw;
+    padding: 0 5cqw;
+  }
+
+  .bar :global(.close) {
+    width: 5.4cqw;
+    height: 5.4cqw;
+  }
+
+  .name {
+    flex: 1;
+    font-size: 3.7cqw;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .export {
+    padding: 1.5cqw 3.2cqw;
+    border-radius: 99px;
+    background: var(--app-primary);
+    color: #fff;
+    font-size: 3cqw;
+    font-weight: 600;
+  }
+
+  .preview {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    background: #000;
+  }
+
+  .morning {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background:
+      radial-gradient(circle at 30% 34%, #fffbe8 0 4%, transparent 14%),
+      linear-gradient(180deg, #7fb6e0, #d4ebf2 52%, #6c9a83 53%, #2c5245 78%, #1b3029);
+  }
+
+  .transport {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 12cqw;
+    padding: 0 5cqw;
+  }
+
+  .tc {
+    flex: 1;
+    font-size: 3.1cqw;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .now {
+    counter-reset: t var(--t);
+  }
+
+  .now::before {
+    content: '00:' counter(t, decimal-leading-zero);
+  }
+
+  .total {
+    color: var(--dim);
+    counter-reset: d var(--d);
+  }
+
+  .total::before {
+    content: ' / 00:' counter(d, decimal-leading-zero);
+  }
+
+  .toggle {
+    position: relative;
+    width: 7.5cqw;
+    height: 7.5cqw;
+  }
+
+  .toggle :global(svg) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .toggle :global(.ic-pause) {
+    opacity: 0;
+  }
+
+  .history {
+    display: flex;
+    flex: 1;
+    justify-content: flex-end;
+    gap: 4.5cqw;
+  }
+
+  .history :global(svg) {
+    width: 5cqw;
+    height: 5cqw;
+  }
+
+  .timeline {
+    position: relative;
+    height: 27cqw;
+    overflow: hidden;
+    border-top: 1px solid #1d1d26;
+  }
+
+  .reel {
+    display: grid;
+    grid-template-rows: 6cqw 15cqw;
+    row-gap: 2cqw;
+    width: max-content;
+    padding: 1.5cqw 50% 0;
+    transform: translateX(-60cqw);
+  }
+
+  .ticks {
+    align-self: end;
+    height: 1.6cqw;
+    margin-left: -4cqw;
+    background:
+      linear-gradient(90deg, rgb(255 255 255 / 0.45) 0 0.3cqw, transparent 0) 0 0 / 15cqw 100%,
+      linear-gradient(90deg, rgb(255 255 255 / 0.2) 0 0.25cqw, transparent 0) 0 100% / 3.75cqw 55% repeat-x;
+  }
+
+  .clips {
+    display: flex;
+    gap: 0.6cqw;
+  }
+
+  .clip {
+    --thumb: none;
+    position: relative;
+    flex: none;
+    border-radius: 1.6cqw;
+  }
+
+  .frames {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0.45) 0 0.3cqw, transparent 0) 0 0 / 11cqw 100%,
+      var(--thumb) 0 0 / 11cqw 100%;
+    background-color: var(--app-clip);
+  }
+
+  .a {
+    --thumb: radial-gradient(circle at 30% 30%, #fffbe8 0 6%, transparent 18%),
+      linear-gradient(180deg, #7fb6e0, #d4ebf2 48%, #6c9a83 50%, #1b3029);
+    width: 30cqw;
+  }
+
+  .b1,
+  .b2 {
+    --thumb: radial-gradient(circle at 62% 50%, #fff1d6 0 7%, transparent 9%),
+      linear-gradient(180deg, #2b2a6b, #e9806b 46%, #ffc98f 52%, #3a3473 55%, #0d0d22);
+  }
+
+  .b1 {
+    width: 22cqw;
+  }
+
+  .b2 {
+    width: 28cqw;
+  }
+
+  .c {
+    --thumb: linear-gradient(180deg, #0d1030, #2a2560 50%, #f2b45a 51% 53%, #15142a 55%);
+    width: 34cqw;
+  }
+
+  .sel {
+    position: absolute;
+    inset: 0;
+    border: 0.7cqw solid #fff;
+    border-radius: 1.6cqw;
+    background:
+      linear-gradient(#0b0b0f, #0b0b0f) 1.4cqw 50% / 0.7cqw 4.6cqw no-repeat,
+      linear-gradient(#0b0b0f, #0b0b0f) calc(100% - 1.4cqw) 50% / 0.7cqw 4.6cqw no-repeat,
+      linear-gradient(#fff, #fff) 0 0 / 3.5cqw 100% no-repeat,
+      linear-gradient(#fff, #fff) 100% 0 / 3.5cqw 100% no-repeat;
+  }
+
+  .playhead {
+    position: absolute;
+    top: 2cqw;
+    bottom: 1.5cqw;
+    left: 50%;
+    width: 0.7cqw;
+    border-radius: 1cqw;
+    background: #fff;
+    box-shadow: 0 0 2cqw rgb(0 0 0 / 0.6);
+    transform: translateX(-50%);
+  }
+
+  .playhead::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 2.6cqw;
+    height: 2.6cqw;
+    border-radius: 50%;
+    background: #fff;
+    transform: translate(-50%, -30%);
+  }
+
+  .tools {
+    display: flex;
+    justify-content: space-around;
+    padding: 2cqw 4cqw 1cqw;
+    border-top: 1px solid #1d1d26;
+  }
+
+  .tool {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 1.2cqw;
+    min-width: 18cqw;
+    padding: 1.6cqw 0;
+    border-radius: 3cqw;
+    font-size: 2.8cqw;
+    font-weight: 500;
+  }
+
+  .tool :global(svg) {
+    width: 5.6cqw;
+    height: 5.6cqw;
+  }
+
+  .touch {
+    position: absolute;
+    width: 8cqw;
+    height: 8cqw;
+    border: 0.5cqw solid rgb(255 255 255 / 0.9);
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.25);
+    opacity: 0;
+    pointer-events: none;
+    translate: -50% -50%;
+  }
+
+  .t-split {
+    top: 40%;
+    left: 50%;
+  }
+
+  .t-select {
+    top: 50%;
+    left: 45%;
+  }
+
+  .t-drag {
+    top: 50%;
+    left: calc(100% - 1.75cqw);
+  }
+
+  .animated .reel {
+    animation:
+      reel var(--cycle) linear infinite,
+      cycle var(--cycle) linear infinite;
+  }
+
+  .animated .preview :global(.kenburns) {
+    animation: kenburns var(--cycle) linear infinite;
+  }
+
+  .animated .morning {
+    animation: morning var(--cycle) linear infinite;
+  }
+
+  .animated .now {
+    animation: now var(--cycle) linear infinite;
+  }
+
+  .animated .total {
+    animation: total var(--cycle) linear infinite;
+  }
+
+  .animated .toggle :global(.ic-play) {
+    animation: show-idle var(--cycle) step-end infinite;
+  }
+
+  .animated .toggle :global(.ic-pause) {
+    animation: show-playing var(--cycle) step-end infinite;
+  }
+
+  .animated .b1 {
+    animation: seam-left var(--cycle) linear infinite;
+  }
+
+  .animated .b2 {
+    animation: seam-right var(--cycle) linear infinite;
+  }
+
+  .animated .b2::before {
+    content: '';
+    position: absolute;
+    top: -2cqw;
+    bottom: -2cqw;
+    left: -0.5cqw;
+    z-index: 1;
+    width: 0.6cqw;
+    background: var(--app-primary);
+    box-shadow: 0 0 3cqw var(--app-primary);
+    opacity: 0;
+    animation: flash var(--cycle) linear infinite;
+  }
+
+  .animated .sel {
+    animation: select var(--cycle) linear infinite;
+  }
+
+  .animated .delete {
+    animation: enable var(--cycle) linear infinite;
+  }
+
+  .animated .split {
+    animation: press var(--cycle) linear infinite;
+  }
+
+  .animated .t-split {
+    animation: tap-split var(--cycle) ease-out infinite;
+  }
+
+  .animated .t-select {
+    animation: tap-select var(--cycle) ease-out infinite;
+  }
+
+  .animated .t-drag {
+    animation: drag var(--cycle) ease-out infinite;
+  }
+
+  @keyframes reel {
+    0%,
+    4% {
+      transform: translateX(0);
+    }
+    36%,
+    100% {
+      transform: translateX(-52.6cqw);
+    }
+  }
+
+  @keyframes cycle {
+    0% {
+      opacity: 0;
+    }
+    3%,
+    93% {
+      opacity: 1;
+    }
+    98%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes kenburns {
+    0% {
+      opacity: 0;
+      transform: scale(1);
+    }
+    3% {
+      opacity: 1;
+    }
+    93% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.12);
+    }
+  }
+
+  @keyframes morning {
+    0%,
+    22% {
+      opacity: 1;
+    }
+    23.5%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes now {
+    0%,
+    4% {
+      --t: 0;
+    }
+    36%,
+    100% {
+      --t: 4;
+    }
+  }
+
+  @keyframes total {
+    0%,
+    56% {
+      --d: 18;
+    }
+    74%,
+    100% {
+      --d: 15;
+    }
+  }
+
+  @keyframes show-idle {
+    0% {
+      opacity: 1;
+    }
+    4% {
+      opacity: 0;
+    }
+    36% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes show-playing {
+    0% {
+      opacity: 0;
+    }
+    4% {
+      opacity: 1;
+    }
+    36% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes seam-left {
+    0%,
+    39% {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+    42%,
+    100% {
+      border-top-right-radius: 1.6cqw;
+      border-bottom-right-radius: 1.6cqw;
+    }
+  }
+
+  @keyframes seam-right {
+    0%,
+    39% {
+      margin-left: -0.6cqw;
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+      width: 28cqw;
+    }
+    42% {
+      margin-left: 0;
+      border-top-left-radius: 1.6cqw;
+      border-bottom-left-radius: 1.6cqw;
+    }
+    56% {
+      width: 28cqw;
+    }
+    74%,
+    100% {
+      margin-left: 0;
+      border-top-left-radius: 1.6cqw;
+      border-bottom-left-radius: 1.6cqw;
+      width: 17cqw;
+    }
+  }
+
+  @keyframes flash {
+    0%,
+    38.5% {
+      opacity: 0;
+    }
+    39.5% {
+      opacity: 1;
+    }
+    46%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes select {
+    0%,
+    47% {
+      opacity: 0;
+    }
+    49%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes enable {
+    0%,
+    47% {
+      color: var(--dim);
+    }
+    49%,
+    100% {
+      color: #f4f4f8;
+    }
+  }
+
+  @keyframes press {
+    0%,
+    37% {
+      background: transparent;
+    }
+    39% {
+      background: rgb(91 140 255 / 0.22);
+    }
+    45%,
+    100% {
+      background: transparent;
+    }
+  }
+
+  @keyframes tap-split {
+    0%,
+    36% {
+      opacity: 0;
+      scale: 0.6;
+    }
+    38% {
+      opacity: 1;
+      scale: 1;
+    }
+    42%,
+    100% {
+      opacity: 0;
+      scale: 1.3;
+    }
+  }
+
+  @keyframes tap-select {
+    0%,
+    45% {
+      opacity: 0;
+      scale: 0.6;
+    }
+    47% {
+      opacity: 1;
+      scale: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+      scale: 1.3;
+    }
+  }
+
+  @keyframes drag {
+    0%,
+    52% {
+      opacity: 0;
+      scale: 0.7;
+    }
+    55%,
+    76% {
+      opacity: 1;
+      scale: 1;
+    }
+    80%,
+    100% {
+      opacity: 0;
+      scale: 1.2;
+    }
+  }
+</style>

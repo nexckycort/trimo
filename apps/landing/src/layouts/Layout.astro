@@ -1,4 +1,7 @@
 ---
+import geist from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
+import '@fontsource-variable/geist/wght.css'
+import Navbar from '../components/Navbar.astro'
 import SiteFooter from '../components/SiteFooter.astro'
 import '../styles.css'
 
@@ -8,28 +11,66 @@ interface Props {
 }
 
 const canonical = new URL(Astro.url.pathname, Astro.site)
+const image = new URL('/icon.png', Astro.site)
 ---
 
 <!doctype html>
-<html lang='es'>
+<html lang='es-419'>
   <head>
     <meta charset='utf-8' />
     <meta name='viewport' content='width=device-width, initial-scale=1' />
     <meta name='color-scheme' content='dark' />
-    <meta name='theme-color' content='#0B0B0F' />
+    <meta name='theme-color' content='#101012' />
     <title>{Astro.props.title}</title>
     <meta name='description' content={Astro.props.description} />
     <link rel='canonical' href={canonical} />
+    <link rel='preload' href={geist} as='font' type='font/woff2' crossorigin />
     <link rel='icon' href='/favicon.svg' type='image/svg+xml' />
     <link rel='apple-touch-icon' href='/icon.png' />
     <meta property='og:type' content='website' />
+    <meta property='og:site_name' content='Trimo' />
+    <meta property='og:locale' content='es_419' />
     <meta property='og:title' content={Astro.props.title} />
     <meta property='og:description' content={Astro.props.description} />
     <meta property='og:url' content={canonical} />
-    <meta property='og:image' content={new URL('/icon.png', Astro.site)} />
+    <meta property='og:image' content={image} />
+    <meta name='twitter:card' content='summary' />
+    <script is:inline>
+      document.documentElement.classList.add('js')
+    </script>
   </head>
   <body>
+    <Navbar />
     <slot />
     <SiteFooter />
+    <script>
+      const nav = document.querySelector('.nav')
+      const sentinel = document.querySelector('.nav-sentinel')
+      if (nav && sentinel)
+        new IntersectionObserver(([entry]) =>
+          nav.classList.toggle('scrolled', !entry?.isIntersecting)
+        ).observe(sentinel)
+
+      const reveal = new IntersectionObserver(
+        (entries) =>
+          entries
+            .filter((entry) => entry.isIntersecting)
+            .forEach((entry) => {
+              entry.target.classList.add('in')
+              reveal.unobserve(entry.target)
+            }),
+        { rootMargin: '0px 0px -10% 0px' }
+      )
+      document.querySelectorAll('.reveal').forEach((el) => reveal.observe(el))
+
+      const playing = new IntersectionObserver((entries) =>
+        entries.forEach((entry) =>
+          entry.target.classList.toggle('is-playing', entry.isIntersecting)
+        )
+      )
+      document
+        .querySelectorAll('[data-animate]')
+        .forEach((el) => playing.observe(el))
+    </script>
   </body>
 </html>
