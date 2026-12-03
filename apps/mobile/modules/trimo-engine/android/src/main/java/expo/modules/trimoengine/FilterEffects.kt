@@ -23,10 +23,10 @@ object FilterEffects {
         ),
       ),
     ),
-    "vivid" to listOf(saturation(1.4f), Contrast(0.12f)),
+    "vivid" to listOf(saturation(1.4f), Contrast(0.06f)),
     "warm" to listOf(RgbAdjustment.Builder().setRedScale(1.08f).setBlueScale(0.86f).build()),
     "cool" to listOf(RgbAdjustment.Builder().setRedScale(0.88f).setBlueScale(1.1f).build()),
-    "fade" to listOf(saturation(0.7f), Contrast(-0.25f)),
+    "fade" to listOf(saturation(0.7f), Contrast(-0.15f)),
   )
 
   private fun saturation(amount: Float): RgbMatrix {
