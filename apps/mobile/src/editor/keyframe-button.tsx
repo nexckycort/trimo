@@ -7,9 +7,9 @@ import {
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { useState } from 'react'
-import { Pressable } from 'react-native'
 import { type SharedValue, useAnimatedReaction } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import { Button } from '@/components/ui/button'
 import { Colors } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useEditor } from './editor-store'
@@ -51,12 +51,12 @@ export function KeyframeButton({
 
   const onKeyframe = status === 'remove'
   return (
-    <Pressable
-      accessibilityRole='button'
+    <Button
+      variant='ghost'
+      size='icon'
       accessibilityLabel={
         onKeyframe ? strings.keyframes.remove : strings.keyframes.add
       }
-      accessibilityState={{ disabled: status === 'unavailable' }}
       disabled={status === 'unavailable'}
       onPress={() => {
         if (!target) return
@@ -68,7 +68,6 @@ export function KeyframeButton({
             : addKeyframe(current, target, timeUs)
         )
       }}
-      hitSlop={8}
     >
       <SymbolView
         name={
@@ -85,6 +84,6 @@ export function KeyframeButton({
               : Colors.text
         }
       />
-    </Pressable>
+    </Button>
   )
 }

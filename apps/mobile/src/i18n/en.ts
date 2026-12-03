@@ -4,6 +4,8 @@ export const en = {
     close: 'Close',
     delete: 'Delete',
     save: 'Save',
+    back: 'Back',
+    done: 'Done',
   },
   projects: {
     newProject: 'New project',
@@ -35,6 +37,7 @@ export const en = {
     redo: 'Redo',
     split: 'Split',
     add: 'Add',
+    edit: 'Edit',
     missing: 'This project no longer exists.',
     corrupt: 'This project file is damaged and could not be opened.',
     fromNewerVersion:
@@ -42,6 +45,8 @@ export const en = {
   },
   audio: {
     add: 'Audio',
+    music: 'Music',
+    volume: 'Volume',
     musicVolume: 'Audio volume',
     clipVolume: 'Clip volume',
     mute: 'Mute',
@@ -50,6 +55,9 @@ export const en = {
   },
   text: {
     add: 'Text',
+    addText: 'Add text',
+    style: 'Style',
+    size: 'Size',
     placeholder: 'Your text',
     edit: 'Edit text',
     contentLabel: 'Text',
@@ -87,7 +95,6 @@ export const en = {
     title: 'Filters',
     none: 'None',
     applyToAll: 'Apply to all',
-    done: 'Done',
     kinds: {
       mono: 'B&W',
       sepia: 'Sepia',

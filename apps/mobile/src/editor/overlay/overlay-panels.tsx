@@ -1,29 +1,46 @@
-import { type Overlay, setTransformAt } from '@trimo/core'
+import { type Overlay, setOverlayVolume, setTransformAt } from '@trimo/core'
 import { SymbolView } from 'expo-symbols'
-import { StyleSheet, TextInput, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import {
-  createAnimatedComponent,
   type SharedValue,
-  useAnimatedProps,
   useAnimatedReaction,
   useSharedValue,
 } from 'react-native-reanimated'
+import { Slider, SliderValue } from '@/components/ui/slider'
+import { formatPercent } from '@/components/ui/slider-math'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
-import { VolumeSlider } from '../audio/volume-slider'
-import { useEditor } from '../editor-store'
+import { VolumeControl } from '../audio/volume-control'
 import { transformAt } from '../timeline/keyframes'
+import { useSelectedOverlay, useTool } from '../tools/tool-context'
 
-const AnimatedTextInput = createAnimatedComponent(TextInput)
+export function OverlayOpacityPanel() {
+  const overlay = useSelectedOverlay()
+  const { edit, playheadUs } = useTool()
+  if (!overlay) return null
+  return (
+    <OpacityRow
+      overlay={overlay}
+      playheadUs={playheadUs}
+      onCommit={(opacity) => {
+        const timeUs = playheadUs.get()
+        edit((current) =>
+          setTransformAt(current, overlay.id, timeUs, { opacity })
+        )
+      }}
+    />
+  )
+}
 
-export function OpacityRow({
+function OpacityRow({
   overlay,
   playheadUs,
+  onCommit,
 }: {
   overlay: Overlay
   playheadUs: SharedValue<number>
+  onCommit: (opacity: number) => void
 }) {
-  const edit = useEditor((state) => state.edit)
   const level = useSharedValue(overlay.transform.opacity)
 
   // oxlint-disable-next-line react-doctor/rn-animation-reaction-as-derived -- the slider writes this level while dragging
@@ -33,11 +50,6 @@ export function OpacityRow({
     [overlay]
   )
 
-  const percent = useAnimatedProps(() => {
-    const text = `${Math.round(level.get() * 100)}%`
-    return { text, defaultValue: text }
-  })
-
   return (
     <View style={styles.row}>
       <SymbolView
@@ -46,38 +58,42 @@ export function OpacityRow({
           android: 'opacity',
           web: 'opacity',
         }}
-        size={18}
+        size={20}
         tintColor={Colors.text}
       />
-      <VolumeSlider
-        label={strings.overlay.opacity}
+      <Slider
         value={overlay.transform.opacity}
-        level={level}
-        onChange={(opacity) => {
-          const timeUs = playheadUs.get()
-          edit((current) =>
-            setTransformAt(current, overlay.id, timeUs, { opacity })
-          )
-        }}
+        liveValue={level}
+        accessibilityLabel={strings.overlay.opacity}
+        accessibilityValueText={`${Math.round(overlay.transform.opacity * 100)}%`}
+        onValueCommit={onCommit}
       />
-      <AnimatedTextInput
-        editable={false}
-        underlineColorAndroid='transparent'
-        style={styles.percent}
-        animatedProps={percent}
-      />
+      <SliderValue value={level} format={formatPercent} />
     </View>
   )
 }
 
+export function OverlayVolumePanel() {
+  const overlay = useSelectedOverlay()
+  const { edit } = useTool()
+  if (!overlay) return null
+  return (
+    <VolumeControl
+      label={strings.overlay.volume}
+      value={overlay.volume}
+      onCommit={(volume) =>
+        edit((current) => setOverlayVolume(current, overlay.id, volume))
+      }
+    />
+  )
+}
+
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  percent: {
-    minWidth: 40,
-    padding: 0,
-    textAlign: 'right',
-    color: Colors.textSecondary,
-    fontSize: 13,
-    fontVariant: ['tabular-nums'],
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.md,
   },
 })

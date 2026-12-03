@@ -12,8 +12,29 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { useEditor } from '../editor-store'
+import { useSelectedText } from '../tools/tool-context'
+import { useRestyleText } from './text-style-panel'
 
-export function TextDialog({
+export function TextEditHost() {
+  const text = useSelectedText()
+  const editing = useEditor((state) => state.editingText)
+  const setEditingText = useEditor((state) => state.setEditingText)
+  const restyle = useRestyleText()
+  return (
+    <TextDialog
+      open={editing && text !== undefined}
+      text={text?.text ?? ''}
+      onOpenChange={setEditingText}
+      onSubmit={(value) => {
+        if (text) restyle(text.id, { text: value })
+        setEditingText(false)
+      }}
+    />
+  )
+}
+
+function TextDialog({
   open,
   text,
   onOpenChange,
