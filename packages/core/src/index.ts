@@ -1,10 +1,15 @@
 export {
   Asset,
   AudioClip,
+  Background,
   Canvas,
   canvasFor,
   Clip,
+  CLIP_FRAMING,
+  CLIP_TRANSFORM,
   createProject,
+  Crop,
+  DEFAULT_BACKGROUND,
   DEFAULT_CANVAS,
   Easing,
   FilterKind,
@@ -13,6 +18,7 @@ export {
   MAX_SPEED,
   MediaKind,
   MIN_SPEED,
+  NO_CROP,
   Overlay,
   Project,
   PROJECT_VERSION,
@@ -113,6 +119,7 @@ export {
 } from './overlays.ts'
 export {
   addKeyframe,
+  clipTransformAt,
   evaluateTextPlacement,
   evaluateTransform,
   KEYFRAME_SNAP_US,
@@ -120,10 +127,12 @@ export {
   type KeyframeTarget,
   keyframeSpan,
   removeKeyframe,
+  setClipTransformAt,
   setKeyframeEasing,
   setTextPlacementAt,
   setTransformAt,
   type TextPlacement,
+  transformAtOffset,
 } from './keyframes.ts'
 export {
   addCaptions,
@@ -143,6 +152,28 @@ export {
   restyleCaptions,
   splitCaptions,
 } from './captions.ts'
+export {
+  CANVAS_RATIOS,
+  type CanvasRatio,
+  canvasForRatio,
+  canvasRatioOf,
+  setBackground,
+  setCanvasRatio,
+} from './canvas.ts'
+export {
+  clipSourceSize,
+  croppedSize,
+  fillClip,
+  fillScale,
+  fitClip,
+  fitSize,
+  type FlipAxis,
+  flipClip,
+  MIN_CROP_SPAN,
+  normalizeCrop,
+  rotateClip,
+  setClipCrop,
+} from './framing.ts'
 export {
   commit,
   createHistory,

@@ -44,6 +44,7 @@ import {
   type TrimGrab,
   usToPx,
 } from './geometry'
+import { clipKeyframeNear } from './keyframes'
 import { useTimelinePicture } from './use-timeline-picture'
 
 const KEYFRAME_HIT_PX = 14
@@ -278,12 +279,12 @@ export function Timeline({
       const lane = laneAt(event.y)
       const keyframeLane =
         lane === 'overlay' ? overlay : lane === 'text' ? text : null
+      const toleranceUs = pxToUs(KEYFRAME_HIT_PX, pxPerSecond.get())
       const keyUs = keyframeLane
-        ? keyframeLane.keyframeNear(
-            timeUs,
-            pxToUs(KEYFRAME_HIT_PX, pxPerSecond.get())
-          )
-        : null
+        ? keyframeLane.keyframeNear(timeUs, toleranceUs)
+        : lane === 'track' && selected
+          ? clipKeyframeNear(selected, timeUs, toleranceUs)
+          : null
       if (keyUs !== null && !playback.playing.get()) {
         playheadUs.set(keyUs)
         return

@@ -21,6 +21,7 @@ data class EngineSegment(
   val fadeOutUs: Long,
   val speed: Float,
   val look: EngineLook,
+  val framing: SegmentFraming = SegmentFraming.FIT,
 ) {
   val durationUs: Long get() = ((outUs - inUs) / speed.toDouble()).roundToLong()
 }
@@ -101,6 +102,7 @@ data class EngineTimeline(
   val texts: List<EngineText>,
   val audio: List<EngineAudio>,
   val overlays: List<EngineOverlay>,
+  val background: EngineBackground = EngineBackground.BLACK,
 ) {
   companion object {
     fun parse(json: String): EngineTimeline {
@@ -126,6 +128,7 @@ data class EngineTimeline(
           fadeOutUs = s.optDouble("fadeOutUs", 0.0).toLong(),
           speed = s.optDouble("speed", 1.0).toFloat().coerceIn(0.1f, 10f),
           look = EngineLook.parse(s),
+          framing = SegmentFraming.parse(s),
         )
       }.filter { it.durationUs > 0 }
       val texts = root.getJSONArray("texts").objects().map { t ->
@@ -189,6 +192,7 @@ data class EngineTimeline(
         texts,
         audio,
         overlays,
+        EngineBackground.parse(root.optJSONObject("background")),
       )
     }
 

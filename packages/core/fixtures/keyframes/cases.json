@@ -254,5 +254,82 @@
         }
       }
     ]
+  },
+  {
+    "name": "a main clip zooms past its fit size and turns a quarter",
+    "startUs": 2000000,
+    "transform": {
+      "x": 0.5,
+      "y": 0.5,
+      "scale": 1,
+      "rotation": 0,
+      "opacity": 1
+    },
+    "keyframes": [
+      {
+        "offsetUs": 0,
+        "transform": {
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1,
+          "rotation": 0,
+          "opacity": 1
+        },
+        "easing": "easeInOut"
+      },
+      {
+        "offsetUs": 1000000,
+        "transform": {
+          "x": 0.3,
+          "y": 0.5,
+          "scale": 2.5,
+          "rotation": 90,
+          "opacity": 1
+        },
+        "easing": "linear"
+      }
+    ],
+    "samples": [
+      {
+        "timeUs": 2000000,
+        "expected": {
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1,
+          "rotation": 0,
+          "opacity": 1
+        }
+      },
+      {
+        "timeUs": 2250000,
+        "expected": {
+          "x": 0.46875,
+          "y": 0.5,
+          "scale": 1.234375,
+          "rotation": 14.0625,
+          "opacity": 1
+        }
+      },
+      {
+        "timeUs": 2500000,
+        "expected": {
+          "x": 0.4,
+          "y": 0.5,
+          "scale": 1.75,
+          "rotation": 45,
+          "opacity": 1
+        }
+      },
+      {
+        "timeUs": 3500000,
+        "expected": {
+          "x": 0.3,
+          "y": 0.5,
+          "scale": 2.5,
+          "rotation": 90,
+          "opacity": 1
+        }
+      }
+    ]
   }
 ]

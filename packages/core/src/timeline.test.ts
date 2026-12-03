@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { imageAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
+import { CLIP_FRAMING } from './project.ts'
 import {
   clipAtTime,
   deleteClip,
@@ -22,6 +23,7 @@ const defaults = {
   fadeOutUs: 0,
   speed: 1,
   reversed: null,
+  ...CLIP_FRAMING,
 }
 
 describe('insertClips', () => {

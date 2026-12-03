@@ -1,5 +1,10 @@
 import { Option, Schema } from 'effect'
-import { Project, PROJECT_VERSION } from './project.ts'
+import {
+  CLIP_FRAMING,
+  DEFAULT_BACKGROUND,
+  Project,
+  PROJECT_VERSION,
+} from './project.ts'
 
 export type DecodedProject =
   | { _tag: 'Ok'; project: Project; migratedFrom: number | null }
@@ -24,10 +29,12 @@ const MIGRATIONS: readonly Migration[] = [
                 fadeOutUs: 0,
                 speed: 1,
                 reversed: null,
+                ...CLIP_FRAMING,
               }
             : clip
         )
       : raw.clips,
+    background: DEFAULT_BACKGROUND,
     texts: [],
     audioClips: [],
     overlays: [],

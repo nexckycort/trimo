@@ -1,3 +1,4 @@
+import { transformAtOffset } from './keyframes.ts'
 import {
   type Asset,
   type Clip,
@@ -36,7 +37,10 @@ export const setClipSpeed = (
       ) * 100
     ) / 100
   if (applied === target.speed) return project
-  return updateClip(project, clipId, { speed: applied })
+  return updateClip(project, clipId, {
+    speed: applied,
+    keyframes: rescaleKeyframes(target.keyframes, target.speed / applied),
+  })
 }
 
 export const canReverse = (project: Project, clip: Clip) =>
@@ -131,11 +135,24 @@ export const insertFreezeFrame = (
         outUs: IMAGE_CLIP_US,
         speed: 1,
         reversed: null,
+        transform: transformAtOffset(target, atUs - target.startUs),
+        keyframes: [],
       },
       ...split.clips.slice(at),
     ],
   }
 }
+
+const rescaleKeyframes = (keyframes: Clip['keyframes'], factor: number) =>
+  keyframes
+    .map((keyframe) => ({
+      ...keyframe,
+      offsetUs: Math.round(keyframe.offsetUs * factor),
+    }))
+    .filter(
+      (keyframe, index, all) =>
+        index === 0 || keyframe.offsetUs > all[index - 1]!.offsetUs
+    )
 
 const updateClip = (
   project: Project,

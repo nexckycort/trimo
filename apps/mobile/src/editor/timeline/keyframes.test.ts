@@ -8,7 +8,12 @@ import {
   type TextOverlay,
   type Transform,
 } from '@trimo/core'
-import { nearestKeyframeUs, textPlacementAt, transformAt } from './keyframes'
+import {
+  clipKeyframeNear,
+  nearestKeyframeUs,
+  textPlacementAt,
+  transformAt,
+} from './keyframes'
 
 type Case = {
   name: string
@@ -98,5 +103,24 @@ describe('the worklet copy of the keyframe math', () => {
         found ? overlay.startUs + found.offsetUs : null
       )
     })
+  })
+})
+
+describe('clipKeyframeNear', () => {
+  const clip = {
+    startUs: 1_000_000,
+    endUs: 3_000_000,
+    keyframes: [
+      { offsetUs: -500_000, easing: 'linear' },
+      { offsetUs: 1_000_000, easing: 'linear' },
+    ] as const,
+  }
+
+  test('finds a keyframe inside the clip', () => {
+    expect(clipKeyframeNear(clip, 2_040_000, 50_000)).toBe(2_000_000)
+  })
+
+  test('ignores keyframes kept outside the clip after a split', () => {
+    expect(clipKeyframeNear(clip, 520_000, 50_000)).toBeNull()
   })
 })
