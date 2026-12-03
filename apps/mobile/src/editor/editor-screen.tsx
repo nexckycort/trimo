@@ -40,6 +40,11 @@ export function EditorScreen() {
     )
   }
 
+  const openExport = async () => {
+    if (playback.playing.get()) await playback.pause()
+    router.push('/editor/export')
+  }
+
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.header}>
@@ -58,7 +63,23 @@ export function EditorScreen() {
         <Text style={styles.title} numberOfLines={1}>
           {project.name}
         </Text>
-        <View style={styles.headerSpacer} />
+        <Pressable
+          accessibilityRole='button'
+          accessibilityLabel='Export'
+          disabled={durationUs === 0}
+          onPress={openExport}
+          hitSlop={12}
+        >
+          <SymbolView
+            name={{
+              ios: 'square.and.arrow.up',
+              android: 'ios_share',
+              web: 'ios_share',
+            }}
+            size={20}
+            tintColor={durationUs === 0 ? Colors.textSecondary : Colors.text}
+          />
+        </Pressable>
       </View>
 
       <Preview project={project} previewRef={previewRef} playback={playback} />
@@ -180,7 +201,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
   },
-  headerSpacer: { width: 20 },
   transport: {
     flexDirection: 'row',
     alignItems: 'center',

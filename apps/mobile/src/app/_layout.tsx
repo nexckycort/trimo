@@ -19,6 +19,15 @@ export default function RootLayout() {
             name='editor/[id]'
             options={{ gestureEnabled: false, animation: 'fade' }}
           />
+          <Stack.Screen
+            name='editor/export'
+            options={{
+              presentation: 'formSheet',
+              sheetAllowedDetents: 'fitToContents',
+              sheetGrabberVisible: true,
+              contentStyle: { backgroundColor: Colors.background },
+            }}
+          />
         </Stack>
       </ThemeProvider>
     </GestureHandlerRootView>
