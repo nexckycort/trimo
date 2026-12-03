@@ -2,6 +2,7 @@ import { audioTools } from '../audio/tools'
 import { clipTools } from '../clip/tools'
 import { filterTools } from '../filters/tools'
 import { overlayTools } from '../overlay/tools'
+import { recordTools } from '../record/tools'
 import { textTools } from '../text/tools'
 import type { Tool, ToolScope } from './types'
 
@@ -10,6 +11,7 @@ export const TOOLS: readonly Tool[] = [
   ...clipTools,
   ...filterTools,
   ...overlayTools,
+  ...recordTools,
   ...textTools,
 ].sort((a, b) => a.order - b.order)
 
