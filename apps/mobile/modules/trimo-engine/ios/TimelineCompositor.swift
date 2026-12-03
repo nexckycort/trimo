@@ -18,18 +18,23 @@ final class FrameInstruction: NSObject, AVVideoCompositionInstructionProtocol, @
   let requiredSourceTrackIDs: [NSValue]?
   let passthroughTrackID = kCMPersistentTrackID_Invalid
   let layer: VideoLayer?
+  private let texts: [TextLayer]
   private let background: CIImage
 
-  init(timeRange: CMTimeRange, canvas: CGSize, layer: VideoLayer?) {
+  init(timeRange: CMTimeRange, canvas: CGSize, layer: VideoLayer?, texts: [TextLayer]) {
     self.timeRange = timeRange
     self.layer = layer
+    self.texts = texts.filter { $0.timeRange.intersection(timeRange).duration > .zero }
     requiredSourceTrackIDs = layer.map { [NSNumber(value: $0.trackID)] } ?? []
     background = CIImage.black.cropped(to: CGRect(origin: .zero, size: canvas))
   }
 
   func renderFrame(source: CVPixelBuffer?, at time: CMTime) -> CIImage {
-    guard let layer, let source else { return background }
-    return layer.image(from: source).composited(over: background).cropped(to: background.extent)
+    let video = layer.flatMap { layer in source.map { layer.image(from: $0).composited(over: background) } }
+    let frame = texts.reduce(video ?? background) { image, text in
+      text.timeRange.containsTime(time) ? text.image.composited(over: image) : image
+    }
+    return frame.cropped(to: background.extent)
   }
 }
 
