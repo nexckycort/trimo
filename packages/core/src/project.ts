@@ -83,6 +83,31 @@ export const TextKeyframe = Schema.Struct({
 })
 export type TextKeyframe = typeof TextKeyframe.Type
 
+const HexColor = Schema.String.check(Schema.isPattern(/^#[0-9a-f]{6}$/i))
+
+export const TextAnimationKind = Schema.Literals([
+  'none',
+  'fade',
+  'slideUp',
+  'slideDown',
+  'pop',
+  'typewriter',
+  'bounce',
+])
+export type TextAnimationKind = typeof TextAnimationKind.Type
+
+export const TextAnimation = Schema.Struct({
+  kind: TextAnimationKind,
+  durationUs: NonNegativeInt,
+})
+export type TextAnimation = typeof TextAnimation.Type
+
+export const TextAlign = Schema.Literals(['left', 'center', 'right'])
+export type TextAlign = typeof TextAlign.Type
+
+export const TextStroke = Schema.Struct({ color: HexColor, width: Unit })
+export type TextStroke = typeof TextStroke.Type
+
 export const TextOverlay = Schema.Struct({
   id: Schema.String,
   text: Schema.String,
@@ -91,10 +116,16 @@ export const TextOverlay = Schema.Struct({
   x: Unit,
   y: Unit,
   size: Unit,
-  color: Schema.String.check(Schema.isPattern(/^#[0-9a-f]{6}$/i)),
+  color: HexColor,
   background: Schema.Boolean,
   keyframes: Schema.Array(TextKeyframe).check(ascendingOffsets),
   group: Schema.optionalKey(Schema.Literal('captions')),
+  font: Schema.String,
+  align: TextAlign,
+  stroke: Schema.NullOr(TextStroke),
+  shadow: Schema.Boolean,
+  animIn: TextAnimation,
+  animOut: TextAnimation,
 })
 export type TextOverlay = typeof TextOverlay.Type
 

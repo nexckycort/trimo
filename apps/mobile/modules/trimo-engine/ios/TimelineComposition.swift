@@ -40,6 +40,12 @@ struct TimelineText: Decodable, Equatable {
   let color: String
   let background: Bool
   let keyframes: [TimelineTextKeyframe]
+  let font: String
+  let align: String
+  let stroke: TimelineStroke?
+  let shadow: Bool
+  let animIn: TimelineTextAnimation
+  let animOut: TimelineTextAnimation
 }
 
 struct TimelineAudio: Decodable, Equatable {

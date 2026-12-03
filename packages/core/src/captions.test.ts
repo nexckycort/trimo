@@ -293,7 +293,7 @@ describe('addCaptions', () => {
     )
 
     expect(project.texts.map((text) => text.id)).toEqual(['title', 'cap-0'])
-    expect(project.texts[1]).toEqual({
+    expect(project.texts[1]).toMatchObject({
       id: 'cap-0',
       text: 'Hola a todos',
       startUs: 1_000_000,

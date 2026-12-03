@@ -36,6 +36,12 @@ data class EngineText(
   val color: Int,
   val background: Boolean,
   val keyframes: Keyframes,
+  val font: String,
+  val align: String,
+  val stroke: EngineStroke?,
+  val shadow: Boolean,
+  val animIn: EngineTextAnimation,
+  val animOut: EngineTextAnimation,
 ) {
   val maxSize: Float = if (keyframes.isEmpty) size else keyframes.max(2)
 }
@@ -136,6 +142,14 @@ data class EngineTimeline(
           keyframes = Keyframes.parse(t.getJSONArray("keyframes")) { k ->
             floatArrayOf(k.getDouble("x").toFloat(), k.getDouble("y").toFloat(), k.getDouble("size").toFloat())
           },
+          font = t.getString("font"),
+          align = t.getString("align"),
+          stroke = t.optJSONObject("stroke")?.let {
+            EngineStroke(Color.parseColor(it.getString("color")), it.getDouble("width").toFloat())
+          },
+          shadow = t.getBoolean("shadow"),
+          animIn = EngineTextAnimation.parse(t.getJSONObject("animIn")),
+          animOut = EngineTextAnimation.parse(t.getJSONObject("animOut")),
         )
       }
       val audio = root.getJSONArray("audio").objects().map { a ->

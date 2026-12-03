@@ -6,6 +6,7 @@ import { filterTools } from '../filters/tools'
 import { lookTools } from '../look/tools'
 import { overlayTools } from '../overlay/tools'
 import { recordTools } from '../record/tools'
+import { stickerTools } from '../stickers/tools'
 import { textTools } from '../text/tools'
 import { timingTools } from '../timing/tools'
 import { voiceOverTools } from '../voice-over/tools'
@@ -20,6 +21,7 @@ export const TOOLS: readonly Tool[] = [
   ...lookTools,
   ...overlayTools,
   ...recordTools,
+  ...stickerTools,
   ...textTools,
   ...timingTools,
   ...voiceOverTools,

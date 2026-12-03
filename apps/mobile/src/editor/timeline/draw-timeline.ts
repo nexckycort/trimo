@@ -46,6 +46,7 @@ import {
   trimShiftUs,
   usToPx,
 } from './geometry'
+import { animationInUs, animationOutUs } from './text-animation'
 
 export type TimelineFrame = {
   width: number
@@ -118,6 +119,9 @@ const makePaints = () => {
   reverseShade.setAlphaf(0.6)
   const reverseBar = Skia.Paint()
   reverseBar.setColor(Skia.Color(Colors.primary))
+  const textAnimation = Skia.Paint()
+  textAnimation.setColor(Skia.Color('rgba(255, 255, 255, 0.55)'))
+  textAnimation.setStrokeWidth(TEXT_ANIMATION_BAR)
   return {
     background: Skia.Color(Colors.background),
     clip,
@@ -136,11 +140,13 @@ const makePaints = () => {
     marker,
     reverseShade,
     reverseBar,
+    textAnimation,
     image: Skia.Paint(),
   }
 }
 
 const RADIUS = 6
+const TEXT_ANIMATION_BAR = 3
 const HANDLE_RADIUS = 4
 const GRIP_WIDTH = 3
 const GRIP_HEIGHT = 18
@@ -339,6 +345,37 @@ const drawOverlays = (
   })
 }
 
+const drawTextAnimation = (
+  canvas: SkCanvas,
+  frame: TimelineFrame,
+  text: TextOverlay,
+  left: number,
+  right: number
+) => {
+  'worklet'
+  if (right < 0 || left > frame.width) return
+  const y = TEXT_TOP + TEXT_HEIGHT - TEXT_ANIMATION_BAR - 2
+  const inner = right - left - RADIUS * 2
+  const inPx = Math.min(inner, usToPx(animationInUs(text), frame.pxPerSecond))
+  const outPx = Math.min(inner, usToPx(animationOutUs(text), frame.pxPerSecond))
+  if (inPx > 0)
+    canvas.drawLine(
+      left + RADIUS,
+      y,
+      left + RADIUS + inPx,
+      y,
+      frame.paints.textAnimation
+    )
+  if (outPx > 0)
+    canvas.drawLine(
+      right - RADIUS - outPx,
+      y,
+      right - RADIUS,
+      y,
+      frame.paints.textAnimation
+    )
+}
+
 const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
   'worklet'
   const scale = frame.pxPerSecond
@@ -377,6 +414,7 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
       frame.paints.text,
       index === frame.selectedTextIndex
     )
+    drawTextAnimation(canvas, frame, text, left, right)
     if (index === frame.selectedTextIndex)
       drawKeyframes(
         canvas,

@@ -49,6 +49,12 @@ export const textOverlay = (
   color: '#ffffff',
   background: false,
   keyframes: [],
+  font: 'system',
+  align: 'center',
+  stroke: null,
+  shadow: false,
+  animIn: { kind: 'none', durationUs: 400_000 },
+  animOut: { kind: 'none', durationUs: 400_000 },
 })
 
 export const overlayOn = (

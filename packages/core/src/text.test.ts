@@ -3,13 +3,20 @@ import { projectWith, videoAsset } from './fixtures.test-support.ts'
 import { createProject } from './project.ts'
 import {
   addText,
+  DEFAULT_TEXT_ANIMATION,
   deleteText,
+  MAX_STROKE_WIDTH,
+  MAX_TEXT_ANIMATION_US,
   MAX_TEXT_SIZE,
+  MIN_STROKE_WIDTH,
+  MIN_TEXT_ANIMATION_US,
   MIN_TEXT_SIZE,
   MIN_TEXT_US,
   moveText,
   positionText,
+  setTextAnimation,
   styleText,
+  SYSTEM_FONT,
   TEXT_DEFAULT_US,
   textTrimRangeUs,
   trimText,
@@ -38,8 +45,30 @@ describe('addText', () => {
         color: '#ffffff',
         background: true,
         keyframes: [],
+        font: SYSTEM_FONT,
+        align: 'center',
+        stroke: null,
+        shadow: false,
+        animIn: DEFAULT_TEXT_ANIMATION,
+        animOut: DEFAULT_TEXT_ANIMATION,
       },
     ])
+  })
+
+  test('takes an initial style, like a large emoji without a box', () => {
+    const project = addText(
+      projectWith(videoAsset('a', 10_000_000)),
+      'emoji',
+      0,
+      '🎉',
+      { size: 0.15, background: false }
+    )
+
+    expect(project.texts[0]).toMatchObject({
+      text: '🎉',
+      size: 0.15,
+      background: false,
+    })
   })
 
   test('is cut at the end of the project', () => {
@@ -118,6 +147,98 @@ describe('styleText', () => {
       project
     )
     expect(styleText(project, 'missing', { size: 0.1 })).toBe(project)
+  })
+})
+
+describe('styleText typography', () => {
+  test('sets the font, alignment and shadow', () => {
+    const text = title(
+      styleText(withTitle(), 'title', {
+        font: 'BebasNeue-Regular',
+        align: 'left',
+        shadow: true,
+      })
+    )
+
+    expect([text.font, text.align, text.shadow]).toEqual([
+      'BebasNeue-Regular',
+      'left',
+      true,
+    ])
+  })
+
+  test('an empty font keeps the previous one', () => {
+    const project = withTitle()
+
+    expect(styleText(project, 'title', { font: '' })).toBe(project)
+  })
+
+  test('adds, clamps and removes the stroke', () => {
+    const stroked = styleText(withTitle(), 'title', {
+      stroke: { color: '#000000', width: 1 },
+    })
+
+    expect(title(stroked).stroke).toEqual({
+      color: '#000000',
+      width: MAX_STROKE_WIDTH,
+    })
+    expect(
+      title(styleText(stroked, 'title', { stroke: { color: 'red', width: 0 } }))
+        .stroke
+    ).toEqual({ color: '#000000', width: MIN_STROKE_WIDTH })
+    expect(title(styleText(stroked, 'title', { stroke: null })).stroke).toBe(
+      null
+    )
+  })
+
+  test('an identical stroke changes nothing', () => {
+    const stroked = styleText(withTitle(), 'title', {
+      stroke: { color: '#000000', width: 0.1 },
+    })
+
+    expect(
+      styleText(stroked, 'title', { stroke: { color: '#000000', width: 0.1 } })
+    ).toBe(stroked)
+  })
+})
+
+const inDurationUs = (durationUs: number) =>
+  title(setTextAnimation(withTitle(), 'title', 'in', { durationUs })).animIn
+    .durationUs
+
+describe('setTextAnimation', () => {
+  test('sets the in and out animations separately', () => {
+    const project = setTextAnimation(
+      setTextAnimation(withTitle(), 'title', 'in', { kind: 'typewriter' }),
+      'title',
+      'out',
+      { kind: 'fade', durationUs: 800_000 }
+    )
+
+    expect([title(project).animIn, title(project).animOut]).toEqual([
+      { kind: 'typewriter', durationUs: DEFAULT_TEXT_ANIMATION.durationUs },
+      { kind: 'fade', durationUs: 800_000 },
+    ])
+  })
+
+  test('the duration is rounded and clamped', () => {
+    expect(inDurationUs(10)).toBe(MIN_TEXT_ANIMATION_US)
+    expect(inDurationUs(60_000_000)).toBe(MAX_TEXT_ANIMATION_US)
+    expect(inDurationUs(500_000.4)).toBe(500_000)
+  })
+
+  test('returns the same project when nothing changes', () => {
+    const project = withTitle()
+
+    expect(setTextAnimation(project, 'title', 'in', { kind: 'none' })).toBe(
+      project
+    )
+    expect(
+      setTextAnimation(project, 'title', 'out', { durationUs: Number.NaN })
+    ).toBe(project)
+    expect(setTextAnimation(project, 'missing', 'in', { kind: 'fade' })).toBe(
+      project
+    )
   })
 })
 
