@@ -1,0 +1,27 @@
+minimumReleaseAge: 4320 # minutes
+
+sharedWorkspaceLockfile: false
+
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+allowBuilds:
+  esbuild: true
+
+catalog:
+  '@types/bun': latest
+  bun-types: latest
+  effect: 4.1.7
+  eslint-plugin-react-doctor: 0.9.18
+  react-doctor: 0.9.18
+  tsrs: 7.1.0-beta.tsrs5
+  typescript: ^7.0.2
+
+minimumReleaseAgeExclude:
+  - tsrs
+  - '@tsrs/*'
+  - '@trimo/*'
+  - effect@4.1.7
+  - '@expo/*'
+  - '@react-native/*'

@@ -1,0 +1,27 @@
+# git autocrlf=true converts LF to CRLF on Windows, causing issues with oxfmt
+* text=auto eol=lf
+# Batch files need CRLF for cmd.exe to parse them reliably.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+.agents/skills/** linguist-generated
+.codex/config.toml linguist-generated=true
+# Files not written by hand (or by agents). Marked as generated so GitHub
+# collapses their diffs and `.githooks/pre-commit` skips the token limit.
+
+# Lockfiles
+pnpm-lock.yaml linguist-generated=true
+package-lock.json linguist-generated=true
+yarn.lock linguist-generated=true
+bun.lock linguist-generated=true
+bun.lockb linguist-generated=true
+Podfile.lock linguist-generated=true
+Gemfile.lock linguist-generated=true
+Cargo.lock linguist-generated=true
+
+# Codegen
+*.gen.ts linguist-generated=true
+*.generated.* linguist-generated=true
+expo-env.d.ts linguist-generated=true
+
+

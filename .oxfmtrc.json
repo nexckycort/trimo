@@ -1,0 +1,21 @@
+{
+  "printWidth": 80,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": false,
+  "singleQuote": true,
+  "jsxSingleQuote": true,
+  "trailingComma": "es5",
+  "endOfLine": "lf",
+  "insertFinalNewline": true,
+  "sortImports": {
+    "newlinesBetween": false
+  },
+  "ignorePatterns": [
+    ".agents/**",
+    "dist/",
+    "pnpm-lock.yaml",
+    "apps/mobile/assets/**",
+    ".repos/**"
+  ]
+}

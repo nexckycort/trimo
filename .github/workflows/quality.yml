@@ -1,0 +1,133 @@
+name: Quality
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Filtering by path here, not in `on:`, so the required `quality-ok` check
+  # always reports (a workflow skipped by `paths:` leaves it pending forever).
+  changes:
+    name: changes
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      projects: ${{ steps.diff.outputs.projects }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A project runs when its own files or a workspace package it depends on
+      # change; shared tooling runs them all.
+      - id: diff
+        shell: bash
+        run: |
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          all=false
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] || grep -qE "$SHARED" <<< "$changed"; then
+            all=true
+          fi
+          projects=$(jq -c --arg all "$all" --arg changed "$changed" \
+            'map(select($all == "true" or (.paths as $paths | $changed | test("(^|\n)(" + $paths + ")/"))) | del(.paths))' \
+            <<< "$PROJECTS")
+          echo "projects=$projects" >> "$GITHUB_OUTPUT"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SHARED: '^(scripts/|package\.json$|tsconfig\.base\.json$|pnpm-workspace\.yaml$|pnpm-lock\.yaml$|\.oxlintrc\.json$|comments-baseline\.json$|\.oxfmtrc\.json$|\.github/workflows/quality\.yml$)'
+          PROJECTS: |
+            [
+              { "name": "mobile", "dir": "apps/mobile", "filter": "@trimo/mobile", "paths": "apps/mobile|packages/core" },
+              { "name": "core", "dir": "packages/core", "filter": "@trimo/core", "paths": "packages/core" }
+            ]
+
+  quality:
+    name: ${{ matrix.project.name }}
+    needs: changes
+    if: needs.changes.outputs.projects != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.changes.outputs.projects) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.project.dir }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+          install: false
+
+      # `bun lint` and `bun fmt` are canary-only, same as mise.toml.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary
+
+      - name: Install dependencies
+        working-directory: .
+        run: pnpm install --frozen-lockfile --filter '${{ matrix.project.filter }}...'
+
+      - name: Install root dependencies
+        if: matrix.project.name != 'mobile'
+        working-directory: .
+        run: pnpm install --frozen-lockfile --filter .
+
+      - name: Lint
+        run: bun lint --max-warnings 0 # fail on warnings too
+
+      - name: Format
+        run: bun fmt --check
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Test
+        shell: bash # -o pipefail: fail when the tests fail, despite `tee`
+        run: bun run test:coverage 2>&1 | tee coverage.txt
+
+      - name: Coverage summary
+        if: always() && hashFiles(format('{0}/coverage.txt', matrix.project.dir)) != ''
+        run: |
+          {
+            echo '### Coverage: ${{ matrix.project.name }}'
+            echo '```'
+            grep -E '^\s*(-|File|All files|\S+\.ts)' coverage.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage
+        if: always() && hashFiles(format('{0}/coverage/lcov.info', matrix.project.dir)) != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ matrix.project.name }}
+          path: ${{ matrix.project.dir }}/coverage/lcov.info
+
+  # The one required check: skipped matrix jobs never report their own name,
+  # so branch protection watches this instead.
+  quality-ok:
+    name: quality-ok
+    needs: [changes, quality]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Fail if any quality job failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

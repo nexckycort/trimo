@@ -1,0 +1,4 @@
+[tools]
+"github:oven-sh/bun" = "canary"
+node = "24"
+pnpm = "12.18.0"
