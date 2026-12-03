@@ -18,6 +18,12 @@ import { useMemo } from 'react'
 import { Colors } from '@/constants/theme'
 import { drawFades } from '../audio/draw-fades'
 import { drawMarkers } from '../beats/draw-markers'
+import {
+  type ClipReorder,
+  clipSourceUs,
+  liftedIndex,
+  reorderShiftUs,
+} from '../timing/timing-geometry'
 import type { AssetThumbnails } from '../use-thumbnails'
 import {
   AUDIO_HEIGHT,
@@ -51,6 +57,8 @@ export type TimelineFrame = {
   thumbnails: Record<string, AssetThumbnails>
   selectedIndex: number
   trim: TrimShift
+  reorder: ClipReorder
+  reversing: Readonly<Record<string, number>>
   overlays: readonly Overlay[]
   selectedOverlayIndex: number
   overlayDrag: SpanDrag
@@ -105,6 +113,11 @@ const makePaints = () => {
   const marker = Skia.Paint()
   marker.setColor(Skia.Color(Colors.primary))
   marker.setAntiAlias(true)
+  const reverseShade = Skia.Paint()
+  reverseShade.setColor(Skia.Color(Colors.background))
+  reverseShade.setAlphaf(0.6)
+  const reverseBar = Skia.Paint()
+  reverseBar.setColor(Skia.Color(Colors.primary))
   return {
     background: Skia.Color(Colors.background),
     clip,
@@ -121,6 +134,8 @@ const makePaints = () => {
     activeKeyframe,
     fade,
     marker,
+    reverseShade,
+    reverseBar,
     image: Skia.Paint(),
   }
 }
@@ -133,6 +148,8 @@ const FILTER_MARK_RADIUS = 3
 const FILTER_MARK_INSET = 7
 const THUMB_INSET = 3
 const KEYFRAME_SIZE = 8
+const LIFT_PX = 6
+const REVERSE_BAR_HEIGHT = 4
 
 const drawCover = (
   canvas: SkCanvas,
@@ -196,7 +213,12 @@ const clipEdgePx = (
   const us = side === 'start' ? clip.startUs : clip.endUs
   return (
     originX +
-    usToPx(us + trimShiftUs(frame.trim, index, side), frame.pxPerSecond) -
+    usToPx(
+      us +
+        trimShiftUs(frame.trim, index, side) +
+        reorderShiftUs(frame.reorder, frame.clips, index),
+      frame.pxPerSecond
+    ) -
     (side === 'end' ? CLIP_GAP : 0)
   )
 }
@@ -369,71 +391,123 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
   })
 }
 
+const drawReverseProgress = (
+  canvas: SkCanvas,
+  frame: TimelineFrame,
+  rect: { left: number; right: number },
+  progress: number
+) => {
+  'worklet'
+  const width = rect.right - rect.left
+  canvas.drawRect(
+    Skia.XYWHRect(rect.left, TRACK_TOP, width, TRACK_HEIGHT),
+    frame.paints.reverseShade
+  )
+  canvas.drawRect(
+    Skia.XYWHRect(
+      rect.left,
+      TRACK_TOP + TRACK_HEIGHT - REVERSE_BAR_HEIGHT,
+      width * Math.min(Math.max(progress, 0), 1),
+      REVERSE_BAR_HEIGHT
+    ),
+    frame.paints.reverseBar
+  )
+}
+
+const drawClip = (
+  canvas: SkCanvas,
+  frame: TimelineFrame,
+  originX: number,
+  index: number
+) => {
+  'worklet'
+  const clip = frame.clips[index]!
+  const top = TRACK_TOP
+  const left = clipEdgePx(frame, originX, index, 'start')
+  const right = clipEdgePx(frame, originX, index, 'end')
+  if (right < 0 || left > frame.width) return
+  const rect = Skia.RRectXY(
+    Skia.XYWHRect(left, top, right - left, TRACK_HEIGHT),
+    RADIUS,
+    RADIUS
+  )
+  canvas.save()
+  canvas.clipRRect(rect, ClipOp.Intersect, true)
+  canvas.drawRRect(rect, frame.paints.clip)
+  const thumbs = frame.thumbnails[clip.assetId]
+  if (thumbs && thumbs.images.length > 0) {
+    const startShiftUs =
+      index === frame.trim.index ? trimShiftUs(frame.trim, index, 'start') : 0
+    const firstTile = Math.max(0, Math.floor(-left / TRACK_HEIGHT))
+    const lastTile = Math.ceil(
+      (Math.min(right, frame.width) - left) / TRACK_HEIGHT
+    )
+    for (let tile = firstTile; tile < lastTile; tile++) {
+      const sourceUs = clipSourceUs(
+        clip,
+        startShiftUs + (tile * TRACK_HEIGHT * 1_000_000) / frame.pxPerSecond
+      )
+      const thumb = Math.min(
+        Math.max(Math.floor(sourceUs / thumbs.stepUs), 0),
+        thumbs.images.length - 1
+      )
+      drawCover(
+        canvas,
+        thumbs.images[thumb]!,
+        left + tile * TRACK_HEIGHT,
+        top,
+        TRACK_HEIGHT,
+        frame.paints.image
+      )
+    }
+  }
+  if (clip.filter !== null)
+    canvas.drawCircle(
+      left + FILTER_MARK_INSET,
+      top + FILTER_MARK_INSET,
+      FILTER_MARK_RADIUS,
+      frame.paints.filterMark
+    )
+  drawFades(
+    canvas,
+    { left, right, top, height: TRACK_HEIGHT },
+    clip,
+    frame.pxPerSecond,
+    frame.paints.fade
+  )
+  const progress = frame.reversing[clip.id]
+  if (progress !== undefined)
+    drawReverseProgress(canvas, frame, { left, right }, progress)
+  canvas.restore()
+}
+
 export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
   'worklet'
   const originX = frame.width / 2 - usToPx(frame.viewUs, frame.pxPerSecond)
   const top = TRACK_TOP
   canvas.drawColor(frame.paints.background)
 
-  frame.clips.forEach((clip, index) => {
-    const left = clipEdgePx(frame, originX, index, 'start')
-    const right = clipEdgePx(frame, originX, index, 'end')
-    if (right < 0 || left > frame.width) return
-    const rect = Skia.RRectXY(
-      Skia.XYWHRect(left, top, right - left, TRACK_HEIGHT),
-      RADIUS,
-      RADIUS
-    )
-    canvas.save()
-    canvas.clipRRect(rect, ClipOp.Intersect, true)
-    canvas.drawRRect(rect, frame.paints.clip)
-    const thumbs = frame.thumbnails[clip.assetId]
-    if (thumbs && thumbs.images.length > 0) {
-      const inUs =
-        clip.inUs +
-        (index === frame.trim.index
-          ? trimShiftUs(frame.trim, index, 'start')
-          : 0)
-      const firstTile = Math.max(0, Math.floor(-left / TRACK_HEIGHT))
-      const lastTile = Math.ceil(
-        (Math.min(right, frame.width) - left) / TRACK_HEIGHT
-      )
-      for (let tile = firstTile; tile < lastTile; tile++) {
-        const x = left + tile * TRACK_HEIGHT
-        const sourceUs =
-          inUs + (tile * TRACK_HEIGHT * 1_000_000) / frame.pxPerSecond
-        const thumb = Math.min(
-          Math.floor(sourceUs / thumbs.stepUs),
-          thumbs.images.length - 1
-        )
-        drawCover(
-          canvas,
-          thumbs.images[thumb]!,
-          x,
-          top,
-          TRACK_HEIGHT,
-          frame.paints.image
-        )
-      }
-    }
-    if (clip.filter !== null)
-      canvas.drawCircle(
-        left + FILTER_MARK_INSET,
-        top + FILTER_MARK_INSET,
-        FILTER_MARK_RADIUS,
-        frame.paints.filterMark
-      )
-    drawFades(
-      canvas,
-      { left, right, top, height: TRACK_HEIGHT },
-      clip,
-      frame.pxPerSecond,
-      frame.paints.fade
-    )
-    canvas.restore()
+  const lifted = liftedIndex(frame.reorder, frame.clips)
+  frame.clips.forEach((_, index) => {
+    if (index !== lifted) drawClip(canvas, frame, originX, index)
   })
 
-  if (frame.clips[frame.selectedIndex]) {
+  if (lifted >= 0) {
+    canvas.save()
+    canvas.translate(0, -LIFT_PX)
+    drawClip(canvas, frame, originX, lifted)
+    const left = clipEdgePx(frame, originX, lifted, 'start')
+    const right = clipEdgePx(frame, originX, lifted, 'end')
+    canvas.drawRRect(
+      Skia.RRectXY(
+        Skia.XYWHRect(left, TRACK_TOP, right - left, TRACK_HEIGHT),
+        RADIUS,
+        RADIUS
+      ),
+      frame.paints.selection
+    )
+    canvas.restore()
+  } else if (frame.clips[frame.selectedIndex]) {
     const left = clipEdgePx(frame, originX, frame.selectedIndex, 'start')
     const right = clipEdgePx(frame, originX, frame.selectedIndex, 'end')
     canvas.drawRRect(

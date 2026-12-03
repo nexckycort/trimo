@@ -28,6 +28,8 @@ import { useAudioLane } from '../audio/use-audio-lane'
 import { useMarkerSnap } from '../beats/use-marker-snap'
 import { useOverlayLane } from '../overlay/use-overlay-lane'
 import { useTextLane } from '../text/use-text-lane'
+import { useReverseProgress } from '../timing/reverse-store'
+import { useClipReorder } from '../timing/use-clip-reorder'
 import type { Playback } from '../use-playback'
 import { useThumbnails } from '../use-thumbnails'
 import { drawTimeline, useTimelinePaints } from './draw-timeline'
@@ -126,6 +128,14 @@ export function Timeline({
     snap: markerSnap.snap,
   })
   const lanes = [overlay, audio, text]
+  const reorder = useClipReorder({
+    drawnClips,
+    size,
+    pxPerSecond,
+    durationUs,
+    playback,
+  })
+  const reversing = useReverseProgress()
 
   useEffect(() => {
     drawnClips.set(clips)
@@ -299,7 +309,11 @@ export function Timeline({
     },
   })
 
-  const gesture = useCompetingGestures(pinch, useExclusiveGestures(pan, tap))
+  const gesture = useCompetingGestures(
+    pinch,
+    reorder.gesture,
+    useExclusiveGestures(pan, tap)
+  )
 
   const paints = useTimelinePaints()
 
@@ -326,6 +340,8 @@ export function Timeline({
         edge: grab.edge,
         deltaUs: appliedTrimDeltaUs(grab, placed, trimDeltaUs.get()),
       },
+      reorder: reorder.reorder.get(),
+      reversing: reversing.get(),
       overlays: overlay.drawn.get(),
       selectedOverlayIndex: overlay.selectedIndex,
       overlayDrag: overlay.drag.get(),
