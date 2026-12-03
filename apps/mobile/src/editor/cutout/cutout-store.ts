@@ -9,6 +9,7 @@ import { Directory, File, Paths } from 'expo-file-system'
 import { makeMutable } from 'react-native-reanimated'
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
+import { backgroundJobs } from '@/lib/job-queue'
 import { useEditor } from '../editor-store'
 import { useProxies } from '../proxy-store'
 import { type CutoutProblem, cutoutProblemOf } from './cutout-problems'
@@ -30,7 +31,6 @@ export const useCutouts = create<CutoutState>()(() => ({
 export const cutoutProgress = makeMutable<Readonly<Record<string, number>>>({})
 
 let running: { overlayId: string; key: string } | null = null
-let queue = Promise.resolve()
 const offered = new Set<string>()
 
 export const offerCutout = (overlayId: string, edit: Edit) => {
@@ -51,7 +51,9 @@ export const startCutout = (overlayId: string, edit: Edit) => {
   }
   useCutouts.setState((state) => ({ pending: [...state.pending, overlayId] }))
   setProgress(overlayId, 0)
-  queue = queue.then(() => run(overlayId, project.id, source, edit))
+  void backgroundJobs.run('user', () =>
+    run(overlayId, project.id, source, edit)
+  )
 }
 
 export const cancelCutout = (overlayId: string) => {
