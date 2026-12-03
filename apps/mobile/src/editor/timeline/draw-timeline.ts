@@ -128,6 +128,7 @@ const makePaints = () => {
   const textAnimation = Skia.Paint()
   textAnimation.setColor(Skia.Color('rgba(255, 255, 255, 0.55)'))
   textAnimation.setStrokeWidth(TEXT_ANIMATION_BAR)
+  const rect = Skia.XYWHRect(0, 0, 0, 0)
   return {
     background: Skia.Color(Colors.background),
     clip,
@@ -149,6 +150,19 @@ const makePaints = () => {
     textAnimation,
     transition: makeTransitionPaints(),
     image: Skia.Paint(),
+    recorder: Skia.PictureRecorder(),
+    bounds: Skia.XYWHRect(0, 0, 0, 0),
+    rect,
+    src: Skia.XYWHRect(0, 0, 0, 0),
+    clipShape: { rect, rx: RADIUS, ry: RADIUS },
+    handleShape: { rect, rx: HANDLE_RADIUS, ry: HANDLE_RADIUS },
+    gripShape: { rect, rx: GRIP_WIDTH / 2, ry: GRIP_WIDTH / 2 },
+    keyframeShape: Skia.XYWHRect(
+      -KEYFRAME_SIZE / 2,
+      -KEYFRAME_SIZE / 2,
+      KEYFRAME_SIZE,
+      KEYFRAME_SIZE
+    ),
   }
 }
 
@@ -170,17 +184,15 @@ const drawCover = (
   x: number,
   y: number,
   size: number,
-  paint: SkPaint
+  paints: TimelinePaints
 ) => {
   'worklet'
-  const side = Math.min(image.width(), image.height())
-  const src = Skia.XYWHRect(
-    (image.width() - side) / 2,
-    (image.height() - side) / 2,
-    side,
-    side
-  )
-  canvas.drawImageRect(image, src, Skia.XYWHRect(x, y, size, size), paint)
+  const width = image.width()
+  const height = image.height()
+  const side = Math.min(width, height)
+  paints.src.setXYWH((width - side) / 2, (height - side) / 2, side, side)
+  paints.rect.setXYWH(x, y, size, size)
+  canvas.drawImageRect(image, paints.src, paints.rect, paints.image)
 }
 
 const drawHandle = (
@@ -192,27 +204,15 @@ const drawHandle = (
 ) => {
   'worklet'
   const gripHeight = Math.min(GRIP_HEIGHT, height / 2)
-  canvas.drawRRect(
-    Skia.RRectXY(
-      Skia.XYWHRect(x, top, HANDLE_WIDTH, height),
-      HANDLE_RADIUS,
-      HANDLE_RADIUS
-    ),
-    paints.handle
+  paints.rect.setXYWH(x, top, HANDLE_WIDTH, height)
+  canvas.drawRRect(paints.handleShape, paints.handle)
+  paints.rect.setXYWH(
+    x + (HANDLE_WIDTH - GRIP_WIDTH) / 2,
+    top + (height - gripHeight) / 2,
+    GRIP_WIDTH,
+    gripHeight
   )
-  canvas.drawRRect(
-    Skia.RRectXY(
-      Skia.XYWHRect(
-        x + (HANDLE_WIDTH - GRIP_WIDTH) / 2,
-        top + (height - gripHeight) / 2,
-        GRIP_WIDTH,
-        gripHeight
-      ),
-      GRIP_WIDTH / 2,
-      GRIP_WIDTH / 2
-    ),
-    paints.grip
-  )
+  canvas.drawRRect(paints.gripShape, paints.grip)
 }
 
 const clipEdgePx = (
@@ -248,14 +248,10 @@ const drawLaneItem = (
 ) => {
   'worklet'
   if (right < 0 || left > frame.width) return
-  const rect = Skia.RRectXY(
-    Skia.XYWHRect(left, top, right - left, height),
-    RADIUS,
-    RADIUS
-  )
-  canvas.drawRRect(rect, fill)
+  frame.paints.rect.setXYWH(left, top, right - left, height)
+  canvas.drawRRect(frame.paints.clipShape, fill)
   canvas.drawRRect(
-    rect,
+    frame.paints.clipShape,
     selected ? frame.paints.selection : frame.paints.laneEdge
   )
   if (!selected) return
@@ -273,12 +269,7 @@ const drawKeyframes = (
 ) => {
   'worklet'
   const centerY = item.top + item.height / 2
-  const rect = Skia.XYWHRect(
-    -KEYFRAME_SIZE / 2,
-    -KEYFRAME_SIZE / 2,
-    KEYFRAME_SIZE,
-    KEYFRAME_SIZE
-  )
+  const rect = frame.paints.keyframeShape
   keyframes.forEach((keyframe) => {
     const timeUs = anchorUs + keyframe.offsetUs
     const x = originX + usToPx(timeUs, frame.pxPerSecond)
@@ -305,19 +296,15 @@ const drawJobProgress = (
 ) => {
   'worklet'
   const width = rect.right - rect.left
-  canvas.drawRect(
-    Skia.XYWHRect(rect.left, rect.top, width, rect.height),
-    frame.paints.reverseShade
+  frame.paints.rect.setXYWH(rect.left, rect.top, width, rect.height)
+  canvas.drawRect(frame.paints.rect, frame.paints.reverseShade)
+  frame.paints.rect.setXYWH(
+    rect.left,
+    rect.top + rect.height - REVERSE_BAR_HEIGHT,
+    width * Math.min(Math.max(progress, 0), 1),
+    REVERSE_BAR_HEIGHT
   )
-  canvas.drawRect(
-    Skia.XYWHRect(
-      rect.left,
-      rect.top + rect.height - REVERSE_BAR_HEIGHT,
-      width * Math.min(Math.max(progress, 0), 1),
-      REVERSE_BAR_HEIGHT
-    ),
-    frame.paints.reverseBar
-  )
+  canvas.drawRect(frame.paints.rect, frame.paints.reverseBar)
 }
 
 const drawOverlays = (
@@ -371,7 +358,7 @@ const drawOverlays = (
         left + THUMB_INSET,
         OVERLAY_TOP + THUMB_INSET,
         side,
-        frame.paints.image
+        frame.paints
       )
     const progress = frame.cuttingOut[overlay.id]
     if (progress !== undefined)
@@ -480,14 +467,10 @@ const drawClip = (
   const left = clipEdgePx(frame, originX, index, 'start')
   const right = clipEdgePx(frame, originX, index, 'end')
   if (right < 0 || left > frame.width) return
-  const rect = Skia.RRectXY(
-    Skia.XYWHRect(left, top, right - left, TRACK_HEIGHT),
-    RADIUS,
-    RADIUS
-  )
+  frame.paints.rect.setXYWH(left, top, right - left, TRACK_HEIGHT)
   canvas.save()
-  canvas.clipRRect(rect, ClipOp.Intersect, true)
-  canvas.drawRRect(rect, frame.paints.clip)
+  canvas.clipRRect(frame.paints.clipShape, ClipOp.Intersect, true)
+  canvas.drawRRect(frame.paints.clipShape, frame.paints.clip)
   const thumbs = frame.thumbnails[clip.assetId]
   if (thumbs && thumbs.images.length > 0) {
     const startShiftUs =
@@ -511,7 +494,7 @@ const drawClip = (
         left + tile * TRACK_HEIGHT,
         top,
         TRACK_HEIGHT,
-        frame.paints.image
+        frame.paints
       )
     }
   }
@@ -557,26 +540,14 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
     drawClip(canvas, frame, originX, lifted)
     const left = clipEdgePx(frame, originX, lifted, 'start')
     const right = clipEdgePx(frame, originX, lifted, 'end')
-    canvas.drawRRect(
-      Skia.RRectXY(
-        Skia.XYWHRect(left, TRACK_TOP, right - left, TRACK_HEIGHT),
-        RADIUS,
-        RADIUS
-      ),
-      frame.paints.selection
-    )
+    frame.paints.rect.setXYWH(left, TRACK_TOP, right - left, TRACK_HEIGHT)
+    canvas.drawRRect(frame.paints.clipShape, frame.paints.selection)
     canvas.restore()
   } else if (frame.clips[frame.selectedIndex]) {
     const left = clipEdgePx(frame, originX, frame.selectedIndex, 'start')
     const right = clipEdgePx(frame, originX, frame.selectedIndex, 'end')
-    canvas.drawRRect(
-      Skia.RRectXY(
-        Skia.XYWHRect(left, top, right - left, TRACK_HEIGHT),
-        RADIUS,
-        RADIUS
-      ),
-      frame.paints.selection
-    )
+    frame.paints.rect.setXYWH(left, top, right - left, TRACK_HEIGHT)
+    canvas.drawRRect(frame.paints.clipShape, frame.paints.selection)
     drawHandle(canvas, left - HANDLE_WIDTH, top, TRACK_HEIGHT, frame.paints)
     drawHandle(canvas, right, top, TRACK_HEIGHT, frame.paints)
     const selected = frame.clips[frame.selectedIndex]!
@@ -616,9 +587,7 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
     frame.paints.marker
   )
 
-  if (frame.showPlayhead)
-    canvas.drawRect(
-      Skia.XYWHRect(frame.width / 2 - 1, 0, 2, frame.height),
-      frame.paints.playhead
-    )
+  if (!frame.showPlayhead) return
+  frame.paints.rect.setXYWH(frame.width / 2 - 1, 0, 2, frame.height)
+  canvas.drawRect(frame.paints.rect, frame.paints.playhead)
 }

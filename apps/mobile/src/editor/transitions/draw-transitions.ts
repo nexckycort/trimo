@@ -31,7 +31,17 @@ export const makeTransitionPaints = () => {
     Skia.Path.MakeFromSVGString(
       `M${-GLYPH} ${-GLYPH}L0 0L${-GLYPH} ${GLYPH}ZM${GLYPH} ${-GLYPH}L0 0L${GLYPH} ${GLYPH}Z`
     ) ?? Skia.Path.Make()
-  return { button, applied, ring, glyph, overlap, bowtie }
+  const rect = Skia.XYWHRect(0, 0, 0, 0)
+  return {
+    button,
+    applied,
+    ring,
+    glyph,
+    overlap,
+    bowtie,
+    rect,
+    box: { rect, rx: BUTTON_RADIUS, ry: BUTTON_RADIUS },
+  }
 }
 
 export const drawTransitions = (
@@ -53,28 +63,24 @@ export const drawTransitions = (
     const left = input.edgePx(index + 1, 'start')
     const right = input.edgePx(index, 'end') + CLIP_GAP
     if (right < 0 || left > input.width) return
-    if (right - left > CLIP_GAP)
-      canvas.drawRect(
-        Skia.XYWHRect(left, TRACK_TOP, right - left, TRACK_HEIGHT),
-        paints.overlap
-      )
+    if (right - left > CLIP_GAP) {
+      paints.rect.setXYWH(left, TRACK_TOP, right - left, TRACK_HEIGHT)
+      canvas.drawRect(paints.rect, paints.overlap)
+    }
     if (!showsCut(input.clips, index, input.selectedIndex)) return
     const centerX = (left + right) / 2
-    const box = Skia.RRectXY(
-      Skia.XYWHRect(
-        centerX - TRANSITION_BUTTON / 2,
-        centerY - TRANSITION_BUTTON / 2,
-        TRANSITION_BUTTON,
-        TRANSITION_BUTTON
-      ),
-      BUTTON_RADIUS,
-      BUTTON_RADIUS
+    paints.rect.setXYWH(
+      centerX - TRANSITION_BUTTON / 2,
+      centerY - TRANSITION_BUTTON / 2,
+      TRANSITION_BUTTON,
+      TRANSITION_BUTTON
     )
     canvas.drawRRect(
-      box,
+      paints.box,
       clip.transitionUs > 0 ? paints.applied : paints.button
     )
-    if (index === input.selectedCutIndex) canvas.drawRRect(box, paints.ring)
+    if (index === input.selectedCutIndex)
+      canvas.drawRRect(paints.box, paints.ring)
     canvas.save()
     canvas.translate(centerX, centerY)
     canvas.drawPath(paints.bowtie, paints.glyph)

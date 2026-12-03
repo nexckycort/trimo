@@ -159,7 +159,7 @@ private class FramingShaderProgram(
 
   override fun release() {
     super.release()
-    composite.delete()
+    GlPrograms.recycle(composite)
     blur?.delete()
   }
 }
@@ -232,8 +232,8 @@ private class BackgroundBlur(amount: Float, private val useHdr: Boolean) {
 
   fun delete() {
     release()
-    downsample.delete()
-    separable.delete()
+    GlPrograms.recycle(downsample)
+    GlPrograms.recycle(separable)
   }
 }
 
@@ -296,11 +296,7 @@ object FramingMatrix {
 private const val BLUR_LONG_SIDE = 180f
 
 @OptIn(UnstableApi::class)
-private fun program(fragmentShader: String): GlProgram {
-  val program = GlProgram(VERTEX_SHADER, fragmentShader)
-  program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
-  return program
-}
+private fun program(fragmentShader: String): GlProgram = GlPrograms.acquire(VERTEX_SHADER, fragmentShader)
 
 private const val VERTEX_SHADER = """#version 100
 attribute vec4 aFramePosition;

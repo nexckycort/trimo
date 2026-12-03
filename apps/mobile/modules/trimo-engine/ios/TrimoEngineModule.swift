@@ -192,7 +192,7 @@ public final class TrimoEngineModule: Module {
     }
 
     View(TrimoPreviewView.self) {
-      Events("onTimeUpdate", "onPlaybackEnded", "onTimelineError")
+      Events("onTimeUpdate", "onPlaybackEnded", "onTimelineError", "onError")
 
       Prop("timeline") { (view: TrimoPreviewView, timeline: String) in
         view.setTimeline(timeline)

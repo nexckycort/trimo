@@ -7,13 +7,14 @@ enum LookAssets {
   private static let chromas = Cache<TimelineChroma, ColorCube>()
   private static let masks = Cache<MaskKey, CIImage>()
   private static let chromaDimension = 32
+  private static let maxFileDimension = 65
   private static let maxLutDimension = 64
+  private static let resampledDimension = 33
   private static let maxMaskSide: CGFloat = 1024
 
   static func lut(_ lut: TimelineLut) -> ColorCube? {
-    luts.value(for: "\(lut.uri)|\(lut.intensity)") {
-      parseCube(at: lut.uri).map { blend($0, intensity: lut.intensity) }
-    }
+    luts.value(for: lut.uri) { parseCube(at: lut.uri).map(cube) }
+      .map { ColorCube(dimension: $0.dimension, data: $0.data, intensity: lut.intensity) }
   }
 
   static func chroma(_ chroma: TimelineChroma) -> ColorCube? {
@@ -58,7 +59,7 @@ enum LookAssets {
       guard let first = line.first, first != "#" else { continue }
       if line.hasPrefix("LUT_3D_SIZE") {
         guard let size = Int(line.dropFirst("LUT_3D_SIZE".count).trimmingCharacters(in: .whitespaces)),
-              (2...maxLutDimension).contains(size) else { return nil }
+              (2...maxFileDimension).contains(size) else { return nil }
         dimension = size
         rgb.reserveCapacity(size * size * size * 3)
         continue
@@ -69,22 +70,46 @@ enum LookAssets {
       rgb.append(contentsOf: values.map { min(max($0, 0), 1) })
     }
     guard dimension > 0, rgb.count == dimension * dimension * dimension * 3 else { return nil }
-    return (dimension, rgb)
+    return dimension > maxLutDimension ? resample((dimension, rgb), to: resampledDimension) : (dimension, rgb)
   }
 
-  private static func blend(_ cube: (dimension: Int, rgb: [Float]), intensity: Double) -> ColorCube {
+  private static func cube(_ cube: (dimension: Int, rgb: [Float])) -> ColorCube {
     let n = cube.dimension
-    let amount = Float(intensity)
     var rgba = [Float](repeating: 1, count: n * n * n * 4)
-    let step = 1 / Float(n - 1)
     for index in 0..<(n * n * n) {
-      let identity = SIMD3(Float(index % n), Float(index / n % n), Float(index / (n * n))) * step
       for channel in 0..<3 {
-        let graded = cube.rgb[index * 3 + channel]
-        rgba[index * 4 + channel] = identity[channel] + (graded - identity[channel]) * amount
+        rgba[index * 4 + channel] = cube.rgb[index * 3 + channel]
       }
     }
     return ColorCube(dimension: n, data: rgba.withUnsafeBufferPointer { Data(buffer: $0) })
+  }
+
+  private static func resample(_ cube: (dimension: Int, rgb: [Float]), to n: Int) -> (dimension: Int, rgb: [Float]) {
+    let size = cube.dimension
+    let scale = Float(size - 1) / Float(n - 1)
+    var rgb = [Float](repeating: 0, count: n * n * n * 3)
+    for index in 0..<(n * n * n) {
+      let point = SIMD3(Float(index % n), Float(index / n % n), Float(index / (n * n))) * scale
+      let low = SIMD3(
+        min(Int(point.x), size - 2),
+        min(Int(point.y), size - 2),
+        min(Int(point.z), size - 2)
+      )
+      let t = point - SIMD3(Float(low.x), Float(low.y), Float(low.z))
+      func at(_ dr: Int, _ dg: Int, _ db: Int, _ channel: Int) -> Float {
+        cube.rgb[((low.x + dr) + size * ((low.y + dg) + size * (low.z + db))) * 3 + channel]
+      }
+      for channel in 0..<3 {
+        let near = lerp(lerp(at(0, 0, 0, channel), at(1, 0, 0, channel), t.x), lerp(at(0, 1, 0, channel), at(1, 1, 0, channel), t.x), t.y)
+        let far = lerp(lerp(at(0, 0, 1, channel), at(1, 0, 1, channel), t.x), lerp(at(0, 1, 1, channel), at(1, 1, 1, channel), t.x), t.y)
+        rgb[index * 3 + channel] = lerp(near, far, t.z)
+      }
+    }
+    return (n, rgb)
+  }
+
+  private static func lerp(_ from: Float, _ to: Float, _ t: Float) -> Float {
+    from + (to - from) * t
   }
 
   // Same keying as the Android look shader, baked into a cube with premultiplied alpha.

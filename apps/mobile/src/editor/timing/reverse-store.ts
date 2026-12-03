@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useSharedValue } from 'react-native-reanimated'
 import { TrimoEngine } from 'trimo-engine'
 import { createStore } from 'zustand/vanilla'
+import { backgroundJobs } from '@/lib/job-queue'
 
 type ReverseState = { progress: Record<string, number> }
 
@@ -15,25 +16,22 @@ type Job = {
   source: Asset
   inUs: number
   outUs: number
-  done: (asset: Asset | null) => void
 }
 
-const queue: Job[] = []
 let running: Job | null = null
 
-export const reverseMedia = (clip: Clip, source: Asset) =>
-  new Promise<Asset | null>((done) => {
-    queue.push({
+export const reverseMedia = (clip: Clip, source: Asset) => {
+  setProgress(clip.id, 0)
+  return backgroundJobs.run('user', () =>
+    reverse({
       clipId: clip.id,
       key: `${source.id}-${clip.inUs}-${clip.outUs}`,
       source,
       inUs: clip.inUs,
       outUs: clip.outUs,
-      done,
     })
-    setProgress(clip.id, 0)
-    void drain()
-  })
+  )
+}
 
 export const useReverseProgress = () => {
   const progress = useSharedValue(reverseJobs.getState().progress)
@@ -47,9 +45,7 @@ export const useReverseProgress = () => {
   return progress
 }
 
-const drain = async () => {
-  const job = running ? undefined : queue.shift()
-  if (!job) return
+const reverse = async (job: Job) => {
   running = job
   const dir = new Directory(Paths.document, 'media')
   if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
@@ -66,12 +62,9 @@ const drain = async () => {
       Object.entries(state.progress).filter(([clipId]) => clipId !== job.clipId)
     ),
   }))
-  job.done(
-    uri
-      ? { ...job.source, id: job.key, uri, durationUs: job.outUs - job.inUs }
-      : null
-  )
-  void drain()
+  return uri
+    ? { ...job.source, id: job.key, uri, durationUs: job.outUs - job.inUs }
+    : null
 }
 
 const setProgress = (clipId: string, progress: number) =>

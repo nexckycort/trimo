@@ -30,8 +30,10 @@ enum ThumbnailGenerator {
     let generator = AVAssetImageGenerator(asset: asset)
     generator.appliesPreferredTrackTransform = true
     generator.maximumSize = CGSize(width: size, height: size)
-    generator.requestedTimeToleranceBefore = frameTolerance
-    generator.requestedTimeToleranceAfter = frameTolerance
+    let stepUs = zip(timesUs, timesUs.dropFirst()).map { abs($1 - $0) }.min() ?? 0
+    let tolerance = max(frameTolerance, cmTime(us: stepUs / 2))
+    generator.requestedTimeToleranceBefore = tolerance
+    generator.requestedTimeToleranceAfter = tolerance
 
     var lastFrameUs: Double?
     var results: [String] = []

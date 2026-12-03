@@ -84,7 +84,8 @@ object MainTrack {
         segments.indices.filter { laneOf(it) == lane }
           .flatMap { index -> windowsOf(segments, index) }
           .map { window ->
-            PlacedWindow(window.fromUs, window.toUs, SettingsTrack.sample(window.fromUs, window.toUs, fps) { timeUs ->
+            val span = window.fromUs..window.toUs
+            PlacedWindow(window.fromUs, window.toUs, SettingsTrack.sample(window.fromUs, window.toUs, fps, listOf(span)) { timeUs ->
               TransitionSettings.at(window, window.progress(timeUs), lane == TOP_LANE)
             })
           }

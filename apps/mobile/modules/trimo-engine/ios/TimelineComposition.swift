@@ -122,6 +122,7 @@ struct BuiltTimeline {
   let texts: [TimelineText]
   let overlays: [OverlaySource]
   let background: TimelineBackground
+  let unreadable: [String]
 
   func previewRenderSize(fittingPixels pixels: CGSize) -> CGSize {
     let viewScale = pixels.width > 0 && pixels.height > 0
@@ -202,6 +203,13 @@ struct BuiltTimeline {
   }
 }
 
+private struct LoadedVideo {
+  let track: AVAssetTrack
+  let range: CMTimeRange
+  let transform: CGAffineTransform
+  let size: CGSize
+}
+
 enum TimelineCompositionError: Error {
   case cannotCreateTrack
 }
@@ -231,15 +239,16 @@ func resolveMediaURL(_ uri: String) -> URL {
   return URL(fileURLWithPath: uri)
 }
 
-@MainActor
-final class TimelineCompositionBuilder {
+actor TimelineCompositionBuilder {
   private var assets: [String: AVURLAsset] = [:]
   var stills: [String: CIImage] = [:]
+  var unreadable: Set<String> = []
 
   func build(_ timeline: Timeline) async throws -> BuiltTimeline {
     let usedUris = Set(timeline.segments.map(\.uri) + timeline.audio.map(\.uri) + timeline.overlays.map(\.uri))
     assets = assets.filter { usedUris.contains($0.key) }
     stills = stills.filter { usedUris.contains($0.key) }
+    unreadable = []
 
     let composition = AVMutableComposition()
     let segments = timeline.segments.sorted { $0.startUs < $1.startUs }
@@ -284,18 +293,25 @@ final class TimelineCompositionBuilder {
             still: image,
             look: await Self.look(of: segment)
           ))
+        } else {
+          unreadable.insert(segment.uri)
         }
 
       case .video:
         let asset = asset(for: segment.uri)
-        guard let sourceVideo = try await asset.loadTracks(withMediaType: .video).first else {
+        guard let loaded = try await readable(segment.uri, { () async throws -> LoadedVideo? in
+          guard let track = try await asset.loadTracks(withMediaType: .video).first else { return nil }
+          let (range, transform, size) = try await track.load(.timeRange, .preferredTransform, .naturalSize)
+          return LoadedVideo(track: track, range: range, transform: transform, size: size)
+        }) else {
           Self.pad(videoTrack, to: end)
           Self.pad(audioTrack, to: end)
           continue
         }
-        let (sourceRange, preferredTransform, naturalSize) = try await sourceVideo.load(
-          .timeRange, .preferredTransform, .naturalSize
-        )
+        let sourceVideo = loaded.track
+        let sourceRange = loaded.range
+        let preferredTransform = loaded.transform
+        let naturalSize = loaded.size
         let range = CMTimeRange(start: cmTime(us: segment.inUs), duration: sourceDuration).intersection(sourceRange)
         guard range.duration > .zero else {
           Self.pad(videoTrack, to: end)
@@ -318,7 +334,7 @@ final class TimelineCompositionBuilder {
           look: await Self.look(of: segment)
         ))
 
-        if let sourceAudio = try await asset.loadTracks(withMediaType: .audio).first {
+        if let sourceAudio = try await readable(segment.uri, { try await asset.loadTracks(withMediaType: .audio).first }) {
           let audioRange = try await range.intersection(sourceAudio.load(.timeRange))
           if audioRange.duration > .zero {
             let audioStart = start + ClipSpeed.scaled(audioRange.start - range.start, speed: segment.speed)
@@ -344,13 +360,21 @@ final class TimelineCompositionBuilder {
       in: composition,
       longSide: max(canvasSize.width, canvasSize.height)
     )
+    let audioAssets = Dictionary(timeline.audio.map { ($0.uri, asset(for: $0.uri)) }) { first, _ in first }
+    var audioClips: [TimelineAudio] = []
+    for clip in timeline.audio {
+      let asset = audioAssets[clip.uri]
+      if try await readable(clip.uri, { try await asset?.loadTracks(withMediaType: .audio).first }) != nil {
+        audioClips.append(clip)
+      }
+    }
     let audioMix = try await AudioMix.build(
       main: mainAudio,
       segments: segments,
-      clips: timeline.audio,
+      clips: audioClips,
       extra: builtOverlays.audio,
       in: composition
-    ) { asset(for: $0) }
+    ) { audioAssets[$0] ?? AVURLAsset(url: resolveMediaURL($0)) }
 
     return BuiltTimeline(
       composition: composition,
@@ -361,8 +385,20 @@ final class TimelineCompositionBuilder {
       audioMix: audioMix,
       texts: timeline.texts,
       overlays: builtOverlays.sources,
-      background: timeline.background
+      background: timeline.background,
+      unreadable: unreadable.sorted()
     )
+  }
+
+  func readable<T>(_ uri: String, _ load: () async throws -> T?) async throws -> T? {
+    do {
+      return try await load()
+    } catch is CancellationError {
+      throw CancellationError()
+    } catch {
+      unreadable.insert(uri)
+      return nil
+    }
   }
 
   func asset(for uri: String) -> AVURLAsset {
@@ -377,7 +413,7 @@ final class TimelineCompositionBuilder {
     return asset
   }
 
-  private nonisolated static func look(of segment: TimelineSegment) async -> Look {
+  private static func look(of segment: TimelineSegment) async -> Look {
     Look(adjust: segment.adjust, lut: segment.lut.flatMap(LookAssets.lut), chroma: nil, mask: nil)
   }
 
