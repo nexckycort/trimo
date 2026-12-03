@@ -178,7 +178,7 @@
     ]
   },
   {
-    "name": "rotation interpolates numerically, never wrapping the short way",
+    "name": "rotation turns the short way across ±180°, staying in range",
     "startUs": 0,
     "transform": {
       "x": 0.5,
@@ -224,13 +224,33 @@
     ],
     "samples": [
       {
+        "timeUs": -500000,
+        "expected": {
+          "x": 0.25,
+          "y": 0.25,
+          "scale": 1.25,
+          "rotation": 175,
+          "opacity": 0.25
+        }
+      },
+      {
         "timeUs": 0,
         "expected": {
           "x": 0.5,
           "y": 0.5,
           "scale": 1.5,
-          "rotation": 0,
+          "rotation": 180,
           "opacity": 0.5
+        }
+      },
+      {
+        "timeUs": 500000,
+        "expected": {
+          "x": 0.75,
+          "y": 0.75,
+          "scale": 1.75,
+          "rotation": -175,
+          "opacity": 0.75
         }
       },
       {
@@ -250,6 +270,120 @@
           "y": 1,
           "scale": 1.5,
           "rotation": -85,
+          "opacity": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "rotation from -170° to 170° turns back through -180°",
+    "startUs": 0,
+    "transform": {
+      "x": 0.5,
+      "y": 0.5,
+      "scale": 1,
+      "rotation": 0,
+      "opacity": 1
+    },
+    "keyframes": [
+      {
+        "offsetUs": 0,
+        "transform": {
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1,
+          "rotation": -170,
+          "opacity": 1
+        },
+        "easing": "linear"
+      },
+      {
+        "offsetUs": 2000000,
+        "transform": {
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1,
+          "rotation": 170,
+          "opacity": 1
+        },
+        "easing": "linear"
+      }
+    ],
+    "samples": [
+      {
+        "timeUs": 500000,
+        "expected": {
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1,
+          "rotation": -175,
+          "opacity": 1
+        }
+      },
+      {
+        "timeUs": 1500000,
+        "expected": {
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1,
+          "rotation": 175,
+          "opacity": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "a half turn keeps its numeric direction",
+    "startUs": 0,
+    "transform": {
+      "x": 0.5,
+      "y": 0.5,
+      "scale": 1,
+      "rotation": 0,
+      "opacity": 1
+    },
+    "keyframes": [
+      {
+        "offsetUs": 0,
+        "transform": {
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1,
+          "rotation": 90,
+          "opacity": 1
+        },
+        "easing": "linear"
+      },
+      {
+        "offsetUs": 2000000,
+        "transform": {
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1,
+          "rotation": -90,
+          "opacity": 1
+        },
+        "easing": "linear"
+      }
+    ],
+    "samples": [
+      {
+        "timeUs": 500000,
+        "expected": {
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1,
+          "rotation": 45,
+          "opacity": 1
+        }
+      },
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1,
+          "rotation": 0,
           "opacity": 1
         }
       }

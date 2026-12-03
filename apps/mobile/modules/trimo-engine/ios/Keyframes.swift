@@ -39,7 +39,19 @@ struct Keyframes {
     }
     let linear = (offsetUs - offsetsUs[index]) / (offsetsUs[next] - offsetsUs[index])
     let t = eased[index] ? linear * linear * (3 - 2 * linear) : linear
-    return values[index] + (values[next] - values[index]) * t
+    var delta = values[next] - values[index]
+    delta[Self.rotationLane] = Self.wrapDegrees(delta[Self.rotationLane])
+    var value = values[index] + delta * t
+    value[Self.rotationLane] = Self.wrapDegrees(value[Self.rotationLane])
+    return value
+  }
+
+  static let rotationLane = 3
+
+  private static func wrapDegrees(_ degrees: Double) -> Double {
+    if degrees > 180 { return degrees - 360 }
+    if degrees < -180 { return degrees + 360 }
+    return degrees
   }
 
   func max(_ channel: Int) -> Double? {
