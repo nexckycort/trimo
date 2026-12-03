@@ -5,6 +5,7 @@ import UIKit
 final class TrimoPreviewView: ExpoView {
   let onTimeUpdate = EventDispatcher()
   let onPlaybackEnded = EventDispatcher()
+  let onError = EventDispatcher()
 
   private let player = AVPlayer()
   private let playerLayer = AVPlayerLayer()
@@ -14,7 +15,7 @@ final class TrimoPreviewView: ExpoView {
   private static let scrubForwardBuffer: TimeInterval = 0.5
   private static let resizeDebounce: TimeInterval = 0.15
 
-  private var timeline: Timeline?
+  private var timelineJson: String?
   private var built: BuiltTimeline?
   private var renderSize = CGSize.zero
   private var laidOutSize = CGSize.zero
@@ -89,28 +90,42 @@ final class TrimoPreviewView: ExpoView {
   // MARK: - Props
 
   func setTimeline(_ json: String) {
-    let next: Timeline
-    do {
-      next = try Timeline.decode(json)
-    } catch {
-      log.error("TrimoEngine: invalid timeline JSON: \(error)")
-      return
-    }
-    guard next != timeline else { return }
-    timeline = next
+    guard json != timelineJson else { return }
+    timelineJson = json
+    let pixels = viewPixelSize
 
     buildTask?.cancel()
     buildTask = Task { @MainActor [weak self, builder] in
       do {
-        let built = try await builder.build(next)
-        guard !Task.isCancelled, let self, self.timeline == next else { return }
-        self.install(built)
+        let built = try await builder.build(Self.decode(json))
+        let prepared = await Self.prepare(built, fittingPixels: pixels)
+        guard !Task.isCancelled, let self, self.timelineJson == json else { return }
+        self.install(built, prepared)
       } catch is CancellationError {
         return
       } catch {
         log.error("TrimoEngine: failed to build composition: \(error)")
+        self?.onError(["message": "\(error)", "uris": [String]()])
       }
     }
+  }
+
+  private nonisolated static func decode(_ json: String) async throws -> Timeline {
+    try Timeline.decode(json)
+  }
+
+  private nonisolated static func prepare(_ built: BuiltTimeline, fittingPixels pixels: CGSize) async -> PreparedItem {
+    let renderSize = built.previewRenderSize(fittingPixels: pixels)
+    let item = AVPlayerItem(asset: built.composition)
+    item.videoComposition = built.videoComposition(renderSize: renderSize)
+    item.audioMix = built.audioMix
+    item.audioTimePitchAlgorithm = .spectral
+    item.seekingWaitsForVideoCompositionRendering = true
+    return PreparedItem(item: item, renderSize: renderSize)
+  }
+
+  private nonisolated static func videoComposition(of built: BuiltTimeline, renderSize: CGSize) async -> AVVideoComposition? {
+    built.videoComposition(renderSize: renderSize)
   }
 
   // MARK: - Playback
@@ -174,15 +189,11 @@ final class TrimoPreviewView: ExpoView {
 
   // MARK: - Item swapping
 
-  private func install(_ built: BuiltTimeline) {
+  private func install(_ built: BuiltTimeline, _ prepared: PreparedItem) {
     let resumeTime = player.currentItem == nil ? chaseTime : currentPlayheadTime()
 
-    let item = AVPlayerItem(asset: built.composition)
-    renderSize = built.previewRenderSize(fittingPixels: viewPixelSize)
-    item.videoComposition = built.videoComposition(renderSize: renderSize)
-    item.audioMix = built.audioMix
-    item.audioTimePitchAlgorithm = .spectral
-    item.seekingWaitsForVideoCompositionRendering = true
+    let item = prepared.item
+    renderSize = prepared.renderSize
     if isScrubbing {
       item.preferredForwardBufferDuration = Self.scrubForwardBuffer
     }
@@ -201,6 +212,12 @@ final class TrimoPreviewView: ExpoView {
       player.pause()
     }
     trySeekToChaseTime()
+    if !built.unreadable.isEmpty {
+      onError(["message": "Some media could not be read", "uris": built.unreadable])
+    }
+    if renderSize != built.previewRenderSize(fittingPixels: viewPixelSize) {
+      scheduleRenderSizeUpdate()
+    }
   }
 
   // MARK: - Preview render size
@@ -227,11 +244,16 @@ final class TrimoPreviewView: ExpoView {
     let size = built.previewRenderSize(fittingPixels: viewPixelSize)
     guard size != renderSize else { return }
     renderSize = size
-    item.videoComposition = built.videoComposition(renderSize: size)
-    guard player.rate == 0 else { return }
-    chaseTime = currentPlayheadTime()
-    hasPendingSeek = true
-    trySeekToChaseTime()
+    let generation = itemGeneration
+    Task { @MainActor [weak self] in
+      let composition = await Self.videoComposition(of: built, renderSize: size)
+      guard let self, generation == self.itemGeneration, self.renderSize == size else { return }
+      item.videoComposition = composition
+      guard self.player.rate == 0 else { return }
+      self.chaseTime = self.currentPlayheadTime()
+      self.hasPendingSeek = true
+      self.trySeekToChaseTime()
+    }
   }
 
   private func observe(_ item: AVPlayerItem) {
@@ -309,4 +331,9 @@ final class TrimoPreviewView: ExpoView {
     }
     onPlaybackEnded()
   }
+}
+
+private struct PreparedItem: @unchecked Sendable {
+  let item: AVPlayerItem
+  let renderSize: CGSize
 }
