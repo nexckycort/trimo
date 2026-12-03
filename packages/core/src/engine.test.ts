@@ -20,6 +20,7 @@ const overlayLook = {
   chroma: null,
   mask: null,
   blend: 'normal' as const,
+  cutout: null,
 }
 
 describe('toEngineTimeline', () => {

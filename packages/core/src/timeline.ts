@@ -197,7 +197,11 @@ export const pruneAssets = (project: Project): Project => {
       clip.reversed ? [clip.reversed.assetId] : []
     ),
     ...project.audioClips.map((clip) => clip.assetId),
-    ...project.overlays.map((overlay) => overlay.assetId),
+    ...project.overlays.flatMap((overlay) =>
+      overlay.cutout
+        ? [overlay.assetId, overlay.cutout.matteAssetId]
+        : [overlay.assetId]
+    ),
   ])
   const kept = Object.entries(project.assets).filter(([id]) => used.has(id))
   if (kept.length === Object.keys(project.assets).length) return project

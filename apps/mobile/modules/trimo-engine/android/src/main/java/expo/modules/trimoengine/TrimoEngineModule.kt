@@ -36,6 +36,12 @@ class TrimoEngineModule : Module() {
     }
   }
 
+  private val cutouts = lazy {
+    CutoutGenerator(context.applicationContext) { key, progress ->
+      sendEvent("onCutoutProgress", mapOf("key" to key, "progress" to progress))
+    }
+  }
+
   private val exporter = lazy {
     TimelineExporter(context.applicationContext, { appContext.currentActivity }) { progress ->
       sendEvent("onExportProgress", mapOf("progress" to progress))
@@ -57,7 +63,7 @@ class TrimoEngineModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("TrimoEngine")
 
-    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCaptionProgress", "onArchiveProgress")
+    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCutoutProgress", "onCaptionProgress", "onArchiveProgress")
 
     OnCreate {
       appContext.reactContext?.applicationContext?.assets?.let(TextFonts::install)
@@ -97,6 +103,14 @@ class TrimoEngineModule : Module() {
 
     AsyncFunction("reverseVideo") { uri: String, inUs: Double, outUs: Double, key: String, outputUri: String, promise: Promise ->
       reverser.value.reverse(uri, inUs.toLong(), outUs.toLong(), key, outputUri, promise)
+    }
+
+    AsyncFunction("createCutout") { uri: String, kind: String, inUs: Double, outUs: Double, key: String, outputUri: String, promise: Promise ->
+      cutouts.value.create(uri, kind == "image", inUs.toLong(), outUs.toLong(), key, outputUri, promise)
+    }
+
+    AsyncFunction("cancelCutout") {
+      if (cutouts.isInitialized()) cutouts.value.cancel()
     }
 
     AsyncFunction("probeAudio") { uri: String ->
@@ -160,6 +174,7 @@ class TrimoEngineModule : Module() {
       if (exporter.isInitialized()) exporter.value.release()
       if (proxies.isInitialized()) proxies.value.release()
       if (reverser.isInitialized()) reverser.value.release()
+      if (cutouts.isInitialized()) cutouts.value.release()
       if (archive.isInitialized()) archive.value.cancel()
       if (thumbnailQueue.isInitialized()) thumbnailQueue.value.shutdownNow()
     }

@@ -3,6 +3,7 @@ import {
   createHistory,
   createProject,
   type History,
+  mediaAssets,
   type Project,
   redo,
   undo,
@@ -69,7 +70,7 @@ let pendingSave: ReturnType<typeof setTimeout> | undefined
 useEditor.subscribe((state, previous) => {
   if (state.history.present === previous.history.present) return
   if (state.history.present.assets !== previous.history.present.assets)
-    ensureProxies(Object.values(state.history.present.assets))
+    ensureProxies(Object.values(mediaAssets(state.history.present)))
   clearTimeout(pendingSave)
   const project = state.history.present
   if (!project.id) return

@@ -68,14 +68,17 @@ enum class MaskShape(val code: Int) {
 
 data class EngineMask(val shape: MaskShape, val feather: Float, val invert: Boolean)
 
+data class EngineCutout(val uri: String, val isImage: Boolean, val shiftUs: Long, val feather: Float)
+
 data class EngineLook(
   val adjust: EngineAdjust,
   val lut: EngineLut?,
   val chroma: EngineChroma?,
   val mask: EngineMask?,
+  val cutout: EngineCutout? = null,
 ) {
   val needsShader: Boolean
-    get() = lut != null || chroma != null || mask != null || adjust.vignette != 0f
+    get() = lut != null || chroma != null || mask != null || cutout != null || adjust.vignette != 0f
 
   companion object {
     fun parse(json: JSONObject) = EngineLook(
@@ -95,6 +98,14 @@ data class EngineLook(
         MaskShape.entries.firstOrNull { it.name.equals(mask.getString("shape"), ignoreCase = true) }?.let {
           EngineMask(it, mask.getDouble("feather").toFloat(), mask.getBoolean("invert"))
         }
+      },
+      cutout = json.optJSONObject("cutout")?.let {
+        EngineCutout(
+          uri = it.getString("uri"),
+          isImage = it.getString("kind") == "image",
+          shiftUs = it.getDouble("offsetUs").toLong() - json.getDouble("startUs").toLong(),
+          feather = it.getDouble("feather").toFloat().coerceIn(0f, 1f),
+        )
       },
     )
   }

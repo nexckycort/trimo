@@ -8,6 +8,8 @@ import type {
   CaptionProgressEvent,
   CaptionSegment,
   CaptionSource,
+  CutoutMatte,
+  CutoutProgressEvent,
   ExportProgressEvent,
   ExportVideoOptions,
   ExportVideoResult,
@@ -23,6 +25,7 @@ type TrimoEngineEvents = {
   onExportProgress: (event: ExportProgressEvent) => void
   onBeatProgress: (event: BeatProgressEvent) => void
   onReverseProgress: (event: ReverseProgressEvent) => void
+  onCutoutProgress: (event: CutoutProgressEvent) => void
   onCaptionProgress: (event: CaptionProgressEvent) => void
   onArchiveProgress: (event: ArchiveProgressEvent) => void
 }
@@ -47,6 +50,15 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
     key: string,
     outputUri: string
   ): Promise<string>
+  createCutout(
+    uri: string,
+    kind: 'video' | 'image',
+    inUs: number,
+    outUs: number,
+    key: string,
+    outputUri: string
+  ): Promise<CutoutMatte>
+  cancelCutout(): Promise<void>
   probeAudio(uri: string): Promise<number>
   probeVideo(uri: string): Promise<VideoProbe>
   detectBeats(uri: string, startUs: number, endUs: number): Promise<number[]>
@@ -87,6 +99,8 @@ export type {
   CaptionProgressEvent,
   CaptionSegment,
   CaptionSource,
+  CutoutMatte,
+  CutoutProgressEvent,
   ExportProgressEvent,
   ExportVideoOptions,
   ExportVideoResult,
