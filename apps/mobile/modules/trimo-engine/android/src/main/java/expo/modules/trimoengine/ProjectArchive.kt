@@ -171,8 +171,10 @@ class ProjectArchive(
     private const val PROGRESS_STEP = 0.01
     private const val SPACE_MARGIN = 50L * 1024 * 1024
     private val MEDIA_NAME = Regex("^media/[A-Za-z0-9_-]+(\\.[A-Za-z0-9]{1,8})?$")
+    private val LUT_NAME = Regex("^luts/[A-Za-z0-9_-]+\\.cube$")
 
-    fun isEntryName(name: String) = name == "manifest.json" || name == "project.json" || MEDIA_NAME.matches(name)
+    fun isEntryName(name: String) =
+      name == "manifest.json" || name == "project.json" || MEDIA_NAME.matches(name) || LUT_NAME.matches(name)
 
     private fun safeName(name: String) =
       name.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().take(80).ifEmpty { "Trimo project" }

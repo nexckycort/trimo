@@ -6,6 +6,7 @@ import {
   projectWith,
   videoAsset,
 } from './fixtures.test-support.ts'
+import { addLut } from './look.ts'
 import { fromProjectArchive, toProjectArchive } from './project-archive.ts'
 import { encodeProject } from './project-file.ts'
 import type { Asset } from './project.ts'
@@ -15,12 +16,21 @@ const INFO = { appVersion: '1.2.0', now: 1_700_000_000_000 }
 
 const MEDIA_DIR = 'file:///data/documents/media/'
 
+const LUT_DIR = 'file:///data/documents/luts/'
+
 const project = addAudioClip(
   projectWith(videoAsset('a', 2_000_000), imageAsset('b')),
   audioAsset('m', 3_000_000),
   'music',
   0
 )
+
+const graded = addLut(project, {
+  id: 'teal',
+  uri: 'file:///data/documents/luts/teal.cube',
+  name: 'Teal',
+  size: 33,
+})
 
 const importArchive = (
   archive: ReturnType<typeof toProjectArchive>,
@@ -35,6 +45,7 @@ const importArchive = (
       ...archive.media.map((entry) => entry.path),
     ],
     mediaDirUri: MEDIA_DIR,
+    lutDirUri: LUT_DIR,
     isTaken: () => false,
     newId: () => 'fresh',
     now: 42,
@@ -179,5 +190,63 @@ describe('fromProjectArchive', () => {
     expect(
       importArchive(toProjectArchive(project, INFO), { project: '{' })._tag
     ).toBe('Corrupt')
+  })
+
+  test('packs the LUTs under luts/ and points the project at them', () => {
+    const archive = toProjectArchive(graded, INFO)
+
+    expect(archive.media).toContainEqual({
+      path: 'luts/teal.cube',
+      uri: 'file:///data/documents/luts/teal.cube',
+    })
+    expect(JSON.parse(archive.project).luts.teal.uri).toBe('luts/teal.cube')
+  })
+
+  test('an imported LUT lands in the LUT folder', () => {
+    const imported = importArchive(toProjectArchive(graded, INFO))
+
+    if (imported._tag !== 'Ok') throw new Error(imported._tag)
+    expect(imported.project.luts?.teal?.uri).toBe(`${LUT_DIR}teal.cube`)
+    expect(imported.media).toContainEqual({
+      path: 'luts/teal.cube',
+      uri: `${LUT_DIR}teal.cube`,
+    })
+  })
+
+  test('a LUT outside the archive is rejected', () => {
+    const archive = toProjectArchive(graded, INFO)
+    const packed = JSON.parse(archive.project)
+    packed.luts.teal.uri = 'file:///etc/passwd'
+
+    expect(
+      importArchive(archive, { project: JSON.stringify(packed) })._tag
+    ).toBe('Corrupt')
+  })
+
+  test('a LUT missing from the archive is rejected', () => {
+    const archive = toProjectArchive(graded, INFO)
+
+    expect(
+      importArchive(archive, {
+        files: archive.media
+          .map((entry) => entry.path)
+          .filter((path) => !path.startsWith('luts/'))
+          .concat('manifest.json', 'project.json'),
+      })._tag
+    ).toBe('Corrupt')
+  })
+
+  test('an unsafe LUT id is rejected', () => {
+    const archive = toProjectArchive(
+      addLut(project, {
+        id: '../x',
+        uri: 'file:///x.cube',
+        name: 'X',
+        size: 33,
+      }),
+      INFO
+    )
+
+    expect(importArchive(archive)._tag).toBe('Corrupt')
   })
 })

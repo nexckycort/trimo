@@ -41,6 +41,10 @@ export const toProjectArchive = (
     asset,
     path: `${MEDIA_DIR}${asset.id}${extensionOf(asset.uri)}`,
   }))
+  const luts = Object.values(pruned.luts ?? {}).map((lut) => ({
+    lut,
+    path: lutPath(lut.id),
+  }))
   return {
     manifest: JSON.stringify({
       format: 'trimo-project',
@@ -56,8 +60,16 @@ export const toProjectArchive = (
           { ...entry.asset, uri: entry.path },
         ])
       ),
+      ...(pruned.luts && {
+        luts: Object.fromEntries(
+          luts.map((entry) => [entry.lut.id, { ...entry.lut, uri: entry.path }])
+        ),
+      }),
     }),
-    media: assets.map((entry) => ({ path: entry.path, uri: entry.asset.uri })),
+    media: [
+      ...assets.map((entry) => ({ path: entry.path, uri: entry.asset.uri })),
+      ...luts.map((entry) => ({ path: entry.path, uri: entry.lut.uri })),
+    ],
   }
 }
 
@@ -66,6 +78,7 @@ export const fromProjectArchive = (input: {
   project: string | null
   files: readonly string[]
   mediaDirUri: string
+  lutDirUri: string
   isTaken: (id: string) => boolean
   newId: () => string
   now: number
@@ -80,12 +93,21 @@ export const fromProjectArchive = (input: {
   if (decoded._tag === 'Corrupt') return { _tag: 'Corrupt' }
   const project = decoded.project
   const assets = Object.values(project.assets)
-  if (!assets.every((asset) => isPackedAsset(asset, input.files)))
+  const luts = Object.values(project.luts ?? {})
+  if (
+    !assets.every((asset) => isPackedAsset(asset, input.files)) ||
+    !luts.every((lut) => isPackedLut(lut, input.files))
+  )
     return { _tag: 'Corrupt' }
   const mediaDir = input.mediaDirUri.replace(/\/+$/, '')
+  const lutDir = input.lutDirUri.replace(/\/+$/, '')
   const located = assets.map((asset) => ({
     asset,
     uri: `${mediaDir}/${asset.uri.slice(MEDIA_DIR.length)}`,
+  }))
+  const locatedLuts = luts.map((lut) => ({
+    lut,
+    uri: `${lutDir}/${lut.uri.slice(LUT_DIR.length)}`,
   }))
   return {
     _tag: 'Ok',
@@ -99,12 +121,27 @@ export const fromProjectArchive = (input: {
           { ...entry.asset, uri: entry.uri },
         ])
       ),
+      ...(project.luts && {
+        luts: Object.fromEntries(
+          locatedLuts.map((entry) => [
+            entry.lut.id,
+            { ...entry.lut, uri: entry.uri },
+          ])
+        ),
+      }),
     },
-    media: located.map((entry) => ({ path: entry.asset.uri, uri: entry.uri })),
+    media: [
+      ...located.map((entry) => ({ path: entry.asset.uri, uri: entry.uri })),
+      ...locatedLuts.map((entry) => ({ path: entry.lut.uri, uri: entry.uri })),
+    ],
   }
 }
 
 const MEDIA_DIR = 'media/'
+
+const LUT_DIR = 'luts/'
+
+const lutPath = (id: string) => `${LUT_DIR}${id}.cube`
 
 const SAFE_ID = /^[A-Za-z0-9_-]+$/
 
@@ -119,6 +156,12 @@ const isPackedAsset = (
   SAFE_ID.test(asset.id) &&
   asset.uri === `${MEDIA_DIR}${asset.id}${extensionOf(asset.uri)}` &&
   files.includes(asset.uri)
+
+const isPackedLut = (
+  lut: { id: string; uri: string },
+  files: readonly string[]
+) =>
+  SAFE_ID.test(lut.id) && lut.uri === lutPath(lut.id) && files.includes(lut.uri)
 
 const extensionOf = (uri: string) => {
   const name = uri.split(/[?#]/)[0]!.split('/').at(-1) ?? ''

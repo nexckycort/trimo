@@ -280,7 +280,7 @@ export const Project = Schema.Struct({
   audioClips: Schema.Array(AudioClip).check(uniqueIds),
   overlays: Schema.Array(Overlay).check(uniqueIds),
   markers: Schema.Array(Marker).check(uniqueIds),
-  luts: Schema.optionalKey(Schema.Record(Schema.String, Lut)),
+  luts: Schema.optionalKey(Schema.Record(Schema.String, Lut).check(keyedById)),
 })
 export type Project = typeof Project.Type
 
