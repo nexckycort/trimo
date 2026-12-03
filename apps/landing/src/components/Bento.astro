@@ -1,6 +1,7 @@
 ---
 import BentoVisuals from './BentoVisuals.astro'
 import CreativeVisuals from './CreativeVisuals.astro'
+import KeyframesVisual from './KeyframesVisual.astro'
 ---
 
 <section id='caracteristicas' class='section' aria-labelledby='features-title'>
@@ -102,6 +103,18 @@ import CreativeVisuals from './CreativeVisuals.astro'
         </div>
       </article>
 
+      <article class='tile keyframes reveal' data-animate>
+        <div class='text'>
+          <h3>Superposiciones y fotogramas clave</h3>
+          <p>
+            Pon fotos o videos encima de tu toma y anímalos: marca dónde empieza
+            y dónde termina, y Trimo hace el movimiento, el tamaño, el giro y la
+            opacidad por ti.
+          </p>
+        </div>
+        <KeyframesVisual />
+      </article>
+
       <article class='tile export reveal' data-animate>
         <div class='text'>
           <h3>Exporta como quieras</h3>
@@ -189,6 +202,16 @@ import CreativeVisuals from './CreativeVisuals.astro'
   }
 
 
+  .keyframes {
+    grid-column: 1 / 7;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .keyframes .text {
+    flex: 0 1 24rem;
+  }
+
   .export {
     grid-column: 1 / 7;
     flex-direction: row;
@@ -202,6 +225,7 @@ import CreativeVisuals from './CreativeVisuals.astro'
     }
 
     .timeline,
+    .keyframes,
     .export {
       grid-column: 1 / -1;
     }
@@ -233,9 +257,14 @@ import CreativeVisuals from './CreativeVisuals.astro'
       min-height: 0;
     }
 
+    .keyframes,
     .export {
       flex-direction: column;
       align-items: stretch;
+    }
+
+    .keyframes .text {
+      flex: none;
     }
   }
 </style>
