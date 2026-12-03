@@ -181,6 +181,7 @@ final class TrimoPreviewView: ExpoView {
     renderSize = built.previewRenderSize(fittingPixels: viewPixelSize)
     item.videoComposition = built.videoComposition(renderSize: renderSize)
     item.audioMix = built.audioMix
+    item.audioTimePitchAlgorithm = .spectral
     item.seekingWaitsForVideoCompositionRendering = true
     if isScrubbing {
       item.preferredForwardBufferDuration = Self.scrubForwardBuffer

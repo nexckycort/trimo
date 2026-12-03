@@ -23,7 +23,14 @@ import {
   usToPx,
 } from './geometry'
 
-const defaults = { volume: 1, filter: null, fadeInUs: 0, fadeOutUs: 0 }
+const defaults = {
+  volume: 1,
+  filter: null,
+  fadeInUs: 0,
+  fadeOutUs: 0,
+  speed: 1,
+  reversed: null,
+}
 
 const clips = layoutClips([
   { id: 'a', assetId: 'a', inUs: 0, outUs: 2_000_000, ...defaults },

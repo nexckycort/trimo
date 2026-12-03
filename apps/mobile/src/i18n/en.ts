@@ -82,6 +82,18 @@ export const en = {
     fromNewerVersion:
       'This project was saved by a newer version of Trimo. Update the app to open it.',
   },
+  timing: {
+    speed: 'Speed',
+    presets: 'Speed presets',
+    reverse: 'Reverse',
+    freeze: 'Freeze',
+    duplicate: 'Duplicate',
+    replace: 'Replace',
+    reverseTooLong:
+      'Reverse works on clips up to 30 seconds. Split the clip first.',
+    reverseFailed: 'This clip could not be reversed.',
+    freezeFailed: 'The frame could not be captured.',
+  },
   audio: {
     add: 'Audio',
     music: 'Music',

@@ -6,7 +6,7 @@ public final class TrimoEngineModule: Module {
   public func definition() -> ModuleDefinition {
     Name("TrimoEngine")
 
-    Events("onProxyProgress", "onExportProgress", "onBeatProgress")
+    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress")
 
     AsyncFunction("generateThumbnails") { (uri: String, timesUs: [Double], maxSize: Int) async throws -> [String] in
       do {
@@ -23,6 +23,25 @@ public final class TrimoEngineModule: Module {
         }
       } catch {
         throw BeatDetectionFailedException(uri).causedBy(error)
+      }
+    }
+
+    AsyncFunction("extractFrame") { (uri: String, timeUs: Double, maxSize: Int, outputUri: String) async throws -> String in
+      do {
+        try await ThumbnailGenerator.frame(uri: uri, timeUs: timeUs, maxSize: maxSize, to: resolveMediaURL(outputUri))
+        return outputUri
+      } catch {
+        throw ThumbnailFailedException(uri).causedBy(error)
+      }
+    }
+
+    AsyncFunction("reverseVideo") { [weak self] (uri: String, inUs: Double, outUs: Double, key: String, outputUri: String) async throws -> String in
+      do {
+        return try await ReverseGenerator.create(uri: uri, inUs: inUs, outUs: outUs, key: key, outputUri: outputUri) { progress in
+          self?.sendEvent("onReverseProgress", ["key": key, "progress": progress])
+        }
+      } catch {
+        throw ReverseFailedException(key).causedBy(error)
       }
     }
 
@@ -129,6 +148,12 @@ final class ProxyFailedException: GenericException<String> {
 final class BeatDetectionFailedException: GenericException<String> {
   override var reason: String {
     "Could not detect the beats of '\(param)'"
+  }
+}
+
+final class ReverseFailedException: GenericException<String> {
+  override var reason: String {
+    "Could not reverse '\(param)'"
   }
 }
 

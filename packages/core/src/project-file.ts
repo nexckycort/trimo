@@ -16,7 +16,15 @@ const MIGRATIONS: readonly Migration[] = [
     clips: Array.isArray(raw.clips)
       ? raw.clips.map((clip: unknown) =>
           typeof clip === 'object' && clip !== null
-            ? { ...clip, volume: 1, filter: null, fadeInUs: 0, fadeOutUs: 0 }
+            ? {
+                ...clip,
+                volume: 1,
+                filter: null,
+                fadeInUs: 0,
+                fadeOutUs: 0,
+                speed: 1,
+                reversed: null,
+              }
             : clip
         )
       : raw.clips,

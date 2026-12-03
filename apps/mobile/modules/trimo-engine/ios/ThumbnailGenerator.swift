@@ -54,6 +54,25 @@ enum ThumbnailGenerator {
     return results
   }
 
+  static func frame(uri: String, timeUs: Double, maxSize: Int, to target: URL) async throws {
+    let url = resolveMediaURL(uri)
+    let size = max(maxSize, 16)
+    try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+    if isImage(url) {
+      try writeJPEG(downscaledImage(at: url, maxPixelSize: size), to: target)
+      return
+    }
+    let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+    let generator = AVAssetImageGenerator(asset: asset)
+    generator.appliesPreferredTrackTransform = true
+    generator.maximumSize = CGSize(width: size, height: size)
+    generator.requestedTimeToleranceBefore = .zero
+    generator.requestedTimeToleranceAfter = .zero
+    let lastFrameUs = try await max(0, asset.load(.duration).microseconds - 1_000_000 / 30)
+    let (image, _) = try await generator.image(at: cmTime(us: min(max(timeUs, 0), lastFrameUs)))
+    try writeJPEG(image, to: target)
+  }
+
   private static func isImage(_ url: URL) -> Bool {
     guard let type = UTType(filenameExtension: url.pathExtension.lowercased()) else {
       return false

@@ -75,6 +75,8 @@ describe('project files', () => {
         filter: null,
         fadeInUs: 0,
         fadeOutUs: 0,
+        speed: 1,
+        reversed: null,
       },
       {
         id: 'c3',
@@ -85,6 +87,8 @@ describe('project files', () => {
         filter: null,
         fadeInUs: 0,
         fadeOutUs: 0,
+        speed: 1,
+        reversed: null,
       },
       {
         id: 'c2',
@@ -95,6 +99,8 @@ describe('project files', () => {
         filter: null,
         fadeInUs: 0,
         fadeOutUs: 0,
+        speed: 1,
+        reversed: null,
       },
     ])
   })
