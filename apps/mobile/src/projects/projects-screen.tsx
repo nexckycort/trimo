@@ -20,6 +20,8 @@ import {
   renameProject,
   saveProject,
 } from '@/lib/project-storage'
+import { ShareProjectDialogs } from '@/project-io/share-project-dialogs'
+import { useShareProject } from '@/project-io/use-share-project'
 import { recordVideo } from '@/recorder/record-video'
 import { DeleteDialog } from './delete-dialog'
 import { EmptyState } from './empty-state'
@@ -41,6 +43,7 @@ export function ProjectsScreen() {
   const [loadedAt, setLoadedAt] = useState(0)
   const [renaming, setRenaming] = useState({ id: '', name: '', open: false })
   const [deleting, setDeleting] = useState({ id: '', open: false })
+  const sharing = useShareProject()
 
   useFocusEffect(
     useCallback(() => {
@@ -140,6 +143,7 @@ export function ProjectsScreen() {
                   width={cardWidth}
                   onOpen={openProject}
                   onRename={askRename}
+                  onShare={sharing.start}
                   onDelete={askDelete}
                 />
               )
@@ -159,6 +163,7 @@ export function ProjectsScreen() {
         }
         onRename={(name) => rename(renaming.id, name)}
       />
+      <ShareProjectDialogs sharing={sharing} />
       <DeleteDialog
         open={deleting.open}
         onOpenChange={(open) =>

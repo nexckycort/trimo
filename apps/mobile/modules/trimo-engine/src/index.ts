@@ -1,6 +1,9 @@
 import { NativeModule, requireNativeModule, requireNativeView } from 'expo'
 import type { ComponentType } from 'react'
 import type {
+  ArchiveFileEntry,
+  ArchiveProgressEvent,
+  ExportCapabilities,
   BeatProgressEvent,
   CaptionProgressEvent,
   CaptionSegment,
@@ -21,6 +24,7 @@ type TrimoEngineEvents = {
   onBeatProgress: (event: BeatProgressEvent) => void
   onReverseProgress: (event: ReverseProgressEvent) => void
   onCaptionProgress: (event: CaptionProgressEvent) => void
+  onArchiveProgress: (event: ArchiveProgressEvent) => void
 }
 
 declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
@@ -51,6 +55,10 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
     options: ExportVideoOptions
   ): Promise<ExportVideoResult>
   cancelExport(): Promise<void>
+  exportCapabilities(uris: string[]): Promise<ExportCapabilities>
+  packArchive(entries: ArchiveFileEntry[], name: string): Promise<string>
+  unpackArchive(uri: string, directory: string): Promise<string[]>
+  cancelArchive(): Promise<void>
   requestSpeechPermission(): Promise<boolean>
   getSpeechLocales(): Promise<SpeechLocales>
   downloadSpeechLocale(locale: string): Promise<void>
@@ -62,6 +70,9 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
 }
 
 export const EXPORT_CANCELLED = 'ERR_EXPORT_CANCELLED'
+export const ARCHIVE_CANCELLED = 'ERR_ARCHIVE_CANCELLED'
+export const ARCHIVE_NO_SPACE = 'ERR_ARCHIVE_NO_SPACE'
+export const ARCHIVE_INVALID = 'ERR_ARCHIVE_INVALID'
 
 export const TrimoEngine = requireNativeModule<TrimoEngineModule>('TrimoEngine')
 
@@ -69,6 +80,9 @@ export const PreviewView: ComponentType<PreviewViewProps> =
   requireNativeView('TrimoEngine')
 
 export type {
+  ArchiveFileEntry,
+  ArchiveProgressEvent,
+  ExportCapabilities,
   BeatProgressEvent,
   CaptionProgressEvent,
   CaptionSegment,

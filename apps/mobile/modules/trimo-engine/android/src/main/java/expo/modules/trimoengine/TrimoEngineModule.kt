@@ -48,10 +48,16 @@ class TrimoEngineModule : Module() {
     }
   }
 
+  private val archive = lazy {
+    ProjectArchive(context.applicationContext) { progress ->
+      sendEvent("onArchiveProgress", mapOf("progress" to progress))
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("TrimoEngine")
 
-    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCaptionProgress")
+    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCaptionProgress", "onArchiveProgress")
 
     AsyncFunction("generateThumbnails") { uri: String, timesUs: List<Double>, maxSize: Int, promise: Promise ->
       val generator = thumbnails
@@ -105,6 +111,22 @@ class TrimoEngineModule : Module() {
       exporter.value.export(timeline, options, appContext.permissions, promise)
     }.runOnQueue(Queues.MAIN)
 
+    AsyncFunction("exportCapabilities") { uris: List<String> ->
+      ExportCapabilities.probe(context.applicationContext, uris)
+    }
+
+    AsyncFunction("packArchive") { entries: List<ArchiveEntry>, name: String, promise: Promise ->
+      archive.value.pack(entries, name, promise)
+    }
+
+    AsyncFunction("unpackArchive") { uri: String, directory: String, promise: Promise ->
+      archive.value.unpack(uri, directory, promise)
+    }
+
+    AsyncFunction("cancelArchive") {
+      if (archive.isInitialized()) archive.value.cancel()
+    }
+
     AsyncFunction("cancelExport") {
       if (exporter.isInitialized()) exporter.value.cancel()
     }.runOnQueue(Queues.MAIN)
@@ -134,6 +156,7 @@ class TrimoEngineModule : Module() {
       if (exporter.isInitialized()) exporter.value.release()
       if (proxies.isInitialized()) proxies.value.release()
       if (reverser.isInitialized()) reverser.value.release()
+      if (archive.isInitialized()) archive.value.cancel()
       if (thumbnailQueue.isInitialized()) thumbnailQueue.value.shutdownNow()
     }
 
