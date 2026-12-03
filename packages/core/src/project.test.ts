@@ -6,6 +6,7 @@ import {
   videoAsset,
 } from './fixtures.test-support.ts'
 import { decodeProject, encodeProject } from './project-file.ts'
+import { MAX_TRANSITION_US } from './project.ts'
 
 const textKeyframe = (offsetUs: number) => ({
   offsetUs,
@@ -198,5 +199,103 @@ describe('project files', () => {
       migratedFrom: null,
     })
     expect(decodeProject(unordered)._tag).toBe('Corrupt')
+  })
+
+  test('empty and inverted ranges are corrupt', () => {
+    const project = projectWith(videoAsset('a', 4_000_000))
+    const clip = project.clips[0]
+    const overlay = overlayOn('o', 'a', 0, 1_000_000)
+    const audio = {
+      id: 'm',
+      assetId: 'a',
+      startUs: 0,
+      inUs: 0,
+      outUs: 1_000_000,
+      volume: 1,
+      fadeInUs: 0,
+      fadeOutUs: 0,
+    }
+    const decode = (patch: object) =>
+      decodeProject(JSON.stringify({ ...project, ...patch }))._tag
+
+    expect(decode({ overlays: [overlay], audioClips: [audio] })).toBe('Ok')
+    expect(decode({ clips: [{ ...clip, outUs: 0 }] })).toBe('Corrupt')
+    expect(
+      decode({
+        clips: [{ ...clip, reversed: { assetId: 'a', inUs: 5, outUs: 5 } }],
+      })
+    ).toBe('Corrupt')
+    expect(decode({ audioClips: [{ ...audio, inUs: 2_000_000 }] })).toBe(
+      'Corrupt'
+    )
+    expect(decode({ overlays: [{ ...overlay, outUs: 0 }] })).toBe('Corrupt')
+    expect(
+      decode({
+        overlays: [
+          { ...overlay, cutout: { matteAssetId: 'a', inUs: 9, outUs: 3 } },
+        ],
+      })
+    ).toBe('Corrupt')
+    expect(decode({ texts: [textOverlay('t', 500, 500)] })).toBe('Corrupt')
+  })
+
+  test('duplicate ids in a collection are corrupt', () => {
+    const project = projectWith(videoAsset('a', 4_000_000))
+    const clip = project.clips[0]
+    const decode = (patch: object) =>
+      decodeProject(JSON.stringify({ ...project, ...patch }))._tag
+    const overlay = overlayOn('o', 'a', 0, 1_000_000)
+    const marker = { id: 'k', timeUs: 0 }
+
+    expect(decode({ clips: [clip, clip] })).toBe('Corrupt')
+    expect(
+      decode({ texts: [textOverlay('t', 0, 1), textOverlay('t', 2, 3)] })
+    ).toBe('Corrupt')
+    expect(decode({ overlays: [overlay, overlay] })).toBe('Corrupt')
+    expect(decode({ markers: [marker, { ...marker, timeUs: 5 }] })).toBe(
+      'Corrupt'
+    )
+    expect(
+      decode({
+        audioClips: [1, 2].map(() => ({
+          id: 'same',
+          assetId: 'a',
+          startUs: 0,
+          inUs: 0,
+          outUs: 1,
+          volume: 1,
+          fadeInUs: 0,
+          fadeOutUs: 0,
+        })),
+      })
+    ).toBe('Corrupt')
+  })
+
+  test('an asset stored under another id is corrupt', () => {
+    const project = projectWith(videoAsset('a', 4_000_000))
+
+    expect(
+      decodeProject(
+        JSON.stringify({ ...project, assets: { b: videoAsset('a', 1) } })
+      )._tag
+    ).toBe('Corrupt')
+  })
+
+  test('a transition longer than the maximum is corrupt', () => {
+    const project = projectWith(
+      videoAsset('a', 10_000_000),
+      videoAsset('b', 10_000_000)
+    )
+    const encode = (durationUs: number) =>
+      JSON.stringify({
+        ...project,
+        clips: [
+          { ...project.clips[0], transition: { kind: 'fade', durationUs } },
+          project.clips[1],
+        ],
+      })
+
+    expect(decodeProject(encode(MAX_TRANSITION_US))._tag).toBe('Ok')
+    expect(decodeProject(encode(MAX_TRANSITION_US + 1))._tag).toBe('Corrupt')
   })
 })

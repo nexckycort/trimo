@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { addAudioClip, trimAudioClip } from './audio.ts'
+import { setClipSpeed } from './clip-timing.ts'
 import { toEngineTimeline } from './engine.ts'
 import { fitFades, setAudioClipFades, setClipFades } from './fades.ts'
 import { audioAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
 import { splitClip, trimClip } from './timeline.ts'
+import { setTransition } from './transitions.ts'
 
 const withSong = () =>
   addAudioClip(
@@ -102,15 +104,23 @@ describe('setAudioClipFades', () => {
 
 describe('fitFades', () => {
   test('rounds and clamps negative fades to zero', () => {
-    expect(
-      fitFades({
-        id: 'x',
-        inUs: 0,
-        outUs: 1_000_000,
-        fadeInUs: -5,
-        fadeOutUs: 200.6,
-      })
-    ).toEqual({ fadeInUs: 0, fadeOutUs: 201 })
+    expect(fitFades({ fadeInUs: -5, fadeOutUs: 200.6 }, 1_000_000)).toEqual({
+      fadeInUs: 0,
+      fadeOutUs: 201,
+    })
+  })
+
+  test('fades never overlap the crossfades of the transitions', () => {
+    const fades = fitFades(
+      { fadeInUs: 3_000_000, fadeOutUs: 3_000_000 },
+      4_000_000,
+      {
+        inUs: 1_000_000,
+        outUs: 1_500_000,
+      }
+    )
+
+    expect(fades).toEqual({ fadeInUs: 2_500_000, fadeOutUs: 1_500_000 })
   })
 })
 
@@ -130,6 +140,49 @@ describe('engine fades', () => {
     ).segments[0]
 
     expect(segment).toMatchObject({ fadeInUs: 1_000_000, fadeOutUs: 1_000_000 })
+  })
+
+  test('fades of a sped-up clip fit its timeline length', () => {
+    const project = setClipFades(
+      setClipSpeed(projectWith(videoAsset('a', 5_000_000)), 'clip-a', 4),
+      'clip-a',
+      { fadeInUs: 0, fadeOutUs: 4_000_000 }
+    )
+
+    expect(project.clips[0]?.fadeOutUs).toBe(1_250_000)
+    expect(toEngineTimeline(project).segments[0]).toMatchObject({
+      fadeOutUs: 1_250_000,
+    })
+  })
+
+  test('a fade set before speeding up is clamped for the engine', () => {
+    const project = setClipSpeed(
+      setClipFades(projectWith(videoAsset('a', 5_000_000)), 'clip-a', {
+        fadeInUs: 0,
+        fadeOutUs: 4_000_000,
+      }),
+      'clip-a',
+      4
+    )
+
+    expect(toEngineTimeline(project).segments[0]?.fadeOutUs).toBe(1_250_000)
+  })
+
+  test('the engine fades and crossfades of a clip never overlap', () => {
+    const project = setTransition(
+      setClipFades(
+        projectWith(videoAsset('a', 4_000_000), videoAsset('b', 4_000_000)),
+        'clip-b',
+        { fadeInUs: 0, fadeOutUs: 3_800_000 }
+      ),
+      'clip-a',
+      { kind: 'dissolve', durationUs: 1_000_000 }
+    )
+
+    expect(toEngineTimeline(project).segments[1]).toMatchObject({
+      fadeInUs: 0,
+      fadeOutUs: 3_000_000,
+    })
   })
 
   test('audio fades fit the part that plays before the video ends', () => {

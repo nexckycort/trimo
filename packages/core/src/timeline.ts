@@ -3,6 +3,7 @@ import {
   CLIP_FRAMING,
   type Clip,
   canvasFor,
+  MAX_TRANSITION_US,
   type Project,
 } from './project.ts'
 
@@ -27,11 +28,17 @@ export const sourceTimeUs = (clip: Clip, offsetUs: number) => {
     : clip.inUs + sourceOffsetUs
 }
 
+export const maxTransitionUs = (clip: Clip, next: Clip | undefined) =>
+  next
+    ? Math.min(
+        MAX_TRANSITION_US,
+        Math.floor(Math.min(clipDurationUs(clip), clipDurationUs(next)) / 2)
+      )
+    : 0
+
 export const transitionDurationUs = (clip: Clip, next: Clip | undefined) => {
   if (!clip.transition || !next) return 0
-  const maxUs = Math.floor(
-    Math.min(clipDurationUs(clip), clipDurationUs(next)) / 2
-  )
+  const maxUs = maxTransitionUs(clip, next)
   if (maxUs < MIN_TRANSITION_US) return 0
   return clamp(clip.transition.durationUs, MIN_TRANSITION_US, maxUs)
 }
@@ -117,25 +124,36 @@ export const splitClip = (
   if (!target) return project
   if (atUs - target.startUs < MIN_CLIP_US) return project
   if (target.endUs - atUs < MIN_CLIP_US) return project
-  const cutUs = sourceTimeUs(target, atUs - target.startUs)
-  const [head, tail] = target.reversed
+  const index = project.clips.findIndex((clip) => clip.id === target.id)
+  const clip = project.clips[index]!
+  const previous = project.clips[index - 1]
+  const cutUs = sourceTimeUs(clip, atUs - target.startUs)
+  const [headRange, tailRange] = clip.reversed
     ? [{ inUs: cutUs }, { outUs: cutUs }]
     : [{ outUs: cutUs }, { inUs: cutUs }]
+  const head = {
+    ...clip,
+    ...headRange,
+    fadeOutUs: 0,
+    ...withoutTransition(clip),
+  }
+  const tail = {
+    ...clip,
+    id: newClipId,
+    ...tailRange,
+    fadeInUs: 0,
+    keyframes: shiftKeyframes(clip.keyframes, atUs - target.startUs),
+  }
+  const keepsTransitions =
+    (!previous ||
+      transitionDurationUs(previous, head) ===
+        transitionDurationUs(previous, clip)) &&
+    transitionDurationUs(tail, project.clips[index + 1]) === target.transitionUs
+  if (!keepsTransitions) return project
   return {
     ...project,
-    clips: project.clips.flatMap((clip) =>
-      clip.id === target.id
-        ? [
-            { ...clip, ...head, fadeOutUs: 0, ...withoutTransition(clip) },
-            {
-              ...clip,
-              id: newClipId,
-              ...tail,
-              fadeInUs: 0,
-              keyframes: shiftKeyframes(clip.keyframes, atUs - target.startUs),
-            },
-          ]
-        : [clip]
+    clips: project.clips.flatMap((candidate) =>
+      candidate === clip ? [head, tail] : [candidate]
     ),
   }
 }
@@ -217,10 +235,12 @@ export const moveClip = (
   clipId: string,
   toIndex: number
 ): Project => {
-  const clip = project.clips.find((candidate) => candidate.id === clipId)
+  const from = project.clips.findIndex((candidate) => candidate.id === clipId)
+  const clip = project.clips[from]
   if (!clip) return project
   const rest = project.clips.filter((candidate) => candidate.id !== clipId)
   const index = clamp(toIndex, 0, rest.length)
+  if (index === from) return project
   return {
     ...project,
     clips: [...rest.slice(0, index), clip, ...rest.slice(index)],

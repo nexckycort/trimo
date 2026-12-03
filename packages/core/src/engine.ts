@@ -106,7 +106,7 @@ export const toEngineTimeline = (
   previewUris: Readonly<Record<string, string>> = {}
 ): EngineTimeline => {
   const placed = layoutClips(project.clips)
-  const segments = placed.flatMap((clip) => {
+  const segments = placed.flatMap((clip, index) => {
     const asset = project.assets[clip.assetId]
     if (!asset) return []
     const reversedAsset = clip.reversed && project.assets[clip.reversed.assetId]
@@ -129,7 +129,10 @@ export const toEngineTimeline = (
         sourceDurationUs: media.asset.durationUs,
         volume: clip.volume,
         filter: clip.filter,
-        ...fitFades(clip),
+        ...fitFades(clip, clip.endUs - clip.startUs, {
+          inUs: placed[index - 1]?.transitionUs ?? 0,
+          outUs: clip.transitionUs,
+        }),
         speed: clip.speed,
         adjust: adjustmentsOf(clip),
         lut: engineLut(project, clip),
@@ -171,7 +174,7 @@ export const toEngineTimeline = (
           outUs,
           sourceDurationUs: asset.durationUs,
           volume: clip.volume,
-          ...fitFades({ ...clip, outUs }),
+          ...fitFades(clip, outUs - clip.inUs),
         },
       ]
     }),

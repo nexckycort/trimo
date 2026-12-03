@@ -49,8 +49,10 @@ private class LookShaderProgram(private val look: EngineLook, useHdr: Boolean) :
   BaseGlShaderProgram(useHdr, 1) {
   private val lut = look.lut?.let { CubeLuts.bitmap(it.uri) }
   private val lutTexture = lut?.let { gl { GlUtil.createTexture(it) } } ?: 0
-  private val program = gl { GlProgram(VERTEX, defines(useHdr) + FRAGMENT) }
-  private val matte = look.cutout?.let { gl { MatteLayer(it) } }
+  private val matte = releasingOnFailure({ deleteLut() }) { look.cutout?.let { gl { MatteLayer.open(it) } } }
+  private val program = releasingOnFailure({ deleteLut(); matte?.release() }) {
+    gl { GlProgram(VERTEX, defines(useHdr) + FRAGMENT) }
+  }
 
   init {
     program.setBufferAttribute(
@@ -79,7 +81,7 @@ private class LookShaderProgram(private val look: EngineLook, useHdr: Boolean) :
       )
       program.setFloatUniform("uSpill", chroma.spill)
     }
-    look.cutout?.let { cutout ->
+    look.cutout?.takeIf { matte != null }?.let { cutout ->
       val ramp = 0.05f + cutout.feather * 0.35f
       val range = if (cutout.isImage) floatArrayOf(0f, 1f) else floatArrayOf(16f / 255f, 255f / 219f)
       program.setFloatsUniform("uCutout", floatArrayOf(range[0], range[1], 0.5f - ramp, 0.5f / ramp))
@@ -119,10 +121,22 @@ private class LookShaderProgram(private val look: EngineLook, useHdr: Boolean) :
     super.release()
     gl {
       program.delete()
-      if (lutTexture != 0) GlUtil.deleteTexture(lutTexture)
+      deleteLut()
       matte?.release()
     }
   }
+
+  private fun deleteLut() {
+    if (lutTexture != 0) GlUtil.deleteTexture(lutTexture)
+  }
+
+  private inline fun <T> releasingOnFailure(release: () -> Unit, create: () -> T): T =
+    try {
+      create()
+    } catch (error: Exception) {
+      runCatching(release)
+      throw error
+    }
 
   private fun defines(useHdr: Boolean) = buildString {
     append("#version 100\n")
@@ -131,7 +145,7 @@ private class LookShaderProgram(private val look: EngineLook, useHdr: Boolean) :
     if (look.chroma != null) append("#define CHROMA\n")
     if (look.adjust.vignette != 0f) append("#define VIGNETTE\n")
     if (look.mask != null) append("#define MASK\n")
-    if (look.cutout != null) append("#define CUTOUT\n")
+    if (matte != null) append("#define CUTOUT\n")
   }
 
   private companion object {

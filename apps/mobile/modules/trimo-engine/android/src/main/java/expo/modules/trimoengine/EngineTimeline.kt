@@ -96,6 +96,9 @@ data class EngineOverlay(
   val maxScale: Float = if (keyframes.isEmpty) transform.scale else keyframes.max(2)
 }
 
+class UnsupportedTimelineException(version: Int) :
+  IllegalArgumentException("Timeline schema $version is not supported by this app (expected ${EngineTimeline.SCHEMA_VERSION})")
+
 data class EngineTimeline(
   val durationUs: Long,
   val canvas: EngineCanvas,
@@ -105,9 +108,19 @@ data class EngineTimeline(
   val overlays: List<EngineOverlay>,
   val background: EngineBackground = EngineBackground.BLACK,
 ) {
+  fun withRealtimeMattes() = copy(
+    overlays = overlays.map { overlay ->
+      overlay.look.cutout?.let { overlay.copy(look = overlay.look.copy(cutout = it.copy(realtime = true))) } ?: overlay
+    },
+  )
+
   companion object {
+    const val SCHEMA_VERSION = 2
+
     fun parse(json: String): EngineTimeline {
       val root = JSONObject(json)
+      val schemaVersion = root.optInt("schemaVersion", 0)
+      if (schemaVersion != SCHEMA_VERSION) throw UnsupportedTimelineException(schemaVersion)
       val canvasJson = root.getJSONObject("canvas")
       val canvas = EngineCanvas(
         width = canvasJson.getInt("width"),

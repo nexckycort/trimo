@@ -59,10 +59,10 @@ final class TimelineExporter {
       return try await runAudioOnly(timelineJson: timelineJson, options: options, onProgress: onProgress)
     }
     guard options.width > 0, options.height > 0 else { throw TimelineExportError.invalidSize }
+    let timeline = try Timeline.decode(timelineJson)
     let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
     guard status == .authorized || status == .limited else { throw TimelineExportError.photosDenied }
 
-    let timeline = try Timeline.decode(timelineJson)
     let built = try await builder.build(timeline)
     let renderSize = CGSize(width: evenDimension(CGFloat(options.width)), height: evenDimension(CGFloat(options.height)))
     guard let videoComposition = built.videoComposition(renderSize: renderSize)?.mutableCopy() as? AVMutableVideoComposition else {

@@ -192,6 +192,7 @@ enum MatteSegmenter {
         let matte = try pooled(pool)
         context.render(fitted(mask, to: size), to: matte, bounds: bounds, colorSpace: nil)
         while !input.isReadyForMoreMediaData {
+          guard writer.status == .writing else { throw writer.error ?? CutoutError.cannotWrite }
           try await Task.sleep(nanoseconds: backpressure)
         }
         guard adaptor.append(matte, withPresentationTime: time - range.start) else {

@@ -9,7 +9,7 @@ import {
   undo,
 } from '@trimo/core'
 import { create } from 'zustand'
-import { saveProject } from '@/lib/project-storage'
+import { flushSave, scheduleSave } from '@/lib/save-queue'
 import { ensureProxies } from './proxy-store'
 import {
   NOTHING_SELECTED,
@@ -65,14 +65,16 @@ export const useProject = () => useEditor((state) => state.history.present)
 export const currentSelection = (state: EditorState) =>
   selectionOf(state.history.present, state)
 
-let pendingSave: ReturnType<typeof setTimeout> | undefined
-
 useEditor.subscribe((state, previous) => {
-  if (state.history.present === previous.history.present) return
-  if (state.history.present.assets !== previous.history.present.assets)
-    ensureProxies(Object.values(mediaAssets(state.history.present)))
-  clearTimeout(pendingSave)
   const project = state.history.present
-  if (!project.id) return
-  pendingSave = setTimeout(() => void saveProject(project), 400)
+  if (project === previous.history.present) return
+  if (project.assets !== previous.history.present.assets)
+    ensureProxies(Object.values(mediaAssets(project)))
+  const opened =
+    state.history.past.length === 0 && state.history.future.length === 0
+  if (opened || !project.id) {
+    void flushSave()
+    return
+  }
+  scheduleSave(project)
 })

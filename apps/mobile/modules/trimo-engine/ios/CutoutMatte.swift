@@ -18,6 +18,11 @@ enum MatteContent {
 struct OverlayMatte {
   let content: MatteContent
   let feather: Double
+  var timeRange: CMTimeRange?
+
+  func clamping(_ range: CMTimeRange) -> CMTimeRange {
+    timeRange.map { range.intersection($0) } ?? range
+  }
 
   var trackID: CMPersistentTrackID? {
     guard case let .video(trackID) = content else { return nil }
@@ -57,7 +62,7 @@ struct CutoutFilter {
     let mask: CIImage
     switch matte.content {
     case let .video(trackID):
-      guard let buffer = frames(trackID) else { return image }
+      guard let buffer = frames(trackID) else { return CIImage.empty() }
       mask = CIImage(cvPixelBuffer: buffer, options: [.colorSpace: NSNull()])
     case let .still(still):
       mask = still
@@ -118,9 +123,14 @@ extension TimelineCompositionBuilder {
       guard let track = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else {
         throw TimelineCompositionError.cannotCreateTrack
       }
-      Self.pad(track, to: start)
-      try track.insertTimeRange(matteRange, of: matteVideo, at: start)
-      return OverlayMatte(content: .video(trackID: track.trackID), feather: cutout.feather)
+      let placedStart = start + (matteRange.start - matteStart)
+      Self.pad(track, to: placedStart)
+      try track.insertTimeRange(matteRange, of: matteVideo, at: placedStart)
+      return OverlayMatte(
+        content: .video(trackID: track.trackID),
+        feather: cutout.feather,
+        timeRange: CMTimeRange(start: placedStart, duration: matteRange.duration)
+      )
     }
   }
 }
