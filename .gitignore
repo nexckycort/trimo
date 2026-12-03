@@ -4,3 +4,4 @@ dist/
 coverage/
 .npmrc
 scripts/bench/fixtures/
+.claude/worktrees/
