@@ -22,6 +22,7 @@ const MIGRATIONS: readonly Migration[] = [
       : raw.clips,
     texts: [],
     audioClips: [],
+    overlays: [],
   }),
 ]
 

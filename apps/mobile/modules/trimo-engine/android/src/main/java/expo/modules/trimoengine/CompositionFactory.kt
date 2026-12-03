@@ -3,6 +3,7 @@ package expo.modules.trimoengine
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
+import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
@@ -17,6 +18,7 @@ object CompositionFactory {
     renderWidth: Int,
     renderHeight: Int,
     exportFps: Int? = null,
+    textLayer: TextLayer = TextLayer(),
   ): Composition? {
     if (timeline.segments.isEmpty()) return null
     val presentation = Presentation.createForWidthAndHeight(
@@ -25,45 +27,60 @@ object CompositionFactory {
       Presentation.LAYOUT_SCALE_TO_FIT,
     )
     val fps = exportFps ?: timeline.canvas.fps
+    val layered = OverlayLayers.isLayered(timeline)
     val items = timeline.segments.map { segment ->
       val effects = Effects(
         AudioMix.processorsFor(segment),
         FilterEffects.forSegment(segment) +
           presentation +
-          TextOverlays.forSegment(timeline, segment),
+          (if (layered) emptyList() else TextOverlays.forSegment(timeline, segment)),
       )
-      if (segment.isImage) buildImage(segment, fps, effects) else buildVideo(segment, effects)
+      if (segment.isImage) {
+        still(segment.uri, segment.durationUs, fps, effects)
+      } else {
+        clippedVideo(segment.uri, segment.inUs, segment.outUs, segment.sourceDurationUs, effects)
+      }
     }
-    val sequences =
-      listOf(EditedMediaItemSequence.withAudioAndVideoFrom(items)) + AudioMix.sequences(timeline)
-    return Composition.Builder(sequences)
+    val main = EditedMediaItemSequence.withAudioAndVideoFrom(items)
+    val builder = if (layered) {
+      OverlayLayers.compose(timeline, main, Size(renderWidth, renderHeight), fps, textLayer)
+    } else {
+      Composition.Builder(listOf(main) + AudioMix.sequences(timeline))
+    }
+    return builder
       .experimentalSetForceAudioTrack(exportFps != null)
       .build()
   }
 
-  private fun buildImage(segment: EngineSegment, fps: Int, effects: Effects): EditedMediaItem {
+  fun still(uri: String, durationUs: Long, fps: Int, effects: Effects): EditedMediaItem {
     val mediaItem = MediaItem.Builder()
-      .setUri(Uri.parse(segment.uri))
-      .setImageDurationMs(segment.durationUs / 1000)
+      .setUri(Uri.parse(uri))
+      .setImageDurationMs(durationUs / 1000)
       .build()
     return EditedMediaItem.Builder(mediaItem)
-      .setDurationUs(segment.durationUs)
+      .setDurationUs(durationUs)
       .setFrameRate(fps)
       .setEffects(effects)
       .build()
   }
 
-  private fun buildVideo(segment: EngineSegment, effects: Effects): EditedMediaItem {
+  fun clippedVideo(
+    uri: String,
+    inUs: Long,
+    outUs: Long,
+    sourceDurationUs: Long,
+    effects: Effects,
+  ): EditedMediaItem {
     val clipping = MediaItem.ClippingConfiguration.Builder()
-      .setStartPositionUs(segment.inUs)
-      .setEndPositionUs(segment.outUs)
+      .setStartPositionUs(inUs)
+      .setEndPositionUs(outUs)
       .build()
     val mediaItem = MediaItem.Builder()
-      .setUri(Uri.parse(segment.uri))
+      .setUri(Uri.parse(uri))
       .setClippingConfiguration(clipping)
       .build()
     return EditedMediaItem.Builder(mediaItem)
-      .setDurationUs(maxOf(segment.sourceDurationUs, segment.outUs))
+      .setDurationUs(maxOf(sourceDurationUs, outUs))
       .setEffects(effects)
       .build()
   }

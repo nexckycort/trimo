@@ -8,10 +8,10 @@ import { useEffect } from 'react'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import {
-  type AudioDrag,
+  type SpanDrag,
   clamp,
   hitLaneItem,
-  IDLE_AUDIO_DRAG,
+  IDLE_SPAN_DRAG,
   laneAt,
   pxToUs,
   usToPx,
@@ -31,7 +31,7 @@ type AudioLaneInput = {
 export const useAudioLane = (input: AudioLaneInput) => {
   const clips = input.project.audioClips
   const drawn = useSharedValue(clips)
-  const drag = useSharedValue<AudioDrag>(IDLE_AUDIO_DRAG)
+  const drag = useSharedValue<SpanDrag>(IDLE_SPAN_DRAG)
   const selectedIndex = clips.findIndex((clip) => clip.id === input.selectedId)
   const selected = clips[selectedIndex]
   const asset = selected && input.project.assets[selected.assetId]
@@ -49,7 +49,7 @@ export const useAudioLane = (input: AudioLaneInput) => {
 
   const grab = (x: number, y: number) => {
     'worklet'
-    drag.set(IDLE_AUDIO_DRAG)
+    drag.set(IDLE_SPAN_DRAG)
     if (!selected || laneAt(y) !== 'audio') return false
     const originX =
       size.get().width / 2 - usToPx(playheadUs.get(), pxPerSecond.get())
@@ -60,7 +60,7 @@ export const useAudioLane = (input: AudioLaneInput) => {
     )
     if (!mode) return false
     drag.set({
-      clipId: selected.id,
+      id: selected.id,
       mode,
       deltaUs: 0,
       baseStartUs: selected.startUs,
@@ -95,14 +95,10 @@ export const useAudioLane = (input: AudioLaneInput) => {
     const current = drag.get()
     if (!current.mode || current.deltaUs === 0) return
     if (current.mode === 'move') {
-      scheduleOnRN(
-        onMove,
-        current.clipId,
-        current.baseStartUs + current.deltaUs
-      )
+      scheduleOnRN(onMove, current.id, current.baseStartUs + current.deltaUs)
       return
     }
-    scheduleOnRN(onTrim, current.clipId, current.mode, current.deltaUs)
+    scheduleOnRN(onTrim, current.id, current.mode, current.deltaUs)
   }
 
   const tap = (timeUs: number) => {

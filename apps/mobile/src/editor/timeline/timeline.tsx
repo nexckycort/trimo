@@ -25,6 +25,7 @@ import {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useAudioLane } from '../audio/use-audio-lane'
+import { useOverlayLane } from '../overlay/use-overlay-lane'
 import { useTextLane } from '../text/use-text-lane'
 import type { Playback } from '../use-playback'
 import { useThumbnails } from '../use-thumbnails'
@@ -108,6 +109,8 @@ export function Timeline({
     onTrim: onTrimAudio,
   })
   const text = useTextLane({ size, playheadUs, pxPerSecond })
+  const overlay = useOverlayLane({ size, playheadUs, pxPerSecond })
+  const lanes = [overlay, audio, text]
 
   useEffect(() => {
     drawnClips.set(clips)
@@ -125,14 +128,8 @@ export function Timeline({
   const pan = usePanGesture({
     maxPointers: 1,
     onBegin: (event) => {
-      const grabbedAudio = audio.grab(event.x, event.y)
-      const grabbedText = text.grab(event.x, event.y)
-      if (
-        grabbedAudio ||
-        grabbedText ||
-        !selected ||
-        laneAt(event.y) !== 'track'
-      ) {
+      const grabbed = lanes.map((lane) => lane.grab(event.x, event.y))
+      if (grabbed.includes(true) || !selected || laneAt(event.y) !== 'track') {
         grabbedEdge.set(null)
         return
       }
@@ -148,7 +145,7 @@ export function Timeline({
     },
     onActivate: () => {
       if (playback.playing.get()) scheduleOnRN(playback.pause)
-      if (audio.isDragging() || text.isDragging()) return
+      if (lanes.some((lane) => lane.isDragging())) return
       cancelAnimation(playheadUs)
       scheduleOnRN(playback.setScrubbing, true)
       const edge = grabbedEdge.get()
@@ -167,12 +164,9 @@ export function Timeline({
       panStartUs.set(playheadUs.get())
     },
     onUpdate: (event) => {
-      if (audio.isDragging()) {
-        audio.update(event.translationX)
-        return
-      }
-      if (text.isDragging()) {
-        text.update(event.translationX)
+      const dragging = lanes.find((lane) => lane.isDragging())
+      if (dragging) {
+        dragging.update(event.translationX)
         return
       }
       if (trimViewUs.get() === null || !selected || !trimRanges) {
@@ -200,12 +194,9 @@ export function Timeline({
       )
     },
     onDeactivate: (event) => {
-      if (audio.isDragging()) {
-        audio.release()
-        return
-      }
-      if (text.isDragging()) {
-        text.release()
+      const dragging = lanes.find((lane) => lane.isDragging())
+      if (dragging) {
+        dragging.release()
         return
       }
       const viewUs = trimViewUs.get()
@@ -257,6 +248,10 @@ export function Timeline({
         playheadUs.get() +
         pxToUs(event.x - size.get().width / 2, pxPerSecond.get())
       const lane = laneAt(event.y)
+      if (lane === 'overlay') {
+        overlay.tap(timeUs)
+        return
+      }
       if (lane === 'audio') {
         audio.tap(timeUs)
         return
@@ -299,6 +294,9 @@ export function Timeline({
         edge: grab.edge,
         deltaUs: appliedTrimDeltaUs(grab, placed, trimDeltaUs.get()),
       },
+      overlays: overlay.drawn.get(),
+      selectedOverlayIndex: overlay.selectedIndex,
+      overlayDrag: overlay.drag.get(),
       audioClips: audio.drawn.get(),
       selectedAudioIndex: audio.selectedIndex,
       audioDrag: audio.drag.get(),
@@ -311,6 +309,7 @@ export function Timeline({
   }, [
     thumbnails,
     selectedIndex,
+    overlay.selectedIndex,
     audio.selectedIndex,
     text.selectedIndex,
     paints,

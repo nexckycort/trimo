@@ -13,6 +13,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.MultipleInputVideoGraph
 import androidx.media3.transformer.CompositionPlayer
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
@@ -34,6 +35,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private val handler = Handler(Looper.getMainLooper())
 
   private var player: CompositionPlayer? = null
+  private var layeredPlayer = false
+  private var textLayer = TextLayer()
   private var timeline: EngineTimeline? = null
   private var timelineJson: String? = null
   private var timelineDirty = false
@@ -258,9 +261,12 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     }
   }
 
-  private fun ensurePlayer(): CompositionPlayer {
+  private fun ensurePlayer(layered: Boolean): CompositionPlayer {
     player?.let { return it }
-    return CompositionPlayer.Builder(context).build().also {
+    val builder = CompositionPlayer.Builder(context)
+    if (layered) builder.setVideoGraphFactory(MultipleInputVideoGraph.Factory())
+    layeredPlayer = layered
+    return builder.build().also {
       it.addListener(listener)
       it.setVideoSurfaceView(surfaceView)
       if (scrubbing) enterScrubbing(it)
@@ -283,7 +289,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     awaitingSurface = width == null
     if (width == null) return
     val height = even(width.toFloat() * current.canvas.height / current.canvas.width)
-    val composition = CompositionFactory.build(current, width, height)
+    val layered = OverlayLayers.isLayered(current)
+    if (player != null && layered != layeredPlayer) release()
+    if (player == null) textLayer = TextLayer()
+    val composition = CompositionFactory.build(current, width, height, textLayer = textLayer)
     if (composition == null) {
       player?.let {
         it.pause()
@@ -291,7 +300,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       }
       return
     }
-    val p = ensurePlayer()
+    val p = ensurePlayer(layered)
     val positionMs = when {
       pendingSeekMs != C.TIME_UNSET -> pendingSeekMs
       hasComposition -> p.currentPosition

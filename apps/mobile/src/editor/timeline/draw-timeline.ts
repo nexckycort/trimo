@@ -6,18 +6,26 @@ import {
   type SkImage,
   type SkPaint,
 } from '@shopify/react-native-skia'
-import type { AudioClip, PlacedClip, TextOverlay, TrimEdge } from '@trimo/core'
+import type {
+  AudioClip,
+  Overlay,
+  PlacedClip,
+  TextOverlay,
+  TrimEdge,
+} from '@trimo/core'
 import { useMemo } from 'react'
 import { Colors } from '@/constants/theme'
 import type { AssetThumbnails } from '../use-thumbnails'
 import {
   AUDIO_HEIGHT,
   AUDIO_TOP,
-  type AudioDrag,
-  audioEndUs,
-  audioStartUs,
+  type SpanDrag,
+  spanEndUs,
+  spanStartUs,
   CLIP_GAP,
   HANDLE_WIDTH,
+  OVERLAY_HEIGHT,
+  OVERLAY_TOP,
   TEXT_HEIGHT,
   TEXT_TOP,
   type TextDrag,
@@ -40,9 +48,12 @@ export type TimelineFrame = {
   thumbnails: Record<string, AssetThumbnails>
   selectedIndex: number
   trim: TrimShift
+  overlays: readonly Overlay[]
+  selectedOverlayIndex: number
+  overlayDrag: SpanDrag
   audioClips: readonly AudioClip[]
   selectedAudioIndex: number
-  audioDrag: AudioDrag
+  audioDrag: SpanDrag
   texts: readonly TextOverlay[]
   selectedTextIndex: number
   textDrag: TextDrag
@@ -72,6 +83,8 @@ const makePaints = () => {
   laneEdge.setStrokeWidth(1)
   const text = Skia.Paint()
   text.setColor(Skia.Color(Colors.textClip))
+  const overlay = Skia.Paint()
+  overlay.setColor(Skia.Color(Colors.overlayClip))
   const playhead = Skia.Paint()
   playhead.setColor(Skia.Color(Colors.playhead))
   const filterMark = Skia.Paint()
@@ -85,6 +98,7 @@ const makePaints = () => {
     audio,
     laneEdge,
     text,
+    overlay,
     playhead,
     filterMark,
     image: Skia.Paint(),
@@ -97,12 +111,14 @@ const GRIP_WIDTH = 3
 const GRIP_HEIGHT = 18
 const FILTER_MARK_RADIUS = 3
 const FILTER_MARK_INSET = 7
+const THUMB_INSET = 3
 
 const drawCover = (
   canvas: SkCanvas,
   image: SkImage,
   x: number,
   y: number,
+  size: number,
   paint: SkPaint
 ) => {
   'worklet'
@@ -113,12 +129,7 @@ const drawCover = (
     side,
     side
   )
-  canvas.drawImageRect(
-    image,
-    src,
-    Skia.XYWHRect(x, y, TRACK_HEIGHT, TRACK_HEIGHT),
-    paint
-  )
+  canvas.drawImageRect(image, src, Skia.XYWHRect(x, y, size, size), paint)
 }
 
 const drawHandle = (
@@ -196,6 +207,50 @@ const drawLaneItem = (
   drawHandle(canvas, right, top, height, frame.paints)
 }
 
+const drawOverlays = (
+  canvas: SkCanvas,
+  frame: TimelineFrame,
+  originX: number
+) => {
+  'worklet'
+  const scale = frame.pxPerSecond
+  const side = OVERLAY_HEIGHT - 2 * THUMB_INSET
+  frame.overlays.forEach((overlay, index) => {
+    const left =
+      originX + usToPx(spanStartUs(overlay, frame.overlayDrag), scale)
+    const right = originX + usToPx(spanEndUs(overlay, frame.overlayDrag), scale)
+    drawLaneItem(
+      canvas,
+      frame,
+      left,
+      right,
+      OVERLAY_TOP,
+      OVERLAY_HEIGHT,
+      frame.paints.overlay,
+      index === frame.selectedOverlayIndex
+    )
+    const thumbs = frame.thumbnails[overlay.assetId]
+    if (!thumbs || right - left < OVERLAY_HEIGHT) return
+    if (right < 0 || left > frame.width) return
+    const thumb =
+      thumbs.images[
+        Math.min(
+          Math.floor(overlay.inUs / thumbs.stepUs),
+          thumbs.images.length - 1
+        )
+      ]
+    if (thumb)
+      drawCover(
+        canvas,
+        thumb,
+        left + THUMB_INSET,
+        OVERLAY_TOP + THUMB_INSET,
+        side,
+        frame.paints.image
+      )
+  })
+}
+
 const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
   'worklet'
   const scale = frame.pxPerSecond
@@ -203,8 +258,8 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
     drawLaneItem(
       canvas,
       frame,
-      originX + usToPx(audioStartUs(clip, frame.audioDrag), scale),
-      originX + usToPx(audioEndUs(clip, frame.audioDrag), scale),
+      originX + usToPx(spanStartUs(clip, frame.audioDrag), scale),
+      originX + usToPx(spanEndUs(clip, frame.audioDrag), scale),
       AUDIO_TOP,
       AUDIO_HEIGHT,
       frame.paints.audio,
@@ -262,7 +317,14 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
           Math.floor(sourceUs / thumbs.stepUs),
           thumbs.images.length - 1
         )
-        drawCover(canvas, thumbs.images[thumb]!, x, top, frame.paints.image)
+        drawCover(
+          canvas,
+          thumbs.images[thumb]!,
+          x,
+          top,
+          TRACK_HEIGHT,
+          frame.paints.image
+        )
       }
     }
     if (clip.filter !== null)
@@ -290,6 +352,7 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
     drawHandle(canvas, right, top, TRACK_HEIGHT, frame.paints)
   }
 
+  drawOverlays(canvas, frame, originX)
   drawLanes(canvas, frame, originX)
 
   if (frame.showPlayhead)

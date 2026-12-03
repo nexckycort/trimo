@@ -5,10 +5,16 @@ import { Directory, File, Paths } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
 import { TrimoEngine } from 'trimo-engine'
 
-export const pickMedia = async (): Promise<Asset[]> => {
+export const pickMedia = () => launchPicker(true)
+
+export const pickOneMedia = async () => (await launchPicker(false)).at(0)
+
+const launchPicker = async (
+  allowsMultipleSelection: boolean
+): Promise<Asset[]> => {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['videos', 'images'],
-    allowsMultipleSelection: true,
+    allowsMultipleSelection,
     orderedSelection: true,
     videoExportPreset: ImagePicker.VideoExportPreset.Passthrough,
     preferredAssetRepresentationMode:

@@ -140,6 +140,7 @@ export const pruneAssets = (project: Project): Project => {
   const used = new Set([
     ...project.clips.map((clip) => clip.assetId),
     ...project.audioClips.map((clip) => clip.assetId),
+    ...project.overlays.map((overlay) => overlay.assetId),
   ])
   const kept = Object.entries(project.assets).filter(([id]) => used.has(id))
   if (kept.length === Object.keys(project.assets).length) return project

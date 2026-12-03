@@ -1,4 +1,10 @@
-import { type Asset, createProject, type TextOverlay } from './project.ts'
+import { DEFAULT_TRANSFORM } from './overlays.ts'
+import {
+  type Asset,
+  createProject,
+  type Overlay,
+  type TextOverlay,
+} from './project.ts'
 import { insertClips } from './timeline.ts'
 
 export const videoAsset = (id: string, durationUs: number): Asset => ({
@@ -42,6 +48,21 @@ export const textOverlay = (
   size: 0.06,
   color: '#ffffff',
   background: false,
+})
+
+export const overlayOn = (
+  id: string,
+  assetId: string,
+  startUs: number,
+  lengthUs: number
+): Overlay => ({
+  id,
+  assetId,
+  startUs,
+  inUs: 0,
+  outUs: lengthUs,
+  transform: DEFAULT_TRANSFORM,
+  volume: 1,
 })
 
 export const projectWith = (...assets: Asset[]) =>
