@@ -5,6 +5,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -28,12 +29,14 @@ object CompositionFactory {
     )
     val fps = exportFps ?: timeline.canvas.fps
     val layered = OverlayLayers.isLayered(timeline)
+    val frameDrop = exportFps?.let { listOf(FrameDropEffect.createDefaultFrameDropEffect(it.toFloat())) }.orEmpty()
     val items = timeline.segments.map { segment ->
       val effects = Effects(
         AudioMix.processorsFor(segment),
         FilterEffects.forSegment(segment) +
           presentation +
-          (if (layered) emptyList() else TextOverlays.forSegment(timeline, segment, fps)),
+          (if (layered) emptyList() else TextOverlays.forSegment(timeline, segment, fps)) +
+          (if (segment.isImage) emptyList() else frameDrop),
       )
       if (segment.isImage) {
         still(segment.uri, segment.durationUs, fps, effects)

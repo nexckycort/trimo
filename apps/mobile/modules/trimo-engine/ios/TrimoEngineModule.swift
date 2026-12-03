@@ -3,11 +3,12 @@ import ExpoModulesCore
 public final class TrimoEngineModule: Module {
   @MainActor private lazy var exporter = TimelineExporter()
   @MainActor private lazy var captions = CaptionTranscriber()
+  @MainActor private lazy var archive = ProjectArchive()
 
   public func definition() -> ModuleDefinition {
     Name("TrimoEngine")
 
-    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCaptionProgress")
+    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCaptionProgress", "onArchiveProgress")
 
     AsyncFunction("generateThumbnails") { (uri: String, timesUs: [Double], maxSize: Int) async throws -> [String] in
       do {
@@ -78,9 +79,42 @@ public final class TrimoEngineModule: Module {
         throw ExportEmptyException()
       } catch TimelineExportError.photosDenied {
         throw ExportPermissionException()
+      } catch TimelineExportError.noAudio {
+        throw ExportNoAudioException()
       } catch {
         throw ExportFailedException().causedBy(error)
       }
+    }
+
+    AsyncFunction("exportCapabilities") { (uris: [String]) async -> ExportCapabilitiesResult in
+      await ExportCapabilities.probe(uris: uris)
+    }
+
+    AsyncFunction("packArchive") { [weak self] (entries: [ArchiveEntry], name: String) async throws -> String in
+      guard let self else { throw ArchiveFailedException() }
+      do {
+        return try await self.archive.pack(entries: entries, name: name) { [weak self] progress in
+          self?.sendEvent("onArchiveProgress", ["progress": progress])
+        }
+      } catch {
+        throw archiveException(error)
+      }
+    }
+
+    AsyncFunction("unpackArchive") { [weak self] (uri: String, directory: String) async throws -> [String] in
+      guard let self else { throw ArchiveFailedException() }
+      do {
+        return try await self.archive.unpack(uri: uri, directory: directory) { [weak self] progress in
+          self?.sendEvent("onArchiveProgress", ["progress": progress])
+        }
+      } catch {
+        throw archiveException(error)
+      }
+    }
+
+    AsyncFunction("cancelArchive") { [weak self] () async -> Void in
+      guard let self else { return }
+      await self.archive.cancel()
     }
 
     AsyncFunction("cancelExport") { [weak self] () async -> Void in
@@ -221,6 +255,53 @@ final class ExportBusyException: Exception {
 final class ExportEmptyException: Exception {
   override var reason: String {
     "The project has no video to export"
+  }
+}
+
+final class ExportNoAudioException: Exception {
+  override var reason: String {
+    "The project has no audio to export"
+  }
+}
+
+private func archiveException(_ error: Error) -> Exception {
+  if error is CancellationError { return ArchiveCancelledException() }
+  guard let archiveError = error as? ArchiveError else { return ArchiveFailedException().causedBy(error) }
+  switch archiveError {
+  case .busy: return ArchiveBusyException()
+  case .cancelled: return ArchiveCancelledException()
+  case .noSpace: return ArchiveNoSpaceException()
+  case .invalid: return ArchiveInvalidException()
+  }
+}
+
+final class ArchiveFailedException: Exception {
+  override var reason: String {
+    "Could not process the project file"
+  }
+}
+
+final class ArchiveBusyException: Exception {
+  override var reason: String {
+    "A project file is already being processed"
+  }
+}
+
+final class ArchiveCancelledException: Exception {
+  override var reason: String {
+    "The project file was cancelled"
+  }
+}
+
+final class ArchiveNoSpaceException: Exception {
+  override var reason: String {
+    "Not enough free space"
+  }
+}
+
+final class ArchiveInvalidException: Exception {
+  override var reason: String {
+    "The file is not a valid Trimo project"
   }
 }
 

@@ -23,6 +23,7 @@ export const ProjectCard = memo(function ProjectCard({
   width,
   onOpen,
   onRename,
+  onShare,
   onDelete,
 }: {
   id: string
@@ -35,6 +36,7 @@ export const ProjectCard = memo(function ProjectCard({
   width: number
   onOpen: (id: string) => void
   onRename: (id: string, name: string) => void
+  onShare: (id: string) => void
   onDelete: (id: string) => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -90,6 +92,7 @@ export const ProjectCard = memo(function ProjectCard({
       <ProjectMenuContent
         name={name}
         onRename={() => onRename(id, name)}
+        onShare={() => onShare(id)}
         onDelete={() => onDelete(id)}
       />
     </DropdownMenu>

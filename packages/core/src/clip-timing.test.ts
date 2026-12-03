@@ -10,7 +10,7 @@ import {
   unreverseClip,
 } from './clip-timing.ts'
 import { toEngineTimeline } from './engine.ts'
-import { estimateExportBytes, exportResolutions } from './export.ts'
+import { estimateExportBytes, defaultExportSettings } from './export.ts'
 import { imageAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
 import type { Project } from './project.ts'
 import {
@@ -145,11 +145,11 @@ describe('speed and the timeline', () => {
 
   test('the export estimate follows the timeline duration', () => {
     const project = twoClips()
-    const resolution = exportResolutions(project)[0]
+    const settings = defaultExportSettings(project)
 
     expect(
-      estimateExportBytes(setClipSpeed(project, 'clip-a', 2), resolution)
-    ).toBe(Math.round(estimateExportBytes(project, resolution) * (4 / 6)))
+      estimateExportBytes(setClipSpeed(project, 'clip-a', 2), settings)
+    ).toBe(Math.round(estimateExportBytes(project, settings) * (4 / 6)))
   })
 })
 

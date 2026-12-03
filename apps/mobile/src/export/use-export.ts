@@ -1,8 +1,4 @@
-import {
-  type ExportResolution,
-  type Project,
-  toExportRequest,
-} from '@trimo/core'
+import { type ExportSettings, type Project, toExportRequest } from '@trimo/core'
 import { CodedError } from 'expo'
 import { useEffect, useState } from 'react'
 import {
@@ -14,7 +10,7 @@ import {
 export type ExportPhase =
   | { tag: 'Idle' }
   | { tag: 'Exporting'; progress: number }
-  | { tag: 'Saved'; result: ExportVideoResult }
+  | { tag: 'Saved'; result: ExportVideoResult; media: 'video' | 'audio' }
   | { tag: 'Failed'; message: string }
 
 export const useExport = () => {
@@ -34,15 +30,19 @@ export const useExport = () => {
     }
   }, [])
 
-  const start = async (project: Project, resolution: ExportResolution) => {
+  const start = async (project: Project, settings: ExportSettings) => {
     setPhase({ tag: 'Exporting', progress: 0 })
-    const request = toExportRequest(project, resolution)
+    const request = toExportRequest(project, settings)
     setPhase(
       await TrimoEngine.exportVideo(
         JSON.stringify(request.timeline),
         request.options
       ).then(
-        (result): ExportPhase => ({ tag: 'Saved', result }),
+        (result): ExportPhase => ({
+          tag: 'Saved',
+          result,
+          media: settings.audioOnly ? 'audio' : 'video',
+        }),
         (error: unknown): ExportPhase => failure(error)
       )
     )

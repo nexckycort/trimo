@@ -33,6 +33,8 @@ class ExportOptions : Record {
   @Field val fps: Int = 30
   @Field val videoBitrate: Int = 0
   @Field val audioBitrate: Int = 128_000
+  @Field val videoCodec: String = "h264"
+  @Field val audioOnly: Boolean = false
 }
 
 @OptIn(UnstableApi::class)
@@ -62,8 +64,10 @@ class TimelineExporter(
     if (current != null) return promise.reject("ERR_EXPORT_BUSY", "An export is already running", null)
     val timeline = EngineTimeline.parse(timelineJson)
     require(options.width > 0 && options.height > 0) { "Invalid export size ${options.width}x${options.height}" }
-    val composition = CompositionFactory.build(timeline, options.width, options.height, options.fps)
-      ?: return promise.reject("ERR_EXPORT_EMPTY", "The project has no clips to export", null)
+    val composition = (
+      if (options.audioOnly) AudioOnlyComposition.build(timeline)
+      else CompositionFactory.build(timeline, options.width, options.height, options.fps)
+    ) ?: return promise.reject("ERR_EXPORT_EMPTY", "The project has no clips to export", null)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return start(composition, options, promise)
     val permission = Manifest.permission.WRITE_EXTERNAL_STORAGE
     if (permissions == null) return promise.reject("ERR_EXPORT_PERMISSION", "Cannot request storage access", null)
@@ -93,9 +97,9 @@ class TimelineExporter(
     if (current != null) return promise.reject("ERR_EXPORT_BUSY", "An export is already running", null)
     dir.mkdirs()
     dir.listFiles()?.forEach { it.delete() }
-    val output = File(dir, "Trimo-${System.currentTimeMillis()}.mp4")
+    val output = File(dir, "Trimo-${System.currentTimeMillis()}.${if (options.audioOnly) "m4a" else "mp4"}")
     val transformer = buildTransformer(options)
-    val job = ExportJob(transformer, output, promise)
+    val job = ExportJob(transformer, output, options.audioOnly, promise)
     transformer.addListener(listenerFor(job))
     current = job
     setKeepScreenOn(true)
@@ -110,7 +114,9 @@ class TimelineExporter(
       finish()
       onProgress(1.0)
       thread(name = "TrimoExportSave") {
-        runCatching { GallerySaver.saveVideo(context, job.output) }
+        runCatching {
+          if (job.audioOnly) DownloadsSaver.saveAudio(context, job.output) else GallerySaver.saveVideo(context, job.output)
+        }
           .onSuccess {
             job.promise.resolve(mapOf("uri" to it.toString(), "fileUri" to Uri.fromFile(job.output).toString()))
           }
@@ -144,7 +150,7 @@ class TimelineExporter(
       .setRequestedAudioEncoderSettings(audio)
       .build()
     return Transformer.Builder(context)
-      .setVideoMimeType(MimeTypes.VIDEO_H264)
+      .setVideoMimeType(if (options.videoCodec == "hevc") MimeTypes.VIDEO_H265 else MimeTypes.VIDEO_H264)
       .setAudioMimeType(MimeTypes.AUDIO_AAC)
       .setEncoderFactory(encoders)
       .setLooper(handler.looper)
@@ -160,7 +166,12 @@ class TimelineExporter(
     }
   }
 
-  private class ExportJob(val transformer: Transformer, val output: File, val promise: Promise) {
+  private class ExportJob(
+    val transformer: Transformer,
+    val output: File,
+    val audioOnly: Boolean,
+    val promise: Promise,
+  ) {
     var lastProgress = -1
   }
 

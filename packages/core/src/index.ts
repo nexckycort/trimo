@@ -27,6 +27,19 @@ export {
   encodeProject,
 } from './project-file.ts'
 export {
+  ARCHIVE_EXTENSION,
+  ARCHIVE_MANIFEST,
+  ARCHIVE_MIME_TYPE,
+  ARCHIVE_PROJECT,
+  type ArchiveEntry,
+  ArchiveManifest,
+  fromProjectArchive,
+  type ImportedArchive,
+  LARGE_ARCHIVE_BYTES,
+  type ProjectArchive,
+  toProjectArchive,
+} from './project-archive.ts'
+export {
   clipAtTime,
   clipDurationUs,
   deleteClip,
@@ -147,12 +160,21 @@ export {
 export {
   AUDIO_BITRATE,
   defaultExportResolution,
+  defaultExportSettings,
   estimateExportBytes,
+  type ExportCodec,
+  exportFrameRates,
   type ExportOptions,
+  EXPORT_QUALITIES,
+  type ExportQuality,
   type ExportRequest,
   type ExportResolution,
   type ExportResolutions,
   exportResolutions,
+  type ExportSettings,
+  exportVideoBitrate,
+  projectHasAudio,
+  canExportAudioOnly,
   toExportRequest,
 } from './export.ts'
 export {
