@@ -91,6 +91,7 @@ const config: ExpoConfig = {
   locales: { es: './locales/es.json' },
   plugins: [
     'expo-router',
+    ['expo-font', { fonts: ['./modules/trimo-engine/fonts'] }],
     [
       'expo-localization',
       { supportedLocales: { ios: ['en', 'es'], android: ['en', 'es'] } },
