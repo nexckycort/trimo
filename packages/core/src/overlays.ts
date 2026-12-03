@@ -1,0 +1,198 @@
+import type { Asset, Overlay, Project, Transform } from './project.ts'
+import {
+  clamp,
+  IMAGE_CLIP_US,
+  MIN_CLIP_US,
+  projectDurationUs,
+  type TrimEdge,
+} from './timeline.ts'
+
+export const MIN_OVERLAY_SCALE = 0.05
+export const MAX_OVERLAY_SCALE = 4
+
+export const DEFAULT_TRANSFORM: Transform = {
+  x: 0.5,
+  y: 0.5,
+  scale: 0.5,
+  rotation: 0,
+  opacity: 1,
+}
+
+export const overlayEndUs = (overlay: Overlay) =>
+  overlay.startUs + overlay.outUs - overlay.inUs
+
+export const addOverlay = (
+  project: Project,
+  asset: Asset,
+  overlayId: string,
+  atUs: number
+): Project => {
+  const durationUs = projectDurationUs(project)
+  if (asset.kind === 'audio' || durationUs < MIN_CLIP_US) return project
+  if (asset.kind === 'video' && asset.durationUs < MIN_CLIP_US) return project
+  return {
+    ...project,
+    assets: { ...project.assets, [asset.id]: asset },
+    overlays: [
+      ...project.overlays,
+      {
+        id: overlayId,
+        assetId: asset.id,
+        startUs: clamp(Math.round(atUs), 0, durationUs - MIN_CLIP_US),
+        inUs: 0,
+        outUs: asset.kind === 'image' ? IMAGE_CLIP_US : asset.durationUs,
+        transform: DEFAULT_TRANSFORM,
+        volume: 1,
+      },
+    ],
+  }
+}
+
+export const moveOverlay = (
+  project: Project,
+  overlayId: string,
+  startUs: number
+): Project =>
+  updateOverlay(project, overlayId, (overlay) => ({
+    ...overlay,
+    startUs: Math.max(0, Math.round(startUs)),
+  }))
+
+export const overlayTrimRangeUs = (
+  overlay: Overlay,
+  asset: Asset | undefined,
+  edge: TrimEdge
+) => {
+  const lengthUs = overlay.outUs - overlay.inUs
+  const isVideo = asset?.kind === 'video'
+  if (edge === 'start')
+    return {
+      minUs: -(isVideo
+        ? Math.min(overlay.inUs, overlay.startUs)
+        : overlay.startUs),
+      maxUs: lengthUs - MIN_CLIP_US,
+    }
+  return {
+    minUs: MIN_CLIP_US - lengthUs,
+    maxUs: isVideo ? asset.durationUs - overlay.outUs : Infinity,
+  }
+}
+
+export const trimOverlay = (
+  project: Project,
+  overlayId: string,
+  edge: TrimEdge,
+  deltaUs: number
+): Project =>
+  updateOverlay(project, overlayId, (overlay) => {
+    const asset = project.assets[overlay.assetId]
+    const range = overlayTrimRangeUs(overlay, asset, edge)
+    const appliedUs = clamp(Math.round(deltaUs), range.minUs, range.maxUs)
+    if (edge === 'end') return { ...overlay, outUs: overlay.outUs + appliedUs }
+    if (asset?.kind === 'video')
+      return {
+        ...overlay,
+        startUs: overlay.startUs + appliedUs,
+        inUs: overlay.inUs + appliedUs,
+      }
+    return {
+      ...overlay,
+      startUs: overlay.startUs + appliedUs,
+      outUs: overlay.outUs - appliedUs,
+    }
+  })
+
+export const setOverlayTransform = (
+  project: Project,
+  overlayId: string,
+  patch: Partial<Transform>
+): Project =>
+  updateOverlay(project, overlayId, (overlay) => {
+    const current = overlay.transform
+    const next = {
+      x: clamp(finiteOr(patch.x, current.x), 0, 1),
+      y: clamp(finiteOr(patch.y, current.y), 0, 1),
+      scale: clamp(
+        finiteOr(patch.scale, current.scale),
+        MIN_OVERLAY_SCALE,
+        MAX_OVERLAY_SCALE
+      ),
+      rotation: normalizeRotation(finiteOr(patch.rotation, current.rotation)),
+      opacity: clamp(finiteOr(patch.opacity, current.opacity), 0, 1),
+    }
+    const unchanged = TRANSFORM_FIELDS.every(
+      (field) => next[field] === current[field]
+    )
+    return unchanged ? overlay : { ...overlay, transform: next }
+  })
+
+export const setOverlayVolume = (
+  project: Project,
+  overlayId: string,
+  volume: number
+): Project =>
+  updateOverlay(project, overlayId, (overlay) => ({
+    ...overlay,
+    volume: clamp(volume, 0, 1),
+  }))
+
+export const reorderOverlay = (
+  project: Project,
+  overlayId: string,
+  offset: number
+): Project => {
+  const index = project.overlays.findIndex(
+    (overlay) => overlay.id === overlayId
+  )
+  const target = project.overlays[index]
+  if (!target) return project
+  const rest = project.overlays.filter((overlay) => overlay !== target)
+  const nextIndex = clamp(index + Math.round(offset), 0, rest.length)
+  if (nextIndex === index) return project
+  return {
+    ...project,
+    overlays: [...rest.slice(0, nextIndex), target, ...rest.slice(nextIndex)],
+  }
+}
+
+export const deleteOverlay = (project: Project, overlayId: string): Project => {
+  const overlays = project.overlays.filter(
+    (overlay) => overlay.id !== overlayId
+  )
+  if (overlays.length === project.overlays.length) return project
+  return { ...project, overlays }
+}
+
+const TRANSFORM_FIELDS = ['x', 'y', 'scale', 'rotation', 'opacity'] as const
+
+const finiteOr = (value: number | undefined, fallback: number) =>
+  value !== undefined && Number.isFinite(value) ? value : fallback
+
+const normalizeRotation = (degrees: number) => {
+  const wrapped = ((((degrees + 180) % 360) + 360) % 360) - 180
+  return wrapped === -180 ? 180 : wrapped
+}
+
+const updateOverlay = (
+  project: Project,
+  overlayId: string,
+  change: (overlay: Overlay) => Overlay
+): Project => {
+  const target = project.overlays.find((overlay) => overlay.id === overlayId)
+  if (!target) return project
+  const next = change(target)
+  if (
+    next.startUs === target.startUs &&
+    next.inUs === target.inUs &&
+    next.outUs === target.outUs &&
+    next.volume === target.volume &&
+    next.transform === target.transform
+  )
+    return project
+  return {
+    ...project,
+    overlays: project.overlays.map((overlay) =>
+      overlay === target ? next : overlay
+    ),
+  }
+}

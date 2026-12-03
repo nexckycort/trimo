@@ -2,16 +2,17 @@ import { describe, expect, test } from 'bun:test'
 import { formatTimecode, layoutClips } from '@trimo/core'
 import {
   AUDIO_TOP,
-  audioEndUs,
-  audioStartUs,
+  spanEndUs,
+  spanStartUs,
   appliedTrimDeltaUs,
   formatTimecodeWorklet,
   HANDLE_WIDTH,
   hitLaneItem,
   hitTrimHandle,
-  IDLE_AUDIO_DRAG,
+  IDLE_SPAN_DRAG,
   IDLE_TEXT_DRAG,
   laneAt,
+  OVERLAY_TOP,
   pxToUs,
   TEXT_TOP,
   textEndUs,
@@ -102,7 +103,7 @@ describe('audio lane', () => {
     volume: 1,
   }
   const drag = {
-    clipId: 'm',
+    id: 'm',
     mode: 'move' as const,
     deltaUs: 300_000,
     baseStartUs: 1_000_000,
@@ -110,8 +111,9 @@ describe('audio lane', () => {
     baseOutUs: 2_500_000,
   }
 
-  test('touches below the main track land in the audio lane, then the text lane', () => {
+  test('touches below the main track land in the overlay, audio and text lanes', () => {
     expect(laneAt(TRACK_TOP)).toBe('track')
+    expect(laneAt(OVERLAY_TOP)).toBe('overlay')
     expect(laneAt(AUDIO_TOP)).toBe('audio')
     expect(laneAt(TEXT_TOP)).toBe('text')
   })
@@ -124,15 +126,15 @@ describe('audio lane', () => {
   })
 
   test('moving shifts both edges and trimming only one', () => {
-    expect([audioStartUs(music, drag), audioEndUs(music, drag)]).toEqual([
+    expect([spanStartUs(music, drag), spanEndUs(music, drag)]).toEqual([
       1_300_000, 3_300_000,
     ])
     const start = { ...drag, mode: 'start' as const }
-    expect([audioStartUs(music, start), audioEndUs(music, start)]).toEqual([
+    expect([spanStartUs(music, start), spanEndUs(music, start)]).toEqual([
       1_300_000, 3_000_000,
     ])
     const end = { ...drag, mode: 'end' as const }
-    expect([audioStartUs(music, end), audioEndUs(music, end)]).toEqual([
+    expect([spanStartUs(music, end), spanEndUs(music, end)]).toEqual([
       1_000_000, 3_300_000,
     ])
   })
@@ -140,8 +142,8 @@ describe('audio lane', () => {
   test('the drag applies only until the clip changes', () => {
     const moved = { ...music, startUs: 1_300_000 }
 
-    expect(audioStartUs(moved, drag)).toBe(1_300_000)
-    expect(audioStartUs(music, IDLE_AUDIO_DRAG)).toBe(1_000_000)
+    expect(spanStartUs(moved, drag)).toBe(1_300_000)
+    expect(spanStartUs(music, IDLE_SPAN_DRAG)).toBe(1_000_000)
   })
 })
 

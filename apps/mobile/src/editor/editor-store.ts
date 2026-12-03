@@ -16,6 +16,7 @@ type EditorState = {
   selectedClipId: string | null
   selectedAudioClipId: string | null
   selectedTextId: string | null
+  selectedOverlayId: string | null
   editingText: boolean
   open: (project: Project) => void
   edit: (change: (project: Project) => Project) => void
@@ -24,6 +25,7 @@ type EditorState = {
   select: (clipId: string | null) => void
   selectAudio: (audioClipId: string | null) => void
   selectText: (textId: string | null) => void
+  selectOverlay: (overlayId: string | null) => void
   setEditingText: (editing: boolean) => void
 }
 
@@ -31,6 +33,7 @@ const NOTHING_SELECTED = {
   selectedClipId: null,
   selectedAudioClipId: null,
   selectedTextId: null,
+  selectedOverlayId: null,
   editingText: false,
 }
 
@@ -53,6 +56,8 @@ export const useEditor = create<EditorState>()((set) => ({
   selectAudio: (selectedAudioClipId) =>
     set({ ...NOTHING_SELECTED, selectedAudioClipId }),
   selectText: (selectedTextId) => set({ ...NOTHING_SELECTED, selectedTextId }),
+  selectOverlay: (selectedOverlayId) =>
+    set({ ...NOTHING_SELECTED, selectedOverlayId }),
   setEditingText: (editingText) => set({ editingText }),
 }))
 

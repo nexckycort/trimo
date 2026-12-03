@@ -57,6 +57,64 @@ private class TextBitmapOverlay(private val text: EngineText) : BitmapOverlay() 
     if (presentationTimeUs >= text.startUs && presentationTimeUs < text.endUs) visible else hidden
 }
 
+@OptIn(UnstableApi::class)
+class TextLayer : BitmapOverlay() {
+  @Volatile var texts: List<EngineText> = emptyList()
+
+  private var frameWidth = 0
+  private var frameHeight = 0
+  private var layer: Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+  private var canvas = Canvas(layer)
+  private var renderedTexts: List<EngineText>? = null
+  private var rendered: List<Bitmap> = emptyList()
+  private var drawnKey = Long.MIN_VALUE
+
+  override fun configure(videoSize: Size) {
+    if (videoSize.width == frameWidth && videoSize.height == frameHeight) return
+    frameWidth = videoSize.width
+    frameHeight = videoSize.height
+    layer = Bitmap.createBitmap(frameWidth, frameHeight, Bitmap.Config.ARGB_8888)
+    canvas = Canvas(layer)
+    renderedTexts = null
+  }
+
+  override fun getBitmap(presentationTimeUs: Long): Bitmap {
+    val current = texts
+    if (frameWidth == 0) return layer
+    if (current !== renderedTexts) {
+      rendered = current.map { render(it, frameWidth, frameHeight) }
+      renderedTexts = current
+      drawnKey = Long.MIN_VALUE
+    }
+    val key = visibleKey(current, presentationTimeUs)
+    if (key != drawnKey) {
+      drawnKey = key
+      layer.eraseColor(Color.TRANSPARENT)
+      for (index in current.indices) {
+        val text = current[index]
+        if (presentationTimeUs < text.startUs || presentationTimeUs >= text.endUs) continue
+        val bitmap = rendered[index]
+        canvas.drawBitmap(
+          bitmap,
+          text.x * frameWidth - bitmap.width / 2f,
+          text.y * frameHeight - bitmap.height / 2f,
+          null,
+        )
+      }
+    }
+    return layer
+  }
+
+  private fun visibleKey(texts: List<EngineText>, presentationTimeUs: Long): Long {
+    var key = 1L
+    for (index in texts.indices) {
+      val text = texts[index]
+      if (presentationTimeUs >= text.startUs && presentationTimeUs < text.endUs) key = key * 31 + index + 1
+    }
+    return key
+  }
+}
+
 private fun render(text: EngineText, frameWidth: Int, frameHeight: Int): Bitmap {
   val fontSize = text.size * frameHeight
   val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {

@@ -60,6 +60,28 @@ export const AudioClip = Schema.Struct({
 })
 export type AudioClip = typeof AudioClip.Type
 
+export const Transform = Schema.Struct({
+  x: Unit,
+  y: Unit,
+  scale: Schema.Finite.check(Schema.isBetween({ minimum: 0.05, maximum: 4 })),
+  rotation: Schema.Finite.check(
+    Schema.isBetween({ minimum: -180, maximum: 180 })
+  ),
+  opacity: Unit,
+})
+export type Transform = typeof Transform.Type
+
+export const Overlay = Schema.Struct({
+  id: Schema.String,
+  assetId: Schema.String,
+  startUs: NonNegativeInt,
+  inUs: NonNegativeInt,
+  outUs: NonNegativeInt,
+  transform: Transform,
+  volume: Unit,
+})
+export type Overlay = typeof Overlay.Type
+
 const PositiveInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))
 
 export const Canvas = Schema.Struct({
@@ -82,6 +104,7 @@ export const Project = Schema.Struct({
   clips: Schema.Array(Clip),
   texts: Schema.Array(TextOverlay),
   audioClips: Schema.Array(AudioClip),
+  overlays: Schema.Array(Overlay),
 })
 export type Project = typeof Project.Type
 
@@ -102,6 +125,7 @@ export const createProject = (input: {
   clips: [],
   texts: [],
   audioClips: [],
+  overlays: [],
 })
 
 export const canvasFor = (asset: Asset, fps = DEFAULT_CANVAS.fps): Canvas => {

@@ -4,6 +4,7 @@ import type {
   MediaKind,
   Project,
   TextOverlay,
+  Transform,
 } from './project.ts'
 import { layoutClips } from './timeline.ts'
 
@@ -31,6 +32,20 @@ export type EngineAudio = {
   volume: number
 }
 
+export type EngineOverlay = {
+  id: string
+  uri: string
+  kind: 'video' | 'image'
+  startUs: number
+  inUs: number
+  outUs: number
+  sourceDurationUs: number
+  width: number
+  height: number
+  transform: Transform
+  volume: number
+}
+
 export const ENGINE_SCHEMA_VERSION = 2
 
 export type EngineTimeline = {
@@ -40,6 +55,7 @@ export type EngineTimeline = {
   segments: EngineSegment[]
   texts: EngineText[]
   audio: EngineAudio[]
+  overlays: EngineOverlay[]
 }
 
 export const toEngineTimeline = (
@@ -86,6 +102,29 @@ export const toEngineTimeline = (
           outUs,
           sourceDurationUs: asset.durationUs,
           volume: clip.volume,
+        },
+      ]
+    }),
+    overlays: project.overlays.flatMap((overlay) => {
+      const asset = project.assets[overlay.assetId]
+      const outUs = Math.min(
+        overlay.outUs,
+        overlay.inUs + durationUs - overlay.startUs
+      )
+      if (!asset || asset.kind === 'audio' || outUs <= overlay.inUs) return []
+      return [
+        {
+          id: overlay.id,
+          uri: previewUris[asset.id] ?? asset.uri,
+          kind: asset.kind,
+          startUs: overlay.startUs,
+          inUs: overlay.inUs,
+          outUs,
+          sourceDurationUs: asset.durationUs,
+          width: asset.width,
+          height: asset.height,
+          transform: overlay.transform,
+          volume: overlay.volume,
         },
       ]
     }),

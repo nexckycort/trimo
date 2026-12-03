@@ -2,6 +2,7 @@ import {
   clipAtTime,
   deleteClip,
   insertClips,
+  MIN_CLIP_US,
   MIN_TEXT_US,
   moveAudioClip,
   projectDurationUs,
@@ -25,6 +26,9 @@ import { SelectionPanel } from './audio/selection-panel'
 import { useEditor, useProject } from './editor-store'
 import { EditorToolbar, ToolbarButton } from './editor-toolbar'
 import { ClipFilters } from './filters/clip-filters'
+import { OverlayButton } from './overlay/overlay-button'
+import { OverlayHandle } from './overlay/overlay-handle'
+import { OverlayPanel } from './overlay/overlay-panel'
 import { Preview } from './preview'
 import { TextButton } from './text/text-button'
 import { TextHandle } from './text/text-handle'
@@ -99,9 +103,11 @@ export function EditorScreen() {
       <View style={styles.stage}>
         <Preview project={project} previewRef={previewRef} playback={playback}>
           <TextHandle />
+          <OverlayHandle playheadUs={playback.playheadUs} />
         </Preview>
         <SelectionPanel />
         <TextPanel />
+        <OverlayPanel />
       </View>
 
       <View style={styles.transport}>
@@ -250,6 +256,10 @@ export function EditorScreen() {
         <TextButton
           playheadUs={playback.playheadUs}
           disabled={durationUs < MIN_TEXT_US}
+        />
+        <OverlayButton
+          playheadUs={playback.playheadUs}
+          disabled={durationUs < MIN_CLIP_US}
         />
       </EditorToolbar>
     </SafeAreaView>

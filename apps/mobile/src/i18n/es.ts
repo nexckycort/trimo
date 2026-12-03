@@ -70,6 +70,15 @@ export const es: Strings = {
       large: { short: 'G', label: 'Grande' },
     },
   },
+  overlay: {
+    add: 'Superposición',
+    move: 'Superposición. Arrastra para moverla, pellizca para cambiar su tamaño y gira para rotarla.',
+    opacity: 'Opacidad',
+    volume: 'Volumen de la superposición',
+    bringForward: 'Adelante',
+    sendBack: 'Atrás',
+    delete: 'Eliminar superposición',
+  },
   filters: {
     title: 'Filtros',
     none: 'Ninguno',
