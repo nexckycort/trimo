@@ -15,6 +15,8 @@ const clip = (id: string, lengthUs: number) => ({
   outUs: lengthUs,
   volume: 1,
   filter: null,
+  fadeInUs: 0,
+  fadeOutUs: 0,
   speed: 1,
   reversed: null,
 })

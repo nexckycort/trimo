@@ -66,4 +66,22 @@ describe('extractClipAudio', () => {
     expect(extractClipAudio(muted, 'clip-a', 'voice')).toBe(muted)
     expect(extractClipAudio(muted, 'missing', 'voice')).toBe(muted)
   })
+
+  test('does nothing for sped-up or reversed clips', () => {
+    const project = projectWith(videoAsset('a', 4_000_000))
+    const fast = {
+      ...project,
+      clips: project.clips.map((clip) => ({ ...clip, speed: 2 })),
+    }
+    const reversed = {
+      ...project,
+      clips: project.clips.map((clip) => ({
+        ...clip,
+        reversed: { assetId: 'r', inUs: 0, outUs: 4_000_000 },
+      })),
+    }
+
+    expect(extractClipAudio(fast, 'clip-a', 'x')).toBe(fast)
+    expect(extractClipAudio(reversed, 'clip-a', 'x')).toBe(reversed)
+  })
 })
