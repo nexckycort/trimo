@@ -53,6 +53,40 @@ export const ReversedMedia = Schema.Struct({
 })
 export type ReversedMedia = typeof ReversedMedia.Type
 
+export const Easing = Schema.Literals(['linear', 'easeInOut'])
+export type Easing = typeof Easing.Type
+
+export const Transform = Schema.Struct({
+  x: Unit,
+  y: Unit,
+  scale: Schema.Finite.check(Schema.isBetween({ minimum: 0.05, maximum: 4 })),
+  rotation: Schema.Finite.check(
+    Schema.isBetween({ minimum: -180, maximum: 180 })
+  ),
+  opacity: Unit,
+})
+export type Transform = typeof Transform.Type
+
+export const Keyframe = Schema.Struct({
+  offsetUs: Schema.Int,
+  transform: Transform,
+  easing: Easing,
+})
+export type Keyframe = typeof Keyframe.Type
+
+export const Crop = Schema.Struct({
+  left: Unit,
+  top: Unit,
+  right: Unit,
+  bottom: Unit,
+}).check(
+  Schema.makeFilter(
+    (crop: { left: number; top: number; right: number; bottom: number }) =>
+      crop.left + crop.right < 1 && crop.top + crop.bottom < 1
+  )
+)
+export type Crop = typeof Crop.Type
+
 export const Clip = Schema.Struct({
   id: Schema.String,
   assetId: Schema.String,
@@ -68,11 +102,13 @@ export const Clip = Schema.Struct({
   reversed: Schema.NullOr(ReversedMedia),
   adjust: Schema.optionalKey(Adjustments),
   lut: Schema.optionalKey(Schema.NullOr(ClipLut)),
+  transform: Transform,
+  crop: Crop,
+  flipX: Schema.Boolean,
+  flipY: Schema.Boolean,
+  keyframes: Schema.Array(Keyframe).check(ascendingOffsets),
 })
 export type Clip = typeof Clip.Type
-
-export const Easing = Schema.Literals(['linear', 'easeInOut'])
-export type Easing = typeof Easing.Type
 
 export const TextKeyframe = Schema.Struct({
   offsetUs: Schema.Int,
@@ -141,24 +177,6 @@ export const AudioClip = Schema.Struct({
 })
 export type AudioClip = typeof AudioClip.Type
 
-export const Transform = Schema.Struct({
-  x: Unit,
-  y: Unit,
-  scale: Schema.Finite.check(Schema.isBetween({ minimum: 0.05, maximum: 4 })),
-  rotation: Schema.Finite.check(
-    Schema.isBetween({ minimum: -180, maximum: 180 })
-  ),
-  opacity: Unit,
-})
-export type Transform = typeof Transform.Type
-
-export const Keyframe = Schema.Struct({
-  offsetUs: Schema.Int,
-  transform: Transform,
-  easing: Easing,
-})
-export type Keyframe = typeof Keyframe.Type
-
 export const Overlay = Schema.Struct({
   id: Schema.String,
   assetId: Schema.String,
@@ -190,6 +208,12 @@ export const Canvas = Schema.Struct({
 })
 export type Canvas = typeof Canvas.Type
 
+export const Background = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal('color'), color: HexColor }),
+  Schema.Struct({ kind: Schema.Literal('blur'), amount: Unit }),
+])
+export type Background = typeof Background.Type
+
 export const PROJECT_VERSION = 2
 
 export const Project = Schema.Struct({
@@ -199,6 +223,7 @@ export const Project = Schema.Struct({
   createdAt: Schema.Number,
   updatedAt: Schema.Number,
   canvas: Canvas,
+  background: Background,
   assets: Schema.Record(Schema.String, Asset),
   clips: Schema.Array(Clip),
   texts: Schema.Array(TextOverlay),
@@ -211,6 +236,29 @@ export type Project = typeof Project.Type
 
 export const DEFAULT_CANVAS: Canvas = { width: 1080, height: 1920, fps: 30 }
 
+export const DEFAULT_BACKGROUND: Background = {
+  kind: 'color',
+  color: '#000000',
+}
+
+export const CLIP_TRANSFORM: Transform = {
+  x: 0.5,
+  y: 0.5,
+  scale: 1,
+  rotation: 0,
+  opacity: 1,
+}
+
+export const NO_CROP: Crop = { left: 0, top: 0, right: 0, bottom: 0 }
+
+export const CLIP_FRAMING = {
+  transform: CLIP_TRANSFORM,
+  crop: NO_CROP,
+  flipX: false,
+  flipY: false,
+  keyframes: [],
+} satisfies Pick<Clip, 'transform' | 'crop' | 'flipX' | 'flipY' | 'keyframes'>
+
 export const createProject = (input: {
   id: string
   name: string
@@ -222,6 +270,7 @@ export const createProject = (input: {
   createdAt: input.now,
   updatedAt: input.now,
   canvas: DEFAULT_CANVAS,
+  background: DEFAULT_BACKGROUND,
   assets: {},
   clips: [],
   texts: [],

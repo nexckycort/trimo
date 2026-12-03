@@ -27,6 +27,11 @@ struct TimelineSegment: Decodable, Equatable {
   let speed: Double
   let adjust: TimelineAdjust
   let lut: TimelineLut?
+  let transform: TimelineTransform
+  let keyframes: [TimelineKeyframe]
+  let crop: TimelineCrop
+  let flipX: Bool
+  let flipY: Bool
 }
 
 struct TimelineText: Decodable, Equatable {
@@ -62,6 +67,7 @@ struct TimelineAudio: Decodable, Equatable {
 struct Timeline: Decodable, Equatable {
   let durationUs: Double
   let canvas: TimelineCanvas
+  let background: TimelineBackground
   let segments: [TimelineSegment]
   let texts: [TimelineText]
   let audio: [TimelineAudio]
@@ -77,6 +83,7 @@ struct VideoPlacement {
   let naturalSize: CGSize
   let preferredTransform: CGAffineTransform
   let filter: String?
+  let framing: ClipFraming
   var still: CIImage? = nil
   let look: Look
 }
@@ -92,6 +99,7 @@ struct BuiltTimeline {
   let audioMix: AVAudioMix?
   let texts: [TimelineText]
   let overlays: [OverlaySource]
+  let background: TimelineBackground
 
   func previewRenderSize(fittingPixels pixels: CGSize) -> CGSize {
     let viewScale = pixels.width > 0 && pixels.height > 0
@@ -110,16 +118,15 @@ struct BuiltTimeline {
     let videoLayers = placements.map { placement in
       VideoLayer(
         trackID: videoTrack.trackID,
-        transform: Self.coreImageTransform(
-          naturalSize: placement.naturalSize,
-          preferredTransform: placement.preferredTransform,
-          into: renderSize
-        ),
+        upright: Self.uprightTransform(naturalSize: placement.naturalSize, preferredTransform: placement.preferredTransform),
+        size: CGRect(origin: .zero, size: placement.naturalSize).applying(placement.preferredTransform).size,
         filter: VideoFilters.make(placement.filter),
+        framing: placement.framing,
         still: placement.still,
         look: placement.look.filter(in: CGRect(origin: .zero, size: renderSize))
       )
     }
+    let backdrop = Backdrop(background, canvas: renderSize)
     let boundaries: [CMTime] = [.zero, duration] + placements.map(\.time)
       + overlays.flatMap { [$0.timeRange.start, $0.timeRange.end] }
     let cuts = boundaries
@@ -134,6 +141,7 @@ struct BuiltTimeline {
       FrameInstruction(
         timeRange: CMTimeRange(start: start, end: end),
         canvas: renderSize,
+        backdrop: backdrop,
         layer: placements.lastIndex { $0.time <= start }.map { videoLayers[$0] },
         overlays: overlayLayers,
         texts: textLayers
@@ -151,32 +159,12 @@ struct BuiltTimeline {
     return videoComposition
   }
 
-  private static func coreImageTransform(
-    naturalSize: CGSize,
-    preferredTransform: CGAffineTransform,
-    into canvas: CGSize
-  ) -> CGAffineTransform {
-    CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: naturalSize.height)
-      .concatenating(aspectFitTransform(naturalSize: naturalSize, preferredTransform: preferredTransform, into: canvas))
-      .concatenating(CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: canvas.height))
-  }
-
-  private static func aspectFitTransform(
-    naturalSize: CGSize,
-    preferredTransform: CGAffineTransform,
-    into canvas: CGSize
-  ) -> CGAffineTransform {
+  private static func uprightTransform(naturalSize: CGSize, preferredTransform: CGAffineTransform) -> CGAffineTransform {
     let oriented = CGRect(origin: .zero, size: naturalSize).applying(preferredTransform)
-    guard oriented.width > 0, oriented.height > 0 else {
-      return preferredTransform
-    }
-    let scale = min(canvas.width / oriented.width, canvas.height / oriented.height)
-    let offsetX = (canvas.width - oriented.width * scale) / 2
-    let offsetY = (canvas.height - oriented.height * scale) / 2
-    return preferredTransform
+    return CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: naturalSize.height)
+      .concatenating(preferredTransform)
       .concatenating(CGAffineTransform(translationX: -oriented.minX, y: -oriented.minY))
-      .concatenating(CGAffineTransform(scaleX: scale, y: scale))
-      .concatenating(CGAffineTransform(translationX: offsetX, y: offsetY))
+      .concatenating(CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: oriented.height))
   }
 }
 
@@ -248,6 +236,7 @@ final class TimelineCompositionBuilder {
             naturalSize: image.extent.size,
             preferredTransform: .identity,
             filter: segment.filter,
+            framing: ClipFraming(segment),
             still: image,
             look: await Self.look(of: segment)
           ))
@@ -278,6 +267,7 @@ final class TimelineCompositionBuilder {
           naturalSize: naturalSize,
           preferredTransform: preferredTransform,
           filter: segment.filter,
+          framing: ClipFraming(segment),
           look: await Self.look(of: segment)
         ))
 
@@ -318,7 +308,8 @@ final class TimelineCompositionBuilder {
       frameDuration: Self.frameDuration(fps: timeline.canvas.fps),
       audioMix: audioMix,
       texts: timeline.texts,
-      overlays: builtOverlays.sources
+      overlays: builtOverlays.sources,
+      background: timeline.background
     )
   }
 

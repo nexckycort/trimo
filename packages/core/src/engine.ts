@@ -2,8 +2,10 @@ import { fitFades } from './fades.ts'
 import type { Adjustments, BlendMode, Chroma, Mask } from './look-schema.ts'
 import { adjustmentsOf } from './look.ts'
 import type {
+  Background,
   Canvas,
   Clip,
+  Crop,
   FilterKind,
   Keyframe,
   MediaKind,
@@ -28,6 +30,13 @@ export type EngineSegment = {
   speed: number
   adjust: Adjustments
   lut: EngineLut | null
+  width: number
+  height: number
+  transform: Transform
+  keyframes: readonly Keyframe[]
+  crop: Crop
+  flipX: boolean
+  flipY: boolean
 }
 
 export type EngineLut = { uri: string; intensity: number }
@@ -71,6 +80,7 @@ export type EngineTimeline = {
   schemaVersion: typeof ENGINE_SCHEMA_VERSION
   durationUs: number
   canvas: Canvas
+  background: Background
   segments: EngineSegment[]
   texts: EngineText[]
   audio: EngineAudio[]
@@ -109,6 +119,13 @@ export const toEngineTimeline = (
         speed: clip.speed,
         adjust: adjustmentsOf(clip),
         lut: engineLut(project, clip),
+        width: asset.width,
+        height: asset.height,
+        transform: clip.transform,
+        keyframes: clip.keyframes,
+        crop: clip.crop,
+        flipX: clip.flipX,
+        flipY: clip.flipY,
       },
     ]
   })
@@ -118,6 +135,7 @@ export const toEngineTimeline = (
     schemaVersion: ENGINE_SCHEMA_VERSION,
     durationUs,
     canvas: project.canvas,
+    background: project.background,
     segments,
     texts: project.texts
       .map((text) => ({ ...text, endUs: Math.min(text.endUs, durationUs) }))

@@ -11,6 +11,7 @@ import {
 import { addKeyframe, setTransformAt } from './keyframes.ts'
 import { NEUTRAL_ADJUSTMENTS } from './look.ts'
 import { addOverlay } from './overlays.ts'
+import { CLIP_FRAMING } from './project.ts'
 
 const segmentLook = { adjust: NEUTRAL_ADJUSTMENTS, lut: null }
 
@@ -44,6 +45,9 @@ describe('toEngineTimeline', () => {
         fadeOutUs: 0,
         speed: 1,
         ...segmentLook,
+        width: 1920,
+        height: 1080,
+        ...CLIP_FRAMING,
       },
       {
         clipId: 'clip-b',
@@ -59,6 +63,9 @@ describe('toEngineTimeline', () => {
         fadeOutUs: 0,
         speed: 1,
         ...segmentLook,
+        width: 1920,
+        height: 1080,
+        ...CLIP_FRAMING,
       },
     ])
   })

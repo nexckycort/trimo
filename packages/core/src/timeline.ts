@@ -1,4 +1,10 @@
-import { type Asset, type Clip, canvasFor, type Project } from './project.ts'
+import {
+  type Asset,
+  CLIP_FRAMING,
+  type Clip,
+  canvasFor,
+  type Project,
+} from './project.ts'
 
 export const MIN_CLIP_US = 100_000
 export const IMAGE_CLIP_US = 3_000_000
@@ -56,6 +62,7 @@ export const insertClips = (
     fadeOutUs: 0,
     speed: 1,
     reversed: null,
+    ...CLIP_FRAMING,
   }))
   return {
     ...project,
@@ -94,7 +101,13 @@ export const splitClip = (
       clip.id === target.id
         ? [
             { ...clip, ...head, fadeOutUs: 0 },
-            { ...clip, id: newClipId, ...tail, fadeInUs: 0 },
+            {
+              ...clip,
+              id: newClipId,
+              ...tail,
+              fadeInUs: 0,
+              keyframes: shiftKeyframes(clip.keyframes, atUs - target.startUs),
+            },
           ]
         : [clip]
     ),
@@ -142,13 +155,25 @@ export const trimClip = (
     (edge === 'start') === !target.reversed
       ? { inUs: target.inUs + (edge === 'start' ? appliedUs : -appliedUs) }
       : { outUs: target.outUs + (edge === 'end' ? appliedUs : -appliedUs) }
+  const keyframes =
+    edge === 'start'
+      ? shiftKeyframes(target.keyframes, appliedUs / target.speed)
+      : target.keyframes
   return {
     ...project,
     clips: project.clips.map((clip) =>
-      clip.id === clipId ? { ...clip, ...trimmed } : clip
+      clip.id === clipId ? { ...clip, ...trimmed, keyframes } : clip
     ),
   }
 }
+
+const shiftKeyframes = (keyframes: Clip['keyframes'], byUs: number) =>
+  keyframes.length === 0
+    ? keyframes
+    : keyframes.map((keyframe) => ({
+        ...keyframe,
+        offsetUs: Math.round(keyframe.offsetUs - byUs),
+      }))
 
 export const moveClip = (
   project: Project,

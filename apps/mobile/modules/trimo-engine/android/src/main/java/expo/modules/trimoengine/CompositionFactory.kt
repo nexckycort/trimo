@@ -6,7 +6,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.FrameDropEffect
-import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -22,11 +21,6 @@ object CompositionFactory {
     textLayer: TextLayer = TextLayer(),
   ): Composition? {
     if (timeline.segments.isEmpty()) return null
-    val presentation = Presentation.createForWidthAndHeight(
-      renderWidth,
-      renderHeight,
-      Presentation.LAYOUT_SCALE_TO_FIT,
-    )
     val fps = exportFps ?: timeline.canvas.fps
     val layered = OverlayLayers.isLayered(timeline)
     val frameDrop = exportFps?.let { listOf(FrameDropEffect.createDefaultFrameDropEffect(it.toFloat())) }.orEmpty()
@@ -34,8 +28,8 @@ object CompositionFactory {
       val effects = Effects(
         AudioMix.processorsFor(segment),
         FilterEffects.forSegment(segment) +
-          presentation +
           LookEffects.forItem(segment.look) +
+          FramingEffect(segment, timeline.background, renderWidth, renderHeight) +
           (if (layered) emptyList() else TextOverlays.forSegment(timeline, segment, fps)) +
           (if (segment.isImage) emptyList() else frameDrop),
       )

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { layoutClips } from '@trimo/core'
+import { CLIP_FRAMING, layoutClips } from '@trimo/core'
 import {
   clipIndexAt,
   clipSourceUs,
@@ -19,6 +19,7 @@ const clip = (id: string, lengthUs: number) => ({
   fadeOutUs: 0,
   speed: 1,
   reversed: null,
+  ...CLIP_FRAMING,
 })
 
 const clips = layoutClips([
