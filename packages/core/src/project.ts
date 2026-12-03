@@ -93,6 +93,25 @@ export const Cutout = Schema.Struct({
 })
 export type Cutout = typeof Cutout.Type
 
+export const TransitionKind = Schema.Literals([
+  'fade',
+  'dissolve',
+  'slideLeft',
+  'slideRight',
+  'slideUp',
+  'zoomIn',
+  'zoomOut',
+  'wipe',
+  'blur',
+])
+export type TransitionKind = typeof TransitionKind.Type
+
+export const Transition = Schema.Struct({
+  kind: TransitionKind,
+  durationUs: NonNegativeInt,
+})
+export type Transition = typeof Transition.Type
+
 export const Clip = Schema.Struct({
   id: Schema.String,
   assetId: Schema.String,
@@ -113,6 +132,7 @@ export const Clip = Schema.Struct({
   flipX: Schema.Boolean,
   flipY: Schema.Boolean,
   keyframes: Schema.Array(Keyframe).check(ascendingOffsets),
+  transition: Schema.optionalKey(Schema.NullOr(Transition)),
 })
 export type Clip = typeof Clip.Type
 

@@ -22,6 +22,7 @@ export const useTimelinePicture = (input: {
   drawnClips: SharedValue<PlacedClip[]>
   thumbnails: ReturnType<typeof useThumbnails>
   selectedIndex: number
+  selectedCutIndex: number
   reorder: ReturnType<typeof useClipReorder>['reorder']
   reversing: ReturnType<typeof useReverseProgress>
   overlay: ReturnType<typeof useOverlayLane>
@@ -39,6 +40,7 @@ export const useTimelinePicture = (input: {
   const drawnClips = input.drawnClips
   const thumbnails = input.thumbnails
   const selectedIndex = input.selectedIndex
+  const selectedCutIndex = input.selectedCutIndex
   const reorder = input.reorder
   const reversing = input.reversing
   const markersUs = input.markersUs
@@ -70,6 +72,7 @@ export const useTimelinePicture = (input: {
       clips: placed,
       thumbnails,
       selectedIndex,
+      selectedCutIndex,
       trim: {
         index: grab.index,
         edge: grab.edge,
@@ -94,6 +97,7 @@ export const useTimelinePicture = (input: {
   }, [
     thumbnails,
     selectedIndex,
+    selectedCutIndex,
     selectedOverlayIndex,
     selectedAudioIndex,
     selectedTextIndex,

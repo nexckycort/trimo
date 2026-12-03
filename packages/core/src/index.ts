@@ -31,6 +31,8 @@ export {
   TextOverlay,
   TextStroke,
   Transform,
+  Transition,
+  TransitionKind,
 } from './project.ts'
 export {
   type DecodedProject,
@@ -58,6 +60,7 @@ export {
   insertClips,
   layoutClips,
   MIN_CLIP_US,
+  MIN_TRANSITION_US,
   moveClip,
   type PlacedClip,
   projectDurationUs,
@@ -66,8 +69,19 @@ export {
   splitClip,
   trimClip,
   type TrimEdge,
+  transitionDurationUs,
   trimRangeUs,
 } from './timeline.ts'
+export {
+  canTransition,
+  DEFAULT_TRANSITION_US,
+  effectiveTransitionUs,
+  MAX_TRANSITION_US,
+  maxTransitionUs,
+  setTransition,
+  setTransitionForAll,
+  TRANSITION_KINDS,
+} from './transitions.ts'
 export {
   canReverse,
   duplicateClip,
@@ -245,6 +259,7 @@ export {
   type EngineSegment,
   type EngineText,
   type EngineTimeline,
+  type EngineTransition,
   toEngineTimeline,
 } from './engine.ts'
 export {

@@ -32,6 +32,7 @@ struct TimelineSegment: Decodable, Equatable {
   let crop: TimelineCrop
   let flipX: Bool
   let flipY: Bool
+  let transition: TimelineTransition?
 }
 
 struct TimelineText: Decodable, Equatable {
@@ -79,7 +80,10 @@ struct Timeline: Decodable, Equatable {
 }
 
 struct VideoPlacement {
+  let trackID: CMPersistentTrackID
   let time: CMTime
+  let end: CMTime
+  let transition: TimelineTransition?
   let naturalSize: CGSize
   let preferredTransform: CGAffineTransform
   let filter: String?
@@ -92,7 +96,7 @@ struct BuiltTimeline {
   static let maxPreviewLongSide: CGFloat = 1280
 
   let composition: AVComposition
-  let videoTrack: AVCompositionTrack?
+  let hasVideo: Bool
   let placements: [VideoPlacement]
   let canvasSize: CGSize
   let frameDuration: CMTime
@@ -111,13 +115,13 @@ struct BuiltTimeline {
 
   func videoComposition(renderSize: CGSize) -> AVVideoComposition? {
     let duration = composition.duration
-    guard let videoTrack, duration > .zero else { return nil }
+    guard hasVideo, duration > .zero else { return nil }
 
     let textLayers = TextOverlays.render(texts, into: renderSize)
     let overlayLayers = overlays.map { $0.layer(in: renderSize) }
     let videoLayers = placements.map { placement in
       VideoLayer(
-        trackID: videoTrack.trackID,
+        trackID: placement.trackID,
         upright: Self.uprightTransform(naturalSize: placement.naturalSize, preferredTransform: placement.preferredTransform),
         size: CGRect(origin: .zero, size: placement.naturalSize).applying(placement.preferredTransform).size,
         filter: VideoFilters.make(placement.filter),
@@ -127,7 +131,7 @@ struct BuiltTimeline {
       )
     }
     let backdrop = Backdrop(background, canvas: renderSize)
-    let boundaries: [CMTime] = [.zero, duration] + placements.map(\.time)
+    let boundaries: [CMTime] = [.zero, duration] + placements.flatMap { [$0.time, $0.end] }
       + overlays.flatMap { [$0.timeRange.start, $0.timeRange.end] }
     let cuts = boundaries
       .filter { $0 >= CMTime.zero && $0 <= duration }
@@ -138,11 +142,23 @@ struct BuiltTimeline {
         }
       }
     let instructions = zip(cuts, cuts.dropFirst()).map { start, end in
-      FrameInstruction(
+      let active = placements.indices.filter { placements[$0].time <= start && start < placements[$0].end }
+      let transition = active.count == 2
+        ? placements[active[0]].transition.map { leading in
+          TransitionLayer(
+            outgoing: videoLayers[active[0]],
+            incoming: videoLayers[active[1]],
+            kind: leading.kind,
+            window: CMTimeRange(start: placements[active[1]].time, end: placements[active[0]].end)
+          )
+        }
+        : nil
+      return FrameInstruction(
         timeRange: CMTimeRange(start: start, end: end),
         canvas: renderSize,
         backdrop: backdrop,
-        layer: placements.lastIndex { $0.time <= start }.map { videoLayers[$0] },
+        layer: (active.last ?? placements.lastIndex { $0.time <= start }).map { videoLayers[$0] },
+        transition: transition,
         overlays: overlayLayers,
         texts: textLayers
       )
@@ -208,18 +224,25 @@ final class TimelineCompositionBuilder {
     stills = stills.filter { usedUris.contains($0.key) }
 
     let composition = AVMutableComposition()
-    guard
-      let videoTrack = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
-      let audioTrack = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
-    else {
-      throw TimelineCompositionError.cannotCreateTrack
+    let segments = timeline.segments.sorted { $0.startUs < $1.startUs }
+    let laneCount = segments.hasTransitions ? 2 : 1
+    let lanes = try (0..<laneCount).map { _ in
+      guard
+        let video = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
+        let audio = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+      else {
+        throw TimelineCompositionError.cannotCreateTrack
+      }
+      return (video: video, audio: audio)
     }
 
     var placements: [VideoPlacement] = []
     let canvasSize = CGSize(width: evenDimension(timeline.canvas.width), height: evenDimension(timeline.canvas.height))
 
-    for segment in timeline.segments.sorted(by: { $0.startUs < $1.startUs }) {
+    for (index, segment) in segments.enumerated() {
       try Task.checkCancellation()
+      let videoTrack = lanes[index % laneCount].video
+      let audioTrack = lanes[index % laneCount].audio
       let start = cmTime(us: segment.startUs)
       let sourceDuration = cmTime(us: max(segment.outUs - segment.inUs, 0))
       let duration = ClipSpeed.scaled(sourceDuration, speed: segment.speed)
@@ -232,7 +255,10 @@ final class TimelineCompositionBuilder {
         Self.pad(audioTrack, to: end)
         if let image = await still(for: segment.uri, longSide: max(canvasSize.width, canvasSize.height)) {
           placements.append(VideoPlacement(
+            trackID: videoTrack.trackID,
             time: start,
+            end: end,
+            transition: segment.transition,
             naturalSize: image.extent.size,
             preferredTransform: .identity,
             filter: segment.filter,
@@ -263,7 +289,10 @@ final class TimelineCompositionBuilder {
         try videoTrack.insertTimeRange(range, of: sourceVideo, at: start)
         ClipSpeed.scale(videoTrack, inserted: range.duration, at: start, speed: segment.speed)
         placements.append(VideoPlacement(
+          trackID: videoTrack.trackID,
           time: start,
+          end: end,
+          transition: segment.transition,
           naturalSize: naturalSize,
           preferredTransform: preferredTransform,
           filter: segment.filter,
@@ -283,10 +312,15 @@ final class TimelineCompositionBuilder {
       }
     }
 
-    let mainAudio = audioTrack.segments.allSatisfy(\.isEmpty) ? nil : audioTrack
-    if mainAudio == nil {
-      composition.removeTrack(audioTrack)
+    let mainAudio = lanes.indices.compactMap { lane -> (AVCompositionTrack, [Int])? in
+      let track = lanes[lane].audio
+      if track.segments.allSatisfy(\.isEmpty) {
+        composition.removeTrack(track)
+        return nil
+      }
+      return (track as AVCompositionTrack, segments.indices.filter { $0 % laneCount == lane })
     }
+    let videoTracks = lanes.map(\.video).filter { !$0.segments.isEmpty }
     let builtOverlays = try await buildOverlays(
       timeline.overlays,
       in: composition,
@@ -294,7 +328,7 @@ final class TimelineCompositionBuilder {
     )
     let audioMix = try await AudioMix.build(
       main: mainAudio,
-      segments: timeline.segments,
+      segments: segments,
       clips: timeline.audio,
       extra: builtOverlays.audio,
       in: composition
@@ -302,7 +336,7 @@ final class TimelineCompositionBuilder {
 
     return BuiltTimeline(
       composition: composition,
-      videoTrack: videoTrack.segments.isEmpty ? nil : videoTrack,
+      hasVideo: !videoTracks.isEmpty,
       placements: placements,
       canvasSize: canvasSize,
       frameDuration: Self.frameDuration(fps: timeline.canvas.fps),
