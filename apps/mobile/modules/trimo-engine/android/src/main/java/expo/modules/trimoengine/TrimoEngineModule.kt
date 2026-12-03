@@ -42,10 +42,16 @@ class TrimoEngineModule : Module() {
     }
   }
 
+  private val captions = lazy {
+    CaptionTranscriber(context.applicationContext) { progress ->
+      sendEvent("onCaptionProgress", mapOf("progress" to progress))
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("TrimoEngine")
 
-    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress")
+    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCaptionProgress")
 
     AsyncFunction("generateThumbnails") { uri: String, timesUs: List<Double>, maxSize: Int, promise: Promise ->
       val generator = thumbnails
@@ -103,7 +109,28 @@ class TrimoEngineModule : Module() {
       if (exporter.isInitialized()) exporter.value.cancel()
     }.runOnQueue(Queues.MAIN)
 
+    AsyncFunction("requestSpeechPermission") { promise: Promise ->
+      captions.value.requestPermission(appContext.permissions, promise)
+    }
+
+    AsyncFunction("getSpeechLocales") { promise: Promise ->
+      captions.value.locales(promise)
+    }
+
+    AsyncFunction("downloadSpeechLocale") { locale: String ->
+      captions.value.download(locale)
+    }
+
+    AsyncFunction("transcribe") { sources: List<CaptionSource>, locale: String, promise: Promise ->
+      captions.value.transcribe(sources, locale, promise)
+    }
+
+    AsyncFunction("cancelTranscription") {
+      if (captions.isInitialized()) captions.value.cancel()
+    }
+
     OnDestroy {
+      if (captions.isInitialized()) captions.value.release()
       if (exporter.isInitialized()) exporter.value.release()
       if (proxies.isInitialized()) proxies.value.release()
       if (reverser.isInitialized()) reverser.value.release()

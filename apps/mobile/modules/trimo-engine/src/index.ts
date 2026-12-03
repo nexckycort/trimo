@@ -2,6 +2,9 @@ import { NativeModule, requireNativeModule, requireNativeView } from 'expo'
 import type { ComponentType } from 'react'
 import type {
   BeatProgressEvent,
+  CaptionProgressEvent,
+  CaptionSegment,
+  CaptionSource,
   ExportProgressEvent,
   ExportVideoOptions,
   ExportVideoResult,
@@ -9,6 +12,7 @@ import type {
   ProxyProgressEvent,
   VideoProbe,
   ReverseProgressEvent,
+  SpeechLocales,
 } from './trimo-engine.types'
 
 type TrimoEngineEvents = {
@@ -16,6 +20,7 @@ type TrimoEngineEvents = {
   onExportProgress: (event: ExportProgressEvent) => void
   onBeatProgress: (event: BeatProgressEvent) => void
   onReverseProgress: (event: ReverseProgressEvent) => void
+  onCaptionProgress: (event: CaptionProgressEvent) => void
 }
 
 declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
@@ -46,6 +51,14 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
     options: ExportVideoOptions
   ): Promise<ExportVideoResult>
   cancelExport(): Promise<void>
+  requestSpeechPermission(): Promise<boolean>
+  getSpeechLocales(): Promise<SpeechLocales>
+  downloadSpeechLocale(locale: string): Promise<void>
+  transcribe(
+    sources: CaptionSource[],
+    locale: string
+  ): Promise<CaptionSegment[]>
+  cancelTranscription(): Promise<void>
 }
 
 export const EXPORT_CANCELLED = 'ERR_EXPORT_CANCELLED'
@@ -57,6 +70,9 @@ export const PreviewView: ComponentType<PreviewViewProps> =
 
 export type {
   BeatProgressEvent,
+  CaptionProgressEvent,
+  CaptionSegment,
+  CaptionSource,
   ExportProgressEvent,
   ExportVideoOptions,
   ExportVideoResult,
@@ -64,6 +80,7 @@ export type {
   PreviewViewRef,
   ProxyProgressEvent,
   ReverseProgressEvent,
+  SpeechLocales,
   TimeUpdateEvent,
   VideoProbe,
 } from './trimo-engine.types'
