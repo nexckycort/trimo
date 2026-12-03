@@ -14,7 +14,7 @@ data class EngineAdjust(
   val isColorNeutral: Boolean
     get() = brightness == 0f && contrast == 0f && saturation == 0f && temperature == 0f && tint == 0f
 
-  // Column-major like RgbMatrix; mirrors LookMath.colorMatrix in the iOS engine.
+  // Column-major like RgbMatrix; mirrors TimelineAdjust.colorMatrix in Look.swift.
   fun colorMatrix(): FloatArray {
     val offset = brightness * 0.25f
     val gain = 1 + contrast * 0.5f
@@ -73,7 +73,6 @@ data class EngineLook(
   val lut: EngineLut?,
   val chroma: EngineChroma?,
   val mask: EngineMask?,
-  val blend: String,
 ) {
   val needsShader: Boolean
     get() = lut != null || chroma != null || mask != null || adjust.vignette != 0f
@@ -97,7 +96,6 @@ data class EngineLook(
           EngineMask(it, mask.getDouble("feather").toFloat(), mask.getBoolean("invert"))
         }
       },
-      blend = json.optString("blend", "normal"),
     )
   }
 }

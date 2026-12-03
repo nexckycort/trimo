@@ -1,6 +1,5 @@
 import simd
 
-// Signed distances in units of the layer's short side, the same as the Android look shader.
 enum LookMasks {
   static func distance(_ shape: String, _ q: SIMD2<Double>, halfExtent: SIMD2<Double>) -> Double {
     switch shape {

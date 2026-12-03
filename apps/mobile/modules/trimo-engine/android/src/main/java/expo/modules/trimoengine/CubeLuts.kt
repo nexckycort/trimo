@@ -14,7 +14,6 @@ object CubeLuts {
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?) = size > CACHED
   }
 
-  // A N x N² bitmap laid out like SingleColorLut: x is blue, y is green within the red plane.
   @Synchronized
   fun bitmap(uri: String): Bitmap? = cache[uri] ?: load(uri)?.also { cache[uri] = it }
 
