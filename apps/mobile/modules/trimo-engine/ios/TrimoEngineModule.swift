@@ -20,6 +20,10 @@ public final class TrimoEngineModule: Module {
       try await AudioProbe.durationUs(uri: uri)
     }
 
+    AsyncFunction("probeVideo") { (uri: String) async throws -> [String: Double] in
+      try await VideoProbe.probe(uri: uri)
+    }
+
     AsyncFunction("createProxy") { [weak self] (uri: String, assetId: String) async throws -> String in
       do {
         return try await ProxyGenerator.create(uri: uri, assetId: assetId) { progress in
@@ -92,6 +96,12 @@ public final class TrimoEngineModule: Module {
 final class ThumbnailFailedException: GenericException<String> {
   override var reason: String {
     "Could not generate thumbnails for '\(param)'"
+  }
+}
+
+final class VideoProbeException: GenericException<String> {
+  override var reason: String {
+    "'\(param)' has no video track"
   }
 }
 

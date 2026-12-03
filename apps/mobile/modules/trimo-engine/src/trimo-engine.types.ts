@@ -17,6 +17,8 @@ export type ExportVideoOptions = {
 
 export type ExportVideoResult = { uri: string; fileUri: string }
 
+export type VideoProbe = { durationUs: number; width: number; height: number }
+
 export type PreviewViewRef = {
   play: () => Promise<void>
   pause: () => Promise<void>
