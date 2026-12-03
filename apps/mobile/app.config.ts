@@ -1,5 +1,9 @@
 import type { ExpoConfig } from 'expo/config'
-import { type ConfigPlugin, withGradleProperties } from 'expo/config-plugins'
+import {
+  type ConfigPlugin,
+  withGradleProperties,
+  withProjectBuildGradle,
+} from 'expo/config-plugins'
 
 const EAS_PROJECT_ID = '48bdcb9d-724c-4415-8b45-d8bd20d91fbc'
 
@@ -78,7 +82,29 @@ const withReleaseGradle: ConfigPlugin = (expoConfig) =>
     return gradle
   })
 
-export default withReleaseGradle({
-  ...config,
-  version: process.env.MOBILE_VERSION ?? config.version,
-})
+const CMAKE_JOB_POOLS = `
+subprojects { project ->
+  project.plugins.withId('com.android.library') {
+    def jobs = System.getProperty('trimo.cmakeJobs')
+    if (jobs) project.android.defaultConfig.externalNativeBuild.cmake.arguments(
+      "-DCMAKE_JOB_POOLS=compile=\${jobs};link=1",
+      '-DCMAKE_JOB_POOL_COMPILE=compile',
+      '-DCMAKE_JOB_POOL_LINK=link'
+    )
+  }
+}
+`
+
+const withCmakeJobPools: ConfigPlugin = (expoConfig) =>
+  withProjectBuildGradle(expoConfig, (gradle) => {
+    if (!gradle.modResults.contents.includes('trimo.cmakeJobs'))
+      gradle.modResults.contents += CMAKE_JOB_POOLS
+    return gradle
+  })
+
+export default withCmakeJobPools(
+  withReleaseGradle({
+    ...config,
+    version: process.env.MOBILE_VERSION ?? config.version,
+  })
+)
