@@ -55,6 +55,12 @@ const tick = () => {
   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
 }
 
+// React Compiler hoists capture-free arrows out of worklets into plain JS functions.
+const isLaneDragging = (lane: { isDragging: () => boolean }) => {
+  'worklet'
+  return lane.isDragging()
+}
+
 type TimelineProps = {
   project: Project
   playback: Playback
@@ -178,7 +184,7 @@ export function Timeline({
     },
     onActivate: () => {
       if (playback.playing.get()) scheduleOnRN(playback.pause)
-      if (lanes.some((lane) => lane.isDragging())) return
+      if (lanes.some(isLaneDragging)) return
       cancelAnimation(playheadUs)
       scheduleOnRN(playback.setScrubbing, true)
       const edge = grabbedEdge.get()
@@ -197,7 +203,7 @@ export function Timeline({
       panStartUs.set(playheadUs.get())
     },
     onUpdate: (event) => {
-      const dragging = lanes.find((lane) => lane.isDragging())
+      const dragging = lanes.find(isLaneDragging)
       if (dragging) {
         dragging.update(event.translationX)
         return
@@ -232,7 +238,7 @@ export function Timeline({
       )
     },
     onDeactivate: (event) => {
-      const dragging = lanes.find((lane) => lane.isDragging())
+      const dragging = lanes.find(isLaneDragging)
       if (dragging) {
         dragging.release()
         return
