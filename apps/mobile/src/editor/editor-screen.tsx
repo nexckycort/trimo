@@ -1,8 +1,10 @@
 import {
   deleteClip,
   insertClips,
+  moveAudioClip,
   projectDurationUs,
   splitClip,
+  trimAudioClip,
   trimClip,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
@@ -16,6 +18,8 @@ import type { PreviewViewRef } from 'trimo-engine'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { pickMedia } from '@/lib/media-import'
+import { AudioButton } from './audio/audio-button'
+import { SelectionPanel } from './audio/selection-panel'
 import { useEditor, useProject } from './editor-store'
 import { EditorToolbar, ToolbarButton } from './editor-toolbar'
 import { Preview } from './preview'
@@ -84,7 +88,14 @@ export function EditorScreen() {
         </Pressable>
       </View>
 
-      <Preview project={project} previewRef={previewRef} playback={playback} />
+      <View style={styles.stage}>
+        <Preview
+          project={project}
+          previewRef={previewRef}
+          playback={playback}
+        />
+        <SelectionPanel />
+      </View>
 
       <View style={styles.transport}>
         <Timecode playheadUs={playback.playheadUs} durationUs={durationUs} />
@@ -152,6 +163,16 @@ export function EditorScreen() {
         onTrim={(clipId, edge, deltaUs) =>
           editor.edit((current) => trimClip(current, clipId, edge, deltaUs))
         }
+        selectedAudioClipId={editor.selectedAudioClipId}
+        onSelectAudio={editor.selectAudio}
+        onMoveAudio={(audioClipId, startUs) =>
+          editor.edit((current) => moveAudioClip(current, audioClipId, startUs))
+        }
+        onTrimAudio={(audioClipId, edge, deltaUs) =>
+          editor.edit((current) =>
+            trimAudioClip(current, audioClipId, edge, deltaUs)
+          )
+        }
       />
 
       <EditorToolbar>
@@ -187,6 +208,10 @@ export function EditorScreen() {
           symbol={{ ios: 'plus', android: 'add', web: 'add' }}
           onPress={addMedia}
         />
+        <AudioButton
+          playheadUs={playback.playheadUs}
+          disabled={durationUs === 0}
+        />
       </EditorToolbar>
     </SafeAreaView>
   )
@@ -194,6 +219,7 @@ export function EditorScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
+  stage: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

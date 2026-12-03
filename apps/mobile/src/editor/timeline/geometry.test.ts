@@ -1,11 +1,18 @@
 import { describe, expect, test } from 'bun:test'
 import { formatTimecode, layoutClips } from '@trimo/core'
 import {
+  AUDIO_TOP,
+  audioEndUs,
+  audioStartUs,
   appliedTrimDeltaUs,
   formatTimecodeWorklet,
   HANDLE_WIDTH,
+  hitAudioClip,
   hitTrimHandle,
+  IDLE_AUDIO_DRAG,
+  isInAudioLane,
   pxToUs,
+  TRACK_TOP,
   trimShiftUs,
   usToPx,
 } from './geometry'
@@ -78,5 +85,57 @@ describe('live trim', () => {
     expect(appliedTrimDeltaUs(grab, clips, 300_000)).toBe(300_000)
     expect(appliedTrimDeltaUs({ ...grab, baseUs: 0 }, clips, 300_000)).toBe(0)
     expect(appliedTrimDeltaUs({ ...grab, clipId: 'c' }, clips, 300_000)).toBe(0)
+  })
+})
+
+describe('audio lane', () => {
+  const music = {
+    id: 'm',
+    assetId: 'song',
+    startUs: 1_000_000,
+    inUs: 500_000,
+    outUs: 2_500_000,
+    volume: 1,
+  }
+  const drag = {
+    clipId: 'm',
+    mode: 'move' as const,
+    deltaUs: 300_000,
+    baseStartUs: 1_000_000,
+    baseInUs: 500_000,
+    baseOutUs: 2_500_000,
+  }
+
+  test('touches below the main track land in the audio lane', () => {
+    expect(isInAudioLane(AUDIO_TOP)).toBe(true)
+    expect(isInAudioLane(TRACK_TOP)).toBe(false)
+  })
+
+  test('a touch on the body moves the clip and near an edge trims it', () => {
+    expect(hitAudioClip(200, 100, 300)).toBe('move')
+    expect(hitAudioClip(100 - HANDLE_WIDTH / 2, 100, 300)).toBe('start')
+    expect(hitAudioClip(300 + HANDLE_WIDTH / 2, 100, 300)).toBe('end')
+    expect(hitAudioClip(20, 100, 300)).toBeNull()
+  })
+
+  test('moving shifts both edges and trimming only one', () => {
+    expect([audioStartUs(music, drag), audioEndUs(music, drag)]).toEqual([
+      1_300_000, 3_300_000,
+    ])
+    const start = { ...drag, mode: 'start' as const }
+    expect([audioStartUs(music, start), audioEndUs(music, start)]).toEqual([
+      1_300_000, 3_000_000,
+    ])
+    const end = { ...drag, mode: 'end' as const }
+    expect([audioStartUs(music, end), audioEndUs(music, end)]).toEqual([
+      1_000_000, 3_300_000,
+    ])
+  })
+
+  test('the drag applies only until the clip changes', () => {
+    const moved = { ...music, startUs: 1_300_000 }
+
+    expect(audioStartUs(moved, drag)).toBe(1_300_000)
+    expect(audioStartUs(music, IDLE_AUDIO_DRAG)).toBe(1_000_000)
   })
 })
