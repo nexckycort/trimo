@@ -17,6 +17,7 @@ Trimo is a free, open-source video editor for iOS and Android. The one product r
 - During playback the playhead is a linear `withTiming` on the UI thread; native time events only correct drift.
 - Video frames never cross into JS. JS sends the engine a declarative timeline (`toEngineTimeline` in `core`) plus `play`/`pause`/`seek`; the native side owns decoding, composition and rendering.
 - A function called from a worklet needs the `'worklet'` directive and lives in the app (`src/editor/timeline/geometry.ts`), not in `core`.
+- A worklet captures its closure when it is defined, so a helper it calls must be declared above it (or imported). A `const` helper declared below is `undefined` on the UI thread and crashes the app.
 - No allocation per frame in worklets or native time loops: create Skia paints once (`useTimelinePaints`).
 - Preview and scrubbing play proxies ([ADR 3](docs/adr/0003-proxy-media.md)); export reads originals.
 - Judge performance only on a release build on a low-end Android device.
