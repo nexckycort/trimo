@@ -5,6 +5,7 @@ import {
   splitClip,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
+import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
@@ -119,11 +120,12 @@ export function EditorScreen() {
           label='Split'
           symbol={{ ios: 'scissors', android: 'content_cut', web: 'content_cut' }}
           disabled={durationUs === 0}
-          onPress={() =>
+          onPress={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
             editor.edit((current) =>
               splitClip(current, playback.playheadUs.value, randomUUID())
             )
-          }
+          }}
         />
         <ToolbarButton
           label='Delete'
@@ -132,6 +134,7 @@ export function EditorScreen() {
           onPress={() => {
             const clipId = editor.selectedClipId
             if (!clipId) return
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
             editor.edit((current) => deleteClip(current, clipId))
             editor.select(null)
           }}

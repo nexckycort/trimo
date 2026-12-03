@@ -47,6 +47,7 @@ export function ProjectsScreen() {
       <Pressable
         accessibilityRole='button'
         onPress={newProject}
+        android_ripple={{ color: Colors.onPrimary }}
         style={styles.newButton}
       >
         <Text style={styles.newButtonText}>New project</Text>
@@ -64,6 +65,7 @@ export function ProjectsScreen() {
             onPress={() =>
               router.push({ pathname: '/editor/[id]', params: { id: item.id } })
             }
+            android_ripple={{ color: Colors.border }}
             style={styles.row}
           >
             <Text style={styles.rowTitle}>{item.name}</Text>

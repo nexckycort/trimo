@@ -24,6 +24,7 @@ export function ToolbarButton({
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
+      android_ripple={RIPPLE}
       style={styles.button}
     >
       <SymbolView name={symbol} size={22} tintColor={color} />
@@ -31,6 +32,8 @@ export function ToolbarButton({
     </Pressable>
   )
 }
+
+const RIPPLE = { color: Colors.border, borderless: true, radius: 36 }
 
 const styles = StyleSheet.create({
   bar: {
