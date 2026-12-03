@@ -51,7 +51,7 @@ final class CaptionTranscriber {
     task?.cancel()
   }
 
-  static func requestPermission() async -> Bool {
+  nonisolated static func requestPermission() async -> Bool {
     if SFSpeechRecognizer.authorizationStatus() == .authorized { return true }
     return await withCheckedContinuation { continuation in
       SFSpeechRecognizer.requestAuthorization { status in
@@ -60,7 +60,7 @@ final class CaptionTranscriber {
     }
   }
 
-  static func locales() async -> [String: Any] {
+  nonisolated static func locales() async -> [String: Any] {
     #if compiler(>=6.2)
     if #available(iOS 26.0, *), let locales = await ModernTranscriber.locales() {
       return ["available": true, "installed": locales.installed, "downloadable": locales.downloadable]
@@ -73,7 +73,7 @@ final class CaptionTranscriber {
     return ["available": !onDevice.isEmpty, "installed": onDevice, "downloadable": [String]()]
   }
 
-  static func download(locale: String) async throws {
+  nonisolated static func download(locale: String) async throws {
     #if compiler(>=6.2)
     if #available(iOS 26.0, *) {
       try await ModernTranscriber.download(locale: Locale(identifier: locale))
@@ -81,7 +81,7 @@ final class CaptionTranscriber {
     #endif
   }
 
-  private static func run(
+  nonisolated private static func run(
     sources: [CaptionSource],
     locale: Locale,
     onProgress: @escaping @Sendable (Double) -> Void
@@ -111,7 +111,7 @@ final class CaptionTranscriber {
     return segments
   }
 
-  private static func recognize(
+  nonisolated private static func recognize(
     _ chunk: SpeechChunk,
     with recognizer: SFSpeechRecognizer,
     offsetUs: Double
@@ -156,14 +156,14 @@ final class CaptionTranscriber {
     )
   }
 
-  private static func isNoSpeech(_ error: Error) -> Bool {
+  nonisolated private static func isNoSpeech(_ error: Error) -> Bool {
     let error = error as NSError
     return error.domain == "kAFAssistantErrorDomain" && error.code == 1110
   }
-
-  // On-device SFSpeech requests stop listening after about a minute of audio.
-  private static let maxChunkSeconds = 50.0
 }
+
+// On-device SFSpeech requests stop listening after about a minute of audio.
+private let maxChunkSeconds = 50.0
 
 private final class RecognitionSession: @unchecked Sendable {
   private let lock = NSLock()

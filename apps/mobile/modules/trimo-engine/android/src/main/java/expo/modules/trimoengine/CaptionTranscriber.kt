@@ -37,10 +37,6 @@ class CaptionSource : Record {
   @Field val offsetUs: Double = 0.0
 }
 
-private class CaptionFailure(val code: String, message: String) : Exception(message)
-
-private class Recognized(val text: String, val words: List<Pair<String, Long>>)
-
 class CaptionTranscriber(
   private val context: Context,
   private val onProgress: (progress: Double) -> Unit,
@@ -237,8 +233,8 @@ class CaptionTranscriber(
 
     override fun onEndOfSegmentedSession() = finish()
 
-    override fun onResults(results: Bundle) {
-      collect(results)
+    override fun onResults(bundle: Bundle) {
+      collect(bundle)
       finish()
     }
 
@@ -285,6 +281,10 @@ class CaptionTranscriber(
     override fun onPartialResults(partialResults: Bundle?) {}
     override fun onEvent(eventType: Int, params: Bundle?) {}
   }
+
+  private class CaptionFailure(val code: String, message: String) : Exception(message)
+
+  private class Recognized(val text: String, val words: List<Pair<String, Long>>)
 
   private companion object {
     const val LAST_WORD_US = 600_000L
