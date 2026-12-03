@@ -156,6 +156,19 @@ jobs:
             await github.rest.git.createRef({ ...context.repo, ref: `refs/tags/${process.env.TAG}`, sha: context.sha })
             await core.summary.addRaw(`- ${process.env.TAG} published as an OTA\n`).write()
 
+      # Tagged now, while the commit is main's tip: once main moves on, GitHub wants workflows=write
+      # (which GITHUB_TOKEN can't have) to tag a commit whose workflow files differ from main's.
+      # Before the EAS build, so a failed tag starts nothing; a build that later fails leaves its version unused.
+      - name: Tag the build
+        if: steps.decide.outputs.kind == 'build'
+        uses: actions/github-script@v8
+        env:
+          TAG: mobile/v${{ steps.version.outputs.build }}
+        with:
+          script: |
+            await github.rest.git.createRef({ ...context.repo, ref: `refs/tags/${process.env.TAG}`, sha: context.sha })
+            await core.summary.addRaw(`- ${process.env.TAG} tagged\n`).write()
+
       # EAS builders see only the profile's env, so the version travels in eas.json.
       - id: build
         name: Start the Play build
