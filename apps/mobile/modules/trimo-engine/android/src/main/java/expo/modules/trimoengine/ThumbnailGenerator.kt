@@ -38,17 +38,18 @@ class ThumbnailGenerator(private val context: Context) {
     try {
       setDataSource(retriever, uri)
       val (w, h) = videoTargetSize(retriever, size)
-      timesUs.forEachIndexed { i, timeUs ->
-        val file = files[i]
-        if (file.exists()) return@forEachIndexed
-        val frame = frameAt(retriever, timeUs, w, h)
-          ?: throw IllegalStateException("No frame at $timeUs us for $uri")
-        writeJpeg(frame, file)
+      files.zip(timesUs).fold(null as File?) { previous, (file, timeUs) ->
+        if (!file.exists()) {
+          val frame = frameAt(retriever, timeUs, w, h, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            ?: frameAt(retriever, timeUs, w, h, MediaMetadataRetriever.OPTION_PREVIOUS_SYNC)
+          if (frame != null) writeJpeg(frame, file) else previous?.copyTo(file)
+        }
+        file.takeIf { it.exists() } ?: previous
       }
     } finally {
       retriever.release()
     }
-    return files.map { Uri.fromFile(it).toString() }
+    return files.filter { it.exists() }.map { Uri.fromFile(it).toString() }
   }
 
   private fun setDataSource(retriever: MediaMetadataRetriever, uri: Uri) {
@@ -67,8 +68,7 @@ class ThumbnailGenerator(private val context: Context) {
     return scaleToFit(w, h, size)
   }
 
-  private fun frameAt(retriever: MediaMetadataRetriever, timeUs: Long, w: Int, h: Int): Bitmap? {
-    val option = MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+  private fun frameAt(retriever: MediaMetadataRetriever, timeUs: Long, w: Int, h: Int, option: Int): Bitmap? {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
       return retriever.getScaledFrameAtTime(timeUs, option, w, h)
     }

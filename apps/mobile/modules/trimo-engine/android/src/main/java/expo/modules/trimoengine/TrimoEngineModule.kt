@@ -1,14 +1,28 @@
 package expo.modules.trimoengine
 
+import android.os.Process
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 class TrimoEngineModule : Module() {
   private val context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+
+  private val thumbnails by lazy { ThumbnailGenerator(context.applicationContext) }
+
+  private val thumbnailQueue = lazy<ExecutorService> {
+    Executors.newSingleThreadExecutor { task ->
+      Thread({
+        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+        task.run()
+      }, "TrimoThumbnails")
+    }
+  }
 
   private val proxies = lazy {
     ProxyGenerator(context.applicationContext) { assetId, progress ->
@@ -21,8 +35,13 @@ class TrimoEngineModule : Module() {
 
     Events("onProxyProgress")
 
-    AsyncFunction("generateThumbnails") { uri: String, timesUs: List<Double>, maxSize: Int ->
-      ThumbnailGenerator(context).generate(uri, timesUs, maxSize)
+    AsyncFunction("generateThumbnails") { uri: String, timesUs: List<Double>, maxSize: Int, promise: Promise ->
+      val generator = thumbnails
+      thumbnailQueue.value.execute {
+        runCatching { generator.generate(uri, timesUs, maxSize) }
+          .onSuccess { promise.resolve(it) }
+          .onFailure { promise.reject("ERR_THUMBNAILS", it.message, it) }
+      }
     }
 
     AsyncFunction("createProxy") { uri: String, assetId: String, promise: Promise ->
@@ -31,6 +50,7 @@ class TrimoEngineModule : Module() {
 
     OnDestroy {
       if (proxies.isInitialized()) proxies.value.release()
+      if (thumbnailQueue.isInitialized()) thumbnailQueue.value.shutdownNow()
     }
 
     View(TrimoPreviewView::class) {
