@@ -91,7 +91,7 @@ export const exportFrameRates = (project: Project, maxSourceFps: number) =>
       ...(maxSourceFps >= HIGH_FRAME_RATE_SOURCE ? [60] : []),
       project.canvas.fps,
     ]),
-  ].toSorted((a, b) => a - b)
+  ].sort((a, b) => a - b)
 
 export const defaultExportSettings = (project: Project): ExportSettings => ({
   resolution: defaultExportResolution(exportResolutions(project)),

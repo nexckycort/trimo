@@ -25,14 +25,5 @@ export default {
     'react/jsx-no-constructed-context-values': 'off',
     'react/no-array-index-key': 'off',
     'react/style-prop-object': ['warn', { allow: ['StatusBar'] }],
-    'eslint/no-restricted-properties': [
-      'error',
-      ...['toSorted', 'toReversed', 'toSpliced'].map((property) => ({
-        property,
-        message: "Hermes doesn't implement it.",
-      })),
-    ],
-    'unicorn/no-array-sort': 'off',
-    'unicorn/no-array-reverse': 'off',
   },
 }
