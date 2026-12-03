@@ -1,0 +1,206 @@
+import AVFoundation
+import CoreGraphics
+
+struct TimelineCanvas: Decodable, Equatable {
+  let width: Double
+  let height: Double
+  let fps: Double
+}
+
+enum TimelineSegmentKind: String, Decodable {
+  case video
+  case image
+}
+
+struct TimelineSegment: Decodable, Equatable {
+  let clipId: String
+  let uri: String
+  let kind: TimelineSegmentKind
+  let startUs: Double
+  let inUs: Double
+  let outUs: Double
+}
+
+struct Timeline: Decodable, Equatable {
+  let durationUs: Double
+  let canvas: TimelineCanvas
+  let segments: [TimelineSegment]
+
+  static func decode(_ json: String) throws -> Timeline {
+    try JSONDecoder().decode(Timeline.self, from: Data(json.utf8))
+  }
+}
+
+struct BuiltTimeline {
+  let composition: AVComposition
+  let videoComposition: AVVideoComposition?
+}
+
+enum TimelineCompositionError: Error {
+  case cannotCreateTrack
+}
+
+func cmTime(us: Double) -> CMTime {
+  CMTime(value: CMTimeValue(us.rounded()), timescale: 1_000_000)
+}
+
+extension CMTime {
+  var microseconds: Double {
+    isNumeric ? seconds * 1_000_000 : 0
+  }
+}
+
+func resolveMediaURL(_ uri: String) -> URL {
+  if let url = URL(string: uri), url.scheme != nil {
+    return url
+  }
+  if uri.hasPrefix("file://") {
+    let path = String(uri.dropFirst("file://".count))
+    return URL(fileURLWithPath: path.removingPercentEncoding ?? path)
+  }
+  return URL(fileURLWithPath: uri)
+}
+
+@MainActor
+final class TimelineCompositionBuilder {
+  private var assets: [String: AVURLAsset] = [:]
+
+  func build(_ timeline: Timeline) async throws -> BuiltTimeline {
+    let usedUris = Set(timeline.segments.map(\.uri))
+    assets = assets.filter { usedUris.contains($0.key) }
+
+    let composition = AVMutableComposition()
+    guard
+      let videoTrack = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
+      let audioTrack = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+    else {
+      throw TimelineCompositionError.cannotCreateTrack
+    }
+
+    let renderSize = Self.renderSize(for: timeline.canvas)
+    var transforms: [(time: CMTime, transform: CGAffineTransform)] = []
+
+    for segment in timeline.segments.sorted(by: { $0.startUs < $1.startUs }) {
+      try Task.checkCancellation()
+      let start = cmTime(us: segment.startUs)
+      let duration = cmTime(us: max(segment.outUs - segment.inUs, 0))
+      guard duration > .zero else { continue }
+      let end = start + duration
+
+      switch segment.kind {
+      case .image:
+        // TODO: render stills through a custom AVVideoCompositing instead of leaving a black gap.
+        Self.pad(videoTrack, to: end)
+        Self.pad(audioTrack, to: end)
+
+      case .video:
+        let asset = asset(for: segment.uri)
+        guard let sourceVideo = try await asset.loadTracks(withMediaType: .video).first else {
+          Self.pad(videoTrack, to: end)
+          Self.pad(audioTrack, to: end)
+          continue
+        }
+        let (sourceRange, preferredTransform, naturalSize) = try await sourceVideo.load(
+          .timeRange, .preferredTransform, .naturalSize
+        )
+        let range = CMTimeRange(start: cmTime(us: segment.inUs), duration: duration).intersection(sourceRange)
+        guard range.duration > .zero else {
+          Self.pad(videoTrack, to: end)
+          Self.pad(audioTrack, to: end)
+          continue
+        }
+
+        Self.pad(videoTrack, to: start)
+        try videoTrack.insertTimeRange(range, of: sourceVideo, at: start)
+        transforms.append((
+          start,
+          Self.aspectFitTransform(naturalSize: naturalSize, preferredTransform: preferredTransform, into: renderSize)
+        ))
+
+        if let sourceAudio = try await asset.loadTracks(withMediaType: .audio).first {
+          let audioRange = try await range.intersection(sourceAudio.load(.timeRange))
+          if audioRange.duration > .zero {
+            let audioStart = start + (audioRange.start - range.start)
+            Self.pad(audioTrack, to: audioStart)
+            try audioTrack.insertTimeRange(audioRange, of: sourceAudio, at: audioStart)
+          }
+        }
+      }
+    }
+
+    if audioTrack.segments.allSatisfy(\.isEmpty) {
+      composition.removeTrack(audioTrack)
+    }
+
+    let duration = composition.duration
+    guard duration > .zero, !videoTrack.segments.isEmpty else {
+      return BuiltTimeline(composition: composition, videoComposition: nil)
+    }
+
+    let layerInstruction = AVMutableVideoCompositionLayerInstruction(assetTrack: videoTrack)
+    for entry in transforms {
+      layerInstruction.setTransform(entry.transform, at: entry.time)
+    }
+
+    let instruction = AVMutableVideoCompositionInstruction()
+    instruction.timeRange = CMTimeRange(start: .zero, duration: duration)
+    instruction.backgroundColor = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
+    instruction.layerInstructions = [layerInstruction]
+
+    let videoComposition = AVMutableVideoComposition()
+    videoComposition.renderSize = renderSize
+    videoComposition.frameDuration = Self.frameDuration(fps: timeline.canvas.fps)
+    videoComposition.instructions = [instruction]
+
+    return BuiltTimeline(composition: composition, videoComposition: videoComposition)
+  }
+
+  private func asset(for uri: String) -> AVURLAsset {
+    if let cached = assets[uri] {
+      return cached
+    }
+    let asset = AVURLAsset(
+      url: resolveMediaURL(uri),
+      options: [AVURLAssetPreferPreciseDurationAndTimingKey: true]
+    )
+    assets[uri] = asset
+    return asset
+  }
+
+  private static func pad(_ track: AVMutableCompositionTrack, to time: CMTime) {
+    let end = track.segments.last?.timeMapping.target.end ?? .zero
+    if time > end {
+      track.insertEmptyTimeRange(CMTimeRange(start: end, end: time))
+    }
+  }
+
+  private static func renderSize(for canvas: TimelineCanvas) -> CGSize {
+    let evenDimension = { (value: Double) in CGFloat(max(2, (value / 2).rounded() * 2)) }
+    return CGSize(width: evenDimension(canvas.width), height: evenDimension(canvas.height))
+  }
+
+  private static func frameDuration(fps: Double) -> CMTime {
+    guard fps.isFinite, fps > 0 else {
+      return CMTime(value: 1, timescale: 30)
+    }
+    return CMTime(value: 1000, timescale: CMTimeScale((fps * 1000).rounded()))
+  }
+
+  static func aspectFitTransform(
+    naturalSize: CGSize,
+    preferredTransform: CGAffineTransform,
+    into canvas: CGSize
+  ) -> CGAffineTransform {
+    let oriented = CGRect(origin: .zero, size: naturalSize).applying(preferredTransform)
+    guard oriented.width > 0, oriented.height > 0 else {
+      return preferredTransform
+    }
+    let scale = min(canvas.width / oriented.width, canvas.height / oriented.height)
+    let offsetX = (canvas.width - oriented.width * scale) / 2
+    let offsetY = (canvas.height - oriented.height * scale) / 2
+    return preferredTransform
+      .concatenating(CGAffineTransform(translationX: -oriented.minX, y: -oriented.minY))
+      .concatenating(CGAffineTransform(scaleX: scale, y: scale))
+      .concatenating(CGAffineTransform(translationX: offsetX, y: offsetY))
+  }
+}
