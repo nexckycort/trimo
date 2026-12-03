@@ -1,3 +1,4 @@
+import { setClipFilter } from './filters.ts'
 import type {
   Adjustments,
   BlendMode,
@@ -6,7 +7,7 @@ import type {
   Lut,
   Mask,
 } from './look-schema.ts'
-import type { Clip, Overlay, Project } from './project.ts'
+import type { Clip, FilterKind, Overlay, Project } from './project.ts'
 
 export const NEUTRAL_ADJUSTMENTS: Adjustments = {
   brightness: 0,
@@ -86,6 +87,36 @@ export const setClipLut = (
   if (lut && !project.luts?.[lut.lutId]) return project
   return updateClip(project, clipId, (clip) =>
     sameFields(clip.lut ?? null, lut) ? clip : { ...clip, lut }
+  )
+}
+
+export const chooseClipFilter = (
+  project: Project,
+  clipId: string,
+  filter: FilterKind | null
+): Project => setClipLut(setClipFilter(project, clipId, filter), clipId, null)
+
+export const chooseClipLut = (
+  project: Project,
+  clipId: string,
+  lut: ClipLut
+): Project => {
+  if (!project.luts?.[lut.lutId]) return project
+  return setClipLut(setClipFilter(project, clipId, null), clipId, lut)
+}
+
+export const copyClipLookToAll = (
+  project: Project,
+  clipId: string
+): Project => {
+  const source = project.clips.find((clip) => clip.id === clipId)
+  if (!source) return project
+  return project.clips.reduce(
+    (current, clip) =>
+      source.lut
+        ? chooseClipLut(current, clip.id, source.lut)
+        : chooseClipFilter(current, clip.id, source.filter),
+    project
   )
 }
 

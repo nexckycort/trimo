@@ -9,6 +9,9 @@ import {
 import type { Lut } from './look-schema.ts'
 import {
   addLut,
+  chooseClipFilter,
+  chooseClipLut,
+  copyClipLookToAll,
   DEFAULT_CHROMA,
   DEFAULT_MASK,
   NEUTRAL_ADJUSTMENTS,
@@ -133,6 +136,44 @@ describe('LUTs', () => {
     const project = addLut(withOverlay(), lut)
 
     expect(addLut(project, lut)).toBe(project)
+  })
+})
+
+describe('choosing a filter or a LUT', () => {
+  const teal = { lutId: 'lut1', intensity: 1 }
+
+  test('a LUT replaces the preset filter and a preset replaces the LUT', () => {
+    const filtered = chooseClipFilter(
+      addLut(withOverlay(), lut),
+      'clip-a',
+      'sepia'
+    )
+    const graded = chooseClipLut(filtered, 'clip-a', teal)
+
+    expect(graded.clips[0]).toMatchObject({ filter: null, lut: teal })
+    expect(chooseClipFilter(graded, 'clip-a', 'mono').clips[0]).toMatchObject({
+      filter: 'mono',
+      lut: null,
+    })
+  })
+
+  test('choosing the current look changes nothing', () => {
+    const project = chooseClipLut(addLut(withOverlay(), lut), 'clip-a', teal)
+
+    expect(chooseClipLut(project, 'clip-a', { ...teal })).toBe(project)
+
+    const plain = withOverlay()
+
+    expect(chooseClipFilter(plain, 'clip-a', null)).toBe(plain)
+  })
+
+  test('copies the look of one clip to every clip', () => {
+    const project = copyClipLookToAll(
+      chooseClipLut(addLut(withOverlay(), lut), 'clip-a', teal),
+      'clip-a'
+    )
+
+    expect(project.clips.map((item) => item.lut)).toEqual([teal, teal])
   })
 })
 
