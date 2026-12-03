@@ -1,6 +1,7 @@
 import type {
   Canvas,
   FilterKind,
+  Keyframe,
   MediaKind,
   Project,
   TextOverlay,
@@ -43,6 +44,7 @@ export type EngineOverlay = {
   width: number
   height: number
   transform: Transform
+  keyframes: readonly Keyframe[]
   volume: number
 }
 
@@ -124,6 +126,7 @@ export const toEngineTimeline = (
           width: asset.width,
           height: asset.height,
           transform: overlay.transform,
+          keyframes: overlay.keyframes,
           volume: overlay.volume,
         },
       ]

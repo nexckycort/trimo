@@ -1,17 +1,35 @@
-import { positionText, type TextOverlay } from '@trimo/core'
-import { useEffect } from 'react'
+import {
+  MAX_TEXT_SIZE,
+  MIN_TEXT_SIZE,
+  setTextPlacementAt,
+  type TextOverlay,
+  type TextPlacement,
+} from '@trimo/core'
 import { StyleSheet, Text, View } from 'react-native'
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
+import {
+  GestureDetector,
+  usePanGesture,
+  usePinchGesture,
+  useSimultaneousGestures,
+} from 'react-native-gesture-handler'
 import Animated, {
+  type SharedValue,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
+import { clamp } from '../timeline/geometry'
+import { textPlacementAt } from '../timeline/keyframes'
 import { draggedCenter, usePreviewFrame } from '../use-preview-frame'
 
-export function TextHandle() {
+export function TextHandle({
+  playheadUs,
+}: {
+  playheadUs: SharedValue<number>
+}) {
   const text = useEditor((state) =>
     state.history.present.texts.find(
       (candidate) => candidate.id === state.selectedTextId
@@ -23,64 +41,128 @@ export function TextHandle() {
     <DraggableText
       key={text.id}
       text={text}
-      onMove={(x, y) => edit((current) => positionText(current, text.id, x, y))}
+      playheadUs={playheadUs}
+      onPlace={(placement) => {
+        const timeUs = playheadUs.get()
+        edit((current) =>
+          setTextPlacementAt(current, text.id, timeUs, placement)
+        )
+      }}
     />
   )
 }
 
 function DraggableText({
   text,
-  onMove,
+  playheadUs,
+  onPlace,
 }: {
   text: TextOverlay
-  onMove: (x: number, y: number) => void
+  playheadUs: SharedValue<number>
+  onPlace: (placement: TextPlacement) => void
 }) {
   const { ref, frame, frameSize, onLayout } = usePreviewFrame()
   const boxSize = useSharedValue({ width: 0, height: 0 })
-  const center = useSharedValue({ x: text.x, y: text.y })
-  const grabbed = useSharedValue({ x: text.x, y: text.y })
+  const committed = { x: text.x, y: text.y, size: text.size }
+  const live = useSharedValue<TextPlacement>(committed)
+  const holding = useSharedValue(false)
+  const grabbed = useSharedValue<TextPlacement>(committed)
+  const pinchBase = useSharedValue(text.size)
+  const activeGestures = useSharedValue(0)
+  const maxSize =
+    text.keyframes.length === 0
+      ? text.size
+      : Math.max(...text.keyframes.map((key) => key.size))
 
-  useEffect(() => {
-    center.set({ x: text.x, y: text.y })
-  }, [text.x, text.y, center])
+  useAnimatedReaction(
+    () => playheadUs.get(),
+    (timeUs, previous) => {
+      if (timeUs !== previous && activeGestures.get() === 0) holding.set(false)
+    },
+    [text]
+  )
+
+  const current = (): TextPlacement => {
+    'worklet'
+    return holding.get() ? live.get() : textPlacementAt(text, playheadUs.get())
+  }
+
+  const begin = () => {
+    'worklet'
+    if (activeGestures.get() === 0) {
+      live.set(current())
+      holding.set(true)
+    }
+    activeGestures.set(activeGestures.get() + 1)
+  }
+
+  const end = () => {
+    'worklet'
+    activeGestures.set(activeGestures.get() - 1)
+    if (activeGestures.get() === 0) scheduleOnRN(onPlace, live.get())
+  }
 
   const pan = usePanGesture({
     hitSlop: 12,
     onActivate: () => {
-      grabbed.set(center.get())
+      begin()
+      grabbed.set(live.get())
     },
     onUpdate: (event) => {
-      center.set(
-        draggedCenter(
+      live.set({
+        ...live.get(),
+        ...draggedCenter(
           grabbed.get(),
           event.translationX,
           event.translationY,
           frameSize.get()
-        )
-      )
+        ),
+      })
     },
-    onDeactivate: () => {
-      scheduleOnRN(onMove, center.get().x, center.get().y)
-    },
+    onDeactivate: end,
   })
 
-  const position = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX:
-          center.get().x * frameSize.get().width - boxSize.get().width / 2,
-      },
-      {
-        translateY:
-          center.get().y * frameSize.get().height - boxSize.get().height / 2,
-      },
-    ],
-  }))
+  const pinch = usePinchGesture({
+    onActivate: () => {
+      begin()
+      pinchBase.set(live.get().size)
+    },
+    onUpdate: (event) => {
+      live.set({
+        ...live.get(),
+        size: clamp(
+          pinchBase.get() * event.scale,
+          MIN_TEXT_SIZE,
+          MAX_TEXT_SIZE
+        ),
+      })
+    },
+    onDeactivate: end,
+  })
 
-  const fontSize = text.size * frame.height
+  const gesture = useSimultaneousGestures(pan, pinch)
+
+  const position = useAnimatedStyle(() => {
+    const placement = current()
+    return {
+      transform: [
+        {
+          translateX:
+            placement.x * frameSize.get().width - boxSize.get().width / 2,
+        },
+        {
+          translateY:
+            placement.y * frameSize.get().height - boxSize.get().height / 2,
+        },
+        { scale: placement.size / maxSize },
+      ],
+    }
+  })
+
+  const fontSize = maxSize * frame.height
   return (
     <View ref={ref} style={styles.frame} onLayout={onLayout}>
-      <GestureDetector gesture={pan}>
+      <GestureDetector gesture={gesture}>
         <Animated.View
           accessible
           accessibilityLabel={strings.text.move}

@@ -7,6 +7,14 @@ import {
 } from './fixtures.test-support.ts'
 import { decodeProject, encodeProject } from './project-file.ts'
 
+const textKeyframe = (offsetUs: number) => ({
+  offsetUs,
+  x: 0.5,
+  y: 0.5,
+  size: 0.06,
+  easing: 'linear' as const,
+})
+
 describe('project files', () => {
   test('round-trip through JSON', () => {
     const project = projectWith(videoAsset('a', 1_000_000))
@@ -110,5 +118,29 @@ describe('project files', () => {
 
     expect(decodeProject(loud)._tag).toBe('Corrupt')
     expect(decodeProject(badColor)._tag).toBe('Corrupt')
+  })
+  test('keyframes round-trip and must be in ascending order', () => {
+    const keyed = {
+      ...projectWith(videoAsset('a', 1_000_000)),
+      texts: [
+        {
+          ...textOverlay('t', 0, 1_000_000),
+          keyframes: [textKeyframe(-200), textKeyframe(0), textKeyframe(500)],
+        },
+      ],
+    }
+    const unordered = JSON.stringify({
+      ...keyed,
+      texts: [
+        { ...keyed.texts[0], keyframes: [textKeyframe(5), textKeyframe(5)] },
+      ],
+    })
+
+    expect(decodeProject(encodeProject(keyed))).toEqual({
+      _tag: 'Ok',
+      project: keyed,
+      migratedFrom: null,
+    })
+    expect(decodeProject(unordered)._tag).toBe('Corrupt')
   })
 })

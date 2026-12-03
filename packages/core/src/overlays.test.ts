@@ -59,6 +59,7 @@ describe('addOverlay', () => {
         inUs: 0,
         outUs: 4_000_000,
         transform: { x: 0.5, y: 0.5, scale: 0.5, rotation: 0, opacity: 1 },
+        keyframes: [],
         volume: 1,
       },
     ])

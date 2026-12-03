@@ -6,12 +6,13 @@ import {
   type SkImage,
   type SkPaint,
 } from '@shopify/react-native-skia'
-import type {
-  AudioClip,
-  Overlay,
-  PlacedClip,
-  TextOverlay,
-  TrimEdge,
+import {
+  type AudioClip,
+  KEYFRAME_SNAP_US,
+  type Overlay,
+  type PlacedClip,
+  type TextOverlay,
+  type TrimEdge,
 } from '@trimo/core'
 import { useMemo } from 'react'
 import { Colors } from '@/constants/theme'
@@ -89,6 +90,10 @@ const makePaints = () => {
   playhead.setColor(Skia.Color(Colors.playhead))
   const filterMark = Skia.Paint()
   filterMark.setColor(Skia.Color(Colors.primary))
+  const keyframe = Skia.Paint()
+  keyframe.setColor(Skia.Color(Colors.clipSelected))
+  const activeKeyframe = Skia.Paint()
+  activeKeyframe.setColor(Skia.Color(Colors.keyframe))
   return {
     background: Skia.Color(Colors.background),
     clip,
@@ -101,6 +106,8 @@ const makePaints = () => {
     overlay,
     playhead,
     filterMark,
+    keyframe,
+    activeKeyframe,
     image: Skia.Paint(),
   }
 }
@@ -112,6 +119,7 @@ const GRIP_HEIGHT = 18
 const FILTER_MARK_RADIUS = 3
 const FILTER_MARK_INSET = 7
 const THUMB_INSET = 3
+const KEYFRAME_SIZE = 8
 
 const drawCover = (
   canvas: SkCanvas,
@@ -207,6 +215,40 @@ const drawLaneItem = (
   drawHandle(canvas, right, top, height, frame.paints)
 }
 
+const drawKeyframes = (
+  canvas: SkCanvas,
+  frame: TimelineFrame,
+  originX: number,
+  anchorUs: number,
+  item: { left: number; right: number; top: number; height: number },
+  keyframes: readonly { offsetUs: number }[]
+) => {
+  'worklet'
+  const centerY = item.top + item.height / 2
+  const rect = Skia.XYWHRect(
+    -KEYFRAME_SIZE / 2,
+    -KEYFRAME_SIZE / 2,
+    KEYFRAME_SIZE,
+    KEYFRAME_SIZE
+  )
+  keyframes.forEach((keyframe) => {
+    const timeUs = anchorUs + keyframe.offsetUs
+    const x = originX + usToPx(timeUs, frame.pxPerSecond)
+    if (x < item.left || x > item.right) return
+    canvas.save()
+    canvas.translate(x, centerY)
+    canvas.rotate(45, 0, 0)
+    canvas.drawRect(
+      rect,
+      Math.abs(timeUs - frame.viewUs) <= KEYFRAME_SNAP_US
+        ? frame.paints.activeKeyframe
+        : frame.paints.keyframe
+    )
+    canvas.drawRect(rect, frame.paints.laneEdge)
+    canvas.restore()
+  })
+}
+
 const drawOverlays = (
   canvas: SkCanvas,
   frame: TimelineFrame,
@@ -229,6 +271,17 @@ const drawOverlays = (
       frame.paints.overlay,
       index === frame.selectedOverlayIndex
     )
+    if (index === frame.selectedOverlayIndex)
+      drawKeyframes(
+        canvas,
+        frame,
+        originX,
+        frame.overlayDrag.mode === 'move'
+          ? spanStartUs(overlay, frame.overlayDrag)
+          : overlay.startUs,
+        { left, right, top: OVERLAY_TOP, height: OVERLAY_HEIGHT },
+        overlay.keyframes
+      )
     const thumbs = frame.thumbnails[overlay.assetId]
     if (!thumbs || right - left < OVERLAY_HEIGHT) return
     if (right < 0 || left > frame.width) return
@@ -267,16 +320,29 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
     )
   })
   frame.texts.forEach((text, index) => {
+    const left = originX + usToPx(textStartUs(text, frame.textDrag), scale)
+    const right = originX + usToPx(textEndUs(text, frame.textDrag), scale)
     drawLaneItem(
       canvas,
       frame,
-      originX + usToPx(textStartUs(text, frame.textDrag), scale),
-      originX + usToPx(textEndUs(text, frame.textDrag), scale),
+      left,
+      right,
       TEXT_TOP,
       TEXT_HEIGHT,
       frame.paints.text,
       index === frame.selectedTextIndex
     )
+    if (index === frame.selectedTextIndex)
+      drawKeyframes(
+        canvas,
+        frame,
+        originX,
+        frame.textDrag.mode === 'move'
+          ? textStartUs(text, frame.textDrag)
+          : text.startUs,
+        { left, right, top: TEXT_TOP, height: TEXT_HEIGHT },
+        text.keyframes
+      )
   })
 }
 

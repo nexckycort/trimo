@@ -14,6 +14,7 @@ export const Colors = {
   textClip: '#6B4FC8',
   overlayClip: '#B5652E',
   destructive: '#FF5A5F',
+  keyframe: '#FF3B5C',
 } as const
 
 export const Spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const

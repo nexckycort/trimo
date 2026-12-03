@@ -1,18 +1,19 @@
-import {
-  deleteOverlay,
-  reorderOverlay,
-  setOverlayTransform,
-  setOverlayVolume,
-} from '@trimo/core'
+import { deleteOverlay, reorderOverlay, setOverlayVolume } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import type { SharedValue } from 'react-native-reanimated'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { VolumeSlider } from '../audio/volume-slider'
 import { useEditor } from '../editor-store'
+import { OpacityRow } from './opacity-row'
 
-export function OverlayPanel() {
+export function OverlayPanel({
+  playheadUs,
+}: {
+  playheadUs: SharedValue<number>
+}) {
   const overlays = useEditor((state) => state.history.present.overlays)
   const selectedId = useEditor((state) => state.selectedOverlayId)
   const position = overlays.findIndex(
@@ -30,20 +31,7 @@ export function OverlayPanel() {
 
   return (
     <View style={styles.panel}>
-      <SliderRow
-        symbol={{
-          ios: 'circle.lefthalf.filled',
-          android: 'opacity',
-          web: 'opacity',
-        }}
-        label={strings.overlay.opacity}
-        value={overlay.transform.opacity}
-        onChange={(opacity) =>
-          edit((current) =>
-            setOverlayTransform(current, overlay.id, { opacity })
-          )
-        }
-      />
+      <OpacityRow overlay={overlay} playheadUs={playheadUs} />
       {hasSound ? (
         <SliderRow
           symbol={

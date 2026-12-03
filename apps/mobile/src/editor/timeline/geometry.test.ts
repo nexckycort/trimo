@@ -158,6 +158,7 @@ describe('text lane', () => {
     size: 0.06,
     color: '#ffffff',
     background: true,
+    keyframes: [],
   }
   const drag = {
     textId: 't',

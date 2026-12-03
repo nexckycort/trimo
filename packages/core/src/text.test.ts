@@ -37,6 +37,7 @@ describe('addText', () => {
         size: 0.06,
         color: '#ffffff',
         background: true,
+        keyframes: [],
       },
     ])
   })
