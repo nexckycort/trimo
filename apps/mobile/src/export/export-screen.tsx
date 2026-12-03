@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import type { ExportVideoResult } from 'trimo-engine'
 import { Colors, Spacing } from '@/constants/theme'
 import { useProject } from '@/editor/editor-store'
+import { strings } from '@/i18n/strings'
 import { ResolutionList } from './resolution-list'
 import { PrimaryButton, SecondaryButton } from './sheet-button'
 import { useExport } from './use-export'
@@ -27,11 +28,11 @@ export function ExportScreen() {
     <SafeAreaView style={styles.sheet} edges={['bottom']}>
       <Stack.Screen options={{ gestureEnabled: !exporting }} />
       <View style={styles.header}>
-        <Text style={styles.title}>Export</Text>
+        <Text style={styles.title}>{strings.export.title}</Text>
         {exporting ? null : (
           <Pressable
             accessibilityRole='button'
-            accessibilityLabel='Close'
+            accessibilityLabel={strings.common.close}
             onPress={() => router.back()}
             hitSlop={12}
           >
@@ -92,7 +93,7 @@ function ExportSetup({
       />
       <View style={styles.actions}>
         <PrimaryButton
-          label='Export'
+          label={strings.export.title}
           onPress={() => onExport(project, selected)}
         />
       </View>
@@ -110,7 +111,7 @@ function ExportProgress({
   const percent = Math.round(Math.min(Math.max(progress, 0), 1) * 100)
   return (
     <View style={styles.body}>
-      <Text style={styles.status}>{`Exporting… ${percent}%`}</Text>
+      <Text style={styles.status}>{strings.export.exporting(percent)}</Text>
       <View
         accessibilityRole='progressbar'
         accessibilityValue={{ min: 0, max: 100, now: percent }}
@@ -118,11 +119,9 @@ function ExportProgress({
       >
         <View style={[styles.fill, { width: `${percent}%` }]} />
       </View>
-      <Text style={styles.hint}>
-        Keep Trimo open until the export finishes.
-      </Text>
+      <Text style={styles.hint}>{strings.export.keepOpen}</Text>
       <View style={styles.actions}>
-        <SecondaryButton label='Cancel' onPress={onCancel} />
+        <SecondaryButton label={strings.common.cancel} onPress={onCancel} />
       </View>
     </View>
   )
@@ -139,10 +138,10 @@ function ExportSaved({
     Sharing.shareAsync(result.fileUri, {
       mimeType: 'video/mp4',
       UTI: 'public.mpeg-4',
-      dialogTitle: 'Share video',
+      dialogTitle: strings.export.shareTitle,
     }).catch((error: unknown) =>
       Alert.alert(
-        'Could not share the video',
+        strings.export.shareFailed,
         error instanceof Error ? error.message : String(error)
       )
     )
@@ -159,11 +158,11 @@ function ExportSaved({
           size={44}
           tintColor={Colors.primary}
         />
-        <Text style={styles.status}>Saved to gallery</Text>
+        <Text style={styles.status}>{strings.export.saved}</Text>
       </View>
       <View style={styles.actions}>
-        <SecondaryButton label='Share' onPress={share} />
-        <PrimaryButton label='Done' onPress={onDone} />
+        <SecondaryButton label={strings.export.share} onPress={share} />
+        <PrimaryButton label={strings.export.done} onPress={onDone} />
       </View>
     </View>
   )
@@ -190,12 +189,12 @@ function ExportFailed({
           size={40}
           tintColor={Colors.destructive}
         />
-        <Text style={styles.status}>The export failed</Text>
+        <Text style={styles.status}>{strings.export.failed}</Text>
         <Text style={styles.error}>{message}</Text>
       </View>
       <View style={styles.actions}>
-        <SecondaryButton label='Close' onPress={onClose} />
-        <PrimaryButton label='Try again' onPress={onRetry} />
+        <SecondaryButton label={strings.common.close} onPress={onClose} />
+        <PrimaryButton label={strings.export.tryAgain} onPress={onRetry} />
       </View>
     </View>
   )

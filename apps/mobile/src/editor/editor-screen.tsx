@@ -14,6 +14,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { PreviewViewRef } from 'trimo-engine'
 import { Colors, Spacing } from '@/constants/theme'
+import { strings } from '@/i18n/strings'
 import { pickMedia } from '@/lib/media-import'
 import { useEditor, useProject } from './editor-store'
 import { EditorToolbar, ToolbarButton } from './editor-toolbar'
@@ -51,7 +52,7 @@ export function EditorScreen() {
       <View style={styles.header}>
         <Pressable
           accessibilityRole='button'
-          accessibilityLabel='Close'
+          accessibilityLabel={strings.common.close}
           onPress={() => router.back()}
           hitSlop={12}
         >
@@ -66,7 +67,7 @@ export function EditorScreen() {
         </Text>
         <Pressable
           accessibilityRole='button'
-          accessibilityLabel='Export'
+          accessibilityLabel={strings.editor.export}
           disabled={durationUs === 0}
           onPress={openExport}
           hitSlop={12}
@@ -89,7 +90,9 @@ export function EditorScreen() {
         <Timecode playheadUs={playback.playheadUs} durationUs={durationUs} />
         <Pressable
           accessibilityRole='button'
-          accessibilityLabel={playback.isPlaying ? 'Pause' : 'Play'}
+          accessibilityLabel={
+            playback.isPlaying ? strings.editor.pause : strings.editor.play
+          }
           onPress={playback.toggle}
           hitSlop={12}
         >
@@ -106,7 +109,7 @@ export function EditorScreen() {
         <View style={styles.history}>
           <Pressable
             accessibilityRole='button'
-            accessibilityLabel='Undo'
+            accessibilityLabel={strings.editor.undo}
             disabled={editor.history.past.length === 0}
             onPress={editor.undo}
             hitSlop={8}
@@ -123,7 +126,7 @@ export function EditorScreen() {
           </Pressable>
           <Pressable
             accessibilityRole='button'
-            accessibilityLabel='Redo'
+            accessibilityLabel={strings.editor.redo}
             disabled={editor.history.future.length === 0}
             onPress={editor.redo}
             hitSlop={8}
@@ -153,7 +156,7 @@ export function EditorScreen() {
 
       <EditorToolbar>
         <ToolbarButton
-          label='Split'
+          label={strings.editor.split}
           symbol={{
             ios: 'scissors',
             android: 'content_cut',
@@ -168,7 +171,7 @@ export function EditorScreen() {
           }}
         />
         <ToolbarButton
-          label='Delete'
+          label={strings.common.delete}
           symbol={{ ios: 'trash', android: 'delete', web: 'delete' }}
           disabled={editor.selectedClipId === null}
           onPress={() => {
@@ -180,7 +183,7 @@ export function EditorScreen() {
           }}
         />
         <ToolbarButton
-          label='Add'
+          label={strings.editor.add}
           symbol={{ ios: 'plus', android: 'add', web: 'add' }}
           onPress={addMedia}
         />

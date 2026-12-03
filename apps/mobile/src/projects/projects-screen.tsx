@@ -18,6 +18,7 @@ import {
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Colors, Spacing } from '@/constants/theme'
+import { locale, strings } from '@/i18n/strings'
 import { pickMedia } from '@/lib/media-import'
 import {
   deleteProject,
@@ -29,10 +30,12 @@ import { EmptyState } from './empty-state'
 import { NewProjectButton } from './new-project-button'
 import { ProjectCard } from './project-card'
 import { confirmDelete, promptRename, showProjectMenu } from './project-menu'
-import { relativeDate } from './relative-date'
+import { createRelativeDate } from './relative-date'
 import { RenameDialog } from './rename-dialog'
 
 const GAP = Spacing.md
+
+const relativeDate = createRelativeDate(strings.relativeDate, locale)
 
 export function ProjectsScreen() {
   const { push } = useRouter()
@@ -61,7 +64,7 @@ export function ProjectsScreen() {
     const project = insertClips(
       createProject({
         id: randomUUID(),
-        name: new Date(now).toLocaleDateString(),
+        name: new Date(now).toLocaleDateString(locale),
         now,
       }),
       assets.map((asset) => ({ clipId: randomUUID(), asset })),

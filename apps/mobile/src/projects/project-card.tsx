@@ -3,6 +3,7 @@ import { SymbolView } from 'expo-symbols'
 import { memo } from 'react'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Colors, Spacing } from '@/constants/theme'
+import { strings } from '@/i18n/strings'
 import { useCover } from './use-cover'
 
 export const ProjectCard = memo(function ProjectCard({
@@ -33,7 +34,7 @@ export const ProjectCard = memo(function ProjectCard({
     <Pressable
       accessibilityRole='button'
       accessibilityLabel={name}
-      accessibilityHint='Opens the project. Long press for more options.'
+      accessibilityHint={strings.projects.openHint}
       onPress={() => onOpen(id)}
       onLongPress={showMenu}
       style={({ pressed }) => [
@@ -53,7 +54,7 @@ export const ProjectCard = memo(function ProjectCard({
         </View>
         <Pressable
           accessibilityRole='button'
-          accessibilityLabel={`More options for ${name}`}
+          accessibilityLabel={strings.projects.moreOptions(name)}
           hitSlop={Spacing.sm}
           onPress={showMenu}
           style={styles.more}
@@ -69,7 +70,7 @@ export const ProjectCard = memo(function ProjectCard({
         {name}
       </Text>
       <Text numberOfLines={1} style={styles.meta}>
-        {`${clipCount} ${clipCount === 1 ? 'clip' : 'clips'} · ${updated}`}
+        {`${strings.projects.clipCount(clipCount)} · ${updated}`}
       </Text>
     </Pressable>
   )

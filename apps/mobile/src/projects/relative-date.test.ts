@@ -1,10 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import { relativeDate } from './relative-date'
+import { en } from '@/i18n/en'
+import { es } from '@/i18n/es'
+import { createRelativeDate } from './relative-date'
 
 const now = new Date(2026, 5, 15, 12, 0).getTime()
 const minutes = (count: number) => now - count * 60_000
 
-describe('relativeDate', () => {
+describe('relativeDate in English', () => {
+  const relativeDate = createRelativeDate(en.relativeDate, 'en-US')
+
   test('says just now for the last minute', () => {
     expect(relativeDate(now - 30_000, now)).toBe('Just now')
   })
@@ -31,5 +35,18 @@ describe('relativeDate', () => {
 
   test('treats a timestamp from the future as just now', () => {
     expect(relativeDate(now + 60_000, now)).toBe('Just now')
+  })
+})
+
+describe('relativeDate in Spanish', () => {
+  const relativeDate = createRelativeDate(es.relativeDate, 'es-419')
+
+  test('puts the amount after hace', () => {
+    expect(relativeDate(minutes(5), now)).toBe('Hace 5 min')
+    expect(relativeDate(minutes(4 * 24 * 60), now)).toBe('Hace 4 días')
+  })
+
+  test('formats older dates in Spanish', () => {
+    expect(relativeDate(new Date(2026, 0, 3).getTime(), now)).toBe('3 ene')
   })
 })

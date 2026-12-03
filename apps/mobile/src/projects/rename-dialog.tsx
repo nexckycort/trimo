@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native'
 import { Colors, Spacing } from '@/constants/theme'
+import { strings } from '@/i18n/strings'
 
 export function RenameDialog({
   name,
@@ -32,7 +33,7 @@ export function RenameDialog({
     >
       <View style={styles.scrim}>
         <View style={styles.dialog}>
-          <Text style={styles.title}>Rename project</Text>
+          <Text style={styles.title}>{strings.projects.renameTitle}</Text>
           <TextInput
             value={value}
             onChangeText={setValue}
@@ -45,8 +46,12 @@ export function RenameDialog({
             style={styles.input}
           />
           <View style={styles.actions}>
-            <DialogButton label='Cancel' onPress={onCancel} />
-            <DialogButton label='Save' disabled={!trimmed} onPress={submit} />
+            <DialogButton label={strings.common.cancel} onPress={onCancel} />
+            <DialogButton
+              label={strings.common.save}
+              disabled={!trimmed}
+              onPress={submit}
+            />
           </View>
         </View>
       </View>

@@ -1,6 +1,7 @@
 import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import { Colors, Spacing } from '@/constants/theme'
+import { strings } from '@/i18n/strings'
 
 export function NewProjectButton({ onPress }: { onPress: () => void }) {
   return (
@@ -16,7 +17,7 @@ export function NewProjectButton({ onPress }: { onPress: () => void }) {
         weight='semibold'
         tintColor={Colors.onPrimary}
       />
-      <Text style={styles.label}>New project</Text>
+      <Text style={styles.label}>{strings.projects.newProject}</Text>
     </Pressable>
   )
 }
