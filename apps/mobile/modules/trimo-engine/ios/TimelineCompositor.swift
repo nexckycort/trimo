@@ -17,21 +17,28 @@ final class FrameInstruction: NSObject, AVVideoCompositionInstructionProtocol, @
   let containsTweening = true
   let requiredSourceTrackIDs: [NSValue]?
   let passthroughTrackID = kCMPersistentTrackID_Invalid
-  let layer: VideoLayer?
+  private let layer: VideoLayer?
+  private let overlays: [OverlayLayer]
   private let texts: [TextLayer]
   private let background: CIImage
 
-  init(timeRange: CMTimeRange, canvas: CGSize, layer: VideoLayer?, texts: [TextLayer]) {
+  init(timeRange: CMTimeRange, canvas: CGSize, layer: VideoLayer?, overlays: [OverlayLayer], texts: [TextLayer]) {
     self.timeRange = timeRange
     self.layer = layer
+    self.overlays = overlays.filter { $0.timeRange.intersection(timeRange).duration > .zero }
     self.texts = texts.filter { $0.timeRange.intersection(timeRange).duration > .zero }
-    requiredSourceTrackIDs = layer.map { [NSNumber(value: $0.trackID)] } ?? []
+    let trackIDs = [layer?.trackID].compactMap { $0 } + self.overlays.compactMap(\.trackID)
+    requiredSourceTrackIDs = trackIDs.map { NSNumber(value: $0) }
     background = CIImage.black.cropped(to: CGRect(origin: .zero, size: canvas))
   }
 
-  func renderFrame(source: CVPixelBuffer?, at time: CMTime) -> CIImage {
-    let video = layer.flatMap { layer in source.map { layer.image(from: $0).composited(over: background) } }
-    let frame = texts.reduce(video ?? background) { image, text in
+  func renderFrame(at time: CMTime, source: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage {
+    let video = layer.flatMap { layer in source(layer.trackID).map { layer.image(from: $0).composited(over: background) } }
+    let layered = overlays.reduce(video ?? background) { image, overlay in
+      guard overlay.timeRange.containsTime(time), let top = overlay.image(source: source) else { return image }
+      return top.composited(over: image)
+    }
+    let frame = texts.reduce(layered) { image, text in
       text.timeRange.containsTime(time) ? text.image.composited(over: image) : image
     }
     return frame.cropped(to: background.extent)
@@ -88,9 +95,8 @@ final class TimelineCompositor: NSObject, AVVideoCompositing, @unchecked Sendabl
       request.finish(with: TimelineCompositorError.noPixelBuffer)
       return
     }
-    let source = instruction.layer.flatMap { request.sourceFrame(byTrackID: $0.trackID) }
     Self.context.render(
-      instruction.renderFrame(source: source, at: request.compositionTime),
+      instruction.renderFrame(at: request.compositionTime) { request.sourceFrame(byTrackID: $0) },
       to: output,
       bounds: CGRect(origin: .zero, size: request.renderContext.size),
       colorSpace: Self.colorSpace

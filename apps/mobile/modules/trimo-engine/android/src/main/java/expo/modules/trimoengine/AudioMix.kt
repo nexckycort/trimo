@@ -50,7 +50,7 @@ object AudioMix {
       .build()
   }
 
-  private fun gain(volume: Float): List<AudioProcessor> =
+  fun gain(volume: Float): List<AudioProcessor> =
     if (volume >= 1f) emptyList()
     else listOf(GainProcessor(DefaultGainProvider.Builder(volume.coerceAtLeast(0f)).build()))
 }

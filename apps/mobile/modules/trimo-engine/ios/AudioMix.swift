@@ -6,6 +6,7 @@ enum AudioMix {
     main: AVCompositionTrack?,
     segments: [TimelineSegment],
     clips: [TimelineAudio],
+    extra: [AVAudioMixInputParameters],
     in composition: AVMutableComposition,
     asset: (String) -> AVURLAsset
   ) async throws -> AVAudioMix? {
@@ -15,6 +16,7 @@ enum AudioMix {
         parameters.append(laneParameters)
       }
     }
+    parameters += extra
     guard !parameters.isEmpty else { return nil }
     let mix = AVMutableAudioMix()
     mix.inputParameters = parameters

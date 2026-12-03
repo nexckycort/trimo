@@ -44,12 +44,38 @@ data class EngineAudio(
   val durationUs: Long get() = outUs - inUs
 }
 
+data class EngineTransform(
+  val x: Float,
+  val y: Float,
+  val scale: Float,
+  val rotation: Float,
+  val opacity: Float,
+)
+
+data class EngineOverlay(
+  val id: String,
+  val uri: String,
+  val isImage: Boolean,
+  val startUs: Long,
+  val inUs: Long,
+  val outUs: Long,
+  val sourceDurationUs: Long,
+  val width: Int,
+  val height: Int,
+  val transform: EngineTransform,
+  val volume: Float,
+) {
+  val durationUs: Long get() = outUs - inUs
+  val endUs: Long get() = startUs + durationUs
+}
+
 data class EngineTimeline(
   val durationUs: Long,
   val canvas: EngineCanvas,
   val segments: List<EngineSegment>,
   val texts: List<EngineText>,
   val audio: List<EngineAudio>,
+  val overlays: List<EngineOverlay>,
 ) {
   companion object {
     fun parse(json: String): EngineTimeline {
@@ -97,12 +123,35 @@ data class EngineTimeline(
           volume = a.getDouble("volume").toFloat(),
         )
       }.filter { it.durationUs > 0 }
+      val overlays = root.getJSONArray("overlays").objects().map { o ->
+        val t = o.getJSONObject("transform")
+        EngineOverlay(
+          id = o.getString("id"),
+          uri = o.getString("uri"),
+          isImage = o.getString("kind") == "image",
+          startUs = o.getDouble("startUs").toLong(),
+          inUs = o.getDouble("inUs").toLong(),
+          outUs = o.getDouble("outUs").toLong(),
+          sourceDurationUs = o.getDouble("sourceDurationUs").toLong(),
+          width = o.getInt("width"),
+          height = o.getInt("height"),
+          transform = EngineTransform(
+            x = t.getDouble("x").toFloat(),
+            y = t.getDouble("y").toFloat(),
+            scale = t.getDouble("scale").toFloat(),
+            rotation = t.getDouble("rotation").toFloat(),
+            opacity = t.getDouble("opacity").toFloat(),
+          ),
+          volume = o.getDouble("volume").toFloat(),
+        )
+      }.filter { it.durationUs > 0 }
       return EngineTimeline(
         root.optDouble("durationUs", 0.0).toLong(),
         canvas,
         segments,
         texts,
         audio,
+        overlays,
       )
     }
 

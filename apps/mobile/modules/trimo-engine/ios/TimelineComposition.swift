@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreGraphics
+import CoreImage
 
 struct TimelineCanvas: Decodable, Equatable {
   let width: Double
@@ -50,6 +51,7 @@ struct Timeline: Decodable, Equatable {
   let segments: [TimelineSegment]
   let texts: [TimelineText]
   let audio: [TimelineAudio]
+  let overlays: [TimelineOverlay]
 
   static func decode(_ json: String) throws -> Timeline {
     try JSONDecoder().decode(Timeline.self, from: Data(json.utf8))
@@ -73,6 +75,7 @@ struct BuiltTimeline {
   let frameDuration: CMTime
   let audioMix: AVAudioMix?
   let texts: [TimelineText]
+  let overlays: [OverlaySource]
 
   func previewRenderSize(fittingPixels pixels: CGSize) -> CGSize {
     let viewScale = pixels.width > 0 && pixels.height > 0
@@ -87,26 +90,34 @@ struct BuiltTimeline {
     guard let videoTrack, duration > .zero else { return nil }
 
     let textLayers = TextOverlays.render(texts, into: renderSize)
-    let leading = FrameInstruction(
-      timeRange: CMTimeRange(start: .zero, end: placements.first?.time ?? duration),
-      canvas: renderSize,
-      layer: nil,
-      texts: textLayers
-    )
-    let ends = placements.dropFirst().map(\.time) + [duration]
-    let layered = zip(placements, ends).map { placement, end in
-      FrameInstruction(
-        timeRange: CMTimeRange(start: placement.time, end: end),
-        canvas: renderSize,
-        layer: VideoLayer(
-          trackID: videoTrack.trackID,
-          transform: Self.coreImageTransform(
-            naturalSize: placement.naturalSize,
-            preferredTransform: placement.preferredTransform,
-            into: renderSize
-          ),
-          filter: VideoFilters.make(placement.filter)
+    let overlayLayers = overlays.map { $0.layer(in: renderSize) }
+    let videoLayers = placements.map { placement in
+      VideoLayer(
+        trackID: videoTrack.trackID,
+        transform: Self.coreImageTransform(
+          naturalSize: placement.naturalSize,
+          preferredTransform: placement.preferredTransform,
+          into: renderSize
         ),
+        filter: VideoFilters.make(placement.filter)
+      )
+    }
+    let boundaries: [CMTime] = [.zero, duration] + placements.map(\.time)
+      + overlays.flatMap { [$0.timeRange.start, $0.timeRange.end] }
+    let cuts = boundaries
+      .filter { $0 >= CMTime.zero && $0 <= duration }
+      .sorted { $0 < $1 }
+      .reduce(into: [CMTime]()) { unique, time in
+        if unique.last != time {
+          unique.append(time)
+        }
+      }
+    let instructions = zip(cuts, cuts.dropFirst()).map { start, end in
+      FrameInstruction(
+        timeRange: CMTimeRange(start: start, end: end),
+        canvas: renderSize,
+        layer: placements.lastIndex { $0.time <= start }.map { videoLayers[$0] },
+        overlays: overlayLayers,
         texts: textLayers
       )
     }
@@ -118,7 +129,7 @@ struct BuiltTimeline {
     videoComposition.colorPrimaries = AVVideoColorPrimaries_ITU_R_709_2
     videoComposition.colorTransferFunction = AVVideoTransferFunction_ITU_R_709_2
     videoComposition.colorYCbCrMatrix = AVVideoYCbCrMatrix_ITU_R_709_2
-    videoComposition.instructions = ([leading] + layered).filter { $0.timeRange.duration > .zero }
+    videoComposition.instructions = instructions
     return videoComposition
   }
 
@@ -183,10 +194,12 @@ func resolveMediaURL(_ uri: String) -> URL {
 @MainActor
 final class TimelineCompositionBuilder {
   private var assets: [String: AVURLAsset] = [:]
+  var stills: [String: CIImage] = [:]
 
   func build(_ timeline: Timeline) async throws -> BuiltTimeline {
-    let usedUris = Set(timeline.segments.map(\.uri) + timeline.audio.map(\.uri))
+    let usedUris = Set(timeline.segments.map(\.uri) + timeline.audio.map(\.uri) + timeline.overlays.map(\.uri))
     assets = assets.filter { usedUris.contains($0.key) }
+    stills = stills.filter { usedUris.contains($0.key) }
 
     let composition = AVMutableComposition()
     guard
@@ -252,10 +265,17 @@ final class TimelineCompositionBuilder {
     if mainAudio == nil {
       composition.removeTrack(audioTrack)
     }
+    let canvasSize = CGSize(width: evenDimension(timeline.canvas.width), height: evenDimension(timeline.canvas.height))
+    let builtOverlays = try await buildOverlays(
+      timeline.overlays,
+      in: composition,
+      longSide: max(canvasSize.width, canvasSize.height)
+    )
     let audioMix = try await AudioMix.build(
       main: mainAudio,
       segments: timeline.segments,
       clips: timeline.audio,
+      extra: builtOverlays.audio,
       in: composition
     ) { asset(for: $0) }
 
@@ -263,14 +283,15 @@ final class TimelineCompositionBuilder {
       composition: composition,
       videoTrack: videoTrack.segments.isEmpty ? nil : videoTrack,
       placements: placements,
-      canvasSize: CGSize(width: evenDimension(timeline.canvas.width), height: evenDimension(timeline.canvas.height)),
+      canvasSize: canvasSize,
       frameDuration: Self.frameDuration(fps: timeline.canvas.fps),
       audioMix: audioMix,
-      texts: timeline.texts
+      texts: timeline.texts,
+      overlays: builtOverlays.sources
     )
   }
 
-  private func asset(for uri: String) -> AVURLAsset {
+  func asset(for uri: String) -> AVURLAsset {
     if let cached = assets[uri] {
       return cached
     }

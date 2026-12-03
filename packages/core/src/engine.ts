@@ -40,6 +40,8 @@ export type EngineOverlay = {
   inUs: number
   outUs: number
   sourceDurationUs: number
+  width: number
+  height: number
   transform: Transform
   volume: number
 }
@@ -119,6 +121,8 @@ export const toEngineTimeline = (
           inUs: overlay.inUs,
           outUs,
           sourceDurationUs: asset.durationUs,
+          width: asset.width,
+          height: asset.height,
           transform: overlay.transform,
           volume: overlay.volume,
         },
