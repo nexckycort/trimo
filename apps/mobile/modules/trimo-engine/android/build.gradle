@@ -7,6 +7,19 @@ group = 'expo.modules.trimoengine'
 version = '0.0.1'
 
 def media3Version = '1.11.1'
+def patchedMedia3Repo = file('maven')
+
+// ExoPlayer patched for androidx/media#3533 (media3-patch/build.sh). Applied app-wide so no module bundles the stock copy.
+rootProject.allprojects {
+  repositories {
+    maven { url = patchedMedia3Repo }
+  }
+  configurations.configureEach {
+    resolutionStrategy.dependencySubstitution {
+      substitute module('androidx.media3:media3-exoplayer') using module("androidx.media3:media3-exoplayer:${media3Version}-trimo.1")
+    }
+  }
+}
 
 android {
   namespace "expo.modules.trimoengine"

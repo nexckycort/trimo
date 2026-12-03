@@ -1,0 +1,127 @@
+diff --git libraries/exoplayer/src/main/java/androidx/media3/exoplayer/video/PlaybackVideoGraphWrapper.java libraries/exoplayer/src/main/java/androidx/media3/exoplayer/video/PlaybackVideoGraphWrapper.java
+index fede545..e731df4 100644
+--- libraries/exoplayer/src/main/java/androidx/media3/exoplayer/video/PlaybackVideoGraphWrapper.java
++++ libraries/exoplayer/src/main/java/androidx/media3/exoplayer/video/PlaybackVideoGraphWrapper.java
+@@ -326,11 +326,6 @@ public final class PlaybackVideoGraphWrapper implements VideoGraph.Listener {
+    */
+   private long lastOutputFramePresentationTimeUs;
+ 
+-  /** The frame presentation time, in microseconds, of the final frame in the stream. */
+-  private long finalFramePresentationTimeUs;
+-
+-  private boolean hasSignaledEndOfVideoGraphOutputStream;
+-
+   private int totalVideoInputCount;
+   private int registeredVideoInputCount;
+ 
+@@ -367,7 +362,6 @@ public final class PlaybackVideoGraphWrapper implements VideoGraph.Listener {
+     videoGraphOutputFormat = new Format.Builder().build();
+     outputStreamStartPositionUs = C.TIME_UNSET;
+     lastOutputFramePresentationTimeUs = C.TIME_UNSET;
+-    finalFramePresentationTimeUs = C.TIME_UNSET;
+     totalVideoInputCount = C.LENGTH_UNSET;
+     state = STATE_CREATED;
+   }
+@@ -539,11 +533,10 @@ public final class PlaybackVideoGraphWrapper implements VideoGraph.Listener {
+       onOutputStreamChanged();
+     }
+     defaultVideoSink.handleInputFrame(framePresentationTimeUs, videoFrameHandler);
+-    boolean isLastFrame =
+-        finalFramePresentationTimeUs != C.TIME_UNSET
+-            && framePresentationTimeUs >= finalFramePresentationTimeUs;
+-    if (isLastFrame) {
+-      signalEndOfVideoGraphOutputStream();
++    // Trimo patch (androidx/media#3533): each input checks its own final frame. A single
++    // graph-wide marker was overwritten when another input changed stream.
++    for (int i = 0; i < inputVideoSinks.size(); i++) {
++      inputVideoSinks.valueAt(i).maybeSignalEndOfOutputStream(framePresentationTimeUs);
+     }
+   }
+ 
+@@ -666,12 +659,11 @@ public final class PlaybackVideoGraphWrapper implements VideoGraph.Listener {
+   private void signalEndOfVideoGraphOutputStream() {
+     // TODO: b/257464707 - Support extensively modified media.
+     defaultVideoSink.signalEndOfCurrentInputStream();
+-    hasSignaledEndOfVideoGraphOutputStream = true;
+   }
+ 
+-  private boolean isEnded() {
++  private boolean isEnded(boolean inputHasSignaledEndOfVideoGraphOutputStream) {
+     return pendingFlushCount == 0
+-        && hasSignaledEndOfVideoGraphOutputStream
++        && inputHasSignaledEndOfVideoGraphOutputStream
+         && defaultVideoSink.isEnded();
+   }
+ 
+@@ -706,8 +698,9 @@ public final class PlaybackVideoGraphWrapper implements VideoGraph.Listener {
+     if (resetPosition) {
+       // If not resetting position, preserve the EOS state, this is necessary in operations like
+       // redraw which relies on flushing, but does not reset position.
+-      finalFramePresentationTimeUs = C.TIME_UNSET;
+-      hasSignaledEndOfVideoGraphOutputStream = false;
++      for (int i = 0; i < inputVideoSinks.size(); i++) {
++        inputVideoSinks.valueAt(i).resetEndOfOutputStream();
++      }
+     }
+     // Handle pending video graph callbacks to ensure video size changes reach the video render
+     // control.
+@@ -780,6 +773,11 @@ public final class PlaybackVideoGraphWrapper implements VideoGraph.Listener {
+     /** The frame presentation timestamp, in microseconds, of the most recently registered frame. */
+     private long lastFramePresentationTimeUs;
+ 
++    // Trimo patch (androidx/media#3533): end-of-output state is kept per input.
++    private long finalFramePresentationTimeUs = C.TIME_UNSET;
++
++    private boolean hasSignaledEndOfVideoGraphOutputStream;
++
+     /** The number of consecutive dropped input frames. */
+     private int consecutiveDroppedFrames;
+ 
+@@ -874,10 +872,27 @@ public final class PlaybackVideoGraphWrapper implements VideoGraph.Listener {
+     public void signalEndOfCurrentInputStream() {
+       finalFramePresentationTimeUs = lastFramePresentationTimeUs;
+       if (lastOutputFramePresentationTimeUs >= finalFramePresentationTimeUs) {
+-        PlaybackVideoGraphWrapper.this.signalEndOfVideoGraphOutputStream();
++        signalEndOfOutputStream();
+       }
+     }
+ 
++    private void maybeSignalEndOfOutputStream(long outputFramePresentationTimeUs) {
++      if (finalFramePresentationTimeUs != C.TIME_UNSET
++          && outputFramePresentationTimeUs >= finalFramePresentationTimeUs) {
++        signalEndOfOutputStream();
++      }
++    }
++
++    private void signalEndOfOutputStream() {
++      PlaybackVideoGraphWrapper.this.signalEndOfVideoGraphOutputStream();
++      hasSignaledEndOfVideoGraphOutputStream = true;
++    }
++
++    private void resetEndOfOutputStream() {
++      finalFramePresentationTimeUs = C.TIME_UNSET;
++      hasSignaledEndOfVideoGraphOutputStream = false;
++    }
++
+     @Override
+     public void signalEndOfInput() {
+       if (signaledEndOfStream) {
+@@ -891,7 +906,17 @@ public final class PlaybackVideoGraphWrapper implements VideoGraph.Listener {
+ 
+     @Override
+     public boolean isEnded() {
+-      return isInitialized() && PlaybackVideoGraphWrapper.this.isEnded();
++      if (!isInitialized()) {
++        return false;
++      }
++      // Trimo patch (androidx/media#3533): a secondary input that signaled the end of its current
++      // stream has ended, otherwise it waits on a compositor that waits on its next item.
++      if (inputIndex != PRIMARY_SEQUENCE_INDEX
++          && finalFramePresentationTimeUs != C.TIME_UNSET
++          && pendingFlushCount == 0) {
++        return true;
++      }
++      return PlaybackVideoGraphWrapper.this.isEnded(hasSignaledEndOfVideoGraphOutputStream);
+     }
+ 
+     @Override
