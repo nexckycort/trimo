@@ -54,6 +54,10 @@ class TrimoEngineModule : Module() {
       AudioProbe.durationUs(context.applicationContext, uri)
     }
 
+    AsyncFunction("probeVideo") { uri: String ->
+      VideoProbe.probe(context.applicationContext, uri)
+    }
+
     AsyncFunction("createProxy") { uri: String, assetId: String, promise: Promise ->
       proxies.value.create(uri, assetId, promise)
     }

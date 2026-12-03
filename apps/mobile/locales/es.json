@@ -2,6 +2,8 @@
   "ios": {
     "CFBundleDisplayName": "Trimo",
     "NSPhotoLibraryUsageDescription": "Trimo necesita acceso a tus fotos y videos para agregarlos a tus proyectos.",
-    "NSPhotoLibraryAddUsageDescription": "Trimo guarda en tu galería los videos que exportas."
+    "NSPhotoLibraryAddUsageDescription": "Trimo guarda en tu galería los videos que exportas.",
+    "NSCameraUsageDescription": "Trimo usa la cámara para grabar videos para tus proyectos.",
+    "NSMicrophoneUsageDescription": "Trimo usa el micrófono para grabar el sonido de tus videos."
   }
 }
