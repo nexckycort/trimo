@@ -106,7 +106,7 @@ class ProjectArchive(
     lastProgress = -1.0
     thread(name = "TrimoArchive") {
       Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
-      runCatching(work)
+      runCatching { work() }
         .onSuccess { promise.resolve(it) }
         .onFailure { reject(promise, it) }
       busy = false
