@@ -1,4 +1,3 @@
-import { Skia } from '@shopify/react-native-skia'
 import type { PlacedClip } from '@trimo/core'
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated'
 import type { useAudioLane } from '../audio/use-audio-lane'
@@ -59,10 +58,8 @@ export const useTimelinePicture = (input: {
     const viewUs = trimViewUs.get()
     const grab = trimGrab.get()
     const placed = drawnClips.get()
-    const recorder = Skia.PictureRecorder()
-    const canvas = recorder.beginRecording(
-      Skia.XYWHRect(0, 0, width, TIMELINE_HEIGHT)
-    )
+    paints.bounds.setXYWH(0, 0, width, TIMELINE_HEIGHT)
+    const canvas = paints.recorder.beginRecording(paints.bounds)
     drawTimeline(canvas, {
       width,
       height: TIMELINE_HEIGHT,
@@ -93,7 +90,7 @@ export const useTimelinePicture = (input: {
       markersUs: markersUs.get(),
       paints,
     })
-    return recorder.finishRecordingAsPicture()
+    return paints.recorder.finishRecordingAsPicture()
   }, [
     thumbnails,
     selectedIndex,
