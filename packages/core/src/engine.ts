@@ -1,6 +1,9 @@
 import { fitFades } from './fades.ts'
+import type { Adjustments, BlendMode, Chroma, Mask } from './look-schema.ts'
+import { adjustmentsOf } from './look.ts'
 import type {
   Canvas,
+  Clip,
   FilterKind,
   Keyframe,
   MediaKind,
@@ -23,7 +26,11 @@ export type EngineSegment = {
   fadeInUs: number
   fadeOutUs: number
   speed: number
+  adjust: Adjustments
+  lut: EngineLut | null
 }
+
+export type EngineLut = { uri: string; intensity: number }
 
 export type EngineText = TextOverlay
 
@@ -52,6 +59,10 @@ export type EngineOverlay = {
   transform: Transform
   keyframes: readonly Keyframe[]
   volume: number
+  adjust: Adjustments
+  chroma: Chroma | null
+  mask: Mask | null
+  blend: BlendMode
 }
 
 export const ENGINE_SCHEMA_VERSION = 2
@@ -96,6 +107,8 @@ export const toEngineTimeline = (
         filter: clip.filter,
         ...fitFades(clip),
         speed: clip.speed,
+        adjust: adjustmentsOf(clip),
+        lut: engineLut(project, clip),
       },
     ]
   })
@@ -147,8 +160,18 @@ export const toEngineTimeline = (
           transform: overlay.transform,
           keyframes: overlay.keyframes,
           volume: overlay.volume,
+          adjust: adjustmentsOf(overlay),
+          chroma: overlay.chroma ?? null,
+          mask: overlay.mask ?? null,
+          blend: overlay.blend ?? 'normal',
         },
       ]
     }),
   }
+}
+
+const engineLut = (project: Project, clip: Clip): EngineLut | null => {
+  const lut = clip.lut ? project.luts?.[clip.lut.lutId] : undefined
+  if (!lut || !clip.lut || clip.lut.intensity === 0) return null
+  return { uri: lut.uri, intensity: clip.lut.intensity }
 }

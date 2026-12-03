@@ -1,0 +1,122 @@
+import { type Chroma, DEFAULT_CHROMA, setOverlayChroma } from '@trimo/core'
+import * as Haptics from 'expo-haptics'
+import { SymbolView } from 'expo-symbols'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { Colors, Spacing } from '@/constants/theme'
+import { strings } from '@/i18n/strings'
+import { useSelectedOverlay, useTool } from '../tools/tool-context'
+import { LookSlider } from './look-slider'
+
+const KEY_COLORS = [
+  { key: 'green', hex: '#00ff00' },
+  { key: 'screenGreen', hex: '#00b140' },
+  { key: 'blue', hex: '#0000ff' },
+  { key: 'screenBlue', hex: '#0047bb' },
+  { key: 'magenta', hex: '#ff00ff' },
+] as const
+
+export function ChromaPanel() {
+  const overlay = useSelectedOverlay()
+  const { edit } = useTool()
+  if (!overlay) return null
+  const chroma = overlay.chroma ?? null
+  const update = (next: Chroma | null) => {
+    void Haptics.selectionAsync()
+    edit((project) => setOverlayChroma(project, overlay.id, next))
+  }
+  const tune = (change: Partial<Chroma>) => {
+    if (chroma)
+      edit((project) =>
+        setOverlayChroma(project, overlay.id, { ...chroma, ...change })
+      )
+  }
+  return (
+    <View style={styles.panel}>
+      <View style={styles.swatches} accessibilityRole='radiogroup'>
+        <Pressable
+          accessibilityRole='radio'
+          accessibilityLabel={strings.look.chromaOff}
+          accessibilityState={{ checked: chroma === null }}
+          hitSlop={8}
+          onPress={() => update(null)}
+          style={[styles.swatch, chroma === null ? styles.chosen : null]}
+        >
+          <SymbolView name={OFF} size={16} tintColor={Colors.textSecondary} />
+        </Pressable>
+        {KEY_COLORS.map((color) => (
+          <Pressable
+            key={color.key}
+            accessibilityRole='radio'
+            accessibilityLabel={strings.look.keyColors[color.key]}
+            accessibilityState={{ checked: chroma?.color === color.hex }}
+            hitSlop={8}
+            onPress={() =>
+              update({ ...(chroma ?? DEFAULT_CHROMA), color: color.hex })
+            }
+            style={[
+              styles.swatch,
+              swatches[color.key],
+              chroma?.color === color.hex ? styles.chosen : null,
+            ]}
+          />
+        ))}
+      </View>
+      <View style={styles.rows}>
+        <LookSlider
+          label={strings.look.similarity}
+          value={chroma?.similarity ?? DEFAULT_CHROMA.similarity}
+          range='unit'
+          disabled={chroma === null}
+          onCommit={(similarity) => tune({ similarity })}
+        />
+        <LookSlider
+          label={strings.look.smoothness}
+          value={chroma?.smoothness ?? DEFAULT_CHROMA.smoothness}
+          range='unit'
+          disabled={chroma === null}
+          onCommit={(smoothness) => tune({ smoothness })}
+        />
+        <LookSlider
+          label={strings.look.spill}
+          value={chroma?.spill ?? DEFAULT_CHROMA.spill}
+          range='unit'
+          disabled={chroma === null}
+          onCommit={(spill) => tune({ spill })}
+        />
+      </View>
+    </View>
+  )
+}
+
+const OFF = { ios: 'circle.slash', android: 'block', web: 'block' } as const
+
+const swatches = StyleSheet.create({
+  green: { backgroundColor: '#00ff00' },
+  screenGreen: { backgroundColor: '#00b140' },
+  blue: { backgroundColor: '#0000ff' },
+  screenBlue: { backgroundColor: '#0047bb' },
+  magenta: { backgroundColor: '#ff00ff' },
+})
+
+const styles = StyleSheet.create({
+  panel: { flex: 1, paddingBottom: Spacing.md },
+  swatches: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 44,
+    paddingHorizontal: Spacing.lg,
+  },
+  swatch: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.surfaceRaised,
+  },
+  chosen: { borderWidth: 3, borderColor: Colors.primary },
+  rows: { paddingHorizontal: Spacing.lg },
+})

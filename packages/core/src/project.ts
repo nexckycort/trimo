@@ -1,4 +1,12 @@
 import { Schema } from 'effect'
+import {
+  Adjustments,
+  BlendMode,
+  Chroma,
+  ClipLut,
+  Lut,
+  Mask,
+} from './look-schema.ts'
 
 const NonNegativeInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 
@@ -58,6 +66,8 @@ export const Clip = Schema.Struct({
     Schema.isBetween({ minimum: MIN_SPEED, maximum: MAX_SPEED })
   ),
   reversed: Schema.NullOr(ReversedMedia),
+  adjust: Schema.optionalKey(Adjustments),
+  lut: Schema.optionalKey(Schema.NullOr(ClipLut)),
 })
 export type Clip = typeof Clip.Type
 
@@ -127,6 +137,10 @@ export const Overlay = Schema.Struct({
   transform: Transform,
   keyframes: Schema.Array(Keyframe).check(ascendingOffsets),
   volume: Unit,
+  adjust: Schema.optionalKey(Adjustments),
+  chroma: Schema.optionalKey(Schema.NullOr(Chroma)),
+  mask: Schema.optionalKey(Schema.NullOr(Mask)),
+  blend: Schema.optionalKey(BlendMode),
 })
 export type Overlay = typeof Overlay.Type
 
@@ -160,6 +174,7 @@ export const Project = Schema.Struct({
   audioClips: Schema.Array(AudioClip),
   overlays: Schema.Array(Overlay),
   markers: Schema.Array(Marker),
+  luts: Schema.optionalKey(Schema.Record(Schema.String, Lut)),
 })
 export type Project = typeof Project.Type
 

@@ -9,7 +9,17 @@ import {
   videoAsset,
 } from './fixtures.test-support.ts'
 import { addKeyframe, setTransformAt } from './keyframes.ts'
+import { NEUTRAL_ADJUSTMENTS } from './look.ts'
 import { addOverlay } from './overlays.ts'
+
+const segmentLook = { adjust: NEUTRAL_ADJUSTMENTS, lut: null }
+
+const overlayLook = {
+  adjust: NEUTRAL_ADJUSTMENTS,
+  chroma: null,
+  mask: null,
+  blend: 'normal' as const,
+}
 
 describe('toEngineTimeline', () => {
   test('flattens clips into positioned segments', () => {
@@ -33,6 +43,7 @@ describe('toEngineTimeline', () => {
         fadeInUs: 0,
         fadeOutUs: 0,
         speed: 1,
+        ...segmentLook,
       },
       {
         clipId: 'clip-b',
@@ -47,6 +58,7 @@ describe('toEngineTimeline', () => {
         fadeInUs: 0,
         fadeOutUs: 0,
         speed: 1,
+        ...segmentLook,
       },
     ])
   })
@@ -163,6 +175,7 @@ describe('toEngineTimeline', () => {
         transform: { x: 0.5, y: 0.5, scale: 0.5, rotation: 0, opacity: 1 },
         keyframes: [],
         volume: 1,
+        ...overlayLook,
       },
       {
         id: 'photo',
@@ -177,6 +190,7 @@ describe('toEngineTimeline', () => {
         transform: { x: 0.5, y: 0.5, scale: 0.5, rotation: 0, opacity: 1 },
         keyframes: [],
         volume: 1,
+        ...overlayLook,
       },
     ])
   })

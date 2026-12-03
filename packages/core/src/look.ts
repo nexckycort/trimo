@@ -1,0 +1,200 @@
+import { setClipFilter } from './filters.ts'
+import type {
+  Adjustments,
+  BlendMode,
+  Chroma,
+  ClipLut,
+  Lut,
+  Mask,
+} from './look-schema.ts'
+import type { Clip, FilterKind, Overlay, Project } from './project.ts'
+
+export const NEUTRAL_ADJUSTMENTS: Adjustments = {
+  brightness: 0,
+  contrast: 0,
+  saturation: 0,
+  temperature: 0,
+  tint: 0,
+  vignette: 0,
+}
+
+export const ADJUSTMENT_KEYS = [
+  'brightness',
+  'contrast',
+  'saturation',
+  'temperature',
+  'tint',
+  'vignette',
+] as const satisfies readonly (keyof Adjustments)[]
+
+export const DEFAULT_CHROMA: Chroma = {
+  color: '#00ff00',
+  similarity: 0.4,
+  smoothness: 0.08,
+  spill: 0.1,
+}
+
+export const DEFAULT_MASK: Mask = {
+  shape: 'circle',
+  feather: 0.1,
+  invert: false,
+}
+
+export const DEFAULT_LUT_INTENSITY = 1
+
+export type LookTarget = { kind: 'clip' | 'overlay'; id: string }
+
+export const adjustmentsOf = (item: Clip | Overlay) =>
+  item.adjust ?? NEUTRAL_ADJUSTMENTS
+
+export const isNeutral = (adjust: Adjustments) =>
+  ADJUSTMENT_KEYS.every((key) => adjust[key] === 0)
+
+export const setAdjustment = (
+  project: Project,
+  target: LookTarget,
+  key: keyof Adjustments,
+  value: number
+): Project => {
+  const next = Math.min(1, Math.max(-1, value))
+  return updateLook(project, target, (item) => {
+    const current = adjustmentsOf(item)
+    if (current[key] === next) return item
+    return { ...item, adjust: { ...current, [key]: next } }
+  })
+}
+
+export const resetAdjustments = (
+  project: Project,
+  target: LookTarget
+): Project =>
+  updateLook(project, target, (item) =>
+    isNeutral(adjustmentsOf(item))
+      ? item
+      : { ...item, adjust: NEUTRAL_ADJUSTMENTS }
+  )
+
+export const addLut = (project: Project, lut: Lut): Project => {
+  if (project.luts?.[lut.id]) return project
+  return { ...project, luts: { ...project.luts, [lut.id]: lut } }
+}
+
+export const setClipLut = (
+  project: Project,
+  clipId: string,
+  lut: ClipLut | null
+): Project => {
+  if (lut && !project.luts?.[lut.lutId]) return project
+  return updateClip(project, clipId, (clip) =>
+    sameFields(clip.lut ?? null, lut) ? clip : { ...clip, lut }
+  )
+}
+
+export const chooseClipFilter = (
+  project: Project,
+  clipId: string,
+  filter: FilterKind | null
+): Project => setClipLut(setClipFilter(project, clipId, filter), clipId, null)
+
+export const chooseClipLut = (
+  project: Project,
+  clipId: string,
+  lut: ClipLut
+): Project => {
+  if (!project.luts?.[lut.lutId]) return project
+  return setClipLut(setClipFilter(project, clipId, null), clipId, lut)
+}
+
+export const copyClipLookToAll = (
+  project: Project,
+  clipId: string
+): Project => {
+  const source = project.clips.find((clip) => clip.id === clipId)
+  if (!source) return project
+  return project.clips.reduce(
+    (current, clip) =>
+      source.lut
+        ? chooseClipLut(current, clip.id, source.lut)
+        : chooseClipFilter(current, clip.id, source.filter),
+    project
+  )
+}
+
+export const setOverlayChroma = (
+  project: Project,
+  overlayId: string,
+  chroma: Chroma | null
+): Project =>
+  updateOverlay(project, overlayId, (overlay) =>
+    sameFields(overlay.chroma ?? null, chroma)
+      ? overlay
+      : { ...overlay, chroma }
+  )
+
+export const setOverlayMask = (
+  project: Project,
+  overlayId: string,
+  mask: Mask | null
+): Project =>
+  updateOverlay(project, overlayId, (overlay) =>
+    sameFields(overlay.mask ?? null, mask) ? overlay : { ...overlay, mask }
+  )
+
+export const setOverlayBlend = (
+  project: Project,
+  overlayId: string,
+  blend: BlendMode
+): Project =>
+  updateOverlay(project, overlayId, (overlay) =>
+    (overlay.blend ?? 'normal') === blend ? overlay : { ...overlay, blend }
+  )
+
+const updateLook = (
+  project: Project,
+  target: LookTarget,
+  change: <T extends Clip | Overlay>(item: T) => T
+) =>
+  target.kind === 'clip'
+    ? updateClip(project, target.id, change)
+    : updateOverlay(project, target.id, change)
+
+const updateClip = (
+  project: Project,
+  clipId: string,
+  change: (clip: Clip) => Clip
+): Project => {
+  const clip = project.clips.find((candidate) => candidate.id === clipId)
+  if (!clip) return project
+  const next = change(clip)
+  if (next === clip) return project
+  return {
+    ...project,
+    clips: project.clips.map((item) => (item === clip ? next : item)),
+  }
+}
+
+const updateOverlay = (
+  project: Project,
+  overlayId: string,
+  change: (overlay: Overlay) => Overlay
+): Project => {
+  const overlay = project.overlays.find(
+    (candidate) => candidate.id === overlayId
+  )
+  if (!overlay) return project
+  const next = change(overlay)
+  if (next === overlay) return project
+  return {
+    ...project,
+    overlays: project.overlays.map((item) => (item === overlay ? next : item)),
+  }
+}
+
+const sameFields = (
+  a: Readonly<Record<string, unknown>> | null,
+  b: Readonly<Record<string, unknown>> | null
+) =>
+  a === b ||
+  (a !== null &&
+    b !== null &&
+    Object.entries(a).every(([key, value]) => b[key] === value))

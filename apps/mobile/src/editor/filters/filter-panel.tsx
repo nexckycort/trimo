@@ -1,63 +1,107 @@
 import {
+  addLut,
+  chooseClipFilter,
+  chooseClipLut,
+  type Clip,
+  copyClipLookToAll,
+  DEFAULT_LUT_INTENSITY,
   FILTER_KINDS,
   type FilterKind,
-  setClipFilter,
-  setFilterForAllClips,
+  type Lut,
+  setClipLut,
 } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
-import { FlatList, StyleSheet, View } from 'react-native'
+import { Alert, FlatList, StyleSheet, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
-import { useSelectedClip, useTool } from '../tools/tool-context'
+import { pickLut } from '../look/lut-import'
+import { LutIntensity } from '../look/lut-intensity'
+import { useSelectedClip, useTool, useToolState } from '../tools/tool-context'
 import { FilterOption } from './filter-option'
+
+type Option =
+  | { type: 'preset'; kind: FilterKind | null }
+  | { type: 'lut'; lut: Lut }
+  | { type: 'import' }
 
 export function FilterPanel() {
   const clip = useSelectedClip()
-  const { edit } = useTool()
+  const luts = useToolState((state) => state.project.luts)
+  const { edit, pause } = useTool()
   if (!clip) return null
-  const value = clip.filter
-  const choose = (filter: FilterKind | null) => {
+  const selected = clip.lut ? clip.lut.lutId : (clip.filter ?? 'none')
+  const options: Option[] = [
+    ...PRESETS,
+    ...Object.values(luts ?? {}).map((lut) => ({ type: 'lut' as const, lut })),
+    IMPORT,
+  ]
+  const importLut = async (target: Clip) => {
+    await pause()
+    const picked = await pickLut()
+    if (picked._tag === 'Invalid') {
+      Alert.alert(strings.look.invalidLut)
+      return
+    }
+    if (picked._tag !== 'Picked') return
+    edit((project) =>
+      chooseClipLut(addLut(project, picked.lut), target.id, {
+        lutId: picked.lut.id,
+        intensity: DEFAULT_LUT_INTENSITY,
+      })
+    )
+  }
+  const choose = async (option: Option) => {
+    if (option.type === 'import') return importLut(clip)
     void Haptics.selectionAsync()
-    edit((project) => setClipFilter(project, clip.id, filter))
+    edit((project) =>
+      option.type === 'lut'
+        ? chooseClipLut(project, clip.id, {
+            lutId: option.lut.id,
+            intensity: DEFAULT_LUT_INTENSITY,
+          })
+        : chooseClipFilter(project, clip.id, option.kind)
+    )
   }
   return (
     <View style={styles.panel}>
       <FlatList
         horizontal
-        data={OPTIONS}
-        extraData={value}
+        data={options}
+        extraData={selected}
         keyExtractor={optionKey}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.options}
         renderItem={({ item }) => (
           <FilterOption
-            label={
-              item === null ? strings.filters.none : strings.filters.kinds[item]
-            }
-            selected={value === item}
-            onPress={() => choose(item)}
+            label={optionLabel(item)}
+            selected={optionKey(item) === selected}
+            onPress={() => void choose(item)}
           >
-            {item === null ? (
-              <SymbolView
-                name={{ ios: 'circle.slash', android: 'block', web: 'block' }}
-                size={18}
-                tintColor={Colors.textSecondary}
-              />
-            ) : (
-              <View style={swatches[item]} />
-            )}
+            <OptionSwatch option={item} />
           </FilterOption>
         )}
       />
       <View style={styles.footer}>
+        {clip.lut ? (
+          <LutIntensity
+            value={clip.lut.intensity}
+            onCommit={(intensity) => {
+              const lutId = clip.lut?.lutId
+              if (lutId)
+                edit((project) =>
+                  setClipLut(project, clip.id, { lutId, intensity })
+                )
+            }}
+          />
+        ) : (
+          <View style={styles.spacer} />
+        )}
         <Button
           variant='outline'
           size='sm'
-          onPress={() =>
-            edit((project) => setFilterForAllClips(project, value))
-          }
+          onPress={() => edit((project) => copyClipLookToAll(project, clip.id))}
         >
           <ButtonText>{strings.filters.applyToAll}</ButtonText>
         </Button>
@@ -66,9 +110,44 @@ export function FilterPanel() {
   )
 }
 
-const OPTIONS = [null, ...FILTER_KINDS]
+function OptionSwatch({ option }: { option: Option }) {
+  if (option.type === 'preset' && option.kind)
+    return <View style={swatches[option.kind]} />
+  return (
+    <SymbolView
+      name={SYMBOLS[option.type === 'preset' ? 'none' : option.type]}
+      size={18}
+      tintColor={Colors.textSecondary}
+    />
+  )
+}
 
-const optionKey = (option: FilterKind | null) => option ?? 'none'
+const PRESETS: Option[] = [null, ...FILTER_KINDS].map((kind) => ({
+  type: 'preset',
+  kind,
+}))
+
+const IMPORT: Option = { type: 'import' }
+
+const optionKey = (option: Option) => {
+  if (option.type === 'lut') return option.lut.id
+  if (option.type === 'import') return 'import'
+  return option.kind ?? 'none'
+}
+
+const optionLabel = (option: Option) => {
+  if (option.type === 'lut') return option.lut.name
+  if (option.type === 'import') return strings.look.importLut
+  return option.kind === null
+    ? strings.filters.none
+    : strings.filters.kinds[option.kind]
+}
+
+const SYMBOLS = {
+  none: { ios: 'circle.slash', android: 'block', web: 'block' },
+  lut: { ios: 'cube', android: 'deployed_code', web: 'deployed_code' },
+  import: { ios: 'plus', android: 'add', web: 'add' },
+} as const
 
 const swatch = (from: string, to: string) => ({
   ...StyleSheet.absoluteFill,
@@ -87,5 +166,11 @@ const swatches = StyleSheet.create({
 const styles = StyleSheet.create({
   panel: { gap: Spacing.sm, paddingBottom: Spacing.md },
   options: { paddingHorizontal: Spacing.sm },
-  footer: { flexDirection: 'row', paddingHorizontal: Spacing.lg },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+  },
+  spacer: { flex: 1 },
 })

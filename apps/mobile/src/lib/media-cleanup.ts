@@ -1,7 +1,9 @@
 import type { Asset } from '@trimo/core'
 import { File, Paths } from 'expo-file-system'
 
-export const deleteMediaFiles = (assets: readonly Asset[]) =>
+export const deleteMediaFiles = (
+  assets: readonly Pick<Asset, 'id' | 'uri'>[]
+) =>
   assets
     .flatMap((asset) => [
       new File(asset.uri),
