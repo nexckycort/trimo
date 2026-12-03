@@ -32,13 +32,24 @@ class Keyframes(
     for (channel in 0 until channels) {
       val from = values[index * channels + channel]
       val to = values[next * channels + channel]
-      out[channel] = from + (to - from) * t
+      out[channel] =
+        if (channels == TRANSFORM_CHANNELS && channel == ROTATION) wrapDegrees(from + wrapDegrees(to - from) * t)
+        else from + (to - from) * t
     }
+  }
+
+  private fun wrapDegrees(degrees: Float): Float = when {
+    degrees > 180f -> degrees - 360f
+    degrees < -180f -> degrees + 360f
+    else -> degrees
   }
 
   fun max(channel: Int): Float = offsetsUs.indices.maxOf { values[it * channels + channel] }
 
   companion object {
+    private const val TRANSFORM_CHANNELS = 5
+    private const val ROTATION = 3
+
     fun parse(array: JSONArray, read: (JSONObject) -> FloatArray): Keyframes {
       val items = (0 until array.length()).map { array.getJSONObject(it) }
       val rows = items.map(read)

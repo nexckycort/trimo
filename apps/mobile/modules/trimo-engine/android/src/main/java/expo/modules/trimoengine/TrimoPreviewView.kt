@@ -31,6 +31,7 @@ import kotlin.math.roundToInt
 class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   val onTimeUpdate by EventDispatcher()
   val onPlaybackEnded by EventDispatcher()
+  val onTimelineError by EventDispatcher()
   val onError by EventDispatcher()
 
   private val timeUpdate by lazy(LazyThreadSafetyMode.NONE) { onTimeUpdate }
@@ -127,6 +128,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       EngineTimeline.parse(json)
     } catch (e: Exception) {
       Log.e(TAG, "Invalid timeline", e)
+      onTimelineError(mapOf("message" to (e.message ?: "Invalid timeline")))
       return
     }
     val canvasChanged = parsed.canvas != timeline?.canvas
@@ -309,7 +311,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val generation = ++buildGeneration
     builder.execute {
       val composition = try {
-        CompositionFactory.build(current, width, height, textLayer = layer)
+        CompositionFactory.build(current.withRealtimeMattes(), width, height, textLayer = layer)
       } catch (e: Exception) {
         Log.e(TAG, "Composition failed", e)
         handler.post { if (generation == buildGeneration) reportError(e) }

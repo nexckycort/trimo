@@ -6,6 +6,7 @@ import {
 } from './clip-timing.ts'
 import { toEngineTimeline } from './engine.ts'
 import { imageAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
+import { MAX_TRANSITION_US } from './project.ts'
 import {
   clipAtTime,
   deleteClip,
@@ -20,7 +21,6 @@ import {
   canTransition,
   DEFAULT_TRANSITION_US,
   effectiveTransitionUs,
-  MAX_TRANSITION_US,
   setTransition,
   setTransitionForAll,
 } from './transitions.ts'
@@ -35,6 +35,13 @@ const threeClips = () =>
     videoAsset('a', 4_000_000),
     videoAsset('b', 4_000_000),
     videoAsset('c', 4_000_000)
+  )
+
+const fiveSecondPair = () =>
+  setTransition(
+    projectWith(videoAsset('a', 5_000_000), videoAsset('b', 5_000_000)),
+    'clip-a',
+    { kind: 'dissolve', durationUs: 1_000_000 }
   )
 
 const spans = (project: ReturnType<typeof projectWith>) =>
@@ -218,6 +225,41 @@ describe('editing clips with transitions', () => {
     expect(projectDurationUs(project)).toBe(11_500_000)
   })
 
+  test('a split inside a transition is refused', () => {
+    const project = fiveSecondPair()
+
+    expect(projectDurationUs(project)).toBe(9_000_000)
+    expect(splitClip(project, 4_500_000, 'x')).toBe(project)
+    expect(splitClip(project, 4_000_000, 'x')).toBe(project)
+  })
+
+  test('a split that would shorten a transition is refused', () => {
+    const project = fiveSecondPair()
+
+    expect(splitClip(project, 5_150_000, 'x')).toBe(project)
+    expect(splitClip(project, 3_500_000, 'x')).toBe(project)
+  })
+
+  test('a split clear of the transitions keeps the length and the frames', () => {
+    const project = fiveSecondPair()
+
+    const head = splitClip(project, 2_000_000, 'x')
+    const tail = splitClip(project, 6_500_000, 'y')
+
+    expect(projectDurationUs(head)).toBe(9_000_000)
+    expect(projectDurationUs(tail)).toBe(9_000_000)
+    expect(clipAtTime(tail, 6_500_000)).toMatchObject({
+      id: 'y',
+      startUs: 6_500_000,
+      inUs: 2_500_000,
+    })
+    expect(spans(tail)).toEqual([
+      [0, 5_000_000],
+      [4_000_000, 6_500_000],
+      [6_500_000, 9_000_000],
+    ])
+  })
+
   test('deleting a clip removes the transitions into and out of it', () => {
     const project = deleteClip(
       setTransitionForAll(threeClips(), dissolve),
@@ -245,6 +287,12 @@ describe('editing clips with transitions', () => {
     ])
     expect(project.clips[1]?.transition).toEqual(dissolve)
     expect(spans(project)[2]).toEqual([7_500_000, 11_500_000])
+  })
+
+  test('moving a clip to its own index returns the same project', () => {
+    const project = threeClips()
+
+    expect(moveClip(project, 'clip-b', 1)).toBe(project)
   })
 
   test('a duplicate carries the transition of its original', () => {

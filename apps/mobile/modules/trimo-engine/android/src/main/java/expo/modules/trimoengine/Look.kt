@@ -68,7 +68,13 @@ enum class MaskShape(val code: Int) {
 
 data class EngineMask(val shape: MaskShape, val feather: Float, val invert: Boolean)
 
-data class EngineCutout(val uri: String, val isImage: Boolean, val shiftUs: Long, val feather: Float)
+data class EngineCutout(
+  val uri: String,
+  val isImage: Boolean,
+  val shiftUs: Long,
+  val feather: Float,
+  val realtime: Boolean = false,
+)
 
 data class EngineLook(
   val adjust: EngineAdjust,

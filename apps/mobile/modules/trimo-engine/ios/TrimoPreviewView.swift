@@ -5,6 +5,7 @@ import UIKit
 final class TrimoPreviewView: ExpoView {
   let onTimeUpdate = EventDispatcher()
   let onPlaybackEnded = EventDispatcher()
+  let onTimelineError = EventDispatcher()
   let onError = EventDispatcher()
 
   private let player = AVPlayer()
@@ -96,8 +97,16 @@ final class TrimoPreviewView: ExpoView {
 
     buildTask?.cancel()
     buildTask = Task { @MainActor [weak self, builder] in
+      let next: Timeline
       do {
-        let built = try await builder.build(Self.decode(json))
+        next = try await Self.decode(json)
+      } catch {
+        log.error("TrimoEngine: invalid timeline JSON: \(error)")
+        self?.onTimelineError(["message": error.localizedDescription])
+        return
+      }
+      do {
+        let built = try await builder.build(next)
         let prepared = await Self.prepare(built, fittingPixels: pixels)
         guard !Task.isCancelled, let self, self.timelineJson == json else { return }
         self.install(built, prepared)

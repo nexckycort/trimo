@@ -102,10 +102,12 @@ enum ArchiveFiles {
 
       let compressed = entries.reduce(Int64(0)) { $0 + Int64(clamping: $1.compressedSize) }
       let progress = ProgressReporter(total: compressed, report: onProgress)
-      try FileManager.default.createDirectory(
-        at: target.appendingPathComponent("media", isDirectory: true),
-        withIntermediateDirectories: true
-      )
+      for folder in ["media", "luts"] {
+        try FileManager.default.createDirectory(
+          at: target.appendingPathComponent(folder, isDirectory: true),
+          withIntermediateDirectories: true
+        )
+      }
       for entry in entries {
         try reader.extract(entry, to: target.appendingPathComponent(entry.name)) { bytes in
           if Task.isCancelled { throw ArchiveError.cancelled }
@@ -121,6 +123,10 @@ enum ArchiveFiles {
 
   static func isEntryName(_ name: String) -> Bool {
     if name == "manifest.json" || name == "project.json" { return true }
+    if name.hasPrefix("luts/") && name.hasSuffix(".cube") {
+      let base = name.dropFirst("luts/".count).dropLast(".cube".count)
+      return !base.isEmpty && base.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
+    }
     guard name.hasPrefix("media/") else { return false }
     let file = name.dropFirst("media/".count)
     let parts = file.split(separator: ".", omittingEmptySubsequences: false)

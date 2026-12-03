@@ -50,6 +50,23 @@
     "typescript/no-extra-non-null-assertion": "error",
     "typescript/no-wrapper-object-types": "error",
     "oxc/no-map-spread": "off",
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off",
+    "eslint/no-restricted-properties": [
+      "error",
+      {
+        "property": "toSorted",
+        "message": "Hermes doesn't implement it."
+      },
+      {
+        "property": "toReversed",
+        "message": "Hermes doesn't implement it."
+      },
+      {
+        "property": "toSpliced",
+        "message": "Hermes doesn't implement it."
+      }
+    ],
     "react-in-jsx-scope": "off",
     "react-hooks/exhaustive-deps": "warn"
   },

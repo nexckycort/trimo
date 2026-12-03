@@ -37,6 +37,18 @@ const lerp = (from: number, to: number, t: number) => {
   return from + (to - from) * t
 }
 
+const wrapDegrees = (degrees: number) => {
+  'worklet'
+  if (degrees > 180) return degrees - 360
+  if (degrees < -180) return degrees + 360
+  return degrees
+}
+
+const lerpDegrees = (from: number, to: number, t: number) => {
+  'worklet'
+  return wrapDegrees(from + wrapDegrees(to - from) * t)
+}
+
 type Animated = {
   startUs: number
   transform: Transform
@@ -53,7 +65,7 @@ export const transformAt = (item: Animated, timeUs: number): Transform => {
     x: lerp(from.x, to.x, span.t),
     y: lerp(from.y, to.y, span.t),
     scale: lerp(from.scale, to.scale, span.t),
-    rotation: lerp(from.rotation, to.rotation, span.t),
+    rotation: lerpDegrees(from.rotation, to.rotation, span.t),
     opacity: lerp(from.opacity, to.opacity, span.t),
   }
 }

@@ -102,6 +102,7 @@ enum ReverseGenerator {
           let origin = anchor ?? frame.time
           anchor = origin
           while !input.isReadyForMoreMediaData {
+            guard writer.status == .writing else { throw writer.error ?? ReverseError.cannotWrite }
             try await Task.sleep(nanoseconds: backpressure)
           }
           guard adaptor.append(frame.buffer, withPresentationTime: origin - frame.time) else {

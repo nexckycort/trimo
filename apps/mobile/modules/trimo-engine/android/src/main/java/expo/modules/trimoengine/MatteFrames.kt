@@ -9,6 +9,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.os.Build
 import android.os.Process
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.util.GlUtil
 import androidx.media3.common.util.UnstableApi
@@ -19,8 +20,7 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 @OptIn(UnstableApi::class)
-class MatteLayer(private val cutout: EngineCutout) {
-  private val source = MatteSource.open(cutout)
+class MatteLayer private constructor(private val cutout: EngineCutout, private val source: MatteSource) {
   val texture = GlUtil.generateTexture()
   val step = FloatArray(2)
   private var shown: MatteFrame? = null
@@ -29,9 +29,14 @@ class MatteLayer(private val cutout: EngineCutout) {
   private var height = 0
 
   init {
-    GlUtil.bindTexture(GLES20.GL_TEXTURE_2D, texture, GLES20.GL_LINEAR)
-    val opaque = ByteBuffer.allocateDirect(1).put(0, 0xff.toByte())
-    upload(1, 1, opaque)
+    try {
+      GlUtil.bindTexture(GLES20.GL_TEXTURE_2D, texture, GLES20.GL_LINEAR)
+      val opaque = ByteBuffer.allocateDirect(1).put(0, 0xff.toByte())
+      upload(1, 1, opaque)
+    } catch (error: Exception) {
+      GlUtil.deleteTexture(texture)
+      throw error
+    }
   }
 
   fun update(presentationTimeUs: Long): Boolean {
@@ -65,10 +70,24 @@ class MatteLayer(private val cutout: EngineCutout) {
     GlUtil.checkGlError()
   }
 
-  private companion object {
-    const val MAX_BLUR_TEXELS = 3f
+  companion object {
+    private const val MAX_BLUR_TEXELS = 3f
+
+    fun open(cutout: EngineCutout): MatteLayer? {
+      val source = runCatching { MatteSource.open(cutout) }
+        .onFailure { Log.w(TAG, "Cannot open the matte ${cutout.uri}", it) }
+        .getOrNull() ?: return null
+      return try {
+        MatteLayer(cutout, source)
+      } catch (error: Exception) {
+        source.release()
+        throw error
+      }
+    }
   }
 }
+
+private const val TAG = "TrimoMatte"
 
 class MatteFrame(val width: Int, val height: Int, val luma: ByteBuffer, var timeUs: Long = 0)
 
@@ -79,12 +98,12 @@ interface MatteSource {
 
   companion object {
     fun open(cutout: EngineCutout): MatteSource =
-      if (cutout.isImage) MatteStill(cutout.uri) else MatteVideo(cutout.uri)
+      if (cutout.isImage) MatteStill(cutout.uri) else MatteVideo.open(cutout.uri, cutout.realtime)
   }
 }
 
 private class MatteStill(uri: String) : MatteSource {
-  private val frame = BitmapFactory.decodeFile(MediaSize.fileOf(uri).path).let { bitmap ->
+  private val frame = requireNotNull(BitmapFactory.decodeFile(MediaSize.fileOf(uri).path)) { "Cannot decode $uri" }.let { bitmap ->
     val pixels = IntArray(bitmap.width * bitmap.height)
     bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
     val luma = ByteBuffer.allocateDirect(pixels.size)
@@ -99,13 +118,11 @@ private class MatteStill(uri: String) : MatteSource {
 }
 
 // Decodes ahead on its own thread so the GL thread only waits after a seek.
-private class MatteVideo(uri: String) : MatteSource {
-  private val extractor = MediaExtractor().apply { setDataSource(MediaSize.fileOf(uri).path) }
-  private val track = (0 until extractor.trackCount).first {
-    extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
-  }
-  private val format = extractor.getTrackFormat(track)
-  private val codec = decoderFor(format)
+private class MatteVideo private constructor(
+  private val extractor: MediaExtractor,
+  private val codec: MediaCodec,
+  private val realtime: Boolean,
+) : MatteSource {
   private val lock = ReentrantLock()
   private val changed = lock.newCondition()
   private val ready = ArrayDeque<MatteFrame>(CAPACITY)
@@ -117,23 +134,22 @@ private class MatteVideo(uri: String) : MatteSource {
   private var seekUs: Long? = 0L
   private var ended = false
   private var released = false
+  private var failed = false
   private val worker = Thread({ decodeLoop() }, "TrimoMatte")
 
   init {
-    extractor.selectTrack(track)
-    format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
-    codec.configure(format, null, null, 0)
-    codec.start()
     worker.start()
   }
 
   override fun frameAt(timeUs: Long): MatteFrame? = lock.withLock {
+    if (failed) return null
     wantedUs = timeUs
     val behindUs = current?.timeUs ?: anchorUs
     val reachable = timeUs >= behindUs - FRAME_SLACK_US && timeUs <= behindUs + JUMP_US
     if (!reachable && ready.none { it.timeUs <= timeUs }) restartAt(timeUs)
-    val deadline = System.nanoTime() + WAIT_NS
-    while (!released) {
+    val playing = realtime && reachable && current != null
+    val deadline = System.nanoTime() + if (playing) FRAME_WAIT_NS else WAIT_NS
+    while (!released && !failed) {
       while (ready.isNotEmpty() && ready.first().timeUs <= timeUs) {
         current?.let(free::add)
         current = ready.removeFirst()
@@ -156,7 +172,7 @@ private class MatteVideo(uri: String) : MatteSource {
       changed.signalAll()
     }
     worker.join()
-    codec.stop()
+    runCatching { codec.stop() }
     codec.release()
     extractor.release()
   }
@@ -174,6 +190,18 @@ private class MatteVideo(uri: String) : MatteSource {
 
   private fun decodeLoop() {
     Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY)
+    try {
+      decode()
+    } catch (error: Exception) {
+      Log.w(TAG, "Matte decoding failed", error)
+      lock.withLock {
+        failed = true
+        changed.signalAll()
+      }
+    }
+  }
+
+  private fun decode() {
     val info = MediaCodec.BufferInfo()
     var inputDone = false
     while (true) {
@@ -251,15 +279,41 @@ private class MatteVideo(uri: String) : MatteSource {
     return frame
   }
 
-  private companion object {
-    const val CAPACITY = 4
-    const val TIMEOUT_US = 10_000L
-    const val WAIT_NS = 1_000_000_000L
-    const val JUMP_US = 1_000_000L
-    const val FRAME_SLACK_US = 34_000L
+  companion object {
+    private const val CAPACITY = 4
+    private const val TIMEOUT_US = 10_000L
+    private const val WAIT_NS = 1_000_000_000L
+    private const val FRAME_WAIT_NS = 16_000_000L
+    private const val JUMP_US = 1_000_000L
+    private const val FRAME_SLACK_US = 34_000L
+
+    fun open(uri: String, realtime: Boolean): MatteVideo {
+      val extractor = MediaExtractor()
+      try {
+        extractor.setDataSource(MediaSize.fileOf(uri).path)
+        val track = (0 until extractor.trackCount).first {
+          extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
+        }
+        val format = extractor.getTrackFormat(track)
+        extractor.selectTrack(track)
+        format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
+        val codec = decoderFor(format)
+        try {
+          codec.configure(format, null, null, 0)
+          codec.start()
+        } catch (error: Exception) {
+          codec.release()
+          throw error
+        }
+        return MatteVideo(extractor, codec, realtime)
+      } catch (error: Exception) {
+        extractor.release()
+        throw error
+      }
+    }
 
     // The platform software decoder is plenty for a 360 px matte and keeps the hardware decoders for the video itself.
-    fun decoderFor(format: MediaFormat): MediaCodec {
+    private fun decoderFor(format: MediaFormat): MediaCodec {
       val mime = requireNotNull(format.getString(MediaFormat.KEY_MIME))
       val software = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.firstOrNull { info ->
         !info.isEncoder && info.supportedTypes.any { it.equals(mime, ignoreCase = true) } && info.isSoftware()

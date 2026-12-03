@@ -72,7 +72,11 @@ class TimelineExporter(
 
   private fun prepare(timelineJson: String, options: ExportOptions, permissions: Permissions?, promise: Promise) {
     if (current != null) return promise.reject("ERR_EXPORT_BUSY", "An export is already running", null)
-    val timeline = EngineTimeline.parse(timelineJson)
+    val timeline = try {
+      EngineTimeline.parse(timelineJson)
+    } catch (error: UnsupportedTimelineException) {
+      return promise.reject("ERR_UNSUPPORTED_TIMELINE", error.message, error)
+    }
     require(options.width > 0 && options.height > 0) { "Invalid export size ${options.width}x${options.height}" }
     val composition = (
       if (options.audioOnly) AudioOnlyComposition.build(timeline)
