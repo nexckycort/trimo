@@ -1,3 +1,4 @@
+import { cutoutFeatherOf } from './cutout.ts'
 import { fitFades } from './fades.ts'
 import type { Adjustments, BlendMode, Chroma, Mask } from './look-schema.ts'
 import { adjustmentsOf } from './look.ts'
@@ -9,6 +10,7 @@ import type {
   FilterKind,
   Keyframe,
   MediaKind,
+  Overlay,
   Project,
   TextOverlay,
   Transform,
@@ -72,6 +74,14 @@ export type EngineOverlay = {
   chroma: Chroma | null
   mask: Mask | null
   blend: BlendMode
+  cutout: EngineCutout | null
+}
+
+export type EngineCutout = {
+  uri: string
+  kind: 'video' | 'image'
+  offsetUs: number
+  feather: number
 }
 
 export const ENGINE_SCHEMA_VERSION = 2
@@ -182,6 +192,7 @@ export const toEngineTimeline = (
           chroma: overlay.chroma ?? null,
           mask: overlay.mask ?? null,
           blend: overlay.blend ?? 'normal',
+          cutout: engineCutout(project, overlay),
         },
       ]
     }),
@@ -192,4 +203,18 @@ const engineLut = (project: Project, clip: Clip): EngineLut | null => {
   const lut = clip.lut ? project.luts?.[clip.lut.lutId] : undefined
   if (!lut || !clip.lut || clip.lut.intensity === 0) return null
   return { uri: lut.uri, intensity: clip.lut.intensity }
+}
+
+const engineCutout = (
+  project: Project,
+  overlay: Overlay
+): EngineCutout | null => {
+  const matte = overlay.cutout && project.assets[overlay.cutout.matteAssetId]
+  if (!overlay.cutout || !matte || matte.kind === 'audio') return null
+  return {
+    uri: matte.uri,
+    kind: matte.kind,
+    offsetUs: matte.kind === 'video' ? overlay.inUs - overlay.cutout.inUs : 0,
+    feather: cutoutFeatherOf(overlay),
+  }
 }

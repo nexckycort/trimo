@@ -86,6 +86,12 @@ export const Crop = Schema.Struct({
   )
 )
 export type Crop = typeof Crop.Type
+export const Cutout = Schema.Struct({
+  matteAssetId: Schema.String,
+  inUs: NonNegativeInt,
+  outUs: NonNegativeInt,
+})
+export type Cutout = typeof Cutout.Type
 
 export const Clip = Schema.Struct({
   id: Schema.String,
@@ -190,6 +196,8 @@ export const Overlay = Schema.Struct({
   chroma: Schema.optionalKey(Schema.NullOr(Chroma)),
   mask: Schema.optionalKey(Schema.NullOr(Mask)),
   blend: Schema.optionalKey(BlendMode),
+  cutout: Schema.optionalKey(Schema.NullOr(Cutout)),
+  cutoutFeather: Schema.optionalKey(Unit),
 })
 export type Overlay = typeof Overlay.Type
 

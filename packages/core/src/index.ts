@@ -10,6 +10,7 @@ export {
   createProject,
   Crop,
   DEFAULT_BACKGROUND,
+  Cutout,
   DEFAULT_CANVAS,
   Easing,
   FilterKind,
@@ -103,6 +104,18 @@ export {
   MARKER_MERGE_US,
   removeMarkerNear,
 } from './markers.ts'
+export {
+  applyCutout,
+  canCutout,
+  type CutoutRange,
+  cutoutFeatherOf,
+  cutoutSource,
+  DEFAULT_CUTOUT_FEATHER,
+  MAX_CUTOUT_US,
+  matteAssetIds,
+  removeCutout,
+  setCutoutFeather,
+} from './cutout.ts'
 export {
   addOverlay,
   DEFAULT_TRANSFORM,
@@ -225,6 +238,7 @@ export {
 export {
   ENGINE_SCHEMA_VERSION,
   type EngineAudio,
+  type EngineCutout,
   type EngineLut,
   type EngineOverlay,
   type EngineSegment,
