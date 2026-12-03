@@ -57,6 +57,8 @@ Tests use `bun:test` and sit next to the code they test. Read `docs/testing.md` 
 
 A pre-commit hook (`.githooks/pre-commit`) rejects staged files over 5,000 tokens (bytes / 4, i.e. 20 KB). Keep files small and split by responsibility before they reach the limit. Generated files (lockfiles, codegen, migrations) are exempt via `linguist-generated=true` in `.gitattributes`.
 
+Files in `apps/mobile/src/components/ui/` (the UI kit, one component per file like shadcn/ui) are exempt too.
+
 ## Commits and PR titles
 
 Use conventional commit-style messages and PR titles: `type(scope): summary`.
