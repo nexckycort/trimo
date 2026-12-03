@@ -1,0 +1,284 @@
+---
+interface Props {
+  kind: 'text' | 'music' | 'filters'
+}
+
+const kind = Astro.props.kind
+const wave = [
+  38, 62, 45, 80, 55, 92, 70, 48, 85, 60, 40, 74, 95, 58, 66, 42, 78, 52, 88,
+  46, 70, 36, 64, 50,
+]
+const filters = ['Original', 'B/N', 'Sepia', 'Vívido', 'Cálido']
+---
+
+{
+  kind === 'text' && (
+    <div class='v-text' aria-hidden='true'>
+      <div class='shot'>
+        <span class='caption'>
+          Día de playa<span class='caret' />
+        </span>
+      </div>
+      <div class='lane'>
+        <span class='lane-clip' />
+      </div>
+    </div>
+  )
+}
+
+{
+  kind === 'music' && (
+    <div class='v-music' aria-hidden='true'>
+      <div class='wave'>
+        {wave.map((height, index) => (
+          <span style={`--h: ${height}%; --i: ${index}`} />
+        ))}
+      </div>
+      <div class='mix'>
+        <span class='mix-label'>Música</span>
+        <span class='mix-track'>
+          <span class='mix-knob' />
+        </span>
+      </div>
+    </div>
+  )
+}
+
+{
+  kind === 'filters' && (
+    <div class='v-filters' aria-hidden='true'>
+      <div class='photo'>
+        <span class='sky' />
+        <span class='sun' />
+        <span class='hill' />
+        <span class='graded' />
+      </div>
+      <ul class='chips'>
+        {filters.map((filter, index) => (
+          <li class={index === 2 ? 'on' : undefined}>{filter}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+<style>
+  .v-text,
+  .v-music,
+  .v-filters {
+    display: grid;
+    flex: 1;
+    align-content: center;
+    gap: 1rem;
+  }
+
+  .shot {
+    position: relative;
+    display: grid;
+    place-items: end center;
+    height: 8.5rem;
+    padding-bottom: 1.4rem;
+    overflow: hidden;
+    border-radius: 0.9rem;
+    background: linear-gradient(160deg, #3b5bb5 0%, #1d2a52 55%, #c9915c 100%);
+  }
+
+  .caption {
+    padding: 0.3rem 0.7rem;
+    border-radius: 0.4rem;
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    animation: type 4s steps(14, end) infinite;
+  }
+
+  .caret {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    margin-left: 2px;
+    vertical-align: -0.12em;
+    background: var(--accent);
+    animation: blink 0.8s steps(2, start) infinite;
+  }
+
+  .lane {
+    height: 1.1rem;
+    border-radius: 0.35rem;
+    background: var(--app-surface);
+  }
+
+  .lane-clip {
+    display: block;
+    width: 45%;
+    height: 100%;
+    margin-left: 20%;
+    border-radius: 0.35rem;
+    background: rgb(163 183 255 / 0.35);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  @keyframes type {
+    0% {
+      clip-path: inset(0 100% 0 0);
+    }
+    45%,
+    85% {
+      clip-path: inset(0 0 0 0);
+    }
+    100% {
+      clip-path: inset(0 100% 0 0);
+    }
+  }
+
+  @keyframes blink {
+    to {
+      visibility: hidden;
+    }
+  }
+
+  .wave {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 7.5rem;
+  }
+
+  .wave span {
+    flex: 1;
+    height: var(--h);
+    border-radius: 2px;
+    background: var(--primary);
+    transform-origin: center;
+    animation: pulse 1.6s ease-in-out infinite;
+    animation-delay: calc(var(--i) * -0.09s);
+  }
+
+  @keyframes pulse {
+    0%,
+    100% {
+      transform: scaleY(0.55);
+      opacity: 0.6;
+    }
+    50% {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+  }
+
+  .mix {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .mix-track {
+    position: relative;
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line-strong);
+  }
+
+  .mix-knob {
+    position: absolute;
+    top: 50%;
+    left: 70%;
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 50%;
+    background: var(--text);
+    transform: translate(-50%, -50%);
+    animation: knob 5s var(--ease) infinite;
+  }
+
+  @keyframes knob {
+    0%,
+    100% {
+      left: 70%;
+    }
+    50% {
+      left: 35%;
+    }
+  }
+
+  .photo {
+    position: relative;
+    height: 8.5rem;
+    overflow: hidden;
+    border-radius: 0.9rem;
+  }
+
+  .sky {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #4f7be8, #f0a35e);
+  }
+
+  .sun {
+    position: absolute;
+    top: 30%;
+    left: 62%;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    background: #ffe08a;
+  }
+
+  .hill {
+    position: absolute;
+    right: -10%;
+    bottom: -40%;
+    left: -10%;
+    height: 80%;
+    border-radius: 50%;
+    background: #2f6b4a;
+  }
+
+  .graded {
+    position: absolute;
+    inset: 0 0 0 50%;
+    backdrop-filter: sepia(0.9) contrast(1.05);
+    border-left: 2px solid #fff;
+    animation: sweep 5s var(--ease) infinite;
+  }
+
+  @keyframes sweep {
+    0%,
+    100% {
+      left: 85%;
+    }
+    50% {
+      left: 20%;
+    }
+  }
+
+  .chips {
+    display: flex;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+  }
+
+  .chips li {
+    flex: none;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  .chips .on {
+    border-color: var(--accent);
+    color: var(--text);
+    background: rgb(91 131 245 / 0.2);
+  }
+</style>

@@ -1,5 +1,6 @@
 ---
 import BentoVisuals from './BentoVisuals.astro'
+import CreativeVisuals from './CreativeVisuals.astro'
 ---
 
 <section id='caracteristicas' class='section' aria-labelledby='features-title'>
@@ -59,6 +60,48 @@ import BentoVisuals from './BentoVisuals.astro'
         <div class='text'>
           <h3>Edición sin conexión</h3>
           <p>En el bus, en la montaña o en modo avión. No necesitas internet.</p>
+        </div>
+      </article>
+
+      <article class='tile creative reveal' data-animate>
+        <CreativeVisuals kind='text' />
+        <div class='text'>
+          <p class='soon'>Pronto</p>
+          <h3>Texto sobre tus videos</h3>
+          <p>
+            Títulos y subtítulos con el color, el tamaño y el lugar que quieras.
+          </p>
+        </div>
+      </article>
+
+      <article
+        class='tile creative reveal'
+        data-animate
+        style='--delay: 0.08s'
+      >
+        <CreativeVisuals kind='music' />
+        <div class='text'>
+          <p class='soon'>Pronto</p>
+          <h3>Música y audio</h3>
+          <p>
+            Agrega una canción o tu voz y ajusta el volumen de cada clip.
+          </p>
+        </div>
+      </article>
+
+      <article
+        class='tile creative filters reveal'
+        data-animate
+        style='--delay: 0.16s'
+      >
+        <CreativeVisuals kind='filters' />
+        <div class='text'>
+          <p class='soon'>Pronto</p>
+          <h3>Filtros</h3>
+          <p>
+            Blanco y negro, sepia, vívido, cálido y más, con vista previa al
+            instante.
+          </p>
         </div>
       </article>
 
@@ -144,6 +187,22 @@ import BentoVisuals from './BentoVisuals.astro'
     grid-column: 3 / 5;
   }
 
+  .creative {
+    grid-column: span 2;
+  }
+
+  .soon {
+    justify-self: start;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid rgb(163 183 255 / 0.4);
+    border-radius: 999px;
+    color: var(--accent) !important;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
   .export {
     grid-column: 1 / 7;
     flex-direction: row;
@@ -163,12 +222,14 @@ import BentoVisuals from './BentoVisuals.astro'
 
     .perf,
     .private,
-    .offline {
+    .offline,
+    .creative {
       grid-column: auto;
       grid-row: auto;
     }
 
-    .perf {
+    .perf,
+    .filters {
       grid-column: 1 / -1;
     }
   }
