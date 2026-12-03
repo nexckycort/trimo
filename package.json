@@ -1,0 +1,29 @@
+{
+  "name": "trimo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
+    "clean:all": "pnpm -r run clean && rm -rf node_modules",
+    "fmt:fix": "pnpm -r run fmt:fix",
+    "lint:fix": "pnpm -r run lint:fix",
+    "tc": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "test:coverage": "pnpm -r run test:coverage"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "bun-types": "catalog:",
+    "tsrs": "catalog:"
+  },
+  "devEngines": {
+    "runtime": [
+      {
+        "name": "bun",
+        "version": "^1.4",
+        "onFail": "download"
+      }
+    ]
+  },
+  "packageManager": "pnpm@12.21.0"
+}
