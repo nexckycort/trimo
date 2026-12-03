@@ -27,12 +27,12 @@ object CompositionFactory {
     val items = timeline.segments.mapIndexed { index, segment ->
       val effects = Effects(
         AudioMix.processorsFor(segment, MainTrack.crossfadeUs(timeline.segments, index)),
-        FilterEffects.forSegment(segment) +
+        (if (segment.isImage) emptyList() else frameDrop) +
+          FilterEffects.forSegment(segment) +
           LookEffects.forItem(segment.look) +
           FramingEffect(segment, timeline.background, renderWidth, renderHeight) +
           TransitionEffect.forSegment(timeline.segments, index) +
-          (if (layered) emptyList() else TextOverlays.forSegment(texts, segment)) +
-          (if (segment.isImage) emptyList() else frameDrop),
+          (if (layered) emptyList() else TextOverlays.forSegment(texts, segment)),
       )
       if (segment.isImage) {
         still(segment.uri, segment.durationUs, fps, effects)

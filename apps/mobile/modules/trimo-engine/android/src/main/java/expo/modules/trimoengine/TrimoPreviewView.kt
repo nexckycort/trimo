@@ -22,6 +22,7 @@ import expo.modules.kotlin.views.ExpoView
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -147,7 +148,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   fun seek(timeUs: Double) {
-    pendingSeekMs = (timeUs / 1000.0).toLong().coerceAtLeast(0L)
+    pendingSeekMs = ceil(timeUs / 1000.0).toLong().coerceAtLeast(0L)
     if (scrubbing) scrubTargetMs = pendingSeekMs
     if (!seekInFlight) flushSeek()
   }
