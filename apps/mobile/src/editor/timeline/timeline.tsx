@@ -144,7 +144,7 @@ export function Timeline({
         style={styles.container}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       >
-        <Canvas style={styles.canvas}>
+        <Canvas style={styles.canvas} opaque>
           <Picture picture={picture} />
         </Canvas>
       </View>
