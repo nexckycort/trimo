@@ -69,10 +69,9 @@ export function Slider({
   const emitted = useSharedValue(value)
 
   useEffect(() => {
-    if (dragging.get()) return
-    live.set(value)
     emitted.set(value)
-  }, [value, live, dragging, emitted])
+    if (!dragging.get()) ownValue.set(value)
+  }, [value, ownValue, dragging, emitted])
 
   const follow = (x: number) => {
     'worklet'

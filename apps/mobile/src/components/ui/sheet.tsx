@@ -4,6 +4,7 @@ import {
   type ReactNode,
   use,
   useEffect,
+  useEffectEvent,
   useRef,
 } from 'react'
 import {
@@ -84,17 +85,19 @@ export function SheetContent({
   const presence = usePresence(open)
   const close = () => onOpenChange(false)
 
+  const onBack = useEffectEvent(() => {
+    if (modal || !open) return false
+    onOpenChange(false)
+    return true
+  })
+
   useEffect(() => {
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
-      () => {
-        if (modal || !open) return false
-        onOpenChange(false)
-        return true
-      }
+      () => onBack()
     )
     return () => subscription.remove()
-  }, [modal, open, onOpenChange])
+  }, [])
 
   if (!presence.mounted) return null
   const panel = (

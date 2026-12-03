@@ -49,3 +49,8 @@ export const snapToDetent = (
 
 export const accessibilityStep = (range: SliderRange) =>
   Math.max(range.step, (range.max - range.min) / 20)
+
+export const formatPercent = (value: number) => {
+  'worklet'
+  return `${Math.round(value * 100)}%`
+}
