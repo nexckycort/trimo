@@ -1,56 +1,34 @@
-import { FILTER_KINDS, type FilterKind } from '@trimo/core'
+import {
+  FILTER_KINDS,
+  type FilterKind,
+  setClipFilter,
+  setFilterForAllClips,
+} from '@trimo/core'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, View } from 'react-native'
+import { Button, ButtonText } from '@/components/ui/button'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { useSelectedClip, useTool } from '../tools/tool-context'
 import { FilterOption } from './filter-option'
 
-export function FilterPanel({
-  value,
-  onChange,
-  onApplyToAll,
-  onDone,
-}: {
-  value: FilterKind | null
-  onChange: (filter: FilterKind | null) => void
-  onApplyToAll: () => void
-  onDone: () => void
-}) {
+export function FilterPanel() {
+  const clip = useSelectedClip()
+  const { edit } = useTool()
+  if (!clip) return null
+  const value = clip.filter
   const choose = (filter: FilterKind | null) => {
     void Haptics.selectionAsync()
-    onChange(filter)
+    edit((project) => setClipFilter(project, clip.id, filter))
   }
   return (
     <View style={styles.panel}>
-      <View style={styles.header}>
-        <Text style={styles.title}>{strings.filters.title}</Text>
-        <Pressable
-          accessibilityRole='button'
-          accessibilityLabel={strings.filters.applyToAll}
-          onPress={onApplyToAll}
-          hitSlop={8}
-        >
-          <Text style={styles.action}>{strings.filters.applyToAll}</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole='button'
-          accessibilityLabel={strings.filters.done}
-          onPress={onDone}
-          hitSlop={8}
-        >
-          <SymbolView
-            name={{ ios: 'checkmark', android: 'check', web: 'check' }}
-            size={18}
-            tintColor={Colors.text}
-          />
-        </Pressable>
-      </View>
       <FlatList
         horizontal
         data={OPTIONS}
         extraData={value}
-        keyExtractor={(option) => option ?? 'none'}
+        keyExtractor={optionKey}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.options}
         renderItem={({ item }) => (
@@ -73,11 +51,24 @@ export function FilterPanel({
           </FilterOption>
         )}
       />
+      <View style={styles.footer}>
+        <Button
+          variant='outline'
+          size='sm'
+          onPress={() =>
+            edit((project) => setFilterForAllClips(project, value))
+          }
+        >
+          <ButtonText>{strings.filters.applyToAll}</ButtonText>
+        </Button>
+      </View>
     </View>
   )
 }
 
 const OPTIONS = [null, ...FILTER_KINDS]
+
+const optionKey = (option: FilterKind | null) => option ?? 'none'
 
 const swatch = (from: string, to: string) => ({
   ...StyleSheet.absoluteFill,
@@ -94,19 +85,7 @@ const swatches = StyleSheet.create({
 })
 
 const styles = StyleSheet.create({
-  panel: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: Spacing.xs,
-    backgroundColor: Colors.surface,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.lg,
-    paddingHorizontal: Spacing.lg,
-  },
-  title: { flex: 1, color: Colors.text, fontSize: 13, fontWeight: '600' },
-  action: { color: Colors.primary, fontSize: 13, fontWeight: '600' },
+  panel: { gap: Spacing.sm, paddingBottom: Spacing.md },
   options: { paddingHorizontal: Spacing.sm },
+  footer: { flexDirection: 'row', paddingHorizontal: Spacing.lg },
 })

@@ -1,4 +1,4 @@
-import { type RefObject, useState } from 'react'
+import { type RefObject, useEffect, useState } from 'react'
 import {
   cancelAnimation,
   Easing,
@@ -15,21 +15,28 @@ export const usePlayback = (
 ) => {
   const playheadUs = useSharedValue(0)
   const playing = useSharedValue(false)
+  const duration = useSharedValue(durationUs)
   const [isPlaying, setIsPlaying] = useState(false)
 
+  useEffect(() => {
+    duration.set(durationUs)
+  }, [duration, durationUs])
+
   const animateTo = (fromUs: number) => {
+    const toUs = duration.get()
     playheadUs.set(fromUs)
     playheadUs.set(
-      withTiming(durationUs, {
-        duration: Math.max(0, (durationUs - fromUs) / 1000),
+      withTiming(toUs, {
+        duration: Math.max(0, (toUs - fromUs) / 1000),
         easing: Easing.linear,
       })
     )
   }
 
   const play = async () => {
-    if (durationUs === 0) return
-    const fromUs = playheadUs.get() >= durationUs ? 0 : playheadUs.get()
+    const toUs = duration.get()
+    if (toUs === 0) return
+    const fromUs = playheadUs.get() >= toUs ? 0 : playheadUs.get()
     await previewRef.current?.seek(fromUs)
     playing.set(true)
     setIsPlaying(true)
@@ -46,10 +53,9 @@ export const usePlayback = (
     if (nativeUs !== undefined) playheadUs.set(nativeUs)
   }
 
-  return {
+  const playback = {
     playheadUs,
     playing,
-    isPlaying,
     play,
     pause,
     toggle: () => (playing.get() ? pause() : play()),
@@ -65,9 +71,11 @@ export const usePlayback = (
       playing.set(false)
       setIsPlaying(false)
       cancelAnimation(playheadUs)
-      playheadUs.set(durationUs)
+      playheadUs.set(duration.get())
     },
   }
+
+  return { playback, isPlaying }
 }
 
-export type Playback = ReturnType<typeof usePlayback>
+export type Playback = ReturnType<typeof usePlayback>['playback']

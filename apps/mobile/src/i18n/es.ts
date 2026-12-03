@@ -6,6 +6,8 @@ export const es: Strings = {
     close: 'Cerrar',
     delete: 'Eliminar',
     save: 'Guardar',
+    back: 'Atrás',
+    done: 'Listo',
   },
   projects: {
     newProject: 'Nuevo proyecto',
@@ -37,6 +39,7 @@ export const es: Strings = {
     redo: 'Rehacer',
     split: 'Dividir',
     add: 'Agregar',
+    edit: 'Editar',
     missing: 'Este proyecto ya no existe.',
     corrupt: 'El archivo de este proyecto está dañado y no se pudo abrir.',
     fromNewerVersion:
@@ -44,6 +47,8 @@ export const es: Strings = {
   },
   audio: {
     add: 'Audio',
+    music: 'Música',
+    volume: 'Volumen',
     musicVolume: 'Volumen del audio',
     clipVolume: 'Volumen del clip',
     mute: 'Silenciar',
@@ -52,8 +57,12 @@ export const es: Strings = {
   },
   text: {
     add: 'Texto',
+    addText: 'Agregar texto',
+    style: 'Estilo',
+    size: 'Tamaño',
     placeholder: 'Tu texto',
     edit: 'Editar texto',
+    contentLabel: 'Texto',
     background: 'Fondo',
     delete: 'Eliminar texto',
     move: 'Posición del texto. Arrástralo para moverlo y pellízcalo para cambiar su tamaño.',
@@ -88,7 +97,6 @@ export const es: Strings = {
     title: 'Filtros',
     none: 'Ninguno',
     applyToAll: 'Aplicar a todos',
-    done: 'Listo',
     kinds: {
       mono: 'B/N',
       sepia: 'Sepia',
