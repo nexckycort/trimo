@@ -7,6 +7,9 @@ import { Colors } from '@/constants/theme'
 import { EditorHeader } from './editor-header'
 import { useEditor, useProject } from './editor-store'
 import { EditorTimeline } from './editor-timeline'
+import { ClipHandle } from './framing/clip-handle'
+import { CropHandle } from './framing/crop-handle'
+import { showUncropped, useCroppingClipId } from './framing/crop-store'
 import { OverlayHandle } from './overlay/overlay-handle'
 import { Preview } from './preview'
 import { TextHandle } from './text/text-handle'
@@ -80,14 +83,17 @@ function EditorStage({
   isPlaying: boolean
 }) {
   const project = useProject()
+  const croppingClipId = useCroppingClipId()
   const { playheadUs } = playback
   return (
     <Preview
-      project={project}
+      project={showUncropped(project, croppingClipId)}
       previewRef={previewRef}
       playback={playback}
       isPlaying={isPlaying}
     >
+      <ClipHandle playheadUs={playheadUs} />
+      <CropHandle />
       <TextHandle playheadUs={playheadUs} />
       <OverlayHandle playheadUs={playheadUs} />
     </Preview>

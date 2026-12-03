@@ -1,7 +1,7 @@
 import {
   type Easing,
   KEYFRAME_SNAP_US,
-  type Overlay,
+  type Keyframe,
   type TextOverlay,
   type TextPlacement,
   type Transform,
@@ -37,10 +37,16 @@ const lerp = (from: number, to: number, t: number) => {
   return from + (to - from) * t
 }
 
-export const transformAt = (overlay: Overlay, timeUs: number): Transform => {
+type Animated = {
+  startUs: number
+  transform: Transform
+  keyframes: readonly Keyframe[]
+}
+
+export const transformAt = (item: Animated, timeUs: number): Transform => {
   'worklet'
-  if (overlay.keyframes.length === 0) return overlay.transform
-  const span = keyframeSpan(overlay.keyframes, timeUs - overlay.startUs)
+  if (item.keyframes.length === 0) return item.transform
+  const span = keyframeSpan(item.keyframes, timeUs - item.startUs)
   const from = span.from.transform
   const to = span.to.transform
   return {
@@ -85,6 +91,18 @@ export const nearestKeyframeUs = (
     null
   )
   return nearest ? item.startUs + nearest.offsetUs : null
+}
+
+export const clipKeyframeNear = (
+  clip: Keyframed & { endUs: number },
+  timeUs: number,
+  toleranceUs: number
+) => {
+  'worklet'
+  const keyUs = nearestKeyframeUs(clip, timeUs, toleranceUs)
+  return keyUs !== null && keyUs >= clip.startUs && keyUs <= clip.endUs
+    ? keyUs
+    : null
 }
 
 export type KeyframeStatus = 'unavailable' | 'add' | 'remove'
