@@ -152,6 +152,56 @@ export const en = {
       large: { short: 'L', label: 'Large' },
     },
   },
+  captions: {
+    title: 'Captions',
+    language: 'Language',
+    style: 'Caption style',
+    generate: 'Generate',
+    regenerate: 'Generate again',
+    getLanguage: 'Download language',
+    generating: 'Listening to your video…',
+    removeAll: 'Remove all captions',
+    unavailable: 'This phone can’t create captions on the device.',
+    notInstalled: 'Not downloaded',
+    styles: { classic: 'Classic', bold: 'Bold', clean: 'Clean' },
+    languages: {
+      ca: 'Catalan',
+      de: 'German',
+      en: 'English',
+      es: 'Spanish',
+      fr: 'French',
+      it: 'Italian',
+      pt: 'Portuguese',
+    },
+    problems: {
+      permission: {
+        title: 'Allow speech recognition',
+        description:
+          'Trimo needs speech recognition to turn your video’s speech into captions. It runs on your phone and your audio never leaves it.',
+        action: 'Open settings',
+      },
+      language: {
+        title: 'Language not available',
+        android:
+          'Download the speech recognition pack for this language, then try again.',
+        ios: 'Turn on Dictation for this language in Settings › General › Keyboard, then try again.',
+        action: 'Download',
+      },
+      unavailable: {
+        title: 'Captions aren’t available',
+        description:
+          'On-device speech recognition isn’t available on this phone. Trimo never sends your audio to the cloud.',
+      },
+      noSpeech: {
+        title: 'No speech found',
+        description: 'Trimo couldn’t hear anyone speaking in this video.',
+      },
+      failed: {
+        title: 'Couldn’t create captions',
+        description: 'Something went wrong while listening. Try again.',
+      },
+    },
+  },
   overlay: {
     add: 'Overlay',
     move: 'Overlay. Drag to move it, pinch to resize and twist to rotate.',
