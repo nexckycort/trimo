@@ -18,12 +18,12 @@ import kotlin.math.roundToInt
 
 @OptIn(UnstableApi::class)
 object OverlayLayers {
-  fun isLayered(timeline: EngineTimeline) = timeline.overlays.isNotEmpty()
+  fun isLayered(timeline: EngineTimeline) = timeline.overlays.isNotEmpty() || MainTrack.hasTransitions(timeline)
 
   // DefaultVideoCompositor draws input 0 on top, so a transparent clock leads and the main track comes last.
   fun compose(
     timeline: EngineTimeline,
-    main: EditedMediaItemSequence,
+    main: List<EditedMediaItemSequence>,
     outputSize: Size,
     fps: Int,
     textLayer: TextLayer,
@@ -40,6 +40,7 @@ object OverlayLayers {
     val settings = LayerSettings(
       outputSize,
       lanes.map { lane -> lane.map { PlacedLayer.of(it, outputSize.width, fps) } },
+      MainTrack.settings(timeline, fps),
     )
     return Composition.Builder(sequences)
       .setVideoCompositorSettings(settings)
@@ -133,12 +134,14 @@ private class PlacedLayer(val startUs: Long, val endUs: Long, val settings: Sett
 private class LayerSettings(
   private val outputSize: Size,
   private val lanes: List<List<PlacedLayer>>,
+  private val main: MainLaneSettings?,
 ) : VideoCompositorSettings {
   override fun getOutputSize(inputSizes: List<Size>): Size = outputSize
 
   override fun getOverlaySettings(inputId: Int, presentationTimeUs: Long): OverlaySettings {
     if (inputId == 0) return HIDDEN
-    val lane = lanes.getOrNull(inputId - 1) ?: return FULL_FRAME
+    val lane = lanes.getOrNull(inputId - 1)
+      ?: return main?.at(inputId - 1 - lanes.size, presentationTimeUs) ?: FULL_FRAME
     for (index in lane.indices) {
       val layer = lane[index]
       if (presentationTimeUs >= layer.startUs && presentationTimeUs < layer.endUs) {

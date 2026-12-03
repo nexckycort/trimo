@@ -13,21 +13,28 @@ object AudioOnlyComposition {
 
   fun build(timeline: EngineTimeline): Composition? {
     if (timeline.segments.isEmpty()) return null
-    val main = EditedMediaItemSequence.Builder(AUDIO)
-    timeline.segments.forEach { segment ->
-      if (segment.isImage) {
-        main.addGap(segment.durationUs)
-      } else {
-        main.addItem(
-          CompositionFactory.clippedVideo(
-            segment.uri,
-            segment.inUs,
-            segment.outUs,
-            segment.sourceDurationUs,
-            Effects(AudioMix.processorsFor(segment), emptyList()),
-          ),
-        )
+    val laneCount = if (MainTrack.hasTransitions(timeline)) 2 else 1
+    val main = (0 until laneCount).map { lane ->
+      val builder = EditedMediaItemSequence.Builder(AUDIO)
+      timeline.segments.indices.filter { it % laneCount == lane }.fold(0L) { cursorUs, index ->
+        val segment = timeline.segments[index]
+        if (segment.startUs > cursorUs) builder.addGap(segment.startUs - cursorUs)
+        if (segment.isImage) {
+          builder.addGap(segment.durationUs)
+        } else {
+          builder.addItem(
+            CompositionFactory.clippedVideo(
+              segment.uri,
+              segment.inUs,
+              segment.outUs,
+              segment.sourceDurationUs,
+              Effects(AudioMix.processorsFor(segment, MainTrack.crossfadeUs(timeline.segments, index)), emptyList()),
+            ),
+          )
+        }
+        segment.startUs + segment.durationUs
       }
+      builder.build()
     }
     val overlays = timeline.overlays.filter { !it.isImage }.sortedBy { it.startUs }.map { overlay ->
       val lane = EditedMediaItemSequence.Builder(AUDIO)
@@ -43,6 +50,6 @@ object AudioOnlyComposition {
       )
       lane.build()
     }
-    return Composition.Builder(listOf(main.build()) + overlays + AudioMix.sequences(timeline)).build()
+    return Composition.Builder(main + overlays + AudioMix.sequences(timeline)).build()
   }
 }

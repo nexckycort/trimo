@@ -22,6 +22,7 @@ data class EngineSegment(
   val speed: Float,
   val look: EngineLook,
   val framing: SegmentFraming = SegmentFraming.FIT,
+  val transition: EngineTransition? = null,
 ) {
   val durationUs: Long get() = ((outUs - inUs) / speed.toDouble()).roundToLong()
 }
@@ -129,6 +130,7 @@ data class EngineTimeline(
           speed = s.optDouble("speed", 1.0).toFloat().coerceIn(0.1f, 10f),
           look = EngineLook.parse(s),
           framing = SegmentFraming.parse(s),
+          transition = EngineTransition.parse(s.optJSONObject("transition")),
         )
       }.filter { it.durationUs > 0 }
       val texts = root.getJSONArray("texts").objects().map { t ->
