@@ -30,6 +30,12 @@ class TrimoEngineModule : Module() {
     }
   }
 
+  private val reverser = lazy {
+    ReverseGenerator(context.applicationContext) { key, progress ->
+      sendEvent("onReverseProgress", mapOf("key" to key, "progress" to progress))
+    }
+  }
+
   private val exporter = lazy {
     TimelineExporter(context.applicationContext, { appContext.currentActivity }) { progress ->
       sendEvent("onExportProgress", mapOf("progress" to progress))
@@ -39,7 +45,7 @@ class TrimoEngineModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("TrimoEngine")
 
-    Events("onProxyProgress", "onExportProgress", "onBeatProgress")
+    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress")
 
     AsyncFunction("generateThumbnails") { uri: String, timesUs: List<Double>, maxSize: Int, promise: Promise ->
       val generator = thumbnails
@@ -61,6 +67,20 @@ class TrimoEngineModule : Module() {
           .onSuccess { promise.resolve(it) }
           .onFailure { promise.reject("ERR_BEATS", it.message, it) }
       }
+    }
+
+    AsyncFunction("extractFrame") { uri: String, timeUs: Double, maxSize: Int, outputUri: String, promise: Promise ->
+      val generator = thumbnails
+      val output = MediaSize.fileOf(outputUri)
+      thumbnailQueue.value.execute {
+        runCatching { generator.frame(uri, timeUs.toLong(), maxSize, output) }
+          .onSuccess { promise.resolve(outputUri) }
+          .onFailure { promise.reject("ERR_FRAME", it.message, it) }
+      }
+    }
+
+    AsyncFunction("reverseVideo") { uri: String, inUs: Double, outUs: Double, key: String, outputUri: String, promise: Promise ->
+      reverser.value.reverse(uri, inUs.toLong(), outUs.toLong(), key, outputUri, promise)
     }
 
     AsyncFunction("probeAudio") { uri: String ->
@@ -86,6 +106,7 @@ class TrimoEngineModule : Module() {
     OnDestroy {
       if (exporter.isInitialized()) exporter.value.release()
       if (proxies.isInitialized()) proxies.value.release()
+      if (reverser.isInitialized()) reverser.value.release()
       if (thumbnailQueue.isInitialized()) thumbnailQueue.value.shutdownNow()
     }
 

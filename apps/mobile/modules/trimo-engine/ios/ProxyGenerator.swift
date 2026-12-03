@@ -158,17 +158,17 @@ enum ProxyGenerator {
     }
   }
 
-  private static func normalizedTransform(_ transform: CGAffineTransform, size: CGSize) -> CGAffineTransform {
+  static func normalizedTransform(_ transform: CGAffineTransform, size: CGSize) -> CGAffineTransform {
     let rotation = CGAffineTransform(a: transform.a, b: transform.b, c: transform.c, d: transform.d, tx: 0, ty: 0)
     let bounds = CGRect(origin: .zero, size: size).applying(rotation)
     return rotation.concatenating(CGAffineTransform(translationX: -bounds.minX, y: -bounds.minY))
   }
 
-  private static func isSafeFileName(_ name: String) -> Bool {
+  static func isSafeFileName(_ name: String) -> Bool {
     !name.isEmpty && name.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
   }
 
-  private static func fileSize(_ url: URL) -> Int {
+  static func fileSize(_ url: URL) -> Int {
     ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? 0
   }
 

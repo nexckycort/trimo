@@ -5,6 +5,8 @@ export type TimeUpdateEvent = { timeUs: number }
 
 export type ProxyProgressEvent = { assetId: string; progress: number }
 
+export type ReverseProgressEvent = { key: string; progress: number }
+
 export type ExportProgressEvent = { progress: number }
 
 export type BeatProgressEvent = { progress: number }

@@ -31,6 +31,25 @@ class ThumbnailGenerator(private val context: Context) {
     }
   }
 
+  fun frame(uri: String, timeUs: Long, maxSize: Int, output: File) {
+    val parsed = Uri.parse(uri)
+    val size = maxSize.coerceAtLeast(16)
+    output.parentFile?.mkdirs()
+    if (isImage(parsed)) return writeJpeg(decodeImage(parsed, size), output)
+    val retriever = MediaMetadataRetriever()
+    try {
+      setDataSource(retriever, parsed)
+      val (w, h) = videoTargetSize(retriever, size)
+      val atUs = timeUs.coerceAtLeast(0L)
+      val frame = frameAt(retriever, atUs, w, h, MediaMetadataRetriever.OPTION_CLOSEST)
+        ?: frameAt(retriever, atUs, w, h, MediaMetadataRetriever.OPTION_PREVIOUS_SYNC)
+        ?: throw IllegalStateException("No frame at $atUs in $uri")
+      writeJpeg(frame, output)
+    } finally {
+      retriever.release()
+    }
+  }
+
   private fun generateVideo(uri: Uri, key: String, timesUs: List<Long>, size: Int): List<String> {
     val files = timesUs.map { File(cacheDir, "$key-$it-$size.jpg") }
     if (files.all { it.exists() }) return files.map { Uri.fromFile(it).toString() }

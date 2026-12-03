@@ -136,6 +136,7 @@ final class TimelineExporter {
       ])
       audioOutput.alwaysCopiesSampleData = false
       audioOutput.audioMix = audioMix
+      audioOutput.audioTimePitchAlgorithm = .spectral
       let audioInput = AVAssetWriterInput(mediaType: .audio, outputSettings: [
         AVFormatIDKey: kAudioFormatMPEG4AAC,
         AVSampleRateKey: audioSampleRate,

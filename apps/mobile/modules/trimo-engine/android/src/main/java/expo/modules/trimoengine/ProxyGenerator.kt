@@ -1,8 +1,6 @@
 package expo.modules.trimoengine
 
-import android.content.ContentResolver
 import android.content.Context
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -24,9 +22,6 @@ import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import expo.modules.kotlin.Promise
 import java.io.File
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
 
 @OptIn(UnstableApi::class)
 class ProxyGenerator(
@@ -94,7 +89,7 @@ class ProxyGenerator(
     require(ASSET_ID.matches(assetId)) { "Invalid assetId: $assetId" }
     val output = File(dir, "$assetId.mp4")
     if (output.length() > 0L) return promise.resolve(Uri.fromFile(output).toString())
-    val job = ProxyJob(uri, assetId, targetShortSide(Uri.parse(uri)), output)
+    val job = ProxyJob(uri, assetId, MediaSize.scaledShortSide(context, Uri.parse(uri), MAX_LONG_SIDE), output)
     job.promises += promise
     handler.post { enqueue(job) }
   }
@@ -151,26 +146,6 @@ class ProxyGenerator(
   }
 
   private fun tempFile(job: ProxyJob) = File(dir, "${job.assetId}.tmp.mp4")
-
-  private fun targetShortSide(uri: Uri): Int? {
-    val retriever = MediaMetadataRetriever()
-    try {
-      if (uri.scheme == null || uri.scheme == ContentResolver.SCHEME_FILE) {
-        retriever.setDataSource(uri.path)
-      } else {
-        retriever.setDataSource(context, uri)
-      }
-      val width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull()
-      val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull()
-      if (width == null || height == null) return null
-      val longSide = max(width, height)
-      if (longSide <= MAX_LONG_SIDE) return null
-      val shortSide = (min(width, height) * MAX_LONG_SIDE.toFloat() / longSide).roundToInt()
-      return (shortSide / 2 * 2).coerceAtLeast(2)
-    } finally {
-      retriever.release()
-    }
-  }
 
   private class ProxyJob(val uri: String, val assetId: String, val shortSide: Int?, val output: File) {
     val promises = mutableListOf<Promise>()
