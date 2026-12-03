@@ -1,0 +1,258 @@
+[
+  {
+    "name": "without keyframes the static transform holds",
+    "startUs": 1000000,
+    "transform": {
+      "x": 0.2,
+      "y": 0.3,
+      "scale": 0.4,
+      "rotation": 10,
+      "opacity": 0.9
+    },
+    "keyframes": [],
+    "samples": [
+      {
+        "timeUs": 0,
+        "expected": {
+          "x": 0.2,
+          "y": 0.3,
+          "scale": 0.4,
+          "rotation": 10,
+          "opacity": 0.9
+        }
+      },
+      {
+        "timeUs": 2500000,
+        "expected": {
+          "x": 0.2,
+          "y": 0.3,
+          "scale": 0.4,
+          "rotation": 10,
+          "opacity": 0.9
+        }
+      }
+    ]
+  },
+  {
+    "name": "linear between two keyframes, holding the edges",
+    "startUs": 1000000,
+    "transform": {
+      "x": 0.5,
+      "y": 0.5,
+      "scale": 0.5,
+      "rotation": 0,
+      "opacity": 1
+    },
+    "keyframes": [
+      {
+        "offsetUs": 0,
+        "transform": {
+          "x": 0.1,
+          "y": 0.1,
+          "scale": 0.2,
+          "rotation": 0,
+          "opacity": 1
+        },
+        "easing": "linear"
+      },
+      {
+        "offsetUs": 2000000,
+        "transform": {
+          "x": 0.5,
+          "y": 0.7,
+          "scale": 0.8,
+          "rotation": 90,
+          "opacity": 0.5
+        },
+        "easing": "linear"
+      }
+    ],
+    "samples": [
+      {
+        "timeUs": 0,
+        "expected": {
+          "x": 0.1,
+          "y": 0.1,
+          "scale": 0.2,
+          "rotation": 0,
+          "opacity": 1
+        }
+      },
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "x": 0.1,
+          "y": 0.1,
+          "scale": 0.2,
+          "rotation": 0,
+          "opacity": 1
+        }
+      },
+      {
+        "timeUs": 2000000,
+        "expected": {
+          "x": 0.3,
+          "y": 0.4,
+          "scale": 0.5,
+          "rotation": 45,
+          "opacity": 0.75
+        }
+      },
+      {
+        "timeUs": 3000000,
+        "expected": {
+          "x": 0.5,
+          "y": 0.7,
+          "scale": 0.8,
+          "rotation": 90,
+          "opacity": 0.5
+        }
+      },
+      {
+        "timeUs": 9000000,
+        "expected": {
+          "x": 0.5,
+          "y": 0.7,
+          "scale": 0.8,
+          "rotation": 90,
+          "opacity": 0.5
+        }
+      }
+    ]
+  },
+  {
+    "name": "easeInOut on a keyframe eases the segment that follows it",
+    "startUs": 0,
+    "transform": {
+      "x": 0.5,
+      "y": 0.5,
+      "scale": 0.5,
+      "rotation": 0,
+      "opacity": 1
+    },
+    "keyframes": [
+      {
+        "offsetUs": 0,
+        "transform": {
+          "x": 0.1,
+          "y": 0.1,
+          "scale": 0.2,
+          "rotation": 0,
+          "opacity": 1
+        },
+        "easing": "easeInOut"
+      },
+      {
+        "offsetUs": 2000000,
+        "transform": {
+          "x": 0.5,
+          "y": 0.7,
+          "scale": 0.8,
+          "rotation": 90,
+          "opacity": 0.5
+        },
+        "easing": "linear"
+      }
+    ],
+    "samples": [
+      {
+        "timeUs": 500000,
+        "expected": {
+          "x": 0.1625,
+          "y": 0.19375,
+          "scale": 0.29375,
+          "rotation": 14.0625,
+          "opacity": 0.921875
+        }
+      },
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "x": 0.3,
+          "y": 0.4,
+          "scale": 0.5,
+          "rotation": 45,
+          "opacity": 0.75
+        }
+      }
+    ]
+  },
+  {
+    "name": "rotation interpolates numerically, never wrapping the short way",
+    "startUs": 0,
+    "transform": {
+      "x": 0.5,
+      "y": 0.5,
+      "scale": 0.5,
+      "rotation": 0,
+      "opacity": 1
+    },
+    "keyframes": [
+      {
+        "offsetUs": -1000000,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scale": 1,
+          "rotation": 170,
+          "opacity": 0
+        },
+        "easing": "linear"
+      },
+      {
+        "offsetUs": 1000000,
+        "transform": {
+          "x": 1,
+          "y": 1,
+          "scale": 2,
+          "rotation": -170,
+          "opacity": 1
+        },
+        "easing": "linear"
+      },
+      {
+        "offsetUs": 3000000,
+        "transform": {
+          "x": 0,
+          "y": 1,
+          "scale": 1,
+          "rotation": 0,
+          "opacity": 1
+        },
+        "easing": "linear"
+      }
+    ],
+    "samples": [
+      {
+        "timeUs": 0,
+        "expected": {
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1.5,
+          "rotation": 0,
+          "opacity": 0.5
+        }
+      },
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "x": 1,
+          "y": 1,
+          "scale": 2,
+          "rotation": -170,
+          "opacity": 1
+        }
+      },
+      {
+        "timeUs": 2000000,
+        "expected": {
+          "x": 0.5,
+          "y": 1,
+          "scale": 1.5,
+          "rotation": -85,
+          "opacity": 1
+        }
+      }
+    ]
+  }
+]

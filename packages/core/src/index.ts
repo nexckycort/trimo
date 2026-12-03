@@ -6,11 +6,14 @@ export {
   Clip,
   createProject,
   DEFAULT_CANVAS,
+  Easing,
   FilterKind,
+  Keyframe,
   MediaKind,
   Overlay,
   Project,
   PROJECT_VERSION,
+  TextKeyframe,
   TextOverlay,
   Transform,
 } from './project.ts'
@@ -60,6 +63,20 @@ export {
   setOverlayVolume,
   trimOverlay,
 } from './overlays.ts'
+export {
+  addKeyframe,
+  evaluateTextPlacement,
+  evaluateTransform,
+  KEYFRAME_SNAP_US,
+  keyframeAt,
+  type KeyframeTarget,
+  keyframeSpan,
+  removeKeyframe,
+  setKeyframeEasing,
+  setTextPlacementAt,
+  setTransformAt,
+  type TextPlacement,
+} from './keyframes.ts'
 export {
   commit,
   createHistory,

@@ -33,6 +33,7 @@ export const addText = (
         size: 0.06,
         color: '#ffffff',
         background: true,
+        keyframes: [],
       },
     ],
   }
@@ -85,8 +86,16 @@ export const trimText = (
   updateText(project, textId, (text) => {
     const range = textTrimRangeUs(text, edge)
     const appliedUs = clamp(Math.round(deltaUs), range.minUs, range.maxUs)
+    if (appliedUs === 0) return text
     if (edge === 'end') return { ...text, endUs: text.endUs + appliedUs }
-    return { ...text, startUs: text.startUs + appliedUs }
+    return {
+      ...text,
+      startUs: text.startUs + appliedUs,
+      keyframes: text.keyframes.map((keyframe) => ({
+        ...keyframe,
+        offsetUs: keyframe.offsetUs - appliedUs,
+      })),
+    }
   })
 
 export const positionText = (
@@ -116,9 +125,10 @@ const TEXT_FIELDS = [
   'size',
   'color',
   'background',
+  'keyframes',
 ] as const
 
-const updateText = (
+export const updateText = (
   project: Project,
   textId: string,
   change: (text: TextOverlay) => TextOverlay

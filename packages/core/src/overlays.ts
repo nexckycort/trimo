@@ -42,6 +42,7 @@ export const addOverlay = (
         inUs: 0,
         outUs: asset.kind === 'image' ? IMAGE_CLIP_US : asset.durationUs,
         transform: DEFAULT_TRANSFORM,
+        keyframes: [],
         volume: 1,
       },
     ],
@@ -88,17 +89,24 @@ export const trimOverlay = (
     const asset = project.assets[overlay.assetId]
     const range = overlayTrimRangeUs(overlay, asset, edge)
     const appliedUs = clamp(Math.round(deltaUs), range.minUs, range.maxUs)
+    if (appliedUs === 0) return overlay
     if (edge === 'end') return { ...overlay, outUs: overlay.outUs + appliedUs }
+    const keyframes = overlay.keyframes.map((keyframe) => ({
+      ...keyframe,
+      offsetUs: keyframe.offsetUs - appliedUs,
+    }))
     if (asset?.kind === 'video')
       return {
         ...overlay,
         startUs: overlay.startUs + appliedUs,
         inUs: overlay.inUs + appliedUs,
+        keyframes,
       }
     return {
       ...overlay,
       startUs: overlay.startUs + appliedUs,
       outUs: overlay.outUs - appliedUs,
+      keyframes,
     }
   })
 
@@ -107,24 +115,30 @@ export const setOverlayTransform = (
   overlayId: string,
   patch: Partial<Transform>
 ): Project =>
-  updateOverlay(project, overlayId, (overlay) => {
-    const current = overlay.transform
-    const next = {
-      x: clamp(finiteOr(patch.x, current.x), 0, 1),
-      y: clamp(finiteOr(patch.y, current.y), 0, 1),
-      scale: clamp(
-        finiteOr(patch.scale, current.scale),
-        MIN_OVERLAY_SCALE,
-        MAX_OVERLAY_SCALE
-      ),
-      rotation: normalizeRotation(finiteOr(patch.rotation, current.rotation)),
-      opacity: clamp(finiteOr(patch.opacity, current.opacity), 0, 1),
-    }
-    const unchanged = TRANSFORM_FIELDS.every(
-      (field) => next[field] === current[field]
-    )
-    return unchanged ? overlay : { ...overlay, transform: next }
-  })
+  updateOverlay(project, overlayId, (overlay) => ({
+    ...overlay,
+    transform: patchTransform(overlay.transform, patch),
+  }))
+
+export const patchTransform = (
+  current: Transform,
+  patch: Partial<Transform>
+): Transform => {
+  const next = {
+    x: clamp(finiteOr(patch.x, current.x), 0, 1),
+    y: clamp(finiteOr(patch.y, current.y), 0, 1),
+    scale: clamp(
+      finiteOr(patch.scale, current.scale),
+      MIN_OVERLAY_SCALE,
+      MAX_OVERLAY_SCALE
+    ),
+    rotation: normalizeRotation(finiteOr(patch.rotation, current.rotation)),
+    opacity: clamp(finiteOr(patch.opacity, current.opacity), 0, 1),
+  }
+  return TRANSFORM_FIELDS.every((field) => next[field] === current[field])
+    ? current
+    : next
+}
 
 export const setOverlayVolume = (
   project: Project,
@@ -165,7 +179,7 @@ export const deleteOverlay = (project: Project, overlayId: string): Project => {
 
 const TRANSFORM_FIELDS = ['x', 'y', 'scale', 'rotation', 'opacity'] as const
 
-const finiteOr = (value: number | undefined, fallback: number) =>
+export const finiteOr = (value: number | undefined, fallback: number) =>
   value !== undefined && Number.isFinite(value) ? value : fallback
 
 const normalizeRotation = (degrees: number) => {
@@ -173,7 +187,7 @@ const normalizeRotation = (degrees: number) => {
   return wrapped === -180 ? 180 : wrapped
 }
 
-const updateOverlay = (
+export const updateOverlay = (
   project: Project,
   overlayId: string,
   change: (overlay: Overlay) => Overlay
@@ -186,7 +200,8 @@ const updateOverlay = (
     next.inUs === target.inUs &&
     next.outUs === target.outUs &&
     next.volume === target.volume &&
-    next.transform === target.transform
+    next.transform === target.transform &&
+    next.keyframes === target.keyframes
   )
     return project
   return {

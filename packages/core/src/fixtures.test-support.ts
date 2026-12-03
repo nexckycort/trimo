@@ -48,6 +48,7 @@ export const textOverlay = (
   size: 0.06,
   color: '#ffffff',
   background: false,
+  keyframes: [],
 })
 
 export const overlayOn = (
@@ -62,6 +63,7 @@ export const overlayOn = (
   inUs: 0,
   outUs: lengthUs,
   transform: DEFAULT_TRANSFORM,
+  keyframes: [],
   volume: 1,
 })
 
