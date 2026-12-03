@@ -1,12 +1,12 @@
 package expo.modules.trimoengine
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.opengl.GLES20
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
 import androidx.media3.common.VideoFrameProcessingException
-import androidx.media3.common.util.GlProgram
 import androidx.media3.common.util.GlUtil
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
@@ -32,8 +32,10 @@ private class LookMatrix(private val matrix: FloatArray) : RgbMatrix {
 
 @OptIn(UnstableApi::class)
 private class LookEffect(private val look: EngineLook) : GlEffect {
+  private val lut = look.lut?.let { CubeLuts.bitmap(it.uri) }
+
   override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
-    LookShaderProgram(look, useHdr)
+    LookShaderProgram(look, lut, useHdr)
 }
 
 @OptIn(UnstableApi::class)
@@ -45,19 +47,13 @@ private inline fun <T> gl(block: () -> T): T =
   }
 
 @OptIn(UnstableApi::class)
-private class LookShaderProgram(private val look: EngineLook, useHdr: Boolean) :
+private class LookShaderProgram(private val look: EngineLook, private val lut: Bitmap?, useHdr: Boolean) :
   BaseGlShaderProgram(useHdr, 1) {
-  private val lut = look.lut?.let { CubeLuts.bitmap(it.uri) }
-  private val lutTexture = lut?.let { gl { GlUtil.createTexture(it) } } ?: 0
-  private val program = gl { GlProgram(VERTEX, defines(useHdr) + FRAGMENT) }
+  private val lutTexture = look.lut?.let { source -> lut?.let { gl { GlPrograms.lutTexture(source.uri, it) } } } ?: 0
+  private val program = gl { GlPrograms.acquire(VERTEX, defines(useHdr) + FRAGMENT) }
   private val matte = look.cutout?.let { gl { MatteLayer(it) } }
 
   init {
-    program.setBufferAttribute(
-      "aFramePosition",
-      GlUtil.getNormalizedCoordinateBounds(),
-      GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE,
-    )
     program.setFloatsUniform("uColorMatrix", look.adjust.colorMatrix())
     if (lut != null) {
       program.setFloatUniform("uLutSize", lut.width.toFloat())
@@ -118,8 +114,7 @@ private class LookShaderProgram(private val look: EngineLook, useHdr: Boolean) :
   override fun release() {
     super.release()
     gl {
-      program.delete()
-      if (lutTexture != 0) GlUtil.deleteTexture(lutTexture)
+      GlPrograms.recycle(program)
       matte?.release()
     }
   }
