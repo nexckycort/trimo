@@ -92,9 +92,8 @@ export function SheetContent({
   })
 
   useEffect(() => {
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      () => onBack()
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () =>
+      onBack()
     )
     return () => subscription.remove()
   }, [])
