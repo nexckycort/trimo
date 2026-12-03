@@ -72,6 +72,7 @@ struct BuiltTimeline {
   let canvasSize: CGSize
   let frameDuration: CMTime
   let audioMix: AVAudioMix?
+  let texts: [TimelineText]
 
   func previewRenderSize(fittingPixels pixels: CGSize) -> CGSize {
     let viewScale = pixels.width > 0 && pixels.height > 0
@@ -85,10 +86,12 @@ struct BuiltTimeline {
     let duration = composition.duration
     guard let videoTrack, duration > .zero else { return nil }
 
+    let textLayers = TextOverlays.render(texts, into: renderSize)
     let leading = FrameInstruction(
       timeRange: CMTimeRange(start: .zero, end: placements.first?.time ?? duration),
       canvas: renderSize,
-      layer: nil
+      layer: nil,
+      texts: textLayers
     )
     let ends = placements.dropFirst().map(\.time) + [duration]
     let layered = zip(placements, ends).map { placement, end in
@@ -103,7 +106,8 @@ struct BuiltTimeline {
             into: renderSize
           ),
           filter: VideoFilters.make(placement.filter)
-        )
+        ),
+        texts: textLayers
       )
     }
 
@@ -261,7 +265,8 @@ final class TimelineCompositionBuilder {
       placements: placements,
       canvasSize: CGSize(width: evenDimension(timeline.canvas.width), height: evenDimension(timeline.canvas.height)),
       frameDuration: Self.frameDuration(fps: timeline.canvas.fps),
-      audioMix: audioMix
+      audioMix: audioMix,
+      texts: timeline.texts
     )
   }
 

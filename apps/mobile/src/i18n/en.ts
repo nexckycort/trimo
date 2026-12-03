@@ -48,6 +48,26 @@ export const en = {
     unmute: 'Unmute',
     deleteMusic: 'Delete audio',
   },
+  text: {
+    add: 'Text',
+    placeholder: 'Your text',
+    edit: 'Edit text',
+    background: 'Background',
+    delete: 'Delete text',
+    move: 'Text position. Drag to move it.',
+    colors: {
+      white: 'White',
+      black: 'Black',
+      yellow: 'Yellow',
+      red: 'Red',
+      blue: 'Blue',
+    },
+    sizes: {
+      small: { short: 'S', label: 'Small' },
+      medium: { short: 'M', label: 'Medium' },
+      large: { short: 'L', label: 'Large' },
+    },
+  },
   filters: {
     title: 'Filters',
     none: 'None',

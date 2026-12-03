@@ -10,9 +10,9 @@ import { scheduleOnRN } from 'react-native-worklets'
 import {
   type AudioDrag,
   clamp,
-  hitAudioClip,
+  hitLaneItem,
   IDLE_AUDIO_DRAG,
-  isInAudioLane,
+  laneAt,
   pxToUs,
   usToPx,
 } from '../timeline/geometry'
@@ -50,10 +50,10 @@ export const useAudioLane = (input: AudioLaneInput) => {
   const grab = (x: number, y: number) => {
     'worklet'
     drag.set(IDLE_AUDIO_DRAG)
-    if (!selected || !isInAudioLane(y)) return false
+    if (!selected || laneAt(y) !== 'audio') return false
     const originX =
       size.get().width / 2 - usToPx(playheadUs.get(), pxPerSecond.get())
-    const mode = hitAudioClip(
+    const mode = hitLaneItem(
       x,
       originX + usToPx(selected.startUs, pxPerSecond.get()),
       originX + usToPx(selectedEndUs, pxPerSecond.get())

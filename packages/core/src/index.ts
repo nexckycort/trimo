@@ -78,3 +78,17 @@ export {
   US_PER_SECOND,
   usToSeconds,
 } from './time.ts'
+export {
+  addText,
+  deleteText,
+  MAX_TEXT_SIZE,
+  MIN_TEXT_SIZE,
+  MIN_TEXT_US,
+  moveText,
+  positionText,
+  styleText,
+  TEXT_DEFAULT_US,
+  type TextStyle,
+  textTrimRangeUs,
+  trimText,
+} from './text.ts'

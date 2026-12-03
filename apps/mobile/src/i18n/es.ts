@@ -50,6 +50,26 @@ export const es: Strings = {
     unmute: 'Activar sonido',
     deleteMusic: 'Eliminar audio',
   },
+  text: {
+    add: 'Texto',
+    placeholder: 'Tu texto',
+    edit: 'Editar texto',
+    background: 'Fondo',
+    delete: 'Eliminar texto',
+    move: 'Posición del texto. Arrástralo para moverlo.',
+    colors: {
+      white: 'Blanco',
+      black: 'Negro',
+      yellow: 'Amarillo',
+      red: 'Rojo',
+      blue: 'Azul',
+    },
+    sizes: {
+      small: { short: 'P', label: 'Pequeño' },
+      medium: { short: 'M', label: 'Mediano' },
+      large: { short: 'G', label: 'Grande' },
+    },
+  },
   filters: {
     title: 'Filtros',
     none: 'Ninguno',

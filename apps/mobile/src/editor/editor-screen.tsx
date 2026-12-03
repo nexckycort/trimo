@@ -2,6 +2,7 @@ import {
   clipAtTime,
   deleteClip,
   insertClips,
+  MIN_TEXT_US,
   moveAudioClip,
   projectDurationUs,
   splitClip,
@@ -25,6 +26,9 @@ import { useEditor, useProject } from './editor-store'
 import { EditorToolbar, ToolbarButton } from './editor-toolbar'
 import { ClipFilters } from './filters/clip-filters'
 import { Preview } from './preview'
+import { TextButton } from './text/text-button'
+import { TextHandle } from './text/text-handle'
+import { TextPanel } from './text/text-panel'
 import { Timecode } from './timecode'
 import { Timeline } from './timeline/timeline'
 import { usePlayback } from './use-playback'
@@ -93,12 +97,11 @@ export function EditorScreen() {
       </View>
 
       <View style={styles.stage}>
-        <Preview
-          project={project}
-          previewRef={previewRef}
-          playback={playback}
-        />
+        <Preview project={project} previewRef={previewRef} playback={playback}>
+          <TextHandle />
+        </Preview>
         <SelectionPanel />
+        <TextPanel />
       </View>
 
       <View style={styles.transport}>
@@ -243,6 +246,10 @@ export function EditorScreen() {
         <AudioButton
           playheadUs={playback.playheadUs}
           disabled={durationUs === 0}
+        />
+        <TextButton
+          playheadUs={playback.playheadUs}
+          disabled={durationUs < MIN_TEXT_US}
         />
       </EditorToolbar>
     </SafeAreaView>

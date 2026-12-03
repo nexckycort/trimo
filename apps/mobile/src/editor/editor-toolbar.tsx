@@ -1,9 +1,18 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
 import { Colors, Spacing } from '@/constants/theme'
 
 export function EditorToolbar({ children }: { children: React.ReactNode }) {
-  return <View style={styles.bar}>{children}</View>
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.bar}
+      contentContainerStyle={styles.content}
+    >
+      {children}
+    </ScrollView>
+  )
 }
 
 export function ToolbarButton({
@@ -37,13 +46,16 @@ const RIPPLE = { color: Colors.border, borderless: true, radius: 36 }
 
 const styles = StyleSheet.create({
   bar: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: Spacing.sm,
+    flexGrow: 0,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: Colors.border,
     backgroundColor: Colors.surface,
   },
-  button: { alignItems: 'center', gap: Spacing.xs, minWidth: 64 },
+  content: {
+    flexGrow: 1,
+    justifyContent: 'space-around',
+    paddingVertical: Spacing.sm,
+  },
+  button: { alignItems: 'center', gap: Spacing.xs, minWidth: 56 },
   label: { fontSize: 11 },
 })
