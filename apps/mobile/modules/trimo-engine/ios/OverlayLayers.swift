@@ -19,6 +19,7 @@ struct TimelineOverlay: Decodable, Equatable {
   let inUs: Double
   let outUs: Double
   let transform: TimelineTransform
+  let keyframes: [TimelineKeyframe]
   let volume: Double
 }
 
@@ -31,61 +32,55 @@ struct OverlaySource {
   let content: OverlayContent
   let size: CGSize
   let timeRange: CMTimeRange
+  let startUs: Double
   let transform: TimelineTransform
+  let keyframes: Keyframes
 
   func layer(in canvas: CGSize) -> OverlayLayer {
-    let placement = placementTransform(in: canvas)
-    let opacity = Self.opacityFilter(transform.opacity)
-    switch content {
-    case let .video(trackID, upright):
-      return OverlayLayer(
-        trackID: trackID,
-        still: nil,
-        transform: upright.concatenating(placement),
-        opacity: opacity,
-        timeRange: timeRange
-      )
-    case let .still(image):
-      return OverlayLayer(
-        trackID: nil,
-        still: image.transformed(by: placement).filtered(by: opacity),
-        transform: .identity,
-        opacity: nil,
-        timeRange: timeRange
-      )
-    }
-  }
-
-  // Core Image is y-up, so a clockwise rotation on screen is a negative angle here.
-  private func placementTransform(in canvas: CGSize) -> CGAffineTransform {
-    let scale = size.width > 0 ? CGFloat(transform.scale) * canvas.width / size.width : 0
-    return CGAffineTransform(translationX: -size.width / 2, y: -size.height / 2)
-      .concatenating(CGAffineTransform(scaleX: scale, y: scale))
-      .concatenating(CGAffineTransform(rotationAngle: -CGFloat(transform.rotation) * .pi / 180))
-      .concatenating(CGAffineTransform(
-        translationX: CGFloat(transform.x) * canvas.width,
-        y: (1 - CGFloat(transform.y)) * canvas.height
-      ))
-  }
-
-  private static func opacityFilter(_ opacity: Double) -> CIFilter? {
-    guard opacity < 1 else { return nil }
-    let filter = CIFilter.colorMatrix()
-    filter.aVector = CIVector(x: 0, y: 0, z: 0, w: CGFloat(max(opacity, 0)))
-    return filter
+    OverlayLayer(source: self, canvas: canvas)
   }
 }
 
 struct OverlayLayer {
-  let trackID: CMPersistentTrackID?
-  let still: CIImage?
-  let transform: CGAffineTransform
-  let opacity: CIFilter?
-  let timeRange: CMTimeRange
+  let source: OverlaySource
+  let canvas: CGSize
+  let opacity = CIFilter.colorMatrix()
 
-  func image(source: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage? {
-    guard let trackID else { return still }
-    return source(trackID).map { CIImage(cvPixelBuffer: $0).transformed(by: transform).filtered(by: opacity) }
+  var timeRange: CMTimeRange { source.timeRange }
+
+  var trackID: CMPersistentTrackID? {
+    guard case let .video(trackID, _) = source.content else { return nil }
+    return trackID
+  }
+
+  func image(at time: CMTime, source frames: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage? {
+    let values = source.keyframes.isEmpty
+      ? source.transform.values
+      : source.keyframes.evaluate(at: time.microseconds - source.startUs)
+    let placed: CIImage
+    switch source.content {
+    case let .video(trackID, upright):
+      guard let frame = frames(trackID) else { return nil }
+      placed = CIImage(cvPixelBuffer: frame).transformed(by: upright.concatenating(placement(values)))
+    case let .still(image):
+      placed = image.transformed(by: placement(values))
+    }
+    guard values[4] < 1 else { return placed }
+    opacity.aVector = CIVector(x: 0, y: 0, z: 0, w: CGFloat(max(values[4], 0)))
+    return placed.filtered(by: opacity)
+  }
+
+  // Core Image is y-up, so a clockwise rotation on screen is a negative angle here.
+  private func placement(_ values: SIMD8<Double>) -> CGAffineTransform {
+    let size = source.size
+    let scale = size.width > 0 ? CGFloat(values[2]) * canvas.width / size.width : 0
+    return CGAffineTransform(translationX: -size.width / 2, y: -size.height / 2)
+      .concatenating(CGAffineTransform(scaleX: scale, y: scale))
+      .concatenating(CGAffineTransform(rotationAngle: -CGFloat(values[3]) * .pi / 180))
+      .concatenating(CGAffineTransform(
+        translationX: CGFloat(values[0]) * canvas.width,
+        y: (1 - CGFloat(values[1])) * canvas.height
+      ))
   }
 }
 
@@ -114,7 +109,9 @@ extension TimelineCompositionBuilder {
           content: .still(image),
           size: image.extent.size,
           timeRange: CMTimeRange(start: start, duration: duration),
-          transform: overlay.transform
+          startUs: overlay.startUs,
+          transform: overlay.transform,
+          keyframes: overlay.animation
         ))
       case .video:
         guard let placed = try await addVideo(overlay, start: start, duration: duration, to: composition) else { continue }
@@ -157,7 +154,9 @@ extension TimelineCompositionBuilder {
       content: .video(trackID: track.trackID, upright: upright),
       size: oriented.size,
       timeRange: CMTimeRange(start: placedStart, duration: range.duration),
-      transform: overlay.transform
+      startUs: overlay.startUs,
+      transform: overlay.transform,
+      keyframes: overlay.animation
     )
     let audio = try await addAudio(of: asset, range: range, at: placedStart, volume: overlay.volume, to: composition)
     return (source, audio)

@@ -1,0 +1,102 @@
+import {
+  type Easing,
+  KEYFRAME_SNAP_US,
+  type Overlay,
+  type TextOverlay,
+  type TextPlacement,
+  type Transform,
+} from '@trimo/core'
+
+type Timed = { offsetUs: number; easing: Easing }
+
+type Keyframed = { startUs: number; keyframes: readonly Timed[] }
+
+export const keyframeSpan = <K extends Timed>(
+  keyframes: readonly K[],
+  offsetUs: number
+) => {
+  'worklet'
+  const index = Math.max(
+    0,
+    keyframes.findLastIndex((keyframe) => keyframe.offsetUs <= offsetUs)
+  )
+  const from = keyframes[index]!
+  const to = keyframes[Math.min(index + 1, keyframes.length - 1)]!
+  if (from === to || offsetUs <= from.offsetUs) return { from, to: from, t: 0 }
+  const linear = (offsetUs - from.offsetUs) / (to.offsetUs - from.offsetUs)
+  return {
+    from,
+    to,
+    t:
+      from.easing === 'easeInOut' ? linear * linear * (3 - 2 * linear) : linear,
+  }
+}
+
+const lerp = (from: number, to: number, t: number) => {
+  'worklet'
+  return from + (to - from) * t
+}
+
+export const transformAt = (overlay: Overlay, timeUs: number): Transform => {
+  'worklet'
+  if (overlay.keyframes.length === 0) return overlay.transform
+  const span = keyframeSpan(overlay.keyframes, timeUs - overlay.startUs)
+  const from = span.from.transform
+  const to = span.to.transform
+  return {
+    x: lerp(from.x, to.x, span.t),
+    y: lerp(from.y, to.y, span.t),
+    scale: lerp(from.scale, to.scale, span.t),
+    rotation: lerp(from.rotation, to.rotation, span.t),
+    opacity: lerp(from.opacity, to.opacity, span.t),
+  }
+}
+
+export const textPlacementAt = (
+  text: TextOverlay,
+  timeUs: number
+): TextPlacement => {
+  'worklet'
+  if (text.keyframes.length === 0)
+    return { x: text.x, y: text.y, size: text.size }
+  const span = keyframeSpan(text.keyframes, timeUs - text.startUs)
+  return {
+    x: lerp(span.from.x, span.to.x, span.t),
+    y: lerp(span.from.y, span.to.y, span.t),
+    size: lerp(span.from.size, span.to.size, span.t),
+  }
+}
+
+export const nearestKeyframeUs = (
+  item: Keyframed,
+  timeUs: number,
+  toleranceUs: number
+) => {
+  'worklet'
+  const offsetUs = timeUs - item.startUs
+  const nearest = item.keyframes.reduce<Timed | null>(
+    (best, keyframe) =>
+      Math.abs(keyframe.offsetUs - offsetUs) <= toleranceUs &&
+      (!best ||
+        Math.abs(keyframe.offsetUs - offsetUs) <
+          Math.abs(best.offsetUs - offsetUs))
+        ? keyframe
+        : best,
+    null
+  )
+  return nearest ? item.startUs + nearest.offsetUs : null
+}
+
+export type KeyframeStatus = 'unavailable' | 'add' | 'remove'
+
+export const keyframeStatus = (
+  item: (Keyframed & { endUs: number }) | null,
+  timeUs: number
+): KeyframeStatus => {
+  'worklet'
+  if (!item || timeUs < item.startUs || timeUs > item.endUs)
+    return 'unavailable'
+  return nearestKeyframeUs(item, timeUs, KEYFRAME_SNAP_US) === null
+    ? 'add'
+    : 'remove'
+}

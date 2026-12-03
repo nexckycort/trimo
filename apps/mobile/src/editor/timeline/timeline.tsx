@@ -45,6 +45,8 @@ import {
   usToPx,
 } from './geometry'
 
+const KEYFRAME_HIT_PX = 14
+
 const tick = () => {
   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
 }
@@ -248,6 +250,18 @@ export function Timeline({
         playheadUs.get() +
         pxToUs(event.x - size.get().width / 2, pxPerSecond.get())
       const lane = laneAt(event.y)
+      const keyframeLane =
+        lane === 'overlay' ? overlay : lane === 'text' ? text : null
+      const keyUs = keyframeLane
+        ? keyframeLane.keyframeNear(
+            timeUs,
+            pxToUs(KEYFRAME_HIT_PX, pxPerSecond.get())
+          )
+        : null
+      if (keyUs !== null && !playback.playing.get()) {
+        playheadUs.set(keyUs)
+        return
+      }
       if (lane === 'overlay') {
         overlay.tap(timeUs)
         return

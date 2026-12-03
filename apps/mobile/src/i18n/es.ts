@@ -56,7 +56,7 @@ export const es: Strings = {
     edit: 'Editar texto',
     background: 'Fondo',
     delete: 'Eliminar texto',
-    move: 'Posición del texto. Arrástralo para moverlo.',
+    move: 'Posición del texto. Arrástralo para moverlo y pellízcalo para cambiar su tamaño.',
     colors: {
       white: 'Blanco',
       black: 'Negro',
@@ -78,6 +78,11 @@ export const es: Strings = {
     bringForward: 'Adelante',
     sendBack: 'Atrás',
     delete: 'Eliminar superposición',
+  },
+  keyframes: {
+    title: 'Fotograma clave',
+    add: 'Agregar fotograma clave',
+    remove: 'Quitar fotograma clave',
   },
   filters: {
     title: 'Filtros',

@@ -8,6 +8,8 @@ import {
   textOverlay,
   videoAsset,
 } from './fixtures.test-support.ts'
+import { addKeyframe, setTransformAt } from './keyframes.ts'
+import { addOverlay } from './overlays.ts'
 
 describe('toEngineTimeline', () => {
   test('flattens clips into positioned segments', () => {
@@ -147,6 +149,7 @@ describe('toEngineTimeline', () => {
         width: 1920,
         height: 1080,
         transform: { x: 0.5, y: 0.5, scale: 0.5, rotation: 0, opacity: 1 },
+        keyframes: [],
         volume: 1,
       },
       {
@@ -160,8 +163,37 @@ describe('toEngineTimeline', () => {
         width: 1080,
         height: 1920,
         transform: { x: 0.5, y: 0.5, scale: 0.5, rotation: 0, opacity: 1 },
+        keyframes: [],
         volume: 1,
       },
+    ])
+  })
+  test('sends overlay and text keyframes with their offsets', () => {
+    const base = addOverlay(
+      projectWith(videoAsset('a', 5_000_000)),
+      imageAsset('photo'),
+      'o1',
+      1_000_000
+    )
+    const keyed = setTransformAt(
+      addKeyframe(base, { kind: 'overlay', id: 'o1' }, 1_000_000),
+      'o1',
+      2_000_000,
+      { x: 0.8 }
+    )
+    const project = addKeyframe(
+      { ...keyed, texts: [textOverlay('t1', 0, 2_000_000)] },
+      { kind: 'text', id: 't1' },
+      500_000
+    )
+
+    const timeline = toEngineTimeline(project)
+
+    expect(timeline.overlays[0]?.keyframes.map((key) => key.offsetUs)).toEqual([
+      0, 1_000_000,
+    ])
+    expect(timeline.texts[0]?.keyframes).toEqual([
+      { offsetUs: 500_000, x: 0.5, y: 0.5, size: 0.06, easing: 'linear' },
     ])
   })
 })

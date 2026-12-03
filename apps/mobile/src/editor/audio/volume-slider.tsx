@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { type AccessibilityActionEvent, StyleSheet, View } from 'react-native'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
 import Animated, {
+  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated'
@@ -12,18 +13,21 @@ import { clamp } from '../timeline/geometry'
 export function VolumeSlider({
   label,
   value,
+  level: drivenLevel,
   onChange,
 }: {
   label: string
   value: number
+  level?: SharedValue<number>
   onChange: (value: number) => void
 }) {
   const width = useSharedValue(0)
-  const level = useSharedValue(value)
+  const ownLevel = useSharedValue(value)
+  const level = drivenLevel ?? ownLevel
 
   useEffect(() => {
-    level.set(value)
-  }, [value, level])
+    ownLevel.set(value)
+  }, [value, ownLevel])
 
   const follow = (x: number) => {
     'worklet'

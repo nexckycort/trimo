@@ -2,6 +2,14 @@ import { Schema } from 'effect'
 
 const NonNegativeInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 
+const ascendingOffsets = Schema.makeFilter(
+  (keyframes: readonly { offsetUs: number }[]) =>
+    keyframes.every(
+      (keyframe, index) =>
+        index === 0 || keyframe.offsetUs > keyframes[index - 1]!.offsetUs
+    )
+)
+
 const Unit = Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 1 }))
 
 export const MediaKind = Schema.Literals(['video', 'image', 'audio'])
@@ -37,6 +45,18 @@ export const Clip = Schema.Struct({
 })
 export type Clip = typeof Clip.Type
 
+export const Easing = Schema.Literals(['linear', 'easeInOut'])
+export type Easing = typeof Easing.Type
+
+export const TextKeyframe = Schema.Struct({
+  offsetUs: Schema.Int,
+  x: Unit,
+  y: Unit,
+  size: Unit,
+  easing: Easing,
+})
+export type TextKeyframe = typeof TextKeyframe.Type
+
 export const TextOverlay = Schema.Struct({
   id: Schema.String,
   text: Schema.String,
@@ -47,6 +67,7 @@ export const TextOverlay = Schema.Struct({
   size: Unit,
   color: Schema.String.check(Schema.isPattern(/^#[0-9a-f]{6}$/i)),
   background: Schema.Boolean,
+  keyframes: Schema.Array(TextKeyframe).check(ascendingOffsets),
 })
 export type TextOverlay = typeof TextOverlay.Type
 
@@ -71,6 +92,13 @@ export const Transform = Schema.Struct({
 })
 export type Transform = typeof Transform.Type
 
+export const Keyframe = Schema.Struct({
+  offsetUs: Schema.Int,
+  transform: Transform,
+  easing: Easing,
+})
+export type Keyframe = typeof Keyframe.Type
+
 export const Overlay = Schema.Struct({
   id: Schema.String,
   assetId: Schema.String,
@@ -78,6 +106,7 @@ export const Overlay = Schema.Struct({
   inUs: NonNegativeInt,
   outUs: NonNegativeInt,
   transform: Transform,
+  keyframes: Schema.Array(Keyframe).check(ascendingOffsets),
   volume: Unit,
 })
 export type Overlay = typeof Overlay.Type
