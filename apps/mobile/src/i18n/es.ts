@@ -156,6 +156,56 @@ export const es: Strings = {
       large: { short: 'G', label: 'Grande' },
     },
   },
+  captions: {
+    title: 'Subtítulos',
+    language: 'Idioma',
+    style: 'Estilo de subtítulos',
+    generate: 'Generar',
+    regenerate: 'Generar de nuevo',
+    getLanguage: 'Descargar idioma',
+    generating: 'Escuchando tu video…',
+    removeAll: 'Quitar todos los subtítulos',
+    unavailable: 'Este teléfono no puede crear subtítulos en el dispositivo.',
+    notInstalled: 'Sin descargar',
+    styles: { classic: 'Clásico', bold: 'Llamativo', clean: 'Limpio' },
+    languages: {
+      ca: 'Catalán',
+      de: 'Alemán',
+      en: 'Inglés',
+      es: 'Español',
+      fr: 'Francés',
+      it: 'Italiano',
+      pt: 'Portugués',
+    },
+    problems: {
+      permission: {
+        title: 'Permite el reconocimiento de voz',
+        description:
+          'Trimo necesita el reconocimiento de voz para convertir lo que se dice en tu video en subtítulos. Funciona en tu teléfono y tu audio nunca sale de él.',
+        action: 'Abrir ajustes',
+      },
+      language: {
+        title: 'Idioma no disponible',
+        android:
+          'Descarga el paquete de reconocimiento de voz de este idioma y vuelve a intentarlo.',
+        ios: 'Activa el dictado para este idioma en Ajustes › General › Teclado y vuelve a intentarlo.',
+        action: 'Descargar',
+      },
+      unavailable: {
+        title: 'Subtítulos no disponibles',
+        description:
+          'El reconocimiento de voz en el dispositivo no está disponible en este teléfono. Trimo nunca envía tu audio a la nube.',
+      },
+      noSpeech: {
+        title: 'No se encontró voz',
+        description: 'Trimo no oyó a nadie hablar en este video.',
+      },
+      failed: {
+        title: 'No se pudieron crear los subtítulos',
+        description: 'Algo salió mal al escuchar. Vuelve a intentarlo.',
+      },
+    },
+  },
   overlay: {
     add: 'Superposición',
     move: 'Superposición. Arrastra para moverla, pellizca para cambiar su tamaño y gira para rotarla.',

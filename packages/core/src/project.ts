@@ -84,6 +84,7 @@ export const TextOverlay = Schema.Struct({
   color: Schema.String.check(Schema.isPattern(/^#[0-9a-f]{6}$/i)),
   background: Schema.Boolean,
   keyframes: Schema.Array(TextKeyframe).check(ascendingOffsets),
+  group: Schema.optionalKey(Schema.Literal('captions')),
 })
 export type TextOverlay = typeof TextOverlay.Type
 

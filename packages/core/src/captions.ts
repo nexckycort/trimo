@@ -1,0 +1,267 @@
+import type { Project, TextOverlay } from './project.ts'
+import { addText, MIN_TEXT_US } from './text.ts'
+import { layoutClips, projectDurationUs } from './timeline.ts'
+
+export type CaptionWord = { text: string; startUs: number; endUs: number }
+
+export type CaptionSegment = {
+  text: string
+  startUs: number
+  endUs: number
+  words: readonly CaptionWord[]
+}
+
+export type CaptionCue = { text: string; startUs: number; endUs: number }
+
+export type CaptionSource = {
+  clipId: string
+  uri: string
+  inUs: number
+  outUs: number
+  offsetUs: number
+}
+
+export type CaptionOptions = {
+  maxCharsPerLine: number
+  maxLines: 1 | 2
+  maxDurationUs: number
+  minDurationUs: number
+  minGapUs: number
+  maxPauseUs: number
+}
+
+export const CAPTION_OPTIONS: CaptionOptions = {
+  maxCharsPerLine: 32,
+  maxLines: 2,
+  maxDurationUs: 3_000_000,
+  minDurationUs: MIN_TEXT_US,
+  minGapUs: 80_000,
+  maxPauseUs: 1_000_000,
+}
+
+export const CAPTION_STYLES = {
+  classic: { color: '#ffffff', background: true, size: 0.05, y: 0.82 },
+  bold: { color: '#ffd60a', background: false, size: 0.065, y: 0.78 },
+  clean: { color: '#ffffff', background: false, size: 0.045, y: 0.86 },
+} as const
+
+export type CaptionStyle = keyof typeof CAPTION_STYLES
+
+export const CAPTION_STYLE_IDS: readonly CaptionStyle[] = [
+  'classic',
+  'bold',
+  'clean',
+]
+
+export const isCaption = (text: TextOverlay) => text.group === 'captions'
+
+export const captionSources = (project: Project): CaptionSource[] =>
+  layoutClips(project.clips).flatMap((clip) => {
+    const asset = project.assets[clip.assetId]
+    if (asset?.kind !== 'video' || clip.volume === 0) return []
+    if (clip.speed !== 1 || clip.reversed !== null) return []
+    return [
+      {
+        clipId: clip.id,
+        uri: asset.uri,
+        inUs: clip.inUs,
+        outUs: clip.outUs,
+        offsetUs: clip.startUs,
+      },
+    ]
+  })
+
+export const splitCaptions = (
+  segments: readonly CaptionSegment[],
+  options: CaptionOptions = CAPTION_OPTIONS
+): CaptionCue[] => {
+  const groups = segments
+    .flatMap(segmentWords)
+    .reduce<CaptionWord[][]>((cues, word) => {
+      const current = cues.at(-1)
+      if (current && !breaksBefore(current, word, options)) {
+        current.push(word)
+        return cues
+      }
+      cues.push([word])
+      return cues
+    }, [])
+  return groups.reduce<CaptionCue[]>((cues, words) => {
+    const previous = cues.at(-1)
+    const startUs = Math.max(
+      words[0]!.startUs,
+      previous ? previous.endUs + options.minGapUs : 0
+    )
+    cues.push({
+      text: lines(words, options).join('\n'),
+      startUs,
+      endUs: Math.max(words.at(-1)!.endUs, startUs + options.minDurationUs),
+    })
+    return cues
+  }, [])
+}
+
+export const addCaptions = (
+  project: Project,
+  segments: readonly CaptionSegment[],
+  style: CaptionStyle,
+  captionId: (index: number) => string,
+  options: CaptionOptions = CAPTION_OPTIONS
+): Project => {
+  const durationUs = projectDurationUs(project)
+  const empty = { ...project, texts: [] }
+  const captions = splitCaptions(segments, options)
+    .filter((cue) => cue.startUs < durationUs)
+    .flatMap((cue, index) => {
+      const base = addText(empty, captionId(index), cue.startUs, cue.text)
+        .texts[0]
+      if (!base) return []
+      return [
+        styled(
+          {
+            ...base,
+            endUs: Math.min(cue.endUs, durationUs),
+            group: 'captions',
+          },
+          style
+        ),
+      ]
+    })
+  const kept = project.texts.filter((text) => !isCaption(text))
+  if (captions.length === 0 && kept.length === project.texts.length)
+    return project
+  return { ...project, texts: [...kept, ...captions] }
+}
+
+export const restyleCaptions = (
+  project: Project,
+  style: CaptionStyle
+): Project => {
+  const texts = project.texts.map((text) => {
+    if (!isCaption(text)) return text
+    const next = styled(text, style)
+    return STYLE_FIELDS.every((field) => next[field] === text[field])
+      ? text
+      : next
+  })
+  if (texts.every((text, index) => text === project.texts[index]))
+    return project
+  return { ...project, texts }
+}
+
+export const removeCaptions = (project: Project): Project => {
+  const texts = project.texts.filter((text) => !isCaption(text))
+  if (texts.length === project.texts.length) return project
+  return { ...project, texts }
+}
+
+export const captionStyleOf = (project: Project): CaptionStyle | null => {
+  const caption = project.texts.find(isCaption)
+  if (!caption) return null
+  return (
+    CAPTION_STYLE_IDS.find((style) =>
+      STYLE_FIELDS.every(
+        (field) => CAPTION_STYLES[style][field] === caption[field]
+      )
+    ) ?? null
+  )
+}
+
+const STYLE_FIELDS = ['color', 'background', 'size', 'y'] as const
+
+const styled = (text: TextOverlay, style: CaptionStyle): TextOverlay => ({
+  ...text,
+  ...CAPTION_STYLES[style],
+  x: 0.5,
+  keyframes: [],
+})
+
+const segmentWords = (segment: CaptionSegment): CaptionWord[] => {
+  const timed = segment.words.filter((word) => word.text.trim() !== '')
+  if (timed.length > 0)
+    return timed.map((word) => ({
+      text: word.text.trim(),
+      startUs: word.startUs,
+      endUs: Math.max(word.endUs, word.startUs),
+    }))
+  return interpolatedWords(segment)
+}
+
+const interpolatedWords = (segment: CaptionSegment): CaptionWord[] => {
+  const tokens = segment.text.split(/\s+/).filter((token) => token !== '')
+  const weights = tokens.map((token) => token.length + 1)
+  const total = weights.reduce((sum, weight) => sum + weight, 0)
+  const spanUs = Math.max(0, segment.endUs - segment.startUs)
+  return tokens.map((token, index) => {
+    const before = weights
+      .slice(0, index)
+      .reduce((sum, weight) => sum + weight, 0)
+    return {
+      text: token,
+      startUs: segment.startUs + Math.round((spanUs * before) / total),
+      endUs:
+        segment.startUs +
+        Math.round((spanUs * (before + weights[index]!)) / total),
+    }
+  })
+}
+
+const breaksBefore = (
+  cue: readonly CaptionWord[],
+  word: CaptionWord,
+  options: CaptionOptions
+) => {
+  const previous = cue.at(-1)!
+  if (word.startUs - previous.endUs > options.maxPauseUs) return true
+  if (word.endUs - cue[0]!.startUs > options.maxDurationUs) return true
+  if (endsSentence(previous.text) || startsSentence(word.text))
+    if (textLength(cue) >= options.maxCharsPerLine / 2) return true
+  return (
+    greedyLineCount([...cue, word], options.maxCharsPerLine) > options.maxLines
+  )
+}
+
+const lines = (words: readonly CaptionWord[], options: CaptionOptions) => {
+  const texts = words.map((word) => word.text)
+  if (options.maxLines === 1 || textLength(words) <= options.maxCharsPerLine)
+    return [texts.join(' ')]
+  const splits = texts.slice(1).map((_, offset) => {
+    const first = texts.slice(0, offset + 1).join(' ')
+    const second = texts.slice(offset + 1).join(' ')
+    const clause = /[,;:]$/.test(texts[offset]!) ? 4 : 0
+    return {
+      lines: [first, second],
+      fits: Math.max(first.length, second.length) <= options.maxCharsPerLine,
+      score: Math.max(first.length, second.length) - clause,
+    }
+  })
+  const candidates = splits.some((split) => split.fits)
+    ? splits.filter((split) => split.fits)
+    : splits
+  const best = candidates.reduce<(typeof splits)[number] | undefined>(
+    (winner, split) => (!winner || split.score < winner.score ? split : winner),
+    undefined
+  )
+  return best ? best.lines : [texts.join(' ')]
+}
+
+const greedyLineCount = (words: readonly CaptionWord[], maxChars: number) =>
+  words.reduce(
+    (state, word) => {
+      if (state.length === 0) return { count: 1, length: word.text.length }
+      if (state.length + 1 + word.text.length <= maxChars)
+        return {
+          count: state.count,
+          length: state.length + 1 + word.text.length,
+        }
+      return { count: state.count + 1, length: word.text.length }
+    },
+    { count: 0, length: 0 }
+  ).count
+
+const textLength = (words: readonly CaptionWord[]) =>
+  words.reduce((sum, word) => sum + word.text.length, 0) + words.length - 1
+
+const endsSentence = (text: string) => /[.!?…]["»”’')\]]*$/.test(text)
+
+const startsSentence = (text: string) => /^[¿¡]/.test(text)
