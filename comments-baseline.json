@@ -1,5 +1,6 @@
 {
   "apps/mobile/src/dependency-graph.test.ts": 2,
+  "apps/mobile/src/editor/use-thumbnails.ts": 1,
   "apps/mobile/src/lib/media-import.ts": 1,
   "packages/core/src/project-file.ts": 1
 }
