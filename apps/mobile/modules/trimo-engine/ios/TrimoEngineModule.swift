@@ -45,8 +45,9 @@ public final class TrimoEngineModule: Module {
       }
     }
 
-    AsyncFunction("cancelExport") { [weak self] in
-      await self?.exporter.cancel()
+    AsyncFunction("cancelExport") { [weak self] () async -> Void in
+      guard let self else { return }
+      await self.exporter.cancel()
     }
 
     View(TrimoPreviewView.self) {
