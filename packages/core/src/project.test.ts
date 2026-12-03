@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  overlayOn,
   projectWith,
   textOverlay,
   videoAsset,
@@ -54,6 +55,7 @@ describe('project files', () => {
     expect(decoded.project.version).toBe(2)
     expect(decoded.project.texts).toEqual([])
     expect(decoded.project.audioClips).toEqual([])
+    expect(decoded.project.overlays).toEqual([])
     expect(decoded.project.clips).toEqual([
       {
         id: 'c1',
@@ -80,6 +82,19 @@ describe('project files', () => {
         filter: null,
       },
     ])
+  })
+
+  test('overlay transforms are validated', () => {
+    const overlay = overlayOn('o', 'a', 0, 500_000)
+    const project = projectWith(videoAsset('a', 1_000_000))
+    const encode = (scale: number) =>
+      JSON.stringify({
+        ...project,
+        overlays: [{ ...overlay, transform: { ...overlay.transform, scale } }],
+      })
+
+    expect(decodeProject(encode(1))._tag).toBe('Ok')
+    expect(decodeProject(encode(0))._tag).toBe('Corrupt')
   })
 
   test('text colors and volumes are validated', () => {

@@ -2,6 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { toEngineTimeline } from './engine.ts'
 import {
   audioAsset,
+  imageAsset,
+  overlayOn,
   projectWith,
   textOverlay,
   videoAsset,
@@ -110,6 +112,51 @@ describe('toEngineTimeline', () => {
         outUs: 2_500_000,
         sourceDurationUs: 10_000_000,
         volume: 0.5,
+      },
+    ])
+  })
+
+  test('overlays resolve their asset, prefer the proxy and stop with the video', () => {
+    const base = projectWith(videoAsset('a', 2_000_000))
+    const project = {
+      ...base,
+      assets: {
+        ...base.assets,
+        pip: videoAsset('pip', 5_000_000),
+        photo: imageAsset('photo'),
+      },
+      overlays: [
+        overlayOn('video', 'pip', 500_000, 5_000_000),
+        overlayOn('photo', 'photo', 0, 1_000_000),
+        overlayOn('late', 'photo', 2_000_000, 1_000_000),
+        overlayOn('missing', 'gone', 0, 1_000_000),
+      ],
+    }
+
+    expect(
+      toEngineTimeline(project, { pip: 'file:///proxies/pip.mp4' }).overlays
+    ).toEqual([
+      {
+        id: 'video',
+        uri: 'file:///proxies/pip.mp4',
+        kind: 'video',
+        startUs: 500_000,
+        inUs: 0,
+        outUs: 1_500_000,
+        sourceDurationUs: 5_000_000,
+        transform: { x: 0.5, y: 0.5, scale: 0.5, rotation: 0, opacity: 1 },
+        volume: 1,
+      },
+      {
+        id: 'photo',
+        uri: 'file:///media/photo.jpg',
+        kind: 'image',
+        startUs: 0,
+        inUs: 0,
+        outUs: 1_000_000,
+        sourceDurationUs: 0,
+        transform: { x: 0.5, y: 0.5, scale: 0.5, rotation: 0, opacity: 1 },
+        volume: 1,
       },
     ])
   })

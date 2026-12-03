@@ -8,9 +8,11 @@ export {
   DEFAULT_CANVAS,
   FilterKind,
   MediaKind,
+  Overlay,
   Project,
   PROJECT_VERSION,
   TextOverlay,
+  Transform,
 } from './project.ts'
 export {
   type DecodedProject,
@@ -45,6 +47,20 @@ export {
   trimAudioClip,
 } from './audio.ts'
 export {
+  addOverlay,
+  DEFAULT_TRANSFORM,
+  deleteOverlay,
+  MAX_OVERLAY_SCALE,
+  MIN_OVERLAY_SCALE,
+  moveOverlay,
+  overlayEndUs,
+  overlayTrimRangeUs,
+  reorderOverlay,
+  setOverlayTransform,
+  setOverlayVolume,
+  trimOverlay,
+} from './overlays.ts'
+export {
   commit,
   createHistory,
   type History,
@@ -56,6 +72,7 @@ export { FILTER_KINDS, setClipFilter, setFilterForAllClips } from './filters.ts'
 export {
   ENGINE_SCHEMA_VERSION,
   type EngineAudio,
+  type EngineOverlay,
   type EngineSegment,
   type EngineText,
   type EngineTimeline,
