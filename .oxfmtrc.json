@@ -16,6 +16,9 @@
     "dist/",
     "pnpm-lock.yaml",
     "apps/mobile/assets/**",
+    "apps/mobile/android/**",
+    "apps/mobile/ios/**",
+    "**/build/**",
     ".repos/**"
   ]
 }
