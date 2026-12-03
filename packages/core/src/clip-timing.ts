@@ -14,6 +14,7 @@ import {
   IMAGE_CLIP_US,
   MIN_CLIP_US,
   splitClip,
+  withoutTransition,
 } from './timeline.ts'
 
 export const SPEED_PRESETS = [0.5, 1, 1.5, 2, 3] as const
@@ -137,6 +138,7 @@ export const insertFreezeFrame = (
         reversed: null,
         transform: transformAtOffset(target, atUs - target.startUs),
         keyframes: [],
+        ...withoutTransition(target),
       },
       ...split.clips.slice(at),
     ],

@@ -14,6 +14,7 @@ import type {
   Project,
   TextOverlay,
   Transform,
+  TransitionKind,
 } from './project.ts'
 import { layoutClips } from './timeline.ts'
 
@@ -39,7 +40,10 @@ export type EngineSegment = {
   crop: Crop
   flipX: boolean
   flipY: boolean
+  transition: EngineTransition | null
 }
+
+export type EngineTransition = { kind: TransitionKind; durationUs: number }
 
 export type EngineLut = { uri: string; intensity: number }
 
@@ -136,6 +140,10 @@ export const toEngineTimeline = (
         crop: clip.crop,
         flipX: clip.flipX,
         flipY: clip.flipY,
+        transition:
+          clip.transition && clip.transitionUs > 0
+            ? { kind: clip.transition.kind, durationUs: clip.transitionUs }
+            : null,
       },
     ]
   })
