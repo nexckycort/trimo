@@ -54,6 +54,7 @@ export const es: Strings = {
     add: 'Texto',
     placeholder: 'Tu texto',
     edit: 'Editar texto',
+    contentLabel: 'Texto',
     background: 'Fondo',
     delete: 'Eliminar texto',
     move: 'Posición del texto. Arrástralo para moverlo y pellízcalo para cambiar su tamaño.',

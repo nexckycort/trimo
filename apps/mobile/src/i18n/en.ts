@@ -52,6 +52,7 @@ export const en = {
     add: 'Text',
     placeholder: 'Your text',
     edit: 'Edit text',
+    contentLabel: 'Text',
     background: 'Background',
     delete: 'Delete text',
     move: 'Text position. Drag to move it and pinch to resize it.',

@@ -8,10 +8,10 @@ import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
-import { PromptDialog } from '@/components/prompt-dialog'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
+import { TextDialog } from './text-dialog'
 import { TextStyleOptions } from './text-style-options'
 
 export function TextPanel({ playheadUs }: { playheadUs: SharedValue<number> }) {
@@ -81,17 +81,15 @@ export function TextPanel({ playheadUs }: { playheadUs: SharedValue<number> }) {
         </Pressable>
       </View>
       <TextStyleOptions text={text} onChange={restyle} />
-      {editing ? (
-        <PromptDialog
-          title={strings.text.edit}
-          initialValue={text.text}
-          onCancel={() => setEditingText(false)}
-          onSubmit={(value) => {
-            restyle({ text: value })
-            setEditingText(false)
-          }}
-        />
-      ) : null}
+      <TextDialog
+        open={editing}
+        text={text.text}
+        onOpenChange={setEditingText}
+        onSubmit={(value) => {
+          restyle({ text: value })
+          setEditingText(false)
+        }}
+      />
     </View>
   )
 }
