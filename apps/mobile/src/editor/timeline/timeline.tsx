@@ -13,7 +13,7 @@ import {
 import { scheduleOnRN } from 'react-native-worklets'
 import type { Playback } from '../use-playback'
 import { useThumbnails } from '../use-thumbnails'
-import { drawTimeline } from './draw-timeline'
+import { drawTimeline, useTimelinePaints } from './draw-timeline'
 import {
   clamp,
   DEFAULT_PX_PER_SECOND,
@@ -58,6 +58,7 @@ export function Timeline({
     .onStart(() => {
       if (playback.playing.value) scheduleOnRN(playback.pause)
       cancelAnimation(playheadUs)
+      scheduleOnRN(playback.setScrubbing, true)
       panStartUs.value = playheadUs.value
     })
     .onUpdate((event) => {
@@ -68,10 +69,13 @@ export function Timeline({
       )
     })
     .onEnd((event) => {
-      playheadUs.value = withDecay({
-        velocity: -pxToUs(event.velocityX, pxPerSecond.value),
-        clamp: [0, durationUs],
-      })
+      playheadUs.value = withDecay(
+        {
+          velocity: -pxToUs(event.velocityX, pxPerSecond.value),
+          clamp: [0, durationUs],
+        },
+        () => scheduleOnRN(playback.setScrubbing, false)
+      )
     })
 
   const pinch = Gesture.Pinch()
@@ -95,6 +99,8 @@ export function Timeline({
     scheduleOnRN(onSelect, hit && hit.id !== selectedClipId ? hit.id : null)
   })
 
+  const paints = useTimelinePaints()
+
   const picture = useDerivedValue(() => {
     const recorder = Skia.PictureRecorder()
     const canvas = recorder.beginRecording(
@@ -108,9 +114,10 @@ export function Timeline({
       clips,
       thumbnails,
       selectedClipId,
+      paints,
     })
     return recorder.finishRecordingAsPicture()
-  }, [width, clips, thumbnails, selectedClipId])
+  }, [width, clips, thumbnails, selectedClipId, paints])
 
   return (
     <GestureDetector gesture={Gesture.Race(pinch, Gesture.Exclusive(pan, tap))}>

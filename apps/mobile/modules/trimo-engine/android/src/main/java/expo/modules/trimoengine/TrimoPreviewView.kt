@@ -17,12 +17,18 @@ import androidx.media3.transformer.CompositionPlayer
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 @OptIn(UnstableApi::class, ExperimentalApi::class)
 class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   val onTimeUpdate by EventDispatcher()
   val onPlaybackEnded by EventDispatcher()
+
+  private val timeUpdate by lazy(LazyThreadSafetyMode.NONE) { onTimeUpdate }
+  private val timePayload = HashMap<String, Any>(2)
 
   private val surfaceView = SurfaceView(context)
   private val handler = Handler(Looper.getMainLooper())
@@ -35,6 +41,13 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private var pendingSeekMs = C.TIME_UNSET
   private var seekInFlight = false
 
+  private var scrubbing = false
+  private var scrubTargetMs = C.TIME_UNSET
+  private var volumeBeforeScrub = 1f
+
+  private var renderWidth = 0
+  private var awaitingSurface = false
+
   private val tick = object : Runnable {
     override fun run() {
       val p = player ?: return
@@ -44,6 +57,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   private val seekTimeout = Runnable { onSeekSettled() }
+
+  private val resize = Runnable { applyTimeline() }
 
   private val listener = object : Player.Listener {
     override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -105,6 +120,25 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   fun seek(timeUs: Double) {
     pendingSeekMs = (timeUs / 1000.0).toLong().coerceAtLeast(0L)
+    if (scrubbing) scrubTargetMs = pendingSeekMs
+    if (!seekInFlight) flushSeek()
+  }
+
+  fun setScrubbing(enabled: Boolean) {
+    if (enabled == scrubbing) return
+    scrubbing = enabled
+    val p = player
+    if (enabled) {
+      scrubTargetMs = C.TIME_UNSET
+      volumeBeforeScrub = p?.volume ?: 1f
+      p?.let(::enterScrubbing)
+      return
+    }
+    p?.setScrubbingModeEnabled(false)
+    p?.volume = volumeBeforeScrub
+    if (scrubTargetMs == C.TIME_UNSET) return
+    pendingSeekMs = scrubTargetMs
+    scrubTargetMs = C.TIME_UNSET
     if (!seekInFlight) flushSeek()
   }
 
@@ -126,6 +160,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     player = null
     hasComposition = false
     seekInFlight = false
+    renderWidth = 0
   }
 
   override fun onAttachedToWindow() {
@@ -163,7 +198,30 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val left = (width - w) / 2
     val top = (height - h) / 2
     surfaceView.layout(left, top, left + w, top + h)
+    onSurfaceSized()
   }
+
+  private fun onSurfaceSized() {
+    val canvas = timeline?.canvas ?: return
+    if (awaitingSurface) return applyTimeline()
+    if (!hasComposition) return
+    val targetWidth = renderWidthFor(canvas) ?: return
+    if (abs(targetWidth - renderWidth) <= renderWidth * RESIZE_THRESHOLD) return
+    handler.removeCallbacks(resize)
+    handler.postDelayed(resize, RESIZE_DEBOUNCE_MS)
+  }
+
+  private fun renderWidthFor(canvas: EngineCanvas): Int? {
+    val surfaceWidth = surfaceView.width
+    val surfaceHeight = surfaceView.height
+    if (canvas.width <= 0 || canvas.height <= 0 || surfaceWidth <= 0 || surfaceHeight <= 0) return null
+    val surfaceScale = max(surfaceWidth.toFloat() / canvas.width, surfaceHeight.toFloat() / canvas.height)
+    val capScale = MAX_PREVIEW_LONG_SIDE.toFloat() / max(canvas.width, canvas.height)
+    val scale = min(1f, min(surfaceScale, capScale))
+    return even(canvas.width * scale)
+  }
+
+  private fun even(value: Float) = ((value / 2).roundToInt() * 2).coerceAtLeast(2)
 
   private fun fitSize(width: Int, height: Int): Pair<Int, Int> {
     val canvas = timeline?.canvas
@@ -183,14 +241,25 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     return CompositionPlayer.Builder(context).build().also {
       it.addListener(listener)
       it.setVideoSurfaceView(surfaceView)
+      if (scrubbing) enterScrubbing(it)
       player = it
     }
+  }
+
+  private fun enterScrubbing(p: CompositionPlayer) {
+    p.volume = 0f
+    p.setScrubbingModeEnabled(true)
   }
 
   private fun applyTimeline() {
     val current = timeline ?: return
     if (!isAttachedToWindow && player == null) return
-    val composition = CompositionFactory.build(current)
+    handler.removeCallbacks(resize)
+    val width = renderWidthFor(current.canvas)
+    awaitingSurface = width == null
+    if (width == null) return
+    val height = even(width.toFloat() * current.canvas.height / current.canvas.width)
+    val composition = CompositionFactory.build(current, width, height)
     if (composition == null) {
       player?.let {
         it.pause()
@@ -212,6 +281,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     p.setComposition(composition, startMs)
     if (p.playbackState == Player.STATE_IDLE) p.prepare()
     hasComposition = true
+    renderWidth = width
     lastPositionMs = startMs
   }
 
@@ -235,12 +305,16 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private fun emitTime(positionMs: Long) {
     lastPositionMs = positionMs
-    onTimeUpdate(mapOf("timeUs" to positionMs * 1000.0))
+    timePayload["timeUs"] = positionMs * 1000.0
+    timeUpdate(timePayload)
   }
 
   private companion object {
     const val TAG = "TrimoPreviewView"
-    const val TICK_MS = 33L
+    const val TICK_MS = 100L
     const val SEEK_TIMEOUT_MS = 500L
+    const val MAX_PREVIEW_LONG_SIDE = 1280
+    const val RESIZE_THRESHOLD = 0.1f
+    const val RESIZE_DEBOUNCE_MS = 250L
   }
 }
