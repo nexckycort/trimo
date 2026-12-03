@@ -4,6 +4,8 @@ import {
   createAnimatedComponent,
   type SharedValue,
   useAnimatedProps,
+  useAnimatedReaction,
+  useSharedValue,
 } from 'react-native-reanimated'
 import { Colors } from '@/constants/theme'
 import { formatTimecodeWorklet } from './timeline/geometry'
@@ -18,10 +20,20 @@ export function Timecode({
   durationUs: number
 }) {
   const total = formatTimecode(durationUs)
-  const animatedProps = useAnimatedProps(() => {
-    const text = `${formatTimecodeWorklet(playheadUs.get())} / ${total}`
-    return { text, defaultValue: text }
-  })
+  const shown = useSharedValue(
+    `${formatTimecodeWorklet(playheadUs.get())} / ${total}`
+  )
+  useAnimatedReaction(
+    () => Math.floor(Math.max(0, playheadUs.get()) / 1_000_000),
+    (second, previous) => {
+      if (second !== previous)
+        shown.set(`${formatTimecodeWorklet(second * 1_000_000)} / ${total}`)
+    }
+  )
+  const animatedProps = useAnimatedProps(() => ({
+    text: shown.get(),
+    defaultValue: shown.get(),
+  }))
 
   return (
     <AnimatedTextInput
