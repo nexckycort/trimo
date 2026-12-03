@@ -52,7 +52,7 @@ Leave gaps so others can slot in. Delete is always `1000`.
 
 | Scope | Taken today |
 | --- | --- |
-| `root` | Edit 100, Audio 200, Text 300, Overlay 400, Filters 500, Add 900 |
+| `root` | Edit 100, Audio 200, Text 300, Overlay 400, Filters 500, Record 850, Add 900 |
 | `clip` | Split 100, Speed 150, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Volume 300, Fade 310, Extract audio 320, Filters 400, Adjust 410, Delete 1000 |
 | `audio` | Volume 100, Fade 310, Delete 1000 |
 | `text` | Edit 100, Font 150, Style 200, Animation 250, Delete 1000 |
