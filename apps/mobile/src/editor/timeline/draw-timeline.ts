@@ -36,7 +36,13 @@ const makePaints = () => {
   selection.setStrokeWidth(2)
   const playhead = Skia.Paint()
   playhead.setColor(Skia.Color(Colors.playhead))
-  return { clip, selection, playhead, image: Skia.Paint() }
+  return {
+    background: Skia.Color(Colors.background),
+    clip,
+    selection,
+    playhead,
+    image: Skia.Paint(),
+  }
 }
 
 const CLIP_GAP = 2
@@ -69,6 +75,7 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
   'worklet'
   const originX = frame.width / 2 - usToPx(frame.playheadUs, frame.pxPerSecond)
   const top = (frame.height - TRACK_HEIGHT) / 2
+  canvas.drawColor(frame.paints.background)
 
   frame.clips.forEach((clip) => {
     const left = originX + usToPx(clip.startUs, frame.pxPerSecond)
