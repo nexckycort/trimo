@@ -1,14 +1,9 @@
 ---
 import { CONTACT_EMAIL, GITHUB_URL } from '../site'
+import { recentChanges } from '../commits'
 import Icon from './Icon.astro'
 
-const changes = [
-  'feat(timeline): trim clips by dragging their edges',
-  'feat(mobile): show project covers on the home',
-  'feat(engine): export the timeline to the gallery',
-  'feat(mobile): localize the app to Spanish',
-  'feat(engine): play proxies and add a scrubbing mode',
-]
+const changes = await recentChanges()
 ---
 
 <section class='section community' aria-labelledby='community-title'>
@@ -33,14 +28,45 @@ const changes = [
       </div>
     </div>
 
-    <figure class='log reveal' style='--delay: 0.1s'>
+    <figure
+      class='log reveal'
+      style='--delay: 0.1s'
+      data-commits
+      hidden={changes.length === 0}
+    >
       <figcaption>Cambios recientes en el repositorio</figcaption>
       <ol>
-        {changes.map((change) => <li>{change}</li>)}
+        {
+          changes.map((change) => (
+            <li>
+              <a href={change.url}>{change.subject}</a>
+            </li>
+          ))
+        }
       </ol>
     </figure>
   </div>
 </section>
+
+<script>
+  import { recentChanges } from '../commits'
+
+  const log = document.querySelector<HTMLElement>('[data-commits]')
+  const changes = await recentChanges()
+  if (log && changes.length > 0) {
+    log.querySelector('ol')?.replaceChildren(
+      ...changes.map((change) => {
+        const link = document.createElement('a')
+        link.href = change.url
+        link.textContent = change.subject
+        const item = document.createElement('li')
+        item.append(link)
+        return item
+      })
+    )
+    log.hidden = false
+  }
+</script>
 
 <style>
   .community {
@@ -108,8 +134,18 @@ const changes = [
 
   li {
     position: relative;
-    color: #d4d4d8;
     overflow-wrap: anywhere;
+  }
+
+  .log a {
+    color: #d4d4d8;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .log a:hover,
+  .log a:focus-visible {
+    color: var(--accent);
   }
 
   li::before {
