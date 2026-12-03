@@ -25,6 +25,7 @@ export {
   moveClip,
   type PlacedClip,
   projectDurationUs,
+  pruneAssets,
   splitClip,
   trimClip,
   type TrimEdge,
