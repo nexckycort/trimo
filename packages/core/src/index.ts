@@ -27,6 +27,8 @@ export {
   projectDurationUs,
   splitClip,
   trimClip,
+  type TrimEdge,
+  trimRangeUs,
 } from './timeline.ts'
 export {
   commit,
