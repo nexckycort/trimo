@@ -1,0 +1,18 @@
+# 3. Proxy media for preview
+
+## Decision
+
+Every imported video gets a proxy: H.264, long side at most 1280 px, a keyframe every 8 frames and no B-frames, stored at `<documents>/proxies/<assetId>.mp4`. Preview, scrubbing and thumbnails play the proxy when it exists; export always reads the original.
+
+Proxies are a cache, not project data: they are not in the project file and can be deleted and regenerated at any time. They're built one at a time, in the background, by the native engine (`createProxy`).
+
+## Why
+
+- Phone cameras record 4K/HEVC with a keyframe every 1–2 s. A seek to a frame in between decodes every frame since the last keyframe, which is what makes scrubbing lag on low- and mid-range phones.
+- With a keyframe every 8 frames a seek decodes at most 7 extra frames of a 720p stream, cheap even on entry-level hardware decoders.
+- 720p is the most a phone preview shows (the preview is smaller than the screen), so nothing visible is lost.
+
+## Consequences
+
+- Import costs a background transcode and disk space (~3 Mbps). The original is playable until its proxy is ready.
+- Deleting a project must delete its proxies.

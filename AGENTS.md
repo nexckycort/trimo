@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Trimo is a free, open-source video editor for iOS and Android. The one product rule: **it must feel fluid**. Every change is judged against that.
+Trimo is a free, open-source video editor for iOS and Android. The one product rule: **it must be fast, feel native and have zero lag on low- and mid-range phones**. Every change is judged against the budgets in [`docs/performance.md`](docs/performance.md); breaking one is a bug.
 
 ## Architecture
 
@@ -17,7 +17,9 @@ Trimo is a free, open-source video editor for iOS and Android. The one product r
 - During playback the playhead is a linear `withTiming` on the UI thread; native time events only correct drift.
 - Video frames never cross into JS. JS sends the engine a declarative timeline (`toEngineTimeline` in `core`) plus `play`/`pause`/`seek`; the native side owns decoding, composition and rendering.
 - A function called from a worklet needs the `'worklet'` directive and lives in the app (`src/editor/timeline/geometry.ts`), not in `core`.
-- Judge performance only on a release build on a mid-range Android device.
+- No allocation per frame in worklets or native time loops: create Skia paints once (`useTimelinePaints`).
+- Preview and scrubbing play proxies ([ADR 3](docs/adr/0003-proxy-media.md)); export reads originals.
+- Judge performance only on a release build on a low-end Android device.
 
 ### Editing model
 
