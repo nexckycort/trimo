@@ -6,14 +6,20 @@ import {
   type SkImage,
   type SkPaint,
 } from '@shopify/react-native-skia'
-import type { PlacedClip, TrimEdge } from '@trimo/core'
+import type { AudioClip, PlacedClip, TrimEdge } from '@trimo/core'
 import { useMemo } from 'react'
 import { Colors } from '@/constants/theme'
 import type { AssetThumbnails } from '../use-thumbnails'
 import {
+  AUDIO_HEIGHT,
+  AUDIO_TOP,
+  type AudioDrag,
+  audioEndUs,
+  audioStartUs,
   CLIP_GAP,
   HANDLE_WIDTH,
   TRACK_HEIGHT,
+  TRACK_TOP,
   type TrimShift,
   trimShiftUs,
   usToPx,
@@ -29,6 +35,9 @@ export type TimelineFrame = {
   thumbnails: Record<string, AssetThumbnails>
   selectedIndex: number
   trim: TrimShift
+  audioClips: readonly AudioClip[]
+  selectedAudioIndex: number
+  audioDrag: AudioDrag
   paints: TimelinePaints
 }
 
@@ -47,6 +56,12 @@ const makePaints = () => {
   handle.setColor(Skia.Color(Colors.clipSelected))
   const grip = Skia.Paint()
   grip.setColor(Skia.Color(Colors.background))
+  const audio = Skia.Paint()
+  audio.setColor(Skia.Color(Colors.audioClip))
+  const audioEdge = Skia.Paint()
+  audioEdge.setColor(Skia.Color(Colors.background))
+  audioEdge.setStyle(PaintStyle.Stroke)
+  audioEdge.setStrokeWidth(1)
   const playhead = Skia.Paint()
   playhead.setColor(Skia.Color(Colors.playhead))
   return {
@@ -55,6 +70,8 @@ const makePaints = () => {
     selection,
     handle,
     grip,
+    audio,
+    audioEdge,
     playhead,
     image: Skia.Paint(),
   }
@@ -92,12 +109,14 @@ const drawHandle = (
   canvas: SkCanvas,
   x: number,
   top: number,
+  height: number,
   paints: TimelinePaints
 ) => {
   'worklet'
+  const gripHeight = Math.min(GRIP_HEIGHT, height / 2)
   canvas.drawRRect(
     Skia.RRectXY(
-      Skia.XYWHRect(x, top, HANDLE_WIDTH, TRACK_HEIGHT),
+      Skia.XYWHRect(x, top, HANDLE_WIDTH, height),
       HANDLE_RADIUS,
       HANDLE_RADIUS
     ),
@@ -107,9 +126,9 @@ const drawHandle = (
     Skia.RRectXY(
       Skia.XYWHRect(
         x + (HANDLE_WIDTH - GRIP_WIDTH) / 2,
-        top + (TRACK_HEIGHT - GRIP_HEIGHT) / 2,
+        top + (height - gripHeight) / 2,
         GRIP_WIDTH,
-        GRIP_HEIGHT
+        gripHeight
       ),
       GRIP_WIDTH / 2,
       GRIP_WIDTH / 2
@@ -134,10 +153,46 @@ const clipEdgePx = (
   )
 }
 
+const drawAudioLane = (
+  canvas: SkCanvas,
+  frame: TimelineFrame,
+  originX: number
+) => {
+  'worklet'
+  frame.audioClips.forEach((clip, index) => {
+    const left =
+      originX + usToPx(audioStartUs(clip, frame.audioDrag), frame.pxPerSecond)
+    const right =
+      originX + usToPx(audioEndUs(clip, frame.audioDrag), frame.pxPerSecond)
+    if (right < 0 || left > frame.width) return
+    const rect = Skia.RRectXY(
+      Skia.XYWHRect(left, AUDIO_TOP, right - left, AUDIO_HEIGHT),
+      RADIUS,
+      RADIUS
+    )
+    canvas.drawRRect(rect, frame.paints.audio)
+    canvas.drawRRect(
+      rect,
+      index === frame.selectedAudioIndex
+        ? frame.paints.selection
+        : frame.paints.audioEdge
+    )
+    if (index !== frame.selectedAudioIndex) return
+    drawHandle(
+      canvas,
+      left - HANDLE_WIDTH,
+      AUDIO_TOP,
+      AUDIO_HEIGHT,
+      frame.paints
+    )
+    drawHandle(canvas, right, AUDIO_TOP, AUDIO_HEIGHT, frame.paints)
+  })
+}
+
 export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
   'worklet'
   const originX = frame.width / 2 - usToPx(frame.viewUs, frame.pxPerSecond)
-  const top = (frame.height - TRACK_HEIGHT) / 2
+  const top = TRACK_TOP
   canvas.drawColor(frame.paints.background)
 
   frame.clips.forEach((clip, index) => {
@@ -188,9 +243,11 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
       ),
       frame.paints.selection
     )
-    drawHandle(canvas, left - HANDLE_WIDTH, top, frame.paints)
-    drawHandle(canvas, right, top, frame.paints)
+    drawHandle(canvas, left - HANDLE_WIDTH, top, TRACK_HEIGHT, frame.paints)
+    drawHandle(canvas, right, top, TRACK_HEIGHT, frame.paints)
   }
+
+  drawAudioLane(canvas, frame, originX)
 
   if (frame.showPlayhead)
     canvas.drawRect(

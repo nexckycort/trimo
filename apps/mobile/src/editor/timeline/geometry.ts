@@ -1,7 +1,11 @@
-import type { PlacedClip, TrimEdge } from '@trimo/core'
+import type { AudioClip, PlacedClip, TrimEdge } from '@trimo/core'
 
+export const TRACK_TOP = 12
 export const TRACK_HEIGHT = 56
-export const TIMELINE_HEIGHT = 96
+export const AUDIO_GAP = 6
+export const AUDIO_TOP = TRACK_TOP + TRACK_HEIGHT + AUDIO_GAP
+export const AUDIO_HEIGHT = 28
+export const TIMELINE_HEIGHT = AUDIO_TOP + AUDIO_HEIGHT + 12
 export const MIN_PX_PER_SECOND = 8
 export const MAX_PX_PER_SECOND = 600
 export const DEFAULT_PX_PER_SECOND = 60
@@ -17,6 +21,26 @@ export type TrimGrab = {
 }
 
 export type TrimShift = { index: number; edge: TrimEdge; deltaUs: number }
+
+export type AudioDragMode = 'move' | TrimEdge
+
+export type AudioDrag = {
+  clipId: string
+  mode: AudioDragMode | null
+  deltaUs: number
+  baseStartUs: number
+  baseInUs: number
+  baseOutUs: number
+}
+
+export const IDLE_AUDIO_DRAG: AudioDrag = {
+  clipId: '',
+  mode: null,
+  deltaUs: 0,
+  baseStartUs: 0,
+  baseInUs: 0,
+  baseOutUs: 0,
+}
 
 export const usToPx = (us: number, pxPerSecond: number) => {
   'worklet'
@@ -70,4 +94,43 @@ export const trimShiftUs = (trim: TrimShift, index: number, side: TrimEdge) => {
   'worklet'
   if (index === trim.index) return side === trim.edge ? trim.deltaUs : 0
   return (trim.edge === 'end') === index > trim.index ? trim.deltaUs : 0
+}
+
+export const isInAudioLane = (y: number) => {
+  'worklet'
+  return y >= AUDIO_TOP - AUDIO_GAP / 2
+}
+
+export const hitAudioClip = (
+  x: number,
+  left: number,
+  right: number
+): AudioDragMode | null => {
+  'worklet'
+  const edge = hitTrimHandle(x, left, right)
+  if (edge && (x < left + HANDLE_WIDTH || x > right - HANDLE_WIDTH)) return edge
+  return x >= left && x <= right ? 'move' : null
+}
+
+const appliedAudioDeltaUs = (clip: AudioClip, drag: AudioDrag) => {
+  'worklet'
+  return clip.id === drag.clipId &&
+    clip.startUs === drag.baseStartUs &&
+    clip.inUs === drag.baseInUs &&
+    clip.outUs === drag.baseOutUs
+    ? drag.deltaUs
+    : 0
+}
+
+export const audioStartUs = (clip: AudioClip, drag: AudioDrag) => {
+  'worklet'
+  return drag.mode === 'end'
+    ? clip.startUs
+    : clip.startUs + appliedAudioDeltaUs(clip, drag)
+}
+
+export const audioEndUs = (clip: AudioClip, drag: AudioDrag) => {
+  'worklet'
+  const endUs = clip.startUs + clip.outUs - clip.inUs
+  return drag.mode === 'start' ? endUs : endUs + appliedAudioDeltaUs(clip, drag)
 }

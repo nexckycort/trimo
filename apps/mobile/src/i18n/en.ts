@@ -39,6 +39,14 @@ export const en = {
     fromNewerVersion:
       'This project was saved by a newer version of Trimo. Update the app to open it.',
   },
+  audio: {
+    add: 'Audio',
+    musicVolume: 'Audio volume',
+    clipVolume: 'Clip volume',
+    mute: 'Mute',
+    unmute: 'Unmute',
+    deleteMusic: 'Delete audio',
+  },
   export: {
     title: 'Export',
     estimate: (size: string) => `About ${size}`,
