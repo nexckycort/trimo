@@ -73,6 +73,11 @@ final class TransitionLayer {
       wipe.inputImage = to
       wipe.backgroundImage = from
       wipe.maskImage = wipeMask.outputImage?.cropped(to: canvas)
+      defer {
+        wipe.inputImage = nil
+        wipe.backgroundImage = nil
+        wipe.maskImage = nil
+      }
       return wipe.outputImage ?? to
     case "blur":
       return dissolve(
@@ -89,6 +94,10 @@ final class TransitionLayer {
     crossfade.inputImage = from
     crossfade.targetImage = to
     crossfade.time = Float(time)
+    defer {
+      crossfade.inputImage = nil
+      crossfade.targetImage = nil
+    }
     return crossfade.outputImage ?? to
   }
 
@@ -109,6 +118,7 @@ final class TransitionLayer {
     guard radius > 0.5 else { return image }
     filter.inputImage = image.clampedToExtent()
     filter.radius = Float(radius)
+    defer { filter.inputImage = nil }
     return filter.outputImage?.cropped(to: canvas) ?? image
   }
 }
