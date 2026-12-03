@@ -15,7 +15,7 @@ import {
   trimRangeUs,
 } from './timeline.ts'
 
-const defaults = { volume: 1, filter: null }
+const defaults = { volume: 1, filter: null, fadeInUs: 0, fadeOutUs: 0 }
 
 describe('insertClips', () => {
   test('places clips back to back with no gaps', () => {

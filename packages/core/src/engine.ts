@@ -1,3 +1,4 @@
+import { fitFades } from './fades.ts'
 import type {
   Canvas,
   FilterKind,
@@ -19,6 +20,8 @@ export type EngineSegment = {
   sourceDurationUs: number
   volume: number
   filter: FilterKind | null
+  fadeInUs: number
+  fadeOutUs: number
 }
 
 export type EngineText = TextOverlay
@@ -31,6 +34,8 @@ export type EngineAudio = {
   outUs: number
   sourceDurationUs: number
   volume: number
+  fadeInUs: number
+  fadeOutUs: number
 }
 
 export type EngineOverlay = {
@@ -78,6 +83,7 @@ export const toEngineTimeline = (
         sourceDurationUs: asset.durationUs,
         volume: clip.volume,
         filter: clip.filter,
+        ...fitFades(clip),
       },
     ]
   })
@@ -104,6 +110,7 @@ export const toEngineTimeline = (
           outUs,
           sourceDurationUs: asset.durationUs,
           volume: clip.volume,
+          ...fitFades({ ...clip, outUs }),
         },
       ]
     }),

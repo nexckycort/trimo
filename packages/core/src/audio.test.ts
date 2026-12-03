@@ -36,6 +36,8 @@ describe('addAudioClip', () => {
         inUs: 0,
         outUs: 10_000_000,
         volume: 1,
+        fadeInUs: 0,
+        fadeOutUs: 0,
       },
     ])
   })
