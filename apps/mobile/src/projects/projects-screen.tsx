@@ -20,6 +20,7 @@ import {
   renameProject,
   saveProject,
 } from '@/lib/project-storage'
+import { flushSave } from '@/lib/save-queue'
 import { ShareProjectDialogs } from '@/project-io/share-project-dialogs'
 import { useShareProject } from '@/project-io/use-share-project'
 import { recordVideo } from '@/recorder/record-video'
@@ -47,10 +48,12 @@ export function ProjectsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      void listProjects().then((loaded) => {
-        setLoadedAt(Date.now())
-        setProjects(loaded)
-      })
+      void flushSave()
+        .then(listProjects)
+        .then((loaded) => {
+          setLoadedAt(Date.now())
+          setProjects(loaded)
+        })
     }, [])
   )
 
