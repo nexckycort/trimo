@@ -3,23 +3,14 @@
   "compilerOptions": {
     "strict": true,
     "noUncheckedIndexedAccess": true,
-    "types": [
-      "bun"
-    ],
+    "types": ["bun"],
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "trimo-engine": [
-        "./modules/trimo-engine/src/index.ts"
-      ]
+      "@/*": ["./src/*"],
+      "trimo-engine": ["./modules/trimo-engine/src/index.ts"]
     },
     "allowImportingTsExtensions": true
   },
-  "include": [
-    "**/*.ts",
-    "**/*.tsx"
-  ],
+  "include": ["**/*.ts", "**/*.tsx"],
   "exclude": [
     "node_modules",
     "metro.config.js",

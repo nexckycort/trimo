@@ -25,7 +25,7 @@ export type TimelineFrame = {
 
 type TimelinePaints = ReturnType<typeof makePaints>
 
-export const useTimelinePaints = () => useMemo(makePaints, [])
+export const useTimelinePaints = () => useMemo(() => makePaints(), [])
 
 const makePaints = () => {
   const clip = Skia.Paint()
@@ -62,7 +62,9 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
     const thumbs = frame.thumbnails[clip.assetId]
     if (thumbs && thumbs.images.length > 0) {
       const firstTile = Math.max(0, Math.floor(-left / TRACK_HEIGHT))
-      const lastTile = Math.ceil((Math.min(right, frame.width) - left) / TRACK_HEIGHT)
+      const lastTile = Math.ceil(
+        (Math.min(right, frame.width) - left) / TRACK_HEIGHT
+      )
       for (let tile = firstTile; tile < lastTile; tile++) {
         const x = left + tile * TRACK_HEIGHT
         const sourceUs =

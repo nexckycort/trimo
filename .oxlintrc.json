@@ -24,6 +24,14 @@
     "eslint/no-debugger": "error",
     "eslint/no-duplicate-imports": "error",
     "eslint/no-shadow": "warn",
+    "eslint/no-underscore-dangle": [
+      "warn",
+      {
+        "allow": [
+          "_tag"
+        ]
+      }
+    ],
     "typescript/array-type": [
       "warn",
       {

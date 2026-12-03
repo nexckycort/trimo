@@ -5,7 +5,6 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 const ROOT = import.meta.dir
 const EXTENSIONS = ['.ts', '.tsx']
 
-// Metro tries `foo.<platform>.ts(x)` and `foo.native.ts(x)` before `foo.ts(x)`.
 const PLATFORM_VARIANTS = {
   ios: ['.ios', '.native', ''],
   android: ['.android', '.native', ''],
@@ -20,7 +19,6 @@ const PLATFORM_SUFFIXES = new Set(['ios', 'android', 'native', 'web'])
 const isSourceFile = (path: string) =>
   /\.tsx?$/.test(path) && !/\.(test|d)\.tsx?$/.test(path)
 
-// A `.web.tsx` file is not part of the iOS bundle, and vice versa.
 const belongsTo = (path: string, platform: Platform) => {
   const suffix = path.match(/\.(\w+)\.tsx?$/)?.[1]
   if (!suffix || !PLATFORM_SUFFIXES.has(suffix)) return true
@@ -87,8 +85,6 @@ const buildGraph = (platform: Platform) => {
   return graph
 }
 
-// Tarjan's strongly connected components: every group of 2+ files that
-// reach each other is a cycle, reported once instead of once per entry point.
 const findCycles = (graph: Map<string, string[]>) => {
   const index = new Map<string, number>()
   const low = new Map<string, number>()

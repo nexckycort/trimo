@@ -9,9 +9,9 @@ const THUMB_SIZE = 160
 const MAX_THUMBS = 60
 
 export const useThumbnails = (assets: Record<string, Asset>) => {
-  const [thumbnails, setThumbnails] = useState<
-    Record<string, AssetThumbnails>
-  >({})
+  const [thumbnails, setThumbnails] = useState<Record<string, AssetThumbnails>>(
+    {}
+  )
 
   useEffect(() => {
     const missing = Object.values(assets).filter(
@@ -39,7 +39,9 @@ const loadThumbnails = async (
 ): Promise<[string, AssetThumbnails]> => {
   const stepUs = Math.max(1_000_000, Math.ceil(asset.durationUs / MAX_THUMBS))
   const count =
-    asset.kind === 'image' ? 1 : Math.max(1, Math.ceil(asset.durationUs / stepUs))
+    asset.kind === 'image'
+      ? 1
+      : Math.max(1, Math.ceil(asset.durationUs / stepUs))
   const uris = await TrimoEngine.generateThumbnails(
     asset.uri,
     Array.from({ length: count }, (_, i) => i * stepUs),
