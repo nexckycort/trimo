@@ -27,6 +27,7 @@ import kotlin.math.roundToInt
 class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   val onTimeUpdate by EventDispatcher()
   val onPlaybackEnded by EventDispatcher()
+  val onTimelineError by EventDispatcher()
 
   private val timeUpdate by lazy(LazyThreadSafetyMode.NONE) { onTimeUpdate }
   private val timePayload = HashMap<String, Any>(2)
@@ -121,6 +122,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       EngineTimeline.parse(json)
     } catch (e: Exception) {
       Log.e(TAG, "Invalid timeline", e)
+      onTimelineError(mapOf("message" to (e.message ?: "Invalid timeline")))
       return
     }
     val canvasChanged = parsed.canvas != timeline?.canvas

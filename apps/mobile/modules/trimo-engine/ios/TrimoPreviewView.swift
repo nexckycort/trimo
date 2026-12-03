@@ -5,6 +5,7 @@ import UIKit
 final class TrimoPreviewView: ExpoView {
   let onTimeUpdate = EventDispatcher()
   let onPlaybackEnded = EventDispatcher()
+  let onTimelineError = EventDispatcher()
 
   private let player = AVPlayer()
   private let playerLayer = AVPlayerLayer()
@@ -94,6 +95,7 @@ final class TrimoPreviewView: ExpoView {
       next = try Timeline.decode(json)
     } catch {
       log.error("TrimoEngine: invalid timeline JSON: \(error)")
+      onTimelineError(["message": error.localizedDescription])
       return
     }
     guard next != timeline else { return }

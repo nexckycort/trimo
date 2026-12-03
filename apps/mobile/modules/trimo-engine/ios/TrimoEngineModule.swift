@@ -106,6 +106,8 @@ public final class TrimoEngineModule: Module {
         throw ExportPermissionException()
       } catch TimelineExportError.noAudio {
         throw ExportNoAudioException()
+      } catch let error as TimelineSchemaError {
+        throw UnsupportedTimelineException(error.localizedDescription)
       } catch {
         throw ExportFailedException().causedBy(error)
       }
@@ -190,7 +192,7 @@ public final class TrimoEngineModule: Module {
     }
 
     View(TrimoPreviewView.self) {
-      Events("onTimeUpdate", "onPlaybackEnded")
+      Events("onTimeUpdate", "onPlaybackEnded", "onTimelineError")
 
       Prop("timeline") { (view: TrimoPreviewView, timeline: String) in
         view.setTimeline(timeline)
@@ -262,6 +264,12 @@ final class ReverseFailedException: GenericException<String> {
 final class ExportFailedException: Exception {
   override var reason: String {
     "Could not export the video"
+  }
+}
+
+final class UnsupportedTimelineException: GenericException<String> {
+  override var reason: String {
+    param
   }
 }
 

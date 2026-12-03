@@ -104,6 +104,8 @@ export const es: Strings = {
     corrupt: 'El archivo de este proyecto está dañado y no se pudo abrir.',
     fromNewerVersion:
       'Este proyecto se guardó con una versión más nueva de Trimo. Actualiza la app para abrirlo.',
+    previewFailed:
+      'No se pudo mostrar la vista previa. Actualiza Trimo a la última versión.',
   },
   timing: {
     speed: 'Velocidad',
