@@ -1,0 +1,83 @@
+import {
+  addText,
+  deleteText,
+  MIN_TEXT_US,
+  projectDurationUs,
+} from '@trimo/core'
+import { randomUUID } from 'expo-crypto'
+import { strings } from '@/i18n/strings'
+import { useEditor } from '../editor-store'
+import type { Tool } from '../tools/types'
+import { TextEditHost } from './text-dialog'
+import { TextStylePanel } from './text-style-panel'
+
+export const textTools: Tool[] = [
+  {
+    id: 'text',
+    label: strings.text.add,
+    symbol: { ios: 'textformat', android: 'title', web: 'title' },
+    scope: 'root',
+    order: 300,
+    menu: 'menu:text',
+  },
+  {
+    id: 'text.add',
+    label: strings.text.addText,
+    symbol: {
+      ios: 'character.textbox',
+      android: 'text_fields',
+      web: 'text_fields',
+    },
+    scope: 'menu:text',
+    order: 100,
+    isEnabled: (state) => projectDurationUs(state.project) >= MIN_TEXT_US,
+    onPress: (context) => {
+      const textId = randomUUID()
+      context.edit((current) =>
+        addText(
+          current,
+          textId,
+          context.playheadUs.get(),
+          strings.text.placeholder
+        )
+      )
+      context.select({ scope: 'text', id: textId })
+      useEditor.getState().setEditingText(true)
+    },
+  },
+  {
+    id: 'text.edit',
+    label: strings.editor.edit,
+    symbol: { ios: 'pencil', android: 'edit', web: 'edit' },
+    scope: 'text',
+    order: 100,
+    onPress: () => useEditor.getState().setEditingText(true),
+    host: TextEditHost,
+  },
+  {
+    id: 'text.style',
+    label: strings.text.style,
+    symbol: {
+      ios: 'paintpalette',
+      android: 'palette',
+      web: 'palette',
+    },
+    scope: 'text',
+    order: 200,
+    panel: TextStylePanel,
+  },
+  {
+    id: 'text.delete',
+    label: strings.common.delete,
+    symbol: { ios: 'trash', android: 'delete', web: 'delete' },
+    scope: 'text',
+    order: 1000,
+    tone: 'destructive',
+    onPress: (context) => {
+      const id = context.selection?.id
+      if (!id) return
+      context.edit((current) => deleteText(current, id))
+      context.select(null)
+    },
+  },
+]

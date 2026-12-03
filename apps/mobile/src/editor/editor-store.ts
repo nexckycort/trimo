@@ -10,13 +10,16 @@ import {
 import { create } from 'zustand'
 import { saveProject } from '@/lib/project-storage'
 import { ensureProxies } from './proxy-store'
+import {
+  NOTHING_SELECTED,
+  type Selection,
+  type SelectionIds,
+  selectionIds,
+  selectionOf,
+} from './selection'
 
-type EditorState = {
+type EditorState = SelectionIds & {
   history: History<Project>
-  selectedClipId: string | null
-  selectedAudioClipId: string | null
-  selectedTextId: string | null
-  selectedOverlayId: string | null
   editingText: boolean
   open: (project: Project) => void
   edit: (change: (project: Project) => Project) => void
@@ -26,22 +29,16 @@ type EditorState = {
   selectAudio: (audioClipId: string | null) => void
   selectText: (textId: string | null) => void
   selectOverlay: (overlayId: string | null) => void
+  setSelection: (selection: Selection | null) => void
   setEditingText: (editing: boolean) => void
 }
 
-const NOTHING_SELECTED = {
-  selectedClipId: null,
-  selectedAudioClipId: null,
-  selectedTextId: null,
-  selectedOverlayId: null,
-  editingText: false,
-}
+const CLEARED = { ...NOTHING_SELECTED, editingText: false }
 
 export const useEditor = create<EditorState>()((set) => ({
   history: createHistory(createProject({ id: '', name: '', now: 0 })),
-  ...NOTHING_SELECTED,
-  open: (project) =>
-    set({ history: createHistory(project), ...NOTHING_SELECTED }),
+  ...CLEARED,
+  open: (project) => set({ history: createHistory(project), ...CLEARED }),
   edit: (change) =>
     set((state) => {
       const next = change(state.history.present)
@@ -52,16 +49,20 @@ export const useEditor = create<EditorState>()((set) => ({
     }),
   undo: () => set((state) => ({ history: undo(state.history) })),
   redo: () => set((state) => ({ history: redo(state.history) })),
-  select: (selectedClipId) => set({ ...NOTHING_SELECTED, selectedClipId }),
+  select: (selectedClipId) => set({ ...CLEARED, selectedClipId }),
   selectAudio: (selectedAudioClipId) =>
-    set({ ...NOTHING_SELECTED, selectedAudioClipId }),
-  selectText: (selectedTextId) => set({ ...NOTHING_SELECTED, selectedTextId }),
-  selectOverlay: (selectedOverlayId) =>
-    set({ ...NOTHING_SELECTED, selectedOverlayId }),
+    set({ ...CLEARED, selectedAudioClipId }),
+  selectText: (selectedTextId) => set({ ...CLEARED, selectedTextId }),
+  selectOverlay: (selectedOverlayId) => set({ ...CLEARED, selectedOverlayId }),
+  setSelection: (selection) =>
+    set({ ...selectionIds(selection), editingText: false }),
   setEditingText: (editingText) => set({ editingText }),
 }))
 
 export const useProject = () => useEditor((state) => state.history.present)
+
+export const currentSelection = (state: EditorState) =>
+  selectionOf(state.history.present, state)
 
 let pendingSave: ReturnType<typeof setTimeout> | undefined
 

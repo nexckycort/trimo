@@ -10,17 +10,19 @@ export function Preview({
   project,
   previewRef,
   playback,
+  isPlaying,
   children,
 }: {
   project: Project
   previewRef: RefObject<PreviewViewRef | null>
   playback: Playback
+  isPlaying: boolean
   children?: ReactNode
 }) {
+  const { onTimeUpdate, onEnded } = playback
   const proxyUris = useProxies((state) => state.uris)
   const [adoptedUris, setAdoptedUris] = useState(proxyUris)
-  if (!playback.isPlaying && adoptedUris !== proxyUris)
-    setAdoptedUris(proxyUris)
+  if (!isPlaying && adoptedUris !== proxyUris) setAdoptedUris(proxyUris)
   return (
     <View style={styles.stage}>
       <View style={[styles.frame, { aspectRatio: aspect(project.canvas) }]}>
@@ -28,10 +30,8 @@ export function Preview({
           ref={previewRef}
           style={StyleSheet.absoluteFill}
           timeline={JSON.stringify(toEngineTimeline(project, adoptedUris))}
-          onTimeUpdate={(event) =>
-            playback.onTimeUpdate(event.nativeEvent.timeUs)
-          }
-          onPlaybackEnded={() => playback.onEnded()}
+          onTimeUpdate={(event) => onTimeUpdate(event.nativeEvent.timeUs)}
+          onPlaybackEnded={onEnded}
         />
         {children}
       </View>

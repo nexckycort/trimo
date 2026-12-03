@@ -1,0 +1,33 @@
+import { moveAudioClip, trimAudioClip, trimClip } from '@trimo/core'
+import { useEditor, useProject } from './editor-store'
+import { Timeline } from './timeline/timeline'
+import type { Playback } from './use-playback'
+
+export function EditorTimeline({ playback }: { playback: Playback }) {
+  const project = useProject()
+  const selectedClipId = useEditor((state) => state.selectedClipId)
+  const selectedAudioClipId = useEditor((state) => state.selectedAudioClipId)
+  const edit = useEditor((state) => state.edit)
+  const select = useEditor((state) => state.select)
+  const selectAudio = useEditor((state) => state.selectAudio)
+
+  return (
+    <Timeline
+      project={project}
+      playback={playback}
+      selectedClipId={selectedClipId}
+      onSelect={select}
+      onTrim={(clipId, edge, deltaUs) =>
+        edit((current) => trimClip(current, clipId, edge, deltaUs))
+      }
+      selectedAudioClipId={selectedAudioClipId}
+      onSelectAudio={selectAudio}
+      onMoveAudio={(audioClipId, startUs) =>
+        edit((current) => moveAudioClip(current, audioClipId, startUs))
+      }
+      onTrimAudio={(audioClipId, edge, deltaUs) =>
+        edit((current) => trimAudioClip(current, audioClipId, edge, deltaUs))
+      }
+    />
+  )
+}

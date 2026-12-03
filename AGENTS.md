@@ -45,6 +45,8 @@ A mobile view isn't done until it has been reviewed against [`vercel-composition
 
 Icons are native symbols from `expo-symbols` (`SymbolView`): SF Symbols on iOS, Material Symbols on Android.
 
+Editor tools and their panels go through the tool registry and use the UI kit in `apps/mobile/src/components/ui/`: follow [`docs/editor-tools.md`](docs/editor-tools.md).
+
 ## Testing
 
 Tests use `bun:test` and sit next to the code they test. Read `docs/testing.md` before writing one.
