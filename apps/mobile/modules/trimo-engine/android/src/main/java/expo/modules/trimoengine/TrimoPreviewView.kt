@@ -36,7 +36,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private var player: CompositionPlayer? = null
   private var layeredPlayer = false
-  private var textLayer = TextLayer()
+  private var textLayer = TextLayer(0)
   private var timeline: EngineTimeline? = null
   private var timelineJson: String? = null
   private var timelineDirty = false
@@ -295,8 +295,9 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (width == null) return
     val height = even(width.toFloat() * current.canvas.height / current.canvas.width)
     val layered = OverlayLayers.isLayered(current)
-    if (player != null && layered != layeredPlayer) release()
-    if (player == null) textLayer = TextLayer()
+    val textSlots = if (layered) CompositionFactory.textSlots(current) else 0
+    if (player != null && (layered != layeredPlayer || textSlots != textLayer.slotCount)) release()
+    if (player == null) textLayer = TextLayer(textSlots)
     val composition = CompositionFactory.build(current, width, height, textLayer = textLayer)
     if (composition == null) {
       player?.let {
