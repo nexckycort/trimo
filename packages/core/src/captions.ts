@@ -59,6 +59,7 @@ export const captionSources = (project: Project): CaptionSource[] =>
   layoutClips(project.clips).flatMap((clip) => {
     const asset = project.assets[clip.assetId]
     if (asset?.kind !== 'video' || clip.volume === 0) return []
+    if (clip.speed !== 1 || clip.reversed !== null) return []
     return [
       {
         clipId: clip.id,

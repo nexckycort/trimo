@@ -249,6 +249,23 @@ describe('captionSources', () => {
       },
     ])
   })
+
+  test('skips sped-up and reversed clips', () => {
+    const project = projectWith(
+      videoAsset('a', 2_000_000),
+      videoAsset('b', 2_000_000)
+    )
+    const changed = {
+      ...project,
+      clips: project.clips.map((clip) =>
+        clip.id === 'clip-a'
+          ? { ...clip, speed: 2 }
+          : { ...clip, reversed: { assetId: 'r', inUs: 0, outUs: 2_000_000 } }
+      ),
+    }
+
+    expect(captionSources(changed)).toEqual([])
+  })
 })
 
 const titled = () => ({
