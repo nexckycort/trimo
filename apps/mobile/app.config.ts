@@ -56,20 +56,26 @@ const config: ExpoConfig = {
   owner: 'vornway',
 }
 
-const withPhoneAbis: ConfigPlugin = (expoConfig) =>
+const GRADLE_PROPERTIES = {
+  reactNativeArchitectures: 'armeabi-v7a,arm64-v8a',
+  'org.gradle.jvmargs': '-Xmx4g -XX:MaxMetaspaceSize=1g',
+  'org.gradle.workers.max': '2',
+  'kotlin.compiler.execution.strategy': 'in-process',
+}
+
+const withReleaseGradle: ConfigPlugin = (expoConfig) =>
   withGradleProperties(expoConfig, (gradle) => {
     gradle.modResults = [
       ...gradle.modResults.filter(
-        (item) =>
-          item.type !== 'property' || item.key !== 'reactNativeArchitectures'
+        (item) => item.type !== 'property' || !(item.key in GRADLE_PROPERTIES)
       ),
-      {
-        type: 'property',
-        key: 'reactNativeArchitectures',
-        value: 'armeabi-v7a,arm64-v8a',
-      },
+      ...Object.entries(GRADLE_PROPERTIES).map(([key, value]) => ({
+        type: 'property' as const,
+        key,
+        value,
+      })),
     ]
     return gradle
   })
 
-export default withPhoneAbis(config)
+export default withReleaseGradle(config)
