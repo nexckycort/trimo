@@ -7,11 +7,15 @@ import {
   appliedTrimDeltaUs,
   formatTimecodeWorklet,
   HANDLE_WIDTH,
-  hitAudioClip,
+  hitLaneItem,
   hitTrimHandle,
   IDLE_AUDIO_DRAG,
-  isInAudioLane,
+  IDLE_TEXT_DRAG,
+  laneAt,
   pxToUs,
+  TEXT_TOP,
+  textEndUs,
+  textStartUs,
   TRACK_TOP,
   trimShiftUs,
   usToPx,
@@ -106,16 +110,17 @@ describe('audio lane', () => {
     baseOutUs: 2_500_000,
   }
 
-  test('touches below the main track land in the audio lane', () => {
-    expect(isInAudioLane(AUDIO_TOP)).toBe(true)
-    expect(isInAudioLane(TRACK_TOP)).toBe(false)
+  test('touches below the main track land in the audio lane, then the text lane', () => {
+    expect(laneAt(TRACK_TOP)).toBe('track')
+    expect(laneAt(AUDIO_TOP)).toBe('audio')
+    expect(laneAt(TEXT_TOP)).toBe('text')
   })
 
   test('a touch on the body moves the clip and near an edge trims it', () => {
-    expect(hitAudioClip(200, 100, 300)).toBe('move')
-    expect(hitAudioClip(100 - HANDLE_WIDTH / 2, 100, 300)).toBe('start')
-    expect(hitAudioClip(300 + HANDLE_WIDTH / 2, 100, 300)).toBe('end')
-    expect(hitAudioClip(20, 100, 300)).toBeNull()
+    expect(hitLaneItem(200, 100, 300)).toBe('move')
+    expect(hitLaneItem(100 - HANDLE_WIDTH / 2, 100, 300)).toBe('start')
+    expect(hitLaneItem(300 + HANDLE_WIDTH / 2, 100, 300)).toBe('end')
+    expect(hitLaneItem(20, 100, 300)).toBeNull()
   })
 
   test('moving shifts both edges and trimming only one', () => {
@@ -137,5 +142,45 @@ describe('audio lane', () => {
 
     expect(audioStartUs(moved, drag)).toBe(1_300_000)
     expect(audioStartUs(music, IDLE_AUDIO_DRAG)).toBe(1_000_000)
+  })
+})
+
+describe('text lane', () => {
+  const title = {
+    id: 't',
+    text: 'Hello',
+    startUs: 1_000_000,
+    endUs: 4_000_000,
+    x: 0.5,
+    y: 0.8,
+    size: 0.06,
+    color: '#ffffff',
+    background: true,
+  }
+  const drag = {
+    textId: 't',
+    mode: 'move' as const,
+    deltaUs: 500_000,
+    baseStartUs: 1_000_000,
+    baseEndUs: 4_000_000,
+  }
+
+  test('moving shifts both edges and trimming only one', () => {
+    expect([textStartUs(title, drag), textEndUs(title, drag)]).toEqual([
+      1_500_000, 4_500_000,
+    ])
+    const start = { ...drag, mode: 'start' as const }
+    expect([textStartUs(title, start), textEndUs(title, start)]).toEqual([
+      1_500_000, 4_000_000,
+    ])
+    const end = { ...drag, mode: 'end' as const }
+    expect([textStartUs(title, end), textEndUs(title, end)]).toEqual([
+      1_000_000, 4_500_000,
+    ])
+  })
+
+  test('the drag applies only until the text changes', () => {
+    expect(textStartUs({ ...title, startUs: 1_500_000 }, drag)).toBe(1_500_000)
+    expect(textStartUs(title, IDLE_TEXT_DRAG)).toBe(1_000_000)
   })
 })

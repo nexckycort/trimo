@@ -1,5 +1,5 @@
 import { type Canvas, toEngineTimeline, type Project } from '@trimo/core'
-import { type RefObject, useState } from 'react'
+import { type ReactNode, type RefObject, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { PreviewView, type PreviewViewRef } from 'trimo-engine'
 import { Colors } from '@/constants/theme'
@@ -10,10 +10,12 @@ export function Preview({
   project,
   previewRef,
   playback,
+  children,
 }: {
   project: Project
   previewRef: RefObject<PreviewViewRef | null>
   playback: Playback
+  children?: ReactNode
 }) {
   const proxyUris = useProxies((state) => state.uris)
   const [adoptedUris, setAdoptedUris] = useState(proxyUris)
@@ -31,6 +33,7 @@ export function Preview({
           }
           onPlaybackEnded={() => playback.onEnded()}
         />
+        {children}
       </View>
     </View>
   )

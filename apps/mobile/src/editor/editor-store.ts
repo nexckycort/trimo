@@ -15,24 +15,30 @@ type EditorState = {
   history: History<Project>
   selectedClipId: string | null
   selectedAudioClipId: string | null
+  selectedTextId: string | null
+  editingText: boolean
   open: (project: Project) => void
   edit: (change: (project: Project) => Project) => void
   undo: () => void
   redo: () => void
   select: (clipId: string | null) => void
   selectAudio: (audioClipId: string | null) => void
+  selectText: (textId: string | null) => void
+  setEditingText: (editing: boolean) => void
+}
+
+const NOTHING_SELECTED = {
+  selectedClipId: null,
+  selectedAudioClipId: null,
+  selectedTextId: null,
+  editingText: false,
 }
 
 export const useEditor = create<EditorState>()((set) => ({
   history: createHistory(createProject({ id: '', name: '', now: 0 })),
-  selectedClipId: null,
-  selectedAudioClipId: null,
+  ...NOTHING_SELECTED,
   open: (project) =>
-    set({
-      history: createHistory(project),
-      selectedClipId: null,
-      selectedAudioClipId: null,
-    }),
+    set({ history: createHistory(project), ...NOTHING_SELECTED }),
   edit: (change) =>
     set((state) => {
       const next = change(state.history.present)
@@ -43,10 +49,11 @@ export const useEditor = create<EditorState>()((set) => ({
     }),
   undo: () => set((state) => ({ history: undo(state.history) })),
   redo: () => set((state) => ({ history: redo(state.history) })),
-  select: (selectedClipId) =>
-    set({ selectedClipId, selectedAudioClipId: null }),
+  select: (selectedClipId) => set({ ...NOTHING_SELECTED, selectedClipId }),
   selectAudio: (selectedAudioClipId) =>
-    set({ selectedAudioClipId, selectedClipId: null }),
+    set({ ...NOTHING_SELECTED, selectedAudioClipId }),
+  selectText: (selectedTextId) => set({ ...NOTHING_SELECTED, selectedTextId }),
+  setEditingText: (editingText) => set({ editingText }),
 }))
 
 export const useProject = () => useEditor((state) => state.history.present)
