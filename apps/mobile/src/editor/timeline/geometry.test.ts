@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { formatTimecode, layoutClips } from '@trimo/core'
+import { CLIP_FRAMING, formatTimecode, layoutClips } from '@trimo/core'
 import {
   AUDIO_TOP,
   spanEndUs,
@@ -30,6 +30,7 @@ const defaults = {
   fadeOutUs: 0,
   speed: 1,
   reversed: null,
+  ...CLIP_FRAMING,
 }
 
 const clips = layoutClips([
