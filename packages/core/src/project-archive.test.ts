@@ -35,7 +35,7 @@ const importArchive = (
       ...archive.media.map((entry) => entry.path),
     ],
     mediaDirUri: MEDIA_DIR,
-    existingIds: [],
+    isTaken: () => false,
     newId: () => 'fresh',
     now: 42,
     ...overrides,
@@ -108,7 +108,7 @@ describe('fromProjectArchive', () => {
 
   test('assigns a new id when the project already exists', () => {
     const imported = importArchive(toProjectArchive(project, INFO), {
-      existingIds: [project.id],
+      isTaken: (id) => id === project.id,
     })
 
     expect(imported._tag === 'Ok' && imported.project.id).toBe('fresh')

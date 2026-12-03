@@ -1,12 +1,23 @@
 import { describe, expect, test } from 'bun:test'
+import { addAudioClip } from './audio.ts'
 import {
   AUDIO_BITRATE,
   defaultExportResolution,
+  defaultExportSettings,
   estimateExportBytes,
+  EXPORT_QUALITIES,
+  exportFrameRates,
   exportResolutions,
+  exportVideoBitrate,
+  projectHasAudio,
   toExportRequest,
 } from './export.ts'
-import { imageAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
+import {
+  audioAsset,
+  imageAsset,
+  projectWith,
+  videoAsset,
+} from './fixtures.test-support.ts'
 import type { Asset } from './project.ts'
 
 const sized = (asset: Asset, width: number, height: number): Asset => ({
@@ -108,20 +119,112 @@ describe('defaultExportResolution', () => {
   })
 })
 
+describe('exportFrameRates', () => {
+  test('offers 24 and 30 for regular sources', () => {
+    expect(exportFrameRates(projectWith(), 30)).toEqual([24, 30])
+  })
+
+  test('offers 60 when a source runs at 50 fps or more', () => {
+    expect(exportFrameRates(projectWith(), 50)).toEqual([24, 30, 60])
+  })
+
+  test('always offers the canvas frame rate', () => {
+    const base = projectWith()
+    const project = { ...base, canvas: { ...base.canvas, fps: 25 } }
+
+    expect(exportFrameRates(project, 25)).toEqual([24, 25, 30])
+  })
+})
+
+describe('defaultExportSettings', () => {
+  test('keep the canvas frame rate, H.264 and the recommended quality', () => {
+    const project = projectWith(videoAsset('a', 1_000_000))
+
+    expect(defaultExportSettings(project)).toEqual({
+      resolution: defaultExportResolution(exportResolutions(project)),
+      fps: 30,
+      codec: 'h264',
+      quality: 'recommended',
+      audioOnly: false,
+    })
+  })
+})
+
+describe('exportVideoBitrate', () => {
+  const settings = defaultExportSettings(
+    projectWith(videoAsset('a', 1_000_000))
+  )
+
+  test('the defaults use the resolution bitrate', () => {
+    expect(exportVideoBitrate(settings)).toBe(settings.resolution.videoBitrate)
+  })
+
+  test('quality scales the bitrate', () => {
+    const bitrates = EXPORT_QUALITIES.map((quality) =>
+      exportVideoBitrate({ ...settings, quality })
+    )
+
+    expect(bitrates).toEqual([6_000_000, 10_000_000, 16_000_000])
+  })
+
+  test('HEVC needs less bitrate than H.264', () => {
+    expect(exportVideoBitrate({ ...settings, codec: 'hevc' })).toBe(6_000_000)
+  })
+
+  test('60 fps needs more bitrate', () => {
+    expect(exportVideoBitrate({ ...settings, fps: 60 })).toBe(15_000_000)
+  })
+})
+
+describe('projectHasAudio', () => {
+  test('a video clip has audio', () => {
+    expect(projectHasAudio(projectWith(videoAsset('a', 1_000_000)))).toBe(true)
+  })
+
+  test('photos alone have no audio', () => {
+    expect(projectHasAudio(projectWith(imageAsset('a')))).toBe(false)
+  })
+
+  test('an audio clip has audio', () => {
+    const base = projectWith(imageAsset('a'))
+    const project = addAudioClip(base, audioAsset('m', 2_000_000), 'music', 0)
+
+    expect(projectHasAudio(project)).toBe(true)
+  })
+})
+
 describe('toExportRequest', () => {
   test('reads original media and carries the output settings', () => {
     const project = projectWith(videoAsset('a', 1_000_000))
-    const resolution = defaultExportResolution(exportResolutions(project))
+    const settings = defaultExportSettings(project)
 
-    const request = toExportRequest(project, resolution)
+    const request = toExportRequest(project, settings)
 
     expect(request.timeline.segments[0]?.uri).toBe('file:///media/a.mp4')
     expect(request.options).toEqual({
       width: 1920,
       height: 1080,
       fps: 30,
-      videoBitrate: resolution.videoBitrate,
+      videoBitrate: settings.resolution.videoBitrate,
       audioBitrate: AUDIO_BITRATE,
+      videoCodec: 'h264',
+      audioOnly: false,
+    })
+  })
+
+  test('carries the chosen frame rate, codec and audio only', () => {
+    const project = projectWith(videoAsset('a', 1_000_000))
+    const settings = {
+      ...defaultExportSettings(project),
+      fps: 24,
+      codec: 'hevc' as const,
+      audioOnly: true,
+    }
+
+    expect(toExportRequest(project, settings).options).toMatchObject({
+      fps: 24,
+      videoCodec: 'hevc',
+      audioOnly: true,
     })
   })
 })
@@ -129,10 +232,29 @@ describe('toExportRequest', () => {
 describe('estimateExportBytes', () => {
   test('grows with the duration and the bitrate', () => {
     const project = projectWith(videoAsset('a', 8_000_000))
-    const resolution = exportResolutions(project)[0]
+    const settings = {
+      ...defaultExportSettings(project),
+      resolution: exportResolutions(project)[0],
+    }
 
-    expect(estimateExportBytes(project, resolution)).toBe(
-      resolution.videoBitrate + AUDIO_BITRATE
+    expect(estimateExportBytes(project, settings)).toBe(
+      settings.resolution.videoBitrate + AUDIO_BITRATE
     )
+  })
+
+  test('a smaller quality gives a smaller file', () => {
+    const project = projectWith(videoAsset('a', 8_000_000))
+    const settings = defaultExportSettings(project)
+
+    expect(
+      estimateExportBytes(project, { ...settings, quality: 'smaller' })
+    ).toBeLessThan(estimateExportBytes(project, settings))
+  })
+
+  test('audio only counts the audio alone', () => {
+    const project = projectWith(videoAsset('a', 8_000_000))
+    const settings = { ...defaultExportSettings(project), audioOnly: true }
+
+    expect(estimateExportBytes(project, settings)).toBe(AUDIO_BITRATE)
   })
 })

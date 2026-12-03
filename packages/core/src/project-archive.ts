@@ -66,7 +66,7 @@ export const fromProjectArchive = (input: {
   project: string | null
   files: readonly string[]
   mediaDirUri: string
-  existingIds: readonly string[]
+  isTaken: (id: string) => boolean
   newId: () => string
   now: number
 }): ImportedArchive => {
@@ -91,7 +91,7 @@ export const fromProjectArchive = (input: {
     _tag: 'Ok',
     project: {
       ...project,
-      id: input.existingIds.includes(project.id) ? input.newId() : project.id,
+      id: input.isTaken(project.id) ? input.newId() : project.id,
       updatedAt: input.now,
       assets: Object.fromEntries(
         located.map((entry) => [

@@ -10,12 +10,32 @@ export type ExportResolution = {
   videoBitrate: number
 }
 
+export type ExportCodec = 'h264' | 'hevc'
+
+export type ExportQuality = 'smaller' | 'recommended' | 'higher'
+
+export const EXPORT_QUALITIES: readonly ExportQuality[] = [
+  'smaller',
+  'recommended',
+  'higher',
+]
+
+export type ExportSettings = {
+  resolution: ExportResolution
+  fps: number
+  codec: ExportCodec
+  quality: ExportQuality
+  audioOnly: boolean
+}
+
 export type ExportOptions = {
   width: number
   height: number
   fps: number
   videoBitrate: number
   audioBitrate: number
+  videoCodec: ExportCodec
+  audioOnly: boolean
 }
 
 export type ExportRequest = {
@@ -63,29 +83,72 @@ export const defaultExportResolution = (resolutions: ExportResolutions) =>
     (resolution) => resolution.shortSide <= DEFAULT_SHORT_SIDE
   ) ?? resolutions[0]
 
+export const exportFrameRates = (project: Project, maxSourceFps: number) =>
+  [
+    ...new Set([
+      24,
+      30,
+      ...(maxSourceFps >= HIGH_FRAME_RATE_SOURCE ? [60] : []),
+      project.canvas.fps,
+    ]),
+  ].toSorted((a, b) => a - b)
+
+export const defaultExportSettings = (project: Project): ExportSettings => ({
+  resolution: defaultExportResolution(exportResolutions(project)),
+  fps: project.canvas.fps,
+  codec: 'h264',
+  quality: 'recommended',
+  audioOnly: false,
+})
+
+export const exportVideoBitrate = (settings: ExportSettings) =>
+  Math.round(
+    settings.resolution.videoBitrate *
+      QUALITY_FACTORS[settings.quality] *
+      CODEC_FACTORS[settings.codec] *
+      (settings.fps > 30 ? HIGH_FRAME_RATE_FACTOR : 1)
+  )
+
+export const projectHasAudio = (project: Project) =>
+  project.audioClips.length > 0 ||
+  [...project.clips, ...project.overlays].some(
+    (item) => project.assets[item.assetId]?.kind === 'video'
+  )
+
 export const toExportRequest = (
   project: Project,
-  resolution: ExportResolution
+  settings: ExportSettings
 ): ExportRequest => ({
   timeline: toEngineTimeline(project),
   options: {
-    width: resolution.width,
-    height: resolution.height,
-    fps: project.canvas.fps,
-    videoBitrate: resolution.videoBitrate,
+    width: settings.resolution.width,
+    height: settings.resolution.height,
+    fps: settings.fps,
+    videoBitrate: exportVideoBitrate(settings),
     audioBitrate: AUDIO_BITRATE,
+    videoCodec: settings.codec,
+    audioOnly: settings.audioOnly,
   },
 })
 
 export const estimateExportBytes = (
   project: Project,
-  resolution: ExportResolution
+  settings: ExportSettings
 ) =>
   Math.round(
-    ((resolution.videoBitrate + AUDIO_BITRATE) * projectDurationUs(project)) /
+    (((settings.audioOnly ? 0 : exportVideoBitrate(settings)) + AUDIO_BITRATE) *
+      projectDurationUs(project)) /
       8 /
       1_000_000
   )
+
+const HIGH_FRAME_RATE_SOURCE = 50
+
+const HIGH_FRAME_RATE_FACTOR = 1.5
+
+const QUALITY_FACTORS = { smaller: 0.6, recommended: 1, higher: 1.6 }
+
+const CODEC_FACTORS = { h264: 1, hevc: 0.6 }
 
 const sizeFor = (project: Project, shortSide: number) => {
   const canvas = project.canvas
