@@ -8,13 +8,7 @@ import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
-import {
-  FlatList,
-  Platform,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native'
+import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Colors, Spacing } from '@/constants/theme'
 import { locale, strings } from '@/i18n/strings'
@@ -25,11 +19,11 @@ import {
   renameProject,
   saveProject,
 } from '@/lib/project-storage'
+import { DeleteDialog } from './delete-dialog'
 import { EmptyState } from './empty-state'
 import { HomeHeader } from './home-header'
 import { NewProjectButton } from './new-project-button'
 import { ProjectCard } from './project-card'
-import { confirmDelete, promptRename, showProjectMenu } from './project-menu'
 import { createRelativeDate } from './relative-date'
 import { RenameDialog } from './rename-dialog'
 
@@ -43,7 +37,8 @@ export function ProjectsScreen() {
   const cardWidth = (useWindowDimensions().width - Spacing.lg * 2 - GAP) / 2
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [loadedAt, setLoadedAt] = useState(0)
-  const [renaming, setRenaming] = useState<{ id: string; name: string }>()
+  const [renaming, setRenaming] = useState({ id: '', name: '', open: false })
+  const [deleting, setDeleting] = useState({ id: '', open: false })
 
   useFocusEffect(
     useCallback(() => {
@@ -75,7 +70,7 @@ export function ProjectsScreen() {
   }
 
   const rename = (id: string, name: string) => {
-    setRenaming(undefined)
+    setRenaming((current) => ({ ...current, open: false }))
     setProjects((current) =>
       (current ?? []).map((project) =>
         project.id === id ? { ...project, name } : project
@@ -92,15 +87,10 @@ export function ProjectsScreen() {
     void deleteProject(id)
   }
 
-  const showMenu = (id: string, name: string) =>
-    showProjectMenu(
-      name,
-      () =>
-        Platform.OS === 'ios'
-          ? promptRename(name, (next) => rename(id, next))
-          : setRenaming({ id, name }),
-      () => confirmDelete(() => remove(id))
-    )
+  const askRename = (id: string, name: string) =>
+    setRenaming({ id, name, open: true })
+
+  const askDelete = (id: string) => setDeleting({ id, open: true })
 
   if (!projects) return <View style={styles.screen} />
 
@@ -138,7 +128,8 @@ export function ProjectsScreen() {
                   coverTimeUs={clip?.inUs ?? 0}
                   width={cardWidth}
                   onOpen={openProject}
-                  onMenu={showMenu}
+                  onRename={askRename}
+                  onDelete={askDelete}
                 />
               )
             }}
@@ -148,13 +139,21 @@ export function ProjectsScreen() {
           </View>
         </>
       )}
-      {renaming ? (
-        <RenameDialog
-          name={renaming.name}
-          onCancel={() => setRenaming(undefined)}
-          onRename={(name) => rename(renaming.id, name)}
-        />
-      ) : null}
+      <RenameDialog
+        open={renaming.open}
+        name={renaming.name}
+        onOpenChange={(open) =>
+          setRenaming((current) => ({ ...current, open }))
+        }
+        onRename={(name) => rename(renaming.id, name)}
+      />
+      <DeleteDialog
+        open={deleting.open}
+        onOpenChange={(open) =>
+          setDeleting((current) => ({ ...current, open }))
+        }
+        onDelete={() => remove(deleting.id)}
+      />
     </SafeAreaView>
   )
 }
