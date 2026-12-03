@@ -1,5 +1,12 @@
 import { Canvas, Picture, Skia } from '@shopify/react-native-skia'
-import { layoutClips, type Project } from '@trimo/core'
+import {
+  layoutClips,
+  type Project,
+  type TrimEdge,
+  trimRangeUs,
+} from '@trimo/core'
+import * as Haptics from 'expo-haptics'
+import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import {
   GestureDetector,
@@ -21,19 +28,29 @@ import type { Playback } from '../use-playback'
 import { useThumbnails } from '../use-thumbnails'
 import { drawTimeline, useTimelinePaints } from './draw-timeline'
 import {
+  appliedTrimDeltaUs,
+  CLIP_GAP,
   clamp,
   DEFAULT_PX_PER_SECOND,
+  hitTrimHandle,
   MAX_PX_PER_SECOND,
   MIN_PX_PER_SECOND,
   pxToUs,
   TIMELINE_HEIGHT,
+  type TrimGrab,
+  usToPx,
 } from './geometry'
+
+const tick = () => {
+  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+}
 
 type TimelineProps = {
   project: Project
   playback: Playback
   selectedClipId: string | null
   onSelect: (clipId: string | null) => void
+  onTrim: (clipId: string, edge: TrimEdge, deltaUs: number) => void
 }
 
 export function Timeline({
@@ -41,15 +58,38 @@ export function Timeline({
   playback,
   selectedClipId,
   onSelect,
+  onTrim,
 }: TimelineProps) {
   const size = useSharedValue({ width: 0, height: 0 })
   const clips = layoutClips(project.clips)
   const durationUs = clips.at(-1)?.endUs ?? 0
+  const drawnClips = useSharedValue(clips)
   const thumbnails = useThumbnails(project.assets)
   const pxPerSecond = useSharedValue(DEFAULT_PX_PER_SECOND)
   const panStartUs = useSharedValue(0)
   const pinchStart = useSharedValue(DEFAULT_PX_PER_SECOND)
+  const grabbedEdge = useSharedValue<TrimEdge | null>(null)
+  const trimGrab = useSharedValue<TrimGrab>({
+    clipId: '',
+    index: -1,
+    edge: 'end',
+    baseUs: 0,
+  })
+  const trimDeltaUs = useSharedValue(0)
+  const trimViewUs = useSharedValue<number | null>(null)
+  const trimAtLimit = useSharedValue(false)
   const playheadUs = playback.playheadUs
+  const selectedIndex = clips.findIndex((clip) => clip.id === selectedClipId)
+  const selected = clips[selectedIndex]
+  const trimRanges = selected && {
+    start: trimRangeUs(selected, project.assets[selected.assetId], 'start'),
+    end: trimRangeUs(selected, project.assets[selected.assetId], 'end'),
+  }
+
+  useEffect(() => {
+    drawnClips.set(clips)
+    trimDeltaUs.set(0)
+  }, [clips, drawnClips, trimDeltaUs])
 
   useAnimatedReaction(
     () => playheadUs.get(),
@@ -61,31 +101,91 @@ export function Timeline({
 
   const pan = usePanGesture({
     maxPointers: 1,
+    onBegin: (event) => {
+      if (!selected) {
+        grabbedEdge.set(null)
+        return
+      }
+      const originX =
+        size.get().width / 2 - usToPx(playheadUs.get(), pxPerSecond.get())
+      grabbedEdge.set(
+        hitTrimHandle(
+          event.x,
+          originX + usToPx(selected.startUs, pxPerSecond.get()),
+          originX + usToPx(selected.endUs, pxPerSecond.get()) - CLIP_GAP
+        )
+      )
+    },
     onActivate: () => {
       if (playback.playing.get()) scheduleOnRN(playback.pause)
       cancelAnimation(playheadUs)
       scheduleOnRN(playback.setScrubbing, true)
+      const edge = grabbedEdge.get()
+      if (edge && selected) {
+        trimGrab.set({
+          clipId: selected.id,
+          index: selectedIndex,
+          edge,
+          baseUs: edge === 'start' ? selected.inUs : selected.outUs,
+        })
+        trimDeltaUs.set(0)
+        trimAtLimit.set(false)
+        trimViewUs.set(playheadUs.get())
+        return
+      }
       panStartUs.set(playheadUs.get())
     },
     onUpdate: (event) => {
-      playheadUs.set(
-        clamp(
-          panStartUs.get() - pxToUs(event.translationX, pxPerSecond.get()),
-          0,
-          durationUs
+      if (trimViewUs.get() === null || !selected || !trimRanges) {
+        playheadUs.set(
+          clamp(
+            panStartUs.get() - pxToUs(event.translationX, pxPerSecond.get()),
+            0,
+            durationUs
+          )
         )
+        return
+      }
+      const edge = trimGrab.get().edge
+      const range = trimRanges[edge]
+      const rawUs = Math.round(pxToUs(event.translationX, pxPerSecond.get()))
+      const deltaUs = clamp(rawUs, range.minUs, range.maxUs)
+      const atLimit = deltaUs !== rawUs
+      if (atLimit && !trimAtLimit.get()) scheduleOnRN(tick)
+      trimAtLimit.set(atLimit)
+      trimDeltaUs.set(deltaUs)
+      playheadUs.set(
+        edge === 'start'
+          ? selected.startUs + Math.max(0, deltaUs)
+          : selected.endUs + Math.min(0, deltaUs) - 1
       )
     },
     onDeactivate: (event) => {
+      const viewUs = trimViewUs.get()
+      if (viewUs === null) {
+        playheadUs.set(
+          withDecay(
+            {
+              velocity: -pxToUs(event.velocityX, pxPerSecond.get()),
+              clamp: [0, durationUs],
+            },
+            () => scheduleOnRN(playback.setScrubbing, false)
+          )
+        )
+        return
+      }
+      const grab = trimGrab.get()
+      const deltaUs = trimDeltaUs.get()
+      trimViewUs.set(null)
       playheadUs.set(
-        withDecay(
-          {
-            velocity: -pxToUs(event.velocityX, pxPerSecond.get()),
-            clamp: [0, durationUs],
-          },
-          () => scheduleOnRN(playback.setScrubbing, false)
+        clamp(
+          viewUs,
+          0,
+          durationUs + (grab.edge === 'start' ? -deltaUs : deltaUs)
         )
       )
+      scheduleOnRN(playback.setScrubbing, false)
+      if (deltaUs !== 0) scheduleOnRN(onTrim, grab.clipId, grab.edge, deltaUs)
     },
   })
 
@@ -122,6 +222,9 @@ export function Timeline({
 
   const picture = useDerivedValue(() => {
     const width = size.get().width
+    const viewUs = trimViewUs.get()
+    const grab = trimGrab.get()
+    const placed = drawnClips.get()
     const recorder = Skia.PictureRecorder()
     const canvas = recorder.beginRecording(
       Skia.XYWHRect(0, 0, width, TIMELINE_HEIGHT)
@@ -129,15 +232,21 @@ export function Timeline({
     drawTimeline(canvas, {
       width,
       height: TIMELINE_HEIGHT,
-      playheadUs: playheadUs.get(),
+      viewUs: viewUs ?? playheadUs.get(),
+      showPlayhead: viewUs === null,
       pxPerSecond: pxPerSecond.get(),
-      clips,
+      clips: placed,
       thumbnails,
-      selectedClipId,
+      selectedIndex,
+      trim: {
+        index: grab.index,
+        edge: grab.edge,
+        deltaUs: appliedTrimDeltaUs(grab, placed, trimDeltaUs.get()),
+      },
       paints,
     })
     return recorder.finishRecordingAsPicture()
-  }, [clips, thumbnails, selectedClipId, paints])
+  }, [thumbnails, selectedIndex, paints])
 
   return (
     <GestureDetector gesture={gesture}>
