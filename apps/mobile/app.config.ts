@@ -29,6 +29,8 @@ const config: ExpoConfig = {
     infoPlist: {
       NSPhotoLibraryAddUsageDescription:
         'Trimo saves the videos you export to your photo library.',
+      NSSpeechRecognitionUsageDescription:
+        'Trimo turns the speech in your videos into captions on your device. Your audio never leaves your phone.',
     },
   },
   android: {

@@ -2,11 +2,12 @@ import ExpoModulesCore
 
 public final class TrimoEngineModule: Module {
   @MainActor private lazy var exporter = TimelineExporter()
+  @MainActor private lazy var captions = CaptionTranscriber()
 
   public func definition() -> ModuleDefinition {
     Name("TrimoEngine")
 
-    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress")
+    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCaptionProgress")
 
     AsyncFunction("generateThumbnails") { (uri: String, timesUs: [Double], maxSize: Int) async throws -> [String] in
       do {
@@ -85,6 +86,48 @@ public final class TrimoEngineModule: Module {
     AsyncFunction("cancelExport") { [weak self] () async -> Void in
       guard let self else { return }
       await self.exporter.cancel()
+    }
+
+    AsyncFunction("requestSpeechPermission") { () async -> Bool in
+      await CaptionTranscriber.requestPermission()
+    }
+
+    AsyncFunction("getSpeechLocales") { () async -> [String: Any] in
+      await CaptionTranscriber.locales()
+    }
+
+    AsyncFunction("downloadSpeechLocale") { (locale: String) async throws in
+      do {
+        try await CaptionTranscriber.download(locale: locale)
+      } catch {
+        throw CaptionsLanguageException().causedBy(error)
+      }
+    }
+
+    AsyncFunction("transcribe") { [weak self] (sources: [CaptionSource], locale: String) async throws -> [[String: Any]] in
+      guard let self else { throw CaptionsFailedException() }
+      do {
+        return try await self.captions.transcribe(sources: sources, locale: locale) { [weak self] progress in
+          self?.sendEvent("onCaptionProgress", ["progress": progress])
+        }
+      } catch is CancellationError {
+        throw CaptionsCancelledException()
+      } catch CaptionError.busy {
+        throw CaptionsBusyException()
+      } catch CaptionError.permission {
+        throw CaptionsPermissionException()
+      } catch CaptionError.language {
+        throw CaptionsLanguageException()
+      } catch CaptionError.unavailable {
+        throw CaptionsUnavailableException()
+      } catch {
+        throw CaptionsFailedException().causedBy(error)
+      }
+    }
+
+    AsyncFunction("cancelTranscription") { [weak self] () async -> Void in
+      guard let self else { return }
+      await self.captions.cancel()
     }
 
     View(TrimoPreviewView.self) {
@@ -184,5 +227,41 @@ final class ExportEmptyException: Exception {
 final class ExportPermissionException: Exception {
   override var reason: String {
     "Trimo needs permission to add videos to your photo library"
+  }
+}
+
+final class CaptionsCancelledException: Exception {
+  override var reason: String {
+    "Caption generation was cancelled"
+  }
+}
+
+final class CaptionsBusyException: Exception {
+  override var reason: String {
+    "Captions are already being generated"
+  }
+}
+
+final class CaptionsPermissionException: Exception {
+  override var reason: String {
+    "Speech recognition permission was denied"
+  }
+}
+
+final class CaptionsLanguageException: Exception {
+  override var reason: String {
+    "On-device speech recognition is not installed for this language"
+  }
+}
+
+final class CaptionsUnavailableException: Exception {
+  override var reason: String {
+    "On-device speech recognition is not available"
+  }
+}
+
+final class CaptionsFailedException: Exception {
+  override var reason: String {
+    "Could not generate captions"
   }
 }

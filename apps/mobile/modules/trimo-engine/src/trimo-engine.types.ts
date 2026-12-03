@@ -23,6 +23,28 @@ export type ExportVideoResult = { uri: string; fileUri: string }
 
 export type VideoProbe = { durationUs: number; width: number; height: number }
 
+export type CaptionProgressEvent = { progress: number }
+
+export type CaptionSource = {
+  uri: string
+  inUs: number
+  outUs: number
+  offsetUs: number
+}
+
+export type CaptionSegment = {
+  text: string
+  startUs: number
+  endUs: number
+  words: { text: string; startUs: number; endUs: number }[]
+}
+
+export type SpeechLocales = {
+  available: boolean
+  installed: string[]
+  downloadable: string[]
+}
+
 export type PreviewViewRef = {
   play: () => Promise<void>
   pause: () => Promise<void>

@@ -109,6 +109,24 @@ export {
   type TextPlacement,
 } from './keyframes.ts'
 export {
+  addCaptions,
+  CAPTION_OPTIONS,
+  CAPTION_STYLE_IDS,
+  CAPTION_STYLES,
+  type CaptionCue,
+  type CaptionOptions,
+  type CaptionSegment,
+  type CaptionSource,
+  type CaptionStyle,
+  captionSources,
+  captionStyleOf,
+  type CaptionWord,
+  isCaption,
+  removeCaptions,
+  restyleCaptions,
+  splitCaptions,
+} from './captions.ts'
+export {
   commit,
   createHistory,
   type History,
