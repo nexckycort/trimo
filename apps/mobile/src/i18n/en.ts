@@ -47,6 +47,20 @@ export const en = {
     unmute: 'Unmute',
     deleteMusic: 'Delete audio',
   },
+  filters: {
+    title: 'Filters',
+    none: 'None',
+    applyToAll: 'Apply to all',
+    done: 'Done',
+    kinds: {
+      mono: 'B&W',
+      sepia: 'Sepia',
+      vivid: 'Vivid',
+      warm: 'Warm',
+      cool: 'Cool',
+      fade: 'Fade',
+    },
+  },
   export: {
     title: 'Export',
     estimate: (size: string) => `About ${size}`,

@@ -64,6 +64,8 @@ const makePaints = () => {
   audioEdge.setStrokeWidth(1)
   const playhead = Skia.Paint()
   playhead.setColor(Skia.Color(Colors.playhead))
+  const filterMark = Skia.Paint()
+  filterMark.setColor(Skia.Color(Colors.primary))
   return {
     background: Skia.Color(Colors.background),
     clip,
@@ -73,6 +75,7 @@ const makePaints = () => {
     audio,
     audioEdge,
     playhead,
+    filterMark,
     image: Skia.Paint(),
   }
 }
@@ -81,6 +84,8 @@ const RADIUS = 6
 const HANDLE_RADIUS = 4
 const GRIP_WIDTH = 3
 const GRIP_HEIGHT = 18
+const FILTER_MARK_RADIUS = 3
+const FILTER_MARK_INSET = 7
 
 const drawCover = (
   canvas: SkCanvas,
@@ -229,6 +234,13 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
         drawCover(canvas, thumbs.images[thumb]!, x, top, frame.paints.image)
       }
     }
+    if (clip.filter !== null)
+      canvas.drawCircle(
+        left + FILTER_MARK_INSET,
+        top + FILTER_MARK_INSET,
+        FILTER_MARK_RADIUS,
+        frame.paints.filterMark
+      )
     canvas.restore()
   })
 
