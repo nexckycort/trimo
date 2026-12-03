@@ -1,6 +1,7 @@
 import { SymbolView } from 'expo-symbols'
 import { StyleSheet, Text, View } from 'react-native'
 import { Colors, Spacing } from '@/constants/theme'
+import { strings } from '@/i18n/strings'
 import { NewProjectButton } from './new-project-button'
 
 export function EmptyState({ onCreate }: { onCreate: () => void }) {
@@ -13,10 +14,8 @@ export function EmptyState({ onCreate }: { onCreate: () => void }) {
           tintColor={Colors.primary}
         />
       </View>
-      <Text style={styles.title}>Create your first video</Text>
-      <Text style={styles.body}>
-        Pick clips and photos from your gallery to start editing.
-      </Text>
+      <Text style={styles.title}>{strings.projects.emptyTitle}</Text>
+      <Text style={styles.body}>{strings.projects.emptyBody}</Text>
       <NewProjectButton onPress={onCreate} />
     </View>
   )

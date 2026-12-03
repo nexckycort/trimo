@@ -6,7 +6,10 @@ import {
 import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Colors, Spacing } from '@/constants/theme'
-import { formatBytes } from './format-bytes'
+import { locale, strings } from '@/i18n/strings'
+import { createFormatBytes } from './format-bytes'
+
+const formatBytes = createFormatBytes(locale)
 
 export function ResolutionList({
   project,
@@ -37,7 +40,9 @@ export function ResolutionList({
                 {`${resolution.label} · ${resolution.width}×${resolution.height}`}
               </Text>
               <Text style={styles.meta}>
-                {`About ${formatBytes(estimateExportBytes(project, resolution))}`}
+                {strings.export.estimate(
+                  formatBytes(estimateExportBytes(project, resolution))
+                )}
               </Text>
             </View>
             {checked ? (

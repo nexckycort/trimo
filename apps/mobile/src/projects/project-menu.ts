@@ -1,4 +1,5 @@
 import { ActionSheetIOS, Alert, Platform } from 'react-native'
+import { strings } from '@/i18n/strings'
 
 export const showProjectMenu = (
   name: string,
@@ -9,7 +10,11 @@ export const showProjectMenu = (
     return ActionSheetIOS.showActionSheetWithOptions(
       {
         title: name,
-        options: ['Rename', 'Delete', 'Cancel'],
+        options: [
+          strings.projects.rename,
+          strings.common.delete,
+          strings.common.cancel,
+        ],
         destructiveButtonIndex: 1,
         cancelButtonIndex: 2,
       },
@@ -19,32 +24,28 @@ export const showProjectMenu = (
     name,
     undefined,
     [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: onDelete },
-      { text: 'Rename', onPress: onRename },
+      { text: strings.common.cancel, style: 'cancel' },
+      { text: strings.common.delete, style: 'destructive', onPress: onDelete },
+      { text: strings.projects.rename, onPress: onRename },
     ],
     { cancelable: true }
   )
 }
 
 export const confirmDelete = (onConfirm: () => void) =>
-  Alert.alert(
-    'Delete project?',
-    'Its imported videos will be removed from Trimo. Originals in your gallery are kept.',
-    [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: onConfirm },
-    ]
-  )
+  Alert.alert(strings.projects.deleteTitle, strings.projects.deleteMessage, [
+    { text: strings.common.cancel, style: 'cancel' },
+    { text: strings.common.delete, style: 'destructive', onPress: onConfirm },
+  ])
 
 export const promptRename = (name: string, onRename: (name: string) => void) =>
   Alert.prompt(
-    'Rename project',
+    strings.projects.renameTitle,
     undefined,
     [
-      { text: 'Cancel', style: 'cancel' },
+      { text: strings.common.cancel, style: 'cancel' },
       {
-        text: 'Save',
+        text: strings.common.save,
         isPreferred: true,
         onPress: (value) => {
           const trimmed = value?.trim()

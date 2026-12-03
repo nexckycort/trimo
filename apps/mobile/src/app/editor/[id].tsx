@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { Colors } from '@/constants/theme'
 import { EditorScreen } from '@/editor/editor-screen'
 import { useEditor } from '@/editor/editor-store'
+import { strings } from '@/i18n/strings'
 import { loadProject } from '@/lib/project-storage'
 
 export default function EditorRoute() {
@@ -33,10 +34,9 @@ export default function EditorRoute() {
 }
 
 const MESSAGES = {
-  Missing: 'This project no longer exists.',
-  Corrupt: 'This project file is damaged and could not be opened.',
-  FromNewerVersion:
-    'This project was saved by a newer version of Trimo. Update the app to open it.',
+  Missing: strings.editor.missing,
+  Corrupt: strings.editor.corrupt,
+  FromNewerVersion: strings.editor.fromNewerVersion,
 }
 
 const styles = StyleSheet.create({

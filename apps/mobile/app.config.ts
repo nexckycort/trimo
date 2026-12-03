@@ -38,8 +38,13 @@ const config: ExpoConfig = {
       'android.permission.RECORD_AUDIO',
     ],
   },
+  locales: { es: './locales/es.json' },
   plugins: [
     'expo-router',
+    [
+      'expo-localization',
+      { supportedLocales: { ios: ['en', 'es'], android: ['en', 'es'] } },
+    ],
     [
       'expo-image-picker',
       {
