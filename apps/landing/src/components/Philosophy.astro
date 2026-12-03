@@ -1,0 +1,110 @@
+---
+const beliefs = [
+  ['No necesitas un celular costoso', 'para crear.'],
+  ['Tu creatividad', 'no necesita internet.'],
+  ['Tus videos', 'son tuyos.'],
+  ['El código', 'también es tuyo.'],
+]
+---
+
+<section class='section philosophy' aria-labelledby='philosophy-title'>
+  <div class='wrap'>
+    <p class='eyebrow reveal'>Filosofía</p>
+    <h2 id='philosophy-title' class='sr-only'>Por qué existe Trimo</h2>
+
+    <ul class='beliefs'>
+      {
+        beliefs.map((belief) => (
+          <li class='reveal'>
+            {belief[0]} <span>{belief[1]}</span>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class='why'>
+      <p class='reveal'>
+        Trimo no quiere competir con miles de efectos. Quiere algo más simple:
+        que cualquier persona con un Android, sea del precio que sea, pueda
+        cortar, ordenar y compartir su historia sin trabas.
+      </p>
+      <p class='reveal' style='--delay: 0.08s'>
+        Por eso es gratis, sin anuncios ni marcas de agua, y su código es
+        abierto bajo licencia MIT: cualquiera puede revisarlo, mejorarlo y
+        confiar en lo que hace con sus videos.
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .philosophy {
+    position: relative;
+    overflow: clip;
+    border-top: 1px solid var(--line);
+    background: radial-gradient(50% 40% at 85% 30%, rgb(91 131 245 / 0.12), transparent);
+  }
+
+  .beliefs {
+    display: grid;
+    gap: clamp(1.5rem, 4vw, 2.75rem);
+    margin: clamp(2rem, 5vw, 3.5rem) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    max-width: 15ch;
+    font-size: clamp(2.5rem, 10.4vw, 6rem);
+    font-weight: 650;
+    letter-spacing: -0.05em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+
+  li span {
+    color: var(--faint);
+  }
+
+  li:nth-child(2) {
+    margin-left: 12%;
+  }
+
+  li:nth-child(3) {
+    margin-left: 28%;
+  }
+
+  li:nth-child(4) {
+    margin-left: 6%;
+  }
+
+  li:nth-child(4) span {
+    color: var(--accent);
+  }
+
+  .why {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 3rem;
+    max-width: 52rem;
+    margin: clamp(4rem, 9vw, 7rem) 0 0 auto;
+    padding-top: 2rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 1.05rem;
+  }
+
+  @media (max-width: 44rem) {
+    li:nth-child(n) {
+      margin-left: 0;
+    }
+
+    li:nth-child(even) {
+      margin-left: 8%;
+    }
+
+    .why {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

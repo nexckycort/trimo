@@ -1,0 +1,182 @@
+---
+import { screens } from '../screens'
+import { EARLY_ACCESS_URL } from '../site'
+import EditorScreen from './EditorScreen.astro'
+import Icon from './Icon.astro'
+import Phone from './Phone.astro'
+---
+
+<section class='hero'>
+  <div class='glow' aria-hidden='true'></div>
+  <div class='wrap grid'>
+    <div class='copy'>
+      <p class='eyebrow'>Diseñado para Android</p>
+      <h1>Tu Android es <em>suficiente.</em></h1>
+      <p class='lede'>
+        Edita videos sin sacrificar rendimiento. Gratis, de código abierto y sin
+        marcas de agua.
+      </p>
+      <div class='actions'>
+        <a class='btn btn-primary' href={EARLY_ACCESS_URL}>
+          Obtén acceso anticipado
+          <Icon name='arrow' />
+        </a>
+        <span class='play-badge'>
+          <Icon name='store' />
+          <span><small>Próximamente en</small><strong>Google Play</strong></span>
+        </span>
+      </div>
+      <ul class='chips' aria-label='Lo esencial'>
+        <li>100% gratuito</li>
+        <li>Offline</li>
+        <li>Open source</li>
+      </ul>
+    </div>
+
+    <div class='stage'>
+      <Phone
+        class='hero-phone'
+        {...screens.editor}
+        alt='El editor de Trimo con la línea de tiempo y un clip seleccionado'
+        eager
+      >
+        <EditorScreen id='hero-scene' />
+      </Phone>
+      <span class='floor' aria-hidden='true'></span>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    margin-top: -4rem;
+    padding: clamp(7rem, 16vw, 9.5rem) 0 clamp(4rem, 10vw, 7rem);
+    overflow: clip;
+  }
+
+  .glow {
+    position: absolute;
+    inset: -20% -10% auto 30%;
+    height: 120%;
+    background:
+      radial-gradient(closest-side, rgb(91 131 245 / 0.28), transparent),
+      radial-gradient(closest-side at 70% 60%, rgb(163 183 255 / 0.12), transparent);
+    filter: blur(20px);
+    pointer-events: none;
+  }
+
+  .grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    align-items: center;
+    gap: 3rem;
+  }
+
+  .copy {
+    display: grid;
+    justify-items: start;
+    gap: 1.5rem;
+  }
+
+  h1 {
+    max-width: 10ch;
+    font-size: clamp(3.1rem, 8.6vw, 7.6rem);
+    font-weight: 700;
+    letter-spacing: -0.055em;
+    line-height: 0.92;
+  }
+
+  em {
+    font-style: normal;
+    background: linear-gradient(100deg, var(--text) 10%, var(--accent) 60%, var(--primary));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .lede {
+    max-width: 30rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .chips li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .chips li::before {
+    content: '';
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--primary);
+  }
+
+  .stage {
+    position: relative;
+    display: grid;
+    justify-items: center;
+  }
+
+  .stage :global(.hero-phone) {
+    width: min(100%, 22rem);
+    animation: float 7s ease-in-out infinite alternate;
+  }
+
+  .floor {
+    width: 70%;
+    height: 2.5rem;
+    margin-top: 1rem;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(91 131 245 / 0.35), transparent);
+    filter: blur(8px);
+  }
+
+  @keyframes float {
+    to {
+      transform: translateY(-10px);
+    }
+  }
+
+  @media (max-width: 56rem) {
+    .grid {
+      grid-template-columns: 1fr;
+      gap: 3.5rem;
+    }
+
+    h1 {
+      font-size: clamp(3.1rem, 14.4vw, 6rem);
+    }
+
+    .glow {
+      inset: 30% -40% auto -40%;
+      height: 70%;
+    }
+
+    .stage :global(.hero-phone) {
+      width: min(76vw, 20rem);
+    }
+  }
+</style>
