@@ -1,20 +1,30 @@
-import {
-  defaultExportResolution,
-  type ExportResolution,
-  exportResolutions,
-  type Project,
-} from '@trimo/core'
+import type { ExportSettings, Project } from '@trimo/core'
 import { Stack, useRouter } from 'expo-router'
 import * as Sharing from 'expo-sharing'
 import { SymbolView } from 'expo-symbols'
-import { useState } from 'react'
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
+import {
+  Alert,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { ExportVideoResult } from 'trimo-engine'
 import { Colors, Spacing } from '@/constants/theme'
 import { useProject } from '@/editor/editor-store'
 import { strings } from '@/i18n/strings'
-import { ResolutionList } from './resolution-list'
+import {
+  AudioOnlyOption,
+  CodecOption,
+  ExportSummary,
+  FrameRateOption,
+  QualityOption,
+  ResolutionOption,
+  VideoOptions,
+} from './export-options'
+import { ExportSettingsProvider, useExportSettings } from './export-settings'
 import { PrimaryButton, SecondaryButton } from './sheet-button'
 import { useExport } from './use-export'
 
@@ -45,7 +55,21 @@ export function ExportScreen() {
         )}
       </View>
       {exporter.phase.tag === 'Idle' ? (
-        <ExportSetup project={project} onExport={exporter.start} />
+        <ExportSettingsProvider project={project}>
+          <View style={styles.body}>
+            <AudioOnlyOption />
+            <VideoOptions>
+              <ResolutionOption />
+              <FrameRateOption />
+              <CodecOption />
+              <QualityOption />
+            </VideoOptions>
+            <ExportSummary />
+            <View style={styles.actions}>
+              <ExportButton onExport={exporter.start} />
+            </View>
+          </View>
+        </ExportSettingsProvider>
       ) : null}
       {exporter.phase.tag === 'Exporting' ? (
         <ExportProgress
@@ -56,6 +80,7 @@ export function ExportScreen() {
       {exporter.phase.tag === 'Saved' ? (
         <ExportSaved
           result={exporter.phase.result}
+          audioOnly={exporter.phase.audioOnly}
           onDone={() => router.back()}
         />
       ) : null}
@@ -70,34 +95,17 @@ export function ExportScreen() {
   )
 }
 
-function ExportSetup({
-  project,
+function ExportButton({
   onExport,
 }: {
-  project: Project
-  onExport: (project: Project, resolution: ExportResolution) => void
+  onExport: (project: Project, settings: ExportSettings) => void
 }) {
-  const resolutions = exportResolutions(project)
-  const fallback = defaultExportResolution(resolutions)
-  const [label, setLabel] = useState(fallback.label)
-  const selected =
-    resolutions.find((resolution) => resolution.label === label) ?? fallback
-
+  const { state } = useExportSettings()
   return (
-    <View style={styles.body}>
-      <ResolutionList
-        project={project}
-        resolutions={resolutions}
-        selected={selected}
-        onSelect={(resolution) => setLabel(resolution.label)}
-      />
-      <View style={styles.actions}>
-        <PrimaryButton
-          label={strings.export.title}
-          onPress={() => onExport(project, selected)}
-        />
-      </View>
-    </View>
+    <PrimaryButton
+      label={strings.export.title}
+      onPress={() => onExport(state.project, state.settings)}
+    />
   )
 }
 
@@ -129,16 +137,19 @@ function ExportProgress({
 
 function ExportSaved({
   result,
+  audioOnly,
   onDone,
 }: {
   result: ExportVideoResult
+  audioOnly: boolean
   onDone: () => void
 }) {
   const share = () =>
     Sharing.shareAsync(result.fileUri, {
-      mimeType: 'video/mp4',
-      UTI: 'public.mpeg-4',
-      dialogTitle: strings.export.shareTitle,
+      ...(audioOnly ? AUDIO_SHARE : VIDEO_SHARE),
+      dialogTitle: audioOnly
+        ? strings.export.shareAudioTitle
+        : strings.export.shareTitle,
     }).catch((error: unknown) =>
       Alert.alert(
         strings.export.shareFailed,
@@ -158,7 +169,9 @@ function ExportSaved({
           size={44}
           tintColor={Colors.primary}
         />
-        <Text style={styles.status}>{strings.export.saved}</Text>
+        <Text style={styles.status}>
+          {audioOnly ? AUDIO_SAVED : strings.export.saved}
+        </Text>
       </View>
       <View style={styles.actions}>
         <SecondaryButton label={strings.export.share} onPress={share} />
@@ -199,6 +212,15 @@ function ExportFailed({
     </View>
   )
 }
+
+const VIDEO_SHARE = { mimeType: 'video/mp4', UTI: 'public.mpeg-4' }
+
+const AUDIO_SHARE = { mimeType: 'audio/mp4', UTI: 'public.mpeg-4-audio' }
+
+const AUDIO_SAVED =
+  Platform.OS === 'android'
+    ? strings.export.savedToDownloads
+    : strings.export.audioReady
 
 const styles = StyleSheet.create({
   sheet: { backgroundColor: Colors.background },

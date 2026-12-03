@@ -21,6 +21,25 @@ export const en = {
     deleteTitle: 'Delete project?',
     deleteMessage:
       'Its imported videos will be removed from Trimo. Originals in your gallery are kept.',
+    share: 'Share project…',
+    importProject: 'Import project',
+  },
+  projectFile: {
+    packing: (percent: number) => `Preparing the project… ${percent}%`,
+    importing: (percent: number) => `Importing… ${percent}%`,
+    shareTitle: 'Share project',
+    largeTitle: 'Large project',
+    largeMessage: (size: string) =>
+      `This project and its media take ${size}. Sharing it can take a while and use a lot of storage.`,
+    shareAnyway: 'Share',
+    shareFailed: 'Could not share the project',
+    importFailed: 'Could not import the project',
+    noSpace:
+      'There is not enough free space. Free up some storage and try again.',
+    notAProject: 'This file is not a Trimo project.',
+    corrupt: 'This project file is damaged and could not be imported.',
+    fromNewerVersion:
+      'This project was made with a newer version of Trimo. Update the app to import it.',
   },
   relativeDate: {
     justNow: 'Just now',
@@ -231,13 +250,34 @@ export const en = {
   },
   export: {
     title: 'Export',
-    estimate: (size: string) => `About ${size}`,
+    audioOnly: 'Audio only',
+    audioOnlyHint: 'An M4A file, without video',
+    resolution: 'Resolution',
+    frameRate: 'Frame rate',
+    fps: (fps: number) => `${fps} fps`,
+    codec: 'Codec',
+    codecs: {
+      h264: 'H.264, most compatible',
+      hevc: 'HEVC, smaller files',
+    },
+    quality: 'Quality',
+    qualities: {
+      smaller: 'Smaller',
+      recommended: 'Recommended',
+      higher: 'Higher',
+    },
+    videoSummary: (size: string, estimate: string) =>
+      `${size} · about ${estimate}`,
+    audioSummary: (estimate: string) => `M4A · about ${estimate}`,
     exporting: (percent: number) => `Exporting… ${percent}%`,
     keepOpen: 'Keep Trimo open until the export finishes.',
     saved: 'Saved to gallery',
     share: 'Share',
     shareTitle: 'Share video',
     shareFailed: 'Could not share the video',
+    shareAudioTitle: 'Share audio',
+    savedToDownloads: 'Saved to Downloads',
+    audioReady: 'Your audio is ready',
     done: 'Done',
     failed: 'The export failed',
     tryAgain: 'Try again',
