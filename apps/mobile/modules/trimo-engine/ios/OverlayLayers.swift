@@ -166,10 +166,11 @@ extension TimelineCompositionBuilder {
           let whole = CMTimeRange(start: .zero, duration: duration)
           matte = try await addMatte(cutout, overlayRange: whole, requestedStart: .zero, at: start, to: composition)
         }
+        let timeRange = CMTimeRange(start: start, duration: duration)
         sources.append(OverlaySource(
           content: .still(image),
           size: image.extent.size,
-          timeRange: CMTimeRange(start: start, duration: duration),
+          timeRange: matte?.clamping(timeRange) ?? timeRange,
           startUs: overlay.startUs,
           transform: overlay.transform,
           keyframes: overlay.animation,
@@ -214,10 +215,11 @@ extension TimelineCompositionBuilder {
     if let cutout = overlay.cutout {
       matte = try await addMatte(cutout, overlayRange: range, requestedStart: requested.start, at: placedStart, to: composition)
     }
+    let timeRange = CMTimeRange(start: placedStart, duration: range.duration)
     let source = OverlaySource(
       content: .video(trackID: track.trackID, upright: upright),
       size: orientedSize,
-      timeRange: CMTimeRange(start: placedStart, duration: range.duration),
+      timeRange: matte?.clamping(timeRange) ?? timeRange,
       startUs: overlay.startUs,
       transform: overlay.transform,
       keyframes: overlay.animation,

@@ -74,8 +74,26 @@ struct Timeline: Decodable, Equatable {
   let audio: [TimelineAudio]
   let overlays: [TimelineOverlay]
 
+  static let schemaVersion = 2
+
   static func decode(_ json: String) throws -> Timeline {
-    try JSONDecoder().decode(Timeline.self, from: Data(json.utf8))
+    let data = Data(json.utf8)
+    let version = try JSONDecoder().decode(TimelineSchema.self, from: data).schemaVersion
+    guard version == schemaVersion else { throw TimelineSchemaError.unsupported(version: version) }
+    return try JSONDecoder().decode(Timeline.self, from: data)
+  }
+}
+
+private struct TimelineSchema: Decodable {
+  let schemaVersion: Int?
+}
+
+enum TimelineSchemaError: LocalizedError {
+  case unsupported(version: Int?)
+
+  var errorDescription: String? {
+    guard case let .unsupported(version) = self else { return nil }
+    return "Timeline schema \(version.map(String.init) ?? "none") is not supported by this app (expected \(Timeline.schemaVersion))"
   }
 }
 

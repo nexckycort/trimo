@@ -109,6 +109,7 @@ export type {
   ProxyProgressEvent,
   ReverseProgressEvent,
   SpeechLocales,
+  TimelineErrorEvent,
   TimeUpdateEvent,
   VideoProbe,
 } from './trimo-engine.types'

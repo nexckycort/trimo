@@ -11,6 +11,7 @@ import {
 } from './clip-timing.ts'
 import { toEngineTimeline } from './engine.ts'
 import { estimateExportBytes, defaultExportSettings } from './export.ts'
+import { setClipFades } from './fades.ts'
 import { imageAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
 import type { Project } from './project.ts'
 import {
@@ -298,6 +299,17 @@ describe('replaceClipMedia', () => {
     expect(clipA(project)).toMatchObject({ assetId: 'img', outUs: 4_000_000 })
   })
 
+  test('a photo over a sped-up clip plays at normal speed for the same time', () => {
+    const project = replaceClipMedia(
+      setClipSpeed(twoClips(), 'clip-a', 2),
+      'clip-a',
+      imageAsset('img')
+    )
+
+    expect(clipA(project)).toMatchObject({ outUs: 2_000_000, speed: 1 })
+    expect(projectDurationUs(project)).toBe(4_000_000)
+  })
+
   test('a source shorter than the minimum is refused', () => {
     const project = twoClips()
 
@@ -328,6 +340,17 @@ describe('insertFreezeFrame', () => {
     })
     expect(project.assets.still).toBe(still)
     expect(projectDurationUs(project)).toBe(6_000_000 + IMAGE_CLIP_US)
+  })
+
+  test('the still has no fades of its own', () => {
+    const faded = setClipFades(twoClips(), 'clip-a', {
+      fadeInUs: 500_000,
+      fadeOutUs: 500_000,
+    })
+
+    const project = insertFreezeFrame(faded, 1_000_000, still, ids)
+
+    expect(project.clips[1]).toMatchObject({ fadeInUs: 0, fadeOutUs: 0 })
   })
 
   test('at a clip boundary it inserts without splitting', () => {

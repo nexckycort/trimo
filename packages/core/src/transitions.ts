@@ -1,8 +1,8 @@
 import type { Clip, Project, Transition, TransitionKind } from './project.ts'
 import {
   clamp,
-  clipDurationUs,
   MIN_TRANSITION_US,
+  maxTransitionUs,
   transitionDurationUs,
 } from './timeline.ts'
 
@@ -19,16 +19,6 @@ export const TRANSITION_KINDS: readonly TransitionKind[] = [
 ]
 
 export const DEFAULT_TRANSITION_US = 500_000
-export const MAX_TRANSITION_US = 2_000_000
-
-export const maxTransitionUs = (clip: Clip, next: Clip | undefined) =>
-  next
-    ? Math.min(
-        MAX_TRANSITION_US,
-        Math.floor(Math.min(clipDurationUs(clip), clipDurationUs(next)) / 2)
-      )
-    : 0
-
 export const canTransition = (project: Project, clipId: string) => {
   const index = project.clips.findIndex((clip) => clip.id === clipId)
   return (

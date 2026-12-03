@@ -43,13 +43,12 @@ const importProject = async (uri: string): Promise<ImportResult> => {
   if (!Array.isArray(files)) return files
   const read = (name: string) =>
     files.includes(name) ? new File(staging, name).text() : null
-  const media = new Directory(Paths.document, 'media')
-  if (!media.exists) media.create({ intermediates: true, idempotent: true })
   const imported = fromProjectArchive({
     manifest: await read(ARCHIVE_MANIFEST),
     project: await read(ARCHIVE_PROJECT),
     files,
-    mediaDirUri: media.uri,
+    mediaDirUri: documentDir('media').uri,
+    lutDirUri: documentDir('luts').uri,
     isTaken: projectExists,
     newId: randomUUID,
     now: Date.now(),
@@ -67,6 +66,12 @@ const importProject = async (uri: string): Promise<ImportResult> => {
   return imported._tag === 'Ok'
     ? { _tag: 'Ok', id: imported.project.id }
     : imported
+}
+
+const documentDir = (name: string) => {
+  const dir = new Directory(Paths.document, name)
+  if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
+  return dir
 }
 
 const deleteReceivedCopy = (uri: string) => {

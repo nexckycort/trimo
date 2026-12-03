@@ -6,6 +6,7 @@ import { EditorScreen } from '@/editor/editor-screen'
 import { useEditor } from '@/editor/editor-store'
 import { strings } from '@/i18n/strings'
 import { loadProject } from '@/lib/project-storage'
+import { flushSave } from '@/lib/save-queue'
 
 export default function EditorRoute() {
   const params = useLocalSearchParams<{ id: string }>()
@@ -15,10 +16,12 @@ export default function EditorRoute() {
   >('Loading')
 
   useEffect(() => {
-    void loadProject(params.id).then((result) => {
-      if (result._tag === 'Ok') open(result.project)
-      setStatus(result._tag)
-    })
+    void flushSave()
+      .then(() => loadProject(params.id))
+      .then((result) => {
+        if (result._tag === 'Ok') open(result.project)
+        setStatus(result._tag)
+      })
   }, [params.id, open])
 
   if (status === 'Ok') return <EditorScreen />

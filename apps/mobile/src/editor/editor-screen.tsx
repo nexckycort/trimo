@@ -1,9 +1,10 @@
 import { projectDurationUs } from '@trimo/core'
-import { type RefObject, useRef } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { type RefObject, useEffect, useRef } from 'react'
+import { AppState, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { PreviewViewRef } from 'trimo-engine'
 import { Colors } from '@/constants/theme'
+import { flushSave } from '@/lib/save-queue'
 import { EditorHeader } from './editor-header'
 import { useEditor, useProject } from './editor-store'
 import { EditorTimeline } from './editor-timeline'
@@ -34,6 +35,15 @@ export function EditorScreen() {
   const openPanel = useToolStore((state) => state.openPanel)
   const closePanel = useToolStore((state) => state.closePanel)
   useToolBackHandler()
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') void flushSave()
+    })
+    return () => {
+      subscription.remove()
+      void flushSave()
+    }
+  }, [])
 
   return (
     <ToolProvider

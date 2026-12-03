@@ -1,18 +1,29 @@
 import type { Project } from './project.ts'
-import { clamp } from './timeline.ts'
+import { clamp, clipDurationUs } from './timeline.ts'
 
 export type Fades = { fadeInUs: number; fadeOutUs: number }
 
-type Faded = Fades & { id: string; inUs: number; outUs: number }
+type Faded = Fades & { id: string }
 
 export const MAX_FADE_US = 5_000_000
 
-export const fitFades = (item: Faded): Fades => {
-  const lengthUs = item.outUs - item.inUs
-  const fadeInUs = clamp(Math.round(item.fadeInUs), 0, lengthUs)
+export const fitFades = (
+  fades: Fades,
+  lengthUs: number,
+  crossfades = { inUs: 0, outUs: 0 }
+): Fades => {
+  const fadeInUs = clamp(
+    Math.round(fades.fadeInUs),
+    0,
+    Math.max(0, lengthUs - crossfades.outUs)
+  )
   return {
     fadeInUs,
-    fadeOutUs: clamp(Math.round(item.fadeOutUs), 0, lengthUs - fadeInUs),
+    fadeOutUs: clamp(
+      Math.round(fades.fadeOutUs),
+      0,
+      Math.max(0, lengthUs - Math.max(fadeInUs, crossfades.inUs))
+    ),
   }
 }
 
@@ -21,7 +32,7 @@ export const setClipFades = (
   clipId: string,
   fades: Fades
 ): Project => {
-  const clips = withFades(project.clips, clipId, fades)
+  const clips = withFades(project.clips, clipId, fades, clipDurationUs)
   return clips === project.clips ? project : { ...project, clips }
 }
 
@@ -30,7 +41,12 @@ export const setAudioClipFades = (
   audioClipId: string,
   fades: Fades
 ): Project => {
-  const audioClips = withFades(project.audioClips, audioClipId, fades)
+  const audioClips = withFades(
+    project.audioClips,
+    audioClipId,
+    fades,
+    (clip) => clip.outUs - clip.inUs
+  )
   return audioClips === project.audioClips
     ? project
     : { ...project, audioClips }
@@ -39,11 +55,12 @@ export const setAudioClipFades = (
 const withFades = <T extends Faded>(
   items: readonly T[],
   id: string,
-  fades: Fades
+  fades: Fades,
+  lengthUs: (item: T) => number
 ): readonly T[] => {
   const target = items.find((item) => item.id === id)
   if (!target) return items
-  const next = fitFades({ ...target, ...fades })
+  const next = fitFades(fades, lengthUs(target))
   if (next.fadeInUs === target.fadeInUs && next.fadeOutUs === target.fadeOutUs)
     return items
   return items.map((item) => (item === target ? { ...item, ...next } : item))
