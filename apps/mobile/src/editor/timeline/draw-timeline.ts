@@ -42,6 +42,29 @@ const makePaints = () => {
 const CLIP_GAP = 2
 const RADIUS = 6
 
+const drawCover = (
+  canvas: SkCanvas,
+  image: SkImage,
+  x: number,
+  y: number,
+  paint: SkPaint
+) => {
+  'worklet'
+  const side = Math.min(image.width(), image.height())
+  const src = Skia.XYWHRect(
+    (image.width() - side) / 2,
+    (image.height() - side) / 2,
+    side,
+    side
+  )
+  canvas.drawImageRect(
+    image,
+    src,
+    Skia.XYWHRect(x, y, TRACK_HEIGHT, TRACK_HEIGHT),
+    paint
+  )
+}
+
 export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
   'worklet'
   const originX = frame.width / 2 - usToPx(frame.playheadUs, frame.pxPerSecond)
@@ -85,28 +108,5 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
   canvas.drawRect(
     Skia.XYWHRect(frame.width / 2 - 1, 0, 2, frame.height),
     frame.paints.playhead
-  )
-}
-
-const drawCover = (
-  canvas: SkCanvas,
-  image: SkImage,
-  x: number,
-  y: number,
-  paint: SkPaint
-) => {
-  'worklet'
-  const side = Math.min(image.width(), image.height())
-  const src = Skia.XYWHRect(
-    (image.width() - side) / 2,
-    (image.height() - side) / 2,
-    side,
-    side
-  )
-  canvas.drawImageRect(
-    image,
-    src,
-    Skia.XYWHRect(x, y, TRACK_HEIGHT, TRACK_HEIGHT),
-    paint
   )
 }
