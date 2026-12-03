@@ -1,0 +1,234 @@
+import * as Haptics from 'expo-haptics'
+import { useEffect } from 'react'
+import {
+  type AccessibilityActionEvent,
+  StyleSheet,
+  TextInput,
+  type TextStyle,
+  View,
+} from 'react-native'
+import {
+  GestureDetector,
+  useCompetingGestures,
+  usePanGesture,
+  useTapGesture,
+} from 'react-native-gesture-handler'
+import Animated, {
+  createAnimatedComponent,
+  type SharedValue,
+  useAnimatedProps,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated'
+import { scheduleOnRN } from 'react-native-worklets'
+import {
+  accessibilityStep,
+  ratioOf,
+  snapToDetent,
+  steppedValue,
+  valueAtX,
+} from './slider-math'
+import { color, font, MIN_TOUCH, radius } from './tokens'
+
+const tick = () => {
+  void Haptics.selectionAsync()
+}
+
+export function Slider({
+  value,
+  min = 0,
+  max = 1,
+  step = 0.01,
+  detent,
+  origin,
+  liveValue,
+  disabled = false,
+  accessibilityLabel,
+  accessibilityValueText,
+  onValueChange,
+  onValueCommit,
+}: {
+  value: number
+  min?: number
+  max?: number
+  step?: number
+  detent?: number
+  origin?: number
+  liveValue?: SharedValue<number>
+  disabled?: boolean
+  accessibilityLabel: string
+  accessibilityValueText?: string
+  onValueChange?: (value: number) => void
+  onValueCommit?: (value: number) => void
+}) {
+  const range = { min, max, step }
+  const width = useSharedValue(0)
+  const ownValue = useSharedValue(value)
+  const live = liveValue ?? ownValue
+  const dragging = useSharedValue(false)
+  const emitted = useSharedValue(value)
+
+  useEffect(() => {
+    if (dragging.get()) return
+    live.set(value)
+    emitted.set(value)
+  }, [value, live, dragging, emitted])
+
+  const follow = (x: number) => {
+    'worklet'
+    const previous = live.get()
+    const next = snapToDetent(valueAtX(x, width.get(), range), detent, range)
+    live.set(next)
+    if (next === detent && previous !== detent) scheduleOnRN(tick)
+    if (!onValueChange || next === emitted.get()) return
+    emitted.set(next)
+    scheduleOnRN(onValueChange, next)
+  }
+
+  const commit = () => {
+    'worklet'
+    if (onValueCommit) scheduleOnRN(onValueCommit, live.get())
+  }
+
+  const pan = usePanGesture({
+    enabled: !disabled,
+    activeOffsetX: [-2, 2],
+    failOffsetY: [-12, 12],
+    onActivate: (event) => {
+      dragging.set(true)
+      follow(event.x)
+    },
+    onUpdate: (event) => follow(event.x),
+    onDeactivate: () => commit(),
+    onFinalize: () => dragging.set(false),
+  })
+
+  const tap = useTapGesture({
+    enabled: !disabled,
+    onDeactivate: (event) => {
+      follow(event.x)
+      commit()
+    },
+  })
+
+  const gesture = useCompetingGestures(pan, tap)
+  const originRatio = ratioOf(origin ?? min, range)
+
+  const fill = useAnimatedStyle(() => {
+    const ratio = ratioOf(live.get(), range)
+    const start = Math.min(ratio, originRatio)
+    return {
+      transform: [
+        { translateX: start * width.get() },
+        { scaleX: Math.max(ratio, originRatio) - start },
+      ],
+    }
+  })
+
+  const thumb = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: ratioOf(live.get(), range) * width.get() - THUMB / 2 },
+    ],
+  }))
+
+  const onAccessibilityAction = (event: AccessibilityActionEvent) => {
+    const direction = event.nativeEvent.actionName === 'increment' ? 1 : -1
+    const next = steppedValue(
+      live.get() + direction * accessibilityStep(range),
+      range
+    )
+    live.set(next)
+    onValueChange?.(next)
+    onValueCommit?.(next)
+  }
+
+  return (
+    <GestureDetector gesture={gesture}>
+      <View
+        accessible
+        accessibilityRole='adjustable'
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ disabled }}
+        accessibilityValue={{
+          min: 0,
+          max: 100,
+          now: Math.round(ratioOf(value, range) * 100),
+          text: accessibilityValueText,
+        }}
+        accessibilityActions={ACTIONS}
+        onAccessibilityAction={onAccessibilityAction}
+        onLayout={(event) => width.set(event.nativeEvent.layout.width)}
+        style={[styles.track, disabled ? styles.disabled : null]}
+      >
+        <View style={styles.rail}>
+          <Animated.View style={[styles.fill, fill]} />
+        </View>
+        <Animated.View style={[styles.thumb, thumb]} />
+      </View>
+    </GestureDetector>
+  )
+}
+
+const AnimatedTextInput = createAnimatedComponent(TextInput)
+
+export function SliderValue({
+  value,
+  format,
+  style,
+}: {
+  value: SharedValue<number>
+  format: (value: number) => string
+  style?: TextStyle
+}) {
+  const animatedProps = useAnimatedProps(() => {
+    const text = format(value.get())
+    return { text, defaultValue: text }
+  })
+  return (
+    <AnimatedTextInput
+      editable={false}
+      accessible={false}
+      importantForAccessibility='no'
+      underlineColorAndroid='transparent'
+      style={[styles.value, style]}
+      animatedProps={animatedProps}
+    />
+  )
+}
+
+const THUMB = 24
+
+const ACTIONS = [{ name: 'increment' }, { name: 'decrement' }]
+
+const styles = StyleSheet.create({
+  track: { flex: 1, height: MIN_TOUCH, justifyContent: 'center' },
+  disabled: { opacity: 0.4 },
+  rail: {
+    height: 4,
+    borderRadius: radius.full,
+    overflow: 'hidden',
+    backgroundColor: color.border,
+  },
+  fill: {
+    ...StyleSheet.absoluteFill,
+    transformOrigin: 'left',
+    backgroundColor: color.primary,
+  },
+  thumb: {
+    position: 'absolute',
+    left: 0,
+    width: THUMB,
+    height: THUMB,
+    borderRadius: THUMB / 2,
+    backgroundColor: color.foreground,
+    boxShadow: '0 1px 4px rgba(0, 0, 0, 0.4)',
+  },
+  value: {
+    ...font.label,
+    minWidth: 44,
+    padding: 0,
+    textAlign: 'right',
+    color: color.mutedForeground,
+    fontVariant: ['tabular-nums'],
+  },
+})
