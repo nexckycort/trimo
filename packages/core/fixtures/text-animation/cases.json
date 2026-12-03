@@ -1,0 +1,557 @@
+[
+  {
+    "name": "without animations the text is fully shown",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animOut": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 2500000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 3999999,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "fade in and out are linear over their durations",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "fade",
+      "durationUs": 400000
+    },
+    "animOut": {
+      "kind": "fade",
+      "durationUs": 800000
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 0,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 1200000,
+        "expected": {
+          "opacity": 0.5,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 1400000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 2000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 3200000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 3600000,
+        "expected": {
+          "opacity": 0.5,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 4000000,
+        "expected": {
+          "opacity": 0,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "slide up enters from below and leaves upwards",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "slideUp",
+      "durationUs": 500000
+    },
+    "animOut": {
+      "kind": "slideUp",
+      "durationUs": 500000
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 0,
+          "dx": 0,
+          "dy": 0.1,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 1250000,
+        "expected": {
+          "opacity": 0.875,
+          "dx": 0,
+          "dy": 0.0125,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 1500000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 3750000,
+        "expected": {
+          "opacity": 0.875,
+          "dx": 0,
+          "dy": -0.0125,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 4000000,
+        "expected": {
+          "opacity": 0,
+          "dx": 0,
+          "dy": -0.1,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "slide down enters from above and leaves downwards",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "slideDown",
+      "durationUs": 500000
+    },
+    "animOut": {
+      "kind": "slideDown",
+      "durationUs": 500000
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 0,
+          "dx": 0,
+          "dy": -0.1,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 1250000,
+        "expected": {
+          "opacity": 0.875,
+          "dx": 0,
+          "dy": -0.0125,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 3750000,
+        "expected": {
+          "opacity": 0.875,
+          "dx": 0,
+          "dy": 0.0125,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "pop overshoots before settling",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "pop",
+      "durationUs": 400000
+    },
+    "animOut": {
+      "kind": "pop",
+      "durationUs": 400000
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 0,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.01,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 1100000,
+        "expected": {
+          "opacity": 0.75,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.817409688,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 1300000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1.064136563,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 1400000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 3900000,
+        "expected": {
+          "opacity": 0.75,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.817409688,
+          "revealFraction": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "typewriter reveals and hides linearly",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "typewriter",
+      "durationUs": 1000000
+    },
+    "animOut": {
+      "kind": "typewriter",
+      "durationUs": 1000000
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 0
+        }
+      },
+      {
+        "timeUs": 1250000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 0.25
+        }
+      },
+      {
+        "timeUs": 2000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 3500000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 0.5
+        }
+      },
+      {
+        "timeUs": 4000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "bounce drops in from above",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "bounce",
+      "durationUs": 800000
+    },
+    "animOut": {
+      "kind": "bounce",
+      "durationUs": 400000
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 0,
+          "dx": 0,
+          "dy": -0.15,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 1200000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": -0.079101562,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 1400000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": -0.03515625,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 1600000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": -0.004101562,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 1750000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": -0.00201416,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 1800000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 3800000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": -0.03515625,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "animations longer than the text share its length",
+    "startUs": 0,
+    "endUs": 1000000,
+    "animIn": {
+      "kind": "fade",
+      "durationUs": 2000000
+    },
+    "animOut": {
+      "kind": "typewriter",
+      "durationUs": 2000000
+    },
+    "samples": [
+      {
+        "timeUs": 0,
+        "expected": {
+          "opacity": 0,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 250000,
+        "expected": {
+          "opacity": 0.5,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 500000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 750000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 0.5
+        }
+      },
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "revealFraction": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "before and after the text the edges hold",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "slideUp",
+      "durationUs": 400000
+    },
+    "animOut": {
+      "kind": "pop",
+      "durationUs": 400000
+    },
+    "samples": [
+      {
+        "timeUs": 0,
+        "expected": {
+          "opacity": 0,
+          "dx": 0,
+          "dy": 0.1,
+          "scale": 1,
+          "revealFraction": 1
+        }
+      },
+      {
+        "timeUs": 5000000,
+        "expected": {
+          "opacity": 0,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.01,
+          "revealFraction": 1
+        }
+      }
+    ]
+  }
+]

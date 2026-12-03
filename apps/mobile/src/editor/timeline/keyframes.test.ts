@@ -55,6 +55,12 @@ const textFrom = (fixture: Case): TextOverlay => ({
     size: keyframe.transform.scale / 10,
     easing: keyframe.easing,
   })),
+  font: 'system',
+  align: 'center',
+  stroke: null,
+  shadow: false,
+  animIn: { kind: 'none', durationUs: 400_000 },
+  animOut: { kind: 'none', durationUs: 400_000 },
 })
 
 describe('the worklet copy of the keyframe math', () => {
