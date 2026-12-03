@@ -1,0 +1,66 @@
+import {
+  type ExportResolution,
+  type Project,
+  toExportRequest,
+} from '@trimo/core'
+import { CodedError } from 'expo'
+import { useEffect, useState } from 'react'
+import {
+  EXPORT_CANCELLED,
+  type ExportVideoResult,
+  TrimoEngine,
+} from 'trimo-engine'
+
+export type ExportPhase =
+  | { tag: 'Idle' }
+  | { tag: 'Exporting'; progress: number }
+  | { tag: 'Saved'; result: ExportVideoResult }
+  | { tag: 'Failed'; message: string }
+
+export const useExport = () => {
+  const [phase, setPhase] = useState<ExportPhase>({ tag: 'Idle' })
+
+  useEffect(() => {
+    const subscription = TrimoEngine.addListener('onExportProgress', (event) =>
+      setPhase((current) =>
+        current.tag === 'Exporting'
+          ? { tag: 'Exporting', progress: event.progress }
+          : current
+      )
+    )
+    return () => {
+      subscription.remove()
+      void TrimoEngine.cancelExport()
+    }
+  }, [])
+
+  const start = async (project: Project, resolution: ExportResolution) => {
+    setPhase({ tag: 'Exporting', progress: 0 })
+    const request = toExportRequest(project, resolution)
+    setPhase(
+      await TrimoEngine.exportVideo(
+        JSON.stringify(request.timeline),
+        request.options
+      ).then(
+        (result): ExportPhase => ({ tag: 'Saved', result }),
+        (error: unknown): ExportPhase => failure(error)
+      )
+    )
+  }
+
+  return {
+    phase,
+    start,
+    cancel: () => void TrimoEngine.cancelExport(),
+    reset: () => setPhase({ tag: 'Idle' }),
+  }
+}
+
+const failure = (error: unknown): ExportPhase => {
+  if (error instanceof CodedError && error.code === EXPORT_CANCELLED)
+    return { tag: 'Idle' }
+  return {
+    tag: 'Failed',
+    message: error instanceof Error ? error.message : String(error),
+  }
+}
