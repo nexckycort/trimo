@@ -35,6 +35,9 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private var player: CompositionPlayer? = null
   private var timeline: EngineTimeline? = null
+  private var timelineJson: String? = null
+  private var timelineDirty = false
+  private var recoveries = 0
   private var hasComposition = false
   private var lastPositionMs = 0L
 
@@ -60,6 +63,15 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private val resize = Runnable { applyTimeline() }
 
+  private val applyPending = Runnable { if (!scrubbing) applyTimeline() }
+
+  private val recover = Runnable {
+    val positionMs = player?.currentPosition ?: lastPositionMs
+    release()
+    lastPositionMs = positionMs
+    applyTimeline()
+  }
+
   private val listener = object : Player.Listener {
     override fun onIsPlayingChanged(isPlaying: Boolean) {
       handler.removeCallbacks(tick)
@@ -68,7 +80,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
     override fun onPlaybackStateChanged(playbackState: Int) {
       when (playbackState) {
-        Player.STATE_READY -> if (seekInFlight) onSeekSettled()
+        Player.STATE_READY -> {
+          recoveries = 0
+          if (seekInFlight) onSeekSettled()
+        }
         Player.STATE_ENDED -> {
           player?.let { emitTime(it.currentPosition) }
           onPlaybackEnded(emptyMap<String, Any>())
@@ -85,6 +100,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       Log.e(TAG, "Playback error", error)
       seekInFlight = false
       pendingSeekMs = C.TIME_UNSET
+      if (recoveries++ < MAX_RECOVERIES) handler.post(recover)
     }
   }
 
@@ -96,6 +112,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   fun setTimeline(json: String) {
+    if (json == timelineJson) return
+    timelineJson = json
     val parsed = try {
       EngineTimeline.parse(json)
     } catch (e: Exception) {
@@ -105,7 +123,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val canvasChanged = parsed.canvas != timeline?.canvas
     timeline = parsed
     if (canvasChanged) requestLayout()
-    applyTimeline()
+    if (!hasComposition) return applyTimeline()
+    timelineDirty = true
+    handler.removeCallbacks(applyPending)
+    if (!scrubbing) handler.postDelayed(applyPending, TIMELINE_DEBOUNCE_MS)
   }
 
   fun play() {
@@ -136,6 +157,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     }
     p?.setScrubbingModeEnabled(false)
     p?.volume = volumeBeforeScrub
+    if (timelineDirty) handler.post(applyPending)
     if (scrubTargetMs == C.TIME_UNSET) return
     pendingSeekMs = scrubTargetMs
     scrubTargetMs = C.TIME_UNSET
@@ -255,6 +277,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val current = timeline ?: return
     if (!isAttachedToWindow && player == null) return
     handler.removeCallbacks(resize)
+    handler.removeCallbacks(applyPending)
+    timelineDirty = false
     val width = renderWidthFor(current.canvas)
     awaitingSurface = width == null
     if (width == null) return
@@ -316,5 +340,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     const val MAX_PREVIEW_LONG_SIDE = 1280
     const val RESIZE_THRESHOLD = 0.1f
     const val RESIZE_DEBOUNCE_MS = 250L
+    const val TIMELINE_DEBOUNCE_MS = 120L
+    const val MAX_RECOVERIES = 2
   }
 }
