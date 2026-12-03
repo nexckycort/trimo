@@ -1,5 +1,5 @@
 import { type Canvas, toEngineTimeline, type Project } from '@trimo/core'
-import type { RefObject } from 'react'
+import { type RefObject, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { PreviewView, type PreviewViewRef } from 'trimo-engine'
 import { Colors } from '@/constants/theme'
@@ -16,13 +16,16 @@ export function Preview({
   playback: Playback
 }) {
   const proxyUris = useProxies((state) => state.uris)
+  const [adoptedUris, setAdoptedUris] = useState(proxyUris)
+  if (!playback.isPlaying && adoptedUris !== proxyUris)
+    setAdoptedUris(proxyUris)
   return (
     <View style={styles.stage}>
       <View style={[styles.frame, { aspectRatio: aspect(project.canvas) }]}>
         <PreviewView
           ref={previewRef}
           style={StyleSheet.absoluteFill}
-          timeline={JSON.stringify(toEngineTimeline(project, proxyUris))}
+          timeline={JSON.stringify(toEngineTimeline(project, adoptedUris))}
           onTimeUpdate={(event) =>
             playback.onTimeUpdate(event.nativeEvent.timeUs)
           }
