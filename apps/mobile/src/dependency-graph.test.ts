@@ -13,7 +13,7 @@ const PLATFORM_VARIANTS = {
 
 type Platform = keyof typeof PLATFORM_VARIANTS
 
-const PLATFORMS = Object.keys(PLATFORM_VARIANTS) as Platform[]
+const PLATFORMS: Platform[] = ['ios', 'android', 'web']
 const PLATFORM_SUFFIXES = new Set(['ios', 'android', 'native', 'web'])
 
 const isSourceFile = (path: string) =>
@@ -67,12 +67,12 @@ const staticImports = (source: string) =>
       /^\s*(?:import|export)(?!\s+type\b)[^'"]*?from\s+['"]([^'"]+)['"]/gm
     ),
     ...source.matchAll(/^\s*import\s+['"]([^'"]+)['"]/gm),
-  ].map((match) => match[1]!)
+  ].flatMap((match) => (match[1] ? [match[1]] : []))
 
 const buildGraph = (platform: Platform) => {
   const files = sourceFiles(ROOT)
     .filter((file) => belongsTo(file, platform))
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
   const graph = new Map<string, string[]>()
   for (const file of files) {
     const targets = new Set<string>()
@@ -122,7 +122,7 @@ const findCycles = (graph: Map<string, string[]>) => {
       cycles.push(
         component
           .map((file) => relative(ROOT, file).split(sep).join('/'))
-          .sort()
+          .sort((a, b) => a.localeCompare(b))
       )
     }
   }
