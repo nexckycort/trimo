@@ -4,8 +4,10 @@ import {
   Skia,
   type SkCanvas,
   type SkImage,
+  type SkPaint,
 } from '@shopify/react-native-skia'
 import type { PlacedClip } from '@trimo/core'
+import { useMemo } from 'react'
 import { Colors } from '@/constants/theme'
 import type { AssetThumbnails } from '../use-thumbnails'
 import { TRACK_HEIGHT, usToPx } from './geometry'
@@ -18,6 +20,23 @@ export type TimelineFrame = {
   clips: PlacedClip[]
   thumbnails: Record<string, AssetThumbnails>
   selectedClipId: string | null
+  paints: TimelinePaints
+}
+
+type TimelinePaints = ReturnType<typeof makePaints>
+
+export const useTimelinePaints = () => useMemo(makePaints, [])
+
+const makePaints = () => {
+  const clip = Skia.Paint()
+  clip.setColor(Skia.Color(Colors.clip))
+  const selection = Skia.Paint()
+  selection.setColor(Skia.Color(Colors.clipSelected))
+  selection.setStyle(PaintStyle.Stroke)
+  selection.setStrokeWidth(2)
+  const playhead = Skia.Paint()
+  playhead.setColor(Skia.Color(Colors.playhead))
+  return { clip, selection, playhead, image: Skia.Paint() }
 }
 
 const CLIP_GAP = 2
@@ -27,9 +46,6 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
   'worklet'
   const originX = frame.width / 2 - usToPx(frame.playheadUs, frame.pxPerSecond)
   const top = (frame.height - TRACK_HEIGHT) / 2
-  const fill = Skia.Paint()
-  fill.setColor(Skia.Color(Colors.clip))
-  const imagePaint = Skia.Paint()
 
   frame.clips.forEach((clip) => {
     const left = originX + usToPx(clip.startUs, frame.pxPerSecond)
@@ -42,7 +58,7 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
     )
     canvas.save()
     canvas.clipRRect(rect, ClipOp.Intersect, true)
-    canvas.drawRRect(rect, fill)
+    canvas.drawRRect(rect, frame.paints.clip)
     const thumbs = frame.thumbnails[clip.assetId]
     if (thumbs && thumbs.images.length > 0) {
       const firstTile = Math.max(0, Math.floor(-left / TRACK_HEIGHT))
@@ -55,25 +71,18 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
           Math.floor(sourceUs / thumbs.stepUs),
           thumbs.images.length - 1
         )
-        drawCover(canvas, thumbs.images[index]!, x, top, imagePaint)
+        drawCover(canvas, thumbs.images[index]!, x, top, frame.paints.image)
       }
     }
     canvas.restore()
 
-    if (clip.id === frame.selectedClipId) {
-      const border = Skia.Paint()
-      border.setColor(Skia.Color(Colors.clipSelected))
-      border.setStyle(PaintStyle.Stroke)
-      border.setStrokeWidth(2)
-      canvas.drawRRect(rect, border)
-    }
+    if (clip.id === frame.selectedClipId)
+      canvas.drawRRect(rect, frame.paints.selection)
   })
 
-  const playhead = Skia.Paint()
-  playhead.setColor(Skia.Color(Colors.playhead))
   canvas.drawRect(
     Skia.XYWHRect(frame.width / 2 - 1, 0, 2, frame.height),
-    playhead
+    frame.paints.playhead
   )
 }
 
@@ -82,7 +91,7 @@ const drawCover = (
   image: SkImage,
   x: number,
   y: number,
-  paint: ReturnType<typeof Skia.Paint>
+  paint: SkPaint
 ) => {
   'worklet'
   const side = Math.min(image.width(), image.height())

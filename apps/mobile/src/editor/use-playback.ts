@@ -51,6 +51,8 @@ export const usePlayback = (durationUs: number) => {
     pause,
     toggle: () => (playing.value ? pause() : play()),
     seek: (timeUs: number) => previewRef.current?.seek(timeUs),
+    setScrubbing: (enabled: boolean) =>
+      previewRef.current?.setScrubbing(enabled),
     onTimeUpdate: (timeUs: number) => {
       if (!playing.value) return
       if (Math.abs(timeUs - playheadUs.value) > DRIFT_TOLERANCE_US)

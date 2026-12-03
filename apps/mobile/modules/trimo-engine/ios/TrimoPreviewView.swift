@@ -10,7 +10,16 @@ final class TrimoPreviewView: ExpoView {
   private let playerLayer = AVPlayerLayer()
   private let builder = TimelineCompositionBuilder()
 
+  private static let scrubTolerance = CMTime(value: 1, timescale: 10)
+  private static let scrubForwardBuffer: TimeInterval = 0.5
+  private static let resizeDebounce: TimeInterval = 0.15
+
   private var timeline: Timeline?
+  private var built: BuiltTimeline?
+  private var renderSize = CGSize.zero
+  private var laidOutSize = CGSize.zero
+  private var pendingResize: DispatchWorkItem?
+  private var timePayload: [String: Any] = ["timeUs": 0.0]
   private var buildTask: Task<Void, Never>?
   private var timeObserver: Any?
   private var endObserver: NSObjectProtocol?
@@ -22,6 +31,8 @@ final class TrimoPreviewView: ExpoView {
   private var hasPendingSeek = false
   private var wantsPlayback = false
   private var resumeAfterSeek = false
+  private var isScrubbing = false
+  private var needsExactSeek = false
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
@@ -39,7 +50,7 @@ final class TrimoPreviewView: ExpoView {
     try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
 
     timeObserver = player.addPeriodicTimeObserver(
-      forInterval: CMTime(value: 1, timescale: 30),
+      forInterval: CMTime(value: 1, timescale: 10),
       queue: .main
     ) { [weak self] time in
       MainActor.assumeIsolated {
@@ -50,6 +61,7 @@ final class TrimoPreviewView: ExpoView {
 
   deinit {
     buildTask?.cancel()
+    pendingResize?.cancel()
     if let timeObserver {
       player.removeTimeObserver(timeObserver)
     }
@@ -67,6 +79,10 @@ final class TrimoPreviewView: ExpoView {
     CATransaction.setDisableActions(true)
     playerLayer.frame = bounds
     CATransaction.commit()
+
+    guard bounds.size != laidOutSize else { return }
+    laidOutSize = bounds.size
+    scheduleRenderSizeUpdate()
   }
 
   // MARK: - Props
@@ -121,9 +137,21 @@ final class TrimoPreviewView: ExpoView {
   func seek(toUs timeUs: Double) {
     chaseTime = cmTime(us: max(timeUs, 0))
     hasPendingSeek = true
+    needsExactSeek = isScrubbing
     if !isSeekInProgress {
       trySeekToChaseTime()
     }
+  }
+
+  func setScrubbing(_ enabled: Bool) {
+    guard enabled != isScrubbing else { return }
+    isScrubbing = enabled
+    player.isMuted = enabled
+    player.currentItem?.preferredForwardBufferDuration = enabled ? Self.scrubForwardBuffer : 0
+    guard !enabled, needsExactSeek else { return }
+    needsExactSeek = false
+    hasPendingSeek = true
+    trySeekToChaseTime()
   }
 
   func currentTimeUs() -> Double {
@@ -144,8 +172,13 @@ final class TrimoPreviewView: ExpoView {
     let resumeTime = player.currentItem == nil ? chaseTime : currentPlayheadTime()
 
     let item = AVPlayerItem(asset: built.composition)
-    item.videoComposition = built.videoComposition
+    renderSize = built.previewRenderSize(fittingPixels: viewPixelSize)
+    item.videoComposition = built.videoComposition(renderSize: renderSize)
     item.seekingWaitsForVideoCompositionRendering = true
+    if isScrubbing {
+      item.preferredForwardBufferDuration = Self.scrubForwardBuffer
+    }
+    self.built = built
 
     itemGeneration += 1
     isSeekInProgress = false
@@ -159,6 +192,37 @@ final class TrimoPreviewView: ExpoView {
     if !wantsPlayback {
       player.pause()
     }
+    trySeekToChaseTime()
+  }
+
+  // MARK: - Preview render size
+
+  private var viewPixelSize: CGSize {
+    let scale = traitCollection.displayScale
+    return CGSize(width: bounds.width * scale, height: bounds.height * scale)
+  }
+
+  private func scheduleRenderSizeUpdate() {
+    pendingResize?.cancel()
+    let work = DispatchWorkItem { [weak self] in
+      MainActor.assumeIsolated {
+        self?.applyRenderSize()
+      }
+    }
+    pendingResize = work
+    DispatchQueue.main.asyncAfter(deadline: .now() + Self.resizeDebounce, execute: work)
+  }
+
+  private func applyRenderSize() {
+    pendingResize = nil
+    guard let built, let item = player.currentItem else { return }
+    let size = built.previewRenderSize(fittingPixels: viewPixelSize)
+    guard size != renderSize else { return }
+    renderSize = size
+    item.videoComposition = built.videoComposition(renderSize: size)
+    guard player.rate == 0 else { return }
+    chaseTime = currentPlayheadTime()
+    hasPendingSeek = true
     trySeekToChaseTime()
   }
 
@@ -197,7 +261,8 @@ final class TrimoPreviewView: ExpoView {
     isSeekInProgress = true
     hasPendingSeek = false
     let generation = itemGeneration
-    player.seek(to: chaseTime, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
+    let tolerance = isScrubbing ? Self.scrubTolerance : .zero
+    player.seek(to: chaseTime, toleranceBefore: tolerance, toleranceAfter: tolerance) { [weak self] _ in
       Task { @MainActor [weak self] in
         self?.seekDidFinish(generation: generation)
       }
@@ -223,14 +288,16 @@ final class TrimoPreviewView: ExpoView {
 
   private func handlePeriodicTime(_ time: CMTime) {
     guard player.rate != 0, !isSeekInProgress, !hasPendingSeek, time.isNumeric else { return }
-    onTimeUpdate(["timeUs": time.microseconds])
+    timePayload["timeUs"] = time.microseconds
+    onTimeUpdate(timePayload)
   }
 
   private func handlePlaybackEnded() {
     wantsPlayback = false
     resumeAfterSeek = false
     if let duration = player.currentItem?.duration, duration.isNumeric {
-      onTimeUpdate(["timeUs": duration.microseconds])
+      timePayload["timeUs"] = duration.microseconds
+      onTimeUpdate(timePayload)
     }
     onPlaybackEnded()
   }

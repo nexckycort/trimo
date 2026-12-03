@@ -1,13 +1,21 @@
-import { requireNativeModule, requireNativeView } from 'expo'
+import { NativeModule, requireNativeModule, requireNativeView } from 'expo'
 import type { ComponentType } from 'react'
-import type { PreviewViewProps } from './trimo-engine.types'
+import type {
+  PreviewViewProps,
+  ProxyProgressEvent,
+} from './trimo-engine.types'
 
-type TrimoEngineModule = {
-  generateThumbnails: (
+type TrimoEngineEvents = {
+  onProxyProgress: (event: ProxyProgressEvent) => void
+}
+
+declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
+  generateThumbnails(
     uri: string,
     timesUs: number[],
     maxSize: number
-  ) => Promise<string[]>
+  ): Promise<string[]>
+  createProxy(uri: string, assetId: string): Promise<string>
 }
 
 export const TrimoEngine = requireNativeModule<TrimoEngineModule>('TrimoEngine')
@@ -18,5 +26,6 @@ export const PreviewView: ComponentType<PreviewViewProps> =
 export type {
   PreviewViewProps,
   PreviewViewRef,
+  ProxyProgressEvent,
   TimeUpdateEvent,
 } from './trimo-engine.types'

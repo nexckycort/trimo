@@ -9,6 +9,7 @@ import {
 } from '@trimo/core'
 import { create } from 'zustand'
 import { saveProject } from '@/lib/project-storage'
+import { ensureProxies } from './proxy-store'
 
 type EditorState = {
   history: History<Project>
@@ -44,6 +45,8 @@ let pendingSave: ReturnType<typeof setTimeout> | undefined
 
 useEditor.subscribe((state, previous) => {
   if (state.history.present === previous.history.present) return
+  if (state.history.present.assets !== previous.history.present.assets)
+    ensureProxies(Object.values(state.history.present.assets))
   clearTimeout(pendingSave)
   const project = state.history.present
   if (!project.id) return
