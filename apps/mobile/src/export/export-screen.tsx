@@ -80,7 +80,7 @@ export function ExportScreen() {
       {exporter.phase.tag === 'Saved' ? (
         <ExportSaved
           result={exporter.phase.result}
-          audioOnly={exporter.phase.audioOnly}
+          saved={SAVED[exporter.phase.media]}
           onDone={() => router.back()}
         />
       ) : null}
@@ -137,19 +137,18 @@ function ExportProgress({
 
 function ExportSaved({
   result,
-  audioOnly,
+  saved,
   onDone,
 }: {
   result: ExportVideoResult
-  audioOnly: boolean
+  saved: (typeof SAVED)[keyof typeof SAVED]
   onDone: () => void
 }) {
   const share = () =>
     Sharing.shareAsync(result.fileUri, {
-      ...(audioOnly ? AUDIO_SHARE : VIDEO_SHARE),
-      dialogTitle: audioOnly
-        ? strings.export.shareAudioTitle
-        : strings.export.shareTitle,
+      mimeType: saved.mimeType,
+      UTI: saved.UTI,
+      dialogTitle: saved.shareTitle,
     }).catch((error: unknown) =>
       Alert.alert(
         strings.export.shareFailed,
@@ -169,9 +168,7 @@ function ExportSaved({
           size={44}
           tintColor={Colors.primary}
         />
-        <Text style={styles.status}>
-          {audioOnly ? AUDIO_SAVED : strings.export.saved}
-        </Text>
+        <Text style={styles.status}>{saved.title}</Text>
       </View>
       <View style={styles.actions}>
         <SecondaryButton label={strings.export.share} onPress={share} />
@@ -213,14 +210,23 @@ function ExportFailed({
   )
 }
 
-const VIDEO_SHARE = { mimeType: 'video/mp4', UTI: 'public.mpeg-4' }
-
-const AUDIO_SHARE = { mimeType: 'audio/mp4', UTI: 'public.mpeg-4-audio' }
-
-const AUDIO_SAVED =
-  Platform.OS === 'android'
-    ? strings.export.savedToDownloads
-    : strings.export.audioReady
+const SAVED = {
+  video: {
+    title: strings.export.saved,
+    shareTitle: strings.export.shareTitle,
+    mimeType: 'video/mp4',
+    UTI: 'public.mpeg-4',
+  },
+  audio: {
+    title:
+      Platform.OS === 'android'
+        ? strings.export.savedToDownloads
+        : strings.export.audioReady,
+    shareTitle: strings.export.shareAudioTitle,
+    mimeType: 'audio/mp4',
+    UTI: 'public.mpeg-4-audio',
+  },
+}
 
 const styles = StyleSheet.create({
   sheet: { backgroundColor: Colors.background },

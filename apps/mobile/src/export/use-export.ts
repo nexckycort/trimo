@@ -10,7 +10,7 @@ import {
 export type ExportPhase =
   | { tag: 'Idle' }
   | { tag: 'Exporting'; progress: number }
-  | { tag: 'Saved'; result: ExportVideoResult; audioOnly: boolean }
+  | { tag: 'Saved'; result: ExportVideoResult; media: 'video' | 'audio' }
   | { tag: 'Failed'; message: string }
 
 export const useExport = () => {
@@ -41,7 +41,7 @@ export const useExport = () => {
         (result): ExportPhase => ({
           tag: 'Saved',
           result,
-          audioOnly: settings.audioOnly,
+          media: settings.audioOnly ? 'audio' : 'video',
         }),
         (error: unknown): ExportPhase => failure(error)
       )
