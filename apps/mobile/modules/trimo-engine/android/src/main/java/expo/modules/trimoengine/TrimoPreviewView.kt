@@ -31,6 +31,7 @@ import kotlin.math.roundToInt
 class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   val onTimeUpdate by EventDispatcher()
   val onPlaybackEnded by EventDispatcher()
+  val onError by EventDispatcher()
 
   private val timeUpdate by lazy(LazyThreadSafetyMode.NONE) { onTimeUpdate }
   private val timePayload = HashMap<String, Any>(2)
@@ -108,7 +109,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       Log.e(TAG, "Playback error", error)
       seekInFlight = false
       pendingSeekMs = C.TIME_UNSET
-      if (recoveries++ < MAX_RECOVERIES) handler.post(recover)
+      if (recoveries++ < MAX_RECOVERIES) handler.post(recover) else reportError(error)
     }
   }
 
@@ -311,6 +312,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
         CompositionFactory.build(current, width, height, textLayer = layer)
       } catch (e: Exception) {
         Log.e(TAG, "Composition failed", e)
+        handler.post { if (generation == buildGeneration) reportError(e) }
         return@execute
       }
       handler.post {
@@ -361,6 +363,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     handler.removeCallbacks(seekTimeout)
     seekInFlight = false
     if (pendingSeekMs != C.TIME_UNSET) flushSeek()
+  }
+
+  private fun reportError(error: Exception) {
+    onError(mapOf("message" to (error.message ?: error.toString()), "uris" to emptyList<String>()))
   }
 
   private fun emitTime(positionMs: Long) {

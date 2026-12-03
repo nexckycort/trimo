@@ -100,6 +100,8 @@ export const en = {
     corrupt: 'This project file is damaged and could not be opened.',
     fromNewerVersion:
       'This project was saved by a newer version of Trimo. Update the app to open it.',
+    previewProblem:
+      'Some media could not be loaded and is left out of the preview.',
   },
   timing: {
     speed: 'Speed',

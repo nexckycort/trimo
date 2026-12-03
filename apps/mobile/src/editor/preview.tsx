@@ -1,8 +1,9 @@
 import { type Canvas, toEngineTimeline, type Project } from '@trimo/core'
 import { type ReactNode, type RefObject, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { PreviewView, type PreviewViewRef } from 'trimo-engine'
-import { Colors } from '@/constants/theme'
+import { Colors, Spacing } from '@/constants/theme'
+import { strings } from '@/i18n/strings'
 import { useProxies } from './proxy-store'
 import type { Playback } from './use-playback'
 
@@ -22,18 +23,24 @@ export function Preview({
   const { onTimeUpdate, onEnded } = playback
   const proxyUris = useProxies((state) => state.uris)
   const [adoptedUris, setAdoptedUris] = useState(proxyUris)
+  const [failedTimeline, setFailedTimeline] = useState<string | null>(null)
   if (!isPlaying && adoptedUris !== proxyUris) setAdoptedUris(proxyUris)
+  const timeline = JSON.stringify(toEngineTimeline(project, adoptedUris))
   return (
     <View style={styles.stage}>
       <View style={[styles.frame, { aspectRatio: aspect(project.canvas) }]}>
         <PreviewView
           ref={previewRef}
           style={StyleSheet.absoluteFill}
-          timeline={JSON.stringify(toEngineTimeline(project, adoptedUris))}
+          timeline={timeline}
           onTimeUpdate={(event) => onTimeUpdate(event.nativeEvent.timeUs)}
           onPlaybackEnded={onEnded}
+          onError={() => setFailedTimeline(timeline)}
         />
         {children}
+        {failedTimeline === timeline ? (
+          <Text style={styles.problem}>{strings.editor.previewProblem}</Text>
+        ) : null}
       </View>
     </View>
   )
@@ -53,5 +60,19 @@ const styles = StyleSheet.create({
     maxHeight: '100%',
     height: '100%',
     backgroundColor: '#000',
+  },
+  problem: {
+    position: 'absolute',
+    top: Spacing.sm,
+    left: Spacing.sm,
+    right: Spacing.sm,
+    padding: Spacing.sm,
+    borderRadius: 8,
+    overflow: 'hidden',
+    color: Colors.text,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    fontSize: 13,
+    textAlign: 'center',
+    pointerEvents: 'none',
   },
 })
