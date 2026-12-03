@@ -208,8 +208,6 @@ export const Canvas = Schema.Struct({
 })
 export type Canvas = typeof Canvas.Type
 
-const HexColor = Schema.String.check(Schema.isPattern(/^#[0-9a-f]{6}$/i))
-
 export const Background = Schema.Union([
   Schema.Struct({ kind: Schema.Literal('color'), color: HexColor }),
   Schema.Struct({ kind: Schema.Literal('blur'), amount: Unit }),
