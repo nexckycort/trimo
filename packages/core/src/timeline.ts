@@ -3,6 +3,7 @@ import {
   CLIP_FRAMING,
   type Clip,
   canvasFor,
+  MAX_TRANSITION_US,
   type Project,
 } from './project.ts'
 
@@ -27,11 +28,17 @@ export const sourceTimeUs = (clip: Clip, offsetUs: number) => {
     : clip.inUs + sourceOffsetUs
 }
 
+export const maxTransitionUs = (clip: Clip, next: Clip | undefined) =>
+  next
+    ? Math.min(
+        MAX_TRANSITION_US,
+        Math.floor(Math.min(clipDurationUs(clip), clipDurationUs(next)) / 2)
+      )
+    : 0
+
 export const transitionDurationUs = (clip: Clip, next: Clip | undefined) => {
   if (!clip.transition || !next) return 0
-  const maxUs = Math.floor(
-    Math.min(clipDurationUs(clip), clipDurationUs(next)) / 2
-  )
+  const maxUs = maxTransitionUs(clip, next)
   if (maxUs < MIN_TRANSITION_US) return 0
   return clamp(clip.transition.durationUs, MIN_TRANSITION_US, maxUs)
 }

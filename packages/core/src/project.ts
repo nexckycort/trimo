@@ -18,6 +18,20 @@ const ascendingOffsets = Schema.makeFilter(
     )
 )
 
+const ascendingRange = Schema.makeFilter(
+  (range: { inUs: number; outUs: number }) => range.inUs < range.outUs
+)
+
+const uniqueIds = Schema.makeFilter(
+  (items: readonly { id: string }[]) =>
+    new Set(items.map((item) => item.id)).size === items.length
+)
+
+const keyedById = Schema.makeFilter(
+  (record: Readonly<Record<string, { id: string }>>) =>
+    Object.entries(record).every(([key, value]) => key === value.id)
+)
+
 const Unit = Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 1 }))
 
 export const MediaKind = Schema.Literals(['video', 'image', 'audio'])
@@ -50,7 +64,7 @@ export const ReversedMedia = Schema.Struct({
   assetId: Schema.String,
   inUs: NonNegativeInt,
   outUs: NonNegativeInt,
-})
+}).check(ascendingRange)
 export type ReversedMedia = typeof ReversedMedia.Type
 
 export const Easing = Schema.Literals(['linear', 'easeInOut'])
@@ -90,7 +104,7 @@ export const Cutout = Schema.Struct({
   matteAssetId: Schema.String,
   inUs: NonNegativeInt,
   outUs: NonNegativeInt,
-})
+}).check(ascendingRange)
 export type Cutout = typeof Cutout.Type
 
 export const TransitionKind = Schema.Literals([
@@ -106,9 +120,13 @@ export const TransitionKind = Schema.Literals([
 ])
 export type TransitionKind = typeof TransitionKind.Type
 
+export const MAX_TRANSITION_US = 2_000_000
+
 export const Transition = Schema.Struct({
   kind: TransitionKind,
-  durationUs: NonNegativeInt,
+  durationUs: NonNegativeInt.check(
+    Schema.isLessThanOrEqualTo(MAX_TRANSITION_US)
+  ),
 })
 export type Transition = typeof Transition.Type
 
@@ -133,7 +151,7 @@ export const Clip = Schema.Struct({
   flipY: Schema.Boolean,
   keyframes: Schema.Array(Keyframe).check(ascendingOffsets),
   transition: Schema.optionalKey(Schema.NullOr(Transition)),
-})
+}).check(ascendingRange)
 export type Clip = typeof Clip.Type
 
 export const TextKeyframe = Schema.Struct({
@@ -188,7 +206,11 @@ export const TextOverlay = Schema.Struct({
   shadow: Schema.Boolean,
   animIn: TextAnimation,
   animOut: TextAnimation,
-})
+}).check(
+  Schema.makeFilter(
+    (text: { startUs: number; endUs: number }) => text.startUs < text.endUs
+  )
+)
 export type TextOverlay = typeof TextOverlay.Type
 
 export const AudioClip = Schema.Struct({
@@ -200,7 +222,7 @@ export const AudioClip = Schema.Struct({
   volume: Unit,
   fadeInUs: NonNegativeInt,
   fadeOutUs: NonNegativeInt,
-})
+}).check(ascendingRange)
 export type AudioClip = typeof AudioClip.Type
 
 export const Overlay = Schema.Struct({
@@ -218,7 +240,7 @@ export const Overlay = Schema.Struct({
   blend: Schema.optionalKey(BlendMode),
   cutout: Schema.optionalKey(Schema.NullOr(Cutout)),
   cutoutFeather: Schema.optionalKey(Unit),
-})
+}).check(ascendingRange)
 export type Overlay = typeof Overlay.Type
 
 export const Marker = Schema.Struct({
@@ -252,12 +274,12 @@ export const Project = Schema.Struct({
   updatedAt: Schema.Number,
   canvas: Canvas,
   background: Background,
-  assets: Schema.Record(Schema.String, Asset),
-  clips: Schema.Array(Clip),
-  texts: Schema.Array(TextOverlay),
-  audioClips: Schema.Array(AudioClip),
-  overlays: Schema.Array(Overlay),
-  markers: Schema.Array(Marker),
+  assets: Schema.Record(Schema.String, Asset).check(keyedById),
+  clips: Schema.Array(Clip).check(uniqueIds),
+  texts: Schema.Array(TextOverlay).check(uniqueIds),
+  audioClips: Schema.Array(AudioClip).check(uniqueIds),
+  overlays: Schema.Array(Overlay).check(uniqueIds),
+  markers: Schema.Array(Marker).check(uniqueIds),
   luts: Schema.optionalKey(Schema.Record(Schema.String, Lut)),
 })
 export type Project = typeof Project.Type

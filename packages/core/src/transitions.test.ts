@@ -6,6 +6,7 @@ import {
 } from './clip-timing.ts'
 import { toEngineTimeline } from './engine.ts'
 import { imageAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
+import { MAX_TRANSITION_US } from './project.ts'
 import {
   clipAtTime,
   deleteClip,
@@ -20,7 +21,6 @@ import {
   canTransition,
   DEFAULT_TRANSITION_US,
   effectiveTransitionUs,
-  MAX_TRANSITION_US,
   setTransition,
   setTransitionForAll,
 } from './transitions.ts'
