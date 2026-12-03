@@ -3,6 +3,7 @@ import {
   insertClips,
   projectDurationUs,
   splitClip,
+  trimClip,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
@@ -145,6 +146,9 @@ export function EditorScreen() {
         playback={playback}
         selectedClipId={editor.selectedClipId}
         onSelect={editor.select}
+        onTrim={(clipId, edge, deltaUs) =>
+          editor.edit((current) => trimClip(current, clipId, edge, deltaUs))
+        }
       />
 
       <EditorToolbar>
