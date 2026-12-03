@@ -35,4 +35,16 @@ describe('toEngineTimeline', () => {
   test('an empty project has no duration', () => {
     expect(toEngineTimeline(projectWith()).durationUs).toBe(0)
   })
+
+  test('plays proxies when they exist', () => {
+    const timeline = toEngineTimeline(
+      projectWith(videoAsset('a', 1_000_000), videoAsset('b', 1_000_000)),
+      { a: 'file:///proxies/a.mp4' }
+    )
+
+    expect(timeline.segments.map((segment) => segment.uri)).toEqual([
+      'file:///proxies/a.mp4',
+      'file:///media/b.mp4',
+    ])
+  })
 })
