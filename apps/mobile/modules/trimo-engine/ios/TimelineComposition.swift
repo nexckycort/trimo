@@ -25,6 +25,8 @@ struct TimelineSegment: Decodable, Equatable {
   let fadeInUs: Double
   let fadeOutUs: Double
   let speed: Double
+  let adjust: TimelineAdjust
+  let lut: TimelineLut?
 }
 
 struct TimelineText: Decodable, Equatable {
@@ -70,6 +72,7 @@ struct VideoPlacement {
   let preferredTransform: CGAffineTransform
   let filter: String?
   var still: CIImage? = nil
+  let look: Look
 }
 
 struct BuiltTimeline {
@@ -107,7 +110,8 @@ struct BuiltTimeline {
           into: renderSize
         ),
         filter: VideoFilters.make(placement.filter),
-        still: placement.still
+        still: placement.still,
+        look: placement.look.filter(in: CGRect(origin: .zero, size: renderSize))
       )
     }
     let boundaries: [CMTime] = [.zero, duration] + placements.map(\.time)
@@ -238,7 +242,8 @@ final class TimelineCompositionBuilder {
             naturalSize: image.extent.size,
             preferredTransform: .identity,
             filter: segment.filter,
-            still: image
+            still: image,
+            look: await Self.look(of: segment)
           ))
         }
 
@@ -266,7 +271,8 @@ final class TimelineCompositionBuilder {
           time: start,
           naturalSize: naturalSize,
           preferredTransform: preferredTransform,
-          filter: segment.filter
+          filter: segment.filter,
+          look: await Self.look(of: segment)
         ))
 
         if let sourceAudio = try await asset.loadTracks(withMediaType: .audio).first {
@@ -320,6 +326,10 @@ final class TimelineCompositionBuilder {
     )
     assets[uri] = asset
     return asset
+  }
+
+  private nonisolated static func look(of segment: TimelineSegment) async -> Look {
+    Look(adjust: segment.adjust, lut: segment.lut.flatMap(LookAssets.lut), chroma: nil, mask: nil)
   }
 
   static func pad(_ track: AVMutableCompositionTrack, to time: CMTime) {

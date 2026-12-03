@@ -1,0 +1,234 @@
+package expo.modules.trimoengine
+
+import android.content.Context
+import android.graphics.Color
+import android.opengl.GLES20
+import androidx.annotation.OptIn
+import androidx.media3.common.Effect
+import androidx.media3.common.VideoFrameProcessingException
+import androidx.media3.common.util.GlProgram
+import androidx.media3.common.util.GlUtil
+import androidx.media3.common.util.Size
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.BaseGlShaderProgram
+import androidx.media3.effect.GlEffect
+import androidx.media3.effect.GlShaderProgram
+import androidx.media3.effect.RgbMatrix
+
+@OptIn(UnstableApi::class)
+object LookEffects {
+  // Colour-only looks stay an RgbMatrix so Media3 folds them into the pass that already draws the frame.
+  fun forItem(look: EngineLook): List<Effect> = when {
+    look.needsShader -> listOf(LookEffect(look))
+    look.adjust.isColorNeutral -> emptyList()
+    else -> listOf(LookMatrix(look.adjust.colorMatrix()))
+  }
+}
+
+@OptIn(UnstableApi::class)
+private class LookMatrix(private val matrix: FloatArray) : RgbMatrix {
+  override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray = matrix
+}
+
+@OptIn(UnstableApi::class)
+private class LookEffect(private val look: EngineLook) : GlEffect {
+  override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
+    LookShaderProgram(look, useHdr)
+}
+
+@OptIn(UnstableApi::class)
+private inline fun <T> gl(block: () -> T): T =
+  try {
+    block()
+  } catch (error: GlUtil.GlException) {
+    throw VideoFrameProcessingException(error)
+  }
+
+@OptIn(UnstableApi::class)
+private class LookShaderProgram(private val look: EngineLook, useHdr: Boolean) :
+  BaseGlShaderProgram(useHdr, 1) {
+  private val lut = look.lut?.let { CubeLuts.bitmap(it.uri) }
+  private val lutTexture = lut?.let { gl { GlUtil.createTexture(it) } } ?: 0
+  private val program = gl { GlProgram(VERTEX, defines(useHdr) + FRAGMENT) }
+
+  init {
+    program.setBufferAttribute(
+      "aFramePosition",
+      GlUtil.getNormalizedCoordinateBounds(),
+      GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE,
+    )
+    program.setFloatsUniform("uColorMatrix", look.adjust.colorMatrix())
+    if (lut != null) {
+      program.setFloatUniform("uLutSize", lut.width.toFloat())
+      program.setFloatUniform("uLutIntensity", look.lut?.intensity ?: 1f)
+    }
+    if (look.adjust.vignette != 0f) program.setFloatUniform("uVignette", look.adjust.vignette)
+    look.chroma?.let { chroma ->
+      val red = Color.red(chroma.color) / 255f
+      val green = Color.green(chroma.color) / 255f
+      val blue = Color.blue(chroma.color) / 255f
+      program.setFloatsUniform(
+        "uChroma",
+        floatArrayOf(
+          -0.100644f * red - 0.338572f * green + 0.439216f * blue + 0.5f,
+          0.439216f * red - 0.398942f * green - 0.040274f * blue + 0.5f,
+          chroma.similarity,
+          chroma.smoothness,
+        ),
+      )
+      program.setFloatUniform("uSpill", chroma.spill)
+    }
+    look.mask?.let { mask ->
+      program.setFloatsUniform(
+        "uMask",
+        floatArrayOf(mask.shape.code.toFloat(), mask.feather, if (mask.invert) 1f else 0f),
+      )
+    }
+  }
+
+  override fun configure(inputWidth: Int, inputHeight: Int): Size {
+    if (look.adjust.vignette != 0f || look.mask != null) {
+      program.setFloatsUniform("uSize", floatArrayOf(inputWidth.toFloat(), inputHeight.toFloat()))
+    }
+    return Size(inputWidth, inputHeight)
+  }
+
+  override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+    gl {
+      program.use()
+      program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
+      if (lutTexture != 0) program.setSamplerTexIdUniform("uLut", lutTexture, 1)
+      program.bindAttributesAndUniforms()
+      GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+    }
+  }
+
+  override fun release() {
+    super.release()
+    gl {
+      program.delete()
+      if (lutTexture != 0) GlUtil.deleteTexture(lutTexture)
+    }
+  }
+
+  private fun defines(useHdr: Boolean) = buildString {
+    append("#version 100\n")
+    if (useHdr) append("#define HDR\n")
+    if (lut != null) append("#define LUT\n")
+    if (look.chroma != null) append("#define CHROMA\n")
+    if (look.adjust.vignette != 0f) append("#define VIGNETTE\n")
+    if (look.mask != null) append("#define MASK\n")
+  }
+
+  private companion object {
+    const val VERTEX = """#version 100
+attribute vec4 aFramePosition;
+varying vec2 vTexSamplingCoord;
+void main() {
+  gl_Position = aFramePosition;
+  vTexSamplingCoord = aFramePosition.xy * 0.5 + 0.5;
+}
+"""
+
+    // The shapes mirror LookMasks.swift so both platforms cut the same outline.
+    const val FRAGMENT = """
+precision highp float;
+uniform sampler2D uTexSampler;
+uniform mat4 uColorMatrix;
+varying vec2 vTexSamplingCoord;
+#ifdef LUT
+uniform sampler2D uLut;
+uniform float uLutSize;
+uniform float uLutIntensity;
+vec3 lookup(vec3 color) {
+  float red = color.r * (uLutSize - 1.0);
+  float redLow = clamp(floor(red), 0.0, uLutSize - 2.0);
+  float lowerY = (0.5 + redLow * uLutSize + color.g * (uLutSize - 1.0)) / (uLutSize * uLutSize);
+  float upperY = lowerY + 1.0 / uLutSize;
+  float x = (0.5 + color.b * (uLutSize - 1.0)) / uLutSize;
+  vec3 lower = texture2D(uLut, vec2(x, lowerY)).rgb;
+  vec3 upper = texture2D(uLut, vec2(x, upperY)).rgb;
+  return mix(lower, upper, red - redLow);
+}
+#endif
+#ifdef CHROMA
+uniform vec4 uChroma;
+uniform float uSpill;
+#endif
+#if defined(VIGNETTE) || defined(MASK)
+uniform vec2 uSize;
+#endif
+#ifdef VIGNETTE
+uniform float uVignette;
+#endif
+#ifdef MASK
+uniform vec3 uMask;
+float dot2(vec2 v) { return dot(v, v); }
+float heart(vec2 q) {
+  vec2 p = q * 1.25 + vec2(0.0, 0.6);
+  p.x = abs(p.x);
+  if (p.y + p.x > 1.0) return (sqrt(dot2(p - vec2(0.25, 0.75))) - 0.353553) / 1.25;
+  return sqrt(min(dot2(p - vec2(0.0, 1.0)), dot2(p - 0.5 * max(p.x + p.y, 0.0)))) * sign(p.x - p.y) / 1.25;
+}
+float star(vec2 q) {
+  vec2 k1 = vec2(0.809017, -0.587785);
+  vec2 k2 = vec2(-0.809017, -0.587785);
+  vec2 p = vec2(abs(q.x), q.y);
+  p -= 2.0 * max(dot(k1, p), 0.0) * k1;
+  p -= 2.0 * max(dot(k2, p), 0.0) * k2;
+  p.x = abs(p.x);
+  p.y -= 0.5;
+  vec2 ba = 0.45 * vec2(-k1.y, k1.x) - vec2(0.0, 1.0);
+  float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, 0.5);
+  return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y);
+}
+float shapeDistance(vec2 q, vec2 halfExtent) {
+  if (uMask.x < 1.5) return length(q) - 0.5;
+  if (uMask.x < 2.5) {
+    vec2 d = abs(q) - halfExtent * 0.8;
+    return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+  }
+  if (uMask.x < 3.5) return heart(q);
+  return star(q);
+}
+#endif
+void main() {
+  vec4 color = texture2D(uTexSampler, vTexSamplingCoord);
+  vec3 rgb = color.rgb;
+  float alpha = color.a;
+#ifdef HDR
+  rgb = pow(clamp(rgb, 0.0, 1.0), vec3(1.0 / 2.2));
+#endif
+#ifdef CHROMA
+  vec2 cbcr = vec2(
+    dot(rgb, vec3(-0.100644, -0.338572, 0.439216)) + 0.5,
+    dot(rgb, vec3(0.439216, -0.398942, -0.040274)) + 0.5);
+  float base = distance(uChroma.xy, cbcr) - uChroma.z;
+  alpha *= pow(clamp(base / max(uChroma.w, 0.0001), 0.0, 1.0), 1.5);
+  float spill = pow(clamp(base / max(uSpill, 0.0001), 0.0, 1.0), 1.5);
+  rgb = mix(vec3(dot(rgb, vec3(0.2126, 0.7152, 0.0722))), rgb, spill);
+#endif
+  rgb = clamp((uColorMatrix * vec4(rgb, 1.0)).rgb, 0.0, 1.0);
+#ifdef LUT
+  rgb = mix(rgb, lookup(rgb), uLutIntensity);
+#endif
+#ifdef VIGNETTE
+  vec2 fromCenter = (vTexSamplingCoord - 0.5) * uSize;
+  float ramp = clamp((length(fromCenter) / (0.5 * length(uSize)) - 0.4) / 0.6, 0.0, 1.0);
+  rgb = uVignette > 0.0 ? rgb * (1.0 - uVignette * ramp) : rgb + (1.0 - rgb) * (-uVignette * ramp);
+#endif
+#ifdef MASK
+  float side = min(uSize.x, uSize.y);
+  vec2 q = (vTexSamplingCoord - 0.5) * uSize / side;
+  float edge = max(uMask.y * 0.25, 1.0 / side);
+  float inside = 1.0 - smoothstep(-edge, edge, shapeDistance(q, 0.5 * uSize / side));
+  alpha *= uMask.z > 0.5 ? 1.0 - inside : inside;
+#endif
+#ifdef HDR
+  rgb = pow(rgb, vec3(2.2));
+#endif
+  gl_FragColor = vec4(rgb, alpha);
+}
+"""
+  }
+}

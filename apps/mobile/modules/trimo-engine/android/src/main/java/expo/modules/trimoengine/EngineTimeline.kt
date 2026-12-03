@@ -20,6 +20,7 @@ data class EngineSegment(
   val fadeInUs: Long,
   val fadeOutUs: Long,
   val speed: Float,
+  val look: EngineLook,
 ) {
   val durationUs: Long get() = ((outUs - inUs) / speed.toDouble()).roundToLong()
 }
@@ -80,6 +81,7 @@ data class EngineOverlay(
   val transform: EngineTransform,
   val keyframes: Keyframes,
   val volume: Float,
+  val look: EngineLook,
 ) {
   val durationUs: Long get() = outUs - inUs
   val endUs: Long get() = startUs + durationUs
@@ -117,6 +119,7 @@ data class EngineTimeline(
           fadeInUs = s.optDouble("fadeInUs", 0.0).toLong(),
           fadeOutUs = s.optDouble("fadeOutUs", 0.0).toLong(),
           speed = s.optDouble("speed", 1.0).toFloat().coerceIn(0.1f, 10f),
+          look = EngineLook.parse(s),
         )
       }.filter { it.durationUs > 0 }
       val texts = root.getJSONArray("texts").objects().map { t ->
@@ -162,6 +165,7 @@ data class EngineTimeline(
           transform = EngineTransform.of(o.getJSONObject("transform").transformValues()),
           keyframes = Keyframes.parse(o.getJSONArray("keyframes")) { it.getJSONObject("transform").transformValues() },
           volume = o.getDouble("volume").toFloat(),
+          look = EngineLook.parse(o),
         )
       }.filter { it.durationUs > 0 }
       return EngineTimeline(

@@ -21,6 +21,10 @@ struct TimelineOverlay: Decodable, Equatable {
   let transform: TimelineTransform
   let keyframes: [TimelineKeyframe]
   let volume: Double
+  let adjust: TimelineAdjust
+  let chroma: TimelineChroma?
+  let mask: TimelineMask?
+  let blend: String
 }
 
 enum OverlayContent {
@@ -35,6 +39,8 @@ struct OverlaySource {
   let startUs: Double
   let transform: TimelineTransform
   let keyframes: Keyframes
+  let look: Look
+  let blend: String
 
   func layer(in canvas: CGSize) -> OverlayLayer {
     OverlayLayer(source: self, canvas: canvas)
@@ -45,6 +51,15 @@ struct OverlayLayer {
   let source: OverlaySource
   let canvas: CGSize
   let opacity = CIFilter.colorMatrix()
+  private let look: LookFilter?
+  private let blend: CIFilter?
+
+  init(source: OverlaySource, canvas: CGSize) {
+    self.source = source
+    self.canvas = canvas
+    look = source.look.filter(in: CGRect(origin: .zero, size: source.size))
+    blend = Self.blendFilter(source.blend)
+  }
 
   var timeRange: CMTimeRange { source.timeRange }
 
@@ -61,13 +76,45 @@ struct OverlayLayer {
     switch source.content {
     case let .video(trackID, upright):
       guard let frame = frames(trackID) else { return nil }
-      placed = CIImage(cvPixelBuffer: frame).transformed(by: upright.concatenating(placement(values)))
+      placed = looked(CIImage(cvPixelBuffer: frame).transformed(by: upright)).transformed(by: placement(values))
     case let .still(image):
-      placed = image.transformed(by: placement(values))
+      placed = looked(image).transformed(by: placement(values))
     }
     guard values[4] < 1 else { return placed }
     opacity.aVector = CIVector(x: 0, y: 0, z: 0, w: CGFloat(max(values[4], 0)))
     return placed.filtered(by: opacity)
+  }
+
+  func composite(_ top: CIImage, over base: CIImage) -> CIImage {
+    guard let blend else { return top.composited(over: base) }
+    blend.setValue(top, forKey: kCIInputImageKey)
+    blend.setValue(base, forKey: kCIInputBackgroundImageKey)
+    defer {
+      blend.setValue(nil, forKey: kCIInputImageKey)
+      blend.setValue(nil, forKey: kCIInputBackgroundImageKey)
+    }
+    return blend.outputImage ?? top.composited(over: base)
+  }
+
+  private func looked(_ image: CIImage) -> CIImage {
+    look?.apply(to: image) ?? image
+  }
+
+  private static func blendFilter(_ mode: String) -> CIFilter? {
+    switch mode {
+    case "multiply":
+      return CIFilter.multiplyBlendMode()
+    case "screen":
+      return CIFilter.screenBlendMode()
+    case "overlay":
+      return CIFilter.overlayBlendMode()
+    case "lighten":
+      return CIFilter.lightenBlendMode()
+    case "darken":
+      return CIFilter.darkenBlendMode()
+    default:
+      return nil
+    }
   }
 
   // Core Image is y-up, so a clockwise rotation on screen is a negative angle here.
@@ -111,7 +158,9 @@ extension TimelineCompositionBuilder {
           timeRange: CMTimeRange(start: start, duration: duration),
           startUs: overlay.startUs,
           transform: overlay.transform,
-          keyframes: overlay.animation
+          keyframes: overlay.animation,
+          look: await Self.look(of: overlay, size: image.extent.size),
+          blend: overlay.blend
         ))
       case .video:
         guard let placed = try await addVideo(overlay, start: start, duration: duration, to: composition) else { continue }
@@ -156,7 +205,9 @@ extension TimelineCompositionBuilder {
       timeRange: CMTimeRange(start: placedStart, duration: range.duration),
       startUs: overlay.startUs,
       transform: overlay.transform,
-      keyframes: overlay.animation
+      keyframes: overlay.animation,
+      look: await Self.look(of: overlay, size: oriented.size),
+      blend: overlay.blend
     )
     let audio = try await addAudio(of: asset, range: range, at: placedStart, volume: overlay.volume, to: composition)
     return (source, audio)
@@ -191,6 +242,15 @@ extension TimelineCompositionBuilder {
     let image = CIImage(cgImage: decoded)
     stills[uri] = image
     return image
+  }
+
+  private nonisolated static func look(of overlay: TimelineOverlay, size: CGSize) async -> Look {
+    Look(
+      adjust: overlay.adjust,
+      lut: nil,
+      chroma: overlay.chroma.flatMap(LookAssets.chroma),
+      mask: overlay.mask.flatMap { LookAssets.mask($0, size: size) }
+    )
   }
 
   private nonisolated static func thumbnail(at url: URL, maxPixelSize: CGFloat) async -> CGImage? {

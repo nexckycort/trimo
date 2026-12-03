@@ -81,15 +81,16 @@ object OverlayLayers {
       base.height,
       Presentation.LAYOUT_STRETCH_TO_FIT,
     )
+    val videoEffects = listOf(presentation) + LookEffects.forItem(overlay.look)
     if (overlay.isImage) {
-      return CompositionFactory.still(overlay.uri, overlay.durationUs, fps, Effects(emptyList(), listOf(presentation)))
+      return CompositionFactory.still(overlay.uri, overlay.durationUs, fps, Effects(emptyList(), videoEffects))
     }
     return CompositionFactory.clippedVideo(
       overlay.uri,
       overlay.inUs,
       overlay.outUs,
       overlay.sourceDurationUs,
-      Effects(AudioMix.gain(overlay.volume), listOf(presentation)),
+      Effects(AudioMix.gain(overlay.volume), videoEffects),
     )
   }
 
