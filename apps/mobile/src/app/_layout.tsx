@@ -8,6 +8,13 @@ const theme = {
   colors: { ...DarkTheme.colors, background: Colors.background },
 }
 
+const SHEET = {
+  presentation: 'formSheet',
+  sheetAllowedDetents: 'fitToContents',
+  sheetGrabberVisible: true,
+  contentStyle: { backgroundColor: Colors.background },
+} as const
+
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -19,15 +26,8 @@ export default function RootLayout() {
             name='editor/[id]'
             options={{ gestureEnabled: false, animation: 'fade' }}
           />
-          <Stack.Screen
-            name='editor/export'
-            options={{
-              presentation: 'formSheet',
-              sheetAllowedDetents: 'fitToContents',
-              sheetGrabberVisible: true,
-              contentStyle: { backgroundColor: Colors.background },
-            }}
-          />
+          <Stack.Screen name='editor/export' options={SHEET} />
+          <Stack.Screen name='about' options={SHEET} />
         </Stack>
       </ThemeProvider>
     </GestureHandlerRootView>
