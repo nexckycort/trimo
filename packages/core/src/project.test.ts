@@ -65,6 +65,10 @@ describe('project files', () => {
     expect(decoded.project.audioClips).toEqual([])
     expect(decoded.project.overlays).toEqual([])
     expect(decoded.project.markers).toEqual([])
+    expect(decoded.project.background).toEqual({
+      kind: 'color',
+      color: '#000000',
+    })
     expect(decoded.project.clips).toEqual([
       {
         id: 'c1',
@@ -77,6 +81,11 @@ describe('project files', () => {
         fadeOutUs: 0,
         speed: 1,
         reversed: null,
+        transform: { x: 0.5, y: 0.5, scale: 1, rotation: 0, opacity: 1 },
+        crop: { left: 0, top: 0, right: 0, bottom: 0 },
+        flipX: false,
+        flipY: false,
+        keyframes: [],
       },
       {
         id: 'c3',
@@ -89,6 +98,11 @@ describe('project files', () => {
         fadeOutUs: 0,
         speed: 1,
         reversed: null,
+        transform: { x: 0.5, y: 0.5, scale: 1, rotation: 0, opacity: 1 },
+        crop: { left: 0, top: 0, right: 0, bottom: 0 },
+        flipX: false,
+        flipY: false,
+        keyframes: [],
       },
       {
         id: 'c2',
@@ -101,6 +115,11 @@ describe('project files', () => {
         fadeOutUs: 0,
         speed: 1,
         reversed: null,
+        transform: { x: 0.5, y: 0.5, scale: 1, rotation: 0, opacity: 1 },
+        crop: { left: 0, top: 0, right: 0, bottom: 0 },
+        flipX: false,
+        flipY: false,
+        keyframes: [],
       },
     ])
   })

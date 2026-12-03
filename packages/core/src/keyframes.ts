@@ -6,6 +6,7 @@ import {
 } from './overlays.ts'
 import type {
   Easing,
+  Keyframe,
   Overlay,
   Project,
   TextKeyframe,
@@ -13,11 +14,15 @@ import type {
   Transform,
 } from './project.ts'
 import { MAX_TEXT_SIZE, MIN_TEXT_SIZE, updateText } from './text.ts'
-import { clamp } from './timeline.ts'
+import { clamp, layoutClips, type PlacedClip } from './timeline.ts'
 
 export const KEYFRAME_SNAP_US = 50_000
 
-export type KeyframeTarget = { kind: 'overlay' | 'text'; id: string }
+export type KeyframeTarget = { kind: 'overlay' | 'text' | 'clip'; id: string }
+
+type Animated = { transform: Transform; keyframes: readonly Keyframe[] }
+
+type AnimatedSpan = Animated & { startUs: number; endUs: number }
 
 export type TextPlacement = Pick<TextOverlay, 'x' | 'y' | 'size'>
 
@@ -48,9 +53,14 @@ export const keyframeSpan = <K extends Timed>(
 export const evaluateTransform = (
   overlay: Overlay,
   timeUs: number
+): Transform => transformAtOffset(overlay, timeUs - overlay.startUs)
+
+export const transformAtOffset = (
+  item: Animated,
+  offsetUs: number
 ): Transform => {
-  if (overlay.keyframes.length === 0) return overlay.transform
-  const span = keyframeSpan(overlay.keyframes, timeUs - overlay.startUs)
+  if (item.keyframes.length === 0) return item.transform
+  const span = keyframeSpan(item.keyframes, offsetUs)
   const from = span.from.transform
   const to = span.to.transform
   return {
@@ -96,16 +106,15 @@ export const addKeyframe = (
   target: KeyframeTarget,
   timeUs: number
 ): Project => {
-  if (target.kind === 'overlay')
-    return updateOverlay(project, target.id, (overlay) => {
-      if (!isInside(overlay.startUs, overlayEndUs(overlay), timeUs))
-        return overlay
-      if (keyframeAt(overlay, timeUs)) return overlay
+  if (target.kind !== 'text')
+    return updateAnimated(project, target, (item) => {
+      if (!isInside(item.startUs, item.endUs, timeUs)) return item
+      if (keyframeAt(item, timeUs)) return item
       return {
-        ...overlay,
-        keyframes: upsert(overlay.keyframes, {
-          offsetUs: Math.round(timeUs - overlay.startUs),
-          transform: evaluateTransform(overlay, timeUs),
+        ...item,
+        keyframes: upsert(item.keyframes, {
+          offsetUs: Math.round(timeUs - item.startUs),
+          transform: transformAtOffset(item, timeUs - item.startUs),
           easing: 'linear',
         }),
       }
@@ -129,17 +138,15 @@ export const removeKeyframe = (
   target: KeyframeTarget,
   timeUs: number
 ): Project => {
-  if (target.kind === 'overlay')
-    return updateOverlay(project, target.id, (overlay) => {
-      const removed = keyframeAt(overlay, timeUs)
-      if (!removed) return overlay
+  if (target.kind !== 'text')
+    return updateAnimated(project, target, (item) => {
+      const removed = keyframeAt(item, timeUs)
+      if (!removed) return item
       return {
-        ...overlay,
+        ...item,
         transform:
-          overlay.keyframes.length === 1
-            ? removed.transform
-            : overlay.transform,
-        keyframes: overlay.keyframes.filter((keyframe) => keyframe !== removed),
+          item.keyframes.length === 1 ? removed.transform : item.transform,
+        keyframes: item.keyframes.filter((keyframe) => keyframe !== removed),
       }
     })
   return updateText(project, target.id, (text) => {
@@ -168,10 +175,10 @@ export const setKeyframeEasing = (
           keyframe === found ? { ...keyframe, easing } : keyframe
         )
       : keyframes
-  if (target.kind === 'overlay')
-    return updateOverlay(project, target.id, (overlay) => ({
-      ...overlay,
-      keyframes: withEasing(overlay.keyframes, keyframeAt(overlay, timeUs)),
+  if (target.kind !== 'text')
+    return updateAnimated(project, target, (item) => ({
+      ...item,
+      keyframes: withEasing(item.keyframes, keyframeAt(item, timeUs)),
     }))
   return updateText(project, target.id, (text) => ({
     ...text,
@@ -185,23 +192,78 @@ export const setTransformAt = (
   timeUs: number,
   patch: Partial<Transform>
 ): Project =>
-  updateOverlay(project, overlayId, (overlay) => {
-    if (overlay.keyframes.length === 0)
-      return { ...overlay, transform: patchTransform(overlay.transform, patch) }
-    const atUs = clamp(timeUs, overlay.startUs, overlayEndUs(overlay))
-    const existing = keyframeAt(overlay, atUs)
-    const base = existing?.transform ?? evaluateTransform(overlay, atUs)
-    const transform = patchTransform(base, patch)
-    if (transform === base) return overlay
-    return {
+  updateAnimated(project, { kind: 'overlay', id: overlayId }, (item) =>
+    withTransformAt(item, timeUs, patch)
+  )
+
+export const setClipTransformAt = (
+  project: Project,
+  clipId: string,
+  timeUs: number,
+  patch: Partial<Transform>
+): Project =>
+  updateAnimated(project, { kind: 'clip', id: clipId }, (item) =>
+    withTransformAt(item, timeUs, patch)
+  )
+
+const withTransformAt = <T extends AnimatedSpan>(
+  item: T,
+  timeUs: number,
+  patch: Partial<Transform>
+): T => {
+  if (item.keyframes.length === 0)
+    return { ...item, transform: patchTransform(item.transform, patch) }
+  const atUs = clamp(timeUs, item.startUs, item.endUs)
+  const existing = keyframeAt(item, atUs)
+  const base =
+    existing?.transform ?? transformAtOffset(item, atUs - item.startUs)
+  const transform = patchTransform(base, patch)
+  if (transform === base) return item
+  return {
+    ...item,
+    keyframes: upsert(item.keyframes, {
+      offsetUs: existing?.offsetUs ?? Math.round(atUs - item.startUs),
+      transform,
+      easing: existing?.easing ?? 'linear',
+    }),
+  }
+}
+
+const updateAnimated = (
+  project: Project,
+  target: KeyframeTarget,
+  change: (item: AnimatedSpan) => AnimatedSpan
+): Project => {
+  if (target.kind === 'overlay')
+    return updateOverlay(project, target.id, (overlay) => ({
       ...overlay,
-      keyframes: upsert(overlay.keyframes, {
-        offsetUs: existing?.offsetUs ?? Math.round(atUs - overlay.startUs),
-        transform,
-        easing: existing?.easing ?? 'linear',
-      }),
-    }
-  })
+      ...animation(change({ ...overlay, endUs: overlayEndUs(overlay) })),
+    }))
+  const placed = layoutClips(project.clips).find(
+    (clip) => clip.id === target.id
+  )
+  if (!placed) return project
+  const next = change(placed)
+  if (
+    next.transform === placed.transform &&
+    next.keyframes === placed.keyframes
+  )
+    return project
+  return {
+    ...project,
+    clips: project.clips.map((clip) =>
+      clip.id === target.id ? { ...clip, ...animation(next) } : clip
+    ),
+  }
+}
+
+const animation = (item: Animated): Animated => ({
+  transform: item.transform,
+  keyframes: item.keyframes,
+})
+
+export const clipTransformAt = (clip: PlacedClip, timeUs: number) =>
+  transformAtOffset(clip, timeUs - clip.startUs)
 
 export const setTextPlacementAt = (
   project: Project,
