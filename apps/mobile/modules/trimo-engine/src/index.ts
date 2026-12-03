@@ -20,6 +20,7 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
     maxSize: number
   ): Promise<string[]>
   createProxy(uri: string, assetId: string): Promise<string>
+  probeAudio(uri: string): Promise<number>
   exportVideo(
     timeline: string,
     options: ExportVideoOptions
