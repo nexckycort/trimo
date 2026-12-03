@@ -84,18 +84,25 @@ class ReverseGenerator(
 
   private fun encodeIntra(job: ReverseJob) {
     val source = Uri.parse(job.uri)
+    thread(name = "TrimoReverseProbe") {
+      val shortSide = runCatching { MediaSize.scaledShortSide(context, source, MAX_LONG_SIDE) }.getOrNull()
+      handler.post { if (current === job) encodeIntra(job, source, shortSide) }
+    }
+  }
+
+  private fun encodeIntra(job: ReverseJob, source: Uri, shortSide: Int?) {
     val clipping = MediaItem.ClippingConfiguration.Builder()
       .setStartPositionUs(job.inUs)
       .setEndPositionUs(job.outUs)
       .build()
-    val presentation = MediaSize.scaledShortSide(context, source, MAX_LONG_SIDE)
-      ?.let { Presentation.createForShortSide(it) }
+    val presentation = shortSide?.let { Presentation.createForShortSide(it) }
     val item = EditedMediaItem.Builder(MediaItem.Builder().setUri(source).setClippingConfiguration(clipping).build())
       .setRemoveAudio(true)
       .setEffects(Effects(emptyList(), listOfNotNull(presentation)))
       .build()
     val settings = VideoEncoderSettings.Builder()
       .setBitrate(INTRA_BITRATE)
+      .setMaxBFrames(0)
       .setiFrameIntervalSeconds(0f)
       .build()
     start(job, Stage.INTRA, item, job.intra, settings)
@@ -118,6 +125,7 @@ class ReverseGenerator(
     val item = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(job.reversed))).build()
     val settings = VideoEncoderSettings.Builder()
       .setBitrate(FINAL_BITRATE)
+      .setMaxBFrames(0)
       .setiFrameIntervalSeconds(KEY_FRAME_SECONDS)
       .build()
     start(job, Stage.FINAL, item, job.temp, settings)

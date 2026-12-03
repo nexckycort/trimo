@@ -6,7 +6,9 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
+import android.util.Log
 import android.view.WindowManager
 import androidx.annotation.OptIn
 import androidx.media3.common.MimeTypes
@@ -43,7 +45,8 @@ class TimelineExporter(
   private val activity: () -> Activity?,
   private val onProgress: (progress: Double) -> Unit,
 ) {
-  private val handler = Handler(Looper.getMainLooper())
+  private val main = Handler(Looper.getMainLooper())
+  private val handler = Handler(HandlerThread("TrimoExport").apply { start() }.looper)
   private val dir = File(context.cacheDir, "exports")
   private val progressHolder = ProgressHolder()
   private var current: ExportJob? = null
@@ -61,6 +64,13 @@ class TimelineExporter(
   }
 
   fun export(timelineJson: String, options: ExportOptions, permissions: Permissions?, promise: Promise) {
+    handler.post {
+      runCatching { prepare(timelineJson, options, permissions, promise) }
+        .onFailure { promise.reject("ERR_EXPORT", it.message, it) }
+    }
+  }
+
+  private fun prepare(timelineJson: String, options: ExportOptions, permissions: Permissions?, promise: Promise) {
     if (current != null) return promise.reject("ERR_EXPORT_BUSY", "An export is already running", null)
     val timeline = EngineTimeline.parse(timelineJson)
     require(options.width > 0 && options.height > 0) { "Invalid export size ${options.width}x${options.height}" }
@@ -83,14 +93,16 @@ class TimelineExporter(
   }
 
   fun cancel() {
-    val job = finish() ?: return
-    job.transformer.cancel()
-    job.output.delete()
-    job.promise.reject("ERR_EXPORT_CANCELLED", "The export was cancelled", null)
+    handler.post {
+      val job = finish() ?: return@post
+      job.promise.reject("ERR_EXPORT_CANCELLED", "The export was cancelled", null)
+      runCatching { job.transformer.cancel() }.onFailure { Log.w(TAG, "Cancel failed", it) }
+      job.output.delete()
+    }
   }
 
   fun release() {
-    handler.post { cancel() }
+    cancel()
   }
 
   private fun start(composition: Composition, options: ExportOptions, promise: Promise) {
@@ -158,11 +170,13 @@ class TimelineExporter(
   }
 
   private fun setKeepScreenOn(enabled: Boolean) {
-    val window = activity()?.window ?: return
-    if (enabled) {
-      window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    } else {
-      window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    main.post {
+      val window = activity()?.window ?: return@post
+      if (enabled) {
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+      } else {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+      }
     }
   }
 
@@ -176,6 +190,7 @@ class TimelineExporter(
   }
 
   private companion object {
+    const val TAG = "TimelineExporter"
     const val POLL_MS = 200L
   }
 }

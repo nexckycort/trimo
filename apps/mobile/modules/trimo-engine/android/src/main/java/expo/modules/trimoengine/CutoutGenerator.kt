@@ -78,12 +78,18 @@ class CutoutGenerator(
 
   private fun segmentVideo(job: CutoutJob, uri: String, inUs: Long, outUs: Long) {
     val source = Uri.parse(uri)
+    thread(name = "TrimoCutoutProbe") {
+      val shortSide = runCatching { MediaSize.scaledShortSide(context, source, MAX_LONG_SIDE) }.getOrNull()
+      handler.post { if (current === job) segmentVideo(job, source, inUs, outUs, shortSide) }
+    }
+  }
+
+  private fun segmentVideo(job: CutoutJob, source: Uri, inUs: Long, outUs: Long, shortSide: Int?) {
     val clipping = MediaItem.ClippingConfiguration.Builder()
       .setStartPositionUs(inUs)
       .setEndPositionUs(outUs)
       .build()
-    val presentation = MediaSize.scaledShortSide(context, source, MAX_LONG_SIDE)
-      ?.let { Presentation.createForShortSide(it) }
+    val presentation = shortSide?.let { Presentation.createForShortSide(it) }
     val processor = MatteProcessor(job.segmenter)
     val item = EditedMediaItem.Builder(MediaItem.Builder().setUri(source).setClippingConfiguration(clipping).build())
       .setRemoveAudio(true)
@@ -94,6 +100,7 @@ class CutoutGenerator(
       .build()
     val settings = VideoEncoderSettings.Builder()
       .setBitrate(BITRATE)
+      .setMaxBFrames(0)
       .setiFrameIntervalSeconds(KEY_FRAME_SECONDS)
       .build()
     val transformer = Transformer.Builder(context)

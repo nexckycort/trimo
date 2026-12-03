@@ -14,10 +14,13 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.MultipleInputVideoGraph
+import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -37,6 +40,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private var player: CompositionPlayer? = null
   private var layeredPlayer = false
   private var textLayer = TextLayer(0)
+  private var buildGeneration = 0
   private var timeline: EngineTimeline? = null
   private var timelineJson: String? = null
   private var timelineDirty = false
@@ -182,6 +186,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   fun release() {
     handler.removeCallbacksAndMessages(null)
+    buildGeneration++
     val p = player ?: return
     lastPositionMs = p.currentPosition
     p.removeListener(listener)
@@ -298,7 +303,22 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val textSlots = if (layered) CompositionFactory.textSlots(current) else 0
     if (player != null && (layered != layeredPlayer || textSlots != textLayer.slotCount)) release()
     if (player == null) textLayer = TextLayer(textSlots)
-    val composition = CompositionFactory.build(current, width, height, textLayer = textLayer)
+    val layer = textLayer
+    val generation = ++buildGeneration
+    builder.execute {
+      val composition = try {
+        CompositionFactory.build(current, width, height, textLayer = layer)
+      } catch (e: Exception) {
+        Log.e(TAG, "Composition failed", e)
+        return@execute
+      }
+      handler.post {
+        if (generation == buildGeneration) applyComposition(current, composition, width, layered)
+      }
+    }
+  }
+
+  private fun applyComposition(current: EngineTimeline, composition: Composition?, width: Int, layered: Boolean) {
     if (composition == null) {
       player?.let {
         it.pause()
@@ -357,5 +377,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     const val RESIZE_DEBOUNCE_MS = 250L
     const val TIMELINE_DEBOUNCE_MS = 120L
     const val MAX_RECOVERIES = 2
+
+    val builder: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "TrimoComposition") }
   }
 }
