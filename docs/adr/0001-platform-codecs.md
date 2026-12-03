@@ -1,0 +1,17 @@
+# 1. Platform codecs only
+
+## Decision
+
+Trimo decodes and encodes with the operating system: AVFoundation/VideoToolbox on iOS and MediaCodec through AndroidX Media3 on Android. We don't bundle FFmpeg or any software encoder (x264, x265, libvpx).
+
+## Why
+
+- Hardware decoding is the only way to scrub 4K smoothly on a phone.
+- The OS vendor already licenses H.264/HEVC/AAC patents for its codecs; shipping our own encoder would put that burden on an open-source project and its forks.
+- FFmpeg built with `--enable-gpl` or `--enable-nonfree` would constrain Trimo's license.
+- Decoding untrusted media is the largest attack surface of an editor; the OS decoders get security updates without an app release.
+
+## Consequences
+
+- Formats the OS can't decode (some MKV/VP9/ProRes cases) aren't supported. If that becomes a real need, the fallback is an LGPL-only FFmpeg build used just for demuxing/decoding, behind a new ADR.
+- Export formats are limited to what each platform encodes (H.264, HEVC, AAC).
