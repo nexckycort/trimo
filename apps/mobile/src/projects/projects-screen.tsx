@@ -37,7 +37,7 @@ export function ProjectsScreen() {
       assets.map((asset) => ({ clipId: randomUUID(), asset })),
       0
     )
-    saveProject(project)
+    await saveProject(project)
     router.push({ pathname: '/editor/[id]', params: { id: project.id } })
   }
 

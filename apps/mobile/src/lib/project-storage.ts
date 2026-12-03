@@ -14,12 +14,10 @@ const projectsDir = () => {
 
 const projectFile = (id: string) => new File(projectsDir(), `${id}.json`)
 
-export const saveProject = (project: Project) => {
-  const target = projectFile(project.id)
+export const saveProject = async (project: Project) => {
   const temp = new File(projectsDir(), `${project.id}.json.tmp`)
-  temp.write(encodeProject(project))
-  if (target.exists) target.delete()
-  temp.move(target)
+  await temp.write(encodeProject(project))
+  await temp.move(projectFile(project.id), { overwrite: true })
 }
 
 export const loadProject = async (
@@ -30,7 +28,10 @@ export const loadProject = async (
   const json = await file.text()
   const decoded = decodeProject(json)
   if (decoded._tag === 'Ok' && decoded.migratedFrom !== null)
-    new File(projectsDir(), `${id}.v${decoded.migratedFrom}.backup`).write(json)
+    await new File(
+      projectsDir(),
+      `${id}.v${decoded.migratedFrom}.backup`
+    ).write(json)
   return decoded
 }
 
