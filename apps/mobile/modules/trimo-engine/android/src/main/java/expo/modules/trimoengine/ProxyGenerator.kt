@@ -11,6 +11,7 @@ import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
@@ -128,7 +129,10 @@ class ProxyGenerator(
     }
     dir.mkdirs()
     val temp = tempFile(job).apply { delete() }
-    val effects = job.shortSide?.let { listOf<Effect>(Presentation.createForShortSide(it)) } ?: emptyList()
+    val effects = listOfNotNull<Effect>(
+      FrameDropEffect.createDefaultFrameDropEffect(MAX_FRAME_RATE),
+      job.shortSide?.let { Presentation.createForShortSide(it) },
+    )
     val item = EditedMediaItem.Builder(MediaItem.fromUri(job.uri))
       .setEffects(Effects(emptyList(), effects))
       .build()
@@ -185,7 +189,8 @@ class ProxyGenerator(
   private companion object {
     const val MAX_LONG_SIDE = 1280
     const val VIDEO_BITRATE = 3_000_000
-    const val I_FRAME_INTERVAL_SECONDS = 0.25f
+    const val MAX_FRAME_RATE = 30f
+    const val I_FRAME_INTERVAL_SECONDS = 8 / MAX_FRAME_RATE
     const val POLL_MS = 100L
     val ASSET_ID = Regex("[A-Za-z0-9_-]+")
   }
