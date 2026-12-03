@@ -7,6 +7,12 @@ import {
 
 const EAS_PROJECT_ID = '48bdcb9d-724c-4415-8b45-d8bd20d91fbc'
 
+const CAMERA_PERMISSION =
+  'Trimo uses the camera to record videos for your projects.'
+
+const MICROPHONE_PERMISSION =
+  'Trimo uses the microphone to record sound with your videos.'
+
 const config: ExpoConfig = {
   name: 'Trimo',
   slug: 'trimo',
@@ -33,10 +39,7 @@ const config: ExpoConfig = {
       foregroundImage: './assets/images/android-icon-foreground.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
-    blockedPermissions: [
-      'android.permission.SYSTEM_ALERT_WINDOW',
-      'android.permission.RECORD_AUDIO',
-    ],
+    blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW'],
   },
   locales: { es: './locales/es.json' },
   plugins: [
@@ -50,8 +53,17 @@ const config: ExpoConfig = {
       {
         photosPermission:
           'Trimo needs access to your photos and videos to add them to your projects.',
-        cameraPermission: false,
-        microphonePermission: false,
+        cameraPermission: CAMERA_PERMISSION,
+        microphonePermission: MICROPHONE_PERMISSION,
+      },
+    ],
+    [
+      'expo-camera',
+      {
+        cameraPermission: CAMERA_PERMISSION,
+        microphonePermission: MICROPHONE_PERMISSION,
+        recordAudioAndroid: true,
+        barcodeScannerEnabled: false,
       },
     ],
     [
