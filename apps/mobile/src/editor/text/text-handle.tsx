@@ -166,6 +166,9 @@ function DraggableText({
     }
   })
 
+  if (frame.height === 0)
+    return <View ref={ref} style={styles.frame} onLayout={onLayout} />
+
   const fontSize = maxSize * frame.height
   const bleed =
     ((text.stroke?.width ?? 0) * fontSize) / 2 +
