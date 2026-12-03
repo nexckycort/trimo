@@ -13,7 +13,7 @@ import { NEUTRAL_ADJUSTMENTS } from './look.ts'
 import { addOverlay } from './overlays.ts'
 import { CLIP_FRAMING } from './project.ts'
 
-const segmentLook = { adjust: NEUTRAL_ADJUSTMENTS, lut: null }
+const segmentLook = { adjust: NEUTRAL_ADJUSTMENTS, lut: null, transition: null }
 
 const overlayLook = {
   adjust: NEUTRAL_ADJUSTMENTS,

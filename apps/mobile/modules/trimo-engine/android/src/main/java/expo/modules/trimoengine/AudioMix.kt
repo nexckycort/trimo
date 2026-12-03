@@ -13,9 +13,14 @@ import androidx.media3.transformer.Effects
 
 @OptIn(UnstableApi::class)
 object AudioMix {
-  fun processorsFor(segment: EngineSegment): List<AudioProcessor> =
+  fun processorsFor(segment: EngineSegment, crossfade: Pair<Long, Long> = 0L to 0L): List<AudioProcessor> =
     if (segment.isImage) emptyList()
-    else gain(segment.volume, segment.fadeInUs, segment.fadeOutUs, segment.durationUs)
+    else gain(
+      segment.volume,
+      maxOf(segment.fadeInUs, crossfade.first),
+      maxOf(segment.fadeOutUs, crossfade.second),
+      segment.durationUs,
+    )
 
   fun sequences(timeline: EngineTimeline): List<EditedMediaItemSequence> =
     lanes(timeline.audio).map { lane ->

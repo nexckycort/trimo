@@ -51,9 +51,11 @@ final class FrameInstruction: NSObject, AVVideoCompositionInstructionProtocol, @
   let requiredSourceTrackIDs: [NSValue]?
   let passthroughTrackID = kCMPersistentTrackID_Invalid
   private let layer: VideoLayer?
+  private let transition: TransitionLayer?
   private let overlays: [OverlayLayer]
   private let texts: [TextLayer]
   private let background: CIImage
+  private let black: CIImage
   private let backdrop: Backdrop
 
   init(
@@ -61,16 +63,20 @@ final class FrameInstruction: NSObject, AVVideoCompositionInstructionProtocol, @
     canvas: CGSize,
     backdrop: Backdrop,
     layer: VideoLayer?,
+    transition: TransitionLayer? = nil,
     overlays: [OverlayLayer],
     texts: [TextLayer]
   ) {
     self.timeRange = timeRange
     self.layer = layer
+    self.transition = transition
     self.overlays = overlays.filter { $0.timeRange.intersection(timeRange).duration > .zero }
     self.texts = texts.filter { $0.timeRange.intersection(timeRange).duration > .zero }
-    let trackIDs = [layer?.requiredTrackID].compactMap { $0 } + self.overlays.flatMap(\.trackIDs)
+    let trackIDs = (transition?.requiredTrackIDs ?? [layer?.requiredTrackID].compactMap { $0 })
+      + self.overlays.flatMap(\.trackIDs)
     requiredSourceTrackIDs = trackIDs.map { NSNumber(value: $0) }
     self.backdrop = backdrop
+    black = CIImage.black.cropped(to: CGRect(origin: .zero, size: canvas))
     if case let .color(image) = backdrop {
       background = image
     } else {
@@ -79,7 +85,15 @@ final class FrameInstruction: NSObject, AVVideoCompositionInstructionProtocol, @
   }
 
   func renderFrame(at time: CMTime, source: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage {
-    let video = layer.flatMap {
+    let video = transition.map { transition in
+      transition.blend(
+        from: clip(transition.outgoing, at: time, source: source),
+        to: clip(transition.incoming, at: time, source: source),
+        at: time,
+        canvas: background.extent,
+        black: black
+      )
+    } ?? layer.flatMap {
       $0.image(at: time, canvas: background.extent, backdrop: backdrop, fallback: background, source: source)
     }
     let layered = overlays.reduce(video ?? background) { image, overlay in
@@ -90,6 +104,11 @@ final class FrameInstruction: NSObject, AVVideoCompositionInstructionProtocol, @
       text.timeRange.containsTime(time) ? text.image(at: time).composited(over: image) : image
     }
     return frame.cropped(to: background.extent)
+  }
+
+  private func clip(_ layer: VideoLayer, at time: CMTime, source: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage {
+    let image = layer.image(at: time, canvas: background.extent, backdrop: backdrop, fallback: background, source: source)
+    return (image ?? background).cropped(to: background.extent)
   }
 }
 

@@ -3,14 +3,14 @@ import AVFoundation
 @MainActor
 enum AudioMix {
   static func build(
-    main: AVCompositionTrack?,
+    main: [(AVCompositionTrack, [Int])],
     segments: [TimelineSegment],
     clips: [TimelineAudio],
     extra: [AVAudioMixInputParameters],
     in composition: AVMutableComposition,
     asset: (String) -> AVURLAsset
   ) async throws -> AVAudioMix? {
-    var parameters = main.map { [mainParameters($0, segments: segments)] } ?? []
+    var parameters = main.map { mainParameters($0.0, indices: $0.1, of: segments) }
     for lane in lanes(clips) {
       if let laneParameters = try await addLane(lane, to: composition, asset: asset) {
         parameters.append(laneParameters)
@@ -23,15 +23,21 @@ enum AudioMix {
     return mix
   }
 
-  private static func mainParameters(_ track: AVCompositionTrack, segments: [TimelineSegment]) -> AVAudioMixInputParameters {
+  private static func mainParameters(
+    _ track: AVCompositionTrack,
+    indices: [Int],
+    of segments: [TimelineSegment]
+  ) -> AVAudioMixInputParameters {
     let parameters = AVMutableAudioMixInputParameters(track: track)
-    for segment in segments.sorted(by: { $0.startUs < $1.startUs }) {
+    for index in indices {
+      let segment = segments[index]
+      let crossfade = segments.crossfadeUs(at: index)
       applyVolume(
         Float(segment.volume),
-        fadeInUs: segment.fadeInUs,
-        fadeOutUs: segment.fadeOutUs,
+        fadeInUs: max(segment.fadeInUs, crossfade.fadeIn),
+        fadeOutUs: max(segment.fadeOutUs, crossfade.fadeOut),
         startUs: segment.startUs,
-        durationUs: segment.outUs - segment.inUs,
+        durationUs: (segment.outUs - segment.inUs) / segment.speed,
         to: parameters
       )
     }

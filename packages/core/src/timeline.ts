@@ -9,7 +9,13 @@ import {
 export const MIN_CLIP_US = 100_000
 export const IMAGE_CLIP_US = 3_000_000
 
-export type PlacedClip = Clip & { startUs: number; endUs: number }
+export const MIN_TRANSITION_US = 100_000
+
+export type PlacedClip = Clip & {
+  startUs: number
+  endUs: number
+  transitionUs: number
+}
 
 export const clipDurationUs = (clip: Clip) =>
   Math.round((clip.outUs - clip.inUs) / clip.speed)
@@ -21,17 +27,37 @@ export const sourceTimeUs = (clip: Clip, offsetUs: number) => {
     : clip.inUs + sourceOffsetUs
 }
 
+export const transitionDurationUs = (clip: Clip, next: Clip | undefined) => {
+  if (!clip.transition || !next) return 0
+  const maxUs = Math.floor(
+    Math.min(clipDurationUs(clip), clipDurationUs(next)) / 2
+  )
+  if (maxUs < MIN_TRANSITION_US) return 0
+  return clamp(clip.transition.durationUs, MIN_TRANSITION_US, maxUs)
+}
+
 export const layoutClips = (clips: readonly Clip[]): PlacedClip[] => {
   let startUs = 0
-  return clips.map((clip) => {
-    const placed = { ...clip, startUs, endUs: startUs + clipDurationUs(clip) }
-    startUs = placed.endUs
+  return clips.map((clip, index) => {
+    const placed = {
+      ...clip,
+      startUs,
+      endUs: startUs + clipDurationUs(clip),
+      transitionUs: transitionDurationUs(clip, clips[index + 1]),
+    }
+    startUs = placed.endUs - placed.transitionUs
     return placed
   })
 }
 
 export const projectDurationUs = (project: Project) =>
-  project.clips.reduce((total, clip) => total + clipDurationUs(clip), 0)
+  project.clips.reduce(
+    (total, clip, index) =>
+      total +
+      clipDurationUs(clip) -
+      transitionDurationUs(clip, project.clips[index + 1]),
+    0
+  )
 
 export const clipAtTime = (project: Project, timeUs: number) => {
   const placed = layoutClips(project.clips)
@@ -100,7 +126,7 @@ export const splitClip = (
     clips: project.clips.flatMap((clip) =>
       clip.id === target.id
         ? [
-            { ...clip, ...head, fadeOutUs: 0 },
+            { ...clip, ...head, fadeOutUs: 0, ...withoutTransition(clip) },
             {
               ...clip,
               id: newClipId,
@@ -114,10 +140,21 @@ export const splitClip = (
   }
 }
 
-export const deleteClip = (project: Project, clipId: string): Project => ({
-  ...project,
-  clips: project.clips.filter((clip) => clip.id !== clipId),
-})
+export const deleteClip = (project: Project, clipId: string): Project => {
+  const index = project.clips.findIndex((clip) => clip.id === clipId)
+  if (index === -1) return project
+  return {
+    ...project,
+    clips: project.clips.flatMap((clip, at) => {
+      if (at === index) return []
+      if (at === index - 1) return [{ ...clip, ...withoutTransition(clip) }]
+      return [clip]
+    }),
+  }
+}
+
+export const withoutTransition = (clip: Clip) =>
+  clip.transition ? { transition: null } : {}
 
 export type TrimEdge = 'start' | 'end'
 

@@ -8,7 +8,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
-import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
 
 @OptIn(UnstableApi::class)
@@ -24,12 +23,13 @@ object CompositionFactory {
     val fps = exportFps ?: timeline.canvas.fps
     val layered = OverlayLayers.isLayered(timeline)
     val frameDrop = exportFps?.let { listOf(FrameDropEffect.createDefaultFrameDropEffect(it.toFloat())) }.orEmpty()
-    val items = timeline.segments.map { segment ->
+    val items = timeline.segments.mapIndexed { index, segment ->
       val effects = Effects(
-        AudioMix.processorsFor(segment),
+        AudioMix.processorsFor(segment, MainTrack.crossfadeUs(timeline.segments, index)),
         FilterEffects.forSegment(segment) +
           LookEffects.forItem(segment.look) +
           FramingEffect(segment, timeline.background, renderWidth, renderHeight) +
+          TransitionEffect.forSegment(timeline.segments, index) +
           (if (layered) emptyList() else TextOverlays.forSegment(timeline, segment, fps)) +
           (if (segment.isImage) emptyList() else frameDrop),
       )
@@ -43,11 +43,11 @@ object CompositionFactory {
         )
       }
     }
-    val main = EditedMediaItemSequence.withAudioAndVideoFrom(items)
+    val main = MainTrack.sequences(timeline, items)
     val builder = if (layered) {
       OverlayLayers.compose(timeline, main, Size(renderWidth, renderHeight), fps, textLayer)
     } else {
-      Composition.Builder(listOf(main) + AudioMix.sequences(timeline))
+      Composition.Builder(main + AudioMix.sequences(timeline))
     }
     return builder
       .experimentalSetForceAudioTrack(exportFps != null)

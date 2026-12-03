@@ -24,6 +24,10 @@ import {
   liftedIndex,
   reorderShiftUs,
 } from '../timing/timing-geometry'
+import {
+  drawTransitions,
+  makeTransitionPaints,
+} from '../transitions/draw-transitions'
 import type { AssetThumbnails } from '../use-thumbnails'
 import {
   AUDIO_HEIGHT,
@@ -57,6 +61,7 @@ export type TimelineFrame = {
   clips: PlacedClip[]
   thumbnails: Record<string, AssetThumbnails>
   selectedIndex: number
+  selectedCutIndex: number
   trim: TrimShift
   reorder: ClipReorder
   reversing: Readonly<Record<string, number>>
@@ -142,6 +147,7 @@ const makePaints = () => {
     reverseShade,
     reverseBar,
     textAnimation,
+    transition: makeTransitionPaints(),
     image: Skia.Paint(),
   }
 }
@@ -588,6 +594,16 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
       selected.keyframes
     )
   }
+
+  if (lifted < 0)
+    drawTransitions(canvas, {
+      clips: frame.clips,
+      width: frame.width,
+      selectedIndex: frame.selectedIndex,
+      selectedCutIndex: frame.selectedCutIndex,
+      paints: frame.paints.transition,
+      edgePx: (index, side) => clipEdgePx(frame, originX, index, side),
+    })
 
   drawOverlays(canvas, frame, originX)
   drawLanes(canvas, frame, originX)

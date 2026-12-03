@@ -51,6 +51,33 @@ describe('selectionOf', () => {
     })
   })
 
+  test('selects the cut after a clip only while another clip follows it', () => {
+    const twoClips = insertClips(
+      project,
+      [
+        {
+          clipId: 'clip-2',
+          asset: {
+            id: 'a2',
+            uri: 'file:///media/a2.mp4',
+            kind: 'video',
+            durationUs: 5_000_000,
+            width: 1920,
+            height: 1080,
+          },
+        },
+      ],
+      5_000_000
+    )
+
+    expect(
+      selectionOf(twoClips, ids({ selectedTransitionId: 'clip-1' }))
+    ).toEqual({ scope: 'transition', id: 'clip-1' })
+    expect(
+      selectionOf(twoClips, ids({ selectedTransitionId: 'clip-2' }))
+    ).toBeNull()
+  })
+
   test('ignores an id whose item is no longer in the project', () => {
     expect(selectionOf(project, ids({ selectedClipId: 'gone' }))).toBeNull()
     expect(selectionOf(project, ids({ selectedOverlayId: 'gone' }))).toBeNull()
