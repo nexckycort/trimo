@@ -167,6 +167,12 @@ describe('text lane', () => {
     color: '#ffffff',
     background: true,
     keyframes: [],
+    font: 'system',
+    align: 'center' as const,
+    stroke: null,
+    shadow: false,
+    animIn: { kind: 'none' as const, durationUs: 400_000 },
+    animOut: { kind: 'none' as const, durationUs: 400_000 },
   }
   const drag = {
     textId: 't',

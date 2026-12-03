@@ -5,11 +5,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
-import android.text.Layout
-import android.text.StaticLayout
-import android.text.TextPaint
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
 import androidx.media3.common.OverlaySettings
@@ -19,7 +14,7 @@ import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.effect.TextureOverlay
-import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 @OptIn(UnstableApi::class)
 object TextOverlays {
@@ -38,31 +33,70 @@ object TextOverlays {
 
 @OptIn(UnstableApi::class)
 private class TextBitmapOverlay(private val text: EngineText, fps: Int) : BitmapOverlay() {
-  private var bitmap: Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+  private var rendered = RenderedText.EMPTY
+  private var revealed = RenderedText.EMPTY.bitmap
+  private var revealCanvas = Canvas()
+  private var drawnCount = -1
   private var renderedHeight = 0
+  private val state = TextAnimationState()
+  private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
 
-  private val visible = SettingsTrack.of(
+  private val visible = if (text.isAnimated) animatedTrack(fps) else staticTrack(fps)
+  private val hidden: OverlaySettings = StaticOverlaySettings.Builder().setAlphaScale(0f).build()
+
+  private fun staticTrack(fps: Int) = SettingsTrack.of(
     text.startUs,
     text.endUs,
     text.keyframes,
     fps,
     floatArrayOf(text.x, text.y, text.size),
-  ) { values ->
-    val scale = values[2] / text.maxSize
-    StaticOverlaySettings.Builder()
-      .setBackgroundFrameAnchor(values[0] * 2 - 1, 1 - values[1] * 2)
-      .setScale(scale, scale)
-      .build()
+  ) { values -> settings(values[0].toDouble(), values[1].toDouble(), (values[2] / text.maxSize).toDouble(), 1.0) }
+
+  private fun animatedTrack(fps: Int): SettingsTrack {
+    val placement = FloatArray(3)
+    val animation = TextAnimationState()
+    return SettingsTrack.sample(text.startUs, text.endUs, fps) { timeUs ->
+      text.placementAt(timeUs, placement)
+      animation.evaluate(text, timeUs)
+      settings(
+        placement[0] + animation.dx,
+        placement[1] + animation.dy,
+        placement[2] / text.maxSize * animation.scale,
+        animation.opacity,
+      )
+    }
   }
-  private val hidden: OverlaySettings = StaticOverlaySettings.Builder().setAlphaScale(0f).build()
+
+  private fun settings(x: Double, y: Double, scale: Double, opacity: Double): OverlaySettings =
+    StaticOverlaySettings.Builder()
+      .setBackgroundFrameAnchor((x * 2 - 1).toFloat(), (1 - y * 2).toFloat())
+      .setScale(scale.toFloat(), scale.toFloat())
+      .setAlphaScale(opacity.toFloat().coerceIn(0f, 1f))
+      .build()
 
   override fun configure(videoSize: Size) {
     if (videoSize.height == renderedHeight) return
     renderedHeight = videoSize.height
-    bitmap = render(text, videoSize.width, videoSize.height)
+    rendered = renderText(text, videoSize.width, videoSize.height)
+    if (rendered.characters > 0) {
+      revealed = Bitmap.createBitmap(rendered.bitmap.width, rendered.bitmap.height, Bitmap.Config.ARGB_8888)
+      revealCanvas = Canvas(revealed)
+      drawnCount = -1
+    }
   }
 
-  override fun getBitmap(presentationTimeUs: Long): Bitmap = bitmap
+  override fun getBitmap(presentationTimeUs: Long): Bitmap {
+    if (rendered.characters == 0) return rendered.bitmap
+    state.evaluate(text, presentationTimeUs)
+    val count = TextAnimationState.revealedCharacters(state.revealFraction, rendered.characters)
+    if (count == rendered.characters) return rendered.bitmap
+    if (count != drawnCount) {
+      drawnCount = count
+      revealed.eraseColor(Color.TRANSPARENT)
+      rendered.drawRevealed(revealCanvas, count, paint)
+    }
+    return revealed
+  }
 
   override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings =
     if (presentationTimeUs >= text.startUs && presentationTimeUs < text.endUs) {
@@ -81,9 +115,10 @@ class TextLayer : BitmapOverlay() {
   private var layer: Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
   private var canvas = Canvas(layer)
   private var renderedTexts: List<EngineText>? = null
-  private var rendered: List<Bitmap> = emptyList()
+  private var rendered: List<RenderedText> = emptyList()
   private var drawnKey = Long.MIN_VALUE
   private val placement = FloatArray(3)
+  private val state = TextAnimationState()
   private val matrix = Matrix()
   private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
 
@@ -100,7 +135,7 @@ class TextLayer : BitmapOverlay() {
     val current = texts
     if (frameWidth == 0) return layer
     if (current !== renderedTexts) {
-      rendered = current.map { render(it, frameWidth, frameHeight) }
+      rendered = current.map { renderText(it, frameWidth, frameHeight) }
       renderedTexts = current
       drawnKey = Long.MIN_VALUE
     }
@@ -111,16 +146,33 @@ class TextLayer : BitmapOverlay() {
       for (index in current.indices) {
         val text = current[index]
         if (presentationTimeUs < text.startUs || presentationTimeUs >= text.endUs) continue
-        val bitmap = rendered[index]
-        text.placementAt(presentationTimeUs, placement)
-        val scale = placement[2] / text.maxSize
-        matrix.setTranslate(-bitmap.width / 2f, -bitmap.height / 2f)
-        matrix.postScale(scale, scale)
-        matrix.postTranslate(placement[0] * frameWidth, placement[1] * frameHeight)
-        canvas.drawBitmap(bitmap, matrix, paint)
+        draw(text, rendered[index], presentationTimeUs)
       }
     }
     return layer
+  }
+
+  private fun draw(text: EngineText, image: RenderedText, presentationTimeUs: Long) {
+    state.evaluate(text, presentationTimeUs)
+    if (state.opacity <= 0) return
+    text.placementAt(presentationTimeUs, placement)
+    val scale = (placement[2] / text.maxSize * state.scale).toFloat()
+    matrix.setTranslate(-image.bitmap.width / 2f, -image.bitmap.height / 2f)
+    matrix.postScale(scale, scale)
+    matrix.postTranslate(
+      ((placement[0] + state.dx) * frameWidth).toFloat(),
+      ((placement[1] + state.dy) * frameHeight).toFloat(),
+    )
+    paint.alpha = (state.opacity.coerceAtMost(1.0) * 255).roundToInt()
+    val count = TextAnimationState.revealedCharacters(state.revealFraction, image.characters)
+    if (count == image.characters) {
+      canvas.drawBitmap(image.bitmap, matrix, paint)
+      return
+    }
+    canvas.save()
+    canvas.concat(matrix)
+    image.drawRevealed(canvas, count, paint)
+    canvas.restore()
   }
 
   private fun visibleKey(texts: List<EngineText>, presentationTimeUs: Long): Long {
@@ -132,6 +184,7 @@ class TextLayer : BitmapOverlay() {
       if (!text.keyframes.isEmpty) {
         key = key * 31 + (presentationTimeUs - text.startUs).coerceIn(text.keyframes.firstUs, text.keyframes.lastUs)
       }
+      if (text.isAnimatingAt(presentationTimeUs)) key = key * 31 + presentationTimeUs
     }
     return key
   }
@@ -145,33 +198,4 @@ private fun EngineText.placementAt(timeUs: Long, out: FloatArray) {
     return
   }
   keyframes.evaluate(timeUs - startUs, out)
-}
-
-private fun render(text: EngineText, frameWidth: Int, frameHeight: Int): Bitmap {
-  val fontSize = text.maxSize * frameHeight
-  val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-    color = text.color
-    textSize = fontSize
-    typeface = Typeface.DEFAULT_BOLD
-  }
-  val maxWidth = (frameWidth * 0.9f).toInt().coerceAtLeast(1)
-  val layout = StaticLayout.Builder.obtain(text.text, 0, text.text.length, paint, maxWidth)
-    .setAlignment(Layout.Alignment.ALIGN_CENTER)
-    .setIncludePad(false)
-    .build()
-  val contentWidth = (0 until layout.lineCount).maxOf { layout.getLineWidth(it) }
-  val paddingX = fontSize * 0.4f
-  val paddingY = fontSize * 0.2f
-  val width = ceil(contentWidth + paddingX * 2).toInt().coerceAtLeast(1)
-  val height = ceil(layout.height + paddingY * 2).toInt().coerceAtLeast(1)
-  val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-  val canvas = Canvas(bitmap)
-  if (text.background) {
-    val box = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(140, 0, 0, 0) }
-    val radius = fontSize * 0.25f
-    canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, box)
-  }
-  canvas.translate(paddingX - (maxWidth - contentWidth) / 2, paddingY)
-  layout.draw(canvas)
-  return bitmap
 }

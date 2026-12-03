@@ -23,7 +23,9 @@ import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import { clamp } from '../timeline/geometry'
 import { textPlacementAt } from '../timeline/keyframes'
+import { textAnimationAt } from '../timeline/text-animation'
 import { draggedCenter, usePreviewFrame } from '../use-preview-frame'
+import { fontFace } from './fonts'
 
 export function TextHandle({
   playheadUs,
@@ -144,22 +146,30 @@ function DraggableText({
 
   const position = useAnimatedStyle(() => {
     const placement = current()
+    const motion = holding.get()
+      ? null
+      : textAnimationAt(text, playheadUs.get())
     return {
       transform: [
         {
           translateX:
-            placement.x * frameSize.get().width - boxSize.get().width / 2,
+            (placement.x + (motion?.dx ?? 0)) * frameSize.get().width -
+            boxSize.get().width / 2,
         },
         {
           translateY:
-            placement.y * frameSize.get().height - boxSize.get().height / 2,
+            (placement.y + (motion?.dy ?? 0)) * frameSize.get().height -
+            boxSize.get().height / 2,
         },
-        { scale: placement.size / maxSize },
+        { scale: (placement.size / maxSize) * (motion?.scale ?? 1) },
       ],
     }
   })
 
   const fontSize = maxSize * frame.height
+  const bleed =
+    ((text.stroke?.width ?? 0) * fontSize) / 2 +
+    (text.shadow ? fontSize * 0.08 : 0)
   return (
     <View ref={ref} style={styles.frame} onLayout={onLayout}>
       <GestureDetector gesture={gesture}>
@@ -176,7 +186,7 @@ function DraggableText({
             styles.box,
             {
               borderRadius: fontSize * 0.25,
-              maxWidth: frame.width * 0.9 + fontSize * 0.8 + 3,
+              maxWidth: frame.width * 0.9 + fontSize * 0.8 + bleed * 2 + 3,
             },
             position,
           ]}
@@ -184,10 +194,14 @@ function DraggableText({
           <Text
             style={[
               styles.sizer,
+              fontFace(text.font),
               {
                 fontSize,
-                paddingHorizontal: fontSize * 0.4,
-                paddingVertical: fontSize * 0.2,
+                textAlign: text.align,
+                paddingHorizontal: fontSize * 0.4 + bleed,
+                paddingTop: fontSize * 0.2 + bleed,
+                paddingBottom:
+                  fontSize * 0.2 + bleed + (text.shadow ? fontSize * 0.04 : 0),
               },
             ]}
           >
@@ -209,5 +223,5 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: '#ffffff',
   },
-  sizer: { color: 'transparent', fontWeight: '700', textAlign: 'center' },
+  sizer: { color: 'transparent' },
 })

@@ -132,6 +132,30 @@ describe('project files', () => {
     expect(decodeProject(loud)._tag).toBe('Corrupt')
     expect(decodeProject(badColor)._tag).toBe('Corrupt')
   })
+
+  test('text animations and strokes are validated', () => {
+    const project = projectWith(videoAsset('a', 1_000_000))
+    const text = textOverlay('t', 0, 1_000_000)
+    const encode = (patch: object) =>
+      JSON.stringify({ ...project, texts: [{ ...text, ...patch }] })
+
+    expect(
+      decodeProject(
+        encode({
+          animIn: { kind: 'typewriter', durationUs: 500_000 },
+          stroke: { color: '#000000', width: 0.1 },
+          align: 'right',
+        })
+      )._tag
+    ).toBe('Ok')
+    expect(
+      decodeProject(encode({ animIn: { kind: 'spin', durationUs: 1 } }))._tag
+    ).toBe('Corrupt')
+    expect(
+      decodeProject(encode({ stroke: { color: 'black', width: 0.1 } }))._tag
+    ).toBe('Corrupt')
+    expect(decodeProject(encode({ align: 'justify' }))._tag).toBe('Corrupt')
+  })
   test('keyframes round-trip and must be in ascending order', () => {
     const keyed = {
       ...projectWith(videoAsset('a', 1_000_000)),

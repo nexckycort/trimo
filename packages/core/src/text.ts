@@ -1,20 +1,47 @@
-import type { Project, TextOverlay } from './project.ts'
+import type {
+  Project,
+  TextAnimation,
+  TextOverlay,
+  TextStroke,
+} from './project.ts'
 import { clamp, projectDurationUs, type TrimEdge } from './timeline.ts'
 
 export const TEXT_DEFAULT_US = 3_000_000
 export const MIN_TEXT_US = 500_000
 export const MIN_TEXT_SIZE = 0.02
 export const MAX_TEXT_SIZE = 0.2
+export const SYSTEM_FONT = 'system'
+export const MIN_STROKE_WIDTH = 0.02
+export const MAX_STROKE_WIDTH = 0.3
+export const MIN_TEXT_ANIMATION_US = 100_000
+export const MAX_TEXT_ANIMATION_US = 2_000_000
+export const DEFAULT_TEXT_ANIMATION: TextAnimation = {
+  kind: 'none',
+  durationUs: 400_000,
+}
 
 export type TextStyle = Partial<
-  Pick<TextOverlay, 'text' | 'size' | 'color' | 'background'>
+  Pick<
+    TextOverlay,
+    | 'text'
+    | 'size'
+    | 'color'
+    | 'background'
+    | 'font'
+    | 'align'
+    | 'stroke'
+    | 'shadow'
+  >
 >
+
+export type TextAnimationPhase = 'in' | 'out'
 
 export const addText = (
   project: Project,
   textId: string,
   atUs: number,
-  text: string
+  text: string,
+  style: TextStyle = {}
 ): Project => {
   const durationUs = projectDurationUs(project)
   if (durationUs < MIN_TEXT_US || text.trim() === '') return project
@@ -23,18 +50,27 @@ export const addText = (
     ...project,
     texts: [
       ...project.texts,
-      {
-        id: textId,
-        text,
-        startUs,
-        endUs: Math.min(startUs + TEXT_DEFAULT_US, durationUs),
-        x: 0.5,
-        y: 0.8,
-        size: 0.06,
-        color: '#ffffff',
-        background: true,
-        keyframes: [],
-      },
+      restyle(
+        {
+          id: textId,
+          text,
+          startUs,
+          endUs: Math.min(startUs + TEXT_DEFAULT_US, durationUs),
+          x: 0.5,
+          y: 0.8,
+          size: 0.06,
+          color: '#ffffff',
+          background: true,
+          keyframes: [],
+          font: SYSTEM_FONT,
+          align: 'center',
+          stroke: null,
+          shadow: false,
+          animIn: DEFAULT_TEXT_ANIMATION,
+          animOut: DEFAULT_TEXT_ANIMATION,
+        },
+        style
+      ),
     ],
   }
 }
@@ -43,20 +79,62 @@ export const styleText = (
   project: Project,
   textId: string,
   style: TextStyle
+): Project => updateText(project, textId, (text) => restyle(text, style))
+
+export const setTextAnimation = (
+  project: Project,
+  textId: string,
+  phase: TextAnimationPhase,
+  patch: Partial<TextAnimation>
 ): Project =>
-  updateText(project, textId, (text) => ({
-    ...text,
-    text: style.text?.trim() ? style.text : text.text,
-    size:
-      style.size === undefined
-        ? text.size
-        : clamp(style.size, MIN_TEXT_SIZE, MAX_TEXT_SIZE),
-    color:
-      style.color && /^#[0-9a-f]{6}$/i.test(style.color)
-        ? style.color
-        : text.color,
-    background: style.background ?? text.background,
-  }))
+  updateText(project, textId, (text) => {
+    const key = phase === 'in' ? 'animIn' : 'animOut'
+    const current = text[key]
+    const kind = patch.kind ?? current.kind
+    const durationUs =
+      patch.durationUs === undefined || !Number.isFinite(patch.durationUs)
+        ? current.durationUs
+        : clamp(
+            Math.round(patch.durationUs),
+            MIN_TEXT_ANIMATION_US,
+            MAX_TEXT_ANIMATION_US
+          )
+    if (kind === current.kind && durationUs === current.durationUs) return text
+    return { ...text, [key]: { kind, durationUs } }
+  })
+
+const restyle = (text: TextOverlay, style: TextStyle): TextOverlay => ({
+  ...text,
+  text: style.text?.trim() ? style.text : text.text,
+  size:
+    style.size === undefined
+      ? text.size
+      : clamp(style.size, MIN_TEXT_SIZE, MAX_TEXT_SIZE),
+  color: isHexColor(style.color) ? style.color : text.color,
+  background: style.background ?? text.background,
+  font: style.font?.trim() ? style.font : text.font,
+  align: style.align ?? text.align,
+  stroke: style.stroke === undefined ? text.stroke : stroke(text, style.stroke),
+  shadow: style.shadow ?? text.shadow,
+})
+
+const stroke = (text: TextOverlay, next: TextStroke | null) => {
+  if (next === null) return null
+  const color = isHexColor(next.color)
+    ? next.color
+    : (text.stroke?.color ?? '#000000')
+  const width = clamp(
+    Number.isFinite(next.width) ? next.width : MIN_STROKE_WIDTH,
+    MIN_STROKE_WIDTH,
+    MAX_STROKE_WIDTH
+  )
+  return text.stroke?.color === color && text.stroke.width === width
+    ? text.stroke
+    : { color, width }
+}
+
+const isHexColor = (color: string | undefined): color is string =>
+  color !== undefined && /^#[0-9a-f]{6}$/i.test(color)
 
 export const moveText = (
   project: Project,
@@ -126,6 +204,12 @@ const TEXT_FIELDS = [
   'color',
   'background',
   'keyframes',
+  'font',
+  'align',
+  'stroke',
+  'shadow',
+  'animIn',
+  'animOut',
 ] as const
 
 export const updateText = (

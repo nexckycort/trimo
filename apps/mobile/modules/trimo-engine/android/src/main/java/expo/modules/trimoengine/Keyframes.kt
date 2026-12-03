@@ -83,5 +83,13 @@ class SettingsTrack private constructor(
       }
       return SettingsTrack(fromUs, frameUs, frames)
     }
+
+    fun sample(fromUs: Long, toUs: Long, fps: Int, make: (Long) -> OverlaySettings): SettingsTrack {
+      val frameUs = 1_000_000.0 / fps.coerceAtLeast(1)
+      val frames = Array((((toUs - fromUs) / frameUs).toInt() + 2)) { index ->
+        make(minOf(toUs, fromUs + (index * frameUs).roundToLong()))
+      }
+      return SettingsTrack(fromUs, frameUs, frames)
+    }
   }
 }

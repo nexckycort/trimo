@@ -17,8 +17,12 @@ export {
   Project,
   PROJECT_VERSION,
   ReversedMedia,
+  TextAlign,
+  TextAnimation,
+  TextAnimationKind,
   TextKeyframe,
   TextOverlay,
+  TextStroke,
   Transform,
 } from './project.ts'
 export {
@@ -225,15 +229,31 @@ export {
 } from './time.ts'
 export {
   addText,
+  DEFAULT_TEXT_ANIMATION,
   deleteText,
+  MAX_STROKE_WIDTH,
+  MAX_TEXT_ANIMATION_US,
   MAX_TEXT_SIZE,
+  MIN_STROKE_WIDTH,
+  MIN_TEXT_ANIMATION_US,
   MIN_TEXT_SIZE,
   MIN_TEXT_US,
   moveText,
   positionText,
+  setTextAnimation,
   styleText,
+  SYSTEM_FONT,
   TEXT_DEFAULT_US,
+  type TextAnimationPhase,
   type TextStyle,
   textTrimRangeUs,
   trimText,
 } from './text.ts'
+export {
+  revealedCharacters,
+  TEXT_BOUNCE_HEIGHT,
+  TEXT_SLIDE_DISTANCE,
+  textAnimationState,
+  type TextAnimationState,
+  textAnimationWindows,
+} from './text-animation.ts'

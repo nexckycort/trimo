@@ -8,6 +8,8 @@ import { randomUUID } from 'expo-crypto'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import type { Tool } from '../tools/types'
+import { TextAnimationPanel } from './animation-panel'
+import { FontPanel } from './font-panel'
 import { TextEditHost } from './text-dialog'
 import { TextStylePanel } from './text-style-panel'
 
@@ -55,6 +57,18 @@ export const textTools: Tool[] = [
     host: TextEditHost,
   },
   {
+    id: 'text.font',
+    label: strings.textStyle.font,
+    symbol: {
+      ios: 'textformat.alt',
+      android: 'font_download',
+      web: 'font_download',
+    },
+    scope: 'text',
+    order: 150,
+    panel: FontPanel,
+  },
+  {
     id: 'text.style',
     label: strings.text.style,
     symbol: {
@@ -65,6 +79,14 @@ export const textTools: Tool[] = [
     scope: 'text',
     order: 200,
     panel: TextStylePanel,
+  },
+  {
+    id: 'text.animation',
+    label: strings.textStyle.animation,
+    symbol: { ios: 'sparkles', android: 'animation', web: 'animation' },
+    scope: 'text',
+    order: 250,
+    panel: TextAnimationPanel,
   },
   {
     id: 'text.delete',
