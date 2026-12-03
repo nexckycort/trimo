@@ -15,6 +15,7 @@ export const en = {
     clipCount: (count: number) => (count === 1 ? '1 clip' : `${count} clips`),
     rename: 'Rename',
     renameTitle: 'Rename project',
+    nameLabel: 'Name',
     deleteTitle: 'Delete project?',
     deleteMessage:
       'Its imported videos will be removed from Trimo. Originals in your gallery are kept.',

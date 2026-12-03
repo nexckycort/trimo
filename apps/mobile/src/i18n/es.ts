@@ -17,6 +17,7 @@ export const es: Strings = {
     clipCount: (count) => (count === 1 ? '1 clip' : `${count} clips`),
     rename: 'Cambiar nombre',
     renameTitle: 'Cambiar nombre',
+    nameLabel: 'Nombre',
     deleteTitle: '¿Eliminar el proyecto?',
     deleteMessage:
       'Sus videos importados se borrarán de Trimo. Los originales de tu galería se conservan.',
