@@ -41,6 +41,8 @@ export const insertClips = (
     inUs: 0,
     outUs:
       entry.asset.kind === 'image' ? IMAGE_CLIP_US : entry.asset.durationUs,
+    volume: 1,
+    filter: null,
   }))
   return {
     ...project,
@@ -134,7 +136,10 @@ export const moveClip = (
 }
 
 export const pruneAssets = (project: Project): Project => {
-  const used = new Set(project.clips.map((clip) => clip.assetId))
+  const used = new Set([
+    ...project.clips.map((clip) => clip.assetId),
+    ...project.audioClips.map((clip) => clip.assetId),
+  ])
   const kept = Object.entries(project.assets).filter(([id]) => used.has(id))
   if (kept.length === Object.keys(project.assets).length) return project
   return { ...project, assets: Object.fromEntries(kept) }

@@ -24,12 +24,19 @@ object CompositionFactory {
       renderHeight,
       Presentation.LAYOUT_SCALE_TO_FIT,
     )
-    val effects = Effects(emptyList(), listOf(presentation))
     val fps = exportFps ?: timeline.canvas.fps
     val items = timeline.segments.map { segment ->
+      val effects = Effects(
+        AudioMix.processorsFor(segment),
+        FilterEffects.forSegment(segment) +
+          presentation +
+          TextOverlays.forSegment(timeline, segment),
+      )
       if (segment.isImage) buildImage(segment, fps, effects) else buildVideo(segment, effects)
     }
-    return Composition.Builder(EditedMediaItemSequence.withAudioAndVideoFrom(items))
+    val sequences =
+      listOf(EditedMediaItemSequence.withAudioAndVideoFrom(items)) + AudioMix.sequences(timeline)
+    return Composition.Builder(sequences)
       .experimentalSetForceAudioTrack(exportFps != null)
       .build()
   }

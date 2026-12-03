@@ -9,7 +9,21 @@ export type DecodedProject =
 type Migration = (raw: Record<string, unknown>) => Record<string, unknown>
 
 // Index n upgrades a version n+1 file to n+2; never edit a shipped entry.
-const MIGRATIONS: readonly Migration[] = []
+const MIGRATIONS: readonly Migration[] = [
+  (raw) => ({
+    ...raw,
+    version: 2,
+    clips: Array.isArray(raw.clips)
+      ? raw.clips.map((clip: unknown) =>
+          typeof clip === 'object' && clip !== null
+            ? { ...clip, volume: 1, filter: null }
+            : clip
+        )
+      : raw.clips,
+    texts: [],
+    audioClips: [],
+  }),
+]
 
 const VersionedJson = Schema.fromJsonString(
   Schema.Record(Schema.String, Schema.Unknown)
