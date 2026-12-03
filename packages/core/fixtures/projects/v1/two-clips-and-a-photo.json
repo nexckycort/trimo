@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "b7c1e0f2",
+  "name": "Paseo",
+  "createdAt": 1764700000000,
+  "updatedAt": 1764700300000,
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "assets": {
+    "a1": {
+      "id": "a1",
+      "uri": "file:///data/user/0/app.trimo/files/media/a1.mp4",
+      "kind": "video",
+      "durationUs": 12480000,
+      "width": 1080,
+      "height": 1920
+    },
+    "a2": {
+      "id": "a2",
+      "uri": "file:///data/user/0/app.trimo/files/media/a2.jpg",
+      "kind": "image",
+      "durationUs": 0,
+      "width": 4000,
+      "height": 3000
+    }
+  },
+  "clips": [
+    {
+      "id": "c1",
+      "assetId": "a1",
+      "inUs": 0,
+      "outUs": 5000000
+    },
+    {
+      "id": "c3",
+      "assetId": "a1",
+      "inUs": 5000000,
+      "outUs": 12480000
+    },
+    {
+      "id": "c2",
+      "assetId": "a2",
+      "inUs": 0,
+      "outUs": 3000000
+    }
+  ]
+}

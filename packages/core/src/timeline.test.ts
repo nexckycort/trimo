@@ -15,6 +15,8 @@ import {
   trimRangeUs,
 } from './timeline.ts'
 
+const defaults = { volume: 1, filter: null }
+
 describe('insertClips', () => {
   test('places clips back to back with no gaps', () => {
     const project = projectWith(
@@ -81,8 +83,14 @@ describe('splitClip', () => {
     )
 
     expect(project.clips).toEqual([
-      { id: 'clip-a', assetId: 'a', inUs: 0, outUs: 1_500_000 },
-      { id: 'clip-a2', assetId: 'a', inUs: 1_500_000, outUs: 4_000_000 },
+      { id: 'clip-a', assetId: 'a', inUs: 0, outUs: 1_500_000, ...defaults },
+      {
+        id: 'clip-a2',
+        assetId: 'a',
+        inUs: 1_500_000,
+        outUs: 4_000_000,
+        ...defaults,
+      },
     ])
     expect(projectDurationUs(project)).toBe(4_000_000)
   })
@@ -99,6 +107,7 @@ describe('splitClip', () => {
       assetId: 'b',
       inUs: 0,
       outUs: 1_000_000,
+      ...defaults,
     })
   })
 
@@ -145,7 +154,13 @@ describe('trimClip', () => {
   })
 
   test('reports how far each edge can move', () => {
-    const clip = { id: 'c', assetId: 'a', inUs: 1_000_000, outUs: 4_000_000 }
+    const clip = {
+      id: 'c',
+      assetId: 'a',
+      inUs: 1_000_000,
+      outUs: 4_000_000,
+      ...defaults,
+    }
     const asset = videoAsset('a', 4_000_000)
 
     expect(trimRangeUs(clip, asset, 'start')).toEqual({
@@ -159,7 +174,13 @@ describe('trimClip', () => {
   })
 
   test('an image end can always move later', () => {
-    const clip = { id: 'c', assetId: 'img', inUs: 0, outUs: IMAGE_CLIP_US }
+    const clip = {
+      id: 'c',
+      assetId: 'img',
+      inUs: 0,
+      outUs: IMAGE_CLIP_US,
+      ...defaults,
+    }
 
     expect(trimRangeUs(clip, imageAsset('img'), 'end').maxUs).toBe(
       Number.POSITIVE_INFINITY

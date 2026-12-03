@@ -19,12 +19,37 @@ struct TimelineSegment: Decodable, Equatable {
   let startUs: Double
   let inUs: Double
   let outUs: Double
+  let volume: Double
+  let filter: String?
+}
+
+struct TimelineText: Decodable, Equatable {
+  let id: String
+  let text: String
+  let startUs: Double
+  let endUs: Double
+  let x: Double
+  let y: Double
+  let size: Double
+  let color: String
+  let background: Bool
+}
+
+struct TimelineAudio: Decodable, Equatable {
+  let id: String
+  let uri: String
+  let startUs: Double
+  let inUs: Double
+  let outUs: Double
+  let volume: Double
 }
 
 struct Timeline: Decodable, Equatable {
   let durationUs: Double
   let canvas: TimelineCanvas
   let segments: [TimelineSegment]
+  let texts: [TimelineText]
+  let audio: [TimelineAudio]
 
   static func decode(_ json: String) throws -> Timeline {
     try JSONDecoder().decode(Timeline.self, from: Data(json.utf8))

@@ -10,10 +10,12 @@ import {
   usToPx,
 } from './geometry'
 
+const defaults = { volume: 1, filter: null }
+
 const clips = layoutClips([
-  { id: 'a', assetId: 'a', inUs: 0, outUs: 2_000_000 },
-  { id: 'b', assetId: 'b', inUs: 500_000, outUs: 3_000_000 },
-  { id: 'c', assetId: 'c', inUs: 0, outUs: 1_000_000 },
+  { id: 'a', assetId: 'a', inUs: 0, outUs: 2_000_000, ...defaults },
+  { id: 'b', assetId: 'b', inUs: 500_000, outUs: 3_000_000, ...defaults },
+  { id: 'c', assetId: 'c', inUs: 0, outUs: 1_000_000, ...defaults },
 ])
 
 describe('timeline geometry', () => {
