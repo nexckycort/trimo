@@ -25,6 +25,7 @@ import {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useAudioLane } from '../audio/use-audio-lane'
+import { useTextLane } from '../text/use-text-lane'
 import type { Playback } from '../use-playback'
 import { useThumbnails } from '../use-thumbnails'
 import { drawTimeline, useTimelinePaints } from './draw-timeline'
@@ -34,7 +35,7 @@ import {
   clamp,
   DEFAULT_PX_PER_SECOND,
   hitTrimHandle,
-  isInAudioLane,
+  laneAt,
   MAX_PX_PER_SECOND,
   MIN_PX_PER_SECOND,
   pxToUs,
@@ -106,6 +107,7 @@ export function Timeline({
     onMove: onMoveAudio,
     onTrim: onTrimAudio,
   })
+  const text = useTextLane({ size, playheadUs, pxPerSecond })
 
   useEffect(() => {
     drawnClips.set(clips)
@@ -123,7 +125,14 @@ export function Timeline({
   const pan = usePanGesture({
     maxPointers: 1,
     onBegin: (event) => {
-      if (audio.grab(event.x, event.y) || !selected || isInAudioLane(event.y)) {
+      const grabbedAudio = audio.grab(event.x, event.y)
+      const grabbedText = text.grab(event.x, event.y)
+      if (
+        grabbedAudio ||
+        grabbedText ||
+        !selected ||
+        laneAt(event.y) !== 'track'
+      ) {
         grabbedEdge.set(null)
         return
       }
@@ -139,7 +148,7 @@ export function Timeline({
     },
     onActivate: () => {
       if (playback.playing.get()) scheduleOnRN(playback.pause)
-      if (audio.isDragging()) return
+      if (audio.isDragging() || text.isDragging()) return
       cancelAnimation(playheadUs)
       scheduleOnRN(playback.setScrubbing, true)
       const edge = grabbedEdge.get()
@@ -160,6 +169,10 @@ export function Timeline({
     onUpdate: (event) => {
       if (audio.isDragging()) {
         audio.update(event.translationX)
+        return
+      }
+      if (text.isDragging()) {
+        text.update(event.translationX)
         return
       }
       if (trimViewUs.get() === null || !selected || !trimRanges) {
@@ -189,6 +202,10 @@ export function Timeline({
     onDeactivate: (event) => {
       if (audio.isDragging()) {
         audio.release()
+        return
+      }
+      if (text.isDragging()) {
+        text.release()
         return
       }
       const viewUs = trimViewUs.get()
@@ -239,8 +256,13 @@ export function Timeline({
       const timeUs =
         playheadUs.get() +
         pxToUs(event.x - size.get().width / 2, pxPerSecond.get())
-      if (isInAudioLane(event.y)) {
+      const lane = laneAt(event.y)
+      if (lane === 'audio') {
         audio.tap(timeUs)
+        return
+      }
+      if (lane === 'text') {
+        text.tap(timeUs)
         return
       }
       const hit = clips.find(
@@ -280,10 +302,19 @@ export function Timeline({
       audioClips: audio.drawn.get(),
       selectedAudioIndex: audio.selectedIndex,
       audioDrag: audio.drag.get(),
+      texts: text.drawn.get(),
+      selectedTextIndex: text.selectedIndex,
+      textDrag: text.drag.get(),
       paints,
     })
     return recorder.finishRecordingAsPicture()
-  }, [thumbnails, selectedIndex, audio.selectedIndex, paints])
+  }, [
+    thumbnails,
+    selectedIndex,
+    audio.selectedIndex,
+    text.selectedIndex,
+    paints,
+  ])
 
   return (
     <GestureDetector gesture={gesture}>

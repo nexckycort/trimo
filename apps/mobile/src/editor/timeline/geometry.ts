@@ -1,11 +1,13 @@
-import type { AudioClip, PlacedClip, TrimEdge } from '@trimo/core'
+import type { AudioClip, PlacedClip, TextOverlay, TrimEdge } from '@trimo/core'
 
 export const TRACK_TOP = 12
 export const TRACK_HEIGHT = 56
-export const AUDIO_GAP = 6
-export const AUDIO_TOP = TRACK_TOP + TRACK_HEIGHT + AUDIO_GAP
+export const LANE_GAP = 6
+export const AUDIO_TOP = TRACK_TOP + TRACK_HEIGHT + LANE_GAP
 export const AUDIO_HEIGHT = 28
-export const TIMELINE_HEIGHT = AUDIO_TOP + AUDIO_HEIGHT + 12
+export const TEXT_TOP = AUDIO_TOP + AUDIO_HEIGHT + LANE_GAP
+export const TEXT_HEIGHT = 24
+export const TIMELINE_HEIGHT = TEXT_TOP + TEXT_HEIGHT + 12
 export const MIN_PX_PER_SECOND = 8
 export const MAX_PX_PER_SECOND = 600
 export const DEFAULT_PX_PER_SECOND = 60
@@ -22,11 +24,13 @@ export type TrimGrab = {
 
 export type TrimShift = { index: number; edge: TrimEdge; deltaUs: number }
 
-export type AudioDragMode = 'move' | TrimEdge
+export type LaneDragMode = 'move' | TrimEdge
+
+export type Lane = 'track' | 'audio' | 'text'
 
 export type AudioDrag = {
   clipId: string
-  mode: AudioDragMode | null
+  mode: LaneDragMode | null
   deltaUs: number
   baseStartUs: number
   baseInUs: number
@@ -40,6 +44,22 @@ export const IDLE_AUDIO_DRAG: AudioDrag = {
   baseStartUs: 0,
   baseInUs: 0,
   baseOutUs: 0,
+}
+
+export type TextDrag = {
+  textId: string
+  mode: LaneDragMode | null
+  deltaUs: number
+  baseStartUs: number
+  baseEndUs: number
+}
+
+export const IDLE_TEXT_DRAG: TextDrag = {
+  textId: '',
+  mode: null,
+  deltaUs: 0,
+  baseStartUs: 0,
+  baseEndUs: 0,
 }
 
 export const usToPx = (us: number, pxPerSecond: number) => {
@@ -96,16 +116,18 @@ export const trimShiftUs = (trim: TrimShift, index: number, side: TrimEdge) => {
   return (trim.edge === 'end') === index > trim.index ? trim.deltaUs : 0
 }
 
-export const isInAudioLane = (y: number) => {
+export const laneAt = (y: number): Lane => {
   'worklet'
-  return y >= AUDIO_TOP - AUDIO_GAP / 2
+  if (y >= TEXT_TOP - LANE_GAP / 2) return 'text'
+  if (y >= AUDIO_TOP - LANE_GAP / 2) return 'audio'
+  return 'track'
 }
 
-export const hitAudioClip = (
+export const hitLaneItem = (
   x: number,
   left: number,
   right: number
-): AudioDragMode | null => {
+): LaneDragMode | null => {
   'worklet'
   const edge = hitTrimHandle(x, left, right)
   if (edge && (x < left + HANDLE_WIDTH || x > right - HANDLE_WIDTH)) return edge
@@ -133,4 +155,27 @@ export const audioEndUs = (clip: AudioClip, drag: AudioDrag) => {
   'worklet'
   const endUs = clip.startUs + clip.outUs - clip.inUs
   return drag.mode === 'start' ? endUs : endUs + appliedAudioDeltaUs(clip, drag)
+}
+
+const appliedTextDeltaUs = (text: TextOverlay, drag: TextDrag) => {
+  'worklet'
+  return text.id === drag.textId &&
+    text.startUs === drag.baseStartUs &&
+    text.endUs === drag.baseEndUs
+    ? drag.deltaUs
+    : 0
+}
+
+export const textStartUs = (text: TextOverlay, drag: TextDrag) => {
+  'worklet'
+  return drag.mode === 'end'
+    ? text.startUs
+    : text.startUs + appliedTextDeltaUs(text, drag)
+}
+
+export const textEndUs = (text: TextOverlay, drag: TextDrag) => {
+  'worklet'
+  return drag.mode === 'start'
+    ? text.endUs
+    : text.endUs + appliedTextDeltaUs(text, drag)
 }

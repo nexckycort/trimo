@@ -6,7 +6,7 @@ import {
   type SkImage,
   type SkPaint,
 } from '@shopify/react-native-skia'
-import type { AudioClip, PlacedClip, TrimEdge } from '@trimo/core'
+import type { AudioClip, PlacedClip, TextOverlay, TrimEdge } from '@trimo/core'
 import { useMemo } from 'react'
 import { Colors } from '@/constants/theme'
 import type { AssetThumbnails } from '../use-thumbnails'
@@ -18,6 +18,11 @@ import {
   audioStartUs,
   CLIP_GAP,
   HANDLE_WIDTH,
+  TEXT_HEIGHT,
+  TEXT_TOP,
+  type TextDrag,
+  textEndUs,
+  textStartUs,
   TRACK_HEIGHT,
   TRACK_TOP,
   type TrimShift,
@@ -38,6 +43,9 @@ export type TimelineFrame = {
   audioClips: readonly AudioClip[]
   selectedAudioIndex: number
   audioDrag: AudioDrag
+  texts: readonly TextOverlay[]
+  selectedTextIndex: number
+  textDrag: TextDrag
   paints: TimelinePaints
 }
 
@@ -58,10 +66,12 @@ const makePaints = () => {
   grip.setColor(Skia.Color(Colors.background))
   const audio = Skia.Paint()
   audio.setColor(Skia.Color(Colors.audioClip))
-  const audioEdge = Skia.Paint()
-  audioEdge.setColor(Skia.Color(Colors.background))
-  audioEdge.setStyle(PaintStyle.Stroke)
-  audioEdge.setStrokeWidth(1)
+  const laneEdge = Skia.Paint()
+  laneEdge.setColor(Skia.Color(Colors.background))
+  laneEdge.setStyle(PaintStyle.Stroke)
+  laneEdge.setStrokeWidth(1)
+  const text = Skia.Paint()
+  text.setColor(Skia.Color(Colors.textClip))
   const playhead = Skia.Paint()
   playhead.setColor(Skia.Color(Colors.playhead))
   const filterMark = Skia.Paint()
@@ -73,7 +83,8 @@ const makePaints = () => {
     handle,
     grip,
     audio,
-    audioEdge,
+    laneEdge,
+    text,
     playhead,
     filterMark,
     image: Skia.Paint(),
@@ -158,39 +169,59 @@ const clipEdgePx = (
   )
 }
 
-const drawAudioLane = (
+const drawLaneItem = (
   canvas: SkCanvas,
   frame: TimelineFrame,
-  originX: number
+  left: number,
+  right: number,
+  top: number,
+  height: number,
+  fill: SkPaint,
+  selected: boolean
 ) => {
   'worklet'
+  if (right < 0 || left > frame.width) return
+  const rect = Skia.RRectXY(
+    Skia.XYWHRect(left, top, right - left, height),
+    RADIUS,
+    RADIUS
+  )
+  canvas.drawRRect(rect, fill)
+  canvas.drawRRect(
+    rect,
+    selected ? frame.paints.selection : frame.paints.laneEdge
+  )
+  if (!selected) return
+  drawHandle(canvas, left - HANDLE_WIDTH, top, height, frame.paints)
+  drawHandle(canvas, right, top, height, frame.paints)
+}
+
+const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
+  'worklet'
+  const scale = frame.pxPerSecond
   frame.audioClips.forEach((clip, index) => {
-    const left =
-      originX + usToPx(audioStartUs(clip, frame.audioDrag), frame.pxPerSecond)
-    const right =
-      originX + usToPx(audioEndUs(clip, frame.audioDrag), frame.pxPerSecond)
-    if (right < 0 || left > frame.width) return
-    const rect = Skia.RRectXY(
-      Skia.XYWHRect(left, AUDIO_TOP, right - left, AUDIO_HEIGHT),
-      RADIUS,
-      RADIUS
-    )
-    canvas.drawRRect(rect, frame.paints.audio)
-    canvas.drawRRect(
-      rect,
-      index === frame.selectedAudioIndex
-        ? frame.paints.selection
-        : frame.paints.audioEdge
-    )
-    if (index !== frame.selectedAudioIndex) return
-    drawHandle(
+    drawLaneItem(
       canvas,
-      left - HANDLE_WIDTH,
+      frame,
+      originX + usToPx(audioStartUs(clip, frame.audioDrag), scale),
+      originX + usToPx(audioEndUs(clip, frame.audioDrag), scale),
       AUDIO_TOP,
       AUDIO_HEIGHT,
-      frame.paints
+      frame.paints.audio,
+      index === frame.selectedAudioIndex
     )
-    drawHandle(canvas, right, AUDIO_TOP, AUDIO_HEIGHT, frame.paints)
+  })
+  frame.texts.forEach((text, index) => {
+    drawLaneItem(
+      canvas,
+      frame,
+      originX + usToPx(textStartUs(text, frame.textDrag), scale),
+      originX + usToPx(textEndUs(text, frame.textDrag), scale),
+      TEXT_TOP,
+      TEXT_HEIGHT,
+      frame.paints.text,
+      index === frame.selectedTextIndex
+    )
   })
 }
 
@@ -259,7 +290,7 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
     drawHandle(canvas, right, top, TRACK_HEIGHT, frame.paints)
   }
 
-  drawAudioLane(canvas, frame, originX)
+  drawLanes(canvas, frame, originX)
 
   if (frame.showPlayhead)
     canvas.drawRect(
