@@ -26,6 +26,7 @@ import { SelectionPanel } from './audio/selection-panel'
 import { useEditor, useProject } from './editor-store'
 import { EditorToolbar, ToolbarButton } from './editor-toolbar'
 import { ClipFilters } from './filters/clip-filters'
+import { KeyframeButton } from './keyframe-button'
 import { OverlayButton } from './overlay/overlay-button'
 import { OverlayHandle } from './overlay/overlay-handle'
 import { OverlayPanel } from './overlay/overlay-panel'
@@ -102,12 +103,12 @@ export function EditorScreen() {
 
       <View style={styles.stage}>
         <Preview project={project} previewRef={previewRef} playback={playback}>
-          <TextHandle />
+          <TextHandle playheadUs={playback.playheadUs} />
           <OverlayHandle playheadUs={playback.playheadUs} />
         </Preview>
         <SelectionPanel />
-        <TextPanel />
-        <OverlayPanel />
+        <TextPanel playheadUs={playback.playheadUs} />
+        <OverlayPanel playheadUs={playback.playheadUs} />
       </View>
 
       <View style={styles.transport}>
@@ -131,6 +132,7 @@ export function EditorScreen() {
           />
         </Pressable>
         <View style={styles.history}>
+          <KeyframeButton playheadUs={playback.playheadUs} />
           <Pressable
             accessibilityRole='button'
             accessibilityLabel={strings.editor.undo}

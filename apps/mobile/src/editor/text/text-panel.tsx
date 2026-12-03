@@ -1,14 +1,20 @@
-import { deleteText, styleText, type TextStyle } from '@trimo/core'
+import {
+  deleteText,
+  setTextPlacementAt,
+  styleText,
+  type TextStyle,
+} from '@trimo/core'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import type { SharedValue } from 'react-native-reanimated'
 import { PromptDialog } from '@/components/prompt-dialog'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import { TextStyleOptions } from './text-style-options'
 
-export function TextPanel() {
+export function TextPanel({ playheadUs }: { playheadUs: SharedValue<number> }) {
   const text = useEditor((state) =>
     state.history.present.texts.find(
       (candidate) => candidate.id === state.selectedTextId
@@ -20,8 +26,14 @@ export function TextPanel() {
   const setEditingText = useEditor((state) => state.setEditingText)
   if (!text) return null
 
-  const restyle = (style: TextStyle) =>
-    edit((current) => styleText(current, text.id, style))
+  const restyle = (style: TextStyle) => {
+    const timeUs = playheadUs.get()
+    edit((current) =>
+      style.size === undefined
+        ? styleText(current, text.id, style)
+        : setTextPlacementAt(current, text.id, timeUs, { size: style.size })
+    )
+  }
 
   return (
     <View style={styles.panel}>

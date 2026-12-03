@@ -54,7 +54,7 @@ export const en = {
     edit: 'Edit text',
     background: 'Background',
     delete: 'Delete text',
-    move: 'Text position. Drag to move it.',
+    move: 'Text position. Drag to move it and pinch to resize it.',
     colors: {
       white: 'White',
       black: 'Black',
@@ -76,6 +76,11 @@ export const en = {
     bringForward: 'Forward',
     sendBack: 'Back',
     delete: 'Delete overlay',
+  },
+  keyframes: {
+    title: 'Keyframe',
+    add: 'Add keyframe',
+    remove: 'Remove keyframe',
   },
   filters: {
     title: 'Filters',

@@ -12,6 +12,7 @@ import {
   type TextDrag,
   usToPx,
 } from '../timeline/geometry'
+import { nearestKeyframeUs } from '../timeline/keyframes'
 
 type TextLaneInput = {
   size: SharedValue<{ width: number; height: number }>
@@ -112,5 +113,26 @@ export const useTextLane = ({
     scheduleOnRN(selectText, hit && hit.id !== selected?.id ? hit.id : null)
   }
 
-  return { drawn, drag, selectedIndex, grab, isDragging, update, release, tap }
+  const keyframeNear = (timeUs: number, toleranceUs: number) => {
+    'worklet'
+    if (!selected) return null
+    const keyUs = nearestKeyframeUs(selected, timeUs, toleranceUs)
+    return keyUs !== null &&
+      keyUs >= selected.startUs &&
+      keyUs <= selected.endUs
+      ? keyUs
+      : null
+  }
+
+  return {
+    drawn,
+    drag,
+    selectedIndex,
+    grab,
+    isDragging,
+    update,
+    release,
+    tap,
+    keyframeNear,
+  }
 }

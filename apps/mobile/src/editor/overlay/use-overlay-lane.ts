@@ -17,6 +17,7 @@ import {
   type SpanDrag,
   usToPx,
 } from '../timeline/geometry'
+import { nearestKeyframeUs } from '../timeline/keyframes'
 
 type OverlayLaneInput = {
   size: SharedValue<{ width: number; height: number }>
@@ -121,5 +122,24 @@ export const useOverlayLane = ({
     scheduleOnRN(selectOverlay, hit && hit.id !== selected?.id ? hit.id : null)
   }
 
-  return { drawn, drag, selectedIndex, grab, isDragging, update, release, tap }
+  const keyframeNear = (timeUs: number, toleranceUs: number) => {
+    'worklet'
+    if (!selected) return null
+    const keyUs = nearestKeyframeUs(selected, timeUs, toleranceUs)
+    return keyUs !== null && keyUs >= selected.startUs && keyUs <= selectedEndUs
+      ? keyUs
+      : null
+  }
+
+  return {
+    drawn,
+    drag,
+    selectedIndex,
+    grab,
+    isDragging,
+    update,
+    release,
+    tap,
+    keyframeNear,
+  }
 }

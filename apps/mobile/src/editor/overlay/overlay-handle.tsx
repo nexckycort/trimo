@@ -4,12 +4,11 @@ import {
   MIN_OVERLAY_SCALE,
   type Overlay,
   overlayEndUs,
-  setOverlayTransform,
+  setTransformAt,
   type Transform,
 } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
-import { useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import {
   GestureDetector,
@@ -20,6 +19,7 @@ import {
 } from 'react-native-gesture-handler'
 import Animated, {
   type SharedValue,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated'
@@ -27,6 +27,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import { clamp } from '../timeline/geometry'
+import { transformAt } from '../timeline/keyframes'
 import { draggedCenter, usePreviewFrame } from '../use-preview-frame'
 
 type Placement = Pick<Transform, 'x' | 'y' | 'scale' | 'rotation'>
@@ -53,9 +54,12 @@ export function OverlayHandle({
       overlay={overlay}
       aspect={asset && asset.width > 0 ? asset.height / asset.width : 1}
       playheadUs={playheadUs}
-      onPlace={(placement) =>
-        edit((current) => setOverlayTransform(current, overlay.id, placement))
-      }
+      onPlace={(placement) => {
+        const timeUs = playheadUs.get()
+        edit((current) =>
+          setTransformAt(current, overlay.id, timeUs, placement)
+        )
+      }}
       onDelete={() => {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
         edit((current) => deleteOverlay(current, overlay.id))
@@ -114,14 +118,9 @@ function OverlayBox({
 }) {
   const { ref, frame, frameSize, onLayout } = usePreviewFrame()
   const transform = overlay.transform
-  const placement = {
-    x: transform.x,
-    y: transform.y,
-    scale: transform.scale,
-    rotation: transform.rotation,
-  }
-  const live = useSharedValue<Placement>(placement)
-  const panBase = useSharedValue<Placement>(placement)
+  const live = useSharedValue<Placement>(transform)
+  const holding = useSharedValue(false)
+  const panBase = useSharedValue<Placement>(transform)
   const pinchBase = useSharedValue(transform.scale)
   const rotationBase = useSharedValue(transform.rotation)
   const cornerStart = useSharedValue<{ x: number; y: number } | null>(null)
@@ -129,17 +128,25 @@ function OverlayBox({
   const startUs = overlay.startUs
   const endUs = overlayEndUs(overlay)
 
-  useEffect(() => {
-    live.set({
-      x: transform.x,
-      y: transform.y,
-      scale: transform.scale,
-      rotation: transform.rotation,
-    })
-  }, [transform.x, transform.y, transform.scale, transform.rotation, live])
+  useAnimatedReaction(
+    () => playheadUs.get(),
+    (timeUs, previous) => {
+      if (timeUs !== previous && activeGestures.get() === 0) holding.set(false)
+    },
+    [overlay]
+  )
+
+  const current = (): Placement => {
+    'worklet'
+    return holding.get() ? live.get() : transformAt(overlay, playheadUs.get())
+  }
 
   const begin = () => {
     'worklet'
+    if (activeGestures.get() === 0) {
+      live.set(current())
+      holding.set(true)
+    }
     activeGestures.set(activeGestures.get() + 1)
   }
 
@@ -151,14 +158,15 @@ function OverlayBox({
 
   const pan = usePanGesture({
     onBegin: (event) => {
+      const placement = current()
       const offset = offsetFromCenter(
         event.x,
         event.y,
-        live.get(),
+        placement,
         frameSize.get()
       )
       cornerStart.set(
-        isOnCorner(offset, live.get(), frameSize.get(), aspect) ? offset : null
+        isOnCorner(offset, placement, frameSize.get(), aspect) ? offset : null
       )
     },
     onActivate: () => {
@@ -240,21 +248,21 @@ function OverlayBox({
 
   const box = useAnimatedStyle(() => {
     const size = frameSize.get()
-    const current = live.get()
+    const placement = current()
     const timeUs = playheadUs.get()
     return {
       opacity: timeUs >= startUs && timeUs < endUs ? 1 : 0.4,
       transform: [
-        { translateX: current.x * size.width - width / 2 },
-        { translateY: current.y * size.height - height / 2 },
-        { rotate: `${current.rotation}deg` },
-        { scale: current.scale / committedScale },
+        { translateX: placement.x * size.width - width / 2 },
+        { translateY: placement.y * size.height - height / 2 },
+        { rotate: `${placement.rotation}deg` },
+        { scale: placement.scale / committedScale },
       ],
     }
   })
 
   const corner = useAnimatedStyle(() => ({
-    transform: [{ scale: committedScale / live.get().scale }],
+    transform: [{ scale: committedScale / current().scale }],
   }))
 
   return (
