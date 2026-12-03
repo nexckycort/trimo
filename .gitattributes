@@ -25,3 +25,6 @@ Cargo.lock linguist-generated=true
 expo-env.d.ts linguist-generated=true
 
 
+
+# Patched Media3 AAR built by apps/mobile/modules/trimo-engine/android/media3-patch/build.sh
+apps/mobile/modules/trimo-engine/android/maven/** linguist-generated=true binary

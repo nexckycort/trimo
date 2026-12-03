@@ -42,6 +42,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private var player: CompositionPlayer? = null
   private var layeredPlayer = false
+  private var playOnApply = false
   private var textLayer = TextLayer(0)
   private var buildGeneration = 0
   private var timeline: EngineTimeline? = null
@@ -141,18 +142,26 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   fun play() {
-    val p = player ?: return
-    if (p.playbackState == Player.STATE_ENDED) p.seekTo(0)
+    val p = player ?: run { playOnApply = true; return }
+    if (p.playbackState == Player.STATE_ENDED) {
+      if (layeredPlayer) return rebuildAt(0L, play = true)
+      p.seekTo(0)
+    }
     p.play()
   }
 
   fun pause() {
+    playOnApply = false
     player?.pause()
   }
 
   fun seek(timeUs: Double) {
     pendingSeekMs = ceil(timeUs / 1000.0).toLong().coerceAtLeast(0L)
     if (scrubbing) scrubTargetMs = pendingSeekMs
+    if (layeredPlayer) {
+      if (!scrubbing) rebuildAt(pendingSeekMs)
+      return
+    }
     if (!seekInFlight) flushSeek()
   }
 
@@ -171,7 +180,22 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (scrubTargetMs == C.TIME_UNSET) return
     pendingSeekMs = scrubTargetMs
     scrubTargetMs = C.TIME_UNSET
+    if (layeredPlayer) return rebuildAt(pendingSeekMs)
     if (!seekInFlight) flushSeek()
+  }
+
+  // Media3 1.11 never flushes the compositor of a multi-input player, so a seek back stalls it for good.
+  private fun rebuildAt(positionMs: Long, play: Boolean = false) {
+    val p = player ?: return
+    if (!play && hasComposition && abs(p.currentPosition - positionMs) < SAME_POSITION_MS) {
+      pendingSeekMs = C.TIME_UNSET
+      return
+    }
+    release()
+    pendingSeekMs = positionMs
+    playOnApply = play
+    applyTimeline()
+    emitTime(positionMs)
   }
 
   fun setMuted(enabled: Boolean) {
@@ -290,7 +314,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private fun enterScrubbing(p: CompositionPlayer) {
     p.volume = 0f
-    p.setScrubbingModeEnabled(true)
+    if (!layeredPlayer) p.setScrubbingModeEnabled(true)
   }
 
   private fun applyTimeline() {
@@ -347,6 +371,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     hasComposition = true
     renderWidth = width
     lastPositionMs = startMs
+    if (playOnApply) {
+      playOnApply = false
+      p.play()
+    }
   }
 
   private fun flushSeek() {
@@ -386,6 +414,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     const val RESIZE_DEBOUNCE_MS = 250L
     const val TIMELINE_DEBOUNCE_MS = 120L
     const val MAX_RECOVERIES = 2
+    const val SAME_POSITION_MS = 40L
 
     val builder: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "TrimoComposition") }
   }
