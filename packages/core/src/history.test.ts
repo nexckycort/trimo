@@ -24,8 +24,10 @@ describe('history', () => {
   })
 
   test('keeps at most HISTORY_LIMIT steps', () => {
-    const history = Array.from({ length: HISTORY_LIMIT + 10 }, (_, i) => i + 1)
-      .reduce(commit, createHistory(0))
+    const history = Array.from(
+      { length: HISTORY_LIMIT + 10 },
+      (_, i) => i + 1
+    ).reduce(commit, createHistory(0))
 
     expect(history.past.length).toBe(HISTORY_LIMIT)
   })

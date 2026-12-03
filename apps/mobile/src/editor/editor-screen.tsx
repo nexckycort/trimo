@@ -8,12 +8,14 @@ import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
+import { useRef } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import type { PreviewViewRef } from 'trimo-engine'
 import { Colors, Spacing } from '@/constants/theme'
 import { pickMedia } from '@/lib/media-import'
-import { EditorToolbar, ToolbarButton } from './editor-toolbar'
 import { useEditor, useProject } from './editor-store'
+import { EditorToolbar, ToolbarButton } from './editor-toolbar'
 import { Preview } from './preview'
 import { Timecode } from './timecode'
 import { Timeline } from './timeline/timeline'
@@ -24,7 +26,8 @@ export function EditorScreen() {
   const project = useProject()
   const editor = useEditor()
   const durationUs = projectDurationUs(project)
-  const playback = usePlayback(durationUs)
+  const previewRef = useRef<PreviewViewRef>(null)
+  const playback = usePlayback(previewRef, durationUs)
 
   const addMedia = async () => {
     const assets = await pickMedia()
@@ -32,7 +35,7 @@ export function EditorScreen() {
       insertClips(
         current,
         assets.map((asset) => ({ clipId: randomUUID(), asset })),
-        playback.playheadUs.value
+        playback.playheadUs.get()
       )
     )
   }
@@ -58,7 +61,7 @@ export function EditorScreen() {
         <View style={styles.headerSpacer} />
       </View>
 
-      <Preview project={project} playback={playback} />
+      <Preview project={project} previewRef={previewRef} playback={playback} />
 
       <View style={styles.transport}>
         <Timecode playheadUs={playback.playheadUs} durationUs={durationUs} />
@@ -87,7 +90,11 @@ export function EditorScreen() {
             hitSlop={8}
           >
             <SymbolView
-              name={{ ios: 'arrow.uturn.backward', android: 'undo', web: 'undo' }}
+              name={{
+                ios: 'arrow.uturn.backward',
+                android: 'undo',
+                web: 'undo',
+              }}
               size={20}
               tintColor={Colors.text}
             />
@@ -100,7 +107,11 @@ export function EditorScreen() {
             hitSlop={8}
           >
             <SymbolView
-              name={{ ios: 'arrow.uturn.forward', android: 'redo', web: 'redo' }}
+              name={{
+                ios: 'arrow.uturn.forward',
+                android: 'redo',
+                web: 'redo',
+              }}
               size={20}
               tintColor={Colors.text}
             />
@@ -118,12 +129,16 @@ export function EditorScreen() {
       <EditorToolbar>
         <ToolbarButton
           label='Split'
-          symbol={{ ios: 'scissors', android: 'content_cut', web: 'content_cut' }}
+          symbol={{
+            ios: 'scissors',
+            android: 'content_cut',
+            web: 'content_cut',
+          }}
           disabled={durationUs === 0}
           onPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
             editor.edit((current) =>
-              splitClip(current, playback.playheadUs.value, randomUUID())
+              splitClip(current, playback.playheadUs.get(), randomUUID())
             )
           }}
         />

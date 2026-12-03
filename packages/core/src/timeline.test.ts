@@ -15,7 +15,10 @@ import {
 
 describe('insertClips', () => {
   test('places clips back to back with no gaps', () => {
-    const project = projectWith(videoAsset('a', 2_000_000), videoAsset('b', 3_000_000))
+    const project = projectWith(
+      videoAsset('a', 2_000_000),
+      videoAsset('b', 3_000_000)
+    )
 
     expect(
       layoutClips(project.clips).map((clip) => [clip.startUs, clip.endUs])
@@ -172,7 +175,10 @@ describe('deleteClip and moveClip', () => {
 
 describe('clipAtTime', () => {
   test('returns the last clip at the very end', () => {
-    const project = projectWith(videoAsset('a', 1_000_000), videoAsset('b', 1_000_000))
+    const project = projectWith(
+      videoAsset('a', 1_000_000),
+      videoAsset('b', 1_000_000)
+    )
 
     expect(clipAtTime(project, 2_000_000)?.id).toBe('clip-b')
   })

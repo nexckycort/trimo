@@ -1,13 +1,14 @@
 import { formatTimecode } from '@trimo/core'
 import { StyleSheet, TextInput } from 'react-native'
-import Animated, {
+import {
+  createAnimatedComponent,
   type SharedValue,
   useAnimatedProps,
 } from 'react-native-reanimated'
 import { Colors } from '@/constants/theme'
 import { formatTimecodeWorklet } from './timeline/geometry'
 
-const AnimatedTextInput = Animated.createAnimatedComponent(TextInput)
+const AnimatedTextInput = createAnimatedComponent(TextInput)
 
 export function Timecode({
   playheadUs,
@@ -18,7 +19,7 @@ export function Timecode({
 }) {
   const total = formatTimecode(durationUs)
   const animatedProps = useAnimatedProps(() => {
-    const text = `${formatTimecodeWorklet(playheadUs.value)} / ${total}`
+    const text = `${formatTimecodeWorklet(playheadUs.get())} / ${total}`
     return { text, defaultValue: text }
   })
 

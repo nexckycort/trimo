@@ -2,7 +2,14 @@ import { Canvas, Picture, Skia } from '@shopify/react-native-skia'
 import { layoutClips, type Project } from '@trimo/core'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Gesture, GestureDetector } from 'react-native-gesture-handler'
+import {
+  GestureDetector,
+  useCompetingGestures,
+  useExclusiveGestures,
+  usePanGesture,
+  usePinchGesture,
+  useTapGesture,
+} from 'react-native-gesture-handler'
 import {
   cancelAnimation,
   useAnimatedReaction,
@@ -46,58 +53,70 @@ export function Timeline({
   const playheadUs = playback.playheadUs
 
   useAnimatedReaction(
-    () => playheadUs.value,
+    () => playheadUs.get(),
     (timeUs, previous) => {
-      if (playback.playing.value || timeUs === previous) return
+      if (playback.playing.get() || timeUs === previous) return
       scheduleOnRN(playback.seek, Math.round(timeUs))
     }
   )
 
-  const pan = Gesture.Pan()
-    .maxPointers(1)
-    .onStart(() => {
-      if (playback.playing.value) scheduleOnRN(playback.pause)
+  const pan = usePanGesture({
+    maxPointers: 1,
+    onActivate: () => {
+      if (playback.playing.get()) scheduleOnRN(playback.pause)
       cancelAnimation(playheadUs)
       scheduleOnRN(playback.setScrubbing, true)
-      panStartUs.value = playheadUs.value
-    })
-    .onUpdate((event) => {
-      playheadUs.value = clamp(
-        panStartUs.value - pxToUs(event.translationX, pxPerSecond.value),
-        0,
-        durationUs
+      panStartUs.set(playheadUs.get())
+    },
+    onUpdate: (event) => {
+      playheadUs.set(
+        clamp(
+          panStartUs.get() - pxToUs(event.translationX, pxPerSecond.get()),
+          0,
+          durationUs
+        )
       )
-    })
-    .onEnd((event) => {
-      playheadUs.value = withDecay(
-        {
-          velocity: -pxToUs(event.velocityX, pxPerSecond.value),
-          clamp: [0, durationUs],
-        },
-        () => scheduleOnRN(playback.setScrubbing, false)
+    },
+    onDeactivate: (event) => {
+      playheadUs.set(
+        withDecay(
+          {
+            velocity: -pxToUs(event.velocityX, pxPerSecond.get()),
+            clamp: [0, durationUs],
+          },
+          () => scheduleOnRN(playback.setScrubbing, false)
+        )
       )
-    })
-
-  const pinch = Gesture.Pinch()
-    .onStart(() => {
-      pinchStart.value = pxPerSecond.value
-    })
-    .onUpdate((event) => {
-      pxPerSecond.value = clamp(
-        pinchStart.value * event.scale,
-        MIN_PX_PER_SECOND,
-        MAX_PX_PER_SECOND
-      )
-    })
-
-  const tap = Gesture.Tap().onEnd((event) => {
-    const timeUs =
-      playheadUs.value + pxToUs(event.x - width / 2, pxPerSecond.value)
-    const hit = clips.find(
-      (clip) => timeUs >= clip.startUs && timeUs < clip.endUs
-    )
-    scheduleOnRN(onSelect, hit && hit.id !== selectedClipId ? hit.id : null)
+    },
   })
+
+  const pinch = usePinchGesture({
+    onActivate: () => {
+      pinchStart.set(pxPerSecond.get())
+    },
+    onUpdate: (event) => {
+      pxPerSecond.set(
+        clamp(
+          pinchStart.get() * event.scale,
+          MIN_PX_PER_SECOND,
+          MAX_PX_PER_SECOND
+        )
+      )
+    },
+  })
+
+  const tap = useTapGesture({
+    onDeactivate: (event) => {
+      const timeUs =
+        playheadUs.get() + pxToUs(event.x - width / 2, pxPerSecond.get())
+      const hit = clips.find(
+        (clip) => timeUs >= clip.startUs && timeUs < clip.endUs
+      )
+      scheduleOnRN(onSelect, hit && hit.id !== selectedClipId ? hit.id : null)
+    },
+  })
+
+  const gesture = useCompetingGestures(pinch, useExclusiveGestures(pan, tap))
 
   const paints = useTimelinePaints()
 
@@ -109,8 +128,8 @@ export function Timeline({
     drawTimeline(canvas, {
       width,
       height: TIMELINE_HEIGHT,
-      playheadUs: playheadUs.value,
-      pxPerSecond: pxPerSecond.value,
+      playheadUs: playheadUs.get(),
+      pxPerSecond: pxPerSecond.get(),
       clips,
       thumbnails,
       selectedClipId,
@@ -120,7 +139,7 @@ export function Timeline({
   }, [width, clips, thumbnails, selectedClipId, paints])
 
   return (
-    <GestureDetector gesture={Gesture.Race(pinch, Gesture.Exclusive(pan, tap))}>
+    <GestureDetector gesture={gesture}>
       <View
         style={styles.container}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}

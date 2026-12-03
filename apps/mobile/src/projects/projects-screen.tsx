@@ -8,7 +8,7 @@ import {
 import { randomUUID } from 'expo-crypto'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Pressable, StyleSheet, Text } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Colors, Spacing } from '@/constants/theme'
 import { pickMedia } from '@/lib/media-import'

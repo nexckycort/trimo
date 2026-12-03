@@ -48,7 +48,9 @@ export const insertClips = (
       project.clips.length === 0 ? canvasFor(first.asset) : project.canvas,
     assets: {
       ...project.assets,
-      ...Object.fromEntries(entries.map((entry) => [entry.asset.id, entry.asset])),
+      ...Object.fromEntries(
+        entries.map((entry) => [entry.asset.id, entry.asset])
+      ),
     },
     clips: [
       ...project.clips.slice(0, index),
