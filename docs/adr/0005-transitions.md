@@ -1,4 +1,4 @@
-# 4. Transitions overlap the clips they join
+# 5. Transitions overlap the clips they join
 
 ## Decision
 
