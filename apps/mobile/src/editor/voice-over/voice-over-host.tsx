@@ -73,6 +73,7 @@ function VoiceOverBar() {
       await setAudioModeAsync({
         allowsRecording: true,
         playsInSilentMode: true,
+        interruptionMode: 'doNotMix',
       })
       await recorder.prepareToRecordAsync()
       return 'ready' as const
@@ -83,7 +84,10 @@ function VoiceOverBar() {
     return () => {
       pending.forEach(clearTimeout)
       void preview.current?.setMuted(false)
-      void setAudioModeAsync({ allowsRecording: false })
+      void setAudioModeAsync({
+        allowsRecording: false,
+        interruptionMode: 'doNotMix',
+      })
     }
   }, [recorder, tool.previewRef])
 
