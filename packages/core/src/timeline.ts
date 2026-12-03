@@ -1,0 +1,143 @@
+import { type Asset, type Clip, canvasFor, type Project } from './project.ts'
+
+export const MIN_CLIP_US = 100_000
+export const IMAGE_CLIP_US = 3_000_000
+
+export type PlacedClip = Clip & { startUs: number; endUs: number }
+
+export const clipDurationUs = (clip: Clip) => clip.outUs - clip.inUs
+
+export const layoutClips = (clips: readonly Clip[]): PlacedClip[] => {
+  let startUs = 0
+  return clips.map((clip) => {
+    const placed = { ...clip, startUs, endUs: startUs + clipDurationUs(clip) }
+    startUs = placed.endUs
+    return placed
+  })
+}
+
+export const projectDurationUs = (project: Project) =>
+  project.clips.reduce((total, clip) => total + clipDurationUs(clip), 0)
+
+export const clipAtTime = (project: Project, timeUs: number) => {
+  const placed = layoutClips(project.clips)
+  return (
+    placed.find((clip) => timeUs >= clip.startUs && timeUs < clip.endUs) ??
+    placed.at(-1)
+  )
+}
+
+export const insertClips = (
+  project: Project,
+  entries: readonly { clipId: string; asset: Asset }[],
+  atUs: number
+): Project => {
+  const first = entries[0]
+  if (!first) return project
+  const index = insertionIndex(project, atUs)
+  const clips = entries.map((entry) => ({
+    id: entry.clipId,
+    assetId: entry.asset.id,
+    inUs: 0,
+    outUs:
+      entry.asset.kind === 'image' ? IMAGE_CLIP_US : entry.asset.durationUs,
+  }))
+  return {
+    ...project,
+    canvas:
+      project.clips.length === 0 ? canvasFor(first.asset) : project.canvas,
+    assets: {
+      ...project.assets,
+      ...Object.fromEntries(entries.map((entry) => [entry.asset.id, entry.asset])),
+    },
+    clips: [
+      ...project.clips.slice(0, index),
+      ...clips,
+      ...project.clips.slice(index),
+    ],
+  }
+}
+
+export const splitClip = (
+  project: Project,
+  atUs: number,
+  newClipId: string
+): Project => {
+  const target = clipAtTime(project, atUs)
+  if (!target) return project
+  if (atUs - target.startUs < MIN_CLIP_US) return project
+  if (target.endUs - atUs < MIN_CLIP_US) return project
+  const cutUs = target.inUs + (atUs - target.startUs)
+  return {
+    ...project,
+    clips: project.clips.flatMap((clip) =>
+      clip.id === target.id
+        ? [
+            { ...clip, outUs: cutUs },
+            { ...clip, id: newClipId, inUs: cutUs },
+          ]
+        : [clip]
+    ),
+  }
+}
+
+export const deleteClip = (project: Project, clipId: string): Project => ({
+  ...project,
+  clips: project.clips.filter((clip) => clip.id !== clipId),
+})
+
+export const trimClip = (
+  project: Project,
+  clipId: string,
+  edge: 'start' | 'end',
+  deltaUs: number
+): Project => ({
+  ...project,
+  clips: project.clips.map((clip) => {
+    if (clip.id !== clipId) return clip
+    if (edge === 'start')
+      return {
+        ...clip,
+        inUs: clamp(clip.inUs + deltaUs, 0, clip.outUs - MIN_CLIP_US),
+      }
+    return {
+      ...clip,
+      outUs: clamp(
+        clip.outUs + deltaUs,
+        clip.inUs + MIN_CLIP_US,
+        maxOutUs(project.assets[clip.assetId])
+      ),
+    }
+  }),
+})
+
+export const moveClip = (
+  project: Project,
+  clipId: string,
+  toIndex: number
+): Project => {
+  const clip = project.clips.find((candidate) => candidate.id === clipId)
+  if (!clip) return project
+  const rest = project.clips.filter((candidate) => candidate.id !== clipId)
+  const index = clamp(toIndex, 0, rest.length)
+  return {
+    ...project,
+    clips: [...rest.slice(0, index), clip, ...rest.slice(index)],
+  }
+}
+
+const insertionIndex = (project: Project, atUs: number) => {
+  const placed = layoutClips(project.clips)
+  const hit = placed.findIndex(
+    (clip) => atUs >= clip.startUs && atUs < clip.endUs
+  )
+  if (hit === -1) return placed.length
+  const clip = placed[hit]!
+  return atUs - clip.startUs < (clip.endUs - clip.startUs) / 2 ? hit : hit + 1
+}
+
+const maxOutUs = (asset: Asset | undefined) =>
+  !asset || asset.kind === 'image' ? Number.POSITIVE_INFINITY : asset.durationUs
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(value, min), max)
