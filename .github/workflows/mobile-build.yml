@@ -29,8 +29,6 @@ jobs:
     name: Play build mobile/v${{ inputs.version }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
-    permissions:
-      contents: write
     defaults:
       run:
         shell: bash
@@ -85,15 +83,3 @@ jobs:
         env:
           BUILD_ID: ${{ inputs.build-id }}
         run: eas submit --platform android --id "$BUILD_ID" --profile production --wait --non-interactive
-
-      # Tag even when the submission fails: the AAB exists (the first one is uploaded by hand) and later OTAs number from it.
-      - name: Tag the release
-        if: ${{ !cancelled() && steps.wait.outcome == 'success' }}
-        uses: actions/github-script@v8
-        env:
-          TAG: mobile/v${{ inputs.version }}
-          SHA: ${{ inputs.sha }}
-        with:
-          script: |
-            await github.rest.git.createRef({ ...context.repo, ref: `refs/tags/${process.env.TAG}`, sha: process.env.SHA })
-            await core.summary.addRaw(`- ${process.env.TAG} tagged\n`).write()
