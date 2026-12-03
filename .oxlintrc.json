@@ -46,6 +46,7 @@
       }
     ],
     "typescript/no-empty-object-type": "error",
+    "typescript/no-floating-promises": "error",
     "typescript/no-extra-non-null-assertion": "error",
     "typescript/no-wrapper-object-types": "error",
     "oxc/no-map-spread": "off",
@@ -87,7 +88,7 @@
   ],
   "options": {
     "reportUnusedDisableDirectives": "error",
-    "typeAware": false,
+    "typeAware": true,
     "typeCheck": false
   }
 }
