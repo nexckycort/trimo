@@ -78,7 +78,7 @@ export const importRecording = async (uri: string): Promise<Asset | null> => {
 }
 
 // The picker hands out files in a cache folder the OS may purge.
-const copyIntoLibrary = async (uri: string, id: string) => {
+export const copyIntoLibrary = async (uri: string, id: string) => {
   const source = new File(uri)
   const target = new File(libraryDir(), `${id}${source.extension}`)
   await source.copy(target)

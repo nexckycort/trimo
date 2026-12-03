@@ -25,7 +25,7 @@ export function EditorScreen() {
   )
   const previewRef = useRef<PreviewViewRef>(null)
   const { playback, isPlaying } = usePlayback(previewRef, durationUs)
-  const { playheadUs, playing, pause, seek } = playback
+  const { playheadUs, playing, play, pause, seek } = playback
   const edit = useEditor((state) => state.edit)
   const select = useEditor((state) => state.setSelection)
   const openPanel = useToolStore((state) => state.openPanel)
@@ -38,6 +38,7 @@ export function EditorScreen() {
         playheadUs,
         playing,
         previewRef,
+        play,
         pause,
         seek,
         edit,
