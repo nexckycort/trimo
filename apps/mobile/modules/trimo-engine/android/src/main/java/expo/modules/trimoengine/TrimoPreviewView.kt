@@ -49,7 +49,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private var scrubbing = false
   private var scrubTargetMs = C.TIME_UNSET
-  private var volumeBeforeScrub = 1f
+  private var muted = false
 
   private var renderWidth = 0
   private var awaitingSurface = false
@@ -154,17 +154,21 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val p = player
     if (enabled) {
       scrubTargetMs = C.TIME_UNSET
-      volumeBeforeScrub = p?.volume ?: 1f
       p?.let(::enterScrubbing)
       return
     }
     p?.setScrubbingModeEnabled(false)
-    p?.volume = volumeBeforeScrub
+    p?.volume = if (muted) 0f else 1f
     if (timelineDirty) handler.post(applyPending)
     if (scrubTargetMs == C.TIME_UNSET) return
     pendingSeekMs = scrubTargetMs
     scrubTargetMs = C.TIME_UNSET
     if (!seekInFlight) flushSeek()
+  }
+
+  fun setMuted(enabled: Boolean) {
+    muted = enabled
+    if (!scrubbing) player?.volume = if (enabled) 0f else 1f
   }
 
   fun getCurrentTimeUs(): Double {
@@ -269,6 +273,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     return builder.build().also {
       it.addListener(listener)
       it.setVideoSurfaceView(surfaceView)
+      if (muted) it.volume = 0f
       if (scrubbing) enterScrubbing(it)
       player = it
     }
