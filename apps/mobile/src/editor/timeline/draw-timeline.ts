@@ -558,6 +558,20 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
     )
     drawHandle(canvas, left - HANDLE_WIDTH, top, TRACK_HEIGHT, frame.paints)
     drawHandle(canvas, right, top, TRACK_HEIGHT, frame.paints)
+    const selected = frame.clips[frame.selectedIndex]!
+    drawKeyframes(
+      canvas,
+      frame,
+      originX,
+      selected.startUs,
+      {
+        left,
+        right,
+        top: top + TRACK_HEIGHT - KEYFRAME_SIZE * 2,
+        height: KEYFRAME_SIZE * 2,
+      },
+      selected.keyframes
+    )
   }
 
   drawOverlays(canvas, frame, originX)
