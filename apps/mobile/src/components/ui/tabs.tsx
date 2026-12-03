@@ -19,6 +19,8 @@ type TabsContextValue = {
 
 const TabsContext = createContext<TabsContextValue | null>(null)
 
+const TabsTriggerContext = createContext({ selected: false })
+
 export function Tabs({
   value: valueProp,
   defaultValue = '',
@@ -103,17 +105,20 @@ export function TabsTrigger({
         disabled ? styles.disabled : null,
       ]}
     >
-      {typeof children === 'string' ? (
-        <Text
-          numberOfLines={1}
-          style={[styles.label, selected ? styles.selected : null]}
-        >
-          {children}
-        </Text>
-      ) : (
-        children
-      )}
+      <TabsTriggerContext value={{ selected }}>{children}</TabsTriggerContext>
     </Pressable>
+  )
+}
+
+export function TabsTriggerText({ children }: { children: ReactNode }) {
+  const { selected } = use(TabsTriggerContext)
+  return (
+    <Text
+      numberOfLines={1}
+      style={[styles.label, selected ? styles.selected : null]}
+    >
+      {children}
+    </Text>
   )
 }
 
