@@ -1,6 +1,7 @@
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router'
 import { StatusBar, StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { PortalProvider } from '@/components/ui/portal'
 import { Colors } from '@/constants/theme'
 
 const theme = {
@@ -20,15 +21,17 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider value={theme}>
         <StatusBar barStyle='light-content' />
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name='index' />
-          <Stack.Screen
-            name='editor/[id]'
-            options={{ gestureEnabled: false, animation: 'fade' }}
-          />
-          <Stack.Screen name='editor/export' options={SHEET} />
-          <Stack.Screen name='about' options={SHEET} />
-        </Stack>
+        <PortalProvider>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name='index' />
+            <Stack.Screen
+              name='editor/[id]'
+              options={{ gestureEnabled: false, animation: 'fade' }}
+            />
+            <Stack.Screen name='editor/export' options={SHEET} />
+            <Stack.Screen name='about' options={SHEET} />
+          </Stack>
+        </PortalProvider>
       </ThemeProvider>
     </GestureHandlerRootView>
   )
