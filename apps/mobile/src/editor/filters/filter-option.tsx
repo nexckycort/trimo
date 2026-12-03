@@ -1,0 +1,53 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Colors, Spacing } from '@/constants/theme'
+
+export function FilterOption({
+  label,
+  selected,
+  onPress,
+  children,
+}: {
+  label: string
+  selected: boolean
+  onPress: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={styles.option}
+    >
+      <View style={[styles.swatch, selected && styles.selected]}>
+        {children}
+      </View>
+      <Text
+        style={[styles.label, selected && styles.selectedLabel]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+const styles = StyleSheet.create({
+  option: { alignItems: 'center', gap: Spacing.xs, width: 64 },
+  swatch: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    borderCurve: 'continuous',
+    borderWidth: 2,
+    borderColor: 'transparent',
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.surfaceRaised,
+  },
+  selected: { borderColor: Colors.primary },
+  label: { color: Colors.textSecondary, fontSize: 11 },
+  selectedLabel: { color: Colors.text },
+})

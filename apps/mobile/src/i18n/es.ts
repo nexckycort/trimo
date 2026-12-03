@@ -49,6 +49,20 @@ export const es: Strings = {
     unmute: 'Activar sonido',
     deleteMusic: 'Eliminar audio',
   },
+  filters: {
+    title: 'Filtros',
+    none: 'Ninguno',
+    applyToAll: 'Aplicar a todos',
+    done: 'Listo',
+    kinds: {
+      mono: 'B/N',
+      sepia: 'Sepia',
+      vivid: 'Vívido',
+      warm: 'Cálido',
+      cool: 'Frío',
+      fade: 'Desvanecido',
+    },
+  },
   export: {
     title: 'Exportar',
     estimate: (size) => `Aprox. ${size}`,
