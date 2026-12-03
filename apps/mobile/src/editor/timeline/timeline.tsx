@@ -30,6 +30,7 @@ import { useOverlayLane } from '../overlay/use-overlay-lane'
 import { useTextLane } from '../text/use-text-lane'
 import { useReverseProgress } from '../timing/reverse-store'
 import { useClipReorder } from '../timing/use-clip-reorder'
+import { useTransitionCuts } from '../transitions/use-transition-cuts'
 import type { Playback } from '../use-playback'
 import { useThumbnails } from '../use-thumbnails'
 import {
@@ -136,6 +137,13 @@ export function Timeline({
     playback,
   })
   const reversing = useReverseProgress()
+  const cuts = useTransitionCuts({
+    drawnClips,
+    size,
+    playheadUs,
+    pxPerSecond,
+    selectedClipIndex: selectedIndex,
+  })
 
   useEffect(() => {
     drawnClips.set(clips)
@@ -302,6 +310,7 @@ export function Timeline({
         text.tap(timeUs)
         return
       }
+      if (cuts.tap(event.x, event.y)) return
       const hit = clips.find(
         (clip) => timeUs >= clip.startUs && timeUs < clip.endUs
       )
@@ -325,6 +334,7 @@ export function Timeline({
     drawnClips,
     thumbnails,
     selectedIndex,
+    selectedCutIndex: cuts.selectedIndex,
     reorder: reorder.reorder,
     reversing,
     overlay,

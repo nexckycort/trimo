@@ -1,6 +1,11 @@
 import type { Project } from '@trimo/core'
 
-export type SelectionScope = 'clip' | 'audio' | 'text' | 'overlay'
+export type SelectionScope =
+  | 'clip'
+  | 'audio'
+  | 'text'
+  | 'overlay'
+  | 'transition'
 
 export type Selection = { scope: SelectionScope; id: string }
 
@@ -9,6 +14,7 @@ export type SelectionIds = {
   selectedAudioClipId: string | null
   selectedTextId: string | null
   selectedOverlayId: string | null
+  selectedTransitionId: string | null
 }
 
 export const NOTHING_SELECTED: SelectionIds = {
@@ -16,6 +22,7 @@ export const NOTHING_SELECTED: SelectionIds = {
   selectedAudioClipId: null,
   selectedTextId: null,
   selectedOverlayId: null,
+  selectedTransitionId: null,
 }
 
 export const selectionOf = (
@@ -30,6 +37,8 @@ export const selectionOf = (
     return { scope: 'text', id: ids.selectedTextId }
   if (has(project.overlays, ids.selectedOverlayId))
     return { scope: 'overlay', id: ids.selectedOverlayId }
+  if (has(project.clips.slice(0, -1), ids.selectedTransitionId))
+    return { scope: 'transition', id: ids.selectedTransitionId }
   return null
 }
 
@@ -46,6 +55,7 @@ const SELECTION_KEYS = {
   audio: 'selectedAudioClipId',
   text: 'selectedTextId',
   overlay: 'selectedOverlayId',
+  transition: 'selectedTransitionId',
 } as const
 
 const has = (
