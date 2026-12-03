@@ -17,7 +17,15 @@ export type ExportVideoOptions = {
   fps: number
   videoBitrate: number
   audioBitrate: number
+  videoCodec: 'h264' | 'hevc'
+  audioOnly: boolean
 }
+
+export type ExportCapabilities = { hevc: boolean; maxFrameRate: number }
+
+export type ArchiveProgressEvent = { progress: number }
+
+export type ArchiveFileEntry = { path: string; uri: string }
 
 export type ExportVideoResult = { uri: string; fileUri: string }
 
