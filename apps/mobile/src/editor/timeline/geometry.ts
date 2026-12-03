@@ -184,3 +184,24 @@ export const textEndUs = (text: TextOverlay, drag: TextDrag) => {
     ? text.endUs
     : text.endUs + appliedTextDeltaUs(text, drag)
 }
+
+export const SNAP_PX = 8
+
+export const snapDeltaUs = (
+  deltaUs: number,
+  mode: LaneDragMode,
+  startUs: number,
+  endUs: number,
+  markersUs: readonly number[],
+  thresholdUs: number
+) => {
+  'worklet'
+  const shiftUs = markersUs.reduce((bestUs, markerUs) => {
+    const fromStartUs = mode === 'end' ? Infinity : markerUs - startUs - deltaUs
+    const fromEndUs = mode === 'start' ? Infinity : markerUs - endUs - deltaUs
+    const candidateUs =
+      Math.abs(fromStartUs) <= Math.abs(fromEndUs) ? fromStartUs : fromEndUs
+    return Math.abs(candidateUs) < Math.abs(bestUs) ? candidateUs : bestUs
+  }, Infinity)
+  return Math.abs(shiftUs) <= thresholdUs ? deltaUs + shiftUs : deltaUs
+}

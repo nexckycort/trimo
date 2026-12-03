@@ -12,6 +12,7 @@ import {
   IDLE_SPAN_DRAG,
   IDLE_TEXT_DRAG,
   laneAt,
+  snapDeltaUs,
   OVERLAY_TOP,
   pxToUs,
   TEXT_TOP,
@@ -185,5 +186,36 @@ describe('text lane', () => {
   test('the drag applies only until the text changes', () => {
     expect(textStartUs({ ...title, startUs: 1_500_000 }, drag)).toBe(1_500_000)
     expect(textStartUs(title, IDLE_TEXT_DRAG)).toBe(1_000_000)
+  })
+})
+
+describe('snapDeltaUs', () => {
+  const markers = [1_000_000, 5_000_000]
+
+  test('moving snaps the nearer edge to a marker', () => {
+    expect(
+      snapDeltaUs(-1_950_000, 'move', 3_000_000, 4_000_000, markers, 100_000)
+    ).toBe(-2_000_000)
+    expect(
+      snapDeltaUs(940_000, 'move', 3_000_000, 4_000_000, markers, 100_000)
+    ).toBe(1_000_000)
+  })
+
+  test('trimming snaps only the dragged edge', () => {
+    expect(
+      snapDeltaUs(940_000, 'start', 3_000_000, 4_000_000, markers, 100_000)
+    ).toBe(940_000)
+    expect(
+      snapDeltaUs(940_000, 'end', 3_000_000, 4_000_000, markers, 100_000)
+    ).toBe(1_000_000)
+  })
+
+  test('markers out of reach leave the delta alone', () => {
+    expect(
+      snapDeltaUs(500_000, 'move', 3_000_000, 4_000_000, markers, 100_000)
+    ).toBe(500_000)
+    expect(
+      snapDeltaUs(500_000, 'move', 3_000_000, 4_000_000, [], 100_000)
+    ).toBe(500_000)
   })
 })

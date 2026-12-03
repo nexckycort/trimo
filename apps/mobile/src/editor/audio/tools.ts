@@ -1,9 +1,31 @@
-import { addAudioClip, deleteAudioClip, projectDurationUs } from '@trimo/core'
+import {
+  addAudioClip,
+  canExtractAudio,
+  deleteAudioClip,
+  extractClipAudio,
+  projectDurationUs,
+} from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import { strings } from '@/i18n/strings'
 import { pickAudio } from '@/lib/media-import'
-import type { Tool } from '../tools/types'
+import type { Tool, ToolState } from '../tools/types'
+import { AudioFadePanel, ClipFadePanel } from './fade-panels'
 import { AudioVolumePanel, ClipVolumePanel } from './volume-panels'
+
+const FADE_SYMBOL = {
+  ios: 'chart.line.uptrend.xyaxis',
+  android: 'trending_up',
+  web: 'trending_up',
+} as const
+
+const isVideoClipSelected = (state: ToolState) => {
+  const clip = state.project.clips.find(
+    (candidate) => candidate.id === state.selection?.id
+  )
+  return (
+    clip !== undefined && state.project.assets[clip.assetId]?.kind === 'video'
+  )
+}
 
 export const audioTools: Tool[] = [
   {
@@ -45,16 +67,38 @@ export const audioTools: Tool[] = [
     },
     scope: 'clip',
     order: 300,
-    isEnabled: (state) => {
-      const clip = state.project.clips.find(
-        (candidate) => candidate.id === state.selection?.id
-      )
-      return (
-        clip !== undefined &&
-        state.project.assets[clip.assetId]?.kind === 'video'
-      )
-    },
+    isEnabled: isVideoClipSelected,
     panel: ClipVolumePanel,
+  },
+  {
+    id: 'clip.fade',
+    label: strings.audio.fade,
+    symbol: FADE_SYMBOL,
+    scope: 'clip',
+    order: 310,
+    isEnabled: isVideoClipSelected,
+    panel: ClipFadePanel,
+  },
+  {
+    id: 'clip.extractAudio',
+    label: strings.audio.extract,
+    symbol: {
+      ios: 'waveform',
+      android: 'graphic_eq',
+      web: 'graphic_eq',
+    },
+    scope: 'clip',
+    order: 320,
+    isEnabled: (state) =>
+      state.selection !== null &&
+      canExtractAudio(state.project, state.selection.id),
+    onPress: (context) => {
+      const clipId = context.selection?.id
+      if (!clipId) return
+      const audioClipId = randomUUID()
+      context.edit((current) => extractClipAudio(current, clipId, audioClipId))
+      context.select({ scope: 'audio', id: audioClipId })
+    },
   },
   {
     id: 'audio.volume',
@@ -67,6 +111,14 @@ export const audioTools: Tool[] = [
     scope: 'audio',
     order: 100,
     panel: AudioVolumePanel,
+  },
+  {
+    id: 'audio.fade',
+    label: strings.audio.fade,
+    symbol: FADE_SYMBOL,
+    scope: 'audio',
+    order: 310,
+    panel: AudioFadePanel,
   },
   {
     id: 'audio.delete',

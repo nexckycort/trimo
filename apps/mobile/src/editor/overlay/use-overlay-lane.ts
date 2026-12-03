@@ -7,6 +7,7 @@ import {
 import { useEffect } from 'react'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import type { MarkerSnap } from '../beats/use-marker-snap'
 import { useEditor, useProject } from '../editor-store'
 import {
   clamp,
@@ -23,12 +24,14 @@ type OverlayLaneInput = {
   size: SharedValue<{ width: number; height: number }>
   playheadUs: SharedValue<number>
   pxPerSecond: SharedValue<number>
+  snap: MarkerSnap
 }
 
 export const useOverlayLane = ({
   size,
   playheadUs,
   pxPerSecond,
+  snap,
 }: OverlayLaneInput) => {
   const project = useProject()
   const overlays = project.overlays
@@ -99,7 +102,12 @@ export const useOverlayLane = ({
     drag.set({
       ...current,
       deltaUs: clamp(
-        Math.round(pxToUs(translationX, pxPerSecond.get())),
+        snap(
+          Math.round(pxToUs(translationX, pxPerSecond.get())),
+          current.mode,
+          current.baseStartUs,
+          current.baseStartUs + current.baseOutUs - current.baseInUs
+        ),
         range.minUs,
         range.maxUs
       ),

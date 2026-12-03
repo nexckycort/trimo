@@ -25,6 +25,7 @@ import {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useAudioLane } from '../audio/use-audio-lane'
+import { useMarkerSnap } from '../beats/use-marker-snap'
 import { useOverlayLane } from '../overlay/use-overlay-lane'
 import { useTextLane } from '../text/use-text-lane'
 import type { Playback } from '../use-playback'
@@ -100,6 +101,7 @@ export function Timeline({
     end: trimRangeUs(selected, project.assets[selected.assetId], 'end'),
   }
 
+  const markerSnap = useMarkerSnap(project.markers, pxPerSecond)
   const audio = useAudioLane({
     project,
     selectedId: selectedAudioClipId,
@@ -109,9 +111,20 @@ export function Timeline({
     onSelect: onSelectAudio,
     onMove: onMoveAudio,
     onTrim: onTrimAudio,
+    snap: markerSnap.snap,
   })
-  const text = useTextLane({ size, playheadUs, pxPerSecond })
-  const overlay = useOverlayLane({ size, playheadUs, pxPerSecond })
+  const text = useTextLane({
+    size,
+    playheadUs,
+    pxPerSecond,
+    snap: markerSnap.snap,
+  })
+  const overlay = useOverlayLane({
+    size,
+    playheadUs,
+    pxPerSecond,
+    snap: markerSnap.snap,
+  })
   const lanes = [overlay, audio, text]
 
   useEffect(() => {
@@ -183,7 +196,12 @@ export function Timeline({
       }
       const edge = trimGrab.get().edge
       const range = trimRanges[edge]
-      const rawUs = Math.round(pxToUs(event.translationX, pxPerSecond.get()))
+      const rawUs = markerSnap.snap(
+        Math.round(pxToUs(event.translationX, pxPerSecond.get())),
+        edge,
+        selected.startUs,
+        selected.endUs
+      )
       const deltaUs = clamp(rawUs, range.minUs, range.maxUs)
       const atLimit = deltaUs !== rawUs
       if (atLimit && !trimAtLimit.get()) scheduleOnRN(tick)
@@ -317,6 +335,7 @@ export function Timeline({
       texts: text.drawn.get(),
       selectedTextIndex: text.selectedIndex,
       textDrag: text.drag.get(),
+      markersUs: markerSnap.markersUs.get(),
       paints,
     })
     return recorder.finishRecordingAsPicture()

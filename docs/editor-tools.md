@@ -53,11 +53,11 @@ Leave gaps so others can slot in. Delete is always `1000`.
 | Scope | Taken today |
 | --- | --- |
 | `root` | Edit 100, Audio 200, Text 300, Overlay 400, Filters 500, Add 900 |
-| `clip` | Split 100, Volume 300, Filters 400, Delete 1000 |
-| `audio` | Volume 100, Delete 1000 |
+| `clip` | Split 100, Volume 300, Fade 310, Extract audio 320, Filters 400, Delete 1000 |
+| `audio` | Volume 100, Fade 310, Delete 1000 |
 | `text` | Edit 100, Style 200, Delete 1000 |
 | `overlay` | Opacity 100, Volume 200, Back 300, Forward 310, Delete 1000 |
-| `menu:audio` | Music 100 |
+| `menu:audio` | Music 100, Record voice 200, Beats 300 |
 | `menu:text` | Add text 100 |
 
 Suggested: clip timing 150–290 (speed, reverse, freeze, duplicate, replace), look 410–490 (adjust, chroma key, mask, blend), audio extras 310–390 (fades, extract audio), captions in `menu:text` 200, stickers in `menu:text` 300, voice-over in `menu:audio` 200, canvas/transform at `root` 600, camera at `root` 850.
@@ -71,7 +71,7 @@ Suggested: clip timing 150–290 (speed, reverse, freeze, duplicate, replace), l
 | `playheadUs` | `SharedValue<number>`: read with `.get()` in handlers; never subscribe to it in React. |
 | `playing` | `SharedValue<boolean>`. |
 | `previewRef` | The engine's `PreviewView` ref. |
-| `pause()`, `seek(timeUs)` | Playback control (pause before opening a picker or a camera). |
+| `play()`, `pause()`, `seek(timeUs)` | Playback control (pause before opening a picker or a camera). |
 | `edit(change)` | Commits `(project) => project` to the undo history. Returning the same project is a no-op. |
 | `select(selection \| null)` | Selects `{ scope, id }`, or clears it. |
 | `openPanel(toolId)`, `closePanel()` | Opens any panel tool by id (e.g. root Filters selects the clip at the playhead, then opens `clip.filters`). |
