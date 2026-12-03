@@ -9,6 +9,7 @@ export {
   Easing,
   FilterKind,
   Keyframe,
+  Marker,
   MediaKind,
   Overlay,
   Project,
@@ -49,6 +50,21 @@ export {
   setClipVolume,
   trimAudioClip,
 } from './audio.ts'
+export {
+  type Fades,
+  fitFades,
+  MAX_FADE_US,
+  setAudioClipFades,
+  setClipFades,
+} from './fades.ts'
+export { canExtractAudio, extractClipAudio } from './extract-audio.ts'
+export {
+  addMarkers,
+  beatTimesOnTimeline,
+  clearMarkers,
+  MARKER_MERGE_US,
+  removeMarkerNear,
+} from './markers.ts'
 export {
   addOverlay,
   DEFAULT_TRANSFORM,

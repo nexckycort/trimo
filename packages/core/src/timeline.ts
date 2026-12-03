@@ -44,6 +44,8 @@ export const insertClips = (
       entry.asset.kind === 'image' ? IMAGE_CLIP_US : entry.asset.durationUs,
     volume: 1,
     filter: null,
+    fadeInUs: 0,
+    fadeOutUs: 0,
   }))
   return {
     ...project,
@@ -78,8 +80,8 @@ export const splitClip = (
     clips: project.clips.flatMap((clip) =>
       clip.id === target.id
         ? [
-            { ...clip, outUs: cutUs },
-            { ...clip, id: newClipId, inUs: cutUs },
+            { ...clip, outUs: cutUs, fadeOutUs: 0 },
+            { ...clip, id: newClipId, inUs: cutUs, fadeInUs: 0 },
           ]
         : [clip]
     ),

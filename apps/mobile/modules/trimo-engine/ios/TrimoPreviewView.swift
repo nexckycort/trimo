@@ -32,6 +32,7 @@ final class TrimoPreviewView: ExpoView {
   private var wantsPlayback = false
   private var resumeAfterSeek = false
   private var isScrubbing = false
+  private var isMuted = false
   private var needsExactSeek = false
 
   required init(appContext: AppContext? = nil) {
@@ -146,12 +147,17 @@ final class TrimoPreviewView: ExpoView {
   func setScrubbing(_ enabled: Bool) {
     guard enabled != isScrubbing else { return }
     isScrubbing = enabled
-    player.isMuted = enabled
+    player.isMuted = enabled || isMuted
     player.currentItem?.preferredForwardBufferDuration = enabled ? Self.scrubForwardBuffer : 0
     guard !enabled, needsExactSeek else { return }
     needsExactSeek = false
     hasPendingSeek = true
     trySeekToChaseTime()
+  }
+
+  func setMuted(_ muted: Bool) {
+    isMuted = muted
+    player.isMuted = muted || isScrubbing
   }
 
   func currentTimeUs() -> Double {

@@ -22,6 +22,8 @@ struct TimelineSegment: Decodable, Equatable {
   let outUs: Double
   let volume: Double
   let filter: String?
+  let fadeInUs: Double
+  let fadeOutUs: Double
 }
 
 struct TimelineText: Decodable, Equatable {
@@ -44,6 +46,8 @@ struct TimelineAudio: Decodable, Equatable {
   let inUs: Double
   let outUs: Double
   let volume: Double
+  let fadeInUs: Double
+  let fadeOutUs: Double
 }
 
 struct Timeline: Decodable, Equatable {

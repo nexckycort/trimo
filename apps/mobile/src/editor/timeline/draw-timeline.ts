@@ -16,6 +16,8 @@ import {
 } from '@trimo/core'
 import { useMemo } from 'react'
 import { Colors } from '@/constants/theme'
+import { drawFades } from '../audio/draw-fades'
+import { drawMarkers } from '../beats/draw-markers'
 import type { AssetThumbnails } from '../use-thumbnails'
 import {
   AUDIO_HEIGHT,
@@ -58,6 +60,7 @@ export type TimelineFrame = {
   texts: readonly TextOverlay[]
   selectedTextIndex: number
   textDrag: TextDrag
+  markersUs: readonly number[]
   paints: TimelinePaints
 }
 
@@ -94,6 +97,14 @@ const makePaints = () => {
   keyframe.setColor(Skia.Color(Colors.clipSelected))
   const activeKeyframe = Skia.Paint()
   activeKeyframe.setColor(Skia.Color(Colors.keyframe))
+  const fade = Skia.Paint()
+  fade.setColor(Skia.Color(Colors.text))
+  fade.setStyle(PaintStyle.Stroke)
+  fade.setStrokeWidth(1.5)
+  fade.setAntiAlias(true)
+  const marker = Skia.Paint()
+  marker.setColor(Skia.Color(Colors.primary))
+  marker.setAntiAlias(true)
   return {
     background: Skia.Color(Colors.background),
     clip,
@@ -108,6 +119,8 @@ const makePaints = () => {
     filterMark,
     keyframe,
     activeKeyframe,
+    fade,
+    marker,
     image: Skia.Paint(),
   }
 }
@@ -308,16 +321,26 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
   'worklet'
   const scale = frame.pxPerSecond
   frame.audioClips.forEach((clip, index) => {
+    const left = originX + usToPx(spanStartUs(clip, frame.audioDrag), scale)
+    const right = originX + usToPx(spanEndUs(clip, frame.audioDrag), scale)
     drawLaneItem(
       canvas,
       frame,
-      originX + usToPx(spanStartUs(clip, frame.audioDrag), scale),
-      originX + usToPx(spanEndUs(clip, frame.audioDrag), scale),
+      left,
+      right,
       AUDIO_TOP,
       AUDIO_HEIGHT,
       frame.paints.audio,
       index === frame.selectedAudioIndex
     )
+    if (right >= 0 && left <= frame.width)
+      drawFades(
+        canvas,
+        { left, right, top: AUDIO_TOP, height: AUDIO_HEIGHT },
+        clip,
+        scale,
+        frame.paints.fade
+      )
   })
   frame.texts.forEach((text, index) => {
     const left = originX + usToPx(textStartUs(text, frame.textDrag), scale)
@@ -400,6 +423,13 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
         FILTER_MARK_RADIUS,
         frame.paints.filterMark
       )
+    drawFades(
+      canvas,
+      { left, right, top, height: TRACK_HEIGHT },
+      clip,
+      frame.pxPerSecond,
+      frame.paints.fade
+    )
     canvas.restore()
   })
 
@@ -420,6 +450,14 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
 
   drawOverlays(canvas, frame, originX)
   drawLanes(canvas, frame, originX)
+  drawMarkers(
+    canvas,
+    frame.markersUs,
+    originX,
+    frame.width,
+    frame.pxPerSecond,
+    frame.paints.marker
+  )
 
   if (frame.showPlayhead)
     canvas.drawRect(

@@ -7,6 +7,8 @@ export type ProxyProgressEvent = { assetId: string; progress: number }
 
 export type ExportProgressEvent = { progress: number }
 
+export type BeatProgressEvent = { progress: number }
+
 export type ExportVideoOptions = {
   width: number
   height: number
@@ -24,6 +26,7 @@ export type PreviewViewRef = {
   pause: () => Promise<void>
   seek: (timeUs: number) => Promise<void>
   setScrubbing: (enabled: boolean) => Promise<void>
+  setMuted: (muted: boolean) => Promise<void>
   getCurrentTime: () => Promise<number>
 }
 

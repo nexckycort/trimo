@@ -7,6 +7,7 @@ import {
 import { useEffect } from 'react'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import type { MarkerSnap } from '../beats/use-marker-snap'
 import {
   type SpanDrag,
   clamp,
@@ -23,6 +24,7 @@ type AudioLaneInput = {
   size: SharedValue<{ width: number; height: number }>
   playheadUs: SharedValue<number>
   pxPerSecond: SharedValue<number>
+  snap: MarkerSnap
   onSelect: (audioClipId: string | null) => void
   onMove: (audioClipId: string, startUs: number) => void
   onTrim: (audioClipId: string, edge: TrimEdge, deltaUs: number) => void
@@ -41,7 +43,8 @@ export const useAudioLane = (input: AudioLaneInput) => {
     start: audioTrimRangeUs(selected, asset, 'start'),
     end: audioTrimRangeUs(selected, asset, 'end'),
   }
-  const { size, playheadUs, pxPerSecond, onSelect, onMove, onTrim } = input
+  const { size, playheadUs, pxPerSecond, onSelect, onMove, onTrim, snap } =
+    input
 
   useEffect(() => {
     drawn.set(clips)
@@ -83,7 +86,12 @@ export const useAudioLane = (input: AudioLaneInput) => {
     drag.set({
       ...current,
       deltaUs: clamp(
-        Math.round(pxToUs(translationX, pxPerSecond.get())),
+        snap(
+          Math.round(pxToUs(translationX, pxPerSecond.get())),
+          current.mode,
+          current.baseStartUs,
+          current.baseStartUs + current.baseOutUs - current.baseInUs
+        ),
         range.minUs,
         range.maxUs
       ),

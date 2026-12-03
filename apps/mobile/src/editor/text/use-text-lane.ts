@@ -2,6 +2,7 @@ import { moveText, textTrimRangeUs, trimText } from '@trimo/core'
 import { useEffect } from 'react'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import type { MarkerSnap } from '../beats/use-marker-snap'
 import { useEditor, useProject } from '../editor-store'
 import {
   clamp,
@@ -18,12 +19,14 @@ type TextLaneInput = {
   size: SharedValue<{ width: number; height: number }>
   playheadUs: SharedValue<number>
   pxPerSecond: SharedValue<number>
+  snap: MarkerSnap
 }
 
 export const useTextLane = ({
   size,
   playheadUs,
   pxPerSecond,
+  snap,
 }: TextLaneInput) => {
   const texts = useProject().texts
   const selectedId = useEditor((state) => state.selectedTextId)
@@ -92,7 +95,12 @@ export const useTextLane = ({
     drag.set({
       ...current,
       deltaUs: clamp(
-        Math.round(pxToUs(translationX, pxPerSecond.get())),
+        snap(
+          Math.round(pxToUs(translationX, pxPerSecond.get())),
+          current.mode,
+          current.baseStartUs,
+          current.baseEndUs
+        ),
         range.minUs,
         range.maxUs
       ),

@@ -64,6 +64,7 @@ describe('project files', () => {
     expect(decoded.project.texts).toEqual([])
     expect(decoded.project.audioClips).toEqual([])
     expect(decoded.project.overlays).toEqual([])
+    expect(decoded.project.markers).toEqual([])
     expect(decoded.project.clips).toEqual([
       {
         id: 'c1',
@@ -72,6 +73,8 @@ describe('project files', () => {
         outUs: 5_000_000,
         volume: 1,
         filter: null,
+        fadeInUs: 0,
+        fadeOutUs: 0,
       },
       {
         id: 'c3',
@@ -80,6 +83,8 @@ describe('project files', () => {
         outUs: 12_480_000,
         volume: 1,
         filter: null,
+        fadeInUs: 0,
+        fadeOutUs: 0,
       },
       {
         id: 'c2',
@@ -88,6 +93,8 @@ describe('project files', () => {
         outUs: 3_000_000,
         volume: 1,
         filter: null,
+        fadeInUs: 0,
+        fadeOutUs: 0,
       },
     ])
   })

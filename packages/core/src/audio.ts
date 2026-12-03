@@ -23,6 +23,8 @@ export const addAudioClip = (
         inUs: 0,
         outUs: asset.durationUs,
         volume: 1,
+        fadeInUs: 0,
+        fadeOutUs: 0,
       },
     ],
   }

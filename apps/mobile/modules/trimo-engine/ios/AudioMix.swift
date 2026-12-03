@@ -26,9 +26,41 @@ enum AudioMix {
   private static func mainParameters(_ track: AVCompositionTrack, segments: [TimelineSegment]) -> AVAudioMixInputParameters {
     let parameters = AVMutableAudioMixInputParameters(track: track)
     for segment in segments.sorted(by: { $0.startUs < $1.startUs }) {
-      parameters.setVolume(Float(segment.volume), at: cmTime(us: segment.startUs))
+      applyVolume(
+        Float(segment.volume),
+        fadeInUs: segment.fadeInUs,
+        fadeOutUs: segment.fadeOutUs,
+        startUs: segment.startUs,
+        durationUs: segment.outUs - segment.inUs,
+        to: parameters
+      )
     }
     return parameters
+  }
+
+  private static func applyVolume(
+    _ volume: Float,
+    fadeInUs: Double,
+    fadeOutUs: Double,
+    startUs: Double,
+    durationUs: Double,
+    to parameters: AVMutableAudioMixInputParameters
+  ) {
+    if fadeInUs > 0 {
+      parameters.setVolumeRamp(
+        fromStartVolume: 0,
+        toEndVolume: volume,
+        timeRange: CMTimeRange(start: cmTime(us: startUs), duration: cmTime(us: fadeInUs))
+      )
+    } else {
+      parameters.setVolume(volume, at: cmTime(us: startUs))
+    }
+    guard fadeOutUs > 0 else { return }
+    parameters.setVolumeRamp(
+      fromStartVolume: volume,
+      toEndVolume: 0,
+      timeRange: CMTimeRange(start: cmTime(us: startUs + durationUs - fadeOutUs), duration: cmTime(us: fadeOutUs))
+    )
   }
 
   private static func addLane(
@@ -49,7 +81,14 @@ enum AudioMix {
       let start = cmTime(us: clip.startUs) + (range.start - requested.start)
       TimelineCompositionBuilder.pad(track, to: start)
       try track.insertTimeRange(range, of: source, at: start)
-      parameters.setVolume(Float(clip.volume), at: start)
+      applyVolume(
+        Float(clip.volume),
+        fadeInUs: clip.fadeInUs,
+        fadeOutUs: clip.fadeOutUs,
+        startUs: clip.startUs,
+        durationUs: clip.outUs - clip.inUs,
+        to: parameters
+      )
     }
     if track.segments.allSatisfy(\.isEmpty) {
       composition.removeTrack(track)

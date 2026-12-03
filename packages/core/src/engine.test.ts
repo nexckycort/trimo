@@ -30,6 +30,8 @@ describe('toEngineTimeline', () => {
         sourceDurationUs: 1_000_000,
         volume: 1,
         filter: null,
+        fadeInUs: 0,
+        fadeOutUs: 0,
       },
       {
         clipId: 'clip-b',
@@ -41,6 +43,8 @@ describe('toEngineTimeline', () => {
         sourceDurationUs: 2_000_000,
         volume: 1,
         filter: null,
+        fadeInUs: 0,
+        fadeOutUs: 0,
       },
     ])
   })
@@ -93,6 +97,8 @@ describe('toEngineTimeline', () => {
           inUs: 1_000_000,
           outUs: 10_000_000,
           volume: 0.5,
+          fadeInUs: 0,
+          fadeOutUs: 0,
         },
         {
           id: 'late',
@@ -101,6 +107,8 @@ describe('toEngineTimeline', () => {
           inUs: 0,
           outUs: 1_000_000,
           volume: 1,
+          fadeInUs: 0,
+          fadeOutUs: 0,
         },
       ],
     }
@@ -114,6 +122,8 @@ describe('toEngineTimeline', () => {
         outUs: 2_500_000,
         sourceDurationUs: 10_000_000,
         volume: 0.5,
+        fadeInUs: 0,
+        fadeOutUs: 0,
       },
     ])
   })

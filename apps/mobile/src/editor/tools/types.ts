@@ -15,6 +15,7 @@ export type ToolContextValue = {
   playheadUs: SharedValue<number>
   playing: SharedValue<boolean>
   previewRef: RefObject<PreviewViewRef | null>
+  play: () => Promise<void>
   pause: () => Promise<void>
   seek: (timeUs: number) => void
   edit: (change: (project: Project) => Project) => void
