@@ -1,7 +1,9 @@
-import type { Asset } from '@trimo/core'
+import { type Asset, MIN_CLIP_US } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
+import * as DocumentPicker from 'expo-document-picker'
 import { Directory, File, Paths } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
+import { TrimoEngine } from 'trimo-engine'
 
 export const pickMedia = async (): Promise<Asset[]> => {
   const result = await ImagePicker.launchImageLibraryAsync({
@@ -14,6 +16,25 @@ export const pickMedia = async (): Promise<Asset[]> => {
   })
   if (result.canceled) return []
   return Promise.all(result.assets.map(toAsset))
+}
+
+export const pickAudio = async (): Promise<Asset | null> => {
+  const result = await DocumentPicker.getDocumentAsync({
+    type: 'audio/*',
+    copyToCacheDirectory: true,
+  })
+  const picked = result.assets?.[0]
+  if (!picked) return null
+  const id = randomUUID()
+  const uri = await copyIntoLibrary(picked.uri, id)
+  const durationUs = Math.round(
+    await TrimoEngine.probeAudio(uri).catch(() => 0)
+  )
+  if (durationUs < MIN_CLIP_US) {
+    new File(uri).delete()
+    return null
+  }
+  return { id, uri, kind: 'audio', durationUs, width: 0, height: 0 }
 }
 
 const toAsset = async (

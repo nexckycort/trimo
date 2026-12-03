@@ -16,7 +16,9 @@ export const useThumbnails = (assets: Record<string, Asset>) => {
 
   useEffect(() => {
     Object.values(assets)
-      .filter((asset) => !requested.current.has(asset.id))
+      .filter(
+        (asset) => asset.kind !== 'audio' && !requested.current.has(asset.id)
+      )
       .forEach((asset) => {
         requested.current.add(asset.id)
         void loadThumbnails(asset)
