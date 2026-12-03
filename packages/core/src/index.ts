@@ -149,8 +149,48 @@ export {
 } from './history.ts'
 export { FILTER_KINDS, setClipFilter, setFilterForAllClips } from './filters.ts'
 export {
+  Adjustments,
+  BlendMode,
+  Chroma,
+  ClipLut,
+  Lut,
+  Mask,
+  MaskShape,
+  MAX_LUT_SIZE,
+} from './look-schema.ts'
+export {
+  ADJUSTMENT_KEYS,
+  addLut,
+  adjustmentsOf,
+  chooseClipFilter,
+  chooseClipLut,
+  copyClipLookToAll,
+  DEFAULT_CHROMA,
+  DEFAULT_LUT_INTENSITY,
+  DEFAULT_MASK,
+  isNeutral,
+  type LookTarget,
+  NEUTRAL_ADJUSTMENTS,
+  resetAdjustments,
+  setAdjustment,
+  setClipLut,
+  setOverlayBlend,
+  setOverlayChroma,
+  setOverlayMask,
+} from './look.ts'
+export {
+  type CubeLut,
+  formatCube,
+  MAX_CUBE_BYTES,
+  parseCube,
+  type ParsedCube,
+  resampleCube,
+  STORED_LUT_SIZE,
+} from './cube-lut.ts'
+export {
   ENGINE_SCHEMA_VERSION,
   type EngineAudio,
+  type EngineLut,
   type EngineOverlay,
   type EngineSegment,
   type EngineText,

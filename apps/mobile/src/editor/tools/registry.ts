@@ -3,6 +3,7 @@ import { beatTools } from '../beats/tools'
 import { captionTools } from '../captions/tools'
 import { clipTools } from '../clip/tools'
 import { filterTools } from '../filters/tools'
+import { lookTools } from '../look/tools'
 import { overlayTools } from '../overlay/tools'
 import { recordTools } from '../record/tools'
 import { textTools } from '../text/tools'
@@ -16,6 +17,7 @@ export const TOOLS: readonly Tool[] = [
   ...captionTools,
   ...clipTools,
   ...filterTools,
+  ...lookTools,
   ...overlayTools,
   ...recordTools,
   ...textTools,

@@ -6,12 +6,14 @@ struct VideoLayer {
   let transform: CGAffineTransform
   let filter: CIFilter?
   var still: CIImage? = nil
+  let look: LookFilter?
 
   var requiredTrackID: CMPersistentTrackID? { still == nil ? trackID : nil }
 
   func image(source: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage? {
     let frame = still ?? source(trackID).map { CIImage(cvPixelBuffer: $0) }
-    return frame?.transformed(by: transform).filtered(by: filter)
+    guard let filtered = frame?.transformed(by: transform).filtered(by: filter) else { return nil }
+    return look?.apply(to: filtered) ?? filtered
   }
 }
 
@@ -40,7 +42,7 @@ final class FrameInstruction: NSObject, AVVideoCompositionInstructionProtocol, @
     let video = layer.flatMap { $0.image(source: source) }.map { $0.composited(over: background) }
     let layered = overlays.reduce(video ?? background) { image, overlay in
       guard overlay.timeRange.containsTime(time), let top = overlay.image(at: time, source: source) else { return image }
-      return top.composited(over: image)
+      return overlay.composite(top, over: image)
     }
     let frame = texts.reduce(layered) { image, text in
       text.timeRange.containsTime(time) ? text.image(at: time).composited(over: image) : image

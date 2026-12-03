@@ -35,6 +35,7 @@ object CompositionFactory {
         AudioMix.processorsFor(segment),
         FilterEffects.forSegment(segment) +
           presentation +
+          LookEffects.forItem(segment.look) +
           (if (layered) emptyList() else TextOverlays.forSegment(timeline, segment, fps)) +
           (if (segment.isImage) emptyList() else frameDrop),
       )

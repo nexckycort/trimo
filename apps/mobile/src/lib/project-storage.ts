@@ -79,12 +79,15 @@ export const deleteProject = async (id: string) => {
   files()
     .filter((file) => file.name.startsWith(`${id}.`))
     .forEach((file) => file.delete())
-  await deleteOrphanedMedia(id, Object.values(decoded.project.assets))
+  await deleteOrphanedMedia(id, [
+    ...Object.values(decoded.project.assets),
+    ...Object.values(decoded.project.luts ?? {}),
+  ])
 }
 
 const deleteOrphanedMedia = async (
   projectId: string,
-  assets: readonly Asset[]
+  assets: readonly Pick<Asset, 'id' | 'uri'>[]
 ) => {
   if (assets.length === 0) return
   const others = await Promise.all(
