@@ -16,7 +16,7 @@ import {
 } from './timeline.ts'
 
 export const SPEED_PRESETS = [0.5, 1, 1.5, 2, 3] as const
-export const MAX_REVERSE_US = 60_000_000
+export const MAX_REVERSE_US = 30_000_000
 
 export const setClipSpeed = (
   project: Project,
