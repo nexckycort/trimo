@@ -69,11 +69,20 @@ struct TextReveal {
 }
 
 enum TextOverlays {
+  private static let lock = NSLock()
+  private static var bitmaps: [BitmapKey: RenderedText] = [:]
+
   static func render(_ texts: [TimelineText], into canvas: CGSize) -> [TextLayer] {
-    texts.compactMap { text in
+    let cached = lock.withLock { bitmaps }
+    var used: [BitmapKey: RenderedText] = [:]
+    let layers = texts.compactMap { text -> TextLayer? in
       let keyframes = text.animation
       let maxSize = keyframes.max(2) ?? text.size
-      guard let bitmap = TextRenderer.render(text, size: maxSize, canvas: canvas) else { return nil }
+      let key = BitmapKey(text, size: maxSize, canvas: canvas)
+      guard let bitmap = used[key] ?? cached[key] ?? TextRenderer.render(text, size: maxSize, canvas: canvas) else {
+        return nil
+      }
+      used[key] = bitmap
       let image = CIImage(cgImage: bitmap.image)
       let originX = (CGFloat(text.x) * canvas.width - image.extent.width / 2).rounded()
       let originY = ((1 - CGFloat(text.y)) * canvas.height - image.extent.height / 2).rounded()
@@ -87,6 +96,38 @@ enum TextOverlays {
         reveal: bitmap.reveal,
         timeRange: CMTimeRange(start: cmTime(us: text.startUs), end: cmTime(us: text.endUs))
       )
+    }
+    lock.withLock { bitmaps = used }
+    return layers
+  }
+
+  private struct BitmapKey: Hashable {
+    let text: String
+    let size: Double
+    let color: String
+    let background: Bool
+    let font: String
+    let align: String
+    let strokeColor: String?
+    let strokeWidth: Double?
+    let shadow: Bool
+    let typewriter: Bool
+    let width: CGFloat
+    let height: CGFloat
+
+    init(_ text: TimelineText, size: Double, canvas: CGSize) {
+      self.text = text.text
+      self.size = size
+      color = text.color
+      background = text.background
+      font = text.font
+      align = text.align
+      strokeColor = text.stroke?.color
+      strokeWidth = text.stroke?.width
+      shadow = text.shadow
+      typewriter = text.isTypewriter
+      width = canvas.width
+      height = canvas.height
     }
   }
 }

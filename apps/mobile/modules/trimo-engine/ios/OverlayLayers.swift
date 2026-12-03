@@ -160,7 +160,10 @@ extension TimelineCompositionBuilder {
       guard duration > .zero else { continue }
       switch overlay.kind {
       case .image:
-        guard let image = await still(for: overlay.uri, longSide: longSide) else { continue }
+        guard let image = await still(for: overlay.uri, longSide: longSide) else {
+          unreadable.insert(overlay.uri)
+          continue
+        }
         var matte: OverlayMatte?
         if let cutout = overlay.cutout {
           let whole = CMTimeRange(start: .zero, duration: duration)
@@ -179,7 +182,9 @@ extension TimelineCompositionBuilder {
           matte: matte
         ))
       case .video:
-        guard let placed = try await addVideo(overlay, start: start, duration: duration, to: composition) else { continue }
+        guard let placed = try await readable(overlay.uri, {
+          try await addVideo(overlay, start: start, duration: duration, to: composition)
+        }) else { continue }
         sources.append(placed.source)
         if let parameters = placed.audio {
           audio.append(parameters)
@@ -262,7 +267,7 @@ extension TimelineCompositionBuilder {
     return image
   }
 
-  private nonisolated static func look(of overlay: TimelineOverlay, size: CGSize) async -> Look {
+  private static func look(of overlay: TimelineOverlay, size: CGSize) async -> Look {
     Look(
       adjust: overlay.adjust,
       lut: nil,
@@ -271,7 +276,7 @@ extension TimelineCompositionBuilder {
     )
   }
 
-  private nonisolated static func thumbnail(at url: URL, maxPixelSize: CGFloat) async -> CGImage? {
+  private static func thumbnail(at url: URL, maxPixelSize: CGFloat) async -> CGImage? {
     guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
     let options: [CFString: Any] = [
       kCGImageSourceCreateThumbnailFromImageAlways: true,

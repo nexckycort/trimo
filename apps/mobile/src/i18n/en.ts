@@ -102,6 +102,8 @@ export const en = {
       'This project was saved by a newer version of Trimo. Update the app to open it.',
     previewFailed:
       'The preview could not be shown. Update Trimo to the latest version.',
+    previewProblem:
+      'Some media could not be loaded and is left out of the preview.',
   },
   timing: {
     speed: 'Speed',

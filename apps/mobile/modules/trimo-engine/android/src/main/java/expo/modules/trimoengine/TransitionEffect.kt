@@ -3,7 +3,6 @@ package expo.modules.trimoengine
 import android.content.Context
 import android.opengl.GLES20
 import androidx.annotation.OptIn
-import androidx.media3.common.util.GlProgram
 import androidx.media3.common.util.GlUtil
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
@@ -35,9 +34,7 @@ private class TransitionShaderProgram(
   private val top: Boolean,
   useHdr: Boolean,
 ) : BaseGlShaderProgram(useHdr, 1) {
-  private val program = GlProgram(VERTEX_SHADER, FRAGMENT_SHADER).apply {
-    setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
-  }
+  private val program = GlPrograms.acquire(VERTEX_SHADER, FRAGMENT_SHADER)
   private val blur = FloatArray(2)
   private val wipe = FloatArray(2)
   private var aspect = 1f
@@ -75,7 +72,7 @@ private class TransitionShaderProgram(
 
   override fun release() {
     super.release()
-    program.delete()
+    GlPrograms.recycle(program)
   }
 
   private companion object {

@@ -2,19 +2,13 @@ import type { Asset } from '@trimo/core'
 import { File, Paths } from 'expo-file-system'
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
+import { backgroundJobs } from '@/lib/job-queue'
 
-type ProxyState = {
-  uris: Record<string, string>
-  progress: Record<string, number>
-}
-
-export const useProxies = create<ProxyState>()(() => ({
+export const useProxies = create<{ uris: Record<string, string> }>()(() => ({
   uris: {},
-  progress: {},
 }))
 
-const queue: Asset[] = []
-let running = false
+const queued = new Set<string>()
 
 export const ensureProxies = (assets: Iterable<Asset>) => {
   const state = useProxies.getState()
@@ -22,7 +16,7 @@ export const ensureProxies = (assets: Iterable<Asset>) => {
     (asset) =>
       asset.kind === 'video' &&
       !(asset.id in state.uris) &&
-      !queue.some((queued) => queued.id === asset.id)
+      !queued.has(asset.id)
   )
   const ready = Object.fromEntries(
     pending.flatMap((asset) => {
@@ -30,34 +24,21 @@ export const ensureProxies = (assets: Iterable<Asset>) => {
       return file.exists && file.size > 0 ? [[asset.id, file.uri]] : []
     })
   )
-  useProxies.setState({ uris: { ...state.uris, ...ready } })
-  queue.push(...pending.filter((asset) => !(asset.id in ready)))
-  void drain()
+  if (Object.keys(ready).length > 0)
+    useProxies.setState({ uris: { ...state.uris, ...ready } })
+  pending
+    .filter((asset) => !(asset.id in ready))
+    .forEach((asset) => {
+      queued.add(asset.id)
+      void backgroundJobs
+        .run('proxy', () => TrimoEngine.createProxy(asset.uri, asset.id))
+        .catch(() => null)
+        .then((uri) => {
+          queued.delete(asset.id)
+          if (uri)
+            useProxies.setState((current) => ({
+              uris: { ...current.uris, [asset.id]: uri },
+            }))
+        })
+    })
 }
-
-const drain = async () => {
-  if (running) return
-  const asset = queue[0]
-  if (!asset) return
-  running = true
-  const uri = await TrimoEngine.createProxy(asset.uri, asset.id).catch(
-    () => null
-  )
-  queue.shift()
-  running = false
-  if (uri)
-    useProxies.setState((state) => ({
-      uris: { ...state.uris, [asset.id]: uri },
-      progress: omit(state.progress, asset.id),
-    }))
-  void drain()
-}
-
-TrimoEngine.addListener('onProxyProgress', (event) =>
-  useProxies.setState((state) => ({
-    progress: { ...state.progress, [event.assetId]: event.progress },
-  }))
-)
-
-const omit = (record: Record<string, number>, key: string) =>
-  Object.fromEntries(Object.entries(record).filter(([id]) => id !== key))

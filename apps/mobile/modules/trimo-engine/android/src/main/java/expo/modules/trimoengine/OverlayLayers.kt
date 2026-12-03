@@ -6,10 +6,8 @@ import androidx.media3.common.OverlaySettings
 import androidx.media3.common.VideoCompositorSettings
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.StaticOverlaySettings
-import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -28,7 +26,6 @@ object OverlayLayers {
     fps: Int,
     textLayer: TextLayer,
   ): Composition.Builder {
-    textLayer.texts = timeline.texts
     val lanes = lanes(timeline.overlays).asReversed()
     val clock = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
       .addGap(timeline.durationUs)
@@ -44,7 +41,7 @@ object OverlayLayers {
     )
     return Composition.Builder(sequences)
       .setVideoCompositorSettings(settings)
-      .setEffects(Effects(emptyList(), listOf(OverlayEffect(listOf<TextureOverlay>(textLayer)))))
+      .setEffects(Effects(emptyList(), textLayer.effects))
   }
 
   private fun lanes(overlays: List<EngineOverlay>): List<List<EngineOverlay>> =

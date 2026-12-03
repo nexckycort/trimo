@@ -167,6 +167,7 @@ export function Timeline({
   const pan = usePanGesture({
     maxPointers: 1,
     onBegin: (event) => {
+      if (!playback.playing.get()) cancelAnimation(playheadUs)
       const grabbed = lanes.map((lane) => lane.grab(event.x, event.y))
       if (grabbed.includes(true) || !selected || laneAt(event.y) !== 'track') {
         grabbedEdge.set(null)

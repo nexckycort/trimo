@@ -3,7 +3,6 @@ package expo.modules.trimoengine
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Matrix
 import android.graphics.Paint
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
@@ -13,36 +12,46 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.StaticOverlaySettings
-import androidx.media3.effect.TextureOverlay
-import kotlin.math.roundToInt
+import kotlin.math.ceil
 
 @OptIn(UnstableApi::class)
 object TextOverlays {
-  // OverlayShaderProgram rejects more than 15 SDR overlays per effect.
-  private const val MAX_OVERLAYS_PER_EFFECT = 15
+  // GLES 2.0 only guarantees 8 texture units, and the video frame takes one.
+  private const val MAX_OVERLAYS_PER_EFFECT = 7
 
-  fun forSegment(timeline: EngineTimeline, segment: EngineSegment, fps: Int): List<Effect> {
+  fun entries(texts: List<EngineText>, fps: Int): List<TextEntry> = texts.map { TextEntry(it, fps) }
+
+  fun forSegment(entries: List<TextEntry>, segment: EngineSegment): List<Effect> {
     val segmentEndUs = segment.startUs + segment.durationUs
-    return timeline.texts
-      .filter { it.startUs < segmentEndUs && it.endUs > segment.startUs }
-      .map<EngineText, TextureOverlay> { TextBitmapOverlay(it, fps) }
-      .chunked(MAX_OVERLAYS_PER_EFFECT)
-      .map { OverlayEffect(it) }
+    return effects(
+      lanes(entries.filter { it.text.startUs < segmentEndUs && it.text.endUs > segment.startUs }) { it.text }
+        .map(::TextSlot),
+    )
   }
+
+  fun effects(slots: List<TextSlot>): List<Effect> = slots.chunked(MAX_OVERLAYS_PER_EFFECT).map { OverlayEffect(it) }
+
+  fun <T> lanes(items: List<T>, textOf: (T) -> EngineText): List<List<T>> =
+    items.sortedBy { textOf(it).startUs }.fold(emptyList<List<T>>()) { lanes, item ->
+      val free = lanes.indexOfFirst { textOf(it.last()).endUs <= textOf(item).startUs }
+      if (free < 0) lanes + listOf(listOf(item))
+      else lanes.mapIndexed { index, lane -> if (index == free) lane + item else lane }
+    }
 }
 
 @OptIn(UnstableApi::class)
-private class TextBitmapOverlay(private val text: EngineText, fps: Int) : BitmapOverlay() {
+class TextEntry(val text: EngineText, fps: Int) {
+  val settings = if (text.isAnimated) animatedTrack(fps) else staticTrack(fps)
+  private var renderedSize = Size(0, 0)
   private var rendered = RenderedText.EMPTY
-  private var revealed = RenderedText.EMPTY.bitmap
-  private var revealCanvas = Canvas()
-  private var drawnCount = -1
-  private var renderedHeight = 0
-  private val state = TextAnimationState()
-  private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
 
-  private val visible = if (text.isAnimated) animatedTrack(fps) else staticTrack(fps)
-  private val hidden: OverlaySettings = StaticOverlaySettings.Builder().setAlphaScale(0f).build()
+  @Synchronized
+  fun rendered(size: Size): RenderedText {
+    if (size == renderedSize) return rendered
+    renderedSize = size
+    rendered = renderText(text, size.width, size.height)
+    return rendered
+  }
 
   private fun staticTrack(fps: Int) = SettingsTrack.of(
     text.startUs,
@@ -55,7 +64,12 @@ private class TextBitmapOverlay(private val text: EngineText, fps: Int) : Bitmap
   private fun animatedTrack(fps: Int): SettingsTrack {
     val placement = FloatArray(3)
     val animation = TextAnimationState()
-    return SettingsTrack.sample(text.startUs, text.endUs, fps) { timeUs ->
+    val windows = listOfNotNull(
+      text.startUs..(text.startUs + ceil(text.animInWindowUs).toLong()),
+      (text.endUs - text.animOutWindowUs.toLong())..text.endUs,
+      if (text.keyframes.isEmpty) null else text.keyframes.windowUs(text.startUs),
+    )
+    return SettingsTrack.sample(text.startUs, text.endUs, fps, windows) { timeUs ->
       text.placementAt(timeUs, placement)
       animation.evaluate(text, timeUs)
       settings(
@@ -73,23 +87,37 @@ private class TextBitmapOverlay(private val text: EngineText, fps: Int) : Bitmap
       .setScale(scale.toFloat(), scale.toFloat())
       .setAlphaScale(opacity.toFloat().coerceIn(0f, 1f))
       .build()
+}
+
+@OptIn(UnstableApi::class)
+class TextSlot(entries: List<TextEntry>) : BitmapOverlay() {
+  @Volatile var entries: List<TextEntry> = entries
+
+  private var size = Size(0, 0)
+  private var revealed = EMPTY
+  private var revealCanvas = Canvas()
+  private var revealedEntry: TextEntry? = null
+  private var drawnCount = -1
+  private val state = TextAnimationState()
+  private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
 
   override fun configure(videoSize: Size) {
-    if (videoSize.height == renderedHeight) return
-    renderedHeight = videoSize.height
-    rendered = renderText(text, videoSize.width, videoSize.height)
-    if (rendered.characters > 0) {
-      revealed = Bitmap.createBitmap(rendered.bitmap.width, rendered.bitmap.height, Bitmap.Config.ARGB_8888)
-      revealCanvas = Canvas(revealed)
-      drawnCount = -1
-    }
+    size = videoSize
   }
 
   override fun getBitmap(presentationTimeUs: Long): Bitmap {
+    val entry = activeAt(presentationTimeUs) ?: return EMPTY
+    val rendered = entry.rendered(size)
     if (rendered.characters == 0) return rendered.bitmap
-    state.evaluate(text, presentationTimeUs)
+    state.evaluate(entry.text, presentationTimeUs)
     val count = TextAnimationState.revealedCharacters(state.revealFraction, rendered.characters)
     if (count == rendered.characters) return rendered.bitmap
+    if (entry !== revealedEntry || revealed.width != rendered.bitmap.width || revealed.height != rendered.bitmap.height) {
+      revealed = Bitmap.createBitmap(rendered.bitmap.width, rendered.bitmap.height, Bitmap.Config.ARGB_8888)
+      revealCanvas = Canvas(revealed)
+      revealedEntry = entry
+      drawnCount = -1
+    }
     if (count != drawnCount) {
       drawnCount = count
       revealed.eraseColor(Color.TRANSPARENT)
@@ -99,94 +127,32 @@ private class TextBitmapOverlay(private val text: EngineText, fps: Int) : Bitmap
   }
 
   override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings =
-    if (presentationTimeUs >= text.startUs && presentationTimeUs < text.endUs) {
-      visible.at(presentationTimeUs)
-    } else {
-      hidden
+    activeAt(presentationTimeUs)?.settings?.at(presentationTimeUs) ?: HIDDEN
+
+  private fun activeAt(timeUs: Long): TextEntry? {
+    val current = entries
+    for (index in current.indices) {
+      val entry = current[index]
+      if (timeUs >= entry.text.startUs && timeUs < entry.text.endUs) return entry
     }
+    return null
+  }
+
+  private companion object {
+    val EMPTY: Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+    val HIDDEN: OverlaySettings = StaticOverlaySettings.Builder().setAlphaScale(0f).build()
+  }
 }
 
+// CompositionPlayer never updates composition effects after the first composition, so the slots outlive it.
 @OptIn(UnstableApi::class)
-class TextLayer : BitmapOverlay() {
-  @Volatile var texts: List<EngineText> = emptyList()
+class TextLayer(val slotCount: Int) {
+  private val slots = List(slotCount) { TextSlot(emptyList()) }
+  val effects: List<Effect> = TextOverlays.effects(slots)
 
-  private var frameWidth = 0
-  private var frameHeight = 0
-  private var layer: Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
-  private var canvas = Canvas(layer)
-  private var renderedTexts: List<EngineText>? = null
-  private var rendered: List<RenderedText> = emptyList()
-  private var drawnKey = Long.MIN_VALUE
-  private val placement = FloatArray(3)
-  private val state = TextAnimationState()
-  private val matrix = Matrix()
-  private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-
-  override fun configure(videoSize: Size) {
-    if (videoSize.width == frameWidth && videoSize.height == frameHeight) return
-    frameWidth = videoSize.width
-    frameHeight = videoSize.height
-    layer = Bitmap.createBitmap(frameWidth, frameHeight, Bitmap.Config.ARGB_8888)
-    canvas = Canvas(layer)
-    renderedTexts = null
-  }
-
-  override fun getBitmap(presentationTimeUs: Long): Bitmap {
-    val current = texts
-    if (frameWidth == 0) return layer
-    if (current !== renderedTexts) {
-      rendered = current.map { renderText(it, frameWidth, frameHeight) }
-      renderedTexts = current
-      drawnKey = Long.MIN_VALUE
-    }
-    val key = visibleKey(current, presentationTimeUs)
-    if (key != drawnKey) {
-      drawnKey = key
-      layer.eraseColor(Color.TRANSPARENT)
-      for (index in current.indices) {
-        val text = current[index]
-        if (presentationTimeUs < text.startUs || presentationTimeUs >= text.endUs) continue
-        draw(text, rendered[index], presentationTimeUs)
-      }
-    }
-    return layer
-  }
-
-  private fun draw(text: EngineText, image: RenderedText, presentationTimeUs: Long) {
-    state.evaluate(text, presentationTimeUs)
-    if (state.opacity <= 0) return
-    text.placementAt(presentationTimeUs, placement)
-    val scale = (placement[2] / text.maxSize * state.scale).toFloat()
-    matrix.setTranslate(-image.bitmap.width / 2f, -image.bitmap.height / 2f)
-    matrix.postScale(scale, scale)
-    matrix.postTranslate(
-      ((placement[0] + state.dx) * frameWidth).toFloat(),
-      ((placement[1] + state.dy) * frameHeight).toFloat(),
-    )
-    paint.alpha = (state.opacity.coerceAtMost(1.0) * 255).roundToInt()
-    val count = TextAnimationState.revealedCharacters(state.revealFraction, image.characters)
-    if (count == image.characters) {
-      canvas.drawBitmap(image.bitmap, matrix, paint)
-      return
-    }
-    canvas.save()
-    canvas.concat(matrix)
-    image.drawRevealed(canvas, count, paint)
-    canvas.restore()
-  }
-
-  private fun visibleKey(texts: List<EngineText>, presentationTimeUs: Long): Long {
-    var key = 1L
-    for (index in texts.indices) {
-      val text = texts[index]
-      if (presentationTimeUs < text.startUs || presentationTimeUs >= text.endUs) continue
-      key = key * 31 + index + 1
-      if (!text.keyframes.isEmpty) {
-        key = key * 31 + (presentationTimeUs - text.startUs).coerceIn(text.keyframes.firstUs, text.keyframes.lastUs)
-      }
-      if (text.isAnimatingAt(presentationTimeUs)) key = key * 31 + presentationTimeUs
-    }
-    return key
+  fun show(entries: List<TextEntry>) {
+    val lanes = TextOverlays.lanes(entries) { it.text }
+    slots.forEachIndexed { index, slot -> slot.entries = lanes.getOrElse(index) { emptyList() } }
   }
 }
 

@@ -60,6 +60,7 @@ class ProxyGenerator(
   private val transformer by lazy {
     val videoSettings = VideoEncoderSettings.Builder()
       .setBitrate(VIDEO_BITRATE)
+      .setMaxBFrames(0)
       .setiFrameIntervalSeconds(I_FRAME_INTERVAL_SECONDS)
       .build()
     Transformer.Builder(context)

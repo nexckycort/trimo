@@ -1,6 +1,5 @@
 import AVFoundation
 
-@MainActor
 enum AudioMix {
   static func build(
     main: [(AVCompositionTrack, [Int])],

@@ -14,11 +14,15 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.MultipleInputVideoGraph
+import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -28,6 +32,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   val onTimeUpdate by EventDispatcher()
   val onPlaybackEnded by EventDispatcher()
   val onTimelineError by EventDispatcher()
+  val onError by EventDispatcher()
 
   private val timeUpdate by lazy(LazyThreadSafetyMode.NONE) { onTimeUpdate }
   private val timePayload = HashMap<String, Any>(2)
@@ -37,7 +42,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private var player: CompositionPlayer? = null
   private var layeredPlayer = false
-  private var textLayer = TextLayer()
+  private var textLayer = TextLayer(0)
+  private var buildGeneration = 0
   private var timeline: EngineTimeline? = null
   private var timelineJson: String? = null
   private var timelineDirty = false
@@ -104,7 +110,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       Log.e(TAG, "Playback error", error)
       seekInFlight = false
       pendingSeekMs = C.TIME_UNSET
-      if (recoveries++ < MAX_RECOVERIES) handler.post(recover)
+      if (recoveries++ < MAX_RECOVERIES) handler.post(recover) else reportError(error)
     }
   }
 
@@ -145,7 +151,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   fun seek(timeUs: Double) {
-    pendingSeekMs = (timeUs / 1000.0).toLong().coerceAtLeast(0L)
+    pendingSeekMs = ceil(timeUs / 1000.0).toLong().coerceAtLeast(0L)
     if (scrubbing) scrubTargetMs = pendingSeekMs
     if (!seekInFlight) flushSeek()
   }
@@ -184,6 +190,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   fun release() {
     handler.removeCallbacksAndMessages(null)
+    buildGeneration++
     val p = player ?: return
     lastPositionMs = p.currentPosition
     p.removeListener(listener)
@@ -297,9 +304,26 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (width == null) return
     val height = even(width.toFloat() * current.canvas.height / current.canvas.width)
     val layered = OverlayLayers.isLayered(current)
-    if (player != null && layered != layeredPlayer) release()
-    if (player == null) textLayer = TextLayer()
-    val composition = CompositionFactory.build(current.withRealtimeMattes(), width, height, textLayer = textLayer)
+    val textSlots = if (layered) CompositionFactory.textSlots(current) else 0
+    if (player != null && (layered != layeredPlayer || textSlots != textLayer.slotCount)) release()
+    if (player == null) textLayer = TextLayer(textSlots)
+    val layer = textLayer
+    val generation = ++buildGeneration
+    builder.execute {
+      val composition = try {
+        CompositionFactory.build(current.withRealtimeMattes(), width, height, textLayer = layer)
+      } catch (e: Exception) {
+        Log.e(TAG, "Composition failed", e)
+        handler.post { if (generation == buildGeneration) reportError(e) }
+        return@execute
+      }
+      handler.post {
+        if (generation == buildGeneration) applyComposition(current, composition, width, layered)
+      }
+    }
+  }
+
+  private fun applyComposition(current: EngineTimeline, composition: Composition?, width: Int, layered: Boolean) {
     if (composition == null) {
       player?.let {
         it.pause()
@@ -343,6 +367,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (pendingSeekMs != C.TIME_UNSET) flushSeek()
   }
 
+  private fun reportError(error: Exception) {
+    onError(mapOf("message" to (error.message ?: error.toString()), "uris" to emptyList<String>()))
+  }
+
   private fun emitTime(positionMs: Long) {
     lastPositionMs = positionMs
     timePayload["timeUs"] = positionMs * 1000.0
@@ -358,5 +386,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     const val RESIZE_DEBOUNCE_MS = 250L
     const val TIMELINE_DEBOUNCE_MS = 120L
     const val MAX_RECOVERIES = 2
+
+    val builder: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "TrimoComposition") }
   }
 }

@@ -10,8 +10,10 @@ import {
   Text,
   View,
 } from 'react-native'
+import type { SharedValue } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { ExportVideoResult } from 'trimo-engine'
+import { Progress } from '@/components/ui/progress'
 import { Colors, Spacing } from '@/constants/theme'
 import { useProject } from '@/editor/editor-store'
 import { strings } from '@/i18n/strings'
@@ -73,7 +75,7 @@ export function ExportScreen() {
       ) : null}
       {exporter.phase.tag === 'Exporting' ? (
         <ExportProgress
-          progress={exporter.phase.progress}
+          progress={exporter.progress}
           onCancel={exporter.cancel}
         />
       ) : null}
@@ -113,20 +115,12 @@ function ExportProgress({
   progress,
   onCancel,
 }: {
-  progress: number
+  progress: SharedValue<number>
   onCancel: () => void
 }) {
-  const percent = Math.round(Math.min(Math.max(progress, 0), 1) * 100)
   return (
     <View style={styles.body}>
-      <Text style={styles.status}>{strings.export.exporting(percent)}</Text>
-      <View
-        accessibilityRole='progressbar'
-        accessibilityValue={{ min: 0, max: 100, now: percent }}
-        style={styles.track}
-      >
-        <View style={[styles.fill, { width: `${percent}%` }]} />
-      </View>
+      <Progress value={progress} label={strings.export.exporting} />
       <Text style={styles.hint}>{strings.export.keepOpen}</Text>
       <View style={styles.actions}>
         <SecondaryButton label={strings.common.cancel} onPress={onCancel} />
@@ -247,13 +241,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: Spacing.md, marginTop: Spacing.sm },
   status: { color: Colors.text, fontSize: 17, fontWeight: '600' },
   hint: { color: Colors.textSecondary, fontSize: 13 },
-  track: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: Colors.surfaceRaised,
-    overflow: 'hidden',
-  },
-  fill: { height: '100%', backgroundColor: Colors.primary },
   result: {
     alignItems: 'center',
     gap: Spacing.md,

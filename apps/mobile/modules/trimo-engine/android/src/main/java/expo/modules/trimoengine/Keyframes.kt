@@ -66,13 +66,15 @@ class Keyframes(
 
 // DefaultVideoCompositor keeps the returned settings with each queued frame, so they must be immutable: one per frame, built ahead.
 @OptIn(UnstableApi::class)
-class SettingsTrack private constructor(
-  private val fromUs: Long,
-  private val frameUs: Double,
-  private val frames: Array<OverlaySettings>,
-) {
-  fun at(timeUs: Long): OverlaySettings =
-    frames[((timeUs - fromUs) / frameUs).roundToInt().coerceIn(0, frames.size - 1)]
+class SettingsTrack private constructor(private val pieces: Array<Piece>) {
+  private class Piece(val fromUs: Long, val frameUs: Double, val frames: Array<OverlaySettings>)
+
+  fun at(timeUs: Long): OverlaySettings {
+    var index = pieces.size - 1
+    while (index > 0 && pieces[index].fromUs > timeUs) index--
+    val piece = pieces[index]
+    return piece.frames[((timeUs - piece.fromUs) / piece.frameUs).roundToInt().coerceIn(0, piece.frames.size - 1)]
+  }
 
   companion object {
     fun of(
@@ -83,24 +85,46 @@ class SettingsTrack private constructor(
       fixed: FloatArray,
       make: (FloatArray) -> OverlaySettings,
     ): SettingsTrack {
-      if (keyframes.isEmpty) return SettingsTrack(startUs, 1.0, arrayOf(make(fixed)))
-      val fromUs = (startUs + keyframes.firstUs).coerceIn(startUs, endUs)
-      val toUs = (startUs + keyframes.lastUs).coerceIn(startUs, endUs)
-      val frameUs = 1_000_000.0 / fps.coerceAtLeast(1)
+      if (keyframes.isEmpty) return SettingsTrack(arrayOf(Piece(startUs, 1.0, arrayOf(make(fixed)))))
       val values = FloatArray(keyframes.channels)
-      val frames = Array((((toUs - fromUs) / frameUs).toInt() + 2)) { index ->
-        keyframes.evaluate(minOf(toUs, fromUs + (index * frameUs).roundToLong()) - startUs, values)
+      return sample(startUs, endUs, fps, listOf(keyframes.windowUs(startUs))) { timeUs ->
+        keyframes.evaluate(timeUs - startUs, values)
         make(values)
       }
-      return SettingsTrack(fromUs, frameUs, frames)
     }
 
-    fun sample(fromUs: Long, toUs: Long, fps: Int, make: (Long) -> OverlaySettings): SettingsTrack {
+    fun sample(
+      startUs: Long,
+      endUs: Long,
+      fps: Int,
+      windows: List<LongRange>,
+      make: (Long) -> OverlaySettings,
+    ): SettingsTrack {
       val frameUs = 1_000_000.0 / fps.coerceAtLeast(1)
-      val frames = Array((((toUs - fromUs) / frameUs).toInt() + 2)) { index ->
-        make(minOf(toUs, fromUs + (index * frameUs).roundToLong()))
+      val pieces = ArrayList<Piece>()
+      val endCursor = merged(windows, startUs, endUs).fold(startUs) { cursorUs, window ->
+        if (window.first > cursorUs) pieces.add(Piece(cursorUs, frameUs, arrayOf(make(cursorUs))))
+        val frames = Array(((window.last - window.first) / frameUs).toInt() + 2) { index ->
+          make(minOf(window.last, window.first + (index * frameUs).roundToLong()))
+        }
+        pieces.add(Piece(window.first, frameUs, frames))
+        window.last
       }
-      return SettingsTrack(fromUs, frameUs, frames)
+      if (endCursor < endUs || pieces.isEmpty()) pieces.add(Piece(endCursor, frameUs, arrayOf(make(endCursor))))
+      return SettingsTrack(pieces.toTypedArray())
     }
+
+    private fun merged(windows: List<LongRange>, startUs: Long, endUs: Long): List<LongRange> =
+      windows
+        .map { it.first.coerceIn(startUs, endUs)..it.last.coerceIn(startUs, endUs) }
+        .filter { it.last > it.first }
+        .sortedBy { it.first }
+        .fold(emptyList<LongRange>()) { merged, window ->
+          val last = merged.lastOrNull()
+          if (last == null || window.first > last.last) merged + listOf(window)
+          else merged.dropLast(1) + listOf(last.first..maxOf(last.last, window.last))
+        }
   }
 }
+
+fun Keyframes.windowUs(startUs: Long): LongRange = (startUs + firstUs)..(startUs + lastUs)

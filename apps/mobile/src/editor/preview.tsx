@@ -24,6 +24,7 @@ export function Preview({
   const proxyUris = useProxies((state) => state.uris)
   const [adoptedUris, setAdoptedUris] = useState(proxyUris)
   const [failedTimeline, setFailedTimeline] = useState<string | null>(null)
+  const [problemTimeline, setProblemTimeline] = useState<string | null>(null)
   if (!isPlaying && adoptedUris !== proxyUris) setAdoptedUris(proxyUris)
   const timeline = JSON.stringify(toEngineTimeline(project, adoptedUris))
   return (
@@ -36,6 +37,7 @@ export function Preview({
           onTimeUpdate={(event) => onTimeUpdate(event.nativeEvent.timeUs)}
           onPlaybackEnded={onEnded}
           onTimelineError={() => setFailedTimeline(timeline)}
+          onError={() => setProblemTimeline(timeline)}
         />
         {failedTimeline === timeline ? (
           <View style={[StyleSheet.absoluteFill, styles.error]}>
@@ -43,6 +45,9 @@ export function Preview({
           </View>
         ) : null}
         {children}
+        {problemTimeline === timeline ? (
+          <Text style={styles.problem}>{strings.editor.previewProblem}</Text>
+        ) : null}
       </View>
     </View>
   )
@@ -69,4 +74,18 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
   },
   errorText: { color: Colors.textSecondary, textAlign: 'center' },
+  problem: {
+    position: 'absolute',
+    top: Spacing.sm,
+    left: Spacing.sm,
+    right: Spacing.sm,
+    padding: Spacing.sm,
+    borderRadius: 8,
+    overflow: 'hidden',
+    color: Colors.text,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    fontSize: 13,
+    textAlign: 'center',
+    pointerEvents: 'none',
+  },
 })

@@ -106,6 +106,8 @@ export const es: Strings = {
       'Este proyecto se guardó con una versión más nueva de Trimo. Actualiza la app para abrirlo.',
     previewFailed:
       'No se pudo mostrar la vista previa. Actualiza Trimo a la última versión.',
+    previewProblem:
+      'No se pudo cargar parte del contenido y no aparece en la vista previa.',
   },
   timing: {
     speed: 'Velocidad',
