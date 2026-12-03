@@ -1,6 +1,5 @@
 import { Canvas, Picture, Skia } from '@shopify/react-native-skia'
 import { layoutClips, type Project } from '@trimo/core'
-import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import {
   GestureDetector,
@@ -43,7 +42,7 @@ export function Timeline({
   selectedClipId,
   onSelect,
 }: TimelineProps) {
-  const [width, setWidth] = useState(0)
+  const size = useSharedValue({ width: 0, height: 0 })
   const clips = layoutClips(project.clips)
   const durationUs = clips.at(-1)?.endUs ?? 0
   const thumbnails = useThumbnails(project.assets)
@@ -108,7 +107,8 @@ export function Timeline({
   const tap = useTapGesture({
     onDeactivate: (event) => {
       const timeUs =
-        playheadUs.get() + pxToUs(event.x - width / 2, pxPerSecond.get())
+        playheadUs.get() +
+        pxToUs(event.x - size.get().width / 2, pxPerSecond.get())
       const hit = clips.find(
         (clip) => timeUs >= clip.startUs && timeUs < clip.endUs
       )
@@ -121,6 +121,7 @@ export function Timeline({
   const paints = useTimelinePaints()
 
   const picture = useDerivedValue(() => {
+    const width = size.get().width
     const recorder = Skia.PictureRecorder()
     const canvas = recorder.beginRecording(
       Skia.XYWHRect(0, 0, width, TIMELINE_HEIGHT)
@@ -136,15 +137,12 @@ export function Timeline({
       paints,
     })
     return recorder.finishRecordingAsPicture()
-  }, [width, clips, thumbnails, selectedClipId, paints])
+  }, [clips, thumbnails, selectedClipId, paints])
 
   return (
     <GestureDetector gesture={gesture}>
-      <View
-        style={styles.container}
-        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      >
-        <Canvas style={styles.canvas} opaque>
+      <View style={styles.container}>
+        <Canvas style={styles.canvas} opaque onSize={size}>
           <Picture picture={picture} />
         </Canvas>
       </View>
