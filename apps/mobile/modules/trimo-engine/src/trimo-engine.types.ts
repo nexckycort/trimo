@@ -7,6 +7,10 @@ export type ProxyProgressEvent = { assetId: string; progress: number }
 
 export type ReverseProgressEvent = { key: string; progress: number }
 
+export type CutoutProgressEvent = { key: string; progress: number }
+
+export type CutoutMatte = { uri: string; width: number; height: number }
+
 export type ExportProgressEvent = { progress: number }
 
 export type BeatProgressEvent = { progress: number }

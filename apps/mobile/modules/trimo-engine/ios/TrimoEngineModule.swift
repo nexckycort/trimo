@@ -4,11 +4,12 @@ public final class TrimoEngineModule: Module {
   @MainActor private lazy var exporter = TimelineExporter()
   @MainActor private lazy var captions = CaptionTranscriber()
   @MainActor private lazy var archive = ProjectArchive()
+  @MainActor private lazy var cutouts = CutoutGenerator()
 
   public func definition() -> ModuleDefinition {
     Name("TrimoEngine")
 
-    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCaptionProgress", "onArchiveProgress")
+    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCutoutProgress", "onCaptionProgress", "onArchiveProgress")
 
     AsyncFunction("generateThumbnails") { (uri: String, timesUs: [Double], maxSize: Int) async throws -> [String] in
       do {
@@ -53,6 +54,30 @@ public final class TrimoEngineModule: Module {
 
     AsyncFunction("probeVideo") { (uri: String) async throws -> [String: Double] in
       try await VideoProbe.probe(uri: uri)
+    }
+
+    AsyncFunction("createCutout") { [weak self] (uri: String, kind: String, inUs: Double, outUs: Double, key: String, outputUri: String) async throws -> [String: Any] in
+      guard let self else { throw CutoutFailedException() }
+      do {
+        return try await self.cutouts.create(uri: uri, kind: kind, inUs: inUs, outUs: outUs, key: key, outputUri: outputUri) { [weak self] progress in
+          self?.sendEvent("onCutoutProgress", ["key": key, "progress": progress])
+        }
+      } catch is CancellationError {
+        throw CutoutCancelledException()
+      } catch CutoutError.busy {
+        throw CutoutBusyException()
+      } catch CutoutError.noPerson {
+        throw CutoutNoPersonException()
+      } catch CutoutError.unsupported {
+        throw CutoutUnsupportedException()
+      } catch {
+        throw CutoutFailedException().causedBy(error)
+      }
+    }
+
+    AsyncFunction("cancelCutout") { [weak self] () async -> Void in
+      guard let self else { return }
+      await self.cutouts.cancel()
     }
 
     AsyncFunction("createProxy") { [weak self] (uri: String, assetId: String) async throws -> String in
@@ -344,5 +369,35 @@ final class CaptionsUnavailableException: Exception {
 final class CaptionsFailedException: Exception {
   override var reason: String {
     "Could not generate captions"
+  }
+}
+
+final class CutoutFailedException: Exception {
+  override var reason: String {
+    "Could not remove the background"
+  }
+}
+
+final class CutoutCancelledException: Exception {
+  override var reason: String {
+    "Removing the background was cancelled"
+  }
+}
+
+final class CutoutBusyException: Exception {
+  override var reason: String {
+    "A background is already being removed"
+  }
+}
+
+final class CutoutNoPersonException: Exception {
+  override var reason: String {
+    "No person was found"
+  }
+}
+
+final class CutoutUnsupportedException: Exception {
+  override var reason: String {
+    "Person segmentation is not available on this device"
   }
 }

@@ -24,6 +24,7 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.common.MlKitException
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.segmentation.Segmenter
 import expo.modules.kotlin.Promise
@@ -109,7 +110,7 @@ class CutoutGenerator(
 
         override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
           if (current !== job) return
-          fail(job, "ERR_CUTOUT", exportException.message)
+          fail(job, failureCode(exportException), exportException.message)
         }
       })
       .build()
@@ -137,7 +138,7 @@ class CutoutGenerator(
           .onSuccess { (coverage, width, height) ->
             if (coverage < MIN_COVERAGE) fail(job, NO_PERSON, "No person was found") else complete(job, width, height)
           }
-          .onFailure { fail(job, "ERR_CUTOUT", it.message) }
+          .onFailure { fail(job, failureCode(it), it.message) }
       }
     }
   }
@@ -159,12 +160,15 @@ class CutoutGenerator(
     bitmap.recycle()
   }
 
+  private fun failureCode(error: Throwable) =
+    if (generateSequence(error) { it.cause }.any { it is MlKitException }) UNSUPPORTED else FAILED
+
   private fun complete(job: CutoutJob, width: Int, height: Int) {
     finish()
     job.segmenter.close()
     if (!job.temp.renameTo(job.output)) {
       job.temp.delete()
-      return job.promise.reject("ERR_CUTOUT", "Cannot move the matte", null)
+      return job.promise.reject(FAILED, "Cannot move the matte", null)
     }
     onProgress(job.key, 1.0)
     job.promise.resolve(mapOf("uri" to job.outputUri, "width" to width, "height" to height))
@@ -208,6 +212,8 @@ class CutoutGenerator(
     const val MIN_COVERAGE = 0.01f
     const val POLL_MS = 100L
     const val NO_PERSON = "ERR_CUTOUT_NO_PERSON"
+    const val UNSUPPORTED = "ERR_CUTOUT_UNSUPPORTED"
+    const val FAILED = "ERR_CUTOUT_FAILED"
     val SAFE_KEY = Regex("[A-Za-z0-9_-]+")
   }
 }
