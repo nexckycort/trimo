@@ -1,0 +1,149 @@
+import {
+  type Asset,
+  type Clip,
+  MAX_SPEED,
+  MIN_SPEED,
+  type Project,
+  type ReversedMedia,
+} from './project.ts'
+import {
+  clamp,
+  clipAtTime,
+  clipDurationUs,
+  IMAGE_CLIP_US,
+  MIN_CLIP_US,
+  splitClip,
+} from './timeline.ts'
+
+export const SPEED_PRESETS = [0.5, 1, 1.5, 2, 3] as const
+export const MAX_REVERSE_US = 60_000_000
+
+export const setClipSpeed = (
+  project: Project,
+  clipId: string,
+  speed: number
+): Project => {
+  const target = project.clips.find((clip) => clip.id === clipId)
+  if (!target || project.assets[target.assetId]?.kind !== 'video')
+    return project
+  const fastestSpeed = (target.outUs - target.inUs) / MIN_CLIP_US
+  const applied =
+    Math.round(
+      clamp(
+        speed,
+        MIN_SPEED,
+        Math.max(MIN_SPEED, Math.min(MAX_SPEED, fastestSpeed))
+      ) * 100
+    ) / 100
+  if (applied === target.speed) return project
+  return updateClip(project, clipId, { speed: applied })
+}
+
+export const canReverse = (project: Project, clip: Clip) =>
+  project.assets[clip.assetId]?.kind === 'video' &&
+  (clip.reversed !== null || clip.outUs - clip.inUs <= MAX_REVERSE_US)
+
+export const reverseClip = (
+  project: Project,
+  clipId: string,
+  asset: Asset,
+  range: Omit<ReversedMedia, 'assetId'>
+): Project => {
+  const target = project.clips.find((clip) => clip.id === clipId)
+  if (!target || target.reversed !== null) return project
+  if (range.inUs > target.inUs || range.outUs < target.outUs) return project
+  return {
+    ...updateClip(project, clipId, {
+      reversed: { assetId: asset.id, inUs: range.inUs, outUs: range.outUs },
+    }),
+    assets: { ...project.assets, [asset.id]: asset },
+  }
+}
+
+export const unreverseClip = (project: Project, clipId: string): Project => {
+  const target = project.clips.find((clip) => clip.id === clipId)
+  if (!target?.reversed) return project
+  return updateClip(project, clipId, { reversed: null })
+}
+
+export const duplicateClip = (
+  project: Project,
+  clipId: string,
+  newClipId: string
+): Project => {
+  const index = project.clips.findIndex((clip) => clip.id === clipId)
+  const clip = project.clips[index]
+  if (!clip) return project
+  return {
+    ...project,
+    clips: [
+      ...project.clips.slice(0, index + 1),
+      { ...clip, id: newClipId },
+      ...project.clips.slice(index + 1),
+    ],
+  }
+}
+
+export const replaceClipMedia = (
+  project: Project,
+  clipId: string,
+  asset: Asset
+): Project => {
+  const target = project.clips.find((clip) => clip.id === clipId)
+  if (!target || asset.kind === 'audio') return project
+  const wantedUs = Math.round(clipDurationUs(target) * target.speed)
+  const outUs =
+    asset.kind === 'image' ? wantedUs : Math.min(asset.durationUs, wantedUs)
+  if (outUs / target.speed < MIN_CLIP_US) return project
+  return {
+    ...updateClip(project, clipId, {
+      assetId: asset.id,
+      inUs: 0,
+      outUs,
+      reversed: null,
+    }),
+    assets: { ...project.assets, [asset.id]: asset },
+  }
+}
+
+export const insertFreezeFrame = (
+  project: Project,
+  atUs: number,
+  asset: Asset,
+  ids: { clipId: string; splitId: string }
+): Project => {
+  const target = clipAtTime(project, atUs)
+  if (!target || asset.kind !== 'image') return project
+  const index = project.clips.findIndex((clip) => clip.id === target.id)
+  const split = splitClip(project, atUs, ids.splitId)
+  const firstHalf = atUs - target.startUs < (target.endUs - target.startUs) / 2
+  const at = split === project && firstHalf ? index : index + 1
+  return {
+    ...split,
+    assets: { ...split.assets, [asset.id]: asset },
+    clips: [
+      ...split.clips.slice(0, at),
+      {
+        ...project.clips[index]!,
+        id: ids.clipId,
+        assetId: asset.id,
+        inUs: 0,
+        outUs: IMAGE_CLIP_US,
+        speed: 1,
+        reversed: null,
+      },
+      ...split.clips.slice(at),
+    ],
+  }
+}
+
+const updateClip = (
+  project: Project,
+  clipId: string,
+  change: Partial<Clip>
+): Project => ({
+  ...project,
+  clips: project.clips.map((clip) =>
+    clip.id === clipId ? { ...clip, ...change } : clip
+  ),
+})

@@ -22,6 +22,7 @@ export type EngineSegment = {
   filter: FilterKind | null
   fadeInUs: number
   fadeOutUs: number
+  speed: number
 }
 
 export type EngineText = TextOverlay
@@ -69,26 +70,37 @@ export const toEngineTimeline = (
   project: Project,
   previewUris: Readonly<Record<string, string>> = {}
 ): EngineTimeline => {
-  const segments = layoutClips(project.clips).flatMap((clip) => {
+  const placed = layoutClips(project.clips)
+  const segments = placed.flatMap((clip) => {
     const asset = project.assets[clip.assetId]
     if (!asset) return []
+    const reversedAsset = clip.reversed && project.assets[clip.reversed.assetId]
+    const media =
+      clip.reversed && reversedAsset
+        ? {
+            asset: reversedAsset,
+            inUs: clip.reversed.outUs - clip.outUs,
+            outUs: clip.reversed.outUs - clip.inUs,
+          }
+        : { asset, inUs: clip.inUs, outUs: clip.outUs }
     return [
       {
         clipId: clip.id,
-        uri: previewUris[asset.id] ?? asset.uri,
-        kind: asset.kind,
+        uri: previewUris[media.asset.id] ?? media.asset.uri,
+        kind: media.asset.kind,
         startUs: clip.startUs,
-        inUs: clip.inUs,
-        outUs: clip.outUs,
-        sourceDurationUs: asset.durationUs,
+        inUs: media.inUs,
+        outUs: media.outUs,
+        sourceDurationUs: media.asset.durationUs,
         volume: clip.volume,
         filter: clip.filter,
         ...fitFades(clip),
+        speed: clip.speed,
       },
     ]
   })
-  const last = segments.at(-1)
-  const durationUs = last ? last.startUs + last.outUs - last.inUs : 0
+  const durationUs =
+    placed.findLast((clip) => project.assets[clip.assetId])?.endUs ?? 0
   return {
     schemaVersion: ENGINE_SCHEMA_VERSION,
     durationUs,

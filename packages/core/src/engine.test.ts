@@ -32,6 +32,7 @@ describe('toEngineTimeline', () => {
         filter: null,
         fadeInUs: 0,
         fadeOutUs: 0,
+        speed: 1,
       },
       {
         clipId: 'clip-b',
@@ -45,6 +46,7 @@ describe('toEngineTimeline', () => {
         filter: null,
         fadeInUs: 0,
         fadeOutUs: 0,
+        speed: 1,
       },
     ])
   })
