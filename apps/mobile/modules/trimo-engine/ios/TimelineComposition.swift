@@ -70,6 +70,7 @@ struct BuiltTimeline {
   let placements: [VideoPlacement]
   let canvasSize: CGSize
   let frameDuration: CMTime
+  let audioMix: AVAudioMix?
 
   func previewRenderSize(fittingPixels pixels: CGSize) -> CGSize {
     let viewScale = pixels.width > 0 && pixels.height > 0
@@ -160,7 +161,7 @@ final class TimelineCompositionBuilder {
   private var assets: [String: AVURLAsset] = [:]
 
   func build(_ timeline: Timeline) async throws -> BuiltTimeline {
-    let usedUris = Set(timeline.segments.map(\.uri))
+    let usedUris = Set(timeline.segments.map(\.uri) + timeline.audio.map(\.uri))
     assets = assets.filter { usedUris.contains($0.key) }
 
     let composition = AVMutableComposition()
@@ -218,16 +219,24 @@ final class TimelineCompositionBuilder {
       }
     }
 
-    if audioTrack.segments.allSatisfy(\.isEmpty) {
+    let mainAudio = audioTrack.segments.allSatisfy(\.isEmpty) ? nil : audioTrack
+    if mainAudio == nil {
       composition.removeTrack(audioTrack)
     }
+    let audioMix = try await AudioMix.build(
+      main: mainAudio,
+      segments: timeline.segments,
+      clips: timeline.audio,
+      in: composition
+    ) { asset(for: $0) }
 
     return BuiltTimeline(
       composition: composition,
       videoTrack: videoTrack.segments.isEmpty ? nil : videoTrack,
       placements: placements,
       canvasSize: CGSize(width: evenDimension(timeline.canvas.width), height: evenDimension(timeline.canvas.height)),
-      frameDuration: Self.frameDuration(fps: timeline.canvas.fps)
+      frameDuration: Self.frameDuration(fps: timeline.canvas.fps),
+      audioMix: audioMix
     )
   }
 
@@ -243,7 +252,7 @@ final class TimelineCompositionBuilder {
     return asset
   }
 
-  private static func pad(_ track: AVMutableCompositionTrack, to time: CMTime) {
+  static func pad(_ track: AVMutableCompositionTrack, to time: CMTime) {
     let end = track.segments.last?.timeMapping.target.end ?? .zero
     if time > end {
       track.insertEmptyTimeRange(CMTimeRange(start: end, end: time))

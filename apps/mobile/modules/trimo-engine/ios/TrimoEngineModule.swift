@@ -16,6 +16,10 @@ public final class TrimoEngineModule: Module {
       }
     }
 
+    AsyncFunction("probeAudio") { (uri: String) async throws -> Double in
+      try await AudioProbe.durationUs(uri: uri)
+    }
+
     AsyncFunction("createProxy") { [weak self] (uri: String, assetId: String) async throws -> String in
       do {
         return try await ProxyGenerator.create(uri: uri, assetId: assetId) { progress in
