@@ -6,7 +6,7 @@ const EAS_PROJECT_ID = '48bdcb9d-724c-4415-8b45-d8bd20d91fbc'
 const config: ExpoConfig = {
   name: 'Trimo',
   slug: 'trimo',
-  version: process.env.MOBILE_VERSION ?? '0.0.0',
+  version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'trimo',
@@ -78,4 +78,7 @@ const withReleaseGradle: ConfigPlugin = (expoConfig) =>
     return gradle
   })
 
-export default withReleaseGradle(config)
+export default withReleaseGradle({
+  ...config,
+  version: process.env.MOBILE_VERSION ?? config.version,
+})
