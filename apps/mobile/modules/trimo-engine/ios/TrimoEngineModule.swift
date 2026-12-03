@@ -1,10 +1,12 @@
 import ExpoModulesCore
 
 public final class TrimoEngineModule: Module {
+  @MainActor private lazy var exporter = TimelineExporter()
+
   public func definition() -> ModuleDefinition {
     Name("TrimoEngine")
 
-    Events("onProxyProgress")
+    Events("onProxyProgress", "onExportProgress")
 
     AsyncFunction("generateThumbnails") { (uri: String, timesUs: [Double], maxSize: Int) async throws -> [String] in
       do {
@@ -22,6 +24,29 @@ public final class TrimoEngineModule: Module {
       } catch {
         throw ProxyFailedException(assetId).causedBy(error)
       }
+    }
+
+    AsyncFunction("exportVideo") { [weak self] (timeline: String, options: ExportOptions) async throws -> [String: String] in
+      guard let self else { throw ExportFailedException() }
+      do {
+        return try await self.exporter.export(timelineJson: timeline, options: options) { [weak self] progress in
+          self?.sendEvent("onExportProgress", ["progress": progress])
+        }
+      } catch is CancellationError {
+        throw ExportCancelledException()
+      } catch TimelineExportError.busy {
+        throw ExportBusyException()
+      } catch TimelineExportError.empty {
+        throw ExportEmptyException()
+      } catch TimelineExportError.photosDenied {
+        throw ExportPermissionException()
+      } catch {
+        throw ExportFailedException().causedBy(error)
+      }
+    }
+
+    AsyncFunction("cancelExport") { [weak self] in
+      await self?.exporter.cancel()
     }
 
     View(TrimoPreviewView.self) {
@@ -68,5 +93,35 @@ final class ThumbnailFailedException: GenericException<String> {
 final class ProxyFailedException: GenericException<String> {
   override var reason: String {
     "Could not create a proxy for asset '\(param)'"
+  }
+}
+
+final class ExportFailedException: Exception {
+  override var reason: String {
+    "Could not export the video"
+  }
+}
+
+final class ExportCancelledException: Exception {
+  override var reason: String {
+    "The export was cancelled"
+  }
+}
+
+final class ExportBusyException: Exception {
+  override var reason: String {
+    "An export is already running"
+  }
+}
+
+final class ExportEmptyException: Exception {
+  override var reason: String {
+    "The project has no video to export"
+  }
+}
+
+final class ExportPermissionException: Exception {
+  override var reason: String {
+    "Trimo needs permission to add videos to your photo library"
   }
 }

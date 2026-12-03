@@ -1,9 +1,16 @@
 import { NativeModule, requireNativeModule, requireNativeView } from 'expo'
 import type { ComponentType } from 'react'
-import type { PreviewViewProps, ProxyProgressEvent } from './trimo-engine.types'
+import type {
+  ExportProgressEvent,
+  ExportVideoOptions,
+  ExportVideoResult,
+  PreviewViewProps,
+  ProxyProgressEvent,
+} from './trimo-engine.types'
 
 type TrimoEngineEvents = {
   onProxyProgress: (event: ProxyProgressEvent) => void
+  onExportProgress: (event: ExportProgressEvent) => void
 }
 
 declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
@@ -13,7 +20,14 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
     maxSize: number
   ): Promise<string[]>
   createProxy(uri: string, assetId: string): Promise<string>
+  exportVideo(
+    timeline: string,
+    options: ExportVideoOptions
+  ): Promise<ExportVideoResult>
+  cancelExport(): Promise<void>
 }
+
+export const EXPORT_CANCELLED = 'ERR_EXPORT_CANCELLED'
 
 export const TrimoEngine = requireNativeModule<TrimoEngineModule>('TrimoEngine')
 
@@ -21,6 +35,9 @@ export const PreviewView: ComponentType<PreviewViewProps> =
   requireNativeView('TrimoEngine')
 
 export type {
+  ExportProgressEvent,
+  ExportVideoOptions,
+  ExportVideoResult,
   PreviewViewProps,
   PreviewViewRef,
   ProxyProgressEvent,
