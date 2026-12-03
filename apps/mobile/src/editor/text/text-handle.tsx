@@ -1,6 +1,6 @@
 import { positionText, type TextOverlay } from '@trimo/core'
-import { useEffect, useState } from 'react'
-import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native'
+import { useEffect } from 'react'
+import { StyleSheet, Text, View } from 'react-native'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
 import Animated, {
   useAnimatedStyle,
@@ -9,7 +9,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
-import { clamp } from '../timeline/geometry'
+import { draggedCenter, usePreviewFrame } from '../use-preview-frame'
 
 export function TextHandle() {
   const text = useEditor((state) =>
@@ -35,8 +35,7 @@ function DraggableText({
   text: TextOverlay
   onMove: (x: number, y: number) => void
 }) {
-  const [frame, setFrame] = useState({ width: 0, height: 0 })
-  const frameSize = useSharedValue(frame)
+  const { ref, frame, frameSize, onLayout } = usePreviewFrame()
   const boxSize = useSharedValue({ width: 0, height: 0 })
   const center = useSharedValue({ x: text.x, y: text.y })
   const grabbed = useSharedValue({ x: text.x, y: text.y })
@@ -51,12 +50,14 @@ function DraggableText({
       grabbed.set(center.get())
     },
     onUpdate: (event) => {
-      const size = frameSize.get()
-      if (size.width === 0 || size.height === 0) return
-      center.set({
-        x: clamp(grabbed.get().x + event.translationX / size.width, 0, 1),
-        y: clamp(grabbed.get().y + event.translationY / size.height, 0, 1),
-      })
+      center.set(
+        draggedCenter(
+          grabbed.get(),
+          event.translationX,
+          event.translationY,
+          frameSize.get()
+        )
+      )
     },
     onDeactivate: () => {
       scheduleOnRN(onMove, center.get().x, center.get().y)
@@ -76,15 +77,9 @@ function DraggableText({
     ],
   }))
 
-  const onFrameLayout = (event: LayoutChangeEvent) => {
-    const layout = event.nativeEvent.layout
-    frameSize.set({ width: layout.width, height: layout.height })
-    setFrame({ width: layout.width, height: layout.height })
-  }
-
   const fontSize = text.size * frame.height
   return (
-    <View style={styles.frame} onLayout={onFrameLayout}>
+    <View ref={ref} style={styles.frame} onLayout={onLayout}>
       <GestureDetector gesture={pan}>
         <Animated.View
           accessible

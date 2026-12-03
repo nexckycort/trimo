@@ -68,6 +68,15 @@ export const en = {
       large: { short: 'L', label: 'Large' },
     },
   },
+  overlay: {
+    add: 'Overlay',
+    move: 'Overlay. Drag to move it, pinch to resize and twist to rotate.',
+    opacity: 'Opacity',
+    volume: 'Overlay volume',
+    bringForward: 'Forward',
+    sendBack: 'Back',
+    delete: 'Delete overlay',
+  },
   filters: {
     title: 'Filters',
     none: 'None',

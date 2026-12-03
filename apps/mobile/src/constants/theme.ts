@@ -12,6 +12,7 @@ export const Colors = {
   clipSelected: '#FFFFFF',
   audioClip: '#1F7A63',
   textClip: '#6B4FC8',
+  overlayClip: '#B5652E',
   destructive: '#FF5A5F',
 } as const
 
