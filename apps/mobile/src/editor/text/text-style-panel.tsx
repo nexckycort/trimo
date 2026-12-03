@@ -1,10 +1,12 @@
 import { setTextPlacementAt, styleText, type TextStyle } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { Switch } from '@/components/ui/switch'
+import type { SymbolViewProps } from 'expo-symbols'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import {
   ToggleGroup,
   ToggleGroupItem,
+  ToggleGroupItemIcon,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
 import { Colors, Spacing } from '@/constants/theme'
@@ -24,6 +26,35 @@ const SIZES = [
   { key: 'medium', value: 0.06 },
   { key: 'large', value: 0.09 },
 ] as const
+
+const ALIGNS = [
+  {
+    key: 'left',
+    symbol: {
+      ios: 'text.alignleft',
+      android: 'format_align_left',
+      web: 'format_align_left',
+    },
+  },
+  {
+    key: 'center',
+    symbol: {
+      ios: 'text.aligncenter',
+      android: 'format_align_center',
+      web: 'format_align_center',
+    },
+  },
+  {
+    key: 'right',
+    symbol: {
+      ios: 'text.alignright',
+      android: 'format_align_right',
+      web: 'format_align_right',
+    },
+  },
+] as const
+
+const STROKE_WIDTH = 0.12
 
 export const useRestyleText = () => {
   const { edit, playheadUs } = useTool()
@@ -86,20 +117,99 @@ export function TextStylePanel() {
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        <View style={styles.background}>
-          <Text style={styles.label} maxFontSizeMultiplier={1.5}>
-            {strings.text.background}
-          </Text>
-          <Switch
-            checked={text.background}
-            accessibilityLabel={strings.text.background}
-            onCheckedChange={(background) => restyle(text.id, { background })}
-          />
-        </View>
+        <ToggleGroup
+          type='single'
+          value={text.align}
+          accessibilityLabel={strings.textStyle.align}
+          onValueChange={(key) => {
+            const align = ALIGNS.find((option) => option.key === key)?.key
+            if (align) restyle(text.id, { align })
+          }}
+        >
+          {ALIGNS.map((option) => (
+            <ToggleGroupItem
+              key={option.key}
+              value={option.key}
+              accessibilityLabel={strings.textStyle.aligns[option.key]}
+            >
+              <ToggleGroupItemIcon name={option.symbol} />
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </View>
+      <View style={styles.toggles}>
+        <StyleToggle
+          label={strings.text.background}
+          symbol={BACKGROUND}
+          checked={text.background}
+          onCheckedChange={(background) => restyle(text.id, { background })}
+        />
+        <StyleToggle
+          label={strings.textStyle.stroke}
+          symbol={STROKE}
+          checked={text.stroke !== null}
+          onCheckedChange={(on) =>
+            restyle(text.id, {
+              stroke: on
+                ? {
+                    color: text.color === '#000000' ? '#ffffff' : '#000000',
+                    width: STROKE_WIDTH,
+                  }
+                : null,
+            })
+          }
+        />
+        <StyleToggle
+          label={strings.textStyle.shadow}
+          symbol={SHADOW}
+          checked={text.shadow}
+          onCheckedChange={(shadow) => restyle(text.id, { shadow })}
+        />
       </View>
     </View>
   )
 }
+
+function StyleToggle({
+  label,
+  symbol,
+  checked,
+  onCheckedChange,
+}: {
+  label: string
+  symbol: SymbolViewProps['name']
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
+}) {
+  return (
+    <Button
+      variant={checked ? 'secondary' : 'ghost'}
+      size='sm'
+      accessibilityRole='switch'
+      accessibilityState={{ checked }}
+      onPress={() => {
+        void Haptics.selectionAsync()
+        onCheckedChange(!checked)
+      }}
+      style={checked ? styles.toggleOn : styles.toggleOff}
+    >
+      <ButtonIcon name={symbol} />
+      <ButtonText>{label}</ButtonText>
+    </Button>
+  )
+}
+
+const BACKGROUND = {
+  ios: 'rectangle.fill',
+  android: 'rectangle',
+  web: 'rectangle',
+} as const
+const STROKE = {
+  ios: 'pencil.and.outline',
+  android: 'border_color',
+  web: 'border_color',
+} as const
+const SHADOW = { ios: 'shadow', android: 'shadow', web: 'shadow' } as const
 
 const swatches = StyleSheet.create({
   white: { backgroundColor: '#ffffff' },
@@ -121,6 +231,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: 44,
   },
+  toggles: { flexDirection: 'row', gap: Spacing.xs, flexWrap: 'wrap' },
+  toggleOn: { borderWidth: 1, borderColor: Colors.primary },
+  toggleOff: { borderWidth: 1, borderColor: Colors.border },
   swatch: {
     width: 30,
     height: 30,
@@ -129,6 +242,4 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   chosen: { borderWidth: 3, borderColor: Colors.primary },
-  background: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  label: { color: Colors.text, fontSize: 14, fontWeight: '600' },
 })
