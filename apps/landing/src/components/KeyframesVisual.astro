@@ -1,0 +1,203 @@
+<div class='v-keyframes' aria-hidden='true'>
+  <div class='stage'>
+    <span class='subject'></span>
+    <span class='layer'>
+      <span class='handle h1'></span>
+      <span class='handle h2'></span>
+    </span>
+  </div>
+  <div class='tracks'>
+    <div class='track main'>
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div class='track overlay'>
+      <span class='bar'>
+        <i class='key k1'></i>
+        <i class='key k2'></i>
+        <i class='key k3'></i>
+      </span>
+    </div>
+    <span class='playhead'></span>
+  </div>
+</div>
+
+<style>
+  .v-keyframes {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: 1.5rem;
+    min-width: 0;
+  }
+
+  .stage {
+    position: relative;
+    aspect-ratio: 9 / 12;
+    max-height: 15rem;
+    justify-self: center;
+    width: 100%;
+    max-width: 11rem;
+    overflow: hidden;
+    border-radius: 0.9rem;
+    background: linear-gradient(170deg, #d8d4dc 0%, #b9b2c4 60%, #8f86a3 100%);
+  }
+
+  .subject {
+    position: absolute;
+    bottom: -12%;
+    left: 50%;
+    width: 64%;
+    aspect-ratio: 1;
+    border-radius: 50% 50% 18% 18%;
+    background: repeating-linear-gradient(
+      180deg,
+      #e9b8d5 0 9%,
+      #4b3550 9% 13%,
+      #f3eef2 13% 21%
+    );
+    transform: translateX(-50%);
+  }
+
+  .subject::before {
+    content: '';
+    position: absolute;
+    top: -46%;
+    left: 50%;
+    width: 52%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #2b1d1a;
+    transform: translateX(-50%);
+  }
+
+  .layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 30%;
+    aspect-ratio: 3 / 4;
+    border: 1.5px solid #fff;
+    border-radius: 0.3rem;
+    background: linear-gradient(180deg, #b48cff 0 22%, #efe9f5 22% 70%, #a08a5a 70%);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+    transform: translate(70%, 165%) scale(1.15);
+    animation: fly 4s var(--ease) infinite;
+  }
+
+  .handle {
+    position: absolute;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: #fff;
+  }
+
+  .h1 {
+    top: -0.3rem;
+    left: -0.3rem;
+  }
+
+  .h2 {
+    right: -0.3rem;
+    bottom: -0.3rem;
+  }
+
+  @keyframes fly {
+    0%,
+    10% {
+      transform: translate(18%, 30%) scale(0.6) rotate(-14deg);
+    }
+    45% {
+      transform: translate(150%, 60%) scale(0.85) rotate(8deg);
+    }
+    80%,
+    100% {
+      transform: translate(70%, 165%) scale(1.15) rotate(0deg);
+    }
+  }
+
+  .tracks {
+    position: relative;
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .track {
+    display: flex;
+    gap: 2px;
+    height: 2.4rem;
+  }
+
+  .main span {
+    flex: 1;
+    border-radius: 0.3rem;
+    background: linear-gradient(170deg, #cfc8d8, #8f86a3);
+  }
+
+  .overlay {
+    padding-left: 18%;
+  }
+
+  .bar {
+    position: relative;
+    flex: 1;
+    max-width: 70%;
+    border: 2px solid #fff;
+    border-radius: 0.4rem;
+    background: rgb(180 140 255 / 0.35);
+  }
+
+  .key {
+    position: absolute;
+    top: 50%;
+    width: 0.7rem;
+    height: 0.7rem;
+    background: #fff;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+
+  .k1 {
+    left: 8%;
+  }
+
+  .k2 {
+    left: 48%;
+  }
+
+  .k3 {
+    left: 90%;
+  }
+
+  .playhead {
+    position: absolute;
+    top: -0.5rem;
+    bottom: -0.5rem;
+    left: 79%;
+    width: 2px;
+    border-radius: 1px;
+    background: #fff;
+    animation: scan 4s var(--ease) infinite;
+  }
+
+  @keyframes scan {
+    0%,
+    10% {
+      left: 20%;
+    }
+    45% {
+      left: 48%;
+    }
+    80%,
+    100% {
+      left: 79%;
+    }
+  }
+
+  @media (max-width: 44rem) {
+    .v-keyframes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
