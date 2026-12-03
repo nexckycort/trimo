@@ -129,7 +129,7 @@ enum ProxyGenerator {
     }
   }
 
-  private static func pump(_ lanes: [Lane], reader: AVAssetReader, writer: AVAssetWriter) async throws {
+  static func pump(_ lanes: [Lane], reader: AVAssetReader, writer: AVAssetWriter) async throws {
     try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
       let group = DispatchGroup()
       for lane in lanes {
@@ -185,7 +185,7 @@ enum ProxyGenerator {
   }
 }
 
-private final class Lane: @unchecked Sendable {
+final class Lane: @unchecked Sendable {
   private static let progressInterval: CFTimeInterval = 0.1
 
   private let reader: AVAssetReader

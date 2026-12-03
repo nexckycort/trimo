@@ -30,10 +30,16 @@ class TrimoEngineModule : Module() {
     }
   }
 
+  private val exporter = lazy {
+    TimelineExporter(context.applicationContext, { appContext.currentActivity }) { progress ->
+      sendEvent("onExportProgress", mapOf("progress" to progress))
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("TrimoEngine")
 
-    Events("onProxyProgress")
+    Events("onProxyProgress", "onExportProgress")
 
     AsyncFunction("generateThumbnails") { uri: String, timesUs: List<Double>, maxSize: Int, promise: Promise ->
       val generator = thumbnails
@@ -48,7 +54,16 @@ class TrimoEngineModule : Module() {
       proxies.value.create(uri, assetId, promise)
     }
 
+    AsyncFunction("exportVideo") { timeline: String, options: ExportOptions, promise: Promise ->
+      exporter.value.export(timeline, options, appContext.permissions, promise)
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("cancelExport") {
+      if (exporter.isInitialized()) exporter.value.cancel()
+    }.runOnQueue(Queues.MAIN)
+
     OnDestroy {
+      if (exporter.isInitialized()) exporter.value.release()
       if (proxies.isInitialized()) proxies.value.release()
       if (thumbnailQueue.isInitialized()) thumbnailQueue.value.shutdownNow()
     }

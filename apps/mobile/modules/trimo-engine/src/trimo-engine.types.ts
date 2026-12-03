@@ -5,6 +5,18 @@ export type TimeUpdateEvent = { timeUs: number }
 
 export type ProxyProgressEvent = { assetId: string; progress: number }
 
+export type ExportProgressEvent = { progress: number }
+
+export type ExportVideoOptions = {
+  width: number
+  height: number
+  fps: number
+  videoBitrate: number
+  audioBitrate: number
+}
+
+export type ExportVideoResult = { uri: string; fileUri: string }
+
 export type PreviewViewRef = {
   play: () => Promise<void>
   pause: () => Promise<void>
