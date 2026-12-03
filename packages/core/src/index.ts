@@ -43,6 +43,17 @@ export {
   toEngineTimeline,
 } from './engine.ts'
 export {
+  AUDIO_BITRATE,
+  defaultExportResolution,
+  estimateExportBytes,
+  type ExportOptions,
+  type ExportRequest,
+  type ExportResolution,
+  type ExportResolutions,
+  exportResolutions,
+  toExportRequest,
+} from './export.ts'
+export {
   formatTimecode,
   secondsToUs,
   US_PER_SECOND,
