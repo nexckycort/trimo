@@ -1,0 +1,188 @@
+---
+import Layout from '../layouts/Layout.astro'
+import { CONTACT_EMAIL } from '../site'
+---
+
+<Layout
+  title='Política de privacidad · Trimo'
+  description='Qué datos trata Trimo, el editor de video: tus videos se quedan en tu teléfono, sin cuentas, anuncios ni rastreo.'
+>
+  <main class='legal'>
+    <a class='back' href='/'>← Volver al inicio</a>
+    <h1>Política de privacidad</h1>
+    <p class='updated'>Última actualización: 3 de diciembre de 2026</p>
+
+    <p>
+      Trimo es un editor de video para Android e iOS, gratuito y de código
+      abierto, creado por nyv y publicado en Google Play por la cuenta de
+      desarrollador Vornway. Esta política explica qué datos trata la app y por
+      qué. La versión corta: <strong
+        >tus videos, fotos y proyectos nunca salen de tu teléfono</strong
+      >, no hay cuentas y no recogemos datos personales.
+    </p>
+
+    <h2>1. Lo que se queda en tu dispositivo</h2>
+    <ul>
+      <li>
+        <strong>Videos y fotos que importas.</strong> Cuando eliges un archivo,
+        Trimo guarda una copia en el almacenamiento privado de la app para que
+        tus proyectos sigan funcionando aunque muevas o borres el original.
+      </li>
+      <li>
+        <strong>Copias livianas y miniaturas.</strong> Para que la edición sea
+        fluida, la app crea versiones de menor resolución de tus videos
+        (proxies) y miniaturas de la línea de tiempo.
+      </li>
+      <li>
+        <strong>Proyectos.</strong> El orden de tus clips, los cortes y el
+        historial de edición se guardan como archivos en el teléfono.
+      </li>
+    </ul>
+    <p>
+      Todo este procesamiento ocurre en tu dispositivo con los códecs del
+      sistema. Nada de esto se sube a nuestros servidores ni a los de terceros:
+      no tenemos servidores que lo reciban.
+    </p>
+
+    <h2>2. Permisos</h2>
+    <ul>
+      <li>
+        <strong>Fotos y videos:</strong> solo para mostrarte el selector y leer
+        los archivos que eliges importar.
+      </li>
+    </ul>
+    <p>
+      Trimo no usa la cámara, el micrófono, tu ubicación ni tus contactos, y no
+      muestra ventanas sobre otras apps.
+    </p>
+
+    <h2>3. Lo que se conecta a internet</h2>
+    <p>
+      La app no necesita conexión para editar. Solo se conecta para una cosa:
+    </p>
+    <ul>
+      <li>
+        <strong>Actualizaciones de la app.</strong> Al abrirse, Trimo consulta
+        el servicio EAS Update de Expo (expo.dev) para descargar correcciones.
+        Esa solicitud incluye la plataforma, la versión de la app, el canal de
+        actualización y un identificador aleatorio de instalación que no está
+        ligado a tu identidad, y, como cualquier conexión, tu dirección IP. Expo
+        trata esos datos según su
+        <a href='https://expo.dev/privacy' rel='noreferrer'
+          >política de privacidad</a
+        >.
+      </li>
+    </ul>
+    <p>
+      Google Play, que distribuye la app, puede recoger datos técnicos como
+      informes de fallos y rendimiento según la configuración de tu teléfono y
+      la
+      <a href='https://policies.google.com/privacy' rel='noreferrer'
+        >política de privacidad de Google</a
+      >. Nosotros solo vemos estadísticas agregadas y anónimas en la consola de
+      Google Play.
+    </p>
+
+    <h2>4. Lo que no hacemos</h2>
+    <ul>
+      <li>No pedimos cuentas, correo ni número de teléfono.</li>
+      <li>No mostramos anuncios.</li>
+      <li>No usamos herramientas de analítica ni de rastreo.</li>
+      <li>No vendemos, compartimos ni cedemos datos personales.</li>
+    </ul>
+
+    <h2>5. Cómo borrar tus datos</h2>
+    <p>
+      Como todo vive en tu teléfono, tú tienes el control: desinstala Trimo o
+      borra los datos de la app desde los ajustes de Android (Ajustes → Apps →
+      Trimo → Almacenamiento → Borrar datos). Eso elimina los proyectos, las
+      copias importadas, los proxies y las miniaturas. Tus archivos originales
+      de la galería no se tocan.
+    </p>
+
+    <h2>6. Menores de edad</h2>
+    <p>
+      Trimo no está dirigida específicamente a menores y no recoge datos
+      personales de nadie, incluidos niñas, niños y adolescentes.
+    </p>
+
+    <h2>7. Cambios en esta política</h2>
+    <p>
+      Si una versión futura de Trimo empieza a tratar otros datos (por ejemplo,
+      para exportar o compartir videos con otro servicio), actualizaremos esta
+      página antes de publicarla y cambiaremos la fecha de arriba.
+    </p>
+
+    <h2>8. Contacto</h2>
+    <p>
+      Para cualquier pregunta sobre privacidad escríbenos a <a
+        href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a
+      >.
+    </p>
+  </main>
+</Layout>
+
+<style>
+  .legal {
+    flex: 1;
+    width: 100%;
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: 2rem 1rem 4rem;
+  }
+
+  .back {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .back:hover {
+    color: var(--text);
+  }
+
+  h1 {
+    margin: 1.5rem 0 0.25rem;
+    font-size: clamp(2rem, 6vw, 2.75rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .updated {
+    margin: 0 0 2.5rem;
+    color: var(--muted);
+  }
+
+  h2 {
+    margin: 2.5rem 0 0.75rem;
+    font-size: 1.3rem;
+    line-height: 1.3;
+  }
+
+  p,
+  li {
+    color: #d4d4dc;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  ul {
+    margin: 0 0 1rem;
+    padding-left: 1.25rem;
+  }
+
+  li + li {
+    margin-top: 0.5rem;
+  }
+
+  strong {
+    color: var(--text);
+  }
+
+  .legal a:not(.back) {
+    color: var(--primary-soft);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

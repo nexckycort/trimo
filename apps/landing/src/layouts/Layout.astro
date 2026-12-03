@@ -1,0 +1,35 @@
+---
+import SiteFooter from '../components/SiteFooter.astro'
+import '../styles.css'
+
+interface Props {
+  title: string
+  description: string
+}
+
+const canonical = new URL(Astro.url.pathname, Astro.site)
+---
+
+<!doctype html>
+<html lang='es'>
+  <head>
+    <meta charset='utf-8' />
+    <meta name='viewport' content='width=device-width, initial-scale=1' />
+    <meta name='color-scheme' content='dark' />
+    <meta name='theme-color' content='#0B0B0F' />
+    <title>{Astro.props.title}</title>
+    <meta name='description' content={Astro.props.description} />
+    <link rel='canonical' href={canonical} />
+    <link rel='icon' href='/favicon.svg' type='image/svg+xml' />
+    <link rel='apple-touch-icon' href='/icon.png' />
+    <meta property='og:type' content='website' />
+    <meta property='og:title' content={Astro.props.title} />
+    <meta property='og:description' content={Astro.props.description} />
+    <meta property='og:url' content={canonical} />
+    <meta property='og:image' content={new URL('/icon.png', Astro.site)} />
+  </head>
+  <body>
+    <slot />
+    <SiteFooter />
+  </body>
+</html>
