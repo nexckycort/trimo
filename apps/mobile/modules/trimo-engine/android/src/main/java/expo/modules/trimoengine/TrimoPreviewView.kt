@@ -297,7 +297,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val layered = OverlayLayers.isLayered(current)
     if (player != null && layered != layeredPlayer) release()
     if (player == null) textLayer = TextLayer()
-    val composition = CompositionFactory.build(current, width, height, textLayer = textLayer)
+    val composition = CompositionFactory.build(current.withRealtimeMattes(), width, height, textLayer = textLayer)
     if (composition == null) {
       player?.let {
         it.pause()

@@ -105,6 +105,12 @@ data class EngineTimeline(
   val overlays: List<EngineOverlay>,
   val background: EngineBackground = EngineBackground.BLACK,
 ) {
+  fun withRealtimeMattes() = copy(
+    overlays = overlays.map { overlay ->
+      overlay.look.cutout?.let { overlay.copy(look = overlay.look.copy(cutout = it.copy(realtime = true))) } ?: overlay
+    },
+  )
+
   companion object {
     fun parse(json: String): EngineTimeline {
       val root = JSONObject(json)
