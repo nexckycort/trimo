@@ -11,6 +11,7 @@ import {
   projectDurationUs,
   splitClip,
   trimClip,
+  trimRangeUs,
 } from './timeline.ts'
 
 describe('insertClips', () => {
@@ -140,6 +141,28 @@ describe('trimClip', () => {
     )
 
     expect(projectDurationUs(project)).toBe(IMAGE_CLIP_US + 10_000_000)
+  })
+
+  test('reports how far each edge can move', () => {
+    const clip = { id: 'c', assetId: 'a', inUs: 1_000_000, outUs: 4_000_000 }
+    const asset = videoAsset('a', 4_000_000)
+
+    expect(trimRangeUs(clip, asset, 'start')).toEqual({
+      minUs: -1_000_000,
+      maxUs: 3_000_000 - MIN_CLIP_US,
+    })
+    expect(trimRangeUs(clip, asset, 'end')).toEqual({
+      minUs: MIN_CLIP_US - 3_000_000,
+      maxUs: 0,
+    })
+  })
+
+  test('an image end can always move later', () => {
+    const clip = { id: 'c', assetId: 'img', inUs: 0, outUs: IMAGE_CLIP_US }
+
+    expect(trimRangeUs(clip, imageAsset('img'), 'end').maxUs).toBe(
+      Number.POSITIVE_INFINITY
+    )
   })
 })
 

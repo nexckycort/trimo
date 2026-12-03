@@ -88,28 +88,33 @@ export const deleteClip = (project: Project, clipId: string): Project => ({
   clips: project.clips.filter((clip) => clip.id !== clipId),
 })
 
+export type TrimEdge = 'start' | 'end'
+
+export const trimRangeUs = (
+  clip: Clip,
+  asset: Asset | undefined,
+  edge: TrimEdge
+) =>
+  edge === 'start'
+    ? { minUs: -clip.inUs, maxUs: clipDurationUs(clip) - MIN_CLIP_US }
+    : {
+        minUs: MIN_CLIP_US - clipDurationUs(clip),
+        maxUs: maxOutUs(asset) - clip.outUs,
+      }
+
 export const trimClip = (
   project: Project,
   clipId: string,
-  edge: 'start' | 'end',
+  edge: TrimEdge,
   deltaUs: number
 ): Project => ({
   ...project,
   clips: project.clips.map((clip) => {
     if (clip.id !== clipId) return clip
-    if (edge === 'start')
-      return {
-        ...clip,
-        inUs: clamp(clip.inUs + deltaUs, 0, clip.outUs - MIN_CLIP_US),
-      }
-    return {
-      ...clip,
-      outUs: clamp(
-        clip.outUs + deltaUs,
-        clip.inUs + MIN_CLIP_US,
-        maxOutUs(project.assets[clip.assetId])
-      ),
-    }
+    const range = trimRangeUs(clip, project.assets[clip.assetId], edge)
+    const appliedUs = clamp(deltaUs, range.minUs, range.maxUs)
+    if (edge === 'start') return { ...clip, inUs: clip.inUs + appliedUs }
+    return { ...clip, outUs: clip.outUs + appliedUs }
   }),
 })
 
