@@ -40,22 +40,23 @@ export function PermissionGate({ children }: { children: ReactNode }) {
   if (!camera || !microphone) return null
   if (!camera.granted)
     return (
-      <PermissionRequest
-        canAsk={camera.canAskAgain}
-        onAllow={() => void requestCamera()}
-      />
+      <PermissionRequest>
+        {camera.canAskAgain ? (
+          <Button onPress={() => void requestCamera()}>
+            <ButtonText>{strings.recorder.allow}</ButtonText>
+          </Button>
+        ) : (
+          <Button onPress={() => void Linking.openSettings()}>
+            <ButtonText>{strings.recorder.openSettings}</ButtonText>
+          </Button>
+        )}
+      </PermissionRequest>
     )
   if (muted === null) return null
   return children
 }
 
-function PermissionRequest({
-  canAsk,
-  onAllow,
-}: {
-  canAsk: boolean
-  onAllow: () => void
-}) {
+function PermissionRequest({ children }: { children: ReactNode }) {
   return (
     <SafeAreaView style={styles.screen}>
       <Button
@@ -74,11 +75,7 @@ function PermissionRequest({
         />
         <Text style={styles.title}>{strings.recorder.permissionTitle}</Text>
         <Text style={styles.body}>{strings.recorder.permissionBody}</Text>
-        <Button onPress={canAsk ? onAllow : () => void Linking.openSettings()}>
-          <ButtonText>
-            {canAsk ? strings.recorder.allow : strings.recorder.openSettings}
-          </ButtonText>
-        </Button>
+        {children}
       </View>
     </SafeAreaView>
   )

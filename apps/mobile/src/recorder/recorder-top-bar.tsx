@@ -22,7 +22,11 @@ export function RecorderTopBar() {
 
 function IdleTools() {
   const actions = useRecorderActions()
-  const settings = useRecorder((state) => state.settings)
+  const facing = useRecorder((state) => state.settings.facing)
+  const quality = useRecorder((state) => state.settings.quality)
+  const grid = useRecorder((state) => state.settings.grid)
+  const timer = useRecorder((state) => state.settings.timer)
+  const prompter = useRecorder((state) => state.settings.prompter.visible)
   const torch = useRecorder((state) => state.torch)
   const label = strings.recorder
   return (
@@ -39,28 +43,26 @@ function IdleTools() {
         <Button
           variant='ghost'
           size='icon'
-          accessibilityLabel={
-            settings.timer === 0 ? label.timerOff : label.timer(settings.timer)
-          }
+          accessibilityLabel={timer === 0 ? label.timerOff : label.timer(timer)}
           onPress={actions.cycleTimer}
         >
-          {settings.timer === 0 ? (
+          {timer === 0 ? (
             <ButtonIcon
               name={{ ios: 'timer', android: 'timer_off', web: 'timer_off' }}
             />
           ) : (
-            <ButtonText>{label.timerShort(settings.timer)}</ButtonText>
+            <ButtonText>{label.timerShort(timer)}</ButtonText>
           )}
         </Button>
         <Button
           variant='ghost'
           size='icon'
-          accessibilityLabel={settings.grid ? label.gridOff : label.gridOn}
+          accessibilityLabel={grid ? label.gridOff : label.gridOn}
           onPress={actions.toggleGrid}
         >
           <ButtonIcon
             name={
-              settings.grid
+              grid
                 ? {
                     ios: 'square.grid.3x3.fill',
                     android: 'grid_on',
@@ -77,7 +79,7 @@ function IdleTools() {
         <Button
           variant='ghost'
           size='icon'
-          disabled={settings.facing === 'front'}
+          disabled={facing === 'front'}
           accessibilityLabel={torch ? label.torchOff : label.torchOn}
           onPress={actions.toggleTorch}
         >
@@ -92,18 +94,16 @@ function IdleTools() {
         <Button
           variant='ghost'
           size='sm'
-          accessibilityLabel={label.quality(settings.quality)}
+          accessibilityLabel={label.quality(quality)}
           onPress={actions.toggleQuality}
         >
-          <ButtonText>{settings.quality}</ButtonText>
+          <ButtonText>{quality}</ButtonText>
         </Button>
         <Button
-          variant={settings.prompter.visible ? 'secondary' : 'ghost'}
+          variant={prompter ? 'secondary' : 'ghost'}
           size='icon'
           accessibilityLabel={
-            settings.prompter.visible
-              ? label.hideTeleprompter
-              : label.showTeleprompter
+            prompter ? label.hideTeleprompter : label.showTeleprompter
           }
           onPress={actions.togglePrompterVisible}
         >
