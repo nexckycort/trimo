@@ -1,0 +1,128 @@
+package expo.modules.trimoengine
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import kotlin.math.ceil
+
+class RenderedText(val bitmap: Bitmap, private val reveal: TextReveal?) {
+  val characters: Int get() = reveal?.count ?: 0
+
+  fun drawRevealed(canvas: Canvas, count: Int, paint: Paint) {
+    reveal?.draw(canvas, bitmap, count, paint)
+  }
+
+  companion object {
+    val EMPTY = RenderedText(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888), null)
+  }
+}
+
+class TextReveal(
+  val count: Int,
+  private val lineOf: IntArray,
+  private val rightOf: FloatArray,
+  private val lineTops: FloatArray,
+  private val lineBottoms: FloatArray,
+) {
+  fun draw(canvas: Canvas, bitmap: Bitmap, revealed: Int, paint: Paint) {
+    if (revealed <= 0) return
+    val last = revealed - 1
+    val line = lineOf[last]
+    val top = lineTops[line]
+    if (top > 0f) {
+      canvas.save()
+      canvas.clipRect(0f, 0f, bitmap.width.toFloat(), top)
+      canvas.drawBitmap(bitmap, 0f, 0f, paint)
+      canvas.restore()
+    }
+    canvas.save()
+    canvas.clipRect(0f, top, rightOf[last], lineBottoms[line])
+    canvas.drawBitmap(bitmap, 0f, 0f, paint)
+    canvas.restore()
+  }
+
+  companion object {
+    fun of(content: String, layout: StaticLayout, offsetX: Float, offsetY: Float, height: Int): TextReveal {
+      val lines = ArrayList<Int>(content.length)
+      val rights = ArrayList<Float>(content.length)
+      for (line in 0 until layout.lineCount) {
+        val end = layout.getLineEnd(line)
+        for (offset in layout.getLineStart(line) until end) {
+          if (content[offset] == '\n') continue
+          val right = if (offset + 1 >= end) layout.getLineRight(line) else layout.getPrimaryHorizontal(offset + 1)
+          lines.add(line)
+          rights.add(offsetX + right)
+        }
+      }
+      val lastLine = layout.lineCount - 1
+      return TextReveal(
+        lines.size,
+        lines.toIntArray(),
+        rights.toFloatArray(),
+        FloatArray(layout.lineCount) { if (it == 0) 0f else offsetY + layout.getLineTop(it) },
+        FloatArray(layout.lineCount) { if (it == lastLine) height.toFloat() else offsetY + layout.getLineBottom(it) },
+      )
+    }
+  }
+}
+
+fun renderText(text: EngineText, frameWidth: Int, frameHeight: Int): RenderedText {
+  val fontSize = text.maxSize * frameHeight
+  val stroke = text.stroke
+  val strokeWidth = (stroke?.width ?: 0f) * fontSize
+  val shadowRadius = if (text.shadow) fontSize * 0.08f else 0f
+  val shadowDy = if (text.shadow) fontSize * 0.04f else 0f
+  val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+    color = text.color
+    textSize = fontSize
+    typeface = TextFonts.typeface(text.font)
+  }
+  val maxWidth = (frameWidth * 0.9f).toInt().coerceAtLeast(1)
+  val layout = StaticLayout.Builder.obtain(text.text, 0, text.text.length, paint, maxWidth)
+    .setAlignment(alignment(text.align))
+    .setIncludePad(false)
+    .build()
+  val lines = 0 until layout.lineCount
+  val contentLeft = lines.minOf { layout.getLineLeft(it) }
+  val contentWidth = lines.maxOf { layout.getLineRight(it) } - contentLeft
+  val bleed = strokeWidth / 2 + shadowRadius
+  val paddingX = fontSize * 0.4f + bleed
+  val paddingY = fontSize * 0.2f + bleed
+  val width = ceil(contentWidth + paddingX * 2).toInt().coerceAtLeast(1)
+  val height = ceil(layout.height + paddingY * 2 + shadowDy).toInt().coerceAtLeast(1)
+  val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+  val canvas = Canvas(bitmap)
+  if (text.background) {
+    val box = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(140, 0, 0, 0) }
+    val radius = fontSize * 0.25f
+    canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, box)
+  }
+  canvas.translate(paddingX - contentLeft, paddingY)
+  if (text.shadow) paint.setShadowLayer(shadowRadius, 0f, shadowDy, SHADOW_COLOR)
+  if (stroke != null) {
+    paint.style = Paint.Style.STROKE
+    paint.strokeJoin = Paint.Join.ROUND
+    paint.strokeWidth = strokeWidth
+    paint.color = stroke.color
+    layout.draw(canvas)
+    paint.clearShadowLayer()
+    paint.style = Paint.Style.FILL
+    paint.color = text.color
+  }
+  layout.draw(canvas)
+  val reveal = if (text.isTypewriter) TextReveal.of(text.text, layout, paddingX - contentLeft, paddingY, height) else null
+  return RenderedText(bitmap, reveal)
+}
+
+private val SHADOW_COLOR = Color.argb(160, 0, 0, 0)
+
+private fun alignment(align: String) = when (align) {
+  "left" -> Layout.Alignment.ALIGN_NORMAL
+  "right" -> Layout.Alignment.ALIGN_OPPOSITE
+  else -> Layout.Alignment.ALIGN_CENTER
+}

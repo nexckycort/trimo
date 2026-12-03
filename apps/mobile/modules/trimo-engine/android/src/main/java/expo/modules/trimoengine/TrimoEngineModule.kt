@@ -59,6 +59,10 @@ class TrimoEngineModule : Module() {
 
     Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCaptionProgress", "onArchiveProgress")
 
+    OnCreate {
+      appContext.reactContext?.applicationContext?.assets?.let(TextFonts::install)
+    }
+
     AsyncFunction("generateThumbnails") { uri: String, timesUs: List<Double>, maxSize: Int, promise: Promise ->
       val generator = thumbnails
       thumbnailQueue.value.execute {
