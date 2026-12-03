@@ -55,6 +55,7 @@ struct TimelineMask: Decodable, Equatable, Hashable {
 struct ColorCube {
   let dimension: Int
   let data: Data
+  var intensity: Double = 1
 }
 
 struct Look {
@@ -80,6 +81,7 @@ final class LookFilter {
   private let chroma: CIFilter?
   private let matrix: CIFilter?
   private let lut: CIFilter?
+  private let lutMix: CIFilter?
   private let shaded: CIFilter?
   private let vignette: CIFilter?
   private let masked: CIFilter?
@@ -93,6 +95,12 @@ final class LookFilter {
     self.chroma = chroma
     self.matrix = matrix
     self.lut = lut
+    lutMix = look.lut.flatMap { cube -> CIFilter? in
+      guard cube.intensity < 1 else { return nil }
+      let filter = CIFilter.dissolveTransition()
+      filter.time = Float(max(cube.intensity, 0))
+      return filter
+    }
     shaded = ramp?.shade
     vignette = ramp?.blend
     toGamma = grades ? CIFilter.linearToSRGBToneCurve() : nil
@@ -106,7 +114,15 @@ final class LookFilter {
   }
 
   func apply(to image: CIImage) -> CIImage {
-    var graded = image.filtered(by: toGamma).filtered(by: chroma).filtered(by: matrix).filtered(by: lut)
+    let ungraded = image.filtered(by: toGamma).filtered(by: chroma).filtered(by: matrix)
+    var graded = ungraded.filtered(by: lut)
+    if let lutMix {
+      lutMix.setValue(ungraded, forKey: kCIInputImageKey)
+      lutMix.setValue(graded, forKey: kCIInputTargetImageKey)
+      graded = lutMix.outputImage ?? graded
+      lutMix.setValue(nil, forKey: kCIInputImageKey)
+      lutMix.setValue(nil, forKey: kCIInputTargetImageKey)
+    }
     if let shaded, let vignette {
       vignette.setValue(graded.filtered(by: shaded), forKey: kCIInputImageKey)
       vignette.setValue(graded, forKey: kCIInputBackgroundImageKey)
