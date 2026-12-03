@@ -5,9 +5,13 @@ struct VideoLayer {
   let trackID: CMPersistentTrackID
   let transform: CGAffineTransform
   let filter: CIFilter?
+  var still: CIImage? = nil
 
-  func image(from source: CVPixelBuffer) -> CIImage {
-    CIImage(cvPixelBuffer: source).transformed(by: transform).filtered(by: filter)
+  var requiredTrackID: CMPersistentTrackID? { still == nil ? trackID : nil }
+
+  func image(source: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage? {
+    let frame = still ?? source(trackID).map { CIImage(cvPixelBuffer: $0) }
+    return frame?.transformed(by: transform).filtered(by: filter)
   }
 }
 
@@ -27,13 +31,13 @@ final class FrameInstruction: NSObject, AVVideoCompositionInstructionProtocol, @
     self.layer = layer
     self.overlays = overlays.filter { $0.timeRange.intersection(timeRange).duration > .zero }
     self.texts = texts.filter { $0.timeRange.intersection(timeRange).duration > .zero }
-    let trackIDs = [layer?.trackID].compactMap { $0 } + self.overlays.compactMap(\.trackID)
+    let trackIDs = [layer?.requiredTrackID].compactMap { $0 } + self.overlays.compactMap(\.trackID)
     requiredSourceTrackIDs = trackIDs.map { NSNumber(value: $0) }
     background = CIImage.black.cropped(to: CGRect(origin: .zero, size: canvas))
   }
 
   func renderFrame(at time: CMTime, source: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage {
-    let video = layer.flatMap { layer in source(layer.trackID).map { layer.image(from: $0).composited(over: background) } }
+    let video = layer.flatMap { $0.image(source: source) }.map { $0.composited(over: background) }
     let layered = overlays.reduce(video ?? background) { image, overlay in
       guard overlay.timeRange.containsTime(time), let top = overlay.image(at: time, source: source) else { return image }
       return top.composited(over: image)

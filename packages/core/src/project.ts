@@ -35,6 +35,16 @@ export const Asset = Schema.Struct({
 })
 export type Asset = typeof Asset.Type
 
+export const MIN_SPEED = 0.1
+export const MAX_SPEED = 10
+
+export const ReversedMedia = Schema.Struct({
+  assetId: Schema.String,
+  inUs: NonNegativeInt,
+  outUs: NonNegativeInt,
+})
+export type ReversedMedia = typeof ReversedMedia.Type
+
 export const Clip = Schema.Struct({
   id: Schema.String,
   assetId: Schema.String,
@@ -44,6 +54,10 @@ export const Clip = Schema.Struct({
   filter: Schema.NullOr(FilterKind),
   fadeInUs: NonNegativeInt,
   fadeOutUs: NonNegativeInt,
+  speed: Schema.Finite.check(
+    Schema.isBetween({ minimum: MIN_SPEED, maximum: MAX_SPEED })
+  ),
+  reversed: Schema.NullOr(ReversedMedia),
 })
 export type Clip = typeof Clip.Type
 

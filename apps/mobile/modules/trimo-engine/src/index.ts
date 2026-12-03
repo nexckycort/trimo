@@ -8,12 +8,14 @@ import type {
   PreviewViewProps,
   ProxyProgressEvent,
   VideoProbe,
+  ReverseProgressEvent,
 } from './trimo-engine.types'
 
 type TrimoEngineEvents = {
   onProxyProgress: (event: ProxyProgressEvent) => void
   onExportProgress: (event: ExportProgressEvent) => void
   onBeatProgress: (event: BeatProgressEvent) => void
+  onReverseProgress: (event: ReverseProgressEvent) => void
 }
 
 declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
@@ -23,6 +25,19 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
     maxSize: number
   ): Promise<string[]>
   createProxy(uri: string, assetId: string): Promise<string>
+  extractFrame(
+    uri: string,
+    timeUs: number,
+    maxSize: number,
+    outputUri: string
+  ): Promise<string>
+  reverseVideo(
+    uri: string,
+    inUs: number,
+    outUs: number,
+    key: string,
+    outputUri: string
+  ): Promise<string>
   probeAudio(uri: string): Promise<number>
   probeVideo(uri: string): Promise<VideoProbe>
   detectBeats(uri: string, startUs: number, endUs: number): Promise<number[]>
@@ -48,6 +63,7 @@ export type {
   PreviewViewProps,
   PreviewViewRef,
   ProxyProgressEvent,
+  ReverseProgressEvent,
   TimeUpdateEvent,
   VideoProbe,
 } from './trimo-engine.types'

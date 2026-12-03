@@ -183,7 +183,7 @@ extension TimelineCompositionBuilder {
     return parameters
   }
 
-  private func still(for uri: String, longSide: CGFloat) async -> CIImage? {
+  func still(for uri: String, longSide: CGFloat) async -> CIImage? {
     if let cached = stills[uri] {
       return cached
     }

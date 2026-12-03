@@ -5,7 +5,15 @@ export const IMAGE_CLIP_US = 3_000_000
 
 export type PlacedClip = Clip & { startUs: number; endUs: number }
 
-export const clipDurationUs = (clip: Clip) => clip.outUs - clip.inUs
+export const clipDurationUs = (clip: Clip) =>
+  Math.round((clip.outUs - clip.inUs) / clip.speed)
+
+export const sourceTimeUs = (clip: Clip, offsetUs: number) => {
+  const sourceOffsetUs = Math.round(offsetUs * clip.speed)
+  return clip.reversed
+    ? clip.outUs - sourceOffsetUs
+    : clip.inUs + sourceOffsetUs
+}
 
 export const layoutClips = (clips: readonly Clip[]): PlacedClip[] => {
   let startUs = 0
@@ -46,6 +54,8 @@ export const insertClips = (
     filter: null,
     fadeInUs: 0,
     fadeOutUs: 0,
+    speed: 1,
+    reversed: null,
   }))
   return {
     ...project,
@@ -74,14 +84,17 @@ export const splitClip = (
   if (!target) return project
   if (atUs - target.startUs < MIN_CLIP_US) return project
   if (target.endUs - atUs < MIN_CLIP_US) return project
-  const cutUs = target.inUs + (atUs - target.startUs)
+  const cutUs = sourceTimeUs(target, atUs - target.startUs)
+  const [head, tail] = target.reversed
+    ? [{ inUs: cutUs }, { outUs: cutUs }]
+    : [{ outUs: cutUs }, { inUs: cutUs }]
   return {
     ...project,
     clips: project.clips.flatMap((clip) =>
       clip.id === target.id
         ? [
-            { ...clip, outUs: cutUs, fadeOutUs: 0 },
-            { ...clip, id: newClipId, inUs: cutUs, fadeInUs: 0 },
+            { ...clip, ...head, fadeOutUs: 0 },
+            { ...clip, id: newClipId, ...tail, fadeInUs: 0 },
           ]
         : [clip]
     ),
@@ -99,29 +112,43 @@ export const trimRangeUs = (
   clip: Clip,
   asset: Asset | undefined,
   edge: TrimEdge
-) =>
-  edge === 'start'
-    ? { minUs: -clip.inUs, maxUs: clipDurationUs(clip) - MIN_CLIP_US }
-    : {
-        minUs: MIN_CLIP_US - clipDurationUs(clip),
-        maxUs: maxOutUs(asset) - clip.outUs,
-      }
+) => {
+  const spareUs = (clip.outUs - clip.inUs) / clip.speed - MIN_CLIP_US
+  const lowestInUs = clip.reversed?.inUs ?? 0
+  const highestOutUs = clip.reversed?.outUs ?? maxOutUs(asset)
+  const growUs =
+    (edge === 'start') === !clip.reversed
+      ? (clip.inUs - lowestInUs) / clip.speed
+      : (highestOutUs - clip.outUs) / clip.speed
+  return edge === 'start'
+    ? { minUs: -Math.floor(growUs), maxUs: Math.floor(spareUs) }
+    : { minUs: -Math.floor(spareUs), maxUs: Math.floor(growUs) }
+}
 
 export const trimClip = (
   project: Project,
   clipId: string,
   edge: TrimEdge,
   deltaUs: number
-): Project => ({
-  ...project,
-  clips: project.clips.map((clip) => {
-    if (clip.id !== clipId) return clip
-    const range = trimRangeUs(clip, project.assets[clip.assetId], edge)
-    const appliedUs = clamp(deltaUs, range.minUs, range.maxUs)
-    if (edge === 'start') return { ...clip, inUs: clip.inUs + appliedUs }
-    return { ...clip, outUs: clip.outUs + appliedUs }
-  }),
-})
+): Project => {
+  const target = project.clips.find((clip) => clip.id === clipId)
+  if (!target) return project
+  const range = trimRangeUs(target, project.assets[target.assetId], edge)
+  const appliedUs = Math.round(
+    clamp(deltaUs, range.minUs, range.maxUs) * target.speed
+  )
+  if (appliedUs === 0) return project
+  const trimmed =
+    (edge === 'start') === !target.reversed
+      ? { inUs: target.inUs + (edge === 'start' ? appliedUs : -appliedUs) }
+      : { outUs: target.outUs + (edge === 'end' ? appliedUs : -appliedUs) }
+  return {
+    ...project,
+    clips: project.clips.map((clip) =>
+      clip.id === clipId ? { ...clip, ...trimmed } : clip
+    ),
+  }
+}
 
 export const moveClip = (
   project: Project,
@@ -141,6 +168,9 @@ export const moveClip = (
 export const pruneAssets = (project: Project): Project => {
   const used = new Set([
     ...project.clips.map((clip) => clip.assetId),
+    ...project.clips.flatMap((clip) =>
+      clip.reversed ? [clip.reversed.assetId] : []
+    ),
     ...project.audioClips.map((clip) => clip.assetId),
     ...project.overlays.map((overlay) => overlay.assetId),
   ])

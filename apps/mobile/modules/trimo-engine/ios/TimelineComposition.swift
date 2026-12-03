@@ -24,6 +24,7 @@ struct TimelineSegment: Decodable, Equatable {
   let filter: String?
   let fadeInUs: Double
   let fadeOutUs: Double
+  let speed: Double
 }
 
 struct TimelineText: Decodable, Equatable {
@@ -68,6 +69,7 @@ struct VideoPlacement {
   let naturalSize: CGSize
   let preferredTransform: CGAffineTransform
   let filter: String?
+  var still: CIImage? = nil
 }
 
 struct BuiltTimeline {
@@ -104,7 +106,8 @@ struct BuiltTimeline {
           preferredTransform: placement.preferredTransform,
           into: renderSize
         ),
-        filter: VideoFilters.make(placement.filter)
+        filter: VideoFilters.make(placement.filter),
+        still: placement.still
       )
     }
     let boundaries: [CMTime] = [.zero, duration] + placements.map(\.time)
@@ -215,19 +218,29 @@ final class TimelineCompositionBuilder {
     }
 
     var placements: [VideoPlacement] = []
+    let canvasSize = CGSize(width: evenDimension(timeline.canvas.width), height: evenDimension(timeline.canvas.height))
 
     for segment in timeline.segments.sorted(by: { $0.startUs < $1.startUs }) {
       try Task.checkCancellation()
       let start = cmTime(us: segment.startUs)
-      let duration = cmTime(us: max(segment.outUs - segment.inUs, 0))
+      let sourceDuration = cmTime(us: max(segment.outUs - segment.inUs, 0))
+      let duration = ClipSpeed.scaled(sourceDuration, speed: segment.speed)
       guard duration > .zero else { continue }
       let end = start + duration
 
       switch segment.kind {
       case .image:
-        // TODO: render stills through a custom AVVideoCompositing instead of leaving a black gap.
         Self.pad(videoTrack, to: end)
         Self.pad(audioTrack, to: end)
+        if let image = await still(for: segment.uri, longSide: max(canvasSize.width, canvasSize.height)) {
+          placements.append(VideoPlacement(
+            time: start,
+            naturalSize: image.extent.size,
+            preferredTransform: .identity,
+            filter: segment.filter,
+            still: image
+          ))
+        }
 
       case .video:
         let asset = asset(for: segment.uri)
@@ -239,7 +252,7 @@ final class TimelineCompositionBuilder {
         let (sourceRange, preferredTransform, naturalSize) = try await sourceVideo.load(
           .timeRange, .preferredTransform, .naturalSize
         )
-        let range = CMTimeRange(start: cmTime(us: segment.inUs), duration: duration).intersection(sourceRange)
+        let range = CMTimeRange(start: cmTime(us: segment.inUs), duration: sourceDuration).intersection(sourceRange)
         guard range.duration > .zero else {
           Self.pad(videoTrack, to: end)
           Self.pad(audioTrack, to: end)
@@ -248,6 +261,7 @@ final class TimelineCompositionBuilder {
 
         Self.pad(videoTrack, to: start)
         try videoTrack.insertTimeRange(range, of: sourceVideo, at: start)
+        ClipSpeed.scale(videoTrack, inserted: range.duration, at: start, speed: segment.speed)
         placements.append(VideoPlacement(
           time: start,
           naturalSize: naturalSize,
@@ -258,9 +272,10 @@ final class TimelineCompositionBuilder {
         if let sourceAudio = try await asset.loadTracks(withMediaType: .audio).first {
           let audioRange = try await range.intersection(sourceAudio.load(.timeRange))
           if audioRange.duration > .zero {
-            let audioStart = start + (audioRange.start - range.start)
+            let audioStart = start + ClipSpeed.scaled(audioRange.start - range.start, speed: segment.speed)
             Self.pad(audioTrack, to: audioStart)
             try audioTrack.insertTimeRange(audioRange, of: sourceAudio, at: audioStart)
+            ClipSpeed.scale(audioTrack, inserted: audioRange.duration, at: audioStart, speed: segment.speed)
           }
         }
       }
@@ -270,7 +285,6 @@ final class TimelineCompositionBuilder {
     if mainAudio == nil {
       composition.removeTrack(audioTrack)
     }
-    let canvasSize = CGSize(width: evenDimension(timeline.canvas.width), height: evenDimension(timeline.canvas.height))
     let builtOverlays = try await buildOverlays(
       timeline.overlays,
       in: composition,

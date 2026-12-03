@@ -3,6 +3,7 @@ package expo.modules.trimoengine
 import android.graphics.Color
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.roundToLong
 
 data class EngineCanvas(val width: Int, val height: Int, val fps: Int)
 
@@ -18,8 +19,9 @@ data class EngineSegment(
   val filter: String?,
   val fadeInUs: Long,
   val fadeOutUs: Long,
+  val speed: Float,
 ) {
-  val durationUs: Long get() = outUs - inUs
+  val durationUs: Long get() = ((outUs - inUs) / speed.toDouble()).roundToLong()
 }
 
 data class EngineText(
@@ -114,6 +116,7 @@ data class EngineTimeline(
           filter = if (s.isNull("filter")) null else s.getString("filter"),
           fadeInUs = s.optDouble("fadeInUs", 0.0).toLong(),
           fadeOutUs = s.optDouble("fadeOutUs", 0.0).toLong(),
+          speed = s.optDouble("speed", 1.0).toFloat().coerceIn(0.1f, 10f),
         )
       }.filter { it.durationUs > 0 }
       val texts = root.getJSONArray("texts").objects().map { t ->

@@ -86,6 +86,18 @@ export const es: Strings = {
     fromNewerVersion:
       'Este proyecto se guardó con una versión más nueva de Trimo. Actualiza la app para abrirlo.',
   },
+  timing: {
+    speed: 'Velocidad',
+    presets: 'Velocidades predefinidas',
+    reverse: 'Invertir',
+    freeze: 'Congelar',
+    duplicate: 'Duplicar',
+    replace: 'Reemplazar',
+    reverseTooLong:
+      'Solo se pueden invertir clips de hasta 30 segundos. Divide el clip primero.',
+    reverseFailed: 'No se pudo invertir este clip.',
+    freezeFailed: 'No se pudo capturar el fotograma.',
+  },
   audio: {
     add: 'Audio',
     music: 'Música',

@@ -6,6 +6,8 @@ export const canExtractAudio = (project: Project, clipId: string) => {
   return (
     clip !== undefined &&
     clip.volume > 0 &&
+    clip.speed === 1 &&
+    clip.reversed === null &&
     project.assets[clip.assetId]?.kind === 'video'
   )
 }

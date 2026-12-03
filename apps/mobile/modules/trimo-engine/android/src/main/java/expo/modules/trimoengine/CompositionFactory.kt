@@ -38,7 +38,11 @@ object CompositionFactory {
       if (segment.isImage) {
         still(segment.uri, segment.durationUs, fps, effects)
       } else {
-        clippedVideo(segment.uri, segment.inUs, segment.outUs, segment.sourceDurationUs, effects)
+        ClipSpeed.apply(
+          clippedVideo(segment.uri, segment.inUs, segment.outUs, segment.sourceDurationUs, effects),
+          segment.speed,
+          fps,
+        )
       }
     }
     val main = EditedMediaItemSequence.withAudioAndVideoFrom(items)

@@ -1,4 +1,4 @@
-import { Canvas, Picture, Skia } from '@shopify/react-native-skia'
+import { Canvas, Picture } from '@shopify/react-native-skia'
 import {
   layoutClips,
   type Project,
@@ -19,7 +19,6 @@ import {
 import {
   cancelAnimation,
   useAnimatedReaction,
-  useDerivedValue,
   useSharedValue,
   withDecay,
 } from 'react-native-reanimated'
@@ -28,11 +27,11 @@ import { useAudioLane } from '../audio/use-audio-lane'
 import { useMarkerSnap } from '../beats/use-marker-snap'
 import { useOverlayLane } from '../overlay/use-overlay-lane'
 import { useTextLane } from '../text/use-text-lane'
+import { useReverseProgress } from '../timing/reverse-store'
+import { useClipReorder } from '../timing/use-clip-reorder'
 import type { Playback } from '../use-playback'
 import { useThumbnails } from '../use-thumbnails'
-import { drawTimeline, useTimelinePaints } from './draw-timeline'
 import {
-  appliedTrimDeltaUs,
   CLIP_GAP,
   clamp,
   DEFAULT_PX_PER_SECOND,
@@ -45,6 +44,7 @@ import {
   type TrimGrab,
   usToPx,
 } from './geometry'
+import { useTimelinePicture } from './use-timeline-picture'
 
 const KEYFRAME_HIT_PX = 14
 
@@ -126,6 +126,14 @@ export function Timeline({
     snap: markerSnap.snap,
   })
   const lanes = [overlay, audio, text]
+  const reorder = useClipReorder({
+    drawnClips,
+    size,
+    pxPerSecond,
+    durationUs,
+    playback,
+  })
+  const reversing = useReverseProgress()
 
   useEffect(() => {
     drawnClips.set(clips)
@@ -299,54 +307,29 @@ export function Timeline({
     },
   })
 
-  const gesture = useCompetingGestures(pinch, useExclusiveGestures(pan, tap))
+  const gesture = useCompetingGestures(
+    pinch,
+    reorder.gesture,
+    useExclusiveGestures(pan, tap)
+  )
 
-  const paints = useTimelinePaints()
-
-  const picture = useDerivedValue(() => {
-    const width = size.get().width
-    const viewUs = trimViewUs.get()
-    const grab = trimGrab.get()
-    const placed = drawnClips.get()
-    const recorder = Skia.PictureRecorder()
-    const canvas = recorder.beginRecording(
-      Skia.XYWHRect(0, 0, width, TIMELINE_HEIGHT)
-    )
-    drawTimeline(canvas, {
-      width,
-      height: TIMELINE_HEIGHT,
-      viewUs: viewUs ?? playheadUs.get(),
-      showPlayhead: viewUs === null,
-      pxPerSecond: pxPerSecond.get(),
-      clips: placed,
-      thumbnails,
-      selectedIndex,
-      trim: {
-        index: grab.index,
-        edge: grab.edge,
-        deltaUs: appliedTrimDeltaUs(grab, placed, trimDeltaUs.get()),
-      },
-      overlays: overlay.drawn.get(),
-      selectedOverlayIndex: overlay.selectedIndex,
-      overlayDrag: overlay.drag.get(),
-      audioClips: audio.drawn.get(),
-      selectedAudioIndex: audio.selectedIndex,
-      audioDrag: audio.drag.get(),
-      texts: text.drawn.get(),
-      selectedTextIndex: text.selectedIndex,
-      textDrag: text.drag.get(),
-      markersUs: markerSnap.markersUs.get(),
-      paints,
-    })
-    return recorder.finishRecordingAsPicture()
-  }, [
+  const picture = useTimelinePicture({
+    size,
+    playheadUs,
+    pxPerSecond,
+    trimViewUs,
+    trimGrab,
+    trimDeltaUs,
+    drawnClips,
     thumbnails,
     selectedIndex,
-    overlay.selectedIndex,
-    audio.selectedIndex,
-    text.selectedIndex,
-    paints,
-  ])
+    reorder: reorder.reorder,
+    reversing,
+    overlay,
+    audio,
+    text,
+    markersUs: markerSnap.markersUs,
+  })
 
   return (
     <GestureDetector gesture={gesture}>
