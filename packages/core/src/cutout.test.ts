@@ -7,6 +7,7 @@ import {
   DEFAULT_CUTOUT_FEATHER,
   MAX_CUTOUT_US,
   matteAssetIds,
+  mediaAssets,
   removeCutout,
   setCutoutFeather,
 } from './cutout.ts'
@@ -182,6 +183,18 @@ describe('matte assets', () => {
 
     expect(matteAssetIds(project)).toEqual(new Set(['m1']))
     expect(pruneAssets(project)).toBe(project)
+  })
+
+  test('are left out of the media assets', () => {
+    const project = cutOut()
+
+    expect(Object.keys(mediaAssets(project)).toSorted()).toEqual(['a', 'pip'])
+  })
+
+  test('without mattes the media assets are the project assets', () => {
+    const project = withPip()
+
+    expect(mediaAssets(project)).toBe(project.assets)
   })
 
   test('are pruned once the cutout is off', () => {

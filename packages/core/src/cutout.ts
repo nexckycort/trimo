@@ -76,6 +76,14 @@ export const matteAssetIds = (project: Project) =>
     project.overlays.flatMap((overlay) => overlay.cutout?.matteAssetId ?? [])
   )
 
+export const mediaAssets = (project: Project) => {
+  const mattes = matteAssetIds(project)
+  if (mattes.size === 0) return project.assets
+  return Object.fromEntries(
+    Object.entries(project.assets).filter(([id]) => !mattes.has(id))
+  )
+}
+
 const matteKey = (asset: Asset, inUs: number, outUs: number) =>
   `matte-${asset.id}-${inUs}-${outUs}`
 

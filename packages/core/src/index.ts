@@ -113,6 +113,7 @@ export {
   DEFAULT_CUTOUT_FEATHER,
   MAX_CUTOUT_US,
   matteAssetIds,
+  mediaAssets,
   removeCutout,
   setCutoutFeather,
 } from './cutout.ts'
