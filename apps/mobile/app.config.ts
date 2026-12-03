@@ -1,18 +1,29 @@
 import type { ExpoConfig } from 'expo/config'
 
+const EAS_PROJECT_ID = '48bdcb9d-724c-4415-8b45-d8bd20d91fbc'
+
 const config: ExpoConfig = {
   name: 'Trimo',
   slug: 'trimo',
   version: process.env.MOBILE_VERSION ?? '0.0.0',
   orientation: 'portrait',
+  icon: './assets/images/icon.png',
   scheme: 'trimo',
   userInterfaceStyle: 'dark',
+  runtimeVersion: { policy: 'fingerprint' },
+  updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}` },
   ios: {
-    bundleIdentifier: 'app.trimo',
+    bundleIdentifier: 'com.vornway.trimo',
     supportsTablet: true,
   },
   android: {
-    package: 'app.trimo',
+    package: 'com.vornway.trimo',
+    adaptiveIcon: {
+      backgroundColor: '#0B0B0F',
+      backgroundImage: './assets/images/android-icon-background.png',
+      foregroundImage: './assets/images/android-icon-foreground.png',
+      monochromeImage: './assets/images/android-icon-monochrome.png',
+    },
     blockedPermissions: [
       'android.permission.SYSTEM_ALERT_WINDOW',
       'android.permission.RECORD_AUDIO',
@@ -31,10 +42,17 @@ const config: ExpoConfig = {
     ],
     [
       'expo-splash-screen',
-      { backgroundColor: '#0B0B0F', resizeMode: 'contain' },
+      {
+        image: './assets/images/splash-icon.png',
+        imageWidth: 160,
+        resizeMode: 'contain',
+        backgroundColor: '#0B0B0F',
+      },
     ],
   ],
   experiments: { reactCompiler: true, typedRoutes: true },
+  extra: { eas: { projectId: EAS_PROJECT_ID } },
+  owner: 'vornway',
 }
 
 export default config

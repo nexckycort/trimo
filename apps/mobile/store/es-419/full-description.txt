@@ -1,0 +1,13 @@
+Trimo es un editor de video gratuito y de código abierto pensado para que editar se sienta fluido en cualquier celular, también en los de gama baja y media.
+
+Importa tus videos y fotos, ordénalos en la línea de tiempo y recorta lo que no necesitas sin esperas:
+
+• Línea de tiempo con miniaturas que puedes arrastrar y ampliar con dos dedos.
+• Dividir, borrar, deshacer y rehacer al instante.
+• Vista previa con reproducción y búsqueda precisas, que usa copias livianas (proxies) para no trabarse con videos 4K.
+• Proyectos que se guardan solos y se abren en un instante.
+• Sin marcas de agua, sin anuncios y sin cuentas.
+
+Trimo usa los códecs del propio sistema (Media3 en Android), así que aprovecha la decodificación por hardware de tu teléfono y no necesita conexión a internet: tus videos nunca salen de tu dispositivo.
+
+Esta es una versión temprana para pruebas. Cuéntanos qué te gustaría editar.
