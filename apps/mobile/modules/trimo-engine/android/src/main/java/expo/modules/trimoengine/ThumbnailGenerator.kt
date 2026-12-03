@@ -97,7 +97,7 @@ class ThumbnailGenerator(private val context: Context) {
     return Bitmap.createScaledBitmap(full, sw, sh, true).also { full.recycle() }
   }
 
-  private fun decodeImage(uri: Uri, size: Int): Bitmap {
+  fun decodeImage(uri: Uri, size: Int): Bitmap {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
       val source = if (uri.scheme == null || uri.scheme == ContentResolver.SCHEME_FILE) {
         ImageDecoder.createSource(File(uri.path!!))

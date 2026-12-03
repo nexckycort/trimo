@@ -50,6 +50,7 @@ private class LookShaderProgram(private val look: EngineLook, useHdr: Boolean) :
   private val lut = look.lut?.let { CubeLuts.bitmap(it.uri) }
   private val lutTexture = lut?.let { gl { GlUtil.createTexture(it) } } ?: 0
   private val program = gl { GlProgram(VERTEX, defines(useHdr) + FRAGMENT) }
+  private val matte = look.cutout?.let { gl { MatteLayer(it) } }
 
   init {
     program.setBufferAttribute(
@@ -78,6 +79,11 @@ private class LookShaderProgram(private val look: EngineLook, useHdr: Boolean) :
       )
       program.setFloatUniform("uSpill", chroma.spill)
     }
+    look.cutout?.let { cutout ->
+      val ramp = 0.05f + cutout.feather * 0.35f
+      val range = if (cutout.isImage) floatArrayOf(0f, 1f) else floatArrayOf(16f / 255f, 255f / 219f)
+      program.setFloatsUniform("uCutout", floatArrayOf(range[0], range[1], 0.5f - ramp, 0.5f / ramp))
+    }
     look.mask?.let { mask ->
       program.setFloatsUniform(
         "uMask",
@@ -98,6 +104,12 @@ private class LookShaderProgram(private val look: EngineLook, useHdr: Boolean) :
       program.use()
       program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
       if (lutTexture != 0) program.setSamplerTexIdUniform("uLut", lutTexture, 1)
+      matte?.let { layer ->
+        if (layer.update(presentationTimeUs)) {
+          program.setFloatsUniform("uMatteStep", layer.step)
+        }
+        program.setSamplerTexIdUniform("uMatte", layer.texture, 2)
+      }
       program.bindAttributesAndUniforms()
       GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
     }
@@ -108,6 +120,7 @@ private class LookShaderProgram(private val look: EngineLook, useHdr: Boolean) :
     gl {
       program.delete()
       if (lutTexture != 0) GlUtil.deleteTexture(lutTexture)
+      matte?.release()
     }
   }
 
@@ -118,6 +131,7 @@ private class LookShaderProgram(private val look: EngineLook, useHdr: Boolean) :
     if (look.chroma != null) append("#define CHROMA\n")
     if (look.adjust.vignette != 0f) append("#define VIGNETTE\n")
     if (look.mask != null) append("#define MASK\n")
+    if (look.cutout != null) append("#define CUTOUT\n")
   }
 
   private companion object {
@@ -160,6 +174,14 @@ uniform vec2 uSize;
 #endif
 #ifdef VIGNETTE
 uniform float uVignette;
+#endif
+#ifdef CUTOUT
+uniform sampler2D uMatte;
+uniform vec2 uMatteStep;
+uniform vec4 uCutout;
+float matteAt(vec2 coord) {
+  return clamp((texture2D(uMatte, coord).r - uCutout.x) * uCutout.y, 0.0, 1.0);
+}
 #endif
 #ifdef MASK
 uniform vec3 uMask;
@@ -216,6 +238,16 @@ void main() {
   vec2 fromCenter = (vTexSamplingCoord - 0.5) * uSize;
   float ramp = clamp((length(fromCenter) / (0.5 * length(uSize)) - 0.4) / 0.6, 0.0, 1.0);
   rgb = uVignette > 0.0 ? rgb * (1.0 - uVignette * ramp) : rgb + (1.0 - rgb) * (-uVignette * ramp);
+#endif
+#ifdef CUTOUT
+  vec2 matteCoord = vec2(vTexSamplingCoord.x, 1.0 - vTexSamplingCoord.y);
+  float matte = 0.0;
+  for (int dx = -1; dx <= 1; dx++) {
+    for (int dy = -1; dy <= 1; dy++) {
+      matte += matteAt(matteCoord + vec2(float(dx), float(dy)) * uMatteStep);
+    }
+  }
+  alpha *= clamp((matte / 9.0 - uCutout.z) * uCutout.w, 0.0, 1.0);
 #endif
 #ifdef MASK
   float side = min(uSize.x, uSize.y);

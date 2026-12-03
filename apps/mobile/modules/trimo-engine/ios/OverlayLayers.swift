@@ -25,6 +25,7 @@ struct TimelineOverlay: Decodable, Equatable {
   let chroma: TimelineChroma?
   let mask: TimelineMask?
   let blend: String
+  let cutout: TimelineCutout?
 }
 
 enum OverlayContent {
@@ -41,6 +42,7 @@ struct OverlaySource {
   let keyframes: Keyframes
   let look: Look
   let blend: String
+  var matte: OverlayMatte? = nil
 
   func layer(in canvas: CGSize) -> OverlayLayer {
     OverlayLayer(source: self, canvas: canvas)
@@ -53,19 +55,21 @@ struct OverlayLayer {
   let opacity = CIFilter.colorMatrix()
   private let look: LookFilter?
   private let blend: CIFilter?
+  private let cutout: CutoutFilter?
 
   init(source: OverlaySource, canvas: CGSize) {
     self.source = source
     self.canvas = canvas
     look = source.look.filter(in: CGRect(origin: .zero, size: source.size))
     blend = Self.blendFilter(source.blend)
+    cutout = source.matte.map(CutoutFilter.init)
   }
 
   var timeRange: CMTimeRange { source.timeRange }
 
-  var trackID: CMPersistentTrackID? {
-    guard case let .video(trackID, _) = source.content else { return nil }
-    return trackID
+  var trackIDs: [CMPersistentTrackID] {
+    guard case let .video(trackID, _) = source.content else { return [source.matte?.trackID].compactMap { $0 } }
+    return [trackID, source.matte?.trackID].compactMap { $0 }
   }
 
   func image(at time: CMTime, source frames: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage? {
@@ -76,9 +80,10 @@ struct OverlayLayer {
     switch source.content {
     case let .video(trackID, upright):
       guard let frame = frames(trackID) else { return nil }
-      placed = looked(CIImage(cvPixelBuffer: frame).transformed(by: upright)).transformed(by: placement(values))
+      let oriented = CIImage(cvPixelBuffer: frame).transformed(by: upright)
+      placed = looked(cutOut(oriented, frames: frames)).transformed(by: placement(values))
     case let .still(image):
-      placed = looked(image).transformed(by: placement(values))
+      placed = looked(cutOut(image, frames: frames)).transformed(by: placement(values))
     }
     guard values[4] < 1 else { return placed }
     opacity.aVector = CIVector(x: 0, y: 0, z: 0, w: CGFloat(max(values[4], 0)))
@@ -94,6 +99,10 @@ struct OverlayLayer {
       blend.setValue(nil, forKey: kCIInputBackgroundImageKey)
     }
     return blend.outputImage ?? top.composited(over: base)
+  }
+
+  private func cutOut(_ image: CIImage, frames: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage {
+    cutout?.apply(to: image, frames: frames) ?? image
   }
 
   private func looked(_ image: CIImage) -> CIImage {
@@ -152,6 +161,11 @@ extension TimelineCompositionBuilder {
       switch overlay.kind {
       case .image:
         guard let image = await still(for: overlay.uri, longSide: longSide) else { continue }
+        var matte: OverlayMatte?
+        if let cutout = overlay.cutout {
+          let whole = CMTimeRange(start: .zero, duration: duration)
+          matte = try await addMatte(cutout, overlayRange: whole, requestedStart: .zero, at: start, to: composition)
+        }
         sources.append(OverlaySource(
           content: .still(image),
           size: image.extent.size,
@@ -160,7 +174,8 @@ extension TimelineCompositionBuilder {
           transform: overlay.transform,
           keyframes: overlay.animation,
           look: await Self.look(of: overlay, size: image.extent.size),
-          blend: overlay.blend
+          blend: overlay.blend,
+          matte: matte
         ))
       case .video:
         guard let placed = try await addVideo(overlay, start: start, duration: duration, to: composition) else { continue }
@@ -194,20 +209,21 @@ extension TimelineCompositionBuilder {
     Self.pad(track, to: placedStart)
     try track.insertTimeRange(range, of: sourceVideo, at: placedStart)
 
-    let oriented = CGRect(origin: .zero, size: naturalSize).applying(preferredTransform)
-    let upright = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: naturalSize.height)
-      .concatenating(preferredTransform)
-      .concatenating(CGAffineTransform(translationX: -oriented.minX, y: -oriented.minY))
-      .concatenating(CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: oriented.height))
+    let (upright, orientedSize) = uprightTransform(naturalSize: naturalSize, preferredTransform: preferredTransform)
+    var matte: OverlayMatte?
+    if let cutout = overlay.cutout {
+      matte = try await addMatte(cutout, overlayRange: range, requestedStart: requested.start, at: placedStart, to: composition)
+    }
     let source = OverlaySource(
       content: .video(trackID: track.trackID, upright: upright),
-      size: oriented.size,
+      size: orientedSize,
       timeRange: CMTimeRange(start: placedStart, duration: range.duration),
       startUs: overlay.startUs,
       transform: overlay.transform,
       keyframes: overlay.animation,
-      look: await Self.look(of: overlay, size: oriented.size),
-      blend: overlay.blend
+      look: await Self.look(of: overlay, size: orientedSize),
+      blend: overlay.blend,
+      matte: matte
     )
     let audio = try await addAudio(of: asset, range: range, at: placedStart, volume: overlay.volume, to: composition)
     return (source, audio)

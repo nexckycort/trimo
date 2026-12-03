@@ -68,7 +68,7 @@ final class FrameInstruction: NSObject, AVVideoCompositionInstructionProtocol, @
     self.layer = layer
     self.overlays = overlays.filter { $0.timeRange.intersection(timeRange).duration > .zero }
     self.texts = texts.filter { $0.timeRange.intersection(timeRange).duration > .zero }
-    let trackIDs = [layer?.requiredTrackID].compactMap { $0 } + self.overlays.compactMap(\.trackID)
+    let trackIDs = [layer?.requiredTrackID].compactMap { $0 } + self.overlays.flatMap(\.trackIDs)
     requiredSourceTrackIDs = trackIDs.map { NSNumber(value: $0) }
     self.backdrop = backdrop
     if case let .color(image) = backdrop {

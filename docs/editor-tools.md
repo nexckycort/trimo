@@ -56,7 +56,7 @@ Leave gaps so others can slot in. Delete is always `1000`.
 | `clip` | Split 100, Speed 150, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Volume 300, Fade 310, Extract audio 320, Filters 400, Adjust 410, Transform 500, Crop 510, Delete 1000 |
 | `audio` | Volume 100, Fade 310, Delete 1000 |
 | `text` | Edit 100, Font 150, Style 200, Animation 250, Delete 1000 |
-| `overlay` | Opacity 100, Volume 200, Back 300, Forward 310, Adjust 410, Chroma key 420, Mask 430, Blend 440, Delete 1000 |
+| `overlay` | Opacity 100, Volume 200, Back 300, Forward 310, Adjust 410, Cutout 415, Chroma key 420, Mask 430, Blend 440, Delete 1000 |
 | `menu:audio` | Music 100, Record voice 200, Beats 300 |
 | `menu:text` | Add text 100, Captions 200, Stickers 300, Emoji 310 |
 

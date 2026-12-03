@@ -60,6 +60,7 @@ export type TimelineFrame = {
   trim: TrimShift
   reorder: ClipReorder
   reversing: Readonly<Record<string, number>>
+  cuttingOut: Readonly<Record<string, number>>
   overlays: readonly Overlay[]
   selectedOverlayIndex: number
   overlayDrag: SpanDrag
@@ -290,6 +291,29 @@ const drawKeyframes = (
   })
 }
 
+const drawJobProgress = (
+  canvas: SkCanvas,
+  frame: TimelineFrame,
+  rect: { left: number; right: number; top: number; height: number },
+  progress: number
+) => {
+  'worklet'
+  const width = rect.right - rect.left
+  canvas.drawRect(
+    Skia.XYWHRect(rect.left, rect.top, width, rect.height),
+    frame.paints.reverseShade
+  )
+  canvas.drawRect(
+    Skia.XYWHRect(
+      rect.left,
+      rect.top + rect.height - REVERSE_BAR_HEIGHT,
+      width * Math.min(Math.max(progress, 0), 1),
+      REVERSE_BAR_HEIGHT
+    ),
+    frame.paints.reverseBar
+  )
+}
+
 const drawOverlays = (
   canvas: SkCanvas,
   frame: TimelineFrame,
@@ -323,16 +347,17 @@ const drawOverlays = (
         { left, right, top: OVERLAY_TOP, height: OVERLAY_HEIGHT },
         overlay.keyframes
       )
-    const thumbs = frame.thumbnails[overlay.assetId]
-    if (!thumbs || right - left < OVERLAY_HEIGHT) return
     if (right < 0 || left > frame.width) return
+    const thumbs = frame.thumbnails[overlay.assetId]
     const thumb =
-      thumbs.images[
-        Math.min(
-          Math.floor(overlay.inUs / thumbs.stepUs),
-          thumbs.images.length - 1
-        )
-      ]
+      thumbs && right - left >= OVERLAY_HEIGHT
+        ? thumbs.images[
+            Math.min(
+              Math.floor(overlay.inUs / thumbs.stepUs),
+              thumbs.images.length - 1
+            )
+          ]
+        : undefined
     if (thumb)
       drawCover(
         canvas,
@@ -341,6 +366,14 @@ const drawOverlays = (
         OVERLAY_TOP + THUMB_INSET,
         side,
         frame.paints.image
+      )
+    const progress = frame.cuttingOut[overlay.id]
+    if (progress !== undefined)
+      drawJobProgress(
+        canvas,
+        frame,
+        { left, right, top: OVERLAY_TOP, height: OVERLAY_HEIGHT },
+        progress
       )
   })
 }
@@ -429,29 +462,6 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
   })
 }
 
-const drawReverseProgress = (
-  canvas: SkCanvas,
-  frame: TimelineFrame,
-  rect: { left: number; right: number },
-  progress: number
-) => {
-  'worklet'
-  const width = rect.right - rect.left
-  canvas.drawRect(
-    Skia.XYWHRect(rect.left, TRACK_TOP, width, TRACK_HEIGHT),
-    frame.paints.reverseShade
-  )
-  canvas.drawRect(
-    Skia.XYWHRect(
-      rect.left,
-      TRACK_TOP + TRACK_HEIGHT - REVERSE_BAR_HEIGHT,
-      width * Math.min(Math.max(progress, 0), 1),
-      REVERSE_BAR_HEIGHT
-    ),
-    frame.paints.reverseBar
-  )
-}
-
 const drawClip = (
   canvas: SkCanvas,
   frame: TimelineFrame,
@@ -515,7 +525,12 @@ const drawClip = (
   )
   const progress = frame.reversing[clip.id]
   if (progress !== undefined)
-    drawReverseProgress(canvas, frame, { left, right }, progress)
+    drawJobProgress(
+      canvas,
+      frame,
+      { left, right, top: TRACK_TOP, height: TRACK_HEIGHT },
+      progress
+    )
   canvas.restore()
 }
 

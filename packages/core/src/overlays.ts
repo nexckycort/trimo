@@ -66,16 +66,18 @@ export const overlayTrimRangeUs = (
 ) => {
   const lengthUs = overlay.outUs - overlay.inUs
   const isVideo = asset?.kind === 'video'
+  const lowestInUs = overlay.cutout?.inUs ?? 0
+  const highestOutUs = overlay.cutout?.outUs ?? asset?.durationUs ?? 0
   if (edge === 'start')
     return {
       minUs: -(isVideo
-        ? Math.min(overlay.inUs, overlay.startUs)
+        ? Math.min(overlay.inUs - lowestInUs, overlay.startUs)
         : overlay.startUs),
       maxUs: lengthUs - MIN_CLIP_US,
     }
   return {
     minUs: MIN_CLIP_US - lengthUs,
-    maxUs: isVideo ? asset.durationUs - overlay.outUs : Infinity,
+    maxUs: isVideo ? highestOutUs - overlay.outUs : Infinity,
   }
 }
 
