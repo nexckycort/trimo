@@ -69,6 +69,7 @@ final class TimelineExporter {
       try await Self.write(
         built.composition,
         videoComposition: videoComposition,
+        audioMix: built.audioMix,
         options: options,
         to: output,
         onProgress: onProgress
@@ -86,6 +87,7 @@ final class TimelineExporter {
   private static func write(
     _ composition: AVComposition,
     videoComposition: AVVideoComposition,
+    audioMix: AVAudioMix?,
     options: ExportOptions,
     to destination: URL,
     onProgress: @escaping @Sendable (Double) -> Void
@@ -133,6 +135,7 @@ final class TimelineExporter {
         AVLinearPCMIsNonInterleaved: false,
       ])
       audioOutput.alwaysCopiesSampleData = false
+      audioOutput.audioMix = audioMix
       let audioInput = AVAssetWriterInput(mediaType: .audio, outputSettings: [
         AVFormatIDKey: kAudioFormatMPEG4AAC,
         AVSampleRateKey: audioSampleRate,

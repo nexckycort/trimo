@@ -24,6 +24,7 @@ import {
   withDecay,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import { useAudioLane } from '../audio/use-audio-lane'
 import type { Playback } from '../use-playback'
 import { useThumbnails } from '../use-thumbnails'
 import { drawTimeline, useTimelinePaints } from './draw-timeline'
@@ -33,6 +34,7 @@ import {
   clamp,
   DEFAULT_PX_PER_SECOND,
   hitTrimHandle,
+  isInAudioLane,
   MAX_PX_PER_SECOND,
   MIN_PX_PER_SECOND,
   pxToUs,
@@ -51,6 +53,10 @@ type TimelineProps = {
   selectedClipId: string | null
   onSelect: (clipId: string | null) => void
   onTrim: (clipId: string, edge: TrimEdge, deltaUs: number) => void
+  selectedAudioClipId: string | null
+  onSelectAudio: (audioClipId: string | null) => void
+  onMoveAudio: (audioClipId: string, startUs: number) => void
+  onTrimAudio: (audioClipId: string, edge: TrimEdge, deltaUs: number) => void
 }
 
 export function Timeline({
@@ -59,6 +65,10 @@ export function Timeline({
   selectedClipId,
   onSelect,
   onTrim,
+  selectedAudioClipId,
+  onSelectAudio,
+  onMoveAudio,
+  onTrimAudio,
 }: TimelineProps) {
   const size = useSharedValue({ width: 0, height: 0 })
   const clips = layoutClips(project.clips)
@@ -86,6 +96,17 @@ export function Timeline({
     end: trimRangeUs(selected, project.assets[selected.assetId], 'end'),
   }
 
+  const audio = useAudioLane({
+    project,
+    selectedId: selectedAudioClipId,
+    size,
+    playheadUs,
+    pxPerSecond,
+    onSelect: onSelectAudio,
+    onMove: onMoveAudio,
+    onTrim: onTrimAudio,
+  })
+
   useEffect(() => {
     drawnClips.set(clips)
     trimDeltaUs.set(0)
@@ -102,7 +123,7 @@ export function Timeline({
   const pan = usePanGesture({
     maxPointers: 1,
     onBegin: (event) => {
-      if (!selected) {
+      if (audio.grab(event.x, event.y) || !selected || isInAudioLane(event.y)) {
         grabbedEdge.set(null)
         return
       }
@@ -118,6 +139,7 @@ export function Timeline({
     },
     onActivate: () => {
       if (playback.playing.get()) scheduleOnRN(playback.pause)
+      if (audio.isDragging()) return
       cancelAnimation(playheadUs)
       scheduleOnRN(playback.setScrubbing, true)
       const edge = grabbedEdge.get()
@@ -136,6 +158,10 @@ export function Timeline({
       panStartUs.set(playheadUs.get())
     },
     onUpdate: (event) => {
+      if (audio.isDragging()) {
+        audio.update(event.translationX)
+        return
+      }
       if (trimViewUs.get() === null || !selected || !trimRanges) {
         playheadUs.set(
           clamp(
@@ -161,6 +187,10 @@ export function Timeline({
       )
     },
     onDeactivate: (event) => {
+      if (audio.isDragging()) {
+        audio.release()
+        return
+      }
       const viewUs = trimViewUs.get()
       if (viewUs === null) {
         playheadUs.set(
@@ -209,6 +239,10 @@ export function Timeline({
       const timeUs =
         playheadUs.get() +
         pxToUs(event.x - size.get().width / 2, pxPerSecond.get())
+      if (isInAudioLane(event.y)) {
+        audio.tap(timeUs)
+        return
+      }
       const hit = clips.find(
         (clip) => timeUs >= clip.startUs && timeUs < clip.endUs
       )
@@ -243,10 +277,13 @@ export function Timeline({
         edge: grab.edge,
         deltaUs: appliedTrimDeltaUs(grab, placed, trimDeltaUs.get()),
       },
+      audioClips: audio.drawn.get(),
+      selectedAudioIndex: audio.selectedIndex,
+      audioDrag: audio.drag.get(),
       paints,
     })
     return recorder.finishRecordingAsPicture()
-  }, [thumbnails, selectedIndex, paints])
+  }, [thumbnails, selectedIndex, audio.selectedIndex, paints])
 
   return (
     <GestureDetector gesture={gesture}>
