@@ -1,0 +1,109 @@
+# Editor tools
+
+The editor's bottom bar is built from a registry. A feature adds tools by declaring plain objects in its own folder; the shell (`apps/mobile/src/editor/tools/`) owns the toolbar, the panel sheet, selection switching and back navigation.
+
+## Scopes
+
+The bar shows the tools of one scope at a time:
+
+| Scope | When |
+| --- | --- |
+| `root` | Nothing selected and no menu open: the categories (Edit, Audio, Text, Overlay, Filters, Add…). |
+| `menu:<name>` | A root tool with `menu: 'menu:<name>'` was pressed, e.g. `menu:audio`, `menu:text`. |
+| `clip`, `audio`, `text`, `overlay` | That kind of item is selected on the timeline or the preview. |
+
+A selection wins over a menu, and a menu over `root`. The back button (and Android back) closes the open panel first, then clears the selection, then closes the menu.
+
+## Adding a tool
+
+1. Declare it in your feature folder, in a `tools.ts` that exports an array:
+
+   ```ts
+   // src/editor/speed/tools.ts
+   export const speedTools: Tool[] = [
+     {
+       id: 'clip.speed',
+       label: strings.speed.title,
+       symbol: { ios: 'gauge.with.dots.needle.67percent', android: 'speed', web: 'speed' },
+       scope: 'clip',
+       order: 200,
+       panel: SpeedPanel,
+     },
+   ]
+   ```
+
+2. Register the array in `src/editor/tools/registry.ts`: one `import` line and one `...speedTools,` line, both in alphabetical order (not at the end), so parallel branches don't touch the same lines. The bar sorts by `order`, never by position in the file.
+
+A tool is one of:
+
+- **Action**: `onPress(context)` runs on press (async is fine, e.g. a picker). Use it for one-shot edits like Split or Delete.
+- **Panel**: `panel: Component` opens in the shell's non-modal sheet, titled with `label` and closed with ✓, swipe-down or back. `snapPoints?: number[]` (sheet heights in dp, ascending) for a tall panel; omit it to fit the content.
+- **Menu**: `menu: 'menu:<name>'` swaps the bar to the tools whose `scope` is that menu.
+
+Optional fields:
+
+- `isEnabled(state)`: pure, from `{ project, selection }`. It runs inside a store selector, so the button re-renders only when the result flips. Keep it cheap.
+- `tone: 'destructive'` tints the button (Delete).
+- `host: Component` is mounted by the shell for the whole editor session, for a tool's own modal UI (the text edit dialog, a camera screen). It must render `null` while closed and subscribe narrowly.
+
+### `order` bands
+
+Leave gaps so others can slot in. Delete is always `1000`.
+
+| Scope | Taken today |
+| --- | --- |
+| `root` | Edit 100, Audio 200, Text 300, Overlay 400, Filters 500, Add 900 |
+| `clip` | Split 100, Volume 300, Filters 400, Delete 1000 |
+| `audio` | Volume 100, Delete 1000 |
+| `text` | Edit 100, Style 200, Delete 1000 |
+| `overlay` | Opacity 100, Volume 200, Back 300, Forward 310, Delete 1000 |
+| `menu:audio` | Music 100 |
+| `menu:text` | Add text 100 |
+
+Suggested: clip timing 150–290 (speed, reverse, freeze, duplicate, replace), look 410–490 (adjust, chroma key, mask, blend), audio extras 310–390 (fades, extract audio), captions in `menu:text` 200, stickers in `menu:text` 300, voice-over in `menu:audio` 200, canvas/transform at `root` 600, camera at `root` 850.
+
+## `ToolContext`
+
+`onPress` gets `ToolPressContext`: the context below plus a fresh `{ project, selection }` snapshot taken at press time. Panels and hosts call `useTool()` for the same context. Its value never changes, so reading it never re-renders.
+
+| Member | What |
+| --- | --- |
+| `playheadUs` | `SharedValue<number>`: read with `.get()` in handlers; never subscribe to it in React. |
+| `playing` | `SharedValue<boolean>`. |
+| `previewRef` | The engine's `PreviewView` ref. |
+| `pause()`, `seek(timeUs)` | Playback control (pause before opening a picker or a camera). |
+| `edit(change)` | Commits `(project) => project` to the undo history. Returning the same project is a no-op. |
+| `select(selection \| null)` | Selects `{ scope, id }`, or clears it. |
+| `openPanel(toolId)`, `closePanel()` | Opens any panel tool by id (e.g. root Filters selects the clip at the playhead, then opens `clip.filters`). |
+
+Selector hooks in `tools/tool-context.tsx` re-render only when what they return changes:
+
+- `useSelectedClip()`, `useSelectedAudioClip()`, `useSelectedText()`, `useSelectedOverlay()`: the selected item, or `undefined`.
+- `useSelection()`: `{ scope, id } | null`.
+- `useToolState((state) => …)`: anything else from `{ project, selection }`, compared shallowly. Return primitives or existing objects.
+
+## Panel rules
+
+- **Non-modal**: the preview and the main track stay visible and interactive while a panel is open; the user scrubs and the panel follows the playhead. Keep a panel short (about 170 dp with its header, so the main track stays uncovered); taller content goes behind `snapPoints` in a `ScrollView`.
+- **Commit once per gesture**: call `edit()` on release (`Slider`'s `onValueCommit`, a button press), never on every move. Undo must step over a whole drag.
+- **Live values through shared values**: while dragging, write a `SharedValue` (`Slider`'s `liveValue`, shown with `SliderValue`) instead of React state. No React render may happen per frame.
+- **Read narrowly**: use the selector hooks; never `useEditor()` without a selector. A panel must not make the timeline, the preview or the toolbar re-render.
+- Respect keyframes: a property that can be keyframed is written at the playhead (`setTransformAt`, `setTextPlacementAt`), like the Opacity panel.
+- Pad the panel body with `Spacing.lg` horizontally and `Spacing.md` at the bottom; the sheet adds the grabber, the header and the bottom safe area.
+- Haptics: the shell plays a light impact on every tool press. Use `Haptics.selectionAsync()` for discrete choices inside a panel; the kit's `Slider`, `Switch` and `ToggleGroup` already tick.
+
+## UI kit
+
+Build panels from `src/components/ui/` (shadcn APIs, implemented for React Native):
+
+- `Button`, `ButtonText`, `ButtonIcon`: every button, icon buttons with `size='icon'`.
+- `Slider` (`value`, `min`, `max`, `step`, `detent`, `origin`, `liveValue`, `onValueChange`, `onValueCommit`) and `SliderValue` (`value`, `format`, a worklet like `formatPercent`).
+- `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`: sections inside a panel.
+- `ToggleGroup type='single'`, `ToggleGroupItem`, `ToggleGroupItemText`, `ToggleGroupItemIcon`: one-of-n choices.
+- `Switch`: on/off settings.
+- `Sheet` and its parts: the shell already wraps panels in one; use a modal `Sheet` only for a flow of its own.
+- `Dialog`, `AlertDialog`, `Input`, `Label`, `DropdownMenu`: confirmations and text entry (render them from a tool `host`).
+
+## Strings
+
+Every label lives in `src/i18n/en.ts` and `src/i18n/es.ts` (typed by `Strings`, so a missing Spanish key fails the typecheck). Add a section for your feature (`speed: { … }`) next to the closest existing one rather than at the end of the file, and reuse `common` (`delete`, `done`, `back`) and existing keys before adding new ones. Tool labels are one short word where possible: they sit under a 22 dp icon in a 64 dp cell.
