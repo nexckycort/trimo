@@ -1,6 +1,9 @@
 name: Mobile release
 
-# The mobile/vM.N.O tags are the only record of the version: builds bump N, OTAs bump O.
+# Every merge ships: an OTA when a Play build already has the native fingerprint, a Play build otherwise.
+# The build runs on this runner with `eas build --local`, so no job sits waiting on the EAS queue.
+# mobile/vM.N.O tags number releases (builds bump N, OTAs bump O); mobile-android-build/<fingerprint>
+# tags record which native fingerprints reached Play.
 on:
   push:
     branches: [main]
@@ -11,14 +14,10 @@ on:
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - .github/workflows/mobile-release.yml
-      - .github/workflows/mobile-build.yml
-  workflow_run:
-    workflows: [Mobile build]
-    types: [completed]
   workflow_dispatch:
     inputs:
       mode:
-        description: 'auto: OTA or build by fingerprint (also retries a failed run) · build: force a Play build · update: force an OTA'
+        description: 'auto: OTA or build by fingerprint · build: force a Play build · update: force an OTA'
         required: true
         type: choice
         default: auto
@@ -27,20 +26,23 @@ on:
 permissions:
   contents: read
 
-# Serialized so releases take their numbers in merge order; a burst of merges collapses into one run.
-concurrency:
-  group: mobile-release
-  cancel-in-progress: false
-
 jobs:
-  release:
+  decide:
     name: Release (${{ inputs.mode || 'auto' }})
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    # OTAs publish in merge order; a burst of merges collapses into one run of the newest.
+    concurrency:
+      group: mobile-release
+      cancel-in-progress: false
+    # Installs dependencies, so it gets no token that can write: the tagging jobs below do.
     permissions:
-      actions: write
-      contents: write
+      contents: read
+    outputs:
+      kind: ${{ steps.decide.outputs.kind }}
+      fingerprint: ${{ steps.decide.outputs.fingerprint }}
+      update: ${{ steps.version.outputs.update }}
     defaults:
       run:
         shell: bash
@@ -60,7 +62,6 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
           packager: bun
 
-      # Tags give the next version, and eas-cli archives the project with a local clone.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -83,23 +84,19 @@ jobs:
           [ -n "$major" ] || { echo "::error::Could not read the major version from app.config.ts"; exit 1; }
           last=$(git tag --list "mobile/v$major.*" --sort=-v:refname | head -n 1)
           if [ -z "$last" ]; then
-            echo "build=$major.0.0" >> "$GITHUB_OUTPUT"
-            echo "Last release: none for major $major, the first build is $major.0.0" >> "$GITHUB_STEP_SUMMARY"
+            echo "Last release: none for major $major" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           IFS=. read -r _ native ota <<< "${last#mobile/v}"
           {
             echo "tag=$last"
             echo "update=$major.$native.$((ota + 1))"
-            echo "build=$major.$((native + 1)).0"
           } >> "$GITHUB_OUTPUT"
           echo "Last release: $last" >> "$GITHUB_STEP_SUMMARY"
 
       - id: decide
         name: Decide OTA or build
         env:
-          GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
           MODE: ${{ inputs.mode || 'auto' }}
           LAST_TAG: ${{ steps.version.outputs.tag }}
         run: |
@@ -108,19 +105,6 @@ jobs:
             echo "- $1: $2" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           }
-          if [ "$GITHUB_EVENT_NAME" = workflow_run ] && [ -n "$LAST_TAG" ] && [ "$(git rev-list -n 1 "$LAST_TAG")" = "$GITHUB_SHA" ]; then
-            decide skip "$LAST_TAG already ships ${GITHUB_SHA:0:7}"
-          fi
-          active=$(gh run list --workflow mobile-build.yml --limit 20 --json status --jq 'map(select(.status != "completed")) | length')
-          if [ "$active" -gt 0 ]; then
-            decide skip "a Play build is running; when it ends, it re-runs this workflow"
-          fi
-          if [ -z "$LAST_TAG" ]; then
-            decide build "no release yet"
-          fi
-          if [ "$MODE" != auto ]; then
-            decide "$MODE" "forced by workflow_dispatch"
-          fi
           # --environment prints the loaded variables before the JSON.
           eas fingerprint:generate --platform android --environment production --json --non-interactive | sed -n '/^{/,$p' > "$RUNNER_TEMP/fingerprint.json"
           # A config that throws or a failed autolinking is dropped from the hash instead of failing it.
@@ -129,16 +113,23 @@ jobs:
           jq -e 'any(.sources[]; (.reasons // []) | index("expoAutolinkingAndroid"))' "$RUNNER_TEMP/fingerprint.json" > /dev/null \
             || { echo "::error::The fingerprint hashes no Expo native modules: autolinking failed"; exit 1; }
           hash=$(jq -r .hash "$RUNNER_TEMP/fingerprint.json")
+          echo "fingerprint=$hash" >> "$GITHUB_OUTPUT"
+          if [ "$MODE" != auto ]; then
+            decide "$MODE" "forced by workflow_dispatch"
+          fi
+          if [ -z "$LAST_TAG" ]; then
+            decide build "no release yet"
+          fi
+          if [ -n "$(git tag --list "mobile-android-build/$hash")" ]; then
+            decide update "fingerprint ${hash:0:12} reached Play"
+          fi
+          # Builds from before this workflow built on its runner are only on record in EAS.
           statuses=$(eas build:list --platform android --build-profile production --fingerprint-hash "$hash" --limit 50 --json --non-interactive | jq -r 'map(.status) | join(" ")')
           case " $statuses " in
-            *" FINISHED "*) decide update "a build has fingerprint ${hash:0:12}" ;;
-            *" NEW "* | *" IN_QUEUE "* | *" IN_PROGRESS "*) decide skip "the build for fingerprint ${hash:0:12} is still running" ;;
-            *" ERRORED "* | *" CANCELED "*)
-              echo "::error::The build for fingerprint ${hash:0:12} failed. Retry it with: gh workflow run mobile-release.yml --ref main -f mode=build"
-              exit 1
-              ;;
-            *) decide build "no build has fingerprint ${hash:0:12}" ;;
+            *" FINISHED "*) decide update "an EAS build has fingerprint ${hash:0:12}" ;;
+            *" NEW "* | *" IN_QUEUE "* | *" IN_PROGRESS "*) decide skip "an EAS build for fingerprint ${hash:0:12} is still running" ;;
           esac
+          decide build "no Play build has fingerprint ${hash:0:12}"
 
       - name: Publish the OTA update
         if: steps.decide.outputs.kind == 'update'
@@ -146,47 +137,187 @@ jobs:
           MOBILE_VERSION: ${{ steps.version.outputs.update }}
         run: eas update --channel production --environment production --platform android --message "mobile/v$MOBILE_VERSION" --non-interactive
 
-      - name: Tag the OTA update
-        if: steps.decide.outputs.kind == 'update'
-        uses: actions/github-script@v8
+  record-update:
+    name: Record the OTA
+    needs: decide
+    if: needs.decide.outputs.kind == 'update'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/github-script@v8
         env:
-          TAG: mobile/v${{ steps.version.outputs.update }}
+          TAG: mobile/v${{ needs.decide.outputs.update }}
         with:
           script: |
             await github.rest.git.createRef({ ...context.repo, ref: `refs/tags/${process.env.TAG}`, sha: context.sha })
             await core.summary.addRaw(`- ${process.env.TAG} published as an OTA\n`).write()
 
-      # Tagged now, while the commit is main's tip: once main moves on, GitHub wants workflows=write
-      # (which GITHUB_TOKEN can't have) to tag a commit whose workflow files differ from main's.
-      # Before the EAS build, so a failed tag starts nothing; a build that later fails leaves its version unused.
-      - name: Tag the build
-        if: steps.decide.outputs.kind == 'build'
-        uses: actions/github-script@v8
-        env:
-          TAG: mobile/v${{ steps.version.outputs.build }}
+  build:
+    name: Play build
+    needs: decide
+    if: needs.decide.outputs.kind == 'build'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Its own group, so OTAs never wait on a build. A run queued behind a build of the same
+    # fingerprint finds its record tag and stops.
+    concurrency:
+      group: mobile-android-build
+      cancel-in-progress: false
+    # Runs dependency and build scripts, so it gets no token that can write.
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.build }}
+      submitted: ${{ steps.submit.outcome == 'success' }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/mobile
+    env:
+      FINGERPRINT: ${{ needs.decide.outputs.fingerprint }}
+      FORCE: ${{ github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v7
         with:
-          script: |
-            await github.rest.git.createRef({ ...context.repo, ref: `refs/tags/${process.env.TAG}`, sha: context.sha })
-            await core.summary.addRaw(`- ${process.env.TAG} tagged\n`).write()
+          fetch-depth: 0
+          persist-credentials: false
 
-      # EAS builders see only the profile's env, so the version travels in eas.json.
-      - id: build
-        name: Start the Play build
-        if: steps.decide.outputs.kind == 'build'
+      - id: record
+        name: Check the build record
+        run: |
+          if [ "$FORCE" != true ] && [ -n "$(git ls-remote --tags origin "refs/tags/mobile-android-build/$FINGERPRINT")" ]; then
+            echo "built=true" >> "$GITHUB_OUTPUT"
+            echo "- fingerprint ${FINGERPRINT:0:12} was built by an earlier run" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Numbered here, once this build holds the group, so builds queued together don't share a version.
+      - id: version
+        name: Number the build
+        if: steps.record.outputs.built != 'true'
+        run: |
+          git fetch --quiet --tags --force origin
+          major=$(sed -nE "s/^  version: '([0-9]+)\.[0-9]+\.[0-9]+',$/\1/p" app.config.ts)
+          last=$(git tag --list "mobile/v$major.*" --sort=-v:refname | head -n 1)
+          if [ -z "$last" ]; then
+            echo "build=$major.0.0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          IFS=. read -r _ native _ <<< "${last#mobile/v}"
+          echo "build=$major.$((native + 1)).0" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v6
+        if: steps.record.outputs.built != 'true'
+        with:
+          node-version: 24
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.record.outputs.built != 'true'
+
+      - name: Setup EAS
+        if: steps.record.outputs.built != 'true'
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: 27.5.0
+          token: ${{ secrets.EXPO_TOKEN }}
+          packager: bun
+
+      - uses: pnpm/setup@v3
+        if: steps.record.outputs.built != 'true'
+        with:
+          cache: true
+          install: false
+
+      - name: Install dependencies
+        if: steps.record.outputs.built != 'true'
+        working-directory: .
+        run: pnpm install --frozen-lockfile --filter '@trimo/mobile...'
+
+      - uses: actions/setup-java@v5
+        if: steps.record.outputs.built != 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Gradle's caches and ccache's objects carry over between builds; a fixed working dir keeps ccache keys stable.
+      - name: Configure the build cache
+        if: steps.record.outputs.built != 'true'
+        run: |
+          cache="$RUNNER_TEMP/android-build-cache"
+          {
+            echo "CACHE_DIR=$cache"
+            echo "GRADLE_USER_HOME=$cache/gradle"
+            echo "CCACHE_DIR=$cache/ccache"
+            echo "CCACHE_MAXSIZE=3G"
+            echo "CCACHE_COMPILERCHECK=%compiler% -v"
+            echo "EAS_LOCAL_BUILD_WORKINGDIR=$RUNNER_TEMP/eas-build"
+            echo "CCACHE_BASEDIR=$RUNNER_TEMP/eas-build"
+            echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
+            echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+          } >> "$GITHUB_ENV"
+          sudo apt-get update -qq && sudo apt-get install -y -qq ccache
+
+      - uses: actions/cache@v4
+        if: steps.record.outputs.built != 'true'
+        with:
+          path: ${{ env.CACHE_DIR }}
+          key: mobile-android-build-${{ github.run_id }}
+          restore-keys: mobile-android-build-
+
+      - name: Build the AAB
+        if: steps.record.outputs.built != 'true'
         env:
           MOBILE_VERSION: ${{ steps.version.outputs.build }}
         run: |
+          mkdir -p "$GRADLE_USER_HOME" "$CCACHE_DIR"
+          printf 'org.gradle.caching=true\n' > "$GRADLE_USER_HOME/gradle.properties"
+          ccache --zero-stats
+          # eas build reads the version from the profile's env.
           jq --arg version "$MOBILE_VERSION" '.build.production.env += { MOBILE_VERSION: $version }' eas.json > "$RUNNER_TEMP/eas.json"
           mv "$RUNNER_TEMP/eas.json" eas.json
-          id=$(eas build --platform android --profile production --no-wait --json --non-interactive | jq -r '.[0].id')
-          echo "id=$id" >> "$GITHUB_OUTPUT"
-          echo "- building mobile/v$MOBILE_VERSION (EAS build $id)" >> "$GITHUB_STEP_SUMMARY"
+          eas build --local --platform android --profile production --output "$RUNNER_TEMP/trimo.aab" --non-interactive
+          ccache --show-stats | tee -a "$GITHUB_STEP_SUMMARY"
+          abis=$(unzip -Z1 "$RUNNER_TEMP/trimo.aab" | sed -n 's|^base/lib/\([^/]*\)/.*|\1|p' | sort -u | paste -sd, -)
+          echo "- mobile/v$MOBILE_VERSION built (\`$abis\`)" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Hand the build to Mobile build
-        if: steps.decide.outputs.kind == 'build'
+      # A --path submission doesn't keep the archive on EAS; this is the only downloadable copy.
+      - name: Keep the AAB
+        if: steps.record.outputs.built != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: trimo-${{ steps.version.outputs.build }}-aab
+          path: ${{ runner.temp }}/trimo.aab
+          retention-days: 14
+          if-no-files-found: error
+
+      - id: submit
+        name: Submit to the Play internal track
+        if: steps.record.outputs.built != 'true'
+        run: eas submit --platform android --profile production --path "$RUNNER_TEMP/trimo.aab" --non-interactive
+
+  # Only this job, which runs no dependency code, can write tags. They point at main's tip: GitHub wants
+  # workflows=write (which GITHUB_TOKEN can't have) to tag a commit whose workflow files differ from main's,
+  # and the fingerprint lives in the tag name. If they can't be written, the next merge builds again.
+  record:
+    name: Record the build
+    needs: [decide, build]
+    if: needs.build.outputs.submitted == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/github-script@v8
         env:
-          GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.build }}
-          BUILD_ID: ${{ steps.build.outputs.id }}
-        run: gh workflow run mobile-build.yml --ref main -f version="$VERSION" -f sha="$GITHUB_SHA" -f build-id="$BUILD_ID"
+          VERSION: ${{ needs.build.outputs.version }}
+          FINGERPRINT: ${{ needs.decide.outputs.fingerprint }}
+        with:
+          script: |
+            const { data: main } = await github.rest.repos.getBranch({ ...context.repo, branch: 'main' })
+            for (const tag of [`mobile/v${process.env.VERSION}`, `mobile-android-build/${process.env.FINGERPRINT}`]) {
+              const created = await github.rest.git
+                .createRef({ ...context.repo, ref: `refs/tags/${tag}`, sha: main.commit.sha })
+                .then(() => true, (error) => { if (error.status === 422) return false; throw error })
+              await core.summary.addRaw(`- ${tag} ${created ? 'recorded' : 'already existed'}\n`).write()
+            }
