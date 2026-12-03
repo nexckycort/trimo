@@ -16,6 +16,11 @@ const SHEET = {
   contentStyle: { backgroundColor: Colors.background },
 } as const
 
+const CAMERA = {
+  gestureEnabled: false,
+  animation: 'slide_from_bottom',
+} as const
+
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -29,6 +34,7 @@ export default function RootLayout() {
               options={{ gestureEnabled: false, animation: 'fade' }}
             />
             <Stack.Screen name='editor/export' options={SHEET} />
+            <Stack.Screen name='record' options={CAMERA} />
             <Stack.Screen name='about' options={SHEET} />
           </Stack>
         </PortalProvider>
