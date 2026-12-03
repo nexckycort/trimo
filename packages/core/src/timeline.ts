@@ -133,6 +133,13 @@ export const moveClip = (
   }
 }
 
+export const pruneAssets = (project: Project): Project => {
+  const used = new Set(project.clips.map((clip) => clip.assetId))
+  const kept = Object.entries(project.assets).filter(([id]) => used.has(id))
+  if (kept.length === Object.keys(project.assets).length) return project
+  return { ...project, assets: Object.fromEntries(kept) }
+}
+
 const insertionIndex = (project: Project, atUs: number) => {
   const placed = layoutClips(project.clips)
   const hit = placed.findIndex(

@@ -9,6 +9,7 @@ import {
   MIN_CLIP_US,
   moveClip,
   projectDurationUs,
+  pruneAssets,
   splitClip,
   trimClip,
   trimRangeUs,
@@ -204,5 +205,35 @@ describe('clipAtTime', () => {
     )
 
     expect(clipAtTime(project, 2_000_000)?.id).toBe('clip-b')
+  })
+})
+
+describe('pruneAssets', () => {
+  test('drops assets no clip uses', () => {
+    const project = pruneAssets(
+      deleteClip(
+        projectWith(videoAsset('a', 1_000_000), videoAsset('b', 1_000_000)),
+        'clip-b'
+      )
+    )
+
+    expect(Object.keys(project.assets)).toEqual(['a'])
+  })
+
+  test('keeps an asset while any clip of it remains', () => {
+    const project = pruneAssets(
+      deleteClip(
+        splitClip(projectWith(videoAsset('a', 2_000_000)), 1_000_000, 'split'),
+        'clip-a'
+      )
+    )
+
+    expect(Object.keys(project.assets)).toEqual(['a'])
+  })
+
+  test('returns the same project when every asset is used', () => {
+    const project = projectWith(videoAsset('a', 1_000_000), imageAsset('b'))
+
+    expect(pruneAssets(project)).toBe(project)
   })
 })
