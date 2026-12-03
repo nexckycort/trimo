@@ -1,9 +1,15 @@
 import { formatTimecode } from '@trimo/core'
+import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { ProjectMenuContent } from './project-menu'
 import { useCover } from './use-cover'
 
 export const ProjectCard = memo(function ProjectCard({
@@ -16,7 +22,8 @@ export const ProjectCard = memo(function ProjectCard({
   coverTimeUs,
   width,
   onOpen,
-  onMenu,
+  onRename,
+  onDelete,
 }: {
   id: string
   name: string
@@ -27,52 +34,65 @@ export const ProjectCard = memo(function ProjectCard({
   coverTimeUs: number
   width: number
   onOpen: (id: string) => void
-  onMenu: (id: string, name: string) => void
+  onRename: (id: string, name: string) => void
+  onDelete: (id: string) => void
 }) {
-  const showMenu = () => onMenu(id, name)
+  const [menuOpen, setMenuOpen] = useState(false)
   return (
-    <Pressable
-      accessibilityRole='button'
-      accessibilityLabel={name}
-      accessibilityHint={strings.projects.openHint}
-      onPress={() => onOpen(id)}
-      onLongPress={showMenu}
-      style={({ pressed }) => [
-        styles.card,
-        { width },
-        pressed ? styles.pressed : null,
-      ]}
-    >
-      <View style={styles.cover}>
-        {coverUri ? (
-          <Cover uri={coverUri} timeUs={coverTimeUs} />
-        ) : (
-          <CoverPlaceholder />
-        )}
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{formatTimecode(durationUs)}</Text>
+    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+      <Pressable
+        accessibilityRole='button'
+        accessibilityLabel={name}
+        accessibilityHint={strings.projects.openHint}
+        onPress={() => onOpen(id)}
+        onLongPress={() => {
+          void Haptics.selectionAsync()
+          setMenuOpen(true)
+        }}
+        style={({ pressed }) => [
+          styles.card,
+          { width },
+          pressed ? styles.pressed : null,
+        ]}
+      >
+        <View style={styles.cover}>
+          {coverUri ? (
+            <Cover uri={coverUri} timeUs={coverTimeUs} />
+          ) : (
+            <CoverPlaceholder />
+          )}
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{formatTimecode(durationUs)}</Text>
+          </View>
+          <DropdownMenuTrigger
+            accessibilityLabel={strings.projects.moreOptions(name)}
+            hitSlop={Spacing.sm}
+            style={styles.more}
+          >
+            <SymbolView
+              name={{
+                ios: 'ellipsis',
+                android: 'more_horiz',
+                web: 'more_horiz',
+              }}
+              size={18}
+              tintColor={Colors.text}
+            />
+          </DropdownMenuTrigger>
         </View>
-        <Pressable
-          accessibilityRole='button'
-          accessibilityLabel={strings.projects.moreOptions(name)}
-          hitSlop={Spacing.sm}
-          onPress={showMenu}
-          style={styles.more}
-        >
-          <SymbolView
-            name={{ ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' }}
-            size={18}
-            tintColor={Colors.text}
-          />
-        </Pressable>
-      </View>
-      <Text numberOfLines={1} style={styles.title}>
-        {name}
-      </Text>
-      <Text numberOfLines={1} style={styles.meta}>
-        {`${strings.projects.clipCount(clipCount)} · ${updated}`}
-      </Text>
-    </Pressable>
+        <Text numberOfLines={1} style={styles.title}>
+          {name}
+        </Text>
+        <Text numberOfLines={1} style={styles.meta}>
+          {`${strings.projects.clipCount(clipCount)} · ${updated}`}
+        </Text>
+      </Pressable>
+      <ProjectMenuContent
+        name={name}
+        onRename={() => onRename(id, name)}
+        onDelete={() => onDelete(id)}
+      />
+    </DropdownMenu>
   )
 })
 

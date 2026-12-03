@@ -1,16 +1,43 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { StyleSheet, View } from 'react-native'
+import { Button, ButtonText } from '@/components/ui/button'
 import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native'
-import { Colors, Spacing } from '@/constants/theme'
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 
 export function RenameDialog({
+  open,
+  name,
+  onOpenChange,
+  onRename,
+}: {
+  open: boolean
+  name: string
+  onOpenChange: (open: boolean) => void
+  onRename: (name: string) => void
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <RenameForm
+          name={name}
+          onCancel={() => onOpenChange(false)}
+          onRename={onRename}
+        />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function RenameForm({
   name,
   onCancel,
   onRename,
@@ -20,100 +47,40 @@ export function RenameDialog({
   onRename: (name: string) => void
 }) {
   const [value, setValue] = useState(name)
+  const labelId = useId()
   const trimmed = value.trim()
   const submit = () => {
     if (trimmed) onRename(trimmed)
   }
   return (
-    <Modal
-      transparent
-      statusBarTranslucent
-      animationType='fade'
-      onRequestClose={onCancel}
-    >
-      <View style={styles.scrim}>
-        <View style={styles.dialog}>
-          <Text style={styles.title}>{strings.projects.renameTitle}</Text>
-          <TextInput
-            value={value}
-            onChangeText={setValue}
-            onSubmitEditing={submit}
-            autoFocus
-            selectTextOnFocus
-            returnKeyType='done'
-            cursorColor={Colors.primary}
-            selectionColor={Colors.primary}
-            style={styles.input}
-          />
-          <View style={styles.actions}>
-            <DialogButton label={strings.common.cancel} onPress={onCancel} />
-            <DialogButton
-              label={strings.common.save}
-              disabled={!trimmed}
-              onPress={submit}
-            />
-          </View>
-        </View>
+    <>
+      <DialogHeader>
+        <DialogTitle>{strings.projects.renameTitle}</DialogTitle>
+      </DialogHeader>
+      <View style={styles.field}>
+        <Label nativeID={labelId}>{strings.projects.nameLabel}</Label>
+        <Input
+          value={value}
+          onChangeText={setValue}
+          onSubmitEditing={submit}
+          submitBehavior='submit'
+          returnKeyType='done'
+          autoFocus
+          selectTextOnFocus
+          accessibilityLabel={strings.projects.nameLabel}
+          aria-labelledby={labelId}
+        />
       </View>
-    </Modal>
+      <DialogFooter>
+        <Button variant='ghost' onPress={onCancel}>
+          <ButtonText>{strings.common.cancel}</ButtonText>
+        </Button>
+        <Button disabled={!trimmed} onPress={submit}>
+          <ButtonText>{strings.common.save}</ButtonText>
+        </Button>
+      </DialogFooter>
+    </>
   )
 }
 
-function DialogButton({
-  label,
-  disabled = false,
-  onPress,
-}: {
-  label: string
-  disabled?: boolean
-  onPress: () => void
-}) {
-  return (
-    <Pressable
-      accessibilityRole='button'
-      disabled={disabled}
-      onPress={onPress}
-      android_ripple={RIPPLE}
-      style={styles.button}
-    >
-      <Text style={[styles.buttonText, disabled ? styles.disabled : null]}>
-        {label}
-      </Text>
-    </Pressable>
-  )
-}
-
-const RIPPLE = { color: Colors.border }
-
-const styles = StyleSheet.create({
-  scrim: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: Spacing.xl,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-  },
-  dialog: {
-    gap: Spacing.lg,
-    padding: Spacing.xl,
-    paddingBottom: Spacing.md,
-    borderRadius: 28,
-    backgroundColor: Colors.surfaceRaised,
-  },
-  title: { color: Colors.text, fontSize: 22 },
-  input: {
-    color: Colors.text,
-    fontSize: 16,
-    paddingVertical: Spacing.sm,
-    borderBottomWidth: 2,
-    borderBottomColor: Colors.primary,
-  },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end' },
-  button: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: 20,
-    overflow: 'hidden',
-  },
-  buttonText: { color: Colors.primary, fontSize: 14, fontWeight: '600' },
-  disabled: { opacity: 0.4 },
-})
+const styles = StyleSheet.create({ field: { gap: Spacing.sm } })
