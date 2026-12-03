@@ -20,14 +20,17 @@ export type EngineTimeline = {
   segments: EngineSegment[]
 }
 
-export const toEngineTimeline = (project: Project): EngineTimeline => {
+export const toEngineTimeline = (
+  project: Project,
+  previewUris: Readonly<Record<string, string>> = {}
+): EngineTimeline => {
   const segments = layoutClips(project.clips).flatMap((clip) => {
     const asset = project.assets[clip.assetId]
     if (!asset) return []
     return [
       {
         clipId: clip.id,
-        uri: asset.uri,
+        uri: previewUris[asset.id] ?? asset.uri,
         kind: asset.kind,
         startUs: clip.startUs,
         inUs: clip.inUs,
