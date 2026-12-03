@@ -35,6 +35,16 @@ export {
   trimRangeUs,
 } from './timeline.ts'
 export {
+  addAudioClip,
+  audioClipEndUs,
+  audioTrimRangeUs,
+  deleteAudioClip,
+  moveAudioClip,
+  setAudioClipVolume,
+  setClipVolume,
+  trimAudioClip,
+} from './audio.ts'
+export {
   commit,
   createHistory,
   type History,

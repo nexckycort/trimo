@@ -1,0 +1,200 @@
+import { describe, expect, test } from 'bun:test'
+import {
+  addAudioClip,
+  audioClipEndUs,
+  audioTrimRangeUs,
+  deleteAudioClip,
+  moveAudioClip,
+  setAudioClipVolume,
+  setClipVolume,
+  trimAudioClip,
+} from './audio.ts'
+import { audioAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
+import { insertClips, MIN_CLIP_US, pruneAssets } from './timeline.ts'
+
+const song = audioAsset('song', 10_000_000)
+
+const withSong = (atUs = 1_000_000) =>
+  addAudioClip(projectWith(videoAsset('a', 5_000_000)), song, 'music', atUs)
+
+const music = (project: ReturnType<typeof withSong>) => {
+  const clip = project.audioClips.at(0)
+  if (!clip) throw new Error('The project has no audio clip')
+  return clip
+}
+
+describe('addAudioClip', () => {
+  test('places the whole track at the given time at full volume', () => {
+    const project = withSong(1_500_000)
+
+    expect(project.assets.song).toBe(song)
+    expect(project.audioClips).toEqual([
+      {
+        id: 'music',
+        assetId: 'song',
+        startUs: 1_500_000,
+        inUs: 0,
+        outUs: 10_000_000,
+        volume: 1,
+      },
+    ])
+  })
+
+  test('lets audio clips overlap', () => {
+    const project = addAudioClip(withSong(0), song, 'voice', 500_000)
+
+    expect(project.audioClips.map((clip) => clip.id)).toEqual([
+      'music',
+      'voice',
+    ])
+  })
+
+  test('ignores assets that are not audio', () => {
+    const project = projectWith(videoAsset('a', 5_000_000))
+
+    expect(addAudioClip(project, videoAsset('b', 1_000_000), 'x', 0)).toBe(
+      project
+    )
+  })
+
+  test('ignores tracks shorter than a clip', () => {
+    const project = projectWith(videoAsset('a', 5_000_000))
+
+    expect(
+      addAudioClip(project, audioAsset('blip', MIN_CLIP_US - 1), 'x', 0)
+    ).toBe(project)
+  })
+})
+
+describe('moveAudioClip', () => {
+  test('changes where the clip starts', () => {
+    expect(music(moveAudioClip(withSong(), 'music', 2_000_000)).startUs).toBe(
+      2_000_000
+    )
+  })
+
+  test('never moves before the start of the timeline', () => {
+    expect(music(moveAudioClip(withSong(), 'music', -3_000_000)).startUs).toBe(
+      0
+    )
+  })
+
+  test('returns the same project when nothing moves', () => {
+    const project = withSong(1_000_000)
+
+    expect(moveAudioClip(project, 'music', 1_000_000)).toBe(project)
+    expect(moveAudioClip(project, 'missing', 0)).toBe(project)
+  })
+})
+
+describe('trimAudioClip', () => {
+  test('trimming the start moves the start and the source in point together', () => {
+    const clip = music(trimAudioClip(withSong(), 'music', 'start', 2_000_000))
+
+    expect([clip.startUs, clip.inUs, clip.outUs]).toEqual([
+      3_000_000, 2_000_000, 10_000_000,
+    ])
+    expect(audioClipEndUs(clip)).toBe(11_000_000)
+  })
+
+  test('the start can not go before the source or the timeline start', () => {
+    const trimmed = trimAudioClip(withSong(), 'music', 'start', 3_000_000)
+    const bySource = music(trimAudioClip(trimmed, 'music', 'start', -9_000_000))
+    const early = moveAudioClip(trimmed, 'music', 1_000_000)
+    const byTimeline = music(trimAudioClip(early, 'music', 'start', -9_000_000))
+
+    expect([bySource.startUs, bySource.inUs]).toEqual([1_000_000, 0])
+    expect([byTimeline.startUs, byTimeline.inUs]).toEqual([0, 2_000_000])
+  })
+
+  test('the end can not pass the end of the source', () => {
+    const shortened = trimAudioClip(withSong(), 'music', 'end', -4_000_000)
+    const clip = music(trimAudioClip(shortened, 'music', 'end', 9_000_000))
+
+    expect(music(shortened).outUs).toBe(6_000_000)
+    expect(clip.outUs).toBe(10_000_000)
+  })
+
+  test('a clip keeps a minimum length', () => {
+    const fromEnd = music(
+      trimAudioClip(withSong(), 'music', 'end', -20_000_000)
+    )
+    const fromStart = music(
+      trimAudioClip(withSong(), 'music', 'start', 20_000_000)
+    )
+
+    expect(fromEnd.outUs - fromEnd.inUs).toBe(MIN_CLIP_US)
+    expect(fromStart.outUs - fromStart.inUs).toBe(MIN_CLIP_US)
+  })
+
+  test('returns the same project when the trim is clamped to nothing', () => {
+    const project = withSong()
+
+    expect(trimAudioClip(project, 'music', 'end', 1_000_000)).toBe(project)
+    expect(trimAudioClip(project, 'missing', 'end', -1_000_000)).toBe(project)
+  })
+
+  test('the trim range reports the limits of each edge', () => {
+    const clip = music(withSong(1_000_000))
+
+    expect(audioTrimRangeUs(clip, song, 'start')).toEqual({
+      minUs: -0,
+      maxUs: 10_000_000 - MIN_CLIP_US,
+    })
+    expect(audioTrimRangeUs(clip, song, 'end')).toEqual({
+      minUs: MIN_CLIP_US - 10_000_000,
+      maxUs: 0,
+    })
+  })
+})
+
+describe('volumes', () => {
+  test('an audio clip volume is clamped between silence and full', () => {
+    expect(music(setAudioClipVolume(withSong(), 'music', 0.4)).volume).toBe(0.4)
+    expect(music(setAudioClipVolume(withSong(), 'music', 3)).volume).toBe(1)
+    expect(music(setAudioClipVolume(withSong(), 'music', -1)).volume).toBe(0)
+  })
+
+  test('muting a main clip sets its volume to zero', () => {
+    const project = setClipVolume(withSong(), 'clip-a', 0)
+
+    expect(project.clips[0]?.volume).toBe(0)
+  })
+
+  test('an unchanged volume returns the same project', () => {
+    const project = withSong()
+
+    expect(setAudioClipVolume(project, 'music', 1)).toBe(project)
+    expect(setClipVolume(project, 'clip-a', 1)).toBe(project)
+    expect(setClipVolume(project, 'missing', 0)).toBe(project)
+  })
+})
+
+describe('deleteAudioClip', () => {
+  test('removes the clip and lets its asset be pruned', () => {
+    const project = pruneAssets(deleteAudioClip(withSong(), 'music'))
+
+    expect(project.audioClips).toEqual([])
+    expect(project.assets.song).toBeUndefined()
+  })
+
+  test('returns the same project for an unknown clip', () => {
+    const project = withSong()
+
+    expect(deleteAudioClip(project, 'missing')).toBe(project)
+  })
+})
+
+describe('audio assets and the main track', () => {
+  test('audio is never inserted into the magnetic main track', () => {
+    const project = projectWith(videoAsset('a', 5_000_000))
+
+    expect(insertClips(project, [{ clipId: 'x', asset: song }], 0)).toBe(
+      project
+    )
+  })
+
+  test('pruning keeps the assets audio clips use', () => {
+    expect(pruneAssets(withSong()).assets.song).toBe(song)
+  })
+})
