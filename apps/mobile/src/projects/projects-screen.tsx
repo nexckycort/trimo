@@ -12,7 +12,6 @@ import {
   FlatList,
   Platform,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native'
@@ -27,6 +26,7 @@ import {
   saveProject,
 } from '@/lib/project-storage'
 import { EmptyState } from './empty-state'
+import { HomeHeader } from './home-header'
 import { NewProjectButton } from './new-project-button'
 import { ProjectCard } from './project-card'
 import { confirmDelete, promptRename, showProjectMenu } from './project-menu'
@@ -107,14 +107,19 @@ export function ProjectsScreen() {
   return (
     <SafeAreaView edges={EDGES} style={styles.screen}>
       {projects.length === 0 ? (
-        <EmptyState onCreate={newProject} />
+        <>
+          <View style={styles.emptyHeader}>
+            <HomeHeader />
+          </View>
+          <EmptyState onCreate={newProject} />
+        </>
       ) : (
         <>
           <FlatList
             data={projects}
             numColumns={2}
             keyExtractor={projectKey}
-            ListHeaderComponent={<Text style={styles.heading}>Trimo</Text>}
+            ListHeaderComponent={<HomeHeader />}
             columnWrapperStyle={styles.row}
             contentContainerStyle={[
               styles.list,
@@ -162,13 +167,7 @@ const FAB_CLEARANCE = 96
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
-  heading: {
-    color: Colors.text,
-    fontSize: 32,
-    fontWeight: '700',
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.sm,
-  },
+  emptyHeader: { paddingHorizontal: Spacing.lg },
   list: { paddingHorizontal: Spacing.lg, gap: Spacing.xl },
   row: { gap: GAP },
   fab: { position: 'absolute', right: Spacing.lg, pointerEvents: 'box-none' },
