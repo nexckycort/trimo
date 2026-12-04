@@ -16,6 +16,7 @@ import { textTools } from '../text/tools'
 import { timingTools } from '../timing/tools'
 import { transitionTools } from '../transitions/tools'
 import { voiceOverTools } from '../voice-over/tools'
+import { wordTools } from '../words/tools'
 import type { Tool, ToolScope } from './types'
 
 export const TOOLS: readonly Tool[] = [
@@ -37,6 +38,7 @@ export const TOOLS: readonly Tool[] = [
   ...timingTools,
   ...transitionTools,
   ...voiceOverTools,
+  ...wordTools,
 ].sort((a, b) => a.order - b.order)
 
 export const toolsIn = (scope: ToolScope) =>

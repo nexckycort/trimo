@@ -57,12 +57,12 @@ Leave gaps so others can slot in. Delete is `1000`, except on a clip, where it s
 | `root` | Edit 100, Audio 200, Text 300, Overlay 400, Filters 500, Canvas 600, Social preview 650, Record 850, Add 900 |
 | `clip` | Split 100, Delete 110, Animation 140, Speed 150, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Volume 300, Fade 310, Extract audio 320, Filters 400, Adjust 410, Transform 500, Crop 510, Curve 520 |
 | `audio` | Volume 100, Fade 310, Delete 1000 |
-| `text` | Templates 50, Edit 100, Font 150, Style 200, Animation 250, Curve 260, Delete 1000 |
+| `text` | Templates 50, Edit 100, Font 150, Words 160, Style 200, Animation 250, Curve 260, Delete 1000 |
 | `transition` | Transition 100 |
 | `filter` | Filter 100, Delete 1000 |
 | `overlay` | Opacity 100, Volume 200, Back 300, Forward 310, Adjust 410, Cutout 415, Chroma key 420, Mask 430, Blend 440, Curve 450, Delete 1000 |
 | `menu:audio` | Music 100, Record voice 200, Beats 300 |
-| `menu:text` | Add text 100, Captions 200, Stickers 300, Emoji 310 |
+| `menu:text` | Add text 100, Captions 200, Caption lines 210, Stickers 300, Emoji 310 |
 | `menu:filters` | Add filter 100, Clip filter 200 |
 
 Suggested: clip timing 150–290 (speed, reverse, freeze, duplicate, replace), look 410–490 (adjust, chroma key, mask, blend), audio extras 310–390 (fades, extract audio), captions in `menu:text` 200, voice-over in `menu:audio` 200, canvas/transform at `root` 600, camera at `root` 850.

@@ -1,4 +1,5 @@
 import {
+  CAPTION_LAYOUT_IDS,
   CAPTION_STYLE_IDS,
   type CaptionStyle,
   captionStyleOf,
@@ -28,6 +29,7 @@ import {
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useTool, useToolState } from '../tools/tool-context'
+import { CAPTION_LINES_TOOL } from './caption-lines-panel'
 import { type LocaleOption, localeLabel } from './caption-locales'
 import {
   cancelCaptions,
@@ -46,8 +48,10 @@ export function CaptionsPanel() {
     <View style={styles.panel}>
       <View style={styles.row}>
         <LanguageMenu />
+        <EditLinesButton />
         <RemoveCaptionsButton />
       </View>
+      <LayoutPicker />
       <StylePicker />
       <GenerateRow />
     </View>
@@ -131,6 +135,55 @@ function RemoveCaptionsButton() {
     >
       <ButtonIcon name={TRASH} />
     </Button>
+  )
+}
+
+function EditLinesButton() {
+  const { openPanel } = useTool()
+  const hasCaptions = useToolState((state) =>
+    state.project.texts.some(isCaption)
+  )
+  const running = useCaptions((state) => state.running)
+  if (!hasCaptions) return null
+  return (
+    <Button
+      variant='ghost'
+      size='icon'
+      accessibilityLabel={strings.captions.editLines}
+      disabled={running}
+      onPress={() => openPanel(CAPTION_LINES_TOOL)}
+    >
+      <ButtonIcon name={PENCIL} />
+    </Button>
+  )
+}
+
+function LayoutPicker() {
+  const layout = useCaptions((state) => state.layout)
+  const running = useCaptions((state) => state.running)
+  return (
+    <ToggleGroup
+      type='single'
+      value={layout}
+      disabled={running}
+      accessibilityLabel={strings.captions.layout}
+      onValueChange={(value) => {
+        const next = CAPTION_LAYOUT_IDS.find((id) => id === value)
+        if (next) useCaptions.setState({ layout: next })
+      }}
+    >
+      {CAPTION_LAYOUT_IDS.map((id) => (
+        <ToggleGroupItem
+          key={id}
+          value={id}
+          accessibilityLabel={strings.captions.layouts[id]}
+        >
+          <ToggleGroupItemText>
+            {strings.captions.layouts[id]}
+          </ToggleGroupItemText>
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   )
 }
 
@@ -237,6 +290,7 @@ const DOWNLOAD = {
   android: 'download',
   web: 'download',
 } as const
+const PENCIL = { ios: 'pencil', android: 'edit', web: 'edit' } as const
 const TRASH = { ios: 'trash', android: 'delete', web: 'delete' } as const
 const CAPTIONS = {
   ios: 'captions.bubble',

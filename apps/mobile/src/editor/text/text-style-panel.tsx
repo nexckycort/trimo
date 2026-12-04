@@ -13,14 +13,7 @@ import {
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useSelectedText, useTool } from '../tools/tool-context'
-
-const COLORS = [
-  { key: 'white', hex: '#ffffff' },
-  { key: 'black', hex: '#000000' },
-  { key: 'yellow', hex: '#ffd60a' },
-  { key: 'red', hex: '#ff453a' },
-  { key: 'blue', hex: '#0a84ff' },
-] as const
+import { swatches, TEXT_COLORS } from './text-colors'
 
 const SIZES = [
   { key: 'small', value: 0.045 },
@@ -81,7 +74,7 @@ export function TextStylePanel() {
         onChange={(color) => restyle(text.id, { color })}
       />
       <View style={styles.row}>
-        {COLORS.map((color) => (
+        {TEXT_COLORS.map((color) => (
           <Pressable
             key={color.key}
             accessibilityRole='radio'
@@ -226,14 +219,6 @@ const STROKE = {
   web: 'border_color',
 } as const
 const SHADOW = { ios: 'shadow', android: 'shadow', web: 'shadow' } as const
-
-const swatches = StyleSheet.create({
-  white: { backgroundColor: '#ffffff' },
-  black: { backgroundColor: '#000000' },
-  yellow: { backgroundColor: '#ffd60a' },
-  red: { backgroundColor: '#ff453a' },
-  blue: { backgroundColor: '#0a84ff' },
-})
 
 const styles = StyleSheet.create({
   panel: {
