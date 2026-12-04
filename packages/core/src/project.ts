@@ -261,6 +261,20 @@ export const AudioClip = Schema.Struct({
 }).check(ascendingRange)
 export type AudioClip = typeof AudioClip.Type
 
+export const FilterSegment = Schema.Struct({
+  id: Schema.String,
+  startUs: NonNegativeInt,
+  endUs: NonNegativeInt,
+  kind: FilterKind,
+  intensity: Unit,
+}).check(
+  Schema.makeFilter(
+    (filter: { startUs: number; endUs: number }) =>
+      filter.startUs < filter.endUs
+  )
+)
+export type FilterSegment = typeof FilterSegment.Type
+
 export const Overlay = Schema.Struct({
   id: Schema.String,
   assetId: Schema.String,
@@ -316,6 +330,7 @@ export const Project = Schema.Struct({
   audioClips: Schema.Array(AudioClip).check(uniqueIds),
   overlays: Schema.Array(Overlay).check(uniqueIds),
   markers: Schema.Array(Marker).check(uniqueIds),
+  filters: Schema.optionalKey(Schema.Array(FilterSegment).check(uniqueIds)),
   mainTrackMuted: Schema.optionalKey(Schema.Boolean),
   luts: Schema.optionalKey(Schema.Record(Schema.String, Lut).check(keyedById)),
 })

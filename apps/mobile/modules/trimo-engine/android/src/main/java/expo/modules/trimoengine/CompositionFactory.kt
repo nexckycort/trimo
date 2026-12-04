@@ -31,6 +31,7 @@ object CompositionFactory {
           FilterEffects.forSegment(segment) +
           LookEffects.forItem(segment.look) +
           FramingEffect(segment, timeline.background, renderWidth, renderHeight) +
+          (if (layered) emptyList() else FilterEffects.forTimeline(timeline.filters)) +
           TransitionEffect.forSegment(timeline.segments, index) +
           (if (layered) emptyList() else TextOverlays.forSegment(texts, segment)),
       )

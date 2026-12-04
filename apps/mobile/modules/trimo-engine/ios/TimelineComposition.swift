@@ -74,6 +74,7 @@ struct Timeline: Decodable, Equatable {
   let texts: [TimelineText]
   let audio: [TimelineAudio]
   let overlays: [TimelineOverlay]
+  let filters: [TimelineFilterSegment]
 
   static let schemaVersion = 4
 
@@ -122,6 +123,7 @@ struct BuiltTimeline {
   let audioMix: AVAudioMix?
   let texts: [TimelineText]
   let overlays: [OverlaySource]
+  let filters: [TimelineFilterSegment]
   let background: TimelineBackground
   let unreadable: [String]
 
@@ -139,6 +141,7 @@ struct BuiltTimeline {
 
     let textLayers = TextOverlays.render(texts, into: renderSize)
     let overlayLayers = overlays.map { $0.layer(in: renderSize) }
+    let filterLayers = filters.compactMap(FilterLayer.init)
     let videoLayers = placements.map { placement in
       VideoLayer(
         trackID: placement.trackID,
@@ -153,6 +156,7 @@ struct BuiltTimeline {
     let backdrop = Backdrop(background, canvas: renderSize)
     let boundaries: [CMTime] = [.zero, duration] + placements.flatMap { [$0.time, $0.end] }
       + overlays.flatMap { [$0.timeRange.start, $0.timeRange.end] }
+      + filterLayers.flatMap { [$0.timeRange.start, $0.timeRange.end] }
     let cuts = boundaries
       .filter { $0 >= CMTime.zero && $0 <= duration }
       .sorted { $0 < $1 }
@@ -180,7 +184,8 @@ struct BuiltTimeline {
         layer: (active.last ?? placements.lastIndex { $0.time <= start }).map { videoLayers[$0] },
         transition: transition,
         overlays: overlayLayers,
-        texts: textLayers
+        texts: textLayers,
+        filters: filterLayers
       )
     }
 
@@ -386,6 +391,7 @@ actor TimelineCompositionBuilder {
       audioMix: audioMix,
       texts: timeline.texts,
       overlays: builtOverlays.sources,
+      filters: timeline.filters,
       background: timeline.background,
       unreadable: unreadable.sorted()
     )

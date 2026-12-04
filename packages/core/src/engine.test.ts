@@ -24,6 +24,14 @@ const overlayLook = {
   cutout: null,
 }
 
+const filterSegment = (id: string, startUs: number, endUs: number) => ({
+  id,
+  startUs,
+  endUs,
+  kind: 'mono' as const,
+  intensity: 1,
+})
+
 describe('toEngineTimeline', () => {
   test('flattens clips into positioned segments', () => {
     const timeline = toEngineTimeline(
@@ -104,6 +112,24 @@ describe('toEngineTimeline', () => {
       ['inside', 1_000_000],
       ['overflowing', 2_000_000],
     ])
+  })
+
+  test('filter segments are cut at the end of the video and skip zero intensity', () => {
+    const project = {
+      ...projectWith(videoAsset('a', 2_000_000)),
+      filters: [
+        filterSegment('inside', 0, 1_000_000),
+        filterSegment('overflowing', 1_500_000, 4_000_000),
+        filterSegment('after', 2_500_000, 3_000_000),
+        { ...filterSegment('off', 0, 1_000_000), intensity: 0 },
+      ],
+    }
+
+    expect(toEngineTimeline(project).filters).toEqual([
+      filterSegment('inside', 0, 1_000_000),
+      filterSegment('overflowing', 1_500_000, 2_000_000),
+    ])
+    expect(toEngineTimeline(projectWith()).filters).toEqual([])
   })
 
   test('a muted main track silences its segments but not the other lanes', () => {
