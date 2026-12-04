@@ -9,6 +9,7 @@ import { framingTools } from '../framing/tools'
 import { lookTools } from '../look/tools'
 import { overlayTools } from '../overlay/tools'
 import { recordTools } from '../record/tools'
+import { socialTools } from '../social/tools'
 import { stickerTools } from '../stickers/tools'
 import { textTools } from '../text/tools'
 import { timingTools } from '../timing/tools'
@@ -28,6 +29,7 @@ export const TOOLS: readonly Tool[] = [
   ...lookTools,
   ...overlayTools,
   ...recordTools,
+  ...socialTools,
   ...stickerTools,
   ...textTools,
   ...timingTools,
