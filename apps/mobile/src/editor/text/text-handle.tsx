@@ -334,5 +334,5 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: '#ffffff',
   },
-  sizer: { color: 'transparent' },
+  sizer: { opacity: 0 },
 })
