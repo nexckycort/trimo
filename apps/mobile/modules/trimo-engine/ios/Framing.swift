@@ -63,13 +63,11 @@ struct ClipFraming {
 
 enum Backdrop {
   case color(CIImage)
-  case blur(sigma: Double)
-
-  static let blurLongSide: CGFloat = 180
+  case blur(BackdropBlur)
 
   init(_ background: TimelineBackground, canvas: CGSize) {
     if background.kind == "blur" {
-      self = .blur(sigma: 1.5 + 4.5 * min(max(background.amount ?? 0.5, 0), 1))
+      self = .blur(BackdropBlur(sigma: 1.5 + 4.5 * min(max(background.amount ?? 0.5, 0), 1)))
       return
     }
     let value = UInt32((background.color ?? "#000000").dropFirst(), radix: 16) ?? 0
@@ -85,22 +83,41 @@ enum Backdrop {
     switch self {
     case let .color(image):
       return image
-    case let .blur(sigma):
-      let extent = frame.extent
-      guard extent.width > 0, extent.height > 0 else { return fallback }
-      let down = min(1, Self.blurLongSide / max(extent.width, extent.height))
-      let small = frame.applyingFilter("CILanczosScaleTransform", parameters: [
-        kCIInputScaleKey: down,
-        kCIInputAspectRatioKey: 1,
-      ])
-      let fill = max(canvas.width / small.extent.width, canvas.height / small.extent.height)
-      return small.clampedToExtent()
-        .applyingGaussianBlur(sigma: sigma)
-        .transformed(by: CGAffineTransform(translationX: -small.extent.midX, y: -small.extent.midY)
-          .concatenating(CGAffineTransform(scaleX: fill, y: fill))
-          .concatenating(CGAffineTransform(translationX: canvas.midX, y: canvas.midY)))
-        .cropped(to: canvas)
+    case let .blur(blur):
+      return blur.image(behind: frame, canvas: canvas, fallback: fallback)
     }
+  }
+}
+
+final class BackdropBlur {
+  private static let longSide: CGFloat = 180
+
+  private let downscale = CIFilter.lanczosScaleTransform()
+  private let blur = CIFilter.gaussianBlur()
+
+  init(sigma: Double) {
+    downscale.aspectRatio = 1
+    blur.radius = Float(sigma)
+  }
+
+  func image(behind frame: CIImage, canvas: CGRect, fallback: CIImage) -> CIImage {
+    let extent = frame.extent
+    guard extent.width > 0, extent.height > 0 else { return fallback }
+    downscale.inputImage = frame
+    downscale.scale = Float(min(1, Self.longSide / max(extent.width, extent.height)))
+    defer {
+      downscale.inputImage = nil
+      blur.inputImage = nil
+    }
+    guard let small = downscale.outputImage else { return fallback }
+    blur.inputImage = small.clampedToExtent()
+    guard let blurred = blur.outputImage else { return fallback }
+    let fill = max(canvas.width / small.extent.width, canvas.height / small.extent.height)
+    return blurred
+      .transformed(by: CGAffineTransform(translationX: -small.extent.midX, y: -small.extent.midY)
+        .concatenating(CGAffineTransform(scaleX: fill, y: fill))
+        .concatenating(CGAffineTransform(translationX: canvas.midX, y: canvas.midY)))
+      .cropped(to: canvas)
   }
 }
 

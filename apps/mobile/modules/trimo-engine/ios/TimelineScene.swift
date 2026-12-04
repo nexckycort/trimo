@@ -1,0 +1,215 @@
+import AVFoundation
+import CoreImage
+
+struct FramePlan: Equatable {
+  let timeRange: CMTimeRange
+  let layer: Int?
+  let transition: TransitionSlots?
+  let overlays: [Int]
+  let trackIDs: [CMPersistentTrackID]
+}
+
+struct TransitionSlots: Equatable {
+  let outgoing: Int
+  let incoming: Int
+  let window: CMTimeRange
+}
+
+final class TimelineScene {
+  private let videoLayers: [VideoLayer]
+  private let transitions: [Int: TransitionLayer]
+  private let overlays: [OverlayLayer]
+  private let texts: [TextLayer]
+  private let filters: [FilterLayer]
+  private let backdrop: Backdrop
+  private let background: CIImage
+  private let black: CIImage
+
+  init(_ built: BuiltTimeline, canvas: CGSize) {
+    let extent = CGRect(origin: .zero, size: canvas)
+    let videoLayers = built.placements.map { placement in
+      let (upright, size) = uprightTransform(naturalSize: placement.naturalSize, preferredTransform: placement.preferredTransform)
+      return VideoLayer(
+        trackID: placement.trackID,
+        upright: upright,
+        size: size,
+        filter: ClipFilter(placement.filter),
+        framing: placement.framing,
+        still: placement.still,
+        look: placement.look.filter(in: extent)
+      )
+    }
+    self.videoLayers = videoLayers
+    transitions = built.plan.compactMap(\.transition).reduce(into: [Int: TransitionLayer]()) { layers, slots in
+      guard layers[slots.outgoing] == nil, let leading = built.placements[slots.outgoing].transition else { return }
+      layers[slots.outgoing] = TransitionLayer(
+        outgoing: videoLayers[slots.outgoing],
+        incoming: videoLayers[slots.incoming],
+        kind: leading.kind,
+        window: slots.window
+      )
+    }
+    overlays = built.overlays.map { $0.layer(in: canvas) }
+    texts = TextOverlays.render(built.texts, into: canvas)
+    filters = built.filters.compactMap(FilterLayer.init)
+    let backdrop = Backdrop(built.background, canvas: canvas)
+    self.backdrop = backdrop
+    black = CIImage.black.cropped(to: extent)
+    if case let .color(image) = backdrop {
+      background = image
+    } else {
+      background = black
+    }
+  }
+
+  func frame(_ plan: FramePlan, at time: CMTime, source: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage {
+    let video = plan.transition.flatMap { slots in
+      transitions[slots.outgoing].map { transition in
+        transition.blend(
+          from: clip(transition.outgoing, at: time, source: source),
+          to: clip(transition.incoming, at: time, source: source),
+          at: time,
+          canvas: background.extent,
+          black: black
+        )
+      }
+    } ?? plan.layer.flatMap {
+      videoLayers[$0].image(at: time, canvas: background.extent, backdrop: backdrop, fallback: background, source: source)
+    }
+    let layered = plan.overlays.reduce(video ?? background) { image, index in
+      let overlay = overlays[index]
+      guard overlay.timeRange.containsTime(time), let top = overlay.image(at: time, source: source) else { return image }
+      return overlay.composite(top, over: image)
+    }
+    let graded = filters.reduce(layered) { image, layer in
+      layer.timeRange.containsTime(time) ? layer.filter.apply(to: image) : image
+    }
+    let frame = texts.reduce(graded) { image, text in
+      text.timeRange.containsTime(time) ? text.image(at: time).composited(over: image) : image
+    }
+    return frame.cropped(to: background.extent)
+  }
+
+  private func clip(_ layer: VideoLayer, at time: CMTime, source: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage {
+    let image = layer.image(at: time, canvas: background.extent, backdrop: backdrop, fallback: background, source: source)
+    return (image ?? background).cropped(to: background.extent)
+  }
+}
+
+// The lock also serialises the scene's reused CIFilters when an old and a new compositor overlap.
+final class SceneStore: @unchecked Sendable {
+  let canvas: CGSize
+  private let lock = NSLock()
+  private var scene: TimelineScene
+
+  init(canvas: CGSize, scene: TimelineScene) {
+    self.canvas = canvas
+    self.scene = scene
+  }
+
+  func replace(with next: TimelineScene) {
+    lock.withLock { scene = next }
+  }
+
+  func render(_ plan: FramePlan, at time: CMTime, source: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage {
+    lock.withLock { scene.frame(plan, at: time, source: source) }
+  }
+}
+
+extension AVVideoComposition {
+  var sceneStore: SceneStore? { (instructions.first as? FrameInstruction)?.store }
+}
+
+extension BuiltTimeline {
+  func videoComposition(renderSize: CGSize) -> AVVideoComposition? {
+    guard !plan.isEmpty else { return nil }
+    let store = SceneStore(canvas: renderSize, scene: TimelineScene(self, canvas: renderSize))
+    let videoComposition = AVMutableVideoComposition()
+    videoComposition.customVideoCompositorClass = TimelineCompositor.self
+    videoComposition.renderSize = renderSize
+    videoComposition.frameDuration = frameDuration
+    videoComposition.colorPrimaries = AVVideoColorPrimaries_ITU_R_709_2
+    videoComposition.colorTransferFunction = AVVideoTransferFunction_ITU_R_709_2
+    videoComposition.colorYCbCrMatrix = AVVideoYCbCrMatrix_ITU_R_709_2
+    videoComposition.instructions = plan.map { FrameInstruction(plan: $0, store: store) }
+    return videoComposition
+  }
+
+  func hasSameStructure(as other: BuiltTimeline) -> Bool {
+    layout == other.layout && plan == other.plan && canvasSize == other.canvasSize
+      && frameDuration == other.frameDuration && hasVideo == other.hasVideo
+  }
+
+  static func framePlan(
+    placements: [VideoPlacement],
+    overlays: [OverlaySource],
+    duration: CMTime,
+    hasVideo: Bool
+  ) -> [FramePlan] {
+    guard hasVideo, duration > .zero else { return [] }
+    let boundaries: [CMTime] = [.zero, duration] + placements.flatMap { [$0.time, $0.end] }
+      + overlays.flatMap { [$0.timeRange.start, $0.timeRange.end] }
+    let cuts = boundaries
+      .filter { $0 >= CMTime.zero && $0 <= duration }
+      .sorted { $0 < $1 }
+      .reduce(into: [CMTime]()) { unique, time in
+        if unique.last != time {
+          unique.append(time)
+        }
+      }
+    return zip(cuts, cuts.dropFirst()).map { start, end in
+      let timeRange = CMTimeRange(start: start, end: end)
+      let active = placements.indices.filter { placements[$0].time <= start && start < placements[$0].end }
+      let transition = active.count == 2 && placements[active[0]].transition != nil
+        ? TransitionSlots(
+          outgoing: active[0],
+          incoming: active[1],
+          window: CMTimeRange(start: placements[active[1]].time, end: placements[active[0]].end)
+        )
+        : nil
+      let layer = active.last ?? placements.lastIndex { $0.time <= start }
+      let shown = transition.map { [$0.outgoing, $0.incoming] } ?? [layer].compactMap { $0 }
+      let overlayIndices = overlays.indices.filter { overlays[$0].timeRange.intersection(timeRange).duration > .zero }
+      return FramePlan(
+        timeRange: timeRange,
+        layer: layer,
+        transition: transition,
+        overlays: overlayIndices,
+        trackIDs: shown.filter { placements[$0].still == nil }.map { placements[$0].trackID }
+          + overlayIndices.flatMap { overlays[$0].trackIDs }
+      )
+    }
+  }
+}
+
+struct TrackLayout: Equatable {
+  let trackID: CMPersistentTrackID
+  let mediaType: AVMediaType
+  let segments: [SegmentLayout]
+}
+
+struct SegmentLayout: Equatable {
+  let sourceURL: URL?
+  let sourceTrackID: CMPersistentTrackID
+  let source: CMTimeRange
+  let target: CMTimeRange
+}
+
+extension AVComposition {
+  var trackLayout: [TrackLayout] {
+    tracks.map { track in
+      TrackLayout(
+        trackID: track.trackID,
+        mediaType: track.mediaType,
+        segments: track.segments.map { segment in
+          SegmentLayout(
+            sourceURL: segment.isEmpty ? nil : segment.sourceURL,
+            sourceTrackID: segment.isEmpty ? kCMPersistentTrackID_Invalid : segment.sourceTrackID,
+            source: segment.timeMapping.source,
+            target: segment.timeMapping.target
+          )
+        }
+      )
+    }
+  }
+}

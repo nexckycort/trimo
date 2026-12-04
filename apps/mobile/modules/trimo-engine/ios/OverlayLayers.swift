@@ -44,6 +44,11 @@ struct OverlaySource {
   let blend: String
   var matte: OverlayMatte? = nil
 
+  var trackIDs: [CMPersistentTrackID] {
+    guard case let .video(trackID, _) = content else { return [matte?.trackID].compactMap { $0 } }
+    return [trackID, matte?.trackID].compactMap { $0 }
+  }
+
   func layer(in canvas: CGSize) -> OverlayLayer {
     OverlayLayer(source: self, canvas: canvas)
   }
@@ -66,11 +71,6 @@ struct OverlayLayer {
   }
 
   var timeRange: CMTimeRange { source.timeRange }
-
-  var trackIDs: [CMPersistentTrackID] {
-    guard case let .video(trackID, _) = source.content else { return [source.matte?.trackID].compactMap { $0 } }
-    return [trackID, source.matte?.trackID].compactMap { $0 }
-  }
 
   func image(at time: CMTime, source frames: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage? {
     let values = source.keyframes.isEmpty

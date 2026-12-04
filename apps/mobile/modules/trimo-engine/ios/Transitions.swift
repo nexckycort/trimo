@@ -39,10 +39,6 @@ final class TransitionLayer {
     wipeMask.color1 = CIColor.black
   }
 
-  var requiredTrackIDs: [CMPersistentTrackID] {
-    [outgoing.requiredTrackID, incoming.requiredTrackID].compactMap { $0 }
-  }
-
   func progress(at time: CMTime) -> CGFloat {
     let duration = window.duration.seconds
     guard duration > 0 else { return 1 }
