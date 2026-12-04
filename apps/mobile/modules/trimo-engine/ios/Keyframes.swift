@@ -17,12 +17,12 @@ struct TimelineTextKeyframe: Decodable, Equatable {
 struct Keyframes {
   private let offsetsUs: [Double]
   private let values: [SIMD8<Double>]
-  private let eased: [Bool]
+  private let easings: [String]
 
   init(offsetsUs: [Double], values: [SIMD8<Double>], easings: [String]) {
     self.offsetsUs = offsetsUs
     self.values = values
-    eased = easings.map { $0 == "easeInOut" }
+    self.easings = easings
   }
 
   var isEmpty: Bool { offsetsUs.isEmpty }
@@ -38,7 +38,7 @@ struct Keyframes {
       return values[index]
     }
     let linear = (offsetUs - offsetsUs[index]) / (offsetsUs[next] - offsetsUs[index])
-    let t = eased[index] ? linear * linear * (3 - 2 * linear) : linear
+    let t = Self.ease(easings[index], linear)
     var delta = values[next] - values[index]
     delta[Self.rotationLane] = Self.wrapDegrees(delta[Self.rotationLane])
     var value = values[index] + delta * t
@@ -47,6 +47,16 @@ struct Keyframes {
   }
 
   static let rotationLane = 3
+
+  private static func ease(_ easing: String, _ t: Double) -> Double {
+    switch easing {
+    case "hold": return 0
+    case "easeIn": return t * t * t
+    case "easeOut": return 1 - (1 - t) * (1 - t) * (1 - t)
+    case "easeInOut": return t * t * (3 - 2 * t)
+    default: return t
+    }
+  }
 
   private static func wrapDegrees(_ degrees: Double) -> Double {
     if degrees > 180 { return degrees - 360 }

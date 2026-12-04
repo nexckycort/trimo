@@ -15,6 +15,7 @@ export {
   MAX_CLIP_ANIMATION_US,
   Cutout,
   DEFAULT_CANVAS,
+  EASINGS,
   Easing,
   FilterKind,
   Keyframe,
@@ -153,6 +154,7 @@ export {
 export {
   addKeyframe,
   clipTransformAt,
+  easeProgress,
   evaluateTextPlacement,
   evaluateTransform,
   KEYFRAME_SNAP_US,

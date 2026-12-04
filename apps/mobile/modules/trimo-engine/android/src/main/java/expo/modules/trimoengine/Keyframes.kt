@@ -11,7 +11,7 @@ import kotlin.math.roundToLong
 class Keyframes(
   private val offsetsUs: LongArray,
   private val values: FloatArray,
-  private val eased: BooleanArray,
+  private val easings: Array<String>,
   val channels: Int,
 ) {
   val isEmpty: Boolean get() = offsetsUs.isEmpty()
@@ -28,7 +28,7 @@ class Keyframes(
       return
     }
     val linear = (offsetUs - offsetsUs[index]).toFloat() / (offsetsUs[next] - offsetsUs[index])
-    val t = if (eased[index]) linear * linear * (3 - 2 * linear) else linear
+    val t = ease(easings[index], linear)
     for (channel in 0 until channels) {
       val from = values[index * channels + channel]
       val to = values[next * channels + channel]
@@ -36,6 +36,14 @@ class Keyframes(
         if (channels == TRANSFORM_CHANNELS && channel == ROTATION) wrapDegrees(from + wrapDegrees(to - from) * t)
         else from + (to - from) * t
     }
+  }
+
+  private fun ease(easing: String, t: Float): Float = when (easing) {
+    "hold" -> 0f
+    "easeIn" -> t * t * t
+    "easeOut" -> 1 - (1 - t) * (1 - t) * (1 - t)
+    "easeInOut" -> t * t * (3 - 2 * t)
+    else -> t
   }
 
   private fun wrapDegrees(degrees: Float): Float = when {
@@ -57,7 +65,7 @@ class Keyframes(
       return Keyframes(
         LongArray(items.size) { items[it].getDouble("offsetUs").toLong() },
         FloatArray(items.size * channels) { rows[it / channels][it % channels] },
-        BooleanArray(items.size) { items[it].getString("easing") == "easeInOut" },
+        Array(items.size) { items[it].getString("easing") },
         channels,
       )
     }
