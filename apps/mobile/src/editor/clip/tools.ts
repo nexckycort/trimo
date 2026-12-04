@@ -1,7 +1,9 @@
 import {
+  canMoveClipToOverlay,
   clipAtTime,
   deleteClip,
   insertClips,
+  moveClipToOverlay,
   projectDurationUs,
   splitClip,
 } from '@trimo/core'
@@ -68,6 +70,30 @@ export const clipTools: Tool[] = [
       }
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
       context.edit(() => next)
+    },
+  },
+  {
+    id: 'clip.overlay',
+    label: strings.overlay.add,
+    symbol: {
+      ios: 'square.on.square',
+      android: 'picture_in_picture',
+      web: 'picture_in_picture',
+    },
+    scope: 'clip',
+    order: 105,
+    isEnabled: (state) => {
+      const clip = state.project.clips.find(
+        (item) => item.id === state.selection?.id
+      )
+      return clip !== undefined && canMoveClipToOverlay(state.project, clip)
+    },
+    onPress: (context) => {
+      const id = context.selection?.id
+      if (!id) return
+      const overlayId = randomUUID()
+      context.edit((current) => moveClipToOverlay(current, id, overlayId))
+      context.select({ scope: 'overlay', id: overlayId })
     },
   },
   {

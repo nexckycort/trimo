@@ -96,6 +96,7 @@ export {
   SPEED_PRESETS,
   unreverseClip,
 } from './clip-timing.ts'
+export { canMoveClipToOverlay, moveClipToOverlay } from './clip-to-overlay.ts'
 export {
   addAudioClip,
   audioClipEndUs,
