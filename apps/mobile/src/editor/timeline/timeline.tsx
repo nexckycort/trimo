@@ -19,7 +19,6 @@ import {
 } from 'react-native-gesture-handler'
 import {
   cancelAnimation,
-  useAnimatedReaction,
   useSharedValue,
   withDecay,
 } from 'react-native-reanimated'
@@ -49,6 +48,7 @@ import {
 } from './geometry'
 import { clipKeyframeNear } from './keyframes'
 import { useEdgeSnap } from './use-edge-snap'
+import { useScrubSeek } from './use-scrub-seek'
 import { useTimelinePicture } from './use-timeline-picture'
 import { useTrimGuide } from './use-trim-guide'
 
@@ -167,13 +167,7 @@ export function Timeline({
     trimDeltaUs.set(0)
   }, [clips, drawnClips, trimDeltaUs])
 
-  useAnimatedReaction(
-    () => playheadUs.get(),
-    (timeUs, previous) => {
-      if (playback.playing.get() || timeUs === previous) return
-      scheduleOnRN(playback.seek, Math.round(timeUs))
-    }
-  )
+  useScrubSeek(playback)
 
   const pan = usePanGesture({
     maxPointers: 1,
@@ -224,15 +218,14 @@ export function Timeline({
       }
       const viewUs = trimViewUs.get()
       if (viewUs === null || !selected || !trimRanges) {
-        playheadUs.set(
-          edgeSnap.snap(
-            clamp(
-              panStartUs.get() - pxToUs(event.translationX, pxPerSecond.get()),
-              0,
-              durationUs
-            )
+        const nextUs = edgeSnap.snap(
+          clamp(
+            panStartUs.get() - pxToUs(event.translationX, pxPerSecond.get()),
+            0,
+            durationUs
           )
         )
+        if (nextUs !== playheadUs.get()) playheadUs.set(nextUs)
         return
       }
       const edge = trimGrab.get().edge
@@ -296,13 +289,12 @@ export function Timeline({
       pinchStart.set(pxPerSecond.get())
     },
     onUpdate: (event) => {
-      pxPerSecond.set(
-        clamp(
-          pinchStart.get() * event.scale,
-          MIN_PX_PER_SECOND,
-          MAX_PX_PER_SECOND
-        )
+      const next = clamp(
+        pinchStart.get() * event.scale,
+        MIN_PX_PER_SECOND,
+        MAX_PX_PER_SECOND
       )
+      if (next !== pxPerSecond.get()) pxPerSecond.set(next)
     },
   })
 

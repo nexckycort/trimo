@@ -74,7 +74,7 @@ export const useTimelinePicture = (input: {
       viewUs: viewUs ?? playheadUs.get(),
       pxPerSecond: pxPerSecond.get(),
       clips: placed,
-      thumbnails,
+      thumbnails: thumbnails.get(),
       selectedIndex,
       selectedCutIndex,
       trim: {
@@ -104,7 +104,6 @@ export const useTimelinePicture = (input: {
     })
     return paints.recorder.finishRecordingAsPicture()
   }, [
-    thumbnails,
     selectedIndex,
     selectedCutIndex,
     selectedOverlayIndex,
