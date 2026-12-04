@@ -329,7 +329,12 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val height = even(width.toFloat() * current.canvas.height / current.canvas.width)
     val layered = OverlayLayers.isLayered(current)
     val textSlots = if (layered) CompositionFactory.textSlots(current) else 0
-    if (player != null && (layered != layeredPlayer || textSlots != textLayer.slotCount)) release()
+    val previous = player
+    // A multi-input player stalls on a replaced composition just as it does on a seek back.
+    if (previous != null && (layered || layeredPlayer || textSlots != textLayer.slotCount)) {
+      playOnApply = playOnApply || previous.playWhenReady
+      release()
+    }
     if (player == null) textLayer = TextLayer(textSlots)
     val layer = textLayer
     val generation = ++buildGeneration
