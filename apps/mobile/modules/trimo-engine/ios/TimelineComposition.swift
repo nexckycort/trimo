@@ -21,7 +21,7 @@ struct TimelineSegment: Decodable, Equatable {
   let inUs: Double
   let outUs: Double
   let volume: Double
-  let filter: String?
+  let filter: TimelineFilter?
   let fadeInUs: Double
   let fadeOutUs: Double
   let speed: Double
@@ -74,7 +74,7 @@ struct Timeline: Decodable, Equatable {
   let audio: [TimelineAudio]
   let overlays: [TimelineOverlay]
 
-  static let schemaVersion = 2
+  static let schemaVersion = 3
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)
@@ -104,7 +104,7 @@ struct VideoPlacement {
   let transition: TimelineTransition?
   let naturalSize: CGSize
   let preferredTransform: CGAffineTransform
-  let filter: String?
+  let filter: TimelineFilter?
   let framing: ClipFraming
   var still: CIImage? = nil
   let look: Look
@@ -143,7 +143,7 @@ struct BuiltTimeline {
         trackID: placement.trackID,
         upright: Self.uprightTransform(naturalSize: placement.naturalSize, preferredTransform: placement.preferredTransform),
         size: CGRect(origin: .zero, size: placement.naturalSize).applying(placement.preferredTransform).size,
-        filter: VideoFilters.make(placement.filter),
+        filter: ClipFilter(placement.filter),
         framing: placement.framing,
         still: placement.still,
         look: placement.look.filter(in: CGRect(origin: .zero, size: renderSize))

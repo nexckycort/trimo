@@ -342,6 +342,7 @@ export const en = {
     title: 'Filters',
     none: 'None',
     applyToAll: 'Apply to all',
+    intensity: 'Filter intensity',
     kinds: {
       mono: 'B&W',
       sepia: 'Sepia',

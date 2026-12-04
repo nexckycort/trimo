@@ -7,7 +7,9 @@ import {
   DEFAULT_LUT_INTENSITY,
   FILTER_KINDS,
   type FilterKind,
+  filterIntensityOf,
   type Lut,
+  setClipFilterIntensity,
   setClipLut,
 } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
@@ -16,8 +18,8 @@ import { Alert, FlatList, StyleSheet, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { IntensitySlider } from '../look/intensity-slider'
 import { pickLut } from '../look/lut-import'
-import { LutIntensity } from '../look/lut-intensity'
 import { useSelectedClip, useTool, useToolState } from '../tools/tool-context'
 import { FilterOption } from './filter-option'
 
@@ -84,20 +86,7 @@ export function FilterPanel() {
         )}
       />
       <View style={styles.footer}>
-        {clip.lut ? (
-          <LutIntensity
-            value={clip.lut.intensity}
-            onCommit={(intensity) => {
-              const lutId = clip.lut?.lutId
-              if (lutId)
-                edit((project) =>
-                  setClipLut(project, clip.id, { lutId, intensity })
-                )
-            }}
-          />
-        ) : (
-          <View style={styles.spacer} />
-        )}
+        <ClipIntensity clip={clip} />
         <Button
           variant='outline'
           size='sm'
@@ -108,6 +97,34 @@ export function FilterPanel() {
       </View>
     </View>
   )
+}
+
+function ClipIntensity({ clip }: { clip: Clip }) {
+  const { edit } = useTool()
+  const lut = clip.lut
+  if (lut)
+    return (
+      <IntensitySlider
+        label={strings.look.lutIntensity}
+        value={lut.intensity}
+        onCommit={(intensity) =>
+          edit((project) =>
+            setClipLut(project, clip.id, { lutId: lut.lutId, intensity })
+          )
+        }
+      />
+    )
+  if (clip.filter)
+    return (
+      <IntensitySlider
+        label={strings.filters.intensity}
+        value={filterIntensityOf(clip)}
+        onCommit={(intensity) =>
+          edit((project) => setClipFilterIntensity(project, clip.id, intensity))
+        }
+      />
+    )
+  return <View style={styles.spacer} />
 }
 
 function OptionSwatch({ option }: { option: Option }) {

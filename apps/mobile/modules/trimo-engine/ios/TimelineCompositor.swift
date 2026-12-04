@@ -6,7 +6,7 @@ struct VideoLayer {
   let trackID: CMPersistentTrackID
   let upright: CGAffineTransform
   let size: CGSize
-  let filter: CIFilter?
+  let filter: ClipFilter?
   let framing: ClipFraming
   var still: CIImage? = nil
   let look: LookFilter?
@@ -24,7 +24,7 @@ struct VideoLayer {
     guard let frame = still ?? source(trackID).map({ CIImage(cvPixelBuffer: $0).transformed(by: upright) }) else {
       return nil
     }
-    let filtered = frame.filtered(by: filter)
+    let filtered = filter?.apply(to: frame) ?? frame
     let values = framing.values(at: time.microseconds)
     let cropRect = framing.cropRect(in: size)
     let placement = framing.placement(of: cropRect, values: values, in: canvas.size)

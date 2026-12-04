@@ -137,6 +137,7 @@ export const Clip = Schema.Struct({
   outUs: NonNegativeInt,
   volume: Unit,
   filter: Schema.NullOr(FilterKind),
+  filterIntensity: Schema.optionalKey(Unit),
   fadeInUs: NonNegativeInt,
   fadeOutUs: NonNegativeInt,
   speed: Schema.Finite.check(
