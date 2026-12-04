@@ -22,6 +22,12 @@ enum AudioMix {
     return mix
   }
 
+  static func levels(segments: [TimelineSegment], clips: [TimelineAudio], overlays: [TimelineOverlay]) -> [[Double]] {
+    segments.map { [$0.startUs, $0.inUs, $0.outUs, $0.speed, $0.volume, $0.fadeInUs, $0.fadeOutUs, $0.transition?.durationUs ?? 0] }
+      + clips.map { [$0.startUs, $0.inUs, $0.outUs, $0.volume, $0.fadeInUs, $0.fadeOutUs] }
+      + overlays.map { [$0.startUs, $0.inUs, $0.outUs, $0.volume] }
+  }
+
   private static func mainParameters(
     _ track: AVCompositionTrack,
     indices: [Int],
