@@ -1,3 +1,4 @@
+import { animatedClipTransform } from './clip-animation.ts'
 import { cutoutFeatherOf } from './cutout.ts'
 import { fitFades } from './fades.ts'
 import { filterIntensityOf } from './filters.ts'
@@ -141,8 +142,7 @@ export const toEngineTimeline = (
         lut: engineLut(project, clip),
         width: asset.width,
         height: asset.height,
-        transform: clip.transform,
-        keyframes: clip.keyframes,
+        ...animatedClipTransform(clip),
         crop: clip.crop,
         flipX: clip.flipX,
         flipY: clip.flipY,

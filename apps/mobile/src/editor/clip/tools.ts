@@ -10,6 +10,7 @@ import * as Haptics from 'expo-haptics'
 import { strings } from '@/i18n/strings'
 import { pickMedia } from '@/lib/media-import'
 import type { Tool, ToolPressContext } from '../tools/types'
+import { ClipAnimationPanel } from './animation-panel'
 
 export const selectClipAtPlayhead = (context: ToolPressContext) => {
   const clip =
@@ -68,6 +69,14 @@ export const clipTools: Tool[] = [
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
       context.edit(() => next)
     },
+  },
+  {
+    id: 'clip.animation',
+    label: strings.clipAnimation.title,
+    symbol: { ios: 'sparkles', android: 'animation', web: 'animation' },
+    scope: 'clip',
+    order: 140,
+    panel: ClipAnimationPanel,
   },
   {
     id: 'clip.delete',
