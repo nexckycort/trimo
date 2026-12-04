@@ -30,7 +30,9 @@ import { textPlacementAt } from '../timeline/keyframes'
 import { textAnimationAt } from '../timeline/text-animation'
 import { draggedCenter, usePreviewFrame } from '../use-preview-frame'
 import { fontFace } from './fonts'
+import { type Guides, NO_GUIDES, SAFE_AREA, SNAP_PX } from './guides'
 import { TextCorners } from './text-corners'
+import { TextGuides } from './text-guides'
 
 export function TextHandle({
   playheadUs,
@@ -101,6 +103,7 @@ function DraggableText({
   const pinchBase = useSharedValue(text.size)
   const resizeBase = useSharedValue({ size: text.size, x: 0, y: 0 })
   const activeGestures = useSharedValue(0)
+  const guides = useSharedValue<Guides>(NO_GUIDES)
   const maxSize =
     text.keyframes.length === 0
       ? text.size
@@ -151,17 +154,40 @@ function DraggableText({
       grabbed.set(live.get())
     },
     onUpdate: (event) => {
-      live.set({
-        ...live.get(),
-        ...draggedCenter(
-          grabbed.get(),
-          event.translationX,
-          event.translationY,
-          frameSize.get()
-        ),
-      })
+      const size = frameSize.get()
+      const dragged = draggedCenter(
+        grabbed.get(),
+        event.translationX,
+        event.translationY,
+        size
+      )
+      const centerX = Math.abs(dragged.x - 0.5) * size.width < SNAP_PX
+      const centerY = Math.abs(dragged.y - 0.5) * size.height < SNAP_PX
+      const x = centerX ? 0.5 : dragged.x
+      const y = centerY ? 0.5 : dragged.y
+      const scale = live.get().size / maxSize
+      const halfWidth = (boxSize.get().width * scale) / 2 / size.width
+      const halfHeight = (boxSize.get().height * scale) / 2 / size.height
+      const previous = guides.get()
+      if ((centerX && !previous.centerX) || (centerY && !previous.centerY))
+        scheduleOnRN(snapFeedback)
+      const outside =
+        x - halfWidth < SAFE_AREA.left ||
+        x + halfWidth > 1 - SAFE_AREA.right ||
+        y - halfHeight < SAFE_AREA.top ||
+        y + halfHeight > 1 - SAFE_AREA.bottom
+      if (
+        centerX !== previous.centerX ||
+        centerY !== previous.centerY ||
+        outside !== previous.outside
+      )
+        guides.set({ centerX, centerY, outside })
+      live.set({ ...live.get(), x, y })
     },
-    onDeactivate: end,
+    onDeactivate: () => {
+      guides.set(NO_GUIDES)
+      end()
+    },
   })
 
   const pinch = usePinchGesture({
@@ -248,6 +274,7 @@ function DraggableText({
     (text.shadow ? fontSize * 0.08 : 0)
   return (
     <View ref={ref} style={styles.frame} onLayout={onLayout}>
+      <TextGuides guides={guides} />
       <GestureDetector gesture={gesture}>
         <Animated.View
           onLayout={(event) =>
@@ -294,6 +321,8 @@ function DraggableText({
     </View>
   )
 }
+
+const snapFeedback = () => void Haptics.selectionAsync()
 
 const styles = StyleSheet.create({
   frame: { ...StyleSheet.absoluteFill, pointerEvents: 'box-none' },
