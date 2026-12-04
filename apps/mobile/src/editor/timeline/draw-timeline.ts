@@ -40,7 +40,6 @@ import {
   OVERLAY_HEIGHT,
   OVERLAY_TOP,
   TEXT_HEIGHT,
-  TEXT_TOP,
   type TextDrag,
   textEndUs,
   textStartUs,
@@ -51,6 +50,7 @@ import {
   usToPx,
 } from './geometry'
 import { animationInUs, animationOutUs } from './text-animation'
+import { textRowTop } from './text-rows'
 
 export type TimelineFrame = {
   width: number
@@ -72,6 +72,7 @@ export type TimelineFrame = {
   selectedAudioIndex: number
   audioDrag: SpanDrag
   texts: readonly TextOverlay[]
+  textRows: readonly number[]
   selectedTextIndex: number
   textDrag: TextDrag
   markersUs: readonly number[]
@@ -105,6 +106,8 @@ const makePaints = () => {
   overlay.setColor(Skia.Color(Colors.overlayClip))
   const playhead = Skia.Paint()
   playhead.setColor(Skia.Color(Colors.playhead))
+  const snapGuide = Skia.Paint()
+  snapGuide.setColor(Skia.Color(Colors.clipSelected))
   const filterMark = Skia.Paint()
   filterMark.setColor(Skia.Color(Colors.primary))
   const keyframe = Skia.Paint()
@@ -139,6 +142,7 @@ const makePaints = () => {
     text,
     overlay,
     playhead,
+    snapGuide,
     filterMark,
     keyframe,
     activeKeyframe,
@@ -375,11 +379,12 @@ const drawTextAnimation = (
   frame: TimelineFrame,
   text: TextOverlay,
   left: number,
-  right: number
+  right: number,
+  top: number
 ) => {
   'worklet'
   if (right < 0 || left > frame.width) return
-  const y = TEXT_TOP + TEXT_HEIGHT - TEXT_ANIMATION_BAR - 2
+  const y = top + TEXT_HEIGHT - TEXT_ANIMATION_BAR - 2
   const inner = right - left - RADIUS * 2
   const inPx = Math.min(inner, usToPx(animationInUs(text), frame.pxPerSecond))
   const outPx = Math.min(inner, usToPx(animationOutUs(text), frame.pxPerSecond))
@@ -429,17 +434,18 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
   frame.texts.forEach((text, index) => {
     const left = originX + usToPx(textStartUs(text, frame.textDrag), scale)
     const right = originX + usToPx(textEndUs(text, frame.textDrag), scale)
+    const top = textRowTop(frame.textRows[index] ?? 0)
     drawLaneItem(
       canvas,
       frame,
       left,
       right,
-      TEXT_TOP,
+      top,
       TEXT_HEIGHT,
       frame.paints.text,
       index === frame.selectedTextIndex
     )
-    drawTextAnimation(canvas, frame, text, left, right)
+    drawTextAnimation(canvas, frame, text, left, right, top)
     if (index === frame.selectedTextIndex)
       drawKeyframes(
         canvas,
@@ -448,7 +454,7 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
         frame.textDrag.mode === 'move'
           ? textStartUs(text, frame.textDrag)
           : text.startUs,
-        { left, right, top: TEXT_TOP, height: TEXT_HEIGHT },
+        { left, right, top, height: TEXT_HEIGHT },
         text.keyframes
       )
   })
@@ -587,6 +593,13 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
     frame.pxPerSecond,
     frame.paints.marker
   )
+
+  const guideUs = frame.textDrag.mode ? frame.textDrag.guideUs : null
+  if (guideUs !== null) {
+    const x = originX + usToPx(guideUs, frame.pxPerSecond)
+    frame.paints.rect.setXYWH(x - 0.75, 0, 1.5, frame.height)
+    canvas.drawRect(frame.paints.rect, frame.paints.snapGuide)
+  }
 
   frame.paints.rect.setXYWH(frame.width / 2 - 1, 0, 2, frame.height)
   canvas.drawRect(frame.paints.rect, frame.paints.playhead)
