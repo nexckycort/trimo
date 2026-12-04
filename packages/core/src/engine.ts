@@ -127,7 +127,7 @@ export const toEngineTimeline = (
         inUs: media.inUs,
         outUs: media.outUs,
         sourceDurationUs: media.asset.durationUs,
-        volume: clip.volume,
+        volume: project.mainTrackMuted ? 0 : clip.volume,
         filter: clip.filter,
         ...fitFades(clip, clip.endUs - clip.startUs, {
           inUs: placed[index - 1]?.transitionUs ?? 0,

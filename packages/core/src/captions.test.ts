@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { setClipVolume } from './audio.ts'
+import { setClipVolume, setMainTrackMuted } from './audio.ts'
 import {
   addCaptions,
   CAPTION_OPTIONS,
@@ -265,6 +265,14 @@ describe('captionSources', () => {
     }
 
     expect(captionSources(changed)).toEqual([])
+  })
+
+  test('a muted main track still transcribes its original audio', () => {
+    const project = projectWith(videoAsset('a', 2_000_000))
+
+    expect(captionSources(setMainTrackMuted(project, true))).toEqual(
+      captionSources(project)
+    )
   })
 })
 
