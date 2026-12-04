@@ -13,6 +13,9 @@
       },
       "env": {
         "GRADLE_OPTS": "-Dorg.gradle.jvmargs=\"-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8\" -Dorg.gradle.parallel=true -Dorg.gradle.workers.max=2 -Dorg.gradle.daemon=false -Dtrimo.cmakeJobs=2"
+      },
+      "ios": {
+        "credentialsSource": "local"
       }
     }
   },
@@ -21,6 +24,11 @@
       "android": {
         "track": "internal",
         "releaseStatus": "completed"
+      },
+      "ios": {
+        "ascAppId": "TODO",
+        "ascApiKeyId": "Z7X6WNCFJU",
+        "ascApiKeyIssuerId": "d27ac9dc-a627-4efe-9408-d523839c59af"
       }
     }
   }

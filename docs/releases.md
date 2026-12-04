@@ -11,19 +11,28 @@ To force a build or an OTA: `gh workflow run mobile-release.yml --ref main -f mo
 
 ## Turning on iOS
 
-iOS builds run only while the `IOS_RELEASE` repository variable is `true`, so an incomplete Apple setup never blocks Android releases. One-time setup:
+iOS builds run only while the `IOS_RELEASE` repository variable is `true`, so an incomplete Apple setup never blocks Android releases.
 
-1. Join the Apple Developer Program.
-2. In App Store Connect, create an API key (Users and Access → Integrations → App Store Connect API) with the **App Manager** role. Keep the `.p8` file, the Key ID and the Issuer ID.
-3. From `apps/mobile`, as an owner of the `vornway` Expo account:
-   ```sh
-   eas credentials --platform ios
-   ```
-   - **production → App Store Connect: Manage your API Key**: upload the key and set it for EAS Submit.
-   - **production → Build Credentials: set up all the required credentials**: EAS creates the distribution certificate, the provisioning profile and the `com.vornway.trimo` bundle ID.
-4. Create the app in App Store Connect (My Apps → New App) with the `com.vornway.trimo` bundle ID.
-5. Turn the pipeline on and ship the first build:
-   ```sh
-   gh variable set IOS_RELEASE --body true
-   gh workflow run mobile-release.yml --ref main -f mode=build
-   ```
+The build signs with local credentials (`credentialsSource: local` in `eas.json`) that the workflow writes from repository secrets, and `eas submit` authenticates with the App Store Connect API key. Nothing Apple-related is stored in EAS.
+
+| Secret | What it is |
+| --- | --- |
+| `ASC_API_KEY_P8` | App Store Connect API key (`.p8`), **App Manager** role. Its Key ID and Issuer ID are in `eas.json`. |
+| `IOS_DIST_P12`, `IOS_DIST_P12_PASSWORD` | Apple Distribution certificate and its private key, base64. |
+| `IOS_PROVISIONING_PROFILE` | App Store provisioning profile for `com.vornway.trimo`, base64. |
+
+The certificate and the profile expire after a year. To create them (and the bundle ID, the first time), with the `.p8` at hand and `gh` logged in as a repo admin:
+
+```sh
+ASC_KEY_ID=Z7X6WNCFJU ASC_ISSUER_ID=d27ac9dc-a627-4efe-9408-d523839c59af ASC_API_KEY_PATH=AuthKey.p8 \
+  bun scripts/release/ios-credentials.ts
+```
+
+The app itself must exist in App Store Connect (My Apps → New App, bundle ID `com.vornway.trimo`): Apple's API can't create apps. Its Apple ID goes in `submit.production.ios.ascAppId` in `eas.json`.
+
+To ship the first build:
+
+```sh
+gh variable set IOS_RELEASE --body true
+gh workflow run mobile-release.yml --ref main -f mode=build
+```
