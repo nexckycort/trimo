@@ -1,0 +1,48 @@
+name: Play upload
+
+# Called by mobile-release.yml with the AAB its build job kept as an artifact.
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+    outputs:
+      submitted:
+        value: ${{ jobs.upload.outputs.submitted }}
+
+jobs:
+  upload:
+    name: Upload to the Play internal track
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      submitted: ${{ steps.upload.outcome == 'success' }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: trimo-${{ inputs.version }}-aab
+          path: ${{ runner.temp }}
+
+      # No stored key: Workload Identity Federation trusts only listed repositories.
+      - id: google
+        name: Get short-lived Google credentials
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/641545270521/locations/global/workloadIdentityPools/github-actions/providers/github
+          service_account: eas-play-submit@vornway.iam.gserviceaccount.com
+
+      # Uploads from the runner: eas submit queues on Expo's free tier for over an hour.
+      - id: upload
+        name: Upload the AAB
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJson: ${{ steps.google.outputs.credentials_file_path }}
+          packageName: com.vornway.trimo
+          releaseFiles: ${{ runner.temp }}/trimo.aab
+          releaseName: ${{ inputs.version }}
+          track: internal
+          status: completed
