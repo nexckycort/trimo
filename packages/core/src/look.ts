@@ -1,4 +1,8 @@
-import { setClipFilter } from './filters.ts'
+import {
+  filterIntensityOf,
+  setClipFilter,
+  setClipFilterIntensity,
+} from './filters.ts'
 import type {
   Adjustments,
   BlendMode,
@@ -115,7 +119,11 @@ export const copyClipLookToAll = (
     (current, clip) =>
       source.lut
         ? chooseClipLut(current, clip.id, source.lut)
-        : chooseClipFilter(current, clip.id, source.filter),
+        : setClipFilterIntensity(
+            chooseClipFilter(current, clip.id, source.filter),
+            clip.id,
+            filterIntensityOf(source)
+          ),
     project
   )
 }

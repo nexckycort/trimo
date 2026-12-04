@@ -1,8 +1,38 @@
 import CoreImage
 import CoreImage.CIFilterBuiltins
 
+struct TimelineFilter: Decodable, Equatable {
+  let kind: String
+  let intensity: Double
+}
+
+final class ClipFilter {
+  private let filter: CIFilter
+  private let mix: (CIFilter & CIDissolveTransition)?
+
+  init?(_ source: TimelineFilter?) {
+    guard let source, source.intensity > 0, let filter = VideoFilters.make(source.kind) else { return nil }
+    self.filter = filter
+    let dissolve = CIFilter.dissolveTransition()
+    dissolve.time = Float(source.intensity)
+    mix = source.intensity < 1 ? dissolve : nil
+  }
+
+  func apply(to image: CIImage) -> CIImage {
+    let filtered = image.filtered(by: filter)
+    guard let mix else { return filtered }
+    mix.inputImage = image
+    mix.targetImage = filtered
+    defer {
+      mix.inputImage = nil
+      mix.targetImage = nil
+    }
+    return mix.outputImage ?? filtered
+  }
+}
+
 enum VideoFilters {
-  static func make(_ kind: String?) -> CIFilter? {
+  static func make(_ kind: String) -> CIFilter? {
     switch kind {
     case "mono":
       return CIFilter.photoEffectMono()

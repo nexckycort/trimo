@@ -16,7 +16,7 @@ data class EngineSegment(
   val outUs: Long,
   val sourceDurationUs: Long,
   val volume: Float,
-  val filter: String?,
+  val filter: EngineFilter?,
   val fadeInUs: Long,
   val fadeOutUs: Long,
   val speed: Float,
@@ -26,6 +26,8 @@ data class EngineSegment(
 ) {
   val durationUs: Long get() = ((outUs - inUs) / speed.toDouble()).roundToLong()
 }
+
+data class EngineFilter(val kind: String, val intensity: Float)
 
 data class EngineText(
   val id: String,
@@ -115,7 +117,7 @@ data class EngineTimeline(
   )
 
   companion object {
-    const val SCHEMA_VERSION = 2
+    const val SCHEMA_VERSION = 3
 
     fun parse(json: String): EngineTimeline {
       val root = JSONObject(json)
@@ -137,7 +139,9 @@ data class EngineTimeline(
           outUs = s.getDouble("outUs").toLong(),
           sourceDurationUs = s.optDouble("sourceDurationUs", s.getDouble("outUs")).toLong(),
           volume = s.getDouble("volume").toFloat(),
-          filter = if (s.isNull("filter")) null else s.getString("filter"),
+          filter = s.optJSONObject("filter")?.let {
+            EngineFilter(it.getString("kind"), it.getDouble("intensity").toFloat().coerceIn(0f, 1f))
+          },
           fadeInUs = s.optDouble("fadeInUs", 0.0).toLong(),
           fadeOutUs = s.optDouble("fadeOutUs", 0.0).toLong(),
           speed = s.optDouble("speed", 1.0).toFloat().coerceIn(0.1f, 10f),

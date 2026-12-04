@@ -4,12 +4,13 @@ import { useSharedValue } from 'react-native-reanimated'
 import { Slider, SliderValue } from '@/components/ui/slider'
 import { formatPercent } from '@/components/ui/slider-math'
 import { Spacing } from '@/constants/theme'
-import { strings } from '@/i18n/strings'
 
-export function LutIntensity({
+export function IntensitySlider({
+  label,
   value,
   onCommit,
 }: {
+  label: string
   value: number
   onCommit: (intensity: number) => void
 }) {
@@ -24,7 +25,7 @@ export function LutIntensity({
       <Slider
         value={value}
         liveValue={live}
-        accessibilityLabel={strings.look.lutIntensity}
+        accessibilityLabel={label}
         accessibilityValueText={formatPercent(value)}
         onValueCommit={onCommit}
       />

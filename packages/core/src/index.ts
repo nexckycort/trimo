@@ -211,7 +211,14 @@ export {
   redo,
   undo,
 } from './history.ts'
-export { FILTER_KINDS, setClipFilter, setFilterForAllClips } from './filters.ts'
+export {
+  DEFAULT_FILTER_INTENSITY,
+  FILTER_KINDS,
+  filterIntensityOf,
+  setClipFilter,
+  setClipFilterIntensity,
+  setFilterForAllClips,
+} from './filters.ts'
 export {
   Adjustments,
   BlendMode,
@@ -255,6 +262,7 @@ export {
   ENGINE_SCHEMA_VERSION,
   type EngineAudio,
   type EngineCutout,
+  type EngineFilter,
   type EngineLut,
   type EngineOverlay,
   type EngineSegment,

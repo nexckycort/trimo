@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { toEngineTimeline } from './engine.ts'
+import { filterIntensityOf, setClipFilterIntensity } from './filters.ts'
 import {
   imageAsset,
   overlayOn,
@@ -174,6 +175,23 @@ describe('choosing a filter or a LUT', () => {
     )
 
     expect(project.clips.map((item) => item.lut)).toEqual([teal, teal])
+  })
+
+  test('copies a preset filter with its intensity to every clip', () => {
+    const source = setClipFilterIntensity(
+      chooseClipFilter(withOverlay(), 'clip-a', 'vivid'),
+      'clip-a',
+      0.4
+    )
+    const project = copyClipLookToAll(source, 'clip-a')
+
+    expect(
+      project.clips.map((item) => [item.filter, filterIntensityOf(item)])
+    ).toEqual([
+      ['vivid', 0.4],
+      ['vivid', 0.4],
+    ])
+    expect(copyClipLookToAll(project, 'clip-a')).toBe(project)
   })
 })
 

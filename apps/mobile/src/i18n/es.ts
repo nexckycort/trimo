@@ -350,6 +350,7 @@ export const es: Strings = {
     title: 'Filtros',
     none: 'Ninguno',
     applyToAll: 'Aplicar a todos',
+    intensity: 'Intensidad del filtro',
     kinds: {
       mono: 'B/N',
       sepia: 'Sepia',
