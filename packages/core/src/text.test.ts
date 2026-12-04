@@ -5,6 +5,7 @@ import {
   addText,
   DEFAULT_TEXT_ANIMATION,
   deleteText,
+  duplicateText,
   MAX_STROKE_WIDTH,
   MAX_TEXT_ANIMATION_US,
   MAX_TEXT_SIZE,
@@ -343,5 +344,33 @@ describe('deleteText', () => {
     const project = withTitle()
 
     expect(deleteText(project, 'missing')).toBe(project)
+  })
+})
+
+describe('duplicateText', () => {
+  test('puts a copy with a new id right after the original in time', () => {
+    const project = addText(withTitle(), 'caption', 6_000_000, 'Bye')
+
+    const texts = duplicateText(project, 'title', 'copy').texts
+
+    expect(texts.map((text) => text.id)).toEqual(['title', 'copy', 'caption'])
+    expect(texts[1]).toEqual({
+      ...title(project),
+      id: 'copy',
+      startUs: 4_000_000,
+      endUs: 7_000_000,
+    })
+  })
+
+  test('keeps the copy inside the project when there is no room after', () => {
+    const copy = duplicateText(withTitle(6_000_000), 'title', 'copy').texts[1]
+
+    expect([copy?.startUs, copy?.endUs]).toEqual([7_000_000, 10_000_000])
+  })
+
+  test('returns the same project for an unknown text', () => {
+    const project = withTitle()
+
+    expect(duplicateText(project, 'missing', 'copy')).toBe(project)
   })
 })
