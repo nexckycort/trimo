@@ -44,6 +44,16 @@ export const transitionDurationUs = (clip: Clip, next: Clip | undefined) => {
 }
 
 export const layoutClips = (clips: readonly Clip[]): PlacedClip[] => {
+  const cached = layouts.get(clips)
+  if (cached) return cached
+  const placed = placeClips(clips)
+  layouts.set(clips, placed)
+  return placed
+}
+
+const layouts = new WeakMap<readonly Clip[], PlacedClip[]>()
+
+const placeClips = (clips: readonly Clip[]): PlacedClip[] => {
   let startUs = 0
   return clips.map((clip, index) => {
     const placed = {
@@ -57,7 +67,7 @@ export const layoutClips = (clips: readonly Clip[]): PlacedClip[] => {
   })
 }
 
-export const projectDurationUs = (project: Project) =>
+export const projectDurationUs = (project: Pick<Project, 'clips'>) =>
   project.clips.reduce(
     (total, clip, index) =>
       total +

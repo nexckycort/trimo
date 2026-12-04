@@ -22,10 +22,17 @@ export const useToolStore = create<ToolUiState>()((set) => ({
 
 type EditorSnapshot = ReturnType<typeof useEditor.getState>
 
-export const toolStateOf = (state: EditorSnapshot): ToolState => ({
-  project: state.history.present,
-  selection: currentSelection(state),
-})
+export const toolStateOf = (state: EditorSnapshot): ToolState => {
+  const project = state.history.present
+  const selection = currentSelection(state)
+  const cached = toolStates.get(project)
+  if (cached?.selection === selection) return cached
+  const toolState = { project, selection }
+  toolStates.set(project, toolState)
+  return toolState
+}
+
+const toolStates = new WeakMap<ToolState['project'], ToolState>()
 
 export const getToolState = () => toolStateOf(useEditor.getState())
 
