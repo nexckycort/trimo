@@ -7,6 +7,7 @@ import {
   decodeBrandKit,
   EMPTY_BRAND_KIT,
   encodeBrandKit,
+  rememberColor,
 } from './brand-kit'
 
 const brandFile = () => new File(Paths.document, 'brand-kit.json')
@@ -28,3 +29,6 @@ export const updateBrandKit = (change: (kit: BrandKit) => BrandKit) => {
 
 export const saveBrandColor = (hex: string) =>
   updateBrandKit((kit) => addBrandColor(kit, randomUUID(), hex))
+
+export const rememberCustomColor = (hex: string) =>
+  updateBrandKit((kit) => rememberColor(kit, hex))

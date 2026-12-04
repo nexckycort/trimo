@@ -11,6 +11,7 @@ import { SymbolView } from 'expo-symbols'
 import { useEffect } from 'react'
 import { FlatList, StyleSheet, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
+import { SwatchRow } from '@/brand/swatch-row'
 import { Slider, SliderValue } from '@/components/ui/slider'
 import { formatPercent } from '@/components/ui/slider-math'
 import {
@@ -98,6 +99,12 @@ function BackgroundPicker() {
   }
   return (
     <View>
+      <View style={styles.brand}>
+        <SwatchRow
+          value={background.kind === 'color' ? background.color : null}
+          onChange={(color) => choose({ kind: 'color', color })}
+        />
+      </View>
       <FlatList
         horizontal
         data={BACKGROUND_OPTIONS}
@@ -193,6 +200,7 @@ const shapes = StyleSheet.create({
 
 const styles = StyleSheet.create({
   options: { paddingHorizontal: Spacing.sm, paddingVertical: Spacing.sm },
+  brand: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
   shape: {
     borderWidth: 2,
     borderColor: Colors.text,
