@@ -295,6 +295,18 @@ export {
   toExportRequest,
 } from './export.ts'
 export {
+  BYTES_PER_MEGABYTE,
+  COMPRESS_PRESETS,
+  type CompressPlan,
+  compressPlan,
+  type CompressPreset,
+  type CompressSource,
+  type CompressTarget,
+  EMAIL_MEGABYTES,
+  MIN_TARGET_MEGABYTES,
+  MIN_VIDEO_BITRATE,
+} from './compress.ts'
+export {
   formatTimecode,
   secondsToUs,
   US_PER_SECOND,
