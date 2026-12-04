@@ -24,6 +24,7 @@ import {
   withDecay,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import { MainTrackMuteButton } from '../audio/main-track-mute-button'
 import { useAudioLane } from '../audio/use-audio-lane'
 import { useMarkerSnap } from '../beats/use-marker-snap'
 import { useOverlayLane } from '../overlay/use-overlay-lane'
@@ -351,17 +352,20 @@ export function Timeline({
   })
 
   return (
-    <GestureDetector gesture={gesture}>
-      <View style={styles.container}>
-        <Canvas style={styles.canvas} opaque onSize={size}>
-          <Picture picture={picture} />
-        </Canvas>
-      </View>
-    </GestureDetector>
+    <View style={styles.container}>
+      <GestureDetector gesture={gesture}>
+        <View style={styles.fill}>
+          <Canvas style={styles.fill} opaque onSize={size}>
+            <Picture picture={picture} />
+          </Canvas>
+        </View>
+      </GestureDetector>
+      <MainTrackMuteButton />
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
   container: { height: TIMELINE_HEIGHT },
-  canvas: { flex: 1 },
+  fill: { flex: 1 },
 })
