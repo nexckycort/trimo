@@ -184,7 +184,7 @@ const TRANSFORM_FIELDS = ['x', 'y', 'scale', 'rotation', 'opacity'] as const
 export const finiteOr = (value: number | undefined, fallback: number) =>
   value !== undefined && Number.isFinite(value) ? value : fallback
 
-const normalizeRotation = (degrees: number) => {
+export const normalizeRotation = (degrees: number) => {
   const wrapped = ((((degrees + 180) % 360) + 360) % 360) - 180
   return wrapped === -180 ? 180 : wrapped
 }
