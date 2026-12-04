@@ -28,7 +28,7 @@ class SegmentFraming(
   companion object {
     val FIT = SegmentFraming(
       EngineTransform(0.5f, 0.5f, 1f, 0f, 1f),
-      Keyframes(LongArray(0), FloatArray(0), BooleanArray(0), 5),
+      Keyframes(LongArray(0), FloatArray(0), emptyArray(), 5),
       FloatArray(4),
       flipX = false,
       flipY = false,

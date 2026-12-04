@@ -67,7 +67,15 @@ export const ReversedMedia = Schema.Struct({
 }).check(ascendingRange)
 export type ReversedMedia = typeof ReversedMedia.Type
 
-export const Easing = Schema.Literals(['linear', 'easeInOut'])
+export const EASINGS = [
+  'hold',
+  'linear',
+  'easeIn',
+  'easeOut',
+  'easeInOut',
+] as const
+
+export const Easing = Schema.Literals(EASINGS)
 export type Easing = typeof Easing.Type
 
 export const Transform = Schema.Struct({

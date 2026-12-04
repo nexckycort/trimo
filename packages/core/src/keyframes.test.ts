@@ -7,6 +7,7 @@ import {
 } from './fixtures.test-support.ts'
 import {
   addKeyframe,
+  easeProgress,
   evaluateTextPlacement,
   evaluateTransform,
   KEYFRAME_SNAP_US,
@@ -23,7 +24,13 @@ import {
   setOverlayTransform,
   trimOverlay,
 } from './overlays.ts'
-import type { Keyframe, Overlay, Project, Transform } from './project.ts'
+import {
+  EASINGS,
+  type Keyframe,
+  type Overlay,
+  type Project,
+  type Transform,
+} from './project.ts'
 import { moveText, trimText } from './text.ts'
 
 type Case = {
@@ -292,7 +299,39 @@ describe('setTextPlacementAt', () => {
   })
 })
 
+describe('easeProgress', () => {
+  test('every curve starts at 0 and ends at 1, except hold', () => {
+    expect(EASINGS.map((easing) => easeProgress(easing, 0))).toEqual([
+      0, 0, 0, 0, 0,
+    ])
+    expect(EASINGS.map((easing) => easeProgress(easing, 1))).toEqual([
+      0, 1, 1, 1, 1,
+    ])
+  })
+
+  test('each curve shapes the middle of the segment', () => {
+    expect(easeProgress('hold', 0.5)).toBe(0)
+    expect(easeProgress('linear', 0.25)).toBe(0.25)
+    expect(easeProgress('easeIn', 0.5)).toBe(0.125)
+    expect(easeProgress('easeOut', 0.5)).toBe(0.875)
+    expect(easeProgress('easeInOut', 0.25)).toBe(0.15625)
+  })
+})
+
 describe('setKeyframeEasing', () => {
+  test('sets every curve on a text keyframe', () => {
+    const keyed = addKeyframe(withText(), textTarget, 1_000_000)
+    EASINGS.forEach((easing) => {
+      const project = setKeyframeEasing(keyed, textTarget, 1_000_000, easing)
+      expect(text(project).keyframes.at(0)?.easing).toBe(easing)
+    })
+  })
+
+  test('does nothing away from a keyframe', () => {
+    const keyed = addKeyframe(withText(), textTarget, 1_000_000)
+    expect(setKeyframeEasing(keyed, textTarget, 2_000_000, 'hold')).toBe(keyed)
+  })
+
   test('changes the easing of the keyframe under the time', () => {
     const project = setKeyframeEasing(
       animated(),

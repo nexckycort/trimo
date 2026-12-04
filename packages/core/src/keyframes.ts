@@ -42,12 +42,15 @@ export const keyframeSpan = <K extends Timed>(
   const to = keyframes[Math.min(index + 1, keyframes.length - 1)]!
   if (from === to || offsetUs <= from.offsetUs) return { from, to: from, t: 0 }
   const linear = (offsetUs - from.offsetUs) / (to.offsetUs - from.offsetUs)
-  return {
-    from,
-    to,
-    t:
-      from.easing === 'easeInOut' ? linear * linear * (3 - 2 * linear) : linear,
-  }
+  return { from, to, t: easeProgress(from.easing, linear) }
+}
+
+export const easeProgress = (easing: Easing, t: number) => {
+  if (easing === 'hold') return 0
+  if (easing === 'easeIn') return t * t * t
+  if (easing === 'easeOut') return 1 - (1 - t) * (1 - t) * (1 - t)
+  if (easing === 'easeInOut') return t * t * (3 - 2 * t)
+  return t
 }
 
 export const evaluateTransform = (
