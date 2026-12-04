@@ -277,6 +277,23 @@ export const en = {
       },
     },
   },
+  textTemplates: {
+    title: 'Templates',
+    names: {
+      title: 'Title',
+      impact: 'Impact',
+      vlog: 'Vlog',
+      pastel: 'Pastel',
+      caption: 'Caption',
+      neon: 'Neon',
+      headline: 'Headline',
+      diary: 'Diary',
+      marker: 'Marker',
+      magazine: 'Magazine',
+      retro: 'Retro',
+      subtle: 'Subtle',
+    },
+  },
   textStyle: {
     font: 'Font',
     systemFont: 'System',

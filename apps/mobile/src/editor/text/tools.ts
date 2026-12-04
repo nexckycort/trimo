@@ -10,6 +10,7 @@ import { useEditor } from '../editor-store'
 import type { Tool } from '../tools/types'
 import { TextAnimationPanel } from './animation-panel'
 import { FontPanel } from './font-panel'
+import { TextTemplatesPanel } from './templates-panel'
 import { TextEditHost } from './text-dialog'
 import { TextStylePanel } from './text-style-panel'
 
@@ -44,8 +45,21 @@ export const textTools: Tool[] = [
         )
       )
       context.select({ scope: 'text', id: textId })
+      context.openPanel('text.templates')
       useEditor.getState().setEditingText(true)
     },
+  },
+  {
+    id: 'text.templates',
+    label: strings.textTemplates.title,
+    symbol: {
+      ios: 'square.grid.2x2',
+      android: 'dashboard',
+      web: 'dashboard',
+    },
+    scope: 'text',
+    order: 50,
+    panel: TextTemplatesPanel,
   },
   {
     id: 'text.edit',
