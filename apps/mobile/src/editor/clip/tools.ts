@@ -74,7 +74,7 @@ export const clipTools: Tool[] = [
     label: strings.common.delete,
     symbol: { ios: 'trash', android: 'delete', web: 'delete' },
     scope: 'clip',
-    order: 1000,
+    order: 110,
     tone: 'destructive',
     onPress: (context) => {
       const id = context.selection?.id

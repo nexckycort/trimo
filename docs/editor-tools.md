@@ -49,12 +49,12 @@ Optional fields:
 
 ### `order` bands
 
-Leave gaps so others can slot in. Delete is always `1000`.
+Leave gaps so others can slot in. Delete is `1000`, except on a clip, where it sits right after Split (`110`) because split-then-delete is the most common edit.
 
 | Scope | Taken today |
 | --- | --- |
 | `root` | Edit 100, Audio 200, Text 300, Overlay 400, Filters 500, Canvas 600, Record 850, Add 900 |
-| `clip` | Split 100, Speed 150, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Volume 300, Fade 310, Extract audio 320, Filters 400, Adjust 410, Transform 500, Crop 510, Delete 1000 |
+| `clip` | Split 100, Delete 110, Speed 150, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Volume 300, Fade 310, Extract audio 320, Filters 400, Adjust 410, Transform 500, Crop 510 |
 | `audio` | Volume 100, Fade 310, Delete 1000 |
 | `text` | Edit 100, Font 150, Style 200, Animation 250, Delete 1000 |
 | `transition` | Transition 100 |
