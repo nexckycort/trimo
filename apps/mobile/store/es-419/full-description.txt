@@ -31,6 +31,7 @@ LISTO PARA PUBLICAR
 • Vista previa con los botones y el texto de TikTok, Reels o Shorts encima, para ver qué quedará tapado.
 • Graba con la cámara sin salir del editor.
 • Exporta hasta en 4K y guarda tus proyectos como archivo para seguir editando en otro celular.
+• Comprime tus videos para que pesen menos: para WhatsApp, para el correo o con el tamaño en MB que elijas.
 
 RÁPIDO Y PRIVADO
 Trimo usa los códecs del propio sistema (Media3 en Android), así que aprovecha la aceleración por hardware de tu teléfono. La vista previa usa copias livianas para no trabarse con videos 4K, y los proyectos se guardan solos. Tus videos se editan en tu dispositivo y nunca se suben a ningún servidor.

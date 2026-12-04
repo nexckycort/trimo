@@ -1,15 +1,44 @@
-import { Link } from 'expo-router'
+import { Link, useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useCompressQueue } from '@/compress/use-compress'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { pickVideos } from '@/lib/media-import'
 import { ImportProjectButton } from '@/project-io/import-project-button'
 
 export function HomeHeader() {
+  const { push } = useRouter()
+
+  const compress = async () => {
+    const videos = await pickVideos()
+    if (videos.length === 0) return
+    useCompressQueue.setState({ videos })
+    push('/compress')
+  }
+
   return (
     <View style={styles.header}>
       <Text style={styles.heading}>Trimo</Text>
       <View style={styles.actions}>
+        <Pressable
+          accessibilityRole='button'
+          accessibilityLabel={strings.compress.open}
+          android_ripple={RIPPLE}
+          hitSlop={Spacing.sm}
+          style={styles.button}
+          onPress={() => void compress()}
+        >
+          <SymbolView
+            name={{
+              ios: 'arrow.down.right.and.arrow.up.left',
+              android: 'compress',
+              web: 'compress',
+            }}
+            size={24}
+            tintColor={Colors.textSecondary}
+          />
+        </Pressable>
         <ImportProjectButton />
         <Link href='/about' asChild>
           <Pressable
