@@ -43,7 +43,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private var player: CompositionPlayer? = null
   private var layeredPlayer = false
   private var playOnApply = false
-  private var textLayer = TextLayer(0)
+  private var live: LiveTimeline? = null
+  private var building = false
   private var buildGeneration = 0
   private var timeline: EngineTimeline? = null
   private var timelineJson: String? = null
@@ -54,6 +55,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private var pendingSeekMs = C.TIME_UNSET
   private var seekInFlight = false
+  private var redrawPending = false
 
   private var scrubbing = false
   private var scrubTargetMs = C.TIME_UNSET
@@ -136,6 +138,12 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     timeline = parsed
     if (canvasChanged) requestLayout()
     if (!hasComposition) return applyTimeline()
+    val shown = live
+    val next = parsed.withRealtimeMattes()
+    if (shown != null && !timelineDirty && !building && shown.accepts(next)) {
+      shown.update(next)
+      return redraw()
+    }
     timelineDirty = true
     handler.removeCallbacks(applyPending)
     if (!scrubbing) handler.postDelayed(applyPending, TIMELINE_DEBOUNCE_MS)
@@ -198,8 +206,11 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     p.removeListener(listener)
     p.release()
     player = null
+    live = null
+    building = false
     hasComposition = false
     seekInFlight = false
+    redrawPending = false
     renderWidth = 0
   }
 
@@ -306,31 +317,37 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (width == null) return
     val height = even(width.toFloat() * current.canvas.height / current.canvas.width)
     val layered = OverlayLayers.isLayered(current)
-    val textSlots = if (layered) CompositionFactory.textSlots(current) else 0
     val previous = player
     // A multi-input player stalls on a replaced composition, so each one gets a new player.
-    if (previous != null && (layered || layeredPlayer || textSlots != textLayer.slotCount)) {
+    if (previous != null && (layered || layeredPlayer)) {
       playOnApply = playOnApply || previous.playWhenReady
       release()
     }
-    if (player == null) textLayer = TextLayer(textSlots)
-    val layer = textLayer
+    val next = LiveTimeline(current.withRealtimeMattes(), current.canvas.fps)
     val generation = ++buildGeneration
+    building = true
     builder.execute {
       val composition = try {
-        CompositionFactory.build(current.withRealtimeMattes(), width, height, textLayer = layer)
+        CompositionFactory.build(next, width, height)
       } catch (e: Exception) {
         Log.e(TAG, "Composition failed", e)
-        handler.post { if (generation == buildGeneration) reportError(e) }
+        handler.post {
+          if (generation != buildGeneration) return@post
+          building = false
+          reportError(e)
+        }
         return@execute
       }
       handler.post {
-        if (generation == buildGeneration) applyComposition(current, composition, width, layered)
+        if (generation == buildGeneration) applyComposition(next, composition, width, layered)
       }
     }
   }
 
-  private fun applyComposition(current: EngineTimeline, composition: Composition?, width: Int, layered: Boolean) {
+  private fun applyComposition(next: LiveTimeline, composition: Composition?, width: Int, layered: Boolean) {
+    val current = next.timeline
+    building = false
+    live = next.takeIf { composition != null }
     if (composition == null) {
       player?.let {
         it.pause()
@@ -348,6 +365,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val startMs = positionMs.coerceIn(0L, maxMs)
     pendingSeekMs = C.TIME_UNSET
     seekInFlight = false
+    redrawPending = false
     handler.removeCallbacks(seekTimeout)
     p.setComposition(composition, startMs)
     if (p.playbackState == Player.STATE_IDLE) p.prepare()
@@ -360,14 +378,25 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     }
   }
 
+  private fun redraw() {
+    val p = player ?: return
+    if (p.playWhenReady) return
+    redrawPending = true
+    if (!seekInFlight) flushSeek()
+  }
+
   private fun flushSeek() {
     val p = player
     val target = pendingSeekMs
-    if (p == null || !hasComposition || target == C.TIME_UNSET) return
+    if (p == null || !hasComposition || (target == C.TIME_UNSET && !redrawPending)) return
+    val positionMs = if (target == C.TIME_UNSET) p.currentPosition else target
+    // The player ignores a seek to where it already is, so a redraw in place steps away first.
+    if (redrawPending && positionMs == p.currentPosition) p.seekTo(if (positionMs > 0) positionMs - 1 else 1)
     pendingSeekMs = C.TIME_UNSET
+    redrawPending = false
     seekInFlight = true
-    p.seekTo(target)
-    emitTime(target)
+    p.seekTo(positionMs)
+    if (target != C.TIME_UNSET) emitTime(target)
     handler.removeCallbacks(seekTimeout)
     handler.postDelayed(seekTimeout, SEEK_TIMEOUT_MS)
   }
@@ -375,7 +404,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private fun onSeekSettled() {
     handler.removeCallbacks(seekTimeout)
     seekInFlight = false
-    if (pendingSeekMs != C.TIME_UNSET) flushSeek()
+    if (pendingSeekMs != C.TIME_UNSET || redrawPending) flushSeek()
   }
 
   private fun reportError(error: Exception) {

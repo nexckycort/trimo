@@ -10,19 +10,24 @@ import androidx.media3.effect.RgbMatrix
 
 @OptIn(UnstableApi::class)
 object FilterEffects {
-  fun forSegment(segment: EngineSegment): List<Effect> {
-    val filter = segment.filter ?: return emptyList()
-    if (filter.intensity <= 0f) return emptyList()
-    val matrix = byKind[filter.kind] ?: return emptyList()
-    return listOf(ColorMatrix(mixed(matrix, filter.intensity)))
+  fun forSegment(segment: () -> EngineSegment): List<Effect> =
+    if (applies(segment().filter)) listOf(ColorMatrix(segment)) else emptyList()
+
+  fun forTimeline(filters: () -> List<EngineFilterSegment>): List<Effect> =
+    if (filters().any { knows(it.kind) }) listOf(TimedColorMatrix(filters)) else emptyList()
+
+  fun applies(filter: EngineFilter?) = filter != null && filter.intensity > 0f && knows(filter.kind)
+
+  fun knows(kind: String) = byKind.containsKey(kind)
+
+  fun matrix(filter: EngineFilter?): FloatArray =
+    filter?.let { byKind[it.kind]?.let { matrix -> mixed(matrix, it.intensity) } } ?: IDENTITY
+
+  fun timed(filters: List<EngineFilterSegment>): List<TimedFilter> = filters.mapNotNull { filter ->
+    byKind[filter.kind]?.let { TimedFilter(filter.startUs, filter.endUs, mixed(it, filter.intensity)) }
   }
 
-  fun forTimeline(filters: List<EngineFilterSegment>): List<Effect> {
-    val timed = filters.mapNotNull { filter ->
-      byKind[filter.kind]?.let { TimedFilter(filter.startUs, filter.endUs, mixed(it, filter.intensity)) }
-    }
-    return if (timed.isEmpty()) emptyList() else listOf(TimedColorMatrix(timed))
-  }
+  val IDENTITY = FloatArray(16).also { Matrix.setIdentityM(it, 0) }
 
   private val byKind: Map<String, FloatArray> = mapOf(
     "mono" to saturation(0f),
@@ -66,21 +71,26 @@ object FilterEffects {
 }
 
 @OptIn(UnstableApi::class)
-private class ColorMatrix(private val matrix: FloatArray) : RgbMatrix {
-  override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray = matrix
+private class ColorMatrix(private val segment: () -> EngineSegment) : RgbMatrix {
+  private val matrix = Cached<EngineSegment, FloatArray> { FilterEffects.matrix(it.filter) }
+
+  override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray = matrix.of(segment())
 }
 
-private class TimedFilter(val startUs: Long, val endUs: Long, val matrix: FloatArray)
+class TimedFilter(val startUs: Long, val endUs: Long, val matrix: FloatArray)
 
 @OptIn(UnstableApi::class)
-private class TimedColorMatrix(private val filters: List<TimedFilter>) : RgbMatrix {
-  private val identity = FloatArray(16).also { Matrix.setIdentityM(it, 0) }
+private class TimedColorMatrix(private val filters: () -> List<EngineFilterSegment>) : RgbMatrix {
+  private val timed = Cached(FilterEffects::timed)
+  private val identity = FilterEffects.IDENTITY
   private val blended = FloatArray(16)
   private val scratch = FloatArray(16)
 
   override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray {
+    val active = timed.of(filters())
     var result = identity
-    for (filter in filters) {
+    for (index in active.indices) {
+      val filter = active[index]
       if (presentationTimeUs < filter.startUs || presentationTimeUs >= filter.endUs) continue
       if (result === identity) {
         result = filter.matrix

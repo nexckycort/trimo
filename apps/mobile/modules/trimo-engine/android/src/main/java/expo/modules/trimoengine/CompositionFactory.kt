@@ -17,23 +17,26 @@ object CompositionFactory {
     renderWidth: Int,
     renderHeight: Int,
     exportFps: Int? = null,
-    textLayer: TextLayer? = null,
-  ): Composition? {
+  ): Composition? =
+    build(LiveTimeline(timeline, exportFps ?: timeline.canvas.fps), renderWidth, renderHeight, exportFps)
+
+  fun build(live: LiveTimeline, renderWidth: Int, renderHeight: Int, exportFps: Int? = null): Composition? {
+    val timeline = live.timeline
     if (timeline.segments.isEmpty()) return null
-    val fps = exportFps ?: timeline.canvas.fps
+    val fps = live.fps
     val layered = OverlayLayers.isLayered(timeline)
-    val texts = TextOverlays.entries(timeline.texts, fps)
     val frameDrop = exportFps?.let { listOf(FrameDropEffect.createDefaultFrameDropEffect(it.toFloat())) }.orEmpty()
     val items = timeline.segments.mapIndexed { index, segment ->
+      val current = { live.timeline.segments[index] }
       val effects = Effects(
         AudioMix.processorsFor(segment, MainTrack.crossfadeUs(timeline.segments, index)),
         (if (segment.isImage) emptyList() else frameDrop) +
-          FilterEffects.forSegment(segment) +
-          LookEffects.forItem(segment.look) +
-          FramingEffect(segment, timeline.background, renderWidth, renderHeight) +
-          (if (layered) emptyList() else FilterEffects.forTimeline(timeline.filters)) +
+          FilterEffects.forSegment(current) +
+          LookEffects.forItem { current().look } +
+          FramingEffect(current, { live.timeline.background }, renderWidth, renderHeight) +
+          (if (layered) emptyList() else FilterEffects.forTimeline { live.timeline.filters }) +
           TransitionEffect.forSegment(timeline.segments, index) +
-          (if (layered) emptyList() else TextOverlays.forSegment(texts, segment)),
+          (if (layered) emptyList() else live.textLayers[index].effects),
       )
       if (segment.isImage) {
         still(segment.uri, segment.durationUs, fps, effects)
@@ -47,9 +50,7 @@ object CompositionFactory {
     }
     val main = MainTrack.sequences(timeline, items)
     val builder = if (layered) {
-      val layer = textLayer ?: TextLayer(textSlots(timeline))
-      layer.show(texts)
-      OverlayLayers.compose(timeline, main, Size(renderWidth, renderHeight), fps, layer)
+      OverlayLayers.compose(live, main, Size(renderWidth, renderHeight))
     } else {
       Composition.Builder(main + AudioMix.sequences(timeline))
     }
@@ -57,8 +58,6 @@ object CompositionFactory {
       .experimentalSetForceAudioTrack(exportFps != null)
       .build()
   }
-
-  fun textSlots(timeline: EngineTimeline): Int = TextOverlays.lanes(timeline.texts) { it }.size
 
   fun still(uri: String, durationUs: Long, fps: Int, effects: Effects): EditedMediaItem {
     val mediaItem = MediaItem.Builder()

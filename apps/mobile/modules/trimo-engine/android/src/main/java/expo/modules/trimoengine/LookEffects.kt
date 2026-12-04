@@ -18,24 +18,27 @@ import androidx.media3.effect.RgbMatrix
 @OptIn(UnstableApi::class)
 object LookEffects {
   // Colour-only looks stay an RgbMatrix so Media3 folds them into the pass that already draws the frame.
-  fun forItem(look: EngineLook): List<Effect> = when {
-    look.needsShader -> listOf(LookEffect(look))
-    look.adjust.isColorNeutral -> emptyList()
-    else -> listOf(LookMatrix(look.adjust.colorMatrix()))
+  fun forItem(look: () -> EngineLook): List<Effect> = when {
+    look().needsShader -> listOf(LookEffect(look))
+    look().adjust.isColorNeutral -> emptyList()
+    else -> listOf(LookMatrix(look))
   }
 }
 
 @OptIn(UnstableApi::class)
-private class LookMatrix(private val matrix: FloatArray) : RgbMatrix {
-  override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray = matrix
+private class LookMatrix(private val look: () -> EngineLook) : RgbMatrix {
+  private val matrix = Cached<EngineLook, FloatArray> { it.adjust.colorMatrix() }
+
+  override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray = matrix.of(look())
 }
 
 @OptIn(UnstableApi::class)
-private class LookEffect(private val look: EngineLook) : GlEffect {
+private class LookEffect(private val current: () -> EngineLook) : GlEffect {
+  private val look = current()
   private val lut = look.lut?.let { CubeLuts.bitmap(it.uri) }
 
   override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
-    LookShaderProgram(look, lut, useHdr)
+    LookShaderProgram(look, current, lut, useHdr)
 }
 
 @OptIn(UnstableApi::class)
@@ -47,8 +50,13 @@ private inline fun <T> gl(block: () -> T): T =
   }
 
 @OptIn(UnstableApi::class)
-private class LookShaderProgram(private val look: EngineLook, private val lut: Bitmap?, useHdr: Boolean) :
-  BaseGlShaderProgram(useHdr, 1) {
+private class LookShaderProgram(
+  private val look: EngineLook,
+  private val current: () -> EngineLook,
+  private val lut: Bitmap?,
+  useHdr: Boolean,
+) : BaseGlShaderProgram(useHdr, 1) {
+  private var applied: EngineLook? = null
   private val lutTexture = look.lut?.let { source -> lut?.let { gl { GlPrograms.lutTexture(source.uri, it) } } } ?: 0
   private val matte = look.cutout?.let { gl { MatteLayer.open(it) } }
   private val program = releasingOnFailure({ matte?.release() }) {
@@ -56,13 +64,20 @@ private class LookShaderProgram(private val look: EngineLook, private val lut: B
   }
 
   init {
-    program.setFloatsUniform("uColorMatrix", look.adjust.colorMatrix())
-    if (lut != null) {
-      program.setFloatUniform("uLutSize", lut.width.toFloat())
-      program.setFloatUniform("uLutIntensity", look.lut?.intensity ?: 1f)
+    if (lut != null) program.setFloatUniform("uLutSize", lut.width.toFloat())
+    look.cutout?.takeIf { matte != null }?.let { cutout ->
+      val ramp = 0.05f + cutout.feather * 0.35f
+      val range = if (cutout.isImage) floatArrayOf(0f, 1f) else floatArrayOf(16f / 255f, 255f / 219f)
+      program.setFloatsUniform("uCutout", floatArrayOf(range[0], range[1], 0.5f - ramp, 0.5f / ramp))
     }
-    if (look.adjust.vignette != 0f) program.setFloatUniform("uVignette", look.adjust.vignette)
-    look.chroma?.let { chroma ->
+  }
+
+  private fun apply(next: EngineLook) {
+    applied = next
+    program.setFloatsUniform("uColorMatrix", next.adjust.colorMatrix())
+    if (lut != null) program.setFloatUniform("uLutIntensity", next.lut?.intensity ?: 1f)
+    if (look.adjust.vignette != 0f) program.setFloatUniform("uVignette", next.adjust.vignette)
+    next.chroma?.let { chroma ->
       val red = Color.red(chroma.color) / 255f
       val green = Color.green(chroma.color) / 255f
       val blue = Color.blue(chroma.color) / 255f
@@ -77,12 +92,7 @@ private class LookShaderProgram(private val look: EngineLook, private val lut: B
       )
       program.setFloatUniform("uSpill", chroma.spill)
     }
-    look.cutout?.takeIf { matte != null }?.let { cutout ->
-      val ramp = 0.05f + cutout.feather * 0.35f
-      val range = if (cutout.isImage) floatArrayOf(0f, 1f) else floatArrayOf(16f / 255f, 255f / 219f)
-      program.setFloatsUniform("uCutout", floatArrayOf(range[0], range[1], 0.5f - ramp, 0.5f / ramp))
-    }
-    look.mask?.let { mask ->
+    next.mask?.let { mask ->
       program.setFloatsUniform(
         "uMask",
         floatArrayOf(mask.shape.code.toFloat(), mask.feather, if (mask.invert) 1f else 0f),
@@ -99,6 +109,8 @@ private class LookShaderProgram(private val look: EngineLook, private val lut: B
 
   override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
     gl {
+      val next = current()
+      if (next !== applied) apply(next)
       program.use()
       program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
       if (lutTexture != 0) program.setSamplerTexIdUniform("uLut", lutTexture, 1)
