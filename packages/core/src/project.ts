@@ -221,6 +221,26 @@ export type TextAlign = typeof TextAlign.Type
 export const TextStroke = Schema.Struct({ color: HexColor, width: Unit })
 export type TextStroke = typeof TextStroke.Type
 
+export const MIN_SPAN_SCALE = 0.5
+export const MAX_SPAN_SCALE = 2
+
+export const TextSpan = Schema.Struct({
+  start: NonNegativeInt,
+  end: NonNegativeInt,
+  font: Schema.optionalKey(Schema.String),
+  color: Schema.optionalKey(HexColor),
+  sizeScale: Schema.optionalKey(
+    Schema.Finite.check(
+      Schema.isBetween({ minimum: MIN_SPAN_SCALE, maximum: MAX_SPAN_SCALE })
+    )
+  ),
+}).check(
+  Schema.makeFilter(
+    (span: { start: number; end: number }) => span.start < span.end
+  )
+)
+export type TextSpan = typeof TextSpan.Type
+
 export const TextOverlay = Schema.Struct({
   id: Schema.String,
   text: Schema.String,
@@ -242,6 +262,7 @@ export const TextOverlay = Schema.Struct({
   rotation: Schema.optionalKey(
     Schema.Finite.check(Schema.isBetween({ minimum: -180, maximum: 180 }))
   ),
+  spans: Schema.optionalKey(Schema.Array(TextSpan)),
 }).check(
   Schema.makeFilter(
     (text: { startUs: number; endUs: number }) => text.startUs < text.endUs

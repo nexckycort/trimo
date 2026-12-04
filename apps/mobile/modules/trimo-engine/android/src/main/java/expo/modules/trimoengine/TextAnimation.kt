@@ -1,5 +1,6 @@
 package expo.modules.trimoengine
 
+import android.graphics.Color
 import org.json.JSONObject
 import kotlin.math.floor
 import kotlin.math.max
@@ -15,6 +16,18 @@ data class EngineTextAnimation(val kind: String, val durationUs: Long) {
 }
 
 data class EngineStroke(val color: Int, val width: Float)
+
+data class EngineSpan(val start: Int, val end: Int, val font: String?, val color: Int?, val sizeScale: Float?) {
+  companion object {
+    fun parse(json: JSONObject) = EngineSpan(
+      start = json.getInt("start"),
+      end = json.getInt("end"),
+      font = if (json.has("font")) json.getString("font") else null,
+      color = if (json.has("color")) Color.parseColor(json.getString("color")) else null,
+      sizeScale = if (json.has("sizeScale")) json.getDouble("sizeScale").toFloat() else null,
+    )
+  }
+}
 
 class TextAnimationState {
   var opacity = 1.0

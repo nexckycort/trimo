@@ -34,6 +34,9 @@ export {
   TextAnimationKind,
   TextKeyframe,
   TextOverlay,
+  TextSpan,
+  MIN_SPAN_SCALE,
+  MAX_SPAN_SCALE,
   TextStroke,
   Transform,
   MAX_TRANSITION_US,
@@ -172,15 +175,19 @@ export {
 } from './keyframes.ts'
 export {
   addCaptions,
+  CAPTION_LAYOUT_IDS,
+  CAPTION_LAYOUTS,
   CAPTION_OPTIONS,
   CAPTION_STYLE_IDS,
   CAPTION_STYLES,
   type CaptionCue,
+  type CaptionLayout,
   type CaptionOptions,
   type CaptionSegment,
   type CaptionSource,
   type CaptionStyle,
   captionSources,
+  captionsInOrder,
   captionStyleOf,
   type CaptionWord,
   isCaption,
@@ -346,6 +353,7 @@ export {
   rotateText,
   setTextAnimation,
   styleText,
+  styleTextRange,
   SYSTEM_FONT,
   TEXT_DEFAULT_US,
   type TextAnimationPhase,
@@ -361,6 +369,15 @@ export {
   type TextTemplateId,
   textTemplateOf,
 } from './text-templates.ts'
+export {
+  remapSpans,
+  type SpanStyle,
+  spanStyleAt,
+  styleSpans,
+  textRuns,
+  type WordRange,
+  wordRanges,
+} from './text-spans.ts'
 export {
   revealedCharacters,
   TEXT_BOUNCE_HEIGHT,

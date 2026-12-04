@@ -115,7 +115,25 @@ enum TextRenderer {
       attributes[NSAttributedString.Key(kCTStrokeWidthAttributeName as String)] = stroke.width * 100
       attributes[NSAttributedString.Key(kCTStrokeColorAttributeName as String)] = color(hex: stroke.color)
     }
-    return NSAttributedString(string: text.text, attributes: attributes) as CFAttributedString
+    let string = NSMutableAttributedString(string: text.text, attributes: attributes)
+    let length = string.length
+    for span in text.spans {
+      let start = min(max(span.start, 0), length)
+      let end = min(max(span.end, start), length)
+      guard end > start else { continue }
+      let range = NSRange(location: start, length: end - start)
+      if span.font != nil || span.sizeScale != nil {
+        string.addAttribute(
+          NSAttributedString.Key(kCTFontAttributeName as String),
+          value: font(span.font ?? text.font, size: fontSize * CGFloat(span.sizeScale ?? 1)),
+          range: range
+        )
+      }
+      if let hex = span.color {
+        string.addAttribute(NSAttributedString.Key(kCTForegroundColorAttributeName as String), value: color(hex: hex), range: range)
+      }
+    }
+    return string as CFAttributedString
   }
 
   // Fonts come from the app bundle (UIAppFonts, added by the expo-font config plugin); CoreText silently substitutes a missing one.

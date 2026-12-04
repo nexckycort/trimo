@@ -3,8 +3,15 @@ import type {
   Project,
   TextAnimation,
   TextOverlay,
+  TextSpan,
   TextStroke,
 } from './project.ts'
+import {
+  remapSpans,
+  sameSpans,
+  type SpanStyle,
+  styleSpans,
+} from './text-spans.ts'
 import { clamp, projectDurationUs, type TrimEdge } from './timeline.ts'
 
 export const TEXT_DEFAULT_US = 3_000_000
@@ -104,9 +111,35 @@ export const setTextAnimation = (
     return { ...text, [key]: { kind, durationUs } }
   })
 
-const restyle = (text: TextOverlay, style: TextStyle): TextOverlay => ({
+export const styleTextRange = (
+  project: Project,
+  textId: string,
+  start: number,
+  end: number,
+  style: SpanStyle
+): Project =>
+  updateText(project, textId, (text) =>
+    withSpans(text, styleSpans(text.text, text.spans ?? [], start, end, style))
+  )
+
+const withSpans = (text: TextOverlay, spans: readonly TextSpan[]) =>
+  sameSpans(text.spans, spans) ? text : { ...text, spans }
+
+const restyle = (text: TextOverlay, style: TextStyle): TextOverlay => {
+  const next = style.text?.trim() ? style.text : text.text
+  return withSpans(
+    restyleBase(text, style, next),
+    remapSpans(text.text, next, text.spans ?? [])
+  )
+}
+
+const restyleBase = (
+  text: TextOverlay,
+  style: TextStyle,
+  next: string
+): TextOverlay => ({
   ...text,
-  text: style.text?.trim() ? style.text : text.text,
+  text: next,
   size:
     style.size === undefined
       ? text.size
@@ -247,6 +280,7 @@ const TEXT_FIELDS = [
   'animIn',
   'animOut',
   'rotation',
+  'spans',
 ] as const
 
 export const updateText = (
