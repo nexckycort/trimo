@@ -184,7 +184,7 @@ jobs:
       contents: read
     outputs:
       version: ${{ steps.version.outputs.build }}
-      submitted: ${{ steps.submit.outcome == 'success' }}
+      aab: ${{ steps.keep.outcome == 'success' }}
     defaults:
       run:
         shell: bash
@@ -295,8 +295,9 @@ jobs:
           abis=$(unzip -Z1 "$RUNNER_TEMP/trimo.aab" | sed -n 's|^base/lib/\([^/]*\)/.*|\1|p' | sort -u | paste -sd, -)
           echo "- mobile/v$MOBILE_VERSION built (\`$abis\`)" >> "$GITHUB_STEP_SUMMARY"
 
-      # A --path submission doesn't keep the archive on EAS; this is the only downloadable copy.
-      - name: Keep the AAB
+      # Local builds aren't stored on EAS, so this is the only downloadable copy, and it's how submit-android gets the AAB.
+      - id: keep
+        name: Keep the AAB
         if: steps.record.outputs.built != 'true'
         uses: actions/upload-artifact@v4
         with:
@@ -305,10 +306,17 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-      - id: submit
-        name: Submit to the Play internal track
-        if: steps.record.outputs.built != 'true'
-        run: eas submit --platform android --profile production --path "$RUNNER_TEMP/trimo.aab" --non-interactive
+  # Runs no dependency code, so it's the only Android job that gets Google credentials.
+  submit-android:
+    name: Play upload
+    needs: build-android
+    if: needs.build-android.outputs.aab == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/play-upload.yml
+    with:
+      version: ${{ needs.build-android.outputs.version }}
 
   build-ios:
     name: TestFlight build
@@ -437,9 +445,9 @@ jobs:
   # and the fingerprint lives in the tag name. If they can't be written, the next merge builds again.
   record:
     name: Record the build
-    needs: [decide, build-android, build-ios]
+    needs: [decide, build-android, submit-android, build-ios]
     # always(), or a failed build on one platform would drop the other platform's record.
-    if: always() && needs.decide.result == 'success' && (needs.build-android.outputs.submitted == 'true' || needs.build-ios.outputs.submitted == 'true')
+    if: always() && needs.decide.result == 'success' && (needs.submit-android.outputs.submitted == 'true' || needs.build-ios.outputs.submitted == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -448,7 +456,7 @@ jobs:
       - uses: actions/github-script@v8
         env:
           VERSION: ${{ needs.build-android.outputs.version || needs.build-ios.outputs.version }}
-          ANDROID: ${{ needs.build-android.outputs.submitted == 'true' && needs.decide.outputs.android-fingerprint || '' }}
+          ANDROID: ${{ needs.submit-android.outputs.submitted == 'true' && needs.decide.outputs.android-fingerprint || '' }}
           IOS: ${{ needs.build-ios.outputs.submitted == 'true' && needs.decide.outputs.ios-fingerprint || '' }}
         with:
           script: |

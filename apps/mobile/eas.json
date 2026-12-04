@@ -18,13 +18,5 @@
         "credentialsSource": "local"
       }
     }
-  },
-  "submit": {
-    "production": {
-      "android": {
-        "track": "internal",
-        "releaseStatus": "completed"
-      }
-    }
   }
 }
