@@ -1,6 +1,8 @@
 import CoreGraphics
 import CoreText
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
 struct RenderedText {
   let image: CGImage
@@ -66,6 +68,14 @@ enum TextRenderer {
     guard let image = context.makeImage() else { return nil }
     let reveal = text.isTypewriter ? revealMap(text.text, frame: frame, origin: textRect.origin, height: CGFloat(height)) : nil
     return RenderedText(image: image, reveal: reveal)
+  }
+
+  static func writePNG(_ image: CGImage, to target: URL) -> Bool {
+    guard let destination = CGImageDestinationCreateWithURL(
+      target as CFURL, UTType.png.identifier as CFString, 1, nil
+    ) else { return false }
+    CGImageDestinationAddImage(destination, image, nil)
+    return CGImageDestinationFinalize(destination)
   }
 
   private static func revealMap(_ string: String, frame: CTFrame, origin: CGPoint, height: CGFloat) -> TextReveal {

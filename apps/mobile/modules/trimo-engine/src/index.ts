@@ -4,6 +4,7 @@ import type {
   ArchiveFileEntry,
   ArchiveProgressEvent,
   ExportCapabilities,
+  TextImage,
   BeatProgressEvent,
   CaptionProgressEvent,
   CaptionSegment,
@@ -43,6 +44,12 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
     maxSize: number,
     outputUri: string
   ): Promise<string>
+  renderTextImage(
+    textJson: string,
+    frameWidth: number,
+    frameHeight: number,
+    outputUri: string
+  ): Promise<TextImage>
   reverseVideo(
     uri: string,
     inUs: number,
@@ -109,6 +116,7 @@ export type {
   ProxyProgressEvent,
   ReverseProgressEvent,
   SpeechLocales,
+  TextImage,
   TimelineErrorEvent,
   TimeUpdateEvent,
   VideoProbe,

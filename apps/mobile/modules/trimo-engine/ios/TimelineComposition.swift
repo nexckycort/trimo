@@ -52,6 +52,7 @@ struct TimelineText: Decodable, Equatable {
   let shadow: Bool
   let animIn: TimelineTextAnimation
   let animOut: TimelineTextAnimation
+  let rotation: Double?
 }
 
 struct TimelineAudio: Decodable, Equatable {
@@ -74,7 +75,7 @@ struct Timeline: Decodable, Equatable {
   let audio: [TimelineAudio]
   let overlays: [TimelineOverlay]
 
-  static let schemaVersion = 3
+  static let schemaVersion = 4
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)
