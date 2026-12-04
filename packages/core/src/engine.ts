@@ -1,5 +1,6 @@
 import { cutoutFeatherOf } from './cutout.ts'
 import { fitFades } from './fades.ts'
+import { filterIntensityOf } from './filters.ts'
 import type { Adjustments, BlendMode, Chroma, Mask } from './look-schema.ts'
 import { adjustmentsOf } from './look.ts'
 import type {
@@ -27,7 +28,7 @@ export type EngineSegment = {
   outUs: number
   sourceDurationUs: number
   volume: number
-  filter: FilterKind | null
+  filter: EngineFilter | null
   fadeInUs: number
   fadeOutUs: number
   speed: number
@@ -44,6 +45,8 @@ export type EngineSegment = {
 }
 
 export type EngineTransition = { kind: TransitionKind; durationUs: number }
+
+export type EngineFilter = { kind: FilterKind; intensity: number }
 
 export type EngineLut = { uri: string; intensity: number }
 
@@ -88,7 +91,7 @@ export type EngineCutout = {
   feather: number
 }
 
-export const ENGINE_SCHEMA_VERSION = 2
+export const ENGINE_SCHEMA_VERSION = 3
 
 export type EngineTimeline = {
   schemaVersion: typeof ENGINE_SCHEMA_VERSION
@@ -128,7 +131,7 @@ export const toEngineTimeline = (
         outUs: media.outUs,
         sourceDurationUs: media.asset.durationUs,
         volume: clip.volume,
-        filter: clip.filter,
+        filter: engineFilter(clip),
         ...fitFades(clip, clip.endUs - clip.startUs, {
           inUs: placed[index - 1]?.transitionUs ?? 0,
           outUs: clip.transitionUs,
@@ -208,6 +211,12 @@ export const toEngineTimeline = (
       ]
     }),
   }
+}
+
+const engineFilter = (clip: Clip): EngineFilter | null => {
+  const intensity = filterIntensityOf(clip)
+  if (!clip.filter || intensity === 0) return null
+  return { kind: clip.filter, intensity }
 }
 
 const engineLut = (project: Project, clip: Clip): EngineLut | null => {
