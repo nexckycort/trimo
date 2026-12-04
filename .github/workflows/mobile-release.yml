@@ -410,7 +410,7 @@ jobs:
         env:
           MOBILE_VERSION: ${{ steps.version.outputs.build }}
         run: |
-          xcodebuild -version | head -n 1 >> "$GITHUB_STEP_SUMMARY"
+          xcodebuild -version | sed -n 1p >> "$GITHUB_STEP_SUMMARY"
           jq --arg version "$MOBILE_VERSION" '.build.production.env += { MOBILE_VERSION: $version }' eas.json > "$RUNNER_TEMP/eas.json"
           mv "$RUNNER_TEMP/eas.json" eas.json
           eas build --local --platform ios --profile production --output "$RUNNER_TEMP/trimo.ipa" --non-interactive
