@@ -2,6 +2,7 @@ import { setTextPlacementAt, styleText, type TextStyle } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
 import type { SymbolViewProps } from 'expo-symbols'
 import { Pressable, StyleSheet, View } from 'react-native'
+import { SwatchRow } from '@/brand/swatch-row'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import {
   ToggleGroup,
@@ -75,6 +76,10 @@ export function TextStylePanel() {
   const size = SIZES.find((candidate) => candidate.value === text.size)
   return (
     <View style={styles.panel}>
+      <SwatchRow
+        value={text.color}
+        onChange={(color) => restyle(text.id, { color })}
+      />
       <View style={styles.row}>
         {COLORS.map((color) => (
           <Pressable
@@ -166,6 +171,17 @@ export function TextStylePanel() {
           onCheckedChange={(shadow) => restyle(text.id, { shadow })}
         />
       </View>
+      {text.stroke ? (
+        <SwatchRow
+          label={strings.textStyle.stroke}
+          value={text.stroke.color}
+          onChange={(color) =>
+            restyle(text.id, {
+              stroke: { color, width: text.stroke?.width ?? STROKE_WIDTH },
+            })
+          }
+        />
+      ) : null}
     </View>
   )
 }
