@@ -316,4 +316,29 @@ describe('project files', () => {
         ._tag
     ).toBe('Corrupt')
   })
+
+  test('filter segments round-trip and need a start before their end', () => {
+    const project = {
+      ...projectWith(videoAsset('a', 5_000_000)),
+      filters: [
+        {
+          id: 'f1',
+          startUs: 1_000_000,
+          endUs: 3_000_000,
+          kind: 'warm' as const,
+          intensity: 0.5,
+        },
+      ],
+    }
+    const json = encodeProject(project)
+
+    expect(decodeProject(json)).toEqual({
+      _tag: 'Ok',
+      project,
+      migratedFrom: null,
+    })
+    expect(
+      decodeProject(json.replace('"endUs":3000000', '"endUs":1000000'))._tag
+    ).toBe('Corrupt')
+  })
 })

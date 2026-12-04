@@ -1,6 +1,7 @@
 import { animatedClipTransform } from './clip-animation.ts'
 import { cutoutFeatherOf } from './cutout.ts'
 import { fitFades } from './fades.ts'
+import { filterSegmentsOf } from './filter-segments.ts'
 import { filterIntensityOf } from './filters.ts'
 import type { Adjustments, BlendMode, Chroma, Mask } from './look-schema.ts'
 import { adjustmentsOf } from './look.ts'
@@ -10,6 +11,7 @@ import type {
   Clip,
   Crop,
   FilterKind,
+  FilterSegment,
   Keyframe,
   MediaKind,
   Overlay,
@@ -48,6 +50,8 @@ export type EngineSegment = {
 export type EngineTransition = { kind: TransitionKind; durationUs: number }
 
 export type EngineFilter = { kind: FilterKind; intensity: number }
+
+export type EngineFilterSegment = FilterSegment
 
 export type EngineLut = { uri: string; intensity: number }
 
@@ -103,6 +107,7 @@ export type EngineTimeline = {
   texts: EngineText[]
   audio: EngineAudio[]
   overlays: EngineOverlay[]
+  filters: EngineFilterSegment[]
 }
 
 export const toEngineTimeline = (
@@ -210,6 +215,14 @@ export const toEngineTimeline = (
         },
       ]
     }),
+    filters: filterSegmentsOf(project)
+      .map((filter) => ({
+        ...filter,
+        endUs: Math.min(filter.endUs, durationUs),
+      }))
+      .filter(
+        (filter) => filter.endUs > filter.startUs && filter.intensity > 0
+      ),
   }
 }
 

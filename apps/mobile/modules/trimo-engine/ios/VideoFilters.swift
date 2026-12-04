@@ -1,9 +1,30 @@
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import CoreMedia
 
 struct TimelineFilter: Decodable, Equatable {
   let kind: String
   let intensity: Double
+}
+
+struct TimelineFilterSegment: Decodable, Equatable {
+  let startUs: Double
+  let endUs: Double
+  let kind: String
+  let intensity: Double
+}
+
+struct FilterLayer {
+  let timeRange: CMTimeRange
+  let filter: ClipFilter
+
+  init?(_ segment: TimelineFilterSegment) {
+    guard segment.endUs > segment.startUs,
+      let filter = ClipFilter(TimelineFilter(kind: segment.kind, intensity: segment.intensity))
+    else { return nil }
+    self.filter = filter
+    timeRange = CMTimeRange(start: cmTime(us: segment.startUs), end: cmTime(us: segment.endUs))
+  }
 }
 
 final class ClipFilter {

@@ -18,6 +18,7 @@ export {
   EASINGS,
   Easing,
   FilterKind,
+  FilterSegment,
   Keyframe,
   Marker,
   MAX_SPEED,
@@ -218,6 +219,18 @@ export {
   undo,
 } from './history.ts'
 export {
+  addFilterSegment,
+  deleteFilterSegment,
+  FILTER_SEGMENT_DEFAULT_US,
+  filterSegmentsOf,
+  filterSegmentTrimRangeUs,
+  MIN_FILTER_SEGMENT_US,
+  moveFilterSegment,
+  setFilterSegmentIntensity,
+  setFilterSegmentKind,
+  trimFilterSegment,
+} from './filter-segments.ts'
+export {
   DEFAULT_FILTER_INTENSITY,
   FILTER_KINDS,
   filterIntensityOf,
@@ -269,6 +282,7 @@ export {
   type EngineAudio,
   type EngineCutout,
   type EngineFilter,
+  type EngineFilterSegment,
   type EngineLut,
   type EngineOverlay,
   type EngineSegment,

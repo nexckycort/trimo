@@ -41,7 +41,7 @@ object OverlayLayers {
     )
     return Composition.Builder(sequences)
       .setVideoCompositorSettings(settings)
-      .setEffects(Effects(emptyList(), textLayer.effects))
+      .setEffects(Effects(emptyList(), FilterEffects.forTimeline(timeline.filters) + textLayer.effects))
   }
 
   private fun lanes(overlays: List<EngineOverlay>): List<List<EngineOverlay>> =
