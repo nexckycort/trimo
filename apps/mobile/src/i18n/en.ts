@@ -154,6 +154,16 @@ export const en = {
       spin: 'Spin',
     },
   },
+  socialPreview: {
+    title: 'Social preview',
+    layouts: { off: 'Off', tiktok: 'TikTok', reels: 'Reels', shorts: 'Shorts' },
+    name: '@your_name',
+    follow: 'Follow',
+    description: 'Here goes your video description #trimo',
+    sound: 'Original sound',
+    verticalOnly:
+      'Social apps show vertical video. Set the canvas to 9:16 to preview it.',
+  },
   audio: {
     add: 'Audio',
     music: 'Music',
