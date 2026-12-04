@@ -6,6 +6,7 @@ import {
   splitClip,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
+import * as Haptics from 'expo-haptics'
 import { strings } from '@/i18n/strings'
 import { pickMedia } from '@/lib/media-import'
 import type { Tool, ToolPressContext } from '../tools/types'
@@ -55,8 +56,17 @@ export const clipTools: Tool[] = [
     order: 100,
     isEnabled: (state) => projectDurationUs(state.project) > 0,
     onPress: (context) => {
-      const timeUs = context.playheadUs.get()
-      context.edit((current) => splitClip(current, timeUs, randomUUID()))
+      const next = splitClip(
+        context.project,
+        context.playheadUs.get(),
+        randomUUID()
+      )
+      if (next === context.project) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+        return
+      }
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+      context.edit(() => next)
     },
   },
   {
