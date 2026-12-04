@@ -24,11 +24,6 @@
       "android": {
         "track": "internal",
         "releaseStatus": "completed"
-      },
-      "ios": {
-        "ascAppId": "6843011187",
-        "ascApiKeyId": "Z7X6WNCFJU",
-        "ascApiKeyIssuerId": "d27ac9dc-a627-4efe-9408-d523839c59af"
       }
     }
   }

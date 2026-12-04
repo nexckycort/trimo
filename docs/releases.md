@@ -3,7 +3,7 @@
 Every merge to `main` that touches the app runs [`mobile-release.yml`](../.github/workflows/mobile-release.yml):
 
 - **OTA update** when Play (and TestFlight, once iOS ships) already has a build with the current native fingerprint.
-- **Store build** otherwise: `eas build --local` on a GitHub runner (`ubuntu-latest` for Android, `macos-latest` for iOS), then `eas submit` to the Play internal track and to TestFlight.
+- **Store build** otherwise: `eas build --local` on a GitHub runner (`ubuntu-latest` for Android, `macos-latest` for iOS), then `eas submit` to the Play internal track, and `xcrun altool` from the runner to TestFlight (`eas submit` waits in Expo's free-tier queue for over an hour).
 
 Tags record what shipped: `mobile/vM.N.O` numbers releases (builds bump `N`, OTAs bump `O`), and `mobile-android-build/<fingerprint>` / `mobile-ios-build/<fingerprint>` record which fingerprints reached each store.
 
@@ -13,11 +13,11 @@ To force a build or an OTA: `gh workflow run mobile-release.yml --ref main -f mo
 
 iOS builds run only while the `IOS_RELEASE` repository variable is `true`, so an incomplete Apple setup never blocks Android releases.
 
-The build signs with local credentials (`credentialsSource: local` in `eas.json`) that the workflow writes from repository secrets, and `eas submit` authenticates with the App Store Connect API key. Nothing Apple-related is stored in EAS.
+The build signs with local credentials (`credentialsSource: local` in `eas.json`) that the workflow writes from repository secrets, and `altool` uploads with the App Store Connect API key. Nothing Apple-related is stored in EAS.
 
 | Secret | What it is |
 | --- | --- |
-| `ASC_API_KEY_P8` | App Store Connect API key (`.p8`), **App Manager** role. Its Key ID and Issuer ID are in `eas.json`. |
+| `ASC_API_KEY_P8` | App Store Connect API key (`.p8`), **App Manager** role. Its Key ID and Issuer ID are in the `build-ios` job's `env`. |
 | `IOS_DIST_P12`, `IOS_DIST_P12_PASSWORD` | Apple Distribution certificate and its private key, base64. |
 | `IOS_PROVISIONING_PROFILE` | App Store provisioning profile for `com.vornway.trimo`, base64. |
 
@@ -28,7 +28,7 @@ ASC_KEY_ID=Z7X6WNCFJU ASC_ISSUER_ID=d27ac9dc-a627-4efe-9408-d523839c59af ASC_API
   bun scripts/release/ios-credentials.ts
 ```
 
-The app itself must exist in App Store Connect (My Apps → New App, bundle ID `com.vornway.trimo`): Apple's API can't create apps. Its Apple ID goes in `submit.production.ios.ascAppId` in `eas.json`.
+The app itself must exist in App Store Connect (My Apps → New App, bundle ID `com.vornway.trimo`): Apple's API can't create apps.
 
 To ship the first build:
 

@@ -332,6 +332,8 @@ jobs:
     env:
       FINGERPRINT: ${{ needs.decide.outputs.ios-fingerprint }}
       FORCE: ${{ github.event_name == 'workflow_dispatch' }}
+      ASC_KEY_ID: Z7X6WNCFJU
+      ASC_ISSUER_ID: d27ac9dc-a627-4efe-9408-d523839c59af
     steps:
       - uses: actions/setup-node@v6
         with:
@@ -396,13 +398,12 @@ jobs:
         run: |
           base64 --decode <<< "$IOS_DIST_P12" > "$RUNNER_TEMP/dist.p12"
           base64 --decode <<< "$IOS_PROVISIONING_PROFILE" > "$RUNNER_TEMP/trimo.mobileprovision"
-          printf '%s\n' "$ASC_API_KEY_P8" > "$RUNNER_TEMP/asc-api-key.p8"
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$ASC_API_KEY_P8" > ~/.appstoreconnect/private_keys/"AuthKey_$ASC_KEY_ID.p8"
           jq -n --arg dir "$RUNNER_TEMP" '{ ios: {
             provisioningProfilePath: "\($dir)/trimo.mobileprovision",
             distributionCertificate: { path: "\($dir)/dist.p12", password: env.IOS_DIST_P12_PASSWORD }
           } }' > credentials.json
-          jq --arg key "$RUNNER_TEMP/asc-api-key.p8" '.submit.production.ios.ascApiKeyPath = $key' eas.json > "$RUNNER_TEMP/eas.json"
-          mv "$RUNNER_TEMP/eas.json" eas.json
 
       - name: Build the IPA
         if: steps.record.outputs.built != 'true'
@@ -425,10 +426,11 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+      # Uploads from the runner: eas submit queues on Expo's free tier for over an hour.
       - id: submit
         name: Submit to TestFlight
         if: steps.record.outputs.built != 'true'
-        run: eas submit --platform ios --profile production --path "$RUNNER_TEMP/trimo.ipa" --non-interactive
+        run: xcrun altool --upload-app --type ios --file "$RUNNER_TEMP/trimo.ipa" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
 
   # Only this job, which runs no dependency code, can write tags. They point at main's tip: GitHub wants
   # workflows=write (which GITHUB_TOKEN can't have) to tag a commit whose workflow files differ from main's,
