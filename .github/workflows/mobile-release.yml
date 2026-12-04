@@ -1,9 +1,10 @@
 name: Mobile release
 
-# Every merge ships: an OTA when a Play build already has the native fingerprint, a Play build otherwise.
-# The build runs on this runner with `eas build --local`, so no job sits waiting on the EAS queue.
-# mobile/vM.N.O tags number releases (builds bump N, OTAs bump O); mobile-android-build/<fingerprint>
-# tags record which native fingerprints reached Play.
+# Every merge ships: an OTA when every store already has a build with the native fingerprint, a build otherwise.
+# Builds run on GitHub's runners with `eas build --local`, so no job sits waiting on the EAS queue.
+# mobile/vM.N.O tags number releases (builds bump N, OTAs bump O); mobile-android-build/<fingerprint> and
+# mobile-ios-build/<fingerprint> tags record which native fingerprints reached Play and TestFlight.
+# iOS ships only while the IOS_RELEASE repository variable is 'true', so a missing Apple setup can't block Android.
 on:
   push:
     branches: [main]
@@ -17,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'auto: OTA or build by fingerprint · build: force a Play build · update: force an OTA'
+        description: 'auto: OTA or build by fingerprint · build: force store builds · update: force an OTA'
         required: true
         type: choice
         default: auto
@@ -41,7 +42,8 @@ jobs:
       contents: read
     outputs:
       kind: ${{ steps.decide.outputs.kind }}
-      fingerprint: ${{ steps.decide.outputs.fingerprint }}
+      android-fingerprint: ${{ steps.decide.outputs.android-fingerprint }}
+      ios-fingerprint: ${{ steps.decide.outputs.ios-fingerprint }}
       update: ${{ steps.version.outputs.update }}
     defaults:
       run:
@@ -99,43 +101,55 @@ jobs:
         env:
           MODE: ${{ inputs.mode || 'auto' }}
           LAST_TAG: ${{ steps.version.outputs.tag }}
+          IOS_RELEASE: ${{ vars.IOS_RELEASE }}
         run: |
           decide() {
             echo "kind=$1" >> "$GITHUB_OUTPUT"
             echo "- $1: $2" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           }
-          # --environment prints the loaded variables before the JSON.
-          eas fingerprint:generate --platform android --environment production --json --non-interactive | sed -n '/^{/,$p' > "$RUNNER_TEMP/fingerprint.json"
-          # A config that throws or a failed autolinking is dropped from the hash instead of failing it.
-          jq -e 'any(.sources[]; .id == "expoConfig")' "$RUNNER_TEMP/fingerprint.json" > /dev/null \
-            || { echo "::error::The fingerprint is missing expoConfig: app.config.ts or fingerprint.config.js failed to load"; exit 1; }
-          jq -e 'any(.sources[]; (.reasons // []) | index("expoAutolinkingAndroid"))' "$RUNNER_TEMP/fingerprint.json" > /dev/null \
-            || { echo "::error::The fingerprint hashes no Expo native modules: autolinking failed"; exit 1; }
-          hash=$(jq -r .hash "$RUNNER_TEMP/fingerprint.json")
-          echo "fingerprint=$hash" >> "$GITHUB_OUTPUT"
+          fingerprint() {
+            # --environment prints the loaded variables before the JSON.
+            eas fingerprint:generate --platform "$1" --environment production --json --non-interactive | sed -n '/^{/,$p' > "$RUNNER_TEMP/fingerprint-$1.json"
+            # A config that throws or a failed autolinking is dropped from the hash instead of failing it.
+            jq -e 'any(.sources[]; .id == "expoConfig")' "$RUNNER_TEMP/fingerprint-$1.json" > /dev/null \
+              || { echo "::error::The $1 fingerprint is missing expoConfig: app.config.ts or fingerprint.config.js failed to load"; exit 1; }
+            jq -e --arg reason "$2" 'any(.sources[]; (.reasons // []) | index($reason))' "$RUNNER_TEMP/fingerprint-$1.json" > /dev/null \
+              || { echo "::error::The $1 fingerprint hashes no Expo native modules: autolinking failed"; exit 1; }
+            jq -r .hash "$RUNNER_TEMP/fingerprint-$1.json"
+          }
+          android=$(fingerprint android expoAutolinkingAndroid)
+          echo "android-fingerprint=$android" >> "$GITHUB_OUTPUT"
+          if [ "$IOS_RELEASE" = true ]; then
+            ios=$(fingerprint ios expoAutolinkingIos)
+            echo "ios-fingerprint=$ios" >> "$GITHUB_OUTPUT"
+          fi
           if [ "$MODE" != auto ]; then
             decide "$MODE" "forced by workflow_dispatch"
           fi
           if [ -z "$LAST_TAG" ]; then
             decide build "no release yet"
           fi
-          if [ -n "$(git tag --list "mobile-android-build/$hash")" ]; then
-            decide update "fingerprint ${hash:0:12} reached Play"
+          if [ -n "${ios:-}" ] && [ -z "$(git tag --list "mobile-ios-build/$ios")" ]; then
+            decide build "no TestFlight build has fingerprint ${ios:0:12}"
+          fi
+          if [ -n "$(git tag --list "mobile-android-build/$android")" ]; then
+            decide update "fingerprint ${android:0:12} reached Play"
           fi
           # Builds from before this workflow built on its runner are only on record in EAS.
-          statuses=$(eas build:list --platform android --build-profile production --fingerprint-hash "$hash" --limit 50 --json --non-interactive | jq -r 'map(.status) | join(" ")')
+          statuses=$(eas build:list --platform android --build-profile production --fingerprint-hash "$android" --limit 50 --json --non-interactive | jq -r 'map(.status) | join(" ")')
           case " $statuses " in
-            *" FINISHED "*) decide update "an EAS build has fingerprint ${hash:0:12}" ;;
-            *" NEW "* | *" IN_QUEUE "* | *" IN_PROGRESS "*) decide skip "an EAS build for fingerprint ${hash:0:12} is still running" ;;
+            *" FINISHED "*) decide update "an EAS build has fingerprint ${android:0:12}" ;;
+            *" NEW "* | *" IN_QUEUE "* | *" IN_PROGRESS "*) decide skip "an EAS build for fingerprint ${android:0:12} is still running" ;;
           esac
-          decide build "no Play build has fingerprint ${hash:0:12}"
+          decide build "no Play build has fingerprint ${android:0:12}"
 
       - name: Publish the OTA update
         if: steps.decide.outputs.kind == 'update'
         env:
           MOBILE_VERSION: ${{ steps.version.outputs.update }}
-        run: eas update --channel production --environment production --platform android --message "mobile/v$MOBILE_VERSION" --non-interactive
+          PLATFORM: ${{ vars.IOS_RELEASE == 'true' && 'all' || 'android' }}
+        run: eas update --channel production --environment production --platform "$PLATFORM" --message "mobile/v$MOBILE_VERSION" --non-interactive
 
   record-update:
     name: Record the OTA
@@ -154,7 +168,7 @@ jobs:
             await github.rest.git.createRef({ ...context.repo, ref: `refs/tags/${process.env.TAG}`, sha: context.sha })
             await core.summary.addRaw(`- ${process.env.TAG} published as an OTA\n`).write()
 
-  build:
+  build-android:
     name: Play build
     needs: decide
     if: needs.decide.outputs.kind == 'build'
@@ -176,7 +190,7 @@ jobs:
         shell: bash
         working-directory: apps/mobile
     env:
-      FINGERPRINT: ${{ needs.decide.outputs.fingerprint }}
+      FINGERPRINT: ${{ needs.decide.outputs.android-fingerprint }}
       FORCE: ${{ github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/setup-node@v6
@@ -296,13 +310,116 @@ jobs:
         if: steps.record.outputs.built != 'true'
         run: eas submit --platform android --profile production --path "$RUNNER_TEMP/trimo.aab" --non-interactive
 
+  build-ios:
+    name: TestFlight build
+    needs: decide
+    if: needs.decide.outputs.kind == 'build' && vars.IOS_RELEASE == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 120
+    concurrency:
+      group: mobile-ios-build
+      cancel-in-progress: false
+    # Runs dependency and build scripts, so it gets no token that can write.
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.build }}
+      submitted: ${{ steps.submit.outcome == 'success' }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/mobile
+    env:
+      FINGERPRINT: ${{ needs.decide.outputs.ios-fingerprint }}
+      FORCE: ${{ github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      # Before checkout, so the root package.json's devEngines can't reject the eas-cli install.
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Setup EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: 27.5.0
+          token: ${{ secrets.EXPO_TOKEN }}
+          packager: bun
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: record
+        name: Check the build record
+        run: |
+          if [ "$FORCE" != true ] && [ -n "$(git ls-remote --tags origin "refs/tags/mobile-ios-build/$FINGERPRINT")" ]; then
+            echo "built=true" >> "$GITHUB_OUTPUT"
+            echo "- fingerprint ${FINGERPRINT:0:12} was built by an earlier run" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - id: version
+        name: Number the build
+        if: steps.record.outputs.built != 'true'
+        run: |
+          git fetch --quiet --tags --force origin
+          major=$(sed -nE "s/^  version: '([0-9]+)\.[0-9]+\.[0-9]+',$/\1/p" app.config.ts)
+          last=$(git tag --list "mobile/v$major.*" --sort=-v:refname | head -n 1)
+          if [ -z "$last" ]; then
+            echo "build=$major.0.0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          IFS=. read -r _ native _ <<< "${last#mobile/v}"
+          echo "build=$major.$((native + 1)).0" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/setup@v3
+        if: steps.record.outputs.built != 'true'
+        with:
+          cache: true
+          install: false
+
+      - name: Install dependencies
+        if: steps.record.outputs.built != 'true'
+        working-directory: .
+        run: pnpm install --frozen-lockfile --filter '@trimo/mobile...'
+
+      # Signs with the distribution certificate and provisioning profile stored in EAS.
+      - name: Build the IPA
+        if: steps.record.outputs.built != 'true'
+        timeout-minutes: 90
+        env:
+          MOBILE_VERSION: ${{ steps.version.outputs.build }}
+        run: |
+          jq --arg version "$MOBILE_VERSION" '.build.production.env += { MOBILE_VERSION: $version }' eas.json > "$RUNNER_TEMP/eas.json"
+          mv "$RUNNER_TEMP/eas.json" eas.json
+          eas build --local --platform ios --profile production --output "$RUNNER_TEMP/trimo.ipa" --non-interactive
+          echo "- mobile/v$MOBILE_VERSION built for iOS" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the IPA
+        if: steps.record.outputs.built != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: trimo-${{ steps.version.outputs.build }}-ipa
+          path: ${{ runner.temp }}/trimo.ipa
+          retention-days: 14
+          if-no-files-found: error
+
+      # Uses the App Store Connect API key stored in EAS.
+      - id: submit
+        name: Submit to TestFlight
+        if: steps.record.outputs.built != 'true'
+        run: eas submit --platform ios --profile production --path "$RUNNER_TEMP/trimo.ipa" --non-interactive
+
   # Only this job, which runs no dependency code, can write tags. They point at main's tip: GitHub wants
   # workflows=write (which GITHUB_TOKEN can't have) to tag a commit whose workflow files differ from main's,
   # and the fingerprint lives in the tag name. If they can't be written, the next merge builds again.
   record:
     name: Record the build
-    needs: [decide, build]
-    if: needs.build.outputs.submitted == 'true'
+    needs: [decide, build-android, build-ios]
+    # always(), or a failed build on one platform would drop the other platform's record.
+    if: always() && needs.decide.result == 'success' && (needs.build-android.outputs.submitted == 'true' || needs.build-ios.outputs.submitted == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -310,12 +427,18 @@ jobs:
     steps:
       - uses: actions/github-script@v8
         env:
-          VERSION: ${{ needs.build.outputs.version }}
-          FINGERPRINT: ${{ needs.decide.outputs.fingerprint }}
+          VERSION: ${{ needs.build-android.outputs.version || needs.build-ios.outputs.version }}
+          ANDROID: ${{ needs.build-android.outputs.submitted == 'true' && needs.decide.outputs.android-fingerprint || '' }}
+          IOS: ${{ needs.build-ios.outputs.submitted == 'true' && needs.decide.outputs.ios-fingerprint || '' }}
         with:
           script: |
             const { data: main } = await github.rest.repos.getBranch({ ...context.repo, branch: 'main' })
-            for (const tag of [`mobile/v${process.env.VERSION}`, `mobile-android-build/${process.env.FINGERPRINT}`]) {
+            const tags = [
+              `mobile/v${process.env.VERSION}`,
+              ...(process.env.ANDROID ? [`mobile-android-build/${process.env.ANDROID}`] : []),
+              ...(process.env.IOS ? [`mobile-ios-build/${process.env.IOS}`] : []),
+            ]
+            for (const tag of tags) {
               const created = await github.rest.git
                 .createRef({ ...context.repo, ref: `refs/tags/${tag}`, sha: main.commit.sha })
                 .then(() => true, (error) => { if (error.status === 422) return false; throw error })
