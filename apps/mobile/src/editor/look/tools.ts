@@ -2,6 +2,7 @@ import { Platform } from 'react-native'
 import { strings } from '@/i18n/strings'
 import type { Tool } from '../tools/types'
 import { ClipAdjustPanel, OverlayAdjustPanel } from './adjust-panel'
+import { ADJUST_SNAP_POINTS } from './adjust-snap'
 import { BlendPanel } from './blend-panel'
 import { ChromaPanel } from './chroma-panel'
 import { MaskPanel } from './mask-panel'
@@ -11,8 +12,6 @@ const ADJUST = {
   android: 'tune',
   web: 'tune',
 } as const
-
-const ADJUST_SNAP_POINTS = [250, 400]
 
 const engineBlendsOverlays = Platform.OS === 'ios'
 
