@@ -1,11 +1,4 @@
-import {
-  addKeyframe,
-  clipDurationUs,
-  type KeyframeTarget,
-  layoutClips,
-  overlayEndUs,
-  removeKeyframe,
-} from '@trimo/core'
+import { addKeyframe, removeKeyframe } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -15,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Colors } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useEditor } from './editor-store'
+import { useKeyframeSubject } from './keyframes/use-keyframe-subject'
 import { type KeyframeStatus, keyframeStatus } from './timeline/keyframes'
 
 export function KeyframeButton({
@@ -59,50 +53,6 @@ export function KeyframeButton({
       <View style={[styles.rhombus, styles[status]]} />
     </Button>
   )
-}
-
-const useKeyframeSubject = () => {
-  const overlay = useEditor((state) =>
-    state.history.present.overlays.find(
-      (candidate) => candidate.id === state.selectedOverlayId
-    )
-  )
-  const text = useEditor((state) =>
-    state.history.present.texts.find(
-      (candidate) => candidate.id === state.selectedTextId
-    )
-  )
-  const clip = useEditor((state) =>
-    state.history.present.clips.find(
-      (candidate) => candidate.id === state.selectedClipId
-    )
-  )
-  const clipStartUs = useEditor(
-    (state) =>
-      layoutClips(state.history.present.clips).find(
-        (candidate) => candidate.id === state.selectedClipId
-      )?.startUs ?? 0
-  )
-  if (overlay)
-    return {
-      target: { kind: 'overlay', id: overlay.id } satisfies KeyframeTarget,
-      item: { ...overlay, endUs: overlayEndUs(overlay) },
-    }
-  if (text)
-    return {
-      target: { kind: 'text', id: text.id } satisfies KeyframeTarget,
-      item: text,
-    }
-  if (clip)
-    return {
-      target: { kind: 'clip', id: clip.id } satisfies KeyframeTarget,
-      item: {
-        startUs: clipStartUs,
-        endUs: clipStartUs + clipDurationUs(clip),
-        keyframes: clip.keyframes,
-      },
-    }
-  return null
 }
 
 const styles = StyleSheet.create({

@@ -6,6 +6,7 @@ import { clipTools } from '../clip/tools'
 import { cutoutTools } from '../cutout/tools'
 import { filterTools } from '../filters/tools'
 import { framingTools } from '../framing/tools'
+import { keyframeTools } from '../keyframes/tools'
 import { lookTools } from '../look/tools'
 import { overlayTools } from '../overlay/tools'
 import { recordTools } from '../record/tools'
@@ -26,6 +27,7 @@ export const TOOLS: readonly Tool[] = [
   ...cutoutTools,
   ...filterTools,
   ...framingTools,
+  ...keyframeTools,
   ...lookTools,
   ...overlayTools,
   ...recordTools,
