@@ -29,6 +29,8 @@ data class EngineSegment(
 
 data class EngineFilter(val kind: String, val intensity: Float)
 
+data class EngineFilterSegment(val startUs: Long, val endUs: Long, val kind: String, val intensity: Float)
+
 data class EngineText(
   val id: String,
   val text: String,
@@ -136,6 +138,7 @@ data class EngineTimeline(
   val audio: List<EngineAudio>,
   val overlays: List<EngineOverlay>,
   val background: EngineBackground = EngineBackground.BLACK,
+  val filters: List<EngineFilterSegment> = emptyList(),
 ) {
   fun withRealtimeMattes() = copy(
     overlays = overlays.map { overlay ->
@@ -208,6 +211,14 @@ data class EngineTimeline(
           look = EngineLook.parse(o),
         )
       }.filter { it.durationUs > 0 }
+      val filters = root.getJSONArray("filters").objects().map { f ->
+        EngineFilterSegment(
+          startUs = f.getDouble("startUs").toLong(),
+          endUs = f.getDouble("endUs").toLong(),
+          kind = f.getString("kind"),
+          intensity = f.getDouble("intensity").toFloat().coerceIn(0f, 1f),
+        )
+      }.filter { it.endUs > it.startUs && it.intensity > 0f }
       return EngineTimeline(
         root.optDouble("durationUs", 0.0).toLong(),
         canvas,
@@ -216,6 +227,7 @@ data class EngineTimeline(
         audio,
         overlays,
         EngineBackground.parse(root.optJSONObject("background")),
+        filters,
       )
     }
 

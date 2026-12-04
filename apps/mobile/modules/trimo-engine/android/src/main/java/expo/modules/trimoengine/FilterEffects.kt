@@ -17,6 +17,13 @@ object FilterEffects {
     return listOf(ColorMatrix(mixed(matrix, filter.intensity)))
   }
 
+  fun forTimeline(filters: List<EngineFilterSegment>): List<Effect> {
+    val timed = filters.mapNotNull { filter ->
+      byKind[filter.kind]?.let { TimedFilter(filter.startUs, filter.endUs, mixed(it, filter.intensity)) }
+    }
+    return if (timed.isEmpty()) emptyList() else listOf(TimedColorMatrix(timed))
+  }
+
   private val byKind: Map<String, FloatArray> = mapOf(
     "mono" to saturation(0f),
     "sepia" to floatArrayOf(
@@ -61,4 +68,28 @@ object FilterEffects {
 @OptIn(UnstableApi::class)
 private class ColorMatrix(private val matrix: FloatArray) : RgbMatrix {
   override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray = matrix
+}
+
+private class TimedFilter(val startUs: Long, val endUs: Long, val matrix: FloatArray)
+
+@OptIn(UnstableApi::class)
+private class TimedColorMatrix(private val filters: List<TimedFilter>) : RgbMatrix {
+  private val identity = FloatArray(16).also { Matrix.setIdentityM(it, 0) }
+  private val blended = FloatArray(16)
+  private val scratch = FloatArray(16)
+
+  override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray {
+    var result = identity
+    for (filter in filters) {
+      if (presentationTimeUs < filter.startUs || presentationTimeUs >= filter.endUs) continue
+      if (result === identity) {
+        result = filter.matrix
+        continue
+      }
+      Matrix.multiplyMM(scratch, 0, filter.matrix, 0, result, 0)
+      scratch.copyInto(blended)
+      result = blended
+    }
+    return result
+  }
 }

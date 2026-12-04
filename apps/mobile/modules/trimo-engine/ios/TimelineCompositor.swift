@@ -54,6 +54,7 @@ final class FrameInstruction: NSObject, AVVideoCompositionInstructionProtocol, @
   private let transition: TransitionLayer?
   private let overlays: [OverlayLayer]
   private let texts: [TextLayer]
+  private let filters: [FilterLayer]
   private let background: CIImage
   private let black: CIImage
   private let backdrop: Backdrop
@@ -65,13 +66,15 @@ final class FrameInstruction: NSObject, AVVideoCompositionInstructionProtocol, @
     layer: VideoLayer?,
     transition: TransitionLayer? = nil,
     overlays: [OverlayLayer],
-    texts: [TextLayer]
+    texts: [TextLayer],
+    filters: [FilterLayer]
   ) {
     self.timeRange = timeRange
     self.layer = layer
     self.transition = transition
     self.overlays = overlays.filter { $0.timeRange.intersection(timeRange).duration > .zero }
     self.texts = texts.filter { $0.timeRange.intersection(timeRange).duration > .zero }
+    self.filters = filters.filter { $0.timeRange.intersection(timeRange).duration > .zero }
     let trackIDs = (transition?.requiredTrackIDs ?? [layer?.requiredTrackID].compactMap { $0 })
       + self.overlays.flatMap(\.trackIDs)
     requiredSourceTrackIDs = trackIDs.map { NSNumber(value: $0) }
@@ -100,7 +103,10 @@ final class FrameInstruction: NSObject, AVVideoCompositionInstructionProtocol, @
       guard overlay.timeRange.containsTime(time), let top = overlay.image(at: time, source: source) else { return image }
       return overlay.composite(top, over: image)
     }
-    let frame = texts.reduce(layered) { image, text in
+    let graded = filters.reduce(layered) { image, layer in
+      layer.timeRange.containsTime(time) ? layer.filter.apply(to: image) : image
+    }
+    let frame = texts.reduce(graded) { image, text in
       text.timeRange.containsTime(time) ? text.image(at: time).composited(over: image) : image
     }
     return frame.cropped(to: background.extent)
