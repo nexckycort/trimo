@@ -5,9 +5,15 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.text.Layout
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.text.style.ForegroundColorSpan
+import android.text.style.MetricAffectingSpan
+import android.text.style.RelativeSizeSpan
 import kotlin.math.ceil
 
 class RenderedText(val bitmap: Bitmap, private val reveal: TextReveal?) {
@@ -83,10 +89,8 @@ fun renderText(text: EngineText, frameWidth: Int, frameHeight: Int): RenderedTex
     typeface = TextFonts.typeface(text.font)
   }
   val maxWidth = (frameWidth * 0.9f).toInt().coerceAtLeast(1)
-  val layout = StaticLayout.Builder.obtain(text.text, 0, text.text.length, paint, maxWidth)
-    .setAlignment(alignment(text.align))
-    .setIncludePad(false)
-    .build()
+  val layout = textLayout(styled(text, colored = true), text.align, paint, maxWidth)
+  val outline = if (stroke != null && text.spans.any { it.color != null }) textLayout(styled(text, colored = false), text.align, paint, maxWidth) else layout
   val lines = 0 until layout.lineCount
   val contentLeft = lines.minOf { layout.getLineLeft(it) }
   val contentWidth = lines.maxOf { layout.getLineRight(it) } - contentLeft
@@ -109,7 +113,7 @@ fun renderText(text: EngineText, frameWidth: Int, frameHeight: Int): RenderedTex
     paint.strokeJoin = Paint.Join.ROUND
     paint.strokeWidth = strokeWidth
     paint.color = stroke.color
-    layout.draw(canvas)
+    outline.draw(canvas)
     paint.clearShadowLayer()
     paint.style = Paint.Style.FILL
     paint.color = text.color
@@ -117,6 +121,36 @@ fun renderText(text: EngineText, frameWidth: Int, frameHeight: Int): RenderedTex
   layout.draw(canvas)
   val reveal = if (text.isTypewriter) TextReveal.of(text.text, layout, paddingX - contentLeft, paddingY, height) else null
   return RenderedText(bitmap, reveal)
+}
+
+private fun textLayout(content: CharSequence, align: String, paint: TextPaint, maxWidth: Int): StaticLayout =
+  StaticLayout.Builder.obtain(content, 0, content.length, paint, maxWidth)
+    .setAlignment(alignment(align))
+    .setIncludePad(false)
+    .build()
+
+private fun styled(text: EngineText, colored: Boolean): CharSequence {
+  if (text.spans.isEmpty()) return text.text
+  val spannable = SpannableString(text.text)
+  for (span in text.spans) {
+    val start = span.start.coerceIn(0, text.text.length)
+    val end = span.end.coerceIn(start, text.text.length)
+    if (start == end) continue
+    span.font?.let { spannable.setSpan(FontSpan(TextFonts.typeface(it)), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+    span.sizeScale?.let { spannable.setSpan(RelativeSizeSpan(it), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+    if (colored) span.color?.let { spannable.setSpan(ForegroundColorSpan(it), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+  }
+  return spannable
+}
+
+private class FontSpan(private val typeface: Typeface) : MetricAffectingSpan() {
+  override fun updateMeasureState(paint: TextPaint) {
+    paint.typeface = typeface
+  }
+
+  override fun updateDrawState(paint: TextPaint) {
+    paint.typeface = typeface
+  }
 }
 
 private val SHADOW_COLOR = Color.argb(160, 0, 0, 0)

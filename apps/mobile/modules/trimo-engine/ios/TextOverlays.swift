@@ -121,6 +121,7 @@ enum TextOverlays {
     let strokeWidth: Double?
     let shadow: Bool
     let typewriter: Bool
+    let spans: [TimelineTextSpan]
     let width: CGFloat
     let height: CGFloat
 
@@ -135,6 +136,7 @@ enum TextOverlays {
       strokeWidth = text.stroke?.width
       shadow = text.shadow
       typewriter = text.isTypewriter
+      spans = text.spans
       width = canvas.width
       height = canvas.height
     }

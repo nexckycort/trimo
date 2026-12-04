@@ -17,6 +17,7 @@ import type {
   Overlay,
   Project,
   TextOverlay,
+  TextSpan,
   Transform,
   TransitionKind,
 } from './project.ts'
@@ -55,7 +56,7 @@ export type EngineFilterSegment = FilterSegment
 
 export type EngineLut = { uri: string; intensity: number }
 
-export type EngineText = TextOverlay
+export type EngineText = TextOverlay & { spans: readonly TextSpan[] }
 
 export type EngineAudio = {
   id: string
@@ -167,7 +168,11 @@ export const toEngineTimeline = (
     background: project.background,
     segments,
     texts: project.texts
-      .map((text) => ({ ...text, endUs: Math.min(text.endUs, durationUs) }))
+      .map((text) => ({
+        ...text,
+        endUs: Math.min(text.endUs, durationUs),
+        spans: text.spans ?? [],
+      }))
       .filter((text) => text.endUs > text.startUs),
     audio: project.audioClips.flatMap((clip) => {
       const asset = project.assets[clip.assetId]

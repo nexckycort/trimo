@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { projectWith, videoAsset } from './fixtures.test-support.ts'
+import { decodeProject, encodeProject } from './project-file.ts'
 import { createProject } from './project.ts'
 import {
   addText,
@@ -18,6 +19,7 @@ import {
   rotateText,
   setTextAnimation,
   styleText,
+  styleTextRange,
   SYSTEM_FONT,
   TEXT_DEFAULT_US,
   textRotationOf,
@@ -208,6 +210,71 @@ describe('styleText typography', () => {
 const inDurationUs = (durationUs: number) =>
   title(setTextAnimation(withTitle(), 'title', 'in', { durationUs })).animIn
     .durationUs
+
+describe('styleTextRange', () => {
+  test('gives one word its own font, color and size', () => {
+    const project = styleTextRange(
+      addText(withTitle(), 'two', 0, 'hola mundo'),
+      'two',
+      5,
+      10,
+      { font: 'Anton-Regular', color: '#ffd60a', sizeScale: 1.5 }
+    )
+
+    expect(project.texts[1]?.spans).toEqual([
+      {
+        start: 5,
+        end: 10,
+        font: 'Anton-Regular',
+        color: '#ffd60a',
+        sizeScale: 1.5,
+      },
+    ])
+  })
+
+  test('a style that changes nothing keeps the same project', () => {
+    const project = withTitle()
+
+    expect(styleTextRange(project, 'title', 0, 5, { color: null })).toBe(
+      project
+    )
+    expect(styleTextRange(project, 'missing', 0, 5, { color: '#000000' })).toBe(
+      project
+    )
+  })
+
+  test('editing the text keeps each word’s style on that word', () => {
+    const styled = styleTextRange(
+      addText(withTitle(), 'two', 0, 'hola mundo'),
+      'two',
+      5,
+      10,
+      { color: '#ffd60a' }
+    )
+    const edited = styleText(styled, 'two', { text: '¡hola mundo!' })
+
+    expect(edited.texts[1]?.spans).toEqual([
+      { start: 6, end: 12, color: '#ffd60a' },
+    ])
+  })
+
+  test('styled words survive a save and load, and files without them still load', () => {
+    const project = styleTextRange(withTitle(), 'title', 0, 2, {
+      color: '#ff453a',
+    })
+    const json = encodeProject(project)
+
+    expect(decodeProject(json)).toEqual({
+      _tag: 'Ok',
+      project,
+      migratedFrom: null,
+    })
+    expect(decodeProject(encodeProject(withTitle()))._tag).toBe('Ok')
+    expect(
+      decodeProject(json.replace('"start":0,"end":2', '"start":2,"end":2'))._tag
+    ).toBe('Corrupt')
+  })
+})
 
 describe('setTextAnimation', () => {
   test('sets the in and out animations separately', () => {
