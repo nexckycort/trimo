@@ -48,6 +48,7 @@ import {
   usToPx,
 } from './geometry'
 import { clipKeyframeNear } from './keyframes'
+import { useEdgeSnap } from './use-edge-snap'
 import { useTimelinePicture } from './use-timeline-picture'
 
 const KEYFRAME_HIT_PX = 14
@@ -112,6 +113,7 @@ export function Timeline({
   }
 
   const markerSnap = useMarkerSnap(project.markers, pxPerSecond)
+  const edgeSnap = useEdgeSnap(drawnClips, pxPerSecond)
   const audio = useAudioLane({
     project,
     selectedId: selectedAudioClipId,
@@ -203,6 +205,7 @@ export function Timeline({
         return
       }
       panStartUs.set(playheadUs.get())
+      edgeSnap.begin(playheadUs.get())
     },
     onUpdate: (event) => {
       const dragging = lanes.find(isLaneDragging)
@@ -212,10 +215,12 @@ export function Timeline({
       }
       if (trimViewUs.get() === null || !selected || !trimRanges) {
         playheadUs.set(
-          clamp(
-            panStartUs.get() - pxToUs(event.translationX, pxPerSecond.get()),
-            0,
-            durationUs
+          edgeSnap.snap(
+            clamp(
+              panStartUs.get() - pxToUs(event.translationX, pxPerSecond.get()),
+              0,
+              durationUs
+            )
           )
         )
         return

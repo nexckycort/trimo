@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { CLIP_FRAMING, formatTimecode, layoutClips } from '@trimo/core'
 import {
+  clipEdgeNearUs,
   AUDIO_TOP,
   spanEndUs,
   spanStartUs,
@@ -231,5 +232,23 @@ describe('snapDeltaUs', () => {
     expect(
       snapDeltaUs(500_000, 'move', 3_000_000, 4_000_000, [], 100_000)
     ).toBe(500_000)
+  })
+})
+
+describe('clipEdgeNearUs', () => {
+  const edges = [
+    { startUs: 0, endUs: 2_000_000 },
+    { startUs: 2_000_000, endUs: 5_000_000 },
+  ]
+
+  test('snaps to the nearest clip edge within the threshold', () => {
+    expect(clipEdgeNearUs(1_950_000, edges, 100_000)).toBe(2_000_000)
+    expect(clipEdgeNearUs(4_920_000, edges, 100_000)).toBe(5_000_000)
+    expect(clipEdgeNearUs(30_000, edges, 100_000)).toBe(0)
+  })
+
+  test('leaves times away from every edge alone', () => {
+    expect(clipEdgeNearUs(3_000_000, edges, 100_000)).toBeNull()
+    expect(clipEdgeNearUs(1_000_000, [], 100_000)).toBeNull()
   })
 })
