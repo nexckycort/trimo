@@ -15,7 +15,6 @@ import {
   useExclusiveGestures,
   usePanGesture,
   usePinchGesture,
-  useTapGesture,
 } from 'react-native-gesture-handler'
 import {
   cancelAnimation,
@@ -46,13 +45,11 @@ import {
   type TrimGrab,
   usToPx,
 } from './geometry'
-import { clipKeyframeNear } from './keyframes'
 import { useEdgeSnap } from './use-edge-snap'
 import { useScrubSeek } from './use-scrub-seek'
 import { useTimelinePicture } from './use-timeline-picture'
+import { useTimelineTap } from './use-timeline-tap'
 import { useTrimGuide } from './use-trim-guide'
-
-const KEYFRAME_HIT_PX = 14
 
 const tick = () => {
   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
@@ -298,46 +295,20 @@ export function Timeline({
     },
   })
 
-  const tap = useTapGesture({
-    onDeactivate: (event) => {
-      const timeUs =
-        playheadUs.get() +
-        pxToUs(event.x - size.get().width / 2, pxPerSecond.get())
-      const lane = laneAt(event.y)
-      const keyframeLane =
-        lane === 'overlay' ? overlay : lane === 'text' ? text : null
-      const toleranceUs = pxToUs(KEYFRAME_HIT_PX, pxPerSecond.get())
-      const keyUs = keyframeLane
-        ? keyframeLane.keyframeNear(timeUs, toleranceUs)
-        : lane === 'track' && selected
-          ? clipKeyframeNear(selected, timeUs, toleranceUs)
-          : null
-      if (keyUs !== null && !playback.playing.get()) {
-        playheadUs.set(keyUs)
-        return
-      }
-      if (lane === 'overlay') {
-        overlay.tap(timeUs)
-        return
-      }
-      if (lane === 'audio') {
-        audio.tap(timeUs)
-        return
-      }
-      if (lane === 'text') {
-        text.tap(timeUs, event.y)
-        return
-      }
-      if (lane === 'filter') {
-        filter.tap(timeUs)
-        return
-      }
-      if (cuts.tap(event.x, event.y)) return
-      const hit = clips.find(
-        (clip) => timeUs >= clip.startUs && timeUs < clip.endUs
-      )
-      scheduleOnRN(onSelect, hit && hit.id !== selectedClipId ? hit.id : null)
-    },
+  const tap = useTimelineTap({
+    size,
+    playheadUs,
+    playing: playback.playing,
+    pxPerSecond,
+    clips,
+    selected,
+    selectedClipId,
+    overlay,
+    audio,
+    text,
+    filter,
+    cuts,
+    onSelect,
   })
 
   const gesture = useCompetingGestures(
