@@ -45,8 +45,11 @@ export {
 } from './project.ts'
 export {
   type DecodedProject,
+  type DecodedProjectSummary,
   decodeProject,
+  decodeProjectSummary,
   encodeProject,
+  type ProjectSummary,
 } from './project-file.ts'
 export {
   ARCHIVE_EXTENSION,

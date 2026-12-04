@@ -48,24 +48,57 @@ const VersionedJson = Schema.fromJsonString(
 const decodeVersioned = Schema.decodeUnknownOption(VersionedJson)
 const decodeCurrent = Schema.decodeUnknownOption(Project)
 
+const ProjectSummary = Schema.Struct({
+  id: Project.fields.id,
+  name: Project.fields.name,
+  updatedAt: Project.fields.updatedAt,
+  assets: Project.fields.assets,
+  clips: Project.fields.clips,
+})
+export type ProjectSummary = typeof ProjectSummary.Type
+const decodeSummary = Schema.decodeUnknownOption(ProjectSummary)
+
+export type DecodedProjectSummary =
+  | { _tag: 'Ok'; summary: ProjectSummary }
+  | { _tag: 'Corrupt' }
+  | { _tag: 'FromNewerVersion'; version: number }
+
 export const decodeProject = (json: string): DecodedProject => {
-  const raw = decodeVersioned(json)
-  if (Option.isNone(raw)) return { _tag: 'Corrupt' }
-  const version = raw.value.version
-  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1)
-    return { _tag: 'Corrupt' }
-  if (version > PROJECT_VERSION) return { _tag: 'FromNewerVersion', version }
-  const migrated = MIGRATIONS.slice(version - 1).reduce(
-    (current, migrate) => migrate(current),
-    raw.value
-  )
-  const project = decodeCurrent(migrated)
+  const migrated = migrateProject(json)
+  if (migrated._tag !== 'Ok') return migrated
+  const project = decodeCurrent(migrated.raw)
   if (Option.isNone(project)) return { _tag: 'Corrupt' }
   return {
     _tag: 'Ok',
     project: project.value,
-    migratedFrom: version === PROJECT_VERSION ? null : version,
+    migratedFrom: migrated.from === PROJECT_VERSION ? null : migrated.from,
   }
+}
+
+export const decodeProjectSummary = (json: string): DecodedProjectSummary => {
+  const migrated = migrateProject(json)
+  if (migrated._tag !== 'Ok') return migrated
+  const summary = decodeSummary(migrated.raw)
+  if (Option.isNone(summary)) return { _tag: 'Corrupt' }
+  return { _tag: 'Ok', summary: summary.value }
+}
+
+const migrateProject = (json: string) => {
+  const raw = decodeVersioned(json)
+  if (Option.isNone(raw)) return { _tag: 'Corrupt' } as const
+  const version = raw.value.version
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1)
+    return { _tag: 'Corrupt' } as const
+  if (version > PROJECT_VERSION)
+    return { _tag: 'FromNewerVersion', version } as const
+  return {
+    _tag: 'Ok',
+    from: version,
+    raw: MIGRATIONS.slice(version - 1).reduce(
+      (current, migrate) => migrate(current),
+      raw.value
+    ),
+  } as const
 }
 
 export const encodeProject = (project: Project) => JSON.stringify(project)

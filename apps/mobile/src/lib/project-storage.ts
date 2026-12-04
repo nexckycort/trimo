@@ -2,6 +2,7 @@ import {
   type Asset,
   type DecodedProject,
   decodeProject,
+  decodeProjectSummary,
   encodeProject,
   type Project,
   pruneAssets,
@@ -60,10 +61,10 @@ export const listProjects = async () => {
   const decoded = await Promise.all(
     files()
       .filter((file) => file.name.endsWith('.json'))
-      .map(async (file) => decodeProject(await file.text()))
+      .map(async (file) => decodeProjectSummary(await file.text()))
   )
   return decoded
-    .flatMap((result) => (result._tag === 'Ok' ? [result.project] : []))
+    .flatMap((result) => (result._tag === 'Ok' ? [result.summary] : []))
     .sort((a, b) => b.updatedAt - a.updatedAt)
 }
 

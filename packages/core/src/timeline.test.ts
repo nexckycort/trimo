@@ -227,6 +227,23 @@ describe('deleteClip and moveClip', () => {
   })
 })
 
+describe('layoutClips', () => {
+  test('lays out the same clips once and recomputes after an edit', () => {
+    const project = projectWith(
+      videoAsset('a', 2_000_000),
+      videoAsset('b', 3_000_000)
+    )
+    const placed = layoutClips(project.clips)
+
+    expect(layoutClips(project.clips)).toBe(placed)
+    expect(layoutClips([...project.clips])).not.toBe(placed)
+
+    const trimmed = trimClip(project, 'clip-a', 'end', -1_000_000)
+    expect(layoutClips(trimmed.clips)[1]?.startUs).toBe(1_000_000)
+    expect(placed[1]?.startUs).toBe(2_000_000)
+  })
+})
+
 describe('clipAtTime', () => {
   test('returns the last clip at the very end', () => {
     const project = projectWith(

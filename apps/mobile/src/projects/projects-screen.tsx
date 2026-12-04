@@ -2,7 +2,7 @@ import {
   type Asset,
   createProject,
   insertClips,
-  type Project,
+  type ProjectSummary,
   projectDurationUs,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
@@ -40,7 +40,7 @@ export function ProjectsScreen() {
   const { push } = useRouter()
   const insets = useSafeAreaInsets()
   const cardWidth = (useWindowDimensions().width - Spacing.lg * 2 - GAP) / 2
-  const [projects, setProjects] = useState<Project[] | null>(null)
+  const [projects, setProjects] = useState<ProjectSummary[] | null>(null)
   const [loadedAt, setLoadedAt] = useState(0)
   const [renaming, setRenaming] = useState({ id: '', name: '', open: false })
   const [deleting, setDeleting] = useState({ id: '', open: false })
@@ -178,7 +178,7 @@ export function ProjectsScreen() {
   )
 }
 
-const projectKey = (project: Project) => project.id
+const projectKey = (project: ProjectSummary) => project.id
 
 const EDGES = ['top', 'left', 'right'] as const
 
