@@ -99,19 +99,17 @@ export const useOverlayLane = ({
     const current = drag.get()
     if (!current.mode || !ranges) return
     const range = ranges[current.mode]
-    drag.set({
-      ...current,
-      deltaUs: clamp(
-        snap(
-          Math.round(pxToUs(translationX, pxPerSecond.get())),
-          current.mode,
-          current.baseStartUs,
-          current.baseStartUs + current.baseOutUs - current.baseInUs
-        ),
-        range.minUs,
-        range.maxUs
+    const deltaUs = clamp(
+      snap(
+        Math.round(pxToUs(translationX, pxPerSecond.get())),
+        current.mode,
+        current.baseStartUs,
+        current.baseStartUs + current.baseOutUs - current.baseInUs
       ),
-    })
+      range.minUs,
+      range.maxUs
+    )
+    if (deltaUs !== current.deltaUs) drag.set({ ...current, deltaUs })
   }
 
   const release = () => {
