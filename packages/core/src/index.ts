@@ -5,11 +5,14 @@ export {
   Canvas,
   canvasFor,
   Clip,
+  ClipAnimation,
+  ClipAnimationKind,
   CLIP_FRAMING,
   CLIP_TRANSFORM,
   createProject,
   Crop,
   DEFAULT_BACKGROUND,
+  MAX_CLIP_ANIMATION_US,
   Cutout,
   DEFAULT_CANVAS,
   Easing,
@@ -328,3 +331,13 @@ export {
   type TextAnimationState,
   textAnimationWindows,
 } from './text-animation.ts'
+export {
+  animatedClipTransform,
+  CLIP_SPIN_DEGREES,
+  CLIP_ZOOM_AMOUNT,
+  type ClipAnimationPhase,
+  clipAnimationWindows,
+  DEFAULT_CLIP_ANIMATION_US,
+  MIN_CLIP_ANIMATION_US,
+  setClipAnimation,
+} from './clip-animation.ts'

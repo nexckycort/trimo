@@ -136,6 +136,7 @@ export const splitClip = (
     ...headRange,
     fadeOutUs: 0,
     ...withoutTransition(clip),
+    ...(clip.animOut ? { animOut: null } : {}),
   }
   const tail = {
     ...clip,
@@ -143,6 +144,7 @@ export const splitClip = (
     ...tailRange,
     fadeInUs: 0,
     keyframes: shiftKeyframes(clip.keyframes, atUs - target.startUs),
+    ...(clip.animIn ? { animIn: null } : {}),
   }
   const keepsTransitions =
     (!previous ||

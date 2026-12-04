@@ -130,6 +130,28 @@ export const Transition = Schema.Struct({
 })
 export type Transition = typeof Transition.Type
 
+export const ClipAnimationKind = Schema.Literals([
+  'fade',
+  'zoomIn',
+  'zoomOut',
+  'slideLeft',
+  'slideRight',
+  'slideUp',
+  'slideDown',
+  'spin',
+])
+export type ClipAnimationKind = typeof ClipAnimationKind.Type
+
+export const MAX_CLIP_ANIMATION_US = 2_000_000
+
+export const ClipAnimation = Schema.Struct({
+  kind: ClipAnimationKind,
+  durationUs: NonNegativeInt.check(
+    Schema.isLessThanOrEqualTo(MAX_CLIP_ANIMATION_US)
+  ),
+})
+export type ClipAnimation = typeof ClipAnimation.Type
+
 export const Clip = Schema.Struct({
   id: Schema.String,
   assetId: Schema.String,
@@ -152,6 +174,8 @@ export const Clip = Schema.Struct({
   flipY: Schema.Boolean,
   keyframes: Schema.Array(Keyframe).check(ascendingOffsets),
   transition: Schema.optionalKey(Schema.NullOr(Transition)),
+  animIn: Schema.optionalKey(Schema.NullOr(ClipAnimation)),
+  animOut: Schema.optionalKey(Schema.NullOr(ClipAnimation)),
 }).check(ascendingRange)
 export type Clip = typeof Clip.Type
 
