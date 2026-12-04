@@ -50,6 +50,7 @@ import {
 import { clipKeyframeNear } from './keyframes'
 import { useEdgeSnap } from './use-edge-snap'
 import { useTimelinePicture } from './use-timeline-picture'
+import { useTrimGuide } from './use-trim-guide'
 
 const KEYFRAME_HIT_PX = 14
 
@@ -113,6 +114,7 @@ export function Timeline({
   }
 
   const markerSnap = useMarkerSnap(project.markers, pxPerSecond)
+  const trimGuide = useTrimGuide(pxPerSecond)
   const edgeSnap = useEdgeSnap(drawnClips, pxPerSecond)
   const audio = useAudioLane({
     project,
@@ -202,6 +204,7 @@ export function Timeline({
         trimDeltaUs.set(0)
         trimAtLimit.set(false)
         trimViewUs.set(playheadUs.get())
+        trimGuide.begin()
         return
       }
       panStartUs.set(playheadUs.get())
@@ -213,7 +216,8 @@ export function Timeline({
         dragging.update(event.translationX)
         return
       }
-      if (trimViewUs.get() === null || !selected || !trimRanges) {
+      const viewUs = trimViewUs.get()
+      if (viewUs === null || !selected || !trimRanges) {
         playheadUs.set(
           edgeSnap.snap(
             clamp(
@@ -227,11 +231,14 @@ export function Timeline({
       }
       const edge = trimGrab.get().edge
       const range = trimRanges[edge]
-      const rawUs = markerSnap.snap(
-        Math.round(pxToUs(event.translationX, pxPerSecond.get())),
-        edge,
-        selected.startUs,
-        selected.endUs
+      const rawUs = trimGuide.snap(
+        markerSnap.snap(
+          Math.round(pxToUs(event.translationX, pxPerSecond.get())),
+          edge,
+          selected.startUs,
+          selected.endUs
+        ),
+        viewUs - (edge === 'start' ? selected.startUs : selected.endUs)
       )
       const deltaUs = clamp(rawUs, range.minUs, range.maxUs)
       const atLimit = deltaUs !== rawUs
