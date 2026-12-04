@@ -7,6 +7,7 @@ import {
   moveAudioClip,
   setAudioClipVolume,
   setClipVolume,
+  setMainTrackMuted,
   trimAudioClip,
 } from './audio.ts'
 import { audioAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
@@ -169,6 +170,26 @@ describe('volumes', () => {
     expect(setAudioClipVolume(project, 'music', 1)).toBe(project)
     expect(setClipVolume(project, 'clip-a', 1)).toBe(project)
     expect(setClipVolume(project, 'missing', 0)).toBe(project)
+  })
+})
+
+describe('setMainTrackMuted', () => {
+  test('mutes and unmutes the main track without touching clip volumes', () => {
+    const muted = setMainTrackMuted(withSong(), true)
+    const unmuted = setMainTrackMuted(muted, false)
+
+    expect(muted.mainTrackMuted).toBe(true)
+    expect(unmuted.mainTrackMuted).toBe(false)
+    expect(unmuted.clips).toBe(muted.clips)
+    expect(muted.clips[0]?.volume).toBe(1)
+  })
+
+  test('an unchanged mute returns the same project', () => {
+    const project = withSong()
+    const muted = setMainTrackMuted(project, true)
+
+    expect(setMainTrackMuted(project, false)).toBe(project)
+    expect(setMainTrackMuted(muted, true)).toBe(muted)
   })
 })
 

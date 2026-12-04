@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { addAudioClip } from './audio.ts'
+import { addAudioClip, setMainTrackMuted } from './audio.ts'
 import {
   AUDIO_BITRATE,
   defaultExportResolution,
@@ -227,6 +227,18 @@ describe('toExportRequest', () => {
       videoCodec: 'hevc',
       audioOnly: true,
     })
+  })
+
+  test('a muted main track exports without its original audio', () => {
+    const project = setMainTrackMuted(
+      projectWith(videoAsset('a', 1_000_000)),
+      true
+    )
+    const settings = { ...defaultExportSettings(project), audioOnly: true }
+
+    expect(
+      toExportRequest(project, settings).timeline.segments[0]?.volume
+    ).toBe(0)
   })
 })
 

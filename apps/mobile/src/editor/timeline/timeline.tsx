@@ -24,6 +24,7 @@ import {
   withDecay,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import { MainTrackMuteButton } from '../audio/main-track-mute-button'
 import { useAudioLane } from '../audio/use-audio-lane'
 import { useMarkerSnap } from '../beats/use-marker-snap'
 import { useOverlayLane } from '../overlay/use-overlay-lane'
@@ -47,6 +48,7 @@ import {
   usToPx,
 } from './geometry'
 import { clipKeyframeNear } from './keyframes'
+import { useEdgeSnap } from './use-edge-snap'
 import { useTimelinePicture } from './use-timeline-picture'
 import { useTrimGuide } from './use-trim-guide'
 
@@ -113,6 +115,7 @@ export function Timeline({
 
   const markerSnap = useMarkerSnap(project.markers, pxPerSecond)
   const trimGuide = useTrimGuide(pxPerSecond)
+  const edgeSnap = useEdgeSnap(drawnClips, pxPerSecond)
   const audio = useAudioLane({
     project,
     selectedId: selectedAudioClipId,
@@ -205,6 +208,7 @@ export function Timeline({
         return
       }
       panStartUs.set(playheadUs.get())
+      edgeSnap.begin(playheadUs.get())
     },
     onUpdate: (event) => {
       const dragging = lanes.find(isLaneDragging)
@@ -215,10 +219,12 @@ export function Timeline({
       const viewUs = trimViewUs.get()
       if (viewUs === null || !selected || !trimRanges) {
         playheadUs.set(
-          clamp(
-            panStartUs.get() - pxToUs(event.translationX, pxPerSecond.get()),
-            0,
-            durationUs
+          edgeSnap.snap(
+            clamp(
+              panStartUs.get() - pxToUs(event.translationX, pxPerSecond.get()),
+              0,
+              durationUs
+            )
           )
         )
         return
@@ -358,17 +364,20 @@ export function Timeline({
   })
 
   return (
-    <GestureDetector gesture={gesture}>
-      <View style={styles.container}>
-        <Canvas style={styles.canvas} opaque onSize={size}>
-          <Picture picture={picture} />
-        </Canvas>
-      </View>
-    </GestureDetector>
+    <View style={styles.container}>
+      <GestureDetector gesture={gesture}>
+        <View style={styles.fill}>
+          <Canvas style={styles.fill} opaque onSize={size}>
+            <Picture picture={picture} />
+          </Canvas>
+        </View>
+      </GestureDetector>
+      <MainTrackMuteButton />
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
   container: { height: TIMELINE_HEIGHT },
-  canvas: { flex: 1 },
+  fill: { flex: 1 },
 })

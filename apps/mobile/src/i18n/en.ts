@@ -144,6 +144,8 @@ export const en = {
     clipVolume: 'Clip volume',
     mute: 'Mute',
     unmute: 'Unmute',
+    muteMainTrack: 'Mute clip audio',
+    unmuteMainTrack: 'Unmute clip audio',
     deleteMusic: 'Delete audio',
     fade: 'Fade',
     fadeIn: 'Fade in',

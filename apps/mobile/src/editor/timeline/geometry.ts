@@ -205,3 +205,21 @@ export const snapDeltaUs = (
   }, Infinity)
   return Math.abs(shiftUs) <= thresholdUs ? deltaUs + shiftUs : deltaUs
 }
+
+export const clipEdgeNearUs = (
+  timeUs: number,
+  clips: readonly { startUs: number; endUs: number }[],
+  thresholdUs: number
+) => {
+  'worklet'
+  const edgeUs = clips.reduce((bestUs, clip) => {
+    const nearUs =
+      Math.abs(clip.startUs - timeUs) <= Math.abs(clip.endUs - timeUs)
+        ? clip.startUs
+        : clip.endUs
+    return Math.abs(nearUs - timeUs) < Math.abs(bestUs - timeUs)
+      ? nearUs
+      : bestUs
+  }, Infinity)
+  return Math.abs(edgeUs - timeUs) <= thresholdUs ? edgeUs : null
+}

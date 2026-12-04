@@ -215,7 +215,7 @@ private class MatteVideo private constructor(
         codec.flush()
         inputDone = false
       }
-      if (!inputDone) inputDone = queueInput()
+      if (!inputDone) inputDone = queueInputs()
       val index = codec.dequeueOutputBuffer(info, TIMEOUT_US)
       if (index < 0) continue
       val endOfStream = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
@@ -239,18 +239,19 @@ private class MatteVideo private constructor(
     return !superseded
   }
 
-  private fun queueInput(): Boolean {
-    val index = codec.dequeueInputBuffer(TIMEOUT_US)
-    if (index < 0) return false
-    val buffer = codec.getInputBuffer(index) ?: return false
-    val size = extractor.readSampleData(buffer, 0)
-    if (size < 0) {
-      codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-      return true
+  private fun queueInputs(): Boolean {
+    while (true) {
+      val index = codec.dequeueInputBuffer(0)
+      if (index < 0) return false
+      val buffer = codec.getInputBuffer(index) ?: return false
+      val size = extractor.readSampleData(buffer, 0)
+      if (size < 0) {
+        codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+        return true
+      }
+      codec.queueInputBuffer(index, 0, size, extractor.sampleTime, 0)
+      extractor.advance()
     }
-    codec.queueInputBuffer(index, 0, size, extractor.sampleTime, 0)
-    extractor.advance()
-    return false
   }
 
   private fun copyLuma(image: android.media.Image, timeUs: Long): MatteFrame {
