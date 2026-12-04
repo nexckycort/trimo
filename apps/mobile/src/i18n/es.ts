@@ -286,6 +286,23 @@ export const es: Strings = {
       },
     },
   },
+  textTemplates: {
+    title: 'Plantillas',
+    names: {
+      title: 'Título',
+      impact: 'Impacto',
+      vlog: 'Vlog',
+      pastel: 'Pastel',
+      caption: 'Subtítulo',
+      neon: 'Neón',
+      headline: 'Titular',
+      diary: 'Diario',
+      marker: 'Rotulador',
+      magazine: 'Revista',
+      retro: 'Retro',
+      subtle: 'Sutil',
+    },
+  },
   textStyle: {
     font: 'Fuente',
     systemFont: 'Sistema',
