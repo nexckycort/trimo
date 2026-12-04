@@ -32,7 +32,8 @@ object PersonSegmenter {
   val executor: ExecutorService by lazy {
     Executors.newSingleThreadExecutor { task ->
       Thread({
-        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+        // BACKGROUND itself moves the thread to the background cgroup (little cores, high timer slack), which slows inference several times.
+        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND + Process.THREAD_PRIORITY_MORE_FAVORABLE)
         task.run()
       }, "TrimoSegmenter")
     }
