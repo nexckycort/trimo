@@ -46,6 +46,24 @@ const ids = (overrides: Partial<SelectionIds>) => ({
 })
 
 describe('selectionOf', () => {
+  test('returns the same selection until the project or the ids change', () => {
+    const selected = selectionOf(project, ids({ selectedTextId: 'text-1' }))
+
+    expect(selectionOf(project, ids({ selectedTextId: 'text-1' }))).toBe(
+      selected
+    )
+    expect(
+      selectionOf(
+        project,
+        ids({ selectedTextId: 'text-1', selectedClipId: 'clip-1' })
+      )
+    ).toEqual({ scope: 'clip', id: 'clip-1' })
+    expect(selectionOf(project, ids({ selectedTextId: 'gone' }))).toBeNull()
+    expect(
+      selectionOf({ ...project }, ids({ selectedTextId: 'text-1' }))
+    ).not.toBe(selected)
+  })
+
   test('is null when nothing is selected', () => {
     expect(selectionOf(project, NOTHING_SELECTED)).toBeNull()
   })
