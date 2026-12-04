@@ -25,11 +25,20 @@ export function Preview({
   const [adoptedUris, setAdoptedUris] = useState(proxyUris)
   const [failedTimeline, setFailedTimeline] = useState<string | null>(null)
   const [problemTimeline, setProblemTimeline] = useState<string | null>(null)
+  const [stage, setStage] = useState({ width: 0, height: 0 })
   if (!isPlaying && adoptedUris !== proxyUris) setAdoptedUris(proxyUris)
   const timeline = JSON.stringify(toEngineTimeline(project, adoptedUris))
   return (
-    <View style={styles.stage}>
-      <View style={[styles.frame, { aspectRatio: aspect(project.canvas) }]}>
+    <View
+      style={styles.stage}
+      onLayout={(event) =>
+        setStage({
+          width: event.nativeEvent.layout.width,
+          height: event.nativeEvent.layout.height,
+        })
+      }
+    >
+      <View style={[styles.frame, fit(stage, aspect(project.canvas))]}>
         <PreviewView
           ref={previewRef}
           style={StyleSheet.absoluteFill}
@@ -55,6 +64,11 @@ export function Preview({
 
 const aspect = (canvas: Canvas) => canvas.width / canvas.height
 
+const fit = (stage: { width: number; height: number }, ratio: number) => {
+  const width = Math.min(stage.width, stage.height * ratio)
+  return { width, height: width / ratio }
+}
+
 const styles = StyleSheet.create({
   stage: {
     flex: 1,
@@ -62,12 +76,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.background,
   },
-  frame: {
-    maxWidth: '100%',
-    maxHeight: '100%',
-    height: '100%',
-    backgroundColor: '#000',
-  },
+  frame: { backgroundColor: '#000' },
   error: {
     alignItems: 'center',
     justifyContent: 'center',
