@@ -80,6 +80,7 @@ class MatteProcessor(private val segmenter: Segmenter) : ByteBufferGlEffect.Proc
   private var size = Size(0, 0)
   private var program: GlProgram? = null
   private var texture = 0
+  private var textureSize = Size(0, 0)
 
   override fun configure(inputWidth: Int, inputHeight: Int): Size {
     size = Size(inputWidth, inputHeight)
@@ -113,9 +114,17 @@ class MatteProcessor(private val segmenter: Segmenter) : ByteBufferGlEffect.Proc
       val glProgram = program ?: createProgram().also { program = it }
       GlUtil.bindTexture(GLES20.GL_TEXTURE_2D, texture, GLES20.GL_LINEAR)
       GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
-      GLES20.glTexImage2D(
-        GLES20.GL_TEXTURE_2D, 0, GLES20.GL_LUMINANCE, result.bitmap.width, result.bitmap.height, 0,
-        GLES20.GL_LUMINANCE, GLES20.GL_UNSIGNED_BYTE, luma,
+      val width = result.bitmap.width
+      val height = result.bitmap.height
+      if (width != textureSize.width || height != textureSize.height) {
+        GLES20.glTexImage2D(
+          GLES20.GL_TEXTURE_2D, 0, GLES20.GL_LUMINANCE, width, height, 0,
+          GLES20.GL_LUMINANCE, GLES20.GL_UNSIGNED_BYTE, null,
+        )
+        textureSize = Size(width, height)
+      }
+      GLES20.glTexSubImage2D(
+        GLES20.GL_TEXTURE_2D, 0, 0, 0, width, height, GLES20.GL_LUMINANCE, GLES20.GL_UNSIGNED_BYTE, luma,
       )
       GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 4)
       glProgram.use()
