@@ -24,6 +24,7 @@ export const useTextImage = (
     rotation: 0,
     keyframes: [],
     size: maxTextSize(text),
+    spans: text.spans ?? [],
   })
 
   useEffect(() => {

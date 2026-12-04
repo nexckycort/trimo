@@ -1,5 +1,7 @@
 import {
   addCaptions,
+  CAPTION_LAYOUTS,
+  type CaptionLayout,
   type CaptionStyle,
   captionSources,
   type Project,
@@ -20,6 +22,7 @@ import {
 
 type CaptionsState = {
   running: boolean
+  layout: CaptionLayout
   style: CaptionStyle
   locale: string | null
   options: LocaleOption[]
@@ -30,6 +33,7 @@ type CaptionsState = {
 
 export const useCaptions = create<CaptionsState>()(() => ({
   running: false,
+  layout: 'singleLine',
   style: 'classic',
   locale: null,
   options: [],
@@ -66,7 +70,7 @@ export const generateCaptions = async (
   const subscription = TrimoEngine.addListener('onCaptionProgress', (event) =>
     captionProgress.set(event.progress)
   )
-  const problem = await transcribeInto(edit, state.locale, state.style)
+  const problem = await transcribeInto(edit, state.locale, state)
   subscription.remove()
   useCaptions.setState(
     problem
@@ -89,7 +93,7 @@ export const downloadSpeechLocale = async (locale: string) => {
 const transcribeInto = async (
   edit: (change: (project: Project) => Project) => void,
   locale: string,
-  style: CaptionStyle
+  look: { style: CaptionStyle; layout: CaptionLayout }
 ): Promise<CaptionProblem | null> => {
   const allowed = await TrimoEngine.requestSpeechPermission().catch(() => false)
   if (!allowed) return 'permission'
@@ -110,8 +114,9 @@ const transcribeInto = async (
       ? addCaptions(
           current,
           result.segments,
-          style,
-          (index) => `${prefix}-${index}`
+          look.style,
+          (index) => `${prefix}-${index}`,
+          CAPTION_LAYOUTS[look.layout]
         )
       : current
   )
