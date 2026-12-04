@@ -3,6 +3,7 @@ import { type SharedValue, useDerivedValue } from 'react-native-reanimated'
 import type { useAudioLane } from '../audio/use-audio-lane'
 import type { useMarkerSnap } from '../beats/use-marker-snap'
 import { cutoutProgress } from '../cutout/cutout-store'
+import type { useFilterLane } from '../filters/use-filter-lane'
 import type { useOverlayLane } from '../overlay/use-overlay-lane'
 import type { useTextLane } from '../text/use-text-lane'
 import type { useReverseProgress } from '../timing/reverse-store'
@@ -27,6 +28,7 @@ export const useTimelinePicture = (input: {
   overlay: ReturnType<typeof useOverlayLane>
   audio: ReturnType<typeof useAudioLane>
   text: ReturnType<typeof useTextLane>
+  filter: ReturnType<typeof useFilterLane>
   markersUs: ReturnType<typeof useMarkerSnap>['markersUs']
 }) => {
   const paints = useTimelinePaints()
@@ -54,6 +56,10 @@ export const useTimelinePicture = (input: {
   const height = input.text.height
   const textDrag = input.text.drag
   const selectedTextIndex = input.text.selectedIndex
+  const filters = input.filter.drawn
+  const filterLabels = input.filter.drawnLabels
+  const filterDrag = input.filter.drag
+  const selectedFilterIndex = input.filter.selectedIndex
 
   return useDerivedValue(() => {
     const width = size.get().width
@@ -89,6 +95,10 @@ export const useTimelinePicture = (input: {
       textRows: textRows.get(),
       selectedTextIndex,
       textDrag: textDrag.get(),
+      filters: filters.get(),
+      filterLabels: filterLabels.get(),
+      selectedFilterIndex,
+      filterDrag: filterDrag.get(),
       markersUs: markersUs.get(),
       paints,
     })
@@ -100,6 +110,7 @@ export const useTimelinePicture = (input: {
     selectedOverlayIndex,
     selectedAudioIndex,
     selectedTextIndex,
+    selectedFilterIndex,
     height,
     paints,
   ])

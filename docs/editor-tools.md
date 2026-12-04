@@ -9,8 +9,9 @@ The bar shows the tools of one scope at a time:
 | Scope | When |
 | --- | --- |
 | `root` | Nothing selected and no menu open: the categories (Edit, Audio, Text, Overlay, Filters, Add…). |
-| `menu:<name>` | A root tool with `menu: 'menu:<name>'` was pressed, e.g. `menu:audio`, `menu:text`. |
+| `menu:<name>` | A root tool with `menu: 'menu:<name>'` was pressed, e.g. `menu:audio`, `menu:text`, `menu:filters`. |
 | `clip`, `audio`, `text`, `overlay` | That kind of item is selected on the timeline or the preview. |
+| `filter` | A filter segment on the filter lane is tapped. |
 | `transition` | The button on a cut between two main clips is tapped. The id is the outgoing clip's (the transition lives on the clip it leads out of). |
 
 A selection wins over a menu, and a menu over `root`. The back button (and Android back) closes the open panel first, then clears the selection, then closes the menu.
@@ -58,9 +59,11 @@ Leave gaps so others can slot in. Delete is `1000`, except on a clip, where it s
 | `audio` | Volume 100, Fade 310, Delete 1000 |
 | `text` | Templates 50, Edit 100, Font 150, Style 200, Animation 250, Curve 260, Delete 1000 |
 | `transition` | Transition 100 |
+| `filter` | Filter 100, Delete 1000 |
 | `overlay` | Opacity 100, Volume 200, Back 300, Forward 310, Adjust 410, Cutout 415, Chroma key 420, Mask 430, Blend 440, Curve 450, Delete 1000 |
 | `menu:audio` | Music 100, Record voice 200, Beats 300 |
 | `menu:text` | Add text 100, Captions 200, Stickers 300, Emoji 310 |
+| `menu:filters` | Add filter 100, Clip filter 200 |
 
 Suggested: clip timing 150–290 (speed, reverse, freeze, duplicate, replace), look 410–490 (adjust, chroma key, mask, blend), audio extras 310–390 (fades, extract audio), captions in `menu:text` 200, voice-over in `menu:audio` 200, canvas/transform at `root` 600, camera at `root` 850.
 

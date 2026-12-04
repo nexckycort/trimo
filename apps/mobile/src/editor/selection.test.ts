@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { addText, createProject, insertClips } from '@trimo/core'
+import {
+  addFilterSegment,
+  addText,
+  createProject,
+  insertClips,
+} from '@trimo/core'
 import {
   NOTHING_SELECTED,
   type SelectionIds,
@@ -7,27 +12,32 @@ import {
   selectionOf,
 } from './selection'
 
-const project = addText(
-  insertClips(
-    createProject({ id: 'p1', name: 'Test', now: 0 }),
-    [
-      {
-        clipId: 'clip-1',
-        asset: {
-          id: 'a1',
-          uri: 'file:///media/a1.mp4',
-          kind: 'video',
-          durationUs: 5_000_000,
-          width: 1920,
-          height: 1080,
+const project = addFilterSegment(
+  addText(
+    insertClips(
+      createProject({ id: 'p1', name: 'Test', now: 0 }),
+      [
+        {
+          clipId: 'clip-1',
+          asset: {
+            id: 'a1',
+            uri: 'file:///media/a1.mp4',
+            kind: 'video',
+            durationUs: 5_000_000,
+            width: 1920,
+            height: 1080,
+          },
         },
-      },
-    ],
-    0
+      ],
+      0
+    ),
+    'text-1',
+    0,
+    'Hello'
   ),
-  'text-1',
+  'filter-1',
   0,
-  'Hello'
+  'warm'
 )
 
 const ids = (overrides: Partial<SelectionIds>) => ({
@@ -49,6 +59,9 @@ describe('selectionOf', () => {
       scope: 'text',
       id: 'text-1',
     })
+    expect(selectionOf(project, ids({ selectedFilterId: 'filter-1' }))).toEqual(
+      { scope: 'filter', id: 'filter-1' }
+    )
   })
 
   test('selects the cut after a clip only while another clip follows it', () => {
@@ -81,6 +94,7 @@ describe('selectionOf', () => {
   test('ignores an id whose item is no longer in the project', () => {
     expect(selectionOf(project, ids({ selectedClipId: 'gone' }))).toBeNull()
     expect(selectionOf(project, ids({ selectedOverlayId: 'gone' }))).toBeNull()
+    expect(selectionOf(project, ids({ selectedFilterId: 'gone' }))).toBeNull()
   })
 })
 

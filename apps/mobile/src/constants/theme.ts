@@ -13,6 +13,7 @@ export const Colors = {
   audioClip: '#1F7A63',
   textClip: '#6B4FC8',
   overlayClip: '#B5652E',
+  filterClip: '#B8437A',
   destructive: '#FF5A5F',
   keyframe: '#FF3B5C',
 } as const

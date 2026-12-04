@@ -30,6 +30,7 @@ type EditorState = SelectionIds & {
   selectAudio: (audioClipId: string | null) => void
   selectText: (textId: string | null) => void
   selectOverlay: (overlayId: string | null) => void
+  selectFilter: (filterId: string | null) => void
   setSelection: (selection: Selection | null) => void
   setEditingText: (editing: boolean) => void
 }
@@ -55,6 +56,7 @@ export const useEditor = create<EditorState>()((set) => ({
     set({ ...CLEARED, selectedAudioClipId }),
   selectText: (selectedTextId) => set({ ...CLEARED, selectedTextId }),
   selectOverlay: (selectedOverlayId) => set({ ...CLEARED, selectedOverlayId }),
+  selectFilter: (selectedFilterId) => set({ ...CLEARED, selectedFilterId }),
   setSelection: (selection) =>
     set({ ...selectionIds(selection), editingText: false }),
   setEditingText: (editingText) => set({ editingText }),

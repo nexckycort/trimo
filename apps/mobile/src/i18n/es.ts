@@ -448,6 +448,8 @@ export const es: Strings = {
     none: 'Ninguno',
     applyToAll: 'Aplicar a todos',
     intensity: 'Intensidad del filtro',
+    addLayer: 'Agregar filtro',
+    clipFilter: 'Filtro del clip',
     kinds: {
       mono: 'B/N',
       sepia: 'Sepia',

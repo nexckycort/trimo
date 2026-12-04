@@ -434,6 +434,8 @@ export const en = {
     none: 'None',
     applyToAll: 'Apply to all',
     intensity: 'Filter intensity',
+    addLayer: 'Add filter',
+    clipFilter: 'Clip filter',
     kinds: {
       mono: 'B&W',
       sepia: 'Sepia',
