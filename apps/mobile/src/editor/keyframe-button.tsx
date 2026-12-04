@@ -7,8 +7,8 @@ import {
   removeKeyframe,
 } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
-import { SymbolView } from 'expo-symbols'
 import { useState } from 'react'
+import { StyleSheet, View } from 'react-native'
 import { type SharedValue, useAnimatedReaction } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { Button } from '@/components/ui/button'
@@ -56,21 +56,7 @@ export function KeyframeButton({
         )
       }}
     >
-      <SymbolView
-        name={
-          onKeyframe
-            ? { ios: 'diamond.fill', android: 'diamond', web: 'diamond' }
-            : { ios: 'diamond', android: 'diamond', web: 'diamond' }
-        }
-        size={20}
-        tintColor={
-          status === 'unavailable'
-            ? Colors.textSecondary
-            : onKeyframe
-              ? Colors.keyframe
-              : Colors.text
-        }
-      />
+      <View style={[styles.rhombus, styles[status]]} />
     </Button>
   )
 }
@@ -118,3 +104,16 @@ const useKeyframeSubject = () => {
     }
   return null
 }
+
+const styles = StyleSheet.create({
+  rhombus: {
+    width: 13,
+    height: 13,
+    borderWidth: 2,
+    borderRadius: 2,
+    transform: [{ rotate: '45deg' }],
+  },
+  unavailable: { borderColor: Colors.textSecondary },
+  add: { borderColor: Colors.text },
+  remove: { borderColor: Colors.keyframe, backgroundColor: Colors.keyframe },
+})
