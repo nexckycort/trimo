@@ -75,16 +75,16 @@ function SocialChrome({ layout, unit }: { layout: Chrome; unit: number }) {
             {strings.socialPreview.name}
           </Text>
           {layout.avatarOnRail ? null : (
-            <Text
+            <View
               style={[
-                styles.label,
                 styles.follow,
-                text,
                 { paddingHorizontal: unit * 2, borderRadius: unit * 1.5 },
               ]}
             >
-              {strings.socialPreview.follow}
-            </Text>
+              <Text style={[styles.label, text]}>
+                {strings.socialPreview.follow}
+              </Text>
+            </View>
           )}
         </View>
         <Text style={[styles.label, text]} numberOfLines={2}>
@@ -190,5 +190,5 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
   name: { fontWeight: '700' },
-  follow: { borderWidth: 1, borderColor: '#ffffff', overflow: 'hidden' },
+  follow: { borderWidth: 1, borderColor: '#ffffff' },
 })
