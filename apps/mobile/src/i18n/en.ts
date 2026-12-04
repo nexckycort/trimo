@@ -385,6 +385,15 @@ export const en = {
     title: 'Keyframe',
     add: 'Add keyframe',
     remove: 'Remove keyframe',
+    curve: 'Curve',
+    curveHint: 'Move the playhead onto a keyframe',
+    curves: {
+      hold: 'None',
+      linear: 'Linear',
+      easeIn: 'Ease in',
+      easeOut: 'Ease out',
+      easeInOut: 'Smooth',
+    },
   },
   filters: {
     title: 'Filters',
