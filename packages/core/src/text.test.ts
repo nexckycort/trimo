@@ -15,10 +15,12 @@ import {
   MIN_TEXT_US,
   moveText,
   positionText,
+  rotateText,
   setTextAnimation,
   styleText,
   SYSTEM_FONT,
   TEXT_DEFAULT_US,
+  textRotationOf,
   textTrimRangeUs,
   trimText,
 } from './text.ts'
@@ -372,5 +374,21 @@ describe('duplicateText', () => {
     const project = withTitle()
 
     expect(duplicateText(project, 'missing', 'copy')).toBe(project)
+  })
+})
+
+describe('rotateText', () => {
+  test('starts upright and wraps the angle into -180..180', () => {
+    const project = withTitle()
+    expect(textRotationOf(title(project))).toBe(0)
+    expect(title(rotateText(project, 'title', 200)).rotation).toBe(-160)
+    expect(title(rotateText(project, 'title', -30)).rotation).toBe(-30)
+  })
+
+  test('keeps the project when the angle does not change', () => {
+    const project = withTitle()
+    expect(rotateText(project, 'title', 0)).toBe(project)
+    expect(rotateText(project, 'title', 360)).toBe(project)
+    expect(rotateText(project, 'title', Number.NaN)).toBe(project)
   })
 })

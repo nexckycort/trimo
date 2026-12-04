@@ -31,6 +31,7 @@ struct TextLayer {
       y: -rendered.extent.height / 2
     )
     .concatenating(CGAffineTransform(scaleX: scale, y: scale))
+    .concatenating(text.turn)
     .concatenating(CGAffineTransform(
       translationX: CGFloat(values[0] + animation.dx) * canvas.width,
       y: (1 - CGFloat(values[1] + animation.dy)) * canvas.height
@@ -77,7 +78,7 @@ enum TextOverlays {
     var used: [BitmapKey: RenderedText] = [:]
     let layers = texts.compactMap { text -> TextLayer? in
       let keyframes = text.animation
-      let maxSize = keyframes.max(2) ?? text.size
+      let maxSize = text.maxSize
       let key = BitmapKey(text, size: maxSize, canvas: canvas)
       guard let bitmap = used[key] ?? cached[key] ?? TextRenderer.render(text, size: maxSize, canvas: canvas) else {
         return nil
@@ -86,9 +87,17 @@ enum TextOverlays {
       let image = CIImage(cgImage: bitmap.image)
       let originX = (CGFloat(text.x) * canvas.width - image.extent.width / 2).rounded()
       let originY = ((1 - CGFloat(text.y)) * canvas.height - image.extent.height / 2).rounded()
+      let placed = (text.rotation ?? 0) == 0
+        ? image.transformed(by: CGAffineTransform(translationX: originX, y: originY))
+        : image.transformed(by: CGAffineTransform(translationX: -image.extent.width / 2, y: -image.extent.height / 2)
+          .concatenating(text.turn)
+          .concatenating(CGAffineTransform(
+            translationX: CGFloat(text.x) * canvas.width,
+            y: (1 - CGFloat(text.y)) * canvas.height
+          )))
       return TextLayer(
         rendered: image,
-        placed: image.transformed(by: CGAffineTransform(translationX: originX, y: originY)),
+        placed: placed,
         canvas: canvas,
         text: text,
         maxSize: maxSize,
@@ -130,4 +139,13 @@ enum TextOverlays {
       height = canvas.height
     }
   }
+}
+
+extension TimelineText {
+  // Clockwise on screen, which is a negative angle in Core Image's y-up space.
+  var turn: CGAffineTransform {
+    CGAffineTransform(rotationAngle: -CGFloat(rotation ?? 0) * .pi / 180)
+  }
+
+  var maxSize: Double { animation.max(2) ?? size }
 }

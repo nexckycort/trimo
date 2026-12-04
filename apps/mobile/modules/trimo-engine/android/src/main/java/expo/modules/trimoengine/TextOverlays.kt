@@ -85,6 +85,7 @@ class TextEntry(val text: EngineText, fps: Int) {
     StaticOverlaySettings.Builder()
       .setBackgroundFrameAnchor((x * 2 - 1).toFloat(), (1 - y * 2).toFloat())
       .setScale(scale.toFloat(), scale.toFloat())
+      .setRotationDegrees(-text.rotation)
       .setAlphaScale(opacity.toFloat().coerceIn(0f, 1f))
       .build()
 }
