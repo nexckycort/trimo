@@ -211,7 +211,7 @@ export const en = {
     background: 'Background',
     delete: 'Delete text',
     duplicate: 'Duplicate text',
-    resize: 'Resize text',
+    resize: 'Rotate and resize text',
     safeArea: 'Keep the text inside the box',
     move: 'Text position. Drag to move it and pinch to resize it.',
     colors: {

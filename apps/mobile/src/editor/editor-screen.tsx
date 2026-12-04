@@ -15,6 +15,7 @@ import { OverlayHandle } from './overlay/overlay-handle'
 import { Preview } from './preview'
 import { SocialPreviewOverlay } from './social/social-preview-overlay'
 import { TextHandle } from './text/text-handle'
+import { withoutText } from './text/use-text-image'
 import { ToolBar } from './tools/tool-bar'
 import { ToolProvider } from './tools/tool-context'
 import { ToolHosts } from './tools/tool-hosts'
@@ -95,10 +96,14 @@ function EditorStage({
 }) {
   const project = useProject()
   const croppingClipId = useCroppingClipId()
+  const liftedTextId = useEditor((state) => state.selectedTextId)
   const { playheadUs } = playback
   return (
     <Preview
-      project={showUncropped(project, croppingClipId)}
+      project={withoutText(
+        showUncropped(project, croppingClipId),
+        liftedTextId
+      )}
       previewRef={previewRef}
       playback={playback}
       isPlaying={isPlaying}
