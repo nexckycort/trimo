@@ -40,6 +40,21 @@ export function HomeHeader() {
           />
         </Pressable>
         <ImportProjectButton />
+        <Link href='/brand' asChild>
+          <Pressable
+            accessibilityRole='button'
+            accessibilityLabel={strings.brand.open}
+            android_ripple={RIPPLE}
+            hitSlop={Spacing.sm}
+            style={styles.button}
+          >
+            <SymbolView
+              name={{ ios: 'paintpalette', android: 'palette', web: 'palette' }}
+              size={24}
+              tintColor={Colors.textSecondary}
+            />
+          </Pressable>
+        </Link>
         <Link href='/about' asChild>
           <Pressable
             accessibilityRole='button'
