@@ -64,7 +64,6 @@ export const useTimelinePicture = (input: {
       width,
       height: TIMELINE_HEIGHT,
       viewUs: viewUs ?? playheadUs.get(),
-      showPlayhead: viewUs === null,
       pxPerSecond: pxPerSecond.get(),
       clips: placed,
       thumbnails,

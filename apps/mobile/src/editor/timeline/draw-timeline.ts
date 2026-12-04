@@ -56,7 +56,6 @@ export type TimelineFrame = {
   width: number
   height: number
   viewUs: number
-  showPlayhead: boolean
   pxPerSecond: number
   clips: PlacedClip[]
   thumbnails: Record<string, AssetThumbnails>
@@ -475,15 +474,17 @@ const drawClip = (
   if (thumbs && thumbs.images.length > 0) {
     const startShiftUs =
       index === frame.trim.index ? trimShiftUs(frame.trim, index, 'start') : 0
-    const firstTile = Math.max(0, Math.floor(-left / TRACK_HEIGHT))
+    const tileUs = (TRACK_HEIGHT * 1_000_000) / frame.pxPerSecond
+    const originUs = clip.reversed
+      ? -clip.outUs / clip.speed
+      : clip.inUs / clip.speed
+    const gridLeft = left - usToPx(startShiftUs + originUs, frame.pxPerSecond)
+    const firstTile = Math.floor((Math.max(left, 0) - gridLeft) / TRACK_HEIGHT)
     const lastTile = Math.ceil(
-      (Math.min(right, frame.width) - left) / TRACK_HEIGHT
+      (Math.min(right, frame.width) - gridLeft) / TRACK_HEIGHT
     )
     for (let tile = firstTile; tile < lastTile; tile++) {
-      const sourceUs = clipSourceUs(
-        clip,
-        startShiftUs + (tile * TRACK_HEIGHT * 1_000_000) / frame.pxPerSecond
-      )
+      const sourceUs = clipSourceUs(clip, tile * tileUs - originUs)
       const thumb = Math.min(
         Math.max(Math.floor(sourceUs / thumbs.stepUs), 0),
         thumbs.images.length - 1
@@ -491,7 +492,7 @@ const drawClip = (
       drawCover(
         canvas,
         thumbs.images[thumb]!,
-        left + tile * TRACK_HEIGHT,
+        gridLeft + tile * TRACK_HEIGHT,
         top,
         TRACK_HEIGHT,
         frame.paints
@@ -587,7 +588,6 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
     frame.paints.marker
   )
 
-  if (!frame.showPlayhead) return
   frame.paints.rect.setXYWH(frame.width / 2 - 1, 0, 2, frame.height)
   canvas.drawRect(frame.paints.rect, frame.paints.playhead)
 }
