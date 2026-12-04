@@ -182,6 +182,7 @@ describe('text lane', () => {
     deltaUs: 500_000,
     baseStartUs: 1_000_000,
     baseEndUs: 4_000_000,
+    guideUs: null,
   }
 
   test('moving shifts both edges and trimming only one', () => {

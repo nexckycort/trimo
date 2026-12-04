@@ -43,7 +43,6 @@ import {
   MAX_PX_PER_SECOND,
   MIN_PX_PER_SECOND,
   pxToUs,
-  TIMELINE_HEIGHT,
   type TrimGrab,
   usToPx,
 } from './geometry'
@@ -131,7 +130,7 @@ export function Timeline({
     size,
     playheadUs,
     pxPerSecond,
-    snap: markerSnap.snap,
+    markersUs: markerSnap.markersUs,
   })
   const overlay = useOverlayLane({
     size,
@@ -327,7 +326,7 @@ export function Timeline({
         return
       }
       if (lane === 'text') {
-        text.tap(timeUs)
+        text.tap(timeUs, event.y)
         return
       }
       if (cuts.tap(event.x, event.y)) return
@@ -364,7 +363,7 @@ export function Timeline({
   })
 
   return (
-    <View style={styles.container}>
+    <View style={{ height: text.height }}>
       <GestureDetector gesture={gesture}>
         <View style={styles.fill}>
           <Canvas style={styles.fill} opaque onSize={size}>
@@ -378,6 +377,5 @@ export function Timeline({
 }
 
 const styles = StyleSheet.create({
-  container: { height: TIMELINE_HEIGHT },
   fill: { flex: 1 },
 })

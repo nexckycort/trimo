@@ -11,7 +11,6 @@ export const AUDIO_TOP = OVERLAY_TOP + OVERLAY_HEIGHT + LANE_GAP
 export const AUDIO_HEIGHT = 28
 export const TEXT_TOP = AUDIO_TOP + AUDIO_HEIGHT + LANE_GAP
 export const TEXT_HEIGHT = 24
-export const TIMELINE_HEIGHT = TEXT_TOP + TEXT_HEIGHT + 12
 export const MIN_PX_PER_SECOND = 8
 export const MAX_PX_PER_SECOND = 600
 export const DEFAULT_PX_PER_SECOND = 60
@@ -56,6 +55,7 @@ export type TextDrag = {
   deltaUs: number
   baseStartUs: number
   baseEndUs: number
+  guideUs: number | null
 }
 
 export const IDLE_TEXT_DRAG: TextDrag = {
@@ -64,6 +64,7 @@ export const IDLE_TEXT_DRAG: TextDrag = {
   deltaUs: 0,
   baseStartUs: 0,
   baseEndUs: 0,
+  guideUs: null,
 }
 
 export const usToPx = (us: number, pxPerSecond: number) => {

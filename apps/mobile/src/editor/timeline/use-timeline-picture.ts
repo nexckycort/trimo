@@ -9,7 +9,7 @@ import type { useReverseProgress } from '../timing/reverse-store'
 import type { useClipReorder } from '../timing/use-clip-reorder'
 import type { useThumbnails } from '../use-thumbnails'
 import { drawTimeline, useTimelinePaints } from './draw-timeline'
-import { appliedTrimDeltaUs, TIMELINE_HEIGHT, type TrimGrab } from './geometry'
+import { appliedTrimDeltaUs, type TrimGrab } from './geometry'
 
 export const useTimelinePicture = (input: {
   size: SharedValue<{ width: number; height: number }>
@@ -50,6 +50,8 @@ export const useTimelinePicture = (input: {
   const audioDrag = input.audio.drag
   const selectedAudioIndex = input.audio.selectedIndex
   const texts = input.text.drawn
+  const textRows = input.text.drawnRows
+  const height = input.text.height
   const textDrag = input.text.drag
   const selectedTextIndex = input.text.selectedIndex
 
@@ -58,11 +60,11 @@ export const useTimelinePicture = (input: {
     const viewUs = trimViewUs.get()
     const grab = trimGrab.get()
     const placed = drawnClips.get()
-    paints.bounds.setXYWH(0, 0, width, TIMELINE_HEIGHT)
+    paints.bounds.setXYWH(0, 0, width, height)
     const canvas = paints.recorder.beginRecording(paints.bounds)
     drawTimeline(canvas, {
       width,
-      height: TIMELINE_HEIGHT,
+      height,
       viewUs: viewUs ?? playheadUs.get(),
       pxPerSecond: pxPerSecond.get(),
       clips: placed,
@@ -84,6 +86,7 @@ export const useTimelinePicture = (input: {
       selectedAudioIndex,
       audioDrag: audioDrag.get(),
       texts: texts.get(),
+      textRows: textRows.get(),
       selectedTextIndex,
       textDrag: textDrag.get(),
       markersUs: markersUs.get(),
@@ -97,6 +100,7 @@ export const useTimelinePicture = (input: {
     selectedOverlayIndex,
     selectedAudioIndex,
     selectedTextIndex,
+    height,
     paints,
   ])
 }
