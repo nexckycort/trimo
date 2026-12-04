@@ -1,4 +1,4 @@
-import type { AudioClip, PlacedClip, TextOverlay, TrimEdge } from '@trimo/core'
+import type { AudioClip, PlacedClip, TrimEdge } from '@trimo/core'
 
 type Span = Pick<AudioClip, 'id' | 'startUs' | 'inUs' | 'outUs'>
 
@@ -9,7 +9,9 @@ export const OVERLAY_TOP = TRACK_TOP + TRACK_HEIGHT + LANE_GAP
 export const OVERLAY_HEIGHT = 28
 export const AUDIO_TOP = OVERLAY_TOP + OVERLAY_HEIGHT + LANE_GAP
 export const AUDIO_HEIGHT = 28
-export const TEXT_TOP = AUDIO_TOP + AUDIO_HEIGHT + LANE_GAP
+export const FILTER_TOP = AUDIO_TOP + AUDIO_HEIGHT + LANE_GAP
+export const FILTER_HEIGHT = 24
+export const TEXT_TOP = FILTER_TOP + FILTER_HEIGHT + LANE_GAP
 export const TEXT_HEIGHT = 24
 export const MIN_PX_PER_SECOND = 8
 export const MAX_PX_PER_SECOND = 600
@@ -29,7 +31,7 @@ export type TrimShift = { index: number; edge: TrimEdge; deltaUs: number }
 
 export type LaneDragMode = 'move' | TrimEdge
 
-export type Lane = 'track' | 'overlay' | 'audio' | 'text'
+export type Lane = 'track' | 'overlay' | 'audio' | 'filter' | 'text'
 
 export type SpanDrag = {
   id: string
@@ -49,8 +51,10 @@ export const IDLE_SPAN_DRAG: SpanDrag = {
   baseOutUs: 0,
 }
 
-export type TextDrag = {
-  textId: string
+type Range = { id: string; startUs: number; endUs: number }
+
+export type RangeDrag = {
+  id: string
   mode: LaneDragMode | null
   deltaUs: number
   baseStartUs: number
@@ -58,8 +62,8 @@ export type TextDrag = {
   guideUs: number | null
 }
 
-export const IDLE_TEXT_DRAG: TextDrag = {
-  textId: '',
+export const IDLE_RANGE_DRAG: RangeDrag = {
+  id: '',
   mode: null,
   deltaUs: 0,
   baseStartUs: 0,
@@ -124,6 +128,7 @@ export const trimShiftUs = (trim: TrimShift, index: number, side: TrimEdge) => {
 export const laneAt = (y: number): Lane => {
   'worklet'
   if (y >= TEXT_TOP - LANE_GAP / 2) return 'text'
+  if (y >= FILTER_TOP - LANE_GAP / 2) return 'filter'
   if (y >= AUDIO_TOP - LANE_GAP / 2) return 'audio'
   if (y >= OVERLAY_TOP - LANE_GAP / 2) return 'overlay'
   return 'track'
@@ -163,27 +168,27 @@ export const spanEndUs = (clip: Span, drag: SpanDrag) => {
   return drag.mode === 'start' ? endUs : endUs + appliedSpanDeltaUs(clip, drag)
 }
 
-const appliedTextDeltaUs = (text: TextOverlay, drag: TextDrag) => {
+const appliedRangeDeltaUs = (range: Range, drag: RangeDrag) => {
   'worklet'
-  return text.id === drag.textId &&
-    text.startUs === drag.baseStartUs &&
-    text.endUs === drag.baseEndUs
+  return range.id === drag.id &&
+    range.startUs === drag.baseStartUs &&
+    range.endUs === drag.baseEndUs
     ? drag.deltaUs
     : 0
 }
 
-export const textStartUs = (text: TextOverlay, drag: TextDrag) => {
+export const rangeStartUs = (range: Range, drag: RangeDrag) => {
   'worklet'
   return drag.mode === 'end'
-    ? text.startUs
-    : text.startUs + appliedTextDeltaUs(text, drag)
+    ? range.startUs
+    : range.startUs + appliedRangeDeltaUs(range, drag)
 }
 
-export const textEndUs = (text: TextOverlay, drag: TextDrag) => {
+export const rangeEndUs = (range: Range, drag: RangeDrag) => {
   'worklet'
   return drag.mode === 'start'
-    ? text.endUs
-    : text.endUs + appliedTextDeltaUs(text, drag)
+    ? range.endUs
+    : range.endUs + appliedRangeDeltaUs(range, drag)
 }
 
 export const SNAP_PX = 8

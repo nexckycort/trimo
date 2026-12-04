@@ -11,14 +11,15 @@ import {
   hitLaneItem,
   hitTrimHandle,
   IDLE_SPAN_DRAG,
-  IDLE_TEXT_DRAG,
+  IDLE_RANGE_DRAG,
+  FILTER_TOP,
   laneAt,
   snapDeltaUs,
   OVERLAY_TOP,
   pxToUs,
   TEXT_TOP,
-  textEndUs,
-  textStartUs,
+  rangeEndUs,
+  rangeStartUs,
   TRACK_TOP,
   trimShiftUs,
   usToPx,
@@ -125,6 +126,7 @@ describe('audio lane', () => {
     expect(laneAt(TRACK_TOP)).toBe('track')
     expect(laneAt(OVERLAY_TOP)).toBe('overlay')
     expect(laneAt(AUDIO_TOP)).toBe('audio')
+    expect(laneAt(FILTER_TOP)).toBe('filter')
     expect(laneAt(TEXT_TOP)).toBe('text')
   })
 
@@ -177,7 +179,7 @@ describe('text lane', () => {
     animOut: { kind: 'none' as const, durationUs: 400_000 },
   }
   const drag = {
-    textId: 't',
+    id: 't',
     mode: 'move' as const,
     deltaUs: 500_000,
     baseStartUs: 1_000_000,
@@ -186,22 +188,22 @@ describe('text lane', () => {
   }
 
   test('moving shifts both edges and trimming only one', () => {
-    expect([textStartUs(title, drag), textEndUs(title, drag)]).toEqual([
+    expect([rangeStartUs(title, drag), rangeEndUs(title, drag)]).toEqual([
       1_500_000, 4_500_000,
     ])
     const start = { ...drag, mode: 'start' as const }
-    expect([textStartUs(title, start), textEndUs(title, start)]).toEqual([
+    expect([rangeStartUs(title, start), rangeEndUs(title, start)]).toEqual([
       1_500_000, 4_000_000,
     ])
     const end = { ...drag, mode: 'end' as const }
-    expect([textStartUs(title, end), textEndUs(title, end)]).toEqual([
+    expect([rangeStartUs(title, end), rangeEndUs(title, end)]).toEqual([
       1_000_000, 4_500_000,
     ])
   })
 
   test('the drag applies only until the text changes', () => {
-    expect(textStartUs({ ...title, startUs: 1_500_000 }, drag)).toBe(1_500_000)
-    expect(textStartUs(title, IDLE_TEXT_DRAG)).toBe(1_000_000)
+    expect(rangeStartUs({ ...title, startUs: 1_500_000 }, drag)).toBe(1_500_000)
+    expect(rangeStartUs(title, IDLE_RANGE_DRAG)).toBe(1_000_000)
   })
 })
 

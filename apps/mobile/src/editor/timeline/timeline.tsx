@@ -27,6 +27,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { MainTrackMuteButton } from '../audio/main-track-mute-button'
 import { useAudioLane } from '../audio/use-audio-lane'
 import { useMarkerSnap } from '../beats/use-marker-snap'
+import { useFilterLane } from '../filters/use-filter-lane'
 import { useOverlayLane } from '../overlay/use-overlay-lane'
 import { useTextLane } from '../text/use-text-lane'
 import { useReverseProgress } from '../timing/reverse-store'
@@ -138,7 +139,13 @@ export function Timeline({
     pxPerSecond,
     snap: markerSnap.snap,
   })
-  const lanes = [overlay, audio, text]
+  const filter = useFilterLane({
+    size,
+    playheadUs,
+    pxPerSecond,
+    markersUs: markerSnap.markersUs,
+  })
+  const lanes = [overlay, audio, text, filter]
   const reorder = useClipReorder({
     drawnClips,
     size,
@@ -329,6 +336,10 @@ export function Timeline({
         text.tap(timeUs, event.y)
         return
       }
+      if (lane === 'filter') {
+        filter.tap(timeUs)
+        return
+      }
       if (cuts.tap(event.x, event.y)) return
       const hit = clips.find(
         (clip) => timeUs >= clip.startUs && timeUs < clip.endUs
@@ -359,6 +370,7 @@ export function Timeline({
     overlay,
     audio,
     text,
+    filter,
     markersUs: markerSnap.markersUs,
   })
 

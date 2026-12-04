@@ -22,6 +22,7 @@ import { IntensitySlider } from '../look/intensity-slider'
 import { pickLut } from '../look/lut-import'
 import { useSelectedClip, useTool, useToolState } from '../tools/tool-context'
 import { FilterOption } from './filter-option'
+import { FilterSwatch } from './filter-swatch'
 
 type Option =
   | { type: 'preset'; kind: FilterKind | null }
@@ -129,7 +130,7 @@ function ClipIntensity({ clip }: { clip: Clip }) {
 
 function OptionSwatch({ option }: { option: Option }) {
   if (option.type === 'preset' && option.kind)
-    return <View style={swatches[option.kind]} />
+    return <FilterSwatch kind={option.kind} />
   return (
     <SymbolView
       name={SYMBOLS[option.type === 'preset' ? 'none' : option.type]}
@@ -165,20 +166,6 @@ const SYMBOLS = {
   lut: { ios: 'cube', android: 'deployed_code', web: 'deployed_code' },
   import: { ios: 'plus', android: 'add', web: 'add' },
 } as const
-
-const swatch = (from: string, to: string) => ({
-  ...StyleSheet.absoluteFill,
-  backgroundImage: `linear-gradient(135deg, ${from}, ${to})`,
-})
-
-const swatches = StyleSheet.create({
-  mono: swatch('#EDEDED', '#2E2E2E'),
-  sepia: swatch('#EAD6AE', '#5E4126'),
-  vivid: swatch('#FF3D7F', '#2F6BFF'),
-  warm: swatch('#FFD08A', '#D2502A'),
-  cool: swatch('#A6DCFF', '#2850C8'),
-  fade: swatch('#D8D2DE', '#7C7886'),
-})
 
 const styles = StyleSheet.create({
   panel: { gap: Spacing.sm, paddingBottom: Spacing.md },

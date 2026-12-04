@@ -1,20 +1,9 @@
 import { layoutClips, moveText, textTrimRangeUs, trimText } from '@trimo/core'
-import * as Haptics from 'expo-haptics'
 import { useEffect } from 'react'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useEditor, useProject } from '../editor-store'
-import {
-  clamp,
-  hitLaneItem,
-  IDLE_TEXT_DRAG,
-  laneAt,
-  pxToUs,
-  SNAP_PX,
-  snapDeltaUs,
-  type TextDrag,
-  usToPx,
-} from '../timeline/geometry'
+import { laneAt, type RangeDrag } from '../timeline/geometry'
 import { nearestKeyframeUs } from '../timeline/keyframes'
 import {
   textRowAt,
@@ -22,10 +11,7 @@ import {
   textRows,
   timelineHeight,
 } from '../timeline/text-rows'
-
-const snapTick = () => {
-  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-}
+import { useRangeDrag } from '../timeline/use-range-drag'
 
 type TextLaneInput = {
   size: SharedValue<{ width: number; height: number }>
@@ -48,8 +34,6 @@ export const useTextLane = ({
   const edit = useEditor((state) => state.edit)
   const drawn = useSharedValue(texts)
   const drawnRows = useSharedValue(rows)
-  const snapTargets = useSharedValue<number[]>([])
-  const drag = useSharedValue<TextDrag>(IDLE_TEXT_DRAG)
   const selectedIndex = texts.findIndex((text) => text.id === selectedId)
   const selected = texts[selectedIndex]
   const edgesUs = [
@@ -69,86 +53,33 @@ export const useTextLane = ({
     drawnRows.set(rows)
   }, [texts, rows, drawn, drawnRows])
 
-  const commitDrag = (current: TextDrag) => {
+  const commitDrag = (current: RangeDrag) => {
     const mode = current.mode
     if (!mode) return
     edit((draft) =>
       mode === 'move'
-        ? moveText(draft, current.textId, current.baseStartUs + current.deltaUs)
-        : trimText(draft, current.textId, mode, current.deltaUs)
+        ? moveText(draft, current.id, current.baseStartUs + current.deltaUs)
+        : trimText(draft, current.id, mode, current.deltaUs)
     )
   }
+
+  const rangeDrag = useRangeDrag({
+    selected,
+    ranges,
+    edgesUs,
+    size,
+    playheadUs,
+    pxPerSecond,
+    markersUs,
+    onCommit: commitDrag,
+  })
 
   const grab = (x: number, y: number) => {
     'worklet'
-    drag.set(IDLE_TEXT_DRAG)
-    if (
-      !selected ||
-      laneAt(y) !== 'text' ||
-      textRowAt(y) !== rows[selectedIndex]
-    )
-      return false
-    const originX =
-      size.get().width / 2 - usToPx(playheadUs.get(), pxPerSecond.get())
-    const mode = hitLaneItem(
+    return rangeDrag.grab(
       x,
-      originX + usToPx(selected.startUs, pxPerSecond.get()),
-      originX + usToPx(selected.endUs, pxPerSecond.get())
+      laneAt(y) === 'text' && textRowAt(y) === rows[selectedIndex]
     )
-    if (!mode) return false
-    drag.set({
-      textId: selected.id,
-      mode,
-      deltaUs: 0,
-      baseStartUs: selected.startUs,
-      baseEndUs: selected.endUs,
-      guideUs: null,
-    })
-    snapTargets.set([
-      ...markersUs.get(),
-      ...edgesUs,
-      Math.round(playheadUs.get()),
-    ])
-    return true
-  }
-
-  const isDragging = () => {
-    'worklet'
-    return drag.get().mode !== null
-  }
-
-  const update = (translationX: number) => {
-    'worklet'
-    const current = drag.get()
-    if (!current.mode || !ranges) return
-    const range = ranges[current.mode]
-    const targets = snapTargets.get()
-    const rawUs = Math.round(pxToUs(translationX, pxPerSecond.get()))
-    const snappedUs = snapDeltaUs(
-      rawUs,
-      current.mode,
-      current.baseStartUs,
-      current.baseEndUs,
-      targets,
-      pxToUs(SNAP_PX, pxPerSecond.get())
-    )
-    const deltaUs = clamp(snappedUs, range.minUs, range.maxUs)
-    const startUs = current.baseStartUs + deltaUs
-    const guideUs =
-      snappedUs === rawUs || deltaUs !== snappedUs
-        ? null
-        : current.mode !== 'end' && targets.includes(startUs)
-          ? startUs
-          : current.baseEndUs + deltaUs
-    if (guideUs !== null && guideUs !== current.guideUs) scheduleOnRN(snapTick)
-    drag.set({ ...current, deltaUs, guideUs })
-  }
-
-  const release = () => {
-    'worklet'
-    const current = drag.get()
-    if (current.mode && current.deltaUs !== 0) scheduleOnRN(commitDrag, current)
-    drag.set({ ...current, guideUs: null })
   }
 
   const tap = (timeUs: number, y: number) => {
@@ -176,12 +107,12 @@ export const useTextLane = ({
     drawn,
     drawnRows,
     height: timelineHeight(textRowCount(rows)),
-    drag,
+    drag: rangeDrag.drag,
     selectedIndex,
     grab,
-    isDragging,
-    update,
-    release,
+    isDragging: rangeDrag.isDragging,
+    update: rangeDrag.update,
+    release: rangeDrag.release,
     tap,
     keyframeNear,
   }
