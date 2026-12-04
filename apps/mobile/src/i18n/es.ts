@@ -186,6 +186,8 @@ export const es: Strings = {
     contentLabel: 'Texto',
     background: 'Fondo',
     delete: 'Eliminar texto',
+    duplicate: 'Duplicar texto',
+    resize: 'Cambiar tamaño del texto',
     move: 'Posición del texto. Arrástralo para moverlo y pellízcalo para cambiar su tamaño.',
     colors: {
       white: 'Blanco',

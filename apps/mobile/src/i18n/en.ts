@@ -182,6 +182,8 @@ export const en = {
     contentLabel: 'Text',
     background: 'Background',
     delete: 'Delete text',
+    duplicate: 'Duplicate text',
+    resize: 'Resize text',
     move: 'Text position. Drag to move it and pinch to resize it.',
     colors: {
       white: 'White',

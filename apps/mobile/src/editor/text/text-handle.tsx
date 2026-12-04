@@ -1,10 +1,14 @@
 import {
+  deleteText,
+  duplicateText,
   MAX_TEXT_SIZE,
   MIN_TEXT_SIZE,
   setTextPlacementAt,
   type TextOverlay,
   type TextPlacement,
 } from '@trimo/core'
+import { randomUUID } from 'expo-crypto'
+import * as Haptics from 'expo-haptics'
 import { StyleSheet, Text, View } from 'react-native'
 import {
   GestureDetector,
@@ -26,6 +30,7 @@ import { textPlacementAt } from '../timeline/keyframes'
 import { textAnimationAt } from '../timeline/text-animation'
 import { draggedCenter, usePreviewFrame } from '../use-preview-frame'
 import { fontFace } from './fonts'
+import { TextCorners } from './text-corners'
 
 export function TextHandle({
   playheadUs,
@@ -38,6 +43,8 @@ export function TextHandle({
     )
   )
   const edit = useEditor((state) => state.edit)
+  const selectText = useEditor((state) => state.selectText)
+  const setEditingText = useEditor((state) => state.setEditingText)
   if (!text) return null
   return (
     <DraggableText
@@ -50,6 +57,18 @@ export function TextHandle({
           setTextPlacementAt(current, text.id, timeUs, placement)
         )
       }}
+      onDelete={() => {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+        edit((current) => deleteText(current, text.id))
+        selectText(null)
+      }}
+      onEdit={() => setEditingText(true)}
+      onDuplicate={() => {
+        const copyId = randomUUID()
+        void Haptics.selectionAsync()
+        edit((current) => duplicateText(current, text.id, copyId))
+        selectText(copyId)
+      }}
     />
   )
 }
@@ -58,10 +77,16 @@ function DraggableText({
   text,
   playheadUs,
   onPlace,
+  onDelete,
+  onEdit,
+  onDuplicate,
 }: {
   text: TextOverlay
   playheadUs: SharedValue<number>
   onPlace: (placement: TextPlacement) => void
+  onDelete: () => void
+  onEdit: () => void
+  onDuplicate: () => void
 }) {
   const { ref, frame, frameSize, onLayout } = usePreviewFrame()
   const boxSize = useSharedValue({ width: 0, height: 0 })
@@ -70,6 +95,7 @@ function DraggableText({
   const holding = useSharedValue(false)
   const grabbed = useSharedValue<TextPlacement>(committed)
   const pinchBase = useSharedValue(text.size)
+  const resizeBase = useSharedValue({ size: text.size, x: 0, y: 0 })
   const activeGestures = useSharedValue(0)
   const maxSize =
     text.keyframes.length === 0
@@ -87,6 +113,16 @@ function DraggableText({
   const current = (): TextPlacement => {
     'worklet'
     return holding.get() ? live.get() : textPlacementAt(text, playheadUs.get())
+  }
+
+  const motion = () => {
+    'worklet'
+    return holding.get() ? null : textAnimationAt(text, playheadUs.get())
+  }
+
+  const boxScale = () => {
+    'worklet'
+    return (current().size / maxSize) * (motion()?.scale ?? 1)
   }
 
   const begin = () => {
@@ -144,27 +180,60 @@ function DraggableText({
 
   const gesture = useSimultaneousGestures(pan, pinch)
 
+  const resize = usePanGesture({
+    block: gesture,
+    onActivate: () => {
+      begin()
+      const box = boxSize.get()
+      const scale = live.get().size / maxSize
+      resizeBase.set({
+        size: live.get().size,
+        x: (box.width / 2) * scale,
+        y: (box.height / 2) * scale,
+      })
+    },
+    onUpdate: (event) => {
+      const base = resizeBase.get()
+      live.set({
+        ...live.get(),
+        size: clamp(
+          (base.size *
+            Math.hypot(
+              base.x + event.translationX,
+              base.y + event.translationY
+            )) /
+            Math.max(1, Math.hypot(base.x, base.y)),
+          MIN_TEXT_SIZE,
+          MAX_TEXT_SIZE
+        ),
+      })
+    },
+    onDeactivate: end,
+  })
+
   const position = useAnimatedStyle(() => {
     const placement = current()
-    const motion = holding.get()
-      ? null
-      : textAnimationAt(text, playheadUs.get())
+    const offset = motion()
     return {
       transform: [
         {
           translateX:
-            (placement.x + (motion?.dx ?? 0)) * frameSize.get().width -
+            (placement.x + (offset?.dx ?? 0)) * frameSize.get().width -
             boxSize.get().width / 2,
         },
         {
           translateY:
-            (placement.y + (motion?.dy ?? 0)) * frameSize.get().height -
+            (placement.y + (offset?.dy ?? 0)) * frameSize.get().height -
             boxSize.get().height / 2,
         },
-        { scale: (placement.size / maxSize) * (motion?.scale ?? 1) },
+        { scale: boxScale() },
       ],
     }
   })
+
+  const counterScale = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 / Math.max(0.01, boxScale()) }],
+  }))
 
   if (frame.height === 0)
     return <View ref={ref} style={styles.frame} onLayout={onLayout} />
@@ -210,6 +279,13 @@ function DraggableText({
           >
             {text.text}
           </Text>
+          <TextCorners
+            counterScale={counterScale}
+            resize={resize}
+            onDelete={onDelete}
+            onEdit={onEdit}
+            onDuplicate={onDuplicate}
+          />
         </Animated.View>
       </GestureDetector>
     </View>
