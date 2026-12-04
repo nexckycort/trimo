@@ -101,6 +101,7 @@ export {
   moveAudioClip,
   setAudioClipVolume,
   setClipVolume,
+  setMainTrackMuted,
   trimAudioClip,
 } from './audio.ts'
 export {

@@ -104,6 +104,14 @@ export const setClipVolume = (
   }
 }
 
+export const setMainTrackMuted = (
+  project: Project,
+  muted: boolean
+): Project => {
+  if ((project.mainTrackMuted ?? false) === muted) return project
+  return { ...project, mainTrackMuted: muted }
+}
+
 const updateAudioClip = (
   project: Project,
   clipId: string,
