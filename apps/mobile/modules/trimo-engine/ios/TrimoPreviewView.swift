@@ -19,6 +19,8 @@ final class TrimoPreviewView: ExpoView {
   private var timelineJson: String?
   private var built: BuiltTimeline?
   private var renderSize = CGSize.zero
+  private var pendingRenderSize: CGSize?
+  private var timelineRevision = 0
   private var laidOutSize = CGSize.zero
   private var pendingResize: DispatchWorkItem?
   private var timePayload: [String: Any] = ["timeUs": 0.0]
@@ -27,6 +29,7 @@ final class TrimoPreviewView: ExpoView {
   private var endObserver: NSObjectProtocol?
   private var statusObservation: NSKeyValueObservation?
   private var itemGeneration = 0
+  private var seekID = 0
 
   private var chaseTime = CMTime.zero
   private var isSeekInProgress = false
@@ -107,8 +110,11 @@ final class TrimoPreviewView: ExpoView {
       }
       do {
         let built = try await builder.build(next)
-        let prepared = await Self.prepare(built, fittingPixels: pixels)
         guard !Task.isCancelled, let self, self.timelineJson == json else { return }
+        let restyled = await self.restyle(with: built)
+        guard !restyled, !Task.isCancelled, self.timelineJson == json else { return }
+        let prepared = await Self.prepare(built, fittingPixels: pixels)
+        guard !Task.isCancelled, self.timelineJson == json else { return }
         self.install(built, prepared)
       } catch is CancellationError {
         return
@@ -135,6 +141,10 @@ final class TrimoPreviewView: ExpoView {
 
   private nonisolated static func videoComposition(of built: BuiltTimeline, renderSize: CGSize) async -> AVVideoComposition? {
     built.videoComposition(renderSize: renderSize)
+  }
+
+  private nonisolated static func scene(of built: BuiltTimeline, canvas: CGSize?) async -> TimelineScene? {
+    canvas.map { TimelineScene(built, canvas: $0) }
   }
 
   // MARK: - Playback
@@ -176,6 +186,10 @@ final class TrimoPreviewView: ExpoView {
     guard !enabled, needsExactSeek else { return }
     needsExactSeek = false
     hasPendingSeek = true
+    if isSeekInProgress, player.currentItem?.status == .readyToPlay {
+      actuallySeekToChaseTime()
+      return
+    }
     trySeekToChaseTime()
   }
 
@@ -198,11 +212,37 @@ final class TrimoPreviewView: ExpoView {
 
   // MARK: - Item swapping
 
+  private func restyle(with next: BuiltTimeline) async -> Bool {
+    guard let current = built, let item = player.currentItem, next.hasSameStructure(as: current) else { return false }
+    let store = item.videoComposition?.sceneStore
+    let scene = await Self.scene(of: next, canvas: store?.canvas)
+    guard !Task.isCancelled, item === player.currentItem, item.videoComposition?.sceneStore === store else { return false }
+    built = next
+    timelineRevision += 1
+    if let store, let scene {
+      store.replace(with: scene)
+    }
+    if next.audioLevels != current.audioLevels {
+      item.audioMix = next.audioMix
+    }
+    if !next.unreadable.isEmpty {
+      onError(["message": "Some media could not be read", "uris": next.unreadable])
+    }
+    guard player.rate == 0, let composition = item.videoComposition else { return true }
+    item.videoComposition = composition.mutableCopy() as? AVVideoComposition
+    chaseTime = currentPlayheadTime()
+    hasPendingSeek = true
+    trySeekToChaseTime()
+    return true
+  }
+
   private func install(_ built: BuiltTimeline, _ prepared: PreparedItem) {
     let resumeTime = player.currentItem == nil ? chaseTime : currentPlayheadTime()
 
     let item = prepared.item
     renderSize = prepared.renderSize
+    pendingRenderSize = nil
+    timelineRevision += 1
     if isScrubbing {
       item.preferredForwardBufferDuration = Self.scrubForwardBuffer
     }
@@ -251,13 +291,19 @@ final class TrimoPreviewView: ExpoView {
     pendingResize = nil
     guard let built, let item = player.currentItem else { return }
     let size = built.previewRenderSize(fittingPixels: viewPixelSize)
-    guard size != renderSize else { return }
-    renderSize = size
-    let generation = itemGeneration
+    guard size != (pendingRenderSize ?? renderSize) else { return }
+    pendingRenderSize = size
+    let revision = timelineRevision
     Task { @MainActor [weak self] in
       let composition = await Self.videoComposition(of: built, renderSize: size)
-      guard let self, generation == self.itemGeneration, self.renderSize == size else { return }
+      guard let self, self.pendingRenderSize == size else { return }
+      self.pendingRenderSize = nil
+      guard revision == self.timelineRevision, item === self.player.currentItem else {
+        self.scheduleRenderSizeUpdate()
+        return
+      }
       item.videoComposition = composition
+      self.renderSize = size
       guard self.player.rate == 0 else { return }
       self.chaseTime = self.currentPlayheadTime()
       self.hasPendingSeek = true
@@ -299,17 +345,19 @@ final class TrimoPreviewView: ExpoView {
   private func actuallySeekToChaseTime() {
     isSeekInProgress = true
     hasPendingSeek = false
+    seekID += 1
     let generation = itemGeneration
+    let id = seekID
     let tolerance = isScrubbing ? Self.scrubTolerance : .zero
     player.seek(to: chaseTime, toleranceBefore: tolerance, toleranceAfter: tolerance) { [weak self] _ in
       Task { @MainActor [weak self] in
-        self?.seekDidFinish(generation: generation)
+        self?.seekDidFinish(generation: generation, id: id)
       }
     }
   }
 
-  private func seekDidFinish(generation: Int) {
-    guard generation == itemGeneration else { return }
+  private func seekDidFinish(generation: Int, id: Int) {
+    guard generation == itemGeneration, id == seekID else { return }
     isSeekInProgress = false
     if hasPendingSeek {
       trySeekToChaseTime()

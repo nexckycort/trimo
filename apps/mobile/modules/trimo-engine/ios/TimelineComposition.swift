@@ -127,6 +127,9 @@ struct BuiltTimeline {
   let filters: [TimelineFilterSegment]
   let background: TimelineBackground
   let unreadable: [String]
+  let layout: [TrackLayout]
+  let plan: [FramePlan]
+  let audioLevels: [[Double]]
 
   func previewRenderSize(fittingPixels pixels: CGSize) -> CGSize {
     let viewScale = pixels.width > 0 && pixels.height > 0
@@ -134,79 +137,6 @@ struct BuiltTimeline {
       : 1
     let scale = min(1, Self.maxPreviewLongSide / max(canvasSize.width, canvasSize.height), viewScale)
     return CGSize(width: evenDimension(canvasSize.width * scale), height: evenDimension(canvasSize.height * scale))
-  }
-
-  func videoComposition(renderSize: CGSize) -> AVVideoComposition? {
-    let duration = composition.duration
-    guard hasVideo, duration > .zero else { return nil }
-
-    let textLayers = TextOverlays.render(texts, into: renderSize)
-    let overlayLayers = overlays.map { $0.layer(in: renderSize) }
-    let filterLayers = filters.compactMap(FilterLayer.init)
-    let videoLayers = placements.map { placement in
-      VideoLayer(
-        trackID: placement.trackID,
-        upright: Self.uprightTransform(naturalSize: placement.naturalSize, preferredTransform: placement.preferredTransform),
-        size: CGRect(origin: .zero, size: placement.naturalSize).applying(placement.preferredTransform).size,
-        filter: ClipFilter(placement.filter),
-        framing: placement.framing,
-        still: placement.still,
-        look: placement.look.filter(in: CGRect(origin: .zero, size: renderSize))
-      )
-    }
-    let backdrop = Backdrop(background, canvas: renderSize)
-    let boundaries: [CMTime] = [.zero, duration] + placements.flatMap { [$0.time, $0.end] }
-      + overlays.flatMap { [$0.timeRange.start, $0.timeRange.end] }
-      + filterLayers.flatMap { [$0.timeRange.start, $0.timeRange.end] }
-    let cuts = boundaries
-      .filter { $0 >= CMTime.zero && $0 <= duration }
-      .sorted { $0 < $1 }
-      .reduce(into: [CMTime]()) { unique, time in
-        if unique.last != time {
-          unique.append(time)
-        }
-      }
-    let instructions = zip(cuts, cuts.dropFirst()).map { start, end in
-      let active = placements.indices.filter { placements[$0].time <= start && start < placements[$0].end }
-      let transition = active.count == 2
-        ? placements[active[0]].transition.map { leading in
-          TransitionLayer(
-            outgoing: videoLayers[active[0]],
-            incoming: videoLayers[active[1]],
-            kind: leading.kind,
-            window: CMTimeRange(start: placements[active[1]].time, end: placements[active[0]].end)
-          )
-        }
-        : nil
-      return FrameInstruction(
-        timeRange: CMTimeRange(start: start, end: end),
-        canvas: renderSize,
-        backdrop: backdrop,
-        layer: (active.last ?? placements.lastIndex { $0.time <= start }).map { videoLayers[$0] },
-        transition: transition,
-        overlays: overlayLayers,
-        texts: textLayers,
-        filters: filterLayers
-      )
-    }
-
-    let videoComposition = AVMutableVideoComposition()
-    videoComposition.customVideoCompositorClass = TimelineCompositor.self
-    videoComposition.renderSize = renderSize
-    videoComposition.frameDuration = frameDuration
-    videoComposition.colorPrimaries = AVVideoColorPrimaries_ITU_R_709_2
-    videoComposition.colorTransferFunction = AVVideoTransferFunction_ITU_R_709_2
-    videoComposition.colorYCbCrMatrix = AVVideoYCbCrMatrix_ITU_R_709_2
-    videoComposition.instructions = instructions
-    return videoComposition
-  }
-
-  private static func uprightTransform(naturalSize: CGSize, preferredTransform: CGAffineTransform) -> CGAffineTransform {
-    let oriented = CGRect(origin: .zero, size: naturalSize).applying(preferredTransform)
-    return CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: naturalSize.height)
-      .concatenating(preferredTransform)
-      .concatenating(CGAffineTransform(translationX: -oriented.minX, y: -oriented.minY))
-      .concatenating(CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: oriented.height))
   }
 }
 
@@ -394,7 +324,15 @@ actor TimelineCompositionBuilder {
       overlays: builtOverlays.sources,
       filters: timeline.filters,
       background: timeline.background,
-      unreadable: unreadable.sorted()
+      unreadable: unreadable.sorted(),
+      layout: composition.trackLayout,
+      plan: BuiltTimeline.framePlan(
+        placements: placements,
+        overlays: builtOverlays.sources,
+        duration: composition.duration,
+        hasVideo: !videoTracks.isEmpty
+      ),
+      audioLevels: AudioMix.levels(segments: segments, clips: audioClips, overlays: timeline.overlays)
     )
   }
 

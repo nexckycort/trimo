@@ -46,6 +46,7 @@ struct CutoutFilter {
   private let ramp = CIFilter.colorMatrix()
   private let clamp = CIFilter.colorClamp()
   private let blend = CIFilter.blendWithMask()
+  private let featherBlur = CIFilter.gaussianBlur()
 
   init(matte: OverlayMatte) {
     self.matte = matte
@@ -75,9 +76,7 @@ struct CutoutFilter {
       .transformed(by: CGAffineTransform(scaleX: scaleX, y: extent.height / mask.extent.height))
       .transformed(by: CGAffineTransform(translationX: extent.minX, y: extent.minY))
     let softened = matte.feather > 0
-      ? fitted.clampedToExtent()
-        .applyingGaussianBlur(sigma: matte.feather * Self.maxBlurTexels * scaleX)
-        .cropped(to: extent)
+      ? blurred(fitted, radius: matte.feather * Self.maxBlurTexels * scaleX, extent: extent)
       : fitted
     ramp.inputImage = softened
     clamp.inputImage = ramp.outputImage
@@ -91,6 +90,13 @@ struct CutoutFilter {
       blend.maskImage = nil
     }
     return blend.outputImage ?? image
+  }
+
+  private func blurred(_ image: CIImage, radius: Double, extent: CGRect) -> CIImage {
+    featherBlur.inputImage = image.clampedToExtent()
+    featherBlur.radius = Float(radius)
+    defer { featherBlur.inputImage = nil }
+    return featherBlur.outputImage?.cropped(to: extent) ?? image
   }
 }
 
