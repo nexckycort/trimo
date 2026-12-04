@@ -1,4 +1,4 @@
-import type { Project } from '@trimo/core'
+import { filterSegmentsOf, type Project } from '@trimo/core'
 
 export type SelectionScope =
   | 'clip'
@@ -6,6 +6,7 @@ export type SelectionScope =
   | 'text'
   | 'overlay'
   | 'transition'
+  | 'filter'
 
 export type Selection = { scope: SelectionScope; id: string }
 
@@ -15,6 +16,7 @@ export type SelectionIds = {
   selectedTextId: string | null
   selectedOverlayId: string | null
   selectedTransitionId: string | null
+  selectedFilterId: string | null
 }
 
 export const NOTHING_SELECTED: SelectionIds = {
@@ -23,6 +25,7 @@ export const NOTHING_SELECTED: SelectionIds = {
   selectedTextId: null,
   selectedOverlayId: null,
   selectedTransitionId: null,
+  selectedFilterId: null,
 }
 
 export const selectionOf = (
@@ -39,6 +42,8 @@ export const selectionOf = (
     return { scope: 'overlay', id: ids.selectedOverlayId }
   if (has(project.clips.slice(0, -1), ids.selectedTransitionId))
     return { scope: 'transition', id: ids.selectedTransitionId }
+  if (has(filterSegmentsOf(project), ids.selectedFilterId))
+    return { scope: 'filter', id: ids.selectedFilterId }
   return null
 }
 
@@ -56,6 +61,7 @@ const SELECTION_KEYS = {
   text: 'selectedTextId',
   overlay: 'selectedOverlayId',
   transition: 'selectedTransitionId',
+  filter: 'selectedFilterId',
 } as const
 
 const has = (

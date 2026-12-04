@@ -1,3 +1,4 @@
+import { filterSegmentsOf } from '@trimo/core'
 import { createContext, type ReactNode, use } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useEditor } from '../editor-store'
@@ -48,5 +49,12 @@ export const useSelectedOverlay = () =>
   useEditor((state) =>
     state.history.present.overlays.find(
       (overlay) => overlay.id === state.selectedOverlayId
+    )
+  )
+
+export const useSelectedFilter = () =>
+  useEditor((state) =>
+    filterSegmentsOf(state.history.present).find(
+      (filter) => filter.id === state.selectedFilterId
     )
   )

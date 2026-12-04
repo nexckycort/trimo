@@ -1,5 +1,6 @@
 import {
   ClipOp,
+  matchFont,
   PaintStyle,
   Skia,
   type SkCanvas,
@@ -8,6 +9,7 @@ import {
 } from '@shopify/react-native-skia'
 import {
   type AudioClip,
+  type FilterSegment,
   KEYFRAME_SNAP_US,
   type Overlay,
   type PlacedClip,
@@ -15,6 +17,7 @@ import {
   type TrimEdge,
 } from '@trimo/core'
 import { useMemo } from 'react'
+import { Platform } from 'react-native'
 import { Colors } from '@/constants/theme'
 import { drawFades } from '../audio/draw-fades'
 import { drawMarkers } from '../beats/draw-markers'
@@ -36,13 +39,15 @@ import {
   spanEndUs,
   spanStartUs,
   CLIP_GAP,
+  FILTER_HEIGHT,
+  FILTER_TOP,
   HANDLE_WIDTH,
   OVERLAY_HEIGHT,
   OVERLAY_TOP,
+  type RangeDrag,
+  rangeEndUs,
+  rangeStartUs,
   TEXT_HEIGHT,
-  type TextDrag,
-  textEndUs,
-  textStartUs,
   TRACK_HEIGHT,
   TRACK_TOP,
   type TrimShift,
@@ -74,7 +79,11 @@ export type TimelineFrame = {
   texts: readonly TextOverlay[]
   textRows: readonly number[]
   selectedTextIndex: number
-  textDrag: TextDrag
+  textDrag: RangeDrag
+  filters: readonly FilterSegment[]
+  filterLabels: readonly string[]
+  selectedFilterIndex: number
+  filterDrag: RangeDrag
   markersUs: readonly number[]
   paints: TimelinePaints
 }
@@ -104,6 +113,11 @@ const makePaints = () => {
   text.setColor(Skia.Color(Colors.textClip))
   const overlay = Skia.Paint()
   overlay.setColor(Skia.Color(Colors.overlayClip))
+  const filter = Skia.Paint()
+  filter.setColor(Skia.Color(Colors.filterClip))
+  const label = Skia.Paint()
+  label.setColor(Skia.Color(Colors.text))
+  label.setAntiAlias(true)
   const playhead = Skia.Paint()
   playhead.setColor(Skia.Color(Colors.playhead))
   const snapGuide = Skia.Paint()
@@ -141,6 +155,12 @@ const makePaints = () => {
     laneEdge,
     text,
     overlay,
+    filter,
+    label,
+    labelFont: matchFont({
+      fontFamily: Platform.select({ ios: 'Helvetica', default: 'sans-serif' }),
+      fontSize: LABEL_SIZE,
+    }),
     playhead,
     snapGuide,
     filterMark,
@@ -170,6 +190,8 @@ const makePaints = () => {
 }
 
 const RADIUS = 6
+const LABEL_SIZE = 11
+const LABEL_INSET = 6
 const TEXT_ANIMATION_BAR = 3
 const HANDLE_RADIUS = 4
 const GRIP_WIDTH = 3
@@ -432,8 +454,8 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
       )
   })
   frame.texts.forEach((text, index) => {
-    const left = originX + usToPx(textStartUs(text, frame.textDrag), scale)
-    const right = originX + usToPx(textEndUs(text, frame.textDrag), scale)
+    const left = originX + usToPx(rangeStartUs(text, frame.textDrag), scale)
+    const right = originX + usToPx(rangeEndUs(text, frame.textDrag), scale)
     const top = textRowTop(frame.textRows[index] ?? 0)
     drawLaneItem(
       canvas,
@@ -452,12 +474,67 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
         frame,
         originX,
         frame.textDrag.mode === 'move'
-          ? textStartUs(text, frame.textDrag)
+          ? rangeStartUs(text, frame.textDrag)
           : text.startUs,
         { left, right, top, height: TEXT_HEIGHT },
         text.keyframes
       )
   })
+}
+
+const drawFilter = (
+  canvas: SkCanvas,
+  frame: TimelineFrame,
+  originX: number,
+  index: number
+) => {
+  'worklet'
+  const filter = frame.filters[index]!
+  const left =
+    originX + usToPx(rangeStartUs(filter, frame.filterDrag), frame.pxPerSecond)
+  const right =
+    originX + usToPx(rangeEndUs(filter, frame.filterDrag), frame.pxPerSecond)
+  drawLaneItem(
+    canvas,
+    frame,
+    left,
+    right,
+    FILTER_TOP,
+    FILTER_HEIGHT,
+    frame.paints.filter,
+    index === frame.selectedFilterIndex
+  )
+  if (right < 0 || left > frame.width) return
+  frame.paints.rect.setXYWH(
+    left + LABEL_INSET,
+    FILTER_TOP,
+    right - left - LABEL_INSET * 2,
+    FILTER_HEIGHT
+  )
+  canvas.save()
+  canvas.clipRect(frame.paints.rect, ClipOp.Intersect, true)
+  canvas.drawText(
+    frame.filterLabels[index] ?? '',
+    Math.max(left, 0) + LABEL_INSET,
+    FILTER_TOP + (FILTER_HEIGHT + LABEL_SIZE * 0.7) / 2,
+    frame.paints.label,
+    frame.paints.labelFont
+  )
+  canvas.restore()
+}
+
+const drawFilters = (
+  canvas: SkCanvas,
+  frame: TimelineFrame,
+  originX: number
+) => {
+  'worklet'
+  frame.filters.forEach((_, index) => {
+    if (index !== frame.selectedFilterIndex)
+      drawFilter(canvas, frame, originX, index)
+  })
+  if (frame.filters[frame.selectedFilterIndex])
+    drawFilter(canvas, frame, originX, frame.selectedFilterIndex)
 }
 
 const drawClip = (
@@ -585,6 +662,7 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
 
   drawOverlays(canvas, frame, originX)
   drawLanes(canvas, frame, originX)
+  drawFilters(canvas, frame, originX)
   drawMarkers(
     canvas,
     frame.markersUs,
@@ -594,7 +672,11 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
     frame.paints.marker
   )
 
-  const guideUs = frame.textDrag.mode ? frame.textDrag.guideUs : null
+  const guideUs = frame.textDrag.mode
+    ? frame.textDrag.guideUs
+    : frame.filterDrag.mode
+      ? frame.filterDrag.guideUs
+      : null
   if (guideUs !== null) {
     const x = originX + usToPx(guideUs, frame.pxPerSecond)
     frame.paints.rect.setXYWH(x - 0.75, 0, 1.5, frame.height)
