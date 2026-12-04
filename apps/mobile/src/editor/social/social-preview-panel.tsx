@@ -1,9 +1,10 @@
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
-import { FlatList, StyleSheet } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { FilterOption } from '../filters/filter-option'
+import { useToolState } from '../tools/tool-context'
 import {
   SOCIAL_LAYOUTS,
   type SocialLayout,
@@ -16,31 +17,39 @@ export function SocialPreviewPanel() {
   const layout = useSocialPreview((state) => state.layout)
   const setLayout = useSocialPreview((state) => state.setLayout)
   const selected = layout ?? 'off'
+  const vertical = useToolState(
+    (state) => state.project.canvas.height > state.project.canvas.width
+  )
   return (
-    <FlatList
-      horizontal
-      data={OPTIONS}
-      extraData={selected}
-      keyExtractor={optionKey}
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.options}
-      renderItem={({ item }) => (
-        <FilterOption
-          label={strings.socialPreview.layouts[item]}
-          selected={selected === item}
-          onPress={() => {
-            void Haptics.selectionAsync()
-            setLayout(item === 'off' ? null : item)
-          }}
-        >
-          <SymbolView
-            name={item === 'off' ? OFF : PHONE}
-            size={18}
-            tintColor={Colors.text}
-          />
-        </FilterOption>
+    <View>
+      <FlatList
+        horizontal
+        data={OPTIONS}
+        extraData={selected}
+        keyExtractor={optionKey}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.options}
+        renderItem={({ item }) => (
+          <FilterOption
+            label={strings.socialPreview.layouts[item]}
+            selected={selected === item}
+            onPress={() => {
+              void Haptics.selectionAsync()
+              setLayout(item === 'off' ? null : item)
+            }}
+          >
+            <SymbolView
+              name={item === 'off' ? OFF : PHONE}
+              size={18}
+              tintColor={Colors.text}
+            />
+          </FilterOption>
+        )}
+      />
+      {vertical ? null : (
+        <Text style={styles.hint}>{strings.socialPreview.verticalOnly}</Text>
       )}
-    />
+    </View>
   )
 }
 
@@ -61,6 +70,12 @@ const PHONE = {
 } as const
 
 const styles = StyleSheet.create({
+  hint: {
+    color: Colors.textSecondary,
+    fontSize: 13,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.md,
+  },
   options: {
     gap: Spacing.xs,
     paddingHorizontal: Spacing.lg,

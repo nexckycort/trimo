@@ -6,14 +6,20 @@ import { type SocialLayout, useSocialPreview } from './social-preview-store'
 
 export function SocialPreviewOverlay() {
   const layout = useSocialPreview((state) => state.layout)
-  const [width, setWidth] = useState(0)
+  const [frame, setFrame] = useState({ width: 0, height: 0 })
+  const width = frame.width
   return (
     <View
       pointerEvents='none'
       style={StyleSheet.absoluteFill}
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      onLayout={(event) =>
+        setFrame({
+          width: event.nativeEvent.layout.width,
+          height: event.nativeEvent.layout.height,
+        })
+      }
     >
-      {layout && width > 0 ? (
+      {layout && width > 0 && frame.height > width ? (
         <SocialChrome layout={LAYOUTS[layout]} unit={width / 100} />
       ) : null}
     </View>

@@ -161,6 +161,8 @@ export const en = {
     follow: 'Follow',
     description: 'Here goes your video description #trimo',
     sound: 'Original sound',
+    verticalOnly:
+      'Social apps show vertical video. Set the canvas to 9:16 to preview it.',
   },
   audio: {
     add: 'Audio',

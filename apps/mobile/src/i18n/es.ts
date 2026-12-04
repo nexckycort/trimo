@@ -170,6 +170,8 @@ export const es: Strings = {
     follow: 'Seguir',
     description: 'Aquí va la descripción de tu video #trimo',
     sound: 'Sonido original',
+    verticalOnly:
+      'Las redes muestran video vertical. Cambia el lienzo a 9:16 para verlo.',
   },
   audio: {
     add: 'Audio',
