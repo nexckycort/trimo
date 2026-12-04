@@ -56,7 +56,7 @@ Leave gaps so others can slot in. Delete is `1000`, except on a clip, where it s
 | `root` | Edit 100, Audio 200, Text 300, Overlay 400, Filters 500, Canvas 600, Social preview 650, Record 850, Add 900 |
 | `clip` | Split 100, Delete 110, Animation 140, Speed 150, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Volume 300, Fade 310, Extract audio 320, Filters 400, Adjust 410, Transform 500, Crop 510 |
 | `audio` | Volume 100, Fade 310, Delete 1000 |
-| `text` | Edit 100, Font 150, Style 200, Animation 250, Delete 1000 |
+| `text` | Templates 50, Edit 100, Font 150, Style 200, Animation 250, Delete 1000 |
 | `transition` | Transition 100 |
 | `overlay` | Opacity 100, Volume 200, Back 300, Forward 310, Adjust 410, Cutout 415, Chroma key 420, Mask 430, Blend 440, Delete 1000 |
 | `menu:audio` | Music 100, Record voice 200, Beats 300 |
