@@ -43,3 +43,6 @@ example
 /ios
 /android
 
+
+# EAS local credentials, written by CI
+credentials.json
