@@ -1,6 +1,7 @@
 import { Skia, type SkImage } from '@shopify/react-native-skia'
 import type { Asset } from '@trimo/core'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
+import { useSharedValue } from 'react-native-reanimated'
 import { scheduleOnUI } from 'react-native-worklets'
 import { TrimoEngine } from 'trimo-engine'
 import { backgroundJobs } from '@/lib/job-queue'
@@ -16,9 +17,7 @@ const RETRY_DELAY_MS = 3000
 const DISPOSE_DELAY_MS = 1000
 
 export const useThumbnails = (assets: Record<string, Asset>) => {
-  const [thumbnails, setThumbnails] = useState<Record<string, AssetThumbnails>>(
-    {}
-  )
+  const thumbnails = useSharedValue<Record<string, AssetThumbnails>>({})
   const requested = useRef(new Set<string>())
   const loaded = useRef<Record<string, AssetThumbnails>>({})
 
@@ -35,11 +34,11 @@ export const useThumbnails = (assets: Record<string, Asset>) => {
     const gone = Object.keys(loaded.current).filter((id) => !(id in assets))
     if (gone.length > 0) {
       disposeLater(gone.map((id) => loaded.current[id]!))
-      gone.forEach((id) => {
-        delete loaded.current[id]
-        requested.current.delete(id)
-      })
-      setThumbnails({ ...loaded.current })
+      gone.forEach((id) => requested.current.delete(id))
+      loaded.current = Object.fromEntries(
+        Object.entries(loaded.current).filter(([id]) => id in assets)
+      )
+      thumbnails.set(loaded.current)
     }
     const wanted = (asset: Asset) => requested.current.has(asset.id)
     const load = (asset: Asset, attempt: number) =>
@@ -49,7 +48,7 @@ export const useThumbnails = (assets: Record<string, Asset>) => {
           (result) => {
             if (!wanted(asset)) return disposeLater([result])
             loaded.current = { ...loaded.current, [asset.id]: result }
-            setThumbnails(loaded.current)
+            thumbnails.set(loaded.current)
           },
           () => {
             if (attempt + 1 >= MAX_ATTEMPTS) return
@@ -65,7 +64,7 @@ export const useThumbnails = (assets: Record<string, Asset>) => {
         requested.current.add(asset.id)
         void load(asset, 0)
       })
-  }, [assets])
+  }, [assets, thumbnails])
 
   return thumbnails
 }

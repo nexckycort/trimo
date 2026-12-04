@@ -97,6 +97,7 @@ export const useRangeDrag = (input: {
         : current.mode !== 'end' && targets.includes(startUs)
           ? startUs
           : current.baseEndUs + deltaUs
+    if (deltaUs === current.deltaUs && guideUs === current.guideUs) return
     if (guideUs !== null && guideUs !== current.guideUs) scheduleOnRN(snapTick)
     drag.set({ ...current, deltaUs, guideUs })
   }

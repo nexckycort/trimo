@@ -447,7 +447,10 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
     if (right >= 0 && left <= frame.width)
       drawFades(
         canvas,
-        { left, right, top: AUDIO_TOP, height: AUDIO_HEIGHT },
+        left,
+        right,
+        AUDIO_TOP,
+        AUDIO_HEIGHT,
         clip,
         scale,
         frame.paints.fade
@@ -591,7 +594,10 @@ const drawClip = (
     )
   drawFades(
     canvas,
-    { left, right, top, height: TRACK_HEIGHT },
+    left,
+    right,
+    top,
+    TRACK_HEIGHT,
     clip,
     frame.pxPerSecond,
     frame.paints.fade
