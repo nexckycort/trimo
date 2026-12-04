@@ -202,11 +202,16 @@ export const duplicateText = (
   const index = project.texts.findIndex((text) => text.id === textId)
   const text = project.texts[index]
   if (!text) return project
+  const lengthUs = text.endUs - text.startUs
+  const startUs = Math.max(
+    0,
+    Math.min(text.endUs, projectDurationUs(project) - lengthUs)
+  )
   return {
     ...project,
     texts: [
       ...project.texts.slice(0, index + 1),
-      { ...text, id: newTextId },
+      { ...text, id: newTextId, startUs, endUs: startUs + lengthUs },
       ...project.texts.slice(index + 1),
     ],
   }

@@ -68,6 +68,10 @@ export function TextHandle({
         void Haptics.selectionAsync()
         edit((current) => duplicateText(current, text.id, copyId))
         selectText(copyId)
+        const copy = useEditor
+          .getState()
+          .history.present.texts.find((candidate) => candidate.id === copyId)
+        if (copy) playheadUs.set(copy.startUs)
       }}
     />
   )
@@ -246,8 +250,6 @@ function DraggableText({
     <View ref={ref} style={styles.frame} onLayout={onLayout}>
       <GestureDetector gesture={gesture}>
         <Animated.View
-          accessible
-          accessibilityLabel={strings.text.move}
           onLayout={(event) =>
             boxSize.set({
               width: event.nativeEvent.layout.width,
@@ -264,6 +266,7 @@ function DraggableText({
           ]}
         >
           <Text
+            accessibilityLabel={strings.text.move}
             style={[
               styles.sizer,
               fontFace(text.font),

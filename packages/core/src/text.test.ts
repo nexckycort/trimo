@@ -348,13 +348,24 @@ describe('deleteText', () => {
 })
 
 describe('duplicateText', () => {
-  test('puts a copy with a new id right after the original', () => {
-    const project = addText(withTitle(), 'caption', 4_000_000, 'Bye')
+  test('puts a copy with a new id right after the original in time', () => {
+    const project = addText(withTitle(), 'caption', 6_000_000, 'Bye')
 
     const texts = duplicateText(project, 'title', 'copy').texts
 
     expect(texts.map((text) => text.id)).toEqual(['title', 'copy', 'caption'])
-    expect({ ...texts[1], id: 'title' }).toEqual(title(project))
+    expect(texts[1]).toEqual({
+      ...title(project),
+      id: 'copy',
+      startUs: 4_000_000,
+      endUs: 7_000_000,
+    })
+  })
+
+  test('keeps the copy inside the project when there is no room after', () => {
+    const copy = duplicateText(withTitle(6_000_000), 'title', 'copy').texts[1]
+
+    expect([copy?.startUs, copy?.endUs]).toEqual([7_000_000, 10_000_000])
   })
 
   test('returns the same project for an unknown text', () => {
