@@ -398,6 +398,15 @@ export const es: Strings = {
     title: 'Fotograma clave',
     add: 'Agregar fotograma clave',
     remove: 'Quitar fotograma clave',
+    curve: 'Curva',
+    curveHint: 'Mueve el cursor a un fotograma clave',
+    curves: {
+      hold: 'Ninguno',
+      linear: 'Lineal',
+      easeIn: 'Entrada',
+      easeOut: 'Salida',
+      easeInOut: 'Suave',
+    },
   },
   filters: {
     title: 'Filtros',

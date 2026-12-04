@@ -4,11 +4,13 @@ import { Colors, Spacing } from '@/constants/theme'
 export function FilterOption({
   label,
   selected,
+  disabled = false,
   onPress,
   children,
 }: {
   label: string
   selected: boolean
+  disabled?: boolean
   onPress: () => void
   children: React.ReactNode
 }) {
@@ -16,7 +18,8 @@ export function FilterOption({
     <Pressable
       accessibilityRole='button'
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={styles.option}
     >
