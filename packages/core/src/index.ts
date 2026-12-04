@@ -337,6 +337,13 @@ export {
   trimText,
 } from './text.ts'
 export {
+  applyTextTemplate,
+  TEXT_TEMPLATES,
+  type TextTemplate,
+  type TextTemplateId,
+  textTemplateOf,
+} from './text-templates.ts'
+export {
   revealedCharacters,
   TEXT_BOUNCE_HEIGHT,
   TEXT_SLIDE_DISTANCE,
