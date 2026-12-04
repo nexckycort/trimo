@@ -39,6 +39,7 @@ export default function RootLayout() {
             <Stack.Screen name='record' options={CAMERA} />
             <Stack.Screen name='about' options={SHEET} />
             <Stack.Screen name='import' options={SHEET} />
+            <Stack.Screen name='compress' options={SHEET} />
           </Stack>
         </PortalProvider>
       </ThemeProvider>

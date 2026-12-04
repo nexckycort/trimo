@@ -1,4 +1,4 @@
-import { type Asset, MIN_CLIP_US } from '@trimo/core'
+import { type Asset, type CompressSource, MIN_CLIP_US } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import * as DocumentPicker from 'expo-document-picker'
 import { Directory, File, Paths } from 'expo-file-system'
@@ -22,6 +22,41 @@ const launchPicker = async (
   })
   if (result.canceled) return []
   return Promise.all(result.assets.map(toAsset))
+}
+
+export type PickedVideo = CompressSource & { uri: string }
+
+export const pickVideos = async (): Promise<PickedVideo[]> => {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['videos'],
+    allowsMultipleSelection: true,
+    orderedSelection: true,
+    videoExportPreset: ImagePicker.VideoExportPreset.Passthrough,
+    preferredAssetRepresentationMode:
+      ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current,
+  })
+  if (result.canceled) return []
+  const videos = await Promise.all(result.assets.map(toPickedVideo))
+  return videos.filter((video) => video.durationUs >= MIN_CLIP_US)
+}
+
+const toPickedVideo = async (
+  picked: ImagePicker.ImagePickerAsset
+): Promise<PickedVideo> => {
+  const durationUs = Math.round((picked.duration ?? 0) * 1000)
+  return {
+    uri: picked.uri,
+    durationUs:
+      durationUs > 0
+        ? durationUs
+        : Math.round(
+            (await TrimoEngine.probeVideo(picked.uri).catch(() => null))
+              ?.durationUs ?? 0
+          ),
+    width: picked.width,
+    height: picked.height,
+    bytes: picked.fileSize ?? new File(picked.uri).size,
+  }
 }
 
 export const pickAudio = async (): Promise<Asset | null> => {
