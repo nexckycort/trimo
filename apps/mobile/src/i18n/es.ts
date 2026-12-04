@@ -255,7 +255,7 @@ export const es: Strings = {
     background: 'Fondo',
     delete: 'Eliminar texto',
     duplicate: 'Duplicar texto',
-    resize: 'Cambiar tamaño del texto',
+    resize: 'Girar y cambiar el tamaño del texto',
     safeArea: 'Mantén el texto dentro del recuadro',
     move: 'Posición del texto. Arrástralo para moverlo y pellízcalo para cambiar su tamaño.',
     colors: {

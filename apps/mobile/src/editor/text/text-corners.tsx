@@ -52,9 +52,9 @@ export function TextCorners({
         >
           <SymbolView
             name={{
-              ios: 'arrow.up.left.and.arrow.down.right',
-              android: 'open_in_full',
-              web: 'open_in_full',
+              ios: 'arrow.clockwise',
+              android: 'rotate_right',
+              web: 'rotate_right',
             }}
             size={13}
             tintColor='#000000'

@@ -3,17 +3,20 @@ import {
   duplicateText,
   MAX_TEXT_SIZE,
   MIN_TEXT_SIZE,
+  rotateText,
   setTextPlacementAt,
+  textRotationOf,
   type TextOverlay,
   type TextPlacement,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import {
   GestureDetector,
   usePanGesture,
   usePinchGesture,
+  useRotationGesture,
   useSimultaneousGestures,
 } from 'react-native-gesture-handler'
 import Animated, {
@@ -29,10 +32,24 @@ import { clamp } from '../timeline/geometry'
 import { textPlacementAt } from '../timeline/keyframes'
 import { textAnimationAt } from '../timeline/text-animation'
 import { draggedCenter, usePreviewFrame } from '../use-preview-frame'
-import { fontFace } from './fonts'
 import { type Guides, NO_GUIDES, SAFE_AREA, SNAP_PX } from './guides'
 import { TextCorners } from './text-corners'
 import { TextGuides } from './text-guides'
+import { maxTextSize, useTextImage } from './use-text-image'
+
+const SQUARE_SNAP_DEGREES = 4
+
+const squaredAngle = (degrees: number) => {
+  'worklet'
+  const nearest = Math.round(degrees / 90) * 90
+  if (Math.abs(degrees - nearest) > SQUARE_SNAP_DEGREES) return null
+  return nearest === -180 ? 180 : nearest
+}
+
+const toDegrees = (radians: number) => {
+  'worklet'
+  return (radians * 180) / Math.PI
+}
 
 export function TextHandle({
   playheadUs,
@@ -53,10 +70,14 @@ export function TextHandle({
       key={text.id}
       text={text}
       playheadUs={playheadUs}
-      onPlace={(placement) => {
+      onPlace={(placement, rotation) => {
         const timeUs = playheadUs.get()
         edit((current) =>
-          setTextPlacementAt(current, text.id, timeUs, placement)
+          rotateText(
+            setTextPlacementAt(current, text.id, timeUs, placement),
+            text.id,
+            rotation
+          )
         )
       }}
       onDelete={() => {
@@ -89,7 +110,7 @@ function DraggableText({
 }: {
   text: TextOverlay
   playheadUs: SharedValue<number>
-  onPlace: (placement: TextPlacement) => void
+  onPlace: (placement: TextPlacement, rotation: number) => void
   onDelete: () => void
   onEdit: () => void
   onDuplicate: () => void
@@ -104,10 +125,12 @@ function DraggableText({
   const resizeBase = useSharedValue({ size: text.size, x: 0, y: 0 })
   const activeGestures = useSharedValue(0)
   const guides = useSharedValue<Guides>(NO_GUIDES)
-  const maxSize =
-    text.keyframes.length === 0
-      ? text.size
-      : Math.max(...text.keyframes.map((key) => key.size))
+  const rotation = textRotationOf(text)
+  const liveRotation = useSharedValue(rotation)
+  const rotationBase = useSharedValue(rotation)
+  const squared = useSharedValue(false)
+  const maxSize = maxTextSize(text)
+  const image = useTextImage(text, frame)
 
   useAnimatedReaction(
     () => playheadUs.get(),
@@ -120,6 +143,19 @@ function DraggableText({
   const current = (): TextPlacement => {
     'worklet'
     return holding.get() ? live.get() : textPlacementAt(text, playheadUs.get())
+  }
+
+  const angle = () => {
+    'worklet'
+    return holding.get() ? liveRotation.get() : rotation
+  }
+
+  const turnTo = (degrees: number) => {
+    'worklet'
+    const snapped = squaredAngle(degrees)
+    if (snapped !== null && !squared.get()) scheduleOnRN(snapFeedback)
+    squared.set(snapped !== null)
+    liveRotation.set(snapped ?? degrees)
   }
 
   const motion = () => {
@@ -136,6 +172,7 @@ function DraggableText({
     'worklet'
     if (activeGestures.get() === 0) {
       live.set(current())
+      liveRotation.set(angle())
       holding.set(true)
     }
     activeGestures.set(activeGestures.get() + 1)
@@ -144,7 +181,8 @@ function DraggableText({
   const end = () => {
     'worklet'
     activeGestures.set(activeGestures.get() - 1)
-    if (activeGestures.get() === 0) scheduleOnRN(onPlace, live.get())
+    if (activeGestures.get() === 0)
+      scheduleOnRN(onPlace, live.get(), liveRotation.get())
   }
 
   const pan = usePanGesture({
@@ -208,7 +246,16 @@ function DraggableText({
     onDeactivate: end,
   })
 
-  const gesture = useSimultaneousGestures(pan, pinch)
+  const twist = useRotationGesture({
+    onActivate: () => {
+      begin()
+      rotationBase.set(liveRotation.get())
+    },
+    onUpdate: (event) => turnTo(rotationBase.get() + toDegrees(event.rotation)),
+    onDeactivate: end,
+  })
+
+  const gesture = useSimultaneousGestures(pan, pinch, twist)
 
   const resize = usePanGesture({
     block: gesture,
@@ -216,29 +263,38 @@ function DraggableText({
       begin()
       const box = boxSize.get()
       const scale = live.get().size / maxSize
+      const turn = (liveRotation.get() * Math.PI) / 180
+      const halfX = (box.width / 2) * scale
+      const halfY = (box.height / 2) * scale
+      rotationBase.set(liveRotation.get())
       resizeBase.set({
         size: live.get().size,
-        x: (box.width / 2) * scale,
-        y: (box.height / 2) * scale,
+        x: halfX * Math.cos(turn) - halfY * Math.sin(turn),
+        y: halfX * Math.sin(turn) + halfY * Math.cos(turn),
       })
     },
     onUpdate: (event) => {
       const base = resizeBase.get()
+      const x = base.x + event.translationX
+      const y = base.y + event.translationY
       live.set({
         ...live.get(),
         size: clamp(
-          (base.size *
-            Math.hypot(
-              base.x + event.translationX,
-              base.y + event.translationY
-            )) /
+          (base.size * Math.hypot(x, y)) /
             Math.max(1, Math.hypot(base.x, base.y)),
           MIN_TEXT_SIZE,
           MAX_TEXT_SIZE
         ),
       })
+      turnTo(
+        rotationBase.get() +
+          toDegrees(Math.atan2(y, x) - Math.atan2(base.y, base.x))
+      )
     },
-    onDeactivate: end,
+    onDeactivate: () => {
+      squared.set(false)
+      end()
+    },
   })
 
   const position = useAnimatedStyle(() => {
@@ -257,26 +313,32 @@ function DraggableText({
             boxSize.get().height / 2,
         },
         { scale: boxScale() },
+        { rotate: `${angle()}deg` },
       ],
     }
+  })
+
+  const shown = useAnimatedStyle(() => {
+    const timeUs = playheadUs.get()
+    if (!holding.get() && (timeUs < text.startUs || timeUs >= text.endUs))
+      return { opacity: 0 }
+    return { opacity: motion()?.opacity ?? 1 }
   })
 
   const counterScale = useAnimatedStyle(() => ({
     transform: [{ scale: 1 / Math.max(0.01, boxScale()) }],
   }))
 
-  if (frame.height === 0)
+  if (frame.height === 0 || !image)
     return <View ref={ref} style={styles.frame} onLayout={onLayout} />
 
-  const fontSize = maxSize * frame.height
-  const bleed =
-    ((text.stroke?.width ?? 0) * fontSize) / 2 +
-    (text.shadow ? fontSize * 0.08 : 0)
   return (
     <View ref={ref} style={styles.frame} onLayout={onLayout}>
       <TextGuides guides={guides} />
       <GestureDetector gesture={gesture}>
         <Animated.View
+          accessible
+          accessibilityLabel={strings.text.move}
           onLayout={(event) =>
             boxSize.set({
               width: event.nativeEvent.layout.width,
@@ -285,30 +347,21 @@ function DraggableText({
           }
           style={[
             styles.box,
-            {
-              borderRadius: fontSize * 0.25,
-              maxWidth: frame.width * 0.9 + fontSize * 0.8 + bleed * 2 + 3,
-            },
+            { borderRadius: maxSize * frame.height * 0.25 },
             position,
           ]}
         >
-          <Text
-            accessibilityLabel={strings.text.move}
+          <Animated.Image
+            source={{ uri: image.uri }}
+            fadeDuration={0}
             style={[
-              styles.sizer,
-              fontFace(text.font),
               {
-                fontSize,
-                textAlign: text.align,
-                paddingHorizontal: fontSize * 0.4 + bleed,
-                paddingTop: fontSize * 0.2 + bleed,
-                paddingBottom:
-                  fontSize * 0.2 + bleed + (text.shadow ? fontSize * 0.04 : 0),
+                width: image.width / image.scale,
+                height: image.height / image.scale,
               },
+              shown,
             ]}
-          >
-            {text.text}
-          </Text>
+          />
           <TextCorners
             counterScale={counterScale}
             resize={resize}
@@ -334,5 +387,4 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: '#ffffff',
   },
-  sizer: { opacity: 0 },
 })
