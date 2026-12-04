@@ -143,10 +143,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   fun play() {
     val p = player ?: run { playOnApply = true; return }
-    if (p.playbackState == Player.STATE_ENDED) {
-      if (layeredPlayer) return rebuildAt(0L, play = true)
-      p.seekTo(0)
-    }
+    if (p.playbackState == Player.STATE_ENDED) p.seekTo(0)
     p.play()
   }
 
@@ -158,10 +155,6 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   fun seek(timeUs: Double) {
     pendingSeekMs = ceil(timeUs / 1000.0).toLong().coerceAtLeast(0L)
     if (scrubbing) scrubTargetMs = pendingSeekMs
-    if (layeredPlayer) {
-      if (!scrubbing) rebuildAt(pendingSeekMs)
-      return
-    }
     if (!seekInFlight) flushSeek()
   }
 
@@ -180,22 +173,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (scrubTargetMs == C.TIME_UNSET) return
     pendingSeekMs = scrubTargetMs
     scrubTargetMs = C.TIME_UNSET
-    if (layeredPlayer) return rebuildAt(pendingSeekMs)
     if (!seekInFlight) flushSeek()
-  }
-
-  // Media3 1.11 never flushes the compositor of a multi-input player, so a seek back stalls it for good.
-  private fun rebuildAt(positionMs: Long, play: Boolean = false) {
-    val p = player ?: return
-    if (!play && hasComposition && abs(p.currentPosition - positionMs) < SAME_POSITION_MS) {
-      pendingSeekMs = C.TIME_UNSET
-      return
-    }
-    release()
-    pendingSeekMs = positionMs
-    playOnApply = play
-    applyTimeline()
-    emitTime(positionMs)
   }
 
   fun setMuted(enabled: Boolean) {
@@ -330,7 +308,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val layered = OverlayLayers.isLayered(current)
     val textSlots = if (layered) CompositionFactory.textSlots(current) else 0
     val previous = player
-    // A multi-input player stalls on a replaced composition just as it does on a seek back.
+    // A multi-input player stalls on a replaced composition, so each one gets a new player.
     if (previous != null && (layered || layeredPlayer || textSlots != textLayer.slotCount)) {
       playOnApply = playOnApply || previous.playWhenReady
       release()
@@ -419,7 +397,6 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     const val RESIZE_DEBOUNCE_MS = 250L
     const val TIMELINE_DEBOUNCE_MS = 120L
     const val MAX_RECOVERIES = 2
-    const val SAME_POSITION_MS = 40L
 
     val builder: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "TrimoComposition") }
   }

@@ -9,14 +9,16 @@ version = '0.0.1'
 def media3Version = '1.11.1'
 def patchedMedia3Repo = file('maven')
 
-// ExoPlayer patched for androidx/media#3533 (media3-patch/build.sh). Applied app-wide so no module bundles the stock copy.
+// Media3 patched in media3-patch/ (build.sh): exoplayer for androidx/media#3533, effect to flush the compositor on seek. Applied app-wide so no module bundles the stock copies.
 rootProject.allprojects {
   repositories {
     maven { url = patchedMedia3Repo }
   }
   configurations.configureEach {
     resolutionStrategy.dependencySubstitution {
-      substitute module('androidx.media3:media3-exoplayer') using module("androidx.media3:media3-exoplayer:${media3Version}-trimo.1")
+      ['exoplayer', 'effect'].each { name ->
+        substitute module("androidx.media3:media3-${name}") using module("androidx.media3:media3-${name}:${media3Version}-trimo.1")
+      }
     }
   }
 }

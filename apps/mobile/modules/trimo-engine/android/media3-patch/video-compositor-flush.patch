@@ -1,0 +1,129 @@
+diff --git libraries/effect/src/main/java/androidx/media3/effect/DefaultVideoCompositor.java libraries/effect/src/main/java/androidx/media3/effect/DefaultVideoCompositor.java
+index 17c772b..0746010 100644
+--- libraries/effect/src/main/java/androidx/media3/effect/DefaultVideoCompositor.java
++++ libraries/effect/src/main/java/androidx/media3/effect/DefaultVideoCompositor.java
+@@ -229,6 +229,22 @@ public final class DefaultVideoCompositor implements VideoCompositor {
+     videoFrameProcessingTaskExecutor.submit(() -> releaseOutputTextureInternal(presentationTimeUs));
+   }
+ 
++  // Trimo patch: drops every queued frame after a seek. Must be called on the GL thread, before
++  // the texture producers are flushed.
++  /* package */ synchronized void flush() throws GlUtil.GlException {
++    for (int i = 0; i < inputSources.size(); i++) {
++      InputSource inputSource = inputSources.valueAt(i);
++      inputSource.frameInfos.clear();
++      inputSource.isInputEnded = false;
++    }
++    allInputsEnded = false;
++    outputTexturePool.freeAllTextures();
++    outputTextureTimestamps.clear();
++    while (!syncObjects.isEmpty()) {
++      GlUtil.deleteSyncObject(syncObjects.remove());
++    }
++  }
++
+   private synchronized void releaseExcessFramesInAllSecondaryStreams() {
+     for (int i = 0; i < inputSources.size(); i++) {
+       if (inputSources.keyAt(i) == primaryInputIndex) {
+diff --git libraries/effect/src/main/java/androidx/media3/effect/MultipleInputVideoGraph.java libraries/effect/src/main/java/androidx/media3/effect/MultipleInputVideoGraph.java
+index 5360054..e23550e 100644
+--- libraries/effect/src/main/java/androidx/media3/effect/MultipleInputVideoGraph.java
++++ libraries/effect/src/main/java/androidx/media3/effect/MultipleInputVideoGraph.java
+@@ -144,6 +144,9 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+ 
+   private volatile boolean hasProducedFrameWithTimestampZero;
+ 
++  // Trimo patch: set while a seek flushes the graph, so frames from before it are dropped.
++  private volatile boolean flushing;
++
+   private MultipleInputVideoGraph(
+       Context context,
+       VideoFrameProcessor.Factory videoFrameProcessorFactory,
+@@ -390,9 +393,38 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+ 
+   @Override
+   public void flush() {
++    // Trimo patch: upstream only flushes the pre-processors, so after a seek the compositor keeps
++    // frames from the old position and never composites the new ones.
++    flushing = true;
++    flushCompositor();
++    checkNotNull(compositionVideoFrameProcessor).flush();
+     for (int i = 0; i < preProcessors.size(); i++) {
+       preProcessors.get(preProcessors.keyAt(i)).flush();
+     }
++    flushCompositor();
++    flushing = false;
++  }
++
++  private void flushCompositor() {
++    try {
++      sharedExecutorService
++          .submit(
++              () -> {
++                compositorOutputTextures.clear();
++                compositorOutputTextureReleases.clear();
++                compositorEnded = false;
++                try {
++                  ((DefaultVideoCompositor) checkNotNull(videoCompositor)).flush();
++                } catch (Exception e) {
++                  handleVideoFrameProcessingException(e);
++                }
++              })
++          .get();
++    } catch (InterruptedException e) {
++      Thread.currentThread().interrupt();
++    } catch (java.util.concurrent.ExecutionException e) {
++      handleVideoFrameProcessingException(e);
++    }
+   }
+ 
+   @Override
+@@ -453,6 +485,9 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+       GlTextureProducer textureProducer,
+       GlTextureInfo texture,
+       long presentationTimeUs) {
++    if (flushing) {
++      return;
++    }
+     DebugTraceUtil.logEvent(COMPONENT_VFP, EVENT_OUTPUT_TEXTURE_RENDERED, presentationTimeUs);
+     checkNotNull(videoCompositor)
+         .queueInputTexture(
+@@ -470,6 +505,9 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+       GlTextureInfo outputTexture,
+       long presentationTimeUs,
+       long syncObject) {
++    if (flushing) {
++      return;
++    }
+     checkState(!compositorEnded);
+     DebugTraceUtil.logEvent(
+         COMPONENT_COMPOSITOR, EVENT_OUTPUT_TEXTURE_RENDERED, presentationTimeUs);
+@@ -484,7 +522,9 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+   // This method is called on the sharedExecutorService.
+   private void onCompositionVideoFrameProcessorInputFrameProcessed(int textureId, long syncObject) {
+     // CompositionVideoFrameProcessor's input is VideoCompositor's output.
+-    checkState(contains(compositorOutputTextureReleases, textureId));
++    if (!contains(compositorOutputTextureReleases, textureId)) {
++      return;
++    }
+     compositorOutputTextureReleases.get(textureId).release();
+     compositorOutputTextureReleases.remove(textureId);
+     queueCompositionOutputInternal();
+@@ -492,11 +532,17 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+ 
+   // This method is called on the sharedExecutorService.
+   private void onPreProcessingVideoFrameProcessorEnded(int videoCompositorInputId) {
++    if (flushing) {
++      return;
++    }
+     checkNotNull(videoCompositor).signalEndOfInputSource(videoCompositorInputId);
+   }
+ 
+   // This method is called on the sharedExecutorService.
+   private void onVideoCompositorEnded() {
++    if (flushing) {
++      return;
++    }
+     compositorEnded = true;
+     if (compositorOutputTextures.isEmpty()) {
+       checkNotNull(compositionVideoFrameProcessor).signalEndOfInput();
