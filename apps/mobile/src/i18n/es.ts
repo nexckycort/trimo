@@ -148,6 +148,8 @@ export const es: Strings = {
     clipVolume: 'Volumen del clip',
     mute: 'Silenciar',
     unmute: 'Activar sonido',
+    muteMainTrack: 'Silenciar el audio de los clips',
+    unmuteMainTrack: 'Activar el audio de los clips',
     deleteMusic: 'Eliminar audio',
     fade: 'Fundido',
     fadeIn: 'Entrada',

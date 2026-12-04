@@ -7,7 +7,7 @@ import {
   resetAdjustments,
   setAdjustment,
 } from '@trimo/core'
-import { StyleSheet, View } from 'react-native'
+import { FlatList, StyleSheet, View } from 'react-native'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
@@ -16,6 +16,7 @@ import {
   useSelectedOverlay,
   useTool,
 } from '../tools/tool-context'
+import { ADJUST_HIDDEN_PX } from './adjust-snap'
 import { LookSlider } from './look-slider'
 
 export function ClipAdjustPanel() {
@@ -56,22 +57,29 @@ function AdjustPanel({
           <ButtonText>{strings.look.reset}</ButtonText>
         </Button>
       </View>
-      <View style={styles.rows}>
-        {ADJUSTMENT_KEYS.map((key) => (
+      <FlatList
+        data={ADJUSTMENT_KEYS}
+        extraData={adjust}
+        keyExtractor={adjustmentKey}
+        style={styles.scroll}
+        contentContainerStyle={styles.rows}
+        showsVerticalScrollIndicator={false}
+        renderItem={({ item }) => (
           <LookSlider
-            key={key}
-            label={strings.look.adjustments[key]}
-            value={adjust[key]}
+            label={strings.look.adjustments[item]}
+            value={adjust[item]}
             range='signed'
             onCommit={(value) =>
-              edit((project) => setAdjustment(project, target, key, value))
+              edit((project) => setAdjustment(project, target, item, value))
             }
           />
-        ))}
-      </View>
+        )}
+      />
     </View>
   )
 }
+
+const adjustmentKey = (key: string) => key
 
 const RESET = {
   ios: 'arrow.counterclockwise',
@@ -81,7 +89,11 @@ const RESET = {
 
 const styles = StyleSheet.create({
   panel: { flex: 1, paddingBottom: Spacing.md },
-  rows: { paddingHorizontal: Spacing.lg },
+  scroll: { flex: 1 },
+  rows: {
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: ADJUST_HIDDEN_PX,
+  },
   actions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',

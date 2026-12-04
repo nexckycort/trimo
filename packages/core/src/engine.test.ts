@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { addAudioClip } from './audio.ts'
 import { toEngineTimeline } from './engine.ts'
 import {
   audioAsset,
@@ -103,6 +104,24 @@ describe('toEngineTimeline', () => {
       ['inside', 1_000_000],
       ['overflowing', 2_000_000],
     ])
+  })
+
+  test('a muted main track silences its segments but not the other lanes', () => {
+    const base = projectWith(videoAsset('a', 2_000_000))
+    const project = {
+      ...addAudioClip(base, audioAsset('song', 1_000_000), 'music', 0),
+      clips: base.clips.map((clip) => ({ ...clip, volume: 0.5 })),
+      mainTrackMuted: true,
+    }
+    const timeline = toEngineTimeline(project)
+
+    expect(timeline.segments.map((segment) => segment.volume)).toEqual([0])
+    expect(timeline.audio.map((clip) => clip.volume)).toEqual([1])
+    expect(
+      toEngineTimeline({ ...project, mainTrackMuted: false }).segments.map(
+        (segment) => segment.volume
+      )
+    ).toEqual([0.5])
   })
 
   test('audio clips resolve their asset and stop with the video', () => {

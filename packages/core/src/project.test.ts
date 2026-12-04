@@ -298,4 +298,22 @@ describe('project files', () => {
     expect(decodeProject(encode(MAX_TRANSITION_US))._tag).toBe('Ok')
     expect(decodeProject(encode(MAX_TRANSITION_US + 1))._tag).toBe('Corrupt')
   })
+
+  test('the main track mute round-trips and must be a boolean', () => {
+    const project = {
+      ...projectWith(videoAsset('a', 1_000_000)),
+      mainTrackMuted: true,
+    }
+    const json = encodeProject(project)
+
+    expect(decodeProject(json)).toEqual({
+      _tag: 'Ok',
+      project,
+      migratedFrom: null,
+    })
+    expect(
+      decodeProject(json.replace('"mainTrackMuted":true', '"mainTrackMuted":1'))
+        ._tag
+    ).toBe('Corrupt')
+  })
 })
