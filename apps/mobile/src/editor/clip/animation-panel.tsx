@@ -83,7 +83,6 @@ function AnimationControls({
         kind === 'none' ? null : { kind, durationUs: durationS * US_PER_SECOND }
       )
     )
-    if (kind !== 'none') void preview(clip.id, phase)
   }
 
   return (
