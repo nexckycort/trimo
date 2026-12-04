@@ -465,5 +465,226 @@
         }
       }
     ]
+  },
+  {
+    "name": "hold on a keyframe keeps its value until the next keyframe",
+    "startUs": 0,
+    "transform": {
+      "x": 0.5,
+      "y": 0.5,
+      "scale": 0.5,
+      "rotation": 0,
+      "opacity": 1
+    },
+    "keyframes": [
+      {
+        "offsetUs": 0,
+        "transform": {
+          "x": 0.1,
+          "y": 0.5,
+          "scale": 0.2,
+          "rotation": 0,
+          "opacity": 1
+        },
+        "easing": "hold"
+      },
+      {
+        "offsetUs": 2000000,
+        "transform": {
+          "x": 0.9,
+          "y": 0.5,
+          "scale": 1,
+          "rotation": 90,
+          "opacity": 0.2
+        },
+        "easing": "linear"
+      }
+    ],
+    "samples": [
+      {
+        "timeUs": 500000,
+        "expected": {
+          "x": 0.1,
+          "y": 0.5,
+          "scale": 0.2,
+          "rotation": 0,
+          "opacity": 1.0
+        }
+      },
+      {
+        "timeUs": 1999999,
+        "expected": {
+          "x": 0.1,
+          "y": 0.5,
+          "scale": 0.2,
+          "rotation": 0,
+          "opacity": 1.0
+        }
+      },
+      {
+        "timeUs": 2000000,
+        "expected": {
+          "x": 0.9,
+          "y": 0.5,
+          "scale": 1.0,
+          "rotation": 90,
+          "opacity": 0.2
+        }
+      }
+    ]
+  },
+  {
+    "name": "easeIn on a keyframe starts the segment slowly",
+    "startUs": 0,
+    "transform": {
+      "x": 0.5,
+      "y": 0.5,
+      "scale": 0.5,
+      "rotation": 0,
+      "opacity": 1
+    },
+    "keyframes": [
+      {
+        "offsetUs": 0,
+        "transform": {
+          "x": 0.1,
+          "y": 0.5,
+          "scale": 0.2,
+          "rotation": 0,
+          "opacity": 1
+        },
+        "easing": "easeIn"
+      },
+      {
+        "offsetUs": 2000000,
+        "transform": {
+          "x": 0.9,
+          "y": 0.5,
+          "scale": 1,
+          "rotation": 90,
+          "opacity": 0.2
+        },
+        "easing": "linear"
+      }
+    ],
+    "samples": [
+      {
+        "timeUs": 500000,
+        "expected": {
+          "x": 0.1125,
+          "y": 0.5,
+          "scale": 0.2125,
+          "rotation": 1.40625,
+          "opacity": 0.9875
+        }
+      },
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "x": 0.2,
+          "y": 0.5,
+          "scale": 0.3,
+          "rotation": 11.25,
+          "opacity": 0.9
+        }
+      },
+      {
+        "timeUs": 1500000,
+        "expected": {
+          "x": 0.4375,
+          "y": 0.5,
+          "scale": 0.5375,
+          "rotation": 37.96875,
+          "opacity": 0.6625
+        }
+      },
+      {
+        "timeUs": 2000000,
+        "expected": {
+          "x": 0.9,
+          "y": 0.5,
+          "scale": 1.0,
+          "rotation": 90,
+          "opacity": 0.2
+        }
+      }
+    ]
+  },
+  {
+    "name": "easeOut on a keyframe ends the segment slowly",
+    "startUs": 0,
+    "transform": {
+      "x": 0.5,
+      "y": 0.5,
+      "scale": 0.5,
+      "rotation": 0,
+      "opacity": 1
+    },
+    "keyframes": [
+      {
+        "offsetUs": 0,
+        "transform": {
+          "x": 0.1,
+          "y": 0.5,
+          "scale": 0.2,
+          "rotation": 0,
+          "opacity": 1
+        },
+        "easing": "easeOut"
+      },
+      {
+        "offsetUs": 2000000,
+        "transform": {
+          "x": 0.9,
+          "y": 0.5,
+          "scale": 1,
+          "rotation": 90,
+          "opacity": 0.2
+        },
+        "easing": "linear"
+      }
+    ],
+    "samples": [
+      {
+        "timeUs": 500000,
+        "expected": {
+          "x": 0.5625,
+          "y": 0.5,
+          "scale": 0.6625,
+          "rotation": 52.03125,
+          "opacity": 0.5375
+        }
+      },
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "x": 0.8,
+          "y": 0.5,
+          "scale": 0.9,
+          "rotation": 78.75,
+          "opacity": 0.3
+        }
+      },
+      {
+        "timeUs": 1500000,
+        "expected": {
+          "x": 0.8875,
+          "y": 0.5,
+          "scale": 0.9875,
+          "rotation": 88.59375,
+          "opacity": 0.2125
+        }
+      },
+      {
+        "timeUs": 2000000,
+        "expected": {
+          "x": 0.9,
+          "y": 0.5,
+          "scale": 1.0,
+          "rotation": 90,
+          "opacity": 0.2
+        }
+      }
+    ]
   }
 ]
