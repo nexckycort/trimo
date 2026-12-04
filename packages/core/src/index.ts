@@ -301,6 +301,7 @@ export {
   addText,
   DEFAULT_TEXT_ANIMATION,
   deleteText,
+  duplicateText,
   MAX_STROKE_WIDTH,
   MAX_TEXT_ANIMATION_US,
   MAX_TEXT_SIZE,
