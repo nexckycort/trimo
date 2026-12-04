@@ -239,6 +239,9 @@ export const TextOverlay = Schema.Struct({
   shadow: Schema.Boolean,
   animIn: TextAnimation,
   animOut: TextAnimation,
+  rotation: Schema.optionalKey(
+    Schema.Finite.check(Schema.isBetween({ minimum: -180, maximum: 180 }))
+  ),
 }).check(
   Schema.makeFilter(
     (text: { startUs: number; endUs: number }) => text.startUs < text.endUs

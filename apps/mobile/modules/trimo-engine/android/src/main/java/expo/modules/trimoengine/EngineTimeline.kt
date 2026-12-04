@@ -46,8 +46,35 @@ data class EngineText(
   val shadow: Boolean,
   val animIn: EngineTextAnimation,
   val animOut: EngineTextAnimation,
+  val rotation: Float,
 ) {
   val maxSize: Float = if (keyframes.isEmpty) size else keyframes.max(2)
+
+  companion object {
+    fun parse(t: JSONObject) = EngineText(
+      id = t.getString("id"),
+      text = t.getString("text"),
+      startUs = t.getDouble("startUs").toLong(),
+      endUs = t.getDouble("endUs").toLong(),
+      x = t.getDouble("x").toFloat(),
+      y = t.getDouble("y").toFloat(),
+      size = t.getDouble("size").toFloat(),
+      color = Color.parseColor(t.getString("color")),
+      background = t.getBoolean("background"),
+      keyframes = Keyframes.parse(t.getJSONArray("keyframes")) { k ->
+        floatArrayOf(k.getDouble("x").toFloat(), k.getDouble("y").toFloat(), k.getDouble("size").toFloat())
+      },
+      font = t.getString("font"),
+      align = t.getString("align"),
+      stroke = t.optJSONObject("stroke")?.let {
+        EngineStroke(Color.parseColor(it.getString("color")), it.getDouble("width").toFloat())
+      },
+      shadow = t.getBoolean("shadow"),
+      animIn = EngineTextAnimation.parse(t.getJSONObject("animIn")),
+      animOut = EngineTextAnimation.parse(t.getJSONObject("animOut")),
+      rotation = t.optDouble("rotation", 0.0).toFloat(),
+    )
+  }
 }
 
 data class EngineAudio(
@@ -117,7 +144,7 @@ data class EngineTimeline(
   )
 
   companion object {
-    const val SCHEMA_VERSION = 3
+    const val SCHEMA_VERSION = 4
 
     fun parse(json: String): EngineTimeline {
       val root = JSONObject(json)
@@ -150,30 +177,7 @@ data class EngineTimeline(
           transition = EngineTransition.parse(s.optJSONObject("transition")),
         )
       }.filter { it.durationUs > 0 }
-      val texts = root.getJSONArray("texts").objects().map { t ->
-        EngineText(
-          id = t.getString("id"),
-          text = t.getString("text"),
-          startUs = t.getDouble("startUs").toLong(),
-          endUs = t.getDouble("endUs").toLong(),
-          x = t.getDouble("x").toFloat(),
-          y = t.getDouble("y").toFloat(),
-          size = t.getDouble("size").toFloat(),
-          color = Color.parseColor(t.getString("color")),
-          background = t.getBoolean("background"),
-          keyframes = Keyframes.parse(t.getJSONArray("keyframes")) { k ->
-            floatArrayOf(k.getDouble("x").toFloat(), k.getDouble("y").toFloat(), k.getDouble("size").toFloat())
-          },
-          font = t.getString("font"),
-          align = t.getString("align"),
-          stroke = t.optJSONObject("stroke")?.let {
-            EngineStroke(Color.parseColor(it.getString("color")), it.getDouble("width").toFloat())
-          },
-          shadow = t.getBoolean("shadow"),
-          animIn = EngineTextAnimation.parse(t.getJSONObject("animIn")),
-          animOut = EngineTextAnimation.parse(t.getJSONObject("animOut")),
-        )
-      }
+      val texts = root.getJSONArray("texts").objects().map(EngineText::parse)
       val audio = root.getJSONArray("audio").objects().map { a ->
         EngineAudio(
           id = a.getString("id"),

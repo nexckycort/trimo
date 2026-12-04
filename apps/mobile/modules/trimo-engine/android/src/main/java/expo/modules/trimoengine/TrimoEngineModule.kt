@@ -1,5 +1,6 @@
 package expo.modules.trimoengine
 
+import android.graphics.Bitmap
 import android.os.Process
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.Exceptions
@@ -8,6 +9,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import org.json.JSONObject
 
 class TrimoEngineModule : Module() {
   private val context
@@ -98,6 +100,19 @@ class TrimoEngineModule : Module() {
         runCatching { generator.frame(uri, timeUs.toLong(), maxSize, output) }
           .onSuccess { promise.resolve(outputUri) }
           .onFailure { promise.reject("ERR_FRAME", it.message, it) }
+      }
+    }
+
+    AsyncFunction("renderTextImage") { textJson: String, frameWidth: Int, frameHeight: Int, outputUri: String, promise: Promise ->
+      val output = MediaSize.fileOf(outputUri)
+      thumbnailQueue.value.execute {
+        runCatching {
+          val bitmap = renderText(EngineText.parse(JSONObject(textJson)), frameWidth, frameHeight).bitmap
+          output.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+          mapOf("uri" to outputUri, "width" to bitmap.width, "height" to bitmap.height)
+        }
+          .onSuccess { promise.resolve(it) }
+          .onFailure { promise.reject("ERR_TEXT_IMAGE", it.message, it) }
       }
     }
 

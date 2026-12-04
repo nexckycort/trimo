@@ -1,3 +1,4 @@
+import { normalizeRotation } from './overlays.ts'
 import type {
   Project,
   TextAnimation,
@@ -188,6 +189,18 @@ export const positionText = (
     y: clamp(y, 0, 1),
   }))
 
+export const textRotationOf = (text: TextOverlay) => text.rotation ?? 0
+
+export const rotateText = (
+  project: Project,
+  textId: string,
+  degrees: number
+): Project =>
+  updateText(project, textId, (text) => {
+    const rotation = normalizeRotation(Number.isFinite(degrees) ? degrees : 0)
+    return rotation === textRotationOf(text) ? text : { ...text, rotation }
+  })
+
 export const deleteText = (project: Project, textId: string): Project => {
   const texts = project.texts.filter((text) => text.id !== textId)
   if (texts.length === project.texts.length) return project
@@ -233,6 +246,7 @@ const TEXT_FIELDS = [
   'shadow',
   'animIn',
   'animOut',
+  'rotation',
 ] as const
 
 export const updateText = (

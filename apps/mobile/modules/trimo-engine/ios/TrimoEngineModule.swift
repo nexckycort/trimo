@@ -38,6 +38,19 @@ public final class TrimoEngineModule: Module {
       }
     }
 
+    AsyncFunction("renderTextImage") { (textJson: String, frameWidth: Int, frameHeight: Int, outputUri: String) throws -> [String: Any] in
+      guard
+        let text = try? JSONDecoder().decode(TimelineText.self, from: Data(textJson.utf8)),
+        let rendered = TextRenderer.render(
+          text,
+          size: text.maxSize,
+          canvas: CGSize(width: frameWidth, height: frameHeight)
+        ),
+        TextRenderer.writePNG(rendered.image, to: resolveMediaURL(outputUri))
+      else { throw TextImageFailedException() }
+      return ["uri": outputUri, "width": rendered.image.width, "height": rendered.image.height]
+    }
+
     AsyncFunction("reverseVideo") { [weak self] (uri: String, inUs: Double, outUs: Double, key: String, outputUri: String) async throws -> String in
       do {
         return try await ReverseGenerator.create(uri: uri, inUs: inUs, outUs: outUs, key: key, outputUri: outputUri) { progress in
@@ -228,6 +241,12 @@ public final class TrimoEngineModule: Module {
       }
       .runOnQueue(.main)
     }
+  }
+}
+
+final class TextImageFailedException: Exception {
+  override var reason: String {
+    "Could not render the text"
   }
 }
 

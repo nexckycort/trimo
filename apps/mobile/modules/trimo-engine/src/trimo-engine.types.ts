@@ -30,6 +30,8 @@ export type ExportVideoOptions = {
 
 export type ExportCapabilities = { hevc: boolean; maxFrameRate: number }
 
+export type TextImage = { uri: string; width: number; height: number }
+
 export type ArchiveProgressEvent = { progress: number }
 
 export type ArchiveFileEntry = { path: string; uri: string }
