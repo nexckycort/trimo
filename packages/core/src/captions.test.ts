@@ -2,10 +2,12 @@ import { describe, expect, test } from 'bun:test'
 import { setClipVolume, setMainTrackMuted } from './audio.ts'
 import {
   addCaptions,
+  CAPTION_LAYOUTS,
   CAPTION_OPTIONS,
   CAPTION_STYLES,
   type CaptionSegment,
   captionSources,
+  captionsInOrder,
   captionStyleOf,
   type CaptionWord,
   isCaption,
@@ -219,6 +221,43 @@ describe('splitCaptions', () => {
   })
 })
 
+const single = (text: string) =>
+  splitCaptions([spoken(text, 0)], CAPTION_LAYOUTS.singleLine)
+
+describe('single-line captions', () => {
+  test('show at most three words on one line, each group timed to its words', () => {
+    expect(single('hoy vamos a la playa con mis amigos')).toEqual([
+      { text: 'hoy vamos a', startUs: 0, endUs: 900_000 },
+      { text: 'la playa con', startUs: 900_000, endUs: 1_800_000 },
+      { text: 'mis amigos', startUs: 1_800_000, endUs: 2_400_000 },
+    ])
+  })
+
+  test('a long word stands alone instead of wrapping', () => {
+    const cues = single('extraordinariamente bonito día')
+
+    expect(cues.map((cue) => cue.text)).toEqual([
+      'extraordinariamente',
+      'bonito día',
+    ])
+    expect(cues.every((cue) => !cue.text.includes('\n'))).toBe(true)
+  })
+
+  test('a pause starts a new group', () => {
+    const words = [...timedWords('hola', 0), ...timedWords('amigos', 1_000_000)]
+
+    expect(
+      splitCaptions([segment(words)], CAPTION_LAYOUTS.singleLine).map(
+        (cue) => cue.text
+      )
+    ).toEqual(['hola', 'amigos'])
+  })
+
+  test('the multi-line layout keeps the classic behaviour', () => {
+    expect(CAPTION_LAYOUTS.multiLine).toBe(CAPTION_OPTIONS)
+  })
+})
+
 describe('captionSources', () => {
   test('lists the audible video clips with their place on the timeline', () => {
     const project = setClipVolume(
@@ -354,6 +393,27 @@ describe('addCaptions', () => {
       project,
       migratedFrom: null,
     })
+  })
+})
+
+describe('captionsInOrder', () => {
+  test('lists only the captions, by start time', () => {
+    const project = projectWith(videoAsset('a', 10_000_000))
+    const texts = [
+      {
+        ...textOverlay('late', 3_000_000, 4_000_000),
+        group: 'captions' as const,
+      },
+      textOverlay('title', 0, 1_000_000),
+      {
+        ...textOverlay('early', 1_000_000, 2_000_000),
+        group: 'captions' as const,
+      },
+    ]
+
+    expect(
+      captionsInOrder({ ...project, texts }).map((text) => text.id)
+    ).toEqual(['early', 'late'])
   })
 })
 

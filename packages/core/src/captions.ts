@@ -28,6 +28,7 @@ export type CaptionOptions = {
   minDurationUs: number
   minGapUs: number
   maxPauseUs: number
+  maxWords: number
 }
 
 export const CAPTION_OPTIONS: CaptionOptions = {
@@ -37,7 +38,28 @@ export const CAPTION_OPTIONS: CaptionOptions = {
   minDurationUs: MIN_TEXT_US,
   minGapUs: 80_000,
   maxPauseUs: 1_000_000,
+  maxWords: Number.POSITIVE_INFINITY,
 }
+
+export const CAPTION_LAYOUTS = {
+  multiLine: CAPTION_OPTIONS,
+  singleLine: {
+    maxCharsPerLine: 18,
+    maxLines: 1,
+    maxDurationUs: 1_500_000,
+    minDurationUs: MIN_TEXT_US,
+    minGapUs: 0,
+    maxPauseUs: 600_000,
+    maxWords: 3,
+  },
+} as const satisfies Record<string, CaptionOptions>
+
+export type CaptionLayout = keyof typeof CAPTION_LAYOUTS
+
+export const CAPTION_LAYOUT_IDS: readonly CaptionLayout[] = [
+  'singleLine',
+  'multiLine',
+]
 
 export const CAPTION_STYLES = {
   classic: { color: '#ffffff', background: true, size: 0.05, y: 0.82 },
@@ -54,6 +76,9 @@ export const CAPTION_STYLE_IDS: readonly CaptionStyle[] = [
 ]
 
 export const isCaption = (text: TextOverlay) => text.group === 'captions'
+
+export const captionsInOrder = (project: Project) =>
+  project.texts.filter(isCaption).sort((a, b) => a.startUs - b.startUs)
 
 export const captionSources = (project: Project): CaptionSource[] =>
   layoutClips(project.clips).flatMap((clip) => {
@@ -212,6 +237,7 @@ const breaksBefore = (
   options: CaptionOptions
 ) => {
   const previous = cue.at(-1)!
+  if (cue.length >= options.maxWords) return true
   if (word.startUs - previous.endUs > options.maxPauseUs) return true
   if (word.endUs - cue[0]!.startUs > options.maxDurationUs) return true
   if (endsSentence(previous.text) || startsSentence(word.text))

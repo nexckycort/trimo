@@ -53,6 +53,7 @@ struct TimelineText: Decodable, Equatable {
   let animIn: TimelineTextAnimation
   let animOut: TimelineTextAnimation
   let rotation: Double?
+  let spans: [TimelineTextSpan]
 }
 
 struct TimelineAudio: Decodable, Equatable {

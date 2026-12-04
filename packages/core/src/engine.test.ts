@@ -132,6 +132,22 @@ describe('toEngineTimeline', () => {
     expect(toEngineTimeline(projectWith()).filters).toEqual([])
   })
 
+  test('every text carries its styled spans, empty when it has none', () => {
+    const spans = [{ start: 0, end: 2, color: '#ffd60a' }]
+    const project = {
+      ...projectWith(videoAsset('a', 2_000_000)),
+      texts: [
+        textOverlay('plain', 0, 1_000_000),
+        { ...textOverlay('styled', 0, 1_000_000), spans },
+      ],
+    }
+
+    expect(toEngineTimeline(project).texts.map((text) => text.spans)).toEqual([
+      [],
+      spans,
+    ])
+  })
+
   test('a muted main track silences its segments but not the other lanes', () => {
     const base = projectWith(videoAsset('a', 2_000_000))
     const project = {

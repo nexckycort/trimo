@@ -49,6 +49,7 @@ data class EngineText(
   val animIn: EngineTextAnimation,
   val animOut: EngineTextAnimation,
   val rotation: Float,
+  val spans: List<EngineSpan>,
 ) {
   val maxSize: Float = if (keyframes.isEmpty) size else keyframes.max(2)
 
@@ -75,6 +76,7 @@ data class EngineText(
       animIn = EngineTextAnimation.parse(t.getJSONObject("animIn")),
       animOut = EngineTextAnimation.parse(t.getJSONObject("animOut")),
       rotation = t.optDouble("rotation", 0.0).toFloat(),
+      spans = t.getJSONArray("spans").let { spans -> (0 until spans.length()).map { EngineSpan.parse(spans.getJSONObject(it)) } },
     )
   }
 }

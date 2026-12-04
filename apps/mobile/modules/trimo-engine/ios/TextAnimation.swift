@@ -12,6 +12,14 @@ struct TimelineStroke: Decodable, Equatable {
   let width: Double
 }
 
+struct TimelineTextSpan: Decodable, Hashable {
+  let start: Int
+  let end: Int
+  let font: String?
+  let color: String?
+  let sizeScale: Double?
+}
+
 struct TextAnimationState {
   private static let slideDistance = 0.1
   private static let bounceHeight = 0.15
