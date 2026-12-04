@@ -28,6 +28,7 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: 'com.vornway.trimo',
     supportsTablet: true,
+    config: { usesNonExemptEncryption: false },
     infoPlist: {
       NSPhotoLibraryAddUsageDescription:
         'Trimo saves the videos you export to your photo library.',
