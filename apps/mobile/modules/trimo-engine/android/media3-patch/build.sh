@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# Rebuilds maven/androidx/media3/media3-exoplayer/<PATCHED> from the upstream AAR plus
-# playback-video-graph-wrapper.patch (androidx/media#3533). Run it after changing the patch or MEDIA3.
+# Rebuilds the patched Media3 modules under maven/ from the upstream AARs plus the patches in this
+# folder. Run it after changing a patch or MEDIA3.
 set -euo pipefail
 
 MEDIA3=1.11.1
 PATCHED="$MEDIA3-trimo.1"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-OUT="$HERE/../maven/androidx/media3/media3-exoplayer/$PATCHED"
 ANDROID_JAR="${ANDROID_HOME:-$HOME/Android/Sdk}/platforms/android-36/android.jar"
 WORK="$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/media3-patch.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 google=https://dl.google.com/dl/android/maven2
 central=https://repo1.maven.org/maven2
+modules="exoplayer effect common decoder extractor datasource container"
 fetch() { curl -fsSL "$1" -o "$2"; }
 classes() { mkdir -p "$WORK/$1" && unzip -q -o "$WORK/$1.aar" classes.jar -d "$WORK/$1" && echo "$WORK/$1/classes.jar"; }
 
-for module in exoplayer common decoder extractor datasource container; do
+for module in $modules; do
   fetch "$google/androidx/media3/media3-$module/$MEDIA3/media3-$module-$MEDIA3.aar" "$WORK/$module.aar"
 done
 fetch "$google/androidx/annotation/annotation-jvm/1.9.1/annotation-jvm-1.9.1.jar" "$WORK/annotation.jar"
@@ -25,27 +25,39 @@ fetch "$central/com/google/errorprone/error_prone_annotations/2.38.0/error_prone
 fetch "$central/org/checkerframework/checker-qual/3.49.3/checker-qual-3.49.3.jar" "$WORK/checker.jar"
 
 classpath="$ANDROID_JAR"
-for module in exoplayer common decoder extractor datasource container; do classpath="$classpath:$(classes "$module")"; done
+for module in $modules; do classpath="$classpath:$(classes "$module")"; done
 classpath="$classpath:$WORK/annotation.jar:$WORK/guava.jar:$WORK/errorprone.jar:$WORK/checker.jar"
 
-source="libraries/exoplayer/src/main/java/androidx/media3/exoplayer/video/PlaybackVideoGraphWrapper.java"
-mkdir -p "$WORK/src/$(dirname "$source")"
-fetch "https://raw.githubusercontent.com/androidx/media/$MEDIA3/$source" "$WORK/src/$source"
-(cd "$WORK/src" && patch -p0 --quiet < "$HERE/playback-video-graph-wrapper.patch")
+# patch_module <module> <patch> <java package dir> <class>...
+patch_module() {
+  local module="$1" patch="$2" package="$3"
+  shift 3
+  local root="libraries/$module/src/main/java/$package"
+  local src="$WORK/src-$module" out="$WORK/out-$module" unpacked="$WORK/classes-$module" aar="$WORK/aar-$module"
+  local target="$HERE/../maven/androidx/media3/media3-$module/$PATCHED"
+  local sources=()
+  mkdir -p "$src/$root" "$out" "$unpacked" "$aar"
+  for class in "$@"; do
+    fetch "https://raw.githubusercontent.com/androidx/media/$MEDIA3/$root/$class.java" "$src/$root/$class.java"
+    sources+=("$src/$root/$class.java")
+  done
+  (cd "$src" && patch -p0 --quiet < "$HERE/$patch")
 
-mkdir -p "$WORK/out"
-javac -nowarn -proc:none -source 11 -target 11 -cp "$classpath" -d "$WORK/out" "$WORK/src/$source" 2>&1 | grep -v "^warning" || true
-test -f "$WORK/out/androidx/media3/exoplayer/video/PlaybackVideoGraphWrapper.class"
+  javac -nowarn -proc:none -source 11 -target 11 -cp "$classpath" -d "$out" "${sources[@]}" 2>&1 | grep -v "^warning" || true
+  (cd "$unpacked" && unzip -q "$WORK/$module/classes.jar")
+  for class in "$@"; do
+    test -f "$out/$package/$class.class"
+    rm "$unpacked/$package/$class"*.class
+  done
+  cp -r "$out/." "$unpacked/"
+  (cd "$aar" && unzip -q "$WORK/$module.aar")
+  jar --create --no-manifest --file "$aar/classes.jar" -C "$unpacked" .
+  mkdir -p "$target"
+  jar --create --no-manifest --file "$target/media3-$module-$PATCHED.aar" -C "$aar" .
+  fetch "$google/androidx/media3/media3-$module/$MEDIA3/media3-$module-$MEDIA3.pom" "$target/media3-$module-$PATCHED.pom"
+  sed -i "0,/<version>$MEDIA3<\/version>/s//<version>$PATCHED<\/version>/" "$target/media3-$module-$PATCHED.pom"
+  echo "Wrote $target"
+}
 
-mkdir -p "$WORK/classes" && (cd "$WORK/classes" && unzip -q "$WORK/exoplayer/classes.jar")
-rm "$WORK"/classes/androidx/media3/exoplayer/video/PlaybackVideoGraphWrapper*.class
-cp -r "$WORK/out/androidx" "$WORK/classes/"
-mkdir -p "$WORK/aar" && (cd "$WORK/aar" && unzip -q "$WORK/exoplayer.aar")
-jar --create --no-manifest --file "$WORK/aar/classes.jar" -C "$WORK/classes" .
-jar --create --no-manifest --file "$WORK/patched.aar" -C "$WORK/aar" .
-
-mkdir -p "$OUT"
-cp "$WORK/patched.aar" "$OUT/media3-exoplayer-$PATCHED.aar"
-fetch "$google/androidx/media3/media3-exoplayer/$MEDIA3/media3-exoplayer-$MEDIA3.pom" "$OUT/media3-exoplayer-$PATCHED.pom"
-sed -i "0,/<version>$MEDIA3<\/version>/s//<version>$PATCHED<\/version>/" "$OUT/media3-exoplayer-$PATCHED.pom"
-echo "Wrote $OUT"
+patch_module exoplayer playback-video-graph-wrapper.patch androidx/media3/exoplayer/video PlaybackVideoGraphWrapper
+patch_module effect video-compositor-flush.patch androidx/media3/effect DefaultVideoCompositor MultipleInputVideoGraph
