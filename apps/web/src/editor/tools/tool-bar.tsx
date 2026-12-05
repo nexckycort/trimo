@@ -2,11 +2,10 @@ import { useEffect } from 'react'
 import ArrowBackIcon from '~icons/material-symbols/arrow-back'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
-import { select } from '../editor-store'
-import { handleEditorKey } from './press-tool'
+import { goBack, handleEditorKey } from './press-tool'
 import { toolsIn } from './registry'
 import { ToolButton } from './tool-button'
-import { closeMenu, useBarScope } from './tool-store'
+import { useBarScope } from './tool-store'
 
 export function ToolBar() {
   const scope = useBarScope()
@@ -27,9 +26,7 @@ export function ToolBar() {
             variant='ghost'
             size='sm'
             aria-keyshortcuts='Escape'
-            onClick={() =>
-              scope.startsWith('menu:') ? closeMenu() : select(null)
-            }
+            onClick={goBack}
           >
             <ArrowBackIcon />
             {strings.common.back}

@@ -52,16 +52,32 @@ export const edit = (change: (project: Project) => Project) =>
     }
   })
 
+export const startPreview = () =>
+  editorStore.setState((state) => ({ ...state, draft: state.history.present }))
+
 export const previewEdit = (change: (project: Project) => Project) =>
   editorStore.setState((state) => {
-    const next = change(state.history.present)
-    const draft = next === state.history.present ? null : next
+    if (!state.draft) return state
+    const draft = change(state.history.present)
     return draft === state.draft ? state : { ...state, draft }
   })
 
+export const commitPreview = () => {
+  const draft = editorStore.state.draft
+  if (draft) edit(() => draft)
+}
+
+export const cancelPreview = () =>
+  editorStore.setState((state) =>
+    state.draft ? { ...state, draft: null } : state
+  )
+
 export const select = (selection: Selection | null) =>
   editorStore.setState((state) =>
-    state.selection === selection ? state : { ...state, selection }
+    state.selection?.scope === selection?.scope &&
+    state.selection?.id === selection?.id
+      ? state
+      : { ...state, selection, draft: null }
   )
 
 export const undoEdit = () =>

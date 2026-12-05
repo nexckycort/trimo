@@ -5,10 +5,12 @@ import { removeFile, requestPersistence, writeFile } from '@/storage/opfs'
 import { addImported, MEDIA_ACCEPT, mediaPath, toAsset } from './imported-media'
 import { probeMedia } from './probe'
 
-export const importMedia = async (files: readonly File[]) => {
+export const importMedia = async (files: readonly File[], atUs?: number) => {
   const assets = await copyMedia(files)
   if (assets.length > 0)
-    edit((project) => addImported(project, assets, () => crypto.randomUUID()))
+    edit((project) =>
+      addImported(project, assets, () => crypto.randomUUID(), atUs)
+    )
 }
 
 export const copyMedia = async (files: readonly File[]) => {

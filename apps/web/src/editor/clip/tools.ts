@@ -10,6 +10,7 @@ import DeleteIcon from '~icons/material-symbols/delete-outline'
 import MovieEditIcon from '~icons/material-symbols/movie-edit-outline'
 import { strings } from '@/i18n/strings'
 import { importMedia, pickFiles } from '@/media/import-media'
+import { editorStore } from '../editor-store'
 import type { Tool } from '../tools/types'
 
 export const clipTools: Tool[] = [
@@ -37,7 +38,9 @@ export const clipTools: Tool[] = [
     shortcut: ['i'],
     onPress: async (context) => {
       context.pause()
-      await importMedia(await pickFiles({ multiple: true }))
+      const files = await pickFiles({ multiple: true })
+      if (editorStore.state.history.present.id === context.project.id)
+        await importMedia(files, context.playheadUs)
     },
   },
   {
