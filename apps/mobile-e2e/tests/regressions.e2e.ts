@@ -1,0 +1,113 @@
+import { test } from '@e2e-dev/mobile'
+import { expect, type Locator } from 'e2e'
+import { createProject, freshApp, pickSeeded, SEEDED } from './support/app.ts'
+import { pixelDifference } from './support/pixels.ts'
+import { dragWithoutFling, scrubBy } from './support/timeline.ts'
+
+test.beforeEach(async ({ app, device, screen }) => {
+  await freshApp({ app, device, screen })
+  await createProject(screen)
+})
+
+test('a small overlay dragged from its center moves, and one undo puts it back', async ({
+  device,
+  screen,
+}) => {
+  await screen.getByTestId('tool-overlay').tap()
+  await pickSeeded(screen, SEEDED.logo)
+  const overlay = screen.getByLabel(/^Overlay\. Drag to move it/)
+  const before = await box(overlay)
+  dragWithoutFling(device, center(before), {
+    x: center(before).x - 150,
+    y: center(before).y + 250,
+  })
+  await expect
+    .poll(async () => (await box(overlay)).y - before.y)
+    .toBeGreaterThan(150)
+  await screen.getByRole('button', 'Undo').tap()
+  await expect
+    .poll(async () => Math.abs((await box(overlay)).y - before.y))
+    .toBeLessThan(4)
+  await expect(overlay).toBeVisible()
+})
+
+test('a keyframed text goes back to its first keyframe after scrubbing back', async ({
+  device,
+  screen,
+}) => {
+  await screen.getByTestId('tool-text').tap()
+  await screen.getByTestId('tool-text.add').tap()
+  await screen.getByRole('button', 'Save').tap()
+  await expect(screen.getByRole('heading', 'Edit text')).toBeHidden()
+  await screen.getByRole('button', 'Done').tap()
+  await screen.getByRole('button', 'Add keyframe').tap()
+  await expect(screen.getByRole('button', 'Remove keyframe')).toBeVisible()
+  const preview = screen.getByTestId('preview')
+  const frame = await box(preview)
+  const startFrame = await preview.screenshot('start')
+  await scrubBy(screen, device, 2)
+  const beforeMove = await preview.screenshot('before-move')
+  dragWithoutFling(device, at(frame, 0.5, DEFAULT_TEXT_Y), at(frame, 0.5, 0.4))
+  await expect
+    .poll(async () =>
+      pixelDifference(beforeMove, await preview.screenshot('moved'))
+    )
+    .toBeGreaterThan(MOVED)
+  await scrubBy(screen, device, -4)
+  await expect(screen.getByTestId('timecode')).toHaveValue(/^00:00 /)
+  await expect
+    .poll(async () =>
+      pixelDifference(startFrame, await preview.screenshot('back'))
+    )
+    .toBeLessThan(SAME)
+})
+
+test('an edit made while paused shows without moving the playhead', async ({
+  device,
+  screen,
+}) => {
+  await scrubBy(screen, device, 1.5)
+  const timecode = screen.getByTestId('timecode')
+  await expect(timecode).toHaveValue('00:01 / 00:08')
+  const preview = screen.getByTestId('preview')
+  const before = await preview.screenshot('before')
+  await screen.getByTestId('tool-filters').tap()
+  await screen.getByTestId('tool-filters.add').tap()
+  await screen.getByRole('button', 'B&W').tap()
+  await expect
+    .poll(async () =>
+      pixelDifference(before, await preview.screenshot('after'))
+    )
+    .toBeGreaterThan(0.03)
+  await expect(timecode).toHaveValue('00:01 / 00:08')
+  await expect(screen.getByRole('button', 'Play')).toBeVisible()
+})
+
+const DEFAULT_TEXT_Y = 0.8
+const MOVED = 0.005
+const SAME = 0.004
+
+const at = (
+  frame: { x: number; y: number; width: number; height: number },
+  x: number,
+  y: number
+) => ({
+  x: Math.round(frame.x + frame.width * x),
+  y: Math.round(frame.y + frame.height * y),
+})
+
+const box = async (locator: Locator) => {
+  const value = await locator.boundingBox()
+  if (!value) throw new Error('The element has no box')
+  return value
+}
+
+const center = (value: {
+  x: number
+  y: number
+  width: number
+  height: number
+}) => ({
+  x: Math.round(value.x + value.width / 2),
+  y: Math.round(value.y + value.height / 2),
+})

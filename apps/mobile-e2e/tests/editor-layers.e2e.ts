@@ -1,0 +1,69 @@
+import { test } from '@e2e-dev/mobile'
+import { expect } from 'e2e'
+import {
+  createProject,
+  freshApp,
+  pickSeeded,
+  SEEDED,
+  tapOnceSettled,
+} from './support/app.ts'
+import { scrubBy, selectClipAt, tapTimeline } from './support/timeline.ts'
+
+test.beforeEach(async ({ app, device, screen }) => {
+  await freshApp({ app, device, screen })
+  await createProject(screen)
+})
+
+test('a text gets a template and new words', async ({ screen }) => {
+  await screen.getByTestId('tool-text').tap()
+  await screen.getByTestId('tool-text.add').tap()
+  await screen.getByRole('textbox', 'Text').fill('Hola e2e')
+  await screen.getByRole('button', 'Save').tap()
+  await expect(screen.getByRole('heading', 'Edit text')).toBeHidden()
+  await tapOnceSettled(screen.getByRole('button', 'Impact'))
+  await expect(screen.getByRole('button', 'Impact')).toBeSelected()
+  await screen.getByRole('button', 'Done').tap()
+  await screen.getByTestId('tool-text.edit').tap()
+  await expect(screen.getByRole('textbox', 'Text')).toHaveValue('Hola e2e')
+  await screen.getByRole('textbox', 'Text').fill('Adiós e2e')
+  await screen.getByRole('button', 'Save').tap()
+  await screen.getByTestId('tool-text.edit').tap()
+  await expect(screen.getByRole('textbox', 'Text')).toHaveValue('Adiós e2e')
+  await screen.getByRole('button', 'Cancel').tap()
+})
+
+test('a gallery image is added as an overlay', async ({ screen }) => {
+  await screen.getByTestId('tool-overlay').tap()
+  await pickSeeded(screen, SEEDED.logo)
+  await expect(screen.getByLabel(/^Overlay\. Drag to move it/)).toBeVisible()
+  await expect(screen.getByTestId('tool-overlay.opacity')).toBeVisible()
+  await screen.getByRole('button', 'Delete overlay').tap()
+  await expect(screen.getByLabel(/^Overlay\. Drag to move it/)).toBeHidden()
+})
+
+test('a filter segment is added and switched to black and white', async ({
+  screen,
+}) => {
+  await screen.getByTestId('tool-filters').tap()
+  await screen.getByTestId('tool-filters.add').tap()
+  await expect(screen.getByRole('button', 'Vivid')).toBeSelected()
+  await screen.getByRole('button', 'B&W').tap()
+  await expect(screen.getByRole('button', 'B&W')).toBeSelected()
+  await screen.getByRole('button', 'Done').tap()
+  await expect(screen.getByTestId('tool-filter.delete')).toBeVisible()
+})
+
+test('a transition is added on the cut between two clips', async ({
+  device,
+  screen,
+}) => {
+  await scrubBy(screen, device, 2)
+  await selectClipAt(screen, device, 0.5)
+  await screen.getByTestId('tool-clip.split').tap()
+  await device.back()
+  await expect(screen.getByTestId('tool-edit')).toBeVisible()
+  await tapTimeline(screen, device, 0)
+  await expect(screen.getByRole('heading', 'Transition')).toBeVisible()
+  await screen.getByRole('button', 'Fade').tap()
+  await expect(screen.getByRole('button', 'Fade')).toBeSelected()
+})
