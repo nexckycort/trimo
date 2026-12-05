@@ -1,4 +1,5 @@
 import type { Strings } from './en'
+import { esBrand } from './es-brand'
 import { esHome } from './es-home'
 
 export const es: Strings = {
@@ -11,41 +12,7 @@ export const es: Strings = {
     back: 'Atrás',
     done: 'Listo',
   },
-  brand: {
-    title: 'Mi marca',
-    open: 'Mi marca',
-    colors: 'Colores',
-    colorsEmpty:
-      'Guarda los colores de tu marca para tenerlos primero en el editor.',
-    fonts: 'Fuentes favoritas',
-    fontsHint: 'Aparecen primero en la lista de fuentes.',
-    hexLabel: 'Color hexadecimal',
-    hexPlaceholder: '#FF8800',
-    presets: 'Colores sugeridos',
-    addColor: 'Agregar color',
-    full: (max) => `Hasta ${max} colores`,
-    addCurrent: 'Guardar este color en Mi marca',
-    nameLabel: 'Nombre del color',
-    renameTitle: 'Ponle nombre al color',
-    renameColor: (name) => `Cambiar el nombre de ${name}`,
-    moveUp: (name) => `Subir ${name}`,
-    moveDown: (name) => `Bajar ${name}`,
-    removeColor: (name) => `Quitar ${name}`,
-    favorite: (font) => `${font} favorita`,
-    brandColor: (name) => `Color de marca ${name}`,
-    custom: 'Color personalizado',
-    recentColor: (hex) => `Color reciente ${hex}`,
-    alsoSave: 'Guardar también en Mi marca',
-    apply: 'Aplicar',
-    picker: {
-      field: 'Saturación y brillo',
-      hue: 'Tono',
-      hex: 'Hex',
-      red: 'Rojo',
-      green: 'Verde',
-      blue: 'Azul',
-    },
-  },
+  ...esBrand,
   projectFile: {
     packing: (percent) => `Preparando el proyecto… ${percent}%`,
     importing: (percent) => `Importando… ${percent}%`,

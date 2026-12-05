@@ -5,7 +5,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { hasBrandColor, MAX_BRAND_COLORS } from './brand-kit'
-import { saveBrandColor, useBrandKit } from './brand-store'
+import { saveBrandColor, useBrandKit, useBrandLibrary } from './brand-store'
 import { CustomColorDialog } from './custom-color-dialog'
 
 export function SwatchRow({
@@ -18,7 +18,7 @@ export function SwatchRow({
   onChange: (hex: string) => void
 }) {
   const colors = useBrandKit((kit) => kit.colors)
-  const recent = useBrandKit((kit) => kit.recent)
+  const recent = useBrandLibrary((library) => library.recent)
   const [picking, setPicking] = useState(false)
   const current = value?.toLowerCase() ?? null
   const swatches = [

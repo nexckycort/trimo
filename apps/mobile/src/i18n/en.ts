@@ -1,3 +1,4 @@
+import { enBrand } from './en-brand'
 import { enHome } from './en-home'
 
 export const en = {
@@ -10,40 +11,7 @@ export const en = {
     back: 'Back',
     done: 'Done',
   },
-  brand: {
-    title: 'Brand kit',
-    open: 'Brand kit',
-    colors: 'Colors',
-    colorsEmpty: 'Save your brand colors to find them first in the editor.',
-    fonts: 'Favorite fonts',
-    fontsHint: 'They show first in the font list.',
-    hexLabel: 'Hex color',
-    hexPlaceholder: '#FF8800',
-    presets: 'Suggested colors',
-    addColor: 'Add color',
-    full: (max: number) => `Up to ${max} colors`,
-    addCurrent: 'Save this color to your brand kit',
-    nameLabel: 'Color name',
-    renameTitle: 'Name this color',
-    renameColor: (name: string) => `Rename ${name}`,
-    moveUp: (name: string) => `Move ${name} up`,
-    moveDown: (name: string) => `Move ${name} down`,
-    removeColor: (name: string) => `Remove ${name}`,
-    favorite: (font: string) => `Favorite ${font}`,
-    brandColor: (name: string) => `Brand color ${name}`,
-    custom: 'Custom color',
-    recentColor: (hex: string) => `Recent color ${hex}`,
-    alsoSave: 'Also save to my brand kit',
-    apply: 'Apply',
-    picker: {
-      field: 'Saturation and brightness',
-      hue: 'Hue',
-      hex: 'Hex',
-      red: 'Red',
-      green: 'Green',
-      blue: 'Blue',
-    },
-  },
+  ...enBrand,
   projectFile: {
     packing: (percent: number) => `Preparing the project… ${percent}%`,
     importing: (percent: number) => `Importing… ${percent}%`,
