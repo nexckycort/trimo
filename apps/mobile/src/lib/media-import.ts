@@ -67,7 +67,7 @@ export const pickAudio = async (): Promise<Asset | null> => {
   const picked = result.assets?.[0]
   if (!picked) return null
   const id = randomUUID()
-  const uri = await copyIntoLibrary(picked.uri, id)
+  const uri = await moveIntoLibrary(picked.uri, id)
   const durationUs = Math.round(
     await TrimoEngine.probeAudio(uri).catch(() => 0)
   )
@@ -84,7 +84,7 @@ const toAsset = async (
   const id = randomUUID()
   return {
     id,
-    uri: await copyIntoLibrary(picked.uri, id),
+    uri: await moveIntoLibrary(picked.uri, id),
     kind: picked.type === 'video' ? 'video' : 'image',
     durationUs: Math.round((picked.duration ?? 0) * 1000),
     width: picked.width,
@@ -113,10 +113,10 @@ export const importRecording = async (uri: string): Promise<Asset | null> => {
 }
 
 // The picker hands out files in a cache folder the OS may purge.
-export const copyIntoLibrary = async (uri: string, id: string) => {
+export const moveIntoLibrary = async (uri: string, id: string) => {
   const source = new File(uri)
   const target = new File(libraryDir(), `${id}${source.extension}`)
-  await source.copy(target)
+  await source.move(target)
   return target.uri
 }
 
