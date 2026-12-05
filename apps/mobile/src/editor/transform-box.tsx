@@ -259,21 +259,6 @@ export function TransformBox({
           >
             {children}
           </TransformBoxContext>
-          <View pointerEvents='none' style={styles.border} />
-          <Animated.View
-            pointerEvents='none'
-            style={[styles.corner, styles.bottomRight, corner]}
-          >
-            <SymbolView
-              name={{
-                ios: 'arrow.up.left.and.arrow.down.right',
-                android: 'open_in_full',
-                web: 'open_in_full',
-              }}
-              size={13}
-              tintColor='#000000'
-            />
-          </Animated.View>
         </Animated.View>
       </View>
     </GestureDetector>
@@ -284,6 +269,29 @@ export const useTransformBox = () => {
   const box = use(TransformBoxContext)
   if (!box) throw new Error('useTransformBox must be used inside TransformBox')
   return box
+}
+
+export function TransformBoxOutline() {
+  const box = useTransformBox()
+  return (
+    <>
+      <View pointerEvents='none' style={styles.border} />
+      <Animated.View
+        pointerEvents='none'
+        style={[styles.corner, styles.bottomRight, box.corner]}
+      >
+        <SymbolView
+          name={{
+            ios: 'arrow.up.left.and.arrow.down.right',
+            android: 'open_in_full',
+            web: 'open_in_full',
+          }}
+          size={13}
+          tintColor='#000000'
+        />
+      </Animated.View>
+    </>
+  )
 }
 
 export function TransformBoxCorner({ children }: { children: ReactNode }) {

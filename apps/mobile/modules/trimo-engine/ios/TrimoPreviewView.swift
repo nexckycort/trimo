@@ -7,6 +7,9 @@ final class TrimoPreviewView: ExpoView {
   let onPlaybackEnded = EventDispatcher()
   let onTimelineError = EventDispatcher()
   let onError = EventDispatcher()
+  let onTimelineApplied = EventDispatcher()
+
+  var requestedRevision = 0
 
   private let player = AVPlayer()
   private let playerLayer = AVPlayerLayer()
@@ -15,8 +18,12 @@ final class TrimoPreviewView: ExpoView {
   private static let scrubTolerance = CMTime(value: 1, timescale: 10)
   private static let scrubForwardBuffer: TimeInterval = 0.5
   private static let resizeDebounce: TimeInterval = 0.15
+  // A playing item reports no frame for a restyle, so it counts as shown after about two display frames.
+  private static let restyleFrameDelay: TimeInterval = 0.04
 
   private var timelineJson: String?
+  private var drawnJson: String?
+  private var appliedRevision = 0
   private var built: BuiltTimeline?
   private var renderSize = CGSize.zero
   private var pendingRenderSize: CGSize?
@@ -112,9 +119,14 @@ final class TrimoPreviewView: ExpoView {
         let built = try await builder.build(next)
         guard !Task.isCancelled, let self, self.timelineJson == json else { return }
         let restyled = await self.restyle(with: built)
-        guard !restyled, !Task.isCancelled, self.timelineJson == json else { return }
+        if restyled {
+          self.drawnJson = json
+          return
+        }
+        guard !Task.isCancelled, self.timelineJson == json else { return }
         let prepared = await Self.prepare(built, fittingPixels: pixels)
         guard !Task.isCancelled, self.timelineJson == json else { return }
+        self.drawnJson = json
         self.install(built, prepared)
       } catch is CancellationError {
         return
@@ -228,7 +240,12 @@ final class TrimoPreviewView: ExpoView {
     if !next.unreadable.isEmpty {
       onError(["message": "Some media could not be read", "uris": next.unreadable])
     }
-    guard player.rate == 0, let composition = item.videoComposition else { return true }
+    guard player.rate == 0, let composition = item.videoComposition else {
+      DispatchQueue.main.asyncAfter(deadline: .now() + Self.restyleFrameDelay) { [weak self] in
+        MainActor.assumeIsolated { self?.markApplied() }
+      }
+      return true
+    }
     item.videoComposition = composition.mutableCopy() as? AVVideoComposition
     chaseTime = currentPlayheadTime()
     hasPendingSeek = true
@@ -363,12 +380,19 @@ final class TrimoPreviewView: ExpoView {
       trySeekToChaseTime()
       return
     }
+    markApplied()
     if resumeAfterSeek {
       resumeAfterSeek = false
       if wantsPlayback {
         player.play()
       }
     }
+  }
+
+  private func markApplied() {
+    guard drawnJson == timelineJson, !isSeekInProgress, !hasPendingSeek, appliedRevision != requestedRevision else { return }
+    appliedRevision = requestedRevision
+    onTimelineApplied(["revision": requestedRevision])
   }
 
   // MARK: - Observers

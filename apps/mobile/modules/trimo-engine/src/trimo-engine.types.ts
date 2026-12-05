@@ -4,6 +4,9 @@ import type { ViewProps } from 'react-native'
 export type TimeUpdateEvent = { timeUs: number }
 
 export type TimelineErrorEvent = { message: string }
+
+export type TimelineAppliedEvent = { revision: number }
+
 export type PreviewErrorEvent = { message: string; uris: string[] }
 
 export type ProxyProgressEvent = { assetId: string; progress: number }
@@ -74,8 +77,10 @@ export type PreviewViewRef = {
 export type PreviewViewProps = ViewProps & {
   ref?: Ref<PreviewViewRef>
   timeline: string
+  timelineRevision?: number
   onTimeUpdate?: (event: { nativeEvent: TimeUpdateEvent }) => void
   onPlaybackEnded?: () => void
   onTimelineError?: (event: { nativeEvent: TimelineErrorEvent }) => void
   onError?: (event: { nativeEvent: PreviewErrorEvent }) => void
+  onTimelineApplied?: (event: { nativeEvent: TimelineAppliedEvent }) => void
 }
