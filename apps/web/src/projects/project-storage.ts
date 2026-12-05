@@ -7,7 +7,6 @@ import {
   pruneAssets,
 } from '@trimo/core'
 import {
-  fileExists,
   listFiles,
   readFile,
   readText,
@@ -17,6 +16,7 @@ import {
   writeText,
 } from '@/storage/opfs'
 import { orphanedAssets } from '@/storage/orphaned-assets'
+import { whileHolding } from './project-lock'
 import { indexEntry } from './projects-index'
 import {
   PROJECTS_DIR,
@@ -33,16 +33,10 @@ export const proxyPath = (assetId: string) => `${PROXIES_DIR}/${assetId}.mp4`
 export const thumbnailPath = (projectId: string) =>
   `${THUMBNAILS_DIR}/${projectId}.webp`
 const historyPath = (id: string) => `${PROJECTS_DIR}/${id}.history`
-const sessionPath = (id: string) => `${PROJECTS_DIR}/${id}.session`
-
-export const projectExists = (id: string) => fileExists(projectPath(id))
 
 export const readHistory = (id: string) => readText(historyPath(id))
 export const writeHistory = (id: string, history: string) =>
   writeText(historyPath(id), history)
-export const readSession = (id: string) => readText(sessionPath(id))
-export const writeSession = (id: string, session: string) =>
-  writeText(sessionPath(id), session)
 
 export const saveProject = async (project: Project) => {
   void requestPersistence()
@@ -50,18 +44,9 @@ export const saveProject = async (project: Project) => {
   await updateIndex(project.id, (entry) => indexEntry(project, entry))
 }
 
-export const loadProject = async (
-  id: string
-): Promise<DecodedProject | { _tag: 'Missing' }> => {
-  const json = await readText(projectPath(id))
-  if (json === null) return { _tag: 'Missing' }
-  const decoded = decodeProject(json)
+export const loadProject = async (id: string) => {
+  const decoded = await readProject(id)
   if (decoded._tag !== 'Ok') return decoded
-  if (decoded.migratedFrom !== null)
-    await writeText(
-      `${PROJECTS_DIR}/${id}.v${decoded.migratedFrom}.backup`,
-      json
-    )
   const pruned = pruneAssets(decoded.project)
   if (pruned === decoded.project) return decoded
   const undoable = await readHistory(id)
@@ -89,11 +74,13 @@ export const loadProject = async (
 export const markOpened = (id: string, now: number) =>
   updateIndex(id, (entry) => (entry ? { ...entry, openedAt: now } : null))
 
-export const renameProject = async (id: string, name: string) => {
-  const decoded = decodeProject((await readText(projectPath(id))) ?? '')
-  if (decoded._tag !== 'Ok') return
-  await saveProject({ ...decoded.project, name })
-}
+export const renameProject = (id: string, name: string) =>
+  whileHolding(id, async () => {
+    const decoded = await readProject(id)
+    if (decoded._tag !== 'Ok') return decoded._tag
+    await saveProject({ ...decoded.project, name })
+    return 'Ok' as const
+  })
 
 export const duplicateProject = async (
   id: string,
@@ -123,19 +110,35 @@ export const duplicateProject = async (
   }))
 }
 
-export const deleteProject = async (id: string) => {
-  const decoded = decodeProject((await readText(projectPath(id))) ?? '')
-  if (decoded._tag === 'FromNewerVersion') return
-  await updateIndex(id, () => null)
-  const own = (await listFiles(PROJECTS_DIR))
-    .map((handle) => handle.name)
-    .filter((name) => name.startsWith(`${id}.`))
-  await Promise.all([
-    ...own.map((name) => removeFile(`${PROJECTS_DIR}/${name}`)),
-    removeFile(thumbnailPath(id)),
-  ])
-  if (decoded._tag !== 'Ok') return
-  await deleteOrphanedMedia(id, Object.values(decoded.project.assets))
+export const deleteProject = (id: string) =>
+  whileHolding(id, async () => {
+    const decoded = decodeProject((await readText(projectPath(id))) ?? '')
+    if (decoded._tag === 'FromNewerVersion') return decoded._tag
+    await updateIndex(id, () => null)
+    const own = (await listFiles(PROJECTS_DIR))
+      .map((handle) => handle.name)
+      .filter((name) => name.startsWith(`${id}.`))
+    await Promise.all([
+      ...own.map((name) => removeFile(`${PROJECTS_DIR}/${name}`)),
+      removeFile(thumbnailPath(id)),
+    ])
+    if (decoded._tag === 'Ok')
+      await deleteOrphanedMedia(id, Object.values(decoded.project.assets))
+    return 'Ok' as const
+  })
+
+const readProject = async (
+  id: string
+): Promise<DecodedProject | { _tag: 'Missing' }> => {
+  const json = await readText(projectPath(id))
+  if (json === null) return { _tag: 'Missing' }
+  const decoded = decodeProject(json)
+  if (decoded._tag === 'Ok' && decoded.migratedFrom !== null)
+    await writeText(
+      `${PROJECTS_DIR}/${id}.v${decoded.migratedFrom}.backup`,
+      json
+    )
+  return decoded
 }
 
 const deleteOrphanedMedia = async (

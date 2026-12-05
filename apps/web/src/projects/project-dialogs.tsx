@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, use, useState } from 'react'
+import { toast } from 'sonner'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -64,7 +65,7 @@ export function ProjectDialogsProvider({ children }: { children: ReactNode }) {
             <AlertDialogCancel>{strings.webProjects.cancel}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
-                if (asking) void deleteProject(asking.project.id)
+                if (asking) void settle(deleteProject(asking.project.id))
               }}
             >
               {strings.webProjects.delete}
@@ -92,7 +93,7 @@ function RenameForm({
           const value = new FormData(event.currentTarget).get('name')
           const name = typeof value === 'string' ? value.trim() : ''
           if (name && name !== project.name)
-            void renameProject(project.id, name)
+            void settle(renameProject(project.id, name))
           onDone()
         }}
       >
@@ -118,3 +119,17 @@ function RenameForm({
     </DialogContent>
   )
 }
+
+const REFUSALS = {
+  Missing: strings.webProjects.projectMissing,
+  Corrupt: strings.webProjects.projectCorrupt,
+  FromNewerVersion: strings.webProjects.projectFromNewerVersion,
+  OpenElsewhere: strings.webProjects.openElsewhere,
+}
+
+const settle = (change: Promise<keyof typeof REFUSALS | 'Ok'>) =>
+  change
+    .then((result) => {
+      if (result !== 'Ok') toast.error(REFUSALS[result])
+    })
+    .catch(() => toast.error(strings.webProjects.saveFailed))

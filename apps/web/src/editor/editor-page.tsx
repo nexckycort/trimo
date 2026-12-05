@@ -47,6 +47,7 @@ const FAILURES = {
   Missing: strings.webProjects.projectMissing,
   Corrupt: strings.webProjects.projectCorrupt,
   FromNewerVersion: strings.webProjects.projectFromNewerVersion,
+  OpenElsewhere: strings.webProjects.openElsewhere,
 }
 
 function OpenFailed({ result }: { result: Exclude<OpenResult, 'Ok'> }) {

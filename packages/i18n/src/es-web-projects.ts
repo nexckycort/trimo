@@ -13,12 +13,13 @@ export const esWebProjects: WebProjectsStrings = {
     cancel: 'Cancelar',
     save: 'Guardar',
     delete: 'Eliminar',
-    loading: 'Cargando…',
     projectMissing: 'Este proyecto ya no existe.',
     projectCorrupt:
       'El archivo de este proyecto está dañado y no se pudo abrir.',
     projectFromNewerVersion:
       'Este proyecto se guardó con una versión más nueva de Trimo. Recarga la página para actualizarla.',
+    openElsewhere:
+      'Este proyecto está abierto en otra pestaña. Ciérralo allí para editarlo aquí.',
     saveFailed:
       'No se pudieron guardar tus cambios. Libera espacio en el disco e inténtalo de nuevo.',
   },

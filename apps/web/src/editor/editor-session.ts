@@ -1,6 +1,7 @@
 import type { Project } from '@trimo/core'
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
+import { holdProject } from '@/projects/project-lock'
 import {
   loadProject,
   markOpened,
@@ -13,12 +14,23 @@ import { createSaveQueue } from '@/storage/save-queue'
 import { editorStore, openInEditor } from './editor-store'
 import { decodeHistory, encodeHistory } from './session/undo-history'
 
-export type OpenResult = 'Ok' | 'Missing' | 'Corrupt' | 'FromNewerVersion'
+export type OpenResult =
+  | 'Ok'
+  | 'Missing'
+  | 'Corrupt'
+  | 'FromNewerVersion'
+  | 'OpenElsewhere'
 
 export const openProject = async (id: string): Promise<OpenResult> => {
-  await flushEditor()
+  await closeProject()
+  const release = await holdProject(id)
+  if (!release) return 'OpenElsewhere'
   const loaded = await loadProject(id)
-  if (loaded._tag !== 'Ok') return loaded._tag
+  if (loaded._tag !== 'Ok') {
+    release()
+    return loaded._tag
+  }
+  held.release = release
   openInEditor(
     loaded.project,
     decodeHistory(await readHistory(id), loaded.project)
@@ -28,7 +40,13 @@ export const openProject = async (id: string): Promise<OpenResult> => {
   return 'Ok'
 }
 
-export const flushEditor = async () => {
+export const closeProject = async () => {
+  await flushEditor()
+  held.release?.()
+  held.release = null
+}
+
+const flushEditor = async () => {
   await projectSaves.flush()
   const state = editorStore.state
   if (state.history === written.history || !state.history.present.id) return
@@ -47,6 +65,7 @@ const projectSaves = createSaveQueue(
   { delayMs: 400, maxWaitMs: 2000 }
 )
 
+const held: { release: (() => void) | null } = { release: null }
 const written = { history: editorStore.state.history }
 const seen = { history: editorStore.state.history }
 

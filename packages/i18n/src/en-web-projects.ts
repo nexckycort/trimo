@@ -11,11 +11,12 @@ export const enWebProjects = {
     cancel: 'Cancel',
     save: 'Save',
     delete: 'Delete',
-    loading: 'Loading…',
     projectMissing: 'This project no longer exists.',
     projectCorrupt: 'This project file is damaged and could not be opened.',
     projectFromNewerVersion:
       'This project was saved by a newer version of Trimo. Reload the page to update it.',
+    openElsewhere:
+      'This project is open in another tab. Close it there to edit it here.',
     saveFailed:
       'Your changes could not be saved. Free up some disk space and try again.',
   },
