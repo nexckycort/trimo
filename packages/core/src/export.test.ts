@@ -10,6 +10,7 @@ import {
   exportResolutions,
   exportVideoBitrate,
   canExportAudioOnly,
+  preferredExportSettings,
   projectHasAudio,
   toExportRequest,
 } from './export.ts'
@@ -148,6 +149,54 @@ describe('defaultExportSettings', () => {
       quality: 'recommended',
       audioOnly: false,
     })
+  })
+})
+
+describe('preferredExportSettings', () => {
+  const project = projectWith(sized(videoAsset('a', 1_000_000), 3840, 2160))
+
+  test('is the default settings when nothing was chosen', () => {
+    expect(preferredExportSettings(project, {}, [24, 30])).toEqual(
+      defaultExportSettings(project)
+    )
+  })
+
+  test('keeps what was chosen last', () => {
+    const settings = preferredExportSettings(
+      project,
+      { shortSide: 2160, fps: 24, codec: 'hevc', quality: 'higher' },
+      [24, 30]
+    )
+
+    expect(settings.resolution.label).toBe('4K')
+    expect(settings).toMatchObject({
+      fps: 24,
+      codec: 'hevc',
+      quality: 'higher',
+      audioOnly: false,
+    })
+  })
+
+  test('steps down to the largest size the project allows', () => {
+    const small = projectWith(sized(videoAsset('a', 1_000_000), 1280, 720))
+
+    expect(
+      preferredExportSettings(small, { shortSide: 2160 }, [24, 30]).resolution
+        .label
+    ).toBe('720p')
+  })
+
+  test('uses the smallest size when the chosen one is below every offer', () => {
+    expect(
+      preferredExportSettings(project, { shortSide: 240 }, [24, 30]).resolution
+        .label
+    ).toBe('480p')
+  })
+
+  test('ignores a frame rate the project does not offer', () => {
+    expect(preferredExportSettings(project, { fps: 60 }, [24, 30]).fps).toBe(
+      project.canvas.fps
+    )
   })
 })
 
