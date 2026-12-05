@@ -19,6 +19,12 @@ export default {
       capabilities: ['react-compiler'],
     },
   },
+  overrides: [
+    {
+      files: ['bench/**'],
+      rules: { 'eslint/no-console': 'off', 'eslint/no-await-in-loop': 'off' },
+    },
+  ],
   rules: {
     ...reactDoctor.configs.recommended.rules,
     'react-doctor/no-unguarded-browser-global-at-module-scope': 'off',
