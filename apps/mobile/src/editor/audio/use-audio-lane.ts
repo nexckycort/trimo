@@ -98,19 +98,17 @@ export const useAudioLane = (input: AudioLaneInput) => {
   const update = (translationX: number) => {
     'worklet'
     const current = drag.get()
-    if (!current.mode || !ranges) return
+    if (!current.mode || !ranges) return 0
     const range = ranges[current.mode]
-    const deltaUs = clamp(
-      snap(
-        Math.round(pxToUs(translationX, pxPerSecond.get())),
-        current.mode,
-        current.baseStartUs,
-        current.baseStartUs + current.baseOutUs - current.baseInUs
-      ),
-      range.minUs,
-      range.maxUs
+    const snappedUs = snap(
+      Math.round(pxToUs(translationX, pxPerSecond.get())),
+      current.mode,
+      current.baseStartUs,
+      current.baseStartUs + current.baseOutUs - current.baseInUs
     )
+    const deltaUs = clamp(snappedUs, range.minUs, range.maxUs)
     if (deltaUs !== current.deltaUs) drag.set({ ...current, deltaUs })
+    return Math.sign(snappedUs - deltaUs)
   }
 
   const release = () => {

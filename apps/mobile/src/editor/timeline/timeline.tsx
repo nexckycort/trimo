@@ -6,7 +6,6 @@ import {
   type TrimEdge,
   trimRangeUs,
 } from '@trimo/core'
-import * as Haptics from 'expo-haptics'
 import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import {
@@ -48,19 +47,10 @@ import {
 import { timelineLayout } from './lane-rows'
 import { useEdgeSnap } from './use-edge-snap'
 import { useScrubSeek } from './use-scrub-seek'
+import { isLaneDragging, useTimelineDrag } from './use-timeline-drag'
 import { useTimelinePicture } from './use-timeline-picture'
 import { useTimelineTap } from './use-timeline-tap'
 import { useTrimGuide } from './use-trim-guide'
-
-const tick = () => {
-  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-}
-
-// React Compiler hoists capture-free arrows out of worklets into plain JS functions.
-const isLaneDragging = (lane: { isDragging: () => boolean }) => {
-  'worklet'
-  return lane.isDragging()
-}
 
 type TimelineProps = {
   project: Project
@@ -175,6 +165,24 @@ export function Timeline({
 
   useScrubSeek(playback)
 
+  const drag = useTimelineDrag({
+    lanes,
+    size,
+    pxPerSecond,
+    playheadUs,
+    durationUs,
+    panStartUs,
+    selected,
+    trimRanges,
+    trimGrab,
+    trimViewUs,
+    trimDeltaUs,
+    trimAtLimit,
+    edgeSnap,
+    trimGuide,
+    markerSnap: markerSnap.snap,
+  })
+
   const pan = usePanGesture({
     maxPointers: 1,
     onBegin: (event) => {
@@ -198,9 +206,12 @@ export function Timeline({
         )
       )
     },
-    onActivate: () => {
+    onActivate: (event) => {
       if (playback.playing.get()) scheduleOnRN(playback.pause)
-      if (lanes.some(isLaneDragging)) return
+      if (lanes.some(isLaneDragging)) {
+        drag.holdEdge(event.x)
+        return
+      }
       cancelAnimation(playheadUs)
       scheduleOnRN(playback.setScrubbing, true)
       const edge = grabbedEdge.get()
@@ -215,50 +226,14 @@ export function Timeline({
         trimAtLimit.set(false)
         trimViewUs.set(playheadUs.get())
         trimGuide.begin()
+        drag.holdEdge(event.x)
         return
       }
       panStartUs.set(playheadUs.get())
       edgeSnap.begin(playheadUs.get())
     },
     onUpdate: (event) => {
-      const dragging = lanes.find(isLaneDragging)
-      if (dragging) {
-        dragging.update(event.translationX)
-        return
-      }
-      const viewUs = trimViewUs.get()
-      if (viewUs === null || !selected || !trimRanges) {
-        const nextUs = edgeSnap.snap(
-          clamp(
-            panStartUs.get() - pxToUs(event.translationX, pxPerSecond.get()),
-            0,
-            durationUs
-          )
-        )
-        if (nextUs !== playheadUs.get()) playheadUs.set(nextUs)
-        return
-      }
-      const edge = trimGrab.get().edge
-      const range = trimRanges[edge]
-      const rawUs = trimGuide.snap(
-        markerSnap.snap(
-          Math.round(pxToUs(event.translationX, pxPerSecond.get())),
-          edge,
-          selected.startUs,
-          selected.endUs
-        ),
-        viewUs - (edge === 'start' ? selected.startUs : selected.endUs)
-      )
-      const deltaUs = clamp(rawUs, range.minUs, range.maxUs)
-      const atLimit = deltaUs !== rawUs
-      if (atLimit && !trimAtLimit.get()) scheduleOnRN(tick)
-      trimAtLimit.set(atLimit)
-      trimDeltaUs.set(deltaUs)
-      playheadUs.set(
-        edge === 'start'
-          ? selected.startUs + Math.max(0, deltaUs)
-          : selected.endUs + Math.min(0, deltaUs) - 1
-      )
+      drag.update(event.x, event.translationX)
     },
     onDeactivate: (event) => {
       const dragging = lanes.find(isLaneDragging)
@@ -292,6 +267,7 @@ export function Timeline({
       scheduleOnRN(playback.setScrubbing, false)
       if (deltaUs !== 0) scheduleOnRN(onTrim, grab.clipId, grab.edge, deltaUs)
     },
+    onFinalize: drag.release,
   })
 
   const pinch = usePinchGesture({

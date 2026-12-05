@@ -1,9 +1,20 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
+import { density } from './support/adb.ts'
 import { createProject, freshApp } from './support/app.ts'
-import { cutOutMiddle, dragTimeline, selectClipAt } from './support/timeline.ts'
+import {
+  cutOutMiddle,
+  dragTimeline,
+  dragWithoutFling,
+  scrubBy,
+  selectClipAt,
+  tapTimeline,
+  timelinePoint,
+} from './support/timeline.ts'
 
 const TRIM_HANDLE = 7 / 60
+const TEXT_LANE = 184
+const TEXT_SECONDS = 3
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
@@ -40,4 +51,43 @@ test('dragging the start handle trims the clip', async ({ device, screen }) => {
   await expect(timecode).toHaveValue(/\/ 00:0[67]$/)
   await screen.getByRole('button', 'Undo').tap()
   await expect(timecode).toHaveValue(/\/ 00:08$/)
+})
+
+test('holding a text handle at the screen edge scrolls and keeps lengthening it', async ({
+  device,
+  screen,
+}) => {
+  const timecode = screen.getByTestId('timecode')
+  const editText = screen.getByTestId('tool-text.edit')
+  await screen.getByTestId('tool-text').tap()
+  await screen.getByTestId('tool-text.add').tap()
+  await screen.getByRole('button', 'Save').tap()
+  await expect(screen.getByRole('heading', 'Edit text')).toBeHidden()
+  await screen.getByRole('button', 'Done').tap()
+  await scrubBy(screen, device, 2)
+  await expect(timecode).toHaveValue(/^00:0[12] /)
+  const box = await screen.getByTestId('timeline').boundingBox()
+  if (!box) throw new Error('The timeline is not on screen')
+  const handle = await timelinePoint(
+    screen,
+    device,
+    TEXT_SECONDS - 2 + TRIM_HANDLE,
+    TEXT_LANE
+  )
+  dragWithoutFling(
+    device,
+    handle,
+    { x: Math.round(box.x + box.width - 4 * density(device)), y: handle.y },
+    3
+  )
+  await expect(timecode).toHaveValue(/^00:0[78] /)
+  await expect(editText).toBeVisible()
+  await tapTimeline(screen, device, 1.5, TEXT_LANE)
+  await expect(editText).toBeHidden()
+  await tapTimeline(screen, device, 1.5, TEXT_LANE)
+  await expect(editText).toBeVisible()
+  await screen.getByRole('button', 'Undo').tap()
+  await tapTimeline(screen, device, 1.5, TEXT_LANE)
+  await tapTimeline(screen, device, 1.5, TEXT_LANE)
+  await expect(editText).toBeHidden()
 })

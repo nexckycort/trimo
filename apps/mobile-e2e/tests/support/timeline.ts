@@ -31,7 +31,12 @@ export const tapTimeline = async (
   laneDp = TRACK_CENTER
 ) => screen.tapAt(await timelinePoint(screen, device, seconds, laneDp))
 
-export const dragWithoutFling = (device: Device, from: Point, to: Point) => {
+export const dragWithoutFling = (
+  device: Device,
+  from: Point,
+  to: Point,
+  holdSeconds = 0.4
+) => {
   const moves = Array.from({ length: STEPS }, (_, index) => {
     const t = (index + 1) / STEPS
     return `input motionevent MOVE ${Math.round(from.x + (to.x - from.x) * t)} ${Math.round(from.y + (to.y - from.y) * t)}`
@@ -42,7 +47,7 @@ export const dragWithoutFling = (device: Device, from: Point, to: Point) => {
     [
       `input motionevent DOWN ${from.x} ${from.y}`,
       ...moves,
-      'sleep 0.4',
+      `sleep ${holdSeconds}`,
       `input motionevent UP ${to.x} ${to.y}`,
     ].join(' && ')
   )
