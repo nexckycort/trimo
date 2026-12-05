@@ -31,6 +31,43 @@ Measure on a release build, never on a debug build or a simulator.
 
 ## How to measure
 
-- Android: `adb shell dumpsys gfxinfo app.trimo framestats` around a recorded drag, and Perfetto for the engine.
+Budgets are measured on physical phones with the Macrobenchmark suite in `apps/mobile/benchmark`. It drives the release build like a user would and reads every number from a Perfetto trace, so nothing is timed by the test's own clock.
+
+```sh
+scripts/bench/testlab.sh                                   # build both APKs, run on Test Lab, download and summarize
+TRIMO_PERF_DEVICES="a06:35" scripts/bench/testlab.sh       # one phone (model:API level)
+TRIMO_PERF_APKS=<dir> scripts/bench/testlab.sh             # APKs already built, e.g. from CI
+```
+
+- The phones come from [Firebase Test Lab](https://firebase.google.com/docs/test-lab) (project `trimo-perf`): by default the Galaxy A06 and the TECNO POP 7 as low devices and the Galaxy A35 as mid. `gcloud firebase test android models list --filter=form=PHYSICAL` lists the rest. The free plan allows a handful of physical-device runs a day, so a run covers every scenario at once.
+- Labelling a pull request `benchmark` makes CI build its APKs (`.github/workflows/benchmark-apks.yml`); download them with `gh run download` and pass the folder as `TRIMO_PERF_APKS`.
+- Results land in `scripts/bench/results/<run>/`: `summary.md` (median, min and max per metric and phone), one `*-benchmarkData.json` per phone and a `.perfetto-trace` per iteration, which opens in [ui.perfetto.dev](https://ui.perfetto.dev).
+- Record a baseline in `docs/perf/` and compare a change against it on the same phone model.
+
+### What the suite runs
+
+The suite opens two projects that `scripts/bench/make-project.ts` generates and packs as `.trimo` files into the benchmark APK: `Bench simple` (ten 1080p clips, 40 s) and `Bench layered` (five clips with dissolves, a video overlay and two texts).
+
+| Scenario | Metric | Budget it answers |
+| --- | --- | --- |
+| `t01_importProject` | `importMaxMs`, `proxy*` (one section per proxy), `backgroundWorkMs` until the app is idle | Proxy generation |
+| `t03_coldStart` | `timeToFullDisplayMs` (the projects list has rendered) | Cold start to the projects list |
+| `t04_openProjectAfterLaunch`, `t05_openProjectWarm` | `openProjectMaxMs` (tap to the editor mounted), `previewReadyMaxMs` (first preview frame) | Open a project |
+| `t06_timelineDrag`, `t07_timelineFling` | `timelineDroppedFrames`, `timelineFps`, `timelineFrameP99Ms`; `pssMb` | Timeline scroll and fling; memory |
+| `t08_scrubSettle` | `scrubSettleMs` (finger up to the last seek's frame), `scrubSeekAvgMs` | Scrubbing |
+| `t09_playAfterTap` | `playTapMaxMs` + `playStartMaxMs` (tap to the player playing) | Play after tap |
+| `t10_splitDeleteUndo` | `editMaxMs` (store change to the timeline's commit), `previewApplyMaxMs` | Split, delete, undo |
+| `t11_layeredScrub` | The drag and settle metrics on the layered project | Scrubbing with layers |
+| `t12_export` | `exportMaxMs` for the 40 s project at its default settings | Export throughput |
+
+The timeline is a Skia `SurfaceView`, which the platform's frame metrics don't see, so `timelineDroppedFrames` counts the gaps between its buffer swaps on the UI thread during the drag.
+
+### Trace sections
+
+The app marks what the suite measures with `trimo:` trace sections: `EngineTrace` in the engine (`timeline`, `seek`, `scrub-settle`, `play`, `proxy`, `export`) and `TrimoEngine.traceBegin`/`traceEnd` from JS (`open-project`, `edit`, `import`, `play-tap`). They cost nothing unless a trace is recording. On iOS they are signposts for Instruments.
+
+### By hand
+
+- Android: Perfetto with the app's sections (`atrace_apps: "com.vornway.trimo"`); `scripts/bench/trace-drag.sh` records one timeline drag.
 - iOS: Instruments, Animation Hitches and Time Profiler.
 - React: the React Native DevTools profiler to confirm no component renders during a drag or playback.

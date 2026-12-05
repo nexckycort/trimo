@@ -1,0 +1,158 @@
+package com.vornway.trimo.benchmark
+
+import android.content.Intent
+import android.os.SystemClock
+import android.os.Trace
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import java.io.File
+
+object Bench {
+  const val TARGET = "com.vornway.trimo"
+  const val SIMPLE = "Bench simple"
+  const val LAYERED = "Bench layered"
+  const val DRAG = "bench:drag"
+  const val GESTURE = "bench:gesture"
+}
+
+class Editor {
+  private val instrumentation = InstrumentationRegistry.getInstrumentation()
+  private val context = instrumentation.context
+  private val touch = Touch(instrumentation.uiAutomation)
+  val device: UiDevice = UiDevice.getInstance(instrumentation)
+
+  init {
+    Configurator.getInstance().waitForIdleTimeout = 0
+  }
+
+  val refreshRate: Float
+    get() = context.getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(0).refreshRate
+
+  fun launch() {
+    val intent = requireNotNull(context.packageManager.getLaunchIntentForPackage(Bench.TARGET))
+    context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    check(device.wait(Until.hasObject(By.pkg(Bench.TARGET)), LAUNCH_MS)) { "Trimo did not start" }
+  }
+
+  fun import(fixture: String) {
+    val intent = Intent(Intent.ACTION_VIEW)
+      .setDataAndType(FixtureProvider.uriOf(fixture), FixtureProvider.MIME_TYPE)
+      .setPackage(Bench.TARGET)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    context.startActivity(intent)
+    awaitEditor(IMPORT_MS)
+  }
+
+  fun awaitProjects(timeoutMs: Long = LAUNCH_MS) =
+    check(device.wait(Until.hasObject(By.desc(Bench.SIMPLE)), timeoutMs)) { "The projects list did not show" }
+
+  fun awaitEditor(timeoutMs: Long = OPEN_MS) =
+    check(device.wait(Until.hasObject(By.desc(PLAY)), timeoutMs)) { "The editor did not open" }
+
+  fun showProjects() {
+    repeat(BACK_ATTEMPTS) {
+      if (!device.hasObject(By.pkg(Bench.TARGET))) launch()
+      if (device.wait(Until.hasObject(By.desc(Bench.SIMPLE)), STEP_MS)) return
+      device.pressBack()
+    }
+    launch()
+    awaitProjects()
+  }
+
+  fun tapProject(name: String) = tap(name)
+
+  fun openEditor(project: String) {
+    showProjects()
+    tapProject(project)
+    awaitEditor()
+    waitIdle(SETTLE_MS)
+  }
+
+  fun inEditor() = device.hasObject(By.desc(PLAY)) || device.hasObject(By.desc(PAUSE))
+
+  fun tap(description: String) {
+    val target = device.wait(Until.findObject(By.desc(description)), STEP_MS)
+    checkNotNull(target) { "Nothing on screen is labelled $description" }.click()
+  }
+
+  fun tapText(text: String, timeoutMs: Long = STEP_MS) {
+    check(device.wait(Until.hasObject(By.text(text)), timeoutMs)) { "No text $text on screen" }
+    device.findObjects(By.text(text)).maxBy { it.visibleBounds.top }.click()
+  }
+
+  fun has(description: String) = device.hasObject(By.desc(description))
+
+  fun awaitText(text: String, timeoutMs: Long) = device.wait(Until.hasObject(By.text(text)), timeoutMs)
+
+  fun scrub(from: Float, to: Float, durationMs: Long, holdMs: Long = 0, section: String? = null) {
+    val play = device.findObject(By.desc(PLAY)) ?: device.findObject(By.desc(PAUSE))
+    val y = checkNotNull(play) { "The editor is not open" }.visibleBounds.bottom + TRACK_CENTER_DP * density
+    val width = device.displayWidth
+    if (section != null) Trace.beginSection(section)
+    touch.drag(width * from, width * to, y, durationMs, holdMs)
+    if (section != null) Trace.endSection()
+  }
+
+  fun rewind() {
+    repeat(REWIND_DRAGS) { scrub(0.1f, 0.9f, 250) }
+    SystemClock.sleep(REWIND_SETTLE_MS)
+  }
+
+  fun waitIdle(timeoutMs: Long): Double {
+    val startedAt = SystemClock.uptimeMillis()
+    var calm = 0
+    var ticks = cpuTicks()
+    while (calm < CALM_SAMPLES && SystemClock.uptimeMillis() - startedAt < timeoutMs) {
+      SystemClock.sleep(SAMPLE_MS)
+      val next = cpuTicks()
+      calm = if (next - ticks <= CALM_TICKS) calm + 1 else 0
+      ticks = next
+    }
+    return (SystemClock.uptimeMillis() - startedAt - CALM_SAMPLES * SAMPLE_MS).coerceAtLeast(0).toDouble()
+  }
+
+  fun pssMb(): Double {
+    val meminfo = device.executeShellCommand("dumpsys meminfo ${Bench.TARGET}")
+    val kb = TOTAL_PSS.find(meminfo)?.groupValues?.get(1)?.toDoubleOrNull() ?: return 0.0
+    return kb / 1024
+  }
+
+  fun snapshot(name: String) {
+    val dir = context.externalMediaDirs.firstOrNull() ?: return
+    runCatching {
+      device.takeScreenshot(File(dir, "$name.png"))
+      device.dumpWindowHierarchy(File(dir, "$name.xml"))
+    }
+  }
+
+  private val density: Float
+    get() = context.resources.displayMetrics.density
+
+  private fun cpuTicks(): Long {
+    val pid = device.executeShellCommand("pidof ${Bench.TARGET}").trim().substringBefore(' ')
+    if (pid.isEmpty()) return 0
+    val fields = device.executeShellCommand("cat /proc/$pid/stat").substringAfterLast(')').trim().split(' ')
+    return (fields.getOrNull(11)?.toLongOrNull() ?: 0) + (fields.getOrNull(12)?.toLongOrNull() ?: 0)
+  }
+
+  companion object {
+    const val PLAY = "Play"
+    const val PAUSE = "Pause"
+    private const val TRACK_CENTER_DP = 40
+    private const val LAUNCH_MS = 30_000L
+    private const val IMPORT_MS = 180_000L
+    private const val OPEN_MS = 20_000L
+    private const val STEP_MS = 4_000L
+    private const val SETTLE_MS = 15_000L
+    private const val BACK_ATTEMPTS = 6
+    private const val REWIND_DRAGS = 12
+    private const val REWIND_SETTLE_MS = 1_500L
+    private const val SAMPLE_MS = 500L
+    private const val CALM_SAMPLES = 4
+    private const val CALM_TICKS = 4L
+    private val TOTAL_PSS = Regex("TOTAL(?: PSS:)?\\s+(\\d+)")
+  }
+}

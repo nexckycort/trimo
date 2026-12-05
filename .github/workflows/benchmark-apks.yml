@@ -1,0 +1,61 @@
+name: Benchmark APKs
+
+# Builds the release APK and the Macrobenchmark APK that scripts/bench/testlab.sh runs on Firebase Test Lab.
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark-apks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apks:
+    name: apks
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'benchmark')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2 -Dtrimo.cmakeJobs=2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+          install: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile --filter '@trimo/mobile...'
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Generate the benchmark projects
+        run: bun scripts/bench/make-project.ts
+      - name: Prebuild
+        working-directory: apps/mobile
+        run: pnpm exec expo prebuild --platform android --no-install
+      - name: Build
+        working-directory: apps/mobile/android
+        # A runner out of memory hangs instead of failing, so give up well before the job's limit.
+        timeout-minutes: 70
+        run: ./gradlew :app:assembleRelease :benchmark:assembleRelease -Ptrimo.benchmark --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-apks
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+            apps/mobile/benchmark/build/outputs/apk/release/benchmark-release.apk
