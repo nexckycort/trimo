@@ -153,7 +153,6 @@ const command = (message: Exclude<Command, { type: 'init' }>) => {
       durationUs = message.timeline.durationUs
       previewUris = message.previewUris
       renderer.configure(message.timeline)
-      renderer.draw(undefined)
       requestId = message.requestId
       setPosition(positionUs)
       awaitingFrame = true
@@ -164,7 +163,9 @@ const command = (message: Exclude<Command, { type: 'init' }>) => {
       const target = Math.min(positionUs, Math.max(0, durationUs - 1))
       const index = cutIndexAt(cuts, target)
       const cut = cuts[index]
-      if (cut && index === activeIndex) active?.seek(sourceTimeAt(cut, target))
+      const stream =
+        index === activeIndex ? active : index === warmIndex ? warm : undefined
+      if (cut) stream?.seek(sourceTimeAt(cut, target))
       awaitingFrame = true
       break
     }
