@@ -3,6 +3,7 @@ package com.vornway.trimo.benchmark
 import android.os.SystemClock
 import androidx.benchmark.ExperimentalBenchmarkConfigApi
 import androidx.benchmark.ExperimentalConfig
+import androidx.benchmark.macro.BaselineProfileMode
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.ExperimentalMacrobenchmarkApi
 import androidx.benchmark.macro.MacrobenchmarkScope
@@ -13,6 +14,8 @@ import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.benchmark.perfetto.ExperimentalPerfettoCaptureApi
 import androidx.benchmark.perfetto.PerfettoConfig
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assume.assumeTrue
 import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
@@ -66,6 +69,22 @@ class TrimoBenchmark {
     startActivityAndWait()
     editor.awaitProjects()
     SystemClock.sleep(500)
+  }
+
+  @Test fun t13_coldStartCompiled() {
+    assumeTrue(InstrumentationRegistry.getArguments().getString("trimo.baselineProfile") == "true")
+    benchmark.measureRepeated(
+      packageName = Bench.TARGET,
+      metrics = listOf(StartupTimingMetric(), FullyDrawnMetric()),
+      compilationMode = CompilationMode.Partial(BaselineProfileMode.Require),
+      startupMode = StartupMode.COLD,
+      iterations = 8,
+      setupBlock = { pressHome() },
+    ) {
+      startActivityAndWait()
+      editor.awaitProjects()
+      SystemClock.sleep(500)
+    }
   }
 
   @Test fun t04_openProjectAfterLaunch() = measure(

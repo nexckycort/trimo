@@ -53,6 +53,7 @@ The suite opens two projects that `scripts/bench/make-project.ts` generates and 
 | --- | --- | --- |
 | `t01_importProject` | `importMaxMs`, `proxy*` (one section per proxy), `backgroundWorkMs` until the app is idle | Proxy generation |
 | `t03_coldStart` | `projectsListMs` (launch to the projects list rendered); `timeToInitialDisplayMs` is the first frame | Cold start to the projects list |
+| `t13_coldStartCompiled` | The same with the baseline profile compiled, as an install from the store gets | Cold start to the projects list |
 | `t04_openProjectAfterLaunch`, `t05_openProjectWarm` | `openProjectMaxMs` (tap to the editor mounted), `previewReadyMaxMs` (first preview frame) | Open a project |
 | `t06_timelineDrag`, `t07_timelineFling` | `timelineDroppedFrames`, `timelineFps`, `timelineFrameP99Ms`; `pssMb` | Timeline scroll and fling; memory |
 | `t08_scrubSettle` | `scrubSettleMs` (the finger stopping to the last seek's frame), `scrubSeekAvgMs` | Scrubbing |
@@ -62,6 +63,18 @@ The suite opens two projects that `scripts/bench/make-project.ts` generates and 
 | `t12_export` | `exportMaxMs` for the 40 s project at its default settings | Export throughput |
 
 The timeline is a Skia `SurfaceView`, which the platform's frame metrics don't see, so `timelineDroppedFrames` counts the gaps between its buffer swaps on the UI thread during the drag.
+
+### Baseline profile
+
+`apps/mobile/baseline-prof.txt` lists the classes and methods the app uses to start and to open the editor; the build compiles them ahead of time, so the first launches don't run interpreted code. `t13_coldStartCompiled` measures the cold start with it installed, `t03_coldStart` without.
+
+Collect it again after a dependency upgrade or a large change to startup, from a build without R8 (the profile must carry real names):
+
+```sh
+cd apps/mobile/android && ./gradlew :app:assembleRelease :benchmark:assembleRelease -Ptrimo.benchmark -Pandroid.enableMinifyInReleaseBuilds=false
+TRIMO_PERF_TESTS="class com.vornway.trimo.benchmark.BaselineProfileGenerator" TRIMO_PERF_DEVICES="MediumPhone.arm:34" TRIMO_PERF_APKS=<dir> scripts/bench/testlab.sh
+cp <results>/**/BaselineProfileGenerator_generate-startup-prof.txt apps/mobile/baseline-prof.txt
+```
 
 ### Trace sections
 

@@ -1,7 +1,10 @@
+import { copyFileSync } from 'node:fs'
+import path from 'node:path'
 import type { ExpoConfig } from 'expo/config'
 import {
   type ConfigPlugin,
   withAndroidManifest,
+  withDangerousMod,
   withGradleProperties,
   withProjectBuildGradle,
   withSettingsGradle,
@@ -207,11 +210,28 @@ const withBenchmark: ConfigPlugin = (expoConfig) =>
     }
   )
 
-export default withBenchmark(
-  withCmakeJobPools(
-    withReleaseGradle({
-      ...config,
-      version: process.env.MOBILE_VERSION ?? config.version,
-    })
+const withBaselineProfile: ConfigPlugin = (expoConfig) =>
+  withDangerousMod(expoConfig, [
+    'android',
+    (modConfig) => {
+      copyFileSync(
+        path.join(modConfig.modRequest.projectRoot, 'baseline-prof.txt'),
+        path.join(
+          modConfig.modRequest.platformProjectRoot,
+          'app/src/main/baseline-prof.txt'
+        )
+      )
+      return modConfig
+    },
+  ])
+
+export default withBaselineProfile(
+  withBenchmark(
+    withCmakeJobPools(
+      withReleaseGradle({
+        ...config,
+        version: process.env.MOBILE_VERSION ?? config.version,
+      })
+    )
   )
 )

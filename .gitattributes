@@ -29,5 +29,8 @@ expo-env.d.ts linguist-generated=true
 # Patched Media3 AAR built by apps/mobile/modules/trimo-engine/android/media3-patch/build.sh
 apps/mobile/modules/trimo-engine/android/maven/** linguist-generated=true binary
 
+# Baseline profile collected by BaselineProfileGenerator (docs/performance.md)
+apps/mobile/baseline-prof.txt linguist-generated=true
+
 # Tiny generated clips and images the e2e suite pushes to the device gallery.
 apps/mobile-e2e/fixtures/media/** binary
