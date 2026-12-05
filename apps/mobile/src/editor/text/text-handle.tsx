@@ -41,6 +41,7 @@ import { TextGuides } from './text-guides'
 import { maxTextSize, useTextImage } from './use-text-image'
 
 const SQUARE_SNAP_DEGREES = 4
+const OUT_OF_RANGE_OPACITY = 0.4
 
 const squaredAngle = (degrees: number) => {
   'worklet'
@@ -364,9 +365,11 @@ function DraggableText({
     }
   })
 
-  const shown = useAnimatedStyle(() => ({
-    opacity: drawn.get().visible ? (drawn.get().motion?.opacity ?? 1) : 0,
-  }))
+  const shown = useAnimatedStyle(() => {
+    const now = drawn.get()
+    if (now.visible) return { opacity: now.motion?.opacity ?? 1 }
+    return { opacity: selected ? OUT_OF_RANGE_OPACITY : 0 }
+  })
 
   const corners = useTextCornerStyles(drawn, boxSize, frameSize)
 
