@@ -143,6 +143,7 @@ const config: ExpoConfig = {
 
 const GRADLE_PROPERTIES = {
   reactNativeArchitectures: 'armeabi-v7a,arm64-v8a',
+  'android.enableMinifyInReleaseBuilds': 'false',
   'org.gradle.jvmargs': '-Xmx4g -XX:MaxMetaspaceSize=1g',
   'org.gradle.workers.max': '2',
   'kotlin.compiler.execution.strategy': 'in-process',
