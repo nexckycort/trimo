@@ -530,6 +530,9 @@ export const en = {
     title: 'Export',
     audioOnly: 'Audio only',
     audioOnlyHint: 'An M4A file, without video',
+    audioOnlyNoAudio: 'This project has no audio',
+    audioOnlyNeedsNormalSpeed:
+      'Not available while a clip has a changed speed or plays in reverse',
     resolution: 'Resolution',
     frameRate: 'Frame rate',
     fps: (fps: number) => `${fps} fps`,
