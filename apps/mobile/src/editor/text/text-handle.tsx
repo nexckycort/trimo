@@ -23,6 +23,7 @@ import Animated, {
   type SharedValue,
   useAnimatedReaction,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
@@ -158,15 +159,19 @@ function DraggableText({
     liveRotation.set(snapped ?? degrees)
   }
 
-  const motion = () => {
-    'worklet'
-    return holding.get() ? null : textAnimationAt(text, playheadUs.get())
-  }
-
-  const boxScale = () => {
-    'worklet'
-    return (current().size / maxSize) * (motion()?.scale ?? 1)
-  }
+  const drawn = useDerivedValue(() => {
+    const held = holding.get()
+    const timeUs = playheadUs.get()
+    const placement = held ? live.get() : textPlacementAt(text, timeUs)
+    const motion = held ? null : textAnimationAt(text, timeUs)
+    return {
+      placement,
+      motion,
+      rotation: held ? liveRotation.get() : rotation,
+      scale: (placement.size / maxSize) * (motion?.scale ?? 1),
+      visible: held || (timeUs >= text.startUs && timeUs < text.endUs),
+    }
+  })
 
   const begin = () => {
     'worklet'
@@ -298,35 +303,31 @@ function DraggableText({
   })
 
   const position = useAnimatedStyle(() => {
-    const placement = current()
-    const offset = motion()
+    const now = drawn.get()
     return {
       transform: [
         {
           translateX:
-            (placement.x + (offset?.dx ?? 0)) * frameSize.get().width -
+            (now.placement.x + (now.motion?.dx ?? 0)) * frameSize.get().width -
             boxSize.get().width / 2,
         },
         {
           translateY:
-            (placement.y + (offset?.dy ?? 0)) * frameSize.get().height -
+            (now.placement.y + (now.motion?.dy ?? 0)) * frameSize.get().height -
             boxSize.get().height / 2,
         },
-        { scale: boxScale() },
-        { rotate: `${angle()}deg` },
+        { scale: now.scale },
+        { rotate: `${now.rotation}deg` },
       ],
     }
   })
 
-  const shown = useAnimatedStyle(() => {
-    const timeUs = playheadUs.get()
-    if (!holding.get() && (timeUs < text.startUs || timeUs >= text.endUs))
-      return { opacity: 0 }
-    return { opacity: motion()?.opacity ?? 1 }
-  })
+  const shown = useAnimatedStyle(() => ({
+    opacity: drawn.get().visible ? (drawn.get().motion?.opacity ?? 1) : 0,
+  }))
 
   const counterScale = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 / Math.max(0.01, boxScale()) }],
+    transform: [{ scale: 1 / Math.max(0.01, drawn.get().scale) }],
   }))
 
   if (frame.height === 0 || !image)

@@ -14,6 +14,7 @@ import Animated, {
   type SharedValue,
   useAnimatedReaction,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
@@ -204,9 +205,13 @@ export function TransformBox({
   const height = committed.scale * base.height
   const committedScale = committed.scale
 
+  const drawn = useDerivedValue(() =>
+    holding.get() ? live.get() : placementAt(playheadUs.get())
+  )
+
   const box = useAnimatedStyle(() => {
     const size = frameSize.get()
-    const placement = current()
+    const placement = drawn.get()
     const timeUs = playheadUs.get()
     return {
       opacity: timeUs >= startUs && timeUs < endUs ? 1 : 0.4,
@@ -220,7 +225,7 @@ export function TransformBox({
   })
 
   const corner = useAnimatedStyle(() => ({
-    transform: [{ scale: committedScale / current().scale }],
+    transform: [{ scale: committedScale / drawn.get().scale }],
   }))
 
   return (
