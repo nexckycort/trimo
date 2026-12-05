@@ -1,3 +1,4 @@
+import type { AudioProbe } from './probe.ts'
 import type { PcmRing } from './ring.ts'
 import type { AudioSpan } from './schedule.ts'
 
@@ -38,4 +39,5 @@ export type RenderCommand =
 export type OutputOptions = {
   state: Int32Array
   mixerWasm?: WebAssembly.Module
+  probe?: AudioProbe
 }
