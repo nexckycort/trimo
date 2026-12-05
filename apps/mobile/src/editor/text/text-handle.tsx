@@ -114,6 +114,40 @@ function TextBox({
   )
 }
 
+const useHoldRelease = (
+  text: TextOverlay,
+  rotation: number,
+  playheadUs: SharedValue<number>,
+  holding: SharedValue<boolean>,
+  activeGestures: SharedValue<number>
+) => {
+  useAnimatedReaction(
+    () => playheadUs.get(),
+    (timeUs, previous) => {
+      if (timeUs !== previous && activeGestures.get() === 0) holding.set(false)
+    },
+    [text]
+  )
+
+  useAnimatedReaction(
+    () =>
+      holding.get()
+        ? { placement: textPlacementAt(text, playheadUs.get()), rotation }
+        : null,
+    (next, previous) => {
+      if (!next || !previous || activeGestures.get() > 0) return
+      if (
+        next.rotation !== previous.rotation ||
+        next.placement.x !== previous.placement.x ||
+        next.placement.y !== previous.placement.y ||
+        next.placement.size !== previous.placement.size
+      )
+        holding.set(false)
+    },
+    [text]
+  )
+}
+
 function DraggableText({
   text,
   playheadUs,
@@ -147,13 +181,7 @@ function DraggableText({
   const maxSize = maxTextSize(text)
   const image = useTextImage(text, frame)
 
-  useAnimatedReaction(
-    () => playheadUs.get(),
-    (timeUs, previous) => {
-      if (timeUs !== previous && activeGestures.get() === 0) holding.set(false)
-    },
-    [text]
-  )
+  useHoldRelease(text, rotation, playheadUs, holding, activeGestures)
 
   const current = (): TextPlacement => {
     'worklet'

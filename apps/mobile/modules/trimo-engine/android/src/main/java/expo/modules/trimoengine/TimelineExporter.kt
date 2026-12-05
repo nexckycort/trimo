@@ -143,6 +143,7 @@ class TimelineExporter(
 
     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
       if (current !== job) return
+      Log.e(TAG, "Export failed: ${exportException.errorCodeName}", exportException)
       finish()
       job.output.delete()
       job.promise.reject("ERR_EXPORT", exportException.message, exportException)

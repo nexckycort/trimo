@@ -368,8 +368,8 @@ export const es: Strings = {
     move: 'Superposición. Arrastra para moverla, pellizca para cambiar su tamaño y gira para rotarla.',
     opacity: 'Opacidad',
     volume: 'Volumen de la superposición',
-    bringForward: 'Adelante',
-    sendBack: 'Atrás',
+    bringForward: 'Traer adelante',
+    sendBack: 'Enviar atrás',
     delete: 'Eliminar superposición',
   },
   canvas: {

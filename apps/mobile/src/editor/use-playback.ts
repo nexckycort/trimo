@@ -6,7 +6,7 @@ import {
   withTiming,
 } from 'react-native-reanimated'
 import { type PreviewViewRef, TrimoEngine } from 'trimo-engine'
-import { backgroundJobs } from '@/lib/job-queue'
+import { backgroundJobs, thumbnailJobs } from '@/lib/job-queue'
 
 const DRIFT_TOLERANCE_US = 60_000
 
@@ -21,11 +21,17 @@ export const usePlayback = (
 
   useEffect(() => {
     duration.set(durationUs)
-  }, [duration, durationUs])
+    if (!playing.get() && playheadUs.get() > durationUs)
+      playheadUs.set(durationUs)
+  }, [duration, durationUs, playheadUs, playing])
 
   useEffect(() => {
     backgroundJobs.hold(isPlaying)
-    return () => backgroundJobs.hold(false)
+    thumbnailJobs.hold(isPlaying)
+    return () => {
+      backgroundJobs.hold(false)
+      thumbnailJobs.hold(false)
+    }
   }, [isPlaying])
 
   const animateTo = (fromUs: number) => {

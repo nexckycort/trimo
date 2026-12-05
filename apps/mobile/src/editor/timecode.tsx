@@ -1,4 +1,5 @@
 import { formatTimecode } from '@trimo/core'
+import { useEffect } from 'react'
 import { TextInput } from 'react-native'
 import {
   createAnimatedComponent,
@@ -31,6 +32,9 @@ export function Timecode({
         shown.set(`${formatTimecodeWorklet(second * 1_000_000)} / ${total}`)
     }
   )
+  useEffect(() => {
+    shown.set(`${formatTimecode(playheadUs.get())} / ${total}`)
+  }, [total, playheadUs, shown])
   const animatedProps = useAnimatedProps(() => ({
     text: shown.get(),
     defaultValue: shown.get(),

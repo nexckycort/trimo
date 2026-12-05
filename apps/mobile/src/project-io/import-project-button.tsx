@@ -5,13 +5,14 @@ import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useColors } from '@/theme/use-theme'
 import { pickProjectFile } from './import-project'
+import { importRoute } from './import-route'
 
 export function ImportProjectButton() {
   const colors = useColors()
   const router = useRouter()
   const pick = async () => {
     const uri = await pickProjectFile()
-    if (uri) router.push({ pathname: '/import', params: { uri } })
+    if (uri) router.push(importRoute(uri))
   }
 
   return (
