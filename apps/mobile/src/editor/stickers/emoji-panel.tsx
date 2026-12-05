@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/toggle-group'
 import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { revealAddedText } from '../text/reveal-added-text'
 import { useTool } from '../tools/tool-context'
 import { EMOJI_CATEGORIES } from './emoji'
 
@@ -44,6 +45,7 @@ export function EmojiPanel() {
         background: false,
       })
     )
+    revealAddedText(textId, playheadUs)
     closePanel()
     select({ scope: 'text', id: textId })
   }
