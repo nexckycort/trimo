@@ -1,0 +1,72 @@
+---
+import Icon from './Icon.astro'
+
+interface Props {
+  active: 'videos' | 'brand' | 'settings'
+}
+
+const tabs = [
+  { id: 'videos', icon: 'videos', label: 'Videos' },
+  { id: 'brand', icon: 'palette', label: 'Marca' },
+  { id: 'settings', icon: 'gear', label: 'Ajustes' },
+] as const
+---
+
+<div class='tab-bar'>
+  {
+    tabs.map((tab) => (
+      <span class:list={['tab', { on: tab.id === Astro.props.active }]}>
+        <Icon name={tab.icon} />
+        {tab.label}
+      </span>
+    ))
+  }
+</div>
+
+<style>
+  .tab-bar {
+    position: absolute;
+    right: 4cqw;
+    bottom: 2cqw;
+    left: 4cqw;
+    z-index: 2;
+    display: flex;
+    height: 15.5cqw;
+    border: 1px solid #2c2c38;
+    border-radius: 6cqw;
+    background: var(--app-surface);
+    box-shadow: 0 2cqw 6cqw rgb(0 0 0 / 0.45);
+  }
+
+  .tab {
+    position: relative;
+    display: grid;
+    flex: 1;
+    place-content: center;
+    justify-items: center;
+    gap: 0.6cqw;
+    font-size: 2.9cqw;
+    font-weight: 600;
+  }
+
+  .tab :global(svg) {
+    width: 5.8cqw;
+    height: 5.8cqw;
+  }
+
+  .on {
+    color: var(--app-primary);
+  }
+
+  .on::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 7cqw;
+    height: 0.75cqw;
+    border-radius: 0 0 0.5cqw 0.5cqw;
+    background: var(--app-primary);
+    transform: translateX(-50%);
+  }
+</style>

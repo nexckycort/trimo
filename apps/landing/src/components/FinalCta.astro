@@ -54,7 +54,7 @@ import Phone from './Phone.astro'
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
     gap: 3rem;
-    align-items: end;
+    align-items: center;
   }
 
   .copy {
@@ -83,12 +83,11 @@ import Phone from './Phone.astro'
   .stage {
     display: grid;
     justify-items: center;
-    height: clamp(24rem, 40vw, 32rem);
-    overflow: hidden;
+    padding-bottom: clamp(4rem, 10vw, 6rem);
   }
 
   .stage :global(.final-phone) {
-    width: min(100%, 20rem);
+    width: min(100%, 19rem);
   }
 
   @media (max-width: 56rem) {
@@ -99,10 +98,6 @@ import Phone from './Phone.astro'
 
     .copy {
       padding-bottom: 3.5rem;
-    }
-
-    .stage {
-      height: min(95vw, 26rem);
     }
 
     .stage :global(.final-phone) {

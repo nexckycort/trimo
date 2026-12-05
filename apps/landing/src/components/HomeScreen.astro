@@ -1,18 +1,28 @@
 ---
 import Icon from './Icon.astro'
+import TabBar from './TabBar.astro'
 
 const projects = [
-  { name: 'Viaje a la costa', meta: '4 clips · Hace 2 h', time: '0:18', cover: 'dusk' },
-  { name: 'Cumple de Sofi', meta: '7 clips · Ayer', time: '0:42', cover: 'warm' },
-  { name: 'Mañana en el lago', meta: '3 clips · Hace 3 días', time: '0:25', cover: 'lake' },
-  { name: 'Ciudad de noche', meta: '5 clips · Hace 5 días', time: '1:04', cover: 'night' },
+  { name: 'Mi vlog', meta: '6 clips · Hoy', time: '00:17', cover: 'dusk' },
+  { name: 'Cumple de Sofi', meta: '7 clips · Ayer', time: '00:42', cover: 'warm' },
+  { name: 'Mañana en el lago', meta: '3 clips · 1/12', time: '00:25', cover: 'lake' },
+  { name: 'Ciudad de noche', meta: '5 clips · 28/11', time: '01:04', cover: 'night' },
 ]
 ---
 
 <div class='home'>
   <div class='top'>
     <span class='heading'>Trimo</span>
-    <Icon name='info' />
+    <span class='actions'>
+      <Icon name='video' />
+      <Icon name='compress' />
+      <Icon name='download' />
+    </span>
+  </div>
+  <div class='toolbar'>
+    <span class='title'>Mis videos</span>
+    <span class='search'><Icon name='search' />Buscar videos…</span>
+    <span class='sort'><Icon name='sliders' /></span>
   </div>
   <div class='grid'>
     {
@@ -20,14 +30,21 @@ const projects = [
         <div class='card'>
           <span class:list={['cover', project.cover]}>
             <span class='badge'>{project.time}</span>
+            <span class='more'>
+              <Icon name='more' />
+            </span>
           </span>
           <span class='name'>{project.name}</span>
-          <span class='meta'>{project.meta}</span>
+          <span class='meta'>
+            <Icon name='video' />
+            {project.meta}
+          </span>
         </div>
       ))
     }
   </div>
   <span class='new'><Icon name='add' />Nuevo proyecto</span>
+  <TabBar active='videos' />
 </div>
 
 <style>
@@ -37,46 +54,104 @@ const projects = [
     flex: 1;
     flex-direction: column;
     min-height: 0;
-    padding: 0 5cqw;
+    padding: 0 4.5cqw;
     overflow: hidden;
   }
 
-  .top {
+  .top,
+  .toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 3cqw 0 4cqw;
+  }
+
+  .top {
+    padding: 3cqw 0 2cqw;
   }
 
   .heading {
-    font-size: 7cqw;
-    font-weight: 700;
+    font-size: 8.6cqw;
+    font-weight: 800;
     letter-spacing: -0.03em;
   }
 
-  .top :global(svg) {
-    width: 5.5cqw;
-    height: 5.5cqw;
+  .actions {
+    display: flex;
+    gap: 3.4cqw;
     color: #9a9aae;
+  }
+
+  .actions :global(svg) {
+    width: 5.6cqw;
+    height: 5.6cqw;
+  }
+
+  .toolbar {
+    gap: 2cqw;
+    margin-bottom: 4cqw;
+  }
+
+  .title {
+    font-size: 5.4cqw;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .search,
+  .sort {
+    display: flex;
+    align-items: center;
+    height: 9cqw;
+    border: 1px solid #2c2c38;
+    border-radius: 3cqw;
+    background: var(--app-surface);
+    color: #9a9aae;
+  }
+
+  .search {
+    flex: 1;
+    gap: 1.6cqw;
+    min-width: 0;
+    padding: 0 2.4cqw;
+    overflow: hidden;
+    font-size: 2.9cqw;
+    white-space: nowrap;
+  }
+
+  .sort {
+    justify-content: center;
+    width: 9cqw;
+    color: #f4f4f8;
+  }
+
+  .search :global(svg),
+  .sort :global(svg) {
+    flex: none;
+    width: 4.2cqw;
+    height: 4.2cqw;
   }
 
   .grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 4cqw 3cqw;
+    gap: 3cqw;
   }
 
   .card {
     display: grid;
     gap: 1cqw;
+    padding-bottom: 2.8cqw;
+    overflow: hidden;
+    border: 1px solid #2c2c38;
+    border-radius: 4.8cqw;
+    background: var(--app-surface);
   }
 
   .cover {
     position: relative;
-    aspect-ratio: 9 / 16;
+    aspect-ratio: 1.08;
     margin-bottom: 1cqw;
-    border-radius: 3cqw;
-    background: var(--app-surface);
   }
 
   .dusk {
@@ -104,44 +179,75 @@ const projects = [
 
   .badge {
     position: absolute;
-    right: 2cqw;
     bottom: 2cqw;
-    padding: 0.6cqw 1.6cqw;
-    border-radius: 1.4cqw;
+    left: 2cqw;
+    padding: 0.7cqw 1.8cqw;
+    border-radius: 2.4cqw;
     background: rgb(0 0 0 / 0.6);
-    font-size: 2.6cqw;
+    font-size: 2.8cqw;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .more {
+    position: absolute;
+    top: 2cqw;
+    right: 2cqw;
+    display: grid;
+    place-items: center;
+    width: 7.6cqw;
+    height: 7.6cqw;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.45);
+  }
+
+  .more :global(svg) {
+    width: 4.4cqw;
+    height: 4.4cqw;
+  }
+
+  .name,
+  .meta {
+    padding: 0 3cqw;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .name {
-    font-size: 3.4cqw;
-    font-weight: 600;
+    font-size: 3.7cqw;
+    font-weight: 700;
   }
 
   .meta {
+    display: flex;
+    align-items: center;
+    gap: 1cqw;
     color: #9a9aae;
-    font-size: 2.8cqw;
+    font-size: 2.9cqw;
+  }
+
+  .meta :global(svg) {
+    flex: none;
+    width: 3.6cqw;
+    height: 3.6cqw;
   }
 
   .new {
-    position: absolute;
-    bottom: 3cqw;
-    left: 50%;
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 1.6cqw;
-    padding: 3.4cqw 5.5cqw;
+    justify-content: center;
+    gap: 1.8cqw;
+    height: 12cqw;
+    margin-top: 5cqw;
     border-radius: 99px;
     background: var(--app-primary);
-    box-shadow: 0 3cqw 8cqw rgb(0 0 0 / 0.6);
-    font-size: 3.5cqw;
-    font-weight: 600;
-    white-space: nowrap;
-    transform: translateX(-50%);
+    font-size: 3.8cqw;
+    font-weight: 700;
   }
 
   .new :global(svg) {
-    width: 4.5cqw;
-    height: 4.5cqw;
+    width: 4.8cqw;
+    height: 4.8cqw;
   }
 </style>
