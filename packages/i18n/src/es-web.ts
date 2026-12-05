@@ -1,6 +1,22 @@
 import type { WebStrings } from './en-web.ts'
 
 export const esWeb: WebStrings = {
+  webExport: {
+    elapsed: (time) => `Transcurrido ${time}`,
+    remaining: (time) => `Restante ${time}`,
+    cancelling: 'Cancelando…',
+    ready: 'Exportación completa',
+    save: 'Guardar como…',
+    download: 'Descargar',
+    saved: 'Archivo guardado',
+    downloading: 'Descarga iniciada',
+    saveFailed: 'No se pudo guardar la exportación',
+    unsupported: 'Tu navegador no puede codificar con estos ajustes.',
+    opusWarning:
+      'Este navegador exporta audio Opus porque no puede codificar AAC. Es posible que algunos celulares o aplicaciones no reproduzcan el archivo.',
+    audioSummary: (format, estimate) =>
+      `${format} · Tamaño estimado del archivo: ${estimate}`,
+  },
   web: {
     unsupportedTitle: 'Abre Trimo en Chrome o Edge',
     unsupportedBody:
