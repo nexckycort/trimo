@@ -7,10 +7,10 @@ import {
   type TextTemplateId,
   textTemplateOf,
 } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { memo, useCallback } from 'react'
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useSelectedText, useTool } from '../tools/tool-context'

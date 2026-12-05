@@ -1,6 +1,5 @@
+import { en, es } from '@trimo/i18n'
 import { getLocales } from 'expo-localization'
-import { en } from './en'
-import { es } from './es'
 import { savedLanguage } from './language'
 
 const device = getLocales()[0]

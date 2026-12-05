@@ -7,9 +7,9 @@ import {
   resetAdjustments,
   setAdjustment,
 } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import { FlatList, StyleSheet, View } from 'react-native'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import {
   useSelectedClip,

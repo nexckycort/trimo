@@ -1,11 +1,11 @@
 import { BlendMode, setOverlayBlend } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import { ScrollView, StyleSheet } from 'react-native'
 import {
   ToggleGroup,
   ToggleGroupItem,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useSelectedOverlay, useTool } from '../tools/tool-context'
 

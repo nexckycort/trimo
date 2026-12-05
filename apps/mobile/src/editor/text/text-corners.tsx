@@ -1,3 +1,4 @@
+import { media } from '@trimo/theme'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { Pressable, StyleSheet, type ViewStyle } from 'react-native'
 import { GestureDetector, type PanGesture } from 'react-native-gesture-handler'
@@ -6,7 +7,6 @@ import Animated, {
   type SharedValue,
   useAnimatedStyle,
 } from 'react-native-reanimated'
-import { media } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { stageInset } from '../preview-stage'
 import { cornerNudge } from '../transform-geometry'

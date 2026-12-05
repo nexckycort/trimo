@@ -1,3 +1,4 @@
+import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { useState } from 'react'
@@ -8,7 +9,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import type { MediaCategory } from './brand-kit'

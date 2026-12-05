@@ -7,6 +7,7 @@ import {
   removeCaptions,
   restyleCaptions,
 } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import { SymbolView } from 'expo-symbols'
 import { useEffect } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
@@ -26,7 +27,6 @@ import {
   ToggleGroupItem,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { useTool, useToolState } from '../tools/tool-context'

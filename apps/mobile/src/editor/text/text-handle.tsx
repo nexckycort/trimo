@@ -8,6 +8,7 @@ import {
   type TextOverlay,
   type TextPlacement,
 } from '@trimo/core'
+import { media } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import { StyleSheet, View } from 'react-native'
@@ -26,7 +27,6 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
-import { media } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { rememberCaptionPlacement } from '../captions/captions-store'
 import { useEditor } from '../editor-store'

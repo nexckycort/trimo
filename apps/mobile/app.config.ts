@@ -9,7 +9,7 @@ import {
   withProjectBuildGradle,
   withSettingsGradle,
 } from 'expo/config-plugins'
-import { themes } from './src/constants/theme.ts'
+import { themes } from '../../packages/theme/src/index.ts'
 
 const EAS_PROJECT_ID = '48bdcb9d-724c-4415-8b45-d8bd20d91fbc'
 

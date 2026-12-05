@@ -32,7 +32,7 @@ jobs:
         name: Detect native fingerprint inputs
         run: |
           echo "base_sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
-          if git diff --quiet HEAD^1 HEAD -- apps/mobile/ packages/core/ package.json pnpm-lock.yaml pnpm-workspace.yaml; then
+          if git diff --quiet HEAD^1 HEAD -- apps/mobile/ packages/core/ packages/i18n/ packages/theme/ package.json pnpm-lock.yaml pnpm-workspace.yaml; then
             echo "relevant=false" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=true" >> "$GITHUB_OUTPUT"

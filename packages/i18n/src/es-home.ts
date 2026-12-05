@@ -1,4 +1,4 @@
-import type { HomeStrings } from './en-home'
+import type { HomeStrings } from './en-home.ts'
 
 export const esHome: HomeStrings = {
   tabs: {

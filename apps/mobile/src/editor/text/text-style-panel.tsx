@@ -4,6 +4,7 @@ import {
   type TextOverlay,
   type TextStyle,
 } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import type { SymbolViewProps } from 'expo-symbols'
 import { Pressable, View } from 'react-native'
@@ -15,7 +16,6 @@ import {
   ToggleGroupItemIcon,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { rememberCaptionPlacement } from '../captions/captions-store'

@@ -1,4 +1,5 @@
 import { addText } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import { useState } from 'react'
 import {
@@ -15,7 +16,6 @@ import {
   ToggleGroupItem,
   ToggleGroupItemIcon,
 } from '@/components/ui/toggle-group'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { revealAddedText } from '../text/reveal-added-text'
 import { useTool } from '../tools/tool-context'

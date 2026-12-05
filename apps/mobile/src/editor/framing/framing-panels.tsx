@@ -8,6 +8,7 @@ import {
   rotateClip,
   setClipCrop,
 } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -18,7 +19,6 @@ import {
   ToggleGroupItem,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import { useSelectedClip, useTool } from '../tools/tool-context'

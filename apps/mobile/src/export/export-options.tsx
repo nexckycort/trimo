@@ -4,6 +4,7 @@ import {
   exportVideoBitrate,
   projectHasAudio,
 } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import { Label } from '@/components/ui/label'
@@ -14,7 +15,6 @@ import {
   ToggleGroupItem,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
-import { Spacing } from '@/constants/theme'
 import { locale, strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useExportSettings } from './export-settings'

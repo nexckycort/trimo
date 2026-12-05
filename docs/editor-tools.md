@@ -114,4 +114,4 @@ Build panels from `src/components/ui/` (shadcn APIs, implemented for React Nativ
 
 ## Strings
 
-Every label lives in `src/i18n/en.ts` and `src/i18n/es.ts` (typed by `Strings`, so a missing Spanish key fails the typecheck). Add a section for your feature (`speed: { … }`) next to the closest existing one rather than at the end of the file, and reuse `common` (`delete`, `done`, `back`) and existing keys before adding new ones. Tool labels are one short word where possible: they sit under a 22 dp icon in a 64 dp cell.
+Every label lives in `packages/i18n/src/en.ts` and `packages/i18n/src/es.ts` (typed by `Strings`, so a missing Spanish key fails the typecheck). Add a section for your feature (`speed: { … }`) next to the closest existing one rather than at the end of the file, and reuse `common` (`delete`, `done`, `back`) and existing keys before adding new ones. Tool labels are one short word where possible: they sit under a 22 dp icon in a 64 dp cell.

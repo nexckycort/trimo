@@ -1,3 +1,4 @@
+import { LANGUAGE_NAMES, LANGUAGES, type Language } from '@trimo/i18n'
 import * as Updates from 'expo-updates'
 import {
   DropdownMenu,
@@ -6,12 +7,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import {
-  LANGUAGE_NAMES,
-  LANGUAGES,
-  type Language,
-  saveLanguage,
-} from '@/i18n/language'
+import { saveLanguage } from '@/i18n/language'
 import { language, strings } from '@/i18n/strings'
 import { flushSave } from '@/lib/save-queue'
 import { useSettingsRowStyle } from './settings-row-style'

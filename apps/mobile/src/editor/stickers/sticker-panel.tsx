@@ -1,7 +1,7 @@
 import { addOverlay } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import { Image, Pressable, View } from 'react-native'
-import { Spacing } from '@/constants/theme'
 import { createStyles } from '@/theme/use-theme'
 import { useTool } from '../tools/tool-context'
 import { type Sticker, STICKERS, stickerMedia } from './stickers'

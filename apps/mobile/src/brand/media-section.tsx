@@ -1,3 +1,4 @@
+import { Spacing } from '@trimo/theme'
 import { memo, useState } from 'react'
 import { FlatList, Image, Text, View } from 'react-native'
 import { useShallow } from 'zustand/react/shallow'
@@ -6,7 +7,6 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import {

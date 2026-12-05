@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { en } from '@/i18n/en'
-import { es } from '@/i18n/es'
+import { en, es } from '@trimo/i18n'
 import { createRelativeDate } from './relative-date'
 
 const now = new Date(2026, 5, 15, 12, 0).getTime()

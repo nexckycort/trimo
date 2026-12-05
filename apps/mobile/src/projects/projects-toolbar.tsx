@@ -1,3 +1,4 @@
+import { Spacing } from '@trimo/theme'
 import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import {
@@ -7,7 +8,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { PROJECT_SORTS, type ProjectSort } from './project-list'

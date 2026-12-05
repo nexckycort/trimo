@@ -1,6 +1,6 @@
+import { Spacing } from '@trimo/theme'
 import { ScrollView } from 'react-native'
 import { DropPanel } from '@/components/ui/drop-panel'
-import { Spacing } from '@/constants/theme'
 import { createStyles } from '@/theme/use-theme'
 import {
   AudioOnlyOption,

@@ -1,4 +1,4 @@
-import { Spacing } from '@/constants/theme'
+import { Spacing } from '@trimo/theme'
 
 export const space = Spacing
 

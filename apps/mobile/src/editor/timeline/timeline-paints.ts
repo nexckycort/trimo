@@ -1,7 +1,7 @@
 import { matchFont, PaintStyle, Skia } from '@shopify/react-native-skia'
+import type { Palette } from '@trimo/theme'
 import { useMemo } from 'react'
 import { Platform } from 'react-native'
-import type { Palette } from '@/constants/theme'
 import { useColors } from '@/theme/use-theme'
 import { makeTransitionPaints } from '../transitions/draw-transitions'
 

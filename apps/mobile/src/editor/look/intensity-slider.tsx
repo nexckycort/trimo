@@ -1,9 +1,9 @@
+import { Spacing } from '@trimo/theme'
 import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { Slider, SliderValue } from '@/components/ui/slider'
 import { formatPercent } from '@/components/ui/slider-math'
-import { Spacing } from '@/constants/theme'
 
 export function IntensitySlider({
   label,

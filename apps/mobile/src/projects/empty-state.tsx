@@ -1,7 +1,7 @@
+import { Spacing } from '@trimo/theme'
 import { SymbolView } from 'expo-symbols'
 import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 

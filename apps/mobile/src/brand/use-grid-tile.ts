@@ -1,5 +1,5 @@
+import { Spacing } from '@trimo/theme'
 import { useWindowDimensions } from 'react-native'
-import { Spacing } from '@/constants/theme'
 
 export const GRID_COLUMNS = 3
 

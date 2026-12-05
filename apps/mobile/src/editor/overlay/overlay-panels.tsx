@@ -1,4 +1,5 @@
 import { type Overlay, setOverlayVolume, setTransformAt } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import { SymbolView } from 'expo-symbols'
 import { StyleSheet, View } from 'react-native'
 import {
@@ -8,7 +9,6 @@ import {
 } from 'react-native-reanimated'
 import { Slider, SliderValue } from '@/components/ui/slider'
 import { formatPercent } from '@/components/ui/slider-math'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useColors } from '@/theme/use-theme'
 import { VolumeControl } from '../audio/volume-control'

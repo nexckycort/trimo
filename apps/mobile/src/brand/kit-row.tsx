@@ -1,3 +1,4 @@
+import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import { useState } from 'react'
 import { FlatList, StyleSheet } from 'react-native'
@@ -12,7 +13,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { ButtonText } from '@/components/ui/button'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import type { BrandKit } from './brand-kit'
 import {

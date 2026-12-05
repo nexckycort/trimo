@@ -1,4 +1,5 @@
 import { addAudioClip } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import {
   type AudioRecorder,
   RecordingPresets,
@@ -25,7 +26,6 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { font, radius } from '@/components/ui/tokens'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { useTool } from '../tools/tool-context'

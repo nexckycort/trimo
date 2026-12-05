@@ -1,6 +1,6 @@
 import { PaintStyle, Skia, type SkCanvas } from '@shopify/react-native-skia'
 import type { PlacedClip, TrimEdge } from '@trimo/core'
-import type { Palette } from '@/constants/theme'
+import type { Palette } from '@trimo/theme'
 import { CLIP_GAP, TRACK_HEIGHT, TRACK_TOP } from '../timeline/geometry'
 import { showsCut, TRANSITION_BUTTON } from './cut-geometry'
 

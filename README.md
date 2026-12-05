@@ -7,6 +7,8 @@ A free, open-source video editor for iOS and Android that feels as fluid as the 
 | [`apps/mobile`](apps/mobile/README.md) | The iOS and Android app (Expo, React Native) |
 | `apps/mobile/modules/trimo-engine` | The native media engine: AVFoundation on iOS, Media3 on Android |
 | `packages/core` | The editing model: project, clips, undo/redo, project files |
+| `packages/theme` | The color palettes (light, dark, media) and spacing |
+| `packages/i18n` | The Spanish and English strings |
 | [`docs`](docs) | Architecture decisions and technical docs |
 
 ## Getting started

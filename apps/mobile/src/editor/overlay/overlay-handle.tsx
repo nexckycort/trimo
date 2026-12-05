@@ -5,11 +5,11 @@ import {
   overlayEndUs,
   setTransformAt,
 } from '@trimo/core'
+import { media } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, View } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
-import { media } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import { useReleasedId } from '../preview-sync'

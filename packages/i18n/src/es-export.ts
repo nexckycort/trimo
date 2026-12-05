@@ -1,4 +1,4 @@
-import type { ExportStrings } from './en-export'
+import type { ExportStrings } from './en-export.ts'
 
 export const esExport: ExportStrings = {
   export: {

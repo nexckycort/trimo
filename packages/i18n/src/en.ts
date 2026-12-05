@@ -1,6 +1,6 @@
-import { enBrand } from './en-brand'
-import { enExport } from './en-export'
-import { enHome } from './en-home'
+import { enBrand } from './en-brand.ts'
+import { enExport } from './en-export.ts'
+import { enHome } from './en-home.ts'
 
 export const en = {
   ...enHome,

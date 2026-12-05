@@ -1,5 +1,5 @@
+import { Spacing } from '@trimo/theme'
 import type { PressableStateCallbackType } from 'react-native'
-import { Spacing } from '@/constants/theme'
 import { createStyles, useColors } from '@/theme/use-theme'
 
 export const useSettingsRowStyle = () => {

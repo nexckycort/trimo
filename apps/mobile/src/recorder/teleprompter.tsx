@@ -1,3 +1,4 @@
+import { media, Spacing } from '@trimo/theme'
 import { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import Animated, {
@@ -9,7 +10,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { media, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useRecorder, useRecorderActions } from './recorder-context'

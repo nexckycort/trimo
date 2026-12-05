@@ -1,3 +1,4 @@
+import { Spacing } from '@trimo/theme'
 import { useId, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
@@ -10,7 +11,6 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 
 export function BrandNameDialog({
