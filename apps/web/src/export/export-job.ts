@@ -1,5 +1,6 @@
 import { type ExportSettings, type Project, toExportRequest } from '@trimo/core'
 import { strings } from '@/i18n/strings'
+import { listFiles, removeFile } from '@/storage/opfs'
 import { originalSources } from './export-settings'
 
 export async function runExport(
@@ -9,6 +10,7 @@ export async function runExport(
   onProgress: (fraction: number) => void
 ) {
   const request = toExportRequest(project, settings)
+  void removeAbandonedExports()
   const [engine, sources] = await Promise.all([
     import('@trimo/web-engine'),
     originalSources(request.timeline),
@@ -31,6 +33,19 @@ export async function runExport(
 }
 
 export type ExportResult = Awaited<ReturnType<typeof runExport>>
+
+const ABANDONED_EXPORT_AGE_MS = 24 * 60 * 60 * 1000
+
+const removeAbandonedExports = async () => {
+  const cutoff = Date.now() - ABANDONED_EXPORT_AGE_MS
+  const files = await listFiles('exports').catch(() => [])
+  await Promise.allSettled(
+    files.map(async (handle) => {
+      if ((await handle.getFile()).lastModified < cutoff)
+        await removeFile(`exports/${handle.name}`)
+    })
+  )
+}
 
 export async function saveExport(result: ExportResult) {
   if (!window.showSaveFilePicker) {
