@@ -29,6 +29,25 @@ Measure on a release build, never on a debug build or a simulator.
 - Background work (proxies, thumbnails) runs one job at a time so it never competes with playback.
 - Thumbnails are small (160 px) and decoded off the UI thread.
 
+## Web
+
+The web editor ([ADR 7](adr/0007-web-engine.md)) has the same budgets, measured in Chrome on a **low-end laptop**: 4 cores, integrated GPU, 8 GB of RAM (an Intel Core i3 with UHD graphics or a mid-range Chromebook), on a production build.
+
+| What | Budget on the low laptop |
+| --- | --- |
+| Timeline scroll, zoom and playhead | Every frame at the display refresh rate; 0 dropped frames in a 10 s drag |
+| Scrubbing | The preview shows the frame under the playhead within 100 ms of stopping |
+| Play after click | Audio and video start within 150 ms |
+| Split, delete, undo | The timeline reflects it in the next frame |
+| First load to the projects list | Under 1.5 s on a cold cache, under 500 ms warm |
+| Open a project | Under 500 ms to an interactive timeline |
+| Audio | No underrun during playback while the main thread is busy |
+| Memory while editing a 10-clip 1080p project | Under 1 GB for the tab |
+
+- Decoding, composition and audio never run on the main thread; a long task in React can't drop a frame or a sample.
+- No allocation per frame in the render worker or per quantum in the audio worklet; every `VideoFrame` is closed as soon as it's drawn.
+- The bench pages in `packages/web-engine/bench` and `packages/web-audio/bench` measure these numbers; results go to `docs/perf/`.
+
 ## How to measure
 
 Budgets are measured on physical phones with the Macrobenchmark suite in `apps/mobile/benchmark`. It drives the release build like a user would and reads every number from a Perfetto trace, so nothing is timed by the test's own clock.
@@ -55,7 +74,7 @@ The suite opens two projects that `scripts/bench/make-project.ts` generates and 
 | `t03_coldStart` | `projectsListMs` (launch to the projects list rendered); `timeToInitialDisplayMs` is the first frame | Cold start to the projects list |
 | `t13_coldStartCompiled` | The same with the baseline profile compiled, as an install from the store gets | Cold start to the projects list |
 | `t04_openProjectAfterLaunch`, `t05_openProjectWarm` | `openProjectMaxMs` (tap to the editor mounted), `previewReadyMaxMs` (first preview frame) | Open a project |
-| `t06_timelineDrag`, `t07_timelineFling` | `timelineDroppedFrames`, `timelineFps`, `timelineFrameP99Ms`; `pssMb` | Timeline scroll and fling; memory |
+| `t06_timelineDrag`, `t07_timelineFling`, `t07b_timelinePinch` | `timelineDroppedFrames`, `timelineFps`, `timelineFrameP99Ms`; `pssMb` | Timeline scroll, fling and pinch; memory |
 | `t08_scrubSettle` | `scrubSettleMs` (the finger stopping to the last seek's frame), `scrubSeekAvgMs` | Scrubbing |
 | `t09_playAfterTap` | `playTapMaxMs` + `playStartMaxMs` (tap to the player playing) | Play after tap |
 | `t10_splitDeleteUndo` | `editMaxMs` (store change to the timeline's commit), `previewApplyMaxMs` | Split, delete, undo |

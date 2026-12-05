@@ -105,5 +105,6 @@ jobs:
         with:
           name: e2e-android
           path: apps/mobile-e2e/.e2e
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7

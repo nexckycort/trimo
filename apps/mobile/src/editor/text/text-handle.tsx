@@ -3,8 +3,7 @@ import {
   duplicateText,
   MAX_TEXT_SIZE,
   MIN_TEXT_SIZE,
-  rotateText,
-  setTextPlacementAt,
+  placeLinkedTexts,
   textRotationOf,
   type TextOverlay,
   type TextPlacement,
@@ -29,6 +28,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets'
 import { media } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { rememberCaptionPlacement } from '../captions/captions-store'
 import { useEditor } from '../editor-store'
 import { useReleasedId } from '../preview-sync'
 import { clamp } from '../timeline/geometry'
@@ -88,12 +88,9 @@ function TextBox({
       onPlace={(placement, rotation) => {
         const timeUs = playheadUs.get()
         edit((current) =>
-          rotateText(
-            setTextPlacementAt(current, text.id, timeUs, placement),
-            text.id,
-            rotation
-          )
+          placeLinkedTexts(current, text.id, timeUs, { ...placement, rotation })
         )
+        rememberCaptionPlacement(text)
       }}
       onDelete={() => {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)

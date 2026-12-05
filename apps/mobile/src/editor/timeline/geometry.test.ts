@@ -2,6 +2,10 @@ import { describe, expect, test } from 'bun:test'
 import { CLIP_FRAMING, formatTimecode, layoutClips } from '@trimo/core'
 import {
   clipEdgeNearUs,
+  EDGE_SCROLL_PX_PER_SECOND,
+  EDGE_SCROLL_ZONE,
+  edgePush,
+  edgeScrollPx,
   spanEndUs,
   spanStartUs,
   appliedTrimDeltaUs,
@@ -239,5 +243,49 @@ describe('clipEdgeNearUs', () => {
   test('leaves times away from every edge alone', () => {
     expect(clipEdgeNearUs(3_000_000, edges, 100_000)).toBeNull()
     expect(clipEdgeNearUs(1_000_000, [], 100_000)).toBeNull()
+  })
+})
+
+describe('edge auto-scroll', () => {
+  const width = 400
+
+  test('a finger away from both edges does not scroll', () => {
+    expect(edgePush(EDGE_SCROLL_ZONE, width)).toBe(0)
+    expect(edgePush(width / 2, width)).toBe(0)
+    expect(edgePush(width - EDGE_SCROLL_ZONE, width)).toBe(0)
+    expect(edgeScrollPx(width / 2, width, 16)).toBe(0)
+  })
+
+  test('the push grows as the finger nears an edge', () => {
+    expect(edgePush(EDGE_SCROLL_ZONE / 2, width)).toBe(-0.5)
+    expect(edgePush(width - EDGE_SCROLL_ZONE / 2, width)).toBe(0.5)
+    expect(edgePush(width - 10, width)).toBeGreaterThan(
+      edgePush(width - 30, width)
+    )
+    expect(edgePush(10, width)).toBeLessThan(edgePush(30, width))
+  })
+
+  test('a finger at or past an edge scrolls at full speed', () => {
+    expect(edgePush(0, width)).toBe(-1)
+    expect(edgePush(-20, width)).toBe(-1)
+    expect(edgePush(width, width)).toBe(1)
+    expect(edgePush(width + 20, width)).toBe(1)
+  })
+
+  test('the step follows the time since the last frame', () => {
+    expect(edgeScrollPx(width, width, 10)).toBeCloseTo(
+      EDGE_SCROLL_PX_PER_SECOND / 100
+    )
+    expect(edgeScrollPx(0, width, 10)).toBeCloseTo(
+      -EDGE_SCROLL_PX_PER_SECOND / 100
+    )
+    expect(edgeScrollPx(width, width, 20)).toBeCloseTo(
+      edgeScrollPx(width, width, 10) * 2
+    )
+    expect(edgeScrollPx(width, width, 0)).toBe(0)
+  })
+
+  test('a stalled frame does not make the timeline jump', () => {
+    expect(edgeScrollPx(width, width, 500)).toBe(edgeScrollPx(width, width, 32))
   })
 })

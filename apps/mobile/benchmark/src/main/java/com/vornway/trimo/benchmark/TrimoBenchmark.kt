@@ -64,7 +64,10 @@ class TrimoBenchmark {
     compilationMode = CompilationMode.Ignore(),
     startupMode = StartupMode.COLD,
     iterations = 8,
-    setupBlock = { pressHome() },
+    setupBlock = {
+      editor.showProjects()
+      pressHome()
+    },
   ) {
     startActivityAndWait()
     editor.awaitProjects()
@@ -79,7 +82,10 @@ class TrimoBenchmark {
       compilationMode = CompilationMode.Partial(BaselineProfileMode.Require),
       startupMode = StartupMode.COLD,
       iterations = 8,
-      setupBlock = { pressHome() },
+      setupBlock = {
+        editor.showProjects()
+        pressHome()
+      },
     ) {
       startActivityAndWait()
       editor.awaitProjects()
@@ -92,6 +98,7 @@ class TrimoBenchmark {
     SectionMetric("timeline", "previewReady"),
     iterations = 3,
     setup = {
+      editor.showProjects()
       killProcess()
       editor.launch()
       editor.awaitProjects()
@@ -145,6 +152,23 @@ class TrimoBenchmark {
       android.os.Trace.endSection()
     }
     SystemClock.sleep(1_500)
+  }
+
+  @Test fun t07b_timelinePinch() = measure(
+    TimelineFramesMetric(editor.refreshRate),
+    iterations = 3,
+    setup = {
+      editor.showProjects()
+      edit(Bench.SIMPLE)
+      editor.scrub(0.8f, 0.3f, 600, HOLD_MS)
+      editor.waitIdle(SETTLE_MS)
+    },
+  ) {
+    listOf(0.2f to 0.8f, 0.8f to 0.15f, 0.15f to 0.8f, 0.8f to 0.2f).forEach { (from, to) ->
+      editor.pinch(from, to, 1_500)
+      SystemClock.sleep(600)
+    }
+    editor.showProjects()
   }
 
   @Test fun t08_scrubSettle() = measure(
@@ -213,7 +237,6 @@ class TrimoBenchmark {
     setup = { edit(Bench.SIMPLE) },
   ) {
     editor.tap(EXPORT)
-    editor.tapText(EXPORT)
     Recorded["exportSaved"] = if (editor.awaitText(SAVED, EXPORT_MS)) 1.0 else 0.0
     editor.tapText(DONE)
   }

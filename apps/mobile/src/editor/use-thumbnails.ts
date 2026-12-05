@@ -9,7 +9,7 @@ import { useProxies } from './proxy-store'
 
 export type AssetThumbnails = { images: SkImage[]; stepUs: number }
 
-const THUMB_SIZE = 160
+export const THUMB_SIZE = 160
 const MAX_THUMBS = 60
 const FIRST_PASS_THUMBS = 8
 const DECODE_BATCH = 6
@@ -109,7 +109,10 @@ const thumbnailsAt = async (
   return { images, stepUs }
 }
 
-const decodeInBatches = async (uris: string[], done: SkImage[] = []) => {
+export const decodeInBatches = async (
+  uris: string[],
+  done: SkImage[] = []
+): Promise<SkImage[]> => {
   if (uris.length === 0) return done
   const batch = await Promise.all(
     uris
@@ -125,7 +128,7 @@ const decodeInBatches = async (uris: string[], done: SkImage[] = []) => {
   ])
 }
 
-const disposeLater = (sets: AssetThumbnails[]) => {
+export const disposeLater = (sets: AssetThumbnails[]) => {
   const images = sets.flatMap((set) => set.images)
   if (images.length === 0) return
   // On the UI thread, once the timeline has redrawn without them: a disposed image throws when drawn.

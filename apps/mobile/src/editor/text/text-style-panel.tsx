@@ -1,4 +1,9 @@
-import { setTextPlacementAt, styleText, type TextStyle } from '@trimo/core'
+import {
+  placeLinkedTexts,
+  styleLinkedTexts,
+  type TextOverlay,
+  type TextStyle,
+} from '@trimo/core'
 import * as Haptics from 'expo-haptics'
 import type { SymbolViewProps } from 'expo-symbols'
 import { Pressable, View } from 'react-native'
@@ -13,6 +18,7 @@ import {
 import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
+import { rememberCaptionPlacement } from '../captions/captions-store'
 import { useSelectedText, useTool } from '../tools/tool-context'
 import { swatches, TEXT_COLORS } from './text-colors'
 
@@ -53,13 +59,14 @@ const STROKE_WIDTH = 0.12
 
 export const useRestyleText = () => {
   const { edit, playheadUs } = useTool()
-  return (textId: string, style: TextStyle) => {
+  return (text: TextOverlay, style: TextStyle) => {
     const timeUs = playheadUs.get()
     edit((current) =>
       style.size === undefined
-        ? styleText(current, textId, style)
-        : setTextPlacementAt(current, textId, timeUs, { size: style.size })
+        ? styleLinkedTexts(current, text.id, style)
+        : placeLinkedTexts(current, text.id, timeUs, { size: style.size })
     )
+    if (style.size !== undefined) rememberCaptionPlacement(text)
   }
 }
 
@@ -73,7 +80,7 @@ export function TextStylePanel() {
     <View style={styles.panel}>
       <SwatchRow
         value={text.color}
-        onChange={(color) => restyle(text.id, { color })}
+        onChange={(color) => restyle(text, { color })}
       />
       <View style={styles.row}>
         {TEXT_COLORS.map((color) => (
@@ -85,7 +92,7 @@ export function TextStylePanel() {
             hitSlop={8}
             onPress={() => {
               void Haptics.selectionAsync()
-              restyle(text.id, { color: color.hex })
+              restyle(text, { color: color.hex })
             }}
             style={[
               styles.swatch,
@@ -102,7 +109,7 @@ export function TextStylePanel() {
           accessibilityLabel={strings.text.size}
           onValueChange={(key) => {
             const next = SIZES.find((candidate) => candidate.key === key)
-            if (next) restyle(text.id, { size: next.value })
+            if (next) restyle(text, { size: next.value })
           }}
         >
           {SIZES.map((option) => (
@@ -123,7 +130,7 @@ export function TextStylePanel() {
           accessibilityLabel={strings.textStyle.align}
           onValueChange={(key) => {
             const align = ALIGNS.find((option) => option.key === key)?.key
-            if (align) restyle(text.id, { align })
+            if (align) restyle(text, { align })
           }}
         >
           {ALIGNS.map((option) => (
@@ -142,14 +149,14 @@ export function TextStylePanel() {
           label={strings.text.background}
           symbol={BACKGROUND}
           checked={text.background}
-          onCheckedChange={(background) => restyle(text.id, { background })}
+          onCheckedChange={(background) => restyle(text, { background })}
         />
         <StyleToggle
           label={strings.textStyle.stroke}
           symbol={STROKE}
           checked={text.stroke !== null}
           onCheckedChange={(on) =>
-            restyle(text.id, {
+            restyle(text, {
               stroke: on
                 ? {
                     color: text.color === '#000000' ? '#ffffff' : '#000000',
@@ -163,7 +170,7 @@ export function TextStylePanel() {
           label={strings.textStyle.shadow}
           symbol={SHADOW}
           checked={text.shadow}
-          onCheckedChange={(shadow) => restyle(text.id, { shadow })}
+          onCheckedChange={(shadow) => restyle(text, { shadow })}
         />
       </View>
       {text.stroke ? (
@@ -171,7 +178,7 @@ export function TextStylePanel() {
           label={strings.textStyle.stroke}
           value={text.stroke.color}
           onChange={(color) =>
-            restyle(text.id, {
+            restyle(text, {
               stroke: { color, width: text.stroke?.width ?? STROKE_WIDTH },
             })
           }

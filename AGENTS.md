@@ -34,11 +34,12 @@ Trimo is a free, open-source video editor for iOS and Android. The one product r
 
 - A saved project carries `version`. Bumping `PROJECT_VERSION` requires a migration in `packages/core/src/project-file.ts` and a frozen fixture of the old version in its tests. Never edit a shipped migration.
 - A file from a newer version is reported to the user, never dropped or overwritten. Before migrating, the old file is kept as a backup.
+- Where the user was is not part of the project: the playhead, zoom, selection and open panel live in `<id>.session` and the undo steps in `<id>.history`, next to the project file (`src/editor/session/`). Both are disposable: a missing or damaged one opens the project at the start, with an empty history.
 
 ### Native engine
 
-- Changing the engine timeline shape means bumping `ENGINE_SCHEMA_VERSION` and updating `core`, Swift and Kotlin in the same PR.
-- Only platform codecs (AVFoundation, MediaCodec via Media3). No FFmpeg or bundled software encoders: see `docs/adr/0001-platform-codecs.md`.
+- Changing the engine timeline shape means bumping `ENGINE_SCHEMA_VERSION` and updating `core`, Swift, Kotlin and the web engine in the same PR.
+- Only platform codecs (AVFoundation, MediaCodec via Media3, WebCodecs on the web). No FFmpeg, ffmpeg.wasm or bundled software encoders: see `docs/adr/0001-platform-codecs.md` and `docs/adr/0007-web-engine.md`.
 
 ## Mobile views
 

@@ -74,3 +74,8 @@ export const createProject = async (
   await pickSeededMany(screen, items)
   await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 30_000 })
 }
+
+export const killAndRelaunch = async (app: App, device: Device) => {
+  adb(device, 'shell', 'am', 'force-stop', PACKAGE)
+  await app.open()
+}

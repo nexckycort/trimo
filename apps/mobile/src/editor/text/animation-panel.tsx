@@ -1,4 +1,5 @@
 import {
+  editLinkedTexts,
   MAX_TEXT_ANIMATION_US,
   MIN_TEXT_ANIMATION_US,
   setTextAnimation,
@@ -72,7 +73,11 @@ function AnimationControls({
 
   const choose = (kind: TextAnimationKind) => {
     void Haptics.selectionAsync()
-    edit((project) => setTextAnimation(project, text.id, phase, { kind }))
+    edit((project) =>
+      editLinkedTexts(project, text.id, (next, id) =>
+        setTextAnimation(next, id, phase, { kind })
+      )
+    )
   }
 
   return (
@@ -111,9 +116,11 @@ function AnimationControls({
             accessibilityValueText={formatSeconds(durationS)}
             onValueCommit={(value) =>
               edit((project) =>
-                setTextAnimation(project, text.id, phase, {
-                  durationUs: value * US_PER_SECOND,
-                })
+                editLinkedTexts(project, text.id, (next, id) =>
+                  setTextAnimation(next, id, phase, {
+                    durationUs: value * US_PER_SECOND,
+                  })
+                )
               )
             }
           />

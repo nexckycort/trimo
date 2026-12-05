@@ -77,7 +77,7 @@ export const useRangeDrag = (input: {
   const update = (translationX: number) => {
     'worklet'
     const current = drag.get()
-    if (!current.mode || !ranges) return
+    if (!current.mode || !ranges) return 0
     const range = ranges[current.mode]
     const targets = snapTargets.get()
     const rawUs = Math.round(pxToUs(translationX, pxPerSecond.get()))
@@ -97,9 +97,11 @@ export const useRangeDrag = (input: {
         : current.mode !== 'end' && targets.includes(startUs)
           ? startUs
           : current.baseEndUs + deltaUs
-    if (deltaUs === current.deltaUs && guideUs === current.guideUs) return
+    const limit = Math.sign(snappedUs - deltaUs)
+    if (deltaUs === current.deltaUs && guideUs === current.guideUs) return limit
     if (guideUs !== null && guideUs !== current.guideUs) scheduleOnRN(snapTick)
     drag.set({ ...current, deltaUs, guideUs })
+    return limit
   }
 
   const release = () => {

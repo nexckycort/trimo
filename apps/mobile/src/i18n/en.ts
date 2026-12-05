@@ -1,4 +1,5 @@
 import { enBrand } from './en-brand'
+import { enExport } from './en-export'
 import { enHome } from './en-home'
 
 export const en = {
@@ -237,6 +238,8 @@ export const en = {
     editLines: 'Edit captions',
     lineAt: (time: string) => `Caption at ${time}. Tap to go there.`,
     noLines: 'Generate captions to edit them here.',
+    linked: 'Linked',
+    unlinked: 'Unlinked',
     languages: {
       ca: 'Catalan',
       de: 'German',
@@ -530,43 +533,7 @@ export const en = {
     result: (before: string, after: string) => `${before} → ${after}`,
     failed: 'Couldn’t compress the video',
   },
-  export: {
-    title: 'Export',
-    audioOnly: 'Audio only',
-    audioOnlyHint: 'An M4A file, without video',
-    audioOnlyNoAudio: 'This project has no audio',
-    audioOnlyNeedsNormalSpeed:
-      'Not available while a clip has a changed speed or plays in reverse',
-    resolution: 'Resolution',
-    frameRate: 'Frame rate',
-    fps: (fps: number) => `${fps} fps`,
-    codec: 'Codec',
-    codecs: {
-      h264: 'H.264, most compatible',
-      hevc: 'HEVC, smaller files',
-    },
-    quality: 'Quality',
-    qualities: {
-      smaller: 'Smaller',
-      recommended: 'Recommended',
-      higher: 'Higher',
-    },
-    videoSummary: (size: string, estimate: string) =>
-      `${size} · about ${estimate}`,
-    audioSummary: (estimate: string) => `M4A · about ${estimate}`,
-    exporting: (percent: number) => `Exporting… ${percent}%`,
-    keepOpen: 'Keep Trimo open until the export finishes.',
-    saved: 'Saved to gallery',
-    share: 'Share',
-    shareTitle: 'Share video',
-    shareFailed: 'Could not share the video',
-    shareAudioTitle: 'Share audio',
-    savedToDownloads: 'Saved to Downloads',
-    audioReady: 'Your audio is ready',
-    done: 'Done',
-    failed: 'The export failed',
-    tryAgain: 'Try again',
-  },
+  ...enExport,
 }
 
 export type Strings = typeof en

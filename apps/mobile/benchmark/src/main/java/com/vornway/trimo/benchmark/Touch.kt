@@ -25,6 +25,42 @@ class Touch(private val automation: UiAutomation) {
     send(MotionEvent.ACTION_UP, downAt, SystemClock.uptimeMillis(), toX, y)
   }
 
+  fun pinch(centerX: Float, y: Float, fromSpan: Float, toSpan: Float, durationMs: Long) {
+    val downAt = SystemClock.uptimeMillis()
+    sendPair(MotionEvent.ACTION_DOWN, 1, downAt, downAt, centerX, y, fromSpan)
+    sendPair(MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), 2, downAt, downAt, centerX, y, fromSpan)
+    while (true) {
+      val elapsed = SystemClock.uptimeMillis() - downAt
+      if (elapsed >= durationMs) break
+      sendPair(MotionEvent.ACTION_MOVE, 2, downAt, downAt + elapsed, centerX, y, fromSpan + (toSpan - fromSpan) * elapsed / durationMs)
+      SystemClock.sleep(MOVE_INTERVAL_MS)
+    }
+    val upAt = SystemClock.uptimeMillis()
+    sendPair(MotionEvent.ACTION_MOVE, 2, downAt, upAt, centerX, y, toSpan)
+    sendPair(MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), 2, downAt, upAt, centerX, y, toSpan)
+    sendPair(MotionEvent.ACTION_UP, 1, downAt, upAt, centerX, y, toSpan)
+  }
+
+  private fun sendPair(action: Int, pointers: Int, downAt: Long, at: Long, centerX: Float, y: Float, span: Float) {
+    val properties = Array(pointers) { index ->
+      MotionEvent.PointerProperties().apply {
+        id = index
+        toolType = MotionEvent.TOOL_TYPE_FINGER
+      }
+    }
+    val coords = Array(pointers) { index ->
+      MotionEvent.PointerCoords().apply {
+        x = centerX + (if (index == 0) -span else span) / 2
+        this.y = y
+        pressure = 1f
+        size = 1f
+      }
+    }
+    val event = MotionEvent.obtain(downAt, at, action, pointers, properties, coords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0)
+    automation.injectInputEvent(event, action != MotionEvent.ACTION_MOVE)
+    event.recycle()
+  }
+
   private fun send(action: Int, downAt: Long, at: Long, x: Float, y: Float) {
     val event = MotionEvent.obtain(downAt, at, action, x, y, 0)
     event.source = InputDevice.SOURCE_TOUCHSCREEN
