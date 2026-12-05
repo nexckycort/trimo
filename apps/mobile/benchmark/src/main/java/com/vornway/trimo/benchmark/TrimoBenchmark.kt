@@ -57,7 +57,7 @@ class TrimoBenchmark {
 
   @Test fun t03_coldStart() = benchmark.measureRepeated(
     packageName = Bench.TARGET,
-    metrics = listOf(StartupTimingMetric()),
+    metrics = listOf(StartupTimingMetric(), FullyDrawnMetric()),
     compilationMode = CompilationMode.Ignore(),
     startupMode = StartupMode.COLD,
     iterations = 8,

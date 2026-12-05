@@ -6,7 +6,7 @@ import android.view.InputDevice
 import android.view.MotionEvent
 
 class Touch(private val automation: UiAutomation) {
-  fun drag(fromX: Float, toX: Float, y: Float, durationMs: Long, holdMs: Long = 0): Long {
+  fun drag(fromX: Float, toX: Float, y: Float, durationMs: Long, holdMs: Long = 0, onStopped: () -> Unit = {}) {
     val downAt = SystemClock.uptimeMillis()
     send(MotionEvent.ACTION_DOWN, downAt, downAt, fromX, y)
     while (true) {
@@ -16,13 +16,13 @@ class Touch(private val automation: UiAutomation) {
       SystemClock.sleep(MOVE_INTERVAL_MS)
     }
     send(MotionEvent.ACTION_MOVE, downAt, SystemClock.uptimeMillis(), toX, y)
+    onStopped()
     val heldUntil = SystemClock.uptimeMillis() + holdMs
     while (SystemClock.uptimeMillis() < heldUntil) {
       SystemClock.sleep(MOVE_INTERVAL_MS)
       send(MotionEvent.ACTION_MOVE, downAt, SystemClock.uptimeMillis(), toX, y)
     }
     send(MotionEvent.ACTION_UP, downAt, SystemClock.uptimeMillis(), toX, y)
-    return SystemClock.elapsedRealtimeNanos()
   }
 
   private fun send(action: Int, downAt: Long, at: Long, x: Float, y: Float) {

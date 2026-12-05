@@ -80,6 +80,23 @@ class ScrubSettleMetric : TraceMetric() {
   }
 }
 
+@OptIn(ExperimentalMetricApi::class)
+class FullyDrawnMetric : TraceMetric() {
+  override fun getMeasurements(captureInfo: CaptureInfo, traceSession: TraceProcessor.Session): List<Measurement> {
+    val launched = traceSession
+      .query(
+        "SELECT MIN(ts) AS at FROM slice WHERE name GLOB 'launchingActivity#*' " +
+          "OR name = 'launching: ${captureInfo.targetPackageName}'",
+      )
+      .firstOrNull()?.nullableLong("at")
+    val drawn = traceSession
+      .query("SELECT MIN(ts + dur) AS at FROM slice WHERE name GLOB 'reportFullyDrawn() for *'")
+      .firstOrNull()?.nullableLong("at")
+    val elapsedMs = if (launched == null || drawn == null) 0.0 else (drawn - launched) / 1e6
+    return listOf(Measurement("projectsListMs", elapsedMs))
+  }
+}
+
 object Recorded {
   private val values = HashMap<String, Double>()
 
