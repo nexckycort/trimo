@@ -18,6 +18,8 @@ export const usePlayback = (
   const playheadUs = useSharedValue(0)
   const playing = useSharedValue(false)
   const duration = useSharedValue(durationUs)
+  const shownUs = useSharedValue(-1)
+  const pausing = useSharedValue(false)
   const [isPlaying, setIsPlaying] = useState(false)
   const startingFromUs = useRef<number | null>(null)
 
@@ -62,17 +64,24 @@ export const usePlayback = (
   }
 
   const pause = async () => {
+    pausing.set(true)
     playing.set(false)
     setIsPlaying(false)
     cancelAnimation(playheadUs)
     await previewRef.current?.pause()
     const nativeUs = await previewRef.current?.getCurrentTime()
-    if (nativeUs !== undefined) playheadUs.set(nativeUs)
+    if (nativeUs !== undefined) {
+      shownUs.set(Math.round(nativeUs))
+      playheadUs.set(nativeUs)
+    }
+    pausing.set(false)
   }
 
   const playback = {
     playheadUs,
     playing,
+    shownUs,
+    pausing,
     play,
     pause,
     toggle: () => (playing.get() ? pause() : play()),
