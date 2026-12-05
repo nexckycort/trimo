@@ -23,6 +23,9 @@ export const es: Strings = {
     shareAnyway: 'Compartir',
     shareFailed: 'No se pudo compartir el proyecto',
     importFailed: 'No se pudo importar el proyecto',
+    shareError: 'Algo salió mal al preparar el proyecto. Inténtalo de nuevo.',
+    importUnreadable:
+      'Trimo no pudo leer este archivo. Comprueba que terminó de descargarse e inténtalo de nuevo.',
     noSpace:
       'No hay suficiente espacio libre. Libera espacio e inténtalo de nuevo.',
     notAProject: 'Este archivo no es un proyecto de Trimo.',

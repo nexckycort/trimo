@@ -22,6 +22,9 @@ export const en = {
     shareAnyway: 'Share',
     shareFailed: 'Could not share the project',
     importFailed: 'Could not import the project',
+    shareError: 'Something went wrong preparing the project. Try again.',
+    importUnreadable:
+      'Trimo could not read this file. Check that it finished downloading, then try again.',
     noSpace:
       'There is not enough free space. Free up some storage and try again.',
     notAProject: 'This file is not a Trimo project.',
