@@ -35,6 +35,7 @@ import { type LocaleOption, localeLabel } from './caption-locales'
 import {
   cancelCaptions,
   captionProgress,
+  chooseCaptions,
   downloadSpeechLocale,
   generateCaptions,
   loadSpeechLocales,
@@ -177,7 +178,7 @@ function LayoutPicker() {
       accessibilityLabel={strings.captions.layout}
       onValueChange={(value) => {
         const next = CAPTION_LAYOUT_IDS.find((id) => id === value)
-        if (next) useCaptions.setState({ layout: next })
+        if (next) chooseCaptions({ layout: next })
       }}
     >
       {CAPTION_LAYOUT_IDS.map((id) => (
@@ -200,7 +201,7 @@ function StylePicker() {
   const applied = useToolState((state) => captionStyleOf(state.project))
   const chosen = useCaptions((state) => state.style)
   const choose = (style: CaptionStyle) => {
-    useCaptions.setState({ style })
+    chooseCaptions({ style })
     edit((project) => restyleCaptions(project, style))
   }
   return (
