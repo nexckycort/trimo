@@ -5,6 +5,9 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "clean": "rm -rf node_modules",
+    "fmt:fix": "bun fmt",
+    "lint:fix": "bun lint --fix",
     "test": "bun test",
     "test:coverage": "bun test --coverage-reporter=text --coverage-reporter=lcov",
     "typecheck": "tsrs --noEmit"

@@ -51,6 +51,7 @@ jobs:
               { "name": "mobile", "dir": "apps/mobile", "filter": "@trimo/mobile", "paths": "apps/mobile|packages/core" },
               { "name": "core", "dir": "packages/core", "filter": "@trimo/core", "paths": "packages/core" },
               { "name": "web-audio", "dir": "packages/web-audio", "filter": "@trimo/web-audio", "paths": "packages/web-audio|packages/core" },
+              { "name": "web-engine", "dir": "packages/web-engine", "filter": "@trimo/web-engine", "paths": "packages/web-engine|packages/core" },
               { "name": "mobile-e2e", "dir": "apps/mobile-e2e", "filter": "@trimo/mobile-e2e", "paths": "apps/mobile-e2e", "test": false },
               { "name": "landing", "dir": "apps/landing", "filter": "@trimo/landing", "paths": "apps/landing", "build": true, "test": false }
             ]
