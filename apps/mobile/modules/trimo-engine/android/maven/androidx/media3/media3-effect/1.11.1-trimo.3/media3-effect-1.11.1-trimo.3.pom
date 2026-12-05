@@ -8,7 +8,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>androidx.media3</groupId>
   <artifactId>media3-effect</artifactId>
-  <version>1.11.1-trimo.2</version>
+  <version>1.11.1-trimo.3</version>
   <packaging>aar</packaging>
   <name>Media3 Effect module</name>
   <licenses>
