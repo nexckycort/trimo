@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react'
 import { useSharedValue } from 'react-native-reanimated'
 import { EXPORT_CANCELLED, TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
+import { holdBackgroundWork } from '@/lib/job-queue'
 import type { PickedVideo } from '@/lib/media-import'
 
 export const useCompressQueue = create<{ videos: PickedVideo[] }>()(() => ({
@@ -41,6 +42,7 @@ export const useCompress = () => {
     return () => {
       subscription.remove()
       void TrimoEngine.cancelExport()
+      holdBackgroundWork(false)
     }
   }, [progress])
 
@@ -69,12 +71,14 @@ export const useCompress = () => {
       if (!video) return done
       return compressFrom(index + 1, [...done, await compressOne(video, index)])
     }
+    holdBackgroundWork(true)
     setPhase(
       await compressFrom(0, []).then(
         (results): CompressPhase => ({ tag: 'Done', results }),
         failure
       )
     )
+    holdBackgroundWork(false)
   }
 
   return {
