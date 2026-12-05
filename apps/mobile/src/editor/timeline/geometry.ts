@@ -248,3 +248,26 @@ export const fitPxPerSecond = (width: number, durationUs: number) => {
     DEFAULT_PX_PER_SECOND
   )
 }
+
+export const EDGE_SCROLL_ZONE = 56
+export const EDGE_SCROLL_PX_PER_SECOND = 900
+const EDGE_SCROLL_MAX_FRAME_MS = 32
+
+export const edgePush = (x: number, width: number) => {
+  'worklet'
+  if (x < EDGE_SCROLL_ZONE)
+    return Math.max(-1, (x - EDGE_SCROLL_ZONE) / EDGE_SCROLL_ZONE)
+  if (x > width - EDGE_SCROLL_ZONE)
+    return Math.min(1, (x - width + EDGE_SCROLL_ZONE) / EDGE_SCROLL_ZONE)
+  return 0
+}
+
+export const edgeScrollPx = (x: number, width: number, elapsedMs: number) => {
+  'worklet'
+  return (
+    (edgePush(x, width) *
+      EDGE_SCROLL_PX_PER_SECOND *
+      Math.min(elapsedMs, EDGE_SCROLL_MAX_FRAME_MS)) /
+    1000
+  )
+}
