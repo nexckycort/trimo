@@ -11,7 +11,7 @@ import { Directory, File, Paths } from 'expo-file-system'
 import { deleteMediaFiles } from './media-cleanup'
 import { orphanedAssets } from './orphaned-assets'
 
-const projectsDir = () => {
+export const projectsDir = () => {
   const dir = new Directory(Paths.document, 'projects')
   if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
   return dir
@@ -25,6 +25,14 @@ const files = () =>
     .filter((entry): entry is File => entry instanceof File)
 
 export const projectExists = (id: string) => projectFile(id).exists
+
+const historyFile = (id: string) => new File(projectsDir(), `${id}.history`)
+
+export const readHistory = async (id: string) =>
+  historyFile(id).exists ? historyFile(id).text() : null
+
+export const writeHistory = (id: string, history: string) =>
+  historyFile(id).write(history)
 
 export const saveProject = async (project: Project) => {
   const temp = new File(projectsDir(), `${project.id}.json.tmp`)
@@ -45,15 +53,26 @@ export const loadProject = async (
       projectsDir(),
       `${id}.v${decoded.migratedFrom}.backup`
     ).write(json)
-  const project = pruneAssets(decoded.project)
-  if (project === decoded.project) return decoded
-  await saveProject(project)
-  void deleteOrphanedMedia(
-    id,
+  const pruned = pruneAssets(decoded.project)
+  if (pruned === decoded.project) return decoded
+  const undoable = await readHistory(id)
+  const orphaned = orphanedAssets(
     Object.values(decoded.project.assets).filter(
-      (asset) => !(asset.id in project.assets)
-    )
+      (asset) => !(asset.id in pruned.assets)
+    ),
+    undoable === null ? [] : [undoable]
   )
+  if (orphaned.length === 0) return decoded
+  const project = {
+    ...decoded.project,
+    assets: Object.fromEntries(
+      Object.entries(decoded.project.assets).filter(
+        ([assetId]) => !orphaned.some((asset) => asset.id === assetId)
+      )
+    ),
+  }
+  await saveProject(project)
+  void deleteOrphanedMedia(id, orphaned)
   return { ...decoded, project }
 }
 

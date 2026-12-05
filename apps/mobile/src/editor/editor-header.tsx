@@ -4,6 +4,7 @@ import { Button, ButtonIcon } from '@/components/ui/button'
 import { Spacing } from '@/constants/theme'
 import { ExportHeaderActions } from '@/export/export-header-actions'
 import { strings } from '@/i18n/strings'
+import { stopEditing } from '@/lib/session-storage'
 import { createStyles } from '@/theme/use-theme'
 import { useEditor } from './editor-store'
 
@@ -18,7 +19,10 @@ export function EditorHeader() {
         variant='ghost'
         size='icon'
         accessibilityLabel={strings.common.close}
-        onPress={() => back()}
+        onPress={() => {
+          stopEditing()
+          back()
+        }}
       >
         <ButtonIcon name={CLOSE} />
       </Button>

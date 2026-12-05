@@ -1,25 +1,17 @@
 import type { Project } from '@trimo/core'
+import { AppState } from 'react-native'
+import { createLatestWriter } from './latest-writer'
 import { saveProject } from './project-storage'
 
-const SAVE_DELAY_MS = 400
+// Android stops JS timers while the activity is paused, so a save scheduled in the background would never run.
+const writer = createLatestWriter(saveProject, (run) =>
+  AppState.currentState === 'active' ? setTimeout(run, 0) : run()
+)
 
-let pending: { project: Project; timer: ReturnType<typeof setTimeout> } | null =
-  null
-let saving = Promise.resolve()
+export const scheduleSave = (project: Project) => writer.schedule(project)
 
-export const scheduleSave = (project: Project) => {
-  if (pending) clearTimeout(pending.timer)
-  pending = {
-    project,
-    timer: setTimeout(() => void flushSave(), SAVE_DELAY_MS),
-  }
-}
+export const flushSave = () => writer.flush()
 
-export const flushSave = () => {
-  if (!pending) return saving
-  clearTimeout(pending.timer)
-  const project = pending.project
-  pending = null
-  saving = saving.then(() => saveProject(project)).catch(() => undefined)
-  return saving
-}
+AppState.addEventListener('change', (state) => {
+  if (state !== 'active') void flushSave()
+})
