@@ -7,6 +7,7 @@ import {
   type ExportVideoResult,
   TrimoEngine,
 } from 'trimo-engine'
+import { holdBackgroundWork } from '@/lib/job-queue'
 
 export type ExportPhase =
   | { tag: 'Idle' }
@@ -25,6 +26,7 @@ export const useExport = () => {
     return () => {
       subscription.remove()
       void TrimoEngine.cancelExport()
+      holdBackgroundWork(false)
     }
   }, [progress])
 
@@ -32,6 +34,7 @@ export const useExport = () => {
     progress.set(0)
     setPhase({ tag: 'Exporting' })
     const request = toExportRequest(project, settings)
+    holdBackgroundWork(true)
     setPhase(
       await TrimoEngine.exportVideo(
         JSON.stringify(request.timeline),
@@ -45,6 +48,7 @@ export const useExport = () => {
         (error: unknown): ExportPhase => failure(error)
       )
     )
+    holdBackgroundWork(false)
   }
 
   return {

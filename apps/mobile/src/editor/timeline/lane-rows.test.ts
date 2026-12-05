@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { DEFAULT_TRANSFORM, type Overlay } from '@trimo/core'
+import { type AudioClip, DEFAULT_TRANSFORM, type Overlay } from '@trimo/core'
 import {
+  AUDIO_HEIGHT,
   laneAt,
   OVERLAY_HEIGHT,
   OVERLAY_TOP,
@@ -8,6 +9,8 @@ import {
   TRACK_TOP,
 } from './geometry'
 import {
+  audioRows,
+  MAX_AUDIO_ROWS,
   MAX_OVERLAY_ROWS,
   MAX_TEXT_ROWS,
   overlayRows,
@@ -34,8 +37,22 @@ const overlay = (startS: number, endS: number): Overlay => ({
   volume: 1,
 })
 
-const layoutOf = (overlays: Overlay[], texts: ReturnType<typeof span>[]) =>
-  timelineLayout({ overlays, texts })
+const audio = (startS: number, endS: number): AudioClip => ({
+  id: `a${startS}-${endS}`,
+  assetId: 'a',
+  startUs: startS * 1_000_000,
+  inUs: 0,
+  outUs: (endS - startS) * 1_000_000,
+  volume: 1,
+  fadeInUs: 0,
+  fadeOutUs: 0,
+})
+
+const layoutOf = (
+  overlays: Overlay[],
+  texts: ReturnType<typeof span>[],
+  audioClips: AudioClip[] = []
+) => timelineLayout({ overlays, texts, audioClips })
 
 describe('textRows', () => {
   test('keeps texts that follow each other on one row', () => {
@@ -94,6 +111,21 @@ describe('row geometry', () => {
   })
 })
 
+describe('audioRows', () => {
+  test('clips that follow each other share the first row', () => {
+    expect(audioRows([span(0, 5), span(5, 9)])).toEqual([0, 0])
+  })
+
+  test('a voice-over recorded over extracted audio gets its own row', () => {
+    expect(audioRows([span(0, 5), span(0, 13)])).toEqual([0, 1])
+  })
+
+  test('never uses more rows than the lane allows', () => {
+    const rows = audioRows([span(0, 9), span(0, 8), span(0, 7), span(0, 6)])
+    expect(rowCount(rows)).toBe(MAX_AUDIO_ROWS)
+  })
+})
+
 describe('timelineLayout', () => {
   const single = layoutOf([overlay(0, 2)], [span(0, 2)])
 
@@ -122,5 +154,28 @@ describe('timelineLayout', () => {
     expect(laneAt(rowTop(stacked.textTop, TEXT_HEIGHT, 1), stacked)).toBe(
       'text'
     )
+  })
+
+  test('overlapping audio clips push the filter and text lanes down', () => {
+    const stacked = layoutOf(
+      [overlay(0, 2)],
+      [span(0, 2)],
+      [audio(0, 5), audio(0, 13)]
+    )
+    const rowStep = rowTop(0, AUDIO_HEIGHT, 1)
+    expect(stacked.audioRows).toEqual([0, 1])
+    expect(stacked.audioTop).toBe(single.audioTop)
+    expect(stacked.filterTop - single.filterTop).toBe(rowStep)
+    expect(stacked.height - single.height).toBe(rowStep)
+    expect(laneAt(rowTop(stacked.audioTop, AUDIO_HEIGHT, 1), stacked)).toBe(
+      'audio'
+    )
+    expect(
+      rowAt(
+        rowTop(stacked.audioTop, AUDIO_HEIGHT, 1),
+        stacked.audioTop,
+        AUDIO_HEIGHT
+      )
+    ).toBe(1)
   })
 })

@@ -75,6 +75,7 @@ export type TimelineFrame = {
   selectedOverlayIndex: number
   overlayDrag: RangeDrag
   audioClips: readonly AudioClip[]
+  audioRows: readonly number[]
   selectedAudioIndex: number
   audioDrag: SpanDrag
   texts: readonly TextOverlay[]
@@ -444,12 +445,17 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
   frame.audioClips.forEach((clip, index) => {
     const left = originX + usToPx(spanStartUs(clip, frame.audioDrag), scale)
     const right = originX + usToPx(spanEndUs(clip, frame.audioDrag), scale)
+    const top = rowTop(
+      frame.layout.audioTop,
+      AUDIO_HEIGHT,
+      frame.audioRows[index] ?? 0
+    )
     drawLaneItem(
       canvas,
       frame,
       left,
       right,
-      frame.layout.audioTop,
+      top,
       AUDIO_HEIGHT,
       frame.paints.audio,
       index === frame.selectedAudioIndex
@@ -459,7 +465,7 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
         canvas,
         left,
         right,
-        frame.layout.audioTop,
+        top,
         AUDIO_HEIGHT,
         clip,
         scale,

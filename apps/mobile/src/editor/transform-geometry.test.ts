@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  cornerBox,
   cornerDragged,
+  cornerNudge,
   grabsCorner,
   offsetFromCenter,
+  reachableCorner,
   samePlacement,
 } from './transform-geometry'
 
@@ -10,28 +13,83 @@ const frame = { width: 400, height: 225 }
 const logo = { x: 0.5, y: 0.5, scale: 0.12, rotation: 0 }
 const logoBase = { width: 400, height: 160 }
 const large = { x: 0.5, y: 0.5, scale: 0.6, rotation: 0 }
+const roomy = { frame, inset: { x: 1000, y: 1000 } }
+const tight = { frame, inset: { x: 0, y: 40 } }
 
 describe('grabsCorner', () => {
   test('moves a small box when the touch starts on its center', () => {
     const offset = offsetFromCenter(203, 110, logo, frame)
 
-    expect(grabsCorner(offset, logo, logoBase)).toBe(false)
+    expect(grabsCorner(offset, cornerBox(logo, logoBase, frame), roomy)).toBe(
+      false
+    )
   })
 
   test('resizes a small box from its corner handle', () => {
-    expect(grabsCorner({ x: 30, y: 14 }, logo, logoBase)).toBe(true)
+    expect(
+      grabsCorner({ x: 30, y: 14 }, cornerBox(logo, logoBase, frame), roomy)
+    ).toBe(true)
   })
 
   test('resizes a large box from its corner and moves it from inside', () => {
-    expect(grabsCorner({ x: 115, y: 45 }, large, logoBase)).toBe(true)
-    expect(grabsCorner({ x: 60, y: 20 }, large, logoBase)).toBe(false)
+    expect(
+      grabsCorner({ x: 115, y: 45 }, cornerBox(large, logoBase, frame), roomy)
+    ).toBe(true)
+    expect(
+      grabsCorner({ x: 60, y: 20 }, cornerBox(large, logoBase, frame), roomy)
+    ).toBe(false)
   })
 
   test('follows the corner of a rotated box', () => {
     const rotated = { ...large, rotation: 90 }
 
-    expect(grabsCorner({ x: -48, y: 120 }, rotated, logoBase)).toBe(true)
-    expect(grabsCorner({ x: 120, y: 48 }, rotated, logoBase)).toBe(false)
+    expect(
+      grabsCorner(
+        { x: -48, y: 120 },
+        cornerBox(rotated, logoBase, frame),
+        roomy
+      )
+    ).toBe(true)
+    expect(
+      grabsCorner({ x: 120, y: 48 }, cornerBox(rotated, logoBase, frame), roomy)
+    ).toBe(false)
+  })
+})
+
+describe('reachableCorner', () => {
+  const huge = { x: 0.5, y: 0.5, scale: 3, rotation: 0 }
+
+  test('leaves a corner that is inside the stage where it is', () => {
+    expect(
+      reachableCorner(cornerBox(large, logoBase, frame), 1, 1, tight)
+    ).toEqual({ x: 120, y: 48 })
+  })
+
+  test('pulls a corner that falls outside back to the edge of the stage', () => {
+    const corner = reachableCorner(
+      cornerBox(huge, logoBase, frame),
+      1,
+      1,
+      tight
+    )
+
+    expect(corner).toEqual({ x: 200 - 13, y: 112.5 + 40 - 13 })
+  })
+
+  test('the resize touch is taken where the handle was pulled to', () => {
+    const box = cornerBox(huge, logoBase, frame)
+
+    expect(grabsCorner({ x: 185, y: 138 }, box, tight)).toBe(true)
+    expect(grabsCorner({ x: 600, y: 240 }, box, tight)).toBe(false)
+  })
+
+  test('the handle moves by the same distance inside a scaled, turned box', () => {
+    const turnedBox = cornerBox({ ...huge, rotation: 90 }, logoBase, frame)
+    const nudge = cornerNudge(turnedBox, 1, 1, tight, 2)
+    const reach = reachableCorner(turnedBox, 1, 1, tight)
+
+    expect(nudge.x * 2).toBeCloseTo(reach.y - 600)
+    expect(nudge.y * 2).toBeCloseTo(-(reach.x + 240))
   })
 })
 

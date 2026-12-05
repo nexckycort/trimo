@@ -18,10 +18,13 @@ import Animated, {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { media } from '@/constants/theme'
+import { stageInset } from './preview-stage'
 import { clamp } from './timeline/geometry'
 import {
   CORNER,
+  cornerBox,
   cornerDragged,
+  cornerNudge,
   grabsCorner,
   offsetFromCenter,
   type Placement,
@@ -32,7 +35,8 @@ import { draggedCenter, usePreviewFrame } from './use-preview-frame'
 type Size = { width: number; height: number }
 
 type BoxContext = {
-  corner: AnimatedStyle<ViewStyle>
+  topLeft: AnimatedStyle<ViewStyle>
+  bottomRight: AnimatedStyle<ViewStyle>
   playheadUs: SharedValue<number>
   holding: SharedValue<boolean>
   activeGestures: SharedValue<number>
@@ -120,7 +124,12 @@ export function TransformBox({
       const size = frameSize.get()
       const offset = offsetFromCenter(event.x, event.y, placement, size)
       cornerStart.set(
-        grabsCorner(offset, placement, baseSize(size)) ? offset : null
+        grabsCorner(offset, cornerBox(placement, baseSize(size), size), {
+          frame: size,
+          inset: stageInset.get(),
+        })
+          ? offset
+          : null
       )
     },
     onActivate: () => {
@@ -213,9 +222,36 @@ export function TransformBox({
     }
   })
 
-  const corner = useAnimatedStyle(() => ({
-    transform: [{ scale: committedScale / drawn.get().scale }],
-  }))
+  const cornerStyle = (
+    placement: Placement,
+    size: Size,
+    inset: { x: number; y: number },
+    signX: number,
+    signY: number
+  ) => {
+    'worklet'
+    const boxScale = placement.scale / committedScale
+    const nudge = cornerNudge(
+      cornerBox(placement, baseSize(size), size),
+      signX,
+      signY,
+      { frame: size, inset },
+      boxScale
+    )
+    return {
+      transform: [
+        { translateX: nudge.x },
+        { translateY: nudge.y },
+        { scale: 1 / Math.max(0.01, boxScale) },
+      ],
+    }
+  }
+  const topLeft = useAnimatedStyle(() =>
+    cornerStyle(drawn.get(), frameSize.get(), stageInset.get(), -1, -1)
+  )
+  const bottomRight = useAnimatedStyle(() =>
+    cornerStyle(drawn.get(), frameSize.get(), stageInset.get(), 1, 1)
+  )
 
   return (
     <GestureDetector gesture={gesture}>
@@ -227,7 +263,8 @@ export function TransformBox({
         >
           <TransformBoxContext
             value={{
-              corner,
+              topLeft,
+              bottomRight,
               playheadUs,
               holding,
               activeGestures,
@@ -256,7 +293,7 @@ export function TransformBoxOutline() {
       <View pointerEvents='none' style={styles.border} />
       <Animated.View
         pointerEvents='none'
-        style={[styles.corner, styles.bottomRight, box.corner]}
+        style={[styles.corner, styles.bottomRight, box.bottomRight]}
       >
         <SymbolView
           name={{
@@ -275,7 +312,7 @@ export function TransformBoxOutline() {
 export function TransformBoxCorner({ children }: { children: ReactNode }) {
   const box = useTransformBox()
   return (
-    <Animated.View style={[styles.corner, styles.topLeft, box.corner]}>
+    <Animated.View style={[styles.corner, styles.topLeft, box.topLeft]}>
       {children}
     </Animated.View>
   )

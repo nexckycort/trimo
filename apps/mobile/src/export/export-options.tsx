@@ -1,4 +1,8 @@
-import { estimateExportBytes, EXPORT_QUALITIES } from '@trimo/core'
+import {
+  estimateExportBytes,
+  EXPORT_QUALITIES,
+  projectHasAudio,
+} from '@trimo/core'
 import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import { Label } from '@/components/ui/label'
@@ -23,7 +27,13 @@ export function AudioOnlyOption() {
     <View style={styles.switchRow}>
       <View style={styles.switchText}>
         <Text style={styles.switchLabel}>{strings.export.audioOnly}</Text>
-        <Text style={styles.meta}>{strings.export.audioOnlyHint}</Text>
+        <Text style={styles.meta}>
+          {meta.canExportAudio
+            ? strings.export.audioOnlyHint
+            : projectHasAudio(state.project)
+              ? strings.export.audioOnlyNeedsNormalSpeed
+              : strings.export.audioOnlyNoAudio}
+        </Text>
       </View>
       <Switch
         checked={state.settings.audioOnly}

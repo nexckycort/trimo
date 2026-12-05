@@ -9,6 +9,12 @@ set -euo pipefail
 
 hooks_dir=$(dirname "${BASH_SOURCE[0]}")
 
+# In a linked worktree git runs hooks with GIT_DIR set. Without GIT_WORK_TREE,
+# every git call made from a subfolder then takes that subfolder for the
+# repository root, and `bun lint --staged` looks its files up under it.
+GIT_WORK_TREE=$(git rev-parse --show-toplevel)
+export GIT_WORK_TREE
+
 "$hooks_dir/check-staged-size"
 "$hooks_dir/lint-format-staged"
 "$hooks_dir/typecheck-staged"

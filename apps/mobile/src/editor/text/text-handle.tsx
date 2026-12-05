@@ -36,11 +36,12 @@ import { textPlacementAt } from '../timeline/keyframes'
 import { textAnimationAt } from '../timeline/text-animation'
 import { draggedCenter, usePreviewFrame } from '../use-preview-frame'
 import { type Guides, NO_GUIDES, SAFE_AREA, SNAP_PX } from './guides'
-import { TextCorners } from './text-corners'
+import { TextCorners, useTextCornerStyles } from './text-corners'
 import { TextGuides } from './text-guides'
 import { maxTextSize, useTextImage } from './use-text-image'
 
 const SQUARE_SNAP_DEGREES = 4
+const OUT_OF_RANGE_OPACITY = 0.4
 
 const squaredAngle = (degrees: number) => {
   'worklet'
@@ -364,13 +365,13 @@ function DraggableText({
     }
   })
 
-  const shown = useAnimatedStyle(() => ({
-    opacity: drawn.get().visible ? (drawn.get().motion?.opacity ?? 1) : 0,
-  }))
+  const shown = useAnimatedStyle(() => {
+    const now = drawn.get()
+    if (now.visible) return { opacity: now.motion?.opacity ?? 1 }
+    return { opacity: selected ? OUT_OF_RANGE_OPACITY : 0 }
+  })
 
-  const counterScale = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 / Math.max(0.01, drawn.get().scale) }],
-  }))
+  const corners = useTextCornerStyles(drawn, boxSize, frameSize)
 
   if (frame.height === 0 || !image)
     return <View ref={ref} style={styles.frame} onLayout={onLayout} />
@@ -414,7 +415,7 @@ function DraggableText({
           />
           {selected ? (
             <TextCorners
-              counterScale={counterScale}
+              corners={corners}
               resize={resize}
               onDelete={onDelete}
               onEdit={onEdit}

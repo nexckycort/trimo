@@ -37,6 +37,7 @@ Budgets are measured on physical phones with the Macrobenchmark suite in `apps/m
 scripts/bench/testlab.sh                                   # build both APKs, run on Test Lab, download and summarize
 TRIMO_PERF_DEVICES="a06:35" scripts/bench/testlab.sh       # one phone (model:API level)
 TRIMO_PERF_APKS=<dir> scripts/bench/testlab.sh             # APKs already built, e.g. from CI
+TRIMO_PERF_TESTS="class com.vornway.trimo.benchmark.TrimoBenchmark#t03_coldStart" scripts/bench/testlab.sh
 ```
 
 - The phones come from [Firebase Test Lab](https://firebase.google.com/docs/test-lab) (project `trimo-perf`): by default the Galaxy A06 and the realme C53 as low devices and the Galaxy A35 as mid. `gcloud firebase test android models list --filter=form=PHYSICAL` lists the rest. The free plan allows a handful of physical-device runs a day, so a run covers every scenario at once.
@@ -51,10 +52,10 @@ The suite opens two projects that `scripts/bench/make-project.ts` generates and 
 | Scenario | Metric | Budget it answers |
 | --- | --- | --- |
 | `t01_importProject` | `importMaxMs`, `proxy*` (one section per proxy), `backgroundWorkMs` until the app is idle | Proxy generation |
-| `t03_coldStart` | `timeToFullDisplayMs` (the projects list has rendered) | Cold start to the projects list |
+| `t03_coldStart` | `projectsListMs` (launch to the projects list rendered); `timeToInitialDisplayMs` is the first frame | Cold start to the projects list |
 | `t04_openProjectAfterLaunch`, `t05_openProjectWarm` | `openProjectMaxMs` (tap to the editor mounted), `previewReadyMaxMs` (first preview frame) | Open a project |
 | `t06_timelineDrag`, `t07_timelineFling` | `timelineDroppedFrames`, `timelineFps`, `timelineFrameP99Ms`; `pssMb` | Timeline scroll and fling; memory |
-| `t08_scrubSettle` | `scrubSettleMs` (finger up to the last seek's frame), `scrubSeekAvgMs` | Scrubbing |
+| `t08_scrubSettle` | `scrubSettleMs` (the finger stopping to the last seek's frame), `scrubSeekAvgMs` | Scrubbing |
 | `t09_playAfterTap` | `playTapMaxMs` + `playStartMaxMs` (tap to the player playing) | Play after tap |
 | `t10_splitDeleteUndo` | `editMaxMs` (store change to the timeline's commit), `previewApplyMaxMs` | Split, delete, undo |
 | `t11_layeredScrub` | The drag and settle metrics on the layered project | Scrubbing with layers |

@@ -17,6 +17,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.MultipleInputVideoGraph
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
+import androidx.media3.transformer.PreviewPlayers
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
@@ -72,6 +73,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private var appliedRevision = 0
   private var traceStartMs = 0L
   private var awaitingSurface = false
+  private var awaitingFirstFrame = false
 
   private val tick = object : Runnable {
     override fun run() {
@@ -124,6 +126,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     override fun onRenderedFirstFrame() {
       trace("frame")
       // Not on READY: seeking while the previous frame is still in flight can hang Media3's flush.
+      awaitingFirstFrame = false
       if (seekInFlight) onSeekSettled()
       markApplied()
     }
@@ -250,6 +253,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     live = null
     building = false
     hasComposition = false
+    awaitingFirstFrame = false
     seekInFlight = false
     redrawPending = false
     replayPending = false
@@ -333,7 +337,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private fun ensurePlayer(layered: Boolean): CompositionPlayer {
     player?.let { return it }
-    val builder = CompositionPlayer.Builder(context).experimentalSetEnableReplayableCache(true)
+    val builder = PreviewPlayers.builder(context).experimentalSetEnableReplayableCache(true)
     if (layered) builder.setVideoGraphFactory(MultipleInputVideoGraph.Factory())
     layeredPlayer = layered
     return builder.build().also {
@@ -391,6 +395,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
         it.pause()
         lastPositionMs = 0L
       }
+      awaitingFirstFrame = false
       markApplied()
       return
     }
@@ -409,6 +414,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     seekShowsEdit = false
     redrawStep.reset()
     handler.removeCallbacks(seekTimeout)
+    awaitingFirstFrame = true
     p.setComposition(composition, startMs)
     trace("composition set")
     if (p.playbackState == Player.STATE_IDLE) p.prepare()
@@ -480,6 +486,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private fun markApplied() {
     if (building || timelineDirty || seekInFlight || redrawPending || replayPending) return
+    if (awaitingFirstFrame) return
     if (pendingSeekMs != C.TIME_UNSET) return
     EngineTrace.end("timeline")
     if (appliedRevision == timelineRevision) return
@@ -495,6 +502,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   private fun reportError(error: Exception) {
+    awaitingFirstFrame = false
     onError(mapOf("message" to (error.message ?: error.toString()), "uris" to emptyList<String>()))
   }
 
