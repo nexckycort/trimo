@@ -2,6 +2,7 @@ import { type RefObject, useEffect, useState } from 'react'
 import {
   cancelAnimation,
   Easing,
+  ReduceMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
@@ -41,6 +42,7 @@ export const usePlayback = (
       withTiming(toUs, {
         duration: Math.max(0, (toUs - fromUs) / 1000),
         easing: Easing.linear,
+        reduceMotion: ReduceMotion.Never,
       })
     )
   }
