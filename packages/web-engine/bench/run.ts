@@ -3,6 +3,8 @@ import { chromium } from 'playwright'
 import { build, createServer, preview } from 'vite'
 
 const exportOnly = process.argv.includes('--export')
+const flag = (name: string) =>
+  process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1]
 const config = {
   configFile: `${import.meta.dir}/vite.config.ts`,
   server: { port: 0 },
@@ -25,6 +27,7 @@ try {
         ? ['--use-gl=angle', '--use-angle=gl']
         : ['--use-angle=vulkan']),
       '--enable-blink-features=ForceEagerMeasureMemory',
+      '--autoplay-policy=no-user-gesture-required',
     ],
   })
   try {
@@ -36,27 +39,38 @@ try {
         console.error(message.text())
     })
     page.on('pageerror', (error) => console.error(error.message))
+    const session = await browser.newBrowserCDPSession()
+    const readPss = async () => {
+      if (process.platform !== 'linux') return null
+      const processes = await session.send('SystemInfo.getProcessInfo')
+      const kb = await Promise.all(
+        processes.processInfo.map(async ({ id }) => {
+          const rollup = await readFile(
+            `/proc/${id}/smaps_rollup`,
+            'utf8'
+          ).catch(() => '')
+          return Number(/^Pss:\s+(\d+) kB$/m.exec(rollup)?.[1] ?? 0)
+        })
+      )
+      return kb.reduce((sum, value) => sum + value, 0) || null
+    }
+    await page.exposeFunction('sampleBrowserMemory', async () => {
+      const pss = await readPss()
+      return pss && pss * 1024
+    })
+    if (process.argv.includes('--gpu-crash'))
+      await page.exposeFunction('crashGpu', async () => {
+        const crasher = await browser.newPage()
+        await crasher.goto('chrome://gpucrash').catch(() => undefined)
+        await crasher.close()
+        await page.bringToFront()
+      })
     await page.goto(server.resolvedUrls!.local[0]!)
     await page.waitForFunction(() => typeof window.runBenchmark === 'function')
     await runPage()
 
     async function runPage() {
       if (exportOnly) {
-        const session = await browser.newBrowserCDPSession()
-        const readPss = async () => {
-          if (process.platform !== 'linux') return null
-          const processes = await session.send('SystemInfo.getProcessInfo')
-          const kb = await Promise.all(
-            processes.processInfo.map(async ({ id }) => {
-              const rollup = await readFile(
-                `/proc/${id}/smaps_rollup`,
-                'utf8'
-              ).catch(() => '')
-              return Number(/^Pss:\s+(\d+) kB$/m.exec(rollup)?.[1] ?? 0)
-            })
-          )
-          return kb.reduce((sum, value) => sum + value, 0) || null
-        }
         const baselinePssKiB = await readPss()
         let peakPssKiB = baselinePssKiB
         const sample = setInterval(() => {
@@ -87,13 +101,21 @@ try {
         return
       }
       const results = await page.evaluate(
-        (references) => window.runBenchmark(references),
-        process.argv.includes('--reference-proxies')
+        (options) => window.runBenchmark(options),
+        {
+          referenceProxies: process.argv.includes('--reference-proxies'),
+          only: flag('only'),
+        }
       )
       console.log(
         JSON.stringify({ chromium: browser.version(), ...results }, null, 2)
       )
-      if (Object.values(results.cases).some((result) => 'error' in result))
+      if (
+        Object.values(results.cases).some(
+          (result) =>
+            typeof result === 'object' && !!result && 'error' in result
+        )
+      )
         process.exitCode = 1
     }
   } finally {
