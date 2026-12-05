@@ -33,6 +33,7 @@ export type Lane = 'track' | 'overlay' | 'audio' | 'filter' | 'text'
 export type TimelineLayout = {
   overlayRows: readonly number[]
   textRows: readonly number[]
+  audioRows: readonly number[]
   audioTop: number
   filterTop: number
   textTop: number
