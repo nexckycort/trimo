@@ -6,6 +6,7 @@ import {
   type WordRange,
   wordRanges,
 } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { FlatList, Pressable, ScrollView, Text, View } from 'react-native'
@@ -15,7 +16,6 @@ import {
   ToggleGroupItem,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { FilterOption } from '../filters/filter-option'

@@ -7,6 +7,8 @@ Trimo is a free, open-source video editor for iOS and Android. The one product r
 | Path | What it is |
 | --- | --- |
 | `packages/core` | Pure TypeScript: the project model, editing operations, undo/redo, project-file versioning and the engine timeline. No React, React Native or Expo imports. |
+| `packages/theme` | Pure TypeScript: the `light`, `dark` and `media` palettes and spacing, the only place colors are defined. |
+| `packages/i18n` | Pure TypeScript: the `es` and `en` dictionaries and the language list. |
 | `apps/mobile` | The Expo app: screens, editor store, the Skia timeline. |
 | `apps/mobile-e2e` | End-to-end flows that drive the release build on an emulator. |
 | `apps/mobile/modules/trimo-engine` | Local Expo module: the native media engine. Swift + AVFoundation on iOS, Kotlin + Media3 on Android. |
@@ -45,7 +47,7 @@ Trimo is a free, open-source video editor for iOS and Android. The one product r
 
 A mobile view isn't done until it has been reviewed against [`vercel-composition-patterns`](.agents/skills/vercel-composition-patterns/SKILL.md) and [`vercel-react-native-skills`](.agents/skills/vercel-react-native-skills/SKILL.md), and every violation found has been fixed. In the final report, say what the review found and what was fixed.
 
-Colors come only from `apps/mobile/src/constants/theme.ts`: read them with `useColors()` or `createStyles((colors) => …)`, never as literals ([ADR 6](docs/adr/0006-themes.md)).
+Colors come only from `@trimo/theme` (`packages/theme`): read them with `useColors()` or `createStyles((colors) => …)`, never as literals ([ADR 6](docs/adr/0006-themes.md)).
 
 Icons are native symbols from `expo-symbols` (`SymbolView`): SF Symbols on iOS, Material Symbols on Android.
 

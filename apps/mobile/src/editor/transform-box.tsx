@@ -1,3 +1,4 @@
+import { media } from '@trimo/theme'
 import { SymbolView } from 'expo-symbols'
 import { createContext, type ReactNode, use, useEffect } from 'react'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
@@ -17,7 +18,6 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
-import { media } from '@/constants/theme'
 import { stageInset } from './preview-stage'
 import { clamp } from './timeline/geometry'
 import {

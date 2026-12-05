@@ -1,6 +1,6 @@
+import { Spacing } from '@trimo/theme'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { Pressable, Text, type ViewStyle } from 'react-native'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 

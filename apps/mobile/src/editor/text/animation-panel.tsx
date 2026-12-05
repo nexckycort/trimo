@@ -9,6 +9,7 @@ import {
   type TextOverlay,
   US_PER_SECOND,
 } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { useEffect, useRef } from 'react'
@@ -23,7 +24,6 @@ import {
   TabsTrigger,
   TabsTriggerText,
 } from '@/components/ui/tabs'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useColors } from '@/theme/use-theme'
 import { FilterOption } from '../filters/filter-option'

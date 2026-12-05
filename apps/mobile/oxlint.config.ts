@@ -35,7 +35,6 @@ export default {
     {
       files: [
         '**/app.config.ts',
-        '**/src/constants/theme.ts',
         '**/*.test.ts',
         '**/src/brand/add-color-dialog.tsx',
         '**/src/brand/brand-sections.ts',

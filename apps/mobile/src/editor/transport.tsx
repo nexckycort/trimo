@@ -1,6 +1,6 @@
+import { Spacing } from '@trimo/theme'
 import { StyleSheet, View } from 'react-native'
 import { Button, ButtonIcon } from '@/components/ui/button'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { canRedo, canUndo, useEditor } from './editor-store'
 import { KeyframeButton } from './keyframe-button'

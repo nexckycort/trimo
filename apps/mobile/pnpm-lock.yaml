@@ -35,6 +35,12 @@ importers:
       '@trimo/core':
         specifier: workspace:*
         version: file:../../packages/core(effect@4.1.7)
+      '@trimo/i18n':
+        specifier: workspace:*
+        version: file:../../packages/i18n
+      '@trimo/theme':
+        specifier: workspace:*
+        version: file:../../packages/theme
       effect:
         specifier: 'catalog:'
         version: 4.1.7
@@ -127,6 +133,10 @@ importers:
         version: 5.1.0(@types/react@19.3.3)(react@19.3.0)
     dependenciesMeta:
       '@trimo/core':
+        injected: true
+      '@trimo/i18n':
+        injected: true
+      '@trimo/theme':
         injected: true
     devDependencies:
       '@types/bun':
@@ -1627,6 +1637,12 @@ packages:
     resolution: {directory: ../../packages/core, type: directory}
     peerDependencies:
       effect: 'catalog:'
+
+  '@trimo/i18n@file:../../packages/i18n':
+    resolution: {directory: ../../packages/i18n, type: directory}
+
+  '@trimo/theme@file:../../packages/theme':
+    resolution: {directory: ../../packages/theme, type: directory}
 
   '@tsrs/darwin-arm64@7.1.0-beta.tsrs5':
     resolution: {integrity: sha512-wRLJq3IDZjdLrh+lsipipCfYPpFjNW/0zjeM9azNLjA33OWjOIxT2THiKExf7bjkbr6SGCrrjDR+ZZyXYz4Rjg==}
@@ -5634,6 +5650,10 @@ snapshots:
   '@trimo/core@file:../../packages/core(effect@4.1.7)':
     dependencies:
       effect: 4.1.7
+
+  '@trimo/i18n@file:../../packages/i18n': {}
+
+  '@trimo/theme@file:../../packages/theme': {}
 
   '@tsrs/darwin-arm64@7.1.0-beta.tsrs5':
     optional: true

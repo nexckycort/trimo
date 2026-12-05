@@ -1,4 +1,4 @@
-import type { Strings } from '@/i18n/en'
+import type { Strings } from '@trimo/i18n'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE

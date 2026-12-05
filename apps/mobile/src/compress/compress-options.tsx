@@ -6,6 +6,7 @@ import {
   type CompressTarget,
   MIN_TARGET_MEGABYTES,
 } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
@@ -17,7 +18,6 @@ import {
   ToggleGroupItem,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import type { PickedVideo } from '@/lib/media-import'
 import { createStyles } from '@/theme/use-theme'

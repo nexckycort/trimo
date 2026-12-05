@@ -1,4 +1,5 @@
 import { MAX_SPEED, MIN_SPEED, setClipSpeed, SPEED_PRESETS } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
@@ -8,7 +9,6 @@ import {
   ToggleGroupItem,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useSelectedClip, useTool } from '../tools/tool-context'
 import {

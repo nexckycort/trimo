@@ -1,4 +1,5 @@
 import { type Crop, NO_CROP, setClipCrop } from '@trimo/core'
+import { media } from '@trimo/theme'
 import { useEffect } from 'react'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
@@ -10,7 +11,6 @@ import Animated, {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useShallow } from 'zustand/react/shallow'
-import { media } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import { useSelectedClip } from '../tools/tool-context'

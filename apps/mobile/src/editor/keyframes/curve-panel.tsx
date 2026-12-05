@@ -6,12 +6,12 @@ import {
   KEYFRAME_SNAP_US,
   setKeyframeEasing,
 } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { useAnimatedReaction } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { FilterOption } from '../filters/filter-option'

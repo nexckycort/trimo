@@ -4,9 +4,9 @@ import {
   setFilterSegmentIntensity,
   setFilterSegmentKind,
 } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { FlatList, StyleSheet, View } from 'react-native'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { IntensitySlider } from '../look/intensity-slider'
 import { useSelectedFilter, useTool } from '../tools/tool-context'

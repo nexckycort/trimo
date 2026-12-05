@@ -1,3 +1,4 @@
+import { type Palette, type ThemeName, themes } from '@trimo/theme'
 import { createContext, use } from 'react'
 import {
   type ImageStyle,
@@ -5,7 +6,6 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { type Palette, type ThemeName, themes } from '@/constants/theme'
 
 export const ThemeContext = createContext<ThemeName>('dark')
 

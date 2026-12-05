@@ -1,7 +1,7 @@
+import { Spacing } from '@trimo/theme'
 import { ActivityIndicator, Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, ButtonIcon } from '@/components/ui/button'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { useRecorder, useRecorderActions } from './recorder-context'

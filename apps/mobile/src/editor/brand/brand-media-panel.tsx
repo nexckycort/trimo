@@ -1,4 +1,5 @@
 import { addOverlay } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -21,7 +22,6 @@ import {
   ToggleGroupItem,
   ToggleGroupItemIcon,
 } from '@/components/ui/toggle-group'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useTool } from '../tools/tool-context'

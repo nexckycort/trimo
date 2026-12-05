@@ -1,7 +1,7 @@
+import { Spacing } from '@trimo/theme'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import type { ReactNode } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
-import { Spacing } from '@/constants/theme'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { useSettingsRowStyle } from './settings-row-style'
 

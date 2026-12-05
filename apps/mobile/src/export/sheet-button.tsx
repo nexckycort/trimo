@@ -1,5 +1,5 @@
+import { Spacing } from '@trimo/theme'
 import { Pressable, Text } from 'react-native'
-import { Spacing } from '@/constants/theme'
 import { createStyles, useColors } from '@/theme/use-theme'
 
 type SheetButtonProps = { label: string; onPress: () => void }

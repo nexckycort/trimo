@@ -4,9 +4,9 @@ import {
   styleText,
   type TextOverlay,
 } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import { FlatList, Pressable, Text, View } from 'react-native'
 import { Input } from '@/components/ui/input'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useTool, useToolState } from '../tools/tool-context'

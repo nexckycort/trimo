@@ -1,7 +1,7 @@
-import type { Strings } from './en'
-import { esBrand } from './es-brand'
-import { esExport } from './es-export'
-import { esHome } from './es-home'
+import type { Strings } from './en.ts'
+import { esBrand } from './es-brand.ts'
+import { esExport } from './es-export.ts'
+import { esHome } from './es-home.ts'
 
 export const es: Strings = {
   ...esHome,

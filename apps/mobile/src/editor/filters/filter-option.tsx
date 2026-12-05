@@ -1,5 +1,5 @@
+import { Spacing } from '@trimo/theme'
 import { Pressable, Text, View } from 'react-native'
-import { Spacing } from '@/constants/theme'
 import { createStyles } from '@/theme/use-theme'
 
 export function FilterOption({

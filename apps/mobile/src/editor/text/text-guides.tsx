@@ -1,9 +1,9 @@
+import { media } from '@trimo/theme'
 import { StyleSheet, Text, View } from 'react-native'
 import Animated, {
   type SharedValue,
   useAnimatedStyle,
 } from 'react-native-reanimated'
-import { media } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { type Guides, SAFE_AREA } from './guides'
 

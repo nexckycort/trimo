@@ -1,3 +1,4 @@
+import { Spacing } from '@trimo/theme'
 import { useEffect, useState } from 'react'
 import { Keyboard, Platform, StyleSheet, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
@@ -12,7 +13,6 @@ import {
 } from '@/components/ui/sheet'
 import { Slider, SliderValue } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useRecorder, useRecorderActions } from './recorder-context'
 import { formatFontSize, formatSpeed } from './recorder-math'

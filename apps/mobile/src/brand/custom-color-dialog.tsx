@@ -1,3 +1,4 @@
+import { Spacing } from '@trimo/theme'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
@@ -10,7 +11,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { hasBrandColor, MAX_BRAND_COLORS } from './brand-kit'

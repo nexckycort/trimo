@@ -1,4 +1,5 @@
 import { DEFAULT_MASK, type Mask, MaskShape, setOverlayMask } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import { Text, View } from 'react-native'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -6,7 +7,6 @@ import {
   ToggleGroupItem,
   ToggleGroupItemIcon,
 } from '@/components/ui/toggle-group'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useSelectedOverlay, useTool } from '../tools/tool-context'

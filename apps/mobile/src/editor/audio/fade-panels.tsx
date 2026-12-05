@@ -5,12 +5,12 @@ import {
   setClipFades,
   US_PER_SECOND,
 } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { Label } from '@/components/ui/label'
 import { Slider, SliderValue } from '@/components/ui/slider'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import {
   useSelectedAudioClip,

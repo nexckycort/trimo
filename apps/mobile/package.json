@@ -19,6 +19,8 @@
   "dependencies": {
     "@shopify/react-native-skia": "2.14.0",
     "@trimo/core": "workspace:*",
+    "@trimo/i18n": "workspace:*",
+    "@trimo/theme": "workspace:*",
     "effect": "catalog:",
     "expo": "~58.1.0",
     "expo-asset": "~58.0.21",
@@ -60,6 +62,12 @@
   },
   "dependenciesMeta": {
     "@trimo/core": {
+      "injected": true
+    },
+    "@trimo/i18n": {
+      "injected": true
+    },
+    "@trimo/theme": {
       "injected": true
     }
   },

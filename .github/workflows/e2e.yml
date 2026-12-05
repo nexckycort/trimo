@@ -8,6 +8,8 @@ on:
       - 'apps/mobile/**'
       - 'apps/mobile-e2e/**'
       - 'packages/core/**'
+      - 'packages/i18n/**'
+      - 'packages/theme/**'
       - '.github/workflows/e2e.yml'
   workflow_dispatch:
 

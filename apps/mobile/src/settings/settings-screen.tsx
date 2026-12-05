@@ -1,7 +1,7 @@
+import { Spacing } from '@trimo/theme'
 import Constants from 'expo-constants'
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
 import { createStyles } from '@/theme/use-theme'

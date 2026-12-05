@@ -8,6 +8,7 @@ import {
   type TransitionKind,
   US_PER_SECOND,
 } from '@trimo/core'
+import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { useEffect } from 'react'
@@ -23,7 +24,6 @@ import {
 } from 'react-native-reanimated'
 import { Button, ButtonText } from '@/components/ui/button'
 import { Slider, SliderValue } from '@/components/ui/slider'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { FilterOption } from '../filters/filter-option'

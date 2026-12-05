@@ -11,6 +11,8 @@ on:
     paths:
       - apps/mobile/**
       - packages/core/**
+      - packages/i18n/**
+      - packages/theme/**
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml

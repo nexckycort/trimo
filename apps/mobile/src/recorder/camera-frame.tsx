@@ -1,6 +1,6 @@
+import { media } from '@trimo/theme'
 import { CameraView } from 'expo-camera'
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
-import { media } from '@/constants/theme'
 import { createStyles } from '@/theme/use-theme'
 import {
   useRecorder,

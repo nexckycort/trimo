@@ -5,7 +5,7 @@ const check = (context, node, text) => {
     context.report({
       node,
       message:
-        'No hard-coded colors: use a token from apps/mobile/src/constants/theme.ts (useColors / createStyles), so themes stay in one place.',
+        'No hard-coded colors: use a token from @trimo/theme (useColors / createStyles), so themes stay in one place.',
     })
 }
 

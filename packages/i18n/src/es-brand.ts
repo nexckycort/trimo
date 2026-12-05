@@ -1,4 +1,4 @@
-import type { BrandStrings } from './en-brand'
+import type { BrandStrings } from './en-brand.ts'
 
 export const esBrand: BrandStrings = {
   brand: {

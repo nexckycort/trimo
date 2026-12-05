@@ -1,3 +1,4 @@
+import { Spacing } from '@trimo/theme'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
 import { useEffect, useState } from 'react'
 import {
@@ -13,7 +14,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
-import { Spacing } from '@/constants/theme'
 import { createStyles, useColors } from '@/theme/use-theme'
 
 const BAR_HEIGHT = 64

@@ -1,3 +1,4 @@
+import { Spacing } from '@trimo/theme'
 import { memo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import {
@@ -7,7 +8,6 @@ import {
   DropdownMenuItemText,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import {

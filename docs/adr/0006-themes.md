@@ -2,7 +2,7 @@
 
 ## Decision
 
-Every color lives in `apps/mobile/src/constants/theme.ts`: a `dark` and a `light` palette with the same semantic tokens (`background`, `foreground`, `card`, `muted`, `primary`, `border`, the timeline lanes, …) and `media`, the colors drawn over video that don't change with the theme. Changing a color or adding a theme means editing only that file.
+Every color lives in `packages/theme/src/index.ts` (`@trimo/theme`), a pure TypeScript package any app can import: a `dark` and a `light` palette with the same semantic tokens (`background`, `foreground`, `card`, `muted`, `primary`, `border`, the timeline lanes, …) and `media`, the colors drawn over video that don't change with the theme. Changing a color or adding a theme means editing only that file.
 
 The root layout reads `useColorScheme()` once and passes the theme name down through `ThemeContext` (one subscription for the whole app). Components read the active palette with `useColors()`, and build their styles with `createStyles((colors) => ({ … }))`, which creates one `StyleSheet` per theme when the module loads and returns the active one. Skia paints are created per theme with `useMemo` on the palette (`useTimelinePaints`).
 
@@ -16,6 +16,6 @@ The preference (System, Light, Dark) is saved in `theme.txt` and applied with `A
 
 ## Consequences
 
-- The `trimo-colors/no-hard-coded-colors` lint rule rejects color literals outside the theme file. Content colors (text and filter swatches, chroma keys, canvas backgrounds, brand colors) are allowed per file in `apps/mobile/oxlint.config.ts`.
+- The `trimo-colors/no-hard-coded-colors` lint rule rejects color literals outside `packages/theme`, which is not linted by it. Content colors (text and filter swatches, chroma keys, canvas backgrounds, brand colors) are allowed per file in `apps/mobile/oxlint.config.ts`.
 - The preview stage around the video follows the theme (`background`), so the editor reads as one surface; the video frame keeps the project's own canvas color. Handles drawn over the video stay white with a dark shadow (`media`), which reads on footage and on either stage. The camera stays dark in both themes: it's a viewfinder, wrapped in `ThemeScope name='dark'`.
 - `userInterfaceStyle` is `automatic`, which needs a native rebuild.

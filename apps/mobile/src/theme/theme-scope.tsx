@@ -1,5 +1,5 @@
+import type { ThemeName } from '@trimo/theme'
 import type { ReactNode } from 'react'
-import type { ThemeName } from '@/constants/theme'
 import { ThemeContext } from './use-theme'
 
 export function ThemeScope({

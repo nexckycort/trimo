@@ -1,6 +1,6 @@
+import { Spacing } from '@trimo/theme'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { Platform, Pressable, Text } from 'react-native'
-import { Spacing } from '@/constants/theme'
 import { createStyles, useColors } from '@/theme/use-theme'
 
 export function FramingAction({
