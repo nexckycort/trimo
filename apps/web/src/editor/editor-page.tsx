@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { lazy, Suspense } from 'react'
 import ArrowBackIcon from '~icons/material-symbols/arrow-back'
 import { buttonVariants } from '@/components/ui/button-variants'
 import {
@@ -7,6 +8,8 @@ import {
   ResizablePanelGroup,
 } from '@/components/ui/resizable'
 import { strings } from '@/i18n/strings'
+
+const TimelineDemo = lazy(() => import('./timeline/timeline-demo'))
 
 export function EditorPage() {
   return (
@@ -40,7 +43,18 @@ export function EditorPage() {
         </ResizablePanel>
         <ResizableHandle />
         <ResizablePanel defaultSize='35%' minSize='15%'>
-          <EditorArea label={strings.web.timeline} />
+          {import.meta.env.VITE_TIMELINE_DEMO === 'true' ? (
+            <section
+              aria-label={strings.web.timeline}
+              className='h-full bg-card'
+            >
+              <Suspense>
+                <TimelineDemo />
+              </Suspense>
+            </section>
+          ) : (
+            <EditorArea label={strings.web.timeline} />
+          )}
         </ResizablePanel>
       </ResizablePanelGroup>
     </div>
