@@ -1,5 +1,10 @@
 import type { PlacedClip } from '@trimo/core'
-import { type SharedValue, useDerivedValue } from 'react-native-reanimated'
+import {
+  type SharedValue,
+  useAnimatedReaction,
+  useDerivedValue,
+  useSharedValue,
+} from 'react-native-reanimated'
 import type { useAudioLane } from '../audio/use-audio-lane'
 import type { useMarkerSnap } from '../beats/use-marker-snap'
 import { cutoutProgress } from '../cutout/cutout-store'
@@ -9,18 +14,22 @@ import type { useTextLane } from '../text/use-text-lane'
 import type { useReverseProgress } from '../timing/reverse-store'
 import type { useClipReorder } from '../timing/use-clip-reorder'
 import type { useThumbnails } from '../use-thumbnails'
-import { drawTimeline, useTimelinePaints } from './draw-timeline'
+import { drawTimeline, drawTimelineOverlay } from './draw-timeline'
 import {
   appliedTrimDeltaUs,
+  pxToUs,
   type TimelineLayout,
   type TrimGrab,
+  usToPx,
 } from './geometry'
+import { useTimelinePaints } from './timeline-paints'
 
 export const useTimelinePicture = (input: {
   layout: TimelineLayout
   size: SharedValue<{ width: number; height: number }>
   playheadUs: SharedValue<number>
   pxPerSecond: SharedValue<number>
+  zooming: SharedValue<boolean>
   trimViewUs: SharedValue<number | null>
   trimGrab: SharedValue<TrimGrab>
   trimDeltaUs: SharedValue<number>
@@ -40,6 +49,7 @@ export const useTimelinePicture = (input: {
   const size = input.size
   const playheadUs = input.playheadUs
   const pxPerSecond = input.pxPerSecond
+  const zooming = input.zooming
   const trimViewUs = input.trimViewUs
   const trimGrab = input.trimGrab
   const trimDeltaUs = input.trimDeltaUs
@@ -68,9 +78,44 @@ export const useTimelinePicture = (input: {
   const filterDrag = input.filter.drag
   const selectedFilterIndex = input.filter.selectedIndex
 
-  return useDerivedValue(() => {
-    const width = size.get().width
-    const viewUs = trimViewUs.get()
+  const anchorUs = useSharedValue(0)
+  const liveUs = useSharedValue(0)
+
+  const live = useDerivedValue(
+    () =>
+      zooming.get() ||
+      trimViewUs.get() !== null ||
+      reorder.get().index >= 0 ||
+      overlayDrag.get().mode !== null ||
+      audioDrag.get().mode !== null ||
+      textDrag.get().mode !== null ||
+      filterDrag.get().mode !== null ||
+      (drawnClips.get()[selectedIndex]?.keyframes.length ?? 0) > 0 ||
+      (overlays.get()[selectedOverlayIndex]?.keyframes.length ?? 0) > 0 ||
+      (texts.get()[selectedTextIndex]?.keyframes.length ?? 0) > 0,
+    [selectedIndex, selectedOverlayIndex, selectedTextIndex]
+  )
+
+  useAnimatedReaction(
+    () => ({ us: playheadUs.get(), live: live.get() }),
+    (now) => {
+      if (now.live) {
+        liveUs.set(now.us)
+        return
+      }
+      const reachUs = pxToUs(size.get().width / 2, pxPerSecond.get())
+      if (Math.abs(now.us - anchorUs.get()) > reachUs) anchorUs.set(now.us)
+    }
+  )
+
+  const content = useDerivedValue(() => {
+    const screen = size.get().width
+    const windowed = !live.get()
+    const margin = windowed ? screen : 0
+    const width = screen + margin * 2
+    const viewUs = windowed
+      ? anchorUs.get()
+      : (trimViewUs.get() ?? liveUs.get())
     const grab = trimGrab.get()
     const placed = drawnClips.get()
     paints.bounds.setXYWH(0, 0, width, layout.height)
@@ -78,7 +123,8 @@ export const useTimelinePicture = (input: {
     drawTimeline(canvas, {
       width,
       layout,
-      viewUs: viewUs ?? playheadUs.get(),
+      viewUs,
+      windowed,
       pxPerSecond: pxPerSecond.get(),
       clips: placed,
       thumbnails: thumbnails.get(),
@@ -111,7 +157,12 @@ export const useTimelinePicture = (input: {
       markersUs: markersUs.get(),
       paints,
     })
-    return paints.recorder.finishRecordingAsPicture()
+    return {
+      picture: paints.recorder.finishRecordingAsPicture(),
+      viewUs,
+      margin,
+      windowed,
+    }
   }, [
     selectedIndex,
     selectedCutIndex,
@@ -122,4 +173,31 @@ export const useTimelinePicture = (input: {
     layout,
     paints,
   ])
+
+  return useDerivedValue(() => {
+    const drawn = content.get()
+    const width = size.get().width
+    const scale = pxPerSecond.get()
+    const viewUs = trimViewUs.get() ?? playheadUs.get()
+    paints.frameBounds.setXYWH(0, 0, width, layout.height)
+    const canvas = paints.frameRecorder.beginRecording(paints.frameBounds)
+    canvas.save()
+    canvas.translate(
+      usToPx(drawn.viewUs, scale) - usToPx(viewUs, scale) - drawn.margin,
+      0
+    )
+    canvas.drawPicture(drawn.picture)
+    canvas.restore()
+    if (drawn.windowed)
+      drawTimelineOverlay(canvas, {
+        width,
+        layout,
+        viewUs,
+        pxPerSecond: scale,
+        filters: filters.get(),
+        filterLabels: filterLabels.get(),
+        paints,
+      })
+    return paints.frameRecorder.finishRecordingAsPicture()
+  }, [layout, paints])
 }
