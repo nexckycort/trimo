@@ -1,3 +1,5 @@
+import { importPath } from '@/project-io/import-route'
+
 export function redirectSystemPath({
   path,
 }: {
@@ -5,6 +7,6 @@ export function redirectSystemPath({
   initial: boolean
 }) {
   if (path.startsWith('file://') || path.startsWith('content://'))
-    return `/import?uri=${encodeURIComponent(path)}`
+    return importPath(path)
   return path
 }
