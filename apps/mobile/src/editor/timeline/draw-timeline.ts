@@ -23,6 +23,7 @@ import {
 } from '../timing/timing-geometry'
 import { drawTransitions } from '../transitions/draw-transitions'
 import type { AssetThumbnails } from '../use-thumbnails'
+import { drawRuler } from './draw-ruler'
 import {
   AUDIO_HEIGHT,
   type SpanDrag,
@@ -54,15 +55,19 @@ import {
   TEXT_ANIMATION_BAR,
   type TimelinePaints,
 } from './timeline-paints'
+import type { ThumbnailDetail } from './use-thumbnail-detail'
 
 export type TimelineFrame = {
   width: number
   layout: TimelineLayout
   viewUs: number
   windowed: boolean
+  fps: number
+  durationUs: number
   pxPerSecond: number
   clips: PlacedClip[]
   thumbnails: Record<string, AssetThumbnails>
+  detail: Record<string, ThumbnailDetail>
   selectedIndex: number
   selectedCutIndex: number
   trim: TrimShift
@@ -477,6 +482,7 @@ const drawClip = (
   canvas.clipRRect(frame.paints.clipShape, ClipOp.Intersect, true)
   canvas.drawRRect(frame.paints.clipShape, frame.paints.clip)
   const thumbs = frame.thumbnails[clip.assetId]
+  const detail = frame.detail[clip.assetId]
   if (thumbs && thumbs.images.length > 0) {
     const startShiftUs =
       index === frame.trim.index ? trimShiftUs(frame.trim, index, 'start') : 0
@@ -495,9 +501,13 @@ const drawClip = (
         Math.max(Math.floor(sourceUs / thumbs.stepUs), 0),
         thumbs.images.length - 1
       )
+      const close = detail
+        ? Math.floor((sourceUs - detail.startUs) / detail.stepUs)
+        : -1
       drawCover(
         canvas,
-        thumbs.images[thumb]!,
+        (close >= 0 ? detail?.images[close] : undefined) ??
+          thumbs.images[thumb]!,
         gridLeft + tile * TRACK_HEIGHT,
         top,
         TRACK_HEIGHT,
@@ -547,6 +557,7 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
   const originX = frame.width / 2 - usToPx(frame.viewUs, frame.pxPerSecond)
   const top = TRACK_TOP
   canvas.drawColor(frame.paints.background)
+  drawRuler(canvas, frame, originX)
 
   const lifted = liftedIndex(frame.reorder, frame.clips)
   frame.clips.forEach((_, index) => {

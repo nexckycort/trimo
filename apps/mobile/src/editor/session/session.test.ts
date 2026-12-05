@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { addText, createProject, insertClips } from '@trimo/core'
+import { MAX_PX_PER_SECOND, MIN_PX_PER_SECOND } from '../timeline/geometry'
 import type { Tool } from '../tools/types'
 import { encodeSession, FRESH_VIEW, restoreSession } from './session'
 
@@ -117,8 +118,8 @@ test('a playhead past the end stops at the end', () => {
 })
 
 test('the zoom stays within what a pinch can reach', () => {
-  expect(restore({ pxPerSecond: 5000 }).pxPerSecond).toBe(600)
-  expect(restore({ pxPerSecond: 0 }).pxPerSecond).toBe(8)
+  expect(restore({ pxPerSecond: 5000 }).pxPerSecond).toBe(MAX_PX_PER_SECOND)
+  expect(restore({ pxPerSecond: 0 }).pxPerSecond).toBe(MIN_PX_PER_SECOND)
 })
 
 test('a selected item that no longer exists is not selected', () => {

@@ -4,6 +4,7 @@ import type { SharedValue } from 'react-native-reanimated'
 import { TrimoEngine } from 'trimo-engine'
 import { useEditor, useProject } from './editor-store'
 import { Timeline } from './timeline/timeline'
+import { useTimelineZoom } from './timeline/use-timeline-zoom'
 import type { Playback } from './use-playback'
 
 export function EditorTimeline({
@@ -19,6 +20,7 @@ export function EditorTimeline({
   const edit = useEditor((state) => state.edit)
   const select = useEditor((state) => state.select)
   const selectAudio = useEditor((state) => state.selectAudio)
+  const zoom = useTimelineZoom(pxPerSecond)
 
   useEffect(() => TrimoEngine.traceEnd('edit'))
 
@@ -26,7 +28,7 @@ export function EditorTimeline({
     <Timeline
       project={project}
       playback={playback}
-      pxPerSecond={pxPerSecond}
+      zoom={zoom}
       selectedClipId={selectedClipId}
       onSelect={select}
       onTrim={(clipId, edge, deltaUs) =>

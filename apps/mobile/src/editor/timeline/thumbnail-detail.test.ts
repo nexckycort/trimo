@@ -1,0 +1,53 @@
+import { expect, test } from 'bun:test'
+import { createProject, insertClips, layoutClips } from '@trimo/core'
+import { detailRanges, detailStepUs } from './thumbnail-detail'
+
+const clipsOf = (...assets: [id: string, durationUs: number][]) =>
+  layoutClips(
+    insertClips(
+      createProject({ id: 'p', name: 'p', now: 0 }),
+      assets.map(([id, durationUs]) => ({
+        clipId: `clip-${id}`,
+        asset: {
+          id,
+          uri: `file:///${id}.mp4`,
+          kind: 'video' as const,
+          durationUs,
+          width: 1920,
+          height: 1080,
+        },
+      })),
+      0
+    ).clips
+  )
+
+const clips = clipsOf(['a', 10_000_000], ['b', 10_000_000])
+
+test('a zoomed-out timeline needs no detail thumbnails', () => {
+  expect(detailStepUs(60)).toBeNull()
+})
+
+test('the detail step follows the tile width down to a quarter second', () => {
+  expect(detailStepUs(150)).toBe(500_000)
+  expect(detailStepUs(600)).toBe(250_000)
+  expect(detailStepUs(1800)).toBe(250_000)
+})
+
+test('detail covers the stretch of each clip around the playhead', () => {
+  expect(detailRanges(clips, 9_000_000, 2_000_000, 500_000)).toEqual([
+    { assetId: 'a', startUs: 7_000_000, count: 6 },
+    { assetId: 'b', startUs: 0, count: 2 },
+  ])
+})
+
+test('detail is capped so a long visible stretch cannot start a decode storm', () => {
+  expect(detailRanges(clips, 5_000_000, 60_000_000, 250_000)[0]?.count).toBe(40)
+  expect(
+    detailRanges(
+      clipsOf(['long', 600_000_000]),
+      300_000_000,
+      300_000_000,
+      250_000
+    )[0]?.count
+  ).toBe(48)
+})

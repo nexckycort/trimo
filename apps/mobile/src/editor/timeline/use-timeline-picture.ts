@@ -23,6 +23,10 @@ import {
   usToPx,
 } from './geometry'
 import { useTimelinePaints } from './timeline-paints'
+import type { useThumbnailDetail } from './use-thumbnail-detail'
+
+const MAX_STRETCH = 1.1
+const ZOOM_MARGIN = 0.25
 
 export const useTimelinePicture = (input: {
   layout: TimelineLayout
@@ -30,11 +34,14 @@ export const useTimelinePicture = (input: {
   playheadUs: SharedValue<number>
   pxPerSecond: SharedValue<number>
   zooming: SharedValue<boolean>
+  fps: number
+  durationUs: number
   trimViewUs: SharedValue<number | null>
   trimGrab: SharedValue<TrimGrab>
   trimDeltaUs: SharedValue<number>
   drawnClips: SharedValue<PlacedClip[]>
   thumbnails: ReturnType<typeof useThumbnails>
+  detail: ReturnType<typeof useThumbnailDetail>
   selectedIndex: number
   selectedCutIndex: number
   reorder: ReturnType<typeof useClipReorder>['reorder']
@@ -50,11 +57,14 @@ export const useTimelinePicture = (input: {
   const playheadUs = input.playheadUs
   const pxPerSecond = input.pxPerSecond
   const zooming = input.zooming
+  const fps = input.fps
+  const durationUs = input.durationUs
   const trimViewUs = input.trimViewUs
   const trimGrab = input.trimGrab
   const trimDeltaUs = input.trimDeltaUs
   const drawnClips = input.drawnClips
   const thumbnails = input.thumbnails
+  const detail = input.detail
   const selectedIndex = input.selectedIndex
   const selectedCutIndex = input.selectedCutIndex
   const reorder = input.reorder
@@ -80,10 +90,10 @@ export const useTimelinePicture = (input: {
 
   const anchorUs = useSharedValue(0)
   const liveUs = useSharedValue(0)
+  const drawnPxPerSecond = useSharedValue(pxPerSecond.get())
 
   const live = useDerivedValue(
     () =>
-      zooming.get() ||
       trimViewUs.get() !== null ||
       reorder.get().index >= 0 ||
       overlayDrag.get().mode !== null ||
@@ -97,13 +107,22 @@ export const useTimelinePicture = (input: {
   )
 
   useAnimatedReaction(
-    () => ({ us: playheadUs.get(), live: live.get() }),
+    () => ({
+      us: playheadUs.get(),
+      live: live.get(),
+      scale: pxPerSecond.get(),
+      zooming: zooming.get(),
+    }),
     (now) => {
       if (now.live) {
         liveUs.set(now.us)
+        drawnPxPerSecond.set(now.scale)
         return
       }
-      const reachUs = pxToUs(size.get().width / 2, pxPerSecond.get())
+      const stretch = now.scale / drawnPxPerSecond.get()
+      if (!now.zooming || stretch > MAX_STRETCH || stretch < 1 / MAX_STRETCH)
+        drawnPxPerSecond.set(now.scale)
+      const reachUs = now.zooming ? 0 : pxToUs(size.get().width / 2, now.scale)
       if (Math.abs(now.us - anchorUs.get()) > reachUs) anchorUs.set(now.us)
     }
   )
@@ -111,7 +130,8 @@ export const useTimelinePicture = (input: {
   const content = useDerivedValue(() => {
     const screen = size.get().width
     const windowed = !live.get()
-    const margin = windowed ? screen : 0
+    const margin = !windowed ? 0 : zooming.get() ? screen * ZOOM_MARGIN : screen
+    const scale = drawnPxPerSecond.get()
     const width = screen + margin * 2
     const viewUs = windowed
       ? anchorUs.get()
@@ -125,9 +145,12 @@ export const useTimelinePicture = (input: {
       layout,
       viewUs,
       windowed,
-      pxPerSecond: pxPerSecond.get(),
+      pxPerSecond: scale,
+      fps,
+      durationUs,
       clips: placed,
       thumbnails: thumbnails.get(),
+      detail: detail.get(),
       selectedIndex,
       selectedCutIndex,
       trim: {
@@ -162,6 +185,7 @@ export const useTimelinePicture = (input: {
       viewUs,
       margin,
       windowed,
+      scale,
     }
   }, [
     selectedIndex,
@@ -172,6 +196,8 @@ export const useTimelinePicture = (input: {
     selectedFilterIndex,
     layout,
     paints,
+    fps,
+    durationUs,
   ])
 
   return useDerivedValue(() => {
@@ -182,10 +208,9 @@ export const useTimelinePicture = (input: {
     paints.frameBounds.setXYWH(0, 0, width, layout.height)
     const canvas = paints.frameRecorder.beginRecording(paints.frameBounds)
     canvas.save()
-    canvas.translate(
-      usToPx(drawn.viewUs, scale) - usToPx(viewUs, scale) - drawn.margin,
-      0
-    )
+    canvas.translate(width / 2 + usToPx(drawn.viewUs - viewUs, scale), 0)
+    canvas.scale(scale / drawn.scale, 1)
+    canvas.translate(-width / 2 - drawn.margin, 0)
     canvas.drawPicture(drawn.picture)
     canvas.restore()
     if (drawn.windowed)
