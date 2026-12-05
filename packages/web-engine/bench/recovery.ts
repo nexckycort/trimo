@@ -10,7 +10,7 @@ import {
 } from './harness.ts'
 import { durationUs, loadFixture } from './media.ts'
 
-const CLIP_US = 1_000_000
+const CLIP_US = 1_000_001
 
 const makeImage = async () => {
   const canvas = new OffscreenCanvas(2400, 1600)
@@ -89,11 +89,13 @@ export const benchmarkRecovery = async () => {
     )
     engine.seek(500_000)
     await sleep(300)
+    const stayedPausedAfterEnd = engine.readTime() === 500_000
     const crash = await crashGpu(engine, shown)
     return {
       errors,
       reachedImage,
       reachedEnd,
+      stayedPausedAfterEnd,
       brokenClipFrames: inBrokenClip.length,
       brokenClipShowsBackground: inBrokenClip.every(
         (frame) => frame.sourceTimeUs === null

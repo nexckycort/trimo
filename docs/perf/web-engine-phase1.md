@@ -1,6 +1,6 @@
 # Web engine Phase 1
 
-`packages/web-engine` and `packages/web-audio` now run as one engine behind `createEngine(canvas)`. The audio worklet's frame counter is the master clock and the video worker follows it. On the Intel desktop from [Phase 0](web-engine-spike.md), video stayed within 7.5 ms of the audible position in the browser's own latency model. Splits, deletes elsewhere on the timeline and undo showed their frame in 1–25 ms during playback without restarting a decoder. Deleting the clip under the playhead needs a seek: 29–56 ms on proxies and 103–104 ms on originals with two-second GOPs. The whole browser used 652–662 MiB with a 10-clip 1080p project loaded and playing.
+`packages/web-engine` and `packages/web-audio` run as one engine behind `createEngine(canvas)`. The audio worklet's frame counter drives the video worker. In the 10-clip rerun on the Intel desktop from [Phase 0](web-engine-spike.md), both originals and proxies played through ten edits with zero audio underruns. Video stayed within 14 ms of the audible position in the browser's latency model. Deleting the clip under the playhead still requires a video seek and can miss the next-frame budget.
 
 ## Results
 
@@ -10,29 +10,29 @@ Ten 3 s clips, each from its own `Blob` over a 12 s 1080p30 H.264 fixture with a
 
 | Measure | Originals | Proxies | Budget on the low laptop |
 | --- | ---: | ---: | --- |
-| `setTimeline` to first correct frame (ms) | 111.8 | 122.3 | Open a project: 500 ms |
-| Play to first moving frame (ms) | 102.2 | 90.5 | Play after click: 150 ms |
-| A/V offset, mean (ms) | +0.25 | +0.03 | ≤ one frame |
-| A/V offset, abs p50 / p95 / max (ms) | 3.4 / 6.0 / 6.4 | 2.6 / 6.7 / 7.5 | ≤ one frame |
-| Edit to correct frame, p50 / max (ms) | 17.3 / 104.2 | 17.2 / 55.6 | Next frame |
-| Longest gap between frames during edits (ms) | 140.6 | 82.0 | The preview never stalls |
+| `setTimeline` to first correct frame (ms) | 116.6 | 106.8 | Open a project: 500 ms |
+| Play to first moving frame (ms) | 79.1 | 98.1 | Play after click: 150 ms |
+| A/V offset, mean (ms) | −2.25 | +0.34 | ≤ one frame |
+| A/V offset, abs p50 / p95 / max (ms) | 3.0 / 12.6 / 13.9 | 1.8 / 6.0 / 7.7 | ≤ one frame |
+| Edit to correct frame, p50 / max (ms) | 17.3 / 106.1 | 19.4 / 37.8 | Next frame |
+| Longest gap between frames during edits (ms) | 145.1 | 54.8 | The preview never stalls |
 | Blank frames during edits | 0 | 0 | Never blank |
-| Audio underruns, steady / during edits (quanta) | 0 / 12 | 0 / 16 | No underrun |
+| Audio underruns, steady / during edits (quanta) | 0 / 0 | 0 / 0 | No underrun |
 | Decoded frames held (MiB) | 94.9 | 58.0 | |
 | GPU estimate: held frames + canvas (MiB) | 100.9 | 63.9 | |
-| Whole-browser PSS (MiB) | 652.4 | 661.5 | Tab under 1 GB |
+| Whole-browser PSS (MiB) | 567.1 | 576.3 | Tab under 1 GB |
 
 Each run applied the same ten edits during playback, 700 ms apart:
 
 | Edit | Originals (ms) | Proxies (ms) |
 | --- | ---: | ---: |
-| Split under the playhead | 15.1, 10.0 | 17.2, 10.2 |
-| Delete the next clip | 17.3, 15.5 | 25.2, 15.8 |
-| Undo that delete | 6.4, 21.4 | 2.0, 1.2 |
-| Delete the clip under the playhead | 104.2, 102.8 | 55.6, 28.9 |
-| Undo that delete | 33.1, 47.5 | 42.4, 39.6 |
+| Split under the playhead | 6.3, 12.8 | 17.8, 16.2 |
+| Delete the next clip | 8.0, 17.3 | 19.4, 7.1 |
+| Undo that delete | 23.1, 9.8 | 2.4, 23.4 |
+| Delete the clip under the playhead | 106.1, 103.3 | 37.8, 22.7 |
+| Undo that delete | 48.9, 35.7 | 32.3, 26.1 |
 
-An edit's frame lands on the video worker's next animation frame, so 1–25 ms is the 60 Hz frame boundary plus a draw. The two edits that put different media under the playhead decode new frames, so they cost a seek; the old frame stays on screen meanwhile and audio keeps playing. Those same edits leave the changed audio lane without PCM for 3–4 quanta (8–11 ms) while its decoder opens, which accounts for every underrun counted; the other lanes keep playing.
+Edits that keep the current source position render on the video worker's next animation frame. Edits that put different media under the playhead hold the old picture until the seek produces a frame. In a baseline rerun on the rebased stack, switching audio lanes immediately caused 12 underruns in each case. The worklet now keeps mixing the old schedule while replacement lanes pre-roll at the current timeline position. It switches at a quantum boundary once the incoming lanes have up to 1,024 frames of PCM buffered.
 
 ### Single clip
 
@@ -52,13 +52,14 @@ A timeline of a video clip, a clip whose `Blob` is not media, a 2400×1600 PNG a
 - The broken clip reported its video and audio decoder errors through `onError`, drew the background for its second, and playback reached the end.
 - The PNG decoded once with `createImageBitmap`, downscaled to a 1920×1280 texture (9.4 MiB).
 - `resize(640, 360)` during playback raised no error.
-- Crashing the GPU process from a second tab (`chrome://gpucrash`) lost the device and the hardware decoders. The worker created a new device and decoders, and the next decoded frame arrived 2.07 s after the crash, most of it Chrome restarting the GPU process.
+- Playback reached the end of a timeline whose duration fell between audio samples. A subsequent seek stayed paused.
+- Crashing the benchmark browser's GPU process (`chrome://gpucrash`) lost the device and the hardware decoders. The worker created a new device and decoders, and the next decoded frame arrived 2.08 s after the crash.
 
 ## Design
 
-- **Clock.** The worklet publishes its rendered frame and the context frame each quantum. The video worker reads them from the shared transport on every animation frame and smooths the bursty counter with a first-order loop (gain 0.05, snapping on jumps over 80 ms). It subtracts `outputLatency` plus half of `baseLatency`, because the rendered counter leads the device by a whole callback right after it runs and by none just before the next. A timeline with no audio still advances, because the worklet counts frames with no lanes.
-- **Synced start.** `play` and a seek during playback raise a video hold in the transport. The worklet doesn't start until the video worker has drawn the frame at the start position, or 300 ms have passed. Video holds that frame until the audio clock passes it.
-- **Incremental audio.** Every audio lane has an id. `setTimeline` keeps a lane, with its ring and decoder, when the new span has the same source, speed and source-to-timeline offset, and either starts where it did or covers the playhead in both timelines. This keeps the playing ring through splits, trims, gain and fade changes. Decoders read past `outUs` so a lengthened span keeps its decoder.
+- **Clock.** The worklet publishes its rendered frame and the context frame each quantum. The video worker smooths the bursty counter with a first-order loop (gain 0.05, snapping its estimate on jumps over 80 ms). It subtracts `outputLatency` plus half of `baseLatency` and slews changes in that delay so the playing playhead stays monotonic. On pause and at the end it follows the buffered output to the last rendered sample. A timeline with no audio still advances because the worklet counts frames with no lanes.
+- **Synced start.** `play` and `seek` raise a video hold in the transport. The worklet waits for the video worker to release the hold for that request, up to 300 ms. Video holds the start frame until the audio clock passes it.
+- **Incremental audio.** Every audio lane has an id. `setTimeline` keeps a lane, with its ring and decoder, when the new span has the same source, speed and source-to-timeline offset, and either starts where it did or covers the playhead in both timelines. This keeps the playing ring through splits, trims, gain and fade changes. The decoder worker retires replaced lanes after the worklet acknowledges the switch.
 - **Incremental video.** Decoders live in a pool of up to four, keyed by source. Each animation frame needs at most the cut under the playhead and the next cut within 350 ms. A need reuses a stream that already buffers its time or is less than 500 ms behind it, otherwise a stream of the same source after a seek, otherwise a new one, evicting the least recently used. An edit that leaves the frame under the playhead unchanged redraws it from the same stream.
 - **Sources.** `setTimeline(timeline, sources)` maps a segment URI to a `Blob`, a URL, or `{ original, proxy }`; video plays the proxy and audio the original. URLs are read by range with Mediabunny's `UrlSource`, with no retries and an 8 MiB cache per stream.
 - **Images.** An image decodes once with `createImageBitmap`, is downscaled to a 1920 px long side, and stays a texture until the timeline stops using it.
@@ -87,3 +88,5 @@ TRIMO_CHROMIUM_PATH=/opt/google/chrome/chrome bun run bench --headed --gl --gpu-
 ## Integration
 
 Create one engine per canvas and set the canvas's pixel size before passing it in; later sizes go through `resize(width, height)`. Call `play` from a user gesture so the `AudioContext` can resume. Pass every edit to `setTimeline`, which is cheap: it never restarts what didn't change. Use `onTime` or `readTime` for the playhead, `onError` for media and GPU errors, and await `dispose`.
+
+The [production export benchmark](web-export.md) on the rebased stack rendered the 40 s project from originals to a 1,200-frame 1080p MP4 in 10.04 s. The audio-only speed test produced 2 s of decodable audio, and cancellation removed its OPFS output.
