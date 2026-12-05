@@ -6,6 +6,7 @@ on:
       - 'apps/mobile/modules/**'
       - 'apps/mobile/app.config.ts'
       - 'apps/mobile/package.json'
+      - 'packages/theme/src/index.ts'
       - '.github/workflows/native.yml'
   workflow_dispatch:
 

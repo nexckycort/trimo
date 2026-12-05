@@ -16,6 +16,6 @@ The preference (System, Light, Dark) is saved in `theme.txt` and applied with `A
 
 ## Consequences
 
-- The `trimo-colors/no-hard-coded-colors` lint rule rejects color literals outside `packages/theme`, which is not linted by it. Content colors (text and filter swatches, chroma keys, canvas backgrounds, brand colors) are allowed per file in `apps/mobile/oxlint.config.ts`.
+- The `trimo-colors/no-hard-coded-colors` lint rule rejects color literals outside the palette source, `packages/theme/src/index.ts`. Content colors (text and filter swatches, chroma keys, canvas backgrounds, brand colors) are allowed per file in `apps/mobile/oxlint.config.ts`.
 - The preview stage around the video follows the theme (`background`), so the editor reads as one surface; the video frame keeps the project's own canvas color. Handles drawn over the video stay white with a dark shadow (`media`), which reads on footage and on either stage. The camera stays dark in both themes: it's a viewfinder, wrapped in `ThemeScope name='dark'`.
 - `userInterfaceStyle` is `automatic`, which needs a native rebuild.
