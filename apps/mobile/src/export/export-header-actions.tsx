@@ -1,7 +1,7 @@
+import { Spacing } from '@trimo/theme'
 import { useRouter } from 'expo-router'
 import { View } from 'react-native'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
-import { Spacing } from '@/constants/theme'
 import { useTool } from '@/editor/tools/tool-context'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
