@@ -5,3 +5,4 @@ coverage/
 .npmrc
 scripts/bench/fixtures/
 .claude/worktrees/
+scripts/bench/results/

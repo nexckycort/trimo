@@ -1,8 +1,10 @@
 import type { ExpoConfig } from 'expo/config'
 import {
   type ConfigPlugin,
+  withAndroidManifest,
   withGradleProperties,
   withProjectBuildGradle,
+  withSettingsGradle,
 } from 'expo/config-plugins'
 import { themes } from './src/constants/theme.ts'
 
@@ -181,9 +183,35 @@ const withCmakeJobPools: ConfigPlugin = (expoConfig) =>
     return gradle
   })
 
-export default withCmakeJobPools(
-  withReleaseGradle({
-    ...config,
-    version: process.env.MOBILE_VERSION ?? config.version,
-  })
+const BENCHMARK_MODULE = `
+if (providers.gradleProperty('trimo.benchmark').isPresent()) {
+  include ':benchmark'
+  project(':benchmark').projectDir = new File(rootDir, '../benchmark')
+}
+`
+
+const withBenchmark: ConfigPlugin = (expoConfig) =>
+  withAndroidManifest(
+    withSettingsGradle(expoConfig, (gradle) => {
+      if (!gradle.modResults.contents.includes('trimo.benchmark'))
+        gradle.modResults.contents += BENCHMARK_MODULE
+      return gradle
+    }),
+    (manifest) => {
+      manifest.modResults.manifest.application?.forEach((application) =>
+        Object.assign(application, {
+          profileable: [{ $: { 'android:shell': 'true' } }],
+        })
+      )
+      return manifest
+    }
+  )
+
+export default withBenchmark(
+  withCmakeJobPools(
+    withReleaseGradle({
+      ...config,
+      version: process.env.MOBILE_VERSION ?? config.version,
+    })
+  )
 )

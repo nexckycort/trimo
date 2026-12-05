@@ -1,0 +1,252 @@
+package com.vornway.trimo.benchmark
+
+import android.os.SystemClock
+import androidx.benchmark.ExperimentalBenchmarkConfigApi
+import androidx.benchmark.ExperimentalConfig
+import androidx.benchmark.macro.CompilationMode
+import androidx.benchmark.macro.ExperimentalMacrobenchmarkApi
+import androidx.benchmark.macro.MacrobenchmarkScope
+import androidx.benchmark.macro.Metric
+import androidx.benchmark.macro.StartupMode
+import androidx.benchmark.macro.StartupTimingMetric
+import androidx.benchmark.macro.junit4.MacrobenchmarkRule
+import androidx.benchmark.perfetto.ExperimentalPerfettoCaptureApi
+import androidx.benchmark.perfetto.PerfettoConfig
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.FixMethodOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+@OptIn(ExperimentalMacrobenchmarkApi::class, ExperimentalBenchmarkConfigApi::class, ExperimentalPerfettoCaptureApi::class)
+class TrimoBenchmark {
+  private val editor = Editor()
+
+  @get:Rule val benchmark = MacrobenchmarkRule()
+
+  @get:Rule val snapshots = object : TestWatcher() {
+    override fun failed(e: Throwable, description: Description) = editor.snapshot(description.methodName)
+  }
+
+  @Test fun t01_importProject() = measure(
+    SectionMetric("import", "import"),
+    SectionMetric("timeline", "previewReady"),
+    SectionMetric("proxy", "proxy"),
+    RecordedMetric("backgroundWorkMs"),
+    iterations = 1,
+    longRunning = true,
+  ) {
+    editor.import("bench-simple")
+    Recorded["backgroundWorkMs"] = editor.waitIdle(BACKGROUND_WORK_MS)
+  }
+
+  @Test fun t02_importLayeredProject() = measure(
+    SectionMetric("import", "import"),
+    SectionMetric("timeline", "previewReady"),
+    iterations = 1,
+    longRunning = true,
+  ) {
+    editor.import("bench-layered")
+    editor.waitIdle(BACKGROUND_WORK_MS)
+  }
+
+  @Test fun t03_coldStart() = benchmark.measureRepeated(
+    packageName = Bench.TARGET,
+    metrics = listOf(StartupTimingMetric()),
+    compilationMode = CompilationMode.Ignore(),
+    startupMode = StartupMode.COLD,
+    iterations = 8,
+    setupBlock = { pressHome() },
+  ) {
+    startActivityAndWait()
+    editor.awaitProjects()
+    SystemClock.sleep(500)
+  }
+
+  @Test fun t04_openProjectAfterLaunch() = measure(
+    SectionMetric("open-project", "openProject"),
+    SectionMetric("timeline", "previewReady"),
+    iterations = 3,
+    setup = {
+      killProcess()
+      editor.launch()
+      editor.awaitProjects()
+      editor.waitIdle(SETTLE_MS)
+    },
+  ) {
+    editor.tapProject(Bench.SIMPLE)
+    editor.awaitEditor()
+    SystemClock.sleep(3_000)
+  }
+
+  @Test fun t05_openProjectWarm() = measure(
+    SectionMetric("open-project", "openProject"),
+    SectionMetric("timeline", "previewReady"),
+    iterations = 4,
+    setup = {
+      editor.openEditor(Bench.SIMPLE)
+      editor.showProjects()
+      editor.waitIdle(SETTLE_MS)
+    },
+  ) {
+    editor.tapProject(Bench.SIMPLE)
+    editor.awaitEditor()
+    SystemClock.sleep(3_000)
+  }
+
+  @Test fun t06_timelineDrag() = measure(
+    TimelineFramesMetric(editor.refreshRate),
+    SectionMetric("seek", "scrubSeek"),
+    RecordedMetric("pssMb"),
+    iterations = 3,
+    setup = { edit(Bench.SIMPLE) },
+  ) {
+    editor.scrub(0.85f, 0.15f, 5_000, HOLD_MS, Bench.DRAG)
+    SystemClock.sleep(1_000)
+    editor.scrub(0.15f, 0.85f, 5_000, HOLD_MS, Bench.DRAG)
+    SystemClock.sleep(1_500)
+    Recorded["pssMb"] = editor.pssMb()
+  }
+
+  @Test fun t07_timelineFling() = measure(
+    TimelineFramesMetric(editor.refreshRate),
+    SectionMetric("seek", "scrubSeek"),
+    iterations = 3,
+    setup = { edit(Bench.SIMPLE) },
+  ) {
+    listOf(0.8f to 0.4f, 0.8f to 0.4f, 0.2f to 0.6f, 0.2f to 0.6f).forEach { (from, to) ->
+      android.os.Trace.beginSection(Bench.DRAG)
+      editor.scrub(from, to, 150)
+      SystemClock.sleep(1_500)
+      android.os.Trace.endSection()
+    }
+    SystemClock.sleep(1_500)
+  }
+
+  @Test fun t08_scrubSettle() = measure(
+    ScrubSettleMetric(),
+    SectionMetric("seek", "scrubSeek"),
+    iterations = 6,
+    setup = { edit(Bench.SIMPLE) },
+  ) {
+    if (iteration!! % 2 == 0) editor.scrub(0.8f, 0.3f, 700, HOLD_MS, Bench.GESTURE)
+    else editor.scrub(0.3f, 0.8f, 700, HOLD_MS, Bench.GESTURE)
+    SystemClock.sleep(3_000)
+  }
+
+  @Test fun t09_playAfterTap() = measure(
+    SectionMetric("play-tap", "playTap"),
+    SectionMetric("play", "playStart"),
+    iterations = 5,
+    setup = { edit(Bench.SIMPLE) },
+  ) {
+    editor.tap(Editor.PLAY)
+    SystemClock.sleep(2_000)
+    editor.tap(Editor.PAUSE)
+    SystemClock.sleep(1_000)
+  }
+
+  @Test fun t10_splitDeleteUndo() = measure(
+    SectionMetric("edit", "edit"),
+    SectionMetric("timeline", "previewApply"),
+    iterations = 4,
+    setup = {
+      edit(Bench.SIMPLE)
+      if (editor.has(SPLIT)) editor.tap(BACK)
+      editor.rewind()
+      editor.scrub(0.6f, 0.4f, 600, HOLD_MS)
+      editor.waitIdle(SETTLE_MS)
+    },
+  ) {
+    listOf(EDIT, SPLIT, DELETE, UNDO, UNDO).forEach {
+      editor.tap(it)
+      SystemClock.sleep(1_000)
+    }
+  }
+
+  @Test fun t11_layeredScrub() = measure(
+    TimelineFramesMetric(editor.refreshRate),
+    ScrubSettleMetric(),
+    SectionMetric("seek", "scrubSeek"),
+    RecordedMetric("pssMb"),
+    iterations = 3,
+    setup = { edit(Bench.LAYERED) },
+  ) {
+    editor.scrub(0.85f, 0.15f, 4_000, HOLD_MS, Bench.DRAG)
+    SystemClock.sleep(1_000)
+    editor.scrub(0.15f, 0.85f, 4_000, HOLD_MS, Bench.DRAG)
+    SystemClock.sleep(2_000)
+    editor.scrub(0.7f, 0.4f, 700, HOLD_MS, Bench.GESTURE)
+    SystemClock.sleep(4_000)
+    Recorded["pssMb"] = editor.pssMb()
+  }
+
+  @Test fun t12_export() = measure(
+    SectionMetric("export", "export"),
+    RecordedMetric("exportSaved"),
+    iterations = 1,
+    longRunning = true,
+    setup = { edit(Bench.SIMPLE) },
+  ) {
+    editor.tap(EXPORT)
+    editor.tapText(EXPORT)
+    Recorded["exportSaved"] = if (editor.awaitText(SAVED, EXPORT_MS)) 1.0 else 0.0
+    editor.tapText(DONE)
+  }
+
+  private fun edit(project: String) {
+    if (!editor.inEditor() || !editor.device.hasObject(androidx.test.uiautomator.By.text(project))) {
+      editor.openEditor(project)
+    }
+    if (editor.has(Editor.PAUSE)) editor.tap(Editor.PAUSE)
+    editor.waitIdle(SETTLE_MS)
+  }
+
+  private fun measure(
+    vararg metrics: Metric,
+    iterations: Int,
+    longRunning: Boolean = false,
+    setup: MacrobenchmarkScope.() -> Unit = {},
+    block: MacrobenchmarkScope.() -> Unit,
+  ) = benchmark.measureRepeated(
+    packageName = Bench.TARGET,
+    metrics = metrics.toList(),
+    iterations = iterations,
+    experimentalConfig = ExperimentalConfig(perfettoConfig = if (longRunning) PerfettoConfig.Text(SECTIONS_ONLY) else null),
+    compilationMode = CompilationMode.Ignore(),
+    setupBlock = setup,
+    measureBlock = block,
+  )
+
+  private companion object {
+    const val HOLD_MS = 300L
+    const val SETTLE_MS = 10_000L
+    const val BACKGROUND_WORK_MS = 300_000L
+    const val EXPORT_MS = 600_000L
+    const val EDIT = "Edit"
+    const val SPLIT = "Split"
+    const val DELETE = "Delete"
+    const val UNDO = "Undo"
+    const val BACK = "Back"
+    const val EXPORT = "Export"
+    const val SAVED = "Saved to gallery"
+    const val DONE = "Done"
+
+    val SECTIONS_ONLY = """
+      buffers { size_kb: 16384 fill_policy: RING_BUFFER }
+      data_sources { config { name: "linux.ftrace" ftrace_config {
+        atrace_apps: "${Bench.TARGET}"
+        atrace_apps: "${Bench.TARGET}.benchmark"
+      } } }
+      data_sources { config { name: "linux.process_stats" process_stats_config { scan_all_processes_on_start: true } } }
+      write_into_file: true
+      file_write_period_ms: 2500
+      flush_period_ms: 5000
+    """.trimIndent()
+  }
+}
