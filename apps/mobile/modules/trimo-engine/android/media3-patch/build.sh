@@ -4,7 +4,6 @@
 set -euo pipefail
 
 MEDIA3=1.11.1
-PATCHED="$MEDIA3-trimo.1"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ANDROID_JAR="${ANDROID_HOME:-$HOME/Android/Sdk}/platforms/android-36/android.jar"
 WORK="$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/media3-patch.XXXXXX")"
@@ -28,13 +27,13 @@ classpath="$ANDROID_JAR"
 for module in $modules; do classpath="$classpath:$(classes "$module")"; done
 classpath="$classpath:$WORK/annotation.jar:$WORK/guava.jar:$WORK/errorprone.jar:$WORK/checker.jar"
 
-# patch_module <module> <patch> <java package dir> <class>...
+# patch_module <module> <revision> <patch> <java package dir> <class>...
 patch_module() {
-  local module="$1" patch="$2" package="$3"
-  shift 3
+  local module="$1" patched="$MEDIA3-trimo.$2" patch="$3" package="$4"
+  shift 4
   local root="libraries/$module/src/main/java/$package"
   local src="$WORK/src-$module" out="$WORK/out-$module" unpacked="$WORK/classes-$module" aar="$WORK/aar-$module"
-  local target="$HERE/../maven/androidx/media3/media3-$module/$PATCHED"
+  local target="$HERE/../maven/androidx/media3/media3-$module/$patched"
   local sources=()
   mkdir -p "$src/$root" "$out" "$unpacked" "$aar"
   for class in "$@"; do
@@ -53,11 +52,11 @@ patch_module() {
   (cd "$aar" && unzip -q "$WORK/$module.aar")
   jar --create --no-manifest --file "$aar/classes.jar" -C "$unpacked" .
   mkdir -p "$target"
-  jar --create --no-manifest --file "$target/media3-$module-$PATCHED.aar" -C "$aar" .
-  fetch "$google/androidx/media3/media3-$module/$MEDIA3/media3-$module-$MEDIA3.pom" "$target/media3-$module-$PATCHED.pom"
-  sed -i "0,/<version>$MEDIA3<\/version>/s//<version>$PATCHED<\/version>/" "$target/media3-$module-$PATCHED.pom"
+  jar --create --no-manifest --file "$target/media3-$module-$patched.aar" -C "$aar" .
+  fetch "$google/androidx/media3/media3-$module/$MEDIA3/media3-$module-$MEDIA3.pom" "$target/media3-$module-$patched.pom"
+  sed -i "0,/<version>$MEDIA3<\/version>/s//<version>$patched<\/version>/" "$target/media3-$module-$patched.pom"
   echo "Wrote $target"
 }
 
-patch_module exoplayer playback-video-graph-wrapper.patch androidx/media3/exoplayer/video PlaybackVideoGraphWrapper
-patch_module effect video-compositor-flush.patch androidx/media3/effect DefaultVideoCompositor MultipleInputVideoGraph
+patch_module exoplayer 1 playback-video-graph-wrapper.patch androidx/media3/exoplayer/video PlaybackVideoGraphWrapper
+patch_module effect 2 multiple-input-video-graph.patch androidx/media3/effect DefaultVideoCompositor MultipleInputVideoGraph

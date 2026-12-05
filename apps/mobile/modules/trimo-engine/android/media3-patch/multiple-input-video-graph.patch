@@ -26,7 +26,7 @@ index 17c772b..0746010 100644
      for (int i = 0; i < inputSources.size(); i++) {
        if (inputSources.keyAt(i) == primaryInputIndex) {
 diff --git libraries/effect/src/main/java/androidx/media3/effect/MultipleInputVideoGraph.java libraries/effect/src/main/java/androidx/media3/effect/MultipleInputVideoGraph.java
-index 5360054..e23550e 100644
+index 5360054..7a07f1e 100644
 --- libraries/effect/src/main/java/androidx/media3/effect/MultipleInputVideoGraph.java
 +++ libraries/effect/src/main/java/androidx/media3/effect/MultipleInputVideoGraph.java
 @@ -144,6 +144,9 @@ public final class MultipleInputVideoGraph implements VideoGraph {
@@ -39,7 +39,31 @@ index 5360054..e23550e 100644
    private MultipleInputVideoGraph(
        Context context,
        VideoFrameProcessor.Factory videoFrameProcessorFactory,
-@@ -390,9 +393,38 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+@@ -191,8 +194,14 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+             && !released);
+ 
+     // Setting up the compositionVideoFrameProcessor
++    // Trimo patch: the composition stage keeps its last input frame, so redraw() can run the
++    // composition effects again without a seek.
+     compositionVideoFrameProcessor =
+-        videoFrameProcessorFactory.create(
++        videoFrameProcessorFactory
++            .buildUpon()
++            .setEnableReplayableCache(true)
++            .build()
++            .create(
+             context,
+             debugViewProvider,
+             outputColorInfo,
+@@ -385,14 +394,45 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+ 
+   @Override
+   public void redraw() {
+-    throw new UnsupportedOperationException();
++    // Trimo patch: upstream throws. Only the composition effects are drawn again; the inputs and
++    // the compositor keep what they produced for the frame.
++    checkNotNull(compositionVideoFrameProcessor).redraw();
+   }
  
    @Override
    public void flush() {
@@ -78,7 +102,7 @@ index 5360054..e23550e 100644
    }
  
    @Override
-@@ -453,6 +485,9 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+@@ -453,6 +493,9 @@ public final class MultipleInputVideoGraph implements VideoGraph {
        GlTextureProducer textureProducer,
        GlTextureInfo texture,
        long presentationTimeUs) {
@@ -88,7 +112,7 @@ index 5360054..e23550e 100644
      DebugTraceUtil.logEvent(COMPONENT_VFP, EVENT_OUTPUT_TEXTURE_RENDERED, presentationTimeUs);
      checkNotNull(videoCompositor)
          .queueInputTexture(
-@@ -470,6 +505,9 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+@@ -470,6 +513,9 @@ public final class MultipleInputVideoGraph implements VideoGraph {
        GlTextureInfo outputTexture,
        long presentationTimeUs,
        long syncObject) {
@@ -98,7 +122,7 @@ index 5360054..e23550e 100644
      checkState(!compositorEnded);
      DebugTraceUtil.logEvent(
          COMPONENT_COMPOSITOR, EVENT_OUTPUT_TEXTURE_RENDERED, presentationTimeUs);
-@@ -484,7 +522,9 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+@@ -484,7 +530,9 @@ public final class MultipleInputVideoGraph implements VideoGraph {
    // This method is called on the sharedExecutorService.
    private void onCompositionVideoFrameProcessorInputFrameProcessed(int textureId, long syncObject) {
      // CompositionVideoFrameProcessor's input is VideoCompositor's output.
@@ -109,7 +133,7 @@ index 5360054..e23550e 100644
      compositorOutputTextureReleases.get(textureId).release();
      compositorOutputTextureReleases.remove(textureId);
      queueCompositionOutputInternal();
-@@ -492,11 +532,17 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+@@ -492,11 +540,17 @@ public final class MultipleInputVideoGraph implements VideoGraph {
  
    // This method is called on the sharedExecutorService.
    private void onPreProcessingVideoFrameProcessorEnded(int videoCompositorInputId) {

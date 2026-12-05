@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.SurfaceView
 import android.view.View
@@ -56,12 +57,14 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private var pendingSeekMs = C.TIME_UNSET
   private var seekInFlight = false
   private var redrawPending = false
+  private var replayPending = false
 
   private var scrubbing = false
   private var scrubTargetMs = C.TIME_UNSET
   private var muted = false
 
   private var renderWidth = 0
+  private var traceStartMs = 0L
   private var awaitingSurface = false
 
   private val tick = object : Runnable {
@@ -94,6 +97,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     override fun onPlaybackStateChanged(playbackState: Int) {
       when (playbackState) {
         Player.STATE_READY -> {
+          trace("ready")
           recoveries = 0
           if (seekInFlight) onSeekSettled()
         }
@@ -106,6 +110,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     }
 
     override fun onRenderedFirstFrame() {
+      trace("frame")
       if (seekInFlight) onSeekSettled()
     }
 
@@ -127,6 +132,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   fun setTimeline(json: String) {
     if (json == timelineJson) return
     timelineJson = json
+    traceStartMs = SystemClock.uptimeMillis()
+    trace("received")
     val parsed = try {
       EngineTimeline.parse(json)
     } catch (e: Exception) {
@@ -134,6 +141,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       onTimelineError(mapOf("message" to (e.message ?: "Invalid timeline")))
       return
     }
+    trace("parsed")
     val canvasChanged = parsed.canvas != timeline?.canvas
     timeline = parsed
     if (canvasChanged) requestLayout()
@@ -141,9 +149,12 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val shown = live
     val next = parsed.withRealtimeMattes()
     if (shown != null && !timelineDirty && !building && shown.accepts(next)) {
-      shown.update(next)
-      return redraw()
+      trace("accepted")
+      val replays = shown.update(next)
+      trace("updated")
+      return redraw(replays)
     }
+    trace("rebuild")
     timelineDirty = true
     handler.removeCallbacks(applyPending)
     if (!scrubbing) handler.postDelayed(applyPending, TIMELINE_DEBOUNCE_MS)
@@ -211,6 +222,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     hasComposition = false
     seekInFlight = false
     redrawPending = false
+    replayPending = false
     renderWidth = 0
   }
 
@@ -289,7 +301,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private fun ensurePlayer(layered: Boolean): CompositionPlayer {
     player?.let { return it }
-    val builder = CompositionPlayer.Builder(context)
+    val builder = CompositionPlayer.Builder(context).experimentalSetEnableReplayableCache(true)
     if (layered) builder.setVideoGraphFactory(MultipleInputVideoGraph.Factory())
     layeredPlayer = layered
     return builder.build().also {
@@ -366,8 +378,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     pendingSeekMs = C.TIME_UNSET
     seekInFlight = false
     redrawPending = false
+    replayPending = false
     handler.removeCallbacks(seekTimeout)
     p.setComposition(composition, startMs)
+    trace("composition set")
     if (p.playbackState == Player.STATE_IDLE) p.prepare()
     hasComposition = true
     renderWidth = width
@@ -378,11 +392,11 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     }
   }
 
-  private fun redraw() {
+  private fun redraw(replays: Boolean) {
     val p = player ?: return
     if (p.playWhenReady) return
-    redrawPending = true
-    if (!seekInFlight) flushSeek()
+    if (replays) replayPending = true else redrawPending = true
+    if (!seekInFlight) onSeekSettled()
   }
 
   private fun flushSeek() {
@@ -394,8 +408,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (redrawPending && positionMs == p.currentPosition) p.seekTo(if (positionMs > 0) positionMs - 1 else 1)
     pendingSeekMs = C.TIME_UNSET
     redrawPending = false
+    replayPending = false
     seekInFlight = true
     p.seekTo(positionMs)
+    trace("seek")
     if (target != C.TIME_UNSET) emitTime(target)
     handler.removeCallbacks(seekTimeout)
     handler.postDelayed(seekTimeout, SEEK_TIMEOUT_MS)
@@ -404,7 +420,17 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private fun onSeekSettled() {
     handler.removeCallbacks(seekTimeout)
     seekInFlight = false
-    if (pendingSeekMs != C.TIME_UNSET || redrawPending) flushSeek()
+    if (pendingSeekMs != C.TIME_UNSET || redrawPending) return flushSeek()
+    if (!replayPending) return
+    replayPending = false
+    player?.experimentalRedrawLastFrame()
+    trace("replay")
+  }
+
+  private fun trace(stage: String) {
+    if (Log.isLoggable(TAG, Log.DEBUG)) {
+      Log.d(TAG, "trace $stage +${SystemClock.uptimeMillis() - traceStartMs}ms up ${SystemClock.uptimeMillis()} at ${System.currentTimeMillis()}")
+    }
   }
 
   private fun reportError(error: Exception) {
