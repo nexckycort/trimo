@@ -1,0 +1,57 @@
+# Web timeline
+
+## Design
+
+The web timeline (`apps/web/src/editor/timeline/`) draws on an `OffscreenCanvas` with Canvas 2D in a dedicated worker, the web's counterpart to the Skia `Picture` on mobile ([ADR 8](../adr/0008-web-app.md)).
+
+- The worker owns the view: scroll, zoom, vertical scroll, hover, selection highlight and the gesture in progress. It hit-tests, snaps, auto-scrolls at the edges and redraws on its own `requestAnimationFrame`, only on frames where something changed.
+- The main thread only forwards pointer, wheel and key events (`create-timeline.ts`). Nothing in a scroll, zoom, scrub or drag reaches React.
+- The playhead is a seqlocked `SharedArrayBuffer` cell (`playhead.ts`). The worker writes it while scrubbing and posts `seek`. The host writes it during playback and the worker follows it on its next frame.
+- A gesture commits once, on release: the worker applies the core operation to its own copy, so the next frame shows the result, then posts one `TimelineOp`. The host applies it with `applyTimelineOp` as one history entry and passes the new project back.
+- Thumbnails come from a `TimelineMedia` provider (`assetId, sourceUs → ImageBitmap`, 160 px wide). The worker caches them, asks for at most 24 per frame and 48 in flight, and draws the closest cached one while a request is pending. Waveforms come as peaks per asset. The stub provider in `media.ts` stands in until the engine's decoder can supply them.
+
+## Method
+
+`apps/web/bench/timeline.ts` makes a production build with the demo flag (`VITE_TIMELINE_DEMO=true`), serves it with `vite preview` (COOP/COEP) and drives the editor route in Playwright's headless Chromium 141.0.7390.37 at 1366 × 768. The project is `demoProject()`: 50 main clips with 8 transitions, 3 overlays, 2 audio clips with waveforms, 3 texts, 2 filter segments and 4 markers, about 4 min 45 s long.
+
+Each scenario lasts 10 s, with one input event every 16 ms through CDP:
+
+- **Scrub drag on the ruler**: press on the ruler and sweep 80% of the width back and forth.
+- **Clip reorder drag with edge scrolling**: lift a main clip and sweep it to both edges so the view auto-scrolls and every clip shifts each frame. Escape cancels it before release.
+- **Ctrl+wheel zoom**: alternate zooming in and out under the pointer, crossing the ruler's frame, second and minute steps.
+- **Trackpad horizontal scroll**: horizontal wheel deltas back and forth.
+
+What each column measures:
+
+- **React commits**: a stub `__REACT_DEVTOOLS_GLOBAL_HOOK__` installed before the app loads counts `onCommitFiberRoot`, from the first input event to the last.
+- **Long tasks**: a `longtask` `PerformanceObserver` on the main thread.
+- **Dropped frames**: gaps between `requestAnimationFrame` callbacks, counted as `round(gap / median gap) - 1`, on the main thread and in the render worker. The worker's numbers come over a `BroadcastChannel` that only demo builds open.
+- **Draw p99**: the time the worker spends drawing a frame.
+
+```sh
+cd apps/web
+bun run bench:timeline            # one run
+bun run bench:timeline --cpu=4    # 4x CPU throttling on the main thread
+```
+
+## Results
+
+These runs are from a laptop with an Intel Core Ultra 7 255U (14 threads) while other jobs were running, at a load average of 5 to 10. That is faster than the low-end laptop in `docs/performance.md`. The headless browser draws Canvas 2D in software and runs at 60 Hz.
+
+| Scenario | React commits | Long tasks | Dropped frames, main | Dropped frames, worker | Longest worker gap | Draw p99 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Scrub drag on the ruler | 0 | 0 | 0 / 603 | 0 / 602 | 16.7 ms | 2.4 ms |
+| Clip reorder drag | 0 | 0 | 0 / 602 | 0 / 602 | 16.7 ms | 2.4 ms |
+| Ctrl+wheel zoom | 0 | 0 | 1 / 601 | 2 / 600 | 33.3 ms | 2.2 ms |
+| Trackpad scroll | 0 | 0 | 0 / 602 | 0 / 602 | 16.7 ms | 2.9 ms |
+
+- **React commits**: 0 in every scenario and every run.
+- **Busier runs**: in a run at load average 9.7, the first scenario after page load had 2 long tasks on the main thread and dropped 12 frames there and 23 in the worker, with a longest gap of 83 ms. The other three scenarios dropped at most 2 frames.
+- **4x CPU throttling**: no frames were dropped in any scenario. Chromium throttles only the main thread, which does nothing but forward events here.
+- **Dropped frames**: the worker draws a frame in under 3 ms at p99 (7 ms at worst under load). Its few single-frame drops land on the same frames as the main thread's, so they come from the machine being busy, not from drawing.
+
+## What's left
+
+- Measure on the low-end laptop from `docs/performance.md`, headed with GPU rasterization, and at 120 Hz.
+- Replace the stub media provider with thumbnails and peaks decoded by the web engine in its worker, sent to the timeline worker over a `MessagePort` so they skip the main thread.
+- J/K/L shuttle once the engine plays.
