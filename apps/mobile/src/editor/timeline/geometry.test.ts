@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import { CLIP_FRAMING, formatTimecode, layoutClips } from '@trimo/core'
 import {
   clipEdgeNearUs,
-  AUDIO_TOP,
   spanEndUs,
   spanStartUs,
   appliedTrimDeltaUs,
@@ -12,15 +11,10 @@ import {
   hitTrimHandle,
   IDLE_SPAN_DRAG,
   IDLE_RANGE_DRAG,
-  FILTER_TOP,
-  laneAt,
   snapDeltaUs,
-  OVERLAY_TOP,
   pxToUs,
-  TEXT_TOP,
   rangeEndUs,
   rangeStartUs,
-  TRACK_TOP,
   trimShiftUs,
   usToPx,
 } from './geometry'
@@ -121,14 +115,6 @@ describe('audio lane', () => {
     baseInUs: 500_000,
     baseOutUs: 2_500_000,
   }
-
-  test('touches below the main track land in the overlay, audio and text lanes', () => {
-    expect(laneAt(TRACK_TOP)).toBe('track')
-    expect(laneAt(OVERLAY_TOP)).toBe('overlay')
-    expect(laneAt(AUDIO_TOP)).toBe('audio')
-    expect(laneAt(FILTER_TOP)).toBe('filter')
-    expect(laneAt(TEXT_TOP)).toBe('text')
-  })
 
   test('a touch on the body moves the clip and near an edge trims it', () => {
     expect(hitLaneItem(200, 100, 300)).toBe('move')

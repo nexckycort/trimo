@@ -1,19 +1,26 @@
-import { layoutClips, moveText, textTrimRangeUs, trimText } from '@trimo/core'
+import {
+  layoutClips,
+  moveText,
+  overlayEndUs,
+  textTrimRangeUs,
+  trimText,
+} from '@trimo/core'
 import { useEffect } from 'react'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useEditor, useProject } from '../editor-store'
-import { laneAt, type RangeDrag } from '../timeline/geometry'
-import { nearestKeyframeUs } from '../timeline/keyframes'
 import {
-  textRowAt,
-  textRowCount,
-  textRows,
-  timelineHeight,
-} from '../timeline/text-rows'
+  laneAt,
+  type RangeDrag,
+  TEXT_HEIGHT,
+  type TimelineLayout,
+} from '../timeline/geometry'
+import { nearestKeyframeUs } from '../timeline/keyframes'
+import { rowAt } from '../timeline/lane-rows'
 import { useRangeDrag } from '../timeline/use-range-drag'
 
 type TextLaneInput = {
+  layout: TimelineLayout
   size: SharedValue<{ width: number; height: number }>
   playheadUs: SharedValue<number>
   pxPerSecond: SharedValue<number>
@@ -21,6 +28,7 @@ type TextLaneInput = {
 }
 
 export const useTextLane = ({
+  layout,
   size,
   playheadUs,
   pxPerSecond,
@@ -28,7 +36,7 @@ export const useTextLane = ({
 }: TextLaneInput) => {
   const project = useProject()
   const texts = project.texts
-  const rows = textRows(texts)
+  const rows = layout.textRows
   const selectedId = useEditor((state) => state.selectedTextId)
   const selectText = useEditor((state) => state.selectText)
   const edit = useEditor((state) => state.edit)
@@ -41,6 +49,10 @@ export const useTextLane = ({
     ...texts.flatMap((text) =>
       text.id === selectedId ? [] : [text.startUs, text.endUs]
     ),
+    ...project.overlays.flatMap((overlay) => [
+      overlay.startUs,
+      overlayEndUs(overlay),
+    ]),
   ]
   const ranges = selected && {
     move: { minUs: -selected.startUs, maxUs: Number.MAX_SAFE_INTEGER },
@@ -74,17 +86,22 @@ export const useTextLane = ({
     onCommit: commitDrag,
   })
 
+  const onSelectedRow = (y: number) => {
+    'worklet'
+    return (
+      laneAt(y, layout) === 'text' &&
+      rowAt(y, layout.textTop, TEXT_HEIGHT) === rows[selectedIndex]
+    )
+  }
+
   const grab = (x: number, y: number) => {
     'worklet'
-    return rangeDrag.grab(
-      x,
-      laneAt(y) === 'text' && textRowAt(y) === rows[selectedIndex]
-    )
+    return rangeDrag.grab(x, onSelectedRow(y))
   }
 
   const tap = (timeUs: number, y: number) => {
     'worklet'
-    const row = textRowAt(y)
+    const row = rowAt(y, layout.textTop, TEXT_HEIGHT)
     const hit = texts.findLast(
       (text, index) =>
         rows[index] === row && timeUs >= text.startUs && timeUs < text.endUs
@@ -92,9 +109,9 @@ export const useTextLane = ({
     scheduleOnRN(selectText, hit && hit.id !== selected?.id ? hit.id : null)
   }
 
-  const keyframeNear = (timeUs: number, toleranceUs: number) => {
+  const keyframeNear = (timeUs: number, toleranceUs: number, y: number) => {
     'worklet'
-    if (!selected) return null
+    if (!selected || !onSelectedRow(y)) return null
     const keyUs = nearestKeyframeUs(selected, timeUs, toleranceUs)
     return keyUs !== null &&
       keyUs >= selected.startUs &&
@@ -106,7 +123,6 @@ export const useTextLane = ({
   return {
     drawn,
     drawnRows,
-    height: timelineHeight(textRowCount(rows)),
     drag: rangeDrag.drag,
     selectedIndex,
     grab,

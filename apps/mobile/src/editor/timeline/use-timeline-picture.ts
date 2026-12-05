@@ -10,9 +10,14 @@ import type { useReverseProgress } from '../timing/reverse-store'
 import type { useClipReorder } from '../timing/use-clip-reorder'
 import type { useThumbnails } from '../use-thumbnails'
 import { drawTimeline, useTimelinePaints } from './draw-timeline'
-import { appliedTrimDeltaUs, type TrimGrab } from './geometry'
+import {
+  appliedTrimDeltaUs,
+  type TimelineLayout,
+  type TrimGrab,
+} from './geometry'
 
 export const useTimelinePicture = (input: {
+  layout: TimelineLayout
   size: SharedValue<{ width: number; height: number }>
   playheadUs: SharedValue<number>
   pxPerSecond: SharedValue<number>
@@ -46,6 +51,7 @@ export const useTimelinePicture = (input: {
   const reversing = input.reversing
   const markersUs = input.markersUs
   const overlays = input.overlay.drawn
+  const overlayRows = input.overlay.drawnRows
   const overlayDrag = input.overlay.drag
   const selectedOverlayIndex = input.overlay.selectedIndex
   const audioClips = input.audio.drawn
@@ -53,7 +59,7 @@ export const useTimelinePicture = (input: {
   const selectedAudioIndex = input.audio.selectedIndex
   const texts = input.text.drawn
   const textRows = input.text.drawnRows
-  const height = input.text.height
+  const layout = input.layout
   const textDrag = input.text.drag
   const selectedTextIndex = input.text.selectedIndex
   const filters = input.filter.drawn
@@ -66,11 +72,11 @@ export const useTimelinePicture = (input: {
     const viewUs = trimViewUs.get()
     const grab = trimGrab.get()
     const placed = drawnClips.get()
-    paints.bounds.setXYWH(0, 0, width, height)
+    paints.bounds.setXYWH(0, 0, width, layout.height)
     const canvas = paints.recorder.beginRecording(paints.bounds)
     drawTimeline(canvas, {
       width,
-      height,
+      layout,
       viewUs: viewUs ?? playheadUs.get(),
       pxPerSecond: pxPerSecond.get(),
       clips: placed,
@@ -86,6 +92,7 @@ export const useTimelinePicture = (input: {
       reversing: reversing.get(),
       cuttingOut: cutoutProgress.get(),
       overlays: overlays.get(),
+      overlayRows: overlayRows.get(),
       selectedOverlayIndex,
       overlayDrag: overlayDrag.get(),
       audioClips: audioClips.get(),
@@ -110,7 +117,7 @@ export const useTimelinePicture = (input: {
     selectedAudioIndex,
     selectedTextIndex,
     selectedFilterIndex,
-    height,
+    layout,
     paints,
   ])
 }

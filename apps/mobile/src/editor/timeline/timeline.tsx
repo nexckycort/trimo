@@ -45,6 +45,7 @@ import {
   type TrimGrab,
   usToPx,
 } from './geometry'
+import { timelineLayout } from './lane-rows'
 import { useEdgeSnap } from './use-edge-snap'
 import { useScrubSeek } from './use-scrub-seek'
 import { useTimelinePicture } from './use-timeline-picture'
@@ -85,6 +86,7 @@ export function Timeline({
   onTrimAudio,
 }: TimelineProps) {
   const size = useSharedValue({ width: 0, height: 0 })
+  const layout = timelineLayout(project)
   const clips = layoutClips(project.clips)
   const durationUs = clips.at(-1)?.endUs ?? 0
   const drawnClips = useSharedValue(clips)
@@ -115,6 +117,7 @@ export function Timeline({
   const edgeSnap = useEdgeSnap(drawnClips, pxPerSecond)
   const audio = useAudioLane({
     project,
+    layout,
     selectedId: selectedAudioClipId,
     size,
     playheadUs,
@@ -125,18 +128,21 @@ export function Timeline({
     snap: markerSnap.snap,
   })
   const text = useTextLane({
+    layout,
     size,
     playheadUs,
     pxPerSecond,
     markersUs: markerSnap.markersUs,
   })
   const overlay = useOverlayLane({
+    layout,
     size,
     playheadUs,
     pxPerSecond,
-    snap: markerSnap.snap,
+    markersUs: markerSnap.markersUs,
   })
   const filter = useFilterLane({
+    layout,
     size,
     playheadUs,
     pxPerSecond,
@@ -144,6 +150,7 @@ export function Timeline({
   })
   const lanes = [overlay, audio, text, filter]
   const reorder = useClipReorder({
+    layout,
     drawnClips,
     size,
     pxPerSecond,
@@ -152,6 +159,7 @@ export function Timeline({
   })
   const reversing = useReverseProgress()
   const cuts = useTransitionCuts({
+    layout,
     drawnClips,
     size,
     playheadUs,
@@ -171,7 +179,11 @@ export function Timeline({
     onBegin: (event) => {
       if (!playback.playing.get()) cancelAnimation(playheadUs)
       const grabbed = lanes.map((lane) => lane.grab(event.x, event.y))
-      if (grabbed.includes(true) || !selected || laneAt(event.y) !== 'track') {
+      if (
+        grabbed.includes(true) ||
+        !selected ||
+        laneAt(event.y, layout) !== 'track'
+      ) {
         grabbedEdge.set(null)
         return
       }
@@ -296,6 +308,7 @@ export function Timeline({
   })
 
   const tap = useTimelineTap({
+    layout,
     size,
     playheadUs,
     playing: playback.playing,
@@ -318,6 +331,7 @@ export function Timeline({
   )
 
   const picture = useTimelinePicture({
+    layout,
     size,
     playheadUs,
     pxPerSecond,
@@ -338,7 +352,7 @@ export function Timeline({
   })
 
   return (
-    <View style={{ height: text.height }}>
+    <View style={{ height: layout.height }}>
       <GestureDetector gesture={gesture}>
         <View style={styles.fill}>
           <Canvas style={styles.fill} opaque onSize={size}>
