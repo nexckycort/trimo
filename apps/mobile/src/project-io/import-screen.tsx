@@ -76,7 +76,7 @@ const failureMessage = (result: ImportResult) => {
   if (result._tag === 'Corrupt') return strings.projectFile.corrupt
   if (result._tag === 'FromNewerVersion')
     return strings.projectFile.fromNewerVersion
-  if (result._tag === 'Failed') return result.message
+  if (result._tag === 'Failed') return strings.projectFile.importUnreadable
   return ''
 }
 
