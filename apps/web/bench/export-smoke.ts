@@ -130,9 +130,11 @@ try {
       assert.equal(await rate.inputValue(), String(fps))
       await submit.click()
       await status
-        .locator('progress:not([value="0"]):not([value="100"])')
-        .waitFor()
-      await status.getByRole('button', { name: 'Cancel', exact: true }).click()
+        .filter({
+          has: page.locator('progress:not([value="0"]):not([value="100"])'),
+        })
+        .getByRole('button', { name: 'Cancel', exact: true })
+        .click()
       await status.waitFor({ state: 'hidden' })
       await emptyExports(page)
 

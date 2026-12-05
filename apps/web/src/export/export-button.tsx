@@ -88,6 +88,21 @@ export function ExportButton({
     }
   }
 
+  const cancel = () => {
+    const current = job.current
+    if (!current || current.saving) return
+    if (current.result) {
+      void current.result.release().catch(() => undefined)
+      job.current = null
+      setPhase(undefined)
+      return
+    }
+    current.abort.abort()
+    setPhase((active) =>
+      active?.tag === 'running' ? { ...active, cancelling: true } : active
+    )
+  }
+
   const save = async () => {
     const current = job.current
     if (phase?.tag !== 'ready' || !current || current.saving) return
@@ -163,10 +178,7 @@ export function ExportButton({
               started={phase.started}
               fraction={phase.fraction}
               cancelling={phase.cancelling}
-              onCancel={() => {
-                job.current?.abort.abort()
-                setPhase({ ...phase, cancelling: true })
-              }}
+              onCancel={cancel}
             />
           ) : (
             <>
@@ -184,11 +196,7 @@ export function ExportButton({
                 <Button
                   variant='outline'
                   disabled={phase.saving}
-                  onClick={() => {
-                    void phase.result.release().catch(() => undefined)
-                    job.current = null
-                    setPhase(undefined)
-                  }}
+                  onClick={cancel}
                 >
                   {strings.webProjects.cancel}
                 </Button>
