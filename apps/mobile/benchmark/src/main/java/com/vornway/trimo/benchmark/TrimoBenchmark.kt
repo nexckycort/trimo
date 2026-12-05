@@ -226,7 +226,7 @@ class TrimoBenchmark {
   private companion object {
     const val HOLD_MS = 300L
     const val SETTLE_MS = 10_000L
-    const val BACKGROUND_WORK_MS = 300_000L
+    const val BACKGROUND_WORK_MS = 120_000L
     const val EXPORT_MS = 600_000L
     const val EDIT = "Edit"
     const val SPLIT = "Split"

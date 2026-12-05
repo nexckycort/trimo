@@ -28,7 +28,7 @@ class Touch(private val automation: UiAutomation) {
   private fun send(action: Int, downAt: Long, at: Long, x: Float, y: Float) {
     val event = MotionEvent.obtain(downAt, at, action, x, y, 0)
     event.source = InputDevice.SOURCE_TOUCHSCREEN
-    automation.injectInputEvent(event, true)
+    automation.injectInputEvent(event, action != MotionEvent.ACTION_MOVE)
     event.recycle()
   }
 
