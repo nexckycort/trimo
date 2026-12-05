@@ -19,8 +19,7 @@ if [[ -z $apks ]]; then
     "$root/apps/mobile/benchmark/build/outputs/apk/release/benchmark-release.apk" "$apks"
 fi
 
-target_args=()
-[[ -n ${TRIMO_PERF_TESTS:-} ]] && target_args=(--test-targets "$TRIMO_PERF_TESTS")
+tests=${TRIMO_PERF_TESTS:-"class com.vornway.trimo.benchmark.TrimoBenchmark"}
 
 device_args=()
 for device in $devices; do
@@ -31,11 +30,11 @@ mkdir -p "$out"
 "$gcloud" firebase test android run --project "$project" --type instrumentation \
   --app "$(find "$apks" -name app-release.apk | head -1)" \
   --test "$(find "$apks" -name benchmark-release.apk | head -1)" \
-  "${device_args[@]}" "${target_args[@]}" \
+  "${device_args[@]}" --test-targets "$tests" \
   --timeout "${TRIMO_PERF_TIMEOUT:-45m}" --results-dir "$run" \
   --no-record-video --no-performance-metrics --no-auto-google-login \
   --directories-to-pull /sdcard/Android/media/com.vornway.trimo.benchmark \
-  --environment-variables '^;^androidx.benchmark.suppressErrors=EMULATOR,LOW-BATTERY;androidx.benchmark.dropShaders.enable=false' \
+  --environment-variables '^;^androidx.benchmark.suppressErrors=EMULATOR,LOW-BATTERY;androidx.benchmark.dropShaders.enable=false;trimo.baselineProfile=true' \
   2>&1 | tee "$out/testlab.log" || true
 
 bucket=$(grep -o 'test-lab-[a-z0-9-]*' "$out/testlab.log" | head -1)
