@@ -10,8 +10,14 @@ struct RenderedText {
 }
 
 enum TextRenderer {
+  private static let word = try! NSRegularExpression(pattern: "\\S+")
+
   static func render(_ text: TimelineText, size: Double, canvas: CGSize) -> RenderedText? {
-    let fontSize = CGFloat(size) * canvas.height
+    let baseSize = CGFloat(size) * canvas.height
+    let maxWidth = canvas.width * 0.9
+    let widest = widestWord(attributed(text, fontSize: baseSize, stroke: nil))
+    let fit = widest > maxWidth ? maxWidth / widest : 1
+    let fontSize = baseSize * fit
     let strokeWidth = CGFloat(text.stroke?.width ?? 0) * fontSize
     let shadowRadius = text.shadow ? fontSize * 0.08 : 0
     let shadowDy = text.shadow ? fontSize * 0.04 : 0
@@ -21,7 +27,7 @@ enum TextRenderer {
       framesetter,
       CFRange(location: 0, length: 0),
       nil,
-      CGSize(width: canvas.width * 0.9, height: .greatestFiniteMagnitude),
+      CGSize(width: max(maxWidth, widest * fit) + 1, height: .greatestFiniteMagnitude),
       nil
     )
     let textSize = CGSize(width: ceil(suggested.width), height: ceil(suggested.height) + 1)
@@ -103,6 +109,16 @@ enum TextRenderer {
       lows.append(index == lines.count - 1 ? 0 : origin.y + origins[index].y - descent)
     }
     return TextReveal(count: lineOf.count, lineOf: lineOf, rightOf: rightOf, lineLows: lows, lineHighs: highs)
+  }
+
+  private static func widestWord(_ string: CFAttributedString) -> CGFloat {
+    let whole = CFAttributedStringGetString(string) as String
+    return word.matches(in: whole, range: NSRange(location: 0, length: CFAttributedStringGetLength(string))).map { match in
+      let line = CTLineCreateWithAttributedString(
+        CFAttributedStringCreateWithSubstring(nil, string, CFRange(location: match.range.location, length: match.range.length))
+      )
+      return CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+    }.max() ?? 0
   }
 
   private static func attributed(_ text: TimelineText, fontSize: CGFloat, stroke: TimelineStroke?) -> CFAttributedString {

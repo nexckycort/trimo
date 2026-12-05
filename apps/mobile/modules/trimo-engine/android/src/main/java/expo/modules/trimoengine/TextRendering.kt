@@ -15,6 +15,8 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.MetricAffectingSpan
 import android.text.style.RelativeSizeSpan
 import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
 
 class RenderedText(val bitmap: Bitmap, private val reveal: TextReveal?) {
   val characters: Int get() = reveal?.count ?: 0
@@ -78,19 +80,23 @@ class TextReveal(
 }
 
 fun renderText(text: EngineText, frameWidth: Int, frameHeight: Int): RenderedText {
-  val fontSize = text.maxSize * frameHeight
+  val baseSize = text.maxSize * frameHeight
+  val maxWidth = frameWidth * 0.9f
+  val fill = styled(text, colored = true)
+  val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+    color = text.color
+    textSize = baseSize
+    typeface = TextFonts.typeface(text.font)
+  }
+  val fontSize = baseSize * min(1f, maxWidth / widestWord(fill, paint))
+  paint.textSize = fontSize
+  val wrapWidth = ceil(max(maxWidth, widestWord(fill, paint))).toInt().coerceAtLeast(1)
   val stroke = text.stroke
   val strokeWidth = (stroke?.width ?: 0f) * fontSize
   val shadowRadius = if (text.shadow) fontSize * 0.08f else 0f
   val shadowDy = if (text.shadow) fontSize * 0.04f else 0f
-  val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-    color = text.color
-    textSize = fontSize
-    typeface = TextFonts.typeface(text.font)
-  }
-  val maxWidth = (frameWidth * 0.9f).toInt().coerceAtLeast(1)
-  val layout = textLayout(styled(text, colored = true), text.align, paint, maxWidth)
-  val outline = if (stroke != null && text.spans.any { it.color != null }) textLayout(styled(text, colored = false), text.align, paint, maxWidth) else layout
+  val layout = textLayout(fill, text.align, paint, wrapWidth)
+  val outline = if (stroke != null && text.spans.any { it.color != null }) textLayout(styled(text, colored = false), text.align, paint, wrapWidth) else layout
   val lines = 0 until layout.lineCount
   val contentLeft = lines.minOf { layout.getLineLeft(it) }
   val contentWidth = lines.maxOf { layout.getLineRight(it) } - contentLeft
@@ -127,7 +133,13 @@ private fun textLayout(content: CharSequence, align: String, paint: TextPaint, m
   StaticLayout.Builder.obtain(content, 0, content.length, paint, maxWidth)
     .setAlignment(alignment(align))
     .setIncludePad(false)
+    .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
     .build()
+
+private fun widestWord(content: CharSequence, paint: TextPaint): Float =
+  WORD.findAll(content).maxOfOrNull { Layout.getDesiredWidth(content, it.range.first, it.range.last + 1, paint) } ?: 0f
+
+private val WORD = Regex("\\S+")
 
 private fun styled(text: EngineText, colored: Boolean): CharSequence {
   if (text.spans.isEmpty()) return text.text
