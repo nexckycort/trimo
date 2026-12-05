@@ -1,9 +1,9 @@
 import { createStore } from '@tanstack/react-store'
 import type { Asset } from '@trimo/core'
-import { createProxy } from '@trimo/web-engine'
 import { proxyPath } from '@/projects/project-storage'
 import { readFile } from '@/storage/opfs'
 import type { MediaFiles } from './preview-sources'
+import { queueProxy } from './proxy-queue'
 
 export const mediaStore = createStore<MediaFiles>({
   originals: {},
@@ -29,9 +29,7 @@ const loadMedia = async (asset: Asset) => {
   set('originals', asset.id, original)
   if (asset.kind !== 'video') return
   const proxy =
-    saved && saved.size > 0
-      ? saved
-      : await createProxy(asset.id, original).catch(() => null)
+    saved && saved.size > 0 ? saved : await queueProxy(asset.id, original)
   if (proxy) set('proxies', asset.id, proxy)
 }
 

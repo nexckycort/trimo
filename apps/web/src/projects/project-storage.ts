@@ -6,6 +6,7 @@ import {
   type Project,
   pruneAssets,
 } from '@trimo/core'
+import { cancelProxies } from '@/media/proxy-queue'
 import {
   listFiles,
   readFile,
@@ -151,10 +152,12 @@ const deleteOrphanedMedia = async (
       .filter((handle) => !handle.name.startsWith(`${projectId}.`))
       .map(async (handle) => (await handle.getFile()).text())
   )
+  const orphaned = orphanedAssets(assets, others)
   await Promise.all(
-    orphanedAssets(assets, others).flatMap((asset) => [
-      ...(asset.uri.startsWith(`${MEDIA_DIR}/`) ? [removeFile(asset.uri)] : []),
-      removeFile(proxyPath(asset.id)),
-    ])
+    orphaned
+      .filter((asset) => asset.uri.startsWith(`${MEDIA_DIR}/`))
+      .map((asset) => removeFile(asset.uri))
   )
+  await cancelProxies(new Set(orphaned.map((asset) => asset.id)))
+  await Promise.all(orphaned.map((asset) => removeFile(proxyPath(asset.id))))
 }
