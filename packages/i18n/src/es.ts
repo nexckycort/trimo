@@ -1,20 +1,13 @@
 import type { Strings } from './en.ts'
 import { esBrand } from './es-brand.ts'
+import { esEditing } from './es-editing.ts'
 import { esExport } from './es-export.ts'
 import { esHome } from './es-home.ts'
 
 export const es: Strings = {
   ...esHome,
-  common: {
-    cancel: 'Cancelar',
-    close: 'Cerrar',
-    delete: 'Eliminar',
-    save: 'Guardar',
-    back: 'Atrás',
-    done: 'Listo',
-    loading: 'Cargando…',
-  },
   ...esBrand,
+  ...esEditing,
   projectFile: {
     packing: (percent) => `Preparando el proyecto… ${percent}%`,
     importing: (percent) => `Importando… ${percent}%`,
@@ -83,36 +76,6 @@ export const es: Strings = {
     cameraFailedBody:
       'Cierra otras apps que usen la cámara e inténtalo de nuevo.',
   },
-  editor: {
-    export: 'Exportar',
-    play: 'Reproducir',
-    pause: 'Pausar',
-    undo: 'Deshacer',
-    redo: 'Rehacer',
-    split: 'Dividir',
-    add: 'Agregar',
-    edit: 'Editar',
-    missing: 'Este proyecto ya no existe.',
-    corrupt: 'El archivo de este proyecto está dañado y no se pudo abrir.',
-    fromNewerVersion:
-      'Este proyecto se guardó con una versión más nueva de Trimo. Actualiza la app para abrirlo.',
-    previewFailed:
-      'No se pudo mostrar la vista previa. Actualiza Trimo a la última versión.',
-    previewProblem:
-      'No se pudo cargar parte del contenido y no aparece en la vista previa.',
-  },
-  timing: {
-    speed: 'Velocidad',
-    presets: 'Velocidades predefinidas',
-    reverse: 'Invertir',
-    freeze: 'Congelar',
-    duplicate: 'Duplicar',
-    replace: 'Reemplazar',
-    reverseTooLong:
-      'Solo se pueden invertir clips de hasta 30 segundos. Divide el clip primero.',
-    reverseFailed: 'No se pudo invertir este clip.',
-    freezeFailed: 'No se pudo capturar el fotograma.',
-  },
   transitions: {
     title: 'Transición',
     kinds: 'Estilos de transición',
@@ -164,22 +127,6 @@ export const es: Strings = {
     sound: 'Sonido original',
     verticalOnly:
       'Las redes muestran video vertical. Cambia el lienzo a 9:16 para verlo.',
-  },
-  audio: {
-    add: 'Audio',
-    music: 'Música',
-    volume: 'Volumen',
-    musicVolume: 'Volumen del audio',
-    clipVolume: 'Volumen del clip',
-    mute: 'Silenciar',
-    unmute: 'Activar sonido',
-    muteMainTrack: 'Silenciar el audio de los clips',
-    unmuteMainTrack: 'Activar el audio de los clips',
-    deleteMusic: 'Eliminar audio',
-    fade: 'Fundido',
-    fadeIn: 'Entrada',
-    fadeOut: 'Salida',
-    extract: 'Extraer',
   },
   voiceOver: {
     title: 'Grabar voz',
