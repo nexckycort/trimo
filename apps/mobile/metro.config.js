@@ -1,3 +1,10 @@
 const { getDefaultConfig } = require('expo/metro-config')
 
-module.exports = getDefaultConfig(__dirname)
+const config = getDefaultConfig(__dirname)
+const getPolyfills = config.serializer.getPolyfills
+config.serializer.getPolyfills = (options) => [
+  ...getPolyfills(options),
+  require.resolve('./profile-polyfill.js'),
+]
+
+module.exports = config

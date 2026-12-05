@@ -72,6 +72,7 @@ export function ProjectsScreen() {
   const listed = projects !== null
   useEffect(() => {
     if (listed) TrimoEngine.reportFullyDrawn()
+    if (listed) (globalThis as { __trimoProfileDump?: (label: string) => void }).__trimoProfileDump?.('listed')
   }, [listed])
 
   const openProject = (id: string) => {
