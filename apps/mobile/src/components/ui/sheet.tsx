@@ -25,10 +25,11 @@ import Animated, {
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
+import { createStyles } from '@/theme/use-theme'
 import { Button } from './button'
 import { Overlay } from './overlay'
 import { DISMISS, sheetDragOffset, sheetSnapIndex } from './sheet-snap'
-import { color, motion, radius, space } from './tokens'
+import { motion, radius, space } from './tokens'
 import { type Presence, usePresence } from './use-presence'
 
 type SheetContextValue = {
@@ -80,6 +81,7 @@ export function SheetContent({
   snapPoints?: readonly number[]
   children: ReactNode
 }) {
+  const styles = useStyles()
   const sheet = useSheet()
   const { open, onOpenChange, modal } = sheet
   const presence = usePresence(open)
@@ -143,6 +145,7 @@ function SheetPanel({
   onDismiss: () => void
   children: ReactNode
 }) {
+  const styles = useStyles()
   const ref = useRef<HostInstance>(null)
   const insets = useSafeAreaInsets()
   const { progress, reduceMotion } = presence
@@ -232,6 +235,7 @@ function useSheetDrag() {
 }
 
 function SheetGrabber() {
+  const styles = useStyles()
   const gesture = useSheetDrag()
   return (
     <GestureDetector gesture={gesture}>
@@ -247,6 +251,7 @@ function SheetGrabber() {
 }
 
 export function SheetHeader({ children }: { children: ReactNode }) {
+  const styles = useStyles()
   const gesture = useSheetDrag()
   return (
     <GestureDetector gesture={gesture}>
@@ -256,6 +261,7 @@ export function SheetHeader({ children }: { children: ReactNode }) {
 }
 
 export function SheetTitle({ children }: { children: ReactNode }) {
+  const styles = useStyles()
   return (
     <Text accessibilityRole='header' numberOfLines={1} style={styles.title}>
       {children}
@@ -264,10 +270,12 @@ export function SheetTitle({ children }: { children: ReactNode }) {
 }
 
 export function SheetDescription({ children }: { children: ReactNode }) {
+  const styles = useStyles()
   return <Text style={styles.description}>{children}</Text>
 }
 
 export function SheetFooter({ children }: { children: ReactNode }) {
+  const styles = useStyles()
   return <View style={styles.footer}>{children}</View>
 }
 
@@ -291,7 +299,7 @@ export function SheetClose({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   open: { pointerEvents: 'box-none' },
   closing: { pointerEvents: 'none' },
   panel: {
@@ -304,8 +312,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.xl,
     borderCurve: 'continuous',
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: color.border,
-    backgroundColor: color.surface,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     overflow: 'hidden',
   },
   grabberArea: {
@@ -317,7 +325,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 5,
     borderRadius: radius.full,
-    backgroundColor: color.border,
+    backgroundColor: colors.border,
   },
   header: {
     gap: space.xs,
@@ -329,12 +337,12 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '600',
     lineHeight: 22,
-    color: color.foreground,
+    color: colors.foreground,
   },
   description: {
     fontSize: 15,
     lineHeight: 21,
-    color: color.mutedForeground,
+    color: colors.mutedForeground,
   },
   footer: {
     flexDirection: 'row',
@@ -342,4 +350,4 @@ const styles = StyleSheet.create({
     gap: space.sm,
     padding: space.lg,
   },
-})
+}))

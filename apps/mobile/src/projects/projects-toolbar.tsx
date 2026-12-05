@@ -7,8 +7,9 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { PROJECT_SORTS, type ProjectSort } from './project-list'
 
 export function ProjectsToolbar({
@@ -22,6 +23,8 @@ export function ProjectsToolbar({
   sort: ProjectSort
   onSortChange: (sort: ProjectSort) => void
 }) {
+  const colors = useColors()
+  const styles = useStyles()
   return (
     <View style={styles.toolbar}>
       <Text accessibilityRole='header' numberOfLines={1} style={styles.title}>
@@ -31,16 +34,16 @@ export function ProjectsToolbar({
         <SymbolView
           name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
           size={20}
-          tintColor={Colors.textSecondary}
+          tintColor={colors.mutedForeground}
         />
         <TextInput
           value={query}
           onChangeText={onQueryChange}
           placeholder={strings.projects.search}
-          placeholderTextColor={Colors.textSecondary}
+          placeholderTextColor={colors.mutedForeground}
           accessibilityLabel={strings.projects.searchLabel}
-          cursorColor={Colors.primary}
-          selectionColor={Colors.primary}
+          cursorColor={colors.primary}
+          selectionColor={colors.primary}
           keyboardAppearance='dark'
           returnKeyType='search'
           autoCorrect={false}
@@ -60,7 +63,7 @@ export function ProjectsToolbar({
                 web: 'cancel',
               }}
               size={18}
-              tintColor={Colors.textSecondary}
+              tintColor={colors.mutedForeground}
             />
           </Pressable>
         ) : null}
@@ -68,13 +71,17 @@ export function ProjectsToolbar({
       <DropdownMenu>
         <DropdownMenuTrigger
           accessibilityLabel={strings.projects.sort}
-          android_ripple={RIPPLE}
+          android_ripple={{
+            color: colors.border,
+            borderless: true,
+            radius: 24,
+          }}
           style={styles.sort}
         >
           <SymbolView
             name={{ ios: 'slider.horizontal.3', android: 'tune', web: 'tune' }}
             size={22}
-            tintColor={Colors.text}
+            tintColor={colors.foreground}
           />
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
@@ -95,11 +102,9 @@ export function ProjectsToolbar({
   )
 }
 
-const RIPPLE = { color: Colors.border, borderless: true, radius: 24 }
-
 const FIELD_HEIGHT = 48
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   toolbar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -109,7 +114,7 @@ const styles = StyleSheet.create({
   },
   title: {
     flexShrink: 1,
-    color: Colors.text,
+    color: colors.foreground,
     fontSize: 28,
     fontWeight: '800',
     marginRight: Spacing.xs,
@@ -125,14 +130,14 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
   },
   input: {
     flex: 1,
     height: FIELD_HEIGHT,
     padding: 0,
-    color: Colors.text,
+    color: colors.foreground,
     fontSize: 16,
   },
   sort: {
@@ -143,7 +148,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
   },
-})
+}))

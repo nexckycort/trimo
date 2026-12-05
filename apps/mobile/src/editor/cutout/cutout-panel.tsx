@@ -4,8 +4,9 @@ import { StyleSheet, Text, View } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { Button, ButtonText } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { LookSlider } from '../look/look-slider'
 import { useTool, useToolState } from '../tools/tool-context'
 import {
@@ -17,6 +18,7 @@ import {
 } from './cutout-store'
 
 export function CutoutPanel() {
+  const styles = useStyles()
   const { edit } = useTool()
   const cutout = useToolState((state) => {
     const overlay = state.project.overlays.find(
@@ -70,6 +72,7 @@ function ToggleRow({
   overlayId: string
   active: boolean
 }) {
+  const styles = useStyles()
   const { edit } = useTool()
   return (
     <View style={styles.row}>
@@ -89,6 +92,7 @@ function ToggleRow({
 }
 
 function ProgressRow({ overlayId }: { overlayId: string }) {
+  const styles = useStyles()
   const fill = useAnimatedStyle(() => ({
     transform: [{ scaleX: cutoutProgress.get()[overlayId] ?? 0 }],
   }))
@@ -113,7 +117,7 @@ function ProgressRow({ overlayId }: { overlayId: string }) {
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   panel: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.md },
   row: {
     flexDirection: 'row',
@@ -121,18 +125,18 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     minHeight: 44,
   },
-  label: { flex: 1, color: Colors.text, fontSize: 15 },
+  label: { flex: 1, color: colors.foreground, fontSize: 15 },
   progress: { flex: 1, gap: Spacing.xs },
-  note: { color: Colors.textSecondary, fontSize: 13 },
+  note: { color: colors.mutedForeground, fontSize: 13 },
   track: {
     height: 4,
     borderRadius: 2,
     overflow: 'hidden',
-    backgroundColor: Colors.surfaceRaised,
+    backgroundColor: colors.muted,
   },
   fill: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: Colors.primary,
+    backgroundColor: colors.primary,
     transformOrigin: 'left',
   },
-})
+}))

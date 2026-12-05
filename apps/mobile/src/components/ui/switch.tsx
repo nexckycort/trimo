@@ -7,7 +7,8 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
-import { color, MIN_TOUCH, radius } from './tokens'
+import { createStyles } from '@/theme/use-theme'
+import { MIN_TOUCH, radius } from './tokens'
 
 export function Switch({
   checked,
@@ -20,6 +21,7 @@ export function Switch({
   accessibilityLabel: string
   onCheckedChange: (checked: boolean) => void
 }) {
+  const styles = useStyles()
   const progress = useSharedValue(checked ? 1 : 0)
 
   useEffect(() => {
@@ -58,16 +60,16 @@ const INSET = 3
 
 const TIMING = { duration: 160, easing: Easing.out(Easing.cubic) }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   track: {
     width: WIDTH,
     height: HEIGHT,
     borderRadius: radius.full,
-    backgroundColor: color.border,
+    backgroundColor: colors.border,
     overflow: 'hidden',
   },
   disabled: { opacity: 0.4 },
-  onTrack: { ...StyleSheet.absoluteFill, backgroundColor: color.primary },
+  onTrack: { ...StyleSheet.absoluteFill, backgroundColor: colors.primary },
   thumbSlot: {
     position: 'absolute',
     top: 0,
@@ -79,7 +81,7 @@ const styles = StyleSheet.create({
   thumb: {
     flex: 1,
     borderRadius: radius.full,
-    backgroundColor: color.foreground,
-    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.35)',
+    backgroundColor: colors.thumb,
+    boxShadow: `0 1px 3px ${colors.thumbShadow}`,
   },
-})
+}))

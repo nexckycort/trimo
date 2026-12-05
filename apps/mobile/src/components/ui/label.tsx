@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { StyleSheet, Text } from 'react-native'
-import { color, font } from './tokens'
+import { Text } from 'react-native'
+import { createStyles } from '@/theme/use-theme'
+import { font } from './tokens'
 
 export function Label({
   nativeID,
@@ -9,6 +10,7 @@ export function Label({
   nativeID?: string
   children: ReactNode
 }) {
+  const styles = useStyles()
   return (
     <Text nativeID={nativeID} style={styles.label}>
       {children}
@@ -16,6 +18,6 @@ export function Label({
   )
 }
 
-const styles = StyleSheet.create({
-  label: { ...font.label, color: color.mutedForeground },
-})
+const useStyles = createStyles((colors) => ({
+  label: { ...font.label, color: colors.mutedForeground },
+}))

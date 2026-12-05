@@ -5,14 +5,16 @@ import Animated, {
   LayoutAnimationConfig,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { color, space } from '@/components/ui/tokens'
+import { space } from '@/components/ui/tokens'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { useEditor } from '../editor-store'
 import { toolsIn } from './registry'
 import { MAX_LABEL_SCALE, ToolbarItem, ToolButton } from './tool-button'
 import { useBarScope, useToolStore } from './tool-store'
 
 export function ToolBar() {
+  const styles = useStyles()
   const scope = useBarScope()
   const insets = useSafeAreaInsets()
   const fontScale = Math.min(useWindowDimensions().fontScale, MAX_LABEL_SCALE)
@@ -73,11 +75,11 @@ const BACK = {
   web: 'keyboard_double_arrow_left',
 } as const
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   bar: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: color.border,
-    backgroundColor: color.surface,
+    borderTopColor: colors.border,
+    backgroundColor: colors.card,
   },
   row: {
     position: 'absolute',
@@ -90,7 +92,7 @@ const styles = StyleSheet.create({
   back: {
     paddingRight: space.xs,
     borderRightWidth: StyleSheet.hairlineWidth,
-    borderRightColor: color.border,
+    borderRightColor: colors.border,
   },
   tools: {
     flexGrow: 1,
@@ -98,4 +100,4 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     paddingHorizontal: space.xs,
   },
-})
+}))

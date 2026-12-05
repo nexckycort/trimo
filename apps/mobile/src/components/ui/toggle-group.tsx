@@ -1,8 +1,9 @@
 import * as Haptics from 'expo-haptics'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { createContext, type ReactNode, use } from 'react'
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
-import { color, font, MIN_TOUCH, radius, space } from './tokens'
+import { Platform, Pressable, Text, View } from 'react-native'
+import { createStyles, useColors } from '@/theme/use-theme'
+import { font, MIN_TOUCH, radius, space } from './tokens'
 
 type ToggleGroupContextValue = {
   value: string
@@ -28,6 +29,7 @@ export function ToggleGroup({
   onValueChange: (value: string) => void
   children: ReactNode
 }) {
+  const styles = useStyles()
   return (
     <ToggleGroupContext value={{ value, onValueChange, disabled }}>
       <View
@@ -57,6 +59,8 @@ export function ToggleGroupItem({
   accessibilityLabel: string
   children: ReactNode
 }) {
+  const colors = useColors()
+  const styles = useStyles()
   const group = useToggleGroup()
   const { onValueChange, disabled } = group
   const selected = group.value === value
@@ -66,7 +70,7 @@ export function ToggleGroupItem({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked: selected, disabled }}
       disabled={disabled}
-      android_ripple={RIPPLE}
+      android_ripple={{ color: colors.ripple }}
       onPress={() => {
         if (selected) return
         void Haptics.selectionAsync()
@@ -87,6 +91,7 @@ export function ToggleGroupItem({
 }
 
 export function ToggleGroupItemText({ children }: { children: ReactNode }) {
+  const styles = useStyles()
   const { selected } = use(ToggleGroupItemContext)
   return (
     <Text
@@ -103,20 +108,19 @@ export function ToggleGroupItemIcon({
 }: {
   name: SymbolViewProps['name']
 }) {
+  const colors = useColors()
   const { selected } = use(ToggleGroupItemContext)
   return (
     <SymbolView
       name={name}
       size={18}
       weight='semibold'
-      tintColor={selected ? color.primaryForeground : color.foreground}
+      tintColor={selected ? colors.primaryForeground : colors.foreground}
     />
   )
 }
 
-const RIPPLE = { color: color.ripple }
-
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   group: { flexDirection: 'row', gap: space.xs },
   item: {
     minWidth: MIN_TOUCH,
@@ -130,9 +134,9 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
-  selected: { backgroundColor: color.primary },
-  pressed: { backgroundColor: color.pressed },
+  selected: { backgroundColor: colors.primary },
+  pressed: { backgroundColor: colors.pressed },
   disabled: { opacity: 0.4 },
-  text: { ...font.label, fontSize: 14, color: color.foreground },
-  selectedText: { color: color.primaryForeground },
-})
+  text: { ...font.label, fontSize: 14, color: colors.foreground },
+  selectedText: { color: colors.primaryForeground },
+}))

@@ -1,11 +1,13 @@
 import { addOverlay } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
-import { Image, Pressable, StyleSheet, View } from 'react-native'
-import { Colors, Spacing } from '@/constants/theme'
+import { Image, Pressable, View } from 'react-native'
+import { Spacing } from '@/constants/theme'
+import { createStyles } from '@/theme/use-theme'
 import { useTool } from '../tools/tool-context'
 import { type Sticker, STICKERS, stickerMedia } from './stickers'
 
 export function StickerPanel() {
+  const styles = useStyles()
   const { edit, playheadUs, select, closePanel } = useTool()
 
   const place = async (sticker: Sticker) => {
@@ -39,7 +41,7 @@ export function StickerPanel() {
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -53,7 +55,7 @@ const styles = StyleSheet.create({
     padding: Spacing.xs,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: Colors.surfaceRaised,
+    backgroundColor: colors.muted,
   },
   image: { width: '100%', height: '100%' },
-})
+}))

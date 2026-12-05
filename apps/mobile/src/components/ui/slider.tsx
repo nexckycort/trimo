@@ -21,6 +21,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import { createStyles } from '@/theme/use-theme'
 import {
   accessibilityStep,
   ratioOf,
@@ -28,7 +29,7 @@ import {
   steppedValue,
   valueAtX,
 } from './slider-math'
-import { color, font, MIN_TOUCH, radius } from './tokens'
+import { font, MIN_TOUCH, radius } from './tokens'
 
 const tick = () => {
   void Haptics.selectionAsync()
@@ -61,6 +62,7 @@ export function Slider({
   onValueChange?: (value: number) => void
   onValueCommit?: (value: number) => void
 }) {
+  const styles = useStyles()
   const range = { min, max, step }
   const width = useSharedValue(0)
   const ownValue = useSharedValue(value)
@@ -179,6 +181,7 @@ export function SliderValue({
   format: (value: number) => string
   style?: TextStyle
 }) {
+  const styles = useStyles()
   const animatedProps = useAnimatedProps(() => {
     const text = format(value.get())
     return { text, defaultValue: text }
@@ -199,19 +202,19 @@ const THUMB = 24
 
 const ACTIONS = [{ name: 'increment' }, { name: 'decrement' }]
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   track: { flex: 1, height: MIN_TOUCH, justifyContent: 'center' },
   disabled: { opacity: 0.4 },
   rail: {
     height: 4,
     borderRadius: radius.full,
     overflow: 'hidden',
-    backgroundColor: color.border,
+    backgroundColor: colors.border,
   },
   fill: {
     ...StyleSheet.absoluteFill,
     transformOrigin: 'left',
-    backgroundColor: color.primary,
+    backgroundColor: colors.primary,
   },
   thumb: {
     position: 'absolute',
@@ -219,15 +222,15 @@ const styles = StyleSheet.create({
     width: THUMB,
     height: THUMB,
     borderRadius: THUMB / 2,
-    backgroundColor: color.foreground,
-    boxShadow: '0 1px 4px rgba(0, 0, 0, 0.4)',
+    backgroundColor: colors.thumb,
+    boxShadow: `0 1px 4px ${colors.thumbShadow}`,
   },
   value: {
     ...font.label,
     minWidth: 44,
     padding: 0,
     textAlign: 'right',
-    color: color.mutedForeground,
+    color: colors.mutedForeground,
     fontVariant: ['tabular-nums'],
   },
-})
+}))

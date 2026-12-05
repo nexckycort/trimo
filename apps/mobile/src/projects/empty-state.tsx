@@ -1,17 +1,20 @@
 import { SymbolView } from 'expo-symbols'
 import type { ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
-import { Colors, Spacing } from '@/constants/theme'
+import { Text, View } from 'react-native'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 
 export function EmptyState({ children }: { children: ReactNode }) {
+  const styles = useStyles()
+  const colors = useColors()
   return (
     <View style={styles.container}>
       <View style={styles.icon}>
         <SymbolView
           name={{ ios: 'film.stack', android: 'video_library', web: 'movie' }}
           size={40}
-          tintColor={Colors.primary}
+          tintColor={colors.primary}
         />
       </View>
       <Text style={styles.title}>{strings.projects.emptyTitle}</Text>
@@ -21,7 +24,7 @@ export function EmptyState({ children }: { children: ReactNode }) {
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   container: {
     flex: 1,
     alignItems: 'center',
@@ -35,15 +38,15 @@ const styles = StyleSheet.create({
     borderRadius: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.surface,
+    backgroundColor: colors.card,
     marginBottom: Spacing.sm,
   },
-  title: { color: Colors.text, fontSize: 22, fontWeight: '700' },
+  title: { color: colors.foreground, fontSize: 22, fontWeight: '700' },
   body: {
-    color: Colors.textSecondary,
+    color: colors.mutedForeground,
     fontSize: 15,
     textAlign: 'center',
     marginBottom: Spacing.md,
   },
   actions: { alignItems: 'center', gap: Spacing.md },
-})
+}))

@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import Animated, {
   type SharedValue,
   useAnimatedReaction,
   useAnimatedStyle,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
-import { color, font, space } from './tokens'
+import { createStyles } from '@/theme/use-theme'
+import { font, space } from './tokens'
 
 export function Progress({
   value,
@@ -15,6 +16,7 @@ export function Progress({
   value: SharedValue<number>
   label: (percent: number) => string
 }) {
+  const styles = useStyles()
   const [percent, setPercent] = useState(0)
 
   useAnimatedReaction(
@@ -42,18 +44,18 @@ export function Progress({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   container: { gap: space.md },
-  label: { ...font.button, color: color.foreground },
+  label: { ...font.button, color: colors.foreground },
   track: {
     height: 6,
     borderRadius: 3,
-    backgroundColor: color.popover,
+    backgroundColor: colors.muted,
     overflow: 'hidden',
   },
   fill: {
     height: '100%',
-    backgroundColor: color.primary,
+    backgroundColor: colors.primary,
     transformOrigin: 'left',
   },
-})
+}))

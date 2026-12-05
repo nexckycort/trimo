@@ -21,6 +21,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import { createStyles } from '@/theme/use-theme'
 import {
   type Hsv,
   hexToRgb,
@@ -32,7 +33,7 @@ import {
   unitAt,
 } from './color-math'
 import { Input } from './input'
-import { color, font, radius, space } from './tokens'
+import { font, radius, space } from './tokens'
 
 export type ColorPickerLabels = {
   field: string
@@ -52,6 +53,7 @@ export function ColorPicker({
   labels: ColorPickerLabels
   onValueChange: (hex: string) => void
 }) {
+  const styles = useStyles()
   const hsv = useSharedValue(rgbToHsv(hexToRgb(value)))
 
   useEffect(() => {
@@ -112,6 +114,7 @@ function SaturationField({
   hsv: SharedValue<Hsv>
   onCommit: () => void
 }) {
+  const styles = useStyles()
   const width = useSharedValue(0)
   const pick = (x: number, y: number) => {
     'worklet'
@@ -192,6 +195,7 @@ function HueBar({
   hsv: SharedValue<Hsv>
   onCommit: () => void
 }) {
+  const styles = useStyles()
   const width = useSharedValue(0)
   const pick = (x: number) => {
     'worklet'
@@ -271,6 +275,7 @@ function HexInput({
   value: string
   onValueChange: (hex: string) => void
 }) {
+  const styles = useStyles()
   const [text, setText] = useState(() => value.toUpperCase())
   const [synced, setSynced] = useState(value)
   if (synced !== value) {
@@ -312,6 +317,7 @@ function ChannelInput({
   value: number
   onValueChange: (value: number) => void
 }) {
+  const styles = useStyles()
   const [text, setText] = useState(String(value))
   const [synced, setSynced] = useState(value)
   if (synced !== value) {
@@ -360,7 +366,7 @@ const CHANNEL_KEYS = { red: 'r', green: 'g', blue: 'b' } as const
 
 const ACTIONS = [{ name: 'increment' }, { name: 'decrement' }]
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   picker: { gap: space.md },
   field: { height: FIELD_HEIGHT },
   hue: { height: HUE_HEIGHT },
@@ -371,9 +377,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: color.border,
+    borderColor: colors.border,
   },
   hex: { flex: 1, gap: space.xs },
   channel: { flex: 1, gap: space.xs },
-  label: { ...font.label, color: color.mutedForeground },
-})
+  label: { ...font.label, color: colors.mutedForeground },
+}))

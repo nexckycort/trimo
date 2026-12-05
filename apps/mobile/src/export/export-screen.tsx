@@ -2,21 +2,15 @@ import type { ExportSettings, Project } from '@trimo/core'
 import { Stack, useRouter } from 'expo-router'
 import * as Sharing from 'expo-sharing'
 import { SymbolView } from 'expo-symbols'
-import {
-  Alert,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { Alert, Platform, Pressable, Text, View } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { ExportVideoResult } from 'trimo-engine'
 import { Progress } from '@/components/ui/progress'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { useProject } from '@/editor/editor-store'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import {
   AudioOnlyOption,
   CodecOption,
@@ -31,6 +25,8 @@ import { PrimaryButton, SecondaryButton } from './sheet-button'
 import { useExport } from './use-export'
 
 export function ExportScreen() {
+  const styles = useStyles()
+  const colors = useColors()
   const router = useRouter()
   const project = useProject()
   const exporter = useExport()
@@ -51,7 +47,7 @@ export function ExportScreen() {
             <SymbolView
               name={{ ios: 'xmark', android: 'close', web: 'close' }}
               size={18}
-              tintColor={Colors.textSecondary}
+              tintColor={colors.mutedForeground}
             />
           </Pressable>
         )}
@@ -118,6 +114,7 @@ function ExportProgress({
   progress: SharedValue<number>
   onCancel: () => void
 }) {
+  const styles = useStyles()
   return (
     <View style={styles.body}>
       <Progress value={progress} label={strings.export.exporting} />
@@ -138,6 +135,8 @@ function ExportSaved({
   saved: (typeof SAVED)[keyof typeof SAVED]
   onDone: () => void
 }) {
+  const styles = useStyles()
+  const colors = useColors()
   const share = () =>
     Sharing.shareAsync(result.fileUri, {
       mimeType: saved.mimeType,
@@ -160,7 +159,7 @@ function ExportSaved({
             web: 'check_circle',
           }}
           size={44}
-          tintColor={Colors.primary}
+          tintColor={colors.primary}
         />
         <Text style={styles.status}>{saved.title}</Text>
       </View>
@@ -181,6 +180,8 @@ function ExportFailed({
   onRetry: () => void
   onClose: () => void
 }) {
+  const styles = useStyles()
+  const colors = useColors()
   return (
     <View style={styles.body}>
       <View style={styles.result}>
@@ -191,7 +192,7 @@ function ExportFailed({
             web: 'error',
           }}
           size={40}
-          tintColor={Colors.destructive}
+          tintColor={colors.destructive}
         />
         <Text style={styles.status}>{strings.export.failed}</Text>
         <Text style={styles.error}>{message}</Text>
@@ -222,8 +223,8 @@ const SAVED = {
   },
 }
 
-const styles = StyleSheet.create({
-  sheet: { backgroundColor: Colors.background },
+const useStyles = createStyles((colors) => ({
+  sheet: { backgroundColor: colors.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -232,19 +233,19 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.xl,
     paddingBottom: Spacing.lg,
   },
-  title: { color: Colors.text, fontSize: 20, fontWeight: '700' },
+  title: { color: colors.foreground, fontSize: 20, fontWeight: '700' },
   body: {
     paddingHorizontal: Spacing.xl,
     paddingBottom: Spacing.xl,
     gap: Spacing.lg,
   },
   actions: { flexDirection: 'row', gap: Spacing.md, marginTop: Spacing.sm },
-  status: { color: Colors.text, fontSize: 17, fontWeight: '600' },
-  hint: { color: Colors.textSecondary, fontSize: 13 },
+  status: { color: colors.foreground, fontSize: 17, fontWeight: '600' },
+  hint: { color: colors.mutedForeground, fontSize: 13 },
   result: {
     alignItems: 'center',
     gap: Spacing.md,
     paddingVertical: Spacing.md,
   },
-  error: { color: Colors.textSecondary, fontSize: 14, textAlign: 'center' },
-})
+  error: { color: colors.mutedForeground, fontSize: 14, textAlign: 'center' },
+}))

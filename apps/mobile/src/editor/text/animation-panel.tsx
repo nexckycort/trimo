@@ -22,8 +22,9 @@ import {
   TabsTrigger,
   TabsTriggerText,
 } from '@/components/ui/tabs'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { useColors } from '@/theme/use-theme'
 import { FilterOption } from '../filters/filter-option'
 import { useSelectedText, useTool } from '../tools/tool-context'
 
@@ -57,6 +58,7 @@ function AnimationControls({
   text: TextOverlay
   phase: TextAnimationPhase
 }) {
+  const colors = useColors()
   const { edit } = useTool()
   const preview = usePreviewAnimation()
   const animation = phase === 'in' ? text.animIn : text.animOut
@@ -91,7 +93,7 @@ function AnimationControls({
             <SymbolView
               name={KIND_SYMBOLS[item]}
               size={18}
-              tintColor={Colors.text}
+              tintColor={colors.foreground}
             />
           </FilterOption>
         )}

@@ -1,9 +1,10 @@
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { useState } from 'react'
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
-import { Colors, Spacing } from '@/constants/theme'
+import { FlatList, Pressable, Text, View } from 'react-native'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { hasBrandColor, MAX_BRAND_COLORS } from './brand-kit'
 import { saveBrandColor, useBrandKit, useBrandLibrary } from './brand-store'
 import { CustomColorDialog } from './custom-color-dialog'
@@ -17,6 +18,7 @@ export function SwatchRow({
   value: string | null
   onChange: (hex: string) => void
 }) {
+  const styles = useStyles()
   const colors = useBrandKit((kit) => kit.colors)
   const recent = useBrandLibrary((library) => library.recent)
   const [picking, setPicking] = useState(false)
@@ -106,6 +108,8 @@ function RowButton({
   symbol: typeof CUSTOM | typeof SAVE
   onPress: () => void
 }) {
+  const theme = useColors()
+  const styles = useStyles()
   return (
     <Pressable
       accessibilityRole='button'
@@ -117,7 +121,7 @@ function RowButton({
       }}
       style={styles.button}
     >
-      <SymbolView name={symbol} size={16} tintColor={Colors.textSecondary} />
+      <SymbolView name={symbol} size={16} tintColor={theme.mutedForeground} />
     </Pressable>
   )
 }
@@ -135,18 +139,18 @@ const SAVE = {
   web: 'bookmark_add',
 } as const
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((theme) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  label: { color: Colors.textSecondary, fontSize: 13 },
+  label: { color: theme.mutedForeground, fontSize: 13 },
   swatches: { alignItems: 'center', gap: Spacing.md, minHeight: 44 },
   swatch: {
     width: 30,
     height: 30,
     borderRadius: 15,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: theme.border,
   },
-  chosen: { borderWidth: 3, borderColor: Colors.primary },
+  chosen: { borderWidth: 3, borderColor: theme.primary },
   actions: { flexDirection: 'row', gap: Spacing.md },
   button: {
     width: 30,
@@ -154,8 +158,8 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: Colors.textSecondary,
+    borderColor: theme.mutedForeground,
     alignItems: 'center',
     justifyContent: 'center',
   },
-})
+}))

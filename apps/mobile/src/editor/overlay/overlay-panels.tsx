@@ -8,8 +8,9 @@ import {
 } from 'react-native-reanimated'
 import { Slider, SliderValue } from '@/components/ui/slider'
 import { formatPercent } from '@/components/ui/slider-math'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { useColors } from '@/theme/use-theme'
 import { VolumeControl } from '../audio/volume-control'
 import { transformAt } from '../timeline/keyframes'
 import { useSelectedOverlay, useTool } from '../tools/tool-context'
@@ -41,6 +42,7 @@ function OpacityRow({
   playheadUs: SharedValue<number>
   onCommit: (opacity: number) => void
 }) {
+  const colors = useColors()
   const level = useSharedValue(overlay.transform.opacity)
 
   // oxlint-disable-next-line react-doctor/rn-animation-reaction-as-derived -- the slider writes this level while dragging
@@ -59,7 +61,7 @@ function OpacityRow({
           web: 'opacity',
         }}
         size={20}
-        tintColor={Colors.text}
+        tintColor={colors.foreground}
       />
       <Slider
         value={overlay.transform.opacity}

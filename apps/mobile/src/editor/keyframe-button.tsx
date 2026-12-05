@@ -1,12 +1,12 @@
 import { addKeyframe, removeKeyframe } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { type SharedValue, useAnimatedReaction } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { Button } from '@/components/ui/button'
-import { Colors } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { useEditor } from './editor-store'
 import { useKeyframeSubject } from './keyframes/use-keyframe-subject'
 import { type KeyframeStatus, keyframeStatus } from './timeline/keyframes'
@@ -16,6 +16,7 @@ export function KeyframeButton({
 }: {
   playheadUs: SharedValue<number>
 }) {
+  const styles = useStyles()
   const subject = useKeyframeSubject()
   const edit = useEditor((state) => state.edit)
   const [status, setStatus] = useState<KeyframeStatus>('unavailable')
@@ -55,7 +56,7 @@ export function KeyframeButton({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   rhombus: {
     width: 13,
     height: 13,
@@ -63,7 +64,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     transform: [{ rotate: '45deg' }],
   },
-  unavailable: { borderColor: Colors.textSecondary },
-  add: { borderColor: Colors.text },
-  remove: { borderColor: Colors.keyframe, backgroundColor: Colors.keyframe },
-})
+  unavailable: { borderColor: colors.mutedForeground },
+  add: { borderColor: colors.foreground },
+  remove: { borderColor: colors.keyframe, backgroundColor: colors.keyframe },
+}))

@@ -1,6 +1,6 @@
 import { SymbolView } from 'expo-symbols'
 import { useState } from 'react'
-import { Pressable, StyleSheet } from 'react-native'
+import { Pressable } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import {
   DropdownMenu,
@@ -10,8 +10,8 @@ import {
   DropdownMenuItemText,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Colors } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { AddColorDialog } from './add-color-dialog'
 import { BrandHeader } from './brand-header'
 import { MAX_BRAND_COLORS, type MediaCategory } from './brand-kit'
@@ -28,6 +28,7 @@ import { FontsSection } from './fonts-section'
 import { MediaSection } from './media-section'
 
 export function BrandSectionScreen({ section }: { section: BrandSection }) {
+  const styles = useStyles()
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <BrandHeader title={strings.brand.sections[section]}>
@@ -44,6 +45,8 @@ export function BrandSectionScreen({ section }: { section: BrandSection }) {
 }
 
 function AddColorButton() {
+  const theme = useColors()
+  const styles = useStyles()
   const [open, setOpen] = useState(false)
   const full = useBrandKit((kit) => kit.colors.length >= MAX_BRAND_COLORS)
   return (
@@ -59,7 +62,7 @@ function AddColorButton() {
         onPress={() => setOpen(true)}
         style={full ? styles.disabled : null}
       >
-        <SymbolView name={ADD_ICON} size={24} tintColor={Colors.primary} />
+        <SymbolView name={ADD_ICON} size={24} tintColor={theme.primary} />
       </Pressable>
       <AddColorDialog open={open} onOpenChange={setOpen} />
     </>
@@ -67,13 +70,14 @@ function AddColorButton() {
 }
 
 function AddMediaButton({ category }: { category: MediaCategory }) {
+  const theme = useColors()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         accessibilityLabel={strings.brand.addResource}
         hitSlop={12}
       >
-        <SymbolView name={ADD_ICON} size={24} tintColor={Colors.primary} />
+        <SymbolView name={ADD_ICON} size={24} tintColor={theme.primary} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
         <DropdownMenuItem
@@ -97,7 +101,7 @@ function AddMediaButton({ category }: { category: MediaCategory }) {
 
 const ADD_ICON = { ios: 'plus', android: 'add', web: 'add' } as const
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.background },
+const useStyles = createStyles((theme) => ({
+  screen: { flex: 1, backgroundColor: theme.background },
   disabled: { opacity: 0.4 },
-})
+}))

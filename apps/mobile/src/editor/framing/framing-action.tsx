@@ -1,6 +1,7 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
-import { Platform, Pressable, StyleSheet, Text } from 'react-native'
-import { Colors, Spacing } from '@/constants/theme'
+import { Platform, Pressable, Text } from 'react-native'
+import { Spacing } from '@/constants/theme'
+import { createStyles, useColors } from '@/theme/use-theme'
 
 export function FramingAction({
   label,
@@ -11,18 +12,20 @@ export function FramingAction({
   symbol: SymbolViewProps['name']
   onPress: () => void
 }) {
+  const styles = useStyles()
+  const colors = useColors()
   return (
     <Pressable
       accessibilityRole='button'
       accessibilityLabel={label}
-      android_ripple={RIPPLE}
+      android_ripple={{ color: colors.ripple, borderless: true }}
       onPress={onPress}
       style={({ pressed }) => [
         styles.action,
         pressed && Platform.OS === 'ios' ? styles.pressed : null,
       ]}
     >
-      <SymbolView name={symbol} size={22} tintColor={Colors.text} />
+      <SymbolView name={symbol} size={22} tintColor={colors.foreground} />
       <Text style={styles.label} numberOfLines={1}>
         {label}
       </Text>
@@ -30,9 +33,7 @@ export function FramingAction({
   )
 }
 
-const RIPPLE = { color: 'rgba(255, 255, 255, 0.12)', borderless: true }
-
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   action: {
     flex: 1,
     minHeight: 64,
@@ -42,6 +43,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderCurve: 'continuous',
   },
-  pressed: { backgroundColor: Colors.surfaceRaised },
-  label: { color: Colors.textSecondary, fontSize: 11 },
-})
+  pressed: { backgroundColor: colors.muted },
+  label: { color: colors.mutedForeground, fontSize: 11 },
+}))

@@ -7,7 +7,6 @@ import {
   Image,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native'
@@ -22,8 +21,9 @@ import {
   ToggleGroupItem,
   ToggleGroupItemIcon,
 } from '@/components/ui/toggle-group'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { useTool } from '../tools/tool-context'
 
 const CATEGORIES = [
@@ -37,6 +37,7 @@ const CATEGORIES = [
 const CELL = 64
 
 export function BrandMediaPanel() {
+  const styles = useStyles()
   const { edit, playheadUs, select, closePanel, pause } = useTool()
   const router = useRouter()
   const firstFilled = useBrandKit(
@@ -129,7 +130,7 @@ export function BrandMediaPanel() {
 
 const mediaKey = (media: BrandMedia) => media.id
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   panel: { gap: Spacing.sm, paddingBottom: Spacing.md },
   categories: { paddingHorizontal: Spacing.lg },
   grid: { gap: Spacing.sm, paddingHorizontal: Spacing.lg },
@@ -139,7 +140,7 @@ const styles = StyleSheet.create({
     padding: Spacing.xs,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: Colors.surfaceRaised,
+    backgroundColor: colors.muted,
   },
   image: { width: '100%', height: '100%' },
   empty: {
@@ -147,5 +148,5 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     paddingHorizontal: Spacing.lg,
   },
-  emptyText: { color: Colors.textSecondary, fontSize: 14 },
-})
+  emptyText: { color: colors.mutedForeground, fontSize: 14 },
+}))

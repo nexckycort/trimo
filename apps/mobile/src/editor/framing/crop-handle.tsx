@@ -10,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useShallow } from 'zustand/react/shallow'
+import { media } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import { useSelectedClip } from '../tools/tool-context'
@@ -313,13 +314,13 @@ const corner = {
   top: 0,
   width: CORNER,
   height: CORNER,
-  borderColor: '#ffffff',
+  borderColor: media.foreground,
 } as const
 
 const styles = StyleSheet.create({
   frame: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
-  dim: { ...piece, backgroundColor: 'rgba(0, 0, 0, 0.55)' },
-  line: { ...piece, backgroundColor: '#ffffff' },
+  dim: { ...piece, backgroundColor: media.dim },
+  line: { ...piece, backgroundColor: media.foreground },
   topLeft: {
     ...corner,
     borderLeftWidth: CORNER_LINE,

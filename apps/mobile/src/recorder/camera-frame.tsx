@@ -1,6 +1,7 @@
 import { CameraView } from 'expo-camera'
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
-import { Colors } from '@/constants/theme'
+import { media } from '@/constants/theme'
+import { createStyles } from '@/theme/use-theme'
 import {
   useRecorder,
   useRecorderActions,
@@ -8,6 +9,7 @@ import {
 } from './recorder-context'
 
 export function CameraFrame() {
+  const styles = useStyles()
   const window = useWindowDimensions()
   const width = Math.min(window.width, (window.height * 9) / 16)
   return (
@@ -46,6 +48,7 @@ function CameraPreview() {
 }
 
 function CameraGrid() {
+  const styles = useStyles()
   const grid = useRecorder((state) => state.settings.grid)
   if (!grid) return null
   return (
@@ -59,6 +62,7 @@ function CameraGrid() {
 }
 
 function Countdown() {
+  const styles = useStyles()
   const countdown = useRecorder((state) =>
     state.status === 'countdown' ? state.countdown : 0
   )
@@ -70,9 +74,9 @@ function Countdown() {
   )
 }
 
-const LINE = 'rgba(255, 255, 255, 0.45)'
+const LINE = media.line
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   center: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
@@ -103,11 +107,11 @@ const styles = StyleSheet.create({
   firstRow: { top: '33.33%' },
   secondRow: { top: '66.66%' },
   countdown: {
-    color: Colors.text,
+    color: colors.foreground,
     fontSize: 96,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowColor: media.textShadow,
     textShadowRadius: 12,
   },
-})
+}))

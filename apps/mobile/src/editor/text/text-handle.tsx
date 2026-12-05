@@ -27,6 +27,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import { media } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import { useReleasedId } from '../preview-sync'
@@ -410,6 +411,6 @@ const styles = StyleSheet.create({
     top: 0,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#ffffff',
+    borderColor: media.foreground,
   },
 })

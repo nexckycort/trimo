@@ -16,8 +16,9 @@ import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { Alert, FlatList, StyleSheet, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { useColors } from '@/theme/use-theme'
 import { IntensitySlider } from '../look/intensity-slider'
 import { pickLut } from '../look/lut-import'
 import { useSelectedClip, useTool, useToolState } from '../tools/tool-context'
@@ -129,13 +130,14 @@ function ClipIntensity({ clip }: { clip: Clip }) {
 }
 
 function OptionSwatch({ option }: { option: Option }) {
+  const colors = useColors()
   if (option.type === 'preset' && option.kind)
     return <FilterSwatch kind={option.kind} />
   return (
     <SymbolView
       name={SYMBOLS[option.type === 'preset' ? 'none' : option.type]}
       size={18}
-      tintColor={Colors.textSecondary}
+      tintColor={colors.mutedForeground}
     />
   )
 }

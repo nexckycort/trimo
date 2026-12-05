@@ -70,26 +70,6 @@ const light: Palette = {
 
 export const themes = { light, dark }
 
-export const Colors = {
-  background: dark.background,
-  surface: dark.card,
-  surfaceRaised: dark.muted,
-  border: dark.border,
-  text: dark.foreground,
-  textSecondary: dark.mutedForeground,
-  primary: dark.primary,
-  onPrimary: dark.primaryForeground,
-  playhead: dark.playhead,
-  clip: dark.clip,
-  clipSelected: dark.selection,
-  audioClip: dark.audioLane,
-  textClip: dark.textLane,
-  overlayClip: dark.overlayLane,
-  filterClip: dark.filterLane,
-  destructive: dark.destructive,
-  keyframe: dark.keyframe,
-}
-
 export type ThemeName = keyof typeof themes
 
 export const media = {

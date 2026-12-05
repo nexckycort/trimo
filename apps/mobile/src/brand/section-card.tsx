@@ -10,9 +10,10 @@ import {
   View,
   type ViewStyle,
 } from 'react-native'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { fontFace } from '@/editor/text/fonts'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import type { BrandColor, BrandMedia } from './brand-kit'
 import { type BrandSection, SECTION_SYMBOLS } from './brand-sections'
 import { brandMediaUri } from './brand-store'
@@ -28,6 +29,7 @@ export function SectionCard({
   style?: StyleProp<ViewStyle>
   children: ReactNode
 }) {
+  const styles = useStyles()
   const router = useRouter()
   const title = strings.brand.sections[section]
   const meta = strings.brand.counts[section](count)
@@ -54,6 +56,8 @@ export function SectionHeader({
   section: BrandSection
   count: number
 }) {
+  const theme = useColors()
+  const styles = useStyles()
   return (
     <View style={styles.header}>
       <View style={styles.icon}>
@@ -65,7 +69,7 @@ export function SectionHeader({
           <SymbolView
             name={SECTION_SYMBOLS[section]}
             size={20}
-            tintColor={Colors.text}
+            tintColor={theme.foreground}
           />
         )}
       </View>
@@ -77,12 +81,13 @@ export function SectionHeader({
           {strings.brand.counts[section](count)}
         </Text>
       </View>
-      <SymbolView name={CHEVRON} size={16} tintColor={Colors.textSecondary} />
+      <SymbolView name={CHEVRON} size={16} tintColor={theme.mutedForeground} />
     </View>
   )
 }
 
 export function ColorStrip({ colors }: { colors: readonly BrandColor[] }) {
+  const styles = useStyles()
   const shown = colors.slice(0, 5)
   return (
     <View style={styles.preview}>
@@ -101,6 +106,7 @@ export function ColorStrip({ colors }: { colors: readonly BrandColor[] }) {
 }
 
 export function FontSample({ fonts }: { fonts: readonly string[] }) {
+  const styles = useStyles()
   const shown = fonts.slice(0, 2)
   return (
     <View style={[styles.preview, styles.centered]}>
@@ -124,6 +130,7 @@ export function FontSample({ fonts }: { fonts: readonly string[] }) {
 }
 
 export function PhotoStack({ media }: { media: readonly BrandMedia[] }) {
+  const styles = useStyles()
   const shown = media.slice(0, 3)
   return (
     <View style={[styles.preview, styles.centered]}>
@@ -145,6 +152,7 @@ export function PhotoStack({ media }: { media: readonly BrandMedia[] }) {
 }
 
 export function MediaTiles({ media }: { media: readonly BrandMedia[] }) {
+  const styles = useStyles()
   const shown = media.slice(0, 3)
   return (
     <View style={styles.tiles}>
@@ -186,14 +194,14 @@ const PHOTO_TILTS = [
   [tilt.left, tilt.center, tilt.right],
 ] as const
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((theme) => ({
   card: {
     flex: 1,
     gap: Spacing.md,
     padding: Spacing.md,
     borderRadius: 22,
     borderCurve: 'continuous',
-    backgroundColor: Colors.surface,
+    backgroundColor: theme.card,
   },
   pressed: { opacity: 0.7 },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
@@ -204,25 +212,29 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.surfaceRaised,
+    backgroundColor: theme.muted,
   },
-  iconText: { color: Colors.text, fontSize: 16, fontWeight: '700' },
+  iconText: { color: theme.foreground, fontSize: 16, fontWeight: '700' },
   titles: { flex: 1 },
-  title: { color: Colors.text, fontSize: 17, fontWeight: '600' },
-  meta: { color: Colors.textSecondary, fontSize: 13 },
+  title: { color: theme.foreground, fontSize: 17, fontWeight: '600' },
+  meta: { color: theme.mutedForeground, fontSize: 13 },
   preview: { height: 72, flexDirection: 'row', gap: Spacing.xs },
   centered: { alignItems: 'center', justifyContent: 'center' },
   pill: { flex: 1, borderRadius: 14, borderCurve: 'continuous' },
-  placeholder: { backgroundColor: Colors.surfaceRaised },
-  sample: { color: Colors.text, fontSize: 40, marginHorizontal: Spacing.xs },
-  muted: { color: Colors.textSecondary },
+  placeholder: { backgroundColor: theme.muted },
+  sample: {
+    color: theme.foreground,
+    fontSize: 40,
+    marginHorizontal: Spacing.xs,
+  },
+  muted: { color: theme.mutedForeground },
   photo: {
     width: 64,
     height: 64,
     marginHorizontal: -10,
     borderRadius: 6,
     borderWidth: 3,
-    borderColor: '#F4F4F8',
+    borderColor: theme.foreground,
   },
   tiles: { flexDirection: 'row', gap: Spacing.sm },
   tile: {
@@ -232,7 +244,7 @@ const styles = StyleSheet.create({
     padding: Spacing.sm,
     borderRadius: 14,
     borderCurve: 'continuous',
-    backgroundColor: Colors.surfaceRaised,
+    backgroundColor: theme.muted,
   },
   tileImage: { width: '100%', height: '100%' },
-})
+}))

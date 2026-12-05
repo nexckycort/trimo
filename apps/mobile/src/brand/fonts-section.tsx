@@ -6,15 +6,17 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { fontFace, TEXT_FONTS } from '@/editor/text/fonts'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { moveBrandFont, toggleBrandFont } from './brand-kit'
 import { updateBrandKit, useBrandKit } from './brand-store'
 import { ResourceMenuContent } from './resource-menu'
 import { useGridTile } from './use-grid-tile'
 
 export function FontsSection() {
+  const styles = useStyles()
   const fonts = useBrandKit((kit) => kit.fonts)
   const size = useGridTile()
   const chosen = fonts.flatMap((id) =>
@@ -68,6 +70,7 @@ const FontTile = memo(function FontTile({
   first: boolean
   last: boolean
 }) {
+  const styles = useStyles()
   const [menuOpen, setMenuOpen] = useState(false)
   return (
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
@@ -96,11 +99,13 @@ const FontTile = memo(function FontTile({
 })
 
 function AddFontRow({ id, label }: { id: string; label: string }) {
+  const theme = useColors()
+  const styles = useStyles()
   return (
     <Pressable
       accessibilityRole='button'
       accessibilityLabel={strings.brand.addFont(label)}
-      android_ripple={RIPPLE}
+      android_ripple={{ color: theme.border }}
       onPress={() => {
         void Haptics.selectionAsync()
         updateBrandKit((kit) => toggleBrandFont(kit, id))
@@ -111,7 +116,7 @@ function AddFontRow({ id, label }: { id: string; label: string }) {
         Aa
       </Text>
       <Text style={styles.rowLabel}>{label}</Text>
-      <SymbolView name={ADD_ICON} size={18} tintColor={Colors.primary} />
+      <SymbolView name={ADD_ICON} size={18} tintColor={theme.primary} />
     </Pressable>
   )
 }
@@ -122,11 +127,9 @@ const ADD_ICON = {
   web: 'add_circle',
 } as const
 
-const RIPPLE = { color: Colors.border }
-
-const styles = StyleSheet.create({
+const useStyles = createStyles((theme) => ({
   content: { gap: Spacing.xl, padding: Spacing.lg },
-  empty: { color: Colors.textSecondary, fontSize: 15 },
+  empty: { color: theme.mutedForeground, fontSize: 15 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
   tile: {
     alignItems: 'center',
@@ -135,17 +138,17 @@ const styles = StyleSheet.create({
     padding: Spacing.sm,
     borderRadius: 18,
     borderCurve: 'continuous',
-    backgroundColor: Colors.surface,
+    backgroundColor: theme.card,
   },
-  sample: { color: Colors.text, fontSize: 34 },
-  label: { color: Colors.textSecondary, fontSize: 12 },
+  sample: { color: theme.foreground, fontSize: 34 },
+  label: { color: theme.mutedForeground, fontSize: 12 },
   more: { gap: Spacing.md },
-  moreTitle: { color: Colors.text, fontSize: 17, fontWeight: '600' },
+  moreTitle: { color: theme.foreground, fontSize: 17, fontWeight: '600' },
   list: {
     borderRadius: 14,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: Colors.surface,
+    backgroundColor: theme.card,
   },
   row: {
     flexDirection: 'row',
@@ -154,8 +157,8 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: Spacing.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: theme.border,
   },
-  rowSample: { width: 40, color: Colors.text, fontSize: 20 },
-  rowLabel: { flex: 1, color: Colors.text, fontSize: 16 },
-})
+  rowSample: { width: 40, color: theme.foreground, fontSize: 20 },
+  rowLabel: { flex: 1, color: theme.foreground, fontSize: 16 },
+}))

@@ -8,7 +8,8 @@ import {
   Text,
   type HostInstance,
 } from 'react-native'
-import { color, font, MIN_TOUCH, radius, space } from './tokens'
+import { createStyles, useColors } from '@/theme/use-theme'
+import { font, MIN_TOUCH, radius, space } from './tokens'
 
 export type ButtonVariant =
   | 'default'
@@ -47,6 +48,10 @@ export function Button({
   children: ReactNode
   ref?: Ref<HostInstance>
 }) {
+  const styles = useStyles()
+  const variants = useVariantStyles()
+  const pressedStyles = usePressedStyles()
+  const colors = useColors()
   return (
     <ButtonContext value={{ variant, size, disabled }}>
       <Pressable
@@ -55,11 +60,16 @@ export function Button({
         accessibilityState={{ disabled }}
         disabled={disabled}
         hitSlop={size === 'sm' ? (MIN_TOUCH - SMALL_HEIGHT) / 2 : undefined}
-        android_ripple={RIPPLES[variant]}
+        android_ripple={{
+          color:
+            variant === 'default' || variant === 'destructive'
+              ? colors.rippleOnPrimary
+              : colors.ripple,
+        }}
         style={(state) => [
           styles.base,
           sizeStyles[size],
-          variantStyles[variant],
+          variants[variant],
           state.pressed && Platform.OS === 'ios'
             ? pressedStyles[variant]
             : null,
@@ -75,6 +85,8 @@ export function Button({
 }
 
 export function ButtonText({ children }: { children: ReactNode }) {
+  const styles = useStyles()
+  const textStyles = useTextStyles()
   const { variant, size } = use(ButtonContext)
   return (
     <Text
@@ -92,6 +104,7 @@ export function ButtonText({ children }: { children: ReactNode }) {
 
 export function ButtonIcon({ name }: { name: SymbolViewProps['name'] }) {
   const { variant, size } = use(ButtonContext)
+  const textStyles = useTextStyles()
   return (
     <SymbolView
       name={name}
@@ -104,18 +117,7 @@ export function ButtonIcon({ name }: { name: SymbolViewProps['name'] }) {
 
 const SMALL_HEIGHT = 36
 
-const SOLID_RIPPLE = { color: 'rgba(255, 255, 255, 0.25)' }
-const SUBTLE_RIPPLE = { color: color.ripple }
-
-const RIPPLES = {
-  default: SOLID_RIPPLE,
-  secondary: SUBTLE_RIPPLE,
-  outline: SUBTLE_RIPPLE,
-  ghost: SUBTLE_RIPPLE,
-  destructive: SOLID_RIPPLE,
-}
-
-const styles = StyleSheet.create({
+const useStyles = createStyles(() => ({
   base: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -128,7 +130,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   text: font.button,
   small: { fontSize: 14 },
-})
+}))
 
 const sizeStyles = StyleSheet.create({
   sm: {
@@ -141,26 +143,26 @@ const sizeStyles = StyleSheet.create({
   icon: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: radius.full },
 })
 
-const variantStyles = StyleSheet.create({
-  default: { backgroundColor: color.primary },
-  secondary: { backgroundColor: color.popover },
-  outline: { borderWidth: 1, borderColor: color.border },
+const useVariantStyles = createStyles((colors) => ({
+  default: { backgroundColor: colors.primary },
+  secondary: { backgroundColor: colors.muted },
+  outline: { borderWidth: 1, borderColor: colors.border },
   ghost: {},
-  destructive: { backgroundColor: color.destructive },
-})
+  destructive: { backgroundColor: colors.destructive },
+}))
 
-const pressedStyles = StyleSheet.create({
+const usePressedStyles = createStyles((colors) => ({
   default: { opacity: 0.85 },
-  secondary: { backgroundColor: color.border },
-  outline: { backgroundColor: color.pressed },
-  ghost: { backgroundColor: color.pressed },
+  secondary: { backgroundColor: colors.border },
+  outline: { backgroundColor: colors.pressed },
+  ghost: { backgroundColor: colors.pressed },
   destructive: { opacity: 0.85 },
-})
+}))
 
-const textStyles = StyleSheet.create({
-  default: { color: color.primaryForeground },
-  secondary: { color: color.foreground },
-  outline: { color: color.foreground },
-  ghost: { color: color.foreground },
-  destructive: { color: color.destructiveForeground },
-})
+const useTextStyles = createStyles((colors) => ({
+  default: { color: colors.primaryForeground },
+  secondary: { color: colors.foreground },
+  outline: { color: colors.foreground },
+  ghost: { color: colors.foreground },
+  destructive: { color: colors.destructiveForeground },
+}))

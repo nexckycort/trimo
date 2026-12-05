@@ -6,11 +6,12 @@ import {
 import { router } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { type ReactNode, useEffect } from 'react'
-import { AppState, Linking, StyleSheet, Text, View } from 'react-native'
+import { AppState, Linking, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { useRecorder, useRecorderActions } from './recorder-context'
 
 export function PermissionGate({ children }: { children: ReactNode }) {
@@ -57,6 +58,8 @@ export function PermissionGate({ children }: { children: ReactNode }) {
 }
 
 function PermissionRequest({ children }: { children: ReactNode }) {
+  const styles = useStyles()
+  const colors = useColors()
   return (
     <SafeAreaView style={styles.screen}>
       <Button
@@ -71,7 +74,7 @@ function PermissionRequest({ children }: { children: ReactNode }) {
         <SymbolView
           name={{ ios: 'video.fill', android: 'videocam', web: 'videocam' }}
           size={40}
-          tintColor={Colors.primary}
+          tintColor={colors.primary}
         />
         <Text style={styles.title}>{strings.recorder.permissionTitle}</Text>
         <Text style={styles.body}>{strings.recorder.permissionBody}</Text>
@@ -81,7 +84,7 @@ function PermissionRequest({ children }: { children: ReactNode }) {
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   screen: { flex: 1, padding: Spacing.sm },
   content: {
     flex: 1,
@@ -90,11 +93,11 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     padding: Spacing.xl,
   },
-  title: { color: Colors.text, fontSize: 22, fontWeight: '700' },
+  title: { color: colors.foreground, fontSize: 22, fontWeight: '700' },
   body: {
-    color: Colors.textSecondary,
+    color: colors.mutedForeground,
     fontSize: 15,
     textAlign: 'center',
     marginBottom: Spacing.md,
   },
-})
+}))

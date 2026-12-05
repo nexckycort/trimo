@@ -1,16 +1,18 @@
 import { router } from 'expo-router'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { SliderValue } from '@/components/ui/slider'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { useElapsed, useRecorder, useRecorderActions } from './recorder-context'
 import { formatRecordingTime } from './recorder-math'
 
 export const TOP_BAR_HEIGHT = 56
 
 export function RecorderTopBar() {
+  const styles = useStyles()
   const insets = useSafeAreaInsets()
   const idle = useRecorder((state) => state.status === 'idle')
   return (
@@ -21,6 +23,7 @@ export function RecorderTopBar() {
 }
 
 function IdleTools() {
+  const styles = useStyles()
   const actions = useRecorderActions()
   const facing = useRecorder((state) => state.settings.facing)
   const quality = useRecorder((state) => state.settings.quality)
@@ -117,6 +120,7 @@ function IdleTools() {
 }
 
 function RecordingClock() {
+  const styles = useStyles()
   const elapsed = useElapsed()
   const paused = useRecorder((state) => state.status === 'paused')
   return (
@@ -131,7 +135,7 @@ function RecordingClock() {
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   bar: {
     position: 'absolute',
     left: 0,
@@ -154,14 +158,14 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: Colors.destructive,
+    backgroundColor: colors.destructive,
   },
-  pausedDot: { backgroundColor: Colors.textSecondary },
+  pausedDot: { backgroundColor: colors.mutedForeground },
   time: {
     minWidth: 64,
     fontSize: 17,
     textAlign: 'left',
-    color: Colors.text,
+    color: colors.foreground,
     fontVariant: ['tabular-nums'],
   },
-})
+}))

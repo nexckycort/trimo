@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import Animated, {
   cancelAnimation,
   Easing,
@@ -8,13 +8,15 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Colors, Spacing } from '@/constants/theme'
+import { media, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { useRecorder, useRecorderActions } from './recorder-context'
 import { scrollDurationMs } from './recorder-math'
 import { TOP_BAR_HEIGHT } from './recorder-top-bar'
 
 export function Teleprompter() {
+  const styles = useStyles()
   const visible = useRecorder((state) => state.settings.prompter.visible)
   const empty = useRecorder(
     (state) => state.settings.prompter.script.trim() === ''
@@ -47,6 +49,7 @@ export function Teleprompter() {
 }
 
 function ScrollingScript() {
+  const styles = useStyles()
   const script = useRecorder((state) => state.settings.prompter.script)
   const fontSize = useRecorder((state) => state.settings.prompter.fontSize)
   const speed = useRecorder((state) => state.settings.prompter.speed)
@@ -91,7 +94,7 @@ function ScrollingScript() {
 
 const LINE_HEIGHT = 1.35
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   box: {
     position: 'absolute',
     left: Spacing.lg,
@@ -102,10 +105,10 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: media.scrim,
   },
   emptyBox: { alignItems: 'center', justifyContent: 'center' },
-  empty: { color: Colors.textSecondary, fontSize: 16, textAlign: 'center' },
+  empty: { color: colors.mutedForeground, fontSize: 16, textAlign: 'center' },
   mirrored: { transform: [{ scaleX: -1 }] },
-  script: { color: Colors.text, fontWeight: '600', textAlign: 'center' },
-})
+  script: { color: colors.foreground, fontWeight: '600', textAlign: 'center' },
+}))

@@ -2,6 +2,7 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { Pressable, StyleSheet, type ViewStyle } from 'react-native'
 import { GestureDetector, type PanGesture } from 'react-native-gesture-handler'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
+import { media } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 
 const CORNER = 26
@@ -57,7 +58,7 @@ export function TextCorners({
               web: 'rotate_right',
             }}
             size={13}
-            tintColor='#000000'
+            tintColor={media.inverse}
           />
         </Animated.View>
       </GestureDetector>
@@ -85,7 +86,7 @@ function CornerButton({
         onPress={onPress}
         style={styles.button}
       >
-        <SymbolView name={symbol} size={14} tintColor='#000000' />
+        <SymbolView name={symbol} size={14} tintColor={media.inverse} />
       </Pressable>
     </Animated.View>
   )
@@ -100,7 +101,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#ffffff',
+    backgroundColor: media.foreground,
   },
   button: {
     ...StyleSheet.absoluteFill,

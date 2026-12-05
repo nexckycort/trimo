@@ -1,11 +1,11 @@
 import { type Ref, useState } from 'react'
 import {
-  StyleSheet,
   TextInput,
   type TextInputInstance,
   type TextInputProps,
 } from 'react-native'
-import { color, font, MIN_TOUCH, radius, space } from './tokens'
+import { createStyles, useColors } from '@/theme/use-theme'
+import { font, MIN_TOUCH, radius, space } from './tokens'
 
 export function Input({
   style,
@@ -14,13 +14,15 @@ export function Input({
   ref,
   ...props
 }: TextInputProps & { ref?: Ref<TextInputInstance> }) {
+  const styles = useStyles()
+  const colors = useColors()
   const [focused, setFocused] = useState(false)
   return (
     <TextInput
       ref={ref}
-      cursorColor={color.primary}
-      selectionColor={color.primary}
-      placeholderTextColor={color.mutedForeground}
+      cursorColor={colors.primary}
+      selectionColor={colors.primary}
+      placeholderTextColor={colors.mutedForeground}
       keyboardAppearance='dark'
       onFocus={(event) => {
         setFocused(true)
@@ -36,7 +38,7 @@ export function Input({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   input: {
     ...font.body,
     fontSize: 16,
@@ -46,9 +48,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: color.border,
-    backgroundColor: color.background,
-    color: color.foreground,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    color: colors.foreground,
   },
-  focused: { borderColor: color.primary },
-})
+  focused: { borderColor: colors.primary },
+}))

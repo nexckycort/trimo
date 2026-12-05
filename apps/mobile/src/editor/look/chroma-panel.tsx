@@ -2,8 +2,9 @@ import { type Chroma, DEFAULT_CHROMA, setOverlayChroma } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { useSelectedOverlay, useTool } from '../tools/tool-context'
 import { LookSlider } from './look-slider'
 
@@ -16,6 +17,8 @@ const KEY_COLORS = [
 ] as const
 
 export function ChromaPanel() {
+  const styles = useStyles()
+  const colors = useColors()
   const overlay = useSelectedOverlay()
   const { edit } = useTool()
   if (!overlay) return null
@@ -41,7 +44,7 @@ export function ChromaPanel() {
           onPress={() => update(null)}
           style={[styles.swatch, chroma === null ? styles.chosen : null]}
         >
-          <SymbolView name={OFF} size={16} tintColor={Colors.textSecondary} />
+          <SymbolView name={OFF} size={16} tintColor={colors.mutedForeground} />
         </Pressable>
         {KEY_COLORS.map((color) => (
           <Pressable
@@ -98,7 +101,7 @@ const swatches = StyleSheet.create({
   magenta: { backgroundColor: '#ff00ff' },
 })
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   panel: { flex: 1, paddingBottom: Spacing.md },
   swatches: {
     flexDirection: 'row',
@@ -112,11 +115,11 @@ const styles = StyleSheet.create({
     height: 30,
     borderRadius: 15,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.surfaceRaised,
+    backgroundColor: colors.muted,
   },
-  chosen: { borderWidth: 3, borderColor: Colors.primary },
+  chosen: { borderWidth: 3, borderColor: colors.primary },
   rows: { paddingHorizontal: Spacing.lg },
-})
+}))

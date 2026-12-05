@@ -1,5 +1,5 @@
 import { formatTimecode } from '@trimo/core'
-import { StyleSheet, TextInput } from 'react-native'
+import { TextInput } from 'react-native'
 import {
   createAnimatedComponent,
   type SharedValue,
@@ -7,7 +7,7 @@ import {
   useAnimatedReaction,
   useSharedValue,
 } from 'react-native-reanimated'
-import { Colors } from '@/constants/theme'
+import { createStyles } from '@/theme/use-theme'
 import { formatTimecodeWorklet } from './timeline/geometry'
 
 const AnimatedTextInput = createAnimatedComponent(TextInput)
@@ -19,6 +19,7 @@ export function Timecode({
   playheadUs: SharedValue<number>
   durationUs: number
 }) {
+  const styles = useStyles()
   const total = formatTimecode(durationUs)
   const shown = useSharedValue(
     `${formatTimecodeWorklet(playheadUs.get())} / ${total}`
@@ -45,11 +46,11 @@ export function Timecode({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   text: {
-    color: Colors.text,
+    color: colors.foreground,
     fontVariant: ['tabular-nums'],
     fontSize: 13,
     padding: 0,
   },
-})
+}))

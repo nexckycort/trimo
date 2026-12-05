@@ -11,7 +11,7 @@ import {
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { useEffect } from 'react'
-import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Text, View } from 'react-native'
 import {
   cancelAnimation,
   Easing,
@@ -23,8 +23,9 @@ import {
 } from 'react-native-reanimated'
 import { Button, ButtonText } from '@/components/ui/button'
 import { Slider, SliderValue } from '@/components/ui/slider'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { FilterOption } from '../filters/filter-option'
 import { useTool, useToolState } from '../tools/tool-context'
 import { previewProgress } from './preview-math'
@@ -34,6 +35,7 @@ const LOOP_MS = 1_800
 const DETENT_S = DEFAULT_TRANSITION_US / US_PER_SECOND
 
 export function TransitionPanel() {
+  const styles = useStyles()
   const cut = useToolState((state) => {
     const clips = state.project.clips
     const index = clips.findIndex((clip) => clip.id === state.selection?.id)
@@ -143,12 +145,13 @@ function OptionPreview({
   kind: TransitionKind | null
   progress: SharedValue<number>
 }) {
+  const colors = useColors()
   if (kind === null)
     return (
       <SymbolView
         name={NONE_SYMBOL}
         size={18}
-        tintColor={Colors.textSecondary}
+        tintColor={colors.mutedForeground}
       />
     )
   return <TransitionPreview kind={kind} progress={progress} />
@@ -183,7 +186,7 @@ const NONE_SYMBOL = {
   web: 'block',
 } as const
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   body: { gap: Spacing.md, paddingBottom: Spacing.md },
   options: { paddingHorizontal: Spacing.sm },
   row: {
@@ -194,8 +197,8 @@ const styles = StyleSheet.create({
   },
   slider: { flex: 1 },
   message: {
-    color: Colors.textSecondary,
+    color: colors.mutedForeground,
     fontSize: 13,
     paddingHorizontal: Spacing.lg,
   },
-})
+}))

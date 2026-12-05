@@ -7,8 +7,9 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Colors, Spacing } from '@/constants/theme'
+import { media, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import type { ProjectRow } from './project-list'
 import { ProjectMenuContent } from './project-menu'
 import { useCover } from './use-cover'
@@ -30,6 +31,8 @@ export const ProjectCard = memo(function ProjectCard({
   onShare: (id: string) => void
   onDelete: (id: string) => void
 }) {
+  const styles = useStyles()
+  const colors = useColors()
   const [menuOpen, setMenuOpen] = useState(false)
   const name = project.name
   return (
@@ -73,7 +76,7 @@ export const ProjectCard = memo(function ProjectCard({
               }}
               size={18}
               weight='bold'
-              tintColor={Colors.text}
+              tintColor={media.foreground}
             />
           </DropdownMenuTrigger>
         </View>
@@ -85,7 +88,7 @@ export const ProjectCard = memo(function ProjectCard({
             <SymbolView
               name={{ ios: 'video', android: 'videocam', web: 'videocam' }}
               size={16}
-              tintColor={Colors.textSecondary}
+              tintColor={colors.mutedForeground}
             />
             <Text numberOfLines={1} style={styles.meta}>
               {`${strings.projects.clipCount(project.clipCount)} · ${updated}`}
@@ -117,30 +120,32 @@ function Cover({ uri, timeUs }: { uri: string; timeUs: number }) {
 }
 
 function CoverPlaceholder() {
+  const colors = useColors()
+  const styles = useStyles()
   return (
     <View style={styles.placeholder}>
       <SymbolView
         name={{ ios: 'film', android: 'movie', web: 'movie' }}
         size={28}
-        tintColor={Colors.textSecondary}
+        tintColor={colors.mutedForeground}
       />
     </View>
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   card: {
     borderRadius: 20,
     borderCurve: 'continuous',
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
   },
   pressed: { opacity: 0.7 },
   cover: {
     aspectRatio: 1.08,
-    backgroundColor: Colors.surfaceRaised,
+    backgroundColor: colors.muted,
   },
   placeholder: {
     ...StyleSheet.absoluteFill,
@@ -155,10 +160,10 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 10,
     borderCurve: 'continuous',
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: media.scrim,
   },
   badgeText: {
-    color: Colors.text,
+    color: media.foreground,
     fontSize: 13,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
@@ -172,7 +177,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    backgroundColor: media.softScrim,
   },
   body: {
     gap: Spacing.xs,
@@ -180,7 +185,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.sm,
     paddingBottom: Spacing.md,
   },
-  title: { color: Colors.text, fontSize: 16, fontWeight: '700' },
+  title: { color: colors.foreground, fontSize: 16, fontWeight: '700' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
-  meta: { flex: 1, color: Colors.textSecondary, fontSize: 13 },
-})
+  meta: { flex: 1, color: colors.mutedForeground, fontSize: 13 },
+}))

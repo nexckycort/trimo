@@ -8,22 +8,16 @@ import {
 } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
-import {
-  FlatList,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { FlatList, Pressable, ScrollView, Text, View } from 'react-native'
 import { Button, ButtonIcon } from '@/components/ui/button'
 import {
   ToggleGroup,
   ToggleGroupItem,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { FilterOption } from '../filters/filter-option'
 import { fontFace, TEXT_FONTS } from '../text/fonts'
 import { swatches, TEXT_COLORS } from '../text/text-colors'
@@ -45,6 +39,7 @@ export function WordsPanel() {
 }
 
 function WordsEditor({ text }: { text: TextOverlay }) {
+  const styles = useStyles()
   const { edit } = useTool()
   const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set())
   const words = wordRanges(text.text)
@@ -184,6 +179,7 @@ function WordChip({
   selected: boolean
   onPress: () => void
 }) {
+  const styles = useStyles()
   const style = spanStyleAt(text.spans ?? [], word.start, word.end)
   return (
     <Pressable
@@ -234,13 +230,13 @@ const RESET = {
   web: 'format_clear',
 } as const
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   panel: {
     gap: Spacing.sm,
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.md,
   },
-  hint: { color: Colors.textSecondary, fontSize: 13 },
+  hint: { color: colors.mutedForeground, fontSize: 13 },
   words: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   chip: {
     minHeight: 44,
@@ -251,11 +247,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surfaceRaised,
+    borderColor: colors.border,
+    backgroundColor: colors.muted,
   },
-  chipSelected: { borderWidth: 2, borderColor: Colors.primary },
-  chipText: { color: Colors.text, fontSize: 16 },
+  chipSelected: { borderWidth: 2, borderColor: colors.primary },
+  chipText: { color: colors.foreground, fontSize: 16 },
   chipColor: { width: 16, height: 3, borderRadius: 1.5 },
   row: {
     flexDirection: 'row',
@@ -268,10 +264,10 @@ const styles = StyleSheet.create({
     height: 30,
     borderRadius: 15,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: colors.border,
   },
-  chosen: { borderWidth: 3, borderColor: Colors.primary },
+  chosen: { borderWidth: 3, borderColor: colors.primary },
   disabled: { opacity: 0.4 },
   fonts: { gap: Spacing.xs },
-  sample: { color: Colors.text, fontSize: 17 },
-})
+  sample: { color: colors.foreground, fontSize: 17 },
+}))

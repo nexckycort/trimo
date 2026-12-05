@@ -1,12 +1,13 @@
 import { addMarkers, clearMarkers } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
-import { color, font, radius } from '@/components/ui/tokens'
+import { font, radius } from '@/components/ui/tokens'
 import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { useTool, useToolState } from '../tools/tool-context'
 import { getToolState } from '../tools/tool-store'
 import {
@@ -17,6 +18,7 @@ import {
 } from './beat-detection'
 
 export function BeatsPanel() {
+  const styles = useStyles()
   const { edit, playheadUs } = useTool()
   const hasAudio = useToolState((state) => state.project.audioClips.length > 0)
   const hasMarkers = useToolState((state) => state.project.markers.length > 0)
@@ -71,6 +73,7 @@ function BeatsStatus({
   status: ReturnType<typeof useBeatDetection.getState>['status']
   hasAudio: boolean
 }) {
+  const styles = useStyles()
   if (status === 'analyzing') return <BeatProgress />
   if (status === 'failed')
     return <Text style={styles.message}>{strings.beats.failed}</Text>
@@ -80,6 +83,7 @@ function BeatsStatus({
 }
 
 function BeatProgress() {
+  const styles = useStyles()
   const fill = useAnimatedStyle(() => ({
     transform: [{ scaleX: beatProgress.get() }],
   }))
@@ -109,7 +113,7 @@ const DETECT = {
   web: 'graphic_eq',
 } as const
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   body: {
     gap: Spacing.md,
     paddingHorizontal: Spacing.lg,
@@ -117,17 +121,17 @@ const styles = StyleSheet.create({
   },
   actions: { flexDirection: 'row', gap: Spacing.sm },
   action: { flex: 1 },
-  message: { ...font.label, color: color.mutedForeground },
+  message: { ...font.label, color: colors.mutedForeground },
   progress: { gap: Spacing.xs },
   track: {
     height: 4,
     borderRadius: radius.full,
-    backgroundColor: color.border,
+    backgroundColor: colors.border,
     overflow: 'hidden',
   },
   fill: {
     height: 4,
-    backgroundColor: color.primary,
+    backgroundColor: colors.primary,
     transformOrigin: 'left',
   },
-})
+}))
