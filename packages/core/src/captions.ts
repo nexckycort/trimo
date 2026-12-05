@@ -77,6 +77,9 @@ export const CAPTION_STYLE_IDS: readonly CaptionStyle[] = [
 
 export const isCaption = (text: TextOverlay) => text.group === 'captions'
 
+export const isLinkedCaption = (text: TextOverlay) =>
+  isCaption(text) && !text.unlinked && text.keyframes.length === 0
+
 export const captionsInOrder = (project: Project) =>
   project.texts.filter(isCaption).sort((a, b) => a.startUs - b.startUs)
 
@@ -163,7 +166,7 @@ export const restyleCaptions = (
   style: CaptionStyle
 ): Project => {
   const texts = project.texts.map((text) => {
-    if (!isCaption(text)) return text
+    if (!isLinkedCaption(text)) return text
     const next = styled(text, style)
     return STYLE_FIELDS.every((field) => next[field] === text[field])
       ? text
@@ -181,7 +184,7 @@ export const removeCaptions = (project: Project): Project => {
 }
 
 export const captionStyleOf = (project: Project): CaptionStyle | null => {
-  const caption = project.texts.find(isCaption)
+  const caption = project.texts.find(isLinkedCaption)
   if (!caption) return null
   return (
     CAPTION_STYLE_IDS.find((style) =>

@@ -201,7 +201,7 @@ function StylePicker() {
   const applied = useToolState((state) => captionStyleOf(state.project))
   const chosen = useCaptions((state) => state.style)
   const choose = (style: CaptionStyle) => {
-    chooseCaptions({ style })
+    chooseCaptions({ style, placement: null })
     edit((project) => restyleCaptions(project, style))
   }
   return (

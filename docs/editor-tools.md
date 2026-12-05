@@ -45,6 +45,7 @@ A tool is one of:
 Optional fields:
 
 - `isEnabled(state)`: pure, from `{ project, selection }`. It runs inside a store selector, so the button re-renders only when the result flips. Keep it cheap.
+- `isVisible(state)`: pure, like `isEnabled`. The button is left out of the bar while it returns `false`. Two tools with the same `order` and opposite `isVisible` make a toggle that shows its state (a caption's Linked / Unlinked).
 - `tone: 'destructive'` tints the button (Delete).
 - `host: Component` is mounted by the shell for the whole editor session, for a tool's own modal UI (the text edit dialog, a camera screen). It must render `null` while closed and subscribe narrowly.
 
@@ -57,7 +58,7 @@ Leave gaps so others can slot in. Delete is `1000`, except on a clip, where it s
 | `root` | Edit 100, Audio 200, Text 300, Overlay 400, Filters 500, Canvas 600, Social preview 650, Record 850, Add 900 |
 | `clip` | Split 100, Delete 110, Animation 140, Speed 150, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Volume 300, Fade 310, Extract audio 320, Filters 400, Adjust 410, Transform 500, Crop 510, Curve 520 |
 | `audio` | Volume 100, Fade 310, Delete 1000 |
-| `text` | Templates 50, Edit 100, Font 150, Words 160, Style 200, Animation 250, Curve 260, Delete 1000 |
+| `text` | Link 40 (captions only), Templates 50, Edit 100, Font 150, Words 160, Style 200, Animation 250, Curve 260, Delete 1000 |
 | `transition` | Transition 100 |
 | `filter` | Filter 100, Delete 1000 |
 | `overlay` | Opacity 100, Volume 200, Back 300, Forward 310, Adjust 410, Cutout 415, Chroma key 420, Mask 430, Blend 440, Curve 450, Delete 1000 |
@@ -106,6 +107,7 @@ Build panels from `src/components/ui/` (shadcn APIs, implemented for React Nativ
 - `Tabs`, `TabsList`, `TabsTrigger` + `TabsTriggerText`, `TabsContent`: sections inside a panel.
 - `ToggleGroup type='single'`, `ToggleGroupItem`, `ToggleGroupItemText`, `ToggleGroupItemIcon`: one-of-n choices.
 - `Switch`: on/off settings.
+- `toast(message)` from `toast-store`: a short confirmation of a change the picture doesn't show (Linked / Unlinked). The editor mounts the `Toaster`.
 - `Sheet` and its parts: the shell already wraps panels in one; use a modal `Sheet` only for a flow of its own.
 - `Dialog`, `AlertDialog`, `Input`, `Label`, `DropdownMenu`: confirmations and text entry (render them from a tool `host`).
 

@@ -34,6 +34,7 @@ Trimo is a free, open-source video editor for iOS and Android. The one product r
 
 - A saved project carries `version`. Bumping `PROJECT_VERSION` requires a migration in `packages/core/src/project-file.ts` and a frozen fixture of the old version in its tests. Never edit a shipped migration.
 - A file from a newer version is reported to the user, never dropped or overwritten. Before migrating, the old file is kept as a backup.
+- Where the user was is not part of the project: the playhead, zoom, selection and open panel live in `<id>.session` and the undo steps in `<id>.history`, next to the project file (`src/editor/session/`). Both are disposable: a missing or damaged one opens the project at the start, with an empty history.
 
 ### Native engine
 

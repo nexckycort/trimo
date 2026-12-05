@@ -64,7 +64,10 @@ class TrimoBenchmark {
     compilationMode = CompilationMode.Ignore(),
     startupMode = StartupMode.COLD,
     iterations = 8,
-    setupBlock = { pressHome() },
+    setupBlock = {
+      editor.showProjects()
+      pressHome()
+    },
   ) {
     startActivityAndWait()
     editor.awaitProjects()
@@ -79,7 +82,10 @@ class TrimoBenchmark {
       compilationMode = CompilationMode.Partial(BaselineProfileMode.Require),
       startupMode = StartupMode.COLD,
       iterations = 8,
-      setupBlock = { pressHome() },
+      setupBlock = {
+        editor.showProjects()
+        pressHome()
+      },
     ) {
       startActivityAndWait()
       editor.awaitProjects()
@@ -92,6 +98,7 @@ class TrimoBenchmark {
     SectionMetric("timeline", "previewReady"),
     iterations = 3,
     setup = {
+      editor.showProjects()
       killProcess()
       editor.launch()
       editor.awaitProjects()
@@ -213,7 +220,6 @@ class TrimoBenchmark {
     setup = { edit(Bench.SIMPLE) },
   ) {
     editor.tap(EXPORT)
-    editor.tapText(EXPORT)
     Recorded["exportSaved"] = if (editor.awaitText(SAVED, EXPORT_MS)) 1.0 else 0.0
     editor.tapText(DONE)
   }

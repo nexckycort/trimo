@@ -177,6 +177,16 @@ export {
   transformAtOffset,
 } from './keyframes.ts'
 export {
+  type CaptionPlacement,
+  captionPlacementOf,
+  editLinkedTexts,
+  linkedTextIds,
+  placeCaptions,
+  placeLinkedTexts,
+  setCaptionLinked,
+  styleLinkedTexts,
+} from './caption-group.ts'
+export {
   addCaptions,
   CAPTION_LAYOUT_IDS,
   CAPTION_LAYOUTS,
@@ -194,6 +204,7 @@ export {
   captionStyleOf,
   type CaptionWord,
   isCaption,
+  isLinkedCaption,
   removeCaptions,
   restyleCaptions,
   splitCaptions,
@@ -309,6 +320,7 @@ export {
   type ExportCodec,
   exportFrameRates,
   type ExportOptions,
+  type ExportPreference,
   EXPORT_QUALITIES,
   type ExportQuality,
   type ExportRequest,
@@ -317,6 +329,7 @@ export {
   exportResolutions,
   type ExportSettings,
   exportVideoBitrate,
+  preferredExportSettings,
   projectHasAudio,
   canExportAudioOnly,
   toExportRequest,

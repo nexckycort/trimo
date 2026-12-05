@@ -17,6 +17,7 @@ import {
 } from 'react-native-gesture-handler'
 import {
   cancelAnimation,
+  type SharedValue,
   useSharedValue,
   withDecay,
 } from 'react-native-reanimated'
@@ -35,7 +36,6 @@ import { useThumbnails } from '../use-thumbnails'
 import {
   CLIP_GAP,
   clamp,
-  DEFAULT_PX_PER_SECOND,
   hitTrimHandle,
   laneAt,
   MAX_PX_PER_SECOND,
@@ -55,6 +55,7 @@ import { useTrimGuide } from './use-trim-guide'
 type TimelineProps = {
   project: Project
   playback: Playback
+  pxPerSecond: SharedValue<number>
   selectedClipId: string | null
   onSelect: (clipId: string | null) => void
   onTrim: (clipId: string, edge: TrimEdge, deltaUs: number) => void
@@ -67,6 +68,7 @@ type TimelineProps = {
 export function Timeline({
   project,
   playback,
+  pxPerSecond,
   selectedClipId,
   onSelect,
   onTrim,
@@ -81,9 +83,8 @@ export function Timeline({
   const durationUs = clips.at(-1)?.endUs ?? 0
   const drawnClips = useSharedValue(clips)
   const thumbnails = useThumbnails(mediaAssets(project))
-  const pxPerSecond = useSharedValue(DEFAULT_PX_PER_SECOND)
   const panStartUs = useSharedValue(0)
-  const pinchStart = useSharedValue(DEFAULT_PX_PER_SECOND)
+  const pinchStart = useSharedValue(0)
   const zooming = useSharedValue(false)
   const grabbedEdge = useSharedValue<TrimEdge | null>(null)
   const trimGrab = useSharedValue<TrimGrab>({

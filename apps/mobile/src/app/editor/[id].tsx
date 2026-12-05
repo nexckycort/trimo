@@ -3,36 +3,56 @@ import { useEffect, useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { EditorScreen } from '@/editor/editor-screen'
 import { useEditor } from '@/editor/editor-store'
+import { type EditorView, restoreSession } from '@/editor/session/session'
+import { sessionSaved } from '@/editor/session/session-writer'
+import { decodeHistory } from '@/editor/session/undo-history'
+import { TOOLS } from '@/editor/tools/registry'
+import { useToolStore } from '@/editor/tools/tool-store'
 import { strings } from '@/i18n/strings'
-import { loadProject } from '@/lib/project-storage'
+import { loadProject, readHistory } from '@/lib/project-storage'
 import { flushSave } from '@/lib/save-queue'
+import { readSession, startEditing, stopEditing } from '@/lib/session-storage'
 import { createStyles, useColors } from '@/theme/use-theme'
 
 export default function EditorRoute() {
   const styles = useStyles()
   const colors = useColors()
   const params = useLocalSearchParams<{ id: string }>()
-  const open = useEditor((state) => state.open)
-  const [status, setStatus] = useState<
-    'Loading' | 'Ok' | 'Missing' | 'Corrupt' | 'FromNewerVersion'
-  >('Loading')
+  const [opened, setOpened] = useState<
+    | { status: 'Loading' | 'Missing' | 'Corrupt' | 'FromNewerVersion' }
+    | { status: 'Ok'; view: EditorView }
+  >({ status: 'Loading' })
 
   useEffect(() => {
-    void flushSave()
-      .then(() => loadProject(params.id))
-      .then((result) => {
-        if (result._tag === 'Ok') open(result.project)
-        setStatus(result._tag)
+    void Promise.all([flushSave(), sessionSaved()])
+      .then(() =>
+        Promise.all([
+          loadProject(params.id),
+          readSession(params.id),
+          readHistory(params.id),
+        ])
+      )
+      .then(([result, session, history]) => {
+        if (result._tag !== 'Ok') return setOpened({ status: result._tag })
+        const view = restoreSession(session, result.project, TOOLS)
+        const editor = useEditor.getState()
+        editor.open(result.project, decodeHistory(history, result.project))
+        editor.setSelection(view.selection)
+        useToolStore.setState({ menu: view.menu, panelId: view.panelId })
+        startEditing(params.id)
+        setOpened({ status: 'Ok', view })
       })
-  }, [params.id, open])
+  }, [params.id])
 
-  if (status === 'Ok') return <EditorScreen />
+  useEffect(() => stopEditing, [])
+
+  if (opened.status === 'Ok') return <EditorScreen view={opened.view} />
   return (
     <View style={styles.center}>
-      {status === 'Loading' ? (
+      {opened.status === 'Loading' ? (
         <ActivityIndicator color={colors.foreground} />
       ) : (
-        <Text style={styles.message}>{MESSAGES[status]}</Text>
+        <Text style={styles.message}>{MESSAGES[opened.status]}</Text>
       )}
     </View>
   )

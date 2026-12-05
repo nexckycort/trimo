@@ -1,9 +1,12 @@
+import { useNavigation } from 'expo-router'
 import { useEffect } from 'react'
 import { BackHandler } from 'react-native'
+import { stopEditing } from '@/lib/session-storage'
 import { currentSelection, useEditor } from '../editor-store'
-import { resetToolUi, useToolStore } from './tool-store'
+import { useToolStore } from './tool-store'
 
 export const useToolBackHandler = () => {
+  const navigation = useNavigation()
   useEffect(() => {
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
@@ -22,12 +25,10 @@ export const useToolBackHandler = () => {
           tools.closeMenu()
           return true
         }
+        if (navigation.isFocused()) stopEditing()
         return false
       }
     )
-    return () => {
-      subscription.remove()
-      resetToolUi()
-    }
-  }, [])
+    return () => subscription.remove()
+  }, [navigation])
 }
