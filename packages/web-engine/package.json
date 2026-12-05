@@ -11,7 +11,10 @@
     "lint:fix": "bun lint --fix",
     "test": "bun test",
     "test:coverage": "bun test --coverage-reporter=text --coverage-reporter=lcov",
-    "typecheck": "tsrs --noEmit"
+    "typecheck": "tsrs --noEmit",
+    "bench:dev": "vite --config bench/vite.config.ts",
+    "bench:fixtures": "bun bench/fixtures.ts",
+    "bench": "bun bench/run.ts"
   },
   "dependencies": {
     "@trimo/core": "workspace:*",
