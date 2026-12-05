@@ -40,4 +40,5 @@ dependencies {
   implementation "androidx.media3:media3-effect:${media3Version}"
   implementation "androidx.media3:media3-transformer:${media3Version}"
   implementation "com.google.mlkit:segmentation-selfie:16.0.0-beta6"
+  testImplementation "junit:junit:4.13.2"
 }
