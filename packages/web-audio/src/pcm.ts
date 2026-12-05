@@ -1,6 +1,7 @@
 import {
   ALL_FORMATS,
   AudioSampleSink,
+  BlobSource,
   Input,
   UrlSource,
   type AudioSample,
@@ -33,7 +34,7 @@ async function* stereo(samples: AsyncGenerator<AudioSample>) {
 }
 
 export async function openPcm(
-  uri: string,
+  source: Blob | string,
   first: number,
   end: number,
   rate: number,
@@ -41,13 +42,19 @@ export async function openPcm(
 ) {
   const input = new Input({
     formats: ALL_FORMATS,
-    source: new UrlSource(uri, {
-      maxCacheSize: 2 * 1024 * 1024,
-      getRetryDelay: () => null,
-    }),
+    source:
+      typeof source === 'string'
+        ? new UrlSource(source, {
+            maxCacheSize: 2 * 1024 * 1024,
+            getRetryDelay: () => null,
+          })
+        : new BlobSource(source),
   })
+  let samples: AsyncGenerator<AudioSample> | undefined
   const close = () => {
     signal.removeEventListener('abort', close)
+    if (samples) void samples.return(undefined).catch(() => {})
+    samples = undefined
     input.dispose()
   }
   signal.throwIfAborted()
@@ -59,7 +66,8 @@ export async function openPcm(
       return null
     }
     if (!(await track.canDecode())) throw new Error('Unsupported audio codec')
-    const samples = new AudioSampleSink(track).samples(
+    signal.throwIfAborted()
+    samples = new AudioSampleSink(track).samples(
       Math.max(0, first) / rate,
       end / rate
     )

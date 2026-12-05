@@ -5,7 +5,12 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./offline": "./src/offline.ts",
+    "./stretch-factory": {
+      "types": "./src/stretch-factory.d.ts",
+      "default": "./dist/stretch-factory.mjs"
+    }
   },
   "scripts": {
     "bench": "bun run build:stretch && bun run build:mixer && node bench/run.ts",

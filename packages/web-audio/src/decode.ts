@@ -6,7 +6,8 @@ export async function openSpan(
   span: AudioSpan,
   frame: number,
   rate: number,
-  signal: AbortSignal
+  signal: AbortSignal,
+  source: Blob | string = span.uri
 ) {
   const stretch = span.speed === 1 ? null : await createStretch(rate)
   const sourceAt = (position: number) => sourceFrame(span, position, rate)
@@ -15,7 +16,7 @@ export async function openSpan(
     stretch?.inputStart(sourceAt(frame), span.speed) ?? sourceAt(frame)
   )
   const pcm = await openPcm(
-    span.uri,
+    source,
     first,
     framesAt(span.outUs, rate),
     rate,

@@ -1,7 +1,8 @@
 export const BLOCK_FRAMES = 1024
 
 export async function createStretch(rate: number) {
-  const { default: createModule } = await import('../dist/stretch-factory.mjs')
+  const { default: createModule } =
+    await import('@trimo/web-audio/stretch-factory')
   const wasm = await createModule()
   wasm.presetDefault(2, rate)
   const inputLatency = wasm.inputLatency()
