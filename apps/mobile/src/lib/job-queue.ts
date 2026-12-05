@@ -47,3 +47,8 @@ export const createJobQueue = () => {
 export const backgroundJobs = createJobQueue()
 
 export const thumbnailJobs = createJobQueue()
+
+export const holdBackgroundWork = (held: boolean) => {
+  backgroundJobs.hold(held)
+  thumbnailJobs.hold(held)
+}
