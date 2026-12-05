@@ -1,9 +1,4 @@
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
-import Animated, {
-  FadeIn,
-  FadeOut,
-  LayoutAnimationConfig,
-} from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { space } from '@/components/ui/tokens'
 import { strings } from '@/i18n/strings'
@@ -29,45 +24,35 @@ export function ToolBar() {
         { height: BAR_BASE + LABEL_LINE * fontScale + insets.bottom },
       ]}
     >
-      <LayoutAnimationConfig skipEntering>
-        <Animated.View
-          key={scope}
-          entering={ENTERING}
-          exiting={EXITING}
-          style={[styles.row, { bottom: insets.bottom }]}
+      <View key={scope} style={[styles.row, { bottom: insets.bottom }]}>
+        {nested ? (
+          <View style={styles.back}>
+            <ToolbarItem
+              label={strings.common.back}
+              symbol={BACK}
+              onPress={() =>
+                scope.startsWith('menu:') ? closeMenu() : setSelection(null)
+              }
+            />
+          </View>
+        ) : null}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.tools}
         >
-          {nested ? (
-            <View style={styles.back}>
-              <ToolbarItem
-                label={strings.common.back}
-                symbol={BACK}
-                onPress={() =>
-                  scope.startsWith('menu:') ? closeMenu() : setSelection(null)
-                }
-              />
-            </View>
-          ) : null}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.tools}
-          >
-            {/* oxlint-disable-next-line react-doctor/rn-no-scrollview-mapped-list -- a scope holds a handful of tools */}
-            {toolsIn(scope).map((tool) => (
-              <ToolButton key={tool.id} tool={tool} />
-            ))}
-          </ScrollView>
-        </Animated.View>
-      </LayoutAnimationConfig>
+          {/* oxlint-disable-next-line react-doctor/rn-no-scrollview-mapped-list -- a scope holds a handful of tools */}
+          {toolsIn(scope).map((tool) => (
+            <ToolButton key={tool.id} tool={tool} />
+          ))}
+        </ScrollView>
+      </View>
     </View>
   )
 }
 
 const BAR_BASE = 50
 const LABEL_LINE = 15
-
-const ENTERING = FadeIn.duration(180)
-const EXITING = FadeOut.duration(120)
 
 const BACK = {
   ios: 'chevron.left.2',
