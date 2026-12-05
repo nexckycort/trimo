@@ -1,4 +1,3 @@
-import type { Transform } from '@trimo/core'
 import { SymbolView } from 'expo-symbols'
 import { createContext, type ReactNode, use } from 'react'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
@@ -20,14 +19,17 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets'
 import { media } from '@/constants/theme'
 import { clamp } from './timeline/geometry'
+import {
+  CORNER,
+  cornerDragged,
+  grabsCorner,
+  offsetFromCenter,
+  type Placement,
+  samePlacement,
+} from './transform-geometry'
 import { draggedCenter, usePreviewFrame } from './use-preview-frame'
 
-export type Placement = Pick<Transform, 'x' | 'y' | 'scale' | 'rotation'>
-
 type Size = { width: number; height: number }
-
-const CORNER = 26
-const CORNER_SLOP = 18
 
 type BoxContext = {
   corner: AnimatedStyle<ViewStyle>
@@ -39,36 +41,6 @@ type BoxContext = {
 }
 
 const TransformBoxContext = createContext<BoxContext | null>(null)
-
-const offsetFromCenter = (
-  x: number,
-  y: number,
-  placement: Placement,
-  size: Size
-) => {
-  'worklet'
-  return {
-    x: x - placement.x * size.width,
-    y: y - placement.y * size.height,
-  }
-}
-
-const isOnCorner = (
-  offset: { x: number; y: number },
-  placement: Placement,
-  base: Size
-) => {
-  'worklet'
-  const halfWidth = (placement.scale * base.width) / 2
-  const halfHeight = (placement.scale * base.height) / 2
-  const radians = (placement.rotation * Math.PI) / 180
-  const cornerX = halfWidth * Math.cos(radians) - halfHeight * Math.sin(radians)
-  const cornerY = halfWidth * Math.sin(radians) + halfHeight * Math.cos(radians)
-  return (
-    Math.hypot(offset.x - cornerX, offset.y - cornerY) <
-    CORNER / 2 + CORNER_SLOP
-  )
-}
 
 export function TransformBox({
   placementAt,
@@ -109,6 +81,14 @@ export function TransformBox({
     () => playheadUs.get(),
     (timeUs, previous) => {
       if (timeUs !== previous && activeGestures.get() === 0) holding.set(false)
+    }
+  )
+
+  useAnimatedReaction(
+    () => (holding.get() ? placementAt(playheadUs.get()) : null),
+    (next, previous) => {
+      if (!next || !previous || activeGestures.get() > 0) return
+      if (!samePlacement(next, previous)) holding.set(false)
     },
     [placementAt]
   )
@@ -140,7 +120,7 @@ export function TransformBox({
       const size = frameSize.get()
       const offset = offsetFromCenter(event.x, event.y, placement, size)
       cornerStart.set(
-        isOnCorner(offset, placement, baseSize(size)) ? offset : null
+        grabsCorner(offset, placement, baseSize(size)) ? offset : null
       )
     },
     onActivate: () => {
@@ -162,19 +142,16 @@ export function TransformBox({
         })
         return
       }
-      const x = corner.x + event.translationX
-      const y = corner.y + event.translationY
       live.set({
         ...live.get(),
-        scale: clamp(
-          (base.scale * Math.hypot(x, y)) /
-            Math.max(1, Math.hypot(corner.x, corner.y)),
+        ...cornerDragged(
+          base,
+          corner,
+          event.translationX,
+          event.translationY,
           minScale,
           maxScale
         ),
-        rotation:
-          base.rotation +
-          ((Math.atan2(y, x) - Math.atan2(corner.y, corner.x)) * 180) / Math.PI,
       })
     },
     onDeactivate: end,
