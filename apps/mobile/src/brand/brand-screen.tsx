@@ -1,92 +1,180 @@
 import { useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
+import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useShallow } from 'zustand/react/shallow'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
-import { BrandColorForm } from './brand-color-form'
-import { BrandColorList } from './brand-color-list'
-import { BrandFonts } from './brand-fonts'
+import { AddColorDialog } from './add-color-dialog'
+import { AddResourceSheet } from './add-resource-sheet'
+import { type MediaCategory, mediaIn } from './brand-kit'
+import { importBrandMedia } from './brand-media'
+import { BRAND_ACCENT } from './brand-sections'
+import { useBrandKit } from './brand-store'
+import { KitRow } from './kit-row'
+import {
+  ColorStrip,
+  FontSample,
+  MediaTiles,
+  PhotoStack,
+  SectionCard,
+  SectionHeader,
+} from './section-card'
 
 export function BrandScreen() {
   const router = useRouter()
+  const insets = useSafeAreaInsets()
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [colorOpen, setColorOpen] = useState(false)
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable
-          accessibilityRole='button'
-          accessibilityLabel={strings.common.back}
-          onPress={() => router.back()}
-          hitSlop={12}
-        >
-          <SymbolView
-            name={{
-              ios: 'chevron.left',
-              android: 'arrow_back',
-              web: 'arrow_back',
-            }}
-            size={22}
-            tintColor={Colors.text}
-          />
-        </Pressable>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
+        ]}
+      >
         <Text style={styles.title} accessibilityRole='header'>
           {strings.brand.title}
         </Text>
-      </View>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps='handled'
-        keyboardDismissMode='on-drag'
-        automaticallyAdjustKeyboardInsets
-      >
-        <Section title={strings.brand.colors}>
-          <BrandColorList />
-          <BrandColorForm />
-        </Section>
-        <Section title={strings.brand.fonts} hint={strings.brand.fontsHint}>
-          <BrandFonts />
-        </Section>
+        <Text style={styles.kitsTitle} accessibilityRole='header'>
+          {strings.brand.myKits}
+        </Text>
+        <View style={styles.kits}>
+          <KitRow />
+        </View>
+        <View style={styles.grid}>
+          <View style={styles.pair}>
+            <ColorsCard />
+            <FontsCard />
+          </View>
+          <View style={styles.pair}>
+            <PhotosCard />
+            <MediaCard category='elements' />
+          </View>
+          <View style={styles.pair}>
+            <MediaCard category='icons' />
+            <MediaCard category='graphics' />
+          </View>
+          <LogosCard />
+        </View>
+        <Pressable
+          accessibilityRole='button'
+          accessibilityLabel={strings.brand.addResource}
+          onPress={() => setSheetOpen(true)}
+          style={({ pressed }) => [styles.add, pressed ? styles.pressed : null]}
+        >
+          <SymbolView name={ADD_ICON} size={20} tintColor={Colors.onPrimary} />
+          <Text style={styles.addText}>{strings.brand.addResource}</Text>
+        </Pressable>
       </ScrollView>
+      <AddResourceSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        onChooseSection={(section) => {
+          if (section === 'colors') setColorOpen(true)
+          if (section === 'fonts') router.push('/brand/fonts')
+        }}
+        onChooseSource={async (category, source) => {
+          if ((await importBrandMedia(category, source)) > 0)
+            router.push(`/brand/${category}`)
+        }}
+      />
+      <AddColorDialog open={colorOpen} onOpenChange={setColorOpen} />
     </SafeAreaView>
   )
 }
 
-function Section({
-  title,
-  hint,
-  children,
-}: {
-  title: string
-  hint?: string
-  children: React.ReactNode
-}) {
+function ColorsCard() {
+  const colors = useBrandKit((kit) => kit.colors)
   return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle} accessibilityRole='header'>
-        {title}
-      </Text>
-      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
-      {children}
-    </View>
+    <SectionCard section='colors' count={colors.length}>
+      <SectionHeader section='colors' count={colors.length} />
+      <ColorStrip colors={colors} />
+    </SectionCard>
   )
 }
 
+function FontsCard() {
+  const fonts = useBrandKit((kit) => kit.fonts)
+  return (
+    <SectionCard section='fonts' count={fonts.length}>
+      <SectionHeader section='fonts' count={fonts.length} />
+      <FontSample fonts={fonts} />
+    </SectionCard>
+  )
+}
+
+function PhotosCard() {
+  const photos = useBrandKit(useShallow((kit) => mediaIn(kit, 'photos')))
+  return (
+    <SectionCard section='photos' count={photos.length}>
+      <SectionHeader section='photos' count={photos.length} />
+      <PhotoStack media={photos} />
+    </SectionCard>
+  )
+}
+
+function MediaCard({ category }: { category: MediaCategory }) {
+  const media = useBrandKit(useShallow((kit) => mediaIn(kit, category)))
+  return (
+    <SectionCard section={category} count={media.length}>
+      <SectionHeader section={category} count={media.length} />
+      <MediaTiles media={media} />
+    </SectionCard>
+  )
+}
+
+function LogosCard() {
+  const logos = useBrandKit(useShallow((kit) => mediaIn(kit, 'logos')))
+  return (
+    <SectionCard section='logos' count={logos.length} style={styles.wide}>
+      <View style={styles.wideHeader}>
+        <SectionHeader section='logos' count={logos.length} />
+      </View>
+      <View style={styles.wideTiles}>
+        <MediaTiles media={logos} />
+      </View>
+    </SectionCard>
+  )
+}
+
+const ADD_ICON = { ios: 'plus', android: 'add', web: 'add' } as const
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
-  header: {
+  content: { gap: Spacing.lg },
+  title: {
+    color: Colors.text,
+    fontSize: 32,
+    fontWeight: '800',
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+  },
+  kitsTitle: {
+    color: BRAND_ACCENT,
+    fontSize: 18,
+    fontWeight: '600',
+    paddingHorizontal: Spacing.lg,
+  },
+  kits: { marginBottom: Spacing.xs },
+  grid: { gap: Spacing.md, paddingHorizontal: Spacing.lg },
+  pair: { flexDirection: 'row', gap: Spacing.md },
+  wide: { flexDirection: 'row', alignItems: 'center' },
+  wideHeader: { flex: 1 },
+  wideTiles: { flex: 1.2 },
+  add: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    minHeight: 56,
+    marginHorizontal: Spacing.lg,
+    borderRadius: 28,
+    backgroundColor: Colors.primary,
   },
-  title: { color: Colors.text, fontSize: 22, fontWeight: '700' },
-  content: {
-    gap: Spacing.xl,
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.xl,
-  },
-  section: { gap: Spacing.md },
-  sectionTitle: { color: Colors.text, fontSize: 17, fontWeight: '600' },
-  hint: { color: Colors.textSecondary, fontSize: 13, marginTop: -Spacing.sm },
+  addText: { color: Colors.onPrimary, fontSize: 17, fontWeight: '600' },
+  pressed: { opacity: 0.8 },
 })
