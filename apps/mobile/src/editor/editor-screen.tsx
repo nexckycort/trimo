@@ -6,6 +6,7 @@ import { type PreviewViewRef, TrimoEngine } from 'trimo-engine'
 import { Toaster } from '@/components/ui/toast'
 import { ExportSettingsProvider } from '@/export/export-settings'
 import { ExportSettingsPanel } from '@/export/export-settings-panel'
+import { editorOpened } from '@/lib/busy'
 import { createStyles } from '@/theme/use-theme'
 import { EditorHeader } from './editor-header'
 import { useEditor, useProject } from './editor-store'
@@ -50,7 +51,10 @@ export function EditorScreen({ view }: { view: EditorView }) {
   const openPanel = useToolStore((state) => state.openPanel)
   const closePanel = useToolStore((state) => state.closePanel)
   useToolBackHandler()
-  useEffect(() => TrimoEngine.traceEnd('open-project'), [])
+  useEffect(() => {
+    TrimoEngine.traceEnd('open-project')
+    editorOpened()
+  }, [])
 
   return (
     <ToolProvider

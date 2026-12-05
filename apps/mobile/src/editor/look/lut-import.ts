@@ -9,13 +9,16 @@ import {
 import { randomUUID } from 'expo-crypto'
 import * as DocumentPicker from 'expo-document-picker'
 import { Directory, File, Paths } from 'expo-file-system'
+import { busyWhile } from '@/lib/busy'
 
 export type PickedLut =
   | { _tag: 'Picked'; lut: Lut }
   | { _tag: 'Invalid' }
   | { _tag: 'Cancelled' }
 
-export const pickLut = async (): Promise<PickedLut> => {
+export const pickLut = () => busyWhile(launchLutPicker)
+
+const launchLutPicker = async (): Promise<PickedLut> => {
   const result = await DocumentPicker.getDocumentAsync({
     type: '*/*',
     copyToCacheDirectory: true,

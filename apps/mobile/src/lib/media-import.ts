@@ -4,10 +4,12 @@ import * as DocumentPicker from 'expo-document-picker'
 import { Directory, File, Paths } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
 import { TrimoEngine } from 'trimo-engine'
+import { busyWhile } from './busy'
 
-export const pickMedia = () => launchPicker(true)
+export const pickMedia = () => busyWhile(() => launchPicker(true))
 
-export const pickOneMedia = async () => (await launchPicker(false)).at(0)
+export const pickOneMedia = async () =>
+  (await busyWhile(() => launchPicker(false))).at(0)
 
 const launchPicker = async (
   allowsMultipleSelection: boolean
@@ -26,7 +28,9 @@ const launchPicker = async (
 
 export type PickedVideo = CompressSource & { uri: string }
 
-export const pickVideos = async (): Promise<PickedVideo[]> => {
+export const pickVideos = () => busyWhile(launchVideoPicker)
+
+const launchVideoPicker = async (): Promise<PickedVideo[]> => {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['videos'],
     allowsMultipleSelection: true,
@@ -59,7 +63,9 @@ const toPickedVideo = async (
   }
 }
 
-export const pickAudio = async (): Promise<Asset | null> => {
+export const pickAudio = () => busyWhile(launchAudioPicker)
+
+const launchAudioPicker = async (): Promise<Asset | null> => {
   const result = await DocumentPicker.getDocumentAsync({
     type: 'audio/*',
     copyToCacheDirectory: true,

@@ -12,6 +12,7 @@ export const es: Strings = {
     save: 'Guardar',
     back: 'Atrás',
     done: 'Listo',
+    loading: 'Cargando…',
   },
   ...esBrand,
   projectFile: {

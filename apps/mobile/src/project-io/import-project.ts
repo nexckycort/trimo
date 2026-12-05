@@ -8,6 +8,7 @@ import * as DocumentPicker from 'expo-document-picker'
 import { Directory, File, Paths } from 'expo-file-system'
 import { Platform } from 'react-native'
 import { TrimoEngine } from 'trimo-engine'
+import { busyWhile } from '@/lib/busy'
 import { projectExists, saveProject } from '@/lib/project-storage'
 import { type ArchiveFailure, archiveFailure } from './archive-errors'
 
@@ -18,10 +19,12 @@ export type ImportResult =
   | ArchiveFailure
 
 export const pickProjectFile = async () => {
-  const result = await DocumentPicker.getDocumentAsync({
-    type: '*/*',
-    copyToCacheDirectory: Platform.OS !== 'android',
-  })
+  const result = await busyWhile(() =>
+    DocumentPicker.getDocumentAsync({
+      type: '*/*',
+      copyToCacheDirectory: Platform.OS !== 'android',
+    })
+  )
   return result.assets?.[0]?.uri ?? null
 }
 
