@@ -27,9 +27,9 @@ classpath="$ANDROID_JAR"
 for module in $modules; do classpath="$classpath:$(classes "$module")"; done
 classpath="$classpath:$WORK/annotation.jar:$WORK/guava.jar:$WORK/errorprone.jar:$WORK/checker.jar"
 
-# patch_module <module> <revision> <patch> <java package dir> <class>...
+# patch_module <module> <revision> "<patch>..." <java package dir> <class>...
 patch_module() {
-  local module="$1" patched="$MEDIA3-trimo.$2" patch="$3" package="$4"
+  local module="$1" patched="$MEDIA3-trimo.$2" patches="$3" package="$4"
   shift 4
   local root="libraries/$module/src/main/java/$package"
   local src="$WORK/src-$module" out="$WORK/out-$module" unpacked="$WORK/classes-$module" aar="$WORK/aar-$module"
@@ -40,7 +40,7 @@ patch_module() {
     fetch "https://raw.githubusercontent.com/androidx/media/$MEDIA3/$root/$class.java" "$src/$root/$class.java"
     sources+=("$src/$root/$class.java")
   done
-  (cd "$src" && patch -p0 --quiet < "$HERE/$patch")
+  for file in $patches; do (cd "$src" && patch -p0 --quiet < "$HERE/$file"); done
 
   javac -nowarn -proc:none -source 11 -target 11 -cp "$classpath" -d "$out" "${sources[@]}" 2>&1 | grep -v "^warning" || true
   (cd "$unpacked" && unzip -q "$WORK/$module/classes.jar")
@@ -59,4 +59,4 @@ patch_module() {
 }
 
 patch_module exoplayer 1 playback-video-graph-wrapper.patch androidx/media3/exoplayer/video PlaybackVideoGraphWrapper
-patch_module effect 2 multiple-input-video-graph.patch androidx/media3/effect DefaultVideoCompositor MultipleInputVideoGraph
+patch_module effect 3 "multiple-input-video-graph.patch external-texture-manager.patch" androidx/media3/effect DefaultVideoCompositor MultipleInputVideoGraph ExternalTextureManager

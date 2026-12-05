@@ -57,6 +57,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private var pendingSeekMs = C.TIME_UNSET
   private var seekInFlight = false
+  private var seekTargetMs = C.TIME_UNSET
   private var redrawPending = false
   private var replayPending = false
 
@@ -107,7 +108,6 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
         Player.STATE_READY -> {
           trace("ready")
           recoveries = 0
-          if (seekInFlight) onSeekSettled()
         }
         Player.STATE_ENDED -> {
           player?.let { emitTime(it.currentPosition) }
@@ -119,6 +119,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
     override fun onRenderedFirstFrame() {
       trace("frame")
+      // Not on READY: seeking while the previous frame is still in flight can hang Media3's flush.
       if (seekInFlight) onSeekSettled()
       markApplied()
     }
@@ -170,6 +171,9 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   fun play() {
+    trace("play")
+    setScrubbing(false)
+    if (pendingSeekMs != C.TIME_UNSET) flushSeek()
     val p = player ?: run { playOnApply = true; return }
     if (p.playbackState == Player.STATE_ENDED) p.seekTo(0)
     p.play()
@@ -181,26 +185,30 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   fun seek(timeUs: Double) {
-    pendingSeekMs = ceil(timeUs / 1000.0).toLong().coerceAtLeast(0L)
-    if (scrubbing) scrubTargetMs = pendingSeekMs
+    val targetMs = ceil(timeUs / 1000.0).toLong().coerceAtLeast(0L)
+    if (scrubbing) scrubTargetMs = targetMs
+    if (isShowing(targetMs)) {
+      pendingSeekMs = C.TIME_UNSET
+      return emitTime(targetMs)
+    }
+    pendingSeekMs = targetMs
     if (!seekInFlight) flushSeek()
   }
 
   fun setScrubbing(enabled: Boolean) {
     if (enabled == scrubbing) return
     scrubbing = enabled
-    val p = player
     if (enabled) {
       scrubTargetMs = C.TIME_UNSET
-      p?.let(::enterScrubbing)
+      player?.volume = 0f
       return
     }
-    p?.setScrubbingModeEnabled(false)
-    p?.volume = if (muted) 0f else 1f
+    player?.volume = if (muted) 0f else 1f
     if (timelineDirty) handler.post(applyPending)
-    if (scrubTargetMs == C.TIME_UNSET) return
-    pendingSeekMs = scrubTargetMs
+    val targetMs = scrubTargetMs
     scrubTargetMs = C.TIME_UNSET
+    if (targetMs == C.TIME_UNSET || isShowing(targetMs)) return
+    pendingSeekMs = targetMs
     if (!seekInFlight) flushSeek()
   }
 
@@ -316,15 +324,9 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     return builder.build().also {
       it.addListener(listener)
       it.setVideoSurfaceView(surfaceView)
-      if (muted) it.volume = 0f
-      if (scrubbing) enterScrubbing(it)
+      if (muted || scrubbing) it.volume = 0f
       player = it
     }
-  }
-
-  private fun enterScrubbing(p: CompositionPlayer) {
-    p.volume = 0f
-    if (!layeredPlayer) p.setScrubbingModeEnabled(true)
   }
 
   private fun applyTimeline() {
@@ -409,6 +411,14 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (!seekInFlight) onSeekSettled()
   }
 
+  private fun isShowing(positionMs: Long): Boolean {
+    val p = player ?: return false
+    if (!hasComposition || redrawPending) return false
+    if (seekInFlight) return positionMs == seekTargetMs
+    return !p.playWhenReady && pendingSeekMs == C.TIME_UNSET && p.playbackState == Player.STATE_READY &&
+      p.currentPosition == positionMs
+  }
+
   private fun flushSeek() {
     val p = player
     val target = pendingSeekMs
@@ -420,6 +430,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     redrawPending = false
     replayPending = false
     seekInFlight = true
+    seekTargetMs = positionMs
     p.seekTo(positionMs)
     trace("seek")
     if (target != C.TIME_UNSET) emitTime(target)

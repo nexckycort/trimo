@@ -1,0 +1,25 @@
+--- libraries/effect/src/main/java/androidx/media3/effect/ExternalTextureManager.java
++++ libraries/effect/src/main/java/androidx/media3/effect/ExternalTextureManager.java
+@@ -390,7 +390,7 @@
+     while (availableFrameCount > 0) {
+       availableFrameCount--;
+       surfaceTexture.updateTexImage();
+-      pendingFrames.remove();
++      pendingFrames.poll();
+     }
+     if (releaseAllFramesLatch != null && pendingFrames.isEmpty()) {
+       releaseAllFramesLatch.countDown();
+@@ -407,7 +407,12 @@
+     surfaceTexture.updateTexImage();
+     availableFrameCount--;
+ 
+-    FrameInfo currentFrame = pendingFrames.element();
++    @Nullable FrameInfo currentFrame = pendingFrames.peek();
++    if (currentFrame == null) {
++      // The frame arrived after a flush gave up waiting for it, so nothing registered it: drop it.
++      maybeQueueFrameToExternalShaderProgram();
++      return;
++    }
+     this.currentFrame = currentFrame;
+ 
+     externalShaderProgramInputCapacity--;
