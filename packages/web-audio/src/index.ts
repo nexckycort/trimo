@@ -73,15 +73,15 @@ export async function createAudioEngine(options: AudioEngineOptions = {}) {
   }
 
   return {
-    setTimeline(
-      timeline: EngineTimeline,
-      previewUris: Readonly<Record<string, string>> = {}
-    ) {
+    setTimeline(timeline: EngineTimeline) {
       const frames = framesAt(timeline.durationUs, context.sampleRate)
       if (frames > 0x7fff_ffff - PCM_CAPACITY)
         throw new RangeError('Audio timeline exceeds the shared frame counter')
       duration = frames
-      spans = audioSchedule(timeline, context.sampleRate, previewUris)
+      spans = audioSchedule(timeline, context.sampleRate).map((span) => ({
+        ...span,
+        uri: new URL(span.uri, document.baseURI).href,
+      }))
       refill(Math.min(duration, transportFrame(state)))
     },
     play(atUs?: number) {

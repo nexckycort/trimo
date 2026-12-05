@@ -20,7 +20,7 @@ declare class AudioWorkletProcessor {
   readonly port: MessagePort
 }
 
-type Lane = { span: AudioSpan; ring?: PcmRing; silent: boolean }
+type Lane = { span: AudioSpan; ring: PcmRing | undefined; silent: boolean }
 
 class TimelineAudio extends AudioWorkletProcessor {
   private state
@@ -61,7 +61,11 @@ class TimelineAudio extends AudioWorkletProcessor {
       this.epoch = message.epoch
       this.frame = message.frame
       this.end = message.duration
-      this.lanes = message.spans.map((span) => ({ span, silent: false }))
+      this.lanes = message.spans.map((span) => ({
+        span,
+        ring: undefined,
+        silent: false,
+      }))
       this.active = this.lanes.slice()
       this.count = 0
       this.next = 0
@@ -71,7 +75,10 @@ class TimelineAudio extends AudioWorkletProcessor {
     const lane = this.lanes[message.index]
     if (!lane) return
     if (message.kind === 'ring') lane.ring = message.ring
-    if (message.kind === 'silent') lane.silent = true
+    if (message.kind === 'silent') {
+      lane.silent = true
+      lane.ring = undefined
+    }
   }
 
   process(_inputs: Float32Array[][], outputs: Float32Array[][]) {
@@ -114,6 +121,7 @@ class TimelineAudio extends AudioWorkletProcessor {
     for (let i = this.count - 1; i >= 0; i--) {
       const lane = this.active[i]
       if (!lane || lane.span.end <= this.frame || lane.silent) {
+        if (lane) lane.ring = undefined
         const tail = this.active[--this.count]
         if (tail) this.active[i] = tail
         continue
