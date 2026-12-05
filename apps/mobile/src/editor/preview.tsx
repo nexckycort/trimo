@@ -1,10 +1,11 @@
 import { type Canvas, toEngineTimeline, type Project } from '@trimo/core'
-import { type ReactNode, type RefObject, useState } from 'react'
+import { type ReactNode, type RefObject, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { PreviewView, type PreviewViewRef } from 'trimo-engine'
 import { media, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
+import { stageInset } from './preview-stage'
 import { useTimelineRevision } from './preview-sync'
 import { markTimelineApplied } from './preview-sync-store'
 import { useProxies } from './proxy-store'
@@ -33,6 +34,13 @@ export function Preview({
   if (!isPlaying && adoptedUris !== proxyUris) setAdoptedUris(proxyUris)
   const timeline = JSON.stringify(toEngineTimeline(project, adoptedUris))
   const revision = useTimelineRevision(timeline)
+  const fitted = fit(stage, aspect(project.canvas))
+  useEffect(() => {
+    stageInset.set({
+      x: Math.max(0, (stage.width - fitted.width) / 2),
+      y: Math.max(0, (stage.height - fitted.height) / 2),
+    })
+  }, [stage.width, stage.height, fitted.width, fitted.height])
   return (
     <View
       style={styles.stage}
@@ -43,7 +51,7 @@ export function Preview({
         })
       }
     >
-      <View style={[styles.frame, fit(stage, aspect(project.canvas))]}>
+      <View style={[styles.frame, fitted]}>
         <PreviewView
           ref={previewRef}
           style={StyleSheet.absoluteFill}
