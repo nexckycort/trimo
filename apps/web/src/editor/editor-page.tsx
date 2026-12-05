@@ -14,6 +14,8 @@ import { FileDropZone } from '@/media/file-drop-zone'
 import { importMedia } from '@/media/import-media'
 import type { OpenResult } from './editor-session'
 import { useProject } from './editor-store'
+import { ToolBar } from './tools/tool-bar'
+import { ToolInspector } from './tools/tool-inspector'
 
 const route = getRouteApi('/editor/$projectId')
 
@@ -83,8 +85,8 @@ function EditorLayout() {
       <ResizablePanelGroup orientation='vertical' className='flex-1'>
         <ResizablePanel defaultSize='65%' minSize='30%'>
           <ResizablePanelGroup orientation='horizontal'>
-            <ResizablePanel defaultSize='25%' minSize='15%'>
-              <EditorArea label={strings.web.tools} />
+            <ResizablePanel defaultSize='20%' minSize='12%'>
+              <ToolBar />
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel minSize='30%'>
@@ -94,6 +96,10 @@ function EditorLayout() {
               >
                 <div className='aspect-video max-h-full w-full max-w-4xl rounded-md bg-card' />
               </section>
+            </ResizablePanel>
+            <ResizableHandle />
+            <ResizablePanel defaultSize='22%' minSize='15%'>
+              <ToolInspector />
             </ResizablePanel>
           </ResizablePanelGroup>
         </ResizablePanel>

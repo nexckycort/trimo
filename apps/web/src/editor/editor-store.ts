@@ -6,6 +6,7 @@ import {
   type History,
   type Project,
 } from '@trimo/core'
+import { isSelectable, type Selection } from './selection'
 import {
   NO_SAVED_STEPS,
   redoStep,
@@ -16,21 +17,33 @@ import {
 export type EditorState = {
   history: History<Project>
   savedSteps: SavedSteps
+  selection: Selection | null
+  draft: Project | null
 }
 
 export const editorStore = createStore<EditorState>({
   history: createHistory(createProject({ id: '', name: '', now: 0 })),
   savedSteps: NO_SAVED_STEPS,
+  selection: null,
+  draft: null,
 })
 
 export const openInEditor = (project: Project, savedSteps: SavedSteps) =>
-  editorStore.setState(() => ({ history: createHistory(project), savedSteps }))
+  editorStore.setState(() => ({
+    history: createHistory(project),
+    savedSteps,
+    selection: null,
+    draft: null,
+  }))
 
 export const edit = (change: (project: Project) => Project) =>
   editorStore.setState((state) => {
     const next = change(state.history.present)
-    if (next === state.history.present) return state
+    if (next === state.history.present)
+      return state.draft ? { ...state, draft: null } : state
     return {
+      ...state,
+      draft: null,
       history: commit(state.history, { ...next, updatedAt: Date.now() }),
       savedSteps:
         state.savedSteps.future.length === 0
@@ -39,9 +52,31 @@ export const edit = (change: (project: Project) => Project) =>
     }
   })
 
-export const undoEdit = () => editorStore.setState(undoStep)
+export const previewEdit = (change: (project: Project) => Project) =>
+  editorStore.setState((state) => {
+    const next = change(state.history.present)
+    const draft = next === state.history.present ? null : next
+    return draft === state.draft ? state : { ...state, draft }
+  })
 
-export const redoEdit = () => editorStore.setState(redoStep)
+export const select = (selection: Selection | null) =>
+  editorStore.setState((state) =>
+    state.selection === selection ? state : { ...state, selection }
+  )
+
+export const undoEdit = () =>
+  editorStore.setState((state) => ({
+    ...state,
+    ...undoStep(state),
+    draft: null,
+  }))
+
+export const redoEdit = () =>
+  editorStore.setState((state) => ({
+    ...state,
+    ...redoStep(state),
+    draft: null,
+  }))
 
 export const canUndo = (state: EditorState) =>
   state.history.past.length > 0 || state.savedSteps.past.length > 0
@@ -49,5 +84,17 @@ export const canUndo = (state: EditorState) =>
 export const canRedo = (state: EditorState) =>
   state.history.future.length > 0 || state.savedSteps.future.length > 0
 
+export const currentSelection = (state: EditorState) =>
+  state.selection && isSelectable(state.history.present, state.selection)
+    ? state.selection
+    : null
+
+export const liveProject = (state: EditorState) =>
+  state.draft ?? state.history.present
+
 export const useProject = () =>
   useSelector(editorStore, (state) => state.history.present)
+
+export const useLiveProject = () => useSelector(editorStore, liveProject)
+
+export const useSelection = () => useSelector(editorStore, currentSelection)
