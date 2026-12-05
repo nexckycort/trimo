@@ -2,7 +2,7 @@ import path from 'node:path'
 
 const root = path.resolve(import.meta.dir, '../..')
 const baselinePath = path.join(root, 'comments-baseline.json')
-const projects = ['apps/mobile', 'packages/core']
+const projects = ['apps/mobile', 'packages/core', 'packages/web-audio']
 
 const counts = new Map<string, number>()
 for (const project of projects) {

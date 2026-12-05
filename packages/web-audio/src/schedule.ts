@@ -17,17 +17,12 @@ export type AudioSpan = {
 export const framesAt = (us: number, rate: number) =>
   Math.round((us / 1_000_000) * rate)
 
-export const sourceTimeUs = (span: AudioSpan, frame: number, rate: number) =>
-  Math.min(
-    span.outUs,
-    span.inUs +
-      Math.round(((frame - span.start) / rate) * 1_000_000 * span.speed)
-  )
+export const sourceFrame = (span: AudioSpan, frame: number, rate: number) =>
+  framesAt(span.inUs, rate) + Math.round((frame - span.start) * span.speed)
 
 export function audioSchedule(
   timeline: EngineTimeline,
-  rate: number,
-  previewUris: Readonly<Record<string, string>> = {}
+  rate: number
 ): AudioSpan[] {
   const span = (
     clip: {
@@ -48,7 +43,7 @@ export function audioSchedule(
     const start = framesAt(clip.startUs, rate)
     const edge = Math.min(framesAt(3_000, rate), Math.floor((end - start) / 2))
     return {
-      uri: previewUris[clip.uri] ?? clip.uri,
+      uri: clip.uri,
       inUs: clip.inUs,
       outUs: clip.outUs,
       speed,

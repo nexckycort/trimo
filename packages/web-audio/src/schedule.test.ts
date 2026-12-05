@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 import { createProject, insertClips, toEngineTimeline } from '@trimo/core'
-import { audioSchedule, sourceTimeUs } from './schedule.ts'
+import { audioSchedule, sourceFrame } from './schedule.ts'
 
-test('schedules trimmed source time at speed and uses preview URI overrides', () => {
+test('maps output frames to contiguous source frames at speed on the preview URI', () => {
   const base = createProject({ id: 'audio', name: 'Schedule', now: 0 })
   const project = insertClips(
     base,
@@ -21,15 +21,18 @@ test('schedules trimmed source time at speed and uses preview URI overrides', ()
     ],
     0
   )
-  const timeline = toEngineTimeline({
-    ...project,
-    clips: project.clips.map((clip) => ({
-      ...clip,
-      inUs: 1_000_000,
-      speed: 2,
-    })),
-  })
-  const [span] = audioSchedule(timeline, 48_000, { '/a.mp4': '/proxy.mp4' })
+  const timeline = toEngineTimeline(
+    {
+      ...project,
+      clips: project.clips.map((clip) => ({
+        ...clip,
+        inUs: 1_000_000,
+        speed: 2,
+      })),
+    },
+    { a: '/proxy.mp4' }
+  )
+  const [span] = audioSchedule(timeline, 48_000)
   expect(span).toMatchObject({
     uri: '/proxy.mp4',
     start: 0,
@@ -37,7 +40,15 @@ test('schedules trimmed source time at speed and uses preview URI overrides', ()
     speed: 2,
   })
   if (!span) throw new Error('Missing span')
-  expect(sourceTimeUs(span, 12_000, 48_000)).toBe(1_500_000)
+  expect(sourceFrame(span, 12_000, 48_000)).toBe(72_000)
+  expect(
+    Array.from(
+      { length: 4 },
+      (_, block) =>
+        sourceFrame({ ...span, inUs: 10_427, speed: 1 }, block * 1024, 48_000) -
+        block * 1024
+    )
+  ).toEqual([500, 500, 500, 500])
   expect(
     audioSchedule(
       toEngineTimeline({ ...project, mainTrackMuted: true }),
