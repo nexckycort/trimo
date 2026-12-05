@@ -145,27 +145,24 @@ export const pinchTimeline = async (
       ),
       send(3, 54, y),
     ])
-  adb(
-    device,
-    'shell',
-    [
-      send(3, 47, 0),
-      send(3, 57, 1),
-      send(3, 47, 1),
-      send(3, 57, 2),
-      ...Array.from({ length: PINCH_STEPS + 1 }, (_, step) => [
-        ...fingers(fromSpanDp + ((toSpanDp - fromSpanDp) * step) / PINCH_STEPS),
-        send(0, 0, 0),
-        'sleep 0.03',
-      ]).flat(),
-      'sleep 0.3',
-      send(3, 47, 0),
-      send(3, 57, 4294967295),
-      send(3, 47, 1),
-      send(3, 57, 4294967295),
+  const gesture = [
+    send(3, 47, 0),
+    send(3, 57, 1),
+    send(3, 47, 1),
+    send(3, 57, 2),
+    ...Array.from({ length: PINCH_STEPS + 1 }, (_, step) => [
+      ...fingers(fromSpanDp + ((toSpanDp - fromSpanDp) * step) / PINCH_STEPS),
       send(0, 0, 0),
-    ].join(' && ')
-  )
+      'sleep 0.03',
+    ]).flat(),
+    'sleep 0.3',
+    send(3, 47, 0),
+    send(3, 57, 4294967295),
+    send(3, 47, 1),
+    send(3, 57, 4294967295),
+    send(0, 0, 0),
+  ].join(' && ')
+  adb(device, 'shell', `su 0 sh -c '${gesture}'`)
 }
 
 export const dragBy = async (screen: Screen, device: Device, dp: number) => {
