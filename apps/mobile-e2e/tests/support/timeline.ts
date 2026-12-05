@@ -114,6 +114,8 @@ export const selectClipAt = async (
 
 const ABS_MAX = 32767
 const PINCH_STEPS = 14
+const TOUCH_SIZE = 6
+const TOUCH_PRESSURE = 512
 
 export const pinchTimeline = async (
   screen: Screen,
@@ -151,10 +153,12 @@ export const pinchTimeline = async (
       send(3, 54, y),
     ])
   const gesture = [
-    send(3, 47, 0),
-    send(3, 57, 1),
-    send(3, 47, 1),
-    send(3, 57, 2),
+    ...[0, 1].flatMap((slot) => [
+      send(3, 47, slot),
+      send(3, 57, slot + 1),
+      send(3, 48, TOUCH_SIZE),
+      send(3, 58, TOUCH_PRESSURE),
+    ]),
     ...Array.from({ length: PINCH_STEPS + 1 }, (_, step) => [
       ...fingers(fromSpanDp + ((toSpanDp - fromSpanDp) * step) / PINCH_STEPS),
       send(0, 0, 0),
