@@ -51,7 +51,7 @@ export const useTimelineTap = (input: {
         return
       }
       if (lane === 'audio') {
-        input.audio.tap(timeUs)
+        input.audio.tap(timeUs, event.y)
         return
       }
       if (lane === 'text') {
