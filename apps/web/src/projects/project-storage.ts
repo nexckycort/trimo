@@ -1,0 +1,160 @@
+import {
+  type Asset,
+  type DecodedProject,
+  decodeProject,
+  encodeProject,
+  type Project,
+  pruneAssets,
+} from '@trimo/core'
+import {
+  listFiles,
+  readFile,
+  readText,
+  removeFile,
+  requestPersistence,
+  writeFile,
+  writeText,
+} from '@/storage/opfs'
+import { orphanedAssets } from '@/storage/orphaned-assets'
+import { whileHolding } from './project-lock'
+import { indexEntry } from './projects-index'
+import {
+  PROJECTS_DIR,
+  projectPath,
+  projectsStore,
+  updateIndex,
+} from './projects-store'
+
+export const MEDIA_DIR = 'media'
+export const PROXIES_DIR = 'proxies'
+const THUMBNAILS_DIR = 'thumbnails'
+
+export const proxyPath = (assetId: string) => `${PROXIES_DIR}/${assetId}.mp4`
+export const thumbnailPath = (projectId: string) =>
+  `${THUMBNAILS_DIR}/${projectId}.webp`
+const historyPath = (id: string) => `${PROJECTS_DIR}/${id}.history`
+
+export const readHistory = (id: string) => readText(historyPath(id))
+export const writeHistory = (id: string, history: string) =>
+  writeText(historyPath(id), history)
+
+export const saveProject = async (project: Project) => {
+  void requestPersistence()
+  await writeText(projectPath(project.id), encodeProject(project))
+  await updateIndex(project.id, (entry) => indexEntry(project, entry))
+}
+
+export const loadProject = async (id: string) => {
+  const decoded = await readProject(id)
+  if (decoded._tag !== 'Ok') return decoded
+  const pruned = pruneAssets(decoded.project)
+  if (pruned === decoded.project) return decoded
+  const undoable = await readHistory(id)
+  const orphaned = orphanedAssets(
+    Object.values(decoded.project.assets).filter(
+      (asset) => !(asset.id in pruned.assets)
+    ),
+    undoable === null ? [] : [undoable]
+  )
+  if (orphaned.length === 0) return decoded
+  const removed = new Set(orphaned.map((asset) => asset.id))
+  const project = {
+    ...decoded.project,
+    assets: Object.fromEntries(
+      Object.entries(decoded.project.assets).filter(
+        ([assetId]) => !removed.has(assetId)
+      )
+    ),
+  }
+  await saveProject(project)
+  void deleteOrphanedMedia(id, orphaned)
+  return { ...decoded, project }
+}
+
+export const markOpened = (id: string, now: number) =>
+  updateIndex(id, (entry) => (entry ? { ...entry, openedAt: now } : null))
+
+export const renameProject = (id: string, name: string) =>
+  whileHolding(id, async () => {
+    const decoded = await readProject(id)
+    if (decoded._tag !== 'Ok') return decoded._tag
+    await saveProject({ ...decoded.project, name })
+    return 'Ok' as const
+  })
+
+export const duplicateProject = async (
+  id: string,
+  copy: { id: string; name: string; now: number }
+) => {
+  const decoded = decodeProject((await readText(projectPath(id))) ?? '')
+  if (decoded._tag !== 'Ok') return
+  const source = projectsStore.state.projects.find((entry) => entry.id === id)
+  const thumbnail = await readFile(thumbnailPath(id))
+  if (thumbnail) await writeFile(thumbnailPath(copy.id), thumbnail)
+  await writeText(
+    projectPath(copy.id),
+    encodeProject({
+      ...decoded.project,
+      id: copy.id,
+      name: copy.name,
+      createdAt: copy.now,
+      updatedAt: copy.now,
+    })
+  )
+  await updateIndex(copy.id, () => ({
+    ...indexEntry({ ...decoded.project, id: copy.id, name: copy.name }),
+    updatedAt: copy.now,
+    openedAt: copy.now,
+    thumbnail: thumbnail ? thumbnailPath(copy.id) : null,
+    thumbnailOf: thumbnail ? (source?.thumbnailOf ?? null) : null,
+  }))
+}
+
+export const deleteProject = (id: string) =>
+  whileHolding(id, async () => {
+    const decoded = decodeProject((await readText(projectPath(id))) ?? '')
+    if (decoded._tag === 'FromNewerVersion') return decoded._tag
+    await updateIndex(id, () => null)
+    const own = (await listFiles(PROJECTS_DIR))
+      .map((handle) => handle.name)
+      .filter((name) => name.startsWith(`${id}.`))
+    await Promise.all([
+      ...own.map((name) => removeFile(`${PROJECTS_DIR}/${name}`)),
+      removeFile(thumbnailPath(id)),
+    ])
+    if (decoded._tag === 'Ok')
+      await deleteOrphanedMedia(id, Object.values(decoded.project.assets))
+    return 'Ok' as const
+  })
+
+const readProject = async (
+  id: string
+): Promise<DecodedProject | { _tag: 'Missing' }> => {
+  const json = await readText(projectPath(id))
+  if (json === null) return { _tag: 'Missing' }
+  const decoded = decodeProject(json)
+  if (decoded._tag === 'Ok' && decoded.migratedFrom !== null)
+    await writeText(
+      `${PROJECTS_DIR}/${id}.v${decoded.migratedFrom}.backup`,
+      json
+    )
+  return decoded
+}
+
+const deleteOrphanedMedia = async (
+  projectId: string,
+  assets: readonly Pick<Asset, 'id' | 'uri'>[]
+) => {
+  if (assets.length === 0) return
+  const others = await Promise.all(
+    (await listFiles(PROJECTS_DIR))
+      .filter((handle) => !handle.name.startsWith(`${projectId}.`))
+      .map(async (handle) => (await handle.getFile()).text())
+  )
+  await Promise.all(
+    orphanedAssets(assets, others).flatMap((asset) => [
+      ...(asset.uri.startsWith(`${MEDIA_DIR}/`) ? [removeFile(asset.uri)] : []),
+      removeFile(proxyPath(asset.id)),
+    ])
+  )
+}

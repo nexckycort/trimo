@@ -1,3 +1,4 @@
+import { useSelector } from '@tanstack/react-store'
 import MovieIcon from '~icons/material-symbols/movie-outline'
 import {
   Empty,
@@ -11,30 +12,41 @@ import { strings } from '@/i18n/strings'
 import { LanguageMenu } from '@/settings/language-menu'
 import { ThemeMenu } from '@/settings/theme-menu'
 import { NewProjectButton } from './new-project-button'
+import { ProjectDialogsProvider } from './project-dialogs'
+import { ProjectGrid } from './project-grid'
+import { projectsStore } from './projects-store'
 
 export function ProjectsPage() {
+  const projects = useSelector(projectsStore, (state) => state.projects)
   return (
-    <div className='flex min-h-dvh flex-col'>
+    <div className='flex h-dvh flex-col'>
       <header className='flex items-center gap-2 border-b px-6 py-3'>
         <h1 className='flex-1 text-xl font-semibold'>
           {strings.projects.title}
         </h1>
+        {projects.length > 0 && <NewProjectButton />}
         <LanguageMenu />
         <ThemeMenu />
       </header>
-      <main className='flex flex-1'>
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant='icon'>
-              <MovieIcon />
-            </EmptyMedia>
-            <EmptyTitle>{strings.projects.emptyTitle}</EmptyTitle>
-            <EmptyDescription>{strings.web.emptyBody}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <NewProjectButton />
-          </EmptyContent>
-        </Empty>
+      <main className='flex min-h-0 flex-1 flex-col'>
+        {projects.length === 0 ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant='icon'>
+                <MovieIcon />
+              </EmptyMedia>
+              <EmptyTitle>{strings.projects.emptyTitle}</EmptyTitle>
+              <EmptyDescription>{strings.web.emptyBody}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <NewProjectButton />
+            </EmptyContent>
+          </Empty>
+        ) : (
+          <ProjectDialogsProvider>
+            <ProjectGrid projects={projects} />
+          </ProjectDialogsProvider>
+        )}
       </main>
     </div>
   )

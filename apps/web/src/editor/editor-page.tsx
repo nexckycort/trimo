@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { lazy, Suspense } from 'react'
 import ArrowBackIcon from '~icons/material-symbols/arrow-back'
 import { buttonVariants } from '@/components/ui/button-variants'
@@ -8,10 +8,15 @@ import {
   ResizablePanelGroup,
 } from '@/components/ui/resizable'
 import { strings } from '@/i18n/strings'
+import type { OpenResult } from './editor-session'
+import { useProject } from './editor-store'
+
+const route = getRouteApi('/editor/$projectId')
 
 const TimelineDemo = lazy(() => import('./timeline/timeline-demo'))
 
 export function EditorPage() {
+  const opened = route.useLoaderData()
   return (
     <div className='flex h-dvh flex-col'>
       <header className='flex h-12 shrink-0 items-center gap-2 border-b px-2'>
@@ -22,8 +27,43 @@ export function EditorPage() {
         >
           <ArrowBackIcon />
         </Link>
-        <h1 className='text-sm font-medium'>{strings.web.untitled}</h1>
+        {opened === 'Ok' && <ProjectName />}
       </header>
+      {opened === 'Ok' ? <EditorLayout /> : <OpenFailed result={opened} />}
+    </div>
+  )
+}
+
+function ProjectName() {
+  const project = useProject()
+  return (
+    <h1 className='truncate text-sm font-medium'>
+      {project.name || strings.web.untitled}
+    </h1>
+  )
+}
+
+const FAILURES = {
+  Missing: strings.webProjects.projectMissing,
+  Corrupt: strings.webProjects.projectCorrupt,
+  FromNewerVersion: strings.webProjects.projectFromNewerVersion,
+  OpenElsewhere: strings.webProjects.openElsewhere,
+}
+
+function OpenFailed({ result }: { result: Exclude<OpenResult, 'Ok'> }) {
+  return (
+    <p
+      role='alert'
+      className='m-auto max-w-sm text-center text-muted-foreground'
+    >
+      {FAILURES[result]}
+    </p>
+  )
+}
+
+function EditorLayout() {
+  return (
+    <>
       <ResizablePanelGroup orientation='vertical' className='flex-1'>
         <ResizablePanel defaultSize='65%' minSize='30%'>
           <ResizablePanelGroup orientation='horizontal'>
@@ -57,7 +97,7 @@ export function EditorPage() {
           )}
         </ResizablePanel>
       </ResizablePanelGroup>
-    </div>
+    </>
   )
 }
 
