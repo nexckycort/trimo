@@ -10,6 +10,7 @@ Trimo is a free, open-source video editor for iOS and Android. The one product r
 | `packages/theme` | Pure TypeScript: the `light`, `dark` and `media` palettes and spacing, the only place colors are defined. |
 | `packages/i18n` | Pure TypeScript: the `es` and `en` dictionaries and the language list. |
 | `apps/mobile` | The Expo app: screens, editor store, the Skia timeline. |
+| `apps/web` | The web editor: a Vite + React SPA with TanStack Router, Tailwind and shadcn/ui, for Chromium desktop only. Served cross-origin isolated (COOP/COEP) so `SharedArrayBuffer` works. |
 | `apps/mobile-e2e` | End-to-end flows that drive the release build on an emulator. |
 | `apps/mobile/modules/trimo-engine` | Local Expo module: the native media engine. Swift + AVFoundation on iOS, Kotlin + Media3 on Android. |
 | `docs/adr` | Architecture decisions. Read them before changing what they cover. |
@@ -47,7 +48,7 @@ Trimo is a free, open-source video editor for iOS and Android. The one product r
 
 A mobile view isn't done until it has been reviewed against [`vercel-composition-patterns`](.agents/skills/vercel-composition-patterns/SKILL.md) and [`vercel-react-native-skills`](.agents/skills/vercel-react-native-skills/SKILL.md), and every violation found has been fixed. In the final report, say what the review found and what was fixed.
 
-Colors come only from `@trimo/theme` (`packages/theme`): read them with `useColors()` or `createStyles((colors) => …)`, never as literals ([ADR 6](docs/adr/0006-themes.md)).
+Colors come only from `@trimo/theme` (`packages/theme`): read them with `useColors()` or `createStyles((colors) => …)` on mobile and through the Tailwind color utilities on the web, never as literals ([ADR 6](docs/adr/0006-themes.md)).
 
 Icons are native symbols from `expo-symbols` (`SymbolView`): SF Symbols on iOS, Material Symbols on Android.
 
@@ -59,6 +60,7 @@ Tests use `bun:test` and sit next to the code they test. Read `docs/testing.md` 
 
 - `packages/core`: unit tests for every editing operation and for project-file decoding.
 - `apps/mobile`: unit tests only for pure logic, plus `src/dependency-graph.test.ts`, which fails on import cycles.
+- `apps/web`: unit tests only for pure logic.
 - Run `bun run test` in the touched project before finishing a change.
 - To check a change on a device, run the end-to-end suite (`bun run e2e:android`, or the files that cover it) instead of driving the emulator by hand. Add a flow to `apps/mobile-e2e` when a fix or feature isn't covered yet. See [End-to-end tests](docs/testing.md#end-to-end-tests).
 
@@ -66,7 +68,7 @@ Tests use `bun:test` and sit next to the code they test. Read `docs/testing.md` 
 
 A pre-commit hook (`.githooks/pre-commit`) rejects staged files over 5,000 tokens (bytes / 4, i.e. 20 KB). Keep files small and split by responsibility before they reach the limit. Generated files (lockfiles, codegen, migrations) are exempt via `linguist-generated=true` in `.gitattributes`.
 
-Files in `apps/mobile/src/components/ui/` (the UI kit, one component per file like shadcn/ui) are exempt too.
+Files in `apps/mobile/src/components/ui/` and `apps/web/src/components/ui/` (the UI kits, one component per file like shadcn/ui) are exempt too.
 
 ## Commits and PR titles
 

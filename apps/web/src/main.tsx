@@ -1,0 +1,31 @@
+import { createRouter, RouterProvider } from '@tanstack/react-router'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { language } from '@/i18n/strings'
+import { unsupportedReason } from '@/support/unsupported-reason'
+import { UnsupportedScreen } from '@/support/unsupported-screen'
+import { followThemePreference } from '@/theme/theme-preference'
+import { routeTree } from './routeTree.gen'
+import './index.css'
+
+const router = createRouter({ routeTree })
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+}
+
+followThemePreference()
+document.documentElement.lang = language
+const reason = unsupportedReason(globalThis)
+
+createRoot(document.getElementById('root') ?? document.body).render(
+  <StrictMode>
+    {reason ? (
+      <UnsupportedScreen reason={reason} />
+    ) : (
+      <RouterProvider router={router} />
+    )}
+  </StrictMode>
+)

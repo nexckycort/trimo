@@ -1,0 +1,31 @@
+import reactDoctor from 'eslint-plugin-react-doctor'
+import base from '../../.oxlintrc.json' with { type: 'json' }
+
+export default {
+  extends: [base],
+  ignorePatterns: ['src/routeTree.gen.ts'],
+  plugins: ['eslint', 'oxc', 'react', 'unicorn', 'typescript', 'import'],
+  jsPlugins: [
+    { name: 'react-doctor', specifier: 'eslint-plugin-react-doctor' },
+    { name: 'trimo', specifier: '../../scripts/lint/no-comments.js' },
+    {
+      name: 'trimo-colors',
+      specifier: '../../scripts/lint/no-hard-coded-colors.js',
+    },
+  ],
+  settings: {
+    'react-doctor': {
+      portedRuleMode: 'curated',
+      capabilities: ['react-compiler'],
+    },
+  },
+  rules: {
+    ...reactDoctor.configs.recommended.rules,
+    'react-doctor/no-unguarded-browser-global-at-module-scope': 'off',
+    'import/no-unassigned-import': ['warn', { allow: ['**/*.css'] }],
+    'eslint/no-console': 'warn',
+    'import/no-cycle': ['error', { ignoreTypes: true }],
+    'trimo/no-comments': 'error',
+    'trimo-colors/no-hard-coded-colors': 'error',
+  },
+}
