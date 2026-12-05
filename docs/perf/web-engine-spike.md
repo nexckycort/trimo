@@ -1,6 +1,6 @@
 # Web video engine Phase 0
 
-On the Intel desktop, a 720p short-GOP reference proxy reduced random-seek p95 from 181 to 41 ms for 1080p media and from 439 to 41 ms for 4K media. Both references settled within 43 ms after scrubbing. The run verified hardware-backed preview. The local Chrome build could not complete a hardware H.264 transcode.
+On the Intel desktop, a 720p short-GOP reference proxy reduced random-seek p95 from 181 to 41 ms for 1080p media and from 439 to 41 ms for 4K media. Both references settled within 43 ms after scrubbing. The run verified hardware-backed preview. Chrome's hardware H.264 encoder fails on this machine, so proxy generation falls back to the browser's own encoder and writes a valid proxy to OPFS in 1.6–6.9 s per 12 s clip.
 
 ## Results
 
@@ -19,7 +19,18 @@ CachyOS Linux 7.3.4 on an Intel Core Ultra 7 255U, Intel Arrow Lake-U graphics, 
 
 First frame and seeks run from the main-thread API call to worker GPU submission. The harness checks the decoded presentation timestamp for all 50 seeded seeks per input and for the last seek of each of five scrub gestures. Play start is the first new frame after play from zero. Render times measure CPU submission, and dropped frames count missing source timestamps. GPU execution time and physical presentation are outside these measurements. Memory comes from `performance.measureUserAgentSpecificMemory()` after playback.
 
-Playwright Chromium 141.0.7390.37 acquired the Intel WebGPU adapter headless with ANGLE Vulkan but rejected H.264 decoding. Chrome 158 acquired the adapter with the minimal Vulkan flags but advertised the tested H.264 configuration only without the hardware preference. Headed Chrome with ANGLE OpenGL played both originals. Its hardware encoder returned `Encoding error` on both proxy attempts. A standalone WebCodecs probe reproduced the failure and Chrome logged that it could not allocate a mappable NV12 shared image. Reference proxies were generated with FFmpeg solely for the benchmark. Hardware transcode duration and successful OPFS publication remain unverified on this machine. [Playwright codec support](https://playwright.dev/docs/browsers) · [Chromium VA-API documentation](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/docs/gpu/vaapi.md)
+Playwright Chromium 141.0.7390.37 acquired the Intel WebGPU adapter headless with ANGLE Vulkan but rejected H.264 decoding. Chrome 158 acquired the adapter with the minimal Vulkan flags but advertised the tested H.264 configuration only without the hardware preference. Headed Chrome with ANGLE OpenGL played both originals. Its hardware encoder returned `Encoding error` on both proxy attempts. A standalone WebCodecs probe reproduced the failure and Chrome logged that it could not allocate a mappable NV12 shared image. The table's reference proxies were generated with FFmpeg solely for the benchmark. [Playwright codec support](https://playwright.dev/docs/browsers) · [Chromium VA-API documentation](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/docs/gpu/vaapi.md)
+
+## Proxy generation
+
+`createProxy` asks for the hardware encoder first. When `VideoEncoder.isConfigSupported` rejects it, or encoding fails, it retries the job with `hardwareAcceleration: 'no-preference'`, which is still Chrome's platform encoder. On this machine the hardware attempt fails with `OperationError: Encoding error` within 67–82 ms, and the retry succeeds.
+
+| Input               |  Transcode, four runs (s) | Proxy                                                  |
+| ------------------- | ------------------------: | ------------------------------------------------------ |
+| 1080p30 H.264, 12 s | 1.64 / 1.99 / 3.75 / 6.88 | `avc1.42c01f`, 1280 px, 360 frames, GOP 8, no B-frames |
+| 4K30 H.264, 12 s    | 2.11 / 3.52 / 3.54 / 5.60 | `avc1.42c01f`, 1280 px, 360 frames, GOP 8, no B-frames |
+
+Each run read the proxy back from `proxies/<assetId>.mp4` in OPFS and played it through the engine. In the last run, made on the final code while an Android emulator used four cores, the 1080p proxy had random-seek p50 / p95 of 39.0 / 57.3 ms, scrub settle p50 / max of 39.2 / 98.4 ms and play start of 49.3 ms. The 4K proxy had 39.9 / 41.6 ms, 24.6 / 40.5 ms and 39.9 ms. That load also dropped 1–3 of 300 proxy frames, so the dropped-frame and render numbers above come from the quieter reference run. A failed job removes the empty file it created, so a missing proxy never looks like a finished one.
 
 ## Reproduce
 
@@ -32,10 +43,10 @@ bun run bench
 bun run bench:dev
 ```
 
-For a Linux Chrome build with working H.264 hardware decode, set `TRIMO_CHROMIUM_PATH` to its executable and use `bun run bench --headed --gl`. Where hardware encoding fails, run `bun run bench:fixtures --reference-proxies` and append `--reference-proxies` to the benchmark command to measure the offline references. Without FFmpeg, the page attempts to make original test fixtures with WebCodecs.
+For a Linux Chrome build with working H.264 hardware decode, set `TRIMO_CHROMIUM_PATH` to its executable and use `bun run bench --headed --gl`. To measure the FFmpeg references instead of generated proxies, run `bun run bench:fixtures --reference-proxies` and append `--reference-proxies` to the benchmark command. Without FFmpeg, the page attempts to make original test fixtures with WebCodecs.
 
 ## Preview integration
 
 Call `createEngine(canvas)` once per canvas and set its pixel dimensions before transfer. Use a COOP/COEP-isolated page. Pass the schema-v4 timeline to `setTimeline`. Its optional source record maps segment URIs to imported `Blob` or `File` objects, or replacement URLs. With no mapping for a segment the worker fetches its URI. `createProxy(assetId, file)` queues a single background job and returns the resulting `File` from `proxies/<assetId>.mp4`. Supply it through the same source record once generation succeeds. Use `onTime` or `readTime` for the playhead, and `onError` for media or GPU errors. Call `dispose` to release the worker and canvas resources.
 
-Phase 0 renders main-track video cuts using the project aspect ratio and solid background color. The worker warms a second decoder ahead of a cut. Each new decoded frame requires a fresh WebGPU external texture and bind group. The renderer reuses its pipeline, sampler, uniforms and descriptor objects. Confirm proxy generation on a browser with a working hardware encoder, then measure compositor presentation and memory on a multi-clip project.
+Phase 0 renders main-track video cuts using the project aspect ratio and solid background color. The worker warms a second decoder ahead of a cut. Each new decoded frame requires a fresh WebGPU external texture and bind group. The renderer reuses its pipeline, sampler, uniforms and descriptor objects. Next, measure hardware proxy encoding on a machine where it works, compositor presentation and memory on a multi-clip project.
