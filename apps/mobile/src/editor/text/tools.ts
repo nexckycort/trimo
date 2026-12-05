@@ -10,6 +10,7 @@ import { useEditor } from '../editor-store'
 import type { Tool } from '../tools/types'
 import { TextAnimationPanel } from './animation-panel'
 import { FontPanel } from './font-panel'
+import { revealAddedText } from './reveal-added-text'
 import { TextTemplatesPanel } from './templates-panel'
 import { TextEditHost } from './text-dialog'
 import { TextStylePanel } from './text-style-panel'
@@ -44,6 +45,7 @@ export const textTools: Tool[] = [
           strings.text.placeholder
         )
       )
+      revealAddedText(textId, context.playheadUs)
       context.select({ scope: 'text', id: textId })
       context.openPanel('text.templates')
       useEditor.getState().setEditingText(true)
