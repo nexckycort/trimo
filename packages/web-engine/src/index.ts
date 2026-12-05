@@ -9,6 +9,12 @@ import type {
 
 export type { FrameEvent, PreviewUris } from './protocol.ts'
 export { createProxy } from './proxy.ts'
+export {
+  exportVideo,
+  releaseExport,
+  type ExportFormat,
+  type ExportSources,
+} from './export/index.ts'
 
 export const createEngine = (canvas: HTMLCanvasElement) => {
   if (!crossOriginIsolated)

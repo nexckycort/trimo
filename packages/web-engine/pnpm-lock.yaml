@@ -20,6 +20,9 @@ importers:
       '@trimo/core':
         specifier: workspace:*
         version: link:../core
+      '@trimo/web-audio':
+        specifier: workspace:*
+        version: link:../web-audio
       mediabunny:
         specifier: 1.39.0
         version: 1.39.0
