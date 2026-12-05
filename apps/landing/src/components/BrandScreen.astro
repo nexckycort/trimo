@@ -1,0 +1,349 @@
+---
+import Icon from './Icon.astro'
+import TabBar from './TabBar.astro'
+
+const swatches = ['#5b8cff', '#c9b6ff', '#f08bb8', '#ffad7a', '#f6e2c6']
+const sections = [
+  { icon: 'image', name: 'Fotos', count: '12 fotos', art: 'photos' },
+  { icon: 'sparkle', name: 'Elementos', count: '18 elementos', art: 'elements' },
+  { icon: 'heart', name: 'Íconos', count: '24 íconos', art: 'icons' },
+  { icon: 'chart', name: 'Gráficos', count: '8 gráficos', art: 'charts' },
+] as const
+---
+
+<div class='brand'>
+  <span class='heading'>Kit de marca</span>
+  <span class='label'>Mis kits de marca</span>
+  <div class='kits'>
+    <span class='kit on'>
+      <span class='kit-icon'><Icon name='sparkle' /></span>
+      <span><b>Mi marca personal</b><small>32 recursos</small></span>
+    </span>
+    <span class='kit'>
+      <span class='kit-icon'><Icon name='briefcase' /></span>
+      <span><b>Clientes</b><small>18 recursos</small></span>
+    </span>
+    <span class='kit new-kit'><Icon name='add' />Nuevo kit</span>
+  </div>
+  <div class='sections'>
+    <span class='section'>
+      <span class='section-head'>
+        <span class='section-icon'><Icon name='drop' /></span>
+        <span><b>Colores</b><small>5 colores</small></span>
+      </span>
+      <span class='swatches'>
+        {swatches.map((color) => <span style={`background: ${color}`} />)}
+      </span>
+    </span>
+    <span class='section'>
+      <span class='section-head'>
+        <span class='section-icon aa'>Aa</span>
+        <span><b>Fuentes</b><small>4 fuentes</small></span>
+      </span>
+      <span class='fonts'><b>Aa</b><i>Aa</i></span>
+    </span>
+    {
+      sections.map((section) => (
+        <span class='section'>
+          <span class='section-head'>
+            <span class='section-icon'>
+              <Icon name={section.icon} />
+            </span>
+            <span>
+              <b>{section.name}</b>
+              <small>{section.count}</small>
+            </span>
+          </span>
+          <span class:list={['art', section.art]}>
+            <span />
+            <span />
+            <span />
+          </span>
+        </span>
+      ))
+    }
+    <span class='section logos'>
+      <span class='section-head'>
+        <span class='section-icon'><Icon name='layers' /></span>
+        <span><b>Logos</b><small>3 logos</small></span>
+      </span>
+      <span class='logo-row'><span>T</span><span>✦</span><span>t.</span></span>
+    </span>
+  </div>
+  <span class='add'><Icon name='add' />Agregar recurso</span>
+  <TabBar active='brand' />
+</div>
+
+<style>
+  .brand {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2.6cqw;
+    min-height: 0;
+    padding: 2cqw 4.5cqw 0;
+    overflow: hidden;
+  }
+
+  .heading {
+    font-size: 7.6cqw;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .label {
+    color: #b49cff;
+    font-size: 3.6cqw;
+    font-weight: 700;
+  }
+
+  b {
+    display: block;
+    font-weight: 700;
+  }
+
+  small {
+    display: block;
+    color: #9a9aae;
+    font-size: 2.5cqw;
+  }
+
+  .kits {
+    display: flex;
+    gap: 2cqw;
+  }
+
+  .kit {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 1.8cqw;
+    min-width: 0;
+    padding: 2.4cqw 2cqw;
+    border: 1px solid #2c2c38;
+    border-radius: 3.6cqw;
+    background: var(--app-surface);
+    font-size: 2.7cqw;
+    line-height: 1.25;
+  }
+
+  .on {
+    border: 0.5cqw solid transparent;
+    background:
+      linear-gradient(var(--app-surface), var(--app-surface)) padding-box,
+      linear-gradient(135deg, #5b8cff, #b49cff) border-box;
+  }
+
+  .kit-icon,
+  .section-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 7.4cqw;
+    height: 7.4cqw;
+    border-radius: 2.2cqw;
+    background: #20202a;
+  }
+
+  .on .kit-icon {
+    background: linear-gradient(135deg, #5b8cff, #b49cff);
+  }
+
+  .kit-icon :global(svg),
+  .section-icon :global(svg) {
+    width: 4cqw;
+    height: 4cqw;
+  }
+
+  .new-kit {
+    flex: 0 0 18cqw;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.6cqw;
+  }
+
+  .new-kit :global(svg) {
+    width: 4.6cqw;
+    height: 4.6cqw;
+  }
+
+  .sections {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.4cqw;
+  }
+
+  .section {
+    display: grid;
+    align-content: start;
+    gap: 2.4cqw;
+    height: 27cqw;
+    padding: 2.6cqw;
+    overflow: hidden;
+    border: 1px solid #2c2c38;
+    border-radius: 4cqw;
+    background: var(--app-surface);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 2cqw;
+    font-size: 3.2cqw;
+  }
+
+  .aa {
+    font-size: 3cqw;
+    font-weight: 700;
+  }
+
+  .swatches {
+    display: flex;
+    gap: 1cqw;
+    height: 10cqw;
+  }
+
+  .swatches span {
+    flex: 1;
+    border-radius: 2.4cqw;
+  }
+
+  .fonts {
+    display: flex;
+    justify-content: center;
+    gap: 3cqw;
+    font-size: 9cqw;
+    line-height: 1;
+  }
+
+  .fonts i {
+    font-family: Georgia, serif;
+  }
+
+  .art {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: 1.6cqw;
+    height: 10cqw;
+  }
+
+  .art span {
+    width: 9cqw;
+    border-radius: 2.4cqw;
+  }
+
+  .photos span {
+    border: 0.6cqw solid #f4f4f8;
+    border-radius: 0.8cqw;
+    background: linear-gradient(180deg, #7fb6e0, #d4ebf2 60%, #6c9a83);
+  }
+
+  .photos span:nth-child(1) {
+    rotate: -8deg;
+  }
+
+  .photos span:nth-child(2) {
+    background: radial-gradient(circle at 50% 45%, #f08bb8 0 22%, #efe3d6 24%);
+  }
+
+  .photos span:nth-child(3) {
+    rotate: 8deg;
+    background: linear-gradient(150deg, #e9e1d6, #b9aa98);
+  }
+
+  .elements span:nth-child(1) {
+    background: #f08bb8;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  }
+
+  .elements span:nth-child(2) {
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffd27a 0 22%, #b49cff 24%);
+  }
+
+  .elements span:nth-child(3) {
+    background: #f6e2c6;
+    rotate: -10deg;
+    scale: 1 0.5;
+  }
+
+  .icons span:nth-child(1) {
+    background: #c9b6ff;
+  }
+
+  .icons span:nth-child(2) {
+    background: #7fa3ff;
+  }
+
+  .icons span:nth-child(3) {
+    background: #f6b8d6;
+  }
+
+  .charts {
+    align-items: end;
+  }
+
+  .charts span {
+    width: 4.4cqw;
+    border-radius: 1cqw;
+    background: #a98bff;
+  }
+
+  .charts span:nth-child(1) {
+    height: 40%;
+  }
+
+  .charts span:nth-child(2) {
+    height: 70%;
+  }
+
+  .charts span:nth-child(3) {
+    height: 100%;
+    background: #d6c8ff;
+  }
+
+  .logos {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: auto;
+  }
+
+  .logo-row {
+    display: flex;
+    gap: 1.6cqw;
+  }
+
+  .logo-row span {
+    display: grid;
+    place-items: center;
+    width: 9cqw;
+    height: 9cqw;
+    border-radius: 2.4cqw;
+    background: #20202a;
+    font-family: Georgia, serif;
+    font-size: 4.4cqw;
+    font-weight: 700;
+  }
+
+  .add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.8cqw;
+    height: 11cqw;
+    flex: none;
+    border-radius: 99px;
+    background: var(--app-primary);
+    font-size: 3.6cqw;
+    font-weight: 700;
+  }
+
+  .add :global(svg) {
+    width: 4.6cqw;
+    height: 4.6cqw;
+  }
+</style>
