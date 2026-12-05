@@ -1,4 +1,7 @@
+import { enHome } from './en-home'
+
 export const en = {
+  ...enHome,
   common: {
     cancel: 'Cancel',
     close: 'Close',
@@ -6,23 +9,6 @@ export const en = {
     save: 'Save',
     back: 'Back',
     done: 'Done',
-  },
-  projects: {
-    newProject: 'New project',
-    emptyTitle: 'Create your first video',
-    emptyBody: 'Pick clips and photos from your gallery to start editing.',
-    about: 'About Trimo',
-    openHint: 'Opens the project. Long press for more options.',
-    moreOptions: (name: string) => `More options for ${name}`,
-    clipCount: (count: number) => (count === 1 ? '1 clip' : `${count} clips`),
-    rename: 'Rename',
-    renameTitle: 'Rename project',
-    nameLabel: 'Name',
-    deleteTitle: 'Delete project?',
-    deleteMessage:
-      'Its imported videos will be removed from Trimo. Originals in your gallery are kept.',
-    share: 'Share project…',
-    importProject: 'Import project',
   },
   brand: {
     title: 'Brand kit',
@@ -605,13 +591,6 @@ export const en = {
     done: 'Done',
     failed: 'The export failed',
     tryAgain: 'Try again',
-  },
-  about: {
-    tagline: 'Free, open-source video editor',
-    version: (version: string) => `Version ${version}`,
-    privacy: 'Privacy policy',
-    website: 'Website',
-    contact: 'Contact',
   },
 }
 

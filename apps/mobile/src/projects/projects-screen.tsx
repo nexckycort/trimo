@@ -24,6 +24,7 @@ import { flushSave } from '@/lib/save-queue'
 import { ShareProjectDialogs } from '@/project-io/share-project-dialogs'
 import { useShareProject } from '@/project-io/use-share-project'
 import { recordVideo } from '@/recorder/record-video'
+import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
 import { DeleteDialog } from './delete-dialog'
 import { EmptyState } from './empty-state'
 import { HomeHeader } from './home-header'
@@ -130,7 +131,10 @@ export function ProjectsScreen() {
             columnWrapperStyle={styles.row}
             contentContainerStyle={[
               styles.list,
-              { paddingBottom: insets.bottom + FAB_CLEARANCE },
+              {
+                paddingBottom:
+                  insets.bottom + TAB_BAR_CLEARANCE + FAB_CLEARANCE,
+              },
             ]}
             renderItem={({ item }) => {
               const clip = item.clips[0]
@@ -152,7 +156,9 @@ export function ProjectsScreen() {
               )
             }}
           />
-          <View style={[styles.fab, { bottom: insets.bottom + Spacing.lg }]}>
+          <View
+            style={[styles.fab, { bottom: insets.bottom + TAB_BAR_CLEARANCE }]}
+          >
             <RecordVideoButton onPress={recordProject} />
             <NewProjectButton onPress={newProject} />
           </View>
