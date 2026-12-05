@@ -94,6 +94,7 @@ export function Timeline({
   const pxPerSecond = useSharedValue(DEFAULT_PX_PER_SECOND)
   const panStartUs = useSharedValue(0)
   const pinchStart = useSharedValue(DEFAULT_PX_PER_SECOND)
+  const zooming = useSharedValue(false)
   const grabbedEdge = useSharedValue<TrimEdge | null>(null)
   const trimGrab = useSharedValue<TrimGrab>({
     clipId: '',
@@ -296,6 +297,10 @@ export function Timeline({
   const pinch = usePinchGesture({
     onActivate: () => {
       pinchStart.set(pxPerSecond.get())
+      zooming.set(true)
+    },
+    onFinalize: () => {
+      zooming.set(false)
     },
     onUpdate: (event) => {
       const next = clamp(
@@ -335,6 +340,7 @@ export function Timeline({
     size,
     playheadUs,
     pxPerSecond,
+    zooming,
     trimViewUs,
     trimGrab,
     trimDeltaUs,
