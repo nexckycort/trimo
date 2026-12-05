@@ -3,7 +3,7 @@ import type { ImageLayer, Renderer } from './renderer.ts'
 
 const MAX_IMAGE_SIDE = 1920
 
-type Entry = ImageLayer | 'loading' | 'failed'
+type Entry = ImageLayer | AbortController | 'failed'
 
 export const createImageCache = (
   wake: () => void,
@@ -13,7 +13,8 @@ export const createImageCache = (
   let renderer: Renderer | undefined
 
   const release = (entry: Entry | undefined) => {
-    if (typeof entry === 'object') entry.texture.destroy()
+    if (entry instanceof AbortController) entry.abort()
+    if (typeof entry === 'object' && 'texture' in entry) entry.texture.destroy()
   }
 
   return {
@@ -21,27 +22,28 @@ export const createImageCache = (
       const key = source.key
       const entry = entries.get(key)
       if (entry === 'failed') return null
-      if (entry !== undefined) return entry === 'loading' ? undefined : entry
+      if (entry !== undefined)
+        return entry instanceof AbortController ? undefined : entry
       const target = renderer
       if (!target) return undefined
-      entries.set(key, 'loading')
-      void load(source.media).then(
-        (bitmap) => {
-          if (entries.get(key) !== 'loading' || renderer !== target) {
+      const abort = new AbortController()
+      entries.set(key, abort)
+      void load(source.media, abort.signal)
+        .then((bitmap) => {
+          try {
+            if (abort.signal.aborted) return
+            entries.set(key, target.upload(bitmap))
+            wake()
+          } finally {
             bitmap.close()
-            return
           }
-          entries.set(key, target.upload(bitmap))
-          bitmap.close()
-          wake()
-        },
-        (error: unknown) => {
-          if (entries.get(key) !== 'loading') return
+        })
+        .catch((error: unknown) => {
+          if (abort.signal.aborted) return
           entries.set(key, 'failed')
           onError(error)
           wake()
-        }
-      )
+        })
       return undefined
     },
     retain(keys: ReadonlySet<string>) {
@@ -59,15 +61,16 @@ export const createImageCache = (
     get bytes() {
       let total = 0
       entries.forEach((entry) => {
-        if (typeof entry === 'object') total += entry.bytes
+        if (typeof entry === 'object' && 'bytes' in entry) total += entry.bytes
       })
       return total
     },
   }
 }
 
-const load = async (source: MediaRef) => {
-  const blob = typeof source === 'string' ? await fetchBlob(source) : source
+const load = async (source: MediaRef, signal: AbortSignal) => {
+  const blob =
+    typeof source === 'string' ? await fetchBlob(source, signal) : source
   const decoded = await createImageBitmap(blob, {
     imageOrientation: 'from-image',
   })
@@ -76,17 +79,20 @@ const load = async (source: MediaRef) => {
     MAX_IMAGE_SIDE / Math.max(decoded.width, decoded.height)
   )
   if (scale === 1) return decoded
-  const resized = await createImageBitmap(decoded, {
-    resizeWidth: Math.max(1, Math.round(decoded.width * scale)),
-    resizeHeight: Math.max(1, Math.round(decoded.height * scale)),
-    resizeQuality: 'high',
-  })
-  decoded.close()
-  return resized
+  try {
+    signal.throwIfAborted()
+    return await createImageBitmap(decoded, {
+      resizeWidth: Math.max(1, Math.round(decoded.width * scale)),
+      resizeHeight: Math.max(1, Math.round(decoded.height * scale)),
+      resizeQuality: 'high',
+    })
+  } finally {
+    decoded.close()
+  }
 }
 
-const fetchBlob = async (uri: string) => {
-  const response = await fetch(uri)
+const fetchBlob = async (uri: string, signal: AbortSignal) => {
+  const response = await fetch(uri, { signal })
   if (!response.ok)
     throw new Error(`Could not open image (HTTP ${response.status})`)
   return response.blob()

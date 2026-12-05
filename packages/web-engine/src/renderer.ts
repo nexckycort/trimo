@@ -91,7 +91,10 @@ export const createRenderer = async (canvas: OffscreenCanvas) => {
   const [videoPipeline, imagePipeline] = await Promise.all([
     pipeline(videoLayout, videoShader),
     pipeline(imageLayout, imageShader),
-  ])
+  ]).catch((error: unknown) => {
+    device.destroy()
+    throw error
+  })
   const rotation = new Uint32Array(1)
   const buffer = device.createBuffer({
     size: 4,
@@ -189,20 +192,25 @@ export const createRenderer = async (canvas: OffscreenCanvas) => {
           GPUTextureUsage.COPY_DST |
           GPUTextureUsage.RENDER_ATTACHMENT,
       })
-      device.queue.copyExternalImageToTexture(
-        { source: bitmap },
-        { texture },
-        size
-      )
-      return {
-        kind: 'image',
-        texture,
-        group: device.createBindGroup({
-          layout: imageLayout,
-          entries: [{ binding: 0, resource: texture.createView() }],
-        }),
-        aspect: bitmap.width / bitmap.height,
-        bytes: bitmap.width * bitmap.height * 4,
+      try {
+        device.queue.copyExternalImageToTexture(
+          { source: bitmap },
+          { texture },
+          size
+        )
+        return {
+          kind: 'image',
+          texture,
+          group: device.createBindGroup({
+            layout: imageLayout,
+            entries: [{ binding: 0, resource: texture.createView() }],
+          }),
+          aspect: bitmap.width / bitmap.height,
+          bytes: bitmap.width * bitmap.height * 4,
+        }
+      } catch (error) {
+        texture.destroy()
+        throw error
       }
     },
     lost: device.lost,
