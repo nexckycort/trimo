@@ -1,0 +1,146 @@
+import {
+  audioClipEndUs,
+  type FilterKind,
+  filterSegmentsOf,
+  laneLayout,
+  laneRowTop,
+  layoutClips,
+  overlayEndUs,
+  type PlacedClip,
+  type Project,
+  projectDurationUs,
+} from '@trimo/core'
+import { LANES } from './metrics'
+
+export type LaneKind = 'clip' | 'overlay' | 'audio' | 'filter' | 'text'
+
+export type ItemLane = Exclude<LaneKind, 'clip'>
+
+export type TimelineSelection = { lane: LaneKind; id: string } | null
+
+export type LaneItem = {
+  lane: ItemLane
+  id: string
+  index: number
+  assetId: string | null
+  inUs: number
+  startUs: number
+  endUs: number
+  top: number
+  height: number
+  label: string
+  keyframes: readonly { offsetUs: number }[]
+  fadeInUs: number
+  fadeOutUs: number
+}
+
+export type Scene = {
+  project: Project
+  clips: readonly PlacedClip[]
+  items: readonly LaneItem[]
+  height: number
+  durationUs: number
+  contentUs: number
+  markersUs: readonly number[]
+  fps: number
+}
+
+export type FilterLabels = Record<FilterKind, string>
+
+const row =
+  (laneTop: number, height: number, rows: readonly number[]) =>
+  (index: number) =>
+    laneRowTop(laneTop, height, rows[index] ?? 0, LANES.rowGap)
+
+export const buildScene = (project: Project, labels: FilterLabels): Scene => {
+  const layout = laneLayout(project, LANES)
+  const overlayTop = row(
+    LANES.overlayTop,
+    LANES.overlayHeight,
+    layout.overlayRows
+  )
+  const audioTop = row(layout.audioTop, LANES.audioHeight, layout.audioRows)
+  const textTop = row(layout.textTop, LANES.textHeight, layout.textRows)
+  const items: LaneItem[] = [
+    ...project.overlays.map((overlay, index) => ({
+      lane: 'overlay' as const,
+      id: overlay.id,
+      index,
+      assetId: overlay.assetId,
+      inUs: overlay.inUs,
+      startUs: overlay.startUs,
+      endUs: overlayEndUs(overlay),
+      top: overlayTop(index),
+      height: LANES.overlayHeight,
+      label: '',
+      keyframes: overlay.keyframes,
+      fadeInUs: 0,
+      fadeOutUs: 0,
+    })),
+    ...project.audioClips.map((clip, index) => ({
+      lane: 'audio' as const,
+      id: clip.id,
+      index,
+      assetId: clip.assetId,
+      inUs: clip.inUs,
+      startUs: clip.startUs,
+      endUs: audioClipEndUs(clip),
+      top: audioTop(index),
+      height: LANES.audioHeight,
+      label: '',
+      keyframes: [],
+      fadeInUs: clip.fadeInUs,
+      fadeOutUs: clip.fadeOutUs,
+    })),
+    ...filterSegmentsOf(project).map((filter, index) => ({
+      lane: 'filter' as const,
+      id: filter.id,
+      index,
+      assetId: null,
+      inUs: 0,
+      startUs: filter.startUs,
+      endUs: filter.endUs,
+      top: layout.filterTop,
+      height: LANES.filterHeight,
+      label: labels[filter.kind],
+      keyframes: [],
+      fadeInUs: 0,
+      fadeOutUs: 0,
+    })),
+    ...project.texts.map((text, index) => ({
+      lane: 'text' as const,
+      id: text.id,
+      index,
+      assetId: null,
+      inUs: 0,
+      startUs: text.startUs,
+      endUs: text.endUs,
+      top: textTop(index),
+      height: LANES.textHeight,
+      label: text.text,
+      keyframes: text.keyframes,
+      fadeInUs: 0,
+      fadeOutUs: 0,
+    })),
+  ]
+  const durationUs = projectDurationUs(project)
+  return {
+    project,
+    clips: layoutClips(project.clips),
+    items,
+    height: layout.height,
+    durationUs,
+    contentUs: items.reduce(
+      (endUs, item) => Math.max(endUs, item.endUs),
+      durationUs
+    ),
+    markersUs: project.markers.map((marker) => marker.timeUs),
+    fps: project.canvas.fps,
+  }
+}
+
+export const isSelected = (
+  selection: TimelineSelection,
+  lane: LaneKind,
+  id: string
+) => selection !== null && selection.lane === lane && selection.id === id

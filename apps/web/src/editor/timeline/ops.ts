@@ -1,0 +1,66 @@
+import {
+  deleteAudioClip,
+  deleteClip,
+  deleteFilterSegment,
+  deleteOverlay,
+  deleteText,
+  moveAudioClip,
+  moveClip,
+  moveFilterSegment,
+  moveOverlay,
+  moveText,
+  type Project,
+  splitClip,
+  trimAudioClip,
+  trimClip,
+  type TrimEdge,
+  trimFilterSegment,
+  trimOverlay,
+  trimText,
+} from '@trimo/core'
+import type { ItemLane, LaneKind } from './scene'
+
+export type TimelineOp =
+  | {
+      type: 'trim'
+      lane: LaneKind
+      id: string
+      edge: TrimEdge
+      deltaUs: number
+    }
+  | { type: 'move'; lane: ItemLane; id: string; startUs: number }
+  | { type: 'reorder'; id: string; toIndex: number }
+  | { type: 'split'; atUs: number; newClipId: string }
+  | { type: 'delete'; lane: LaneKind; id: string }
+
+export const applyTimelineOp = (project: Project, op: TimelineOp): Project => {
+  if (op.type === 'reorder') return moveClip(project, op.id, op.toIndex)
+  if (op.type === 'split') return splitClip(project, op.atUs, op.newClipId)
+  if (op.type === 'trim')
+    return TRIMS[op.lane](project, op.id, op.edge, op.deltaUs)
+  if (op.type === 'move') return MOVES[op.lane](project, op.id, op.startUs)
+  return DELETES[op.lane](project, op.id)
+}
+
+const TRIMS = {
+  clip: trimClip,
+  overlay: trimOverlay,
+  audio: trimAudioClip,
+  filter: trimFilterSegment,
+  text: trimText,
+}
+
+const MOVES = {
+  overlay: moveOverlay,
+  audio: moveAudioClip,
+  filter: moveFilterSegment,
+  text: moveText,
+}
+
+const DELETES = {
+  clip: deleteClip,
+  overlay: deleteOverlay,
+  audio: deleteAudioClip,
+  filter: deleteFilterSegment,
+  text: deleteText,
+}

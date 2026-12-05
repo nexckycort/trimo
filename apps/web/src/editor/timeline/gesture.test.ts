@@ -1,0 +1,223 @@
+import { describe, expect, test } from 'bun:test'
+import { trimClip } from '@trimo/core'
+import { sceneOf, threeClips } from './fixtures.test-support'
+import {
+  beginGesture,
+  drawnEndUs,
+  drawnStartUs,
+  endGesture,
+  updateGesture,
+} from './gesture'
+import type { Hit, Zone } from './hit-test'
+
+const scene = sceneOf()
+const snapUs = 80_000
+
+const clipHit = (index: number, zone: Zone): Hit => ({
+  kind: 'item',
+  lane: 'clip',
+  id: scene.clips[index]?.id ?? '',
+  index,
+  zone,
+})
+
+describe('trimming', () => {
+  test('releasing commits one trim with the dragged distance', () => {
+    const begun = beginGesture(clipHit(1, 'end'), scene, 0, {
+      us: 6_000_000,
+      x: 600,
+    })
+    const dragged = updateGesture(
+      begun,
+      scene,
+      { us: 5_300_000, x: 530 },
+      snapUs
+    )
+    expect(endGesture(dragged)).toEqual({
+      type: 'trim',
+      lane: 'clip',
+      id: 'b',
+      edge: 'end',
+      deltaUs: -700_000,
+    })
+  })
+
+  test('the edge snaps to the playhead and shows a guide there', () => {
+    const begun = beginGesture(clipHit(1, 'end'), scene, 4_500_000, {
+      us: 6_000_000,
+      x: 600,
+    })
+    const dragged = updateGesture(
+      begun,
+      scene,
+      { us: 4_540_000, x: 454 },
+      snapUs
+    )
+    expect(dragged).toMatchObject({ deltaUs: -1_500_000, guideUs: 4_500_000 })
+  })
+
+  test('a trim stops where the media runs out', () => {
+    const begun = beginGesture(clipHit(1, 'end'), scene, 0, {
+      us: 6_000_000,
+      x: 600,
+    })
+    const dragged = updateGesture(
+      begun,
+      scene,
+      { us: 9_000_000, x: 900 },
+      snapUs
+    )
+    expect(dragged).toMatchObject({ deltaUs: 0, guideUs: null })
+  })
+
+  test('a click on an edge that barely moves trims nothing', () => {
+    const begun = beginGesture(clipHit(1, 'start'), scene, 2_010_000, {
+      us: 2_000_000,
+      x: 200,
+    })
+    const nudged = updateGesture(
+      begun,
+      scene,
+      { us: 2_010_000, x: 201 },
+      snapUs
+    )
+    expect(endGesture(nudged)).toBeNull()
+  })
+
+  test('a clip edge does not snap to the clips it drags along', () => {
+    const shorter = sceneOf(trimClip(threeClips(), 'b', 'end', -2_000_000))
+    const begun = beginGesture(clipHit(1, 'end'), shorter, 0, {
+      us: 4_000_000,
+      x: 400,
+    })
+    const dragged = updateGesture(
+      begun,
+      shorter,
+      { us: 4_040_000, x: 404 },
+      snapUs
+    )
+    expect(dragged).toMatchObject({ deltaUs: 40_000, guideUs: null })
+  })
+
+  test("trimming a clip's end moves every later clip with it", () => {
+    const begun = beginGesture(clipHit(1, 'end'), scene, 0, {
+      us: 6_000_000,
+      x: 600,
+    })
+    const dragged = updateGesture(
+      begun,
+      scene,
+      { us: 5_500_000, x: 550 },
+      snapUs
+    )
+    expect(drawnEndUs(dragged, 'clip', 1, 6_000_000, scene.clips)).toBe(
+      5_500_000
+    )
+    expect(drawnStartUs(dragged, 'clip', 2, 6_000_000, scene.clips)).toBe(
+      5_500_000
+    )
+    expect(drawnEndUs(dragged, 'clip', 0, 2_000_000, scene.clips)).toBe(
+      2_000_000
+    )
+  })
+
+  test("trimming a clip's start pins later clips and moves earlier ones", () => {
+    const begun = beginGesture(clipHit(1, 'start'), scene, 0, {
+      us: 2_000_000,
+      x: 200,
+    })
+    const dragged = updateGesture(
+      begun,
+      scene,
+      { us: 2_500_000, x: 250 },
+      snapUs
+    )
+    expect(drawnStartUs(dragged, 'clip', 1, 2_000_000, scene.clips)).toBe(
+      2_500_000
+    )
+    expect(drawnEndUs(dragged, 'clip', 1, 6_000_000, scene.clips)).toBe(
+      6_000_000
+    )
+    expect(drawnStartUs(dragged, 'clip', 2, 6_000_000, scene.clips)).toBe(
+      6_000_000
+    )
+    expect(drawnEndUs(dragged, 'clip', 0, 2_000_000, scene.clips)).toBe(
+      2_500_000
+    )
+  })
+})
+
+describe('reordering', () => {
+  test('a click without moving changes nothing', () => {
+    const begun = beginGesture(clipHit(0, 'body'), scene, 0, {
+      us: 1_000_000,
+      x: 100,
+    })
+    const nudged = updateGesture(
+      begun,
+      scene,
+      { us: 1_010_000, x: 101 },
+      snapUs
+    )
+    expect(endGesture(nudged)).toBeNull()
+  })
+
+  test('dragging the first clip past the second swaps them', () => {
+    const begun = beginGesture(clipHit(0, 'body'), scene, 0, {
+      us: 1_000_000,
+      x: 100,
+    })
+    const dragged = updateGesture(
+      begun,
+      scene,
+      { us: 5_500_000, x: 550 },
+      snapUs
+    )
+    expect(drawnStartUs(dragged, 'clip', 1, 2_000_000, scene.clips)).toBe(0)
+    expect(endGesture(dragged)).toEqual({
+      type: 'reorder',
+      id: 'a',
+      toIndex: 1,
+    })
+  })
+})
+
+describe('moving a lane item', () => {
+  const textStartUs =
+    scene.items.find((item) => item.lane === 'text')?.startUs ?? 0
+  const hit: Hit = {
+    kind: 'item',
+    lane: 'text',
+    id: 'title',
+    index: 0,
+    zone: 'body',
+  }
+
+  test('snaps its start to a clip edge', () => {
+    const begun = beginGesture(hit, scene, 0, { us: textStartUs, x: 300 })
+    const dragged = updateGesture(
+      begun,
+      scene,
+      { us: textStartUs - 960_000, x: 204 },
+      snapUs
+    )
+    expect(dragged).toMatchObject({ deltaUs: -1_000_000, guideUs: 2_000_000 })
+    expect(endGesture(dragged)).toEqual({
+      type: 'move',
+      lane: 'text',
+      id: 'title',
+      startUs: 2_000_000,
+    })
+  })
+
+  test('cannot be dragged before the start of the project', () => {
+    const begun = beginGesture(hit, scene, 0, { us: textStartUs, x: 300 })
+    const dragged = updateGesture(
+      begun,
+      scene,
+      { us: -9_000_000, x: 0 },
+      snapUs
+    )
+    expect(endGesture(dragged)).toMatchObject({ startUs: 0 })
+  })
+})
