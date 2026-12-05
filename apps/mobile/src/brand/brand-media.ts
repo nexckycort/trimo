@@ -12,7 +12,7 @@ export type MediaSource = 'gallery' | 'files'
 const pickBrandMedia = async (category: MediaCategory, source: MediaSource) => {
   const picked = source === 'gallery' ? await fromGallery() : await fromFiles()
   const media = await Promise.all(
-    picked.map((image) => copyIntoBrand(image, category))
+    picked.map((image) => moveIntoBrand(image, category))
   )
   return media.filter((item) => item !== null)
 }
@@ -45,7 +45,7 @@ const fromFiles = async (): Promise<PickedImage[]> => {
   return sized.filter((image) => image !== null)
 }
 
-const copyIntoBrand = async (
+const moveIntoBrand = async (
   image: PickedImage,
   category: MediaCategory
 ): Promise<BrandMedia | null> => {
@@ -53,7 +53,7 @@ const copyIntoBrand = async (
   const id = randomUUID()
   const source = new File(image.uri)
   const file = `${id}${source.extension || '.png'}`
-  await source.copy(new File(brandMediaDir(), file))
+  await source.move(new File(brandMediaDir(), file))
   return {
     id,
     category,
