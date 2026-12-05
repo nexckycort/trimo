@@ -135,8 +135,18 @@ function SaturationField({
   )
   const end = useDerivedValue(() => vec(width.get(), 0))
   const fieldWidth = useDerivedValue(() => width.get())
-  const thumbX = useDerivedValue(() => hsv.get().s * width.get())
-  const thumbY = useDerivedValue(() => (1 - hsv.get().v) * FIELD_HEIGHT)
+  const thumbX = useDerivedValue(() =>
+    Math.min(
+      Math.max(hsv.get().s * width.get(), THUMB_REACH),
+      Math.max(THUMB_REACH, width.get() - THUMB_REACH)
+    )
+  )
+  const thumbY = useDerivedValue(() =>
+    Math.min(
+      Math.max((1 - hsv.get().v) * FIELD_HEIGHT, THUMB_REACH),
+      FIELD_HEIGHT - THUMB_REACH
+    )
+  )
   const thumbColor = useDerivedValue(() => hsvToHex(hsv.get()))
   return (
     <GestureDetector gesture={pan}>
@@ -209,7 +219,12 @@ function HueBar({
   })
   const end = useDerivedValue(() => vec(width.get(), 0))
   const barWidth = useDerivedValue(() => width.get())
-  const thumbX = useDerivedValue(() => (hsv.get().h / 360) * width.get())
+  const thumbX = useDerivedValue(() =>
+    Math.min(
+      Math.max((hsv.get().h / 360) * width.get(), THUMB_REACH),
+      Math.max(THUMB_REACH, width.get() - THUMB_REACH)
+    )
+  )
   const thumbColor = useDerivedValue(() =>
     hsvToHex({ h: hsv.get().h, s: 1, v: 1 })
   )
@@ -259,7 +274,7 @@ function Thumb({
 }) {
   return (
     <Group>
-      <Circle cx={x} cy={y} r={THUMB + 2} color='rgba(0, 0, 0, 0.35)' />
+      <Circle cx={x} cy={y} r={THUMB_REACH} color='rgba(0, 0, 0, 0.35)' />
       <Circle cx={x} cy={y} r={THUMB} color='#ffffff' />
       <Circle cx={x} cy={y} r={THUMB - 3} color={fill} />
     </Group>
@@ -348,6 +363,7 @@ const FIELD_HEIGHT = 176
 const HUE_HEIGHT = 32
 const HUE_INSET = 6
 const THUMB = 11
+const THUMB_REACH = THUMB + 2
 
 const FIELD_TINT = ['#ffffff', 'rgba(255, 255, 255, 0)']
 const FIELD_SHADE = ['rgba(0, 0, 0, 0)', '#000000']
