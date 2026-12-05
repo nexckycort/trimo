@@ -1,5 +1,5 @@
 import { SymbolView } from 'expo-symbols'
-import { createContext, type ReactNode, use } from 'react'
+import { createContext, type ReactNode, use, useEffect } from 'react'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 import {
   GestureDetector,
@@ -198,10 +198,10 @@ export function TransformBox({
 
   const gesture = useSimultaneousGestures(pan, pinch, rotation)
 
-  const base = baseSize(frame)
-  const width = committed.scale * base.width
-  const height = committed.scale * base.height
-  const committedScale = committed.scale
+  const sizedScale = useSharedValue(committed.scale)
+  useEffect(() => {
+    sizedScale.set(committed.scale)
+  }, [committed.scale, sizedScale])
 
   const drawn = useDerivedValue(() =>
     holding.get() ? live.get() : placementAt(playheadUs.get())
@@ -211,13 +211,19 @@ export function TransformBox({
     const size = frameSize.get()
     const placement = drawn.get()
     const timeUs = playheadUs.get()
+    const sized = sizedScale.get()
+    const base = baseSize(size)
+    const width = sized * base.width
+    const height = sized * base.height
     return {
+      width,
+      height,
       opacity: timeUs >= startUs && timeUs < endUs ? 1 : 0.4,
       transform: [
         { translateX: placement.x * size.width - width / 2 },
         { translateY: placement.y * size.height - height / 2 },
         { rotate: `${placement.rotation}deg` },
-        { scale: placement.scale / committedScale },
+        { scale: placement.scale / sized },
       ],
     }
   })
@@ -230,7 +236,7 @@ export function TransformBox({
     signY: number
   ) => {
     'worklet'
-    const boxScale = placement.scale / committedScale
+    const boxScale = placement.scale / sizedScale.get()
     const nudge = cornerNudge(
       cornerBox(placement, baseSize(size), size),
       signX,
@@ -259,7 +265,7 @@ export function TransformBox({
         <Animated.View
           accessible
           accessibilityLabel={accessibilityLabel}
-          style={[styles.box, { width, height }, box]}
+          style={[styles.box, box]}
         >
           <TransformBoxContext
             value={{

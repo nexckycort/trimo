@@ -28,7 +28,7 @@ export function Preview({
   const proxyUris = useProxies((state) => state.uris)
   const [adoptedUris, setAdoptedUris] = useState(proxyUris)
   const [failedTimeline, setFailedTimeline] = useState<string | null>(null)
-  const [problemTimeline, setProblemTimeline] = useState<string | null>(null)
+  const [problem, setProblem] = useState({ timeline: '', detail: '' })
   const [stage, setStage] = useState({ width: 0, height: 0 })
   const styles = useStyles()
   if (!isPlaying && adoptedUris !== proxyUris) setAdoptedUris(proxyUris)
@@ -60,7 +60,9 @@ export function Preview({
           onTimeUpdate={(event) => onTimeUpdate(event.nativeEvent.timeUs)}
           onPlaybackEnded={onEnded}
           onTimelineError={() => setFailedTimeline(timeline)}
-          onError={() => setProblemTimeline(timeline)}
+          onError={(event) =>
+            setProblem({ timeline, detail: event.nativeEvent.message })
+          }
           onTimelineApplied={(event) =>
             markTimelineApplied(event.nativeEvent.revision)
           }
@@ -71,8 +73,11 @@ export function Preview({
           </View>
         ) : null}
         {children}
-        {problemTimeline === timeline ? (
-          <Text style={styles.problem}>{strings.editor.previewProblem}</Text>
+        {problem.timeline === timeline ? (
+          <Text style={styles.problem}>
+            {strings.editor.previewProblem}
+            <Text style={styles.problemDetail}>{`\n${problem.detail}`}</Text>
+          </Text>
         ) : null}
       </View>
     </View>
@@ -115,4 +120,5 @@ const useStyles = createStyles((colors) => ({
     textAlign: 'center',
     pointerEvents: 'none',
   },
+  problemDetail: { color: media.mutedForeground, fontSize: 11 },
 }))

@@ -11,3 +11,10 @@ export const adb = (device: Device, ...args: string[]) =>
 
 export const density = (device: Device) =>
   Number(/(\d+)\s*$/.exec(adb(device, 'shell', 'wm', 'density'))?.[1]) / 160
+
+export const clearLog = (device: Device) => adb(device, 'logcat', '-c')
+
+export const playbackErrors = (device: Device) =>
+  adb(device, 'logcat', '-d', '-s', 'TrimoPreviewView:E')
+    .split('\n')
+    .filter((line) => line.includes('Playback error')).length

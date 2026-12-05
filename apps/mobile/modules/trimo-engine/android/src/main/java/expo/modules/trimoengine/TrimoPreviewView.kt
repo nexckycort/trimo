@@ -44,7 +44,6 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private val handler = Handler(Looper.getMainLooper())
 
   private var player: CompositionPlayer? = null
-  private var layeredPlayer = false
   private var playOnApply = false
   private var live: LiveTimeline? = null
   private var building = false
@@ -339,7 +338,6 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     player?.let { return it }
     val builder = PreviewPlayers.builder(context).experimentalSetEnableReplayableCache(true)
     if (layered) builder.setVideoGraphFactory(MultipleInputVideoGraph.Factory())
-    layeredPlayer = layered
     return builder.build().also {
       it.addListener(listener)
       it.setVideoSurfaceView(surfaceView)
@@ -360,8 +358,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val height = even(width.toFloat() * current.canvas.height / current.canvas.width)
     val layered = OverlayLayers.isLayered(current)
     val previous = player
-    // A multi-input player stalls on a replaced composition, so each one gets a new player.
-    if (previous != null && (layered || layeredPlayer)) {
+    // A player fails or stalls on a replaced composition, so each one gets a new player.
+    if (previous != null) {
       playOnApply = playOnApply || previous.playWhenReady
       release()
     }
@@ -503,7 +501,9 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private fun reportError(error: Exception) {
     awaitingFirstFrame = false
-    onError(mapOf("message" to (error.message ?: error.toString()), "uris" to emptyList<String>()))
+    val code = (error as? PlaybackException)?.errorCodeName ?: "COMPOSITION"
+    val cause = generateSequence<Throwable>(error) { it.cause }.last()
+    onError(mapOf("message" to "$code: ${cause.message ?: cause}", "uris" to emptyList<String>()))
   }
 
   private fun emitTime(positionMs: Long) {
