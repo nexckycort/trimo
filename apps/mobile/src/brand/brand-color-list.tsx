@@ -35,9 +35,11 @@ export function BrandColorList() {
       ))}
       <BrandNameDialog
         open={open}
-        color={renaming}
+        title={strings.brand.renameTitle}
+        label={strings.brand.nameLabel}
+        name={renaming?.name ?? ''}
         onOpenChange={setOpen}
-        onRename={(name) => {
+        onSave={(name) => {
           if (renaming)
             updateBrandKit((kit) => renameBrandColor(kit, renaming.id, name))
           setOpen(false)

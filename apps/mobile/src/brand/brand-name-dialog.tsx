@@ -12,63 +12,79 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
-import type { BrandColor } from './brand-kit'
 
 export function BrandNameDialog({
   open,
-  color,
+  title,
+  label,
+  name,
+  required = false,
   onOpenChange,
-  onRename,
+  onSave,
 }: {
   open: boolean
-  color: BrandColor | null
+  title: string
+  label: string
+  name: string
+  required?: boolean
   onOpenChange: (open: boolean) => void
-  onRename: (name: string) => void
+  onSave: (name: string) => void
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        {color ? (
-          <NameForm
-            key={color.id}
-            name={color.name}
-            onCancel={() => onOpenChange(false)}
-            onRename={onRename}
-          />
-        ) : null}
+        <NameForm
+          key={name}
+          title={title}
+          label={label}
+          name={name}
+          required={required}
+          onCancel={() => onOpenChange(false)}
+          onSave={onSave}
+        />
       </DialogContent>
     </Dialog>
   )
 }
 
 function NameForm({
+  title,
+  label,
   name,
+  required,
   onCancel,
-  onRename,
+  onSave,
 }: {
+  title: string
+  label: string
   name: string
+  required: boolean
   onCancel: () => void
-  onRename: (name: string) => void
+  onSave: (name: string) => void
 }) {
   const [value, setValue] = useState(name)
   const labelId = useId()
+  const blocked = required && !value.trim()
+  const save = () => {
+    if (!blocked) onSave(value.trim())
+  }
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{strings.brand.renameTitle}</DialogTitle>
+        <DialogTitle>{title}</DialogTitle>
       </DialogHeader>
       <View style={styles.field}>
-        <Label nativeID={labelId}>{strings.brand.nameLabel}</Label>
+        <Label nativeID={labelId}>{label}</Label>
         <Input
           value={value}
           onChangeText={setValue}
-          onSubmitEditing={() => onRename(value)}
+          onSubmitEditing={save}
           submitBehavior='submit'
           returnKeyType='done'
           maxLength={40}
           autoFocus
           selectTextOnFocus
-          accessibilityLabel={strings.brand.nameLabel}
+          accessibilityLabel={label}
           aria-labelledby={labelId}
         />
       </View>
@@ -76,7 +92,7 @@ function NameForm({
         <Button variant='ghost' onPress={onCancel}>
           <ButtonText>{strings.common.cancel}</ButtonText>
         </Button>
-        <Button onPress={() => onRename(value)}>
+        <Button disabled={blocked} onPress={save}>
           <ButtonText>{strings.common.save}</ButtonText>
         </Button>
       </DialogFooter>
