@@ -7,12 +7,13 @@ import type { useFilterLane } from '../filters/use-filter-lane'
 import type { useOverlayLane } from '../overlay/use-overlay-lane'
 import type { useTextLane } from '../text/use-text-lane'
 import type { useTransitionCuts } from '../transitions/use-transition-cuts'
-import { laneAt, pxToUs } from './geometry'
+import { laneAt, pxToUs, type TimelineLayout } from './geometry'
 import { clipKeyframeNear } from './keyframes'
 
 const KEYFRAME_HIT_PX = 14
 
 export const useTimelineTap = (input: {
+  layout: TimelineLayout
   size: SharedValue<{ width: number; height: number }>
   playheadUs: SharedValue<number>
   playing: SharedValue<boolean>
@@ -32,12 +33,12 @@ export const useTimelineTap = (input: {
       const timeUs =
         input.playheadUs.get() +
         pxToUs(event.x - input.size.get().width / 2, input.pxPerSecond.get())
-      const lane = laneAt(event.y)
+      const lane = laneAt(event.y, input.layout)
       const keyframeLane =
         lane === 'overlay' ? input.overlay : lane === 'text' ? input.text : null
       const toleranceUs = pxToUs(KEYFRAME_HIT_PX, input.pxPerSecond.get())
       const keyUs = keyframeLane
-        ? keyframeLane.keyframeNear(timeUs, toleranceUs)
+        ? keyframeLane.keyframeNear(timeUs, toleranceUs, event.y)
         : lane === 'track' && input.selected
           ? clipKeyframeNear(input.selected, timeUs, toleranceUs)
           : null
@@ -46,7 +47,7 @@ export const useTimelineTap = (input: {
         return
       }
       if (lane === 'overlay') {
-        input.overlay.tap(timeUs)
+        input.overlay.tap(timeUs, event.y)
         return
       }
       if (lane === 'audio') {

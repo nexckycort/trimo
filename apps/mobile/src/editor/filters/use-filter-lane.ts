@@ -10,10 +10,15 @@ import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { strings } from '@/i18n/strings'
 import { useEditor, useProject } from '../editor-store'
-import { laneAt, type RangeDrag } from '../timeline/geometry'
+import {
+  laneAt,
+  type RangeDrag,
+  type TimelineLayout,
+} from '../timeline/geometry'
 import { useRangeDrag } from '../timeline/use-range-drag'
 
 export const useFilterLane = (input: {
+  layout: TimelineLayout
   size: SharedValue<{ width: number; height: number }>
   playheadUs: SharedValue<number>
   pxPerSecond: SharedValue<number>
@@ -74,7 +79,7 @@ export const useFilterLane = (input: {
 
   const grab = (x: number, y: number) => {
     'worklet'
-    return rangeDrag.grab(x, laneAt(y) === 'filter')
+    return rangeDrag.grab(x, laneAt(y, input.layout) === 'filter')
   }
 
   const tap = (timeUs: number) => {

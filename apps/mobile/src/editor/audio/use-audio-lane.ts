@@ -15,11 +15,13 @@ import {
   IDLE_SPAN_DRAG,
   laneAt,
   pxToUs,
+  type TimelineLayout,
   usToPx,
 } from '../timeline/geometry'
 
 type AudioLaneInput = {
   project: Project
+  layout: TimelineLayout
   selectedId: string | null
   size: SharedValue<{ width: number; height: number }>
   playheadUs: SharedValue<number>
@@ -53,7 +55,7 @@ export const useAudioLane = (input: AudioLaneInput) => {
   const grab = (x: number, y: number) => {
     'worklet'
     drag.set(IDLE_SPAN_DRAG)
-    if (!selected || laneAt(y) !== 'audio') return false
+    if (!selected || laneAt(y, input.layout) !== 'audio') return false
     const originX =
       size.get().width / 2 - usToPx(playheadUs.get(), pxPerSecond.get())
     const mode = hitLaneItem(

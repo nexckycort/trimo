@@ -34,13 +34,11 @@ import {
 import type { AssetThumbnails } from '../use-thumbnails'
 import {
   AUDIO_HEIGHT,
-  AUDIO_TOP,
   type SpanDrag,
   spanEndUs,
   spanStartUs,
   CLIP_GAP,
   FILTER_HEIGHT,
-  FILTER_TOP,
   HANDLE_WIDTH,
   OVERLAY_HEIGHT,
   OVERLAY_TOP,
@@ -48,18 +46,19 @@ import {
   rangeEndUs,
   rangeStartUs,
   TEXT_HEIGHT,
+  type TimelineLayout,
   TRACK_HEIGHT,
   TRACK_TOP,
   type TrimShift,
   trimShiftUs,
   usToPx,
 } from './geometry'
+import { rowTop } from './lane-rows'
 import { animationInUs, animationOutUs } from './text-animation'
-import { textRowTop } from './text-rows'
 
 export type TimelineFrame = {
   width: number
-  height: number
+  layout: TimelineLayout
   viewUs: number
   pxPerSecond: number
   clips: PlacedClip[]
@@ -70,9 +69,10 @@ export type TimelineFrame = {
   reorder: ClipReorder
   reversing: Readonly<Record<string, number>>
   cuttingOut: Readonly<Record<string, number>>
-  overlays: readonly Overlay[]
+  overlays: readonly (Overlay & { endUs: number })[]
+  overlayRows: readonly number[]
   selectedOverlayIndex: number
-  overlayDrag: SpanDrag
+  overlayDrag: RangeDrag
   audioClips: readonly AudioClip[]
   selectedAudioIndex: number
   audioDrag: SpanDrag
@@ -342,14 +342,20 @@ const drawOverlays = (
   const side = OVERLAY_HEIGHT - 2 * THUMB_INSET
   frame.overlays.forEach((overlay, index) => {
     const left =
-      originX + usToPx(spanStartUs(overlay, frame.overlayDrag), scale)
-    const right = originX + usToPx(spanEndUs(overlay, frame.overlayDrag), scale)
+      originX + usToPx(rangeStartUs(overlay, frame.overlayDrag), scale)
+    const right =
+      originX + usToPx(rangeEndUs(overlay, frame.overlayDrag), scale)
+    const top = rowTop(
+      OVERLAY_TOP,
+      OVERLAY_HEIGHT,
+      frame.overlayRows[index] ?? 0
+    )
     drawLaneItem(
       canvas,
       frame,
       left,
       right,
-      OVERLAY_TOP,
+      top,
       OVERLAY_HEIGHT,
       frame.paints.overlay,
       index === frame.selectedOverlayIndex
@@ -360,9 +366,9 @@ const drawOverlays = (
         frame,
         originX,
         frame.overlayDrag.mode === 'move'
-          ? spanStartUs(overlay, frame.overlayDrag)
+          ? rangeStartUs(overlay, frame.overlayDrag)
           : overlay.startUs,
-        { left, right, top: OVERLAY_TOP, height: OVERLAY_HEIGHT },
+        { left, right, top, height: OVERLAY_HEIGHT },
         overlay.keyframes
       )
     if (right < 0 || left > frame.width) return
@@ -381,7 +387,7 @@ const drawOverlays = (
         canvas,
         thumb,
         left + THUMB_INSET,
-        OVERLAY_TOP + THUMB_INSET,
+        top + THUMB_INSET,
         side,
         frame.paints
       )
@@ -390,7 +396,7 @@ const drawOverlays = (
       drawJobProgress(
         canvas,
         frame,
-        { left, right, top: OVERLAY_TOP, height: OVERLAY_HEIGHT },
+        { left, right, top, height: OVERLAY_HEIGHT },
         progress
       )
   })
@@ -439,7 +445,7 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
       frame,
       left,
       right,
-      AUDIO_TOP,
+      frame.layout.audioTop,
       AUDIO_HEIGHT,
       frame.paints.audio,
       index === frame.selectedAudioIndex
@@ -449,7 +455,7 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
         canvas,
         left,
         right,
-        AUDIO_TOP,
+        frame.layout.audioTop,
         AUDIO_HEIGHT,
         clip,
         scale,
@@ -459,7 +465,11 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
   frame.texts.forEach((text, index) => {
     const left = originX + usToPx(rangeStartUs(text, frame.textDrag), scale)
     const right = originX + usToPx(rangeEndUs(text, frame.textDrag), scale)
-    const top = textRowTop(frame.textRows[index] ?? 0)
+    const top = rowTop(
+      frame.layout.textTop,
+      TEXT_HEIGHT,
+      frame.textRows[index] ?? 0
+    )
     drawLaneItem(
       canvas,
       frame,
@@ -502,7 +512,7 @@ const drawFilter = (
     frame,
     left,
     right,
-    FILTER_TOP,
+    frame.layout.filterTop,
     FILTER_HEIGHT,
     frame.paints.filter,
     index === frame.selectedFilterIndex
@@ -510,7 +520,7 @@ const drawFilter = (
   if (right < 0 || left > frame.width) return
   frame.paints.rect.setXYWH(
     left + LABEL_INSET,
-    FILTER_TOP,
+    frame.layout.filterTop,
     right - left - LABEL_INSET * 2,
     FILTER_HEIGHT
   )
@@ -519,7 +529,7 @@ const drawFilter = (
   canvas.drawText(
     frame.filterLabels[index] ?? '',
     Math.max(left, 0) + LABEL_INSET,
-    FILTER_TOP + (FILTER_HEIGHT + LABEL_SIZE * 0.7) / 2,
+    frame.layout.filterTop + (FILTER_HEIGHT + LABEL_SIZE * 0.7) / 2,
     frame.paints.label,
     frame.paints.labelFont
   )
@@ -682,13 +692,15 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
     ? frame.textDrag.guideUs
     : frame.filterDrag.mode
       ? frame.filterDrag.guideUs
-      : null
+      : frame.overlayDrag.mode
+        ? frame.overlayDrag.guideUs
+        : null
   if (guideUs !== null) {
     const x = originX + usToPx(guideUs, frame.pxPerSecond)
-    frame.paints.rect.setXYWH(x - 0.75, 0, 1.5, frame.height)
+    frame.paints.rect.setXYWH(x - 0.75, 0, 1.5, frame.layout.height)
     canvas.drawRect(frame.paints.rect, frame.paints.snapGuide)
   }
 
-  frame.paints.rect.setXYWH(frame.width / 2 - 1, 0, 2, frame.height)
+  frame.paints.rect.setXYWH(frame.width / 2 - 1, 0, 2, frame.layout.height)
   canvas.drawRect(frame.paints.rect, frame.paints.playhead)
 }

@@ -13,7 +13,12 @@ import {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useEditor } from '../editor-store'
-import { clamp, laneAt, pxToUs } from '../timeline/geometry'
+import {
+  clamp,
+  laneAt,
+  pxToUs,
+  type TimelineLayout,
+} from '../timeline/geometry'
 import type { Playback } from '../use-playback'
 import {
   type ClipReorder,
@@ -40,6 +45,7 @@ const passNeighbour = () => {
 }
 
 type ClipReorderInput = {
+  layout: TimelineLayout
   drawnClips: SharedValue<PlacedClip[]>
   size: SharedValue<{ width: number; height: number }>
   pxPerSecond: SharedValue<number>
@@ -48,6 +54,7 @@ type ClipReorderInput = {
 }
 
 export const useClipReorder = ({
+  layout,
   drawnClips,
   size,
   pxPerSecond,
@@ -121,7 +128,7 @@ export const useClipReorder = ({
         playheadUs.get() +
         pxToUs(event.x - size.get().width / 2, pxPerSecond.get())
       if (
-        laneAt(event.y) !== 'track' ||
+        laneAt(event.y, layout) !== 'track' ||
         clipIndexAt(drawnClips.get(), timeUs) < 0
       )
         GestureStateManager.fail(event.handlerTag)

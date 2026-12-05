@@ -2,7 +2,13 @@ import type { PlacedClip } from '@trimo/core'
 import type { SharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useEditor } from '../editor-store'
-import { laneAt, pxToUs, TRACK_HEIGHT, TRACK_TOP } from '../timeline/geometry'
+import {
+  laneAt,
+  pxToUs,
+  type TimelineLayout,
+  TRACK_HEIGHT,
+  TRACK_TOP,
+} from '../timeline/geometry'
 import { useToolStore } from '../tools/tool-store'
 import { cutAt, TRANSITION_BUTTON } from './cut-geometry'
 
@@ -11,6 +17,7 @@ export const TRANSITION_TOOL_ID = 'transition.edit'
 const HIT_SLOP = 8
 
 export const useTransitionCuts = (input: {
+  layout: TimelineLayout
   drawnClips: SharedValue<PlacedClip[]>
   size: SharedValue<{ width: number; height: number }>
   playheadUs: SharedValue<number>
@@ -30,6 +37,7 @@ export const useTransitionCuts = (input: {
   const playheadUs = input.playheadUs
   const pxPerSecond = input.pxPerSecond
   const selectedClipIndex = input.selectedClipIndex
+  const layout = input.layout
 
   const selectCut = (clipId: string) => {
     if (clipId === selectedId) {
@@ -43,7 +51,7 @@ export const useTransitionCuts = (input: {
   const tap = (x: number, y: number) => {
     'worklet'
     const reach = TRANSITION_BUTTON / 2 + HIT_SLOP
-    if (laneAt(y) !== 'track') return false
+    if (laneAt(y, layout) !== 'track') return false
     if (Math.abs(y - (TRACK_TOP + TRACK_HEIGHT / 2)) > reach) return false
     const scale = pxPerSecond.get()
     const timeUs = playheadUs.get() + pxToUs(x - size.get().width / 2, scale)

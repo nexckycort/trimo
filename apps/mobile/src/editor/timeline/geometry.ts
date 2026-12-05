@@ -7,11 +7,8 @@ export const TRACK_HEIGHT = 56
 export const LANE_GAP = 6
 export const OVERLAY_TOP = TRACK_TOP + TRACK_HEIGHT + LANE_GAP
 export const OVERLAY_HEIGHT = 28
-export const AUDIO_TOP = OVERLAY_TOP + OVERLAY_HEIGHT + LANE_GAP
 export const AUDIO_HEIGHT = 28
-export const FILTER_TOP = AUDIO_TOP + AUDIO_HEIGHT + LANE_GAP
 export const FILTER_HEIGHT = 24
-export const TEXT_TOP = FILTER_TOP + FILTER_HEIGHT + LANE_GAP
 export const TEXT_HEIGHT = 24
 export const MIN_PX_PER_SECOND = 8
 export const MAX_PX_PER_SECOND = 600
@@ -32,6 +29,15 @@ export type TrimShift = { index: number; edge: TrimEdge; deltaUs: number }
 export type LaneDragMode = 'move' | TrimEdge
 
 export type Lane = 'track' | 'overlay' | 'audio' | 'filter' | 'text'
+
+export type TimelineLayout = {
+  overlayRows: readonly number[]
+  textRows: readonly number[]
+  audioTop: number
+  filterTop: number
+  textTop: number
+  height: number
+}
 
 export type SpanDrag = {
   id: string
@@ -125,11 +131,11 @@ export const trimShiftUs = (trim: TrimShift, index: number, side: TrimEdge) => {
   return (trim.edge === 'end') === index > trim.index ? trim.deltaUs : 0
 }
 
-export const laneAt = (y: number): Lane => {
+export const laneAt = (y: number, layout: TimelineLayout): Lane => {
   'worklet'
-  if (y >= TEXT_TOP - LANE_GAP / 2) return 'text'
-  if (y >= FILTER_TOP - LANE_GAP / 2) return 'filter'
-  if (y >= AUDIO_TOP - LANE_GAP / 2) return 'audio'
+  if (y >= layout.textTop - LANE_GAP / 2) return 'text'
+  if (y >= layout.filterTop - LANE_GAP / 2) return 'filter'
+  if (y >= layout.audioTop - LANE_GAP / 2) return 'audio'
   if (y >= OVERLAY_TOP - LANE_GAP / 2) return 'overlay'
   return 'track'
 }
