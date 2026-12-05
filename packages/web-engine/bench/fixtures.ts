@@ -15,6 +15,10 @@ for (const size of ['1920x1080', '3840x2160']) {
   // oxlint-disable-next-line eslint/no-await-in-loop -- Keep both fixture encoders sequential to cap memory use.
   await generate(size, path, process.argv.includes('--reference-proxies'))
 }
+const withAudio = `${directory}/1920x1080-av.mp4`
+if (!(await Bun.file(withAudio).exists())) {
+  await $`ffmpeg -hide_banner -loglevel error -y -i ${`${directory}/1920x1080.mp4`} -f lavfi -i ${'sine=frequency=440:sample_rate=48000'} -t 12 -map 0:v -map 1:a -c:v copy -c:a aac -b:a 128k -shortest -movflags +faststart ${withAudio}`
+}
 
 async function generate(size: string, path: string, references: boolean) {
   if (!(await Bun.file(path).exists())) {

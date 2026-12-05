@@ -1,5 +1,7 @@
 import {
   ALL_FORMATS,
+  AudioSample,
+  AudioSampleSource,
   BlobSource,
   BufferTarget,
   CanvasSource,
@@ -25,8 +27,14 @@ export const loadReferenceProxy = async (width: number, height: number) => {
   return response.blob()
 }
 
-export const loadFixture = async (width: number, height: number) => {
-  const response = await fetch(`./fixtures/${width}x${height}.mp4`)
+export const loadFixture = async (
+  width: number,
+  height: number,
+  audio = false
+) => {
+  const response = await fetch(
+    `./fixtures/${width}x${height}${audio ? '-av' : ''}.mp4`
+  )
   if (
     response.ok &&
     !response.headers.get('content-type')?.includes('text/html')
@@ -43,7 +51,10 @@ export const loadFixture = async (width: number, height: number) => {
     keyFrameInterval: 2,
   })
   output.addVideoTrack(video, { frameRate: fps })
+  const tone = new AudioSampleSource({ codec: 'opus', bitrate: 96_000 })
+  if (audio) output.addAudioTrack(tone)
   await output.start()
+  if (audio) await addTone(tone)
   for (let index = 0; index < (durationUs / 1_000_000) * fps; index++) {
     context.fillStyle = '#32415b'
     context.fillRect(0, 0, width, height)
@@ -102,5 +113,24 @@ export const inspectProxy = async (blob: Blob) => {
     }
   } finally {
     input.dispose()
+  }
+}
+
+const addTone = async (source: AudioSampleSource) => {
+  const rate = 48_000
+  const data = new Float32Array(rate)
+  for (let index = 0; index < rate; index++)
+    data[index] = Math.sin((index * 440 * 2 * Math.PI) / rate) / 4
+  for (let second = 0; second < durationUs / 1_000_000; second++) {
+    const sample = new AudioSample({
+      data,
+      sampleRate: rate,
+      numberOfChannels: 1,
+      format: 'f32',
+      timestamp: second,
+    })
+    // oxlint-disable-next-line eslint/no-await-in-loop -- The encoder takes samples in timestamp order.
+    await source.add(sample)
+    sample.close()
   }
 }

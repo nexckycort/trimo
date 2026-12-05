@@ -47,6 +47,8 @@ For a Linux Chrome build with working H.264 hardware decode, set `TRIMO_CHROMIUM
 
 ## Preview integration
 
+[Phase 1](web-engine-phase1.md#integration) added audio, proxies through `{ original, proxy }` sources and incremental timeline updates to this API.
+
 Call `createEngine(canvas)` once per canvas and set its pixel dimensions before transfer. Use a COOP/COEP-isolated page. Pass the schema-v4 timeline to `setTimeline`. Its optional source record maps segment URIs to imported `Blob` or `File` objects, or replacement URLs. With no mapping for a segment the worker fetches its URI. `createProxy(assetId, file)` queues a single background job and returns the resulting `File` from `proxies/<assetId>.mp4`. Supply it through the same source record once generation succeeds. Use `onTime` or `readTime` for the playhead, and `onError` for media or GPU errors. Call `dispose` to release the worker and canvas resources.
 
 Phase 0 renders main-track video cuts using the project aspect ratio and solid background color. The worker warms a second decoder ahead of a cut. Each new decoded frame requires a fresh WebGPU external texture and bind group. The renderer reuses its pipeline, sampler, uniforms and descriptor objects. Next, measure hardware proxy encoding on a machine where it works, compositor presentation and memory on a multi-clip project.
