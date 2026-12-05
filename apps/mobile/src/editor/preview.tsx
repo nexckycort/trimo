@@ -83,6 +83,7 @@ const useStyles = createStyles((colors) => ({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
     backgroundColor: colors.background,
   },
   frame: { backgroundColor: media.frame },
