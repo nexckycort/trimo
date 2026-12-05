@@ -44,7 +44,7 @@ jobs:
         run: pnpm exec expo prebuild --platform android --no-install
       - name: Build
         working-directory: apps/mobile/android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug :trimo-engine:testDebugUnitTest --no-daemon
 
   ios:
     name: ios

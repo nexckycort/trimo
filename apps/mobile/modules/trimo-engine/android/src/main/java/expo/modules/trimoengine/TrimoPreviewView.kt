@@ -60,6 +60,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private var seekTargetMs = C.TIME_UNSET
   private var redrawPending = false
   private var replayPending = false
+  private var seekShowsEdit = false
+  private val redrawStep = RedrawStep()
 
   private var scrubbing = false
   private var scrubTargetMs = C.TIME_UNSET
@@ -80,8 +82,9 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   private val seekTimeout = Runnable {
+    val showsEdit = seekShowsEdit
     onSeekSettled()
-    markApplied()
+    if (!showsEdit) markApplied()
   }
 
   private val frameShown = Runnable { markApplied() }
@@ -240,6 +243,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     seekInFlight = false
     redrawPending = false
     replayPending = false
+    seekShowsEdit = false
+    redrawStep.reset()
     renderWidth = 0
   }
 
@@ -391,6 +396,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     seekInFlight = false
     redrawPending = false
     replayPending = false
+    seekShowsEdit = false
+    redrawStep.reset()
     handler.removeCallbacks(seekTimeout)
     p.setComposition(composition, startMs)
     trace("composition set")
@@ -423,9 +430,11 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val p = player
     val target = pendingSeekMs
     if (p == null || !hasComposition || (target == C.TIME_UNSET && !redrawPending)) return
-    val positionMs = if (target == C.TIME_UNSET) p.currentPosition else target
-    // The player ignores a seek to where it already is, so a redraw in place steps away first.
-    if (redrawPending && positionMs == p.currentPosition) p.seekTo(if (positionMs > 0) positionMs - 1 else 1)
+    val wantedMs = if (target == C.TIME_UNSET) p.currentPosition else target
+    val inPlace = redrawPending && wantedMs == p.currentPosition
+    if (!inPlace) redrawStep.reset()
+    val positionMs = if (inPlace) redrawStep.targetMs(wantedMs, (live?.timeline?.durationUs ?: 0L) / 1000) else wantedMs
+    seekShowsEdit = redrawPending || replayPending
     pendingSeekMs = C.TIME_UNSET
     redrawPending = false
     replayPending = false
@@ -441,6 +450,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private fun onSeekSettled() {
     handler.removeCallbacks(seekTimeout)
     seekInFlight = false
+    seekShowsEdit = false
     if (pendingSeekMs != C.TIME_UNSET || redrawPending) return flushSeek()
     if (!replayPending) return
     replayPending = false
@@ -459,6 +469,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (building || timelineDirty || seekInFlight || redrawPending || replayPending) return
     if (pendingSeekMs != C.TIME_UNSET || appliedRevision == timelineRevision) return
     appliedRevision = timelineRevision
+    trace("applied")
     onTimelineApplied(mapOf("revision" to timelineRevision))
   }
 
