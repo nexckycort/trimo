@@ -3,6 +3,8 @@ import { createRing, READ, writeRing, type PcmRing } from './ring.ts'
 import type { AudioSpan } from './schedule.ts'
 import { BLOCK_FRAMES } from './stretch.ts'
 import {
+  APPLIED_UPDATE,
+  EPOCH,
   PCM_CAPACITY,
   transportFrame,
   type AudioSources,
@@ -21,11 +23,15 @@ type Lane = {
   decoder: Awaited<ReturnType<typeof openSpan>> | undefined
   position: number
   pending: boolean
+  retireAfter: number
+  decodeEnd: number
+  finished: boolean
 }
 
 let link: Link | undefined
 let epoch = -1
 let runFrame = 0
+let revision = 0
 let lanes: Lane[] = []
 let sources: AudioSources = {}
 
@@ -41,6 +47,9 @@ const lane = (id: number, span: AudioSpan): Lane => ({
   decoder: undefined,
   position: 0,
   pending: false,
+  retireAfter: 0,
+  decodeEnd: span.end,
+  finished: false,
 })
 
 const close = (entry: Lane) => {
@@ -56,6 +65,7 @@ self.addEventListener('message', (event: MessageEvent<DecodeCommand>) => {
     setInterval(pump, 5)
     return
   }
+  if (!link || message.epoch !== Atomics.load(link.state, EPOCH)) return
   sources = message.sources
   if (message.kind === 'run') {
     lanes.forEach(close)
@@ -76,42 +86,62 @@ self.addEventListener('message', (event: MessageEvent<DecodeCommand>) => {
     return
   }
   if (message.epoch !== epoch) return
+  revision++
   const previous = new Map(lanes.map((entry) => [entry.id, entry]))
   lanes = message.spans.map((span, index) => {
     const id = message.lanes[index] ?? -1
     const kept = previous.get(id)
     if (!kept) return lane(id, span)
     previous.delete(id)
+    if (kept.finished) return lane(id, span)
     kept.span = span
+    kept.decodeEnd = Math.max(kept.decodeEnd, span.end)
     return kept
   })
-  previous.forEach(close)
+  previous.forEach((entry) => {
+    entry.retireAfter ||= revision
+    lanes.push(entry)
+  })
   send({
     kind: 'update',
     epoch,
     duration: message.duration,
     spans: message.spans,
     lanes: message.lanes,
+    revision,
   })
   pump()
 })
 
 function pump() {
   const connection = link
-  if (!connection) return
+  if (!connection || epoch !== Atomics.load(connection.state, EPOCH)) return
+  const applied = Atomics.load(connection.state, APPLIED_UPDATE)
   const frame = currentFrame(connection.state)
-  lanes.forEach((entry) => {
-    if (entry.abort.signal.aborted) return
-    if (frame >= entry.span.end) {
-      if (entry.ring) close(entry)
-      return
+  for (let index = lanes.length - 1; index >= 0; index--) {
+    const entry = lanes[index]!
+    if (entry.retireAfter && applied >= entry.retireAfter) {
+      close(entry)
+      lanes.splice(index, 1)
+      continue
+    }
+    if (entry.abort.signal.aborted) continue
+    if (applied === revision) entry.decodeEnd = entry.span.end
+    if (frame >= entry.decodeEnd) {
+      if (entry.ring) {
+        close(entry)
+        entry.ring = undefined
+        entry.finished = true
+        send({ kind: 'ring', epoch, lane: entry.id, ring: undefined })
+      }
+      continue
     }
     if (entry.ring) {
       fill(entry)
-      return
+      continue
     }
     if (entry.span.start <= frame + connection.rate) open(connection, entry)
-  })
+  }
 }
 
 function open(connection: Link, entry: Lane) {
@@ -149,9 +179,9 @@ function fill(entry: Lane) {
   const decoder = entry.decoder
   const ring = entry.ring
   if (!decoder || !ring || entry.pending) return
-  if (entry.position >= entry.span.end) return
+  if (entry.position >= entry.decodeEnd) return
   const space = Atomics.load(ring.state, READ) + PCM_CAPACITY - entry.position
-  const count = Math.min(BLOCK_FRAMES, entry.span.end - entry.position)
+  const count = Math.min(BLOCK_FRAMES, entry.decodeEnd - entry.position)
   if (space < count) return
   entry.pending = true
   const signal = entry.abort.signal

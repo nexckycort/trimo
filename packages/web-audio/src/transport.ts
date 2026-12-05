@@ -10,10 +10,11 @@ export const PLAYING = 4
 export const LATENCY_US = 5
 export const CONTEXT_FRAME = 6
 export const VIDEO_HOLD = 7
+export const APPLIED_UPDATE = 8
 export const PCM_CAPACITY = 32_768
 
 export const createTransport = () =>
-  new Int32Array(new SharedArrayBuffer(8 * Int32Array.BYTES_PER_ELEMENT))
+  new Int32Array(new SharedArrayBuffer(9 * Int32Array.BYTES_PER_ELEMENT))
 
 export function transportFrame(state: Int32Array) {
   const epoch = Atomics.load(state, EPOCH)
@@ -40,8 +41,8 @@ export type DecodeCommand =
 
 export type RenderCommand =
   | Run
-  | Update
-  | { kind: 'ring'; epoch: number; lane: number; ring: PcmRing }
+  | (Update & { revision: number })
+  | { kind: 'ring'; epoch: number; lane: number; ring: PcmRing | undefined }
   | { kind: 'silent'; epoch: number; lane: number }
 
 export type OutputOptions = {
