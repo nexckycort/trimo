@@ -86,6 +86,19 @@ export {
   trimRangeUs,
 } from './timeline.ts'
 export {
+  audioRows,
+  type LaneLayout,
+  laneLayout,
+  type LaneMetrics,
+  laneRowTop,
+  MAX_AUDIO_ROWS,
+  MAX_OVERLAY_ROWS,
+  MAX_TEXT_ROWS,
+  overlayRows,
+  rowCount,
+  textRows,
+} from './lane-rows.ts'
+export {
   canTransition,
   DEFAULT_TRANSITION_US,
   effectiveTransitionUs,

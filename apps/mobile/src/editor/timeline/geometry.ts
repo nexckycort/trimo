@@ -1,4 +1,4 @@
-import type { AudioClip, PlacedClip, TrimEdge } from '@trimo/core'
+import type { AudioClip, LaneLayout, PlacedClip, TrimEdge } from '@trimo/core'
 
 type Span = Pick<AudioClip, 'id' | 'startUs' | 'inUs' | 'outUs'>
 
@@ -30,15 +30,7 @@ export type LaneDragMode = 'move' | TrimEdge
 
 export type Lane = 'track' | 'overlay' | 'audio' | 'filter' | 'text'
 
-export type TimelineLayout = {
-  overlayRows: readonly number[]
-  textRows: readonly number[]
-  audioRows: readonly number[]
-  audioTop: number
-  filterTop: number
-  textTop: number
-  height: number
-}
+export type TimelineLayout = LaneLayout
 
 export type SpanDrag = {
   id: string
