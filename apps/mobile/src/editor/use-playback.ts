@@ -3,6 +3,7 @@ import {
   cancelAnimation,
   Easing,
   ReduceMotion,
+  type SharedValue,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
@@ -14,9 +15,10 @@ const STARTED_US = 10_000
 
 export const usePlayback = (
   previewRef: RefObject<PreviewViewRef | null>,
-  durationUs: number
+  durationUs: number,
+  playheadUs: SharedValue<number>,
+  onRest: () => void
 ) => {
-  const playheadUs = useSharedValue(0)
   const playing = useSharedValue(false)
   const duration = useSharedValue(durationUs)
   const shownUs = useSharedValue(-1)
@@ -77,6 +79,7 @@ export const usePlayback = (
       playheadUs.set(nativeUs)
     }
     pausing.set(false)
+    onRest()
   }
 
   const playback = {
@@ -88,8 +91,10 @@ export const usePlayback = (
     pause,
     toggle: () => (playing.get() ? pause() : play()),
     seek: (timeUs: number) => previewRef.current?.seek(timeUs),
-    setScrubbing: (enabled: boolean) =>
-      previewRef.current?.setScrubbing(enabled),
+    setScrubbing: (enabled: boolean) => {
+      if (!enabled) onRest()
+      return previewRef.current?.setScrubbing(enabled)
+    },
     onTimeUpdate: (timeUs: number) => {
       if (!playing.get()) return
       const fromUs = startingFromUs.current
@@ -106,6 +111,7 @@ export const usePlayback = (
       setIsPlaying(false)
       cancelAnimation(playheadUs)
       playheadUs.set(duration.get())
+      onRest()
     },
   }
 

@@ -44,9 +44,6 @@ export const useBarScope = (): ToolScope => {
   return selectionScope ?? menu ?? 'root'
 }
 
-export const resetToolUi = () =>
-  useToolStore.setState({ panelId: null, menu: null })
-
 useEditor.subscribe((state, previous) => {
   if (currentSelection(state)?.scope !== currentSelection(previous)?.scope)
     useToolStore.getState().closePanel()

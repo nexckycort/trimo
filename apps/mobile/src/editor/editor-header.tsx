@@ -3,6 +3,7 @@ import { Text, View } from 'react-native'
 import { Button, ButtonIcon } from '@/components/ui/button'
 import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { stopEditing } from '@/lib/session-storage'
 import { createStyles } from '@/theme/use-theme'
 import { useEditor } from './editor-store'
 import { useTool } from './tools/tool-context'
@@ -24,7 +25,10 @@ export function EditorHeader({ durationUs }: { durationUs: number }) {
         variant='ghost'
         size='icon'
         accessibilityLabel={strings.common.close}
-        onPress={() => back()}
+        onPress={() => {
+          stopEditing()
+          back()
+        }}
       >
         <ButtonIcon name={CLOSE} />
       </Button>

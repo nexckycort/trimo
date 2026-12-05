@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native'
 import { Button, ButtonIcon } from '@/components/ui/button'
 import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
-import { useEditor } from './editor-store'
+import { canRedo, canUndo, useEditor } from './editor-store'
 import { KeyframeButton } from './keyframe-button'
 import { Timecode } from './timecode'
 import type { Playback } from './use-playback'
@@ -17,8 +17,8 @@ export function Transport({
   durationUs: number
 }) {
   const { playheadUs, toggle } = playback
-  const canUndo = useEditor((state) => state.history.past.length > 0)
-  const canRedo = useEditor((state) => state.history.future.length > 0)
+  const undoable = useEditor(canUndo)
+  const redoable = useEditor(canRedo)
   const undo = useEditor((state) => state.undo)
   const redo = useEditor((state) => state.redo)
 
@@ -43,7 +43,7 @@ export function Transport({
           variant='ghost'
           size='icon'
           accessibilityLabel={strings.editor.undo}
-          disabled={!canUndo}
+          disabled={!undoable}
           onPress={undo}
         >
           <ButtonIcon name={UNDO} />
@@ -52,7 +52,7 @@ export function Transport({
           variant='ghost'
           size='icon'
           accessibilityLabel={strings.editor.redo}
-          disabled={!canRedo}
+          disabled={!redoable}
           onPress={redo}
         >
           <ButtonIcon name={REDO} />
