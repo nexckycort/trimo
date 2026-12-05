@@ -34,6 +34,7 @@ type ToolBase = {
   order: number
   tone?: 'default' | 'destructive'
   isEnabled?: (state: ToolState) => boolean
+  isVisible?: (state: ToolState) => boolean
   host?: ComponentType
 }
 

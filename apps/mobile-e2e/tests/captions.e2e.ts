@@ -1,0 +1,101 @@
+import { type Device, test } from '@e2e-dev/mobile'
+import { expect, type Locator, type Screen } from 'e2e'
+import { freshApp } from './support/app.ts'
+import { openCaptionedProject } from './support/project.ts'
+import { dragWithoutFling, scrubBy } from './support/timeline.ts'
+
+test.beforeEach(async ({ app, device, screen }) => {
+  await freshApp({ app, device, screen })
+  await openCaptionedProject(device, screen)
+})
+
+test('captions move together, an unlinked one stays put, and linking snaps it back', async ({
+  device,
+  screen,
+}) => {
+  const frame = await box(screen.getByTestId('preview'))
+  const caption = screen.getByLabel(/^Text position/)
+  const linked = screen.getByTestId('tool-text.linked')
+  const unlinked = screen.getByTestId('tool-text.unlinked')
+  const toast = screen.getByTestId('toast')
+  const back = screen.getByRole('button', 'Back')
+
+  await selectCaption(screen, at(frame, 0.5, CAPTION_Y), linked)
+  const raised = await dragCaption(device, caption, at(frame, 0.5, 0.4))
+
+  await back.tap()
+  await scrubBy(screen, device, 2)
+  await selectCaption(screen, raised, linked)
+  await expect.poll(() => distance(caption, raised)).toBeLessThan(SAME_PX)
+
+  await linked.tap()
+  await expect(toast).toHaveText('Unlinked')
+  await expect(unlinked).toBeVisible()
+  const lowered = await dragCaption(device, caption, at(frame, 0.5, 0.65))
+
+  await back.tap()
+  await scrubBy(screen, device, 1.5)
+  await selectCaption(screen, raised, linked)
+  const top = await dragCaption(device, caption, at(frame, 0.5, 0.22))
+
+  await back.tap()
+  await scrubBy(screen, device, -1.5)
+  await selectCaption(screen, lowered, unlinked)
+  await expect.poll(() => distance(caption, lowered)).toBeLessThan(SAME_PX)
+
+  await unlinked.tap()
+  await expect(toast).toHaveText('Linked')
+  await expect(linked).toBeVisible()
+  await expect.poll(() => distance(caption, top)).toBeLessThan(SAME_PX)
+
+  await screen.getByRole('button', 'Undo').tap()
+  await expect(unlinked).toBeVisible()
+  await expect.poll(() => distance(caption, lowered)).toBeLessThan(SAME_PX)
+})
+
+const CAPTION_Y = 0.82
+const MOVED_PX = 60
+const SAME_PX = 12
+
+type Point = { x: number; y: number }
+
+const selectCaption = (screen: Screen, point: Point, tool: Locator) =>
+  expect(async () => {
+    if (!(await tool.isVisible())) await screen.tapAt(point)
+    await expect(tool).toBeVisible({ timeout: 3_000 })
+  }).toPass({ timeout: 20_000 })
+
+const dragCaption = async (device: Device, caption: Locator, to: Point) => {
+  const from = center(await box(caption))
+  dragWithoutFling(device, from, to)
+  await expect.poll(() => distance(caption, from)).toBeGreaterThan(MOVED_PX)
+  return center(await box(caption))
+}
+
+const distance = async (locator: Locator, point: Point) =>
+  Math.abs(center(await box(locator)).y - point.y)
+
+const at = (
+  frame: { x: number; y: number; width: number; height: number },
+  x: number,
+  y: number
+) => ({
+  x: Math.round(frame.x + frame.width * x),
+  y: Math.round(frame.y + frame.height * y),
+})
+
+const box = async (locator: Locator) => {
+  const value = await locator.boundingBox()
+  if (!value) throw new Error('The element has no box')
+  return value
+}
+
+const center = (value: {
+  x: number
+  y: number
+  width: number
+  height: number
+}) => ({
+  x: Math.round(value.x + value.width / 2),
+  y: Math.round(value.y + value.height / 2),
+})

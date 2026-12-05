@@ -1,4 +1,4 @@
-import { styleText } from '@trimo/core'
+import { styleLinkedTexts } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
 import { FlatList, Text, View } from 'react-native'
 import { brandFontsFirst } from '@/brand/brand-kit'
@@ -17,7 +17,7 @@ export function FontPanel() {
   if (!text) return null
   const choose = (font: string) => {
     void Haptics.selectionAsync()
-    edit((project) => styleText(project, text.id, { font }))
+    edit((project) => styleLinkedTexts(project, text.id, { font }))
   }
   return (
     <View style={styles.panel}>

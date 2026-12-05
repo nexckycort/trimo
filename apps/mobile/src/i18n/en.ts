@@ -236,6 +236,8 @@ export const en = {
     editLines: 'Edit captions',
     lineAt: (time: string) => `Caption at ${time}. Tap to go there.`,
     noLines: 'Generate captions to edit them here.',
+    linked: 'Linked',
+    unlinked: 'Unlinked',
     languages: {
       ca: 'Catalan',
       de: 'German',

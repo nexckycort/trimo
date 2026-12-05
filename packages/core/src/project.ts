@@ -253,6 +253,7 @@ export const TextOverlay = Schema.Struct({
   background: Schema.Boolean,
   keyframes: Schema.Array(TextKeyframe).check(ascendingOffsets),
   group: Schema.optionalKey(Schema.Literal('captions')),
+  unlinked: Schema.optionalKey(Schema.Boolean),
   font: Schema.String,
   align: TextAlign,
   stroke: Schema.NullOr(TextStroke),

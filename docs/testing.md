@@ -44,6 +44,7 @@ cd apps/mobile-e2e && pnpm exec e2e run --target android tests/home.e2e.ts --gre
 - Find controls by role and accessible label (`getByRole('button', 'Undo')`) or by `testID` (`getByTestId('tool-text.add')`); every editor tool has `tool-<id>`.
 - The timeline and the preview are drawn with Skia and the native engine, so they have no nodes. `tests/support/timeline.ts` turns timeline seconds into screen points and drags without a fling; assert through what the UI exposes: the `timecode` text, button states, the bounds of the transform handles.
 - When only the picture can show a change, compare two `preview` screenshots from the same run with `pixelDifference`. Stored baselines would differ between a desktop GPU and CI's software renderer.
+- A flow that needs a project the UI can't build on an emulator (captions need speech recognition) opens one from `fixtures/projects/`: `openCaptionedProject` in `tests/support/project.ts` packs it into a `.trimo` archive and imports it through the same intent a shared file uses.
 - Run a flow on the emulator once, read `screen.tree()` or the failure trace, then write its locators.
 
 ## Rules

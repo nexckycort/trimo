@@ -27,7 +27,7 @@ export function TextEditHost() {
       text={text?.text ?? ''}
       onOpenChange={setEditingText}
       onSubmit={(value) => {
-        if (text) restyle(text.id, { text: value })
+        if (text) restyle(text, { text: value })
         setEditingText(false)
       }}
     />
