@@ -5,6 +5,8 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "clean:all": "pnpm -r run clean && rm -rf node_modules",
+    "e2e:android": "pnpm --filter @trimo/mobile-e2e run e2e:android",
+    "e2e:ios": "pnpm --filter @trimo/mobile-e2e run e2e:ios",
     "fmt:fix": "pnpm -r run fmt:fix",
     "lint:fix": "pnpm -r run lint:fix",
     "tc": "pnpm -r run typecheck",

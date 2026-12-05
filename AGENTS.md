@@ -8,6 +8,7 @@ Trimo is a free, open-source video editor for iOS and Android. The one product r
 | --- | --- |
 | `packages/core` | Pure TypeScript: the project model, editing operations, undo/redo, project-file versioning and the engine timeline. No React, React Native or Expo imports. |
 | `apps/mobile` | The Expo app: screens, editor store, the Skia timeline. |
+| `apps/mobile-e2e` | End-to-end flows that drive the release build on an emulator. |
 | `apps/mobile/modules/trimo-engine` | Local Expo module: the native media engine. Swift + AVFoundation on iOS, Kotlin + Media3 on Android. |
 | `docs/adr` | Architecture decisions. Read them before changing what they cover. |
 
@@ -56,6 +57,7 @@ Tests use `bun:test` and sit next to the code they test. Read `docs/testing.md` 
 - `packages/core`: unit tests for every editing operation and for project-file decoding.
 - `apps/mobile`: unit tests only for pure logic, plus `src/dependency-graph.test.ts`, which fails on import cycles.
 - Run `bun run test` in the touched project before finishing a change.
+- To check a change on a device, run the end-to-end suite (`bun run e2e:android`, or the files that cover it) instead of driving the emulator by hand. Add a flow to `apps/mobile-e2e` when a fix or feature isn't covered yet. See [End-to-end tests](docs/testing.md#end-to-end-tests).
 
 ## File size limit
 

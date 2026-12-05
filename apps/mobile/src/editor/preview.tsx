@@ -43,7 +43,10 @@ export function Preview({
         })
       }
     >
-      <View style={[styles.frame, fit(stage, aspect(project.canvas))]}>
+      <View
+        testID='preview'
+        style={[styles.frame, fit(stage, aspect(project.canvas))]}
+      >
         <PreviewView
           ref={previewRef}
           style={StyleSheet.absoluteFill}
