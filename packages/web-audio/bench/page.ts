@@ -16,8 +16,8 @@ const waitFor = (check: () => boolean) =>
       try {
         if (!check() && performance.now() - start < 10_000) return
         clearInterval(id)
-        if (check()) resolve()
-        else reject(new Error('Timed out waiting for audio'))
+        if (check()) return resolve()
+        reject(new Error('Timed out waiting for audio'))
       } catch (error) {
         clearInterval(id)
         reject(error)
