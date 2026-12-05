@@ -16,7 +16,35 @@ CI (`.github/workflows/quality.yml`) runs `bun run test:coverage` in each projec
 - **`packages/core`**: every editing operation, the history and project-file decoding. Tests build projects with the helpers in `fixtures.test-support.ts`.
 - **Project-file versions**: when `PROJECT_VERSION` goes up, freeze a real file of the old version under `packages/core/fixtures/projects/v<n>/` and test that it migrates.
 - **`apps/mobile`**: pure logic only (no component rendering), plus `src/dependency-graph.test.ts`, which fails on import cycles.
-- **Native engine**: built in CI (`native.yml`); behaviour is checked on devices until it has its own tests.
+- **Native engine**: built in CI (`native.yml`); its behaviour is covered by the end-to-end suite below.
+- **`apps/mobile-e2e`**: end-to-end flows on a real emulator with [e2e](https://e2e.com) and its `@e2e-dev/mobile` engine.
+
+## End-to-end tests
+
+The suite drives the release build on an Android emulator: it taps, types and reads the accessibility tree, with no model calls. Every test starts from a cleared app, English, and three seeded gallery files.
+
+```sh
+cd apps/mobile/android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64   # after `expo prebuild`
+adb install -r app/build/outputs/apk/release/app-release.apk
+bun run e2e:android                                    # from the repo root, on every booted emulator
+E2E_DEVICE=emulator-5560 bun run e2e:android           # on one emulator
+cd apps/mobile-e2e && pnpm exec e2e run --target android tests/home.e2e.ts --grep renamed
+```
+
+- A failed test keeps a trace with its steps, the screen tree and a screenshot under `apps/mobile-e2e/.e2e/results/`. `junit.xml` and `perf.json` (cold start and project open times, a report rather than a gate) sit next to it.
+- CI (`.github/workflows/e2e.yml`) builds the APK and runs the suite on an API 36 emulator for pull requests that touch the app or `core`, and on demand.
+- The run clears Trimo's data on the emulator it uses. Point `E2E_DEVICE` at a test emulator, not one with projects you want to keep.
+- Argent and e2e both drive the emulator through UiAutomation, which takes one client at a time. If e2e fails with `Android snapshot helper output could not be parsed`, run `adb shell am force-stop com.argent.androiddevtools`.
+- Leave the emulator's animations on. With the animator scale at 0 Reanimated finishes every `withTiming` at once, so the playhead stops following playback.
+- Seeded gallery files are pushed once and reused. If the system photo picker shows them several times after you delete them by hand, reset its index with `adb shell pm clear com.google.android.providers.media.module` and rescan.
+- iOS is a target in `e2e.config.ts`, but the seeding and picker helpers are Android-only so far.
+
+### Writing one
+
+- Find controls by role and accessible label (`getByRole('button', 'Undo')`) or by `testID` (`getByTestId('tool-text.add')`); every editor tool has `tool-<id>`.
+- The timeline and the preview are drawn with Skia and the native engine, so they have no nodes. `tests/support/timeline.ts` turns timeline seconds into screen points and drags without a fling; assert through what the UI exposes: the `timecode` text, button states, the bounds of the transform handles.
+- When only the picture can show a change, compare two `preview` screenshots from the same run with `pixelDifference`. Stored baselines would differ between a desktop GPU and CI's software renderer.
+- Run a flow on the emulator once, read `screen.tree()` or the failure trace, then write its locators.
 
 ## Rules
 

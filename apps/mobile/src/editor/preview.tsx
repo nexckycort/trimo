@@ -51,7 +51,7 @@ export function Preview({
         })
       }
     >
-      <View style={[styles.frame, fitted]}>
+      <View testID='preview' style={[styles.frame, fitted]}>
         <PreviewView
           ref={previewRef}
           style={StyleSheet.absoluteFill}

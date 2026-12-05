@@ -1,0 +1,24 @@
+{
+  "name": "@trimo/mobile-e2e",
+  "version": "0.0.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "clean": "rm -rf node_modules .e2e",
+    "e2e:android": "e2e run --target android",
+    "e2e:ios": "e2e run --target ios",
+    "fmt:fix": "bun fmt",
+    "lint:fix": "bun lint --fix",
+    "typecheck": "tsrs --noEmit"
+  },
+  "devDependencies": {
+    "@e2e-dev/mobile": "0.13.0",
+    "@types/node": "26.6.4",
+    "@types/pngjs": "6.0.5",
+    "e2e": "0.26.0",
+    "pngjs": "7.0.0",
+    "tsrs": "catalog:",
+    "typescript": "catalog:"
+  }
+}

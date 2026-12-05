@@ -42,6 +42,7 @@ export function Timecode({
 
   return (
     <AnimatedTextInput
+      testID='timecode'
       editable={false}
       underlineColorAndroid='transparent'
       style={styles.text}

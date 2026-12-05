@@ -1,0 +1,68 @@
+import { test } from '@e2e-dev/mobile'
+import { expect, type Screen } from 'e2e'
+import { createProject, freshApp, SEEDED } from './support/app.ts'
+
+test.beforeEach(async ({ app, device, screen }) => {
+  await freshApp({ app, device, screen })
+})
+
+test('a new install opens on the empty Videos tab', async ({ screen }) => {
+  await expect(screen.getByText('Create your first video')).toBeVisible()
+  await expect(screen.getByRole('tab', 'Videos')).toBeSelected()
+  await expect(screen.getByRole('button', 'New project')).toBeVisible()
+})
+
+test('a project made from gallery media is listed in My videos', async ({
+  screen,
+}) => {
+  await createProject(screen)
+  await screen.getByRole('button', 'Close').tap()
+  await expect(screen.getByRole('heading', 'My videos')).toBeVisible()
+  await expect(screen.getByText('2 clips', { exact: false })).toBeVisible()
+  await expect(screen.getByText('00:08')).toBeVisible()
+})
+
+test('videos can be renamed, searched, sorted and deleted', async ({
+  screen,
+}) => {
+  await createProject(screen, [SEEDED.a])
+  await screen.getByRole('button', 'Close').tap()
+  await rename(screen, 'Alpine lake')
+  await createProject(screen, [SEEDED.b])
+  await screen.getByRole('button', 'Close').tap()
+  await rename(screen, 'Zebra crossing')
+
+  await expectOrder(screen, 'Zebra crossing', 'Alpine lake')
+  await screen.getByRole('button', 'Sort videos').tap()
+  await screen.getByRole('menuitem', 'Name').tap()
+  await expectOrder(screen, 'Alpine lake', 'Zebra crossing')
+  await screen.getByRole('button', 'Sort videos').tap()
+  await screen.getByRole('menuitem', 'Most recent').tap()
+
+  await screen.getByLabel('Search videos').fill('zebra')
+  await expect(screen.getByRole('button', 'Zebra crossing')).toBeVisible()
+  await expect(screen.getByRole('button', 'Alpine lake')).toBeHidden()
+  await screen.getByLabel('Search videos').fill('nothing here')
+  await expect(screen.getByText('No videos match “nothing here”')).toBeVisible()
+  await screen.getByLabel('Search videos').clear()
+
+  await screen.getByRole('button', 'More options for Zebra crossing').tap()
+  await screen.getByRole('menuitem', 'Delete').tap()
+  await screen.getByRole('button', 'Delete').tap()
+  await expect(screen.getByRole('button', 'Zebra crossing')).toBeHidden()
+  await expect(screen.getByRole('button', 'Alpine lake')).toBeVisible()
+})
+
+const rename = async (screen: Screen, name: string) => {
+  await screen.getByRole('button', /^More options for \d/).tap()
+  await screen.getByRole('menuitem', 'Rename').tap()
+  await screen.getByRole('textbox', 'Name').fill(name)
+  await screen.getByRole('button', 'Save').tap()
+  await expect(screen.getByRole('button', name)).toBeVisible()
+}
+
+const expectOrder = async (screen: Screen, first: string, second: string) => {
+  const a = await screen.getByRole('button', first).boundingBox()
+  const b = await screen.getByRole('button', second).boundingBox()
+  expect(a && b && (a.y < b.y || (a.y === b.y && a.x < b.x))).toBe(true)
+}

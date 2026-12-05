@@ -38,6 +38,7 @@ export function ToolButton({ tool }: { tool: Tool }) {
 
   return (
     <ToolbarItem
+      testID={`tool-${tool.id}`}
       label={tool.label}
       symbol={tool.symbol}
       tint={
@@ -55,6 +56,7 @@ export function ToolButton({ tool }: { tool: Tool }) {
 }
 
 export function ToolbarItem({
+  testID,
   label,
   symbol,
   tint,
@@ -62,6 +64,7 @@ export function ToolbarItem({
   selected = false,
   onPress,
 }: {
+  testID?: string
   label: string
   symbol: SymbolViewProps['name']
   tint?: string
@@ -74,6 +77,7 @@ export function ToolbarItem({
   const color = tint ?? colors.foreground
   return (
     <Pressable
+      testID={testID}
       accessibilityRole='button'
       accessibilityLabel={label}
       accessibilityState={{ disabled, selected }}

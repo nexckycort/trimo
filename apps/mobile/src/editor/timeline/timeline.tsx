@@ -352,7 +352,7 @@ export function Timeline({
   })
 
   return (
-    <View style={{ height: layout.height }}>
+    <View testID='timeline' style={{ height: layout.height }}>
       <GestureDetector gesture={gesture}>
         <View style={styles.fill}>
           <Canvas style={styles.fill} opaque onSize={size}>

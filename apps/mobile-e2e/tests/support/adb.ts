@@ -1,0 +1,13 @@
+import { execFileSync } from 'node:child_process'
+import type { Device } from '@e2e-dev/mobile'
+
+export const PACKAGE = 'com.vornway.trimo'
+
+export const adb = (device: Device, ...args: string[]) =>
+  execFileSync('adb', ['-s', device.unstable_raw.deviceId, ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+
+export const density = (device: Device) =>
+  Number(/(\d+)\s*$/.exec(adb(device, 'shell', 'wm', 'density'))?.[1]) / 160
