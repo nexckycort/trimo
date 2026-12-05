@@ -1,7 +1,8 @@
-import { type RefObject, useEffect, useState } from 'react'
+import { type RefObject, useEffect, useRef, useState } from 'react'
 import {
   cancelAnimation,
   Easing,
+  ReduceMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
@@ -9,6 +10,7 @@ import { type PreviewViewRef, TrimoEngine } from 'trimo-engine'
 import { backgroundJobs, thumbnailJobs } from '@/lib/job-queue'
 
 const DRIFT_TOLERANCE_US = 60_000
+const STARTED_US = 10_000
 
 export const usePlayback = (
   previewRef: RefObject<PreviewViewRef | null>,
@@ -17,7 +19,10 @@ export const usePlayback = (
   const playheadUs = useSharedValue(0)
   const playing = useSharedValue(false)
   const duration = useSharedValue(durationUs)
+  const shownUs = useSharedValue(-1)
+  const pausing = useSharedValue(false)
   const [isPlaying, setIsPlaying] = useState(false)
+  const startingFromUs = useRef<number | null>(null)
 
   useEffect(() => {
     duration.set(durationUs)
@@ -41,6 +46,7 @@ export const usePlayback = (
       withTiming(toUs, {
         duration: Math.max(0, (toUs - fromUs) / 1000),
         easing: Easing.linear,
+        reduceMotion: ReduceMotion.Never,
       })
     )
   }
@@ -53,23 +59,31 @@ export const usePlayback = (
     await previewRef.current?.seek(fromUs)
     playing.set(true)
     setIsPlaying(true)
+    playheadUs.set(fromUs)
+    startingFromUs.current = fromUs
     await previewRef.current?.play()
     TrimoEngine.traceEnd('play-tap')
-    animateTo(fromUs)
   }
 
   const pause = async () => {
+    pausing.set(true)
     playing.set(false)
     setIsPlaying(false)
     cancelAnimation(playheadUs)
     await previewRef.current?.pause()
     const nativeUs = await previewRef.current?.getCurrentTime()
-    if (nativeUs !== undefined) playheadUs.set(nativeUs)
+    if (nativeUs !== undefined) {
+      shownUs.set(Math.round(nativeUs))
+      playheadUs.set(nativeUs)
+    }
+    pausing.set(false)
   }
 
   const playback = {
     playheadUs,
     playing,
+    shownUs,
+    pausing,
     play,
     pause,
     toggle: () => (playing.get() ? pause() : play()),
@@ -78,6 +92,12 @@ export const usePlayback = (
       previewRef.current?.setScrubbing(enabled),
     onTimeUpdate: (timeUs: number) => {
       if (!playing.get()) return
+      const fromUs = startingFromUs.current
+      if (fromUs !== null) {
+        if (timeUs - fromUs < STARTED_US) return
+        startingFromUs.current = null
+        return animateTo(timeUs)
+      }
       if (Math.abs(timeUs - playheadUs.get()) > DRIFT_TOLERANCE_US)
         animateTo(timeUs)
     },

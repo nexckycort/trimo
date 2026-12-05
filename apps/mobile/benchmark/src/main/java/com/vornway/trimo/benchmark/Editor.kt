@@ -154,7 +154,7 @@ class Editor {
     private const val REWIND_SETTLE_MS = 1_500L
     private const val SAMPLE_MS = 500L
     private const val CALM_SAMPLES = 4
-    private const val CALM_TICKS = 4L
+    private const val CALM_TICKS = 10L
     private val TOTAL_PSS = Regex("TOTAL(?: PSS:)?\\s+(\\d+)")
   }
 }

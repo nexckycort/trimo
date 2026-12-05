@@ -7,6 +7,7 @@ import {
   type Project,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
+import { File, Paths } from 'expo-file-system'
 import { getLocales } from 'expo-localization'
 import { makeMutable } from 'react-native-reanimated'
 import { type SpeechLocales, TrimoEngine } from 'trimo-engine'
@@ -19,6 +20,12 @@ import {
   type LocaleOption,
   localeOptions,
 } from './caption-locales'
+import {
+  type CaptionSettings,
+  DEFAULT_CAPTION_SETTINGS,
+  decodeCaptionSettings,
+  encodeCaptionSettings,
+} from './caption-settings'
 
 type CaptionsState = {
   running: boolean
@@ -31,10 +38,18 @@ type CaptionsState = {
   problemOpen: boolean
 }
 
+const settingsFile = () => new File(Paths.document, 'caption-settings.json')
+
+const savedSettings = () => {
+  const file = settingsFile()
+  return file.exists
+    ? decodeCaptionSettings(file.textSync())
+    : DEFAULT_CAPTION_SETTINGS
+}
+
 export const useCaptions = create<CaptionsState>()(() => ({
   running: false,
-  layout: 'singleLine',
-  style: 'classic',
+  ...savedSettings(),
   locale: null,
   options: [],
   available: true,
@@ -43,6 +58,14 @@ export const useCaptions = create<CaptionsState>()(() => ({
 }))
 
 export const captionProgress = makeMutable(0)
+
+export const chooseCaptions = (choice: Partial<CaptionSettings>) => {
+  useCaptions.setState(choice)
+  const state = useCaptions.getState()
+  void settingsFile().write(
+    encodeCaptionSettings({ layout: state.layout, style: state.style })
+  )
+}
 
 export const loadSpeechLocales = async () => {
   const locales = await TrimoEngine.getSpeechLocales().catch(

@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native'
 import Animated, {
   cancelAnimation,
   Easing,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -65,6 +66,7 @@ function ScrollingScript() {
         withTiming(distance, {
           duration: scrollDurationMs(offset.get(), distance, speed),
           easing: Easing.linear,
+          reduceMotion: ReduceMotion.Never,
         })
       )
     return () => cancelAnimation(offset)

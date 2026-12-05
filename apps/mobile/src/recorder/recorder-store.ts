@@ -58,6 +58,8 @@ export const createRecorder = (onRecorded: (asset: Asset) => void) => {
   const set = store.setState
   let ticker: ReturnType<typeof setInterval> | undefined
 
+  const unavailable = new Set<RecorderSettings['facing']>()
+
   const updateSettings = (
     change: (settings: RecorderSettings) => RecorderSettings
   ) => {
@@ -143,11 +145,10 @@ export const createRecorder = (onRecorded: (asset: Asset) => void) => {
       return true
     },
     flipCamera: () => {
+      const facing = otherFacing(get().settings.facing)
+      if (unavailable.has(facing)) return
       set({ torch: false })
-      updateSettings((settings) => ({
-        ...settings,
-        facing: settings.facing === 'front' ? 'back' : 'front',
-      }))
+      updateSettings((settings) => ({ ...settings, facing }))
     },
     toggleTorch: () => set((state) => ({ torch: !state.torch })),
     toggleGrid: () =>
@@ -176,7 +177,17 @@ export const createRecorder = (onRecorded: (asset: Asset) => void) => {
           camera.current?.getSupportedFeatures()
             .toggleRecordingAsyncAvailable ?? false,
       }),
-    onMountError: () => set({ error: 'camera', errorOpen: true }),
+    onMountError: () => {
+      const failed = get().settings.facing
+      unavailable.add(failed)
+      if (unavailable.has(otherFacing(failed)))
+        return set({ error: 'camera', errorOpen: true })
+      set({ torch: false })
+      updateSettings((settings) => ({
+        ...settings,
+        facing: otherFacing(failed),
+      }))
+    },
     onRecordingProgress: (progress: RecordingProgress) =>
       elapsed.set(progress.duration),
     dispose: () => clearInterval(ticker),
@@ -193,3 +204,6 @@ const loadSettings = () => {
   const file = settingsFile()
   return file.exists ? decodeSettings(file.textSync()) : DEFAULT_SETTINGS
 }
+
+const otherFacing = (facing: RecorderSettings['facing']) =>
+  facing === 'front' ? 'back' : 'front'

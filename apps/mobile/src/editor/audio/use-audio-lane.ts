@@ -9,6 +9,7 @@ import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import type { MarkerSnap } from '../beats/use-marker-snap'
 import {
+  AUDIO_HEIGHT,
   type SpanDrag,
   clamp,
   hitLaneItem,
@@ -18,6 +19,7 @@ import {
   type TimelineLayout,
   usToPx,
 } from '../timeline/geometry'
+import { rowAt } from '../timeline/lane-rows'
 
 type AudioLaneInput = {
   project: Project
@@ -34,7 +36,9 @@ type AudioLaneInput = {
 
 export const useAudioLane = (input: AudioLaneInput) => {
   const clips = input.project.audioClips
+  const rows = input.layout.audioRows
   const drawn = useSharedValue(clips)
+  const drawnRows = useSharedValue(rows)
   const drag = useSharedValue<SpanDrag>(IDLE_SPAN_DRAG)
   const selectedIndex = clips.findIndex((clip) => clip.id === input.selectedId)
   const selected = clips[selectedIndex]
@@ -50,12 +54,23 @@ export const useAudioLane = (input: AudioLaneInput) => {
 
   useEffect(() => {
     drawn.set(clips)
-  }, [clips, drawn])
+    drawnRows.set(rows)
+  }, [clips, rows, drawn, drawnRows])
+
+  const rowOf = (y: number) => {
+    'worklet'
+    return rowAt(y, input.layout.audioTop, AUDIO_HEIGHT)
+  }
 
   const grab = (x: number, y: number) => {
     'worklet'
     drag.set(IDLE_SPAN_DRAG)
-    if (!selected || laneAt(y, input.layout) !== 'audio') return false
+    if (
+      !selected ||
+      laneAt(y, input.layout) !== 'audio' ||
+      rowOf(y) !== rows[selectedIndex]
+    )
+      return false
     const originX =
       size.get().width / 2 - usToPx(playheadUs.get(), pxPerSecond.get())
     const mode = hitLaneItem(
@@ -109,14 +124,27 @@ export const useAudioLane = (input: AudioLaneInput) => {
     scheduleOnRN(onTrim, current.id, current.mode, current.deltaUs)
   }
 
-  const tap = (timeUs: number) => {
+  const tap = (timeUs: number, y: number) => {
     'worklet'
+    const row = rowOf(y)
     const hit = clips.findLast(
-      (clip) =>
-        timeUs >= clip.startUs && timeUs < clip.startUs + clip.outUs - clip.inUs
+      (clip, index) =>
+        rows[index] === row &&
+        timeUs >= clip.startUs &&
+        timeUs < clip.startUs + clip.outUs - clip.inUs
     )
     scheduleOnRN(onSelect, hit && hit.id !== selected?.id ? hit.id : null)
   }
 
-  return { drawn, drag, selectedIndex, grab, isDragging, update, release, tap }
+  return {
+    drawn,
+    drawnRows,
+    drag,
+    selectedIndex,
+    grab,
+    isDragging,
+    update,
+    release,
+    tap,
+  }
 }
