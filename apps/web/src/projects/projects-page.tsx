@@ -1,4 +1,5 @@
 import { useSelector } from '@tanstack/react-store'
+import { useEffect } from 'react'
 import MovieIcon from '~icons/material-symbols/movie-outline'
 import {
   Empty,
@@ -9,15 +10,19 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty'
 import { strings } from '@/i18n/strings'
+import { FileDropZone } from '@/media/file-drop-zone'
+import { refreshThumbnails } from '@/media/thumbnails'
 import { LanguageMenu } from '@/settings/language-menu'
 import { ThemeMenu } from '@/settings/theme-menu'
-import { NewProjectButton } from './new-project-button'
+import { NewProjectButton, useCreateProject } from './new-project-button'
 import { ProjectDialogsProvider } from './project-dialogs'
 import { ProjectGrid } from './project-grid'
 import { projectsStore } from './projects-store'
 
 export function ProjectsPage() {
   const projects = useSelector(projectsStore, (state) => state.projects)
+  const create = useCreateProject()
+  useEffect(() => refreshThumbnails(projects), [projects])
   return (
     <div className='flex h-dvh flex-col'>
       <header className='flex items-center gap-2 border-b px-6 py-3'>
@@ -28,7 +33,11 @@ export function ProjectsPage() {
         <LanguageMenu />
         <ThemeMenu />
       </header>
-      <main className='flex min-h-0 flex-1 flex-col'>
+      <FileDropZone
+        label={strings.media.dropTitle}
+        onDropFiles={(files) => void create(files)}
+        className='flex min-h-0 flex-1 flex-col'
+      >
         {projects.length === 0 ? (
           <Empty>
             <EmptyHeader>
@@ -47,7 +56,7 @@ export function ProjectsPage() {
             <ProjectGrid projects={projects} />
           </ProjectDialogsProvider>
         )}
-      </main>
+      </FileDropZone>
     </div>
   )
 }

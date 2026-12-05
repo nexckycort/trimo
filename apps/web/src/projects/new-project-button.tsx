@@ -3,11 +3,12 @@ import { createProject } from '@trimo/core'
 import AddIcon from '~icons/material-symbols/add'
 import { Button } from '@/components/ui/button'
 import { language, strings } from '@/i18n/strings'
+import { importMedia } from '@/media/import-media'
 import { saveProject } from './project-storage'
 
 export const useCreateProject = () => {
   const navigate = useNavigate()
-  return async () => {
+  return async (media: readonly File[] = []) => {
     const now = Date.now()
     const project = createProject({
       id: crypto.randomUUID(),
@@ -19,6 +20,7 @@ export const useCreateProject = () => {
       to: '/editor/$projectId',
       params: { projectId: project.id },
     })
+    await importMedia(media)
   }
 }
 
