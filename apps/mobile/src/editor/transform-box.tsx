@@ -27,7 +27,16 @@ type Size = { width: number; height: number }
 const CORNER = 26
 const CORNER_SLOP = 18
 
-const CornerContext = createContext<AnimatedStyle<ViewStyle> | null>(null)
+type BoxContext = {
+  corner: AnimatedStyle<ViewStyle>
+  playheadUs: SharedValue<number>
+  holding: SharedValue<boolean>
+  activeGestures: SharedValue<number>
+  touches: SharedValue<number>
+  frame: Size
+}
+
+const TransformBoxContext = createContext<BoxContext | null>(null)
 
 const offsetFromCenter = (
   x: number,
@@ -92,6 +101,7 @@ export function TransformBox({
   const rotationBase = useSharedValue(committed.rotation)
   const cornerStart = useSharedValue<{ x: number; y: number } | null>(null)
   const activeGestures = useSharedValue(0)
+  const touches = useSharedValue(0)
 
   useAnimatedReaction(
     () => playheadUs.get(),
@@ -123,6 +133,7 @@ export function TransformBox({
 
   const pan = usePanGesture({
     onBegin: (event) => {
+      touches.set(touches.get() + 1)
       const placement = current()
       const size = frameSize.get()
       const offset = offsetFromCenter(event.x, event.y, placement, size)
@@ -231,7 +242,19 @@ export function TransformBox({
           accessibilityLabel={accessibilityLabel}
           style={[styles.box, { width, height }, box]}
         >
-          <CornerContext value={corner}>{children}</CornerContext>
+          <TransformBoxContext
+            value={{
+              corner,
+              playheadUs,
+              holding,
+              activeGestures,
+              touches,
+              frame,
+            }}
+          >
+            {children}
+          </TransformBoxContext>
+          <View pointerEvents='none' style={styles.border} />
           <Animated.View
             pointerEvents='none'
             style={[styles.corner, styles.bottomRight, corner]}
@@ -252,10 +275,16 @@ export function TransformBox({
   )
 }
 
+export const useTransformBox = () => {
+  const box = use(TransformBoxContext)
+  if (!box) throw new Error('useTransformBox must be used inside TransformBox')
+  return box
+}
+
 export function TransformBoxCorner({ children }: { children: ReactNode }) {
-  const counterScale = use(CornerContext)
+  const box = useTransformBox()
   return (
-    <Animated.View style={[styles.corner, styles.topLeft, counterScale]}>
+    <Animated.View style={[styles.corner, styles.topLeft, box.corner]}>
       {children}
     </Animated.View>
   )
@@ -263,10 +292,9 @@ export function TransformBoxCorner({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   frame: { ...StyleSheet.absoluteFill },
-  box: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
+  box: { position: 'absolute', left: 0, top: 0 },
+  border: {
+    ...StyleSheet.absoluteFill,
     borderWidth: 1.5,
     borderColor: '#ffffff',
   },
@@ -279,6 +307,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#ffffff',
+    zIndex: 1,
   },
   topLeft: { left: -CORNER / 2, top: -CORNER / 2 },
   bottomRight: { right: -CORNER / 2, bottom: -CORNER / 2 },

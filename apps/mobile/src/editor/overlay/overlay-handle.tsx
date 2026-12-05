@@ -13,6 +13,7 @@ import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import { transformAt } from '../timeline/keyframes'
 import { TransformBox, TransformBoxCorner } from '../transform-box'
+import { OverlayContent } from './overlay-content'
 
 export function OverlayHandle({
   playheadUs,
@@ -56,6 +57,7 @@ export function OverlayHandle({
         )
       }}
     >
+      {asset ? <OverlayContent overlay={overlay} asset={asset} /> : null}
       <TransformBoxCorner>
         <Pressable
           accessibilityRole='button'
