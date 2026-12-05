@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { PreviewView, type PreviewViewRef } from 'trimo-engine'
 import { media, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { useTimelineRevision } from './preview-sync'
 import { markTimelineApplied } from './preview-sync-store'
 import { useProxies } from './proxy-store'
@@ -28,6 +29,7 @@ export function Preview({
   const [failedTimeline, setFailedTimeline] = useState<string | null>(null)
   const [problemTimeline, setProblemTimeline] = useState<string | null>(null)
   const [stage, setStage] = useState({ width: 0, height: 0 })
+  const styles = useStyles()
   if (!isPlaying && adoptedUris !== proxyUris) setAdoptedUris(proxyUris)
   const timeline = JSON.stringify(toEngineTimeline(project, adoptedUris))
   const revision = useTimelineRevision(timeline)
@@ -76,12 +78,12 @@ const fit = (stage: { width: number; height: number }, ratio: number) => {
   return { width, height: width / ratio }
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   stage: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: media.stage,
+    backgroundColor: colors.background,
   },
   frame: { backgroundColor: media.frame },
   error: {
@@ -104,4 +106,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     pointerEvents: 'none',
   },
-})
+}))
