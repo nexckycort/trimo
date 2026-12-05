@@ -1,4 +1,3 @@
-import type { ExportSettings, Project } from '@trimo/core'
 import { Stack, useRouter } from 'expo-router'
 import * as Sharing from 'expo-sharing'
 import { SymbolView } from 'expo-symbols'
@@ -8,28 +7,23 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import type { ExportVideoResult } from 'trimo-engine'
 import { Progress } from '@/components/ui/progress'
 import { Spacing } from '@/constants/theme'
-import { useProject } from '@/editor/editor-store'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
-import {
-  AudioOnlyOption,
-  CodecOption,
-  ExportSummary,
-  FrameRateOption,
-  QualityOption,
-  ResolutionOption,
-  VideoOptions,
-} from './export-options'
-import { ExportSettingsProvider, useExportSettings } from './export-settings'
+import { type ExportJob, useExportJob } from './export-job'
 import { PrimaryButton, SecondaryButton } from './sheet-button'
 import { useExport } from './use-export'
 
 export function ExportScreen() {
+  const job = useExportJob((state) => state.job)
+  if (!job) return null
+  return <ExportRun job={job} />
+}
+
+function ExportRun({ job }: { job: ExportJob }) {
   const styles = useStyles()
   const colors = useColors()
-  const router = useRouter()
-  const project = useProject()
-  const exporter = useExport()
+  const { back } = useRouter()
+  const exporter = useExport(job)
   const exporting = exporter.phase.tag === 'Exporting'
 
   return (
@@ -41,7 +35,7 @@ export function ExportScreen() {
           <Pressable
             accessibilityRole='button'
             accessibilityLabel={strings.common.close}
-            onPress={() => router.back()}
+            onPress={() => back()}
             hitSlop={12}
           >
             <SymbolView
@@ -52,58 +46,24 @@ export function ExportScreen() {
           </Pressable>
         )}
       </View>
-      {exporter.phase.tag === 'Idle' ? (
-        <ExportSettingsProvider project={project}>
-          <View style={styles.body}>
-            <AudioOnlyOption />
-            <VideoOptions>
-              <ResolutionOption />
-              <FrameRateOption />
-              <CodecOption />
-              <QualityOption />
-            </VideoOptions>
-            <ExportSummary />
-            <View style={styles.actions}>
-              <ExportButton onExport={exporter.start} />
-            </View>
-          </View>
-        </ExportSettingsProvider>
-      ) : null}
       {exporter.phase.tag === 'Exporting' ? (
-        <ExportProgress
-          progress={exporter.progress}
-          onCancel={exporter.cancel}
-        />
+        <ExportProgress progress={exporter.progress} onCancel={() => back()} />
       ) : null}
       {exporter.phase.tag === 'Saved' ? (
         <ExportSaved
           result={exporter.phase.result}
           saved={SAVED[exporter.phase.media]}
-          onDone={() => router.back()}
+          onDone={() => back()}
         />
       ) : null}
       {exporter.phase.tag === 'Failed' ? (
         <ExportFailed
           message={exporter.phase.message}
-          onRetry={exporter.reset}
-          onClose={() => router.back()}
+          onRetry={exporter.retry}
+          onClose={() => back()}
         />
       ) : null}
     </SafeAreaView>
-  )
-}
-
-function ExportButton({
-  onExport,
-}: {
-  onExport: (project: Project, settings: ExportSettings) => void
-}) {
-  const { state } = useExportSettings()
-  return (
-    <PrimaryButton
-      label={strings.export.title}
-      onPress={() => onExport(state.project, state.settings)}
-    />
   )
 }
 
