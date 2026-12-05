@@ -5,6 +5,7 @@ import {
   textOverlay,
   videoAsset,
 } from './fixtures.test-support.ts'
+import { commit, createHistory, undo } from './history.ts'
 import {
   addKeyframe,
   easeProgress,
@@ -263,6 +264,22 @@ describe('setTransformAt', () => {
     expect(overlay(project).keyframes.at(-1)?.offsetUs).toBe(3_000_000)
     expect(overlay(project).keyframes.at(-1)?.transform.rotation).toBe(-90)
     expect(overlay(project).keyframes.at(-1)?.transform.opacity).toBe(1)
+  })
+
+  test('a whole placement on a keyframed overlay is one undo step', () => {
+    const before = animated()
+    const history = commit(
+      createHistory(before),
+      setTransformAt(before, 'o1', 2_000_000, {
+        x: 0.1,
+        y: 0.8,
+        scale: 4,
+        rotation: 120,
+      })
+    )
+
+    expect(history.past).toEqual([before])
+    expect(undo(history).present).toBe(before)
   })
 
   test('returns the same project when nothing changes', () => {
