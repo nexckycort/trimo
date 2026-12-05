@@ -3,25 +3,34 @@ Trimo es un editor de video gratis y de código abierto, hecho para que editar s
 EDITA RÁPIDO
 • Línea de tiempo con miniaturas que arrastras y amplías con dos dedos.
 • Divide, borra, duplica y reemplaza clips al instante, con deshacer y rehacer.
+• Toca un texto, una superposición o un clip directamente en el video para seleccionarlo.
 • Velocidad, reversa y congelar fotograma.
-• Recorta, encuadra y mueve cada clip con fotogramas clave.
+• Recorta, encuadra y mueve cada clip con fotogramas clave, y elige la curva de cada movimiento: lineal, entrada, salida, suave o sin transición.
 • Formato del lienzo para cada red (9:16, 1:1, 16:9 y más) con fondo de color o desenfocado.
 
 TEXTOS QUE LLAMAN LA ATENCIÓN
-• Fuentes, colores, contorno, sombra y fondo.
+• Plantillas de texto listas en un toque: neón, retro, vlog, diario y más.
+• Fuentes, colores, contorno, sombra y fondo, y gira el texto con dos dedos.
+• Cambia el color, el tamaño o la fuente de una sola palabra.
 • Animaciones de entrada y salida para tus textos.
 • Guías que centran el texto solas y te avisan si queda fuera del área segura.
-• Subtítulos automáticos generados en tu celular.
+• Subtítulos automáticos generados en tu celular, en una línea que aparece palabra por palabra o en varias líneas, y edita todo el texto en una lista.
 • Stickers y emojis.
 
 EFECTOS Y TRANSICIONES
-• Filtros con intensidad ajustable, y ajustes de brillo, contraste, saturación, temperatura y viñeta.
+• Filtros en su propia línea de la línea de tiempo: muévelos y estíralos para aplicarlos solo donde quieras. También puedes ponerlos por clip.
+• Ajustes de brillo, contraste, saturación, temperatura y viñeta.
 • Transiciones entre clips: fundido, disolver, deslizar, zoom y más.
 • Animaciones de entrada y salida para cada clip: acercar, alejar, deslizar y girar.
 
 CAPAS
-• Pon videos e imágenes encima de otros (imagen sobre imagen).
+• Pon videos e imágenes encima de otros, o convierte un pedazo de tu clip en superposición. Cada una tiene su propia fila y sigue tu dedo al moverla.
 • Quita el fondo de una persona, usa pantalla verde, máscaras y modos de fusión.
+
+TU MARCA
+• Kit de marca con tus colores, fuentes, logos, fotos, elementos, íconos y gráficos. Crea varios kits, por ejemplo uno personal y otro para clientes.
+• Tus colores y fuentes aparecen primero en el editor, y tus logos se agregan al video en un toque.
+• Elige cualquier color en la rueda o escribe su código HEX o RGB.
 
 AUDIO
 • Agrega música, graba tu voz y extrae el audio de un video.
@@ -32,8 +41,9 @@ LISTO PARA PUBLICAR
 • Graba con la cámara sin salir del editor.
 • Exporta hasta en 4K y guarda tus proyectos como archivo para seguir editando en otro celular.
 • Comprime tus videos para que pesen menos: para WhatsApp, para el correo o con el tamaño en MB que elijas.
+• Busca y ordena tus proyectos en Mis videos, y usa la app en tema claro u oscuro.
 
 RÁPIDO Y PRIVADO
-Trimo usa los códecs del propio sistema (Media3 en Android), así que aprovecha la aceleración por hardware de tu teléfono. La vista previa usa copias livianas para no trabarse con videos 4K, y los proyectos se guardan solos. Tus videos se editan en tu dispositivo y nunca se suben a ningún servidor.
+Trimo usa los códecs del propio sistema (Media3 en Android), así que aprovecha la aceleración por hardware de tu teléfono. Los cambios se ven al instante en la vista previa, que usa copias livianas para no trabarse con videos 4K, y los proyectos se guardan solos. Tus videos se editan en tu dispositivo y nunca se suben a ningún servidor.
 
 Trimo está en desarrollo activo. Cuéntanos qué te gustaría editar.
