@@ -3,16 +3,19 @@ import { QUANTA, SIGNAL_EPOCH, SIGNAL_US, TIMINGS, UNDERRUNS } from './probe.ts'
 import { READ, WRITTEN, type PcmRing } from './ring.ts'
 import type { AudioSpan } from './schedule.ts'
 import {
+  CONTEXT_FRAME,
   EPOCH,
   PLAYING,
   RENDER_EPOCH,
   RENDERED_FRAME,
+  VIDEO_HOLD,
   type OutputOptions,
   type RenderCommand,
 } from './transport.ts'
 import { MAX_FRAMES, wasmMixer } from './wasm-mixer.ts'
 
 declare const sampleRate: number
+declare const currentFrame: number
 declare const registerProcessor: (
   name: string,
   processor: typeof TimelineAudio
@@ -21,7 +24,14 @@ declare class AudioWorkletProcessor {
   readonly port: MessagePort
 }
 
-type Lane = { span: AudioSpan; ring: PcmRing | undefined; silent: boolean }
+type Lane = {
+  id: number
+  span: AudioSpan
+  ring: PcmRing | undefined
+  silent: boolean
+}
+
+const MAX_HOLD_SECONDS = 0.3
 
 class TimelineAudio extends AudioWorkletProcessor {
   private state
@@ -36,6 +46,7 @@ class TimelineAudio extends AudioWorkletProcessor {
   private lanes: Lane[] = []
   private active: Lane[] = []
   private count = 0
+  private held = 0
 
   constructor(options: { processorOptions: OutputOptions }) {
     super()
@@ -60,22 +71,26 @@ class TimelineAudio extends AudioWorkletProcessor {
 
   private receive(message: RenderCommand) {
     if (message.epoch !== Atomics.load(this.state, EPOCH)) return
-    if (message.kind === 'run') {
-      this.epoch = message.epoch
-      this.frame = message.frame
-      this.end = message.duration
-      this.lanes = message.spans.map((span) => ({
-        span,
-        ring: undefined,
-        silent: false,
-      }))
+    if (message.kind === 'run' || message.kind === 'update') {
+      const previous = message.kind === 'update' ? this.lanes : []
+      this.lanes = message.spans.map((span, index) => {
+        const id = message.lanes[index] ?? -1
+        const kept = previous.find((lane) => lane.id === id)
+        if (!kept) return { id, span, ring: undefined, silent: false }
+        kept.span = span
+        return kept
+      })
       this.active = this.lanes.slice()
+      this.end = message.duration
       this.count = 0
       this.next = 0
+      if (message.kind === 'update') return
+      this.epoch = message.epoch
+      this.frame = message.frame
       this.started = false
       return
     }
-    const lane = this.lanes[message.index]
+    const lane = this.lanes.find((candidate) => candidate.id === message.lane)
     if (!lane) return
     if (message.kind === 'ring') lane.ring = message.ring
     if (message.kind === 'silent') {
@@ -96,6 +111,7 @@ class TimelineAudio extends AudioWorkletProcessor {
       return true
     if (Atomics.load(this.state, PLAYING) === 0) {
       this.started = false
+      this.held = 0
       return true
     }
     const began = this.probe ? Atomics.load(this.probe.clock, 0) : 0
@@ -107,6 +123,13 @@ class TimelineAudio extends AudioWorkletProcessor {
       this.next++
     }
     if (!this.started) {
+      if (
+        Atomics.load(this.state, VIDEO_HOLD) !== 0 &&
+        this.held < sampleRate * MAX_HOLD_SECONDS
+      ) {
+        this.held += left.length
+        return true
+      }
       for (let i = 0; i < this.count; i++) {
         const lane = this.active[i]
         if (!lane || lane.silent) continue
@@ -118,6 +141,7 @@ class TimelineAudio extends AudioWorkletProcessor {
           return true
       }
       this.started = true
+      this.held = 0
       this.ramp = Math.round(sampleRate * 0.003)
     }
 
@@ -158,6 +182,7 @@ class TimelineAudio extends AudioWorkletProcessor {
     }
     if (this.probe) this.record(left, right, began, starved)
     this.frame = last
+    Atomics.store(this.state, CONTEXT_FRAME, currentFrame + left.length)
     Atomics.store(this.state, RENDERED_FRAME, last)
     Atomics.store(this.state, RENDER_EPOCH, this.epoch)
     return true

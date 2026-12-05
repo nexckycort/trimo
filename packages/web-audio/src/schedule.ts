@@ -82,3 +82,36 @@ export function audioSchedule(
     .filter((clip) => clip.gain > 0 && clip.end > clip.start)
     .sort((a, b) => a.start - b.start)
 }
+
+export function reuseLanes(
+  previous: readonly AudioSpan[],
+  next: readonly AudioSpan[],
+  frame: number,
+  rate: number,
+  replaced: ReadonlySet<string>
+) {
+  const offset = (span: AudioSpan) =>
+    framesAt(span.inUs, rate) - span.start * span.speed
+  const playing = (span: AudioSpan) => span.start <= frame && frame < span.end
+  const inherits = (old: AudioSpan, span: AudioSpan) =>
+    old.end > frame &&
+    old.uri === span.uri &&
+    old.speed === span.speed &&
+    Math.abs(offset(old) - offset(span)) <= 1 &&
+    (old.start === span.start || (playing(old) && playing(span)))
+  const kept = next.map(() => -1)
+  const taken = new Set<number>()
+  const order = next
+    .map((span, index) => ({ span, index }))
+    .filter(({ span }) => span.end > frame && !replaced.has(span.uri))
+    .sort((a, b) => Number(playing(b.span)) - Number(playing(a.span)))
+  order.forEach(({ span, index }) => {
+    const match = previous.findIndex(
+      (old, at) => !taken.has(at) && inherits(old, span)
+    )
+    if (match < 0) return
+    taken.add(match)
+    kept[index] = match
+  })
+  return kept
+}

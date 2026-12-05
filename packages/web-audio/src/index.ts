@@ -1,19 +1,29 @@
 import type { EngineTimeline } from '@trimo/core'
 import type { AudioProbe } from './probe.ts'
-import { audioSchedule, framesAt, type AudioSpan } from './schedule.ts'
+import {
+  audioSchedule,
+  framesAt,
+  reuseLanes,
+  type AudioSpan,
+} from './schedule.ts'
 import {
   createTransport,
   EPOCH,
+  LATENCY_US,
   PCM_CAPACITY,
   PLAYING,
   REQUESTED_FRAME,
   transportFrame,
+  type AudioSources,
   type DecodeCommand,
   type OutputOptions,
 } from './transport.ts'
 import workletUrl from './worklet.ts?worker&url'
 
+export type { AudioProbe } from './probe.ts'
+
 type AudioEngineOptions = {
+  state?: Int32Array
   sampleRate?: number
   probe?: AudioProbe
   mixerWasm?: WebAssembly.Module
@@ -33,7 +43,7 @@ export async function createAudioEngine(options: AudioEngineOptions = {}) {
     await context.close()
     throw error
   }
-  const state = createTransport()
+  const state = options.state ?? createTransport()
   const channel = new MessageChannel()
   const processorOptions: OutputOptions = {
     state,
@@ -63,8 +73,19 @@ export async function createAudioEngine(options: AudioEngineOptions = {}) {
     }
   )
   audio.connect(context.destination)
+  const publishLatency = () => {
+    const averageBufferedSeconds = context.baseLatency / 2
+    const audibleDelay = (context.outputLatency || 0) + averageBufferedSeconds
+    Atomics.store(state, LATENCY_US, Math.round(audibleDelay * 1e6))
+  }
+  context.addEventListener('statechange', publishLatency)
+  const latencyTimer = setInterval(publishLatency, 1000)
   let spans: AudioSpan[] = []
+  let lanes: number[] = []
+  let sources: AudioSources = {}
+  let nextLane = 0
   let duration = 0
+  let running = false
   let disposed = false
 
   const frameAt = (us: number) =>
@@ -72,25 +93,58 @@ export async function createAudioEngine(options: AudioEngineOptions = {}) {
   const refill = (frame: number) => {
     Atomics.store(state, REQUESTED_FRAME, frame)
     const epoch = Atomics.add(state, EPOCH, 1) + 1
-    command({ kind: 'run', epoch, frame, duration, spans })
+    lanes = spans.map(() => nextLane++)
+    running = true
+    command({ kind: 'run', epoch, frame, duration, spans, lanes, sources })
   }
 
   return {
-    setTimeline(timeline: EngineTimeline) {
+    context,
+    setTimeline(timeline: EngineTimeline, previewSources: AudioSources = {}) {
       const frames = framesAt(timeline.durationUs, context.sampleRate)
       if (frames > 0x7fff_ffff - PCM_CAPACITY)
         throw new RangeError('Audio timeline exceeds the shared frame counter')
       duration = frames
-      spans = audioSchedule(timeline, context.sampleRate).map((span) => ({
-        ...span,
-        uri: new URL(span.uri, document.baseURI).href,
-      }))
-      refill(Math.min(duration, transportFrame(state)))
+      const next = audioSchedule(timeline, context.sampleRate)
+      const resolved: AudioSources = Object.fromEntries(
+        next.map((span) => [
+          span.uri,
+          previewSources[span.uri] ?? new URL(span.uri, document.baseURI).href,
+        ])
+      )
+      const replaced = new Set(
+        next
+          .map((span) => span.uri)
+          .filter((uri) => uri in sources && sources[uri] !== resolved[uri])
+      )
+      const kept = reuseLanes(
+        spans,
+        next,
+        transportFrame(state),
+        context.sampleRate,
+        replaced
+      )
+      lanes = kept.map((index) => lanes[index] ?? nextLane++)
+      spans = next
+      sources = resolved
+      if (!running) {
+        refill(Math.min(duration, transportFrame(state)))
+        return
+      }
+      command({
+        kind: 'update',
+        epoch: Atomics.load(state, EPOCH),
+        duration,
+        spans,
+        lanes,
+        sources,
+      })
     },
     play(atUs?: number) {
       const frame = atUs === undefined ? transportFrame(state) : frameAt(atUs)
       if (frame !== transportFrame(state)) refill(frame)
       Atomics.store(state, PLAYING, 1)
+      publishLatency()
       return context.resume()
     },
     pause() {
@@ -107,6 +161,8 @@ export async function createAudioEngine(options: AudioEngineOptions = {}) {
     dispose() {
       if (disposed) return Promise.resolve()
       disposed = true
+      clearInterval(latencyTimer)
+      context.removeEventListener('statechange', publishLatency)
       worker.terminate()
       audio.disconnect()
       audio.port.close()
