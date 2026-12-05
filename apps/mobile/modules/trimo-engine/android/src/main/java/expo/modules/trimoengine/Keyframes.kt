@@ -54,6 +54,15 @@ class Keyframes(
 
   fun max(channel: Int): Float = offsetsUs.indices.maxOf { values[it * channels + channel] }
 
+  override fun equals(other: Any?) =
+    other is Keyframes &&
+      channels == other.channels &&
+      offsetsUs.contentEquals(other.offsetsUs) &&
+      values.contentEquals(other.values) &&
+      easings.contentEquals(other.easings)
+
+  override fun hashCode() = 31 * offsetsUs.contentHashCode() + values.contentHashCode()
+
   companion object {
     private const val TRANSFORM_CHANNELS = 5
     private const val ROTATION = 3

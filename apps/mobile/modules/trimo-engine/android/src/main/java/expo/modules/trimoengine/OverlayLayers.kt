@@ -19,29 +19,24 @@ object OverlayLayers {
   fun isLayered(timeline: EngineTimeline) = timeline.overlays.isNotEmpty() || MainTrack.hasTransitions(timeline)
 
   // DefaultVideoCompositor draws input 0 on top, so a transparent clock leads and the main track comes last.
-  fun compose(
-    timeline: EngineTimeline,
-    main: List<EditedMediaItemSequence>,
-    outputSize: Size,
-    fps: Int,
-    textLayer: TextLayer,
-  ): Composition.Builder {
-    val lanes = lanes(timeline.overlays).asReversed()
+  fun compose(live: LiveTimeline, main: List<EditedMediaItemSequence>, outputSize: Size): Composition.Builder {
+    val timeline = live.timeline
+    val fps = live.fps
+    val lanes = lanes(timeline.overlays).asReversed().map { lane -> lane.map(timeline.overlays::indexOf) }
     val clock = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
       .addGap(timeline.durationUs)
       .build()
     val sequences = listOf(clock) +
-      lanes.map { sequence(it, timeline.durationUs, outputSize.width, fps) } +
+      lanes.map { sequence(live, it, outputSize.width) } +
       main +
       AudioMix.sequences(timeline)
-    val settings = LayerSettings(
-      outputSize,
-      lanes.map { lane -> lane.map { PlacedLayer.of(it, outputSize.width, fps) } },
-      MainTrack.settings(timeline, fps),
-    )
+    val settings = LayerSettings(outputSize, timeline, lanes, fps)
+    live.layers = settings
     return Composition.Builder(sequences)
       .setVideoCompositorSettings(settings)
-      .setEffects(Effects(emptyList(), FilterEffects.forTimeline(timeline.filters) + textLayer.effects))
+      .setEffects(
+        Effects(emptyList(), FilterEffects.forTimeline { live.timeline.filters } + live.textLayers.single().effects),
+      )
   }
 
   private fun lanes(overlays: List<EngineOverlay>): List<List<EngineOverlay>> =
@@ -53,33 +48,32 @@ object OverlayLayers {
 
   private fun EngineOverlay.overlaps(other: EngineOverlay) = startUs < other.endUs && other.startUs < endUs
 
-  private fun sequence(
-    lane: List<EngineOverlay>,
-    durationUs: Long,
-    outputWidth: Int,
-    fps: Int,
-  ): EditedMediaItemSequence {
+  private fun sequence(live: LiveTimeline, lane: List<Int>, outputWidth: Int): EditedMediaItemSequence {
+    val overlays = live.timeline.overlays
     val trackTypes =
-      if (lane.all { it.isImage }) setOf(C.TRACK_TYPE_VIDEO) else setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO)
+      if (lane.all { overlays[it].isImage }) setOf(C.TRACK_TYPE_VIDEO) else setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO)
     val builder = EditedMediaItemSequence.Builder(trackTypes)
-    val endUs = lane.fold(0L) { cursorUs, overlay ->
+    val endUs = lane.fold(0L) { cursorUs, index ->
+      val overlay = overlays[index]
       if (overlay.startUs > cursorUs) builder.addGap(overlay.startUs - cursorUs)
-      builder.addItem(item(overlay, outputWidth, fps))
+      builder.addItem(item(live, index, outputWidth))
       overlay.endUs
     }
     // A finished input keeps its last frame in the compositor, so trailing gap frames are needed to hide it.
-    if (durationUs > endUs) builder.addGap(durationUs - endUs)
+    if (live.timeline.durationUs > endUs) builder.addGap(live.timeline.durationUs - endUs)
     return builder.build()
   }
 
-  private fun item(overlay: EngineOverlay, outputWidth: Int, fps: Int): EditedMediaItem {
+  private fun item(live: LiveTimeline, index: Int, outputWidth: Int): EditedMediaItem {
+    val overlay = live.timeline.overlays[index]
+    val fps = live.fps
     val base = baseSize(overlay, outputWidth)
     val presentation = Presentation.createForWidthAndHeight(
       base.width,
       base.height,
       Presentation.LAYOUT_STRETCH_TO_FIT,
     )
-    val videoEffects = listOf(presentation) + LookEffects.forItem(overlay.look)
+    val videoEffects = listOf(presentation) + LookEffects.forItem { live.timeline.overlays[index].look }
     if (overlay.isImage) {
       return CompositionFactory.still(overlay.uri, overlay.durationUs, fps, Effects(emptyList(), videoEffects))
     }
@@ -95,7 +89,7 @@ object OverlayLayers {
   fun baseSize(overlay: EngineOverlay, outputWidth: Int): Size {
     val aspect =
       if (overlay.width > 0 && overlay.height > 0) overlay.height.toFloat() / overlay.width else 1f
-    val width = even(outputWidth * overlay.maxScale.coerceAtMost(1f))
+    val width = even(outputWidth * overlay.bakedScale)
     return Size(width, even(width * aspect))
   }
 
@@ -105,8 +99,8 @@ object OverlayLayers {
 @OptIn(UnstableApi::class)
 private class PlacedLayer(val startUs: Long, val endUs: Long, val settings: SettingsTrack) {
   companion object {
-    fun of(overlay: EngineOverlay, outputWidth: Int, fps: Int): PlacedLayer {
-      val sizeRatio = outputWidth.toFloat() / OverlayLayers.baseSize(overlay, outputWidth).width
+    fun of(overlay: EngineOverlay, built: EngineOverlay, outputWidth: Int, fps: Int): PlacedLayer {
+      val sizeRatio = outputWidth.toFloat() / OverlayLayers.baseSize(built, outputWidth).width
       val settings = SettingsTrack.of(
         overlay.startUs,
         overlay.endUs,
@@ -128,11 +122,24 @@ private class PlacedLayer(val startUs: Long, val endUs: Long, val settings: Sett
 }
 
 @OptIn(UnstableApi::class)
-private class LayerSettings(
+class LayerSettings(
   private val outputSize: Size,
-  private val lanes: List<List<PlacedLayer>>,
-  private val main: MainLaneSettings?,
+  private val built: EngineTimeline,
+  private val laneOverlays: List<List<Int>>,
+  private val fps: Int,
 ) : VideoCompositorSettings {
+  private val main = MainTrack.settings(built, fps)
+
+  @Volatile private var lanes = placed(built)
+
+  fun place(timeline: EngineTimeline) {
+    lanes = placed(timeline)
+  }
+
+  private fun placed(timeline: EngineTimeline) = laneOverlays.map { lane ->
+    lane.map { PlacedLayer.of(timeline.overlays[it], built.overlays[it], outputSize.width, fps) }
+  }
+
   override fun getOutputSize(inputSizes: List<Size>): Size = outputSize
 
   override fun getOverlaySettings(inputId: Int, presentationTimeUs: Long): OverlaySettings {

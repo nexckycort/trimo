@@ -1,0 +1,89 @@
+package expo.modules.trimoengine
+
+import android.graphics.Color
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
+
+class Cached<S : Any, T : Any>(private val compute: (S) -> T) {
+  private var source: S? = null
+  private lateinit var result: T
+
+  fun of(next: S): T {
+    if (next !== source) {
+      source = next
+      result = compute(next)
+    }
+    return result
+  }
+}
+
+// The effects of a built composition read the timeline from here on every frame, so an edit that keeps its structure needs no new composition.
+@OptIn(UnstableApi::class)
+class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
+  @Volatile
+  var timeline = built
+    private set
+
+  val textLayers: List<TextLayer> =
+    if (OverlayLayers.isLayered(built)) listOf(TextLayer(built.texts))
+    else built.segments.map { TextLayer(built.texts, it.startUs, it.startUs + it.durationUs) }
+
+  var layers: LayerSettings? = null
+
+  private var entries = TextOverlays.entries(built.texts, fps)
+
+  init {
+    textLayers.forEach { it.show(entries) }
+  }
+
+  fun accepts(next: EngineTimeline): Boolean =
+    skeleton(next) == skeleton(timeline) &&
+      textLayers.all { it.fits(next.texts) } &&
+      next.overlays.indices.all { next.overlays[it].bakedScale <= built.overlays[it].bakedScale }
+
+  fun update(next: EngineTimeline) {
+    val known = entries.associateBy { it.text }
+    entries = next.texts.map { known[it] ?: TextEntry(it, fps) }
+    timeline = next
+    textLayers.forEach { it.show(entries) }
+    layers?.place(next)
+  }
+
+  private companion object {
+    val FILTER = EngineFilter("", 1f)
+    val TIMED_FILTER = EngineFilterSegment(0L, 0L, "", 1f)
+    val PLACED = EngineTransform(0f, 0f, 1f, 0f, 1f)
+    val CHROMA = EngineChroma(Color.BLACK, 0f, 0f, 0f)
+    val MASK = EngineMask(MaskShape.CIRCLE, 0f, false)
+
+    fun skeleton(timeline: EngineTimeline) = timeline.copy(
+      segments = timeline.segments.map {
+        it.copy(
+          filter = FILTER.takeIf { _ -> FilterEffects.applies(it.filter) },
+          look = skeleton(it.look),
+          framing = SegmentFraming.FIT,
+        )
+      },
+      texts = emptyList(),
+      overlays = timeline.overlays.map {
+        it.copy(transform = PLACED, keyframes = SegmentFraming.FIT.keyframes, look = skeleton(it.look))
+      },
+      background = timeline.background.copy(color = Color.BLACK),
+      filters = timeline.filters.filter { FilterEffects.knows(it.kind) }.take(1).map { TIMED_FILTER },
+    )
+
+    fun skeleton(look: EngineLook) = look.copy(
+      adjust = EngineAdjust(
+        if (look.needsShader || !look.adjust.isColorNeutral) 1f else 0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        if (look.adjust.vignette == 0f) 0f else 1f,
+      ),
+      lut = look.lut?.copy(intensity = 1f),
+      chroma = look.chroma?.let { CHROMA },
+      mask = look.mask?.let { MASK },
+    )
+  }
+}

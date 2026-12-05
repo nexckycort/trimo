@@ -127,6 +127,7 @@ data class EngineOverlay(
   val durationUs: Long get() = outUs - inUs
   val endUs: Long get() = startUs + durationUs
   val maxScale: Float = if (keyframes.isEmpty) transform.scale else keyframes.max(2)
+  val bakedScale: Float get() = maxScale.coerceAtMost(1f)
 }
 
 class UnsupportedTimelineException(version: Int) :

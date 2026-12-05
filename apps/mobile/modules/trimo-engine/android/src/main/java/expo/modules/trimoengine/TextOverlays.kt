@@ -21,14 +21,6 @@ object TextOverlays {
 
   fun entries(texts: List<EngineText>, fps: Int): List<TextEntry> = texts.map { TextEntry(it, fps) }
 
-  fun forSegment(entries: List<TextEntry>, segment: EngineSegment): List<Effect> {
-    val segmentEndUs = segment.startUs + segment.durationUs
-    return effects(
-      lanes(entries.filter { it.text.startUs < segmentEndUs && it.text.endUs > segment.startUs }) { it.text }
-        .map(::TextSlot),
-    )
-  }
-
   fun effects(slots: List<TextSlot>): List<Effect> = slots.chunked(MAX_OVERLAYS_PER_EFFECT).map { OverlayEffect(it) }
 
   fun <T> lanes(items: List<T>, textOf: (T) -> EngineText): List<List<T>> =
@@ -145,16 +137,22 @@ class TextSlot(entries: List<TextEntry>) : BitmapOverlay() {
   }
 }
 
-// CompositionPlayer never updates composition effects after the first composition, so the slots outlive it.
+// Effects are fixed once a composition is built, so its slots stay and only the texts they show change.
 @OptIn(UnstableApi::class)
-class TextLayer(val slotCount: Int) {
-  private val slots = List(slotCount) { TextSlot(emptyList()) }
+class TextLayer(texts: List<EngineText>, private val startUs: Long = 0L, private val endUs: Long = Long.MAX_VALUE) {
+  private val slots = List(laneCount(texts)) { TextSlot(emptyList()) }
   val effects: List<Effect> = TextOverlays.effects(slots)
 
+  fun fits(texts: List<EngineText>) = laneCount(texts) <= slots.size
+
   fun show(entries: List<TextEntry>) {
-    val lanes = TextOverlays.lanes(entries) { it.text }
+    val lanes = TextOverlays.lanes(entries.filter { shows(it.text) }) { it.text }
     slots.forEachIndexed { index, slot -> slot.entries = lanes.getOrElse(index) { emptyList() } }
   }
+
+  private fun laneCount(texts: List<EngineText>) = TextOverlays.lanes(texts.filter(::shows)) { it }.size
+
+  private fun shows(text: EngineText) = text.startUs < endUs && text.endUs > startUs
 }
 
 private fun EngineText.placementAt(timeUs: Long, out: FloatArray) {

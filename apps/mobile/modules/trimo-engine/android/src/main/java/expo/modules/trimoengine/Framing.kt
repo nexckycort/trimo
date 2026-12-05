@@ -62,7 +62,7 @@ class SegmentFraming(
   }
 }
 
-class EngineBackground(val color: Int, val blurAmount: Float?) {
+data class EngineBackground(val color: Int, val blurAmount: Float?) {
   companion object {
     val BLACK = EngineBackground(Color.BLACK, null)
 
@@ -76,41 +76,34 @@ class EngineBackground(val color: Int, val blurAmount: Float?) {
 
 @OptIn(UnstableApi::class)
 class FramingEffect(
-  private val segment: EngineSegment,
-  private val background: EngineBackground,
+  private val segment: () -> EngineSegment,
+  private val background: () -> EngineBackground,
   private val outputWidth: Int,
   private val outputHeight: Int,
 ) : GlEffect {
   override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
-    FramingShaderProgram(segment.startUs, segment.framing, background, Size(outputWidth, outputHeight), useHdr)
+    FramingShaderProgram(segment, background, Size(outputWidth, outputHeight), useHdr)
 }
 
 @OptIn(UnstableApi::class)
 private class FramingShaderProgram(
-  private val startUs: Long,
-  private val framing: SegmentFraming,
-  background: EngineBackground,
+  private val segment: () -> EngineSegment,
+  private val background: () -> EngineBackground,
   private val output: Size,
   useHdr: Boolean,
 ) : BaseGlShaderProgram(useHdr, 1) {
+  private val startUs = segment().startUs
   private val composite = program(COMPOSITE_SHADER)
-  private val blur = background.blurAmount?.let { BackgroundBlur(it, useHdr) }
-  private val values = framing.transform.values()
+  private val blur = background().blurAmount?.let { BackgroundBlur(it, useHdr) }
+  private var framed: EngineSegment? = null
+  private var framing = SegmentFraming.FIT
+  private var filled: EngineBackground? = null
+  private val values = FloatArray(5)
   private val toSource = FloatArray(9)
-  private val cropRect = floatArrayOf(
-    framing.crop[0],
-    framing.crop[3],
-    1 - framing.crop[2],
-    1 - framing.crop[1],
-  )
+  private val cropRect = FloatArray(4)
   private val edge = FloatArray(2)
   private val fill = FloatArray(4)
-  private val backgroundColor = floatArrayOf(
-    Color.red(background.color) / 255f,
-    Color.green(background.color) / 255f,
-    Color.blue(background.color) / 255f,
-    0f,
-  )
+  private val backgroundColor = FloatArray(4)
   private var inputWidth = 1
   private var inputHeight = 1
 
@@ -130,6 +123,23 @@ private class FramingShaderProgram(
   }
 
   override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+    val nextSegment = segment()
+    if (nextSegment !== framed) {
+      framed = nextSegment
+      framing = nextSegment.framing
+      framing.transform.values().copyInto(values)
+      cropRect[0] = framing.crop[0]
+      cropRect[1] = framing.crop[3]
+      cropRect[2] = 1 - framing.crop[2]
+      cropRect[3] = 1 - framing.crop[1]
+    }
+    val nextBackground = background()
+    if (nextBackground !== filled) {
+      filled = nextBackground
+      backgroundColor[0] = Color.red(nextBackground.color) / 255f
+      backgroundColor[1] = Color.green(nextBackground.color) / 255f
+      backgroundColor[2] = Color.blue(nextBackground.color) / 255f
+    }
     if (!framing.keyframes.isEmpty) framing.keyframes.evaluate(presentationTimeUs - startUs, values)
     val coversCanvas = FramingMatrix.compute(
       output.width.toFloat(),
