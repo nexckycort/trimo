@@ -1,4 +1,5 @@
 import type { EngineTimeline } from '@trimo/core'
+import type { AudioProbe } from './probe.ts'
 import { audioSchedule, framesAt, type AudioSpan } from './schedule.ts'
 import {
   createTransport,
@@ -14,6 +15,7 @@ import workletUrl from './worklet.ts?worker&url'
 
 type AudioEngineOptions = {
   sampleRate?: number
+  probe?: AudioProbe
   mixerWasm?: WebAssembly.Module
   onDecodeError?: (error: { uri: string; message: string }) => void
 }
@@ -35,6 +37,7 @@ export async function createAudioEngine(options: AudioEngineOptions = {}) {
   const channel = new MessageChannel()
   const processorOptions: OutputOptions = {
     state,
+    ...(options.probe && { probe: options.probe }),
     ...(options.mixerWasm && { mixerWasm: options.mixerWasm }),
   }
   const audio = new AudioWorkletNode(context, 'trimo-timeline-audio', {

@@ -8,6 +8,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "bench": "bun run build:stretch && bun run build:mixer && node bench/run.ts",
     "fmt:fix": "bun fmt",
     "lint:fix": "bun lint --fix",
     "test": "bun test",

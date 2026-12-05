@@ -1,4 +1,5 @@
 import { tsMixer } from './mixer.ts'
+import { QUANTA, SIGNAL_EPOCH, SIGNAL_US, TIMINGS, UNDERRUNS } from './probe.ts'
 import { READ, WRITTEN, type PcmRing } from './ring.ts'
 import type { AudioSpan } from './schedule.ts'
 import {
@@ -24,6 +25,7 @@ type Lane = { span: AudioSpan; ring: PcmRing | undefined; silent: boolean }
 
 class TimelineAudio extends AudioWorkletProcessor {
   private state
+  private probe
   private mixer
   private epoch = -1
   private frame = 0
@@ -38,6 +40,7 @@ class TimelineAudio extends AudioWorkletProcessor {
   constructor(options: { processorOptions: OutputOptions }) {
     super()
     this.state = options.processorOptions.state
+    this.probe = options.processorOptions.probe
     this.mixer = options.processorOptions.mixerWasm
       ? wasmMixer(options.processorOptions.mixerWasm)
       : tsMixer(MAX_FRAMES)
@@ -95,6 +98,7 @@ class TimelineAudio extends AudioWorkletProcessor {
       this.started = false
       return true
     }
+    const began = this.probe ? Atomics.load(this.probe.clock, 0) : 0
     const last = Math.min(this.end, this.frame + left.length)
     while (this.next < this.lanes.length) {
       const lane = this.lanes[this.next]
@@ -117,6 +121,7 @@ class TimelineAudio extends AudioWorkletProcessor {
       this.ramp = Math.round(sampleRate * 0.003)
     }
 
+    let starved = false
     this.mixer.reset(left.length)
     for (let i = this.count - 1; i >= 0; i--) {
       const lane = this.active[i]
@@ -126,9 +131,13 @@ class TimelineAudio extends AudioWorkletProcessor {
         if (tail) this.active[i] = tail
         continue
       }
-      if (!lane.ring) continue
+      if (!lane.ring) {
+        starved = true
+        continue
+      }
       const end = Math.min(last, lane.span.end)
       const written = Math.min(end, Atomics.load(lane.ring.state, WRITTEN))
+      if (written < end) starved = true
       this.mixer.add(
         lane.ring,
         lane.span,
@@ -147,10 +156,32 @@ class TimelineAudio extends AudioWorkletProcessor {
         right[i] = (right[i] ?? 0) * gain
       }
     }
+    if (this.probe) this.record(left, right, began, starved)
     this.frame = last
     Atomics.store(this.state, RENDERED_FRAME, last)
     Atomics.store(this.state, RENDER_EPOCH, this.epoch)
     return true
+  }
+  private record(
+    left: Float32Array,
+    right: Float32Array,
+    began: number,
+    starved: boolean
+  ) {
+    if (!this.probe) return
+    const end = Atomics.load(this.probe.clock, 0)
+    const metrics = this.probe.metrics
+    const index = Atomics.add(metrics, QUANTA, 1) + TIMINGS
+    if (index < metrics.length) metrics[index] = end - began
+    if (starved) Atomics.add(metrics, UNDERRUNS, 1)
+    if (Atomics.load(metrics, SIGNAL_EPOCH) === this.epoch) return
+    for (let i = 0; i < left.length; i++) {
+      if (Math.max(Math.abs(left[i] ?? 0), Math.abs(right[i] ?? 0)) <= 1e-6)
+        continue
+      Atomics.store(metrics, SIGNAL_US, end)
+      Atomics.store(metrics, SIGNAL_EPOCH, this.epoch)
+      return
+    }
   }
 }
 

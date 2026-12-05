@@ -1,0 +1,16 @@
+import { defineConfig } from 'vite'
+
+const headers = {
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'require-corp',
+}
+
+export default defineConfig({
+  server: { headers },
+  preview: { headers },
+  worker: { format: 'es' },
+  build: {
+    outDir: 'dist/bench-site',
+    rollupOptions: { input: 'bench/index.html' },
+  },
+})
