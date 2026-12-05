@@ -6,7 +6,7 @@ import type {
   TimelineVersion,
   WorkerEvent,
 } from './protocol.ts'
-import { createRenderer } from './renderer.ts'
+import { createRenderer, type VideoLayer } from './renderer.ts'
 import {
   cutIndexAt,
   type PlannedCut,
@@ -35,6 +35,12 @@ let reportFrames = false
 let renderedCut = -2
 let renderedTimestamp: number | null = null
 let active: FrameStream | undefined
+const layer: VideoLayer = {
+  kind: 'video',
+  frame: undefined,
+  aspect: 1,
+  rotation: 0,
+}
 let activeIndex = -1
 let warm: FrameStream | undefined
 let warmIndex = -1
@@ -118,7 +124,10 @@ const tick = (now: number) => {
       timestamp !== renderedTimestamp
     ) {
       const started = reportFrames ? performance.now() : 0
-      renderer.draw(frame, active?.aspect, active?.rotation)
+      layer.frame = frame
+      layer.aspect = active?.aspect ?? 1
+      layer.rotation = active?.rotation ?? 0
+      renderer.draw(layer)
       if (reportFrames)
         send({
           type: 'frame',
