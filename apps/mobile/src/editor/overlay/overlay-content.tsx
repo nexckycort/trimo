@@ -7,10 +7,11 @@ import Animated, {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useEditor } from '../editor-store'
+import { usePreviewHandover } from '../preview-sync'
 import { transformAt } from '../timeline/keyframes'
 import { useTransformBox } from '../transform-box'
 import { mirrorsExactly } from './lift'
-import { liftOverlay } from './lift-store'
+import { dropOverlay, liftOverlay } from './lift-store'
 import { useOverlayImage } from './use-overlay-image'
 
 export function OverlayContent({
@@ -23,7 +24,9 @@ export function OverlayContent({
   const exact = useEditor((state) =>
     mirrorsExactly(state.history.present, overlay)
   )
+  const selected = useEditor((state) => state.selectedOverlayId === overlay.id)
   const box = useTransformBox()
+  const handover = usePreviewHandover()
   const [initialUs] = useState(() => box.playheadUs.get())
   const { image, refresh } = useOverlayImage(
     overlay,
@@ -33,19 +36,31 @@ export function OverlayContent({
   )
   const endUs = overlayEndUs(overlay)
 
-  const lifted = () => {
+  const current = () => {
     'worklet'
     if (!image) return false
-    if (image.atUs !== null && image.atUs !== box.playheadUs.get()) return false
-    return exact || box.activeGestures.get() > 0
+    return image.atUs === null || image.atUs === box.playheadUs.get()
+  }
+
+  const lifted = () => {
+    'worklet'
+    return current() && (exact || box.activeGestures.get() > 0)
   }
 
   useAnimatedReaction(
     lifted,
     (next, previous) => {
-      if (next !== previous) scheduleOnRN(liftOverlay, next ? overlay.id : null)
+      if (next === previous) return
+      if (next) {
+        handover.lifts.set(handover.lifts.get() + 1)
+        if (selected) scheduleOnRN(liftOverlay, overlay.id)
+        return
+      }
+      if (handover.settled.get() !== handover.lifts.get())
+        scheduleOnRN(handover.release, handover.lifts.get())
+      scheduleOnRN(dropOverlay, overlay.id)
     },
-    [image, exact]
+    [image, exact, selected]
   )
 
   useAnimatedReaction(
@@ -57,12 +72,15 @@ export function OverlayContent({
     [refresh]
   )
 
-  useEffect(() => () => liftOverlay(null), [])
+  useEffect(() => () => dropOverlay(overlay.id), [overlay.id])
 
   const shown = useAnimatedStyle(() => {
     const timeUs = box.playheadUs.get()
     const inside = timeUs >= overlay.startUs && timeUs < endUs
-    if (!lifted() || (!inside && !box.holding.get())) return { opacity: 0 }
+    const handingOver =
+      current() && handover.settled.get() !== handover.lifts.get()
+    if (!(lifted() || handingOver) || (!inside && !box.holding.get()))
+      return { opacity: 0 }
     return { opacity: transformAt(overlay, timeUs).opacity }
   })
 

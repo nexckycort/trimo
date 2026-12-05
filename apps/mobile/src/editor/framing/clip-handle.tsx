@@ -11,7 +11,7 @@ import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import { transformAt } from '../timeline/keyframes'
 import { useSelectedClip } from '../tools/tool-context'
-import { TransformBox } from '../transform-box'
+import { TransformBox, TransformBoxOutline } from '../transform-box'
 import { useCroppingClipId } from './crop-store'
 import { fitBox } from './framing-math'
 
@@ -62,6 +62,8 @@ export function ClipHandle({
           setClipTransformAt(current, clip.id, timeUs, placement)
         )
       }}
-    />
+    >
+      <TransformBoxOutline />
+    </TransformBox>
   )
 }

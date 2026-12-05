@@ -4,6 +4,8 @@ import { StyleSheet, Text, View } from 'react-native'
 import { PreviewView, type PreviewViewRef } from 'trimo-engine'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { useTimelineRevision } from './preview-sync'
+import { markTimelineApplied } from './preview-sync-store'
 import { useProxies } from './proxy-store'
 import type { Playback } from './use-playback'
 
@@ -28,6 +30,7 @@ export function Preview({
   const [stage, setStage] = useState({ width: 0, height: 0 })
   if (!isPlaying && adoptedUris !== proxyUris) setAdoptedUris(proxyUris)
   const timeline = JSON.stringify(toEngineTimeline(project, adoptedUris))
+  const revision = useTimelineRevision(timeline)
   return (
     <View
       style={styles.stage}
@@ -43,10 +46,14 @@ export function Preview({
           ref={previewRef}
           style={StyleSheet.absoluteFill}
           timeline={timeline}
+          timelineRevision={revision}
           onTimeUpdate={(event) => onTimeUpdate(event.nativeEvent.timeUs)}
           onPlaybackEnded={onEnded}
           onTimelineError={() => setFailedTimeline(timeline)}
           onError={() => setProblemTimeline(timeline)}
+          onTimelineApplied={(event) =>
+            markTimelineApplied(event.nativeEvent.revision)
+          }
         />
         {failedTimeline === timeline ? (
           <View style={[StyleSheet.absoluteFill, styles.error]}>

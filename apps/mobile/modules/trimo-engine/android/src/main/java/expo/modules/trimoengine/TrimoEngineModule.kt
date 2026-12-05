@@ -195,10 +195,14 @@ class TrimoEngineModule : Module() {
     }
 
     View(TrimoPreviewView::class) {
-      Events("onTimeUpdate", "onPlaybackEnded", "onTimelineError", "onError")
+      Events("onTimeUpdate", "onPlaybackEnded", "onTimelineError", "onError", "onTimelineApplied")
 
       Prop("timeline") { view: TrimoPreviewView, timeline: String ->
         view.setTimeline(timeline)
+      }
+
+      Prop("timelineRevision") { view: TrimoPreviewView, revision: Int ->
+        view.timelineRevision = revision
       }
 
       AsyncFunction("play") { view: TrimoPreviewView ->

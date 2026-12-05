@@ -117,6 +117,7 @@ export type {
   ReverseProgressEvent,
   SpeechLocales,
   TextImage,
+  TimelineAppliedEvent,
   TimelineErrorEvent,
   TimeUpdateEvent,
   VideoProbe,

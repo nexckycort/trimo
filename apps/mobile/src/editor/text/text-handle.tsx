@@ -29,6 +29,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
+import { useReleasedId } from '../preview-sync'
 import { clamp } from '../timeline/geometry'
 import { textPlacementAt } from '../timeline/keyframes'
 import { textAnimationAt } from '../timeline/text-animation'
@@ -57,10 +58,22 @@ export function TextHandle({
 }: {
   playheadUs: SharedValue<number>
 }) {
+  const selectedId = useEditor((state) => state.selectedTextId)
+  const releasedId = useReleasedId(selectedId)
+  return [releasedId, selectedId]
+    .filter((id) => id !== null)
+    .map((id) => <TextBox key={id} textId={id} playheadUs={playheadUs} />)
+}
+
+function TextBox({
+  textId,
+  playheadUs,
+}: {
+  textId: string
+  playheadUs: SharedValue<number>
+}) {
   const text = useEditor((state) =>
-    state.history.present.texts.find(
-      (candidate) => candidate.id === state.selectedTextId
-    )
+    state.history.present.texts.find((candidate) => candidate.id === textId)
   )
   const edit = useEditor((state) => state.edit)
   const selectText = useEditor((state) => state.selectText)
@@ -68,7 +81,6 @@ export function TextHandle({
   if (!text) return null
   return (
     <DraggableText
-      key={text.id}
       text={text}
       playheadUs={playheadUs}
       onPlace={(placement, rotation) => {
@@ -116,6 +128,7 @@ function DraggableText({
   onEdit: () => void
   onDuplicate: () => void
 }) {
+  const selected = useEditor((state) => state.selectedTextId === text.id)
   const { ref, frame, frameSize, onLayout } = usePreviewFrame()
   const boxSize = useSharedValue({ width: 0, height: 0 })
   const committed = { x: text.x, y: text.y, size: text.size }
@@ -334,8 +347,14 @@ function DraggableText({
     return <View ref={ref} style={styles.frame} onLayout={onLayout} />
 
   return (
-    <View ref={ref} style={styles.frame} onLayout={onLayout}>
-      <TextGuides guides={guides} />
+    <View
+      ref={ref}
+      style={[styles.frame, !selected && styles.released]}
+      accessibilityElementsHidden={!selected}
+      importantForAccessibility={selected ? 'auto' : 'no-hide-descendants'}
+      onLayout={onLayout}
+    >
+      {selected ? <TextGuides guides={guides} /> : null}
       <GestureDetector gesture={gesture}>
         <Animated.View
           accessible
@@ -349,6 +368,7 @@ function DraggableText({
           style={[
             styles.box,
             { borderRadius: maxSize * frame.height * 0.25 },
+            !selected && styles.borderless,
             position,
           ]}
         >
@@ -363,13 +383,15 @@ function DraggableText({
               shown,
             ]}
           />
-          <TextCorners
-            counterScale={counterScale}
-            resize={resize}
-            onDelete={onDelete}
-            onEdit={onEdit}
-            onDuplicate={onDuplicate}
-          />
+          {selected ? (
+            <TextCorners
+              counterScale={counterScale}
+              resize={resize}
+              onDelete={onDelete}
+              onEdit={onEdit}
+              onDuplicate={onDuplicate}
+            />
+          ) : null}
         </Animated.View>
       </GestureDetector>
     </View>
@@ -380,6 +402,8 @@ const snapFeedback = () => void Haptics.selectionAsync()
 
 const styles = StyleSheet.create({
   frame: { ...StyleSheet.absoluteFill, pointerEvents: 'box-none' },
+  released: { pointerEvents: 'none' },
+  borderless: { borderColor: 'transparent' },
   box: {
     position: 'absolute',
     left: 0,

@@ -34,6 +34,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   val onPlaybackEnded by EventDispatcher()
   val onTimelineError by EventDispatcher()
   val onError by EventDispatcher()
+  val onTimelineApplied by EventDispatcher()
 
   private val timeUpdate by lazy(LazyThreadSafetyMode.NONE) { onTimeUpdate }
   private val timePayload = HashMap<String, Any>(2)
@@ -64,6 +65,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private var muted = false
 
   private var renderWidth = 0
+  var timelineRevision = 0
+  private var appliedRevision = 0
   private var traceStartMs = 0L
   private var awaitingSurface = false
 
@@ -75,7 +78,12 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     }
   }
 
-  private val seekTimeout = Runnable { onSeekSettled() }
+  private val seekTimeout = Runnable {
+    onSeekSettled()
+    markApplied()
+  }
+
+  private val frameShown = Runnable { markApplied() }
 
   private val resize = Runnable { applyTimeline() }
 
@@ -112,6 +120,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     override fun onRenderedFirstFrame() {
       trace("frame")
       if (seekInFlight) onSeekSettled()
+      markApplied()
     }
 
     override fun onPlayerError(error: PlaybackException) {
@@ -365,6 +374,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
         it.pause()
         lastPositionMs = 0L
       }
+      markApplied()
       return
     }
     val p = ensurePlayer(layered)
@@ -394,7 +404,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private fun redraw(replays: Boolean) {
     val p = player ?: return
-    if (p.playWhenReady) return
+    if (p.playWhenReady) return awaitFrame()
     if (replays) replayPending = true else redrawPending = true
     if (!seekInFlight) onSeekSettled()
   }
@@ -425,6 +435,20 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     replayPending = false
     player?.experimentalRedrawLastFrame()
     trace("replay")
+    awaitFrame()
+  }
+
+  // A redraw reports no rendered frame, so it counts as shown after about two display frames.
+  private fun awaitFrame() {
+    handler.removeCallbacks(frameShown)
+    handler.postDelayed(frameShown, REDRAW_FRAME_MS)
+  }
+
+  private fun markApplied() {
+    if (building || timelineDirty || seekInFlight || redrawPending || replayPending) return
+    if (pendingSeekMs != C.TIME_UNSET || appliedRevision == timelineRevision) return
+    appliedRevision = timelineRevision
+    onTimelineApplied(mapOf("revision" to timelineRevision))
   }
 
   private fun trace(stage: String) {
@@ -451,6 +475,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     const val RESIZE_THRESHOLD = 0.1f
     const val RESIZE_DEBOUNCE_MS = 250L
     const val TIMELINE_DEBOUNCE_MS = 120L
+    const val REDRAW_FRAME_MS = 40L
     const val MAX_RECOVERIES = 2
 
     val builder: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "TrimoComposition") }
