@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import ContentCopyIcon from '~icons/material-symbols/content-copy-outline'
 import DeleteIcon from '~icons/material-symbols/delete-outline'
 import EditIcon from '~icons/material-symbols/edit-outline'
+import IosShareIcon from '~icons/material-symbols/ios-share'
 import MoreIcon from '~icons/material-symbols/more-vert'
 import MovieIcon from '~icons/material-symbols/movie-outline'
 import { Button } from '@/components/ui/button'
@@ -16,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { language, strings } from '@/i18n/strings'
+import { exportWithProgress } from '@/project-io/archive-toasts'
 import { useOpfsUrl } from '@/storage/use-opfs-url'
 import { useProjectDialogs } from './project-dialogs'
 import { duplicateProject } from './project-storage'
@@ -128,6 +130,10 @@ function ProjectMenu({
         >
           <ContentCopyIcon />
           {strings.webProjects.duplicate}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => void exportWithProgress(project)}>
+          <IosShareIcon />
+          {strings.archive.export}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem

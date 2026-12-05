@@ -12,6 +12,11 @@ import {
 import { strings } from '@/i18n/strings'
 import { FileDropZone } from '@/media/file-drop-zone'
 import { refreshThumbnails } from '@/media/thumbnails'
+import {
+  importWithProgress,
+  isProjectArchive,
+} from '@/project-io/archive-toasts'
+import { ImportProjectButton } from '@/project-io/import-project-button'
 import { LanguageMenu } from '@/settings/language-menu'
 import { ThemeMenu } from '@/settings/theme-menu'
 import { NewProjectButton, useCreateProject } from './new-project-button'
@@ -29,13 +34,20 @@ export function ProjectsPage() {
         <h1 className='flex-1 text-xl font-semibold'>
           {strings.projects.title}
         </h1>
+        <ImportProjectButton />
         {projects.length > 0 && <NewProjectButton />}
         <LanguageMenu />
         <ThemeMenu />
       </header>
       <FileDropZone
-        label={strings.media.dropTitle}
-        onDropFiles={(files) => void create(files)}
+        label={strings.archive.dropTitle}
+        onDropFiles={(files) => {
+          files
+            .filter(isProjectArchive)
+            .forEach((file) => void importWithProgress(file))
+          const media = files.filter((file) => !isProjectArchive(file))
+          if (media.length > 0) void create(media)
+        }}
         className='flex min-h-0 flex-1 flex-col'
       >
         {projects.length === 0 ? (
