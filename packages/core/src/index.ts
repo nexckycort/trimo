@@ -99,6 +99,14 @@ export {
   textRows,
 } from './lane-rows.ts'
 export {
+  type ClipReorder,
+  type DragMode,
+  nearestTargetUs,
+  reorderShiftUs,
+  reorderTarget,
+  snapDeltaUs,
+} from './timeline-snap.ts'
+export {
   canTransition,
   DEFAULT_TRANSITION_US,
   effectiveTransitionUs,
