@@ -1,8 +1,9 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import type { ReactNode } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
-import { Colors, Spacing } from '@/constants/theme'
-import { SETTINGS_RIPPLE, settingsRowStyle } from './settings-row-style'
+import { Spacing } from '@/constants/theme'
+import { createStyles, useColors } from '@/theme/use-theme'
+import { useSettingsRowStyle } from './settings-row-style'
 
 export function SettingsSection({
   title,
@@ -11,6 +12,7 @@ export function SettingsSection({
   title?: string
   children: ReactNode
 }) {
+  const styles = useStyles()
   return (
     <View style={styles.section}>
       {title ? (
@@ -24,6 +26,7 @@ export function SettingsSection({
 }
 
 export function SettingsSeparator() {
+  const styles = useStyles()
   return <View importantForAccessibility='no' style={styles.separator} />
 }
 
@@ -36,13 +39,14 @@ export function SettingsLink({
   url: string
   symbol: SymbolViewProps['name']
 }) {
+  const row = useSettingsRowStyle()
   return (
     <Pressable
       accessibilityRole='link'
       accessibilityLabel={label}
       onPress={() => void Linking.openURL(url)}
-      android_ripple={SETTINGS_RIPPLE}
-      style={settingsRowStyle}
+      android_ripple={row.ripple}
+      style={row.style}
     >
       <SettingsRowContent symbol={symbol} label={label} />
     </Pressable>
@@ -58,16 +62,18 @@ export function SettingsRowContent({
   label: string
   value?: string
 }) {
+  const styles = useStyles()
+  const colors = useColors()
   return (
     <>
-      <SymbolView name={symbol} size={24} tintColor={Colors.text} />
+      <SymbolView name={symbol} size={24} tintColor={colors.foreground} />
       <Text style={styles.label}>{label}</Text>
       {value ? <Text style={styles.value}>{value}</Text> : null}
       <SymbolView
         name={CHEVRON}
         size={16}
         weight='semibold'
-        tintColor={Colors.textSecondary}
+        tintColor={colors.mutedForeground}
       />
     </>
   )
@@ -79,10 +85,10 @@ const CHEVRON = {
   web: 'chevron_right',
 } as const
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   section: { gap: Spacing.md },
   sectionTitle: {
-    color: Colors.textSecondary,
+    color: colors.mutedForeground,
     fontSize: 17,
     fontWeight: '700',
     paddingHorizontal: Spacing.lg,
@@ -91,15 +97,15 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.border,
+    borderColor: colors.border,
     overflow: 'hidden',
-    backgroundColor: Colors.surface,
+    backgroundColor: colors.card,
   },
-  label: { flex: 1, color: Colors.text, fontSize: 17 },
-  value: { color: Colors.textSecondary, fontSize: 16 },
+  label: { flex: 1, color: colors.foreground, fontSize: 17 },
+  value: { color: colors.mutedForeground, fontSize: 16 },
   separator: {
     height: StyleSheet.hairlineWidth,
     marginHorizontal: Spacing.lg + Spacing.xs,
-    backgroundColor: Colors.border,
+    backgroundColor: colors.border,
   },
-})
+}))

@@ -1,20 +1,23 @@
 import Constants from 'expo-constants'
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
+import { createStyles } from '@/theme/use-theme'
 import { LanguageRow } from './language-row'
 import {
   SettingsLink,
   SettingsSection,
   SettingsSeparator,
 } from './settings-rows'
+import { ThemeRow } from './theme-row'
 
 const ICON = require('../../assets/images/icon.png')
 
 export function SettingsScreen() {
   const insets = useSafeAreaInsets()
+  const styles = useStyles()
   const version = Constants.expoConfig?.version
   return (
     <SafeAreaView edges={EDGES} style={styles.screen}>
@@ -72,6 +75,8 @@ export function SettingsScreen() {
         </SettingsSection>
         <SettingsSection title={strings.settings.preferences}>
           <LanguageRow />
+          <SettingsSeparator />
+          <ThemeRow />
         </SettingsSection>
       </ScrollView>
     </SafeAreaView>
@@ -80,11 +85,11 @@ export function SettingsScreen() {
 
 const EDGES = ['top', 'left', 'right'] as const
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.background },
+const useStyles = createStyles((colors) => ({
+  screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: Spacing.lg, gap: Spacing.xl },
   title: {
-    color: Colors.text,
+    color: colors.foreground,
     fontSize: 34,
     fontWeight: '700',
     paddingTop: Spacing.xl,
@@ -98,8 +103,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
   },
   icon: {
     width: 64,
@@ -114,13 +119,13 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Spacing.sm,
   },
-  name: { color: Colors.text, fontSize: 22, fontWeight: '700' },
+  name: { color: colors.foreground, fontSize: 22, fontWeight: '700' },
   version: {
     paddingHorizontal: Spacing.sm + 2,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: 'rgba(91, 140, 255, 0.28)',
+    backgroundColor: colors.primarySubtle,
   },
-  versionText: { color: Colors.text, fontSize: 13, fontWeight: '600' },
-  tagline: { color: Colors.textSecondary, fontSize: 14 },
-})
+  versionText: { color: colors.foreground, fontSize: 13, fontWeight: '600' },
+  tagline: { color: colors.mutedForeground, fontSize: 14 },
+}))

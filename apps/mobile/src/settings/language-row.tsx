@@ -14,17 +14,18 @@ import {
 } from '@/i18n/language'
 import { language, strings } from '@/i18n/strings'
 import { flushSave } from '@/lib/save-queue'
-import { SETTINGS_RIPPLE, settingsRowStyle } from './settings-row-style'
+import { useSettingsRowStyle } from './settings-row-style'
 import { SettingsRowContent } from './settings-rows'
 
 export function LanguageRow() {
+  const row = useSettingsRowStyle()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         accessibilityLabel={`${strings.settings.language}, ${LANGUAGE_NAMES[language]}`}
         accessibilityHint={strings.settings.languageHint}
-        android_ripple={SETTINGS_RIPPLE}
-        style={settingsRowStyle}
+        android_ripple={row.ripple}
+        style={row.style}
       >
         <SettingsRowContent
           symbol={{ ios: 'globe', android: 'language', web: 'language' }}

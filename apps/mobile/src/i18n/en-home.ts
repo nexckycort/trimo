@@ -41,6 +41,8 @@ export const enHome = {
     preferences: 'Preferences',
     language: 'Language',
     languageHint: 'Trimo restarts to apply it.',
+    theme: 'Theme',
+    themes: { system: 'System', light: 'Light', dark: 'Dark' },
   },
 }
 
