@@ -4,6 +4,7 @@ import * as DocumentPicker from 'expo-document-picker'
 import { Directory, File, Paths } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
 import { Image } from 'react-native'
+import { busyWhile } from '@/lib/busy'
 import { addBrandMedia, type BrandMedia, type MediaCategory } from './brand-kit'
 import { brandMediaDir, brandMediaUri, updateBrandKit } from './brand-store'
 
@@ -84,7 +85,7 @@ export const importBrandMedia = async (
   category: MediaCategory,
   source: MediaSource
 ) => {
-  const added = await pickBrandMedia(category, source)
+  const added = await busyWhile(() => pickBrandMedia(category, source))
   updateBrandKit((kit) => addBrandMedia(kit, added))
   return added.length
 }

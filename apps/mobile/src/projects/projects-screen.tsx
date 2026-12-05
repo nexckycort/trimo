@@ -8,6 +8,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TrimoEngine } from 'trimo-engine'
 import { Spacing } from '@/constants/theme'
 import { locale, strings } from '@/i18n/strings'
+import { busyUntilEditorOpens, busyWhile } from '@/lib/busy'
 import { pickMedia } from '@/lib/media-import'
 import {
   deleteProject,
@@ -79,11 +80,12 @@ export function ProjectsScreen() {
     push({ pathname: '/editor/[id]', params: { id } })
   }
 
-  const newProject = async () => createProjectWith(await pickMedia())
+  const newProject = () =>
+    busyWhile(async () => createProjectWith(await pickMedia()))
 
   const recordProject = async () => {
     const asset = await recordVideo()
-    if (asset) await createProjectWith([asset])
+    if (asset) await busyWhile(() => createProjectWith([asset]))
   }
 
   const createProjectWith = async (assets: Asset[]) => {
@@ -99,6 +101,7 @@ export function ProjectsScreen() {
       0
     )
     await saveProject(project)
+    busyUntilEditorOpens()
     openProject(project.id)
   }
 

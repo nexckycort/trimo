@@ -108,6 +108,7 @@ Build panels from `src/components/ui/` (shadcn APIs, implemented for React Nativ
 - `Switch`: on/off settings.
 - `Sheet` and its parts: the shell already wraps panels in one; use a modal `Sheet` only for a flow of its own.
 - `Dialog`, `AlertDialog`, `Input`, `Label`, `DropdownMenu`: confirmations and text entry (render them from a tool `host`).
+- Waiting on a picker or an import: wrap the promise in `busyWhile` (`src/lib/busy.ts`). The root layout shows the kit's `LoadingOverlay` until it settles; the pickers in `src/lib/media-import.ts` already do.
 
 ## Strings
 

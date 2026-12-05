@@ -10,6 +10,7 @@ export const en = {
     save: 'Save',
     back: 'Back',
     done: 'Done',
+    loading: 'Loading…',
   },
   ...enBrand,
   projectFile: {
