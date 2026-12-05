@@ -8,6 +8,9 @@ import {
   ResizablePanelGroup,
 } from '@/components/ui/resizable'
 import { strings } from '@/i18n/strings'
+import { AddMediaButton } from '@/media/add-media-button'
+import { FileDropZone } from '@/media/file-drop-zone'
+import { importMedia } from '@/media/import-media'
 import type { OpenResult } from './editor-session'
 import { useProject } from './editor-store'
 
@@ -27,7 +30,14 @@ export function EditorPage() {
         >
           <ArrowBackIcon />
         </Link>
-        {opened === 'Ok' && <ProjectName />}
+        {opened === 'Ok' && (
+          <>
+            <ProjectName />
+            <div className='ml-auto flex items-center gap-2 pr-2'>
+              <AddMediaButton />
+            </div>
+          </>
+        )}
       </header>
       {opened === 'Ok' ? <EditorLayout /> : <OpenFailed result={opened} />}
     </div>
@@ -63,7 +73,11 @@ function OpenFailed({ result }: { result: Exclude<OpenResult, 'Ok'> }) {
 
 function EditorLayout() {
   return (
-    <>
+    <FileDropZone
+      label={strings.media.dropTitle}
+      onDropFiles={(files) => void importMedia(files)}
+      className='flex min-h-0 flex-1 flex-col'
+    >
       <ResizablePanelGroup orientation='vertical' className='flex-1'>
         <ResizablePanel defaultSize='65%' minSize='30%'>
           <ResizablePanelGroup orientation='horizontal'>
@@ -97,7 +111,7 @@ function EditorLayout() {
           )}
         </ResizablePanel>
       </ResizablePanelGroup>
-    </>
+    </FileDropZone>
   )
 }
 
