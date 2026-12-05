@@ -18,9 +18,11 @@ export const createStreamPool = (
     stream.close()
   }
   const evict = (keep: FrameStream | undefined) => {
-    const idle = streams
-      .filter((stream) => stream !== keep && stream.usedAt < tick)
-      .sort((a, b) => a.usedAt - b.usedAt)[0]
+    let idle: FrameStream | undefined
+    for (const stream of streams) {
+      if (stream === keep || stream.usedAt >= tick) continue
+      if (!idle || stream.usedAt < idle.usedAt) idle = stream
+    }
     if (idle) remove(idle)
   }
 

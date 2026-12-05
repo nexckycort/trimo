@@ -53,7 +53,9 @@ let awaiting = false
 let settled = false
 let dirty = false
 let playing = false
+let draining = false
 let wantsPlay = false
+let hold = 0
 let reportFrames = false
 let animation = 0
 let drawn: VideoFrame | ImageLayer | null = null
@@ -74,7 +76,11 @@ const report = (error: unknown) =>
     message: error instanceof Error ? error.message : String(error),
   })
 const schedule = () => {
-  if (!animation && !disposed && (playing || wantsPlay || awaiting || dirty))
+  if (
+    !animation &&
+    !disposed &&
+    (playing || draining || (wantsPlay && durationUs > 0) || awaiting || dirty)
+  )
     animation = self.requestAnimationFrame(tick)
 }
 const invalidate = (error: unknown) => {
@@ -88,7 +94,7 @@ const clamp = (timeUs: number) => Math.min(durationUs, Math.max(0, timeUs))
 const release = () => {
   awaiting = false
   settled = !playing
-  Atomics.store(transport, VIDEO_HOLD, 0)
+  Atomics.compareExchange(transport, VIDEO_HOLD, hold, 0)
 }
 
 const tick = (now: number) => {
@@ -100,38 +106,55 @@ const tick = (now: number) => {
 }
 
 const advance = (now: number) => {
-  const shouldPlay = Atomics.load(transport, PLAYING) === 1 && durationUs > 0
+  const pendingHold = Atomics.load(transport, VIDEO_HOLD)
+  if (pendingHold && pendingHold !== hold) return
+  const playToken = Atomics.load(transport, PLAYING)
+  const shouldPlay = playToken !== 0 && durationUs > 0
+  const frame = transportFrame(transport)
+  const atEnd = frame >= Math.round((durationUs * rate) / 1_000_000)
+  const renderedUs = atEnd ? durationUs : toUs(frame)
+  const epoch = Atomics.load(transport, EPOCH)
   if (shouldPlay !== playing) {
     playing = shouldPlay
     settled = false
-    if (playing) {
-      const renderedUs = toUs(transportFrame(transport))
+    draining = !playing && follower.locked && follower.epoch === epoch
+    if (playing)
       restartFollower(
         follower,
-        Atomics.load(transport, EPOCH),
+        epoch,
         positionUs,
-        renderedUs
+        Math.min(positionUs, renderedUs)
       )
-    } else {
-      positionUs = clamp(toUs(transportFrame(transport)))
-      awaiting = true
-    }
   }
-  if (!playing) return
-  const renderedUs = toUs(transportFrame(transport))
-  const epoch = Atomics.load(transport, EPOCH)
+  if (!playing && !draining) return
   if (epoch !== follower.epoch)
     restartFollower(follower, epoch, renderedUs, renderedUs)
   positionUs = clamp(
-    followAudio(follower, renderedUs, Atomics.load(transport, LATENCY_US), now)
+    followAudio(
+      follower,
+      renderedUs,
+      Atomics.load(transport, LATENCY_US),
+      now,
+      draining || atEnd
+    )
   )
+  if (draining && positionUs >= renderedUs) {
+    draining = false
+    awaiting = true
+  }
+  if (!playing) return
   if (positionUs < durationUs) return
-  Atomics.store(transport, PLAYING, 0)
-  playing = false
+  playing =
+    Atomics.compareExchange(transport, PLAYING, playToken, 0) !== playToken
   wantsPlay = false
 }
 
 const render = () => {
+  if (rendererFailed) {
+    dirty = false
+    if (awaiting) release()
+    return
+  }
   const timeUs = Math.max(0, Math.min(positionUs, durationUs - 1))
   planAt(plan, cuts, timeUs, CUT_LOOKAHEAD_US)
   pool.beginTick()
@@ -156,16 +179,12 @@ const render = () => {
   }
   if (cut?.kind === 'image') {
     const image = images.get(media[plan.index]!)
-    ready = image !== undefined || rendererFailed
+    ready = image !== undefined
     layer = image ?? undefined
   }
   if (next?.kind === 'video') pool.acquire(media[plan.next]!, next.inUs, active)
   if (next?.kind === 'image') images.get(media[plan.next]!)
-  if (!ready) return
-  if (!renderer) {
-    if (rendererFailed && awaiting) release()
-    return
-  }
+  if (!ready || !renderer) return
   const content = layer?.kind === 'video' ? layer.frame! : (layer ?? null)
   if (!awaiting && !dirty && plan.index === drawnCut && content === drawn)
     return
@@ -206,10 +225,13 @@ const start = async () => {
       renderer = undefined
       images.attach(undefined)
       pool.clear()
+      drawn = null
+      videoLayer.frame = undefined
       awaiting = true
       if (++recoveries > MAX_RECOVERIES) {
         rendererFailed = true
         report(info.message || 'The GPU device was lost')
+        schedule()
         return
       }
       void start()
@@ -247,6 +269,8 @@ const command = (message: Exclude<Command, { type: 'init' }>) => {
       break
     }
     case 'seek':
+      hold = message.hold
+      draining = false
       requestId = message.requestId
       positionUs = clamp(message.timeUs)
       if (playing)
@@ -254,15 +278,16 @@ const command = (message: Exclude<Command, { type: 'init' }>) => {
           follower,
           Atomics.load(transport, EPOCH),
           positionUs,
-          toUs(transportFrame(transport))
+          positionUs
         )
       awaiting = true
       settled = false
       break
     case 'play':
+      hold = message.hold
       wantsPlay = true
-      if (settled && !playing) Atomics.store(transport, VIDEO_HOLD, 0)
-      else awaiting = true
+      if (settled && !playing && !draining) release()
+      if (!settled || playing || draining) awaiting = true
       break
     case 'pause':
       wantsPlay = false

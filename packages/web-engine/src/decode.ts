@@ -30,7 +30,7 @@ export class FrameStream {
   private closed = false
   private nextPacket: EncodedPacket | null = null
   private timeUs: number
-  private seekUs: number
+  seekTargetUs: number
   private readonly frames: VideoFrame[] = []
   aspect = 1
   rotation = 0
@@ -44,7 +44,7 @@ export class FrameStream {
   ) {
     this.source = source.key
     this.timeUs = timeUs
-    this.seekUs = timeUs
+    this.seekTargetUs = timeUs
     this.wake = wake
     this.onError = onError
     this.input = new Input({
@@ -75,7 +75,7 @@ export class FrameStream {
   }
 
   get endUs() {
-    return Math.max(this.frames.at(-1)?.timestamp ?? 0, this.seekUs)
+    return this.frames.at(-1)?.timestamp ?? -1
   }
 
   get heldFrames() {
@@ -113,7 +113,7 @@ export class FrameStream {
     if (this.closed || this.covers(timeUs)) return
     const generation = ++this.generation
     this.timeUs = timeUs
-    this.seekUs = timeUs
+    this.seekTargetUs = timeUs
     if (this.decoder.state === 'configured') this.decoder.reset()
     this.clearFrames()
     this.reading = false

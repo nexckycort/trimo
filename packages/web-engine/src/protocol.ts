@@ -38,8 +38,9 @@ export type Command =
       sources: ResolvedSources
       requestId: number
     }
-  | { type: 'seek'; timeUs: number; requestId: number }
-  | { type: 'play' | 'pause' | 'dispose' }
+  | { type: 'seek'; timeUs: number; requestId: number; hold: number }
+  | { type: 'play'; hold: number }
+  | { type: 'pause' | 'dispose' }
   | { type: 'frames'; enabled: boolean }
   | { type: 'resize'; width: number; height: number }
   | { type: 'stats'; id: number }

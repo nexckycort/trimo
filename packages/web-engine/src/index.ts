@@ -34,11 +34,13 @@ export {
 const AUDIO_RATE = 48_000
 const DISPOSE_TIMEOUT_MS = 1_000
 
-const within = (work: Promise<unknown>) =>
-  Promise.race([
-    work,
-    new Promise((resolve) => setTimeout(resolve, DISPOSE_TIMEOUT_MS)),
-  ])
+const within = (work: Promise<unknown>) => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise((resolve) => {
+    timer = setTimeout(resolve, DISPOSE_TIMEOUT_MS)
+  })
+  return Promise.race([work, deadline]).finally(() => clearTimeout(timer))
+}
 
 type AudioEngine = Awaited<ReturnType<typeof createAudioEngine>>
 
@@ -73,7 +75,10 @@ export const createEngine = (
   const frameListeners = new Set<(frame: FrameEvent) => void>()
   const timeListeners = new Set<(timeUs: number) => void>()
   const errorListeners = new Set<(error: Error) => void>()
-  const statsRequests = new Map<number, (stats: EngineStats) => void>()
+  const statsRequests = new Map<
+    number,
+    { resolve: (stats: EngineStats) => void; reject: (error: Error) => void }
+  >()
   const queued: ((engine: AudioEngine) => void)[] = []
   const blobKeys = new WeakMap<Blob, string>()
   let audio: AudioEngine | undefined
@@ -84,6 +89,7 @@ export const createEngine = (
   let lastTime = -1
   let lastReadUs = 0
   let durationUs = 0
+  let holdToken = 0
   let disposing: Promise<void> | undefined
 
   const reportError = (error: unknown) => {
@@ -91,23 +97,34 @@ export const createEngine = (
     errorListeners.forEach((listener) => listener(failure))
   }
   const withAudio = (action: (engine: AudioEngine) => void) => {
-    if (audio) action(audio)
-    else queued.push(action)
+    if (audio) {
+      action(audio)
+      return
+    }
+    queued.push(action)
   }
   const audioReady = createAudioEngine({
     state: transport,
     sampleRate: AUDIO_RATE,
     ...(options.audioProbe && { probe: options.audioProbe }),
     onDecodeError: (error) => reportError(`${error.uri}: ${error.message}`),
-  }).then((engine) => {
-    if (disposing) {
-      void engine.dispose()
-      return
-    }
-    audio = engine
-    options.onAudio?.({ context: engine.context, transport })
-    queued.splice(0).forEach((action) => action(engine))
-  }, reportError)
+  })
+    .then(async (engine) => {
+      if (disposing) {
+        await engine.dispose()
+        return
+      }
+      audio = engine
+      options.onAudio?.({ context: engine.context, transport })
+      queued.splice(0).forEach((action) => action(engine))
+    })
+    .catch((error: unknown) => {
+      if (!disposing) {
+        Atomics.store(transport, PLAYING, 0)
+        send({ type: 'pause' })
+        reportError(error)
+      }
+    })
 
   const readTime = () => {
     lastReadUs = readClock(time, lastReadUs)
@@ -127,11 +144,19 @@ export const createEngine = (
     blobKeys.set(media, key)
     return { key, media }
   }
+  const holdVideo = () => {
+    holdToken = (holdToken % 0x7fff_ffff) + 1
+    Atomics.store(transport, VIDEO_HOLD, holdToken)
+    return holdToken
+  }
   const seekTo = (timeUs: number) => {
-    if (Atomics.load(transport, PLAYING) === 1)
-      Atomics.store(transport, VIDEO_HOLD, 1)
-    withAudio((engine) => engine.seek(timeUs))
-    send({ type: 'seek', timeUs, requestId: ++requestId })
+    const hold = holdVideo()
+    withAudio((engine) => {
+      const playing = Atomics.load(transport, PLAYING)
+      if (playing) Atomics.compareExchange(transport, PLAYING, playing, hold)
+      engine.seek(timeUs)
+    })
+    send({ type: 'seek', timeUs, requestId: ++requestId, hold })
     return requestId
   }
   worker.addEventListener('message', (event: MessageEvent<WorkerEvent>) => {
@@ -140,11 +165,18 @@ export const createEngine = (
     if (message.type === 'frame' && message.frame.requestId === requestId)
       frameListeners.forEach((listener) => listener(message.frame))
     if (message.type === 'stats') {
-      statsRequests.get(message.id)?.(message.stats)
+      statsRequests.get(message.id)?.resolve(message.stats)
       statsRequests.delete(message.id)
     }
   })
-  worker.addEventListener('error', (event) => reportError(event.message))
+  const rejectStats = (error: Error) => {
+    statsRequests.forEach((request) => request.reject(error))
+    statsRequests.clear()
+  }
+  worker.addEventListener('error', (event) => {
+    rejectStats(new Error(event.message))
+    reportError(event.message)
+  })
 
   return {
     setTimeline(timeline: EngineTimeline, sources: PreviewSources = {}) {
@@ -166,11 +198,11 @@ export const createEngine = (
     },
     play() {
       if (durationUs > 0 && readTime() >= durationUs) seekTo(0)
-      Atomics.store(transport, VIDEO_HOLD, 1)
+      const hold = holdVideo()
       withAudio((engine) => {
-        engine.play().catch(reportError)
+        engine.play(undefined, hold).catch(reportError)
       })
-      send({ type: 'play' })
+      send({ type: 'play', hold })
     },
     pause() {
       Atomics.store(transport, PLAYING, 0)
@@ -217,8 +249,9 @@ export const createEngine = (
       return () => errorListeners.delete(listener)
     },
     stats() {
-      return new Promise<EngineStats>((resolve) => {
-        statsRequests.set(++statsId, resolve)
+      if (disposing) return Promise.reject(new Error('The engine is disposed'))
+      return new Promise<EngineStats>((resolve, reject) => {
+        statsRequests.set(++statsId, { resolve, reject })
         send({ type: 'stats', id: statsId })
       })
     },
@@ -228,7 +261,8 @@ export const createEngine = (
       timeListeners.clear()
       frameListeners.clear()
       errorListeners.clear()
-      statsRequests.clear()
+      queued.length = 0
+      rejectStats(new Error('The engine is disposed'))
       const closed = new Promise<void>((resolve) =>
         worker.addEventListener(
           'message',
