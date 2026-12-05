@@ -1,18 +1,26 @@
 import { expect, test } from 'bun:test'
 import {
   addBrandColor,
+  addBrandMedia,
+  type BrandMedia,
   brandFontsFirst,
-  decodeBrandKit,
-  EMPTY_BRAND_KIT,
-  encodeBrandKit,
+  emptyBrandKit,
   MAX_BRAND_COLORS,
   MAX_RECENT_COLORS,
+  mediaIn,
   moveBrandColor,
+  moveBrandFont,
+  moveBrandMedia,
   rememberColor,
   removeBrandColor,
+  removeBrandMedia,
   renameBrandColor,
+  resourceCount,
   toggleBrandFont,
 } from './brand-kit'
+
+const EMPTY_BRAND_KIT = emptyBrandKit('k0', 'Mine')
+const NO_RECENT = { recent: [] as readonly string[] }
 
 const kit = (...hexes: string[]) =>
   hexes.reduce(
@@ -61,7 +69,7 @@ test('a color moves one step and stops at the edges', () => {
 test('a used color moves to the front of the recent colors, once', () => {
   const used = ['#111111', '#222222', '#111111'].reduce(
     rememberColor,
-    EMPTY_BRAND_KIT
+    NO_RECENT
   )
   expect(used.recent).toEqual(['#111111', '#222222'])
   expect(rememberColor(used, '#111111')).toBe(used)
@@ -71,7 +79,7 @@ test('the recent colors keep only the latest ones', () => {
   const used = Array.from(
     { length: MAX_RECENT_COLORS + 2 },
     (_, index) => `#00000${index}`
-  ).reduce(rememberColor, EMPTY_BRAND_KIT)
+  ).reduce(rememberColor, NO_RECENT)
   expect(used.recent).toHaveLength(MAX_RECENT_COLORS)
   expect(used.recent[0]).toBe(`#00000${MAX_RECENT_COLORS + 1}`)
 })
@@ -89,23 +97,61 @@ test('favorite fonts come first, in the order they were picked', () => {
   ).toEqual(['c', 'a', 'b', 'd'])
 })
 
-test('a saved kit decodes back to the same values', () => {
-  const saved = rememberColor(
-    toggleBrandFont(kit('#ff8800'), 'Anton-Regular'),
-    '#00ff00'
-  )
-  expect(decodeBrandKit(encodeBrandKit(saved))).toEqual(saved)
+test('a font moves one step within the favorites', () => {
+  const fonts = ['a', 'b', 'c'].reduce(toggleBrandFont, EMPTY_BRAND_KIT)
+  expect(moveBrandFont(fonts, 'c', -1).fonts).toEqual(['a', 'c', 'b'])
+  expect(moveBrandFont(fonts, 'a', -1)).toBe(fonts)
+  expect(moveBrandFont(fonts, 'missing', 1)).toBe(fonts)
 })
 
-test('a damaged or invalid file falls back to an empty kit', () => {
-  expect(decodeBrandKit('{"colors":')).toBe(EMPTY_BRAND_KIT)
-  expect(
-    decodeBrandKit(
-      JSON.stringify({
-        colors: [{ id: 'a', hex: 'red', name: '' }],
-        fonts: [],
-        recent: [],
-      })
-    )
-  ).toBe(EMPTY_BRAND_KIT)
+const media = (id: string, category: BrandMedia['category']): BrandMedia => ({
+  id,
+  category,
+  file: `${id}.png`,
+  width: 100,
+  height: 100,
+})
+
+const withMedia = addBrandMedia(EMPTY_BRAND_KIT, [
+  media('logo1', 'logos'),
+  media('photo1', 'photos'),
+  media('logo2', 'logos'),
+  media('logo3', 'logos'),
+])
+
+test('media are listed by category, in the order they were added', () => {
+  expect(mediaIn(withMedia, 'logos').map((item) => item.id)).toEqual([
+    'logo1',
+    'logo2',
+    'logo3',
+  ])
+  expect(mediaIn(withMedia, 'icons')).toEqual([])
+})
+
+test('adding no media leaves the kit untouched', () => {
+  expect(addBrandMedia(EMPTY_BRAND_KIT, [])).toBe(EMPTY_BRAND_KIT)
+})
+
+test('a medium moves among its own category only', () => {
+  const moved = moveBrandMedia(withMedia, 'logo2', -1)
+  expect(moved.media.map((item) => item.id)).toEqual([
+    'logo2',
+    'photo1',
+    'logo1',
+    'logo3',
+  ])
+  expect(moveBrandMedia(withMedia, 'logo3', 1)).toBe(withMedia)
+  expect(moveBrandMedia(withMedia, 'photo1', 1)).toBe(withMedia)
+  expect(moveBrandMedia(withMedia, 'missing', 1)).toBe(withMedia)
+})
+
+test('a medium is removed by id', () => {
+  const removed = removeBrandMedia(withMedia, 'photo1')
+  expect(mediaIn(removed, 'photos')).toEqual([])
+  expect(removed.media).toHaveLength(3)
+})
+
+test('every color, font and medium counts as a resource', () => {
+  expect(resourceCount(toggleBrandFont(kit('#111111'), 'a'))).toBe(2)
+  expect(resourceCount(withMedia)).toBe(4)
 })

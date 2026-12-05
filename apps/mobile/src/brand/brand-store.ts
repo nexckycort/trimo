@@ -1,34 +1,79 @@
+import { Option } from 'effect'
 import { randomUUID } from 'expo-crypto'
-import { File, Paths } from 'expo-file-system'
+import { Directory, File, Paths } from 'expo-file-system'
 import { create } from 'zustand'
+import { strings } from '@/i18n/strings'
 import {
   addBrandColor,
   type BrandKit,
-  decodeBrandKit,
-  EMPTY_BRAND_KIT,
-  encodeBrandKit,
+  type BrandMedia,
   rememberColor,
 } from './brand-kit'
+import {
+  activeKit,
+  type BrandLibrary,
+  decodeBrandLibrary,
+  defaultBrandLibrary,
+  encodeBrandLibrary,
+  migrateLegacyBrandKit,
+  unusedMediaFiles,
+  updateActiveKit,
+} from './brand-library'
 
-const brandFile = () => new File(Paths.document, 'brand-kit.json')
+const libraryFile = () => new File(Paths.document, 'brand-kits.json')
 
-const loadBrandKit = () => {
-  const file = brandFile()
-  return file.exists ? decodeBrandKit(file.textSync()) : EMPTY_BRAND_KIT
+const legacyFile = () => new File(Paths.document, 'brand-kit.json')
+
+export const brandMediaDir = () => {
+  const dir = new Directory(Paths.document, 'brand')
+  if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
+  return dir
 }
 
-export const useBrandKit = create<BrandKit>()(loadBrandKit)
+const fresh = () =>
+  defaultBrandLibrary(randomUUID(), strings.brand.defaultKitName)
 
-export const updateBrandKit = (change: (kit: BrandKit) => BrandKit) => {
-  const kit = useBrandKit.getState()
-  const next = change(kit)
-  if (next === kit) return
-  useBrandKit.setState(next, true)
-  void brandFile().write(encodeBrandKit(next))
+const loadBrandLibrary = (): BrandLibrary => {
+  const file = libraryFile()
+  if (file.exists)
+    return Option.getOrElse(decodeBrandLibrary(file.textSync()), fresh)
+  const legacy = legacyFile()
+  return legacy.exists
+    ? migrateLegacyBrandKit(
+        legacy.textSync(),
+        randomUUID(),
+        strings.brand.defaultKitName
+      )
+    : fresh()
 }
+
+export const useBrandLibrary = create<BrandLibrary>()(loadBrandLibrary)
+
+export const useBrandKit = <Selected>(select: (kit: BrandKit) => Selected) =>
+  useBrandLibrary((library) => select(activeKit(library)))
+
+export const updateBrandLibrary = (
+  change: (library: BrandLibrary) => BrandLibrary
+) => {
+  const library = useBrandLibrary.getState()
+  const next = change(library)
+  if (next === library) return
+  useBrandLibrary.setState(next, true)
+  void libraryFile().write(encodeBrandLibrary(next))
+  unusedMediaFiles(library, next)
+    .map((name) => new File(brandMediaDir(), name))
+    .filter((file) => file.exists)
+    .forEach((file) => file.delete())
+}
+
+export const updateBrandKit = (change: (kit: BrandKit) => BrandKit) =>
+  updateBrandLibrary((library) => updateActiveKit(library, change))
 
 export const saveBrandColor = (hex: string) =>
   updateBrandKit((kit) => addBrandColor(kit, randomUUID(), hex))
 
 export const rememberCustomColor = (hex: string) =>
-  updateBrandKit((kit) => rememberColor(kit, hex))
+  updateBrandLibrary((library) => rememberColor(library, hex))
+
+export const brandMediaUri = (media: BrandMedia) =>
+  new File(Paths.document, 'brand', media.file).uri
