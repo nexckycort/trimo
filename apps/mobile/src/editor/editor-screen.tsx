@@ -3,6 +3,8 @@ import { type RefObject, useEffect, useRef } from 'react'
 import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { type PreviewViewRef, TrimoEngine } from 'trimo-engine'
+import { ExportSettingsProvider } from '@/export/export-settings'
+import { ExportSettingsPanel } from '@/export/export-settings-panel'
 import { createStyles } from '@/theme/use-theme'
 import { EditorHeader } from './editor-header'
 import { useEditor, useProject } from './editor-store'
@@ -65,22 +67,27 @@ export function EditorScreen({ view }: { view: EditorView }) {
       }}
     >
       <SafeAreaView style={styles.screen} edges={EDGES}>
-        <EditorHeader durationUs={durationUs} />
-        <EditorStage
-          previewRef={previewRef}
-          playback={playback}
-          isPlaying={isPlaying}
-        />
-        <Transport
-          playback={playback}
-          isPlaying={isPlaying}
-          durationUs={durationUs}
-        />
-        <View>
-          <EditorTimeline playback={playback} pxPerSecond={pxPerSecond} />
-          <ToolBar />
-          <ToolSheet />
-        </View>
+        <ExportSettingsProvider>
+          <EditorHeader />
+          <View style={styles.body}>
+            <EditorStage
+              previewRef={previewRef}
+              playback={playback}
+              isPlaying={isPlaying}
+            />
+            <Transport
+              playback={playback}
+              isPlaying={isPlaying}
+              durationUs={durationUs}
+            />
+            <View>
+              <EditorTimeline playback={playback} pxPerSecond={pxPerSecond} />
+              <ToolBar />
+              <ToolSheet />
+            </View>
+            <ExportSettingsPanel />
+          </View>
+        </ExportSettingsProvider>
         <ToolHosts />
       </SafeAreaView>
     </ToolProvider>
@@ -127,4 +134,5 @@ const EDGES = ['top', 'left', 'right'] as const
 
 const useStyles = createStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
+  body: { flex: 1 },
 }))

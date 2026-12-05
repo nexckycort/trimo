@@ -220,7 +220,6 @@ class TrimoBenchmark {
     setup = { edit(Bench.SIMPLE) },
   ) {
     editor.tap(EXPORT)
-    editor.tapText(EXPORT)
     Recorded["exportSaved"] = if (editor.awaitText(SAVED, EXPORT_MS)) 1.0 else 0.0
     editor.tapText(DONE)
   }
