@@ -2,9 +2,10 @@ import { type Asset, createProject, insertClips } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { FlatList, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { TrimoEngine } from 'trimo-engine'
 import { Spacing } from '@/constants/theme'
 import { locale, strings } from '@/i18n/strings'
 import { pickMedia } from '@/lib/media-import'
@@ -68,8 +69,15 @@ export function ProjectsScreen() {
     }, [])
   )
 
-  const openProject = (id: string) =>
+  const listed = projects !== null
+  useEffect(() => {
+    if (listed) TrimoEngine.reportFullyDrawn()
+  }, [listed])
+
+  const openProject = (id: string) => {
+    TrimoEngine.traceBegin('open-project')
     push({ pathname: '/editor/[id]', params: { id } })
+  }
 
   const newProject = async () => createProjectWith(await pickMedia())
 

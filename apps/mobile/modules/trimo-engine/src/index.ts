@@ -21,6 +21,8 @@ import type {
   SpeechLocales,
 } from './trimo-engine.types'
 
+type TraceSection = 'open-project' | 'edit' | 'import' | 'play-tap'
+
 type TrimoEngineEvents = {
   onProxyProgress: (event: ProxyProgressEvent) => void
   onExportProgress: (event: ExportProgressEvent) => void
@@ -32,6 +34,9 @@ type TrimoEngineEvents = {
 }
 
 declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
+  traceBegin(name: TraceSection): void
+  traceEnd(name: TraceSection): void
+  reportFullyDrawn(): void
   generateThumbnails(
     uri: string,
     timesUs: number[],

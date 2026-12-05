@@ -5,7 +5,7 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
-import type { PreviewViewRef } from 'trimo-engine'
+import { type PreviewViewRef, TrimoEngine } from 'trimo-engine'
 import { backgroundJobs } from '@/lib/job-queue'
 
 const DRIFT_TOLERANCE_US = 60_000
@@ -43,10 +43,12 @@ export const usePlayback = (
     const toUs = duration.get()
     if (toUs === 0) return
     const fromUs = playheadUs.get() >= toUs ? 0 : playheadUs.get()
+    TrimoEngine.traceBegin('play-tap')
     await previewRef.current?.seek(fromUs)
     playing.set(true)
     setIsPlaying(true)
     await previewRef.current?.play()
+    TrimoEngine.traceEnd('play-tap')
     animateTo(fromUs)
   }
 

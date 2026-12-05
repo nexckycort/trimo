@@ -1,4 +1,6 @@
 import { moveAudioClip, trimAudioClip, trimClip } from '@trimo/core'
+import { useEffect } from 'react'
+import { TrimoEngine } from 'trimo-engine'
 import { useEditor, useProject } from './editor-store'
 import { Timeline } from './timeline/timeline'
 import type { Playback } from './use-playback'
@@ -10,6 +12,8 @@ export function EditorTimeline({ playback }: { playback: Playback }) {
   const edit = useEditor((state) => state.edit)
   const select = useEditor((state) => state.select)
   const selectAudio = useEditor((state) => state.selectAudio)
+
+  useEffect(() => TrimoEngine.traceEnd('edit'))
 
   return (
     <Timeline

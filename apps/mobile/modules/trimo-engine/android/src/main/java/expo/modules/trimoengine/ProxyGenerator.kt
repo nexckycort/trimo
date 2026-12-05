@@ -100,6 +100,7 @@ class ProxyGenerator(
       queue.clear()
       val job = current ?: return@post
       current = null
+      EngineTrace.end("proxy")
       handler.removeCallbacks(poll)
       transformer.cancel()
       tempFile(job).delete()
@@ -133,6 +134,7 @@ class ProxyGenerator(
       .setEffects(Effects(emptyList(), effects))
       .build()
     current = job
+    EngineTrace.begin("proxy")
     transformer.start(item, temp.absolutePath)
     handler.postDelayed(poll, POLL_MS)
   }
@@ -140,6 +142,7 @@ class ProxyGenerator(
   private fun finishCurrent(): ProxyJob? {
     val job = current ?: return null
     current = null
+    EngineTrace.end("proxy")
     handler.removeCallbacks(poll)
     // Transformer clears its running export only after the listener returns.
     handler.post { startNext() }
