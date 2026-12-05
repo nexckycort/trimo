@@ -17,6 +17,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.MultipleInputVideoGraph
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
+import androidx.media3.transformer.PreviewPlayers
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
@@ -336,7 +337,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private fun ensurePlayer(layered: Boolean): CompositionPlayer {
     player?.let { return it }
-    val builder = CompositionPlayer.Builder(context).experimentalSetEnableReplayableCache(true)
+    val builder = PreviewPlayers.builder(context).experimentalSetEnableReplayableCache(true)
     if (layered) builder.setVideoGraphFactory(MultipleInputVideoGraph.Factory())
     layeredPlayer = layered
     return builder.build().also {
