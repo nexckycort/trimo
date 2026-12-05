@@ -100,7 +100,8 @@ export function ExportButton() {
     if (phase?.tag !== 'ready' || !current || current.saving) return
     setPhase({ ...phase, saving: true })
     const saving = saveExport(phase.result).then(async (outcome) => {
-      if (outcome === 'saved') await phase.result.release()
+      if (outcome === 'saved')
+        await phase.result.release().catch(() => undefined)
       if (outcome !== 'cancelled') delete current.result
       return outcome
     })
