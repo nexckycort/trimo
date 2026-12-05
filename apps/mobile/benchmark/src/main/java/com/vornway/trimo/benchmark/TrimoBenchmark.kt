@@ -16,6 +16,7 @@ import androidx.benchmark.perfetto.PerfettoConfig
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
@@ -31,6 +32,10 @@ class TrimoBenchmark {
   private val editor = Editor()
 
   @get:Rule val benchmark = MacrobenchmarkRule()
+
+  @Before fun english() {
+    editor.device.executeShellCommand("cmd locale set-app-locales ${Bench.TARGET} --locales en-US")
+  }
 
   @get:Rule val snapshots = object : TestWatcher() {
     override fun failed(e: Throwable, description: Description) = editor.snapshot(description.methodName)
@@ -66,7 +71,7 @@ class TrimoBenchmark {
     iterations = 8,
     setupBlock = {
       editor.showProjects(this)
-      pressHome()
+      editor.home()
     },
   ) {
     startActivityAndWait()
@@ -84,7 +89,7 @@ class TrimoBenchmark {
       iterations = 8,
       setupBlock = {
         editor.showProjects(this)
-        pressHome()
+        editor.home()
       },
     ) {
       startActivityAndWait()

@@ -1,8 +1,12 @@
 package com.vornway.trimo.benchmark
 
+import android.accessibilityservice.AccessibilityService
+import android.app.UiAutomation
 import android.content.Intent
+import android.graphics.Rect
 import android.os.SystemClock
 import android.os.Trace
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -22,11 +26,19 @@ object Bench {
 class Editor {
   private val instrumentation = InstrumentationRegistry.getInstrumentation()
   private val context = instrumentation.context
-  private val touch = Touch(instrumentation.uiAutomation)
-  val device: UiDevice = UiDevice.getInstance(instrumentation)
+  private val touch = Touch(context, ::automation)
+  val device: UiDevice
 
   init {
     Configurator.getInstance().waitForIdleTimeout = 0
+    Configurator.getInstance().uiAutomationFlags = UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
+    device = UiDevice.getInstance(instrumentation)
+  }
+
+  private fun automation() = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+
+  fun home() {
+    automation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
   }
 
   val refreshRate: Float
@@ -62,7 +74,7 @@ class Editor {
     repeat(BACK_ATTEMPTS) {
       if (!device.hasObject(By.pkg(Bench.TARGET))) launch(scope)
       if (device.wait(Until.hasObject(By.desc(Bench.SIMPLE)), STEP_MS)) return
-      device.pressBack()
+      automation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
     }
     launch(scope)
     awaitProjects()
@@ -82,12 +94,13 @@ class Editor {
   fun tap(description: String) {
     val target = findControl(description) ?: device.wait(Until.findObject(By.desc(description)), STEP_MS)
     if (target == null) snapshot("missing-$description")
-    checkNotNull(target) { "Nothing on screen is labelled $description" }.click()
+    checkNotNull(target) { "Nothing on screen is labelled $description" }
+    if (!press { node -> controlLabels(description).any { it == node.contentDescription?.toString() } }) target.click()
   }
 
   fun tapText(text: String, timeoutMs: Long = STEP_MS) {
     check(device.wait(Until.hasObject(By.text(text)), timeoutMs)) { "No text $text on screen" }
-    device.findObjects(By.text(text)).maxBy { it.visibleBounds.top }.click()
+    if (!press { it.text?.toString() == text }) device.findObjects(By.text(text)).maxBy { it.visibleBounds.top }.click()
   }
 
   fun has(description: String) = findControl(description) != null
@@ -143,6 +156,19 @@ class Editor {
       device.takeScreenshot(File(dir, "$name.png"))
       device.dumpWindowHierarchy(File(dir, "$name.xml"))
     }
+  }
+
+  private fun press(matches: (AccessibilityNodeInfo) -> Boolean): Boolean {
+    val found = mutableListOf<AccessibilityNodeInfo>()
+    fun visit(node: AccessibilityNodeInfo?) {
+      if (node == null) return
+      if (matches(node)) found += node
+      repeat(node.childCount) { visit(node.getChild(it)) }
+    }
+    visit(automation().rootInActiveWindow)
+    val lowest = found.maxByOrNull { node -> Rect().also(node::getBoundsInScreen).top } ?: return false
+    return generateSequence(lowest) { it.parent }.firstOrNull { it.isClickable }
+      ?.performAction(AccessibilityNodeInfo.ACTION_CLICK) ?: false
   }
 
   private val density: Float
