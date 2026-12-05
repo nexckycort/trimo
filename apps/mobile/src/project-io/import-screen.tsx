@@ -1,16 +1,19 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useEffect, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { TrimoEngine } from 'trimo-engine'
 import { Button, ButtonText } from '@/components/ui/button'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { ArchiveProgress } from './archive-progress'
 import { importProjectOnce, type ImportResult } from './import-project'
 
 export function ImportScreen() {
+  const styles = useStyles()
+  const colors = useColors()
   const params = useLocalSearchParams<{ uri: string }>()
   const router = useRouter()
   const [result, setResult] = useState<ImportResult | null>(null)
@@ -51,7 +54,7 @@ export function ImportScreen() {
                 web: 'error',
               }}
               size={40}
-              tintColor={Colors.destructive}
+              tintColor={colors.destructive}
             />
             <Text style={styles.status}>
               {strings.projectFile.importFailed}
@@ -77,10 +80,10 @@ const failureMessage = (result: ImportResult) => {
   return ''
 }
 
-const styles = StyleSheet.create({
-  sheet: { backgroundColor: Colors.background },
+const useStyles = createStyles((colors) => ({
+  sheet: { backgroundColor: colors.background },
   title: {
-    color: Colors.text,
+    color: colors.foreground,
     fontSize: 20,
     fontWeight: '700',
     paddingHorizontal: Spacing.xl,
@@ -93,6 +96,6 @@ const styles = StyleSheet.create({
     gap: Spacing.lg,
   },
   failure: { alignItems: 'center', gap: Spacing.md },
-  status: { color: Colors.text, fontSize: 17, fontWeight: '600' },
-  message: { color: Colors.textSecondary, fontSize: 14, textAlign: 'center' },
-})
+  status: { color: colors.foreground, fontSize: 17, fontWeight: '600' },
+  message: { color: colors.mutedForeground, fontSize: 14, textAlign: 'center' },
+}))

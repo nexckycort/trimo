@@ -10,8 +10,8 @@ import Animated, {
   type SharedValue,
   useAnimatedStyle,
 } from 'react-native-reanimated'
+import { createStyles } from '@/theme/use-theme'
 import { Portal } from './portal'
-import { color } from './tokens'
 
 export function Overlay({
   open,
@@ -28,6 +28,8 @@ export function Overlay({
   onBackdropPress?: () => void
   children: ReactNode
 }) {
+  const scrimStyles = useScrimStyles()
+  const styles = useStyles()
   useEffect(() => {
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
@@ -67,12 +69,12 @@ export function Overlay({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles(() => ({
   open: { pointerEvents: 'box-none' },
   closing: { pointerEvents: 'none' },
-})
+}))
 
-const scrimStyles = StyleSheet.create({
-  dialog: { ...StyleSheet.absoluteFill, backgroundColor: color.scrim },
-  menu: { ...StyleSheet.absoluteFill, backgroundColor: color.menuScrim },
-})
+const useScrimStyles = createStyles((colors) => ({
+  dialog: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
+  menu: { ...StyleSheet.absoluteFill, backgroundColor: colors.menuScrim },
+}))

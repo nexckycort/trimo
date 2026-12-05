@@ -7,7 +7,7 @@ import {
   MIN_TARGET_MEGABYTES,
 } from '@trimo/core'
 import { useEffect, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { type ExportCapabilities, TrimoEngine } from 'trimo-engine'
 import { Label } from '@/components/ui/label'
@@ -17,9 +17,10 @@ import {
   ToggleGroupItem,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import type { PickedVideo } from '@/lib/media-import'
+import { createStyles } from '@/theme/use-theme'
 import { PrimaryButton } from '../export/sheet-button'
 import { formatBytes, totalBytes } from './compress-bytes'
 
@@ -30,6 +31,7 @@ export function CompressOptions({
   videos: readonly PickedVideo[]
   onStart: (target: CompressTarget) => void
 }) {
+  const styles = useStyles()
   const capabilities = useCapabilities(videos)
   const largestMegabytes = Math.max(
     MIN_TARGET_MEGABYTES + 1,
@@ -145,7 +147,7 @@ const formatMegabytes = (value: number) => {
   return `${Math.round(value)} MB`
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   body: {
     paddingHorizontal: Spacing.xl,
     paddingBottom: Spacing.xl,
@@ -154,7 +156,7 @@ const styles = StyleSheet.create({
   option: { gap: Spacing.sm },
   sliderRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   slider: { flex: 1 },
-  meta: { color: Colors.textSecondary, fontSize: 13 },
-  estimate: { color: Colors.text, fontSize: 16, fontWeight: '600' },
+  meta: { color: colors.mutedForeground, fontSize: 13 },
+  estimate: { color: colors.foreground, fontSize: 16, fontWeight: '600' },
   actions: { flexDirection: 'row', gap: Spacing.md, marginTop: Spacing.sm },
-})
+}))

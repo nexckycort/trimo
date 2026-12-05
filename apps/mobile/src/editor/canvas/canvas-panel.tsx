@@ -21,8 +21,9 @@ import {
   TabsTrigger,
   TabsTriggerText,
 } from '@/components/ui/tabs'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { FilterOption } from '../filters/filter-option'
 import { useTool, useToolState } from '../tools/tool-context'
 
@@ -48,6 +49,8 @@ export function CanvasPanel() {
 }
 
 function RatioPicker() {
+  const colors = useColors()
+  const styles = useStyles()
   const selected = useToolState((state) => canvasRatioOf(state.project))
   const { edit } = useTool()
   const choose = (ratio: CanvasRatio) => {
@@ -72,7 +75,7 @@ function RatioPicker() {
             <SymbolView
               name={{ ios: 'photo', android: 'image', web: 'image' }}
               size={18}
-              tintColor={Colors.textSecondary}
+              tintColor={colors.mutedForeground}
             />
           ) : (
             <View style={[styles.shape, shapes[ratio]]} />
@@ -84,6 +87,8 @@ function RatioPicker() {
 }
 
 function BackgroundPicker() {
+  const colors = useColors()
+  const styles = useStyles()
   const background = useToolState((state) => state.project.background)
   const { edit } = useTool()
   const blurAmount = background.kind === 'blur' ? background.amount : 0.5
@@ -126,7 +131,7 @@ function BackgroundPicker() {
                   web: 'blur_on',
                 }}
                 size={18}
-                tintColor={Colors.textSecondary}
+                tintColor={colors.mutedForeground}
               />
             </FilterOption>
           ) : (
@@ -164,8 +169,8 @@ const BACKGROUND_OPTIONS = [
   { name: 'black', color: '#000000' },
   { name: 'white', color: '#ffffff' },
   { name: 'gray', color: '#808080' },
-  { name: 'blue', color: Colors.primary.toLowerCase() },
-  { name: 'pink', color: Colors.keyframe.toLowerCase() },
+  { name: 'blue', color: '#5b8cff' },
+  { name: 'pink', color: '#ff3b5c' },
 ] as const
 
 const fill = (backgroundColor: string) => ({
@@ -177,8 +182,8 @@ const fills = StyleSheet.create({
   black: fill('#000000'),
   white: fill('#ffffff'),
   gray: fill('#808080'),
-  blue: fill(Colors.primary),
-  pink: fill(Colors.keyframe),
+  blue: fill('#5b8cff'),
+  pink: fill('#ff3b5c'),
 })
 
 const ratioKey = (ratio: CanvasRatio) => ratio
@@ -198,12 +203,12 @@ const shapes = StyleSheet.create({
   '3:4': shape(3, 4),
 })
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   options: { paddingHorizontal: Spacing.sm, paddingVertical: Spacing.sm },
   brand: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
   shape: {
     borderWidth: 2,
-    borderColor: Colors.text,
+    borderColor: colors.foreground,
     borderRadius: 3,
   },
   row: {
@@ -213,4 +218,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.md,
   },
-})
+}))

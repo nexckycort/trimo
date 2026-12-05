@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { Slider, SliderValue } from '@/components/ui/slider'
 import { formatPercent } from '@/components/ui/slider-math'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
+import { createStyles } from '@/theme/use-theme'
 
 const formatSigned = (value: number) => {
   'worklet'
@@ -31,6 +32,7 @@ export function LookSlider({
   disabled?: boolean
   onCommit: (value: number) => void
 }) {
+  const styles = useStyles()
   const live = useSharedValue(value)
 
   useEffect(() => {
@@ -56,12 +58,12 @@ export function LookSlider({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
     minHeight: 44,
   },
-  label: { width: 96, color: Colors.text, fontSize: 14 },
-})
+  label: { width: 96, color: colors.foreground, fontSize: 14 },
+}))

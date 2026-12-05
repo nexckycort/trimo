@@ -2,17 +2,18 @@ import { Tabs } from 'expo-router'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
 import { SymbolView } from 'expo-symbols'
 import type { ColorValue } from 'react-native'
-import { Colors } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { TabBar } from '@/shell/tab-bar'
+import { useColors } from '@/theme/use-theme'
 
 export default function TabsLayout() {
+  const colors = useColors()
   return (
     <Tabs
       tabBar={renderTabBar}
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: Colors.background },
+        sceneStyle: { backgroundColor: colors.background },
       }}
     >
       <Tabs.Screen

@@ -2,7 +2,7 @@ import { type Canvas, toEngineTimeline, type Project } from '@trimo/core'
 import { type ReactNode, type RefObject, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { PreviewView, type PreviewViewRef } from 'trimo-engine'
-import { Colors, Spacing } from '@/constants/theme'
+import { media, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useTimelineRevision } from './preview-sync'
 import { markTimelineApplied } from './preview-sync-store'
@@ -81,15 +81,15 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.background,
+    backgroundColor: media.stage,
   },
-  frame: { backgroundColor: '#000' },
+  frame: { backgroundColor: media.frame },
   error: {
     alignItems: 'center',
     justifyContent: 'center',
     padding: Spacing.lg,
   },
-  errorText: { color: Colors.textSecondary, textAlign: 'center' },
+  errorText: { color: media.mutedForeground, textAlign: 'center' },
   problem: {
     position: 'absolute',
     top: Spacing.sm,
@@ -98,8 +98,8 @@ const styles = StyleSheet.create({
     padding: Spacing.sm,
     borderRadius: 8,
     overflow: 'hidden',
-    color: Colors.text,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    color: media.foreground,
+    backgroundColor: media.scrim,
     fontSize: 13,
     textAlign: 'center',
     pointerEvents: 'none',

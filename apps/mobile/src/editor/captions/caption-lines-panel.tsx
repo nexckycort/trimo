@@ -4,15 +4,17 @@ import {
   styleText,
   type TextOverlay,
 } from '@trimo/core'
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Pressable, Text, View } from 'react-native'
 import { Input } from '@/components/ui/input'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { useTool, useToolState } from '../tools/tool-context'
 
 export const CAPTION_LINES_TOOL = 'text.captionLines'
 
 export function CaptionLinesPanel() {
+  const styles = useStyles()
   const { edit, seek } = useTool()
   const captions = useToolState((state) => captionsInOrder(state.project))
   const commit = (id: string, text: string) =>
@@ -44,6 +46,7 @@ function CaptionLine({
   onSeek: (timeUs: number) => void
   onCommit: (id: string, text: string) => void
 }) {
+  const styles = useStyles()
   const time = formatTimecode(caption.startUs)
   return (
     <View style={styles.line}>
@@ -75,7 +78,7 @@ function CaptionLine({
 
 const captionKey = (caption: TextOverlay) => caption.id
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   list: {
     gap: Spacing.xs,
     paddingHorizontal: Spacing.lg,
@@ -84,10 +87,10 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   time: { minWidth: 56, minHeight: 44, justifyContent: 'center' },
   timeText: {
-    color: Colors.textSecondary,
+    color: colors.mutedForeground,
     fontSize: 13,
     fontVariant: ['tabular-nums'],
   },
   input: { flex: 1 },
-  empty: { color: Colors.textSecondary, fontSize: 13 },
-})
+  empty: { color: colors.mutedForeground, fontSize: 13 },
+}))

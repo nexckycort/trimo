@@ -1,14 +1,18 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
-import { Pressable, StyleSheet, Text, type ViewStyle } from 'react-native'
-import { Colors, Spacing } from '@/constants/theme'
+import { Pressable, Text, type ViewStyle } from 'react-native'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 
 export function NewProjectButton({ onPress }: { onPress: () => void }) {
+  const styles = useStyles()
+  const colors = useColors()
   return (
     <HomeAction
       symbol={{ ios: 'plus', android: 'add', web: 'add' }}
       label={strings.projects.newProject}
-      color={Colors.onPrimary}
+      color={colors.primaryForeground}
+      ripple={colors.rippleOnPrimary}
       style={styles.primary}
       onPress={onPress}
     />
@@ -16,11 +20,14 @@ export function NewProjectButton({ onPress }: { onPress: () => void }) {
 }
 
 export function RecordVideoButton({ onPress }: { onPress: () => void }) {
+  const styles = useStyles()
+  const colors = useColors()
   return (
     <HomeAction
       symbol={{ ios: 'video.fill', android: 'videocam', web: 'videocam' }}
       label={strings.recorder.record}
-      color={Colors.text}
+      color={colors.foreground}
+      ripple={colors.ripple}
       style={styles.secondary}
       onPress={onPress}
     />
@@ -31,20 +38,23 @@ function HomeAction({
   symbol,
   label,
   color,
+  ripple,
   style,
   onPress,
 }: {
   symbol: SymbolViewProps['name']
   label: string
   color: string
+  ripple: string
   style: ViewStyle
   onPress: () => void
 }) {
+  const styles = useStyles()
   return (
     <Pressable
       accessibilityRole='button'
       onPress={onPress}
-      android_ripple={RIPPLE}
+      android_ripple={{ color: ripple }}
       style={({ pressed }) => [
         styles.button,
         style,
@@ -57,9 +67,7 @@ function HomeAction({
   )
 }
 
-const RIPPLE = { color: 'rgba(255, 255, 255, 0.25)' }
-
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   button: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -69,10 +77,10 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.lg,
     borderRadius: 28,
     overflow: 'hidden',
-    boxShadow: '0 6px 16px rgba(0, 0, 0, 0.4)',
+    boxShadow: `0 6px 16px ${colors.thumbShadow}`,
   },
-  primary: { backgroundColor: Colors.primary },
-  secondary: { backgroundColor: Colors.surfaceRaised },
+  primary: { backgroundColor: colors.primary },
+  secondary: { backgroundColor: colors.muted },
   pressed: { opacity: 0.85 },
   label: { fontSize: 17, fontWeight: '700' },
-})
+}))

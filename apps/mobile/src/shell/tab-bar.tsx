@@ -13,7 +13,8 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
+import { createStyles, useColors } from '@/theme/use-theme'
 
 const BAR_HEIGHT = 64
 const INDICATOR_WIDTH = 28
@@ -27,6 +28,8 @@ export function TabBar({
   navigateToTab,
   insets,
 }: BottomTabBarProps) {
+  const colors = useColors()
+  const styles = useStyles()
   const keyboardVisible = useKeyboardVisible()
   const tabWidth = useSharedValue(0)
   const position = useSharedValue(state.index)
@@ -61,7 +64,7 @@ export function TabBar({
       {state.routes.map((route, index) => {
         const options = descriptors[route.key]?.options
         const focused = index === state.index
-        const tint = focused ? Colors.primary : Colors.text
+        const tint = focused ? colors.primary : colors.foreground
         const label = options?.title ?? route.name
         return (
           <Pressable
@@ -69,7 +72,11 @@ export function TabBar({
             accessibilityRole='tab'
             accessibilityLabel={label}
             accessibilityState={{ selected: focused }}
-            android_ripple={RIPPLE}
+            android_ripple={{
+              color: colors.border,
+              borderless: true,
+              radius: 40,
+            }}
             onPress={() => {
               const event = emitter.emit({
                 type: 'tabPress',
@@ -104,9 +111,7 @@ function useKeyboardVisible() {
   return visible
 }
 
-const RIPPLE = { color: Colors.border, borderless: true, radius: 40 }
-
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   bar: {
     position: 'absolute',
     left: Spacing.lg,
@@ -116,9 +121,9 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
-    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+    boxShadow: `0 8px 24px ${colors.shadow}`,
   },
   indicator: {
     position: 'absolute',
@@ -128,7 +133,7 @@ const styles = StyleSheet.create({
     height: 3,
     borderBottomLeftRadius: 2,
     borderBottomRightRadius: 2,
-    backgroundColor: Colors.primary,
+    backgroundColor: colors.primary,
   },
   tab: {
     flex: 1,
@@ -137,4 +142,4 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   label: { fontSize: 12, fontWeight: '600' },
-})
+}))

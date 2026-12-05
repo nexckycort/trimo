@@ -1,12 +1,14 @@
 import { useRouter } from 'expo-router'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { Button, ButtonIcon } from '@/components/ui/button'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { useEditor } from './editor-store'
 import { useTool } from './tools/tool-context'
 
 export function EditorHeader({ durationUs }: { durationUs: number }) {
+  const styles = useStyles()
   const { back, push } = useRouter()
   const { playing, pause } = useTool()
   const name = useEditor((state) => state.history.present.name)
@@ -50,7 +52,7 @@ const EXPORT = {
   web: 'ios_share',
 } as const
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -60,8 +62,8 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     textAlign: 'center',
-    color: Colors.text,
+    color: colors.foreground,
     fontSize: 15,
     fontWeight: '600',
   },
-})
+}))

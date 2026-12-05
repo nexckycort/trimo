@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
 import { ColorPicker } from '@/components/ui/color-picker'
 import {
@@ -10,8 +10,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { hasBrandColor, MAX_BRAND_COLORS } from './brand-kit'
 import { rememberCustomColor, saveBrandColor, useBrandKit } from './brand-store'
 
@@ -51,6 +52,7 @@ function CustomColorForm({
   onCancel: () => void
   onApply: (hex: string) => void
 }) {
+  const styles = useStyles()
   const [draft, setDraft] = useState(initial)
   const [save, setSave] = useState(false)
   const saved = useBrandKit((kit) => hasBrandColor(kit.colors, draft))
@@ -93,12 +95,12 @@ function CustomColorForm({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((theme) => ({
   save: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.md,
   },
-  saveLabel: { flex: 1, color: Colors.text, fontSize: 15 },
-})
+  saveLabel: { flex: 1, color: theme.foreground, fontSize: 15 },
+}))

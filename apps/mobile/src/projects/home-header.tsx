@@ -1,13 +1,16 @@
 import { useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { useCompressQueue } from '@/compress/use-compress'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { pickVideos } from '@/lib/media-import'
 import { ImportProjectButton } from '@/project-io/import-project-button'
+import { createStyles, useColors } from '@/theme/use-theme'
 
 export function HomeHeader({ onRecord }: { onRecord: () => void }) {
+  const colors = useColors()
+  const styles = useStyles()
   const { push } = useRouter()
 
   const compress = async () => {
@@ -26,7 +29,11 @@ export function HomeHeader({ onRecord }: { onRecord: () => void }) {
         <Pressable
           accessibilityRole='button'
           accessibilityLabel={strings.recorder.record}
-          android_ripple={RIPPLE}
+          android_ripple={{
+            color: colors.border,
+            borderless: true,
+            radius: 22,
+          }}
           hitSlop={Spacing.sm}
           style={styles.button}
           onPress={onRecord}
@@ -34,13 +41,17 @@ export function HomeHeader({ onRecord }: { onRecord: () => void }) {
           <SymbolView
             name={{ ios: 'video', android: 'videocam', web: 'videocam' }}
             size={24}
-            tintColor={Colors.textSecondary}
+            tintColor={colors.mutedForeground}
           />
         </Pressable>
         <Pressable
           accessibilityRole='button'
           accessibilityLabel={strings.compress.open}
-          android_ripple={RIPPLE}
+          android_ripple={{
+            color: colors.border,
+            borderless: true,
+            radius: 22,
+          }}
           hitSlop={Spacing.sm}
           style={styles.button}
           onPress={() => void compress()}
@@ -52,7 +63,7 @@ export function HomeHeader({ onRecord }: { onRecord: () => void }) {
               web: 'compress',
             }}
             size={24}
-            tintColor={Colors.textSecondary}
+            tintColor={colors.mutedForeground}
           />
         </Pressable>
         <ImportProjectButton />
@@ -61,9 +72,7 @@ export function HomeHeader({ onRecord }: { onRecord: () => void }) {
   )
 }
 
-const RIPPLE = { color: Colors.border, borderless: true, radius: 22 }
-
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -71,7 +80,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.lg,
     paddingBottom: Spacing.sm,
   },
-  heading: { color: Colors.text, fontSize: 36, fontWeight: '800' },
+  heading: { color: colors.foreground, fontSize: 36, fontWeight: '800' },
   actions: { flexDirection: 'row', gap: Spacing.xs },
   button: {
     width: 40,
@@ -79,4 +88,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-})
+}))

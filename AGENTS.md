@@ -43,6 +43,8 @@ Trimo is a free, open-source video editor for iOS and Android. The one product r
 
 A mobile view isn't done until it has been reviewed against [`vercel-composition-patterns`](.agents/skills/vercel-composition-patterns/SKILL.md) and [`vercel-react-native-skills`](.agents/skills/vercel-react-native-skills/SKILL.md), and every violation found has been fixed. In the final report, say what the review found and what was fixed.
 
+Colors come only from `apps/mobile/src/constants/theme.ts`: read them with `useColors()` or `createStyles((colors) => …)`, never as literals ([ADR 6](docs/adr/0006-themes.md)).
+
 Icons are native symbols from `expo-symbols` (`SymbolView`): SF Symbols on iOS, Material Symbols on Android.
 
 Editor tools and their panels go through the tool registry and use the UI kit in `apps/mobile/src/components/ui/`: follow [`docs/editor-tools.md`](docs/editor-tools.md).

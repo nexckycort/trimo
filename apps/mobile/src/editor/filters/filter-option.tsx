@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { Colors, Spacing } from '@/constants/theme'
+import { Pressable, Text, View } from 'react-native'
+import { Spacing } from '@/constants/theme'
+import { createStyles } from '@/theme/use-theme'
 
 export function FilterOption({
   label,
@@ -14,6 +15,7 @@ export function FilterOption({
   onPress: () => void
   children: React.ReactNode
 }) {
+  const styles = useStyles()
   return (
     <Pressable
       accessibilityRole='button'
@@ -36,7 +38,7 @@ export function FilterOption({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   option: { alignItems: 'center', gap: Spacing.xs, width: 64 },
   swatch: {
     width: 36,
@@ -48,9 +50,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.surfaceRaised,
+    backgroundColor: colors.muted,
   },
-  selected: { borderColor: Colors.primary },
-  label: { color: Colors.textSecondary, fontSize: 11 },
-  selectedLabel: { color: Colors.text },
-})
+  selected: { borderColor: colors.primary },
+  label: { color: colors.mutedForeground, fontSize: 11 },
+  selectedLabel: { color: colors.foreground },
+}))

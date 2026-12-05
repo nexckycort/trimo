@@ -1,11 +1,13 @@
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, ButtonIcon } from '@/components/ui/button'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { useRecorder, useRecorderActions } from './recorder-context'
 
 export function RecorderControls() {
+  const styles = useStyles()
   const insets = useSafeAreaInsets()
   const status = useRecorder((state) => state.status)
   return (
@@ -87,13 +89,15 @@ function PauseButton() {
 }
 
 function RecordButton() {
+  const styles = useStyles()
+  const colors = useColors()
   const actions = useRecorderActions()
   const status = useRecorder((state) => state.status)
   const ready = useRecorder((state) => state.ready)
   if (status === 'saving')
     return (
       <View style={styles.ring}>
-        <ActivityIndicator color={Colors.text} />
+        <ActivityIndicator color={colors.foreground} />
       </View>
     )
   const recording = status === 'recording' || status === 'paused'
@@ -120,7 +124,7 @@ const RECORD_LABELS = {
 
 const RING = 76
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   bar: {
     position: 'absolute',
     left: 0,
@@ -137,7 +141,7 @@ const styles = StyleSheet.create({
     height: RING,
     borderRadius: RING / 2,
     borderWidth: 4,
-    borderColor: Colors.text,
+    borderColor: colors.foreground,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -146,12 +150,12 @@ const styles = StyleSheet.create({
     width: RING - 16,
     height: RING - 16,
     borderRadius: (RING - 16) / 2,
-    backgroundColor: Colors.destructive,
+    backgroundColor: colors.destructive,
   },
   stop: {
     width: 28,
     height: 28,
     borderRadius: 6,
-    backgroundColor: Colors.destructive,
+    backgroundColor: colors.destructive,
   },
-})
+}))

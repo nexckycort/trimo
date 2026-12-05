@@ -1,14 +1,16 @@
 import { styleText } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
-import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Text, View } from 'react-native'
 import { brandFontsFirst } from '@/brand/brand-kit'
 import { useBrandKit } from '@/brand/brand-store'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
+import { createStyles } from '@/theme/use-theme'
 import { FilterOption } from '../filters/filter-option'
 import { useSelectedText, useTool } from '../tools/tool-context'
 import { fontFace, TEXT_FONTS } from './fonts'
 
 export function FontPanel() {
+  const styles = useStyles()
   const text = useSelectedText()
   const { edit } = useTool()
   const favorites = useBrandKit((kit) => kit.fonts)
@@ -47,8 +49,8 @@ export function FontPanel() {
 
 const fontKey = (font: (typeof TEXT_FONTS)[number]) => font.id
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   panel: { paddingBottom: Spacing.md },
   options: { gap: Spacing.xs, paddingHorizontal: Spacing.lg },
-  sample: { color: Colors.text, fontSize: 17 },
-})
+  sample: { color: colors.foreground, fontSize: 17 },
+}))

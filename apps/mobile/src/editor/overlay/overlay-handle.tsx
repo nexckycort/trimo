@@ -9,6 +9,7 @@ import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, View } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
+import { media } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import { useReleasedId } from '../preview-sync'
@@ -109,7 +110,7 @@ function OverlayChrome({ overlayId }: { overlayId: string }) {
           <SymbolView
             name={{ ios: 'xmark', android: 'close', web: 'close' }}
             size={14}
-            tintColor='#000000'
+            tintColor={media.inverse}
           />
         </Pressable>
       </TransformBoxCorner>

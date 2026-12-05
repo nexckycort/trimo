@@ -1,8 +1,8 @@
 import type { Asset } from '@trimo/core'
 import { useKeepAwake } from 'expo-keep-awake'
 import { router } from 'expo-router'
-import { StatusBar, StyleSheet, View } from 'react-native'
-import { Colors } from '@/constants/theme'
+import { StatusBar, View } from 'react-native'
+import { createStyles } from '@/theme/use-theme'
 import { CameraFrame } from './camera-frame'
 import { PermissionGate } from './permission-gate'
 import { finishRecording } from './record-video'
@@ -14,6 +14,7 @@ import { ScriptSheet } from './script-sheet'
 import { Teleprompter } from './teleprompter'
 
 export function RecordScreen() {
+  const styles = useStyles()
   useKeepAwake()
   return (
     <RecorderProvider onRecorded={onRecorded}>
@@ -37,6 +38,6 @@ const onRecorded = (asset: Asset) => {
   router.back()
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.background },
-})
+const useStyles = createStyles((colors) => ({
+  screen: { flex: 1, backgroundColor: colors.background },
+}))

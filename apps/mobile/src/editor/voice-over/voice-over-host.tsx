@@ -12,7 +12,6 @@ import {
   ActivityIndicator,
   BackHandler,
   Linking,
-  StyleSheet,
   Text,
   View,
 } from 'react-native'
@@ -25,9 +24,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
-import { color, font, radius } from '@/components/ui/tokens'
-import { Colors, Spacing } from '@/constants/theme'
+import { font, radius } from '@/components/ui/tokens'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { useTool } from '../tools/tool-context'
 import { importRecording } from './import-recording'
 import { closeVoiceOver, useVoiceOver } from './voice-over-store'
@@ -56,6 +56,7 @@ export function VoiceOverHost() {
 }
 
 function VoiceOverBar() {
+  const styles = useStyles()
   const tool = useTool()
   const recorder = useAudioRecorder(RECORDING_OPTIONS)
   const insets = useSafeAreaInsets()
@@ -217,6 +218,8 @@ function PhaseContent({
   onRecord: () => void
   onStop: () => void
 }) {
+  const styles = useStyles()
+  const colors = useColors()
   if (phase === 'denied')
     return (
       <View style={styles.message}>
@@ -251,10 +254,11 @@ function PhaseContent({
         </Button>
       </View>
     )
-  return <ActivityIndicator color={Colors.text} />
+  return <ActivityIndicator color={colors.foreground} />
 }
 
 function LevelMeter({ recorder }: { recorder: AudioRecorder }) {
+  const styles = useStyles()
   const level = useSharedValue(0)
 
   useEffect(() => {
@@ -283,7 +287,7 @@ const CLOSE = { ios: 'xmark', android: 'close', web: 'close' } as const
 const MIC = { ios: 'mic.fill', android: 'mic', web: 'mic' } as const
 const STOP = { ios: 'stop.fill', android: 'stop', web: 'stop' } as const
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   bar: {
     position: 'absolute',
     left: 0,
@@ -293,7 +297,7 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     paddingTop: Spacing.md,
     paddingHorizontal: Spacing.lg,
-    backgroundColor: color.surface,
+    backgroundColor: colors.card,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
   },
@@ -303,14 +307,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: 44,
   },
-  title: { ...font.title, color: color.foreground },
+  title: { ...font.title, color: colors.foreground },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   message: { alignItems: 'center', gap: Spacing.md },
-  body: { ...font.body, color: color.mutedForeground, textAlign: 'center' },
+  body: { ...font.body, color: colors.mutedForeground, textAlign: 'center' },
   count: {
     fontSize: 56,
     fontWeight: '700',
-    color: color.foreground,
+    color: colors.foreground,
     fontVariant: ['tabular-nums'],
   },
   recording: { alignSelf: 'stretch', alignItems: 'center', gap: Spacing.lg },
@@ -318,12 +322,12 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     height: 8,
     borderRadius: radius.full,
-    backgroundColor: color.border,
+    backgroundColor: colors.border,
     overflow: 'hidden',
   },
   meterFill: {
     height: 8,
-    backgroundColor: color.destructive,
+    backgroundColor: colors.destructive,
     transformOrigin: 'left',
   },
   footer: {
@@ -331,5 +335,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  footerLabel: { ...font.body, color: color.foreground },
-})
+  footerLabel: { ...font.body, color: colors.foreground },
+}))

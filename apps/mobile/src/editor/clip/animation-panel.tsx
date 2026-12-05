@@ -24,8 +24,9 @@ import {
   TabsTrigger,
   TabsTriggerText,
 } from '@/components/ui/tabs'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { useColors } from '@/theme/use-theme'
 import { useEditor } from '../editor-store'
 import { FilterOption } from '../filters/filter-option'
 import { useSelectedClip, useTool } from '../tools/tool-context'
@@ -62,6 +63,7 @@ function AnimationControls({
   clip: Clip
   phase: ClipAnimationPhase
 }) {
+  const colors = useColors()
   const { edit } = useTool()
   const preview = usePreviewAnimation()
   const animation = (phase === 'in' ? clip.animIn : clip.animOut) ?? null
@@ -103,7 +105,7 @@ function AnimationControls({
             <SymbolView
               name={OPTION_SYMBOLS[item]}
               size={18}
-              tintColor={Colors.text}
+              tintColor={colors.foreground}
             />
           </FilterOption>
         )}

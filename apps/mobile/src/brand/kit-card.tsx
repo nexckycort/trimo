@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { memo, useState } from 'react'
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Image, Pressable, Text, View } from 'react-native'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,8 +12,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { type BrandKit, mediaIn, resourceCount } from './brand-kit'
 import { BRAND_GRADIENT } from './brand-sections'
 import { brandMediaUri } from './brand-store'
@@ -35,6 +36,8 @@ export const KitCard = memo(function KitCard({
   onDuplicate: (kit: BrandKit) => void
   onDelete: (kit: BrandKit) => void
 }) {
+  const styles = useStyles()
+  const theme = useColors()
   const [menuOpen, setMenuOpen] = useState(false)
   const logo = mediaIn(kit, 'logos').at(0)
   return (
@@ -71,7 +74,9 @@ export const KitCard = memo(function KitCard({
                 <SymbolView
                   name={KIT_ICON}
                   size={22}
-                  tintColor={active ? Colors.onPrimary : Colors.textSecondary}
+                  tintColor={
+                    active ? theme.primaryForeground : theme.mutedForeground
+                  }
                 />
               )}
             </View>
@@ -79,7 +84,11 @@ export const KitCard = memo(function KitCard({
               accessibilityLabel={strings.brand.kitOptions(kit.name)}
               hitSlop={Spacing.sm}
             >
-              <SymbolView name={MORE_ICON} size={18} tintColor={Colors.text} />
+              <SymbolView
+                name={MORE_ICON}
+                size={18}
+                tintColor={theme.foreground}
+              />
             </DropdownMenuTrigger>
           </View>
           <Text numberOfLines={2} style={styles.name}>
@@ -120,6 +129,8 @@ export const KitCard = memo(function KitCard({
 })
 
 export function NewKitCard({ onPress }: { onPress: () => void }) {
+  const theme = useColors()
+  const styles = useStyles()
   return (
     <Pressable
       accessibilityRole='button'
@@ -127,7 +138,7 @@ export function NewKitCard({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       style={({ pressed }) => [styles.newKit, pressed ? styles.pressed : null]}
     >
-      <SymbolView name={ADD_ICON} size={26} tintColor={Colors.text} />
+      <SymbolView name={ADD_ICON} size={26} tintColor={theme.foreground} />
       <Text style={styles.newKitText}>{strings.brand.newKit}</Text>
     </Pressable>
   )
@@ -154,12 +165,12 @@ const DELETE_ICON = { ios: 'trash', android: 'delete', web: 'delete' } as const
 
 const CARD_HEIGHT = 118
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((theme) => ({
   frame: {
     padding: 1.5,
     borderRadius: 20,
     borderCurve: 'continuous',
-    backgroundColor: Colors.border,
+    backgroundColor: theme.border,
   },
   frameActive: { padding: 2, backgroundImage: BRAND_GRADIENT },
   card: {
@@ -169,7 +180,7 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     borderRadius: 18,
     borderCurve: 'continuous',
-    backgroundColor: Colors.surface,
+    backgroundColor: theme.card,
   },
   pressed: { opacity: 0.7 },
   top: {
@@ -185,12 +196,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: Colors.surfaceRaised,
+    backgroundColor: theme.muted,
   },
-  iconActive: { backgroundColor: Colors.primary },
+  iconActive: { backgroundColor: theme.primary },
   logo: { width: '100%', height: '100%' },
-  name: { color: Colors.text, fontSize: 15, fontWeight: '600' },
-  meta: { color: Colors.textSecondary, fontSize: 13 },
+  name: { color: theme.foreground, fontSize: 15, fontWeight: '600' },
+  meta: { color: theme.mutedForeground, fontSize: 13 },
   newKit: {
     width: 112,
     height: CARD_HEIGHT + 3,
@@ -200,8 +211,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderCurve: 'continuous',
     borderWidth: 1.5,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
+    borderColor: theme.border,
+    backgroundColor: theme.card,
   },
-  newKitText: { color: Colors.text, fontSize: 14, fontWeight: '500' },
-})
+  newKitText: { color: theme.foreground, fontSize: 14, fontWeight: '500' },
+}))

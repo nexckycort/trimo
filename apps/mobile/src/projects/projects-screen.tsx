@@ -3,15 +3,9 @@ import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
-import {
-  FlatList,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native'
+import { FlatList, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { locale, strings } from '@/i18n/strings'
 import { pickMedia } from '@/lib/media-import'
 import {
@@ -25,6 +19,7 @@ import { ShareProjectDialogs } from '@/project-io/share-project-dialogs'
 import { useShareProject } from '@/project-io/use-share-project'
 import { recordVideo } from '@/recorder/record-video'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
+import { createStyles } from '@/theme/use-theme'
 import { DeleteDialog } from './delete-dialog'
 import { EmptyState } from './empty-state'
 import { HomeHeader } from './home-header'
@@ -50,6 +45,7 @@ const collator = new Intl.Collator(locale, {
 })
 
 export function ProjectsScreen() {
+  const styles = useStyles()
   const { push } = useRouter()
   const insets = useSafeAreaInsets()
   const cardWidth = (useWindowDimensions().width - Spacing.lg * 2 - GAP) / 2
@@ -209,17 +205,17 @@ const projectKey = (project: ProjectRow) => project.id
 
 const EDGES = ['top', 'left', 'right'] as const
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.background },
+const useStyles = createStyles((colors) => ({
+  screen: { flex: 1, backgroundColor: colors.background },
   emptyHeader: { paddingHorizontal: Spacing.lg },
   empty: { flex: 1 },
   list: { paddingHorizontal: Spacing.lg, gap: GAP },
   row: { gap: GAP },
   footer: { paddingTop: Spacing.xl },
   noResults: {
-    color: Colors.textSecondary,
+    color: colors.mutedForeground,
     fontSize: 15,
     textAlign: 'center',
     paddingVertical: Spacing.xl,
   },
-})
+}))

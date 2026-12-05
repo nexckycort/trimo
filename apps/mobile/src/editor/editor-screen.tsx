@@ -1,10 +1,10 @@
 import { projectDurationUs } from '@trimo/core'
 import { type RefObject, useEffect, useRef } from 'react'
-import { AppState, StyleSheet, View } from 'react-native'
+import { AppState, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { PreviewViewRef } from 'trimo-engine'
-import { Colors } from '@/constants/theme'
 import { flushSave } from '@/lib/save-queue'
+import { createStyles } from '@/theme/use-theme'
 import { EditorHeader } from './editor-header'
 import { useEditor, useProject } from './editor-store'
 import { EditorTimeline } from './editor-timeline'
@@ -29,6 +29,7 @@ import { Transport } from './transport'
 import { type Playback, usePlayback } from './use-playback'
 
 export function EditorScreen() {
+  const styles = useStyles()
   const durationUs = useEditor((state) =>
     projectDurationUs(state.history.present)
   )
@@ -126,6 +127,6 @@ function EditorStage({
 
 const EDGES = ['top', 'left', 'right'] as const
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.background },
-})
+const useStyles = createStyles((colors) => ({
+  screen: { flex: 1, backgroundColor: colors.background },
+}))

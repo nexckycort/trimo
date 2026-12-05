@@ -1,7 +1,7 @@
 import { setTextPlacementAt, styleText, type TextStyle } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
 import type { SymbolViewProps } from 'expo-symbols'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { SwatchRow } from '@/brand/swatch-row'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import {
@@ -10,8 +10,9 @@ import {
   ToggleGroupItemIcon,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { useSelectedText, useTool } from '../tools/tool-context'
 import { swatches, TEXT_COLORS } from './text-colors'
 
@@ -63,6 +64,7 @@ export const useRestyleText = () => {
 }
 
 export function TextStylePanel() {
+  const styles = useStyles()
   const text = useSelectedText()
   const restyle = useRestyleText()
   if (!text) return null
@@ -190,6 +192,7 @@ function StyleToggle({
   checked: boolean
   onCheckedChange: (checked: boolean) => void
 }) {
+  const styles = useStyles()
   return (
     <Button
       variant={checked ? 'secondary' : 'ghost'}
@@ -220,7 +223,7 @@ const STROKE = {
 } as const
 const SHADOW = { ios: 'shadow', android: 'shadow', web: 'shadow' } as const
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   panel: {
     gap: Spacing.sm,
     paddingHorizontal: Spacing.lg,
@@ -233,14 +236,14 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   toggles: { flexDirection: 'row', gap: Spacing.xs, flexWrap: 'wrap' },
-  toggleOn: { borderWidth: 1, borderColor: Colors.primary },
-  toggleOff: { borderWidth: 1, borderColor: Colors.border },
+  toggleOn: { borderWidth: 1, borderColor: colors.primary },
+  toggleOff: { borderWidth: 1, borderColor: colors.border },
   swatch: {
     width: 30,
     height: 30,
     borderRadius: 15,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: colors.border,
   },
-  chosen: { borderWidth: 3, borderColor: Colors.primary },
-})
+  chosen: { borderWidth: 3, borderColor: colors.primary },
+}))

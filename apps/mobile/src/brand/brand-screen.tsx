@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useShallow } from 'zustand/react/shallow'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { AddColorDialog } from './add-color-dialog'
 import { AddResourceSheet } from './add-resource-sheet'
 import { type MediaCategory, mediaIn } from './brand-kit'
@@ -24,6 +25,8 @@ import {
 } from './section-card'
 
 export function BrandScreen() {
+  const theme = useColors()
+  const styles = useStyles()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -66,7 +69,11 @@ export function BrandScreen() {
           onPress={() => setSheetOpen(true)}
           style={({ pressed }) => [styles.add, pressed ? styles.pressed : null]}
         >
-          <SymbolView name={ADD_ICON} size={20} tintColor={Colors.onPrimary} />
+          <SymbolView
+            name={ADD_ICON}
+            size={20}
+            tintColor={theme.primaryForeground}
+          />
           <Text style={styles.addText}>{strings.brand.addResource}</Text>
         </Pressable>
       </ScrollView>
@@ -128,6 +135,7 @@ function MediaCard({ category }: { category: MediaCategory }) {
 }
 
 function LogosCard() {
+  const styles = useStyles()
   const logos = useBrandKit(useShallow((kit) => mediaIn(kit, 'logos')))
   return (
     <SectionCard section='logos' count={logos.length} style={styles.wide}>
@@ -143,11 +151,11 @@ function LogosCard() {
 
 const ADD_ICON = { ios: 'plus', android: 'add', web: 'add' } as const
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.background },
+const useStyles = createStyles((theme) => ({
+  screen: { flex: 1, backgroundColor: theme.background },
   content: { gap: Spacing.lg },
   title: {
-    color: Colors.text,
+    color: theme.foreground,
     fontSize: 32,
     fontWeight: '800',
     paddingHorizontal: Spacing.lg,
@@ -173,8 +181,8 @@ const styles = StyleSheet.create({
     minHeight: 56,
     marginHorizontal: Spacing.lg,
     borderRadius: 28,
-    backgroundColor: Colors.primary,
+    backgroundColor: theme.primary,
   },
-  addText: { color: Colors.onPrimary, fontSize: 17, fontWeight: '600' },
+  addText: { color: theme.primaryForeground, fontSize: 17, fontWeight: '600' },
   pressed: { opacity: 0.8 },
-})
+}))

@@ -18,6 +18,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import { media } from '@/constants/theme'
 import { clamp } from './timeline/geometry'
 import { draggedCenter, usePreviewFrame } from './use-preview-frame'
 
@@ -287,7 +288,7 @@ export function TransformBoxOutline() {
             web: 'open_in_full',
           }}
           size={13}
-          tintColor='#000000'
+          tintColor={media.inverse}
         />
       </Animated.View>
     </>
@@ -309,7 +310,7 @@ const styles = StyleSheet.create({
   border: {
     ...StyleSheet.absoluteFill,
     borderWidth: 1.5,
-    borderColor: '#ffffff',
+    borderColor: media.foreground,
   },
   corner: {
     position: 'absolute',
@@ -319,7 +320,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#ffffff',
+    backgroundColor: media.foreground,
     zIndex: 1,
   },
   topLeft: { left: -CORNER / 2, top: -CORNER / 2 },

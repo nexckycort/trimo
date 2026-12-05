@@ -21,6 +21,7 @@ import {
 } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { createStyles, useColors } from '@/theme/use-theme'
 import {
   type MenuAlign,
   menuPosition,
@@ -28,7 +29,7 @@ import {
   type Size,
 } from './menu-position'
 import { Overlay } from './overlay'
-import { color, font, motion, radius, shadow, space } from './tokens'
+import { font, motion, radius, space } from './tokens'
 import { type Presence, usePresence } from './use-presence'
 
 type DropdownMenuContextValue = {
@@ -151,6 +152,7 @@ function MenuSurface({
   presence: Presence
   children: ReactNode
 }) {
+  const styles = useStyles()
   const screen = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const [size, setSize] = useState<Size | null>(null)
@@ -201,6 +203,7 @@ function MenuSurface({
 }
 
 export function DropdownMenuLabel({ children }: { children: ReactNode }) {
+  const styles = useStyles()
   return (
     <Text accessibilityRole='header' numberOfLines={1} style={styles.label}>
       {children}
@@ -223,6 +226,9 @@ export function DropdownMenuItem({
   onSelect?: () => void
   children: ReactNode
 }) {
+  const pressedStyles = usePressedStyles()
+  const styles = useStyles()
+  const colors = useColors()
   const { onOpenChange } = useDropdownMenu()
   return (
     <ItemContext value={variant}>
@@ -230,7 +236,12 @@ export function DropdownMenuItem({
         accessibilityRole='menuitem'
         accessibilityState={{ disabled }}
         disabled={disabled}
-        android_ripple={RIPPLES[variant]}
+        android_ripple={{
+          color:
+            variant === 'destructive'
+              ? colors.destructiveSubtle
+              : colors.ripple,
+        }}
         onPress={() => {
           onOpenChange(false)
           onSelect?.()
@@ -256,13 +267,16 @@ export function DropdownMenuRadioItem({
   onSelect: () => void
   children: ReactNode
 }) {
+  const pressedStyles = usePressedStyles()
+  const colors = useColors()
+  const styles = useStyles()
   const { onOpenChange } = useDropdownMenu()
   return (
     <ItemContext value='default'>
       <Pressable
         accessibilityRole='menuitem'
         accessibilityState={{ checked }}
-        android_ripple={RIPPLES.default}
+        android_ripple={{ color: colors.ripple }}
         onPress={() => {
           onOpenChange(false)
           onSelect()
@@ -278,7 +292,7 @@ export function DropdownMenuRadioItem({
             name={CHECK_ICON}
             size={18}
             weight='semibold'
-            tintColor={color.primary}
+            tintColor={colors.primary}
           />
         ) : null}
       </Pressable>
@@ -297,6 +311,7 @@ export function DropdownMenuItemIcon({
 }: {
   name: SymbolViewProps['name']
 }) {
+  const itemText = useItemText()
   const variant = use(ItemContext)
   return (
     <SymbolView name={name} size={20} tintColor={itemText[variant].color} />
@@ -304,6 +319,8 @@ export function DropdownMenuItemIcon({
 }
 
 export function DropdownMenuItemText({ children }: { children: ReactNode }) {
+  const itemText = useItemText()
+  const styles = useStyles()
   const variant = use(ItemContext)
   return (
     <Text numberOfLines={1} style={[styles.itemText, itemText[variant]]}>
@@ -313,15 +330,11 @@ export function DropdownMenuItemText({ children }: { children: ReactNode }) {
 }
 
 export function DropdownMenuSeparator() {
+  const styles = useStyles()
   return <View importantForAccessibility='no' style={styles.separator} />
 }
 
-const RIPPLES = {
-  default: { color: color.ripple },
-  destructive: { color: color.destructiveSubtle },
-}
-
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   surface: {
     position: 'absolute',
     minWidth: 220,
@@ -330,13 +343,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: color.border,
-    backgroundColor: color.popover,
-    boxShadow: shadow,
+    borderColor: colors.border,
+    backgroundColor: colors.popover,
+    boxShadow: `0 12px 32px ${colors.shadow}`,
   },
   label: {
     ...font.label,
-    color: color.mutedForeground,
+    color: colors.mutedForeground,
     paddingHorizontal: space.lg,
     paddingTop: space.sm,
     paddingBottom: space.xs,
@@ -353,16 +366,16 @@ const styles = StyleSheet.create({
   separator: {
     height: StyleSheet.hairlineWidth,
     marginVertical: space.xs,
-    backgroundColor: color.border,
+    backgroundColor: colors.border,
   },
-})
+}))
 
-const pressedStyles = StyleSheet.create({
-  default: { backgroundColor: color.pressed },
-  destructive: { backgroundColor: color.destructiveSubtle },
-})
+const usePressedStyles = createStyles((colors) => ({
+  default: { backgroundColor: colors.pressed },
+  destructive: { backgroundColor: colors.destructiveSubtle },
+}))
 
-const itemText = StyleSheet.create({
-  default: { color: color.foreground },
-  destructive: { color: color.destructive },
-})
+const useItemText = createStyles((colors) => ({
+  default: { color: colors.foreground },
+  destructive: { color: colors.destructive },
+}))

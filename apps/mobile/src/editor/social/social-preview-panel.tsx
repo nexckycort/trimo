@@ -1,8 +1,9 @@
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
-import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { Colors, Spacing } from '@/constants/theme'
+import { FlatList, Text, View } from 'react-native'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { FilterOption } from '../filters/filter-option'
 import { useToolState } from '../tools/tool-context'
 import {
@@ -14,6 +15,8 @@ import {
 type Option = SocialLayout | 'off'
 
 export function SocialPreviewPanel() {
+  const styles = useStyles()
+  const colors = useColors()
   const layout = useSocialPreview((state) => state.layout)
   const setLayout = useSocialPreview((state) => state.setLayout)
   const selected = layout ?? 'off'
@@ -41,7 +44,7 @@ export function SocialPreviewPanel() {
             <SymbolView
               name={item === 'off' ? OFF : PHONE}
               size={18}
-              tintColor={Colors.text}
+              tintColor={colors.foreground}
             />
           </FilterOption>
         )}
@@ -69,9 +72,9 @@ const PHONE = {
   web: 'smartphone',
 } as const
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   hint: {
-    color: Colors.textSecondary,
+    color: colors.mutedForeground,
     fontSize: 13,
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.md,
@@ -81,4 +84,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
   },
-})
+}))

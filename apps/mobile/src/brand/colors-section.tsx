@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import {
   DropdownMenu,
   DropdownMenuItem,
@@ -7,8 +7,9 @@ import {
   DropdownMenuItemText,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import {
   type BrandColor,
   moveBrandColor,
@@ -21,6 +22,7 @@ import { ResourceMenuContent } from './resource-menu'
 import { useGridTile } from './use-grid-tile'
 
 export function ColorsSection() {
+  const styles = useStyles()
   const colors = useBrandKit((kit) => kit.colors)
   const size = useGridTile()
   const [renaming, setRenaming] = useState<BrandColor | null>(null)
@@ -76,6 +78,7 @@ const ColorTile = memo(function ColorTile({
   last: boolean
   onRename: (color: BrandColor) => void
 }) {
+  const styles = useStyles()
   const [menuOpen, setMenuOpen] = useState(false)
   const hex = color.hex.toUpperCase()
   const label = color.name || hex
@@ -118,17 +121,17 @@ const ColorTile = memo(function ColorTile({
 
 const RENAME_ICON = { ios: 'pencil', android: 'edit', web: 'edit' } as const
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((theme) => ({
   content: { padding: Spacing.lg },
-  empty: { color: Colors.textSecondary, fontSize: 15 },
+  empty: { color: theme.mutedForeground, fontSize: 15 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
   tile: { gap: Spacing.xs },
   swatch: {
     borderRadius: 18,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: theme.border,
   },
-  name: { color: Colors.text, fontSize: 14, fontWeight: '500' },
-  hex: { color: Colors.textSecondary, fontSize: 12 },
-})
+  name: { color: theme.foreground, fontSize: 14, fontWeight: '500' },
+  hex: { color: theme.mutedForeground, fontSize: 12 },
+}))

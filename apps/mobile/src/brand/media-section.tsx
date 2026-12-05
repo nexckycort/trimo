@@ -1,13 +1,14 @@
 import { memo, useState } from 'react'
-import { FlatList, Image, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Image, Text, View } from 'react-native'
 import { useShallow } from 'zustand/react/shallow'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import {
   type BrandMedia,
   type MediaCategory,
@@ -22,6 +23,7 @@ import { ResourceMenuContent } from './resource-menu'
 import { GRID_COLUMNS, useGridTile } from './use-grid-tile'
 
 export function MediaSection({ category }: { category: MediaCategory }) {
+  const styles = useStyles()
   const media = useBrandKit(useShallow((kit) => mediaIn(kit, category)))
   const size = useGridTile()
   return (
@@ -46,6 +48,7 @@ export function MediaSection({ category }: { category: MediaCategory }) {
 }
 
 function EmptyMedia({ category }: { category: MediaCategory }) {
+  const styles = useStyles()
   return (
     <View style={styles.empty}>
       <Text style={styles.emptyText}>{strings.brand.mediaEmpty}</Text>
@@ -80,6 +83,7 @@ const MediaTile = memo(function MediaTile({
   first: boolean
   last: boolean
 }) {
+  const styles = useStyles()
   const [menuOpen, setMenuOpen] = useState(false)
   const title = strings.brand.sections[media.category]
   const cover = media.category === 'photos'
@@ -119,18 +123,18 @@ const MediaTile = memo(function MediaTile({
 
 const mediaKey = (media: BrandMedia) => media.id
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((theme) => ({
   content: { gap: Spacing.md, padding: Spacing.lg },
   row: { gap: Spacing.md },
   tile: {
     overflow: 'hidden',
     borderRadius: 18,
     borderCurve: 'continuous',
-    backgroundColor: Colors.surface,
+    backgroundColor: theme.card,
   },
   padded: { padding: Spacing.md },
   image: { width: '100%', height: '100%' },
   empty: { gap: Spacing.lg },
-  emptyText: { color: Colors.textSecondary, fontSize: 15 },
+  emptyText: { color: theme.mutedForeground, fontSize: 15 },
   emptyActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
-})
+}))

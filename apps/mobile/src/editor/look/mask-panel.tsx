@@ -1,19 +1,21 @@
 import { DEFAULT_MASK, type Mask, MaskShape, setOverlayMask } from '@trimo/core'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { Switch } from '@/components/ui/switch'
 import {
   ToggleGroup,
   ToggleGroupItem,
   ToggleGroupItemIcon,
 } from '@/components/ui/toggle-group'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { useSelectedOverlay, useTool } from '../tools/tool-context'
 import { LookSlider } from './look-slider'
 
 const NONE = 'none'
 
 export function MaskPanel() {
+  const styles = useStyles()
   const overlay = useSelectedOverlay()
   const { edit } = useTool()
   if (!overlay) return null
@@ -81,7 +83,7 @@ const SHAPE_SYMBOLS = {
   star: { ios: 'star', android: 'star', web: 'star' },
 } as const
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   panel: {
     gap: Spacing.sm,
     paddingHorizontal: Spacing.lg,
@@ -93,5 +95,5 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: 44,
   },
-  label: { color: Colors.text, fontSize: 14 },
-})
+  label: { color: colors.foreground, fontSize: 14 },
+}))

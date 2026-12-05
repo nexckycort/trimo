@@ -26,8 +26,9 @@ import {
   ToggleGroupItem,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { useTool, useToolState } from '../tools/tool-context'
 import { CAPTION_LINES_TOOL } from './caption-lines-panel'
 import { type LocaleOption, localeLabel } from './caption-locales'
@@ -41,6 +42,7 @@ import {
 } from './captions-store'
 
 export function CaptionsPanel() {
+  const styles = useStyles()
   useEffect(() => {
     void loadSpeechLocales()
   }, [])
@@ -59,6 +61,8 @@ export function CaptionsPanel() {
 }
 
 function LanguageMenu() {
+  const styles = useStyles()
+  const colors = useColors()
   const locale = useCaptions((state) => state.locale)
   const options = useCaptions((state) => state.options)
   const running = useCaptions((state) => state.running)
@@ -69,13 +73,17 @@ function LanguageMenu() {
         disabled={running || options.length === 0}
         style={styles.trigger}
       >
-        <SymbolView name={GLOBE} size={18} tintColor={Colors.textSecondary} />
+        <SymbolView name={GLOBE} size={18} tintColor={colors.mutedForeground} />
         <Text numberOfLines={1} style={styles.triggerText}>
           {locale
             ? localeLabel(locale, strings.captions.languages)
             : strings.captions.language}
         </Text>
-        <SymbolView name={CHEVRON} size={14} tintColor={Colors.textSecondary} />
+        <SymbolView
+          name={CHEVRON}
+          size={14}
+          tintColor={colors.mutedForeground}
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuLabel>{strings.captions.language}</DropdownMenuLabel>
@@ -221,6 +229,7 @@ function StylePicker() {
 }
 
 function GenerateRow() {
+  const styles = useStyles()
   const { edit } = useTool()
   const running = useCaptions((state) => state.running)
   const available = useCaptions((state) => state.available)
@@ -258,6 +267,7 @@ function GenerateRow() {
 }
 
 function ProgressRow() {
+  const styles = useStyles()
   const fill = useAnimatedStyle(() => ({
     transform: [{ scaleX: captionProgress.get() }],
   }))
@@ -298,7 +308,7 @@ const CAPTIONS = {
   web: 'closed_caption',
 } as const
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   panel: {
     gap: Spacing.sm,
     paddingHorizontal: Spacing.lg,
@@ -320,21 +330,26 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.border,
+    borderColor: colors.border,
   },
-  triggerText: { flex: 1, color: Colors.text, fontSize: 15, fontWeight: '600' },
+  triggerText: {
+    flex: 1,
+    color: colors.foreground,
+    fontSize: 15,
+    fontWeight: '600',
+  },
   menuList: { maxHeight: 320 },
-  note: { color: Colors.textSecondary, fontSize: 13 },
+  note: { color: colors.mutedForeground, fontSize: 13 },
   progress: { flex: 1, gap: Spacing.xs },
   track: {
     height: 4,
     borderRadius: 2,
     overflow: 'hidden',
-    backgroundColor: Colors.surfaceRaised,
+    backgroundColor: colors.muted,
   },
   fill: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: Colors.primary,
+    backgroundColor: colors.primary,
     transformOrigin: 'left',
   },
-})
+}))

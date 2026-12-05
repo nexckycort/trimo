@@ -8,17 +8,20 @@ import {
 } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { useAnimatedReaction } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { FilterOption } from '../filters/filter-option'
 import { clipKeyframeNear } from '../timeline/keyframes'
 import { useTool } from '../tools/tool-context'
 import { useKeyframeSubject } from './use-keyframe-subject'
 
 export function CurvePanel() {
+  const styles = useStyles()
+  const colors = useColors()
   const { edit, playheadUs } = useTool()
   const subject = useKeyframeSubject()
   const [keyUs, setKeyUs] = useState<number | null>(null)
@@ -66,7 +69,7 @@ export function CurvePanel() {
                 strokeWidth={2}
                 strokeCap='round'
                 strokeJoin='round'
-                color={Colors.text}
+                color={colors.foreground}
               />
             </Canvas>
           </FilterOption>
@@ -102,7 +105,7 @@ const CURVES = {
   easeInOut: curvePath('easeInOut'),
 } satisfies Record<Easing, string>
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   body: {
     gap: Spacing.sm,
     paddingTop: Spacing.sm,
@@ -112,5 +115,5 @@ const styles = StyleSheet.create({
   options: { flexDirection: 'row', justifyContent: 'space-between' },
   disabled: { opacity: 0.4 },
   curve: { width: CURVE_SIZE, height: CURVE_SIZE },
-  hint: { color: Colors.textSecondary, fontSize: 12, textAlign: 'center' },
-})
+  hint: { color: colors.mutedForeground, fontSize: 12, textAlign: 'center' },
+}))

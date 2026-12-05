@@ -3,10 +3,11 @@ import Animated, {
   type SharedValue,
   useAnimatedStyle,
 } from 'react-native-reanimated'
+import { media } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
 import { type Guides, SAFE_AREA } from './guides'
 
-const GUIDE_COLOR = '#3ea6ff'
+const GUIDE_COLOR = media.guide
 
 export function TextGuides({ guides }: { guides: SharedValue<Guides> }) {
   const vertical = useAnimatedStyle(() => ({
@@ -60,9 +61,9 @@ const styles = StyleSheet.create({
     paddingTop: 6,
   },
   hint: {
-    color: '#ffffff',
+    color: media.foreground,
     fontSize: 12,
-    textShadowColor: '#000000',
+    textShadowColor: media.inverse,
     textShadowRadius: 3,
   },
 })

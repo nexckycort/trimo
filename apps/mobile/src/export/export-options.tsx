@@ -1,6 +1,6 @@
 import { estimateExportBytes, EXPORT_QUALITIES } from '@trimo/core'
 import type { ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -8,14 +8,16 @@ import {
   ToggleGroupItem,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { locale, strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { useExportSettings } from './export-settings'
 import { createFormatBytes } from './format-bytes'
 
 const formatBytes = createFormatBytes(locale)
 
 export function AudioOnlyOption() {
+  const styles = useStyles()
   const { state, actions, meta } = useExportSettings()
   return (
     <View style={styles.switchRow}>
@@ -150,6 +152,7 @@ export function QualityOption() {
 }
 
 export function ExportSummary() {
+  const styles = useStyles()
   const { state } = useExportSettings()
   const settings = state.settings
   const size = formatBytes(estimateExportBytes(state.project, settings))
@@ -166,6 +169,7 @@ export function ExportSummary() {
 }
 
 function Option({ label, children }: { label: string; children: ReactNode }) {
+  const styles = useStyles()
   return (
     <View style={styles.option}>
       <Label>{label}</Label>
@@ -176,10 +180,10 @@ function Option({ label, children }: { label: string; children: ReactNode }) {
 
 const CODEC_LABELS = { h264: 'H.264', hevc: 'HEVC' }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   option: { gap: Spacing.sm },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   switchText: { flex: 1, gap: 2 },
-  switchLabel: { color: Colors.text, fontSize: 16, fontWeight: '600' },
-  meta: { color: Colors.textSecondary, fontSize: 13 },
-})
+  switchLabel: { color: colors.foreground, fontSize: 16, fontWeight: '600' },
+  meta: { color: colors.mutedForeground, fontSize: 13 },
+}))

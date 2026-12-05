@@ -1,13 +1,15 @@
 import * as Haptics from 'expo-haptics'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
-import { Platform, Pressable, StyleSheet, Text } from 'react-native'
-import { color, radius, space } from '@/components/ui/tokens'
+import { Platform, Pressable, Text } from 'react-native'
+import { radius, space } from '@/components/ui/tokens'
+import { createStyles, useColors } from '@/theme/use-theme'
 import { useEditor } from '../editor-store'
 import { useTool } from './tool-context'
 import { getToolState, toolStateOf, useToolStore } from './tool-store'
 import type { Tool } from './types'
 
 export function ToolButton({ tool }: { tool: Tool }) {
+  const colors = useColors()
   const context = useTool()
   const enabled = useEditor((state) =>
     tool.isEnabled ? tool.isEnabled(toolStateOf(state)) : true
@@ -40,10 +42,10 @@ export function ToolButton({ tool }: { tool: Tool }) {
       symbol={tool.symbol}
       tint={
         !enabled
-          ? color.mutedForeground
+          ? colors.mutedForeground
           : tool.tone === 'destructive'
-            ? color.destructive
-            : color.foreground
+            ? colors.destructive
+            : colors.foreground
       }
       disabled={!enabled}
       selected={active}
@@ -55,7 +57,7 @@ export function ToolButton({ tool }: { tool: Tool }) {
 export function ToolbarItem({
   label,
   symbol,
-  tint = color.foreground,
+  tint,
   disabled = false,
   selected = false,
   onPress,
@@ -67,6 +69,9 @@ export function ToolbarItem({
   selected?: boolean
   onPress: () => void
 }) {
+  const colors = useColors()
+  const styles = useStyles()
+  const color = tint ?? colors.foreground
   return (
     <Pressable
       accessibilityRole='button'
@@ -74,17 +79,17 @@ export function ToolbarItem({
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={onPress}
-      android_ripple={RIPPLE}
+      android_ripple={{ color: colors.ripple, borderless: true, radius: 36 }}
       style={({ pressed }) => [
         styles.item,
         pressed && Platform.OS === 'ios' ? styles.pressed : null,
       ]}
     >
-      <SymbolView name={symbol} size={22} tintColor={tint} />
+      <SymbolView name={symbol} size={22} tintColor={color} />
       <Text
         numberOfLines={1}
         maxFontSizeMultiplier={MAX_LABEL_SCALE}
-        style={[styles.label, { color: tint }]}
+        style={[styles.label, { color }]}
       >
         {label}
       </Text>
@@ -94,9 +99,7 @@ export function ToolbarItem({
 
 export const MAX_LABEL_SCALE = 1.4
 
-const RIPPLE = { color: color.ripple, borderless: true, radius: 36 }
-
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   item: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -107,6 +110,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderCurve: 'continuous',
   },
-  pressed: { backgroundColor: color.pressed },
+  pressed: { backgroundColor: colors.pressed },
   label: { fontSize: 11, fontWeight: '500' },
-})
+}))

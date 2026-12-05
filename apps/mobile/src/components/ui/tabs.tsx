@@ -7,7 +7,8 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
-import { color, font, MIN_TOUCH, motion, space } from './tokens'
+import { createStyles, useColors } from '@/theme/use-theme'
+import { font, MIN_TOUCH, motion, space } from './tokens'
 
 type TriggerLayout = { x: number; width: number }
 
@@ -53,6 +54,7 @@ function useTabs() {
 }
 
 export function TabsList({ children }: { children: ReactNode }) {
+  const styles = useStyles()
   const { value, layouts } = useTabs()
   const indicator = useAnimatedStyle(() => {
     const layout = layouts.get()[value]
@@ -82,6 +84,8 @@ export function TabsTrigger({
   disabled?: boolean
   children: ReactNode
 }) {
+  const colors = useColors()
+  const styles = useStyles()
   const tabs = useTabs()
   const { onValueChange, layouts } = tabs
   const selected = tabs.value === value
@@ -90,7 +94,7 @@ export function TabsTrigger({
       accessibilityRole='tab'
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
-      android_ripple={RIPPLE}
+      android_ripple={{ color: colors.ripple }}
       onPress={() => onValueChange(value)}
       onLayout={(event) => {
         const layout = event.nativeEvent.layout
@@ -111,6 +115,7 @@ export function TabsTrigger({
 }
 
 export function TabsTriggerText({ children }: { children: ReactNode }) {
+  const styles = useStyles()
   const { selected } = use(TabsTriggerContext)
   return (
     <Text
@@ -141,13 +146,11 @@ const TIMING = {
   easing: Easing.out(Easing.cubic),
 }
 
-const RIPPLE = { color: color.ripple }
-
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   list: {
     flexDirection: 'row',
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: color.border,
+    borderBottomColor: colors.border,
   },
   trigger: {
     flex: 1,
@@ -156,10 +159,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: space.md,
   },
-  pressed: { backgroundColor: color.pressed },
+  pressed: { backgroundColor: colors.pressed },
   disabled: { opacity: 0.4 },
-  label: { ...font.label, fontSize: 14, color: color.mutedForeground },
-  selected: { color: color.foreground },
+  label: { ...font.label, fontSize: 14, color: colors.mutedForeground },
+  selected: { color: colors.foreground },
   indicator: {
     position: 'absolute',
     left: 0,
@@ -167,6 +170,6 @@ const styles = StyleSheet.create({
     width: INDICATOR_BASE,
     height: 2,
     transformOrigin: 'left',
-    backgroundColor: color.foreground,
+    backgroundColor: colors.foreground,
   },
-})
+}))

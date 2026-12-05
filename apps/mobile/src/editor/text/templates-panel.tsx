@@ -9,8 +9,9 @@ import {
 import * as Haptics from 'expo-haptics'
 import { memo, useCallback } from 'react'
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles } from '@/theme/use-theme'
 import { useSelectedText, useTool } from '../tools/tool-context'
 import { fontFace } from './fonts'
 
@@ -21,6 +22,7 @@ export function TextTemplatesPanel() {
 }
 
 function TemplateList({ text }: { text: TextOverlay }) {
+  const styles = useStyles()
   const { edit } = useTool()
   const textId = text.id
   const choose = useCallback(
@@ -64,6 +66,7 @@ const TemplateOption = memo(function TemplateOption({
   selected: boolean
   onSelect: (templateId: TextTemplateId) => void
 }) {
+  const styles = useStyles()
   const label = strings.textTemplates.names[template.id]
   return (
     <Pressable
@@ -112,7 +115,7 @@ const looks = StyleSheet.create(
   )
 )
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   panel: { paddingBottom: Spacing.md },
   options: { gap: Spacing.sm, paddingHorizontal: Spacing.lg },
   option: { alignItems: 'center', gap: Spacing.xs, width: 92 },
@@ -127,9 +130,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.xs,
-    backgroundColor: Colors.surfaceRaised,
+    backgroundColor: colors.muted,
   },
-  selected: { borderColor: Colors.primary },
+  selected: { borderColor: colors.primary },
   box: {
     backgroundColor: 'rgba(0,0,0,0.55)',
     borderRadius: 6,
@@ -137,6 +140,6 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   sample: { fontSize: 18 },
-  label: { color: Colors.textSecondary, fontSize: 11 },
-  selectedLabel: { color: Colors.text },
-})
+  label: { color: colors.mutedForeground, fontSize: 11 },
+  selectedLabel: { color: colors.foreground },
+}))

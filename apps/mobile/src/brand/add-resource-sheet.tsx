@@ -1,15 +1,16 @@
 import * as Haptics from 'expo-haptics'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { Colors, Spacing } from '@/constants/theme'
+import { Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { createStyles, useColors } from '@/theme/use-theme'
 import type { MediaCategory } from './brand-kit'
 import type { MediaSource } from './brand-media'
 import {
@@ -32,6 +33,7 @@ export function AddResourceSheet({
   onChooseSection: (section: 'colors' | 'fonts') => void
   onChooseSource: (category: MediaCategory, source: MediaSource) => void
 }) {
+  const styles = useStyles()
   const [category, setCategory] = useState<MediaCategory | null>(null)
   const close = (next: boolean) => {
     if (!next) setCategory(null)
@@ -100,11 +102,13 @@ function ChoiceRow({
   symbol: SymbolViewProps['name']
   onPress: () => void
 }) {
+  const theme = useColors()
+  const styles = useStyles()
   return (
     <Pressable
       accessibilityRole='button'
       accessibilityLabel={label}
-      android_ripple={RIPPLE}
+      android_ripple={{ color: theme.border }}
       onPress={() => {
         void Haptics.selectionAsync()
         onPress()
@@ -112,10 +116,10 @@ function ChoiceRow({
       style={styles.row}
     >
       <View style={styles.icon}>
-        <SymbolView name={symbol} size={18} tintColor={Colors.text} />
+        <SymbolView name={symbol} size={18} tintColor={theme.foreground} />
       </View>
       <Text style={styles.label}>{label}</Text>
-      <SymbolView name={CHEVRON} size={14} tintColor={Colors.textSecondary} />
+      <SymbolView name={CHEVRON} size={14} tintColor={theme.mutedForeground} />
     </Pressable>
   )
 }
@@ -126,9 +130,7 @@ const CHEVRON = {
   web: 'chevron_right',
 } as const
 
-const RIPPLE = { color: Colors.border }
-
-const styles = StyleSheet.create({
+const useStyles = createStyles((theme) => ({
   list: { paddingBottom: Spacing.md },
   row: {
     flexDirection: 'row',
@@ -144,7 +146,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.surfaceRaised,
+    backgroundColor: theme.muted,
   },
-  label: { flex: 1, color: Colors.text, fontSize: 16 },
-})
+  label: { flex: 1, color: theme.foreground, fontSize: 16 },
+}))

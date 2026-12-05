@@ -12,8 +12,9 @@ import Animated, {
   interpolate,
   useAnimatedStyle,
 } from 'react-native-reanimated'
+import { createStyles } from '@/theme/use-theme'
 import { Overlay } from './overlay'
-import { color, font, motion, radius, shadow, space } from './tokens'
+import { font, motion, radius, space } from './tokens'
 import { type Presence, usePresence } from './use-presence'
 
 type DialogContextValue = {
@@ -62,6 +63,7 @@ export function DialogSurface({
   onBackdropPress?: () => void
   children: ReactNode
 }) {
+  const styles = useStyles()
   const presence = usePresence(open)
   if (!presence.mounted) return null
   return (
@@ -90,6 +92,7 @@ function DialogCard({
   accessibilityRole?: AccessibilityRole
   children: ReactNode
 }) {
+  const styles = useStyles()
   const ref = useRef<HostInstance>(null)
   const { progress, reduceMotion } = presence
 
@@ -121,10 +124,12 @@ function DialogCard({
 }
 
 export function DialogHeader({ children }: { children: ReactNode }) {
+  const styles = useStyles()
   return <View style={styles.header}>{children}</View>
 }
 
 export function DialogTitle({ children }: { children: ReactNode }) {
+  const styles = useStyles()
   return (
     <Text accessibilityRole='header' style={styles.title}>
       {children}
@@ -133,14 +138,16 @@ export function DialogTitle({ children }: { children: ReactNode }) {
 }
 
 export function DialogDescription({ children }: { children: ReactNode }) {
+  const styles = useStyles()
   return <Text style={styles.description}>{children}</Text>
 }
 
 export function DialogFooter({ children }: { children: ReactNode }) {
+  const styles = useStyles()
   return <View style={styles.footer}>{children}</View>
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   center: {
     flex: 1,
     justifyContent: 'center',
@@ -156,12 +163,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: color.border,
-    backgroundColor: color.popover,
-    boxShadow: shadow,
+    borderColor: colors.border,
+    backgroundColor: colors.popover,
+    boxShadow: `0 12px 32px ${colors.shadow}`,
   },
   header: { gap: space.sm },
-  title: { ...font.title, color: color.foreground },
-  description: { ...font.body, color: color.mutedForeground },
+  title: { ...font.title, color: colors.foreground },
+  description: { ...font.body, color: colors.mutedForeground },
   footer: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm },
-})
+}))

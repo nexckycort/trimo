@@ -1,14 +1,17 @@
-import { Pressable, StyleSheet, Text } from 'react-native'
-import { Colors, Spacing } from '@/constants/theme'
+import { Pressable, Text } from 'react-native'
+import { Spacing } from '@/constants/theme'
+import { createStyles, useColors } from '@/theme/use-theme'
 
 type SheetButtonProps = { label: string; onPress: () => void }
 
 export function PrimaryButton({ label, onPress }: SheetButtonProps) {
+  const colors = useColors()
+  const styles = useStyles()
   return (
     <Pressable
       accessibilityRole='button'
       onPress={onPress}
-      android_ripple={PRIMARY_RIPPLE}
+      android_ripple={{ color: colors.primaryForeground }}
       style={[styles.button, styles.primary]}
     >
       <Text style={[styles.label, styles.primaryLabel]}>{label}</Text>
@@ -17,11 +20,13 @@ export function PrimaryButton({ label, onPress }: SheetButtonProps) {
 }
 
 export function SecondaryButton({ label, onPress }: SheetButtonProps) {
+  const colors = useColors()
+  const styles = useStyles()
   return (
     <Pressable
       accessibilityRole='button'
       onPress={onPress}
-      android_ripple={SECONDARY_RIPPLE}
+      android_ripple={{ color: colors.border }}
       style={[styles.button, styles.secondary]}
     >
       <Text style={[styles.label, styles.secondaryLabel]}>{label}</Text>
@@ -29,10 +34,7 @@ export function SecondaryButton({ label, onPress }: SheetButtonProps) {
   )
 }
 
-const PRIMARY_RIPPLE = { color: Colors.onPrimary }
-const SECONDARY_RIPPLE = { color: Colors.border }
-
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   button: {
     flex: 1,
     alignItems: 'center',
@@ -42,9 +44,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
   },
-  primary: { backgroundColor: Colors.primary },
-  secondary: { backgroundColor: Colors.surfaceRaised },
+  primary: { backgroundColor: colors.primary },
+  secondary: { backgroundColor: colors.muted },
   label: { fontSize: 16, fontWeight: '600' },
-  primaryLabel: { color: Colors.onPrimary },
-  secondaryLabel: { color: Colors.text },
-})
+  primaryLabel: { color: colors.primaryForeground },
+  secondaryLabel: { color: colors.foreground },
+}))
