@@ -140,10 +140,10 @@ export async function createAudioEngine(options: AudioEngineOptions = {}) {
         sources,
       })
     },
-    play(atUs?: number) {
+    play(atUs?: number, token = 1) {
       const frame = atUs === undefined ? transportFrame(state) : frameAt(atUs)
       if (frame !== transportFrame(state)) refill(frame)
-      Atomics.store(state, PLAYING, 1)
+      Atomics.store(state, PLAYING, token)
       publishLatency()
       return context.resume()
     },

@@ -139,11 +139,14 @@ const benchmark = async (blob: Blob, width: number, height: number) => {
     )
     const start = now()
     let firstPlaybackFrame: FrameEvent | undefined
-    const playStartMs = await measure(engine.play, (frame) => {
-      if ((frame.sourceTimeUs ?? 0) <= 0) return false
-      firstPlaybackFrame = frame
-      return true
-    })
+    const playStartMs = await measure(
+      () => engine.play(),
+      (frame) => {
+        if ((frame.sourceTimeUs ?? 0) <= 0) return false
+        firstPlaybackFrame = frame
+        return true
+      }
+    )
     const renderSamples: number[] = []
     const shown = new Set<number>([0])
     const record = (frame: FrameEvent) => {
@@ -177,7 +180,7 @@ const benchmark = async (blob: Blob, width: number, height: number) => {
       memoryBytes: await measureMemory(),
     }
   } finally {
-    engine.dispose()
+    await engine.dispose()
   }
 }
 

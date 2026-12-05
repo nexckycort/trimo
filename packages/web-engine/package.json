@@ -12,14 +12,14 @@
     "test": "bun test",
     "test:coverage": "bun test --coverage-reporter=text --coverage-reporter=lcov",
     "typecheck": "tsrs --noEmit",
-    "bench:dev": "vite --config bench/vite.config.ts",
+    "bench:dev": "bun ../web-audio/scripts/build-stretch.ts && vite --config bench/vite.config.ts",
     "bench:fixtures": "bun bench/fixtures.ts",
-    "bench": "bun bench/run.ts"
+    "bench": "bun ../web-audio/scripts/build-stretch.ts && bun bench/run.ts"
   },
   "dependencies": {
     "@trimo/core": "workspace:*",
     "@trimo/web-audio": "workspace:*",
-    "mediabunny": "1.39.0"
+    "mediabunny": "1.46.0"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

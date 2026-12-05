@@ -24,8 +24,8 @@ importers:
         specifier: workspace:*
         version: link:../web-audio
       mediabunny:
-        specifier: 1.39.0
-        version: 1.39.0
+        specifier: 1.46.0
+        version: 1.46.0
     devDependencies:
       '@types/bun':
         specifier: 'catalog:'
@@ -441,8 +441,8 @@ packages:
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
 
-  mediabunny@1.39.0:
-    resolution: {integrity: sha512-NDeht2Sf7kYfrUu7b/9AhVK4KdQhy6UeTF/EPNXW+PdpIYvSv36ZQ/SRBoFAJN2LRl6XrGb8JYY4MCnhsGQ2yg==}
+  mediabunny@1.46.0:
+    resolution: {integrity: sha512-HIaMQ6PVMndrFb9sNCh9/uAsLFBfLzyAgbk3kN7ZqlRRq//9RPYqIOQtXYpkbWBZU8ZJkaAUNLDtwTcdKo7yQw==}
 
   nanoid@3.3.20:
     resolution: {integrity: sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==}
@@ -778,7 +778,7 @@ snapshots:
   fsevents@2.3.3:
     optional: true
 
-  mediabunny@1.39.0:
+  mediabunny@1.46.0:
     dependencies:
       '@types/dom-mediacapture-transform': 0.1.12
       '@types/dom-webcodecs': 0.1.13

@@ -1,0 +1,35 @@
+import type { EngineTimeline } from '@trimo/core'
+import type { MediaRef, PreviewSources } from './protocol.ts'
+
+export const resolveSources = (
+  timeline: EngineTimeline,
+  sources: PreviewSources,
+  baseUri: string
+) => {
+  const absolute = (media: MediaRef) =>
+    typeof media === 'string' ? new URL(media, baseUri).href : media
+  const pick = (uri: string, role: 'original' | 'proxy') => {
+    const source = sources[uri] ?? uri
+    if (typeof source === 'string' || source instanceof Blob)
+      return absolute(source)
+    return absolute(
+      role === 'proxy' ? (source.proxy ?? source.original) : source.original
+    )
+  }
+  const audioUris = [
+    ...timeline.segments,
+    ...timeline.audio,
+    ...timeline.overlays,
+  ].map((clip) => clip.uri)
+  return {
+    video: Object.fromEntries(
+      timeline.segments.map((segment) => [
+        segment.uri,
+        pick(segment.uri, 'proxy'),
+      ])
+    ),
+    audio: Object.fromEntries(
+      audioUris.map((uri) => [uri, pick(uri, 'original')])
+    ),
+  }
+}
