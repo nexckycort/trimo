@@ -1,14 +1,19 @@
 import { readFileSync } from 'node:fs'
 import { PNG } from 'pngjs'
 
-export const pixelDifference = (first: string, second: string) => {
+export const pixelDifference = (
+  first: string,
+  second: string,
+  band = { top: 0, bottom: 1 }
+) => {
   const a = PNG.sync.read(readFileSync(first))
   const b = PNG.sync.read(readFileSync(second))
   const width = Math.min(a.width, b.width)
-  const height = Math.min(a.height, b.height)
+  const top = Math.round(Math.min(a.height, b.height) * band.top)
+  const height = Math.round(Math.min(a.height, b.height) * band.bottom) - top
   const total = Array.from({ length: width * height }, (_, index) => {
     const x = index % width
-    const y = Math.floor(index / width)
+    const y = top + Math.floor(index / width)
     return [0, 1, 2].reduce(
       (sum, c) => sum + Math.abs(channel(a, x, y, c) - channel(b, x, y, c)),
       0
