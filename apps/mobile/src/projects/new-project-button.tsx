@@ -63,6 +63,7 @@ const styles = StyleSheet.create({
   button: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: Spacing.sm,
     paddingHorizontal: Spacing.xl,
     paddingVertical: Spacing.lg,
@@ -73,5 +74,5 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: Colors.primary },
   secondary: { backgroundColor: Colors.surfaceRaised },
   pressed: { opacity: 0.85 },
-  label: { fontSize: 16, fontWeight: '600' },
+  label: { fontSize: 17, fontWeight: '700' },
 })

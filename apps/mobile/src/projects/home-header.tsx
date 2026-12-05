@@ -7,7 +7,7 @@ import { strings } from '@/i18n/strings'
 import { pickVideos } from '@/lib/media-import'
 import { ImportProjectButton } from '@/project-io/import-project-button'
 
-export function HomeHeader() {
+export function HomeHeader({ onRecord }: { onRecord: () => void }) {
   const { push } = useRouter()
 
   const compress = async () => {
@@ -19,8 +19,24 @@ export function HomeHeader() {
 
   return (
     <View style={styles.header}>
-      <Text style={styles.heading}>Trimo</Text>
+      <Text accessibilityRole='header' style={styles.heading}>
+        Trimo
+      </Text>
       <View style={styles.actions}>
+        <Pressable
+          accessibilityRole='button'
+          accessibilityLabel={strings.recorder.record}
+          android_ripple={RIPPLE}
+          hitSlop={Spacing.sm}
+          style={styles.button}
+          onPress={onRecord}
+        >
+          <SymbolView
+            name={{ ios: 'video', android: 'videocam', web: 'videocam' }}
+            size={24}
+            tintColor={Colors.textSecondary}
+          />
+        </Pressable>
         <Pressable
           accessibilityRole='button'
           accessibilityLabel={strings.compress.open}
@@ -55,7 +71,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.lg,
     paddingBottom: Spacing.sm,
   },
-  heading: { color: Colors.text, fontSize: 32, fontWeight: '700' },
+  heading: { color: Colors.text, fontSize: 36, fontWeight: '800' },
   actions: { flexDirection: 'row', gap: Spacing.xs },
   button: {
     width: 40,
