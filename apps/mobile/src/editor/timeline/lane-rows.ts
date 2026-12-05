@@ -1,4 +1,9 @@
-import { type Overlay, overlayEndUs } from '@trimo/core'
+import {
+  type AudioClip,
+  audioClipEndUs,
+  type Overlay,
+  overlayEndUs,
+} from '@trimo/core'
 import {
   AUDIO_HEIGHT,
   FILTER_HEIGHT,
@@ -12,30 +17,37 @@ import {
 type Span = { startUs: number; endUs: number }
 
 export const MAX_TEXT_ROWS = 3
+export const MAX_AUDIO_ROWS = 3
 export const MAX_OVERLAY_ROWS = 4
 const ROW_GAP = 4
 const BOTTOM_PADDING = 12
 
-export const textRows = (texts: readonly Span[]) => {
+const packedRows = (spans: readonly Span[], maxRows: number) => {
   const ends: number[] = []
-  const rows = texts.map(() => 0)
-  texts
+  const rows = spans.map(() => 0)
+  spans
     .map((_, index) => index)
-    .sort((a, b) => texts[a]!.startUs - texts[b]!.startUs || a - b)
+    .sort((a, b) => spans[a]!.startUs - spans[b]!.startUs || a - b)
     .forEach((index) => {
-      const text = texts[index]!
-      const free = ends.findIndex((endUs) => endUs <= text.startUs)
+      const span = spans[index]!
+      const free = ends.findIndex((endUs) => endUs <= span.startUs)
       const row =
         free >= 0
           ? free
-          : ends.length < MAX_TEXT_ROWS
+          : ends.length < maxRows
             ? ends.length
             : ends.indexOf(Math.min(...ends))
-      ends[row] = Math.max(ends[row] ?? 0, text.endUs)
+      ends[row] = Math.max(ends[row] ?? 0, span.endUs)
       rows[index] = row
     })
   return rows
 }
+
+export const textRows = (texts: readonly Span[]) =>
+  packedRows(texts, MAX_TEXT_ROWS)
+
+export const audioRows = (clips: readonly Span[]) =>
+  packedRows(clips, MAX_AUDIO_ROWS)
 
 export const overlayRows = (overlays: readonly Span[]) => {
   const rows: number[] = []
@@ -75,6 +87,7 @@ const rowsBottom = (laneTop: number, rowHeight: number, rows: number[]) =>
 
 export const timelineLayout = (project: {
   overlays: readonly Overlay[]
+  audioClips: readonly AudioClip[]
   texts: readonly Span[]
 }): TimelineLayout => {
   const overlays = overlayRows(
@@ -85,11 +98,18 @@ export const timelineLayout = (project: {
   )
   const texts = textRows(project.texts)
   const audioTop = rowsBottom(OVERLAY_TOP, OVERLAY_HEIGHT, overlays) + LANE_GAP
-  const filterTop = audioTop + AUDIO_HEIGHT + LANE_GAP
+  const audio = audioRows(
+    project.audioClips.map((clip) => ({
+      startUs: clip.startUs,
+      endUs: audioClipEndUs(clip),
+    }))
+  )
+  const filterTop = rowsBottom(audioTop, AUDIO_HEIGHT, audio) + LANE_GAP
   const textTop = filterTop + FILTER_HEIGHT + LANE_GAP
   return {
     overlayRows: overlays,
     textRows: texts,
+    audioRows: audio,
     audioTop,
     filterTop,
     textTop,
