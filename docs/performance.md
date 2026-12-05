@@ -39,8 +39,8 @@ TRIMO_PERF_DEVICES="a06:35" scripts/bench/testlab.sh       # one phone (model:AP
 TRIMO_PERF_APKS=<dir> scripts/bench/testlab.sh             # APKs already built, e.g. from CI
 ```
 
-- The phones come from [Firebase Test Lab](https://firebase.google.com/docs/test-lab) (project `trimo-perf`): by default the Galaxy A06 and the TECNO POP 7 as low devices and the Galaxy A35 as mid. `gcloud firebase test android models list --filter=form=PHYSICAL` lists the rest. The free plan allows a handful of physical-device runs a day, so a run covers every scenario at once.
-- Labelling a pull request `benchmark` makes CI build its APKs (`.github/workflows/benchmark-apks.yml`); download them with `gh run download` and pass the folder as `TRIMO_PERF_APKS`.
+- The phones come from [Firebase Test Lab](https://firebase.google.com/docs/test-lab) (project `trimo-perf`): by default the Galaxy A06 and the realme C53 as low devices and the Galaxy A35 as mid. `gcloud firebase test android models list --filter=form=PHYSICAL` lists the rest. The free plan allows a handful of physical-device runs a day, so a run covers every scenario at once.
+- Labelling a pull request `benchmark`, or pushing a `bench/**` branch, makes CI build its APKs (`.github/workflows/benchmark-apks.yml`); download them with `gh run download` and pass the folder as `TRIMO_PERF_APKS`.
 - Results land in `scripts/bench/results/<run>/`: `summary.md` (median, min and max per metric and phone), one `*-benchmarkData.json` per phone and a `.perfetto-trace` per iteration, which opens in [ui.perfetto.dev](https://ui.perfetto.dev).
 - Record a baseline in `docs/perf/` and compare a change against it on the same phone model.
 

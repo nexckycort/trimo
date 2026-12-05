@@ -1,9 +1,12 @@
 name: Benchmark APKs
 
-# Builds the release APK and the Macrobenchmark APK that scripts/bench/testlab.sh runs on Firebase Test Lab.
+# Builds the release APK and the Macrobenchmark APK that scripts/bench/testlab.sh runs on Firebase Test Lab:
+# for a pull request labelled `benchmark`, and for any pushed `bench/**` branch (a throwaway branch to measure).
 on:
   pull_request:
     types: [labeled, synchronize, reopened]
+  push:
+    branches: ['bench/**']
   workflow_dispatch:
 
 permissions:
@@ -16,7 +19,7 @@ concurrency:
 jobs:
   apks:
     name: apks
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'benchmark')
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'benchmark')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:

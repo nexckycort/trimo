@@ -5,7 +5,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 gcloud=${GCLOUD:-$(command -v gcloud || echo "$HOME/.local/opt/google-cloud-sdk/bin/gcloud")}
 project=${TRIMO_PERF_PROJECT:-trimo-perf}
-devices=${TRIMO_PERF_DEVICES:-"a06:35 TECNO-BF6:31 a35x:35"}
+devices=${TRIMO_PERF_DEVICES:-"a06:35 RE58C2:35 a35x:34"}
 apks=${TRIMO_PERF_APKS:-}
 run=trimo-$(date +%Y%m%d-%H%M%S)
 out=${TRIMO_PERF_OUT:-"$root/scripts/bench/results/$run"}
