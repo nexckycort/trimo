@@ -5,5 +5,5 @@
     "types": ["bun", "@webgpu/types"],
     "skipLibCheck": true
   },
-  "include": ["src", "bench"]
+  "include": ["src", "bench", "../web-audio/src/vite.d.ts"]
 }

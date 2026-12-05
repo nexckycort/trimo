@@ -1,204 +1,299 @@
-import { writeClock } from './clock.ts'
-import { FrameStream } from './decode.ts'
+import type { EngineTimeline } from '@trimo/core'
+import {
+  EPOCH,
+  LATENCY_US,
+  PLAYING,
+  transportFrame,
+  VIDEO_HOLD,
+} from '@trimo/web-audio/transport'
+import {
+  createFollower,
+  followAudio,
+  restartFollower,
+  writeClock,
+} from './clock.ts'
+import type { FrameStream } from './decode.ts'
+import { createImageCache } from './images.ts'
 import type {
   Command,
-  PreviewUris,
+  KeyedMedia,
   TimelineVersion,
   WorkerEvent,
 } from './protocol.ts'
-import { createRenderer, type VideoLayer } from './renderer.ts'
 import {
-  cutIndexAt,
-  type PlannedCut,
-  planCuts,
-  sourceTimeAt,
-} from './scheduling.ts'
+  createRenderer,
+  type ImageLayer,
+  type Layer,
+  type Renderer,
+  type VideoLayer,
+} from './renderer.ts'
+import { createPlan, type PlannedCut, planAt, planCuts } from './scheduling.ts'
+import { createStreamPool } from './streams.ts'
 
 declare const self: DedicatedWorkerGlobalScope
 const CUT_LOOKAHEAD_US = 350_000
+const MAX_RECOVERIES = 3
 const SCHEMA_VERSION = 4 satisfies TimelineVersion
 
 let clock: Int32Array
-let ready: Promise<Awaited<ReturnType<typeof createRenderer>>>
-let renderer: Awaited<ReturnType<typeof createRenderer>>
+let transport: Int32Array
+let rate = 48_000
+let canvas: OffscreenCanvas
+let renderer: Renderer | undefined
+let rendererFailed = false
+let recoveries = 0
+let disposed = false
 let cuts: PlannedCut[] = []
-let previewUris: PreviewUris = {}
+let media: KeyedMedia[] = []
+let look: Pick<EngineTimeline, 'background' | 'canvas'> | undefined
 let durationUs = 0
 let positionUs = 0
 let requestId = 0
-let awaitingFrame = false
+let awaiting = false
+let settled = false
+let dirty = false
 let playing = false
-let anchorMs = 0
-let anchorUs = 0
-let animation = 0
+let wantsPlay = false
 let reportFrames = false
-let renderedCut = -2
-let renderedTimestamp: number | null = null
-let active: FrameStream | undefined
-const layer: VideoLayer = {
+let animation = 0
+let drawn: VideoFrame | ImageLayer | null = null
+let drawnCut = -2
+const follower = createFollower()
+const plan = createPlan()
+const videoLayer: VideoLayer = {
   kind: 'video',
   frame: undefined,
   aspect: 1,
   rotation: 0,
 }
-let activeIndex = -1
-let warm: FrameStream | undefined
-let warmIndex = -1
 
 const send = (event: WorkerEvent) => self.postMessage(event, [])
-
-const clearStreams = () => {
-  active?.close()
-  warm?.close()
-  active = undefined
-  warm = undefined
-  activeIndex = -1
-  warmIndex = -1
-}
-
-const fail = (error: unknown) => {
-  playing = false
-  awaitingFrame = false
-  clearStreams()
+const report = (error: unknown) =>
   send({
     type: 'error',
     message: error instanceof Error ? error.message : String(error),
   })
-}
-
 const schedule = () => {
-  if (!animation && (playing || awaitingFrame))
+  if (!animation && !disposed && (playing || wantsPlay || awaiting || dirty))
     animation = self.requestAnimationFrame(tick)
 }
-
-const open = (cut: PlannedCut, timeUs: number) =>
-  new FrameStream(previewUris[cut.uri] ?? cut.uri, timeUs, schedule, fail)
-
-const setPosition = (timeUs: number) => {
-  positionUs = Math.min(durationUs, Math.max(0, timeUs))
-  writeClock(clock, positionUs)
+const invalidate = (error: unknown) => {
+  dirty = true
+  report(error)
+}
+const pool = createStreamPool(schedule, invalidate)
+const images = createImageCache(schedule, invalidate)
+const toUs = (frame: number) => Math.round((frame / rate) * 1_000_000)
+const clamp = (timeUs: number) => Math.min(durationUs, Math.max(0, timeUs))
+const release = () => {
+  awaiting = false
+  settled = !playing
+  Atomics.store(transport, VIDEO_HOLD, 0)
 }
 
 const tick = (now: number) => {
   animation = 0
-  const atEnd = playing && now >= anchorMs + (durationUs - anchorUs) / 1000
-  if (playing && !awaitingFrame)
-    setPosition(anchorUs + Math.max(0, Math.round((now - anchorMs) * 1000)))
-  const timeUs = Math.min(positionUs, Math.max(0, durationUs - 1))
-  const index = cutIndexAt(cuts, timeUs)
-  const cut = cuts[index]
-  const sourceUs = cut ? sourceTimeAt(cut, timeUs) : 0
-  if (index !== activeIndex) {
-    active?.close()
-    active =
-      index === warmIndex
-        ? warm
-        : cut?.kind === 'video'
-          ? open(cut, sourceUs)
-          : undefined
-    if (index === warmIndex) {
-      warm = undefined
-      warmIndex = -1
+  advance(now)
+  writeClock(clock, positionUs)
+  render()
+  schedule()
+}
+
+const advance = (now: number) => {
+  const shouldPlay = Atomics.load(transport, PLAYING) === 1 && durationUs > 0
+  if (shouldPlay !== playing) {
+    playing = shouldPlay
+    settled = false
+    if (playing) {
+      const renderedUs = toUs(transportFrame(transport))
+      restartFollower(
+        follower,
+        Atomics.load(transport, EPOCH),
+        positionUs,
+        renderedUs
+      )
+    } else {
+      positionUs = clamp(toUs(transportFrame(transport)))
+      awaiting = true
     }
-    activeIndex = index
   }
-  const next = cuts[index + 1]
-  if (
-    next?.kind === 'video' &&
-    next.startUs - timeUs <= CUT_LOOKAHEAD_US &&
-    index + 1 !== warmIndex
-  ) {
-    warm?.close()
-    warmIndex = index + 1
-    warm = open(next, next.inUs)
-  }
-  const frame = active?.frameAt(
-    sourceUs,
-    awaitingFrame || index !== renderedCut
+  if (!playing) return
+  const renderedUs = toUs(transportFrame(transport))
+  const epoch = Atomics.load(transport, EPOCH)
+  if (epoch !== follower.epoch)
+    restartFollower(follower, epoch, renderedUs, renderedUs)
+  positionUs = clamp(
+    followAudio(follower, renderedUs, Atomics.load(transport, LATENCY_US), now)
   )
-  if (frame || cut?.kind !== 'video') {
-    const timestamp = frame?.timestamp ?? null
-    if (
-      awaitingFrame ||
-      index !== renderedCut ||
-      timestamp !== renderedTimestamp
-    ) {
-      const started = reportFrames ? performance.now() : 0
-      layer.frame = frame
-      layer.aspect = active?.aspect ?? 1
-      layer.rotation = active?.rotation ?? 0
-      renderer.draw(layer)
-      if (reportFrames)
-        send({
-          type: 'frame',
-          frame: {
-            requestId,
-            clipIndex: index,
-            sourceTimeUs: timestamp,
-            renderMs: performance.now() - started,
-            submittedAtMs: performance.timeOrigin + performance.now(),
-          },
-        })
-      renderedCut = index
-      renderedTimestamp = timestamp
-    }
-    if (awaitingFrame) {
-      awaitingFrame = false
-      anchorMs = now
-      anchorUs = positionUs
+  if (positionUs < durationUs) return
+  Atomics.store(transport, PLAYING, 0)
+  playing = false
+  wantsPlay = false
+}
+
+const render = () => {
+  const timeUs = Math.max(0, Math.min(positionUs, durationUs - 1))
+  planAt(plan, cuts, timeUs, CUT_LOOKAHEAD_US)
+  pool.beginTick()
+  const cut = cuts[plan.index]
+  const next = cuts[plan.next]
+  let layer: Layer | undefined
+  let ready = true
+  let active: FrameStream | undefined
+  if (cut?.kind === 'video') {
+    active = pool.acquire(media[plan.index]!, plan.sourceUs)
+    const frame = active?.frameAt(
+      plan.sourceUs,
+      awaiting || plan.index !== drawnCut
+    )
+    ready = !active || frame !== undefined
+    if (active && frame) {
+      videoLayer.frame = frame
+      videoLayer.aspect = active.aspect
+      videoLayer.rotation = active.rotation
+      layer = videoLayer
     }
   }
-  if (atEnd && positionUs === durationUs) playing = false
-  if (playing) schedule()
+  if (cut?.kind === 'image') {
+    const image = images.get(media[plan.index]!)
+    ready = image !== undefined || rendererFailed
+    layer = image ?? undefined
+  }
+  if (next?.kind === 'video') pool.acquire(media[plan.next]!, next.inUs, active)
+  if (next?.kind === 'image') images.get(media[plan.next]!)
+  if (!ready) return
+  if (!renderer) {
+    if (rendererFailed && awaiting) release()
+    return
+  }
+  const content = layer?.kind === 'video' ? layer.frame! : (layer ?? null)
+  if (!awaiting && !dirty && plan.index === drawnCut && content === drawn)
+    return
+  const started = reportFrames ? performance.now() : 0
+  renderer.draw(layer)
+  if (reportFrames)
+    send({
+      type: 'frame',
+      frame: {
+        requestId,
+        timeUs,
+        clipIndex: plan.index,
+        sourceTimeUs: layer?.kind === 'video' ? layer.frame!.timestamp : null,
+        renderMs: performance.now() - started,
+        submittedAtMs: performance.timeOrigin + performance.now(),
+      },
+    })
+  drawn = content
+  drawnCut = plan.index
+  dirty = false
+  if (awaiting) release()
+}
+
+const start = async () => {
+  try {
+    const created = await createRenderer(canvas)
+    if (disposed) {
+      created.dispose()
+      return
+    }
+    renderer = created
+    if (look) created.configure(look)
+    images.attach(created)
+    dirty = true
+    schedule()
+    void created.lost.then((info) => {
+      if (disposed || renderer !== created) return
+      renderer = undefined
+      images.attach(undefined)
+      pool.clear()
+      awaiting = true
+      if (++recoveries > MAX_RECOVERIES) {
+        rendererFailed = true
+        report(info.message || 'The GPU device was lost')
+        return
+      }
+      void start()
+    })
+  } catch (error) {
+    rendererFailed = true
+    report(error)
+    schedule()
+  }
 }
 
 const command = (message: Exclude<Command, { type: 'init' }>) => {
   switch (message.type) {
-    case 'timeline':
-      if (message.timeline.schemaVersion !== SCHEMA_VERSION)
-        throw new Error('Unsupported engine timeline version')
-      clearStreams()
-      cuts = planCuts(message.timeline.segments)
-      durationUs = message.timeline.durationUs
-      previewUris = message.previewUris
-      renderer.configure(message.timeline)
+    case 'timeline': {
+      const timeline = message.timeline
+      if (timeline.schemaVersion !== SCHEMA_VERSION) {
+        report('Unsupported engine timeline version')
+        return
+      }
+      cuts = planCuts(timeline.segments)
+      media = cuts.map(
+        (cut) => message.sources[cut.uri] ?? { key: cut.uri, media: cut.uri }
+      )
+      durationUs = timeline.durationUs
+      look = { background: timeline.background, canvas: timeline.canvas }
+      renderer?.configure(look)
+      const used = new Set(media.map((entry) => entry.key))
+      pool.retain(used)
+      images.retain(used)
       requestId = message.requestId
-      setPosition(positionUs)
-      awaitingFrame = true
-      break
-    case 'seek': {
-      requestId = message.requestId
-      setPosition(message.timeUs)
-      const target = Math.min(positionUs, Math.max(0, durationUs - 1))
-      const index = cutIndexAt(cuts, target)
-      const cut = cuts[index]
-      const stream =
-        index === activeIndex ? active : index === warmIndex ? warm : undefined
-      if (cut) stream?.seek(sourceTimeAt(cut, target))
-      awaitingFrame = true
+      if (!playing) positionUs = clamp(positionUs)
+      awaiting = true
+      dirty = true
+      settled = false
       break
     }
+    case 'seek':
+      requestId = message.requestId
+      positionUs = clamp(message.timeUs)
+      if (playing)
+        restartFollower(
+          follower,
+          Atomics.load(transport, EPOCH),
+          positionUs,
+          toUs(transportFrame(transport))
+        )
+      awaiting = true
+      settled = false
+      break
     case 'play':
-      if (playing || durationUs === 0) return
-      if (positionUs === durationUs) {
-        setPosition(0)
-        clearStreams()
-        awaitingFrame = true
-      }
-      anchorMs = performance.now()
-      anchorUs = positionUs
-      playing = true
+      wantsPlay = true
+      if (settled && !playing) Atomics.store(transport, VIDEO_HOLD, 0)
+      else awaiting = true
       break
     case 'pause':
-      playing = false
+      wantsPlay = false
       break
     case 'frames':
       reportFrames = message.enabled
       break
+    case 'resize':
+      canvas.width = message.width
+      canvas.height = message.height
+      dirty = true
+      break
+    case 'stats':
+      send({
+        type: 'stats',
+        id: message.id,
+        stats: {
+          ...pool.stats(),
+          imageBytes: images.bytes,
+          canvasBytes: canvas.width * canvas.height * 4 * 3,
+        },
+      })
+      return
     case 'dispose':
+      disposed = true
       self.cancelAnimationFrame(animation)
-      clearStreams()
-      renderer.dispose()
+      pool.clear()
+      images.attach(undefined)
+      renderer?.dispose()
+      Atomics.store(transport, VIDEO_HOLD, 0)
+      send({ type: 'disposed' })
       self.close()
       return
   }
@@ -207,29 +302,13 @@ const command = (message: Exclude<Command, { type: 'init' }>) => {
 
 self.addEventListener('message', (event: MessageEvent<Command>) => {
   const message = event.data
-  if (message.type === 'init') {
-    clock = new Int32Array(message.clock)
-    ready = createRenderer(message.canvas).then((result) => {
-      renderer = result
-      void result.lost.then((info) => {
-        if (info.reason !== 'destroyed') fail(info.message)
-      })
-      return result
-    })
-    void ready.catch(fail)
+  if (message.type !== 'init') {
+    command(message)
     return
   }
-  if (message.type === 'dispose') {
-    void ready.then(
-      () => command(message),
-      () => self.close()
-    )
-    return
-  }
-  void ready
-    .then(
-      () => command(message),
-      () => undefined
-    )
-    .catch(fail)
+  clock = new Int32Array(message.clock)
+  transport = new Int32Array(message.transport)
+  rate = message.rate
+  canvas = message.canvas
+  void start()
 })

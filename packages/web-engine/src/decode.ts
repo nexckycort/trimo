@@ -4,14 +4,18 @@ import {
   type EncodedPacket,
   EncodedPacketSink,
   Input,
+  UrlSource,
 } from 'mediabunny'
+import type { KeyedMedia } from './protocol.ts'
 import { frameCovers, frameIndexAt } from './scheduling.ts'
 
 const LOOKAHEAD_FRAMES = 5
 const DECODE_QUEUE_LIMIT = 8
+const URL_CACHE_BYTES = 8 * 1024 * 1024
 
 export class FrameStream {
-  private input: Input | undefined
+  readonly source: string
+  private readonly input: Input
   private readonly wake: () => void
   private readonly onError: (error: unknown) => void
   private readonly decoder: VideoDecoder
@@ -26,20 +30,33 @@ export class FrameStream {
   private closed = false
   private nextPacket: EncodedPacket | null = null
   private timeUs: number
+  private seekUs: number
   private readonly frames: VideoFrame[] = []
-  private readonly abort = new AbortController()
   aspect = 1
   rotation = 0
+  usedAt = 0
 
   constructor(
-    source: Blob | string,
+    source: KeyedMedia,
     timeUs: number,
     wake: () => void,
     onError: (error: unknown) => void
   ) {
+    this.source = source.key
     this.timeUs = timeUs
+    this.seekUs = timeUs
     this.wake = wake
     this.onError = onError
+    this.input = new Input({
+      formats: ALL_FORMATS,
+      source:
+        typeof source.media === 'string'
+          ? new UrlSource(source.media, {
+              maxCacheSize: URL_CACHE_BYTES,
+              getRetryDelay: () => null,
+            })
+          : new BlobSource(source.media),
+    })
     this.decoder = new VideoDecoder({
       output: (frame) => {
         this.frames.push(frame)
@@ -49,46 +66,55 @@ export class FrameStream {
       error: (error) => this.fail(error),
     })
     this.decoder.addEventListener('dequeue', () => this.fill())
-    this.media = this.open(source)
+    this.media = this.open()
     this.seek(timeUs)
   }
 
-  private async open(source: Blob | string) {
-    const blob =
-      typeof source === 'string' ? await this.fetchBlob(source) : source
-    if (this.closed) throw new Error('Video stream closed')
-    this.input = new Input({
-      formats: ALL_FORMATS,
-      source: new BlobSource(blob),
-    })
+  get startUs() {
+    return this.frames[0]?.timestamp ?? this.timeUs
+  }
+
+  get endUs() {
+    return Math.max(this.frames.at(-1)?.timestamp ?? 0, this.seekUs)
+  }
+
+  get heldFrames() {
+    return this.frames.length
+  }
+
+  get heldBytes() {
+    return this.frames.reduce(
+      (total, frame) => total + frame.codedWidth * frame.codedHeight * 1.5,
+      0
+    )
+  }
+
+  private async open() {
     const track = await this.input.getPrimaryVideoTrack()
     const config = await track?.getDecoderConfig()
     if (!track || !config) throw new Error('No supported video track')
     this.aspect = track.displayWidth / track.displayHeight
     this.rotation = track.rotation
-    const packets = new EncodedPacketSink(track)
+    const hardware: VideoDecoderConfig = {
+      ...config,
+      hardwareAcceleration: 'prefer-hardware',
+      optimizeForLatency: true,
+    }
+    const supported = await VideoDecoder.isConfigSupported(hardware)
     return {
-      packets,
-      config: {
-        ...config,
-        hardwareAcceleration: 'prefer-hardware',
-        optimizeForLatency: true,
-      } satisfies VideoDecoderConfig,
+      packets: new EncodedPacketSink(track),
+      config: supported.supported
+        ? hardware
+        : { ...hardware, hardwareAcceleration: 'no-preference' as const },
     }
   }
 
-  private async fetchBlob(uri: string) {
-    const response = await fetch(uri, { signal: this.abort.signal })
-    if (!response.ok)
-      throw new Error(`Could not open video (HTTP ${response.status})`)
-    return response.blob()
-  }
-
   seek(timeUs: number) {
-    if (this.covers(timeUs)) return
+    if (this.closed || this.covers(timeUs)) return
     const generation = ++this.generation
     this.timeUs = timeUs
-    this.decoder.reset()
+    this.seekUs = timeUs
+    if (this.decoder.state === 'configured') this.decoder.reset()
     this.clearFrames()
     this.reading = false
     this.ended = false
@@ -201,11 +227,11 @@ export class FrameStream {
   }
 
   close() {
+    if (this.closed) return
     this.closed = true
     this.generation++
-    this.abort.abort()
     if (this.decoder.state !== 'closed') this.decoder.close()
-    this.input?.dispose()
+    this.input.dispose()
     this.clearFrames()
     this.nextPacket = null
   }
