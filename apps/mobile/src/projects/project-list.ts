@@ -27,7 +27,8 @@ export const visibleProjects = (
 ) => {
   const needle = searchKey(query.trim())
   const matches = needle
-    ? rows.filter((row) => searchKey(row.name).includes(needle))
+    ? // oxlint-disable-next-line react-doctor/js-set-map-lookups -- substring search on a string, not an array scan
+      rows.filter((row) => searchKey(row.name).includes(needle))
     : rows
   return [...matches].sort(comparators[sort](collator))
 }
