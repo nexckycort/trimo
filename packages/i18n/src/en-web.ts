@@ -1,4 +1,20 @@
 export const enWeb = {
+  webExport: {
+    elapsed: (time: string) => `Elapsed ${time}`,
+    remaining: (time: string) => `Remaining ${time}`,
+    cancelling: 'Cancelling…',
+    ready: 'Export complete',
+    save: 'Save as…',
+    download: 'Download',
+    saved: 'File saved',
+    downloading: 'Download started',
+    saveFailed: 'Could not save the export',
+    unsupported: 'Your browser cannot encode with these settings.',
+    opusWarning:
+      'This browser exports Opus audio because it cannot encode AAC. The file may not play on some phones or apps.',
+    audioSummary: (format: string, estimate: string) =>
+      `${format} · Estimated file size: ${estimate}`,
+  },
   web: {
     unsupportedTitle: 'Open Trimo in Chrome or Edge',
     unsupportedBody:
