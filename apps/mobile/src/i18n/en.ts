@@ -356,8 +356,8 @@ export const en = {
     move: 'Overlay. Drag to move it, pinch to resize and twist to rotate.',
     opacity: 'Opacity',
     volume: 'Overlay volume',
-    bringForward: 'Forward',
-    sendBack: 'Back',
+    bringForward: 'Bring forward',
+    sendBack: 'Send back',
     delete: 'Delete overlay',
   },
   canvas: {
