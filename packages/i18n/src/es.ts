@@ -2,6 +2,7 @@ import type { Strings } from './en.ts'
 import { esBrand } from './es-brand.ts'
 import { esExport } from './es-export.ts'
 import { esHome } from './es-home.ts'
+import { esWeb } from './es-web.ts'
 
 export const es: Strings = {
   ...esHome,
@@ -15,6 +16,7 @@ export const es: Strings = {
     loading: 'Cargando…',
   },
   ...esBrand,
+  ...esWeb,
   projectFile: {
     packing: (percent) => `Preparando el proyecto… ${percent}%`,
     importing: (percent) => `Importando… ${percent}%`,

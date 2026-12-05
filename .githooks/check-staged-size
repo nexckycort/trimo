@@ -4,14 +4,14 @@
 # - Only checks what's staged: sizes come from the index, not the working tree.
 # - Skips deletions, binary files and anything marked `linguist-generated` in
 #   .gitattributes (lockfiles, codegen). Add new generated paths there.
-# - Skips the UI kit in EXEMPT_DIRS: one component per file, like shadcn/ui.
+# - Skips the UI kits in EXEMPT_DIRS: one component per file, like shadcn/ui.
 # - Bypass in an emergency with `git commit --no-verify`.
 
 set -euo pipefail
 
 MAX_TOKENS=5000
 MAX_BYTES=$((MAX_TOKENS * 4))
-EXEMPT_DIRS=(apps/mobile/src/components/ui/)
+EXEMPT_DIRS=(apps/mobile/src/components/ui/ apps/web/src/components/ui/)
 
 # Text files that are added, copied or modified. Binary files show `-` counts.
 candidates=()

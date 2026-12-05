@@ -1,0 +1,54 @@
+import { Link } from '@tanstack/react-router'
+import ArrowBackIcon from '~icons/material-symbols/arrow-back'
+import { Button } from '@/components/ui/button'
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from '@/components/ui/resizable'
+import { strings } from '@/i18n/strings'
+
+export function EditorPage() {
+  return (
+    <div className='flex h-dvh flex-col'>
+      <header className='flex h-12 shrink-0 items-center gap-2 border-b px-2'>
+        <Button variant='ghost' size='icon' asChild>
+          <Link to='/' aria-label={strings.web.backToProjects}>
+            <ArrowBackIcon />
+          </Link>
+        </Button>
+        <h1 className='text-sm font-medium'>{strings.web.untitled}</h1>
+      </header>
+      <ResizablePanelGroup orientation='vertical' className='flex-1'>
+        <ResizablePanel defaultSize='65%' minSize='30%'>
+          <ResizablePanelGroup orientation='horizontal'>
+            <ResizablePanel defaultSize='25%' minSize='15%'>
+              <EditorArea label={strings.web.tools} />
+            </ResizablePanel>
+            <ResizableHandle />
+            <ResizablePanel minSize='30%'>
+              <section
+                aria-label={strings.web.preview}
+                className='flex h-full items-center justify-center p-6'
+              >
+                <div className='aspect-video max-h-full w-full max-w-4xl rounded-md bg-card' />
+              </section>
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        </ResizablePanel>
+        <ResizableHandle />
+        <ResizablePanel defaultSize='35%' minSize='15%'>
+          <EditorArea label={strings.web.timeline} />
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    </div>
+  )
+}
+
+function EditorArea({ label }: { label: string }) {
+  return (
+    <section aria-label={label} className='h-full bg-card p-3'>
+      <h2 className='text-xs font-medium text-muted-foreground'>{label}</h2>
+    </section>
+  )
+}

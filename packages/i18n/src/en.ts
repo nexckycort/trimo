@@ -1,6 +1,7 @@
 import { enBrand } from './en-brand.ts'
 import { enExport } from './en-export.ts'
 import { enHome } from './en-home.ts'
+import { enWeb } from './en-web.ts'
 
 export const en = {
   ...enHome,
@@ -14,6 +15,7 @@ export const en = {
     loading: 'Loading…',
   },
   ...enBrand,
+  ...enWeb,
   projectFile: {
     packing: (percent: number) => `Preparing the project… ${percent}%`,
     importing: (percent: number) => `Importing… ${percent}%`,

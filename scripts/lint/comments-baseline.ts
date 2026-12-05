@@ -4,6 +4,7 @@ const root = path.resolve(import.meta.dir, '../..')
 const baselinePath = path.join(root, 'comments-baseline.json')
 const projects = [
   'apps/mobile',
+  'apps/web',
   'packages/core',
   'packages/i18n',
   'packages/theme',
