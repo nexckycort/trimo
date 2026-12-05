@@ -11,6 +11,18 @@ public final class TrimoEngineModule: Module {
 
     Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCutoutProgress", "onCaptionProgress", "onArchiveProgress")
 
+    Function("traceBegin") { (name: String) in
+      EngineTrace.begin(name)
+    }
+
+    Function("traceEnd") { (name: String) in
+      EngineTrace.end(name)
+    }
+
+    Function("reportFullyDrawn") {
+      EngineTrace.mark("fully-drawn")
+    }
+
     AsyncFunction("generateThumbnails") { (uri: String, timesUs: [Double], maxSize: Int) async throws -> [String] in
       do {
         return try await ThumbnailGenerator.generate(uri: uri, timesUs: timesUs, maxSize: maxSize)

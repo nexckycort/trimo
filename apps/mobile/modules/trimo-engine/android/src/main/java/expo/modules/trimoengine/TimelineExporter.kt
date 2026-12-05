@@ -120,6 +120,7 @@ class TimelineExporter(
     current = job
     setKeepScreenOn(true)
     onProgress(0.0)
+    EngineTrace.begin("export")
     transformer.start(composition, output.absolutePath)
     handler.postDelayed(poll, POLL_MS)
   }
@@ -152,6 +153,7 @@ class TimelineExporter(
   private fun finish(): ExportJob? {
     val job = current ?: return null
     current = null
+    EngineTrace.end("export")
     handler.removeCallbacks(poll)
     setKeepScreenOn(false)
     return job

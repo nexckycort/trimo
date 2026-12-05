@@ -2,7 +2,7 @@ import { projectDurationUs } from '@trimo/core'
 import { type RefObject, useEffect, useRef } from 'react'
 import { AppState, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import type { PreviewViewRef } from 'trimo-engine'
+import { type PreviewViewRef, TrimoEngine } from 'trimo-engine'
 import { flushSave } from '@/lib/save-queue'
 import { createStyles } from '@/theme/use-theme'
 import { EditorHeader } from './editor-header'
@@ -41,6 +41,7 @@ export function EditorScreen() {
   const openPanel = useToolStore((state) => state.openPanel)
   const closePanel = useToolStore((state) => state.closePanel)
   useToolBackHandler()
+  useEffect(() => TrimoEngine.traceEnd('open-project'), [])
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') void flushSave()

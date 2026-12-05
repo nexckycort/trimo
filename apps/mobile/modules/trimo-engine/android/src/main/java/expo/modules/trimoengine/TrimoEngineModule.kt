@@ -71,6 +71,14 @@ class TrimoEngineModule : Module() {
       appContext.reactContext?.applicationContext?.assets?.let(TextFonts::install)
     }
 
+    Function("traceBegin") { name: String -> EngineTrace.begin(name) }
+
+    Function("traceEnd") { name: String -> EngineTrace.end(name) }
+
+    Function("reportFullyDrawn") {
+      appContext.currentActivity?.reportFullyDrawn()
+    }
+
     AsyncFunction("generateThumbnails") { uri: String, timesUs: List<Double>, maxSize: Int, promise: Promise ->
       val generator = thumbnails
       thumbnailQueue.value.execute {

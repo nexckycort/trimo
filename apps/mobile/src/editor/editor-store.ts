@@ -8,6 +8,7 @@ import {
   redo,
   undo,
 } from '@trimo/core'
+import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { flushSave, scheduleSave } from '@/lib/save-queue'
 import { ensureProxies } from './proxy-store'
@@ -45,12 +46,19 @@ export const useEditor = create<EditorState>()((set) => ({
     set((state) => {
       const next = change(state.history.present)
       if (next === state.history.present) return state
+      TrimoEngine.traceBegin('edit')
       return {
         history: commit(state.history, { ...next, updatedAt: Date.now() }),
       }
     }),
-  undo: () => set((state) => ({ history: undo(state.history) })),
-  redo: () => set((state) => ({ history: redo(state.history) })),
+  undo: () => {
+    TrimoEngine.traceBegin('edit')
+    set((state) => ({ history: undo(state.history) }))
+  },
+  redo: () => {
+    TrimoEngine.traceBegin('edit')
+    set((state) => ({ history: redo(state.history) }))
+  },
   select: (selectedClipId) => set({ ...CLEARED, selectedClipId }),
   selectAudio: (selectedAudioClipId) =>
     set({ ...CLEARED, selectedAudioClipId }),

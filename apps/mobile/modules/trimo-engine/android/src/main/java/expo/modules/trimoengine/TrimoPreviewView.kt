@@ -103,6 +103,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private val listener = object : Player.Listener {
     override fun onIsPlayingChanged(isPlaying: Boolean) {
       handler.removeCallbacks(tick)
+      if (isPlaying) EngineTrace.end("play")
       if (isPlaying) handler.post(tick) else player?.let { emitTime(it.currentPosition) }
     }
 
@@ -145,12 +146,14 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   fun setTimeline(json: String) {
     if (json == timelineJson) return
     timelineJson = json
+    EngineTrace.begin("timeline")
     traceStartMs = SystemClock.uptimeMillis()
     trace("received")
     val parsed = try {
       EngineTimeline.parse(json)
     } catch (e: Exception) {
       Log.e(TAG, "Invalid timeline", e)
+      EngineTrace.end("timeline")
       onTimelineError(mapOf("message" to (e.message ?: "Invalid timeline")))
       return
     }
@@ -175,6 +178,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   fun play() {
     trace("play")
+    EngineTrace.begin("play")
     setScrubbing(false)
     if (pendingSeekMs != C.TIME_UNSET) flushSeek()
     val p = player ?: run { playOnApply = true; return }
@@ -183,6 +187,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   fun pause() {
+    EngineTrace.end("play")
     playOnApply = false
     player?.pause()
   }
@@ -210,7 +215,11 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (timelineDirty) handler.post(applyPending)
     val targetMs = scrubTargetMs
     scrubTargetMs = C.TIME_UNSET
-    if (targetMs == C.TIME_UNSET || isShowing(targetMs)) return
+    EngineTrace.begin("scrub-settle")
+    if (targetMs == C.TIME_UNSET || isShowing(targetMs)) {
+      if (!seekInFlight) EngineTrace.end("scrub-settle")
+      return
+    }
     pendingSeekMs = targetMs
     if (!seekInFlight) flushSeek()
   }
@@ -230,6 +239,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   fun release() {
+    TRACED.forEach(EngineTrace::end)
     handler.removeCallbacksAndMessages(null)
     buildGeneration++
     val p = player ?: return
@@ -441,6 +451,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     seekInFlight = true
     seekTargetMs = positionMs
     p.seekTo(positionMs)
+    EngineTrace.begin("seek")
     trace("seek")
     if (target != C.TIME_UNSET) emitTime(target)
     handler.removeCallbacks(seekTimeout)
@@ -451,7 +462,9 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     handler.removeCallbacks(seekTimeout)
     seekInFlight = false
     seekShowsEdit = false
+    EngineTrace.end("seek")
     if (pendingSeekMs != C.TIME_UNSET || redrawPending) return flushSeek()
+    EngineTrace.end("scrub-settle")
     if (!replayPending) return
     replayPending = false
     player?.experimentalRedrawLastFrame()
@@ -467,7 +480,9 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private fun markApplied() {
     if (building || timelineDirty || seekInFlight || redrawPending || replayPending) return
-    if (pendingSeekMs != C.TIME_UNSET || appliedRevision == timelineRevision) return
+    if (pendingSeekMs != C.TIME_UNSET) return
+    EngineTrace.end("timeline")
+    if (appliedRevision == timelineRevision) return
     appliedRevision = timelineRevision
     trace("applied")
     onTimelineApplied(mapOf("revision" to timelineRevision))
@@ -499,6 +514,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     const val TIMELINE_DEBOUNCE_MS = 120L
     const val REDRAW_FRAME_MS = 40L
     const val MAX_RECOVERIES = 2
+    val TRACED = listOf("timeline", "seek", "scrub-settle", "play")
 
     val builder: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "TrimoComposition") }
   }

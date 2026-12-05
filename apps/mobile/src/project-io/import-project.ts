@@ -30,7 +30,11 @@ const running = new Map<string, Promise<ImportResult>>()
 export const importProjectOnce = (uri: string) => {
   const current = running.get(uri)
   if (current) return current
-  const started = importProject(uri).finally(() => running.delete(uri))
+  TrimoEngine.traceBegin('import')
+  const started = importProject(uri).finally(() => {
+    running.delete(uri)
+    TrimoEngine.traceEnd('import')
+  })
   running.set(uri, started)
   return started
 }
