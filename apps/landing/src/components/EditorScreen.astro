@@ -18,6 +18,10 @@ interface Props {
   <div class='preview'>
     <Scene id={Astro.props.id} class='kenburns' />
     <span class='morning'></span>
+    <span class='logo'>t.</span>
+    <span class='title-box'>
+      Día de playa<span class='rotate'></span>
+    </span>
   </div>
 
   <div class='transport'>
@@ -46,6 +50,18 @@ interface Props {
         </span>
         <span class='clip c'><span class='frames'></span></span>
       </div>
+      <div class='lane'>
+        <span class='item overlay' style='--x: 16cqw; --w: 32cqw'>Logo</span>
+      </div>
+      <div class='lane'>
+        <span class='item overlay' style='--x: 54cqw; --w: 34cqw'>Foto</span>
+      </div>
+      <div class='lane'>
+        <span class='item filter' style='--x: 22cqw; --w: 66cqw'>Cálido</span>
+      </div>
+      <div class='lane'>
+        <span class='item text' style='--x: 30cqw; --w: 40cqw'>Día de playa</span>
+      </div>
     </div>
     <span class='playhead'></span>
   </div>
@@ -54,8 +70,10 @@ interface Props {
     <span class='tool split'>
       <Icon name='cut' />Dividir<span class='touch t-split'></span>
     </span>
+    <span class='tool'><Icon name='speed' />Velocidad</span>
+    <span class='tool'><Icon name='overlay' />Superponer</span>
+    <span class='tool'><Icon name='sparkle' />Animar</span>
     <span class='tool delete'><Icon name='trash' />Eliminar</span>
-    <span class='tool'><Icon name='add' />Agregar</span>
   </div>
 </div>
 
@@ -128,6 +146,54 @@ interface Props {
       linear-gradient(180deg, #7fb6e0, #d4ebf2 52%, #6c9a83 53%, #2c5245 78%, #1b3029);
   }
 
+  .logo {
+    position: absolute;
+    top: 4cqw;
+    right: 4cqw;
+    display: grid;
+    place-items: center;
+    width: 10cqw;
+    height: 10cqw;
+    border-radius: 2.6cqw;
+    background: rgb(255 255 255 / 0.9);
+    color: #0b0b0f;
+    font-family: Georgia, serif;
+    font-size: 5cqw;
+    font-weight: 700;
+  }
+
+  .title-box {
+    position: absolute;
+    top: 58%;
+    left: 50%;
+    padding: 1.4cqw 3cqw;
+    border: 0.4cqw solid #fff;
+    font-size: 6.4cqw;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    text-shadow: 0 0.6cqw 2cqw rgb(0 0 0 / 0.5);
+    rotate: -5deg;
+    translate: -50% -50%;
+    background:
+      radial-gradient(circle, #fff 0 60%, transparent 64%) 0 0 / 2.4cqw 2.4cqw no-repeat,
+      radial-gradient(circle, #fff 0 60%, transparent 64%) 100% 0 / 2.4cqw 2.4cqw no-repeat,
+      radial-gradient(circle, #fff 0 60%, transparent 64%) 0 100% / 2.4cqw 2.4cqw no-repeat,
+      radial-gradient(circle, #fff 0 60%, transparent 64%) 100% 100% / 2.4cqw 2.4cqw no-repeat;
+  }
+
+  .rotate {
+    position: absolute;
+    bottom: -6cqw;
+    left: 50%;
+    width: 3.4cqw;
+    height: 3.4cqw;
+    border: 0.4cqw solid #0b0b0f;
+    border-radius: 50%;
+    background: #fff;
+    translate: -50% 0;
+  }
+
   .transport {
     display: flex;
     align-items: center;
@@ -190,15 +256,15 @@ interface Props {
 
   .timeline {
     position: relative;
-    height: 27cqw;
+    height: 52cqw;
     overflow: hidden;
     border-top: 1px solid #1d1d26;
   }
 
   .reel {
     display: grid;
-    grid-template-rows: 6cqw 15cqw;
-    row-gap: 2cqw;
+    grid-template-rows: 5cqw 15cqw 6cqw 6cqw 5.2cqw 5.2cqw;
+    row-gap: 1.5cqw;
     width: max-content;
     padding: 1.5cqw 50% 0;
     transform: translateX(-60cqw);
@@ -273,6 +339,38 @@ interface Props {
       linear-gradient(#fff, #fff) 100% 0 / 3.5cqw 100% no-repeat;
   }
 
+  .lane {
+    position: relative;
+  }
+
+  .item {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--x);
+    width: var(--w);
+    padding: 0 1.6cqw;
+    overflow: hidden;
+    border-radius: 1.2cqw;
+    font-size: 2.4cqw;
+    font-weight: 600;
+    line-height: 5.2cqw;
+    white-space: nowrap;
+  }
+
+  .overlay {
+    background: #b5652e;
+    line-height: 6cqw;
+  }
+
+  .filter {
+    background: #b8437a;
+  }
+
+  .text {
+    background: #6b4fc8;
+  }
+
   .playhead {
     position: absolute;
     top: 2cqw;
@@ -299,8 +397,8 @@ interface Props {
 
   .tools {
     display: flex;
-    justify-content: space-around;
-    padding: 2cqw 4cqw 1cqw;
+    justify-content: space-between;
+    padding: 2cqw 2.5cqw 1cqw;
     border-top: 1px solid #1d1d26;
   }
 
@@ -309,10 +407,10 @@ interface Props {
     display: grid;
     justify-items: center;
     gap: 1.2cqw;
-    min-width: 18cqw;
+    flex: 1;
     padding: 1.6cqw 0;
     border-radius: 3cqw;
-    font-size: 2.8cqw;
+    font-size: 2.5cqw;
     font-weight: 500;
   }
 
