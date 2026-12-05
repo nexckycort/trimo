@@ -1,0 +1,68 @@
+export const directory = async (name: string) =>
+  (await navigator.storage.getDirectory()).getDirectoryHandle(name, {
+    create: true,
+  })
+
+export const readFile = async (path: string) => {
+  const handle = await fileHandle(path).catch(notFound)
+  return handle ? handle.getFile() : null
+}
+
+export const readText = async (path: string) =>
+  (await readFile(path))?.text() ?? null
+
+export const writeFile = async (path: string, data: Blob | ReadableStream) => {
+  const location = split(path)
+  const handle = await (
+    await directory(location.dir)
+  ).getFileHandle(location.name, { create: true })
+  const stream = data instanceof Blob ? data.stream() : data
+  await stream.pipeTo(await handle.createWritable())
+}
+
+export const writeText = (path: string, text: string) =>
+  writeFile(path, new Blob([text]))
+
+export const fileExists = async (path: string) =>
+  (await fileHandle(path).catch(notFound)) !== null
+
+export const removeFile = async (path: string) => {
+  const location = split(path)
+  await (
+    await directory(location.dir)
+  )
+    .removeEntry(location.name)
+    .catch(notFound)
+}
+
+export const listFiles = async (dirName: string) => {
+  const files: FileSystemFileHandle[] = []
+  for await (const handle of (await directory(dirName)).values())
+    if (handle.kind === 'file') files.push(handle)
+  return files
+}
+
+export const requestPersistence = () => {
+  persistence ??= navigator.storage
+    .persisted()
+    .then((persisted) => persisted || navigator.storage.persist())
+  return persistence
+}
+
+let persistence: Promise<boolean> | null = null
+
+const fileHandle = async (path: string) => {
+  const location = split(path)
+  return (await directory(location.dir)).getFileHandle(location.name)
+}
+
+const split = (path: string) => {
+  const slash = path.lastIndexOf('/')
+  return { dir: path.slice(0, slash), name: path.slice(slash + 1) }
+}
+
+const notFound = (error: unknown) => {
+  if (error instanceof DOMException && error.name === 'NotFoundError')
+    return null
+  throw error
+}
