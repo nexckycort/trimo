@@ -3,7 +3,7 @@ import { type ExportSettings, projectDurationUs } from '@trimo/core'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Dialog } from '@/components/ui/dialog'
+import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 import { editorStore } from '@/editor/editor-store'
 import { strings } from '@/i18n/strings'
 import { ExportDialog } from './export-dialog'
@@ -23,23 +23,17 @@ type Job = {
 const canExportProject = (state: typeof editorStore.state) =>
   projectDurationUs(state.history.present) > 0
 
-export function ExportButton({
-  onExportingChange,
-}: {
-  onExportingChange?: (active: boolean) => void
-}) {
+export function ExportButton() {
   const canExport = useSelector(editorStore, canExportProject)
   const [phase, setPhase] = useState<Phase>()
   const job = useRef<Job>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
   useEffect(
     () => () => {
       const current = job.current
       job.current = null
       current?.abort.abort()
       const release = () => current?.result?.release().catch(() => undefined)
-      if (current?.saving) void current.saving.then(release, release)
-      else void release()
+      void (current?.saving ?? Promise.resolve()).then(release, release)
     },
     []
   )
@@ -57,7 +51,6 @@ export function ExportButton({
     })
     let lastProgress = 0
     try {
-      onExportingChange?.(true)
       const result = await runExport(
         project,
         settings,
@@ -84,7 +77,6 @@ export function ExportButton({
       setPhase(undefined)
     } finally {
       if (job.current === current && !current.result) job.current = null
-      onExportingChange?.(false)
     }
   }
 
@@ -116,16 +108,17 @@ export function ExportButton({
     try {
       const outcome = await saving
       if (job.current !== current) return
-      if (outcome === 'cancelled') setPhase(phase)
-      else {
-        job.current = null
-        setPhase(undefined)
-        toast.success(
-          outcome === 'saved'
-            ? strings.webExport.saved
-            : strings.webExport.downloading
-        )
+      if (outcome === 'cancelled') {
+        setPhase(phase)
+        return
       }
+      job.current = null
+      setPhase(undefined)
+      toast.success(
+        outcome === 'saved'
+          ? strings.webExport.saved
+          : strings.webExport.downloading
+      )
     } catch {
       if (job.current !== current) return
       setPhase(phase)
@@ -137,32 +130,25 @@ export function ExportButton({
 
   return (
     <>
-      <Button
-        ref={trigger}
-        size='sm'
-        className='aria-disabled:opacity-50'
-        disabled={!canExport && !phase}
-        aria-disabled={phase?.tag === 'running' || phase?.tag === 'ready'}
-        onClick={() => {
-          if (!job.current) setPhase({ tag: 'settings' })
-        }}
-      >
-        {strings.export.title}
-      </Button>
       <Dialog
         open={phase?.tag === 'settings'}
         onOpenChange={(open) => {
           if (!open) setPhase(undefined)
+          if (open && !job.current) setPhase({ tag: 'settings' })
         }}
       >
+        <DialogTrigger asChild>
+          <Button
+            size='sm'
+            className='aria-disabled:opacity-50'
+            disabled={!canExport && !phase}
+            aria-disabled={phase?.tag === 'running' || phase?.tag === 'ready'}
+          >
+            {strings.export.title}
+          </Button>
+        </DialogTrigger>
         {phase?.tag === 'settings' ? (
           <ExportDialog
-            content={{
-              onCloseAutoFocus: (event) => {
-                event.preventDefault()
-                trigger.current?.focus()
-              },
-            }}
             onClose={() => setPhase(undefined)}
             onExport={(settings) => void start(settings)}
           />

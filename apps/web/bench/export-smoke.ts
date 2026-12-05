@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { ALL_FORMATS, BlobSource, Input } from 'mediabunny'
-import { chromium } from 'playwright'
+import { chromium, type Page } from 'playwright'
 import { preview } from 'vite'
 
 const root = `${import.meta.dir}/..`
@@ -189,7 +189,7 @@ async function inspect(file: Blob, audioCodec: string) {
   }
 }
 
-async function emptyExports(page: import('playwright').Page) {
+async function emptyExports(page: Page) {
   await page.waitForFunction(async () => {
     const storage = await navigator.storage.getDirectory()
     const directory = await storage.getDirectoryHandle('exports')
