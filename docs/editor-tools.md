@@ -115,3 +115,15 @@ Build panels from `src/components/ui/` (shadcn APIs, implemented for React Nativ
 ## Strings
 
 Every label lives in `packages/i18n/src/en.ts` and `packages/i18n/src/es.ts` (typed by `Strings`, so a missing Spanish key fails the typecheck). Add a section for your feature (`speed: { … }`) next to the closest existing one rather than at the end of the file, and reuse `common` (`delete`, `done`, `back`) and existing keys before adding new ones. Tool labels are one short word where possible: they sit under a 22 dp icon in a 64 dp cell.
+
+## Web editor
+
+`apps/web/src/editor/tools/` mirrors this registry with the same scopes, `order` bands, `isEnabled` rules and core operations, so a tool behaves the same on both platforms. What differs is the desktop shell:
+
+- The bar is the left **Tools** column; a panel opens in the right **Inspector** instead of a sheet, and pressing the tool again closes it.
+- `icon` is a Material Symbols component (`~icons/material-symbols/<name>`) instead of `symbol`.
+- `shortcut?: string[]` binds keys while the tool's scope is shown, written like `'s'`, `'shift+f'` or `'delete'` (`mod` is Ctrl or ⌘). Escape steps back (panel, then selection, then menu), and Ctrl/⌘+Z undoes. A focused timeline handles its own keys first.
+- `disabledHint` is shown in the tooltip while `isEnabled` is false (Reverse says "Coming soon" until the web engine can make reversed media).
+- `onPress` gets `ToolPressContext`: `{ project, selection }`, `playheadUs` read at press time, `edit`, `select`, `openPanel`, `closePanel` and `pause`.
+- Panels import `edit` and `previewEdit` from `editor-store`. While a slider moves, `previewEdit` writes a draft, without a history entry, for the preview and the timeline to read through `useLiveProject()`; `edit` on release commits once and drops the draft. `LiveSlider` in `tools/` does this for you.
+- Strings shared with mobile (`common`, `editor`, `timing`, `audio`) live in `packages/i18n/src/en-editing.ts` and `es-editing.ts`; web-only ones go in `en-web-tools.ts` and `es-web-tools.ts`.

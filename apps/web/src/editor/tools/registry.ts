@@ -1,9 +1,13 @@
+import { audioTools } from '../audio/tools'
 import { clipTools } from '../clip/tools'
+import { timingTools } from '../timing/tools'
 import type { Tool, ToolScope } from './types'
 
-export const TOOLS: readonly Tool[] = [...clipTools].sort(
-  (a, b) => a.order - b.order
-)
+export const TOOLS: readonly Tool[] = [
+  ...audioTools,
+  ...clipTools,
+  ...timingTools,
+].sort((a, b) => a.order - b.order)
 
 export const toolsIn = (scope: ToolScope) =>
   TOOLS.filter((tool) => tool.scope === scope)
