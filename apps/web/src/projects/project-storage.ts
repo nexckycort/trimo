@@ -27,6 +27,7 @@ import {
 } from './projects-store'
 
 export const MEDIA_DIR = 'media'
+export const LUTS_DIR = 'luts'
 export const PROXIES_DIR = 'proxies'
 const THUMBNAILS_DIR = 'thumbnails'
 
@@ -124,7 +125,10 @@ export const deleteProject = (id: string) =>
       removeFile(thumbnailPath(id)),
     ])
     if (decoded._tag === 'Ok')
-      await deleteOrphanedMedia(id, Object.values(decoded.project.assets))
+      await deleteOrphanedMedia(id, [
+        ...Object.values(decoded.project.assets),
+        ...Object.values(decoded.project.luts ?? {}),
+      ])
     return 'Ok' as const
   })
 
@@ -155,7 +159,9 @@ const deleteOrphanedMedia = async (
   const orphaned = orphanedAssets(assets, others)
   await Promise.all(
     orphaned
-      .filter((asset) => asset.uri.startsWith(`${MEDIA_DIR}/`))
+      .filter((asset) =>
+        [MEDIA_DIR, LUTS_DIR].some((dir) => asset.uri.startsWith(`${dir}/`))
+      )
       .map((asset) => removeFile(asset.uri))
   )
   await cancelProxies(new Set(orphaned.map((asset) => asset.id)))
