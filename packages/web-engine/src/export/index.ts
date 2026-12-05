@@ -1,0 +1,101 @@
+import type { EngineTimeline, ExportOptions } from '@trimo/core'
+import type {
+  ExportEvent,
+  ExportFormat,
+  ExportJob,
+  ExportSources,
+} from './protocol.ts'
+
+export type { ExportFormat, ExportSources } from './protocol.ts'
+
+type ExportCallbacks = {
+  onProgress?: (value: number) => void
+  onFormat?: (format: ExportFormat) => void
+  signal?: AbortSignal
+}
+
+export async function exportVideo(
+  timeline: EngineTimeline,
+  sources: ExportSources,
+  options: ExportOptions,
+  callbacks: ExportCallbacks = {}
+): Promise<File> {
+  callbacks.signal?.throwIfAborted()
+  const originals = Object.fromEntries(
+    [...timeline.segments, ...timeline.audio, ...timeline.overlays].map(
+      ({ uri }) => {
+        const source = sources[uri] ?? uri
+        return [
+          uri,
+          typeof source === 'string'
+            ? new URL(source, document.baseURI).href
+            : source,
+        ]
+      }
+    )
+  )
+  const job: ExportJob = {
+    type: 'export',
+    id: crypto.randomUUID(),
+    timeline,
+    options,
+    sources: originals,
+  }
+
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./export.worker.ts', import.meta.url), {
+      type: 'module',
+    })
+    const abort = () => worker.postMessage({ type: 'cancel' }, [])
+    const close = () => {
+      callbacks.signal?.removeEventListener('abort', abort)
+      worker.terminate()
+    }
+    let progress = 0
+    worker.addEventListener(
+      'message',
+      ({ data }: MessageEvent<ExportEvent>) => {
+        if (data.type === 'progress') {
+          if (!callbacks.signal?.aborted && data.value > progress) {
+            progress = data.value
+            callbacks.onProgress?.(progress)
+          }
+          return
+        }
+        close()
+        if (callbacks.signal?.aborted) {
+          const cleanup =
+            data.type === 'success'
+              ? releaseExport(data.file)
+              : Promise.resolve()
+          void cleanup.then(() => reject(callbacks.signal?.reason), reject)
+          return
+        }
+        if (data.type === 'error') {
+          reject(new Error(data.message))
+          return
+        }
+        resolve(data.file)
+        callbacks.onFormat?.(data.format)
+        callbacks.onProgress?.(1)
+      }
+    )
+    worker.addEventListener('error', (event) => {
+      close()
+      reject(callbacks.signal?.reason ?? new Error(event.message))
+    })
+    callbacks.signal?.addEventListener('abort', abort, { once: true })
+    try {
+      worker.postMessage(job, [])
+    } catch (error) {
+      close()
+      reject(error)
+    }
+  })
+}
+
+export async function releaseExport(file: File) {
+  const root = await navigator.storage.getDirectory()
+  const exports = await root.getDirectoryHandle('exports')
+  await exports.removeEntry(file.name)
+}

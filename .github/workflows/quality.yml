@@ -51,7 +51,7 @@ jobs:
               { "name": "mobile", "dir": "apps/mobile", "filter": "@trimo/mobile", "paths": "apps/mobile|packages/core|packages/i18n|packages/theme" },
               { "name": "core", "dir": "packages/core", "filter": "@trimo/core", "paths": "packages/core" },
               { "name": "web-audio", "dir": "packages/web-audio", "filter": "@trimo/web-audio", "paths": "packages/web-audio|packages/core" },
-              { "name": "web-engine", "dir": "packages/web-engine", "filter": "@trimo/web-engine", "paths": "packages/web-engine|packages/core" },
+              { "name": "web-engine", "dir": "packages/web-engine", "filter": "@trimo/web-engine", "paths": "packages/web-engine|packages/web-audio|packages/core" },
               { "name": "theme", "dir": "packages/theme", "filter": "@trimo/theme", "paths": "packages/theme", "test": false },
               { "name": "i18n", "dir": "packages/i18n", "filter": "@trimo/i18n", "paths": "packages/i18n", "test": false },
               { "name": "mobile-e2e", "dir": "apps/mobile-e2e", "filter": "@trimo/mobile-e2e", "paths": "apps/mobile-e2e", "test": false },

@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@trimo/core": "workspace:*",
+    "@trimo/web-audio": "workspace:*",
     "mediabunny": "1.39.0"
   },
   "devDependencies": {
