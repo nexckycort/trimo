@@ -2,9 +2,14 @@ import {
   addCaptions,
   CAPTION_LAYOUTS,
   type CaptionLayout,
+  type CaptionPlacement,
+  captionPlacementOf,
   type CaptionStyle,
   captionSources,
+  isLinkedCaption,
+  placeCaptions,
   type Project,
+  type TextOverlay,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import { File, Paths } from 'expo-file-system'
@@ -31,6 +36,7 @@ type CaptionsState = {
   running: boolean
   layout: CaptionLayout
   style: CaptionStyle
+  placement: CaptionPlacement | null
   locale: string | null
   options: LocaleOption[]
   available: boolean
@@ -63,8 +69,18 @@ export const chooseCaptions = (choice: Partial<CaptionSettings>) => {
   useCaptions.setState(choice)
   const state = useCaptions.getState()
   void settingsFile().write(
-    encodeCaptionSettings({ layout: state.layout, style: state.style })
+    encodeCaptionSettings({
+      layout: state.layout,
+      style: state.style,
+      placement: state.placement,
+    })
   )
+}
+
+export const rememberCaptionPlacement = (moved: TextOverlay) => {
+  if (!isLinkedCaption(moved)) return
+  const placement = captionPlacementOf(useEditor.getState().history.present)
+  if (placement) chooseCaptions({ placement })
 }
 
 export const loadSpeechLocales = async () => {
@@ -116,7 +132,7 @@ export const downloadSpeechLocale = async (locale: string) => {
 const transcribeInto = async (
   edit: (change: (project: Project) => Project) => void,
   locale: string,
-  look: { style: CaptionStyle; layout: CaptionLayout }
+  look: CaptionSettings
 ): Promise<CaptionProblem | null> => {
   const allowed = await TrimoEngine.requestSpeechPermission().catch(() => false)
   if (!allowed) return 'permission'
@@ -132,16 +148,16 @@ const transcribeInto = async (
   if (result.failed) return result.problem
   if (result.segments.length === 0) return 'noSpeech'
   const prefix = randomUUID()
-  edit((current) =>
-    current.id === project.id
-      ? addCaptions(
-          current,
-          result.segments,
-          look.style,
-          (index) => `${prefix}-${index}`,
-          CAPTION_LAYOUTS[look.layout]
-        )
-      : current
-  )
+  edit((current) => {
+    if (current.id !== project.id) return current
+    const added = addCaptions(
+      current,
+      result.segments,
+      look.style,
+      (index) => `${prefix}-${index}`,
+      CAPTION_LAYOUTS[look.layout]
+    )
+    return look.placement ? placeCaptions(added, look.placement) : added
+  })
   return null
 }

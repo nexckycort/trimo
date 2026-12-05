@@ -1,5 +1,6 @@
 import type { Strings } from './en'
 import { esBrand } from './es-brand'
+import { esExport } from './es-export'
 import { esHome } from './es-home'
 
 export const es: Strings = {
@@ -244,6 +245,8 @@ export const es: Strings = {
     editLines: 'Editar subtítulos',
     lineAt: (time: string) => `Subtítulo en ${time}. Toca para ir ahí.`,
     noLines: 'Genera subtítulos para editarlos aquí.',
+    linked: 'Vinculado',
+    unlinked: 'Desvinculado',
     languages: {
       ca: 'Catalán',
       de: 'Alemán',
@@ -543,40 +546,5 @@ export const es: Strings = {
     result: (before, after) => `${before} → ${after}`,
     failed: 'No se pudo comprimir el video',
   },
-  export: {
-    title: 'Exportar',
-    audioOnly: 'Solo audio',
-    audioOnlyHint: 'Un archivo M4A, sin video',
-    audioOnlyNoAudio: 'Este proyecto no tiene audio',
-    audioOnlyNeedsNormalSpeed:
-      'No disponible mientras un clip tenga la velocidad cambiada o esté invertido',
-    resolution: 'Resolución',
-    frameRate: 'Fotogramas',
-    fps: (fps) => `${fps} fps`,
-    codec: 'Códec',
-    codecs: {
-      h264: 'H.264, el más compatible',
-      hevc: 'HEVC, archivos más pequeños',
-    },
-    quality: 'Calidad',
-    qualities: {
-      smaller: 'Menor',
-      recommended: 'Recomendada',
-      higher: 'Mayor',
-    },
-    videoSummary: (size, estimate) => `${size} · aprox. ${estimate}`,
-    audioSummary: (estimate) => `M4A · aprox. ${estimate}`,
-    exporting: (percent) => `Exportando… ${percent}%`,
-    keepOpen: 'Mantén Trimo abierto hasta que termine la exportación.',
-    saved: 'Guardado en la galería',
-    share: 'Compartir',
-    shareTitle: 'Compartir video',
-    shareFailed: 'No se pudo compartir el video',
-    shareAudioTitle: 'Compartir audio',
-    savedToDownloads: 'Guardado en Descargas',
-    audioReady: 'Tu audio está listo',
-    done: 'Listo',
-    failed: 'No se pudo exportar',
-    tryAgain: 'Reintentar',
-  },
+  ...esExport,
 }

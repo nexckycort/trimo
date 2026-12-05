@@ -281,6 +281,7 @@ const TEXT_FIELDS = [
   'animOut',
   'rotation',
   'spans',
+  'unlinked',
 ] as const
 
 export const updateText = (

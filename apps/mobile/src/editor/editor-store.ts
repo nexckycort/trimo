@@ -5,8 +5,6 @@ import {
   type History,
   mediaAssets,
   type Project,
-  redo,
-  undo,
 } from '@trimo/core'
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
@@ -19,11 +17,18 @@ import {
   selectionIds,
   selectionOf,
 } from './selection'
+import {
+  NO_SAVED_STEPS,
+  redoStep,
+  type SavedSteps,
+  undoStep,
+} from './session/undo-history'
 
 type EditorState = SelectionIds & {
   history: History<Project>
+  savedSteps: SavedSteps
   editingText: boolean
-  open: (project: Project) => void
+  open: (project: Project, savedSteps: SavedSteps) => void
   edit: (change: (project: Project) => Project) => void
   undo: () => void
   redo: () => void
@@ -40,8 +45,10 @@ const CLEARED = { ...NOTHING_SELECTED, editingText: false }
 
 export const useEditor = create<EditorState>()((set) => ({
   history: createHistory(createProject({ id: '', name: '', now: 0 })),
+  savedSteps: NO_SAVED_STEPS,
   ...CLEARED,
-  open: (project) => set({ history: createHistory(project), ...CLEARED }),
+  open: (project, savedSteps) =>
+    set({ history: createHistory(project), savedSteps, ...CLEARED }),
   edit: (change) =>
     set((state) => {
       const next = change(state.history.present)
@@ -49,15 +56,19 @@ export const useEditor = create<EditorState>()((set) => ({
       TrimoEngine.traceBegin('edit')
       return {
         history: commit(state.history, { ...next, updatedAt: Date.now() }),
+        savedSteps:
+          state.savedSteps.future.length === 0
+            ? state.savedSteps
+            : { ...state.savedSteps, future: [] },
       }
     }),
   undo: () => {
     TrimoEngine.traceBegin('edit')
-    set((state) => ({ history: undo(state.history) }))
+    set((state) => undoStep(state))
   },
   redo: () => {
     TrimoEngine.traceBegin('edit')
-    set((state) => ({ history: redo(state.history) }))
+    set((state) => redoStep(state))
   },
   select: (selectedClipId) => set({ ...CLEARED, selectedClipId }),
   selectAudio: (selectedAudioClipId) =>
@@ -69,6 +80,12 @@ export const useEditor = create<EditorState>()((set) => ({
     set({ ...selectionIds(selection), editingText: false }),
   setEditingText: (editingText) => set({ editingText }),
 }))
+
+export const canUndo = (state: EditorState) =>
+  state.history.past.length > 0 || state.savedSteps.past.length > 0
+
+export const canRedo = (state: EditorState) =>
+  state.history.future.length > 0 || state.savedSteps.future.length > 0
 
 export const useProject = () => useEditor((state) => state.history.present)
 

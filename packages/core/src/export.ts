@@ -101,6 +101,32 @@ export const defaultExportSettings = (project: Project): ExportSettings => ({
   audioOnly: false,
 })
 
+export type ExportPreference = {
+  readonly shortSide?: number
+  readonly fps?: number
+  readonly codec?: ExportCodec
+  readonly quality?: ExportQuality
+}
+
+export const preferredExportSettings = (
+  project: Project,
+  preference: ExportPreference,
+  frameRates: readonly number[]
+): ExportSettings => {
+  const defaults = defaultExportSettings(project)
+  const resolutions = exportResolutions(project)
+  const shortSide = preference.shortSide ?? defaults.resolution.shortSide
+  return {
+    ...defaults,
+    resolution:
+      resolutions.findLast((resolution) => resolution.shortSide <= shortSide) ??
+      resolutions[0],
+    fps: frameRates.find((fps) => fps === preference.fps) ?? defaults.fps,
+    codec: preference.codec ?? defaults.codec,
+    quality: preference.quality ?? defaults.quality,
+  }
+}
+
 export const exportVideoBitrate = (settings: ExportSettings) =>
   Math.round(
     settings.resolution.videoBitrate *

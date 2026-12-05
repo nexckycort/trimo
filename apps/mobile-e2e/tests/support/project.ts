@@ -1,0 +1,99 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { resolve } from 'node:path'
+import { crc32 } from 'node:zlib'
+import type { Device } from '@e2e-dev/mobile'
+import { expect, type Screen } from 'e2e'
+import { adb, PACKAGE } from './adb.ts'
+
+const FIXTURES = resolve(import.meta.dirname, '../../fixtures')
+const ARCHIVE = 'trimo-e2e-captions.trimo'
+const MIME = 'application/vnd.trimo.project'
+
+export const openCaptionedProject = async (device: Device, screen: Screen) => {
+  const local = resolve(tmpdir(), ARCHIVE)
+  writeFileSync(
+    local,
+    zip([
+      entry('manifest.json', 'projects/captions/manifest.json'),
+      entry('project.json', 'projects/captions/project.json'),
+      entry('media/a.mp4', 'media/trimo-e2e-a.mp4'),
+    ])
+  )
+  adb(device, 'push', local, `/sdcard/Download/${ARCHIVE}`)
+  adb(
+    device,
+    'shell',
+    'content call --uri content://media/ --method scan_volume --arg external_primary'
+  )
+  const id = /_id=(\d+)/.exec(
+    adb(
+      device,
+      'shell',
+      `content query --uri content://media/external/file --projection _id --where "_display_name='${ARCHIVE}'"`
+    )
+  )?.[1]
+  if (!id) throw new Error('The project archive is not in the media store')
+  adb(
+    device,
+    'shell',
+    `am start -a android.intent.action.VIEW -d content://media/external/file/${id} -t ${MIME} --grant-read-uri-permission ${PACKAGE}`
+  )
+  await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 60_000 })
+}
+
+type Entry = { name: Buffer; data: Buffer }
+
+const entry = (name: string, fixture: string): Entry => ({
+  name: Buffer.from(name),
+  data: readFileSync(resolve(FIXTURES, fixture)),
+})
+
+const zip = (entries: Entry[]) => {
+  const files = entries.map((file) => Buffer.concat([header(file), file.data]))
+  const directory = entries.map((file, index) =>
+    Buffer.concat([
+      record(0x02014b50, [20]),
+      header(file).subarray(4, 30),
+      fields([0, 0, 0], [0]),
+      fields(
+        [],
+        [files.slice(0, index).reduce((sum, part) => sum + part.length, 0)]
+      ),
+      file.name,
+    ])
+  )
+  const directorySize = directory.reduce((sum, part) => sum + part.length, 0)
+  return Buffer.concat([
+    ...files,
+    ...directory,
+    record(0x06054b50, [0, 0, entries.length, entries.length]),
+    fields(
+      [],
+      [directorySize, files.reduce((sum, part) => sum + part.length, 0)]
+    ),
+    fields([0], []),
+  ])
+}
+
+const DOS_DATE = 0x21
+
+const header = (file: Entry) =>
+  Buffer.concat([
+    record(0x04034b50, [20, 0, 0, 0, DOS_DATE]),
+    fields([], [crc32(file.data), file.data.length, file.data.length]),
+    fields([file.name.length, 0], []),
+    file.name,
+  ])
+
+const record = (signature: number, shorts: number[]) =>
+  Buffer.concat([fields([], [signature]), fields(shorts, [])])
+
+const fields = (shorts: number[], longs: number[]) => {
+  const buffer = Buffer.alloc(shorts.length * 2 + longs.length * 4)
+  shorts.forEach((value, index) => buffer.writeUInt16LE(value, index * 2))
+  longs.forEach((value, index) =>
+    buffer.writeUInt32LE(value, shorts.length * 2 + index * 4)
+  )
+  return buffer
+}

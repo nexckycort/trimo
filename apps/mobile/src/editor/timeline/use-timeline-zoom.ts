@@ -7,8 +7,8 @@ import {
   MAX_PX_PER_SECOND,
 } from './geometry'
 
-export const useTimelineZoom = () => ({
-  pxPerSecond: useSharedValue(DEFAULT_PX_PER_SECOND),
+export const useTimelineZoom = (pxPerSecond: SharedValue<number>) => ({
+  pxPerSecond,
   zooming: useSharedValue(false),
 })
 

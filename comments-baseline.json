@@ -3,5 +3,6 @@
   "apps/mobile/src/editor/timeline/timeline.tsx": 1,
   "apps/mobile/src/editor/use-thumbnails.ts": 1,
   "apps/mobile/src/lib/media-import.ts": 1,
+  "apps/mobile/src/lib/save-queue.ts": 1,
   "packages/core/src/project-file.ts": 1
 }

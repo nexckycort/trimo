@@ -1,10 +1,11 @@
-import { addKeyframe, removeKeyframe } from '@trimo/core'
+import { addKeyframe, isLinkedCaption, removeKeyframe } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { type SharedValue, useAnimatedReaction } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { Button } from '@/components/ui/button'
+import { toast } from '@/components/ui/toast-store'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useEditor } from './editor-store'
@@ -44,11 +45,17 @@ export function KeyframeButton({
         if (!target) return
         void Haptics.selectionAsync()
         const timeUs = playheadUs.get()
+        const linked = useEditor
+          .getState()
+          .history.present.texts.some(
+            (text) => text.id === target.id && isLinkedCaption(text)
+          )
         edit((current) =>
           onKeyframe
             ? removeKeyframe(current, target, timeUs)
             : addKeyframe(current, target, timeUs)
         )
+        if (linked && target.kind === 'text') toast(strings.captions.unlinked)
       }}
     >
       <View style={[styles.rhombus, styles[status]]} />

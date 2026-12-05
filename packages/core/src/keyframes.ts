@@ -127,6 +127,7 @@ export const addKeyframe = (
     if (keyframeAt(text, timeUs)) return text
     return {
       ...text,
+      ...(text.group === 'captions' && { unlinked: true }),
       keyframes: upsert(text.keyframes, {
         offsetUs: Math.round(timeUs - text.startUs),
         ...evaluateTextPlacement(text, timeUs),

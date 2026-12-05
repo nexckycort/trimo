@@ -1,0 +1,136 @@
+{
+  "version": 2,
+  "id": "e2e-captions",
+  "name": "Captions",
+  "createdAt": 1900000000000,
+  "updatedAt": 1900000000000,
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "background": {
+    "kind": "color",
+    "color": "#000000"
+  },
+  "assets": {
+    "a": {
+      "id": "a",
+      "uri": "media/a.mp4",
+      "kind": "video",
+      "durationUs": 4000000,
+      "width": 360,
+      "height": 640
+    }
+  },
+  "clips": [
+    {
+      "id": "clip-a",
+      "assetId": "a",
+      "inUs": 0,
+      "outUs": 4000000,
+      "volume": 1,
+      "filter": null,
+      "fadeInUs": 0,
+      "fadeOutUs": 0,
+      "speed": 1,
+      "reversed": null,
+      "transform": {
+        "x": 0.5,
+        "y": 0.5,
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "flipX": false,
+      "flipY": false,
+      "keyframes": []
+    }
+  ],
+  "texts": [
+    {
+      "id": "caption-1",
+      "text": "Uno.",
+      "startUs": 0,
+      "endUs": 1000000,
+      "x": 0.5,
+      "y": 0.82,
+      "size": 0.05,
+      "color": "#ffffff",
+      "background": true,
+      "keyframes": [],
+      "font": "system",
+      "align": "center",
+      "stroke": null,
+      "shadow": false,
+      "animIn": {
+        "kind": "none",
+        "durationUs": 400000
+      },
+      "animOut": {
+        "kind": "none",
+        "durationUs": 400000
+      },
+      "group": "captions"
+    },
+    {
+      "id": "caption-2",
+      "text": "Dos.",
+      "startUs": 1500000,
+      "endUs": 2500000,
+      "x": 0.5,
+      "y": 0.82,
+      "size": 0.05,
+      "color": "#ffffff",
+      "background": true,
+      "keyframes": [],
+      "font": "system",
+      "align": "center",
+      "stroke": null,
+      "shadow": false,
+      "animIn": {
+        "kind": "none",
+        "durationUs": 400000
+      },
+      "animOut": {
+        "kind": "none",
+        "durationUs": 400000
+      },
+      "group": "captions"
+    },
+    {
+      "id": "caption-3",
+      "text": "Tres.",
+      "startUs": 3000000,
+      "endUs": 4000000,
+      "x": 0.5,
+      "y": 0.82,
+      "size": 0.05,
+      "color": "#ffffff",
+      "background": true,
+      "keyframes": [],
+      "font": "system",
+      "align": "center",
+      "stroke": null,
+      "shadow": false,
+      "animIn": {
+        "kind": "none",
+        "durationUs": 400000
+      },
+      "animOut": {
+        "kind": "none",
+        "durationUs": 400000
+      },
+      "group": "captions"
+    }
+  ],
+  "audioClips": [],
+  "overlays": [],
+  "markers": []
+}

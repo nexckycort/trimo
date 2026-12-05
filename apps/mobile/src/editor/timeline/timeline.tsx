@@ -17,6 +17,7 @@ import {
 } from 'react-native-gesture-handler'
 import {
   cancelAnimation,
+  type SharedValue,
   useSharedValue,
   withDecay,
 } from 'react-native-reanimated'

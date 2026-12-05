@@ -1,4 +1,4 @@
-import { type ExportSettings, type Project, toExportRequest } from '@trimo/core'
+import { toExportRequest } from '@trimo/core'
 import { CodedError } from 'expo'
 import { useEffect, useState } from 'react'
 import { useSharedValue } from 'react-native-reanimated'
@@ -8,63 +8,62 @@ import {
   TrimoEngine,
 } from 'trimo-engine'
 import { holdBackgroundWork } from '@/lib/job-queue'
+import type { ExportJob } from './export-job'
 
 export type ExportPhase =
-  | { tag: 'Idle' }
   | { tag: 'Exporting' }
   | { tag: 'Saved'; result: ExportVideoResult; media: 'video' | 'audio' }
   | { tag: 'Failed'; message: string }
 
-export const useExport = () => {
-  const [phase, setPhase] = useState<ExportPhase>({ tag: 'Idle' })
+const EXPORTING: ExportPhase = { tag: 'Exporting' }
+
+export const useExport = (job: ExportJob) => {
+  const [phase, setPhase] = useState<ExportPhase>(EXPORTING)
   const progress = useSharedValue(0)
 
   useEffect(() => {
     const subscription = TrimoEngine.addListener('onExportProgress', (event) =>
       progress.set(event.progress)
     )
+    void runExport(job).then(setPhase)
     return () => {
       subscription.remove()
       void TrimoEngine.cancelExport()
       holdBackgroundWork(false)
     }
-  }, [progress])
-
-  const start = async (project: Project, settings: ExportSettings) => {
-    progress.set(0)
-    setPhase({ tag: 'Exporting' })
-    const request = toExportRequest(project, settings)
-    holdBackgroundWork(true)
-    setPhase(
-      await TrimoEngine.exportVideo(
-        JSON.stringify(request.timeline),
-        request.options
-      ).then(
-        (result): ExportPhase => ({
-          tag: 'Saved',
-          result,
-          media: settings.audioOnly ? 'audio' : 'video',
-        }),
-        (error: unknown): ExportPhase => failure(error)
-      )
-    )
-    holdBackgroundWork(false)
-  }
+  }, [job, progress])
 
   return {
     phase,
     progress,
-    start,
-    cancel: () => void TrimoEngine.cancelExport(),
-    reset: () => setPhase({ tag: 'Idle' }),
+    retry: () => {
+      progress.set(0)
+      setPhase(EXPORTING)
+      void runExport(job).then(setPhase)
+    },
   }
 }
 
-const failure = (error: unknown): ExportPhase => {
-  if (error instanceof CodedError && error.code === EXPORT_CANCELLED)
-    return { tag: 'Idle' }
-  return {
-    tag: 'Failed',
-    message: error instanceof Error ? error.message : String(error),
-  }
+const runExport = async (job: ExportJob) => {
+  const request = toExportRequest(job.project, job.settings)
+  holdBackgroundWork(true)
+  const phase = await TrimoEngine.exportVideo(
+    JSON.stringify(request.timeline),
+    request.options
+  ).then(
+    (result): ExportPhase => ({
+      tag: 'Saved',
+      result,
+      media: job.settings.audioOnly ? 'audio' : 'video',
+    }),
+    (error: unknown): ExportPhase =>
+      error instanceof CodedError && error.code === EXPORT_CANCELLED
+        ? EXPORTING
+        : {
+            tag: 'Failed',
+            message: error instanceof Error ? error.message : String(error),
+          }
+  )
+  holdBackgroundWork(false)
+  return phase
 }
