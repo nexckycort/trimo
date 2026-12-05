@@ -3,9 +3,16 @@ import {
   ARCHIVE_PROJECT,
   fromProjectArchive,
 } from '@trimo/core'
-import { MEDIA_DIR, saveProject } from '@/projects/project-storage'
-import { loadProjects, projectsStore } from '@/projects/projects-store'
-import { fileExists, requestPersistence, writeFile } from '@/storage/opfs'
+import { LUTS_DIR, MEDIA_DIR, saveProject } from '@/projects/project-storage'
+import { projectIdOf } from '@/projects/projects-index'
+import { PROJECTS_DIR } from '@/projects/projects-store'
+import {
+  fileExists,
+  listFiles,
+  removeFile,
+  requestPersistence,
+  writeFile,
+} from '@/storage/opfs'
 import { entryStream, entryText, readZipEntries } from './zip-reader'
 
 export type ImportResult =
@@ -16,29 +23,39 @@ export type ImportResult =
   | { _tag: 'NoSpace' }
   | { _tag: 'Failed' }
 
-export const importProjectArchive = async (
-  archive: File
-): Promise<ImportResult> => {
+export const importProjectArchive = (archive: File): Promise<ImportResult> => {
+  const imported = importing.then(() => importArchive(archive))
+  importing = imported.catch(() => undefined)
+  return imported
+}
+
+let importing: Promise<unknown> = Promise.resolve()
+
+const MAX_JSON_BYTES = 64 * 1024 * 1024
+
+const importArchive = async (archive: File): Promise<ImportResult> => {
   const entries = await readZipEntries(archive).catch(() => null)
   if (!entries) return { _tag: 'NotAProject' }
   const byName = new Map(entries.map((entry) => [entry.name, entry]))
   const text = (name: string) => {
     const entry = byName.get(name)
-    return entry ? entryText(archive, entry).catch(() => null) : null
+    return entry && entry.size <= MAX_JSON_BYTES
+      ? entryText(archive, entry).catch(() => null)
+      : null
   }
-  const [manifest, project] = await Promise.all([
+  const [manifest, project, projectFiles] = await Promise.all([
     text(ARCHIVE_MANIFEST),
     text(ARCHIVE_PROJECT),
-    loadProjects(),
+    listFiles(PROJECTS_DIR),
   ])
+  const taken = new Set(projectFiles.map((handle) => projectIdOf(handle.name)))
   const imported = fromProjectArchive({
     manifest,
     project,
     files: entries.map((entry) => entry.name),
     mediaDirUri: MEDIA_DIR,
-    lutDirUri: 'luts',
-    isTaken: (id) =>
-      projectsStore.state.projects.some((entry) => entry.id === id),
+    lutDirUri: LUTS_DIR,
+    isTaken: (id) => taken.has(id),
     newId: () => crypto.randomUUID(),
     now: Date.now(),
   })
@@ -68,7 +85,10 @@ export const importProjectArchive = async (
       )
     })
   )
-  if (copied.includes(false)) return { _tag: 'Failed' }
+  if (copied.includes(false)) {
+    await Promise.all(missing.map((media) => removeFile(media.uri)))
+    return { _tag: 'Failed' }
+  }
   await saveProject(imported.project)
   return { _tag: 'Ok', id: imported.project.id }
 }

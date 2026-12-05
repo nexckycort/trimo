@@ -95,6 +95,20 @@ describe('writeZip and readZipEntries', () => {
     )
   })
 
+  test('an entry that inflates past its declared size is rejected', async () => {
+    const zip = memorySink()
+    await writeZip(
+      zip.sink,
+      [{ path: 'a.json', blob: text('{"a":1}'.repeat(100)) }],
+      new Date()
+    )
+    const archive = zip.blob()
+    const entry = named(await readZipEntries(archive), 'a.json')
+    await expect(entryText(archive, { ...entry, size: 10 })).rejects.toThrow(
+      'Damaged entry'
+    )
+  })
+
   test('read deflated entries with a data descriptor, as Android writes them', async () => {
     const content = new TextEncoder().encode('{"version":2}'.repeat(20))
     const deflated = new Uint8Array(

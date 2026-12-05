@@ -1,12 +1,12 @@
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
-import { exportProject } from './export-project'
-import { type ImportResult, importProjectArchive } from './import-project'
+import type { ImportResult } from './import-project'
 
 export const exportWithProgress = async (project: {
   id: string
   name: string
 }) => {
+  const { exportProject } = await import('./export-project')
   const id = toast.loading(strings.archive.exporting(0))
   const shown = { percent: 0 }
   const result = await exportProject(project.id, (fraction) => {
@@ -22,6 +22,7 @@ export const exportWithProgress = async (project: {
 }
 
 export const importWithProgress = async (archive: File) => {
+  const { importProjectArchive } = await import('./import-project')
   const id = toast.loading(strings.archive.importing)
   const result = await importProjectArchive(archive).catch(
     (): ImportResult => ({ _tag: 'Failed' })

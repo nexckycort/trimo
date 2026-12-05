@@ -62,6 +62,8 @@ const checksum = (entry: ZipEntry) => {
     transform: (chunk, controller) => {
       state.crc = crc32(chunk, state.crc)
       state.size += chunk.length
+      if (state.size > entry.size)
+        throw new Error(`Damaged entry ${entry.name}`)
       controller.enqueue(chunk)
     },
     flush: () => {
