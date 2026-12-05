@@ -1,11 +1,17 @@
+import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
-import { createServer } from 'vite'
+import { build, createServer, preview } from 'vite'
 
-const server = await createServer({
+const exportOnly = process.argv.includes('--export')
+const config = {
   configFile: `${import.meta.dir}/vite.config.ts`,
   server: { port: 0 },
-})
-await server.listen()
+  preview: { port: 0 },
+  build: { outDir: '../dist/export-bench', emptyOutDir: true },
+}
+if (exportOnly) await build(config)
+const server = await (exportOnly ? preview(config) : createServer(config))
+if ('listen' in server) await server.listen()
 try {
   const useGl = process.argv.includes('--gl')
   const executablePath = process.env.TRIMO_CHROMIUM_PATH
@@ -32,15 +38,64 @@ try {
     page.on('pageerror', (error) => console.error(error.message))
     await page.goto(server.resolvedUrls!.local[0]!)
     await page.waitForFunction(() => typeof window.runBenchmark === 'function')
-    const results = await page.evaluate(
-      (references) => window.runBenchmark(references),
-      process.argv.includes('--reference-proxies')
-    )
-    console.log(
-      JSON.stringify({ chromium: browser.version(), ...results }, null, 2)
-    )
-    if (Object.values(results.cases).some((result) => 'error' in result))
-      process.exitCode = 1
+    await runPage()
+
+    async function runPage() {
+      if (exportOnly) {
+        const session = await browser.newBrowserCDPSession()
+        const readPss = async () => {
+          if (process.platform !== 'linux') return null
+          const processes = await session.send('SystemInfo.getProcessInfo')
+          const kb = await Promise.all(
+            processes.processInfo.map(async ({ id }) => {
+              const rollup = await readFile(
+                `/proc/${id}/smaps_rollup`,
+                'utf8'
+              ).catch(() => '')
+              return Number(/^Pss:\s+(\d+) kB$/m.exec(rollup)?.[1] ?? 0)
+            })
+          )
+          return kb.reduce((sum, value) => sum + value, 0) || null
+        }
+        const baselinePssKiB = await readPss()
+        let peakPssKiB = baselinePssKiB
+        const sample = setInterval(() => {
+          void readPss().then(
+            (pss) => {
+              if (pss !== null) peakPssKiB = Math.max(peakPssKiB ?? 0, pss)
+            },
+            () => {}
+          )
+        }, 500)
+        const video = await page
+          .evaluate(() => window.runExportBenchmark())
+          .finally(() => clearInterval(sample))
+        const audio = await page.evaluate(() => window.checkAudioExport())
+        console.log(
+          JSON.stringify(
+            {
+              chromium: browser.version(),
+              baselinePssKiB,
+              peakPssKiB,
+              video,
+              audio,
+            },
+            null,
+            2
+          )
+        )
+        return
+      }
+      const results = await page.evaluate(
+        (references) => window.runBenchmark(references),
+        process.argv.includes('--reference-proxies')
+      )
+      console.log(
+        JSON.stringify({ chromium: browser.version(), ...results }, null, 2)
+      )
+      if (Object.values(results.cases).some((result) => 'error' in result))
+        process.exitCode = 1
+    }
   } finally {
     await browser.close()
   }

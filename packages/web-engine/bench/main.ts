@@ -1,5 +1,6 @@
 import { createProject, insertClips, toEngineTimeline } from '@trimo/core'
 import { createEngine, createProxy, type FrameEvent } from '../src/index.ts'
+import { benchmarkExport, checkAudioExport } from './export.ts'
 import {
   durationUs,
   fps,
@@ -239,10 +240,14 @@ const runCase = async (
 declare global {
   interface Window {
     runBenchmark: typeof run
+    runExportBenchmark: typeof benchmarkExport
+    checkAudioExport: typeof checkAudioExport
   }
 }
 
 window.runBenchmark = run
+window.runExportBenchmark = benchmarkExport
+window.checkAudioExport = checkAudioExport
 document.querySelector('button')!.addEventListener('click', () => {
   void run().catch((error: Error) => {
     resultView.textContent = error.message
