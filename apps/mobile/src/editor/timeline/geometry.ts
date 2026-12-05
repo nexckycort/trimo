@@ -2,7 +2,7 @@ import type { AudioClip, PlacedClip, TrimEdge } from '@trimo/core'
 
 type Span = Pick<AudioClip, 'id' | 'startUs' | 'inUs' | 'outUs'>
 
-export const TRACK_TOP = 12
+export const TRACK_TOP = 30
 export const TRACK_HEIGHT = 56
 export const LANE_GAP = 6
 export const OVERLAY_TOP = TRACK_TOP + TRACK_HEIGHT + LANE_GAP
@@ -10,8 +10,8 @@ export const OVERLAY_HEIGHT = 28
 export const AUDIO_HEIGHT = 28
 export const FILTER_HEIGHT = 24
 export const TEXT_HEIGHT = 24
-export const MIN_PX_PER_SECOND = 8
-export const MAX_PX_PER_SECOND = 600
+export const MIN_PX_PER_SECOND = 0.05
+export const MAX_PX_PER_SECOND = 1800
 export const DEFAULT_PX_PER_SECOND = 60
 export const CLIP_GAP = 2
 export const HANDLE_WIDTH = 14
@@ -235,4 +235,16 @@ export const clipEdgeNearUs = (
       : bestUs
   }, Infinity)
   return Math.abs(edgeUs - timeUs) <= thresholdUs ? edgeUs : null
+}
+
+const FIT_FRACTION = 0.9
+
+export const fitPxPerSecond = (width: number, durationUs: number) => {
+  'worklet'
+  if (width <= 0 || durationUs <= 0) return DEFAULT_PX_PER_SECOND
+  return clamp(
+    (width * FIT_FRACTION * 1_000_000) / durationUs,
+    MIN_PX_PER_SECOND,
+    DEFAULT_PX_PER_SECOND
+  )
 }

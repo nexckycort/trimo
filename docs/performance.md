@@ -55,7 +55,7 @@ The suite opens two projects that `scripts/bench/make-project.ts` generates and 
 | `t03_coldStart` | `projectsListMs` (launch to the projects list rendered); `timeToInitialDisplayMs` is the first frame | Cold start to the projects list |
 | `t13_coldStartCompiled` | The same with the baseline profile compiled, as an install from the store gets | Cold start to the projects list |
 | `t04_openProjectAfterLaunch`, `t05_openProjectWarm` | `openProjectMaxMs` (tap to the editor mounted), `previewReadyMaxMs` (first preview frame) | Open a project |
-| `t06_timelineDrag`, `t07_timelineFling` | `timelineDroppedFrames`, `timelineFps`, `timelineFrameP99Ms`; `pssMb` | Timeline scroll and fling; memory |
+| `t06_timelineDrag`, `t07_timelineFling`, `t07b_timelinePinch` | `timelineDroppedFrames`, `timelineFps`, `timelineFrameP99Ms`; `pssMb` | Timeline scroll, fling and pinch; memory |
 | `t08_scrubSettle` | `scrubSettleMs` (the finger stopping to the last seek's frame), `scrubSeekAvgMs` | Scrubbing |
 | `t09_playAfterTap` | `playTapMaxMs` + `playStartMaxMs` (tap to the player playing) | Play after tap |
 | `t10_splitDeleteUndo` | `editMaxMs` (store change to the timeline's commit), `previewApplyMaxMs` | Split, delete, undo |

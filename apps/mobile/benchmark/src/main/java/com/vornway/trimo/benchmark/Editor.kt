@@ -98,6 +98,15 @@ class Editor {
     }
   }
 
+  fun pinch(fromSpan: Float, toSpan: Float, durationMs: Long) {
+    val play = device.findObject(By.desc(PLAY)) ?: device.findObject(By.desc(PAUSE))
+    val y = checkNotNull(play) { "The editor is not open" }.visibleBounds.bottom + TRACK_CENTER_DP * density
+    val width = device.displayWidth
+    Trace.beginSection(Bench.DRAG)
+    touch.pinch(width / 2f, y, width * fromSpan, width * toSpan, durationMs)
+    Trace.endSection()
+  }
+
   fun rewind() {
     repeat(REWIND_DRAGS) { scrub(0.1f, 0.9f, 250) }
     SystemClock.sleep(REWIND_SETTLE_MS)
@@ -143,7 +152,7 @@ class Editor {
   companion object {
     const val PLAY = "Play"
     const val PAUSE = "Pause"
-    private const val TRACK_CENTER_DP = 40
+    private const val TRACK_CENTER_DP = 58
     private const val LAUNCH_MS = 30_000L
     private const val IMPORT_MS = 180_000L
     private const val OPEN_MS = 20_000L

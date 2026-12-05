@@ -14,7 +14,6 @@ import {
   useCompetingGestures,
   useExclusiveGestures,
   usePanGesture,
-  usePinchGesture,
 } from 'react-native-gesture-handler'
 import {
   cancelAnimation,
@@ -36,11 +35,8 @@ import { useThumbnails } from '../use-thumbnails'
 import {
   CLIP_GAP,
   clamp,
-  DEFAULT_PX_PER_SECOND,
   hitTrimHandle,
   laneAt,
-  MAX_PX_PER_SECOND,
-  MIN_PX_PER_SECOND,
   pxToUs,
   type TrimGrab,
   usToPx,
@@ -48,8 +44,10 @@ import {
 import { timelineLayout } from './lane-rows'
 import { useEdgeSnap } from './use-edge-snap'
 import { useScrubSeek } from './use-scrub-seek'
+import { useThumbnailDetail } from './use-thumbnail-detail'
 import { useTimelinePicture } from './use-timeline-picture'
 import { useTimelineTap } from './use-timeline-tap'
+import { type TimelineZoom, useZoomGesture } from './use-timeline-zoom'
 import { useTrimGuide } from './use-trim-guide'
 
 const tick = () => {
@@ -65,6 +63,7 @@ const isLaneDragging = (lane: { isDragging: () => boolean }) => {
 type TimelineProps = {
   project: Project
   playback: Playback
+  zoom: TimelineZoom
   selectedClipId: string | null
   onSelect: (clipId: string | null) => void
   onTrim: (clipId: string, edge: TrimEdge, deltaUs: number) => void
@@ -77,6 +76,7 @@ type TimelineProps = {
 export function Timeline({
   project,
   playback,
+  zoom,
   selectedClipId,
   onSelect,
   onTrim,
@@ -91,10 +91,9 @@ export function Timeline({
   const durationUs = clips.at(-1)?.endUs ?? 0
   const drawnClips = useSharedValue(clips)
   const thumbnails = useThumbnails(mediaAssets(project))
-  const pxPerSecond = useSharedValue(DEFAULT_PX_PER_SECOND)
+  const pxPerSecond = zoom.pxPerSecond
+  const zooming = zoom.zooming
   const panStartUs = useSharedValue(0)
-  const pinchStart = useSharedValue(DEFAULT_PX_PER_SECOND)
-  const zooming = useSharedValue(false)
   const grabbedEdge = useSharedValue<TrimEdge | null>(null)
   const trimGrab = useSharedValue<TrimGrab>({
     clipId: '',
@@ -106,6 +105,14 @@ export function Timeline({
   const trimViewUs = useSharedValue<number | null>(null)
   const trimAtLimit = useSharedValue(false)
   const playheadUs = playback.playheadUs
+  const detail = useThumbnailDetail({
+    clips,
+    assets: project.assets,
+    size,
+    playheadUs,
+    pxPerSecond,
+    zooming,
+  })
   const selectedIndex = clips.findIndex((clip) => clip.id === selectedClipId)
   const selected = clips[selectedIndex]
   const trimRanges = selected && {
@@ -294,23 +301,7 @@ export function Timeline({
     },
   })
 
-  const pinch = usePinchGesture({
-    onActivate: () => {
-      pinchStart.set(pxPerSecond.get())
-      zooming.set(true)
-    },
-    onFinalize: () => {
-      zooming.set(false)
-    },
-    onUpdate: (event) => {
-      const next = clamp(
-        pinchStart.get() * event.scale,
-        MIN_PX_PER_SECOND,
-        MAX_PX_PER_SECOND
-      )
-      if (next !== pxPerSecond.get()) pxPerSecond.set(next)
-    },
-  })
+  const pinch = useZoomGesture(zoom, size, durationUs)
 
   const tap = useTimelineTap({
     layout,
@@ -341,11 +332,14 @@ export function Timeline({
     playheadUs,
     pxPerSecond,
     zooming,
+    fps: project.canvas.fps,
+    durationUs,
     trimViewUs,
     trimGrab,
     trimDeltaUs,
     drawnClips,
     thumbnails,
+    detail,
     selectedIndex,
     selectedCutIndex: cuts.selectedIndex,
     reorder: reorder.reorder,

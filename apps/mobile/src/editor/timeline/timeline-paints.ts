@@ -38,6 +38,9 @@ const makePaints = (colors: Palette) => {
   const label = Skia.Paint()
   label.setColor(Skia.Color(colors.laneLabel))
   label.setAntiAlias(true)
+  const ruler = Skia.Paint()
+  ruler.setColor(Skia.Color(colors.mutedForeground))
+  ruler.setAntiAlias(true)
   const playhead = Skia.Paint()
   playhead.setColor(Skia.Color(colors.playhead))
   const snapGuide = Skia.Paint()
@@ -81,6 +84,11 @@ const makePaints = (colors: Palette) => {
       fontFamily: Platform.select({ ios: 'Helvetica', default: 'sans-serif' }),
       fontSize: LABEL_SIZE,
     }),
+    ruler,
+    rulerFont: matchFont({
+      fontFamily: Platform.select({ ios: 'Helvetica', default: 'sans-serif' }),
+      fontSize: RULER_SIZE,
+    }),
     playhead,
     snapGuide,
     filterMark,
@@ -113,6 +121,7 @@ const makePaints = (colors: Palette) => {
 
 export const RADIUS = 6
 export const LABEL_SIZE = 11
+const RULER_SIZE = 10
 export const TEXT_ANIMATION_BAR = 3
 export const GRIP_WIDTH = 3
 export const KEYFRAME_SIZE = 8

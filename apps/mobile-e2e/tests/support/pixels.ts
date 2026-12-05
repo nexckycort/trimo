@@ -19,3 +19,20 @@ export const pixelDifference = (first: string, second: string) => {
 
 const channel = (png: PNG, x: number, y: number, c: number) =>
   png.data[(y * png.width + x) * 4 + c]!
+
+export const inkInBand = (file: string, rows: number) => {
+  const png = PNG.sync.read(readFileSync(file))
+  const height = Math.min(rows, png.height)
+  return (
+    Array.from({ length: png.width * height }, (_, index) =>
+      [0, 1, 2].some(
+        (c) =>
+          Math.abs(
+            channel(png, index % png.width, Math.floor(index / png.width), c) -
+              channel(png, 0, 0, c)
+          ) > 40
+      )
+    ).filter(Boolean).length /
+    (png.width * height)
+  )
+}

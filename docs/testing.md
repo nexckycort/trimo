@@ -42,7 +42,7 @@ cd apps/mobile-e2e && pnpm exec e2e run --target android tests/home.e2e.ts --gre
 ### Writing one
 
 - Find controls by role and accessible label (`getByRole('button', 'Undo')`) or by `testID` (`getByTestId('tool-text.add')`); every editor tool has `tool-<id>`.
-- The timeline and the preview are drawn with Skia and the native engine, so they have no nodes. `tests/support/timeline.ts` turns timeline seconds into screen points and drags without a fling; assert through what the UI exposes: the `timecode` text, button states, the bounds of the transform handles.
+- The timeline and the preview are drawn with Skia and the native engine, so they have no nodes. `pinchTimeline` sends a two-finger gesture straight to the emulator's touch device with `sendevent`, because `adb shell input` has one pointer. `tests/support/timeline.ts` turns timeline seconds into screen points and drags without a fling; assert through what the UI exposes: the `timecode` text, button states, the bounds of the transform handles.
 - When only the picture can show a change, compare two `preview` screenshots from the same run with `pixelDifference`. Stored baselines would differ between a desktop GPU and CI's software renderer.
 - Run a flow on the emulator once, read `screen.tree()` or the failure trace, then write its locators.
 
