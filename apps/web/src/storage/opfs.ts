@@ -1,7 +1,7 @@
-export const directory = async (name: string) =>
-  (await navigator.storage.getDirectory()).getDirectoryHandle(name, {
-    create: true,
-  })
+export const directory = async (name: string) => {
+  const root = await navigator.storage.getDirectory()
+  return name ? root.getDirectoryHandle(name, { create: true }) : root
+}
 
 export const readFile = async (path: string) => {
   const handle = await fileHandle(path).catch(notFound)
@@ -58,7 +58,7 @@ const fileHandle = async (path: string) => {
 
 const split = (path: string) => {
   const slash = path.lastIndexOf('/')
-  return { dir: path.slice(0, slash), name: path.slice(slash + 1) }
+  return { dir: path.slice(0, Math.max(slash, 0)), name: path.slice(slash + 1) }
 }
 
 const notFound = (error: unknown) => {
