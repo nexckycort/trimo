@@ -1,20 +1,122 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { Pressable, StyleSheet, type ViewStyle } from 'react-native'
 import { GestureDetector, type PanGesture } from 'react-native-gesture-handler'
-import Animated, { type AnimatedStyle } from 'react-native-reanimated'
+import Animated, {
+  type AnimatedStyle,
+  type SharedValue,
+  useAnimatedStyle,
+} from 'react-native-reanimated'
 import { media } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import { stageInset } from '../preview-stage'
+import { cornerNudge } from '../transform-geometry'
 
 const CORNER = 26
 
+type Size = { width: number; height: number }
+
+type DrawnText = {
+  placement: { x: number; y: number }
+  motion: { dx: number; dy: number } | null
+  rotation: number
+  scale: number
+}
+
+type CornerStyles = Record<
+  'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight',
+  AnimatedStyle<ViewStyle>
+>
+
+export const useTextCornerStyles = (
+  drawn: Pick<SharedValue<DrawnText>, 'get'>,
+  boxSize: Pick<SharedValue<Size>, 'get'>,
+  frameSize: Pick<SharedValue<Size>, 'get'>
+): CornerStyles => {
+  const cornerStyle = (
+    now: DrawnText,
+    box: Size,
+    frame: Size,
+    inset: { x: number; y: number },
+    signX: number,
+    signY: number
+  ) => {
+    'worklet'
+    const scale = Math.max(0.01, now.scale)
+    const nudge = cornerNudge(
+      {
+        center: {
+          x: (now.placement.x + (now.motion?.dx ?? 0)) * frame.width,
+          y: (now.placement.y + (now.motion?.dy ?? 0)) * frame.height,
+        },
+        halfWidth: (box.width / 2) * scale,
+        halfHeight: (box.height / 2) * scale,
+        rotation: now.rotation,
+      },
+      signX,
+      signY,
+      { frame, inset },
+      scale
+    )
+    return {
+      transform: [
+        { translateX: nudge.x },
+        { translateY: nudge.y },
+        { scale: 1 / scale },
+      ],
+    }
+  }
+  return {
+    topLeft: useAnimatedStyle(() =>
+      cornerStyle(
+        drawn.get(),
+        boxSize.get(),
+        frameSize.get(),
+        stageInset.get(),
+        -1,
+        -1
+      )
+    ),
+    topRight: useAnimatedStyle(() =>
+      cornerStyle(
+        drawn.get(),
+        boxSize.get(),
+        frameSize.get(),
+        stageInset.get(),
+        1,
+        -1
+      )
+    ),
+    bottomLeft: useAnimatedStyle(() =>
+      cornerStyle(
+        drawn.get(),
+        boxSize.get(),
+        frameSize.get(),
+        stageInset.get(),
+        -1,
+        1
+      )
+    ),
+    bottomRight: useAnimatedStyle(() =>
+      cornerStyle(
+        drawn.get(),
+        boxSize.get(),
+        frameSize.get(),
+        stageInset.get(),
+        1,
+        1
+      )
+    ),
+  }
+}
+
 export function TextCorners({
-  counterScale,
+  corners,
   resize,
   onDelete,
   onEdit,
   onDuplicate,
 }: {
-  counterScale: AnimatedStyle<ViewStyle>
+  corners: CornerStyles
   resize: PanGesture
   onDelete: () => void
   onEdit: () => void
@@ -23,19 +125,19 @@ export function TextCorners({
   return (
     <>
       <CornerButton
-        style={[styles.topLeft, counterScale]}
+        style={[styles.topLeft, corners.topLeft]}
         symbol={{ ios: 'xmark', android: 'close', web: 'close' }}
         label={strings.text.delete}
         onPress={onDelete}
       />
       <CornerButton
-        style={[styles.topRight, counterScale]}
+        style={[styles.topRight, corners.topRight]}
         symbol={{ ios: 'pencil', android: 'edit', web: 'edit' }}
         label={strings.text.edit}
         onPress={onEdit}
       />
       <CornerButton
-        style={[styles.bottomLeft, counterScale]}
+        style={[styles.bottomLeft, corners.bottomLeft]}
         symbol={{
           ios: 'plus.square.on.square',
           android: 'library_add',
@@ -49,7 +151,7 @@ export function TextCorners({
           accessible
           accessibilityLabel={strings.text.resize}
           hitSlop={8}
-          style={[styles.corner, styles.bottomRight, counterScale]}
+          style={[styles.corner, styles.bottomRight, corners.bottomRight]}
         >
           <SymbolView
             name={{
