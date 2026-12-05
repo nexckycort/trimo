@@ -75,6 +75,7 @@ class Editor {
 
   fun tap(description: String) {
     val target = device.wait(Until.findObject(By.desc(description)), STEP_MS)
+    if (target == null) snapshot("missing-$description")
     checkNotNull(target) { "Nothing on screen is labelled $description" }.click()
   }
 
@@ -92,8 +93,9 @@ class Editor {
     val y = checkNotNull(play) { "The editor is not open" }.visibleBounds.bottom + TRACK_CENTER_DP * density
     val width = device.displayWidth
     if (section != null) Trace.beginSection(section)
-    touch.drag(width * from, width * to, y, durationMs, holdMs)
-    if (section != null) Trace.endSection()
+    touch.drag(width * from, width * to, y, durationMs, holdMs) {
+      if (section != null) Trace.endSection()
+    }
   }
 
   fun rewind() {
@@ -152,7 +154,7 @@ class Editor {
     private const val REWIND_SETTLE_MS = 1_500L
     private const val SAMPLE_MS = 500L
     private const val CALM_SAMPLES = 4
-    private const val CALM_TICKS = 4L
+    private const val CALM_TICKS = 10L
     private val TOTAL_PSS = Regex("TOTAL(?: PSS:)?\\s+(\\d+)")
   }
 }

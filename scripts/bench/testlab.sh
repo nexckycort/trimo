@@ -19,6 +19,9 @@ if [[ -z $apks ]]; then
     "$root/apps/mobile/benchmark/build/outputs/apk/release/benchmark-release.apk" "$apks"
 fi
 
+target_args=()
+[[ -n ${TRIMO_PERF_TESTS:-} ]] && target_args=(--test-targets "$TRIMO_PERF_TESTS")
+
 device_args=()
 for device in $devices; do
   device_args+=(--device "model=${device%%:*},version=${device##*:},locale=en,orientation=portrait")
@@ -28,7 +31,7 @@ mkdir -p "$out"
 "$gcloud" firebase test android run --project "$project" --type instrumentation \
   --app "$(find "$apks" -name app-release.apk | head -1)" \
   --test "$(find "$apks" -name benchmark-release.apk | head -1)" \
-  "${device_args[@]}" \
+  "${device_args[@]}" "${target_args[@]}" \
   --timeout "${TRIMO_PERF_TIMEOUT:-45m}" --results-dir "$run" \
   --no-record-video --no-performance-metrics --no-auto-google-login \
   --directories-to-pull /sdcard/Android/media/com.vornway.trimo.benchmark \
