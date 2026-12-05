@@ -36,7 +36,14 @@ export async function compose(
   ) => {
     try {
       interrupted.throwIfAborted()
-      renderer.draw(frame, aspect, rotation)
+      renderer.draw(
+        frame && {
+          kind: 'video',
+          frame,
+          aspect: aspect ?? 1,
+          rotation: rotation ?? 0,
+        }
+      )
     } finally {
       frame?.close()
     }

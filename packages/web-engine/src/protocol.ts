@@ -2,6 +2,8 @@ import type { EngineTimeline } from '@trimo/core'
 
 export type TimelineVersion = EngineTimeline['schemaVersion']
 export type PreviewUris = Readonly<Record<string, Blob | string>>
+export type MediaRef = Blob | string
+export type KeyedMedia = { key: string; media: MediaRef }
 export type FrameEvent = {
   requestId: number
   clipIndex: number
