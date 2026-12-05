@@ -1,0 +1,47 @@
+import type { ReactNode } from 'react'
+import { StyleSheet, View } from 'react-native'
+import { GestureDetector, useTapGesture } from 'react-native-gesture-handler'
+import type { SharedValue } from 'react-native-reanimated'
+import { scheduleOnRN } from 'react-native-worklets'
+import { currentSelection, useEditor, useProject } from './editor-store'
+import { useCroppingClipId } from './framing/crop-store'
+import { previewHitAt, previewTargets } from './preview-hit'
+import { usePreviewFrame } from './use-preview-frame'
+
+export function PreviewSelection({
+  playheadUs,
+  children,
+}: {
+  playheadUs: SharedValue<number>
+  children: ReactNode
+}) {
+  const targets = previewTargets(useProject())
+  const selected = useEditor(currentSelection)
+  const setSelection = useEditor((state) => state.setSelection)
+  const cropping = useCroppingClipId() !== null
+  const { ref, frameSize, onLayout } = usePreviewFrame()
+
+  const tap = useTapGesture({
+    enabled: !cropping,
+    cancelsJSResponder: false,
+    onActivate: (event) => {
+      const hit = previewHitAt(
+        targets,
+        { x: event.x, y: event.y },
+        frameSize.get(),
+        playheadUs.get(),
+        selected
+      )
+      if (hit?.scope === selected?.scope && hit?.id === selected?.id) return
+      scheduleOnRN(setSelection, hit)
+    },
+  })
+
+  return (
+    <GestureDetector gesture={tap}>
+      <View ref={ref} style={StyleSheet.absoluteFill} onLayout={onLayout}>
+        {children}
+      </View>
+    </GestureDetector>
+  )
+}

@@ -13,6 +13,7 @@ import { CropHandle } from './framing/crop-handle'
 import { showUncropped, useCroppingClipId } from './framing/crop-store'
 import { OverlayHandle } from './overlay/overlay-handle'
 import { Preview } from './preview'
+import { PreviewSelection } from './preview-selection'
 import { SocialPreviewOverlay } from './social/social-preview-overlay'
 import { TextHandle } from './text/text-handle'
 import { withoutText } from './text/use-text-image'
@@ -109,10 +110,12 @@ function EditorStage({
       isPlaying={isPlaying}
     >
       <SocialPreviewOverlay />
-      <ClipHandle playheadUs={playheadUs} />
-      <CropHandle />
-      <TextHandle playheadUs={playheadUs} />
-      <OverlayHandle playheadUs={playheadUs} />
+      <PreviewSelection playheadUs={playheadUs}>
+        <ClipHandle playheadUs={playheadUs} />
+        <CropHandle />
+        <TextHandle playheadUs={playheadUs} />
+        <OverlayHandle playheadUs={playheadUs} />
+      </PreviewSelection>
     </Preview>
   )
 }
