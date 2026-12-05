@@ -6,12 +6,17 @@ import {
   Portal,
   Root,
   Title,
+  Trigger,
 } from '@radix-ui/react-dialog'
 import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 
 export function Dialog(props: ComponentProps<typeof Root>) {
   return <Root data-slot='dialog' {...props} />
+}
+
+export function DialogTrigger(props: ComponentProps<typeof Trigger>) {
+  return <Trigger data-slot='dialog-trigger' {...props} />
 }
 
 export function DialogClose(props: ComponentProps<typeof Close>) {
