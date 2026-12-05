@@ -10,7 +10,7 @@ import {
   projectHasAudio,
   toEngineTimeline,
 } from '@trimo/core'
-import { type ComponentProps, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   DialogContent,
@@ -52,36 +52,26 @@ const formatBytes = (bytes: number) => {
 }
 
 export function ExportDialog({
-  content,
   onClose,
   onExport,
 }: {
-  content: ComponentProps<typeof DialogContent>
   onClose: () => void
   onExport: (settings: ExportSettings) => void
 }) {
-  const {
-    audio,
-    audioHint,
-    canExportAudio,
-    prefer,
-    rates,
-    ready,
-    resolutions,
-    settings,
-    summary,
-    unsupported,
-    video,
-  } = useExportSettings()
+  const state = useExportSettings()
+  const settings = state.settings
   return (
-    <DialogContent {...content}>
+    <DialogContent>
       <DialogTitle>{labels.title}</DialogTitle>
       <DialogDescription>
         {settings.audioOnly
-          ? copy.audioSummary(audio === 'aac' ? 'M4A' : 'MP4', summary)
+          ? copy.audioSummary(
+              state.audio === 'aac' ? 'M4A' : 'MP4',
+              state.summary
+            )
           : labels.videoSummary(
               `${settings.resolution.width}×${settings.resolution.height}`,
-              summary
+              state.summary
             )}
       </DialogDescription>
       {settings.audioOnly ? null : (
@@ -89,20 +79,20 @@ export function ExportDialog({
           <Setting
             label={labels.resolution}
             value={settings.resolution.shortSide}
-            options={resolutions.map((size) => ({
+            options={state.resolutions.map((size) => ({
               value: size.shortSide,
               label: size.label,
             }))}
-            select={(shortSide) => prefer({ shortSide })}
+            select={(shortSide) => state.prefer({ shortSide })}
           />
           <Setting
             label={labels.frameRate}
             value={settings.fps}
-            options={rates.map((fps) => ({
+            options={state.rates.map((fps) => ({
               value: fps,
               label: labels.fps(fps),
             }))}
-            select={(fps) => prefer({ fps })}
+            select={(fps) => state.prefer({ fps })}
           />
           <Setting
             label={labels.quality}
@@ -111,7 +101,7 @@ export function ExportDialog({
               value: quality,
               label: labels.qualities[quality],
             }))}
-            select={(quality) => prefer({ quality })}
+            select={(quality) => state.prefer({ quality })}
           />
           <Setting
             label={labels.codec}
@@ -119,9 +109,9 @@ export function ExportDialog({
             options={CODECS.map((item) => ({
               value: item,
               label: labels.codecs[item],
-              disabled: !video?.[item],
+              disabled: !state.video?.[item],
             }))}
-            select={(value) => prefer({ codec: value })}
+            select={(value) => state.prefer({ codec: value })}
           />
         </div>
       )}
@@ -130,20 +120,24 @@ export function ExportDialog({
           className='mt-1 accent-primary'
           type='checkbox'
           checked={settings.audioOnly}
-          disabled={!canExportAudio}
-          onChange={(event) => prefer({ audioOnly: event.target.checked })}
+          disabled={!state.canExportAudio}
+          onChange={(event) =>
+            state.prefer({ audioOnly: event.target.checked })
+          }
         />
         <span>
           {labels.audioOnly}
-          {audioHint ? (
-            <span className='block text-muted-foreground'>{audioHint}</span>
+          {state.audioHint ? (
+            <span className='block text-muted-foreground'>
+              {state.audioHint}
+            </span>
           ) : null}
         </span>
       </label>
-      {audio === 'opus' ? (
+      {state.audio === 'opus' ? (
         <p className='rounded-md bg-muted p-3 text-sm'>{copy.opusWarning}</p>
       ) : null}
-      {unsupported ? (
+      {state.unsupported ? (
         <p role='alert' className='text-sm text-destructive'>
           {copy.unsupported}
         </p>
@@ -152,7 +146,7 @@ export function ExportDialog({
         <Button variant='outline' onClick={onClose}>
           {strings.webProjects.cancel}
         </Button>
-        <Button disabled={!ready} onClick={() => onExport(settings)}>
+        <Button disabled={!state.ready} onClick={() => onExport(settings)}>
           {labels.title}
         </Button>
       </DialogFooter>
@@ -261,7 +255,8 @@ function useExportSettings() {
 }
 
 function useVideoSupport(settings: ExportSettings, audioOnly: boolean) {
-  const { width, height } = settings.resolution
+  const width = settings.resolution.width
+  const height = settings.resolution.height
   const fps = settings.fps
   const h264 = exportVideoBitrate({ ...settings, codec: 'h264' })
   const hevc = exportVideoBitrate({ ...settings, codec: 'hevc' })
