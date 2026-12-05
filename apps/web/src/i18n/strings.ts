@@ -1,14 +1,15 @@
-import { en, es, type Language, LANGUAGES } from '@trimo/i18n'
+import { en, es, type Language, LANGUAGES } from '@trimo/i18n/web'
+import { readPreference, writePreference } from '@/settings/preferences-storage'
 
 const STORAGE_KEY = 'trimo.language'
+const saved = readPreference(STORAGE_KEY)
 
 export const language: Language =
-  LANGUAGES.find((saved) => saved === localStorage.getItem(STORAGE_KEY)) ??
+  LANGUAGES.find((option) => option === saved) ??
   (navigator.language.startsWith('es') ? 'es' : 'en')
 
 export const strings = language === 'es' ? es : en
 
 export const saveLanguage = (next: Language) => {
-  localStorage.setItem(STORAGE_KEY, next)
-  location.reload()
+  if (writePreference(STORAGE_KEY, next)) location.reload()
 }

@@ -1,19 +1,19 @@
 import { createStore } from '@tanstack/react-store'
+import { readPreference, writePreference } from '@/settings/preferences-storage'
 
 export const THEME_PREFERENCES = ['system', 'light', 'dark'] as const
 
 export type ThemePreference = (typeof THEME_PREFERENCES)[number]
 
 const STORAGE_KEY = 'trimo.theme'
+const saved = readPreference(STORAGE_KEY)
 
 export const themePreference = createStore<ThemePreference>(
-  THEME_PREFERENCES.find(
-    (saved) => saved === localStorage.getItem(STORAGE_KEY)
-  ) ?? 'system'
+  THEME_PREFERENCES.find((option) => option === saved) ?? 'system'
 )
 
 export const saveThemePreference = (preference: ThemePreference) => {
-  localStorage.setItem(STORAGE_KEY, preference)
+  writePreference(STORAGE_KEY, preference)
   themePreference.setState(() => preference)
 }
 

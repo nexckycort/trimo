@@ -1,4 +1,4 @@
-import { LANGUAGE_NAMES, LANGUAGES } from '@trimo/i18n'
+import { LANGUAGE_NAMES, LANGUAGES } from '@trimo/i18n/web'
 import TranslateIcon from '~icons/material-symbols/translate'
 import { Button } from '@/components/ui/button'
 import {

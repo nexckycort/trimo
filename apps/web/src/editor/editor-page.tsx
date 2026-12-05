@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import ArrowBackIcon from '~icons/material-symbols/arrow-back'
-import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
 import {
   ResizableHandle,
   ResizablePanel,
@@ -12,11 +12,13 @@ export function EditorPage() {
   return (
     <div className='flex h-dvh flex-col'>
       <header className='flex h-12 shrink-0 items-center gap-2 border-b px-2'>
-        <Button variant='ghost' size='icon' asChild>
-          <Link to='/' aria-label={strings.web.backToProjects}>
-            <ArrowBackIcon />
-          </Link>
-        </Button>
+        <Link
+          to='/'
+          aria-label={strings.web.backToProjects}
+          className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+        >
+          <ArrowBackIcon />
+        </Link>
         <h1 className='text-sm font-medium'>{strings.web.untitled}</h1>
       </header>
       <ResizablePanelGroup orientation='vertical' className='flex-1'>

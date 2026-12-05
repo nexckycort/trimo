@@ -1,33 +1,33 @@
-import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
+import {
+  Content,
+  ItemIndicator,
+  Label,
+  Portal,
+  RadioGroup,
+  RadioItem,
+  Root,
+  Trigger,
+} from '@radix-ui/react-dropdown-menu'
 import type { ComponentProps } from 'react'
 import CheckIcon from '~icons/material-symbols/check'
 import { cn } from '@/lib/utils'
 
-export function DropdownMenu(
-  props: ComponentProps<typeof DropdownMenuPrimitive.Root>
-) {
-  return <DropdownMenuPrimitive.Root data-slot='dropdown-menu' {...props} />
+export function DropdownMenu(props: ComponentProps<typeof Root>) {
+  return <Root data-slot='dropdown-menu' {...props} />
 }
 
-export function DropdownMenuTrigger(
-  props: ComponentProps<typeof DropdownMenuPrimitive.Trigger>
-) {
-  return (
-    <DropdownMenuPrimitive.Trigger
-      data-slot='dropdown-menu-trigger'
-      {...props}
-    />
-  )
+export function DropdownMenuTrigger(props: ComponentProps<typeof Trigger>) {
+  return <Trigger data-slot='dropdown-menu-trigger' {...props} />
 }
 
 export function DropdownMenuContent({
   className,
   sideOffset = 4,
   ...props
-}: ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+}: ComponentProps<typeof Content>) {
   return (
-    <DropdownMenuPrimitive.Portal>
-      <DropdownMenuPrimitive.Content
+    <Portal>
+      <Content
         data-slot='dropdown-menu-content'
         sideOffset={sideOffset}
         className={cn(
@@ -36,16 +36,16 @@ export function DropdownMenuContent({
         )}
         {...props}
       />
-    </DropdownMenuPrimitive.Portal>
+    </Portal>
   )
 }
 
 export function DropdownMenuLabel({
   className,
   ...props
-}: ComponentProps<typeof DropdownMenuPrimitive.Label>) {
+}: ComponentProps<typeof Label>) {
   return (
-    <DropdownMenuPrimitive.Label
+    <Label
       data-slot='dropdown-menu-label'
       className={cn(
         'px-2 py-1.5 text-xs font-medium text-muted-foreground',
@@ -57,23 +57,18 @@ export function DropdownMenuLabel({
 }
 
 export function DropdownMenuRadioGroup(
-  props: ComponentProps<typeof DropdownMenuPrimitive.RadioGroup>
+  props: ComponentProps<typeof RadioGroup>
 ) {
-  return (
-    <DropdownMenuPrimitive.RadioGroup
-      data-slot='dropdown-menu-radio-group'
-      {...props}
-    />
-  )
+  return <RadioGroup data-slot='dropdown-menu-radio-group' {...props} />
 }
 
 export function DropdownMenuRadioItem({
   className,
   children,
   ...props
-}: ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) {
+}: ComponentProps<typeof RadioItem>) {
   return (
-    <DropdownMenuPrimitive.RadioItem
+    <RadioItem
       data-slot='dropdown-menu-radio-item'
       className={cn(
         "relative flex cursor-default items-center gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -82,11 +77,11 @@ export function DropdownMenuRadioItem({
       {...props}
     >
       <span className='pointer-events-none absolute left-2 flex size-4 items-center justify-center'>
-        <DropdownMenuPrimitive.ItemIndicator>
+        <ItemIndicator>
           <CheckIcon />
-        </DropdownMenuPrimitive.ItemIndicator>
+        </ItemIndicator>
       </span>
       {children}
-    </DropdownMenuPrimitive.RadioItem>
+    </RadioItem>
   )
 }

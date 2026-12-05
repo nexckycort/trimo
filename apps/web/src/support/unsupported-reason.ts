@@ -5,6 +5,8 @@ export const unsupportedReason = (scope: {
   navigator: object
 }): UnsupportedReason | undefined => {
   if (
+    !('AudioDecoder' in scope) ||
+    !('AudioEncoder' in scope) ||
     !('VideoDecoder' in scope) ||
     !('VideoEncoder' in scope) ||
     !('gpu' in scope.navigator)
