@@ -547,6 +547,9 @@ export const es: Strings = {
     title: 'Exportar',
     audioOnly: 'Solo audio',
     audioOnlyHint: 'Un archivo M4A, sin video',
+    audioOnlyNoAudio: 'Este proyecto no tiene audio',
+    audioOnlyNeedsNormalSpeed:
+      'No disponible mientras un clip tenga la velocidad cambiada o esté invertido',
     resolution: 'Resolución',
     frameRate: 'Fotogramas',
     fps: (fps) => `${fps} fps`,
