@@ -75,10 +75,12 @@ export const planAt = (
   return plan
 }
 
-type Buffered = { startUs: number; endUs: number }
+type Buffered = { startUs: number; endUs: number; seekTargetUs?: number }
 
 export const needsSeek = (buffered: Buffered, targetUs: number) =>
-  targetUs < buffered.startUs || targetUs > buffered.endUs + SEEK_AHEAD_US
+  targetUs < buffered.startUs ||
+  targetUs >
+    Math.max(buffered.endUs, buffered.seekTargetUs ?? 0) + SEEK_AHEAD_US
 
 export const pickStream = (
   streams: readonly (Buffered & { source: unknown })[],
@@ -87,11 +89,13 @@ export const pickStream = (
   skip: unknown
 ) => {
   let fallback = -1
+  let forward = -1
   for (let index = 0; index < streams.length; index++) {
     const stream = streams[index]!
     if (stream === skip || stream.source !== source) continue
-    if (!needsSeek(stream, targetUs)) return index
+    if (targetUs >= stream.startUs && targetUs <= stream.endUs) return index
+    if (forward < 0 && !needsSeek(stream, targetUs)) forward = index
     if (fallback < 0) fallback = index
   }
-  return fallback
+  return forward < 0 ? fallback : forward
 }

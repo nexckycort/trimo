@@ -107,4 +107,12 @@ test('an edit reuses the stream already buffered at the target before one that m
   expect(pickStream(streams, 'a', 5_100_000, near)).toBe(0)
   expect(pickStream(streams, 'a', 9_000_000, undefined)).toBe(0)
   expect(pickStream(streams, 'c', 0, undefined)).toBe(-1)
+  expect(
+    pickStream(
+      [{ source: 'a', startUs: 4_600_000, endUs: 4_900_000 }, near],
+      'a',
+      5_100_000,
+      undefined
+    )
+  ).toBe(1)
 })

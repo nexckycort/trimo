@@ -68,3 +68,20 @@ test('a jump in the audio clock snaps video to it instead of sliding', () => {
   expect(followAudio(follower, 26_667, 0, 16.667)).toBe(26_667)
   expect(followAudio(follower, 900_000, 0, 33.333)).toBe(900_000)
 })
+
+test('a latency increase does not move a playing playhead backward', () => {
+  const follower = createFollower()
+  restartFollower(follower, 1, 0, 0)
+  const before = followAudio(follower, 100_000, 20_000, 100)
+  const after = followAudio(follower, 116_667, 100_000, 116.667)
+  expect(after).toBeGreaterThan(before)
+})
+
+test('video reaches the last rendered sample when playback drains', () => {
+  const follower = createFollower()
+  restartFollower(follower, 1, 0, 0)
+  followAudio(follower, 900_000, 120_000, 900)
+  followAudio(follower, 1_000_000, 120_000, 1000)
+  expect(followAudio(follower, 1_000_000, 120_000, 1060, true)).toBe(940_000)
+  expect(followAudio(follower, 1_000_000, 120_000, 1130, true)).toBe(1_000_000)
+})

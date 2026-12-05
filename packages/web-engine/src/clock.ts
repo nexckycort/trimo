@@ -28,6 +28,8 @@ export type Follower = {
   observedUs: number
   anchorUs: number
   anchorMs: number
+  latencyUs: number
+  positionUs: number
   locked: boolean
 }
 
@@ -37,6 +39,8 @@ export const createFollower = (): Follower => ({
   observedUs: 0,
   anchorUs: 0,
   anchorMs: 0,
+  latencyUs: 0,
+  positionUs: 0,
   locked: false,
 })
 
@@ -49,6 +53,7 @@ export const restartFollower = (
   follower.epoch = epoch
   follower.startUs = startUs
   follower.observedUs = observedUs
+  follower.positionUs = startUs
   follower.locked = false
 }
 
@@ -56,18 +61,34 @@ export const followAudio = (
   follower: Follower,
   renderedUs: number,
   latencyUs: number,
-  nowMs: number
+  nowMs: number,
+  draining = false
 ) => {
   if (!follower.locked) {
     if (renderedUs === follower.observedUs) return follower.startUs
     follower.locked = true
     follower.anchorUs = renderedUs
     follower.anchorMs = nowMs
+    follower.latencyUs = latencyUs
   }
-  const predictedUs = follower.anchorUs + (nowMs - follower.anchorMs) * 1000
+  const elapsedUs = (nowMs - follower.anchorMs) * 1000
+  const latencyStep = elapsedUs / 8
+  follower.latencyUs += Math.max(
+    -latencyStep,
+    Math.min(latencyStep, latencyUs - follower.latencyUs)
+  )
+  const predictedUs = follower.anchorUs + elapsedUs
   const errorUs = renderedUs - predictedUs
-  follower.anchorUs =
-    Math.abs(errorUs) > SNAP_US ? renderedUs : predictedUs + errorUs * GAIN
+  const estimatedUs = draining
+    ? predictedUs
+    : Math.abs(errorUs) > SNAP_US
+      ? renderedUs
+      : predictedUs + errorUs * GAIN
+  follower.anchorUs = Math.min(renderedUs + follower.latencyUs, estimatedUs)
   follower.anchorMs = nowMs
-  return Math.max(follower.startUs, Math.round(follower.anchorUs - latencyUs))
+  follower.positionUs = Math.max(
+    follower.positionUs,
+    Math.round(follower.anchorUs - follower.latencyUs)
+  )
+  return follower.positionUs
 }
