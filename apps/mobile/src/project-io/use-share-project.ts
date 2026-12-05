@@ -63,6 +63,6 @@ const failurePhase = (failure: ArchiveFailure): SharePhase => {
     return { tag: 'Failed', message: strings.projectFile.noSpace }
   return {
     tag: 'Failed',
-    message: failure._tag === 'Failed' ? failure.message : '',
+    message: failure._tag === 'Failed' ? strings.projectFile.shareError : '',
   }
 }
