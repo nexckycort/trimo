@@ -1,3 +1,4 @@
+import { AppState } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
 import { createLatestWriter } from '@/lib/latest-writer'
 import { writeHistory } from '@/lib/project-storage'
@@ -12,10 +13,13 @@ const SAVE_DELAY_MS = 400
 export type SessionTimeline = {
   playheadUs: SharedValue<number>
   pxPerSecond: SharedValue<number>
+  playing: SharedValue<boolean>
 }
 
 const view = createLatestWriter(
   (timeline: SessionTimeline) => {
+    if (timeline.playing.get() && AppState.currentState === 'active')
+      return Promise.resolve()
     const editor = useEditor.getState()
     const tools = useToolStore.getState()
     return writeSession(

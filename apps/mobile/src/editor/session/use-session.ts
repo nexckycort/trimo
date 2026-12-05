@@ -9,9 +9,10 @@ import { saveSession, saveViewSoon } from './session-writer'
 export const useSession = (view: EditorView) => {
   const playheadUs = useSharedValue(view.playheadUs)
   const pxPerSecond = useSharedValue(view.pxPerSecond)
+  const playing = useSharedValue(false)
 
   useEffect(() => {
-    const timeline = { playheadUs, pxPerSecond }
+    const timeline = { playheadUs, pxPerSecond, playing }
     const changed = () =>
       AppState.currentState === 'active'
         ? saveViewSoon(timeline)
@@ -27,11 +28,12 @@ export const useSession = (view: EditorView) => {
       appState.remove()
       void saveSession(timeline)
     }
-  }, [playheadUs, pxPerSecond])
+  }, [playheadUs, pxPerSecond, playing])
 
   return {
     playheadUs,
     pxPerSecond,
-    saveSoon: () => saveViewSoon({ playheadUs, pxPerSecond }),
+    playing,
+    saveSoon: () => saveViewSoon({ playheadUs, pxPerSecond, playing }),
   }
 }

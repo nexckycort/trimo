@@ -16,10 +16,16 @@ const STARTED_US = 10_000
 export const usePlayback = (
   previewRef: RefObject<PreviewViewRef | null>,
   durationUs: number,
-  playheadUs: SharedValue<number>,
-  onRest: () => void
+  {
+    playheadUs,
+    playing,
+    onRest,
+  }: {
+    playheadUs: SharedValue<number>
+    playing: SharedValue<boolean>
+    onRest: () => void
+  }
 ) => {
-  const playing = useSharedValue(false)
   const duration = useSharedValue(durationUs)
   const shownUs = useSharedValue(-1)
   const pausing = useSharedValue(false)

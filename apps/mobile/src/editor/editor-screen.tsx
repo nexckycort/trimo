@@ -35,14 +35,13 @@ export function EditorScreen({ view }: { view: EditorView }) {
     projectDurationUs(state.history.present)
   )
   const previewRef = useRef<PreviewViewRef>(null)
-  const { playheadUs, pxPerSecond, saveSoon } = useSession(view)
-  const { playback, isPlaying } = usePlayback(
-    previewRef,
-    durationUs,
+  const { playheadUs, playing, pxPerSecond, saveSoon } = useSession(view)
+  const { playback, isPlaying } = usePlayback(previewRef, durationUs, {
     playheadUs,
-    saveSoon
-  )
-  const { playing, play, pause, seek } = playback
+    playing,
+    onRest: saveSoon,
+  })
+  const { play, pause, seek } = playback
   const edit = useEditor((state) => state.edit)
   const select = useEditor((state) => state.setSelection)
   const openPanel = useToolStore((state) => state.openPanel)
