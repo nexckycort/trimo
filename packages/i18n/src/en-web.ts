@@ -13,6 +13,14 @@ export const enWeb = {
     preview: 'Preview',
     tools: 'Tools',
     timeline: 'Timeline',
+    filterKinds: {
+      mono: 'B&W',
+      sepia: 'Sepia',
+      vivid: 'Vivid',
+      warm: 'Warm',
+      cool: 'Cool',
+      fade: 'Fade',
+    },
   },
 }
 

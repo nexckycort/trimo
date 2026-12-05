@@ -15,5 +15,13 @@ export const esWeb: WebStrings = {
     preview: 'Vista previa',
     tools: 'Herramientas',
     timeline: 'Línea de tiempo',
+    filterKinds: {
+      mono: 'B/N',
+      sepia: 'Sepia',
+      vivid: 'Vívido',
+      warm: 'Cálido',
+      cool: 'Frío',
+      fade: 'Desvanecido',
+    },
   },
 }

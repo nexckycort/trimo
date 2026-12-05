@@ -21,3 +21,15 @@ export const readPlayheadUs = (cell: PlayheadCell, previousUs: number) => {
     ? high * WORD_RANGE + low
     : previousUs
 }
+
+export const stepFrameUs = (timeUs: number, fps: number, frames: 1 | -1) => {
+  const frameUs = 1_000_000 / fps
+  const nearest = Math.round(timeUs / frameUs)
+  const frame =
+    Math.abs(nearest * frameUs - timeUs) < 1
+      ? nearest
+      : frames > 0
+        ? Math.floor(timeUs / frameUs)
+        : Math.ceil(timeUs / frameUs)
+  return Math.round((frame + frames) * frameUs)
+}

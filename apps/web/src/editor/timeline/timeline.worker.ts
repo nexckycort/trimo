@@ -1,0 +1,410 @@
+import type { Palette } from '@trimo/theme'
+import { drawTimeline } from './draw-timeline'
+import type { Frame } from './frame'
+import { beginGesture, endGesture, NO_GESTURE, updateGesture } from './gesture'
+import { hitTest } from './hit-test'
+import type { KeyAction } from './keys'
+import { createMediaCache } from './media-cache'
+import { SNAP_PX } from './metrics'
+import { applyTimelineOp, type TimelineOp } from './ops'
+import {
+  type PlayheadCell,
+  readPlayheadUs,
+  stepFrameUs,
+  writePlayheadUs,
+} from './playhead'
+import type {
+  Cursor,
+  PointerPhase,
+  Size,
+  TimelineCommand,
+  TimelineEvent,
+} from './protocol'
+import {
+  buildScene,
+  type FilterLabels,
+  type LaneKind,
+  type Scene,
+  type TimelineSelection,
+} from './scene'
+import { snapTargets, snapTimeUs } from './snap'
+import { createFrameStats } from './stats'
+import {
+  clamp,
+  DEFAULT_PX_PER_SECOND,
+  edgeScrollPx,
+  fitView,
+  followPlayhead,
+  pxToUs,
+  scrollBy,
+  wheelZoomFactor,
+  xToUs,
+  zoomAt,
+  zoomLimits,
+} from './view'
+
+const KEY_ZOOM = 1.25
+
+const media = createMediaCache()
+const stats = createFrameStats()
+
+const state = {
+  context: null as OffscreenCanvasRenderingContext2D | null,
+  canvas: null as OffscreenCanvas | null,
+  playhead: null as PlayheadCell | null,
+  width: 0,
+  height: 0,
+  dpr: 1,
+  palette: null as Palette | null,
+  labels: null as FilterLabels | null,
+  scene: null as Scene | null,
+  view: { startUs: 0, pxPerSecond: DEFAULT_PX_PER_SECOND, width: 0 },
+  fitted: false,
+  scrollY: 0,
+  selection: null as TimelineSelection,
+  selectedLane: null as LaneKind | null,
+  selectedIndex: -1,
+  playheadUs: 0,
+  gesture: NO_GESTURE,
+  hoverX: -1,
+  pointerX: -1,
+  pointerY: -1,
+  pressed: false,
+  scrubTargetsUs: [] as readonly number[],
+  cursor: 'default' as Cursor,
+  dirty: true,
+  lastFrameMs: 0,
+  media,
+  rulerLabels: new Map<number, string>(),
+}
+
+const drawable = (value: typeof state): value is typeof state & Frame =>
+  value.context !== null && value.scene !== null && value.palette !== null
+
+const send = (event: TimelineEvent, transfer: Transferable[] = []) =>
+  postMessage(event, { transfer })
+
+const contentUs = () => state.scene?.contentUs ?? 0
+
+const limits = () =>
+  zoomLimits(state.view.width, contentUs(), state.scene?.fps ?? 30)
+
+const resolveSelection = () => {
+  const selection = state.selection
+  const scene = state.scene
+  state.selectedLane = selection?.lane ?? null
+  state.selectedIndex =
+    !selection || !scene
+      ? -1
+      : selection.lane === 'clip'
+        ? scene.clips.findIndex((clip) => clip.id === selection.id)
+        : (scene.items.find(
+            (item) => item.lane === selection.lane && item.id === selection.id
+          )?.index ?? -1)
+}
+
+const setScene = (scene: Scene) => {
+  state.scene = scene
+  if (!state.fitted && state.view.width > 0) {
+    state.view = fitView(state.view.width, scene.contentUs, scene.fps)
+    state.fitted = true
+  }
+  state.view.startUs = scrollBy(state.view, 0, scene.contentUs)
+  resolveSelection()
+  state.dirty = true
+}
+
+const select = (selection: TimelineSelection) => {
+  const current = state.selection
+  if (current?.lane === selection?.lane && current?.id === selection?.id) return
+  state.selection = selection
+  resolveSelection()
+  send({ type: 'select', selection })
+}
+
+const seekTo = (timeUs: number) => {
+  const scene = state.scene
+  if (!scene || !state.playhead) return
+  const nextUs = Math.round(clamp(timeUs, 0, scene.durationUs))
+  if (nextUs === state.playheadUs) return
+  state.playheadUs = nextUs
+  writePlayheadUs(state.playhead, nextUs)
+  send({ type: 'seek', timeUs: nextUs })
+  state.dirty = true
+}
+
+const commit = (op: TimelineOp) => {
+  const scene = state.scene
+  if (!scene || !state.labels) return
+  const next = applyTimelineOp(scene.project, op)
+  if (next === scene.project) return
+  if (state.pressed) release('cancel')
+  setScene(buildScene(next, state.labels))
+  send({ type: 'commit', op })
+}
+
+const setCursor = (cursor: Cursor) => {
+  if (cursor === state.cursor) return
+  state.cursor = cursor
+  send({ type: 'cursor', cursor })
+}
+
+const hoverCursor = (): Cursor => {
+  const scene = state.scene
+  if (!scene || state.pointerX < 0) return 'default'
+  const hit = hitTest(
+    scene,
+    state.view,
+    state.scrollY,
+    state.pointerX,
+    state.pointerY
+  )
+  if (hit.kind !== 'item') return 'default'
+  return hit.zone === 'body' ? 'grab' : 'ew-resize'
+}
+
+const followPointer = () => {
+  const scene = state.scene
+  if (!scene) return
+  const us = xToUs(state.pointerX, state.view)
+  if (state.gesture.type === 'scrub') {
+    seekTo(
+      snapTimeUs(
+        us,
+        state.scrubTargetsUs,
+        pxToUs(SNAP_PX, state.view.pxPerSecond)
+      )
+    )
+    return
+  }
+  state.gesture = updateGesture(
+    state.gesture,
+    scene,
+    { us, x: state.pointerX },
+    pxToUs(SNAP_PX, state.view.pxPerSecond)
+  )
+  if (state.gesture.type === 'move' || state.gesture.type === 'reorder')
+    setCursor(state.gesture.armed ? 'grabbing' : 'grab')
+  state.dirty = true
+}
+
+const press = (x: number, y: number) => {
+  const scene = state.scene
+  if (!scene) return
+  const hit = hitTest(scene, state.view, state.scrollY, x, y)
+  if (hit.kind === 'item') select({ lane: hit.lane, id: hit.id })
+  if (hit.kind === 'empty') select(null)
+  state.pressed = true
+  state.gesture = beginGesture(hit, scene, state.playheadUs, {
+    us: xToUs(x, state.view),
+    x,
+  })
+  if (state.gesture.type === 'scrub') {
+    state.scrubTargetsUs = snapTargets(scene, null, null)
+    followPointer()
+  }
+  state.dirty = true
+}
+
+const release = (phase: PointerPhase) => {
+  const op = phase === 'up' ? endGesture(state.gesture) : null
+  state.gesture = NO_GESTURE
+  state.pressed = false
+  if (op) commit(op)
+  setCursor(hoverCursor())
+  state.dirty = true
+}
+
+const pointer = (phase: PointerPhase, x: number, y: number) => {
+  state.pointerX = phase === 'leave' && !state.pressed ? -1 : x
+  state.pointerY = y
+  state.hoverX = state.pointerX
+  if (phase === 'down') press(x, y)
+  if (phase === 'move' && state.pressed) followPointer()
+  if (phase === 'up' || phase === 'cancel') release(phase)
+  if (!state.pressed) setCursor(hoverCursor())
+  state.dirty = true
+}
+
+const wheel = (command: Extract<TimelineCommand, { type: 'wheel' }>) => {
+  const scene = state.scene
+  if (!scene) return
+  if (command.zoom)
+    state.view = zoomAt(
+      state.view,
+      state.view.pxPerSecond * wheelZoomFactor(command.dy),
+      command.x,
+      limits(),
+      scene.contentUs
+    )
+  const maxScrollY = Math.max(0, scene.height - state.height)
+  const vertical = !command.zoom && !command.horizontal && maxScrollY > 0
+  if (vertical) state.scrollY = clamp(state.scrollY + command.dy, 0, maxScrollY)
+  const horizontalPx = command.zoom
+    ? 0
+    : command.horizontal
+      ? command.dy || command.dx
+      : vertical
+        ? command.dx
+        : command.dx || command.dy
+  if (horizontalPx !== 0)
+    state.view.startUs = scrollBy(state.view, horizontalPx, scene.contentUs)
+  if (state.pressed) followPointer()
+  state.dirty = true
+}
+
+const zoomBy = (factor: number) => {
+  const scene = state.scene
+  if (!scene) return
+  const playheadX =
+    ((state.playheadUs - state.view.startUs) * state.view.pxPerSecond) /
+    1_000_000
+  const anchorX =
+    playheadX >= 0 && playheadX <= state.view.width
+      ? playheadX
+      : state.view.width / 2
+  state.view = zoomAt(
+    state.view,
+    state.view.pxPerSecond * factor,
+    anchorX,
+    limits(),
+    scene.contentUs
+  )
+  state.dirty = true
+}
+
+const key = (action: KeyAction) => {
+  const scene = state.scene
+  if (!scene) return
+  if (action === 'split')
+    commit({
+      type: 'split',
+      atUs: state.playheadUs,
+      newClipId: crypto.randomUUID(),
+    })
+  if (action === 'delete' && state.selection) {
+    commit({
+      type: 'delete',
+      lane: state.selection.lane,
+      id: state.selection.id,
+    })
+    select(null)
+  }
+  if (action === 'zoomIn') zoomBy(KEY_ZOOM)
+  if (action === 'zoomOut') zoomBy(1 / KEY_ZOOM)
+  if (action === 'fit') {
+    state.view = fitView(state.view.width, scene.contentUs, scene.fps)
+    state.scrollY = 0
+  }
+  if (action === 'stepBack')
+    seekTo(stepFrameUs(state.playheadUs, scene.fps, -1))
+  if (action === 'stepForward')
+    seekTo(stepFrameUs(state.playheadUs, scene.fps, 1))
+  if (action === 'stepBack' || action === 'stepForward')
+    state.view.startUs = followPlayhead(
+      state.view,
+      state.playheadUs,
+      scene.contentUs
+    )
+  if (action === 'cancel' && state.pressed) release('cancel')
+  else if (action === 'cancel') select(null)
+  state.dirty = true
+}
+
+const resize = (size: Size) => {
+  const canvas = state.canvas
+  state.width = size.width
+  state.height = size.height
+  state.dpr = size.dpr
+  state.view.width = size.width
+  if (canvas) {
+    canvas.width = Math.max(1, Math.round(size.width * size.dpr))
+    canvas.height = Math.max(1, Math.round(size.height * size.dpr))
+  }
+  const scene = state.scene
+  if (scene && !state.fitted && size.width > 0) setScene(scene)
+  if (scene) state.view.startUs = scrollBy(state.view, 0, scene.contentUs)
+  state.scrollY = clamp(
+    state.scrollY,
+    0,
+    Math.max(0, (scene?.height ?? 0) - size.height)
+  )
+  state.dirty = true
+}
+
+const requestMedia = () => {
+  const thumbnails = media.takeThumbnailRequests()
+  if (thumbnails) send({ type: 'thumbnails', requests: thumbnails })
+  const waveforms = media.takeWaveformRequests()
+  if (waveforms) send({ type: 'waveforms', assetIds: waveforms })
+}
+
+const tick = (nowMs: number) => {
+  requestAnimationFrame(tick)
+  stats.frame(nowMs)
+  const elapsedMs = state.lastFrameMs ? nowMs - state.lastFrameMs : 0
+  state.lastFrameMs = nowMs
+  const scene = state.scene
+  if (!scene) return
+  if (state.playhead) {
+    const playheadUs = readPlayheadUs(state.playhead, state.playheadUs)
+    if (playheadUs !== state.playheadUs) {
+      state.playheadUs = playheadUs
+      if (!state.pressed)
+        state.view.startUs = followPlayhead(
+          state.view,
+          playheadUs,
+          scene.contentUs
+        )
+      state.dirty = true
+    }
+  }
+  if (state.pressed && state.gesture.type !== 'none') {
+    const scrollPx = edgeScrollPx(state.pointerX, state.view.width, elapsedMs)
+    if (scrollPx !== 0) {
+      state.view.startUs = scrollBy(state.view, scrollPx, scene.contentUs)
+      followPointer()
+    }
+  }
+  if (!state.dirty || !drawable(state)) return
+  state.dirty = false
+  const startMs = performance.now()
+  drawTimeline(state, state.dpr)
+  stats.draw(performance.now() - startMs)
+  if (media.state.starved) state.dirty = true
+  requestMedia()
+}
+
+addEventListener('message', (event: MessageEvent<TimelineCommand>) => {
+  const command = event.data
+  if (command.type === 'init') {
+    state.canvas = command.canvas
+    state.context = command.canvas.getContext('2d', { alpha: false })
+    state.playhead = command.playhead
+    state.playheadUs = readPlayheadUs(command.playhead, 0)
+    state.labels = command.labels
+    state.palette = command.palette
+    resize(command.size)
+    requestAnimationFrame(tick)
+  }
+  if (command.type === 'resize') resize(command.size)
+  if (command.type === 'palette') state.palette = command.palette
+  if (command.type === 'project' && state.labels) {
+    if (state.pressed) release('cancel')
+    setScene(buildScene(command.project, state.labels))
+  }
+  if (command.type === 'selection') {
+    state.selection = command.selection
+    resolveSelection()
+  }
+  if (command.type === 'pointer') pointer(command.phase, command.x, command.y)
+  if (command.type === 'wheel') wheel(command)
+  if (command.type === 'key') key(command.action)
+  if (command.type === 'thumbnail')
+    media.addThumbnail(command.assetId, command.sourceUs, command.bitmap)
+  if (command.type === 'waveform')
+    media.addWaveform(command.assetId, command.waveform)
+  state.dirty = true
+})
+
+if (import.meta.env.VITE_TIMELINE_DEMO === 'true') stats.listen()
