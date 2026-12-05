@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useState } from 'react'
+import { type RefObject, useEffect, useRef, useState } from 'react'
 import {
   cancelAnimation,
   Easing,
@@ -9,6 +9,7 @@ import { type PreviewViewRef, TrimoEngine } from 'trimo-engine'
 import { backgroundJobs, thumbnailJobs } from '@/lib/job-queue'
 
 const DRIFT_TOLERANCE_US = 60_000
+const STARTED_US = 10_000
 
 export const usePlayback = (
   previewRef: RefObject<PreviewViewRef | null>,
@@ -18,6 +19,7 @@ export const usePlayback = (
   const playing = useSharedValue(false)
   const duration = useSharedValue(durationUs)
   const [isPlaying, setIsPlaying] = useState(false)
+  const startingFromUs = useRef<number | null>(null)
 
   useEffect(() => {
     duration.set(durationUs)
@@ -53,9 +55,10 @@ export const usePlayback = (
     await previewRef.current?.seek(fromUs)
     playing.set(true)
     setIsPlaying(true)
+    playheadUs.set(fromUs)
+    startingFromUs.current = fromUs
     await previewRef.current?.play()
     TrimoEngine.traceEnd('play-tap')
-    animateTo(fromUs)
   }
 
   const pause = async () => {
@@ -78,6 +81,12 @@ export const usePlayback = (
       previewRef.current?.setScrubbing(enabled),
     onTimeUpdate: (timeUs: number) => {
       if (!playing.get()) return
+      const fromUs = startingFromUs.current
+      if (fromUs !== null) {
+        if (timeUs - fromUs < STARTED_US) return
+        startingFromUs.current = null
+        return animateTo(timeUs)
+      }
       if (Math.abs(timeUs - playheadUs.get()) > DRIFT_TOLERANCE_US)
         animateTo(timeUs)
     },
