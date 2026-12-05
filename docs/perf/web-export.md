@@ -4,15 +4,17 @@ The benchmark exports the same `Bench simple` project as mobile's `t12_export`. 
 
 ## Results
 
-| Metric | Chrome 158.0.8127.107 |
-| --- | --- |
-| Export wall time | 32.77 s |
-| Media duration ÷ wall time | 1.22× realtime |
-| Chrome PSS, idle → sampled peak | 368 → 787 MiB (+420 MiB) |
-| Output | 50,073,380 bytes |
-| Video | 1920 × 1080, 1,200 frames, `avc1.640c28` |
-| Audio | Opus at 48 kHz, stereo |
-| Video / audio duration | 40.000 / 40.000 s |
+| Metric | First run | Repeat |
+| --- | --- | --- |
+| Export wall time | 32.77 s | 15.12 s |
+| Media duration ÷ wall time | 1.22× realtime | 2.65× realtime |
+| Chrome PSS, idle → sampled peak | 368 → 787 MiB (+420 MiB) | 352 → 808 MiB (+456 MiB) |
+| Output | 50,073,380 bytes | 50,073,327 bytes |
+| Video | 1920 × 1080, 1,200 frames, `avc1.640c28` | 1920 × 1080, 1,200 frames, `avc1.640c28` |
+| Audio | Opus at 48 kHz, stereo | Opus at 48 kHz, stereo |
+| Video / audio duration | 40.000 / 40.000 s | 40.000 / 40.000 s |
+
+Both runs used Chrome 158.0.8127.107 with the same export worker and fixtures. Other local workloads were active and their load varied between runs.
 
 Mediabunny counted the packets and decoded a composited frame and a non-silent audio sample. Chrome selected the `no-preference` video encoder configuration and reported AAC encoding unavailable. The audio-only check exported a four-second Blob original at 2× speed and read back two seconds of decodable Opus. Canceling an in-progress export removed its OPFS entry.
 
