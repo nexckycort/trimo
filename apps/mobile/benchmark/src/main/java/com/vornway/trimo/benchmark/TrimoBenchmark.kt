@@ -44,7 +44,7 @@ class TrimoBenchmark {
     iterations = 1,
     longRunning = true,
   ) {
-    editor.import("bench-simple")
+    editor.import(this, "bench-simple")
     Recorded["backgroundWorkMs"] = editor.waitIdle(BACKGROUND_WORK_MS)
   }
 
@@ -54,7 +54,7 @@ class TrimoBenchmark {
     iterations = 1,
     longRunning = true,
   ) {
-    editor.import("bench-layered")
+    editor.import(this, "bench-layered")
     editor.waitIdle(BACKGROUND_WORK_MS)
   }
 
@@ -65,7 +65,7 @@ class TrimoBenchmark {
     startupMode = StartupMode.COLD,
     iterations = 8,
     setupBlock = {
-      editor.showProjects()
+      editor.showProjects(this)
       pressHome()
     },
   ) {
@@ -83,7 +83,7 @@ class TrimoBenchmark {
       startupMode = StartupMode.COLD,
       iterations = 8,
       setupBlock = {
-        editor.showProjects()
+        editor.showProjects(this)
         pressHome()
       },
     ) {
@@ -98,9 +98,9 @@ class TrimoBenchmark {
     SectionMetric("timeline", "previewReady"),
     iterations = 3,
     setup = {
-      editor.showProjects()
+      editor.showProjects(this)
       killProcess()
-      editor.launch()
+      editor.launch(this)
       editor.awaitProjects()
       editor.waitIdle(SETTLE_MS)
     },
@@ -115,8 +115,8 @@ class TrimoBenchmark {
     SectionMetric("timeline", "previewReady"),
     iterations = 4,
     setup = {
-      editor.openEditor(Bench.SIMPLE)
-      editor.showProjects()
+      editor.openEditor(this, Bench.SIMPLE)
+      editor.showProjects(this)
       editor.waitIdle(SETTLE_MS)
     },
   ) {
@@ -130,7 +130,7 @@ class TrimoBenchmark {
     SectionMetric("seek", "scrubSeek"),
     RecordedMetric("pssMb"),
     iterations = 3,
-    setup = { edit(Bench.SIMPLE) },
+    setup = { edit(this, Bench.SIMPLE) },
   ) {
     editor.scrub(0.85f, 0.15f, 5_000, HOLD_MS, Bench.DRAG)
     SystemClock.sleep(1_000)
@@ -143,7 +143,7 @@ class TrimoBenchmark {
     TimelineFramesMetric(editor.refreshRate),
     SectionMetric("seek", "scrubSeek"),
     iterations = 3,
-    setup = { edit(Bench.SIMPLE) },
+    setup = { edit(this, Bench.SIMPLE) },
   ) {
     listOf(0.8f to 0.4f, 0.8f to 0.4f, 0.2f to 0.6f, 0.2f to 0.6f).forEach { (from, to) ->
       android.os.Trace.beginSection(Bench.DRAG)
@@ -158,8 +158,8 @@ class TrimoBenchmark {
     TimelineFramesMetric(editor.refreshRate),
     iterations = 3,
     setup = {
-      editor.showProjects()
-      edit(Bench.SIMPLE)
+      editor.showProjects(this)
+      edit(this, Bench.SIMPLE)
       editor.scrub(0.8f, 0.3f, 600, HOLD_MS)
       editor.waitIdle(SETTLE_MS)
     },
@@ -168,14 +168,14 @@ class TrimoBenchmark {
       editor.pinch(from, to, 1_500)
       SystemClock.sleep(600)
     }
-    editor.showProjects()
+    editor.showProjects(this)
   }
 
   @Test fun t08_scrubSettle() = measure(
     ScrubSettleMetric(),
     SectionMetric("seek", "scrubSeek"),
     iterations = 6,
-    setup = { edit(Bench.SIMPLE) },
+    setup = { edit(this, Bench.SIMPLE) },
   ) {
     if (iteration!! % 2 == 0) editor.scrub(0.8f, 0.3f, 700, HOLD_MS, Bench.GESTURE)
     else editor.scrub(0.3f, 0.8f, 700, HOLD_MS, Bench.GESTURE)
@@ -186,7 +186,7 @@ class TrimoBenchmark {
     SectionMetric("play-tap", "playTap"),
     SectionMetric("play", "playStart"),
     iterations = 5,
-    setup = { edit(Bench.SIMPLE) },
+    setup = { edit(this, Bench.SIMPLE) },
   ) {
     editor.tap(Editor.PLAY)
     SystemClock.sleep(2_000)
@@ -199,7 +199,7 @@ class TrimoBenchmark {
     SectionMetric("timeline", "previewApply"),
     iterations = 4,
     setup = {
-      edit(Bench.SIMPLE)
+      edit(this, Bench.SIMPLE)
       if (editor.has(SPLIT)) editor.tap(BACK)
       editor.rewind()
       editor.scrub(0.6f, 0.4f, 600, HOLD_MS)
@@ -218,7 +218,7 @@ class TrimoBenchmark {
     SectionMetric("seek", "scrubSeek"),
     RecordedMetric("pssMb"),
     iterations = 3,
-    setup = { edit(Bench.LAYERED) },
+    setup = { edit(this, Bench.LAYERED) },
   ) {
     editor.scrub(0.85f, 0.15f, 4_000, HOLD_MS, Bench.DRAG)
     SystemClock.sleep(1_000)
@@ -234,16 +234,16 @@ class TrimoBenchmark {
     RecordedMetric("exportSaved"),
     iterations = 1,
     longRunning = true,
-    setup = { edit(Bench.SIMPLE) },
+    setup = { edit(this, Bench.SIMPLE) },
   ) {
     editor.tap(EXPORT)
     Recorded["exportSaved"] = if (editor.awaitText(SAVED, EXPORT_MS)) 1.0 else 0.0
     editor.tapText(DONE)
   }
 
-  private fun edit(project: String) {
+  private fun edit(scope: MacrobenchmarkScope, project: String) {
     if (!editor.inEditor() || !editor.device.hasObject(androidx.test.uiautomator.By.text(project))) {
-      editor.openEditor(project)
+      editor.openEditor(scope, project)
     }
     if (editor.has(Editor.PAUSE)) editor.tap(Editor.PAUSE)
     editor.waitIdle(SETTLE_MS)

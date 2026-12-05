@@ -3,6 +3,7 @@ package com.vornway.trimo.benchmark
 import android.content.Intent
 import android.os.SystemClock
 import android.os.Trace
+import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Configurator
@@ -31,18 +32,18 @@ class Editor {
   val refreshRate: Float
     get() = context.getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(0).refreshRate
 
-  fun launch() {
+  fun launch(scope: MacrobenchmarkScope) {
     val intent = requireNotNull(context.packageManager.getLaunchIntentForPackage(Bench.TARGET))
-    context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    scope.startActivityAndWait(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     check(device.wait(Until.hasObject(By.pkg(Bench.TARGET)), LAUNCH_MS)) { "Trimo did not start" }
   }
 
-  fun import(fixture: String) {
+  fun import(scope: MacrobenchmarkScope, fixture: String) {
     val intent = Intent(Intent.ACTION_VIEW)
       .setDataAndType(FixtureProvider.uriOf(fixture), FixtureProvider.MIME_TYPE)
       .setPackage(Bench.TARGET)
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(intent)
+    scope.startActivityAndWait(intent)
     awaitEditor(IMPORT_MS)
   }
 
@@ -50,31 +51,36 @@ class Editor {
     check(device.wait(Until.hasObject(By.desc(Bench.SIMPLE)), timeoutMs)) { "The projects list did not show" }
 
   fun awaitEditor(timeoutMs: Long = OPEN_MS) =
-    check(device.wait(Until.hasObject(By.desc(PLAY)), timeoutMs)) { "The editor did not open" }
+    check(
+      findControl(PLAY) != null ||
+        findControl(PAUSE) != null ||
+        device.wait(Until.hasObject(By.desc(PLAY)), timeoutMs) ||
+        device.wait(Until.hasObject(By.desc(PLAY_ES)), timeoutMs),
+    ) { "The editor did not open" }
 
-  fun showProjects() {
+  fun showProjects(scope: MacrobenchmarkScope) {
     repeat(BACK_ATTEMPTS) {
-      if (!device.hasObject(By.pkg(Bench.TARGET))) launch()
+      if (!device.hasObject(By.pkg(Bench.TARGET))) launch(scope)
       if (device.wait(Until.hasObject(By.desc(Bench.SIMPLE)), STEP_MS)) return
       device.pressBack()
     }
-    launch()
+    launch(scope)
     awaitProjects()
   }
 
   fun tapProject(name: String) = tap(name)
 
-  fun openEditor(project: String) {
-    showProjects()
+  fun openEditor(scope: MacrobenchmarkScope, project: String) {
+    showProjects(scope)
     tapProject(project)
     awaitEditor()
     waitIdle(SETTLE_MS)
   }
 
-  fun inEditor() = device.hasObject(By.desc(PLAY)) || device.hasObject(By.desc(PAUSE))
+  fun inEditor() = findControl(PLAY) != null || findControl(PAUSE) != null
 
   fun tap(description: String) {
-    val target = device.wait(Until.findObject(By.desc(description)), STEP_MS)
+    val target = findControl(description) ?: device.wait(Until.findObject(By.desc(description)), STEP_MS)
     if (target == null) snapshot("missing-$description")
     checkNotNull(target) { "Nothing on screen is labelled $description" }.click()
   }
@@ -84,12 +90,12 @@ class Editor {
     device.findObjects(By.text(text)).maxBy { it.visibleBounds.top }.click()
   }
 
-  fun has(description: String) = device.hasObject(By.desc(description))
+  fun has(description: String) = findControl(description) != null
 
   fun awaitText(text: String, timeoutMs: Long) = device.wait(Until.hasObject(By.text(text)), timeoutMs)
 
   fun scrub(from: Float, to: Float, durationMs: Long, holdMs: Long = 0, section: String? = null) {
-    val play = device.findObject(By.desc(PLAY)) ?: device.findObject(By.desc(PAUSE))
+    val play = findControl(PLAY) ?: findControl(PAUSE)
     val y = checkNotNull(play) { "The editor is not open" }.visibleBounds.bottom + TRACK_CENTER_DP * density
     val width = device.displayWidth
     if (section != null) Trace.beginSection(section)
@@ -99,7 +105,7 @@ class Editor {
   }
 
   fun pinch(fromSpan: Float, toSpan: Float, durationMs: Long) {
-    val play = device.findObject(By.desc(PLAY)) ?: device.findObject(By.desc(PAUSE))
+    val play = findControl(PLAY) ?: findControl(PAUSE)
     val y = checkNotNull(play) { "The editor is not open" }.visibleBounds.bottom + TRACK_CENTER_DP * density
     val width = device.displayWidth
     Trace.beginSection(Bench.DRAG)
@@ -142,6 +148,15 @@ class Editor {
   private val density: Float
     get() = context.resources.displayMetrics.density
 
+  private fun findControl(description: String) =
+    controlLabels(description).firstNotNullOfOrNull { device.findObject(By.desc(it)) }
+
+  private fun controlLabels(description: String) = when (description) {
+    PLAY -> listOf(PLAY, PLAY_ES)
+    PAUSE -> listOf(PAUSE, PAUSE_ES)
+    else -> listOf(description)
+  }
+
   private fun cpuTicks(): Long {
     val pid = device.executeShellCommand("pidof ${Bench.TARGET}").trim().substringBefore(' ')
     if (pid.isEmpty()) return 0
@@ -152,6 +167,8 @@ class Editor {
   companion object {
     const val PLAY = "Play"
     const val PAUSE = "Pause"
+    private const val PLAY_ES = "Reproducir"
+    private const val PAUSE_ES = "Pausar"
     private const val TRACK_CENTER_DP = 58
     private const val LAUNCH_MS = 30_000L
     private const val IMPORT_MS = 180_000L

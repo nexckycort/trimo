@@ -23,9 +23,9 @@ class BaselineProfileGenerator {
     pressHome()
     startActivityAndWait()
     if (!editor.device.wait(Until.hasObject(By.desc(Bench.SIMPLE)), PROJECTS_MS)) {
-      editor.import("bench-simple")
+      editor.import(this, "bench-simple")
       editor.waitIdle(IMPORT_IDLE_MS)
-      editor.showProjects()
+      editor.showProjects(this)
     }
     editor.tapProject(Bench.SIMPLE)
     editor.awaitEditor()
@@ -36,7 +36,7 @@ class BaselineProfileGenerator {
     SystemClock.sleep(1_500)
     editor.tap(Editor.PAUSE)
     SystemClock.sleep(500)
-    editor.showProjects()
+    editor.showProjects(this)
   }
 
   private companion object {

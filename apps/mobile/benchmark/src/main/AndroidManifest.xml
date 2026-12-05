@@ -6,7 +6,7 @@
     <provider
       android:name=".FixtureProvider"
       android:authorities="com.vornway.trimo.benchmark.fixtures"
-      android:exported="false"
+      android:exported="true"
       android:grantUriPermissions="true" />
   </application>
 </manifest>
