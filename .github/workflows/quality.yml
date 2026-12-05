@@ -49,7 +49,8 @@ jobs:
           PROJECTS: |
             [
               { "name": "mobile", "dir": "apps/mobile", "filter": "@trimo/mobile", "paths": "apps/mobile|packages/core" },
-              { "name": "core", "dir": "packages/core", "filter": "@trimo/core", "paths": "packages/core" }
+              { "name": "core", "dir": "packages/core", "filter": "@trimo/core", "paths": "packages/core" },
+              { "name": "landing", "dir": "apps/landing", "filter": "@trimo/landing", "paths": "apps/landing", "build": true, "test": false }
             ]
 
   quality:
@@ -98,7 +99,12 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
+      - name: Build
+        if: matrix.project.build
+        run: bun run build
+
       - name: Test
+        if: matrix.project.test != false
         shell: bash # -o pipefail: fail when the tests fail, despite `tee`
         run: bun run test:coverage 2>&1 | tee coverage.txt
 
