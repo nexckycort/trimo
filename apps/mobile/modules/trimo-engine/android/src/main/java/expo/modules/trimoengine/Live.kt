@@ -24,8 +24,10 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
   var timeline = built
     private set
 
+  private val layered = OverlayLayers.isLayered(built)
+
   val textLayers: List<TextLayer> =
-    if (OverlayLayers.isLayered(built)) listOf(TextLayer(built.texts))
+    if (layered) listOf(TextLayer(built.texts))
     else built.segments.map { TextLayer(built.texts, it.startUs, it.startUs + it.durationUs) }
 
   var layers: LayerSettings? = null
@@ -41,13 +43,18 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
       textLayers.all { it.fits(next.texts) } &&
       next.overlays.indices.all { next.overlays[it].bakedScale <= built.overlays[it].bakedScale }
 
-  fun update(next: EngineTimeline) {
+  // Returns whether drawing the last frame again shows the change: the replayed frame only passes through the effects that follow the player's frame cache, which in a layered composition are the composition's own.
+  fun update(next: EngineTimeline): Boolean {
+    val replays = !layered || composed(next) == composed(timeline)
     val known = entries.associateBy { it.text }
     entries = next.texts.map { known[it] ?: TextEntry(it, fps) }
     timeline = next
     textLayers.forEach { it.show(entries) }
     layers?.place(next)
+    return replays
   }
+
+  private fun composed(timeline: EngineTimeline) = timeline.copy(texts = emptyList(), filters = emptyList())
 
   private companion object {
     val FILTER = EngineFilter("", 1f)

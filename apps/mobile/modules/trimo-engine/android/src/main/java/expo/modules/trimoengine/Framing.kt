@@ -25,6 +25,16 @@ class SegmentFraming(
   val flipX: Boolean,
   val flipY: Boolean,
 ) {
+  override fun equals(other: Any?) =
+    other is SegmentFraming &&
+      transform == other.transform &&
+      keyframes == other.keyframes &&
+      crop.contentEquals(other.crop) &&
+      flipX == other.flipX &&
+      flipY == other.flipY
+
+  override fun hashCode() = 31 * transform.hashCode() + crop.contentHashCode()
+
   companion object {
     val FIT = SegmentFraming(
       EngineTransform(0.5f, 0.5f, 1f, 0f, 1f),
