@@ -52,7 +52,9 @@ const flushEditor = async () => {
   if (state.history === written.history || !state.history.present.id) return
   written.history = state.history
   await Promise.all([
-    writeHistory(state.history.present.id, encodeHistory(state)),
+    writeHistory(state.history.present.id, encodeHistory(state)).catch(
+      () => undefined
+    ),
     flushIndex(),
   ])
 }

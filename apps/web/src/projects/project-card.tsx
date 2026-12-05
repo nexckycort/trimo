@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { formatTimecode } from '@trimo/core'
 import type { KeyboardEvent } from 'react'
+import { toast } from 'sonner'
 import ContentCopyIcon from '~icons/material-symbols/content-copy-outline'
 import DeleteIcon from '~icons/material-symbols/delete-outline'
 import EditIcon from '~icons/material-symbols/edit-outline'
@@ -122,7 +123,7 @@ function ProjectMenu({
               id: crypto.randomUUID(),
               name: strings.webProjects.copyName(project.name),
               now,
-            })
+            }).catch(() => toast.error(strings.webProjects.saveFailed))
           }}
         >
           <ContentCopyIcon />
