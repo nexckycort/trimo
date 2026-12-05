@@ -10,7 +10,9 @@
     "./stretch-factory": {
       "types": "./src/stretch-factory.d.ts",
       "default": "./dist/stretch-factory.mjs"
-    }
+    },
+    "./probe": "./src/probe.ts",
+    "./transport": "./src/transport.ts"
   },
   "scripts": {
     "bench": "bun run build:stretch && bun run build:mixer && node bench/run.ts",

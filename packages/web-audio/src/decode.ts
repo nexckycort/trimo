@@ -15,13 +15,7 @@ export async function openSpan(
     framesAt(span.inUs, rate),
     stretch?.inputStart(sourceAt(frame), span.speed) ?? sourceAt(frame)
   )
-  const pcm = await openPcm(
-    source,
-    first,
-    framesAt(span.outUs, rate),
-    rate,
-    signal
-  )
+  const pcm = await openPcm(source, first, Infinity, rate, signal)
   if (!pcm) return null
   const left = stretch?.left ?? new Float32Array(BLOCK_FRAMES)
   const right = stretch?.right ?? new Float32Array(BLOCK_FRAMES)
