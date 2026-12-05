@@ -45,3 +45,5 @@ export const createJobQueue = () => {
 }
 
 export const backgroundJobs = createJobQueue()
+
+export const thumbnailJobs = createJobQueue()
