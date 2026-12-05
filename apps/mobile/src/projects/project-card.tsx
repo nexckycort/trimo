@@ -9,30 +9,21 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Colors, Spacing } from '@/constants/theme'
 import { strings } from '@/i18n/strings'
+import type { ProjectRow } from './project-list'
 import { ProjectMenuContent } from './project-menu'
 import { useCover } from './use-cover'
 
 export const ProjectCard = memo(function ProjectCard({
-  id,
-  name,
-  clipCount,
-  durationUs,
+  project,
   updated,
-  coverUri,
-  coverTimeUs,
   width,
   onOpen,
   onRename,
   onShare,
   onDelete,
 }: {
-  id: string
-  name: string
-  clipCount: number
-  durationUs: number
+  project: ProjectRow
   updated: string
-  coverUri: string | undefined
-  coverTimeUs: number
   width: number
   onOpen: (id: string) => void
   onRename: (id: string, name: string) => void
@@ -40,13 +31,14 @@ export const ProjectCard = memo(function ProjectCard({
   onDelete: (id: string) => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const name = project.name
   return (
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <Pressable
         accessibilityRole='button'
         accessibilityLabel={name}
         accessibilityHint={strings.projects.openHint}
-        onPress={() => onOpen(id)}
+        onPress={() => onOpen(project.id)}
         onLongPress={() => {
           void Haptics.selectionAsync()
           setMenuOpen(true)
@@ -58,13 +50,15 @@ export const ProjectCard = memo(function ProjectCard({
         ]}
       >
         <View style={styles.cover}>
-          {coverUri ? (
-            <Cover uri={coverUri} timeUs={coverTimeUs} />
+          {project.coverUri ? (
+            <Cover uri={project.coverUri} timeUs={project.coverTimeUs} />
           ) : (
             <CoverPlaceholder />
           )}
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>{formatTimecode(durationUs)}</Text>
+            <Text style={styles.badgeText}>
+              {formatTimecode(project.durationUs)}
+            </Text>
           </View>
           <DropdownMenuTrigger
             accessibilityLabel={strings.projects.moreOptions(name)}
@@ -78,22 +72,32 @@ export const ProjectCard = memo(function ProjectCard({
                 web: 'more_horiz',
               }}
               size={18}
+              weight='bold'
               tintColor={Colors.text}
             />
           </DropdownMenuTrigger>
         </View>
-        <Text numberOfLines={1} style={styles.title}>
-          {name}
-        </Text>
-        <Text numberOfLines={1} style={styles.meta}>
-          {`${strings.projects.clipCount(clipCount)} · ${updated}`}
-        </Text>
+        <View style={styles.body}>
+          <Text numberOfLines={1} style={styles.title}>
+            {name}
+          </Text>
+          <View style={styles.metaRow}>
+            <SymbolView
+              name={{ ios: 'video', android: 'videocam', web: 'videocam' }}
+              size={16}
+              tintColor={Colors.textSecondary}
+            />
+            <Text numberOfLines={1} style={styles.meta}>
+              {`${strings.projects.clipCount(project.clipCount)} · ${updated}`}
+            </Text>
+          </View>
+        </View>
       </Pressable>
       <ProjectMenuContent
         name={name}
-        onRename={() => onRename(id, name)}
-        onShare={() => onShare(id)}
-        onDelete={() => onDelete(id)}
+        onRename={() => onRename(project.id, name)}
+        onShare={() => onShare(project.id)}
+        onDelete={() => onDelete(project.id)}
       />
     </DropdownMenu>
   )
@@ -125,15 +129,18 @@ function CoverPlaceholder() {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: Spacing.xs },
-  pressed: { opacity: 0.7 },
-  cover: {
-    aspectRatio: 9 / 16,
-    borderRadius: 16,
+  card: {
+    borderRadius: 20,
     borderCurve: 'continuous',
     overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+  },
+  pressed: { opacity: 0.7 },
+  cover: {
+    aspectRatio: 1.08,
     backgroundColor: Colors.surfaceRaised,
-    marginBottom: Spacing.xs,
   },
   placeholder: {
     ...StyleSheet.absoluteFill,
@@ -144,14 +151,15 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: Spacing.sm,
     bottom: Spacing.sm,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 3,
+    borderRadius: 10,
+    borderCurve: 'continuous',
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
   },
   badgeText: {
     color: Colors.text,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
@@ -159,13 +167,20 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: Spacing.sm,
     right: Spacing.sm,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(0, 0, 0, 0.45)',
   },
-  title: { color: Colors.text, fontSize: 15, fontWeight: '600' },
-  meta: { color: Colors.textSecondary, fontSize: 12 },
+  body: {
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.md,
+  },
+  title: { color: Colors.text, fontSize: 16, fontWeight: '700' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  meta: { flex: 1, color: Colors.textSecondary, fontSize: 13 },
 })

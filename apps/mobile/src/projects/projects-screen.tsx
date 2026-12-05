@@ -1,15 +1,15 @@
-import {
-  type Asset,
-  createProject,
-  insertClips,
-  type ProjectSummary,
-  projectDurationUs,
-} from '@trimo/core'
+import { type Asset, createProject, insertClips } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native'
+import {
+  FlatList,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Colors, Spacing } from '@/constants/theme'
 import { locale, strings } from '@/i18n/strings'
@@ -30,6 +30,13 @@ import { EmptyState } from './empty-state'
 import { HomeHeader } from './home-header'
 import { NewProjectButton, RecordVideoButton } from './new-project-button'
 import { ProjectCard } from './project-card'
+import {
+  type ProjectRow,
+  type ProjectSort,
+  toProjectRow,
+  visibleProjects,
+} from './project-list'
+import { ProjectsToolbar } from './projects-toolbar'
 import { createRelativeDate } from './relative-date'
 import { RenameDialog } from './rename-dialog'
 
@@ -37,11 +44,18 @@ const GAP = Spacing.md
 
 const relativeDate = createRelativeDate(strings.relativeDate, locale)
 
+const collator = new Intl.Collator(locale, {
+  sensitivity: 'base',
+  numeric: true,
+})
+
 export function ProjectsScreen() {
   const { push } = useRouter()
   const insets = useSafeAreaInsets()
   const cardWidth = (useWindowDimensions().width - Spacing.lg * 2 - GAP) / 2
-  const [projects, setProjects] = useState<ProjectSummary[] | null>(null)
+  const [projects, setProjects] = useState<ProjectRow[] | null>(null)
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<ProjectSort>('recent')
   const [loadedAt, setLoadedAt] = useState(0)
   const [renaming, setRenaming] = useState({ id: '', name: '', open: false })
   const [deleting, setDeleting] = useState({ id: '', open: false })
@@ -53,7 +67,7 @@ export function ProjectsScreen() {
         .then(listProjects)
         .then((loaded) => {
           setLoadedAt(Date.now())
-          setProjects(loaded)
+          setProjects(loaded.map(toProjectRow))
         })
     }, [])
   )
@@ -109,60 +123,67 @@ export function ProjectsScreen() {
 
   if (!projects) return <View style={styles.screen} />
 
+  const bottomClearance = insets.bottom + TAB_BAR_CLEARANCE
+
   return (
     <SafeAreaView edges={EDGES} style={styles.screen}>
       {projects.length === 0 ? (
         <>
           <View style={styles.emptyHeader}>
-            <HomeHeader />
+            <HomeHeader onRecord={recordProject} />
           </View>
-          <EmptyState>
-            <NewProjectButton onPress={newProject} />
-            <RecordVideoButton onPress={recordProject} />
-          </EmptyState>
+          <View style={[styles.empty, { paddingBottom: bottomClearance }]}>
+            <EmptyState>
+              <NewProjectButton onPress={newProject} />
+              <RecordVideoButton onPress={recordProject} />
+            </EmptyState>
+          </View>
         </>
       ) : (
-        <>
-          <FlatList
-            data={projects}
-            numColumns={2}
-            keyExtractor={projectKey}
-            ListHeaderComponent={<HomeHeader />}
-            columnWrapperStyle={styles.row}
-            contentContainerStyle={[
-              styles.list,
-              {
-                paddingBottom:
-                  insets.bottom + TAB_BAR_CLEARANCE + FAB_CLEARANCE,
-              },
-            ]}
-            renderItem={({ item }) => {
-              const clip = item.clips[0]
-              return (
-                <ProjectCard
-                  id={item.id}
-                  name={item.name}
-                  clipCount={item.clips.length}
-                  durationUs={projectDurationUs(item)}
-                  updated={relativeDate(item.updatedAt, loadedAt)}
-                  coverUri={clip ? item.assets[clip.assetId]?.uri : undefined}
-                  coverTimeUs={clip?.inUs ?? 0}
-                  width={cardWidth}
-                  onOpen={openProject}
-                  onRename={askRename}
-                  onShare={sharing.start}
-                  onDelete={askDelete}
-                />
-              )
-            }}
-          />
-          <View
-            style={[styles.fab, { bottom: insets.bottom + TAB_BAR_CLEARANCE }]}
-          >
-            <RecordVideoButton onPress={recordProject} />
-            <NewProjectButton onPress={newProject} />
-          </View>
-        </>
+        <FlatList
+          data={visibleProjects(projects, query, sort, collator)}
+          numColumns={2}
+          keyExtractor={projectKey}
+          keyboardShouldPersistTaps='handled'
+          keyboardDismissMode='on-drag'
+          ListHeaderComponent={
+            <>
+              <HomeHeader onRecord={recordProject} />
+              <ProjectsToolbar
+                query={query}
+                onQueryChange={setQuery}
+                sort={sort}
+                onSortChange={setSort}
+              />
+            </>
+          }
+          ListEmptyComponent={
+            <Text style={styles.noResults}>
+              {strings.projects.noResults(query.trim())}
+            </Text>
+          }
+          ListFooterComponent={
+            <View style={styles.footer}>
+              <NewProjectButton onPress={newProject} />
+            </View>
+          }
+          columnWrapperStyle={styles.row}
+          contentContainerStyle={[
+            styles.list,
+            { paddingBottom: bottomClearance },
+          ]}
+          renderItem={({ item }) => (
+            <ProjectCard
+              project={item}
+              updated={relativeDate(item.updatedAt, loadedAt)}
+              width={cardWidth}
+              onOpen={openProject}
+              onRename={askRename}
+              onShare={sharing.start}
+              onDelete={askDelete}
+            />
+          )}
+        />
       )}
       <RenameDialog
         open={renaming.open}
@@ -184,22 +205,21 @@ export function ProjectsScreen() {
   )
 }
 
-const projectKey = (project: ProjectSummary) => project.id
+const projectKey = (project: ProjectRow) => project.id
 
 const EDGES = ['top', 'left', 'right'] as const
-
-const FAB_CLEARANCE = 96
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
   emptyHeader: { paddingHorizontal: Spacing.lg },
-  list: { paddingHorizontal: Spacing.lg, gap: Spacing.xl },
+  empty: { flex: 1 },
+  list: { paddingHorizontal: Spacing.lg, gap: GAP },
   row: { gap: GAP },
-  fab: {
-    position: 'absolute',
-    right: Spacing.lg,
-    flexDirection: 'row',
-    gap: Spacing.sm,
-    pointerEvents: 'box-none',
+  footer: { paddingTop: Spacing.xl },
+  noResults: {
+    color: Colors.textSecondary,
+    fontSize: 15,
+    textAlign: 'center',
+    paddingVertical: Spacing.xl,
   },
 })
