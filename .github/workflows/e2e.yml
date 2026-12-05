@@ -1,7 +1,9 @@
 name: E2E
 
+# Runs only for a pull request labelled `e2e`, or by hand.
 on:
   pull_request:
+    types: [labeled, synchronize, reopened]
     paths:
       - 'apps/mobile/**'
       - 'apps/mobile-e2e/**'
@@ -23,6 +25,7 @@ env:
 jobs:
   android:
     name: android
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e')
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
