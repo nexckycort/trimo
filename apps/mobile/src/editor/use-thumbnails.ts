@@ -77,13 +77,14 @@ const loadThumbnails = async (
   show: (thumbnails: AssetThumbnails) => void
 ) => {
   const uri = useProxies.getState().uris[asset.id] ?? asset.uri
-  if (asset.kind === 'image')
-    return show(await thumbnailsAt(uri, [0], Number.POSITIVE_INFINITY))
+  show(await thumbnailsAt(uri, [0], Number.POSITIVE_INFINITY))
+  if (asset.kind === 'image') return
   const stepUs = Math.max(1_000_000, Math.ceil(asset.durationUs / MAX_THUMBS))
   const timesUs = Array.from(
     { length: Math.max(1, Math.ceil(asset.durationUs / stepUs)) },
     (_, i) => i * stepUs
   )
+  if (timesUs.length === 1) return
   const stride = Math.ceil(timesUs.length / FIRST_PASS_THUMBS)
   if (stride > 1)
     show(
