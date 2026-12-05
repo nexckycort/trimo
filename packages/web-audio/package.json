@@ -13,7 +13,8 @@
     "test": "bun test",
     "test:coverage": "bun test --coverage-reporter=text --coverage-reporter=lcov",
     "typecheck": "tsrs --noEmit",
-    "build:mixer": "mise exec rust@1.92.0 -- rustup target add wasm32-unknown-unknown && CARGO_TARGET_DIR=dist/rust mise exec rust@1.92.0 -- cargo build --locked --release --target wasm32-unknown-unknown --manifest-path rust/Cargo.toml"
+    "build:mixer": "mise exec rust@1.92.0 -- rustup target add wasm32-unknown-unknown && CARGO_TARGET_DIR=dist/rust mise exec rust@1.92.0 -- cargo build --locked --release --target wasm32-unknown-unknown --manifest-path rust/Cargo.toml",
+    "build:stretch": "bun scripts/build-stretch.ts"
   },
   "dependencies": {
     "@trimo/core": "workspace:*",
