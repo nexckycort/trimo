@@ -21,7 +21,9 @@ export const usePlayback = (
 
   useEffect(() => {
     duration.set(durationUs)
-  }, [duration, durationUs])
+    if (!playing.get() && playheadUs.get() > durationUs)
+      playheadUs.set(durationUs)
+  }, [duration, durationUs, playheadUs, playing])
 
   useEffect(() => {
     backgroundJobs.hold(isPlaying)
