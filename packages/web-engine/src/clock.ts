@@ -18,3 +18,56 @@ export const readClock = (clock: Int32Array, previousUs: number) => {
     ? high * WORD_RANGE + low
     : previousUs
 }
+
+const SNAP_US = 80_000
+const GAIN = 0.05
+
+export type Follower = {
+  epoch: number
+  startUs: number
+  observedUs: number
+  anchorUs: number
+  anchorMs: number
+  locked: boolean
+}
+
+export const createFollower = (): Follower => ({
+  epoch: -1,
+  startUs: 0,
+  observedUs: 0,
+  anchorUs: 0,
+  anchorMs: 0,
+  locked: false,
+})
+
+export const restartFollower = (
+  follower: Follower,
+  epoch: number,
+  startUs: number,
+  observedUs: number
+) => {
+  follower.epoch = epoch
+  follower.startUs = startUs
+  follower.observedUs = observedUs
+  follower.locked = false
+}
+
+export const followAudio = (
+  follower: Follower,
+  renderedUs: number,
+  latencyUs: number,
+  nowMs: number
+) => {
+  if (!follower.locked) {
+    if (renderedUs === follower.observedUs) return follower.startUs
+    follower.locked = true
+    follower.anchorUs = renderedUs
+    follower.anchorMs = nowMs
+  }
+  const predictedUs = follower.anchorUs + (nowMs - follower.anchorMs) * 1000
+  const errorUs = renderedUs - predictedUs
+  follower.anchorUs =
+    Math.abs(errorUs) > SNAP_US ? renderedUs : predictedUs + errorUs * GAIN
+  follower.anchorMs = nowMs
+  return Math.max(follower.startUs, Math.round(follower.anchorUs - latencyUs))
+}

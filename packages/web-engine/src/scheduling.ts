@@ -49,3 +49,49 @@ export const frameCovers = (
   next
     ? timeUs < next.timestamp
     : timeUs < frame.timestamp + (frame.duration ?? 0)
+
+const SEEK_AHEAD_US = 500_000
+
+export type DecodePlan = { index: number; sourceUs: number; next: number }
+
+export const createPlan = (): DecodePlan => ({
+  index: -1,
+  sourceUs: 0,
+  next: -1,
+})
+
+export const planAt = (
+  plan: DecodePlan,
+  cuts: readonly PlannedCut[],
+  timeUs: number,
+  lookaheadUs: number
+) => {
+  plan.index = cutIndexAt(cuts, timeUs)
+  const cut = cuts[plan.index]
+  const next = cuts[plan.index + 1]
+  plan.sourceUs = cut ? sourceTimeAt(cut, timeUs) : 0
+  plan.next =
+    cut && next && next.startUs - timeUs <= lookaheadUs ? plan.index + 1 : -1
+  return plan
+}
+
+type Buffered = { startUs: number; endUs: number }
+
+export const needsSeek = (buffered: Buffered, targetUs: number) =>
+  targetUs < buffered.startUs || targetUs > buffered.endUs + SEEK_AHEAD_US
+
+export const pickStream = (
+  streams: readonly (Buffered & { source: unknown })[],
+  source: unknown,
+  targetUs: number,
+  skip: unknown
+) => {
+  let fallback = -1
+  for (let index = 0; index < streams.length; index++) {
+    const stream = streams[index]!
+    if (stream === skip || stream.source !== source) continue
+    if (!needsSeek(stream, targetUs)) return index
+    if (fallback < 0) fallback = index
+  }
+  return fallback
+}

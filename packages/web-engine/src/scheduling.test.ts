@@ -1,8 +1,12 @@
 import { expect, test } from 'bun:test'
 import {
+  createPlan,
   cutIndexAt,
   frameCovers,
   frameIndexAt,
+  needsSeek,
+  pickStream,
+  planAt,
   planCuts,
   sourceTimeAt,
 } from './scheduling.ts'
@@ -55,4 +59,52 @@ test('a seek selects the newest frame at or before the source time with end-excl
   expect(frameCovers(frames[1]!, frames[2], 199)).toBe(true)
   expect(frameCovers(frames[1]!, frames[2], 200)).toBe(false)
   expect(frameCovers(frames[2]!, undefined, 230)).toBe(false)
+})
+
+test('the decode plan warms the next cut only inside the lookahead', () => {
+  const plan = createPlan()
+  expect(planAt(plan, cuts, 1_000_000, 350_000)).toEqual({
+    index: 0,
+    sourceUs: 4_000_000,
+    next: -1,
+  })
+  expect(planAt(plan, cuts, 1_200_000, 350_000).next).toBe(1)
+  expect(planAt(plan, cuts, 3_400_000, 350_000)).toMatchObject({
+    index: 1,
+    next: -1,
+  })
+  expect(planAt(plan, cuts, 3_500_000, 350_000)).toEqual({
+    index: -1,
+    sourceUs: 0,
+    next: -1,
+  })
+})
+
+test('a stream decodes forward to a near target and seeks to a far or earlier one', () => {
+  const buffered = { startUs: 1_000_000, endUs: 1_200_000 }
+  expect(needsSeek(buffered, 1_100_000)).toBe(false)
+  expect(needsSeek(buffered, 1_700_000)).toBe(false)
+  expect(needsSeek(buffered, 1_700_001)).toBe(true)
+  expect(needsSeek(buffered, 999_999)).toBe(true)
+})
+
+const headingTo = (seekUs: number, decodedUs: number) => ({
+  startUs: decodedUs,
+  endUs: Math.max(decodedUs, seekUs),
+})
+
+test('a stream still decoding from a keyframe toward its seek target is left alone', () => {
+  expect(needsSeek(headingTo(7_819_680, 6_000_000), 7_819_680)).toBe(false)
+  expect(needsSeek(headingTo(7_819_680, 7_000_000), 7_850_000)).toBe(false)
+})
+
+test('an edit reuses the stream already buffered at the target before one that must seek', () => {
+  const far = { source: 'a', startUs: 0, endUs: 200_000 }
+  const near = { source: 'a', startUs: 5_000_000, endUs: 5_200_000 }
+  const other = { source: 'b', startUs: 5_000_000, endUs: 5_200_000 }
+  const streams = [far, near, other]
+  expect(pickStream(streams, 'a', 5_100_000, undefined)).toBe(1)
+  expect(pickStream(streams, 'a', 5_100_000, near)).toBe(0)
+  expect(pickStream(streams, 'a', 9_000_000, undefined)).toBe(0)
+  expect(pickStream(streams, 'c', 0, undefined)).toBe(-1)
 })
