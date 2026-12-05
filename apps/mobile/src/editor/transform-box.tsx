@@ -321,6 +321,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: media.foreground,
+    boxShadow: `0 1px 3px ${media.handleShadow}`,
     zIndex: 1,
   },
   topLeft: { left: -CORNER / 2, top: -CORNER / 2 },

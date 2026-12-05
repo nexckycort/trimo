@@ -102,6 +102,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: media.foreground,
+    boxShadow: `0 1px 3px ${media.handleShadow}`,
   },
   button: {
     ...StyleSheet.absoluteFill,

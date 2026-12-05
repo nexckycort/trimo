@@ -73,7 +73,6 @@ export const themes = { light, dark }
 export type ThemeName = keyof typeof themes
 
 export const media = {
-  stage: '#0B0B0F',
   frame: '#000000',
   foreground: '#FFFFFF',
   mutedForeground: '#9A9AAE',
@@ -83,6 +82,7 @@ export const media = {
   dim: 'rgba(0, 0, 0, 0.55)',
   softScrim: 'rgba(0, 0, 0, 0.45)',
   textShadow: 'rgba(0, 0, 0, 0.5)',
+  handleShadow: 'rgba(0, 0, 0, 0.45)',
   line: 'rgba(255, 255, 255, 0.45)',
 }
 
