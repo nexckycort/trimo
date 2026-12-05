@@ -14,6 +14,9 @@ export function ToolButton({ tool }: { tool: Tool }) {
   const enabled = useEditor((state) =>
     tool.isEnabled ? tool.isEnabled(toolStateOf(state)) : true
   )
+  const visible = useEditor((state) =>
+    tool.isVisible ? tool.isVisible(toolStateOf(state)) : true
+  )
   const active = useToolStore((state) => state.panelId === tool.id)
   const openPanel = useToolStore((state) => state.openPanel)
   const closePanel = useToolStore((state) => state.closePanel)
@@ -36,6 +39,7 @@ export function ToolButton({ tool }: { tool: Tool }) {
     openPanel(tool.id)
   }
 
+  if (!visible) return null
   return (
     <ToolbarItem
       testID={`tool-${tool.id}`}

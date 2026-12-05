@@ -245,6 +245,8 @@ export const es: Strings = {
     editLines: 'Editar subtítulos',
     lineAt: (time: string) => `Subtítulo en ${time}. Toca para ir ahí.`,
     noLines: 'Genera subtítulos para editarlos aquí.',
+    linked: 'Vinculado',
+    unlinked: 'Desvinculado',
     languages: {
       ca: 'Catalán',
       de: 'Alemán',

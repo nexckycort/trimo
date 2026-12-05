@@ -3,6 +3,7 @@ import { type RefObject, useEffect, useRef } from 'react'
 import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { type PreviewViewRef, TrimoEngine } from 'trimo-engine'
+import { Toaster } from '@/components/ui/toast'
 import { ExportSettingsProvider } from '@/export/export-settings'
 import { ExportSettingsPanel } from '@/export/export-settings-panel'
 import { createStyles } from '@/theme/use-theme'
@@ -89,6 +90,7 @@ export function EditorScreen({ view }: { view: EditorView }) {
           </View>
         </ExportSettingsProvider>
         <ToolHosts />
+        <Toaster />
       </SafeAreaView>
     </ToolProvider>
   )

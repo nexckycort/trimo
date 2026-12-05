@@ -1,5 +1,6 @@
 import {
   applyTextTemplate,
+  editLinkedTexts,
   TEXT_TEMPLATES,
   type TextOverlay,
   type TextTemplate,
@@ -28,7 +29,11 @@ function TemplateList({ text }: { text: TextOverlay }) {
   const choose = useCallback(
     (templateId: TextTemplateId) => {
       void Haptics.selectionAsync()
-      edit((project) => applyTextTemplate(project, textId, templateId))
+      edit((project) =>
+        editLinkedTexts(project, textId, (next, id) =>
+          applyTextTemplate(next, id, templateId)
+        )
+      )
     },
     [edit, textId]
   )
