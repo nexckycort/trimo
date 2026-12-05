@@ -38,8 +38,8 @@ Trimo is a free, open-source video editor for iOS and Android. The one product r
 
 ### Native engine
 
-- Changing the engine timeline shape means bumping `ENGINE_SCHEMA_VERSION` and updating `core`, Swift and Kotlin in the same PR.
-- Only platform codecs (AVFoundation, MediaCodec via Media3). No FFmpeg or bundled software encoders: see `docs/adr/0001-platform-codecs.md`.
+- Changing the engine timeline shape means bumping `ENGINE_SCHEMA_VERSION` and updating `core`, Swift, Kotlin and the web engine in the same PR.
+- Only platform codecs (AVFoundation, MediaCodec via Media3, WebCodecs on the web). No FFmpeg, ffmpeg.wasm or bundled software encoders: see `docs/adr/0001-platform-codecs.md` and `docs/adr/0007-web-engine.md`.
 
 ## Mobile views
 
