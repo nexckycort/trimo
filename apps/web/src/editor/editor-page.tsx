@@ -7,6 +7,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from '@/components/ui/resizable'
+import { ExportButton } from '@/export/export-button'
 import { strings } from '@/i18n/strings'
 import { AddMediaButton } from '@/media/add-media-button'
 import { FileDropZone } from '@/media/file-drop-zone'
@@ -35,6 +36,7 @@ export function EditorPage() {
             <ProjectName />
             <div className='ml-auto flex items-center gap-2 pr-2'>
               <AddMediaButton />
+              <ExportButton />
             </div>
           </>
         )}
