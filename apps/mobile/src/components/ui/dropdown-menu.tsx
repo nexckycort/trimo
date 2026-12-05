@@ -247,6 +247,51 @@ export function DropdownMenuItem({
   )
 }
 
+export function DropdownMenuRadioItem({
+  checked,
+  onSelect,
+  children,
+}: {
+  checked: boolean
+  onSelect: () => void
+  children: ReactNode
+}) {
+  const { onOpenChange } = useDropdownMenu()
+  return (
+    <ItemContext value='default'>
+      <Pressable
+        accessibilityRole='menuitem'
+        accessibilityState={{ checked }}
+        android_ripple={RIPPLES.default}
+        onPress={() => {
+          onOpenChange(false)
+          onSelect()
+        }}
+        style={({ pressed }) => [
+          styles.item,
+          pressed && Platform.OS === 'ios' ? pressedStyles.default : null,
+        ]}
+      >
+        {children}
+        {checked ? (
+          <SymbolView
+            name={CHECK_ICON}
+            size={18}
+            weight='semibold'
+            tintColor={color.primary}
+          />
+        ) : null}
+      </Pressable>
+    </ItemContext>
+  )
+}
+
+const CHECK_ICON = {
+  ios: 'checkmark',
+  android: 'check',
+  web: 'check',
+} as const
+
 export function DropdownMenuItemIcon({
   name,
 }: {

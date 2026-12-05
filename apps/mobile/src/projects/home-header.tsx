@@ -1,4 +1,4 @@
-import { Link, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useCompressQueue } from '@/compress/use-compress'
@@ -40,36 +40,6 @@ export function HomeHeader() {
           />
         </Pressable>
         <ImportProjectButton />
-        <Link href='/brand' asChild>
-          <Pressable
-            accessibilityRole='button'
-            accessibilityLabel={strings.brand.open}
-            android_ripple={RIPPLE}
-            hitSlop={Spacing.sm}
-            style={styles.button}
-          >
-            <SymbolView
-              name={{ ios: 'paintpalette', android: 'palette', web: 'palette' }}
-              size={24}
-              tintColor={Colors.textSecondary}
-            />
-          </Pressable>
-        </Link>
-        <Link href='/about' asChild>
-          <Pressable
-            accessibilityRole='button'
-            accessibilityLabel={strings.projects.about}
-            android_ripple={RIPPLE}
-            hitSlop={Spacing.sm}
-            style={styles.button}
-          >
-            <SymbolView
-              name={{ ios: 'info.circle', android: 'info', web: 'info' }}
-              size={24}
-              tintColor={Colors.textSecondary}
-            />
-          </Pressable>
-        </Link>
       </View>
     </View>
   )

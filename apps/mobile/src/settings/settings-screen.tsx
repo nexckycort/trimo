@@ -1,0 +1,126 @@
+import Constants from 'expo-constants'
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Colors, Spacing } from '@/constants/theme'
+import { strings } from '@/i18n/strings'
+import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
+import { LanguageRow } from './language-row'
+import {
+  SettingsLink,
+  SettingsSection,
+  SettingsSeparator,
+} from './settings-rows'
+
+const ICON = require('../../assets/images/icon.png')
+
+export function SettingsScreen() {
+  const insets = useSafeAreaInsets()
+  const version = Constants.expoConfig?.version
+  return (
+    <SafeAreaView edges={EDGES} style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
+        ]}
+      >
+        <Text accessibilityRole='header' style={styles.title}>
+          {strings.settings.title}
+        </Text>
+        <View style={styles.app}>
+          <Image source={ICON} style={styles.icon} />
+          <View style={styles.identity}>
+            <View style={styles.nameRow}>
+              <Text style={styles.name}>Trimo</Text>
+              {version ? (
+                <View style={styles.version}>
+                  <Text style={styles.versionText}>
+                    {strings.settings.version(version)}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <Text style={styles.tagline}>{strings.settings.tagline}</Text>
+          </View>
+        </View>
+        <SettingsSection>
+          <SettingsLink
+            label={strings.settings.privacy}
+            url='https://trimo.nyv.app/privacidad/'
+            symbol={{
+              ios: 'checkmark.shield',
+              android: 'verified_user',
+              web: 'shield',
+            }}
+          />
+          <SettingsSeparator />
+          <SettingsLink
+            label={strings.settings.website}
+            url='https://trimo.nyv.app'
+            symbol={{
+              ios: 'arrow.up.right.square',
+              android: 'open_in_new',
+              web: 'open_in_new',
+            }}
+          />
+          <SettingsSeparator />
+          <SettingsLink
+            label={strings.settings.contact}
+            url='mailto:hola@nyv.app'
+            symbol={{ ios: 'envelope', android: 'mail', web: 'mail' }}
+          />
+        </SettingsSection>
+        <SettingsSection title={strings.settings.preferences}>
+          <LanguageRow />
+        </SettingsSection>
+      </ScrollView>
+    </SafeAreaView>
+  )
+}
+
+const EDGES = ['top', 'left', 'right'] as const
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Colors.background },
+  content: { paddingHorizontal: Spacing.lg, gap: Spacing.xl },
+  title: {
+    color: Colors.text,
+    fontSize: 34,
+    fontWeight: '700',
+    paddingTop: Spacing.xl,
+    paddingHorizontal: Spacing.xs,
+  },
+  app: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.lg,
+    padding: Spacing.lg,
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+  },
+  icon: {
+    width: 64,
+    height: 64,
+    borderRadius: 16,
+    borderCurve: 'continuous',
+  },
+  identity: { flex: 1, gap: Spacing.xs },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  name: { color: Colors.text, fontSize: 22, fontWeight: '700' },
+  version: {
+    paddingHorizontal: Spacing.sm + 2,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: 'rgba(91, 140, 255, 0.28)',
+  },
+  versionText: { color: Colors.text, fontSize: 13, fontWeight: '600' },
+  tagline: { color: Colors.textSecondary, fontSize: 14 },
+})

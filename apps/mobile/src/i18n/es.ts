@@ -1,6 +1,8 @@
 import type { Strings } from './en'
+import { esHome } from './es-home'
 
 export const es: Strings = {
+  ...esHome,
   common: {
     cancel: 'Cancelar',
     close: 'Cerrar',
@@ -8,23 +10,6 @@ export const es: Strings = {
     save: 'Guardar',
     back: 'Atrás',
     done: 'Listo',
-  },
-  projects: {
-    newProject: 'Nuevo proyecto',
-    emptyTitle: 'Crea tu primer video',
-    emptyBody: 'Elige clips y fotos de tu galería para empezar a editar.',
-    about: 'Acerca de Trimo',
-    openHint: 'Abre el proyecto. Mantén presionado para ver más opciones.',
-    moreOptions: (name) => `Más opciones de ${name}`,
-    clipCount: (count) => (count === 1 ? '1 clip' : `${count} clips`),
-    rename: 'Cambiar nombre',
-    renameTitle: 'Cambiar nombre',
-    nameLabel: 'Nombre',
-    deleteTitle: '¿Eliminar el proyecto?',
-    deleteMessage:
-      'Sus videos importados se borrarán de Trimo. Los originales de tu galería se conservan.',
-    share: 'Compartir proyecto…',
-    importProject: 'Importar proyecto',
   },
   brand: {
     title: 'Mi marca',
@@ -620,12 +605,5 @@ export const es: Strings = {
     done: 'Listo',
     failed: 'No se pudo exportar',
     tryAgain: 'Reintentar',
-  },
-  about: {
-    tagline: 'Editor de video gratis y de código abierto',
-    version: (version) => `Versión ${version}`,
-    privacy: 'Política de privacidad',
-    website: 'Sitio web',
-    contact: 'Contacto',
   },
 }

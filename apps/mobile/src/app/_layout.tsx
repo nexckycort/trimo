@@ -9,7 +9,7 @@ const theme = {
   colors: { ...DarkTheme.colors, background: Colors.background },
 }
 
-export const unstable_settings = { initialRouteName: 'index' }
+export const unstable_settings = { initialRouteName: '(tabs)' }
 
 const SHEET = {
   presentation: 'formSheet',
@@ -30,14 +30,13 @@ export default function RootLayout() {
         <StatusBar barStyle='light-content' />
         <PortalProvider>
           <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name='index' />
+            <Stack.Screen name='(tabs)' />
             <Stack.Screen
               name='editor/[id]'
               options={{ gestureEnabled: false, animation: 'fade' }}
             />
             <Stack.Screen name='editor/export' options={SHEET} />
             <Stack.Screen name='record' options={CAMERA} />
-            <Stack.Screen name='about' options={SHEET} />
             <Stack.Screen name='import' options={SHEET} />
             <Stack.Screen name='compress' options={SHEET} />
           </Stack>
