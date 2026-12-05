@@ -4,6 +4,7 @@ import {
   withGradleProperties,
   withProjectBuildGradle,
 } from 'expo/config-plugins'
+import { themes } from './src/constants/theme.ts'
 
 const EAS_PROJECT_ID = '48bdcb9d-724c-4415-8b45-d8bd20d91fbc'
 
@@ -22,7 +23,7 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'trimo',
-  userInterfaceStyle: 'dark',
+  userInterfaceStyle: 'automatic',
   runtimeVersion: { policy: 'fingerprint' },
   updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}` },
   ios: {
@@ -128,7 +129,8 @@ const config: ExpoConfig = {
         image: './assets/images/splash-icon.png',
         imageWidth: 160,
         resizeMode: 'contain',
-        backgroundColor: '#0B0B0F',
+        backgroundColor: themes.light.background,
+        dark: { backgroundColor: themes.dark.background },
       },
     ],
   ],

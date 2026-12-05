@@ -1,14 +1,19 @@
-import { type PressableStateCallbackType, StyleSheet } from 'react-native'
-import { Colors, Spacing } from '@/constants/theme'
+import type { PressableStateCallbackType } from 'react-native'
+import { Spacing } from '@/constants/theme'
+import { createStyles, useColors } from '@/theme/use-theme'
 
-export const settingsRowStyle = ({ pressed }: PressableStateCallbackType) => [
-  styles.row,
-  pressed ? styles.pressed : null,
-]
+export const useSettingsRowStyle = () => {
+  const styles = useStyles()
+  return {
+    style: ({ pressed }: PressableStateCallbackType) => [
+      styles.row,
+      pressed ? styles.pressed : null,
+    ],
+    ripple: { color: useColors().border },
+  }
+}
 
-export const SETTINGS_RIPPLE = { color: Colors.border }
-
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -16,5 +21,5 @@ const styles = StyleSheet.create({
     minHeight: 60,
     paddingHorizontal: Spacing.lg + Spacing.xs,
   },
-  pressed: { backgroundColor: Colors.surfaceRaised },
-})
+  pressed: { backgroundColor: colors.muted },
+}))

@@ -43,5 +43,7 @@ export const esHome: HomeStrings = {
     preferences: 'Preferencias',
     language: 'Idioma',
     languageHint: 'Trimo se reinicia para aplicarlo.',
+    theme: 'Tema',
+    themes: { system: 'Sistema', light: 'Claro', dark: 'Oscuro' },
   },
 }
