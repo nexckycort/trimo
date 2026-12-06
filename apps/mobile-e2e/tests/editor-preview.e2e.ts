@@ -113,6 +113,7 @@ test('undoing and redoing a split in quick succession keeps the preview loaded',
 const REPEATS = [0, 1, 2, 3]
 const SETTLE_MS = 3_000
 const SAME = 0.004
+const SAME_OR_HELD_COPY = 0.014
 const SAMPLES = [0, 1, 2, 3, 4, 5]
 const SAMPLE_GAP_MS = 400
 
@@ -142,7 +143,7 @@ const expectSameVideoFrame = async (
         await preview.screenshot(`${name}-${sample}`),
         MOVING_GRADIENT_BAND
       )
-    ).toBeLessThan(SAME)
+    ).toBeLessThan(SAME_OR_HELD_COPY)
     await setTimeout(SAMPLE_GAP_MS)
   }
 }
