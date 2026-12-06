@@ -45,6 +45,26 @@ test('outside a transition only the clip under the playhead is drawn', () => {
   expect(plan.transition).toBeNull()
 })
 
+test('seeking back across the transition and project end reuses the scene at exact boundaries', () => {
+  const plan = planScene(createScenePlan(), cuts, transitions, [], 6_000_000)
+  expect(plan.mainCount).toBe(0)
+  planScene(plan, cuts, transitions, [], 5_999_999)
+  expect(plan.main.slice(0, plan.mainCount)).toEqual([2])
+  expect(plan.mainSourceUs[0]).toBe(999_999)
+  planScene(plan, cuts, transitions, [], 3_000_000)
+  expect(plan.main.slice(0, plan.mainCount)).toEqual([1])
+  expect(plan.transition).toBeNull()
+  planScene(plan, cuts, transitions, [], 2_999_999)
+  expect(plan.main.slice(0, plan.mainCount)).toEqual([0, 1])
+  expect(plan.progress).toBe(0.999999)
+  planScene(plan, cuts, transitions, [], 2_000_000)
+  expect(plan.main.slice(0, plan.mainCount)).toEqual([0, 1])
+  expect(plan.progress).toBe(0)
+  planScene(plan, cuts, transitions, [], 1_999_999)
+  expect(plan.main.slice(0, plan.mainCount)).toEqual([0])
+  expect(plan.transition).toBeNull()
+})
+
 test('overlays are drawn in timeline order with their own source times', () => {
   const plan = planScene(
     createScenePlan(),

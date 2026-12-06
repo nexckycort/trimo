@@ -85,10 +85,9 @@ export const writeTransformAt = (
 }
 
 const spanIndex = (keyframes: readonly Timed[], offsetUs: number) => {
-  let index = 0
-  for (let candidate = 1; candidate < keyframes.length; candidate++)
-    if (keyframes[candidate]!.offsetUs <= offsetUs) index = candidate
-  return index
+  for (let index = keyframes.length - 1; index > 0; index--)
+    if (keyframes[index]!.offsetUs <= offsetUs) return index
+  return 0
 }
 
 const spanProgress = (from: Timed, to: Timed, offsetUs: number) =>
