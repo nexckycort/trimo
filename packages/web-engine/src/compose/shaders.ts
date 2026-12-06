@@ -15,11 +15,7 @@ struct Vertex {
 }
 `
 
-const source = (kind: SourceKind) =>
-  kind === 'video'
-    ? `
-@group(0) @binding(0) var source: texture_external;
-
+const rotateUv = `
 fn rotate(uv: vec2f, rotation: f32) -> vec2f {
   switch u32(rotation) {
     case 90u: { return vec2f(uv.y, 1 - uv.x); }
@@ -28,6 +24,27 @@ fn rotate(uv: vec2f, rotation: f32) -> vec2f {
     default: { return uv; }
   }
 }
+`
+
+export const scaleVideoShader = `
+${fullscreen}
+${rotateUv}
+override rotation: f32;
+@group(0) @binding(0) var source: texture_external;
+@group(0) @binding(1) var linearSampler: sampler;
+
+@fragment fn fragment(input: Vertex) -> @location(0) vec4f {
+  let color = textureSampleBaseClampToEdge(source, linearSampler, rotate(input.uv, rotation));
+  return vec4f(color.rgb * color.a, 1);
+}
+`
+
+const source = (kind: SourceKind) =>
+  kind === 'video'
+    ? `
+@group(0) @binding(0) var source: texture_external;
+
+${rotateUv}
 
 fn sampleSource(uv: vec2f, rotation: f32) -> vec4f {
   let color = textureSampleBaseClampToEdge(source, linearSampler, rotate(uv, rotation));
