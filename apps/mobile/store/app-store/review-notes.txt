@@ -1,0 +1,10 @@
+Trimo is a free, open-source video editor. It has no accounts, ads, in-app purchases or tracking, so no sign-in is needed.
+
+To try it: tap "New project" on the home screen, pick one or more videos from the photo library, edit them on the timeline (split, text, filters, transitions) and tap Export to save the result to Photos.
+
+Permissions:
+- Photos: to import the videos the user picks and to save exported videos.
+- Camera and microphone: only when the user records a clip or a voice-over from the editor.
+- Speech recognition: only for automatic captions. Recognition runs on the device (requiresOnDeviceRecognition); the audio never leaves the phone.
+
+All editing and rendering happen on the device with AVFoundation. The only network request is the Expo EAS Update check for app updates.
