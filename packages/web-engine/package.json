@@ -13,6 +13,7 @@
     "test:coverage": "bun test --coverage-reporter=text --coverage-reporter=lcov",
     "typecheck": "tsrs --noEmit",
     "bench:dev": "bun ../web-audio/scripts/build-stretch.ts && vite --config bench/vite.config.ts",
+    "bench:derived": "bun bench/run-derived.ts",
     "bench:fixtures": "bun bench/fixtures.ts",
     "bench": "bun ../web-audio/scripts/build-stretch.ts && bun bench/run.ts"
   },
