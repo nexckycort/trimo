@@ -67,3 +67,17 @@ test('one asset that never answers cannot take every request slot', () => {
   expect(cache.thumbnail('other', 0, 1_000_000)).toBeNull()
   expect(cache.state.pending).toBe(13)
 })
+
+test('an unavailable thumbnail is retried when its asset becomes readable', () => {
+  const cache = createMediaCache()
+  cache.thumbnail('new', 0, 1_000_000)
+  cache.takeThumbnailRequests()
+  cache.addThumbnail('new', 0, null)
+  cache.thumbnail('new', 0, 1_000_000)
+  expect(cache.takeThumbnailRequests()).toBeNull()
+  cache.retry('new')
+  cache.thumbnail('new', 0, 1_000_000)
+  expect(cache.takeThumbnailRequests()).toEqual([
+    { assetId: 'new', sourceUs: 0 },
+  ])
+})

@@ -25,6 +25,7 @@ export const createMediaCache = () => {
   const order: { assetId: string; sourceUs: number }[] = []
   const requests: { assetId: string; sourceUs: number }[] = []
   const waveforms = new Map<string, Waveform | null>()
+  const waveformPending = new Set<string>()
   const waveformRequests: string[] = []
   const state = { pending: 0, starved: false }
 
@@ -72,6 +73,10 @@ export const createMediaCache = () => {
 
   return {
     state,
+    retry: (assetId: string) => {
+      thumbnails.get(assetId)?.failed.clear()
+      if (waveforms.get(assetId) === null) waveforms.delete(assetId)
+    },
     thumbnail: (assetId: string, sourceUs: number, stepUs: number) => {
       const keyUs = Math.max(0, Math.floor(sourceUs / stepUs) * stepUs)
       const entry = assetThumbnails(assetId)
@@ -111,14 +116,16 @@ export const createMediaCache = () => {
       return requests.length === 0 ? null : requests.splice(0, requests.length)
     },
     waveform: (assetId: string) => {
+      if (waveformPending.has(assetId)) return null
       const known = waveforms.get(assetId)
       if (known !== undefined) return known
-      waveforms.set(assetId, null)
+      waveformPending.add(assetId)
       waveformRequests.push(assetId)
       return null
     },
     addWaveform: (assetId: string, waveform: Waveform | null) => {
-      if (waveform) waveforms.set(assetId, waveform)
+      waveformPending.delete(assetId)
+      waveforms.set(assetId, waveform)
     },
     takeWaveformRequests: () =>
       waveformRequests.length === 0

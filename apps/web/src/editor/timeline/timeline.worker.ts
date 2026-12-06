@@ -385,6 +385,7 @@ const listenForMedia = (port: MessagePort) => {
   state.port = port
   port.addEventListener('message', (event: MessageEvent<MediaReply>) => {
     const reply = event.data
+    if (reply.type === 'sources-ready') reply.assetIds.forEach(media.retry)
     if (reply.type === 'thumbnail')
       media.addThumbnail(reply.assetId, reply.sourceUs, reply.bitmap)
     if (reply.type === 'waveform')

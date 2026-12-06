@@ -12,6 +12,8 @@ export const createStreamPool = (
   const failed = new Set<string>()
   let tick = 0
 
+  const weight = () =>
+    streams.reduce((total, stream) => total + stream.weight, 0)
   const remove = (stream: FrameStream) => {
     const index = streams.indexOf(stream)
     if (index >= 0) streams.splice(index, 1)
@@ -33,7 +35,7 @@ export const createStreamPool = (
       tick++
     },
     endTick() {
-      while (streams.length > MAX_STREAMS && evict()) continue
+      while (weight() > MAX_STREAMS && evict()) continue
     },
     acquire(source: KeyedMedia, targetUs: number, prefetch = false) {
       if (failed.has(source.key)) return undefined
@@ -43,8 +45,7 @@ export const createStreamPool = (
         found.usedAt = tick
         return found
       }
-      if (streams.length >= MAX_STREAMS && !evict() && prefetch)
-        return undefined
+      if (weight() >= MAX_STREAMS && !evict() && prefetch) return undefined
       const stream: FrameStream = new FrameStream(
         source,
         targetUs,
