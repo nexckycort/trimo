@@ -4,16 +4,16 @@ Trimo is a free, open-source video editor for iOS and Android. The one product r
 
 ## Architecture
 
-| Path | What it is |
-| --- | --- |
-| `packages/core` | Pure TypeScript: the project model, editing operations, undo/redo, project-file versioning and the engine timeline. No React, React Native or Expo imports. |
-| `packages/theme` | Pure TypeScript: the `light`, `dark` and `media` palettes and spacing, the only place colors are defined. |
-| `packages/i18n` | Pure TypeScript: the `es` and `en` dictionaries and the language list. |
-| `apps/mobile` | The Expo app: screens, editor store, the Skia timeline. |
-| `apps/web` | The web editor: a Vite + React SPA with TanStack Router, Tailwind and shadcn/ui, for Chromium desktop only. Served cross-origin isolated (COOP/COEP) so `SharedArrayBuffer` works. |
-| `apps/mobile-e2e` | End-to-end flows that drive the release build on an emulator. |
-| `apps/mobile/modules/trimo-engine` | Local Expo module: the native media engine. Swift + AVFoundation on iOS, Kotlin + Media3 on Android. |
-| `docs/adr` | Architecture decisions. Read them before changing what they cover. |
+| Path                               | What it is                                                                                                                                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core`                    | Pure TypeScript: the project model, editing operations, undo/redo, project-file versioning and the engine timeline. No React, React Native or Expo imports.                        |
+| `packages/theme`                   | Pure TypeScript: the `light`, `dark` and `media` palettes and spacing, the only place colors are defined.                                                                          |
+| `packages/i18n`                    | Pure TypeScript: the `es` and `en` dictionaries and the language list.                                                                                                             |
+| `apps/mobile`                      | The Expo app: screens, editor store, the Skia timeline.                                                                                                                            |
+| `apps/web`                         | The web editor: a Vite + React SPA with TanStack Router, Tailwind and shadcn/ui, for Chromium desktop only. Served cross-origin isolated (COOP/COEP) so `SharedArrayBuffer` works. |
+| `apps/mobile/e2e`                  | End-to-end flows that drive the release build on an emulator.                                                                                                                      |
+| `apps/mobile/modules/trimo-engine` | Local Expo module: the native media engine. Swift + AVFoundation on iOS, Kotlin + Media3 on Android.                                                                               |
+| `docs/adr`                         | Architecture decisions. Read them before changing what they cover.                                                                                                                 |
 
 ### The hot path never touches JavaScript
 
@@ -62,7 +62,7 @@ Tests use `bun:test` and sit next to the code they test. Read `docs/testing.md` 
 - `apps/mobile`: unit tests only for pure logic, plus `src/dependency-graph.test.ts`, which fails on import cycles.
 - `apps/web`: unit tests only for pure logic.
 - Run `bun run test` in the touched project before finishing a change.
-- To check a change on a device, run the end-to-end suite (`bun run e2e:android`, or the files that cover it) instead of driving the emulator by hand. Add a flow to `apps/mobile-e2e` when a fix or feature isn't covered yet. See [End-to-end tests](docs/testing.md#end-to-end-tests).
+- To check a change on a device, run the end-to-end suite (`bun run e2e:android`, or the files that cover it) instead of driving the emulator by hand. Add a flow to `apps/mobile/e2e` when a fix or feature isn't covered yet. See [End-to-end tests](docs/testing.md#end-to-end-tests).
 
 ## File size limit
 

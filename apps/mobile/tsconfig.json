@@ -18,6 +18,7 @@
     "ios",
     "modules/*/android",
     "modules/*/ios",
-    "**/*.test.ts"
+    "**/*.test.ts",
+    "e2e"
   ]
 }

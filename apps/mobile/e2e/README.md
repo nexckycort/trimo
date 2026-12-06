@@ -11,7 +11,7 @@ cd apps/mobile/android && ./gradlew assembleRelease -PreactNativeArchitectures=x
 adb install -r app/build/outputs/apk/release/app-release.apk
 bun run e2e:android                            # on every booted emulator
 E2E_DEVICE=emulator-5560 bun run e2e:android   # on one emulator
-cd apps/mobile-e2e && pnpm exec e2e run --target android tests/home.e2e.ts --grep renamed
+cd apps/mobile/e2e && pnpm exec e2e run --target android tests/home.e2e.ts --grep renamed
 ```
 
 The run clears Trimo's data on the emulator it uses, so point `E2E_DEVICE` at a test emulator. A failed test keeps a trace with its steps, the screen tree and a screenshot under `.e2e/results/`, next to `junit.xml` and `perf.json` (cold start and project open times).
