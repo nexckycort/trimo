@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { strings } from '@/i18n/strings'
 import { mountPreview } from './preview-surface'
 import { TransformBox } from './preview/transform-box'
+import { SocialPreviewOverlay } from './social/social-preview-overlay'
 import { TransportBar } from './transport-bar'
 
 export function Preview() {
@@ -18,6 +19,7 @@ export function Preview() {
             ref={hostRef}
             className='flex size-full items-center justify-center overflow-hidden'
           />
+          <SocialPreviewOverlay />
           <TransformBox />
         </div>
       </div>

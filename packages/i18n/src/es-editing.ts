@@ -56,6 +56,21 @@ export const esEditing: EditingStrings = {
     fadeOut: 'Salida',
     extract: 'Extraer',
   },
+  socialPreview: {
+    title: 'Vista redes',
+    layouts: {
+      off: 'Apagada',
+      tiktok: 'TikTok',
+      reels: 'Reels',
+      shorts: 'Shorts',
+    },
+    name: '@tu_nombre',
+    follow: 'Seguir',
+    description: 'Aquí va la descripción de tu video #trimo',
+    sound: 'Sonido original',
+    verticalOnly:
+      'Las redes muestran video vertical. Cambia el lienzo a 9:16 para verlo.',
+  },
   voiceOver: {
     title: 'Grabar voz',
     record: 'Grabar',

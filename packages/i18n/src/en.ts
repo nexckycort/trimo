@@ -77,16 +77,6 @@ export const en = {
     cameraFailed: 'The camera could not start',
     cameraFailedBody: 'Close other apps that use the camera and try again.',
   },
-  socialPreview: {
-    title: 'Social preview',
-    layouts: { off: 'Off', tiktok: 'TikTok', reels: 'Reels', shorts: 'Shorts' },
-    name: '@your_name',
-    follow: 'Follow',
-    description: 'Here goes your video description #trimo',
-    sound: 'Original sound',
-    verticalOnly:
-      'Social apps show vertical video. Set the canvas to 9:16 to preview it.',
-  },
   cutout: {
     title: 'Cutout',
     removeBackground: 'Remove background',

@@ -54,6 +54,16 @@ export const enEditing = {
     fadeOut: 'Fade out',
     extract: 'Extract',
   },
+  socialPreview: {
+    title: 'Social preview',
+    layouts: { off: 'Off', tiktok: 'TikTok', reels: 'Reels', shorts: 'Shorts' },
+    name: '@your_name',
+    follow: 'Follow',
+    description: 'Here goes your video description #trimo',
+    sound: 'Original sound',
+    verticalOnly:
+      'Social apps show vertical video. Set the canvas to 9:16 to preview it.',
+  },
   voiceOver: {
     title: 'Record voice',
     record: 'Record',
