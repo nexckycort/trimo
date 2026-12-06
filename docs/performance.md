@@ -62,7 +62,7 @@ The web editor ([ADR 7](adr/0007-web-engine.md)) has the same budgets, measured 
 
 - Decoding, composition and audio never run on the main thread; a long task in React can't drop a frame or a sample.
 - No allocation per frame in the render worker or per quantum in the audio worklet; every `VideoFrame` is closed as soon as it's drawn.
-- Proxy generation keeps up to three frames in flight while the preview is idle and one while it plays or scrubs ([results](perf/web-import.md)).
+- Proxy generation keeps up to three frames in flight and eight decode requests queued while the preview is idle, and one of each while it plays or scrubs, because every software decode in the page shares one thread ([results](perf/web-import.md)).
 - The bench pages in `packages/web-engine/bench` and `packages/web-audio/bench` measure these numbers; results go to `docs/perf/`.
 
 ## How to measure
