@@ -8,23 +8,33 @@ import {
 import { directory } from '@/storage/opfs'
 import {
   type CapturedPcm,
+  type EncoderCommand,
   type EncoderEvent,
-  type EncoderStart,
   RECORDING_RATE,
 } from './recording-protocol'
 
 const BITRATE = 96_000
 const post = (event: EncoderEvent) => self.postMessage(event, [])
+const session = {
+  output: null as Promise<Output | null> | null,
+  finalized: null as Promise<void> | null,
+}
 
-self.addEventListener(
-  'message',
-  ({ data }: MessageEvent<EncoderStart>) => {
-    void encode(data).catch(() => post({ type: 'failed' }))
-  },
-  { once: true }
-)
+self.addEventListener('message', ({ data }: MessageEvent<EncoderCommand>) => {
+  if (data.type === 'start') {
+    session.output = encode(data).catch(() => {
+      post({ type: 'failed' })
+      return null
+    })
+    return
+  }
+  void Promise.resolve(session.output)
+    .then((output) => session.finalized ?? output?.cancel())
+    .catch(() => undefined)
+    .finally(() => post({ type: 'cancelled' }))
+})
 
-async function encode(request: EncoderStart) {
+async function encode(request: Extract<EncoderCommand, { type: 'start' }>) {
   const config = {
     bitrate: BITRATE,
     sampleRate: RECORDING_RATE,
@@ -41,11 +51,9 @@ async function encode(request: EncoderStart) {
       ? 'opus'
       : null
   if (!codec) throw new Error('Missing audio encoder')
-  const filename = `${request.id}.m4a`
-  post({ type: 'path', uri: `media/${filename}` })
   const file = await (
     await directory('media')
-  ).getFileHandle(filename, { create: true })
+  ).getFileHandle(request.filename, { create: true })
   const output = new Output({
     format: new Mp4OutputFormat({ fastStart: false }),
     target: new StreamTarget(await file.createWritable(), {
@@ -65,7 +73,8 @@ async function encode(request: EncoderStart) {
       pending = pending.then(async () => {
         if (data.type === 'end') {
           request.port.close()
-          await output.finalize()
+          session.finalized = output.finalize()
+          await session.finalized
           post({
             type: 'saved',
             durationUs: Math.round((frame * 1e6) / RECORDING_RATE),
@@ -87,4 +96,5 @@ async function encode(request: EncoderStart) {
   )
   request.port.start()
   post({ type: 'ready' })
+  return output
 }

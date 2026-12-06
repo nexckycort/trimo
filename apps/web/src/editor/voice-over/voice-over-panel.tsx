@@ -1,4 +1,4 @@
-import { addAudioClip, projectDurationUs } from '@trimo/core'
+import { addAudioClip } from '@trimo/core'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
@@ -19,12 +19,18 @@ type Recording = Awaited<ReturnType<typeof prepareRecording>>
 
 type Take = {
   controller: AbortController
+  projectId: string
   recording?: Recording
   timer?: ReturnType<typeof setInterval> | undefined
   startUs?: number
+  startClockUs?: number
+  capturedSinceMs?: number
+  heardUs?: number
+  played?: boolean
 }
 
 const COUNTDOWN = 3
+const TICK_MS = 50
 
 export function VoiceOverPanel() {
   const [phase, setPhase] = useState<Phase>('ready')
@@ -42,24 +48,24 @@ export function VoiceOverPanel() {
       clearInterval(active.timer)
       active.controller.abort()
       if (active.startUs !== undefined) transport.pause()
-      transport.setMuted?.(false)
+      transport.setMuted(false)
     },
     []
   )
 
-  const stop = async (active: Take, projectId: string) => {
+  const stop = async (active: Take) => {
     if (!active.recording || active.startUs === undefined || !active.timer)
       return
     clearInterval(active.timer)
     active.timer = undefined
     transport.pause()
-    transport.setMuted?.(false)
+    transport.setMuted(false)
     setPhase('saving')
     const asset = await active.recording.stop().catch(() => null)
     active.recording.dispose()
     if (
       take.current !== active ||
-      editorStore.state.history.present.id !== projectId
+      editorStore.state.history.present.id !== active.projectId
     ) {
       if (asset) await removeFile(asset.uri).catch(() => undefined)
       return
@@ -70,35 +76,64 @@ export function VoiceOverPanel() {
       return
     }
     const clipId = crypto.randomUUID()
-    const atUs = active.startUs
+    const atUs =
+      (active.heardUs ?? active.startUs) - active.recording.inputLatencyUs
     edit((project) => addAudioClip(project, asset, clipId, atUs))
     select({ scope: 'audio', id: clipId })
+    setPhase('ready')
+  }
+
+  const fail = (active: Take, failure: Phase) => {
+    if (take.current !== active) return
+    clearInterval(active.timer)
+    active.controller.abort()
+    take.current = null
+    setPhase(failure)
+  }
+
+  const follow = (active: Take) => {
+    if (!transport.isPlaying()) {
+      if (active.played) void stop(active)
+      return
+    }
+    active.played = true
+    const clockUs = transport.readClockUs()
+    if (clockUs === active.startClockUs || active.capturedSinceMs === undefined)
+      return
+    const heardUs =
+      clockUs - Math.round((performance.now() - active.capturedSinceMs) * 1000)
+    active.heardUs = Math.max(active.heardUs ?? heardUs, heardUs)
   }
 
   const start = async () => {
     if (take.current) return
-    const project = editorStore.state.history.present
-    const active: Take = { controller: new AbortController() }
+    const active: Take = {
+      controller: new AbortController(),
+      projectId: editorStore.state.history.present.id,
+    }
     take.current = active
     transport.pause()
     setPhase('preparing')
     const recording = await import('./recording')
       .then(({ prepareRecording }) =>
-        prepareRecording(active.controller.signal, (amplitude) => {
-          if (meter.current)
-            meter.current.value = Math.max(0, 1 + Math.log10(amplitude) / 3)
+        prepareRecording(active.controller.signal, {
+          onLevel: (amplitude) => {
+            if (meter.current)
+              meter.current.value = Math.max(0, 1 + Math.log10(amplitude) / 3)
+          },
+          onEnded: () => {
+            if (active.startUs === undefined) fail(active, 'failed')
+            else void stop(active)
+          },
         })
       )
       .catch((error: unknown) => {
-        if (take.current === active) {
-          active.controller.abort()
-          take.current = null
-          setPhase(
-            error instanceof DOMException && error.name === 'NotAllowedError'
-              ? 'denied'
-              : 'failed'
-          )
-        }
+        fail(
+          active,
+          error instanceof DOMException && error.name === 'NotAllowedError'
+            ? 'denied'
+            : 'failed'
+        )
         return null
       })
     if (!recording || take.current !== active) return
@@ -114,19 +149,12 @@ export function VoiceOverPanel() {
       }
       clearInterval(active.timer)
       active.startUs = playheadUs()
-      transport.setMuted?.(mutedRef.current)
-      transport.play?.()
-      recording.start()
+      active.startClockUs = transport.readClockUs()
+      transport.setMuted(mutedRef.current)
+      transport.play()
+      active.capturedSinceMs = recording.start()
       setPhase('recording')
-      const endUs = projectDurationUs(editorStore.state.history.present)
-      active.timer = setInterval(() => {
-        if (
-          active.startUs !== undefined &&
-          active.startUs < endUs &&
-          playheadUs() >= endUs
-        )
-          void stop(active, project.id)
-      }, 50)
+      active.timer = setInterval(() => follow(active), TICK_MS)
     }, 100)
   }
 
@@ -160,8 +188,7 @@ export function VoiceOverPanel() {
           <Button
             variant='destructive'
             onClick={() => {
-              if (take.current)
-                void stop(take.current, editorStore.state.history.present.id)
+              if (take.current) void stop(take.current)
             }}
           >
             {strings.voiceOver.stop}
@@ -181,7 +208,7 @@ export function VoiceOverPanel() {
             const checked = event.currentTarget.checked
             mutedRef.current = checked
             setMuted(checked)
-            if (phase === 'recording') transport.setMuted?.(checked)
+            if (phase === 'recording') transport.setMuted(checked)
           }}
         />
         {strings.voiceOver.muteVideo}

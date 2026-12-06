@@ -53,6 +53,20 @@ describe('addAudioClip', () => {
     ])
   })
 
+  test('trims the head of a track placed before the start', () => {
+    const clip = music(withSong(-250_000))
+
+    expect(clip.startUs).toBe(0)
+    expect(clip.inUs).toBe(250_000)
+    expect(clip.outUs).toBe(10_000_000)
+  })
+
+  test('keeps at least a clip of a track placed far before the start', () => {
+    const clip = music(withSong(-20_000_000))
+
+    expect(clip.inUs).toBe(10_000_000 - MIN_CLIP_US)
+  })
+
   test('ignores assets that are not audio', () => {
     const project = projectWith(videoAsset('a', 5_000_000))
 

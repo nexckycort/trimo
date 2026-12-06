@@ -11,7 +11,7 @@ import { nextShuttleRate, type ShuttleKey } from './transport/shuttle'
 
 type Engine = Pick<
   ReturnType<typeof createEngine>,
-  'clock' | 'play' | 'pause' | 'seek' | 'readTime'
+  'clock' | 'play' | 'pause' | 'seek' | 'readTime' | 'setMuted'
 >
 type TimelineLink = Pick<TimelineController, 'follow' | 'seek'>
 
@@ -269,4 +269,9 @@ const stopShuttle = () => {
   link.rate = 0
 }
 
-connectTransport(pausePlayback)
+connectTransport(pausePlayback, {
+  play,
+  setMuted: (muted) => link.engine?.setMuted(muted),
+  isPlaying,
+  readClockUs: () => link.engine?.readTime() ?? currentUs(),
+})

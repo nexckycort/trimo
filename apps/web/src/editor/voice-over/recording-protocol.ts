@@ -10,10 +10,12 @@ export type CapturedPcm =
   | { type: 'pcm'; pcm: Float32Array; frames: number }
   | { type: 'end' }
 
-export type EncoderStart = { port: MessagePort; id: string }
+export type EncoderCommand =
+  | { type: 'start'; port: MessagePort; filename: string }
+  | { type: 'cancel' }
 
 export type EncoderEvent =
-  | { type: 'path'; uri: string }
   | { type: 'ready' }
   | { type: 'saved'; durationUs: number }
+  | { type: 'cancelled' }
   | { type: 'failed' }
