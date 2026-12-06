@@ -42,6 +42,7 @@ export const createTextLayers = (
   const placement = createPlacement()
   const quads: TextQuad[] = []
   const shown: Slot[] = []
+  const moving: boolean[] = []
   let slots: Slot[] = []
   let count = 0
   let frameWidth = 0
@@ -71,6 +72,19 @@ export const createTextLayers = (
       ...slot,
       key: keyOf(slot.text, slot.timing),
     }))
+  }
+
+  const drop = (key: string, raster: Raster) => {
+    raster.texture.texture.destroy()
+    bytes -= raster.texture.width * raster.texture.height * 4
+    rasters.delete(key)
+  }
+
+  const prune = () => {
+    const live = new Set(slots.map((slot) => slot.key))
+    rasters.forEach((raster, key) => {
+      if (!live.has(key)) drop(key, raster)
+    })
   }
 
   const rasterOf = (slot: Slot) => {
@@ -104,10 +118,7 @@ export const createTextLayers = (
     const stale = [...rasters].filter((entry) => entry[1].usedAt < tick)
     stale.sort((a, b) => a[1].usedAt - b[1].usedAt)
     stale.forEach(([key, raster]) => {
-      if (bytes <= BUDGET_BYTES) return
-      raster.texture.texture.destroy()
-      bytes -= raster.texture.width * raster.texture.height * 4
-      rasters.delete(key)
+      if (bytes > BUDGET_BYTES) drop(key, raster)
     })
   }
 
@@ -159,9 +170,11 @@ export const createTextLayers = (
         const timing = timingOf(text)
         return { text, timing, key: keyOf(text, timing) }
       })
+      prune()
     },
     update(timeUs: number, frame: FrameRect) {
       tick++
+      let changed = false
       if (
         Math.round(frame.width) !== frameWidth ||
         Math.round(frame.height) !== frameHeight
@@ -169,8 +182,9 @@ export const createTextLayers = (
         frameWidth = Math.round(frame.width)
         frameHeight = Math.round(frame.height)
         rekey()
+        prune()
+        changed = true
       }
-      let changed = false
       let visible = 0
       let upcoming: Slot | undefined
       for (let index = 0; index < slots.length; index++) {
@@ -188,9 +202,10 @@ export const createTextLayers = (
         const quad = quadAt(visible, raster.texture)
         fill(quad, slot, raster, timeUs)
         if (quad.opacity <= 0) continue
-        if (shown[visible] !== slot || isMoving(slot.text, slot.timing, timeUs))
-          changed = true
+        const motion = isMoving(slot.text, slot.timing, timeUs)
+        if (shown[visible] !== slot || motion || moving[visible]) changed = true
         shown[visible] = slot
+        moving[visible] = motion
         visible++
       }
       if (visible !== count) changed = true
