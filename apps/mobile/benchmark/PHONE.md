@@ -22,7 +22,7 @@ MIUI refuses every injected input event (`INJECT_EVENTS`) unless **USB debugging
 - Drags and pinches go through **Trimo benchmark gestures**, an accessibility service inside the benchmark APK that calls `dispatchGesture`. It is used only when someone has switched it on in Settings; otherwise the suite injects as before.
 - The suite sets the app's language to English before each test.
 
-> This workaround is in commit `65ef494` on the `test/benchmark-without-injection` branch (CI builds it as `bench/no-inject`) and is not on `main` yet. Until it lands, build from that branch for MIUI phones. The store app never contains the service: it lives in the benchmark APK only.
+The store app never contains the service: it lives in the benchmark APK only.
 
 A phone owner has to be at the phone for three things. Ask them in their language, and batch the asks.
 

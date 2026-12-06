@@ -25,7 +25,7 @@ class GestureService : AccessibilityService() {
   fun drag(fromX: Float, toX: Float, y: Float, durationMs: Long, holdMs: Long, onStopped: () -> Unit) {
     val move = GestureDescription.StrokeDescription(line(fromX, toX, y), 0, durationMs, holdMs > 0)
     perform(durationMs, onStopped, move)
-    if (holdMs > 0) perform(holdMs, {}, move.continueStroke(line(toX, toX + 1, y), 0, holdMs, false))
+    if (holdMs > 0) perform(holdMs, {}, move.continueStroke(hold(toX, y), 0, holdMs, false))
   }
 
   fun pinch(centerX: Float, y: Float, fromSpan: Float, toSpan: Float, durationMs: Long) = perform(
@@ -52,6 +52,11 @@ class GestureService : AccessibilityService() {
   private fun line(fromX: Float, toX: Float, y: Float) = Path().apply {
     moveTo(fromX, y)
     lineTo(toX, y)
+  }
+
+  private fun hold(x: Float, y: Float) = Path().apply {
+    moveTo(x, y)
+    lineTo(x, y + 1)
   }
 
   companion object {
