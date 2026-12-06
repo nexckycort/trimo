@@ -43,14 +43,14 @@ export const createPipelines = async (
     textured: layout([sampler, uniform, texture]),
     transition: layout([sampler, uniform, texture, texture]),
   }
-  const pipeline = (
+  const describe = (
     groups: GPUBindGroupLayout[],
     code: string,
     strip = false,
     blend?: GPUBlendState
-  ) => {
+  ): GPURenderPipelineDescriptor => {
     const module = device.createShaderModule({ code })
-    return device.createRenderPipelineAsync({
+    return {
       layout: device.createPipelineLayout({ bindGroupLayouts: groups }),
       vertex: { module, entryPoint: 'vertex' },
       fragment: {
@@ -59,8 +59,10 @@ export const createPipelines = async (
         targets: [blend ? { format, blend } : { format }],
       },
       primitive: { topology: strip ? 'triangle-strip' : 'triangle-list' },
-    })
+    }
   }
+  const pipeline = (...args: Parameters<typeof describe>) =>
+    device.createRenderPipelineAsync(describe(...args))
   const [framing, downsample, overlay, blended, blur, transition] =
     await Promise.all([
       bySource((kind) =>
@@ -72,7 +74,7 @@ export const createPipelines = async (
       bySource((kind) =>
         pipeline(
           [layouts[kind], layouts.textured, look],
-          overlayShader(kind, false),
+          overlayShader(kind, false, false),
           true,
           premultiplied
         )
@@ -80,15 +82,32 @@ export const createPipelines = async (
       bySource((kind) =>
         pipeline(
           [layouts[kind], layouts.textured, look],
-          overlayShader(kind, true),
+          overlayShader(kind, true, false),
           true
         )
       ),
       pipeline([layouts.image, layouts.pass], blurShader),
       pipeline([layouts.transition], transitionShader),
     ])
+  const cutouts = new Map<string, GPURenderPipeline>()
+  const cutout = (kind: SourceKind, mixed: boolean) => {
+    const key = `${kind}:${mixed}`
+    const found = cutouts.get(key)
+    if (found) return found
+    const created = device.createRenderPipeline(
+      describe(
+        [layouts[kind], layouts.textured, look, layouts.video],
+        overlayShader(kind, mixed, true),
+        true,
+        mixed ? undefined : premultiplied
+      )
+    )
+    cutouts.set(key, created)
+    return created
+  }
   return {
     layouts,
+    cutout,
     framing,
     downsample,
     overlay,

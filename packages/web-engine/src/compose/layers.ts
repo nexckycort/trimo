@@ -25,6 +25,7 @@ export type MainLayer = {
 export type OverlayLayer = {
   picture: Layer | undefined
   overlay: EngineOverlay | undefined
+  matte: VideoFrame | undefined
 }
 
 export type ComposeFrame = {
@@ -51,6 +52,10 @@ export const createComposeFrame = (): ComposeFrame => ({
 })
 
 export const overlaySlot = (frame: ComposeFrame, index: number) => {
-  frame.overlays[index] ??= { picture: undefined, overlay: undefined }
+  frame.overlays[index] ??= {
+    picture: undefined,
+    overlay: undefined,
+    matte: undefined,
+  }
   return frame.overlays[index]
 }

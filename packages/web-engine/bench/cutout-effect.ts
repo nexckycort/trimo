@@ -1,4 +1,5 @@
-import { cutoutWgsl, openCutoutSource } from '../src/cutout/effect.ts'
+import { cutoutWgsl, loadMatteImage } from '../src/cutout/effect.ts'
+import { FrameStream } from '../src/decode.ts'
 
 const shader = `
 ${cutoutWgsl}
@@ -46,22 +47,28 @@ export async function checkCutoutEffect(video: File, photo: File) {
 
     async function checkMatte(kind: 'video' | 'image', file: File) {
       const ready = Promise.withResolvers<VideoFrame>()
-      const source = await openCutoutSource(
-        kind,
-        { key: file.name, media: file },
-        0,
-        () => {
-          const frame = source.frameAt(0, true)
-          if (frame) ready.resolve(frame)
-        },
-        ready.reject
-      )
+      const stream =
+        kind === 'video'
+          ? new FrameStream(
+              { key: file.name, media: file },
+              0,
+              () => {
+                const frame = stream?.frameAt(0, true)
+                if (frame) ready.resolve(frame)
+              },
+              ready.reject
+            )
+          : undefined
       const timeout = setTimeout(
         () => ready.reject(new Error('Matte decoder timed out')),
         5_000
       )
+      const image =
+        kind === 'image'
+          ? await loadMatteImage(file, AbortSignal.timeout(5_000))
+          : undefined
       try {
-        const frame = source.frameAt(0, true) ?? (await ready.promise)
+        const frame = image ?? stream?.frameAt(0, true) ?? (await ready.promise)
         const output = device.createTexture({
           size: [32, 32],
           format: 'rgba8unorm',
@@ -120,7 +127,8 @@ export async function checkCutoutEffect(video: File, photo: File) {
           throw new Error(`Expected alpha from 0 to 128 for the ${kind} matte`)
       } finally {
         clearTimeout(timeout)
-        source.close()
+        stream?.close()
+        image?.close()
       }
     }
   } finally {

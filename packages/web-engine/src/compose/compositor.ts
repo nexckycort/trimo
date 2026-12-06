@@ -74,15 +74,17 @@ export const createCompositor = async (
   const commands: GPUCommandBuffer[] = []
   const groups: (GPUBindGroup | undefined)[] = [undefined, undefined]
 
-  const sourceGroup = (picture: Layer) => {
-    if (picture.kind === 'image') return picture.group
-    external ??= { source: picture.frame! }
-    external.source = picture.frame!
+  const externalGroupOf = (frame: VideoFrame) => {
+    external ??= { source: frame }
+    external.source = frame
     externalEntry.resource = device.importExternalTexture(external)
     const group = device.createBindGroup(externalGroup)
     externalEntry.resource = targets.dummyView
     return group
   }
+
+  const sourceGroup = (picture: Layer) =>
+    picture.kind === 'image' ? picture.group : externalGroupOf(picture.frame!)
 
   const writeUniforms = (region: number, floats: number) =>
     device.queue.writeBuffer(targets.uniforms, region * 256, scratch, 0, floats)
@@ -164,6 +166,7 @@ export const createCompositor = async (
       writeOverlay(scratch, size, picture.aspect, transform)
       scratch[11] = picture.kind === 'video' ? picture.rotation : 0
       scratch[12] = BLEND_MODES[overlay.blend]
+      scratch[13] = overlay.cutout?.feather ?? 0
       device.queue.writeBuffer(
         targets.overlayUniforms(),
         index * 256,
@@ -178,11 +181,14 @@ export const createCompositor = async (
         pass = beginCanvas(encoder, 'load')
       }
       pass.setPipeline(
-        (blended ? pipelines.blended : pipelines.overlay)[picture.kind]
+        layer.matte
+          ? pipelines.cutout(picture.kind, blended)
+          : (blended ? pipelines.blended : pipelines.overlay)[picture.kind]
       )
       pass.setBindGroup(0, sourceGroup(picture))
       pass.setBindGroup(1, targets.overlayGroup(index))
       look.bind(pass, overlay)
+      if (layer.matte) pass.setBindGroup(3, externalGroupOf(layer.matte))
       pass.draw(4)
     }
     return pass

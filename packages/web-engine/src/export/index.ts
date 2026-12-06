@@ -28,6 +28,7 @@ export async function exportVideo(
       ...[...timeline.segments, ...timeline.audio, ...timeline.overlays].map(
         ({ uri }) => uri
       ),
+      ...timeline.overlays.flatMap((overlay) => overlay.cutout?.uri ?? []),
       ...lutUris,
     ].map((uri) => {
       if (sources[uri] === undefined && lutUris.has(uri) && isStoredLut(uri))

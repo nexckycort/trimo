@@ -1,6 +1,7 @@
 import {
   addKeyframe,
   addOverlay,
+  applyCutout,
   type Asset,
   type BlendMode,
   createProject,
@@ -44,6 +45,17 @@ export const PATTERNS: Record<string, Pattern> = {
     width: 90,
     height: 160,
     color: (u, v) => [u, v, 0.25, 0.4],
+  },
+  matte: {
+    width: 64,
+    height: 64,
+    color: (u, v) => {
+      const luma = Math.min(
+        1,
+        Math.max(0, 1.4 - 2.4 * Math.hypot(u - 0.5, v - 0.5))
+      )
+      return [luma, luma, luma, 1]
+    },
   },
 }
 
@@ -103,6 +115,22 @@ const withOverlay = (
   id: string,
   transform: Partial<Transform>
 ) => setTransformAt(addOverlay(edited, asset(key), id, 0), id, 0, transform)
+
+const cutOut = (name: string, blend: BlendMode) =>
+  scene(
+    name,
+    applyCutout(
+      setOverlayBlend(
+        withOverlay(project('a'), 'c', 'cut', { scale: 0.8, rotation: 15 }),
+        'cut',
+        blend
+      ),
+      'cut',
+      asset('matte'),
+      { inUs: 0, outUs: 0 }
+    ),
+    1_000_000
+  )
 
 const transitionScenes = () =>
   TRANSITION_KINDS.flatMap((kind) =>
@@ -276,6 +304,8 @@ export const goldenScenes = (): GoldenScene[] => [
     ),
     1_000_000
   ),
+  cutOut('cut-out overlay', 'normal'),
+  cutOut('cut-out overlay with multiply', 'multiply'),
   ...BLENDS.map((blend) =>
     scene(
       `blend ${blend}`,

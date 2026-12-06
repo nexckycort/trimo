@@ -27,6 +27,16 @@ export const resolveSources = (
       ...[...timeline.segments, ...timeline.overlays].map(
         (clip) => [clip.uri, pick(clip.uri, 'proxy')] as const
       ),
+      ...timeline.overlays.flatMap((overlay) =>
+        overlay.cutout
+          ? [
+              [
+                overlay.cutout.uri,
+                pick(overlay.cutout.uri, 'original'),
+              ] as const,
+            ]
+          : []
+      ),
       ...Array.from(
         lutUrisOf(timeline),
         (uri) =>

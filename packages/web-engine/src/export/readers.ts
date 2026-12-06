@@ -7,6 +7,7 @@ import {
   VideoSampleSink,
 } from 'mediabunny'
 import type { ImageLayer, VideoLayer } from '../compose/layers.ts'
+import { loadMatteImage } from '../cutout/effect.ts'
 import type { Renderer } from '../renderer.ts'
 
 type Media = Blob | string
@@ -27,6 +28,26 @@ export const openReader = async (
   kind === 'image'
     ? imageReader(media, frames.last, renderer, signal)
     : videoReader(media, frames, signal)
+
+export const openMatteReader = async (
+  kind: 'video' | 'image',
+  media: Media,
+  frames: { first: number; last: number; sourceUs: (frame: number) => number },
+  signal: AbortSignal
+): Promise<Reader> => {
+  if (kind === 'video') return videoReader(media, frames, signal)
+  const layer: VideoLayer = {
+    kind: 'video',
+    frame: await loadMatteImage(media, signal),
+    aspect: 1,
+    rotation: 0,
+  }
+  return {
+    lastFrame: frames.last,
+    read: () => Promise.resolve(layer),
+    close: () => layer.frame?.close(),
+  }
+}
 
 const imageReader = async (
   media: Media,
