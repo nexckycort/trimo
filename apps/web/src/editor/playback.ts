@@ -11,12 +11,13 @@ import { nextShuttleRate, type ShuttleKey } from './transport/shuttle'
 
 type Engine = Pick<
   ReturnType<typeof createEngine>,
-  'clock' | 'play' | 'pause' | 'seek'
+  'clock' | 'play' | 'pause' | 'seek' | 'readTime'
 >
 type TimelineLink = Pick<TimelineController, 'follow' | 'seek'>
 
 const SETTLE_FRAMES = 10
 const EXPECT_FRAMES = 5
+const SYNC_FRAMES = 6
 
 export const playhead = transport.playhead
 
@@ -35,6 +36,9 @@ const link = {
   stableFrames: 0,
   seekUs: null as number | null,
   seekFrame: 0,
+  engineSeekUs: null as number | null,
+  syncFrames: 0,
+  queuedPlay: false,
   watchFrame: 0,
   shuttleFrame: 0,
   shuttleMs: 0,
@@ -50,11 +54,10 @@ export const playheadUs = currentUs
 
 export const attachEngine = (engine: Engine) => {
   link.engine = engine
-  engine.seek(currentUs())
+  queueSeek(currentUs())
   return () => {
     stopShuttle()
-    if (isPlaying()) engine.pause()
-    setPlaying(false)
+    stopEngine()
     link.timeline?.follow(null)
     link.engine = null
   }
@@ -62,7 +65,8 @@ export const attachEngine = (engine: Engine) => {
 
 export const attachTimeline = (timeline: TimelineLink) => {
   link.timeline = timeline
-  if (isPlaying() && link.engine) timeline.follow(link.engine.clock)
+  if (isPlaying() && !link.queuedPlay && link.engine)
+    timeline.follow(link.engine.clock)
   return () => {
     if (link.timeline === timeline) link.timeline = null
   }
@@ -79,7 +83,7 @@ export const restorePlayhead = (timeUs: number) => {
   link.expectedUs = null
   if (link.timeline) link.timeline.seek(timeUs)
   else writePlayheadUs(playhead, timeUs)
-  link.engine?.seek(timeUs)
+  queueSeek(timeUs)
   notify(timeUs)
 }
 
@@ -88,18 +92,17 @@ export const play = () => {
   if (!engine || playbackStore.state.blocked || link.durationUs <= 0) return
   stopShuttle()
   flushSeek()
-  link.timeline?.follow(engine.clock)
-  engine.play()
+  link.queuedPlay = true
   link.started = currentUs() < link.durationUs
   setPlaying(true)
+  startEngine()
   watch()
 }
 
 export const pausePlayback = () => {
   stopShuttle()
   if (!isPlaying()) return
-  link.engine?.pause()
-  setPlaying(false)
+  stopEngine()
   watch()
 }
 
@@ -161,8 +164,23 @@ const setPlaying = (playing: boolean) => {
     playbackStore.setState((state) => ({ ...state, playing }))
 }
 
+const startEngine = () => {
+  const engine = link.engine
+  if (!link.queuedPlay || !engine || !engineSynced(engine)) return
+  link.queuedPlay = false
+  link.engineSeekUs = null
+  link.timeline?.follow(engine.clock)
+  engine.play()
+}
+
+const engineSynced = (engine: Engine) =>
+  link.engineSeekUs === null ||
+  engine.readTime() === link.engineSeekUs ||
+  link.syncFrames > SYNC_FRAMES
+
 const stopEngine = () => {
   if (!isPlaying()) return
+  link.queuedPlay = false
   link.engine?.pause()
   setPlaying(false)
 }
@@ -193,6 +211,8 @@ const queueSeek = (timeUs: number) => {
 const flushSeek = () => {
   if (link.seekUs === null || !link.engine) return
   link.engine.seek(link.seekUs)
+  link.engineSeekUs = link.seekUs
+  link.syncFrames = 0
   link.seekUs = null
 }
 
@@ -208,6 +228,10 @@ const watch = () => {
 
 const watchFrame = () => {
   link.watchFrame = 0
+  if (link.queuedPlay) {
+    link.syncFrames++
+    startEngine()
+  }
   if (
     link.expectedUs !== null &&
     (readPlayheadUs(playhead, -1) === link.expectedUs ||
