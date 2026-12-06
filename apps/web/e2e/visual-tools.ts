@@ -275,7 +275,7 @@ try {
     'dragging the corner resizes the overlay'
   )
 
-  await page.keyboard.press('k')
+  await page.keyboard.press('p')
   await movePlayhead(page, 2_000_000)
   const moved = (await page.getByTestId('transform-box').boundingBox())!
   const middle = { x: moved.x + moved.width / 2, y: moved.y + moved.height / 2 }
