@@ -1,4 +1,5 @@
 import type { TrimEdge } from '@trimo/core'
+import { cutAt } from './cut-geometry'
 import {
   CLIP_GAP,
   HANDLE_WIDTH,
@@ -14,6 +15,7 @@ export type Zone = TrimEdge | 'body'
 export type Hit =
   | { kind: 'ruler' }
   | { kind: 'item'; lane: LaneKind; id: string; index: number; zone: Zone }
+  | { kind: 'cut'; id: string; index: number }
   | { kind: 'empty' }
 
 const RULER: Hit = { kind: 'ruler' }
@@ -32,11 +34,14 @@ export const hitTest = (
   view: View,
   scrollY: number,
   x: number,
-  y: number
+  y: number,
+  selectedClipIndex = -1
 ): Hit => {
   if (y < RULER_HEIGHT) return RULER
   const contentY = y + scrollY
   if (contentY >= TRACK_TOP && contentY <= TRACK_TOP + TRACK_HEIGHT) {
+    const cut = cutAt(scene.clips, view, x, contentY, selectedClipIndex)
+    if (cut >= 0) return { kind: 'cut', id: scene.clips[cut]!.id, index: cut }
     const zones = scene.clips.map((clip) =>
       zoneAt(x, usToX(clip.startUs, view), usToX(clip.endUs, view) - CLIP_GAP)
     )

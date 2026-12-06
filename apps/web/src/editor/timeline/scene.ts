@@ -16,7 +16,9 @@ export type LaneKind = 'clip' | 'overlay' | 'audio' | 'filter' | 'text'
 
 export type ItemLane = Exclude<LaneKind, 'clip'>
 
-export type TimelineSelection = { lane: LaneKind; id: string } | null
+export type SelectionLane = LaneKind | 'transition'
+
+export type TimelineSelection = { lane: SelectionLane; id: string } | null
 
 export type LaneItem = {
   lane: ItemLane
@@ -141,6 +143,6 @@ export const buildScene = (project: Project, labels: FilterLabels): Scene => {
 
 export const isSelected = (
   selection: TimelineSelection,
-  lane: LaneKind,
+  lane: SelectionLane,
   id: string
 ) => selection !== null && selection.lane === lane && selection.id === id

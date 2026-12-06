@@ -34,7 +34,10 @@ describe('selection', () => {
       lane: 'audio',
       id: 'music',
     })
-    expect(toTimelineSelection({ scope: 'transition', id: 'a' })).toBeNull()
+    expect(toTimelineSelection({ scope: 'transition', id: 'a' })).toEqual({
+      lane: 'transition',
+      id: 'a',
+    })
     expect(fromTimelineSelection(null)).toBeNull()
   })
 })

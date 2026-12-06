@@ -10,6 +10,7 @@ import {
   moveOverlay,
   moveText,
   type Project,
+  setTransition,
   splitClip,
   trimAudioClip,
   trimClip,
@@ -18,7 +19,7 @@ import {
   trimOverlay,
   trimText,
 } from '@trimo/core'
-import type { ItemLane, LaneKind } from './scene'
+import type { ItemLane, LaneKind, SelectionLane } from './scene'
 
 export type TimelineOp =
   | {
@@ -31,7 +32,7 @@ export type TimelineOp =
   | { type: 'move'; lane: ItemLane; id: string; startUs: number }
   | { type: 'reorder'; id: string; toIndex: number }
   | { type: 'split'; atUs: number; newClipId: string }
-  | { type: 'delete'; lane: LaneKind; id: string }
+  | { type: 'delete'; lane: SelectionLane; id: string }
 
 export const applyTimelineOp = (project: Project, op: TimelineOp): Project => {
   if (op.type === 'reorder') return moveClip(project, op.id, op.toIndex)
@@ -63,4 +64,6 @@ const DELETES = {
   audio: deleteAudioClip,
   filter: deleteFilterSegment,
   text: deleteText,
+  transition: (project: Project, id: string) =>
+    setTransition(project, id, null),
 }

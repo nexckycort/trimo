@@ -14,12 +14,16 @@ import { fromTimelineSelection, toTimelineSelection } from './selection'
 import { applyTimelineOp, type TimelineOp } from './timeline/ops'
 import type { TimelineSelection } from './timeline/scene'
 import { Timeline } from './timeline/timeline'
+import { openPanel } from './tools/tool-store'
+import { TRANSITION_TOOL_ID } from './transitions/tools'
 
 const commitOp = (op: TimelineOp) =>
   edit((project) => applyTimelineOp(project, op))
 
-const selectOnTimeline = (selection: TimelineSelection) =>
+const selectOnTimeline = (selection: TimelineSelection) => {
   select(fromTimelineSelection(selection))
+  if (selection?.lane === 'transition') openPanel(TRANSITION_TOOL_ID)
+}
 
 export function EditorTimeline() {
   const project = useLiveProject()
