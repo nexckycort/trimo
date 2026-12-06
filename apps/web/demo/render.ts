@@ -185,8 +185,8 @@ const edits = [
     w: 1920,
     h: 1080,
     shots: [
-      stock(0, 1, 2.1, 'Edita 4K en una pestaña.', 'TRIMO'),
-      stock(4, 1, 1.1, 'CPU limitada 4×'),
+      stock(0, 1, 2.1, 'Edita 4K en una pestaña.', 'Chrome · CPU limitada 4×'),
+      stock(4, 1, 1.1, 'Seis clips UHD'),
       shots.open,
       shots.import,
       shots.play,
@@ -271,7 +271,7 @@ const ass = (w: number, h: number, shot: Shot) => {
       ? vertical
         ? 'No siempre hay que\\Nbajar en la pila para\\Ntener rendimiento\\Nde primera clase.'
         : 'No siempre hay que bajar en la pila\\Npara tener rendimiento de primera clase.'
-      : vertical && final
+      : final
         ? 'Gratis. Open source.\\NSin instalar.'
         : vertical && shot.kind === 'stock' && shot.title === stack
           ? 'Motor de video\\Nen TypeScript'
@@ -325,8 +325,8 @@ const ass = (w: number, h: number, shot: Shot) => {
             shot.detail,
             w / 2,
             y +
-              (final && vertical
-                ? 228
+              (final
+                ? size * 2 + 28
                 : vertical && lines.includes('\\N')
                   ? 205
                   : size + (editorShot ? 5 : 20)),
@@ -359,11 +359,11 @@ const filters = (w: number, h: number, shot: Shot) => {
     )
   }
   if (shot.kind === 'ui') {
-    const inner = w === 1920 ? 1432 : 1032
-    const y = w === 1920 ? 80 : 415
+    const inner = w === 1920 ? 1536 : 1032
+    const y = w === 1920 ? 54 : 415
     return `scale=${inner}:-2,pad=${w}:${h}:(ow-iw)/2:${y}:${background},`
   }
-  return `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},drawbox=color=0x08121D@${shot.kind === 'end' ? '0.66' : '0.36'}:t=fill,`
+  return `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},drawbox=color=0x08121D@${shot.kind === 'end' ? '0.44' : '0.24'}:t=fill,`
 }
 
 for (const edit of edits) {
