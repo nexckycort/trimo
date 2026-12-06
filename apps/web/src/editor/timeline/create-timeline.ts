@@ -140,6 +140,8 @@ export const createTimeline = (
     },
     setSelection: (selection: TimelineSelection) =>
       send({ type: 'selection', selection }),
+    follow: (clock: PlayheadCell | null) => send({ type: 'follow', clock }),
+    seek: (timeUs: number) => send({ type: 'seek', timeUs }),
     dispose: () => {
       resizing.disconnect()
       theming.disconnect()

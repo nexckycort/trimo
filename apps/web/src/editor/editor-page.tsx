@@ -14,8 +14,11 @@ import { FileDropZone } from '@/media/file-drop-zone'
 import { importMedia } from '@/media/import-media'
 import type { OpenResult } from './editor-session'
 import { useProject } from './editor-store'
+import { EditorTimeline } from './editor-timeline'
+import { Preview } from './preview'
 import { ToolBar } from './tools/tool-bar'
 import { ToolInspector } from './tools/tool-inspector'
+import { useTransportKeys } from './use-transport-keys'
 
 const route = getRouteApi('/editor/$projectId')
 
@@ -76,6 +79,7 @@ function OpenFailed({ result }: { result: Exclude<OpenResult, 'Ok'> }) {
 }
 
 function EditorLayout() {
+  useTransportKeys()
   return (
     <FileDropZone
       label={strings.media.dropTitle}
@@ -90,12 +94,7 @@ function EditorLayout() {
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel minSize='30%'>
-              <section
-                aria-label={strings.web.preview}
-                className='flex h-full items-center justify-center p-6'
-              >
-                <div className='aspect-video max-h-full w-full max-w-4xl rounded-md bg-card' />
-              </section>
+              <Preview />
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel defaultSize='22%' minSize='15%'>
@@ -115,18 +114,10 @@ function EditorLayout() {
               </Suspense>
             </section>
           ) : (
-            <EditorArea label={strings.web.timeline} />
+            <EditorTimeline />
           )}
         </ResizablePanel>
       </ResizablePanelGroup>
     </FileDropZone>
-  )
-}
-
-function EditorArea({ label }: { label: string }) {
-  return (
-    <section aria-label={label} className='h-full bg-card p-3'>
-      <h2 className='text-xs font-medium text-muted-foreground'>{label}</h2>
-    </section>
   )
 }

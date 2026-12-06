@@ -33,6 +33,8 @@ export type TimelineCommand =
       horizontal: boolean
     }
   | { type: 'key'; action: KeyAction }
+  | { type: 'follow'; clock: PlayheadCell | null }
+  | { type: 'seek'; timeUs: number }
 
 export type Cursor = 'default' | 'ew-resize' | 'grab' | 'grabbing' | 'text'
 

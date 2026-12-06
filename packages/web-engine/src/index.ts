@@ -233,6 +233,7 @@ export const createEngine = (
         height: Math.max(1, height),
       })
     },
+    clock: time,
     readTime,
     onTime(listener: (timeUs: number) => void) {
       timeListeners.add(listener)

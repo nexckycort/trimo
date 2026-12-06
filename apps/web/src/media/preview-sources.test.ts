@@ -1,6 +1,10 @@
 import { expect, test } from 'bun:test'
 import type { Asset } from '@trimo/core'
-import { previewSources } from './preview-sources'
+import {
+  mediaLoading,
+  previewSources,
+  timelineSources,
+} from './preview-sources'
 
 const asset = (id: string): Asset => ({
   id,
@@ -11,15 +15,55 @@ const asset = (id: string): Asset => ({
   height: 720,
 })
 
-test('preview plays the proxy once it is ready, the original until then', () => {
-  const original = new File(['o'], 'a.mp4')
-  const proxy = new File(['p'], 'a-proxy.mp4')
-  const other = new File(['b'], 'b.mp4')
-  const assets = { a: asset('a'), b: asset('b'), c: asset('c') }
+const files = () => ({
+  original: new File(['o'], 'a.mp4'),
+  proxy: new File(['p'], 'a-proxy.mp4'),
+  other: new File(['b'], 'b.mp4'),
+})
+
+test('preview video plays the proxy once it is ready and audio always plays the original', () => {
+  const file = files()
+  const sources = previewSources(
+    { a: asset('a'), b: asset('b') },
+    {
+      originals: { a: file.original, b: file.other },
+      proxies: { a: file.proxy },
+      missing: {},
+    }
+  )
+  expect(sources['media/a.mp4']).toEqual({
+    original: file.original,
+    proxy: file.proxy,
+  })
+  expect(sources['media/b.mp4']).toEqual({ original: file.other })
+})
+
+test('the preview waits for media still loading, and plays a missing file as empty', () => {
+  const file = files()
+  const assets = { a: asset('a'), c: asset('c') }
+  const loading = { originals: { a: file.original }, proxies: {}, missing: {} }
+  expect(mediaLoading(assets, loading)).toBe(true)
+  const missing = { ...loading, missing: { c: true as const } }
+  expect(mediaLoading(assets, missing)).toBe(false)
+  expect(previewSources(assets, missing)['media/c.mp4']).toMatchObject({
+    original: { size: 0 },
+  })
+})
+
+test('timeline thumbnails come from the proxy when there is one, waveforms from the original, and a missing file is left out', () => {
+  const file = files()
   expect(
-    previewSources(assets, {
-      originals: { a: original, b: other },
-      proxies: { a: proxy },
-    })
-  ).toEqual({ 'media/a.mp4': proxy, 'media/b.mp4': other })
+    timelineSources(
+      { a: asset('a'), b: asset('b'), c: asset('c'), d: asset('d') },
+      {
+        originals: { a: file.original, b: file.other },
+        proxies: { a: file.proxy },
+        missing: { d: true },
+      }
+    )
+  ).toEqual({
+    a: { kind: 'video', visual: file.proxy, audio: file.original },
+    b: { kind: 'video', visual: file.other, audio: file.other },
+    c: null,
+  })
 })

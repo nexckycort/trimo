@@ -16,6 +16,7 @@ type TimelineProps = {
   selection: TimelineSelection
   playhead: PlayheadCell
   media: TimelineMedia
+  onAttach?: (controller: TimelineController) => () => void
   onSeek: (timeUs: number) => void
   onSelect: (selection: TimelineSelection) => void
   onCommit: (op: TimelineOp) => void
@@ -28,6 +29,7 @@ export function Timeline({
   selection,
   playhead,
   media,
+  onAttach,
   onSeek,
   onSelect,
   onCommit,
@@ -45,9 +47,13 @@ export function Timeline({
     if (event.type === 'redo') onRedo()
   })
   const current = useEffectEvent(() => ({ project, selection }))
+  const attach = useEffectEvent(
+    (controller: TimelineController) => onAttach?.(controller) ?? (() => {})
+  )
 
   useEffect(() => {
     const host = hostRef.current!
+    const initial = current()
     const controller = createTimeline(host, {
       playhead,
       media,
@@ -55,11 +61,12 @@ export function Timeline({
       label: strings.web.timeline,
       onEvent: (event) => handleEvent(event),
     })
-    const initial = current()
     controller.setProject(initial.project)
     controller.setSelection(initial.selection)
     controllerRef.current = controller
+    const detach = attach(controller)
     return () => {
+      detach()
       controllerRef.current = null
       controller.dispose()
     }
