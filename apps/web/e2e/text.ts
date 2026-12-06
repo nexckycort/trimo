@@ -160,6 +160,7 @@ try {
   await page.route(/\/whisper\.worker\.ts\?.*worker_file/, (route) =>
     route.fulfill({
       contentType: 'text/javascript',
+      headers: { 'Cross-Origin-Embedder-Policy': 'require-corp' },
       body: `
         self.onmessage = ({ data }) => {
           if (data.type === 'check') postMessage({ type: 'checked', cached: true })
