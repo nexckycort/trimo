@@ -66,6 +66,13 @@ export async function compressVideo(
   signal: AbortSignal,
   onProgress: (fraction: number) => void
 ): Promise<ExportResult> {
+  const plan: CompressPlan = compressPlan(source, target)
+  const original = {
+    file: source.file,
+    name: source.file.name,
+    release: () => Promise.resolve(),
+  }
+  if (plan.keepsOriginal) return original
   const { exportVideo, releaseExport } = await import('@trimo/web-engine')
   signal.throwIfAborted()
   const id = crypto.randomUUID()
@@ -87,13 +94,16 @@ export async function compressVideo(
     ],
     0
   )
-  const plan: CompressPlan = compressPlan(source, target)
   const file = await exportVideo(
     toEngineTimeline(project),
     { [id]: source.file },
     plan.options,
     { signal, onProgress }
   )
+  if (file.size >= source.bytes) {
+    await releaseExport(file)
+    return original
+  }
   return {
     file,
     name: `${name}-compressed.mp4`,

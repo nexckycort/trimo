@@ -97,6 +97,81 @@ const choose = async (
   await (await chooser).setFiles(files)
 }
 
+const compress = async (
+  page: Page,
+  files: Parameters<FileChooser['setFiles']>[0]
+) => {
+  await choose(
+    page,
+    () => page.getByRole('button', { name: 'Choose video' }).click(),
+    files
+  )
+  await page.getByRole('radio', { name: 'Size' }).click()
+  await page.getByRole('button', { name: 'Compress', exact: true }).click()
+  await page.getByRole('button', { name: 'Save' }).waitFor({ timeout: 60_000 })
+  await page.evaluate(() => {
+    Reflect.deleteProperty(window, 'showSaveFilePicker')
+  })
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save' }).click()
+  const saved = await download
+  const bytes = await Bun.file(await saved.path()).arrayBuffer()
+  const input = new Input({
+    formats: ALL_FORMATS,
+    source: new BufferSource(bytes),
+  })
+  const result = {
+    name: saved.suggestedFilename(),
+    bytes: bytes.byteLength,
+    codec: (await input.getPrimaryVideoTrack())?.codec,
+    seconds: await input.computeDuration(),
+  }
+  input.dispose()
+  return result
+}
+
+const noisyVideo = async (page: Page) =>
+  Buffer.from(
+    await page.evaluate(async () => {
+      const { BufferTarget, CanvasSource, Mp4OutputFormat, Output } =
+        await import(
+          performance
+            .getEntriesByType('resource')
+            .map((entry) => entry.name)
+            .find((name) => name.includes('/.vite/deps/mediabunny.js')) ?? ''
+        )
+      const canvas = new OffscreenCanvas(640, 360)
+      const context = canvas.getContext('2d')!
+      const output = new Output({
+        format: new Mp4OutputFormat(),
+        target: new BufferTarget(),
+      })
+      const video = new CanvasSource(canvas, {
+        codec: 'avc',
+        bitrate: 4_000_000,
+      })
+      output.addVideoTrack(video, { frameRate: 30 })
+      await output.start()
+      const pixels = context.createImageData(640, 360)
+      for (let frame = 0; frame < 120; frame++) {
+        crypto.getRandomValues(pixels.data.subarray(0, 65_536))
+        pixels.data.copyWithin(65_536, 0)
+        context.putImageData(pixels, 0, 0)
+        await video.add(frame / 30, 1 / 30)
+      }
+      await output.finalize()
+      const bytes = new Uint8Array(output.target.buffer)
+      return btoa(
+        Array.from({ length: Math.ceil(bytes.length / 0x8000) }, (_, chunk) =>
+          String.fromCharCode(
+            ...bytes.subarray(chunk * 0x8000, (chunk + 1) * 0x8000)
+          )
+        ).join('')
+      )
+    }),
+    'base64'
+  )
+
 try {
   const context = await browser.newContext({
     locale: 'en-US',
@@ -203,36 +278,27 @@ try {
   await page.goto(server.resolvedUrls!.local[0])
   await page.getByRole('link', { name: 'Compress video' }).click()
   await page.waitForURL(/\/compress/)
-  await choose(
-    page,
-    () => page.getByRole('button', { name: 'Choose video' }).click(),
-    fixture
+  const tiny = await compress(page, fixture)
+  if (tiny.name !== 'trimo-e2e-a.mp4' || tiny.bytes !== Bun.file(fixture).size)
+    throw new Error(`tiny input was not kept: ${JSON.stringify(tiny)}`)
+  console.log('ok: a tiny input keeps the original instead of growing')
+
+  const noisy = await noisyVideo(page)
+  const output = await compress(page, {
+    name: 'noisy.mp4',
+    mimeType: 'video/mp4',
+    buffer: noisy,
+  })
+  if (
+    !output.name.endsWith('-compressed.mp4') ||
+    output.bytes >= noisy.byteLength ||
+    output.codec !== 'avc' ||
+    Math.abs(output.seconds - 4) > 0.2
   )
-  await page.getByRole('radio', { name: 'Size' }).click()
-  await page.getByRole('button', { name: 'Compress', exact: true }).click()
-  await page.getByRole('button', { name: 'Save' }).waitFor({ timeout: 60_000 })
-  await page.evaluate(() => {
-    Reflect.deleteProperty(window, 'showSaveFilePicker')
-  })
-  const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Save' }).click()
-  const saved = await download
-  if (!saved.suggestedFilename().endsWith('-compressed.mp4'))
-    throw new Error('unexpected download name')
-  const bytes = await Bun.file(await saved.path()).arrayBuffer()
-  const input = new Input({
-    formats: ALL_FORMATS,
-    source: new BufferSource(bytes),
-  })
-  const output = {
-    bytes: bytes.byteLength,
-    codec: (await input.getPrimaryVideoTrack())?.codec,
-    seconds: await input.computeDuration(),
-  }
-  input.dispose()
-  if (output.codec !== 'avc' || Math.abs(output.seconds - 4) > 0.2)
     throw new Error(`compressed output: ${JSON.stringify(output)}`)
-  console.log(`ok: compressed and saved ${output.bytes} bytes of H.264`)
+  console.log(
+    `ok: compressed ${noisy.byteLength} bytes to ${output.bytes} bytes of H.264`
+  )
   if (
     (await page
       .getByRole('radio', { name: 'Size' })

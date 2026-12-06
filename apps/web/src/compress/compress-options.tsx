@@ -32,6 +32,7 @@ export function CompressOptions({
     maxFrameRate: source.maxFrameRate,
   }
   const plan = compressPlan(source, target)
+  const outputBytes = plan.keepsOriginal ? source.bytes : plan.estimatedBytes
   return (
     <div className='space-y-5'>
       <p className='text-sm text-muted-foreground'>
@@ -78,13 +79,13 @@ export function CompressOptions({
       <p className='font-medium'>
         {copy.estimate(
           formatBytes(source.bytes),
-          formatBytes(plan.estimatedBytes),
-          savedPercent(source.bytes, plan.estimatedBytes)
+          formatBytes(outputBytes),
+          savedPercent(source.bytes, outputBytes)
         )}
       </p>
       {plan.fitsTarget ? null : (
         <p className='text-sm text-muted-foreground'>
-          {copy.tooLong(formatBytes(plan.estimatedBytes))}
+          {copy.tooLong(formatBytes(outputBytes))}
         </p>
       )}
       <Button onClick={() => onStart(target)}>{copy.start}</Button>
