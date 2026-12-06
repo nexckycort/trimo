@@ -17,6 +17,7 @@ CI (`.github/workflows/quality.yml`) runs `bun run test:coverage` in each projec
 - **Project-file versions**: when `PROJECT_VERSION` goes up, freeze a real file of the old version under `packages/core/fixtures/projects/v<n>/` and test that it migrates.
 - **`apps/mobile`**: pure logic only (no component rendering), plus `src/dependency-graph.test.ts`, which fails on import cycles.
 - **`apps/web`**: pure logic only (no component rendering). Import cycles are caught by the `import/no-cycle` lint rule.
+- **`packages/web-engine`**: pure logic with `bun test`. The compositor's golden frames run in Chromium with `bun run golden` (skipped by `bun test`, since CI has no GPU); see [the web compositor](perf/web-engine-compose.md#golden-frames).
 - **Native engine**: built in CI (`native.yml`); its behaviour is covered by the end-to-end suite below.
 - **`apps/mobile-e2e`**: end-to-end flows on a real emulator with [e2e](https://e2e.com) and its `@e2e-dev/mobile` engine.
 

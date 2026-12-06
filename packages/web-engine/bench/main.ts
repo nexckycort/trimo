@@ -1,5 +1,6 @@
 import { createProject, insertClips, toEngineTimeline } from '@trimo/core'
 import { createEngine, createProxy, type FrameEvent } from '../src/index.ts'
+import { benchmarkCompose } from './compose.ts'
 import { benchmarkExport, checkAudioExport } from './export.ts'
 import {
   distribution,
@@ -163,7 +164,8 @@ const run = async (options: {
     fallback: adapter.info.isFallbackAdapter,
   }
   const cases: Record<string, unknown> = {}
-  if (options.only !== 'project') {
+  const runs = (name: string) => !options.only || options.only === name
+  if (runs('clips')) {
     for (const width of [1920, 3840]) {
       const height = (width * 9) / 16
       // oxlint-disable-next-line eslint/no-await-in-loop -- Run one fixture at a time to avoid contention.
@@ -179,7 +181,7 @@ const run = async (options: {
       }
     }
   }
-  if (options.only !== 'clips') {
+  if (runs('project')) {
     resultView.textContent = 'Running the 10-clip project…'
     cases['10-clip 1080p project'] = await attempt(() =>
       benchmarkProject(false)
@@ -190,6 +192,16 @@ const run = async (options: {
     )
     resultView.textContent = 'Running recovery…'
     cases.recovery = await attempt(benchmarkRecovery)
+  }
+  if (runs('compose')) {
+    resultView.textContent = 'Running transitions and overlays…'
+    cases['transitions and 3 overlays, 1080p'] = await attempt(() =>
+      benchmarkCompose(false)
+    )
+    resultView.textContent = 'Running transitions and overlays on proxies…'
+    cases['transitions and 3 overlays, proxies'] = await attempt(() =>
+      benchmarkCompose(true)
+    )
   }
   const results = { gpu, crossOriginIsolated, cases }
   resultView.textContent = JSON.stringify(results, null, 2)
