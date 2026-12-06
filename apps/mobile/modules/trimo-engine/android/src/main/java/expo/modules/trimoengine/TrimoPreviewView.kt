@@ -231,6 +231,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       if (!seekInFlight) EngineTrace.end("scrub-settle")
       return
     }
+    if (seekInFlight && seekTargetMs == targetMs) {
+      pendingSeekMs = C.TIME_UNSET
+      return
+    }
     pendingSeekMs = targetMs
     if (!seekInFlight) flushSeek()
   }
