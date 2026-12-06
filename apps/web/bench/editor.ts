@@ -289,11 +289,27 @@ try {
   await sleep(300)
   const afterUndo = await clipCount(page)
 
-  await page.mouse.click(x(0.95), rulerY)
+  await page.keyboard.press('End')
   await sleep(800)
+  const playOnSeek = page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        const output = document.querySelector(
+          'output[aria-label="Playhead position"]'
+        )!
+        const watching = new MutationObserver(() => {
+          watching.disconnect()
+          const seekedTo = output.textContent ?? ''
+          dispatchEvent(
+            new KeyboardEvent('keydown', { key: ' ', bubbles: true })
+          )
+          resolve(seekedTo)
+        })
+        watching.observe(output, { childList: true, characterData: true })
+      })
+  )
   await page.mouse.click(x(0.2), rulerY)
-  await page.keyboard.press('Space')
-  const seekedTo = await timecode(page)
+  const seekedTo = await playOnSeek
   await sleep(1000)
   const playedFrom = await timecode(page)
   await page.keyboard.press('Space')

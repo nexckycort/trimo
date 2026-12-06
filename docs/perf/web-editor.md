@@ -21,7 +21,7 @@ Every run also checked the flow end to end:
 - The `AudioContext` was `running` after the click, and the timecode read `00:03:09`–`00:03:10` after 3 s of playback.
 - `L` played for 1 s and `K` stopped it; `J J` then shuttled back at 2x for 0.5 s, about 1 s of timeline.
 - `S` on the timeline split a clip (3 → 4 clips) and `Ctrl+Z` undid it (4 → 3).
-- A click near the end of the ruler, then one back at about a fifth and `Space` right away, played from the second click.
+- `End`, then a click back at about a fifth of the ruler with `Space` pressed as soon as the host received that seek, played from the click.
 - After a click on the ruler at `00:13:27` and a reload, the timecode read `00:13:27` again and the preview showed the third clip's frame.
 - The timeline drew real thumbnails from the proxies and the waveform of the audio clip.
 
