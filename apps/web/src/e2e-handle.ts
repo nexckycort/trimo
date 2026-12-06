@@ -1,12 +1,16 @@
+import { initialView } from '@/editor/editor-session'
 import { currentSelection, editorStore } from '@/editor/editor-store'
+import { decodeViewSession } from '@/editor/session/view-session'
 import { writePlayheadUs } from '@/editor/timeline/playhead'
 import { transport } from '@/editor/transport'
-import { loadProject } from '@/projects/project-storage'
+import { loadProject, readSession } from '@/projects/project-storage'
 
 export const e2eHandle = {
   editorStore,
   currentSelection,
   loadProject,
+  savedView: async (id: string) => decodeViewSession(await readSession(id)),
+  initialView,
   movePlayhead: (timeUs: number) => writePlayheadUs(transport.playhead, timeUs),
 }
 
