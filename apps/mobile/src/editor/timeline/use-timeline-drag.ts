@@ -1,11 +1,16 @@
 import type { PlacedClip, TrimEdge } from '@trimo/core'
 import * as Haptics from 'expo-haptics'
-import { type SharedValue, useAnimatedReaction } from 'react-native-reanimated'
+import {
+  type SharedValue,
+  useAnimatedReaction,
+  useSharedValue,
+} from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import type { MarkerSnap } from '../beats/use-marker-snap'
 import { clamp, pxToUs, type TrimGrab, usToPx } from './geometry'
 import { useEdgeAutoscroll } from './use-edge-autoscroll'
 import type { useEdgeSnap } from './use-edge-snap'
+import { useOncePerFrame } from './use-once-per-frame'
 import type { useTrimGuide } from './use-trim-guide'
 
 type DraggedLane = {
@@ -114,11 +119,27 @@ export const useTimelineDrag = (input: {
     }
   )
 
+  const latestX = useSharedValue(0)
+  const latestTranslationX = useSharedValue(0)
+
+  const frame = useOncePerFrame(() => {
+    'worklet'
+    autoscroll.track(latestX.get(), latestTranslationX.get())
+    dragTo(latestTranslationX.get())
+  })
+
   const update = (x: number, translationX: number) => {
     'worklet'
-    autoscroll.track(x, translationX)
-    dragTo(translationX)
+    latestX.set(x)
+    latestTranslationX.set(translationX)
+    frame.request()
   }
 
-  return { holdEdge: autoscroll.begin, update, release: autoscroll.end }
+  const release = () => {
+    'worklet'
+    frame.cancel()
+    autoscroll.end()
+  }
+
+  return { holdEdge: autoscroll.begin, update, settle: frame.flush, release }
 }
