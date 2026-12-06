@@ -52,6 +52,8 @@ The web editor ([ADR 7](adr/0007-web-engine.md)) has the same budgets, measured 
 
 Budgets are measured on physical phones with the Macrobenchmark suite in `apps/mobile/benchmark`. It drives the release build like a user would and reads every number from a Perfetto trace, so nothing is timed by the test's own clock.
 
+How to build it and run it on an emulator, a USB phone (including Xiaomi phones that refuse injected input), CI and Test Lab, and how to read its output, is in [`apps/mobile/benchmark/README.md`](../apps/mobile/benchmark/README.md). Device problems and their fixes are in its [troubleshooting guide](../apps/mobile/benchmark/TROUBLESHOOTING.md).
+
 ```sh
 scripts/bench/testlab.sh                                   # build both APKs, run on Test Lab, download and summarize
 TRIMO_PERF_DEVICES="a06:35" scripts/bench/testlab.sh       # one phone (model:API level)

@@ -19,6 +19,7 @@ CI (`.github/workflows/quality.yml`) runs `bun run test:coverage` in each projec
 - **`apps/web`**: pure logic only (no component rendering). Import cycles are caught by the `import/no-cycle` lint rule.
 - **Native engine**: built in CI (`native.yml`); its behaviour is covered by the end-to-end suite below.
 - **`apps/mobile-e2e`**: end-to-end flows on a real emulator with [e2e](https://e2e.com) and its `@e2e-dev/mobile` engine.
+- **`apps/mobile/benchmark`**: the Android Macrobenchmark suite that measures the performance budgets on a release build. It is not a pass/fail test; see [its guide](../apps/mobile/benchmark/README.md) for how to build and run it.
 
 ## End-to-end tests
 
