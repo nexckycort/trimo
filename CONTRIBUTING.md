@@ -14,7 +14,7 @@ The native engine only runs in a development build (`expo run:*`), not in Expo G
 
 ## Before you open a PR
 
-- Read [AGENTS.md](AGENTS.md): architecture, style guide and the hot-path rules.
+- Read [docs/architecture.md](docs/architecture.md): architecture, style guide and the hot-path rules.
 - Read the [ADRs](docs/adr) for the area you touch.
 - `pnpm tc && pnpm test` pass. The git hooks also lint, format, typecheck and reject files over 20 KB.
 - UI or engine changes: attach a screen recording from a release build on a real device.

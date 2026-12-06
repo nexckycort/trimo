@@ -34,7 +34,7 @@ A selection wins over a menu, and a menu over `root`. The back button (and Andro
    ]
    ```
 
-2. Register the array in `src/editor/tools/registry.ts`: one `import` line and one `...speedTools,` line, both in alphabetical order (not at the end), so parallel branches don't touch the same lines. The bar sorts by `order`, never by position in the file.
+2. Register the array in `src/editor/tools/registry.ts` (`registry.test.ts` keeps it alphabetical). The bar sorts by `order`, never by position in the file.
 
 A tool is one of:
 
@@ -53,20 +53,7 @@ Optional fields:
 
 Leave gaps so others can slot in. Delete is `1000`, except on a clip, where it sits right after Split (`110`) because split-then-delete is the most common edit.
 
-| Scope | Taken today |
-| --- | --- |
-| `root` | Edit 100, Audio 200, Text 300, Overlay 400, Filters 500, Canvas 600, Social preview 650, Record 850, Add 900 |
-| `clip` | Split 100, Delete 110, Animation 140, Speed 150, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Volume 300, Fade 310, Extract audio 320, Filters 400, Adjust 410, Transform 500, Crop 510, Curve 520 |
-| `audio` | Volume 100, Fade 310, Delete 1000 |
-| `text` | Link 40 (captions only), Templates 50, Edit 100, Duplicate 110 (web; mobile duplicates from the preview), Font 150, Words 160, Style 200, Animation 250, Curve 260, Delete 1000 |
-| `transition` | Transition 100 |
-| `filter` | Filter 100, Delete 1000 |
-| `overlay` | Opacity 100, Volume 200, Back 300, Forward 310, Adjust 410, Cutout 415, Chroma key 420, Mask 430, Blend 440, Curve 450, Delete 1000 |
-| `menu:audio` | Music 100, Record voice 200, Beats 300 |
-| `menu:text` | Add text 100, Captions 200, Caption lines 210, Stickers 300, Emoji 310, Brand 320, Brand kit 330 |
-| `menu:filters` | Add filter 100, Clip filter 200 |
-
-Suggested: clip timing 150–290 (speed, reverse, freeze, duplicate, replace), look 410–490 (adjust, chroma key, mask, blend), audio extras 310–390 (fades, extract audio), captions in `menu:text` 200, voice-over in `menu:audio` 200, canvas/transform at `root` 600, camera at `root` 850.
+`grep -rn "order:" src/editor/*/tools.ts` lists the ones taken. Suggested: clip timing 150–290 (speed, reverse, freeze, duplicate, replace), look 410–490 (adjust, chroma key, mask, blend), audio extras 310–390 (fades, extract audio), captions in `menu:text` 200, voice-over in `menu:audio` 200, canvas/transform at `root` 600, camera at `root` 850.
 
 ## `ToolContext`
 
@@ -114,7 +101,7 @@ Build panels from `src/components/ui/` (shadcn APIs, implemented for React Nativ
 
 ## Strings
 
-Every label lives in `packages/i18n/src/en.ts` and `packages/i18n/src/es.ts` (typed by `Strings`, so a missing Spanish key fails the typecheck). Add a section for your feature (`speed: { … }`) next to the closest existing one rather than at the end of the file, and reuse `common` (`delete`, `done`, `back`) and existing keys before adding new ones. Tool labels are one short word where possible: they sit under a 22 dp icon in a 64 dp cell.
+Every label lives in `packages/i18n/src/en.ts` and `packages/i18n/src/es.ts` (the typecheck catches a missing Spanish key). Add a section for your feature (`speed: { … }`) next to the closest existing one rather than at the end of the file, and reuse `common` (`delete`, `done`, `back`) and existing keys before adding new ones. Tool labels are one short word where possible: they sit under a 22 dp icon in a 64 dp cell.
 
 ## Web editor
 

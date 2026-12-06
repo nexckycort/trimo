@@ -93,7 +93,7 @@ Tests use `bun:test` and sit next to the code they test; see [`docs/testing.md`]
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md). Rules for coding agents (and whoever works with them) are in [AGENTS.md](AGENTS.md). Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Architecture and conventions are in [docs/architecture.md](docs/architecture.md). Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

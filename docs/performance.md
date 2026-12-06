@@ -39,7 +39,7 @@ The A06 numbers predate the timeline picture cache, the zoom ruler and the decod
 
 ## Rules that keep them
 
-- Gestures, the playhead and timeline drawing run on the UI thread; they never wait on JS or React (see AGENTS.md).
+- Gestures, the playhead and timeline drawing run on the UI thread; they never wait on JS or React (see [architecture](architecture.md#hot-path)).
 - No allocation per frame in worklets or native time loops: Skia paints are created once, native events reuse their objects.
 - Preview plays proxies ([ADR 3](adr/0003-proxy-media.md)) and renders at the view's pixel size, never at the export size.
 - Background work (proxies, thumbnails) runs one job at a time so it never competes with playback.

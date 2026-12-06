@@ -4,7 +4,6 @@
 *.cmd text eol=crlf
 *.bat text eol=crlf
 
-.agents/skills/** linguist-generated
 .codex/config.toml linguist-generated=true
 # Files not written by hand (or by agents). Marked as generated so GitHub
 # collapses their diffs and `.githooks/pre-commit` skips the token limit.
