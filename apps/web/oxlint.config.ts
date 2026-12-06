@@ -30,7 +30,11 @@ export default {
       rules: { 'trimo-colors/no-hard-coded-colors': 'off' },
     },
     {
-      files: ['bench/**', 'e2e/**'],
+      files: ['demo/**'],
+      rules: { 'react-doctor/async-await-in-loop': 'off' },
+    },
+    {
+      files: ['bench/**', 'e2e/**', 'demo/**'],
       rules: { 'eslint/no-console': 'off', 'eslint/no-await-in-loop': 'off' },
     },
   ],

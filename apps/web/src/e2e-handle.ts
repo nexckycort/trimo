@@ -3,10 +3,12 @@ import { currentSelection, edit, editorStore } from '@/editor/editor-store'
 import { seekPlayback } from '@/editor/playback'
 import { decodeViewSession } from '@/editor/session/view-session'
 import { playheadUs } from '@/editor/transport'
+import { mediaStore } from '@/media/media-store'
 import { loadProject, readSession } from '@/projects/project-storage'
 
 export const e2eHandle = {
   editorStore,
+  mediaStore,
   edit,
   currentSelection,
   loadProject,
