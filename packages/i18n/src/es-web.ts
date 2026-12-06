@@ -17,6 +17,7 @@ export const esWeb: WebStrings = {
     audioSummary: (format, estimate) =>
       `${format} · Tamaño estimado del archivo: ${estimate}`,
   },
+  webCompress: { choose: 'Elegir video' },
   webBrand: {
     failed: 'No se pudo actualizar el kit de marca.',
     systemFont: 'Sistema',

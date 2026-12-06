@@ -31,6 +31,7 @@ export type CompressPlan = {
   options: ExportOptions
   estimatedBytes: number
   fitsTarget: boolean
+  keepsOriginal: boolean
 }
 
 export const EMAIL_MEGABYTES = 25
@@ -75,6 +76,7 @@ export const compressPlan = (
     },
     estimatedBytes,
     fitsTarget: limitBytes === null || estimatedBytes <= limitBytes,
+    keepsOriginal: source.bytes > 0 && estimatedBytes >= source.bytes,
   }
 }
 

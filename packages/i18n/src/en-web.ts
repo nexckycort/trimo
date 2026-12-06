@@ -15,6 +15,7 @@ export const enWeb = {
     audioSummary: (format: string, estimate: string) =>
       `${format} · Estimated file size: ${estimate}`,
   },
+  webCompress: { choose: 'Choose video' },
   webBrand: {
     failed: 'Could not update the brand kit.',
     systemFont: 'System',

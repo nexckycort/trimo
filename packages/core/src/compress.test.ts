@@ -94,6 +94,14 @@ describe('compressPlan', () => {
     expect(plan.estimatedBytes).toBeLessThan(light.bytes)
   })
 
+  test('keeps the original when the encode would weigh more', () => {
+    const tiny = { ...phoneVideo, durationUs: 1_500_000, bytes: 47_000 }
+    const plan = compressPlan(tiny, target({ preset: 'whatsapp' }))
+    expect(plan.estimatedBytes).toBeGreaterThan(tiny.bytes)
+    expect(plan.keepsOriginal).toBe(true)
+    expect(compressPlan(phoneVideo, target({})).keepsOriginal).toBe(false)
+  })
+
   test('never upscales a small source', () => {
     const plan = compressPlan(
       { ...phoneVideo, width: 640, height: 360 },
