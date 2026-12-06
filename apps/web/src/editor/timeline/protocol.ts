@@ -7,6 +7,8 @@ import type { FilterLabels, TimelineSelection } from './scene'
 
 export type Size = { width: number; height: number; dpr: number }
 
+export type ViewState = { startUs: number; pxPerSecond: number }
+
 export type PointerPhase = 'down' | 'move' | 'up' | 'cancel' | 'leave'
 
 export type TimelineCommand =
@@ -15,6 +17,7 @@ export type TimelineCommand =
       canvas: OffscreenCanvas
       playhead: PlayheadCell
       media: MessagePort
+      view: ViewState | null
       size: Size
       palette: Palette
       labels: FilterLabels
@@ -43,3 +46,5 @@ export type TimelineEvent =
   | { type: 'select'; selection: TimelineSelection }
   | { type: 'commit'; op: TimelineOp }
   | { type: 'cursor'; cursor: Cursor }
+  | { type: 'gesture'; active: boolean }
+  | { type: 'view'; view: ViewState }

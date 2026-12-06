@@ -17,7 +17,15 @@ export const createSaveQueue = <T>(
     pending: { value: T } | null
     debounce: number | null
     deadline: number | null
-  } = { pending: null, debounce: null, deadline: null }
+    held: boolean
+    due: boolean
+  } = {
+    pending: null,
+    debounce: null,
+    deadline: null,
+    held: false,
+    due: false,
+  }
   let written = Promise.resolve()
 
   const clearTimers = () => {
@@ -29,6 +37,7 @@ export const createSaveQueue = <T>(
 
   const flush = () => {
     clearTimers()
+    state.due = false
     written = written
       .then(() => {
         const pending = state.pending
@@ -42,12 +51,25 @@ export const createSaveQueue = <T>(
     return written
   }
 
+  const flushWhenFree = () => {
+    if (state.held) {
+      clearTimers()
+      state.due = true
+      return
+    }
+    void flush()
+  }
+
   return {
     schedule: (value: T) => {
       state.pending = { value }
       if (state.debounce !== null) timers.clear(state.debounce)
-      state.debounce = timers.set(() => void flush(), policy.delayMs)
-      state.deadline ??= timers.set(() => void flush(), policy.maxWaitMs)
+      state.debounce = timers.set(flushWhenFree, policy.delayMs)
+      state.deadline ??= timers.set(flushWhenFree, policy.maxWaitMs)
+    },
+    hold: (held: boolean) => {
+      state.held = held
+      if (!held && state.due) void flush()
     },
     flush,
   }

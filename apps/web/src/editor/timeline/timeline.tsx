@@ -9,6 +9,7 @@ import {
 import type { TimelineMedia } from './media'
 import type { TimelineOp } from './ops'
 import type { PlayheadCell } from './playhead'
+import type { ViewState } from './protocol'
 import type { TimelineSelection } from './scene'
 
 type TimelineProps = {
@@ -16,12 +17,15 @@ type TimelineProps = {
   selection: TimelineSelection
   playhead: PlayheadCell
   media: TimelineMedia
+  initialView?: ViewState | null
   onAttach?: (controller: TimelineController) => () => void
   onSeek: (timeUs: number) => void
   onSelect: (selection: TimelineSelection) => void
   onCommit: (op: TimelineOp) => void
   onUndo: () => void
   onRedo: () => void
+  onGesture?: (active: boolean) => void
+  onView?: (view: ViewState) => void
 }
 
 export function Timeline({
@@ -29,12 +33,15 @@ export function Timeline({
   selection,
   playhead,
   media,
+  initialView = null,
   onAttach,
   onSeek,
   onSelect,
   onCommit,
   onUndo,
   onRedo,
+  onGesture,
+  onView,
 }: TimelineProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const controllerRef = useRef<TimelineController | null>(null)
@@ -45,8 +52,10 @@ export function Timeline({
     if (event.type === 'commit') onCommit(event.op)
     if (event.type === 'undo') onUndo()
     if (event.type === 'redo') onRedo()
+    if (event.type === 'gesture') onGesture?.(event.active)
+    if (event.type === 'view') onView?.(event.view)
   })
-  const current = useEffectEvent(() => ({ project, selection }))
+  const current = useEffectEvent(() => ({ project, selection, initialView }))
   const attach = useEffectEvent(
     (controller: TimelineController) => onAttach?.(controller) ?? (() => {})
   )
@@ -57,6 +66,7 @@ export function Timeline({
     const controller = createTimeline(host, {
       playhead,
       media,
+      view: initial.initialView,
       labels: strings.web.filterKinds,
       label: strings.web.timeline,
       onEvent: (event) => handleEvent(event),
