@@ -1,5 +1,5 @@
 import { Option, Schema } from 'effect'
-import { BrandKit, emptyBrandKit, HexColor } from './brand-kit'
+import { BrandKit, emptyBrandKit, HexColor } from './brand-kit.ts'
 
 export const BRAND_LIBRARY_VERSION = 2
 

@@ -1,5 +1,5 @@
+import { MEDIA_CATEGORIES, type MediaCategory } from '@trimo/core'
 import type { SymbolViewProps } from 'expo-symbols'
-import { MEDIA_CATEGORIES, type MediaCategory } from './brand-kit'
 
 export const BRAND_SECTIONS = ['colors', 'fonts', ...MEDIA_CATEGORIES] as const
 

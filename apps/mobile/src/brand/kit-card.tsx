@@ -1,3 +1,4 @@
+import { type BrandKit, mediaIn, resourceCount } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
@@ -15,7 +16,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
-import { type BrandKit, mediaIn, resourceCount } from './brand-kit'
 import { BRAND_GRADIENT } from './brand-sections'
 import { brandMediaUri } from './brand-store'
 

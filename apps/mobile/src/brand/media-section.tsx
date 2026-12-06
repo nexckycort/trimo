@@ -1,3 +1,10 @@
+import {
+  type BrandMedia,
+  type MediaCategory,
+  mediaIn,
+  moveBrandMedia,
+  removeBrandMedia,
+} from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { memo, useState } from 'react'
 import { FlatList, Image, Text, View } from 'react-native'
@@ -9,13 +16,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
-import {
-  type BrandMedia,
-  type MediaCategory,
-  mediaIn,
-  moveBrandMedia,
-  removeBrandMedia,
-} from './brand-kit'
 import { importBrandMedia } from './brand-media'
 import { FILES_ICON, GALLERY_ICON } from './brand-sections'
 import { brandMediaUri, updateBrandKit, useBrandKit } from './brand-store'

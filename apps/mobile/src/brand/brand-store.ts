@@ -1,24 +1,22 @@
+import {
+  activeKit,
+  addBrandColor,
+  type BrandKit,
+  type BrandLibrary,
+  type BrandMedia,
+  decodeBrandLibrary,
+  defaultBrandLibrary,
+  encodeBrandLibrary,
+  migrateLegacyBrandKit,
+  rememberColor,
+  unusedMediaFiles,
+  updateActiveKit,
+} from '@trimo/core'
 import { Option } from 'effect'
 import { randomUUID } from 'expo-crypto'
 import { Directory, File, Paths } from 'expo-file-system'
 import { create } from 'zustand'
 import { strings } from '@/i18n/strings'
-import {
-  addBrandColor,
-  type BrandKit,
-  type BrandMedia,
-  rememberColor,
-} from './brand-kit'
-import {
-  activeKit,
-  type BrandLibrary,
-  decodeBrandLibrary,
-  defaultBrandLibrary,
-  encodeBrandLibrary,
-  migrateLegacyBrandKit,
-  unusedMediaFiles,
-  updateActiveKit,
-} from './brand-library'
 
 const libraryFile = () => new File(Paths.document, 'brand-kits.json')
 

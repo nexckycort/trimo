@@ -1,4 +1,9 @@
-import { addOverlay } from '@trimo/core'
+import {
+  addOverlay,
+  type BrandMedia,
+  type MediaCategory,
+  mediaIn,
+} from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import { useRouter } from 'expo-router'
@@ -12,7 +17,6 @@ import {
   View,
 } from 'react-native'
 import { useShallow } from 'zustand/react/shallow'
-import { type BrandMedia, type MediaCategory, mediaIn } from '@/brand/brand-kit'
 import { brandMediaAsset } from '@/brand/brand-media'
 import { SECTION_SYMBOLS } from '@/brand/brand-sections'
 import { brandMediaUri, useBrandKit } from '@/brand/brand-store'

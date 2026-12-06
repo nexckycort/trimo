@@ -1,5 +1,5 @@
 import { Schema } from 'effect'
-import { normalizeHex } from '@/components/ui/color-math'
+import { normalizeHex } from './normalize-hex.ts'
 
 export const MAX_BRAND_COLORS = 24
 export const MAX_RECENT_COLORS = 6

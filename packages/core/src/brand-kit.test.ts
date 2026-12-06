@@ -17,7 +17,7 @@ import {
   renameBrandColor,
   resourceCount,
   toggleBrandFont,
-} from './brand-kit'
+} from './brand-kit.ts'
 
 const EMPTY_BRAND_KIT = emptyBrandKit('k0', 'Mine')
 const NO_RECENT = { recent: [] as readonly string[] }

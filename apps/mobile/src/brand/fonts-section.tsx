@@ -1,3 +1,4 @@
+import { moveBrandFont, toggleBrandFont } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
@@ -10,7 +11,6 @@ import {
 import { fontFace, TEXT_FONTS } from '@/editor/text/fonts'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
-import { moveBrandFont, toggleBrandFont } from './brand-kit'
 import { updateBrandKit, useBrandKit } from './brand-store'
 import { ResourceMenuContent } from './resource-menu'
 import { useGridTile } from './use-grid-tile'

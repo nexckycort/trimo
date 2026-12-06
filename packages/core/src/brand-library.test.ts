@@ -6,7 +6,7 @@ import {
   type BrandMedia,
   rememberColor,
   toggleBrandFont,
-} from './brand-kit'
+} from './brand-kit.ts'
 import {
   activeKit,
   createKit,
@@ -20,7 +20,7 @@ import {
   setActiveKit,
   unusedMediaFiles,
   updateActiveKit,
-} from './brand-library'
+} from './brand-library.ts'
 
 const logo: BrandMedia = {
   id: 'm1',

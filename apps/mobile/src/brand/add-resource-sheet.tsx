@@ -1,3 +1,4 @@
+import type { MediaCategory } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
@@ -11,7 +12,6 @@ import {
 } from '@/components/ui/sheet'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
-import type { MediaCategory } from './brand-kit'
 import type { MediaSource } from './brand-media'
 import {
   BRAND_SECTIONS,

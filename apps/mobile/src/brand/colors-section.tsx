@@ -1,3 +1,9 @@
+import {
+  type BrandColor,
+  moveBrandColor,
+  removeBrandColor,
+  renameBrandColor,
+} from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { memo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
@@ -10,12 +16,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
-import {
-  type BrandColor,
-  moveBrandColor,
-  removeBrandColor,
-  renameBrandColor,
-} from './brand-kit'
 import { BrandNameDialog } from './brand-name-dialog'
 import { updateBrandKit, useBrandKit } from './brand-store'
 import { ResourceMenuContent } from './resource-menu'

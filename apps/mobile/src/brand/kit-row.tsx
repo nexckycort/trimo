@@ -1,3 +1,11 @@
+import {
+  type BrandKit,
+  createKit,
+  deleteKit,
+  duplicateKit,
+  renameKit,
+  setActiveKit,
+} from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import { useState } from 'react'
@@ -14,14 +22,6 @@ import {
 } from '@/components/ui/alert-dialog'
 import { ButtonText } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
-import type { BrandKit } from './brand-kit'
-import {
-  createKit,
-  deleteKit,
-  duplicateKit,
-  renameKit,
-  setActiveKit,
-} from './brand-library'
 import { BrandNameDialog } from './brand-name-dialog'
 import { updateBrandLibrary, useBrandLibrary } from './brand-store'
 import { KitCard, NewKitCard } from './kit-card'

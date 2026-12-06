@@ -17,6 +17,10 @@ export const esWeb: WebStrings = {
     audioSummary: (format, estimate) =>
       `${format} · Tamaño estimado del archivo: ${estimate}`,
   },
+  webBrand: {
+    failed: 'No se pudo actualizar el kit de marca.',
+    systemFont: 'Sistema',
+  },
   web: {
     unsupportedTitle: 'Abre Trimo en Chrome o Edge',
     unsupportedBody:

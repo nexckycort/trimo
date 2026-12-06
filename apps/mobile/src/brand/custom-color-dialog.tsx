@@ -1,3 +1,4 @@
+import { hasBrandColor, MAX_BRAND_COLORS } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
@@ -13,7 +14,6 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
-import { hasBrandColor, MAX_BRAND_COLORS } from './brand-kit'
 import { rememberCustomColor, saveBrandColor, useBrandKit } from './brand-store'
 
 export function CustomColorDialog({

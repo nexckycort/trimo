@@ -1,11 +1,15 @@
-import type { Asset } from '@trimo/core'
+import {
+  addBrandMedia,
+  type Asset,
+  type BrandMedia,
+  type MediaCategory,
+} from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import * as DocumentPicker from 'expo-document-picker'
 import { Directory, File, Paths } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
 import { Image } from 'react-native'
 import { busyWhile } from '@/lib/busy'
-import { addBrandMedia, type BrandMedia, type MediaCategory } from './brand-kit'
 import { brandMediaDir, brandMediaUri, updateBrandKit } from './brand-store'
 
 export type MediaSource = 'gallery' | 'files'
