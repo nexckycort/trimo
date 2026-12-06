@@ -1,0 +1,48 @@
+import { addKeyframe, removeKeyframe } from '@trimo/core'
+import ConversionPathIcon from '~icons/material-symbols/conversion-path'
+import DiamondIcon from '~icons/material-symbols/diamond-outline'
+import { strings } from '@/i18n/strings'
+import type { ActionTool, PanelTool, ToolScope } from '../tools/types'
+import { CurvePanel } from './curve-panel'
+import { hasKeyframes, keyframeStatus, keyframeSubjectOf } from './subject'
+
+const keyframeTool = (scope: ToolScope, order: number): ActionTool => ({
+  id: `${scope}.keyframe`,
+  label: strings.keyframes.title,
+  icon: DiamondIcon,
+  scope,
+  order,
+  shortcut: ['k'],
+  onPress: (context) => {
+    const subject = keyframeSubjectOf(context)
+    if (!subject) return
+    const timeUs = context.playheadUs
+    const status = keyframeStatus(subject.item, timeUs)
+    if (status === 'unavailable') return
+    context.edit((project) =>
+      status === 'remove'
+        ? removeKeyframe(project, subject.target, timeUs)
+        : addKeyframe(project, subject.target, timeUs)
+    )
+  },
+})
+
+const curveTool = (scope: ToolScope, order: number): PanelTool => ({
+  id: `${scope}.curve`,
+  label: strings.keyframes.curve,
+  icon: ConversionPathIcon,
+  scope,
+  order,
+  shortcut: ['shift+k'],
+  isEnabled: hasKeyframes,
+  panel: CurvePanel,
+})
+
+export const keyframeTools = [
+  keyframeTool('clip', 515),
+  curveTool('clip', 520),
+  keyframeTool('overlay', 445),
+  curveTool('overlay', 450),
+  keyframeTool('text', 255),
+  curveTool('text', 260),
+]
