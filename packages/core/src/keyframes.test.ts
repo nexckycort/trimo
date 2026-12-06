@@ -17,6 +17,7 @@ import {
   setKeyframeEasing,
   setTextPlacementAt,
   setTransformAt,
+  writeTransformAt,
 } from './keyframes.ts'
 import {
   addOverlay,
@@ -98,6 +99,25 @@ describe('evaluateTransform', () => {
         const actual = evaluateTransform(item, sample.timeUs)
         TRANSFORM_FIELDS.forEach((field) => {
           expect(actual[field]).toBeCloseTo(sample.expected[field], 9)
+        })
+      })
+    })
+  })
+})
+
+describe('writeTransformAt', () => {
+  test('writes every case into one reused transform', () => {
+    const out = { ...DEFAULT_TRANSFORM }
+    cases.forEach((fixture) => {
+      fixture.samples.forEach((sample) => {
+        const actual = writeTransformAt(
+          fixture,
+          sample.timeUs - fixture.startUs,
+          out
+        )
+        expect(actual).toBe(out)
+        TRANSFORM_FIELDS.forEach((field) => {
+          expect(out[field]).toBeCloseTo(sample.expected[field], 9)
         })
       })
     })
