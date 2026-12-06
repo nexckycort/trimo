@@ -1,4 +1,5 @@
 import type { Palette } from '@trimo/theme'
+import type { MediaReply, MediaRequest } from '@trimo/web-engine'
 import { drawTimeline } from './draw-timeline'
 import type { Frame } from './frame'
 import { beginGesture, endGesture, NO_GESTURE, updateGesture } from './gesture'
@@ -52,6 +53,7 @@ const state = {
   context: null as OffscreenCanvasRenderingContext2D | null,
   canvas: null as OffscreenCanvas | null,
   playhead: null as PlayheadCell | null,
+  port: null as MessagePort | null,
   width: 0,
   height: 0,
   dpr: 1,
@@ -332,11 +334,26 @@ const resize = (size: Size) => {
   state.dirty = true
 }
 
+const request = (message: MediaRequest) => state.port?.postMessage(message)
+
 const requestMedia = () => {
   const thumbnails = media.takeThumbnailRequests()
-  if (thumbnails) send({ type: 'thumbnails', requests: thumbnails })
+  if (thumbnails) request({ type: 'thumbnails', requests: thumbnails })
   const waveforms = media.takeWaveformRequests()
-  if (waveforms) send({ type: 'waveforms', assetIds: waveforms })
+  if (waveforms) request({ type: 'waveforms', assetIds: waveforms })
+}
+
+const listenForMedia = (port: MessagePort) => {
+  state.port = port
+  port.addEventListener('message', (event: MessageEvent<MediaReply>) => {
+    const reply = event.data
+    if (reply.type === 'thumbnail')
+      media.addThumbnail(reply.assetId, reply.sourceUs, reply.bitmap)
+    if (reply.type === 'waveform')
+      media.addWaveform(reply.assetId, reply.waveform)
+    state.dirty = true
+  })
+  port.start()
 }
 
 const tick = (nowMs: number) => {
@@ -384,6 +401,7 @@ addEventListener('message', (event: MessageEvent<TimelineCommand>) => {
     state.playheadUs = readPlayheadUs(command.playhead, 0)
     state.labels = command.labels
     state.palette = command.palette
+    listenForMedia(command.media)
     resize(command.size)
     requestAnimationFrame(tick)
   }
@@ -400,10 +418,6 @@ addEventListener('message', (event: MessageEvent<TimelineCommand>) => {
   if (command.type === 'pointer') pointer(command.phase, command.x, command.y)
   if (command.type === 'wheel') wheel(command)
   if (command.type === 'key') key(command.action)
-  if (command.type === 'thumbnail')
-    media.addThumbnail(command.assetId, command.sourceUs, command.bitmap)
-  if (command.type === 'waveform')
-    media.addWaveform(command.assetId, command.waveform)
   state.dirty = true
 })
 

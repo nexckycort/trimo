@@ -26,3 +26,44 @@ test('a missing thumbnail is requested once and a close one stands in', () => {
   ])
   expect(cache.takeThumbnailRequests()).toBeNull()
 })
+
+test('a failed thumbnail frees its slot and is not asked for again', () => {
+  const cache = createMediaCache()
+  const askAll = () => {
+    Array.from({ length: 4 }, (_, asset) =>
+      Array.from({ length: 12 }, (__, second) =>
+        cache.thumbnail(`broken${asset}`, second * 1_000_000, 1_000_000)
+      )
+    )
+    cache.takeThumbnailRequests()
+  }
+  askAll()
+  askAll()
+  expect(cache.state.pending).toBe(48)
+  Array.from({ length: 4 }, (_, asset) =>
+    Array.from({ length: 12 }, (__, second) =>
+      cache.addThumbnail(`broken${asset}`, second * 1_000_000, null)
+    )
+  )
+  expect(cache.state.pending).toBe(0)
+  expect(cache.thumbnail('broken0', 0, 1_000_000)).toBeNull()
+  expect(cache.thumbnail('fine', 0, 1_000_000)).toBeNull()
+  expect(cache.takeThumbnailRequests()).toEqual([
+    { assetId: 'fine', sourceUs: 0 },
+  ])
+})
+
+test('one asset that never answers cannot take every request slot', () => {
+  const cache = createMediaCache()
+  Array.from({ length: 20 }, (_, second) =>
+    cache.thumbnail('stuck', second * 1_000_000, 1_000_000)
+  )
+  cache.thumbnail('other', 0, 1_000_000)
+  expect(
+    cache
+      .takeThumbnailRequests()
+      ?.filter((wanted) => wanted.assetId === 'stuck')
+  ).toHaveLength(12)
+  expect(cache.thumbnail('other', 0, 1_000_000)).toBeNull()
+  expect(cache.state.pending).toBe(13)
+})

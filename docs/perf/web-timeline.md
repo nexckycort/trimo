@@ -8,7 +8,7 @@ The web timeline (`apps/web/src/editor/timeline/`) draws on an `OffscreenCanvas`
 - The main thread only forwards pointer, wheel and key events (`create-timeline.ts`). Nothing in a scroll, zoom, scrub or drag reaches React.
 - The playhead is a seqlocked `SharedArrayBuffer` cell (`playhead.ts`). The worker writes it while scrubbing and posts `seek`. The host writes it during playback and the worker follows it on its next frame.
 - A gesture commits once, on release: the worker applies the core operation to its own copy, so the next frame shows the result, then posts one `TimelineOp`. The host applies it with `applyTimelineOp` as one history entry and passes the new project back.
-- Thumbnails come from a `TimelineMedia` provider (`assetId, sourceUs → ImageBitmap`, 160 px wide). The worker caches them, asks for at most 24 per frame and 48 in flight, and draws the closest cached one while a request is pending. Waveforms come as peaks per asset. The stub provider in `media.ts` stands in until the engine's decoder can supply them.
+- Thumbnails (160 px wide) and waveform peaks come over a `MessagePort` from the engine's media worker, so they skip the main thread; the demo answers on the same port with stubs (`media.ts`). The worker caches thumbnails, asks for at most 24 per frame, 48 in flight and 12 per asset, and draws the closest cached one while a request is pending. A thumbnail that can't be decoded comes back as `null`, frees its slot and isn't asked for again.
 
 ## Method
 
@@ -53,5 +53,4 @@ These runs are from a laptop with an Intel Core Ultra 7 255U (14 threads) while 
 ## What's left
 
 - Measure on the low-end laptop from `docs/performance.md`, headed with GPU rasterization, and at 120 Hz.
-- Replace the stub media provider with thumbnails and peaks decoded by the web engine in its worker, sent to the timeline worker over a `MessagePort` so they skip the main thread.
 - J/K/L shuttle once the engine plays.
