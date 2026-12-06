@@ -1,5 +1,4 @@
 import { mkdir } from 'node:fs/promises'
-import { $ } from 'bun'
 import { type Page, chromium } from 'playwright'
 import { build, preview } from 'vite'
 import { STATS_CHANNEL } from '../src/editor/timeline/stats'
@@ -9,6 +8,11 @@ const outDir = `${root}/node_modules/.editor-bench/dist`
 const fixtures = `${root}/node_modules/.editor-bench/fixtures`
 const GESTURES = 12
 const headed = process.argv.includes('--headed')
+const executablePath = process.env.TRIMO_CHROMIUM_PATH
+if (!executablePath)
+  throw new Error(
+    "Set TRIMO_CHROMIUM_PATH to a system Chrome: Playwright's Chromium can't decode H.264"
+  )
 
 const clips = [
   { name: 'clip1.mp4', source: 'testsrc2', tone: 220 },
@@ -20,12 +24,12 @@ const tone = `${fixtures}/tone.m4a`
 
 await mkdir(fixtures, { recursive: true })
 if (!(await Bun.file(tone).exists()))
-  await $`ffmpeg -hide_banner -loglevel error -y -f lavfi -i ${'sine=frequency=330:sample_rate=48000'} -af ${'volume=6*abs(sin(t*2)):eval=frame'} -t 8 -c:a aac -b:a 128k ${tone}`
+  await Bun.$`ffmpeg -hide_banner -loglevel error -y -f lavfi -i ${'sine=frequency=330:sample_rate=48000'} -af ${'volume=6*abs(sin(t*2)):eval=frame'} -t 8 -c:a aac -b:a 128k ${tone}`
 await Promise.all(
   clips.map(async (clip) => {
     const path = `${fixtures}/${clip.name}`
     if (await Bun.file(path).exists()) return
-    await $`ffmpeg -hide_banner -loglevel error -y -f lavfi -i ${`${clip.source}=s=1920x1080:r=30`} -f lavfi -i ${`sine=frequency=${clip.tone}:sample_rate=48000`} -t 5 -map 0:v -map 1:a -c:v libx264 -threads 2 -preset veryfast -pix_fmt yuv420p -g 60 -bf 2 -c:a aac -b:a 128k -shortest -movflags +faststart ${path}`
+    await Bun.$`ffmpeg -hide_banner -loglevel error -y -f lavfi -i ${`${clip.source}=s=1920x1080:r=30`} -f lavfi -i ${`sine=frequency=${clip.tone}:sample_rate=48000`} -t 5 -map 0:v -map 1:a -c:v libx264 -threads 2 -preset veryfast -pix_fmt yuv420p -g 60 -bf 2 -c:a aac -b:a 128k -shortest -movflags +faststart ${path}`
   })
 )
 
@@ -153,9 +157,8 @@ const median = (values: number[]) =>
 const timecode = (page: Page) =>
   page.locator('output[aria-label="Playhead position"]').textContent()
 
-const executablePath = process.env.TRIMO_CHROMIUM_PATH
 const browser = await chromium.launch({
-  ...(executablePath ? { executablePath } : { channel: 'chromium' }),
+  executablePath,
   headless: !headed,
   args: [
     '--enable-unsafe-webgpu',
@@ -286,6 +289,16 @@ try {
   await sleep(300)
   const afterUndo = await clipCount(page)
 
+  await page.mouse.click(x(0.95), rulerY)
+  await sleep(800)
+  await page.mouse.click(x(0.2), rulerY)
+  await page.keyboard.press('Space')
+  const seekedTo = await timecode(page)
+  await sleep(1000)
+  const playedFrom = await timecode(page)
+  await page.keyboard.press('Space')
+  await sleep(300)
+
   await page.mouse.click(timelineBox.x + timelineBox.width * 0.62, rulerY)
   await sleep(1500)
   const playheadBefore = await timecode(page)
@@ -320,6 +333,7 @@ try {
         },
         shuttle: { afterL, afterJ },
         clips: { beforeSplit, afterSplit, afterUndo },
+        playAfterBackwardSeek: { seekedTo, after1s: playedFrom },
         audioClips: await page.evaluate(
           () => window.trimoEditorStore.state.history.present.audioClips.length
         ),
