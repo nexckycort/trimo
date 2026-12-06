@@ -21,13 +21,17 @@ const canvasSurface = (width: number, height: number) => {
   if (!context) throw new Error('Could not initialize the proxy canvas')
   return {
     scale: (sample: VideoSample) => {
-      sample.draw(context, 0, 0, width, height)
-      return Promise.resolve(
-        new VideoSample(canvas, {
-          timestamp: Math.max(0, sample.timestamp),
-          duration: sample.duration,
-        })
-      )
+      try {
+        sample.draw(context, 0, 0, width, height)
+        return Promise.resolve(
+          new VideoSample(canvas, {
+            timestamp: Math.max(0, sample.timestamp),
+            duration: sample.duration,
+          })
+        )
+      } finally {
+        sample.close()
+      }
     },
     close: () => {},
   }
@@ -79,8 +83,12 @@ const webGpuSurface = async (
       ],
     }
     const commands: GPUCommandBuffer[] = []
-    return {
-      async scale(sample: VideoSample) {
+    const submit = async (sample: VideoSample) => {
+      const timing = {
+        timestamp: Math.max(0, Math.round(sample.timestamp * US_PER_SECOND)),
+        duration: Math.round(sample.duration * US_PER_SECOND),
+      }
+      try {
         await yuv.ready()
         if (state.lost) throw state.lost
         const frame = sample.toVideoFrame()
@@ -102,14 +110,18 @@ const webGpuSurface = async (
         } finally {
           frame.close()
         }
-        return new VideoSample(
-          await yuv.capture({
-            timestamp: Math.max(
-              0,
-              Math.round(sample.timestamp * US_PER_SECOND)
-            ),
-            duration: Math.round(sample.duration * US_PER_SECOND),
-          })
+      } finally {
+        sample.close()
+      }
+      return { captured: yuv.capture(timing) }
+    }
+    let submitted: Promise<unknown> = Promise.resolve()
+    return {
+      scale(sample: VideoSample) {
+        const next = submitted.then(() => submit(sample))
+        submitted = next.catch(() => undefined)
+        return next.then(
+          async (result) => new VideoSample(await result.captured)
         )
       },
       close: () => {

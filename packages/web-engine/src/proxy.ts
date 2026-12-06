@@ -1,4 +1,21 @@
+import type { PreviewActivity } from './activity.ts'
 import { withMediaJob } from './derived/queue.ts'
+
+const previews = new Set<PreviewActivity>()
+const workers = new Set<Worker>()
+
+export const watchPreview = (activity: PreviewActivity) => {
+  previews.add(activity)
+  workers.forEach((worker) =>
+    worker.postMessage({ previews: [...previews] }, [])
+  )
+  return () => {
+    previews.delete(activity)
+    workers.forEach((worker) =>
+      worker.postMessage({ previews: [...previews] }, [])
+    )
+  }
+}
 
 export const createProxy = (assetId: string, source: Blob): Promise<File> => {
   if (!assetId || /[/\\]/.test(assetId))
@@ -10,19 +27,24 @@ export const createProxy = (assetId: string, source: Blob): Promise<File> => {
           new URL('./proxy.worker.ts', import.meta.url),
           { type: 'module' }
         )
+        const finish = () => {
+          workers.delete(worker)
+          worker.terminate()
+        }
         worker.addEventListener(
           'message',
           (event: MessageEvent<File | string>) => {
-            worker.terminate()
+            finish()
             if (typeof event.data === 'string') reject(new Error(event.data))
             if (event.data instanceof File) resolve(event.data)
           }
         )
         worker.addEventListener('error', (error) => {
-          worker.terminate()
+          finish()
           reject(new Error(error.message))
         })
-        worker.postMessage({ assetId, source }, [])
+        workers.add(worker)
+        worker.postMessage({ assetId, source, previews: [...previews] }, [])
       })
   )
 }
