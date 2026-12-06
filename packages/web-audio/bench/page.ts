@@ -1,4 +1,3 @@
-import wasmUrl from '../dist/rust/wasm32-unknown-unknown/release/trimo_audio_mixer.wasm?url'
 import { createAudioEngine } from '../src/index.ts'
 import {
   QUANTA,
@@ -26,9 +25,6 @@ const waitFor = (check: () => boolean) =>
   })
 
 const tone = makeTone()
-const wasm = fetch(wasmUrl).then((response) =>
-  WebAssembly.compileStreaming(response)
-)
 const busy = () => {
   const start = performance.now()
   while (performance.now() - start < 50) {
@@ -36,12 +32,7 @@ const busy = () => {
   }
 }
 
-async function run(
-  mixer: 'ts' | 'wasm',
-  sources: number,
-  seconds: number,
-  speed = 1
-) {
+async function run(sources: number, seconds: number, speed = 1) {
   const clockWorker = new Worker(
     new URL('./clock.worker.ts', import.meta.url),
     { type: 'module' }
@@ -54,7 +45,6 @@ async function run(
   clockWorker.postMessage({ clock, origin: performance.timeOrigin }, [])
   let failure: string | undefined
   const engine = await createAudioEngine({
-    ...(mixer === 'wasm' && { mixerWasm: await wasm }),
     probe: { clock, metrics },
     onDecodeError: (error) => {
       failure = error.message
@@ -67,8 +57,7 @@ async function run(
       return predicate()
     })
   const status = document.querySelector('output')
-  if (status)
-    status.value = `${mixer}, ${sources} sources, ${seconds} seconds, ${speed}×`
+  if (status) status.value = `${sources} sources, ${seconds} seconds, ${speed}×`
   let longTasks = 0
   const busyTasks = setInterval(() => {
     busy()
@@ -102,7 +91,6 @@ async function run(
     if (engine.currentTimeUs !== pausedAt)
       throw new Error('Audio clock moved while paused')
     return {
-      mixer,
       sources,
       speed,
       quanta,

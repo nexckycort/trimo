@@ -26,7 +26,6 @@ type AudioEngineOptions = {
   state?: Int32Array
   sampleRate?: number
   probe?: AudioProbe
-  mixerWasm?: WebAssembly.Module
   onDecodeError?: (error: { uri: string; message: string }) => void
 }
 
@@ -48,7 +47,6 @@ export async function createAudioEngine(options: AudioEngineOptions = {}) {
   const processorOptions: OutputOptions = {
     state,
     ...(options.probe && { probe: options.probe }),
-    ...(options.mixerWasm && { mixerWasm: options.mixerWasm }),
   }
   const audio = new AudioWorkletNode(context, 'trimo-timeline-audio', {
     numberOfInputs: 0,

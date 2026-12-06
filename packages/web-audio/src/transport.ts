@@ -47,6 +47,5 @@ export type RenderCommand =
 
 export type OutputOptions = {
   state: Int32Array
-  mixerWasm?: WebAssembly.Module
   probe?: AudioProbe
 }

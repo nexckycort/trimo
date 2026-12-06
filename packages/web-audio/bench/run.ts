@@ -22,27 +22,17 @@ try {
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(new URL('bench/', url).href)
     console.log(JSON.stringify({ chromium: browser.version(), seconds }))
-    const cases = [2, 8, 16].flatMap((sources) =>
-      (['ts', 'wasm'] as const).map((mixer) => ({ mixer, sources, speed: 1 }))
-    )
+    const cases = [2, 8, 16].map((sources) => ({ sources, speed: 1 }))
     for (const scenario of cases) {
       // oxlint-disable-next-line eslint/no-await-in-loop -- scenarios share a fixture and run in isolation
       const result = await page.evaluate(
-        (args) =>
-          window.runAudioBench(
-            args.mixer,
-            args.sources,
-            args.seconds,
-            args.speed
-          ),
+        (args) => window.runAudioBench(args.sources, args.seconds, args.speed),
         { ...scenario, seconds }
       )
       if (errors.length) throw new Error(errors.join('\n'))
       console.log(JSON.stringify(result))
     }
-    const stretched = await page.evaluate(() =>
-      window.runAudioBench('ts', 1, 2, 2)
-    )
+    const stretched = await page.evaluate(() => window.runAudioBench(1, 2, 2))
     console.log(JSON.stringify(stretched))
     const stretch = await page.evaluate(() => window.stretchBenchmark())
     console.log(JSON.stringify({ stretch }))
