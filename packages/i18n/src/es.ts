@@ -80,21 +80,6 @@ export const es: Strings = {
     cameraFailedBody:
       'Cierra otras apps que usen la cámara e inténtalo de nuevo.',
   },
-  socialPreview: {
-    title: 'Vista redes',
-    layouts: {
-      off: 'Apagada',
-      tiktok: 'TikTok',
-      reels: 'Reels',
-      shorts: 'Shorts',
-    },
-    name: '@tu_nombre',
-    follow: 'Seguir',
-    description: 'Aquí va la descripción de tu video #trimo',
-    sound: 'Sonido original',
-    verticalOnly:
-      'Las redes muestran video vertical. Cambia el lienzo a 9:16 para verlo.',
-  },
   cutout: {
     title: 'Recorte',
     removeBackground: 'Quitar fondo',
