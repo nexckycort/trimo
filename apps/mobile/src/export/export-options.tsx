@@ -2,7 +2,9 @@ import {
   estimateExportBytes,
   EXPORT_QUALITIES,
   exportVideoBitrate,
+  frameRateHint,
   projectHasAudio,
+  resolutionHint,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import type { ReactNode } from 'react'
@@ -61,7 +63,7 @@ export function ResolutionOption() {
   return (
     <Option
       label={strings.export.resolution}
-      hint={resolutionHint(selected.shortSide)}
+      hint={strings.export.resolutionHints[resolutionHint(selected.shortSide)]}
     >
       <SteppedSlider
         labels={meta.resolutions.map((resolution) => resolution.label)}
@@ -82,7 +84,10 @@ export function FrameRateOption() {
   const { state, actions, meta } = useExportSettings()
   const selected = state.settings.fps
   return (
-    <Option label={strings.export.frameRate} hint={frameRateHint(selected)}>
+    <Option
+      label={strings.export.frameRate}
+      hint={strings.export.frameRateHints[frameRateHint(selected)]}
+    >
       <SteppedSlider
         labels={meta.frameRates.map(String)}
         index={meta.frameRates.indexOf(selected)}
@@ -190,19 +195,6 @@ function Option({
       {children}
     </View>
   )
-}
-
-const resolutionHint = (shortSide: number) => {
-  if (shortSide <= 480) return strings.export.resolutionHints.smallest
-  if (shortSide <= 720) return strings.export.resolutionHints.small
-  if (shortSide <= 1080) return strings.export.resolutionHints.sharp
-  return strings.export.resolutionHints.largest
-}
-
-const frameRateHint = (fps: number) => {
-  if (fps <= 25) return strings.export.frameRateHints.film
-  if (fps <= 30) return strings.export.frameRateHints.standard
-  return strings.export.frameRateHints.smooth
 }
 
 const CODEC_LABELS = { h264: 'H.264', hevc: 'HEVC' }

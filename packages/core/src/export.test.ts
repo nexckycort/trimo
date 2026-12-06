@@ -9,9 +9,11 @@ import {
   exportFrameRates,
   exportResolutions,
   exportVideoBitrate,
+  frameRateHint,
   canExportAudioOnly,
   preferredExportSettings,
   projectHasAudio,
+  resolutionHint,
   toExportRequest,
 } from './export.ts'
 import {
@@ -332,5 +334,22 @@ describe('canExportAudioOnly', () => {
     expect(canExportAudioOnly(project)).toBe(true)
     expect(canExportAudioOnly(fast)).toBe(false)
     expect(canExportAudioOnly(projectWith(imageAsset('a')))).toBe(false)
+  })
+})
+
+describe('export hints', () => {
+  test('name the trade-off of a resolution and a frame rate', () => {
+    expect([480, 720, 1080, 2160].map(resolutionHint)).toEqual([
+      'smallest',
+      'small',
+      'sharp',
+      'largest',
+    ])
+    expect([24, 25, 30, 60].map(frameRateHint)).toEqual([
+      'film',
+      'film',
+      'standard',
+      'smooth',
+    ])
   })
 })

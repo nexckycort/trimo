@@ -1,12 +1,60 @@
 import { expect } from 'bun:test'
+import { resolutionHint } from '@trimo/core'
+import { en } from '@trimo/i18n/web'
 import { ALL_FORMATS, BlobSource, Input } from 'mediabunny'
+import type { Locator } from 'playwright'
 import {
   choose,
   expectProject,
+  flow,
   gpuFlow,
   media,
   openEditor,
 } from './support/app'
+
+const hintOf = async (select: Locator) =>
+  select
+    .page()
+    .locator(`[id="${await select.getAttribute('aria-describedby')}"]`)
+    .textContent()
+
+flow('the export settings explain each choice', async (page) => {
+  await openEditor(page)
+  await choose(
+    page,
+    () => page.getByRole('button', { name: 'Add media' }).click(),
+    `${media}/trimo-e2e-a.mp4`
+  )
+  await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  const frameRate = dialog.getByRole('combobox', { name: 'Frame rate' })
+  const quality = dialog.getByRole('combobox', { name: 'Quality' })
+  const resolution = dialog.getByRole('combobox', { name: 'Resolution' })
+  const codec = dialog.getByRole('combobox', { name: 'Codec' })
+
+  expect(await hintOf(frameRate)).toBe('Standard for most videos')
+  await frameRate.selectOption({ label: '24 fps' })
+  expect(await hintOf(frameRate)).toBe('Film look')
+
+  const recommended = await hintOf(quality)
+  expect(recommended).toMatch(/Mbps$/)
+  await quality.selectOption({ label: 'Higher' })
+  expect(await hintOf(quality)).not.toBe(recommended)
+
+  for (const label of await resolution.locator('option').allTextContents()) {
+    await resolution.selectOption({ label })
+    expect(await hintOf(resolution)).toBe(
+      en.export.resolutionHints[
+        resolutionHint(Number(await resolution.inputValue()))
+      ]
+    )
+  }
+
+  expect(await hintOf(codec)).toBe('H.264, most compatible')
+  await dialog.getByText('An M4A file, without video').waitFor()
+  console.log('ok: every export setting shows its hint')
+})
 
 await gpuFlow(
   'exporting renders an H.264 video of the timeline',

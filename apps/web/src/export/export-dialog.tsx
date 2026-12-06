@@ -6,11 +6,13 @@ import {
   exportResolutions,
   exportVideoBitrate,
   type ExportSettings,
+  frameRateHint,
   preferredExportSettings,
   projectHasAudio,
+  resolutionHint,
   toEngineTimeline,
 } from '@trimo/core'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   DialogContent,
@@ -19,7 +21,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useProject } from '@/editor/editor-store'
-import { strings } from '@/i18n/strings'
+import { language, strings } from '@/i18n/strings'
 import {
   CODECS,
   loadExportPreference,
@@ -32,6 +34,8 @@ import { formatBytes } from './format-bytes'
 
 const labels = strings.export
 const copy = strings.webExport
+const megabits = new Intl.NumberFormat(language, { maximumFractionDigits: 1 })
+const CODEC_LABELS = { h264: 'H.264', hevc: 'HEVC' }
 export function ExportDialog({
   onClose,
   onExport,
@@ -59,6 +63,11 @@ export function ExportDialog({
         <div className='grid grid-cols-2 gap-4'>
           <Setting
             label={labels.resolution}
+            hint={
+              labels.resolutionHints[
+                resolutionHint(settings.resolution.shortSide)
+              ]
+            }
             value={settings.resolution.shortSide}
             options={state.resolutions.map((size) => ({
               value: size.shortSide,
@@ -68,6 +77,7 @@ export function ExportDialog({
           />
           <Setting
             label={labels.frameRate}
+            hint={labels.frameRateHints[frameRateHint(settings.fps)]}
             value={settings.fps}
             options={state.rates.map((fps) => ({
               value: fps,
@@ -77,6 +87,9 @@ export function ExportDialog({
           />
           <Setting
             label={labels.quality}
+            hint={labels.bitrate(
+              megabits.format(exportVideoBitrate(settings) / 1_000_000)
+            )}
             value={settings.quality}
             options={EXPORT_QUALITIES.map((quality) => ({
               value: quality,
@@ -86,10 +99,11 @@ export function ExportDialog({
           />
           <Setting
             label={labels.codec}
+            hint={labels.codecs[settings.codec]}
             value={settings.codec}
             options={CODECS.map((item) => ({
               value: item,
-              label: labels.codecs[item],
+              label: CODEC_LABELS[item],
               disabled: !state.video?.[item],
             }))}
             select={(value) => state.prefer({ codec: value })}
@@ -108,11 +122,7 @@ export function ExportDialog({
         />
         <span>
           {labels.audioOnly}
-          {state.audioHint ? (
-            <span className='block text-muted-foreground'>
-              {state.audioHint}
-            </span>
-          ) : null}
+          <span className='block text-muted-foreground'>{state.audioHint}</span>
         </span>
       </label>
       {state.audio === 'opus' ? (
@@ -137,19 +147,23 @@ export function ExportDialog({
 
 function Setting<T extends string | number>({
   label,
+  hint,
   options,
   value,
   select,
 }: {
   label: string
+  hint: string
   options: readonly { value: T; label: string; disabled?: boolean }[]
   value: T
   select: (option: T) => void
 }) {
+  const hintId = useId()
   return (
-    <label className='grid gap-1.5 text-sm font-medium'>
+    <label className='grid content-start gap-1.5 text-sm font-medium'>
       {label}
       <select
+        aria-describedby={hintId}
         className='min-w-0 rounded-md border bg-background px-2 py-1.5 text-foreground'
         value={value}
         onChange={(event) => {
@@ -169,6 +183,9 @@ function Setting<T extends string | number>({
           </option>
         ))}
       </select>
+      <span id={hintId} className='text-xs font-normal text-muted-foreground'>
+        {hint}
+      </span>
     </label>
   )
 }
@@ -194,7 +211,7 @@ function useExportSettings() {
   const ready = Boolean(audio && (audioOnly || video?.[codec]))
   const unsupported = audio === null || (!audioOnly && video && !video[codec])
   const audioHint = canExportAudio
-    ? null
+    ? labels.audioOnlyHint
     : projectHasAudio(project)
       ? labels.audioOnlyNeedsNormalSpeed
       : labels.audioOnlyNoAudio

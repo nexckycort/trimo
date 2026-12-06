@@ -93,6 +93,19 @@ export const exportFrameRates = (project: Project, maxSourceFps: number) =>
     ]),
   ].sort((a, b) => a - b)
 
+export const resolutionHint = (shortSide: number) => {
+  if (shortSide <= 480) return 'smallest'
+  if (shortSide <= 720) return 'small'
+  if (shortSide <= 1080) return 'sharp'
+  return 'largest'
+}
+
+export const frameRateHint = (fps: number) => {
+  if (fps <= 25) return 'film'
+  if (fps <= 30) return 'standard'
+  return 'smooth'
+}
+
 export const defaultExportSettings = (project: Project): ExportSettings => ({
   resolution: defaultExportResolution(exportResolutions(project)),
   fps: project.canvas.fps,
