@@ -150,7 +150,10 @@ const measure = async (
 
 const browser = await chromium.launch({ headless: true })
 try {
-  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+  const page = await browser.newPage({
+    viewport: { width: 1366, height: 768 },
+    locale: 'en-US',
+  })
   page.on('pageerror', (error) => console.error(error.message))
   page.on('console', (message) => {
     if (message.type() === 'error') console.error(message.text())
@@ -160,8 +163,10 @@ try {
     await session.send('Emulation.setCPUThrottlingRate', { rate: throttle })
   }
   await page.addInitScript(instrument)
-  await page.goto(`${server.resolvedUrls!.local[0]}editor/demo`)
-  const canvas = page.locator('canvas')
+  await page.goto(server.resolvedUrls!.local[0])
+  await page.getByRole('button', { name: 'New project' }).first().click()
+  await page.waitForURL(/\/editor\//)
+  const canvas = page.locator('section[aria-label="Timeline"] canvas')
   await canvas.waitFor()
   await sleep(1500)
   const box = (await canvas.boundingBox())!

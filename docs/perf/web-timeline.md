@@ -12,7 +12,7 @@ The web timeline (`apps/web/src/editor/timeline/`) draws on an `OffscreenCanvas`
 
 ## Method
 
-`apps/web/bench/timeline.ts` makes a production build with the demo flag (`VITE_TIMELINE_DEMO=true`), serves it with `vite preview` (COOP/COEP) and drives the editor route in Playwright's headless Chromium 141.0.7390.37 at 1366 × 768. The project is `demoProject()`: 50 main clips with 8 transitions, 3 overlays, 2 audio clips with waveforms, 3 texts, 2 filter segments and 4 markers, about 4 min 45 s long.
+`apps/web/bench/timeline.ts` makes a production build with the demo flag (`VITE_TIMELINE_DEMO=true`), serves it with `vite preview` (COOP/COEP), creates an empty project from the home page so the editor route opens a real project, and drives the editor in Playwright's headless Chromium 141.0.7390.37 at 1366 × 768. The demo flag swaps that project's timeline for the demo one. The project is `demoProject()`: 50 main clips with 8 transitions, 3 overlays, 2 audio clips with waveforms, 3 texts, 2 filter segments and 4 markers, about 4 min 45 s long.
 
 Each scenario lasts 10 s, with one input event every 16 ms through CDP:
 
@@ -33,6 +33,8 @@ cd apps/web
 bun run bench:timeline            # one run
 bun run bench:timeline --cpu=4    # 4x CPU throttling on the main thread
 ```
+
+The timeline bench decodes no video, so Playwright's own Chromium is enough. The editor and engine benches decode H.264, which Playwright's Chromium can't: run them with a system Chrome through `TRIMO_CHROMIUM_PATH` ([web editor](web-editor.md#reproduce)).
 
 ## Results
 

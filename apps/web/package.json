@@ -15,7 +15,7 @@
     "test": "bun test",
     "test:coverage": "bun test --coverage-reporter=text --coverage-reporter=lcov",
     "typecheck": "tsrs --noEmit && tsrs --noEmit -p tsconfig.test.json",
-    "bench:timeline": "bun bench/timeline.ts",
+    "bench:timeline": "bun run --cwd ../../packages/web-audio build:stretch && bun bench/timeline.ts",
     "e2e:tools": "bun e2e/tools.ts",
     "bench:editor": "bun run --cwd ../../packages/web-audio build:stretch && bun bench/editor.ts"
   },
