@@ -51,6 +51,8 @@ class Editor {
   }
 
   fun import(scope: MacrobenchmarkScope, fixture: String) {
+    // The shell can't grant this URI, and without a grant the app can't see the benchmark package.
+    context.grantUriPermission(Bench.TARGET, FixtureProvider.uriOf(fixture), Intent.FLAG_GRANT_READ_URI_PERMISSION)
     val intent = Intent(Intent.ACTION_VIEW)
       .setDataAndType(FixtureProvider.uriOf(fixture), FixtureProvider.MIME_TYPE)
       .setPackage(Bench.TARGET)
