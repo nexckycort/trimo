@@ -5,15 +5,15 @@ The web engine draws texts the way the native engines do (`TextRendering.kt`, `T
 ## How it works
 
 - **Raster**: `layout.ts` is the pure layout (font fit to the widest word, greedy wrapping at 90 % of the frame width, alignment, padding and stroke or shadow bleed, per-word span styles, the typewriter reveal map). `raster.ts` paints it on a CPU-backed `OffscreenCanvas` 2D (`willReadFrequently`) in the render worker, and `pass.ts` uploads it to a WebGPU texture.
-- **Cache**: a texture is keyed by everything that changes its pixels (text, largest size, colors, font, alignment, stroke, shadow, spans, frame size). Moving, trimming, keyframing or animating a text reuses its texture. Textures that leave the screen stay until the cache passes 64 MiB, then the least recently used go first.
+- **Cache**: a texture is keyed by everything that changes its pixels (text, largest size, colors, font, alignment, stroke, shadow, spans, frame size). Moving, trimming, keyframing or animating a text reuses its texture. A texture no text in the timeline uses any more (after an edit or a preview resize) is freed right away; textures that leave the screen stay until the cache passes 64 MiB, then the least recently used go first.
 - **Per frame**: `placement.ts` evaluates keyframes and the in and out animations without allocating, and the quad's position, scale, rotation, opacity and typewriter reveal go to the GPU as uniforms (one `writeBuffer` per frame, a dynamic offset per text). The typewriter reveal is a clip in the fragment shader, so it never re-rasterizes. A static text costs one textured quad.
 - **Lookahead**: the next text starting within 1.5 s is rasterized one per frame before it shows, so captions appear without a raster spike. A seek rasterizes the texts it lands on synchronously.
-- **Redraws**: the worker redraws when a text appears, disappears or moves (keyframes, animation windows) even if the video frame is unchanged.
-- **Hook**: `renderer.draw(layer, overlay)` calls `overlay(pass, projectFrame)` in the same render pass after the main layer. `createTextLayers` exposes `update(timeUs, frame)` (which fills the reusable `TextQuad` list: texture plus placement) and `encode(pass, frame)`, so the composition pass can draw the quads itself.
+- **Redraws**: the worker redraws when a text appears, disappears or moves (keyframes, animation windows), and once more when its animation ends so the last state is shown, even if the video frame is unchanged.
+- **Composition**: the shared compositor (`compose/compositor.ts`) owns the text cache and draws the quads last, in the pass that writes the output after the main clips, transitions, overlays and the timeline filter lane, so texts sit above every overlay and are never graded, as in `TimelineScene.swift` and Android's composition effects. Keyframed placement comes from `writeTextPlacementAt` in `core`, the same span and easing maths as `writeTransformAt`. A lost GPU device disposes the compositor and its text textures with the other GPU caches, and the next device rasterizes them again.
 
 ## Fonts
 
-The worker loads the fonts mobile bundles (`apps/mobile/modules/trimo-engine/fonts`, OFL and Apache 2.0) with `FontFace` before the first frame; Vite emits them as same-origin assets, so COEP allows them. A missing or failed font falls back to the system font and the engine reports it once through `onMissingFonts`. If the system font itself fails, it falls back to `sans-serif`.
+The worker loads the fonts mobile bundles (`apps/mobile/modules/trimo-engine/fonts`, OFL and Apache 2.0) with `FontFace` when it starts. The preview doesn't wait for them: it draws without texts until they load, then redraws; an export waits for them before its first frame. Vite emits them as same-origin assets, so COEP allows them. A missing or failed font falls back to the system font and the engine reports it once through `onMissingFonts`. If the system font itself fails, it falls back to `sans-serif`.
 
 ## Platform differences
 
@@ -32,7 +32,7 @@ Curved text and per-word (karaoke) caption highlights are not in the project mod
 
 ## Goldens
 
-`bun run golden:text` renders seven frames in Chromium through Playwright (templates, wrapping and alignment, stroke, shadow, box and rotation, per-word spans, an animation frame, the font fallback and a letterboxed project) and compares them with `golden/snapshots/` (a pixel differs when a channel is more than 32 off; at most 0.2 % may differ). It needs a GPU: Chromium's SwiftShader WebGPU adapter loses the device on the renderer's first frame. `UPDATE_GOLDENS=1` rewrites the snapshots, and a failing frame is written to `golden/output/`.
+`bun run golden:text` renders eight frames in Chromium through Playwright (templates, wrapping and alignment, stroke, shadow, box and rotation, per-word spans, an animation frame, the font fallback, a letterboxed project, and texts over a multiply overlay in the middle of a dissolve with a warm filter lane) and compares them with `golden/snapshots/` (a pixel differs when a channel is more than 32 off; at most 0.2 % may differ). It needs a GPU: Chromium's SwiftShader WebGPU adapter loses the device on the renderer's first frame. `UPDATE_GOLDENS=1` rewrites the snapshots, and a failing frame is written to `golden/output/`.
 
 ## Benchmark
 
@@ -42,6 +42,8 @@ Curved text and per-word (karaoke) caption highlights are not in the project mod
 | --- | --- | --- | --- | --- | --- |
 | Video only | 63.7 Hz | 29.8 Hz (video rate) | 0.67 / 3.48 / 10.07 / 26.21 ms | 64.7 ms | 0 |
 | 20 texts + captions | 63.9 Hz | 63.3 Hz | 0.57 / 3.04 / 9.28 / 16.13 ms | 41.4 ms | 1.1 MiB |
+| Video only, unified compositor | 62.5 Hz | 29.9 Hz (video rate) | 0.64 / 0.95 / 1.27 / 2.04 ms | 46.4 ms | 0 |
+| 20 texts + captions, unified compositor | 74.2 Hz | 73.8 Hz | 0.37 / 0.80 / 1.03 / 1.83 ms | 27.6 ms | 1.1 MiB |
 | 20 texts + captions, earlier run | 69.8 Hz | 69.3 Hz | 0.44 / 1.98 / 4.88 / 8.23 ms | 28.3 ms | 1.1 MiB |
 
 With texts that move, the preview redraws at display rate. Render time is the worker's per-frame time, including the text update. Before switching the raster canvas to the CPU, the upload from a GPU-backed 2D canvas to WebGPU took 4–43 ms per text (it stalls on a cross-context sync) and the same project dropped to 55 Hz with 124 ms gaps; on the CPU canvas a text rasterizes and uploads in about 1–3 ms.
@@ -51,5 +53,5 @@ The machine is the [Phase 1](web-engine-phase1.md) desktop (Intel Core Ultra 7 2
 ```sh
 bun run bench:fixtures
 TRIMO_CHROMIUM_PATH=/opt/google/chrome/chrome bun run bench --headed --gl --only=texts
-bun run golden:text
+TRIMO_CHROMIUM_PATH=/opt/google/chrome/chrome TRIMO_GOLDEN_HEADED=1 bun run golden:text
 ```
