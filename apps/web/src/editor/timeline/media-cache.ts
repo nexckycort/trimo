@@ -1,4 +1,4 @@
-import type { Waveform } from './media'
+import type { Waveform } from '@trimo/web-engine'
 
 const STEPS_US = [
   100_000, 250_000, 500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000,
@@ -6,6 +6,7 @@ const STEPS_US = [
 ]
 const MAX_BITMAPS = 600
 const MAX_PENDING = 48
+const MAX_PENDING_PER_ASSET = 12
 
 export const thumbnailStepUs = (tileSourceUs: number) =>
   STEPS_US.find((stepUs) => stepUs >= tileSourceUs) ?? STEPS_US.at(-1)!
@@ -14,6 +15,7 @@ type AssetThumbnails = {
   times: number[]
   bitmaps: ImageBitmap[]
   pending: Set<number>
+  failed: Set<number>
 }
 
 export type MediaCache = ReturnType<typeof createMediaCache>
@@ -29,7 +31,12 @@ export const createMediaCache = () => {
   const assetThumbnails = (assetId: string) => {
     const known = thumbnails.get(assetId)
     if (known) return known
-    const created = { times: [], bitmaps: [], pending: new Set<number>() }
+    const created = {
+      times: [],
+      bitmaps: [],
+      pending: new Set<number>(),
+      failed: new Set<number>(),
+    }
     thumbnails.set(assetId, created)
     return created
   }
@@ -39,8 +46,9 @@ export const createMediaCache = () => {
     entry: AssetThumbnails,
     sourceUs: number
   ) => {
-    if (entry.pending.has(sourceUs)) return
+    if (entry.pending.has(sourceUs) || entry.failed.has(sourceUs)) return
     if (state.pending >= MAX_PENDING) return
+    if (entry.pending.size >= MAX_PENDING_PER_ASSET) return
     if (requests.length >= MAX_PENDING / 2) {
       state.starved = true
       return
@@ -77,9 +85,17 @@ export const createMediaCache = () => {
         ? before
         : after
     },
-    addThumbnail: (assetId: string, sourceUs: number, bitmap: ImageBitmap) => {
+    addThumbnail: (
+      assetId: string,
+      sourceUs: number,
+      bitmap: ImageBitmap | null
+    ) => {
       const entry = assetThumbnails(assetId)
       if (entry.pending.delete(sourceUs)) state.pending--
+      if (!bitmap) {
+        entry.failed.add(sourceUs)
+        return
+      }
       const at = lowerBound(entry.times, sourceUs)
       if (entry.times[at] === sourceUs) {
         bitmap.close()
@@ -101,8 +117,8 @@ export const createMediaCache = () => {
       waveformRequests.push(assetId)
       return null
     },
-    addWaveform: (assetId: string, waveform: Waveform) => {
-      waveforms.set(assetId, waveform)
+    addWaveform: (assetId: string, waveform: Waveform | null) => {
+      if (waveform) waveforms.set(assetId, waveform)
     },
     takeWaveformRequests: () =>
       waveformRequests.length === 0

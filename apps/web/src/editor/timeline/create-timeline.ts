@@ -34,12 +34,12 @@ export const createTimeline = (
   canvas.setAttribute('aria-label', options.label)
   host.append(canvas)
   const surface = canvas.transferControlToOffscreen()
+  const mediaPort = options.media.connect()
   const worker = new Worker(new URL('./timeline.worker.ts', import.meta.url), {
     type: 'module',
   })
   const sent = {
     project: null as Project | null,
-    disposed: false,
     pointerId: null as number | null,
   }
   const send = (command: TimelineCommand, transfer: Transferable[] = []) =>
@@ -55,11 +55,12 @@ export const createTimeline = (
       type: 'init',
       canvas: surface,
       playhead: options.playhead,
+      media: mediaPort,
       size: size(),
       palette: currentPalette(),
       labels: options.labels,
     },
-    [surface]
+    [surface, mediaPort]
   )
 
   const resizing = new ResizeObserver(() =>
@@ -124,34 +125,11 @@ export const createTimeline = (
   canvas.addEventListener('wheel', onWheel, { passive: false })
   canvas.addEventListener('keydown', onKeyDown)
 
-  const deliverThumbnail = (assetId: string, sourceUs: number) =>
-    options.media.thumbnail(assetId, sourceUs).then((bitmap) => {
-      if (sent.disposed) bitmap.close()
-      else send({ type: 'thumbnail', assetId, sourceUs, bitmap }, [bitmap])
-    })
-  const deliverWaveform = (assetId: string) =>
-    options.media.waveform(assetId).then((waveform) => {
-      if (!sent.disposed) send({ type: 'waveform', assetId, waveform })
-    })
-
   worker.addEventListener('message', (event: MessageEvent<TimelineEvent>) => {
     const message = event.data
     if (message.type === 'cursor') canvas.style.cursor = message.cursor
-    if (message.type === 'thumbnails')
-      message.requests.forEach((request) => {
-        void deliverThumbnail(request.assetId, request.sourceUs)
-      })
-    if (message.type === 'waveforms')
-      message.assetIds.forEach((assetId) => {
-        void deliverWaveform(assetId)
-      })
     if (message.type === 'commit') sent.project = null
-    if (
-      message.type === 'seek' ||
-      message.type === 'select' ||
-      message.type === 'commit'
-    )
-      options.onEvent(message)
+    if (message.type !== 'cursor') options.onEvent(message)
   })
 
   return {
@@ -163,7 +141,6 @@ export const createTimeline = (
     setSelection: (selection: TimelineSelection) =>
       send({ type: 'selection', selection }),
     dispose: () => {
-      sent.disposed = true
       resizing.disconnect()
       theming.disconnect()
       worker.terminate()

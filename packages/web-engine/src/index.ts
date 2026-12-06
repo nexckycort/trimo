@@ -30,6 +30,16 @@ export {
   type ExportFormat,
   type ExportSources,
 } from './export/index.ts'
+export { createMediaWorker, type MediaWorker } from './media/index.ts'
+export {
+  THUMBNAIL_WIDTH,
+  type MediaReply,
+  type MediaRequest,
+  type MediaSource,
+  type MediaSources,
+  type ThumbnailRequest,
+  type Waveform,
+} from './media/protocol.ts'
 
 const AUDIO_RATE = 48_000
 const DISPOSE_TIMEOUT_MS = 1_000
