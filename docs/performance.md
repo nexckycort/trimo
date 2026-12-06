@@ -21,6 +21,22 @@ Measure on a release build, never on a debug build or a simulator.
 | Open a project | Under 500 ms to an interactive timeline |
 | Memory while editing a 10-clip 1080p project | Under 400 MB |
 
+## Where they stand
+
+Measured on 2026-12-05 with the suite below. The Galaxy A06 is the reference; the Xiaomi 11T Pro is a high-end phone and only shows what fails even with a fast chip.
+
+| Budget | Galaxy A06 ([baseline](perf/2026-12-05-baseline.md)) | Xiaomi 11T Pro, high-end ([run](benchmarks/android-2026-12-05.md)) |
+| --- | --- | --- |
+| Timeline scroll, fling, pinch: 0 dropped frames | **Fail**: 44 fps of 60 in a drag | **Fail**: 48 fps of 60 in a drag; long gaps whose cause is not established |
+| Scrubbing: within 100 ms | **Fail**: 337 ms (734 ms layered) | **Fail**: 310 ms (455 ms layered) |
+| Play after tap: within 150 ms | Pass: 13 ms | Pass: 15 ms |
+| Split, delete, undo: the next frame | **Fail**: 38 ms to the timeline's commit | **Fail**: 45 ms |
+| Cold start: under 1.5 s | **Fail** without the baseline profile (3.0 s), pass with it (1.3 s) | Pass: 614 ms |
+| Open a project: under 500 ms | **Fail** on the first open (1015 ms), pass warm (98 ms) | Pass: 167 ms, 70 ms warm |
+| Memory: under 400 MB | Pass: 342 MB (375 MB layered) | Pass: 304 MB (319 MB layered) |
+
+The A06 numbers predate the timeline picture cache, the zoom ruler and the decoder fix, and have not been taken again on current `main`.
+
 ## Rules that keep them
 
 - Gestures, the playhead and timeline drawing run on the UI thread; they never wait on JS or React (see AGENTS.md).
