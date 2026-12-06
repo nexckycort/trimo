@@ -27,7 +27,8 @@ fn rotate(uv: vec2f, rotation: f32) -> vec2f {
 }
 
 fn sampleSource(uv: vec2f, rotation: f32) -> vec4f {
-  return textureSampleBaseClampToEdge(source, linearSampler, rotate(uv, rotation));
+  let color = textureSampleBaseClampToEdge(source, linearSampler, rotate(uv, rotation));
+  return vec4f(color.rgb * color.a, color.a);
 }
 `
     : `
@@ -61,8 +62,8 @@ ${source(kind)}
   let coverage = clamp(min(inside.x, inside.y) + 0.5, 0, 1) * framing.edge.z;
   let blur = textureSampleLevel(blurred, linearSampler, input.uv * framing.fill.xy + framing.fill.zw, 0).rgb;
   let background = mix(framing.background.rgb, blur, framing.background.a);
-  let foreground = sampleSource(clamp(at, framing.crop.xy, framing.crop.zw), framing.edge.w).rgb;
-  return vec4f(mix(background, foreground, coverage), 1);
+  let foreground = sampleSource(clamp(at, framing.crop.xy, framing.crop.zw), framing.edge.w);
+  return vec4f(background * (1 - foreground.a * coverage) + foreground.rgb * coverage, 1);
 }
 `
 
