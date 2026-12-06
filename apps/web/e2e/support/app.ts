@@ -122,11 +122,11 @@ const gpu = { missing: null as Promise<string | null> | null }
 
 const missingGpu = async () => {
   const software = process.env.TRIMO_E2E_SOFTWARE_GPU === '1'
-  app.gpuBrowser ??= await launch([
-    '--enable-features=Vulkan',
-    '--use-angle=vulkan',
-    ...(software ? ['--enable-unsafe-webgpu'] : []),
-  ])
+  app.gpuBrowser ??= await launch(
+    software
+      ? ['--enable-unsafe-webgpu']
+      : ['--enable-features=Vulkan', '--use-angle=vulkan']
+  )
   const probe = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
