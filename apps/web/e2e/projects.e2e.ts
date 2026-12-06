@@ -36,9 +36,9 @@ const lengthUs = (clips: readonly { inUs: number; outUs: number }[]) =>
 const saved = (page: Page) =>
   page.evaluate(async () => {
     const present = window.trimo.editorStore.state.history.present
-    const loaded = await window.trimo.loadProject(present.id)
+    const loaded = await window.trimo.loadProject(present.id).catch(() => null)
     return (
-      loaded._tag === 'Ok' &&
+      loaded?._tag === 'Ok' &&
       JSON.stringify(loaded.project.clips) === JSON.stringify(present.clips)
     )
   })
