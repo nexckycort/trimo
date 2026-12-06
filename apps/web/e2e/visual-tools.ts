@@ -160,13 +160,13 @@ try {
     'Transform flips and scales the clip'
   )
 
-  await page.keyboard.press('k')
+  await page.keyboard.press('p')
   await movePlayhead(page, 1_500_000)
-  await page.keyboard.press('k')
+  await page.keyboard.press('p')
   await expectProject(
     page,
     (p) => p.clips[0]?.keyframes.length === 2,
-    'K adds keyframes at the playhead'
+    'P adds keyframes at the playhead'
   )
   await inspector.getByRole('slider', { name: 'Position X' }).press('Home')
   await expectProject(
@@ -177,7 +177,7 @@ try {
     'Transform edits the keyframe under the playhead'
   )
   await movePlayhead(page, 200_000)
-  await page.keyboard.press('Shift+K')
+  await page.keyboard.press('Shift+P')
   await inspector.getByRole('radio', { name: 'Smooth' }).click()
   await expectProject(
     page,

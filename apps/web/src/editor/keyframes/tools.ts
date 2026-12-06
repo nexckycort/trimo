@@ -12,7 +12,7 @@ const keyframeTool = (scope: ToolScope, order: number): ActionTool => ({
   icon: DiamondIcon,
   scope,
   order,
-  shortcut: ['k'],
+  shortcut: ['p'],
   onPress: (context) => {
     const subject = keyframeSubjectOf(context)
     if (!subject) return
@@ -33,7 +33,7 @@ const curveTool = (scope: ToolScope, order: number): PanelTool => ({
   icon: ConversionPathIcon,
   scope,
   order,
-  shortcut: ['shift+k'],
+  shortcut: ['shift+p'],
   isEnabled: hasKeyframes,
   panel: CurvePanel,
 })
