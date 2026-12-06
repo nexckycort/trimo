@@ -9,6 +9,8 @@ export const SNAP_PX = 8
 export const PLAYHEAD_HIT_PX = 5
 export const DRAG_THRESHOLD_PX = 3
 export const ROW_GAP = 4
+export const KEYFRAME_INSET = 8
+export const KEYFRAME_HIT_PX = 14
 
 export const LANES: LaneMetrics = {
   overlayTop: TRACK_TOP + TRACK_HEIGHT + 8,

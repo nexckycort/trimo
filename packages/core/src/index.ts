@@ -404,6 +404,7 @@ export {
   styleTextRange,
   SYSTEM_FONT,
   TEXT_DEFAULT_US,
+  TEXT_SAFE_AREA,
   type TextAnimationPhase,
   type TextStyle,
   textRotationOf,

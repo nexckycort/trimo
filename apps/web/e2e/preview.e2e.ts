@@ -7,6 +7,7 @@ import {
   media,
   movePlayhead,
   openEditor,
+  until,
 } from './support/app'
 
 flow('the crop box crops on the preview in one undo step', async (page) => {
@@ -55,4 +56,43 @@ flow('the crop box crops on the preview in one undo step', async (page) => {
   await page.keyboard.press('Escape')
   await cropBox.waitFor({ state: 'detached' })
   console.log('ok: closing Crop removes the crop box')
+})
+
+flow('dragging text past the margins shows the safe area', async (page) => {
+  await openEditor(page)
+  await choose(
+    page,
+    () => page.getByRole('button', { name: 'Add media' }).click(),
+    `${media}/trimo-e2e-a.mp4`
+  )
+  await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
+  const tools = page.getByRole('region', { name: 'Tools' })
+  await tools.getByRole('button', { name: 'Text', exact: true }).click()
+  await tools.getByRole('button', { name: 'Add text' }).click()
+  await expectProject(page, (p) => p.texts.length === 1, 'Add text')
+  await page
+    .getByRole('complementary', { name: 'Inspector' })
+    .getByRole('textbox', { name: 'Text' })
+    .press('Escape')
+  const safeArea = page.getByTestId('text-safe-area')
+  const shown = () =>
+    safeArea.evaluate((element: HTMLElement) => element.style.opacity === '1')
+  const start = (await page.getByTestId('transform-box').boundingBox())!
+  const area = (await safeArea.boundingBox())!
+  const center = { x: area.x + area.width / 2, y: area.y + area.height / 2 }
+
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(center.x, center.y, { steps: 8 })
+  await page.mouse.up()
+  await until(async () => !(await shown()), Boolean, 'centered text is inside')
+
+  await page.mouse.move(center.x, center.y)
+  await page.mouse.down()
+  await page.mouse.move(center.x + 10, center.y, { steps: 4 })
+  expect(await shown()).toBe(false)
+  await page.mouse.move(area.x + 2, center.y, { steps: 8 })
+  await until(shown, Boolean, 'the safe area shows once the text crosses it')
+  await page.mouse.up()
+  await until(async () => !(await shown()), Boolean, 'releasing hides it')
 })

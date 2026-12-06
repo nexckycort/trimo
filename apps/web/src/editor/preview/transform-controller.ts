@@ -24,6 +24,7 @@ import {
   grabsCorner,
   moved,
   NO_GUIDES,
+  outsideSafeArea,
   type Placement,
   placedBox,
   type Point,
@@ -36,6 +37,7 @@ type Elements = {
   box: HTMLElement
   guideX: HTMLElement
   guideY: HTMLElement
+  safeArea: HTMLElement
 }
 
 type Drag = {
@@ -125,8 +127,15 @@ export const mountTransformBox = (elements: Elements) => {
       ? null
       : placementTargetAt(project, selection, timeUs, frame)
     elements.box.hidden = target === null
-    if (!target) return
-    const box = placedBox(target.placement, target.base, frame)
+    const box = target && placedBox(target.placement, target.base, frame)
+    elements.safeArea.style.opacity =
+      box &&
+      view.drag?.started &&
+      selection?.scope === 'text' &&
+      outsideSafeArea(box, frame)
+        ? '1'
+        : '0'
+    if (!target || !box) return
     const inside = timeUs >= target.startUs && timeUs < target.endUs
     Object.assign(elements.box.style, {
       width: `${box.size.width}px`,
@@ -144,6 +153,7 @@ export const mountTransformBox = (elements: Elements) => {
   const end = () => {
     view.drag = null
     showGuides(NO_GUIDES)
+    elements.safeArea.style.opacity = '0'
   }
 
   const selectedBox = () => {
