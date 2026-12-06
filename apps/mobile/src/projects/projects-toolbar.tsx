@@ -1,3 +1,4 @@
+import { PROJECT_SORTS, type ProjectSort } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
@@ -10,7 +11,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
-import { PROJECT_SORTS, type ProjectSort } from './project-list'
 
 export function ProjectsToolbar({
   query,

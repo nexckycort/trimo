@@ -246,3 +246,81 @@ flow('About Trimo shows the version and the project links', async (page) => {
     'ok: the About dialog links to privacy, site, code, license and contact'
   )
 })
+
+flow('the projects list searches and sorts like the app', async (page) => {
+  const createNamed = async (name: string, files: string[]) => {
+    await page.getByRole('button', { name: 'New project' }).first().click()
+    await page.waitForURL(/\/editor\//)
+    const id = new URL(page.url()).pathname.split('/').at(-1)
+    await expectProject(page, (p) => p.id === id, `opened ${name}`)
+    if (files.length > 0)
+      await choose(
+        page,
+        () => page.getByRole('button', { name: 'Add media' }).click(),
+        files
+      )
+    await expectProject(
+      page,
+      (p) => p.clips.length === files.length,
+      `imported into ${name}`
+    )
+    await page.evaluate(
+      (next) => window.trimo.edit((current) => ({ ...current, name: next })),
+      name
+    )
+    await expectProject(
+      page,
+      (p) => p.name === name && p.clips.length === files.length,
+      `created ${name}`
+    )
+    await leaveEditor(page)
+  }
+  const shown = () =>
+    page
+      .getByRole('list', { name: 'Projects' })
+      .getByRole('link', { name: /^Open / })
+      .evaluateAll((links) =>
+        links.map((link) =>
+          link.getAttribute('aria-label')?.replace(/^Open /, '')
+        )
+      )
+
+  await openApp(page)
+  await createNamed('Día de campo', [
+    `${media}/trimo-e2e-a.mp4`,
+    `${media}/trimo-e2e-b.mp4`,
+  ])
+  await createNamed('Beach trip', [`${media}/trimo-e2e-a.mp4`])
+  await createNamed('zoo', [])
+  await until(shown, (names) => names.length === 3, 'three projects listed')
+  expect(await shown()).toEqual(['zoo', 'Beach trip', 'Día de campo'])
+
+  const search = page.getByRole('searchbox', { name: 'Search videos' })
+  await search.fill('DIA')
+  await until(
+    shown,
+    (names) => JSON.stringify(names) === '["Día de campo"]',
+    'search ignores case and accents'
+  )
+  await search.fill('nothing')
+  await page.getByText('No videos match “nothing”').waitFor()
+  await search.press('Escape')
+  await until(shown, (names) => names.length === 3, 'Escape clears the search')
+
+  const sortBy = async (label: string) => {
+    await page.getByRole('button', { name: /^Sort videos/ }).click()
+    await page.getByRole('menuitemradio', { name: label }).click()
+  }
+  await sortBy('Name')
+  await until(
+    shown,
+    (names) => JSON.stringify(names) === '["Beach trip","Día de campo","zoo"]',
+    'sorting by name'
+  )
+  await sortBy('Duration')
+  await until(
+    shown,
+    (names) => JSON.stringify(names) === '["Día de campo","Beach trip","zoo"]',
+    'sorting by the longest first'
+  )
+})

@@ -1,7 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect } from 'react'
+import { type ProjectSort, visibleProjects } from '@trimo/core'
+import { useEffect, useState } from 'react'
 import MovieIcon from '~icons/material-symbols/movie-outline'
+import SearchOffIcon from '~icons/material-symbols/search-off'
 import { buttonVariants } from '@/components/ui/button-variants'
 import {
   Empty,
@@ -11,7 +13,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
-import { strings } from '@/i18n/strings'
+import { language, strings } from '@/i18n/strings'
 import { FileDropZone } from '@/media/file-drop-zone'
 import { refreshThumbnails } from '@/media/thumbnails'
 import {
@@ -26,10 +28,19 @@ import { NewProjectButton, useCreateProject } from './new-project-button'
 import { ProjectDialogsProvider } from './project-dialogs'
 import { ProjectGrid } from './project-grid'
 import { projectsStore } from './projects-store'
+import { ProjectsToolbar } from './projects-toolbar'
+
+const collator = new Intl.Collator(language, {
+  sensitivity: 'base',
+  numeric: true,
+})
 
 export function ProjectsPage() {
   const projects = useSelector(projectsStore, (state) => state.projects)
   const create = useCreateProject()
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<ProjectSort>('recent')
+  const visible = visibleProjects(projects, query, sort, collator)
   useEffect(() => refreshThumbnails(projects), [projects])
   return (
     <div className='flex h-dvh flex-col'>
@@ -71,9 +82,30 @@ export function ProjectsPage() {
             </EmptyContent>
           </Empty>
         ) : (
-          <ProjectDialogsProvider>
-            <ProjectGrid projects={projects} />
-          </ProjectDialogsProvider>
+          <>
+            <ProjectsToolbar
+              query={query}
+              onQueryChange={setQuery}
+              sort={sort}
+              onSortChange={setSort}
+            />
+            {visible.length === 0 ? (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant='icon'>
+                    <SearchOffIcon />
+                  </EmptyMedia>
+                  <EmptyTitle>
+                    {strings.projects.noResults(query.trim())}
+                  </EmptyTitle>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <ProjectDialogsProvider>
+                <ProjectGrid projects={visible} />
+              </ProjectDialogsProvider>
+            )}
+          </>
         )}
       </FileDropZone>
     </div>

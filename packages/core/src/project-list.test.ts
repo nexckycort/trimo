@@ -1,20 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import { type ProjectRow, visibleProjects } from './project-list'
+import { visibleProjects } from './project-list.ts'
+
+type Row = { id: string; name: string; updatedAt: number; durationUs: number }
 
 const row = (
   id: string,
   name: string,
   updatedAt: number,
   durationUs: number
-): ProjectRow => ({
-  id,
-  name,
-  clipCount: 1,
-  durationUs,
-  updatedAt,
-  coverUri: undefined,
-  coverTimeUs: 0,
-})
+): Row => ({ id, name, durationUs, updatedAt })
 
 const rows = [
   row('a', 'Día de diseño', 2, 25_000_000),
@@ -25,7 +19,7 @@ const rows = [
 
 const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true })
 
-const ids = (list: ProjectRow[]) => list.map((project) => project.id)
+const ids = (list: readonly Row[]) => list.map((project) => project.id)
 
 describe('visibleProjects', () => {
   test('sorts by most recent first', () => {
