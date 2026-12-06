@@ -95,17 +95,6 @@ export const es: Strings = {
     verticalOnly:
       'Las redes muestran video vertical. Cambia el lienzo a 9:16 para verlo.',
   },
-  voiceOver: {
-    title: 'Grabar voz',
-    record: 'Grabar',
-    stop: 'Detener',
-    muteVideo: 'Silenciar video',
-    recording: 'Grabando',
-    level: 'Nivel del micrófono',
-    denied: 'Trimo necesita acceso al micrófono para grabar una voz en off.',
-    openSettings: 'Abrir ajustes',
-    failed: 'No se pudo guardar la grabación.',
-  },
   cutout: {
     title: 'Recorte',
     removeBackground: 'Quitar fondo',

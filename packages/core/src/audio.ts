@@ -12,6 +12,10 @@ export const addAudioClip = (
   atUs: number
 ): Project => {
   if (asset.kind !== 'audio' || asset.durationUs < MIN_CLIP_US) return project
+  const inUs = Math.min(
+    Math.max(0, Math.round(-atUs)),
+    asset.durationUs - MIN_CLIP_US
+  )
   return {
     ...project,
     assets: { ...project.assets, [asset.id]: asset },
@@ -21,7 +25,7 @@ export const addAudioClip = (
         id: clipId,
         assetId: asset.id,
         startUs: Math.max(0, Math.round(atUs)),
-        inUs: 0,
+        inUs,
         outUs: asset.durationUs,
         volume: 1,
         fadeInUs: 0,

@@ -72,7 +72,8 @@ export async function createAudioEngine(options: AudioEngineOptions = {}) {
         options.onDecodeError?.(event.data)
     }
   )
-  audio.connect(context.destination)
+  const output = context.createGain()
+  audio.connect(output).connect(context.destination)
   const publishLatency = () => {
     const averageBufferedSeconds = context.baseLatency / 2
     const audibleDelay = (context.outputLatency || 0) + averageBufferedSeconds
@@ -147,6 +148,9 @@ export async function createAudioEngine(options: AudioEngineOptions = {}) {
       publishLatency()
       return context.resume()
     },
+    setMuted(muted: boolean) {
+      output.gain.setTargetAtTime(muted ? 0 : 1, context.currentTime, 0.005)
+    },
     pause() {
       Atomics.store(state, PLAYING, 0)
     },
@@ -165,6 +169,7 @@ export async function createAudioEngine(options: AudioEngineOptions = {}) {
       context.removeEventListener('statechange', publishLatency)
       worker.terminate()
       audio.disconnect()
+      output.disconnect()
       audio.port.close()
       return context.close()
     },

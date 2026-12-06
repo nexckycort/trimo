@@ -54,6 +54,17 @@ export const enEditing = {
     fadeOut: 'Fade out',
     extract: 'Extract',
   },
+  voiceOver: {
+    title: 'Record voice',
+    record: 'Record',
+    stop: 'Stop',
+    muteVideo: 'Mute video',
+    recording: 'Recording',
+    level: 'Microphone level',
+    denied: 'Trimo needs microphone access to record a voice-over.',
+    openSettings: 'Open settings',
+    failed: 'The recording could not be saved.',
+  },
   beats: {
     title: 'Beats',
     mark: 'Mark',

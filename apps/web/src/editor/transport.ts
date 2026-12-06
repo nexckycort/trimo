@@ -1,12 +1,30 @@
 import { createPlayheadCell, readPlayheadUs } from './timeline/playhead'
 
-export const transport = {
-  playhead: createPlayheadCell(),
-  pause: () => {},
+type Playback = {
+  play: () => void
+  setMuted: (muted: boolean) => void
+  isPlaying: () => boolean
+  readClockUs: () => number
 }
 
-export const connectTransport = (pause: () => void) => {
+export const transport: Playback & {
+  playhead: ReturnType<typeof createPlayheadCell>
+  pause: () => void
+} = {
+  playhead: createPlayheadCell(),
+  pause: () => {},
+  play: () => {},
+  setMuted: () => {},
+  isPlaying: () => false,
+  readClockUs: () => playheadUs(),
+}
+
+export const connectTransport = (pause: () => void, playback: Playback) => {
   transport.pause = pause
+  transport.play = playback.play
+  transport.setMuted = playback.setMuted
+  transport.isPlaying = playback.isPlaying
+  transport.readClockUs = playback.readClockUs
 }
 
 export const playheadUs = () => {
