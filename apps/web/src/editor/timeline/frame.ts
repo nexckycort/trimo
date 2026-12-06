@@ -1,7 +1,7 @@
 import type { Palette } from '@trimo/theme'
 import type { Gesture } from './gesture'
 import type { MediaCache } from './media-cache'
-import type { LaneKind, Scene } from './scene'
+import type { Scene, SelectionLane } from './scene'
 import type { View } from './view'
 
 export type Frame = {
@@ -14,7 +14,7 @@ export type Frame = {
   scrollY: number
   playheadUs: number
   hoverX: number
-  selectedLane: LaneKind | null
+  selectedLane: SelectionLane | null
   selectedIndex: number
   gesture: Gesture
   media: MediaCache

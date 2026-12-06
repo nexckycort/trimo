@@ -24,8 +24,8 @@ import type {
 import {
   buildScene,
   type FilterLabels,
-  type LaneKind,
   type Scene,
+  type SelectionLane,
   type TimelineSelection,
 } from './scene'
 import { snapTargets, snapTimeUs } from './snap'
@@ -69,7 +69,7 @@ const state = {
   fitted: false,
   scrollY: 0,
   selection: null as TimelineSelection,
-  selectedLane: null as LaneKind | null,
+  selectedLane: null as SelectionLane | null,
   selectedIndex: -1,
   playheadUs: 0,
   gesture: NO_GESTURE,
@@ -103,7 +103,7 @@ const resolveSelection = () => {
   state.selectedIndex =
     !selection || !scene
       ? -1
-      : selection.lane === 'clip'
+      : selection.lane === 'clip' || selection.lane === 'transition'
         ? scene.clips.findIndex((clip) => clip.id === selection.id)
         : (scene.items.find(
             (item) => item.lane === selection.lane && item.id === selection.id
@@ -157,16 +157,21 @@ const setCursor = (cursor: Cursor) => {
   send({ type: 'cursor', cursor })
 }
 
-const hoverCursor = (): Cursor => {
-  const scene = state.scene
-  if (!scene || state.pointerX < 0) return 'default'
-  const hit = hitTest(
+const hitAt = (scene: Scene, x: number, y: number) =>
+  hitTest(
     scene,
     state.view,
     state.scrollY,
-    state.pointerX,
-    state.pointerY
+    x,
+    y,
+    state.selectedLane === 'clip' ? state.selectedIndex : -1
   )
+
+const hoverCursor = (): Cursor => {
+  const scene = state.scene
+  if (!scene || state.pointerX < 0) return 'default'
+  const hit = hitAt(scene, state.pointerX, state.pointerY)
+  if (hit.kind === 'cut') return 'pointer'
   if (hit.kind !== 'item') return 'default'
   return hit.zone === 'body' ? 'grab' : 'ew-resize'
 }
@@ -199,8 +204,14 @@ const followPointer = () => {
 const press = (x: number, y: number) => {
   const scene = state.scene
   if (!scene) return
-  const hit = hitTest(scene, state.view, state.scrollY, x, y)
+  const hit = hitAt(scene, x, y)
   if (hit.kind === 'item') select({ lane: hit.lane, id: hit.id })
+  if (hit.kind === 'cut')
+    select(
+      state.selectedLane === 'transition' && state.selectedIndex === hit.index
+        ? null
+        : { lane: 'transition', id: hit.id }
+    )
   if (hit.kind === 'empty') select(null)
   state.pressed = true
   send({ type: 'gesture', active: true })

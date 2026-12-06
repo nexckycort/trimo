@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { setTransition } from '@trimo/core'
 import { sceneOf, threeClips, VIEW } from './fixtures.test-support'
 import { hitTest, zoneAt } from './hit-test'
-import { RULER_HEIGHT, TRACK_TOP } from './metrics'
+import { RULER_HEIGHT, TRACK_HEIGHT, TRACK_TOP } from './metrics'
 
 const scene = sceneOf()
 const trackY = TRACK_TOP + 10
@@ -65,6 +65,38 @@ describe('hitTest', () => {
     })
     expect(hitTest(scene, VIEW, 40, 350, text.top - 36)).toMatchObject({
       id: 'title',
+    })
+  })
+})
+
+describe('cut buttons', () => {
+  const middle = TRACK_TOP + TRACK_HEIGHT / 2
+
+  test('the middle of a cut picks the transition of the outgoing clip', () => {
+    expect(hitTest(scene, VIEW, 0, 200, middle)).toEqual({
+      kind: 'cut',
+      id: 'a',
+      index: 0,
+    })
+    expect(hitTest(scene, VIEW, 0, 612, middle)).toEqual({
+      kind: 'cut',
+      id: 'b',
+      index: 1,
+    })
+  })
+
+  test('above and below the button the edges still trim', () => {
+    expect(hitTest(scene, VIEW, 0, 202, trackY)).toMatchObject({
+      id: 'b',
+      zone: 'start',
+    })
+  })
+
+  test('a cut next to the selected clip leaves its handles free', () => {
+    expect(hitTest(scene, VIEW, 0, 202, middle, 1)).toMatchObject({
+      kind: 'item',
+      id: 'b',
+      zone: 'start',
     })
   })
 })

@@ -39,7 +39,13 @@ export type TimelineCommand =
   | { type: 'follow'; clock: PlayheadCell | null }
   | { type: 'seek'; timeUs: number }
 
-export type Cursor = 'default' | 'ew-resize' | 'grab' | 'grabbing' | 'text'
+export type Cursor =
+  | 'default'
+  | 'ew-resize'
+  | 'grab'
+  | 'grabbing'
+  | 'pointer'
+  | 'text'
 
 export type TimelineEvent =
   | { type: 'seek'; timeUs: number }
