@@ -45,6 +45,7 @@ import {
 } from './view'
 
 const KEY_ZOOM = 1.25
+const VIEW_REPORT_MS = 300
 
 const media = createMediaCache()
 const stats = createFrameStats()
@@ -55,6 +56,9 @@ const state = {
   playhead: null as PlayheadCell | null,
   follow: null as PlayheadCell | null,
   port: null as MessagePort | null,
+  viewSeen: { startUs: 0, pxPerSecond: 0 },
+  viewChangedMs: 0,
+  viewReported: true,
   width: 0,
   height: 0,
   dpr: 1,
@@ -199,6 +203,7 @@ const press = (x: number, y: number) => {
   if (hit.kind === 'item') select({ lane: hit.lane, id: hit.id })
   if (hit.kind === 'empty') select(null)
   state.pressed = true
+  send({ type: 'gesture', active: true })
   state.gesture = beginGesture(hit, scene, state.playheadUs, {
     us: xToUs(x, state.view),
     x,
@@ -214,6 +219,7 @@ const release = (phase: PointerPhase) => {
   const op = phase === 'up' ? endGesture(state.gesture) : null
   state.gesture = NO_GESTURE
   state.pressed = false
+  send({ type: 'gesture', active: false })
   if (op) commit(op)
   setCursor(hoverCursor())
   state.dirty = true
@@ -369,6 +375,19 @@ const placePlayhead = (timeUs: number) => {
     state.view.startUs = followPlayhead(state.view, nextUs, scene.contentUs)
 }
 
+const reportView = (nowMs: number) => {
+  const view = state.view
+  const seen = state.viewSeen
+  if (view.startUs !== seen.startUs || view.pxPerSecond !== seen.pxPerSecond) {
+    state.viewSeen = { startUs: view.startUs, pxPerSecond: view.pxPerSecond }
+    state.viewChangedMs = nowMs
+    state.viewReported = false
+  }
+  if (state.viewReported || nowMs - state.viewChangedMs < VIEW_REPORT_MS) return
+  state.viewReported = true
+  send({ type: 'view', view: state.viewSeen })
+}
+
 const tick = (nowMs: number) => {
   requestAnimationFrame(tick)
   stats.frame(nowMs)
@@ -376,6 +395,7 @@ const tick = (nowMs: number) => {
   state.lastFrameMs = nowMs
   const scene = state.scene
   if (!scene) return
+  reportView(nowMs)
   if (state.follow && state.playhead) {
     const clockUs = readPlayheadUs(state.follow, state.playheadUs)
     if (clockUs !== state.playheadUs) writePlayheadUs(state.playhead, clockUs)
@@ -419,6 +439,10 @@ addEventListener('message', (event: MessageEvent<TimelineCommand>) => {
     state.labels = command.labels
     state.palette = command.palette
     listenForMedia(command.media)
+    if (command.view) {
+      state.view = { ...command.view, width: 0 }
+      state.fitted = true
+    }
     resize(command.size)
     requestAnimationFrame(tick)
   }

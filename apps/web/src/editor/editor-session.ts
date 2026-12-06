@@ -1,4 +1,4 @@
-import { mediaAssets, type Project } from '@trimo/core'
+import { mediaAssets, projectDurationUs, type Project } from '@trimo/core'
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
 import { ensureMedia } from '@/media/media-store'
@@ -7,13 +7,23 @@ import {
   loadProject,
   markOpened,
   readHistory,
+  readSession,
   saveProject,
   writeHistory,
+  writeSession,
 } from '@/projects/project-storage'
 import { flushIndex } from '@/projects/projects-store'
 import { createSaveQueue } from '@/storage/save-queue'
 import { editorStore, openInEditor } from './editor-store'
+import { onSettle, restorePlayhead } from './playback'
 import { decodeHistory, encodeHistory } from './session/undo-history'
+import {
+  decodeViewSession,
+  encodeViewSession,
+  NO_VIEW_SESSION,
+  type ViewSession,
+} from './session/view-session'
+import type { ViewState } from './timeline/protocol'
 
 export type OpenResult =
   | 'Ok'
@@ -26,7 +36,10 @@ export const openProject = async (id: string): Promise<OpenResult> => {
   await closeProject()
   const release = await holdProject(id)
   if (!release) return 'OpenElsewhere'
-  const loaded = await loadProject(id)
+  const [loaded, savedSession] = await Promise.all([
+    loadProject(id),
+    readSession(id).catch(() => null),
+  ])
   if (loaded._tag !== 'Ok') {
     release()
     return loaded._tag
@@ -37,18 +50,39 @@ export const openProject = async (id: string): Promise<OpenResult> => {
     decodeHistory(await readHistory(id), loaded.project)
   )
   written.history = editorStore.state.history
+  session.id = id
+  session.current = decodeViewSession(savedSession)
+  restorePlayhead(
+    Math.min(
+      session.current.playheadUs,
+      projectDurationUs(editorStore.state.history.present)
+    )
+  )
   void markOpened(id, Date.now())
   return 'Ok'
 }
 
 export const closeProject = async () => {
   await flushEditor()
+  session.id = ''
   held.release?.()
   held.release = null
 }
 
+export const initialView = () => session.current.view
+
+export const rememberView = (view: ViewState) =>
+  remember({ ...session.current, view })
+
+export const holdSaves = (active: boolean) => projectSaves.hold(active)
+
+const remember = (next: ViewSession) => {
+  session.current = next
+  if (session.id) sessionSaves.schedule({ id: session.id, session: next })
+}
+
 const flushEditor = async () => {
-  await projectSaves.flush()
+  await Promise.all([projectSaves.flush(), sessionSaves.flush()])
   const state = editorStore.state
   if (state.history === written.history || !state.history.present.id) return
   written.history = state.history
@@ -68,6 +102,16 @@ const projectSaves = createSaveQueue(
   { delayMs: 400, maxWaitMs: 2000 }
 )
 
+const sessionSaves = createSaveQueue(
+  (saved: { id: string; session: ViewSession }) =>
+    writeSession(saved.id, encodeViewSession(saved.session)).catch(
+      () => undefined
+    ),
+  { delayMs: 300, maxWaitMs: 1000 }
+)
+
+const session = { id: '', current: NO_VIEW_SESSION }
+
 const held: { release: (() => void) | null } = { release: null }
 const written = { history: editorStore.state.history }
 const seen = { history: editorStore.state.history }
@@ -83,6 +127,11 @@ editorStore.subscribe((state) => {
     state.history.past.length === 0 && state.history.future.length === 0
   if (opened || !project.id) return
   projectSaves.schedule(project)
+})
+
+onSettle((playheadUs) => {
+  if (playheadUs !== session.current.playheadUs)
+    remember({ ...session.current, playheadUs })
 })
 
 document.addEventListener('visibilitychange', () => {

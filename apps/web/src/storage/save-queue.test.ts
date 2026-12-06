@@ -120,3 +120,25 @@ test('a failed write does not stop later ones', async () => {
   await queue.flush()
   expect(written).toEqual([2])
 })
+
+test('a save that falls due mid-gesture waits for the gesture to end', async () => {
+  const { queue, written, advance } = harness()
+  queue.schedule(1)
+  queue.hold(true)
+  await advance(1000)
+  expect(written).toEqual([])
+  queue.schedule(2)
+  await advance(1000)
+  expect(written).toEqual([])
+  queue.hold(false)
+  await advance(0)
+  expect(written).toEqual([2])
+})
+
+test('closing the project writes even mid-gesture', async () => {
+  const { queue, written } = harness()
+  queue.hold(true)
+  queue.schedule(1)
+  await queue.flush()
+  expect(written).toEqual([1])
+})

@@ -1,5 +1,6 @@
 import { strings } from '@/i18n/strings'
 import { editorMedia } from './editor-media'
+import { holdSaves, initialView, rememberView } from './editor-session'
 import {
   edit,
   redoEdit,
@@ -30,12 +31,15 @@ export function EditorTimeline() {
         selection={selection}
         playhead={playhead}
         media={editorMedia}
+        initialView={initialView()}
         onAttach={attachTimeline}
         onSeek={scrubbed}
         onSelect={selectOnTimeline}
         onCommit={commitOp}
         onUndo={undoEdit}
         onRedo={redoEdit}
+        onGesture={holdSaves}
+        onView={rememberView}
       />
     </section>
   )

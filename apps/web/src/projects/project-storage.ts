@@ -35,10 +35,15 @@ export const proxyPath = (assetId: string) => `${PROXIES_DIR}/${assetId}.mp4`
 export const thumbnailPath = (projectId: string) =>
   `${THUMBNAILS_DIR}/${projectId}.webp`
 const historyPath = (id: string) => `${PROJECTS_DIR}/${id}.history`
+const sessionPath = (id: string) => `${PROJECTS_DIR}/${id}.session`
 
 export const readHistory = (id: string) => readText(historyPath(id))
 export const writeHistory = (id: string, history: string) =>
   writeText(historyPath(id), history)
+
+export const readSession = (id: string) => readText(sessionPath(id))
+export const writeSession = (id: string, session: string) =>
+  writeText(sessionPath(id), session)
 
 export const saveProject = async (project: Project) => {
   void requestPersistence()

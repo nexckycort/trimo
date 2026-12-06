@@ -4,7 +4,12 @@ import { keyAction } from './keys'
 import type { TimelineMedia } from './media'
 import type { TimelineOp } from './ops'
 import type { PlayheadCell } from './playhead'
-import type { PointerPhase, TimelineCommand, TimelineEvent } from './protocol'
+import type {
+  PointerPhase,
+  TimelineCommand,
+  TimelineEvent,
+  ViewState,
+} from './protocol'
 import type { FilterLabels, TimelineSelection } from './scene'
 
 export type TimelineHostEvent =
@@ -13,6 +18,8 @@ export type TimelineHostEvent =
   | { type: 'commit'; op: TimelineOp }
   | { type: 'undo' }
   | { type: 'redo' }
+  | { type: 'gesture'; active: boolean }
+  | { type: 'view'; view: ViewState }
 
 export type TimelineController = ReturnType<typeof createTimeline>
 
@@ -23,6 +30,7 @@ export const createTimeline = (
   options: {
     playhead: PlayheadCell
     media: TimelineMedia
+    view: ViewState | null
     labels: FilterLabels
     label: string
     onEvent: (event: TimelineHostEvent) => void
@@ -56,6 +64,7 @@ export const createTimeline = (
       canvas: surface,
       playhead: options.playhead,
       media: mediaPort,
+      view: options.view,
       size: size(),
       palette: currentPalette(),
       labels: options.labels,
