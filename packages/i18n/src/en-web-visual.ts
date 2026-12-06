@@ -10,6 +10,8 @@ export const enWebVisual = {
       top: 'Top',
       bottom: 'Bottom',
     },
+    previewEditor:
+      'Preview. Click an item to select it, drag it to move it, drag its corner to resize and rotate it, and use the arrow keys to nudge it.',
     customColor: 'Custom color',
   },
 }

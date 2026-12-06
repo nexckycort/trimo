@@ -12,6 +12,8 @@ export const esWebVisual: WebVisualStrings = {
       top: 'Arriba',
       bottom: 'Abajo',
     },
+    previewEditor:
+      'Vista previa. Haz clic en un elemento para seleccionarlo, arrástralo para moverlo, arrastra su esquina para cambiar su tamaño y girarlo, y usa las flechas para desplazarlo.',
     customColor: 'Color personalizado',
   },
 }
