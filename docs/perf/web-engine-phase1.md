@@ -64,7 +64,7 @@ A timeline of a video clip, a clip whose `Blob` is not media, a 2400×1600 PNG a
 - **Sources.** `setTimeline(timeline, sources)` maps a segment URI to a `Blob`, a URL, or `{ original, proxy }`; video plays the proxy and audio the original. URLs are read by range with Mediabunny's `UrlSource`, with no retries and an 8 MiB cache per stream.
 - **Images.** An image decodes once with `createImageBitmap`, is downscaled to a 1920 px long side, and stays a texture until the timeline stops using it.
 - **Recovery.** A failed decoder marks only its source: that segment shows the background and reports through `onError`, and the source is retried once the timeline stops using it or maps it to new media. A lost device is re-created up to three times along with its decoders and image textures. `dispose` never waits for WebGPU and resolves within a second.
-- **Compositor.** `renderer.ts` draws a list of layers, each through the pipeline for its kind: `texture_external` for video frames and `texture_2d` for images, over shared vertex and uniform layouts. Transitions, filters, LUTs, overlays and text are further layer kinds or passes rendering into intermediate textures before the final one.
+- **Compositor.** `renderer.ts` draws each layer through the pipeline for its kind: `texture_external` for video frames and `texture_2d` for images. Framing, overlays and transitions are described in [the web compositor](web-engine-compose.md).
 
 ## Method and environment
 

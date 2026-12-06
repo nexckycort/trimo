@@ -15,6 +15,7 @@ Kinds: `fade` goes through black, `dissolve` crossfades, `slideLeft`/`slideRight
 
 - **Android**: one sequence can't overlap two items, so a project with transitions splits the main track into an A/B roll (even clips on A, odd on B, gaps between) and composites them with the multi-input graph that overlays already use. Per-frame `OverlaySettings` for each transition are built ahead into `SettingsTrack`s; wipe and blur add a small per-item shader only to the clips that need it. Without transitions the single-sequence path is unchanged.
 - **iOS**: alternate clips go to two composition tracks with overlapping time ranges; the instruction covering an overlap requires both tracks and blends the two framed clips in the custom compositor.
+- **Web**: during an overlap the worker decodes both clips from two streams, frames each into its own texture and blends them in one WGSL pass, in preview and export ([web compositor](../perf/web-engine-compose.md)).
 
 ## Consequences
 

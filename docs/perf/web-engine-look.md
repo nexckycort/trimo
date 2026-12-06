@@ -14,7 +14,7 @@ Web uses Android's explicit SDR, gamma-encoded math. Core v4 defines brightness,
 | Chroma | Web uses Android's continuous CbCr distance, power-1.5 alpha and despill ramps. iOS samples a premultiplied 32³ approximation. |
 | Masks | Both native engines use the same signed distances for circle, rectangle, heart and star. Web evaluates them per fragment with the Android feather formula and minimum one-pixel edge. iOS additionally caps its intermediate greyscale mask at 1,024 pixels per side. |
 
-The layer shader takes upright, layer-local UVs and returns straight alpha. The compositor must pass the clip or overlay's look to the source draw before transitions and blends, apply the filter lane after overlays, and draw text above that pass. Layer selection, transforms, blends, cutout and text are owned by the adjoining compositor work. The current branch feeds main-track clips through the shared renderer. The Chromium fixtures exercise the overlay look independently and benchmark it over a graded clip.
+The compositor evaluates each look in upright source coordinates, using straight alpha for the grade and premultiplied alpha for composition. Both transition inputs receive their own look before the transition blends them. An overlay's adjustment, chroma key and mask run before opacity and the overlay blend mode. This follows Android's source-space grade, including the source of the background blur. iOS applies the main-clip preset before framing and its remaining look after placement. Both native engines apply the timeline filter lane to the composited clip and overlays.
 
 ## 1080p results
 
