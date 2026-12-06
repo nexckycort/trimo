@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { Device } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { adb, density } from './adb.ts'
@@ -116,6 +119,7 @@ const ABS_MAX = 32767
 const PINCH_STEPS = 14
 const TOUCH_SIZE = 6
 const TOUCH_PRESSURE = 512
+const PINCH_DIR = '/data/local/tmp/trimo-pinch'
 
 export const pinchTimeline = async (
   screen: Screen,
@@ -133,15 +137,13 @@ export const pinchTimeline = async (
       adb(device, 'shell', 'getevent', '-pl')
     )?.[1]
   if (!touch) throw new Error('The emulator has no multi-touch device')
-  const send = (type: number, code: number, value: number) =>
-    `sendevent ${touch} ${type} ${code} ${value}`
   const y = Math.round(
     ((box.y + TRACK_CENTER * density(device)) * ABS_MAX) / height
   )
   const fingers = (spanDp: number) =>
     [-1, 1].flatMap((side, slot) => [
-      send(3, 47, slot),
-      send(
+      inputEvent(3, 47, slot),
+      inputEvent(
         3,
         53,
         Math.round(
@@ -150,28 +152,44 @@ export const pinchTimeline = async (
             width
         )
       ),
-      send(3, 54, y),
+      inputEvent(3, 54, y),
     ])
-  const gesture = [
-    ...[0, 1].flatMap((slot) => [
-      send(3, 47, slot),
-      send(3, 57, slot + 1),
-      send(3, 48, TOUCH_SIZE),
-      send(3, 58, TOUCH_PRESSURE),
-    ]),
-    ...Array.from({ length: PINCH_STEPS + 1 }, (_, step) => [
+  const down = [0, 1].flatMap((slot) => [
+    inputEvent(3, 47, slot),
+    inputEvent(3, 57, slot + 1),
+    inputEvent(3, 48, TOUCH_SIZE),
+    inputEvent(3, 58, TOUCH_PRESSURE),
+  ])
+  const steps = Array.from({ length: PINCH_STEPS + 1 }, (_, step) =>
+    Buffer.concat([
+      ...(step === 0 ? down : []),
       ...fingers(fromSpanDp + ((toSpanDp - fromSpanDp) * step) / PINCH_STEPS),
-      send(0, 0, 0),
-      'sleep 0.03',
-    ]).flat(),
-    'sleep 0.3',
-    send(3, 47, 0),
-    send(3, 57, 4294967295),
-    send(3, 47, 1),
-    send(3, 57, 4294967295),
-    send(0, 0, 0),
-  ].join(' && ')
-  adb(device, 'shell', `su 0 sh -c '${gesture}'`)
+      inputEvent(0, 0, 0),
+    ])
+  )
+  const up = Buffer.concat(
+    [0, 1].flatMap((slot) => [inputEvent(3, 47, slot), inputEvent(3, 57, -1)])
+  )
+  const dir = mkdtempSync(join(tmpdir(), 'trimo-pinch-'))
+  ;[...steps, Buffer.concat([up, inputEvent(0, 0, 0)])].forEach(
+    (events, index) => writeFileSync(join(dir, `${index}`), events)
+  )
+  adb(device, 'shell', 'rm', '-rf', PINCH_DIR)
+  adb(device, 'push', `${dir}/.`, PINCH_DIR)
+  rmSync(dir, { recursive: true })
+  adb(
+    device,
+    'shell',
+    `su 0 sh -c 'for i in $(seq 0 ${PINCH_STEPS}); do cat ${PINCH_DIR}/$i > ${touch}; sleep 0.02; done; sleep 0.3; cat ${PINCH_DIR}/${PINCH_STEPS + 1} > ${touch}'`
+  )
+}
+
+const inputEvent = (type: number, code: number, value: number) => {
+  const event = Buffer.alloc(24)
+  event.writeUInt16LE(type, 16)
+  event.writeUInt16LE(code, 18)
+  event.writeInt32LE(value, 20)
+  return event
 }
 
 export const dragBy = async (screen: Screen, device: Device, dp: number) => {
