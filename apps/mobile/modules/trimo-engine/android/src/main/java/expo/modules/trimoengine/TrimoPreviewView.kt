@@ -73,6 +73,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private var traceStartMs = 0L
   private var awaitingSurface = false
   private var awaitingFirstFrame = false
+  private var prepareDeadlineMs = 0L
 
   private val tick = object : Runnable {
     override fun run() {
@@ -93,6 +94,9 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private val resize = Runnable { applyTimeline() }
 
   private val applyPending = Runnable { if (!scrubbing) applyTimeline() }
+
+  // Fabric moves the editor by removing and adding it again; releasing at once would rebuild the player mid-start.
+  private val detached = Runnable { release() }
 
   private val recover = Runnable {
     val positionMs = player?.currentPosition ?: lastPositionMs
@@ -127,6 +131,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       // Not on READY: seeking while the previous frame is still in flight can hang Media3's flush.
       awaitingFirstFrame = false
       if (seekInFlight) onSeekSettled()
+      if (timelineDirty) {
+        handler.removeCallbacks(applyPending)
+        handler.post(applyPending)
+      }
       markApplied()
     }
 
@@ -263,11 +271,12 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
+    handler.removeCallbacks(detached)
     if (player == null && timeline != null) applyTimeline()
   }
 
   override fun onDetachedFromWindow() {
-    release()
+    handler.post(detached)
     super.onDetachedFromWindow()
   }
 
@@ -305,6 +314,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (!hasComposition) return
     val targetWidth = renderWidthFor(canvas) ?: return
     if (abs(targetWidth - renderWidth) <= renderWidth * RESIZE_THRESHOLD) return
+    trace("resize $renderWidth to $targetWidth")
     handler.removeCallbacks(resize)
     handler.postDelayed(resize, RESIZE_DEBOUNCE_MS)
   }
@@ -351,6 +361,14 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (!isAttachedToWindow && player == null) return
     handler.removeCallbacks(resize)
     handler.removeCallbacks(applyPending)
+    // Releasing a player that is still starting its decoders blocks this thread until Media3's release timeout.
+    val prepareMs = prepareDeadlineMs - SystemClock.uptimeMillis()
+    if (awaitingFirstFrame && prepareMs > 0) {
+      trace("deferred")
+      timelineDirty = true
+      handler.postDelayed(applyPending, prepareMs)
+      return
+    }
     timelineDirty = false
     val width = renderWidthFor(current.canvas)
     awaitingSurface = width == null
@@ -413,6 +431,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     redrawStep.reset()
     handler.removeCallbacks(seekTimeout)
     awaitingFirstFrame = true
+    prepareDeadlineMs = SystemClock.uptimeMillis() + PREPARE_TIMEOUT_MS
     p.setComposition(composition, startMs)
     trace("composition set")
     if (p.playbackState == Player.STATE_IDLE) p.prepare()
@@ -522,6 +541,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     const val TIMELINE_DEBOUNCE_MS = 120L
     const val REDRAW_FRAME_MS = 40L
     const val MAX_RECOVERIES = 2
+    const val PREPARE_TIMEOUT_MS = 5000L
     val TRACED = listOf("timeline", "seek", "scrub-settle", "play")
 
     val builder: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "TrimoComposition") }

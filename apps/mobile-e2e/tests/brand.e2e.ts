@@ -5,6 +5,7 @@ import {
   freshApp,
   pickSeededMany,
   SEEDED,
+  tapOnceSettled,
 } from './support/app.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
@@ -23,16 +24,13 @@ test('a color is added to the brand kit', async ({ device, screen }) => {
   await expect(screen.getByRole('button', 'Colors, 1 color')).toBeVisible()
 })
 
-test('a kit logo is placed in a project as an overlay', async ({
-  device,
-  screen,
-}) => {
+test('a kit logo is placed in a project as an overlay', async ({ screen }) => {
   await screen.scrollUntilVisible(screen.getByRole('button', 'Logos, 0 logos'))
   await screen.swipe({ direction: 'down' })
   await screen.getByRole('button', 'Logos, 0 logos').tap()
   await screen.getByText('From gallery').tap()
   await pickSeededMany(screen, [SEEDED.logo])
-  await device.back()
+  await tapOnceSettled(screen.getByRole('button', 'Back'))
   await expect(screen.getByRole('button', 'Logos, 1 logo')).toBeVisible()
   await screen.getByRole('tab', 'Videos').tap()
   await createProject(screen)

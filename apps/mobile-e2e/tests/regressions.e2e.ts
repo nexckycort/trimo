@@ -1,7 +1,14 @@
 import { test } from '@e2e-dev/mobile'
 import { expect, type Locator } from 'e2e'
-import { createProject, freshApp, pickSeeded, SEEDED } from './support/app.ts'
-import { pixelDifference } from './support/pixels.ts'
+import { adb, PACKAGE } from './support/adb.ts'
+import {
+  createProject,
+  freshApp,
+  killAndRelaunch,
+  pickSeeded,
+  SEEDED,
+} from './support/app.ts'
+import { colorShare, pixelDifference } from './support/pixels.ts'
 import { dragWithoutFling, scrubBy } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
@@ -83,9 +90,41 @@ test('an edit made while paused shows without moving the playhead', async ({
   await expect(screen.getByRole('button', 'Play')).toBeVisible()
 })
 
+test('thumbnails a power cut left empty are drawn again', async ({
+  app,
+  device,
+  screen,
+}) => {
+  const timeline = screen.getByTestId('timeline')
+  const drawn = (name: string) =>
+    expect
+      .poll(async () => colorShare(await timeline.screenshot(name)), {
+        timeout: 40_000,
+      })
+      .toBeGreaterThan(THUMBNAILS)
+  await drawn('first')
+  await expect
+    .poll(() => adb(device, 'shell', `su 0 ls ${DATA}/files/proxies`), {
+      timeout: 60_000,
+    })
+    .toMatch(/^(?![\s\S]*tmp)(\S+\.mp4\s+){2}$/)
+  await killAndRelaunch(app, device)
+  await drawn('from-proxies')
+  adb(device, 'shell', 'am', 'force-stop', PACKAGE)
+  adb(
+    device,
+    'shell',
+    `su 0 sh -c 'for file in ${DATA}/cache/trimo-thumbnails/*; do : > $file; done'`
+  )
+  await killAndRelaunch(app, device)
+  await drawn('again')
+})
+
 const DEFAULT_TEXT_Y = 0.8
 const MOVED = 0.005
 const SAME = 0.004
+const THUMBNAILS = 0.05
+const DATA = `/data/data/${PACKAGE}`
 
 const at = (
   frame: { x: number; y: number; width: number; height: number },

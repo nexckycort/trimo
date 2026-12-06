@@ -24,7 +24,7 @@ class ThumbnailGenerator(private val context: Context) {
     val key = hash(uri)
     return if (isImage(parsed)) {
       val file = File(cacheDir, "$key-image-$size.jpg")
-      if (!file.exists()) writeJpeg(decodeImage(parsed, size), file)
+      if (!file.isWritten) writeJpeg(decodeImage(parsed, size), file)
       List(timesUs.size) { Uri.fromFile(file).toString() }
     } else {
       generateVideo(parsed, key, timesUs.map { it.toLong().coerceAtLeast(0L) }, size)
@@ -52,23 +52,23 @@ class ThumbnailGenerator(private val context: Context) {
 
   private fun generateVideo(uri: Uri, key: String, timesUs: List<Long>, size: Int): List<String> {
     val files = timesUs.map { File(cacheDir, "$key-$it-$size.jpg") }
-    if (files.all { it.exists() }) return files.map { Uri.fromFile(it).toString() }
+    if (files.all { it.isWritten }) return files.map { Uri.fromFile(it).toString() }
     val retriever = MediaMetadataRetriever()
     try {
       setDataSource(retriever, uri)
       val (w, h) = videoTargetSize(retriever, size)
       files.zip(timesUs).fold(null as File?) { previous, (file, timeUs) ->
-        if (!file.exists()) {
+        if (!file.isWritten) {
           val frame = frameAt(retriever, timeUs, w, h, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
             ?: frameAt(retriever, timeUs, w, h, MediaMetadataRetriever.OPTION_PREVIOUS_SYNC)
-          if (frame != null) writeJpeg(frame, file) else previous?.copyTo(file)
+          if (frame != null) writeJpeg(frame, file) else previous?.copyTo(file, overwrite = true)
         }
-        file.takeIf { it.exists() } ?: previous
+        file.takeIf { it.isWritten } ?: previous
       }
     } finally {
       retriever.release()
     }
-    return files.filter { it.exists() }.map { Uri.fromFile(it).toString() }
+    return files.filter { it.isWritten }.map { Uri.fromFile(it).toString() }
   }
 
   private fun setDataSource(retriever: MediaMetadataRetriever, uri: Uri) {
@@ -143,10 +143,13 @@ class ThumbnailGenerator(private val context: Context) {
 
   private fun writeJpeg(bitmap: Bitmap, file: File) {
     val tmp = File(file.parentFile, "${file.name}.tmp")
-    FileOutputStream(tmp).use { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+    val written = FileOutputStream(tmp).use { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
     bitmap.recycle()
-    tmp.renameTo(file)
+    if (written) tmp.renameTo(file) else tmp.delete()
   }
+
+  // Not exists(): a power cut after the rename leaves the file empty, and it would be served forever.
+  private val File.isWritten get() = length() > 0
 
   private fun scaleToFit(width: Int, height: Int, size: Int): Pair<Int, Int> {
     val longest = max(width, height)
