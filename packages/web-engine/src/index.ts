@@ -25,6 +25,7 @@ export type {
 } from './protocol.ts'
 export { createProxy } from './proxy.ts'
 export { createReversedMedia } from './reverse/index.ts'
+export { createCutoutMatte, type CutoutMatteOptions } from './cutout/index.ts'
 export type { MediaJobOptions } from './derived/job.ts'
 export {
   exportVideo,
