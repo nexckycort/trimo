@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
 import { editorStore } from './editor-store'
 import { onPlayhead, playbackStore, togglePlayback } from './playback'
-import { formatTimecode } from './transport/timecode'
+import { formatTimecode, frameOf } from './transport/timecode'
 
 export function TransportBar() {
   const fps = useSelector(
@@ -48,9 +48,12 @@ function Timecode({ fps }: { fps: number }) {
   const ref = useRef<HTMLOutputElement>(null)
   useEffect(() => {
     const output = ref.current!
+    const shown = { frame: -1 }
     return onPlayhead((timeUs) => {
-      const text = formatTimecode(timeUs, fps)
-      if (output.textContent !== text) output.textContent = text
+      const frame = frameOf(timeUs, fps)
+      if (frame === shown.frame) return
+      shown.frame = frame
+      output.textContent = formatTimecode(timeUs, fps)
     })
   }, [fps])
   return <output ref={ref} aria-label={strings.web.playhead} />
