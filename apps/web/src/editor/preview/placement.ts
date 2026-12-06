@@ -24,6 +24,7 @@ export type PlacementTarget = {
   base: Size
   startUs: number
   endUs: number
+  animated: boolean
   limits: { minScale: number; maxScale: number }
 }
 
@@ -48,6 +49,7 @@ export const placementTargetAt = (
       },
       startUs: overlay.startUs,
       endUs: overlayEndUs(overlay),
+      animated: overlay.keyframes.length > 1,
       limits: ITEM_LIMITS,
     }
   }
@@ -62,6 +64,7 @@ export const placementTargetAt = (
       base: fitSize(asset, clip.crop, frame),
       startUs: clip.startUs,
       endUs: clip.startUs + clipDurationUs(clip),
+      animated: clip.keyframes.length > 1,
       limits: ITEM_LIMITS,
     }
   }
@@ -87,6 +90,7 @@ export const placementTargetAt = (
     },
     startUs: text.startUs,
     endUs: text.endUs,
+    animated: text.keyframes.length > 1,
     limits: TEXT_LIMITS,
   }
 }
