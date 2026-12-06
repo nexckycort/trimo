@@ -26,8 +26,8 @@ export function createOnsetDetector() {
           )
         let sum = 0
         for (let channel = 0; channel < channels; channel++)
-          sum += pcm[offset + channel]!
-        energy += (sum / channels) ** 2
+          sum += pcm[offset + channel]! ** 2
+        energy += sum / channels
         if (++frames < windowFrames) continue
         const mean = energy / frames
         if (

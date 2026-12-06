@@ -3,6 +3,7 @@ import {
   canExtractAudio,
   deleteAudioClip,
   extractClipAudio,
+  MIN_CLIP_US,
   projectDurationUs,
   splitAudioClip,
 } from '@trimo/core'
@@ -15,6 +16,7 @@ import TrendingUpIcon from '~icons/material-symbols/trending-up'
 import VolumeUpIcon from '~icons/material-symbols/volume-up'
 import { strings } from '@/i18n/strings'
 import { copyMedia, pickFiles } from '@/media/import-media'
+import { removeFile } from '@/storage/opfs'
 import { editorStore } from '../editor-store'
 import { isVideoSelected } from '../tools/selected'
 import type { Tool } from '../tools/types'
@@ -40,11 +42,16 @@ export const audioTools: Tool[] = [
     order: 100,
     isEnabled: (state) => projectDurationUs(state.project) > 0,
     onPress: async (context) => {
+      context.pause()
       const files = await pickFiles({ multiple: false, accept: 'audio/*' })
       if (editorStore.state.history.present.id !== context.project.id) return
       const assets = await copyMedia(files, 'audio')
       const asset = assets[0]
       if (!asset) return
+      if (asset.durationUs < MIN_CLIP_US) {
+        await removeFile(asset.uri)
+        return
+      }
       const id = crypto.randomUUID()
       const atUs = playheadUs()
       context.edit((project) => addAudioClip(project, asset, id, atUs))

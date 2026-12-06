@@ -17,7 +17,7 @@ test('detects transients across PCM chunks after the warm-up and respects the be
   expect(detector.beatsUs).toEqual([2_600_000, 3_200_000, 3_600_000])
 })
 
-test('keeps silence and phase-cancelling stereo out of the beat markers', () => {
+test('detects stereo transients even when channels have opposite phase', () => {
   const detector = createOnsetDetector()
   const pcm = new Float32Array(20_000)
   for (let i = 14_000; i < pcm.length; i += 2) {
@@ -25,5 +25,5 @@ test('keeps silence and phase-cancelling stereo out of the beat markers', () => 
     pcm[i + 1] = -0.5
   }
   detector.add(pcm, 2, 10_000, 0)
-  expect(detector.beatsUs).toEqual([])
+  expect(detector.beatsUs).toEqual([700_000])
 })

@@ -106,15 +106,6 @@ export const es: Strings = {
     openSettings: 'Abrir ajustes',
     failed: 'No se pudo guardar la grabación.',
   },
-  beats: {
-    title: 'Ritmo',
-    mark: 'Marcar',
-    detect: 'Detectar',
-    clear: 'Borrar',
-    analyzing: 'Buscando el ritmo…',
-    failed: 'No se pudo encontrar el ritmo de este audio.',
-    noAudio: 'Agrega música para detectar su ritmo.',
-  },
   cutout: {
     title: 'Recorte',
     removeBackground: 'Quitar fondo',
