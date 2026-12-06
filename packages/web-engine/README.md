@@ -1,4 +1,34 @@
-# Web engine
+# @trimo/web-engine
+
+The web editor's video engine ([ADR 7](../../docs/adr/0007-web-engine.md)). Like the native engines, it receives the core `EngineTimeline` plus `play`, `pause` and `seek`, and owns decoding, composition, rendering, proxies, thumbnails and export ([ADR 2](../../docs/adr/0002-engine-boundary.md)). Audio is [`@trimo/web-audio`](../web-audio/README.md), whose clock this engine follows.
+
+## How it works
+
+- **Codecs:** WebCodecs decodes and encodes with the platform's hardware codecs; Mediabunny demuxes and muxes MP4, MOV and WebM. No ffmpeg.wasm or bundled software codec ([ADR 1](../../docs/adr/0001-platform-codecs.md)).
+- **Composition:** decoding and composition run in a dedicated worker (`engine.worker.ts`). Each `VideoFrame` is imported into WebGPU as an external texture and composited by WGSL shaders (`compose/`, `look/`, `text/`) on an `OffscreenCanvas` transferred from the page. Frames never reach the main thread.
+- **Proxies:** preview and scrubbing play proxies written to OPFS with the platform encoder (`proxy.ts`, [ADR 3](../../docs/adr/0003-proxy-media.md)).
+- **Export:** runs in the browser with the same compositor, reading the originals (`export/`).
+- **Media jobs:** thumbnails and waveforms (`media/`), reversed clips (`reverse/`) and cutout mattes from MediaPipe (`cutout/`, [ADR 4](../../docs/adr/0004-cutout-mattes.md)).
+
+## Entry points
+
+`src/index.ts` exports `createEngine` (preview playback), `exportVideo`, `createProxy`, `createMediaWorker`, `createReversedMedia` and `createCutoutMatte`.
+
+## Commands
+
+```sh
+cd packages/web-engine
+bun run typecheck
+bun run test          # pure logic; golden frames are skipped
+bun run golden        # compositor golden frames in Chromium (needs a GPU)
+bun run golden:text   # text rendering golden frames
+bun run bench         # preview and export benchmarks in a browser (--export for export only)
+bun run bench:dev     # the benchmark page on a Vite dev server
+bun run bench:fixtures   # generate H.264 fixtures with FFmpeg, if installed
+bun run bench:derived    # reverse and cutout job benchmarks
+```
+
+Changing the engine timeline shape means bumping `ENGINE_SCHEMA_VERSION` in `core` and updating Swift, Kotlin and this engine in the same PR.
 
 ## Derived media
 
