@@ -42,7 +42,7 @@ export const createTimeline = (
   canvas.setAttribute('aria-label', options.label)
   host.append(canvas)
   const surface = canvas.transferControlToOffscreen()
-  const mediaPort = options.media.connect()
+  const media = options.media.connect()
   const worker = new Worker(new URL('./timeline.worker.ts', import.meta.url), {
     type: 'module',
   })
@@ -63,13 +63,13 @@ export const createTimeline = (
       type: 'init',
       canvas: surface,
       playhead: options.playhead,
-      media: mediaPort,
+      media: media.port,
       view: options.view,
       size: size(),
       palette: currentPalette(),
       labels: options.labels,
     },
-    [surface, mediaPort]
+    [surface, media.port]
   )
 
   const resizing = new ResizeObserver(() =>
@@ -155,6 +155,7 @@ export const createTimeline = (
       resizing.disconnect()
       theming.disconnect()
       worker.terminate()
+      media.close()
       canvas.remove()
     },
   }

@@ -8,19 +8,26 @@ import type { TimelineMedia } from './timeline/media'
 export const editorMedia: TimelineMedia = {
   connect: () => {
     const channel = new MessageChannel()
-    void mediaWorker().then((worker) => worker.connect(channel.port2))
-    return channel.port1
+    const connection = { closed: false, dispose: () => {} }
+    void import('@trimo/web-engine').then(({ createMediaWorker }) => {
+      if (connection.closed) return
+      const worker = createMediaWorker()
+      worker.connect(channel.port2)
+      const unsubscribe = syncSources(worker)
+      connection.dispose = () => {
+        unsubscribe()
+        worker.dispose()
+      }
+    })
+    return {
+      port: channel.port1,
+      close: () => {
+        connection.closed = true
+        connection.dispose()
+      },
+    }
   },
 }
-
-const loaded: { worker: Promise<MediaWorker> | null } = { worker: null }
-
-const mediaWorker = () =>
-  (loaded.worker ??= import('@trimo/web-engine').then((engine) => {
-    const worker = engine.createMediaWorker()
-    syncSources(worker)
-    return worker
-  }))
 
 const syncSources = (worker: MediaWorker) => {
   const seen = { assets: {}, media: mediaStore.state }
@@ -33,6 +40,10 @@ const syncSources = (worker: MediaWorker) => {
     worker.setSources(timelineSources(mediaAssets(project), media))
   }
   sync()
-  editorStore.subscribe(sync)
-  mediaStore.subscribe(sync)
+  const editor = editorStore.subscribe(sync)
+  const media = mediaStore.subscribe(sync)
+  return () => {
+    editor.unsubscribe()
+    media.unsubscribe()
+  }
 }

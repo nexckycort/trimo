@@ -10,6 +10,7 @@ export type MediaRequest =
   | { type: 'waveforms'; assetIds: string[] }
 
 export type MediaReply =
+  | { type: 'sources-ready'; assetIds: string[] }
   | {
       type: 'thumbnail'
       assetId: string

@@ -5,7 +5,9 @@ import {
   THUMBNAIL_WIDTH,
 } from '@trimo/web-engine'
 
-export type TimelineMedia = { connect: () => MessagePort }
+export type TimelineMedia = {
+  connect: () => { port: MessagePort; close: () => void }
+}
 
 const STUB_HEIGHT = 90
 const STUB_PEAKS_PER_SECOND = 50
@@ -62,7 +64,7 @@ export const createStubMedia = (palette: () => Palette): TimelineMedia => {
           )
       })
       port.start()
-      return channel.port1
+      return { port: channel.port1, close: () => port.close() }
     },
   }
 }

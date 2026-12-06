@@ -23,6 +23,7 @@ export class FrameStream {
     packets: EncodedPacketSink
     config: VideoDecoderConfig
   }>
+  private lookahead = LOOKAHEAD_FRAMES
   private packets: EncodedPacketSink | undefined
   private generation = 0
   private reading = false
@@ -35,6 +36,7 @@ export class FrameStream {
   aspect = 1
   rotation = 0
   usedAt = 0
+  weight = 1
 
   constructor(
     source: KeyedMedia,
@@ -93,6 +95,10 @@ export class FrameStream {
     const track = await this.input.getPrimaryVideoTrack()
     const config = await track?.getDecoderConfig()
     if (!track || !config) throw new Error('No supported video track')
+    if (track.codedWidth * track.codedHeight > 1920 * 1088) {
+      this.lookahead = 2
+      this.weight = 4
+    }
     this.aspect = track.displayWidth / track.displayHeight
     this.rotation = track.rotation
     const hardware: VideoDecoderConfig = {
@@ -176,7 +182,7 @@ export class FrameStream {
       this.reading ||
       !this.nextPacket ||
       !this.packets ||
-      this.frames.length > LOOKAHEAD_FRAMES ||
+      this.frames.length > this.lookahead ||
       this.decoder.decodeQueueSize >= DECODE_QUEUE_LIMIT
     )
       return
@@ -193,7 +199,7 @@ export class FrameStream {
       while (
         generation === this.generation &&
         packet &&
-        this.frames.length <= LOOKAHEAD_FRAMES &&
+        this.frames.length <= this.lookahead &&
         this.decoder.decodeQueueSize < DECODE_QUEUE_LIMIT
       ) {
         this.decoder.decode(packet.toEncodedVideoChunk())
