@@ -37,8 +37,10 @@ export const createRenderer = async (canvas: OffscreenCanvas) => {
     takeMissingFonts: compositor.takeMissingFonts,
     textBytes: compositor.textBytes,
     selectFilters: compositor.selectFilters,
-    draw(frame: ComposeFrame) {
-      compositor.draw(context.getCurrentTexture(), frame)
+    device,
+    format,
+    draw(frame: ComposeFrame, output?: GPUTexture) {
+      compositor.draw(output ?? context.getCurrentTexture(), frame)
     },
     upload(bitmap: ImageBitmap): ImageLayer {
       const size = [bitmap.width, bitmap.height]

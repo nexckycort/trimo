@@ -88,7 +88,7 @@ const videoReader = async (
   signal.addEventListener('abort', dispose, { once: true })
   const close = () => {
     signal.removeEventListener('abort', dispose)
-    void samples?.return(undefined)
+    void samples?.return(undefined).catch(() => undefined)
     layer.frame?.close()
     layer.frame = undefined
     dispose()

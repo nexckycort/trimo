@@ -18,6 +18,9 @@ import { loadTextFonts } from '../text/fonts.ts'
 import type { ExportSources } from './protocol.ts'
 import { openMatteReader, openReader, type Reader } from './readers.ts'
 import { frameCount, frameTimeUs, frameTiming } from './timing.ts'
+import { createYuvFrames, type YuvFrames } from './yuv.ts'
+
+const YUV_QUEUE = 3
 
 export async function compose(
   timeline: EngineTimeline,
@@ -27,6 +30,7 @@ export async function compose(
   encode: (frame: VideoFrame, keyFrame: boolean) => Promise<void>
 ) {
   const fps = config.framerate!
+  const gop = Math.max(1, Math.round(fps))
   const cuts = planCuts(timeline.segments)
   const transitions = timeline.segments.map((segment) => segment.transition)
   const overlays = planOverlays(timeline.overlays)
@@ -41,6 +45,15 @@ export async function compose(
   void renderer.lost.then((info) => {
     if (info.reason !== 'destroyed') lost.abort(new Error(info.message))
   })
+  const output = createYuvOutput(
+    createYuvFrames(
+      renderer.device,
+      renderer.format,
+      config.width,
+      config.height
+    ),
+    encode
+  )
   const scene = createScenePlan()
   const frame = createComposeFrame()
   const readers = new Map<
@@ -152,34 +165,67 @@ export async function compose(
       // oxlint-disable-next-line eslint/no-await-in-loop -- Compose frames in order.
       await Promise.all(pending)
       pending.length = 0
+      // oxlint-disable-next-line eslint/no-await-in-loop -- Wait for a free readback slot before drawing.
+      await output.ready()
       interrupted.throwIfAborted()
-      renderer.draw(frame)
+      renderer.draw(frame, output.target)
       nextFrame = index + 1
       readers.forEach(closeFinished)
-      // oxlint-disable-next-line eslint/no-await-in-loop -- Encode composition frames in order.
-      await emit(canvas, index, fps, timeline.durationUs, encode)
+      // oxlint-disable-next-line eslint/no-await-in-loop -- Bound the frames waiting for the encoder.
+      await output.emit(
+        frameTiming(index, fps, timeline.durationUs),
+        index % gop === 0
+      )
     }
+    await output.flush()
   } catch (error) {
     lost.abort(error)
-    await Promise.allSettled(pending)
+    await Promise.allSettled([...pending, output.cancel()])
     throw error
   } finally {
     readers.forEach((open) => open.close())
+    output.dispose()
     renderer.dispose()
   }
 }
 
-const emit = async (
-  canvas: OffscreenCanvas,
-  index: number,
-  fps: number,
-  durationUs: number,
+const createYuvOutput = (
+  yuv: YuvFrames,
   encode: (frame: VideoFrame, keyFrame: boolean) => Promise<void>
 ) => {
-  const output = new VideoFrame(canvas, frameTiming(index, fps, durationUs))
-  try {
-    await encode(output, index % Math.max(1, Math.round(fps)) === 0)
-  } finally {
-    output.close()
+  const queue: Promise<void>[] = []
+  const frames: Promise<VideoFrame>[] = []
+  let encoded = Promise.resolve()
+  return {
+    target: yuv.target,
+    ready: yuv.ready,
+    async emit(
+      timing: { timestamp: number; duration: number },
+      keyFrame: boolean
+    ) {
+      const captured = yuv.capture(timing)
+      frames.push(captured)
+      encoded = encoded.then(async () => {
+        const frame = await captured
+        try {
+          await encode(frame, keyFrame)
+        } finally {
+          frame.close()
+          void frames.shift()
+        }
+      })
+      void encoded.catch(() => undefined)
+      queue.push(encoded)
+      if (queue.length >= YUV_QUEUE) await queue.shift()
+    },
+    flush: () => encoded,
+    async cancel() {
+      await Promise.allSettled([encoded])
+      const left = await Promise.allSettled(frames)
+      left.forEach((result) => {
+        if (result.status === 'fulfilled') result.value.close()
+      })
+    },
+    dispose: () => yuv.dispose(),
   }
 }

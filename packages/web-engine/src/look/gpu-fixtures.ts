@@ -105,7 +105,8 @@ export const compareLookGoldens = async () => {
   const check = (
     name: string,
     expected: (x: number, y: number) => number[] | undefined,
-    output: CanvasImageSource = canvas
+    output: CanvasImageSource = canvas,
+    tolerance = 2
   ) => {
     readback.drawImage(output, 0, 0)
     const data = readback.getImageData(0, 0, SIDE, SIDE).data
@@ -117,7 +118,9 @@ export const compareLookGoldens = async () => {
         if (!rgb) continue
         const golden = [...rgb, 255]
         if (
-          pixel.some((channel, index) => Math.abs(channel - golden[index]!) > 2)
+          pixel.some(
+            (channel, index) => Math.abs(channel - golden[index]!) > tolerance
+          )
         ) {
           wrong.push(
             `${name} (${x}, ${y}): ${pixel.join(',')} instead of ${golden.join(',')}`
@@ -332,7 +335,8 @@ export const compareLookGoldens = async () => {
         check(
           'export shares the preview look',
           () => (output.timestamp === 0 ? [86, 168, 96] : [80, 168, 112]),
-          output
+          output,
+          6
         )
         return Promise.resolve()
       }
