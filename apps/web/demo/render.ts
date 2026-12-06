@@ -2,6 +2,7 @@ import { mkdir } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { Schema } from 'effect'
 import { output, work } from './config'
+import { score } from './score'
 import { sources } from './stock'
 
 type Shot = {
@@ -86,7 +87,7 @@ const shots = {
     'open',
     'import',
     3.2,
-    'De cero al editor',
+    'Inicio en frío',
     `${Math.round(take.take.interactiveMs)} ms hasta poder crear un proyecto`
   ),
   import: ui(
@@ -165,8 +166,8 @@ const shots = {
     detail: `Exportación ${resolution} en ${value(take.take.elapsedSeconds)} s`,
   } satisfies Shot,
 }
-const stack = 'TypeScript para la edición web'
-const tools = 'GPU y chips de video · Sin Rust, C++ ni FFmpeg en el editor web'
+const stack = 'Motor de video en TypeScript'
+const tools = 'WebGPU + WebCodecs · Sin motor propio en Rust o C++ · Sin FFmpeg'
 const closing =
   'No siempre hay que bajar en la pila para tener rendimiento de primera clase.'
 const end: Shot = {
@@ -220,7 +221,13 @@ const edits = [
         seconds: Math.min(2.8, shots.text.seconds),
         start: epoch('exportSettings') - Math.min(2.8, shots.text.seconds),
       },
-      stock(1, 1, 2.2, stack, 'GPU y chips de video · WebGPU y WebCodecs'),
+      stock(
+        1,
+        1,
+        2.2,
+        stack,
+        'La GPU compone · WebCodecs usa los códecs del equipo'
+      ),
       shots.result,
       stock(3, 2, 3.8, closing),
       end,
@@ -267,7 +274,7 @@ const ass = (w: number, h: number, shot: Shot) => {
       : vertical && final
         ? 'Gratis. Open source.\\NSin instalar.'
         : vertical && shot.kind === 'stock' && shot.title === stack
-          ? 'TypeScript para\\Nla edición web'
+          ? 'Motor de video\\Nen TypeScript'
           : shot.title
   const y = editorShot
     ? h === 1920
@@ -376,7 +383,11 @@ for (const edit of edits) {
     chunks.push(`file '${basename(chunk)}'`)
   }
   await Bun.write(`${dir}/shots.txt`, chunks.join('\n'))
-  await Bun.$`ffmpeg -hide_banner -v error -y -f concat -safe 0 -i shots.txt -c copy -movflags +faststart ${output}/${edit.name}.mp4`.cwd(
+  await Bun.write(
+    `${dir}/score.wav`,
+    score(edit.shots.reduce((total, shot) => total + shot.seconds, 0))
+  )
+  await Bun.$`ffmpeg -hide_banner -v error -y -f concat -safe 0 -i shots.txt -i score.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 160k -shortest -movflags +faststart ${output}/${edit.name}.mp4`.cwd(
     dir
   )
 }

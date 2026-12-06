@@ -35,7 +35,7 @@ Run from `apps/web` after `pnpm install --frozen-lockfile` at the repository roo
    bun demo/render.ts
    ```
 
-   The cuts use cue timestamps from the recording. The export section jumps from the live stopwatch to the actual completion, and keeps the elapsed time from the uninterrupted take. Under `~/Videos/trimo-demo/` you will find the landing, portrait, and LinkedIn MP4s, the real Trimo export, `credits.md`, and `metrics.json`. `work/` holds the raw browser capture, FFmpeg log, and edit intermediates. Set `TRIMO_DEMO_OUT` consistently on every command to use a different directory outside the checkout.
+   The cuts use cue timestamps from the recording and a short original synthesized score. The export section jumps from the live stopwatch to the actual completion, and keeps the elapsed time from the uninterrupted take. Under `~/Videos/trimo-demo/` you will find the landing, portrait, and LinkedIn MP4s, the real Trimo export, `credits.md`, and `metrics.json`. `work/` holds the raw browser capture, FFmpeg log, and edit intermediates. Set `TRIMO_DEMO_OUT` consistently on every command to use a different directory outside the checkout.
 
 ## Reading the measurements
 

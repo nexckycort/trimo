@@ -61,6 +61,8 @@ if (import.meta.main) {
     [
       '# Créditos',
       '',
+      'Música original sintetizada por `demo/score.ts` para este video.',
+      '',
       'Metraje bajo la [licencia de Pexels](https://www.pexels.com/license/). Los clips importados son extractos UHD con el video original, sin recodificar.',
       '',
       ...clips.map(

@@ -108,8 +108,8 @@ export const editTake = async (page: Page, mark: Mark) => {
 
   await mark('transition')
   await timeline.click({ position: { x: box.width * 0.08, y: 56 } })
-  await page.keyboard.press('e')
-  await page.keyboard.press('t')
+  if (!(await tool('Transición').isVisible())) await tool('Editar').click()
+  await tool('Transición').click()
   await radio('Barrido').click()
   await page.waitForFunction(
     () =>
