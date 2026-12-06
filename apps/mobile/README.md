@@ -34,7 +34,7 @@ Judge performance only on a release build on a low-end Android phone, never on a
 - Changing the engine timeline shape means bumping `ENGINE_SCHEMA_VERSION` in `core` and updating Swift, Kotlin and the web engine in the same PR ([ADR 2](../../docs/adr/0002-engine-boundary.md)).
 - Only platform codecs ([ADR 1](../../docs/adr/0001-platform-codecs.md)). Preview plays proxies, export reads originals ([ADR 3](../../docs/adr/0003-proxy-media.md)).
 
-See [AGENTS.md](../../AGENTS.md) for the full list.
+See [docs/architecture.md](../../docs/architecture.md) for the full list.
 
 ## Checks
 
