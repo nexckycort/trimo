@@ -1,106 +1,25 @@
 import { Link } from '@tanstack/react-router'
-import type { CompressTarget } from '@trimo/core'
-import { Activity, useEffect, useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { Activity, useState } from 'react'
 import ArrowBackIcon from '~icons/material-symbols/arrow-back'
 import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
-import { type ExportResult, saveExport } from '@/export/export-job'
 import { ExportMeter } from '@/export/export-progress'
 import { formatBytes } from '@/export/format-bytes'
 import { strings } from '@/i18n/strings'
 import { pickFiles } from '@/media/import-media'
-import { compressVideo, readVideo, type SourceVideo } from './compress-job'
+import { batchBytes, batchFraction, batchPosition } from './compress-batch'
+import { readVideo, type SourceVideo, sourceKey } from './compress-job'
 import { CompressOptions } from './compress-options'
+import { CompressQueue } from './compress-queue'
+import { type CompressItem, useCompressBatch } from './use-compress-batch'
 
 const copy = strings.compress
 
-type Phase =
-  | { tag: 'idle' }
-  | { tag: 'loading' }
-  | { tag: 'running'; fraction: number }
-  | { tag: 'done'; result: ExportResult }
-  | { tag: 'failed'; message: string }
-
 export function CompressPage() {
-  const [source, setSource] = useState<SourceVideo | null>(null)
-  const [phase, setPhase] = useState<Phase>({ tag: 'idle' })
-  const current = useRef({
-    active: true,
-    controller: null as AbortController | null,
-    result: null as ExportResult | null,
-  })
-
-  useEffect(() => {
-    const job = current.current
-    job.active = true
-    return () => {
-      job.active = false
-      job.controller?.abort()
-      releaseResult(job)
-    }
-  }, [])
-
-  const choose = async () => {
-    const [file] = await pickFiles({ multiple: false, accept: 'video/*' })
-    if (!file || !current.current.active) return
-    setPhase({ tag: 'loading' })
-    const video = await readVideo(file).catch(() => null)
-    if (!current.current.active) return
-    if (!video) {
-      setPhase({ tag: 'failed', message: strings.media.unsupported(file.name) })
-      return
-    }
-    releaseResult(current.current)
-    setSource(video)
-    setPhase({ tag: 'idle' })
-  }
-
-  const start = async (target: CompressTarget) => {
-    if (!source || current.current.controller) return
-    const controller = new AbortController()
-    const job = current.current
-    job.controller = controller
-    setPhase({ tag: 'running', fraction: 0 })
-    const result = await compressVideo(
-      source,
-      target,
-      controller.signal,
-      (fraction) => {
-        if (job.active && !controller.signal.aborted)
-          setPhase({ tag: 'running', fraction })
-      }
-    ).catch(() => null)
-    job.controller = null
-    if (!job.active || controller.signal.aborted) {
-      if (result) await result.release().catch(() => undefined)
-      if (job.active) setPhase({ tag: 'idle' })
-      return
-    }
-    if (!result) {
-      setPhase({ tag: 'failed', message: copy.failed })
-      return
-    }
-    job.result = result
-    setPhase({ tag: 'done', result })
-  }
-
-  const save = async (result: ExportResult) => {
-    const saved = await saveExport(result).catch(() => {
-      toast.error(strings.webExport.saveFailed)
-      return 'cancelled'
-    })
-    if (saved === 'cancelled' || !current.current.active) return
-    toast.success(
-      saved === 'saved'
-        ? strings.webExport.saved
-        : strings.webExport.downloading
-    )
-    if (saved === 'saved') releaseResult(current.current)
-    current.current.result = null
-    setPhase({ tag: 'idle' })
-  }
-
+  const batch = useCompressBatch()
+  const selection = useVideoSelection(batch.clear)
+  const sources = selection.sources
+  const items = batch.items
   return (
     <main className='mx-auto max-w-xl space-y-6 px-5 py-8'>
       <header className='flex items-center gap-3'>
@@ -114,77 +33,111 @@ export function CompressPage() {
         <h1 className='text-xl font-semibold'>{copy.title}</h1>
       </header>
       <section className='space-y-4 rounded-lg border bg-card p-5'>
-        {phase.tag !== 'running' ? (
+        {batch.running ? null : (
           <Button
             variant='outline'
-            disabled={phase.tag === 'loading'}
-            onClick={() => void choose()}
+            disabled={selection.loading}
+            onClick={() => void selection.choose()}
           >
             {strings.webCompress.choose}
           </Button>
-        ) : null}
-        {source ? (
-          <p className='truncate text-sm' title={source.file.name}>
-            {source.file.name}
-          </p>
-        ) : null}
-        {phase.tag === 'loading' ? (
+        )}
+        {selection.loading ? (
           <p role='status'>{strings.common.loading}</p>
         ) : null}
-        {phase.tag === 'failed' ? (
+        {selection.unreadable.length > 0 ? (
           <p role='alert' className='text-destructive'>
-            {phase.message}
+            {strings.media.unsupported(selection.unreadable.join(', '))}
           </p>
         ) : null}
-        {source ? (
-          <Activity
-            mode={
-              phase.tag === 'idle' || phase.tag === 'failed'
-                ? 'visible'
-                : 'hidden'
-            }
-          >
+        {sources.length > 0 ? (
+          <Activity mode={batch.running ? 'hidden' : 'visible'}>
             <CompressOptions
-              key={source.file.name + source.file.lastModified}
-              source={source}
-              onStart={(target) => void start(target)}
+              key={sources.map(sourceKey).join('|')}
+              sources={sources}
+              onStart={(target) => void batch.start(sources, target)}
             />
           </Activity>
         ) : null}
-        {phase.tag === 'running' ? (
-          <div className='space-y-3'>
-            <p role='status'>
-              {copy.progress(1, 1)(Math.floor(phase.fraction * 100))}
-            </p>
-            <ExportMeter percent={Math.floor(phase.fraction * 100)} />
-            <Button
-              variant='outline'
-              onClick={() => current.current.controller?.abort()}
-            >
-              {strings.common.cancel}
-            </Button>
-          </div>
+        {items && batch.running ? (
+          <BatchProgress
+            items={items}
+            single={sources.length === 1}
+            onCancel={batch.cancelAll}
+          />
         ) : null}
-        {phase.tag === 'done' && source ? (
-          <>
-            <p role='status'>
-              {copy.result(
-                formatBytes(source.bytes),
-                formatBytes(phase.result.file.size)
-              )}
-            </p>
-            <Button onClick={() => void save(phase.result)}>
-              {strings.webExport.save}
-            </Button>
-          </>
+        {items && !batch.running ? <BatchTotals items={items} /> : null}
+        {items ? (
+          <CompressQueue
+            sources={sources}
+            items={items}
+            onCancel={batch.cancel}
+            onSave={(index, item) => void batch.save(index, item)}
+          />
         ) : null}
       </section>
     </main>
   )
 }
 
-function releaseResult(job: { result: ExportResult | null }) {
-  const result = job.result
-  job.result = null
-  if (result) void result.release().catch(() => undefined)
+function BatchProgress({
+  items,
+  single,
+  onCancel,
+}: {
+  items: readonly CompressItem[]
+  single: boolean
+  onCancel: () => void
+}) {
+  const percent = Math.floor(batchFraction(items) * 100)
+  return (
+    <div className='space-y-3'>
+      <p role='status'>
+        {copy.progress(batchPosition(items), items.length)(percent)}
+      </p>
+      <ExportMeter percent={percent} />
+      <Button variant='outline' onClick={onCancel}>
+        {single ? strings.common.cancel : strings.webCompress.cancelAll}
+      </Button>
+    </div>
+  )
+}
+
+function BatchTotals({ items }: { items: readonly CompressItem[] }) {
+  const totals = batchBytes(items)
+  if (totals.before === 0) return null
+  return (
+    <p role='status' className='font-medium'>
+      {copy.result(formatBytes(totals.before), formatBytes(totals.after))}
+    </p>
+  )
+}
+
+function useVideoSelection(onChange: () => void) {
+  const [sources, setSources] = useState<readonly SourceVideo[]>([])
+  const [loading, setLoading] = useState(false)
+  const [unreadable, setUnreadable] = useState<readonly string[]>([])
+
+  const choose = async () => {
+    const files = await pickFiles({ multiple: true, accept: 'video/*' })
+    if (files.length === 0) return
+    setLoading(true)
+    const read = await Promise.all(
+      files.map((file) => readVideo(file).catch(() => null))
+    ).finally(() => setLoading(false))
+    onChange()
+    const videos = read.filter((video) => video !== null)
+    setSources(
+      videos.filter(
+        (video, index) =>
+          videos.findIndex((other) => sourceKey(other) === sourceKey(video)) ===
+          index
+      )
+    )
+    setUnreadable(
+      files.filter((_, index) => !read[index]).map((file) => file.name)
+    )
+  }
+
+  return { sources, loading, unreadable, choose }
 }

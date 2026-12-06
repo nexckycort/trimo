@@ -17,6 +17,9 @@ export type SourceVideo = CompressSource & {
   hevc: boolean
 }
 
+export const sourceKey = (source: SourceVideo) =>
+  `${source.file.name}:${source.file.size}:${source.file.lastModified}`
+
 export async function readVideo(file: File): Promise<SourceVideo | null> {
   const { ALL_FORMATS, BlobSource, Input } = await import('mediabunny')
   const input = new Input({

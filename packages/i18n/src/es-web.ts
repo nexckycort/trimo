@@ -17,7 +17,17 @@ export const esWeb: WebStrings = {
     audioSummary: (format, estimate) =>
       `${format} · Tamaño estimado del archivo: ${estimate}`,
   },
-  webCompress: { choose: 'Elegir video' },
+  webCompress: {
+    choose: 'Elegir videos',
+    queue: 'Videos por comprimir',
+    waiting: 'En espera',
+    cancelled: 'Cancelado',
+    failed: 'No se pudo comprimir',
+    cancelOne: (name) => `Cancelar ${name}`,
+    cancelAll: 'Cancelar todo',
+    saveOne: (name) => `Guardar ${name}`,
+    savedOne: 'Guardado',
+  },
   webBrand: {
     failed: 'No se pudo actualizar el kit de marca.',
   },

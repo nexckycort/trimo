@@ -15,7 +15,17 @@ export const enWeb = {
     audioSummary: (format: string, estimate: string) =>
       `${format} · Estimated file size: ${estimate}`,
   },
-  webCompress: { choose: 'Choose video' },
+  webCompress: {
+    choose: 'Choose videos',
+    queue: 'Videos to compress',
+    waiting: 'Waiting',
+    cancelled: 'Cancelled',
+    failed: 'Couldn’t compress it',
+    cancelOne: (name: string) => `Cancel ${name}`,
+    cancelAll: 'Cancel all',
+    saveOne: (name: string) => `Save ${name}`,
+    savedOne: 'Saved',
+  },
   webBrand: {
     failed: 'Could not update the brand kit.',
   },
