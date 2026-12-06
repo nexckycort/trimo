@@ -16,27 +16,34 @@ import { savedPercent, sizeRange } from './size'
 const copy = strings.compress
 
 export function CompressOptions({
-  source,
+  sources,
   onStart,
 }: {
-  source: SourceVideo
+  sources: readonly SourceVideo[]
   onStart: (target: CompressTarget) => void
 }) {
-  const range = sizeRange(source.bytes)
+  const range = sizeRange(Math.max(...sources.map((source) => source.bytes)))
   const [preset, setPreset] = useState<CompressPreset>('whatsapp')
   const [megabytes, setMegabytes] = useState(range.initial)
   const target = {
     preset,
     megabytes,
-    hevc: source.hevc,
-    maxFrameRate: source.maxFrameRate,
+    hevc: sources.every((source) => source.hevc),
+    maxFrameRate: Math.max(...sources.map((source) => source.maxFrameRate)),
   }
-  const plan = compressPlan(source, target)
-  const outputBytes = plan.keepsOriginal ? source.bytes : plan.estimatedBytes
+  const plans = sources.map((source) => compressPlan(source, target))
+  const beforeBytes = sources.reduce((sum, source) => sum + source.bytes, 0)
+  const outputBytes = plans.reduce(
+    (sum, plan, index) =>
+      sum +
+      (plan.keepsOriginal ? (sources[index]?.bytes ?? 0) : plan.estimatedBytes),
+    0
+  )
+  const overflow = plans.find((plan) => !plan.fitsTarget)
   return (
     <div className='space-y-5'>
       <p className='text-sm text-muted-foreground'>
-        {copy.selection(1, formatBytes(source.bytes))}
+        {copy.selection(sources.length, formatBytes(beforeBytes))}
       </p>
       <div className='space-y-2'>
         <p className='text-sm font-medium'>{copy.target}</p>
@@ -78,16 +85,16 @@ export function CompressOptions({
       ) : null}
       <p className='font-medium'>
         {copy.estimate(
-          formatBytes(source.bytes),
+          formatBytes(beforeBytes),
           formatBytes(outputBytes),
-          savedPercent(source.bytes, outputBytes)
+          savedPercent(beforeBytes, outputBytes)
         )}
       </p>
-      {plan.fitsTarget ? null : (
+      {overflow ? (
         <p className='text-sm text-muted-foreground'>
-          {copy.tooLong(formatBytes(outputBytes))}
+          {copy.tooLong(formatBytes(overflow.estimatedBytes))}
         </p>
-      )}
+      ) : null}
       <Button onClick={() => onStart(target)}>{copy.start}</Button>
     </div>
   )

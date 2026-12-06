@@ -9,7 +9,15 @@ import {
   type Output,
 } from 'mediabunny'
 import type { FileChooser, Page } from 'playwright'
-import { choose, flow, gpuFlow, media, openApp, root } from './support/app'
+import {
+  choose,
+  flow,
+  gpuFlow,
+  media,
+  openApp,
+  root,
+  until,
+} from './support/app'
 
 const fixture = `${media}/trimo-e2e-a.mp4`
 
@@ -32,7 +40,7 @@ const compress = async (
 ) => {
   await choose(
     page,
-    () => page.getByRole('button', { name: 'Choose video' }).click(),
+    () => page.getByRole('button', { name: 'Choose videos' }).click(),
     files
   )
   await page.getByRole('radio', { name: 'Size' }).click()
@@ -126,3 +134,67 @@ await gpuFlow(
     expect(Math.abs(output.seconds - 4)).toBeLessThanOrEqual(0.2)
   }
 )
+
+flow(
+  'compressing two videos lists each one with its own save',
+  async (page) => {
+    await openCompress(page)
+    await choose(
+      page,
+      () => page.getByRole('button', { name: 'Choose videos' }).click(),
+      [fixture, `${media}/trimo-e2e-b.mp4`]
+    )
+    await page.getByText(/^2 videos · /).waitFor()
+    await page.getByRole('radio', { name: 'Size' }).click()
+    await page.getByRole('button', { name: 'Compress', exact: true }).click()
+    const queue = page.getByRole('list', { name: 'Videos to compress' })
+    await queue.getByRole('button', { name: 'Save trimo-e2e-b.mp4' }).waitFor()
+    await page.evaluate(() =>
+      Reflect.deleteProperty(window, 'showSaveFilePicker')
+    )
+    const download = page.waitForEvent('download')
+    await queue.getByRole('button', { name: 'Save trimo-e2e-a.mp4' }).click()
+    expect((await download).suggestedFilename()).toBe('trimo-e2e-a.mp4')
+    await queue.getByText('Saved').waitFor()
+    expect(
+      await queue.getByRole('button', { name: 'Save trimo-e2e-b.mp4' }).count()
+    ).toBe(1)
+    console.log('ok: each compressed video saves on its own')
+  }
+)
+
+await gpuFlow('a video in the batch can be cancelled alone', async (page) => {
+  await openCompress(page)
+  const noisy = await noisyVideo(page)
+  await choose(
+    page,
+    () => page.getByRole('button', { name: 'Choose videos' }).click(),
+    [
+      { name: 'noisy.mp4', mimeType: 'video/mp4', buffer: noisy },
+      {
+        name: 'trimo-e2e-a.mp4',
+        mimeType: 'video/mp4',
+        buffer: Buffer.from(await Bun.file(fixture).arrayBuffer()),
+      },
+    ]
+  )
+  await page.getByRole('radio', { name: 'Size' }).click()
+  await page.getByRole('button', { name: 'Compress', exact: true }).click()
+  const queue = page.getByRole('list', { name: 'Videos to compress' })
+  await queue.getByRole('progressbar', { name: 'noisy.mp4' }).waitFor()
+  await queue.getByRole('button', { name: 'Cancel noisy.mp4' }).click()
+  await queue.getByText('Cancelled').waitFor()
+  await queue.getByRole('button', { name: 'Save trimo-e2e-a.mp4' }).waitFor()
+  console.log('ok: cancelling one video lets the next one finish')
+
+  await page.getByRole('button', { name: 'Compress', exact: true }).click()
+  await queue.getByRole('progressbar', { name: 'noisy.mp4' }).waitFor()
+  await page.getByRole('button', { name: 'Cancel all' }).click()
+  await until(
+    () => queue.getByText('Cancelled').count(),
+    (count) => count === 2,
+    'both videos are cancelled'
+  )
+  expect(await queue.getByRole('button', { name: /^Save / }).count()).toBe(0)
+  console.log('ok: Cancel all stops the whole batch')
+})
