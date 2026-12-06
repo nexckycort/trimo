@@ -56,6 +56,7 @@ const PC_KEYS: Partial<Record<string, string>> = {
   shift: 'Shift',
   delete: 'Del',
   backspace: 'Backspace',
+  enter: 'Enter',
 }
 
 const MAC_KEYS: Partial<Record<string, string>> = {
@@ -63,4 +64,5 @@ const MAC_KEYS: Partial<Record<string, string>> = {
   shift: '⇧',
   delete: '⌦',
   backspace: '⌫',
+  enter: '↩',
 }
