@@ -19,6 +19,7 @@ declare module '@tanstack/react-router' {
 followThemePreference()
 document.documentElement.lang = language
 const reason = unsupportedReason(globalThis)
+if (import.meta.env.VITE_E2E === 'true') void import('./e2e-handle')
 
 createRoot(document.getElementById('root') ?? document.body).render(
   <StrictMode>

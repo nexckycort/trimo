@@ -1,26 +1,11 @@
 import { TEXT_TEMPLATES } from '@trimo/core'
-import { chromium, type Page } from 'playwright'
-import { createServer } from 'vite'
+import type { Page } from 'playwright'
 import { TEXT_COLORS } from '../src/editor/text/text-colors'
-
-const root = `${import.meta.dir}/..`
-const fixture = `${root}/../mobile-e2e/fixtures/media/trimo-e2e-a.mp4`
-
-const server = await createServer({
-  root,
-  logLevel: 'warn',
-  server: { port: 0, strictPort: false },
-})
-await server.listen()
-const executablePath = process.env.TRIMO_CHROMIUM_PATH
-const browser = await chromium.launch(
-  executablePath ? { executablePath } : { channel: 'chrome' }
-)
+import { choose, flow, media, openEditor, until } from './support/app'
 
 const texts = (page: Page) =>
-  page.evaluate(async () => {
-    const { editorStore } = await import('/src/editor/editor-store.ts')
-    return editorStore.state.history.present.texts.map((text) => ({
+  page.evaluate(() =>
+    window.trimo.editorStore.state.history.present.texts.map((text) => ({
       text: text.text,
       color: text.color,
       font: text.font,
@@ -30,22 +15,15 @@ const texts = (page: Page) =>
       startUs: text.startUs,
       endUs: text.endUs,
     }))
-  })
+  )
 
-const expectTexts = async (
+const expectTexts = (
   page: Page,
-  check: (list: Awaited<ReturnType<typeof texts>>) => boolean,
+  check: (list: Awaited<ReturnType<typeof texts>>) => unknown,
   what: string
-) => {
-  const deadline = Date.now() + 10_000
-  while (Date.now() < deadline) {
-    if (check(await texts(page))) return console.log(`ok: ${what}`)
-    await page.waitForTimeout(100)
-  }
-  throw new Error(`${what}: ${JSON.stringify(await texts(page))}`)
-}
+) => until(() => texts(page), check, what)
 
-const NEON = TEXT_TEMPLATES.find((template) => template.id === 'neon')
+const NEON = TEXT_TEMPLATES.find((template) => template.id === 'neon')!
 const RED = TEXT_COLORS.find((color) => color.key === 'red')?.hex
 
 const SRT = `1
@@ -57,18 +35,13 @@ Hola a todos
 <i>Bienvenidos</i>
 `
 
-try {
-  const page = await browser.newPage({
-    locale: 'en-US',
-    viewport: { width: 1366, height: 768 },
-  })
-  page.on('pageerror', (error) => console.error(error))
-  await page.goto(server.resolvedUrls!.local[0])
-  await page.getByRole('button', { name: 'New project' }).click()
-  await page.waitForURL(/\/editor\//)
-  const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Add media' }).click()
-  await (await chooser).setFiles(fixture)
+flow('text styles, word colors and .srt captions', async (page) => {
+  await openEditor(page)
+  await choose(
+    page,
+    () => page.getByRole('button', { name: 'Add media' }).click(),
+    `${media}/trimo-e2e-a.mp4`
+  )
   const tools = page.getByRole('region', { name: 'Tools' })
   const inspector = page.getByRole('complementary', { name: 'Inspector' })
   await tools.getByRole('button', { name: 'Edit', exact: true }).waitFor()
@@ -90,7 +63,7 @@ try {
   await expectTexts(
     page,
     (list) =>
-      list[0]?.font === NEON?.font && list[0].stroke === NEON.stroke?.color,
+      list[0]?.font === NEON.font && list[0].stroke === NEON.stroke?.color,
     'apply the Neon template'
   )
 
@@ -98,25 +71,24 @@ try {
   await styleTool.click()
   const color = inspector.getByLabel('Color: Custom color', { exact: true })
   const [initialColor, ...dragColors] = TEXT_COLORS.filter(
-    (swatch) => swatch.hex.toLowerCase() !== NEON?.color.toLowerCase()
+    (swatch) => swatch.hex.toLowerCase() !== NEON.color.toLowerCase()
   )
     .slice(0, 4)
     .map((swatch) => swatch.hex.toLowerCase())
   if (!initialColor) throw new Error('Missing initial color')
-  const finalColor = dragColors.at(-1)
   await color.fill(initialColor)
   await color.evaluate((input, colors) => {
     if (!(input instanceof HTMLInputElement)) return
-    for (const value of colors.slice(0, -1)) {
+    colors.slice(0, -1).forEach((value) => {
       input.value = value
       input.dispatchEvent(new Event('input', { bubbles: true }))
-    }
+    })
     input.value = colors.at(-1)!
     input.dispatchEvent(new Event('change', { bubbles: true }))
   }, dragColors)
   await expectTexts(
     page,
-    (list) => list[0]?.color === finalColor,
+    (list) => list[0]?.color === dragColors.at(-1),
     'save the final custom color'
   )
   await styleTool.focus()
@@ -129,7 +101,7 @@ try {
   await page.keyboard.press('Control+z')
   await expectTexts(
     page,
-    (list) => list[0]?.color === NEON?.color,
+    (list) => list[0]?.color === NEON.color,
     'undo the previous color edit'
   )
 
@@ -157,7 +129,7 @@ try {
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
-  await page.route(/\/whisper\.worker\.ts\?.*worker_file/, (route) =>
+  await page.route(/\/assets\/whisper\.worker-[\w-]+\.js$/, (route) =>
     route.fulfill({
       contentType: 'text/javascript',
       headers: { 'Cross-Origin-Embedder-Policy': 'require-corp' },
@@ -171,15 +143,16 @@ try {
   )
   await tools.getByRole('button', { name: 'Text', exact: true }).click()
   await tools.getByRole('button', { name: 'Captions' }).click()
-  const subtitles = page.waitForEvent('filechooser')
-  await inspector.getByRole('button', { name: 'Import .srt or .vtt' }).click()
-  await (
-    await subtitles
-  ).setFiles({
-    name: 'captions.srt',
-    mimeType: 'application/x-subrip',
-    buffer: Buffer.from(SRT),
-  })
+  await choose(
+    page,
+    () =>
+      inspector.getByRole('button', { name: 'Import .srt or .vtt' }).click(),
+    {
+      name: 'captions.srt',
+      mimeType: 'application/x-subrip',
+      buffer: Buffer.from(SRT),
+    }
+  )
   await expectTexts(
     page,
     (list) =>
@@ -201,9 +174,4 @@ try {
   await tools.getByRole('button', { name: 'Captions' }).click()
   await regenerate.waitFor()
   console.log('ok: closing the caption panel cancels transcription')
-  const screenshot = process.env.TEXT_SCREENSHOT
-  if (screenshot) await page.screenshot({ path: screenshot })
-} finally {
-  await browser.close()
-  await server.close()
-}
+})

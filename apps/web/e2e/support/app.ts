@@ -1,0 +1,250 @@
+import { test } from 'bun:test'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import type { Project } from '@trimo/core'
+import {
+  chromium,
+  type Browser,
+  type BrowserContextOptions,
+  type FileChooser,
+  type Page,
+} from 'playwright'
+import type { e2eHandle } from '../../src/e2e-handle'
+
+declare global {
+  interface Window {
+    trimo: typeof e2eHandle
+  }
+}
+
+export const root = `${import.meta.dir}/../..`
+const dist = `${root}/node_modules/.trimo-e2e/dist`
+const results = `${root}/e2e/results`
+export const media = `${root}/../mobile-e2e/fixtures/media`
+
+const app = {
+  browser: null as Browser | null,
+  gpuBrowser: null as Browser | null,
+  origin: '',
+  stopServer: () => Promise.resolve(),
+  work: '',
+}
+
+const launch = (args: string[]) => {
+  const executablePath = process.env.TRIMO_CHROMIUM_PATH
+  return chromium.launch({
+    ...(executablePath ? { executablePath } : { channel: 'chrome' }),
+    headless: !process.env.TRIMO_E2E_HEADED,
+    args,
+  })
+}
+
+export const startApp = async () => {
+  await rm(results, { recursive: true, force: true })
+  app.work = await mkdtemp(`${homedir()}/.cache/trimo-e2e-`)
+  process.env.TMPDIR = app.work
+  await Bun.$`bun run build --outDir ${dist} --emptyOutDir --logLevel warn`
+    .cwd(root)
+    .env({ ...process.env, VITE_E2E: 'true' })
+  const server = await serve(dist)
+  app.origin = server.url.href
+  app.stopServer = () => server.stop(true)
+  app.browser = await launch([
+    '--use-fake-device-for-media-stream',
+    '--use-fake-ui-for-media-stream',
+  ])
+}
+
+export const stopApp = async () => {
+  await app.browser?.close()
+  await app.gpuBrowser?.close()
+  await app.stopServer()
+  if (app.work) await rm(app.work, { recursive: true, force: true })
+}
+
+type FlowOptions = {
+  timeoutMs?: number
+  context?: BrowserContextOptions
+  gpu?: boolean
+}
+
+export const flow = (
+  name: string,
+  run: (page: Page) => Promise<void>,
+  options: FlowOptions = {}
+) =>
+  test(
+    name,
+    async () => {
+      const browser = options.gpu ? app.gpuBrowser : app.browser
+      if (!browser) throw new Error('The e2e preload did not start')
+      const context = await browser.newContext({
+        locale: 'en-US',
+        viewport: { width: 1366, height: 768 },
+        acceptDownloads: true,
+        baseURL: app.origin,
+        ...options.context,
+      })
+      await context.tracing.start({ screenshots: true, snapshots: true })
+      const page = await context.newPage()
+      const errors: Error[] = []
+      page.on('pageerror', (error) => errors.push(error))
+      const failure = await run(page).then(
+        () => errors[0] ?? null,
+        (error: unknown) => error
+      )
+      if (failure) {
+        const folder = `${results}/${name.replaceAll(/\W+/g, '-')}`
+        await page
+          .screenshot({ path: `${folder}/failure.png` })
+          .catch(() => undefined)
+        await context.tracing.stop({ path: `${folder}/trace.zip` })
+      }
+      await context.close()
+      if (failure) throw failure
+    },
+    options.timeoutMs ?? 90_000
+  )
+
+export const gpuFlow = async (
+  name: string,
+  run: (page: Page) => Promise<void>,
+  options: FlowOptions = {}
+) => {
+  gpu.missing ??= missingGpu()
+  const missing = await gpu.missing
+  if (!missing) return flow(name, run, { ...options, gpu: true })
+  console.log(`skip: ${name}: ${missing}`)
+  return test.skip(`${name} (${missing})`, () => undefined)
+}
+
+const gpu = { missing: null as Promise<string | null> | null }
+
+const missingGpu = async () => {
+  const software = process.env.TRIMO_E2E_SOFTWARE_GPU === '1'
+  app.gpuBrowser ??= await launch([
+    '--enable-features=Vulkan',
+    '--use-angle=vulkan',
+    ...(software ? ['--enable-unsafe-webgpu'] : []),
+  ])
+  const probe = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: () => new Response('', { headers: { 'Content-Type': 'text/html' } }),
+  })
+  const page = await app.gpuBrowser.newPage()
+  await page.goto(`${probe.url}`)
+  const adapter = await page.evaluate(async () => {
+    const found = await navigator.gpu.requestAdapter()
+    return (
+      found && {
+        architecture: found.info.architecture,
+        fallback: found.info.isFallbackAdapter,
+      }
+    )
+  })
+  await page.close()
+  await probe.stop(true)
+  if (!adapter) return 'no WebGPU adapter on this machine'
+  if (adapter.fallback && !software)
+    return `only the ${adapter.architecture || 'software'} fallback adapter, which loses the device on the first frame`
+  return null
+}
+
+export const openApp = async (page: Page, path = '/') => {
+  await page.goto(path)
+  await page.waitForFunction(() => 'trimo' in window)
+}
+
+export const openEditor = async (page: Page) => {
+  await openApp(page)
+  await page.getByRole('button', { name: 'New project' }).click()
+  await page.waitForURL(/\/editor\//)
+}
+
+export const choose = async (
+  page: Page,
+  open: () => Promise<void>,
+  files: Parameters<FileChooser['setFiles']>[0]
+) => {
+  const chooser = page.waitForEvent('filechooser')
+  await open()
+  await (await chooser).setFiles(files)
+}
+
+export const project = (page: Page) =>
+  page.evaluate((): Project => window.trimo.editorStore.state.history.present)
+
+export const history = (page: Page) =>
+  page.evaluate(() => ({
+    steps: window.trimo.editorStore.state.history.past.length,
+    redo: window.trimo.editorStore.state.history.future.length,
+    drafting: window.trimo.editorStore.state.draft !== null,
+  }))
+
+export const movePlayhead = (page: Page, timeUs: number) =>
+  page.evaluate((us) => window.trimo.movePlayhead(us), timeUs)
+
+export const until = async <T>(
+  read: () => Promise<T>,
+  check: (value: T) => unknown,
+  what: string,
+  timeoutMs = 10_000
+) => {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (check(await read())) return console.log(`ok: ${what}`)
+    await Bun.sleep(50)
+  }
+  throw new Error(`${what}: ${JSON.stringify(await read())}`)
+}
+
+export const expectProject = (
+  page: Page,
+  check: (current: Project) => unknown,
+  what: string,
+  timeoutMs?: number
+) => until(() => project(page), check, what, timeoutMs)
+
+const serve = async (folder: string) => {
+  const rules = parseHeaders(await Bun.file(`${folder}/_headers`).text())
+  return Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: async (request) => {
+      const path = new URL(request.url).pathname
+      const file = Bun.file(`${folder}${path}`)
+      const found = path !== '/' && (await file.exists())
+      return new Response(found ? file : Bun.file(`${folder}/index.html`), {
+        headers: rules
+          .filter((rule) => rule.matches(path))
+          .flatMap((rule) => rule.headers),
+      })
+    },
+  })
+}
+
+const parseHeaders = (text: string) => {
+  const rules: {
+    matches: (path: string) => boolean
+    headers: [string, string][]
+  }[] = []
+  text
+    .split('\n')
+    .filter((line) => line.trim())
+    .forEach((line) => {
+      const pattern = line.trim()
+      const [name = '', ...value] = pattern.split(':')
+      if (line.startsWith(' '))
+        rules.at(-1)?.headers.push([name.trim(), value.join(':').trim()])
+      if (!line.startsWith(' '))
+        rules.push({
+          matches: (path) =>
+            pattern.endsWith('*')
+              ? path.startsWith(pattern.slice(0, -1))
+              : path === pattern,
+          headers: [],
+        })
+    })
+  return rules
+}
