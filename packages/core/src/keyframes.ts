@@ -298,21 +298,33 @@ export const setTextPlacementAt = (
   timeUs: number,
   patch: Partial<TextPlacement>
 ): Project =>
-  updateText(project, textId, (text) => {
-    if (text.keyframes.length === 0)
-      return { ...text, ...patchPlacement(text, patch) }
-    const atUs = clamp(timeUs, text.startUs, text.endUs)
-    const existing = keyframeAt(text, atUs)
-    const base = existing ?? evaluateTextPlacement(text, atUs)
-    const keyframe: TextKeyframe = {
-      offsetUs: existing?.offsetUs ?? Math.round(atUs - text.startUs),
-      ...patchPlacement(base, patch),
-      easing: existing?.easing ?? 'linear',
-    }
-    if (PLACEMENT_FIELDS.every((field) => keyframe[field] === base[field]))
-      return text
-    return { ...text, keyframes: upsert(text.keyframes, keyframe) }
-  })
+  updateText(project, textId, (text) =>
+    textWithPlacementAt(text, timeUs, patch)
+  )
+
+export const textWithPlacementAt = (
+  text: TextOverlay,
+  timeUs: number,
+  patch: Partial<TextPlacement>
+): TextOverlay => {
+  if (text.keyframes.length === 0) {
+    const next = patchPlacement(text, patch)
+    return PLACEMENT_FIELDS.every((field) => next[field] === text[field])
+      ? text
+      : { ...text, ...next }
+  }
+  const atUs = clamp(timeUs, text.startUs, text.endUs)
+  const existing = keyframeAt(text, atUs)
+  const base = existing ?? evaluateTextPlacement(text, atUs)
+  const keyframe: TextKeyframe = {
+    offsetUs: existing?.offsetUs ?? Math.round(atUs - text.startUs),
+    ...patchPlacement(base, patch),
+    easing: existing?.easing ?? 'linear',
+  }
+  if (PLACEMENT_FIELDS.every((field) => keyframe[field] === base[field]))
+    return text
+  return { ...text, keyframes: upsert(text.keyframes, keyframe) }
+}
 
 const PLACEMENT_FIELDS = ['x', 'y', 'size'] as const
 

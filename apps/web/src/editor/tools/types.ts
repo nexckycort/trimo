@@ -26,6 +26,7 @@ type ToolBase = {
   shortcut?: readonly string[]
   tone?: 'default' | 'destructive'
   isEnabled?: (state: ToolState) => boolean
+  isVisible?: (state: ToolState) => boolean
   disabledHint?: string
 }
 

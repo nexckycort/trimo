@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { setClipVolume, setMainTrackMuted } from './audio.ts'
 import {
+  addCaptionCues,
   addCaptions,
   CAPTION_LAYOUTS,
   CAPTION_OPTIONS,
@@ -22,6 +23,7 @@ import {
   videoAsset,
 } from './fixtures.test-support.ts'
 import { decodeProject, encodeProject } from './project-file.ts'
+import { MIN_TEXT_US } from './text.ts'
 
 const timedWords = (text: string, startUs = 0, wordUs = 300_000) =>
   text.split(' ').map((word, index) => ({
@@ -393,6 +395,78 @@ describe('addCaptions', () => {
       project,
       migratedFrom: null,
     })
+  })
+})
+
+describe('addCaptionCues', () => {
+  test('keeps imported cues as they are, line breaks included', () => {
+    const project = addCaptionCues(
+      titled(),
+      [
+        { text: 'Hola\na todos', startUs: 1_000_000, endUs: 4_500_000 },
+        { text: 'Adiós', startUs: 5_000_000, endUs: 6_000_000 },
+      ],
+      'clean',
+      ids
+    )
+
+    expect(
+      project.texts
+        .filter(isCaption)
+        .map((text) => [text.text, text.startUs, text.endUs, text.color])
+    ).toEqual([
+      ['Hola\na todos', 1_000_000, 4_500_000, CAPTION_STYLES.clean.color],
+      ['Adiós', 5_000_000, 6_000_000, CAPTION_STYLES.clean.color],
+    ])
+  })
+
+  test('a cue shorter than a text can be lasts the minimum', () => {
+    const project = addCaptionCues(
+      titled(),
+      [{ text: 'Ya', startUs: 2_000_000, endUs: 2_100_000 }],
+      'classic',
+      ids
+    )
+
+    expect(project.texts[1]?.endUs).toBe(2_000_000 + MIN_TEXT_US)
+  })
+
+  test('keeps existing captions when no cue fits the project', () => {
+    const project = captioned()
+
+    expect(addCaptionCues(project, [], 'classic', ids)).toBe(project)
+    expect(
+      addCaptionCues(
+        project,
+        [
+          { text: 'Outside', startUs: 10_000_000, endUs: 11_000_000 },
+          { text: 'Instant', startUs: 3_000_000, endUs: 3_000_000 },
+          { text: 'Negative', startUs: -1, endUs: 1_000_000 },
+          { text: ' ', startUs: 1_000_000, endUs: 2_000_000 },
+        ],
+        'classic',
+        ids
+      )
+    ).toBe(project)
+  })
+
+  test('keeps overlapping cues and clips their end to the project', () => {
+    const project = addCaptionCues(
+      titled(),
+      [
+        { text: 'First', startUs: 8_000_000, endUs: 9_000_000 },
+        { text: 'Second', startUs: 8_500_000, endUs: 12_000_000 },
+      ],
+      'classic',
+      ids
+    )
+
+    expect(
+      project.texts.filter(isCaption).map((text) => [text.startUs, text.endUs])
+    ).toEqual([
+      [8_000_000, 9_000_000],
+      [8_500_000, 10_000_000],
+    ])
   })
 })
 

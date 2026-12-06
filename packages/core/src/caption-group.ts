@@ -1,11 +1,11 @@
 import { isCaption, isLinkedCaption } from './captions.ts'
-import { setTextPlacementAt, type TextPlacement } from './keyframes.ts'
+import { type TextPlacement, textWithPlacementAt } from './keyframes.ts'
 import type { Project, TextOverlay } from './project.ts'
 import {
-  rotateText,
   styleText,
   type TextStyle,
   textRotationOf,
+  textWithRotation,
   updateText,
 } from './text.ts'
 
@@ -29,13 +29,21 @@ export const placeLinkedTexts = (
   textId: string,
   timeUs: number,
   placement: Partial<CaptionPlacement>
-): Project =>
-  editLinkedTexts(project, textId, (next, id) => {
-    const placed = setTextPlacementAt(next, id, timeUs, placement)
+): Project => {
+  const selected = project.texts.find((text) => text.id === textId)
+  if (!selected) return project
+  const linked = isLinkedCaption(selected)
+  const texts = project.texts.map((text) => {
+    if (linked ? !isLinkedCaption(text) : text !== selected) return text
+    const placed = textWithPlacementAt(text, timeUs, placement)
     return placement.rotation === undefined
       ? placed
-      : rotateText(placed, id, placement.rotation)
+      : textWithRotation(placed, placement.rotation)
   })
+  return texts.every((text, index) => text === project.texts[index])
+    ? project
+    : { ...project, texts }
+}
 
 export const styleLinkedTexts = (
   project: Project,

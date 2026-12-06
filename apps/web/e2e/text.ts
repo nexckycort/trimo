@@ -26,6 +26,7 @@ const texts = (page: Page) =>
       font: text.font,
       stroke: text.stroke?.color ?? null,
       spans: text.spans ?? [],
+      group: text.group ?? null,
       startUs: text.startUs,
       endUs: text.endUs,
     }))
@@ -46,6 +47,15 @@ const expectTexts = async (
 
 const NEON = TEXT_TEMPLATES.find((template) => template.id === 'neon')
 const RED = TEXT_COLORS.find((color) => color.key === 'red')?.hex
+
+const SRT = `1
+00:00:00,500 --> 00:00:01,800
+Hola a todos
+
+2
+00:00:02,000 --> 00:00:03,500
+<i>Bienvenidos</i>
+`
 
 try {
   const page = await browser.newPage({
@@ -140,9 +150,57 @@ try {
   await page.keyboard.press('Control+z')
   await expectTexts(
     page,
-    (list) => list[0]?.spans.length === 0 && list[0].font === NEON?.font,
+    (list) => list[0]?.spans.length === 0 && list[0].font === 'Poppins-Bold',
     'undo steps back over the word style only'
   )
+
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await page.route(/\/whisper\.worker\.ts\?.*worker_file/, (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      headers: { 'Cross-Origin-Embedder-Policy': 'require-corp' },
+      body: `
+        self.onmessage = ({ data }) => {
+          if (data.type === 'check') postMessage({ type: 'checked', cached: true })
+          if (data.type === 'transcribe') postMessage({ type: 'progress', progress: 0.25 })
+        }
+      `,
+    })
+  )
+  await tools.getByRole('button', { name: 'Text', exact: true }).click()
+  await tools.getByRole('button', { name: 'Captions' }).click()
+  const subtitles = page.waitForEvent('filechooser')
+  await inspector.getByRole('button', { name: 'Import .srt or .vtt' }).click()
+  await (
+    await subtitles
+  ).setFiles({
+    name: 'captions.srt',
+    mimeType: 'application/x-subrip',
+    buffer: Buffer.from(SRT),
+  })
+  await expectTexts(
+    page,
+    (list) =>
+      JSON.stringify(
+        list
+          .filter((text) => text.group === 'captions')
+          .map((text) => [text.text, text.startUs, text.endUs])
+      ) ===
+      JSON.stringify([
+        ['Hola a todos', 500_000, 1_800_000],
+        ['Bienvenidos', 2_000_000, 3_500_000],
+      ]),
+    'import an .srt as captions'
+  )
+  const regenerate = inspector.getByRole('button', { name: 'Generate again' })
+  await regenerate.click()
+  await inspector.locator('[role=progressbar][aria-valuenow="25"]').waitFor()
+  await inspector.getByRole('button', { name: 'Close', exact: true }).click()
+  await tools.getByRole('button', { name: 'Captions' }).click()
+  await regenerate.waitFor()
+  console.log('ok: closing the caption panel cancels transcription')
   const screenshot = process.env.TEXT_SCREENSHOT
   if (screenshot) await page.screenshot({ path: screenshot })
 } finally {

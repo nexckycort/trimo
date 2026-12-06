@@ -229,10 +229,15 @@ export const rotateText = (
   textId: string,
   degrees: number
 ): Project =>
-  updateText(project, textId, (text) => {
-    const rotation = normalizeRotation(Number.isFinite(degrees) ? degrees : 0)
-    return rotation === textRotationOf(text) ? text : { ...text, rotation }
-  })
+  updateText(project, textId, (text) => textWithRotation(text, degrees))
+
+export const textWithRotation = (
+  text: TextOverlay,
+  degrees: number
+): TextOverlay => {
+  const rotation = normalizeRotation(Number.isFinite(degrees) ? degrees : 0)
+  return rotation === textRotationOf(text) ? text : { ...text, rotation }
+}
 
 export const deleteText = (project: Project, textId: string): Project => {
   const texts = project.texts.filter((text) => text.id !== textId)

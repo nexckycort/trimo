@@ -84,6 +84,14 @@ describe('toolForShortcut', () => {
     expect(toolForShortcut(tools, 'r', state)).toBeUndefined()
     expect(toolForShortcut(tools, 'x', state)).toBeUndefined()
   })
+
+  test('picks the visible one of two tools sharing a key', () => {
+    const toggle = [
+      { ...action('linked', ['k']), isVisible: () => false },
+      { ...action('unlinked', ['k']), isVisible: () => true },
+    ]
+    expect(toolForShortcut(toggle, 'k', state)?.id).toBe('unlinked')
+  })
 })
 
 describe('shortcutLabel', () => {

@@ -1,4 +1,4 @@
-import { isToolEnabled } from './scope'
+import { isToolEnabled, isToolVisible } from './scope'
 import type { Tool, ToolState } from './types'
 
 type KeyInput = {
@@ -42,7 +42,9 @@ export const toolForShortcut = (
 ) =>
   tools.find(
     (tool) =>
-      tool.shortcut?.includes(shortcut) === true && isToolEnabled(tool, state)
+      tool.shortcut?.includes(shortcut) === true &&
+      isToolVisible(tool, state) &&
+      isToolEnabled(tool, state)
   )
 
 export const shortcutLabel = (shortcut: string, mac: boolean) =>

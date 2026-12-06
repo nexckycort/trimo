@@ -9,6 +9,8 @@ packages:
 allowBuilds:
   '@shopify/react-native-skia': true
   esbuild: true
+  onnxruntime-node: false
+  protobufjs: false
   sharp: true
   workerd: true
 

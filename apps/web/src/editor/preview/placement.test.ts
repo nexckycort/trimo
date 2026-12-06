@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  addCaptionCues,
   addKeyframe,
   addOverlay,
   type Asset,
+  setCaptionLinked,
   textRotationOf,
 } from '@trimo/core'
 import { threeClips } from '../timeline/fixtures.test-support'
@@ -57,6 +59,34 @@ describe('placement on the preview', () => {
     const text = next.texts.find((item) => item.id === 'title')
     expect(text?.size).toBeCloseTo(target.placement.scale * 2, 6)
     expect(text && textRotationOf(text)).toBe(30)
+  })
+
+  test('moving a linked caption moves its linked peers', () => {
+    const captioned = setCaptionLinked(
+      addCaptionCues(
+        project,
+        [
+          { text: 'First', startUs: 0, endUs: 1_000_000 },
+          { text: 'Second', startUs: 1_000_000, endUs: 2_000_000 },
+          { text: 'Separate', startUs: 2_000_000, endUs: 3_000_000 },
+        ],
+        'classic',
+        (index) => `caption-${index}`
+      ),
+      'caption-2',
+      false
+    )
+    const moved = applyPlacement(
+      captioned,
+      { scope: 'text', id: 'caption-0' },
+      500_000,
+      { x: 0.2, y: 0.3, scale: 0.06, rotation: 10 }
+    )
+    expect(moved.texts.slice(1, 3).map((text) => [text.x, text.y])).toEqual([
+      [0.2, 0.3],
+      [0.2, 0.3],
+    ])
+    expect(moved.texts.at(-1)).toBe(captioned.texts.at(-1))
   })
 
   test('moving a keyframed overlay edits the keyframe at the playhead', () => {
