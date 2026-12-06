@@ -13,7 +13,18 @@ const SEEDED = [
 
 export const seedMedia = (device: Device) => {
   const present = adb(device, 'shell', `ls ${DIR} 2>/dev/null || true`)
-  if (SEEDED.every((entry) => present.includes(entry.file))) return
+  const indexed = adb(
+    device,
+    'shell',
+    `content query --uri content://media/external/file --projection _data --where "_data LIKE '%/Pictures/trimo-e2e/%'"`
+  )
+  if (
+    SEEDED.every(
+      (entry) =>
+        present.includes(entry.file) && indexed.split(entry.file).length === 2
+    )
+  )
+    return
   adb(
     device,
     'shell',
