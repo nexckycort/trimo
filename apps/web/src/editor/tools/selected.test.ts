@@ -1,7 +1,20 @@
 import { describe, expect, test } from 'bun:test'
-import { type Asset, insertClips, type Project } from '@trimo/core'
-import { threeClips } from '../timeline/fixtures.test-support'
-import { isReversedSelected, isVideoSelected, selectedClipOf } from './selected'
+import {
+  addFilterSegment,
+  addOverlay,
+  type Asset,
+  insertClips,
+  type Project,
+} from '@trimo/core'
+import { threeClips, video } from '../timeline/fixtures.test-support'
+import {
+  hasVisualSize,
+  isReversedSelected,
+  isVideoSelected,
+  selectedClipOf,
+  selectedFilterOf,
+  selectedOverlayOf,
+} from './selected'
 
 const photo: Asset = {
   id: 'photo',
@@ -49,5 +62,42 @@ describe('clip tool rules', () => {
     expect(isReversedSelected({ project: reversed(project), selection })).toBe(
       true
     )
+  })
+
+  test('finds overlays and filter layers only in their own scope', () => {
+    const layered = addFilterSegment(
+      addOverlay(project, photo, 'o', 0),
+      'f',
+      0,
+      'vivid'
+    )
+    expect(
+      selectedOverlayOf({
+        project: layered,
+        selection: { scope: 'overlay', id: 'o' },
+      })?.assetId
+    ).toBe('photo')
+    expect(
+      selectedOverlayOf({
+        project: layered,
+        selection: { scope: 'clip', id: 'o' },
+      })
+    ).toBeUndefined()
+    expect(
+      selectedFilterOf({
+        project: layered,
+        selection: { scope: 'filter', id: 'f' },
+      })?.kind
+    ).toBe('vivid')
+  })
+
+  test('framing needs media with a known size', () => {
+    const sized = { scope: 'clip', id: 'a' } as const
+    expect(hasVisualSize({ project, selection: sized })).toBe(true)
+    const unsized: Project = {
+      ...project,
+      assets: { ...project.assets, a: { ...video('a', 2_000_000), width: 0 } },
+    }
+    expect(hasVisualSize({ project: unsized, selection: sized })).toBe(false)
   })
 })

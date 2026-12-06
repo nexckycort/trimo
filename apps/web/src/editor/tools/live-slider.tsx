@@ -17,6 +17,7 @@ export function LiveSlider({
   step,
   format,
   change,
+  disabled = false,
 }: {
   label: string
   value: number
@@ -25,6 +26,7 @@ export function LiveSlider({
   step: number
   format: (value: number) => string
   change: (project: Project, value: number) => Project
+  disabled?: boolean
 }) {
   const pointer = useRef<number | null>(null)
   const cancel = (event: PointerEvent) => {
@@ -41,6 +43,7 @@ export function LiveSlider({
         min={min}
         max={max}
         step={step}
+        disabled={disabled}
         onPointerDown={(event) => {
           if (!event.isPrimary || event.button !== 0) {
             event.preventDefault()

@@ -17,7 +17,8 @@
     "typecheck": "tsrs --noEmit && tsrs --noEmit -p tsconfig.test.json",
     "bench:timeline": "bun run --cwd ../../packages/web-audio build:stretch && bun bench/timeline.ts",
     "e2e:tools": "bun e2e/tools.ts",
-    "bench:editor": "bun run --cwd ../../packages/web-audio build:stretch && bun bench/editor.ts"
+    "bench:editor": "bun run --cwd ../../packages/web-audio build:stretch && bun bench/editor.ts",
+    "e2e:visual": "bun e2e/visual-tools.ts"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "1.2.1",

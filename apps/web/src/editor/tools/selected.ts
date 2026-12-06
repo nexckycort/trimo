@@ -1,8 +1,23 @@
+import { filterSegmentsOf } from '@trimo/core'
 import type { ToolState } from './types'
 
 export const selectedClipOf = (state: ToolState) =>
   state.selection?.scope === 'clip'
     ? state.project.clips.find((clip) => clip.id === state.selection?.id)
+    : undefined
+
+export const selectedOverlayOf = (state: ToolState) =>
+  state.selection?.scope === 'overlay'
+    ? state.project.overlays.find(
+        (overlay) => overlay.id === state.selection?.id
+      )
+    : undefined
+
+export const selectedFilterOf = (state: ToolState) =>
+  state.selection?.scope === 'filter'
+    ? filterSegmentsOf(state.project).find(
+        (filter) => filter.id === state.selection?.id
+      )
     : undefined
 
 export const isVideoSelected = (state: ToolState) => {
@@ -14,3 +29,9 @@ export const isVideoSelected = (state: ToolState) => {
 
 export const isReversedSelected = (state: ToolState) =>
   isVideoSelected(state) && (selectedClipOf(state)?.reversed ?? null) !== null
+
+export const hasVisualSize = (state: ToolState) => {
+  const item = selectedClipOf(state) ?? selectedOverlayOf(state)
+  const asset = item && state.project.assets[item.assetId]
+  return asset !== undefined && asset.width > 0 && asset.height > 0
+}
