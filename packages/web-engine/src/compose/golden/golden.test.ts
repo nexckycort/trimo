@@ -102,6 +102,18 @@ describe.skipIf(process.env.TRIMO_GOLDEN !== '1')('golden frames', () => {
     page.on('pageerror', (error) => console.error(error.message))
     await page.goto(server.resolvedUrls!.local[0]!)
     await page.waitForFunction(() => typeof window.renderGolden === 'function')
+    const adapter = await page.evaluate(async () => {
+      const gpu = await navigator.gpu?.requestAdapter()
+      if (!gpu) throw new Error('No WebGPU adapter')
+      return {
+        vendor: gpu.info.vendor,
+        architecture: gpu.info.architecture,
+        isFallbackAdapter: gpu.info.isFallbackAdapter,
+      }
+    })
+    console.log(browser.version(), adapter)
+    if (process.env.TRIMO_GOLDEN_HEADED === '1')
+      expect(adapter.isFallbackAdapter).toBe(false)
   }, 60_000)
 
   afterAll(async () => {
@@ -150,4 +162,8 @@ describe.skipIf(process.env.TRIMO_GOLDEN !== '1')('golden frames', () => {
     expect(near(at(81, 132), [0, 255, 0])).toBe(true)
     expect(near(at(54, 10), [0x33, 0x66, 0xcc])).toBe(true)
   })
+
+  test('playback redraws when adjacent overlays share an image', async () => {
+    await page.evaluate(() => window.renderAdjacentOverlays())
+  }, 10_000)
 })

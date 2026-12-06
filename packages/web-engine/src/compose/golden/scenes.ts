@@ -10,6 +10,7 @@ import {
   insertClips,
   type Project,
   setBackground,
+  setAdjustment,
   setClipAnimation,
   setClipCrop,
   setClipTransformAt,
@@ -38,6 +39,11 @@ export const PATTERNS: Record<string, Pattern> = {
     width: 96,
     height: 48,
     color: (u, v) => [0.1, 0.8, 0.9 * v, 0.2 + 0.8 * u],
+  },
+  transparent: {
+    width: 90,
+    height: 160,
+    color: (u, v) => [u, v, 0.25, 0.4],
   },
 }
 
@@ -123,8 +129,43 @@ const BLENDS: BlendMode[] = [
   'darken',
 ]
 
+const gradedOverlay = (): GoldenScene => {
+  const edited = setAdjustment(
+    setOverlayBlend(
+      withOverlay(fillClip(project('a'), 'clip0', 0), 'd', 'grade', {
+        scale: 0.9,
+        opacity: 0.85,
+      }),
+      'grade',
+      'screen'
+    ),
+    { kind: 'overlay', id: 'grade' },
+    'brightness',
+    0.8
+  )
+  const golden = scene(
+    'graded translucent overlay with screen and a filter lane',
+    edited,
+    1_000_000
+  )
+  golden.timeline.filters.push({
+    id: 'warm',
+    kind: 'warm',
+    intensity: 1,
+    startUs: 0,
+    endUs: 2_000_000,
+  })
+  return golden
+}
+
 export const goldenScenes = (): GoldenScene[] => [
   scene('fit', project('a'), 1_000_000),
+  scene('transparent main image', project('transparent'), 1_000_000),
+  scene(
+    'transparent main image over blur',
+    setBackground(project('transparent'), { kind: 'blur', amount: 0.5 }),
+    1_000_000
+  ),
   framed(
     'transform, crop and flip',
     'a',
@@ -200,6 +241,20 @@ export const goldenScenes = (): GoldenScene[] => [
     2_400_000
   ),
   ...transitionScenes(),
+  scene(
+    'clip grade before a dissolve',
+    setAdjustment(
+      setTransition(project('a', 'b'), 'clip0', {
+        kind: 'dissolve',
+        durationUs: 1_000_000,
+      }),
+      { kind: 'clip', id: 'clip0' },
+      'brightness',
+      0.8
+    ),
+    2_500_000
+  ),
+  gradedOverlay(),
   scene(
     'overlays in order',
     withOverlay(

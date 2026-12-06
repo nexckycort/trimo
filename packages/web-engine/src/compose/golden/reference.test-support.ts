@@ -52,13 +52,26 @@ const composite = (scene: GoldenScene): Picture => {
           scene
         )
       : (framed.at(-1) ?? ((x, y) => backdrop(x, y, scene, undefined)))
-  return timeline.overlays
+  const layered = timeline.overlays
     .filter(
       (overlay) =>
         overlay.startUs <= t &&
         t < overlay.startUs + overlay.outUs - overlay.inUs
     )
     .reduce((below, overlay) => layer(scene, overlay, below), main)
+  const warm = timeline.filters.find(
+    (filter) =>
+      filter.kind === 'warm' && t >= filter.startUs && t < filter.endUs
+  )
+  if (!warm) return layered
+  return (x, y) => {
+    const color = layered(x, y)
+    return [
+      color[0] * (1 + 0.08 * warm.intensity),
+      color[1],
+      color[2] * (1 - 0.14 * warm.intensity),
+    ]
+  }
 }
 
 type Backdrop = (
@@ -124,10 +137,14 @@ const frame = (
       sy > cropY + cropHeight
     )
       return behind
+    const color = pattern.color(
+      clampUv(sx / pattern.width, pattern.width),
+      clampUv(sy / pattern.height, pattern.height)
+    )
     return mix(
       behind,
-      sample(pattern, sx / pattern.width, sy / pattern.height),
-      values.opacity
+      brighten(color, segment.adjust.brightness),
+      color[3] * values.opacity
     )
   }
 }
@@ -229,9 +246,18 @@ const layer = (
       clampUv(sx / pattern.width, pattern.width),
       clampUv(sy / pattern.height, pattern.height)
     )
-    const top: Rgb = [color[0], color[1], color[2]]
+    const top = brighten(color, overlay.adjust.brightness)
     return mix(base, blend(overlay.blend, base, top), color[3] * values.opacity)
   }
+}
+
+const brighten = (color: readonly number[], brightness: number): Rgb => {
+  const offset = brightness * 0.25
+  return [
+    Math.min(1, Math.max(0, color[0]! + offset)),
+    Math.min(1, Math.max(0, color[1]! + offset)),
+    Math.min(1, Math.max(0, color[2]! + offset)),
+  ]
 }
 
 const blend = (mode: string, base: Rgb, top: Rgb): Rgb => [
