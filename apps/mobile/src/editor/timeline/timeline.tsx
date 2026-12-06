@@ -243,6 +243,7 @@ export function Timeline({
       drag.update(event.x, event.translationX)
     },
     onDeactivate: (event) => {
+      drag.settle()
       const dragging = lanes.find(isLaneDragging)
       if (dragging) {
         dragging.release()
