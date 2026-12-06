@@ -2,6 +2,8 @@ export const beat = 0.5
 
 export type Section = { kind: 'drop' | 'build' | 'end'; beats: number }
 
+export type ScoreOptions = { drive?: boolean; accents?: readonly number[] }
+
 const rate = 48_000
 const tonic: [number, number, number] = [57, 60, 64]
 const progression: [number, number, number][] = [
@@ -50,7 +52,10 @@ const filter = () => {
   }
 }
 
-export const score = (sections: readonly Section[]) => {
+export const score = (
+  sections: readonly Section[],
+  options: ScoreOptions = {}
+) => {
   const seconds =
     sections.reduce((total, section) => total + section.beats, 0) * beat
   const frames = Math.ceil((seconds + 0.05) * rate)
@@ -68,6 +73,9 @@ export const score = (sections: readonly Section[]) => {
   const hatFilter = filter()
   const clapFilter = filter()
   const riserFilter = filter()
+  const leadOscs = Array.from({ length: 3 }, (_, voice) => saw(voice * 0.31))
+  const leadFilter = filter()
+  const accents = options.accents ?? []
   const plan = sections.flatMap((section, index) => {
     const start = sections
       .slice(0, index)
@@ -204,7 +212,41 @@ export const score = (sections: readonly Section[]) => {
         hat * Math.exp(-sinceImpact * 2.4) * 0.3
       : 0
 
-    const center = kick + clap + bass + roll + riser + boom
+    const offbeat = drums && Math.floor(inBeat / (beat / 2)) === 1
+    const lead =
+      options.drive && offbeat
+        ? leadFilter(
+            leadOscs.reduce(
+              (total, osc, voice) =>
+                total + osc(pitch((chord[voice] ?? chord[0]) + 12)),
+              0
+            ) / 3,
+            lowpass(1400 + 4200 * Math.exp(-eighth * 10))
+          ) *
+          Math.exp(-eighth * 9) *
+          0.34
+        : leadFilter(0, lowpass(1400))
+    const sinceAccent = accents.reduce(
+      (closest, at) =>
+        time >= at && time - at < closest ? time - at : closest,
+      Number.POSITIVE_INFINITY
+    )
+    const accent = Number.isFinite(sinceAccent)
+      ? hat * Math.exp(-sinceAccent * 30) * 0.5 +
+        Math.sin(2 * Math.PI * 70 * sinceAccent) *
+          Math.exp(-sinceAccent * 16) *
+          0.35
+      : 0
+    const driven = options.drive ? Math.tanh(bass * 3.2) * 0.42 : bass
+    const center =
+      kick +
+      clap * (options.drive ? 1.35 : 1) +
+      driven +
+      roll +
+      riser +
+      boom +
+      lead +
+      accent
     const fadeIn = Math.min(1, time / 0.01)
     const fadeOut = Math.min(1, Math.max(0, (seconds - time) / 0.05))
     left[frame] = (center + (pad[0] ?? 0) + hats * 0.8) * fadeIn * fadeOut

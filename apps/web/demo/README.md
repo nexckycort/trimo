@@ -37,6 +37,15 @@ Run from `apps/web` after `pnpm install --frozen-lockfile` at the repository roo
 
    The cuts run on a 120 BPM grid, so every shot is a whole number of beats (30 frames) and every cut lands on a kick. `score.ts` synthesizes the original track from the shots' sections: drops with kick, clap, hats, sidechained bass and chords, a snare roll and riser into the second drop, and an impact with a decaying chord on the end card. Each shot frames the part of the UI where the action happens: single 16:9 punch-ins for the landing cut, and the preview stacked over a zoomed timeline, tool panel or inspector for the portrait and LinkedIn cuts. Kinetic titles use Fira Sans Condensed Heavy; shortcut chips come from the take's key cues. The export appears for two seconds, sped up with the factor on screen, and the end card plays over the real export. Under `~/Videos/trimo-demo/` you will find the landing, portrait and LinkedIn MP4s, the real Trimo export, `credits.md` and `metrics.json`. `work/` holds the raw browser capture, FFmpeg log and edit intermediates. Set `TRIMO_DEMO_OUT` consistently on every command to use a different directory outside the checkout.
 
+5. For a promo that pairs the web editor with another source, export the take's web clips and synthesize the score from an outside compositor's plan.
+
+   ```sh
+   bun demo/duo.ts clips
+   bun demo/duo.ts score plan.json score.wav
+   ```
+
+   `clips` writes 60 fps JPEG frames of each edit from the take, with their key chips, into `work/duo/web/`, and lists them in `clips.json`. The export clip is sped up to two seconds, and its `speed` says by how much, so the compositor can label it. `score` reads `{ sections, accents }`, where sections use the same kinds as the cuts and accents are cut times in seconds, and writes the punchier variant of the score: a driven bass, off-beat chord stabs and a hit on every cut.
+
 ## What is measured
 
 Nothing is drawn by the app for the demo. A small init script counts `requestAnimationFrame` callbacks, draws the cursor and click ripple, and records the export start and completion; the recorder reads the counter and Chrome's process data from outside the page three times a second.
