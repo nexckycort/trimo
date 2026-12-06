@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+subject=$(head -n1 "$1")
+pattern='^(feat|fix|docs|chore|refactor|test)(\([a-z0-9-]+\))?!?: .+'
+
+if [[ ! $subject =~ $pattern && ! $subject =~ ^(Merge|Revert|fixup!|squash!) ]]; then
+  echo "commit-msg: \"$subject\" is not type(scope): summary, with type one of feat, fix, docs, chore, refactor, test." >&2
+  exit 1
+fi

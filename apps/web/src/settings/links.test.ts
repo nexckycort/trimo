@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+// oxlint-disable-next-line eslint/no-restricted-imports -- the landing site is not a workspace package; this test keeps both sites' links equal
 import {
   CONTACT_EMAIL,
   GITHUB_URL,
