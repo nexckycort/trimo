@@ -1,0 +1,234 @@
+import {
+  createProject,
+  insertClips,
+  NEUTRAL_ADJUSTMENTS,
+  toEngineTimeline,
+  type EngineFilterSegment,
+} from '@trimo/core'
+import { compose } from '../export/composition.ts'
+import { createRenderer } from '../renderer.ts'
+import type { LayerLook } from './parameters.ts'
+
+const SIDE = 16
+const INPUT = [112, 168, 80]
+const BACKGROUND = [16, 24, 48]
+const LUT = 'luts/swap.cube'
+
+export const SWAP_CUBE = new Blob([
+  'LUT_3D_SIZE 2\n0 0 0\n0 0 1\n0 1 0\n0 1 1\n1 0 0\n1 0 1\n1 1 0\n1 1 1\n',
+])
+
+export const lookTimeline = (width: number, height: number) => ({
+  ...toEngineTimeline(
+    insertClips(
+      createProject({ id: 'golden', name: 'Golden', now: 0 }),
+      [
+        {
+          clipId: 'clip',
+          asset: {
+            id: 'image',
+            uri: 'source.png',
+            kind: 'image',
+            durationUs: 1_000_000,
+            width,
+            height,
+          },
+        },
+      ],
+      0
+    )
+  ),
+  canvas: { width, height, fps: 30 },
+  background: { kind: 'color' as const, color: '#101830' },
+})
+
+const configure = async (
+  renderer: Awaited<ReturnType<typeof createRenderer>>,
+  filters: EngineFilterSegment[]
+) => {
+  const timeline = lookTimeline(SIDE, SIDE)
+  const item = { ...timeline.segments[0]!, lut: { uri: LUT, intensity: 0.75 } }
+  await renderer.configure(
+    { ...timeline, segments: [item], filters },
+    (uri) => ({
+      key: uri,
+      media: SWAP_CUBE,
+    })
+  )
+  return timeline.segments[0]!
+}
+
+export const compareLookGoldens = async () => {
+  const canvas = new OffscreenCanvas(SIDE, SIDE)
+  const readback = new OffscreenCanvas(SIDE, SIDE).getContext('2d', {
+    willReadFrequently: true,
+  })!
+  const renderer = await createRenderer(canvas)
+  const image = new ImageData(SIDE, SIDE)
+  const keyed = new ImageData(SIDE, SIDE)
+  for (let pixel = 0; pixel < SIDE * SIDE; pixel++) {
+    image.data.set([...INPUT, 255], pixel * 4)
+    keyed.data.set(
+      pixel % SIDE < SIDE / 2 ? [0, 255, 0, 255] : [224, 64, 32, 255],
+      pixel * 4
+    )
+  }
+  const wrong: string[] = []
+  const check = (
+    name: string,
+    expected: (x: number, y: number) => number[] | undefined,
+    output: CanvasImageSource = canvas
+  ) => {
+    readback.drawImage(output, 0, 0)
+    const data = readback.getImageData(0, 0, SIDE, SIDE).data
+    for (let y = 0; y < SIDE; y++) {
+      for (let x = 0; x < SIDE; x++) {
+        const offset = (y * SIDE + x) * 4
+        const pixel = Array.from(data.subarray(offset, offset + 4))
+        const rgb = expected(x, y)
+        if (!rgb) continue
+        const golden = [...rgb, 255]
+        if (
+          pixel.some((channel, index) => Math.abs(channel - golden[index]!) > 2)
+        ) {
+          wrong.push(
+            `${name} (${x}, ${y}): ${pixel.join(',')} instead of ${golden.join(',')}`
+          )
+          return
+        }
+      }
+    }
+  }
+  const bitmap = await createImageBitmap(image)
+  const keyedBitmap = await createImageBitmap(keyed)
+  try {
+    const clip = await configure(renderer, [
+      { id: 'a', kind: 'warm', intensity: 1, startUs: 1, endUs: 3 },
+      { id: 'b', kind: 'mono', intensity: 1, startUs: 2, endUs: 4 },
+    ])
+    const input = renderer.upload(bitmap)
+    const keyedInput = renderer.upload(keyedBitmap)
+    renderer.draw(input, clip, 0)
+    check('ungraded', () => INPUT)
+    renderer.draw(input, clip, 2)
+    check('in-range overlapping filters', () => [151, 151, 151])
+    renderer.draw(input, clip, 4)
+    check('end-exclusive lane', () => INPUT)
+
+    const presets = [
+      { kind: 'mono', golden: [150, 150, 150] },
+      { kind: 'sepia', golden: [188, 168, 130] },
+      { kind: 'vivid', golden: [93, 181, 43] },
+      { kind: 'warm', golden: [121, 168, 69] },
+      { kind: 'cool', golden: [99, 168, 88] },
+      { kind: 'fade', golden: [125, 154, 108] },
+    ] as const
+    presets.forEach((preset) => {
+      renderer.draw(input, {
+        ...clip,
+        filter: { kind: preset.kind, intensity: 1 },
+      })
+      check(preset.kind, () => [...preset.golden])
+    })
+    const frame = new VideoFrame(bitmap, { timestamp: 0 })
+    try {
+      renderer.draw(
+        { kind: 'video', frame, aspect: 1, rotation: 0 },
+        {
+          ...clip,
+          filter: { kind: 'warm', intensity: 0.5 },
+          lut: { uri: LUT, intensity: 0.75 },
+          adjust: { ...NEUTRAL_ADJUSTMENTS, brightness: 0.2, contrast: 0.5 },
+        }
+      )
+      check('video with clip filter, two adjustments and LUT', () => [
+        88, 194, 115,
+      ])
+    } finally {
+      frame.close()
+    }
+    const overlay: LayerLook = {
+      width: SIDE,
+      height: SIDE,
+      adjust: NEUTRAL_ADJUSTMENTS,
+      chroma: {
+        color: '#00ff00',
+        similarity: 0.2,
+        smoothness: 0.08,
+        spill: 0.1,
+      },
+      mask: { shape: 'circle', feather: 0.5, invert: true },
+    }
+    renderer.draw(keyedInput, overlay)
+    check('inverted feathered circle over chroma', (x, y) => {
+      if (x < SIDE / 2) return BACKGROUND
+      const radius = Math.hypot(x - 7.5, y - 7.5)
+      const t = Math.min(1, Math.max(0, (radius - 6) / 4))
+      const alpha = t * t * (3 - 2 * t)
+      return [16 + 208 * alpha, 24 + 40 * alpha, 48 - 16 * alpha]
+    })
+    const shapes = ['rect', 'heart', 'star'] as const
+    shapes.forEach((shape) => {
+      renderer.draw(input, {
+        ...overlay,
+        chroma: null,
+        mask: { shape, feather: 0, invert: false },
+      })
+      check(shape, (x, y) => {
+        if (x === 8 && y === 8) return INPUT
+        if (x === 0 && y === 0) return BACKGROUND
+        if (x === 12 && y === 3) return shape === 'star' ? BACKGROUND : INPUT
+        if (x === 12 && y === 12 && shape === 'heart') return BACKGROUND
+        return undefined
+      })
+    })
+    for (const vignette of [-0.5, 0.5]) {
+      renderer.draw(input, {
+        ...clip,
+        adjust: { ...NEUTRAL_ADJUSTMENTS, vignette },
+      })
+      check(`vignette ${vignette}`, (x, y) => {
+        const radius = Math.hypot(x - 7.5, y - 7.5) / Math.hypot(8, 8)
+        const strength = Math.max(0, (radius - 0.4) / 0.6) * 0.5
+        return INPUT.map(
+          (channel) => channel + ((vignette > 0 ? 0 : 255) - channel) * strength
+        )
+      })
+    }
+
+    const source = new OffscreenCanvas(SIDE, SIDE)
+    source.getContext('2d')!.putImageData(image, 0, 0)
+    const timeline = lookTimeline(SIDE, SIDE)
+    const segment = {
+      ...timeline.segments[0]!,
+      outUs: 1_000_000,
+      lut: { uri: LUT, intensity: 1 },
+    }
+    await compose(
+      {
+        ...timeline,
+        durationUs: 1_000_000,
+        segments: [segment],
+        filters: [
+          { id: 'export', kind: 'warm', intensity: 1, startUs: 0, endUs: 1 },
+        ],
+      },
+      { [segment.uri]: await source.convertToBlob(), [LUT]: SWAP_CUBE },
+      { codec: 'avc1.42001e', width: SIDE, height: SIDE, framerate: 1 },
+      new AbortController().signal,
+      (output) => {
+        check(
+          'export applies LUT before the filter lane',
+          () => [86, 168, 96],
+          output
+        )
+        return Promise.resolve()
+      }
+    )
+    return wrong
+  } finally {
+    bitmap.close()
+    keyedBitmap.close()
+    renderer.dispose()
+  }
+}
