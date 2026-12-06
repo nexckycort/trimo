@@ -16,11 +16,8 @@
     "test:coverage": "bun test --coverage-reporter=text --coverage-reporter=lcov",
     "typecheck": "tsrs --noEmit && tsrs --noEmit -p tsconfig.test.json",
     "bench:timeline": "bun run --cwd ../../packages/web-audio build:stretch && bun bench/timeline.ts",
-    "e2e:text": "bun e2e/text.ts",
-    "e2e:tools": "bun e2e/tools.ts",
     "bench:editor": "bun run --cwd ../../packages/web-audio build:stretch && bun bench/editor.ts",
-    "e2e:visual": "bun e2e/visual-tools.ts",
-    "e2e:audio-compress": "bun e2e/audio-compress.ts"
+    "e2e": "bun test --preload ./e2e/support/setup.ts ./e2e/*.e2e.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",

@@ -16,7 +16,7 @@ CI (`.github/workflows/quality.yml`) runs `bun run test:coverage` in each projec
 - **`packages/core`**: every editing operation, the history and project-file decoding. Tests build projects with the helpers in `fixtures.test-support.ts`.
 - **Project-file versions**: when `PROJECT_VERSION` goes up, freeze a real file of the old version under `packages/core/fixtures/projects/v<n>/` and test that it migrates.
 - **`apps/mobile`**: pure logic only (no component rendering), plus `src/dependency-graph.test.ts`, which fails on import cycles.
-- **`apps/web`**: pure logic only (no component rendering). Import cycles are caught by the `import/no-cycle` lint rule.
+- **`apps/web`**: pure logic only (no component rendering), plus the [web end-to-end flows](#web-end-to-end-tests). Import cycles are caught by the `import/no-cycle` lint rule.
 - **`packages/web-engine`**: pure logic with `bun test`. The compositor's golden frames run in Chromium with `bun run golden` (skipped by `bun test`, since CI has no GPU); see [the web compositor](perf/web-engine-compose.md#golden-frames).
 - **Native engine**: built in CI (`native.yml`); its behaviour is covered by the end-to-end suite below.
 - **`apps/mobile-e2e`**: end-to-end flows on a real emulator with [e2e](https://e2e.com) and its `@e2e-dev/mobile` engine.
@@ -49,6 +49,30 @@ cd apps/mobile-e2e && pnpm exec e2e run --target android tests/home.e2e.ts --gre
 - When only the picture can show a change, compare two `preview` screenshots from the same run with `pixelDifference`. Stored baselines would differ between a desktop GPU and CI's software renderer.
 - A flow that needs a project the UI can't build on an emulator (captions need speech recognition) opens one from `fixtures/projects/`: `openCaptionedProject` in `tests/support/project.ts` packs it into a `.trimo` archive and imports it through the same intent a shared file uses.
 - Run a flow on the emulator once, read `screen.tree()` or the failure trace, then write its locators.
+
+## Web end-to-end tests
+
+`apps/web/e2e/*.e2e.ts` drive a production build of the web editor in Google Chrome with Playwright. They are `bun:test` files: each `flow` gets a fresh browser context, so storage and OPFS start empty.
+
+```sh
+cd apps/web
+bun run e2e                                # build, serve and run every flow
+bun run e2e -t 'srt'                       # flows whose name matches
+TRIMO_E2E_HEADED=1 bun run e2e -t 'trimo'  # watch it
+TRIMO_CHROMIUM_PATH=/opt/google/chrome/chrome bun run e2e   # a Chrome outside Playwright's channel lookup
+```
+
+- The run builds `apps/web` with `VITE_E2E=true` into `node_modules/.trimo-e2e/dist` and serves it with the headers in `public/_headers`, the ones production sends, so the page must come up cross-origin isolated. `VITE_E2E` adds `window.trimo` (`src/e2e-handle.ts`): the editor store and a few readers that flows use to assert on the project. Regular builds leave it out.
+- It needs Google Chrome: Playwright's own Chromium has no H.264 decoder. Install it with `pnpm exec playwright install chrome` if `google-chrome` isn't there.
+- A failed flow keeps `failure.png` and a Playwright `trace.zip` under `apps/web/e2e/results/<flow>/`. Open the trace with `pnpm exec playwright show-trace <path>`.
+- The main browser gets no WebGPU adapter, so the preview engine stays idle and every flow that only edits the project runs anywhere. Flows that need rendered frames (video export, compressing a video) use `gpuFlow`, which runs them in a second browser on the hardware GPU and skips them, with the reason, when there is only Chrome's SwiftShader fallback adapter: its renders never finish. CI runners have no GPU, so those flows run only locally. `TRIMO_E2E_SOFTWARE_GPU=1` runs them on SwiftShader anyway, to check whether that has changed.
+- CI (`.github/workflows/web-e2e.yml`) runs the suite on pull requests that touch `apps/web`, `packages/` or the workflow, and uploads `e2e/results` when it fails. `web-e2e-ok` is the check to require.
+
+### Writing one
+
+- Find controls by role and accessible name, as a user would. Read the project through `window.trimo` instead of the DOM only when the change has no visible text.
+- Never wait for a fixed time. Wait for the UI (`locator.waitFor()`, `page.waitForURL`) or poll the project with `until` / `expectProject` from `e2e/support/app.ts`.
+- The timeline is a canvas in a worker. Give it focus by clicking it, then drive it with its keys (`S`, `Delete`, arrows); keys reach the worker in order, so they need no waiting in between.
 
 ## Rules
 

@@ -1,0 +1,98 @@
+name: Web E2E
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Filtering by path here, not in `on:`, so `web-e2e-ok` always reports.
+  changes:
+    name: changes
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      web: ${{ steps.diff.outputs.web }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: diff
+        shell: bash
+        run: |
+          web=false
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] || git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -qE "$PATHS"; then
+            web=true
+          fi
+          echo "web=$web" >> "$GITHUB_OUTPUT"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PATHS: '^(apps/web/|packages/|apps/mobile-e2e/fixtures/media/|package\.json$|pnpm-workspace\.yaml$|\.github/workflows/web-e2e\.yml$)'
+
+  e2e:
+    name: web-e2e
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+          install: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary
+
+      - name: Install dependencies
+        working-directory: .
+        run: pnpm install --frozen-lockfile --filter '@trimo/web...'
+
+      # Google Chrome, not Playwright's Chromium: only Chrome decodes H.264.
+      - name: Install Google Chrome stable
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/chrome.deb" https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+          sudo apt-get install -y "$RUNNER_TEMP/chrome.deb"
+          google-chrome --version
+
+      - name: End-to-end tests
+        run: bun run e2e
+
+      - name: Upload traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-e2e-results
+          path: apps/web/e2e/results
+          if-no-files-found: ignore
+
+  # The one check to require: a skipped job never reports its own name.
+  web-e2e-ok:
+    name: web-e2e-ok
+    needs: [changes, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Fail if the e2e job failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

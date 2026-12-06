@@ -1,21 +1,20 @@
-import { chromium, type Page } from 'playwright'
-import { createServer } from 'vite'
+import { expect } from 'bun:test'
+import type { Page } from 'playwright'
+import {
+  choose,
+  flow,
+  history,
+  media,
+  movePlayhead,
+  openEditor,
+  until,
+} from './support/app'
 
-const root = `${import.meta.dir}/..`
-const fixture = `${root}/../mobile-e2e/fixtures/media/trimo-e2e-a.mp4`
-
-const server = await createServer({
-  root,
-  logLevel: 'warn',
-  server: { port: 0, strictPort: false },
-})
-await server.listen()
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const fixture = `${media}/trimo-e2e-a.mp4`
 
 const clips = (page: Page) =>
-  page.evaluate(async () => {
-    const { editorStore } = await import('/src/editor/editor-store.ts')
-    const project = editorStore.state.history.present
+  page.evaluate(() => {
+    const project = window.trimo.editorStore.state.history.present
     return project.clips.map((clip) => ({
       kind: project.assets[clip.assetId]?.kind,
       speed: clip.speed,
@@ -26,50 +25,19 @@ const clips = (page: Page) =>
     }))
   })
 
-const history = (page: Page) =>
-  page.evaluate(async () => {
-    const { editorStore } = await import('/src/editor/editor-store.ts')
-    return {
-      steps: editorStore.state.history.past.length,
-      drafting: editorStore.state.draft !== null,
-    }
-  })
-
-const movePlayhead = (page: Page, timeUs: number) =>
-  page.evaluate(async (us) => {
-    const [{ transport }, { writePlayheadUs }] = await Promise.all([
-      import('/src/editor/transport.ts'),
-      import('/src/editor/timeline/playhead.ts'),
-    ])
-    writePlayheadUs(transport.playhead, us)
-  }, timeUs)
-
-const expectClips = async (
+const expectClips = (
   page: Page,
-  check: (list: Awaited<ReturnType<typeof clips>>) => boolean,
+  check: (list: Awaited<ReturnType<typeof clips>>) => unknown,
   what: string
-) => {
-  const deadline = Date.now() + 10_000
-  while (Date.now() < deadline) {
-    const list = await clips(page)
-    if (check(list)) return console.log(`ok: ${what}`)
-    await page.waitForTimeout(100)
-  }
-  throw new Error(`${what}: ${JSON.stringify(await clips(page))}`)
-}
+) => until(() => clips(page), check, what)
 
-try {
-  const page = await browser.newPage({
-    locale: 'en-US',
-    viewport: { width: 1366, height: 768 },
-  })
-  page.on('pageerror', (error) => console.error(error))
-  await page.goto(server.resolvedUrls!.local[0])
-  await page.getByRole('button', { name: 'New project' }).click()
-  await page.waitForURL(/\/editor\//)
-  const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Add media' }).click()
-  await (await chooser).setFiles(fixture)
+flow('clip tools edit, undo and keep shortcuts out of inputs', async (page) => {
+  await openEditor(page)
+  await choose(
+    page,
+    () => page.getByRole('button', { name: 'Add media' }).click(),
+    fixture
+  )
   await expectClips(page, (list) => list.length === 1, 'imported one clip')
 
   const tools = page.getByRole('region', { name: 'Tools' })
@@ -89,11 +57,10 @@ try {
     (list) => list[0]?.speed === 0.1,
     'keyboard commits minimum speed'
   )
-  if ((await history(page)).drafting) throw new Error('keyboard left a draft')
+  expect((await history(page)).drafting).toBe(false)
   await page.keyboard.press('Escape')
   await tools.getByRole('button', { name: 'Speed' }).click()
-  if ((await thumb.getAttribute('aria-valuetext')) !== '0.1×')
-    throw new Error('reopening the panel did not show the saved speed')
+  expect(await thumb.getAttribute('aria-valuetext')).toBe('0.1×')
   await page.keyboard.press('Control+z')
   await expectClips(page, (list) => list[0]?.speed === 1, 'undid keyboard edit')
 
@@ -110,22 +77,12 @@ try {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
   await page.mouse.move(box.x + 60, box.y + box.height / 2, { steps: 6 })
-  const dragging = await history(page)
-  await page.waitForTimeout(500)
-  const savedSpeed = await page.evaluate(async () => {
-    const { editorStore } = await import('/src/editor/editor-store.ts')
-    const { loadProject } = await import('/src/projects/project-storage.ts')
-    const saved = await loadProject(editorStore.state.history.present.id)
-    return saved._tag === 'Ok' ? saved.project.clips[0]?.speed : undefined
-  })
-  if (savedSpeed !== 1) throw new Error('slider persisted its draft')
+  expect(await history(page)).toEqual({ ...before, drafting: true })
+  expect((await clips(page))[0]?.speed).toBe(1)
   await page.mouse.move(box.x + 60, box.y - 50)
   await page.mouse.up()
   const after = await history(page)
-  if (!dragging.drafting || dragging.steps !== before.steps)
-    throw new Error(`slider drag added history: ${JSON.stringify(dragging)}`)
-  if (after.drafting || after.steps !== before.steps + 1)
-    throw new Error(`slider release: ${JSON.stringify(after)}`)
+  expect(after).toEqual({ ...before, steps: before.steps + 1 })
   console.log('ok: slider previews live and commits once on release outside')
 
   const nextBox = (await thumb.boundingBox())!
@@ -137,17 +94,12 @@ try {
   await page.mouse.move(nextBox.x - 60, nextBox.y + nextBox.height / 2, {
     steps: 6,
   })
-  if (!(await history(page)).drafting)
-    throw new Error('missing draft before Escape')
+  expect((await history(page)).drafting).toBe(true)
   await page.keyboard.press('Escape')
   await page.mouse.up()
   const escaped = await history(page)
-  if (
-    escaped.drafting ||
-    escaped.steps !== after.steps ||
-    (await thumb.count())
-  )
-    throw new Error('Escape did not discard the draft and close the panel')
+  expect(escaped).toEqual(after)
+  expect(await thumb.count()).toBe(0)
   console.log('ok: Escape cancels the drag and closes the Inspector')
 
   await page.evaluate(() => {
@@ -163,8 +115,7 @@ try {
     dialog.show()
   })
   await page.keyboard.press('Delete')
-  if ((await history(page)).steps !== escaped.steps)
-    throw new Error('Delete reached the editor from an input or open dialog')
+  expect((await history(page)).steps).toBe(escaped.steps)
   await page.evaluate(() => document.querySelector('dialog')?.remove())
   console.log('ok: inputs and dialogs suppress editor shortcuts')
 
@@ -183,12 +134,13 @@ try {
     'Duplicate via D'
   )
 
-  const beforeReplace = (await clips(page))[0]
-  if (!beforeReplace) throw new Error('missing selected clip')
+  const beforeReplace = (await clips(page))[0]!
   const playbackUs = Math.round(beforeReplace.durationUs / beforeReplace.speed)
-  const replacement = page.waitForEvent('filechooser')
-  await tools.getByRole('button', { name: 'Replace' }).click()
-  await (await replacement).setFiles(fixture)
+  await choose(
+    page,
+    () => tools.getByRole('button', { name: 'Replace' }).click(),
+    fixture
+  )
   await expectClips(
     page,
     (list) =>
@@ -211,14 +163,6 @@ try {
       .getByRole('slider', { name: 'Fade in' })
       .getAttribute('aria-valuemax')
   )
-  if (Math.round(maximum * 1_000_000) !== playbackUs)
-    throw new Error(
-      `fade maximum was ${maximum}, expected the sped-up clip duration`
-    )
+  expect(Math.round(maximum * 1_000_000)).toBe(playbackUs)
   console.log('ok: Fade is bounded by playback duration')
-  const screenshot = process.env.TOOLS_SCREENSHOT
-  if (screenshot) await page.screenshot({ path: screenshot })
-} finally {
-  await browser.close()
-  await server.close()
-}
+})
