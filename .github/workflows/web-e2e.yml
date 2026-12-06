@@ -76,8 +76,6 @@ jobs:
 
       - name: End-to-end tests
         run: bun run e2e
-        env:
-          TRIMO_E2E_SOFTWARE_GPU: '1'
 
       - name: Upload traces and screenshots
         if: failure()
