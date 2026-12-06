@@ -27,7 +27,6 @@ type ToolBase = {
   tone?: 'default' | 'destructive'
   isEnabled?: (state: ToolState) => boolean
   isVisible?: (state: ToolState) => boolean
-  disabledHint?: string
 }
 
 export type ActionTool = ToolBase & {

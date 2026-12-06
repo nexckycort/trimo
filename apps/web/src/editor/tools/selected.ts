@@ -32,9 +32,6 @@ export const isVideoSelected = (state: ToolState) => {
   )
 }
 
-export const isReversedSelected = (state: ToolState) =>
-  isVideoSelected(state) && (selectedClipOf(state)?.reversed ?? null) !== null
-
 export const hasVisualSize = (state: ToolState) => {
   const item = selectedClipOf(state) ?? selectedOverlayOf(state)
   const asset = item && state.project.assets[item.assetId]

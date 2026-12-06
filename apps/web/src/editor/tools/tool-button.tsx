@@ -24,12 +24,7 @@ function VisibleToolButton({ tool }: { tool: Tool }) {
   const enabled = useToolState((state) => isToolEnabled(tool, state))
   const open = useSelector(toolStore, (state) => state.panelId === tool.id)
   const keys = tool.shortcut?.[0]
-  const tip = [
-    !enabled && tool.disabledHint ? tool.disabledHint : null,
-    keys ? strings.webTools.shortcut(shortcutLabel(keys, MAC)) : null,
-  ]
-    .filter((line) => line !== null)
-    .join(' · ')
+  const tip = keys ? strings.webTools.shortcut(shortcutLabel(keys, MAC)) : ''
   const button = (
     <Button
       variant='ghost'

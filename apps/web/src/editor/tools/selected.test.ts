@@ -9,7 +9,6 @@ import {
 import { threeClips, video } from '../timeline/fixtures.test-support'
 import {
   hasVisualSize,
-  isReversedSelected,
   isVideoSelected,
   selectedClipOf,
   selectedFilterOf,
@@ -56,12 +55,13 @@ describe('clip tool rules', () => {
     expect(isVideoSelected({ project, selection: null })).toBe(false)
   })
 
-  test('enables Reverse only to undo a reverse made on the phone', () => {
-    const selection = { scope: 'clip', id: 'a' } as const
-    expect(isReversedSelected({ project, selection })).toBe(false)
-    expect(isReversedSelected({ project: reversed(project), selection })).toBe(
-      true
-    )
+  test('keeps Reverse enabled on a reversed clip so it can be undone', () => {
+    expect(
+      isVideoSelected({
+        project: reversed(project),
+        selection: { scope: 'clip', id: 'a' },
+      })
+    ).toBe(true)
   })
 
   test('finds overlays and filter layers only in their own scope', () => {
