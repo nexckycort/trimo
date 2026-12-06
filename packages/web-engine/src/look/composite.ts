@@ -85,15 +85,14 @@ export const createCompositeLook = async (
     target,
     targetView: (surface: GPUTexture) =>
       surface === texture ? view! : surface.createView(),
-    apply(encoder: GPUCommandEncoder, output: GPUTexture) {
-      if (!lane.active) return
+    beginOutput(encoder: GPUCommandEncoder, output: GPUTexture) {
       attachment.view = output.createView()
       const pass = encoder.beginRenderPass(descriptor)
       pass.setPipeline(pipeline)
       pass.setBindGroup(0, group)
       pass.draw(3)
-      pass.end()
       attachment.view = undefined!
+      return pass
     },
     dispose() {
       releaseTarget()

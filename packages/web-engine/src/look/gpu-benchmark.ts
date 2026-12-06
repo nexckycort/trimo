@@ -191,7 +191,7 @@ const timePasses = async (device: GPUDevice, timestamps: boolean) => {
           pass.draw(3)
         }
         pass.end()
-        grade.apply(commands, output)
+        if (lane) grade.beginOutput(commands, output).end()
         if (query && querySet && queryBuffer && results && !lane) {
           commands.resolveQuerySet(querySet, 0, 2, queryBuffer, 0)
           commands.copyBufferToBuffer(queryBuffer, 0, results, frame * 16, 16)

@@ -41,6 +41,7 @@ import type {
 import { createRenderer, type Renderer } from './renderer.ts'
 import { createPlan, type PlannedCut, planAt, planCuts } from './scheduling.ts'
 import { createStreamPool } from './streams.ts'
+import { loadTextFonts } from './text/fonts.ts'
 
 declare const self: DedicatedWorkerGlobalScope
 const CUT_LOOKAHEAD_US = 350_000
@@ -83,6 +84,7 @@ let drawnTimeUs = -1
 let drawnCut = -2
 let drawnFilters = -1
 const drawn: (VideoFrame | ImageLayer | undefined)[] = []
+const fonts = loadTextFonts(self.fonts)
 const follower = createFollower()
 const plan = createPlan()
 const scene = createScenePlan()
@@ -248,9 +250,13 @@ const render = () => {
   pool.endTick()
   if (!ready || !renderer) return
   const filterRevision = renderer.selectFilters(timeUs)
+  const textChanged = renderer.prepareTexts(timeUs)
+  const missing = renderer.takeMissingFonts()
+  if (missing?.length) send({ type: 'fonts', missing })
   if (
     !awaiting &&
     !dirty &&
+    !textChanged &&
     filterRevision === drawnFilters &&
     unchanged(animated ? timeUs : drawnTimeUs)
   )
@@ -360,6 +366,12 @@ const start = async () => {
     images.attach(created)
     dirty = true
     schedule()
+    void fonts.then((loaded) => {
+      if (disposed || renderer !== created) return
+      created.setTextFonts(loaded)
+      dirty = true
+      schedule()
+    })
     void created.lost.then((info) => {
       if (disposed || renderer !== created) return
       renderer = undefined
@@ -473,6 +485,7 @@ const command = (message: Exclude<Command, { type: 'init' }>) => {
         stats: {
           ...pool.stats(),
           imageBytes: images.bytes,
+          textBytes: renderer?.textBytes() ?? 0,
           canvasBytes: canvas.width * canvas.height * 4 * 3,
         },
       })

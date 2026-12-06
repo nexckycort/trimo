@@ -88,6 +88,7 @@ export const createEngine = (
   const frameListeners = new Set<(frame: FrameEvent) => void>()
   const timeListeners = new Set<(timeUs: number) => void>()
   const errorListeners = new Set<(error: Error) => void>()
+  const fontListeners = new Set<(missing: readonly string[]) => void>()
   const statsRequests = new Map<
     number,
     { resolve: (stats: EngineStats) => void; reject: (error: Error) => void }
@@ -175,6 +176,8 @@ export const createEngine = (
   worker.addEventListener('message', (event: MessageEvent<WorkerEvent>) => {
     const message = event.data
     if (message.type === 'error') reportError(message.message)
+    if (message.type === 'fonts')
+      fontListeners.forEach((listener) => listener(message.missing))
     if (message.type === 'frame' && message.frame.requestId === requestId)
       frameListeners.forEach((listener) => listener(message.frame))
     if (message.type === 'stats') {
@@ -262,6 +265,10 @@ export const createEngine = (
       errorListeners.add(listener)
       return () => errorListeners.delete(listener)
     },
+    onMissingFonts(listener: (missing: readonly string[]) => void) {
+      fontListeners.add(listener)
+      return () => fontListeners.delete(listener)
+    },
     stats() {
       if (disposing) return Promise.reject(new Error('The engine is disposed'))
       return new Promise<EngineStats>((resolve, reject) => {
@@ -275,6 +282,7 @@ export const createEngine = (
       timeListeners.clear()
       frameListeners.clear()
       errorListeners.clear()
+      fontListeners.clear()
       queued.length = 0
       rejectStats(new Error('The engine is disposed'))
       const closed = new Promise<void>((resolve) =>
