@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises'
 import { type Locator, type Page, chromium } from 'playwright'
 import { build, preview } from 'vite'
+import type { e2eHandle } from '../src/e2e-handle'
 
 const root = `${import.meta.dir}/..`
 const outDir = `${root}/node_modules/.panels-bench/dist`
@@ -64,12 +65,7 @@ const instrument = () => {
 declare global {
   interface Window {
     trimoPanels: { frames: number[]; longTasks: number[][] }
-    trimo: {
-      editorStore: {
-        state: { history: { present: { clips: { id: string }[] } } }
-      }
-      mediaStore: { state: { proxies: Record<string, unknown> } }
-    }
+    trimo: typeof e2eHandle
   }
 }
 
