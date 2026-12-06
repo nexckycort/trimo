@@ -6,6 +6,7 @@ import {
   RoundedRect,
   vec,
 } from '@shopify/react-native-skia'
+import { normalizeHex } from '@trimo/core'
 import { useEffect, useState } from 'react'
 import {
   type AccessibilityActionEvent,
@@ -26,7 +27,6 @@ import {
   type Hsv,
   hexToRgb,
   hsvToHex,
-  normalizeHex,
   parseChannel,
   rgbToHex,
   rgbToHsv,

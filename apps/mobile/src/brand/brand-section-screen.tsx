@@ -1,3 +1,4 @@
+import { MAX_BRAND_COLORS, type MediaCategory } from '@trimo/core'
 import { SymbolView } from 'expo-symbols'
 import { useState } from 'react'
 import { Pressable } from 'react-native'
@@ -14,7 +15,6 @@ import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { AddColorDialog } from './add-color-dialog'
 import { BrandHeader } from './brand-header'
-import { MAX_BRAND_COLORS, type MediaCategory } from './brand-kit'
 import { importBrandMedia } from './brand-media'
 import {
   type BrandSection,

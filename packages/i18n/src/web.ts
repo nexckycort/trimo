@@ -1,3 +1,4 @@
+import { enBrand } from './en-brand.ts'
 import { enEditing } from './en-editing.ts'
 import { enExport } from './en-export.ts'
 import { enHome } from './en-home.ts'
@@ -10,6 +11,7 @@ import { enWebText } from './en-web-text.ts'
 import { enWebTools } from './en-web-tools.ts'
 import { enWebVisual } from './en-web-visual.ts'
 import { enWeb } from './en-web.ts'
+import { esBrand } from './es-brand.ts'
 import { esEditing } from './es-editing.ts'
 import { esExport } from './es-export.ts'
 import { esHome } from './es-home.ts'
@@ -30,6 +32,7 @@ export const en = {
   ...enEditing,
   ...enText,
   ...enVisual,
+  ...enBrand,
   ...enExport,
   ...enWeb,
   ...enWebProjects,
@@ -44,6 +47,7 @@ export const es: typeof en = {
   ...esEditing,
   ...esText,
   ...esVisual,
+  ...esBrand,
   ...esExport,
   ...esWeb,
   ...esWebProjects,

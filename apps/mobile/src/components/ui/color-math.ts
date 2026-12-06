@@ -13,13 +13,6 @@ const hexByte = (value: number) => {
     .padStart(2, '0')
 }
 
-export const normalizeHex = (input: string) => {
-  const digits = input.trim().replace(/^#/, '').toLowerCase()
-  if (/^[0-9a-f]{6}$/.test(digits)) return `#${digits}`
-  if (/^[0-9a-f]{3}$/.test(digits)) return `#${digits.replace(/./g, '$&$&')}`
-  return null
-}
-
 export const parseChannel = (input: string) => {
   const text = input.trim()
   if (!/^\d{1,3}$/.test(text)) return null

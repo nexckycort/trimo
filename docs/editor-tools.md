@@ -63,7 +63,7 @@ Leave gaps so others can slot in. Delete is `1000`, except on a clip, where it s
 | `filter` | Filter 100, Delete 1000 |
 | `overlay` | Opacity 100, Volume 200, Back 300, Forward 310, Adjust 410, Cutout 415, Chroma key 420, Mask 430, Blend 440, Curve 450, Delete 1000 |
 | `menu:audio` | Music 100, Record voice 200, Beats 300 |
-| `menu:text` | Add text 100, Captions 200, Caption lines 210, Stickers 300, Emoji 310, Brand 320 |
+| `menu:text` | Add text 100, Captions 200, Caption lines 210, Stickers 300, Emoji 310, Brand 320, Brand kit 330 |
 | `menu:filters` | Add filter 100, Clip filter 200 |
 
 Suggested: clip timing 150–290 (speed, reverse, freeze, duplicate, replace), look 410–490 (adjust, chroma key, mask, blend), audio extras 310–390 (fades, extract audio), captions in `menu:text` 200, voice-over in `menu:audio` 200, canvas/transform at `root` 600, camera at `root` 850.

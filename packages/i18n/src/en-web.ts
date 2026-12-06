@@ -15,6 +15,10 @@ export const enWeb = {
     audioSummary: (format: string, estimate: string) =>
       `${format} · Estimated file size: ${estimate}`,
   },
+  webBrand: {
+    failed: 'Could not update the brand kit.',
+    systemFont: 'System',
+  },
   web: {
     unsupportedTitle: 'Open Trimo in Chrome or Edge',
     unsupportedBody:

@@ -1,3 +1,4 @@
+import { hasBrandColor, MAX_BRAND_COLORS } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
@@ -5,7 +6,6 @@ import { useState } from 'react'
 import { FlatList, Pressable, Text, View } from 'react-native'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
-import { hasBrandColor, MAX_BRAND_COLORS } from './brand-kit'
 import { saveBrandColor, useBrandKit, useBrandLibrary } from './brand-store'
 import { CustomColorDialog } from './custom-color-dialog'
 

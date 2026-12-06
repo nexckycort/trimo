@@ -1,3 +1,4 @@
+import type { BrandColor, BrandMedia } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
@@ -14,7 +15,6 @@ import {
 import { fontFace } from '@/editor/text/fonts'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
-import type { BrandColor, BrandMedia } from './brand-kit'
 import { type BrandSection, SECTION_SYMBOLS } from './brand-sections'
 import { brandMediaUri } from './brand-store'
 
