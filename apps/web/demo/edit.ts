@@ -21,7 +21,7 @@ const count = (page: Page, clips: number) =>
     (size) =>
       window.trimo.editorStore.state.history.present.clips.length === size,
     clips,
-    { timeout: 45_000 }
+    { timeout: 45_000, polling: 100 }
   )
 
 export const editTake = async (page: Page, mark: Mark) => {
@@ -33,7 +33,6 @@ export const editTake = async (page: Page, mark: Mark) => {
   const timeline = page.locator('canvas[aria-label="Línea de tiempo"]')
   const play = button('Reproducir')
   const pause = button('Pausar')
-  const playhead = page.getByLabel('Posición del cabezal')
   const rewind = async (seconds: number) => {
     const box = await timeline.boundingBox()
     if (!box) throw new Error('Timeline canvas is missing')
@@ -58,22 +57,26 @@ export const editTake = async (page: Page, mark: Mark) => {
   await mark('import')
   const picker = page.waitForEvent('filechooser')
   await button('Agregar medios').click()
+  const importStart = performance.now()
   await (await picker).setFiles(sources)
   await count(page, sources.length)
   await timeline.press('Shift+Z')
-  await hold(900)
+  await hold(5200)
+  await mark('preparing')
+  await page.waitForFunction(
+    (size) =>
+      Object.keys(window.trimo.mediaStore.state.proxies).length === size,
+    sources.length,
+    { timeout: 600_000, polling: 500 }
+  )
+  const proxiesSeconds = (performance.now() - importStart) / 1000
+  await mark('proxies')
+  await hold(1500)
 
   await mark('play')
-  const previous = await playhead.textContent()
-  const start = performance.now()
+  const latency = page.evaluate(playLatency)
   await play.click()
-  await page.waitForFunction(
-    (timecode) =>
-      document.querySelector('output[aria-label="Posición del cabezal"]')
-        ?.textContent !== timecode,
-    previous
-  )
-  const playheadMs = performance.now() - start
+  const playheadMs = await latency
   await hold(2900)
   await pause.click()
 
@@ -114,7 +117,9 @@ export const editTake = async (page: Page, mark: Mark) => {
   await page.waitForFunction(
     () =>
       window.trimo.editorStore.state.history.present.clips[0]?.transition
-        ?.kind === 'wipe'
+        ?.kind === 'wipe',
+    undefined,
+    { polling: 100 }
   )
   await timeline.press('Shift+Z')
   const first = (await project(page)).clips[0]!
@@ -134,7 +139,9 @@ export const editTake = async (page: Page, mark: Mark) => {
   await page.waitForFunction(
     () =>
       window.trimo.editorStore.state.history.present.clips[0]?.filter ===
-      'vivid'
+      'vivid',
+    undefined,
+    { polling: 100 }
   )
   await hold(1200)
 
@@ -154,7 +161,9 @@ export const editTake = async (page: Page, mark: Mark) => {
   await page.waitForFunction(
     () =>
       window.trimo.editorStore.state.history.present.texts[0]?.animIn.kind ===
-      'typewriter'
+      'typewriter',
+    undefined,
+    { polling: 100 }
   )
   await rewind(0.1)
   await play.click()
@@ -170,10 +179,6 @@ export const editTake = async (page: Page, mark: Mark) => {
   await dialog.getByLabel('Fotogramas').selectOption({ label: '30 fps' })
   await hold(950)
   const timelineSeconds = projectDurationUs(await project(page)) / 1e6
-  await page.evaluate(
-    (duration) => window.trimoDemo.armExport(duration),
-    timelineSeconds
-  )
   await mark('export')
   await dialog.getByRole('button', exact('Exportar')).click()
   const status = page.getByRole('region', exact('Exportar'))
@@ -182,7 +187,11 @@ export const editTake = async (page: Page, mark: Mark) => {
   await completed.or(rejected).waitFor({ timeout: 900_000 })
   if (await rejected.isVisible())
     throw new Error('Trimo reported: No se pudo exportar')
-  await page.waitForFunction(() => window.trimoDemo.exportDoneMs !== null)
+  await page.waitForFunction(
+    () => window.trimoDemo.exportDoneMs !== null,
+    undefined,
+    { polling: 100 }
+  )
   await mark('result')
   await hold(3400)
   const download = page.waitForEvent('download')
@@ -197,9 +206,41 @@ export const editTake = async (page: Page, mark: Mark) => {
   return {
     ...timing,
     playheadMs,
+    proxiesSeconds,
     timelineSeconds,
     resolution: exportResolution,
     elapsedSeconds,
     realtime: timelineSeconds / elapsedSeconds,
   }
 }
+
+const playLatency = () =>
+  new Promise<number>((resolve) => {
+    const output = document.querySelector(
+      'output[aria-label="Posición del cabezal"]'
+    )
+    const before = output?.textContent
+    const clicked = { at: 0 }
+    const onClick = (event: MouseEvent) => {
+      const target =
+        event.target instanceof Element ? event.target.closest('button') : null
+      if (
+        target?.getAttribute('aria-label') === 'Reproducir' ||
+        target?.textContent?.trim() === 'Reproducir'
+      )
+        clicked.at = performance.now()
+    }
+    window.addEventListener('click', onClick, true)
+    const observer = new MutationObserver(() => {
+      if (!clicked.at || output?.textContent === before) return
+      observer.disconnect()
+      window.removeEventListener('click', onClick, true)
+      resolve(performance.now() - clicked.at)
+    })
+    if (output)
+      observer.observe(output, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      })
+  })

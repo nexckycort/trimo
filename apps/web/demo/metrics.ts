@@ -3,13 +3,15 @@ import { availableParallelism } from 'node:os'
 import type { CDPSession, Page } from 'playwright'
 
 const cores = availableParallelism()
+const intervalMs = 333
+const memoryEvery = 3
 
-const rendererPss = async (pid: number) => {
+const pss = async (pid: number) => {
   const report = await Bun.file(`/proc/${pid}/smaps_rollup`)
     .text()
     .catch(() => '')
-  const pss = /^Pss:\s+(\d+) kB/m.exec(report)
-  return pss ? Number(pss[1]) * 1024 : null
+  const match = /^Pss:\s+(\d+) kB/m.exec(report)
+  return match ? Number(match[1]) * 1024 : null
 }
 
 const gpuCounters = async (pid: number): Promise<Record<string, number>> => {
@@ -29,34 +31,34 @@ const gpuCounters = async (pid: number): Promise<Record<string, number>> => {
 
 const readMetrics = async (
   page: Page,
-  tab: CDPSession,
-  browser: CDPSession
+  browser: CDPSession,
+  withMemory: boolean
 ) => {
-  const [frame, perf, processes] = await Promise.all([
-    page.evaluate(() => ({
-      ...window.trimoDemo.read(),
-      agentMemoryBytes: window.trimoDemo.memory(),
-    })),
-    tab.send('Performance.getMetrics'),
+  const [frame, info] = await Promise.all([
+    page.evaluate(() => window.trimoDemo.read()),
     browser.send('SystemInfo.getProcessInfo'),
   ])
-  const renderers = processes.processInfo.filter(
-    (proc) => proc.type === 'renderer'
-  )
-  const gpu = processes.processInfo.find(
-    (proc) => proc.type === 'GPU' || proc.type === 'gpu'
-  )
-  const renderer = renderers.length === 1 ? renderers[0] : undefined
-  const [pss, gpuEngineNs] = await Promise.all([
-    renderer ? rendererPss(renderer.id) : null,
+  const processes = info.processInfo.map((proc) => ({
+    id: proc.id,
+    type: proc.type,
+    cpuTime: proc.cpuTime,
+  }))
+  const gpu = processes.find((proc) => proc.type.toLowerCase() === 'gpu')
+  const renderers = processes.filter((proc) => proc.type === 'renderer')
+  const [rendererPss, gpuPssBytes, gpuEngineNs] = await Promise.all([
+    withMemory
+      ? Promise.all(renderers.map((proc) => pss(proc.id)))
+      : Promise.resolve([]),
+    withMemory && gpu ? pss(gpu.id) : null,
     gpuCounters(gpu?.id ?? -1),
   ])
+  const tabPss = rendererPss.filter((bytes) => bytes !== null)
   return {
     ...frame,
     sampledAtMs: Date.now(),
-    processes: processes.processInfo,
-    tabMetrics: perf.metrics,
-    rendererPssBytes: pss,
+    processes,
+    tabPssBytes: tabPss.length ? Math.max(...tabPss) : null,
+    gpuPssBytes,
     gpuEngineNs,
   }
 }
@@ -80,19 +82,6 @@ const derive = (raw: Raw, prior: Raw | undefined) => {
   })
   return {
     fps: elapsedUiMs > 0 ? (raw.frames * 1000) / elapsedUiMs : null,
-    meanFrameMs:
-      elapsedUiMs > 0 && raw.frames ? elapsedUiMs / raw.frames : null,
-    memoryLabel:
-      raw.agentMemoryBytes !== null
-        ? 'RAM pestaña'
-        : raw.rendererPssBytes === null
-          ? 'Heap JS'
-          : 'PSS pestaña',
-    memoryBytes:
-      raw.agentMemoryBytes ??
-      raw.rendererPssBytes ??
-      raw.tabMetrics.find((m) => m.name === 'JSHeapUsedSize')?.value ??
-      null,
     cpuPercent:
       elapsedMs > 0 ? (cpuSeconds * 100_000) / (elapsedMs * cores) : null,
     gpuPercent:
@@ -102,35 +91,31 @@ const derive = (raw: Raw, prior: Raw | undefined) => {
   }
 }
 
-export const trackMetrics = (
-  page: Page,
-  tab: CDPSession,
-  browser: CDPSession
-) => {
-  const data: (Raw & ReturnType<typeof derive>)[] = []
+export type Sample = Raw & ReturnType<typeof derive>
+
+export const trackMetrics = (page: Page, browser: CDPSession) => {
+  const data: Sample[] = []
   const errors: string[] = []
   const state = { running: true }
   const task = (async () => {
-    while (state.running) {
-      const raw = await readMetrics(page, tab, browser).catch(
-        (error: unknown) => {
-          errors.push(String(error))
-          return null
-        }
-      )
-      if (raw) {
-        const readout = derive(raw, data.at(-1))
-        data.push({ ...raw, ...readout })
-        await page
-          .evaluate((values) => window.trimoDemo.show(values), readout)
-          .catch((error: unknown) => errors.push(String(error)))
-      }
-      await Bun.sleep(1000)
+    for (let tick = 0; state.running; tick += 1) {
+      const started = Date.now()
+      const raw = await readMetrics(
+        page,
+        browser,
+        tick % memoryEvery === 0
+      ).catch((error: unknown) => {
+        errors.push(String(error))
+        return null
+      })
+      if (raw) data.push({ ...raw, ...derive(raw, data.at(-1)) })
+      await Bun.sleep(Math.max(0, intervalMs - (Date.now() - started)))
     }
   })()
   return {
     data,
     cores,
+    intervalMs,
     errors,
     async stop() {
       state.running = false

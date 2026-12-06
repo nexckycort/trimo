@@ -4,8 +4,8 @@ import { chromium } from 'playwright'
 import { serve } from '../e2e/support/server'
 import { height, output, root, throttle, width, work } from './config'
 import { editTake } from './edit'
-import { installHud } from './hud'
 import { trackMetrics } from './metrics'
+import { installProbe } from './probe'
 import { sources } from './stock'
 
 const display = process.env.TRIMO_DEMO_DISPLAY
@@ -165,9 +165,8 @@ try {
   console.log('Hardware WebGPU', adapter)
   await tab.send('Network.enable')
   await tab.send('Network.setCacheDisabled', { cacheDisabled: true })
-  await tab.send('Performance.enable')
   await tab.send('Emulation.setCPUThrottlingRate', { rate: throttle })
-  await page.addInitScript(installHud, { throttle, palette: themes.dark })
+  await page.addInitScript(installProbe, themes.dark)
   if (process.env.TRIMO_DEMO_DIAGNOSTICS) {
     await page.addInitScript(() => {
       class ObservedWorker extends Worker {
@@ -246,14 +245,16 @@ try {
   events.push({ label: 'open', epochMs: Date.now() })
   await page.goto(server.url.href)
   await page.waitForFunction(
-    () => typeof window.trimoDemo?.readyMs === 'number'
+    () => typeof window.trimoDemo?.readyMs === 'number',
+    undefined,
+    { polling: 100 }
   )
   const appGpu = await page.evaluate(async () => {
     const current = await navigator.gpu?.requestAdapter()
     return current && !current.info.isFallbackAdapter
   })
   if (!appGpu) throw new Error('The app document lost its hardware adapter')
-  metrics = trackMetrics(page, tab, session)
+  metrics = trackMetrics(page, session)
   await Bun.sleep(1700)
   report.take = await editTake(page, mark)
 } catch (error) {
@@ -282,6 +283,7 @@ try {
         events,
         errors,
         logicalCpuCount: metrics?.cores,
+        sampleIntervalMs: metrics?.intervalMs,
         sampleErrors: metrics?.errors,
         samples: metrics?.data,
       },
