@@ -28,8 +28,16 @@ export const createMonoResampler = (fromRate: number, toRate: number) => {
       }
       chunks.push(out.subarray(0, written))
     },
-    silence: (frames: number) =>
-      chunks.push(new Float32Array(Math.round(frames / span))),
+    silence: (frames: number) => {
+      const total = frames + state.filled
+      const written = Math.floor((total + 1e-9) / span)
+      state.filled = Math.max(0, total - written * span)
+      if (written === 0) return
+      const out = new Float32Array(written)
+      out[0] = state.sum / span
+      state.sum = 0
+      chunks.push(out)
+    },
     finish: () => {
       const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0)
       const audio = new Float32Array(total)
@@ -52,5 +60,10 @@ export const alignSample = (
   const room = Math.max(0, Math.round((endS - cursorS) * sample.rate))
   const silence = Math.min(room, Math.max(0, gapFrames))
   const take = Math.max(0, Math.min(sample.frames - skip, room - silence))
-  return { silence, skip, take }
+  return {
+    silence,
+    skip,
+    take,
+    nextCursorS: cursorS + (silence + take) / sample.rate,
+  }
 }

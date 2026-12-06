@@ -430,6 +430,44 @@ describe('addCaptionCues', () => {
 
     expect(project.texts[1]?.endUs).toBe(2_000_000 + MIN_TEXT_US)
   })
+
+  test('keeps existing captions when no cue fits the project', () => {
+    const project = captioned()
+
+    expect(addCaptionCues(project, [], 'classic', ids)).toBe(project)
+    expect(
+      addCaptionCues(
+        project,
+        [
+          { text: 'Outside', startUs: 10_000_000, endUs: 11_000_000 },
+          { text: 'Instant', startUs: 3_000_000, endUs: 3_000_000 },
+          { text: 'Negative', startUs: -1, endUs: 1_000_000 },
+          { text: ' ', startUs: 1_000_000, endUs: 2_000_000 },
+        ],
+        'classic',
+        ids
+      )
+    ).toBe(project)
+  })
+
+  test('keeps overlapping cues and clips their end to the project', () => {
+    const project = addCaptionCues(
+      titled(),
+      [
+        { text: 'First', startUs: 8_000_000, endUs: 9_000_000 },
+        { text: 'Second', startUs: 8_500_000, endUs: 12_000_000 },
+      ],
+      'classic',
+      ids
+    )
+
+    expect(
+      project.texts.filter(isCaption).map((text) => [text.startUs, text.endUs])
+    ).toEqual([
+      [8_000_000, 9_000_000],
+      [8_500_000, 10_000_000],
+    ])
+  })
 })
 
 describe('captionsInOrder', () => {

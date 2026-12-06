@@ -5,10 +5,10 @@ import {
   CAPTION_LAYOUTS,
   captionPlacementOf,
   captionSources,
+  isCaption,
   isLinkedCaption,
   placeCaptions,
   type Project,
-  type TextOverlay,
 } from '@trimo/core'
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
@@ -21,7 +21,7 @@ import {
   decodeCaptionSettings,
   defaultCaptionSettings,
 } from './caption-settings'
-import { parseSubtitles } from './subtitle-file'
+import { MAX_SUBTITLE_BYTES, parseSubtitles } from './subtitle-file'
 import {
   detectWhisperDevice,
   runWhisper,
@@ -54,7 +54,11 @@ export const captionsStore = createStore<CaptionsState>({
   progress: 0,
 })
 
-const running: { job: WhisperJob | null } = { job: null }
+const running: {
+  checking: boolean
+  job: WhisperJob | null
+  generation: AbortController | null
+} = { checking: false, job: null, generation: null }
 
 const update = (patch: Partial<CaptionsState>) =>
   captionsStore.setState((state) => ({ ...state, ...patch }))
@@ -73,17 +77,21 @@ export const chooseCaptions = (choice: Partial<CaptionSettings>) => {
   )
 }
 
-export const rememberCaptionPlacement = (moved: TextOverlay) => {
-  if (!isLinkedCaption(moved)) return
-  const placement = captionPlacementOf(editorStore.state.history.present)
+export const rememberCaptionPlacement = (id: string) => {
+  const project = editorStore.state.history.present
+  const moved = project.texts.find((text) => text.id === id)
+  if (!moved || !isLinkedCaption(moved)) return
+  const placement = captionPlacementOf(project)
   if (placement) chooseCaptions({ placement })
 }
 
 export const checkModel = async () => {
-  if (running.job) return
+  if (running.checking || captionsStore.state.model !== 'checking') return
+  running.checking = true
   const device = captionsStore.state.device ?? (await detectWhisperDevice())
-  update({ device, model: 'checking' })
+  update({ device })
   const reply = await track(runWhisper({ type: 'check', device }))
+  running.checking = false
   update({
     model: reply.type === 'checked' && reply.cached ? 'ready' : 'missing',
   })
@@ -103,41 +111,63 @@ export const downloadModel = async () => {
 export const removeModel = async () => {
   const device = captionsStore.state.device
   if (running.job || !device) return
-  await track(runWhisper({ type: 'remove', device }))
-  update({ model: 'missing' })
+  const reply = await track(runWhisper({ type: 'remove', device }))
+  if (reply.type === 'removed') update({ model: 'missing' })
 }
 
-export const cancelCaptions = () => running.job?.cancel()
+export const cancelCaptions = () => {
+  running.generation?.abort()
+  const model = captionsStore.state.model
+  if (model === 'downloading' || model === 'transcribing') running.job?.cancel()
+}
 
 export const generateCaptions = async () => {
   const state = captionsStore.state
   if (running.job || !state.device || state.model !== 'ready') return
   const project = editorStore.state.history.present
+  const generation = new AbortController()
+  running.generation = generation
+  update({ model: 'transcribing', progress: 0 })
+  try {
+    await transcribeProject(project, state, state.device, generation.signal)
+  } finally {
+    running.generation = null
+    update({ model: 'ready' })
+  }
+}
+
+const transcribeProject = async (
+  project: Project,
+  state: CaptionSettings,
+  device: WhisperDevice,
+  signal: AbortSignal
+) => {
+  const original = captionSources(project)
   const sources = (
     await Promise.all(
-      captionSources(project).map(async (source) => {
-        const file = await readFile(source.uri)
+      original.map(async (source) => {
+        const file = await readFile(source.uri).catch(() => null)
         return file ? [{ ...source, file }] : []
       })
     )
   ).flat()
+  if (signal.aborted) return
   if (sources.length === 0) {
     toast.error(strings.webCaptions.noSources)
     return
   }
-  update({ model: 'transcribing', progress: 0 })
   const reply = await track(
     runWhisper(
       {
         type: 'transcribe',
-        device: state.device,
+        device,
         language: state.language,
         sources,
       },
       (progress) => update({ progress })
     )
   )
-  update({ model: 'ready' })
+  if (signal.aborted) return
   if (reply.type === 'failed')
     toast.error(strings.captions.problems.failed.title, {
       description: strings.captions.problems.failed.description,
@@ -147,6 +177,22 @@ export const generateCaptions = async () => {
     toast(strings.captions.problems.noSpeech.title, {
       description: strings.captions.problems.noSpeech.description,
     })
+    return
+  }
+  const latestSources = captionSources(editorStore.state.history.present)
+  if (
+    latestSources.length !== original.length ||
+    latestSources.some((source, index) => {
+      const before = original[index]!
+      return (
+        source.uri !== before.uri ||
+        source.inUs !== before.inUs ||
+        source.outUs !== before.outUs ||
+        source.offsetUs !== before.offsetUs
+      )
+    })
+  ) {
+    toast.error(strings.webCaptions.timelineChanged)
     return
   }
   const prefix = crypto.randomUUID()
@@ -168,13 +214,15 @@ export const importSubtitles = async () => {
     accept: '.srt,.vtt,text/vtt,application/x-subrip',
   })
   if (!file) return
-  const cues = parseSubtitles(await file.text())
-  if (cues.length === 0) {
-    toast.error(strings.webCaptions.importFailed)
+  if (file.size > MAX_SUBTITLE_BYTES) {
+    toast.error(strings.webCaptions.fileTooLarge)
     return
   }
+  const source = await file.text().catch(() => '')
+  if (editorStore.state.history.present.id !== project.id) return
+  const cues = parseSubtitles(source)
   const prefix = crypto.randomUUID()
-  insertCaptions(project.id, (current) =>
+  const added = insertCaptions(project.id, (current) =>
     addCaptionCues(
       current,
       cues,
@@ -182,19 +230,24 @@ export const importSubtitles = async () => {
       (index) => `${prefix}-${index}`
     )
   )
-  toast(strings.webCaptions.imported(cues.length))
+  if (!added) {
+    toast.error(strings.webCaptions.importFailed)
+    return
+  }
+  toast(strings.webCaptions.imported(added.texts.filter(isCaption).length))
 }
 
 const insertCaptions = (
   projectId: string,
   add: (project: Project) => Project
 ) => {
-  const placement = captionsStore.state.placement
-  edit((current) => {
-    if (current.id !== projectId) return current
-    const added = add(current)
-    return placement ? placeCaptions(added, placement) : added
-  })
+  const current = editorStore.state.history.present
+  if (current.id !== projectId) return null
+  const added = add(current)
+  if (added === current) return null
+  const placement = captionPlacementOf(current) ?? captionsStore.state.placement
+  edit(() => (placement ? placeCaptions(added, placement) : added))
+  return added
 }
 
 const track = async (job: WhisperJob) => {

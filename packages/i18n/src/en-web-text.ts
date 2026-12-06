@@ -24,6 +24,9 @@ export const enWebText = {
     imported: (count: number) =>
       count === 1 ? '1 caption imported' : `${count} captions imported`,
     importFailed: 'This file has no captions Trimo can read.',
+    fileTooLarge: 'Choose a subtitle file no larger than 1 MiB.',
+    timelineChanged:
+      'The clips changed during transcription. Generate captions again.',
     noSources:
       'Captions listen to video clips at normal speed with their sound on.',
   },

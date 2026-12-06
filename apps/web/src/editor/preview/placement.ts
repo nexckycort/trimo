@@ -9,9 +9,8 @@ import {
   MIN_TEXT_SIZE,
   overlayEndUs,
   type Project,
-  rotateText,
+  placeLinkedTexts,
   setClipTransformAt,
-  setTextPlacementAt,
   setTransformAt,
   textRotationOf,
   transformAtOffset,
@@ -103,13 +102,10 @@ export const applyPlacement = (
   if (selection.scope === 'clip')
     return setClipTransformAt(project, selection.id, timeUs, placement)
   if (selection.scope !== 'text') return project
-  return rotateText(
-    setTextPlacementAt(project, selection.id, timeUs, {
-      x: placement.x,
-      y: placement.y,
-      size: placement.scale,
-    }),
-    selection.id,
-    placement.rotation
-  )
+  return placeLinkedTexts(project, selection.id, timeUs, {
+    x: placement.x,
+    y: placement.y,
+    size: placement.scale,
+    rotation: placement.rotation,
+  })
 }

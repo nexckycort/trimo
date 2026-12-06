@@ -36,6 +36,7 @@ import { CAPTION_LANGUAGES, WHISPER_DOWNLOAD_MB } from './whisper-protocol'
 export function CaptionsPanel() {
   useEffect(() => {
     if (captionsStore.state.model === 'checking') void checkModel()
+    return cancelCaptions
   }, [])
   return (
     <div className='flex flex-col gap-4'>
@@ -54,12 +55,17 @@ function Settings() {
   const layout = useSelector(captionsStore, (state) => state.layout)
   const chosen = useSelector(captionsStore, (state) => state.style)
   const applied = useToolState((state) => captionStyleOf(state.project))
+  const generating = useSelector(
+    captionsStore,
+    (state) => state.model === 'transcribing'
+  )
   return (
     <>
       <PanelField label={strings.captions.language}>
         <ToggleGroup
           type='single'
           aria-label={strings.captions.language}
+          disabled={generating}
           value={language}
           onValueChange={(value) => {
             const next = CAPTION_LANGUAGES.find((id) => id === value)
@@ -86,6 +92,7 @@ function Settings() {
         <ToggleGroup
           type='single'
           aria-label={strings.captions.layout}
+          disabled={generating}
           value={layout}
           onValueChange={(value) => {
             const next = CAPTION_LAYOUT_IDS.find((id) => id === value)
@@ -104,6 +111,7 @@ function Settings() {
         <ToggleGroup
           type='single'
           aria-label={strings.captions.style}
+          disabled={generating}
           value={applied ?? chosen}
           onValueChange={(value) => {
             const style = CAPTION_STYLE_IDS.find((id) => id === value)

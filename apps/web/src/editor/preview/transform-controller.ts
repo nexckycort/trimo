@@ -1,4 +1,5 @@
 import type { Project } from '@trimo/core'
+import { rememberCaptionPlacement } from '../captions/captions-store'
 import {
   cancelPreview,
   commitPreview,
@@ -228,7 +229,11 @@ export const mountTransformBox = (elements: Elements) => {
 
   const onPointerUp = (event: PointerEvent) => {
     if (view.drag?.pointerId !== event.pointerId) return
-    if (view.drag.started) commitPreview()
+    if (view.drag.started) {
+      commitPreview()
+      if (view.drag.selection.scope === 'text')
+        rememberCaptionPlacement(view.drag.selection.id)
+    }
     end()
   }
 
@@ -268,6 +273,7 @@ export const mountTransformBox = (elements: Elements) => {
         y: target.placement.y + (arrow.y * step) / frame.height,
       })
     )
+    if (selection.scope === 'text') rememberCaptionPlacement(selection.id)
   }
 
   const observer = new ResizeObserver(([entry]) => {

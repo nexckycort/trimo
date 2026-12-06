@@ -157,6 +157,17 @@ try {
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
+  await page.route(/\/whisper\.worker\.ts\?.*worker_file/, (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `
+        self.onmessage = ({ data }) => {
+          if (data.type === 'check') postMessage({ type: 'checked', cached: true })
+          if (data.type === 'transcribe') postMessage({ type: 'progress', progress: 0.25 })
+        }
+      `,
+    })
+  )
   await tools.getByRole('button', { name: 'Text', exact: true }).click()
   await tools.getByRole('button', { name: 'Captions' }).click()
   const subtitles = page.waitForEvent('filechooser')
@@ -182,6 +193,13 @@ try {
       ]),
     'import an .srt as captions'
   )
+  const regenerate = inspector.getByRole('button', { name: 'Generate again' })
+  await regenerate.click()
+  await inspector.locator('[role=progressbar][aria-valuenow="25"]').waitFor()
+  await inspector.getByRole('button', { name: 'Close', exact: true }).click()
+  await tools.getByRole('button', { name: 'Captions' }).click()
+  await regenerate.waitFor()
+  console.log('ok: closing the caption panel cancels transcription')
   const screenshot = process.env.TEXT_SCREENSHOT
   if (screenshot) await page.screenshot({ path: screenshot })
 } finally {

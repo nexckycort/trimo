@@ -1,16 +1,47 @@
 import { type CaptionCue, US_PER_SECOND } from '@trimo/core'
+import { Option, Schema } from 'effect'
 
-export const parseSubtitles = (source: string): CaptionCue[] =>
-  source
-    .replace(/^﻿/, '')
+export const MAX_SUBTITLE_BYTES = 1024 * 1024
+const MAX_CUES = 5000
+
+const TIME = String.raw`((?:\d+:)?[0-5]?\d:[0-5]\d[.,]\d{1,3})`
+const TIMING = new RegExp(
+  String.raw`^\s*${TIME}\s*-->\s*${TIME}(?:[ \t]+[^\n]*)?$`
+)
+const VTT_HEADER = /^WEBVTT(?:[ \t]|$)/
+const VTT_METADATA = /^(?:NOTE(?:[ \t]|$)|STYLE$|REGION$)/
+
+const Microseconds = Schema.Int.check(
+  Schema.isBetween({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER })
+)
+const decodeCue = Schema.decodeUnknownOption(
+  Schema.Struct({
+    text: Schema.String,
+    startUs: Microseconds,
+    endUs: Microseconds,
+  })
+)
+
+export const parseSubtitles = (source: string): CaptionCue[] => {
+  if (source.length > MAX_SUBTITLE_BYTES) return []
+  const blocks = source
+    .trim()
     .replace(/\r\n?/g, '\n')
-    .split(/\n{2,}/)
-    .flatMap(cueOf)
-    .sort((a, b) => a.startUs - b.startUs)
+    .split(/\n(?:[ \t]*\n)+/)
+  const vtt = VTT_HEADER.test(blocks[0]?.split('\n', 1)[0] ?? '')
+  const cues = (vtt ? blocks.slice(1) : blocks).flatMap((block) =>
+    cueOf(block, vtt)
+  )
+  return cues.length <= MAX_CUES
+    ? cues.sort((a, b) => a.startUs - b.startUs)
+    : []
+}
 
-const cueOf = (block: string): CaptionCue[] => {
-  const lines = block.split('\n').filter((line) => line.trim() !== '')
-  const at = lines.findIndex((line) => line.includes('-->'))
+const cueOf = (block: string, vtt: boolean): CaptionCue[] => {
+  const lines = block.trim().split('\n')
+  const first = lines[0] ?? ''
+  if (vtt && VTT_METADATA.test(first.trim())) return []
+  const at = first.includes('-->') ? 0 : 1
   const timing = TIMING.exec(lines[at] ?? '')
   if (!timing) return []
   const startUs = timeUs(timing[1]!)
@@ -18,36 +49,41 @@ const cueOf = (block: string): CaptionCue[] => {
   const text = lines
     .slice(at + 1)
     .map(cleanLine)
-    .filter((line) => line !== '')
     .join('\n')
+    .trim()
   if (text === '' || endUs <= startUs) return []
-  return [{ text, startUs, endUs }]
+  return Option.match(decodeCue({ text, startUs, endUs }), {
+    onNone: () => [],
+    onSome: (cue) => [cue],
+  })
 }
-
-const TIME = String.raw`((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})`
-const TIMING = new RegExp(String.raw`^\s*${TIME}\s*-->\s*${TIME}`)
 
 const timeUs = (value: string) => {
   const [seconds = '0', ...rest] = value.replace(',', '.').split(':').reverse()
-  const whole = rest.reduce(
+  const [whole = '0', fraction = ''] = seconds.split('.')
+  const minutes = rest.reduce(
     (total, part, index) => total + Number(part) * 60 ** (index + 1),
     0
   )
-  return Math.round((whole + Number(seconds)) * US_PER_SECOND)
+  return (
+    (minutes + Number(whole)) * US_PER_SECOND + Number(fraction.padEnd(6, '0'))
+  )
+}
+
+const ENTITIES: Readonly<Record<string, string>> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&nbsp;': ' ',
+  '&lrm;': '\u200e',
+  '&rlm;': '\u200f',
 }
 
 const cleanLine = (line: string) =>
-  CLEANUPS.reduce(
-    (text, [pattern, replacement]) => text.replace(pattern, replacement),
-    line
-  ).trim()
-
-const CLEANUPS = [
-  [/<[^>]*>/g, ''],
-  [/\{\\[^}]*\}/g, ''],
-  [/&amp;/g, '&'],
-  [/&lt;/g, '<'],
-  [/&gt;/g, '>'],
-  [/&nbsp;/g, ' '],
-  [/\s+/g, ' '],
-] as const
+  line
+    .replace(/<[^<>]*>|\{\\[^{}]*\}/g, '')
+    .replace(
+      /&(?:amp|lt|gt|nbsp|lrm|rlm);/g,
+      (entity) => ENTITIES[entity] ?? entity
+    )
+    .trim()

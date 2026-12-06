@@ -140,7 +140,7 @@ export function TextStylePanel() {
 const resize = (text: TextOverlay, size: number) => {
   const timeUs = playheadUs()
   edit((project) => placeLinkedTexts(project, text.id, timeUs, { size }))
-  rememberCaptionPlacement(text)
+  rememberCaptionPlacement(text.id)
 }
 
 function StyleToggle({

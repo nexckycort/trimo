@@ -147,7 +147,13 @@ export const addCaptionCues = (
   const durationUs = projectDurationUs(project)
   const empty = { ...project, texts: [] }
   const captions = cues
-    .filter((cue) => cue.startUs < durationUs)
+    .filter(
+      (cue) =>
+        cue.startUs >= 0 &&
+        cue.startUs < durationUs &&
+        cue.endUs > cue.startUs &&
+        cue.text.trim() !== ''
+    )
     .flatMap((cue, index) => {
       const base = addText(empty, captionId(index), cue.startUs, cue.text)
         .texts[0]
@@ -166,9 +172,8 @@ export const addCaptionCues = (
         ),
       ]
     })
+  if (captions.length === 0) return project
   const kept = project.texts.filter((text) => !isCaption(text))
-  if (captions.length === 0 && kept.length === project.texts.length)
-    return project
   return { ...project, texts: [...kept, ...captions] }
 }
 

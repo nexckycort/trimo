@@ -29,10 +29,17 @@ describe('createMonoResampler', () => {
     resampler.push([new Float32Array(44_100).fill(0.5)], 44_100)
     resampler.silence(44_100)
     const audio = resampler.finish()
-    expect(audio.length).toBeGreaterThanOrEqual(31_999)
-    expect(audio.length).toBeLessThanOrEqual(32_000)
+    expect(audio.length).toBe(32_000)
     expect(audio[100]).toBeCloseTo(0.5)
     expect(audio.at(-1)).toBe(0)
+  })
+
+  test('silence completes a partial output sample and carries the phase forward', () => {
+    const resampler = createMonoResampler(48_000, 16_000)
+    resampler.push([new Float32Array([0.75, 0.75])], 2)
+    resampler.silence(2)
+    resampler.push([new Float32Array([0.75, 0.75])], 2)
+    expect([...resampler.finish()]).toEqual([0.5, 0.5])
   })
 })
 
@@ -40,18 +47,18 @@ describe('alignSample', () => {
   test('pads a late sample with silence', () => {
     expect(
       alignSample({ timestampS: 1.5, frames: 100, rate: 100 }, 1, 10)
-    ).toEqual({ silence: 50, skip: 0, take: 100 })
+    ).toEqual({ silence: 50, skip: 0, take: 100, nextCursorS: 2.5 })
   })
 
   test('skips frames before the cursor and cuts at the end', () => {
     expect(
       alignSample({ timestampS: 0.5, frames: 100, rate: 100 }, 1, 1.2)
-    ).toEqual({ silence: 0, skip: 50, take: 20 })
+    ).toEqual({ silence: 0, skip: 50, take: 20, nextCursorS: 1.2 })
   })
 
   test('takes nothing past the end', () => {
     expect(
       alignSample({ timestampS: 3, frames: 100, rate: 100 }, 2, 2.5)
-    ).toEqual({ silence: 50, skip: 0, take: 0 })
+    ).toEqual({ silence: 50, skip: 0, take: 0, nextCursorS: 2.5 })
   })
 })

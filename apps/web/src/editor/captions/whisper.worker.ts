@@ -56,43 +56,54 @@ const handle = async (request: WhisperRequest): Promise<WhisperReply> => {
     await transcriber.dispose()
     return { type: 'downloaded' }
   }
-  const audios = await Promise.all(request.sources.map(decodeMono))
-  const total = audios.reduce(
-    (sum, audio) =>
-      sum +
-      whisperChunkCount(
-        audio.length,
-        WHISPER_RATE,
-        CHUNK_SECONDS,
-        STRIDE_SECONDS
-      ),
-    0
-  )
-  const done = { chunks: 0 }
+  const jobs = request.sources.map((source) => ({
+    source,
+    chunks: whisperChunkCount(
+      Math.round(((source.outUs - source.inUs) * WHISPER_RATE) / US_PER_SECOND),
+      WHISPER_RATE,
+      CHUNK_SECONDS,
+      STRIDE_SECONDS
+    ),
+  }))
+  const total = jobs.reduce((sum, job) => sum + job.chunks, 0)
+  const done = { chunks: 0, limit: 0, previous: 0 }
+  const progress = (chunks: number) =>
+    post({ type: 'progress', progress: total === 0 ? 0 : chunks / total })
   const transcriber = await load(request.device, () => {})
   const streamer = new ChunkStreamer(transcriber.tokenizer, () => {
     done.chunks++
-    post({ type: 'progress', progress: done.chunks / total })
+    progress(Math.min(done.chunks, done.limit))
   })
   const segments = []
-  for (const [index, audio] of audios.entries()) {
-    const source = request.sources[index]!
-    if (audio.length < WHISPER_RATE / 10) continue
-    // oxlint-disable-next-line eslint/no-await-in-loop, react-doctor/async-await-in-loop -- one model transcribes one clip at a time
-    const output = await transcriber(audio, {
-      ...(request.language === 'auto' ? {} : { language: request.language }),
-      task: 'transcribe',
-      return_timestamps: 'word',
-      chunk_length_s: CHUNK_SECONDS,
-      stride_length_s: STRIDE_SECONDS,
-      streamer,
-    })
-    const result = Array.isArray(output) ? output[0] : output
-    const segment = toCaptionSegment(result?.chunks ?? [], source)
-    if (segment) segments.push(segment)
+  try {
+    for (const job of jobs) {
+      done.chunks = done.previous
+      done.limit = done.previous + job.chunks
+      // oxlint-disable-next-line eslint/no-await-in-loop, react-doctor/async-await-in-loop -- decoding all clips at once retains their PCM for the whole run
+      const audio = await decodeMono(job.source)
+      if (audio.length >= WHISPER_RATE / 10) {
+        // oxlint-disable-next-line eslint/no-await-in-loop, react-doctor/async-await-in-loop -- one model transcribes one clip at a time
+        const output = await transcriber(audio, {
+          ...(request.language === 'auto'
+            ? {}
+            : { language: request.language }),
+          task: 'transcribe',
+          return_timestamps: 'word',
+          chunk_length_s: CHUNK_SECONDS,
+          stride_length_s: STRIDE_SECONDS,
+          streamer,
+        })
+        const result = Array.isArray(output) ? output[0] : output
+        const segment = toCaptionSegment(result?.chunks ?? [], job.source)
+        if (segment) segments.push(segment)
+      }
+      done.previous = done.limit
+      progress(done.previous)
+    }
+    return { type: 'transcribed', segments }
+  } finally {
+    await transcriber.dispose()
   }
-  await transcriber.dispose()
-  return { type: 'transcribed', segments }
 }
 
 const load = (device: WhisperDevice, onProgress: (progress: number) => void) =>
@@ -154,7 +165,7 @@ const decodeMono = async (source: WhisperSource) => {
         }
       )
       resampler.push(channels, span.take)
-      cursorS += (span.silence + span.skip + span.take) / sample.sampleRate
+      cursorS = span.nextCursorS
       sample.close()
     }
     return resampler.finish()

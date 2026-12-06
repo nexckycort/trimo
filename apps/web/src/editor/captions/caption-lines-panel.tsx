@@ -33,7 +33,7 @@ function CaptionLine({ caption }: { caption: TextOverlay }) {
   const time = formatTimecode(caption.startUs)
   const seek = () => writePlayheadUs(transport.playhead, caption.startUs)
   return (
-    <li className='flex items-start gap-2'>
+    <li className='flex items-start gap-2 [contain-intrinsic-size:auto_2rem] [content-visibility:auto]'>
       <button
         type='button'
         aria-label={strings.captions.lineAt(time)}
@@ -53,6 +53,7 @@ function CaptionLine({ caption }: { caption: TextOverlay }) {
           edit((project) => styleText(project, caption.id, { text: value }))
         }}
         onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return
           if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault()
             event.currentTarget.blur()
