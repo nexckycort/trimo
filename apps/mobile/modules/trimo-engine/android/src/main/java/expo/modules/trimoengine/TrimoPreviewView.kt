@@ -59,6 +59,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private var pendingSeekMs = C.TIME_UNSET
   private var seekInFlight = false
   private var seekTargetMs = C.TIME_UNSET
+  private var seekGiveUpMs = 0L
   private var redrawPending = false
   private var replayPending = false
   private var seekShowsEdit = false
@@ -84,7 +85,12 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     }
   }
 
+  // A layered seek that is still buffering lands late; giving up on it starts over and no frame ever shows.
   private val seekTimeout = Runnable {
+    if (player?.playbackState == Player.STATE_BUFFERING && SystemClock.uptimeMillis() < seekGiveUpMs) {
+      awaitSeek()
+      return@Runnable
+    }
     val showsEdit = seekShowsEdit
     onSeekSettled()
     if (!showsEdit) markApplied()
@@ -485,6 +491,11 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     EngineTrace.begin("seek")
     trace("seek")
     if (target != C.TIME_UNSET) emitTime(target)
+    seekGiveUpMs = SystemClock.uptimeMillis() + SEEK_HANG_MS
+    awaitSeek()
+  }
+
+  private fun awaitSeek() {
     handler.removeCallbacks(seekTimeout)
     handler.postDelayed(seekTimeout, SEEK_TIMEOUT_MS)
   }
@@ -543,6 +554,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     const val TAG = "TrimoPreviewView"
     const val TICK_MS = 100L
     const val SEEK_TIMEOUT_MS = 500L
+    const val SEEK_HANG_MS = 2_000L
     const val MAX_PREVIEW_LONG_SIDE = 1280
     const val RESIZE_THRESHOLD = 0.1f
     const val RESIZE_DEBOUNCE_MS = 250L
