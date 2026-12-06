@@ -52,6 +52,11 @@ export {
   type ProjectSummary,
 } from './project-file.ts'
 export {
+  PROJECT_SORTS,
+  type ProjectSort,
+  visibleProjects,
+} from './project-list.ts'
+export {
   ARCHIVE_EXTENSION,
   ARCHIVE_MANIFEST,
   ARCHIVE_MIME_TYPE,

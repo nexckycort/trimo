@@ -1,4 +1,10 @@
-import { type Asset, createProject, insertClips } from '@trimo/core'
+import {
+  type Asset,
+  createProject,
+  insertClips,
+  type ProjectSort,
+  visibleProjects,
+} from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
@@ -27,12 +33,7 @@ import { EmptyState } from './empty-state'
 import { HomeHeader } from './home-header'
 import { NewProjectButton, RecordVideoButton } from './new-project-button'
 import { ProjectCard } from './project-card'
-import {
-  type ProjectRow,
-  type ProjectSort,
-  toProjectRow,
-  visibleProjects,
-} from './project-list'
+import { type ProjectRow, toProjectRow } from './project-list'
 import { ProjectsToolbar } from './projects-toolbar'
 import { createRelativeDate } from './relative-date'
 import { RenameDialog } from './rename-dialog'
