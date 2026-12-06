@@ -5,6 +5,7 @@ import {
   PLAYING,
   VIDEO_HOLD,
 } from '@trimo/web-audio/transport'
+import { createSeekClock, epochMs } from './activity.ts'
 import { createClock, readClock } from './clock.ts'
 import type {
   Command,
@@ -14,6 +15,7 @@ import type {
   PreviewSources,
   WorkerEvent,
 } from './protocol.ts'
+import { watchPreview } from './proxy.ts'
 import { resolveSources } from './sources.ts'
 
 export type {
@@ -70,6 +72,8 @@ export const createEngine = (
   if (!crossOriginIsolated) throw new Error('The engine requires COOP and COEP')
   const time = createClock()
   const transport = createTransport()
+  const seekedAt = createSeekClock()
+  const unwatchPreview = watchPreview({ transport, seekedAt })
   const surface = canvas.transferControlToOffscreen()
   const worker = new Worker(new URL('./engine.worker.ts', import.meta.url), {
     type: 'module',
@@ -165,6 +169,7 @@ export const createEngine = (
     return holdToken
   }
   const seekTo = (timeUs: number) => {
+    seekedAt[0] = epochMs()
     const hold = holdVideo()
     withAudio((engine) => {
       const playing = Atomics.load(transport, PLAYING)
@@ -282,6 +287,7 @@ export const createEngine = (
     },
     dispose() {
       if (disposing) return disposing
+      unwatchPreview()
       cancelAnimationFrame(animation)
       timeListeners.clear()
       frameListeners.clear()

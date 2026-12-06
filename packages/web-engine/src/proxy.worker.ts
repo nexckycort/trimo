@@ -6,15 +6,18 @@ import {
   Mp4OutputFormat,
   Output,
   StreamTarget,
+  type VideoSample,
   VideoSampleSink,
   VideoSampleSource,
 } from 'mediabunny'
+import { epochMs, type PreviewActivity, previewBusy } from './activity.ts'
 import { proxySurface } from './proxy-surface.ts'
 
 declare const self: DedicatedWorkerGlobalScope
 
 const PROXY_CODEC = 'avc1.42e02a'
 const PROXY_BITRATE = 3_000_000
+const IN_FLIGHT = 3
 
 const createProxy = async (assetId: string, blob: Blob) => {
   const input = new Input({
@@ -91,27 +94,39 @@ const transcode = async (
     target: new StreamTarget(stream, { chunked: true }),
   })
   output.addVideoTrack(video)
+  const inFlight: Promise<VideoSample>[] = []
+  let index = 0
+  const encodeNext = async () => {
+    const scaled = await inFlight.shift()!
+    try {
+      await video.add(scaled, { keyFrame: index % 8 === 0 })
+    } finally {
+      scaled.close()
+    }
+    index++
+  }
   try {
     await output.start()
-    let index = 0
     const sink = new VideoSampleSink(track)
     for await (const sample of sink.samples(0)) {
-      try {
-        const scaled = await surface.scale(sample)
-        try {
-          await video.add(scaled, { keyFrame: index % 8 === 0 })
-        } finally {
-          scaled.close()
-        }
-        index++
-      } finally {
-        sample.close()
-      }
+      inFlight.push(surface.scale(sample))
+      // oxlint-disable-next-line eslint/no-await-in-loop -- frames reach the encoder in order, and fewer are in flight while the preview plays or scrubs.
+      while (inFlight.length >= inFlightLimit()) await encodeNext()
     }
+    // oxlint-disable-next-line eslint/no-await-in-loop -- frames reach the encoder in order.
+    while (inFlight.length > 0) await encodeNext()
     if (!index) throw new Error('Proxy source has no decodable frames')
     await output.finalize()
     await writable.close()
   } catch (error) {
+    await Promise.all(
+      inFlight.splice(0).map((scaled) =>
+        scaled.then(
+          (sample) => sample.close(),
+          () => undefined
+        )
+      )
+    )
     await output.cancel().finally(() => writable.abort())
     throw error
   } finally {
@@ -119,9 +134,22 @@ const transcode = async (
   }
 }
 
+const state: { previews: PreviewActivity[] } = { previews: [] }
+
+const inFlightLimit = () =>
+  previewBusy(state.previews, epochMs()) ? 1 : IN_FLIGHT
+
 self.addEventListener(
   'message',
-  (event: MessageEvent<{ assetId: string; source: Blob }>) => {
+  (
+    event: MessageEvent<{
+      assetId?: string
+      source?: Blob
+      previews: PreviewActivity[]
+    }>
+  ) => {
+    state.previews = event.data.previews
+    if (event.data.assetId === undefined || !event.data.source) return
     void createProxy(event.data.assetId, event.data.source).then(
       (file) => self.postMessage(file, []),
       (error: unknown) =>
