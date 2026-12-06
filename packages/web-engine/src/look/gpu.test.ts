@@ -42,6 +42,17 @@ test.skipIf(!process.env.TRIMO_LOOK_GPU)(
             console.error(message.text())
         })
         await page.goto(new URL('/fixture', server.resolvedUrls!.local[0]).href)
+        const adapter = await page.evaluate(async () => {
+          const gpu = await navigator.gpu?.requestAdapter()
+          if (!gpu) throw new Error('No WebGPU adapter')
+          return {
+            vendor: gpu.info.vendor,
+            architecture: gpu.info.architecture,
+            isFallbackAdapter: gpu.info.isFallbackAdapter,
+          }
+        })
+        console.log(browser.version(), adapter)
+        expect(adapter.isFallbackAdapter).toBe(false)
         expect(
           await page.evaluate(async () => {
             const fixture = new URL('/gpu-fixtures.ts', location.href)

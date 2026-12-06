@@ -6,7 +6,7 @@ import {
   type EngineFilterSegment,
 } from '@trimo/core'
 import { compose } from '../export/composition.ts'
-import { createRenderer } from '../renderer.ts'
+import { createRenderer, type Layer } from '../renderer.ts'
 import type { LayerLook } from './parameters.ts'
 
 const SIDE = 16
@@ -64,6 +64,10 @@ export const compareLookGoldens = async () => {
     willReadFrequently: true,
   })!
   const renderer = await createRenderer(canvas)
+  const drawLook = (layer: Layer, item: LayerLook) => {
+    renderer.prepareLook(item)
+    renderer.draw(layer, item)
+  }
   const image = new ImageData(SIDE, SIDE)
   const keyed = new ImageData(SIDE, SIDE)
   for (let pixel = 0; pixel < SIDE * SIDE; pixel++) {
@@ -124,7 +128,7 @@ export const compareLookGoldens = async () => {
       { kind: 'fade', golden: [125, 154, 108] },
     ] as const
     presets.forEach((preset) => {
-      renderer.draw(input, {
+      drawLook(input, {
         ...clip,
         filter: { kind: preset.kind, intensity: 1 },
       })
@@ -132,7 +136,7 @@ export const compareLookGoldens = async () => {
     })
     const frame = new VideoFrame(bitmap, { timestamp: 0 })
     try {
-      renderer.draw(
+      drawLook(
         { kind: 'video', frame, aspect: 1, rotation: 0 },
         {
           ...clip,
@@ -159,7 +163,7 @@ export const compareLookGoldens = async () => {
       },
       mask: { shape: 'circle', feather: 0.5, invert: true },
     }
-    renderer.draw(keyedInput, overlay)
+    drawLook(keyedInput, overlay)
     check('inverted feathered circle over chroma', (x, y) => {
       if (x < SIDE / 2) return BACKGROUND
       const radius = Math.hypot(x - 7.5, y - 7.5)
@@ -169,7 +173,7 @@ export const compareLookGoldens = async () => {
     })
     const shapes = ['rect', 'heart', 'star'] as const
     shapes.forEach((shape) => {
-      renderer.draw(input, {
+      drawLook(input, {
         ...overlay,
         chroma: null,
         mask: { shape, feather: 0, invert: false },
@@ -183,7 +187,7 @@ export const compareLookGoldens = async () => {
       })
     })
     for (const vignette of [-0.5, 0.5]) {
-      renderer.draw(input, {
+      drawLook(input, {
         ...clip,
         adjust: { ...NEUTRAL_ADJUSTMENTS, vignette },
       })
@@ -199,32 +203,106 @@ export const compareLookGoldens = async () => {
     const source = new OffscreenCanvas(SIDE, SIDE)
     source.getContext('2d')!.putImageData(image, 0, 0)
     const timeline = lookTimeline(SIDE, SIDE)
+    const clamped = {
+      ...clip,
+      filter: { kind: 'sepia' as const, intensity: 1 },
+      adjust: { ...NEUTRAL_ADJUSTMENTS, contrast: -1, vignette: 0.5 },
+    }
+    const white = new ImageData(SIDE, SIDE)
+    white.data.fill(255)
+    const whiteBitmap = await createImageBitmap(white)
+    const whiteLayer = renderer.upload(whiteBitmap)
+    whiteBitmap.close()
+    try {
+      drawLook(whiteLayer, clamped)
+      check('preset clips before the look adjustment', (x, y) =>
+        x === 8 && y === 8 ? [191, 191, 183] : undefined
+      )
+    } finally {
+      whiteLayer.texture.destroy()
+    }
+
     const segment = {
       ...timeline.segments[0]!,
       outUs: 1_000_000,
       lut: { uri: LUT, intensity: 1 },
     }
+    const pending = {
+      ...segment,
+      filter: { kind: 'warm' as const, intensity: 0.5 },
+    }
+    const cubeText = Promise.withResolvers<string>()
+    const delayed = Object.assign(new Blob(), { text: () => cubeText.promise })
+    const resolveDelayed = (uri: string) => ({
+      key: `delayed:${uri}`,
+      media: delayed,
+    })
+    const before = renderer.configure(
+      { ...timeline, segments: [pending] },
+      resolveDelayed,
+      () => wrong.push('a superseded timeline received a LUT update')
+    )
+    const current = { ...pending }
+    let wakes = 0
+    const after = renderer.configure(
+      { ...timeline, segments: [current] },
+      resolveDelayed,
+      () => wakes++
+    )
+    renderer.draw(input, current)
+    check('a pending LUT preserves the clip filter', () => [116, 168, 74])
+    cubeText.resolve(await SWAP_CUBE.text())
+    await Promise.all([before, after])
+    if (wakes !== 1) wrong.push(`expected one LUT wake, got ${wakes}`)
+    renderer.draw(input, current)
+    check('the current timeline receives the loaded LUT', () => [74, 168, 116])
+    await renderer.configure({ ...timeline, segments: [current] }, () => ({
+      key: 'invalid',
+      media: new Blob(['invalid cube']),
+    }))
+    renderer.draw(input, current)
+    check('an unreadable replacement evicts the previous LUT', () => [
+      116, 168, 74,
+    ])
+
+    const exportTimeline = {
+      ...timeline,
+      durationUs: 1_000_000,
+      segments: [segment],
+      filters: [
+        {
+          id: 'export',
+          kind: 'warm' as const,
+          intensity: 1,
+          startUs: 0,
+          endUs: 500_000,
+        },
+      ],
+    }
+    await renderer.configure(exportTimeline, (uri) => ({
+      key: uri,
+      media: SWAP_CUBE,
+    }))
+    renderer.draw(input, segment, 0)
+    check('preview applies LUT before the filter lane', () => [86, 168, 96])
+    const timestamps: number[] = []
     await compose(
-      {
-        ...timeline,
-        durationUs: 1_000_000,
-        segments: [segment],
-        filters: [
-          { id: 'export', kind: 'warm', intensity: 1, startUs: 0, endUs: 1 },
-        ],
-      },
+      exportTimeline,
       { [segment.uri]: await source.convertToBlob(), [LUT]: SWAP_CUBE },
-      { codec: 'avc1.42001e', width: SIDE, height: SIDE, framerate: 1 },
+      { codec: 'avc1.42001e', width: SIDE, height: SIDE, framerate: 2 },
       new AbortController().signal,
       (output) => {
+        timestamps.push(output.timestamp)
         check(
-          'export applies LUT before the filter lane',
-          () => [86, 168, 96],
+          'export shares the preview look',
+          () => (output.timestamp === 0 ? [86, 168, 96] : [80, 168, 112]),
           output
         )
         return Promise.resolve()
       }
     )
+    if (timestamps.join(',') !== '0,500000')
+      wrong.push(`unexpected exported frames: ${timestamps.join(',')}`)
     return wrong
   } finally {
     bitmap.close()

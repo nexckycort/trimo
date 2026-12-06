@@ -162,6 +162,9 @@ const timePasses = async (device: GPUDevice, timestamps: boolean) => {
     layers: readonly (LayerLook | undefined)[],
     lane: boolean
   ) => {
+    layers.forEach((layer) => {
+      if (layer) look.prepare(layer)
+    })
     grade.select(lane ? 0 : 1)
     composition.colorAttachments = [
       { view: grade.target(output, view), loadOp: 'clear', storeOp: 'store' },
@@ -242,5 +245,6 @@ const timePasses = async (device: GPUDevice, timestamps: boolean) => {
     },
   ]
   look.dispose()
+  grade.dispose()
   return cases
 }
