@@ -130,7 +130,11 @@ const importClipLut = async (clipId: string) => {
   const projectId = editorStore.state.history.present.id
   const file = (await pickFiles({ multiple: false, accept: LUT_ACCEPT }))[0]
   if (!file) return
-  const picked = await importLut(file)
+  const picked = await importLut(file).catch(() => {
+    toast.error(strings.webProjects.saveFailed, { id: 'save-failed' })
+    return null
+  })
+  if (!picked) return
   if (picked._tag === 'Invalid') {
     toast.error(strings.look.invalidLut)
     return
