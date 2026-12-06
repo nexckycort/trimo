@@ -73,7 +73,7 @@ export async function encodeAvc(
         throw error
     }
   }
-  await encode('prefer-software')
+  await encode('no-preference')
 
   async function encode(hardwareAcceleration: HardwareAcceleration) {
     signal.throwIfAborted()
@@ -85,6 +85,7 @@ export async function encodeAvc(
       fullCodecString: codec,
       bitrate,
       hardwareAcceleration,
+      latencyMode: 'quality',
       keyFrameInterval: Number.MAX_VALUE,
     })
     const audio = audioConfig ? new AudioSampleSource(audioConfig) : null
@@ -116,7 +117,8 @@ export async function encodeAvc(
       signal.throwIfAborted()
       await writable.close()
     } catch (error) {
-      await output.cancel().finally(() => writable.abort())
+      if (output.state === 'finalized') await writable.abort()
+      else await output.cancel().finally(() => writable.abort())
       throw error
     }
   }

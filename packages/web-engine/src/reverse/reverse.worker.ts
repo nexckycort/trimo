@@ -5,7 +5,7 @@ import {
 } from 'mediabunny'
 import { encodeAvc, fitMedia } from '../derived/avc.ts'
 import { mediaJobWorker, openMedia } from '../derived/worker.ts'
-import { reverseAudio, reverseAudioConfig } from './audio.ts'
+import { reverseAudio, reverseAudioInput } from './audio.ts'
 import { keptFromUs, reversedFrames } from './order.ts'
 
 const FRAME_BYTES = 128 * 1024 * 1024
@@ -14,7 +14,10 @@ mediaJobWorker(async (job, report, signal) => {
   using input = openMedia(job.source)
   const track = await input.getPrimaryVideoTrack()
   if (!track) throw new Error('Reverse source has no video track')
-  const audio = await input.getPrimaryAudioTrack()
+  const audioTrack = await input.getPrimaryAudioTrack()
+  const audio = audioTrack
+    ? await reverseAudioInput(audioTrack, job, signal)
+    : null
   const size = fitMedia(track.displayWidth, track.displayHeight, 1920)
   const maxFrames = Math.max(
     1,
@@ -26,7 +29,6 @@ mediaJobWorker(async (job, report, signal) => {
   const sink = new VideoSampleSink(track)
   const packets = new EncodedPacketSink(track)
   const totalUs = job.outUs - job.inUs
-  const audioConfig = audio ? await reverseAudioConfig(audio) : undefined
   await encodeAvc(
     job.output,
     size,
@@ -34,10 +36,11 @@ mediaJobWorker(async (job, report, signal) => {
       2_000_000,
       Math.round((12_000_000 * size.width * size.height) / (1920 * 1080))
     ),
-    audioConfig,
+    audio?.config,
     signal,
     async (context, write, audioTarget) => {
       for (let end = job.outUs; end > job.inUs;) {
+        signal.throwIfAborted()
         // oxlint-disable-next-line eslint/no-await-in-loop -- Each GOP starts at the keyframe before the current boundary.
         const key = await packets.getKeyPacket((end - 1) / 1_000_000, {
           verifyKeyPackets: true,
@@ -46,7 +49,7 @@ mediaJobWorker(async (job, report, signal) => {
         const keepFromUs = key
           ? keptFromUs(
               // oxlint-disable-next-line eslint/no-await-in-loop -- Packet metadata decides which frames of this GOP to keep.
-              await gopTimestamps(packets, key),
+              await gopTimestamps(packets, key, signal),
               start,
               end,
               maxFrames
@@ -95,13 +98,20 @@ mediaJobWorker(async (job, report, signal) => {
   return size
 })
 
-const gopTimestamps = async (packets: EncodedPacketSink, key: EncodedPacket) =>
+const gopTimestamps = async (
+  packets: EncodedPacketSink,
+  key: EncodedPacket,
+  signal: AbortSignal
+) =>
   Array.fromAsync(
     packets.packets(
       key,
-      (await packets.getNextKeyPacket(key, { metadataOnly: true })) ??
+      (await packets.getNextKeyPacket(key, { verifyKeyPackets: true })) ??
         undefined,
       { metadataOnly: true }
     ),
-    (packet) => packet.microsecondTimestamp
+    (packet) => {
+      signal.throwIfAborted()
+      return packet.microsecondTimestamp
+    }
   )
