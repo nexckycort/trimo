@@ -3,7 +3,10 @@ import type { createEngine } from '@trimo/web-engine'
 import { mediaStore } from '@/media/media-store'
 import { mediaLoading, previewSources } from '@/media/preview-sources'
 import { editorStore, liveProject } from './editor-store'
+import { showUncropped } from './framing/crop-box-math'
+import { croppingClipId } from './framing/crop-store'
 import { attachEngine, playhead, setPlaybackRange } from './playback'
+import { toolStore } from './tools/tool-store'
 
 type Engine = ReturnType<typeof createEngine>
 
@@ -19,6 +22,7 @@ export const mountPreview = (host: HTMLElement) => {
     aspect: 16 / 9,
     pixels: { width: 1, height: 1 },
     project: null as Project | null,
+    cropping: null as string | null,
     media: mediaStore.state,
   }
 
@@ -30,15 +34,22 @@ export const mountPreview = (host: HTMLElement) => {
 
   const sync = () => {
     const project = liveProject(editorStore.state)
+    const cropping = croppingClipId()
     const media = mediaStore.state
-    if (project === state.project && media === state.media) return
+    if (
+      project === state.project &&
+      cropping === state.cropping &&
+      media === state.media
+    )
+      return
     if (project.canvas !== state.project?.canvas) {
       state.aspect = project.canvas.width / project.canvas.height
       layout()
     }
     state.project = project
+    state.cropping = cropping
     state.media = media
-    const timeline = toEngineTimeline(project)
+    const timeline = toEngineTimeline(showUncropped(project, cropping))
     setPlaybackRange(timeline.durationUs, project.canvas.fps)
     const engine = state.engine
     if (!engine || mediaLoading(project.assets, media)) return
@@ -64,6 +75,7 @@ export const mountPreview = (host: HTMLElement) => {
   const subscriptions = [
     editorStore.subscribe(sync),
     mediaStore.subscribe(sync),
+    toolStore.subscribe(sync),
   ]
   sync()
 

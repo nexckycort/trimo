@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { strings } from '@/i18n/strings'
+import { CropBox } from './framing/crop-box'
 import { mountPreview } from './preview-surface'
 import { TransformBox } from './preview/transform-box'
 import { SocialPreviewOverlay } from './social/social-preview-overlay'
@@ -21,6 +22,7 @@ export function Preview() {
           />
           <SocialPreviewOverlay />
           <TransformBox />
+          <CropBox />
         </div>
       </div>
       <TransportBar />
