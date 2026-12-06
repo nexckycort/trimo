@@ -219,3 +219,30 @@ flow(
   },
   { timeoutMs: 120_000 }
 )
+
+flow('About Trimo shows the version and the project links', async (page) => {
+  await openApp(page)
+  await page.getByRole('button', { name: 'About Trimo' }).click()
+  const about = page.getByRole('dialog', { name: 'Trimo' })
+  const version = (await Bun.file(`${import.meta.dir}/../package.json`).json())
+    .version
+  await about.getByText(`Version ${version}`).waitFor()
+  const links = Object.fromEntries(
+    await Promise.all(
+      (await about.getByRole('link').all()).map(async (link) => [
+        await link.textContent(),
+        await link.getAttribute('href'),
+      ])
+    )
+  )
+  expect(links).toEqual({
+    'Privacy policy': 'https://trimo.nyv.app/privacidad/',
+    Website: 'https://trimo.nyv.app',
+    'Source code on GitHub': 'https://github.com/nexckycort/trimo',
+    'MIT License': 'https://github.com/nexckycort/trimo/blob/main/LICENSE',
+    Contact: 'mailto:hola@nyv.app',
+  })
+  console.log(
+    'ok: the About dialog links to privacy, site, code, license and contact'
+  )
+})
