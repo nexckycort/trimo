@@ -1,4 +1,4 @@
-import { mediaAssets, type Project } from '@trimo/core'
+import { mediaAssets, projectDurationUs, type Project } from '@trimo/core'
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
 import { ensureMedia } from '@/media/media-store'
@@ -52,7 +52,12 @@ export const openProject = async (id: string): Promise<OpenResult> => {
   written.history = editorStore.state.history
   session.id = id
   session.current = decodeViewSession(savedSession)
-  restorePlayhead(session.current.playheadUs)
+  restorePlayhead(
+    Math.min(
+      session.current.playheadUs,
+      projectDurationUs(editorStore.state.history.present)
+    )
+  )
   void markOpened(id, Date.now())
   return 'Ok'
 }
