@@ -17,6 +17,7 @@ import type { OpenResult } from './editor-session'
 import { useProject } from './editor-store'
 import { EditorTimeline } from './editor-timeline'
 import { Preview } from './preview'
+import { CameraRecorderDialog } from './record/camera-recorder'
 import { ToolBar } from './tools/tool-bar'
 import { ToolInspector } from './tools/tool-inspector'
 import { useTransportKeys } from './use-transport-keys'
@@ -120,6 +121,7 @@ function EditorLayout() {
           )}
         </ResizablePanel>
       </ResizablePanelGroup>
+      <CameraRecorderDialog />
     </FileDropZone>
   )
 }

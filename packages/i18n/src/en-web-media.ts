@@ -10,6 +10,15 @@ export const enWebMedia = {
     copyFailed:
       'The media could not be added. Free up some disk space and try again.',
   },
+  webRecorder: {
+    deniedHint:
+      'If you blocked it before, allow the camera from the site settings next to the address bar.',
+    noCamera: 'No camera found',
+    noCameraBody: 'Connect a camera and try again.',
+    muted: 'The microphone is off, so this video will have no sound.',
+    elapsed: 'Recording time',
+    saveFailedBody: 'Make sure your disk has free space and try again.',
+  },
 }
 
 export type WebMediaStrings = typeof enWebMedia
