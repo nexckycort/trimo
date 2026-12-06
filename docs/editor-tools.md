@@ -127,3 +127,5 @@ Every label lives in `packages/i18n/src/en.ts` and `packages/i18n/src/es.ts` (ty
 - `onPress` gets `ToolPressContext`: `{ project, selection }`, `playheadUs` read at press time, `edit`, `select`, `openPanel`, `closePanel` and `pause`.
 - Panels use `edit` for discrete changes. Pass a pure edit to `LiveSlider` for slider gestures. The slider previews a draft during a drag and commits once on release. The preview and timeline can read it through `useLiveProject()`. Escape discards the draft and closes the panel.
 - Strings shared with mobile (`common`, `editor`, `timing`, `audio`) live in `packages/i18n/src/en-editing.ts` and `es-editing.ts`; web-only ones go in `en-web-tools.ts` and `es-web-tools.ts`.
+- The visual tools' strings shared with mobile (`transitions`, `clipAnimation`, `stickers`, `overlay`, `canvas`, `framing`, `keyframes`, `filters`, `look`) live in `en-visual.ts` and `es-visual.ts`.
+- A panel that shows a value at the playhead, such as a keyframed opacity, reads it with `useAtPlayhead`, which re-renders only when that value changes.

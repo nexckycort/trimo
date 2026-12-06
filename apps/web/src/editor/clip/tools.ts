@@ -1,6 +1,8 @@
 import {
+  canMoveClipToOverlay,
   clipAtTime,
   deleteClip,
+  moveClipToOverlay,
   projectDurationUs,
   splitClip,
 } from '@trimo/core'
@@ -8,9 +10,11 @@ import AddIcon from '~icons/material-symbols/add'
 import ContentCutIcon from '~icons/material-symbols/content-cut'
 import DeleteIcon from '~icons/material-symbols/delete-outline'
 import MovieEditIcon from '~icons/material-symbols/movie-edit-outline'
+import PictureInPictureIcon from '~icons/material-symbols/picture-in-picture'
 import { strings } from '@/i18n/strings'
 import { importMedia, pickFiles } from '@/media/import-media'
 import { editorStore } from '../editor-store'
+import { selectedClipOf } from '../tools/selected'
 import type { Tool } from '../tools/types'
 
 export const clipTools: Tool[] = [
@@ -55,6 +59,25 @@ export const clipTools: Tool[] = [
       context.edit((current) =>
         splitClip(current, context.playheadUs, crypto.randomUUID())
       ),
+  },
+  {
+    id: 'clip.overlay',
+    label: strings.overlay.add,
+    icon: PictureInPictureIcon,
+    scope: 'clip',
+    order: 105,
+    shortcut: ['o'],
+    isEnabled: (state) => {
+      const clip = selectedClipOf(state)
+      return clip !== undefined && canMoveClipToOverlay(state.project, clip)
+    },
+    onPress: (context) => {
+      const id = context.selection?.id
+      if (!id) return
+      const overlayId = crypto.randomUUID()
+      context.edit((current) => moveClipToOverlay(current, id, overlayId))
+      context.select({ scope: 'overlay', id: overlayId })
+    },
   },
   {
     id: 'clip.delete',
