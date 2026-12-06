@@ -1,15 +1,9 @@
 import type { Project } from '@trimo/core'
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import ColorizeIcon from '~icons/material-symbols/colorize-outline'
 import { strings } from '@/i18n/strings'
 import { cn } from '@/lib/utils'
-import {
-  commitPreview,
-  edit,
-  editorStore,
-  previewEdit,
-  startPreview,
-} from '../editor-store'
+import { edit, editorStore, previewEdit, startPreview } from '../editor-store'
 import { TEXT_COLORS } from './text-colors'
 
 export function ColorSwatches({
@@ -24,11 +18,17 @@ export function ColorSwatches({
   disabled?: boolean
 }) {
   const custom = useRef<HTMLInputElement>(null)
+  const commitColor = useEffectEvent((color: string) =>
+    edit((project) => change(project, color))
+  )
 
   useEffect(() => {
     const input = custom.current
-    input?.addEventListener('change', commitPreview)
-    return () => input?.removeEventListener('change', commitPreview)
+    const commit = () => {
+      if (input) commitColor(input.value)
+    }
+    input?.addEventListener('change', commit)
+    return () => input?.removeEventListener('change', commit)
   }, [])
 
   return (
@@ -63,8 +63,8 @@ export function ColorSwatches({
           aria-label={`${label}: ${strings.webText.customColor}`}
           value={value ?? TEXT_COLORS[0].hex}
           disabled={disabled}
-          onChange={(event) => {
-            const color = event.target.value
+          onInput={(event) => {
+            const color = event.currentTarget.value
             if (editorStore.state.draft === null) startPreview()
             previewEdit((project) => change(project, color))
           }}

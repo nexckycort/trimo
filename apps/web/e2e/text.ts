@@ -1,6 +1,7 @@
 import { TEXT_TEMPLATES } from '@trimo/core'
 import { chromium, type Page } from 'playwright'
 import { createServer } from 'vite'
+import { TEXT_COLORS } from '../src/editor/text/text-colors'
 
 const root = `${import.meta.dir}/..`
 const fixture = `${root}/../mobile-e2e/fixtures/media/trimo-e2e-a.mp4`
@@ -11,13 +12,17 @@ const server = await createServer({
   server: { port: 0, strictPort: false },
 })
 await server.listen()
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const executablePath = process.env.TRIMO_CHROMIUM_PATH
+const browser = await chromium.launch(
+  executablePath ? { executablePath } : { channel: 'chrome' }
+)
 
 const texts = (page: Page) =>
   page.evaluate(async () => {
     const { editorStore } = await import('/src/editor/editor-store.ts')
     return editorStore.state.history.present.texts.map((text) => ({
       text: text.text,
+      color: text.color,
       font: text.font,
       stroke: text.stroke?.color ?? null,
       spans: text.spans ?? [],
@@ -61,7 +66,8 @@ try {
   await tools.getByRole('button', { name: 'Add text' }).click()
   await expectTexts(page, (list) => list.length === 1, 'Add text')
   const field = inspector.getByRole('textbox', { name: 'Text' })
-  await field.fill('Hello brave world')
+  await field.fill('Hello brave worlde')
+  await field.press('Backspace')
   await field.press('Control+Enter')
   await expectTexts(
     page,
@@ -75,6 +81,45 @@ try {
     (list) =>
       list[0]?.font === NEON?.font && list[0].stroke === NEON.stroke?.color,
     'apply the Neon template'
+  )
+
+  const styleTool = tools.getByRole('button', { name: 'Style', exact: true })
+  await styleTool.click()
+  const color = inspector.getByLabel('Color: Custom color', { exact: true })
+  const [initialColor, ...dragColors] = TEXT_COLORS.filter(
+    (swatch) => swatch.hex.toLowerCase() !== NEON?.color.toLowerCase()
+  )
+    .slice(0, 4)
+    .map((swatch) => swatch.hex.toLowerCase())
+  if (!initialColor) throw new Error('Missing initial color')
+  const finalColor = dragColors.at(-1)
+  await color.fill(initialColor)
+  await color.evaluate((input, colors) => {
+    if (!(input instanceof HTMLInputElement)) return
+    for (const value of colors.slice(0, -1)) {
+      input.value = value
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    input.value = colors.at(-1)!
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+  }, dragColors)
+  await expectTexts(
+    page,
+    (list) => list[0]?.color === finalColor,
+    'save the final custom color'
+  )
+  await styleTool.focus()
+  await page.keyboard.press('Control+z')
+  await expectTexts(
+    page,
+    (list) => list[0]?.color === initialColor,
+    'undo the entire color drag'
+  )
+  await page.keyboard.press('Control+z')
+  await expectTexts(
+    page,
+    (list) => list[0]?.color === NEON?.color,
+    'undo the previous color edit'
   )
 
   await page.keyboard.press('Control+z')
