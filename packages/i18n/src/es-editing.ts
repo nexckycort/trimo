@@ -56,6 +56,17 @@ export const esEditing: EditingStrings = {
     fadeOut: 'Salida',
     extract: 'Extraer',
   },
+  voiceOver: {
+    title: 'Grabar voz',
+    record: 'Grabar',
+    stop: 'Detener',
+    muteVideo: 'Silenciar video',
+    recording: 'Grabando',
+    level: 'Nivel del micrófono',
+    denied: 'Trimo necesita acceso al micrófono para grabar una voz en off.',
+    openSettings: 'Abrir ajustes',
+    failed: 'No se pudo guardar la grabación.',
+  },
   beats: {
     title: 'Ritmo',
     mark: 'Marcar',

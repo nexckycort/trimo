@@ -12,6 +12,7 @@ import { stickerTools } from '../stickers/tools'
 import { textTools } from '../text/tools'
 import { timingTools } from '../timing/tools'
 import { transitionTools } from '../transitions/tools'
+import { voiceOverTools } from '../voice-over/tools'
 import { wordTools } from '../words/tools'
 import type { Tool, ToolScope } from './types'
 
@@ -30,6 +31,7 @@ export const TOOLS: readonly Tool[] = [
   ...textTools,
   ...timingTools,
   ...transitionTools,
+  ...voiceOverTools,
   ...wordTools,
 ].sort((a, b) => a.order - b.order)
 

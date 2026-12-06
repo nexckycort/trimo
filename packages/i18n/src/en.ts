@@ -87,17 +87,6 @@ export const en = {
     verticalOnly:
       'Social apps show vertical video. Set the canvas to 9:16 to preview it.',
   },
-  voiceOver: {
-    title: 'Record voice',
-    record: 'Record',
-    stop: 'Stop',
-    muteVideo: 'Mute video',
-    recording: 'Recording',
-    level: 'Microphone level',
-    denied: 'Trimo needs microphone access to record a voice-over.',
-    openSettings: 'Open settings',
-    failed: 'The recording could not be saved.',
-  },
   cutout: {
     title: 'Cutout',
     removeBackground: 'Remove background',

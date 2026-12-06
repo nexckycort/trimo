@@ -220,6 +220,9 @@ export const createEngine = (
       })
       send({ type: 'play', hold })
     },
+    setMuted(muted: boolean) {
+      withAudio((engine) => engine.setMuted(muted))
+    },
     pause() {
       Atomics.store(transport, PLAYING, 0)
       withAudio((engine) => engine.pause())
