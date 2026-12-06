@@ -1,6 +1,6 @@
 ---
 import { screens } from '../screens'
-import { EARLY_ACCESS_URL } from '../site'
+import { EARLY_ACCESS_URL, WEB_EDITOR_URL } from '../site'
 import EditorScreen from './EditorScreen.astro'
 import Icon from './Icon.astro'
 import Phone from './Phone.astro'
@@ -21,6 +21,7 @@ import Phone from './Phone.astro'
           Obtén acceso anticipado
           <Icon name='arrow' />
         </a>
+        <a class='btn btn-ghost' href={WEB_EDITOR_URL}>Editar en la web</a>
         <span class='play-badge'>
           <Icon name='phone' />
           <span><small>Próximamente en</small><strong>Android y iOS</strong></span>
