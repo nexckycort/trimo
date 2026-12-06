@@ -11,6 +11,7 @@ import {
   select,
   startPreview,
 } from '../editor-store'
+import { croppingClipId } from '../framing/crop-store'
 import type { Selection } from '../selection'
 import { playheadUs, transport } from '../transport'
 import { applyPlacement, placementTargetAt } from './placement'
@@ -70,6 +71,7 @@ export const mountTransformBox = (elements: Elements) => {
     drawn: {
       project: null as Project | null,
       selection: undefined as Selection | null | undefined,
+      cropping: null as string | null,
       timeUs: -1,
       width: -1,
       height: -1,
@@ -93,10 +95,12 @@ export const mountTransformBox = (elements: Elements) => {
     const project = liveProject(state)
     const selection = currentSelection(state)
     const timeUs = playheadUs()
+    const cropping = croppingClipId(state)
     const drawn = view.drawn
     if (
       drawn.project === project &&
       drawn.selection === selection &&
+      drawn.cropping === cropping &&
       drawn.timeUs === timeUs &&
       drawn.width === view.container.width &&
       drawn.height === view.container.height
@@ -105,6 +109,7 @@ export const mountTransformBox = (elements: Elements) => {
     view.drawn = {
       project,
       selection,
+      cropping,
       timeUs,
       width: view.container.width,
       height: view.container.height,
@@ -116,7 +121,9 @@ export const mountTransformBox = (elements: Elements) => {
       width: `${frame.width}px`,
       height: `${frame.height}px`,
     })
-    const target = placementTargetAt(project, selection, timeUs, frame)
+    const target = cropping
+      ? null
+      : placementTargetAt(project, selection, timeUs, frame)
     elements.box.hidden = target === null
     if (!target) return
     const box = placedBox(target.placement, target.base, frame)
