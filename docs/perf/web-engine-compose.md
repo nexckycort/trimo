@@ -16,7 +16,7 @@ A 9 s 1080p project: four clips from the 1920×1080 H.264 fixture joined by `dis
 | Decoded frames held (MiB) | 133.5 | 87.0 | |
 | Export, 270 frames 1080p30 | 4.28 s / 4.54 s (≈60 fps, 2.0× realtime) | | |
 
-The two runs in each cell are back to back. A first run while other heavy jobs ran on the machine (load average 10) dropped 7 frames from the originals and exported at 23 fps; proxies dropped none. Render time is the worker's CPU time to encode and submit a frame, including the external-texture imports.
+The two runs in each cell are back to back and were recorded before the stack review fixes. A first run while other heavy jobs ran on the machine (load average 10) dropped 7 frames from the originals and exported at 23 fps; proxies dropped none. Render time is the worker's CPU time to encode and submit a frame, including the external-texture imports.
 
 In the export, reading the four sources took 0.16 s and composing 0.22 s of the 4.6 s; the rest was the H.264 encoder and the offline audio mix.
 
@@ -24,10 +24,10 @@ In the export, reading the four sources took 0.16 s and composing 0.22 s of the 
 
 - **Scene plan.** `planScene` returns, for a timeline time, the main clips to draw (the outgoing clip first inside a transition, with the progress through the window from the incoming clip's start to the outgoing clip's end) and the overlays in timeline order with their source times. It writes into one reused object, so the worker plans every animation frame without allocating.
 - **Keyframes.** `writeTransformAt` from `core` evaluates keyframes and curves into a reused transform, sharing the math with `transformAtOffset`.
-- **Framing.** `writeFraming` computes the matrix from canvas to source coordinates (position, scale over the fit into the canvas, clockwise rotation, flips, crop), the crop rectangle, a one-pixel edge for antialiasing and whether the clip covers the canvas. The WGSL pass mixes the clip over the background color or over a blur of the uncropped clip: downscaled to a 180 px long side with a 4×4 box, then a separable 9-tap blur with a step of 0.75 + 2.25 × amount texels, filling the canvas. The blur passes run only when the clip doesn't cover the canvas.
+- **Framing.** `writeFraming` computes the matrix from canvas to source coordinates (position, scale over the fit into the canvas, clockwise rotation, flips, crop), the crop rectangle, a one-pixel edge for antialiasing and whether the clip covers the canvas. The WGSL pass mixes the clip over the background color or over a blur of the uncropped clip: downscaled to a 180 px long side with a 4×4 box, then a separable 9-tap blur with a step of 0.75 + 2.25 × amount texels, filling the canvas. Opaque video that covers the canvas skips the blur passes. Images can reveal the backdrop through transparent pixels even when they cover the canvas.
 - **Transitions.** Each main clip is framed into its own canvas-size texture, and one pass blends the two with per-clip offset (slides), zoom around the center, weight, 16-tap disc blur and a wipe edge.
 - **Overlays.** A quad per overlay, one pixel wider than the picture for antialiased edges. `normal` uses premultiplied blending. The other modes copy the canvas into a backdrop texture and compute `multiply`, `screen`, `overlay`, `lighten` or `darken` in the shader.
-- **Decoding.** The stream pool grew from four to eight decoders, and a stream already claimed in an animation frame is never handed out again in it, so two needs of one source (a split clip with a transition, or a clip also used as an overlay) get two streams. Overlays start decoding 350 ms before they appear, like the next cut.
+- **Decoding.** The stream pool keeps up to eight decoders for reuse and opens more only when the visible layers need them. A stream already claimed in an animation frame is never handed out again in it, so two needs of one source (a split clip with a transition, or a clip also used as an overlay) get two streams. Overlays start decoding 350 ms before they appear, like the next cut.
 - **Export.** Every main clip and overlay gets a reader when it first becomes visible: a `VideoSampleSink` over its frame range, or an uploaded image. It is closed after its last frame.
 
 ## Where iOS and Android differ
@@ -44,7 +44,7 @@ In the export, reading the four sources took 0.16 s and composing 0.22 s of the 
 
 ## Golden frames
 
-`bun run golden` renders 33 synthetic projects in Chromium through Playwright, built with `core` editing operations and `toEngineTimeline`, and compares each frame with a CPU reference written from the iOS formulas (affine placement, Core Image transitions and blend modes). Linear gradients as sources make bilinear sampling and blurs exact in the reference. Pixels next to an edge in the reference are skipped; elsewhere at most 0.5 % may differ by more than 10/255 and the mean difference must stay under 2/255. A separate case checks that a video with 90° rotation metadata shows upright. `TRIMO_GOLDEN_SAVE=1` writes every actual and expected frame to `bench/results/golden/`.
+`bun run golden` checks 38 cases in Chromium through Playwright, built with `core` editing operations and `toEngineTimeline`, and compares each frame with a CPU reference written from the iOS formulas (affine placement, Core Image transitions and blend modes). Linear gradients as sources make bilinear sampling and blurs exact in the reference. Pixels next to an edge in the reference are skipped; elsewhere at most 0.5 % may differ by more than 10/255 and the mean difference must stay under 2/255. Colour cases check a graded clip in a dissolve and a graded translucent overlay using the screen blend mode under a timeline filter. Additional cases check that a video with 90° rotation metadata shows upright and that playback redraws when two adjacent overlays share an image. `TRIMO_GOLDEN_SAVE=1` writes every actual and expected frame to `bench/results/golden/`.
 
 Headless Chrome on this machine exposes the GPU through Vulkan (`--use-angle=vulkan`), which the golden suite uses. The export benchmark needs headed Chrome with ANGLE OpenGL, as in [Phase 1](web-engine-phase1.md): headless, the hardware H.264 encoder stopped producing output after six frames.
 
@@ -56,5 +56,5 @@ Same machine and browser as [Phase 1](web-engine-phase1.md): Intel Core Ultra 7 
 cd packages/web-engine
 bun run bench:fixtures
 TRIMO_CHROMIUM_PATH=/opt/google/chrome/chrome bun run bench --only=compose --headed --gl
-TRIMO_CHROMIUM_PATH=/opt/google/chrome/chrome bun run golden
+TRIMO_CHROMIUM_PATH=/opt/google/chrome/chrome TRIMO_GOLDEN_HEADED=1 bun run golden
 ```
