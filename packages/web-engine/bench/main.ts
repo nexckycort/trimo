@@ -19,6 +19,7 @@ import {
 } from './media.ts'
 import { benchmarkProject } from './project.ts'
 import { benchmarkRecovery } from './recovery.ts'
+import { benchmarkTexts } from './texts.ts'
 
 const resultView = document.querySelector('pre')!
 const frameNumber = (timeUs: number) => Math.round((timeUs * fps) / 1_000_000)
@@ -202,6 +203,10 @@ const run = async (options: {
     cases['transitions and 3 overlays, proxies'] = await attempt(() =>
       benchmarkCompose(true)
     )
+  }
+  if (runs('texts')) {
+    resultView.textContent = 'Running 20 texts and captions…'
+    cases['20 texts and captions'] = await attempt(benchmarkTexts)
   }
   const results = { gpu, crossOriginIsolated, cases }
   resultView.textContent = JSON.stringify(results, null, 2)

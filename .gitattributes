@@ -34,3 +34,6 @@ apps/mobile/baseline-prof.txt linguist-generated=true
 
 # Tiny generated clips and images the e2e suite pushes to the device gallery.
 apps/mobile-e2e/fixtures/media/** binary
+
+# Golden frames written by `bun run golden:text` in packages/web-engine.
+packages/web-engine/golden/snapshots/** linguist-generated=true binary
