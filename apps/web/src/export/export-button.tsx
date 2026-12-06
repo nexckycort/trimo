@@ -10,6 +10,7 @@ import { strings } from '@/i18n/strings'
 import { ExportDialog } from './export-dialog'
 import { type ExportResult, runExport, saveExport } from './export-job'
 import { ExportMeter, ExportProgress } from './export-progress'
+import { supportedAudio } from './export-settings'
 
 type Phase =
   | { tag: 'settings' }
@@ -149,6 +150,7 @@ export function ExportButton() {
             size='sm'
             className='aria-disabled:opacity-50'
             disabled={!canExport && !phase}
+            onPointerEnter={() => void supportedAudio()}
             aria-disabled={phase?.tag === 'running' || phase?.tag === 'ready'}
           >
             {strings.export.title}
