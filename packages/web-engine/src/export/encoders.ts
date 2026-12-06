@@ -8,15 +8,18 @@ type Encoder = AudioEncoder | VideoEncoder
 
 export function packetWriter(fail: (error: unknown) => void) {
   let pending = Promise.resolve()
+  let queued = 0
   return {
     write(
       chunk: EncodedAudioChunk | EncodedVideoChunk,
       append: (packet: EncodedPacket) => Promise<void>
     ) {
       const packet = EncodedPacket.fromEncodedChunk(chunk)
-      pending = pending.then(() => append(packet))
+      queued++
+      pending = pending.then(() => append(packet)).finally(() => queued--)
       void pending.catch(fail)
     },
+    ready: () => (queued >= QUEUE_LIMIT ? pending : Promise.resolve()),
     drain: () => pending,
   }
 }

@@ -227,8 +227,8 @@ async function transcode(
         data.close()
       }
       audioFrame += count
-      // oxlint-disable-next-line eslint/no-await-in-loop -- Drain completed packets before feeding more PCM.
-      await sound.drain()
+      // oxlint-disable-next-line eslint/no-await-in-loop -- Bound the packets waiting to be written.
+      await sound.ready()
       if (settings.audioOnly)
         progress(Math.round((audioFrame * US_PER_SECOND) / RATE))
     }
@@ -269,7 +269,7 @@ async function transcode(
           }
           const endUs = frame.timestamp + (frame.duration ?? 0)
           await audioThrough(endUs)
-          await picture.drain()
+          await picture.ready()
           progress(endUs)
         }
       )
