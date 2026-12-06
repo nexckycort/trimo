@@ -5,6 +5,7 @@ import {
   setBackground,
   setCanvasRatio,
 } from '@trimo/core'
+import type { ReactNode } from 'react'
 import BlurOnIcon from '~icons/material-symbols/blur-on'
 import ImageIcon from '~icons/material-symbols/image-outline'
 import { OptionGrid, OptionTile } from '@/components/ui/option-grid'
@@ -28,13 +29,7 @@ export function CanvasPanel() {
   )
 }
 
-function Section({
-  title,
-  children,
-}: {
-  title: string
-  children: React.ReactNode
-}) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className='flex flex-col gap-2'>
       <h3 className='text-xs font-medium text-muted-foreground'>{title}</h3>

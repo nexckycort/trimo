@@ -10,7 +10,7 @@ import {
   type Transform,
   transformAtOffset,
 } from '@trimo/core'
-import type { ComponentType, SVGProps } from 'react'
+import type { ReactNode } from 'react'
 import FitScreenIcon from '~icons/material-symbols/fit-screen'
 import FlipIcon from '~icons/material-symbols/flip'
 import FullscreenIcon from '~icons/material-symbols/fullscreen'
@@ -41,24 +41,26 @@ export function TransformPanel() {
           <FramingAction
             key={action.label}
             label={action.label}
-            icon={action.icon}
             onClick={() => {
               const timeUs = playheadUs()
               edit((project) => action.change(project, clip.id, timeUs))
             }}
-          />
+          >
+            <action.icon />
+          </FramingAction>
         ))}
         <FramingAction
           label={strings.framing.flipHorizontal}
-          icon={FlipIcon}
           onClick={() => edit((project) => flipClip(project, clip.id, 'x'))}
-        />
+        >
+          <FlipIcon />
+        </FramingAction>
         <FramingAction
           label={strings.framing.flipVertical}
-          icon={FlipIcon}
-          iconClassName='rotate-90'
           onClick={() => edit((project) => flipClip(project, clip.id, 'y'))}
-        />
+        >
+          <FlipIcon className='rotate-90' />
+        </FramingAction>
       </div>
       <PlacementSliders clip={clip} startUs={startUs} />
     </div>
@@ -67,14 +69,12 @@ export function TransformPanel() {
 
 function FramingAction({
   label,
-  icon: Icon,
-  iconClassName,
   onClick,
+  children,
 }: {
   label: string
-  icon: ComponentType<SVGProps<SVGSVGElement>>
-  iconClassName?: string
   onClick: () => void
+  children: ReactNode
 }) {
   return (
     <Button
@@ -82,7 +82,7 @@ function FramingAction({
       className='h-auto flex-col gap-1 px-1 py-2 text-xs font-normal'
       onClick={onClick}
     >
-      <Icon className={iconClassName} />
+      {children}
       {label}
     </Button>
   )
