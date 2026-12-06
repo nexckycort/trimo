@@ -4,6 +4,7 @@ import {
   BlobSource,
   EncodedPacketSink,
   Input,
+  type InputAudioTrack,
   VideoSampleSink,
 } from 'mediabunny'
 import { createCutoutMatte } from '../src/cutout/index.ts'
@@ -47,35 +48,47 @@ const describeVideo = async (blob: Blob) => {
     })
   }
   const audio = await input.getPrimaryAudioTrack()
-  const audioEnergy = async (from: number, to: number) => {
-    check(audio, 'Expected an audio track')
-    let sum = 0
-    let count = 0
-    for await (const sample of new AudioSampleSink(audio).samples(from, to)) {
-      using chunk = sample
-      const data = new Float32Array(chunk.numberOfFrames)
-      chunk.copyTo(data, { planeIndex: 0, format: 'f32-planar' })
-      for (let index = 0; index < data.length; index++) {
-        const time = chunk.timestamp + index / chunk.sampleRate
-        if (time < from || time >= to) continue
-        sum += data[index]! ** 2
-        count++
-      }
-    }
-    return sum / count
-  }
   return {
     frames,
     keyframes,
     decodeTimes,
     width: track.displayWidth,
     height: track.displayHeight,
+    rotation: track.rotation,
     durationUs: Math.round((await track.computeDuration()) * 1_000_000),
     audioCodec: audio?.codec ?? null,
     audio: audio
-      ? [await audioEnergy(0.56, 0.73), await audioEnergy(0.03, 0.28)]
+      ? [
+          await audioEnergy(audio, 0.56, 0.73),
+          await audioEnergy(audio, 0.03, 0.28),
+        ]
       : null,
   }
+}
+
+const audioEnergy = async (
+  track: InputAudioTrack,
+  from: number,
+  to: number,
+  channel = 0
+) => {
+  let sum = 0
+  let count = 0
+  for await (const sample of new AudioSampleSink(track).samples(
+    from - 0.08,
+    to
+  )) {
+    using chunk = sample
+    const data = new Float32Array(chunk.numberOfFrames)
+    chunk.copyTo(data, { planeIndex: channel, format: 'f32-planar' })
+    for (let index = 0; index < data.length; index++) {
+      const time = chunk.timestamp + index / chunk.sampleRate
+      if (time < from || time >= to) continue
+      sum += data[index]! ** 2
+      count++
+    }
+  }
+  return sum / count
 }
 
 const read = async (name: string) => {
@@ -85,6 +98,7 @@ const read = async (name: string) => {
 }
 
 const run = async () => {
+  check(crossOriginIsolated, 'Expected COOP/COEP for the derived media workers')
   const source = await (await fetch('/person.mp4')).blob()
   const photo = await (await fetch('/portrait.jpg')).blob()
   const original = await describeVideo(source)
@@ -210,6 +224,18 @@ const run = async () => {
     cancelled instanceof DOMException && cancelled.name === 'AbortError',
     `Expected AbortError, received ${String(cancelled)}`
   )
+  const cutoutAbort = new AbortController()
+  const reason = new Error('Cancel the video matte')
+  const cancelledCutout = await createCutoutMatte({
+    ...options,
+    assetId: 'cancelled-matte',
+    kind: 'video',
+    signal: cutoutAbort.signal,
+    onProgress: (value) => {
+      if (value > 0) cutoutAbort.abort(reason)
+    },
+  }).catch((error: unknown) => error)
+  check(cancelledCutout === reason, 'The matte job lost the abort reason')
   const root = await navigator.storage.getDirectory()
   const media = await root.getDirectoryHandle('media')
   check(
@@ -235,11 +261,20 @@ const run = async () => {
 }
 
 const measureFullHd = async () => {
+  const source = await (await fetch('/person-portrait-long.mp4')).blob()
+  using input = new Input({
+    source: new BlobSource(source),
+    formats: ALL_FORMATS,
+  })
+  const track = await input.getPrimaryVideoTrack()
+  check(track && track.rotation === 270, 'Expected portrait rotation metadata')
+  const endUs = Math.round((await track.computeDuration()) * 1_000_000)
+  check(endUs >= 599_900_000, 'Expected a 10-minute source video')
   const range = {
     assetId: 'person-1080',
-    source: await (await fetch('/person-1080.mp4')).blob(),
-    inUs: 0,
-    outUs: 10_000_000,
+    source,
+    inUs: endUs - 10_000_000,
+    outUs: endUs,
   }
   const reverseStart = performance.now()
   const reversed = await createReversedMedia(range)
@@ -247,20 +282,77 @@ const measureFullHd = async () => {
   const matteStart = performance.now()
   const matte = await createCutoutMatte({ ...range, kind: 'video' })
   const matteMs = performance.now() - matteStart
+  const reverseFile = await read(reversed.uri.slice(6))
   const outputs = [
-    await describeVideo(await read(reversed.uri.slice(6))),
+    await describeVideo(reverseFile),
     await describeVideo(await read(matte.uri.slice(6))),
   ]
   for (const output of outputs)
     check(
-      output.frames.length === 300,
-      `Full HD frame count: ${output.frames.length}`
+      output.frames.length === 300 &&
+        output.rotation === 0 &&
+        output.height > output.width,
+      `Unexpected upright frames: ${output.width}×${output.height}, ${output.rotation}°, ${output.frames.length} frames`
     )
+  await checkReversedStereo(reverseFile)
+  const firstFrame = await createCutoutMatte({
+    ...range,
+    kind: 'video',
+    inUs: range.inUs + 1,
+    outUs: range.inUs + 20_000,
+  })
+  const reference = await describeVideo(await read(firstFrame.uri.slice(6)))
+  const actual = outputs[1]!.frames[0]!.pixels
+  const expected = reference.frames[0]!.pixels
+  const difference =
+    actual.reduce(
+      (sum, value, index) => sum + Math.abs(value - expected[index]!),
+      0
+    ) / actual.length
+  check(
+    difference < 5,
+    `Matte used the previous frame at the trim start: ${difference}`
+  )
   return {
     reverseMs,
     matteMs,
     reverseSize: `${outputs[0]!.width}x${outputs[0]!.height}`,
     matteSize: `${outputs[1]!.width}x${outputs[1]!.height}`,
+  }
+}
+
+const checkReversedStereo = async (file: File) => {
+  using input = new Input({
+    source: new BlobSource(file),
+    formats: ALL_FORMATS,
+  })
+  const track = await input.getPrimaryAudioTrack()
+  check(track?.numberOfChannels === 2, 'Expected two reversed audio channels')
+  const windows = [
+    { from: 0.96, to: 0.99, channel: 0 },
+    { from: 1.01, to: 1.04, channel: 0 },
+    { from: 8.96, to: 8.99, channel: 1 },
+    { from: 9.01, to: 9.04, channel: 1 },
+  ]
+  for (const window of windows) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- Check the stereo windows one at a time.
+    const loud = await audioEnergy(
+      track,
+      window.from,
+      window.to,
+      window.channel
+    )
+    // oxlint-disable-next-line eslint/no-await-in-loop -- Decode one channel window at a time.
+    const silent = await audioEnergy(
+      track,
+      window.from,
+      window.to,
+      1 - window.channel
+    )
+    check(
+      loud > 0.02 && silent < 0.0005,
+      `Unexpected stereo audio at ${window.from} s: ${loud}, ${silent}`
+    )
   }
 }
 

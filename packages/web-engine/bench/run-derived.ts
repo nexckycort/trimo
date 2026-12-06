@@ -19,7 +19,7 @@ await build({
   },
 })
 await Promise.all(
-  ['person.mp4', 'person-1080.mp4', 'portrait.jpg'].map((name) =>
+  ['person.mp4', 'person-portrait-long.mp4', 'portrait.jpg'].map((name) =>
     copyFile(resolve(fixtures, name), resolve(outDir, name))
   )
 )
