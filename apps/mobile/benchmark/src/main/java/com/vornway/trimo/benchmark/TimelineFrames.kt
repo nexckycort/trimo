@@ -68,7 +68,7 @@ class TimelineFramesMetric(private val refreshRate: Float) : TraceMetric() {
   private fun drag(window: Span, latched: List<Long>, work: List<Span>, swaps: List<Long>, period: Double): Drag {
     val shown = latched.filter { it in window.from..window.until + (2 * period).toLong() }
     val presents = swaps.filter { it in window }
-    val doublePresents = presents.zipWithNext().count { (a, b) -> b - a < period / 2 }
+    val doublePresents = work.count { frame -> presents.count { it in frame } > 1 }
     if (shown.isEmpty()) return Drag(0, 0L, 0.0, 0.0, (window.until - window.from) / 1e6, doublePresents, emptyList())
     val gaps = shown.zipWithNext().map { (from, to) ->
       val missed = max(0L, ((to - from) / period).roundToLong() - 1)

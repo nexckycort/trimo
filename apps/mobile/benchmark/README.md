@@ -59,7 +59,7 @@ A gap of more than 1.5 periods between two latched frames is missing frames, and
 - `timelineTailMs`: From the last frame to the end of the window: the playhead clamped at the end of the timeline, or a fling that came to rest.
 - `timelineFps`: `displayHz` scaled by the share of frames that were not dropped. Idle time doesn't lower it.
 - `timelineFrameP99Ms`, `timelineFrameMaxMs`: Frame-to-frame times, without the idle gaps.
-- `timelineDoublePresents`: Frames in which the UI thread presented the timeline twice.
+- `timelineDoublePresents`: Choreographer frames in which the UI thread presented the timeline twice.
 - `previewFps`: Frames the video preview's layer showed per second of drag.
 - `traceLostCpus`: CPUs whose kernel trace buffer overflowed. Anything above 0 makes the iteration's frame numbers invalid, and `summarize.ts` says so under its table.
 
