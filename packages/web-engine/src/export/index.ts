@@ -1,4 +1,5 @@
 import type { EngineTimeline, ExportOptions } from '@trimo/core'
+import { isStoredLut, lutUrisOf } from '../look/sources.ts'
 import type {
   ExportEvent,
   ExportFormat,
@@ -21,18 +22,24 @@ export async function exportVideo(
   callbacks: ExportCallbacks = {}
 ): Promise<File> {
   callbacks.signal?.throwIfAborted()
+  const lutUris = lutUrisOf(timeline)
   const originals = Object.fromEntries(
-    [...timeline.segments, ...timeline.audio, ...timeline.overlays].map(
-      ({ uri }) => {
-        const source = sources[uri] ?? uri
-        return [
-          uri,
-          typeof source === 'string'
-            ? new URL(source, document.baseURI).href
-            : source,
-        ]
-      }
-    )
+    [
+      ...[...timeline.segments, ...timeline.audio, ...timeline.overlays].map(
+        ({ uri }) => uri
+      ),
+      ...lutUris,
+    ].map((uri) => {
+      if (sources[uri] === undefined && lutUris.has(uri) && isStoredLut(uri))
+        return [uri, uri]
+      const source = sources[uri] ?? uri
+      return [
+        uri,
+        typeof source === 'string'
+          ? new URL(source, document.baseURI).href
+          : source,
+      ]
+    })
   )
   const job: ExportJob = {
     type: 'export',

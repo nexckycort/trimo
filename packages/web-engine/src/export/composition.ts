@@ -27,9 +27,9 @@ export async function compose(
   void renderer.lost.then((info) => {
     if (info.reason !== 'destroyed') lost.abort(new Error(info.message))
   })
-  renderer.configure(timeline)
   const paint = async (
     index: number,
+    item?: EngineTimeline['segments'][number],
     frame?: VideoFrame,
     aspect?: number,
     rotation?: number
@@ -42,7 +42,9 @@ export async function compose(
           frame,
           aspect: aspect ?? 1,
           rotation: rotation ?? 0,
-        }
+        },
+        item,
+        frameTimeUs(index, fps)
       )
     } finally {
       frame?.close()
@@ -59,6 +61,12 @@ export async function compose(
   }
 
   try {
+    await renderer.configure(
+      timeline,
+      (uri) => ({ key: uri, media: sources[uri] ?? uri }),
+      undefined,
+      interrupted
+    )
     const count = frameCount(timeline.durationUs, fps)
     let index = 0
     while (index < count) {
@@ -83,6 +91,7 @@ export async function compose(
             // oxlint-disable-next-line eslint/no-await-in-loop -- Snapshot the canvas before advancing the frame.
             await paint(
               index++,
+              timeline.segments[cutIndex],
               new VideoFrame(bitmap, { timestamp: 0 }),
               bitmap.width / bitmap.height
             )
@@ -119,7 +128,13 @@ export async function compose(
         for await (const sample of sink.samplesAtTimestamps(times(index))) {
           const frame = sample?.toVideoFrame()
           sample?.close()
-          await paint(index++, frame, aspect, track.rotation)
+          await paint(
+            index++,
+            timeline.segments[cutIndex],
+            frame,
+            aspect,
+            track.rotation
+          )
         }
       } finally {
         interrupted.removeEventListener('abort', dispose)
