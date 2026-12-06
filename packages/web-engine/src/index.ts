@@ -24,6 +24,8 @@ export type {
   PreviewSources,
 } from './protocol.ts'
 export { createProxy } from './proxy.ts'
+export { createReversedMedia } from './reverse/index.ts'
+export type { MediaJobOptions } from './derived/job.ts'
 export {
   exportVideo,
   releaseExport,
