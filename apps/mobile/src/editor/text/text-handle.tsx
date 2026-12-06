@@ -383,45 +383,46 @@ function DraggableText({
       onLayout={onLayout}
     >
       {selected ? <TextGuides guides={guides} /> : null}
-      <GestureDetector gesture={gesture}>
-        <Animated.View
-          accessible
-          accessibilityLabel={strings.text.move}
-          onLayout={(event) =>
-            boxSize.set({
-              width: event.nativeEvent.layout.width,
-              height: event.nativeEvent.layout.height,
-            })
-          }
-          style={[
-            styles.box,
-            { borderRadius: maxSize * frame.height * 0.25 },
-            !selected && styles.borderless,
-            position,
-          ]}
-        >
-          <Animated.Image
-            source={{ uri: image.uri }}
-            fadeDuration={0}
+      <Animated.View style={[styles.place, position]}>
+        <GestureDetector gesture={gesture}>
+          <View
+            accessible
+            accessibilityLabel={strings.text.move}
+            onLayout={(event) =>
+              boxSize.set({
+                width: event.nativeEvent.layout.width,
+                height: event.nativeEvent.layout.height,
+              })
+            }
             style={[
-              {
-                width: image.width / image.scale,
-                height: image.height / image.scale,
-              },
-              shown,
+              styles.box,
+              { borderRadius: maxSize * frame.height * 0.25 },
+              !selected && styles.borderless,
             ]}
-          />
-          {selected ? (
-            <TextCorners
-              corners={corners}
-              resize={resize}
-              onDelete={onDelete}
-              onEdit={onEdit}
-              onDuplicate={onDuplicate}
+          >
+            <Animated.Image
+              source={{ uri: image.uri }}
+              fadeDuration={0}
+              style={[
+                {
+                  width: image.width / image.scale,
+                  height: image.height / image.scale,
+                },
+                shown,
+              ]}
             />
-          ) : null}
-        </Animated.View>
-      </GestureDetector>
+            {selected ? (
+              <TextCorners
+                corners={corners}
+                resize={resize}
+                onDelete={onDelete}
+                onEdit={onEdit}
+                onDuplicate={onDuplicate}
+              />
+            ) : null}
+          </View>
+        </GestureDetector>
+      </Animated.View>
     </View>
   )
 }
@@ -432,10 +433,8 @@ const styles = StyleSheet.create({
   frame: { ...StyleSheet.absoluteFill, pointerEvents: 'box-none' },
   released: { pointerEvents: 'none' },
   borderless: { borderColor: 'transparent' },
+  place: { position: 'absolute', left: 0, top: 0 },
   box: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: media.foreground,

@@ -13,7 +13,7 @@ import {
 } from './support/timeline.ts'
 
 const TRIM_HANDLE = 7 / 60
-const TEXT_LANE = 184
+const TEXT_LANE = 202
 const TEXT_SECONDS = 3
 
 test.beforeEach(async ({ app, device, screen }) => {

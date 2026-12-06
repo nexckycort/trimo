@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
 import androidx.annotation.OptIn
@@ -27,8 +28,6 @@ import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
 
 @OptIn(UnstableApi::class, ExperimentalApi::class)
 class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
@@ -43,6 +42,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private val surfaceView = SurfaceView(context)
   private val handler = Handler(Looper.getMainLooper())
+  private val heldFrame = HeldFrame(context, surfaceView, handler)
 
   private var player: CompositionPlayer? = null
   private var playOnApply = false
@@ -75,6 +75,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private var awaitingSurface = false
   private var awaitingFirstFrame = false
   private var prepareDeadlineMs = 0L
+  private var redrawDeadlineMs = 0L
+  private var surfaceRedrawPending = false
 
   private val tick = object : Runnable {
     override fun run() {
@@ -97,7 +99,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private val applyPending = Runnable { if (!scrubbing) applyTimeline() }
 
   // Fabric moves the editor by removing and adding it again; releasing at once would rebuild the player mid-start.
-  private val detached = Runnable { release() }
+  private val detached = Runnable {
+    release()
+    heldFrame.drop.run()
+  }
 
   private val recover = Runnable {
     val positionMs = player?.currentPosition ?: lastPositionMs
@@ -131,6 +136,9 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       trace("frame")
       // Not on READY: seeking while the previous frame is still in flight can hang Media3's flush.
       awaitingFirstFrame = false
+      redrawDeadlineMs = 0L
+      if (surfaceRedrawPending) onSurfaceRedrawn()
+      heldFrame.dropAfter(REDRAW_FRAME_MS)
       if (seekInFlight) onSeekSettled()
       if (timelineDirty) {
         handler.removeCallbacks(applyPending)
@@ -151,7 +159,19 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   init {
     setBackgroundColor(Color.BLACK)
+    surfaceView.holder.addCallback(object : SurfaceHolder.Callback {
+      override fun surfaceCreated(holder: SurfaceHolder) = Unit
+      // A changed surface is blank until the player redraws it; a player swap waits for that.
+      override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+        heldFrame.showIfHeld()
+        if (!hasComposition) return
+        surfaceRedrawPending = true
+        redrawDeadlineMs = SystemClock.uptimeMillis() + SURFACE_REDRAW_MS
+      }
+      override fun surfaceDestroyed(holder: SurfaceHolder) = Unit
+    })
     addView(surfaceView)
+    addView(heldFrame.view)
   }
 
   fun setTimeline(json: String) {
@@ -262,6 +282,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     building = false
     hasComposition = false
     awaitingFirstFrame = false
+    surfaceRedrawPending = false
     seekInFlight = false
     redrawPending = false
     replayPending = false
@@ -276,6 +297,11 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (player == null && timeline != null) applyTimeline()
   }
 
+  override fun onWindowVisibilityChanged(visibility: Int) {
+    super.onWindowVisibilityChanged(visibility)
+    if (visibility == View.VISIBLE && timelineDirty) handler.post(applyPending)
+  }
+
   override fun onDetachedFromWindow() {
     handler.post(detached)
     super.onDetachedFromWindow()
@@ -286,7 +312,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       View.MeasureSpec.getSize(widthMeasureSpec),
       View.MeasureSpec.getSize(heightMeasureSpec),
     )
-    val (w, h) = fitSize(measuredWidth, measuredHeight)
+    val (w, h) = fitToCanvas(timeline?.canvas, measuredWidth, measuredHeight)
     surfaceView.measure(
       View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
       View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY),
@@ -296,7 +322,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
     val width = r - l
     val height = b - t
-    val (w, h) = fitSize(width, height)
+    val (w, h) = fitToCanvas(timeline?.canvas, width, height)
     if (surfaceView.measuredWidth != w || surfaceView.measuredHeight != h) {
       surfaceView.measure(
         View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
@@ -306,6 +332,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val left = (width - w) / 2
     val top = (height - h) / 2
     surfaceView.layout(left, top, left + w, top + h)
+    heldFrame.view.layout(left, top, left + w, top + h)
     onSurfaceSized()
   }
 
@@ -313,36 +340,11 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val canvas = timeline?.canvas ?: return
     if (awaitingSurface) return applyTimeline()
     if (!hasComposition) return
-    val targetWidth = renderWidthFor(canvas) ?: return
+    val targetWidth = previewRenderWidth(canvas, surfaceView.width, surfaceView.height) ?: return
     if (abs(targetWidth - renderWidth) <= renderWidth * RESIZE_THRESHOLD) return
     trace("resize $renderWidth to $targetWidth")
     handler.removeCallbacks(resize)
     handler.postDelayed(resize, RESIZE_DEBOUNCE_MS)
-  }
-
-  private fun renderWidthFor(canvas: EngineCanvas): Int? {
-    val surfaceWidth = surfaceView.width
-    val surfaceHeight = surfaceView.height
-    if (canvas.width <= 0 || canvas.height <= 0 || surfaceWidth <= 0 || surfaceHeight <= 0) return null
-    val surfaceScale = max(surfaceWidth.toFloat() / canvas.width, surfaceHeight.toFloat() / canvas.height)
-    val capScale = MAX_PREVIEW_LONG_SIDE.toFloat() / max(canvas.width, canvas.height)
-    val scale = min(1f, min(surfaceScale, capScale))
-    return even(canvas.width * scale)
-  }
-
-  private fun even(value: Float) = ((value / 2).roundToInt() * 2).coerceAtLeast(2)
-
-  private fun fitSize(width: Int, height: Int): Pair<Int, Int> {
-    val canvas = timeline?.canvas
-    if (canvas == null || canvas.width <= 0 || canvas.height <= 0 || width <= 0 || height <= 0) {
-      return width to height
-    }
-    val aspect = canvas.width.toFloat() / canvas.height
-    return if (width.toFloat() / height > aspect) {
-      (height * aspect).roundToInt() to height
-    } else {
-      width to (width / aspect).roundToInt()
-    }
   }
 
   private fun ensurePlayer(layered: Boolean): CompositionPlayer {
@@ -369,21 +371,34 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (!isAttachedToWindow && player == null) return
     handler.removeCallbacks(resize)
     handler.removeCallbacks(applyPending)
+    // Hidden behind another activity, nothing could redraw the surface when it comes back.
+    if (player != null && windowVisibility != View.VISIBLE) {
+      timelineDirty = true
+      return
+    }
     // Releasing a player that is still starting its decoders blocks this thread until Media3's release timeout.
-    val prepareMs = prepareDeadlineMs - SystemClock.uptimeMillis()
-    if (awaitingFirstFrame && prepareMs > 0) {
+    val nowMs = SystemClock.uptimeMillis()
+    val waitMs = max(
+      if (awaitingFirstFrame) prepareDeadlineMs - nowMs else 0L,
+      if (player != null) redrawDeadlineMs - nowMs else 0L,
+    )
+    if (waitMs > 0) {
       trace("deferred")
       timelineDirty = true
-      handler.postDelayed(applyPending, prepareMs)
+      handler.postDelayed(applyPending, waitMs)
       return
     }
     timelineDirty = false
-    val width = renderWidthFor(current.canvas)
+    val width = previewRenderWidth(current.canvas, surfaceView.width, surfaceView.height)
     awaitingSurface = width == null
     if (width == null) return
-    val height = even(width.toFloat() * current.canvas.height / current.canvas.width)
+    val height = evenSize(width.toFloat() * current.canvas.height / current.canvas.width)
     val layered = OverlayLayers.isLayered(current)
     val previous = player
+    if (previous != null && !heldFrame.holding) {
+      val generation = buildGeneration
+      return heldFrame.hold { if (generation == buildGeneration) applyTimeline() }
+    }
     // A player fails or stalls on a replaced composition, so each one gets a new player.
     if (previous != null) {
       playOnApply = playOnApply || previous.playWhenReady
@@ -420,6 +435,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
         lastPositionMs = 0L
       }
       awaitingFirstFrame = false
+      handler.post(heldFrame.drop)
       markApplied()
       return
     }
@@ -450,6 +466,18 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       playOnApply = false
       p.play()
     }
+  }
+
+  // Media3 and replays redraw a changed surface with the next frame; a seek shows the current one.
+  private fun onSurfaceRedrawn() {
+    surfaceRedrawPending = false
+    val p = player ?: return
+    if (scrubbing || p.playWhenReady || seekInFlight || pendingSeekMs != C.TIME_UNSET) return
+    val positionMs = p.currentPosition
+    p.seekTo(if (positionMs > 0) positionMs - 1 else positionMs + 1)
+    pendingSeekMs = positionMs
+    redrawDeadlineMs = SystemClock.uptimeMillis() + SEEK_TIMEOUT_MS
+    flushSeek()
   }
 
   private fun redraw(replays: Boolean) {
@@ -528,6 +556,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private fun reportError(error: Exception) {
     awaitingFirstFrame = false
+    handler.post(heldFrame.drop)
     val code = (error as? PlaybackException)?.errorCodeName ?: "COMPOSITION"
     val cause = generateSequence<Throwable>(error) { it.cause }.last()
     onError(mapOf("message" to "$code: ${cause.message ?: cause}", "uris" to emptyList<String>()))
@@ -543,13 +572,13 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     const val TAG = "TrimoPreviewView"
     const val TICK_MS = 100L
     const val SEEK_TIMEOUT_MS = 500L
-    const val MAX_PREVIEW_LONG_SIDE = 1280
     const val RESIZE_THRESHOLD = 0.1f
     const val RESIZE_DEBOUNCE_MS = 250L
     const val TIMELINE_DEBOUNCE_MS = 120L
     const val REDRAW_FRAME_MS = 40L
     const val MAX_RECOVERIES = 2
     const val PREPARE_TIMEOUT_MS = 5000L
+    const val SURFACE_REDRAW_MS = 2000L
     const val MIN_BUFFER_MS = 2_500
     const val MAX_BUFFER_MS = 5_000
     const val PLAYBACK_BUFFER_MS = 250

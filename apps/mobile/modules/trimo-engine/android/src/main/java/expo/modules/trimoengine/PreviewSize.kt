@@ -1,0 +1,29 @@
+package expo.modules.trimoengine
+
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+private const val MAX_PREVIEW_LONG_SIDE = 1280
+
+internal fun previewRenderWidth(canvas: EngineCanvas, surfaceWidth: Int, surfaceHeight: Int): Int? {
+  if (canvas.width <= 0 || canvas.height <= 0 || surfaceWidth <= 0 || surfaceHeight <= 0) return null
+  val surfaceScale = max(surfaceWidth.toFloat() / canvas.width, surfaceHeight.toFloat() / canvas.height)
+  val capScale = MAX_PREVIEW_LONG_SIDE.toFloat() / max(canvas.width, canvas.height)
+  val scale = min(1f, min(surfaceScale, capScale))
+  return evenSize(canvas.width * scale)
+}
+
+internal fun evenSize(value: Float) = ((value / 2).roundToInt() * 2).coerceAtLeast(2)
+
+internal fun fitToCanvas(canvas: EngineCanvas?, width: Int, height: Int): Pair<Int, Int> {
+  if (canvas == null || canvas.width <= 0 || canvas.height <= 0 || width <= 0 || height <= 0) {
+    return width to height
+  }
+  val aspect = canvas.width.toFloat() / canvas.height
+  return if (width.toFloat() / height > aspect) {
+    (height * aspect).roundToInt() to height
+  } else {
+    width to (width / aspect).roundToInt()
+  }
+}
