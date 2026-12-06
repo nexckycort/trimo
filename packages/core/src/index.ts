@@ -344,6 +344,7 @@ export {
   estimateExportBytes,
   type ExportCodec,
   exportFrameRates,
+  frameRateHint,
   type ExportOptions,
   type ExportPreference,
   EXPORT_QUALITIES,
@@ -356,6 +357,7 @@ export {
   exportVideoBitrate,
   preferredExportSettings,
   projectHasAudio,
+  resolutionHint,
   canExportAudioOnly,
   toExportRequest,
 } from './export.ts'
