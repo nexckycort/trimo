@@ -2,8 +2,8 @@ import { mkdir } from 'node:fs/promises'
 import { themes } from '@trimo/theme'
 import { chromium } from 'playwright'
 import { serve } from '../e2e/support/server'
-import { height, output, root, throttle, width, work } from './config'
-import { editTake } from './edit'
+import { height, output, root, width, work } from './config'
+import { editTake, prepare } from './edit'
 import { trackMetrics } from './metrics'
 import { installProbe } from './probe'
 import { sources } from './stock'
@@ -165,7 +165,6 @@ try {
   console.log('Hardware WebGPU', adapter)
   await tab.send('Network.enable')
   await tab.send('Network.setCacheDisabled', { cacheDisabled: true })
-  await tab.send('Emulation.setCPUThrottlingRate', { rate: throttle })
   await page.addInitScript(installProbe, themes.dark)
   if (process.env.TRIMO_DEMO_DIAGNOSTICS) {
     await page.addInitScript(() => {
@@ -199,6 +198,18 @@ try {
     throw new Error(
       'The fullscreen Chrome window has no X11 ID. Use a dedicated display with a window manager.'
     )
+  await page.goto(server.url.href)
+  await page.waitForFunction(
+    () => typeof window.trimoDemo?.readyMs === 'number',
+    undefined,
+    { polling: 100 }
+  )
+  const appGpu = await page.evaluate(async () => {
+    const current = await navigator.gpu?.requestAdapter()
+    return current && !current.info.isFallbackAdapter
+  })
+  if (!appGpu) throw new Error('The app document lost its hardware adapter')
+  await prepare(page)
   const capture = Bun.spawn(
     [
       'ffmpeg',
@@ -242,20 +253,8 @@ try {
   }
   await Bun.sleep(800)
   if (capture.exitCode !== null) throw new Error(await Bun.file(log).text())
-  events.push({ label: 'open', epochMs: Date.now() })
-  await page.goto(server.url.href)
-  await page.waitForFunction(
-    () => typeof window.trimoDemo?.readyMs === 'number',
-    undefined,
-    { polling: 100 }
-  )
-  const appGpu = await page.evaluate(async () => {
-    const current = await navigator.gpu?.requestAdapter()
-    return current && !current.info.isFallbackAdapter
-  })
-  if (!appGpu) throw new Error('The app document lost its hardware adapter')
   metrics = trackMetrics(page, session)
-  await Bun.sleep(1700)
+  await Bun.sleep(700)
   report.take = await editTake(page, mark)
 } catch (error) {
   report.failure = String(error)
@@ -277,7 +276,6 @@ try {
     JSON.stringify(
       {
         ...report,
-        throttle,
         width,
         height,
         events,

@@ -7,7 +7,6 @@ export const output = resolve(
 )
 export const media = `${output}/media`
 export const work = `${output}/work`
-export const throttle = 4
 export const width = 1920
 export const height = 1080
 export const exportResolution =

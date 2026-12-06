@@ -79,7 +79,21 @@ export const installProbe = (palette: Palette) => {
   )
 
   const cursor = document.createElement('div')
-  cursor.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;inset:0 auto auto 0;width:16px;height:16px;border:2px solid ${palette.primaryForeground};background:${palette.primarySubtle};box-shadow:0 0 0 2px ${palette.primary};border-radius:50%;display:none`
+  cursor.style.cssText =
+    'position:fixed;z-index:2147483647;pointer-events:none;inset:0 auto auto 0;width:34px;height:40px;display:none;transition:scale 90ms;transform-origin:3px 3px'
+  cursor.innerHTML = `<svg viewBox="0 0 34 40" width="34" height="40"><path d="M3 3 L3 33 L11 25 L17 38 L23 35 L17 23 L29 23 Z" fill="${palette.foreground}" stroke="${palette.background}" stroke-width="2.5" stroke-linejoin="round"/></svg>`
+  const ripple = (x: number, y: number) => {
+    const ring = document.createElement('div')
+    ring.style.cssText = `position:fixed;z-index:2147483646;pointer-events:none;left:${x - 28}px;top:${y - 28}px;width:56px;height:56px;border-radius:50%;border:4px solid ${palette.primary};background:${palette.primarySubtle}`
+    document.body.append(ring)
+    ring.animate(
+      [
+        { scale: 0.25, opacity: 1 },
+        { scale: 1.5, opacity: 0 },
+      ],
+      { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }
+    ).onfinish = () => ring.remove()
+  }
   window.addEventListener('DOMContentLoaded', () =>
     document.body.append(cursor)
   )
@@ -87,8 +101,23 @@ export const installProbe = (palette: Palette) => {
     'pointermove',
     (event) => {
       cursor.style.display = 'block'
-      cursor.style.transform = `translate(${event.clientX - 8}px,${event.clientY - 8}px)`
+      cursor.style.translate = `${event.clientX - 3}px ${event.clientY - 3}px`
     },
-    { passive: true }
+    { passive: true, capture: true }
+  )
+  window.addEventListener(
+    'pointerdown',
+    (event) => {
+      cursor.style.scale = '0.85'
+      ripple(event.clientX, event.clientY)
+    },
+    { passive: true, capture: true }
+  )
+  window.addEventListener(
+    'pointerup',
+    () => {
+      cursor.style.scale = '1'
+    },
+    { passive: true, capture: true }
   )
 }
