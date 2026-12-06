@@ -10,6 +10,7 @@ import BlurOnIcon from '~icons/material-symbols/blur-on'
 import ImageIcon from '~icons/material-symbols/image-outline'
 import { OptionGrid, OptionTile } from '@/components/ui/option-grid'
 import { strings } from '@/i18n/strings'
+import { useBrandColors } from '../brand/brand-store'
 import { edit } from '../editor-store'
 import { formatPercent } from '../tools/format'
 import { LiveSlider } from '../tools/live-slider'
@@ -73,6 +74,10 @@ function BackgroundPicker() {
   const background = useLiveToolState((state) => state.project.background)
   const amount = background.kind === 'blur' ? background.amount : 0.5
   const color = background.kind === 'color' ? background.color : null
+  const brand = useBrandColors().filter(
+    (option) =>
+      !COLORS.some((preset) => preset.color === option.hex.toLowerCase())
+  )
   return (
     <div className='flex flex-col gap-3'>
       <OptionGrid
@@ -101,6 +106,20 @@ function BackgroundPicker() {
             <span
               className='absolute inset-0'
               style={{ backgroundColor: option.color }}
+            />
+          </OptionTile>
+        ))}
+        {brand.map((option) => (
+          <OptionTile
+            key={option.id}
+            value={option.hex}
+            label={strings.brand.brandColor(
+              option.name || option.hex.toUpperCase()
+            )}
+          >
+            <span
+              className='absolute inset-0'
+              style={{ backgroundColor: option.hex }}
             />
           </OptionTile>
         ))}

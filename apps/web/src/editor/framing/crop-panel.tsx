@@ -1,12 +1,19 @@
 import { type Crop, NO_CROP, setClipCrop } from '@trimo/core'
+import { useEffect } from 'react'
 import RestartAltIcon from '~icons/material-symbols/restart-alt'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
 import { edit } from '../editor-store'
+import { playheadUs, seekPlayback } from '../playback'
 import { formatPercent } from '../tools/format'
 import { LiveSlider } from '../tools/live-slider'
-import { useLiveSelectedClip, useLiveToolState } from '../tools/tool-hooks'
+import { selectedClipEndUs, selectedClipStartUs } from '../tools/selected'
+import {
+  useLiveSelectedClip,
+  useLiveToolState,
+  useToolState,
+} from '../tools/tool-hooks'
 import { setCropRatio, useCropRatio } from './crop-store'
 import { CROP_RATIOS, cropAspect, dragCrop, lockCrop } from './framing-math'
 
@@ -19,6 +26,13 @@ export function CropPanel() {
   const height = useLiveToolState((state) =>
     clip ? (state.project.assets[clip.assetId]?.height ?? 0) : 0
   )
+  const startUs = useToolState(selectedClipStartUs)
+  const endUs = useToolState(selectedClipEndUs)
+  useEffect(() => {
+    const timeUs = playheadUs()
+    if (endUs > startUs && (timeUs < startUs || timeUs >= endUs))
+      seekPlayback(startUs)
+  }, [startUs, endUs])
   if (!clip) return null
   const aspect = cropAspect(ratio, { width, height })
   return (

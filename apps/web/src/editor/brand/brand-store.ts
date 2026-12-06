@@ -7,6 +7,7 @@ import {
   decodeBrandLibrary,
   defaultBrandLibrary,
   encodeBrandLibrary,
+  rememberColor,
   unusedMediaFiles,
   updateActiveKit,
 } from '@trimo/core'
@@ -85,3 +86,6 @@ export const updateBrandKit = (change: (kit: BrandKit) => BrandKit) =>
 
 export const saveBrandColor = (hex: string) =>
   updateBrandKit((kit) => addBrandColor(kit, crypto.randomUUID(), hex))
+
+export const rememberCustomColor = (hex: string) =>
+  updateBrandLibrary((library) => rememberColor(library, hex))

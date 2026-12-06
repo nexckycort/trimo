@@ -71,7 +71,7 @@ export function CurvePanel() {
         size='sm'
         className='self-start'
         disabled={status === 'unavailable'}
-        aria-keyshortcuts='K'
+        aria-keyshortcuts='P'
         onClick={() => {
           const timeUs = playheadUs()
           edit((project) =>

@@ -1,9 +1,10 @@
 import { Option, Schema } from 'effect'
+import { CAPTION_LANGUAGES } from './whisper-protocol'
 
 const Saved = Schema.Struct({
   layout: Schema.Literals(['singleLine', 'multiLine']),
   style: Schema.Literals(['classic', 'bold', 'clean']),
-  language: Schema.Literals(['auto', 'es', 'en']),
+  language: Schema.Literals(CAPTION_LANGUAGES),
   placement: Schema.NullOr(
     Schema.Struct({
       x: Schema.Finite,
@@ -21,11 +22,10 @@ export const defaultCaptionSettings = (
 ): CaptionSettings => ({
   layout: 'singleLine',
   style: 'classic',
-  language: browserLanguage.startsWith('es')
-    ? 'es'
-    : browserLanguage.startsWith('en')
-      ? 'en'
-      : 'auto',
+  language:
+    CAPTION_LANGUAGES.find(
+      (id) => id !== 'auto' && browserLanguage.startsWith(id)
+    ) ?? 'auto',
   placement: null,
 })
 

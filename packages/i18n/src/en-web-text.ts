@@ -7,7 +7,6 @@ export const enWebText = {
     noWords: 'Type some text first.',
   },
   webCaptions: {
-    auto: 'Auto',
     autoLabel: 'Detect the language automatically',
     model: 'Speech model',
     modelInfo: (size: string) => `Whisper base · ${size}`,

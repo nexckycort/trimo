@@ -62,31 +62,25 @@ function Settings() {
   return (
     <>
       <PanelField label={strings.captions.language}>
-        <ToggleGroup
-          type='single'
+        <select
           aria-label={strings.captions.language}
           disabled={generating}
           value={language}
-          onValueChange={(value) => {
+          onChange={(event) => {
+            const value = event.currentTarget.value
             const next = CAPTION_LANGUAGES.find((id) => id === value)
             if (next) chooseCaptions({ language: next })
           }}
-          className='w-full'
+          className='h-9 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-50'
         >
           {CAPTION_LANGUAGES.map((id) => (
-            <ToggleGroupItem
-              key={id}
-              value={id}
-              aria-label={
-                id === 'auto' ? strings.webCaptions.autoLabel : undefined
-              }
-            >
+            <option key={id} value={id}>
               {id === 'auto'
-                ? strings.webCaptions.auto
+                ? strings.webCaptions.autoLabel
                 : strings.captions.languages[id]}
-            </ToggleGroupItem>
+            </option>
           ))}
-        </ToggleGroup>
+        </select>
       </PanelField>
       <PanelField label={strings.captions.layout}>
         <ToggleGroup

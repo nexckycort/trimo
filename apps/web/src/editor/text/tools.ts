@@ -1,10 +1,12 @@
 import {
   addText,
   deleteText,
+  duplicateText,
   MIN_TEXT_US,
   projectDurationUs,
 } from '@trimo/core'
 import AnimationIcon from '~icons/material-symbols/animation'
+import ContentCopyIcon from '~icons/material-symbols/content-copy'
 import DashboardIcon from '~icons/material-symbols/dashboard-outline'
 import DeleteIcon from '~icons/material-symbols/delete-outline'
 import EditIcon from '~icons/material-symbols/edit-outline'
@@ -75,6 +77,26 @@ export const textTools: Tool[] = [
     order: 100,
     shortcut: ['enter', 'e'],
     panel: TextEditPanel,
+  },
+  {
+    id: 'text.duplicate',
+    label: strings.timing.duplicate,
+    icon: ContentCopyIcon,
+    scope: 'text',
+    order: 110,
+    shortcut: ['d'],
+    onPress: (context) => {
+      const id = context.selection?.id
+      if (!id) return
+      const copyId = crypto.randomUUID()
+      context.edit((current) => duplicateText(current, id, copyId))
+      const copy = editorStore.state.history.present.texts.find(
+        (text) => text.id === copyId
+      )
+      if (!copy) return
+      writePlayheadUs(transport.playhead, copy.startUs)
+      context.select({ scope: 'text', id: copyId })
+    },
   },
   {
     id: 'text.font',

@@ -20,7 +20,6 @@ export const esWeb: WebStrings = {
   webCompress: { choose: 'Elegir video' },
   webBrand: {
     failed: 'No se pudo actualizar el kit de marca.',
-    systemFont: 'Sistema',
   },
   web: {
     unsupportedTitle: 'Abre Trimo en Chrome o Edge',
