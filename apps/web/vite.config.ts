@@ -4,6 +4,7 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import icons from 'unplugin-icons/vite'
 import { defaultClientConditions, defineConfig } from 'vite'
+import packageJson from './package.json' with { type: 'json' }
 
 const crossOriginIsolation = {
   'Cross-Origin-Opener-Policy': 'same-origin',
@@ -18,6 +19,12 @@ export default defineConfig({
     tailwindcss(),
     icons({ compiler: 'jsx', jsx: 'react' }),
   ],
+  define: {
+    'import.meta.env.VITE_TRIMO_VERSION': JSON.stringify(packageJson.version),
+    'import.meta.env.VITE_TRIMO_COMMIT': JSON.stringify(
+      (process.env.GITHUB_SHA ?? '').slice(0, 7)
+    ),
+  },
   resolve: {
     tsconfigPaths: true,
     conditions: ['onnxruntime-web-use-extern-wasm', ...defaultClientConditions],

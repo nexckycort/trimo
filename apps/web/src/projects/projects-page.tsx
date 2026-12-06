@@ -19,6 +19,7 @@ import {
   isProjectArchive,
 } from '@/project-io/archive-toasts'
 import { ImportProjectButton } from '@/project-io/import-project-button'
+import { AboutDialog } from '@/settings/about-dialog'
 import { LanguageMenu } from '@/settings/language-menu'
 import { ThemeMenu } from '@/settings/theme-menu'
 import { NewProjectButton, useCreateProject } from './new-project-button'
@@ -43,6 +44,7 @@ export function ProjectsPage() {
         {projects.length > 0 && <NewProjectButton />}
         <LanguageMenu />
         <ThemeMenu />
+        <AboutDialog />
       </header>
       <FileDropZone
         label={strings.archive.dropTitle}
