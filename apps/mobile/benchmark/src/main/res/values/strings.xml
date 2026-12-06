@@ -1,0 +1,4 @@
+<resources>
+  <string name="gesture_service_label">Trimo benchmark gestures</string>
+  <string name="gesture_service_description">Lets the Trimo benchmark drag and pinch the timeline on phones that refuse input from adb.</string>
+</resources>

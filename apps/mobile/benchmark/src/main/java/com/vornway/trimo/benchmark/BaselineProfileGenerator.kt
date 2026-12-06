@@ -20,7 +20,7 @@ class BaselineProfileGenerator {
     maxIterations = 6,
     includeInStartupProfile = true,
   ) {
-    pressHome()
+    editor.home()
     startActivityAndWait()
     if (!editor.device.wait(Until.hasObject(By.desc(Bench.SIMPLE)), PROJECTS_MS)) {
       editor.import(this, "bench-simple")
