@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import { gainAt, softLimit, tsMixer } from './mixer.ts'
 import { createRing, READ, writeRing } from './ring.ts'
 import type { AudioSpan } from './schedule.ts'
-import { wasmMixer } from './wasm-mixer.ts'
 
 const span: AudioSpan = {
   uri: 'audio',
@@ -47,44 +46,26 @@ test('gain applies both fades and complementary transition ramps', () => {
   expect(gainAt(incoming, 35)).toBe(0)
 })
 
-const wasm = Bun.file(
-  new URL(
-    '../dist/rust/wasm32-unknown-unknown/release/trimo_audio_mixer.wasm',
-    import.meta.url
-  )
-)
-
-describe.each([
-  ['TS', tsMixer(128)],
-  [
-    'Rust/wasm',
-    (await wasm.exists())
-      ? wasmMixer(await WebAssembly.compile(await wasm.arrayBuffer()))
-      : null,
-  ],
-] as const)('%s mixer', (_, mixer) => {
-  test.skipIf(!mixer)(
-    'mixes stereo with an offset, a SIMD tail, and a soft knee',
-    () => {
-      if (!mixer) throw new Error('Missing mixer')
-      const ring = createRing(8, 20)
-      writeRing(
-        ring,
-        20,
-        new Float32Array(7).fill(0.6),
-        new Float32Array(7).fill(-0.2)
-      )
-      const left = new Float32Array(8)
-      const right = new Float32Array(8)
-      mixer.reset(8)
-      mixer.add(ring, span, 20, 27, 19)
-      mixer.add(ring, span, 20, 27, 19)
-      mixer.output(left, right)
-      expect(left[0]).toBe(0)
-      for (let i = 1; i < 8; i++) {
-        expect(left[i]).toBeCloseTo(softLimit(1.2), 6)
-        expect(right[i]).toBeCloseTo(-0.4, 6)
-      }
+describe('TS mixer', () => {
+  test('mixes stereo with an offset, a SIMD tail, and a soft knee', () => {
+    const mixer = tsMixer(128)
+    const ring = createRing(8, 20)
+    writeRing(
+      ring,
+      20,
+      new Float32Array(7).fill(0.6),
+      new Float32Array(7).fill(-0.2)
+    )
+    const left = new Float32Array(8)
+    const right = new Float32Array(8)
+    mixer.reset(8)
+    mixer.add(ring, span, 20, 27, 19)
+    mixer.add(ring, span, 20, 27, 19)
+    mixer.output(left, right)
+    expect(left[0]).toBe(0)
+    for (let i = 1; i < 8; i++) {
+      expect(left[i]).toBeCloseTo(softLimit(1.2), 6)
+      expect(right[i]).toBeCloseTo(-0.4, 6)
     }
-  )
+  })
 })

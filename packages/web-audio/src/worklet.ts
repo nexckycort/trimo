@@ -13,7 +13,6 @@ import {
   type OutputOptions,
   type RenderCommand,
 } from './transport.ts'
-import { MAX_FRAMES, wasmMixer } from './wasm-mixer.ts'
 
 declare const sampleRate: number
 declare const currentFrame: number
@@ -66,9 +65,7 @@ class TimelineAudio extends AudioWorkletProcessor {
     super()
     this.state = options.processorOptions.state
     this.probe = options.processorOptions.probe
-    this.mixer = options.processorOptions.mixerWasm
-      ? wasmMixer(options.processorOptions.mixerWasm)
-      : tsMixer(MAX_FRAMES)
+    this.mixer = tsMixer(128)
     this.port.addEventListener(
       'message',
       (event: MessageEvent<MessagePort>) => {

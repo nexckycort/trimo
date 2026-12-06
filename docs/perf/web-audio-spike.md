@@ -2,7 +2,7 @@
 
 ## Playback design
 
-`@trimo/web-audio` exposes an asynchronous `createAudioEngine()` with `setTimeline(timeline)`, `play(atUs?)`, `pause()`, `seek(us)`, `currentTimeUs`, and `dispose()`. The factory uses the TypeScript mixer by default and accepts a compiled `mixerWasm` module for the Rust variant. Call `play` from a user gesture to resume the browser audio context. Preview URIs come from core's `toEngineTimeline(project, previewUris)`; relative URIs resolve against the page.
+`@trimo/web-audio` exposes an asynchronous `createAudioEngine()` with `setTimeline(timeline)`, `play(atUs?)`, `pause()`, `seek(us)`, `currentTimeUs`, and `dispose()`. The worklet mixes in TypeScript. Call `play` from a user gesture to resume the browser audio context. Preview URIs come from core's `toEngineTimeline(project, previewUris)`; relative URIs resolve against the page.
 
 Mediabunny demuxes in a dedicated worker and uses WebCodecs for encoded audio. The worker duplicates mono, takes the first two channels of multichannel media, and linearly resamples float PCM to the context rate, interpolating across decoded packet boundaries. It uses the MIT-licensed Signalsmith Stretch 1.3.2 WASM factory for clips with a speed change. It opens sources within one second of the playhead, sets up one 256 KiB planar ring per active or upcoming span, and releases the rings as spans end. A seek starts a new buffer generation and playback waits for up to 1,024 frames per source before output resumes.
 
@@ -14,14 +14,13 @@ The package targets cross-origin-isolated Chromium with 128-frame quanta. The Vi
 
 ```sh
 pnpm install --frozen-lockfile --filter @trimo/web-audio...
-mise install rust@1.92.0
 cd packages/web-audio
 pnpm exec playwright install chromium --only-shell
 bun run bench
 bun run test
 ```
 
-`bun run build:stretch` extracts the worker-callable factory from the pinned official npm build. Run it before bundling a consuming app. `bun run build:mixer` adds the `wasm32-unknown-unknown` target and produces the optional SIMD module under `dist/rust`; nothing else needs Rust, and the Rust mixer tests skip without it. Unit tests also exercise those two artifacts when built.
+`bun run build:stretch` extracts the worker-callable factory from the pinned official npm build. Run it before bundling a consuming app. Unit tests also exercise that artifact when built.
 
 ## Method
 
@@ -40,7 +39,7 @@ A dedicated timer worker published Chromium's high-resolution clock over shared 
 | 16 | TypeScript | 40 | 85 | 1845 | 0 | 101.64 | 81.78 |
 | 16 | Rust/WASM SIMD | 45 | 75 | 1015 | 0 | 53.99 | 38.23 |
 
-Use TypeScript for Phase 0. At 16 sources its 85 µs p99 consumed 3.2% of the 2.67 ms quantum and all 11,250 quanta had PCM available. Rust's 75 µs p99 at 16 sources saved 10 µs and its median was 5 µs higher. Retain the SIMD implementation for repeatable comparisons as the mixer grows. Both mixers stayed within the quantum budget on this desktop run. Play and refill timings include decode, so their variation across cases measures the full path.
+Use TypeScript for Phase 0. At 16 sources its 85 µs p99 consumed 3.2% of the 2.67 ms quantum and all 11,250 quanta had PCM available. Rust's 75 µs p99 at 16 sources saved 10 µs and its median was 5 µs higher. The Rust/WASM variant was removed afterwards: its gain did not justify a second toolchain. The rows above are the record of that comparison. Both mixers stayed within the quantum budget on this desktop run. Play and refill timings include decode, so their variation across cases measures the full path.
 
 ### Pitch-preserving stretch
 
