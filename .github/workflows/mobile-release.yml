@@ -2,7 +2,7 @@ name: Mobile release
 
 # Every merge ships: an OTA when every store already has a build with the native fingerprint, a build otherwise.
 # Builds run on GitHub's runners with `eas build --local`, so no job sits waiting on the EAS queue.
-# mobile/vM.N.O tags number releases (builds bump N, OTAs bump O); mobile-android-build/<fingerprint> and
+# mobile/vM.N.O tags number releases internally (builds bump N, OTAs bump O); stores see app.config.ts's version; mobile-android-build/<fingerprint> and
 # mobile-ios-build/<fingerprint> tags record which native fingerprints reached Play and TestFlight.
 # iOS ships only while the IOS_RELEASE repository variable is 'true', so a missing Apple setup can't block Android.
 on:
@@ -289,9 +289,6 @@ jobs:
           mkdir -p "$GRADLE_USER_HOME" "$CCACHE_DIR"
           printf 'org.gradle.caching=true\n' > "$GRADLE_USER_HOME/gradle.properties"
           ccache --zero-stats
-          # eas build reads the version from the profile's env.
-          jq --arg version "$MOBILE_VERSION" '.build.production.env += { MOBILE_VERSION: $version }' eas.json > "$RUNNER_TEMP/eas.json"
-          mv "$RUNNER_TEMP/eas.json" eas.json
           eas build --local --platform android --profile production --output "$RUNNER_TEMP/trimo.aab" --non-interactive
           ccache --show-stats | tee -a "$GITHUB_STEP_SUMMARY"
           abis=$(unzip -Z1 "$RUNNER_TEMP/trimo.aab" | sed -n 's|^base/lib/\([^/]*\)/.*|\1|p' | sort -u | paste -sd, -)
@@ -422,8 +419,6 @@ jobs:
           MOBILE_VERSION: ${{ steps.version.outputs.build }}
         run: |
           xcodebuild -version | sed -n 1p >> "$GITHUB_STEP_SUMMARY"
-          jq --arg version "$MOBILE_VERSION" '.build.production.env += { MOBILE_VERSION: $version }' eas.json > "$RUNNER_TEMP/eas.json"
-          mv "$RUNNER_TEMP/eas.json" eas.json
           eas build --local --platform ios --profile production --output "$RUNNER_TEMP/trimo.ipa" --non-interactive
           echo "- mobile/v$MOBILE_VERSION built for iOS" >> "$GITHUB_STEP_SUMMARY"
 

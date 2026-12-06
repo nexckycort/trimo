@@ -7,6 +7,8 @@ Every merge to `main` that touches the app runs [`mobile-release.yml`](../.githu
 
 Tags record what shipped: `mobile/vM.N.O` numbers releases (builds bump `N`, OTAs bump `O`), and `mobile-android-build/<fingerprint>` / `mobile-ios-build/<fingerprint>` record which fingerprints reached each store.
 
+The stores see the `version` in `apps/mobile/app.config.ts`, not the tag. Builds keep it and only raise the build number (`autoIncrement` in `eas.json`), so TestFlight publishes new builds of an approved version to the beta without another review. Raise it by hand only for a production release; a new version goes back through Apple's review.
+
 To force a build or an OTA: `gh workflow run mobile-release.yml --ref main -f mode=build` (or `mode=update`).
 
 ## Turning on iOS
@@ -15,11 +17,11 @@ iOS builds run only while the `IOS_RELEASE` repository variable is `true`, so an
 
 The build signs with local credentials (`credentialsSource: local` in `eas.json`) that the workflow writes from repository secrets, and `altool` uploads with the App Store Connect API key. Nothing Apple-related is stored in EAS.
 
-| Secret | What it is |
-| --- | --- |
-| `ASC_API_KEY_P8` | App Store Connect API key (`.p8`), **App Manager** role. Its Key ID and Issuer ID are in the `build-ios` job's `env`. |
-| `IOS_DIST_P12`, `IOS_DIST_P12_PASSWORD` | Apple Distribution certificate and its private key, base64. |
-| `IOS_PROVISIONING_PROFILE` | App Store provisioning profile for `com.vornway.trimo`, base64. |
+| Secret                                  | What it is                                                                                                            |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `ASC_API_KEY_P8`                        | App Store Connect API key (`.p8`), **App Manager** role. Its Key ID and Issuer ID are in the `build-ios` job's `env`. |
+| `IOS_DIST_P12`, `IOS_DIST_P12_PASSWORD` | Apple Distribution certificate and its private key, base64.                                                           |
+| `IOS_PROVISIONING_PROFILE`              | App Store provisioning profile for `com.vornway.trimo`, base64.                                                       |
 
 The certificate and the profile expire after a year. To create them (and the bundle ID, the first time), with the `.p8` at hand and `gh` logged in as a repo admin:
 
