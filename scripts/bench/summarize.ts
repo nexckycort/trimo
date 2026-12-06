@@ -66,3 +66,13 @@ rows.forEach((row) =>
     `| ${row} | ${devices.map((device) => cells.get(`${row} | ${device}`) ?? '').join(' | ')} |`
   )
 )
+
+const lossy = reports.flatMap((report) =>
+  report.benchmarks
+    .filter((benchmark) => (benchmark.metrics.traceLostCpus?.maximum ?? 0) > 0)
+    .map((benchmark) => `${benchmark.name} on ${report.device}`)
+)
+if (lossy.length > 0)
+  console.log(
+    `\nThe trace lost kernel events in ${lossy.join(', ')}: its frame numbers are not valid.`
+  )

@@ -47,7 +47,7 @@ class TrimoBenchmark {
     SectionMetric("proxy", "proxy"),
     RecordedMetric("backgroundWorkMs"),
     iterations = 1,
-    longRunning = true,
+    trace = SECTIONS_ONLY,
   ) {
     editor.import(this, "bench-simple")
     Recorded["backgroundWorkMs"] = editor.waitIdle(BACKGROUND_WORK_MS)
@@ -57,7 +57,7 @@ class TrimoBenchmark {
     SectionMetric("import", "import"),
     SectionMetric("timeline", "previewReady"),
     iterations = 1,
-    longRunning = true,
+    trace = SECTIONS_ONLY,
   ) {
     editor.import(this, "bench-layered")
     editor.waitIdle(BACKGROUND_WORK_MS)
@@ -135,6 +135,7 @@ class TrimoBenchmark {
     SectionMetric("seek", "scrubSeek"),
     RecordedMetric("pssMb"),
     iterations = 3,
+    trace = FRAMES,
     setup = { edit(this, Bench.SIMPLE) },
   ) {
     editor.scrub(0.85f, 0.15f, 5_000, HOLD_MS, Bench.DRAG)
@@ -148,6 +149,7 @@ class TrimoBenchmark {
     TimelineFramesMetric(editor.refreshRate),
     SectionMetric("seek", "scrubSeek"),
     iterations = 3,
+    trace = FRAMES,
     setup = { edit(this, Bench.SIMPLE) },
   ) {
     listOf(0.8f to 0.4f, 0.8f to 0.4f, 0.2f to 0.6f, 0.2f to 0.6f).forEach { (from, to) ->
@@ -162,6 +164,7 @@ class TrimoBenchmark {
   @Test fun t07b_timelinePinch() = measure(
     TimelineFramesMetric(editor.refreshRate),
     iterations = 3,
+    trace = FRAMES,
     setup = {
       editor.showProjects(this)
       edit(this, Bench.SIMPLE)
@@ -223,6 +226,7 @@ class TrimoBenchmark {
     SectionMetric("seek", "scrubSeek"),
     RecordedMetric("pssMb"),
     iterations = 3,
+    trace = FRAMES,
     setup = { edit(this, Bench.LAYERED) },
   ) {
     editor.scrub(0.85f, 0.15f, 4_000, HOLD_MS, Bench.DRAG)
@@ -238,7 +242,7 @@ class TrimoBenchmark {
     SectionMetric("export", "export"),
     RecordedMetric("exportSaved"),
     iterations = 1,
-    longRunning = true,
+    trace = SECTIONS_ONLY,
     setup = { edit(this, Bench.SIMPLE) },
   ) {
     editor.tap(EXPORT)
@@ -257,14 +261,14 @@ class TrimoBenchmark {
   private fun measure(
     vararg metrics: Metric,
     iterations: Int,
-    longRunning: Boolean = false,
+    trace: String? = null,
     setup: MacrobenchmarkScope.() -> Unit = {},
     block: MacrobenchmarkScope.() -> Unit,
   ) = benchmark.measureRepeated(
     packageName = Bench.TARGET,
     metrics = metrics.toList(),
     iterations = iterations,
-    experimentalConfig = ExperimentalConfig(perfettoConfig = if (longRunning) PerfettoConfig.Text(SECTIONS_ONLY) else null),
+    experimentalConfig = ExperimentalConfig(perfettoConfig = trace?.let(PerfettoConfig::Text)),
     compilationMode = CompilationMode.Ignore(),
     setupBlock = setup,
     measureBlock = block,
@@ -291,6 +295,32 @@ class TrimoBenchmark {
         atrace_apps: "${Bench.TARGET}.benchmark"
       } } }
       data_sources { config { name: "linux.process_stats" process_stats_config { scan_all_processes_on_start: true } } }
+      write_into_file: true
+      file_write_period_ms: 2500
+      flush_period_ms: 5000
+    """.trimIndent()
+
+    val FRAMES = """
+      buffers { size_kb: 65536 fill_policy: RING_BUFFER }
+      buffers { size_kb: 4096 fill_policy: RING_BUFFER }
+      data_sources { config { name: "linux.ftrace" target_buffer: 0 ftrace_config {
+        ftrace_events: "sched/sched_switch"
+        ftrace_events: "sched/sched_waking"
+        ftrace_events: "sched/sched_process_exit"
+        ftrace_events: "sched/sched_process_free"
+        ftrace_events: "task/task_newtask"
+        ftrace_events: "task/task_rename"
+        atrace_categories: "gfx"
+        atrace_categories: "input"
+        atrace_categories: "view"
+        atrace_categories: "wm"
+        atrace_apps: "${Bench.TARGET}"
+        atrace_apps: "${Bench.TARGET}.benchmark"
+        buffer_size_kb: 8192
+        drain_period_ms: 100
+        compact_sched { enabled: true }
+      } } }
+      data_sources { config { name: "linux.process_stats" target_buffer: 1 process_stats_config { scan_all_processes_on_start: true } } }
       write_into_file: true
       file_write_period_ms: 2500
       flush_period_ms: 5000

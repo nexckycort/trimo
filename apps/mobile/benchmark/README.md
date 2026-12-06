@@ -10,7 +10,8 @@ This guide covers how the suite works, how to build it, and how to run it on an 
 - `TrimoBenchmark.kt`: The scenarios, run in name order (`@FixMethodOrder(NAME_ASCENDING)`).
 - `Editor.kt`: Finds controls by accessibility label, opens projects, drags the timeline, waits for the app to go idle and reads PSS.
 - `Touch.kt`: Sends timeline drags and pinches as `MotionEvent`s through `UiAutomation`.
-- `Metrics.kt`: `TraceMetric`s that read the app's `trimo:` trace sections, the `bench:drag` and `bench:gesture` windows and the buffer swaps from the trace.
+- `Metrics.kt`: `TraceMetric`s that read the app's `trimo:` trace sections and the `bench:gesture` window from the trace.
+- `TimelineFrames.kt`: The timeline frame metric, read from SurfaceFlinger's events inside the `bench:drag` windows.
 - `FixtureProvider.kt`: A content provider that serves the `.trimo` projects packed in the APK's assets, so the app imports them through its normal "open file" intent.
 - `BaselineProfileGenerator.kt`: Collects `apps/mobile/baseline-prof.txt` (see [Baseline profile](../../../docs/performance.md#baseline-profile)).
 
@@ -31,24 +32,40 @@ Nothing is pushed to the phone for the suite: the projects travel inside the ben
 
 ## Scenarios
 
-| Test                         | Iterations | What it measures                                                                                                                         | Main metrics                                                                                              |
-| ---------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `t01_importProject`          | 1          | Importing Bench simple through the open-file intent, then waiting up to 120 s for the app to go idle                                     | `importMaxMs`, `previewReadyMaxMs`, `proxyMaxMs`/`proxyCount` (one section per proxy), `backgroundWorkMs` |
-| `t02_importLayeredProject`   | 1          | The same for Bench layered                                                                                                               | `importMaxMs`, `previewReadyMaxMs`                                                                        |
-| `t03_coldStart`              | 8          | Cold start to the projects list, with the app's code not precompiled                                                                     | `projectsListMs` (launch to `reportFullyDrawn`), `timeToInitialDisplayMs`                                 |
-| `t04_openProjectAfterLaunch` | 3          | Tapping a project right after a fresh launch                                                                                             | `openProjectMaxMs` (tap to editor mounted), `previewReadyMaxMs` (first preview frame)                     |
-| `t05_openProjectWarm`        | 4          | Tapping a project when the editor was already open once                                                                                  | Same as `t04`                                                                                             |
-| `t06_timelineDrag`           | 3          | Two 5 s drags across the timeline, then PSS                                                                                              | `timelineFps`, `timelineDroppedFrames`, `timelineFrameP99Ms`, `scrubSeekAvgMs`, `pssMb`                   |
-| `t07_timelineFling`          | 3          | Four short flings                                                                                                                        | The timeline frame metrics                                                                                |
-| `t07b_timelinePinch`         | 3          | Four two-finger pinches (zoom in and out)                                                                                                | The timeline frame metrics                                                                                |
-| `t08_scrubSettle`            | 6          | A 700 ms drag, then letting go                                                                                                           | `scrubSettleMs` (finger stops to the last seek's frame), `scrubSeekAvgMs`                                 |
-| `t09_playAfterTap`           | 5          | Tapping Play, then Pause                                                                                                                 | `playTapMaxMs` + `playStartMaxMs` (tap to the player playing)                                             |
-| `t10_splitDeleteUndo`        | 4          | Edit, Split, Delete, Undo, Undo                                                                                                          | `editMaxMs` (store change to the timeline commit), `previewApplyMaxMs`                                    |
-| `t11_layeredScrub`           | 3          | Drags and a settle on Bench layered, then PSS                                                                                            | The drag and settle metrics, `pssMb`                                                                      |
-| `t12_export`                 | 1          | Exporting Bench simple at the default settings, up to 10 min                                                                             | `exportMaxMs`, `exportSaved` (1 when "Saved to gallery" showed)                                           |
-| `t13_coldStartCompiled`      | 8          | Cold start with the baseline profile compiled, as a store install gets it. Skipped unless the run passes `-e trimo.baselineProfile true` | Same as `t03`                                                                                             |
+| Test                         | Iterations | What it measures                                                                                                                         | Main metrics                                                                                               |
+| ---------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `t01_importProject`          | 1          | Importing Bench simple through the open-file intent, then waiting up to 120 s for the app to go idle                                     | `importMaxMs`, `previewReadyMaxMs`, `proxyMaxMs`/`proxyCount` (one section per proxy), `backgroundWorkMs`  |
+| `t02_importLayeredProject`   | 1          | The same for Bench layered                                                                                                               | `importMaxMs`, `previewReadyMaxMs`                                                                         |
+| `t03_coldStart`              | 8          | Cold start to the projects list, with the app's code not precompiled                                                                     | `projectsListMs` (launch to `reportFullyDrawn`), `timeToInitialDisplayMs`                                  |
+| `t04_openProjectAfterLaunch` | 3          | Tapping a project right after a fresh launch                                                                                             | `openProjectMaxMs` (tap to editor mounted), `previewReadyMaxMs` (first preview frame)                      |
+| `t05_openProjectWarm`        | 4          | Tapping a project when the editor was already open once                                                                                  | Same as `t04`                                                                                              |
+| `t06_timelineDrag`           | 3          | Two 5 s drags across the timeline, then PSS                                                                                              | `timelineDroppedFrames`, `timelineFps`, `timelineDwellMs`, `timelineFrameP99Ms`, `scrubSeekAvgMs`, `pssMb` |
+| `t07_timelineFling`          | 3          | Four short flings                                                                                                                        | The timeline frame metrics                                                                                 |
+| `t07b_timelinePinch`         | 3          | Four two-finger pinches (zoom in and out)                                                                                                | The timeline frame metrics                                                                                 |
+| `t08_scrubSettle`            | 6          | A 700 ms drag, then letting go                                                                                                           | `scrubSettleMs` (finger stops to the last seek's frame), `scrubSeekAvgMs`                                  |
+| `t09_playAfterTap`           | 5          | Tapping Play, then Pause                                                                                                                 | `playTapMaxMs` + `playStartMaxMs` (tap to the player playing)                                              |
+| `t10_splitDeleteUndo`        | 4          | Edit, Split, Delete, Undo, Undo                                                                                                          | `editMaxMs` (store change to the timeline commit), `previewApplyMaxMs`                                     |
+| `t11_layeredScrub`           | 3          | Drags and a settle on Bench layered, then PSS                                                                                            | The drag and settle metrics, `pssMb`                                                                       |
+| `t12_export`                 | 1          | Exporting Bench simple at the default settings, up to 10 min                                                                             | `exportMaxMs`, `exportSaved` (1 when "Saved to gallery" showed)                                            |
+| `t13_coldStartCompiled`      | 8          | Cold start with the baseline profile compiled, as a store install gets it. Skipped unless the run passes `-e trimo.baselineProfile true` | Same as `t03`                                                                                              |
 
-The timeline is a Skia `SurfaceView`, which the platform's frame metrics don't see. `timelineDroppedFrames` counts the gaps between its buffer swaps on the UI thread inside the `bench:drag` window: a gap longer than 1.5 refresh periods counts as the frames it skipped. `previewFps` counts the other swaps, the video preview's.
+The timeline is a Skia `SurfaceView`, which the platform's frame metrics don't see. `TimelineFramesMetric` counts its frames where they reach the screen: the `latchBuffer` events SurfaceFlinger writes for the timeline's layer inside each `bench:drag` window. The frame period comes from the `VSYNC-app` counter, not from the refresh rate the display reports (the Xiaomi 11T Pro reports 60 Hz and runs at 57.1).
+
+A gap of more than 1.5 periods between two latched frames is missing frames, and the metric says why:
+
+- `timelineDroppedFrames`: Frames missing while the UI thread was working or had queued a buffer. This is the number the "0 dropped frames" budget is about.
+- `timelineDwellMs`: Time without a frame while the UI thread was idle: the playhead sat snapped on a clip edge, or a pinch was at the zoom limit, so there was nothing to draw.
+- `timelineActivationMs`: From the start of the drag to its first frame: the pan gesture's activation distance.
+- `timelineTailMs`: From the last frame to the end of the window: the playhead clamped at the end of the timeline, or a fling that came to rest.
+- `timelineFps`: `displayHz` scaled by the share of frames that were not dropped. Idle time doesn't lower it.
+- `timelineFrameP99Ms`, `timelineFrameMaxMs`: Frame-to-frame times, without the idle gaps.
+- `timelineDoublePresents`: Frames in which the UI thread presented the timeline twice.
+- `previewFps`: Frames the video preview's layer showed per second of drag.
+- `traceLostCpus`: CPUs whose kernel trace buffer overflowed. Anything above 0 makes the iteration's frame numbers invalid, and `summarize.ts` says so under its table.
+
+The frame scenarios record with their own Perfetto config (`FRAMES` in `TrimoBenchmark.kt`): scheduling, graphics, input and view events only, with an 8 MB kernel buffer per CPU. Macrobenchmark's default config lost events on the Xiaomi's big cores, which showed up as frame gaps of 190–470 ms that never happened.
+
+`scrubSettleMs` runs from the moment the finger stops to the end of the last seek that drag caused: the seek in flight at the stop and the ones chained to it, plus the final seek at finger lift when the frame under the playhead was still not showing. The finger holds still for 300 ms before it lifts, and the lift alone doesn't count.
 
 A full pass takes about 25 minutes on a high-end phone. Test Lab gives it up to 45 minutes.
 
@@ -142,7 +159,7 @@ UiAutomation takes one client at a time. Argent and the e2e suite both use it, s
 A phone gives real decoder and GPU numbers. [PHONE.md](PHONE.md) has the full procedure. In short:
 
 1. Turn on USB debugging (and Install via USB on MIUI), install both APKs with `adb install`, set the app to English and empty the output folder.
-2. On a phone that refuses injected input (Xiaomi and other MIUI/HyperOS phones), build from the injection-free branch and have the owner switch on the **Trimo benchmark gestures** accessibility service.
+2. On a phone that refuses injected input (Xiaomi and other MIUI/HyperOS phones), have the owner switch on the **Trimo benchmark gestures** accessibility service.
 3. Start the whole suite in **one pass**, **detached** on the device with `nohup`, so an adb or host disconnect can't kill it. With the gesture service, add `--no-restart` and start from a fresh process.
 4. Pull the output folder and summarize it.
 

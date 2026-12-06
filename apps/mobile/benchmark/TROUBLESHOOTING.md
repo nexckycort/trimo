@@ -10,7 +10,7 @@ What went wrong while running the [benchmark suite](README.md) on real phones, C
 
 **Cause.** MIUI blocks injected input from the shell and from instrumentation unless **USB debugging (Security settings)** is on in Developer options. That switch asks for a Mi account and an inserted SIM. UiAutomator's `click()`, `pressBack()`, `pressHome()` and `UiAutomation.injectInputEvent` all inject.
 
-**Fix.** Use the injection-free path from commit `65ef494` (branch `test/benchmark-without-injection`):
+**Fix.** The suite has an injection-free path:
 
 - Taps call `AccessibilityNodeInfo.ACTION_CLICK` on the labelled node or its nearest clickable parent. React Native pressables handle it like a tap.
 - Back and Home are `performGlobalAction(GLOBAL_ACTION_BACK/HOME)`.
@@ -42,7 +42,7 @@ Check it from the host with `adb shell dumpsys accessibility | grep -E 'Bound se
 
 **Cause.** The suite finds controls by their English accessibility labels. A phone set to Spanish shows "Reproducir", "Pausar" and so on. `Editor.kt` knows the Spanish Play and Pause labels, but not the editing tools or the export screen.
 
-**Fix.** `adb shell cmd locale set-app-locales com.vornway.trimo --locales en-US` before the run (`get-app-locales` checks it). The injection-free branch does this in a `@Before`. Test Lab runs with `locale=en`.
+**Fix.** `adb shell cmd locale set-app-locales com.vornway.trimo --locales en-US` before the run (`get-app-locales` checks it). The suite does this in a `@Before`. Test Lab runs with `locale=en`.
 
 ### The gesture service and the test process
 
@@ -82,6 +82,18 @@ Check it from the host with `adb shell dumpsys accessibility | grep -E 'Bound se
 
 **Fix.** Already fixed (#120): moves are injected without waiting, and only down and up wait. Keep it that way when you change `Touch.kt`.
 
+**Symptom.** A drag shows one or two frame gaps of 190–470 ms, and other processes (SurfaceFlinger, audioserver) look stuck at the same instant.
+
+**Cause.** The kernel's trace buffer overflowed on the busy CPUs, so the trace has a hole there; the frames were drawn. `traceLostCpus` is above 0 and the trace's `stats` table has `ftrace_cpu_has_data_loss`.
+
+**Fix.** The frame scenarios record with the lean `FRAMES` config and count frames from SurfaceFlinger's events. If `traceLostCpus` is still above 0, raise `buffer_size_kb` in that config and run again; don't report that iteration.
+
+**Symptom.** `scrubSettleMs` never goes under 300 ms.
+
+**Cause.** The old metric took the finger lift, 300 ms after the stop, as the end of the settle.
+
+**Fix.** Already fixed: see how `scrubSettleMs` is measured in the [README](README.md#scenarios).
+
 ## Troubleshooting
 
 | Symptom                                                                                             | Cause                                                                           | Fix                                                                                        |
@@ -98,7 +110,7 @@ Check it from the host with `adb shell dumpsys accessibility | grep -E 'Bound se
 | Every test fails at once: `Failed to cancel background dexopt job, result: ''`                      | Second pass in a process that already ran one                                   | Off, force-stop both packages, on; then one pass                                           |
 | `temporaryScript_*.sh: open failed: ENOENT`                                                         | Output folder deleted while the benchmark process was alive, or a stale process | Clear the folder's contents only; get a fresh process                                      |
 | Mid-run: `DeadObjectException`, then `UiAutomation not connected`                                   | The host's `am instrument` process died (adb or host disconnect)                | Start it on the device with `nohup`                                                        |
-| Cold start passes once, then fails in setup                                                         | `pressHome()` injects a key, which MIUI refuses                                 | Home as a global accessibility action (injection-free branch)                              |
+| Cold start passes once, then fails in setup                                                         | `pressHome()` injects a key, which MIUI refuses                                 | Already fixed: Home is a global accessibility action                                       |
 | `t13_coldStartCompiled` is skipped                                                                  | It needs `-e trimo.baselineProfile true`                                        | Pass it; `testlab.sh` does                                                                 |
 | Macrobenchmark refuses to run on the emulator, or on a low battery                                  | Its config checks                                                               | `-e androidx.benchmark.suppressErrors EMULATOR,LOW-BATTERY`                                |
 | `Android snapshot helper output could not be parsed`, or UiAutomation connects but nothing responds | Argent or the e2e suite holds UiAutomation                                      | `adb shell am force-stop com.argent.androiddevtools`; one client at a time                 |
