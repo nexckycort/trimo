@@ -1,7 +1,14 @@
 import { TEXT_TEMPLATES } from '@trimo/core'
 import type { Page } from 'playwright'
 import { TEXT_COLORS } from '../src/editor/text/text-colors'
-import { choose, flow, media, openEditor, until } from './support/app'
+import {
+  choose,
+  flow,
+  media,
+  openEditor,
+  toolsHome,
+  until,
+} from './support/app'
 
 const texts = (page: Page) =>
   page.evaluate(() =>
@@ -126,9 +133,7 @@ flow('text styles, word colors and .srt captions', async (page) => {
     'undo steps back over the word style only'
   )
 
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
+  await toolsHome(page)
   await page.route(/\/assets\/whisper\.worker-[\w-]+\.js$/, (route) =>
     route.fulfill({
       contentType: 'text/javascript',

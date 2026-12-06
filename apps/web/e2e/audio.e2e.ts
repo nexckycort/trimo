@@ -1,6 +1,13 @@
 import { expect } from 'bun:test'
 import type { Page } from 'playwright'
-import { choose, flow, media, openEditor, until } from './support/app'
+import {
+  choose,
+  flow,
+  media,
+  openEditor,
+  toolsHome,
+  until,
+} from './support/app'
 
 const clicksWav = (seconds: number, everySeconds: number) => {
   const rate = 48_000
@@ -103,8 +110,7 @@ flow(
     await page.keyboard.press('Control+Shift+z')
     await expectAudio(page, (state) => state.clips.length === 1, 'Redo music')
 
-    await page.keyboard.press('Escape')
-    await page.keyboard.press('Escape')
+    await toolsHome(page)
     await tools.getByRole('button', { name: 'Audio' }).click()
     await tools.getByRole('button', { name: 'Beats' }).click()
     await inspector.getByRole('button', { name: 'Detect' }).click()

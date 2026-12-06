@@ -9,6 +9,7 @@ import {
   media,
   movePlayhead,
   openEditor,
+  toolsHome,
   project,
 } from './support/app'
 
@@ -89,8 +90,7 @@ flow('overlay, look, transform and canvas tools', async (page) => {
     'Blend mode'
   )
 
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
+  await toolsHome(page)
   await page.keyboard.press('e')
   await page.keyboard.press('t')
   await inspector.getByRole('radio', { name: 'Wipe' }).click()
@@ -100,8 +100,7 @@ flow('overlay, look, transform and canvas tools', async (page) => {
     'Transition between the clips'
   )
 
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
+  await toolsHome(page)
   await tools.getByRole('button', { name: 'Filters' }).click()
   await tools.getByRole('button', { name: 'Clip filter' }).click()
   await inspector.getByRole('radio', { name: 'Sepia' }).click()
@@ -121,9 +120,7 @@ flow('overlay, look, transform and canvas tools', async (page) => {
     'undo removes the filter'
   )
 
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
+  await toolsHome(page)
   await movePlayhead(page, 200_000)
   await page.keyboard.press('e')
   await page.keyboard.press('Shift+T')
@@ -180,8 +177,7 @@ flow('overlay, look, transform and canvas tools', async (page) => {
     'Clip animation in and out'
   )
 
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
+  await toolsHome(page)
   await tools.getByRole('button', { name: 'Canvas' }).click()
   await inspector.getByRole('radio', { name: '9:16' }).click()
   await inspector.getByRole('radio', { name: 'Blur', exact: true }).click()

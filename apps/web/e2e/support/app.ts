@@ -162,6 +162,20 @@ export const openEditor = async (page: Page) => {
   await page.waitForURL(/\/editor\//)
 }
 
+export const toolsHome = (page: Page) => {
+  const back = page
+    .getByRole('region', { name: 'Tools' })
+    .getByRole('button', { name: 'Back', exact: true })
+  return until(
+    async () => {
+      if (await back.isVisible()) await back.click()
+      return back.isVisible()
+    },
+    (visible) => !visible,
+    'the tools are back at the root'
+  )
+}
+
 export const choose = async (
   page: Page,
   open: () => Promise<void>,

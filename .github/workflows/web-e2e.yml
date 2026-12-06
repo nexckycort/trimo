@@ -69,7 +69,10 @@ jobs:
 
       # Google Chrome, not Playwright's Chromium: only Chrome decodes H.264.
       - name: Install Google Chrome stable
-        run: pnpm exec playwright install --force chrome
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/chrome.deb" https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+          sudo apt-get install -y "$RUNNER_TEMP/chrome.deb"
+          google-chrome --version
 
       - name: End-to-end tests
         run: bun run e2e
