@@ -24,7 +24,7 @@ export type MediaSource = {
   audio: Blob
 }
 
-export type MediaSources = Readonly<Record<string, MediaSource>>
+export type MediaSources = Readonly<Record<string, MediaSource | null>>
 
 export type MediaCommand =
   | { type: 'connect'; port: MessagePort }

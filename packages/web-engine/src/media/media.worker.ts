@@ -26,7 +26,7 @@ type Visual =
 
 const NONE: Visual = { kind: 'none' }
 
-const sources = new Map<string, MediaSource>()
+const sources = new Map<string, MediaSource | null>()
 const thumbnailJobs = new Map<string, Job[]>()
 const waveformJobs = new Map<string, MessagePort[]>()
 const visuals = new Map<string, { blob: Blob; open: Promise<Visual> }>()
@@ -46,11 +46,32 @@ const queue = <T>(jobs: Map<string, T[]>, assetId: string, job: T) => {
 }
 
 const nextReady = <T>(jobs: Map<string, T[]>) => {
-  const assetId = [...jobs.keys()].find((id) => sources.has(id))
+  const assetId = [...jobs.keys()].find((id) => sources.get(id))
   if (assetId === undefined) return null
   const taken = jobs.get(assetId)!
   jobs.delete(assetId)
   return { assetId, source: sources.get(assetId)!, taken }
+}
+
+const takeUnavailable = <T>(jobs: Map<string, T[]>) =>
+  [...jobs].flatMap(([assetId, taken]) => {
+    if (sources.has(assetId)) return []
+    jobs.delete(assetId)
+    return taken.map((job) => ({ assetId, job }))
+  })
+
+const answerUnavailable = () => {
+  takeUnavailable(thumbnailJobs).forEach(({ assetId, job }) =>
+    reply(job.port, {
+      type: 'thumbnail',
+      assetId,
+      sourceUs: job.sourceUs,
+      bitmap: null,
+    })
+  )
+  takeUnavailable(waveformJobs).forEach(({ assetId, job }) =>
+    reply(job, { type: 'waveform', assetId, waveform: null })
+  )
 }
 
 const pump = () => {
@@ -227,6 +248,7 @@ const listen = (port: MessagePort) => {
       )
     if (request.type === 'waveforms')
       request.assetIds.forEach((assetId) => queue(waveformJobs, assetId, port))
+    answerUnavailable()
     pump()
   })
   port.start()
@@ -248,5 +270,6 @@ self.addEventListener('message', (event: MessageEvent<MediaCommand>) => {
     })
   if (!state.thumbnails)
     retired.splice(0).forEach((open) => void open.then(closeVisual, () => {}))
+  answerUnavailable()
   pump()
 })
