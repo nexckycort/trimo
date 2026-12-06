@@ -40,15 +40,19 @@ export const createCompositeLook = async (
     view = undefined
     group = undefined
   }
-  const target = (width: number, height: number) => {
-    if (texture?.width === width && texture.height === height && view)
-      return view
+  const target = (output: GPUTexture) => {
+    if (!lane.active) return output
+    const width = output.width
+    const height = output.height
+    if (texture?.width === width && texture.height === height) return texture
     texture?.destroy()
     texture = device.createTexture({
       size: [width, height],
       format,
       usage:
-        GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+        GPUTextureUsage.RENDER_ATTACHMENT |
+        GPUTextureUsage.TEXTURE_BINDING |
+        GPUTextureUsage.COPY_SRC,
     })
     view = texture.createView()
     group = device.createBindGroup({
@@ -58,7 +62,7 @@ export const createCompositeLook = async (
         { binding: 1, resource: { buffer } },
       ],
     })
-    return view
+    return texture
   }
   const attachment: GPURenderPassColorAttachment = {
     view: undefined!,
@@ -71,23 +75,25 @@ export const createCompositeLook = async (
     configure(filters: Parameters<typeof lane.configure>[0]) {
       if (!lane.configure(filters)) releaseTarget()
     },
-    select(timeUs: number) {
+    select(this: void, timeUs: number) {
       if (lane.select(timeUs)) {
         revision++
         if (lane.active) device.queue.writeBuffer(buffer, 0, lane.matrix)
       }
       return revision
     },
-    target: (output: GPUTexture, outputView: GPUTextureView) =>
-      lane.active ? target(output.width, output.height) : outputView,
-    apply(encoder: GPUCommandEncoder, output: GPUTextureView) {
+    target,
+    targetView: (surface: GPUTexture) =>
+      surface === texture ? view! : surface.createView(),
+    apply(encoder: GPUCommandEncoder, output: GPUTexture) {
       if (!lane.active) return
-      attachment.view = output
+      attachment.view = output.createView()
       const pass = encoder.beginRenderPass(descriptor)
       pass.setPipeline(pipeline)
       pass.setBindGroup(0, group)
       pass.draw(3)
       pass.end()
+      attachment.view = undefined!
     },
     dispose() {
       releaseTarget()

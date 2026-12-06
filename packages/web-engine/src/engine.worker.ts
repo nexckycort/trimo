@@ -1,4 +1,9 @@
-import type { EngineTimeline } from '@trimo/core'
+import type {
+  EngineOverlay,
+  EngineSegment,
+  EngineTimeline,
+  EngineTransition,
+} from '@trimo/core'
 import {
   EPOCH,
   LATENCY_US,
@@ -12,7 +17,19 @@ import {
   restartFollower,
   writeClock,
 } from './clock.ts'
-import type { FrameStream } from './decode.ts'
+import {
+  createComposeFrame,
+  type ImageLayer,
+  type Layer,
+  overlaySlot,
+  type VideoLayer,
+} from './compose/layers.ts'
+import {
+  createScenePlan,
+  planOverlays,
+  planScene,
+  type PlannedOverlay,
+} from './compose/scene.ts'
 import { createImageCache } from './images.ts'
 import type {
   Command,
@@ -21,13 +38,7 @@ import type {
   TimelineVersion,
   WorkerEvent,
 } from './protocol.ts'
-import {
-  createRenderer,
-  type ImageLayer,
-  type Layer,
-  type Renderer,
-  type VideoLayer,
-} from './renderer.ts'
+import { createRenderer, type Renderer } from './renderer.ts'
 import { createPlan, type PlannedCut, planAt, planCuts } from './scheduling.ts'
 import { createStreamPool } from './streams.ts'
 
@@ -46,6 +57,12 @@ let recoveries = 0
 let disposed = false
 let cuts: PlannedCut[] = []
 let media: KeyedMedia[] = []
+let segments: EngineSegment[] = []
+let transitions: (EngineTransition | null)[] = []
+let overlays: EngineOverlay[] = []
+let plannedOverlays: PlannedOverlay[] = []
+let overlayMedia: KeyedMedia[] = []
+let shownOverlays = new Uint8Array(0)
 let timeline: EngineTimeline | undefined
 let sources: ResolvedSources = {}
 let durationUs = 0
@@ -60,17 +77,24 @@ let wantsPlay = false
 let hold = 0
 let reportFrames = false
 let animation = 0
-let drawn: VideoFrame | ImageLayer | null = null
+let drawnMainCount = -1
+let drawnOverlayCount = -1
+let drawnTimeUs = -1
 let drawnCut = -2
 let drawnFilters = -1
+const drawn: (VideoFrame | ImageLayer | undefined)[] = []
 const follower = createFollower()
 const plan = createPlan()
-const videoLayer: VideoLayer = {
+const scene = createScenePlan()
+const composed = createComposeFrame()
+const videoLayer = (): VideoLayer => ({
   kind: 'video',
   frame: undefined,
   aspect: 1,
   rotation: 0,
-}
+})
+const mainVideo = [videoLayer(), videoLayer()]
+const overlayVideo: VideoLayer[] = []
 
 const send = (event: WorkerEvent) => self.postMessage(event, [])
 const report = (error: unknown) =>
@@ -161,6 +185,7 @@ const advance = (now: number) => {
   playing =
     Atomics.compareExchange(transport, PLAYING, playToken, 0) !== playToken
   wantsPlay = false
+  if (!playing) awaiting = true
 }
 
 const render = () => {
@@ -171,64 +196,156 @@ const render = () => {
   }
   const timeUs = Math.max(0, Math.min(positionUs, durationUs - 1))
   planAt(plan, cuts, timeUs, CUT_LOOKAHEAD_US)
+  planScene(scene, cuts, transitions, plannedOverlays, timeUs)
   pool.beginTick()
-  const cut = cuts[plan.index]
-  const next = cuts[plan.next]
-  let layer: Layer | undefined
   let ready = true
-  let active: FrameStream | undefined
-  if (cut?.kind === 'video') {
-    active = pool.acquire(media[plan.index]!, plan.sourceUs)
-    const frame = active?.frameAt(
-      plan.sourceUs,
-      awaiting || plan.index !== drawnCut
+  let animated = scene.transition !== null
+  composed.timeUs = timeUs
+  composed.mainCount = scene.mainCount
+  composed.transition = scene.transition
+  composed.progress = scene.progress
+  for (let slot = 0; slot < scene.mainCount; slot++) {
+    const index = scene.main[slot]!
+    const layer = composed.main[slot]!
+    const picture = acquire(
+      media[index]!,
+      cuts[index]!.kind,
+      scene.mainSourceUs[slot]!,
+      mainVideo[slot]!,
+      awaiting || (index !== drawnCut && slot === scene.mainCount - 1)
     )
-    ready = !active || frame !== undefined
-    if (active && frame) {
-      videoLayer.frame = frame
-      videoLayer.aspect = active.aspect
-      videoLayer.rotation = active.rotation
-      layer = videoLayer
-    }
+    ready &&= picture !== undefined
+    layer.picture = picture ?? undefined
+    layer.segment = segments[index]
+    animated ||= segments[index]!.keyframes.length > 0
   }
-  if (cut?.kind === 'image') {
-    const image = images.get(media[plan.index]!)
-    ready = image !== undefined
-    layer = image ?? undefined
+  for (let slot = scene.mainCount; slot < mainVideo.length; slot++) {
+    mainVideo[slot]!.frame = undefined
+    composed.main[slot]!.picture = undefined
   }
-  if (next?.kind === 'video') pool.acquire(media[plan.next]!, next.inUs, active)
-  if (next?.kind === 'image') images.get(media[plan.next]!)
-  const item = timeline?.segments[plan.index]
+  const previousOverlayCount = composed.overlayCount
+  composed.overlayCount = scene.overlayCount
+  for (let slot = 0; slot < scene.overlayCount; slot++) {
+    const index = scene.overlays[slot]!
+    const layer = overlaySlot(composed, slot)
+    const picture = acquire(
+      overlayMedia[index]!,
+      overlays[index]!.kind,
+      scene.overlaySourceUs[slot]!,
+      overlayVideo[slot]!,
+      awaiting || shownOverlays[index] === 0
+    )
+    ready &&= picture !== undefined
+    layer.picture = picture ?? undefined
+    layer.overlay = overlays[index]
+    animated ||= overlays[index]!.keyframes.length > 0
+  }
+  for (let slot = scene.overlayCount; slot < previousOverlayCount; slot++) {
+    overlayVideo[slot]!.frame = undefined
+    composed.overlays[slot]!.picture = undefined
+  }
+  prefetch(timeUs)
+  pool.endTick()
   if (!ready || !renderer) return
   const filterRevision = renderer.selectFilters(timeUs)
-  const content = layer?.kind === 'video' ? layer.frame! : (layer ?? null)
   if (
     !awaiting &&
     !dirty &&
-    plan.index === drawnCut &&
-    content === drawn &&
-    filterRevision === drawnFilters
+    filterRevision === drawnFilters &&
+    unchanged(animated ? timeUs : drawnTimeUs)
   )
     return
   const started = reportFrames ? performance.now() : 0
-  renderer.draw(layer, item, timeUs)
-  if (reportFrames)
+  renderer.draw(composed)
+  if (reportFrames) {
+    const shown = composed.main[scene.mainCount - 1]?.picture
     send({
       type: 'frame',
       frame: {
         requestId,
         timeUs,
         clipIndex: plan.index,
-        sourceTimeUs: layer?.kind === 'video' ? layer.frame!.timestamp : null,
+        sourceTimeUs:
+          scene.mainCount > 0 && shown?.kind === 'video'
+            ? shown.frame!.timestamp
+            : null,
         renderMs: performance.now() - started,
         submittedAtMs: performance.timeOrigin + performance.now(),
       },
     })
-  drawn = content
-  drawnCut = plan.index
+  }
+  remember(timeUs)
   drawnFilters = filterRevision
   dirty = false
   if (awaiting) release()
+}
+
+const acquire = (
+  source: KeyedMedia,
+  kind: EngineSegment['kind'],
+  sourceUs: number,
+  target: VideoLayer,
+  precise: boolean
+): Layer | null | undefined => {
+  if (kind === 'image') return images.get(source)
+  const stream = pool.acquire(source, sourceUs)
+  if (!stream) return null
+  const decoded = stream.frameAt(sourceUs, precise)
+  if (!decoded) return undefined
+  target.frame = decoded
+  target.aspect = stream.aspect
+  target.rotation = stream.rotation
+  return target
+}
+
+const prefetch = (timeUs: number) => {
+  const next = cuts[plan.next]
+  if (next?.kind === 'video') pool.acquire(media[plan.next]!, next.inUs, true)
+  if (next?.kind === 'image') images.get(media[plan.next]!)
+  for (let index = 0; index < plannedOverlays.length; index++) {
+    const waitUs = plannedOverlays[index]!.startUs - timeUs
+    if (waitUs <= 0 || waitUs > CUT_LOOKAHEAD_US) continue
+    if (overlays[index]!.kind === 'image') images.get(overlayMedia[index]!)
+    else pool.acquire(overlayMedia[index]!, plannedOverlays[index]!.inUs, true)
+  }
+}
+
+const content = (picture: Layer | undefined) =>
+  picture?.kind === 'video' ? picture.frame : picture
+
+const unchanged = (timeUs: number) => {
+  if (timeUs !== drawnTimeUs || plan.index !== drawnCut) return false
+  if (
+    drawnMainCount !== composed.mainCount ||
+    drawnOverlayCount !== composed.overlayCount
+  )
+    return false
+  for (let slot = 0; slot < composed.mainCount; slot++)
+    if (drawn[slot] !== content(composed.main[slot]!.picture)) return false
+  for (let slot = 0; slot < composed.overlayCount; slot++)
+    if (
+      shownOverlays[scene.overlays[slot]!] === 0 ||
+      drawn[composed.mainCount + slot] !==
+        content(composed.overlays[slot]!.picture)
+    )
+      return false
+  return true
+}
+
+const remember = (timeUs: number) => {
+  drawnTimeUs = timeUs
+  drawnCut = plan.index
+  const previousCount = drawnMainCount + drawnOverlayCount
+  drawnMainCount = composed.mainCount
+  drawnOverlayCount = composed.overlayCount
+  drawn.fill(undefined, drawnMainCount + drawnOverlayCount, previousCount)
+  for (let slot = 0; slot < composed.mainCount; slot++)
+    drawn[slot] = content(composed.main[slot]!.picture)
+  for (let slot = 0; slot < composed.overlayCount; slot++)
+    drawn[composed.mainCount + slot] = content(composed.overlays[slot]!.picture)
+  shownOverlays.fill(0)
+  for (let slot = 0; slot < scene.overlayCount; slot++)
+    shownOverlays[scene.overlays[slot]!] = 1
 }
 
 const start = async () => {
@@ -249,8 +366,13 @@ const start = async () => {
       images.attach(undefined)
       created.dispose()
       pool.clear()
-      drawn = null
-      videoLayer.frame = undefined
+      drawn.fill(undefined)
+      mainVideo.forEach((layer) => {
+        layer.frame = undefined
+      })
+      overlayVideo.forEach((layer) => {
+        layer.frame = undefined
+      })
       awaiting = true
       if (++recoveries > MAX_RECOVERIES) {
         rendererFailed = true
@@ -277,12 +399,32 @@ const command = (message: Exclude<Command, { type: 'init' }>) => {
       timeline = message.timeline
       sources = message.sources
       cuts = planCuts(timeline.segments)
-      media = cuts.map(
-        (cut) => message.sources[cut.uri] ?? { key: cut.uri, media: cut.uri }
-      )
+      const keyed = (uri: string) =>
+        message.sources[uri] ?? { key: uri, media: uri }
+      media = cuts.map((cut) => keyed(cut.uri))
+      segments = timeline.segments
+      transitions = segments.map((segment) => segment.transition)
+      overlays = timeline.overlays
+      plannedOverlays = planOverlays(overlays)
+      overlayMedia = overlays.map((overlay) => keyed(overlay.uri))
+      shownOverlays = new Uint8Array(overlays.length)
+      composed.overlayCount = 0
+      composed.overlays.length = overlays.length
+      overlayVideo.length = overlays.length
+      drawn.length = 2 + overlays.length
+      drawn.fill(undefined)
+      scene.overlays.length = overlays.length
+      scene.overlaySourceUs.length = overlays.length
+      for (let slot = 0; slot < overlays.length; slot++) {
+        overlaySlot(composed, slot).picture = undefined
+        const video = (overlayVideo[slot] ??= videoLayer())
+        video.frame = undefined
+      }
       durationUs = timeline.durationUs
       if (renderer) configure(renderer)
-      const used = new Set(media.map((entry) => entry.key))
+      const used = new Set(
+        [...media, ...overlayMedia].map((entry) => entry.key)
+      )
       pool.retain(used)
       images.retain(used)
       requestId = message.requestId

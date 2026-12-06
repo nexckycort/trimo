@@ -1,3 +1,5 @@
+import type { createLayerLook } from '../look/layer.ts'
+import type { LayerLook } from '../look/parameters.ts'
 import type { Layer } from './layers.ts'
 import type { Pipelines } from './pipelines.ts'
 
@@ -20,7 +22,8 @@ type BlurSlot = {
 export const createTargets = (
   device: GPUDevice,
   pipelines: Pipelines,
-  format: GPUTextureFormat
+  format: GPUTextureFormat,
+  look: ReturnType<typeof createLayerLook>
 ) => {
   const layouts = pipelines.layouts
   const sampler = device.createSampler({
@@ -127,7 +130,8 @@ export const createTargets = (
     view: GPUTextureView,
     pipeline: GPURenderPipeline,
     source: GPUBindGroup,
-    group: GPUBindGroup
+    group: GPUBindGroup,
+    item?: LayerLook
   ) => {
     const descriptor = blurPasses[index]!
     descriptor.colorAttachments[0]!.view = view
@@ -135,6 +139,7 @@ export const createTargets = (
     pass.setPipeline(pipeline)
     pass.setBindGroup(0, source)
     pass.setBindGroup(1, group)
+    if (item) look.bind(pass, item)
     pass.draw(3)
     pass.end()
   }
@@ -169,7 +174,8 @@ export const createTargets = (
       slot: number,
       picture: Layer,
       source: GPUBindGroup,
-      amount: number
+      amount: number,
+      item: LayerLook
     ) {
       const blur = reserveBlur(slot, picture.aspect)
       const stepTexels = 0.75 + 2.25 * amount
@@ -190,7 +196,8 @@ export const createTargets = (
         first.view,
         pipelines.downsample[picture.kind],
         source,
-        downsampleGroups[slot]!
+        downsampleGroups[slot]!,
+        item
       )
       runPass(
         encoder,
@@ -267,6 +274,16 @@ export const createTargets = (
       copySize.width = target.width
       copySize.height = target.height
       rebuildOverlayGroups()
+    },
+    dispose() {
+      uniforms.destroy()
+      dummy.texture.destroy()
+      overlayBuffer?.destroy()
+      backdrop?.texture.destroy()
+      framed.forEach((entry) => entry.texture.destroy())
+      blurSlots.forEach((slot) => {
+        slot?.surfaces.forEach((entry) => entry.texture.destroy())
+      })
     },
     copyBackdrop(encoder: GPUCommandEncoder, target: GPUTexture) {
       copySource.texture = target

@@ -78,7 +78,7 @@ const timePasses = async (device: GPUDevice, timestamps: boolean) => {
     mask: { shape: 'star', feather: 0.2, invert: false },
   }
   const look = createLayerLook(device)
-  await look.configure({ segments: [item] }, (uri) => ({
+  await look.configure({ segments: [item], overlays: [] }, (uri) => ({
     key: uri,
     media: SWAP_CUBE,
   }))
@@ -167,7 +167,11 @@ const timePasses = async (device: GPUDevice, timestamps: boolean) => {
     })
     grade.select(lane ? 0 : 1)
     composition.colorAttachments = [
-      { view: grade.target(output, view), loadOp: 'clear', storeOp: 'store' },
+      {
+        view: grade.targetView(grade.target(output)),
+        loadOp: 'clear',
+        storeOp: 'store',
+      },
     ]
     const submit = (count: number, query: boolean) => {
       for (let frame = 0; frame < count; frame++) {
@@ -187,7 +191,7 @@ const timePasses = async (device: GPUDevice, timestamps: boolean) => {
           pass.draw(3)
         }
         pass.end()
-        grade.apply(commands, view)
+        grade.apply(commands, output)
         if (query && querySet && queryBuffer && results && !lane) {
           commands.resolveQuerySet(querySet, 0, 2, queryBuffer, 0)
           commands.copyBufferToBuffer(queryBuffer, 0, results, frame * 16, 16)

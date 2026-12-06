@@ -3,6 +3,9 @@ import {
   type EngineTimeline,
   writeTransformAt,
 } from '@trimo/core'
+import { createCompositeLook } from '../look/composite.ts'
+import { createLayerLook } from '../look/layer.ts'
+import type { KeyedMedia } from '../protocol.ts'
 import type { ComposeFrame, Layer, MainLayer } from './layers.ts'
 import { createPipelines } from './pipelines.ts'
 import { FRAMING_FLOATS, writeFraming, writeOverlay } from './placement.ts'
@@ -20,7 +23,10 @@ const BLEND_MODES: Record<BlendMode, number> = {
 
 const FILLED: GPURenderPassColorAttachment['loadOp'] = 'clear'
 
-type Look = Pick<EngineTimeline, 'background' | 'canvas'>
+type Look = Pick<
+  EngineTimeline,
+  'background' | 'canvas' | 'segments' | 'overlays' | 'filters'
+>
 
 export type Compositor = Awaited<ReturnType<typeof createCompositor>>
 
@@ -28,8 +34,12 @@ export const createCompositor = async (
   device: GPUDevice,
   format: GPUTextureFormat
 ) => {
-  const pipelines = await createPipelines(device, format)
-  const targets = createTargets(device, pipelines, format)
+  const look = createLayerLook(device)
+  const [pipelines, compositeLook] = await Promise.all([
+    createPipelines(device, format, look.layout),
+    createCompositeLook(device, format),
+  ])
+  const targets = createTargets(device, pipelines, format, look)
   const scratch = new Float32Array(FRAMING_FLOATS)
   const transform = { x: 0.5, y: 0.5, scale: 1, rotation: 0, opacity: 1 }
   const size = { width: 1, height: 1 }
@@ -99,7 +109,8 @@ export const createCompositor = async (
     writeUniforms(slot, FRAMING_FLOATS)
     const group = sourceGroup(picture)
     groups[slot] = group
-    if (blurred) targets.blurBackdrop(encoder, slot, picture, group, blurAmount)
+    if (blurred)
+      targets.blurBackdrop(encoder, slot, picture, group, blurAmount, segment)
     targets.useBlur(slot, blurred)
     return true
   }
@@ -107,11 +118,12 @@ export const createCompositor = async (
   const drawMain = (
     pass: GPURenderPassEncoder,
     slot: number,
-    kind: Layer['kind']
+    layer: MainLayer
   ) => {
-    pass.setPipeline(pipelines.framing[kind])
+    pass.setPipeline(pipelines.framing[layer.picture!.kind])
     pass.setBindGroup(0, groups[slot])
     pass.setBindGroup(1, targets.framingGroup(slot))
+    look.bind(pass, layer.segment)
     pass.draw(3)
   }
 
@@ -163,6 +175,7 @@ export const createCompositor = async (
       )
       pass.setBindGroup(0, sourceGroup(picture))
       pass.setBindGroup(1, targets.overlayGroup(index))
+      look.bind(pass, overlay)
       pass.draw(4)
     }
     return pass
@@ -170,28 +183,43 @@ export const createCompositor = async (
 
   return {
     imageLayout: pipelines.layouts.image,
-    configure(look: Look) {
+    configure(
+      this: void,
+      timeline: Look,
+      resolve: (uri: string) => KeyedMedia = (uri) => ({
+        key: uri,
+        media: uri,
+      }),
+      wake?: () => void,
+      signal?: AbortSignal
+    ) {
       const rgb =
-        look.background.kind === 'color'
-          ? Number.parseInt(look.background.color.slice(1), 16)
+        timeline.background.kind === 'color'
+          ? Number.parseInt(timeline.background.color.slice(1), 16)
           : 0
       background.r = (rgb >> 16) / 255
       background.g = ((rgb >> 8) & 255) / 255
       background.b = (rgb & 255) / 255
       blurAmount =
-        look.background.kind === 'blur'
-          ? Math.min(1, Math.max(0, look.background.amount))
+        timeline.background.kind === 'blur'
+          ? Math.min(1, Math.max(0, timeline.background.amount))
           : -1
-      projectAspect = look.canvas.width / look.canvas.height
+      projectAspect = timeline.canvas.width / timeline.canvas.height
+      compositeLook.configure(timeline.filters)
+      return look.configure(timeline, resolve, wake, signal)
     },
-    draw(target: GPUTexture, frame: ComposeFrame) {
+    prepareLook: look.prepare,
+    selectFilters: compositeLook.select,
+    draw(output: GPUTexture, frame: ComposeFrame) {
+      compositeLook.select(frame.timeUs)
+      const target = compositeLook.target(output)
       size.width = Math.min(target.width, target.height * projectAspect)
       size.height = Math.min(target.height, target.width / projectAspect)
       view.width = size.width
       view.height = size.height
       view.x = (target.width - size.width) / 2
       view.y = (target.height - size.height) / 2
-      canvasAttachment.view = target.createView()
+      canvasAttachment.view = compositeLook.targetView(target)
       const encoder = device.createCommandEncoder()
       const transitioning = frame.mainCount === 2 && frame.transition !== null
       if (transitioning) targets.reserveFramed(size.width, size.height)
@@ -202,7 +230,7 @@ export const createCompositor = async (
         drawable = prepareMain(encoder, slot, layer, frame.timeUs)
         if (!transitioning) continue
         const pass = encoder.beginRenderPass(targets.framedPass(slot, fallback))
-        if (drawable) drawMain(pass, slot, layer.picture!.kind)
+        if (drawable) drawMain(pass, slot, layer)
         pass.end()
       }
       if (transitioning) {
@@ -222,18 +250,20 @@ export const createCompositor = async (
         pass.draw(3)
       }
       if (!transitioning && drawable && frame.mainCount > 0)
-        drawMain(
-          pass,
-          frame.mainCount - 1,
-          frame.main[frame.mainCount - 1]!.picture!.kind
-        )
+        drawMain(pass, frame.mainCount - 1, frame.main[frame.mainCount - 1]!)
       pass = drawOverlays(encoder, pass, frame, target)
       pass.end()
+      compositeLook.apply(encoder, output)
       commands[0] = encoder.finish()
       device.queue.submit(commands)
       commands.length = 0
       groups.fill(undefined)
       canvasAttachment.view = targets.dummyView
+    },
+    dispose() {
+      targets.dispose()
+      look.dispose()
+      compositeLook.dispose()
     },
   }
 }

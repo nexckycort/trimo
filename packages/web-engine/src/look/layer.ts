@@ -61,7 +61,7 @@ export const createLayerLook = (device: GPUDevice) => {
     layout,
     prepare,
     configure(
-      timeline: Pick<EngineTimeline, 'segments'>,
+      timeline: Pick<EngineTimeline, 'segments' | 'overlays'>,
       resolve: (uri: string) => KeyedMedia,
       wake?: () => void,
       signal?: AbortSignal
@@ -79,6 +79,7 @@ export const createLayerLook = (device: GPUDevice) => {
         signal
       )
       timeline.segments.forEach(prepare)
+      timeline.overlays.forEach(prepare)
       return ready
     },
     bind: (pass: GPURenderPassEncoder, item: LayerLook | undefined) =>

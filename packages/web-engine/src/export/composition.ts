@@ -1,14 +1,15 @@
-import type { EngineTimeline } from '@trimo/core'
+import type { EngineOverlay, EngineSegment, EngineTimeline } from '@trimo/core'
+import { createComposeFrame, overlaySlot } from '../compose/layers.ts'
 import {
-  ALL_FORMATS,
-  BlobSource,
-  Input,
-  UrlSource,
-  VideoSampleSink,
-} from 'mediabunny'
-import { createRenderer, type Layer, type VideoLayer } from '../renderer.ts'
-import { cutIndexAt, planCuts, sourceTimeAt } from '../scheduling.ts'
+  createScenePlan,
+  overlaySourceUs,
+  planOverlays,
+  planScene,
+} from '../compose/scene.ts'
+import { createRenderer } from '../renderer.ts'
+import { planCuts, sourceTimeAt } from '../scheduling.ts'
 import type { ExportSources } from './protocol.ts'
+import { openReader, type Reader } from './readers.ts'
 import { frameCount, frameTimeUs, frameTiming } from './timing.ts'
 
 export async function compose(
@@ -20,6 +21,8 @@ export async function compose(
 ) {
   const fps = config.framerate!
   const cuts = planCuts(timeline.segments)
+  const transitions = timeline.segments.map((segment) => segment.transition)
+  const overlays = planOverlays(timeline.overlays)
   const canvas = new OffscreenCanvas(config.width, config.height)
   const renderer = await createRenderer(canvas)
   const lost = new AbortController()
@@ -27,29 +30,64 @@ export async function compose(
   void renderer.lost.then((info) => {
     if (info.reason !== 'destroyed') lost.abort(new Error(info.message))
   })
-  const paint = async (
+  const scene = createScenePlan()
+  const frame = createComposeFrame()
+  const readers = new Map<EngineSegment | EngineOverlay, Reader>()
+  const pending: Promise<void>[] = []
+  const count = frameCount(timeline.durationUs, fps)
+  const frameOf = (timeUs: number) =>
+    Math.min(count, frameCount(Math.min(timeUs, timeline.durationUs), fps))
+
+  const reader = async (
+    item: EngineSegment | EngineOverlay,
+    endUs: number,
     index: number,
-    item?: EngineTimeline['segments'][number],
-    layer?: Layer
+    sourceUs: (frameIndex: number) => number
   ) => {
-    try {
-      interrupted.throwIfAborted()
-      renderer.draw(layer, item, frameTimeUs(index, fps))
-    } finally {
-      if (layer?.kind === 'video') {
-        layer.frame?.close()
-        layer.frame = undefined
-      }
-    }
-    const output = new VideoFrame(
-      canvas,
-      frameTiming(index, fps, timeline.durationUs)
+    const opened = await openReader(
+      item.kind,
+      sources[item.uri] ?? item.uri,
+      { first: index, last: frameOf(endUs), sourceUs },
+      renderer,
+      interrupted
     )
-    try {
-      await encode(output, index % Math.max(1, Math.round(fps)) === 0)
-    } finally {
-      output.close()
-    }
+    readers.set(item, opened)
+    return opened
+  }
+
+  const readMain = async (cutIndex: number, slot: number, index: number) => {
+    const segment = timeline.segments[cutIndex]!
+    const cut = cuts[cutIndex]!
+    const open =
+      readers.get(segment) ??
+      (await reader(segment, cut.endUs, index, (at) =>
+        sourceTimeAt(cut, frameTimeUs(at, fps))
+      ))
+    const layer = frame.main[slot]!
+    layer.segment = segment
+    layer.picture = await open.read(index)
+  }
+  const readOverlay = async (
+    overlayIndex: number,
+    slot: number,
+    index: number
+  ) => {
+    const overlay = timeline.overlays[overlayIndex]!
+    const planned = overlays[overlayIndex]!
+    const open =
+      readers.get(overlay) ??
+      (await reader(overlay, planned.endUs, index, (at) =>
+        overlaySourceUs(planned, frameTimeUs(at, fps))
+      ))
+    const layer = overlaySlot(frame, slot)
+    layer.overlay = overlay
+    layer.picture = await open.read(index)
+  }
+  let nextFrame = 0
+  const closeFinished = (open: Reader, item: EngineSegment | EngineOverlay) => {
+    if (open.lastFrame > nextFrame) return
+    open.close()
+    readers.delete(item)
   }
 
   try {
@@ -60,94 +98,50 @@ export async function compose(
       interrupted
     )
     interrupted.throwIfAborted()
-    const count = frameCount(timeline.durationUs, fps)
-    let index = 0
-    while (index < count) {
-      const cutIndex = cutIndexAt(cuts, frameTimeUs(index, fps))
-      const cut = cuts[cutIndex]
-      if (!cut) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- Play composition frames in order.
-        await paint(index++)
-        continue
-      }
-      const end = Math.min(
-        cut.endUs,
-        cuts[cutIndex + 1]?.startUs ?? timeline.durationUs
-      )
-      const last = Math.min(count, frameCount(end, fps))
-      const source = sources[cut.uri] ?? cut.uri
-      const item = timeline.segments[cutIndex]
-      if (cut.kind === 'image') {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- Decode the image for the current cut only.
-        const image = await openImage(source, interrupted).then((bitmap) => {
-          try {
-            interrupted.throwIfAborted()
-            return renderer.upload(bitmap)
-          } finally {
-            bitmap.close()
-          }
-        })
-        try {
-          while (index < last) {
-            // oxlint-disable-next-line eslint/no-await-in-loop -- Snapshot the canvas before advancing the frame.
-            await paint(index++, item, image)
-          }
-        } finally {
-          image.texture.destroy()
-        }
-        continue
-      }
-      const input = new Input({
-        formats: ALL_FORMATS,
-        source:
-          typeof source === 'string'
-            ? new UrlSource(source, {
-                maxCacheSize: 4 * 1024 * 1024,
-                getRetryDelay: () => null,
-              })
-            : new BlobSource(source),
-      })
-      const dispose = () => input.dispose()
-      interrupted.addEventListener('abort', dispose, { once: true })
-      try {
-        interrupted.throwIfAborted()
-        // oxlint-disable-next-line eslint/no-await-in-loop -- Keep one video input open at a time.
-        const track = await input.getPrimaryVideoTrack()
-        if (!track) throw new Error(`Original has no video track: ${cut.uri}`)
-        const sink = new VideoSampleSink(track)
-        const times = function* (first: number) {
-          for (let at = first; at < last; at++)
-            yield sourceTimeAt(cut, frameTimeUs(at, fps)) / 1_000_000
-        }
-        const video: VideoLayer = {
-          kind: 'video',
-          aspect: track.displayWidth / track.displayHeight,
-          rotation: track.rotation,
-          frame: undefined,
-        }
-        // oxlint-disable-next-line eslint/no-await-in-loop -- Keep the encoder from queuing an entire cut.
-        for await (const sample of sink.samplesAtTimestamps(times(index))) {
-          try {
-            video.frame = sample?.toVideoFrame()
-          } finally {
-            sample?.close()
-          }
-          await paint(index++, item, video)
-        }
-      } finally {
-        interrupted.removeEventListener('abort', dispose)
-        dispose()
-      }
+    for (let index = 0; index < count; index++) {
+      interrupted.throwIfAborted()
+      const timeUs = frameTimeUs(index, fps)
+      planScene(scene, cuts, transitions, overlays, timeUs)
+      frame.timeUs = timeUs
+      frame.mainCount = scene.mainCount
+      frame.transition = scene.transition
+      frame.progress = scene.progress
+      frame.overlayCount = scene.overlayCount
+      for (let slot = 0; slot < scene.mainCount; slot++)
+        pending.push(readMain(scene.main[slot]!, slot, index))
+      for (let slot = 0; slot < scene.overlayCount; slot++)
+        pending.push(readOverlay(scene.overlays[slot]!, slot, index))
+      // oxlint-disable-next-line eslint/no-await-in-loop -- Compose frames in order.
+      await Promise.all(pending)
+      pending.length = 0
+      interrupted.throwIfAborted()
+      renderer.draw(frame)
+      nextFrame = index + 1
+      readers.forEach(closeFinished)
+      // oxlint-disable-next-line eslint/no-await-in-loop -- Encode composition frames in order.
+      await emit(canvas, index, fps, timeline.durationUs, encode)
     }
+  } catch (error) {
+    lost.abort(error)
+    await Promise.allSettled(pending)
+    throw error
   } finally {
+    readers.forEach((open) => open.close())
     renderer.dispose()
   }
 }
 
-async function openImage(source: Blob | string, signal: AbortSignal) {
-  if (typeof source !== 'string') return createImageBitmap(source)
-  const response = await fetch(source, { signal })
-  if (!response.ok)
-    throw new Error(`Could not open image (HTTP ${response.status})`)
-  return createImageBitmap(await response.blob())
+const emit = async (
+  canvas: OffscreenCanvas,
+  index: number,
+  fps: number,
+  durationUs: number,
+  encode: (frame: VideoFrame, keyFrame: boolean) => Promise<void>
+) => {
+  const output = new VideoFrame(canvas, frameTiming(index, fps, durationUs))
+  try {
+    await encode(output, index % Math.max(1, Math.round(fps)) === 0)
+  } finally {
+    output.close()
+  }
 }
