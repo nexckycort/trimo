@@ -22,8 +22,16 @@ class TimelineFramesMetric(private val refreshRate: Float) : TraceMetric() {
     val periods = vsyncs.zipWithNext().filter { (from) -> windows.any { from in it } }.map { (from, to) -> to - from }.sorted()
     val period = if (periods.size >= MIN_VSYNCS) periods[periods.size / 2].toDouble() else 1e9 / refreshRate
     val latches = traceSession
-      .query("SELECT ts, name FROM slice WHERE name GLOB 'latchBuffer SurfaceView[[]$app/*' ORDER BY ts")
-      .map { Latch(it.long("ts"), it.string("name").substringBeforeLast(" - ")) }
+      .query(
+        """
+        SELECT c.ts AS ts, t.name AS name
+        FROM (SELECT track_id, ts, value, LAG(value) OVER (PARTITION BY track_id ORDER BY ts) AS queued FROM counter) c
+        JOIN counter_track t ON c.track_id = t.id
+        WHERE t.name GLOB 'BufferTX - *SurfaceView[[]$app/*' AND c.value < c.queued
+        ORDER BY c.ts
+        """.trimIndent(),
+      )
+      .map { Latch(it.long("ts"), it.string("name")) }
       .filter { latch -> windows.any { latch.ts in it.from..it.until + (2 * period).toLong() } }
       .toList()
     val timeline = latches.groupingBy { it.layer }.eachCount().maxByOrNull { it.value }?.key

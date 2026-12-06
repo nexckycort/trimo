@@ -49,7 +49,7 @@ Nothing is pushed to the phone for the suite: the projects travel inside the ben
 | `t12_export`                 | 1          | Exporting Bench simple at the default settings, up to 10 min                                                                             | `exportMaxMs`, `exportSaved` (1 when "Saved to gallery" showed)                                            |
 | `t13_coldStartCompiled`      | 8          | Cold start with the baseline profile compiled, as a store install gets it. Skipped unless the run passes `-e trimo.baselineProfile true` | Same as `t03`                                                                                              |
 
-The timeline is a Skia `SurfaceView`, which the platform's frame metrics don't see. `TimelineFramesMetric` counts its frames where they reach the screen: the `latchBuffer` events SurfaceFlinger writes for the timeline's layer inside each `bench:drag` window. The frame period comes from the `VSYNC-app` counter, not from the refresh rate the display reports (the Xiaomi 11T Pro reports 60 Hz and runs at 57.1).
+The timeline is a Skia `SurfaceView`, which the platform's frame metrics don't see. `TimelineFramesMetric` counts its frames where they reach the screen: the drops of the `BufferTX` counter SurfaceFlinger writes for the timeline's layer inside each `bench:drag` window. The frame period comes from the `VSYNC-app` counter, not from the refresh rate the display reports (the Xiaomi 11T Pro reports 60 Hz and runs at 57.1).
 
 A gap of more than 1.5 periods between two latched frames is missing frames, and the metric says why:
 
