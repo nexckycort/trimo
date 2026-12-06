@@ -55,7 +55,10 @@ const browser = await chromium
       '--ozone-platform=x11',
       '--kiosk',
       '--enable-unsafe-webgpu',
-      '--enable-features=Vulkan,AcceleratedVideoDecodeLinuxGL,AcceleratedVideoEncoder',
+      `--enable-features=${process.env.TRIMO_DEMO_CHROME_FEATURES ?? 'Vulkan'}`,
+      ...(process.env.TRIMO_DEMO_ACCELERATED_2D === '1'
+        ? []
+        : ['--disable-accelerated-2d-canvas']),
       `--use-angle=${process.env.TRIMO_DEMO_ANGLE ?? 'vulkan'}`,
     ],
   })
@@ -127,12 +130,16 @@ try {
         worker.terminate()
         reject(new Error('The WebGPU worker probe timed out'))
       }, 5000)
-      worker.onmessage = ({ data }) => {
-        window.clearTimeout(timeout)
-        worker.terminate()
-        resolve(data)
-      }
-      worker.postMessage(null)
+      worker.addEventListener(
+        'message',
+        ({ data }) => {
+          window.clearTimeout(timeout)
+          worker.terminate()
+          resolve(data)
+        },
+        { once: true }
+      )
+      worker.postMessage(null, [])
     })
   })
   if (
@@ -149,7 +156,11 @@ try {
     ...adapter,
     devices: info.gpu.devices,
     features: info.gpu.featureStatus,
+    codecDecoders: info.gpu.videoDecoding,
+    codecEncoders: info.gpu.videoEncoding,
+    featureFlags: process.env.TRIMO_DEMO_CHROME_FEATURES ?? 'Vulkan',
     chrome: browser.version(),
+    accelerated2dRequested: process.env.TRIMO_DEMO_ACCELERATED_2D === '1',
   }
   console.log('Hardware WebGPU', adapter)
   await tab.send('Network.enable')
@@ -238,8 +249,8 @@ try {
     () => typeof window.trimoDemo?.readyMs === 'number'
   )
   const appGpu = await page.evaluate(async () => {
-    const adapter = await navigator.gpu?.requestAdapter()
-    return adapter && !adapter.info.isFallbackAdapter
+    const current = await navigator.gpu?.requestAdapter()
+    return current && !current.info.isFallbackAdapter
   })
   if (!appGpu) throw new Error('The app document lost its hardware adapter')
   metrics = trackMetrics(page, tab, session)

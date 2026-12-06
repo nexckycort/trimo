@@ -1,7 +1,7 @@
 import { clipDurationUs, projectDurationUs } from '@trimo/core'
 import type { Page } from 'playwright'
 import type { e2eHandle } from '../src/e2e-handle'
-import { output } from './config'
+import { exportFile, exportResolution } from './config'
 import { sources } from './stock'
 
 declare global {
@@ -164,7 +164,9 @@ export const editTake = async (page: Page, mark: Mark) => {
   await mark('exportSettings')
   await button('Exportar').click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Resolución').selectOption({ label: '4K' })
+  await dialog
+    .getByLabel('Resolución')
+    .selectOption({ label: exportResolution })
   await dialog.getByLabel('Fotogramas').selectOption({ label: '30 fps' })
   await hold(950)
   const timelineSeconds = projectDurationUs(await project(page)) / 1e6
@@ -177,7 +179,7 @@ export const editTake = async (page: Page, mark: Mark) => {
   const status = page.getByRole('region', exact('Exportar'))
   const completed = status.getByText('Exportación completa', { exact: true })
   const rejected = page.getByText('No se pudo exportar', { exact: true })
-  await completed.or(rejected).waitFor({ timeout: 240_000 })
+  await completed.or(rejected).waitFor({ timeout: 900_000 })
   if (await rejected.isVisible())
     throw new Error('Trimo reported: No se pudo exportar')
   await page.waitForFunction(() => window.trimoDemo.exportDoneMs !== null)
@@ -185,7 +187,7 @@ export const editTake = async (page: Page, mark: Mark) => {
   await hold(3400)
   const download = page.waitForEvent('download')
   await status.getByRole('button', exact('Descargar')).click()
-  await (await download).saveAs(`${output}/trimo-export-4k.mp4`)
+  await (await download).saveAs(exportFile)
   const timing = await page.evaluate(() => ({
     interactiveMs: window.trimoDemo.readyMs!,
     exportStartMs: window.trimoDemo.exportStartMs!,
@@ -196,6 +198,7 @@ export const editTake = async (page: Page, mark: Mark) => {
     ...timing,
     playheadMs,
     timelineSeconds,
+    resolution: exportResolution,
     elapsedSeconds,
     realtime: timelineSeconds / elapsedSeconds,
   }

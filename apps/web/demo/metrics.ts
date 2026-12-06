@@ -109,9 +109,9 @@ export const trackMetrics = (
 ) => {
   const data: (Raw & ReturnType<typeof derive>)[] = []
   const errors: string[] = []
-  let running = true
+  const state = { running: true }
   const task = (async () => {
-    while (running) {
+    while (state.running) {
       const raw = await readMetrics(page, tab, browser).catch(
         (error: unknown) => {
           errors.push(String(error))
@@ -133,7 +133,7 @@ export const trackMetrics = (
     cores,
     errors,
     async stop() {
-      running = false
+      state.running = false
       await task
     },
   }

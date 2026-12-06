@@ -8,6 +8,10 @@ export type Readout = {
 }
 
 declare global {
+  interface Performance {
+    measureUserAgentSpecificMemory?: () => Promise<{ bytes: number }>
+  }
+
   interface Window {
     trimoDemo: {
       read: () => { frames: number; largestFrameMs: number; epochMs: number }
@@ -44,20 +48,20 @@ export const installHud = (config: { throttle: number; palette: Palette }) => {
   const stopwatch = shadow.querySelector('#export')!
   const cursor = document.createElement('div')
   cursor.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;inset:0 auto auto 0;width:16px;height:16px;border:2px solid ${config.palette.primaryForeground};background:${config.palette.primarySubtle};box-shadow:0 0 0 2px ${config.palette.primary};border-radius:50%;display:none`
-  const seconds = (value: number) => value.toFixed(2).replace('.', ',')
-  const epoch = () => performance.timeOrigin + performance.now()
+  const separator = ','
+  const format = (value: number, places: number) =>
+    value.toFixed(places).replace('.', separator)
+  const epoch = () => origin + performance.now()
+  const origin = performance.timeOrigin
   let frames = 0
   let previousFrame = 0
   let largestFrameMs = 0
   let readAt = epoch()
   let exportSeconds = 0
   let memoryBytes: number | null = null
-  const measure = Reflect.get(performance, 'measureUserAgentSpecificMemory') as
-    | (() => Promise<{ bytes: number }>)
-    | undefined
   const measureMemory = () => {
-    if (!measure) return
-    void measure.call(performance).then(
+    if (!performance.measureUserAgentSpecificMemory) return
+    void performance.measureUserAgentSpecificMemory().then(
       (result) => {
         memoryBytes = result.bytes
         window.setTimeout(measureMemory, 10_000)
@@ -65,6 +69,8 @@ export const installHud = (config: { throttle: number; palette: Palette }) => {
       () => undefined
     )
   }
+  const value = (number: number | null, suffix: string) =>
+    number === null ? '—' : `${format(number, 1)}${suffix}`
   const frame = (now: number) => {
     frames += 1
     if (previousFrame)
@@ -86,8 +92,8 @@ export const installHud = (config: { throttle: number; palette: Palette }) => {
       )
       if (completed) demo.exportDoneMs = epoch()
       stopwatch.textContent = completed
-        ? `${seconds(elapsed / 1000)} s · ${seconds((exportSeconds * 1000) / elapsed)}× tiempo real`
-        : `Exportando · ${seconds(elapsed / 1000)} s`
+        ? `${format(elapsed / 1000, 2)} s · ${format((exportSeconds * 1000) / elapsed, 2)}× tiempo real`
+        : `Exportando · ${format(elapsed / 1000, 2)} s`
     }
     requestAnimationFrame(frame)
   }
@@ -106,8 +112,6 @@ export const installHud = (config: { throttle: number; palette: Palette }) => {
       return snapshot
     },
     show(readout) {
-      const value = (number: number | null, suffix: string) =>
-        number === null ? '—' : `${number.toFixed(1)}${suffix}`
       resources.textContent = [
         `${readout.memoryLabel} ${value(readout.memoryBytes === null ? null : readout.memoryBytes / 1048576, ' MiB')}`,
         `CPU Chrome ${value(readout.cpuPercent, '%')}`,

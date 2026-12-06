@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import { basename } from 'node:path'
+import { Schema } from 'effect'
 import { output, work } from './config'
 import { sources } from './stock'
 
@@ -11,14 +12,24 @@ type Shot = {
   title: string
   detail?: string
 }
-type Take = {
-  captureStartEpochMs?: number
-  take?: { interactiveMs: number; elapsedSeconds: number; realtime: number }
-  events: { label: string; epochMs: number }[]
-  failure?: string
-}
+const take = Schema.decodeUnknownSync(
+  Schema.Struct({
+    captureStartEpochMs: Schema.optional(Schema.Number),
+    take: Schema.optional(
+      Schema.Struct({
+        interactiveMs: Schema.Number,
+        elapsedSeconds: Schema.Number,
+        realtime: Schema.Number,
+        resolution: Schema.optional(Schema.Literals(['4K', '1080p'])),
+      })
+    ),
+    events: Schema.Array(
+      Schema.Struct({ label: Schema.String, epochMs: Schema.Number })
+    ),
+    failure: Schema.optional(Schema.String),
+  })
+)(await Bun.file(`${output}/metrics.json`).json())
 const source = `${work}/capture.mkv`
-const take = (await Bun.file(`${output}/metrics.json`).json()) as Take
 if (!take.take || !take.captureStartEpochMs || take.failure) {
   throw new Error('A complete recording and metrics.json are required')
 }
@@ -69,6 +80,7 @@ const stock = (
 })
 const value = (number: number) => number.toFixed(2).replace('.', ',')
 const realtime = `${value(take.take.realtime)}× tiempo real`
+const resolution = take.take.resolution ?? '4K'
 const shots = {
   open: ui(
     'open',
@@ -134,7 +146,7 @@ const shots = {
     'exportSettings',
     'export',
     3.0,
-    'Exporta en 4K',
+    `Exporta en ${resolution}`,
     'H.264 · 30 fps'
   ),
   export: ui(
@@ -150,7 +162,7 @@ const shots = {
     seconds: 3.0,
     kind: 'ui',
     title: realtime,
-    detail: `Exportación UHD en ${value(take.take.elapsedSeconds)} s`,
+    detail: `Exportación ${resolution} en ${value(take.take.elapsedSeconds)} s`,
   } satisfies Shot,
 }
 const stack = 'TypeScript para la edición web'
@@ -236,11 +248,16 @@ const edits = [
   },
 ]
 
+const stamp = (t: number) => {
+  const centiseconds = Math.round(t * 100)
+  return `0:${String(Math.floor(centiseconds / 6000)).padStart(2, '0')}:${String(Math.floor(centiseconds / 100) % 60).padStart(2, '0')}.${String(centiseconds % 100).padStart(2, '0')}`
+}
+
 const ass = (w: number, h: number, shot: Shot) => {
   const vertical = h > w
-  const ui = shot.kind === 'ui'
+  const editorShot = shot.kind === 'ui'
   const final = shot.kind === 'end'
-  const size = ui ? (vertical ? 68 : 60) : vertical ? 95 : 114
+  const size = editorShot ? (vertical ? 68 : 60) : vertical ? 95 : 114
   const closingSize = vertical ? 70 : 80
   const lines =
     shot.title === closing
@@ -252,17 +269,13 @@ const ass = (w: number, h: number, shot: Shot) => {
         : vertical && shot.kind === 'stock' && shot.title === stack
           ? 'TypeScript para\\Nla edición web'
           : shot.title
-  const y = ui
+  const y = editorShot
     ? h === 1920
       ? 270
       : vertical
         ? 229
         : 918
     : h * (final ? 0.48 : 0.59)
-  const stamp = (t: number) => {
-    const centiseconds = Math.round(t * 100)
-    return `0:${String(Math.floor(centiseconds / 6000)).padStart(2, '0')}:${String(Math.floor(centiseconds / 100) % 60).padStart(2, '0')}.${String(centiseconds % 100).padStart(2, '0')}`
-  }
   const dialogue = (
     text: string,
     x: number,
@@ -288,7 +301,7 @@ const ass = (w: number, h: number, shot: Shot) => {
     dialogue(
       'T R I M O',
       w / 2,
-      ui && !vertical ? 24 : h * 0.095,
+      editorShot && !vertical ? 24 : h * 0.095,
       vertical ? 32 : 28,
       'B7FBC5'
     ),
@@ -307,11 +320,11 @@ const ass = (w: number, h: number, shot: Shot) => {
             y +
               (final && vertical
                 ? 228
-                : vertical && !ui && shot.title === stack
+                : vertical && lines.includes('\\N')
                   ? 205
-                  : size + (ui ? 5 : 20)),
+                  : size + (editorShot ? 5 : 20)),
             vertical ? 32 : 36,
-            ui ? 'DDD4C0' : 'B7FBC5',
+            editorShot ? 'DDD4C0' : 'B7FBC5',
             false
           ),
         ]
@@ -323,16 +336,18 @@ const ass = (w: number, h: number, shot: Shot) => {
 const background = '0x0B1320'
 const filters = (w: number, h: number, shot: Shot) => {
   if (shot.kind === 'ui' && h === 1920) {
+    const focusExport = shot.title === realtime
+    const detail = focusExport
+      ? 'crop=340:160:1580:920,scale=720:338'
+      : 'crop=1700:155:0:716,scale=1000:92'
     return (
       [
-        '[0:v]split=4[a][b][c][d]',
-        '[a]scale=1000:562,pad=1080:1920:40:774:color=0x0B1320[back]',
-        '[b]crop=1520:44:200:0,scale=1040:30[hud]',
-        '[c]crop=1090:622:398:70,scale=1000:570[preview]',
-        '[d]crop=1664:139:0:719,scale=1000:84[timeline]',
-        '[back][hud]overlay=20:1096[withhud]',
-        '[withhud][preview]overlay=40:470[withpreview]',
-        '[withpreview][timeline]overlay=40:1253',
+        '[0:v]split=3[a][b][c]',
+        '[a]crop=1090:622:398:70,scale=1000:570,pad=1080:1920:40:615:color=0x0B1320[back]',
+        '[b]crop=1264:46:328:0,scale=1052:38[hud]',
+        `[c]${detail}[detail]`,
+        '[back][hud]overlay=(W-w)/2:475[withhud]',
+        '[withhud][detail]overlay=(W-w)/2:1279',
       ].join(';') + ','
     )
   }
