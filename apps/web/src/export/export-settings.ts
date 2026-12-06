@@ -6,6 +6,7 @@ import {
 import { Option, Schema } from 'effect'
 import { readPreference, writePreference } from '@/settings/preferences-storage'
 import { readFile } from '@/storage/opfs'
+import { isEncoderSupported } from './encoder-support'
 
 export const CODECS: readonly ExportCodec[] = ['h264', 'hevc']
 
@@ -52,25 +53,37 @@ export async function sourceFrameRate(timeline: EngineTimeline) {
       .map((item) => item.uri)
   )
   if (uris.size === 0) return 0
-  const { ALL_FORMATS, BlobSource, Input } = await import('mediabunny')
-  const rates = await Promise.all(
-    [...uris].map(async (uri) => {
-      const file = await readFile(uri)
-      if (!file) return 0
-      const input = new Input({
-        formats: ALL_FORMATS,
-        source: new BlobSource(file),
-      })
-      return input
-        .getPrimaryVideoTrack()
-        .then(
-          async (video) =>
-            (await video?.computePacketStats(50))?.averagePacketRate ?? 0
-        )
-        .finally(() => input.dispose())
-    })
-  )
-  return Math.max(...rates)
+  return Math.max(...(await Promise.all([...uris].map(frameRateOf))))
+}
+
+const frameRates = new Map<string, Promise<number>>()
+
+const frameRateOf = (uri: string) => {
+  const cached = frameRates.get(uri)
+  if (cached) return cached
+  const rate = measureFrameRate(uri)
+  frameRates.set(uri, rate)
+  rate.catch(() => frameRates.delete(uri))
+  return rate
+}
+
+const measureFrameRate = async (uri: string) => {
+  const [{ ALL_FORMATS, BlobSource, Input }, file] = await Promise.all([
+    import('mediabunny'),
+    readFile(uri),
+  ])
+  if (!file) return 0
+  const input = new Input({
+    formats: ALL_FORMATS,
+    source: new BlobSource(file),
+  })
+  return input
+    .getPrimaryVideoTrack()
+    .then(
+      async (video) =>
+        (await video?.computePacketStats(50))?.averagePacketRate ?? 0
+    )
+    .finally(() => input.dispose())
 }
 
 export async function supportsVideo(
@@ -95,13 +108,10 @@ export async function supportsVideo(
   const results = await Promise.all(
     (['prefer-hardware', 'no-preference'] as const).map(
       (hardwareAcceleration) =>
-        VideoEncoder.isConfigSupported({
-          ...config,
-          hardwareAcceleration,
-        }).then(
-          (result) => result.supported === true,
-          () => false
-        )
+        isEncoderSupported({
+          kind: 'video',
+          config: { ...config, hardwareAcceleration },
+        })
     )
   )
   return results.some(Boolean)
@@ -115,10 +125,7 @@ export async function supportedAudio() {
     bitrate: AUDIO_BITRATE,
   }
   const supports = (codec: string) =>
-    AudioEncoder.isConfigSupported({ ...config, codec }).then(
-      (result) => result.supported,
-      () => false
-    )
+    isEncoderSupported({ kind: 'audio', config: { ...config, codec } })
   if (await supports('mp4a.40.2')) return 'aac'
   return (await supports('opus')) ? 'opus' : null
 }
