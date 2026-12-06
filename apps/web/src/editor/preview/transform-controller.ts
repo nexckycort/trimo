@@ -12,9 +12,15 @@ import {
   startPreview,
 } from '../editor-store'
 import { croppingClipId } from '../framing/crop-store'
+import { onPlayhead } from '../playback'
 import type { Selection } from '../selection'
+import { toolStore } from '../tools/tool-store'
 import { playheadUs, transport } from '../transport'
-import { applyPlacement, placementTargetAt } from './placement'
+import {
+  applyPlacement,
+  type PlacementTarget,
+  placementTargetAt,
+} from './placement'
 import { previewHitAt, previewTargets } from './preview-hit'
 import {
   containedFrame,
@@ -77,6 +83,8 @@ export const mountTransformBox = (elements: Elements) => {
       timeUs: -1,
       width: -1,
       height: -1,
+      target: null as PlacementTarget | null,
+      inside: false,
     },
   }
 
@@ -92,7 +100,7 @@ export const mountTransformBox = (elements: Elements) => {
   }
 
   const draw = () => {
-    view.frameId = requestAnimationFrame(draw)
+    view.frameId = 0
     const state = editorStore.state
     const project = liveProject(state)
     const selection = currentSelection(state)
@@ -108,24 +116,28 @@ export const mountTransformBox = (elements: Elements) => {
       drawn.height === view.container.height
     )
       return
-    view.drawn = {
-      project,
-      selection,
-      cropping,
-      timeUs,
-      width: view.container.width,
-      height: view.container.height,
-    }
+    const resized =
+      drawn.project?.canvas !== project.canvas ||
+      drawn.width !== view.container.width ||
+      drawn.height !== view.container.height
+    drawn.project = project
+    drawn.selection = selection
+    drawn.cropping = cropping
+    drawn.timeUs = timeUs
+    drawn.width = view.container.width
+    drawn.height = view.container.height
     const frame = frameOf(project)
-    Object.assign(elements.frame.style, {
-      left: `${frame.x}px`,
-      top: `${frame.y}px`,
-      width: `${frame.width}px`,
-      height: `${frame.height}px`,
-    })
+    if (resized)
+      Object.assign(elements.frame.style, {
+        left: `${frame.x}px`,
+        top: `${frame.y}px`,
+        width: `${frame.width}px`,
+        height: `${frame.height}px`,
+      })
     const target = cropping
       ? null
       : placementTargetAt(project, selection, timeUs, frame)
+    drawn.target = target
     elements.box.hidden = target === null
     const box = target && placedBox(target.placement, target.base, frame)
     elements.safeArea.style.opacity =
@@ -137,12 +149,17 @@ export const mountTransformBox = (elements: Elements) => {
         : '0'
     if (!target || !box) return
     const inside = timeUs >= target.startUs && timeUs < target.endUs
+    drawn.inside = inside
     Object.assign(elements.box.style, {
       width: `${box.size.width}px`,
       height: `${box.size.height}px`,
       opacity: inside || view.drag ? '1' : OUTSIDE_OPACITY,
       transform: `translate(${box.center.x - box.size.width / 2}px, ${box.center.y - box.size.height / 2}px) rotate(${box.rotation}deg)`,
     })
+  }
+
+  const schedule = () => {
+    if (!view.frameId) view.frameId = requestAnimationFrame(draw)
   }
 
   const showGuides = (guides: Guides) => {
@@ -294,11 +311,10 @@ export const mountTransformBox = (elements: Elements) => {
   }
 
   const observer = new ResizeObserver(([entry]) => {
-    if (entry)
-      view.container = {
-        width: entry.contentRect.width,
-        height: entry.contentRect.height,
-      }
+    if (!entry) return
+    view.container.width = entry.contentRect.width
+    view.container.height = entry.contentRect.height
+    schedule()
   })
   observer.observe(elements.root)
   elements.root.addEventListener('pointerdown', onPointerDown)
@@ -307,9 +323,24 @@ export const mountTransformBox = (elements: Elements) => {
   elements.root.addEventListener('pointercancel', onPointerCancel)
   elements.root.addEventListener('lostpointercapture', onPointerCancel)
   elements.root.addEventListener('keydown', onKeyDown)
-  view.frameId = requestAnimationFrame(draw)
+  const subscription = editorStore.subscribe(schedule)
+  const tools = toolStore.subscribe(schedule)
+  const stopWatching = onPlayhead((timeUs) => {
+    const target = view.drawn.target
+    if (
+      target &&
+      (target.animated ||
+        (timeUs >= target.startUs && timeUs < target.endUs) !==
+          view.drawn.inside)
+    )
+      schedule()
+  })
+  schedule()
 
   return () => {
+    subscription.unsubscribe()
+    tools.unsubscribe()
+    stopWatching()
     cancelAnimationFrame(view.frameId)
     observer.disconnect()
     elements.root.removeEventListener('pointerdown', onPointerDown)
