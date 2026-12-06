@@ -50,6 +50,8 @@ type Item =
   | { kind: 'space' | 'word'; pieces: Piece[]; width: number }
 
 const WRAP_FRACTION = 0.9
+const TOKEN = /\n|[ \t\v\f\r]+|[^ \t\n\v\f\r]+/g
+const SPACE = /^[ \t\v\f\r]/
 
 export const layoutText = (
   text: EngineText,
@@ -114,7 +116,7 @@ const items = (
 ) =>
   textRuns(text.text, text.spans)
     .flatMap((run) =>
-      [...run.text.matchAll(/\n|[^\S\n]+|\S+/g)].map((match) => {
+      [...run.text.matchAll(TOKEN)].map((match) => {
         const family = familyOf(run.style.font ?? text.font)
         const size = fontSize * (run.style.sizeScale ?? 1)
         const metrics = measure(match[0] === '\n' ? '' : match[0], family, size)
@@ -130,7 +132,7 @@ const items = (
           descent: metrics.descent,
         }
         const kind =
-          match[0] === '\n' ? 'break' : /\S/.test(match[0]) ? 'word' : 'space'
+          match[0] === '\n' ? 'break' : SPACE.test(match[0]) ? 'space' : 'word'
         return { kind, piece }
       })
     )

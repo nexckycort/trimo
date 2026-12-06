@@ -61,6 +61,17 @@ describe('layoutText', () => {
     expect(lines[0]!.endsWith(' ')).toBe(true)
   })
 
+  test('never breaks or fits words at a no-break space, like Android', () => {
+    const words = Array.from({ length: 12 }, () => 'abcd efg').join(' ')
+    const result = layout(text({ text: words, size: 0.1 }))
+    expect(result.lines.map((line) => line.pieces.length)).toEqual([
+      4, 4, 4, 4, 4, 3,
+    ])
+    expect(
+      layout(text({ text: 'a'.repeat(30) + ' ' + 'a'.repeat(29) })).fontSize
+    ).toBeCloseTo(30, 5)
+  })
+
   test('keeps explicit line breaks and empty lines', () => {
     const result = layout(text({ text: 'one\n\ntwo' }))
     expect(result.lines).toHaveLength(3)
