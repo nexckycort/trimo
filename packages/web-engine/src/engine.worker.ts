@@ -199,7 +199,7 @@ const render = () => {
   if (next?.kind === 'video') pool.acquire(media[plan.next]!, next.inUs, active)
   if (next?.kind === 'image') images.get(media[plan.next]!)
   const item = timeline?.segments[plan.index]
-  if (!ready || !renderer?.lookReady(item)) return
+  if (!ready || !renderer) return
   const filterRevision = renderer.selectFilters(timeUs)
   const content = layer?.kind === 'video' ? layer.frame! : (layer ?? null)
   if (
@@ -247,6 +247,7 @@ const start = async () => {
       if (disposed || renderer !== created) return
       renderer = undefined
       images.attach(undefined)
+      created.dispose()
       pool.clear()
       drawn = null
       videoLayer.frame = undefined

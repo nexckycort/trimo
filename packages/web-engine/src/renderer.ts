@@ -211,7 +211,7 @@ export const createRenderer = async (canvas: OffscreenCanvas) => {
       compositeLook.configure(timeline.filters)
       return look.configure(timeline, resolve, wake, signal)
     },
-    lookReady: look.ready,
+    prepareLook: look.prepare,
     selectFilters: (timeUs: number) => compositeLook.select(timeUs),
     draw(layer: Layer | undefined, item?: LayerLook, timeUs = 0) {
       compositeLook.select(timeUs)
@@ -261,6 +261,7 @@ export const createRenderer = async (canvas: OffscreenCanvas) => {
     lost: device.lost,
     dispose() {
       look.dispose()
+      compositeLook.dispose()
       device.destroy()
     },
   }

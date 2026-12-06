@@ -6,7 +6,7 @@ import {
   UrlSource,
   VideoSampleSink,
 } from 'mediabunny'
-import { createRenderer } from '../renderer.ts'
+import { createRenderer, type Layer, type VideoLayer } from '../renderer.ts'
 import { cutIndexAt, planCuts, sourceTimeAt } from '../scheduling.ts'
 import type { ExportSources } from './protocol.ts'
 import { frameCount, frameTimeUs, frameTiming } from './timing.ts'
@@ -30,24 +30,16 @@ export async function compose(
   const paint = async (
     index: number,
     item?: EngineTimeline['segments'][number],
-    frame?: VideoFrame,
-    aspect?: number,
-    rotation?: number
+    layer?: Layer
   ) => {
     try {
       interrupted.throwIfAborted()
-      renderer.draw(
-        frame && {
-          kind: 'video',
-          frame,
-          aspect: aspect ?? 1,
-          rotation: rotation ?? 0,
-        },
-        item,
-        frameTimeUs(index, fps)
-      )
+      renderer.draw(layer, item, frameTimeUs(index, fps))
     } finally {
-      frame?.close()
+      if (layer?.kind === 'video') {
+        layer.frame?.close()
+        layer.frame = undefined
+      }
     }
     const output = new VideoFrame(
       canvas,
@@ -67,6 +59,7 @@ export async function compose(
       undefined,
       interrupted
     )
+    interrupted.throwIfAborted()
     const count = frameCount(timeline.durationUs, fps)
     let index = 0
     while (index < count) {
@@ -83,21 +76,24 @@ export async function compose(
       )
       const last = Math.min(count, frameCount(end, fps))
       const source = sources[cut.uri] ?? cut.uri
+      const item = timeline.segments[cutIndex]
       if (cut.kind === 'image') {
         // oxlint-disable-next-line eslint/no-await-in-loop -- Decode the image for the current cut only.
-        const bitmap = await openImage(source, interrupted)
+        const image = await openImage(source, interrupted).then((bitmap) => {
+          try {
+            interrupted.throwIfAborted()
+            return renderer.upload(bitmap)
+          } finally {
+            bitmap.close()
+          }
+        })
         try {
           while (index < last) {
             // oxlint-disable-next-line eslint/no-await-in-loop -- Snapshot the canvas before advancing the frame.
-            await paint(
-              index++,
-              timeline.segments[cutIndex],
-              new VideoFrame(bitmap, { timestamp: 0 }),
-              bitmap.width / bitmap.height
-            )
+            await paint(index++, item, image)
           }
         } finally {
-          bitmap.close()
+          image.texture.destroy()
         }
         continue
       }
@@ -123,18 +119,20 @@ export async function compose(
           for (let at = first; at < last; at++)
             yield sourceTimeAt(cut, frameTimeUs(at, fps)) / 1_000_000
         }
-        const aspect = track.displayWidth / track.displayHeight
+        const video: VideoLayer = {
+          kind: 'video',
+          aspect: track.displayWidth / track.displayHeight,
+          rotation: track.rotation,
+          frame: undefined,
+        }
         // oxlint-disable-next-line eslint/no-await-in-loop -- Keep the encoder from queuing an entire cut.
         for await (const sample of sink.samplesAtTimestamps(times(index))) {
-          const frame = sample?.toVideoFrame()
-          sample?.close()
-          await paint(
-            index++,
-            timeline.segments[cutIndex],
-            frame,
-            aspect,
-            track.rotation
-          )
+          try {
+            video.frame = sample?.toVideoFrame()
+          } finally {
+            sample?.close()
+          }
+          await paint(index++, item, video)
         }
       } finally {
         interrupted.removeEventListener('abort', dispose)
