@@ -1,31 +1,39 @@
+import { enEditing } from './en-editing.ts'
 import { enExport } from './en-export.ts'
 import { enHome } from './en-home.ts'
 import { enWebArchive } from './en-web-archive.ts'
 import { enWebMedia } from './en-web-media.ts'
 import { enWebProjects } from './en-web-projects.ts'
+import { enWebTools } from './en-web-tools.ts'
 import { enWeb } from './en-web.ts'
+import { esEditing } from './es-editing.ts'
 import { esExport } from './es-export.ts'
 import { esHome } from './es-home.ts'
 import { esWebArchive } from './es-web-archive.ts'
 import { esWebMedia } from './es-web-media.ts'
 import { esWebProjects } from './es-web-projects.ts'
+import { esWebTools } from './es-web-tools.ts'
 import { esWeb } from './es-web.ts'
 
 export { type Language, LANGUAGE_NAMES, LANGUAGES } from './languages.ts'
 
 export const en = {
   ...enHome,
+  ...enEditing,
   ...enExport,
   ...enWeb,
   ...enWebProjects,
   ...enWebMedia,
   ...enWebArchive,
+  ...enWebTools,
 }
 export const es: typeof en = {
   ...esHome,
+  ...esEditing,
   ...esExport,
   ...esWeb,
   ...esWebProjects,
   ...esWebMedia,
   ...esWebArchive,
+  ...esWebTools,
 }
