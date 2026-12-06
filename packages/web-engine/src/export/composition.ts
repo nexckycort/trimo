@@ -1,4 +1,9 @@
-import type { EngineOverlay, EngineSegment, EngineTimeline } from '@trimo/core'
+import type {
+  EngineCutout,
+  EngineOverlay,
+  EngineSegment,
+  EngineTimeline,
+} from '@trimo/core'
 import { createComposeFrame, overlaySlot } from '../compose/layers.ts'
 import {
   createScenePlan,
@@ -6,11 +11,12 @@ import {
   planOverlays,
   planScene,
 } from '../compose/scene.ts'
+import { matteTimeUs } from '../cutout/time.ts'
 import { createRenderer } from '../renderer.ts'
 import { planCuts, sourceTimeAt } from '../scheduling.ts'
 import { loadTextFonts } from '../text/fonts.ts'
 import type { ExportSources } from './protocol.ts'
-import { openReader, type Reader } from './readers.ts'
+import { openMatteReader, openReader, type Reader } from './readers.ts'
 import { frameCount, frameTimeUs, frameTiming } from './timing.ts'
 
 export async function compose(
@@ -37,7 +43,10 @@ export async function compose(
   })
   const scene = createScenePlan()
   const frame = createComposeFrame()
-  const readers = new Map<EngineSegment | EngineOverlay, Reader>()
+  const readers = new Map<
+    EngineSegment | EngineOverlay | EngineCutout,
+    Reader
+  >()
   const pending: Promise<void>[] = []
   const count = frameCount(timeline.durationUs, fps)
   const frameOf = (timeUs: number) =>
@@ -84,12 +93,35 @@ export async function compose(
       (await reader(overlay, planned.endUs, index, (at) =>
         overlaySourceUs(planned, frameTimeUs(at, fps))
       ))
+    const cutout = overlay.cutout
+    const matte =
+      cutout &&
+      (readers.get(cutout) ??
+        (await openMatteReader(
+          cutout.kind,
+          sources[cutout.uri] ?? cutout.uri,
+          {
+            first: index,
+            last: frameOf(planned.endUs),
+            sourceUs: (at) =>
+              matteTimeUs(overlay, cutout, frameTimeUs(at, fps)) ?? 0,
+          },
+          interrupted
+        ).then((opened) => {
+          readers.set(cutout, opened)
+          return opened
+        })))
     const layer = overlaySlot(frame, slot)
     layer.overlay = overlay
     layer.picture = await open.read(index)
+    const matteLayer = await matte?.read(index)
+    layer.matte = matteLayer?.kind === 'video' ? matteLayer.frame : undefined
   }
   let nextFrame = 0
-  const closeFinished = (open: Reader, item: EngineSegment | EngineOverlay) => {
+  const closeFinished = (
+    open: Reader,
+    item: EngineSegment | EngineOverlay | EngineCutout
+  ) => {
     if (open.lastFrame > nextFrame) return
     open.close()
     readers.delete(item)

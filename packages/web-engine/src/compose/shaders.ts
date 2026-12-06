@@ -1,3 +1,4 @@
+import { cutoutWgsl } from '../cutout/effect.ts'
 import { layerLookShader } from '../look/shader.ts'
 
 export type SourceKind = 'video' | 'image'
@@ -178,7 +179,11 @@ fn shade(picture: texture_2d<f32>, at: vec2f, blur: vec2f) -> vec3f {
 }
 `
 
-export const overlayShader = (kind: SourceKind, blended: boolean) => `
+export const overlayShader = (
+  kind: SourceKind,
+  blended: boolean,
+  cutout: boolean
+) => `
 struct Overlay {
   toCanvasX: vec4f,
   toCanvasY: vec4f,
@@ -195,6 +200,7 @@ struct Placed {
 @group(1) @binding(1) var<uniform> overlay: Overlay;
 @group(1) @binding(2) var backdrop: texture_2d<f32>;
 ${lookedSource(kind)}
+${cutout ? `@group(3) @binding(0) var matte: texture_external;\n${cutoutWgsl}` : ''}
 
 @vertex fn vertex(@builtin(vertex_index) index: u32) -> Placed {
   let corner = vec2f(f32(index & 1u), f32(index >> 1u));
@@ -219,7 +225,8 @@ fn blendWith(base: vec3f, top: vec3f, mode: u32) -> vec3f {
 @fragment fn fragment(input: Placed) -> @location(0) vec4f {
   let inside = min(input.local, 1 - input.local) * overlay.size.xy;
   let coverage = clamp(min(inside.x, inside.y) + 0.5, 0, 1) * overlay.size.z;
-  let color = sampleSource(clamp(input.local, vec2f(0), vec2f(1)), overlay.size.w);
+  let local = clamp(input.local, vec2f(0), vec2f(1));
+  let color = sampleSource(local, overlay.size.w)${cutout ? ' * cutoutAlpha(1.0, matte, linearSampler, local, overlay.blend.y)' : ''};
   let alpha = color.a * coverage;
   ${
     blended

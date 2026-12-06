@@ -247,8 +247,31 @@ const layer = (
       clampUv(sy / pattern.height, pattern.height)
     )
     const top = brighten(color, overlay.adjust.brightness)
-    return mix(base, blend(overlay.blend, base, top), color[3] * values.opacity)
+    const cut = overlay.cutout
+      ? cutoutCoverage(
+          PATTERNS[overlay.cutout.uri]!,
+          sx / pattern.width,
+          sy / pattern.height,
+          overlay.cutout.feather
+        )
+      : 1
+    return mix(
+      base,
+      blend(overlay.blend, base, top),
+      color[3] * values.opacity * cut
+    )
   }
+}
+
+const cutoutCoverage = (
+  matte: Pattern,
+  u: number,
+  v: number,
+  feather: number
+) => {
+  const ramp = 0.05 + feather * 0.35
+  const luma = matte.color(clampUv(u, matte.width), clampUv(v, matte.height))[0]
+  return Math.min(1, Math.max(0, (luma - (0.5 - ramp)) * (0.5 / ramp)))
 }
 
 const brighten = (color: readonly number[], brightness: number): Rgb => {

@@ -25,7 +25,7 @@ import { FrameStream } from '../../decode.ts'
 import type { Command, WorkerEvent } from '../../protocol.ts'
 import { createRenderer } from '../../renderer.ts'
 import type { Layer } from '../layers.ts'
-import { composeFrameAt, uploadPatterns } from './frame.ts'
+import { composeFrameAt, patternMattes, uploadPatterns } from './frame.ts'
 import { goldenScenes } from './scenes.ts'
 
 const encode = (pixels: Uint8ClampedArray) => {
@@ -48,10 +48,11 @@ const draw = async (
 ) => {
   const canvas = new OffscreenCanvas(width, height)
   const renderer = await createRenderer(canvas)
+  const mattes = await patternMattes(timeline)
   try {
     await renderer.configure(timeline)
     const layers = await pictures(renderer)
-    renderer.draw(composeFrameAt(timeline, timeUs, layers))
+    renderer.draw(composeFrameAt(timeline, timeUs, layers, mattes))
     const output = new VideoFrame(canvas, { timestamp: 0 })
     const context = new OffscreenCanvas(width, height).getContext('2d')!
     context.drawImage(output, 0, 0)
@@ -59,6 +60,7 @@ const draw = async (
     return encode(context.getImageData(0, 0, width, height).data)
   } finally {
     renderer.dispose()
+    Object.values(mattes).forEach((matte) => matte.close())
   }
 }
 

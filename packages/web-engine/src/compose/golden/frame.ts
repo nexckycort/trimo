@@ -10,7 +10,8 @@ type Scene = Pick<EngineTimeline, 'segments' | 'overlays'>
 export const composeFrameAt = (
   timeline: Scene,
   timeUs: number,
-  layers: Record<string, Layer>
+  layers: Record<string, Layer>,
+  mattes: Record<string, VideoFrame> = {}
 ) => {
   const plan = planScene(
     createScenePlan(),
@@ -34,6 +35,7 @@ export const composeFrameAt = (
     const layer = overlaySlot(frame, slot)
     layer.overlay = overlay
     layer.picture = layers[overlay.uri]
+    layer.matte = overlay.cutout ? mattes[overlay.cutout.uri] : undefined
   })
   return frame
 }
@@ -49,6 +51,24 @@ export const uploadPatterns = async (renderer: Renderer, timeline: Scene) =>
         const image = await bitmap(uri)
         try {
           return [uri, renderer.upload(image)] as const
+        } finally {
+          image.close()
+        }
+      })
+    )
+  )
+
+export const patternMattes = async (timeline: Scene) =>
+  Object.fromEntries(
+    await Promise.all(
+      [
+        ...new Set(
+          timeline.overlays.flatMap((overlay) => overlay.cutout?.uri ?? [])
+        ),
+      ].map(async (uri) => {
+        const image = await bitmap(uri)
+        try {
+          return [uri, new VideoFrame(image, { timestamp: 0 })] as const
         } finally {
           image.close()
         }

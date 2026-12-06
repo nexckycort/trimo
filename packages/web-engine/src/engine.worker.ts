@@ -30,6 +30,8 @@ import {
   planScene,
   type PlannedOverlay,
 } from './compose/scene.ts'
+import { createMatteImages } from './cutout/effect.ts'
+import { matteTimeUs } from './cutout/time.ts'
 import { createImageCache } from './images.ts'
 import type {
   Command,
@@ -63,6 +65,7 @@ let transitions: (EngineTransition | null)[] = []
 let overlays: EngineOverlay[] = []
 let plannedOverlays: PlannedOverlay[] = []
 let overlayMedia: KeyedMedia[] = []
+let matteMedia: (KeyedMedia | undefined)[] = []
 let shownOverlays = new Uint8Array(0)
 let timeline: EngineTimeline | undefined
 let sources: ResolvedSources = {}
@@ -84,6 +87,7 @@ let drawnTimeUs = -1
 let drawnCut = -2
 let drawnFilters = -1
 const drawn: (VideoFrame | ImageLayer | undefined)[] = []
+const drawnMattes: (VideoFrame | undefined)[] = []
 const fonts = loadTextFonts(self.fonts)
 const follower = createFollower()
 const plan = createPlan()
@@ -118,6 +122,7 @@ const invalidate = (error: unknown) => {
 }
 const pool = createStreamPool(schedule, invalidate)
 const images = createImageCache(schedule, invalidate)
+const matteImages = createMatteImages(schedule, invalidate)
 const configure = (target: Renderer) => {
   if (!timeline) return
   void target.configure(
@@ -237,14 +242,21 @@ const render = () => {
       overlayVideo[slot]!,
       awaiting || shownOverlays[index] === 0
     )
-    ready &&= picture !== undefined
+    const matte = acquireMatte(
+      index,
+      timeUs,
+      awaiting || shownOverlays[index] === 0
+    )
+    ready &&= picture !== undefined && matte !== undefined
     layer.picture = picture ?? undefined
     layer.overlay = overlays[index]
+    layer.matte = matte ?? undefined
     animated ||= overlays[index]!.keyframes.length > 0
   }
   for (let slot = scene.overlayCount; slot < previousOverlayCount; slot++) {
     overlayVideo[slot]!.frame = undefined
     composed.overlays[slot]!.picture = undefined
+    composed.overlays[slot]!.matte = undefined
   }
   prefetch(timeUs)
   pool.endTick()
@@ -304,6 +316,21 @@ const acquire = (
   return target
 }
 
+const acquireMatte = (
+  index: number,
+  timeUs: number,
+  precise: boolean
+): VideoFrame | null | undefined => {
+  const cutout = overlays[index]!.cutout
+  const source = matteMedia[index]
+  if (!cutout || !source) return null
+  if (cutout.kind === 'image') return matteImages.get(source)
+  const matteUs = matteTimeUs(overlays[index]!, cutout, timeUs) ?? 0
+  const stream = pool.acquire(source, matteUs)
+  if (!stream) return null
+  return stream.frameAt(matteUs, precise)
+}
+
 const prefetch = (timeUs: number) => {
   const next = cuts[plan.next]
   if (next?.kind === 'video') pool.acquire(media[plan.next]!, next.inUs, true)
@@ -313,6 +340,10 @@ const prefetch = (timeUs: number) => {
     if (waitUs <= 0 || waitUs > CUT_LOOKAHEAD_US) continue
     if (overlays[index]!.kind === 'image') images.get(overlayMedia[index]!)
     else pool.acquire(overlayMedia[index]!, plannedOverlays[index]!.inUs, true)
+    const cutout = overlays[index]!.cutout
+    const matte = matteMedia[index]
+    if (cutout?.kind === 'video' && matte)
+      pool.acquire(matte, cutout.offsetUs, true)
   }
 }
 
@@ -332,7 +363,8 @@ const unchanged = (timeUs: number) => {
     if (
       shownOverlays[scene.overlays[slot]!] === 0 ||
       drawn[composed.mainCount + slot] !==
-        content(composed.overlays[slot]!.picture)
+        content(composed.overlays[slot]!.picture) ||
+      drawnMattes[slot] !== composed.overlays[slot]!.matte
     )
       return false
   return true
@@ -347,8 +379,10 @@ const remember = (timeUs: number) => {
   drawn.fill(undefined, drawnMainCount + drawnOverlayCount, previousCount)
   for (let slot = 0; slot < composed.mainCount; slot++)
     drawn[slot] = content(composed.main[slot]!.picture)
-  for (let slot = 0; slot < composed.overlayCount; slot++)
+  for (let slot = 0; slot < composed.overlayCount; slot++) {
     drawn[composed.mainCount + slot] = content(composed.overlays[slot]!.picture)
+    drawnMattes[slot] = composed.overlays[slot]!.matte
+  }
   shownOverlays.fill(0)
   for (let slot = 0; slot < scene.overlayCount; slot++)
     shownOverlays[scene.overlays[slot]!] = 1
@@ -378,7 +412,9 @@ const start = async () => {
       images.attach(undefined)
       created.dispose()
       pool.clear()
+      matteImages.clear()
       drawn.fill(undefined)
+      drawnMattes.fill(undefined)
       mainVideo.forEach((layer) => {
         layer.frame = undefined
       })
@@ -419,26 +455,35 @@ const command = (message: Exclude<Command, { type: 'init' }>) => {
       overlays = timeline.overlays
       plannedOverlays = planOverlays(overlays)
       overlayMedia = overlays.map((overlay) => keyed(overlay.uri))
+      matteMedia = overlays.map((overlay) =>
+        overlay.cutout ? keyed(overlay.cutout.uri) : undefined
+      )
       shownOverlays = new Uint8Array(overlays.length)
       composed.overlayCount = 0
       composed.overlays.length = overlays.length
       overlayVideo.length = overlays.length
       drawn.length = 2 + overlays.length
       drawn.fill(undefined)
+      drawnMattes.length = overlays.length
+      drawnMattes.fill(undefined)
       scene.overlays.length = overlays.length
       scene.overlaySourceUs.length = overlays.length
       for (let slot = 0; slot < overlays.length; slot++) {
         overlaySlot(composed, slot).picture = undefined
+        composed.overlays[slot]!.matte = undefined
         const video = (overlayVideo[slot] ??= videoLayer())
         video.frame = undefined
       }
       durationUs = timeline.durationUs
       if (renderer) configure(renderer)
       const used = new Set(
-        [...media, ...overlayMedia].map((entry) => entry.key)
+        [...media, ...overlayMedia, ...matteMedia].flatMap(
+          (entry) => entry?.key ?? []
+        )
       )
       pool.retain(used)
       images.retain(used)
+      matteImages.retain(used)
       requestId = message.requestId
       if (!playing) positionUs = clamp(positionUs)
       awaiting = true
@@ -495,6 +540,7 @@ const command = (message: Exclude<Command, { type: 'init' }>) => {
       self.cancelAnimationFrame(animation)
       pool.clear()
       images.attach(undefined)
+      matteImages.clear()
       renderer?.dispose()
       Atomics.store(transport, VIDEO_HOLD, 0)
       send({ type: 'disposed' })

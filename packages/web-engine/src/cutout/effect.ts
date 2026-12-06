@@ -1,33 +1,70 @@
-import type { EngineCutout } from '@trimo/core'
-import { FrameStream } from '../decode.ts'
-import type { KeyedMedia } from '../protocol.ts'
+import type { KeyedMedia, MediaRef } from '../protocol.ts'
 
-export const openCutoutSource = async (
-  kind: EngineCutout['kind'],
-  source: KeyedMedia,
-  startUs: number,
+type Entry = VideoFrame | AbortController | 'failed'
+
+export const createMatteImages = (
   wake: () => void,
   onError: (error: unknown) => void
 ) => {
-  if (kind === 'video') return new FrameStream(source, startUs, wake, onError)
+  const entries = new Map<string, Entry>()
+  const release = (entry: Entry | undefined) => {
+    if (entry instanceof AbortController) entry.abort()
+    if (entry instanceof VideoFrame) entry.close()
+  }
+  return {
+    get(source: KeyedMedia) {
+      const entry = entries.get(source.key)
+      if (entry === 'failed') return null
+      if (entry !== undefined)
+        return entry instanceof AbortController ? undefined : entry
+      const abort = new AbortController()
+      entries.set(source.key, abort)
+      void loadMatteImage(source.media, abort.signal).then(
+        (frame) => {
+          if (abort.signal.aborted) {
+            frame.close()
+            return
+          }
+          entries.set(source.key, frame)
+          wake()
+        },
+        (error: unknown) => {
+          if (abort.signal.aborted) return
+          entries.set(source.key, 'failed')
+          onError(error)
+          wake()
+        }
+      )
+      return undefined
+    },
+    retain(keys: ReadonlySet<string>) {
+      entries.forEach((entry, key) => {
+        if (keys.has(key)) return
+        release(entry)
+        entries.delete(key)
+      })
+    },
+    clear() {
+      entries.forEach(release)
+      entries.clear()
+    },
+  }
+}
+
+export const loadMatteImage = async (media: MediaRef, signal: AbortSignal) => {
   const blob =
-    typeof source.media === 'string'
-      ? await fetch(source.media).then((response) => {
+    typeof media === 'string'
+      ? await fetch(media, { signal }).then((response) => {
           if (!response.ok)
             throw new Error(
               `Could not load the cutout matte: ${response.status}`
             )
           return response.blob()
         })
-      : source.media
+      : media
   const bitmap = await createImageBitmap(blob, { colorSpaceConversion: 'none' })
   try {
-    const frame = new VideoFrame(bitmap, { timestamp: 0 })
-    return {
-      seek: () => {},
-      frameAt: () => frame,
-      close: () => frame.close(),
-    }
+    return new VideoFrame(bitmap, { timestamp: 0 })
   } finally {
     bitmap.close()
   }

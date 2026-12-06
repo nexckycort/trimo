@@ -75,3 +75,34 @@ test('LUTs use originals and preserve an unmapped project LUT path for OPFS', ()
   expect(resolved.video[luts[2]!]).toBe(luts[2])
   expect(resolved.audio[luts[0]!]).toBeUndefined()
 })
+
+test('a cutout matte resolves to its file and never plays as audio', () => {
+  const matte = new Blob(['matte'])
+  const withCutout = {
+    ...timeline,
+    overlays: [
+      {
+        ...timeline.segments[0]!,
+        id: 'o',
+        kind: 'video' as const,
+        startUs: 0,
+        chroma: null,
+        mask: null,
+        blend: 'normal' as const,
+        cutout: {
+          uri: 'media/matte-a-0-2000000.mp4',
+          kind: 'video' as const,
+          offsetUs: 0,
+          feather: 0.3,
+        },
+      },
+    ],
+  }
+  const resolved = resolveSources(
+    withCutout,
+    { 'media/matte-a-0-2000000.mp4': { original: matte } },
+    'https://trimo.app/'
+  )
+  expect(resolved.video['media/matte-a-0-2000000.mp4']).toBe(matte)
+  expect(resolved.audio['media/matte-a-0-2000000.mp4']).toBeUndefined()
+})
