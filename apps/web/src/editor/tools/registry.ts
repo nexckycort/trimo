@@ -10,6 +10,7 @@ import { framingTools } from '../framing/tools'
 import { keyframeTools } from '../keyframes/tools'
 import { lookTools } from '../look/tools'
 import { overlayTools } from '../overlay/tools'
+import { recordTools } from '../record/tools'
 import { socialTools } from '../social/tools'
 import { stickerTools } from '../stickers/tools'
 import { textTools } from '../text/tools'
@@ -32,6 +33,7 @@ export const TOOLS: readonly Tool[] = [
   ...keyframeTools,
   ...lookTools,
   ...overlayTools,
+  ...recordTools,
   ...socialTools,
   ...stickerTools,
   ...textTools,

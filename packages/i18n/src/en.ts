@@ -3,6 +3,7 @@ import { enCompress } from './en-compress.ts'
 import { enEditing } from './en-editing.ts'
 import { enExport } from './en-export.ts'
 import { enHome } from './en-home.ts'
+import { enRecorder } from './en-recorder.ts'
 import { enText } from './en-text.ts'
 import { enVisual } from './en-visual.ts'
 
@@ -39,45 +40,7 @@ export const en = {
     yesterday: 'Yesterday',
     daysAgo: (days: number) => `${days} days ago`,
   },
-  recorder: {
-    record: 'Record',
-    startRecording: 'Start recording',
-    stopRecording: 'Stop recording',
-    pause: 'Pause recording',
-    resume: 'Resume recording',
-    paused: 'Paused',
-    cancelCountdown: 'Cancel the countdown',
-    flip: 'Switch camera',
-    torchOn: 'Turn on the light',
-    torchOff: 'Turn off the light',
-    gridOn: 'Show the grid',
-    gridOff: 'Hide the grid',
-    timerOff: 'Timer off',
-    timer: (seconds: number) => `${seconds} second timer`,
-    timerShort: (seconds: number) => `${seconds}s`,
-    quality: (quality: string) => `Resolution ${quality}`,
-    teleprompter: 'Teleprompter',
-    showTeleprompter: 'Show the teleprompter',
-    hideTeleprompter: 'Hide the teleprompter',
-    script: 'Script',
-    scriptPlaceholder: 'Write or paste what you want to say',
-    emptyScript: 'Tap to write your script',
-    prompterHint: 'Tap to pause or resume the scrolling.',
-    speed: 'Speed',
-    fontSize: 'Text size',
-    mirror: 'Mirror the text',
-    permissionTitle: 'Record with Trimo',
-    permissionBody:
-      'Allow access to the camera to record videos, and to the microphone to record their sound.',
-    allow: 'Allow access',
-    openSettings: 'Open settings',
-    recordFailed: 'The recording failed',
-    recordFailedBody: 'Nothing was saved. Try recording again.',
-    saveFailed: 'Could not save the recording',
-    saveFailedBody: 'Make sure your phone has free space and try again.',
-    cameraFailed: 'The camera could not start',
-    cameraFailedBody: 'Close other apps that use the camera and try again.',
-  },
+  ...enRecorder,
   ...enCompress,
   ...enExport,
 }

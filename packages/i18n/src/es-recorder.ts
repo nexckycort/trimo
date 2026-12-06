@@ -1,0 +1,45 @@
+import type { RecorderStrings } from './en-recorder.ts'
+
+export const esRecorder: RecorderStrings = {
+  recorder: {
+    record: 'Grabar',
+    startRecording: 'Empezar a grabar',
+    stopRecording: 'Detener la grabación',
+    pause: 'Pausar la grabación',
+    resume: 'Reanudar la grabación',
+    paused: 'En pausa',
+    cancelCountdown: 'Cancelar la cuenta atrás',
+    flip: 'Cambiar de cámara',
+    torchOn: 'Encender la luz',
+    torchOff: 'Apagar la luz',
+    gridOn: 'Mostrar la cuadrícula',
+    gridOff: 'Ocultar la cuadrícula',
+    timerOff: 'Temporizador apagado',
+    timer: (seconds) => `Temporizador de ${seconds} segundos`,
+    timerShort: (seconds) => `${seconds}s`,
+    quality: (quality) => `Resolución ${quality}`,
+    teleprompter: 'Teleprompter',
+    showTeleprompter: 'Mostrar el teleprompter',
+    hideTeleprompter: 'Ocultar el teleprompter',
+    script: 'Guion',
+    scriptPlaceholder: 'Escribe o pega lo que quieres decir',
+    emptyScript: 'Toca para escribir tu guion',
+    prompterHint: 'Toca para pausar o reanudar el desplazamiento.',
+    speed: 'Velocidad',
+    fontSize: 'Tamaño del texto',
+    mirror: 'Reflejar el texto',
+    permissionTitle: 'Graba con Trimo',
+    permissionBody:
+      'Permite el acceso a la cámara para grabar videos y al micrófono para grabar su sonido.',
+    allow: 'Permitir acceso',
+    openSettings: 'Abrir ajustes',
+    recordFailed: 'La grabación falló',
+    recordFailedBody: 'No se guardó nada. Intenta grabar de nuevo.',
+    saveFailed: 'No se pudo guardar la grabación',
+    saveFailedBody:
+      'Asegúrate de que tu teléfono tenga espacio libre e inténtalo de nuevo.',
+    cameraFailed: 'La cámara no pudo iniciarse',
+    cameraFailedBody:
+      'Cierra otras apps que usen la cámara e inténtalo de nuevo.',
+  },
+}

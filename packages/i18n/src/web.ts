@@ -3,6 +3,7 @@ import { enCompress } from './en-compress.ts'
 import { enEditing } from './en-editing.ts'
 import { enExport } from './en-export.ts'
 import { enHome } from './en-home.ts'
+import { enRecorder } from './en-recorder.ts'
 import { enText } from './en-text.ts'
 import { enVisual } from './en-visual.ts'
 import { enWebArchive } from './en-web-archive.ts'
@@ -17,6 +18,7 @@ import { esCompress } from './es-compress.ts'
 import { esEditing } from './es-editing.ts'
 import { esExport } from './es-export.ts'
 import { esHome } from './es-home.ts'
+import { esRecorder } from './es-recorder.ts'
 import { esText } from './es-text.ts'
 import { esVisual } from './es-visual.ts'
 import { esWebArchive } from './es-web-archive.ts'
@@ -37,6 +39,7 @@ export const en = {
   ...enBrand,
   ...enCompress,
   ...enExport,
+  ...enRecorder,
   ...enWeb,
   ...enWebProjects,
   ...enWebMedia,
@@ -53,6 +56,7 @@ export const es: typeof en = {
   ...esBrand,
   ...esCompress,
   ...esExport,
+  ...esRecorder,
   ...esWeb,
   ...esWebProjects,
   ...esWebMedia,
