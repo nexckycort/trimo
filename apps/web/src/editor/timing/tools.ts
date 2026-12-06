@@ -1,6 +1,7 @@
 import {
   clipAtTime,
   duplicateClip,
+  insertFreezeFrame,
   projectDurationUs,
   replaceClipMedia,
   unreverseClip,
@@ -86,22 +87,45 @@ const freezeFrame = async (context: ToolPressContext) => {
   const clip = clipAtTime(context.project, context.playheadUs)
   if (!clip) return
   const progress = toast.loading(strings.webTools.freezing)
-  const change = await freezeFrameAt(context.project, clip, context.playheadUs)
+  const still = await freezeFrameAt(
+    context.project,
+    clip,
+    context.playheadUs
+  ).catch(() => null)
   toast.dismiss(progress)
-  if (change) context.edit(change)
-  else toast.error(strings.timing.freezeFailed)
+  if (!still) {
+    toast.error(strings.timing.freezeFailed)
+    return
+  }
+  const present = editorStore.state.history.present
+  if (
+    present.id !== context.project.id ||
+    clipAtTime(present, context.playheadUs)?.id !== clip.id
+  ) {
+    if (still.id !== clip.assetId) await removeFile(still.uri)
+    return
+  }
+  context.edit((current) =>
+    insertFreezeFrame(current, context.playheadUs, still, {
+      clipId: crypto.randomUUID(),
+      splitId: crypto.randomUUID(),
+    })
+  )
 }
 
 const replaceMedia = async (context: ToolPressContext) => {
   const id = context.selection?.id
   if (!id) return
   context.pause()
-  const [asset] = await copyMedia(await pickFiles({ multiple: false }))
+  const files = await pickFiles({ multiple: false, accept: 'video/*,image/*' })
+  if (editorStore.state.history.present.id !== context.project.id) return
+  const [asset] = await copyMedia(files)
   if (!asset) return
   const present = editorStore.state.history.present
-  if (replaceClipMedia(present, id, asset) === present) {
+  const updated = replaceClipMedia(present, id, asset)
+  if (updated === present) {
     await removeFile(asset.uri)
     return
   }
-  context.edit((current) => replaceClipMedia(current, id, asset))
+  context.edit(() => updated)
 }

@@ -1,22 +1,19 @@
-import { type Project, setClipSpeed, SPEED_PRESETS } from '@trimo/core'
+import { MAX_SPEED, MIN_SPEED, setClipSpeed, SPEED_PRESETS } from '@trimo/core'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
-import { edit, previewEdit } from '../editor-store'
+import { edit } from '../editor-store'
 import { LiveSlider } from '../tools/live-slider'
-import { useSelectedClip } from '../tools/tool-hooks'
+import { useLiveSelectedClip } from '../tools/tool-hooks'
 import {
   formatSpeed,
+  formatSpeedPosition,
   positionToSpeed,
-  SLIDER_MAX_SPEED,
-  SLIDER_MIN_SPEED,
   speedToPosition,
 } from './speed-math'
 
 export function SpeedPanel() {
-  const clip = useSelectedClip()
+  const clip = useLiveSelectedClip()
   if (!clip) return null
-  const change = (position: number) => (project: Project) =>
-    setClipSpeed(project, clip.id, positionToSpeed(position))
   const preset = SPEED_PRESETS.find((speed) => speed === clip.speed)
   return (
     <div className='flex flex-col gap-4'>
@@ -39,12 +36,13 @@ export function SpeedPanel() {
       <LiveSlider
         label={strings.timing.speed}
         value={speedToPosition(clip.speed)}
-        min={speedToPosition(SLIDER_MIN_SPEED)}
-        max={speedToPosition(SLIDER_MAX_SPEED)}
+        min={speedToPosition(MIN_SPEED)}
+        max={speedToPosition(MAX_SPEED)}
         step={0.005}
-        format={(position) => formatSpeed(positionToSpeed(position))}
-        onPreview={(position) => previewEdit(change(position))}
-        onCommit={(position) => edit(change(position))}
+        format={formatSpeedPosition}
+        change={(project, position) =>
+          setClipSpeed(project, clip.id, positionToSpeed(position))
+        }
       />
     </div>
   )

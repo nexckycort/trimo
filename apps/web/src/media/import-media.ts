@@ -56,11 +56,11 @@ export const copyMedia = async (files: readonly File[]) => {
   return []
 }
 
-export const pickFiles = (options: { multiple: boolean }) =>
+export const pickFiles = (options: { multiple: boolean; accept?: string }) =>
   new Promise<File[]>((resolve) => {
     const input = document.createElement('input')
     input.type = 'file'
-    input.accept = MEDIA_ACCEPT
+    input.accept = options.accept ?? MEDIA_ACCEPT
     input.multiple = options.multiple
     input.addEventListener('change', () => resolve([...(input.files ?? [])]))
     input.addEventListener('cancel', () => resolve([]))
