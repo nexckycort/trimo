@@ -7,6 +7,7 @@ import {
   splitClip,
 } from '@trimo/core'
 import AddIcon from '~icons/material-symbols/add'
+import AnimationIcon from '~icons/material-symbols/animation'
 import ContentCutIcon from '~icons/material-symbols/content-cut'
 import DeleteIcon from '~icons/material-symbols/delete-outline'
 import MovieEditIcon from '~icons/material-symbols/movie-edit-outline'
@@ -16,6 +17,7 @@ import { importMedia, pickFiles } from '@/media/import-media'
 import { editorStore } from '../editor-store'
 import { selectedClipOf } from '../tools/selected'
 import type { Tool } from '../tools/types'
+import { ClipAnimationPanel } from './animation-panel'
 
 export const clipTools: Tool[] = [
   {
@@ -93,5 +95,14 @@ export const clipTools: Tool[] = [
       context.edit((current) => deleteClip(current, id))
       context.select(null)
     },
+  },
+  {
+    id: 'clip.animation',
+    label: strings.clipAnimation.title,
+    icon: AnimationIcon,
+    scope: 'clip',
+    order: 140,
+    shortcut: ['shift+a'],
+    panel: ClipAnimationPanel,
   },
 ]

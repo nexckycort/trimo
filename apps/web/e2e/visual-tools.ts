@@ -32,6 +32,15 @@ const expectProject = async (
   throw new Error(`${what}: ${JSON.stringify(await project(page))}`)
 }
 
+const movePlayhead = (page: Page, timeUs: number) =>
+  page.evaluate(async (us) => {
+    const [{ transport }, { writePlayheadUs }] = await Promise.all([
+      import('/src/editor/transport.ts'),
+      import('/src/editor/timeline/playhead.ts'),
+    ])
+    writePlayheadUs(transport.playhead, us)
+  }, timeUs)
+
 try {
   const page = await browser.newPage({
     locale: 'en-US',
@@ -135,6 +144,86 @@ try {
     page,
     (p) => (p.clips[0]?.filter ?? null) === null,
     'undo removes the filter'
+  )
+
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await movePlayhead(page, 200_000)
+  await page.keyboard.press('e')
+  await page.keyboard.press('Shift+T')
+  await inspector.getByRole('button', { name: 'Flip H' }).click()
+  await inspector.getByRole('slider', { name: 'Scale' }).press('End')
+  await expectProject(
+    page,
+    (p) => p.clips[0]?.flipX && p.clips[0].transform.scale === 4,
+    'Transform flips and scales the clip'
+  )
+
+  await page.keyboard.press('p')
+  await movePlayhead(page, 1_500_000)
+  await page.keyboard.press('p')
+  await expectProject(
+    page,
+    (p) => p.clips[0]?.keyframes.length === 2,
+    'P adds keyframes at the playhead'
+  )
+  await inspector.getByRole('slider', { name: 'Position X' }).press('Home')
+  await expectProject(
+    page,
+    (p) =>
+      p.clips[0]?.keyframes[1]?.transform.x === 0 &&
+      p.clips[0].keyframes[0]?.transform.x === 0.5,
+    'Transform edits the keyframe under the playhead'
+  )
+  await movePlayhead(page, 200_000)
+  await page.keyboard.press('Shift+P')
+  await inspector.getByRole('radio', { name: 'Smooth' }).click()
+  await expectProject(
+    page,
+    (p) => p.clips[0]?.keyframes[0]?.easing === 'easeInOut',
+    'Curve sets the easing of the keyframe at the playhead'
+  )
+
+  await page.keyboard.press('c')
+  await inspector.getByRole('radio', { name: '1:1' }).click()
+  await expectProject(
+    page,
+    (p) => (p.clips[0]?.crop.top ?? 0) > 0.2,
+    'Crop locks to a square'
+  )
+
+  await page.keyboard.press('Shift+A')
+  await inspector.getByRole('radio', { name: 'Zoom in' }).click()
+  await inspector.getByRole('radio', { name: 'Out', exact: true }).click()
+  await inspector.getByRole('radio', { name: 'Spin' }).click()
+  await expectProject(
+    page,
+    (p) =>
+      p.clips[0]?.animIn?.kind === 'zoomIn' &&
+      p.clips[0].animOut?.kind === 'spin',
+    'Clip animation in and out'
+  )
+
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await tools.getByRole('button', { name: 'Canvas' }).click()
+  await inspector.getByRole('radio', { name: '9:16' }).click()
+  await inspector.getByRole('radio', { name: 'Blur', exact: true }).click()
+  await inspector.getByRole('slider', { name: 'Blur strength' }).press('End')
+  await expectProject(
+    page,
+    (p) =>
+      p.canvas.height > p.canvas.width &&
+      p.background.kind === 'blur' &&
+      p.background.amount === 1,
+    'Canvas ratio and blurred background'
+  )
+  await page.keyboard.press('Control+z')
+  await expectProject(
+    page,
+    (p) => p.background.kind === 'blur' && p.background.amount === 0.5,
+    'undo restores the blur strength'
   )
   const screenshot = process.env.VISUAL_TOOLS_SCREENSHOT
   if (screenshot) await page.screenshot({ path: screenshot })

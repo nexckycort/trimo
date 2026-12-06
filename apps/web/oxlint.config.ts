@@ -23,6 +23,7 @@ export default {
     {
       files: [
         '**/src/editor/canvas/canvas-panel.tsx',
+        '**/src/editor/canvas/custom-color.tsx',
         '**/src/editor/filters/filter-swatch.tsx',
         '**/src/editor/look/chroma-panel.tsx',
       ],

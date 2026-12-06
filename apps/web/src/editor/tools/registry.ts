@@ -1,6 +1,9 @@
 import { audioTools } from '../audio/tools'
+import { canvasTools } from '../canvas/tools'
 import { clipTools } from '../clip/tools'
 import { filterTools } from '../filters/tools'
+import { framingTools } from '../framing/tools'
+import { keyframeTools } from '../keyframes/tools'
 import { lookTools } from '../look/tools'
 import { overlayTools } from '../overlay/tools'
 import { stickerTools } from '../stickers/tools'
@@ -10,8 +13,11 @@ import type { Tool, ToolScope } from './types'
 
 export const TOOLS: readonly Tool[] = [
   ...audioTools,
+  ...canvasTools,
   ...clipTools,
   ...filterTools,
+  ...framingTools,
+  ...keyframeTools,
   ...lookTools,
   ...overlayTools,
   ...stickerTools,
