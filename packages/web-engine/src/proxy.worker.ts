@@ -1,14 +1,15 @@
 import {
   ALL_FORMATS,
   BlobSource,
-  CanvasSource,
   Input,
   type InputVideoTrack,
   Mp4OutputFormat,
   Output,
   StreamTarget,
   VideoSampleSink,
+  VideoSampleSource,
 } from 'mediabunny'
+import { proxySurface } from './proxy-surface.ts'
 
 declare const self: DedicatedWorkerGlobalScope
 
@@ -67,17 +68,20 @@ const transcode = async (
   height: number,
   hardwareAcceleration: HardwareAcceleration
 ) => {
-  const canvas = new OffscreenCanvas(width, height)
-  const context = canvas.getContext('2d', { alpha: false })
-  if (!context) throw new Error('Could not initialize the proxy canvas')
-  const video = new CanvasSource(canvas, {
+  const writable = await handle.createWritable()
+  const surface = await proxySurface(width, height, track.rotation).catch(
+    async (error: unknown) => {
+      await writable.abort()
+      throw error
+    }
+  )
+  const video = new VideoSampleSource({
     codec: 'avc',
     fullCodecString: PROXY_CODEC,
     bitrate: PROXY_BITRATE,
     hardwareAcceleration,
     keyFrameInterval: Number.MAX_VALUE,
   })
-  const writable = await handle.createWritable()
   const stream = new WritableStream({
     write: (chunk: Parameters<typeof writable.write>[0]) =>
       writable.write(chunk),
@@ -93,10 +97,12 @@ const transcode = async (
     const sink = new VideoSampleSink(track)
     for await (const sample of sink.samples(0)) {
       try {
-        sample.draw(context, 0, 0, width, height)
-        await video.add(Math.max(0, sample.timestamp), sample.duration, {
-          keyFrame: index % 8 === 0,
-        })
+        const scaled = await surface.scale(sample)
+        try {
+          await video.add(scaled, { keyFrame: index % 8 === 0 })
+        } finally {
+          scaled.close()
+        }
         index++
       } finally {
         sample.close()
@@ -108,6 +114,8 @@ const transcode = async (
   } catch (error) {
     await output.cancel().finally(() => writable.abort())
     throw error
+  } finally {
+    surface.close()
   }
 }
 

@@ -30,7 +30,7 @@ Call `exportVideo(timeline, sources, options, { onProgress, onFormat, signal })`
 
 Progress is the fraction of composition time submitted, with completion reported after the MP4 is finalized. `onFormat` reports the actual audio codec and the video encoder preference. AAC produces a `.m4a` file for audio-only jobs. When AAC is unavailable, the ISO BMFF container can carry Opus and the result uses the `.mp4` extension for both video and audio-only. H.264 and HEVC use the requested codec and prefer the hardware encoder where available.
 
-The output uses MP4 Fast Start with space reserved for the index. The worker writes packet data to OPFS with encoder and muxer backpressure. An aborted job rejects with the supplied abort reason and removes its partial file. After consuming a successful file, call `releaseExport(file)` to remove it from OPFS.
+The compositor draws into a texture that the GPU converts to I420 and reads back without blocking, so the encoder receives CPU frames and Chrome never copies the canvas back synchronously ([4K notes](web-4k.md)). The output uses MP4 Fast Start with space reserved for the index. The worker writes packet data to OPFS with encoder and muxer backpressure. An aborted job rejects with the supplied abort reason and removes its partial file. After consuming a successful file, call `releaseExport(file)` to remove it from OPFS.
 
 ## Reproduce
 
