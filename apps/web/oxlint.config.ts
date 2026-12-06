@@ -21,7 +21,7 @@ export default {
   },
   overrides: [
     {
-      files: ['bench/**'],
+      files: ['bench/**', 'e2e/**'],
       rules: { 'eslint/no-console': 'off', 'eslint/no-await-in-loop': 'off' },
     },
   ],
