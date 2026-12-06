@@ -83,16 +83,16 @@ export const needsSeek = (buffered: Buffered, targetUs: number) =>
     Math.max(buffered.endUs, buffered.seekTargetUs ?? 0) + SEEK_AHEAD_US
 
 export const pickStream = (
-  streams: readonly (Buffered & { source: unknown })[],
+  streams: readonly (Buffered & { source: unknown; usedAt: number })[],
   source: unknown,
   targetUs: number,
-  skip: unknown
+  tick: number
 ) => {
   let fallback = -1
   let forward = -1
   for (let index = 0; index < streams.length; index++) {
     const stream = streams[index]!
-    if (stream === skip || stream.source !== source) continue
+    if (stream.usedAt === tick || stream.source !== source) continue
     if (targetUs >= stream.startUs && targetUs <= stream.endUs) return index
     if (forward < 0 && !needsSeek(stream, targetUs)) forward = index
     if (fallback < 0) fallback = index

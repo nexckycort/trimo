@@ -1,13 +1,16 @@
 import {
   createProject,
+  DEFAULT_TRANSFORM,
   insertClips,
   NEUTRAL_ADJUSTMENTS,
   toEngineTimeline,
   type EngineFilterSegment,
+  type EngineOverlay,
+  type EngineSegment,
 } from '@trimo/core'
+import { createComposeFrame, overlaySlot } from '../compose/layers.ts'
 import { compose } from '../export/composition.ts'
 import { createRenderer, type Layer } from '../renderer.ts'
-import type { LayerLook } from './parameters.ts'
 
 const SIDE = 16
 const INPUT = [112, 168, 80]
@@ -64,9 +67,30 @@ export const compareLookGoldens = async () => {
     willReadFrequently: true,
   })!
   const renderer = await createRenderer(canvas)
-  const drawLook = (layer: Layer, item: LayerLook) => {
+  const composition = createComposeFrame()
+  const render = (
+    picture: Layer,
+    item: EngineSegment | EngineOverlay,
+    timeUs = 0
+  ) => {
+    composition.timeUs = timeUs
+    if ('chroma' in item) {
+      composition.mainCount = 0
+      composition.overlayCount = 1
+      const slot = overlaySlot(composition, 0)
+      slot.picture = picture
+      slot.overlay = item
+    } else {
+      composition.mainCount = 1
+      composition.overlayCount = 0
+      composition.main[0]!.picture = picture
+      composition.main[0]!.segment = item
+    }
+    renderer.draw(composition)
+  }
+  const drawLook = (layer: Layer, item: EngineSegment | EngineOverlay) => {
     renderer.prepareLook(item)
-    renderer.draw(layer, item)
+    render(layer, item)
   }
   const image = new ImageData(SIDE, SIDE)
   const keyed = new ImageData(SIDE, SIDE)
@@ -112,11 +136,11 @@ export const compareLookGoldens = async () => {
     ])
     const input = renderer.upload(bitmap)
     const keyedInput = renderer.upload(keyedBitmap)
-    renderer.draw(input, clip, 0)
+    render(input, clip, 0)
     check('ungraded', () => INPUT)
-    renderer.draw(input, clip, 2)
+    render(input, clip, 2)
     check('in-range overlapping filters', () => [151, 151, 151])
-    renderer.draw(input, clip, 4)
+    render(input, clip, 4)
     check('end-exclusive lane', () => INPUT)
 
     const presets = [
@@ -151,7 +175,19 @@ export const compareLookGoldens = async () => {
     } finally {
       frame.close()
     }
-    const overlay: LayerLook = {
+    const overlay: EngineOverlay = {
+      id: 'overlay',
+      uri: clip.uri,
+      startUs: 0,
+      inUs: clip.inUs,
+      outUs: clip.outUs,
+      sourceDurationUs: clip.sourceDurationUs,
+      volume: clip.volume,
+      keyframes: [],
+      kind: 'image',
+      transform: { ...DEFAULT_TRANSFORM, scale: 1 },
+      blend: 'normal',
+      cutout: null,
       width: SIDE,
       height: SIDE,
       adjust: NEUTRAL_ADJUSTMENTS,
@@ -249,18 +285,18 @@ export const compareLookGoldens = async () => {
       resolveDelayed,
       () => wakes++
     )
-    renderer.draw(input, current)
+    render(input, current)
     check('a pending LUT preserves the clip filter', () => [116, 168, 74])
     cubeText.resolve(await SWAP_CUBE.text())
     await Promise.all([before, after])
     if (wakes !== 1) wrong.push(`expected one LUT wake, got ${wakes}`)
-    renderer.draw(input, current)
+    render(input, current)
     check('the current timeline receives the loaded LUT', () => [74, 168, 116])
     await renderer.configure({ ...timeline, segments: [current] }, () => ({
       key: 'invalid',
       media: new Blob(['invalid cube']),
     }))
-    renderer.draw(input, current)
+    render(input, current)
     check('an unreadable replacement evicts the previous LUT', () => [
       116, 168, 74,
     ])
@@ -283,7 +319,7 @@ export const compareLookGoldens = async () => {
       key: uri,
       media: SWAP_CUBE,
     }))
-    renderer.draw(input, segment, 0)
+    render(input, segment, 0)
     check('preview applies LUT before the filter lane', () => [86, 168, 96])
     const timestamps: number[] = []
     await compose(

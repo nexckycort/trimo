@@ -24,8 +24,8 @@ export const resolveSources = (
   ].map((clip) => clip.uri)
   return {
     video: Object.fromEntries<MediaRef>([
-      ...timeline.segments.map(
-        (segment) => [segment.uri, pick(segment.uri, 'proxy')] as const
+      ...[...timeline.segments, ...timeline.overlays].map(
+        (clip) => [clip.uri, pick(clip.uri, 'proxy')] as const
       ),
       ...Array.from(
         lutUrisOf(timeline),

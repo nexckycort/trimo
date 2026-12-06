@@ -99,20 +99,31 @@ test('a stream still decoding from a keyframe toward its seek target is left alo
 })
 
 test('an edit reuses the stream already buffered at the target before one that must seek', () => {
-  const far = { source: 'a', startUs: 0, endUs: 200_000 }
-  const near = { source: 'a', startUs: 5_000_000, endUs: 5_200_000 }
-  const other = { source: 'b', startUs: 5_000_000, endUs: 5_200_000 }
+  const far = { source: 'a', startUs: 0, endUs: 200_000, usedAt: 0 }
+  const near = { source: 'a', startUs: 5_000_000, endUs: 5_200_000, usedAt: 0 }
+  const other = { source: 'b', startUs: 5_000_000, endUs: 5_200_000, usedAt: 0 }
   const streams = [far, near, other]
-  expect(pickStream(streams, 'a', 5_100_000, undefined)).toBe(1)
-  expect(pickStream(streams, 'a', 5_100_000, near)).toBe(0)
-  expect(pickStream(streams, 'a', 9_000_000, undefined)).toBe(0)
-  expect(pickStream(streams, 'c', 0, undefined)).toBe(-1)
+  expect(pickStream(streams, 'a', 5_100_000, 1)).toBe(1)
+  expect(pickStream(streams, 'a', 9_000_000, 1)).toBe(0)
+  expect(pickStream(streams, 'c', 0, 1)).toBe(-1)
   expect(
     pickStream(
-      [{ source: 'a', startUs: 4_600_000, endUs: 4_900_000 }, near],
+      [{ source: 'a', startUs: 4_600_000, endUs: 4_900_000, usedAt: 0 }, near],
       'a',
       5_100_000,
-      undefined
+      1
     )
   ).toBe(1)
+})
+
+test('two needs of one source in the same tick get different streams', () => {
+  const claimed = {
+    source: 'a',
+    startUs: 5_000_000,
+    endUs: 5_200_000,
+    usedAt: 3,
+  }
+  const spare = { source: 'a', startUs: 0, endUs: 200_000, usedAt: 2 }
+  expect(pickStream([claimed, spare], 'a', 5_100_000, 3)).toBe(1)
+  expect(pickStream([claimed], 'a', 5_100_000, 3)).toBe(-1)
 })

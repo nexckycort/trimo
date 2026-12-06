@@ -2,7 +2,7 @@ import { FrameStream } from './decode.ts'
 import type { KeyedMedia } from './protocol.ts'
 import { needsSeek, pickStream } from './scheduling.ts'
 
-const MAX_STREAMS = 4
+const MAX_STREAMS = 8
 
 export const createStreamPool = (
   wake: () => void,
@@ -17,10 +17,10 @@ export const createStreamPool = (
     if (index >= 0) streams.splice(index, 1)
     stream.close()
   }
-  const evict = (keep: FrameStream | undefined) => {
+  const evict = () => {
     let idle: FrameStream | undefined
     for (const stream of streams) {
-      if (stream === keep || stream.usedAt >= tick) continue
+      if (stream.usedAt >= tick) continue
       if (!idle || stream.usedAt < idle.usedAt) idle = stream
     }
     if (idle) remove(idle)
@@ -30,15 +30,15 @@ export const createStreamPool = (
     beginTick() {
       tick++
     },
-    acquire(source: KeyedMedia, targetUs: number, skip?: FrameStream) {
+    acquire(source: KeyedMedia, targetUs: number) {
       if (failed.has(source.key)) return undefined
-      const found = streams[pickStream(streams, source.key, targetUs, skip)]
+      const found = streams[pickStream(streams, source.key, targetUs, tick)]
       if (found) {
         if (needsSeek(found, targetUs)) found.seek(targetUs)
         found.usedAt = tick
         return found
       }
-      if (streams.length >= MAX_STREAMS) evict(skip)
+      if (streams.length >= MAX_STREAMS) evict()
       const stream: FrameStream = new FrameStream(
         source,
         targetUs,

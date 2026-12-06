@@ -22,7 +22,8 @@ export type Pipelines = Awaited<ReturnType<typeof createPipelines>>
 
 export const createPipelines = async (
   device: GPUDevice,
-  format: GPUTextureFormat
+  format: GPUTextureFormat,
+  look: GPUBindGroupLayout
 ) => {
   const fragment = GPUShaderStage.FRAGMENT
   const sampler = { visibility: fragment, sampler: {} }
@@ -63,14 +64,14 @@ export const createPipelines = async (
   const [framing, downsample, overlay, blended, blur, transition] =
     await Promise.all([
       bySource((kind) =>
-        pipeline([layouts[kind], layouts.textured], framingShader(kind))
+        pipeline([layouts[kind], layouts.textured, look], framingShader(kind))
       ),
       bySource((kind) =>
-        pipeline([layouts[kind], layouts.pass], downsampleShader(kind))
+        pipeline([layouts[kind], layouts.pass, look], downsampleShader(kind))
       ),
       bySource((kind) =>
         pipeline(
-          [layouts[kind], layouts.textured],
+          [layouts[kind], layouts.textured, look],
           overlayShader(kind, false),
           true,
           premultiplied
@@ -78,7 +79,7 @@ export const createPipelines = async (
       ),
       bySource((kind) =>
         pipeline(
-          [layouts[kind], layouts.textured],
+          [layouts[kind], layouts.textured, look],
           overlayShader(kind, true),
           true
         )

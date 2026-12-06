@@ -1,3 +1,5 @@
+import { layerLookShader } from '../look/shader.ts'
+
 export type SourceKind = 'video' | 'image'
 
 const fullscreen = `
@@ -28,14 +30,26 @@ fn rotate(uv: vec2f, rotation: f32) -> vec2f {
 
 fn sampleSource(uv: vec2f, rotation: f32) -> vec4f {
   let color = textureSampleBaseClampToEdge(source, linearSampler, rotate(uv, rotation));
-  return vec4f(color.rgb * color.a, color.a);
+  return premultiplyLook(color, uv);
 }
 `
     : `
 @group(0) @binding(0) var source: texture_2d<f32>;
 
 fn sampleSource(uv: vec2f, rotation: f32) -> vec4f {
-  return textureSampleLevel(source, linearSampler, uv, 0);
+  let color = textureSampleLevel(source, linearSampler, uv, 0);
+  if (look.effects.w == 0 || color.a == 0) { return color; }
+  return premultiplyLook(vec4f(color.rgb / color.a, color.a), uv);
+}
+`
+
+const lookedSource = (kind: SourceKind) => `
+${layerLookShader}
+${source(kind)}
+
+fn premultiplyLook(color: vec4f, uv: vec2f) -> vec4f {
+  let graded = applyLayerLook(color, uv);
+  return vec4f(clamp(graded.rgb, vec3f(0), vec3f(1)) * graded.a, graded.a);
 }
 `
 
@@ -53,7 +67,7 @@ struct Framing {
 @group(1) @binding(1) var<uniform> framing: Framing;
 @group(1) @binding(2) var blurred: texture_2d<f32>;
 ${fullscreen}
-${source(kind)}
+${lookedSource(kind)}
 
 @fragment fn fragment(input: Vertex) -> @location(0) vec4f {
   let point = vec3f(input.uv, 1);
@@ -71,7 +85,7 @@ export const downsampleShader = (kind: SourceKind) => `
 @group(1) @binding(0) var linearSampler: sampler;
 @group(1) @binding(1) var<uniform> texel: vec4f;
 ${fullscreen}
-${source(kind)}
+${lookedSource(kind)}
 
 @fragment fn fragment(input: Vertex) -> @location(0) vec4f {
   var sum = vec3f(0);
@@ -180,7 +194,7 @@ struct Placed {
 @group(1) @binding(0) var linearSampler: sampler;
 @group(1) @binding(1) var<uniform> overlay: Overlay;
 @group(1) @binding(2) var backdrop: texture_2d<f32>;
-${source(kind)}
+${lookedSource(kind)}
 
 @vertex fn vertex(@builtin(vertex_index) index: u32) -> Placed {
   let corner = vec2f(f32(index & 1u), f32(index >> 1u));
