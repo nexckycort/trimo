@@ -4,7 +4,6 @@ import {
   insertFreezeFrame,
   projectDurationUs,
   replaceClipMedia,
-  unreverseClip,
 } from '@trimo/core'
 import { toast } from 'sonner'
 import AcUnitIcon from '~icons/material-symbols/ac-unit'
@@ -16,9 +15,10 @@ import { strings } from '@/i18n/strings'
 import { copyMedia, pickFiles } from '@/media/import-media'
 import { removeFile } from '@/storage/opfs'
 import { editorStore } from '../editor-store'
-import { isReversedSelected, isVideoSelected } from '../tools/selected'
+import { isVideoSelected } from '../tools/selected'
 import type { Tool, ToolPressContext } from '../tools/types'
 import { freezeFrameAt } from './freeze-frame'
+import { toggleReverse } from './reverse'
 import { SpeedPanel } from './speed-panel'
 
 export const timingTools: Tool[] = [
@@ -39,12 +39,8 @@ export const timingTools: Tool[] = [
     scope: 'clip',
     order: 170,
     shortcut: ['r'],
-    isEnabled: isReversedSelected,
-    disabledHint: strings.webTools.comingSoon,
-    onPress: (context) => {
-      const id = context.selection?.id
-      if (id) context.edit((current) => unreverseClip(current, id))
-    },
+    isEnabled: isVideoSelected,
+    onPress: (context) => toggleReverse(context),
   },
   {
     id: 'clip.freeze',

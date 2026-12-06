@@ -196,6 +196,23 @@ export const history = (page: Page) =>
     drafting: window.trimo.editorStore.state.draft !== null,
   }))
 
+export const holdMediaJobs = async (page: Page) => {
+  await page.evaluate(
+    () =>
+      new Promise<void>((held) => {
+        void navigator.locks.request(
+          'trimo-media-job',
+          () =>
+            new Promise((release) => {
+              Reflect.set(window, 'releaseMediaJobs', release)
+              held()
+            })
+        )
+      })
+  )
+  return () => page.evaluate(() => Reflect.get(window, 'releaseMediaJobs')?.())
+}
+
 export const movePlayhead = (page: Page, timeUs: number) =>
   page.evaluate((us) => window.trimo.movePlayhead(us), timeUs)
 
