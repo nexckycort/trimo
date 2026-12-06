@@ -50,19 +50,20 @@ test('the preview waits for media still loading, and plays a missing file as emp
   })
 })
 
-test('timeline thumbnails come from the proxy when there is one, waveforms from the original', () => {
+test('timeline thumbnails come from the proxy when there is one, waveforms from the original, and a missing file is left out', () => {
   const file = files()
   expect(
     timelineSources(
-      { a: asset('a'), b: asset('b'), c: asset('c') },
+      { a: asset('a'), b: asset('b'), c: asset('c'), d: asset('d') },
       {
         originals: { a: file.original, b: file.other },
         proxies: { a: file.proxy },
-        missing: {},
+        missing: { d: true },
       }
     )
   ).toEqual({
     a: { kind: 'video', visual: file.proxy, audio: file.original },
     b: { kind: 'video', visual: file.other, audio: file.other },
+    c: null,
   })
 })

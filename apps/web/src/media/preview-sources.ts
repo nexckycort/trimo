@@ -34,18 +34,19 @@ export const timelineSources = (
   media: MediaFiles
 ): MediaSources =>
   Object.fromEntries(
-    Object.values(assets).flatMap((asset) => {
-      const original = media.originals[asset.id]
-      if (!original) return []
-      return [
-        [
+    Object.values(assets)
+      .filter((asset) => !media.missing[asset.id])
+      .map((asset) => {
+        const original = media.originals[asset.id]
+        return [
           asset.id,
-          {
-            kind: asset.kind,
-            visual: media.proxies[asset.id] ?? original,
-            audio: original,
-          },
-        ],
-      ]
-    })
+          original
+            ? {
+                kind: asset.kind,
+                visual: media.proxies[asset.id] ?? original,
+                audio: original,
+              }
+            : null,
+        ]
+      })
   )
