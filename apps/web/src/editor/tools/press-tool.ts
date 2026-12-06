@@ -6,7 +6,7 @@ import {
   undoEdit,
 } from '../editor-store'
 import { toolsIn } from './registry'
-import { backStep, barScope, isToolEnabled } from './scope'
+import { backStep, barScope, isToolEnabled, isToolVisible } from './scope'
 import { editorKeyAction, shortcutOf, toolForShortcut } from './shortcuts'
 import {
   closeMenu,
@@ -20,7 +20,7 @@ import type { Tool } from './types'
 
 export const pressTool = (tool: Tool) => {
   const context = pressContext()
-  if (!isToolEnabled(tool, context)) return
+  if (!isToolVisible(tool, context) || !isToolEnabled(tool, context)) return
   if ('menu' in tool) {
     openMenu(tool.menu)
     return

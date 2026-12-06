@@ -8,4 +8,25 @@ export const esWebText: WebTextStrings = {
     strokeColor: 'Color del contorno',
     noWords: 'Escribe algún texto primero.',
   },
+  webCaptions: {
+    auto: 'Auto',
+    autoLabel: 'Detectar el idioma automáticamente',
+    model: 'Modelo de voz',
+    modelInfo: (size) => `Whisper base · ${size}`,
+    privacy:
+      'Los subtítulos se crean en tu navegador. Tu audio nunca sale de esta computadora.',
+    download: (size) => `Descargar modelo (${size})`,
+    downloading: 'Descargando el modelo de voz…',
+    downloadFailed:
+      'No se pudo descargar el modelo de voz. Revisa tu conexión e inténtalo de nuevo.',
+    saved: 'Guardado en esta computadora',
+    removeModel: 'Quitar modelo',
+    checking: 'Comprobando el modelo de voz…',
+    importFile: 'Importar .srt o .vtt',
+    imported: (count) =>
+      count === 1 ? '1 subtítulo importado' : `${count} subtítulos importados`,
+    importFailed: 'Este archivo no tiene subtítulos que Trimo pueda leer.',
+    noSources:
+      'Los subtítulos escuchan los clips de video a velocidad normal y con sonido.',
+  },
 }

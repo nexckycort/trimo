@@ -8,13 +8,19 @@ import {
 import { strings } from '@/i18n/strings'
 import { cn } from '@/lib/utils'
 import { pressTool } from './press-tool'
-import { isToolEnabled } from './scope'
+import { isToolEnabled, isToolVisible } from './scope'
 import { shortcutLabel } from './shortcuts'
 import { useToolState } from './tool-hooks'
 import { toolStore } from './tool-store'
 import type { Tool } from './types'
 
 export function ToolButton({ tool }: { tool: Tool }) {
+  const visible = useToolState((state) => isToolVisible(tool, state))
+  if (!visible) return null
+  return <VisibleToolButton tool={tool} />
+}
+
+function VisibleToolButton({ tool }: { tool: Tool }) {
   const enabled = useToolState((state) => isToolEnabled(tool, state))
   const open = useSelector(toolStore, (state) => state.panelId === tool.id)
   const keys = tool.shortcut?.[0]

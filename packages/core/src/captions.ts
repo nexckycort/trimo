@@ -135,10 +135,18 @@ export const addCaptions = (
   style: CaptionStyle,
   captionId: (index: number) => string,
   options: CaptionOptions = CAPTION_OPTIONS
+): Project =>
+  addCaptionCues(project, splitCaptions(segments, options), style, captionId)
+
+export const addCaptionCues = (
+  project: Project,
+  cues: readonly CaptionCue[],
+  style: CaptionStyle,
+  captionId: (index: number) => string
 ): Project => {
   const durationUs = projectDurationUs(project)
   const empty = { ...project, texts: [] }
-  const captions = splitCaptions(segments, options)
+  const captions = cues
     .filter((cue) => cue.startUs < durationUs)
     .flatMap((cue, index) => {
       const base = addText(empty, captionId(index), cue.startUs, cue.text)
@@ -148,7 +156,10 @@ export const addCaptions = (
         styled(
           {
             ...base,
-            endUs: Math.min(cue.endUs, durationUs),
+            endUs: Math.min(
+              Math.max(cue.endUs, base.startUs + MIN_TEXT_US),
+              durationUs
+            ),
             group: 'captions',
           },
           style

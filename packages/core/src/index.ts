@@ -208,6 +208,7 @@ export {
   styleLinkedTexts,
 } from './caption-group.ts'
 export {
+  addCaptionCues,
   addCaptions,
   CAPTION_LAYOUT_IDS,
   CAPTION_LAYOUTS,

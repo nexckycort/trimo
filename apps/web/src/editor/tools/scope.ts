@@ -21,3 +21,6 @@ export const backStep = (ui: {
 
 export const isToolEnabled = (tool: Tool, state: ToolState) =>
   tool.isEnabled?.(state) ?? true
+
+export const isToolVisible = (tool: Tool, state: ToolState) =>
+  tool.isVisible?.(state) ?? true

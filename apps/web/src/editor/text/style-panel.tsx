@@ -15,6 +15,7 @@ import ShadowIcon from '~icons/material-symbols/shadow-outline'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
+import { rememberCaptionPlacement } from '../captions/captions-store'
 import { edit } from '../editor-store'
 import { playheadUs } from '../transport'
 import { ColorSwatches } from './color-swatches'
@@ -139,6 +140,7 @@ export function TextStylePanel() {
 const resize = (text: TextOverlay, size: number) => {
   const timeUs = playheadUs()
   edit((project) => placeLinkedTexts(project, text.id, timeUs, { size }))
+  rememberCaptionPlacement(text)
 }
 
 function StyleToggle({
