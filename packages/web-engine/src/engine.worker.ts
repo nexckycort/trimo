@@ -17,6 +17,7 @@ import { createImageCache } from './images.ts'
 import type {
   Command,
   KeyedMedia,
+  ResolvedSources,
   TimelineVersion,
   WorkerEvent,
 } from './protocol.ts'
@@ -45,7 +46,8 @@ let recoveries = 0
 let disposed = false
 let cuts: PlannedCut[] = []
 let media: KeyedMedia[] = []
-let look: Pick<EngineTimeline, 'background' | 'canvas'> | undefined
+let timeline: EngineTimeline | undefined
+let sources: ResolvedSources = {}
 let durationUs = 0
 let positionUs = 0
 let requestId = 0
@@ -60,6 +62,7 @@ let reportFrames = false
 let animation = 0
 let drawn: VideoFrame | ImageLayer | null = null
 let drawnCut = -2
+let drawnFilters = -1
 const follower = createFollower()
 const plan = createPlan()
 const videoLayer: VideoLayer = {
@@ -89,6 +92,17 @@ const invalidate = (error: unknown) => {
 }
 const pool = createStreamPool(schedule, invalidate)
 const images = createImageCache(schedule, invalidate)
+const configure = (target: Renderer) => {
+  if (!timeline) return
+  void target.configure(
+    timeline,
+    (uri) => sources[uri] ?? { key: uri, media: uri },
+    () => {
+      dirty = true
+      schedule()
+    }
+  )
+}
 const toUs = (frame: number) => Math.round((frame / rate) * 1_000_000)
 const clamp = (timeUs: number) => Math.min(durationUs, Math.max(0, timeUs))
 const release = () => {
@@ -184,12 +198,20 @@ const render = () => {
   }
   if (next?.kind === 'video') pool.acquire(media[plan.next]!, next.inUs, active)
   if (next?.kind === 'image') images.get(media[plan.next]!)
+  const item = timeline?.segments[plan.index]
   if (!ready || !renderer) return
+  const filterRevision = renderer.selectFilters(timeUs)
   const content = layer?.kind === 'video' ? layer.frame! : (layer ?? null)
-  if (!awaiting && !dirty && plan.index === drawnCut && content === drawn)
+  if (
+    !awaiting &&
+    !dirty &&
+    plan.index === drawnCut &&
+    content === drawn &&
+    filterRevision === drawnFilters
+  )
     return
   const started = reportFrames ? performance.now() : 0
-  renderer.draw(layer)
+  renderer.draw(layer, item, timeUs)
   if (reportFrames)
     send({
       type: 'frame',
@@ -204,6 +226,7 @@ const render = () => {
     })
   drawn = content
   drawnCut = plan.index
+  drawnFilters = filterRevision
   dirty = false
   if (awaiting) release()
 }
@@ -216,7 +239,7 @@ const start = async () => {
       return
     }
     renderer = created
-    if (look) created.configure(look)
+    configure(created)
     images.attach(created)
     dirty = true
     schedule()
@@ -224,6 +247,7 @@ const start = async () => {
       if (disposed || renderer !== created) return
       renderer = undefined
       images.attach(undefined)
+      created.dispose()
       pool.clear()
       drawn = null
       videoLayer.frame = undefined
@@ -246,18 +270,18 @@ const start = async () => {
 const command = (message: Exclude<Command, { type: 'init' }>) => {
   switch (message.type) {
     case 'timeline': {
-      const timeline = message.timeline
-      if (timeline.schemaVersion !== SCHEMA_VERSION) {
+      if (message.timeline.schemaVersion !== SCHEMA_VERSION) {
         report('Unsupported engine timeline version')
         return
       }
+      timeline = message.timeline
+      sources = message.sources
       cuts = planCuts(timeline.segments)
       media = cuts.map(
         (cut) => message.sources[cut.uri] ?? { key: cut.uri, media: cut.uri }
       )
       durationUs = timeline.durationUs
-      look = { background: timeline.background, canvas: timeline.canvas }
-      renderer?.configure(look)
+      if (renderer) configure(renderer)
       const used = new Set(media.map((entry) => entry.key))
       pool.retain(used)
       images.retain(used)

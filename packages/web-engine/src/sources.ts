@@ -1,4 +1,5 @@
 import type { EngineTimeline } from '@trimo/core'
+import { isStoredLut, lutUrisOf } from './look/sources.ts'
 import type { MediaRef, PreviewSources } from './protocol.ts'
 
 export const resolveSources = (
@@ -22,12 +23,21 @@ export const resolveSources = (
     ...timeline.overlays,
   ].map((clip) => clip.uri)
   return {
-    video: Object.fromEntries(
-      timeline.segments.map((segment) => [
-        segment.uri,
-        pick(segment.uri, 'proxy'),
-      ])
-    ),
+    video: Object.fromEntries<MediaRef>([
+      ...timeline.segments.map(
+        (segment) => [segment.uri, pick(segment.uri, 'proxy')] as const
+      ),
+      ...Array.from(
+        lutUrisOf(timeline),
+        (uri) =>
+          [
+            uri,
+            sources[uri] === undefined && isStoredLut(uri)
+              ? uri
+              : pick(uri, 'original'),
+          ] as const
+      ),
+    ]),
     audio: Object.fromEntries(
       audioUris.map((uri) => [uri, pick(uri, 'original')])
     ),

@@ -1,4 +1,9 @@
 import type { EngineTimeline } from '@trimo/core'
+import { createCompositeLook } from './look/composite.ts'
+import { createLayerLook } from './look/layer.ts'
+import type { LayerLook } from './look/parameters.ts'
+import { layerLookShader } from './look/shader.ts'
+import type { KeyedMedia } from './protocol.ts'
 
 const vertex = `
 @group(1) @binding(0) var linearSampler: sampler;
@@ -25,18 +30,20 @@ fn rotate(uv: vec2f) -> vec2f {
 `
 
 const videoShader = `${vertex}
+${layerLookShader}
 @group(0) @binding(0) var source: texture_external;
 
 @fragment fn fragment(input: Vertex) -> @location(0) vec4f {
-  return textureSampleBaseClampToEdge(source, linearSampler, rotate(input.uv));
+  return applyLayerLook(textureSampleBaseClampToEdge(source, linearSampler, rotate(input.uv)), input.uv);
 }
 `
 
 const imageShader = `${vertex}
+${layerLookShader}
 @group(0) @binding(0) var source: texture_2d<f32>;
 
 @fragment fn fragment(input: Vertex) -> @location(0) vec4f {
-  return textureSample(source, linearSampler, rotate(input.uv));
+  return applyLayerLook(textureSample(source, linearSampler, rotate(input.uv)), input.uv);
 }
 `
 
@@ -78,19 +85,36 @@ export const createRenderer = async (canvas: OffscreenCanvas) => {
   const imageLayout = device.createBindGroupLayout({
     entries: [{ binding: 0, visibility: fragment, texture: {} }],
   })
+  const look = createLayerLook(device)
   const pipeline = (layout: GPUBindGroupLayout, code: string) => {
     const module = device.createShaderModule({ code })
     return device.createRenderPipelineAsync({
       layout: device.createPipelineLayout({
-        bindGroupLayouts: [layout, uniformLayout],
+        bindGroupLayouts: [layout, uniformLayout, look.layout],
       }),
       vertex: { module, entryPoint: 'vertex' },
-      fragment: { module, entryPoint: 'fragment', targets: [{ format }] },
+      fragment: {
+        module,
+        entryPoint: 'fragment',
+        targets: [
+          {
+            format,
+            blend: {
+              color: {
+                srcFactor: 'src-alpha',
+                dstFactor: 'one-minus-src-alpha',
+              },
+              alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+            },
+          },
+        ],
+      },
     })
   }
-  const [videoPipeline, imagePipeline] = await Promise.all([
+  const [videoPipeline, imagePipeline, compositeLook] = await Promise.all([
     pipeline(videoLayout, videoShader),
     pipeline(imageLayout, imageShader),
+    createCompositeLook(device, format),
   ]).catch((error: unknown) => {
     device.destroy()
     throw error
@@ -127,7 +151,11 @@ export const createRenderer = async (canvas: OffscreenCanvas) => {
   const commands: GPUCommandBuffer[] = []
   let projectAspect = canvas.width / canvas.height
 
-  const encodeLayer = (pass: GPURenderPassEncoder, layer: Layer) => {
+  const encodeLayer = (
+    pass: GPURenderPassEncoder,
+    layer: Layer,
+    item: LayerLook | undefined
+  ) => {
     const projectWidth = Math.min(canvas.width, canvas.height * projectAspect)
     const projectHeight = Math.min(canvas.height, canvas.width / projectAspect)
     const width = Math.min(projectWidth, projectHeight * layer.aspect)
@@ -150,6 +178,7 @@ export const createRenderer = async (canvas: OffscreenCanvas) => {
       pass.setBindGroup(0, layer.group)
     }
     pass.setBindGroup(1, uniforms)
+    look.bind(pass, item)
     pass.setViewport(
       (canvas.width - width) / 2,
       (canvas.height - height) / 2,
@@ -162,7 +191,15 @@ export const createRenderer = async (canvas: OffscreenCanvas) => {
   }
 
   return {
-    configure(timeline: Pick<EngineTimeline, 'background' | 'canvas'>) {
+    configure(
+      timeline: Pick<
+        EngineTimeline,
+        'background' | 'canvas' | 'segments' | 'filters'
+      >,
+      resolve: (uri: string) => KeyedMedia,
+      wake?: () => void,
+      signal?: AbortSignal
+    ) {
       const rgb =
         timeline.background.kind === 'color'
           ? Number.parseInt(timeline.background.color.slice(1), 16)
@@ -171,14 +208,22 @@ export const createRenderer = async (canvas: OffscreenCanvas) => {
       color.g = ((rgb >> 8) & 255) / 255
       color.b = (rgb & 255) / 255
       projectAspect = timeline.canvas.width / timeline.canvas.height
+      compositeLook.configure(timeline.filters)
+      return look.configure(timeline, resolve, wake, signal)
     },
-    draw(layer: Layer | undefined) {
-      attachment.view = context.getCurrentTexture().createView()
+    prepareLook: look.prepare,
+    selectFilters: (timeUs: number) => compositeLook.select(timeUs),
+    draw(layer: Layer | undefined, item?: LayerLook, timeUs = 0) {
+      compositeLook.select(timeUs)
+      const output = context.getCurrentTexture()
+      const view = output.createView()
+      attachment.view = compositeLook.target(output, view)
       const encoder = device.createCommandEncoder()
       const pass = encoder.beginRenderPass(passDescriptor)
       if (layer && (layer.kind === 'image' || layer.frame))
-        encodeLayer(pass, layer)
+        encodeLayer(pass, layer, item)
       pass.end()
+      compositeLook.apply(encoder, view)
       commands[0] = encoder.finish()
       device.queue.submit(commands)
     },
@@ -214,6 +259,10 @@ export const createRenderer = async (canvas: OffscreenCanvas) => {
       }
     },
     lost: device.lost,
-    dispose: () => device.destroy(),
+    dispose() {
+      look.dispose()
+      compositeLook.dispose()
+      device.destroy()
+    },
   }
 }
