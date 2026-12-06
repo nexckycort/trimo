@@ -188,7 +188,6 @@ export {
   KEYFRAME_SNAP_US,
   keyframeAt,
   type KeyframeTarget,
-  keyframeSpan,
   removeKeyframe,
   setClipTransformAt,
   setKeyframeEasing,
@@ -197,6 +196,7 @@ export {
   type TextPlacement,
   transformAtOffset,
   type TransformValues,
+  writeTextPlacementAt,
   writeTransformAt,
 } from './keyframes.ts'
 export {

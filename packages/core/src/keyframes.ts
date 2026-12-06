@@ -30,17 +30,6 @@ type Timed = { offsetUs: number; easing: Easing }
 
 type Keyframed<K extends Timed> = { startUs: number; keyframes: readonly K[] }
 
-export const keyframeSpan = <K extends Timed>(
-  keyframes: readonly K[],
-  offsetUs: number
-) => {
-  const index = spanIndex(keyframes, offsetUs)
-  const from = keyframes[index]!
-  const to = keyframes[Math.min(index + 1, keyframes.length - 1)]!
-  if (from === to || offsetUs <= from.offsetUs) return { from, to: from, t: 0 }
-  return { from, to, t: spanProgress(from, to, offsetUs) }
-}
-
 export const easeProgress = (easing: Easing, t: number) => {
   if (easing === 'hold') return 0
   if (easing === 'easeIn') return t * t * t
@@ -101,15 +90,24 @@ const spanProgress = (from: Timed, to: Timed, offsetUs: number) =>
 export const evaluateTextPlacement = (
   text: TextOverlay,
   timeUs: number
-): TextPlacement => {
-  if (text.keyframes.length === 0)
-    return { x: text.x, y: text.y, size: text.size }
-  const span = keyframeSpan(text.keyframes, timeUs - text.startUs)
-  return {
-    x: lerp(span.from.x, span.to.x, span.t),
-    y: lerp(span.from.y, span.to.y, span.t),
-    size: lerp(span.from.size, span.to.size, span.t),
-  }
+): TextPlacement => writeTextPlacementAt(text, timeUs, { x: 0, y: 0, size: 0 })
+
+export const writeTextPlacementAt = (
+  text: TextOverlay,
+  timeUs: number,
+  out: { -readonly [K in keyof TextPlacement]: number }
+) => {
+  const keyframes = text.keyframes
+  const index = spanIndex(keyframes, timeUs - text.startUs)
+  const first = keyframes[index]
+  const from = first ?? text
+  const next = keyframes[index + 1]
+  const to = next ?? from
+  const t = first && next ? spanProgress(first, next, timeUs - text.startUs) : 0
+  out.x = lerp(from.x, to.x, t)
+  out.y = lerp(from.y, to.y, t)
+  out.size = lerp(from.size, to.size, t)
+  return out
 }
 
 export const keyframeAt = <K extends Timed>(
