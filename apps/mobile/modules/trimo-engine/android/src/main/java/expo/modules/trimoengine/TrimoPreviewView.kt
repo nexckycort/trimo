@@ -163,6 +163,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       override fun surfaceCreated(holder: SurfaceHolder) = Unit
       // A changed surface is blank until the player redraws it; a player swap waits for that.
       override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+        heldFrame.showIfHeld()
         if (!hasComposition) return
         surfaceRedrawPending = true
         redrawDeadlineMs = SystemClock.uptimeMillis() + SURFACE_REDRAW_MS
