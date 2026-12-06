@@ -58,7 +58,7 @@ export type GoldenScene = {
 const WIDTH = 108
 const HEIGHT = 192
 
-const asset = (key: string): Asset => ({
+export const asset = (key: string): Asset => ({
   id: key,
   uri: key,
   kind: 'image',
@@ -67,7 +67,7 @@ const asset = (key: string): Asset => ({
   height: PATTERNS[key]!.height,
 })
 
-const project = (...keys: string[]): Project => ({
+export const project = (...keys: string[]): Project => ({
   ...insertClips(
     createProject({ id: 'golden', name: 'Golden', now: 0 }),
     keys.map((key, index) => ({ clipId: `clip${index}`, asset: asset(key) })),

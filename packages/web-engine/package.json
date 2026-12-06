@@ -16,7 +16,8 @@
     "bench:dev": "bun ../web-audio/scripts/build-stretch.ts && vite --config bench/vite.config.ts",
     "bench:derived": "bun bench/run-derived.ts",
     "bench:fixtures": "bun bench/fixtures.ts",
-    "bench": "bun ../web-audio/scripts/build-stretch.ts && bun bench/run.ts"
+    "bench": "bun ../web-audio/scripts/build-stretch.ts && bun bench/run.ts",
+    "golden:text": "bun test ./golden/text.golden.ts"
   },
   "dependencies": {
     "@fontsource/roboto": "5.3.0",
