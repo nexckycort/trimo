@@ -24,7 +24,7 @@ const PROJECT_FILE_MIME = 'application/vnd.trimo.project'
 const config: ExpoConfig = {
   name: 'Trimo',
   slug: 'trimo',
-  version: '1.0.0',
+  version: '1.19.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'trimo',
@@ -226,12 +226,5 @@ const withBaselineProfile: ConfigPlugin = (expoConfig) =>
   ])
 
 export default withBaselineProfile(
-  withBenchmark(
-    withCmakeJobPools(
-      withReleaseGradle({
-        ...config,
-        version: process.env.MOBILE_VERSION ?? config.version,
-      })
-    )
-  )
+  withBenchmark(withCmakeJobPools(withReleaseGradle(config)))
 )
