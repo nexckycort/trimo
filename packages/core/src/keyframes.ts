@@ -34,15 +34,11 @@ export const keyframeSpan = <K extends Timed>(
   keyframes: readonly K[],
   offsetUs: number
 ) => {
-  const index = Math.max(
-    0,
-    keyframes.findLastIndex((keyframe) => keyframe.offsetUs <= offsetUs)
-  )
+  const index = spanIndex(keyframes, offsetUs)
   const from = keyframes[index]!
   const to = keyframes[Math.min(index + 1, keyframes.length - 1)]!
   if (from === to || offsetUs <= from.offsetUs) return { from, to: from, t: 0 }
-  const linear = (offsetUs - from.offsetUs) / (to.offsetUs - from.offsetUs)
-  return { from, to, t: easeProgress(from.easing, linear) }
+  return { from, to, t: spanProgress(from, to, offsetUs) }
 }
 
 export const easeProgress = (easing: Easing, t: number) => {
@@ -61,19 +57,46 @@ export const evaluateTransform = (
 export const transformAtOffset = (
   item: Animated,
   offsetUs: number
-): Transform => {
-  if (item.keyframes.length === 0) return item.transform
-  const span = keyframeSpan(item.keyframes, offsetUs)
-  const from = span.from.transform
-  const to = span.to.transform
-  return {
-    x: lerp(from.x, to.x, span.t),
-    y: lerp(from.y, to.y, span.t),
-    scale: lerp(from.scale, to.scale, span.t),
-    rotation: lerpDegrees(from.rotation, to.rotation, span.t),
-    opacity: lerp(from.opacity, to.opacity, span.t),
-  }
+): Transform =>
+  item.keyframes.length === 0
+    ? item.transform
+    : writeTransformAt(item, offsetUs, { ...item.transform })
+
+export type TransformValues = { -readonly [K in keyof Transform]: number }
+
+export const writeTransformAt = (
+  item: Animated,
+  offsetUs: number,
+  out: TransformValues
+) => {
+  const keyframes = item.keyframes
+  const index = spanIndex(keyframes, offsetUs)
+  const first = keyframes[index]
+  const next = keyframes[Math.min(index + 1, keyframes.length - 1)]
+  const from = (first ?? item).transform
+  const to = next?.transform ?? from
+  const t = first && next ? spanProgress(first, next, offsetUs) : 0
+  out.x = lerp(from.x, to.x, t)
+  out.y = lerp(from.y, to.y, t)
+  out.scale = lerp(from.scale, to.scale, t)
+  out.rotation = lerpDegrees(from.rotation, to.rotation, t)
+  out.opacity = lerp(from.opacity, to.opacity, t)
+  return out
 }
+
+const spanIndex = (keyframes: readonly Timed[], offsetUs: number) => {
+  for (let index = keyframes.length - 1; index > 0; index--)
+    if (keyframes[index]!.offsetUs <= offsetUs) return index
+  return 0
+}
+
+const spanProgress = (from: Timed, to: Timed, offsetUs: number) =>
+  from === to || offsetUs <= from.offsetUs
+    ? 0
+    : easeProgress(
+        from.easing,
+        (offsetUs - from.offsetUs) / (to.offsetUs - from.offsetUs)
+      )
 
 export const evaluateTextPlacement = (
   text: TextOverlay,

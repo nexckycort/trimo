@@ -196,6 +196,8 @@ export {
   setTransformAt,
   type TextPlacement,
   transformAtOffset,
+  type TransformValues,
+  writeTransformAt,
 } from './keyframes.ts'
 export {
   type CaptionPlacement,
