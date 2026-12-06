@@ -10,6 +10,7 @@
     "fmt:fix": "bun fmt",
     "lint:fix": "bun lint --fix",
     "test": "bun test",
+    "golden": "TRIMO_GOLDEN=1 bun test src/compose/golden",
     "test:coverage": "bun test --coverage-reporter=text --coverage-reporter=lcov",
     "typecheck": "tsrs --noEmit",
     "bench:dev": "bun ../web-audio/scripts/build-stretch.ts && vite --config bench/vite.config.ts",

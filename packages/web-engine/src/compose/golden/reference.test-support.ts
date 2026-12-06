@@ -1,0 +1,341 @@
+import {
+  type Background,
+  type EngineOverlay,
+  type EngineSegment,
+  type Transform,
+  transformAtOffset,
+} from '@trimo/core'
+import { type GoldenScene, type Pattern, PATTERNS } from './scenes.ts'
+
+type Rgb = [number, number, number]
+type Picture = (x: number, y: number) => Rgb
+type Affine = [number, number, number, number, number, number]
+
+const BLACK: Rgb = [0, 0, 0]
+
+export const renderReference = (scene: GoldenScene) => {
+  const width = scene.width
+  const height = scene.height
+  const picture = composite(scene)
+  const pixels = new Uint8ClampedArray(width * height * 4)
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const color = picture(x + 0.5, y + 0.5)
+      const offset = (y * width + x) * 4
+      pixels[offset] = color[0] * 255
+      pixels[offset + 1] = color[1] * 255
+      pixels[offset + 2] = color[2] * 255
+      pixels[offset + 3] = 255
+    }
+  return pixels
+}
+
+const composite = (scene: GoldenScene): Picture => {
+  const timeline = scene.timeline
+  const t = scene.timeUs
+  const visible = timeline.segments.filter(
+    (segment) =>
+      segment.startUs <= t && t < segment.startUs + segment.outUs - segment.inUs
+  )
+  const backdrop = background(timeline.background)
+  const framed = visible.map((segment) => frame(scene, segment, backdrop))
+  const first = visible[0]
+  const second = visible[1]
+  const main =
+    first && second && first.transition && framed[0] && framed[1]
+      ? transition(
+          first.transition.kind,
+          (t - second.startUs) /
+            (first.startUs + first.outUs - first.inUs - second.startUs),
+          framed[0],
+          framed[1],
+          scene
+        )
+      : (framed.at(-1) ?? ((x, y) => backdrop(x, y, scene, undefined)))
+  const layered = timeline.overlays
+    .filter(
+      (overlay) =>
+        overlay.startUs <= t &&
+        t < overlay.startUs + overlay.outUs - overlay.inUs
+    )
+    .reduce((below, overlay) => layer(scene, overlay, below), main)
+  const warm = timeline.filters.find(
+    (filter) =>
+      filter.kind === 'warm' && t >= filter.startUs && t < filter.endUs
+  )
+  if (!warm) return layered
+  return (x, y) => {
+    const color = layered(x, y)
+    return [
+      color[0] * (1 + 0.08 * warm.intensity),
+      color[1],
+      color[2] * (1 - 0.14 * warm.intensity),
+    ]
+  }
+}
+
+type Backdrop = (
+  x: number,
+  y: number,
+  scene: GoldenScene,
+  pattern: Pattern | undefined
+) => Rgb
+
+const background = (look: Background): Backdrop => {
+  if (look.kind === 'color') {
+    const rgb = Number.parseInt(look.color.slice(1), 16)
+    const color: Rgb = [
+      (rgb >> 16) / 255,
+      ((rgb >> 8) & 255) / 255,
+      (rgb & 255) / 255,
+    ]
+    return () => color
+  }
+  return (x, y, scene, pattern) => {
+    if (!pattern) return BLACK
+    const fill = Math.max(
+      scene.width / pattern.width,
+      scene.height / pattern.height
+    )
+    return sample(
+      pattern,
+      ((x - scene.width / 2) / fill + pattern.width / 2) / pattern.width,
+      ((y - scene.height / 2) / fill + pattern.height / 2) / pattern.height
+    )
+  }
+}
+
+const frame = (
+  scene: GoldenScene,
+  segment: EngineSegment,
+  backdrop: Backdrop
+): Picture => {
+  const pattern = PATTERNS[segment.uri]!
+  const values = transformAtOffset(segment, scene.timeUs - segment.startUs)
+  const crop = segment.crop
+  const cropX = pattern.width * crop.left
+  const cropY = pattern.height * crop.top
+  const cropWidth = pattern.width * Math.max(0.01, 1 - crop.left - crop.right)
+  const cropHeight = pattern.height * Math.max(0.01, 1 - crop.top - crop.bottom)
+  const fit =
+    Math.min(scene.width / cropWidth, scene.height / cropHeight) *
+    Math.max(values.scale, 0.01)
+  const placement = chain(
+    translate(-(cropX + cropWidth / 2), -(cropY + cropHeight / 2)),
+    scale(segment.flipX ? -fit : fit, segment.flipY ? -fit : fit),
+    rotate(values.rotation),
+    translate(values.x * scene.width, values.y * scene.height)
+  )
+  const inverse = invert(placement)
+  return (x, y) => {
+    const [sx, sy] = apply(inverse, x, y)
+    const behind = backdrop(x, y, scene, pattern)
+    if (
+      sx < cropX ||
+      sx > cropX + cropWidth ||
+      sy < cropY ||
+      sy > cropY + cropHeight
+    )
+      return behind
+    const color = pattern.color(
+      clampUv(sx / pattern.width, pattern.width),
+      clampUv(sy / pattern.height, pattern.height)
+    )
+    return mix(
+      behind,
+      brighten(color, segment.adjust.brightness),
+      color[3] * values.opacity
+    )
+  }
+}
+
+const transition = (
+  kind: string,
+  progress: number,
+  from: Picture,
+  to: Picture,
+  scene: GoldenScene
+): Picture => {
+  const p = progress
+  const width = scene.width
+  const height = scene.height
+  const shifted =
+    (picture: Picture, dx: number, dy: number): Picture =>
+    (x, y) => {
+      const sx = x - dx
+      const sy = y - dy
+      return sx < 0 || sx > width || sy < 0 || sy > height
+        ? BLACK
+        : picture(sx, sy)
+    }
+  const scaled =
+    (picture: Picture, factor: number): Picture =>
+    (x, y) =>
+      picture(
+        width / 2 + (x - width / 2) / factor,
+        height / 2 + (y - height / 2) / factor
+      )
+  const over = (
+    top: Picture,
+    bottom: Picture,
+    dx: number,
+    dy: number
+  ): Picture => {
+    const placed = shifted(top, dx, dy)
+    return (x, y) => {
+      const sx = x - dx
+      const sy = y - dy
+      return sx < 0 || sx > width || sy < 0 || sy > height
+        ? bottom(x, y)
+        : placed(x, y)
+    }
+  }
+  if (kind === 'fade')
+    return (x, y) =>
+      p < 0.5 ? mix(from(x, y), BLACK, 2 * p) : mix(BLACK, to(x, y), 2 * p - 1)
+  if (kind === 'slideLeft')
+    return over(to, shifted(from, -p * width, 0), (1 - p) * width, 0)
+  if (kind === 'slideRight')
+    return over(to, shifted(from, p * width, 0), -(1 - p) * width, 0)
+  if (kind === 'slideUp')
+    return over(to, shifted(from, 0, -p * height), 0, (1 - p) * height)
+  if (kind === 'zoomIn') return dissolve(scaled(from, 1 + p), to, p)
+  if (kind === 'zoomOut') return dissolve(from, scaled(to, 2 - p), p)
+  if (kind === 'wipe') {
+    const edge = (-0.02 + p * 1.04) * width
+    return (x, y) =>
+      mix(
+        from(x, y),
+        to(x, y),
+        1 - smoothstep(edge - 0.02 * width, edge + 0.02 * width, x)
+      )
+  }
+  return dissolve(from, to, p)
+}
+
+const dissolve =
+  (from: Picture, to: Picture, p: number): Picture =>
+  (x, y) =>
+    mix(from(x, y), to(x, y), p)
+
+const layer = (
+  scene: GoldenScene,
+  overlay: EngineOverlay,
+  below: Picture
+): Picture => {
+  const pattern = PATTERNS[overlay.uri]!
+  const values: Transform = transformAtOffset(
+    overlay,
+    scene.timeUs - overlay.startUs
+  )
+  const factor = (values.scale * scene.width) / pattern.width
+  const inverse = invert(
+    chain(
+      translate(-pattern.width / 2, -pattern.height / 2),
+      scale(factor, factor),
+      rotate(values.rotation),
+      translate(values.x * scene.width, values.y * scene.height)
+    )
+  )
+  return (x, y) => {
+    const base = below(x, y)
+    const [sx, sy] = apply(inverse, x, y)
+    if (sx < 0 || sx > pattern.width || sy < 0 || sy > pattern.height)
+      return base
+    const color = pattern.color(
+      clampUv(sx / pattern.width, pattern.width),
+      clampUv(sy / pattern.height, pattern.height)
+    )
+    const top = brighten(color, overlay.adjust.brightness)
+    return mix(base, blend(overlay.blend, base, top), color[3] * values.opacity)
+  }
+}
+
+const brighten = (color: readonly number[], brightness: number): Rgb => {
+  const offset = brightness * 0.25
+  return [
+    Math.min(1, Math.max(0, color[0]! + offset)),
+    Math.min(1, Math.max(0, color[1]! + offset)),
+    Math.min(1, Math.max(0, color[2]! + offset)),
+  ]
+}
+
+const blend = (mode: string, base: Rgb, top: Rgb): Rgb => [
+  blendChannel(mode, base[0], top[0]),
+  blendChannel(mode, base[1], top[1]),
+  blendChannel(mode, base[2], top[2]),
+]
+
+const blendChannel = (mode: string, b: number, s: number) => {
+  if (mode === 'multiply') return b * s
+  if (mode === 'screen') return b + s - b * s
+  if (mode === 'overlay')
+    return b <= 0.5 ? 2 * b * s : 1 - 2 * (1 - b) * (1 - s)
+  if (mode === 'lighten') return Math.max(b, s)
+  if (mode === 'darken') return Math.min(b, s)
+  return s
+}
+
+const sample = (pattern: Pattern, u: number, v: number): Rgb => {
+  const color = pattern.color(
+    clampUv(u, pattern.width),
+    clampUv(v, pattern.height)
+  )
+  return [color[0] * color[3], color[1] * color[3], color[2] * color[3]]
+}
+
+const clampUv = (value: number, size: number) =>
+  Math.min(1 - 0.5 / size, Math.max(0.5 / size, value))
+
+const mix = (a: Rgb, b: Rgb, t: number): Rgb => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+  a[2] + (b[2] - a[2]) * t,
+]
+
+const smoothstep = (edge0: number, edge1: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)))
+  return t * t * (3 - 2 * t)
+}
+
+const translate = (x: number, y: number): Affine => [1, 0, 0, 1, x, y]
+const scale = (x: number, y: number): Affine => [x, 0, 0, y, 0, 0]
+const rotate = (degrees: number): Affine => {
+  const radians = (degrees * Math.PI) / 180
+  return [
+    Math.cos(radians),
+    Math.sin(radians),
+    -Math.sin(radians),
+    Math.cos(radians),
+    0,
+    0,
+  ]
+}
+
+const concat = (m: Affine, n: Affine): Affine => [
+  m[0] * n[0] + m[1] * n[2],
+  m[0] * n[1] + m[1] * n[3],
+  m[2] * n[0] + m[3] * n[2],
+  m[2] * n[1] + m[3] * n[3],
+  m[4] * n[0] + m[5] * n[2] + n[4],
+  m[4] * n[1] + m[5] * n[3] + n[5],
+]
+
+const chain = (...steps: Affine[]) => steps.reduce(concat)
+
+const invert = (m: Affine): Affine => {
+  const det = m[0] * m[3] - m[1] * m[2]
+  return [
+    m[3] / det,
+    -m[1] / det,
+    -m[2] / det,
+    m[0] / det,
+    (m[2] * m[5] - m[3] * m[4]) / det,
+    (m[1] * m[4] - m[0] * m[5]) / det,
+  ]
+}
+
+const apply = (m: Affine, x: number, y: number): [number, number] => [
+  m[0] * x + m[2] * y + m[4],
+  m[1] * x + m[3] * y + m[5],
+]
