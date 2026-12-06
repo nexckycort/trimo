@@ -8,6 +8,7 @@ import {
   setAudioClipVolume,
   setClipVolume,
   setMainTrackMuted,
+  splitAudioClip,
   trimAudioClip,
 } from './audio.ts'
 import { audioAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
@@ -220,4 +221,28 @@ describe('audio assets and the main track', () => {
   test('pruning keeps the assets audio clips use', () => {
     expect(pruneAssets(withSong()).assets.song).toBe(song)
   })
+})
+
+test('splits trimmed audio at the playhead and keeps the outside fades', () => {
+  const project = withSong()
+  const trimmed = trimAudioClip(project, 'music', 'start', 500_000)
+  const faded = {
+    ...trimmed,
+    audioClips: [
+      { ...music(trimmed), fadeInUs: 2_000_000, fadeOutUs: 3_000_000 },
+    ],
+  }
+  expect(splitAudioClip(faded, 'music', 1_550_000, 'second')).toBe(faded)
+  expect(
+    splitAudioClip(faded, 'music', 2_500_000, 'second').audioClips
+  ).toEqual([
+    { ...music(faded), outUs: 1_500_000, fadeInUs: 1_000_000, fadeOutUs: 0 },
+    {
+      ...music(faded),
+      id: 'second',
+      startUs: 2_500_000,
+      inUs: 1_500_000,
+      fadeInUs: 0,
+    },
+  ])
 })

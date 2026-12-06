@@ -56,4 +56,13 @@ export const esEditing: EditingStrings = {
     fadeOut: 'Salida',
     extract: 'Extraer',
   },
+  beats: {
+    title: 'Ritmo',
+    mark: 'Marcar',
+    detect: 'Detectar',
+    clear: 'Borrar',
+    analyzing: 'Buscando el ritmo…',
+    failed: 'No se pudo encontrar el ritmo de este audio.',
+    noAudio: 'Agrega música para detectar su ritmo.',
+  },
 }

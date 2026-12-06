@@ -1,3 +1,4 @@
+import { fitFades } from './fades.ts'
 import type { Asset, AudioClip, Project } from './project.ts'
 import { clamp, MIN_CLIP_US, type TrimEdge } from './timeline.ts'
 
@@ -71,6 +72,47 @@ export const trimAudioClip = (
       inUs: clip.inUs + appliedUs,
     }
   })
+
+export const splitAudioClip = (
+  project: Project,
+  clipId: string,
+  atUs: number,
+  newClipId: string
+): Project => {
+  const clip = project.audioClips.find((candidate) => candidate.id === clipId)
+  if (!clip) return project
+  const startUs = Math.round(atUs)
+  const inUs = clip.inUs + startUs - clip.startUs
+  if (inUs - clip.inUs < MIN_CLIP_US || clip.outUs - inUs < MIN_CLIP_US)
+    return project
+  return {
+    ...project,
+    audioClips: project.audioClips.flatMap((item) =>
+      item === clip
+        ? [
+            {
+              ...clip,
+              outUs: inUs,
+              ...fitFades(
+                { fadeInUs: clip.fadeInUs, fadeOutUs: 0 },
+                inUs - clip.inUs
+              ),
+            },
+            {
+              ...clip,
+              id: newClipId,
+              startUs,
+              inUs,
+              ...fitFades(
+                { fadeInUs: 0, fadeOutUs: clip.fadeOutUs },
+                clip.outUs - inUs
+              ),
+            },
+          ]
+        : [item]
+    ),
+  }
+}
 
 export const setAudioClipVolume = (
   project: Project,
