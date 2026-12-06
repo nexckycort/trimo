@@ -1,4 +1,5 @@
 import { addOverlay } from '@trimo/core'
+import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
 import { edit, editorStore, select } from '../editor-store'
 import { closePanel } from '../tools/tool-store'
@@ -36,7 +37,10 @@ export function StickerPanel() {
 const place = async (sticker: Sticker) => {
   const atUs = playheadUs()
   const projectId = editorStore.state.history.present.id
-  const asset = await stickerMedia(sticker)
+  const asset = await stickerMedia(sticker).catch(() => {
+    toast.error(strings.webProjects.saveFailed, { id: 'save-failed' })
+    return null
+  })
   if (!asset || editorStore.state.history.present.id !== projectId) return
   const overlayId = crypto.randomUUID()
   edit((project) => addOverlay(project, asset, overlayId, atUs))
