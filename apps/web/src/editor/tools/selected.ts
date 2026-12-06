@@ -11,6 +11,11 @@ export const selectedClipStartUs = (state: ToolState) =>
     (clip) => clip.id === state.selection?.id
   )?.startUs ?? 0
 
+export const selectedClipEndUs = (state: ToolState) =>
+  layoutClips(state.project.clips).find(
+    (clip) => clip.id === state.selection?.id
+  )?.endUs ?? 0
+
 export const selectedOverlayOf = (state: ToolState) =>
   state.selection?.scope === 'overlay'
     ? state.project.overlays.find(

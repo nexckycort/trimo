@@ -11,13 +11,18 @@ export const WHISPER_DTYPES = {
 
 export const WHISPER_DOWNLOAD_MB = { webgpu: 210, wasm: 80 }
 
-export type CaptionLanguage = 'auto' | 'es' | 'en'
-
-export const CAPTION_LANGUAGES: readonly CaptionLanguage[] = [
+export const CAPTION_LANGUAGES = [
   'auto',
   'es',
   'en',
-]
+  'pt',
+  'fr',
+  'de',
+  'it',
+  'ca',
+] as const
+
+export type CaptionLanguage = (typeof CAPTION_LANGUAGES)[number]
 
 export type WhisperSource = {
   file: Blob

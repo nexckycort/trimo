@@ -9,7 +9,6 @@ export const esWebText: WebTextStrings = {
     noWords: 'Escribe algún texto primero.',
   },
   webCaptions: {
-    auto: 'Auto',
     autoLabel: 'Detectar el idioma automáticamente',
     model: 'Modelo de voz',
     modelInfo: (size) => `Whisper base · ${size}`,

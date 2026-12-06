@@ -1,4 +1,5 @@
-import { addKeyframe, removeKeyframe } from '@trimo/core'
+import { addKeyframe, isLinkedCaption, removeKeyframe } from '@trimo/core'
+import { toast } from 'sonner'
 import ConversionPathIcon from '~icons/material-symbols/conversion-path'
 import DiamondIcon from '~icons/material-symbols/diamond-outline'
 import { strings } from '@/i18n/strings'
@@ -19,11 +20,17 @@ const keyframeTool = (scope: ToolScope, order: number): ActionTool => ({
     const timeUs = context.playheadUs
     const status = keyframeStatus(subject.item, timeUs)
     if (status === 'unavailable') return
+    const linked =
+      subject.target.kind === 'text' &&
+      context.project.texts.some(
+        (text) => text.id === subject.target.id && isLinkedCaption(text)
+      )
     context.edit((project) =>
       status === 'remove'
         ? removeKeyframe(project, subject.target, timeUs)
         : addKeyframe(project, subject.target, timeUs)
     )
+    if (linked) toast(strings.captions.unlinked)
   },
 })
 

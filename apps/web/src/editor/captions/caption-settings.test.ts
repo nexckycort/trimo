@@ -8,7 +8,8 @@ describe('caption settings', () => {
   test('defaults the language to the browser one', () => {
     expect(defaultCaptionSettings('es-CO').language).toBe('es')
     expect(defaultCaptionSettings('en-US').language).toBe('en')
-    expect(defaultCaptionSettings('fr-FR').language).toBe('auto')
+    expect(defaultCaptionSettings('fr-FR').language).toBe('fr')
+    expect(defaultCaptionSettings('ja-JP').language).toBe('auto')
   })
 
   test('reads saved settings and falls back on anything else', () => {

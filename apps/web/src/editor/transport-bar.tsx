@@ -3,9 +3,17 @@ import { projectDurationUs } from '@trimo/core'
 import { useEffect, useRef } from 'react'
 import PauseIcon from '~icons/material-symbols/pause'
 import PlayIcon from '~icons/material-symbols/play-arrow'
+import RedoIcon from '~icons/material-symbols/redo'
+import UndoIcon from '~icons/material-symbols/undo'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
-import { editorStore } from './editor-store'
+import {
+  canRedo,
+  canUndo,
+  editorStore,
+  redoEdit,
+  undoEdit,
+} from './editor-store'
 import { onPlayhead, playbackStore, togglePlayback } from './playback'
 import { formatTimecode, frameOf } from './transport/timecode'
 
@@ -24,6 +32,36 @@ export function TransportBar() {
       <span className='text-muted-foreground' aria-label={strings.web.duration}>
         {formatTimecode(durationUs, fps)}
       </span>
+      <HistoryButtons />
+    </div>
+  )
+}
+
+function HistoryButtons() {
+  const undoable = useSelector(editorStore, canUndo)
+  const redoable = useSelector(editorStore, canRedo)
+  return (
+    <div className='ml-auto flex items-center'>
+      <Button
+        variant='ghost'
+        size='icon'
+        disabled={!undoable}
+        aria-label={strings.editor.undo}
+        aria-keyshortcuts='Control+Z Meta+Z'
+        onClick={undoEdit}
+      >
+        <UndoIcon />
+      </Button>
+      <Button
+        variant='ghost'
+        size='icon'
+        disabled={!redoable}
+        aria-label={strings.editor.redo}
+        aria-keyshortcuts='Control+Shift+Z Meta+Shift+Z Control+Y'
+        onClick={redoEdit}
+      >
+        <RedoIcon />
+      </Button>
     </div>
   )
 }

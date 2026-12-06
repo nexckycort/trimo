@@ -18,7 +18,6 @@ export const enWeb = {
   webCompress: { choose: 'Choose video' },
   webBrand: {
     failed: 'Could not update the brand kit.',
-    systemFont: 'System',
   },
   web: {
     unsupportedTitle: 'Open Trimo in Chrome or Edge',
