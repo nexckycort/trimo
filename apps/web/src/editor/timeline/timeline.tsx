@@ -79,6 +79,7 @@ export function Timeline({
       detach()
       controllerRef.current = null
       controller.dispose()
+      handleEvent({ type: 'gesture', active: false })
     }
   }, [playhead, media])
 
