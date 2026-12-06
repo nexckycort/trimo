@@ -4,6 +4,7 @@ import {
 } from '@mediapipe/tasks-vision'
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.js?url'
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_module_internal.wasm?url'
+import { NO_PERSON_FOUND } from './problems.ts'
 
 const MODEL =
   'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite'
@@ -73,7 +74,7 @@ export const createPersonSegmenter = async (
       else segmenter.segment(image, draw)
     },
     requirePerson() {
-      if (!found) throw new Error('No person found in the source range')
+      if (!found) throw new Error(NO_PERSON_FOUND)
     },
     [Symbol.dispose]() {
       segmenter.close()

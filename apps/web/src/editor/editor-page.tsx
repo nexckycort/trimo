@@ -1,5 +1,5 @@
 import { getRouteApi, Link } from '@tanstack/react-router'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import ArrowBackIcon from '~icons/material-symbols/arrow-back'
 import { buttonVariants } from '@/components/ui/button-variants'
 import {
@@ -12,6 +12,7 @@ import { strings } from '@/i18n/strings'
 import { AddMediaButton } from '@/media/add-media-button'
 import { FileDropZone } from '@/media/file-drop-zone'
 import { importMedia } from '@/media/import-media'
+import { cancelDerivedJobs } from './derived-jobs'
 import type { OpenResult } from './editor-session'
 import { useProject } from './editor-store'
 import { EditorTimeline } from './editor-timeline'
@@ -80,6 +81,7 @@ function OpenFailed({ result }: { result: Exclude<OpenResult, 'Ok'> }) {
 
 function EditorLayout() {
   useTransportKeys()
+  useEffect(() => cancelDerivedJobs, [])
   return (
     <FileDropZone
       label={strings.media.dropTitle}

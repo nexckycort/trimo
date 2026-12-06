@@ -131,6 +131,32 @@ export const enVisual = {
       fade: 'Fade',
     },
   },
+  cutout: {
+    title: 'Cutout',
+    removeBackground: 'Remove background',
+    finding: 'Finding the person…',
+    problems: {
+      tooLong: {
+        title: 'Overlay too long',
+        description:
+          'Trim the overlay to one minute or less to remove its background.',
+      },
+      noPerson: {
+        title: 'No person found',
+        description:
+          'Cutout keeps people. Try a video or photo where someone is clearly visible.',
+      },
+      unsupported: {
+        title: 'Not available',
+        description: 'This device cannot find people in videos.',
+      },
+      failed: {
+        title: 'Could not remove the background',
+        description:
+          'Something went wrong while processing this overlay. Try again.',
+      },
+    },
+  },
   look: {
     adjust: 'Adjust',
     reset: 'Reset',

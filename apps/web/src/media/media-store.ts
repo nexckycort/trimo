@@ -11,12 +11,15 @@ export const mediaStore = createStore<MediaFiles>({
   missing: {},
 })
 
-export const ensureMedia = (assets: Iterable<Asset>) =>
+export const ensureMedia = (
+  assets: Iterable<Asset>,
+  withoutProxy: ReadonlySet<string>
+) =>
   [...assets]
     .filter((asset) => !requested.has(asset.id))
     .forEach((asset) => {
       requested.add(asset.id)
-      void loadMedia(asset).catch(() => {
+      void loadMedia(asset, !withoutProxy.has(asset.id)).catch(() => {
         requested.delete(asset.id)
         mediaStore.setState((state) => ({
           ...state,
@@ -27,14 +30,15 @@ export const ensureMedia = (assets: Iterable<Asset>) =>
 
 const requested = new Set<string>()
 
-const loadMedia = async (asset: Asset) => {
+const loadMedia = async (asset: Asset, proxied: boolean) => {
+  const wantsProxy = proxied && asset.kind === 'video'
   const [original, saved] = await Promise.all([
     readFile(asset.uri),
-    asset.kind === 'video' ? readFile(proxyPath(asset.id)) : null,
+    wantsProxy ? readFile(proxyPath(asset.id)) : null,
   ])
   if (!original) throw new Error(`Missing media ${asset.uri}`)
   set('originals', asset.id, original)
-  if (asset.kind !== 'video') return
+  if (!wantsProxy) return
   const proxy =
     saved && saved.size > 0 ? saved : await queueProxy(asset.id, original)
   if (proxy) set('proxies', asset.id, proxy)
