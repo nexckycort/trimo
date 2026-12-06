@@ -7,6 +7,7 @@ import { keyframeTools } from '../keyframes/tools'
 import { lookTools } from '../look/tools'
 import { overlayTools } from '../overlay/tools'
 import { stickerTools } from '../stickers/tools'
+import { textTools } from '../text/tools'
 import { timingTools } from '../timing/tools'
 import { transitionTools } from '../transitions/tools'
 import type { Tool, ToolScope } from './types'
@@ -21,6 +22,7 @@ export const TOOLS: readonly Tool[] = [
   ...lookTools,
   ...overlayTools,
   ...stickerTools,
+  ...textTools,
   ...timingTools,
   ...transitionTools,
 ].sort((a, b) => a.order - b.order)
