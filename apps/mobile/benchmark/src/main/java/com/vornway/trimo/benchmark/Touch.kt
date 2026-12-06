@@ -12,10 +12,12 @@ class Touch(private val context: Context, private val automation: () -> UiAutoma
     gestures()?.let { return it.drag(fromX, toX, y, durationMs, holdMs, onStopped) }
     val downAt = SystemClock.uptimeMillis()
     send(MotionEvent.ACTION_DOWN, downAt, downAt, fromX, y)
+    // The down waits for the app; a slow one must not eat the gesture's duration.
+    val movedAt = SystemClock.uptimeMillis()
     while (true) {
-      val elapsed = SystemClock.uptimeMillis() - downAt
+      val elapsed = SystemClock.uptimeMillis() - movedAt
       if (elapsed >= durationMs) break
-      send(MotionEvent.ACTION_MOVE, downAt, downAt + elapsed, fromX + (toX - fromX) * elapsed / durationMs, y)
+      send(MotionEvent.ACTION_MOVE, downAt, movedAt + elapsed, fromX + (toX - fromX) * elapsed / durationMs, y)
       SystemClock.sleep(MOVE_INTERVAL_MS)
     }
     send(MotionEvent.ACTION_MOVE, downAt, SystemClock.uptimeMillis(), toX, y)
@@ -33,10 +35,11 @@ class Touch(private val context: Context, private val automation: () -> UiAutoma
     val downAt = SystemClock.uptimeMillis()
     sendPair(MotionEvent.ACTION_DOWN, 1, downAt, downAt, centerX, y, fromSpan)
     sendPair(MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), 2, downAt, downAt, centerX, y, fromSpan)
+    val movedAt = SystemClock.uptimeMillis()
     while (true) {
-      val elapsed = SystemClock.uptimeMillis() - downAt
+      val elapsed = SystemClock.uptimeMillis() - movedAt
       if (elapsed >= durationMs) break
-      sendPair(MotionEvent.ACTION_MOVE, 2, downAt, downAt + elapsed, centerX, y, fromSpan + (toSpan - fromSpan) * elapsed / durationMs)
+      sendPair(MotionEvent.ACTION_MOVE, 2, downAt, movedAt + elapsed, centerX, y, fromSpan + (toSpan - fromSpan) * elapsed / durationMs)
       SystemClock.sleep(MOVE_INTERVAL_MS)
     }
     val upAt = SystemClock.uptimeMillis()

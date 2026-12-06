@@ -49,7 +49,7 @@ Nothing is pushed to the phone for the suite: the projects travel inside the ben
 | `t12_export`                 | 1          | Exporting Bench simple at the default settings, up to 10 min                                                                             | `exportMaxMs`, `exportSaved` (1 when "Saved to gallery" showed)                                            |
 | `t13_coldStartCompiled`      | 8          | Cold start with the baseline profile compiled, as a store install gets it. Skipped unless the run passes `-e trimo.baselineProfile true` | Same as `t03`                                                                                              |
 
-The timeline is a Skia `SurfaceView`, which the platform's frame metrics don't see. `TimelineFramesMetric` counts its frames where they reach the screen: the `latchBuffer` events SurfaceFlinger writes for the timeline's layer inside each `bench:drag` window. The frame period comes from the `VSYNC-app` counter, not from the refresh rate the display reports (the Xiaomi 11T Pro reports 60 Hz and runs at 57.1).
+The timeline is a Skia `SurfaceView`, which the platform's frame metrics don't see. `TimelineFramesMetric` counts its frames where they reach the screen: the drops of the `BufferTX` counter SurfaceFlinger writes for the timeline's layer inside each `bench:drag` window. The frame period comes from the `VSYNC-app` counter, not from the refresh rate the display reports (the Xiaomi 11T Pro reports 60 Hz and runs at 57.1).
 
 A gap of more than 1.5 periods between two latched frames is missing frames, and the metric says why:
 
@@ -59,7 +59,7 @@ A gap of more than 1.5 periods between two latched frames is missing frames, and
 - `timelineTailMs`: From the last frame to the end of the window: the playhead clamped at the end of the timeline, or a fling that came to rest.
 - `timelineFps`: `displayHz` scaled by the share of frames that were not dropped. Idle time doesn't lower it.
 - `timelineFrameP99Ms`, `timelineFrameMaxMs`: Frame-to-frame times, without the idle gaps.
-- `timelineDoublePresents`: Frames in which the UI thread presented the timeline twice.
+- `timelineDoublePresents`: Choreographer frames in which the UI thread presented the timeline twice.
 - `previewFps`: Frames the video preview's layer showed per second of drag.
 - `traceLostCpus`: CPUs whose kernel trace buffer overflowed. Anything above 0 makes the iteration's frame numbers invalid, and `summarize.ts` says so under its table.
 
