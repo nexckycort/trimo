@@ -54,6 +54,15 @@ export const enEditing = {
     fadeOut: 'Fade out',
     extract: 'Extract',
   },
+  beats: {
+    title: 'Beats',
+    mark: 'Mark',
+    detect: 'Detect',
+    clear: 'Clear',
+    analyzing: 'Finding beats…',
+    failed: 'Could not find the beats in this audio.',
+    noAudio: 'Add music to detect its beats.',
+  },
 }
 
 export type EditingStrings = typeof enEditing

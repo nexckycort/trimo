@@ -1,12 +1,72 @@
+import {
+  addAudioClip,
+  canExtractAudio,
+  deleteAudioClip,
+  extractClipAudio,
+  MIN_CLIP_US,
+  projectDurationUs,
+  splitAudioClip,
+} from '@trimo/core'
+import ContentCutIcon from '~icons/material-symbols/content-cut'
+import DeleteIcon from '~icons/material-symbols/delete-outline'
+import GraphicEqIcon from '~icons/material-symbols/graphic-eq'
+import LibraryMusicIcon from '~icons/material-symbols/library-music'
+import MusicNoteIcon from '~icons/material-symbols/music-note'
 import TrendingUpIcon from '~icons/material-symbols/trending-up'
 import VolumeUpIcon from '~icons/material-symbols/volume-up'
 import { strings } from '@/i18n/strings'
+import { copyMedia, pickFiles } from '@/media/import-media'
+import { removeFile } from '@/storage/opfs'
+import { editorStore } from '../editor-store'
 import { isVideoSelected } from '../tools/selected'
 import type { Tool } from '../tools/types'
-import { FadePanel } from './fade-panel'
-import { VolumePanel } from './volume-panel'
+import { playheadUs } from '../transport'
+import { AudioFadePanel, FadePanel } from './fade-panel'
+import { MainTrackMuteButton } from './main-track-mute-button'
+import { AudioVolumePanel, VolumePanel } from './volume-panel'
 
 export const audioTools: Tool[] = [
+  {
+    id: 'audio',
+    label: strings.audio.add,
+    icon: MusicNoteIcon,
+    scope: 'root',
+    order: 200,
+    menu: 'menu:audio',
+  },
+  {
+    id: 'audio.music',
+    label: strings.audio.music,
+    icon: LibraryMusicIcon,
+    scope: 'menu:audio',
+    order: 100,
+    isEnabled: (state) => projectDurationUs(state.project) > 0,
+    onPress: async (context) => {
+      context.pause()
+      const files = await pickFiles({ multiple: false, accept: 'audio/*' })
+      if (editorStore.state.history.present.id !== context.project.id) return
+      const assets = await copyMedia(files, 'audio')
+      const asset = assets[0]
+      if (!asset) return
+      if (asset.durationUs < MIN_CLIP_US) {
+        await removeFile(asset.uri)
+        return
+      }
+      const id = crypto.randomUUID()
+      const atUs = playheadUs()
+      context.edit((project) => addAudioClip(project, asset, id, atUs))
+      context.select({ scope: 'audio', id })
+    },
+  },
+  {
+    id: 'audio.mainTrack',
+    label: strings.audio.clipVolume,
+    icon: VolumeUpIcon,
+    scope: 'menu:audio',
+    order: 400,
+    isEnabled: (state) => state.project.clips.length > 0,
+    panel: MainTrackMuteButton,
+  },
   {
     id: 'clip.volume',
     label: strings.audio.volume,
@@ -26,5 +86,71 @@ export const audioTools: Tool[] = [
     shortcut: ['shift+f'],
     isEnabled: isVideoSelected,
     panel: FadePanel,
+  },
+  {
+    id: 'clip.extractAudio',
+    label: strings.audio.extract,
+    icon: GraphicEqIcon,
+    scope: 'clip',
+    order: 320,
+    isEnabled: (state) =>
+      state.selection !== null &&
+      canExtractAudio(state.project, state.selection.id),
+    onPress: (context) => {
+      const clipId = context.selection?.id
+      if (!clipId) return
+      const id = crypto.randomUUID()
+      context.edit((project) => extractClipAudio(project, clipId, id))
+      context.select({ scope: 'audio', id })
+    },
+  },
+  {
+    id: 'audio.volume',
+    label: strings.audio.volume,
+    icon: VolumeUpIcon,
+    scope: 'audio',
+    order: 100,
+    shortcut: ['v'],
+    panel: AudioVolumePanel,
+  },
+  {
+    id: 'audio.split',
+    label: strings.editor.split,
+    icon: ContentCutIcon,
+    scope: 'audio',
+    order: 110,
+    shortcut: ['s'],
+    onPress: (context) => {
+      const clipId = context.selection?.id
+      if (!clipId) return
+      const id = crypto.randomUUID()
+      context.edit((project) =>
+        splitAudioClip(project, clipId, context.playheadUs, id)
+      )
+    },
+  },
+  {
+    id: 'audio.fade',
+    label: strings.audio.fade,
+    icon: TrendingUpIcon,
+    scope: 'audio',
+    order: 310,
+    shortcut: ['shift+f'],
+    panel: AudioFadePanel,
+  },
+  {
+    id: 'audio.delete',
+    label: strings.common.delete,
+    icon: DeleteIcon,
+    scope: 'audio',
+    order: 1000,
+    shortcut: ['delete', 'backspace'],
+    tone: 'destructive',
+    onPress: (context) => {
+      const clipId = context.selection?.id
+      if (!clipId) return
+      context.edit((project) => deleteAudioClip(project, clipId))
+      context.select(null)
+    },
   },
 ]

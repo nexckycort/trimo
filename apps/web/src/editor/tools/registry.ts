@@ -1,4 +1,5 @@
 import { audioTools } from '../audio/tools'
+import { beatTools } from '../beats/tools'
 import { canvasTools } from '../canvas/tools'
 import { captionTools } from '../captions/tools'
 import { clipTools } from '../clip/tools'
@@ -16,6 +17,7 @@ import type { Tool, ToolScope } from './types'
 
 export const TOOLS: readonly Tool[] = [
   ...audioTools,
+  ...beatTools,
   ...canvasTools,
   ...captionTools,
   ...clipTools,

@@ -1,3 +1,4 @@
+import type { Asset } from '@trimo/core'
 import { toast } from 'sonner'
 import { edit, editorStore } from '@/editor/editor-store'
 import { strings } from '@/i18n/strings'
@@ -13,16 +14,24 @@ export const importMedia = async (files: readonly File[], atUs?: number) => {
     )
 }
 
-export const copyMedia = async (files: readonly File[]) => {
+export const copyMedia = async (
+  files: readonly File[],
+  kind?: Asset['kind']
+) => {
   if (files.length === 0) return []
   const projectId = editorStore.state.history.present.id
   void requestPersistence()
   const probed = await Promise.all(
     files.map(async (file) => {
       const id = crypto.randomUUID()
+      const probe = await probeMedia(file)
       return {
         file,
-        asset: toAsset(await probeMedia(file), id, mediaPath(id, file)),
+        asset: toAsset(
+          kind && probe?.kind !== kind ? null : probe,
+          id,
+          mediaPath(id, file)
+        ),
       }
     })
   )

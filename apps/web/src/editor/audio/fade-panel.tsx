@@ -1,20 +1,57 @@
 import {
   clipDurationUs,
+  type Fades,
   MAX_FADE_US,
+  type Project,
+  setAudioClipFades,
   setClipFades,
   US_PER_SECOND,
 } from '@trimo/core'
 import { strings } from '@/i18n/strings'
 import { LiveSlider } from '../tools/live-slider'
 import { useLiveSelectedClip, useSelectedClip } from '../tools/tool-hooks'
+import { useLiveSelectedAudio, useSelectedAudio } from './selection'
 
 export function FadePanel() {
   const clip = useSelectedClip()
   const live = useLiveSelectedClip()
   if (!clip || !live) return null
-  const maxSeconds =
-    Math.min(MAX_FADE_US, clip.outUs - clip.inUs, clipDurationUs(clip)) /
-    US_PER_SECOND
+  return (
+    <FadeControls
+      clip={clip}
+      live={live}
+      lengthUs={Math.min(clip.outUs - clip.inUs, clipDurationUs(clip))}
+      change={setClipFades}
+    />
+  )
+}
+
+export function AudioFadePanel() {
+  const clip = useSelectedAudio()
+  const live = useLiveSelectedAudio()
+  if (!clip || !live) return null
+  return (
+    <FadeControls
+      clip={clip}
+      live={live}
+      lengthUs={clip.outUs - clip.inUs}
+      change={setAudioClipFades}
+    />
+  )
+}
+
+function FadeControls({
+  clip,
+  live,
+  lengthUs,
+  change,
+}: {
+  clip: Fades & { id: string }
+  live: Fades
+  lengthUs: number
+  change: (project: Project, id: string, fades: Fades) => Project
+}) {
+  const maxSeconds = Math.min(MAX_FADE_US, lengthUs) / US_PER_SECOND
   const rows = [
     {
       label: strings.audio.fadeIn,
@@ -48,7 +85,7 @@ export function FadePanel() {
             step={0.1}
             format={formatSeconds}
             change={(project, seconds) =>
-              setClipFades(project, clip.id, row.fades(seconds))
+              change(project, clip.id, row.fades(seconds))
             }
           />
         </div>

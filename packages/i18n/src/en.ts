@@ -98,15 +98,6 @@ export const en = {
     openSettings: 'Open settings',
     failed: 'The recording could not be saved.',
   },
-  beats: {
-    title: 'Beats',
-    mark: 'Mark',
-    detect: 'Detect',
-    clear: 'Clear',
-    analyzing: 'Finding beats…',
-    failed: 'Could not find the beats in this audio.',
-    noAudio: 'Add music to detect its beats.',
-  },
   cutout: {
     title: 'Cutout',
     removeBackground: 'Remove background',
