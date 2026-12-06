@@ -61,14 +61,15 @@ export const toAsset = (
 export const addImported = (
   project: Project,
   assets: readonly Asset[],
-  newId: () => string
+  newId: () => string,
+  atUs = Number.MAX_SAFE_INTEGER
 ) => {
   const withVisuals = insertClips(
     project,
     assets
       .filter((asset) => asset.kind !== 'audio')
       .map((asset) => ({ clipId: newId(), asset })),
-    Number.MAX_SAFE_INTEGER
+    atUs
   )
   return assets
     .filter((asset) => asset.kind === 'audio')

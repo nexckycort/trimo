@@ -2,11 +2,19 @@ import { toast } from 'sonner'
 import { edit, editorStore } from '@/editor/editor-store'
 import { strings } from '@/i18n/strings'
 import { removeFile, requestPersistence, writeFile } from '@/storage/opfs'
-import { addImported, mediaPath, toAsset } from './imported-media'
+import { addImported, MEDIA_ACCEPT, mediaPath, toAsset } from './imported-media'
 import { probeMedia } from './probe'
 
-export const importMedia = async (files: readonly File[]) => {
-  if (files.length === 0) return
+export const importMedia = async (files: readonly File[], atUs?: number) => {
+  const assets = await copyMedia(files)
+  if (assets.length > 0)
+    edit((project) =>
+      addImported(project, assets, () => crypto.randomUUID(), atUs)
+    )
+}
+
+export const copyMedia = async (files: readonly File[]) => {
+  if (files.length === 0) return []
   const projectId = editorStore.state.history.present.id
   void requestPersistence()
   const probed = await Promise.all(
@@ -29,7 +37,7 @@ export const importMedia = async (files: readonly File[]) => {
   const accepted = probed.flatMap((entry) =>
     entry.asset ? [{ file: entry.file, asset: entry.asset }] : []
   )
-  if (accepted.length === 0) return
+  if (accepted.length === 0) return []
   const progress = toast.loading(strings.media.adding(accepted.length))
   const copied = (
     await Promise.all(
@@ -43,9 +51,18 @@ export const importMedia = async (files: readonly File[]) => {
   ).flat()
   toast.dismiss(progress)
   if (copied.length < accepted.length) toast.error(strings.media.copyFailed)
-  if (editorStore.state.history.present.id !== projectId) {
-    await Promise.all(copied.map((asset) => removeFile(asset.uri)))
-    return
-  }
-  edit((project) => addImported(project, copied, () => crypto.randomUUID()))
+  if (editorStore.state.history.present.id === projectId) return copied
+  await Promise.all(copied.map((asset) => removeFile(asset.uri)))
+  return []
 }
+
+export const pickFiles = (options: { multiple: boolean }) =>
+  new Promise<File[]>((resolve) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = MEDIA_ACCEPT
+    input.multiple = options.multiple
+    input.addEventListener('change', () => resolve([...(input.files ?? [])]))
+    input.addEventListener('cancel', () => resolve([]))
+    input.click()
+  })
