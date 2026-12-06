@@ -21,6 +21,14 @@ export default {
   },
   overrides: [
     {
+      files: [
+        '**/src/editor/canvas/canvas-panel.tsx',
+        '**/src/editor/filters/filter-swatch.tsx',
+        '**/src/editor/look/chroma-panel.tsx',
+      ],
+      rules: { 'trimo-colors/no-hard-coded-colors': 'off' },
+    },
+    {
       files: ['bench/**', 'e2e/**'],
       rules: { 'eslint/no-console': 'off', 'eslint/no-await-in-loop': 'off' },
     },

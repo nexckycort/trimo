@@ -1,4 +1,4 @@
-import type { Project } from '@trimo/core'
+import { DEFAULT_CHROMA, type Project } from '@trimo/core'
 import { chromium, type Page } from 'playwright'
 import { createServer } from 'vite'
 
@@ -70,6 +70,72 @@ try {
     'undo restores the opacity'
   )
 
+  await page.keyboard.press('a')
+  await inspector.getByRole('slider', { name: 'Brightness' }).press('End')
+  await expectProject(
+    page,
+    (p) => p.overlays[0]?.adjust?.brightness === 1,
+    'Adjust sets the overlay brightness'
+  )
+
+  await page.keyboard.press('c')
+  await inspector.getByRole('radio', { name: 'Screen green' }).click()
+  await expectProject(
+    page,
+    (p) =>
+      (p.overlays[0]?.chroma?.color ?? DEFAULT_CHROMA.color) !==
+      DEFAULT_CHROMA.color,
+    'Chroma key picks the key color'
+  )
+
+  await page.keyboard.press('m')
+  await inspector.getByRole('radio', { name: 'Heart' }).click()
+  await inspector.getByRole('switch', { name: 'Invert' }).check()
+  await expectProject(
+    page,
+    (p) => p.overlays[0]?.mask?.shape === 'heart' && p.overlays[0].mask.invert,
+    'Mask shape and invert'
+  )
+
+  await tools.getByRole('button', { name: 'Blend' }).click()
+  await inspector.getByRole('radio', { name: 'Screen' }).click()
+  await expectProject(
+    page,
+    (p) => p.overlays[0]?.blend === 'screen',
+    'Blend mode'
+  )
+
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('e')
+  await page.keyboard.press('t')
+  await inspector.getByRole('radio', { name: 'Wipe' }).click()
+  await expectProject(
+    page,
+    (p) => p.clips[0]?.transition?.kind === 'wipe',
+    'Transition between the clips'
+  )
+
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await tools.getByRole('button', { name: 'Filters' }).click()
+  await tools.getByRole('button', { name: 'Clip filter' }).click()
+  await inspector.getByRole('radio', { name: 'Sepia' }).click()
+  await inspector
+    .getByRole('slider', { name: 'Filter intensity' })
+    .press('Home')
+  await expectProject(
+    page,
+    (p) => p.clips[0]?.filter === 'sepia' && p.clips[0].filterIntensity === 0,
+    'Clip filter and intensity'
+  )
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  await expectProject(
+    page,
+    (p) => (p.clips[0]?.filter ?? null) === null,
+    'undo removes the filter'
+  )
   const screenshot = process.env.VISUAL_TOOLS_SCREENSHOT
   if (screenshot) await page.screenshot({ path: screenshot })
 } finally {

@@ -1,0 +1,40 @@
+import type { TransitionKind } from '@trimo/core'
+import { useEffect, useRef } from 'react'
+import { previewFrames } from './preview-math'
+
+const LOOP_MS = 1_800
+
+export function TransitionPreview({ kind }: { kind: TransitionKind }) {
+  const outgoing = useRef<HTMLSpanElement>(null)
+  const incoming = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    const animations = matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? []
+      : [
+          outgoing.current?.animate(previewFrames(kind, false), LOOP),
+          incoming.current?.animate(previewFrames(kind, true), LOOP),
+        ]
+    return () => animations.forEach((animation) => animation?.cancel())
+  }, [kind])
+
+  return (
+    <>
+      <span ref={outgoing} className={`${TILE} bg-overlay-lane`}>
+        <span className={MARK} />
+      </span>
+      <span
+        ref={incoming}
+        className={`${TILE} bg-primary opacity-0 ${kind === 'wipe' ? 'origin-left' : ''}`}
+      >
+        <span className={MARK} />
+      </span>
+    </>
+  )
+}
+
+const LOOP = { duration: LOOP_MS, iterations: Infinity }
+
+const TILE = 'absolute inset-0 flex items-center justify-center'
+
+const MARK = 'size-2.5 rounded-full bg-primary-foreground/85'
