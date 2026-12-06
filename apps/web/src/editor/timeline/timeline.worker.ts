@@ -464,4 +464,8 @@ addEventListener('message', (event: MessageEvent<TimelineCommand>) => {
   state.dirty = true
 })
 
-if (import.meta.env.VITE_TIMELINE_DEMO === 'true') stats.listen()
+if (
+  import.meta.env.VITE_TIMELINE_DEMO === 'true' ||
+  import.meta.env.VITE_EDITOR_BENCH === 'true'
+)
+  stats.listen()

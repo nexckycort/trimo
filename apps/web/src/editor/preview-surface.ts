@@ -3,7 +3,7 @@ import type { createEngine } from '@trimo/web-engine'
 import { mediaStore } from '@/media/media-store'
 import { mediaLoading, previewSources } from '@/media/preview-sources'
 import { editorStore, liveProject } from './editor-store'
-import { attachEngine, setPlaybackRange } from './playback'
+import { attachEngine, playhead, setPlaybackRange } from './playback'
 
 type Engine = ReturnType<typeof createEngine>
 
@@ -71,9 +71,24 @@ export const mountPreview = (host: HTMLElement) => {
     if (state.disposed) return
     canvas.width = state.pixels.width
     canvas.height = state.pixels.height
-    state.engine = createEngine(canvas)
+    const engine = createEngine(
+      canvas,
+      import.meta.env.VITE_EDITOR_BENCH === 'true'
+        ? {
+            onAudio: (audio) =>
+              Object.assign(window, { trimoAudio: audio.context }),
+          }
+        : {}
+    )
+    state.engine = engine
     state.project = null
     sync()
+    if (import.meta.env.VITE_EDITOR_BENCH === 'true')
+      Object.assign(window, {
+        trimoEngine: engine,
+        trimoEditorStore: editorStore,
+        trimoPlayhead: playhead,
+      })
   })
 
   return () => {

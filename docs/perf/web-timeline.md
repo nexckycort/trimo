@@ -6,13 +6,13 @@ The web timeline (`apps/web/src/editor/timeline/`) draws on an `OffscreenCanvas`
 
 - The worker owns the view: scroll, zoom, vertical scroll, hover, selection highlight and the gesture in progress. It hit-tests, snaps, auto-scrolls at the edges and redraws on its own `requestAnimationFrame`, only on frames where something changed.
 - The main thread only forwards pointer, wheel and key events (`create-timeline.ts`). Nothing in a scroll, zoom, scrub or drag reaches React.
-- The playhead is a seqlocked `SharedArrayBuffer` cell (`playhead.ts`), and the worker is its only writer. It writes it while scrubbing and posts `seek`. During playback it copies the engine's clock into it on each frame, and stops copying before any seek of its own or the host's (`seek` command), so the seqlock never has two writers.
+- The playhead is a seqlocked `SharedArrayBuffer` cell (`playhead.ts`), and the worker is its only writer. It writes it while scrubbing and posts `seek`. During playback it copies the engine's clock into it on each frame, and stops copying before any seek of its own or the host's (`seek` command), so the seqlock never has two writers ([web editor](web-editor.md#design)).
 - A gesture commits once, on release: the worker applies the core operation to its own copy, so the next frame shows the result, then posts one `TimelineOp`. The host applies it with `applyTimelineOp` as one history entry and passes the new project back.
 - Thumbnails (160 px wide) and waveform peaks come over a `MessagePort` from the engine's media worker, so they skip the main thread; the demo answers on the same port with stubs (`media.ts`). The worker caches thumbnails, asks for at most 24 per frame, 48 in flight and 12 per asset, and draws the closest cached one while a request is pending. A thumbnail that can't be decoded comes back as `null`, frees its slot and isn't asked for again. The host lists every asset in `setSources`, with `null` while its file is still loading: requests for a loading asset wait, and requests for an asset missing from the list (its file is gone, or it left the project) are answered with `null` at once, so they never hold a slot.
 
 ## Method
 
-`apps/web/bench/timeline.ts` makes a production build with the demo flag (`VITE_TIMELINE_DEMO=true`), serves it with `vite preview` (COOP/COEP) and drives the editor route in Playwright's headless Chromium 141.0.7390.37 at 1366 × 768. The project is `demoProject()`: 50 main clips with 8 transitions, 3 overlays, 2 audio clips with waveforms, 3 texts, 2 filter segments and 4 markers, about 4 min 45 s long.
+`apps/web/bench/timeline.ts` makes a production build with the demo flag (`VITE_TIMELINE_DEMO=true`), serves it with `vite preview` (COOP/COEP), creates an empty project from the home page so the editor route opens a real project, and drives the editor in Playwright's headless Chromium 141.0.7390.37 at 1366 × 768. The demo flag swaps that project's timeline for the demo one. The project is `demoProject()`: 50 main clips with 8 transitions, 3 overlays, 2 audio clips with waveforms, 3 texts, 2 filter segments and 4 markers, about 4 min 45 s long.
 
 Each scenario lasts 10 s, with one input event every 16 ms through CDP:
 
@@ -33,6 +33,8 @@ cd apps/web
 bun run bench:timeline            # one run
 bun run bench:timeline --cpu=4    # 4x CPU throttling on the main thread
 ```
+
+The timeline bench decodes no video, so Playwright's own Chromium is enough. The editor and engine benches decode H.264, which Playwright's Chromium can't: run them with a system Chrome through `TRIMO_CHROMIUM_PATH` ([web editor](web-editor.md#reproduce)).
 
 ## Results
 
