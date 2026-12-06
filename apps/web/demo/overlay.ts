@@ -1,168 +1,80 @@
-import { captureSeconds, readout, take, throttle } from './take'
+import { themes } from '@trimo/theme'
 
-export type Format = {
-  name: string
-  w: number
-  h: number
-}
+export type Format = { name: string; w: number; h: number }
 
-export type Shot = {
-  source: string
-  start: number
+export type Chip = { key: string; action: string; seconds: number }
+
+export type Overlay = {
   seconds: number
-  speed?: number
-  kind: 'stock' | 'ui' | 'end'
-  title: string
-  narrowTitle?: string
-  detail?: string
-  size?: 'large' | 'medium'
-  stopwatch?: boolean
+  text?: string
+  accent?: string
   badge?: string
-  hud?: boolean
+  note?: string
+  chips?: Chip[]
+  end?: { lines: string[]; url: string; tagline: string; beat: number }
 }
 
-const white = 'FFFFFF'
-const mint = 'B7FBC5'
-const sand = 'DDD4C0'
+const color = (hex: string, alpha = 0) =>
+  `&H${alpha.toString(16).padStart(2, '0').toUpperCase()}${hex.slice(5, 7)}${hex.slice(3, 5)}${hex.slice(1, 3)}&`.toUpperCase()
 
-export const decimal = (value: number, places: number) =>
-  value.toFixed(places).replace('.', ',')
-
-export const resultText = () => `${decimal(take.realtime, 2)}× tiempo real`
+const palette = themes.dark
+const ink = color(palette.background)
+const white = color(palette.foreground)
+const blue = color(palette.primary)
 
 const stamp = (t: number) => {
   const centiseconds = Math.max(0, Math.round(t * 100))
   return `0:${String(Math.floor(centiseconds / 6000)).padStart(2, '0')}:${String(Math.floor(centiseconds / 100) % 60).padStart(2, '0')}.${String(centiseconds % 100).padStart(2, '0')}`
 }
 
-const line = (
+const event = (
+  style: string,
   start: number,
   end: number,
-  text: string,
-  x: number,
-  y: number,
-  size: number,
-  color: string,
-  options: {
-    bold?: boolean
-    style?: string
-    fade?: boolean
-    align?: number
-  } = {}
+  tags: string,
+  text: string
 ) =>
-  `Dialogue: 0,${stamp(start)},${stamp(end)},${options.style ?? 'Text'},,0,0,0,,{\\an${options.align ?? 8}\\pos(${Math.floor(x)},${Math.floor(y)})\\fs${size}\\b${options.bold === false ? 0 : 1}\\1c&H${color}&${options.fade === false ? '' : '\\fad(90,0)'}}${text}`
+  `Dialogue: 0,${stamp(start)},${stamp(end)},${style},,0,0,0,,{${tags}}${text}`
 
-const memory = (bytes: number | null) => {
-  if (bytes === null) return '—'
-  const megabytes = bytes / 1e6
-  return megabytes >= 1000
-    ? `${decimal(megabytes / 1000, 2)} GB`
-    : `${Math.round(megabytes)} MB`
-}
-
-const hudItems = (seconds: number) => {
-  const values = readout(seconds)
-  return [
-    `CPU limitada ${throttle}×`,
-    `${values.fps === null ? '—' : Math.round(values.fps)} FPS`,
-    `RAM pestaña ${memory(values.tabPssBytes)}`,
-    `CPU Chrome ${values.cpuPercent === null ? '—' : Math.round(values.cpuPercent)} %`,
-    ...(values.gpuPercent === null
-      ? []
-      : [`GPU ${Math.round(values.gpuPercent)} %`]),
-  ]
-}
+const pop = '\\fscx128\\fscy128\\t(0,130,\\fscx100\\fscy100)\\fad(50,0)'
 
 const layout = (format: Format) => {
   if (format.h === 1920)
-    return { title: 250, detail: 344, size: 76, hud: 490, hudSize: 32 }
-  if (format.h === 1350)
-    return { title: 222, detail: 296, size: 60, hud: 1028, hudSize: 28 }
-  return { title: 918, detail: 984, size: 60, hud: 62, hudSize: 21 }
-}
-
-const editorLines = (format: Format, shot: Shot, seconds: number) => {
-  const place = layout(format)
-  const narrow = format.w <= 1080
-  const step = shot.speed ? 0.25 : 0.5
-  const hud = Array.from(
-    { length: Math.ceil(shot.seconds / step) },
-    (_, index) => {
-      const from = index * step
-      const items =
-        shot.hud === false
-          ? [`CPU limitada ${throttle}×`]
-          : hudItems(shot.start + (from + step) * (shot.speed ?? 1))
-      const text = narrow
-        ? [items.slice(0, 2), items.slice(2)]
-            .filter((row) => row.length)
-            .map((row) => row.join('  ·  '))
-            .join('\\N')
-        : items.join('   ·   ')
-      return line(
-        from,
-        Math.min(seconds, from + step),
-        text,
-        format.w / 2,
-        place.hud,
-        place.hudSize,
-        white,
-        { style: 'Hud', fade: false, bold: false }
-      )
+    return {
+      band: 196,
+      textSize: 100,
+      chipY: 1745,
+      chipSize: 64,
+      badgeY: 404,
+      note: 1868,
+      small: 34,
     }
-  )
-  const stopwatch = shot.stopwatch
-    ? Array.from({ length: Math.ceil(shot.seconds * 20) }, (_, index) => {
-        const from = index / 20
-        const exportStart = captureSeconds(take.exportStartMs)
-        const elapsed = Math.min(
-          take.elapsedSeconds,
-          Math.max(0, shot.start + from * (shot.speed ?? 1) - exportStart)
-        )
-        const done = elapsed >= take.elapsedSeconds
-        return line(
-          from,
-          Math.min(seconds, from + 0.05),
-          done
-            ? `${take.resolution} en ${decimal(take.elapsedSeconds, 1)} s · ${resultText()}`
-            : `${decimal(elapsed, 1)} s`,
-          format.w / 2,
-          place.detail,
-          done ? place.size * 0.6 : place.size * 0.9,
-          mint,
-          { fade: false }
-        )
-      })
-    : []
-  return [...hud, ...stopwatch]
+  if (format.h === 1350)
+    return {
+      band: 131,
+      textSize: 76,
+      chipY: 1300,
+      chipSize: 52,
+      badgeY: 268,
+      note: 1318,
+      small: 28,
+    }
+  return {
+    band: 0,
+    textSize: 84,
+    chipY: 1030,
+    chipSize: 50,
+    badgeY: 22,
+    note: 1052,
+    small: 26,
+  }
 }
 
-export const subtitles = (format: Format, shot: Shot) => {
-  const narrow = format.w <= 1080
+export const subtitles = (format: Format, overlay: Overlay) => {
   const place = layout(format)
-  const editorShot = shot.kind === 'ui'
-  const final = shot.kind === 'end'
-  const size = editorShot
-    ? place.size
-    : shot.size === 'medium'
-      ? narrow
-        ? 70
-        : 78
-      : narrow
-        ? 95
-        : final
-          ? 96
-          : 114
-  const title = narrow && shot.narrowTitle ? shot.narrowTitle : shot.title
-  const rows = title.split('\\N').length
-  const y = editorShot
-    ? place.title
-    : format.h * (final ? 0.46 : 0.56) - (rows - 1) * size * 0.6
-  const detailY = editorShot
-    ? place.detail + (rows - 1) * size * 1.15
-    : y + rows * size * 1.2 + 10
-  const end = shot.seconds
-  return [
+  const end = overlay.seconds
+  const center = format.w / 2
+  const header = [
     '[Script Info]',
     'ScriptType: v4.00+',
     `PlayResX: ${format.w}`,
@@ -172,50 +84,150 @@ export const subtitles = (format: Format, shot: Shot) => {
     '',
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-    'Style: Text,DejaVu Sans,40,&H00FFFFFF,&H000000FF,&H600B1118,&H60101620,-1,0,0,0,100,100,0,0,1,2,3,8,40,40,10,1',
-    'Style: Hud,DejaVu Sans,24,&H00FFFFFF,&H000000FF,&H30140D0B,&H00000000,0,0,0,0,100,100,0,0,3,9,0,8,40,40,10,1',
+    `Style: Kinetic,Fira Sans Condensed Heavy,80,${white},${white},${ink},${ink},0,0,0,0,100,100,0,0,3,16,0,8,30,30,10,1`,
+    `Style: Accent,Fira Sans Condensed Heavy,80,${white},${white},${blue},${blue},0,0,0,0,100,100,0,0,3,16,0,8,30,30,10,1`,
+    `Style: Key,DejaVu Sans,60,${ink},${ink},${white},${white},-1,0,0,0,100,100,0,0,3,14,0,5,10,10,10,1`,
+    `Style: Label,Fira Sans Condensed Heavy,60,${white},${white},${ink},${ink},0,0,0,0,100,100,0,0,3,14,0,5,10,10,10,1`,
+    `Style: Badge,DejaVu Sans,26,${white},${white},${color(palette.background, 0x30)},${color(palette.background, 0x30)},-1,0,0,0,100,100,0,0,3,9,0,9,20,20,10,1`,
+    `Style: Plain,Fira Sans Condensed Heavy,80,${white},${white},${color(palette.background, 0x60)},${color(palette.background, 0x60)},0,0,0,0,100,100,0,0,1,3,4,5,40,40,10,1`,
     '',
     '[Events]',
     'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
-    line(
-      0,
+  ]
+  const textRows = overlay.text?.split('\\N').length ?? 0
+  const rows = textRows + (overlay.accent?.split('\\N').length ?? 0)
+  const pitch = place.textSize * 1.32
+  const top = place.band ? place.band - (rows * pitch) / 2 + 14 : 46
+  const lines = [
+    ...(overlay.text
+      ? kinetic(overlay.text, 'Kinetic', 0, end, center, top, place.textSize)
+      : []),
+    ...(overlay.accent
+      ? kinetic(
+          overlay.accent,
+          'Accent',
+          0.12,
+          end,
+          center,
+          top + textRows * pitch,
+          place.textSize
+        )
+      : []),
+    ...(overlay.badge
+      ? [
+          event(
+            'Badge',
+            0,
+            end,
+            `\\an9\\pos(${format.w - 22},${place.badgeY})\\fs${place.small}`,
+            overlay.badge
+          ),
+        ]
+      : []),
+    ...(overlay.note
+      ? [
+          event(
+            'Badge',
+            0,
+            end,
+            `\\an2\\pos(${center},${place.note})\\fs${place.small}`,
+            overlay.note
+          ),
+        ]
+      : []),
+    ...chips(overlay.chips ?? [], end, center, place.chipY, place.chipSize),
+    ...(overlay.end ? endCard(format, overlay.end, end) : []),
+  ]
+  return [...header, ...lines, ''].join('\n')
+}
+
+const kinetic = (
+  text: string,
+  style: string,
+  delay: number,
+  end: number,
+  x: number,
+  y: number,
+  size: number
+) =>
+  text
+    .split('\\N')
+    .map((row, index) =>
+      event(
+        style,
+        delay + index * 0.08,
+        end,
+        `\\an8\\pos(${x},${Math.round(y + index * size * 1.32)})\\fs${size}${pop}`,
+        row
+      )
+    )
+
+const chips = (
+  items: Chip[],
+  end: number,
+  x: number,
+  y: number,
+  size: number
+) =>
+  items.flatMap((chip, index) => {
+    const next = items[index + 1]?.seconds ?? Number.POSITIVE_INFINITY
+    const until = Math.min(end, chip.seconds + 0.8, next)
+    if (until <= chip.seconds) return []
+    const keyWidth = chip.key.length * size * 0.62 + size * 0.5
+    const labelWidth = chip.action.length * size * 0.42
+    const left = x - (keyWidth + labelWidth + size * 0.5) / 2
+    return [
+      event(
+        'Key',
+        chip.seconds,
+        until,
+        `\\an5\\pos(${Math.round(left + keyWidth / 2)},${y})\\fs${size}${pop}`,
+        chip.key
+      ),
+      event(
+        'Label',
+        chip.seconds + 0.03,
+        until,
+        `\\an5\\pos(${Math.round(left + keyWidth + size * 0.5 + labelWidth / 2)},${y})\\fs${Math.round(size * 0.82)}${pop}`,
+        chip.action
+      ),
+    ]
+  })
+
+const endCard = (
+  format: Format,
+  card: NonNullable<Overlay['end']>,
+  end: number
+) => {
+  const narrow = format.w <= 1080
+  const size = narrow ? 82 : 92
+  const top = format.h * (narrow ? 0.3 : 0.22)
+  const step = size * 1.45
+  const facts = card.lines.map((line, index) =>
+    event(
+      'Plain',
+      index * card.beat,
       end,
-      'T R I M O',
-      format.w / 2,
-      editorShot && !narrow ? 16 : format.h * 0.095,
-      narrow ? 32 : 26,
-      mint
+      `\\an5\\pos(${format.w / 2},${Math.round(top + index * step)})\\fs${size}${pop}`,
+      line
+    )
+  )
+  const after = card.lines.length * card.beat
+  return [
+    ...facts,
+    event(
+      'Accent',
+      after,
+      end,
+      `\\an5\\pos(${format.w / 2},${Math.round(top + card.lines.length * step + size * 0.5)})\\fs${Math.round(size * 0.92)}${pop}`,
+      card.url
     ),
-    line(0, end, title, format.w / 2, y, size, white),
-    ...(shot.detail && !shot.stopwatch
-      ? [
-          line(
-            0,
-            end,
-            shot.detail,
-            format.w / 2,
-            detailY,
-            narrow ? 34 : 36,
-            editorShot ? sand : mint,
-            { bold: false }
-          ),
-        ]
-      : []),
-    ...(shot.badge
-      ? [
-          line(
-            0,
-            end,
-            shot.badge,
-            narrow ? format.w / 2 : 1728,
-            narrow ? place.hud + place.hudSize * 2.5 + 26 : 14,
-            narrow ? place.hudSize : 20,
-            mint,
-            { style: 'Hud', bold: false, align: narrow ? 8 : 9 }
-          ),
-        ]
-      : []),
-    ...(editorShot ? editorLines(format, shot, end) : []),
-    '',
-  ].join('\n')
+    event(
+      'Plain',
+      after + 0.15,
+      end,
+      `\\an5\\pos(${format.w / 2},${Math.round(top + card.lines.length * step + size * 1.85)})\\fs${Math.round(size * 0.6)}\\fad(120,0)`,
+      card.tagline
+    ),
+  ]
 }

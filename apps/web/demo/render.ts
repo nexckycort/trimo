@@ -1,321 +1,340 @@
 import { mkdir } from 'node:fs/promises'
 import { basename } from 'node:path'
-import { output, work } from './config'
-import {
-  decimal,
-  type Format,
-  resultText,
-  type Shot,
-  subtitles,
-} from './overlay'
-import { score } from './score'
-import { sources } from './stock'
-import { at, series, stats, take } from './take'
+import { themes } from '@trimo/theme'
+import { exportFile, output, work } from './config'
+import { type Format, type Overlay, subtitles } from './overlay'
+import { beat, type Section, score } from './score'
+import { at, fps, keys, take } from './take'
+
+type Rect = [number, number, number, number]
+type Pane = { src: Rect; dst: [number, number, number] }
+type Shot = {
+  source: string
+  start: number
+  beats: number
+  section: Section['kind']
+  view: string
+  speed?: number
+  overlay?: Omit<Overlay, 'seconds' | 'chips'>
+}
 
 const capture = `${work}/capture.mkv`
-const ui = (
-  from: string,
-  to: string,
-  max: number,
-  title: string,
-  detail: string,
-  options: Partial<Shot> & { fromEnd?: boolean } = {}
-): Shot => {
-  const start = at(from)
-  const end = at(to)
-  const seconds = Math.floor(Math.min(end - start, max) * 60) / 60
-  return {
-    source: capture,
-    start: options.fromEnd ? end - seconds : start,
-    seconds,
-    kind: 'ui',
-    title,
-    detail,
-    ...(options.stopwatch ? { stopwatch: true } : {}),
+const preview: Rect = [413, 64, 1056, 594]
+const fpsReading = fps('hook', 'final')
+const badge =
+  fpsReading.median >= 59.5
+    ? '60 FPS · tiempo real'
+    : `${Math.round(fpsReading.median)} FPS · tiempo real`
+
+const clampX = (x: number, w: number) =>
+  Math.round(Math.min(Math.max(x, 0), 1920 - w))
+const stacked =
+  (
+    top: number,
+    pane: number,
+    actionAspect: number,
+    actions: Record<string, Rect>
+  ) =>
+  (view: string): Pane[] => {
+    const [name, center] = view.split(':')
+    const w = Math.round(1920 / (actionAspect > 2 ? 2.1 : 2.9))
+    const h = Math.round(w / actionAspect)
+    const action =
+      name === 'timeline' || name === 'preview'
+        ? ([
+            clampX((name === 'preview' ? 640 : Number(center)) - w / 2, w),
+            Math.min(1080 - h, 677),
+            w,
+            h,
+          ] as Rect)
+        : actions[name ?? '']
+    if (!action) throw new Error(`Unknown view ${view}`)
+    return [
+      { src: preview, dst: [0, top, 1080] },
+      { src: action, dst: [0, pane, 1080] },
+    ]
   }
+
+const views: Record<string, (view: string) => Pane[]> = {
+  'trimo-vertical': stacked(392, 1030, 1080 / 660, {
+    hook: [1440, 40, 480, 293],
+    insp: [1440, 40, 480, 293],
+    inspLow: [1440, 160, 480, 293],
+    text: [1440, 48, 480, 293],
+    status: [1440, 787, 480, 293],
+  }),
+  'trimo-linkedin': stacked(262, 884, 1080 / 380, {
+    hook: [1360, 48, 560, 197],
+    insp: [1360, 48, 560, 197],
+    inspLow: [1360, 240, 560, 197],
+    text: [1360, 48, 560, 197],
+    status: [1360, 880, 560, 197],
+  }),
+  'trimo-landing': (view) => {
+    const [name, center] = view.split(':')
+    const rects: Record<string, Rect> = {
+      hook: [400, 40, 1520, 855],
+      insp: [480, 0, 1440, 810],
+      inspLow: [480, 40, 1440, 810],
+      text: [480, 0, 1440, 810],
+      tools: [0, 0, 1520, 855],
+      preview: [380, 30, 1140, 641],
+      status: [1280, 720, 640, 360],
+      wide: [0, 0, 1920, 1080],
+    }
+    const rect =
+      name === 'timeline'
+        ? ([clampX(Number(center) - 480, 960), 500, 960, 540] as Rect)
+        : rects[name ?? '']
+    if (!rect) throw new Error(`Unknown view ${view}`)
+    return [{ src: rect, dst: [0, 0, 1920] }]
+  },
 }
-const stock = (
-  index: number,
+
+const ui = (
   start: number,
-  seconds: number,
-  title: string,
-  options: Partial<Shot> = {}
-): Shot => {
-  const source = sources[index]
-  if (!source) throw new Error(`Missing stock clip ${index}`)
-  return { source, start, seconds, kind: 'stock', title, ...options }
-}
-const trim = (shot: Shot, seconds: number, fromEnd = false): Shot => ({
-  ...shot,
-  start: fromEnd ? shot.start + shot.seconds - seconds : shot.start,
-  seconds: Math.min(seconds, shot.seconds),
+  beats: number,
+  section: Section['kind'],
+  view: string,
+  overlay: Shot['overlay'] = {}
+): Shot => ({
+  source: capture,
+  start,
+  beats,
+  section,
+  view,
+  overlay: { badge, ...overlay },
 })
 
-const lapseStart = at('export') + 2.4
-const lapseSpeed = Math.max(1, Math.round((at('result') - lapseStart) / 3.2))
-const shots = {
-  open: {
-    ...ui(
-      'open',
-      'import',
-      2.6,
-      'Abre y edita',
-      `Lista para crear en ${Math.round(take.interactiveMs)} ms`
-    ),
-    hud: false,
+const live = 'Tiempo real, sin acelerar'
+const hook = at('hook')
+const cut = (seconds: number) => 12 + (seconds * 1920 * 0.92) / 42.05
+const committed =
+  keys.find((key) => key.key === 'Ctrl+Enter')?.seconds ?? at('text') + 2
+const exportStart = at('export') + 0.1
+const exportBeats = 4
+const exportSpeed = Math.round(
+  (at('result') + 0.4 - exportStart) / (exportBeats * beat)
+)
+const exportShot: Shot = {
+  ...ui(exportStart, exportBeats, 'drop', 'status', {
+    text: 'Exporta.',
+    badge: `Acelerado ×${exportSpeed}`,
+  }),
+  speed: exportSpeed,
+}
+const end = (beats: number): Shot => ({
+  source: exportFile,
+  start: take.timelineSeconds - 5,
+  beats,
+  section: 'end',
+  view: 'end',
+  overlay: {
+    end: {
+      lines: [
+        'Clips 4K · interfaz a 60 FPS',
+        'Sin instalar nada',
+        'Todo nuestro código: TypeScript',
+      ],
+      url: 'trimo-editor.nyv.app',
+      tagline: 'Trimo · gratis y open source',
+      beat,
+    },
   },
-  import: ui(
-    'import',
-    'preparing',
-    4.6,
-    'Seis clips 4K',
-    'Originales 3840 × 2160 · Miniaturas en segundos'
-  ),
-  proxies: ui(
-    'proxies',
-    'play',
-    1.5,
-    `Vista previa lista en ${Math.round(take.proxiesSeconds)} s`,
-    'Espera recortada · La exportación usa los originales 4K'
-  ),
-  play: ui(
-    'play',
-    'scrub',
-    3.6,
-    'Dale al play',
-    `Arranca en ${Math.round(take.playheadMs)} ms`
-  ),
-  scrub: ui(
-    'scrub',
-    'split',
-    3.6,
-    'Recorre la línea de tiempo',
-    'Cualquier fotograma, al instante'
-  ),
-  split: ui(
-    'split',
-    'transition',
-    4.6,
-    'Divide. Borra. Deshaz.',
-    'La línea de tiempo se ajusta sola'
-  ),
-  transition: ui(
-    'transition',
-    'filter',
-    4.0,
-    'Cambia de escena',
-    'Transición de barrido',
-    { fromEnd: true }
-  ),
-  filter: ui('filter', 'text', 4.0, 'Cambia el color', 'De B/N a vívido', {
-    fromEnd: true,
-  }),
-  text: ui(
-    'text',
-    'exportSettings',
-    5.0,
-    'Texto en movimiento',
-    'Animación de entrada · Escritura',
-    { fromEnd: true }
-  ),
-  settings: ui(
-    'exportSettings',
-    'export',
-    2.4,
-    `Exporta en ${take.resolution}`,
-    'H.264 · 30 fps · Desde los originales 4K'
-  ),
-  exportLive: ui(
-    'export',
-    'result',
-    2.4,
-    `Exportando en ${take.resolution}`,
-    '',
-    { stopwatch: true }
-  ),
-  exportLapse: {
-    source: capture,
-    start: lapseStart,
-    seconds: Math.floor(((at('result') - lapseStart) / lapseSpeed) * 60) / 60,
-    speed: lapseSpeed,
-    kind: 'ui',
-    title: `Exportando en ${take.resolution}`,
-    stopwatch: true,
-    badge: `Acelerado ×${lapseSpeed} · El cronómetro marca el tiempo real`,
-  } satisfies Shot,
-  result: {
-    source: capture,
-    start: at('result') + 0.2,
-    seconds: 3.0,
-    kind: 'ui',
-    title: resultText(),
-    detail: `${take.resolution} en ${decimal(take.elapsedSeconds, 1)} s · ${Math.round(take.timelineSeconds)} s de video`,
-  } satisfies Shot,
-}
-const typescript = stock(1, 1, 3.4, 'Todo nuestro código es TypeScript.', {
-  narrowTitle: 'Todo nuestro\\Ncódigo es\\NTypeScript.',
-  detail: 'Sin Rust, sin C++, sin ffmpeg.',
-  size: 'medium',
 })
-const hardware = stock(
-  5,
-  1,
-  3.6,
-  'El trabajo pesado lo hacen tu GPU\\Ny los chips de video de tu computador.',
-  {
-    narrowTitle:
-      'El trabajo pesado\\Nlo hacen tu GPU\\Ny los chips de video\\Nde tu computador.',
-    size: 'medium',
-  }
-)
-const closing = stock(
-  3,
-  2,
-  3.8,
-  'No siempre hay que bajar en la pila\\Npara tener rendimiento de primera clase.',
-  {
-    narrowTitle:
-      'No siempre hay que\\Nbajar en la pila\\Npara tener\\Nrendimiento de\\Nprimera clase.',
-    size: 'medium',
-  }
-)
-const end: Shot = {
-  ...stock(2, 1, 4.2, 'Gratis. Open source. Sin instalar.', {
-    narrowTitle: 'Gratis.\\NOpen source.\\NSin instalar.',
-    detail: 'trimo-editor.nyv.app',
+
+const opening = (long: boolean): Shot[] => [
+  ui(hook + 0.85, long ? 4 : 3, 'drop', 'hook', {
+    text: 'Esto es una\\Npestaña de Chrome.',
   }),
-  kind: 'end',
-}
+  ui(hook + (long ? 2.85 : 2.35), 2, 'drop', 'hook', {
+    text: 'Video 4K.',
+    accent: 'Editado en vivo.',
+    note: live,
+  }),
+  ...(long
+    ? [
+        ui(at('scrub') - 1.3, 2, 'drop', `timeline:${cut(3)}`, {
+          text: 'Filtros al vuelo.',
+          note: live,
+        }),
+      ]
+    : []),
+  ui(at('scrub') + 0.25, long ? 4 : 2, 'drop', `timeline:${cut(16)}`, {
+    text: 'Recorre 4K.',
+    accent: 'Sin lag.',
+    note: live,
+  }),
+  ui(at('split') + 0.15, long ? 4 : 3, 'drop', `timeline:${cut(10.5)}`, {
+    text: 'Corta.',
+  }),
+  ui(at('split') + 1.85, long ? 2 : 1, 'drop', `timeline:${cut(10.5)}`, {
+    text: 'Borra.',
+  }),
+  ui(at('trim') + 0.15, long ? 3 : 2, 'drop', `timeline:${cut(5.9)}`, {
+    text: 'Recorta.',
+  }),
+  ui(
+    at('reorder') + 0.1,
+    long ? 4 : 3,
+    'drop',
+    `timeline:${cut(long ? 12 : 6)}`,
+    { text: 'Reordena.' }
+  ),
+  ui(at('transition') + 0.85, 3, 'build', 'insp', { text: 'Transiciones.' }),
+  ui(at('speed') - 0.5, 1, 'build', `timeline:${cut(4)}`, {
+    text: 'Transiciones.',
+  }),
+]
+
+const middle = (long: boolean): Shot[] => [
+  ui(at('speed') + 0.7, long ? 3 : 2, 'drop', 'insp', {
+    text: 'Velocidad 2×.',
+  }),
+  ui(at('keyframe') + 0.25, 1, 'drop', `timeline:${cut(22)}`, {
+    text: 'Keyframes.',
+  }),
+  ui(at('keyframe') + 1.6, 1, 'drop', 'inspLow', { text: 'Keyframes.' }),
+  ui(at('keyframe') + 3.0, long ? 3 : 2, 'drop', 'preview', {
+    text: 'Zoom animado.',
+  }),
+  ui(committed - (long ? 0.85 : 0.75), long ? 4 : 2, 'drop', 'text', {
+    text: 'Títulos.',
+  }),
+  ui(at('sweep') + 0.35, long ? 3 : 2, 'drop', `timeline:${cut(15)}`, {
+    text: 'Ida y vuelta.',
+    accent: 'Sin esperas.',
+  }),
+]
 
 const edits: (Format & { shots: Shot[] })[] = [
-  {
-    name: 'trimo-landing',
-    w: 1920,
-    h: 1080,
-    shots: [
-      stock(0, 1, 2.2, 'Edita 4K en una pestaña.', {
-        detail: 'Chrome · CPU limitada 4× · Números medidos en esta toma',
-      }),
-      shots.open,
-      shots.import,
-      shots.proxies,
-      shots.play,
-      shots.scrub,
-      shots.split,
-      shots.transition,
-      shots.filter,
-      shots.text,
-      typescript,
-      hardware,
-      shots.settings,
-      shots.exportLive,
-      shots.exportLapse,
-      shots.result,
-      closing,
-      end,
-    ],
-  },
   {
     name: 'trimo-vertical',
     w: 1080,
     h: 1920,
-    shots: [
-      {
-        ...trim(shots.play, 2.0),
-        title: '¿Editar video 4K\\Nen una pestaña?',
-        detail: 'Números medidos en esta toma',
-      },
-      trim(shots.scrub, 2.4),
-      trim(shots.split, 3.0),
-      trim(shots.filter, 2.2, true),
-      trim(shots.text, 2.4, true),
-      { ...typescript, seconds: 2.8 },
-      { ...hardware, seconds: 3.0 },
-      { ...shots.exportLapse, title: `Exporta en ${take.resolution}` },
-      { ...shots.result, seconds: 2.6 },
-      { ...closing, seconds: 3.2 },
-      { ...end, seconds: 2.8 },
-    ],
+    shots: [...opening(false), ...middle(false), end(7)],
   },
   {
     name: 'trimo-linkedin',
     w: 1080,
     h: 1350,
     shots: [
-      stock(0, 1, 2.4, 'Edición 4K en\\Nuna pestaña', {
-        detail: 'CPU limitada 4×',
-      }),
-      trim(shots.open, 2.2),
-      trim(shots.import, 3.0),
-      shots.proxies,
-      shots.play,
-      trim(shots.scrub, 2.4),
-      trim(shots.split, 4.0),
-      trim(shots.transition, 3.2, true),
-      trim(shots.text, 3.6, true),
-      { ...typescript, seconds: 3.2 },
-      { ...hardware, seconds: 3.4 },
-      trim(shots.exportLive, 1.8),
-      shots.exportLapse,
-      shots.result,
-      { ...closing, seconds: 3.4 },
-      { ...end, seconds: 3.6 },
+      ...opening(false),
+      ...middle(true),
+      ui(at('final') + 0.4, 3, 'drop', 'preview', { text: 'Tu video, listo.' }),
+      exportShot,
+      end(8),
+    ],
+  },
+  {
+    name: 'trimo-landing',
+    w: 1920,
+    h: 1080,
+    shots: [
+      ...opening(true),
+      ...middle(true),
+      ui(at('final') + 0.4, 6, 'drop', 'preview', { text: 'Tu video, listo.' }),
+      exportShot,
+      end(9),
     ],
   },
 ]
 
-const background = '0x0B1320'
-const filters = (format: Format, shot: Shot) => {
-  const speed = shot.speed ? `setpts=(PTS-STARTPTS)/${shot.speed},` : ''
-  if (shot.kind === 'ui' && format.h === 1920)
-    return `${speed}split=2[a][b];[a]crop=1092:660:394:58,scale=1000:604,pad=1080:1920:40:640:color=${background}[back];[b]crop=1920:270:0:712,scale=1000:140[strip];[back][strip]overlay=(W-w)/2:1290,`
-  if (shot.kind === 'ui') {
-    const inner = format.w === 1920 ? 1536 : 1032
-    const y = format.w === 1920 ? 54 : 415
-    return `${speed}scale=${inner}:-2,pad=${format.w}:${format.h}:(ow-iw)/2:${y}:${background},`
+const background = themes.dark.background.replace('#', '0x')
+const graph = (format: Format, shot: Shot) => {
+  const seconds = shot.beats * beat
+  const timing = `setpts=(PTS-STARTPTS)/${shot.speed ?? 1},fps=60`
+  if (shot.view === 'end') {
+    const cover = `scale=${format.w}:${format.h}:force_original_aspect_ratio=increase,crop=${format.w}:${format.h}`
+    return `[0:v]${timing},${cover},gblur=sigma=2.5,drawbox=c=black@0.42:t=fill,setsar=1[v]`
   }
-  return `scale=${format.w}:${format.h}:force_original_aspect_ratio=increase,crop=${format.w}:${format.h},drawbox=color=0x08121D@${shot.kind === 'end' ? '0.55' : '0.42'}:t=fill,`
+  const framing = views[format.name]
+  if (!framing) throw new Error(`No framing for ${format.name}`)
+  const panes = framing(shot.view)
+  const pieces = panes.map((pane, index) => {
+    const [x, y, w, h] = pane.src
+    return `[s${index}]crop=${w}:${h}:${x}:${y},scale=${pane.dst[2]}:-2:flags=lanczos[p${index}]`
+  })
+  const layers = panes.map(
+    (pane, index) =>
+      `[${index ? `l${index - 1}` : 'bg'}][p${index}]overlay=${pane.dst[0]}:${pane.dst[1]}${index === panes.length - 1 ? ',setsar=1[v]' : `[l${index}]`}`
+  )
+  return [
+    `[0:v]${timing},split=${panes.length}${panes.map((_, index) => `[s${index}]`).join('')}`,
+    ...pieces,
+    `color=c=${background}:s=${format.w}x${format.h}:r=60:d=${seconds}[bg]`,
+    ...layers,
+  ].join(';')
 }
 
-const summary = Object.fromEntries(
-  (['fps', 'cpuPercent', 'gpuPercent', 'tabPssBytes'] as const).map((key) => [
-    key,
-    {
-      afterImport: stats(series(key, 'import', 'preparing')),
-      editing: stats(series(key, 'proxies', 'exportSettings')),
-      exporting: stats(series(key, 'export', 'result')),
-    },
-  ])
-)
+const sections = (shots: Shot[]) =>
+  shots.reduce<Section[]>((list, shot) => {
+    const last = list.at(-1)
+    if (last?.kind === shot.section) {
+      last.beats += shot.beats
+      return list
+    }
+    list.push({ kind: shot.section, beats: shot.beats })
+    return list
+  }, [])
 
-await Bun.write(
-  `${work}/summary.json`,
-  JSON.stringify({ take, ...summary }, null, 2)
+const selected = edits.filter(
+  (edit) =>
+    !process.argv.slice(2).some((arg) => arg.startsWith('trimo-')) ||
+    process.argv.includes(edit.name)
 )
-console.log(take, summary)
+if (process.argv.includes('--plan')) {
+  for (const edit of selected)
+    console.table(
+      edit.shots.map((shot) => ({
+        view: shot.view,
+        from: shot.start.toFixed(2),
+        to: (shot.start + shot.beats * beat * (shot.speed ?? 1)).toFixed(2),
+        beats: shot.beats,
+        text: shot.overlay?.text ?? '',
+      }))
+    )
+  process.exit(0)
+}
 
-for (const edit of edits) {
-  if (process.argv.length > 2 && !process.argv.includes(edit.name)) continue
+for (const edit of selected) {
   const dir = `${work}/${edit.name}`
   await mkdir(dir, { recursive: true })
   const chunks: string[] = []
   for (const [index, shot] of edit.shots.entries()) {
-    if (shot.seconds < 0.15) throw new Error(`Shot is too short: ${shot.title}`)
-    const subtitle = `shot-${index}.ass`
+    const seconds = shot.beats * beat
+    const span = seconds * (shot.speed ?? 1)
+    const chips =
+      shot.source === capture && !shot.speed
+        ? keys
+            .filter(
+              (key) =>
+                key.seconds >= shot.start - 0.1 &&
+                key.seconds < shot.start + span
+            )
+            .map((key) => ({
+              ...key,
+              seconds: Math.max(0, key.seconds - shot.start),
+            }))
+        : []
+    await Bun.write(
+      `${dir}/shot-${index}.ass`,
+      subtitles(edit, { seconds, chips, ...shot.overlay })
+    )
     const chunk = `shot-${index}.mp4`
-    await Bun.write(`${dir}/${subtitle}`, subtitles(edit, shot))
-    const graph = `${filters(edit, shot)}setsar=1,fps=60,ass=${subtitle}`
-    await Bun.$`ffmpeg -hide_banner -v error -y -threads 3 -ss ${shot.start} -t ${shot.seconds * (shot.speed ?? 1)} -i ${shot.source} -an -filter_complex_threads 2 -filter_complex ${graph} -t ${shot.seconds} -c:v libx264 -preset veryfast -crf 18 -threads 4 -pix_fmt yuv420p ${chunk}`.cwd(
+    await Bun.$`ffmpeg -hide_banner -v error -y -threads 4 -ss ${shot.start} -t ${span + 0.2} -i ${shot.source} -an -filter_complex_threads 3 -filter_complex ${`${graph(edit, shot)};[v]ass=shot-${index}.ass[out]`} -map [out] -frames:v ${Math.round(seconds * 60)} -r 60 -c:v libx264 -preset veryfast -crf 17 -threads 4 -pix_fmt yuv420p ${chunk}`.cwd(
       dir
     )
     chunks.push(`file '${basename(chunk)}'`)
   }
   await Bun.write(`${dir}/shots.txt`, chunks.join('\n'))
-  await Bun.write(
-    `${dir}/score.wav`,
-    score(edit.shots.reduce((total, shot) => total + shot.seconds, 0))
-  )
-  await Bun.$`ffmpeg -hide_banner -v error -y -f concat -safe 0 -i shots.txt -i score.wav -map 0:v -map 1:a -c:v copy -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:a aac -b:a 160k -ar 48000 -shortest -movflags +faststart ${output}/${edit.name}.mp4`.cwd(
+  await Bun.write(`${dir}/score.wav`, score(sections(edit.shots)))
+  await Bun.$`ffmpeg -hide_banner -v error -y -f concat -safe 0 -i shots.txt -i score.wav -map 0:v -map 1:a -c:v copy -af loudnorm=I=-14:TP=-1.2:LRA=9 -c:a aac -b:a 192k -ar 48000 -shortest -movflags +faststart ${output}/${edit.name}.mp4`.cwd(
     dir
+  )
+  console.log(
+    edit.name,
+    sections(edit.shots),
+    edit.shots.reduce((total, shot) => total + shot.beats, 0) * beat
   )
 }
