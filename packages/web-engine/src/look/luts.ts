@@ -16,22 +16,29 @@ export const cubeTexels = (cube: CubeLut) => {
 
 export const uploadCube = (device: GPUDevice, cube: CubeLut) => {
   const size = [cube.size, cube.size, cube.size]
+  const texels = cubeTexels(cube)
   const texture = device.createTexture({
     dimension: '3d',
     size,
     format: 'rgba8unorm',
     usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
   })
-  device.queue.writeTexture(
-    { texture },
-    cubeTexels(cube),
-    { bytesPerRow: cube.size * 4, rowsPerImage: cube.size },
-    size
-  )
+  try {
+    device.queue.writeTexture(
+      { texture },
+      texels,
+      { bytesPerRow: cube.size * 4, rowsPerImage: cube.size },
+      size
+    )
+  } catch (error) {
+    texture.destroy()
+    throw error
+  }
   return texture
 }
 
 const fetchCube = async (media: MediaRef, signal: AbortSignal) => {
+  signal.throwIfAborted()
   if (typeof media !== 'string') {
     return media.size <= MAX_CUBE_BYTES ? media.text() : ''
   }
@@ -54,17 +61,18 @@ type Entry = {
   ready: Promise<void>
   texture?: GPUTexture
   view?: GPUTextureView
-  settled: boolean
 }
 
 export const createLutCache = (device: GPUDevice) => {
   const entries = new Map<string, Entry>()
+  let onSettled: ((uri: string) => void) | undefined
   return {
     configure(
       sources: ReadonlyMap<string, KeyedMedia>,
-      wake?: () => void,
+      settled?: (uri: string) => void,
       signal?: AbortSignal
     ) {
+      onSettled = settled
       entries.forEach((entry, uri) => {
         if (sources.get(uri)?.key === entry.key) return
         entry.abort.abort()
@@ -82,7 +90,6 @@ export const createLutCache = (device: GPUDevice) => {
         const entry: Entry = {
           key: source.key,
           abort,
-          settled: false,
           ready: fetchCube(
             source.media,
             signal ? AbortSignal.any([signal, abort.signal]) : abort.signal
@@ -94,10 +101,12 @@ export const createLutCache = (device: GPUDevice) => {
               entry.texture = uploadCube(device, parsed.lut)
               entry.view = entry.texture.createView()
             })
-            .catch(() => undefined)
+            .catch(() => {
+              entry.texture?.destroy()
+              delete entry.texture
+            })
             .finally(() => {
-              entry.settled = true
-              if (!abort.signal.aborted) wake?.()
+              if (!abort.signal.aborted && !signal?.aborted) onSettled?.(uri)
             }),
         }
         entries.set(uri, entry)
@@ -107,6 +116,7 @@ export const createLutCache = (device: GPUDevice) => {
     },
     get: (uri: string) => entries.get(uri),
     dispose() {
+      onSettled = undefined
       entries.forEach((entry) => {
         entry.abort.abort()
         entry.texture?.destroy()

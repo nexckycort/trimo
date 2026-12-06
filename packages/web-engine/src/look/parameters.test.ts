@@ -32,18 +32,35 @@ test('chroma maps hex to CbCr and inverted masks retain zero feather', () => {
   const parameters = lookParameters(
     {
       adjust: NEUTRAL_ADJUSTMENTS,
-      chroma: { color: '#00ff00', similarity: 0.1, smoothness: 0, spill: 0.2 },
+      chroma: { color: '#ff0000', similarity: 0.1, smoothness: 0, spill: 0.2 },
       mask: { shape: 'heart', invert: true, feather: 0 },
       width: 1920,
       height: 1080,
     },
     false
   )
-  expect(parameters[16]).toBeCloseTo(0.161428, 6)
-  expect(parameters[17]).toBeCloseTo(0.101058, 6)
+  expect(parameters[16]).toBeCloseTo(0.399356, 6)
+  expect(parameters[17]).toBeCloseTo(0.939216, 6)
   expect(parameters[19]).toBe(0)
   expect(parameters[22]).toBeCloseTo(0.2, 6)
-  expect(Array.from(parameters.slice(24))).toEqual([1920, 1080, -3, 0])
+  expect(Array.from(parameters.slice(24, 28))).toEqual([1920, 1080, -3, 0])
+})
+
+test('a preset keeps its own SDR output boundary before the look shader', () => {
+  const parameters = lookParameters(
+    {
+      filter: { kind: 'sepia', intensity: 1 },
+      adjust: { ...NEUTRAL_ADJUSTMENTS, contrast: -1, vignette: 0.5 },
+      lut: null,
+      width: 1920,
+      height: 1080,
+    },
+    false
+  )
+  expect(parameters[0]).toBe(0.5)
+  expect(parameters[12]).toBe(0.25)
+  expect(parameters[23]).toBe(2)
+  expect(parameters[28]).toBeCloseTo(0.393, 6)
 })
 
 test('cube texels quantize like Android and retain red-fastest order', () => {

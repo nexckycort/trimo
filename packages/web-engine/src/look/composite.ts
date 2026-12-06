@@ -34,6 +34,12 @@ export const createCompositeLook = async (
   let texture: GPUTexture | undefined
   let view: GPUTextureView | undefined
   let group: GPUBindGroup | undefined
+  const releaseTarget = () => {
+    texture?.destroy()
+    texture = undefined
+    view = undefined
+    group = undefined
+  }
   const target = (width: number, height: number) => {
     if (texture?.width === width && texture.height === height && view)
       return view
@@ -62,8 +68,9 @@ export const createCompositeLook = async (
   const descriptor = { colorAttachments: [attachment] }
   let revision = 0
   return {
-    configure: (filters: Parameters<typeof lane.configure>[0]) =>
-      lane.configure(filters),
+    configure(filters: Parameters<typeof lane.configure>[0]) {
+      if (!lane.configure(filters)) releaseTarget()
+    },
     select(timeUs: number) {
       if (lane.select(timeUs)) {
         revision++
@@ -81,6 +88,10 @@ export const createCompositeLook = async (
       pass.setBindGroup(0, group)
       pass.draw(3)
       pass.end()
+    },
+    dispose() {
+      releaseTarget()
+      buffer.destroy()
     },
   }
 }

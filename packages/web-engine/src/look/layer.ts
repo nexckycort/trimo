@@ -43,29 +43,23 @@ export const createLayerLook = (device: GPUDevice) => {
   const neutral = createGroup(lookParameters(undefined, false), fallback)
   const groups = new Map<LayerLook, ReturnType<typeof createGroup>>()
   const clearGroups = () => {
-    groups.forEach((entry) => {
-      if (entry !== neutral) entry.buffer.destroy()
-    })
+    groups.forEach((entry) => entry.buffer.destroy())
     groups.clear()
   }
-  const lutFor = (item: LayerLook | undefined) =>
-    item && 'lut' in item && item.lut ? luts.get(item.lut.uri) : undefined
-  const groupFor = (item: LayerLook | undefined) => {
-    if (!item) return neutral.group
-    const cached = groups.get(item)
-    if (cached) return cached.group
-    const lut = lutFor(item)
-    if (lut && !lut.settled) return neutral.group
-    const parameters = lookParameters(item, Boolean(lut?.view))
-    const entry =
-      parameters[23] === 0
-        ? neutral
-        : createGroup(parameters, lut?.view ?? fallback)
-    groups.set(item, entry)
-    return entry.group
+  const prepare = (item: LayerLook) => {
+    const lut =
+      'lut' in item && item.lut ? luts.get(item.lut.uri)?.view : undefined
+    const parameters = lookParameters(item, Boolean(lut))
+    groups.get(item)?.buffer.destroy()
+    if (parameters[23] === 0) {
+      groups.delete(item)
+      return
+    }
+    groups.set(item, createGroup(parameters, lut ?? fallback))
   }
   return {
     layout,
+    prepare,
     configure(
       timeline: Pick<EngineTimeline, 'segments'>,
       resolve: (uri: string) => KeyedMedia,
@@ -73,15 +67,22 @@ export const createLayerLook = (device: GPUDevice) => {
       signal?: AbortSignal
     ) {
       clearGroups()
-      return luts.configure(
+      const ready = luts.configure(
         new Map(Array.from(lutUrisOf(timeline), (uri) => [uri, resolve(uri)])),
-        wake,
+        (uri) => {
+          if (!luts.get(uri)?.view) return
+          timeline.segments.forEach((item) => {
+            if (item.lut?.uri === uri && item.lut.intensity > 0) prepare(item)
+          })
+          wake?.()
+        },
         signal
       )
+      timeline.segments.forEach(prepare)
+      return ready
     },
-    ready: (item: LayerLook | undefined) => lutFor(item)?.settled !== false,
     bind: (pass: GPURenderPassEncoder, item: LayerLook | undefined) =>
-      pass.setBindGroup(2, groupFor(item)),
+      pass.setBindGroup(2, (item && groups.get(item)?.group) || neutral.group),
     dispose() {
       clearGroups()
       luts.dispose()

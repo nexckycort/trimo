@@ -8,6 +8,7 @@ struct Look {
   key: vec4f,
   effects: vec4f,
   sizeAndMask: vec4f,
+  preset: mat4x4f,
 }
 
 fn dot2(p: vec2f) -> f32 {
@@ -52,6 +53,9 @@ fn applyLayerLook(color: vec4f, uv: vec2f) -> vec4f {
 
   var rgb = color.rgb;
   var alpha = color.a;
+  if (look.effects.w == 2) {
+    rgb = clamp((look.preset * vec4f(rgb, 1)).rgb, vec3f(0), vec3f(1));
+  }
   if (look.effects.z >= 0) {
     let cbcr = vec2f(
       dot(rgb, vec3f(-0.100644, -0.338572, 0.439216)),

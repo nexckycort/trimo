@@ -25,6 +25,8 @@ export const createFilterLane = () => {
         }))
       startUs = Infinity
       endUs = -Infinity
+      active = false
+      return filters.length > 0
     },
     select(timeUs: number) {
       if (timeUs >= startUs && timeUs < endUs) return false

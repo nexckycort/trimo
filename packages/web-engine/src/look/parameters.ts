@@ -4,12 +4,7 @@ import {
   type EngineSegment,
   type MaskShape,
 } from '@trimo/core'
-import {
-  adjustmentMatrix,
-  composeColor,
-  filterMatrix,
-  IDENTITY,
-} from './color.ts'
+import { adjustmentMatrix, composeColor, filterMatrix } from './color.ts'
 
 export type LayerLook =
   | Pick<EngineSegment, 'adjust' | 'filter' | 'lut' | 'width' | 'height'>
@@ -21,7 +16,7 @@ const SHAPES: Record<MaskShape, number> = {
   heart: 3,
   star: 4,
 }
-export const LOOK_BYTES = 28 * Float32Array.BYTES_PER_ELEMENT
+export const LOOK_BYTES = 44 * Float32Array.BYTES_PER_ELEMENT
 
 export const lookParameters = (
   item: LayerLook | undefined,
@@ -43,9 +38,17 @@ export const lookParameters = (
   )
     return values
   const adjust = adjustmentMatrix(item.adjust)
-  const combined = IDENTITY.slice()
-  composeColor(combined, adjust, filter ? filterMatrix(filter) : IDENTITY)
-  values.set(combined)
+  const preset = filter?.intensity ? filterMatrix(filter) : undefined
+  const separatePreset =
+    preset !== undefined &&
+    (item.adjust.vignette !== 0 || ('lut' in item && item.lut !== null))
+  if (preset && !separatePreset) {
+    composeColor(values, adjust, preset)
+    values[15] = 1
+  } else {
+    values.set(adjust)
+  }
+  if (separatePreset) values.set(preset, 28)
   if (chroma) {
     const rgb = Number.parseInt(chroma.color.slice(1), 16)
     const red = (rgb >> 16) / 255
@@ -53,7 +56,7 @@ export const lookParameters = (
     const blue = (rgb & 255) / 255
     values.set(
       [
-        -0.100628 * red - 0.338572 * green + 0.439216 * blue + 0.5,
+        -0.100644 * red - 0.338572 * green + 0.439216 * blue + 0.5,
         0.439216 * red - 0.398942 * green - 0.040274 * blue + 0.5,
         chroma.similarity,
         chroma.smoothness,
@@ -61,7 +64,15 @@ export const lookParameters = (
       16
     )
   }
-  values.set([intensity, item.adjust.vignette, chroma?.spill ?? -1, 1], 20)
+  values.set(
+    [
+      intensity,
+      item.adjust.vignette,
+      chroma?.spill ?? -1,
+      separatePreset ? 2 : 1,
+    ],
+    20
+  )
   values.set(
     [
       Math.max(item.width, 1),
