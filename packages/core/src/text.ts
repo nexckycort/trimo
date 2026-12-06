@@ -23,6 +23,12 @@ export const MIN_STROKE_WIDTH = 0.02
 export const MAX_STROKE_WIDTH = 0.3
 export const MIN_TEXT_ANIMATION_US = 100_000
 export const MAX_TEXT_ANIMATION_US = 2_000_000
+export const TEXT_SAFE_AREA = {
+  left: 0.08,
+  right: 0.08,
+  top: 0.08,
+  bottom: 0.16,
+}
 export const DEFAULT_TEXT_ANIMATION: TextAnimation = {
   kind: 'none',
   durationUs: 400_000,

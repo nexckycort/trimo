@@ -1,8 +1,13 @@
 import { describe, expect, test } from 'bun:test'
-import { setTransition } from '@trimo/core'
+import { addKeyframe, setTransition } from '@trimo/core'
 import { sceneOf, threeClips, VIEW } from './fixtures.test-support'
-import { hitTest, zoneAt } from './hit-test'
-import { RULER_HEIGHT, TRACK_HEIGHT, TRACK_TOP } from './metrics'
+import { hitTest, keyframeAt, zoneAt } from './hit-test'
+import {
+  KEYFRAME_INSET,
+  RULER_HEIGHT,
+  TRACK_HEIGHT,
+  TRACK_TOP,
+} from './metrics'
 
 const scene = sceneOf()
 const trackY = TRACK_TOP + 10
@@ -107,5 +112,44 @@ describe('zoneAt', () => {
     expect(zoneAt(106, 100, 112)).toBe('body')
     expect(zoneAt(111, 100, 112)).toBe('end')
     expect(zoneAt(99, 100, 112)).toBeNull()
+  })
+})
+
+describe('keyframeAt', () => {
+  const keyed = sceneOf(
+    addKeyframe(
+      addKeyframe(threeClips(), { kind: 'clip', id: 'b' }, 3_000_000),
+      { kind: 'text', id: 'title' },
+      3_500_000
+    )
+  )
+  const diamondY = TRACK_TOP + TRACK_HEIGHT - KEYFRAME_INSET
+  const text = keyed.items.find((item) => item.id === 'title')
+  if (!text) throw new Error('the fixture has a text')
+
+  test('finds the diamond of the selected clip near the pointer', () => {
+    const clip = { lane: 'clip' as const, index: 1 }
+    expect(keyframeAt(keyed, VIEW, 0, 305, diamondY, clip)).toBe(3_000_000)
+    expect(keyframeAt(keyed, VIEW, 0, 320, diamondY, clip)).toBeNull()
+    expect(keyframeAt(keyed, VIEW, 0, 300, TRACK_TOP + 10, clip)).toBeNull()
+  })
+
+  test('ignores keyframes of items that are not selected', () => {
+    expect(
+      keyframeAt(keyed, VIEW, 0, 300, diamondY, { lane: 'clip', index: 0 })
+    ).toBeNull()
+    expect(
+      keyframeAt(keyed, VIEW, 0, 300, diamondY, { lane: null, index: -1 })
+    ).toBeNull()
+  })
+
+  test('finds a selected text keyframe in its lane, following the scroll', () => {
+    const selected = { lane: 'text' as const, index: text.index }
+    const middle = text.top + text.height / 2
+    expect(keyframeAt(keyed, VIEW, 0, 352, middle, selected)).toBe(3_500_000)
+    expect(keyframeAt(keyed, VIEW, 20, 352, middle - 20, selected)).toBe(
+      3_500_000
+    )
+    expect(keyframeAt(keyed, VIEW, 0, 352, text.top - 4, selected)).toBeNull()
   })
 })

@@ -1,4 +1,4 @@
-import type { Transform } from '@trimo/core'
+import { TEXT_SAFE_AREA, type Transform } from '@trimo/core'
 import { clamp } from '../timeline/view'
 
 export type Placement = Pick<Transform, 'x' | 'y' | 'scale' | 'rotation'>
@@ -29,6 +29,14 @@ export const placedBox = (
   },
   rotation: placement.rotation,
 })
+
+export const outsideSafeArea = (box: PlacedBox, frame: Size) =>
+  box.center.x - box.size.width / 2 < TEXT_SAFE_AREA.left * frame.width ||
+  box.center.x + box.size.width / 2 >
+    (1 - TEXT_SAFE_AREA.right) * frame.width ||
+  box.center.y - box.size.height / 2 < TEXT_SAFE_AREA.top * frame.height ||
+  box.center.y + box.size.height / 2 >
+    (1 - TEXT_SAFE_AREA.bottom) * frame.height
 
 export const cornerOf = (box: PlacedBox): Point => {
   const turned = rotate(

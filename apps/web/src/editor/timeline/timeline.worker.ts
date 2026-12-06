@@ -3,10 +3,10 @@ import type { MediaReply, MediaRequest } from '@trimo/web-engine'
 import { drawTimeline } from './draw-timeline'
 import type { Frame } from './frame'
 import { beginGesture, endGesture, NO_GESTURE, updateGesture } from './gesture'
-import { hitTest } from './hit-test'
+import { hitTest, keyframeAt } from './hit-test'
 import type { KeyAction } from './keys'
 import { createMediaCache } from './media-cache'
-import { SNAP_PX } from './metrics'
+import { DRAG_THRESHOLD_PX, SNAP_PX } from './metrics'
 import { applyTimelineOp, type TimelineOp } from './ops'
 import {
   type PlayheadCell,
@@ -77,6 +77,7 @@ const state = {
   pointerX: -1,
   pointerY: -1,
   pressed: false,
+  pressedKeyframe: null as { us: number; x: number; y: number } | null,
   scrubTargetsUs: [] as readonly number[],
   cursor: 'default' as Cursor,
   dirty: true,
@@ -167,9 +168,17 @@ const hitAt = (scene: Scene, x: number, y: number) =>
     state.selectedLane === 'clip' ? state.selectedIndex : -1
   )
 
+const keyframeUnder = (scene: Scene, x: number, y: number) =>
+  keyframeAt(scene, state.view, state.scrollY, x, y, {
+    lane: state.selectedLane,
+    index: state.selectedIndex,
+  })
+
 const hoverCursor = (): Cursor => {
   const scene = state.scene
   if (!scene || state.pointerX < 0) return 'default'
+  if (keyframeUnder(scene, state.pointerX, state.pointerY) !== null)
+    return 'pointer'
   const hit = hitAt(scene, state.pointerX, state.pointerY)
   if (hit.kind === 'cut') return 'pointer'
   if (hit.kind !== 'item') return 'default'
@@ -204,6 +213,8 @@ const followPointer = () => {
 const press = (x: number, y: number) => {
   const scene = state.scene
   if (!scene) return
+  const keyUs = keyframeUnder(scene, x, y)
+  state.pressedKeyframe = keyUs === null ? null : { us: keyUs, x, y }
   const hit = hitAt(scene, x, y)
   if (hit.kind === 'item') select({ lane: hit.lane, id: hit.id })
   if (hit.kind === 'cut')
@@ -228,10 +239,18 @@ const press = (x: number, y: number) => {
 
 const release = (phase: PointerPhase) => {
   const op = phase === 'up' ? endGesture(state.gesture) : null
+  const key = phase === 'up' ? state.pressedKeyframe : null
   state.gesture = NO_GESTURE
   state.pressed = false
+  state.pressedKeyframe = null
   send({ type: 'gesture', active: false })
   if (op) commit(op)
+  if (
+    key &&
+    Math.abs(state.pointerX - key.x) < DRAG_THRESHOLD_PX &&
+    Math.abs(state.pointerY - key.y) < DRAG_THRESHOLD_PX
+  )
+    seekTo(key.us)
   setCursor(hoverCursor())
   state.dirty = true
 }

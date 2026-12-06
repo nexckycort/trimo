@@ -4,6 +4,7 @@ import {
   MAX_TEXT_SIZE,
   MIN_TEXT_SIZE,
   placeLinkedTexts,
+  TEXT_SAFE_AREA,
   textRotationOf,
   type TextOverlay,
   type TextPlacement,
@@ -35,7 +36,7 @@ import { clamp } from '../timeline/geometry'
 import { textPlacementAt } from '../timeline/keyframes'
 import { textAnimationAt } from '../timeline/text-animation'
 import { draggedCenter, usePreviewFrame } from '../use-preview-frame'
-import { type Guides, NO_GUIDES, SAFE_AREA, SNAP_PX } from './guides'
+import { type Guides, NO_GUIDES, SNAP_PX } from './guides'
 import { TextCorners, useTextCornerStyles } from './text-corners'
 import { TextGuides } from './text-guides'
 import { maxTextSize, useTextImage } from './use-text-image'
@@ -255,10 +256,10 @@ function DraggableText({
       if ((centerX && !previous.centerX) || (centerY && !previous.centerY))
         scheduleOnRN(snapFeedback)
       const outside =
-        x - halfWidth < SAFE_AREA.left ||
-        x + halfWidth > 1 - SAFE_AREA.right ||
-        y - halfHeight < SAFE_AREA.top ||
-        y + halfHeight > 1 - SAFE_AREA.bottom
+        x - halfWidth < TEXT_SAFE_AREA.left ||
+        x + halfWidth > 1 - TEXT_SAFE_AREA.right ||
+        y - halfHeight < TEXT_SAFE_AREA.top ||
+        y + halfHeight > 1 - TEXT_SAFE_AREA.bottom
       if (
         centerX !== previous.centerX ||
         centerY !== previous.centerY ||

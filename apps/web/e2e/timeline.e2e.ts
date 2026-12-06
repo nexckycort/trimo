@@ -5,12 +5,14 @@ import {
   expectProject,
   flow,
   media,
+  movePlayhead,
   openEditor,
   project,
   until,
 } from './support/app'
 
 const TRACK_MIDDLE_Y = 68
+const CLIP_KEYFRAME_Y = 92
 
 const settledView = async (page: Page) => {
   const read = () => page.evaluate(() => window.trimo.initialView())
@@ -86,3 +88,46 @@ flow('clicking a cut on the timeline opens its transition', async (page) => {
     'Delete on a selected transition removes it, not the clips'
   )
 })
+
+flow(
+  'clicking a keyframe on the timeline moves the playhead to it',
+  async (page) => {
+    await openEditor(page)
+    await choose(
+      page,
+      () => page.getByRole('button', { name: 'Add media' }).click(),
+      `${media}/trimo-e2e-a.mp4`
+    )
+    await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
+    await page.keyboard.press('e')
+    await movePlayhead(page, 1_000_000)
+    await page.keyboard.press('p')
+    await expectProject(
+      page,
+      (p) => p.clips[0]?.keyframes[0]?.offsetUs === 1_000_000,
+      'P adds a keyframe at the playhead'
+    )
+    await movePlayhead(page, 200_000)
+    const steps = await page.evaluate(
+      () => window.trimo.editorStore.state.history.past.length
+    )
+    const timeline = page.locator('canvas[aria-label="Timeline"]')
+    await timeline.click({
+      position: { x: (await xOf(page, 1_000_000)) + 3, y: CLIP_KEYFRAME_Y },
+    })
+    await until(
+      () => page.evaluate(() => window.trimo.playheadUs()),
+      (timeUs) => timeUs === 1_000_000,
+      'the click seeks to the keyframe'
+    )
+    await until(
+      () =>
+        page.evaluate(() => ({
+          steps: window.trimo.editorStore.state.history.past.length,
+          scope: window.trimo.editorStore.state.selection?.scope,
+        })),
+      (state) => state.steps === steps && state.scope === 'clip',
+      'the clip stays selected and nothing is edited'
+    )
+  }
+)

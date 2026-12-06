@@ -10,7 +10,7 @@ import {
 import type { Frame } from './frame'
 import { drawnEndUs, drawnStartUs, liftedIndex } from './gesture'
 import { thumbnailStepUs } from './media-cache'
-import { CLIP_GAP, TRACK_HEIGHT, TRACK_TOP } from './metrics'
+import { CLIP_GAP, KEYFRAME_INSET, TRACK_HEIGHT, TRACK_TOP } from './metrics'
 import { usToX } from './view'
 
 const TILE_PX = Math.round((TRACK_HEIGHT * 16) / 9)
@@ -19,7 +19,6 @@ const FILTER_MARK_RADIUS = 3
 const FILTER_MARK_INSET = 8
 const CUT_GLYPH = 4
 const CUT_RADIUS = 5
-const KEYFRAME_INSET = 8
 
 export const drawClips = (frame: Frame) => {
   const clips = frame.scene.clips

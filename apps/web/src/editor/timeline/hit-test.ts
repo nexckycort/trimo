@@ -3,11 +3,13 @@ import { cutAt } from './cut-geometry'
 import {
   CLIP_GAP,
   HANDLE_WIDTH,
+  KEYFRAME_HIT_PX,
+  KEYFRAME_INSET,
   RULER_HEIGHT,
   TRACK_HEIGHT,
   TRACK_TOP,
 } from './metrics'
-import type { LaneKind, Scene } from './scene'
+import type { LaneKind, Scene, SelectionLane } from './scene'
 import { usToX, type View } from './view'
 
 export type Zone = TrimEdge | 'body'
@@ -69,4 +71,68 @@ export const hitTest = (
   return item && zone
     ? { kind: 'item', lane: item.lane, id: item.id, index: item.index, zone }
     : EMPTY
+}
+
+export const keyframeAt = (
+  scene: Scene,
+  view: View,
+  scrollY: number,
+  x: number,
+  y: number,
+  selected: { lane: SelectionLane | null; index: number }
+) => {
+  const target =
+    selected.lane === 'clip'
+      ? clipKeyframes(scene, selected.index)
+      : itemKeyframes(scene, selected.lane, selected.index)
+  if (!target || y < RULER_HEIGHT) return null
+  if (Math.abs(y + scrollY - target.centerY) > target.reachY) return null
+  const left = usToX(target.startUs, view)
+  const right = usToX(target.endUs, view)
+  const distance = (timeUs: number) => Math.abs(usToX(timeUs, view) - x)
+  return target.keyframes
+    .map((keyframe) => target.startUs + keyframe.offsetUs)
+    .filter((timeUs) => {
+      const keyX = usToX(timeUs, view)
+      return (
+        keyX >= left && keyX <= right && distance(timeUs) <= KEYFRAME_HIT_PX
+      )
+    })
+    .reduce<number | null>(
+      (best, timeUs) =>
+        best === null || distance(timeUs) < distance(best) ? timeUs : best,
+      null
+    )
+}
+
+const clipKeyframes = (scene: Scene, index: number) => {
+  const clip = scene.clips[index]
+  return clip
+    ? {
+        startUs: clip.startUs,
+        endUs: clip.endUs,
+        keyframes: clip.keyframes,
+        centerY: TRACK_TOP + TRACK_HEIGHT - KEYFRAME_INSET,
+        reachY: KEYFRAME_INSET,
+      }
+    : null
+}
+
+const itemKeyframes = (
+  scene: Scene,
+  lane: SelectionLane | null,
+  index: number
+) => {
+  const item = scene.items.find(
+    (candidate) => candidate.lane === lane && candidate.index === index
+  )
+  return item
+    ? {
+        startUs: item.startUs,
+        endUs: item.endUs,
+        keyframes: item.keyframes,
+        centerY: item.top + item.height / 2,
+        reachY: item.height / 2,
+      }
+    : null
 }

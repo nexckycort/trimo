@@ -6,6 +6,7 @@ import {
   cornerOf,
   grabsCorner,
   moved,
+  outsideSafeArea,
   placedBox,
   squaredAngle,
 } from './transform-math'
@@ -105,5 +106,28 @@ describe('containedFrame', () => {
     expect(
       containedFrame({ width: 1080, height: 1920 }, { width: 800, height: 400 })
     ).toEqual({ x: 287.5, y: 0, width: 225, height: 400 })
+  })
+})
+
+const textBox = (x: number, y: number) => ({
+  center: { x, y },
+  size: { width: 200, height: 100 },
+  rotation: 0,
+})
+
+describe('outsideSafeArea', () => {
+  const square = { width: 1000, height: 1000 }
+
+  test('is false while the box stays inside the margins', () => {
+    expect(outsideSafeArea(textBox(500, 500), square)).toBe(false)
+    expect(outsideSafeArea(textBox(180, 130), square)).toBe(false)
+  })
+
+  test('is true when the box crosses any margin, with a taller bottom one', () => {
+    expect(outsideSafeArea(textBox(179, 500), square)).toBe(true)
+    expect(outsideSafeArea(textBox(821, 500), square)).toBe(true)
+    expect(outsideSafeArea(textBox(500, 129), square)).toBe(true)
+    expect(outsideSafeArea(textBox(500, 790), square)).toBe(false)
+    expect(outsideSafeArea(textBox(500, 791), square)).toBe(true)
   })
 })

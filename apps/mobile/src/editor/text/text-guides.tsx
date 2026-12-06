@@ -1,3 +1,4 @@
+import { TEXT_SAFE_AREA } from '@trimo/core'
 import { media } from '@trimo/theme'
 import { StyleSheet, Text, View } from 'react-native'
 import Animated, {
@@ -5,7 +6,7 @@ import Animated, {
   useAnimatedStyle,
 } from 'react-native-reanimated'
 import { strings } from '@/i18n/strings'
-import { type Guides, SAFE_AREA } from './guides'
+import type { Guides } from './guides'
 
 const GUIDE_COLOR = media.guide
 
@@ -51,10 +52,10 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     position: 'absolute',
-    left: `${SAFE_AREA.left * 100}%`,
-    right: `${SAFE_AREA.right * 100}%`,
-    top: `${SAFE_AREA.top * 100}%`,
-    bottom: `${SAFE_AREA.bottom * 100}%`,
+    left: `${TEXT_SAFE_AREA.left * 100}%`,
+    right: `${TEXT_SAFE_AREA.right * 100}%`,
+    top: `${TEXT_SAFE_AREA.top * 100}%`,
+    bottom: `${TEXT_SAFE_AREA.bottom * 100}%`,
     borderWidth: 1.5,
     borderColor: GUIDE_COLOR,
     alignItems: 'center',
