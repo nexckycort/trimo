@@ -24,7 +24,6 @@ mediaJobWorker(async (job, report, signal) => {
     async (context, write) => {
       using segmenter = await createPersonSegmenter(true, signal)
       let previousUs = -1
-      let lastDurationUs = 0
       for await (const sample of sink.samples(
         job.inUs / 1_000_000,
         job.outUs / 1_000_000
@@ -32,22 +31,17 @@ mediaJobWorker(async (job, report, signal) => {
         using frame = sample
         signal.throwIfAborted()
         const timeUs = Math.max(frame.microsecondTimestamp, job.inUs)
-        if (timeUs <= previousUs) continue
+        if (timeUs <= previousUs || timeUs >= job.outUs) continue
         if (previousUs >= 0)
           await write(previousUs - job.inUs, timeUs - previousUs)
         frame.draw(draw, 0, 0, size.width, size.height)
         segmenter.segment(source, timeUs)
         context.drawImage(segmenter.mask, 0, 0, size.width, size.height)
         previousUs = timeUs
-        lastDurationUs =
-          frame.microsecondTimestamp + frame.microsecondDuration - timeUs
         report((0.99 * (timeUs - job.inUs)) / (job.outUs - job.inUs))
       }
       segmenter.requirePerson()
-      await write(
-        previousUs - job.inUs,
-        Math.min(job.outUs - previousUs, Math.max(1, lastDurationUs))
-      )
+      await write(previousUs - job.inUs, job.outUs - previousUs)
     }
   )
   return size
