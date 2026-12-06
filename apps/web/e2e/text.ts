@@ -45,6 +45,7 @@ const expectTexts = async (
 }
 
 const NEON = TEXT_TEMPLATES.find((template) => template.id === 'neon')
+const RED = TEXT_COLORS.find((color) => color.key === 'red')?.hex
 
 try {
   const page = await browser.newPage({
@@ -122,12 +123,25 @@ try {
     'undo the previous color edit'
   )
 
-  await page.keyboard.press('Control+z')
+  await tools.getByRole('button', { name: 'Words' }).click()
+  await inspector.getByRole('button', { name: 'brave' }).click()
+  await inspector
+    .getByRole('radiogroup', { name: 'Word color' })
+    .getByRole('radio', { name: 'Red' })
+    .click()
   await expectTexts(
     page,
     (list) =>
-      list[0]?.text === 'Hello brave world' && list[0].font !== NEON?.font,
-    'undo steps back over the template only'
+      JSON.stringify(list[0]?.spans) ===
+      JSON.stringify([{ start: 6, end: 11, color: RED }]),
+    'color one word'
+  )
+
+  await page.keyboard.press('Control+z')
+  await expectTexts(
+    page,
+    (list) => list[0]?.spans.length === 0 && list[0].font === NEON?.font,
+    'undo steps back over the word style only'
   )
   const screenshot = process.env.TEXT_SCREENSHOT
   if (screenshot) await page.screenshot({ path: screenshot })
