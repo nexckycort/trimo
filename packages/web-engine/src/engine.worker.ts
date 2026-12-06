@@ -77,7 +77,8 @@ let wantsPlay = false
 let hold = 0
 let reportFrames = false
 let animation = 0
-let drawnCount = -1
+let drawnMainCount = -1
+let drawnOverlayCount = -1
 let drawnTimeUs = -1
 let drawnCut = -2
 let drawnFilters = -1
@@ -184,6 +185,7 @@ const advance = (now: number) => {
   playing =
     Atomics.compareExchange(transport, PLAYING, playToken, 0) !== playToken
   wantsPlay = false
+  if (!playing) awaiting = true
 }
 
 const render = () => {
@@ -217,6 +219,11 @@ const render = () => {
     layer.segment = segments[index]
     animated ||= segments[index]!.keyframes.length > 0
   }
+  for (let slot = scene.mainCount; slot < mainVideo.length; slot++) {
+    mainVideo[slot]!.frame = undefined
+    composed.main[slot]!.picture = undefined
+  }
+  const previousOverlayCount = composed.overlayCount
   composed.overlayCount = scene.overlayCount
   for (let slot = 0; slot < scene.overlayCount; slot++) {
     const index = scene.overlays[slot]!
@@ -225,7 +232,7 @@ const render = () => {
       overlayMedia[index]!,
       overlays[index]!.kind,
       scene.overlaySourceUs[slot]!,
-      (overlayVideo[slot] ??= videoLayer()),
+      overlayVideo[slot]!,
       awaiting || shownOverlays[index] === 0
     )
     ready &&= picture !== undefined
@@ -233,7 +240,12 @@ const render = () => {
     layer.overlay = overlays[index]
     animated ||= overlays[index]!.keyframes.length > 0
   }
+  for (let slot = scene.overlayCount; slot < previousOverlayCount; slot++) {
+    overlayVideo[slot]!.frame = undefined
+    composed.overlays[slot]!.picture = undefined
+  }
   prefetch(timeUs)
+  pool.endTick()
   if (!ready || !renderer) return
   const filterRevision = renderer.selectFilters(timeUs)
   if (
@@ -288,13 +300,13 @@ const acquire = (
 
 const prefetch = (timeUs: number) => {
   const next = cuts[plan.next]
-  if (next?.kind === 'video') pool.acquire(media[plan.next]!, next.inUs)
+  if (next?.kind === 'video') pool.acquire(media[plan.next]!, next.inUs, true)
   if (next?.kind === 'image') images.get(media[plan.next]!)
   for (let index = 0; index < plannedOverlays.length; index++) {
     const waitUs = plannedOverlays[index]!.startUs - timeUs
     if (waitUs <= 0 || waitUs > CUT_LOOKAHEAD_US) continue
     if (overlays[index]!.kind === 'image') images.get(overlayMedia[index]!)
-    else pool.acquire(overlayMedia[index]!, plannedOverlays[index]!.inUs)
+    else pool.acquire(overlayMedia[index]!, plannedOverlays[index]!.inUs, true)
   }
 }
 
@@ -303,13 +315,18 @@ const content = (picture: Layer | undefined) =>
 
 const unchanged = (timeUs: number) => {
   if (timeUs !== drawnTimeUs || plan.index !== drawnCut) return false
-  if (drawnCount !== composed.mainCount + composed.overlayCount) return false
+  if (
+    drawnMainCount !== composed.mainCount ||
+    drawnOverlayCount !== composed.overlayCount
+  )
+    return false
   for (let slot = 0; slot < composed.mainCount; slot++)
     if (drawn[slot] !== content(composed.main[slot]!.picture)) return false
   for (let slot = 0; slot < composed.overlayCount; slot++)
     if (
+      shownOverlays[scene.overlays[slot]!] === 0 ||
       drawn[composed.mainCount + slot] !==
-      content(composed.overlays[slot]!.picture)
+        content(composed.overlays[slot]!.picture)
     )
       return false
   return true
@@ -318,7 +335,10 @@ const unchanged = (timeUs: number) => {
 const remember = (timeUs: number) => {
   drawnTimeUs = timeUs
   drawnCut = plan.index
-  drawnCount = composed.mainCount + composed.overlayCount
+  const previousCount = drawnMainCount + drawnOverlayCount
+  drawnMainCount = composed.mainCount
+  drawnOverlayCount = composed.overlayCount
+  drawn.fill(undefined, drawnMainCount + drawnOverlayCount, previousCount)
   for (let slot = 0; slot < composed.mainCount; slot++)
     drawn[slot] = content(composed.main[slot]!.picture)
   for (let slot = 0; slot < composed.overlayCount; slot++)
@@ -388,6 +408,18 @@ const command = (message: Exclude<Command, { type: 'init' }>) => {
       plannedOverlays = planOverlays(overlays)
       overlayMedia = overlays.map((overlay) => keyed(overlay.uri))
       shownOverlays = new Uint8Array(overlays.length)
+      composed.overlayCount = 0
+      composed.overlays.length = overlays.length
+      overlayVideo.length = overlays.length
+      drawn.length = 2 + overlays.length
+      drawn.fill(undefined)
+      scene.overlays.length = overlays.length
+      scene.overlaySourceUs.length = overlays.length
+      for (let slot = 0; slot < overlays.length; slot++) {
+        overlaySlot(composed, slot).picture = undefined
+        const video = (overlayVideo[slot] ??= videoLayer())
+        video.frame = undefined
+      }
       durationUs = timeline.durationUs
       if (renderer) configure(renderer)
       const used = new Set(

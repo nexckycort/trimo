@@ -23,14 +23,19 @@ export const createStreamPool = (
       if (stream.usedAt >= tick) continue
       if (!idle || stream.usedAt < idle.usedAt) idle = stream
     }
-    if (idle) remove(idle)
+    if (!idle) return false
+    remove(idle)
+    return true
   }
 
   return {
     beginTick() {
       tick++
     },
-    acquire(source: KeyedMedia, targetUs: number) {
+    endTick() {
+      while (streams.length > MAX_STREAMS && evict()) continue
+    },
+    acquire(source: KeyedMedia, targetUs: number, prefetch = false) {
       if (failed.has(source.key)) return undefined
       const found = streams[pickStream(streams, source.key, targetUs, tick)]
       if (found) {
@@ -38,7 +43,8 @@ export const createStreamPool = (
         found.usedAt = tick
         return found
       }
-      if (streams.length >= MAX_STREAMS) evict()
+      if (streams.length >= MAX_STREAMS && !evict() && prefetch)
+        return undefined
       const stream: FrameStream = new FrameStream(
         source,
         targetUs,

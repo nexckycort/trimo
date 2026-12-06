@@ -36,6 +36,7 @@ const imageReader = async (
 ): Promise<Reader> => {
   const bitmap = await openImage(media, signal)
   try {
+    signal.throwIfAborted()
     const layer = renderer.upload(bitmap)
     return {
       lastFrame,
@@ -104,9 +105,14 @@ const videoReader = async (
         next++
         if (result.done) break
         if (!result.value) continue
-        layer.frame?.close()
-        layer.frame = result.value.toVideoFrame()
-        result.value.close()
+        try {
+          signal.throwIfAborted()
+          const decoded = result.value.toVideoFrame()
+          layer.frame?.close()
+          layer.frame = decoded
+        } finally {
+          result.value.close()
+        }
       }
       return layer.frame ? layer : undefined
     },

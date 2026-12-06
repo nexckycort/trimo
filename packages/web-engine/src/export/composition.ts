@@ -1,4 +1,4 @@
-import type { EngineTimeline } from '@trimo/core'
+import type { EngineOverlay, EngineSegment, EngineTimeline } from '@trimo/core'
 import { createComposeFrame, overlaySlot } from '../compose/layers.ts'
 import {
   createScenePlan,
@@ -32,20 +32,18 @@ export async function compose(
   })
   const scene = createScenePlan()
   const frame = createComposeFrame()
-  const readers = new Map<string, Reader>()
+  const readers = new Map<EngineSegment | EngineOverlay, Reader>()
+  const pending: Promise<void>[] = []
   const count = frameCount(timeline.durationUs, fps)
   const frameOf = (timeUs: number) =>
     Math.min(count, frameCount(Math.min(timeUs, timeline.durationUs), fps))
 
   const reader = async (
-    key: string,
-    item: { kind: string; uri: string },
+    item: EngineSegment | EngineOverlay,
     endUs: number,
     index: number,
     sourceUs: (frameIndex: number) => number
   ) => {
-    const open = readers.get(key)
-    if (open) return open
     const opened = await openReader(
       item.kind,
       sources[item.uri] ?? item.uri,
@@ -53,8 +51,43 @@ export async function compose(
       renderer,
       interrupted
     )
-    readers.set(key, opened)
+    readers.set(item, opened)
     return opened
+  }
+
+  const readMain = async (cutIndex: number, slot: number, index: number) => {
+    const segment = timeline.segments[cutIndex]!
+    const cut = cuts[cutIndex]!
+    const open =
+      readers.get(segment) ??
+      (await reader(segment, cut.endUs, index, (at) =>
+        sourceTimeAt(cut, frameTimeUs(at, fps))
+      ))
+    const layer = frame.main[slot]!
+    layer.segment = segment
+    layer.picture = await open.read(index)
+  }
+  const readOverlay = async (
+    overlayIndex: number,
+    slot: number,
+    index: number
+  ) => {
+    const overlay = timeline.overlays[overlayIndex]!
+    const planned = overlays[overlayIndex]!
+    const open =
+      readers.get(overlay) ??
+      (await reader(overlay, planned.endUs, index, (at) =>
+        overlaySourceUs(planned, frameTimeUs(at, fps))
+      ))
+    const layer = overlaySlot(frame, slot)
+    layer.overlay = overlay
+    layer.picture = await open.read(index)
+  }
+  let nextFrame = 0
+  const closeFinished = (open: Reader, item: EngineSegment | EngineOverlay) => {
+    if (open.lastFrame > nextFrame) return
+    open.close()
+    readers.delete(item)
   }
 
   try {
@@ -74,48 +107,24 @@ export async function compose(
       frame.transition = scene.transition
       frame.progress = scene.progress
       frame.overlayCount = scene.overlayCount
+      for (let slot = 0; slot < scene.mainCount; slot++)
+        pending.push(readMain(scene.main[slot]!, slot, index))
+      for (let slot = 0; slot < scene.overlayCount; slot++)
+        pending.push(readOverlay(scene.overlays[slot]!, slot, index))
       // oxlint-disable-next-line eslint/no-await-in-loop -- Compose frames in order.
-      await Promise.all([
-        ...scene.main.slice(0, scene.mainCount).map(async (cutIndex, slot) => {
-          const cut = cuts[cutIndex]!
-          const segment = timeline.segments[cutIndex]!
-          const open = await reader(
-            `main:${cutIndex}`,
-            segment,
-            cut.endUs,
-            index,
-            (at) => sourceTimeAt(cut, frameTimeUs(at, fps))
-          )
-          frame.main[slot]!.segment = segment
-          frame.main[slot]!.picture = await open.read(index)
-        }),
-        ...scene.overlays
-          .slice(0, scene.overlayCount)
-          .map(async (overlayIndex, slot) => {
-            const planned = overlays[overlayIndex]!
-            const overlay = timeline.overlays[overlayIndex]!
-            const open = await reader(
-              `overlay:${overlayIndex}`,
-              overlay,
-              planned.endUs,
-              index,
-              (at) => overlaySourceUs(planned, frameTimeUs(at, fps))
-            )
-            const layer = overlaySlot(frame, slot)
-            layer.overlay = overlay
-            layer.picture = await open.read(index)
-          }),
-      ])
+      await Promise.all(pending)
+      pending.length = 0
       interrupted.throwIfAborted()
       renderer.draw(frame)
-      readers.forEach((open, key) => {
-        if (open.lastFrame > index + 1) return
-        open.close()
-        readers.delete(key)
-      })
+      nextFrame = index + 1
+      readers.forEach(closeFinished)
       // oxlint-disable-next-line eslint/no-await-in-loop -- Encode composition frames in order.
       await emit(canvas, index, fps, timeline.durationUs, encode)
     }
+  } catch (error) {
+    lost.abort(error)
+    await Promise.allSettled(pending)
+    throw error
   } finally {
     readers.forEach((open) => open.close())
     renderer.dispose()
