@@ -24,19 +24,19 @@ Trimo is a free, open-source video editor for Android, iOS and the web. It has n
 
 ## Projects
 
-| Project | What it is |
-| --- | --- |
-| [`apps/mobile`](apps/mobile/README.md) | The Android and iOS app (Expo, React Native, Skia) |
-| [`apps/mobile/modules/trimo-engine`](apps/mobile/modules/trimo-engine) | The native media engine: Swift + AVFoundation on iOS, Kotlin + Media3 on Android |
-| [`apps/web`](apps/web/README.md) | The web editor for desktop Chromium (Vite, React, TanStack Router, Tailwind, shadcn/ui) |
-| [`apps/landing`](apps/landing/README.md) | The website at trimo.nyv.app (Astro) |
-| [`apps/mobile-e2e`](apps/mobile-e2e/README.md) | End-to-end flows that drive the app's release build on an emulator |
-| [`packages/core`](packages/core/README.md) | The editing model: project, editing operations, undo/redo, project files, engine timeline |
-| [`packages/web-engine`](packages/web-engine/README.md) | The web video engine: WebCodecs, WebGPU compositor, proxies, export |
-| [`packages/web-audio`](packages/web-audio/README.md) | The web audio engine: decode worker and `AudioWorklet` mixer |
-| [`packages/theme`](packages/theme/README.md) | The color palettes (light, dark, media) and spacing |
-| [`packages/i18n`](packages/i18n/README.md) | The Spanish and English strings |
-| [`docs`](docs) | Architecture decisions, performance budgets, testing and release guides |
+| Project                                                                | What it is                                                                                |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [`apps/mobile`](apps/mobile/README.md)                                 | The Android and iOS app (Expo, React Native, Skia)                                        |
+| [`apps/mobile/modules/trimo-engine`](apps/mobile/modules/trimo-engine) | The native media engine: Swift + AVFoundation on iOS, Kotlin + Media3 on Android          |
+| [`apps/web`](apps/web/README.md)                                       | The web editor for desktop Chromium (Vite, React, TanStack Router, Tailwind, shadcn/ui)   |
+| [`apps/landing`](apps/landing/README.md)                               | The website at trimo.nyv.app (Astro)                                                      |
+| [`apps/mobile/e2e`](apps/mobile/e2e/README.md)                         | End-to-end flows that drive the app's release build on an emulator                        |
+| [`packages/core`](packages/core/README.md)                             | The editing model: project, editing operations, undo/redo, project files, engine timeline |
+| [`packages/web-engine`](packages/web-engine/README.md)                 | The web video engine: WebCodecs, WebGPU compositor, proxies, export                       |
+| [`packages/web-audio`](packages/web-audio/README.md)                   | The web audio engine: decode worker and `AudioWorklet` mixer                              |
+| [`packages/theme`](packages/theme/README.md)                           | The color palettes (light, dark, media) and spacing                                       |
+| [`packages/i18n`](packages/i18n/README.md)                             | The Spanish and English strings                                                           |
+| [`docs`](docs)                                                         | Architecture decisions, performance budgets, testing and release guides                   |
 
 ## Architecture
 
@@ -80,7 +80,7 @@ See each project's README for more.
 Tests use `bun:test` and sit next to the code they test; see [`docs/testing.md`](docs/testing.md).
 
 - **Unit tests:** `pnpm test` at the root, or `bun run test` in one project.
-- **App end-to-end:** `bun run e2e:android` drives the release build on an emulator ([`apps/mobile-e2e`](apps/mobile-e2e/README.md)).
+- **App end-to-end:** `bun run e2e:android` drives the release build on an emulator ([`apps/mobile/e2e`](apps/mobile/e2e/README.md)).
 - **Web end-to-end:** `bun run e2e` in `apps/web` drives a production build in Google Chrome.
 
 `main` is protected: every change goes through a pull request and is squash-merged. The required checks are `quality-ok` (lint, format, typecheck, build and tests of each touched project) and `web-e2e-ok` (the web end-to-end suite).

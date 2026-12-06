@@ -38,7 +38,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PATHS: '^(apps/web/|packages/|apps/mobile-e2e/fixtures/media/|package\.json$|pnpm-workspace\.yaml$|\.github/workflows/web-e2e\.yml$)'
+          PATHS: '^(apps/web/|packages/|apps/mobile/e2e/fixtures/media/|package\.json$|pnpm-workspace\.yaml$|\.github/workflows/web-e2e\.yml$)'
 
   e2e:
     name: web-e2e

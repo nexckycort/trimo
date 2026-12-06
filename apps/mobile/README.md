@@ -44,7 +44,7 @@ pnpm --filter @trimo/mobile test        # pure logic and the import-cycle check
 pnpm --filter @trimo/mobile doctor      # React Doctor
 ```
 
-User flows are covered by the end-to-end suite in [`apps/mobile-e2e`](../mobile-e2e/README.md).
+User flows are covered by the end-to-end suite in [`e2e`](e2e/README.md).
 
 ## Releases
 

@@ -21,7 +21,7 @@ declare global {
 export const root = `${import.meta.dir}/../..`
 const dist = `${root}/node_modules/.trimo-e2e/dist`
 const results = `${root}/e2e/results`
-export const media = `${root}/../mobile-e2e/fixtures/media`
+export const media = `${root}/../mobile/e2e/fixtures/media`
 
 const app = {
   browser: null as Browser | null,

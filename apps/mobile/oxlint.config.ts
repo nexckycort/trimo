@@ -5,6 +5,7 @@ const { recommended, 'react-native': reactNative } = reactDoctor.configs
 
 export default {
   extends: [base],
+  ignorePatterns: ['e2e/**'],
   plugins: ['eslint', 'oxc', 'react', 'unicorn', 'typescript', 'import'],
   jsPlugins: [
     { name: 'react-doctor', specifier: 'eslint-plugin-react-doctor' },

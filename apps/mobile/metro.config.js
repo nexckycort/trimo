@@ -1,3 +1,12 @@
+const { join } = require('node:path')
 const { getDefaultConfig } = require('expo/metro-config')
 
-module.exports = getDefaultConfig(__dirname)
+const config = getDefaultConfig(__dirname)
+config.resolver.blockList = [
+  config.resolver.blockList,
+  new RegExp(`^${join(__dirname, 'e2e')}/.*`),
+]
+  .flat()
+  .filter(Boolean)
+
+module.exports = config

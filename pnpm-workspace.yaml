@@ -4,6 +4,7 @@ sharedWorkspaceLockfile: false
 
 packages:
   - 'apps/*'
+  - 'apps/mobile/e2e'
   - 'packages/*'
 
 allowBuilds:

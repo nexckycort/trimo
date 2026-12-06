@@ -19,7 +19,7 @@ CI (`.github/workflows/quality.yml`) runs `bun run test:coverage` in each projec
 - **`apps/web`**: pure logic only (no component rendering), plus the [web end-to-end flows](#web-end-to-end-tests). Import cycles are caught by the `import/no-cycle` lint rule.
 - **`packages/web-engine`**: pure logic with `bun test`. The compositor's golden frames run in Chromium with `bun run golden` (skipped by `bun test`, since CI has no GPU); see [the web compositor](perf/web-engine-compose.md#golden-frames).
 - **Native engine**: built in CI (`native.yml`); its behaviour is covered by the end-to-end suite below.
-- **`apps/mobile-e2e`**: end-to-end flows on a real emulator with [e2e](https://e2e.com) and its `@e2e-dev/mobile` engine.
+- **`apps/mobile/e2e`**: end-to-end flows on a real emulator with [e2e](https://e2e.com) and its `@e2e-dev/mobile` engine.
 - **`apps/mobile/benchmark`**: the Android Macrobenchmark suite that measures the performance budgets on a release build. It is not a pass/fail test; see [its guide](../apps/mobile/benchmark/README.md) for how to build and run it.
 
 ## End-to-end tests
@@ -31,10 +31,10 @@ cd apps/mobile/android && ./gradlew assembleRelease -PreactNativeArchitectures=x
 adb install -r app/build/outputs/apk/release/app-release.apk
 bun run e2e:android                                    # from the repo root, on every booted emulator
 E2E_DEVICE=emulator-5560 bun run e2e:android           # on one emulator
-cd apps/mobile-e2e && pnpm exec e2e run --target android tests/home.e2e.ts --grep renamed
+cd apps/mobile/e2e && pnpm exec e2e run --target android tests/home.e2e.ts --grep renamed
 ```
 
-- A failed test keeps a trace with its steps, the screen tree and a screenshot under `apps/mobile-e2e/.e2e/results/`. `junit.xml` and `perf.json` (cold start and project open times, a report rather than a gate) sit next to it.
+- A failed test keeps a trace with its steps, the screen tree and a screenshot under `apps/mobile/e2e/.e2e/results/`. `junit.xml` and `perf.json` (cold start and project open times, a report rather than a gate) sit next to it.
 - CI (`.github/workflows/e2e.yml`) builds the APK and runs the suite on an API 36 emulator for pull requests labelled `e2e` that touch the app or `core`, and on demand. Add the label when a change can break a user flow.
 - The run clears Trimo's data on the emulator it uses. Point `E2E_DEVICE` at a test emulator, not one with projects you want to keep.
 - Argent and e2e both drive the emulator through UiAutomation, which takes one client at a time. If e2e fails with `Android snapshot helper output could not be parsed`, run `adb shell am force-stop com.argent.androiddevtools`.
