@@ -1,6 +1,8 @@
+import { Link } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect } from 'react'
 import MovieIcon from '~icons/material-symbols/movie-outline'
+import { buttonVariants } from '@/components/ui/button-variants'
 import {
   Empty,
   EmptyContent,
@@ -34,6 +36,9 @@ export function ProjectsPage() {
         <h1 className='flex-1 text-xl font-semibold'>
           {strings.projects.title}
         </h1>
+        <Link to='/compress' className={buttonVariants({ variant: 'outline' })}>
+          {strings.compress.open}
+        </Link>
         <ImportProjectButton />
         {projects.length > 0 && <NewProjectButton />}
         <LanguageMenu />

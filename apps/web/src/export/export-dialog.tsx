@@ -19,7 +19,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useProject } from '@/editor/editor-store'
-import { language, strings } from '@/i18n/strings'
+import { strings } from '@/i18n/strings'
 import {
   CODECS,
   loadExportPreference,
@@ -28,29 +28,10 @@ import {
   supportedAudio,
   supportsVideo,
 } from './export-settings'
+import { formatBytes } from './format-bytes'
 
 const labels = strings.export
 const copy = strings.webExport
-const sizeFormat = { style: 'unit', maximumFractionDigits: 1 } as const
-const kilobytes = new Intl.NumberFormat(language, {
-  ...sizeFormat,
-  unit: 'kilobyte',
-})
-const megabytes = new Intl.NumberFormat(language, {
-  ...sizeFormat,
-  unit: 'megabyte',
-})
-const gigabytes = new Intl.NumberFormat(language, {
-  ...sizeFormat,
-  unit: 'gigabyte',
-})
-
-const formatBytes = (bytes: number) => {
-  if (bytes >= 1_000_000_000) return gigabytes.format(bytes / 1_000_000_000)
-  if (bytes >= 1_000_000) return megabytes.format(bytes / 1_000_000)
-  return kilobytes.format(bytes / 1_000)
-}
-
 export function ExportDialog({
   onClose,
   onExport,
