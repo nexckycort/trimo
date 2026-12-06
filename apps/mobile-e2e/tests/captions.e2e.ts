@@ -85,6 +85,7 @@ const at = (
 })
 
 const box = async (locator: Locator) => {
+  await expect(locator).toBeVisible()
   const value = await locator.boundingBox()
   if (!value) throw new Error('The element has no box')
   return value

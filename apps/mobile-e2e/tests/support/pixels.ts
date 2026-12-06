@@ -41,3 +41,16 @@ export const inkInBand = (file: string, rows: number) => {
     (png.width * height)
   )
 }
+
+export const colorShare = (file: string) => {
+  const png = PNG.sync.read(readFileSync(file))
+  return (
+    Array.from({ length: png.width * png.height }, (_, index) => {
+      const rgb = [0, 1, 2].map((c) =>
+        channel(png, index % png.width, Math.floor(index / png.width), c)
+      )
+      return Math.max(...rgb) - Math.min(...rgb) > 80
+    }).filter(Boolean).length /
+    (png.width * png.height)
+  )
+}

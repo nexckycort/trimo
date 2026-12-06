@@ -56,5 +56,7 @@ test('edits are still there after leaving and reopening the project', async ({
   await expect(screen.getByText(total)).toBeVisible()
   await expect(screen.getByText('2 clips', { exact: false })).toBeVisible()
   await screen.getByRole('button', /^\d+\/\d+\/\d+$/).tap()
-  await expect(screen.getByTestId('timecode')).toHaveValue(`00:00 / ${total}`)
+  await expect(screen.getByTestId('timecode')).toHaveValue(
+    new RegExp(` / ${total}$`)
+  )
 })

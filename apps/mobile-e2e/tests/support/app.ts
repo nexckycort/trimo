@@ -45,12 +45,14 @@ export const SEEDED = {
   logo: /Jan 1, 2030 12:00 AM/,
 }
 
-export const pickSeeded = (screen: Screen, item: RegExp) =>
-  expect(async () => {
-    const tile = screen.getByLabel(item).first()
+export const pickSeeded = async (screen: Screen, item: RegExp) => {
+  const tile = screen.getByLabel(item).first()
+  await expect(tile).toBeVisible({ timeout: 20_000 })
+  await expect(async () => {
     if (await tile.isVisible()) await tile.tap({ timeout: 2_000 })
     await expect(tile).toBeHidden({ timeout: 3_000 })
   }).toPass({ timeout: 20_000 })
+}
 
 export const pickSeededMany = async (screen: Screen, items: RegExp[]) => {
   for (const [index, item] of items.entries()) {

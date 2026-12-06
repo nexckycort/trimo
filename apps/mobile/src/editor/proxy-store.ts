@@ -9,6 +9,7 @@ export const useProxies = create<{ uris: Record<string, string> }>()(() => ({
 }))
 
 const queued = new Set<string>()
+const finished = new Map<string, string>()
 
 export const ensureProxies = (assets: Iterable<Asset>) => {
   const state = useProxies.getState()
@@ -16,7 +17,8 @@ export const ensureProxies = (assets: Iterable<Asset>) => {
     (asset) =>
       asset.kind === 'video' &&
       !(asset.id in state.uris) &&
-      !queued.has(asset.id)
+      !queued.has(asset.id) &&
+      !finished.has(asset.id)
   )
   const ready = Object.fromEntries(
     pending.flatMap((asset) => {
@@ -35,10 +37,14 @@ export const ensureProxies = (assets: Iterable<Asset>) => {
         .catch(() => null)
         .then((uri) => {
           queued.delete(asset.id)
-          if (uri)
-            useProxies.setState((current) => ({
-              uris: { ...current.uris, [asset.id]: uri },
-            }))
+          if (uri) finished.set(asset.id, uri)
+          // Published together: each change rebuilds the preview, and one made as the next proxy starts stalls the player's release.
+          if (queued.size > 0 || finished.size === 0) return
+          const uris = Object.fromEntries(finished)
+          finished.clear()
+          useProxies.setState((current) => ({
+            uris: { ...current.uris, ...uris },
+          }))
         })
     })
 }
