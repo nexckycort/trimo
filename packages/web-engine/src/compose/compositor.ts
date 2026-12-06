@@ -88,7 +88,9 @@ export const createCompositor = async (
       segment,
       transform
     )
-    const blurred = blurAmount >= 0 && !covers
+    const opaque =
+      picture.kind === 'video' && picture.frame!.format?.endsWith('A') === false
+    const blurred = blurAmount >= 0 && (!covers || !opaque)
     scratch[15] = picture.kind === 'video' ? picture.rotation : 0
     scratch[16] = background.r
     scratch[17] = background.g
@@ -129,8 +131,10 @@ export const createCompositor = async (
     let pass = first
     targets.reserveOverlays(frame.overlayCount)
     for (let index = 0; index < frame.overlayCount; index++)
-      if (frame.overlays[index]!.overlay?.blend !== 'normal')
+      if (frame.overlays[index]!.overlay?.blend !== 'normal') {
         targets.reserveBackdrop(target)
+        break
+      }
     for (let index = 0; index < frame.overlayCount; index++) {
       const layer = frame.overlays[index]!
       const picture = layer.picture
@@ -227,6 +231,9 @@ export const createCompositor = async (
       pass.end()
       commands[0] = encoder.finish()
       device.queue.submit(commands)
+      commands.length = 0
+      groups.fill(undefined)
+      canvasAttachment.view = targets.dummyView
     },
   }
 }

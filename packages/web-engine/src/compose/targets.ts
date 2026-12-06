@@ -89,6 +89,9 @@ export const createTargets = (
   let backdrop: Surface | undefined
   let overlayBuffer: GPUBuffer | undefined
   let overlayGroups: GPUBindGroup[] = []
+  const copySource: GPUTexelCopyTextureInfo = { texture: dummy.texture }
+  const copyTarget: GPUTexelCopyTextureInfo = { texture: dummy.texture }
+  const copySize = { width: 1, height: 1 }
 
   const reserveBlur = (slot: number, aspect: number) => {
     const width = Math.max(
@@ -260,14 +263,15 @@ export const createTargets = (
         return
       backdrop?.texture.destroy()
       backdrop = surface(target.width, target.height, GPUTextureUsage.COPY_DST)
+      copyTarget.texture = backdrop.texture
+      copySize.width = target.width
+      copySize.height = target.height
       rebuildOverlayGroups()
     },
     copyBackdrop(encoder: GPUCommandEncoder, target: GPUTexture) {
-      encoder.copyTextureToTexture(
-        { texture: target },
-        { texture: backdrop!.texture },
-        [target.width, target.height]
-      )
+      copySource.texture = target
+      encoder.copyTextureToTexture(copySource, copyTarget, copySize)
+      copySource.texture = dummy.texture
     },
   }
 }
