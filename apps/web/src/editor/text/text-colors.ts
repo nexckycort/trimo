@@ -1,10 +1,8 @@
-export const TEXT_COLORS = [
-  { key: 'white', hex: '#ffffff' },
-  { key: 'black', hex: '#000000' },
-  { key: 'yellow', hex: '#ffd60a' },
-  { key: 'red', hex: '#ff453a' },
-  { key: 'blue', hex: '#0a84ff' },
-] as const
+import { TEXT_COLORS } from '@trimo/theme'
+
+export { TEXT_COLORS } from '@trimo/theme'
 
 export const contrastStroke = (color: string) =>
-  color === '#000000' ? '#ffffff' : '#000000'
+  color.toLowerCase() === TEXT_COLORS[1].hex
+    ? TEXT_COLORS[0].hex
+    : TEXT_COLORS[1].hex

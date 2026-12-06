@@ -86,4 +86,12 @@ export const media = {
   line: 'rgba(255, 255, 255, 0.45)',
 }
 
+export const TEXT_COLORS = [
+  { key: 'white', hex: '#ffffff' },
+  { key: 'black', hex: '#000000' },
+  { key: 'yellow', hex: '#ffd60a' },
+  { key: 'red', hex: '#ff453a' },
+  { key: 'blue', hex: '#0a84ff' },
+] as const
+
 export const Spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const

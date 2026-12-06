@@ -33,10 +33,6 @@ export default {
       files: ['bench/**', 'e2e/**'],
       rules: { 'eslint/no-console': 'off', 'eslint/no-await-in-loop': 'off' },
     },
-    {
-      files: ['src/editor/text/text-colors.ts'],
-      rules: { 'trimo-colors/no-hard-coded-colors': 'off' },
-    },
   ],
   rules: {
     ...reactDoctor.configs.recommended.rules,
