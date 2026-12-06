@@ -31,6 +31,11 @@ export const createRenderer = async (canvas: OffscreenCanvas) => {
   return {
     configure: compositor.configure,
     prepareLook: compositor.prepareLook,
+    prepareTexts: (timeUs: number) =>
+      compositor.prepareTexts(timeUs, canvas.width, canvas.height),
+    setTextFonts: compositor.setTextFonts,
+    takeMissingFonts: compositor.takeMissingFonts,
+    textBytes: compositor.textBytes,
     selectFilters: compositor.selectFilters,
     draw(frame: ComposeFrame) {
       compositor.draw(context.getCurrentTexture(), frame)

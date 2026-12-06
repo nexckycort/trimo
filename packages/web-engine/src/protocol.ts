@@ -21,6 +21,7 @@ export type EngineStats = {
   frames: number
   frameBytes: number
   imageBytes: number
+  textBytes: number
   canvasBytes: number
 }
 
@@ -48,5 +49,6 @@ export type Command =
 export type WorkerEvent =
   | { type: 'frame'; frame: FrameEvent }
   | { type: 'error'; message: string }
+  | { type: 'fonts'; missing: readonly string[] }
   | { type: 'stats'; id: number; stats: EngineStats }
   | { type: 'disposed' }

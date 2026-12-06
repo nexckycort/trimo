@@ -8,6 +8,7 @@ import {
 } from '../compose/scene.ts'
 import { createRenderer } from '../renderer.ts'
 import { planCuts, sourceTimeAt } from '../scheduling.ts'
+import { loadTextFonts } from '../text/fonts.ts'
 import type { ExportSources } from './protocol.ts'
 import { openReader, type Reader } from './readers.ts'
 import { frameCount, frameTimeUs, frameTiming } from './timing.ts'
@@ -24,6 +25,10 @@ export async function compose(
   const transitions = timeline.segments.map((segment) => segment.transition)
   const overlays = planOverlays(timeline.overlays)
   const canvas = new OffscreenCanvas(config.width, config.height)
+  const fonts = await loadTextFonts(
+    typeof document === 'undefined' ? self.fonts : document.fonts
+  )
+  signal.throwIfAborted()
   const renderer = await createRenderer(canvas)
   const lost = new AbortController()
   const interrupted = AbortSignal.any([signal, lost.signal])
@@ -91,6 +96,7 @@ export async function compose(
   }
 
   try {
+    renderer.setTextFonts(fonts)
     await renderer.configure(
       timeline,
       (uri) => ({ key: uri, media: sources[uri] ?? uri }),

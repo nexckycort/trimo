@@ -17,6 +17,9 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/roboto':
+        specifier: 5.3.0
+        version: 5.3.0
       '@mediapipe/tasks-vision':
         specifier: 0.10.35
         version: 0.10.35
@@ -204,6 +207,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@fontsource/roboto@5.3.0':
+    resolution: {integrity: sha512-BapRJOWYP+LZ21zp+wBQjfpPYKRoxc4LspJ/RLuI+HSMBD5u/X4O+ESDrSvEqDSy0rAl7GwBJ+09mdc16cVQ1Q==}
   '@mediapipe/tasks-vision@0.10.35':
     resolution: {integrity: sha512-HOvadwVRE6JC+45nyYhmnywnr5h/J8KZvOeUNVOG9q/0875pZgItznFB9bRTvLc264YSJqiZ1NsIpCStJw/egg==}
 
@@ -620,6 +625,7 @@ snapshots:
   '@esbuild/win32-x64@0.25.12':
     optional: true
 
+  '@fontsource/roboto@5.3.0': {}
   '@mediapipe/tasks-vision@0.10.35': {}
 
   '@rollup/rollup-android-arm-eabi@4.69.3':

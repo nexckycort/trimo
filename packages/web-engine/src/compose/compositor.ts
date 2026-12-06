@@ -6,6 +6,7 @@ import {
 import { createCompositeLook } from '../look/composite.ts'
 import { createLayerLook } from '../look/layer.ts'
 import type { KeyedMedia } from '../protocol.ts'
+import { createTextLayers, type TextLayers } from '../text/index.ts'
 import type { ComposeFrame, Layer, MainLayer } from './layers.ts'
 import { createPipelines } from './pipelines.ts'
 import { FRAMING_FLOATS, writeFraming, writeOverlay } from './placement.ts'
@@ -26,7 +27,8 @@ const FILLED: GPURenderPassColorAttachment['loadOp'] = 'clear'
 type Look = Pick<
   EngineTimeline,
   'background' | 'canvas' | 'segments' | 'overlays' | 'filters'
->
+> &
+  Partial<Pick<EngineTimeline, 'texts'>>
 
 export type Compositor = Awaited<ReturnType<typeof createCompositor>>
 
@@ -46,6 +48,11 @@ export const createCompositor = async (
   const background = { r: 0, g: 0, b: 0, a: 1 }
   const black = { r: 0, g: 0, b: 0, a: 1 }
   const view = { x: 0, y: 0, width: 1, height: 1 }
+  let texts: TextLayers | undefined
+  let timelineTexts: EngineTimeline['texts'] | undefined
+  let preparedTimeUs = -1
+  let outputWidth = 0
+  let outputHeight = 0
   let blurAmount = -1
   let projectAspect = 1
   let external: GPUExternalTextureDescriptor | undefined
@@ -181,6 +188,25 @@ export const createCompositor = async (
     return pass
   }
 
+  const prepareTexts = (timeUs: number, width: number, height: number) => {
+    if (
+      preparedTimeUs === timeUs &&
+      outputWidth === width &&
+      outputHeight === height
+    )
+      return false
+    preparedTimeUs = timeUs
+    outputWidth = width
+    outputHeight = height
+    size.width = Math.min(width, height * projectAspect)
+    size.height = Math.min(height, width / projectAspect)
+    view.width = size.width
+    view.height = size.height
+    view.x = (width - size.width) / 2
+    view.y = (height - size.height) / 2
+    return texts?.update(timeUs, view) ?? false
+  }
+
   return {
     imageLayout: pipelines.layouts.image,
     configure(
@@ -205,20 +231,26 @@ export const createCompositor = async (
           ? Math.min(1, Math.max(0, timeline.background.amount))
           : -1
       projectAspect = timeline.canvas.width / timeline.canvas.height
+      timelineTexts = timeline.texts
+      texts?.setTexts(timelineTexts ?? [])
+      preparedTimeUs = -1
       compositeLook.configure(timeline.filters)
       return look.configure(timeline, resolve, wake, signal)
     },
     prepareLook: look.prepare,
+    prepareTexts,
+    setTextFonts(this: void, fonts: ReadonlySet<string>) {
+      texts = createTextLayers(device, format, fonts)
+      if (timelineTexts) texts.setTexts(timelineTexts)
+      preparedTimeUs = -1
+    },
+    takeMissingFonts: () => texts?.takeMissing(),
+    textBytes: () => texts?.bytes ?? 0,
     selectFilters: compositeLook.select,
     draw(output: GPUTexture, frame: ComposeFrame) {
       compositeLook.select(frame.timeUs)
       const target = compositeLook.target(output)
-      size.width = Math.min(target.width, target.height * projectAspect)
-      size.height = Math.min(target.height, target.width / projectAspect)
-      view.width = size.width
-      view.height = size.height
-      view.x = (target.width - size.width) / 2
-      view.y = (target.height - size.height) / 2
+      prepareTexts(frame.timeUs, output.width, output.height)
       canvasAttachment.view = compositeLook.targetView(target)
       const encoder = device.createCommandEncoder()
       const transitioning = frame.mainCount === 2 && frame.transition !== null
@@ -252,8 +284,12 @@ export const createCompositor = async (
       if (!transitioning && drawable && frame.mainCount > 0)
         drawMain(pass, frame.mainCount - 1, frame.main[frame.mainCount - 1]!)
       pass = drawOverlays(encoder, pass, frame, target)
+      if (target !== output) {
+        pass.end()
+        pass = compositeLook.beginOutput(encoder, output)
+      }
+      texts?.encode(pass, view)
       pass.end()
-      compositeLook.apply(encoder, output)
       commands[0] = encoder.finish()
       device.queue.submit(commands)
       commands.length = 0
@@ -264,6 +300,7 @@ export const createCompositor = async (
       targets.dispose()
       look.dispose()
       compositeLook.dispose()
+      texts?.dispose()
     },
   }
 }

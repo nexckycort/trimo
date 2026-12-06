@@ -19,6 +19,7 @@
     "bench": "bun ../web-audio/scripts/build-stretch.ts && bun bench/run.ts"
   },
   "dependencies": {
+    "@fontsource/roboto": "5.3.0",
     "@mediapipe/tasks-vision": "0.10.35",
     "@trimo/core": "workspace:*",
     "@trimo/web-audio": "workspace:*",
