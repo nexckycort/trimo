@@ -1,4 +1,4 @@
-import { themes } from '@trimo/theme'
+import { media, themes } from '@trimo/theme'
 import plugin from 'tailwindcss/plugin'
 import { cssVariables } from './css-variables.ts'
 
@@ -15,12 +15,20 @@ export default plugin(
   {
     theme: {
       extend: {
-        colors: Object.fromEntries(
-          Object.keys(cssVariables(themes.light)).map((variable) => [
-            variable.slice(2),
-            `var(${variable})`,
-          ])
-        ),
+        colors: {
+          ...Object.fromEntries(
+            Object.keys(cssVariables(themes.light)).map((variable) => [
+              variable.slice(2),
+              `var(${variable})`,
+            ])
+          ),
+          media: Object.fromEntries(
+            Object.entries(media).map(([token, color]) => [
+              token.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
+              color,
+            ])
+          ),
+        },
       },
     },
   }

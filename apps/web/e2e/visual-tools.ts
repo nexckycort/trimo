@@ -41,6 +41,21 @@ const movePlayhead = (page: Page, timeUs: number) =>
     writePlayheadUs(transport.playhead, us)
   }, timeUs)
 
+const history = (page: Page) =>
+  page.evaluate(async () => {
+    const { editorStore } = await import('/src/editor/editor-store.ts')
+    return editorStore.state.history.past.length
+  })
+
+const drag = async (page: Page, from: Point, to: Point) => {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 8 })
+  await page.mouse.up()
+}
+
+type Point = { x: number; y: number }
+
 try {
   const page = await browser.newPage({
     locale: 'en-US',
@@ -225,8 +240,80 @@ try {
     (p) => p.background.kind === 'blur' && p.background.amount === 0.5,
     'undo restores the blur strength'
   )
+
+  await page.keyboard.press('Escape')
+  await movePlayhead(page, 500_000)
+  const preview = page.getByRole('application', { name: /^Preview/ })
+  const area = (await preview.boundingBox())!
+  const canvas = (await project(page)).canvas
+  const scale = Math.min(area.width / canvas.width, area.height / canvas.height)
+  const frame = {
+    x: area.x + (area.width - canvas.width * scale) / 2,
+    y: area.y + (area.height - canvas.height * scale) / 2,
+    width: canvas.width * scale,
+    height: canvas.height * scale,
+  }
+  const center = { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 }
+  const steps = await history(page)
+  await drag(page, center, { x: center.x + 5, y: center.y + 100 })
+  await expectProject(
+    page,
+    (p) =>
+      Math.abs((p.overlays[0]?.transform.x ?? 0) - 0.5) < 0.01 &&
+      (p.overlays[0]?.transform.y ?? 0) > 0.55,
+    'dragging the overlay moves it and snaps to the vertical center'
+  )
+  if ((await history(page)) !== steps + 1)
+    throw new Error('a preview drag must add exactly one undo step')
+
+  const box = (await page.getByTestId('transform-box').boundingBox())!
+  const corner = { x: box.x + box.width, y: box.y + box.height }
+  await drag(page, corner, { x: corner.x + 60, y: corner.y + 60 })
+  await expectProject(
+    page,
+    (p) => (p.overlays[0]?.transform.scale ?? 0) > 0.6,
+    'dragging the corner resizes the overlay'
+  )
+
+  await page.keyboard.press('p')
+  await movePlayhead(page, 2_000_000)
+  const moved = (await page.getByTestId('transform-box').boundingBox())!
+  const middle = { x: moved.x + moved.width / 2, y: moved.y + moved.height / 2 }
+  await drag(page, middle, { x: middle.x - 80, y: middle.y })
+  await expectProject(
+    page,
+    (p) =>
+      p.overlays[0]?.keyframes.length === 2 &&
+      (p.overlays[0].keyframes[1]?.transform.x ?? 1) <
+        (p.overlays[0].keyframes[0]?.transform.x ?? 0),
+    'a drag after a keyframe adds a keyframe at the playhead'
+  )
+  await page.keyboard.press('ArrowUp')
+  await expectProject(
+    page,
+    (p) =>
+      (p.overlays[0]?.keyframes[1]?.transform.y ?? 1) <
+      (p.overlays[0]?.keyframes[0]?.transform.y ?? 0),
+    'arrow keys nudge the selected overlay'
+  )
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  await expectProject(
+    page,
+    (p) => p.overlays[0]?.keyframes.length === 1,
+    'undo removes the dragged keyframe'
+  )
   const screenshot = process.env.VISUAL_TOOLS_SCREENSHOT
   if (screenshot) await page.screenshot({ path: screenshot })
+  await page.mouse.click(frame.x + 4, frame.y + 4)
+  const picked = await page.evaluate(async () => {
+    const { currentSelection, editorStore } =
+      await import('/src/editor/editor-store.ts')
+    return currentSelection(editorStore.state)?.scope ?? null
+  })
+  if (picked !== 'clip')
+    throw new Error(`clicking the video selected ${picked}, not the clip`)
+  console.log('ok: clicking the video on the preview selects its clip')
 } finally {
   await browser.close()
   await server.close()

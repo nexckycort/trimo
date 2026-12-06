@@ -1,0 +1,300 @@
+import type { Project } from '@trimo/core'
+import {
+  cancelPreview,
+  commitPreview,
+  currentSelection,
+  edit,
+  editorStore,
+  liveProject,
+  previewEdit,
+  select,
+  startPreview,
+} from '../editor-store'
+import type { Selection } from '../selection'
+import { playheadUs, transport } from '../transport'
+import { applyPlacement, placementTargetAt } from './placement'
+import { previewHitAt, previewTargets } from './preview-hit'
+import {
+  containedFrame,
+  contains,
+  cornerDragged,
+  type Guides,
+  grabsCorner,
+  moved,
+  NO_GUIDES,
+  type Placement,
+  placedBox,
+  type Point,
+  type Size,
+} from './transform-math'
+
+type Elements = {
+  root: HTMLElement
+  frame: HTMLElement
+  box: HTMLElement
+  guideX: HTMLElement
+  guideY: HTMLElement
+}
+
+type Drag = {
+  pointerId: number
+  mode: 'move' | 'corner'
+  selection: Selection
+  grabbed: Placement
+  limits: { minScale: number; maxScale: number }
+  origin: Point
+  grab: Point
+  timeUs: number
+  frame: ReturnType<typeof containedFrame>
+  started: boolean
+}
+
+const DRAG_SLOP_PX = 3
+const NUDGE_PX = 1
+const BIG_NUDGE_PX = 10
+const OUTSIDE_OPACITY = '0.4'
+
+const ARROWS: Partial<Record<string, Point>> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+}
+
+export const mountTransformBox = (elements: Elements) => {
+  const view = {
+    container: { width: 0, height: 0 },
+    drag: null as Drag | null,
+    frameId: 0,
+    drawn: {
+      project: null as Project | null,
+      selection: undefined as Selection | null | undefined,
+      timeUs: -1,
+      width: -1,
+      height: -1,
+    },
+  }
+
+  const frameOf = (project: { canvas: Size }) =>
+    containedFrame(project.canvas, view.container)
+
+  const pointIn = (event: PointerEvent, frame: { x: number; y: number }) => {
+    const rect = elements.root.getBoundingClientRect()
+    return {
+      x: event.clientX - rect.left - frame.x,
+      y: event.clientY - rect.top - frame.y,
+    }
+  }
+
+  const draw = () => {
+    view.frameId = requestAnimationFrame(draw)
+    const state = editorStore.state
+    const project = liveProject(state)
+    const selection = currentSelection(state)
+    const timeUs = playheadUs()
+    const drawn = view.drawn
+    if (
+      drawn.project === project &&
+      drawn.selection === selection &&
+      drawn.timeUs === timeUs &&
+      drawn.width === view.container.width &&
+      drawn.height === view.container.height
+    )
+      return
+    view.drawn = {
+      project,
+      selection,
+      timeUs,
+      width: view.container.width,
+      height: view.container.height,
+    }
+    const frame = frameOf(project)
+    Object.assign(elements.frame.style, {
+      left: `${frame.x}px`,
+      top: `${frame.y}px`,
+      width: `${frame.width}px`,
+      height: `${frame.height}px`,
+    })
+    const target = placementTargetAt(project, selection, timeUs, frame)
+    elements.box.hidden = target === null
+    if (!target) return
+    const box = placedBox(target.placement, target.base, frame)
+    const inside = timeUs >= target.startUs && timeUs < target.endUs
+    Object.assign(elements.box.style, {
+      width: `${box.size.width}px`,
+      height: `${box.size.height}px`,
+      opacity: inside || view.drag ? '1' : OUTSIDE_OPACITY,
+      transform: `translate(${box.center.x - box.size.width / 2}px, ${box.center.y - box.size.height / 2}px) rotate(${box.rotation}deg)`,
+    })
+  }
+
+  const showGuides = (guides: Guides) => {
+    elements.guideX.style.opacity = guides.centerX ? '1' : '0'
+    elements.guideY.style.opacity = guides.centerY ? '1' : '0'
+  }
+
+  const end = () => {
+    view.drag = null
+    showGuides(NO_GUIDES)
+  }
+
+  const selectedBox = () => {
+    const state = editorStore.state
+    const project = state.history.present
+    const frame = frameOf(project)
+    const target = placementTargetAt(
+      project,
+      currentSelection(state),
+      playheadUs(),
+      frame
+    )
+    return target && placedBox(target.placement, target.base, frame)
+  }
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (!event.isPrimary || event.button !== 0 || view.drag) return
+    const state = editorStore.state
+    const project = state.history.present
+    const selected = currentSelection(state)
+    const timeUs = playheadUs()
+    const frame = frameOf(project)
+    const point = pointIn(event, frame)
+    const current = placementTargetAt(project, selected, timeUs, frame)
+    const box = current && placedBox(current.placement, current.base, frame)
+    const corner = selected && current && box && grabsCorner(point, box)
+    const hit = corner
+      ? selected
+      : previewHitAt(previewTargets(project), point, frame, timeUs, selected)
+    if (hit?.scope !== selected?.scope || hit?.id !== selected?.id) select(hit)
+    const target = hit && placementTargetAt(project, hit, timeUs, frame)
+    if (!hit || !target) return
+    const center = placedBox(target.placement, target.base, frame).center
+    event.preventDefault()
+    elements.root.focus()
+    elements.root.setPointerCapture(event.pointerId)
+    transport.pause()
+    view.drag = {
+      pointerId: event.pointerId,
+      mode: corner ? 'corner' : 'move',
+      selection: hit,
+      grabbed: target.placement,
+      limits: target.limits,
+      origin: point,
+      grab: { x: point.x - center.x, y: point.y - center.y },
+      timeUs,
+      frame,
+      started: false,
+    }
+  }
+
+  const onPointerMove = (event: PointerEvent) => {
+    const drag = view.drag
+    if (!drag || drag.pointerId !== event.pointerId) {
+      const point = pointIn(event, frameOf(editorStore.state.history.present))
+      const box = selectedBox()
+      elements.root.style.cursor = !box
+        ? ''
+        : grabsCorner(point, box)
+          ? 'nwse-resize'
+          : contains(point, box)
+            ? 'move'
+            : ''
+      return
+    }
+    const point = pointIn(event, drag.frame)
+    const delta = { x: point.x - drag.origin.x, y: point.y - drag.origin.y }
+    if (!drag.started) {
+      if (Math.hypot(delta.x, delta.y) < DRAG_SLOP_PX) return
+      drag.started = true
+      startPreview()
+    }
+    const next =
+      drag.mode === 'move'
+        ? moved(drag.grabbed, delta, drag.frame)
+        : {
+            placement: cornerDragged(
+              drag.grabbed,
+              drag.grab,
+              delta,
+              drag.limits
+            ),
+            guides: NO_GUIDES,
+          }
+    showGuides(next.guides)
+    previewEdit((project) =>
+      applyPlacement(project, drag.selection, drag.timeUs, next.placement)
+    )
+  }
+
+  const onPointerUp = (event: PointerEvent) => {
+    if (view.drag?.pointerId !== event.pointerId) return
+    if (view.drag.started) commitPreview()
+    end()
+  }
+
+  const onPointerCancel = (event: PointerEvent) => {
+    if (view.drag?.pointerId !== event.pointerId) return
+    if (view.drag.started) cancelPreview()
+    end()
+  }
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && view.drag) {
+      if (view.drag.started) cancelPreview()
+      end()
+      event.preventDefault()
+      return
+    }
+    const arrow = ARROWS[event.key]
+    if (!arrow || view.drag || event.altKey || event.ctrlKey || event.metaKey)
+      return
+    const state = editorStore.state
+    const selection = currentSelection(state)
+    const timeUs = playheadUs()
+    const frame = frameOf(state.history.present)
+    const target = placementTargetAt(
+      state.history.present,
+      selection,
+      timeUs,
+      frame
+    )
+    if (!selection || !target || frame.width === 0) return
+    event.preventDefault()
+    const step = event.shiftKey ? BIG_NUDGE_PX : NUDGE_PX
+    edit((project) =>
+      applyPlacement(project, selection, timeUs, {
+        ...target.placement,
+        x: target.placement.x + (arrow.x * step) / frame.width,
+        y: target.placement.y + (arrow.y * step) / frame.height,
+      })
+    )
+  }
+
+  const observer = new ResizeObserver(([entry]) => {
+    if (entry)
+      view.container = {
+        width: entry.contentRect.width,
+        height: entry.contentRect.height,
+      }
+  })
+  observer.observe(elements.root)
+  elements.root.addEventListener('pointerdown', onPointerDown)
+  elements.root.addEventListener('pointermove', onPointerMove)
+  elements.root.addEventListener('pointerup', onPointerUp)
+  elements.root.addEventListener('pointercancel', onPointerCancel)
+  elements.root.addEventListener('lostpointercapture', onPointerCancel)
+  elements.root.addEventListener('keydown', onKeyDown)
+  view.frameId = requestAnimationFrame(draw)
+
+  return () => {
+    cancelAnimationFrame(view.frameId)
+    observer.disconnect()
+    elements.root.removeEventListener('pointerdown', onPointerDown)
+    elements.root.removeEventListener('pointermove', onPointerMove)
+    elements.root.removeEventListener('pointerup', onPointerUp)
+    elements.root.removeEventListener('pointercancel', onPointerCancel)
+    elements.root.removeEventListener('lostpointercapture', onPointerCancel)
+    elements.root.removeEventListener('keydown', onKeyDown)
+    if (view.drag?.started) cancelPreview()
+  }
+}
