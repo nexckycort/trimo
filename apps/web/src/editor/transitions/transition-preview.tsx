@@ -9,13 +9,22 @@ export function TransitionPreview({ kind }: { kind: TransitionKind }) {
   const incoming = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
-    const animations = matchMedia('(prefers-reduced-motion: reduce)').matches
-      ? []
-      : [
-          outgoing.current?.animate(previewFrames(kind, false), LOOP),
-          incoming.current?.animate(previewFrames(kind, true), LOOP),
-        ]
-    return () => animations.forEach((animation) => animation?.cancel())
+    if (reducedMotion.matches) return undefined
+    const animations: (Animation | undefined)[] = []
+    const start = () =>
+      animations.push(
+        outgoing.current?.animate(previewFrames(kind, false), LOOP),
+        incoming.current?.animate(previewFrames(kind, true), LOOP)
+      )
+    const scheduled = { timeout: 0 }
+    const frame = requestAnimationFrame(() => {
+      scheduled.timeout = window.setTimeout(start)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(scheduled.timeout)
+      animations.forEach((animation) => animation?.cancel())
+    }
   }, [kind])
 
   return (
@@ -32,6 +41,8 @@ export function TransitionPreview({ kind }: { kind: TransitionKind }) {
     </>
   )
 }
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
 const LOOP = { duration: LOOP_MS, iterations: Infinity }
 
