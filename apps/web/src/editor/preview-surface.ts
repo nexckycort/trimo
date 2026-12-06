@@ -1,0 +1,88 @@
+import { toEngineTimeline, type Project } from '@trimo/core'
+import type { createEngine } from '@trimo/web-engine'
+import { mediaStore } from '@/media/media-store'
+import { mediaLoading, previewSources } from '@/media/preview-sources'
+import { editorStore, liveProject } from './editor-store'
+import { attachEngine, setPlaybackRange } from './playback'
+
+type Engine = ReturnType<typeof createEngine>
+
+export const mountPreview = (host: HTMLElement) => {
+  const canvas = document.createElement('canvas')
+  canvas.className = 'block shadow-sm'
+  host.append(canvas)
+  const state = {
+    disposed: false,
+    engine: null as Engine | null,
+    attached: false,
+    detach: () => {},
+    aspect: 16 / 9,
+    pixels: { width: 1, height: 1 },
+    project: null as Project | null,
+    media: mediaStore.state,
+  }
+
+  const layout = () => {
+    const width = Math.min(host.clientWidth, host.clientHeight * state.aspect)
+    canvas.style.width = `${Math.floor(width)}px`
+    canvas.style.height = `${Math.floor(width / state.aspect)}px`
+  }
+
+  const sync = () => {
+    const project = liveProject(editorStore.state)
+    const media = mediaStore.state
+    if (project === state.project && media === state.media) return
+    if (project.canvas !== state.project?.canvas) {
+      state.aspect = project.canvas.width / project.canvas.height
+      layout()
+    }
+    state.project = project
+    state.media = media
+    const timeline = toEngineTimeline(project)
+    setPlaybackRange(timeline.durationUs, project.canvas.fps)
+    const engine = state.engine
+    if (!engine || mediaLoading(project.assets, media)) return
+    engine.setTimeline(timeline, previewSources(project.assets, media))
+    if (!state.attached) {
+      state.attached = true
+      state.detach = attachEngine(engine)
+    }
+  }
+
+  const sizing = new ResizeObserver(layout)
+  sizing.observe(host)
+  const pixels = new ResizeObserver(([entry]) => {
+    const box = entry?.devicePixelContentBoxSize[0]
+    if (!box) return
+    state.pixels = {
+      width: Math.max(1, Math.round(box.inlineSize)),
+      height: Math.max(1, Math.round(box.blockSize)),
+    }
+    state.engine?.resize(state.pixels.width, state.pixels.height)
+  })
+  pixels.observe(canvas, { box: 'device-pixel-content-box' })
+  const subscriptions = [
+    editorStore.subscribe(sync),
+    mediaStore.subscribe(sync),
+  ]
+  sync()
+
+  void import('@trimo/web-engine').then(({ createEngine }) => {
+    if (state.disposed) return
+    canvas.width = state.pixels.width
+    canvas.height = state.pixels.height
+    state.engine = createEngine(canvas)
+    state.project = null
+    sync()
+  })
+
+  return () => {
+    state.disposed = true
+    state.detach()
+    void state.engine?.dispose()
+    subscriptions.forEach((subscription) => subscription.unsubscribe())
+    sizing.disconnect()
+    pixels.disconnect()
+    canvas.remove()
+  }
+}

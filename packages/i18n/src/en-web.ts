@@ -29,6 +29,8 @@ export const enWeb = {
     preview: 'Preview',
     tools: 'Tools',
     timeline: 'Timeline',
+    playhead: 'Playhead position',
+    duration: 'Duration',
     filterKinds: {
       mono: 'B&W',
       sepia: 'Sepia',

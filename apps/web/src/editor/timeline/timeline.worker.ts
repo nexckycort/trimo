@@ -53,6 +53,7 @@ const state = {
   context: null as OffscreenCanvasRenderingContext2D | null,
   canvas: null as OffscreenCanvas | null,
   playhead: null as PlayheadCell | null,
+  follow: null as PlayheadCell | null,
   port: null as MessagePort | null,
   width: 0,
   height: 0,
@@ -128,7 +129,8 @@ const seekTo = (timeUs: number) => {
   const scene = state.scene
   if (!scene || !state.playhead) return
   const nextUs = Math.round(clamp(timeUs, 0, scene.durationUs))
-  if (nextUs === state.playheadUs) return
+  if (nextUs === state.playheadUs && !state.follow) return
+  state.follow = null
   state.playheadUs = nextUs
   writePlayheadUs(state.playhead, nextUs)
   send({ type: 'seek', timeUs: nextUs })
@@ -356,6 +358,17 @@ const listenForMedia = (port: MessagePort) => {
   port.start()
 }
 
+const placePlayhead = (timeUs: number) => {
+  const scene = state.scene
+  if (!state.playhead) return
+  const nextUs = Math.round(clamp(timeUs, 0, scene?.durationUs ?? timeUs))
+  state.follow = null
+  state.playheadUs = nextUs
+  writePlayheadUs(state.playhead, nextUs)
+  if (scene && !state.pressed)
+    state.view.startUs = followPlayhead(state.view, nextUs, scene.contentUs)
+}
+
 const tick = (nowMs: number) => {
   requestAnimationFrame(tick)
   stats.frame(nowMs)
@@ -363,6 +376,10 @@ const tick = (nowMs: number) => {
   state.lastFrameMs = nowMs
   const scene = state.scene
   if (!scene) return
+  if (state.follow && state.playhead) {
+    const clockUs = readPlayheadUs(state.follow, state.playheadUs)
+    if (clockUs !== state.playheadUs) writePlayheadUs(state.playhead, clockUs)
+  }
   if (state.playhead) {
     const playheadUs = readPlayheadUs(state.playhead, state.playheadUs)
     if (playheadUs !== state.playheadUs) {
@@ -418,6 +435,8 @@ addEventListener('message', (event: MessageEvent<TimelineCommand>) => {
   if (command.type === 'pointer') pointer(command.phase, command.x, command.y)
   if (command.type === 'wheel') wheel(command)
   if (command.type === 'key') key(command.action)
+  if (command.type === 'follow') state.follow = command.clock
+  if (command.type === 'seek') placePlayhead(command.timeUs)
   state.dirty = true
 })
 

@@ -31,6 +31,8 @@ export const esWeb: WebStrings = {
     preview: 'Vista previa',
     tools: 'Herramientas',
     timeline: 'Línea de tiempo',
+    playhead: 'Posición del cabezal',
+    duration: 'Duración',
     filterKinds: {
       mono: 'B/N',
       sepia: 'Sepia',

@@ -8,6 +8,7 @@ import { queueProxy } from './proxy-queue'
 export const mediaStore = createStore<MediaFiles>({
   originals: {},
   proxies: {},
+  missing: {},
 })
 
 export const ensureMedia = (assets: Iterable<Asset>) =>
@@ -15,7 +16,13 @@ export const ensureMedia = (assets: Iterable<Asset>) =>
     .filter((asset) => !requested.has(asset.id))
     .forEach((asset) => {
       requested.add(asset.id)
-      void loadMedia(asset).catch(() => requested.delete(asset.id))
+      void loadMedia(asset).catch(() => {
+        requested.delete(asset.id)
+        mediaStore.setState((state) => ({
+          ...state,
+          missing: { ...state.missing, [asset.id]: true },
+        }))
+      })
     })
 
 const requested = new Set<string>()
@@ -33,7 +40,7 @@ const loadMedia = async (asset: Asset) => {
   if (proxy) set('proxies', asset.id, proxy)
 }
 
-const set = (kind: keyof MediaFiles, assetId: string, file: File) =>
+const set = (kind: 'originals' | 'proxies', assetId: string, file: File) =>
   mediaStore.setState((state) => ({
     ...state,
     [kind]: { ...state[kind], [assetId]: file },

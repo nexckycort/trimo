@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 import { editorStore } from '@/editor/editor-store'
+import { blockPlayback } from '@/editor/playback'
 import { strings } from '@/i18n/strings'
 import { ExportDialog } from './export-dialog'
 import { type ExportResult, runExport, saveExport } from './export-job'
@@ -27,6 +28,11 @@ export function ExportButton() {
   const canExport = useSelector(editorStore, canExportProject)
   const [phase, setPhase] = useState<Phase>()
   const job = useRef<Job>(null)
+  const exporting = phase?.tag === 'running'
+  useEffect(() => {
+    blockPlayback(exporting)
+    return () => blockPlayback(false)
+  }, [exporting])
   useEffect(
     () => () => {
       const current = job.current
