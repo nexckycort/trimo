@@ -31,7 +31,7 @@ const SAME_FONT = 'same'
 export function WordsPanel() {
   const text = useSelectedText()
   if (!text) return null
-  return <WordsEditor key={text.id} text={text} />
+  return <WordsEditor key={`${text.id}:${text.text}`} text={text} />
 }
 
 function WordsEditor({ text }: { text: TextOverlay }) {
@@ -40,7 +40,7 @@ function WordsEditor({ text }: { text: TextOverlay }) {
   const chosen = words.filter((_, index) => picked.has(index))
   const current = sharedWordStyle(text, chosen)
   const disabled = chosen.length === 0
-  const size = SIZES.find((option) => option.scale === (current.sizeScale ?? 1))
+  const size = SIZES.find((option) => option.scale === current.sizeScale)
   const styled = (project: Project, style: SpanStyle) =>
     (chosen.length > 0 ? chosen : [{ start: 0, end: text.text.length }]).reduce(
       (next, range) =>
@@ -76,7 +76,7 @@ function WordsEditor({ text }: { text: TextOverlay }) {
       <div className='flex items-center justify-between gap-2'>
         <ColorSwatches
           label={strings.words.color}
-          value={current.color}
+          value={current.color ?? undefined}
           disabled={disabled}
           change={(project, color) => styled(project, { color })}
         />
@@ -112,7 +112,7 @@ function WordsEditor({ text }: { text: TextOverlay }) {
       </ToggleGroup>
       <OptionTiles
         label={strings.words.font}
-        value={disabled ? '' : (current.font ?? SAME_FONT)}
+        value={disabled ? '' : current.font}
         disabled={disabled}
         onValueChange={(value) =>
           apply({ font: value === SAME_FONT ? null : value })
@@ -173,16 +173,18 @@ const sharedWordStyle = (text: TextOverlay, words: readonly WordRange[]) => {
   const found = words.map((word) =>
     spanStyleAt(text.spans ?? [], word.start, word.end)
   )
-  const first = found[0] ?? {}
+  const first = found[0]
+  const font = first?.font ?? SAME_FONT
+  const sizeScale = first?.sizeScale ?? 1
   return {
-    font: found.every((style) => style.font === first.font)
-      ? first.font
+    font: found.every((style) => (style.font ?? SAME_FONT) === font)
+      ? font
+      : '',
+    color: found.every((style) => style.color === first?.color)
+      ? first?.color
       : undefined,
-    color: found.every((style) => style.color === first.color)
-      ? first.color
-      : undefined,
-    sizeScale: found.every((style) => style.sizeScale === first.sizeScale)
-      ? first.sizeScale
-      : undefined,
+    sizeScale: found.every((style) => (style.sizeScale ?? 1) === sizeScale)
+      ? sizeScale
+      : null,
   }
 }
