@@ -51,3 +51,27 @@ test('a source still waiting for its proxy plays the original everywhere', () =>
   expect(resolved.video['media/a.mp4']).toBe(original)
   expect(resolved.audio['media/a.mp4']).toBe(original)
 })
+
+test('LUTs use originals and preserve an unmapped project LUT path for OPFS', () => {
+  const original = new Blob(['cube'])
+  const luts = [
+    'luts/stored.cube',
+    'external.cube',
+    'https://assets.example/remote.cube',
+  ]
+  const resolved = resolveSources(
+    {
+      ...timeline,
+      segments: timeline.segments.map((segment, index) => ({
+        ...segment,
+        lut: { uri: luts[index]!, intensity: 1 },
+      })),
+    },
+    { 'external.cube': { original, proxy: new Blob(['proxy']) } },
+    'https://trimo.app/editor/'
+  )
+  expect(resolved.video[luts[0]!]).toBe(luts[0])
+  expect(resolved.video[luts[1]!]).toBe(original)
+  expect(resolved.video[luts[2]!]).toBe(luts[2])
+  expect(resolved.audio[luts[0]!]).toBeUndefined()
+})
