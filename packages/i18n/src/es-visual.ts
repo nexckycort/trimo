@@ -133,6 +133,32 @@ export const esVisual: VisualStrings = {
       fade: 'Desvanecido',
     },
   },
+  cutout: {
+    title: 'Recorte',
+    removeBackground: 'Quitar fondo',
+    finding: 'Buscando a la persona…',
+    problems: {
+      tooLong: {
+        title: 'Superposición demasiado larga',
+        description:
+          'Recorta la superposición a un minuto o menos para quitarle el fondo.',
+      },
+      noPerson: {
+        title: 'No se encontró a nadie',
+        description:
+          'El recorte conserva a las personas. Prueba con un vídeo o una foto donde alguien se vea con claridad.',
+      },
+      unsupported: {
+        title: 'No disponible',
+        description: 'Este dispositivo no puede detectar personas en vídeos.',
+      },
+      failed: {
+        title: 'No se pudo quitar el fondo',
+        description:
+          'Algo salió mal al procesar esta superposición. Inténtalo de nuevo.',
+      },
+    },
+  },
   look: {
     adjust: 'Ajustar',
     reset: 'Restablecer',

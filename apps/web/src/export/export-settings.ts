@@ -28,11 +28,12 @@ export const saveExportPreference = (preference: typeof Preference.Type) =>
   writePreference(PREFERENCE_KEY, JSON.stringify(preference))
 
 export async function originalSources(timeline: EngineTimeline) {
-  const uris = new Set(
-    [...timeline.segments, ...timeline.audio, ...timeline.overlays].map(
+  const uris = new Set([
+    ...[...timeline.segments, ...timeline.audio, ...timeline.overlays].map(
       (item) => item.uri
-    )
-  )
+    ),
+    ...timeline.overlays.flatMap((overlay) => overlay.cutout?.uri ?? []),
+  ])
   return Object.fromEntries(
     await Promise.all(
       [...uris].map(async (uri) => {

@@ -1,4 +1,4 @@
-import { mediaAssets, projectDurationUs, type Project } from '@trimo/core'
+import { matteAssetIds, projectDurationUs, type Project } from '@trimo/core'
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
 import { ensureMedia } from '@/media/media-store'
@@ -122,7 +122,7 @@ editorStore.subscribe((state) => {
   const project = state.history.present
   if (project === previous.present) return
   if (project.assets !== previous.present.assets)
-    ensureMedia(Object.values(mediaAssets(project)))
+    ensureMedia(Object.values(project.assets), matteAssetIds(project))
   const opened =
     state.history.past.length === 0 && state.history.future.length === 0
   if (opened || !project.id) return
