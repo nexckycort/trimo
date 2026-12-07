@@ -211,7 +211,7 @@ try {
   )
   await sleep(1500)
   const timelineBox = (await page
-    .locator('section[aria-label="Timeline"] canvas')
+    .locator('section[aria-label="Timeline"] canvas[aria-label="Timeline"]')
     .boundingBox())!
   const playButton = page.getByRole('button', { name: 'Play' })
 
