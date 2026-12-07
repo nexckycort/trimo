@@ -8,6 +8,9 @@ export const projectsDir = () => libraryDir('projects')
 
 export const templatesDir = () => libraryDir('templates')
 
+export const lookPresetsFile = () =>
+  new File(Paths.document, 'look-presets.json')
+
 export const filesIn = (dir: Directory) =>
   dir.list().filter((entry): entry is File => entry instanceof File)
 
@@ -21,8 +24,8 @@ export const deleteUnreferencedMedia = async (
   if (assets.length === 0) return
   const own = new Set(ownFiles.map((file) => file.uri))
   const others = await Promise.all(
-    [...filesIn(projectsDir()), ...filesIn(templatesDir())]
-      .filter((file) => !own.has(file.uri))
+    [...filesIn(projectsDir()), ...filesIn(templatesDir()), lookPresetsFile()]
+      .filter((file) => file.exists && !own.has(file.uri))
       .map((file) => file.text())
   )
   deleteMediaFiles(orphanedAssets(assets, others))

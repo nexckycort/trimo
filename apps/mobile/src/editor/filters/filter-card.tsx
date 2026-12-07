@@ -9,8 +9,10 @@ export function FilterCard({
   size,
   selected,
   onPress,
+  onLongPress,
   favorite,
   onToggleFavorite,
+  badge,
   testID,
   children,
 }: {
@@ -18,8 +20,10 @@ export function FilterCard({
   size: number
   selected: boolean
   onPress: () => void
+  onLongPress?: () => void
   favorite?: boolean
   onToggleFavorite?: () => void
+  badge?: React.ReactNode
   testID?: string
   children: React.ReactNode
 }) {
@@ -33,6 +37,7 @@ export function FilterCard({
         accessibilityState={{ selected }}
         testID={testID}
         onPress={onPress}
+        onLongPress={onLongPress}
         style={styles.body}
       >
         <View style={styles.preview}>{children}</View>
@@ -64,6 +69,7 @@ export function FilterCard({
           />
         </Pressable>
       ) : null}
+      {badge}
     </View>
   )
 }

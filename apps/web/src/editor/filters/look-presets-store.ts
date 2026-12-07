@@ -1,0 +1,62 @@
+import { createStore, useSelector } from '@tanstack/react-store'
+import {
+  addLookPreset,
+  decodeLookPresets,
+  deleteLookPreset,
+  encodeLookPresets,
+  type LookPreset,
+  renameLookPreset,
+} from '@trimo/core'
+import { useEffect } from 'react'
+import { toast } from 'sonner'
+import { strings } from '@/i18n/strings'
+import { LOOK_PRESETS_PATH } from '@/projects/project-storage'
+import { readText, requestPersistence, writeText } from '@/storage/opfs'
+
+const store = createStore<LookPreset[]>([])
+
+const readPresets = async () =>
+  decodeLookPresets((await readText(LOOK_PRESETS_PATH)) ?? '')
+
+let loaded: Promise<unknown> | undefined
+
+export function useLookPresets() {
+  useEffect(() => {
+    loaded ??= navigator.locks
+      .request(LOOK_PRESETS_PATH, async () => {
+        const presets = await readPresets()
+        store.setState(() => presets)
+      })
+      .catch(() => {
+        loaded = undefined
+        toast.error(strings.webProjects.saveFailed, { id: 'save-failed' })
+      })
+  }, [])
+  return useSelector(store, (presets) => presets)
+}
+
+const update = (change: (presets: LookPreset[]) => LookPreset[]) =>
+  navigator.locks
+    .request(LOOK_PRESETS_PATH, async () => {
+      const presets = await readPresets()
+      const next = change(presets)
+      void requestPersistence()
+      await writeText(LOOK_PRESETS_PATH, encodeLookPresets(next))
+      store.setState(() => next)
+    })
+    .then(
+      () => true,
+      () => {
+        toast.error(strings.webProjects.saveFailed, { id: 'save-failed' })
+        return false
+      }
+    )
+
+export const saveLookPreset = (preset: LookPreset) =>
+  update((presets) => addLookPreset(presets, preset))
+
+export const renamePreset = (id: string, name: string) =>
+  update((presets) => renameLookPreset(presets, id, name))
+
+export const deletePreset = (id: string) =>
+  update((presets) => deleteLookPreset(presets, id))

@@ -129,7 +129,22 @@ flow('overlay, look, transform and canvas tools', async (page) => {
     (p) => p.clips.every((clip) => clip.adjust?.exposure === 1),
     'Adjust applies the exposure to every clip'
   )
+  await inspector.getByRole('radio', { name: 'Presets' }).click()
+  await inspector.getByRole('button', { name: 'Save as preset' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
   await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  await expectProject(
+    page,
+    (p) => (p.clips[0]?.adjust?.exposure ?? 0) === 0,
+    'undo removes the exposure'
+  )
+  await inspector.getByRole('button', { name: 'Preset 1', exact: true }).click()
+  await expectProject(
+    page,
+    (p) => p.clips[0]?.adjust?.exposure === 1,
+    'a saved preset applies its look'
+  )
   await page.keyboard.press('Control+z')
 
   await toolsHome(page)

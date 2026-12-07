@@ -29,6 +29,7 @@ import { IntensitySlider } from '../look/intensity-slider'
 import { pickLut } from '../look/lut-import'
 import { useSelectedClip, useTool, useToolState } from '../tools/tool-context'
 import { type ExtraItem, type ExtraTab, FilterPicker } from './filter-picker'
+import { LookPresets } from './look-presets'
 
 export function FilterPanel() {
   const clip = useSelectedClip()
@@ -38,6 +39,9 @@ export function FilterPanel() {
     <View style={styles.panel}>
       <Tabs value={section} onValueChange={setSection}>
         <TabsList>
+          <TabsTrigger value='presets'>
+            <TabsTriggerText>{strings.filters.presets}</TabsTriggerText>
+          </TabsTrigger>
           <TabsTrigger value='filters'>
             <TabsTriggerText>{strings.filters.title}</TabsTriggerText>
           </TabsTrigger>
@@ -45,6 +49,9 @@ export function FilterPanel() {
             <TabsTriggerText>{strings.look.adjust}</TabsTriggerText>
           </TabsTrigger>
         </TabsList>
+        <TabsContent value='presets'>
+          <LookPresets clip={clip} />
+        </TabsContent>
         <TabsContent value='filters'>
           <ClipFilters clip={clip} />
         </TabsContent>
