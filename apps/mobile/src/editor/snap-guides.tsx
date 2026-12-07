@@ -1,0 +1,105 @@
+import { media } from '@trimo/theme'
+import { StyleSheet, TextInput, View } from 'react-native'
+import Animated, {
+  createAnimatedComponent,
+  type SharedValue,
+  useAnimatedProps,
+  useAnimatedStyle,
+} from 'react-native-reanimated'
+import { formatDegrees, type SnapGuides } from './transform-geometry'
+
+const AnimatedTextInput = createAnimatedComponent(TextInput)
+
+export function SnapGuideLines({
+  guides,
+}: {
+  guides: SharedValue<SnapGuides>
+}) {
+  const shown = (line: keyof SnapGuides) => {
+    'worklet'
+    return { opacity: guides.get()[line] ? 1 : 0 }
+  }
+  const centerX = useAnimatedStyle(() => shown('centerX'))
+  const centerY = useAnimatedStyle(() => shown('centerY'))
+  const left = useAnimatedStyle(() => shown('left'))
+  const right = useAnimatedStyle(() => shown('right'))
+  const top = useAnimatedStyle(() => shown('top'))
+  const bottom = useAnimatedStyle(() => shown('bottom'))
+  return (
+    <View pointerEvents='none' style={StyleSheet.absoluteFill}>
+      <Animated.View style={[styles.vertical, styles.centerX, centerX]} />
+      <Animated.View style={[styles.horizontal, styles.centerY, centerY]} />
+      <Animated.View style={[styles.vertical, styles.left, left]} />
+      <Animated.View style={[styles.vertical, styles.right, right]} />
+      <Animated.View style={[styles.horizontal, styles.top, top]} />
+      <Animated.View style={[styles.horizontal, styles.bottom, bottom]} />
+    </View>
+  )
+}
+
+export function AngleBadge({
+  rotation,
+  turning,
+}: {
+  rotation: SharedValue<number>
+  turning: SharedValue<boolean>
+}) {
+  const style = useAnimatedStyle(() => ({ opacity: turning.get() ? 1 : 0 }))
+  const animatedProps = useAnimatedProps(() => {
+    const text = formatDegrees(rotation.get())
+    return { text, defaultValue: text }
+  })
+  return (
+    <Animated.View pointerEvents='none' style={[styles.badge, style]}>
+      <AnimatedTextInput
+        editable={false}
+        accessible={false}
+        importantForAccessibility='no'
+        underlineColorAndroid='transparent'
+        style={styles.badgeText}
+        animatedProps={animatedProps}
+      />
+    </Animated.View>
+  )
+}
+
+const LINE = 1.5
+
+const styles = StyleSheet.create({
+  vertical: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: LINE,
+    backgroundColor: media.guide,
+  },
+  horizontal: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: LINE,
+    backgroundColor: media.guide,
+  },
+  centerX: { left: '50%', marginLeft: -LINE / 2 },
+  centerY: { top: '50%', marginTop: -LINE / 2 },
+  left: { left: 0 },
+  right: { right: 0 },
+  top: { top: 0 },
+  bottom: { bottom: 0 },
+  badge: {
+    position: 'absolute',
+    top: 8,
+    alignSelf: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    backgroundColor: media.scrim,
+  },
+  badgeText: {
+    color: media.foreground,
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
+    padding: 0,
+  },
+})

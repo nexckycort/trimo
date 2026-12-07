@@ -142,3 +142,101 @@ export const samePlacement = (a: Placement, b: Placement) => {
     a.rotation === b.rotation
   )
 }
+
+export type SnapGuides = {
+  centerX: boolean
+  centerY: boolean
+  left: boolean
+  right: boolean
+  top: boolean
+  bottom: boolean
+}
+
+export const NO_SNAP: SnapGuides = {
+  centerX: false,
+  centerY: false,
+  left: false,
+  right: false,
+  top: false,
+  bottom: false,
+}
+
+const SNAP_PX = 8
+const SQUARE_SNAP_DEGREES = 4
+
+export const snappedCenter = (
+  placement: Placement,
+  base: Size,
+  size: Size
+): Point & { guides: SnapGuides } => {
+  'worklet'
+  const radians = (placement.rotation * Math.PI) / 180
+  const cos = Math.abs(Math.cos(radians))
+  const sin = Math.abs(Math.sin(radians))
+  const halfX =
+    (placement.scale * (base.width * cos + base.height * sin)) / 2 / size.width
+  const halfY =
+    (placement.scale * (base.width * sin + base.height * cos)) / 2 / size.height
+  const x = snapAxis(placement.x, halfX, size.width)
+  const y = snapAxis(placement.y, halfY, size.height)
+  return {
+    x: x.value,
+    y: y.value,
+    guides: {
+      centerX: x.line === 'center',
+      centerY: y.line === 'center',
+      left: x.line === 'start',
+      right: x.line === 'end',
+      top: y.line === 'start',
+      bottom: y.line === 'end',
+    },
+  }
+}
+
+const snapAxis = (center: number, half: number, length: number) => {
+  'worklet'
+  const near = (from: number, to: number) =>
+    Math.abs(from - to) * length < SNAP_PX
+  if (near(center, 0.5)) return { value: 0.5, line: 'center' }
+  if (near(center - half, 0)) return { value: clamp(half, 0, 1), line: 'start' }
+  if (near(center + half, 1))
+    return { value: clamp(1 - half, 0, 1), line: 'end' }
+  return { value: center, line: null }
+}
+
+export const sameGuides = (a: SnapGuides, b: SnapGuides) => {
+  'worklet'
+  return (
+    a.centerX === b.centerX &&
+    a.centerY === b.centerY &&
+    a.left === b.left &&
+    a.right === b.right &&
+    a.top === b.top &&
+    a.bottom === b.bottom
+  )
+}
+
+export const newGuide = (next: SnapGuides, previous: SnapGuides) => {
+  'worklet'
+  return (
+    (next.centerX && !previous.centerX) ||
+    (next.centerY && !previous.centerY) ||
+    (next.left && !previous.left) ||
+    (next.right && !previous.right) ||
+    (next.top && !previous.top) ||
+    (next.bottom && !previous.bottom)
+  )
+}
+
+export const squaredAngle = (degrees: number) => {
+  'worklet'
+  const nearest = Math.round(degrees / 90) * 90
+  if (Math.abs(degrees - nearest) > SQUARE_SNAP_DEGREES) return null
+  return nearest === -180 ? 180 : nearest
+}
+
+export const formatDegrees = (degrees: number) => {
+  'worklet'
+  const rounded = Math.round(degrees)
+  return `${rounded === 0 ? 0 : rounded}°`
+}

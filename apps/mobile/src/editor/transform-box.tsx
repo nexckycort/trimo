@@ -1,4 +1,5 @@
 import { media } from '@trimo/theme'
+import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { createContext, type ReactNode, use, useEffect } from 'react'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
@@ -19,6 +20,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { stageInset } from './preview-stage'
+import { AngleBadge, SnapGuideLines } from './snap-guides'
 import { clamp } from './timeline/geometry'
 import {
   CORNER,
@@ -26,9 +28,15 @@ import {
   cornerDragged,
   cornerNudge,
   grabsCorner,
+  NO_SNAP,
+  newGuide,
   offsetFromCenter,
   type Placement,
+  sameGuides,
   samePlacement,
+  type SnapGuides,
+  snappedCenter,
+  squaredAngle,
 } from './transform-geometry'
 import { draggedCenter, usePreviewFrame } from './use-preview-frame'
 
@@ -80,6 +88,9 @@ export function TransformBox({
   const cornerStart = useSharedValue<{ x: number; y: number } | null>(null)
   const activeGestures = useSharedValue(0)
   const touches = useSharedValue(0)
+  const guides = useSharedValue<SnapGuides>(NO_SNAP)
+  const turning = useSharedValue(false)
+  const squared = useSharedValue(false)
 
   useAnimatedReaction(
     () => playheadUs.get(),
@@ -140,15 +151,16 @@ export function TransformBox({
       const base = panBase.get()
       const corner = cornerStart.get()
       if (!corner) {
-        live.set({
+        const size = frameSize.get()
+        const dragged = {
           ...live.get(),
-          ...draggedCenter(
-            base,
-            event.translationX,
-            event.translationY,
-            frameSize.get()
-          ),
-        })
+          ...draggedCenter(base, event.translationX, event.translationY, size),
+        }
+        const snapped = snappedCenter(dragged, baseSize(size), size)
+        const previous = guides.get()
+        if (newGuide(snapped.guides, previous)) scheduleOnRN(snapFeedback)
+        if (!sameGuides(snapped.guides, previous)) guides.set(snapped.guides)
+        live.set({ ...dragged, x: snapped.x, y: snapped.y })
         return
       }
       live.set({
@@ -163,7 +175,10 @@ export function TransformBox({
         ),
       })
     },
-    onDeactivate: end,
+    onDeactivate: () => {
+      guides.set(NO_SNAP)
+      end()
+    },
   })
 
   const pinch = usePinchGesture({
@@ -185,15 +200,20 @@ export function TransformBox({
     onActivate: () => {
       begin()
       rotationBase.set(live.get().rotation)
+      turning.set(true)
     },
     onUpdate: (event) => {
       if (cornerStart.get()) return
-      live.set({
-        ...live.get(),
-        rotation: rotationBase.get() + (event.rotation * 180) / Math.PI,
-      })
+      const degrees = rotationBase.get() + (event.rotation * 180) / Math.PI
+      const snapped = squaredAngle(degrees)
+      if (snapped !== null && !squared.get()) scheduleOnRN(snapFeedback)
+      squared.set(snapped !== null)
+      live.set({ ...live.get(), rotation: snapped ?? degrees })
     },
-    onDeactivate: end,
+    onDeactivate: () => {
+      turning.set(false)
+      end()
+    },
   })
 
   const gesture = useSimultaneousGestures(pan, pinch, rotation)
@@ -206,6 +226,8 @@ export function TransformBox({
   const drawn = useDerivedValue(() =>
     holding.get() ? live.get() : placementAt(playheadUs.get())
   )
+
+  const rotationShown = useDerivedValue(() => drawn.get().rotation)
 
   const box = useAnimatedStyle(() => {
     const size = frameSize.get()
@@ -262,6 +284,8 @@ export function TransformBox({
   return (
     <GestureDetector gesture={gesture}>
       <View ref={ref} style={styles.frame} onLayout={onLayout}>
+        <SnapGuideLines guides={guides} />
+        <AngleBadge rotation={rotationShown} turning={turning} />
         <Animated.View
           accessible
           accessibilityLabel={accessibilityLabel}
@@ -323,6 +347,8 @@ export function TransformBoxCorner({ children }: { children: ReactNode }) {
     </Animated.View>
   )
 }
+
+const snapFeedback = () => void Haptics.selectionAsync()
 
 const styles = StyleSheet.create({
   frame: { ...StyleSheet.absoluteFill },
