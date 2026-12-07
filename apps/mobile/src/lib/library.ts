@@ -1,5 +1,6 @@
 import type { Asset } from '@trimo/core'
 import { Directory, File, Paths } from 'expo-file-system'
+import { rebaseDocumentUris } from './document-uris'
 import { deleteMediaFiles } from './media-cleanup'
 import { orphanedAssets } from './orphaned-assets'
 
@@ -9,6 +10,9 @@ export const templatesDir = () => libraryDir('templates')
 
 export const filesIn = (dir: Directory) =>
   dir.list().filter((entry): entry is File => entry instanceof File)
+
+export const readLibraryFile = async (file: File) =>
+  rebaseDocumentUris(await file.text(), Paths.document.uri)
 
 export const deleteUnreferencedMedia = async (
   assets: readonly Pick<Asset, 'id' | 'uri'>[],

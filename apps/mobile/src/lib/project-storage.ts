@@ -8,7 +8,12 @@ import {
   pruneAssets,
 } from '@trimo/core'
 import { File } from 'expo-file-system'
-import { deleteUnreferencedMedia, filesIn, projectsDir } from './library'
+import {
+  deleteUnreferencedMedia,
+  filesIn,
+  projectsDir,
+  readLibraryFile,
+} from './library'
 import { orphanedAssets } from './orphaned-assets'
 
 const projectFile = (id: string) => new File(projectsDir(), `${id}.json`)
@@ -20,7 +25,7 @@ export const projectExists = (id: string) => projectFile(id).exists
 const historyFile = (id: string) => new File(projectsDir(), `${id}.history`)
 
 export const readHistory = async (id: string) =>
-  historyFile(id).exists ? historyFile(id).text() : null
+  historyFile(id).exists ? readLibraryFile(historyFile(id)) : null
 
 export const writeHistory = (id: string, history: string) =>
   historyFile(id).write(history)
@@ -36,7 +41,7 @@ export const loadProject = async (
 ): Promise<DecodedProject | { _tag: 'Missing' }> => {
   const file = projectFile(id)
   if (!file.exists) return { _tag: 'Missing' }
-  const json = await file.text()
+  const json = await readLibraryFile(file)
   const decoded = decodeProject(json)
   if (decoded._tag !== 'Ok') return decoded
   if (decoded.migratedFrom !== null)
@@ -71,7 +76,7 @@ export const listProjects = async () => {
   const decoded = await Promise.all(
     files()
       .filter((file) => file.name.endsWith('.json'))
-      .map(async (file) => decodeProjectSummary(await file.text()))
+      .map(async (file) => decodeProjectSummary(await readLibraryFile(file)))
   )
   return decoded
     .flatMap((result) => (result._tag === 'Ok' ? [result.summary] : []))
@@ -79,13 +84,13 @@ export const listProjects = async () => {
 }
 
 export const renameProject = async (id: string, name: string) => {
-  const decoded = decodeProject(await projectFile(id).text())
+  const decoded = decodeProject(await readLibraryFile(projectFile(id)))
   if (decoded._tag !== 'Ok') return
   await saveProject({ ...decoded.project, name })
 }
 
 export const deleteProject = async (id: string) => {
-  const decoded = decodeProject(await projectFile(id).text())
+  const decoded = decodeProject(await readLibraryFile(projectFile(id)))
   if (decoded._tag !== 'Ok') return
   files()
     .filter((file) => file.name.startsWith(`${id}.`))
