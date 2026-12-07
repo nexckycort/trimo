@@ -5,42 +5,28 @@ import {
   type Clip,
   copyClipLookToAll,
   DEFAULT_LUT_INTENSITY,
-  FILTER_KINDS,
-  type FilterKind,
   filterIntensityOf,
-  type Lut,
   setClipFilterIntensity,
   setClipLut,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
-import { Alert, FlatList, StyleSheet, View } from 'react-native'
+import { Alert, StyleSheet, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
 import { useColors } from '@/theme/use-theme'
 import { IntensitySlider } from '../look/intensity-slider'
 import { pickLut } from '../look/lut-import'
 import { useSelectedClip, useTool, useToolState } from '../tools/tool-context'
-import { FilterOption } from './filter-option'
-import { FilterSwatch } from './filter-swatch'
-
-type Option =
-  | { type: 'preset'; kind: FilterKind | null }
-  | { type: 'lut'; lut: Lut }
-  | { type: 'import' }
+import { type ExtraItem, type ExtraTab, FilterPicker } from './filter-picker'
 
 export function FilterPanel() {
   const clip = useSelectedClip()
   const luts = useToolState((state) => state.project.luts)
   const { edit, pause } = useTool()
+  const colors = useColors()
   if (!clip) return null
-  const selected = clip.lut ? clip.lut.lutId : (clip.filter ?? 'none')
-  const options: Option[] = [
-    ...PRESETS,
-    ...Object.values(luts ?? {}).map((lut) => ({ type: 'lut' as const, lut })),
-    IMPORT,
-  ]
   const importLut = async (target: Clip) => {
     await pause()
     const picked = await pickLut()
@@ -56,36 +42,48 @@ export function FilterPanel() {
       })
     )
   }
-  const choose = async (option: Option) => {
-    if (option.type === 'import') return importLut(clip)
-    void Haptics.selectionAsync()
-    edit((project) =>
-      option.type === 'lut'
-        ? chooseClipLut(project, clip.id, {
-            lutId: option.lut.id,
-            intensity: DEFAULT_LUT_INTENSITY,
-          })
-        : chooseClipFilter(project, clip.id, option.kind)
-    )
+  const lutTab: ExtraTab = {
+    label: strings.filters.luts,
+    items: [
+      ...Object.values(luts ?? {}).map((lut): ExtraItem => ({
+        key: lut.id,
+        label: lut.name,
+        icon: (
+          <SymbolView name={LUT} size={22} tintColor={colors.mutedForeground} />
+        ),
+        onPress: () => {
+          void Haptics.selectionAsync()
+          edit((project) =>
+            chooseClipLut(project, clip.id, {
+              lutId: lut.id,
+              intensity: DEFAULT_LUT_INTENSITY,
+            })
+          )
+        },
+      })),
+      {
+        key: 'import',
+        label: strings.look.importLut,
+        icon: (
+          <SymbolView
+            name={IMPORT}
+            size={22}
+            tintColor={colors.mutedForeground}
+          />
+        ),
+        onPress: () => void importLut(clip),
+      },
+    ],
   }
   return (
     <View style={styles.panel}>
-      <FlatList
-        horizontal
-        data={options}
-        extraData={selected}
-        keyExtractor={optionKey}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.options}
-        renderItem={({ item }) => (
-          <FilterOption
-            label={optionLabel(item)}
-            selected={optionKey(item) === selected}
-            onPress={() => void choose(item)}
-          >
-            <OptionSwatch option={item} />
-          </FilterOption>
-        )}
+      <FilterPicker
+        selected={clip.lut ? { extra: clip.lut.lutId } : { kind: clip.filter }}
+        allowNone
+        extra={lutTab}
+        onChoose={(kind) =>
+          edit((project) => chooseClipFilter(project, clip.id, kind))
+        }
       />
       <View style={styles.footer}>
         <ClipIntensity clip={clip} />
@@ -129,49 +127,15 @@ function ClipIntensity({ clip }: { clip: Clip }) {
   return <View style={styles.spacer} />
 }
 
-function OptionSwatch({ option }: { option: Option }) {
-  const colors = useColors()
-  if (option.type === 'preset' && option.kind)
-    return <FilterSwatch kind={option.kind} />
-  return (
-    <SymbolView
-      name={SYMBOLS[option.type === 'preset' ? 'none' : option.type]}
-      size={18}
-      tintColor={colors.mutedForeground}
-    />
-  )
-}
-
-const PRESETS: Option[] = [null, ...FILTER_KINDS].map((kind) => ({
-  type: 'preset',
-  kind,
-}))
-
-const IMPORT: Option = { type: 'import' }
-
-const optionKey = (option: Option) => {
-  if (option.type === 'lut') return option.lut.id
-  if (option.type === 'import') return 'import'
-  return option.kind ?? 'none'
-}
-
-const optionLabel = (option: Option) => {
-  if (option.type === 'lut') return option.lut.name
-  if (option.type === 'import') return strings.look.importLut
-  return option.kind === null
-    ? strings.filters.none
-    : strings.filters.kinds[option.kind]
-}
-
-const SYMBOLS = {
-  none: { ios: 'circle.slash', android: 'block', web: 'block' },
-  lut: { ios: 'cube', android: 'deployed_code', web: 'deployed_code' },
-  import: { ios: 'plus', android: 'add', web: 'add' },
+const LUT = {
+  ios: 'cube',
+  android: 'deployed_code',
+  web: 'deployed_code',
 } as const
+const IMPORT = { ios: 'plus', android: 'add', web: 'add' } as const
 
 const styles = StyleSheet.create({
   panel: { gap: Spacing.sm, paddingBottom: Spacing.md },
-  options: { paddingHorizontal: Spacing.sm },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',

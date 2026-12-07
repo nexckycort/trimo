@@ -80,6 +80,7 @@ test('an edit made while paused shows without moving the playhead', async ({
   const before = await preview.screenshot('before')
   await screen.getByTestId('tool-filters').tap()
   await screen.getByTestId('tool-filters.add').tap()
+  await screen.getByTestId('filter-tab-classic').tap()
   await screen.getByRole('button', 'B&W').tap()
   await expect
     .poll(async () =>
