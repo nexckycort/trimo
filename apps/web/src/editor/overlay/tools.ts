@@ -4,17 +4,20 @@ import {
   MIN_CLIP_US,
   projectDurationUs,
   reorderOverlay,
+  replaceOverlayMedia,
 } from '@trimo/core'
 import DeleteIcon from '~icons/material-symbols/delete-outline'
 import FlipToBackIcon from '~icons/material-symbols/flip-to-back'
 import FlipToFrontIcon from '~icons/material-symbols/flip-to-front'
 import OpacityIcon from '~icons/material-symbols/opacity'
 import PictureInPictureIcon from '~icons/material-symbols/picture-in-picture'
+import SwapHorizIcon from '~icons/material-symbols/swap-horiz'
 import VolumeUpIcon from '~icons/material-symbols/volume-up'
 import { strings } from '@/i18n/strings'
 import { copyMedia, pickFiles } from '@/media/import-media'
+import { removeFile } from '@/storage/opfs'
 import { editorStore } from '../editor-store'
-import type { Tool, ToolState } from '../tools/types'
+import type { Tool, ToolPressContext, ToolState } from '../tools/types'
 import { OverlayOpacityPanel, OverlayVolumePanel } from './overlay-panels'
 
 export const overlayTools: Tool[] = [
@@ -65,6 +68,15 @@ export const overlayTools: Tool[] = [
     panel: OverlayVolumePanel,
   },
   {
+    id: 'overlay.replace',
+    label: strings.timing.replace,
+    icon: SwapHorizIcon,
+    scope: 'overlay',
+    order: 250,
+    shortcut: ['shift+r'],
+    onPress: (context) => replaceMedia(context),
+  },
+  {
     id: 'overlay.back',
     label: strings.overlay.sendBack,
     icon: FlipToBackIcon,
@@ -111,6 +123,23 @@ export const overlayTools: Tool[] = [
 ]
 
 const VISUAL_ACCEPT = 'video/*,image/*'
+
+const replaceMedia = async (context: ToolPressContext) => {
+  const id = context.selection?.id
+  if (!id) return
+  context.pause()
+  const files = await pickFiles({ multiple: false, accept: VISUAL_ACCEPT })
+  if (editorStore.state.history.present.id !== context.project.id) return
+  const [asset] = await copyMedia(files)
+  if (!asset) return
+  const present = editorStore.state.history.present
+  const updated = replaceOverlayMedia(present, id, asset)
+  if (updated === present) {
+    await removeFile(asset.uri)
+    return
+  }
+  context.edit(() => updated)
+}
 
 const overlayIndex = (state: ToolState) =>
   state.project.overlays.findIndex(

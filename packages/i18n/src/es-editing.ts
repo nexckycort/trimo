@@ -42,6 +42,10 @@ export const esEditing: EditingStrings = {
       'No se pudo mostrar la vista previa. Actualiza Trimo a la última versión.',
     previewProblem:
       'No se pudo cargar parte del contenido y no aparece en la vista previa.',
+    missingMedia: (item) => `Falta: ${item}. Toca para seleccionar.`,
+    missingClip: (number) => `clip ${number}`,
+    missingOverlay: (number) => `superposición ${number}`,
+    missingAudio: (number) => `audio ${number}`,
   },
   timing: {
     speed: 'Velocidad',
