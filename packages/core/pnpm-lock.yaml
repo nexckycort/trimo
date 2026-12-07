@@ -10,8 +10,8 @@ catalogs:
       specifier: latest
       version: 1.4.5
     effect:
-      specifier: 4.1.7
-      version: 4.1.7
+      specifier: 4.2.1
+      version: 4.2.1
     tsrs:
       specifier: 7.1.0-beta.tsrs5
       version: 7.1.0-beta.tsrs5
@@ -28,7 +28,7 @@ importers:
         version: 1.4.5
       effect:
         specifier: 'catalog:'
-        version: 4.1.7
+        version: 4.2.1
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0-beta.tsrs5
@@ -219,8 +219,8 @@ packages:
   bun-types@1.4.5:
     resolution: {integrity: sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg==}
 
-  effect@4.1.7:
-    resolution: {integrity: sha512-8QUe2XO3auHF5r7+bfIDWxyXlLA0sso4Sia1QYP+vrYA7qb3sq1u2eJmhyXGmKc8yZ+TY2SNxPozeMdyKmWing==}
+  effect@4.2.1:
+    resolution: {integrity: sha512-8iAVVp7ERkoZ/UnvdLryTMv84qJZTdcBHDJgKuPWsfZNrIvcE+otuWtFeEXvobvCmJqoJ++V18Va7ZjNbF2+xw==}
 
   tsrs@7.1.0-beta.tsrs5:
     resolution: {integrity: sha512-z+hNizBykB1mv/XxMnMYMSGuwnYEk6S708LGEEaTmdLu6eaH4NOtVemySycbEiW/SCjMeYMk+SZfVdRJwEmYXA==}
@@ -337,7 +337,7 @@ snapshots:
       '@types/node': 26.6.11
       undici-types: 8.14.0
 
-  effect@4.1.7: {}
+  effect@4.2.1: {}
 
   tsrs@7.1.0-beta.tsrs5:
     optionalDependencies:
