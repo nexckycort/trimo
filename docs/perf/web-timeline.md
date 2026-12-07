@@ -5,6 +5,7 @@
 The web timeline (`apps/web/src/editor/timeline/`) draws on an `OffscreenCanvas` with Canvas 2D in a dedicated worker, the web's counterpart to the Skia `Picture` on mobile ([ADR 8](../adr/0008-web-app.md)).
 
 - The worker owns the view: scroll, zoom, vertical scroll, hover, selection highlight and the gesture in progress. It hit-tests, snaps, auto-scrolls at the edges and redraws on its own `requestAnimationFrame`, only on frames where something changed.
+- Three layers, so a moving playhead or pointer never redraws the clips: the clip canvas; a transparent canvas above it for the hover mark and the snap guide, cleared only where they were; and the playhead, a DOM element the main thread moves with `transform` when the worker posts a new x. The compositor moves it without raster, during playback and scrubbing ([web import](web-import.md#steady-playback)).
 - The main thread only forwards pointer, wheel and key events (`create-timeline.ts`). Nothing in a scroll, zoom, scrub or drag reaches React.
 - The playhead is a seqlocked `SharedArrayBuffer` cell (`playhead.ts`), and the worker is its only writer. It writes it while scrubbing and posts `seek`. During playback it copies the engine's clock into it on each frame, and stops copying before any seek of its own or the host's (`seek` command), so the seqlock never has two writers ([web editor](web-editor.md#design)).
 - A gesture commits once, on release: the worker applies the core operation to its own copy, so the next frame shows the result, then posts one `TimelineOp`. The host applies it with `applyTimelineOp` as one history entry and passes the new project back.
@@ -51,6 +52,8 @@ These runs are from a laptop with an Intel Core Ultra 7 255U (14 threads) while 
 - **Busier runs**: in a run at load average 9.7, the first scenario after page load had 2 long tasks on the main thread and dropped 12 frames there and 23 in the worker, with a longest gap of 83 ms. The other three scenarios dropped at most 2 frames.
 - **4x CPU throttling**: no frames were dropped in any scenario. Chromium throttles only the main thread, which does nothing but forward events here.
 - **Dropped frames**: the worker draws a frame in under 3 ms at p99 (7 ms at worst under load). Its few single-frame drops land on the same frames as the main thread's, so they come from the machine being busy, not from drawing.
+
+After the playhead moved to its own layer (load average 1.6–3, same machine), the four scenarios still dropped no frames on either thread, with draw p99 of 2.5, 3.0, 2.4 and 2.4 ms. The scrub drag redrew the clip canvas once in 10 s instead of on every frame.
 
 ## What's left
 

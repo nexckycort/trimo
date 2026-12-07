@@ -5,6 +5,7 @@ Importing 4K clips starts three kinds of background work at once: the copy to OP
 - **Main thread**: every `requestAnimationFrame` interval, and long tasks.
 - **Preview**: the interval between frames the engine submits, when the editor plays from the moment the clips land on the timeline.
 - `--idle` imports without playing. `--trace` writes a Chrome trace to `node_modules/.import-bench/import-trace.json`.
+- `--playback` then rewinds and plays the finished proxies for 10 s and reports the main thread, the preview and any preview stall over 100 ms in that window. With `--trace`, the trace covers only that window (`playback-trace.json`).
 
 ## Results
 
@@ -84,10 +85,54 @@ On the 60 Hz desktop, playback keeps about a quarter of the page's frame interva
 | Finished proxies | 22.9 | 354 of 1112 | 0 |
 | Idle | 16.7 | 0 | 0 |
 
-In a trace of the proxy case, the GPU process main thread was 40 % busy. Most of that came from two workers with their own 60 Hz animation loops: the engine's WebGPU submits plus the YUV upload of each software-decoded frame, and the timeline worker's GPU-rasterized 2D canvas at about 49 rasters a second. Those tasks take 2–6 ms each and push the page's compositor frames back by a few milliseconds. This is the cost of any playback on this machine, so it belongs to the next pass on the engine and timeline renderers.
+In a trace of the proxy case, the GPU process main thread was 40 % busy. Most of that came from two workers with their own 60 Hz animation loops: the engine's WebGPU submits plus the YUV upload of each software-decoded frame, and the timeline worker's GPU-rasterized 2D canvas at about 49 rasters a second. Those tasks take 2–6 ms each and push the page's compositor frames back by a few milliseconds. [Steady playback](#steady-playback) follows up on it.
 
 ### Not taken
 
 - **`prefer-hardware` for originals.** The preview already asks for it. This Chrome has no hardware H.264 decoder with ANGLE Vulkan, so it falls back to software.
 - **A lower preview frame rate for clips without a proxy.** P-frames still have to be decoded, so drawing fewer frames doesn't relieve the `Media` thread. Skipping drawing altogether didn't change the main thread (table above).
 - **Proxy for the clip under the playhead first.** The queue already follows import order, which is the playback order in this bench, so it can't show a gain here. It still matters after a seek to a later clip. Proxy files are written through `createWritable`, which only becomes readable on close, so a partial proxy would need chunked files.
+
+## Steady playback
+
+`bun run bench:import --headed --playback --trace`, interleaved against `main` (`6e548e2`) on the 60 Hz laptop panel, with other agents loading the machine. GPU process busy is the share of the 10 s window in which its main thread (`CrGpuMain`) ran tasks.
+
+### What the GPU process did
+
+On `main`, `CrGpuMain` was 39–41 % busy while playing the proxies:
+
+- **Timeline raster, 1.3 s per 10 s.** The timeline worker redrew its whole canvas about 49 times a second because the playhead moved, and every redraw was a raster flush of 2–3 ms in the GPU process.
+- **Frame uploads, 1.0–1.2 s per 10 s.** Each software-decoded 720p proxy frame is copied into a GPU image (`WritePixelsYUV`, about 4 ms) when the engine imports it, 29 times a second. Without a hardware decoder that copy can't be avoided; the WebGPU passes themselves took 0.2–0.4 s.
+
+The engine already did the rest of what a lean preview needs: it draws only when the frame, time-dependent layers or filters change, so a 30 fps clip presents 30 times a second; the canvas matches its device-pixel size; it's configured `opaque`; video goes through `importExternalTexture`, and nothing is read back on the preview path.
+
+### Design
+
+- **The playhead is a DOM element.** The timeline worker posts the playhead's x only when its rounded position changes, and the main thread moves an element with `transform`, which the compositor applies without raster. The canvas no longer redraws for the playhead, during playback or scrubbing.
+- **Hover and snap guide on a second canvas.** The worker draws them on a transparent canvas above the clips, clearing only the columns it drew before, so moving the pointer doesn't redraw the clips either.
+- **The clip canvas redraws only when it changes**: the project, selection, view, a gesture, media arriving, or the playhead lighting or unlighting a keyframe diamond.
+- **Proxies keep their last frames.** The proxy worker's decode loop stopped once the last packet was sent and no frame was waiting, without flushing the decoder, so the frames still inside it were dropped. Proxies built while the preview played (one decode in flight) lost about their last 0.5 s, and the preview froze for that long before every cut.
+
+### Results
+
+| Playing finished proxies, 10 s | `main` | This change |
+| --- | ---: | ---: |
+| GPU process busy | 39.3 / 40.0 / 40.9 / 40.1 % | 30.6 / 29.2 / 29.2 / 28.9 / 28.9 % |
+| Timeline raster in the GPU process | 1.27–1.36 s, 49 a second | 0 |
+| Preview fps | 28.6 | 30.1 |
+| Longest preview gap | 520–544 ms, at the cut at 8 s | 52 ms |
+
+The main thread showed two modes that followed the state of the display, not the code:
+
+| Main thread, 10 s | Load average | Frames | p95 (ms) | Longest (ms) | Over 33 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `main`, display awake | 4.8–6.1 | 600 | 16.7 | 17.3 | 0 |
+| This change, display awake | 1.8–4.8 | 600 | 16.7 | 17.5 | 0 |
+| This change, display awake | 6.0–9.8 | 593 | 16.7 | 33.3 | 0 |
+| `main`, screen locked, three runs | 3.8–9.8 | 598–614 | 23.5 / 23.5 / 23.7 | 25 | 0 |
+| This change, screen locked, three runs | 0.5–5.4 | 621–628 | 23.1 / 22.9 / 22.9 | 25 | 0 |
+
+While the panel was awake, both held a locked 60 fps. Once the session's screen locker was active, every run, either branch, rendered 60–63 frames a second with a quarter of the intervals between 20 and 25 ms: the frames weren't late, they were no longer paced by the panel's vsync. The 23 ms p95 above and in [the previous section](#the-23-ms-p95-on-the-main-thread) is likely this effect, so measure with the display awake and check that a run renders 60.0–60.2 fps.
+
+Scrubbing, dragging, zooming and scrolling in `bun run bench:timeline` still drop no frames, and a 10 s scrub now redraws the clip canvas once instead of 600 times ([web timeline](web-timeline.md#results)).
+
