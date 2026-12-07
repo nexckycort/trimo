@@ -15,6 +15,7 @@ export type TimelineCommand =
   | {
       type: 'init'
       canvas: OffscreenCanvas
+      overlay: OffscreenCanvas
       playhead: PlayheadCell
       media: MessagePort
       view: ViewState | null
@@ -52,5 +53,6 @@ export type TimelineEvent =
   | { type: 'select'; selection: TimelineSelection }
   | { type: 'commit'; op: TimelineOp }
   | { type: 'cursor'; cursor: Cursor }
+  | { type: 'playhead'; x: number | null }
   | { type: 'gesture'; active: boolean }
   | { type: 'view'; view: ViewState }

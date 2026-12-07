@@ -139,9 +139,10 @@ async function* decodeFrames(track: InputVideoTrack) {
   if (!config) throw new Error('Proxy source has no decodable video')
   const packets = new EncodedPacketSink(track)
   const frames: VideoFrame[] = []
-  const state: { failure: unknown; wake: () => void } = {
+  const state: { failure: unknown; wake: () => void; flushed: boolean } = {
     failure: undefined,
     wake: () => {},
+    flushed: false,
   }
   const decoder = new VideoDecoder({
     output: (frame) => {
@@ -157,7 +158,7 @@ async function* decodeFrames(track: InputVideoTrack) {
   decoder.configure(config)
   try {
     let packet = await packets.getFirstPacket()
-    while (packet || frames.length > 0) {
+    while (packet || frames.length > 0 || !state.flushed) {
       if (state.failure) throw state.failure
       const frame = frames.shift()
       if (frame) {
@@ -170,12 +171,16 @@ async function* decodeFrames(track: InputVideoTrack) {
         packet = await packets.getNextPacket(packet)
         continue
       }
+      if (!packet) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the last frames only leave the decoder on flush.
+        await decoder.flush()
+        state.flushed = true
+        continue
+      }
       // oxlint-disable-next-line eslint/no-await-in-loop -- one decoder, fed and drained in order.
-      await (packet
-        ? new Promise<void>((resolve) => {
-            state.wake = resolve
-          })
-        : decoder.flush())
+      await new Promise<void>((resolve) => {
+        state.wake = resolve
+      })
     }
   } finally {
     frames.splice(0).forEach((frame) => frame.close())

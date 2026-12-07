@@ -40,8 +40,19 @@ export const createTimeline = (
   canvas.className = 'block size-full touch-none outline-none'
   canvas.tabIndex = 0
   canvas.setAttribute('aria-label', options.label)
-  host.append(canvas)
+  const overlay = document.createElement('canvas')
+  overlay.className = 'pointer-events-none absolute inset-0 block size-full'
+  overlay.setAttribute('aria-hidden', 'true')
+  const playheadLine = document.createElement('div')
+  playheadLine.className =
+    'pointer-events-none absolute top-0 left-0 h-full will-change-transform'
+  playheadLine.hidden = true
+  playheadLine.setAttribute('aria-hidden', 'true')
+  playheadLine.innerHTML =
+    '<div class="absolute top-0 -left-px h-full w-0.5 bg-playhead"></div><div class="absolute top-0 -left-1.5 size-3 bg-playhead [clip-path:polygon(0_0,100%_0,100%_50%,50%_100%,0_50%)]"></div>'
+  host.append(canvas, overlay, playheadLine)
   const surface = canvas.transferControlToOffscreen()
+  const overlaySurface = overlay.transferControlToOffscreen()
   const media = options.media.connect()
   const worker = new Worker(new URL('./timeline.worker.ts', import.meta.url), {
     type: 'module',
@@ -62,6 +73,7 @@ export const createTimeline = (
     {
       type: 'init',
       canvas: surface,
+      overlay: overlaySurface,
       playhead: options.playhead,
       media: media.port,
       view: options.view,
@@ -69,7 +81,7 @@ export const createTimeline = (
       palette: currentPalette(),
       labels: options.labels,
     },
-    [surface, media.port]
+    [surface, overlaySurface, media.port]
   )
 
   const resizing = new ResizeObserver(() =>
@@ -137,8 +149,14 @@ export const createTimeline = (
   worker.addEventListener('message', (event: MessageEvent<TimelineEvent>) => {
     const message = event.data
     if (message.type === 'cursor') canvas.style.cursor = message.cursor
+    if (message.type === 'playhead') {
+      playheadLine.hidden = message.x === null
+      if (message.x !== null)
+        playheadLine.style.transform = `translateX(${message.x}px)`
+    }
     if (message.type === 'commit') sent.project = null
-    if (message.type !== 'cursor') options.onEvent(message)
+    if (message.type !== 'cursor' && message.type !== 'playhead')
+      options.onEvent(message)
   })
 
   return {
@@ -157,6 +175,8 @@ export const createTimeline = (
       worker.terminate()
       media.close()
       canvas.remove()
+      overlay.remove()
+      playheadLine.remove()
     },
   }
 }

@@ -11,6 +11,8 @@ const CLIP_SECONDS = 8
 const headed = process.argv.includes('--headed')
 const trace = process.argv.includes('--trace')
 const idle = process.argv.includes('--idle')
+const playback = process.argv.includes('--playback')
+const PLAYBACK_MS = 10_000
 const executablePath = process.env.TRIMO_CHROMIUM_PATH
 if (!executablePath)
   throw new Error(
@@ -114,6 +116,38 @@ const proxiesDone = (page: Page) =>
 const windowed = (times: readonly number[], fromMs: number, toMs: number) =>
   gapStats(times.filter((time) => time >= fromMs && time <= toMs))
 
+const startTrace = (page: Page, file: string) =>
+  browser.startTracing(page, {
+    path: `${benchDir}/${file}`,
+    categories: [
+      'devtools.timeline',
+      'disabled-by-default-devtools.timeline',
+      'disabled-by-default-devtools.timeline.frame',
+      'toplevel',
+      'v8.execute',
+      'blink.user_timing',
+      'gpu',
+      'media',
+    ],
+  })
+
+const playProxies = async (page: Page) => {
+  const play = page.getByRole('button', { name: 'Play' })
+  const pause = page.getByRole('button', { name: 'Pause' })
+  if (await pause.isVisible()) await pause.click()
+  await page.keyboard.press('Home')
+  await sleep(2000)
+  await play.click()
+  const playMs = await page.evaluate(() => performance.now())
+  await sleep(1000)
+  if (trace) await startTrace(page, 'playback-trace.json')
+  const fromMs = await page.evaluate(() => performance.now())
+  await sleep(PLAYBACK_MS)
+  const toMs = await page.evaluate(() => performance.now())
+  if (trace) await browser.stopTracing()
+  return { playMs, fromMs, toMs }
+}
+
 const browser = await chromium.launch({
   executablePath,
   headless: !headed,
@@ -138,20 +172,7 @@ try {
   await page.waitForURL(/\/editor\//)
   await page.waitForFunction(() => 'trimoEngine' in window)
   await sleep(1500)
-  if (trace)
-    await browser.startTracing(page, {
-      path: `${benchDir}/import-trace.json`,
-      categories: [
-        'devtools.timeline',
-        'disabled-by-default-devtools.timeline',
-        'disabled-by-default-devtools.timeline.frame',
-        'toplevel',
-        'v8.execute',
-        'blink.user_timing',
-        'gpu',
-        'media',
-      ],
-    })
+  if (trace && !playback) await startTrace(page, 'import-trace.json')
   const importAt = await page.evaluate(() => performance.now())
   await page.locator('input[type=file][multiple]').setInputFiles(clips)
   await page.waitForFunction(
@@ -174,7 +195,8 @@ try {
     await sleep(250)
   }
   const proxiedAt = await page.evaluate(() => performance.now())
-  if (trace) await browser.stopTracing()
+  if (trace && !playback) await browser.stopTracing()
+  const steady = playback ? await playProxies(page) : null
   const result = await page.evaluate(() => window.trimoImportBench)
   const timeOrigin = await page.evaluate(() => performance.timeOrigin)
   const engineFrames = result.engineFrames.map((at) => at - timeOrigin)
@@ -199,6 +221,24 @@ try {
           first5s: windowed(engineFrames, importedAt, importedAt + 5000),
           untilProxied: windowed(engineFrames, importedAt, proxiedAt),
         },
+        ...(steady && {
+          playback: {
+            mainThread: windowed(result.frames, steady.fromMs, steady.toMs),
+            preview: windowed(engineFrames, steady.fromMs, steady.toMs),
+            previewStalls: engineFrames
+              .filter((time) => time >= steady.fromMs && time <= steady.toMs)
+              .flatMap((time, index, times) =>
+                index > 0 && time - times[index - 1] > 100
+                  ? [
+                      {
+                        atMs: Math.round(times[index - 1] - steady.playMs),
+                        gapMs: Math.round(time - times[index - 1]),
+                      },
+                    ]
+                  : []
+              ),
+          },
+        }),
       },
       null,
       2
