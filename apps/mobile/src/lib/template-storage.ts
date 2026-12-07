@@ -13,6 +13,7 @@ import {
   deleteUnreferencedMedia,
   filesIn,
   projectsDir,
+  readLibraryFile,
   templatesDir,
 } from './library'
 
@@ -45,7 +46,7 @@ export const listTemplates = async () => {
   const decoded = await Promise.all(
     filesIn(templatesDir())
       .filter((file) => file.name.endsWith('.json'))
-      .map(async (file) => decodeTemplate(await file.text()))
+      .map(async (file) => decodeTemplate(await readLibraryFile(file)))
   )
   return decoded
     .flatMap((result) => (result._tag === 'Ok' ? [result.template] : []))
@@ -57,7 +58,7 @@ export const loadTemplate = async (
 ): Promise<DecodedTemplate | { _tag: 'Missing' }> => {
   const file = templateFile(id)
   if (!file.exists) return { _tag: 'Missing' }
-  return decodeTemplate(await file.text())
+  return decodeTemplate(await readLibraryFile(file))
 }
 
 export const renameTemplate = async (id: string, name: string) => {
