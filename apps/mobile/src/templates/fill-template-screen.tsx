@@ -81,7 +81,10 @@ export function FillTemplateScreen({ template }: { template: Template }) {
       await markFromTemplate(project.id, template.id)
     })
     busyUntilEditorOpens()
-    replace({ pathname: '/editor/[id]', params: { id: project.id } })
+    replace({
+      pathname: '/template-editor/[id]',
+      params: { id: project.id },
+    })
   }
 
   const coverOf = (index: number) => {
@@ -94,6 +97,7 @@ export function FillTemplateScreen({ template }: { template: Template }) {
           timeUs: clip?.inUs ?? 0,
         }
   }
+  const covers = slots.map((_, index) => coverOf(index))
   const shown = coverOf(selected)
   const tooShort = slots[firstTooShort]
 
@@ -142,8 +146,8 @@ export function FillTemplateScreen({ template }: { template: Template }) {
           <SlotChip
             index={index}
             durationUs={item.durationUs}
-            uri={coverOf(index).uri}
-            timeUs={coverOf(index).timeUs}
+            uri={covers[index]?.uri}
+            timeUs={covers[index]?.timeUs ?? 0}
             selected={index === selected}
             invalid={!fits[index]}
             onPress={pickSlot}

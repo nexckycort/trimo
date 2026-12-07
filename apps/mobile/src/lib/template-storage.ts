@@ -87,3 +87,6 @@ export const templateIdOf = async (projectId: string) => {
   const file = sourceFile(projectId)
   return file.exists ? (await file.text()).trim() : null
 }
+
+export const isFromTemplate = (projectId: string) =>
+  sourceFile(projectId).exists

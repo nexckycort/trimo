@@ -34,7 +34,7 @@ export function TextEditHost() {
   )
 }
 
-function TextDialog({
+export function TextDialog({
   open,
   text,
   onOpenChange,
