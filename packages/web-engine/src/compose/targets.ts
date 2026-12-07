@@ -2,6 +2,7 @@ import type { createLayerLook } from '../look/layer.ts'
 import type { LayerLook } from '../look/parameters.ts'
 import type { Layer } from './layers.ts'
 import type { Pipelines } from './pipelines.ts'
+import { TRANSITION_FLOATS } from './transition.ts'
 
 const REGION = 256
 const BLUR_LONG_SIDE = 180
@@ -237,7 +238,10 @@ export const createTargets = (
         layout: layouts.transition,
         entries: [
           { binding: 0, resource: sampler },
-          { binding: 1, resource: region(TRANSITION_REGION, 80) },
+          {
+            binding: 1,
+            resource: region(TRANSITION_REGION, TRANSITION_FLOATS * 4),
+          },
           { binding: 2, resource: framed[0]!.view },
           { binding: 3, resource: framed[1]!.view },
         ],

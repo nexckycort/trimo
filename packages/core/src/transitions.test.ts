@@ -6,6 +6,7 @@ import {
 } from './clip-timing.ts'
 import { toEngineTimeline } from './engine.ts'
 import { imageAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
+import { decodeProject, encodeProject } from './project-file.ts'
 import { MAX_TRANSITION_US } from './project.ts'
 import {
   clipAtTime,
@@ -23,6 +24,7 @@ import {
   effectiveTransitionUs,
   setTransition,
   setTransitionForAll,
+  TRANSITION_KINDS,
 } from './transitions.ts'
 
 const dissolve = {
@@ -372,5 +374,22 @@ describe('toEngineTimeline with transitions', () => {
       toEngineTimeline(project).segments.map((segment) => segment.transition)
     ).toEqual([null, null, null])
     expect(toEngineTimeline(project).durationUs).toBe(12_000_000)
+  })
+})
+
+describe('transition kinds', () => {
+  test('every kind is saved and opened again with the project', () => {
+    TRANSITION_KINDS.forEach((kind) => {
+      const project = setTransition(threeClips(), 'clip-a', {
+        kind,
+        durationUs: 800_000,
+      })
+
+      expect(decodeProject(encodeProject(project))).toEqual({
+        _tag: 'Ok',
+        project,
+        migratedFrom: null,
+      })
+    })
   })
 })

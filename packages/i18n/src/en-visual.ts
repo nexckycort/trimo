@@ -16,6 +16,11 @@ export const enVisual = {
       zoomOut: 'Zoom out',
       wipe: 'Wipe',
       blur: 'Blur',
+      flash: 'Flash',
+      glitch: 'Glitch',
+      spin: 'Spin',
+      zoomBlur: 'Zoom blur',
+      slideDown: 'Slide down',
     },
   },
   clipAnimation: {

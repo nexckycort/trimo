@@ -1,5 +1,6 @@
 import { cutoutWgsl } from '../cutout/effect.ts'
 import { layerLookShader } from '../look/shader.ts'
+import { GLITCH_SHIFT, GLITCH_SLICES, GLITCH_SPLIT } from './transition.ts'
 
 export type SourceKind = 'video' | 'image'
 
@@ -145,12 +146,13 @@ struct Layer {
   zoom: f32,
   weight: f32,
   blur: vec2f,
-  pad: vec2f,
+  turn: vec2f,
 }
 
 struct Transition {
   layers: array<Layer, 2>,
   wipe: vec4f,
+  effect: vec4f,
 }
 
 @group(0) @binding(0) var linearSampler: sampler;
@@ -159,15 +161,33 @@ struct Transition {
 @group(0) @binding(3) var incoming: texture_2d<f32>;
 ${fullscreen}
 
-fn place(uv: vec2f, layer: Layer) -> vec2f {
-  return (uv - layer.offset - 0.5) / layer.zoom + 0.5;
+fn place(uv: vec2f, layer: Layer, aspect: f32) -> vec2f {
+  var d = (uv - layer.offset - 0.5) * vec2f(aspect, 1);
+  d = vec2f(layer.turn.x * d.x + layer.turn.y * d.y, layer.turn.x * d.y - layer.turn.y * d.x);
+  return d / vec2f(aspect, 1) / layer.zoom + 0.5;
 }
 
 fn inside(at: vec2f) -> f32 {
   return select(0.0, 1.0, all(at >= vec2f(0)) && all(at <= vec2f(1)));
 }
 
-fn shade(picture: texture_2d<f32>, at: vec2f, blur: vec2f) -> vec3f {
+fn texel(picture: texture_2d<f32>, at: vec2f) -> vec3f {
+  return textureSampleLevel(picture, linearSampler, clamp(at, vec2f(0), vec2f(1)), 0).rgb;
+}
+
+fn glitched(picture: texture_2d<f32>, at: vec2f, uv: vec2f, glitch: vec2f) -> vec3f {
+  let slice = min(floor(uv.y * ${GLITCH_SLICES}.0), ${GLITCH_SLICES - 1}.0);
+  let jitter = fract(slice * 0.754877 + glitch.y * 0.56984) * 2.0 - 1.0;
+  let shifted = at + vec2f(jitter * ${GLITCH_SHIFT} * glitch.x, 0);
+  let split = vec2f(${GLITCH_SPLIT} * glitch.x, 0);
+  return vec3f(texel(picture, shifted + split).r, texel(picture, shifted).g, texel(picture, shifted - split).b);
+}
+
+fn shade(picture: texture_2d<f32>, at: vec2f, blur: vec2f, uv: vec2f) -> vec3f {
+  let glitch = transition.effect.zw;
+  if (glitch.x > 0) {
+    return glitched(picture, at, uv, glitch);
+  }
   if (blur.x <= 0) {
     return textureSampleLevel(picture, linearSampler, at, 0).rgb;
   }
@@ -184,14 +204,15 @@ fn shade(picture: texture_2d<f32>, at: vec2f, blur: vec2f) -> vec3f {
 @fragment fn fragment(input: Vertex) -> @location(0) vec4f {
   let leaving = transition.layers[0];
   let entering = transition.layers[1];
-  let leavingAt = place(input.uv, leaving);
-  let enteringAt = place(input.uv, entering);
+  let aspect = transition.effect.x;
+  let leavingAt = place(input.uv, leaving, aspect);
+  let enteringAt = place(input.uv, entering, aspect);
   let wipe = transition.wipe;
   let reached = smoothstep(wipe.x - wipe.z, wipe.x + wipe.z, input.uv.x);
   let mask = mix(1.0, 1.0 - reached, wipe.y);
-  var color = vec3f(0);
-  color = mix(color, shade(outgoing, leavingAt, leaving.blur), leaving.weight * inside(leavingAt));
-  color = mix(color, shade(incoming, enteringAt, entering.blur), entering.weight * inside(enteringAt) * mask);
+  var color = vec3f(transition.effect.y);
+  color = mix(color, shade(outgoing, leavingAt, leaving.blur, input.uv), leaving.weight * inside(leavingAt));
+  color = mix(color, shade(incoming, enteringAt, entering.blur, input.uv), entering.weight * inside(enteringAt) * mask);
   return vec4f(color, 1);
 }
 `

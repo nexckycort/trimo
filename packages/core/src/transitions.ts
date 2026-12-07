@@ -16,6 +16,11 @@ export const TRANSITION_KINDS: readonly TransitionKind[] = [
   'zoomOut',
   'wipe',
   'blur',
+  'flash',
+  'glitch',
+  'spin',
+  'zoomBlur',
+  'slideDown',
 ]
 
 export const DEFAULT_TRANSITION_US = 500_000

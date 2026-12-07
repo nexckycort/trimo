@@ -8,14 +8,18 @@ import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import org.json.JSONObject
+import kotlin.math.PI
+import kotlin.math.sin
 
 data class EngineTransition(val kind: String, val durationUs: Long) {
-  val needsShader: Boolean get() = kind == "wipe" || kind == "blur"
+  val needsShader: Boolean get() = kind in SHADED
 
   companion object {
     fun parse(json: JSONObject?): EngineTransition? = json
       ?.let { EngineTransition(it.getString("kind"), it.getDouble("durationUs").toLong()) }
       ?.takeIf { it.durationUs > 0 }
+
+    private val SHADED = setOf("wipe", "blur", "zoomBlur", "flash", "glitch")
   }
 }
 
@@ -125,6 +129,7 @@ class MainLaneSettings(
 @OptIn(UnstableApi::class)
 object TransitionSettings {
   private const val ZOOM = 1f
+  private const val SPIN_SHRINK = 0.5f
 
   fun at(window: TransitionWindow, progress: Float, top: Boolean): OverlaySettings {
     val incoming = window.incoming
@@ -139,6 +144,7 @@ object TransitionSettings {
       "slideLeft" -> builder.offset(if (incoming) 2 * (1 - progress) else -2 * progress, 0f)
       "slideRight" -> builder.offset(if (incoming) -2 * (1 - progress) else 2 * progress, 0f)
       "slideUp" -> builder.offset(0f, if (incoming) -2 * (1 - progress) else 2 * progress)
+      "slideDown" -> builder.offset(0f, if (incoming) 2 * (1 - progress) else -2 * progress)
       "zoomIn" -> {
         builder.setAlphaScale(crossfade)
         if (!incoming) builder.setScale(1 + ZOOM * progress, 1 + ZOOM * progress)
@@ -147,6 +153,19 @@ object TransitionSettings {
         builder.setAlphaScale(crossfade)
         if (incoming) builder.setScale(1 + ZOOM * (1 - progress), 1 + ZOOM * (1 - progress))
       }
+      "zoomBlur" -> {
+        builder.setAlphaScale(crossfade)
+        val zoom = 1 + ZOOM * if (incoming) 1 - progress else progress
+        builder.setScale(zoom, zoom)
+      }
+      "spin" -> {
+        builder.setAlphaScale(crossfade)
+        val shrink = 1 - SPIN_SHRINK * sin(PI.toFloat() * progress)
+        builder.setScale(shrink, shrink)
+        // Media3 turns counter-clockwise.
+        builder.setRotationDegrees(-(180f * progress - if (incoming) 180f else 0f))
+      }
+      "flash", "glitch" -> if (top) builder.setAlphaScale(if (incoming == progress >= 0.5f) 1f else 0f)
       "wipe" -> Unit
       else -> builder.setAlphaScale(crossfade)
     }

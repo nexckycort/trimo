@@ -146,7 +146,10 @@ const transitionScenes = () =>
         durationUs: 1_000_000,
       })
       const filled = fillClip(base, 'clip1', 2_500_000)
-      const edited = kind === 'blur' ? fillClip(filled, 'clip0', 0) : filled
+      const edited =
+        kind === 'blur' || kind === 'zoomBlur'
+          ? fillClip(filled, 'clip0', 0)
+          : filled
       return scene(
         `transition ${kind} ${progress}`,
         edited,

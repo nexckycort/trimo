@@ -125,6 +125,11 @@ export const TransitionKind = Schema.Literals([
   'zoomOut',
   'wipe',
   'blur',
+  'flash',
+  'glitch',
+  'spin',
+  'zoomBlur',
+  'slideDown',
 ])
 export type TransitionKind = typeof TransitionKind.Type
 
