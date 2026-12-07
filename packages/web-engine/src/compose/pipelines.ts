@@ -1,7 +1,10 @@
+import type { EffectKind } from '@trimo/core'
+import { effectShader } from './effect.ts'
 import {
   blurShader,
   downsampleShader,
   framingShader,
+  fullscreen,
   overlayShader,
   type SourceKind,
   transitionShader,
@@ -105,9 +108,20 @@ export const createPipelines = async (
     cutouts.set(key, created)
     return created
   }
+  const effects = new Map<EffectKind, GPURenderPipeline>()
+  const effect = (kind: EffectKind) => {
+    const found = effects.get(kind)
+    if (found) return found
+    const created = device.createRenderPipeline(
+      describe([layouts.textured], effectShader(kind, fullscreen))
+    )
+    effects.set(kind, created)
+    return created
+  }
   return {
     layouts,
     cutout,
+    effect,
     framing,
     downsample,
     overlay,

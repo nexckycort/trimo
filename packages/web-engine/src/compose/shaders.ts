@@ -3,7 +3,7 @@ import { layerLookShader } from '../look/shader.ts'
 
 export type SourceKind = 'video' | 'image'
 
-const fullscreen = `
+export const fullscreen = `
 struct Vertex {
   @builtin(position) position: vec4f,
   @location(0) uv: vec2f,

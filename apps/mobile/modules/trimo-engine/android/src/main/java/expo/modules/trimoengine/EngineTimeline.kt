@@ -23,6 +23,7 @@ data class EngineSegment(
   val look: EngineLook,
   val framing: SegmentFraming = SegmentFraming.FIT,
   val transition: EngineTransition? = null,
+  val effect: EngineEffect? = null,
 ) {
   val durationUs: Long get() = ((outUs - inUs) / speed.toDouble()).roundToLong()
 }
@@ -150,7 +151,7 @@ data class EngineTimeline(
   )
 
   companion object {
-    const val SCHEMA_VERSION = 4
+    const val SCHEMA_VERSION = 5
 
     fun parse(json: String): EngineTimeline {
       val root = JSONObject(json)
@@ -181,6 +182,9 @@ data class EngineTimeline(
           look = EngineLook.parse(s),
           framing = SegmentFraming.parse(s),
           transition = EngineTransition.parse(s.optJSONObject("transition")),
+          effect = s.optJSONObject("effect")?.let {
+            EngineEffect(it.getString("kind"), it.getDouble("intensity").toFloat().coerceIn(0f, 1f))
+          },
         )
       }.filter { it.durationUs > 0 }
       val texts = root.getJSONArray("texts").objects().map(EngineText::parse)
