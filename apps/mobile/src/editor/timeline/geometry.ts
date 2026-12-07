@@ -13,7 +13,7 @@ export const TEXT_HEIGHT = 24
 export const MIN_PX_PER_SECOND = 0.05
 export const MAX_PX_PER_SECOND = 1800
 export const DEFAULT_PX_PER_SECOND = 60
-export const CLIP_GAP = 2
+export const CLIP_GAP = 4
 export const HANDLE_WIDTH = 14
 const HANDLE_SLOP = 12
 

@@ -3,6 +3,7 @@ import {
   clipAtTime,
   deleteClip,
   insertClips,
+  layoutClips,
   moveClipToOverlay,
   projectDurationUs,
   splitClip,
@@ -11,6 +12,7 @@ import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import { strings } from '@/i18n/strings'
 import { pickMedia } from '@/lib/media-import'
+import { useEditor } from '../editor-store'
 import type { Tool, ToolPressContext } from '../tools/types'
 import { ClipAnimationPanel } from './animation-panel'
 
@@ -114,8 +116,12 @@ export const clipTools: Tool[] = [
     onPress: (context) => {
       const id = context.selection?.id
       if (!id) return
+      const index = context.project.clips.findIndex((clip) => clip.id === id)
       context.edit((current) => deleteClip(current, id))
       context.select(null)
+      if (context.playing.get()) void context.pause()
+      const placed = layoutClips(useEditor.getState().history.present.clips)
+      context.playheadUs.set(index > 0 ? (placed[index - 1]?.endUs ?? 0) : 0)
     },
   },
 ]
