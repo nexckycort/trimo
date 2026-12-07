@@ -28,7 +28,6 @@ import { ShareProjectDialogs } from '@/project-io/share-project-dialogs'
 import { useShareProject } from '@/project-io/use-share-project'
 import { recordVideo } from '@/recorder/record-video'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
-import { TemplatesSection } from '@/templates/templates-section'
 import { saveProjectAsTemplate } from '@/templates/templates-store'
 import { createStyles } from '@/theme/use-theme'
 import { DeleteDialog } from './delete-dialog'
@@ -145,7 +144,6 @@ export function ProjectsScreen() {
         <>
           <View style={styles.emptyHeader}>
             <HomeHeader onRecord={recordProject} />
-            <TemplatesSection />
           </View>
           <View style={[styles.empty, { paddingBottom: bottomClearance }]}>
             <EmptyState>
@@ -164,7 +162,6 @@ export function ProjectsScreen() {
           ListHeaderComponent={
             <>
               <HomeHeader onRecord={recordProject} />
-              <TemplatesSection />
               <ProjectsToolbar
                 query={query}
                 onQueryChange={setQuery}

@@ -1,6 +1,7 @@
 export const enHome = {
   tabs: {
     videos: 'Videos',
+    templates: 'Templates',
     brand: 'Brand',
     settings: 'Settings',
   },
