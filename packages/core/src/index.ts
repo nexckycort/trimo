@@ -7,6 +7,7 @@ export {
   Clip,
   ClipAnimation,
   ClipAnimationKind,
+  ClipEffect,
   CLIP_FRAMING,
   CLIP_TRANSFORM,
   createProject,
@@ -17,6 +18,7 @@ export {
   DEFAULT_CANVAS,
   EASINGS,
   Easing,
+  EffectKind,
   FilterKind,
   FilterSegment,
   Keyframe,
@@ -316,6 +318,13 @@ export {
   toggleFavoriteFilter,
 } from './filter-catalog.ts'
 export {
+  DEFAULT_EFFECT_INTENSITY,
+  EFFECT_KINDS,
+  setClipEffect,
+  setClipEffectIntensity,
+  setEffectForAllClips,
+} from './effects.ts'
+export {
   DEFAULT_FILTER_INTENSITY,
   FILTER_KINDS,
   filterIntensityOf,
@@ -366,6 +375,7 @@ export {
   ENGINE_SCHEMA_VERSION,
   type EngineAudio,
   type EngineCutout,
+  type EngineEffect,
   type EngineFilter,
   type EngineFilterSegment,
   type EngineLut,

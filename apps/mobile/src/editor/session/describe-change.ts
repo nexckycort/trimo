@@ -98,6 +98,7 @@ const TRIM_KEYS = new Set(['inUs', 'outUs', 'startUs', 'endUs'])
 const VOLUME_KEYS = new Set(['volume', 'fadeInUs', 'fadeOutUs'])
 const LOOK_KEYS = new Set([
   'filter',
+  'effect',
   'filterIntensity',
   'adjust',
   'lut',

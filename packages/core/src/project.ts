@@ -144,6 +144,22 @@ export const Transition = Schema.Struct({
 })
 export type Transition = typeof Transition.Type
 
+export const EffectKind = Schema.Literals([
+  'glitch',
+  'shake',
+  'flash',
+  'zoomPulse',
+  'vhs',
+  'motionBlur',
+  'vignette',
+  'sparkle',
+  'mirror',
+])
+export type EffectKind = typeof EffectKind.Type
+
+export const ClipEffect = Schema.Struct({ kind: EffectKind, intensity: Unit })
+export type ClipEffect = typeof ClipEffect.Type
+
 export const ClipAnimationKind = Schema.Literals([
   'fade',
   'zoomIn',
@@ -182,6 +198,7 @@ export const Clip = Schema.Struct({
   reversed: Schema.NullOr(ReversedMedia),
   adjust: Schema.optionalKey(Adjustments),
   lut: Schema.optionalKey(Schema.NullOr(ClipLut)),
+  effect: Schema.optionalKey(Schema.NullOr(ClipEffect)),
   transform: Transform,
   crop: Crop,
   flipX: Schema.Boolean,

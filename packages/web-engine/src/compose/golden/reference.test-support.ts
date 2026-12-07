@@ -38,7 +38,9 @@ const composite = (scene: GoldenScene): Picture => {
       segment.startUs <= t && t < segment.startUs + segment.outUs - segment.inUs
   )
   const backdrop = background(timeline.background)
-  const framed = visible.map((segment) => frame(scene, segment, backdrop))
+  const framed = visible.map((segment) =>
+    effected(scene, segment, frame(scene, segment, backdrop))
+  )
   const first = visible[0]
   const second = visible[1]
   const main =
@@ -71,6 +73,67 @@ const composite = (scene: GoldenScene): Picture => {
       color[1],
       color[2] * (1 - 0.14 * warm.intensity),
     ]
+  }
+}
+
+const fract = (value: number) => value - Math.floor(value)
+
+// The deterministic effects of ClipEffects.kt, ClipEffects.swift and effect.ts.
+const effected = (
+  scene: GoldenScene,
+  segment: EngineSegment,
+  picture: Picture
+): Picture => {
+  const effect = segment.effect
+  if (!effect) return picture
+  const width = scene.width
+  const height = scene.height
+  const k = effect.intensity
+  const t = Math.max(0, scene.timeUs - segment.startUs) / 1_000_000
+  const tap = (u: number, v: number) =>
+    picture(
+      Math.min(1, Math.max(0, u)) * width,
+      Math.min(1, Math.max(0, v)) * height
+    )
+  return (x, y) => {
+    const u = x / width
+    const v = y / height
+    if (effect.kind === 'shake') {
+      const amount = 0.035 * k
+      const dx =
+        amount * (0.6 * Math.sin(t * 41) + 0.4 * Math.sin(t * 27 + 1.7))
+      const dy =
+        amount * (0.6 * Math.sin(t * 37 + 0.5) + 0.4 * Math.sin(t * 23 + 2.9))
+      const zoom = 1 - 2 * amount
+      return tap((u - 0.5) * zoom + 0.5 + dx, (v - 0.5) * zoom + 0.5 + dy)
+    }
+    if (effect.kind === 'flash') {
+      const decay = (1 - fract(t / 0.8)) ** 4
+      return mix(tap(u, v), [1, 1, 1], k * decay)
+    }
+    if (effect.kind === 'zoomPulse') {
+      const zoom = 1 + 0.18 * k * (1 - fract(t / 0.6)) ** 3
+      return tap((u - 0.5) / zoom + 0.5, (v - 0.5) / zoom + 0.5)
+    }
+    if (effect.kind === 'motionBlur') {
+      const sum: Rgb = [0, 0, 0]
+      for (let i = 0; i < 9; i++) {
+        const color = tap(u + (i / 8 - 0.5) * 0.05 * k, v)
+        sum[0] += color[0] / 9
+        sum[1] += color[1] / 9
+        sum[2] += color[2] / 9
+      }
+      return sum
+    }
+    if (effect.kind === 'vignette') {
+      const aspect = width / height
+      const reach =
+        Math.hypot((u - 0.5) * aspect, v - 0.5) / Math.hypot(0.5 * aspect, 0.5)
+      return mix(tap(u, v), BLACK, 0.85 * k * smoothstep(0.35, 1, reach))
+    }
+    if (effect.kind === 'mirror')
+      return mix(tap(u, v), tap(0.5 - Math.abs(u - 0.5), v), k)
+    return tap(u, v)
   }
 }
 

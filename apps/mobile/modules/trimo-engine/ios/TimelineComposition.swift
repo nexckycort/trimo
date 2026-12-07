@@ -33,6 +33,7 @@ struct TimelineSegment: Decodable, Equatable {
   let flipX: Bool
   let flipY: Bool
   let transition: TimelineTransition?
+  let effect: TimelineEffect?
 }
 
 struct TimelineText: Decodable, Equatable {
@@ -77,7 +78,7 @@ struct Timeline: Decodable, Equatable {
   let overlays: [TimelineOverlay]
   let filters: [TimelineFilterSegment]
 
-  static let schemaVersion = 4
+  static let schemaVersion = 5
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)
@@ -108,6 +109,7 @@ struct VideoPlacement {
   let naturalSize: CGSize
   let preferredTransform: CGAffineTransform
   let filter: TimelineFilter?
+  let effect: TimelineEffect?
   let framing: ClipFraming
   var still: CIImage? = nil
   let look: Look
@@ -226,6 +228,7 @@ actor TimelineCompositionBuilder {
             naturalSize: image.extent.size,
             preferredTransform: .identity,
             filter: segment.filter,
+            effect: segment.effect,
             framing: ClipFraming(segment),
             still: image,
             look: await Self.look(of: segment)
@@ -267,6 +270,7 @@ actor TimelineCompositionBuilder {
           naturalSize: naturalSize,
           preferredTransform: preferredTransform,
           filter: segment.filter,
+          effect: segment.effect,
           framing: ClipFraming(segment),
           look: await Self.look(of: segment)
         ))

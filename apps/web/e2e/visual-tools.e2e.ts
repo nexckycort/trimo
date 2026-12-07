@@ -121,6 +121,25 @@ flow('overlay, look, transform and canvas tools', async (page) => {
   )
 
   await toolsHome(page)
+  await page.keyboard.press('e')
+  await page.keyboard.press('Shift+E')
+  await inspector.getByRole('radio', { name: 'VHS' }).click()
+  await inspector.getByRole('slider', { name: 'Effect intensity' }).press('End')
+  await expectProject(
+    page,
+    (p) =>
+      p.clips[0]?.effect?.kind === 'vhs' && p.clips[0].effect.intensity === 1,
+    'Clip effect and intensity'
+  )
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  await expectProject(
+    page,
+    (p) => (p.clips[0]?.effect ?? null) === null,
+    'undo removes the effect'
+  )
+
+  await toolsHome(page)
   await movePlayhead(page, 200_000)
   await page.keyboard.press('e')
   await page.keyboard.press('Shift+T')

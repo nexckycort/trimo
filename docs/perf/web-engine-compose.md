@@ -1,6 +1,8 @@
 # Web engine: framing, overlays and transitions
 
-The web compositor (`packages/web-engine/src/compose/`) renders every geometry field of `EngineTimeline` v4 the way the native engines do: main-clip framing (transform, crop, flips, fit into the project canvas, color or blurred background), keyframes with their curves (clip animations arrive as baked keyframes from `toEngineTimeline`), overlays with keyframes, opacity, z-order and blend modes, and the nine transitions of [ADR 5](../adr/0005-transitions.md). Preview and export draw through the same compositor.
+The web compositor (`packages/web-engine/src/compose/`) renders every geometry field of `EngineTimeline` v5 the way the native engines do: main-clip framing (transform, crop, flips, fit into the project canvas, color or blurred background), keyframes with their curves (clip animations arrive as baked keyframes from `toEngineTimeline`), overlays with keyframes, opacity, z-order and blend modes, and the nine transitions of [ADR 5](../adr/0005-transitions.md). Preview and export draw through the same compositor.
+
+A clip with an effect ([ADR 10](../adr/0010-effects.md)) is framed into a canvas-sized texture and drawn by the effect's shader (`compose/effect.ts`): one extra pass for that clip and none for the others. During a transition the effect pass writes the clip's framed texture, so the transition blends clips that already carry their effect.
 
 ## Results
 

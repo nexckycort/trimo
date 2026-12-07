@@ -1,5 +1,6 @@
 import {
   type BlendMode,
+  type EffectKind,
   type EngineTimeline,
   writeTransformAt,
 } from '@trimo/core'
@@ -7,6 +8,7 @@ import { createCompositeLook } from '../look/composite.ts'
 import { createLayerLook } from '../look/layer.ts'
 import type { KeyedMedia } from '../protocol.ts'
 import { createTextLayers, type TextLayers } from '../text/index.ts'
+import { EFFECT_FLOATS, writeEffect } from './effect.ts'
 import type { ComposeFrame, Layer, MainLayer } from './layers.ts'
 import { createPipelines } from './pipelines.ts'
 import { FRAMING_FLOATS, writeFraming, writeOverlay } from './placement.ts'
@@ -73,6 +75,7 @@ export const createCompositor = async (
   const canvasPass = { colorAttachments: [canvasAttachment] }
   const commands: GPUCommandBuffer[] = []
   const groups: (GPUBindGroup | undefined)[] = [undefined, undefined]
+  const effects: (EffectKind | null)[] = [null, null]
 
   const externalGroupOf = (frame: VideoFrame) => {
     external ??= { source: frame }
@@ -133,6 +136,38 @@ export const createCompositor = async (
     pass.setBindGroup(0, groups[slot])
     pass.setBindGroup(1, targets.framingGroup(slot))
     look.bind(pass, layer.segment)
+    pass.draw(3)
+  }
+
+  // A clip with an effect is framed into a canvas-sized texture first; the effect pass then draws it where the framing would have (ADR 10).
+  const prepareEffect = (
+    encoder: GPUCommandEncoder,
+    slot: number,
+    layer: MainLayer,
+    timeUs: number,
+    clear: GPUColorDict
+  ) => {
+    const segment = layer.segment!
+    const kind = segment.effect?.kind ?? null
+    effects[slot] = kind
+    if (!kind) return
+    targets.reserveEffect(size.width, size.height)
+    writeEffect(scratch, segment, timeUs, size.width, size.height)
+    writeUniforms(targets.effectRegion(slot), EFFECT_FLOATS)
+    const pass = encoder.beginRenderPass(targets.effectPass(clear))
+    drawMain(pass, slot, layer)
+    pass.end()
+  }
+
+  const drawClip = (
+    pass: GPURenderPassEncoder,
+    slot: number,
+    layer: MainLayer
+  ) => {
+    const kind = effects[slot]
+    if (!kind) return drawMain(pass, slot, layer)
+    pass.setPipeline(pipelines.effect(kind))
+    pass.setBindGroup(0, targets.effectGroup(slot))
     pass.draw(3)
   }
 
@@ -266,9 +301,12 @@ export const createCompositor = async (
       for (let slot = 0; slot < frame.mainCount; slot++) {
         const layer = frame.main[slot]!
         drawable = prepareMain(encoder, slot, layer, frame.timeUs)
+        effects[slot] = null
+        if (drawable)
+          prepareEffect(encoder, slot, layer, frame.timeUs, fallback)
         if (!transitioning) continue
         const pass = encoder.beginRenderPass(targets.framedPass(slot, fallback))
-        if (drawable) drawMain(pass, slot, layer)
+        if (drawable) drawClip(pass, slot, layer)
         pass.end()
       }
       if (transitioning) {
@@ -288,7 +326,7 @@ export const createCompositor = async (
         pass.draw(3)
       }
       if (!transitioning && drawable && frame.mainCount > 0)
-        drawMain(pass, frame.mainCount - 1, frame.main[frame.mainCount - 1]!)
+        drawClip(pass, frame.mainCount - 1, frame.main[frame.mainCount - 1]!)
       pass = drawOverlays(encoder, pass, frame, target)
       if (target !== output) {
         pass.end()

@@ -156,6 +156,23 @@ export const esVisual: VisualStrings = {
       goodNight: 'Buenas noches',
     },
   },
+  effects: {
+    title: 'Efectos',
+    none: 'Ninguno',
+    applyToAll: 'Aplicar a todos',
+    intensity: 'Intensidad del efecto',
+    kinds: {
+      glitch: 'Glitch',
+      shake: 'Temblor',
+      flash: 'Destello',
+      zoomPulse: 'Zoom pulso',
+      vhs: 'VHS',
+      motionBlur: 'Desenf. mov.',
+      vignette: 'Viñeta',
+      sparkle: 'Brillo',
+      mirror: 'Espejo',
+    },
+  },
   cutout: {
     title: 'Recorte',
     removeBackground: 'Quitar fondo',

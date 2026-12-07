@@ -48,7 +48,7 @@ import { loadTextFonts } from './text/fonts.ts'
 declare const self: DedicatedWorkerGlobalScope
 const CUT_LOOKAHEAD_US = 350_000
 const MAX_RECOVERIES = 3
-const SCHEMA_VERSION = 4 satisfies TimelineVersion
+const SCHEMA_VERSION = 5 satisfies TimelineVersion
 
 let clock: Int32Array
 let transport: Int32Array

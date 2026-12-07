@@ -34,6 +34,7 @@ final class TimelineScene {
         upright: upright,
         size: size,
         filter: ClipFilter(placement.filter),
+        effect: ClipEffect(placement.effect, startUs: placement.framing.startUs),
         framing: placement.framing,
         still: placement.still,
         look: placement.look.filter(in: extent)
