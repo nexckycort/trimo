@@ -23,6 +23,7 @@ import {
   saveProject,
 } from '@/lib/project-storage'
 import { flushSave } from '@/lib/save-queue'
+import { isFromTemplate } from '@/lib/template-storage'
 import { ShareProjectDialogs } from '@/project-io/share-project-dialogs'
 import { useShareProject } from '@/project-io/use-share-project'
 import { recordVideo } from '@/recorder/record-video'
@@ -80,7 +81,10 @@ export function ProjectsScreen() {
 
   const openProject = (id: string) => {
     TrimoEngine.traceBegin('open-project')
-    push({ pathname: '/editor/[id]', params: { id } })
+    push({
+      pathname: isFromTemplate(id) ? '/template-editor/[id]' : '/editor/[id]',
+      params: { id },
+    })
   }
 
   const newProject = () =>

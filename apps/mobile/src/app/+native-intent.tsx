@@ -1,5 +1,6 @@
 import { launchPath } from '@/editor/session/resume'
 import { editingProjectId } from '@/lib/session-storage'
+import { isFromTemplate } from '@/lib/template-storage'
 import { importPath } from '@/project-io/import-route'
 
 export function redirectSystemPath({
@@ -11,5 +12,10 @@ export function redirectSystemPath({
 }) {
   if (path.startsWith('file://') || path.startsWith('content://'))
     return importPath(path)
-  return initial ? launchPath(path, editingProjectId()) : path
+  if (!initial) return path
+  const id = editingProjectId()
+  return launchPath(
+    path,
+    id === null ? null : { id, fromTemplate: isFromTemplate(id) }
+  )
 }
