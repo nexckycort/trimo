@@ -15,18 +15,21 @@ export type Change =
 
 type Item = { id: string }
 
+const NONE: readonly Item[] = []
+
 export const describeChange = (before: Project, after: Project): Change => {
   const lanes = [
     [before.clips, after.clips],
     [before.texts, after.texts],
     [before.audioClips, after.audioClips],
     [before.overlays, after.overlays],
-    [before.filters ?? [], after.filters ?? []],
+    [before.filters ?? NONE, after.filters ?? NONE],
     [before.markers, after.markers],
   ] as const
   const changes = lanes
     .filter(([from, to]) => from !== to)
     .map(([from, to]) => laneChange(from, to))
+  if (changes.includes('delete') && changes.includes('add')) return 'move'
   return changes.find((change) => change !== 'edit') ?? 'edit'
 }
 
@@ -44,7 +47,10 @@ const laneChange = (from: readonly Item[], to: readonly Item[]): Change => {
   if (removed > 0 && added === 0) return 'delete'
   if (added > 0) return 'add'
   const first = changed[0]
-  if (!first) return 'move'
+  if (!first)
+    return from.some((item, index) => item.id !== to[index]?.id)
+      ? 'move'
+      : 'edit'
   return fieldChange(
     from.find((candidate) => candidate.id === first.id)!,
     first
@@ -57,13 +63,14 @@ const fieldChange = (from: Item, to: Item): Change => {
   const keys = Object.keys({ ...before, ...after }).filter(
     (key) => before[key] !== after[key]
   )
-  if (keys.some((key) => TRANSFORM_KEYS.has(key))) return 'transform'
+  if (keys.length === 0) return 'edit'
+  if (keys.includes('speed')) return 'speed'
   if (keys.every((key) => key === 'startUs' || key === 'endUs'))
     return sameLength(before, after) ? 'move' : 'trim'
   if (keys.some((key) => TRIM_KEYS.has(key))) return 'trim'
+  if (keys.some((key) => TRANSFORM_KEYS.has(key))) return 'transform'
   if (keys.some((key) => VOLUME_KEYS.has(key))) return 'volume'
   if (keys.some((key) => LOOK_KEYS.has(key))) return 'look'
-  if (keys.includes('speed')) return 'speed'
   if (keys.some((key) => TEXT_KEYS.has(key))) return 'text'
   return 'edit'
 }

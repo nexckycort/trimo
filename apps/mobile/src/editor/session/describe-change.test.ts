@@ -5,9 +5,12 @@ import {
   deleteClip,
   insertClips,
   moveClip,
+  moveClipToOverlay,
+  setClipSpeed,
   setClipTransformAt,
   setClipVolume,
   splitClip,
+  trimClip,
 } from '@trimo/core'
 import { describeChange } from './describe-change'
 
@@ -65,5 +68,40 @@ describe('describeChange', () => {
     expect(describeChange(project, setClipVolume(project, 'clip-1', 0.5))).toBe(
       'volume'
     )
+  })
+
+  const keyframed = setClipTransformAt(
+    setClipTransformAt(project, 'clip-1', 0, { rotation: 8 }),
+    'clip-1',
+    2_000_000,
+    { rotation: 20 }
+  )
+
+  test('names a speed change that rescales keyframes', () => {
+    expect(
+      describeChange(keyframed, setClipSpeed(keyframed, 'clip-1', 2))
+    ).toBe('speed')
+  })
+
+  test('names a start trim that shifts keyframes', () => {
+    expect(
+      describeChange(keyframed, trimClip(keyframed, 'clip-1', 'start', 500_000))
+    ).toBe('trim')
+  })
+
+  test('names a clip moved to an overlay', () => {
+    expect(
+      describeChange(project, moveClipToOverlay(project, 'clip-2', 'overlay-1'))
+    ).toBe('move')
+  })
+
+  test('names a replaced item with no changed fields an edit', () => {
+    const copy = {
+      ...project,
+      clips: project.clips.map((clip, index) =>
+        index === 0 ? { ...clip } : clip
+      ),
+    }
+    expect(describeChange(project, copy)).toBe('edit')
   })
 })
