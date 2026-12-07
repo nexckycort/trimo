@@ -7,22 +7,13 @@ import {
   type Project,
   pruneAssets,
 } from '@trimo/core'
-import { Directory, File, Paths } from 'expo-file-system'
-import { deleteMediaFiles } from './media-cleanup'
+import { File } from 'expo-file-system'
+import { deleteUnreferencedMedia, filesIn, projectsDir } from './library'
 import { orphanedAssets } from './orphaned-assets'
-
-export const projectsDir = () => {
-  const dir = new Directory(Paths.document, 'projects')
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
-  return dir
-}
 
 const projectFile = (id: string) => new File(projectsDir(), `${id}.json`)
 
-const files = () =>
-  projectsDir()
-    .list()
-    .filter((entry): entry is File => entry instanceof File)
+const files = () => filesIn(projectsDir())
 
 export const projectExists = (id: string) => projectFile(id).exists
 
@@ -105,15 +96,11 @@ export const deleteProject = async (id: string) => {
   ])
 }
 
-const deleteOrphanedMedia = async (
+const deleteOrphanedMedia = (
   projectId: string,
   assets: readonly Pick<Asset, 'id' | 'uri'>[]
-) => {
-  if (assets.length === 0) return
-  const others = await Promise.all(
-    files()
-      .filter((file) => !file.name.startsWith(`${projectId}.`))
-      .map((file) => file.text())
+) =>
+  deleteUnreferencedMedia(
+    assets,
+    files().filter((file) => file.name.startsWith(`${projectId}.`))
   )
-  deleteMediaFiles(orphanedAssets(assets, others))
-}

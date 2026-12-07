@@ -6,17 +6,20 @@ import * as ImagePicker from 'expo-image-picker'
 import { TrimoEngine } from 'trimo-engine'
 import { busyWhile } from './busy'
 
-export const pickMedia = () => busyWhile(() => launchPicker(true))
+export const pickMedia = (selectionLimit = 0) =>
+  busyWhile(() => launchPicker(true, selectionLimit))
 
 export const pickOneMedia = async () =>
   (await busyWhile(() => launchPicker(false))).at(0)
 
 const launchPicker = async (
-  allowsMultipleSelection: boolean
+  allowsMultipleSelection: boolean,
+  selectionLimit = 0
 ): Promise<Asset[]> => {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['videos', 'images'],
     allowsMultipleSelection,
+    selectionLimit,
     orderedSelection: true,
     videoExportPreset: ImagePicker.VideoExportPreset.Passthrough,
     preferredAssetRepresentationMode:

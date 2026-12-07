@@ -1,0 +1,44 @@
+export const enTemplates = {
+  templates: {
+    title: 'Templates',
+    saveAsTemplate: 'Save as template',
+    saved: (name: string) => `Saved as “${name}”`,
+    saveFailed: 'Could not save the template',
+    defaultName: (project: string) => `Template · ${project}`,
+    openHint: 'Pick your videos to use it. Long press for more options.',
+    moreOptions: (name: string) => `More options for ${name}`,
+    slotCount: (count: number) => (count === 1 ? '1 video' : `${count} videos`),
+    renameTitle: 'Rename template',
+    deleteTitle: 'Delete template?',
+    deleteMessage: 'Videos you made with it are kept.',
+    use: 'Use template',
+    pickHint: 'Your videos fill the slots in order. Tap a slot to change it.',
+    select: (count: number) =>
+      count === 1 ? 'Select 1 item' : `Select ${count} items`,
+    next: 'Next',
+    slot: (index: number, duration: string) => `Slot ${index}, ${duration}`,
+    tooShort: (duration: string) =>
+      `Too short: this slot needs a video of at least ${duration}, or a photo.`,
+    someTooShort:
+      'Some videos are shorter than their slot. Pick longer ones, or photos.',
+    video: 'Video',
+    audio: 'Audio',
+    text: 'Text',
+    trim: 'Trim',
+    trimTitle: 'Choose the part that plays',
+    trimPhoto: 'A photo fills the whole slot.',
+    original: 'Original',
+    replaceMusic: 'Replace',
+    musicTooShort: (duration: string) =>
+      `This song is too short: the music here lasts ${duration}.`,
+    noMusic: 'This template has no music.',
+    noTexts: 'This template has no text.',
+    music: (index: number) => `Music ${index}`,
+    missing: 'This template no longer exists.',
+    corrupt: 'This template file is damaged.',
+    fromNewerVersion:
+      'This template was made with a newer version of Trimo. Update the app to use it.',
+  },
+}
+
+export type TemplateStrings = typeof enTemplates
