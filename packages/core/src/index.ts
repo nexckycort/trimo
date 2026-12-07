@@ -52,6 +52,32 @@ export {
   type ProjectSummary,
 } from './project-file.ts'
 export {
+  type AudioSlot,
+  audioFits,
+  audioSlots,
+  createTemplate,
+  fillAudioSlot,
+  fillSlot,
+  fillSlots,
+  isOriginalAudio,
+  projectFromTemplate,
+  restoreAudioSlot,
+  setSlotStart,
+  type SlotFit,
+  slotFit,
+  slotStartRange,
+  type Template,
+  TEMPLATE_VERSION,
+  type TemplateSlot,
+  templateSlots,
+  uniqueName,
+} from './template.ts'
+export {
+  type DecodedTemplate,
+  decodeTemplate,
+  encodeTemplate,
+} from './template-file.ts'
+export {
   PROJECT_SORTS,
   type ProjectSort,
   visibleProjects,
