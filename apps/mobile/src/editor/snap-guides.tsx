@@ -10,21 +10,22 @@ import { formatDegrees, type SnapGuides } from './transform-geometry'
 
 const AnimatedTextInput = createAnimatedComponent(TextInput)
 
+const shown = (on: boolean) => {
+  'worklet'
+  return { opacity: on ? 1 : 0 }
+}
+
 export function SnapGuideLines({
   guides,
 }: {
   guides: SharedValue<SnapGuides>
 }) {
-  const shown = (line: keyof SnapGuides) => {
-    'worklet'
-    return { opacity: guides.get()[line] ? 1 : 0 }
-  }
-  const centerX = useAnimatedStyle(() => shown('centerX'))
-  const centerY = useAnimatedStyle(() => shown('centerY'))
-  const left = useAnimatedStyle(() => shown('left'))
-  const right = useAnimatedStyle(() => shown('right'))
-  const top = useAnimatedStyle(() => shown('top'))
-  const bottom = useAnimatedStyle(() => shown('bottom'))
+  const centerX = useAnimatedStyle(() => shown(guides.get().centerX))
+  const centerY = useAnimatedStyle(() => shown(guides.get().centerY))
+  const left = useAnimatedStyle(() => shown(guides.get().left))
+  const right = useAnimatedStyle(() => shown(guides.get().right))
+  const top = useAnimatedStyle(() => shown(guides.get().top))
+  const bottom = useAnimatedStyle(() => shown(guides.get().bottom))
   return (
     <View pointerEvents='none' style={StyleSheet.absoluteFill}>
       <Animated.View style={[styles.vertical, styles.centerX, centerX]} />

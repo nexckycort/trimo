@@ -164,6 +164,17 @@ export const NO_SNAP: SnapGuides = {
 const SNAP_PX = 8
 const SQUARE_SNAP_DEGREES = 4
 
+const snapAxis = (center: number, half: number, length: number) => {
+  'worklet'
+  const near = (from: number, to: number) =>
+    Math.abs(from - to) * length < SNAP_PX
+  if (near(center, 0.5)) return { value: 0.5, line: 'center' }
+  if (near(center - half, 0)) return { value: clamp(half, 0, 1), line: 'start' }
+  if (near(center + half, 1))
+    return { value: clamp(1 - half, 0, 1), line: 'end' }
+  return { value: center, line: null }
+}
+
 export const snappedCenter = (
   placement: Placement,
   base: Size,
@@ -191,17 +202,6 @@ export const snappedCenter = (
       bottom: y.line === 'end',
     },
   }
-}
-
-const snapAxis = (center: number, half: number, length: number) => {
-  'worklet'
-  const near = (from: number, to: number) =>
-    Math.abs(from - to) * length < SNAP_PX
-  if (near(center, 0.5)) return { value: 0.5, line: 'center' }
-  if (near(center - half, 0)) return { value: clamp(half, 0, 1), line: 'start' }
-  if (near(center + half, 1))
-    return { value: clamp(1 - half, 0, 1), line: 'end' }
-  return { value: center, line: null }
 }
 
 export const sameGuides = (a: SnapGuides, b: SnapGuides) => {
