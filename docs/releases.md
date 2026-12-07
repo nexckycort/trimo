@@ -3,11 +3,13 @@
 Every merge to `main` that touches the app runs [`mobile-release.yml`](../.github/workflows/mobile-release.yml):
 
 - **OTA update** when Play (and TestFlight, once iOS ships) already has a build with the current native fingerprint.
-- **Store build** otherwise: `eas build --local` on a GitHub runner (`ubuntu-latest` for Android, `macos-latest` for iOS), then the upload runs from GitHub too, because `eas submit` waits in Expo's free-tier queue for over an hour: a separate job ([`play-upload.yml`](../.github/workflows/play-upload.yml)), which runs no dependency code, sends the AAB to the Play internal track with short-lived credentials from Google Workload Identity Federation (pool `github-actions` in the `vornway` Google Cloud project, which only trusts listed repositories), and `xcrun altool` sends the IPA to TestFlight.
+- **Store build** otherwise: `eas build --local` on a GitHub runner (`ubuntu-latest` for Android, `macos-latest` for iOS), then the upload runs from GitHub too, because `eas submit` waits in Expo's free-tier queue for over an hour: a separate job ([`play-upload.yml`](../.github/workflows/play-upload.yml)), which runs no dependency code, sends the AAB to the Play internal track and the closed track (Alpha) in one edit, with short-lived credentials from Google Workload Identity Federation (pool `github-actions` in the `vornway` Google Cloud project, which only trusts listed repositories), and `xcrun altool` sends the IPA to TestFlight.
 
 Tags record what shipped: `mobile/vM.N.O` numbers releases (builds bump `N`, OTAs bump `O`), and `mobile-android-build/<fingerprint>` / `mobile-ios-build/<fingerprint>` record which fingerprints reached each store.
 
 The stores see the `version` in `apps/mobile/app.config.ts`, not the tag. Builds keep it and only raise the build number (`autoIncrement` in `eas.json`), so TestFlight publishes new builds of an approved version to the beta without another review. Raise it by hand only for a production release; a new version goes back through Apple's review.
+
+Internal testers get a build at once. The closed track is the one Google counts for production access, so its testers get each build too, after Google's review; a newer build replaces one still in review. The release is named after the store version, since the tag is internal.
 
 To force a build or an OTA: `gh workflow run mobile-release.yml --ref main -f mode=build` (or `mode=update`).
 
