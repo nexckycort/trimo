@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import type { ExportVideoResult } from 'trimo-engine'
 import { Progress } from '@/components/ui/progress'
 import { strings } from '@/i18n/strings'
+import { readable } from '@/shell/layout'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { type ExportJob, useExportJob } from './export-job'
 import { PrimaryButton, SecondaryButton } from './sheet-button'
@@ -184,7 +185,7 @@ const SAVED = {
 }
 
 const useStyles = createStyles((colors) => ({
-  sheet: { backgroundColor: colors.background },
+  sheet: { ...readable, backgroundColor: colors.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

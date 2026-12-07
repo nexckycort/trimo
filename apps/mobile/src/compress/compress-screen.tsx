@@ -7,6 +7,7 @@ import { type SharedValue, useDerivedValue } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Progress } from '@/components/ui/progress'
 import { strings } from '@/i18n/strings'
+import { readable } from '@/shell/layout'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { PrimaryButton, SecondaryButton } from '../export/sheet-button'
 import { formatBytes, totalBytes } from './compress-bytes'
@@ -181,7 +182,7 @@ const share = (fileUri: string) =>
   )
 
 const useStyles = createStyles((colors) => ({
-  sheet: { backgroundColor: colors.background },
+  sheet: { ...readable, backgroundColor: colors.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

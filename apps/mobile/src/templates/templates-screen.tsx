@@ -1,12 +1,13 @@
 import { Spacing } from '@trimo/theme'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { FlatList, Text, useWindowDimensions, View } from 'react-native'
+import { FlatList, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { strings } from '@/i18n/strings'
 import { DeleteDialog } from '@/projects/delete-dialog'
 import { RenameDialog } from '@/projects/rename-dialog'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
+import { useGrid } from '@/shell/use-grid'
 import { createStyles } from '@/theme/use-theme'
 import { TemplateCard } from './template-card'
 import type { TemplateRow } from './template-row'
@@ -21,9 +22,7 @@ import {
 export function TemplatesScreen() {
   const styles = useStyles()
   const insets = useSafeAreaInsets()
-  const cardWidth =
-    (useWindowDimensions().width - Spacing.lg * 2 - GAP * (COLUMNS - 1)) /
-    COLUMNS
+  const grid = useGrid(GRID)
   const { push } = useRouter()
   const rows = useTemplates((state) => state.rows)
   const [renaming, setRenaming] = useState({ id: '', name: '', open: false })
@@ -46,8 +45,9 @@ export function TemplatesScreen() {
   return (
     <SafeAreaView edges={EDGES} style={styles.screen}>
       <FlatList
+        key={grid.columns}
         data={rows}
-        numColumns={COLUMNS}
+        numColumns={grid.columns}
         keyExtractor={templateKey}
         ListHeaderComponent={
           <Text style={styles.title} accessibilityRole='header'>
@@ -70,7 +70,7 @@ export function TemplatesScreen() {
         renderItem={({ item }) => (
           <TemplateCard
             template={item}
-            width={cardWidth}
+            width={grid.cell}
             onUse={openTemplate}
             onRename={askRename}
             onDelete={askDelete}
@@ -104,8 +104,8 @@ export function TemplatesScreen() {
 
 const templateKey = (row: TemplateRow) => row.id
 
-const COLUMNS = 3
 const GAP = Spacing.md
+const GRID = { columns: 3, minCell: 150, gap: GAP }
 const EDGES = ['top'] as const
 
 const useStyles = createStyles((colors) => ({

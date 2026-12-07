@@ -1,12 +1,9 @@
 import { Spacing } from '@trimo/theme'
-import { useWindowDimensions } from 'react-native'
+import { useGrid } from '@/shell/use-grid'
 
-export const GRID_COLUMNS = 3
+const GRID = { columns: 3, minCell: 120, gap: Spacing.md }
 
 export const useGridTile = () => {
-  const window = useWindowDimensions()
-  return Math.floor(
-    (window.width - Spacing.lg * 2 - Spacing.md * (GRID_COLUMNS - 1)) /
-      GRID_COLUMNS
-  )
+  const grid = useGrid(GRID)
+  return { columns: grid.columns, size: Math.floor(grid.cell) }
 }

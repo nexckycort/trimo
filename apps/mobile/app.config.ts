@@ -25,7 +25,7 @@ const config: ExpoConfig = {
   name: 'Trimo',
   slug: 'trimo',
   version: '1.19.0',
-  orientation: 'portrait',
+  orientation: 'default',
   icon: './assets/images/icon.png',
   scheme: 'trimo',
   userInterfaceStyle: 'automatic',
@@ -36,6 +36,9 @@ const config: ExpoConfig = {
     supportsTablet: true,
     config: { usesNonExemptEncryption: false },
     infoPlist: {
+      'UISupportedInterfaceOrientations~iphone': [
+        'UIInterfaceOrientationPortrait',
+      ],
       NSPhotoLibraryAddUsageDescription:
         'Trimo saves the videos you export to your photo library.',
       NSSpeechRecognitionUsageDescription:

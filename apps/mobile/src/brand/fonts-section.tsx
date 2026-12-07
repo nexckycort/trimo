@@ -18,7 +18,7 @@ import { useGridTile } from './use-grid-tile'
 export function FontsSection() {
   const styles = useStyles()
   const fonts = useBrandKit((kit) => kit.fonts)
-  const size = useGridTile()
+  const size = useGridTile().size
   const chosen = fonts.flatMap((id) =>
     TEXT_FONTS.filter((font) => font.id === id)
   )
