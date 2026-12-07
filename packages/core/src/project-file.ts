@@ -11,7 +11,9 @@ export type DecodedProject =
   | { _tag: 'Corrupt' }
   | { _tag: 'FromNewerVersion'; version: number }
 
-type Migration = (raw: Record<string, unknown>) => Record<string, unknown>
+type Migration = (
+  raw: Readonly<Record<string, unknown>>
+) => Readonly<Record<string, unknown>>
 
 // Index n upgrades a version n+1 file to n+2; never edit a shipped entry.
 const MIGRATIONS: readonly Migration[] = [
@@ -64,7 +66,15 @@ export type DecodedProjectSummary =
   | { _tag: 'FromNewerVersion'; version: number }
 
 export const decodeProject = (json: string): DecodedProject => {
-  const migrated = migrateProject(json)
+  const raw = decodeVersioned(json)
+  if (Option.isNone(raw)) return { _tag: 'Corrupt' }
+  return decodeProjectRecord(raw.value)
+}
+
+export const decodeProjectRecord = (
+  record: Readonly<Record<string, unknown>>
+): DecodedProject => {
+  const migrated = migrateRecord(record)
   if (migrated._tag !== 'Ok') return migrated
   const project = decodeCurrent(migrated.raw)
   if (Option.isNone(project)) return { _tag: 'Corrupt' }
@@ -86,7 +96,11 @@ export const decodeProjectSummary = (json: string): DecodedProjectSummary => {
 const migrateProject = (json: string) => {
   const raw = decodeVersioned(json)
   if (Option.isNone(raw)) return { _tag: 'Corrupt' } as const
-  const version = raw.value.version
+  return migrateRecord(raw.value)
+}
+
+const migrateRecord = (record: Readonly<Record<string, unknown>>) => {
+  const version = record.version
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1)
     return { _tag: 'Corrupt' } as const
   if (version > PROJECT_VERSION)
@@ -96,7 +110,7 @@ const migrateProject = (json: string) => {
     from: version,
     raw: MIGRATIONS.slice(version - 1).reduce(
       (current, migrate) => migrate(current),
-      raw.value
+      record
     ),
   } as const
 }

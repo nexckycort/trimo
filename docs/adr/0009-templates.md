@@ -1,0 +1,28 @@
+# 9. Templates are separate files holding a frozen project
+
+## Decision
+
+A template is a finished project the user can reuse by swapping its media. The typical case is a recurring intro: made once, then reused with new videos every time.
+
+- A template lives in its own file, `templates/<id>.json` next to `projects/`, with its own `version` (`TEMPLATE_VERSION`): `{ version, id, name, createdAt, project }`. `project` is a complete project file, decoded with the same migrations as a project (`decodeProjectRecord`), so a `PROJECT_VERSION` bump upgrades templates for free and `Project` itself does not change. A newer template or a newer project inside one is reported, never dropped.
+- Saving a template (`createTemplate`) copies the whole project: texts, filters, adjustments, LUTs, transitions, clip animations, keyframes, transforms, overlays and music. Its name is generated from the project's (`Plantilla · <name>`, numbered by `uniqueName` when taken); the user can rename or delete it from the Plantillas section on home. The cover is the first slot's frame, made with the same thumbnail cache as project covers.
+- The slots are the main-track clips in order (`templateSlots`). A slot keeps its timeline duration, position, speed, effects and transition; only its media and in point change.
+  - `fillSlot` puts a photo (always fits, played at speed 1) or a video at least as long as the slot reads from the source (`slotFit` says `tooShort` otherwise). Looping or freezing short media is out of scope.
+  - `setSlotStart` moves the in point and keeps the length (the Trim action).
+  - A reversed clip loses its reversal when its media is replaced: the reversed file belongs to the old media.
+- Music slots are the audio clips (`audioSlots`). `fillAudioSlot` keeps the start and length and needs a song at least that long; `restoreAudioSlot` brings back the template's original. Texts change only their content (`styleText` with `text`).
+- Using a template (`projectFromTemplate`) creates a new project, so the template stays reusable. Picks fill the slots in order; a slot the user leaves empty keeps the template's media (an intro's logo stays put). Every pick must fit its slot.
+- A project made from a template is marked by a sidecar, `projects/<id>.template`, holding the template's id. Home opens such a project in the template editor, which only offers Replace, Trim and Volume per slot, the music and the texts. Deleting the project deletes the sidecar with it, like `.session` and `.history`.
+- Templates are local to the device in v1: no sharing or import.
+
+## Why
+
+- A separate file avoids a `PROJECT_VERSION` bump and a migration: nothing in `Project` changes, and the template's project reuses the project decoder, so it can never drift from it.
+- The lock is a property of the screen, not of the data. The template editor simply has no tool that changes timing, order, cuts or effects; the full editor stays available for regular projects.
+- Leaving a slot unfilled keeps the flow short for the main use case: the user swaps the one video that changes and keeps the rest.
+
+## Consequences
+
+- Media is shared by reference between projects and templates. Before deleting a media file (deleting a project or a template, or pruning a project's unused assets), the app checks every project and template file for its id (`lib/library.ts`), so a template keeps its media after its source project is deleted, and the other way round.
+- A template is as large on disk as the media it references; deleting the template frees what no project uses.
+- Templates show only on mobile for now; the web editor can read the same file format when it adds them.

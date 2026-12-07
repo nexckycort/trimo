@@ -1,0 +1,247 @@
+import { describe, expect, test } from 'bun:test'
+import { addAudioClip } from './audio.ts'
+import { setClipSpeed } from './clip-timing.ts'
+import {
+  audioAsset,
+  imageAsset,
+  projectWith,
+  videoAsset,
+} from './fixtures.test-support.ts'
+import {
+  audioFits,
+  audioSlots,
+  createTemplate,
+  fillAudioSlot,
+  fillSlot,
+  isOriginalAudio,
+  projectFromTemplate,
+  restoreAudioSlot,
+  setSlotStart,
+  slotFit,
+  slotStartRange,
+  templateSlots,
+  uniqueName,
+} from './template.ts'
+import { projectDurationUs, trimClip } from './timeline.ts'
+import { setTransition } from './transitions.ts'
+
+const intro = () =>
+  setTransition(
+    projectWith(videoAsset('a', 2_000_000), imageAsset('b')),
+    'clip-a',
+    { kind: 'dissolve', durationUs: 500_000 }
+  )
+
+const filled = () => fillSlot(intro(), 'clip-a', videoAsset('long', 9_000_000))
+
+const withMusic = () =>
+  addAudioClip(intro(), audioAsset('song', 4_000_000), 'm1', 1_000_000)
+
+const NEW = { id: 'p2', name: 'Copy', now: 10 }
+
+describe('templates', () => {
+  test('a template keeps only the media its project still uses', () => {
+    const project = {
+      ...intro(),
+      assets: { ...intro().assets, unused: videoAsset('unused', 1_000_000) },
+    }
+
+    const template = createTemplate(project, { id: 't1', name: 'T', now: 5 })
+
+    expect(Object.keys(template.project.assets)).toEqual(['a', 'b'])
+    expect(template).toMatchObject({ version: 1, id: 't1', createdAt: 5 })
+  })
+
+  test('a generated name gets a number when it is taken', () => {
+    expect(uniqueName('Intro', [])).toBe('Intro')
+    expect(uniqueName('Intro', ['Intro', 'Intro (2)'])).toBe('Intro (3)')
+  })
+
+  test('every main clip is a numbered slot with its duration', () => {
+    expect(templateSlots(intro())).toEqual([
+      {
+        clipId: 'clip-a',
+        index: 0,
+        startUs: 0,
+        durationUs: 2_000_000,
+        kind: 'video',
+        assetId: 'a',
+      },
+      {
+        clipId: 'clip-b',
+        index: 1,
+        startUs: 1_500_000,
+        durationUs: 3_000_000,
+        kind: 'image',
+        assetId: 'b',
+      },
+    ])
+  })
+})
+
+describe('filling a slot', () => {
+  test('keeps the slot duration and the transition', () => {
+    const project = fillSlot(intro(), 'clip-a', videoAsset('long', 9_000_000))
+
+    expect(project.clips[0]).toMatchObject({
+      assetId: 'long',
+      inUs: 0,
+      outUs: 2_000_000,
+      transition: { kind: 'dissolve', durationUs: 500_000 },
+    })
+    expect(projectDurationUs(project)).toBe(projectDurationUs(intro()))
+  })
+
+  test('a video shorter than the slot does not fit', () => {
+    const project = intro()
+    const short = videoAsset('short', 1_000_000)
+
+    expect(slotFit(project, 'clip-a', short)).toBe('tooShort')
+    expect(fillSlot(project, 'clip-a', short)).toBe(project)
+  })
+
+  test('a photo always fits and plays at normal speed', () => {
+    const fast = setClipSpeed(intro(), 'clip-a', 2)
+
+    const project = fillSlot(fast, 'clip-a', imageAsset('photo'))
+
+    expect(project.clips[0]).toMatchObject({
+      assetId: 'photo',
+      inUs: 0,
+      outUs: 1_000_000,
+      speed: 1,
+    })
+  })
+
+  test('a sped-up slot reads as much of the new video as the old one', () => {
+    const fast = setClipSpeed(intro(), 'clip-a', 2)
+
+    const project = fillSlot(fast, 'clip-a', videoAsset('long', 9_000_000))
+
+    expect(project.clips[0]).toMatchObject({ outUs: 2_000_000, speed: 2 })
+    expect(projectDurationUs(project)).toBe(projectDurationUs(fast))
+  })
+
+  test('a video can fill a photo slot', () => {
+    const project = fillSlot(intro(), 'clip-b', videoAsset('long', 9_000_000))
+
+    expect(project.clips[1]).toMatchObject({ inUs: 0, outUs: 3_000_000 })
+  })
+
+  test('audio never fills a slot', () => {
+    expect(slotFit(intro(), 'clip-a', audioAsset('m', 9_000_000))).toBe(
+      'notVisual'
+    )
+  })
+})
+
+describe('choosing the part of a video that fills a slot', () => {
+  test('moves only the in point', () => {
+    const project = setSlotStart(filled(), 'clip-a', 4_000_000)
+
+    expect(project.clips[0]).toMatchObject({
+      inUs: 4_000_000,
+      outUs: 6_000_000,
+    })
+  })
+
+  test('stops at the end of the video', () => {
+    const project = setSlotStart(filled(), 'clip-a', 8_000_000)
+
+    expect(project.clips[0]).toMatchObject({
+      inUs: 7_000_000,
+      outUs: 9_000_000,
+    })
+    expect(slotStartRange(filled(), 'clip-a')).toEqual({
+      inUs: 0,
+      lengthUs: 2_000_000,
+      maxInUs: 7_000_000,
+    })
+  })
+
+  test('photos have no range to choose from', () => {
+    expect(slotStartRange(intro(), 'clip-b')).toBeNull()
+  })
+})
+
+describe('using a template', () => {
+  test('fills the slots in order and keeps the rest as they were', () => {
+    const template = createTemplate(intro(), { id: 't', name: 'T', now: 0 })
+
+    const project = projectFromTemplate(
+      template,
+      [videoAsset('mine', 5_000_000)],
+      NEW
+    )
+
+    expect(project?.clips.map((clip) => clip.assetId)).toEqual(['mine', 'b'])
+    expect(Object.keys(project?.assets ?? {})).toEqual(['b', 'mine'])
+    expect(project).toMatchObject({ id: 'p2', name: 'Copy', createdAt: 10 })
+    expect(template.project).toEqual(intro())
+  })
+
+  test('refuses a pick that does not fit its slot', () => {
+    const template = createTemplate(intro(), { id: 't', name: 'T', now: 0 })
+
+    expect(
+      projectFromTemplate(template, [videoAsset('short', 100_000)], NEW)
+    ).toBeNull()
+  })
+
+  test('keeps a trimmed slot trimmed', () => {
+    const trimmed = trimClip(intro(), 'clip-a', 'start', 500_000)
+    const template = createTemplate(trimmed, { id: 't', name: 'T', now: 0 })
+
+    const project = projectFromTemplate(
+      template,
+      [videoAsset('mine', 5_000_000)],
+      NEW
+    )
+
+    expect(projectDurationUs(project!)).toBe(projectDurationUs(trimmed))
+  })
+})
+
+describe('replacing the music', () => {
+  test('keeps when and how long it plays', () => {
+    const project = fillAudioSlot(
+      withMusic(),
+      'm1',
+      audioAsset('other', 6_000_000)
+    )
+
+    expect(audioSlots(project)).toEqual([
+      {
+        audioClipId: 'm1',
+        startUs: 1_000_000,
+        durationUs: 4_000_000,
+        assetId: 'other',
+      },
+    ])
+  })
+
+  test('a song shorter than the original does not fit', () => {
+    const project = withMusic()
+    const short = audioAsset('short', 1_000_000)
+
+    expect(audioFits(project, 'm1', short)).toBe(false)
+    expect(fillAudioSlot(project, 'm1', short)).toBe(project)
+  })
+
+  test('the original comes back from the template', () => {
+    const template = createTemplate(withMusic(), { id: 't', name: 'T', now: 0 })
+    const replaced = fillAudioSlot(
+      withMusic(),
+      'm1',
+      audioAsset('other', 6_000_000)
+    )
+
+    const restored = restoreAudioSlot(replaced, template, 'm1')
+
+    expect(restored.audioClips).toEqual(withMusic().audioClips)
+    expect(restored.assets.song).toEqual(withMusic().assets.song)
+    expect(isOriginalAudio(replaced, template, 'm1')).toBe(false)
+    expect(isOriginalAudio(restored, template, 'm1')).toBe(true)
+    expect(restoreAudioSlot(restored, template, 'm1')).toBe(restored)
+  })
+})
