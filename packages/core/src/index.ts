@@ -310,6 +310,14 @@ export {
   trimFilterSegment,
 } from './filter-segments.ts'
 export {
+  FILTER_CATEGORIES,
+  FILTER_GRADES,
+  type FilterCategory,
+  type FilterGrade,
+  matchesFilterQuery,
+  toggleFavoriteFilter,
+} from './filter-catalog.ts'
+export {
   DEFAULT_EFFECT_INTENSITY,
   EFFECT_KINDS,
   setClipEffect,

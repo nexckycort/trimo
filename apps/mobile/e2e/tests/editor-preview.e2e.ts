@@ -63,6 +63,7 @@ test('switching between filters repaints the same video frame', async ({
   await screen.getByTestId('tool-filters.add').tap()
   await expect(screen.getByRole('button', 'Vivid')).toBeSelected()
   const vivid = await settled(preview, 'vivid')
+  await screen.getByTestId('filter-tab-classic').tap()
   await screen.getByRole('button', 'B&W').tap()
   await expect
     .poll(async () =>
@@ -70,12 +71,14 @@ test('switching between filters repaints the same video frame', async ({
     )
     .toBeGreaterThan(0.03)
   const blackAndWhite = await settled(preview, 'black-and-white')
+  await screen.getByTestId('filter-tab-color').tap()
   await screen.getByRole('button', 'Vivid').tap()
   await expect
     .poll(async () =>
       pixelDifference(vivid, await preview.screenshot('vivid-again'))
     )
     .toBeLessThan(SAME)
+  await screen.getByTestId('filter-tab-classic').tap()
   await screen.getByRole('button', 'B&W').tap()
   await expect
     .poll(async () =>

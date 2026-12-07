@@ -47,10 +47,25 @@ test('a filter segment is added and switched to black and white', async ({
   await screen.getByTestId('tool-filters').tap()
   await screen.getByTestId('tool-filters.add').tap()
   await expect(screen.getByRole('button', 'Vivid')).toBeSelected()
+  await screen.getByTestId('filter-tab-classic').tap()
   await screen.getByRole('button', 'B&W').tap()
   await expect(screen.getByRole('button', 'B&W')).toBeSelected()
   await screen.getByRole('button', 'Done').tap()
   await expect(screen.getByTestId('tool-filter.delete')).toBeVisible()
+})
+
+test('a favorite filter is kept on the favorites tab', async ({ screen }) => {
+  await screen.getByTestId('tool-filters').tap()
+  await screen.getByTestId('tool-filters.add').tap()
+  await screen.getByTestId('filter-tab-favorites').tap()
+  await expect(
+    screen.getByText('Tap a filter’s bookmark to save it here')
+  ).toBeVisible()
+  await screen.getByTestId('filter-tab-featured').tap()
+  await screen.getByTestId('filter-tealOrange-favorite').tap()
+  await screen.getByTestId('filter-tab-favorites').tap()
+  await screen.getByRole('button', 'Teal & orange').tap()
+  await expect(screen.getByRole('button', 'Teal & orange')).toBeSelected()
 })
 
 test('a transition is added on the cut between two clips', async ({

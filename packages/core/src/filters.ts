@@ -7,6 +7,12 @@ export const FILTER_KINDS: readonly FilterKind[] = [
   'warm',
   'cool',
   'fade',
+  'goldenNight',
+  'highSaturation',
+  'tealOrange',
+  'lasVegas',
+  'orangeGreen',
+  'goodNight',
 ]
 
 export const DEFAULT_FILTER_INTENSITY = 1
