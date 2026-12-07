@@ -1,0 +1,33 @@
+--- libraries/transformer/src/main/java/androidx/media3/transformer/SequenceRenderersFactory.java
++++ libraries/transformer/src/main/java/androidx/media3/transformer/SequenceRenderersFactory.java
+@@ -581,6 +581,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+     @Nullable private ImageMetadataListener imageMetadataListener;
+     private @MonotonicNonNull Format outputFormat;
+     private long streamOffsetUs;
++    private boolean enabledAheadOfItsStream;
+ 
+     public SequenceImageRenderer(ImageDecoder.Factory imageDecoderFactory, VideoSink videoSink) {
+       super(imageDecoderFactory, ImageOutput.NO_OP);
+@@ -596,6 +597,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+         throws ExoPlaybackException {
+       super.onEnabled(joining, mayRenderStartOfStream);
+       this.mayRenderStartOfStream = mayRenderStartOfStream;
++      enabledAheadOfItsStream = !mayRenderStartOfStream;
+       nextFirstFrameReleaseInstruction =
+           mayRenderStartOfStream
+               ? RELEASE_FIRST_FRAME_IMMEDIATELY
+@@ -643,10 +645,13 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+     protected void onPositionReset(
+         long positionUs, boolean joining, boolean sampleStreamIsResetToKeyFrame)
+         throws ExoPlaybackException {
+-      if (!joining) {
++      // Trimo patch: an image renderer enabled ahead of its stream (prewarming) has no frames in the
++      // sink, and flushing the shared video graph while paused drops the other inputs' frames.
++      if (!joining && !enabledAheadOfItsStream) {
+         videoSink.flush(/* resetPosition= */ true);
+         timestampIterator = createTimestampIterator(positionUs);
+       }
++      enabledAheadOfItsStream = false;
+       super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame);
+     }
+ 

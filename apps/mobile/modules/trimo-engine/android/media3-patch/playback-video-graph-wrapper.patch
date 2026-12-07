@@ -1,5 +1,3 @@
-diff --git libraries/exoplayer/src/main/java/androidx/media3/exoplayer/video/PlaybackVideoGraphWrapper.java libraries/exoplayer/src/main/java/androidx/media3/exoplayer/video/PlaybackVideoGraphWrapper.java
-index fede545..e731df4 100644
 --- libraries/exoplayer/src/main/java/androidx/media3/exoplayer/video/PlaybackVideoGraphWrapper.java
 +++ libraries/exoplayer/src/main/java/androidx/media3/exoplayer/video/PlaybackVideoGraphWrapper.java
 @@ -326,11 +326,6 @@ public final class PlaybackVideoGraphWrapper implements VideoGraph.Listener {
@@ -77,22 +75,43 @@ index fede545..e731df4 100644
      /** The number of consecutive dropped input frames. */
      private int consecutiveDroppedFrames;
  
-@@ -874,10 +872,27 @@ public final class PlaybackVideoGraphWrapper implements VideoGraph.Listener {
+@@ -852,11 +850,18 @@ public final class PlaybackVideoGraphWrapper implements VideoGraph.Listener {
+ 
+     @Override
+     public void flush(boolean resetPosition) {
++      // Trimo patch: upstream flushes every input of a multi-input graph, which drops the frames the
++      // other inputs already queued and won't send again. Only this input is flushed; the primary
++      // one also flushes what the inputs produced together.
+       if (isInitialized()) {
+-        checkNotNull(videoGraph).flush();
++        checkNotNull(videoGraph).flush(inputIndex);
+       }
+       lastFramePresentationTimeUs = C.TIME_UNSET;
+-      PlaybackVideoGraphWrapper.this.flush(resetPosition);
++      if (inputIndex == PRIMARY_SEQUENCE_INDEX) {
++        PlaybackVideoGraphWrapper.this.flush(resetPosition);
++      } else if (resetPosition) {
++        resetEndOfOutputStream();
++      }
+       signaledEndOfStream = false;
+       // Don't change input stream start position or reset the pending input stream timestamp info
+       // change so that it's announced with the next input frame.
+@@ -874,10 +879,27 @@ public final class PlaybackVideoGraphWrapper implements VideoGraph.Listener {
      public void signalEndOfCurrentInputStream() {
        finalFramePresentationTimeUs = lastFramePresentationTimeUs;
        if (lastOutputFramePresentationTimeUs >= finalFramePresentationTimeUs) {
 -        PlaybackVideoGraphWrapper.this.signalEndOfVideoGraphOutputStream();
 +        signalEndOfOutputStream();
-       }
-     }
- 
++      }
++    }
++
 +    private void maybeSignalEndOfOutputStream(long outputFramePresentationTimeUs) {
 +      if (finalFramePresentationTimeUs != C.TIME_UNSET
 +          && outputFramePresentationTimeUs >= finalFramePresentationTimeUs) {
 +        signalEndOfOutputStream();
-+      }
-+    }
-+
+       }
+     }
+ 
 +    private void signalEndOfOutputStream() {
 +      PlaybackVideoGraphWrapper.this.signalEndOfVideoGraphOutputStream();
 +      hasSignaledEndOfVideoGraphOutputStream = true;
@@ -106,7 +125,7 @@ index fede545..e731df4 100644
      @Override
      public void signalEndOfInput() {
        if (signaledEndOfStream) {
-@@ -891,7 +906,17 @@ public final class PlaybackVideoGraphWrapper implements VideoGraph.Listener {
+@@ -891,7 +913,17 @@ public final class PlaybackVideoGraphWrapper implements VideoGraph.Listener {
  
      @Override
      public boolean isEnded() {
