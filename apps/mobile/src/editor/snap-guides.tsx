@@ -45,7 +45,11 @@ export function AngleBadge({
   turning: SharedValue<boolean>
 }) {
   const style = useAnimatedStyle(() => ({ opacity: turning.get() ? 1 : 0 }))
-  const animatedProps = useAnimatedProps(() => {
+  const animatedProps = useAnimatedProps<{
+    text?: string
+    defaultValue?: string
+  }>(() => {
+    if (!turning.get()) return {}
     const text = formatDegrees(rotation.get())
     return { text, defaultValue: text }
   })

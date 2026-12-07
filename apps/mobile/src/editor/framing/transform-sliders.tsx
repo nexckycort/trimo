@@ -69,13 +69,14 @@ export function TransformSliders({ clip }: { clip: Clip }) {
       )?.startUs ?? 0
   )
   const placed = { ...clip, startUs }
+  const shown = transformAt(placed, playheadUs.get())
   return (
     <View>
       {ROWS.map((row) => (
         <TransformRow
           key={row.key}
           row={row}
-          value={clip.transform[row.key]}
+          value={shown[row.key]}
           valueAt={(timeUs) => {
             'worklet'
             return transformAt(placed, timeUs)[row.key]

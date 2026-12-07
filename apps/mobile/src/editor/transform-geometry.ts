@@ -228,15 +228,21 @@ export const newGuide = (next: SnapGuides, previous: SnapGuides) => {
   )
 }
 
+export const normalizedDegrees = (degrees: number) => {
+  'worklet'
+  const wrapped = ((((degrees + 180) % 360) + 360) % 360) - 180
+  return wrapped === -180 ? 180 : wrapped
+}
+
 export const squaredAngle = (degrees: number) => {
   'worklet'
   const nearest = Math.round(degrees / 90) * 90
   if (Math.abs(degrees - nearest) > SQUARE_SNAP_DEGREES) return null
-  return nearest === -180 ? 180 : nearest
+  return normalizedDegrees(nearest)
 }
 
 export const formatDegrees = (degrees: number) => {
   'worklet'
-  const rounded = Math.round(degrees)
-  return `${rounded === 0 ? 0 : rounded}°`
+  const rounded = Math.round(normalizedDegrees(degrees))
+  return `${rounded === 0 || rounded === -180 ? Math.abs(rounded) : rounded}°`
 }
