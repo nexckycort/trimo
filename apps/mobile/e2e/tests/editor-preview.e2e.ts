@@ -110,9 +110,42 @@ test('undoing and redoing a split in quick succession keeps the preview loaded',
   expect(playbackErrors(device)).toBe(0)
 })
 
+test('the transform panel has position, zoom and rotation sliders, and holding the clip at the center shows the guides', async ({
+  device,
+  screen,
+}) => {
+  const preview = screen.getByTestId('preview')
+  await selectClipAt(screen, device, 0)
+  await screen.getByTestId('tool-clip.transform').tap()
+  for (const label of ['Position X', 'Position Y', 'Zoom', 'Rotation'])
+    await expect(screen.getByLabel(label, { exact: true })).toBeVisible()
+
+  const frame = screen.getByLabel(/^Clip frame\. Drag to move it/)
+  const before = await settled(preview, 'before-guides')
+  const start = center(await box(frame))
+  adb(
+    device,
+    'shell',
+    [
+      `input motionevent DOWN ${start.x} ${start.y}`,
+      `input motionevent MOVE ${start.x + 30} ${start.y + 30}`,
+      `input motionevent MOVE ${start.x + 2} ${start.y + 2}`,
+    ].join(' && ')
+  )
+  const held = await preview.screenshot('guides')
+  adb(device, 'shell', `input motionevent UP ${start.x + 2} ${start.y + 2}`)
+  expect(pixelDifference(before, held)).toBeGreaterThan(GUIDES)
+  await expect
+    .poll(async () =>
+      pixelDifference(before, await preview.screenshot('released'))
+    )
+    .toBeLessThan(SAME)
+})
+
 const REPEATS = [0, 1, 2, 3]
 const SETTLE_MS = 3_000
 const SAME = 0.004
+const GUIDES = 0.002
 const SAME_OR_HELD_COPY = 0.014
 const SAMPLES = [0, 1, 2, 3, 4, 5]
 const SAMPLE_GAP_MS = 400
