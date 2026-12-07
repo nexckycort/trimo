@@ -1,6 +1,7 @@
 import { formatTimecode } from '@trimo/core'
 import { media, Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
+import { SymbolView } from 'expo-symbols'
 import { memo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import {
@@ -11,6 +12,7 @@ import {
   DropdownMenuItemText,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { strings } from '@/i18n/strings'
 import { Cover, CoverPlaceholder } from '@/projects/project-card'
@@ -57,6 +59,22 @@ export const TemplateCard = memo(function TemplateCard({
               {formatTimecode(template.durationUs)}
             </Text>
           </View>
+          <DropdownMenuTrigger
+            accessibilityLabel={strings.projects.moreOptions(name)}
+            hitSlop={Spacing.sm}
+            style={styles.more}
+          >
+            <SymbolView
+              name={{
+                ios: 'ellipsis',
+                android: 'more_horiz',
+                web: 'more_horiz',
+              }}
+              size={16}
+              weight='bold'
+              tintColor={media.foreground}
+            />
+          </DropdownMenuTrigger>
         </View>
         <Text numberOfLines={1} style={styles.title}>
           {name}
@@ -114,6 +132,17 @@ const useStyles = createStyles((colors) => ({
     fontSize: 12,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
+  },
+  more: {
+    position: 'absolute',
+    top: Spacing.xs,
+    right: Spacing.xs,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: media.softScrim,
   },
   title: { color: colors.foreground, fontSize: 14, fontWeight: '600' },
   meta: { color: colors.mutedForeground, fontSize: 12 },
