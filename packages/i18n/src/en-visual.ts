@@ -135,6 +135,23 @@ export const enVisual = {
       fade: 'Fade',
     },
   },
+  effects: {
+    title: 'Effects',
+    none: 'None',
+    applyToAll: 'Apply to all',
+    intensity: 'Effect intensity',
+    kinds: {
+      glitch: 'Glitch',
+      shake: 'Shake',
+      flash: 'Flash',
+      zoomPulse: 'Zoom pulse',
+      vhs: 'VHS',
+      motionBlur: 'Motion blur',
+      vignette: 'Vignette',
+      sparkle: 'Sparkle',
+      mirror: 'Mirror',
+    },
+  },
   cutout: {
     title: 'Cutout',
     removeBackground: 'Remove background',
