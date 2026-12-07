@@ -100,6 +100,10 @@ export const enVisual = {
     ratios: 'Crop ratio',
     free: 'Free',
     reset: 'Reset',
+    positionX: 'Position X',
+    positionY: 'Position Y',
+    zoom: 'Zoom',
+    rotation: 'Rotation',
   },
   keyframes: {
     title: 'Keyframe',

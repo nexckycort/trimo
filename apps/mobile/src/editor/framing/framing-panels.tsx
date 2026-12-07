@@ -30,6 +30,7 @@ import {
   cropAspect,
   lockCrop,
 } from './framing-math'
+import { TransformSliders } from './transform-sliders'
 
 export function TransformPanel() {
   const clip = useSelectedClip()
@@ -40,52 +41,55 @@ export function TransformPanel() {
     edit((current) => change(current, clip.id, timeUs))
   }
   return (
-    <View style={styles.actions}>
-      <FramingAction
-        label={strings.framing.fit}
-        symbol={{
-          ios: 'arrow.down.right.and.arrow.up.left',
-          android: 'fit_screen',
-          web: 'fit_screen',
-        }}
-        onPress={atPlayhead(fitClip)}
-      />
-      <FramingAction
-        label={strings.framing.fill}
-        symbol={{
-          ios: 'arrow.up.left.and.arrow.down.right',
-          android: 'fullscreen',
-          web: 'fullscreen',
-        }}
-        onPress={atPlayhead(fillClip)}
-      />
-      <FramingAction
-        label={strings.framing.rotate}
-        symbol={{
-          ios: 'rotate.right',
-          android: 'rotate_90_degrees_cw',
-          web: 'rotate_90_degrees_cw',
-        }}
-        onPress={atPlayhead(rotateClip)}
-      />
-      <FramingAction
-        label={strings.framing.flipHorizontal}
-        symbol={{
-          ios: 'arrow.left.and.right.righttriangle.left.righttriangle.right',
-          android: 'flip',
-          web: 'flip',
-        }}
-        onPress={() => edit((current) => flipClip(current, clip.id, 'x'))}
-      />
-      <FramingAction
-        label={strings.framing.flipVertical}
-        symbol={{
-          ios: 'arrow.up.and.down.righttriangle.up.righttriangle.down',
-          android: 'flip',
-          web: 'flip',
-        }}
-        onPress={() => edit((current) => flipClip(current, clip.id, 'y'))}
-      />
+    <View>
+      <View style={styles.actions}>
+        <FramingAction
+          label={strings.framing.fit}
+          symbol={{
+            ios: 'arrow.down.right.and.arrow.up.left',
+            android: 'fit_screen',
+            web: 'fit_screen',
+          }}
+          onPress={atPlayhead(fitClip)}
+        />
+        <FramingAction
+          label={strings.framing.fill}
+          symbol={{
+            ios: 'arrow.up.left.and.arrow.down.right',
+            android: 'fullscreen',
+            web: 'fullscreen',
+          }}
+          onPress={atPlayhead(fillClip)}
+        />
+        <FramingAction
+          label={strings.framing.rotate}
+          symbol={{
+            ios: 'rotate.right',
+            android: 'rotate_90_degrees_cw',
+            web: 'rotate_90_degrees_cw',
+          }}
+          onPress={atPlayhead(rotateClip)}
+        />
+        <FramingAction
+          label={strings.framing.flipHorizontal}
+          symbol={{
+            ios: 'arrow.left.and.right.righttriangle.left.righttriangle.right',
+            android: 'flip',
+            web: 'flip',
+          }}
+          onPress={() => edit((current) => flipClip(current, clip.id, 'x'))}
+        />
+        <FramingAction
+          label={strings.framing.flipVertical}
+          symbol={{
+            ios: 'arrow.up.and.down.righttriangle.up.righttriangle.down',
+            android: 'flip',
+            web: 'flip',
+          }}
+          onPress={() => edit((current) => flipClip(current, clip.id, 'y'))}
+        />
+      </View>
+      <TransformSliders clip={clip} />
     </View>
   )
 }

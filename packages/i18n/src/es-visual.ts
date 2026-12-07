@@ -102,6 +102,10 @@ export const esVisual: VisualStrings = {
     ratios: 'Proporción del recorte',
     free: 'Libre',
     reset: 'Restablecer',
+    positionX: 'Posición X',
+    positionY: 'Posición Y',
+    zoom: 'Zoom',
+    rotation: 'Giro',
   },
   keyframes: {
     title: 'Fotograma clave',

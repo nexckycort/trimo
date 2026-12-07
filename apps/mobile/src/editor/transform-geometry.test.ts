@@ -3,10 +3,12 @@ import {
   cornerBox,
   cornerDragged,
   cornerNudge,
+  formatDegrees,
   grabsCorner,
   offsetFromCenter,
   reachableCorner,
   samePlacement,
+  squaredAngle,
 } from './transform-geometry'
 
 const frame = { width: 400, height: 225 }
@@ -122,5 +124,29 @@ describe('samePlacement', () => {
   test('compares by value', () => {
     expect(samePlacement(logo, { ...logo })).toBe(true)
     expect(samePlacement(logo, { ...logo, scale: 0.2 })).toBe(false)
+  })
+})
+
+describe('squaredAngle', () => {
+  test('snaps near a right angle and keeps it between -180 and 180', () => {
+    expect(squaredAngle(2)).toBe(0)
+    expect(squaredAngle(-88)).toBe(-90)
+    expect(squaredAngle(268)).toBe(-90)
+    expect(squaredAngle(-182)).toBe(180)
+    expect(squaredAngle(362)).toBe(0)
+  })
+
+  test('leaves an angle far from a right angle alone', () => {
+    expect(squaredAngle(45)).toBeNull()
+  })
+})
+
+describe('formatDegrees', () => {
+  test('shows the angle between -180 and 180', () => {
+    expect(formatDegrees(200)).toBe('-160°')
+    expect(formatDegrees(270)).toBe('-90°')
+    expect(formatDegrees(-180)).toBe('180°')
+    expect(formatDegrees(-0.3)).toBe('0°')
+    expect(formatDegrees(45.4)).toBe('45°')
   })
 })

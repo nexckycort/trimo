@@ -35,21 +35,14 @@ import { useReleasedId } from '../preview-sync'
 import { clamp } from '../timeline/geometry'
 import { textPlacementAt } from '../timeline/keyframes'
 import { textAnimationAt } from '../timeline/text-animation'
+import { squaredAngle } from '../transform-geometry'
 import { draggedCenter, usePreviewFrame } from '../use-preview-frame'
 import { type Guides, NO_GUIDES, SNAP_PX } from './guides'
 import { TextCorners, useTextCornerStyles } from './text-corners'
 import { TextGuides } from './text-guides'
 import { maxTextSize, useTextImage } from './use-text-image'
 
-const SQUARE_SNAP_DEGREES = 4
 const OUT_OF_RANGE_OPACITY = 0.4
-
-const squaredAngle = (degrees: number) => {
-  'worklet'
-  const nearest = Math.round(degrees / 90) * 90
-  if (Math.abs(degrees - nearest) > SQUARE_SNAP_DEGREES) return null
-  return nearest === -180 ? 180 : nearest
-}
 
 const toDegrees = (radians: number) => {
   'worklet'
