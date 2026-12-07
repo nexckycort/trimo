@@ -27,6 +27,8 @@ import { ShareProjectDialogs } from '@/project-io/share-project-dialogs'
 import { useShareProject } from '@/project-io/use-share-project'
 import { recordVideo } from '@/recorder/record-video'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
+import { TemplatesSection } from '@/templates/templates-section'
+import { saveProjectAsTemplate } from '@/templates/templates-store'
 import { createStyles } from '@/theme/use-theme'
 import { DeleteDialog } from './delete-dialog'
 import { EmptyState } from './empty-state'
@@ -139,6 +141,7 @@ export function ProjectsScreen() {
         <>
           <View style={styles.emptyHeader}>
             <HomeHeader onRecord={recordProject} />
+            <TemplatesSection />
           </View>
           <View style={[styles.empty, { paddingBottom: bottomClearance }]}>
             <EmptyState>
@@ -157,6 +160,7 @@ export function ProjectsScreen() {
           ListHeaderComponent={
             <>
               <HomeHeader onRecord={recordProject} />
+              <TemplatesSection />
               <ProjectsToolbar
                 query={query}
                 onQueryChange={setQuery}
@@ -188,6 +192,7 @@ export function ProjectsScreen() {
               onOpen={openProject}
               onRename={askRename}
               onShare={sharing.start}
+              onSaveAsTemplate={saveAsTemplate}
               onDelete={askDelete}
             />
           )}
@@ -214,6 +219,9 @@ export function ProjectsScreen() {
 }
 
 const projectKey = (project: ProjectRow) => project.id
+
+const saveAsTemplate = (id: string) =>
+  void busyWhile(() => saveProjectAsTemplate(id))
 
 const EDGES = ['top', 'left', 'right'] as const
 

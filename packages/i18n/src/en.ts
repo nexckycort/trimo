@@ -4,11 +4,13 @@ import { enEditing } from './en-editing.ts'
 import { enExport } from './en-export.ts'
 import { enHome } from './en-home.ts'
 import { enRecorder } from './en-recorder.ts'
+import { enTemplates } from './en-templates.ts'
 import { enText } from './en-text.ts'
 import { enVisual } from './en-visual.ts'
 
 export const en = {
   ...enHome,
+  ...enTemplates,
   ...enBrand,
   ...enEditing,
   ...enText,

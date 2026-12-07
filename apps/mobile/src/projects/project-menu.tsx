@@ -12,11 +12,13 @@ export function ProjectMenuContent({
   name,
   onRename,
   onShare,
+  onSaveAsTemplate,
   onDelete,
 }: {
   name: string
   onRename: () => void
   onShare: () => void
+  onSaveAsTemplate: () => void
   onDelete: () => void
 }) {
   return (
@@ -29,6 +31,12 @@ export function ProjectMenuContent({
       <DropdownMenuItem onSelect={onShare}>
         <DropdownMenuItemIcon name={SHARE_ICON} />
         <DropdownMenuItemText>{strings.projects.share}</DropdownMenuItemText>
+      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={onSaveAsTemplate}>
+        <DropdownMenuItemIcon name={TEMPLATE_ICON} />
+        <DropdownMenuItemText>
+          {strings.templates.saveAsTemplate}
+        </DropdownMenuItemText>
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem variant='destructive' onSelect={onDelete}>
@@ -44,5 +52,10 @@ const SHARE_ICON = {
   ios: 'square.and.arrow.up',
   android: 'share',
   web: 'share',
+} as const
+const TEMPLATE_ICON = {
+  ios: 'rectangle.stack.badge.plus',
+  android: 'dashboard_customize',
+  web: 'dashboard_customize',
 } as const
 const DELETE_ICON = { ios: 'trash', android: 'delete', web: 'delete' } as const

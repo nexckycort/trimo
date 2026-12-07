@@ -21,6 +21,7 @@ export const ProjectCard = memo(function ProjectCard({
   onOpen,
   onRename,
   onShare,
+  onSaveAsTemplate,
   onDelete,
 }: {
   project: ProjectRow
@@ -29,6 +30,7 @@ export const ProjectCard = memo(function ProjectCard({
   onOpen: (id: string) => void
   onRename: (id: string, name: string) => void
   onShare: (id: string) => void
+  onSaveAsTemplate: (id: string) => void
   onDelete: (id: string) => void
 }) {
   const styles = useStyles()
@@ -100,13 +102,14 @@ export const ProjectCard = memo(function ProjectCard({
         name={name}
         onRename={() => onRename(project.id, name)}
         onShare={() => onShare(project.id)}
+        onSaveAsTemplate={() => onSaveAsTemplate(project.id)}
         onDelete={() => onDelete(project.id)}
       />
     </DropdownMenu>
   )
 })
 
-function Cover({ uri, timeUs }: { uri: string; timeUs: number }) {
+export function Cover({ uri, timeUs }: { uri: string; timeUs: number }) {
   const cover = useCover(uri, timeUs)
   if (!cover) return <CoverPlaceholder />
   return (
@@ -119,7 +122,7 @@ function Cover({ uri, timeUs }: { uri: string; timeUs: number }) {
   )
 }
 
-function CoverPlaceholder() {
+export function CoverPlaceholder() {
   const colors = useColors()
   const styles = useStyles()
   return (

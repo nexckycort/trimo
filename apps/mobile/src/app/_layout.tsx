@@ -70,6 +70,7 @@ export default function RootLayout() {
                 options={{ gestureEnabled: false, animation: 'fade' }}
               />
               <Stack.Screen name='editor/export' options={sheet} />
+              <Stack.Screen name='template/[id]' />
               <Stack.Screen name='record' options={CAMERA} />
               <Stack.Screen name='import' options={sheet} />
               <Stack.Screen name='compress' options={sheet} />
