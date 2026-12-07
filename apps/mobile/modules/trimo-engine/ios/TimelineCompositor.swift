@@ -8,6 +8,7 @@ struct VideoLayer {
   let upright: CGAffineTransform
   let size: CGSize
   let filter: ClipFilter?
+  let effect: ClipEffect?
   let framing: ClipFraming
   var still: CIImage? = nil
   let look: LookFilter?
@@ -23,6 +24,11 @@ struct VideoLayer {
     guard let frame = still ?? source(trackID).map({ CIImage(cvPixelBuffer: $0).transformed(by: upright) }) else {
       return nil
     }
+    let framed = framedImage(frame, at: time, canvas: canvas, backdrop: backdrop, fallback: fallback)
+    return effect?.apply(to: framed, canvas: canvas, timeUs: time.microseconds) ?? framed
+  }
+
+  private func framedImage(_ frame: CIImage, at time: CMTime, canvas: CGRect, backdrop: Backdrop, fallback: CIImage) -> CIImage {
     let filtered = filter?.apply(to: frame) ?? frame
     let values = framing.values(at: time.microseconds)
     let cropRect = framing.cropRect(in: size)

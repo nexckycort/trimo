@@ -10,6 +10,7 @@ import type {
   Canvas,
   Clip,
   Crop,
+  EffectKind,
   FilterKind,
   FilterSegment,
   Keyframe,
@@ -33,6 +34,7 @@ export type EngineSegment = {
   sourceDurationUs: number
   volume: number
   filter: EngineFilter | null
+  effect: EngineEffect | null
   fadeInUs: number
   fadeOutUs: number
   speed: number
@@ -51,6 +53,8 @@ export type EngineSegment = {
 export type EngineTransition = { kind: TransitionKind; durationUs: number }
 
 export type EngineFilter = { kind: FilterKind; intensity: number }
+
+export type EngineEffect = { kind: EffectKind; intensity: number }
 
 export type EngineFilterSegment = FilterSegment
 
@@ -97,7 +101,7 @@ export type EngineCutout = {
   feather: number
 }
 
-export const ENGINE_SCHEMA_VERSION = 4
+export const ENGINE_SCHEMA_VERSION = 5
 
 export type EngineTimeline = {
   schemaVersion: typeof ENGINE_SCHEMA_VERSION
@@ -139,6 +143,7 @@ export const toEngineTimeline = (
         sourceDurationUs: media.asset.durationUs,
         volume: project.mainTrackMuted ? 0 : clip.volume,
         filter: engineFilter(clip),
+        effect: clip.effect?.intensity ? clip.effect : null,
         ...fitFades(clip, clip.endUs - clip.startUs, {
           inUs: placed[index - 1]?.transitionUs ?? 0,
           outUs: clip.transitionUs,

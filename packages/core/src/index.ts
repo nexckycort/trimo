@@ -367,6 +367,7 @@ export {
   ENGINE_SCHEMA_VERSION,
   type EngineAudio,
   type EngineCutout,
+  type EngineEffect,
   type EngineFilter,
   type EngineFilterSegment,
   type EngineLut,

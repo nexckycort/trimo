@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { addAudioClip } from './audio.ts'
+import { setClipEffect, setClipEffectIntensity } from './effects.ts'
 import { toEngineTimeline } from './engine.ts'
 import {
   audioAsset,
@@ -38,7 +39,7 @@ describe('toEngineTimeline', () => {
       projectWith(videoAsset('a', 1_000_000), videoAsset('b', 2_000_000))
     )
 
-    expect(timeline.schemaVersion).toBe(4)
+    expect(timeline.schemaVersion).toBe(5)
     expect(timeline.durationUs).toBe(3_000_000)
     expect(timeline.segments).toEqual([
       {
@@ -51,6 +52,7 @@ describe('toEngineTimeline', () => {
         sourceDurationUs: 1_000_000,
         volume: 1,
         filter: null,
+        effect: null,
         fadeInUs: 0,
         fadeOutUs: 0,
         speed: 1,
@@ -69,6 +71,7 @@ describe('toEngineTimeline', () => {
         sourceDurationUs: 2_000_000,
         volume: 1,
         filter: null,
+        effect: null,
         fadeInUs: 0,
         fadeOutUs: 0,
         speed: 1,
@@ -130,6 +133,27 @@ describe('toEngineTimeline', () => {
       filterSegment('overflowing', 1_500_000, 2_000_000),
     ])
     expect(toEngineTimeline(projectWith()).filters).toEqual([])
+  })
+
+  test('segments carry their effect and skip it at zero intensity', () => {
+    const project = setClipEffectIntensity(
+      setClipEffect(
+        setClipEffect(
+          projectWith(videoAsset('a', 1_000_000), videoAsset('b', 1_000_000)),
+          'clip-a',
+          'shake'
+        ),
+        'clip-b',
+        'vhs'
+      ),
+      'clip-b',
+      0
+    )
+
+    expect(toEngineTimeline(project).segments.map((s) => s.effect)).toEqual([
+      { kind: 'shake', intensity: 0.7 },
+      null,
+    ])
   })
 
   test('every text carries its styled spans, empty when it has none', () => {

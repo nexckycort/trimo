@@ -7,7 +7,8 @@ const REGION = 256
 const BLUR_LONG_SIDE = 180
 const FRAMING_BYTES = 96
 const TRANSITION_REGION = 8
-const REGIONS = 9
+const EFFECT_REGION = 9
+const REGIONS = 11
 
 type Surface = { texture: GPUTexture; view: GPUTextureView }
 
@@ -88,6 +89,9 @@ export const createTargets = (
   const blurPasses = [0, 1, 2].map(() => ({ colorAttachments: [attachment()] }))
   const framedPasses = [0, 1].map(() => ({ colorAttachments: [attachment()] }))
   let framed: Surface[] = []
+  let effectSource: Surface | undefined
+  let effectGroups: GPUBindGroup[] = []
+  const effectPass = { colorAttachments: [attachment()] }
   let transition: GPUBindGroup | undefined
   let backdrop: Surface | undefined
   let overlayBuffer: GPUBuffer | undefined
@@ -247,6 +251,36 @@ export const createTargets = (
       return descriptor
     },
     transitionGroup: () => transition!,
+    effectRegion: (slot: number) => EFFECT_REGION + slot,
+    reserveEffect(width: number, height: number) {
+      const w = Math.max(1, Math.round(width))
+      const h = Math.max(1, Math.round(height))
+      if (
+        effectSource?.texture.width === w &&
+        effectSource.texture.height === h
+      )
+        return
+      effectSource?.texture.destroy()
+      const source = surface(w, h, GPUTextureUsage.RENDER_ATTACHMENT)
+      effectSource = source
+      effectGroups = [0, 1].map((slot) =>
+        device.createBindGroup({
+          layout: layouts.textured,
+          entries: [
+            { binding: 0, resource: sampler },
+            { binding: 1, resource: region(EFFECT_REGION + slot, 16) },
+            { binding: 2, resource: source.view },
+          ],
+        })
+      )
+    },
+    effectPass(clear: GPUColorDict) {
+      const target = effectPass.colorAttachments[0]!
+      target.view = effectSource!.view
+      target.clearValue = clear
+      return effectPass
+    },
+    effectGroup: (slot: number) => effectGroups[slot]!,
     reserveOverlays(count: number) {
       if (
         count === 0 ||
@@ -281,6 +315,7 @@ export const createTargets = (
       overlayBuffer?.destroy()
       backdrop?.texture.destroy()
       framed.forEach((entry) => entry.texture.destroy())
+      effectSource?.texture.destroy()
       blurSlots.forEach((slot) => {
         slot?.surfaces.forEach((entry) => entry.texture.destroy())
       })
