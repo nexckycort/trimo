@@ -171,6 +171,34 @@ export const reorderOverlay = (
   }
 }
 
+export const replaceOverlayMedia = (
+  project: Project,
+  overlayId: string,
+  asset: Asset
+): Project => {
+  const target = project.overlays.find((overlay) => overlay.id === overlayId)
+  if (!target || asset.kind === 'audio' || asset.id === target.assetId)
+    return project
+  const lengthUs = target.outUs - target.inUs
+  const outUs =
+    asset.kind === 'image' ? lengthUs : Math.min(asset.durationUs, lengthUs)
+  if (outUs < MIN_CLIP_US) return project
+  const replaced: Overlay = {
+    ...target,
+    assetId: asset.id,
+    inUs: 0,
+    outUs,
+    ...(target.cutout && { cutout: null }),
+  }
+  return {
+    ...project,
+    assets: { ...project.assets, [asset.id]: asset },
+    overlays: project.overlays.map((overlay) =>
+      overlay === target ? replaced : overlay
+    ),
+  }
+}
+
 export const deleteOverlay = (project: Project, overlayId: string): Project => {
   const overlays = project.overlays.filter(
     (overlay) => overlay.id !== overlayId

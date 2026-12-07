@@ -4,9 +4,11 @@ import {
   MIN_CLIP_US,
   projectDurationUs,
   reorderOverlay,
+  replaceOverlayMedia,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import { strings } from '@/i18n/strings'
+import { deleteMediaFiles } from '@/lib/media-cleanup'
 import { pickOneMedia } from '@/lib/media-import'
 import type { Tool, ToolState } from '../tools/types'
 import { OverlayOpacityPanel, OverlayVolumePanel } from './overlay-panels'
@@ -59,6 +61,29 @@ export const overlayTools: Tool[] = [
       )
     },
     panel: OverlayVolumePanel,
+  },
+  {
+    id: 'overlay.replace',
+    label: strings.timing.replace,
+    symbol: {
+      ios: 'arrow.triangle.2.circlepath',
+      android: 'swap_horiz',
+      web: 'swap_horiz',
+    },
+    scope: 'overlay',
+    order: 250,
+    onPress: async (context) => {
+      const id = context.selection?.id
+      if (!id) return
+      await context.pause()
+      const asset = await pickOneMedia()
+      if (!asset) return
+      if (replaceOverlayMedia(context.project, id, asset) === context.project) {
+        deleteMediaFiles([asset])
+        return
+      }
+      context.edit((current) => replaceOverlayMedia(current, id, asset))
+    },
   },
   {
     id: 'overlay.back',

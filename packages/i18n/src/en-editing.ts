@@ -40,6 +40,10 @@ export const enEditing = {
       'The preview could not be shown. Update Trimo to the latest version.',
     previewProblem:
       'Some media could not be loaded and is left out of the preview.',
+    missingMedia: (item: string) => `Missing: ${item}. Tap to select it.`,
+    missingClip: (number: number) => `clip ${number}`,
+    missingOverlay: (number: number) => `overlay ${number}`,
+    missingAudio: (number: number) => `audio ${number}`,
   },
   timing: {
     speed: 'Speed',

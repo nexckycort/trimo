@@ -124,6 +124,11 @@ function EditorStage({
       previewRef={previewRef}
       playback={playback}
       isPlaying={isPlaying}
+      onSelectMissing={(missing) =>
+        useEditor
+          .getState()
+          .setSelection({ scope: missing.scope, id: missing.id })
+      }
     >
       <SocialPreviewOverlay />
       <PreviewSelection playheadUs={playheadUs}>

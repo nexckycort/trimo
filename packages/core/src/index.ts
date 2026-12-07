@@ -209,10 +209,12 @@ export {
   overlayEndUs,
   overlayTrimRangeUs,
   reorderOverlay,
+  replaceOverlayMedia,
   setOverlayTransform,
   setOverlayVolume,
   trimOverlay,
 } from './overlays.ts'
+export { type MediaUser, usersOfMedia } from './missing-media.ts'
 export {
   addKeyframe,
   clipTransformAt,
