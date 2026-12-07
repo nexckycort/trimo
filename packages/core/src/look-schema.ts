@@ -1,4 +1,4 @@
-import { Schema } from 'effect'
+import { Effect, Schema } from 'effect'
 
 const Signed = Schema.Finite.check(
   Schema.isBetween({ minimum: -1, maximum: 1 })
@@ -8,12 +8,20 @@ const Unit = Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 1 }))
 
 export const MAX_LUT_SIZE = 65
 
+const added = (schema: typeof Signed) =>
+  schema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(0)))
+
 export const Adjustments = Schema.Struct({
   brightness: Signed,
   contrast: Signed,
   saturation: Signed,
+  exposure: added(Signed),
+  highlights: added(Signed),
+  shadows: added(Signed),
   temperature: Signed,
   tint: Signed,
+  sharpen: added(Unit),
+  fade: added(Unit),
   vignette: Signed,
 })
 export type Adjustments = typeof Adjustments.Type

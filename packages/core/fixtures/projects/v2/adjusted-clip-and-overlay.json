@@ -1,0 +1,137 @@
+{
+  "version": 2,
+  "id": "p1",
+  "name": "Test",
+  "createdAt": 0,
+  "updatedAt": 0,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "background": {
+    "kind": "color",
+    "color": "#000000"
+  },
+  "assets": {
+    "a": {
+      "id": "a",
+      "uri": "file:///media/a.mp4",
+      "kind": "video",
+      "durationUs": 2000000,
+      "width": 1920,
+      "height": 1080
+    },
+    "b": {
+      "id": "b",
+      "uri": "file:///media/b.mp4",
+      "kind": "video",
+      "durationUs": 1000000,
+      "width": 1920,
+      "height": 1080
+    },
+    "photo": {
+      "id": "photo",
+      "uri": "file:///media/photo.jpg",
+      "kind": "image",
+      "durationUs": 0,
+      "width": 1080,
+      "height": 1920
+    }
+  },
+  "clips": [
+    {
+      "id": "clip-a",
+      "assetId": "a",
+      "inUs": 0,
+      "outUs": 2000000,
+      "volume": 1,
+      "filter": null,
+      "fadeInUs": 0,
+      "fadeOutUs": 0,
+      "speed": 1,
+      "reversed": null,
+      "transform": {
+        "x": 0.5,
+        "y": 0.5,
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "flipX": false,
+      "flipY": false,
+      "keyframes": [],
+      "adjust": {
+        "brightness": 0,
+        "contrast": 0.3,
+        "saturation": 0,
+        "temperature": 0,
+        "tint": 0,
+        "vignette": 0.5
+      }
+    },
+    {
+      "id": "clip-b",
+      "assetId": "b",
+      "inUs": 0,
+      "outUs": 1000000,
+      "volume": 1,
+      "filter": null,
+      "fadeInUs": 0,
+      "fadeOutUs": 0,
+      "speed": 1,
+      "reversed": null,
+      "transform": {
+        "x": 0.5,
+        "y": 0.5,
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "flipX": false,
+      "flipY": false,
+      "keyframes": []
+    }
+  ],
+  "texts": [],
+  "audioClips": [],
+  "overlays": [
+    {
+      "id": "o1",
+      "assetId": "photo",
+      "startUs": 0,
+      "inUs": 0,
+      "outUs": 1000000,
+      "transform": {
+        "x": 0.5,
+        "y": 0.5,
+        "scale": 0.5,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "keyframes": [],
+      "volume": 1,
+      "adjust": {
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "temperature": -0.4,
+        "tint": 0,
+        "vignette": 0
+      }
+    }
+  ],
+  "markers": []
+}

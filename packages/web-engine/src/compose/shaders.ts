@@ -48,8 +48,15 @@ const source = (kind: SourceKind) =>
 ${rotateUv}
 
 fn sampleSource(uv: vec2f, rotation: f32) -> vec4f {
-  let color = textureSampleBaseClampToEdge(source, linearSampler, rotate(uv, rotation));
-  return premultiplyLook(color, uv);
+  let at = rotate(uv, rotation);
+  let color = textureSampleBaseClampToEdge(source, linearSampler, at);
+  if (look.tone.z == 0) { return premultiplyLook(color, uv); }
+  let reach = sharpenStep(vec2f(textureDimensions(source)));
+  let around = textureSampleBaseClampToEdge(source, linearSampler, at + vec2f(reach.x, 0)) +
+    textureSampleBaseClampToEdge(source, linearSampler, at - vec2f(reach.x, 0)) +
+    textureSampleBaseClampToEdge(source, linearSampler, at + vec2f(0, reach.y)) +
+    textureSampleBaseClampToEdge(source, linearSampler, at - vec2f(0, reach.y));
+  return premultiplyLook(vec4f(sharpen(color.rgb, around.rgb * 0.25), color.a), uv);
 }
 `
     : `
@@ -58,7 +65,14 @@ fn sampleSource(uv: vec2f, rotation: f32) -> vec4f {
 fn sampleSource(uv: vec2f, rotation: f32) -> vec4f {
   let color = textureSampleLevel(source, linearSampler, uv, 0);
   if (look.effects.w == 0 || color.a == 0) { return color; }
-  return premultiplyLook(vec4f(color.rgb / color.a, color.a), uv);
+  if (look.tone.z == 0) { return premultiplyLook(vec4f(color.rgb / color.a, color.a), uv); }
+  let reach = sharpenStep(vec2f(textureDimensions(source)));
+  let around = textureSampleLevel(source, linearSampler, uv + vec2f(reach.x, 0), 0) +
+    textureSampleLevel(source, linearSampler, uv - vec2f(reach.x, 0), 0) +
+    textureSampleLevel(source, linearSampler, uv + vec2f(0, reach.y), 0) +
+    textureSampleLevel(source, linearSampler, uv - vec2f(0, reach.y), 0);
+  let sharpened = min(sharpen(color.rgb, around.rgb * 0.25), vec3f(color.a));
+  return premultiplyLook(vec4f(sharpened / color.a, color.a), uv);
 }
 `
 

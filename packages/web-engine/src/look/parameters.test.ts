@@ -28,6 +28,30 @@ test('Android grading matrix folds preset, brightness, contrast and channel scal
   expect(parameters[23]).toBe(1)
 })
 
+test('exposure scales and fade lifts the grading matrix, the tone controls ride along', () => {
+  const parameters = lookParameters(
+    {
+      filter: null,
+      adjust: {
+        ...NEUTRAL_ADJUSTMENTS,
+        exposure: 1,
+        fade: 1,
+        shadows: 0.5,
+        highlights: -0.25,
+        sharpen: 0.75,
+      },
+      lut: null,
+      width: 1920,
+      height: 1080,
+    },
+    false
+  )
+  expect(parameters[0]).toBeCloseTo(1.5, 6)
+  expect(parameters[1]).toBeCloseTo(0, 6)
+  expect(parameters[12]).toBeCloseTo(0.2, 6)
+  expect(Array.from(parameters.slice(44, 48))).toEqual([0.5, -0.25, 0.75, 0])
+})
+
 test('chroma maps hex to CbCr and inverted masks retain zero feather', () => {
   const parameters = lookParameters(
     {

@@ -78,7 +78,7 @@ struct Timeline: Decodable, Equatable {
   let overlays: [TimelineOverlay]
   let filters: [TimelineFilterSegment]
 
-  static let schemaVersion = 5
+  static let schemaVersion = 6
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)

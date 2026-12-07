@@ -77,6 +77,8 @@ private class LookShaderProgram(
     program.setFloatsUniform("uColorMatrix", next.adjust.colorMatrix())
     if (lut != null) program.setFloatUniform("uLutIntensity", next.lut?.intensity ?: 1f)
     if (look.adjust.vignette != 0f) program.setFloatUniform("uVignette", next.adjust.vignette)
+    if (look.adjust.isToned) program.setFloatsUniform("uTone", floatArrayOf(next.adjust.shadows, next.adjust.highlights))
+    if (look.adjust.sharpen != 0f) program.setFloatUniform("uSharpen", next.adjust.sharpen)
     next.chroma?.let { chroma ->
       val red = Color.red(chroma.color) / 255f
       val green = Color.green(chroma.color) / 255f
@@ -103,6 +105,10 @@ private class LookShaderProgram(
   override fun configure(inputWidth: Int, inputHeight: Int): Size {
     if (look.adjust.vignette != 0f || look.mask != null) {
       program.setFloatsUniform("uSize", floatArrayOf(inputWidth.toFloat(), inputHeight.toFloat()))
+    }
+    if (look.adjust.sharpen != 0f) {
+      val reach = maxOf(1f, minOf(inputWidth, inputHeight) / 720f)
+      program.setFloatsUniform("uSharpenStep", floatArrayOf(reach / inputWidth, reach / inputHeight))
     }
     return Size(inputWidth, inputHeight)
   }
@@ -147,6 +153,8 @@ private class LookShaderProgram(
     if (lut != null) append("#define LUT\n")
     if (look.chroma != null) append("#define CHROMA\n")
     if (look.adjust.vignette != 0f) append("#define VIGNETTE\n")
+    if (look.adjust.isToned) append("#define TONE\n")
+    if (look.adjust.sharpen != 0f) append("#define SHARPEN\n")
     if (look.mask != null) append("#define MASK\n")
     if (matte != null) append("#define CUTOUT\n")
   }
@@ -192,6 +200,13 @@ uniform vec2 uSize;
 #ifdef VIGNETTE
 uniform float uVignette;
 #endif
+#ifdef TONE
+uniform vec2 uTone;
+#endif
+#ifdef SHARPEN
+uniform float uSharpen;
+uniform vec2 uSharpenStep;
+#endif
 #ifdef CUTOUT
 uniform sampler2D uMatte;
 uniform vec2 uMatteStep;
@@ -233,6 +248,13 @@ float shapeDistance(vec2 q, vec2 halfExtent) {
 #endif
 void main() {
   vec4 color = texture2D(uTexSampler, vTexSamplingCoord);
+#ifdef SHARPEN
+  vec3 around = (texture2D(uTexSampler, vTexSamplingCoord + vec2(uSharpenStep.x, 0.0)).rgb +
+    texture2D(uTexSampler, vTexSamplingCoord - vec2(uSharpenStep.x, 0.0)).rgb +
+    texture2D(uTexSampler, vTexSamplingCoord + vec2(0.0, uSharpenStep.y)).rgb +
+    texture2D(uTexSampler, vTexSamplingCoord - vec2(0.0, uSharpenStep.y)).rgb) * 0.25;
+  color.rgb = clamp(color.rgb + (color.rgb - around) * uSharpen * 1.5, 0.0, 1.0);
+#endif
   vec3 rgb = color.rgb;
   float alpha = color.a;
 #ifdef HDR
@@ -248,6 +270,11 @@ void main() {
   rgb = mix(vec3(dot(rgb, vec3(0.2126, 0.7152, 0.0722))), rgb, spill);
 #endif
   rgb = clamp((uColorMatrix * vec4(rgb, 1.0)).rgb, 0.0, 1.0);
+#ifdef TONE
+  float toneLuma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
+  float lift = uTone.x * (1.0 - smoothstep(0.0, 0.55, toneLuma)) + uTone.y * smoothstep(0.45, 1.0, toneLuma);
+  rgb = clamp(rgb + lift * 0.25, 0.0, 1.0);
+#endif
 #ifdef LUT
   rgb = mix(rgb, lookup(rgb), uLutIntensity);
 #endif

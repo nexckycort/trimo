@@ -17,8 +17,13 @@ export const NEUTRAL_ADJUSTMENTS: Adjustments = {
   brightness: 0,
   contrast: 0,
   saturation: 0,
+  exposure: 0,
+  highlights: 0,
+  shadows: 0,
   temperature: 0,
   tint: 0,
+  sharpen: 0,
+  fade: 0,
   vignette: 0,
 }
 
@@ -26,10 +31,20 @@ export const ADJUSTMENT_KEYS = [
   'brightness',
   'contrast',
   'saturation',
+  'exposure',
+  'highlights',
+  'shadows',
   'temperature',
   'tint',
+  'sharpen',
+  'fade',
   'vignette',
 ] as const satisfies readonly (keyof Adjustments)[]
+
+export type AdjustmentKey = (typeof ADJUSTMENT_KEYS)[number]
+
+export const adjustmentRange = (key: AdjustmentKey) =>
+  key === 'sharpen' || key === 'fade' ? 'unit' : 'signed'
 
 export const DEFAULT_CHROMA: Chroma = {
   color: '#00ff00',
@@ -57,10 +72,13 @@ export const isNeutral = (adjust: Adjustments) =>
 export const setAdjustment = (
   project: Project,
   target: LookTarget,
-  key: keyof Adjustments,
+  key: AdjustmentKey,
   value: number
 ): Project => {
-  const next = Math.min(1, Math.max(-1, value))
+  const next = Math.min(
+    1,
+    Math.max(adjustmentRange(key) === 'unit' ? 0 : -1, value)
+  )
   return updateLook(project, target, (item) => {
     const current = adjustmentsOf(item)
     if (current[key] === next) return item
@@ -68,15 +86,33 @@ export const setAdjustment = (
   })
 }
 
+export const setAdjustments = (
+  project: Project,
+  target: LookTarget,
+  adjust: Adjustments
+): Project =>
+  updateLook(project, target, (item) =>
+    sameFields(adjustmentsOf(item), adjust) ? item : { ...item, adjust }
+  )
+
 export const resetAdjustments = (
   project: Project,
   target: LookTarget
-): Project =>
-  updateLook(project, target, (item) =>
-    isNeutral(adjustmentsOf(item))
-      ? item
-      : { ...item, adjust: NEUTRAL_ADJUSTMENTS }
-  )
+): Project => setAdjustments(project, target, NEUTRAL_ADJUSTMENTS)
+
+export const setAdjustmentsForAllClips = (
+  project: Project,
+  adjust: Adjustments
+): Project => {
+  const same = (clip: Clip) => sameFields(adjustmentsOf(clip), adjust)
+  if (project.clips.every(same)) return project
+  return {
+    ...project,
+    clips: project.clips.map((clip) =>
+      same(clip) ? clip : { ...clip, adjust }
+    ),
+  }
+}
 
 export const addLut = (project: Project, lut: Lut): Project => {
   if (project.luts?.[lut.id]) return project
