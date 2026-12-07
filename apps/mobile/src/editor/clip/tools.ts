@@ -3,6 +3,7 @@ import {
   clipAtTime,
   deleteClip,
   insertClips,
+  layoutClips,
   moveClipToOverlay,
   projectDurationUs,
   splitClip,
@@ -114,8 +115,12 @@ export const clipTools: Tool[] = [
     onPress: (context) => {
       const id = context.selection?.id
       if (!id) return
+      const cutUs =
+        layoutClips(context.project.clips).find((clip) => clip.id === id)
+          ?.startUs ?? context.playheadUs.get()
       context.edit((current) => deleteClip(current, id))
       context.select(null)
+      context.seek(cutUs)
     },
   },
 ]

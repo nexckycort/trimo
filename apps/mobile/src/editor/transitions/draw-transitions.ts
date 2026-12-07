@@ -1,6 +1,6 @@
 import { PaintStyle, Skia, type SkCanvas } from '@shopify/react-native-skia'
 import type { PlacedClip, TrimEdge } from '@trimo/core'
-import type { Palette } from '@trimo/theme'
+import { media, type Palette } from '@trimo/theme'
 import { CLIP_GAP, TRACK_HEIGHT, TRACK_TOP } from '../timeline/geometry'
 import { showsCut, TRANSITION_BUTTON } from './cut-geometry'
 
@@ -11,7 +11,7 @@ export type TransitionPaints = ReturnType<typeof makeTransitionPaints>
 
 export const makeTransitionPaints = (colors: Palette) => {
   const button = Skia.Paint()
-  button.setColor(Skia.Color(colors.muted))
+  button.setColor(Skia.Color(media.foreground))
   button.setAntiAlias(true)
   const applied = Skia.Paint()
   applied.setColor(Skia.Color(colors.primary))
@@ -22,8 +22,11 @@ export const makeTransitionPaints = (colors: Palette) => {
   ring.setStrokeWidth(2)
   ring.setAntiAlias(true)
   const glyph = Skia.Paint()
-  glyph.setColor(Skia.Color(colors.foreground))
+  glyph.setColor(Skia.Color(media.inverse))
   glyph.setAntiAlias(true)
+  const appliedGlyph = Skia.Paint()
+  appliedGlyph.setColor(Skia.Color(colors.primaryForeground))
+  appliedGlyph.setAntiAlias(true)
   const overlap = Skia.Paint()
   overlap.setColor(Skia.Color(colors.primary))
   overlap.setAlphaf(0.22)
@@ -37,6 +40,7 @@ export const makeTransitionPaints = (colors: Palette) => {
     applied,
     ring,
     glyph,
+    appliedGlyph,
     overlap,
     bowtie,
     rect,
@@ -83,7 +87,10 @@ export const drawTransitions = (
       canvas.drawRRect(paints.box, paints.ring)
     canvas.save()
     canvas.translate(centerX, centerY)
-    canvas.drawPath(paints.bowtie, paints.glyph)
+    canvas.drawPath(
+      paints.bowtie,
+      clip.transitionUs > 0 ? paints.appliedGlyph : paints.glyph
+    )
     canvas.restore()
   })
 }
