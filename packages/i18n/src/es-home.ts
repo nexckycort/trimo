@@ -3,6 +3,7 @@ import type { HomeStrings } from './en-home.ts'
 export const esHome: HomeStrings = {
   tabs: {
     videos: 'Videos',
+    templates: 'Plantillas',
     brand: 'Marca',
     settings: 'Ajustes',
   },

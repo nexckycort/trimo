@@ -1,10 +1,12 @@
 import { Spacing } from '@trimo/theme'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { FlatList, Text, View } from 'react-native'
+import { FlatList, Text, useWindowDimensions, View } from 'react-native'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { strings } from '@/i18n/strings'
 import { DeleteDialog } from '@/projects/delete-dialog'
 import { RenameDialog } from '@/projects/rename-dialog'
+import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
 import { createStyles } from '@/theme/use-theme'
 import { TemplateCard } from './template-card'
 import type { TemplateRow } from './template-row'
@@ -16,8 +18,12 @@ import {
   useTemplates,
 } from './templates-store'
 
-export function TemplatesSection() {
+export function TemplatesScreen() {
   const styles = useStyles()
+  const insets = useSafeAreaInsets()
+  const cardWidth =
+    (useWindowDimensions().width - Spacing.lg * 2 - GAP * (COLUMNS - 1)) /
+    COLUMNS
   const { push } = useRouter()
   const rows = useTemplates((state) => state.rows)
   const [renaming, setRenaming] = useState({ id: '', name: '', open: false })
@@ -37,22 +43,34 @@ export function TemplatesSection() {
     setRenaming({ id, name, open: true })
   const askDelete = (id: string) => setDeleting({ id, open: true })
 
-  if (rows.length === 0) return null
   return (
-    <View style={styles.section}>
-      <Text style={styles.title} accessibilityRole='header'>
-        {strings.templates.title}
-      </Text>
+    <SafeAreaView edges={EDGES} style={styles.screen}>
       <FlatList
-        horizontal
         data={rows}
+        numColumns={COLUMNS}
         keyExtractor={templateKey}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.list}
-        style={styles.bleed}
+        ListHeaderComponent={
+          <Text style={styles.title} accessibilityRole='header'>
+            {strings.templates.title}
+          </Text>
+        }
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>
+              {strings.templates.emptyTitle}
+            </Text>
+            <Text style={styles.emptyHint}>{strings.templates.emptyHint}</Text>
+          </View>
+        }
+        columnWrapperStyle={styles.row}
+        contentContainerStyle={[
+          styles.list,
+          { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
+        ]}
         renderItem={({ item }) => (
           <TemplateCard
             template={item}
+            width={cardWidth}
             onUse={openTemplate}
             onRename={askRename}
             onDelete={askDelete}
@@ -80,15 +98,37 @@ export function TemplatesSection() {
         }
         onDelete={() => deleteTemplateRow(deleting.id)}
       />
-    </View>
+    </SafeAreaView>
   )
 }
 
 const templateKey = (row: TemplateRow) => row.id
 
+const COLUMNS = 3
+const GAP = Spacing.md
+const EDGES = ['top'] as const
+
 const useStyles = createStyles((colors) => ({
-  section: { gap: Spacing.sm, paddingBottom: Spacing.md },
-  title: { color: colors.foreground, fontSize: 18, fontWeight: '700' },
-  bleed: { marginHorizontal: -Spacing.lg },
-  list: { gap: Spacing.md, paddingHorizontal: Spacing.lg },
+  screen: { flex: 1, backgroundColor: colors.background },
+  title: {
+    color: colors.foreground,
+    fontSize: 34,
+    fontWeight: '700',
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.lg,
+  },
+  list: { gap: GAP, paddingHorizontal: Spacing.lg },
+  row: { gap: GAP },
+  empty: { gap: Spacing.sm, paddingTop: Spacing.xl, alignItems: 'center' },
+  emptyTitle: {
+    color: colors.foreground,
+    fontSize: 17,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  emptyHint: {
+    color: colors.mutedForeground,
+    fontSize: 15,
+    textAlign: 'center',
+  },
 }))

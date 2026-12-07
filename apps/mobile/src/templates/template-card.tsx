@@ -19,15 +19,15 @@ import { Cover, CoverPlaceholder } from '@/projects/project-card'
 import { createStyles } from '@/theme/use-theme'
 import type { TemplateRow } from './template-row'
 
-export const TEMPLATE_CARD_WIDTH = 128
-
 export const TemplateCard = memo(function TemplateCard({
   template,
+  width,
   onUse,
   onRename,
   onDelete,
 }: {
   template: TemplateRow
+  width: number
   onUse: (template: TemplateRow) => void
   onRename: (id: string, name: string) => void
   onDelete: (id: string) => void
@@ -46,7 +46,11 @@ export const TemplateCard = memo(function TemplateCard({
           void Haptics.selectionAsync()
           setMenuOpen(true)
         }}
-        style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
+        style={({ pressed }) => [
+          styles.card,
+          { width },
+          pressed ? styles.pressed : null,
+        ]}
       >
         <View style={styles.cover}>
           {template.coverUri ? (
@@ -106,7 +110,7 @@ const RENAME_ICON = { ios: 'pencil', android: 'edit', web: 'edit' } as const
 const DELETE_ICON = { ios: 'trash', android: 'delete', web: 'delete' } as const
 
 const useStyles = createStyles((colors) => ({
-  card: { width: TEMPLATE_CARD_WIDTH, gap: Spacing.xs },
+  card: { gap: Spacing.xs },
   pressed: { opacity: 0.7 },
   cover: {
     aspectRatio: 0.75,

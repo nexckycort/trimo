@@ -1,6 +1,9 @@
 export const enTemplates = {
   templates: {
     title: 'Templates',
+    emptyTitle: 'No templates yet',
+    emptyHint:
+      'Open the options (…) of a video in Videos and tap “Save as template”. Then use it to swap only the videos.',
     saveAsTemplate: 'Save as template',
     saved: (name: string) => `Saved as “${name}”`,
     saveFailed: 'Could not save the template',

@@ -3,6 +3,9 @@ import type { TemplateStrings } from './en-templates.ts'
 export const esTemplates: TemplateStrings = {
   templates: {
     title: 'Plantillas',
+    emptyTitle: 'Todavía no tienes plantillas',
+    emptyHint:
+      'Abre las opciones (…) de un video en Videos y toca “Guardar como plantilla”. Luego úsala para cambiar solo los videos.',
     saveAsTemplate: 'Guardar como plantilla',
     saved: (name) => `Guardada como “${name}”`,
     saveFailed: 'No se pudo guardar la plantilla',

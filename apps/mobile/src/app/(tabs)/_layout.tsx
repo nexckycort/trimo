@@ -24,6 +24,13 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name='templates'
+        options={{
+          title: strings.tabs.templates,
+          tabBarIcon: templatesIcon,
+        }}
+      />
+      <Tabs.Screen
         name='brand'
         options={{
           title: strings.tabs.brand,
@@ -49,6 +56,18 @@ const videosIcon = ({ focused, color }: TabIconProps) => (
       ios: focused ? 'play.rectangle.fill' : 'play.rectangle',
       android: 'smart_display',
       web: 'smart_display',
+    }}
+    size={24}
+    tintColor={color}
+  />
+)
+
+const templatesIcon = ({ focused, color }: TabIconProps) => (
+  <SymbolView
+    name={{
+      ios: focused ? 'square.grid.2x2.fill' : 'square.grid.2x2',
+      android: 'dashboard',
+      web: 'dashboard',
     }}
     size={24}
     tintColor={color}
