@@ -146,6 +146,7 @@ export const esVisual: VisualStrings = {
     search: 'Buscar filtros',
     noResults: 'Ningún filtro coincide',
     luts: 'LUT',
+    adjustmentsApplied: 'Ajustes aplicados a todos los clips',
     kinds: {
       mono: 'B/N',
       sepia: 'Sepia',

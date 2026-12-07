@@ -12,10 +12,19 @@ import {
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
+import { useState } from 'react'
 import { Alert, StyleSheet, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  TabsTriggerText,
+} from '@/components/ui/tabs'
 import { strings } from '@/i18n/strings'
 import { useColors } from '@/theme/use-theme'
+import { ClipAdjustControls } from '../look/adjust-panel'
 import { IntensitySlider } from '../look/intensity-slider'
 import { pickLut } from '../look/lut-import'
 import { useSelectedClip, useTool, useToolState } from '../tools/tool-context'
@@ -23,10 +32,34 @@ import { type ExtraItem, type ExtraTab, FilterPicker } from './filter-picker'
 
 export function FilterPanel() {
   const clip = useSelectedClip()
+  const [section, setSection] = useState('filters')
+  if (!clip) return null
+  return (
+    <View style={styles.panel}>
+      <Tabs value={section} onValueChange={setSection}>
+        <TabsList>
+          <TabsTrigger value='filters'>
+            <TabsTriggerText>{strings.filters.title}</TabsTriggerText>
+          </TabsTrigger>
+          <TabsTrigger value='adjust'>
+            <TabsTriggerText>{strings.look.adjust}</TabsTriggerText>
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value='filters'>
+          <ClipFilters clip={clip} />
+        </TabsContent>
+        <TabsContent value='adjust'>
+          <ClipAdjustControls clip={clip} />
+        </TabsContent>
+      </Tabs>
+    </View>
+  )
+}
+
+function ClipFilters({ clip }: { clip: Clip }) {
   const luts = useToolState((state) => state.project.luts)
   const { edit, pause } = useTool()
   const colors = useColors()
-  if (!clip) return null
   const importLut = async (target: Clip) => {
     await pause()
     const picked = await pickLut()
@@ -76,7 +109,7 @@ export function FilterPanel() {
     ],
   }
   return (
-    <View style={styles.panel}>
+    <View style={styles.filters}>
       <FilterPicker
         selected={clip.lut ? { extra: clip.lut.lutId } : { kind: clip.filter }}
         allowNone
@@ -135,7 +168,8 @@ const LUT = {
 const IMPORT = { ios: 'plus', android: 'add', web: 'add' } as const
 
 const styles = StyleSheet.create({
-  panel: { flexShrink: 1, gap: Spacing.sm, paddingBottom: Spacing.md },
+  panel: { flexShrink: 1, gap: Spacing.sm },
+  filters: { flexShrink: 1, gap: Spacing.sm, paddingBottom: Spacing.md },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
