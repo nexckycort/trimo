@@ -20,25 +20,26 @@ import { importBrandMedia } from './brand-media'
 import { FILES_ICON, GALLERY_ICON } from './brand-sections'
 import { brandMediaUri, updateBrandKit, useBrandKit } from './brand-store'
 import { ResourceMenuContent } from './resource-menu'
-import { GRID_COLUMNS, useGridTile } from './use-grid-tile'
+import { useGridTile } from './use-grid-tile'
 
 export function MediaSection({ category }: { category: MediaCategory }) {
   const styles = useStyles()
   const media = useBrandKit(useShallow((kit) => mediaIn(kit, category)))
-  const size = useGridTile()
+  const grid = useGridTile()
   return (
     <FlatList
+      key={grid.columns}
       data={media}
       keyExtractor={mediaKey}
-      numColumns={GRID_COLUMNS}
-      extraData={size}
+      numColumns={grid.columns}
+      extraData={grid.size}
       contentContainerStyle={styles.content}
       columnWrapperStyle={styles.row}
       ListEmptyComponent={<EmptyMedia category={category} />}
       renderItem={({ item, index }) => (
         <MediaTile
           media={item}
-          size={size}
+          size={grid.size}
           first={index === 0}
           last={index === media.length - 1}
         />

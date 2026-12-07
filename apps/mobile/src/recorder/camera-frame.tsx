@@ -11,10 +11,11 @@ import {
 export function CameraFrame() {
   const styles = useStyles()
   const window = useWindowDimensions()
-  const width = Math.min(window.width, (window.height * 9) / 16)
+  const ratio = window.width > window.height ? 16 / 9 : 9 / 16
+  const width = Math.min(window.width, window.height * ratio)
   return (
     <View style={styles.center}>
-      <View style={{ width, height: (width * 16) / 9 }}>
+      <View style={{ width, height: width / ratio }}>
         <CameraPreview />
         <CameraGrid />
         <Countdown />

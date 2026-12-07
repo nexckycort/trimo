@@ -7,6 +7,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native'
 import Animated, {
@@ -18,6 +19,7 @@ import { createStyles, useColors } from '@/theme/use-theme'
 
 const BAR_HEIGHT = 64
 const INDICATOR_WIDTH = 28
+const BAR_MAX_WIDTH = 480
 
 export const TAB_BAR_CLEARANCE = BAR_HEIGHT + Spacing.xl
 
@@ -31,6 +33,8 @@ export function TabBar({
   const colors = useColors()
   const styles = useStyles()
   const keyboardVisible = useKeyboardVisible()
+  const windowWidth = useWindowDimensions().width
+  const width = Math.min(windowWidth - Spacing.lg * 2, BAR_MAX_WIDTH)
   const tabWidth = useSharedValue(0)
   const position = useSharedValue(state.index)
 
@@ -58,7 +62,14 @@ export function TabBar({
     <View
       accessibilityRole='tablist'
       onLayout={onLayout}
-      style={[styles.bar, { bottom: insets.bottom + Spacing.sm }]}
+      style={[
+        styles.bar,
+        {
+          bottom: insets.bottom + Spacing.sm,
+          left: (windowWidth - width) / 2,
+          width,
+        },
+      ]}
     >
       <Animated.View style={[styles.indicator, indicatorStyle]} />
       {state.routes.map((route, index) => {
@@ -114,8 +125,6 @@ function useKeyboardVisible() {
 const useStyles = createStyles((colors) => ({
   bar: {
     position: 'absolute',
-    left: Spacing.lg,
-    right: Spacing.lg,
     height: BAR_HEIGHT,
     flexDirection: 'row',
     borderRadius: 24,

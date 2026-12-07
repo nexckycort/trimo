@@ -3,6 +3,7 @@ import Constants from 'expo-constants'
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { strings } from '@/i18n/strings'
+import { readable } from '@/shell/layout'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
 import { createStyles } from '@/theme/use-theme'
 import { LanguageRow } from './language-row'
@@ -87,7 +88,7 @@ const EDGES = ['top', 'left', 'right'] as const
 
 const useStyles = createStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: Spacing.lg, gap: Spacing.xl },
+  content: { ...readable, paddingHorizontal: Spacing.lg, gap: Spacing.xl },
   title: {
     color: colors.foreground,
     fontSize: 34,
