@@ -1,0 +1,32 @@
+--- libraries/exoplayer/src/main/java/androidx/media3/exoplayer/video/MediaCodecVideoRenderer.java
++++ libraries/exoplayer/src/main/java/androidx/media3/exoplayer/video/MediaCodecVideoRenderer.java
+@@ -270,6 +270,7 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
+   @Nullable private VideoFrameMetadataListener frameMetadataListener;
+   private long startPositionUs;
+   private boolean pendingVideoSinkInputStreamChange;
++  private boolean enabledAheadOfItsStream;
+ 
+   private int consecutiveDroppedInputBufferCount;
+   private long nextOutputBufferToProcessPresentationTimeUs;
+@@ -954,6 +955,7 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
+   protected void onEnabled(boolean joining, boolean mayRenderStartOfStream)
+       throws ExoPlaybackException {
+     super.onEnabled(joining, mayRenderStartOfStream);
++    enabledAheadOfItsStream = !mayRenderStartOfStream;
+     boolean tunneling = getConfiguration().tunneling;
+     checkState(!tunneling || tunnelingAudioSessionId != C.AUDIO_SESSION_ID_UNSET);
+     if (this.tunneling != tunneling) {
+@@ -1098,8 +1100,12 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
+   protected void onPositionReset(
+       long positionUs, boolean joining, boolean sampleStreamIsResetToKeyFrame)
+       throws ExoPlaybackException {
++    // Trimo patch: a renderer enabled ahead of its stream (prewarming) has no frames in the sink,
++    // and flushing a shared multi-input sink while paused drops the other inputs' frames for good.
++    boolean enabledAheadOfItsStream = this.enabledAheadOfItsStream;
++    this.enabledAheadOfItsStream = false;
+     if (videoSink != null) {
+-      if (!joining) {
++      if (!joining && !enabledAheadOfItsStream) {
+         // Flush the video sink first to ensure it stops reading textures that will be owned by
+         // MediaCodec once the codec is flushed.
+         videoSink.flush(/* resetPosition= */ true);

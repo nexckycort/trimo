@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
+import { clearLog, playbackErrors } from './support/adb.ts'
 import {
   createProject,
   freshApp,
@@ -68,7 +69,7 @@ test('a favorite filter is kept on the favorites tab', async ({ screen }) => {
   await expect(screen.getByRole('button', 'Teal & orange')).toBeSelected()
 })
 
-test('a transition is added on the cut between two clips', async ({
+test('a transition is added on the cut between two clips and playback runs through it', async ({
   device,
   screen,
 }) => {
@@ -81,4 +82,13 @@ test('a transition is added on the cut between two clips', async ({
   await expect(screen.getByRole('heading', 'Transition')).toBeVisible()
   await screen.getByRole('button', 'Fade').tap()
   await expect(screen.getByRole('button', 'Fade')).toBeSelected()
+  await device.back()
+  await scrubBy(screen, device, -1)
+  clearLog(device)
+  await screen.getByRole('button', 'Play').tap()
+  await expect(screen.getByTestId('timecode')).toHaveValue(
+    /^00:0[3-7] \/ 00:07$/,
+    { timeout: 30_000 }
+  )
+  expect(playbackErrors(device)).toBe(0)
 })

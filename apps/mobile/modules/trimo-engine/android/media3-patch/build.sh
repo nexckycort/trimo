@@ -11,7 +11,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 google=https://dl.google.com/dl/android/maven2
 central=https://repo1.maven.org/maven2
-modules="exoplayer effect common decoder extractor datasource container"
+modules="exoplayer effect transformer muxer common decoder extractor datasource container"
 fetch() { curl -fsSL "$1" -o "$2"; }
 classes() { mkdir -p "$WORK/$1" && unzip -q -o "$WORK/$1.aar" classes.jar -d "$WORK/$1" && echo "$WORK/$1/classes.jar"; }
 
@@ -46,7 +46,7 @@ patch_module() {
   (cd "$unpacked" && unzip -q "$WORK/$module/classes.jar")
   for class in "$@"; do
     test -f "$out/$package/$class.class"
-    rm "$unpacked/$package/$class"*.class
+    find "$unpacked/$package" -maxdepth 1 \( -name "$class.class" -o -name "$class\$*.class" \) -delete
   done
   cp -r "$out/." "$unpacked/"
   (cd "$aar" && unzip -q "$WORK/$module.aar")
@@ -58,5 +58,8 @@ patch_module() {
   echo "Wrote $target"
 }
 
-patch_module exoplayer 1 playback-video-graph-wrapper.patch androidx/media3/exoplayer/video PlaybackVideoGraphWrapper
-patch_module effect 3 "multiple-input-video-graph.patch external-texture-manager.patch" androidx/media3/effect DefaultVideoCompositor MultipleInputVideoGraph ExternalTextureManager
+patch_module common 1 "video-graph.patch" androidx/media3/common VideoGraph
+classpath="$WORK/out-common:$classpath"
+patch_module exoplayer 2 "playback-video-graph-wrapper.patch media-codec-video-renderer.patch" androidx/media3/exoplayer/video PlaybackVideoGraphWrapper MediaCodecVideoRenderer
+patch_module effect 4 "multiple-input-video-graph.patch external-texture-manager.patch" androidx/media3/effect DefaultVideoCompositor MultipleInputVideoGraph ExternalTextureManager
+patch_module transformer 1 "audio-graph.patch sequence-renderers-factory.patch" androidx/media3/transformer AudioGraph SequenceRenderersFactory

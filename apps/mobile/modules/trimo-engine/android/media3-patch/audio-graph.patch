@@ -1,0 +1,58 @@
+--- libraries/transformer/src/main/java/androidx/media3/transformer/AudioGraph.java
++++ libraries/transformer/src/main/java/androidx/media3/transformer/AudioGraph.java
+@@ -325,7 +325,43 @@ import java.util.Objects;
+   private void feedMixer() throws ExportException {
+     removeEndedAndReleasedInputs();
+     for (InputInfo info : inputInfos) {
+-      feedMixerFromInput(info);
++      if (info.mixerSourceId == InputInfo.ENDED_SOURCE_ID && !info.audioGraphInput.isEnded()) {
++        // An ended input got a new item: a playback sequence reuses its renderer's input for the
++        // next clip after a gap. It joins the mixer again like a new input.
++        info.mixerSourceId = C.INDEX_UNSET;
++        activeInputs++;
++      }
++      if (info.mixerSourceId == C.INDEX_UNSET) {
++        // Registered while mixing: a playback sequence re-enabled its audio renderer at an item
++        // change. Join the mixer once its start is known, without holding back the other inputs.
++        addLateInputToMixer(info);
++      }
++      if (mixer.hasSource(info.mixerSourceId)) {
++        feedMixerFromInput(info);
++      }
++    }
++  }
++
++  private void addLateInputToMixer(InputInfo inputInfo) throws ExportException {
++    AudioGraphInput audioGraphInput = inputInfo.audioGraphInput;
++    if (audioGraphInput.isReleased()) {
++      return;
++    }
++    try {
++      audioGraphInput.getOutput();
++      long sourceStartTimeUs = audioGraphInput.getStartTimeUs();
++      if (sourceStartTimeUs == C.TIME_UNSET) {
++        return;
++      }
++      if (sourceStartTimeUs == C.TIME_END_OF_SOURCE) {
++        inputInfo.mixerSourceId = InputInfo.ENDED_SOURCE_ID;
++        activeInputs--;
++        return;
++      }
++      inputInfo.mixerSourceId =
++          mixer.addSource(audioGraphInput.getOutputAudioFormat(), sourceStartTimeUs);
++    } catch (UnhandledAudioFormatException e) {
++      throw ExportException.createForAudioProcessing(e, "Unhandled format while adding late source");
+     }
+   }
+ 
+@@ -350,6 +386,10 @@ import java.util.Objects;
+     int sourceId = inputInfo.mixerSourceId;
+     // Remove the input directly if not registered in the mixer.
+     if (!mixer.hasSource(sourceId)) {
++      if (sourceId == C.INDEX_UNSET && inputInfo.audioGraphInput.isReleased()) {
++        activeInputs--;
++        return true;
++      }
+       return inputInfo.audioGraphInput.isReleased();
+     }
+ 
