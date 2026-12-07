@@ -17,4 +17,10 @@ const swatches = StyleSheet.create({
   warm: swatch('#FFD08A', '#D2502A'),
   cool: swatch('#A6DCFF', '#2850C8'),
   fade: swatch('#D8D2DE', '#7C7886'),
+  goldenNight: swatch('#F6C35B', '#2A1A0E'),
+  highSaturation: swatch('#FFB020', '#E0245E'),
+  tealOrange: swatch('#FFA552', '#0E6E7A'),
+  lasVegas: swatch('#FFD36B', '#22C3E6'),
+  orangeGreen: swatch('#F29A4A', '#2F5E4E'),
+  goodNight: swatch('#F0A050', '#101C3E'),
 })

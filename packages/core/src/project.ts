@@ -44,6 +44,12 @@ export const FilterKind = Schema.Literals([
   'warm',
   'cool',
   'fade',
+  'goldenNight',
+  'highSaturation',
+  'tealOrange',
+  'lasVegas',
+  'orangeGreen',
+  'goodNight',
 ])
 export type FilterKind = typeof FilterKind.Type
 

@@ -52,6 +52,12 @@ export const enWeb = {
       warm: 'Warm',
       cool: 'Cool',
       fade: 'Fade',
+      goldenNight: 'Golden night',
+      highSaturation: 'High saturation',
+      tealOrange: 'Teal & orange',
+      lasVegas: 'Las Vegas',
+      orangeGreen: 'Orange & green',
+      goodNight: 'Good night',
     },
   },
 }

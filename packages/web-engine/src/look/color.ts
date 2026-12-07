@@ -1,4 +1,10 @@
-import type { Adjustments, EngineFilter, FilterKind } from '@trimo/core'
+import {
+  type Adjustments,
+  type EngineFilter,
+  FILTER_GRADES,
+  type FilterGrade,
+  type FilterKind,
+} from '@trimo/core'
 
 const LUMA = [0.2126, 0.7152, 0.0722] as const
 const CHANNELS = [0, 1, 2] as const
@@ -28,6 +34,9 @@ const controls = (
         : ((1 - amount) * LUMA[column]! + (row === column ? amount : 0)) * gain)
   )
 
+const grade = (kind: FilterGrade) =>
+  matrix((row, column) => FILTER_GRADES[kind][row * 4 + column]!)
+
 const contrast = (value: number) => (1 + value) / (1.0001 - value)
 const UNIT_SCALE = [1, 1, 1]
 const PRESETS: Record<FilterKind, Float32Array> = {
@@ -40,6 +49,12 @@ const PRESETS: Record<FilterKind, Float32Array> = {
   warm: controls(1, 1, 0, [1.08, 1, 0.86]),
   cool: controls(1, 1, 0, [0.88, 1, 1.1]),
   fade: controls(0.7, contrast(-0.15), 0, UNIT_SCALE),
+  goldenNight: grade('goldenNight'),
+  highSaturation: grade('highSaturation'),
+  tealOrange: grade('tealOrange'),
+  lasVegas: grade('lasVegas'),
+  orangeGreen: grade('orangeGreen'),
+  goodNight: grade('goodNight'),
 }
 
 export const filterMatrix = (filter: EngineFilter) =>
