@@ -44,6 +44,27 @@ test('splitting and deleting shortens the video, and undo and redo replay it', a
   await expect(timecode).toHaveValue(new RegExp(` / ${total}$`))
 })
 
+test('deleting the second part of a split lands on the cut, and undo and redo say what they changed', async ({
+  device,
+  screen,
+}) => {
+  const timecode = screen.getByTestId('timecode')
+  const toast = screen.getByTestId('toast')
+  await selectClipAt(screen, device, 0.5)
+  await scrubBy(screen, device, 2.5)
+  await screen.getByTestId('tool-clip.split').tap()
+  const cut = await timecode.inputValue()
+  await scrubBy(screen, device, 1)
+  await expect(timecode).not.toHaveValue(cut)
+  await tapTimeline(screen, device, 0)
+  await screen.getByTestId('tool-clip.delete').tap()
+  await expect(timecode).toHaveValue(cut)
+  await screen.getByRole('button', 'Undo').tap()
+  await expect(toast).toHaveText('Undo: Delete')
+  await screen.getByRole('button', 'Redo').tap()
+  await expect(toast).toHaveText('Redo: Delete')
+})
+
 test('dragging the start handle trims the clip', async ({ device, screen }) => {
   const timecode = screen.getByTestId('timecode')
   await selectClipAt(screen, device, 0.5)
