@@ -5,6 +5,7 @@ import { canvasTools } from '../canvas/tools'
 import { captionTools } from '../captions/tools'
 import { clipTools } from '../clip/tools'
 import { cutoutTools } from '../cutout/tools'
+import { effectTools } from '../effects/tools'
 import { filterTools } from '../filters/tools'
 import { framingTools } from '../framing/tools'
 import { keyframeTools } from '../keyframes/tools'
@@ -28,6 +29,7 @@ export const TOOLS: readonly Tool[] = [
   ...captionTools,
   ...clipTools,
   ...cutoutTools,
+  ...effectTools,
   ...filterTools,
   ...framingTools,
   ...keyframeTools,
