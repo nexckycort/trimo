@@ -135,7 +135,7 @@ const LUT = {
 const IMPORT = { ios: 'plus', android: 'add', web: 'add' } as const
 
 const styles = StyleSheet.create({
-  panel: { gap: Spacing.sm, paddingBottom: Spacing.md },
+  panel: { flexShrink: 1, gap: Spacing.sm, paddingBottom: Spacing.md },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',

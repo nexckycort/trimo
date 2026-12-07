@@ -36,6 +36,6 @@ export function FilterSegmentPanel() {
 }
 
 const styles = StyleSheet.create({
-  panel: { gap: Spacing.sm, paddingBottom: Spacing.md },
+  panel: { flexShrink: 1, gap: Spacing.sm, paddingBottom: Spacing.md },
   footer: { flexDirection: 'row', paddingHorizontal: Spacing.lg },
 })

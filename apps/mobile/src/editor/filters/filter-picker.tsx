@@ -90,7 +90,12 @@ export function FilterPicker({
           style={styles.search}
         />
       ) : null}
-      <View style={{ height: size * ROWS + GAP * (ROWS - 1) }}>
+      <View
+        style={[
+          styles.cards,
+          { height: size * ROWS + GAP * (ROWS - 1), minHeight: size },
+        ]}
+      >
         {empty ? <Text style={styles.empty}>{EMPTY_HINTS[empty]}</Text> : null}
         <FlatList
           key={tab}
@@ -277,7 +282,8 @@ const NONE_SYMBOL = {
 } as const
 
 const useStyles = createStyles((colors) => ({
-  picker: { gap: Spacing.sm },
+  picker: { flexShrink: 1, gap: Spacing.sm },
+  cards: { flexShrink: 1 },
   tabs: {
     gap: Spacing.xs,
     paddingHorizontal: Spacing.sm,
