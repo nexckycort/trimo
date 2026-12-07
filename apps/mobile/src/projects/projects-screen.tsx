@@ -162,6 +162,9 @@ export function ProjectsScreen() {
           ListHeaderComponent={
             <>
               <HomeHeader onRecord={recordProject} />
+              <View style={styles.newProject}>
+                <NewProjectButton onPress={newProject} />
+              </View>
               <ProjectsToolbar
                 query={query}
                 onQueryChange={setQuery}
@@ -174,11 +177,6 @@ export function ProjectsScreen() {
             <Text style={styles.noResults}>
               {strings.projects.noResults(query.trim())}
             </Text>
-          }
-          ListFooterComponent={
-            <View style={styles.footer}>
-              <NewProjectButton onPress={newProject} />
-            </View>
           }
           columnWrapperStyle={styles.row}
           contentContainerStyle={[
@@ -232,7 +230,7 @@ const useStyles = createStyles((colors) => ({
   empty: { flex: 1 },
   list: { paddingHorizontal: Spacing.lg, gap: GAP },
   row: { gap: GAP },
-  footer: { paddingTop: Spacing.xl },
+  newProject: { paddingBottom: Spacing.lg },
   noResults: {
     color: colors.mutedForeground,
     fontSize: 15,
