@@ -5,6 +5,7 @@ import {
   type Transform,
   transformAtOffset,
 } from '@trimo/core'
+import { GLITCH_SHIFT, GLITCH_SLICES, GLITCH_SPLIT } from '../transition.ts'
 import { type GoldenScene, type Pattern, PATTERNS } from './scenes.ts'
 
 type Rgb = [number, number, number]
@@ -12,6 +13,7 @@ type Picture = (x: number, y: number) => Rgb
 type Affine = [number, number, number, number, number, number]
 
 const BLACK: Rgb = [0, 0, 0]
+const WHITE: Rgb = [1, 1, 1]
 
 export const renderReference = (scene: GoldenScene) => {
   const width = scene.width
@@ -190,16 +192,60 @@ const transition = (
         : placed(x, y)
     }
   }
-  if (kind === 'fade')
+  const turned =
+    (picture: Picture, turn: number, factor: number): Picture =>
+    (x, y) => {
+      const dx = x - width / 2
+      const dy = y - height / 2
+      const sx = (Math.cos(turn) * dx + Math.sin(turn) * dy) / factor
+      const sy = (Math.cos(turn) * dy - Math.sin(turn) * dx) / factor
+      return Math.abs(sx) > width / 2 || Math.abs(sy) > height / 2
+        ? BLACK
+        : picture(width / 2 + sx, height / 2 + sy)
+    }
+  if (kind === 'fade' || kind === 'flash') {
+    const through = kind === 'flash' ? WHITE : BLACK
     return (x, y) =>
-      p < 0.5 ? mix(from(x, y), BLACK, 2 * p) : mix(BLACK, to(x, y), 2 * p - 1)
+      p < 0.5
+        ? mix(from(x, y), through, 2 * p)
+        : mix(through, to(x, y), 2 * p - 1)
+  }
   if (kind === 'slideLeft')
     return over(to, shifted(from, -p * width, 0), (1 - p) * width, 0)
   if (kind === 'slideRight')
     return over(to, shifted(from, p * width, 0), -(1 - p) * width, 0)
   if (kind === 'slideUp')
     return over(to, shifted(from, 0, -p * height), 0, (1 - p) * height)
+  if (kind === 'slideDown')
+    return over(to, shifted(from, 0, p * height), 0, -(1 - p) * height)
   if (kind === 'zoomIn') return dissolve(scaled(from, 1 + p), to, p)
+  if (kind === 'zoomBlur')
+    return dissolve(scaled(from, 1 + p), scaled(to, 2 - p), p)
+  if (kind === 'spin') {
+    const factor = 1 - 0.5 * Math.sin(Math.PI * p)
+    return dissolve(
+      turned(from, Math.PI * p, factor),
+      turned(to, Math.PI * p - Math.PI, factor),
+      p
+    )
+  }
+  if (kind === 'glitch') {
+    const strength = 1 - Math.abs(2 * p - 1)
+    const step = Math.min(Math.floor(p * 10), 9)
+    const picture = p < 0.5 ? from : to
+    const split = GLITCH_SPLIT * strength * width
+    const at = (x: number, y: number) =>
+      picture(Math.min(width, Math.max(0, x)), y)
+    return (x, y) => {
+      const slice = Math.min(
+        Math.floor((y / height) * GLITCH_SLICES),
+        GLITCH_SLICES - 1
+      )
+      const jitter = ((slice * 0.754877 + step * 0.56984) % 1) * 2 - 1
+      const sx = x + jitter * GLITCH_SHIFT * strength * width
+      return [at(sx + split, y)[0], at(sx, y)[1], at(sx - split, y)[2]]
+    }
+  }
   if (kind === 'zoomOut') return dissolve(from, scaled(to, 2 - p), p)
   if (kind === 'wipe') {
     const edge = (-0.02 + p * 1.04) * width

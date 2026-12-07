@@ -25,10 +25,17 @@ final class TransitionLayer {
   private let incomingBlur = CIFilter.gaussianBlur()
   private let wipeMask = CIFilter.smoothLinearGradient()
   private let wipe = CIFilter.blendWithMask()
+  private let channelMatrix = CIFilter.colorMatrix()
+  private let channelMaximum = CIFilter.maximumCompositing()
 
   private static let zoom: CGFloat = 1
   private static let maxBlur: CGFloat = 0.04
   private static let wipeEdge: CGFloat = 0.02
+  private static let spinShrink: CGFloat = 0.5
+  private static let glitchSlices = 8
+  private static let glitchShift: CGFloat = 0.08
+  private static let glitchSplit: CGFloat = 0.02
+  private static let glitchSteps: CGFloat = 10
 
   init(outgoing: VideoLayer, incoming: VideoLayer, kind: String, window: CMTimeRange) {
     self.outgoing = outgoing
@@ -37,6 +44,8 @@ final class TransitionLayer {
     self.window = window
     wipeMask.color0 = CIColor.white
     wipeMask.color1 = CIColor.black
+    channelMatrix.biasVector = CIVector(x: 0, y: 0, z: 0, w: 1)
+    channelMatrix.aVector = CIVector(x: 0, y: 0, z: 0, w: 0)
   }
 
   func progress(at time: CMTime) -> CGFloat {
@@ -52,12 +61,17 @@ final class TransitionLayer {
     switch kind {
     case "fade":
       return p < 0.5 ? dissolve(from, black, 2 * p) : dissolve(black, to, 2 * p - 1)
+    case "flash":
+      let white = CIImage.white.cropped(to: canvas)
+      return p < 0.5 ? dissolve(from, white, 2 * p) : dissolve(white, to, 2 * p - 1)
     case "slideLeft":
       return slide(from, by: CGPoint(x: -p * width, y: 0), to, by: CGPoint(x: (1 - p) * width, y: 0), over: black)
     case "slideRight":
       return slide(from, by: CGPoint(x: p * width, y: 0), to, by: CGPoint(x: -(1 - p) * width, y: 0), over: black)
     case "slideUp":
       return slide(from, by: CGPoint(x: 0, y: p * height), to, by: CGPoint(x: 0, y: -(1 - p) * height), over: black)
+    case "slideDown":
+      return slide(from, by: CGPoint(x: 0, y: -p * height), to, by: CGPoint(x: 0, y: (1 - p) * height), over: black)
     case "zoomIn":
       return dissolve(scaled(from, 1 + Self.zoom * p, canvas), to, p)
     case "zoomOut":
@@ -81,6 +95,21 @@ final class TransitionLayer {
         blurred(to, radius: Self.maxBlur * width * (1 - p), with: incomingBlur, canvas),
         p
       )
+    case "zoomBlur":
+      return dissolve(
+        scaled(blurred(from, radius: Self.maxBlur * width * p, with: outgoingBlur, canvas), 1 + Self.zoom * p, canvas),
+        scaled(blurred(to, radius: Self.maxBlur * width * (1 - p), with: incomingBlur, canvas), 1 + Self.zoom * (1 - p), canvas),
+        p
+      )
+    case "spin":
+      let shrink = 1 - Self.spinShrink * sin(.pi * p)
+      return dissolve(
+        turned(from, by: .pi * p, shrink, canvas, over: black),
+        turned(to, by: .pi * p - .pi, shrink, canvas, over: black),
+        p
+      )
+    case "glitch":
+      return glitched(p < 0.5 ? from : to, p, canvas)
     default:
       return dissolve(from, to, p)
     }
@@ -108,6 +137,55 @@ final class TransitionLayer {
       .concatenating(CGAffineTransform(scaleX: scale, y: scale))
       .concatenating(CGAffineTransform(translationX: canvas.midX, y: canvas.midY)))
       .cropped(to: canvas)
+  }
+
+  private func turned(_ image: CIImage, by turn: CGFloat, _ scale: CGFloat, _ canvas: CGRect, over black: CIImage) -> CIImage {
+    image.transformed(by: CGAffineTransform(translationX: -canvas.midX, y: -canvas.midY)
+      .concatenating(CGAffineTransform(scaleX: scale, y: scale))
+      .concatenating(CGAffineTransform(rotationAngle: -turn))
+      .concatenating(CGAffineTransform(translationX: canvas.midX, y: canvas.midY)))
+      .cropped(to: canvas)
+      .composited(over: black)
+  }
+
+  private func glitched(_ image: CIImage, _ p: CGFloat, _ canvas: CGRect) -> CIImage {
+    let strength = 1 - abs(2 * p - 1)
+    guard strength > 0 else { return image }
+    let step = min(floor(p * Self.glitchSteps), Self.glitchSteps - 1)
+    let split = Self.glitchSplit * strength * canvas.width
+    let source = image.clampedToExtent()
+    let channels = maximum(
+      maximum(channel(source, red: 1, green: 0, blue: 0, shift: -split), channel(source, red: 0, green: 1, blue: 0, shift: 0)),
+      channel(source, red: 0, green: 0, blue: 1, shift: split)
+    )
+    let bandHeight = canvas.height / CGFloat(Self.glitchSlices)
+    return (0..<Self.glitchSlices).reduce(CIImage.empty()) { bands, slice in
+      let jitter = (CGFloat(slice) * 0.754877 + step * 0.56984).truncatingRemainder(dividingBy: 1) * 2 - 1
+      let band = CGRect(x: canvas.minX, y: canvas.maxY - CGFloat(slice + 1) * bandHeight, width: canvas.width, height: bandHeight)
+      return channels
+        .transformed(by: CGAffineTransform(translationX: -jitter * Self.glitchShift * strength * canvas.width, y: 0))
+        .cropped(to: band)
+        .composited(over: bands)
+    }
+  }
+
+  private func channel(_ image: CIImage, red: CGFloat, green: CGFloat, blue: CGFloat, shift: CGFloat) -> CIImage {
+    channelMatrix.inputImage = image
+    channelMatrix.rVector = CIVector(x: red, y: 0, z: 0, w: 0)
+    channelMatrix.gVector = CIVector(x: 0, y: green, z: 0, w: 0)
+    channelMatrix.bVector = CIVector(x: 0, y: 0, z: blue, w: 0)
+    defer { channelMatrix.inputImage = nil }
+    return (channelMatrix.outputImage ?? image).transformed(by: CGAffineTransform(translationX: shift, y: 0))
+  }
+
+  private func maximum(_ a: CIImage, _ b: CIImage) -> CIImage {
+    channelMaximum.inputImage = a
+    channelMaximum.backgroundImage = b
+    defer {
+      channelMaximum.inputImage = nil
+      channelMaximum.backgroundImage = nil
+    }
+    return channelMaximum.outputImage ?? a
   }
 
   private func blurred(_ image: CIImage, radius: CGFloat, with filter: CIFilter & CIGaussianBlur, _ canvas: CGRect) -> CIImage {

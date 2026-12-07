@@ -11,7 +11,7 @@ import type { ComposeFrame, Layer, MainLayer } from './layers.ts'
 import { createPipelines } from './pipelines.ts'
 import { FRAMING_FLOATS, writeFraming, writeOverlay } from './placement.ts'
 import { createTargets } from './targets.ts'
-import { writeTransition } from './transition.ts'
+import { TRANSITION_FLOATS, writeTransition } from './transition.ts'
 
 const BLEND_MODES: Record<BlendMode, number> = {
   normal: 0,
@@ -278,7 +278,7 @@ export const createCompositor = async (
           frame.progress,
           projectAspect
         )
-        writeUniforms(targets.transitionRegion, 20)
+        writeUniforms(targets.transitionRegion, TRANSITION_FLOATS)
       }
       canvasAttachment.clearValue = fallback
       let pass = beginCanvas(encoder, 'clear')

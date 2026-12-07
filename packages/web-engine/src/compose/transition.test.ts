@@ -10,11 +10,14 @@ const params = (kind: TransitionKind, progress: number) => {
     zoom: out[offset + 2],
     weight: out[offset + 3],
     blur: [out[offset + 4], out[offset + 5]],
+    turn: [out[offset + 6], out[offset + 7]],
   })
   return {
     outgoing: layer(0),
     incoming: layer(8),
     wipe: [...out.subarray(16, 19)],
+    base: out[21],
+    glitch: [out[22], out[23]],
   }
 }
 
@@ -67,6 +70,50 @@ test('blur grows on the outgoing clip and fades from the incoming one, round on 
   expect(blur.outgoing.blur[1]).toBeCloseTo(0.005, 6)
   expect(blur.incoming.blur[0]).toBeCloseTo(0.03, 6)
   expect(blur.incoming.weight).toBeCloseTo(0.25, 6)
+})
+
+test('slide down pushes the outgoing clip down as the incoming one drops in', () => {
+  expect(params('slideDown', 0.25).outgoing.offset).toEqual([0, 0.25])
+  expect(params('slideDown', 0.25).incoming.offset).toEqual([0, -0.75])
+  expect(params('slideDown', 0.25).incoming.weight).toBe(1)
+})
+
+test('flash goes through white at the middle', () => {
+  const flash = params('flash', 0.5)
+  expect(flash.base).toBe(1)
+  expect(flash.outgoing.weight).toBe(0)
+  expect(flash.incoming.weight).toBe(0)
+  expect(params('flash', 0.75).incoming.weight).toBeCloseTo(0.5, 6)
+  expect(params('fade', 0.5).base).toBe(0)
+})
+
+test('spin turns both clips half a turn clockwise while they shrink and crossfade', () => {
+  const spin = params('spin', 0.5)
+  expect(spin.outgoing.zoom).toBeCloseTo(0.5, 6)
+  expect(spin.incoming.zoom).toBeCloseTo(0.5, 6)
+  expect(spin.outgoing.turn[1]).toBeCloseTo(1, 6)
+  expect(spin.incoming.turn[1]).toBeCloseTo(-1, 6)
+  expect(spin.incoming.weight).toBe(0.5)
+  expect(params('spin', 1).incoming.turn[0]).toBeCloseTo(1, 6)
+  expect(params('dissolve', 0.5).outgoing.turn).toEqual([1, 0])
+})
+
+test('zoom blur zooms and blurs the outgoing clip into the incoming one', () => {
+  const zoomBlur = params('zoomBlur', 0.25)
+  expect(zoomBlur.outgoing.zoom).toBe(1.25)
+  expect(zoomBlur.incoming.zoom).toBe(1.75)
+  expect(zoomBlur.outgoing.blur[0]).toBeCloseTo(0.01, 6)
+  expect(zoomBlur.incoming.blur[0]).toBeCloseTo(0.03, 6)
+  expect(zoomBlur.incoming.weight).toBe(0.25)
+})
+
+test('glitch peaks at the cut to the incoming clip', () => {
+  expect(params('glitch', 0.25).incoming.weight).toBe(0)
+  expect(params('glitch', 0.5).incoming.weight).toBe(1)
+  expect(params('glitch', 0.5).glitch).toEqual([1, 5])
+  expect(params('glitch', 0.25).glitch).toEqual([0.5, 2])
+  expect(params('glitch', 1).glitch).toEqual([0, 9])
+  expect(params('dissolve', 0.5).glitch).toEqual([0, 0])
 })
 
 test('progress is clamped to the transition window', () => {

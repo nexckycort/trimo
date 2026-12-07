@@ -18,6 +18,11 @@ export const esVisual: VisualStrings = {
       zoomOut: 'Alejar',
       wipe: 'Barrido',
       blur: 'Desenfoque',
+      flash: 'Flash',
+      glitch: 'Glitch',
+      spin: 'Giro',
+      zoomBlur: 'Zoom borroso',
+      slideDown: 'Deslizar abajo',
     },
   },
   clipAnimation: {
