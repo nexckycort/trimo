@@ -6,6 +6,7 @@ import { editorStore, liveProject } from './editor-store'
 import { showUncropped } from './framing/crop-box-math'
 import { croppingClipId } from './framing/crop-store'
 import { attachEngine, playhead, setPlaybackRange } from './playback'
+import { stabilizationStore } from './stabilize/stabilize-store'
 import { toolStore } from './tools/tool-store'
 
 type Engine = ReturnType<typeof createEngine>
@@ -24,6 +25,7 @@ export const mountPreview = (host: HTMLElement) => {
     project: null as Project | null,
     cropping: null as string | null,
     media: mediaStore.state,
+    stabilization: stabilizationStore.state.uris,
   }
 
   const layout = () => {
@@ -36,10 +38,12 @@ export const mountPreview = (host: HTMLElement) => {
     const project = liveProject(editorStore.state)
     const cropping = croppingClipId()
     const media = mediaStore.state
+    const stabilization = stabilizationStore.state.uris
     if (
       project === state.project &&
       cropping === state.cropping &&
-      media === state.media
+      media === state.media &&
+      stabilization === state.stabilization
     )
       return
     if (project.canvas !== state.project?.canvas) {
@@ -49,7 +53,12 @@ export const mountPreview = (host: HTMLElement) => {
     state.project = project
     state.cropping = cropping
     state.media = media
-    const timeline = toEngineTimeline(showUncropped(project, cropping))
+    state.stabilization = stabilization
+    const timeline = toEngineTimeline(
+      showUncropped(project, cropping),
+      {},
+      stabilization
+    )
     setPlaybackRange(timeline.durationUs, project.canvas.fps)
     const engine = state.engine
     if (!engine || mediaLoading(project.assets, media)) return
@@ -75,6 +84,7 @@ export const mountPreview = (host: HTMLElement) => {
   const subscriptions = [
     editorStore.subscribe(sync),
     mediaStore.subscribe(sync),
+    stabilizationStore.subscribe(sync),
     toolStore.subscribe(sync),
   ]
   sync()

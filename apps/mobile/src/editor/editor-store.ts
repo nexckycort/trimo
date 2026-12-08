@@ -23,6 +23,7 @@ import {
   type SavedSteps,
   undoStep,
 } from './session/undo-history'
+import { ensureStabilization } from './stabilize/stabilize-store'
 
 type EditorState = SelectionIds & {
   history: History<Project>
@@ -97,6 +98,8 @@ useEditor.subscribe((state, previous) => {
   if (project === previous.history.present) return
   if (project.assets !== previous.history.present.assets)
     ensureProxies(Object.values(mediaAssets(project)))
+  if (project.clips !== previous.history.present.clips)
+    ensureStabilization(project)
   const opened =
     state.history.past.length === 0 && state.history.future.length === 0
   if (opened || !project.id) {
