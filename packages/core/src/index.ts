@@ -1,6 +1,7 @@
 export {
   Asset,
   AudioClip,
+  AudioTrack,
   Background,
   Canvas,
   canvasFor,
@@ -119,12 +120,10 @@ export {
   trimRangeUs,
 } from './timeline.ts'
 export {
-  audioRows,
   type LaneLayout,
   laneLayout,
   type LaneMetrics,
   laneRowTop,
-  MAX_AUDIO_ROWS,
   MAX_OVERLAY_ROWS,
   MAX_TEXT_ROWS,
   overlayRows,
@@ -162,10 +161,16 @@ export { canMoveClipToOverlay, moveClipToOverlay } from './clip-to-overlay.ts'
 export {
   addAudioClip,
   audioClipEndUs,
+  audioTrackCount,
+  audioTrackOf,
   audioTrimRangeUs,
+  DEFAULT_AUDIO_TRACK,
   deleteAudioClip,
+  freeAudioTrack,
+  MAX_AUDIO_TRACKS,
   moveAudioClip,
   setAudioClipVolume,
+  setAudioTrackMuted,
   setClipVolume,
   setMainTrackMuted,
   splitAudioClip,

@@ -28,6 +28,7 @@ describe('extractClipAudio', () => {
         volume: 1,
         fadeInUs: 0,
         fadeOutUs: 0,
+        track: 0,
       },
     ])
     expect(project.clips.find((clip) => clip.id === 'clip-b')?.volume).toBe(0)

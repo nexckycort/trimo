@@ -1,3 +1,4 @@
+import { audioTrackOf } from './audio.ts'
 import { animatedClipTransform } from './clip-animation.ts'
 import { cutoutFeatherOf } from './cutout.ts'
 import { fitFades } from './fades.ts'
@@ -191,7 +192,7 @@ export const toEngineTimeline = (
           inUs: clip.inUs,
           outUs,
           sourceDurationUs: asset.durationUs,
-          volume: clip.volume,
+          volume: audioTrackOf(project, clip.track).muted ? 0 : clip.volume,
           ...fitFades(clip, outUs - clip.inUs),
         },
       ]

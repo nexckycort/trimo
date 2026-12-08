@@ -262,7 +262,7 @@ const trimRange = (
   }
   if (lane === 'audio') {
     const clip = project.audioClips[index]!
-    return audioTrimRangeUs(clip, project.assets[clip.assetId], edge)
+    return audioTrimRangeUs(project, clip, edge)
   }
   if (lane === 'text') return textTrimRangeUs(project.texts[index]!, edge)
   return filterSegmentTrimRangeUs(filterSegmentsOf(project)[index]!, edge)

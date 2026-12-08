@@ -1,9 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
-  audioRows,
   laneLayout,
   laneRowTop,
-  MAX_AUDIO_ROWS,
   MAX_OVERLAY_ROWS,
   MAX_TEXT_ROWS,
   overlayRows,
@@ -29,7 +27,7 @@ const overlay = (startS: number, endS: number): Overlay => ({
   volume: 1,
 })
 
-const audio = (startS: number, endS: number): AudioClip => ({
+const audio = (startS: number, endS: number, track: number): AudioClip => ({
   id: `a${startS}-${endS}`,
   assetId: 'a',
   startUs: startS * 1_000_000,
@@ -38,6 +36,7 @@ const audio = (startS: number, endS: number): AudioClip => ({
   volume: 1,
   fadeInUs: 0,
   fadeOutUs: 0,
+  track,
 })
 
 const metrics = {
@@ -96,21 +95,6 @@ describe('overlayRows', () => {
   })
 })
 
-describe('audioRows', () => {
-  test('clips that follow each other share the first row', () => {
-    expect(audioRows([span(0, 5), span(5, 9)])).toEqual([0, 0])
-  })
-
-  test('a voice-over recorded over extracted audio gets its own row', () => {
-    expect(audioRows([span(0, 5), span(0, 13)])).toEqual([0, 1])
-  })
-
-  test('never uses more rows than the lane allows', () => {
-    const rows = audioRows([span(0, 9), span(0, 8), span(0, 7), span(0, 6)])
-    expect(rowCount(rows)).toBe(MAX_AUDIO_ROWS)
-  })
-})
-
 describe('laneLayout', () => {
   const single = laneLayout(
     { overlays: [overlay(0, 2)], texts: [span(0, 2)], audioClips: [] },
@@ -129,7 +113,7 @@ describe('laneLayout', () => {
       {
         overlays: [overlay(0, 4), overlay(1, 3)],
         texts: [span(0, 2)],
-        audioClips: [audio(0, 5), audio(0, 13)],
+        audioClips: [audio(0, 5, 0), audio(0, 13, 1)],
       },
       metrics
     )
@@ -138,5 +122,20 @@ describe('laneLayout', () => {
       laneRowTop(0, 30, 1, 4) + laneRowTop(0, 20, 1, 4)
     )
     expect(stacked.audioRows).toEqual([0, 1])
+  })
+
+  test('audio rows are the stored tracks, so an empty track keeps its row', () => {
+    const layout = laneLayout(
+      {
+        overlays: [],
+        texts: [],
+        audioClips: [audio(0, 5, 2), audio(6, 8, 0)],
+      },
+      metrics
+    )
+    expect(layout.audioRows).toEqual([2, 0])
+    expect(layout.filterTop - layout.audioTop).toBe(
+      laneRowTop(0, 20, 2, 4) + 20 + metrics.laneGap
+    )
   })
 })

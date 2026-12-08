@@ -61,7 +61,7 @@ describe('project files', () => {
     expect(decoded._tag).toBe('Ok')
     if (decoded._tag !== 'Ok') return
     expect(decoded.migratedFrom).toBe(1)
-    expect(decoded.project.version).toBe(2)
+    expect(decoded.project.version).toBe(3)
     expect(decoded.project.texts).toEqual([])
     expect(decoded.project.audioClips).toEqual([])
     expect(decoded.project.overlays).toEqual([])
@@ -214,6 +214,7 @@ describe('project files', () => {
       volume: 1,
       fadeInUs: 0,
       fadeOutUs: 0,
+      track: 0,
     }
     const decode = (patch: object) =>
       decodeProject(JSON.stringify({ ...project, ...patch }))._tag
@@ -266,6 +267,7 @@ describe('project files', () => {
           volume: 1,
           fadeInUs: 0,
           fadeOutUs: 0,
+          track: 0,
         })),
       })
     ).toBe('Corrupt')

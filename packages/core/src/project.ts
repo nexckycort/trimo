@@ -308,8 +308,12 @@ export const AudioClip = Schema.Struct({
   volume: Unit,
   fadeInUs: NonNegativeInt,
   fadeOutUs: NonNegativeInt,
+  track: NonNegativeInt,
 }).check(ascendingRange)
 export type AudioClip = typeof AudioClip.Type
+
+export const AudioTrack = Schema.Struct({ muted: Schema.Boolean })
+export type AudioTrack = typeof AudioTrack.Type
 
 export const FilterSegment = Schema.Struct({
   id: Schema.String,
@@ -364,7 +368,7 @@ export const Background = Schema.Union([
 ])
 export type Background = typeof Background.Type
 
-export const PROJECT_VERSION = 2
+export const PROJECT_VERSION = 3
 
 export const Project = Schema.Struct({
   version: Schema.Literal(PROJECT_VERSION),
@@ -378,6 +382,7 @@ export const Project = Schema.Struct({
   clips: Schema.Array(Clip).check(uniqueIds),
   texts: Schema.Array(TextOverlay).check(uniqueIds),
   audioClips: Schema.Array(AudioClip).check(uniqueIds),
+  audioTracks: Schema.Array(AudioTrack),
   overlays: Schema.Array(Overlay).check(uniqueIds),
   markers: Schema.Array(Marker).check(uniqueIds),
   filters: Schema.optionalKey(Schema.Array(FilterSegment).check(uniqueIds)),
@@ -427,6 +432,7 @@ export const createProject = (input: {
   clips: [],
   texts: [],
   audioClips: [],
+  audioTracks: [],
   overlays: [],
   markers: [],
 })
