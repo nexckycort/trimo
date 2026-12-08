@@ -336,6 +336,7 @@ export {
   decodeMotionTrack,
   MOTION_ANALYSIS_SIZE,
   MOTION_SAMPLE_INTERVAL_US,
+  MIN_MOTION_CONFIDENCE,
   MOTION_TRACK_VERSION,
   MotionTrack,
   motionTrackKey,

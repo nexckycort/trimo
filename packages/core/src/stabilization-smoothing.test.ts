@@ -218,6 +218,43 @@ describe('shots and deliberate motion', () => {
   })
 })
 
+describe('confidence and cuts from the analyzer', () => {
+  test('a frame the analyzer could not estimate keeps the motion of a pan', () => {
+    const stabilization = stabilizationOf(
+      trackOf(120, (index) =>
+        index % 10 === 5 ? { confidence: 0 } : { dx: 0.004 }
+      ),
+      1
+    )
+
+    expect(largest(stabilization.tx)).toBeLessThan(1e-4)
+  })
+
+  test('a cut flagged by the analyzer splits the shots', () => {
+    const stabilization = stabilizationOf(
+      trackOf(180, (index) => {
+        if (index < 90) return { dx: 0.01 }
+        return index === 90 ? { dx: 0.05, cut: true } : {}
+      }),
+      1
+    )
+
+    expect(largest(stabilization.tx)).toBeLessThan(1e-4)
+  })
+
+  test('a long run of frames without an estimate splits the shots', () => {
+    const stabilization = stabilizationOf(
+      trackOf(180, (index) => {
+        if (index < 60) return { dx: 0.01 }
+        return index < 80 ? { confidence: 0 } : {}
+      }),
+      1
+    )
+
+    expect(largest(stabilization.tx.slice(80))).toBeLessThan(1e-4)
+  })
+})
+
 describe('the sign convention', () => {
   test('the correction holds still a scene point the track says shakes', () => {
     const shaky = trackOf(240, (index) => ({

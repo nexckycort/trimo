@@ -1,4 +1,4 @@
-import type { MotionTrack } from './motion-track.ts'
+import { MIN_MOTION_CONFIDENCE, type MotionTrack } from './motion-track.ts'
 import {
   type Stabilization,
   STABILIZATION_VERSION,
@@ -18,6 +18,7 @@ const MAX_STEP_LOG_SCALE = 0.25
 const SPIKE_MIN = 0.03
 const SPIKE_RATIO = 6
 const SPIKE_FLOOR = 0.002
+const MAX_GAP_US = 500_000
 const FAST_SHIFT_PER_S = 0.25
 const FAST_TURN_PER_S = 0.25
 const FAST_LOG_SCALE_PER_S = 0.25
@@ -52,14 +53,15 @@ export function* stabilizationSteps(
   const count = track.timesUs.length
   const slowUs = smoothingUs(strength)
   const shots = shotStarts(track)
+  const steps = heldSteps(track, shots)
   yield
-  const residual = (steps: readonly number[], fastPerS: number) =>
-    residualOf(steps, track.timesUs, shots, slowUs, fastPerS)
+  const residual = (channel: Float64Array, fastPerS: number) =>
+    residualOf(channel, track.timesUs, shots, slowUs, fastPerS)
   const free = {
-    tx: yield* residual(track.dx, FAST_SHIFT_PER_S),
-    ty: yield* residual(track.dy, FAST_SHIFT_PER_S),
-    rotation: yield* residual(track.rotation, FAST_TURN_PER_S),
-    logScale: yield* residual(track.scale.map(Math.log), FAST_LOG_SCALE_PER_S),
+    tx: yield* residual(steps.dx, FAST_SHIFT_PER_S),
+    ty: yield* residual(steps.dy, FAST_SHIFT_PER_S),
+    rotation: yield* residual(steps.rotation, FAST_TURN_PER_S),
+    logScale: yield* residual(steps.logScale, FAST_LOG_SCALE_PER_S),
   }
   const aspect = track.width / track.height
   const zoomAt = (index: number, gain: number) =>
@@ -117,8 +119,11 @@ export function* stabilizationSteps(
 }
 
 const shotStarts = (track: MotionTrack) => {
+  const count = track.timesUs.length
+  const valid = (index: number) =>
+    track.confidence[index]! >= MIN_MOTION_CONFIDENCE
   const size = (index: number) =>
-    index < 1 || index >= track.timesUs.length
+    index < 1 || index >= count || !valid(index)
       ? 0
       : Math.max(
           Math.abs(track.dx[index]!),
@@ -126,21 +131,60 @@ const shotStarts = (track: MotionTrack) => {
           Math.abs(track.rotation[index]!),
           Math.abs(Math.log(track.scale[index]!))
         )
-  const isCut = (index: number) =>
-    Math.abs(track.dx[index]!) > MAX_STEP_SHIFT ||
-    Math.abs(track.dy[index]!) > MAX_STEP_SHIFT ||
-    Math.abs(track.rotation[index]!) > MAX_STEP_TURN ||
-    Math.abs(Math.log(track.scale[index]!)) > MAX_STEP_LOG_SCALE ||
-    (size(index) > SPIKE_MIN &&
-      size(index) >
-        SPIKE_RATIO * Math.max(SPIKE_FLOOR, size(index - 1), size(index + 1)))
-  return track.timesUs.flatMap((_, index) =>
-    index === 0 || isCut(index) ? [index] : []
-  )
+  const jumps = (index: number) =>
+    valid(index) &&
+    (Math.abs(track.dx[index]!) > MAX_STEP_SHIFT ||
+      Math.abs(track.dy[index]!) > MAX_STEP_SHIFT ||
+      Math.abs(track.rotation[index]!) > MAX_STEP_TURN ||
+      Math.abs(Math.log(track.scale[index]!)) > MAX_STEP_LOG_SCALE ||
+      (size(index) > SPIKE_MIN &&
+        size(index) >
+          SPIKE_RATIO *
+            Math.max(SPIKE_FLOOR, size(index - 1), size(index + 1))))
+  const starts: number[] = [0]
+  let lastValidUs = track.timesUs[0] ?? 0
+  for (let index = 1; index < count; index++) {
+    if (!valid(index)) continue
+    if (
+      track.cut[index] ||
+      jumps(index) ||
+      track.timesUs[index]! - lastValidUs > MAX_GAP_US
+    )
+      starts.push(index)
+    lastValidUs = track.timesUs[index]!
+  }
+  return starts
+}
+
+const heldSteps = (track: MotionTrack, shots: readonly number[]) => {
+  const count = track.timesUs.length
+  const steps = {
+    dx: new Float64Array(count),
+    dy: new Float64Array(count),
+    rotation: new Float64Array(count),
+    logScale: new Float64Array(count),
+  }
+  const starts = new Set(shots)
+  for (let index = 1; index < count; index++) {
+    if (starts.has(index)) continue
+    const from = track.confidence[index]! >= MIN_MOTION_CONFIDENCE ? index : -1
+    if (from < 0) {
+      steps.dx[index] = steps.dx[index - 1]!
+      steps.dy[index] = steps.dy[index - 1]!
+      steps.rotation[index] = steps.rotation[index - 1]!
+      steps.logScale[index] = steps.logScale[index - 1]!
+      continue
+    }
+    steps.dx[index] = track.dx[from]!
+    steps.dy[index] = track.dy[from]!
+    steps.rotation[index] = track.rotation[from]!
+    steps.logScale[index] = Math.log(track.scale[from]!)
+  }
+  return steps
 }
 
 function* residualOf(
-  steps: readonly number[],
+  steps: Float64Array,
   timesUs: readonly number[],
   shots: readonly number[],
   slowUs: number,

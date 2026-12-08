@@ -9,13 +9,15 @@ export const trackOf = (
     dy: number
     rotation: number
     scale: number
+    confidence: number
+    cut: boolean
   }>
 ): MotionTrack => {
   const steps = Array.from({ length: count }, (_, index) =>
     index === 0 ? {} : step(index)
   )
   return {
-    version: 1,
+    version: 2,
     width: 320,
     height: 180,
     timesUs: steps.map((_, index) => index * FRAME_US),
@@ -23,6 +25,8 @@ export const trackOf = (
     dy: steps.map((sample) => sample.dy ?? 0),
     rotation: steps.map((sample) => sample.rotation ?? 0),
     scale: steps.map((sample) => sample.scale ?? 1),
+    confidence: steps.map((sample) => sample.confidence ?? 1),
+    cut: steps.map((sample) => sample.cut ?? false),
   }
 }
 
