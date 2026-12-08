@@ -162,9 +162,10 @@ export const canExportAudioOnly = (project: Project) =>
 
 export const toExportRequest = (
   project: Project,
-  settings: ExportSettings
+  settings: ExportSettings,
+  stabilizationUris: Readonly<Record<string, string>> = {}
 ): ExportRequest => ({
-  timeline: toEngineTimeline(project),
+  timeline: toEngineTimeline(project, {}, stabilizationUris),
   options: {
     width: settings.resolution.width,
     height: settings.resolution.height,

@@ -461,6 +461,7 @@ export {
   type EngineLut,
   type EngineOverlay,
   type EngineSegment,
+  type EngineStabilize,
   type EngineText,
   type EngineTimeline,
   type EngineTransition,
