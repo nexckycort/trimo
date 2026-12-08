@@ -1,6 +1,8 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
+import { latestExportMs } from './support/adb.ts'
 import { createProject, freshApp } from './support/app.ts'
+import { centerBrightness } from './support/pixels.ts'
 import {
   openTool,
   scrubBy,
@@ -36,10 +38,9 @@ test('audio running past the end of the video can be scrolled to', async ({
 }) => {
   const end = await audioPastTheVideoEnd(screen, device)
   const timecode = screen.getByTestId('timecode')
-  await expect(timecode).toHaveValue(`${end} / ${end}`)
   await scrubBy(screen, device, 1)
-  const [playhead = '', total = ''] = (await timecode.inputValue()).split(' / ')
-  expect(playhead > total).toBe(true)
+  const [playhead = ''] = (await timecode.inputValue()).split(' / ')
+  expect(playhead > end).toBe(true)
   await tapTimeline(screen, device, 0, AUDIO_LANE)
   await expect(screen.getByTestId('tool-audio.split')).toBeVisible()
 })
@@ -62,6 +63,30 @@ test('splitting audio at the end of the video and deleting the rest ends it with
   await expect(split).toBeHidden()
 })
 
+test('the project lasts as long as its audio, with black after the video, and exports whole', async ({
+  device,
+  screen,
+}) => {
+  const preview = screen.getByTestId('preview')
+  await audioPastTheVideoEnd(screen, device)
+  await scrubBy(screen, device, -1)
+  await expect
+    .poll(async () => centerBrightness(await preview.screenshot('video')))
+    .toBeGreaterThan(BLACK)
+  await scrubBy(screen, device, 2)
+  await expect
+    .poll(async () => centerBrightness(await preview.screenshot('past')))
+    .toBeLessThan(BLACK)
+  await screen.getByTestId('export-start').tap()
+  await expect(screen.getByText('Saved to gallery')).toBeVisible({
+    timeout: 90_000,
+  })
+  await expect.poll(() => latestExportMs(device)).toBeGreaterThan(7_900)
+  expect(latestExportMs(device)).toBeLessThan(8_100)
+})
+
+const BLACK = 12
+
 const extractAudio = async (screen: Screen, device: Device, at: number) => {
   await selectClipAt(screen, device, at)
   await openTool(screen, device, screen.getByTestId('tool-clip.extractAudio'))
@@ -70,7 +95,8 @@ const extractAudio = async (screen: Screen, device: Device, at: number) => {
 
 const audioPastTheVideoEnd = async (screen: Screen, device: Device) => {
   const timecode = screen.getByTestId('timecode')
-  await scrubBy(screen, device, 6)
+  await scrubBy(screen, device, 3)
+  await scrubBy(screen, device, 3)
   await extractAudio(screen, device, 0.2)
   await device.back()
   await selectClipAt(screen, device, 0.2)
@@ -79,7 +105,7 @@ const audioPastTheVideoEnd = async (screen: Screen, device: Device) => {
   await expect(screen.getByTestId('tool-clip.split')).toBeHidden()
   await selectClipAt(screen, device, 0.5)
   await screen.getByTestId('tool-clip.delete').tap()
-  await expect(timecode).toHaveValue(/^(00:0[56]) \/ \1$/)
+  await expect(timecode).toHaveValue(/^00:0[56] \/ 00:08$/)
   return (await timecode.inputValue()).split(' / ')[0]!
 }
 

@@ -1,4 +1,4 @@
-import { projectDurationUs } from '@trimo/core'
+import { projectEndUs } from '@trimo/core'
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react'
 import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -36,9 +36,7 @@ import { type Playback, usePlayback } from './use-playback'
 
 export function EditorScreen({ view }: { view: EditorView }) {
   const styles = useStyles()
-  const durationUs = useEditor((state) =>
-    projectDurationUs(state.history.present)
-  )
+  const durationUs = useEditor((state) => projectEndUs(state.history.present))
   const previewRef = useRef<PreviewViewRef>(null)
   const { playheadUs, playing, pxPerSecond, saveSoon } = useSession(view)
   const { playback, isPlaying } = usePlayback(previewRef, durationUs, {

@@ -1,12 +1,16 @@
 import { expect } from 'bun:test'
 import { audioClipEndUs, projectDurationUs } from '@trimo/core'
+import { ALL_FORMATS, BlobSource, Input } from 'mediabunny'
 import type { Page } from 'playwright'
 import {
   choose,
   expectProject,
   flow,
+  gpuFlow,
   media,
+  movePlayhead,
   openEditor,
+  previewLuma,
   toolsHome,
   until,
 } from './support/app'
@@ -205,4 +209,73 @@ flow(
     expect(voice?.durationUs).toBeLessThanOrEqual(elapsedUs)
   },
   { context: { permissions: ['microphone'] } }
+)
+
+await gpuFlow(
+  'music longer than the video plays over black to its end and exports whole',
+  async (page) => {
+    await page.addInitScript(() =>
+      Reflect.deleteProperty(window, 'showSaveFilePicker')
+    )
+    await openEditor(page)
+    await choose(
+      page,
+      () => page.getByRole('button', { name: 'Add media' }).click(),
+      `${media}/trimo-e2e-a.mp4`
+    )
+    const tools = page.getByRole('region', { name: 'Tools' })
+    await tools.getByRole('button', { name: 'Edit' }).waitFor()
+    await tools.getByRole('button', { name: 'Audio' }).click()
+    await choose(
+      page,
+      () => tools.getByRole('button', { name: 'Music' }).click(),
+      { name: 'clicks.wav', mimeType: 'audio/wav', buffer: clicksWav(7, 0.5) }
+    )
+    await expectProject(
+      page,
+      (p) => p.audioClips.length === 1 && projectDurationUs(p) === VIDEO_US,
+      'the music outlasts the video'
+    )
+    await page
+      .getByLabel('Duration', { exact: true })
+      .filter({ hasText: '00:07' })
+      .waitFor()
+    console.log('ok: the duration counts the music')
+
+    await movePlayhead(page, 2_000_000)
+    await until(
+      () => previewLuma(page),
+      (luma) => luma > 90,
+      'the video shows while it lasts'
+    )
+    await movePlayhead(page, 6_000_000)
+    await until(
+      () => page.evaluate(() => window.trimo.playheadUs()),
+      (us) => us === 6_000_000,
+      'the playhead goes past the end of the video'
+    )
+    await until(
+      () => previewLuma(page),
+      (luma) => luma < 5,
+      'after the video the preview is black'
+    )
+
+    await page.getByRole('button', { name: 'Export', exact: true }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Export', exact: true })
+      .click()
+    const status = page.getByRole('region', { name: 'Export', exact: true })
+    await status.locator('progress[value="100"]').waitFor({ timeout: 60_000 })
+    const download = page.waitForEvent('download')
+    await status.getByRole('button', { name: 'Download', exact: true }).click()
+    const input = new Input({
+      formats: ALL_FORMATS,
+      source: new BlobSource(Bun.file(await (await download).path())),
+    })
+    expect(Math.abs((await input.computeDuration()) - 7)).toBeLessThan(0.1)
+    input.dispose()
+    console.log('ok: the export lasts as long as the music')
+  },
+  { timeoutMs: 120_000 }
 )
