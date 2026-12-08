@@ -9,6 +9,7 @@ mod android;
 mod features;
 mod luma;
 mod math;
+mod refine;
 mod simd;
 mod similarity;
 mod track;
@@ -18,6 +19,7 @@ mod wasm;
 use features::{fill_pyramid, pick_features};
 #[cfg(target_os = "android")]
 use luma::{box_average, Plane};
+use refine::{tone_of, Frames, Refiner, Tone};
 use similarity::{fit_similarity, Similarity};
 use track::{track, Window, AREA, PADDED};
 
@@ -52,6 +54,8 @@ pub struct Estimator {
     pub(crate) yy: Vec<f64>,
     pub(crate) xy: Vec<f64>,
     pub(crate) window: Window,
+    pub(crate) tones: [Tone; 2],
+    pub(crate) refiner: Refiner,
     pub(crate) similarity: Similarity,
     pub(crate) prior: Similarity,
     #[cfg(target_arch = "wasm32")]
@@ -87,6 +91,7 @@ impl Estimator {
                 .collect()
         };
         let pyramids = [pyramid(), pyramid()];
+        let refiner = Refiner::new(&pyramids[0]);
         let corners = &pyramids[0][corner_level];
         let cell = CELL >> corner_level;
         let capacity = (corners.width / cell).max(1) * (corners.height / cell).max(1);
@@ -115,6 +120,8 @@ impl Estimator {
                 x: 0.0,
                 y: 0.0,
             },
+            tones: [Tone::NEUTRAL; 2],
+            refiner,
             similarity: Similarity::IDENTITY,
             prior: Similarity::IDENTITY,
             #[cfg(target_arch = "wasm32")]
@@ -150,6 +157,7 @@ impl Estimator {
 
     pub(crate) fn estimate(&mut self) {
         fill_pyramid(&mut self.pyramids[self.latest]);
+        self.tones[self.latest] = tone_of(&self.pyramids[self.latest][0].image);
         if !self.primed {
             self.primed = true;
             return self.finish(None, 1.0, false);
@@ -231,8 +239,27 @@ impl Estimator {
                 candidates >= MIN_CUT_FEATURES && survival < MIN_SURVIVAL,
             );
         }
+        let frames = Frames {
+            previous: &self.pyramids[earlier],
+            current: &self.pyramids[self.latest],
+            tones: [self.tones[earlier], self.tones[self.latest]],
+        };
+        let confidence = match self.refiner.refine(&frames, &self.similarity) {
+            Some(refined) => {
+                self.similarity = refined.similarity;
+                if refined.clamped {
+                    0.5
+                } else {
+                    0.5 + 0.5 * refined.share
+                }
+            }
+            None => {
+                self.similarity.a = 1.0;
+                self.similarity.b = 0.0;
+                0.5 + 0.5 * share.min(survival)
+            }
+        };
         self.prior = self.similarity;
-        let confidence = 0.5 + 0.5 * share.min(survival);
         self.finish(
             Some((self.similarity.tx / width, self.similarity.ty / height)),
             confidence,

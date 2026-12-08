@@ -127,6 +127,18 @@ describe('createMotionEstimator', () => {
     expectMotion(measure(move), move)
   })
 
+  test('a shake without a roll or zoom reports neither', () => {
+    const motion = measure({ ...STILL, tx: 13, ty: -7 })
+    expect(motion.rotation).toBe(0)
+    expect(motion.scale).toBe(1)
+  })
+
+  test('a roll too fast for a hand is capped at the lowest trusted confidence', () => {
+    const motion = measure({ ...STILL, rotation: 0.08 })
+    expect(motion.rotation).toBeCloseTo(Math.asin(0.05), 6)
+    expect(motion.confidence).toBe(MIN_MOTION_CONFIDENCE)
+  })
+
   test('a flat wall is not a measurement', () => {
     expect(measure({ ...STILL, tx: 5 }, () => 90)).toEqual({
       dx: 0,
