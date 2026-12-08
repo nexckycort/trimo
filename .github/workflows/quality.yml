@@ -54,6 +54,7 @@ jobs:
           SHARED: '^(scripts/|package\.json$|tsconfig\.base\.json$|pnpm-workspace\.yaml$|pnpm-lock\.yaml$|\.oxlintrc\.json$|comments-baseline\.json$|\.oxfmtrc\.json$|\.github/workflows/quality\.yml$)'
           PROJECTS: |
             [
+              { "name": "agent", "dir": "packages/agent", "filter": "@trimo/agent", "paths": "packages/agent|packages/core" },
               { "name": "mobile", "dir": "apps/mobile", "filter": "@trimo/mobile", "paths": "apps/mobile|packages/core|packages/i18n|packages/theme" },
               { "name": "core", "dir": "packages/core", "filter": "@trimo/core", "paths": "packages/core" },
               { "name": "web-audio", "dir": "packages/web-audio", "filter": "@trimo/web-audio", "paths": "packages/web-audio|packages/core" },
