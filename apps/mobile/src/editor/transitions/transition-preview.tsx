@@ -4,7 +4,7 @@ import Animated, {
   type SharedValue,
   useAnimatedStyle,
 } from 'react-native-reanimated'
-import { previewTile } from './preview-math'
+import { previewFlash, previewTile } from './preview-math'
 
 const SIZE = 36
 
@@ -20,6 +20,7 @@ const tileStyle = (
     transform: [
       { translateX: tile.x * SIZE },
       { translateY: tile.y * SIZE },
+      { rotate: `${tile.rotate}deg` },
       { scale: tile.scale },
       { scaleX: tile.scaleX },
     ],
@@ -37,6 +38,9 @@ export function TransitionPreview({
     tileStyle(kind, progress.get(), false)
   )
   const incoming = useAnimatedStyle(() => tileStyle(kind, progress.get(), true))
+  const flash = useAnimatedStyle(() => ({
+    opacity: previewFlash(kind, progress.get()),
+  }))
   return (
     <>
       <Animated.View style={[styles.tile, styles.outgoing, outgoing]}>
@@ -52,6 +56,7 @@ export function TransitionPreview({
       >
         <View style={styles.mark} />
       </Animated.View>
+      {kind === 'flash' && <Animated.View style={[styles.flash, flash]} />}
     </>
   )
 }
@@ -65,6 +70,7 @@ const styles = StyleSheet.create({
   fromLeft: { transformOrigin: 'left' },
   outgoing: { backgroundColor: '#E0663A' },
   incoming: { backgroundColor: '#3A7BE0' },
+  flash: { ...StyleSheet.absoluteFill, backgroundColor: '#FFFFFF' },
   mark: {
     width: 10,
     height: 10,

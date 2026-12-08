@@ -166,7 +166,9 @@ try {
   await page.goto(server.resolvedUrls!.local[0])
   await page.getByRole('button', { name: 'New project' }).first().click()
   await page.waitForURL(/\/editor\//)
-  const canvas = page.locator('section[aria-label="Timeline"] canvas')
+  const canvas = page.locator(
+    'section[aria-label="Timeline"] canvas[aria-label="Timeline"]'
+  )
   await canvas.waitFor()
   await sleep(1500)
   const box = (await canvas.boundingBox())!

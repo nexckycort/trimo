@@ -7,6 +7,7 @@ import {
   setClipAnimation,
 } from './clip-animation.ts'
 import { toEngineTimeline } from './engine.ts'
+import { setClipFades } from './fades.ts'
 import { projectWith, videoAsset } from './fixtures.test-support.ts'
 import { transformAtOffset } from './keyframes.ts'
 import { MAX_CLIP_ANIMATION_US, type Project } from './project.ts'
@@ -175,6 +176,38 @@ describe('animatedClipTransform', () => {
 
     expect(segment?.transform.opacity).toBe(0)
     expect(segment?.keyframes.at(-1)?.offsetUs).toBe(4_000_000)
+  })
+})
+
+const segmentOpacity = (project: Project, offsetUs: number) => {
+  const segment = toEngineTimeline(project).segments[0]
+  if (!segment) throw new Error('The project has no segment')
+  return transformAtOffset(segment, offsetUs).opacity
+}
+
+describe('clip fades', () => {
+  test('fade the picture in from black and out to black', () => {
+    const project = setClipFades(withClip(), 'clip-a', {
+      fadeInUs: 2_000_000,
+      fadeOutUs: 1_000_000,
+    })
+
+    expect(segmentOpacity(project, 0)).toBe(0)
+    expect(segmentOpacity(project, 1_000_000)).toBeCloseTo(0.5)
+    expect(segmentOpacity(project, 2_000_000)).toBe(1)
+    expect(segmentOpacity(project, 3_500_000)).toBeCloseTo(0.5)
+    expect(segmentOpacity(project, 4_000_000)).toBe(0)
+  })
+
+  test('combine with an entrance animation', () => {
+    const project = setClipFades(
+      setClipAnimation(withClip(), 'clip-a', 'in', fade),
+      'clip-a',
+      { fadeInUs: 2_000_000, fadeOutUs: 0 }
+    )
+
+    expect(segmentOpacity(project, 500_000)).toBeCloseTo(0.5 * 0.25)
+    expect(segmentOpacity(project, 1_500_000)).toBeCloseTo(0.75)
   })
 })
 

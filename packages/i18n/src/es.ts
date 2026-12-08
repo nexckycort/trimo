@@ -5,11 +5,13 @@ import { esEditing } from './es-editing.ts'
 import { esExport } from './es-export.ts'
 import { esHome } from './es-home.ts'
 import { esRecorder } from './es-recorder.ts'
+import { esTemplates } from './es-templates.ts'
 import { esText } from './es-text.ts'
 import { esVisual } from './es-visual.ts'
 
 export const es: Strings = {
   ...esHome,
+  ...esTemplates,
   ...esBrand,
   ...esEditing,
   ...esText,

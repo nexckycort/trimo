@@ -34,6 +34,7 @@ object CompositionFactory {
           FilterEffects.forSegment(current) +
           LookEffects.forItem { current().look } +
           FramingEffect(current, { live.timeline.background }, renderWidth, renderHeight) +
+          ClipEffects.forSegment(current) +
           (if (layered) emptyList() else FilterEffects.forTimeline { live.timeline.filters }) +
           TransitionEffect.forSegment(timeline.segments, index) +
           (if (layered) emptyList() else live.textLayers[index].effects),

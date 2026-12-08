@@ -5,6 +5,7 @@ import {
   type Transform,
   transformAtOffset,
 } from '@trimo/core'
+import { GLITCH_SHIFT, GLITCH_SLICES, GLITCH_SPLIT } from '../transition.ts'
 import { type GoldenScene, type Pattern, PATTERNS } from './scenes.ts'
 
 type Rgb = [number, number, number]
@@ -12,6 +13,7 @@ type Picture = (x: number, y: number) => Rgb
 type Affine = [number, number, number, number, number, number]
 
 const BLACK: Rgb = [0, 0, 0]
+const WHITE: Rgb = [1, 1, 1]
 
 export const renderReference = (scene: GoldenScene) => {
   const width = scene.width
@@ -38,7 +40,9 @@ const composite = (scene: GoldenScene): Picture => {
       segment.startUs <= t && t < segment.startUs + segment.outUs - segment.inUs
   )
   const backdrop = background(timeline.background)
-  const framed = visible.map((segment) => frame(scene, segment, backdrop))
+  const framed = visible.map((segment) =>
+    effected(scene, segment, frame(scene, segment, backdrop))
+  )
   const first = visible[0]
   const second = visible[1]
   const main =
@@ -71,6 +75,67 @@ const composite = (scene: GoldenScene): Picture => {
       color[1],
       color[2] * (1 - 0.14 * warm.intensity),
     ]
+  }
+}
+
+const fract = (value: number) => value - Math.floor(value)
+
+// The deterministic effects of ClipEffects.kt, ClipEffects.swift and effect.ts.
+const effected = (
+  scene: GoldenScene,
+  segment: EngineSegment,
+  picture: Picture
+): Picture => {
+  const effect = segment.effect
+  if (!effect) return picture
+  const width = scene.width
+  const height = scene.height
+  const k = effect.intensity
+  const t = Math.max(0, scene.timeUs - segment.startUs) / 1_000_000
+  const tap = (u: number, v: number) =>
+    picture(
+      Math.min(1, Math.max(0, u)) * width,
+      Math.min(1, Math.max(0, v)) * height
+    )
+  return (x, y) => {
+    const u = x / width
+    const v = y / height
+    if (effect.kind === 'shake') {
+      const amount = 0.035 * k
+      const dx =
+        amount * (0.6 * Math.sin(t * 41) + 0.4 * Math.sin(t * 27 + 1.7))
+      const dy =
+        amount * (0.6 * Math.sin(t * 37 + 0.5) + 0.4 * Math.sin(t * 23 + 2.9))
+      const zoom = 1 - 2 * amount
+      return tap((u - 0.5) * zoom + 0.5 + dx, (v - 0.5) * zoom + 0.5 + dy)
+    }
+    if (effect.kind === 'flash') {
+      const decay = (1 - fract(t / 0.8)) ** 4
+      return mix(tap(u, v), [1, 1, 1], k * decay)
+    }
+    if (effect.kind === 'zoomPulse') {
+      const zoom = 1 + 0.18 * k * (1 - fract(t / 0.6)) ** 3
+      return tap((u - 0.5) / zoom + 0.5, (v - 0.5) / zoom + 0.5)
+    }
+    if (effect.kind === 'motionBlur') {
+      const sum: Rgb = [0, 0, 0]
+      for (let i = 0; i < 9; i++) {
+        const color = tap(u + (i / 8 - 0.5) * 0.05 * k, v)
+        sum[0] += color[0] / 9
+        sum[1] += color[1] / 9
+        sum[2] += color[2] / 9
+      }
+      return sum
+    }
+    if (effect.kind === 'vignette') {
+      const aspect = width / height
+      const reach =
+        Math.hypot((u - 0.5) * aspect, v - 0.5) / Math.hypot(0.5 * aspect, 0.5)
+      return mix(tap(u, v), BLACK, 0.85 * k * smoothstep(0.35, 1, reach))
+    }
+    if (effect.kind === 'mirror')
+      return mix(tap(u, v), tap(0.5 - Math.abs(u - 0.5), v), k)
+    return tap(u, v)
   }
 }
 
@@ -190,16 +255,60 @@ const transition = (
         : placed(x, y)
     }
   }
-  if (kind === 'fade')
+  const turned =
+    (picture: Picture, turn: number, factor: number): Picture =>
+    (x, y) => {
+      const dx = x - width / 2
+      const dy = y - height / 2
+      const sx = (Math.cos(turn) * dx + Math.sin(turn) * dy) / factor
+      const sy = (Math.cos(turn) * dy - Math.sin(turn) * dx) / factor
+      return Math.abs(sx) > width / 2 || Math.abs(sy) > height / 2
+        ? BLACK
+        : picture(width / 2 + sx, height / 2 + sy)
+    }
+  if (kind === 'fade' || kind === 'flash') {
+    const through = kind === 'flash' ? WHITE : BLACK
     return (x, y) =>
-      p < 0.5 ? mix(from(x, y), BLACK, 2 * p) : mix(BLACK, to(x, y), 2 * p - 1)
+      p < 0.5
+        ? mix(from(x, y), through, 2 * p)
+        : mix(through, to(x, y), 2 * p - 1)
+  }
   if (kind === 'slideLeft')
     return over(to, shifted(from, -p * width, 0), (1 - p) * width, 0)
   if (kind === 'slideRight')
     return over(to, shifted(from, p * width, 0), -(1 - p) * width, 0)
   if (kind === 'slideUp')
     return over(to, shifted(from, 0, -p * height), 0, (1 - p) * height)
+  if (kind === 'slideDown')
+    return over(to, shifted(from, 0, p * height), 0, -(1 - p) * height)
   if (kind === 'zoomIn') return dissolve(scaled(from, 1 + p), to, p)
+  if (kind === 'zoomBlur')
+    return dissolve(scaled(from, 1 + p), scaled(to, 2 - p), p)
+  if (kind === 'spin') {
+    const factor = 1 - 0.5 * Math.sin(Math.PI * p)
+    return dissolve(
+      turned(from, Math.PI * p, factor),
+      turned(to, Math.PI * p - Math.PI, factor),
+      p
+    )
+  }
+  if (kind === 'glitch') {
+    const strength = 1 - Math.abs(2 * p - 1)
+    const step = Math.min(Math.floor(p * 10), 9)
+    const picture = p < 0.5 ? from : to
+    const split = GLITCH_SPLIT * strength * width
+    const at = (x: number, y: number) =>
+      picture(Math.min(width, Math.max(0, x)), y)
+    return (x, y) => {
+      const slice = Math.min(
+        Math.floor((y / height) * GLITCH_SLICES),
+        GLITCH_SLICES - 1
+      )
+      const jitter = ((slice * 0.754877 + step * 0.56984) % 1) * 2 - 1
+      const sx = x + jitter * GLITCH_SHIFT * strength * width
+      return [at(sx + split, y)[0], at(sx, y)[1], at(sx - split, y)[2]]
+    }
+  }
   if (kind === 'zoomOut') return dissolve(from, scaled(to, 2 - p), p)
   if (kind === 'wipe') {
     const edge = (-0.02 + p * 1.04) * width

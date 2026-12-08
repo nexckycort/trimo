@@ -40,16 +40,17 @@ describe('addAudioClip', () => {
         volume: 1,
         fadeInUs: 0,
         fadeOutUs: 0,
+        track: 0,
       },
     ])
   })
 
-  test('lets audio clips overlap', () => {
+  test('puts an overlapping clip on the next free track', () => {
     const project = addAudioClip(withSong(0), song, 'voice', 500_000)
 
-    expect(project.audioClips.map((clip) => clip.id)).toEqual([
-      'music',
-      'voice',
+    expect(project.audioClips.map((clip) => [clip.id, clip.track])).toEqual([
+      ['music', 0],
+      ['voice', 1],
     ])
   })
 
@@ -153,13 +154,14 @@ describe('trimAudioClip', () => {
   })
 
   test('the trim range reports the limits of each edge', () => {
-    const clip = music(withSong(1_000_000))
+    const project = withSong(1_000_000)
+    const clip = music(project)
 
-    expect(audioTrimRangeUs(clip, song, 'start')).toEqual({
+    expect(audioTrimRangeUs(project, clip, 'start')).toEqual({
       minUs: -0,
       maxUs: 10_000_000 - MIN_CLIP_US,
     })
-    expect(audioTrimRangeUs(clip, song, 'end')).toEqual({
+    expect(audioTrimRangeUs(project, clip, 'end')).toEqual({
       minUs: MIN_CLIP_US - 10_000_000,
       maxUs: 0,
     })

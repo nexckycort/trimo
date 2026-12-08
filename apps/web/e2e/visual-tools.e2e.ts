@@ -120,6 +120,79 @@ flow('overlay, look, transform and canvas tools', async (page) => {
     'undo removes the filter'
   )
 
+  await inspector.getByRole('radio', { name: 'Adjust', exact: true }).click()
+  await inspector.getByRole('radio', { name: 'Exposure' }).click()
+  await inspector.getByRole('slider', { name: 'Exposure' }).press('End')
+  await inspector.getByRole('button', { name: 'Copy adjustments' }).click()
+  await page.keyboard.press('Control+z')
+  await expectProject(
+    page,
+    (p) => (p.clips[0]?.adjust?.exposure ?? 0) === 0,
+    'undo removes the exposure before pasting'
+  )
+  await inspector.getByRole('button', { name: 'Paste adjustments' }).click()
+  await expectProject(
+    page,
+    (p) => p.clips[0]?.adjust?.exposure === 1,
+    'Paste adjustments brings the copied exposure back'
+  )
+  await inspector.getByRole('button', { name: 'Apply to all' }).click()
+  await expectProject(
+    page,
+    (p) => p.clips.every((clip) => clip.adjust?.exposure === 1),
+    'Adjust applies the exposure to every clip'
+  )
+  await inspector.getByRole('radio', { name: 'Presets' }).click()
+  await inspector.getByRole('button', { name: 'Save as preset' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  await expectProject(
+    page,
+    (p) => (p.clips[0]?.adjust?.exposure ?? 0) === 0,
+    'undo removes the exposure'
+  )
+  await inspector.getByRole('button', { name: 'Preset 1', exact: true }).click()
+  await expectProject(
+    page,
+    (p) => p.clips[0]?.adjust?.exposure === 1,
+    'a saved preset applies its look'
+  )
+  await page.keyboard.press('Control+z')
+  await inspector.getByRole('button', { name: 'Add from a link' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('textbox', { name: 'Filter link' })
+    .fill(
+      'https://trimo.nyv.app/f/#eyJ2IjoxLCJuIjoiU2hhcmVkIGxvb2siLCJmIjoibW9ubyIsImkiOjEsImEiOnsiZXhwb3N1cmUiOjAuM319'
+    )
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Add to presets' })
+    .click()
+  await inspector
+    .getByRole('button', { name: 'Shared look', exact: true })
+    .waitFor()
+
+  await toolsHome(page)
+  await page.keyboard.press('e')
+  await page.keyboard.press('Shift+E')
+  await inspector.getByRole('radio', { name: 'VHS' }).click()
+  await inspector.getByRole('slider', { name: 'Effect intensity' }).press('End')
+  await expectProject(
+    page,
+    (p) =>
+      p.clips[0]?.effect?.kind === 'vhs' && p.clips[0].effect.intensity === 1,
+    'Clip effect and intensity'
+  )
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  await expectProject(
+    page,
+    (p) => (p.clips[0]?.effect ?? null) === null,
+    'undo removes the effect'
+  )
+
   await toolsHome(page)
   await movePlayhead(page, 200_000)
   await page.keyboard.press('e')

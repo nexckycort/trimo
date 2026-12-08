@@ -2,6 +2,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { space } from '@/components/ui/tokens'
 import { strings } from '@/i18n/strings'
+import { isWide } from '@/shell/layout'
 import { createStyles } from '@/theme/use-theme'
 import { useEditor } from '../editor-store'
 import { toolsIn } from './registry'
@@ -12,7 +13,8 @@ export function ToolBar() {
   const styles = useStyles()
   const scope = useBarScope()
   const insets = useSafeAreaInsets()
-  const fontScale = Math.min(useWindowDimensions().fontScale, MAX_LABEL_SCALE)
+  const window = useWindowDimensions()
+  const fontScale = Math.min(window.fontScale, MAX_LABEL_SCALE)
   const setSelection = useEditor((state) => state.setSelection)
   const closeMenu = useToolStore((state) => state.closeMenu)
   const nested = scope !== 'root'
@@ -39,7 +41,10 @@ export function ToolBar() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tools}
+          contentContainerStyle={[
+            styles.tools,
+            isWide(window.width) ? styles.wideTools : null,
+          ]}
         >
           {/* oxlint-disable-next-line react-doctor/rn-no-scrollview-mapped-list -- a scope holds a handful of tools */}
           {toolsIn(scope).map((tool) => (
@@ -85,4 +90,5 @@ const useStyles = createStyles((colors) => ({
     justifyContent: 'space-around',
     paddingHorizontal: space.xs,
   },
+  wideTools: { justifyContent: 'center', gap: space.xl },
 }))

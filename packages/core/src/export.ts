@@ -66,8 +66,10 @@ export const exportResolutions = (project: Project): ExportResolutions => {
       return asset ? Math.min(asset.width, asset.height) : 0
     })
   )
-  const limit =
+  const limit = Math.max(
+    DEFAULT_SHORT_SIDE,
     sourceShortSide || Math.min(project.canvas.width, project.canvas.height)
+  )
   const [first = SMALLEST, ...rest] = PRESETS.filter(
     (preset) => preset.shortSide <= limit
   )
@@ -160,9 +162,10 @@ export const canExportAudioOnly = (project: Project) =>
 
 export const toExportRequest = (
   project: Project,
-  settings: ExportSettings
+  settings: ExportSettings,
+  stabilizationUris: Readonly<Record<string, string>> = {}
 ): ExportRequest => ({
-  timeline: toEngineTimeline(project),
+  timeline: toEngineTimeline(project, {}, stabilizationUris),
   options: {
     width: settings.resolution.width,
     height: settings.resolution.height,

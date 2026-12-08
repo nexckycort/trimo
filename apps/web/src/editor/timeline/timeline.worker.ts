@@ -1,5 +1,12 @@
 import type { Palette } from '@trimo/theme'
 import type { MediaReply, MediaRequest } from '@trimo/web-engine'
+import {
+  createOverlay,
+  drawOverlay,
+  type Overlay,
+  visiblePlayheadX,
+} from './draw-overlay'
+import { keyframeLitChanged } from './draw-shapes'
 import { drawTimeline } from './draw-timeline'
 import type { Frame } from './frame'
 import { beginGesture, endGesture, NO_GESTURE, updateGesture } from './gesture'
@@ -38,6 +45,9 @@ import {
   followPlayhead,
   pxToUs,
   scrollBy,
+  scrollThumb,
+  thumbStartUs,
+  wheelScrollPx,
   wheelZoomFactor,
   xToUs,
   zoomAt,
@@ -53,6 +63,8 @@ const stats = createFrameStats()
 const state = {
   context: null as OffscreenCanvasRenderingContext2D | null,
   canvas: null as OffscreenCanvas | null,
+  overlayCanvas: null as OffscreenCanvas | null,
+  overlay: null as Overlay | null,
   playhead: null as PlayheadCell | null,
   follow: null as PlayheadCell | null,
   port: null as MessagePort | null,
@@ -81,6 +93,12 @@ const state = {
   scrubTargetsUs: [] as readonly number[],
   cursor: 'default' as Cursor,
   dirty: true,
+  drawnPlayheadUs: 0,
+  shownPlayheadX: null as number | null,
+  shownThumb: { start: 0, size: 0 },
+  shownScrollY: -1,
+  scrollHeld: false,
+  keyframesUs: [] as number[],
   lastFrameMs: 0,
   media,
   rulerLabels: new Map<number, string>(),
@@ -139,7 +157,6 @@ const seekTo = (timeUs: number) => {
   state.playheadUs = nextUs
   writePlayheadUs(state.playhead, nextUs)
   send({ type: 'seek', timeUs: nextUs })
-  state.dirty = true
 }
 
 const commit = (op: TimelineOp) => {
@@ -202,7 +219,7 @@ const followPointer = () => {
   state.gesture = updateGesture(
     state.gesture,
     scene,
-    { us, x: state.pointerX },
+    { us, x: state.pointerX, y: state.pointerY + state.scrollY },
     pxToUs(SNAP_PX, state.view.pxPerSecond)
   )
   if (state.gesture.type === 'move' || state.gesture.type === 'reorder')
@@ -229,6 +246,7 @@ const press = (x: number, y: number) => {
   state.gesture = beginGesture(hit, scene, state.playheadUs, {
     us: xToUs(x, state.view),
     x,
+    y: y + state.scrollY,
   })
   if (state.gesture.type === 'scrub') {
     state.scrubTargetsUs = snapTargets(scene, null, null)
@@ -263,7 +281,6 @@ const pointer = (phase: PointerPhase, x: number, y: number) => {
   if (phase === 'move' && state.pressed) followPointer()
   if (phase === 'up' || phase === 'cancel') release(phase)
   if (!state.pressed) setCursor(hoverCursor())
-  state.dirty = true
 }
 
 const wheel = (command: Extract<TimelineCommand, { type: 'wheel' }>) => {
@@ -278,17 +295,11 @@ const wheel = (command: Extract<TimelineCommand, { type: 'wheel' }>) => {
       scene.contentUs
     )
   const maxScrollY = Math.max(0, scene.height - state.height)
-  const vertical = !command.zoom && !command.horizontal && maxScrollY > 0
-  if (vertical) state.scrollY = clamp(state.scrollY + command.dy, 0, maxScrollY)
-  const horizontalPx = command.zoom
-    ? 0
-    : command.horizontal
-      ? command.dy || command.dx
-      : vertical
-        ? command.dx
-        : command.dx || command.dy
-  if (horizontalPx !== 0)
-    state.view.startUs = scrollBy(state.view, horizontalPx, scene.contentUs)
+  const scroll = wheelScrollPx(command, maxScrollY > 0)
+  if (scroll.y !== 0)
+    state.scrollY = clamp(state.scrollY + scroll.y, 0, maxScrollY)
+  if (scroll.x !== 0)
+    state.view.startUs = scrollBy(state.view, scroll.x, scene.contentUs)
   if (state.pressed) followPointer()
   state.dirty = true
 }
@@ -357,10 +368,17 @@ const resize = (size: Size) => {
   state.height = size.height
   state.dpr = size.dpr
   state.view.width = size.width
+  const pixelWidth = Math.max(1, Math.round(size.width * size.dpr))
+  const pixelHeight = Math.max(1, Math.round(size.height * size.dpr))
   if (canvas) {
-    canvas.width = Math.max(1, Math.round(size.width * size.dpr))
-    canvas.height = Math.max(1, Math.round(size.height * size.dpr))
+    canvas.width = pixelWidth
+    canvas.height = pixelHeight
   }
+  if (state.overlayCanvas) {
+    state.overlayCanvas.width = pixelWidth
+    state.overlayCanvas.height = pixelHeight
+  }
+  if (state.overlay) state.overlay.stale = true
   const scene = state.scene
   if (scene && !state.fitted && size.width > 0) setScene(scene)
   if (scene) state.view.startUs = scrollBy(state.view, 0, scene.contentUs)
@@ -402,8 +420,14 @@ const placePlayhead = (timeUs: number) => {
   state.follow = null
   state.playheadUs = nextUs
   writePlayheadUs(state.playhead, nextUs)
-  if (scene && !state.pressed)
-    state.view.startUs = followPlayhead(state.view, nextUs, scene.contentUs)
+  if (scene && !state.pressed) followTo(nextUs, scene.contentUs)
+}
+
+const followTo = (playheadUs: number, sceneUs: number) => {
+  const startUs = followPlayhead(state.view, playheadUs, sceneUs)
+  if (startUs === state.view.startUs) return
+  state.view.startUs = startUs
+  state.dirty = true
 }
 
 const reportView = (nowMs: number) => {
@@ -417,6 +441,20 @@ const reportView = (nowMs: number) => {
   if (state.viewReported || nowMs - state.viewChangedMs < VIEW_REPORT_MS) return
   state.viewReported = true
   send({ type: 'view', view: state.viewSeen })
+}
+
+const reportScroll = (scene: Scene) => {
+  const thumb = scrollThumb(state.view, scene.contentUs)
+  const shown = state.shownThumb
+  if (
+    thumb.start === shown.start &&
+    thumb.size === shown.size &&
+    state.scrollY === state.shownScrollY
+  )
+    return
+  state.shownThumb = thumb
+  state.shownScrollY = state.scrollY
+  send({ type: 'scroll', thumb, y: state.scrollY })
 }
 
 const tick = (nowMs: number) => {
@@ -435,13 +473,8 @@ const tick = (nowMs: number) => {
     const playheadUs = readPlayheadUs(state.playhead, state.playheadUs)
     if (playheadUs !== state.playheadUs) {
       state.playheadUs = playheadUs
-      if (!state.pressed)
-        state.view.startUs = followPlayhead(
-          state.view,
-          playheadUs,
-          scene.contentUs
-        )
-      state.dirty = true
+      if (!state.pressed && !state.scrollHeld)
+        followTo(playheadUs, scene.contentUs)
     }
   }
   if (state.pressed && state.gesture.type !== 'none') {
@@ -451,11 +484,33 @@ const tick = (nowMs: number) => {
       followPointer()
     }
   }
-  if (!state.dirty || !drawable(state)) return
-  state.dirty = false
+  if (!drawable(state)) return
+  if (
+    keyframeLitChanged(
+      state.keyframesUs,
+      state.drawnPlayheadUs,
+      state.playheadUs
+    )
+  )
+    state.dirty = true
   const startMs = performance.now()
-  drawTimeline(state, state.dpr)
-  stats.draw(performance.now() - startMs)
+  const based = state.dirty
+  if (based) {
+    state.dirty = false
+    state.drawnPlayheadUs = state.playheadUs
+    drawTimeline(state, state.dpr)
+  }
+  const overlaid = state.overlay
+    ? drawOverlay(state.overlay, state, state.dpr)
+    : false
+  if (based || overlaid) stats.draw(performance.now() - startMs)
+  const shownX = visiblePlayheadX(state.playheadUs, state.view)
+  if (shownX !== state.shownPlayheadX) {
+    state.shownPlayheadX = shownX
+    send({ type: 'playhead', x: shownX })
+  }
+  if (!based) return
+  reportScroll(scene)
   if (media.state.starved) state.dirty = true
   requestMedia()
 }
@@ -465,6 +520,9 @@ addEventListener('message', (event: MessageEvent<TimelineCommand>) => {
   if (command.type === 'init') {
     state.canvas = command.canvas
     state.context = command.canvas.getContext('2d', { alpha: false })
+    state.overlayCanvas = command.overlay
+    const overlayContext = command.overlay.getContext('2d')
+    state.overlay = overlayContext && createOverlay(overlayContext)
     state.playhead = command.playhead
     state.playheadUs = readPlayheadUs(command.playhead, 0)
     state.labels = command.labels
@@ -478,7 +536,10 @@ addEventListener('message', (event: MessageEvent<TimelineCommand>) => {
     requestAnimationFrame(tick)
   }
   if (command.type === 'resize') resize(command.size)
-  if (command.type === 'palette') state.palette = command.palette
+  if (command.type === 'palette') {
+    state.palette = command.palette
+    if (state.overlay) state.overlay.stale = true
+  }
   if (command.type === 'project' && state.labels) {
     if (state.pressed) release('cancel')
     setScene(buildScene(command.project, state.labels))
@@ -490,9 +551,14 @@ addEventListener('message', (event: MessageEvent<TimelineCommand>) => {
   if (command.type === 'pointer') pointer(command.phase, command.x, command.y)
   if (command.type === 'wheel') wheel(command)
   if (command.type === 'key') key(command.action)
+  if (command.type === 'scrollTo') {
+    state.scrollHeld = command.held
+    state.view.startUs = thumbStartUs(command.start, state.view, contentUs())
+    if (state.pressed) followPointer()
+  }
   if (command.type === 'follow') state.follow = command.clock
   if (command.type === 'seek') placePlayhead(command.timeUs)
-  state.dirty = true
+  if (command.type !== 'pointer' && command.type !== 'seek') state.dirty = true
 })
 
 if (

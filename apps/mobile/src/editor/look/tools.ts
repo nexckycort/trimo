@@ -2,7 +2,6 @@ import { Platform } from 'react-native'
 import { strings } from '@/i18n/strings'
 import type { Tool } from '../tools/types'
 import { ClipAdjustPanel, OverlayAdjustPanel } from './adjust-panel'
-import { ADJUST_SNAP_POINTS } from './adjust-snap'
 import { BlendPanel } from './blend-panel'
 import { ChromaPanel } from './chroma-panel'
 import { MaskPanel } from './mask-panel'
@@ -40,7 +39,6 @@ export const lookTools: Tool[] = [
     scope: 'clip',
     order: 410,
     panel: ClipAdjustPanel,
-    snapPoints: ADJUST_SNAP_POINTS,
   },
   {
     id: 'overlay.adjust',
@@ -49,7 +47,6 @@ export const lookTools: Tool[] = [
     scope: 'overlay',
     order: 410,
     panel: OverlayAdjustPanel,
-    snapPoints: ADJUST_SNAP_POINTS,
   },
   {
     id: 'overlay.chroma',

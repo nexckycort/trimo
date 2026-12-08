@@ -15,6 +15,7 @@ import {
   overlayEndUs,
   overlayTrimRangeUs,
   reorderOverlay,
+  replaceOverlayMedia,
   setOverlayTransform,
   setOverlayVolume,
   trimOverlay,
@@ -260,6 +261,115 @@ describe('reorderOverlay', () => {
     expect(reorderOverlay(project, 'o3', 1)).toBe(project)
     expect(reorderOverlay(project, 'o1', -1)).toBe(project)
     expect(reorderOverlay(project, 'nope', 1)).toBe(project)
+  })
+})
+
+const placed = () => {
+  const moved = setOverlayTransform(withPhoto(), 'o1', {
+    x: 0.2,
+    y: 0.7,
+    scale: 0.8,
+    rotation: 30,
+    opacity: 0.5,
+  })
+  return {
+    ...moved,
+    overlays: moved.overlays.map((overlay) => ({
+      ...overlay,
+      keyframes: [
+        {
+          offsetUs: 0,
+          transform: overlay.transform,
+          easing: 'linear' as const,
+        },
+      ],
+      volume: 0.4,
+      blend: 'screen' as const,
+    })),
+  }
+}
+
+describe('replaceOverlayMedia', () => {
+  test('swaps the media and keeps the place, size, rotation, keyframes and timing', () => {
+    const before = placed()
+    const project = replaceOverlayMedia(before, 'o1', imageAsset('logo'))
+
+    expect(project.assets.logo).toEqual(imageAsset('logo'))
+    expect(first(project)).toEqual({ ...first(before), assetId: 'logo' })
+  })
+
+  test('a video keeps the overlay length when it is long enough', () => {
+    const project = replaceOverlayMedia(
+      placed(),
+      'o1',
+      videoAsset('long', 20_000_000)
+    )
+
+    expect(first(project)).toMatchObject({
+      assetId: 'long',
+      startUs: 1_000_000,
+      inUs: 0,
+      outUs: IMAGE_CLIP_US,
+    })
+  })
+
+  test('a shorter video shortens the overlay to its own length', () => {
+    const project = replaceOverlayMedia(
+      placed(),
+      'o1',
+      videoAsset('short', 1_000_000)
+    )
+
+    expect(first(project)).toMatchObject({ inUs: 0, outUs: 1_000_000 })
+  })
+
+  test('a trimmed video overlay restarts the new media from its beginning', () => {
+    const trimmed = trimOverlay(withPip(), 'o1', 'start', 1_000_000)
+    const project = replaceOverlayMedia(trimmed, 'o1', imageAsset('logo'))
+
+    expect(first(project)).toMatchObject({
+      startUs: 2_000_000,
+      inUs: 0,
+      outUs: 3_000_000,
+    })
+  })
+
+  test('drops the cutout, which was made from the old media', () => {
+    const cut = {
+      ...withPhoto(),
+      overlays: withPhoto().overlays.map((overlay) => ({
+        ...overlay,
+        cutout: { matteAssetId: 'matte', inUs: 0, outUs: 0 },
+      })),
+    }
+
+    expect(
+      first(replaceOverlayMedia(cut, 'o1', imageAsset('logo'))).cutout
+    ).toBeNull()
+  })
+
+  test('ignores audio, the same media, a too-short video and an unknown overlay', () => {
+    const project = placed()
+
+    expect(
+      replaceOverlayMedia(project, 'o1', audioAsset('song', 5_000_000))
+    ).toBe(project)
+    expect(replaceOverlayMedia(project, 'o1', photo)).toBe(project)
+    expect(
+      replaceOverlayMedia(project, 'o1', videoAsset('blip', MIN_CLIP_US - 1))
+    ).toBe(project)
+    expect(replaceOverlayMedia(project, 'nope', imageAsset('logo'))).toBe(
+      project
+    )
+  })
+
+  test('the old media is pruned once nothing uses it', () => {
+    const project = replaceOverlayMedia(placed(), 'o1', imageAsset('logo'))
+
+    expect(Object.keys(pruneAssets(project).assets).sort()).toEqual([
+      'a',
+      'logo',
+    ])
   })
 })
 

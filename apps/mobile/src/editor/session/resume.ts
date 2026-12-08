@@ -1,4 +1,7 @@
-export const launchPath = (path: string, editingProjectId: string | null) =>
-  editingProjectId !== null && /^([a-z][a-z0-9+.-]*:)?\/*$/i.test(path)
-    ? `/editor/${editingProjectId}`
+export const launchPath = (
+  path: string,
+  editing: { id: string; fromTemplate: boolean } | null
+) =>
+  editing !== null && /^([a-z][a-z0-9+.-]*:)?\/*$/i.test(path)
+    ? `/${editing.fromTemplate ? 'template-editor' : 'editor'}/${editing.id}`
     : path

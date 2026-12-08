@@ -1,0 +1,93 @@
+import {
+  createTemplate,
+  type DecodedTemplate,
+  decodeTemplate,
+  encodeTemplate,
+  type Project,
+  type Template,
+  uniqueName,
+} from '@trimo/core'
+import { randomUUID } from 'expo-crypto'
+import { File } from 'expo-file-system'
+import {
+  deleteUnreferencedMedia,
+  filesIn,
+  projectsDir,
+  readLibraryFile,
+  templatesDir,
+} from './library'
+
+const templateFile = (id: string) => new File(templatesDir(), `${id}.json`)
+
+const sourceFile = (projectId: string) =>
+  new File(projectsDir(), `${projectId}.template`)
+
+export const saveTemplate = async (template: Template) => {
+  const temp = new File(templatesDir(), `${template.id}.json.tmp`)
+  await temp.write(encodeTemplate(template))
+  await temp.move(templateFile(template.id), { overwrite: true })
+}
+
+export const saveAsTemplate = async (
+  project: Project,
+  defaultName: (projectName: string) => string
+) => {
+  const taken = (await listTemplates()).map((template) => template.name)
+  const template = createTemplate(project, {
+    id: randomUUID(),
+    name: uniqueName(defaultName(project.name), taken),
+    now: Date.now(),
+  })
+  await saveTemplate(template)
+  return template
+}
+
+export const listTemplates = async () => {
+  const decoded = await Promise.all(
+    filesIn(templatesDir())
+      .filter((file) => file.name.endsWith('.json'))
+      .map(async (file) => decodeTemplate(await readLibraryFile(file)))
+  )
+  return decoded
+    .flatMap((result) => (result._tag === 'Ok' ? [result.template] : []))
+    .sort((a, b) => b.createdAt - a.createdAt)
+}
+
+export const loadTemplate = async (
+  id: string
+): Promise<DecodedTemplate | { _tag: 'Missing' }> => {
+  const file = templateFile(id)
+  if (!file.exists) return { _tag: 'Missing' }
+  return decodeTemplate(await readLibraryFile(file))
+}
+
+export const renameTemplate = async (id: string, name: string) => {
+  const decoded = await loadTemplate(id)
+  if (decoded._tag !== 'Ok') return
+  await saveTemplate({ ...decoded.template, name })
+}
+
+export const deleteTemplate = async (id: string) => {
+  const decoded = await loadTemplate(id)
+  if (decoded._tag !== 'Ok') return
+  const file = templateFile(id)
+  file.delete()
+  await deleteUnreferencedMedia(
+    [
+      ...Object.values(decoded.template.project.assets),
+      ...Object.values(decoded.template.project.luts ?? {}),
+    ],
+    [file]
+  )
+}
+
+export const markFromTemplate = (projectId: string, templateId: string) =>
+  sourceFile(projectId).write(templateId)
+
+export const templateIdOf = async (projectId: string) => {
+  const file = sourceFile(projectId)
+  return file.exists ? (await file.text()).trim() : null
+}
+
+export const isFromTemplate = (projectId: string) =>
+  sourceFile(projectId).exists

@@ -1,11 +1,9 @@
-import { audioClipEndUs } from './audio.ts'
 import { overlayEndUs } from './overlays.ts'
 import type { AudioClip, Overlay } from './project.ts'
 
 type Span = { startUs: number; endUs: number }
 
 export const MAX_TEXT_ROWS = 3
-export const MAX_AUDIO_ROWS = 3
 export const MAX_OVERLAY_ROWS = 4
 
 export type LaneMetrics = {
@@ -52,9 +50,6 @@ const packedRows = (spans: readonly Span[], maxRows: number) => {
 
 export const textRows = (texts: readonly Span[]) =>
   packedRows(texts, MAX_TEXT_ROWS)
-
-export const audioRows = (clips: readonly Span[]) =>
-  packedRows(clips, MAX_AUDIO_ROWS)
 
 export const overlayRows = (overlays: readonly Span[]) => {
   const rows: number[] = []
@@ -104,12 +99,7 @@ export const laneLayout = (
   const audioTop =
     rowsBottom(metrics.overlayTop, metrics.overlayHeight, overlays) +
     metrics.laneGap
-  const audio = audioRows(
-    project.audioClips.map((clip) => ({
-      startUs: clip.startUs,
-      endUs: audioClipEndUs(clip),
-    }))
-  )
+  const audio = project.audioClips.map((clip) => clip.track)
   const filterTop =
     rowsBottom(audioTop, metrics.audioHeight, audio) + metrics.laneGap
   const textTop = filterTop + metrics.filterHeight + metrics.laneGap

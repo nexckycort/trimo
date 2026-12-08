@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import type { ExportVideoResult } from 'trimo-engine'
 import { Progress } from '@/components/ui/progress'
 import { strings } from '@/i18n/strings'
+import { readable } from '@/shell/layout'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { type ExportJob, useExportJob } from './export-job'
 import { PrimaryButton, SecondaryButton } from './sheet-button'
@@ -46,6 +47,9 @@ function ExportRun({ job }: { job: ExportJob }) {
           </Pressable>
         )}
       </View>
+      {exporter.phase.tag === 'Waiting' ? (
+        <ExportWaiting onCancel={() => back()} />
+      ) : null}
       {exporter.phase.tag === 'Exporting' ? (
         <ExportProgress progress={exporter.progress} onCancel={() => back()} />
       ) : null}
@@ -79,6 +83,20 @@ function ExportProgress({
     <View style={styles.body}>
       <Progress value={progress} label={strings.export.exporting} />
       <Text style={styles.hint}>{strings.export.keepOpen}</Text>
+      <View style={styles.actions}>
+        <SecondaryButton label={strings.common.cancel} onPress={onCancel} />
+      </View>
+    </View>
+  )
+}
+
+function ExportWaiting({ onCancel }: { onCancel: () => void }) {
+  const styles = useStyles()
+  return (
+    <View style={styles.body}>
+      <Text style={styles.hint} accessibilityLiveRegion='polite'>
+        {strings.stabilize.waiting}
+      </Text>
       <View style={styles.actions}>
         <SecondaryButton label={strings.common.cancel} onPress={onCancel} />
       </View>
@@ -184,7 +202,7 @@ const SAVED = {
 }
 
 const useStyles = createStyles((colors) => ({
-  sheet: { backgroundColor: colors.background },
+  sheet: { ...readable, backgroundColor: colors.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

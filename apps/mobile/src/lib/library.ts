@@ -1,0 +1,38 @@
+import type { Asset } from '@trimo/core'
+import { Directory, File, Paths } from 'expo-file-system'
+import { rebaseDocumentUris } from './document-uris'
+import { deleteMediaFiles } from './media-cleanup'
+import { orphanedAssets } from './orphaned-assets'
+
+export const projectsDir = () => libraryDir('projects')
+
+export const templatesDir = () => libraryDir('templates')
+
+export const lookPresetsFile = () =>
+  new File(Paths.document, 'look-presets.json')
+
+export const filesIn = (dir: Directory) =>
+  dir.list().filter((entry): entry is File => entry instanceof File)
+
+export const readLibraryFile = async (file: File) =>
+  rebaseDocumentUris(await file.text(), Paths.document.uri)
+
+export const deleteUnreferencedMedia = async (
+  assets: readonly Pick<Asset, 'id' | 'uri'>[],
+  ownFiles: readonly File[]
+) => {
+  if (assets.length === 0) return
+  const own = new Set(ownFiles.map((file) => file.uri))
+  const others = await Promise.all(
+    [...filesIn(projectsDir()), ...filesIn(templatesDir()), lookPresetsFile()]
+      .filter((file) => file.exists && !own.has(file.uri))
+      .map((file) => file.text())
+  )
+  deleteMediaFiles(orphanedAssets(assets, others))
+}
+
+const libraryDir = (name: string) => {
+  const dir = new Directory(Paths.document, name)
+  if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
+  return dir
+}

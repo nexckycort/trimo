@@ -283,3 +283,6 @@ approval_mode = "approve"
 [mcp_servers.argent.tools.e2e-check]
 approval_mode = "approve"
 
+[mcp_servers.argent.tools.system-settings]
+approval_mode = "approve"
+

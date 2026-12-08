@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { TrimoEngine } from 'trimo-engine'
 import { Button, ButtonText } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
+import { readable } from '@/shell/layout'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { ArchiveProgress } from './archive-progress'
 import { importProjectOnce, type ImportResult } from './import-project'
@@ -81,7 +82,7 @@ const failureMessage = (result: ImportResult) => {
 }
 
 const useStyles = createStyles((colors) => ({
-  sheet: { backgroundColor: colors.background },
+  sheet: { ...readable, backgroundColor: colors.background },
   title: {
     color: colors.foreground,
     fontSize: 20,

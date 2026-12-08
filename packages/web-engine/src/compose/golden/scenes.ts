@@ -5,6 +5,7 @@ import {
   type Asset,
   type BlendMode,
   createProject,
+  type EffectKind,
   type EngineTimeline,
   fillClip,
   flipClip,
@@ -14,6 +15,8 @@ import {
   setAdjustment,
   setClipAnimation,
   setClipCrop,
+  setClipEffect,
+  setClipEffectIntensity,
   setClipTransformAt,
   setKeyframeEasing,
   setOverlayBlend,
@@ -97,6 +100,9 @@ const scene = (name: string, edited: Project, timeUs: number): GoldenScene => ({
   height: HEIGHT,
 })
 
+const framedProject = (key: string, transform: Partial<Transform>) =>
+  setClipTransformAt(project(key), 'clip0', 0, transform)
+
 const framed = (
   name: string,
   key: string,
@@ -140,7 +146,10 @@ const transitionScenes = () =>
         durationUs: 1_000_000,
       })
       const filled = fillClip(base, 'clip1', 2_500_000)
-      const edited = kind === 'blur' ? fillClip(filled, 'clip0', 0) : filled
+      const edited =
+        kind === 'blur' || kind === 'zoomBlur'
+          ? fillClip(filled, 'clip0', 0)
+          : filled
       return scene(
         `transition ${kind} ${progress}`,
         edited,
@@ -148,6 +157,50 @@ const transitionScenes = () =>
       )
     })
   )
+
+const DETERMINISTIC_EFFECTS: EffectKind[] = [
+  'shake',
+  'flash',
+  'zoomPulse',
+  'motionBlur',
+  'vignette',
+  'mirror',
+]
+
+// Times where the animated effects are well under way.
+const EFFECT_TIMES_US: Partial<Record<EffectKind, number>> = {
+  flash: 1_650_000,
+  zoomPulse: 1_250_000,
+}
+
+const withEffect = (edited: Project, kind: EffectKind, intensity: number) =>
+  setClipEffectIntensity(
+    setClipEffect(edited, 'clip0', kind),
+    'clip0',
+    intensity
+  )
+
+const effectScenes = () => [
+  ...DETERMINISTIC_EFFECTS.map((kind) =>
+    scene(
+      `effect ${kind}`,
+      withEffect(framedProject('a', { scale: 0.8, rotation: 10 }), kind, 0.8),
+      EFFECT_TIMES_US[kind] ?? 1_150_000
+    )
+  ),
+  scene(
+    'effect on a clip during a dissolve',
+    withEffect(
+      setTransition(project('a', 'b'), 'clip0', {
+        kind: 'dissolve',
+        durationUs: 1_000_000,
+      }),
+      'mirror',
+      1
+    ),
+    2_400_000
+  ),
+]
 
 const BLENDS: BlendMode[] = [
   'multiply',
@@ -269,6 +322,7 @@ export const goldenScenes = (): GoldenScene[] => [
     2_400_000
   ),
   ...transitionScenes(),
+  ...effectScenes(),
   scene(
     'clip grade before a dissolve',
     setAdjustment(

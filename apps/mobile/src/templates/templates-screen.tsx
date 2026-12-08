@@ -1,0 +1,134 @@
+import { Spacing } from '@trimo/theme'
+import { useFocusEffect, useRouter } from 'expo-router'
+import { useCallback, useState } from 'react'
+import { FlatList, Text, View } from 'react-native'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { strings } from '@/i18n/strings'
+import { DeleteDialog } from '@/projects/delete-dialog'
+import { RenameDialog } from '@/projects/rename-dialog'
+import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
+import { useGrid } from '@/shell/use-grid'
+import { createStyles } from '@/theme/use-theme'
+import { TemplateCard } from './template-card'
+import type { TemplateRow } from './template-row'
+import {
+  deleteTemplateRow,
+  pickForTemplate,
+  refreshTemplates,
+  renameTemplateRow,
+  useTemplates,
+} from './templates-store'
+
+export function TemplatesScreen() {
+  const styles = useStyles()
+  const insets = useSafeAreaInsets()
+  const grid = useGrid(GRID)
+  const { push } = useRouter()
+  const rows = useTemplates((state) => state.rows)
+  const [renaming, setRenaming] = useState({ id: '', name: '', open: false })
+  const [deleting, setDeleting] = useState({ id: '', open: false })
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshTemplates()
+    }, [])
+  )
+
+  const openTemplate = async (row: TemplateRow) => {
+    await pickForTemplate(row)
+    push({ pathname: '/template/[id]', params: { id: row.id } })
+  }
+  const askRename = (id: string, name: string) =>
+    setRenaming({ id, name, open: true })
+  const askDelete = (id: string) => setDeleting({ id, open: true })
+
+  return (
+    <SafeAreaView edges={EDGES} style={styles.screen}>
+      <FlatList
+        key={grid.columns}
+        data={rows}
+        numColumns={grid.columns}
+        keyExtractor={templateKey}
+        ListHeaderComponent={
+          <Text style={styles.title} accessibilityRole='header'>
+            {strings.templates.title}
+          </Text>
+        }
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>
+              {strings.templates.emptyTitle}
+            </Text>
+            <Text style={styles.emptyHint}>{strings.templates.emptyHint}</Text>
+          </View>
+        }
+        columnWrapperStyle={styles.row}
+        contentContainerStyle={[
+          styles.list,
+          { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
+        ]}
+        renderItem={({ item }) => (
+          <TemplateCard
+            template={item}
+            width={grid.cell}
+            onUse={openTemplate}
+            onRename={askRename}
+            onDelete={askDelete}
+          />
+        )}
+      />
+      <RenameDialog
+        open={renaming.open}
+        name={renaming.name}
+        title={strings.templates.renameTitle}
+        onOpenChange={(open) =>
+          setRenaming((current) => ({ ...current, open }))
+        }
+        onRename={(name) => {
+          setRenaming((current) => ({ ...current, open: false }))
+          renameTemplateRow(renaming.id, name)
+        }}
+      />
+      <DeleteDialog
+        open={deleting.open}
+        title={strings.templates.deleteTitle}
+        message={strings.templates.deleteMessage}
+        onOpenChange={(open) =>
+          setDeleting((current) => ({ ...current, open }))
+        }
+        onDelete={() => deleteTemplateRow(deleting.id)}
+      />
+    </SafeAreaView>
+  )
+}
+
+const templateKey = (row: TemplateRow) => row.id
+
+const GAP = Spacing.md
+const GRID = { columns: 3, minCell: 150, gap: GAP }
+const EDGES = ['top'] as const
+
+const useStyles = createStyles((colors) => ({
+  screen: { flex: 1, backgroundColor: colors.background },
+  title: {
+    color: colors.foreground,
+    fontSize: 34,
+    fontWeight: '700',
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.lg,
+  },
+  list: { gap: GAP, paddingHorizontal: Spacing.lg },
+  row: { gap: GAP },
+  empty: { gap: Spacing.sm, paddingTop: Spacing.xl, alignItems: 'center' },
+  emptyTitle: {
+    color: colors.foreground,
+    fontSize: 17,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  emptyHint: {
+    color: colors.mutedForeground,
+    fontSize: 15,
+    textAlign: 'center',
+  },
+}))

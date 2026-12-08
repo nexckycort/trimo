@@ -11,7 +11,9 @@ export type DecodedProject =
   | { _tag: 'Corrupt' }
   | { _tag: 'FromNewerVersion'; version: number }
 
-type Migration = (raw: Record<string, unknown>) => Record<string, unknown>
+type Migration = (
+  raw: Readonly<Record<string, unknown>>
+) => Readonly<Record<string, unknown>>
 
 // Index n upgrades a version n+1 file to n+2; never edit a shipped entry.
 const MIGRATIONS: readonly Migration[] = [
@@ -40,7 +42,57 @@ const MIGRATIONS: readonly Migration[] = [
     overlays: [],
     markers: [],
   }),
+  (raw) => ({
+    ...raw,
+    version: 3,
+    audioClips: Array.isArray(raw.audioClips)
+      ? withPackedTracks(raw.audioClips)
+      : raw.audioClips,
+    audioTracks: [],
+  }),
 ]
+
+const decodeAudioSpan = Schema.decodeUnknownOption(
+  Schema.Struct({
+    startUs: Schema.Number,
+    inUs: Schema.Number,
+    outUs: Schema.Number,
+  })
+)
+
+const withPackedTracks = (clips: readonly unknown[]) => {
+  const spans = clips.map((clip) =>
+    Option.match(decodeAudioSpan(clip), {
+      onNone: () => ({ startUs: 0, endUs: 0 }),
+      onSome: (span) => ({
+        startUs: span.startUs,
+        endUs: span.startUs + span.outUs - span.inUs,
+      }),
+    })
+  )
+  const ends: number[] = []
+  const tracks = spans.map(() => 0)
+  spans
+    .map((_, index) => index)
+    .sort((a, b) => spans[a]!.startUs - spans[b]!.startUs || a - b)
+    .forEach((index) => {
+      const span = spans[index]!
+      const free = ends.findIndex((endUs) => endUs <= span.startUs)
+      const track =
+        free >= 0
+          ? free
+          : ends.length < 3
+            ? ends.length
+            : ends.indexOf(Math.min(...ends))
+      ends[track] = Math.max(ends[track] ?? 0, span.endUs)
+      tracks[index] = track
+    })
+  return clips.map((clip, index) =>
+    typeof clip === 'object' && clip !== null
+      ? { ...clip, track: tracks[index] }
+      : clip
+  )
+}
 
 const VersionedJson = Schema.fromJsonString(
   Schema.Record(Schema.String, Schema.Unknown)
@@ -64,7 +116,15 @@ export type DecodedProjectSummary =
   | { _tag: 'FromNewerVersion'; version: number }
 
 export const decodeProject = (json: string): DecodedProject => {
-  const migrated = migrateProject(json)
+  const raw = decodeVersioned(json)
+  if (Option.isNone(raw)) return { _tag: 'Corrupt' }
+  return decodeProjectRecord(raw.value)
+}
+
+export const decodeProjectRecord = (
+  record: Readonly<Record<string, unknown>>
+): DecodedProject => {
+  const migrated = migrateRecord(record)
   if (migrated._tag !== 'Ok') return migrated
   const project = decodeCurrent(migrated.raw)
   if (Option.isNone(project)) return { _tag: 'Corrupt' }
@@ -86,7 +146,11 @@ export const decodeProjectSummary = (json: string): DecodedProjectSummary => {
 const migrateProject = (json: string) => {
   const raw = decodeVersioned(json)
   if (Option.isNone(raw)) return { _tag: 'Corrupt' } as const
-  const version = raw.value.version
+  return migrateRecord(raw.value)
+}
+
+const migrateRecord = (record: Readonly<Record<string, unknown>>) => {
+  const version = record.version
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1)
     return { _tag: 'Corrupt' } as const
   if (version > PROJECT_VERSION)
@@ -96,7 +160,7 @@ const migrateProject = (json: string) => {
     from: version,
     raw: MIGRATIONS.slice(version - 1).reduce(
       (current, migrate) => migrate(current),
-      raw.value
+      record
     ),
   } as const
 }

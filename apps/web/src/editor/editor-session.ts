@@ -23,6 +23,7 @@ import {
   NO_VIEW_SESSION,
   type ViewSession,
 } from './session/view-session'
+import { ensureStabilization } from './stabilize/stabilize-store'
 import type { ViewState } from './timeline/protocol'
 
 export type OpenResult =
@@ -123,6 +124,7 @@ editorStore.subscribe((state) => {
   if (project === previous.present) return
   if (project.assets !== previous.present.assets)
     ensureMedia(Object.values(project.assets), matteAssetIds(project))
+  if (project.clips !== previous.present.clips) ensureStabilization(project)
   const opened =
     state.history.past.length === 0 && state.history.future.length === 0
   if (opened || !project.id) return

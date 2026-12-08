@@ -24,7 +24,7 @@ import { useGridTile } from './use-grid-tile'
 export function ColorsSection() {
   const styles = useStyles()
   const colors = useBrandKit((kit) => kit.colors)
-  const size = useGridTile()
+  const size = useGridTile().size
   const [renaming, setRenaming] = useState<BrandColor | null>(null)
   const [open, setOpen] = useState(false)
   const rename = (color: BrandColor) => {

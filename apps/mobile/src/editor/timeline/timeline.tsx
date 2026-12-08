@@ -1,7 +1,9 @@
 import { Canvas, Picture } from '@shopify/react-native-skia'
 import {
+  audioClipEndUs,
   layoutClips,
   mediaAssets,
+  overlayEndUs,
   type Project,
   type TrimEdge,
   trimRangeUs,
@@ -20,6 +22,7 @@ import {
   withDecay,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import { AudioTrackMuteButtons } from '../audio/audio-track-mute-buttons'
 import { MainTrackMuteButton } from '../audio/main-track-mute-button'
 import { useAudioLane } from '../audio/use-audio-lane'
 import { useMarkerSnap } from '../beats/use-marker-snap'
@@ -59,7 +62,7 @@ type TimelineProps = {
   onTrim: (clipId: string, edge: TrimEdge, deltaUs: number) => void
   selectedAudioClipId: string | null
   onSelectAudio: (audioClipId: string | null) => void
-  onMoveAudio: (audioClipId: string, startUs: number) => void
+  onMoveAudio: (audioClipId: string, startUs: number, track: number) => void
   onTrimAudio: (audioClipId: string, edge: TrimEdge, deltaUs: number) => void
 }
 
@@ -79,6 +82,11 @@ export function Timeline({
   const layout = timelineLayout(project)
   const clips = layoutClips(project.clips)
   const durationUs = clips.at(-1)?.endUs ?? 0
+  const scrollEndUs = Math.max(
+    durationUs,
+    ...project.audioClips.map(audioClipEndUs),
+    ...project.overlays.map(overlayEndUs)
+  )
   const drawnClips = useSharedValue(clips)
   const thumbnails = useThumbnails(mediaAssets(project))
   const pxPerSecond = zoom.pxPerSecond
@@ -177,7 +185,7 @@ export function Timeline({
     size,
     pxPerSecond,
     playheadUs,
-    durationUs,
+    durationUs: scrollEndUs,
     panStartUs,
     selected,
     trimRanges,
@@ -240,6 +248,7 @@ export function Timeline({
       edgeSnap.begin(playheadUs.get())
     },
     onUpdate: (event) => {
+      audio.aim(event.y)
       drag.update(event.x, event.translationX)
     },
     onDeactivate: (event) => {
@@ -338,6 +347,7 @@ export function Timeline({
         </View>
       </GestureDetector>
       <MainTrackMuteButton />
+      <AudioTrackMuteButtons audioTop={layout.audioTop} />
     </View>
   )
 }

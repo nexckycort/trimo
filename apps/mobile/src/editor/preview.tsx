@@ -1,7 +1,13 @@
-import { type Canvas, toEngineTimeline, type Project } from '@trimo/core'
+import {
+  type Canvas,
+  type MediaUser,
+  type Project,
+  toEngineTimeline,
+  usersOfMedia,
+} from '@trimo/core'
 import { media, Spacing } from '@trimo/theme'
 import { type ReactNode, type RefObject, useEffect, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { PreviewView, type PreviewViewRef } from 'trimo-engine'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
@@ -9,6 +15,7 @@ import { stageInset } from './preview-stage'
 import { useTimelineRevision } from './preview-sync'
 import { markTimelineApplied } from './preview-sync-store'
 import { useProxies } from './proxy-store'
+import { useStabilization } from './stabilize/stabilize-store'
 import type { Playback } from './use-playback'
 
 export function Preview({
@@ -16,23 +23,36 @@ export function Preview({
   previewRef,
   playback,
   isPlaying,
+  onSelectMissing,
   children,
 }: {
   project: Project
   previewRef: RefObject<PreviewViewRef | null>
   playback: Playback
   isPlaying: boolean
+  onSelectMissing?: (user: MediaUser) => void
   children?: ReactNode
 }) {
   const { onTimeUpdate, onEnded } = playback
   const proxyUris = useProxies((state) => state.uris)
+  const stabilizationUris = useStabilization((state) => state.uris)
   const [adoptedUris, setAdoptedUris] = useState(proxyUris)
+  const [adoptedStabilization, setAdoptedStabilization] =
+    useState(stabilizationUris)
   const [failedTimeline, setFailedTimeline] = useState<string | null>(null)
-  const [problem, setProblem] = useState({ timeline: '', detail: '' })
+  const [problem, setProblem] = useState<{
+    timeline: string
+    detail: string
+    uris: readonly string[]
+  }>({ timeline: '', detail: '', uris: [] })
   const [stage, setStage] = useState({ width: 0, height: 0 })
   const styles = useStyles()
   if (!isPlaying && adoptedUris !== proxyUris) setAdoptedUris(proxyUris)
-  const timeline = JSON.stringify(toEngineTimeline(project, adoptedUris))
+  if (!isPlaying && adoptedStabilization !== stabilizationUris)
+    setAdoptedStabilization(stabilizationUris)
+  const timeline = JSON.stringify(
+    toEngineTimeline(project, adoptedUris, adoptedStabilization)
+  )
   const revision = useTimelineRevision(timeline)
   const fitted = fit(stage, aspect(project.canvas))
   useEffect(() => {
@@ -61,7 +81,11 @@ export function Preview({
           onPlaybackEnded={onEnded}
           onTimelineError={() => setFailedTimeline(timeline)}
           onError={(event) =>
-            setProblem({ timeline, detail: event.nativeEvent.message })
+            setProblem({
+              timeline,
+              detail: event.nativeEvent.message,
+              uris: event.nativeEvent.uris,
+            })
           }
           onTimelineApplied={(event) =>
             markTimelineApplied(event.nativeEvent.revision)
@@ -74,14 +98,53 @@ export function Preview({
         ) : null}
         {children}
         {problem.timeline === timeline ? (
-          <Text style={styles.problem}>
-            {strings.editor.previewProblem}
-            <Text style={styles.problemDetail}>{`\n${problem.detail}`}</Text>
-          </Text>
+          <PreviewProblem
+            missing={usersOfMedia(project, problem.uris, adoptedUris).at(0)}
+            detail={problem.detail}
+            onSelect={onSelectMissing}
+          />
         ) : null}
       </View>
     </View>
   )
+}
+
+function PreviewProblem({
+  missing,
+  detail,
+  onSelect,
+}: {
+  missing: MediaUser | undefined
+  detail: string
+  onSelect: ((user: MediaUser) => void) | undefined
+}) {
+  const styles = useStyles()
+  const message = (
+    <Text style={styles.problemText}>
+      {strings.editor.previewProblem}
+      <Text style={styles.problemDetail}>
+        {`\n${missing ? strings.editor.missingMedia(missingLabel(missing)) : detail}`}
+      </Text>
+    </Text>
+  )
+  if (!missing || !onSelect)
+    return <View style={[styles.problem, styles.passThrough]}>{message}</View>
+  return (
+    <Pressable
+      style={styles.problem}
+      accessibilityRole='button'
+      onPress={() => onSelect(missing)}
+    >
+      {message}
+    </Pressable>
+  )
+}
+
+const missingLabel = (user: MediaUser) => {
+  const number = user.index + 1
+  if (user.scope === 'clip') return strings.editor.missingClip(number)
+  if (user.scope === 'overlay') return strings.editor.missingOverlay(number)
+  return strings.editor.missingAudio(number)
 }
 
 const aspect = (canvas: Canvas) => canvas.width / canvas.height
@@ -113,12 +176,13 @@ const useStyles = createStyles((colors) => ({
     right: Spacing.sm,
     padding: Spacing.sm,
     borderRadius: 8,
-    overflow: 'hidden',
-    color: media.foreground,
     backgroundColor: media.scrim,
+  },
+  passThrough: { pointerEvents: 'none' },
+  problemText: {
+    color: media.foreground,
     fontSize: 13,
     textAlign: 'center',
-    pointerEvents: 'none',
   },
   problemDetail: { color: media.mutedForeground, fontSize: 11 },
 }))

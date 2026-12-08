@@ -1,8 +1,10 @@
 import { expect } from 'bun:test'
+import type { Page } from 'playwright'
 import {
   choose,
   expectProject,
   flow,
+  gpuFlow,
   history,
   media,
   movePlayhead,
@@ -96,3 +98,70 @@ flow('dragging text past the margins shows the safe area', async (page) => {
   await page.mouse.up()
   await until(async () => !(await shown()), Boolean, 'releasing hides it')
 })
+
+const previewLuma = async (page: Page) => {
+  const area = (await page.getByTestId('transform-box').boundingBox())!
+  const shot = await page.screenshot({
+    clip: {
+      x: area.x + area.width * 0.2,
+      y: area.y + area.height * 0.2,
+      width: area.width * 0.6,
+      height: area.height * 0.6,
+    },
+  })
+  return page.evaluate(async (base64) => {
+    const bitmap = await createImageBitmap(
+      await (await fetch(`data:image/png;base64,${base64}`)).blob()
+    )
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext(
+      '2d',
+      { willReadFrequently: true }
+    )!
+    context.drawImage(bitmap, 0, 0)
+    const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data
+    const sum = pixels.reduce(
+      (total, value, index) => (index % 4 === 3 ? total : total + value),
+      0
+    )
+    return sum / ((pixels.length / 4) * 3)
+  }, shot.toString('base64'))
+}
+
+await gpuFlow(
+  'a clip fade in darkens the start of the preview',
+  async (page) => {
+    await openEditor(page)
+    await choose(
+      page,
+      () => page.getByRole('button', { name: 'Add media' }).click(),
+      `${media}/trimo-e2e-a.mp4`
+    )
+    await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
+    const tools = page.getByRole('region', { name: 'Tools' })
+    await tools.getByRole('button', { name: 'Edit' }).click()
+    await tools.getByRole('button', { name: 'Fade', exact: true }).click()
+    const fadeIn = page
+      .getByRole('complementary', { name: 'Inspector' })
+      .getByRole('slider', { name: 'Fade in' })
+    await fadeIn.press('End')
+    await fadeIn.press('PageDown')
+    await expectProject(
+      page,
+      (p) => p.clips[0]?.fadeInUs === 3_000_000,
+      'Fade in is 3 s'
+    )
+
+    await movePlayhead(page, 3_500_000)
+    await until(
+      () => previewLuma(page),
+      (luma) => luma > 90,
+      'after the fade the clip shows at full brightness'
+    )
+    await movePlayhead(page, 300_000)
+    await until(
+      () => previewLuma(page),
+      (luma) => luma < 30,
+      'near the start the clip is still almost black'
+    )
+  }
+)

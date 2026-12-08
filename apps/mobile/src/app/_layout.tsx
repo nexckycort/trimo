@@ -6,6 +6,7 @@ import { StatusBar, StyleSheet, useColorScheme } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { PortalProvider } from '@/components/ui/portal'
 import { BusyOverlay } from '@/shell/busy-overlay'
+import { PhonePortraitLock } from '@/shell/phone-portrait-lock'
 import { applyThemePreference, savedThemePreference } from '@/theme/preference'
 import { ThemeScope } from '@/theme/theme-scope'
 
@@ -57,6 +58,7 @@ export default function RootLayout() {
   } as const
   return (
     <GestureHandlerRootView style={styles.root}>
+      <PhonePortraitLock />
       <ThemeScope name={name}>
         <ThemeProvider value={navigationThemes[name]}>
           <StatusBar
@@ -70,9 +72,15 @@ export default function RootLayout() {
                 options={{ gestureEnabled: false, animation: 'fade' }}
               />
               <Stack.Screen name='editor/export' options={sheet} />
+              <Stack.Screen name='template/[id]' />
+              <Stack.Screen
+                name='template-editor/[id]'
+                options={{ gestureEnabled: false, animation: 'fade' }}
+              />
               <Stack.Screen name='record' options={CAMERA} />
               <Stack.Screen name='import' options={sheet} />
               <Stack.Screen name='compress' options={sheet} />
+              <Stack.Screen name='filter' options={sheet} />
             </Stack>
             <BusyOverlay />
           </PortalProvider>

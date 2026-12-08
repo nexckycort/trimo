@@ -1,5 +1,7 @@
 import {
+  audioClipEndUs,
   audioTrimRangeUs,
+  freeAudioTrack,
   filterSegmentsOf,
   filterSegmentTrimRangeUs,
   overlayTrimRangeUs,
@@ -12,13 +14,21 @@ import {
   trimRangeUs,
 } from '@trimo/core'
 import type { Hit } from './hit-test'
-import { DRAG_THRESHOLD_PX } from './metrics'
+import { DRAG_THRESHOLD_PX, LANES } from './metrics'
 import type { TimelineOp } from './ops'
 import type { ItemLane, LaneKind, Scene } from './scene'
 import { snapTargets } from './snap'
 import { clamp } from './view'
 
-type Grab = { id: string; index: number; grabUs: number; grabX: number }
+type Grab = {
+  id: string
+  index: number
+  grabUs: number
+  grabX: number
+  grabY: number
+}
+
+type Pointer = { us: number; x: number; y: number }
 
 export type Gesture =
   | { type: 'none' }
@@ -45,6 +55,8 @@ export type Gesture =
       targetsUs: readonly number[]
       deltaUs: number
       guideUs: number | null
+      baseTrack: number
+      track: number
     })
   | (Grab & {
       type: 'reorder'
@@ -59,7 +71,7 @@ export const beginGesture = (
   hit: Hit,
   scene: Scene,
   playheadUs: number,
-  pointer: { us: number; x: number }
+  pointer: Pointer
 ): Gesture => {
   if (hit.kind === 'ruler') return { type: 'scrub' }
   if (hit.kind !== 'item') return NO_GESTURE
@@ -68,6 +80,7 @@ export const beginGesture = (
     index: hit.index,
     grabUs: pointer.us,
     grabX: pointer.x,
+    grabY: pointer.y,
   }
   const span = spanOf(scene, hit.lane, hit.index)
   if (!span) return NO_GESTURE
@@ -93,6 +106,8 @@ export const beginGesture = (
       offsetUs: 0,
       toIndex: hit.index,
     }
+  const track =
+    hit.lane === 'audio' ? (scene.project.audioClips[hit.index]?.track ?? 0) : 0
   return {
     ...grab,
     type: 'move',
@@ -103,18 +118,24 @@ export const beginGesture = (
     targetsUs: snapTargets(scene, playheadUs, hit),
     deltaUs: 0,
     guideUs: null,
+    baseTrack: track,
+    track,
   }
 }
 
 export const updateGesture = (
   gesture: Gesture,
   scene: Scene,
-  pointer: { us: number; x: number },
+  pointer: Pointer,
   snapUs: number
 ): Gesture => {
   if (gesture.type === 'none' || gesture.type === 'scrub') return gesture
   const armed =
-    gesture.armed || Math.abs(pointer.x - gesture.grabX) >= DRAG_THRESHOLD_PX
+    gesture.armed ||
+    Math.abs(pointer.x - gesture.grabX) >= DRAG_THRESHOLD_PX ||
+    (gesture.type === 'move' &&
+      gesture.lane === 'audio' &&
+      Math.abs(pointer.y - gesture.grabY) >= DRAG_THRESHOLD_PX)
   if (!armed) return gesture
   const rawUs = Math.round(pointer.us - gesture.grabUs)
   if (gesture.type === 'trim') {
@@ -155,7 +176,16 @@ export const updateGesture = (
       : gesture.targetsUs.includes(gesture.startUs + deltaUs)
         ? gesture.startUs + deltaUs
         : gesture.endUs + deltaUs
-  return { ...gesture, armed, deltaUs, guideUs }
+  return {
+    ...gesture,
+    armed,
+    deltaUs,
+    guideUs,
+    track:
+      gesture.lane === 'audio'
+        ? dropTrack(scene, gesture, pointer.y, deltaUs)
+        : gesture.track,
+  }
 }
 
 export const endGesture = (gesture: Gesture): TimelineOp | null => {
@@ -167,12 +197,17 @@ export const endGesture = (gesture: Gesture): TimelineOp | null => {
       edge: gesture.edge,
       deltaUs: gesture.deltaUs,
     }
-  if (gesture.type === 'move' && gesture.armed && gesture.deltaUs !== 0)
+  if (
+    gesture.type === 'move' &&
+    gesture.armed &&
+    (gesture.deltaUs !== 0 || gesture.track !== gesture.baseTrack)
+  )
     return {
       type: 'move',
       lane: gesture.lane,
       id: gesture.id,
       startUs: gesture.startUs + gesture.deltaUs,
+      track: gesture.track,
     }
   if (
     gesture.type === 'reorder' &&
@@ -205,6 +240,17 @@ export const drawnEndUs = (
   clips: readonly PlacedClip[]
 ) => endUs + shiftUs(gesture, lane, index, 'end', clips)
 
+export const drawnTop = (
+  gesture: Gesture,
+  lane: LaneKind,
+  index: number,
+  top: number
+) =>
+  gesture.type === 'move' && gesture.lane === lane && gesture.index === index
+    ? top +
+      (gesture.track - gesture.baseTrack) * (LANES.audioHeight + LANES.rowGap)
+    : top
+
 export const contentShiftUs = (
   gesture: Gesture,
   lane: LaneKind,
@@ -235,6 +281,30 @@ const shiftUs = (
   return gesture.type === 'move' || gesture.edge === side ? gesture.deltaUs : 0
 }
 
+const dropTrack = (
+  scene: Scene,
+  gesture: Extract<Gesture, { type: 'move' }>,
+  y: number,
+  deltaUs: number
+) => {
+  const clip = scene.project.audioClips[gesture.index]
+  if (!clip) return gesture.baseTrack
+  return (
+    freeAudioTrack(
+      scene.project,
+      {
+        startUs: clip.startUs + deltaUs,
+        endUs: audioClipEndUs(clip) + deltaUs,
+      },
+      Math.floor(
+        (y - scene.audioTop + LANES.rowGap / 2) /
+          (LANES.audioHeight + LANES.rowGap)
+      ),
+      clip.id
+    ) ?? gesture.baseTrack
+  )
+}
+
 const minMax = (range: { minUs: number; maxUs: number }) => ({
   minUs: range.minUs,
   maxUs: range.maxUs,
@@ -262,7 +332,7 @@ const trimRange = (
   }
   if (lane === 'audio') {
     const clip = project.audioClips[index]!
-    return audioTrimRangeUs(clip, project.assets[clip.assetId], edge)
+    return audioTrimRangeUs(project, clip, edge)
   }
   if (lane === 'text') return textTrimRangeUs(project.texts[index]!, edge)
   return filterSegmentTrimRangeUs(filterSegmentsOf(project)[index]!, edge)

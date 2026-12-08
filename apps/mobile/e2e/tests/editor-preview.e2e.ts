@@ -63,6 +63,7 @@ test('switching between filters repaints the same video frame', async ({
   await screen.getByTestId('tool-filters.add').tap()
   await expect(screen.getByRole('button', 'Vivid')).toBeSelected()
   const vivid = await settled(preview, 'vivid')
+  await screen.getByTestId('filter-tab-classic').tap()
   await screen.getByRole('button', 'B&W').tap()
   await expect
     .poll(async () =>
@@ -70,12 +71,14 @@ test('switching between filters repaints the same video frame', async ({
     )
     .toBeGreaterThan(0.03)
   const blackAndWhite = await settled(preview, 'black-and-white')
+  await screen.getByTestId('filter-tab-color').tap()
   await screen.getByRole('button', 'Vivid').tap()
   await expect
     .poll(async () =>
       pixelDifference(vivid, await preview.screenshot('vivid-again'))
     )
     .toBeLessThan(SAME)
+  await screen.getByTestId('filter-tab-classic').tap()
   await screen.getByRole('button', 'B&W').tap()
   await expect
     .poll(async () =>
@@ -110,9 +113,55 @@ test('undoing and redoing a split in quick succession keeps the preview loaded',
   expect(playbackErrors(device)).toBe(0)
 })
 
+test('the transform panel has position, zoom and rotation sliders, and holding the clip at the center shows the guides', async ({
+  device,
+  screen,
+}) => {
+  const preview = screen.getByTestId('preview')
+  await selectClipAt(screen, device, 0)
+  const transform = screen.getByTestId('tool-clip.transform')
+  const tool = await box(screen.getByTestId('tool-clip.split'))
+  const width = (await box(screen.getByTestId('timeline'))).width
+  const y = Math.round(tool.y + tool.height / 2)
+  await expect(async () => {
+    if (!(await transform.isVisible()))
+      dragWithoutFling(
+        device,
+        { x: Math.round(width * 0.8), y },
+        { x: Math.round(width * 0.25), y }
+      )
+    await expect(transform).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 20_000 })
+  await transform.tap()
+  for (const label of ['Position X', 'Position Y', 'Zoom', 'Rotation'])
+    await expect(screen.getByLabel(label, { exact: true })).toBeVisible()
+
+  const frame = screen.getByLabel(/^Clip frame\. Drag to move it/)
+  const before = await settled(preview, 'before-guides')
+  const start = center(await box(frame))
+  adb(
+    device,
+    'shell',
+    [
+      `input motionevent DOWN ${start.x} ${start.y}`,
+      `input motionevent MOVE ${start.x + 30} ${start.y + 30}`,
+      `input motionevent MOVE ${start.x + 33} ${start.y + 33}`,
+    ].join(' && ')
+  )
+  const held = await preview.screenshot('guides')
+  adb(device, 'shell', `input motionevent UP ${start.x + 33} ${start.y + 33}`)
+  expect(pixelDifference(before, held)).toBeGreaterThan(GUIDES)
+  await expect
+    .poll(async () =>
+      pixelDifference(before, await preview.screenshot('released'))
+    )
+    .toBeLessThan(SAME)
+})
+
 const REPEATS = [0, 1, 2, 3]
 const SETTLE_MS = 3_000
 const SAME = 0.004
+const GUIDES = 0.002
 const SAME_OR_HELD_COPY = 0.014
 const SAMPLES = [0, 1, 2, 3, 4, 5]
 const SAMPLE_GAP_MS = 400

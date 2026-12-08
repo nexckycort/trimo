@@ -51,6 +51,17 @@ export const drawSelection = (
   )
 }
 
+export const keyframeLitChanged = (
+  keyframesUs: readonly number[],
+  fromUs: number,
+  toUs: number
+) =>
+  keyframesUs.some(
+    (timeUs) =>
+      Math.abs(timeUs - fromUs) <= KEYFRAME_SNAP_US !==
+      Math.abs(timeUs - toUs) <= KEYFRAME_SNAP_US
+  )
+
 export const drawKeyframes = (
   frame: Frame,
   anchorUs: number,
@@ -64,6 +75,7 @@ export const drawKeyframes = (
     const timeUs = anchorUs + keyframes[index]!.offsetUs
     const x = usToX(timeUs, frame.view)
     if (x < left || x > right) continue
+    frame.keyframesUs.push(timeUs)
     context.fillStyle =
       Math.abs(timeUs - frame.playheadUs) <= KEYFRAME_SNAP_US
         ? frame.palette.keyframe

@@ -1,5 +1,6 @@
 import { File, Paths } from 'expo-file-system'
-import { projectExists, projectsDir } from './project-storage'
+import { projectsDir } from './library'
+import { projectExists } from './project-storage'
 
 const sessionFile = (id: string) => new File(projectsDir(), `${id}.session`)
 

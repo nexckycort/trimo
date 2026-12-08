@@ -16,11 +16,13 @@ import { strings } from '@/i18n/strings'
 export function RenameDialog({
   open,
   name,
+  title = strings.projects.renameTitle,
   onOpenChange,
   onRename,
 }: {
   open: boolean
   name: string
+  title?: string
   onOpenChange: (open: boolean) => void
   onRename: (name: string) => void
 }) {
@@ -29,6 +31,7 @@ export function RenameDialog({
       <DialogContent>
         <RenameForm
           name={name}
+          title={title}
           onCancel={() => onOpenChange(false)}
           onRename={onRename}
         />
@@ -39,10 +42,12 @@ export function RenameDialog({
 
 function RenameForm({
   name,
+  title,
   onCancel,
   onRename,
 }: {
   name: string
+  title: string
   onCancel: () => void
   onRename: (name: string) => void
 }) {
@@ -55,7 +60,7 @@ function RenameForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{strings.projects.renameTitle}</DialogTitle>
+        <DialogTitle>{title}</DialogTitle>
       </DialogHeader>
       <View style={styles.field}>
         <Label nativeID={labelId}>{strings.projects.nameLabel}</Label>

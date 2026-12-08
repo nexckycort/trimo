@@ -13,7 +13,7 @@ on:
 
 jobs:
   upload:
-    name: Upload to the Play internal track
+    name: Upload to the Play internal and closed tracks
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -34,15 +34,28 @@ jobs:
         with:
           workload_identity_provider: projects/641545270521/locations/global/workloadIdentityPools/github-actions/providers/github
           service_account: eas-play-submit@vornway.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
 
-      # Uploads from the runner: eas submit queues on Expo's free tier for over an hour.
+      # One edit uploads the AAB once and puts it on both tracks: a version code can't be uploaded twice.
+      # Internal testers get it at once; the closed track (the one production access counts) goes to Google's review.
+      # No release name, so Play names it after the AAB's versionName, the store version in app.config.ts.
       - id: upload
         name: Upload the AAB
-        uses: r0adkll/upload-google-play@v1
-        with:
-          serviceAccountJson: ${{ steps.google.outputs.credentials_file_path }}
-          packageName: com.vornway.trimo
-          releaseFiles: ${{ runner.temp }}/trimo.aab
-          releaseName: ${{ inputs.version }}
-          track: internal
-          status: completed
+        env:
+          TOKEN: ${{ steps.google.outputs.access_token }}
+          AAB: ${{ runner.temp }}/trimo.aab
+          API: https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.vornway.trimo
+          UPLOAD_API: https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/com.vornway.trimo
+        run: |
+          set -o pipefail
+          play() { curl --fail-with-body --silent --show-error -H "Authorization: Bearer $TOKEN" "$@"; }
+          edit=$(play -X POST "$API/edits" | jq -r .id)
+          code=$(play -X POST -H 'Content-Type: application/octet-stream' --data-binary "@$AAB" "$UPLOAD_API/edits/$edit/bundles?uploadType=media" | jq -r .versionCode)
+          for track in internal alpha; do
+            play -X PUT -H 'Content-Type: application/json' \
+              --data "{\"track\":\"$track\",\"releases\":[{\"versionCodes\":[\"$code\"],\"status\":\"completed\"}]}" \
+              "$API/edits/$edit/tracks/$track" > /dev/null
+          done
+          play -X POST "$API/edits/$edit:commit" > /dev/null
+          echo "- Play version code $code on the internal track and sent to review on the closed track" >> "$GITHUB_STEP_SUMMARY"

@@ -54,6 +54,12 @@ export const esWeb: WebStrings = {
       warm: 'Cálido',
       cool: 'Frío',
       fade: 'Desvanecido',
+      goldenNight: 'Dorado de noche',
+      highSaturation: 'Saturación alta',
+      tealOrange: 'Azul anaranjado',
+      lasVegas: 'Las Vegas',
+      orangeGreen: 'Naranja verde',
+      goodNight: 'Buenas noches',
     },
   },
 }

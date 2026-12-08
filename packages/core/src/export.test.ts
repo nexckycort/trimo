@@ -23,6 +23,7 @@ import {
   videoAsset,
 } from './fixtures.test-support.ts'
 import type { Asset } from './project.ts'
+import { setClipStabilization } from './stabilize.ts'
 
 const sized = (asset: Asset, width: number, height: number): Asset => ({
   ...asset,
@@ -84,12 +85,12 @@ describe('exportResolutions', () => {
     ).toBe(true)
   })
 
-  test('a tiny source still gets one option', () => {
-    const project = projectWith(sized(videoAsset('a', 1_000_000), 320, 240))
+  test('a small source still offers up to 1080p', () => {
+    const project = projectWith(sized(videoAsset('a', 1_000_000), 1280, 720))
 
     expect(
       exportResolutions(project).map((resolution) => resolution.label)
-    ).toEqual(['480p'])
+    ).toEqual(['480p', '720p', '1080p'])
   })
 
   test('without sources the canvas sets the limit', () => {
@@ -114,11 +115,11 @@ describe('defaultExportResolution', () => {
     )
   })
 
-  test('falls back to the largest offered size', () => {
-    const project = projectWith(sized(videoAsset('a', 1_000_000), 1280, 720))
+  test('prefers 1080p for a small source too', () => {
+    const project = projectWith(sized(videoAsset('a', 1_000_000), 320, 240))
 
     expect(defaultExportResolution(exportResolutions(project)).label).toBe(
-      '720p'
+      '1080p'
     )
   })
 })
@@ -185,7 +186,7 @@ describe('preferredExportSettings', () => {
     expect(
       preferredExportSettings(small, { shortSide: 2160 }, [24, 30]).resolution
         .label
-    ).toBe('720p')
+    ).toBe('1080p')
   })
 
   test('uses the smallest size when the chosen one is below every offer', () => {
@@ -262,6 +263,20 @@ describe('toExportRequest', () => {
       videoCodec: 'h264',
       audioOnly: false,
     })
+  })
+
+  test('stabilized clips export with their stabilization files', () => {
+    const project = setClipStabilization(
+      projectWith(videoAsset('a', 1_000_000)),
+      'clip-a',
+      1
+    )
+
+    expect(
+      toExportRequest(project, defaultExportSettings(project), {
+        'a.stab1-100': 'file:///proxies/a.stab1-100.json',
+      }).timeline.segments[0]?.stabilize
+    ).toEqual({ uri: 'file:///proxies/a.stab1-100.json' })
   })
 
   test('carries the chosen frame rate, codec and audio only', () => {

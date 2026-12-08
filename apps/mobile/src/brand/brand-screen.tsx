@@ -7,6 +7,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useShallow } from 'zustand/react/shallow'
 import { strings } from '@/i18n/strings'
+import { readable } from '@/shell/layout'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { AddColorDialog } from './add-color-dialog'
@@ -153,7 +154,7 @@ const ADD_ICON = { ios: 'plus', android: 'add', web: 'add' } as const
 
 const useStyles = createStyles((theme) => ({
   screen: { flex: 1, backgroundColor: theme.background },
-  content: { gap: Spacing.lg },
+  content: { ...readable, gap: Spacing.lg },
   title: {
     color: theme.foreground,
     fontSize: 32,

@@ -10,7 +10,7 @@ import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { FlatList, Text, useWindowDimensions, View } from 'react-native'
+import { FlatList, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TrimoEngine } from 'trimo-engine'
 import { locale, strings } from '@/i18n/strings'
@@ -23,10 +23,13 @@ import {
   saveProject,
 } from '@/lib/project-storage'
 import { flushSave } from '@/lib/save-queue'
+import { isFromTemplate } from '@/lib/template-storage'
 import { ShareProjectDialogs } from '@/project-io/share-project-dialogs'
 import { useShareProject } from '@/project-io/use-share-project'
 import { recordVideo } from '@/recorder/record-video'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
+import { useGrid } from '@/shell/use-grid'
+import { saveProjectAsTemplate } from '@/templates/templates-store'
 import { createStyles } from '@/theme/use-theme'
 import { DeleteDialog } from './delete-dialog'
 import { EmptyState } from './empty-state'
@@ -40,6 +43,8 @@ import { RenameDialog } from './rename-dialog'
 
 const GAP = Spacing.md
 
+const GRID = { columns: 2, minCell: 200, gap: GAP }
+
 const relativeDate = createRelativeDate(strings.relativeDate, locale)
 
 const collator = new Intl.Collator(locale, {
@@ -51,7 +56,7 @@ export function ProjectsScreen() {
   const styles = useStyles()
   const { push } = useRouter()
   const insets = useSafeAreaInsets()
-  const cardWidth = (useWindowDimensions().width - Spacing.lg * 2 - GAP) / 2
+  const grid = useGrid(GRID)
   const [projects, setProjects] = useState<ProjectRow[] | null>(null)
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<ProjectSort>('recent')
@@ -78,7 +83,10 @@ export function ProjectsScreen() {
 
   const openProject = (id: string) => {
     TrimoEngine.traceBegin('open-project')
-    push({ pathname: '/editor/[id]', params: { id } })
+    push({
+      pathname: isFromTemplate(id) ? '/template-editor/[id]' : '/editor/[id]',
+      params: { id },
+    })
   }
 
   const newProject = () =>
@@ -149,14 +157,18 @@ export function ProjectsScreen() {
         </>
       ) : (
         <FlatList
+          key={grid.columns}
           data={visibleProjects(projects, query, sort, collator)}
-          numColumns={2}
+          numColumns={grid.columns}
           keyExtractor={projectKey}
           keyboardShouldPersistTaps='handled'
           keyboardDismissMode='on-drag'
           ListHeaderComponent={
             <>
               <HomeHeader onRecord={recordProject} />
+              <View style={styles.newProject}>
+                <NewProjectButton onPress={newProject} />
+              </View>
               <ProjectsToolbar
                 query={query}
                 onQueryChange={setQuery}
@@ -170,11 +182,6 @@ export function ProjectsScreen() {
               {strings.projects.noResults(query.trim())}
             </Text>
           }
-          ListFooterComponent={
-            <View style={styles.footer}>
-              <NewProjectButton onPress={newProject} />
-            </View>
-          }
           columnWrapperStyle={styles.row}
           contentContainerStyle={[
             styles.list,
@@ -184,10 +191,11 @@ export function ProjectsScreen() {
             <ProjectCard
               project={item}
               updated={relativeDate(item.updatedAt, loadedAt)}
-              width={cardWidth}
+              width={grid.cell}
               onOpen={openProject}
               onRename={askRename}
               onShare={sharing.start}
+              onSaveAsTemplate={saveAsTemplate}
               onDelete={askDelete}
             />
           )}
@@ -215,7 +223,12 @@ export function ProjectsScreen() {
 
 const projectKey = (project: ProjectRow) => project.id
 
+const saveAsTemplate = (id: string) =>
+  void busyWhile(() => saveProjectAsTemplate(id))
+
 const EDGES = ['top', 'left', 'right'] as const
+
+const NEW_PROJECT_MAX_WIDTH = 480
 
 const useStyles = createStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
@@ -223,7 +236,7 @@ const useStyles = createStyles((colors) => ({
   empty: { flex: 1 },
   list: { paddingHorizontal: Spacing.lg, gap: GAP },
   row: { gap: GAP },
-  footer: { paddingTop: Spacing.xl },
+  newProject: { maxWidth: NEW_PROJECT_MAX_WIDTH, paddingBottom: Spacing.lg },
   noResults: {
     color: colors.mutedForeground,
     fontSize: 15,

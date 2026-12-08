@@ -15,6 +15,7 @@ import { applyTimelineOp, type TimelineOp } from './timeline/ops'
 import type { TimelineSelection } from './timeline/scene'
 import { Timeline } from './timeline/timeline'
 import { openPanel } from './tools/tool-store'
+import { TrackHeaders } from './track-headers'
 import { TRANSITION_TOOL_ID } from './transitions/tools'
 
 const commitOp = (op: TimelineOp) =>
@@ -36,6 +37,7 @@ export function EditorTimeline() {
         playhead={playhead}
         media={editorMedia}
         initialView={initialView()}
+        headers={<TrackHeaders project={project} />}
         onAttach={attachTimeline}
         onSeek={scrubbed}
         onSelect={selectOnTimeline}

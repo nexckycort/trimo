@@ -1,0 +1,96 @@
+---
+import Icon from '../components/Icon.astro'
+import Layout from '../layouts/Layout.astro'
+import { EARLY_ACCESS_URL } from '../site'
+---
+
+<Layout
+  title='Filtro compartido · Trimo'
+  description='Alguien compartió contigo un filtro de Trimo. Ábrelo en la app para añadirlo a tus predefinidos.'
+>
+  <main class='shared'>
+    <p class='eyebrow'>Filtro compartido</p>
+    <h1 data-name>Un filtro para tus videos</h1>
+    <p class='lede' data-status>
+      Ábrelo en Trimo para añadirlo a tus predefinidos y usarlo en cualquier
+      clip.
+    </p>
+    <div class='actions'>
+      <a class='btn btn-primary' href='/' data-open hidden>
+        Abrir en Trimo
+        <Icon name='arrow' />
+      </a>
+      <a class='btn btn-ghost' href={EARLY_ACCESS_URL}>
+        ¿Aún no tienes Trimo?
+      </a>
+    </div>
+    <p class='note'>
+      El filtro viaja dentro del enlace: no se envía a ningún servidor.
+    </p>
+  </main>
+</Layout>
+
+<script>
+  import {
+    decodeSharedPreset,
+    sharedPresetAppUrl,
+    sharedPresetCode,
+  } from '@trimo/core'
+
+  const code = sharedPresetCode(location.hash.slice(1))
+  const decoded =
+    code === null ? ({ _tag: 'Invalid' } as const) : decodeSharedPreset(code)
+  const showPreset = () => {
+    const name = document.querySelector('[data-name]')
+    const status = document.querySelector('[data-status]')
+    const open = document.querySelector<HTMLAnchorElement>('[data-open]')
+    if (code !== null && decoded._tag === 'Ok' && name && open) {
+      name.textContent = `«${decoded.preset.name}»`
+      open.href = sharedPresetAppUrl(code)
+      open.hidden = false
+      return
+    }
+    if (status)
+      status.textContent =
+        decoded._tag === 'FromNewerVersion'
+          ? 'Este filtro se creó con una versión más nueva de Trimo. Actualiza la app para usarlo.'
+          : 'Este enlace de filtro no es válido o está incompleto.'
+  }
+
+  showPreset()
+</script>
+
+<style>
+  .shared {
+    flex: 1;
+    width: 100%;
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: clamp(3rem, 10vw, 6rem) var(--gutter) 6rem;
+  }
+
+  h1 {
+    margin: 1rem 0 1rem;
+    font-size: clamp(2.4rem, 8vw, 4rem);
+    font-weight: 700;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    overflow-wrap: anywhere;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 2rem 0;
+  }
+
+  .btn[hidden] {
+    display: none;
+  }
+
+  .note {
+    color: var(--faint);
+    font-size: 0.95rem;
+  }
+</style>

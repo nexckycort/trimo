@@ -1,3 +1,4 @@
+import type { Fades } from './fades.ts'
 import { transformAtOffset } from './keyframes.ts'
 import { normalizeRotation } from './overlays.ts'
 import {
@@ -79,35 +80,46 @@ export const clipAnimationWindows = (clip: Clip, lengthUs: number) => {
 }
 
 export const animatedClipTransform = (
-  clip: PlacedClip
+  clip: PlacedClip,
+  fades: Fades = { fadeInUs: 0, fadeOutUs: 0 }
 ): { transform: Transform; keyframes: readonly Keyframe[] } => {
-  if (!clip.animIn && !clip.animOut)
+  if (!clip.animIn && !clip.animOut && !fades.fadeInUs && !fades.fadeOutUs)
     return { transform: clip.transform, keyframes: clip.keyframes }
   const lengthUs = clip.endUs - clip.startUs
   const windows = clipAnimationWindows(clip, lengthUs)
   const outStartUs = lengthUs - windows.outUs
+  const fadeOutStartUs = lengthUs - fades.fadeOutUs
   const offsets = [
     ...new Set([
       0,
       lengthUs,
       ...samples(0, windows.inUs),
       ...samples(outStartUs, lengthUs),
+      ...samples(0, fades.fadeInUs),
+      ...samples(fadeOutStartUs, lengthUs),
       ...clip.keyframes
         .map((keyframe) => keyframe.offsetUs)
         .filter((offsetUs) => offsetUs > 0 && offsetUs < lengthUs),
     ]),
   ].sort((a, b) => a - b)
-  const keyframes = offsets.map((offsetUs) => ({
-    offsetUs,
-    transform: applyState(
-      transformAtOffset(clip, offsetUs),
-      clipAnimationState(clip, windows, offsetUs, outStartUs)
-    ),
-    easing:
-      offsetUs >= windows.inUs && offsetUs < outStartUs
-        ? userEasing(clip, offsetUs)
-        : ('linear' as const),
-  }))
+  const keyframes = offsets.map((offsetUs) => {
+    const state = clipAnimationState(clip, windows, offsetUs, outStartUs)
+    return {
+      offsetUs,
+      transform: applyState(transformAtOffset(clip, offsetUs), {
+        ...state,
+        opacity:
+          state.opacity *
+          progress(offsetUs, fades.fadeInUs) *
+          progress(lengthUs - offsetUs, fades.fadeOutUs),
+      }),
+      easing:
+        offsetUs >= Math.max(windows.inUs, fades.fadeInUs) &&
+        offsetUs < Math.min(outStartUs, fadeOutStartUs)
+          ? userEasing(clip, offsetUs)
+          : ('linear' as const),
+    }
+  })
   return { transform: keyframes[0]!.transform, keyframes }
 }
 

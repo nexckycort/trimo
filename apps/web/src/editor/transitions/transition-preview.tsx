@@ -1,12 +1,13 @@
 import type { TransitionKind } from '@trimo/core'
 import { useEffect, useRef } from 'react'
-import { previewFrames } from './preview-math'
+import { previewFlashFrames, previewFrames } from './preview-math'
 
 const LOOP_MS = 1_800
 
 export function TransitionPreview({ kind }: { kind: TransitionKind }) {
   const outgoing = useRef<HTMLSpanElement>(null)
   const incoming = useRef<HTMLSpanElement>(null)
+  const flash = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     if (reducedMotion.matches) return undefined
@@ -14,7 +15,8 @@ export function TransitionPreview({ kind }: { kind: TransitionKind }) {
     const start = () =>
       animations.push(
         outgoing.current?.animate(previewFrames(kind, false), LOOP),
-        incoming.current?.animate(previewFrames(kind, true), LOOP)
+        incoming.current?.animate(previewFrames(kind, true), LOOP),
+        flash.current?.animate(previewFlashFrames(kind), LOOP)
       )
     const scheduled = { timeout: 0 }
     const frame = requestAnimationFrame(() => {
@@ -38,6 +40,9 @@ export function TransitionPreview({ kind }: { kind: TransitionKind }) {
       >
         <span className={MARK} />
       </span>
+      {kind === 'flash' && (
+        <span ref={flash} className={`${TILE} bg-white opacity-0`} />
+      )}
     </>
   )
 }

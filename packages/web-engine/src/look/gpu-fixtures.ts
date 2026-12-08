@@ -153,6 +153,12 @@ export const compareLookGoldens = async () => {
       { kind: 'warm', golden: [121, 168, 69] },
       { kind: 'cool', golden: [99, 168, 88] },
       { kind: 'fade', golden: [125, 154, 108] },
+      { kind: 'goldenNight', golden: [109, 173, 38] },
+      { kind: 'highSaturation', golden: [89, 185, 26] },
+      { kind: 'tealOrange', golden: [105, 175, 74] },
+      { kind: 'lasVegas', golden: [115, 193, 46] },
+      { kind: 'orangeGreen', golden: [108, 184, 63] },
+      { kind: 'goodNight', golden: [76, 144, 64] },
     ] as const
     presets.forEach((preset) => {
       drawLook(input, {

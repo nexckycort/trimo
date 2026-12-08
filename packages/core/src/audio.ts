@@ -1,9 +1,40 @@
 import { fitFades } from './fades.ts'
-import type { Asset, AudioClip, Project } from './project.ts'
+import type { Asset, AudioClip, AudioTrack, Project } from './project.ts'
 import { clamp, MIN_CLIP_US, type TrimEdge } from './timeline.ts'
+
+export const MAX_AUDIO_TRACKS = 3
+
+export const DEFAULT_AUDIO_TRACK: AudioTrack = { muted: false }
 
 export const audioClipEndUs = (clip: AudioClip) =>
   clip.startUs + clip.outUs - clip.inUs
+
+export const audioTrackCount = (project: Project) =>
+  project.audioClips.reduce((count, clip) => Math.max(count, clip.track + 1), 0)
+
+export const audioTrackOf = (project: Project, track: number) =>
+  project.audioTracks[track] ?? DEFAULT_AUDIO_TRACK
+
+export const freeAudioTrack = (
+  project: Project,
+  span: { startUs: number; endUs: number },
+  preferred: number,
+  ignoreId?: string
+) => {
+  const last = Math.min(audioTrackCount(project), MAX_AUDIO_TRACKS - 1)
+  const wanted = clamp(preferred, 0, last)
+  return Array.from({ length: last + 1 }, (_, track) => track)
+    .sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted) || a - b)
+    .find((track) =>
+      project.audioClips.every(
+        (clip) =>
+          clip.id === ignoreId ||
+          clip.track !== track ||
+          clip.startUs >= span.endUs ||
+          audioClipEndUs(clip) <= span.startUs
+      )
+    )
+}
 
 export const addAudioClip = (
   project: Project,
@@ -16,6 +47,7 @@ export const addAudioClip = (
     Math.max(0, Math.round(-atUs)),
     asset.durationUs - MIN_CLIP_US
   )
+  const startUs = Math.max(0, Math.round(atUs))
   return {
     ...project,
     assets: { ...project.assets, [asset.id]: asset },
@@ -24,41 +56,85 @@ export const addAudioClip = (
       {
         id: clipId,
         assetId: asset.id,
-        startUs: Math.max(0, Math.round(atUs)),
+        startUs,
         inUs,
         outUs: asset.durationUs,
         volume: 1,
         fadeInUs: 0,
         fadeOutUs: 0,
+        track: placementTrack(project, {
+          startUs,
+          endUs: startUs + asset.durationUs - inUs,
+        }),
       },
     ],
   }
 }
 
+export const placementTrack = (
+  project: Project,
+  span: { startUs: number; endUs: number }
+) => freeAudioTrack(project, span, 0) ?? soonestFreeTrack(project)
+
 export const moveAudioClip = (
   project: Project,
   clipId: string,
-  startUs: number
-): Project =>
-  updateAudioClip(project, clipId, (clip) => ({
-    ...clip,
-    startUs: Math.max(0, Math.round(startUs)),
-  }))
+  startUs: number,
+  track?: number
+): Project => {
+  const clip = project.audioClips.find((candidate) => candidate.id === clipId)
+  if (!clip) return project
+  const movedStartUs = Math.max(0, Math.round(startUs))
+  const placed = freeAudioTrack(
+    project,
+    { startUs: movedStartUs, endUs: movedStartUs + clip.outUs - clip.inUs },
+    track ?? clip.track,
+    clipId
+  )
+  if (placed === undefined) return project
+  return compactAudioTracks(
+    updateAudioClip(project, clipId, () => ({
+      ...clip,
+      startUs: movedStartUs,
+      track: placed,
+    }))
+  )
+}
 
 export const audioTrimRangeUs = (
+  project: Project,
   clip: AudioClip,
-  asset: Asset | undefined,
   edge: TrimEdge
-) =>
-  edge === 'start'
-    ? {
-        minUs: -Math.min(clip.inUs, clip.startUs),
-        maxUs: clip.outUs - clip.inUs - MIN_CLIP_US,
-      }
-    : {
-        minUs: MIN_CLIP_US - (clip.outUs - clip.inUs),
-        maxUs: (asset?.durationUs ?? clip.outUs) - clip.outUs,
-      }
+) => {
+  const neighbors = project.audioClips.filter(
+    (other) => other.id !== clip.id && other.track === clip.track
+  )
+  if (edge === 'start') {
+    const previousEndUs = neighbors
+      .map(audioClipEndUs)
+      .filter((endUs) => endUs <= clip.startUs)
+      .reduce((latest, endUs) => Math.max(latest, endUs), 0)
+    return {
+      minUs: -Math.min(clip.inUs, clip.startUs - previousEndUs),
+      maxUs: clip.outUs - clip.inUs - MIN_CLIP_US,
+    }
+  }
+  const endUs = audioClipEndUs(clip)
+  const nextStartUs = neighbors
+    .map((other) => other.startUs)
+    .filter((otherStartUs) => otherStartUs >= endUs)
+    .reduce(
+      (earliest, otherStartUs) => Math.min(earliest, otherStartUs),
+      Infinity
+    )
+  return {
+    minUs: MIN_CLIP_US - (clip.outUs - clip.inUs),
+    maxUs: Math.min(
+      (project.assets[clip.assetId]?.durationUs ?? clip.outUs) - clip.outUs,
+      nextStartUs - endUs
+    ),
+  }
+}
 
 export const trimAudioClip = (
   project: Project,
@@ -67,7 +143,7 @@ export const trimAudioClip = (
   deltaUs: number
 ): Project =>
   updateAudioClip(project, clipId, (clip) => {
-    const range = audioTrimRangeUs(clip, project.assets[clip.assetId], edge)
+    const range = audioTrimRangeUs(project, clip, edge)
     const appliedUs = clamp(Math.round(deltaUs), range.minUs, range.maxUs)
     if (edge === 'end') return { ...clip, outUs: clip.outUs + appliedUs }
     return {
@@ -131,7 +207,25 @@ export const setAudioClipVolume = (
 export const deleteAudioClip = (project: Project, clipId: string): Project => {
   const audioClips = project.audioClips.filter((clip) => clip.id !== clipId)
   if (audioClips.length === project.audioClips.length) return project
-  return { ...project, audioClips }
+  return compactAudioTracks({ ...project, audioClips })
+}
+
+export const setAudioTrackMuted = (
+  project: Project,
+  track: number,
+  muted: boolean
+): Project => {
+  if (audioTrackOf(project, track).muted === muted) return project
+  return {
+    ...project,
+    audioTracks: Array.from(
+      { length: Math.max(project.audioTracks.length, track + 1) },
+      (_, index) =>
+        index === track
+          ? { ...audioTrackOf(project, index), muted }
+          : audioTrackOf(project, index)
+    ),
+  }
 }
 
 export const setClipVolume = (
@@ -158,6 +252,21 @@ export const setMainTrackMuted = (
   return { ...project, mainTrackMuted: muted }
 }
 
+const soonestFreeTrack = (project: Project) => {
+  const ends = Array.from({ length: MAX_AUDIO_TRACKS }, (_, track) =>
+    project.audioClips
+      .filter((clip) => clip.track === track)
+      .reduce((latest, clip) => Math.max(latest, audioClipEndUs(clip)), 0)
+  )
+  return ends.indexOf(Math.min(...ends))
+}
+
+const compactAudioTracks = (project: Project): Project => {
+  const count = audioTrackCount(project)
+  if (project.audioTracks.length <= count) return project
+  return { ...project, audioTracks: project.audioTracks.slice(0, count) }
+}
+
 const updateAudioClip = (
   project: Project,
   clipId: string,
@@ -170,7 +279,8 @@ const updateAudioClip = (
     next.startUs === target.startUs &&
     next.inUs === target.inUs &&
     next.outUs === target.outUs &&
-    next.volume === target.volume
+    next.volume === target.volume &&
+    next.track === target.track
   )
     return project
   return {

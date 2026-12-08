@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Asset } from '@trimo/core'
+import { type Asset, encodeLookPresets, NEUTRAL_ADJUSTMENTS } from '@trimo/core'
 import { orphanedAssets } from './orphaned-assets'
 
 const asset = (id: string): Asset => ({
@@ -29,5 +29,21 @@ describe('orphanedAssets', () => {
     const damaged = `{"version":99,"assets":{"${first.id}":`
 
     expect(orphanedAssets([first], [damaged])).toEqual([])
+  })
+
+  test('keeps a LUT a saved look preset carries', () => {
+    const lut = { id: first.id, uri: 'luts/teal.cube', name: 'Teal', size: 33 }
+    const presets = encodeLookPresets([
+      {
+        id: 'p1',
+        name: 'Teal',
+        filter: null,
+        filterIntensity: 1,
+        lut: { lut, intensity: 1 },
+        adjust: NEUTRAL_ADJUSTMENTS,
+      },
+    ])
+
+    expect(orphanedAssets([lut, second], [presets])).toEqual([second])
   })
 })

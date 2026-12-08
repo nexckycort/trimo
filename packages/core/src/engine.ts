@@ -1,3 +1,4 @@
+import { audioTrackOf } from './audio.ts'
 import { animatedClipTransform } from './clip-animation.ts'
 import { cutoutFeatherOf } from './cutout.ts'
 import { fitFades } from './fades.ts'
@@ -6,10 +7,12 @@ import { filterIntensityOf } from './filters.ts'
 import type { Adjustments, BlendMode, Chroma, Mask } from './look-schema.ts'
 import { adjustmentsOf } from './look.ts'
 import type {
+  Asset,
   Background,
   Canvas,
   Clip,
   Crop,
+  EffectKind,
   FilterKind,
   FilterSegment,
   Keyframe,
@@ -21,6 +24,7 @@ import type {
   Transform,
   TransitionKind,
 } from './project.ts'
+import { stabilizationKey } from './stabilize.ts'
 import { layoutClips } from './timeline.ts'
 
 export type EngineSegment = {
@@ -33,6 +37,8 @@ export type EngineSegment = {
   sourceDurationUs: number
   volume: number
   filter: EngineFilter | null
+  effect: EngineEffect | null
+  stabilize: EngineStabilize | null
   fadeInUs: number
   fadeOutUs: number
   speed: number
@@ -51,6 +57,10 @@ export type EngineSegment = {
 export type EngineTransition = { kind: TransitionKind; durationUs: number }
 
 export type EngineFilter = { kind: FilterKind; intensity: number }
+
+export type EngineEffect = { kind: EffectKind; intensity: number }
+
+export type EngineStabilize = { uri: string }
 
 export type EngineFilterSegment = FilterSegment
 
@@ -97,7 +107,7 @@ export type EngineCutout = {
   feather: number
 }
 
-export const ENGINE_SCHEMA_VERSION = 4
+export const ENGINE_SCHEMA_VERSION = 7
 
 export type EngineTimeline = {
   schemaVersion: typeof ENGINE_SCHEMA_VERSION
@@ -113,7 +123,8 @@ export type EngineTimeline = {
 
 export const toEngineTimeline = (
   project: Project,
-  previewUris: Readonly<Record<string, string>> = {}
+  previewUris: Readonly<Record<string, string>> = {},
+  stabilizationUris: Readonly<Record<string, string>> = {}
 ): EngineTimeline => {
   const placed = layoutClips(project.clips)
   const segments = placed.flatMap((clip, index) => {
@@ -128,6 +139,10 @@ export const toEngineTimeline = (
             outUs: clip.reversed.outUs - clip.inUs,
           }
         : { asset, inUs: clip.inUs, outUs: clip.outUs }
+    const fades = fitFades(clip, clip.endUs - clip.startUs, {
+      inUs: placed[index - 1]?.transitionUs ?? 0,
+      outUs: clip.transitionUs,
+    })
     return [
       {
         clipId: clip.id,
@@ -139,16 +154,15 @@ export const toEngineTimeline = (
         sourceDurationUs: media.asset.durationUs,
         volume: project.mainTrackMuted ? 0 : clip.volume,
         filter: engineFilter(clip),
-        ...fitFades(clip, clip.endUs - clip.startUs, {
-          inUs: placed[index - 1]?.transitionUs ?? 0,
-          outUs: clip.transitionUs,
-        }),
+        effect: clip.effect?.intensity ? clip.effect : null,
+        stabilize: engineStabilize(clip, media.asset, stabilizationUris),
+        ...fades,
         speed: clip.speed,
         adjust: adjustmentsOf(clip),
         lut: engineLut(project, clip),
         width: asset.width,
         height: asset.height,
-        ...animatedClipTransform(clip),
+        ...animatedClipTransform(clip, fades),
         crop: clip.crop,
         flipX: clip.flipX,
         flipY: clip.flipY,
@@ -186,7 +200,7 @@ export const toEngineTimeline = (
           inUs: clip.inUs,
           outUs,
           sourceDurationUs: asset.durationUs,
-          volume: clip.volume,
+          volume: audioTrackOf(project, clip.track).muted ? 0 : clip.volume,
           ...fitFades(clip, outUs - clip.inUs),
         },
       ]
@@ -235,6 +249,18 @@ const engineFilter = (clip: Clip): EngineFilter | null => {
   const intensity = filterIntensityOf(clip)
   if (!clip.filter || intensity === 0) return null
   return { kind: clip.filter, intensity }
+}
+
+const engineStabilize = (
+  clip: Clip,
+  asset: Asset,
+  uris: Readonly<Record<string, string>>
+): EngineStabilize | null => {
+  const uri =
+    clip.stabilize?.strength && asset.kind === 'video'
+      ? uris[stabilizationKey(asset.id, clip.stabilize.strength)]
+      : undefined
+  return uri ? { uri } : null
 }
 
 const engineLut = (project: Project, clip: Clip): EngineLut | null => {

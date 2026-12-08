@@ -41,7 +41,43 @@ object FilterEffects {
     "warm" to RgbAdjustment.Builder().setRedScale(1.08f).setBlueScale(0.86f).build().getMatrix(0L, false),
     "cool" to RgbAdjustment.Builder().setRedScale(0.88f).setBlueScale(1.1f).build().getMatrix(0L, false),
     "fade" to then(saturation(0.7f), Contrast(-0.15f).getMatrix(0L, false)),
+    "goldenNight" to grade(
+      1.5278f, -0.1466f, -0.0148f, -0.1432f,
+      -0.0389f, 1.2721f, -0.0132f, -0.14f,
+      -0.0296f, -0.0995f, 1.0562f, -0.1036f,
+    ),
+    "highSaturation" to grade(
+      1.7316f, -0.5046f, -0.0509f, -0.063f,
+      -0.1429f, 1.3114f, -0.0485f, -0.06f,
+      -0.1357f, -0.4566f, 1.6563f, -0.057f,
+    ),
+    "tealOrange" to grade(
+      1.4513f, -0.1392f, -0.0141f, -0.129f,
+      -0.0351f, 1.147f, -0.0119f, -0.05f,
+      -0.0281f, -0.0944f, 1.0025f, 0.05f,
+    ),
+    "lasVegas" to grade(
+      1.5332f, -0.3336f, -0.0337f, 0.007f,
+      -0.0937f, 1.228f, -0.0318f, -0.0012f,
+      -0.0865f, -0.2911f, 1.3953f, -0.0288f,
+    ),
+    "orangeGreen" to grade(
+      1.3271f, -0.0457f, -0.0046f, -0.1284f,
+      -0.0119f, 1.1359f, -0.004f, -0.02f,
+      -0.0093f, -0.0312f, 0.9141f, -0.0168f,
+    ),
+    "goodNight" to grade(
+      1.426f, -0.1762f, -0.0178f, -0.206f,
+      -0.0429f, 1.0654f, -0.0146f, -0.114f,
+      -0.0357f, -0.1202f, 0.9959f, 0.035f,
+    ),
   )
+
+  private fun grade(vararg rows: Float): FloatArray = FloatArray(16) { index ->
+    val row = index % 4
+    val column = index / 4
+    if (row < 3) rows[row * 4 + column] else if (column == 3) 1f else 0f
+  }
 
   private fun mixed(matrix: FloatArray, intensity: Float): FloatArray {
     if (intensity >= 1f) return matrix

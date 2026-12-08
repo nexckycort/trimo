@@ -1,9 +1,11 @@
 import { Spacing } from '@trimo/theme'
 import { StyleSheet, View } from 'react-native'
 import { Button, ButtonIcon } from '@/components/ui/button'
+import { toast } from '@/components/ui/toast-store'
 import { strings } from '@/i18n/strings'
 import { canRedo, canUndo, useEditor } from './editor-store'
 import { KeyframeButton } from './keyframe-button'
+import { describeChange } from './session/describe-change'
 import { Timecode } from './timecode'
 import type { Playback } from './use-playback'
 
@@ -19,8 +21,6 @@ export function Transport({
   const { playheadUs, toggle } = playback
   const undoable = useEditor(canUndo)
   const redoable = useEditor(canRedo)
-  const undo = useEditor((state) => state.undo)
-  const redo = useEditor((state) => state.redo)
 
   return (
     <View style={styles.transport}>
@@ -44,7 +44,7 @@ export function Transport({
           size='icon'
           accessibilityLabel={strings.editor.undo}
           disabled={!undoable}
-          onPress={undo}
+          onPress={undoWithNotice}
         >
           <ButtonIcon name={UNDO} />
         </Button>
@@ -53,12 +53,34 @@ export function Transport({
           size='icon'
           accessibilityLabel={strings.editor.redo}
           disabled={!redoable}
-          onPress={redo}
+          onPress={redoWithNotice}
         >
           <ButtonIcon name={REDO} />
         </Button>
       </View>
     </View>
+  )
+}
+
+const undoWithNotice = () => {
+  const done = useEditor.getState().history.present
+  useEditor.getState().undo()
+  const restored = useEditor.getState().history.present
+  if (restored === done) return
+  toast(
+    strings.editor.undone(
+      strings.editor.changes[describeChange(restored, done)]
+    )
+  )
+}
+
+const redoWithNotice = () => {
+  const before = useEditor.getState().history.present
+  useEditor.getState().redo()
+  const after = useEditor.getState().history.present
+  if (after === before) return
+  toast(
+    strings.editor.redone(strings.editor.changes[describeChange(before, after)])
   )
 }
 

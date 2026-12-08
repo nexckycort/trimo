@@ -8,28 +8,45 @@ struct TimelineAdjust: Decodable, Equatable {
   let temperature: Double
   let tint: Double
   let vignette: Double
+  let exposure: Double
+  let highlights: Double
+  let shadows: Double
+  let sharpen: Double
+  let fade: Double
 
   var isColorNeutral: Bool {
-    brightness == 0 && contrast == 0 && saturation == 0 && temperature == 0 && tint == 0
+    brightness == 0 && contrast == 0 && saturation == 0 && temperature == 0 && tint == 0 && exposure == 0 && fade == 0
+  }
+
+  var isToned: Bool {
+    highlights != 0 || shadows != 0
   }
 
   // Mirrors EngineAdjust.colorMatrix on Android, applied to gamma-encoded values like Media3's SDR pipeline.
   func colorMatrix() -> CIFilter {
     let gain = 1 + contrast * 0.5
     let amount = 1 + saturation
+    let exposed = pow(2, exposure)
+    let faded = 1 - fade * 0.25
+    let lift = fade * 0.2
     let luma = [0.2126, 0.7152, 0.0722]
-    let channel = [1 + temperature * 0.1, 1 - tint * 0.1, 1 - temperature * 0.1]
+    let channel = [1 + temperature * 0.1, 1 - tint * 0.1, 1 - temperature * 0.1].map { $0 * faded }
     let shift = (brightness * 0.25 - 0.5) * gain + 0.5
     let rows = (0..<3).map { row in
       (0..<3).map { column in
-        channel[row] * ((1 - amount) * luma[column] + (row == column ? amount : 0)) * gain
+        channel[row] * ((1 - amount) * luma[column] + (row == column ? amount : 0)) * gain * exposed
       }
     }
     let filter = CIFilter.colorMatrix()
     filter.rVector = CIVector(x: rows[0][0], y: rows[0][1], z: rows[0][2], w: 0)
     filter.gVector = CIVector(x: rows[1][0], y: rows[1][1], z: rows[1][2], w: 0)
     filter.bVector = CIVector(x: rows[2][0], y: rows[2][1], z: rows[2][2], w: 0)
-    filter.biasVector = CIVector(x: channel[0] * shift, y: channel[1] * shift, z: channel[2] * shift, w: 0)
+    filter.biasVector = CIVector(
+      x: channel[0] * shift + lift,
+      y: channel[1] * shift + lift,
+      z: channel[2] * shift + lift,
+      w: 0
+    )
     return filter
   }
 }
@@ -65,7 +82,8 @@ struct Look {
   let mask: CIImage?
 
   var isNeutral: Bool {
-    adjust.isColorNeutral && adjust.vignette == 0 && lut == nil && chroma == nil && mask == nil
+    adjust.isColorNeutral && !adjust.isToned && adjust.sharpen == 0 && adjust.vignette == 0 && lut == nil && chroma == nil &&
+      mask == nil
   }
 
   func filter(in extent: CGRect) -> LookFilter? {
@@ -78,6 +96,8 @@ final class LookFilter {
 
   private let toGamma: CIFilter?
   private let toLinear: CIFilter?
+  private let sharpen: LookKernels.Sharpen?
+  private let tone: CIVector?
   private let chroma: CIFilter?
   private let matrix: CIFilter?
   private let lut: CIFilter?
@@ -91,7 +111,11 @@ final class LookFilter {
     let matrix = look.adjust.isColorNeutral ? nil : look.adjust.colorMatrix()
     let lut = look.lut.map(Self.cube)
     let ramp = look.adjust.vignette == 0 ? nil : Self.vignette(look.adjust.vignette, in: extent)
-    let grades = chroma != nil || matrix != nil || lut != nil || ramp != nil
+    let sharpen = look.adjust.sharpen == 0 ? nil : LookKernels.Sharpen(amount: look.adjust.sharpen, in: extent)
+    let tone = look.adjust.isToned ? CIVector(x: look.adjust.shadows, y: look.adjust.highlights) : nil
+    let grades = chroma != nil || matrix != nil || lut != nil || ramp != nil || sharpen != nil || tone != nil
+    self.sharpen = sharpen
+    self.tone = tone
     self.chroma = chroma
     self.matrix = matrix
     self.lut = lut
@@ -114,7 +138,10 @@ final class LookFilter {
   }
 
   func apply(to image: CIImage) -> CIImage {
-    let ungraded = image.filtered(by: toGamma).filtered(by: chroma).filtered(by: matrix)
+    let gamma = image.filtered(by: toGamma)
+    let sharpened = sharpen?.apply(to: gamma) ?? gamma
+    let matrixed = sharpened.filtered(by: chroma).filtered(by: matrix)
+    let ungraded = tone.flatMap { LookKernels.tone(matrixed, amounts: $0) } ?? matrixed
     var graded = ungraded.filtered(by: lut)
     if let lutMix {
       lutMix.setValue(ungraded, forKey: kCIInputImageKey)

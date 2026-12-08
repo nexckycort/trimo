@@ -67,6 +67,8 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
       segments = timeline.segments.map {
         it.copy(
           filter = FILTER.takeIf { _ -> FilterEffects.applies(it.filter) },
+          effect = it.effect?.takeIf(ClipEffects::applies)?.copy(intensity = 1f),
+          stabilize = null,
           look = skeleton(it.look),
           framing = SegmentFraming.FIT,
         )
@@ -81,12 +83,14 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
 
     fun skeleton(look: EngineLook) = look.copy(
       adjust = EngineAdjust(
-        if (look.needsShader || !look.adjust.isColorNeutral) 1f else 0f,
-        0f,
-        0f,
-        0f,
-        0f,
-        if (look.adjust.vignette == 0f) 0f else 1f,
+        brightness = if (look.needsShader || !look.adjust.isColorNeutral) 1f else 0f,
+        contrast = 0f,
+        saturation = 0f,
+        temperature = 0f,
+        tint = 0f,
+        vignette = if (look.adjust.vignette == 0f) 0f else 1f,
+        highlights = if (look.adjust.isToned) 1f else 0f,
+        sharpen = if (look.adjust.sharpen == 0f) 0f else 1f,
       ),
       lut = look.lut?.copy(intensity = 1f),
       chroma = look.chroma?.let { CHROMA },

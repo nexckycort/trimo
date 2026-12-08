@@ -19,4 +19,5 @@ export type Frame = {
   gesture: Gesture
   media: MediaCache
   rulerLabels: Map<number, string>
+  keyframesUs: number[]
 }

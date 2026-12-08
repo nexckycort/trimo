@@ -22,6 +22,7 @@ import { PreviewSelection } from './preview-selection'
 import type { EditorView } from './session/session'
 import { useSession } from './session/use-session'
 import { SocialPreviewOverlay } from './social/social-preview-overlay'
+import { cancelMotionAnalyses } from './stabilize/stabilize-store'
 import { TextHandle } from './text/text-handle'
 import { withoutText } from './text/use-text-image'
 import { ToolBar } from './tools/tool-bar'
@@ -55,6 +56,7 @@ export function EditorScreen({ view }: { view: EditorView }) {
     TrimoEngine.traceEnd('open-project')
     editorOpened()
   }, [])
+  useEffect(() => cancelMotionAnalyses, [])
 
   return (
     <ToolProvider
@@ -124,6 +126,11 @@ function EditorStage({
       previewRef={previewRef}
       playback={playback}
       isPlaying={isPlaying}
+      onSelectMissing={(missing) =>
+        useEditor
+          .getState()
+          .setSelection({ scope: missing.scope, id: missing.id })
+      }
     >
       <SocialPreviewOverlay />
       <PreviewSelection playheadUs={playheadUs}>

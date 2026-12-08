@@ -1,0 +1,49 @@
+import type { TemplateStrings } from './en-templates.ts'
+
+export const esTemplates: TemplateStrings = {
+  templates: {
+    title: 'Plantillas',
+    emptyTitle: 'Todavía no tienes plantillas',
+    emptyHint:
+      'Abre las opciones (…) de un video en Videos y toca “Guardar como plantilla”. Luego úsala para cambiar solo los videos.',
+    saveAsTemplate: 'Guardar como plantilla',
+    saved: (name) => `Guardada como “${name}”`,
+    saveFailed: 'No se pudo guardar la plantilla',
+    defaultName: (project) => `Plantilla · ${project}`,
+    openHint:
+      'Elige tus videos para usarla. Mantén presionado para ver más opciones.',
+    moreOptions: (name) => `Más opciones de ${name}`,
+    slotCount: (count) => (count === 1 ? '1 video' : `${count} videos`),
+    renameTitle: 'Cambiar nombre',
+    deleteTitle: '¿Eliminar la plantilla?',
+    deleteMessage: 'Los videos que hiciste con ella se conservan.',
+    use: 'Usar plantilla',
+    pickHint:
+      'Tus videos llenan los espacios en orden. Toca uno para cambiarlo.',
+    select: (count) =>
+      count === 1 ? 'Seleccionar 1 elemento' : `Seleccionar ${count} elementos`,
+    next: 'Siguiente',
+    slot: (index, duration) => `Espacio ${index}, ${duration}`,
+    tooShort: (duration) =>
+      `Muy corto: este espacio necesita un video de al menos ${duration}, o una foto.`,
+    someTooShort:
+      'Algunos videos son más cortos que su espacio. Elige otros más largos, o fotos.',
+    video: 'Video',
+    audio: 'Audio',
+    text: 'Texto',
+    trim: 'Recortar',
+    trimTitle: 'Elige la parte que se ve',
+    trimPhoto: 'Una foto llena todo el espacio.',
+    original: 'Original',
+    replaceMusic: 'Sustituir',
+    musicTooShort: (duration) =>
+      `Esta canción es muy corta: la música aquí dura ${duration}.`,
+    noMusic: 'Esta plantilla no tiene música.',
+    noTexts: 'Esta plantilla no tiene texto.',
+    music: (index) => `Música ${index}`,
+    missing: 'Esta plantilla ya no existe.',
+    corrupt: 'El archivo de esta plantilla está dañado.',
+    fromNewerVersion:
+      'Esta plantilla se hizo con una versión más nueva de Trimo. Actualiza la app para usarla.',
+  },
+}
