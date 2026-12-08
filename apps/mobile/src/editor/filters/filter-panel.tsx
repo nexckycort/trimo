@@ -140,17 +140,14 @@ function ClipFilters({ clip }: { clip: Clip }) {
 }
 
 function ClipIntensity({ clip }: { clip: Clip }) {
-  const { edit } = useTool()
   const lut = clip.lut
   if (lut)
     return (
       <IntensitySlider
         label={strings.look.lutIntensity}
         value={lut.intensity}
-        onCommit={(intensity) =>
-          edit((project) =>
-            setClipLut(project, clip.id, { lutId: lut.lutId, intensity })
-          )
+        change={(project, intensity) =>
+          setClipLut(project, clip.id, { lutId: lut.lutId, intensity })
         }
       />
     )
@@ -159,8 +156,8 @@ function ClipIntensity({ clip }: { clip: Clip }) {
       <IntensitySlider
         label={strings.filters.intensity}
         value={filterIntensityOf(clip)}
-        onCommit={(intensity) =>
-          edit((project) => setClipFilterIntensity(project, clip.id, intensity))
+        change={(project, intensity) =>
+          setClipFilterIntensity(project, clip.id, intensity)
         }
       />
     )

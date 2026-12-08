@@ -1,5 +1,5 @@
 import { projectDurationUs } from '@trimo/core'
-import { type RefObject, useEffect, useRef } from 'react'
+import { type ReactNode, type RefObject, useEffect, useRef } from 'react'
 import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { type PreviewViewRef, TrimoEngine } from 'trimo-engine'
@@ -9,7 +9,7 @@ import { ExportSettingsPanel } from '@/export/export-settings-panel'
 import { editorOpened } from '@/lib/busy'
 import { createStyles } from '@/theme/use-theme'
 import { EditorHeader } from './editor-header'
-import { useEditor, useProject } from './editor-store'
+import { useEditor, useShownProject } from './editor-store'
 import { EditorTimeline } from './editor-timeline'
 import { ClipHandle } from './framing/clip-handle'
 import { CropHandle } from './framing/crop-handle'
@@ -81,7 +81,15 @@ export function EditorScreen({ view }: { view: EditorView }) {
               previewRef={previewRef}
               playback={playback}
               isPlaying={isPlaying}
-            />
+            >
+              <SocialPreviewOverlay />
+              <PreviewSelection playheadUs={playheadUs}>
+                <ClipHandle playheadUs={playheadUs} />
+                <CropHandle />
+                <TextHandle playheadUs={playheadUs} />
+                <OverlayHandle playheadUs={playheadUs} />
+              </PreviewSelection>
+            </EditorStage>
             <Transport
               playback={playback}
               isPlaying={isPlaying}
@@ -106,17 +114,18 @@ function EditorStage({
   previewRef,
   playback,
   isPlaying,
+  children,
 }: {
   previewRef: RefObject<PreviewViewRef | null>
   playback: Playback
   isPlaying: boolean
+  children: ReactNode
 }) {
-  const project = useProject()
+  const project = useShownProject()
   const croppingClipId = useCroppingClipId()
   const liftedTextId = useEditor((state) => state.selectedTextId)
   const selectedOverlayId = useEditor((state) => state.selectedOverlayId)
   const liftedOverlayId = useLiftedOverlayId()
-  const { playheadUs } = playback
   return (
     <Preview
       project={withoutOverlay(
@@ -132,13 +141,7 @@ function EditorStage({
           .setSelection({ scope: missing.scope, id: missing.id })
       }
     >
-      <SocialPreviewOverlay />
-      <PreviewSelection playheadUs={playheadUs}>
-        <ClipHandle playheadUs={playheadUs} />
-        <CropHandle />
-        <TextHandle playheadUs={playheadUs} />
-        <OverlayHandle playheadUs={playheadUs} />
-      </PreviewSelection>
+      {children}
     </Preview>
   )
 }

@@ -1,4 +1,9 @@
-import { type Overlay, setOverlayVolume, setTransformAt } from '@trimo/core'
+import {
+  type Overlay,
+  type Project,
+  setOverlayVolume,
+  setTransformAt,
+} from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { SymbolView } from 'expo-symbols'
 import { StyleSheet, View } from 'react-native'
@@ -14,21 +19,19 @@ import { useColors } from '@/theme/use-theme'
 import { VolumeControl } from '../audio/volume-control'
 import { transformAt } from '../timeline/keyframes'
 import { useSelectedOverlay, useTool } from '../tools/tool-context'
+import { useLiveEdit } from '../tools/use-live-edit'
 
 export function OverlayOpacityPanel() {
   const overlay = useSelectedOverlay()
-  const { edit, playheadUs } = useTool()
+  const { playheadUs } = useTool()
   if (!overlay) return null
   return (
     <OpacityRow
       overlay={overlay}
       playheadUs={playheadUs}
-      onCommit={(opacity) => {
-        const timeUs = playheadUs.get()
-        edit((current) =>
-          setTransformAt(current, overlay.id, timeUs, { opacity })
-        )
-      }}
+      change={(current, opacity) =>
+        setTransformAt(current, overlay.id, playheadUs.get(), { opacity })
+      }
     />
   )
 }
@@ -36,13 +39,14 @@ export function OverlayOpacityPanel() {
 function OpacityRow({
   overlay,
   playheadUs,
-  onCommit,
+  change,
 }: {
   overlay: Overlay
   playheadUs: SharedValue<number>
-  onCommit: (opacity: number) => void
+  change: (project: Project, opacity: number) => Project
 }) {
   const colors = useColors()
+  const liveEdit = useLiveEdit(change)
   const level = useSharedValue(overlay.transform.opacity)
 
   // oxlint-disable-next-line react-doctor/rn-animation-reaction-as-derived -- the slider writes this level while dragging
@@ -68,7 +72,7 @@ function OpacityRow({
         liveValue={level}
         accessibilityLabel={strings.overlay.opacity}
         accessibilityValueText={`${Math.round(overlay.transform.opacity * 100)}%`}
-        onValueCommit={onCommit}
+        {...liveEdit}
       />
       <SliderValue value={level} format={formatPercent} />
     </View>

@@ -62,10 +62,8 @@ export function EffectPanel() {
           <IntensitySlider
             label={strings.effects.intensity}
             value={effect.intensity}
-            onCommit={(intensity) =>
-              edit((project) =>
-                setClipEffectIntensity(project, clip.id, intensity)
-              )
+            change={(project, intensity) =>
+              setClipEffectIntensity(project, clip.id, intensity)
             }
           />
         ) : (

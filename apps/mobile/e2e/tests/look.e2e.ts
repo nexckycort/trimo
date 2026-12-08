@@ -3,7 +3,12 @@ import { expect, type Locator } from 'e2e'
 import { adb, PACKAGE } from './support/adb.ts'
 import { box, createProject, freshApp, killAndRelaunch } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
-import { dragWithoutFling, openTool, scrubBy } from './support/timeline.ts'
+import {
+  dragWithoutFling,
+  holdDrag,
+  openTool,
+  scrubBy,
+} from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
@@ -143,6 +148,44 @@ test('the Adjust tool copies the adjustments and pastes them back in one step', 
     )
     .toBeGreaterThan(CHANGED)
 })
+
+test('the preview follows the Brightness slider before it is released and one undo reverts the drag', async ({
+  device,
+  screen,
+}) => {
+  const preview = screen.getByTestId('preview')
+  await screen.getByRole('button', 'Done').tap()
+  await openTool(screen, device, screen.getByTestId('tool-clip.adjust'))
+  await screen.getByTestId('adjust-brightness').tap()
+  const before = await settled(preview, 'neutral')
+  const slider = await box(screen.getByRole('slider', BRIGHTNESS))
+  const y = Math.round(slider.y + slider.height / 2)
+  const drag = holdDrag(
+    device,
+    { x: Math.round(slider.x + slider.width / 2), y },
+    { x: Math.round(slider.x + slider.width - 4), y },
+    HOLD_SECONDS
+  )
+  await expect
+    .poll(
+      async () => pixelDifference(before, await preview.screenshot('held')),
+      { timeout: (HOLD_SECONDS - 2) * 1000 }
+    )
+    .toBeGreaterThan(CHANGED)
+  expect(drag.isHeld()).toBe(true)
+  await drag.released
+
+  await screen.getByRole('button', 'Undo').tap()
+  await expect
+    .poll(async () =>
+      pixelDifference(before, await preview.screenshot('undone'))
+    )
+    .toBeLessThan(CHANGED)
+  await expect(screen.getByRole('button', 'Undo')).toBeDisabled()
+})
+
+const BRIGHTNESS = /^Brightness, /
+const HOLD_SECONDS = 10
 
 const CHANGED = 0.03
 const SAME = 0.004

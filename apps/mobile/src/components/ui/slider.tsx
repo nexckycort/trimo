@@ -48,6 +48,7 @@ export function Slider({
   accessibilityValueText,
   onValueChange,
   onValueCommit,
+  onValueCancel,
 }: {
   value: number
   min?: number
@@ -61,6 +62,7 @@ export function Slider({
   accessibilityValueText?: string
   onValueChange?: (value: number) => void
   onValueCommit?: (value: number) => void
+  onValueCancel?: () => void
 }) {
   const styles = useStyles()
   const range = { min, max, step }
@@ -91,6 +93,13 @@ export function Slider({
     if (onValueCommit) scheduleOnRN(onValueCommit, live.get())
   }
 
+  const cancel = () => {
+    'worklet'
+    live.set(value)
+    emitted.set(value)
+    if (onValueCancel) scheduleOnRN(onValueCancel)
+  }
+
   const pan = usePanGesture({
     enabled: !disabled,
     activeOffsetX: [-2, 2],
@@ -100,7 +109,7 @@ export function Slider({
       follow(event.x)
     },
     onUpdate: (event) => follow(event.x),
-    onDeactivate: () => commit(),
+    onDeactivate: (event) => (event.canceled ? cancel() : commit()),
     onFinalize: () => dragging.set(false),
   })
 

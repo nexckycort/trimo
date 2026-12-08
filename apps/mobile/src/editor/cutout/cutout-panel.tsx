@@ -55,10 +55,8 @@ export function CutoutPanel() {
         value={cutout.feather}
         range='unit'
         disabled={!cutout.active}
-        onCommit={(feather) =>
-          edit((project) =>
-            setCutoutFeather(project, cutout.overlayId, feather)
-          )
+        change={(project, feather) =>
+          setCutoutFeather(project, cutout.overlayId, feather)
         }
       />
     </View>

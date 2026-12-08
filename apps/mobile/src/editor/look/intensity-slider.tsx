@@ -1,20 +1,23 @@
+import type { Project } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { Slider, SliderValue } from '@/components/ui/slider'
 import { formatPercent } from '@/components/ui/slider-math'
+import { useLiveEdit } from '../tools/use-live-edit'
 
 export function IntensitySlider({
   label,
   value,
-  onCommit,
+  change,
 }: {
   label: string
   value: number
-  onCommit: (intensity: number) => void
+  change: (project: Project, intensity: number) => Project
 }) {
   const live = useSharedValue(value)
+  const liveEdit = useLiveEdit(change)
 
   useEffect(() => {
     live.set(value)
@@ -27,7 +30,7 @@ export function IntensitySlider({
         liveValue={live}
         accessibilityLabel={label}
         accessibilityValueText={formatPercent(value)}
-        onValueCommit={onCommit}
+        {...liveEdit}
       />
       <SliderValue value={live} format={formatPercent} />
     </View>

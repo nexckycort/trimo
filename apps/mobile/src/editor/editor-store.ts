@@ -9,6 +9,7 @@ import {
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { flushSave, scheduleSave } from '@/lib/save-queue'
+import { afterPreviewSync } from './preview-sync-store'
 import { ensureProxies } from './proxy-store'
 import {
   NOTHING_SELECTED,
@@ -27,6 +28,7 @@ import { ensureStabilization } from './stabilize/stabilize-store'
 
 type EditorState = SelectionIds & {
   history: History<Project>
+  draft: Project | null
   savedSteps: SavedSteps
   editingText: boolean
   open: (project: Project, savedSteps: SavedSteps) => void
@@ -42,7 +44,7 @@ type EditorState = SelectionIds & {
   setEditingText: (editing: boolean) => void
 }
 
-const CLEARED = { ...NOTHING_SELECTED, editingText: false }
+const CLEARED = { ...NOTHING_SELECTED, editingText: false, draft: null }
 
 export const useEditor = create<EditorState>()((set) => ({
   history: createHistory(createProject({ id: '', name: '', now: 0 })),
@@ -50,26 +52,32 @@ export const useEditor = create<EditorState>()((set) => ({
   ...CLEARED,
   open: (project, savedSteps) =>
     set({ history: createHistory(project), savedSteps, ...CLEARED }),
-  edit: (change) =>
+  edit: (change) => {
+    dropPreview()
     set((state) => {
       const next = change(state.history.present)
-      if (next === state.history.present) return state
+      if (next === state.history.present)
+        return state.draft ? { draft: null } : state
       TrimoEngine.traceBegin('edit')
       return {
         history: commit(state.history, { ...next, updatedAt: Date.now() }),
+        draft: null,
         savedSteps:
           state.savedSteps.future.length === 0
             ? state.savedSteps
             : { ...state.savedSteps, future: [] },
       }
-    }),
+    })
+  },
   undo: () => {
+    dropPreview()
     TrimoEngine.traceBegin('edit')
-    set((state) => undoStep(state))
+    set((state) => ({ ...undoStep(state), draft: null }))
   },
   redo: () => {
+    dropPreview()
     TrimoEngine.traceBegin('edit')
-    set((state) => redoStep(state))
+    set((state) => ({ ...redoStep(state), draft: null }))
   },
   select: (selectedClipId) => set({ ...CLEARED, selectedClipId }),
   selectAudio: (selectedAudioClipId) =>
@@ -89,6 +97,39 @@ export const canRedo = (state: EditorState) =>
   state.history.future.length > 0 || state.savedSteps.future.length > 0
 
 export const useProject = () => useEditor((state) => state.history.present)
+
+export const useShownProject = () =>
+  useEditor((state) => state.draft ?? state.history.present)
+
+let pendingPreview: ((project: Project) => Project) | null = null
+let stopWaiting: (() => void) | null = null
+
+export const previewEdit = (change: (project: Project) => Project) => {
+  pendingPreview = change
+  if (!stopWaiting) showPendingPreview()
+}
+
+export const cancelPreview = () => {
+  dropPreview()
+  if (useEditor.getState().draft) useEditor.setState({ draft: null })
+}
+
+const showPendingPreview = () => {
+  const change = pendingPreview
+  pendingPreview = null
+  if (!change) {
+    stopWaiting = null
+    return
+  }
+  stopWaiting = afterPreviewSync(showPendingPreview)
+  useEditor.setState((state) => ({ draft: change(state.history.present) }))
+}
+
+const dropPreview = () => {
+  pendingPreview = null
+  stopWaiting?.()
+  stopWaiting = null
+}
 
 export const currentSelection = (state: EditorState) =>
   selectionOf(state.history.present, state)

@@ -1,4 +1,9 @@
-import { type Chroma, DEFAULT_CHROMA, setOverlayChroma } from '@trimo/core'
+import {
+  type Chroma,
+  DEFAULT_CHROMA,
+  type Project,
+  setOverlayChroma,
+} from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
@@ -27,12 +32,10 @@ export function ChromaPanel() {
     void Haptics.selectionAsync()
     edit((project) => setOverlayChroma(project, overlay.id, next))
   }
-  const tune = (change: Partial<Chroma>) => {
-    if (chroma)
-      edit((project) =>
-        setOverlayChroma(project, overlay.id, { ...chroma, ...change })
-      )
-  }
+  const tuned = (project: Project, change: Partial<Chroma>) =>
+    chroma
+      ? setOverlayChroma(project, overlay.id, { ...chroma, ...change })
+      : project
   return (
     <View style={styles.panel}>
       <View style={styles.swatches} accessibilityRole='radiogroup'>
@@ -70,21 +73,21 @@ export function ChromaPanel() {
           value={chroma?.similarity ?? DEFAULT_CHROMA.similarity}
           range='unit'
           disabled={chroma === null}
-          onCommit={(similarity) => tune({ similarity })}
+          change={(project, similarity) => tuned(project, { similarity })}
         />
         <LookSlider
           label={strings.look.smoothness}
           value={chroma?.smoothness ?? DEFAULT_CHROMA.smoothness}
           range='unit'
           disabled={chroma === null}
-          onCommit={(smoothness) => tune({ smoothness })}
+          change={(project, smoothness) => tuned(project, { smoothness })}
         />
         <LookSlider
           label={strings.look.spill}
           value={chroma?.spill ?? DEFAULT_CHROMA.spill}
           range='unit'
           disabled={chroma === null}
-          onCommit={(spill) => tune({ spill })}
+          change={(project, spill) => tuned(project, { spill })}
         />
       </View>
     </View>

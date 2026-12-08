@@ -1,3 +1,4 @@
+import type { Project } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useEffect } from 'react'
 import { Text, View } from 'react-native'
@@ -5,6 +6,7 @@ import { useSharedValue } from 'react-native-reanimated'
 import { Slider, SliderValue } from '@/components/ui/slider'
 import { formatPercent } from '@/components/ui/slider-math'
 import { createStyles } from '@/theme/use-theme'
+import { useLiveEdit } from '../tools/use-live-edit'
 
 const formatSigned = (value: number) => {
   'worklet'
@@ -24,16 +26,17 @@ export function LookSlider({
   value,
   range,
   disabled = false,
-  onCommit,
+  change,
 }: {
   label: string
   value: number
   range: 'signed' | 'unit'
   disabled?: boolean
-  onCommit: (value: number) => void
+  change: (project: Project, value: number) => Project
 }) {
   const styles = useStyles()
   const live = useSharedValue(value)
+  const liveEdit = useLiveEdit(change)
 
   useEffect(() => {
     live.set(value)
@@ -51,7 +54,7 @@ export function LookSlider({
         disabled={disabled}
         accessibilityLabel={label}
         accessibilityValueText={FORMATS[range](value)}
-        onValueCommit={onCommit}
+        {...liveEdit}
       />
       <SliderValue value={live} format={FORMATS[range]} />
     </View>

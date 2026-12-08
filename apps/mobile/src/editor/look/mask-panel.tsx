@@ -54,9 +54,11 @@ export function MaskPanel() {
         value={mask?.feather ?? DEFAULT_MASK.feather}
         range='unit'
         disabled={mask === null}
-        onCommit={(feather) => {
-          if (mask) update({ ...mask, feather })
-        }}
+        change={(project, feather) =>
+          mask
+            ? setOverlayMask(project, overlay.id, { ...mask, feather })
+            : project
+        }
       />
       <View style={styles.row}>
         <Text style={styles.label} maxFontSizeMultiplier={1.5}>
