@@ -18,7 +18,9 @@
     "bench:motion": "bun bench/run-motion.ts",
     "bench:fixtures": "bun bench/fixtures.ts",
     "bench": "bun ../web-audio/scripts/build-stretch.ts && bun bench/run.ts",
-    "golden:text": "bun test ./golden/text.golden.ts"
+    "golden:text": "bun test ./golden/text.golden.ts",
+    "build:motion": "bun motion-rs/build.ts",
+    "check:motion": "bun motion-rs/build.ts --check"
   },
   "dependencies": {
     "@fontsource/roboto": "5.3.0",

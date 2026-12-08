@@ -1,7 +1,11 @@
 import { type VideoSample, VideoSampleSink } from 'mediabunny'
 import { epochMs, type PreviewActivity, previewBusy } from '../activity.ts'
 import { openMedia } from '../derived/worker.ts'
-import { createMotionEstimator, planeLuma, rgbaLuma } from './estimate.ts'
+import {
+  createMotionEstimator,
+  motionModuleUrl,
+  streamMotionModule,
+} from './estimate.ts'
 import type { MotionEvent, MotionRequest } from './protocol.ts'
 import { analysisSize, createMotionTrack } from './track.ts'
 
@@ -52,9 +56,12 @@ const analyze = async (source: Blob) => {
     1,
     (await video.computeDuration()) * 1_000_000 - startUs
   )
-  const estimator = createMotionEstimator(size.width, size.height)
+  const estimator = createMotionEstimator(
+    await streamMotionModule(await fetch(motionModuleUrl)),
+    size.width,
+    size.height
+  )
   const track = createMotionTrack(size.width, size.height)
-  const copy = { bytes: new Uint8Array(0) }
   let reportedAt = 0
   for await (const sample of new VideoSampleSink(video).samples()) {
     using frame = sample
@@ -62,7 +69,7 @@ const analyze = async (source: Blob) => {
     if (!track.wants(timeUs)) continue
     if (previewBusy(state.previews, epochMs()))
       await new Promise((resolve) => setTimeout(resolve, BUSY_PAUSE_MS))
-    track.add(timeUs, estimator.next(await lumaOf(frame, context, copy)))
+    track.add(timeUs, await estimate(frame, context, estimator))
     const now = performance.now()
     if (now - reportedAt < PROGRESS_INTERVAL_MS) continue
     reportedAt = now
@@ -71,10 +78,10 @@ const analyze = async (source: Blob) => {
   return track.encode()
 }
 
-const lumaOf = async (
+const estimate = async (
   frame: VideoSample,
   context: OffscreenCanvasRenderingContext2D,
-  copy: { bytes: Uint8Array }
+  estimator: ReturnType<typeof createMotionEstimator>
 ) => {
   const width = context.canvas.width
   const height = context.canvas.height
@@ -87,10 +94,10 @@ const lumaOf = async (
     frame.squarePixelWidth !== frame.visibleRect.width
   ) {
     frame.draw(context, 0, 0, width, height)
-    return rgbaLuma(context.getImageData(0, 0, width, height).data)
+    return estimator.nextRgba(context.getImageData(0, 0, width, height).data)
   }
-  const size = frame.allocationSize()
-  if (copy.bytes.length < size) copy.bytes = new Uint8Array(size)
-  const plane = (await frame.copyTo(copy.bytes))[0]!
-  return planeLuma(copy.bytes, plane.offset, plane.stride, factor)
+  const plane = (
+    await frame.copyTo(estimator.bytes(frame.allocationSize()))
+  )[0]!
+  return estimator.nextPlane(plane.offset, plane.stride, factor)
 }
