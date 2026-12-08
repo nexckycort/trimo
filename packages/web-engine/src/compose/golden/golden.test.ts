@@ -76,6 +76,11 @@ const save = async (
   )
 }
 
+const jitter = (positions: number[]) =>
+  Math.max(
+    ...positions.slice(1).map((x, index) => Math.abs(x - positions[index]!))
+  )
+
 const near = (actual: number[], expected: number[]) =>
   actual.every((value, index) => Math.abs(value - expected[index]!) <= 40)
 
@@ -161,6 +166,26 @@ describe.skipIf(process.env.TRIMO_GOLDEN !== '1')('golden frames', () => {
     expect(near(at(27, 132), [255, 255, 255])).toBe(true)
     expect(near(at(81, 132), [0, 255, 0])).toBe(true)
     expect(near(at(54, 10), [0x33, 0x66, 0xcc])).toBe(true)
+  })
+
+  test('a rotated video is stabilized upright', async () => {
+    const pixels = decode(
+      await page.evaluate(() => window.renderRotatedVideo(0.5))
+    )
+    const at = (x: number, y: number) => [
+      ...pixels.subarray((y * 108 + x) * 4, (y * 108 + x) * 4 + 3),
+    ]
+    expect(near(at(81, 60), [0, 0, 255])).toBe(true)
+    expect(near(at(100, 60), [0, 0, 255])).toBe(true)
+    expect(near(at(81, 132), [255, 255, 255])).toBe(true)
+    expect(near(at(100, 132), [255, 255, 255])).toBe(true)
+  })
+
+  test('the shaky fixture renders steady once stabilized', async () => {
+    const shaky = jitter(await page.evaluate(() => window.measureShake(false)))
+    const steady = jitter(await page.evaluate(() => window.measureShake(true)))
+    expect(shaky).toBeGreaterThan(2.5)
+    expect(steady).toBeLessThan(shaky * 0.1)
   })
 
   test('playback redraws when adjacent overlays share an image', async () => {

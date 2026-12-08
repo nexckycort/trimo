@@ -2,6 +2,7 @@ import {
   type Background,
   type EngineOverlay,
   type EngineSegment,
+  type Stabilization,
   type Transform,
   transformAtOffset,
 } from '@trimo/core'
@@ -175,7 +176,10 @@ const frame = (
   segment: EngineSegment,
   backdrop: Backdrop
 ): Picture => {
-  const pattern = PATTERNS[segment.uri]!
+  const pattern = stabilizedPattern(
+    PATTERNS[segment.uri]!,
+    scene.stabilizations?.[segment.stabilize?.uri ?? '']
+  )
   const values = transformAtOffset(segment, scene.timeUs - segment.startUs)
   const crop = segment.crop
   const cropX = pattern.width * crop.left
@@ -211,6 +215,33 @@ const frame = (
       brighten(color, segment.adjust.brightness),
       color[3] * values.opacity
     )
+  }
+}
+
+const stabilizedPattern = (
+  pattern: Pattern,
+  file: Stabilization | undefined
+): Pattern => {
+  if (!file) return pattern
+  const aspect = pattern.width / pattern.height
+  const turn = file.rotation[0]!
+  const zoom = file.zoom * file.scale[0]!
+  return {
+    ...pattern,
+    color: (u, v) => {
+      const x = (u - 0.5 - file.tx[0]!) * aspect
+      const y = v - 0.5 - file.ty[0]!
+      return pattern.color(
+        clampUv(
+          0.5 + (Math.cos(turn) * x + Math.sin(turn) * y) / zoom / aspect,
+          pattern.width
+        ),
+        clampUv(
+          0.5 + (Math.cos(turn) * y - Math.sin(turn) * x) / zoom,
+          pattern.height
+        )
+      )
+    },
   }
 }
 

@@ -27,6 +27,7 @@ import { createRenderer } from '../../renderer.ts'
 import type { Layer } from '../layers.ts'
 import { composeFrameAt, patternMattes, uploadPatterns } from './frame.ts'
 import { goldenScenes } from './scenes.ts'
+import { measureShake, writeOpfs } from './steady.ts'
 
 const encode = (pixels: Uint8ClampedArray) => {
   const chunks: string[] = []
@@ -64,9 +65,14 @@ const draw = async (
   }
 }
 
-const renderGolden = (name: string) => {
+const renderGolden = async (name: string) => {
   const scene = goldenScenes().find((candidate) => candidate.name === name)
   if (!scene) throw new Error(`Unknown scene ${name}`)
+  await Promise.all(
+    Object.entries(scene.stabilizations ?? {}).map(([path, file]) =>
+      writeOpfs(path, JSON.stringify(file))
+    )
+  )
   return draw(
     scene.timeline,
     scene.timeUs,
@@ -100,9 +106,23 @@ const rotatedVideo = async () => {
   return new Blob([target.buffer!], { type: 'video/mp4' })
 }
 
-const renderRotatedVideo = async () => {
+const ROTATED_STABILIZATION = 'proxies/rotated.stab-100.json'
+
+const renderRotatedVideo = async (shiftRight = 0) => {
   const media = await rotatedVideo()
-  const timeline = toEngineTimeline(
+  await writeOpfs(
+    ROTATED_STABILIZATION,
+    JSON.stringify({
+      version: 1,
+      zoom: 1,
+      timesUs: [0],
+      tx: [shiftRight],
+      ty: [0],
+      rotation: [0],
+      scale: [1],
+    })
+  )
+  const unstabilized = toEngineTimeline(
     insertClips(
       {
         ...createProject({ id: 'video', name: 'Video', now: 0 }),
@@ -125,6 +145,13 @@ const renderRotatedVideo = async () => {
       0
     )
   )
+  const timeline = {
+    ...unstabilized,
+    segments: unstabilized.segments.map((segment) => ({
+      ...segment,
+      stabilize: shiftRight ? { uri: ROTATED_STABILIZATION } : null,
+    })),
+  }
   let failure: unknown
   const stream = new FrameStream(
     { key: 'video', media },
@@ -274,6 +301,7 @@ declare global {
     renderRotatedVideo: typeof renderRotatedVideo
     encodePng: typeof encodePng
     renderAdjacentOverlays: typeof renderAdjacentOverlays
+    measureShake: typeof measureShake
   }
 }
 
@@ -281,3 +309,4 @@ window.renderGolden = renderGolden
 window.renderRotatedVideo = renderRotatedVideo
 window.encodePng = encodePng
 window.renderAdjacentOverlays = renderAdjacentOverlays
+window.measureShake = measureShake

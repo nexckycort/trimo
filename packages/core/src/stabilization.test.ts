@@ -92,6 +92,15 @@ describe('sampleStabilization', () => {
       )
     ).toEqual(IDENTITY)
   })
+
+  test('writes into a reused correction, so a render loop allocates nothing', () => {
+    const out = { ...IDENTITY }
+
+    expect(sampleStabilization(stabilization, 400_000, out)).toBe(out)
+    expect(out.tx).toBe(0.04)
+    expect(sampleStabilization(stabilization, 0, out)).toBe(out)
+    expect(out).toEqual({ tx: 0, ty: 0.01, rotation: 0, scale: 1 })
+  })
 })
 
 describe('the stabilization file', () => {

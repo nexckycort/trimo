@@ -8,7 +8,7 @@ const MIN_SPAN = 0.01
 const MIN_SCALE = 0.01
 const COVER_EPSILON = 1e-4
 
-export const FRAMING_FLOATS = 24
+export const FRAMING_FLOATS = 32
 
 export const writeFraming = (
   out: Float32Array,

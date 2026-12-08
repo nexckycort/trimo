@@ -4,6 +4,8 @@ const state: {
   running: { assetId: string; done: Promise<File | null> } | null
 } = { tail: Promise.resolve(), waiting: new Set(), running: null }
 
+const pending = new Map<string, Promise<File | null>>()
+
 export const queueProxy = (assetId: string, source: Blob) => {
   const job = { assetId, cancelled: false }
   state.waiting.add(job)
@@ -19,8 +21,14 @@ export const queueProxy = (assetId: string, source: Blob) => {
     })
   })
   state.tail = proxy
+  pending.set(assetId, proxy)
+  void proxy.finally(() => {
+    if (pending.get(assetId) === proxy) pending.delete(assetId)
+  })
   return proxy
 }
+
+export const pendingProxy = (assetId: string) => pending.get(assetId) ?? null
 
 export const cancelProxies = (assetIds: ReadonlySet<string>) => {
   state.waiting.forEach((job) => {
