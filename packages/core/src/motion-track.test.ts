@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { decodeMotionTrack, motionTrackKey } from './motion-track.ts'
 
 const track = {
-  version: 1 as const,
+  version: 2 as const,
   width: 320,
   height: 180,
   timesUs: [0, 33_333, 66_667],
@@ -10,6 +10,8 @@ const track = {
   dy: [0, 0, 0.002],
   rotation: [0, 0.001, 0],
   scale: [1, 1, 1.001],
+  confidence: [1, 0.9, 0],
+  cut: [false, false, true],
 }
 
 describe('decodeMotionTrack', () => {
@@ -25,13 +27,15 @@ describe('decodeMotionTrack', () => {
       dy: [],
       rotation: [],
       scale: [],
+      confidence: [],
+      cut: [],
     }
 
     expect(decodeMotionTrack(JSON.stringify(empty))).toEqual(empty)
   })
 
   test('rejects a track from another version', () => {
-    expect(decodeMotionTrack(JSON.stringify({ ...track, version: 2 }))).toBe(
+    expect(decodeMotionTrack(JSON.stringify({ ...track, version: 1 }))).toBe(
       null
     )
   })
@@ -56,6 +60,23 @@ describe('decodeMotionTrack', () => {
     ).toBe(null)
   })
 
+  test('rejects a confidence outside 0–1 and a cut that is not a flag', () => {
+    expect(
+      decodeMotionTrack(JSON.stringify({ ...track, confidence: [1, 1.5, 0] }))
+    ).toBe(null)
+    expect(
+      decodeMotionTrack(JSON.stringify({ ...track, cut: [false, 0, true] }))
+    ).toBe(null)
+  })
+
+  test('rejects a track without confidence or cuts, like version 1', () => {
+    expect(
+      decodeMotionTrack(
+        JSON.stringify({ ...track, confidence: undefined, cut: undefined })
+      )
+    ).toBe(null)
+  })
+
   test('rejects a sample that is not a number', () => {
     expect(
       decodeMotionTrack(JSON.stringify({ ...track, dx: [0, '0.01', 0] }))
@@ -77,7 +98,7 @@ describe('decodeMotionTrack', () => {
 })
 
 describe('motionTrackKey', () => {
-  test('names the track after its asset and the track version', () => {
-    expect(motionTrackKey('a1')).toBe('a1.motion1')
+  test('names the track after its asset, the format and the estimator', () => {
+    expect(motionTrackKey('a1', 'vision1')).toBe('a1.motion2-vision1')
   })
 })
