@@ -13,21 +13,22 @@ enum MotionError: Error {
 
 @MainActor
 final class MotionAnalyzer {
-  private var task: Task<Void, Error>?
+  private var running: (key: String, task: Task<Void, Error>)?
 
-  func analyze(uri: String, outputUri: String, onProgress: @escaping @Sendable (Double) -> Void) async throws -> String {
-    guard task == nil else { throw MotionError.busy }
+  func analyze(uri: String, key: String, outputUri: String, onProgress: @escaping @Sendable (Double) -> Void) async throws -> String {
+    guard running == nil else { throw MotionError.busy }
     let task = Task.detached(priority: .utility) {
       try await Self.run(uri: uri, outputUri: outputUri, onProgress: onProgress)
     }
-    self.task = task
-    defer { self.task = nil }
+    running = (key, task)
+    defer { running = nil }
     try await task.value
     return outputUri
   }
 
-  func cancel() {
-    task?.cancel()
+  func cancel(key: String) {
+    guard let running, running.key == key else { return }
+    running.task.cancel()
   }
 
   private nonisolated static func run(
@@ -36,17 +37,19 @@ final class MotionAnalyzer {
     onProgress: @escaping @Sendable (Double) -> Void
   ) async throws {
     let track = try await MotionEstimator.track(of: resolveMediaURL(uri), onProgress: onProgress)
+    try Task.checkCancellation()
     let data = try JSONEncoder().encode(track)
     let target = resolveMediaURL(outputUri)
     let directory = target.deletingLastPathComponent()
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    let temporary = directory.appendingPathComponent(".motion-\(UUID().uuidString).tmp")
+    let temporary = directory.appendingPathComponent("\(target.lastPathComponent).\(UUID().uuidString).tmp")
     do {
       try data.write(to: temporary)
       if FileManager.default.fileExists(atPath: target.path) {
-        try FileManager.default.removeItem(at: target)
+        _ = try FileManager.default.replaceItemAt(target, withItemAt: temporary)
+      } else {
+        try FileManager.default.moveItem(at: temporary, to: target)
       }
-      try FileManager.default.moveItem(at: temporary, to: target)
     } catch {
       try? FileManager.default.removeItem(at: temporary)
       throw error
@@ -64,29 +67,61 @@ struct MotionTrackFile: Encodable {
   var dy: [Double] = []
   var rotation: [Double] = []
   var scale: [Double] = []
+  var confidence: [Double] = []
+  var cut: [Bool] = []
 
   mutating func append(timeUs: Int, _ motion: MotionStep) {
     timesUs.append(timeUs)
-    dx.append(motion.dx)
-    dy.append(motion.dy)
-    rotation.append(motion.rotation)
-    scale.append(motion.scale)
+    dx.append(Self.rounded(motion.dx))
+    dy.append(Self.rounded(motion.dy))
+    rotation.append(Self.rounded(motion.rotation))
+    scale.append(Self.rounded(motion.scale))
+    confidence.append(motion.confidence)
+    cut.append(false)
+  }
+
+  private static func rounded(_ value: Double) -> Double {
+    (value * 1e6).rounded() / 1e6 + 0
   }
 }
 
 struct MotionStep {
   static let identity = MotionStep(dx: 0, dy: 0, rotation: 0, scale: 1)
+  static let unknown = MotionStep(dx: 0, dy: 0, rotation: 0, scale: 1, confidence: 0)
 
   let dx: Double
   let dy: Double
   let rotation: Double
   let scale: Double
+  var confidence = 1.0
+}
+
+private final class CancelFlag: @unchecked Sendable {
+  private let lock = NSLock()
+  private var cancelled = false
+
+  var isCancelled: Bool { lock.withLock { cancelled } }
+
+  func cancel() {
+    lock.withLock { cancelled = true }
+  }
+}
+
+private struct MotionReader: @unchecked Sendable {
+  let reader: AVAssetReader
+  let output: AVAssetReaderTrackOutput
+  let pool: CVPixelBufferPool
+  let toFrame: CGAffineTransform
+  let size: CGSize
+  let startUs: Double
+  let durationUs: Double
 }
 
 enum MotionEstimator {
   private static let analysisSize: CGFloat = 320
-  private static let sampleIntervalUs = 30_000
+  private static let sampleIntervalUs = 15_000
   private static let progressInterval: CFTimeInterval = 0.1
+  private static let queue = DispatchQueue(label: "trimo.motion", qos: .utility)
   private static let context = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull(), .cacheIntermediates: false])
 
   static func track(of source: URL, onProgress: @escaping @Sendable (Double) -> Void) async throws -> MotionTrackFile {
@@ -122,15 +157,43 @@ enum MotionEstimator {
     CVPixelBufferPoolCreate(nil, nil, attributes as CFDictionary, &pool)
     guard let pool else { throw MotionError.cannotRender }
 
+    let motion = MotionReader(
+      reader: reader,
+      output: output,
+      pool: pool,
+      toFrame: toFrame,
+      size: size,
+      startUs: timeRange.start.microseconds,
+      durationUs: max(timeRange.duration.microseconds, 1)
+    )
+    let flag = CancelFlag()
+    return try await withTaskCancellationHandler {
+      try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<MotionTrackFile, Error>) in
+        queue.async {
+          continuation.resume(with: Result { try read(motion, cancelled: flag, onProgress: onProgress) })
+        }
+      }
+    } onCancel: {
+      flag.cancel()
+    }
+  }
+
+  private static func read(
+    _ motion: MotionReader,
+    cancelled: CancelFlag,
+    onProgress: @Sendable (Double) -> Void
+  ) throws -> MotionTrackFile {
+    let reader = motion.reader
+    guard !cancelled.isCancelled else { throw CancellationError() }
     guard reader.startReading() else { throw reader.error ?? MotionError.cannotRead }
-    var file = MotionTrackFile(version: 1, width: Int(size.width), height: Int(size.height))
+    let sequence = VNSequenceRequestHandler()
+    var file = MotionTrackFile(version: 2, width: Int(motion.size.width), height: Int(motion.size.height))
     var previous: CVPixelBuffer?
     var lastProgressTime: CFTimeInterval = 0
-    let bounds = CGRect(origin: .zero, size: size)
-    let durationUs = max(timeRange.duration.microseconds, 1)
+    let bounds = CGRect(origin: .zero, size: motion.size)
     do {
-      while let sample = output.copyNextSampleBuffer() {
-        try Task.checkCancellation()
+      while let sample = motion.output.copyNextSampleBuffer() {
+        if cancelled.isCancelled { throw CancellationError() }
         let timeUs = Int(CMSampleBufferGetPresentationTimeStamp(sample).microseconds.rounded())
         guard
           timeUs >= 0,
@@ -138,17 +201,18 @@ enum MotionEstimator {
           let buffer = CMSampleBufferGetImageBuffer(sample)
         else { continue }
         try autoreleasepool {
-          let frame = try pooled(pool)
-          context.render(CIImage(cvPixelBuffer: buffer).transformed(by: toFrame), to: frame, bounds: bounds, colorSpace: nil)
-          file.append(timeUs: timeUs, previous.map { step(from: $0, to: frame, size: size) } ?? .identity)
+          let frame = try pooled(motion.pool)
+          context.render(CIImage(cvPixelBuffer: buffer).transformed(by: motion.toFrame), to: frame, bounds: bounds, colorSpace: nil)
+          file.append(timeUs: timeUs, previous.map { step(from: $0, to: frame, size: motion.size, handler: sequence) } ?? .identity)
           previous = frame
         }
         let now = CACurrentMediaTime()
         if now - lastProgressTime >= progressInterval {
           lastProgressTime = now
-          onProgress(min(max((Double(timeUs) - timeRange.start.microseconds) / durationUs, 0), 0.99))
+          onProgress(min(max((Double(timeUs) - motion.startUs) / motion.durationUs, 0), 0.99))
         }
       }
+      if cancelled.isCancelled { throw CancellationError() }
       if reader.status == .failed { throw reader.error ?? MotionError.cannotRead }
     } catch {
       reader.cancelReading()
@@ -157,13 +221,13 @@ enum MotionEstimator {
     return file
   }
 
-  static func step(from previous: CVPixelBuffer, to current: CVPixelBuffer, size: CGSize) -> MotionStep {
+  static func step(from previous: CVPixelBuffer, to current: CVPixelBuffer, size: CGSize, handler: VNSequenceRequestHandler) -> MotionStep {
     let request = VNHomographicImageRegistrationRequest(targetedCVPixelBuffer: previous, options: [:])
     guard
-      (try? VNImageRequestHandler(cvPixelBuffer: current, orientation: .up, options: [:]).perform([request])) != nil,
+      (try? handler.perform([request], on: current)) != nil,
       let warp = request.results?.first?.warpTransform
-    else { return .identity }
-    return similarity(of: warp, size: size) ?? .identity
+    else { return .unknown }
+    return similarity(of: warp, size: size) ?? .unknown
   }
 
   // Vision maps the targeted (previous) frame onto the handler's (current) one in pixels with y up.

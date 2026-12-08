@@ -109,7 +109,7 @@ public final class TrimoEngineModule: Module {
     AsyncFunction("analyzeMotion") { [weak self] (uri: String, key: String, outputUri: String) async throws -> String in
       guard let self else { throw MotionFailedException() }
       do {
-        return try await self.motion.analyze(uri: uri, outputUri: outputUri) { [weak self] progress in
+        return try await self.motion.analyze(uri: uri, key: key, outputUri: outputUri) { [weak self] progress in
           self?.sendEvent("onMotionProgress", ["key": key, "progress": progress])
         }
       } catch is CancellationError {
@@ -119,9 +119,9 @@ public final class TrimoEngineModule: Module {
       }
     }
 
-    AsyncFunction("cancelMotionAnalysis") { [weak self] () async -> Void in
+    AsyncFunction("cancelMotionAnalysis") { [weak self] (key: String) async -> Void in
       guard let self else { return }
-      await self.motion.cancel()
+      await self.motion.cancel(key: key)
     }
 
     AsyncFunction("createProxy") { [weak self] (uri: String, assetId: String) async throws -> String in

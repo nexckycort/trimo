@@ -30,10 +30,10 @@ struct VideoLayer {
   }
 
   private func uprightFrame(_ buffer: CVPixelBuffer, at time: CMTime) -> CIImage {
-    let frame = CIImage(cvPixelBuffer: buffer).transformed(by: upright)
-    guard let stabilizer else { return frame }
+    let frame = CIImage(cvPixelBuffer: buffer)
+    guard let stabilizer else { return frame.transformed(by: upright) }
     return frame.clampedToExtent()
-      .transformed(by: stabilizer.transform(at: time, size: size))
+      .transformed(by: upright.concatenating(stabilizer.transform(at: time, size: size)))
       .cropped(to: CGRect(origin: .zero, size: size))
   }
 

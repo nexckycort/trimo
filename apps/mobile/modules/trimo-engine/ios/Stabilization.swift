@@ -11,6 +11,7 @@ struct Stabilization: Decodable {
   let scale: [Double]
 
   static let supportedVersion = 1
+  static let toleranceUs = 2_000.0
 
   var isValid: Bool {
     guard version == Self.supportedVersion, zoom.isFinite, zoom >= 1 else { return false }
@@ -23,25 +24,20 @@ struct Stabilization: Decodable {
   func correction(at timeUs: Double) -> (tx: Double, ty: Double, rotation: Double, scale: Double) {
     let last = timesUs.count - 1
     guard last >= 0 else { return (0, 0, 0, 1) }
-    if timeUs <= timesUs[0] { return sample(0) }
-    if timeUs >= timesUs[last] { return sample(last) }
+    let shown = timeUs + Self.toleranceUs
+    if shown < timesUs[0] { return sample(0) }
+    if shown >= timesUs[last] { return sample(last) }
     var low = 0
     var high = last
     while high - low > 1 {
       let middle = (low + high) / 2
-      if timesUs[middle] <= timeUs {
+      if timesUs[middle] <= shown {
         low = middle
       } else {
         high = middle
       }
     }
-    let mix = (timeUs - timesUs[low]) / (timesUs[high] - timesUs[low])
-    return (
-      tx[low] + (tx[high] - tx[low]) * mix,
-      ty[low] + (ty[high] - ty[low]) * mix,
-      rotation[low] + (rotation[high] - rotation[low]) * mix,
-      scale[low] + (scale[high] - scale[low]) * mix
-    )
+    return sample(low)
   }
 
   private func sample(_ index: Int) -> (tx: Double, ty: Double, rotation: Double, scale: Double) {
