@@ -1,7 +1,9 @@
 import { Canvas, Picture } from '@shopify/react-native-skia'
 import {
+  audioClipEndUs,
   layoutClips,
   mediaAssets,
+  overlayEndUs,
   type Project,
   type TrimEdge,
   trimRangeUs,
@@ -79,6 +81,11 @@ export function Timeline({
   const layout = timelineLayout(project)
   const clips = layoutClips(project.clips)
   const durationUs = clips.at(-1)?.endUs ?? 0
+  const scrollEndUs = Math.max(
+    durationUs,
+    ...project.audioClips.map(audioClipEndUs),
+    ...project.overlays.map(overlayEndUs)
+  )
   const drawnClips = useSharedValue(clips)
   const thumbnails = useThumbnails(mediaAssets(project))
   const pxPerSecond = zoom.pxPerSecond
@@ -177,7 +184,7 @@ export function Timeline({
     size,
     pxPerSecond,
     playheadUs,
-    durationUs,
+    durationUs: scrollEndUs,
     panStartUs,
     selected,
     trimRanges,
