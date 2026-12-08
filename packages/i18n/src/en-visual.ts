@@ -200,6 +200,15 @@ export const enVisual = {
       mirror: 'Mirror',
     },
   },
+  stabilize: {
+    title: 'Stabilize',
+    off: 'Off',
+    levels: { low: 'Light', medium: 'Normal', high: 'Strong' },
+    analyzing: 'Analyzing motion…',
+    ready: 'Stabilized',
+    unavailable: "This video can't be stabilized",
+    hint: 'Crops the picture a little to steady it.',
+  },
   cutout: {
     title: 'Cutout',
     removeBackground: 'Remove background',

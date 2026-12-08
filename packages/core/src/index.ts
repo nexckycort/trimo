@@ -9,6 +9,7 @@ export {
   ClipAnimation,
   ClipAnimationKind,
   ClipEffect,
+  ClipStabilize,
   CLIP_FRAMING,
   CLIP_TRANSFORM,
   createProject,
@@ -331,6 +332,42 @@ export {
   setClipEffectIntensity,
   setEffectForAllClips,
 } from './effects.ts'
+export {
+  decodeMotionTrack,
+  MOTION_ANALYSIS_SIZE,
+  MOTION_SAMPLE_INTERVAL_US,
+  MOTION_TRACK_VERSION,
+  MotionTrack,
+  motionTrackKey,
+} from './motion-track.ts'
+export {
+  type Correction,
+  decodeStabilization,
+  encodeStabilization,
+  maxStabilizationZoom,
+  requiredZoom,
+  sampleStabilization,
+  smoothingUs,
+  Stabilization,
+  STABILIZATION_VERSION,
+  stabilizationOf,
+} from './stabilization.ts'
+export {
+  canStabilize,
+  setClipStabilization,
+  STABILIZE_LEVEL_NAMES,
+  STABILIZE_LEVELS,
+  type StabilizationState,
+  type StabilizationStatus,
+  stabilizationStatus,
+  type StabilizationTarget,
+  type StabilizeLevel,
+  stabilizationKey,
+  stabilizationTarget,
+  stabilizationTargets,
+  stabilizedAsset,
+  stabilizeLevelOf,
+} from './stabilize.ts'
 export {
   DEFAULT_FILTER_INTENSITY,
   FILTER_KINDS,

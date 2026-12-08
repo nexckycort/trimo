@@ -202,6 +202,15 @@ export const esVisual: VisualStrings = {
       mirror: 'Espejo',
     },
   },
+  stabilize: {
+    title: 'Estabilizar',
+    off: 'No',
+    levels: { low: 'Suave', medium: 'Normal', high: 'Fuerte' },
+    analyzing: 'Analizando el movimiento…',
+    ready: 'Estabilizado',
+    unavailable: 'Este video no se puede estabilizar',
+    hint: 'Recorta un poco la imagen para estabilizarla.',
+  },
   cutout: {
     title: 'Recorte',
     removeBackground: 'Quitar fondo',
