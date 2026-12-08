@@ -37,7 +37,7 @@ class StabilizationTest {
   @Test
   fun `an empty file is the identity`() {
     val out = FloatArray(4) { 9f }
-    Stabilization.IDENTITY.sample(10L, out)
+    requireNotNull(Stabilization.of(1.0, LongArray(0), FloatArray(0), FloatArray(0), FloatArray(0), FloatArray(0))).sample(10L, out)
     assertArrayEquals(floatArrayOf(0f, 0f, 0f, 1f), out, 0f)
   }
 

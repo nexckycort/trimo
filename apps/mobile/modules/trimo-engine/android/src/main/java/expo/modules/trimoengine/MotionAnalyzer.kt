@@ -1,9 +1,7 @@
 package expo.modules.trimoengine
 
 import android.content.Context
-import android.media.Image
 import android.media.MediaCodec
-import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -11,13 +9,8 @@ import android.net.Uri
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
+import android.view.Surface
 import expo.modules.kotlin.Promise
-import java.io.File
-
-object PreviewPlayback {
-  @Volatile
-  var playing = false
-}
 
 class MotionAnalyzer(
   private val context: Context,
@@ -27,12 +20,12 @@ class MotionAnalyzer(
   private var current: MotionJob? = null
 
   fun analyze(uri: String, key: String, outputUri: String, promise: Promise) {
-    val job = MotionJob(uri, key, MediaSize.fileOf(outputUri), promise)
+    val job = MotionJob(uri, key, outputUri, promise)
     synchronized(lock) {
       if (current != null) return promise.reject(FAILED, "A motion analysis is already running", null)
       current = job
     }
-    Thread({ run(job, outputUri) }, "TrimoMotion").start()
+    Thread({ run(job) }, "TrimoMotion").start()
   }
 
   fun cancel(key: String?) {
@@ -41,23 +34,17 @@ class MotionAnalyzer(
 
   fun release() = cancel(null)
 
-  private fun run(job: MotionJob, outputUri: String) {
+  private fun run(job: MotionJob) {
     Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
     val startMs = SystemClock.uptimeMillis()
-    val result = runCatching { analyze(job) }
+    val result = runCatching { analyze(job)?.also { it.write(MediaSize.fileOf(job.outputUri)) } }
     Log.i(TAG, "${job.key} took ${SystemClock.uptimeMillis() - startMs} ms")
     synchronized(lock) { current = null }
     result
-      .onSuccess { json ->
-        if (json == null) return@onSuccess job.promise.reject(CANCELLED, "The motion analysis was cancelled", null)
-        val temp = File(job.output.parentFile, "${job.output.name}.tmp")
-        temp.writeText(json)
-        if (!temp.renameTo(job.output)) {
-          temp.delete()
-          return@onSuccess job.promise.reject(FAILED, "Cannot write the motion track", null)
-        }
+      .onSuccess { track ->
+        if (track == null) return@onSuccess job.promise.reject(CANCELLED, "The motion analysis was cancelled", null)
         onProgress(job.key, 1.0)
-        job.promise.resolve(outputUri)
+        job.promise.resolve(job.outputUri)
       }
       .onFailure {
         Log.w(TAG, "Motion analysis failed", it)
@@ -65,7 +52,7 @@ class MotionAnalyzer(
       }
   }
 
-  private fun analyze(job: MotionJob): String? {
+  private fun analyze(job: MotionJob): MotionTrackBuilder? {
     val extractor = MediaExtractor()
     try {
       extractor.setDataSource(context, Uri.parse(job.uri), null)
@@ -74,69 +61,86 @@ class MotionAnalyzer(
       }
       val format = extractor.getTrackFormat(track)
       extractor.selectTrack(track)
-      val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
       val rotation = if (format.containsKey(MediaFormat.KEY_ROTATION)) Math.floorMod(format.getInteger(MediaFormat.KEY_ROTATION), 360) else 0
-      format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
-      val codec = openDecoder(format)
-      try {
-        return decode(job, extractor, codec, rotation, durationUs)
-      } finally {
-        runCatching { codec.stop() }
-        codec.release()
+      format.setInteger(MediaFormat.KEY_ROTATION, 0)
+      LumaSurface(format.getInteger(MediaFormat.KEY_WIDTH), format.getInteger(MediaFormat.KEY_HEIGHT), rotation).use { frames ->
+        val analysis = Analysis(job, extractor, frames, format)
+        while (true) {
+          if (!awaitExport(job)) return null
+          val codec = openDecoder(format, frames.surface)
+          val stop = try {
+            analysis.decode(codec)
+          } finally {
+            runCatching { codec.stop() }
+            codec.release()
+          }
+          when (stop) {
+            Stop.ENDED -> return analysis.track.takeIf { it.size > 0 } ?: error("The video has no frames")
+            Stop.CANCELLED -> return null
+            Stop.PAUSED -> extractor.seekTo(analysis.track.lastTimeUs.coerceAtLeast(0L), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+          }
+        }
       }
     } finally {
       extractor.release()
     }
   }
 
-  private fun decode(job: MotionJob, extractor: MediaExtractor, codec: MediaCodec, rotation: Int, durationUs: Long): String? {
-    val info = MediaCodec.BufferInfo()
-    val motion = FloatArray(4)
-    var frames: FrameReader? = null
-    var inputDone = false
-    var lastReportMs = 0L
-    while (true) {
-      if (job.cancelled) return null
-      if (!inputDone) inputDone = queueInputs(extractor, codec)
-      val index = codec.dequeueOutputBuffer(info, TIMEOUT_US)
-      if (index < 0) continue
-      val ended = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
-      val timeUs = info.presentationTimeUs
-      val reader = frames
-      val wanted = info.size > 0 && timeUs >= 0 &&
-        (reader == null || timeUs >= reader.track.lastTimeUs + MotionTrackBuilder.SAMPLE_INTERVAL_US)
-      if (wanted) {
-        val image = requireNotNull(codec.getOutputImage(index)) { "The decoder gives no image" }
-        val next = reader ?: FrameReader(image, rotation).also { frames = it }
-        image.use { next.read(it) }
-        next.estimator.estimate(motion)
-        next.track.add(timeUs, motion, next.estimator.confidence, next.estimator.cut)
-        if (PreviewPlayback.playing) Thread.sleep(PLAYBACK_YIELD_MS)
+  private fun awaitExport(job: MotionJob): Boolean {
+    while (EngineActivity.exporting && !job.cancelled) Thread.sleep(EXPORT_POLL_MS)
+    return !job.cancelled
+  }
+
+  private inner class Analysis(val job: MotionJob, val extractor: MediaExtractor, val frames: LumaSurface, format: MediaFormat) {
+    private val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
+    private val estimator = MotionEstimator(frames.width, frames.height)
+    private val motion = FloatArray(4)
+    private val info = MediaCodec.BufferInfo()
+    private var lastReportMs = 0L
+    val track = MotionTrackBuilder(frames.width, frames.height)
+
+    fun decode(codec: MediaCodec): Stop {
+      var inputDone = false
+      while (true) {
+        if (job.cancelled) return Stop.CANCELLED
+        if (EngineActivity.exporting) return Stop.PAUSED
+        if (!inputDone) inputDone = queueInputs(extractor, codec)
+        val index = codec.dequeueOutputBuffer(info, TIMEOUT_US)
+        if (index < 0) continue
+        val ended = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+        val timeUs = info.presentationTimeUs
+        val wanted = info.size > 0 && timeUs >= 0 && timeUs >= track.lastTimeUs + MotionTrackBuilder.SAMPLE_INTERVAL_US
+        codec.releaseOutputBuffer(index, wanted)
+        if (wanted) {
+          frames.read(estimator.frame)
+          estimator.estimate(motion)
+          track.add(timeUs, motion, estimator.confidence, estimator.cut)
+          if (EngineActivity.previewPlaying) Thread.sleep(PLAYBACK_YIELD_MS)
+        }
+        val nowMs = SystemClock.uptimeMillis()
+        if (durationUs > 0 && nowMs - lastReportMs >= PROGRESS_MS) {
+          lastReportMs = nowMs
+          onProgress(job.key, (timeUs.toDouble() / durationUs).coerceIn(0.0, 0.99))
+        }
+        if (ended) return Stop.ENDED
       }
-      codec.releaseOutputBuffer(index, false)
-      val nowMs = SystemClock.uptimeMillis()
-      if (durationUs > 0 && nowMs - lastReportMs >= PROGRESS_MS) {
-        lastReportMs = nowMs
-        onProgress(job.key, (timeUs.toDouble() / durationUs).coerceIn(0.0, 0.99))
-      }
-      if (ended) return requireNotNull(frames) { "The video has no frames" }.track.toJson()
     }
   }
 
-  private fun openDecoder(format: MediaFormat): MediaCodec {
+  private fun openDecoder(format: MediaFormat, surface: Surface): MediaCodec {
     val mime = requireNotNull(format.getString(MediaFormat.KEY_MIME))
-    return runCatching { started(MediaCodec.createDecoderByType(mime), format) }.getOrElse { error ->
+    return runCatching { started(MediaCodec.createDecoderByType(mime), format, surface) }.getOrElse { error ->
       val software = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.firstOrNull { info ->
         !info.isEncoder && info.supportedTypes.any { it.equals(mime, ignoreCase = true) } &&
           (info.name.startsWith("c2.android.") || info.name.startsWith("OMX.google."))
       } ?: throw error
-      started(MediaCodec.createByCodecName(software.name), format)
+      started(MediaCodec.createByCodecName(software.name), format, surface)
     }
   }
 
-  private fun started(codec: MediaCodec, format: MediaFormat): MediaCodec {
+  private fun started(codec: MediaCodec, format: MediaFormat, surface: Surface): MediaCodec {
     try {
-      codec.configure(format, null, null, 0)
+      codec.configure(format, surface, null, 0)
       codec.start()
       return codec
     } catch (error: Exception) {
@@ -160,25 +164,9 @@ class MotionAnalyzer(
     }
   }
 
-  private class FrameReader(first: Image, rotation: Int) {
-    private val crop = first.cropRect
-    private val scaler = LumaScaler(crop.width(), crop.height(), rotation)
-    private var luma = ByteArray(0)
-    val estimator = MotionEstimator(scaler.width, scaler.height)
-    val track = MotionTrackBuilder(scaler.width, scaler.height)
+  private enum class Stop { ENDED, CANCELLED, PAUSED }
 
-    fun read(image: Image) {
-      val plane = image.planes[0]
-      val buffer = plane.buffer
-      buffer.rewind()
-      if (luma.size < buffer.remaining()) luma = ByteArray(buffer.remaining())
-      buffer.get(luma, 0, buffer.remaining())
-      val offset = crop.top * plane.rowStride + crop.left * plane.pixelStride
-      scaler.scale(luma, offset, plane.rowStride, plane.pixelStride, estimator.frame)
-    }
-  }
-
-  private class MotionJob(val uri: String, val key: String, val output: File, val promise: Promise) {
+  private class MotionJob(val uri: String, val key: String, val outputUri: String, val promise: Promise) {
     @Volatile
     var cancelled = false
   }
@@ -188,6 +176,7 @@ class MotionAnalyzer(
     const val TIMEOUT_US = 10_000L
     const val PROGRESS_MS = 100L
     const val PLAYBACK_YIELD_MS = 12L
+    const val EXPORT_POLL_MS = 200L
     const val FAILED = "ERR_MOTION_FAILED"
     const val CANCELLED = "ERR_MOTION_CANCELLED"
   }

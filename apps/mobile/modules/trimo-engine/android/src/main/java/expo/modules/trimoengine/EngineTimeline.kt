@@ -31,7 +31,7 @@ data class EngineSegment(
 
 data class EngineFilter(val kind: String, val intensity: Float)
 
-data class EngineStabilize(val uri: String)
+data class EngineStabilize(val uri: String, val file: Stabilization? = null)
 
 data class EngineFilterSegment(val startUs: Long, val endUs: Long, val kind: String, val intensity: Float)
 

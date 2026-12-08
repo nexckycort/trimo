@@ -1,6 +1,6 @@
 # 11. Stabilization is analyzed once and rendered as a transform
 
-Status: planned. [Platform APIs, work packages and engines](0011-stabilization-engines.md) says what each platform implements, who builds what and how each engine renders it.
+Status: accepted. [Platform APIs, work packages and engines](0011-stabilization-engines.md) says what each platform implements, who builds what and how each engine renders it.
 
 **Motion is analyzed only when the user asks**: turning Estabilizar on for a clip, tapping Analyze in its panel, or choosing Wait before an export. Never on import, project open, templates, replace, reverse or any background prefetch.
 
@@ -20,15 +20,15 @@ Both files are caches, like proxies ([ADR 3](0003-proxy-media.md)): keyed by ass
 - `STABILIZE_LEVELS = { low: 0.3, medium: 0.6, high: 1 }`, `STABILIZE_LEVEL_NAMES`, `stabilizeLevelOf(clip)` (nearest level, `null` when off).
 - `stabilizedAsset(project, clip)`: the video asset the engine plays for the clip, i.e. the reversed asset when `clip.reversed` resolves, else `clip.assetId`; `undefined` for photos. A reversed file is its own asset and gets its own analysis.
 - `canStabilize(project, clip)`; `setClipStabilization(project, clipId, strength | null)`: clamps to 0–1, rounds to hundredths, `0`/`null` stores `null`, returns the same project when nothing changes or the clip plays no video.
-- `motionTrackKey(assetId, estimator)` = `` `${assetId}.motion${MOTION_TRACK_VERSION}-${estimator}` `` (`a1.motion2-vision1`), where `estimator` names the platform's estimator and its revision (`vision1` on iOS, `android1`, `web1`). **Any change to an estimator's output bumps its revision**, so old tracks are never reused.
-- `stabilizationKey(assetId, strength)` = `` `${assetId}.stab${STABILIZATION_VERSION}-${Math.round(strength * 100)}` `` (`a1.stab1-60`). The versions are in the names, so a file is never adopted by code that reads another version: **a change to the track format or the analyzer rules bumps `MOTION_TRACK_VERSION`, a change to smoothing or sampling bumps `STABILIZATION_VERSION`** (and `Stabilization.supportedVersion` in Swift and Kotlin).
+- `motionTrackKey(assetId, estimator)` = `` `${assetId}.motion${MOTION_TRACK_VERSION}-${estimator}` `` (`a1.motion2-vision1`), where `estimator` names the platform's estimator and its revision (`vision1` on iOS, `android2`, `web1`). **Any change to an estimator's output bumps its revision**, so old tracks are never reused.
+- `stabilizationKey(assetId, strength)` = `` `${assetId}.stab${STABILIZATION_VERSION}-${Math.round(strength * 100)}` `` (`a1.stab2-60`), the key of a stabilization in `StabilizationState.uris` and in the engine timeline. The versions are in the names, so a file is never adopted by code that reads another version: **a change to the track format or the analyzer rules bumps `MOTION_TRACK_VERSION`, a change to smoothing or sampling bumps `STABILIZATION_VERSION`** (and `Stabilization.supportedVersion` in Swift and Kotlin).
 - `stabilizationTarget(project, clip)` → `{ asset, strength, key } | undefined`; `stabilizationTargets(project)`: the targets of every clip, unique by key.
-- `StabilizationState = { uris: Record<key, uri>; unavailable: assetId[]; unanalyzed: assetId[] }` and `stabilizationStatus(state, target)` → `'off'` (no target), `'ready'` (key in `uris`), `'unavailable'` (asset listed), `'needsAnalysis'` (asset in `unanalyzed`: it has no motion track and the user hasn't asked for one) or `'analyzing'`. Both apps keep this state and the panels read only this function. `pendingStabilizations(project, state)`: the targets that are `analyzing` or `needsAnalysis` (the export warning).
+- `StabilizationState = { uris: Record<key, uri>; unavailable: assetId[]; unanalyzed: assetId[]; analyzed: assetId[] }` and `stabilizationStatus(state, target)` → `'off'` (no target), `'ready'` (key in `uris`), `'unavailable'` (asset listed), `'ready'` (in `analyzed`: the track exists, another level is only smoothed), `'needsAnalysis'` (in `unanalyzed`: no track, and the user hasn't asked) or `'analyzing'`. Both apps keep this state; the panels read only this function. `pendingStabilizations(project, state)`: targets without a file, except `unavailable` (export warning).
 - Splitting, undo and redo keep `stabilize`; moving a clip to an overlay, filling a template slot (`fillSlot`) and replacing a clip's media (`replaceClipMedia`) drop it. Reversing keeps it, but the reversed file is another asset: `needsAnalysis` until the user asks.
 
 ### Files
 
-Under `<documents>/proxies/` on mobile and `proxies/` in OPFS on the web: the motion track is `<motionTrackKey>.json` (`a1.motion2-vision1.json`), a stabilization `<stabilizationKey>.json` (`a1.stab1-60.json`).
+Under `<documents>/proxies/` on mobile and `proxies/` in OPFS on the web: the motion track is `<motionTrackKey>.json` (`a1.motion2-vision1.json`), a stabilization `stabilizationFileName(stabilizationKey, estimator)` = `<stabilizationKey>-<estimator>.json` (`a1.stab2-60-android2.json`). With the estimator in the name, a new estimator revision never adopts an old file.
 
 Deleting an asset's media deletes every file in `proxies/` whose name starts with `<assetId>.`. Writers write a temporary file whose name also starts with `<assetId>.` (e.g. `a1.motion2-vision1.json.<uuid>.tmp`), then rename it over the target atomically.
 
@@ -50,19 +50,19 @@ Deleting an asset's media deletes every file in `proxies/` whose name starts wit
   ```
 
   `dx`, `dy` are fractions of width and height; `rotation` is radians, positive clockwise on screen; `scale > 1` when the picture grows. Camera pans right → `dx < 0`.
-- `confidence` (0–1) says how much the analyzer trusts sample `i`; below 0.5 (`MIN_MOTION_CONFIDENCE`) the sample is ignored (a flat wall, a failed registration: write the identity and 0). `cut` is `true` where the analyzer saw a scene change.
+- `confidence` (0–1) says how much the analyzer trusts sample `i`; below 0.5 (`MIN_MOTION_CONFIDENCE`) the sample is ignored (a flat wall, a failed registration: write the identity and 0). A kept estimate is at least 0.5 (Android and web: `0.5 + 0.5 · share`; iOS: 1). `cut` is `true` where the analyzer saw a scene change; smoothing decides whether it is one (Smoothing, step 1).
 - All arrays have the same length, values are finite, `scale > 0`. Analyzers round `dx`, `dy`, `rotation` and `scale` to 1e-6 (no `-0`). A file that fails the Effect `Schema` (one check per array, not per number) is treated as missing: `needsAnalysis`.
 
 Analyzer rules, identical on every platform:
 
-- Read the proxy when it exists, else the original, with the platform decoder ([ADR 1](0001-platform-codecs.md)), at most 320 px on the long side (`MOTION_ANALYSIS_SIZE`).
+- Read the proxy, waiting for it while it is being made; read the original when there is none or it has fewer frames (Android proxies are capped at 30 fps). Decode with the platform decoder ([ADR 1](0001-platform-codecs.md)) at most 320 px on the long side (`MOTION_ANALYSIS_SIZE`).
 - Analyze the first frame, then each frame whose presentation time is at least 15,000 µs after the last analyzed one (`MOTION_SAMPLE_INTERVAL_US`): **every frame up to 60 fps**, every other at 120. Times are the frames' real presentation times, so a variable frame rate needs nothing special.
 - Keep only the previous and the current frame.
 
-### Stabilization file, version 1 (`stabilization.ts`: `Stabilization`, `encodeStabilization`, `decodeStabilization`)
+### Stabilization file, version 2 (`stabilization.ts`: `Stabilization`, `encodeStabilization`, `decodeStabilization`)
 
 ```json
-{ "version": 1, "zoom": 1.0731, "timesUs": [0, 33333], "tx": [0.0012, 0.0031], "ty": [-0.0004, -0.0011], "rotation": [0.0001, -0.0004], "scale": [1, 0.9998] }
+{ "version": 2, "zoom": 1.0731, "timesUs": [0, 33333], "tx": [0.0012, 0.0031], "ty": [-0.0004, -0.0011], "rotation": [0.0001, -0.0004], "scale": [1, 0.9998] }
 ```
 
 `timesUs` are the track's. `tx`, `ty` (fractions of the source's width and height), `rotation` (radians, clockwise positive) and `scale` are the correction for the frame at that time; `zoom ≥ 1` is one number for the file. Values are rounded to 1e-5 (`rotation` 1e-6, `zoom` up to 1e-4).
@@ -81,7 +81,7 @@ source(p) = c + R(−rotation) · (p − c − (tx · W, ty · H)) / (zoom · sc
 
 O(n) per channel (`dx`, `dy`, `rotation`, `ln scale`), each with its own window:
 
-1. **Shots.** A sample flagged `cut` starts a new shot, and so does the first confident sample after more than 0.5 s without one. Inside a shot, a sample under `MIN_MOTION_CONFIDENCE` **holds the previous step** (a pan keeps panning) instead of counting as still. A confident sample with `|dx|` or `|dy| > 0.25`, `|rotation| > 0.35` or `|ln scale| > 0.25` is a cut too; so is an isolated spike: its size (the largest of the four) is over 0.03 and over 6× the larger of its neighbours' sizes and 0.002 (an analyzer glitch in a still shot). A cut starts a new shot and its own step counts as the identity. **Each shot is smoothed on its own**, so motion never bleeds across a cut.
+1. **Shots.** A sample flagged `cut` starts a new shot when it is confident or both its neighbours are (an unestimated cut frame is normal; a run of unestimated frames is a whip pan, a gap). So does the first confident sample after more than 0.5 s without one. Inside a shot, a sample under `MIN_MOTION_CONFIDENCE` **holds the previous step** (a pan keeps panning) instead of counting as still. A confident sample with `|dx|` or `|dy| > 0.25`, `|rotation| > 0.35` or `|ln scale| > 0.25` is a cut too; so is an isolated spike: its size (the largest of the four) is over 0.03 and over 6× the larger of its neighbours' sizes and 0.002 (an analyzer glitch in a still shot). A cut starts a new shot and its own step counts as the identity. **Each shot is smoothed on its own**, so motion never bleeds across a cut.
 2. The path of a shot is the running sum of its steps.
 3. **Velocity-adaptive window** (after Gyroflow). The speed at a sample is the path's change over ±250 ms of real time, per second. The window goes linearly from `smoothingUs(strength)` (150 ms at strength 0, 1 s at 1) when still, down to 0.15 of it at or above 0.25 frame per second (radians per second for rotation, `ln scale` per second for zoom): a deliberate pan is followed within about 0.1 s, slow drift and shake get the long window. The window is turned into a radius in samples with the local mean interval, then a sliding minimum and one box pass (both ±250 ms) make it shrink a little before a pan starts and change smoothly.
 4. Smooth with three passes of a box filter of that per-sample radius (near Gaussian, prefix sums), reflecting the path through each end of the shot (`v[−j] = 2·v[0] − v[j]`), so a steady pan stays a steady pan to the first and last frame. When the shot's intervals vary by more than 1% (variable frame rate), the times get the same passes and each smoothed value is moved along the local slope to the frame's own time, so a pan steady in time stays steady.
@@ -107,7 +107,7 @@ Smoothing and zoom cover the **whole asset**, not the clip's trimmed range: trim
 ### App state (`apps/*/src/editor/stabilize/stabilize-store.ts`, the same logic twice)
 
 - A `StabilizationState` store (zustand `useStabilization` / TanStack `stabilizationStore`) and a progress value per asset id (a Reanimated mutable on mobile, a store on the web).
-- `ensureStabilization(project)`, called from the editor store's subscription when `project.clips` changes (next to `ensureProxies` / `ensureMedia`), remembers the project and the wanted asset ids, cancels by key any analysis nobody wants, drops the cached tracks nobody wants, and for each target not ready, not in flight and not unavailable: adopts `<key>.json` if it exists; else gets the motion track (from memory, else its file); with a track, smooths it (`stabilizationSteps`, yielding), writes the file and publishes its URI; without one, **analyzes only if the user asked for that asset** (`requested`), else adds the asset to `unanalyzed`.
+- `ensureStabilization(project)`, called from the editor store's subscription when `project.clips` changes (next to `ensureProxies` / `ensureMedia`), remembers the project and the wanted asset ids, cancels by key any analysis nobody wants, drops the cached tracks nobody wants, and for each target not ready, not in flight and not unavailable: adopts its stabilization file if it exists; else gets the motion track (from memory, else its file); with a track, smooths it (`stabilizationSteps`, yielding), writes the file and publishes its URI; without one, **analyzes only if the user asked for that asset** (`requested`), else adds the asset to `unanalyzed`. An analysis waits for its proxy before joining the job queue.
 - `analyzeStabilization(assetId)`: the user asked. Adds it to `requested`, removes it from `unavailable` and `unanalyzed`, and runs `ensureStabilization` with the remembered project. The panel calls it before an edit that turns a level on or changes it and from its Analyze and Try again buttons; export calls it for Wait.
 - Decoded tracks stay in memory per wanted asset, so changing the level only smooths again; each level's stabilization file is cached on disk.
 - A cancelled analysis (`ERR_MOTION_CANCELLED` on mobile, an `AbortError` on the web, or a queued job that found its asset unwanted) is not a failure: if the asset is wanted again by the time it settles, it is retried, else nothing changes. Any other failure marks the asset `unavailable` if it is still wanted. This is what makes turning a clip off and on during an analysis safe.
@@ -118,7 +118,7 @@ Smoothing and zoom cover the **whole asset**, not the clip's trimmed range: trim
 
 ### UI
 
-Tool `clip.stabilize`, scope `clip`, order 530, a panel. Mobile symbol `{ ios: 'level', android: 'video_stable', web: 'video_stable' }`; web icon `~icons/material-symbols/video-stable`, no shortcut. `isEnabled`: the selected clip passes `canStabilize`. `isVisible`: the platform has an analyzer, so `main` never shows a dead tool.
+Tool `clip.stabilize`, scope `clip`, order 530, a panel. Mobile symbol `{ ios: 'level', android: 'video_stable', web: 'video_stable' }`; web icon `~icons/material-symbols/video-stable`, no shortcut. `isEnabled`: the selected clip passes `canStabilize`.
 
 Panel, the same on both:
 
