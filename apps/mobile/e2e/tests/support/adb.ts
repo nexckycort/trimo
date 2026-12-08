@@ -29,3 +29,8 @@ export const latestExportMs = (device: Device) =>
       )
     )?.[1] ?? 0
   )
+
+export const motionAnalyses = (device: Device) =>
+  adb(device, 'logcat', '-d', '-s', 'TrimoMotion:I')
+    .split('\n')
+    .filter((line) => line.includes(' took ')).length

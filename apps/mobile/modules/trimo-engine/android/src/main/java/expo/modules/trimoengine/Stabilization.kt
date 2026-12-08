@@ -46,8 +46,6 @@ class Stabilization(
     const val SUPPORTED_VERSION = 2
     const val FRAME_TOLERANCE_US = 2_000L
 
-    val IDENTITY = Stabilization(1f, LongArray(0), FloatArray(0), FloatArray(0), FloatArray(0), FloatArray(0))
-
     fun of(
       zoom: Double,
       timesUs: LongArray,
@@ -111,12 +109,31 @@ object StabilizationMatrix {
   }
 }
 
+class StabilizationFiles(private val read: (String) -> Stabilization?) {
+  private var held = emptyMap<String, Stabilization>()
+
+  @Synchronized
+  fun held(uris: Set<String>): Map<String, Stabilization>? {
+    if (!held.keys.containsAll(uris)) return null
+    held = held.filterKeys(uris::contains)
+    return held
+  }
+
+  fun hold(uris: Set<String>): Map<String, Stabilization> = load(uris).also { synchronized(this) { held = it } }
+
+  fun load(uris: Set<String>): Map<String, Stabilization> {
+    val known = synchronized(this) { held }
+    return uris.mapNotNull { uri -> (known[uri] ?: read(uri))?.let { uri to it } }.toMap()
+  }
+}
+
 object Stabilizations {
   private const val TAG = "TrimoStabilize"
-  private const val CAPACITY = 32
 
-  private val loaded = object : LinkedHashMap<String, Stabilization>(CAPACITY, 0.75f, true) {
-    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Stabilization>) = size > CAPACITY
+  private val files = StabilizationFiles { uri ->
+    runCatching { Stabilization.parse(MediaSize.fileOf(uri).readText()) }
+      .onFailure { Log.w(TAG, "Cannot read $uri", it) }
+      .getOrNull()
   }
 
   private val loader = Executors.newSingleThreadExecutor { task ->
@@ -126,29 +143,18 @@ object Stabilizations {
     }, "TrimoStabilize")
   }
 
-  fun cached(uri: String): Stabilization? = synchronized(loaded) { loaded[uri] }
+  fun held(timeline: EngineTimeline) = files.held(urisOf(timeline))?.let { timeline.with(it) }
 
-  fun load(uri: String): Stabilization = cached(uri) ?: read(uri).also { synchronized(loaded) { loaded[uri] = it } }
+  fun holdThen(timeline: EngineTimeline, then: (EngineTimeline) -> Unit) =
+    loader.execute { then(timeline.with(files.hold(urisOf(timeline)))) }
 
-  fun loadAll(timeline: EngineTimeline) {
-    missing(timeline).forEach(::load)
-  }
+  fun load(timeline: EngineTimeline) = timeline.with(files.load(urisOf(timeline)))
 
-  fun preloadThen(timeline: EngineTimeline, then: () -> Unit): Boolean {
-    val uris = missing(timeline)
-    if (uris.isEmpty()) return false
-    loader.execute {
-      uris.forEach(::load)
-      then()
-    }
-    return true
-  }
+  private fun urisOf(timeline: EngineTimeline) = timeline.segments.mapNotNull { it.stabilize?.uri }.toSet()
 
-  private fun missing(timeline: EngineTimeline) =
-    timeline.segments.mapNotNull { it.stabilize?.uri }.distinct().filter { cached(it) == null }
-
-  private fun read(uri: String): Stabilization =
-    runCatching { Stabilization.parse(MediaSize.fileOf(uri).readText()) }
-      .onFailure { Log.w(TAG, "Cannot read $uri", it) }
-      .getOrNull() ?: Stabilization.IDENTITY
+  private fun EngineTimeline.with(loaded: Map<String, Stabilization>) = copy(
+    segments = segments.map { segment ->
+      segment.stabilize?.let { segment.copy(stabilize = it.copy(file = loaded[it.uri])) } ?: segment
+    },
+  )
 }

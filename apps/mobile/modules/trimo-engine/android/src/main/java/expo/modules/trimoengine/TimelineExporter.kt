@@ -78,10 +78,9 @@ class TimelineExporter(
       return promise.reject("ERR_UNSUPPORTED_TIMELINE", error.message, error)
     }
     require(options.width > 0 && options.height > 0) { "Invalid export size ${options.width}x${options.height}" }
-    Stabilizations.loadAll(timeline)
     val composition = (
       if (options.audioOnly) AudioOnlyComposition.build(timeline)
-      else CompositionFactory.build(timeline, options.width, options.height, options.fps)
+      else CompositionFactory.build(Stabilizations.load(timeline), options.width, options.height, options.fps)
     ) ?: return promise.reject("ERR_EXPORT_EMPTY", "The project has no clips to export", null)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return start(composition, options, promise)
     val permission = Manifest.permission.WRITE_EXTERNAL_STORAGE
@@ -119,6 +118,7 @@ class TimelineExporter(
     val job = ExportJob(transformer, output, options.audioOnly, promise)
     transformer.addListener(listenerFor(job))
     current = job
+    EngineActivity.exporting = true
     setKeepScreenOn(true)
     onProgress(0.0)
     EngineTrace.begin("export")
@@ -154,6 +154,7 @@ class TimelineExporter(
   private fun finish(): ExportJob? {
     val job = current ?: return null
     current = null
+    EngineActivity.exporting = false
     EngineTrace.end("export")
     handler.removeCallbacks(poll)
     setKeepScreenOn(false)

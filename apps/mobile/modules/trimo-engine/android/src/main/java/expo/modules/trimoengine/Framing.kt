@@ -116,7 +116,6 @@ private class FramingShaderProgram(
   private val backgroundColor = FloatArray(4)
   private val correction = FloatArray(4)
   private val stabilize = FloatArray(9).also(StabilizationMatrix::identity)
-  private var stabilization: Stabilization? = null
   private var inputWidth = 1
   private var inputHeight = 1
 
@@ -145,10 +144,9 @@ private class FramingShaderProgram(
       cropRect[1] = framing.crop[3]
       cropRect[2] = 1 - framing.crop[2]
       cropRect[3] = 1 - framing.crop[1]
-      stabilization = null
       StabilizationMatrix.identity(stabilize)
     }
-    nextSegment.stabilize?.let { stabilizeAt(it, nextSegment, presentationTimeUs) }
+    nextSegment.stabilize?.file?.let { stabilizeAt(it, nextSegment, presentationTimeUs) }
     val nextBackground = background()
     if (nextBackground !== filled) {
       filled = nextBackground
@@ -184,8 +182,7 @@ private class FramingShaderProgram(
     GlUtil.checkGlError()
   }
 
-  private fun stabilizeAt(target: EngineStabilize, segment: EngineSegment, presentationTimeUs: Long) {
-    val file = stabilization ?: Stabilizations.cached(target.uri)?.also { stabilization = it } ?: return
+  private fun stabilizeAt(file: Stabilization, segment: EngineSegment, presentationTimeUs: Long) {
     file.sample(segment.inUs + ((presentationTimeUs - startUs) * segment.speed).toLong(), correction)
     StabilizationMatrix.compute(correction, file.zoom, inputWidth.toFloat(), inputHeight.toFloat(), stabilize)
   }
