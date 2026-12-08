@@ -113,6 +113,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private val listener = object : Player.Listener {
     override fun onIsPlayingChanged(isPlaying: Boolean) {
       handler.removeCallbacks(tick)
+      PreviewPlayback.playing = isPlaying
       if (isPlaying) EngineTrace.end("play")
       if (isPlaying) handler.post(tick) else player?.let { emitTime(it.currentPosition) }
     }
@@ -275,6 +276,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   fun release() {
     TRACED.forEach(EngineTrace::end)
+    PreviewPlayback.playing = false
     handler.removeCallbacksAndMessages(null)
     buildGeneration++
     val p = player ?: return

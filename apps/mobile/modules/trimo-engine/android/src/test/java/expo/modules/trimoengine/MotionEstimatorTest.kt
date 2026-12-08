@@ -38,6 +38,30 @@ class MotionEstimatorTest {
   }
 
   @Test
+  fun `an exposure change is not read as motion`() {
+    val motion = estimate(Similarity(gain = 1.15, offset = -6.0))
+    assertEquals(0.0, motion[0].toDouble(), 2e-4)
+    assertEquals(0.0, motion[1].toDouble(), 2e-4)
+    assertEquals(0.0, motion[2].toDouble(), 2e-4)
+    assertEquals(1.0, motion[3].toDouble(), 2e-4)
+  }
+
+  @Test
+  fun `a shake under an exposure change comes back within 5 percent`() {
+    val motion = estimate(Similarity(dx = 0.015, dy = -0.012, rotation = 0.01, gain = 0.85, offset = 10.0))
+    assertWithin(0.015, motion[0])
+    assertWithin(-0.012, motion[1])
+    assertWithin(0.01, motion[2])
+  }
+
+  @Test
+  fun `a turn without zoom keeps the scale at 1`() {
+    val motion = estimate(Similarity(rotation = 0.015, dx = 0.01))
+    assertEquals(1f, motion[3], 0f)
+    assertWithin(0.015, motion[2])
+  }
+
+  @Test
   fun `a flat frame is the identity`() {
     val estimator = MotionEstimator(width, height)
     val motion = FloatArray(4)
@@ -71,7 +95,14 @@ class MotionEstimatorTest {
     assertEquals(expected, actual.toDouble(), abs(expected) * 0.05)
   }
 
-  private data class Similarity(val dx: Double = 0.0, val dy: Double = 0.0, val rotation: Double = 0.0, val scale: Double = 1.0)
+  private data class Similarity(
+    val dx: Double = 0.0,
+    val dy: Double = 0.0,
+    val rotation: Double = 0.0,
+    val scale: Double = 1.0,
+    val gain: Double = 1.0,
+    val offset: Double = 0.0,
+  )
 
   // Frame i shows at p' the scene point the first frame shows at p, with p' = c + scale · R(rotation) · (p − c) + (dx · width, dy · height).
   private fun render(out: FloatArray, motion: Similarity) {
@@ -85,7 +116,7 @@ class MotionEstimatorTest {
         val qy = y - cy - motion.dy * height
         val px = (cosine * qx + sine * qy) / motion.scale + cx
         val py = (-sine * qx + cosine * qy) / motion.scale + cy
-        out[y * width + x] = scene(px, py).toFloat()
+        out[y * width + x] = (motion.gain * scene(px, py) + motion.offset).toFloat()
       }
     }
   }

@@ -14,6 +14,11 @@ import android.util.Log
 import expo.modules.kotlin.Promise
 import java.io.File
 
+object PreviewPlayback {
+  @Volatile
+  var playing = false
+}
+
 class MotionAnalyzer(
   private val context: Context,
   private val onProgress: (key: String, progress: Double) -> Unit,
@@ -104,6 +109,7 @@ class MotionAnalyzer(
         image.use { next.read(it) }
         next.estimator.estimate(motion)
         next.track.add(timeUs, motion)
+        if (PreviewPlayback.playing) Thread.sleep(PLAYBACK_YIELD_MS)
       }
       codec.releaseOutputBuffer(index, false)
       val nowMs = SystemClock.uptimeMillis()
@@ -179,6 +185,7 @@ class MotionAnalyzer(
     const val TAG = "TrimoMotion"
     const val TIMEOUT_US = 10_000L
     const val PROGRESS_MS = 100L
+    const val PLAYBACK_YIELD_MS = 12L
     const val FAILED = "ERR_MOTION_FAILED"
     const val CANCELLED = "ERR_MOTION_CANCELLED"
   }

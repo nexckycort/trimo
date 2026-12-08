@@ -88,6 +88,7 @@ class MotionEstimator(val width: Int, val height: Int) {
   }
 
   fun estimate(out: FloatArray): Boolean {
+    normalize(current.pixels[0])
     current.build()
     val found = hasPrevious && solve()
     if (found) {
@@ -111,6 +112,21 @@ class MotionEstimator(val width: Int, val height: Int) {
     return found
   }
 
+  private fun normalize(image: FloatArray) {
+    var sum = 0.0
+    var squares = 0.0
+    for (value in image) {
+      sum += value
+      squares += value * value
+    }
+    val mean = sum / image.size
+    val deviation = sqrt(max(squares / image.size - mean * mean, 0.0))
+    if (deviation < MIN_DEVIATION) return
+    val scale = (NORMAL_DEVIATION / deviation).toFloat()
+    val shift = (NORMAL_MEAN - mean * scale).toFloat()
+    for (index in image.indices) image[index] = image[index] * scale + shift
+  }
+
   private fun solve(): Boolean {
     val coarsest = previous.levels - 1
     params.fill(0.0)
@@ -131,8 +147,22 @@ class MotionEstimator(val width: Int, val height: Int) {
         if (converged()) break
       }
     }
-    return params.all { it.isFinite() } &&
-      used >= sampled * MIN_TEXTURED && used >= MIN_PIXELS && meanError <= MAX_MEAN_ERROR
+    if (!params.all { it.isFinite() }) return false
+    preferUnitScale()
+    return used >= sampled * MIN_TEXTURED && used >= MIN_PIXELS && meanError <= MAX_MEAN_ERROR
+  }
+
+  private fun preferUnitScale() {
+    val scaled = error(0)
+    val a = params[0]
+    val b = params[1]
+    val scale = hypot(1 + a, b)
+    params[0] = (1 + a) / scale - 1
+    params[1] = b / scale
+    if (error(0) <= scaled * (1 + SCALE_GAIN)) return
+    params[0] = a
+    params[1] = b
+    error(0)
   }
 
   private fun toLevel(source: DoubleArray, level: Int) {
@@ -140,6 +170,7 @@ class MotionEstimator(val width: Int, val height: Int) {
     params[2] *= previous.widths[level].toDouble() / width
     params[3] *= previous.heights[level].toDouble() / height
     params[4] = 0.0
+    params[5] = 0.0
   }
 
   private fun error(level: Int): Double {
@@ -150,6 +181,11 @@ class MotionEstimator(val width: Int, val height: Int) {
   private fun iterate(level: Int, stride: Int): Boolean {
     accumulate(level, stride, true)
     if (used < MIN_PIXELS) return false
+    if (level > 0) {
+      for (index in 0 until PARAMS) symmetric(index, GAIN, 0.0)
+      normal[GAIN * PARAMS + GAIN] = 1.0
+      rhs[GAIN] = 0.0
+    }
     for (index in 0 until PARAMS) normal[index * PARAMS + index] *= 1 + DAMPING
     if (!solveLinear()) return false
     for (index in 0 until PARAMS) params[index] += step[index]
@@ -173,25 +209,29 @@ class MotionEstimator(val width: Int, val height: Int) {
     val tx = params[2]
     val ty = params[3]
     val beta = params[4]
+    val gain = 1 + params[5]
     val threshold = max(MIN_HUBER, HUBER_SCALE * meanError)
     val maxX = width - 1.0
     val maxY = height - 1.0
-    var h00 = 0.0; var h01 = 0.0; var h02 = 0.0; var h03 = 0.0; var h04 = 0.0
-    var h11 = 0.0; var h12 = 0.0; var h13 = 0.0; var h14 = 0.0
-    var h22 = 0.0; var h23 = 0.0; var h24 = 0.0
-    var h33 = 0.0; var h34 = 0.0; var h44 = 0.0
-    var r0 = 0.0; var r1 = 0.0; var r2 = 0.0; var r3 = 0.0; var r4 = 0.0
+    var h00 = 0.0; var h01 = 0.0; var h02 = 0.0; var h03 = 0.0; var h04 = 0.0; var h05 = 0.0
+    var h11 = 0.0; var h12 = 0.0; var h13 = 0.0; var h14 = 0.0; var h15 = 0.0
+    var h22 = 0.0; var h23 = 0.0; var h24 = 0.0; var h25 = 0.0
+    var h33 = 0.0; var h34 = 0.0; var h35 = 0.0
+    var h44 = 0.0; var h45 = 0.0
+    var h55 = 0.0
+    var r0 = 0.0; var r1 = 0.0; var r2 = 0.0; var r3 = 0.0; var r4 = 0.0; var r5 = 0.0
     var errorSum = 0.0
     var count = 0
     var total = 0
     var y = 1
     while (y < height - 1) {
       val ry = y - centerY
+      val borderY = abs(ry) / centerY
       var x = 1
       while (x < width - 1) {
         val index = y * width + x
-        val gx = gx0[index].toDouble()
-        val gy = gy0[index].toDouble()
+        val gx = gain * gx0[index]
+        val gy = gain * gy0[index]
         total++
         val rx = x - centerX
         val wx = centerX + a * rx - b * ry + tx
@@ -204,20 +244,24 @@ class MotionEstimator(val width: Int, val height: Int) {
           val at = iy * width + ix
           val top = image1[at] + fx * (image1[at + 1] - image1[at])
           val bottom = image1[at + width] + fx * (image1[at + width + 1] - image1[at + width])
-          val error = top + fy * (bottom - top) - beta - image0[index]
+          val i0 = image0[index].toDouble()
+          val error = top + fy * (bottom - top) - gain * i0 - beta
           val magnitude = abs(error)
           errorSum += magnitude
           count++
           if (normalEquations) {
-            val weight = if (magnitude <= threshold) 1.0 else threshold / magnitude
+            val border = BORDER_BASE + (1 - BORDER_BASE) * max(abs(rx) / centerX, borderY)
+            val weight = border * if (magnitude <= threshold) 1.0 else threshold / magnitude
             val j0 = gx * rx + gy * ry
             val j1 = gy * rx - gx * ry
             val we = weight * error
-            h00 += weight * j0 * j0; h01 += weight * j0 * j1; h02 += weight * j0 * gx; h03 += weight * j0 * gy; h04 -= weight * j0
-            h11 += weight * j1 * j1; h12 += weight * j1 * gx; h13 += weight * j1 * gy; h14 -= weight * j1
-            h22 += weight * gx * gx; h23 += weight * gx * gy; h24 -= weight * gx
-            h33 += weight * gy * gy; h34 -= weight * gy; h44 += weight
-            r0 -= we * j0; r1 -= we * j1; r2 -= we * gx; r3 -= we * gy; r4 += we
+            h00 += weight * j0 * j0; h01 += weight * j0 * j1; h02 += weight * j0 * gx; h03 += weight * j0 * gy; h04 -= weight * j0; h05 -= weight * j0 * i0
+            h11 += weight * j1 * j1; h12 += weight * j1 * gx; h13 += weight * j1 * gy; h14 -= weight * j1; h15 -= weight * j1 * i0
+            h22 += weight * gx * gx; h23 += weight * gx * gy; h24 -= weight * gx; h25 -= weight * gx * i0
+            h33 += weight * gy * gy; h34 -= weight * gy; h35 -= weight * gy * i0
+            h44 += weight; h45 += weight * i0
+            h55 += weight * i0 * i0
+            r0 -= we * j0; r1 -= we * j1; r2 -= we * gx; r3 -= we * gy; r4 += we; r5 += we * i0
           }
         }
         x += stride
@@ -228,11 +272,13 @@ class MotionEstimator(val width: Int, val height: Int) {
     sampled = total
     meanError = if (count == 0) INITIAL_ERROR else errorSum / count
     if (!normalEquations) return
-    symmetric(0, 0, h00); symmetric(0, 1, h01); symmetric(0, 2, h02); symmetric(0, 3, h03); symmetric(0, 4, h04)
-    symmetric(1, 1, h11); symmetric(1, 2, h12); symmetric(1, 3, h13); symmetric(1, 4, h14)
-    symmetric(2, 2, h22); symmetric(2, 3, h23); symmetric(2, 4, h24)
-    symmetric(3, 3, h33); symmetric(3, 4, h34); symmetric(4, 4, h44)
-    rhs[0] = r0; rhs[1] = r1; rhs[2] = r2; rhs[3] = r3; rhs[4] = r4
+    symmetric(0, 0, h00); symmetric(0, 1, h01); symmetric(0, 2, h02); symmetric(0, 3, h03); symmetric(0, 4, h04); symmetric(0, 5, h05)
+    symmetric(1, 1, h11); symmetric(1, 2, h12); symmetric(1, 3, h13); symmetric(1, 4, h14); symmetric(1, 5, h15)
+    symmetric(2, 2, h22); symmetric(2, 3, h23); symmetric(2, 4, h24); symmetric(2, 5, h25)
+    symmetric(3, 3, h33); symmetric(3, 4, h34); symmetric(3, 5, h35)
+    symmetric(4, 4, h44); symmetric(4, 5, h45)
+    symmetric(5, 5, h55)
+    rhs[0] = r0; rhs[1] = r1; rhs[2] = r2; rhs[3] = r3; rhs[4] = r4; rhs[5] = r5
   }
 
   private fun symmetric(row: Int, column: Int, value: Double) {
@@ -265,7 +311,11 @@ class MotionEstimator(val width: Int, val height: Int) {
   }
 
   private companion object {
-    const val PARAMS = 5
+    const val PARAMS = 6
+    const val GAIN = 5
+    const val MIN_DEVIATION = 2.0
+    const val NORMAL_DEVIATION = 48.0
+    const val NORMAL_MEAN = 128.0
     const val COARSE_ITERATIONS = 12
     const val FINE_ITERATIONS = 5
     const val FINEST_STRIDE = 2
@@ -280,5 +330,7 @@ class MotionEstimator(val width: Int, val height: Int) {
     const val MIN_TEXTURED = 0.05
     const val MIN_PIXELS = 24
     const val MAX_MEAN_ERROR = 40.0
+    const val BORDER_BASE = 0.5
+    const val SCALE_GAIN = 0.01
   }
 }
