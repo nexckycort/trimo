@@ -2,8 +2,9 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Device } from '@e2e-dev/mobile'
-import { expect, type Screen } from 'e2e'
+import { expect, type Locator, type Screen } from 'e2e'
 import { adb, density } from './adb.ts'
+import { box } from './app.ts'
 
 const PX_PER_SECOND = 60
 const TRACK_CENTER = 58
@@ -17,13 +18,12 @@ export const timelinePoint = async (
   seconds: number,
   laneDp = TRACK_CENTER
 ) => {
-  const box = await screen.getByTestId('timeline').boundingBox()
-  if (!box) throw new Error('The timeline is not on screen')
+  const frame = await box(screen.getByTestId('timeline'))
   return {
     x: Math.round(
-      box.x + box.width / 2 + seconds * PX_PER_SECOND * density(device)
+      frame.x + frame.width / 2 + seconds * PX_PER_SECOND * density(device)
     ),
-    y: Math.round(box.y + laneDp * density(device)),
+    y: Math.round(frame.y + laneDp * density(device)),
   }
 }
 
@@ -61,11 +61,10 @@ export const scrubBy = async (
   device: Device,
   seconds: number
 ) => {
-  const box = await screen.getByTestId('timeline').boundingBox()
-  if (!box) throw new Error('The timeline is not on screen')
+  const frame = await box(screen.getByTestId('timeline'))
   const distance = Math.round(seconds * PX_PER_SECOND * density(device))
-  const y = Math.round(box.y + 4 * density(device))
-  const x = Math.round(box.x + box.width / 2)
+  const y = Math.round(frame.y + 4 * density(device))
+  const x = Math.round(frame.x + frame.width / 2)
   const timecode = screen.getByTestId('timecode')
   const before = await timecode.inputValue()
   await expect(async () => {
@@ -127,8 +126,7 @@ export const pinchTimeline = async (
   fromSpanDp: number,
   toSpanDp: number
 ) => {
-  const box = await screen.getByTestId('timeline').boundingBox()
-  if (!box) throw new Error('The timeline is not on screen')
+  const frame = await box(screen.getByTestId('timeline'))
   const display = /(\d+)x(\d+)\s*$/.exec(adb(device, 'shell', 'wm', 'size'))
   const width = Number(display?.[1])
   const height = Number(display?.[2])
@@ -138,7 +136,7 @@ export const pinchTimeline = async (
     )?.[1]
   if (!touch) throw new Error('The emulator has no multi-touch device')
   const y = Math.round(
-    ((box.y + TRACK_CENTER * density(device)) * ABS_MAX) / height
+    ((frame.y + TRACK_CENTER * density(device)) * ABS_MAX) / height
   )
   const fingers = (spanDp: number) =>
     [-1, 1].flatMap((side, slot) => [
@@ -147,7 +145,7 @@ export const pinchTimeline = async (
         3,
         53,
         Math.round(
-          ((box.x + box.width / 2 + (side * spanDp * density(device)) / 2) *
+          ((frame.x + frame.width / 2 + (side * spanDp * density(device)) / 2) *
             ABS_MAX) /
             width
         )
@@ -193,10 +191,29 @@ const inputEvent = (type: number, code: number, value: number) => {
 }
 
 export const dragBy = async (screen: Screen, device: Device, dp: number) => {
-  const box = await screen.getByTestId('timeline').boundingBox()
-  if (!box) throw new Error('The timeline is not on screen')
-  const y = Math.round(box.y + 4 * density(device))
-  const x = Math.round(box.x + box.width / 2)
+  const frame = await box(screen.getByTestId('timeline'))
+  const y = Math.round(frame.y + 4 * density(device))
+  const x = Math.round(frame.x + frame.width / 2)
   const half = Math.round((dp * density(device)) / 2)
   dragWithoutFling(device, { x: x + half, y }, { x: x - half, y })
+}
+
+export const openTool = async (
+  screen: Screen,
+  device: Device,
+  tool: Locator
+) => {
+  const split = await box(screen.getByTestId('tool-clip.split'))
+  const width = (await box(screen.getByTestId('timeline'))).width
+  const y = Math.round(split.y + split.height / 2)
+  await expect(async () => {
+    if (!(await tool.isVisible()))
+      dragWithoutFling(
+        device,
+        { x: Math.round(width * 0.8), y },
+        { x: Math.round(width * 0.25), y }
+      )
+    await expect(tool).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 20_000 })
+  await tool.tap()
 }
