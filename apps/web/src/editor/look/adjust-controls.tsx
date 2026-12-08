@@ -1,3 +1,4 @@
+import { useSelector } from '@tanstack/react-store'
 import {
   ADJUSTMENT_KEYS,
   type AdjustmentKey,
@@ -7,9 +8,13 @@ import {
   type LookTarget,
   resetAdjustments,
   setAdjustment,
+  setAdjustments,
 } from '@trimo/core'
 import { type ReactNode, useState } from 'react'
+import { toast } from 'sonner'
 import Brightness6Icon from '~icons/material-symbols/brightness-6'
+import ContentCopyIcon from '~icons/material-symbols/content-copy'
+import ContentPasteIcon from '~icons/material-symbols/content-paste'
 import ContrastIcon from '~icons/material-symbols/contrast'
 import DarkModeIcon from '~icons/material-symbols/dark-mode'
 import DetailsIcon from '~icons/material-symbols/details'
@@ -25,6 +30,7 @@ import { Button } from '@/components/ui/button'
 import { OptionGrid, OptionTile } from '@/components/ui/option-grid'
 import { strings } from '@/i18n/strings'
 import { edit } from '../editor-store'
+import { adjustClipboard } from './adjust-clipboard'
 import { LookSlider } from './look-slider'
 
 export function AdjustControls({
@@ -37,6 +43,7 @@ export function AdjustControls({
   children?: ReactNode
 }) {
   const [selected, setSelected] = useState<AdjustmentKey>('brightness')
+  const copied = useSelector(adjustClipboard)
   return (
     <div className='flex flex-col gap-4'>
       <OptionGrid
@@ -81,6 +88,29 @@ export function AdjustControls({
         >
           <RestartAltIcon />
           {strings.look.reset}
+        </Button>
+        <Button
+          variant='outline'
+          size='sm'
+          onClick={() => {
+            adjustClipboard.setState(() => adjust)
+            toast(strings.look.adjustmentsCopied)
+          }}
+        >
+          <ContentCopyIcon />
+          {strings.look.copyAdjustments}
+        </Button>
+        <Button
+          variant='outline'
+          size='sm'
+          disabled={!copied}
+          onClick={() => {
+            if (copied)
+              edit((project) => setAdjustments(project, target, copied))
+          }}
+        >
+          <ContentPasteIcon />
+          {strings.look.pasteAdjustments}
         </Button>
         {children}
       </div>

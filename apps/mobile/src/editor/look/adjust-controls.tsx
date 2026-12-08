@@ -7,16 +7,19 @@ import {
   type LookTarget,
   resetAdjustments,
   setAdjustment,
+  setAdjustments,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { memo, type ReactNode, useState } from 'react'
 import { FlatList, Pressable, Text, View } from 'react-native'
-import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
+import { Button, ButtonIcon } from '@/components/ui/button'
+import { toast } from '@/components/ui/toast-store'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { useTool } from '../tools/tool-context'
+import { useAdjustClipboard } from './adjust-clipboard'
 import { LookSlider } from './look-slider'
 
 export function AdjustControls({
@@ -31,6 +34,7 @@ export function AdjustControls({
   const styles = useStyles()
   const { edit } = useTool()
   const [selected, setSelected] = useState<AdjustmentKey>('brightness')
+  const copied = useAdjustClipboard((state) => state.copied)
   const choose = (key: AdjustmentKey) => {
     void Haptics.selectionAsync()
     setSelected(key)
@@ -68,13 +72,38 @@ export function AdjustControls({
         <Button
           variant='outline'
           size='sm'
+          accessibilityLabel={strings.look.reset}
           disabled={isNeutral(adjust)}
           onPress={() => edit((project) => resetAdjustments(project, target))}
         >
           <ButtonIcon name={RESET} />
-          <ButtonText>{strings.look.reset}</ButtonText>
         </Button>
-        {children}
+        <Button
+          variant='outline'
+          size='sm'
+          accessibilityLabel={strings.look.copyAdjustments}
+          testID='adjust-copy'
+          onPress={() => {
+            useAdjustClipboard.setState({ copied: adjust })
+            toast(strings.look.adjustmentsCopied)
+          }}
+        >
+          <ButtonIcon name={COPY} />
+        </Button>
+        <Button
+          variant='outline'
+          size='sm'
+          accessibilityLabel={strings.look.pasteAdjustments}
+          testID='adjust-paste'
+          disabled={!copied}
+          onPress={() => {
+            if (copied)
+              edit((project) => setAdjustments(project, target, copied))
+          }}
+        >
+          <ButtonIcon name={PASTE} />
+        </Button>
+        <View style={styles.end}>{children}</View>
       </View>
     </View>
   )
@@ -130,6 +159,18 @@ const RESET = {
   web: 'restart_alt',
 } as const
 
+const COPY = {
+  ios: 'doc.on.doc',
+  android: 'content_copy',
+  web: 'content_copy',
+} as const
+
+const PASTE = {
+  ios: 'doc.on.clipboard',
+  android: 'content_paste',
+  web: 'content_paste',
+} as const
+
 const SYMBOLS = {
   brightness: { ios: 'sun.max', android: 'brightness_6', web: 'brightness_6' },
   contrast: {
@@ -181,8 +222,9 @@ const useStyles = createStyles((colors) => ({
   slider: { paddingHorizontal: Spacing.lg },
   actions: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
+    alignItems: 'center',
     gap: Spacing.sm,
     paddingHorizontal: Spacing.lg,
   },
+  end: { flex: 1, flexDirection: 'row', justifyContent: 'flex-end' },
 }))

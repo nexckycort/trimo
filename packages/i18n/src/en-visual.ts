@@ -229,6 +229,9 @@ export const enVisual = {
   look: {
     adjust: 'Adjust',
     reset: 'Reset',
+    copyAdjustments: 'Copy adjustments',
+    pasteAdjustments: 'Paste adjustments',
+    adjustmentsCopied: 'Adjustments copied',
     adjustments: {
       brightness: 'Brightness',
       contrast: 'Contrast',
