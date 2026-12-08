@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.vornway.trimo",
+      "sha256_cert_fingerprints": [
+        "18:44:72:EA:F1:3F:38:57:A9:03:3F:59:67:6C:5A:0D:12:50:99:D3:81:C8:4A:CF:4D:67:C6:BC:E6:3E:34:7C",
+        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C"
+      ]
+    }
+  }
+]

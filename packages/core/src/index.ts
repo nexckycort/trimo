@@ -358,6 +358,19 @@ export {
   renameLookPreset,
 } from './look-preset.ts'
 export {
+  canShareLook,
+  type DecodedSharedPreset,
+  decodeSharedPreset,
+  encodeSharedPreset,
+  SHARED_PRESET_URL,
+  SHARED_PRESET_VERSION,
+  type SharedPreset,
+  sharedPresetAppUrl,
+  sharedPresetCode,
+  sharedPresetUrl,
+  uniquePresetName,
+} from './look-preset-link.ts'
+export {
   ADJUSTMENT_KEYS,
   type AdjustmentKey,
   adjustmentRange,

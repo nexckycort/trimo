@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/mobile'
 import { expect, type Locator } from 'e2e'
+import { adb, PACKAGE } from './support/adb.ts'
 import { createProject, freshApp, killAndRelaunch } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
 import { dragWithoutFling, scrubBy } from './support/timeline.ts'
@@ -77,6 +78,30 @@ test('a saved preset survives a restart and applies its look', async ({
     )
     .toBeLessThan(SAME)
 })
+
+test('a shared preset link adds the preset to Presets', async ({
+  device,
+  screen,
+}) => {
+  adb(
+    device,
+    'shell',
+    `am start -a android.intent.action.VIEW -d 'trimo://filter?d=${SHARED_CODE}' ${PACKAGE}`
+  )
+  await expect(
+    screen.getByText('Add “Shared look” to your presets?')
+  ).toBeVisible()
+  await screen.getByTestId('shared-preset-add').tap()
+  await expect(
+    screen.getByText('“Shared look” was added to presets')
+  ).toBeVisible()
+  await screen.getByTestId('shared-preset-done').tap()
+  await screen.getByRole('tab', 'Presets').tap()
+  await expect(screen.getByLabel('Shared look', { exact: true })).toBeVisible()
+})
+
+const SHARED_CODE =
+  'eyJ2IjoxLCJuIjoiU2hhcmVkIGxvb2siLCJmIjoibW9ubyIsImkiOjEsImEiOnsiZXhwb3N1cmUiOjAuM319'
 
 const CHANGED = 0.03
 const SAME = 0.004

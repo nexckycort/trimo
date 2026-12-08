@@ -155,6 +155,18 @@ export const enVisual = {
     renamePreset: 'Rename preset',
     deletePreset: 'Delete preset',
     deletePresetConfirm: (name: string) => `Delete “${name}”?`,
+    sharePreset: 'Share',
+    sharePresetLut:
+      "Presets with a LUT can't be shared: the LUT file stays on your phone.",
+    sharePresetMessage: (name: string, url: string) =>
+      `Try my “${name}” filter in Trimo: ${url}`,
+    importPresetTitle: 'Shared filter',
+    importPresetBody: (name: string) => `Add “${name}” to your presets?`,
+    importPreset: 'Add to presets',
+    presetImported: (name: string) => `“${name}” was added to presets`,
+    presetLinkInvalid: "This filter link isn't valid or is incomplete.",
+    presetLinkNewer:
+      'This filter was made with a newer version of Trimo. Update the app to use it.',
     adjustmentsApplied: 'Adjustments applied to every clip',
     kinds: {
       mono: 'B&W',

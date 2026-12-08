@@ -1,15 +1,18 @@
 import {
   applyClipLook,
+  canShareLook,
   type Clip,
   clipLookOf,
+  encodeSharedPreset,
   type LookPreset,
+  sharedPresetUrl,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { memo, useState } from 'react'
-import { FlatList, Text, useWindowDimensions, View } from 'react-native'
+import { FlatList, Share, Text, useWindowDimensions, View } from 'react-native'
 import { BrandNameDialog } from '@/brand/brand-name-dialog'
 import {
   AlertDialog,
@@ -118,6 +121,7 @@ export function LookPresets({ clip }: { clip: Clip }) {
                 size={fit.size}
                 onApply={apply}
                 onRename={(preset) => setNaming({ mode: 'rename', preset })}
+                onShare={sharePreset}
                 onDelete={setDeleting}
               />
             )
@@ -179,12 +183,14 @@ const PresetCard = memo(function PresetCard({
   size,
   onApply,
   onRename,
+  onShare,
   onDelete,
 }: {
   preset: LookPreset
   size: number
   onApply: (preset: LookPreset) => void
   onRename: (preset: LookPreset) => void
+  onShare: (preset: LookPreset) => void
   onDelete: (preset: LookPreset) => void
 }) {
   const styles = useStyles()
@@ -232,6 +238,18 @@ const PresetCard = memo(function PresetCard({
           </DropdownMenuItemText>
         </DropdownMenuItem>
         <DropdownMenuItem
+          disabled={!canShareLook(preset)}
+          onSelect={() => onShare(preset)}
+        >
+          <DropdownMenuItemIcon name={SHARE} />
+          <DropdownMenuItemText>
+            {strings.filters.sharePreset}
+          </DropdownMenuItemText>
+        </DropdownMenuItem>
+        {canShareLook(preset) ? null : (
+          <Text style={styles.menuNote}>{strings.filters.sharePresetLut}</Text>
+        )}
+        <DropdownMenuItem
           variant='destructive'
           onSelect={() => onDelete(preset)}
         >
@@ -258,6 +276,11 @@ const MORE = {
   web: 'more_horiz',
 } as const
 const RENAME = { ios: 'pencil', android: 'edit', web: 'edit' } as const
+const SHARE = {
+  ios: 'square.and.arrow.up',
+  android: 'share',
+  web: 'share',
+} as const
 const DELETE = { ios: 'trash', android: 'delete', web: 'delete' } as const
 const LUT = {
   ios: 'cube',
@@ -286,6 +309,13 @@ const useStyles = createStyles((colors) => ({
     fontSize: 13,
     textAlign: 'center',
   },
+  menuNote: {
+    maxWidth: 240,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.sm,
+    color: colors.mutedForeground,
+    fontSize: 12,
+  },
   more: {
     position: 'absolute',
     top: 4,
@@ -298,3 +328,14 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.scrim,
   },
 }))
+
+const sharePreset = (preset: LookPreset) => {
+  const code = encodeSharedPreset(preset)
+  if (code === null) return
+  void Share.share({
+    message: strings.filters.sharePresetMessage(
+      preset.name,
+      sharedPresetUrl(code)
+    ),
+  })
+}

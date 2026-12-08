@@ -157,6 +157,18 @@ export const esVisual: VisualStrings = {
     renamePreset: 'Renombrar predefinido',
     deletePreset: 'Eliminar predefinido',
     deletePresetConfirm: (name: string) => `¿Eliminar «${name}»?`,
+    sharePreset: 'Compartir',
+    sharePresetLut:
+      'Los predefinidos con un LUT no se pueden compartir: el archivo LUT se queda en tu teléfono.',
+    sharePresetMessage: (name: string, url: string) =>
+      `Prueba mi filtro «${name}» en Trimo: ${url}`,
+    importPresetTitle: 'Filtro compartido',
+    importPresetBody: (name: string) => `¿Añadir «${name}» a tus predefinidos?`,
+    importPreset: 'Añadir a Predefinidos',
+    presetImported: (name: string) => `«${name}» se añadió a Predefinidos`,
+    presetLinkInvalid: 'Este enlace de filtro no es válido o está incompleto.',
+    presetLinkNewer:
+      'Este filtro se creó con una versión más nueva de Trimo. Actualiza la app para usarlo.',
     adjustmentsApplied: 'Ajustes aplicados a todos los clips',
     kinds: {
       mono: 'B/N',
