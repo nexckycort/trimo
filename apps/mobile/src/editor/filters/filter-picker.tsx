@@ -15,6 +15,7 @@ import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { toggleFavorite, useFavoriteFilters } from './favorite-filters-store'
 import { FilterCard } from './filter-card'
+import { CARD_GAP, fitFilterCards } from './filter-card-size'
 import { FilterSwatch } from './filter-swatch'
 import {
   emptyFilterTab,
@@ -36,10 +37,6 @@ export type ExtraItem = {
   onPress: () => void
 }
 
-const COLUMNS = 4
-const ROWS = 2
-const GAP = Spacing.sm
-
 export function FilterPicker({
   selected,
   allowNone,
@@ -56,9 +53,9 @@ export function FilterPicker({
   const [tab, setTab] = useState(() => initialFilterTab(selected))
   const [query, setQuery] = useState('')
   const { width } = useWindowDimensions()
-  const size = Math.floor(
-    (width - Spacing.sm * 2 - GAP * (COLUMNS - 1)) / COLUMNS
-  )
+  const [room, setRoom] = useState(0)
+  const fit = fitFilterCards(width, room)
+  const size = fit.size
   const choose = (kind: FilterKind | null) => {
     void Haptics.selectionAsync()
     onChoose(kind)
@@ -91,16 +88,14 @@ export function FilterPicker({
         />
       ) : null}
       <View
-        style={[
-          styles.cards,
-          { height: size * ROWS + GAP * (ROWS - 1), minHeight: size },
-        ]}
+        style={[styles.cards, { height: fit.height }]}
+        onLayout={(event) => setRoom(event.nativeEvent.layout.height)}
       >
         {empty ? <Text style={styles.empty}>{EMPTY_HINTS[empty]}</Text> : null}
         <FlatList
-          key={tab}
+          key={`${tab}-${fit.columns}`}
           data={cards}
-          numColumns={COLUMNS}
+          numColumns={fit.columns}
           extraData={[selected, favorites]}
           keyExtractor={cardKey}
           keyboardShouldPersistTaps='handled'
@@ -211,6 +206,7 @@ function Tabs({
       keyExtractor={tabKey}
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps='handled'
+      style={styles.tabList}
       contentContainerStyle={styles.tabs}
       renderItem={({ item }) => {
         const active = item.id === tab
@@ -284,6 +280,7 @@ const NONE_SYMBOL = {
 const useStyles = createStyles((colors) => ({
   picker: { flexShrink: 1, gap: Spacing.sm },
   cards: { flexShrink: 1 },
+  tabList: { flexGrow: 0, flexShrink: 0 },
   tabs: {
     gap: Spacing.xs,
     paddingHorizontal: Spacing.sm,
@@ -301,8 +298,8 @@ const useStyles = createStyles((colors) => ({
   tabLabel: { color: colors.mutedForeground, fontSize: 13, fontWeight: '600' },
   activeLabel: { color: colors.foreground },
   search: { marginHorizontal: Spacing.sm },
-  grid: { paddingHorizontal: Spacing.sm, gap: GAP },
-  row: { gap: GAP },
+  grid: { paddingHorizontal: Spacing.sm, gap: CARD_GAP },
+  row: { gap: CARD_GAP },
   empty: {
     position: 'absolute',
     top: Spacing.xl,

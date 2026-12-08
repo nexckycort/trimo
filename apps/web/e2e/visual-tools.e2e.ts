@@ -120,6 +120,18 @@ flow('overlay, look, transform and canvas tools', async (page) => {
     'undo removes the filter'
   )
 
+  await inspector.getByRole('radio', { name: 'Adjust', exact: true }).click()
+  await inspector.getByRole('radio', { name: 'Exposure' }).click()
+  await inspector.getByRole('slider', { name: 'Exposure' }).press('End')
+  await inspector.getByRole('button', { name: 'Apply to all' }).click()
+  await expectProject(
+    page,
+    (p) => p.clips.every((clip) => clip.adjust?.exposure === 1),
+    'Adjust applies the exposure to every clip'
+  )
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+
   await toolsHome(page)
   await page.keyboard.press('e')
   await page.keyboard.press('Shift+E')

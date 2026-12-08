@@ -144,6 +144,7 @@ export const enVisual = {
     search: 'Search filters',
     noResults: 'No filter matches',
     luts: 'LUT',
+    adjustmentsApplied: 'Adjustments applied to every clip',
     kinds: {
       mono: 'B&W',
       sepia: 'Sepia',
