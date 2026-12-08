@@ -358,6 +358,7 @@ export {
 } from './stabilization-smoothing.ts'
 export {
   canStabilize,
+  pendingStabilizations,
   setClipStabilization,
   STABILIZE_LEVEL_NAMES,
   STABILIZE_LEVELS,
