@@ -70,7 +70,8 @@ const extractAudio = async (screen: Screen, device: Device, at: number) => {
 
 const audioPastTheVideoEnd = async (screen: Screen, device: Device) => {
   const timecode = screen.getByTestId('timecode')
-  await scrubBy(screen, device, 6)
+  await scrubBy(screen, device, 3)
+  await scrubBy(screen, device, 3)
   await extractAudio(screen, device, 0.2)
   await device.back()
   await selectClipAt(screen, device, 0.2)

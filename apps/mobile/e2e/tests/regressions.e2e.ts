@@ -111,7 +111,7 @@ test('a clip fade in darkens the start of the clip in the preview', async ({
   const preview = screen.getByTestId('preview')
   const before = await preview.screenshot('before')
   await selectClipAt(screen, device, 0.5)
-  await screen.getByTestId('tool-clip.fade').tap()
+  await openTool(screen, device, screen.getByTestId('tool-clip.fade'))
   const slider = await box(screen.getByLabel('Fade in', { exact: true }))
   const y = Math.round(slider.y + slider.height / 2)
   dragWithoutFling(
@@ -161,8 +161,8 @@ test('the filter cards and Apply to all fit a short screen', async ({
   screen,
 }) => {
   shortScreen(device)
-  await screen.getByTestId('tool-filters').tap()
-  await screen.getByTestId('tool-filters.clip').tap()
+  await selectClipAt(screen, device, 0.5)
+  await openTool(screen, device, screen.getByTestId('tool-clip.filters'))
   const applyAll = await box(screen.getByRole('button', 'Apply to all'))
   const cards = await Promise.all(
     (await screen.getByTestId(FILTER_CARD).all()).map(box)
@@ -182,8 +182,8 @@ test('the Adjust tool shows its icons, slider and buttons on a short screen', as
   shortScreen(device)
   await selectClipAt(screen, device, 0.5)
   await openTool(screen, device, screen.getByTestId('tool-clip.adjust'))
-  const icons = await box(screen.getByTestId('adjust-exposure'))
-  const slider = await box(screen.getByRole('slider', /^Exposure/))
+  const icons = await box(screen.getByTestId('adjust-brightness'))
+  const slider = await box(screen.getByRole('slider', /^Brightness/))
   const reset = await box(screen.getByRole('button', 'Reset'))
   expect(icons.y + icons.height).toBeLessThanOrEqual(slider.y)
   expect(slider.y + slider.height).toBeLessThanOrEqual(reset.y)
