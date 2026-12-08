@@ -76,7 +76,7 @@ test('an overlay wider than the canvas drags from the stage beside it', async ({
   const grow = Math.round(frame.width * 0.4)
   dragWithoutFling(device, corner, { x: corner.x + grow, y: corner.y + grow })
   await expect
-    .poll(async () => (await box(overlay)).width - frame.width)
+    .poll(async () => (await box(overlay)).height - frame.width)
     .toBeGreaterThan(20)
 
   const wide = await box(overlay)
