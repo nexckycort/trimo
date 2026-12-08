@@ -12,7 +12,7 @@ import {
   type SpanStyle,
   styleSpans,
 } from './text-spans.ts'
-import { clamp, projectDurationUs, type TrimEdge } from './timeline.ts'
+import { clamp, projectEndUs, type TrimEdge } from './timeline.ts'
 
 export const TEXT_DEFAULT_US = 3_000_000
 export const MIN_TEXT_US = 500_000
@@ -57,7 +57,7 @@ export const addText = (
   text: string,
   style: TextStyle = {}
 ): Project => {
-  const durationUs = projectDurationUs(project)
+  const durationUs = projectEndUs(project)
   if (durationUs < MIN_TEXT_US || text.trim() === '') return project
   const startUs = clamp(Math.round(atUs), 0, durationUs - MIN_TEXT_US)
   return {
@@ -262,7 +262,7 @@ export const duplicateText = (
   const lengthUs = text.endUs - text.startUs
   const startUs = Math.max(
     0,
-    Math.min(text.endUs, projectDurationUs(project) - lengthUs)
+    Math.min(text.endUs, projectEndUs(project) - lengthUs)
   )
   return {
     ...project,

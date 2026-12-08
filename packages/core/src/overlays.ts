@@ -3,7 +3,7 @@ import {
   clamp,
   IMAGE_CLIP_US,
   MIN_CLIP_US,
-  projectDurationUs,
+  projectEndUs,
   type TrimEdge,
 } from './timeline.ts'
 
@@ -27,7 +27,7 @@ export const addOverlay = (
   overlayId: string,
   atUs: number
 ): Project => {
-  const durationUs = projectDurationUs(project)
+  const durationUs = projectEndUs(project)
   if (asset.kind === 'audio' || durationUs < MIN_CLIP_US) return project
   if (asset.kind === 'video' && asset.durationUs < MIN_CLIP_US) return project
   return {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { projectWith, videoAsset } from './fixtures.test-support.ts'
+import { addAudioClip } from './audio.ts'
+import { audioAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
 import { decodeProject, encodeProject } from './project-file.ts'
 import { createProject } from './project.ts'
 import {
@@ -58,6 +59,20 @@ describe('addText', () => {
         animOut: DEFAULT_TEXT_ANIMATION,
       },
     ])
+  })
+
+  test('can start past the video while the music still plays', () => {
+    const project = addAudioClip(
+      projectWith(videoAsset('a', 2_000_000)),
+      audioAsset('song', 10_000_000),
+      'music',
+      0
+    )
+
+    expect(addText(project, 'late', 6_000_000, 'Hi').texts[0]).toMatchObject({
+      startUs: 6_000_000,
+      endUs: 6_000_000 + TEXT_DEFAULT_US,
+    })
   })
 
   test('takes an initial style, like a large emoji without a box', () => {

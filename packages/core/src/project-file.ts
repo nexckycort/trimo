@@ -100,12 +100,21 @@ const VersionedJson = Schema.fromJsonString(
 const decodeVersioned = Schema.decodeUnknownOption(VersionedJson)
 const decodeCurrent = Schema.decodeUnknownOption(Project)
 
+const Span = Schema.Struct({
+  startUs: Schema.Number,
+  inUs: Schema.Number,
+  outUs: Schema.Number,
+})
+
 const ProjectSummary = Schema.Struct({
   id: Project.fields.id,
   name: Project.fields.name,
   updatedAt: Project.fields.updatedAt,
   assets: Project.fields.assets,
   clips: Project.fields.clips,
+  audioClips: Schema.Array(Span),
+  overlays: Schema.Array(Span),
+  texts: Schema.Array(Schema.Struct({ endUs: Schema.Number })),
 })
 export type ProjectSummary = typeof ProjectSummary.Type
 const decodeSummary = Schema.decodeUnknownOption(ProjectSummary)

@@ -1,6 +1,6 @@
 import { DEFAULT_FILTER_INTENSITY } from './filters.ts'
 import type { FilterKind, FilterSegment, Project } from './project.ts'
-import { clamp, projectDurationUs, type TrimEdge } from './timeline.ts'
+import { clamp, projectEndUs, type TrimEdge } from './timeline.ts'
 
 export const FILTER_SEGMENT_DEFAULT_US = 3_000_000
 export const MIN_FILTER_SEGMENT_US = 500_000
@@ -13,7 +13,7 @@ export const addFilterSegment = (
   atUs: number,
   kind: FilterKind
 ): Project => {
-  const durationUs = projectDurationUs(project)
+  const durationUs = projectEndUs(project)
   if (durationUs < MIN_FILTER_SEGMENT_US) return project
   const startUs = clamp(Math.round(atUs), 0, durationUs - MIN_FILTER_SEGMENT_US)
   return {

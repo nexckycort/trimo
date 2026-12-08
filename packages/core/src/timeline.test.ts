@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { imageAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
+import {
+  imageAsset,
+  overlayOn,
+  projectWith,
+  textOverlay,
+  videoAsset,
+} from './fixtures.test-support.ts'
 import { CLIP_FRAMING } from './project.ts'
 import {
   clipAtTime,
@@ -10,6 +16,7 @@ import {
   MIN_CLIP_US,
   moveClip,
   projectDurationUs,
+  projectEndUs,
   pruneAssets,
   splitClip,
   trimClip,
@@ -252,6 +259,44 @@ describe('clipAtTime', () => {
     )
 
     expect(clipAtTime(project, 2_000_000)?.id).toBe('clip-b')
+  })
+})
+
+describe('projectEndUs', () => {
+  test('is the end of the longest track', () => {
+    const project = projectWith(videoAsset('a', 2_000_000))
+    const music = {
+      id: 'music',
+      assetId: 'song',
+      startUs: 1_000_000,
+      inUs: 500_000,
+      outUs: 4_500_000,
+      volume: 1,
+      fadeInUs: 0,
+      fadeOutUs: 0,
+      track: 0,
+    }
+
+    expect(projectEndUs(project)).toBe(2_000_000)
+    expect(projectEndUs({ ...project, audioClips: [music] })).toBe(5_000_000)
+    expect(
+      projectEndUs({
+        ...project,
+        overlays: [overlayOn('photo', 'photo', 1_000_000, 6_000_000)],
+      })
+    ).toBe(7_000_000)
+    expect(
+      projectEndUs({ ...project, texts: [textOverlay('t', 0, 3_000_000)] })
+    ).toBe(3_000_000)
+  })
+
+  test('is zero without a main track', () => {
+    expect(
+      projectEndUs({
+        ...projectWith(),
+        texts: [textOverlay('t', 0, 3_000_000)],
+      })
+    ).toBe(0)
   })
 })
 

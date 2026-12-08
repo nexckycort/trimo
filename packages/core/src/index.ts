@@ -112,6 +112,7 @@ export {
   moveClip,
   type PlacedClip,
   projectDurationUs,
+  projectEndUs,
   pruneAssets,
   sourceTimeUs,
   splitClip,
