@@ -28,6 +28,7 @@ import { LiveSlider } from '../tools/live-slider'
 import { useLiveSelectedClip, useToolState } from '../tools/tool-hooks'
 import { transport } from '../transport'
 import { FilterSwatch } from './filter-swatch'
+import { LookPresets } from './look-presets'
 
 export function FilterPanel() {
   const clip = useLiveSelectedClip()
@@ -45,21 +46,22 @@ export function FilterPanel() {
         }}
         className='w-full'
       >
+        <ToggleGroupItem value='presets'>
+          {strings.filters.presets}
+        </ToggleGroupItem>
         <ToggleGroupItem value='filters'>
           {strings.filters.title}
         </ToggleGroupItem>
         <ToggleGroupItem value='adjust'>{strings.look.adjust}</ToggleGroupItem>
       </ToggleGroup>
-      {tab === 'adjust' ? (
-        <ClipAdjustControls clip={clip} />
-      ) : (
-        <ClipFilters clip={clip} />
-      )}
+      {tab === 'presets' ? <LookPresets clip={clip} /> : null}
+      {tab === 'filters' ? <ClipFilters clip={clip} /> : null}
+      {tab === 'adjust' ? <ClipAdjustControls clip={clip} /> : null}
     </div>
   )
 }
 
-const TABS = ['filters', 'adjust'] as const
+const TABS = ['presets', 'filters', 'adjust'] as const
 
 type Tab = (typeof TABS)[number]
 

@@ -345,6 +345,19 @@ export {
   MAX_LUT_SIZE,
 } from './look-schema.ts'
 export {
+  addLookPreset,
+  applyClipLook,
+  ClipLook,
+  clipLookOf,
+  decodeLookPresets,
+  deleteLookPreset,
+  encodeLookPresets,
+  LookPreset,
+  MAX_PRESET_NAME,
+  presetName,
+  renameLookPreset,
+} from './look-preset.ts'
+export {
   ADJUSTMENT_KEYS,
   type AdjustmentKey,
   adjustmentRange,

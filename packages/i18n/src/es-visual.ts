@@ -146,6 +146,17 @@ export const esVisual: VisualStrings = {
     search: 'Buscar filtros',
     noResults: 'Ningún filtro coincide',
     luts: 'LUT',
+    presets: 'Predefinidos',
+    presetsEmpty:
+      'Aún no hay predefinidos. Ajusta un clip y guarda su estilo como predefinido para usarlo en cualquier clip.',
+    savePreset: 'Guardar como predefinido',
+    presetName: 'Nombre del predefinido',
+    defaultPresetName: (number: number) => `Predefinido ${number}`,
+    presetSaved: 'Predefinido guardado',
+    presetActions: (name: string) => `Opciones de ${name}`,
+    renamePreset: 'Renombrar predefinido',
+    deletePreset: 'Eliminar predefinido',
+    deletePresetConfirm: (name: string) => `¿Eliminar «${name}»?`,
     adjustmentsApplied: 'Ajustes aplicados a todos los clips',
     kinds: {
       mono: 'B/N',

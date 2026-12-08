@@ -29,6 +29,7 @@ import {
 export const MEDIA_DIR = 'media'
 export const LUTS_DIR = 'luts'
 export const PROXIES_DIR = 'proxies'
+export const LOOK_PRESETS_PATH = 'look-presets.json'
 const THUMBNAILS_DIR = 'thumbnails'
 
 export const proxyPath = (assetId: string) => `${PROXIES_DIR}/${assetId}.mp4`
@@ -156,11 +157,12 @@ const deleteOrphanedMedia = async (
   assets: readonly Pick<Asset, 'id' | 'uri'>[]
 ) => {
   if (assets.length === 0) return
-  const others = await Promise.all(
-    (await listFiles(PROJECTS_DIR))
+  const others = await Promise.all([
+    ...(await listFiles(PROJECTS_DIR))
       .filter((handle) => !handle.name.startsWith(`${projectId}.`))
-      .map(async (handle) => (await handle.getFile()).text())
-  )
+      .map(async (handle) => (await handle.getFile()).text()),
+    readText(LOOK_PRESETS_PATH).then((json) => json ?? ''),
+  ])
   const orphaned = orphanedAssets(assets, others)
   await Promise.all(
     orphaned

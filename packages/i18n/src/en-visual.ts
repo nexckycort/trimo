@@ -144,6 +144,17 @@ export const enVisual = {
     search: 'Search filters',
     noResults: 'No filter matches',
     luts: 'LUT',
+    presets: 'Presets',
+    presetsEmpty:
+      'No presets yet. Adjust a clip and save its look as a preset to reuse it on any clip.',
+    savePreset: 'Save as preset',
+    presetName: 'Preset name',
+    defaultPresetName: (number: number) => `Preset ${number}`,
+    presetSaved: 'Preset saved',
+    presetActions: (name: string) => `${name} options`,
+    renamePreset: 'Rename preset',
+    deletePreset: 'Delete preset',
+    deletePresetConfirm: (name: string) => `Delete “${name}”?`,
     adjustmentsApplied: 'Adjustments applied to every clip',
     kinds: {
       mono: 'B&W',

@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/mobile'
 import { expect, type Locator } from 'e2e'
-import { createProject, freshApp } from './support/app.ts'
+import { createProject, freshApp, killAndRelaunch } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
 import { dragWithoutFling, scrubBy } from './support/timeline.ts'
 
@@ -38,6 +38,44 @@ test('raising the exposure brightens the preview and Apply to all copies it', as
   await expect(
     screen.getByText('Adjustments applied to every clip')
   ).toBeVisible()
+})
+
+test('a saved preset survives a restart and applies its look', async ({
+  app,
+  device,
+  screen,
+}) => {
+  const preview = screen.getByTestId('preview')
+  await screen.getByRole('tab', 'Presets').tap()
+  await expect(screen.getByText(/^No presets yet/)).toBeVisible()
+  await screen.getByRole('tab', 'Filters').tap()
+  await screen.getByTestId('filter-tab-classic').tap()
+  await screen.getByRole('button', 'B&W').tap()
+  const graded = await settled(preview, 'graded')
+  await screen.getByRole('tab', 'Presets').tap()
+  await screen.getByTestId('preset-save').tap()
+  await screen.getByRole('button', 'Save').tap()
+  await expect(screen.getByLabel('Preset 1', { exact: true })).toBeVisible()
+
+  await screen.getByRole('tab', 'Filters').tap()
+  await screen.getByTestId('filter-none').tap()
+  await expect
+    .poll(async () =>
+      pixelDifference(graded, await preview.screenshot('ungraded'))
+    )
+    .toBeGreaterThan(CHANGED)
+
+  await killAndRelaunch(app, device)
+  await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('tool-filters').tap()
+  await screen.getByTestId('tool-filters.clip').tap()
+  await screen.getByRole('tab', 'Presets').tap()
+  await screen.getByLabel('Preset 1', { exact: true }).tap()
+  await expect
+    .poll(async () =>
+      pixelDifference(graded, await preview.screenshot('preset-applied'))
+    )
+    .toBeLessThan(SAME)
 })
 
 const CHANGED = 0.03
