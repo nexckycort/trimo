@@ -74,7 +74,7 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
   ): Promise<CutoutMatte>
   cancelCutout(): Promise<void>
   analyzeMotion?(uri: string, key: string, outputUri: string): Promise<string>
-  cancelMotionAnalysis?(): Promise<void>
+  cancelMotionAnalysis?(key: string): Promise<void>
   probeAudio(uri: string): Promise<number>
   probeVideo(uri: string): Promise<VideoProbe>
   detectBeats(uri: string, startUs: number, endUs: number): Promise<number[]>

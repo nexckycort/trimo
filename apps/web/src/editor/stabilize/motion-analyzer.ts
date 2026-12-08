@@ -6,3 +6,5 @@ export type MotionAnalyzer = (options: {
 }) => Promise<void>
 
 export const motionAnalyzer: MotionAnalyzer | null = null
+
+export const motionEstimator = 'web1'

@@ -10,7 +10,7 @@ import {
 } from './support/app'
 
 const shakyTrack = {
-  version: 1,
+  version: 2,
   width: 320,
   height: 180,
   timesUs: Array.from({ length: 40 }, (_, index) => index * 33_333),
@@ -20,10 +20,12 @@ const shakyTrack = {
   dy: Array.from({ length: 40 }, () => 0),
   rotation: Array.from({ length: 40 }, () => 0),
   scale: Array.from({ length: 40 }, () => 1),
+  confidence: Array.from({ length: 40 }, () => 1),
+  cut: Array.from({ length: 40 }, () => false),
 }
 
 flow(
-  'a motion track in the cache turns a stabilized clip ready',
+  'a stabilized clip waits for the user, and a motion track turns it ready',
   async (page) => {
     await openEditor(page)
     await choose(
@@ -41,6 +43,26 @@ flow(
     console.log('ok: Stabilize stays hidden without an analyzer')
 
     const assetId = (await project(page)).clips[0]?.assetId ?? ''
+    await page.evaluate(() =>
+      window.trimo.edit((current) => ({
+        ...current,
+        clips: current.clips.map((clip) => ({
+          ...clip,
+          stabilize: { strength: 0.6 },
+        })),
+      }))
+    )
+    await until(
+      () =>
+        page.evaluate(
+          (id) => window.trimo.stabilizationStore.state.unanalyzed.includes(id),
+          assetId
+        ),
+      (waiting) => waiting,
+      'the clip waits for the user to ask for an analysis'
+    )
+    console.log('ok: nothing is analyzed until the user asks')
+
     await page.evaluate(
       async ({ name, track }) => {
         const root = await navigator.storage.getDirectory()
@@ -52,19 +74,11 @@ flow(
         await writable.write(JSON.stringify(track))
         await writable.close()
       },
-      { name: `${assetId}.motion.json`, track: shakyTrack }
+      { name: `${assetId}.motion2-web1.json`, track: shakyTrack }
     )
-    await page.evaluate(() =>
-      window.trimo.edit((current) => ({
-        ...current,
-        clips: current.clips.map((clip) => ({
-          ...clip,
-          stabilize: { strength: 0.6 },
-        })),
-      }))
-    )
+    await page.evaluate((id) => window.trimo.analyzeStabilization(id), assetId)
 
-    const key = `${assetId}.stab-60`
+    const key = `${assetId}.stab1-60`
     await until(
       () =>
         page.evaluate(

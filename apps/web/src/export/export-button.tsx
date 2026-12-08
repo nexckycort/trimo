@@ -11,9 +11,16 @@ import { ExportDialog } from './export-dialog'
 import { type ExportResult, runExport, saveExport } from './export-job'
 import { ExportMeter, ExportProgress } from './export-progress'
 import { supportedAudio } from './export-settings'
+import {
+  PendingStabilizationDialog,
+  WaitingForStabilization,
+} from './stabilization-gate'
+import { pendingCount, waitForStabilization } from './stabilization-wait'
 
 type Phase =
   | { tag: 'settings' }
+  | { tag: 'pending'; settings: ExportSettings; count: number }
+  | { tag: 'waiting' }
   | { tag: 'running'; started: number; fraction: number; cancelling: boolean }
   | { tag: 'ready'; result: ExportResult; saving: boolean }
 
@@ -29,6 +36,7 @@ export function ExportButton() {
   const canExport = useSelector(editorStore, canExportProject)
   const [phase, setPhase] = useState<Phase>()
   const job = useRef<Job>(null)
+  const stopWaiting = useRef<(() => void) | undefined>(undefined)
   const exporting = phase?.tag === 'running'
   useEffect(() => {
     blockPlayback(exporting)
@@ -36,6 +44,7 @@ export function ExportButton() {
   }, [exporting])
   useEffect(
     () => () => {
+      stopWaiting.current?.()
       const current = job.current
       job.current = null
       current?.abort.abort()
@@ -44,6 +53,34 @@ export function ExportButton() {
     },
     []
   )
+
+  const begin = (settings: ExportSettings) => {
+    const count = settings.audioOnly
+      ? 0
+      : pendingCount(editorStore.state.history.present)
+    if (count === 0) {
+      void start(settings)
+      return
+    }
+    setPhase({ tag: 'pending', settings, count })
+  }
+
+  const wait = (settings: ExportSettings) => {
+    setPhase({ tag: 'waiting' })
+    stopWaiting.current = waitForStabilization(
+      editorStore.state.history.present,
+      () => {
+        stopWaiting.current = undefined
+        void start(settings)
+      }
+    )
+  }
+
+  const stopWaitingForStabilization = () => {
+    stopWaiting.current?.()
+    stopWaiting.current = undefined
+    setPhase(undefined)
+  }
 
   const start = async (settings: ExportSettings) => {
     const project = editorStore.state.history.present
@@ -151,24 +188,41 @@ export function ExportButton() {
             className='aria-disabled:opacity-50'
             disabled={!canExport && !phase}
             onPointerEnter={() => void supportedAudio()}
-            aria-disabled={phase?.tag === 'running' || phase?.tag === 'ready'}
+            aria-disabled={
+              phase?.tag === 'running' ||
+              phase?.tag === 'ready' ||
+              phase?.tag === 'waiting'
+            }
           >
             {strings.export.title}
           </Button>
         </DialogTrigger>
         {phase?.tag === 'settings' ? (
-          <ExportDialog
-            onClose={() => setPhase(undefined)}
-            onExport={(settings) => void start(settings)}
-          />
+          <ExportDialog onClose={() => setPhase(undefined)} onExport={begin} />
         ) : null}
       </Dialog>
-      {phase?.tag === 'running' || phase?.tag === 'ready' ? (
+      {phase?.tag === 'pending' ? (
+        <PendingStabilizationDialog
+          count={phase.count}
+          onCancel={() =>
+            setPhase((active) =>
+              active?.tag === 'pending' ? undefined : active
+            )
+          }
+          onExportAnyway={() => void start(phase.settings)}
+          onWait={() => wait(phase.settings)}
+        />
+      ) : null}
+      {phase?.tag === 'running' ||
+      phase?.tag === 'ready' ||
+      phase?.tag === 'waiting' ? (
         <section
           aria-label={strings.export.title}
           className='fixed right-4 bottom-4 z-40 grid w-80 max-w-[calc(100vw-2rem)] gap-3 rounded-lg border bg-popover p-4 text-popover-foreground shadow-lg'
         >
-          {phase.tag === 'running' ? (
+          {phase.tag === 'waiting' ? (
+            <WaitingForStabilization onCancel={stopWaitingForStabilization} />
+          ) : phase.tag === 'running' ? (
             <ExportProgress
               started={phase.started}
               fraction={phase.fraction}
