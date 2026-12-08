@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["7K9ZDKVK5Z.com.vornway.trimo"],
+        "components": [
+          { "/": "/f", "comment": "A shared filter preset" },
+          { "/": "/f/*", "comment": "A shared filter preset" }
+        ]
+      }
+    ]
+  }
+}

@@ -20,6 +20,7 @@ const MICROPHONE_PERMISSION =
   'Trimo uses the microphone to record sound with your videos and voice-overs.'
 const PROJECT_FILE_UTI = 'com.vornway.trimo.project'
 const PROJECT_FILE_MIME = 'application/vnd.trimo.project'
+const LINK_HOST = 'trimo.nyv.app'
 
 const config: ExpoConfig = {
   name: 'Trimo',
@@ -34,6 +35,7 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: 'com.vornway.trimo',
     supportsTablet: true,
+    associatedDomains: [`applinks:${LINK_HOST}`],
     config: { usesNonExemptEncryption: false },
     infoPlist: {
       NSPhotoLibraryAddUsageDescription:
@@ -71,6 +73,12 @@ const config: ExpoConfig = {
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        category: ['DEFAULT', 'BROWSABLE'],
+        data: [{ scheme: 'https', host: LINK_HOST, pathPrefix: '/f' }],
+      },
       {
         action: 'VIEW',
         category: ['DEFAULT', 'BROWSABLE'],
