@@ -24,6 +24,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { createStyles } from '@/theme/use-theme'
 import {
   accessibilityStep,
+  nudgedValue,
   ratioOf,
   snapToDetent,
   steppedValue,
@@ -42,6 +43,7 @@ export function Slider({
   step = 0.01,
   detent,
   origin,
+  nudge,
   liveValue,
   disabled = false,
   accessibilityLabel,
@@ -56,6 +58,7 @@ export function Slider({
   step?: number
   detent?: number
   origin?: number
+  nudge?: number
   liveValue?: SharedValue<number>
   disabled?: boolean
   accessibilityLabel: string
@@ -116,7 +119,25 @@ export function Slider({
   const tap = useTapGesture({
     enabled: !disabled,
     onDeactivate: (event) => {
-      follow(event.x)
+      if (event.canceled) return
+      if (nudge === undefined) {
+        follow(event.x)
+        commit()
+        return
+      }
+      const previous = live.get()
+      const next = nudgedValue(
+        previous,
+        event.x,
+        width.get(),
+        nudge,
+        range,
+        THUMB / 2
+      )
+      if (next === previous) return
+      live.set(next)
+      emitted.set(next)
+      scheduleOnRN(tick)
       commit()
     },
   })
@@ -144,7 +165,7 @@ export function Slider({
   const onAccessibilityAction = (event: AccessibilityActionEvent) => {
     const direction = event.nativeEvent.actionName === 'increment' ? 1 : -1
     const next = steppedValue(
-      live.get() + direction * accessibilityStep(range),
+      live.get() + direction * (nudge ?? accessibilityStep(range)),
       range
     )
     live.set(next)

@@ -27,6 +27,7 @@ export function IntensitySlider({
     <View style={styles.row}>
       <Slider
         value={value}
+        nudge={POINT}
         liveValue={live}
         accessibilityLabel={label}
         accessibilityValueText={formatPercent(value)}
@@ -36,6 +37,8 @@ export function IntensitySlider({
     </View>
   )
 }
+
+const POINT = 0.01
 
 const styles = StyleSheet.create({
   row: {

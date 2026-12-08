@@ -24,6 +24,7 @@ export function LookSlider({
         min={range === 'signed' ? -1 : 0}
         max={1}
         step={0.01}
+        nudge={0.01}
         disabled={disabled}
         format={range === 'signed' ? formatSigned : formatPercent}
         change={change}

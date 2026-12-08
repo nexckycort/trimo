@@ -103,6 +103,7 @@ function PlacementSliders({ clip, startUs }: { clip: Clip; startUs: number }) {
       min: 0,
       max: 1,
       step: 0.005,
+      nudge: 0.01,
       format: formatPercent,
     },
     {
@@ -112,6 +113,7 @@ function PlacementSliders({ clip, startUs }: { clip: Clip; startUs: number }) {
       min: 0,
       max: 1,
       step: 0.005,
+      nudge: 0.01,
       format: formatPercent,
     },
     {
@@ -121,6 +123,7 @@ function PlacementSliders({ clip, startUs }: { clip: Clip; startUs: number }) {
       min: MIN_OVERLAY_SCALE,
       max: MAX_OVERLAY_SCALE,
       step: 0.01,
+      nudge: 0.01,
       format: formatPercent,
     },
     {
@@ -130,6 +133,7 @@ function PlacementSliders({ clip, startUs }: { clip: Clip; startUs: number }) {
       min: -180,
       max: 180,
       step: 1,
+      nudge: 1,
       format: formatDegrees,
     },
   ] as const
@@ -144,6 +148,7 @@ function PlacementSliders({ clip, startUs }: { clip: Clip; startUs: number }) {
         min={row.min}
         max={row.max}
         step={row.step}
+        nudge={row.nudge}
         format={row.format}
         change={(project, value) =>
           setClipTransformAt(project, clip.id, playheadUs(), {

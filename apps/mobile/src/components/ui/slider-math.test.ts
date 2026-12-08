@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   accessibilityStep,
+  nudgedValue,
   ratioOf,
   snapToDetent,
   steppedValue,
@@ -73,5 +74,23 @@ describe('accessibilityStep', () => {
   test('moves at least a twentieth of the range per swipe', () => {
     expect(accessibilityStep(UNIT)).toBe(0.05)
     expect(accessibilityStep({ min: 0, max: 10, step: 1 })).toBe(1)
+  })
+})
+
+describe('nudgedValue', () => {
+  const SIGNED = { min: -1, max: 1, step: 0.01 }
+
+  test('steps one point toward the side that was tapped', () => {
+    expect(nudgedValue(0.05, 180, 200, 0.01, SIGNED, 12)).toBe(0.06)
+    expect(nudgedValue(0.05, 20, 200, 0.01, SIGNED, 12)).toBe(0.04)
+  })
+
+  test('ignores a tap on the thumb', () => {
+    expect(nudgedValue(0, 105, 200, 0.01, SIGNED, 12)).toBe(0)
+  })
+
+  test('stops at the ends of the range', () => {
+    expect(nudgedValue(1, 0, 200, 0.01, SIGNED, 12)).toBe(0.99)
+    expect(nudgedValue(-1, 0, 200, 0.01, SIGNED, 12)).toBe(-1)
   })
 })
