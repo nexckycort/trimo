@@ -15,6 +15,7 @@ import { stageInset } from './preview-stage'
 import { useTimelineRevision } from './preview-sync'
 import { markTimelineApplied } from './preview-sync-store'
 import { useProxies } from './proxy-store'
+import { useStabilization } from './stabilize/stabilize-store'
 import type { Playback } from './use-playback'
 
 export function Preview({
@@ -34,7 +35,10 @@ export function Preview({
 }) {
   const { onTimeUpdate, onEnded } = playback
   const proxyUris = useProxies((state) => state.uris)
+  const stabilizationUris = useStabilization((state) => state.uris)
   const [adoptedUris, setAdoptedUris] = useState(proxyUris)
+  const [adoptedStabilization, setAdoptedStabilization] =
+    useState(stabilizationUris)
   const [failedTimeline, setFailedTimeline] = useState<string | null>(null)
   const [problem, setProblem] = useState<{
     timeline: string
@@ -44,7 +48,11 @@ export function Preview({
   const [stage, setStage] = useState({ width: 0, height: 0 })
   const styles = useStyles()
   if (!isPlaying && adoptedUris !== proxyUris) setAdoptedUris(proxyUris)
-  const timeline = JSON.stringify(toEngineTimeline(project, adoptedUris))
+  if (!isPlaying && adoptedStabilization !== stabilizationUris)
+    setAdoptedStabilization(stabilizationUris)
+  const timeline = JSON.stringify(
+    toEngineTimeline(project, adoptedUris, adoptedStabilization)
+  )
   const revision = useTimelineRevision(timeline)
   const fitted = fit(stage, aspect(project.canvas))
   useEffect(() => {

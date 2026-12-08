@@ -172,5 +172,12 @@ const deleteOrphanedMedia = async (
       .map((asset) => removeFile(asset.uri))
   )
   await cancelProxies(new Set(orphaned.map((asset) => asset.id)))
-  await Promise.all(orphaned.map((asset) => removeFile(proxyPath(asset.id))))
+  const derived = (await listFiles(PROXIES_DIR)).map((handle) => handle.name)
+  await Promise.all(
+    orphaned.flatMap((asset) =>
+      derived
+        .filter((name) => name.startsWith(`${asset.id}.`))
+        .map((name) => removeFile(`${PROXIES_DIR}/${name}`))
+    )
+  )
 }

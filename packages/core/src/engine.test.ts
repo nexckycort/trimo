@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { addAudioClip } from './audio.ts'
+import { reverseClip } from './clip-timing.ts'
 import { setClipEffect, setClipEffectIntensity } from './effects.ts'
 import { toEngineTimeline } from './engine.ts'
 import {
@@ -14,6 +15,7 @@ import { addKeyframe, setTransformAt } from './keyframes.ts'
 import { NEUTRAL_ADJUSTMENTS } from './look.ts'
 import { addOverlay } from './overlays.ts'
 import { CLIP_FRAMING } from './project.ts'
+import { setClipStabilization } from './stabilize.ts'
 
 const segmentLook = { adjust: NEUTRAL_ADJUSTMENTS, lut: null, transition: null }
 
@@ -39,7 +41,7 @@ describe('toEngineTimeline', () => {
       projectWith(videoAsset('a', 1_000_000), videoAsset('b', 2_000_000))
     )
 
-    expect(timeline.schemaVersion).toBe(6)
+    expect(timeline.schemaVersion).toBe(7)
     expect(timeline.durationUs).toBe(3_000_000)
     expect(timeline.segments).toEqual([
       {
@@ -53,6 +55,7 @@ describe('toEngineTimeline', () => {
         volume: 1,
         filter: null,
         effect: null,
+        stabilize: null,
         fadeInUs: 0,
         fadeOutUs: 0,
         speed: 1,
@@ -72,6 +75,7 @@ describe('toEngineTimeline', () => {
         volume: 1,
         filter: null,
         effect: null,
+        stabilize: null,
         fadeInUs: 0,
         fadeOutUs: 0,
         speed: 1,
@@ -156,6 +160,51 @@ describe('toEngineTimeline', () => {
     ])
   })
 
+  test('a stabilized segment points at its stabilization file once it exists', () => {
+    const project = setClipStabilization(
+      setClipStabilization(
+        projectWith(
+          videoAsset('a', 1_000_000),
+          videoAsset('b', 1_000_000),
+          imageAsset('photo')
+        ),
+        'clip-a',
+        0.6
+      ),
+      'clip-b',
+      1
+    )
+    const uris = { 'a.stab1-60': 'file:///proxies/a.stab1-60.json' }
+
+    expect(
+      toEngineTimeline(project, {}, uris).segments.map((s) => s.stabilize)
+    ).toEqual([{ uri: 'file:///proxies/a.stab1-60.json' }, null, null])
+    expect(
+      toEngineTimeline(project).segments.every((s) => s.stabilize === null)
+    ).toBe(true)
+  })
+
+  test('a reversed segment is stabilized with the file of its reversed media', () => {
+    const project = reverseClip(
+      setClipStabilization(
+        projectWith(videoAsset('a', 1_000_000)),
+        'clip-a',
+        1
+      ),
+      'clip-a',
+      videoAsset('a-reversed', 1_000_000),
+      { inUs: 0, outUs: 1_000_000 }
+    )
+    const uris = {
+      'a.stab1-100': 'file:///proxies/a.stab1-100.json',
+      'a-reversed.stab1-100': 'file:///proxies/a-reversed.stab1-100.json',
+    }
+
+    expect(toEngineTimeline(project, {}, uris).segments[0]?.stabilize).toEqual({
+      uri: 'file:///proxies/a-reversed.stab1-100.json',
+    })
+  })
+
   test('every text carries its styled spans, empty when it has none', () => {
     const spans = [{ start: 0, end: 2, color: '#ffd60a' }]
     const project = {
@@ -206,6 +255,7 @@ describe('toEngineTimeline', () => {
           volume: 0.5,
           fadeInUs: 0,
           fadeOutUs: 0,
+          track: 0,
         },
         {
           id: 'late',
@@ -216,6 +266,7 @@ describe('toEngineTimeline', () => {
           volume: 1,
           fadeInUs: 0,
           fadeOutUs: 0,
+          track: 0,
         },
       ],
     }

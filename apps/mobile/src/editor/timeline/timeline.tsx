@@ -22,6 +22,7 @@ import {
   withDecay,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import { AudioTrackMuteButtons } from '../audio/audio-track-mute-buttons'
 import { MainTrackMuteButton } from '../audio/main-track-mute-button'
 import { useAudioLane } from '../audio/use-audio-lane'
 import { useMarkerSnap } from '../beats/use-marker-snap'
@@ -61,7 +62,7 @@ type TimelineProps = {
   onTrim: (clipId: string, edge: TrimEdge, deltaUs: number) => void
   selectedAudioClipId: string | null
   onSelectAudio: (audioClipId: string | null) => void
-  onMoveAudio: (audioClipId: string, startUs: number) => void
+  onMoveAudio: (audioClipId: string, startUs: number, track: number) => void
   onTrimAudio: (audioClipId: string, edge: TrimEdge, deltaUs: number) => void
 }
 
@@ -250,6 +251,7 @@ export function Timeline({
       edgeSnap.begin(playheadUs.get())
     },
     onUpdate: (event) => {
+      audio.aim(event.y)
       drag.update(event.x, event.translationX)
     },
     onDeactivate: (event) => {
@@ -348,6 +350,7 @@ export function Timeline({
         </View>
       </GestureDetector>
       <MainTrackMuteButton />
+      <AudioTrackMuteButtons audioTop={layout.audioTop} />
     </View>
   )
 }

@@ -40,6 +40,7 @@ export type Scene = {
   project: Project
   clips: readonly PlacedClip[]
   items: readonly LaneItem[]
+  audioTop: number
   height: number
   durationUs: number
   contentUs: number
@@ -130,6 +131,7 @@ export const buildScene = (project: Project, labels: FilterLabels): Scene => {
     project,
     clips: layoutClips(project.clips),
     items,
+    audioTop: layout.audioTop,
     height: layout.height,
     durationUs,
     contentUs: items.reduce(

@@ -1,3 +1,4 @@
+import { placementTrack } from './audio.ts'
 import type { Project } from './project.ts'
 import { layoutClips } from './timeline.ts'
 
@@ -37,6 +38,7 @@ export const extractClipAudio = (
         volume: clip.volume,
         fadeInUs: clip.fadeInUs,
         fadeOutUs: clip.fadeOutUs,
+        track: placementTrack(project, clip),
       },
     ],
   }

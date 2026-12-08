@@ -75,7 +75,6 @@ export const useTimelinePicture = (input: {
   const overlayDrag = input.overlay.drag
   const selectedOverlayIndex = input.overlay.selectedIndex
   const audioClips = input.audio.drawn
-  const audioRows = input.audio.drawnRows
   const audioDrag = input.audio.drag
   const selectedAudioIndex = input.audio.selectedIndex
   const texts = input.text.drawn
@@ -166,7 +165,6 @@ export const useTimelinePicture = (input: {
       selectedOverlayIndex,
       overlayDrag: overlayDrag.get(),
       audioClips: audioClips.get(),
-      audioRows: audioRows.get(),
       selectedAudioIndex,
       audioDrag: audioDrag.get(),
       texts: texts.get(),

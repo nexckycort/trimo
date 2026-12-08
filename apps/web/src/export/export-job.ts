@@ -1,4 +1,5 @@
 import { type ExportSettings, type Project, toExportRequest } from '@trimo/core'
+import { stabilizationStore } from '@/editor/stabilize/stabilize-store'
 import { strings } from '@/i18n/strings'
 import { listFiles, removeFile } from '@/storage/opfs'
 import { originalSources } from './export-settings'
@@ -9,7 +10,11 @@ export async function runExport(
   signal: AbortSignal,
   onProgress: (fraction: number) => void
 ) {
-  const request = toExportRequest(project, settings)
+  const request = toExportRequest(
+    project,
+    settings,
+    stabilizationStore.state.uris
+  )
   void removeAbandonedExports()
   const [engine, sources] = await Promise.all([
     import('@trimo/web-engine'),

@@ -4,7 +4,11 @@ import {
   edgeScrollPx,
   fitView,
   followPlayhead,
+  scrollRange,
+  scrollThumb,
+  thumbStartUs,
   usToX,
+  wheelScrollPx,
   wheelZoomFactor,
   xToUs,
   zoomAt,
@@ -78,5 +82,74 @@ describe('scrolling', () => {
       edgeScrollPx(970, 1000, 16)
     )
     expect(edgeScrollPx(4, 1000, 16)).toBeLessThan(0)
+  })
+})
+
+describe('scrollThumb', () => {
+  const contentUs = 120_000_000
+
+  test('the thumb spans the visible share of the scrollable content', () => {
+    const thumb = scrollThumb(view, contentUs)
+    const range = scrollRange(view, contentUs)
+    const totalUs = range.maxUs - range.minUs + 10_000_000
+    expect(thumb.size).toBeCloseTo(10_000_000 / totalUs)
+    expect(thumb.start).toBeCloseTo((view.startUs - range.minUs) / totalUs)
+  })
+
+  test('the thumb sits at both ends when the view does', () => {
+    const range = scrollRange(view, contentUs)
+    const last = scrollThumb({ ...view, startUs: range.maxUs }, contentUs)
+    expect(
+      scrollThumb({ ...view, startUs: range.minUs }, contentUs).start
+    ).toBe(0)
+    expect(last.start + last.size).toBeCloseTo(1)
+  })
+
+  test('a project that fits the view fills the track', () => {
+    expect(scrollThumb(fitView(1000, 1_000_000, 30), 0).size).toBe(1)
+  })
+
+  test('moving the thumb back to where it was restores the view', () => {
+    expect(
+      thumbStartUs(scrollThumb(view, contentUs).start, view, contentUs)
+    ).toBeCloseTo(view.startUs)
+  })
+
+  test('the thumb cannot drag the view past the content', () => {
+    const range = scrollRange(view, contentUs)
+    expect(thumbStartUs(-1, view, contentUs)).toBe(range.minUs)
+    expect(thumbStartUs(2, view, contentUs)).toBe(range.maxUs)
+  })
+})
+
+describe('wheelScrollPx', () => {
+  const wheel = { dx: 0, dy: 0, zoom: false, horizontal: false }
+
+  test('a plain wheel scrolls the lanes when they overflow', () => {
+    expect(wheelScrollPx({ ...wheel, dy: 40 }, true)).toEqual({ x: 0, y: 40 })
+  })
+
+  test('a plain wheel scrolls time when the lanes fit', () => {
+    expect(wheelScrollPx({ ...wheel, dy: 40 }, false)).toEqual({ x: 40, y: 0 })
+  })
+
+  test('shift+wheel and trackpad swipes scroll time', () => {
+    expect(wheelScrollPx({ ...wheel, dy: 40, horizontal: true }, true)).toEqual(
+      { x: 40, y: 0 }
+    )
+    expect(wheelScrollPx({ ...wheel, dx: 40, horizontal: true }, true)).toEqual(
+      { x: 40, y: 0 }
+    )
+    expect(wheelScrollPx({ ...wheel, dx: 25, dy: 3 }, true)).toEqual({
+      x: 25,
+      y: 3,
+    })
+  })
+
+  test('zooming never scrolls', () => {
+    expect(wheelScrollPx({ ...wheel, dy: 40, zoom: true }, true)).toEqual({
+      x: 0,
+      y: 0,
+    })
   })
 })

@@ -32,14 +32,57 @@ export const zoomLimits = (width: number, contentUs: number, fps: number) => ({
   maxPxPerSecond: MAX_FRAME_PX * fps,
 })
 
+export const scrollRange = (
+  view: Pick<View, 'pxPerSecond' | 'width'>,
+  contentUs: number
+) => {
+  const minUs = -pxToUs(START_PAD_PX, view.pxPerSecond)
+  return {
+    minUs,
+    maxUs: Math.max(
+      minUs,
+      contentUs - pxToUs(view.width / 2, view.pxPerSecond)
+    ),
+  }
+}
+
 export const clampStartUs = (
   startUs: number,
   view: Pick<View, 'pxPerSecond' | 'width'>,
   contentUs: number
 ) => {
-  const minUs = -pxToUs(START_PAD_PX, view.pxPerSecond)
-  const maxUs = contentUs - pxToUs(view.width / 2, view.pxPerSecond)
-  return clamp(startUs, minUs, Math.max(minUs, maxUs))
+  const range = scrollRange(view, contentUs)
+  return clamp(startUs, range.minUs, range.maxUs)
+}
+
+export type ScrollThumb = { start: number; size: number }
+
+export const scrollThumb = (view: View, contentUs: number): ScrollThumb => {
+  const range = scrollRange(view, contentUs)
+  const visibleUs = pxToUs(view.width, view.pxPerSecond)
+  const totalUs = range.maxUs - range.minUs + visibleUs
+  if (view.width <= 0 || totalUs <= 0) return { start: 0, size: 1 }
+  return {
+    start: (view.startUs - range.minUs) / totalUs,
+    size: visibleUs / totalUs,
+  }
+}
+
+export const thumbStartUs = (start: number, view: View, contentUs: number) => {
+  const range = scrollRange(view, contentUs)
+  const totalUs =
+    range.maxUs - range.minUs + pxToUs(view.width, view.pxPerSecond)
+  return clampStartUs(range.minUs + start * totalUs, view, contentUs)
+}
+
+export const wheelScrollPx = (
+  wheel: { dx: number; dy: number; zoom: boolean; horizontal: boolean },
+  canScrollY: boolean
+) => {
+  if (wheel.zoom) return { x: 0, y: 0 }
+  if (wheel.horizontal) return { x: wheel.dy || wheel.dx, y: 0 }
+  if (canScrollY) return { x: wheel.dx, y: wheel.dy }
+  return { x: wheel.dx || wheel.dy, y: 0 }
 }
 
 export const zoomAt = (

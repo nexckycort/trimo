@@ -104,6 +104,7 @@ export const fillSlot = (
             outUs: start + lengthUs,
             speed: asset.kind === 'image' ? 1 : clip.speed,
             reversed: null,
+            stabilize: null,
           }
         : candidate
     ),
