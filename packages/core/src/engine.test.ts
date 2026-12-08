@@ -222,11 +222,11 @@ describe('toEngineTimeline', () => {
       'clip-b',
       1
     )
-    const uris = { 'a.stab2-60': 'file:///proxies/a.stab2-60.json' }
+    const uris = { 'a.stab3-60': 'file:///proxies/a.stab3-60.json' }
 
     expect(
       toEngineTimeline(project, {}, uris).segments.map((s) => s.stabilize)
-    ).toEqual([{ uri: 'file:///proxies/a.stab2-60.json' }, null, null])
+    ).toEqual([{ uri: 'file:///proxies/a.stab3-60.json' }, null, null])
     expect(
       toEngineTimeline(project).segments.every((s) => s.stabilize === null)
     ).toBe(true)
@@ -244,12 +244,12 @@ describe('toEngineTimeline', () => {
       { inUs: 0, outUs: 1_000_000 }
     )
     const uris = {
-      'a.stab2-100': 'file:///proxies/a.stab2-100.json',
-      'a-reversed.stab2-100': 'file:///proxies/a-reversed.stab2-100.json',
+      'a.stab3-100': 'file:///proxies/a.stab3-100.json',
+      'a-reversed.stab3-100': 'file:///proxies/a-reversed.stab3-100.json',
     }
 
     expect(toEngineTimeline(project, {}, uris).segments[0]?.stabilize).toEqual({
-      uri: 'file:///proxies/a-reversed.stab2-100.json',
+      uri: 'file:///proxies/a-reversed.stab3-100.json',
     })
   })
 

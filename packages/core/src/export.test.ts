@@ -274,9 +274,9 @@ describe('toExportRequest', () => {
 
     expect(
       toExportRequest(project, defaultExportSettings(project), {
-        'a.stab2-100': 'file:///proxies/a.stab2-100.json',
+        'a.stab3-100': 'file:///proxies/a.stab3-100.json',
       }).timeline.segments[0]?.stabilize
-    ).toEqual({ uri: 'file:///proxies/a.stab2-100.json' })
+    ).toEqual({ uri: 'file:///proxies/a.stab3-100.json' })
   })
 
   test('carries the chosen frame rate, codec and audio only', () => {

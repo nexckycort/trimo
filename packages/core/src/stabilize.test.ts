@@ -136,8 +136,8 @@ describe('stabilizationTargets', () => {
         target.key,
       ])
     ).toEqual([
-      ['a', 0.6, 'a.stab2-60'],
-      ['b', 1, 'b.stab2-100'],
+      ['a', 0.6, 'a.stab3-60'],
+      ['b', 1, 'b.stab3-100'],
     ])
   })
 
@@ -173,7 +173,7 @@ describe('stabilizationStatus', () => {
     expect(stabilizationStatus(NOTHING, target())).toBe('analyzing')
     expect(
       stabilizationStatus(
-        { ...NOTHING, uris: { 'a.stab2-60': 'file:///a.stab2-60.json' } },
+        { ...NOTHING, uris: { 'a.stab3-60': 'file:///a.stab3-60.json' } },
         target()
       )
     ).toBe('ready')
@@ -218,7 +218,7 @@ describe('pendingStabilizations', () => {
     expect(
       pendingStabilizations(project, {
         ...NOTHING,
-        uris: { 'a.stab2-60': 'file:///a.stab2-60.json' },
+        uris: { 'a.stab3-60': 'file:///a.stab3-60.json' },
       })
     ).toEqual([])
   })
@@ -226,17 +226,17 @@ describe('pendingStabilizations', () => {
 
 describe('stabilizationKey', () => {
   test('names the file after its asset, the file version and the strength', () => {
-    expect(stabilizationKey('a', 0.3)).toBe('a.stab2-30')
+    expect(stabilizationKey('a', 0.3)).toBe('a.stab3-30')
   })
 })
 
 describe('stabilizationFileName', () => {
   test('names the file after the estimator too, so a new estimator never adopts an old file', () => {
-    expect(stabilizationFileName('a.stab2-60', 'android2')).toBe(
-      'a.stab2-60-android2.json'
+    expect(stabilizationFileName('a.stab3-60', 'android2')).toBe(
+      'a.stab3-60-android2.json'
     )
-    expect(stabilizationFileName('a.stab2-60', 'android1')).not.toBe(
-      stabilizationFileName('a.stab2-60', 'android2')
+    expect(stabilizationFileName('a.stab3-60', 'android1')).not.toBe(
+      stabilizationFileName('a.stab3-60', 'android2')
     )
   })
 })

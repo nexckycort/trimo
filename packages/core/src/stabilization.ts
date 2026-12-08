@@ -1,7 +1,7 @@
 import { Option, Schema } from 'effect'
 import { alignedSamples, Samples, Scales, Times } from './motion-track.ts'
 
-export const STABILIZATION_VERSION = 2
+export const STABILIZATION_VERSION = 3
 
 export const STABILIZATION_TOLERANCE_US = 2_000
 

@@ -20,15 +20,15 @@ Both files are caches, like proxies ([ADR 3](0003-proxy-media.md)): keyed by ass
 - `STABILIZE_LEVELS = { low: 0.3, medium: 0.6, high: 1 }`, `STABILIZE_LEVEL_NAMES`, `stabilizeLevelOf(clip)` (nearest level, `null` when off).
 - `stabilizedAsset(project, clip)`: the video asset the engine plays for the clip, i.e. the reversed asset when `clip.reversed` resolves, else `clip.assetId`; `undefined` for photos. A reversed file is its own asset and gets its own analysis.
 - `canStabilize(project, clip)`; `setClipStabilization(project, clipId, strength | null)`: clamps to 0–1, rounds to hundredths, `0`/`null` stores `null`, returns the same project when nothing changes or the clip plays no video.
-- `motionTrackKey(assetId, estimator)` = `` `${assetId}.motion${MOTION_TRACK_VERSION}-${estimator}` `` (`a1.motion2-vision1`), where `estimator` names the platform's estimator and its revision (`vision1` on iOS, `android3`, `web2`). **Any change to an estimator's output bumps its revision**, so old tracks are never reused.
-- `stabilizationKey(assetId, strength)` = `` `${assetId}.stab${STABILIZATION_VERSION}-${Math.round(strength * 100)}` `` (`a1.stab2-60`), the key of a stabilization in `StabilizationState.uris` and in the engine timeline. The versions are in the names, so a file is never adopted by code that reads another version: **a change to the track format or the analyzer rules bumps `MOTION_TRACK_VERSION`, a change to smoothing or sampling bumps `STABILIZATION_VERSION`** (and `Stabilization.supportedVersion` in Swift and Kotlin).
+- `motionTrackKey(assetId, estimator)` = `` `${assetId}.motion${MOTION_TRACK_VERSION}-${estimator}` `` (`a1.motion2-vision1`), where `estimator` names the platform's estimator and its revision (`vision1` on iOS, `android4`, `web3`). **Any change to an estimator's output bumps its revision**, so old tracks are never reused.
+- `stabilizationKey(assetId, strength)` = `` `${assetId}.stab${STABILIZATION_VERSION}-${Math.round(strength * 100)}` `` (`a1.stab3-60`), the key of a stabilization in `StabilizationState.uris` and in the engine timeline. The versions are in the names, so a file is never adopted by code that reads another version: **a change to the track format or the analyzer rules bumps `MOTION_TRACK_VERSION`, a change to smoothing or sampling bumps `STABILIZATION_VERSION`** (and `Stabilization.supportedVersion` in Swift and Kotlin).
 - `stabilizationTarget(project, clip)` → `{ asset, strength, key } | undefined`; `stabilizationTargets(project)`: the targets of every clip, unique by key.
 - `StabilizationState = { uris: Record<key, uri>; unavailable: assetId[]; unanalyzed: assetId[]; analyzed: assetId[] }` and `stabilizationStatus(state, target)` → `'off'` (no target), `'ready'` (key in `uris`), `'unavailable'` (asset listed), `'ready'` (in `analyzed`: the track exists, another level is only smoothed), `'needsAnalysis'` (in `unanalyzed`: no track, and the user hasn't asked) or `'analyzing'`. Both apps keep this state; the panels read only this function. `pendingStabilizations(project, state)`: targets without a file, except `unavailable` (export warning).
 - Splitting, undo and redo keep `stabilize`; moving a clip to an overlay, filling a template slot (`fillSlot`) and replacing a clip's media (`replaceClipMedia`) drop it. Reversing keeps it, but the reversed file is another asset: `needsAnalysis` until the user asks.
 
 ### Files
 
-Under `<documents>/proxies/` on mobile and `proxies/` in OPFS on the web: the motion track is `<motionTrackKey>.json` (`a1.motion2-vision1.json`), a stabilization `stabilizationFileName(stabilizationKey, estimator)` = `<stabilizationKey>-<estimator>.json` (`a1.stab2-60-android2.json`). With the estimator in the name, a new estimator revision never adopts an old file.
+Under `<documents>/proxies/` on mobile and `proxies/` in OPFS on the web: the motion track is `<motionTrackKey>.json` (`a1.motion2-vision1.json`), a stabilization `stabilizationFileName(stabilizationKey, estimator)` = `<stabilizationKey>-<estimator>.json` (`a1.stab3-60-android4.json`). With the estimator in the name, a new estimator revision never adopts an old file.
 
 Deleting an asset's media deletes every file in `proxies/` whose name starts with `<assetId>.`. Writers write a temporary file whose name also starts with `<assetId>.` (e.g. `a1.motion2-vision1.json.<uuid>.tmp`), then rename it over the target atomically.
 
@@ -59,10 +59,10 @@ Analyzer rules, identical on every platform:
 - Analyze the first frame, then each frame whose presentation time is at least 15,000 µs after the last analyzed one (`MOTION_SAMPLE_INTERVAL_US`): **every frame up to 60 fps**, every other at 120. Times are the frames' real presentation times, so a variable frame rate needs nothing special.
 - Keep only the previous and the current frame.
 
-### Stabilization file, version 2 (`stabilization.ts`: `Stabilization`, `encodeStabilization`, `decodeStabilization`)
+### Stabilization file, version 3 (`stabilization.ts`: `Stabilization`, `encodeStabilization`, `decodeStabilization`)
 
 ```json
-{ "version": 2, "zoom": 1.0731, "timesUs": [0, 33333], "tx": [0.0012, 0.0031], "ty": [-0.0004, -0.0011], "rotation": [0.0001, -0.0004], "scale": [1, 0.9998] }
+{ "version": 3, "zoom": 1.0731, "timesUs": [0, 33333], "tx": [0.0012, 0.0031], "ty": [-0.0004, -0.0011], "rotation": [0.0001, -0.0004], "scale": [1, 0.9998] }
 ```
 
 `timesUs` are the track's. `tx`, `ty` (fractions of the source's width and height), `rotation` (radians, clockwise positive) and `scale` are the correction for the frame at that time; `zoom ≥ 1` is one number for the file. Values are rounded to 1e-5 (`rotation` 1e-6, `zoom` up to 1e-4).
@@ -77,23 +77,10 @@ source(p) = c + R(−rotation) · (p − c − (tx · W, ty · H)) / (zoom · sc
 
 `zoom` guarantees `source(p)` is inside the picture, so no border is ever filled. Crop, flips, transform, keyframes, filters, effects and transitions then treat the stabilized picture as they treated the source.
 
-### Smoothing (`stabilization-smoothing.ts`: `stabilizationOf(track, strength)`, `stabilizationSteps`)
+### Smoothing
 
-O(n) per channel (`dx`, `dy`, `rotation`, `ln scale`), each with its own window:
+`stabilizationOf(track, strength)` turns the track into the file: shots, a velocity-adaptive window, a ladder of shorter windows where the crop runs out, and a shift measured in the zoomed picture. See [smoothing](0011-stabilization-smoothing.md).
 
-1. **Shots.** A sample flagged `cut` starts a new shot when it is confident or both its neighbours are (an unestimated cut frame is normal; a run of unestimated frames is a whip pan, a gap). So does the first confident sample after more than 0.5 s without one. Inside a shot, a sample under `MIN_MOTION_CONFIDENCE` **holds the previous step** (a pan keeps panning) instead of counting as still. A confident sample with `|dx|` or `|dy| > 0.25`, `|rotation| > 0.35` or `|ln scale| > 0.25` is a cut too; so is an isolated spike: its size (the largest of the four) is over 0.03 and over 6× the larger of its neighbours' sizes and 0.002 (an analyzer glitch in a still shot). A cut starts a new shot and its own step counts as the identity. **Each shot is smoothed on its own**, so motion never bleeds across a cut.
-2. The path of a shot is the running sum of its steps.
-3. **Velocity-adaptive window** (after Gyroflow). The speed at a sample is the path's change over ±250 ms of real time, per second. The window goes linearly from `smoothingUs(strength)` (150 ms at strength 0, 1 s at 1) when still, down to 0.15 of it at or above 0.25 frame per second (radians per second for rotation, `ln scale` per second for zoom): a deliberate pan is followed within about 0.1 s, slow drift and shake get the long window. The window is turned into a radius in samples with the local mean interval, then a sliding minimum and one box pass (both ±250 ms) make it shrink a little before a pan starts and change smoothly.
-4. Smooth with three passes of a box filter of that per-sample radius (near Gaussian, prefix sums), reflecting the path through each end of the shot (`v[−j] = 2·v[0] − v[j]`), so a steady pan stays a steady pan to the first and last frame. When the shot's intervals vary by more than 1% (variable frame rate), the times get the same passes and each smoothed value is moved along the local slope to the frame's own time, so a pan steady in time stays steady.
-5. Correction = smoothed − path (`scale = exp` of its channel).
-6. `requiredZoom(correction, aspect)`: with corners `(±½, ±½)`, `x = (cornerX − tx) · aspect`, `y = cornerY − ty`, it is the largest over the corners of `max(2·|cos·x + sin·y| / aspect, 2·|cos·y − sin·x|) / scale`. `maxStabilizationZoom(strength)` = `1.04 + 0.11 · strength`.
-7. **Zoom target**: the smallest zoom that at most 2% of the samples need more than (a histogram in 1e-4 bins, O(n)), capped by `maxStabilizationZoom`; under 50 samples, the largest need, capped. A single bump or a short violent stretch doesn't raise the zoom of the whole asset: those samples get less correction instead.
-8. Where a correction needs more than the target, find by bisection (12 steps) the largest gain in 0–1 that, multiplied into `tx`, `ty`, `rotation` and `ln scale`, fits (a gain below 1 is less smoothing there). If any gain is below 1, replace the gains by a sliding minimum (± the strength window) followed by one box pass with held ends: never above the per-sample gain, and the picture never snaps at the limit.
-9. `zoom` = the largest `requiredZoom` of the final rounded corrections, at least 1, rounded up to 1e-4.
-
-Smoothing and zoom cover the **whole asset**, not the clip's trimmed range: trimming or splitting never changes the picture, both halves of a split match at the cut, and no edit rewrites a file.
-
-`stabilizationSteps` is the same computation as a generator that yields between its O(n) passes (about 25 per track); `stabilizationOf` runs it to the end. Both apps drive the generator with a macrotask between steps, so the JS thread never blocks for a whole track.
 
 ### Engine timeline (`packages/core/src/engine.ts`)
 

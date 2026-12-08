@@ -120,7 +120,7 @@ describe('createStabilizations', () => {
   test('a missing or invalid file plays unstabilized and is retried', async () => {
     const answers = [
       Promise.reject(new Error('NotFoundError')),
-      Promise.resolve('{"version":2}'),
+      Promise.resolve('{"version":3}'),
       Promise.resolve(JSON.stringify(file({}))),
     ]
     const files = createStabilizations(fromText(() => answers.shift()!))

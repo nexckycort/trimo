@@ -293,12 +293,38 @@ describe('the sign convention', () => {
     expect(steadiness(shaky)).toBeLessThan(0.2)
     expect(steadiness(turning)).toBeLessThan(0.2)
   })
+
+  test('a shake that needs a deep crop is cancelled in the zoomed picture too', () => {
+    const rough = trackOf(240, (index) => ({
+      dx: 0.03 * Math.sin(index * 2.1),
+      dy: 0.03 * Math.cos(index * 1.7),
+    }))
+
+    expect(stabilizationOf(rough, 1).zoom).toBeGreaterThan(1.05)
+    expect(steadiness(rough)).toBeLessThan(0.02)
+  })
 })
 
-const steadiness = (track: MotionTrack) => {
+describe('a sway wider than the crop', () => {
+  const swaying = trackOf(600, (index) => ({
+    dx: 0.004 * Math.cos(index * 0.05) + 0.012 * Math.sin(index * 1.5),
+  }))
+
+  test('is followed with a shorter window, so the jitter on it still goes', () => {
+    expect(steadiness(swaying, 0.6)).toBeLessThan(0.05)
+  })
+
+  test('never needs more than the cap', () => {
+    expect(stabilizationOf(swaying, 0.6).zoom).toBeLessThanOrEqual(
+      maxStabilizationZoom(0.6) + 1e-3
+    )
+  })
+})
+
+const steadiness = (track: MotionTrack, strength = 1) => {
   const width = 320
   const height = 180
-  const stabilization = stabilizationOf(track, 1)
+  const stabilization = stabilizationOf(track, strength)
   const center = { x: width / 2, y: height / 2 }
   const source = track.timesUs.reduce<{ x: number; y: number }[]>(
     (points, _, index) => {
