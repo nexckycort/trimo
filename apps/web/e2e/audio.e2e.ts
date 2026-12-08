@@ -1,7 +1,9 @@
 import { expect } from 'bun:test'
+import { audioClipEndUs, projectDurationUs } from '@trimo/core'
 import type { Page } from 'playwright'
 import {
   choose,
+  expectProject,
   flow,
   media,
   openEditor,
@@ -60,6 +62,60 @@ const expectAudio = (
   what: string,
   timeoutMs?: number
 ) => until(() => audio(page), check, what, timeoutMs)
+
+const AUDIO_MIDDLE_Y = 166
+const VIDEO_US = 4_000_000
+const MUSIC_TAIL_US = 2_500_000
+const SCROLLED_US = 5_000_000
+
+flow(
+  'music dragged to the edge runs past the end of the video',
+  async (page) => {
+    await openEditor(page)
+    await choose(
+      page,
+      () => page.getByRole('button', { name: 'Add media' }).click(),
+      `${media}/trimo-e2e-a.mp4`
+    )
+    const tools = page.getByRole('region', { name: 'Tools' })
+    await tools.getByRole('button', { name: 'Edit' }).waitFor()
+    await tools.getByRole('button', { name: 'Audio' }).click()
+    await choose(
+      page,
+      () => tools.getByRole('button', { name: 'Music' }).click(),
+      { name: 'clicks.wav', mimeType: 'audio/wav', buffer: clicksWav(3, 0.5) }
+    )
+    await expectProject(page, (p) => p.audioClips.length === 1, 'music added')
+    await until(
+      () => page.evaluate(() => window.trimo.initialView()),
+      Boolean,
+      'the timeline reports its view'
+    )
+    const view = (await page.evaluate(() => window.trimo.initialView()))!
+    const timeline = page.locator('canvas[aria-label="Timeline"]')
+    const box = (await timeline.boundingBox())!
+    const y = box.y + AUDIO_MIDDLE_Y
+    await page.mouse.move(
+      box.x + ((500_000 - view.startUs) * view.pxPerSecond) / 1_000_000,
+      y
+    )
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width - 2, y, { steps: 12 })
+    await Bun.sleep(1_500)
+    await page.mouse.up()
+    const widthUs = (box.width * 1_000_000) / view.pxPerSecond
+    const unscrolledReachUs =
+      Math.max(view.startUs + widthUs, VIDEO_US + widthUs / 2) + MUSIC_TAIL_US
+    await expectProject(
+      page,
+      (p) =>
+        p.audioClips.every(
+          (clip) => audioClipEndUs(clip) > unscrolledReachUs + SCROLLED_US
+        ) && projectDurationUs(p) === VIDEO_US,
+      'the music keeps scrolling past the end of the video'
+    )
+  }
+)
 
 flow(
   'music, fades, beats and voice-over',

@@ -98,6 +98,12 @@ describe('moveAudioClip', () => {
     )
   })
 
+  test('can run past the end of the video', () => {
+    const clip = music(moveAudioClip(withSong(), 'music', 4_000_000))
+
+    expect(audioClipEndUs(clip)).toBe(14_000_000)
+  })
+
   test('returns the same project when nothing moves', () => {
     const project = withSong(1_000_000)
 
@@ -132,6 +138,14 @@ describe('trimAudioClip', () => {
 
     expect(music(shortened).outUs).toBe(6_000_000)
     expect(clip.outUs).toBe(10_000_000)
+  })
+
+  test('the end can pass the end of the video up to the end of the source', () => {
+    const shortened = trimAudioClip(withSong(0), 'music', 'end', -7_000_000)
+    const clip = music(trimAudioClip(shortened, 'music', 'end', 6_000_000))
+
+    expect(audioClipEndUs(music(shortened))).toBe(3_000_000)
+    expect(audioClipEndUs(clip)).toBe(9_000_000)
   })
 
   test('a clip keeps a minimum length', () => {

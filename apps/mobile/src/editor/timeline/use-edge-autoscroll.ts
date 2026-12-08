@@ -11,18 +11,17 @@ export const useEdgeAutoscroll = (input: {
   pxPerSecond: SharedValue<number>
   playheadUs: SharedValue<number>
   trimViewUs: SharedValue<number | null>
-  durationUs: number
 }) => {
   const size = input.size
   const pxPerSecond = input.pxPerSecond
   const playheadUs = input.playheadUs
   const trimViewUs = input.trimViewUs
-  const durationUs = input.durationUs
   const active = useSharedValue(false)
   const fingerX = useSharedValue(0)
   const translationX = useSharedValue(0)
   const scrolledUs = useSharedValue(0)
   const limit = useSharedValue(0)
+  const endUs = useSharedValue(0)
 
   const frames = useFrameCallback((frame) => {
     if (!active.get()) return
@@ -40,7 +39,7 @@ export const useEdgeAutoscroll = (input: {
       return
     }
     const viewUs = playheadUs.get()
-    const nextUs = clamp(viewUs + stepUs, 0, durationUs)
+    const nextUs = clamp(viewUs + stepUs, 0, endUs.get())
     if (nextUs === viewUs) return
     playheadUs.set(nextUs)
     scrolledUs.set(scrolledUs.get() + nextUs - viewUs)
@@ -48,9 +47,10 @@ export const useEdgeAutoscroll = (input: {
 
   const setRunning = (running: boolean) => frames.setActive(running)
 
-  const begin = (x: number) => {
+  const begin = (x: number, scrollEndUs: number) => {
     'worklet'
     fingerX.set(x)
+    endUs.set(scrollEndUs)
     translationX.set(0)
     scrolledUs.set(0)
     limit.set(0)

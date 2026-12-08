@@ -64,7 +64,6 @@ export const useTimelineDrag = (input: {
     pxPerSecond,
     playheadUs,
     trimViewUs,
-    durationUs,
   })
 
   const dragTo = (translationX: number) => {
