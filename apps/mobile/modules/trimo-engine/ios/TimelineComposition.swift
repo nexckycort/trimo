@@ -83,7 +83,7 @@ struct Timeline: Decodable, Equatable {
   let overlays: [TimelineOverlay]
   let filters: [TimelineFilterSegment]
 
-  static let schemaVersion = 7
+  static let schemaVersion = 8
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)
@@ -306,6 +306,9 @@ actor TimelineCompositionBuilder {
       return (track as AVCompositionTrack, segments.indices.filter { $0 % laneCount == lane })
     }
     let videoTracks = lanes.map(\.video).filter { !$0.segments.isEmpty }
+    if let mainVideo = videoTracks.first {
+      Self.pad(mainVideo, to: cmTime(us: timeline.durationUs))
+    }
     let builtOverlays = try await buildOverlays(
       timeline.overlays,
       in: composition,

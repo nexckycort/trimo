@@ -41,7 +41,7 @@ describe('toEngineTimeline', () => {
       projectWith(videoAsset('a', 1_000_000), videoAsset('b', 2_000_000))
     )
 
-    expect(timeline.schemaVersion).toBe(7)
+    expect(timeline.schemaVersion).toBe(8)
     expect(timeline.durationUs).toBe(3_000_000)
     expect(timeline.segments).toEqual([
       {
@@ -103,7 +103,7 @@ describe('toEngineTimeline', () => {
     ])
   })
 
-  test('texts are cut at the end of the video', () => {
+  test('texts past the end of the video extend the project', () => {
     const project = {
       ...projectWith(videoAsset('a', 2_000_000)),
       texts: [
@@ -113,15 +113,63 @@ describe('toEngineTimeline', () => {
       ],
     }
 
-    expect(
-      toEngineTimeline(project).texts.map((text) => [text.id, text.endUs])
-    ).toEqual([
+    const timeline = toEngineTimeline(project)
+
+    expect(timeline.durationUs).toBe(4_000_000)
+    expect(timeline.texts.map((text) => [text.id, text.endUs])).toEqual([
       ['inside', 1_000_000],
-      ['overflowing', 2_000_000],
+      ['overflowing', 4_000_000],
+      ['after', 3_000_000],
     ])
   })
 
-  test('filter segments are cut at the end of the video and skip zero intensity', () => {
+  test('the project lasts as long as its longest track', () => {
+    const base = projectWith(videoAsset('a', 2_000_000))
+    const project = {
+      ...base,
+      assets: {
+        ...base.assets,
+        song: audioAsset('song', 10_000_000),
+        photo: imageAsset('photo'),
+      },
+      audioClips: [
+        {
+          id: 'music',
+          assetId: 'song',
+          startUs: 1_000_000,
+          inUs: 0,
+          outUs: 6_000_000,
+          volume: 1,
+          fadeInUs: 0,
+          fadeOutUs: 0,
+          track: 0,
+        },
+      ],
+      overlays: [overlayOn('photo', 'photo', 3_000_000, 5_000_000)],
+      texts: [textOverlay('title', 0, 5_000_000)],
+    }
+
+    expect(toEngineTimeline(project).durationUs).toBe(8_000_000)
+    expect(toEngineTimeline({ ...project, overlays: [] }).durationUs).toBe(
+      7_000_000
+    )
+  })
+
+  test('audio without a main track has no duration', () => {
+    const project = addAudioClip(
+      projectWith(),
+      audioAsset('song', 3_000_000),
+      'music',
+      0
+    )
+
+    expect(toEngineTimeline(project)).toMatchObject({
+      durationUs: 0,
+      audio: [],
+    })
+  })
+
+  test('filter segments are cut at the end of the project and skip zero intensity', () => {
     const project = {
       ...projectWith(videoAsset('a', 2_000_000)),
       filters: [
@@ -239,7 +287,7 @@ describe('toEngineTimeline', () => {
     ).toEqual([0.5])
   })
 
-  test('audio clips resolve their asset and stop with the video', () => {
+  test('audio clips resolve their asset and play past the video', () => {
     const base = projectWith(videoAsset('a', 2_000_000))
     const song = audioAsset('song', 10_000_000)
     const project = {
@@ -277,16 +325,27 @@ describe('toEngineTimeline', () => {
         uri: 'file:///media/song.m4a',
         startUs: 500_000,
         inUs: 1_000_000,
-        outUs: 2_500_000,
+        outUs: 10_000_000,
         sourceDurationUs: 10_000_000,
         volume: 0.5,
+        fadeInUs: 0,
+        fadeOutUs: 0,
+      },
+      {
+        id: 'late',
+        uri: 'file:///media/song.m4a',
+        startUs: 2_000_000,
+        inUs: 0,
+        outUs: 1_000_000,
+        sourceDurationUs: 10_000_000,
+        volume: 1,
         fadeInUs: 0,
         fadeOutUs: 0,
       },
     ])
   })
 
-  test('overlays resolve their asset, prefer the proxy and stop with the video', () => {
+  test('overlays resolve their asset, prefer the proxy and play past the video', () => {
     const base = projectWith(videoAsset('a', 2_000_000))
     const project = {
       ...base,
@@ -312,7 +371,7 @@ describe('toEngineTimeline', () => {
         kind: 'video',
         startUs: 500_000,
         inUs: 0,
-        outUs: 1_500_000,
+        outUs: 5_000_000,
         sourceDurationUs: 5_000_000,
         width: 1920,
         height: 1080,
@@ -336,8 +395,24 @@ describe('toEngineTimeline', () => {
         volume: 1,
         ...overlayLook,
       },
+      {
+        id: 'late',
+        uri: 'file:///media/photo.jpg',
+        kind: 'image',
+        startUs: 2_000_000,
+        inUs: 0,
+        outUs: 1_000_000,
+        sourceDurationUs: 0,
+        width: 1080,
+        height: 1920,
+        transform: { x: 0.5, y: 0.5, scale: 0.5, rotation: 0, opacity: 1 },
+        keyframes: [],
+        volume: 1,
+        ...overlayLook,
+      },
     ])
   })
+
   test('sends overlay and text keyframes with their offsets', () => {
     const base = addOverlay(
       projectWith(videoAsset('a', 5_000_000)),

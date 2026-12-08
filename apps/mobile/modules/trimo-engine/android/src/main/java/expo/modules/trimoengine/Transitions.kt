@@ -57,8 +57,14 @@ object MainTrack {
   fun crossfadeUs(segments: List<EngineSegment>, index: Int): Pair<Long, Long> =
     (segments.getOrNull(index - 1)?.transition?.durationUs ?: 0L) to (segments[index].transition?.durationUs ?: 0L)
 
+  fun endUs(timeline: EngineTimeline) = timeline.segments.lastOrNull()?.let { it.startUs + it.durationUs } ?: 0L
+
   fun sequences(timeline: EngineTimeline, items: List<EditedMediaItem>): List<EditedMediaItemSequence> {
-    if (!hasTransitions(timeline)) return listOf(EditedMediaItemSequence.withAudioAndVideoFrom(items))
+    if (!hasTransitions(timeline)) {
+      val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO))
+      items.forEach(builder::addItem)
+      return listOf(builder.padded(timeline, endUs(timeline)))
+    }
     return listOf(0, 1).map { lane -> laneSequence(timeline, items, lane) }
   }
 
@@ -70,9 +76,13 @@ object MainTrack {
       builder.addItem(items[index])
       segment.startUs + segment.durationUs
     }
-    // A finished input keeps its last frame in the compositor, so trailing gap frames are needed to hide it.
-    if (timeline.durationUs > endUs) builder.addGap(timeline.durationUs - endUs)
-    return builder.build()
+    return builder.padded(timeline, endUs)
+  }
+
+  // A finished input keeps its last frame in the compositor, and the project can outlast its video, so trailing gap frames show black until its end.
+  private fun EditedMediaItemSequence.Builder.padded(timeline: EngineTimeline, endUs: Long): EditedMediaItemSequence {
+    if (timeline.durationUs > endUs) addGap(timeline.durationUs - endUs)
+    return build()
   }
 
   fun settings(timeline: EngineTimeline, fps: Int): MainLaneSettings? {

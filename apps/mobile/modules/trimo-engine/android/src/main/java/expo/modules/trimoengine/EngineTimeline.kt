@@ -154,7 +154,7 @@ data class EngineTimeline(
   )
 
   companion object {
-    const val SCHEMA_VERSION = 7
+    const val SCHEMA_VERSION = 8
 
     fun parse(json: String): EngineTimeline {
       val root = JSONObject(json)

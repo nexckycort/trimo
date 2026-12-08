@@ -185,7 +185,7 @@ describe('engine fades', () => {
     })
   })
 
-  test('audio fades fit the part that plays before the video ends', () => {
+  test('audio that runs past the video keeps its whole fade out', () => {
     const project = setAudioClipFades(
       trimAudioClip(withSong(), 'music', 'end', 0),
       'music',
@@ -193,9 +193,9 @@ describe('engine fades', () => {
     )
 
     expect(toEngineTimeline(project).audio[0]).toMatchObject({
-      outUs: 4_000_000,
+      outUs: 10_000_000,
       fadeInUs: 1_000_000,
-      fadeOutUs: 3_000_000,
+      fadeOutUs: 5_000_000,
     })
   })
 })

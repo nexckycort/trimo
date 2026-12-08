@@ -40,6 +40,7 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
 
   fun accepts(next: EngineTimeline): Boolean =
     skeleton(next) == skeleton(timeline) &&
+      OverlayLayers.isLayered(next) == layered &&
       textLayers.all { it.fits(next.texts) } &&
       next.overlays.indices.all { next.overlays[it].bakedScale <= built.overlays[it].bakedScale }
 

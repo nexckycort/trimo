@@ -16,7 +16,14 @@ import kotlin.math.roundToInt
 
 @OptIn(UnstableApi::class)
 object OverlayLayers {
-  fun isLayered(timeline: EngineTimeline) = timeline.overlays.isNotEmpty() || MainTrack.hasTransitions(timeline)
+  fun isLayered(timeline: EngineTimeline) =
+    timeline.overlays.isNotEmpty() || MainTrack.hasTransitions(timeline) || drawsPastVideo(timeline)
+
+  // Texts and filters ride on the main clips' effects unless layered, and the gap after the last clip has none.
+  private fun drawsPastVideo(timeline: EngineTimeline): Boolean {
+    val endUs = MainTrack.endUs(timeline)
+    return timeline.texts.any { it.endUs > endUs } || timeline.filters.any { it.endUs > endUs }
+  }
 
   // DefaultVideoCompositor draws input 0 on top, so a transparent clock leads and the main track comes last.
   fun compose(live: LiveTimeline, main: List<EditedMediaItemSequence>, outputSize: Size): Composition.Builder {
