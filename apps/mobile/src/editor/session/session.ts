@@ -1,4 +1,4 @@
-import { type Project, projectDurationUs } from '@trimo/core'
+import { type Project, projectEndUs } from '@trimo/core'
 import { Option, Schema } from 'effect'
 import { type Selection, selectionIds, selectionOf } from '../selection'
 import {
@@ -71,11 +71,7 @@ export const restoreSession = (
       (tool.isEnabled?.({ project, selection }) ?? true)
   )
   return {
-    playheadUs: clamp(
-      Math.round(saved.playheadUs),
-      0,
-      projectDurationUs(project)
-    ),
+    playheadUs: clamp(Math.round(saved.playheadUs), 0, projectEndUs(project)),
     pxPerSecond: clamp(saved.pxPerSecond, MIN_PX_PER_SECOND, MAX_PX_PER_SECOND),
     selection,
     menu,

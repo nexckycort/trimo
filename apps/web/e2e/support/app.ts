@@ -237,3 +237,34 @@ export const expectProject = (
   what: string,
   timeoutMs?: number
 ) => until(() => project(page), check, what, timeoutMs)
+
+export const previewLuma = async (page: Page) => {
+  const area = (await page
+    .getByRole('region', { name: 'Preview' })
+    .locator('canvas')
+    .boundingBox())!
+  const shot = await page.screenshot({
+    clip: {
+      x: area.x + area.width * 0.2,
+      y: area.y + area.height * 0.2,
+      width: area.width * 0.6,
+      height: area.height * 0.6,
+    },
+  })
+  return page.evaluate(async (base64) => {
+    const bitmap = await createImageBitmap(
+      await (await fetch(`data:image/png;base64,${base64}`)).blob()
+    )
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext(
+      '2d',
+      { willReadFrequently: true }
+    )!
+    context.drawImage(bitmap, 0, 0)
+    const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data
+    const sum = pixels.reduce(
+      (total, value, index) => (index % 4 === 3 ? total : total + value),
+      0
+    )
+    return sum / ((pixels.length / 4) * 3)
+  }, shot.toString('base64'))
+}

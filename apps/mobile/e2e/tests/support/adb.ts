@@ -18,3 +18,14 @@ export const playbackErrors = (device: Device) =>
   adb(device, 'logcat', '-d', '-s', 'TrimoPreviewView:E')
     .split('\n')
     .filter((line) => line.includes('Playback error')).length
+
+export const latestExportMs = (device: Device) =>
+  Number(
+    /duration=(\d+)/.exec(
+      adb(
+        device,
+        'shell',
+        `content query --uri content://media/external/video/media --projection duration --where "relative_path LIKE 'Movies/Trimo%'" --sort "date_added DESC"`
+      )
+    )?.[1] ?? 0
+  )

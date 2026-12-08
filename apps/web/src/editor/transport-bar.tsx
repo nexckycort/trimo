@@ -1,5 +1,5 @@
 import { useSelector } from '@tanstack/react-store'
-import { projectDurationUs } from '@trimo/core'
+import { projectEndUs } from '@trimo/core'
 import { useEffect, useRef } from 'react'
 import FullscreenIcon from '~icons/material-symbols/fullscreen'
 import FullscreenExitIcon from '~icons/material-symbols/fullscreen-exit'
@@ -29,7 +29,7 @@ export function TransportBar() {
     (state) => state.history.present.canvas.fps
   )
   const durationUs = useSelector(editorStore, (state) =>
-    projectDurationUs(state.history.present)
+    projectEndUs(state.history.present)
   )
   return (
     <div className='flex h-11 shrink-0 items-center gap-3 px-3 text-sm tabular-nums'>

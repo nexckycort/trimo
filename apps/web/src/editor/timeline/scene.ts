@@ -8,7 +8,7 @@ import {
   overlayEndUs,
   type PlacedClip,
   type Project,
-  projectDurationUs,
+  projectEndUs,
 } from '@trimo/core'
 import { LANES } from './metrics'
 
@@ -126,7 +126,7 @@ export const buildScene = (project: Project, labels: FilterLabels): Scene => {
       fadeOutUs: 0,
     })),
   ]
-  const durationUs = projectDurationUs(project)
+  const durationUs = projectEndUs(project)
   return {
     project,
     clips: layoutClips(project.clips),

@@ -16,7 +16,7 @@ const TRIM_HANDLE = 7 / 60
 const TEXT_LANE = 202
 const TEXT_SECONDS = 3
 const AUDIO_LANE = 140
-const PAST_THE_VIDEO = /^00:(09|[1-5]\d) \/ 00:08$/
+const PAST_THE_VIDEO = /^00:(09|[1-5]\d) \/ 00:(09|[1-5]\d)$/
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })

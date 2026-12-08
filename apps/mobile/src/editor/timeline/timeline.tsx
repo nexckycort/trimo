@@ -5,6 +5,7 @@ import {
   mediaAssets,
   overlayEndUs,
   type Project,
+  projectEndUs,
   type TrimEdge,
   trimRangeUs,
 } from '@trimo/core'
@@ -83,7 +84,7 @@ export function Timeline({
   const clips = layoutClips(project.clips)
   const durationUs = clips.at(-1)?.endUs ?? 0
   const scrollEndUs = Math.max(
-    durationUs,
+    projectEndUs(project),
     ...project.audioClips.map(audioClipEndUs),
     ...project.overlays.map(overlayEndUs)
   )
@@ -290,7 +291,7 @@ export function Timeline({
     onFinalize: drag.release,
   })
 
-  const pinch = useZoomGesture(zoom, size, durationUs)
+  const pinch = useZoomGesture(zoom, size, scrollEndUs)
 
   const tap = useTimelineTap({
     layout,
@@ -322,7 +323,7 @@ export function Timeline({
     pxPerSecond,
     zooming,
     fps: project.canvas.fps,
-    durationUs,
+    durationUs: scrollEndUs,
     trimViewUs,
     trimGrab,
     trimDeltaUs,

@@ -1,4 +1,4 @@
-import { type ProjectSummary, projectDurationUs } from '@trimo/core'
+import { type ProjectSummary, projectEndUs } from '@trimo/core'
 import { Option, Schema } from 'effect'
 
 const IndexEntry = Schema.Struct({
@@ -35,7 +35,7 @@ export const indexEntry = (
 ): IndexEntry => ({
   id: project.id,
   name: project.name,
-  durationUs: projectDurationUs(project),
+  durationUs: projectEndUs(project),
   clipCount: project.clips.length,
   updatedAt: project.updatedAt,
   openedAt: previous?.openedAt ?? project.updatedAt,

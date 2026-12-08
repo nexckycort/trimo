@@ -75,3 +75,25 @@ export const whiteShare = (
     (area.width * area.height)
   )
 }
+
+export const centerBrightness = (file: string) => {
+  const png = PNG.sync.read(readFileSync(file))
+  const width = Math.round(png.width / 2)
+  const height = Math.round(png.height / 2)
+  return (
+    Array.from({ length: width * height }, (_, index) =>
+      [0, 1, 2].reduce(
+        (sum, c) =>
+          sum +
+          channel(
+            png,
+            Math.round(png.width / 4) + (index % width),
+            Math.round(png.height / 4) + Math.floor(index / width),
+            c
+          ),
+        0
+      )
+    ).reduce((sum, value) => sum + value, 0) /
+    (width * height * 3)
+  )
+}
