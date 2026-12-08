@@ -133,6 +133,10 @@ export const toEngineTimeline = (
             outUs: clip.reversed.outUs - clip.inUs,
           }
         : { asset, inUs: clip.inUs, outUs: clip.outUs }
+    const fades = fitFades(clip, clip.endUs - clip.startUs, {
+      inUs: placed[index - 1]?.transitionUs ?? 0,
+      outUs: clip.transitionUs,
+    })
     return [
       {
         clipId: clip.id,
@@ -145,16 +149,13 @@ export const toEngineTimeline = (
         volume: project.mainTrackMuted ? 0 : clip.volume,
         filter: engineFilter(clip),
         effect: clip.effect?.intensity ? clip.effect : null,
-        ...fitFades(clip, clip.endUs - clip.startUs, {
-          inUs: placed[index - 1]?.transitionUs ?? 0,
-          outUs: clip.transitionUs,
-        }),
+        ...fades,
         speed: clip.speed,
         adjust: adjustmentsOf(clip),
         lut: engineLut(project, clip),
         width: asset.width,
         height: asset.height,
-        ...animatedClipTransform(clip),
+        ...animatedClipTransform(clip, fades),
         crop: clip.crop,
         flipX: clip.flipX,
         flipY: clip.flipY,
