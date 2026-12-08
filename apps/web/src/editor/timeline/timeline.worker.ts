@@ -45,6 +45,9 @@ import {
   followPlayhead,
   pxToUs,
   scrollBy,
+  scrollThumb,
+  thumbStartUs,
+  wheelScrollPx,
   wheelZoomFactor,
   xToUs,
   zoomAt,
@@ -92,6 +95,9 @@ const state = {
   dirty: true,
   drawnPlayheadUs: 0,
   shownPlayheadX: null as number | null,
+  shownThumb: { start: 0, size: 0 },
+  shownScrollY: -1,
+  scrollHeld: false,
   keyframesUs: [] as number[],
   lastFrameMs: 0,
   media,
@@ -288,17 +294,11 @@ const wheel = (command: Extract<TimelineCommand, { type: 'wheel' }>) => {
       scene.contentUs
     )
   const maxScrollY = Math.max(0, scene.height - state.height)
-  const vertical = !command.zoom && !command.horizontal && maxScrollY > 0
-  if (vertical) state.scrollY = clamp(state.scrollY + command.dy, 0, maxScrollY)
-  const horizontalPx = command.zoom
-    ? 0
-    : command.horizontal
-      ? command.dy || command.dx
-      : vertical
-        ? command.dx
-        : command.dx || command.dy
-  if (horizontalPx !== 0)
-    state.view.startUs = scrollBy(state.view, horizontalPx, scene.contentUs)
+  const scroll = wheelScrollPx(command, maxScrollY > 0)
+  if (scroll.y !== 0)
+    state.scrollY = clamp(state.scrollY + scroll.y, 0, maxScrollY)
+  if (scroll.x !== 0)
+    state.view.startUs = scrollBy(state.view, scroll.x, scene.contentUs)
   if (state.pressed) followPointer()
   state.dirty = true
 }
@@ -442,6 +442,20 @@ const reportView = (nowMs: number) => {
   send({ type: 'view', view: state.viewSeen })
 }
 
+const reportScroll = (scene: Scene) => {
+  const thumb = scrollThumb(state.view, scene.contentUs)
+  const shown = state.shownThumb
+  if (
+    thumb.start === shown.start &&
+    thumb.size === shown.size &&
+    state.scrollY === state.shownScrollY
+  )
+    return
+  state.shownThumb = thumb
+  state.shownScrollY = state.scrollY
+  send({ type: 'scroll', thumb, y: state.scrollY })
+}
+
 const tick = (nowMs: number) => {
   requestAnimationFrame(tick)
   stats.frame(nowMs)
@@ -458,7 +472,8 @@ const tick = (nowMs: number) => {
     const playheadUs = readPlayheadUs(state.playhead, state.playheadUs)
     if (playheadUs !== state.playheadUs) {
       state.playheadUs = playheadUs
-      if (!state.pressed) followTo(playheadUs, scene.contentUs)
+      if (!state.pressed && !state.scrollHeld)
+        followTo(playheadUs, scene.contentUs)
     }
   }
   if (state.pressed && state.gesture.type !== 'none') {
@@ -494,6 +509,7 @@ const tick = (nowMs: number) => {
     send({ type: 'playhead', x: shownX })
   }
   if (!based) return
+  reportScroll(scene)
   if (media.state.starved) state.dirty = true
   requestMedia()
 }
@@ -534,6 +550,11 @@ addEventListener('message', (event: MessageEvent<TimelineCommand>) => {
   if (command.type === 'pointer') pointer(command.phase, command.x, command.y)
   if (command.type === 'wheel') wheel(command)
   if (command.type === 'key') key(command.action)
+  if (command.type === 'scrollTo') {
+    state.scrollHeld = command.held
+    state.view.startUs = thumbStartUs(command.start, state.view, contentUs())
+    if (state.pressed) followPointer()
+  }
   if (command.type === 'follow') state.follow = command.clock
   if (command.type === 'seek') placePlayhead(command.timeUs)
   if (command.type !== 'pointer' && command.type !== 'seek') state.dirty = true
