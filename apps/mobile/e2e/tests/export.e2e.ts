@@ -47,6 +47,18 @@ test('export settings are picked from the header and kept for the next project',
   await expect(screen.getByText('Frame rate')).toBeHidden()
 })
 
+test('clips smaller than 1080p still export at 1080p by default', async ({
+  screen,
+}) => {
+  await expect(screen.getByLabel('Export settings, 1080p')).toBeVisible()
+  await screen.getByTestId('export-settings').tap()
+  await expect(
+    screen.getByText('Sharp on phones and social media')
+  ).toBeVisible()
+  await expect(screen.getByText('720p', { exact: true })).toBeVisible()
+  await expect(screen.getByText('1080p', { exact: true }).last()).toBeVisible()
+})
+
 test('edits are still there after leaving and reopening the project', async ({
   device,
   screen,

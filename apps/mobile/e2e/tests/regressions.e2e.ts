@@ -1,19 +1,30 @@
 import { test } from '@e2e-dev/mobile'
-import { expect, type Locator } from 'e2e'
-import { adb, PACKAGE } from './support/adb.ts'
+import { expect } from 'e2e'
+import { adb, density, PACKAGE } from './support/adb.ts'
 import {
+  box,
   createProject,
   freshApp,
   killAndRelaunch,
   pickSeeded,
   SEEDED,
 } from './support/app.ts'
-import { colorShare, pixelDifference } from './support/pixels.ts'
-import { dragWithoutFling, scrubBy, selectClipAt } from './support/timeline.ts'
+import { colorShare, pixelDifference, whiteShare } from './support/pixels.ts'
+import {
+  dragWithoutFling,
+  openTool,
+  scrubBy,
+  selectClipAt,
+  timelinePoint,
+} from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
   await createProject(screen)
+})
+
+test.afterEach(({ device }) => {
+  adb(device, 'shell', 'wm', 'size', 'reset')
 })
 
 test('a small overlay dragged from its center moves, and one undo puts it back', async ({
@@ -145,6 +156,69 @@ test('thumbnails a power cut left empty are drawn again', async ({
   await drawn('again')
 })
 
+test('the filter sheet and the Adjust tool fit a short screen', async ({
+  device,
+  screen,
+}) => {
+  adb(
+    device,
+    'shell',
+    'wm',
+    'size',
+    `${SHORT_SCREEN.width}x${SHORT_SCREEN.height}`
+  )
+  await screen.getByTestId('tool-filters').tap()
+  await screen.getByTestId('tool-filters.clip').tap()
+  const applyAll = await box(screen.getByRole('button', 'Apply to all'))
+  const cards = await Promise.all(
+    (await screen.getByTestId(FILTER_CARD).all()).map(box)
+  )
+  expect(cards.length).toBeGreaterThanOrEqual(4)
+  cards.forEach((card) => {
+    expect(Math.abs(card.width - card.height)).toBeLessThan(3)
+    expect(card.y + card.height).toBeLessThanOrEqual(applyAll.y)
+  })
+  expect(applyAll.y + applyAll.height).toBeLessThanOrEqual(SHORT_SCREEN.height)
+
+  await screen.getByRole('button', 'Done').tap()
+  await openTool(screen, device, screen.getByTestId('tool-clip.adjust'))
+  const icons = await box(screen.getByTestId('adjust-exposure'))
+  const slider = await box(screen.getByLabel('Exposure', { exact: true }))
+  const reset = await box(screen.getByRole('button', 'Reset'))
+  expect(icons.y + icons.height).toBeLessThanOrEqual(slider.y)
+  expect(slider.y + slider.height).toBeLessThanOrEqual(reset.y)
+  expect(reset.y + reset.height).toBeLessThanOrEqual(SHORT_SCREEN.height)
+})
+
+test('the cuts between clips are white buttons', async ({ device, screen }) => {
+  await scrubBy(screen, device, 2)
+  await selectClipAt(screen, device, 0.5)
+  await screen.getByTestId('tool-clip.split').tap()
+  await device.back()
+  await expect(screen.getByTestId('tool-edit')).toBeVisible()
+  await scrubBy(screen, device, 1)
+  const timeline = screen.getByTestId('timeline')
+  const frame = await box(timeline)
+  const shot = await timeline.screenshot('cuts')
+  const side = Math.round(CUT_BUTTON_DP * density(device))
+  const whiteAt = async (seconds: number) => {
+    const point = await timelinePoint(screen, device, seconds)
+    return whiteShare(shot, {
+      x: Math.round(point.x - frame.x - side / 2),
+      y: Math.round(point.y - frame.y - side / 2),
+      width: side,
+      height: side,
+    })
+  }
+  expect(await whiteAt(-1)).toBeGreaterThan(WHITE_BUTTON)
+  expect(await whiteAt(1)).toBeGreaterThan(WHITE_BUTTON)
+  expect(await whiteAt(-0.5)).toBeLessThan(WHITE_BUTTON)
+})
+
+const SHORT_SCREEN = { width: 1080, height: 1700 }
+const FILTER_CARD = /^filter-(?!tab-|search)[a-zA-Z]+$/
+const CUT_BUTTON_DP = 12
+const WHITE_BUTTON = 0.5
 const DEFAULT_TEXT_Y = 0.8
 const MOVED = 0.005
 const SAME = 0.004
@@ -159,12 +233,6 @@ const at = (
   x: Math.round(frame.x + frame.width * x),
   y: Math.round(frame.y + frame.height * y),
 })
-
-const box = async (locator: Locator) => {
-  const value = await locator.boundingBox()
-  if (!value) throw new Error('The element has no box')
-  return value
-}
 
 const center = (value: {
   x: number

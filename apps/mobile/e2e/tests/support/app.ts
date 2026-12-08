@@ -81,3 +81,9 @@ export const killAndRelaunch = async (app: App, device: Device) => {
   adb(device, 'shell', 'am', 'force-stop', PACKAGE)
   await app.open()
 }
+
+export const box = async (locator: Locator) => {
+  const value = await locator.boundingBox()
+  if (!value) throw new Error('The element has no box')
+  return value
+}
