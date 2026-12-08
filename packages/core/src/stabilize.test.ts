@@ -134,8 +134,8 @@ describe('stabilizationTargets', () => {
         target.key,
       ])
     ).toEqual([
-      ['a', 0.6, 'a.stab-60'],
-      ['b', 1, 'b.stab-100'],
+      ['a', 0.6, 'a.stab1-60'],
+      ['b', 1, 'b.stab1-100'],
     ])
   })
 
@@ -155,31 +155,46 @@ describe('stabilizationTargets', () => {
 
 const target = () => stabilizationTarget(stabilized(), firstClip(stabilized()))
 
+const NOTHING = { uris: {}, unavailable: [], unanalyzed: [] }
+
 describe('stabilizationStatus', () => {
   test('is off for a clip that is not stabilized', () => {
     expect(
       stabilizationStatus(
-        { uris: {}, unavailable: [] },
+        NOTHING,
         stabilizationTarget(twoClips(), firstClip(twoClips()))
       )
     ).toBe('off')
   })
 
   test('is analyzing until the stabilization file exists', () => {
-    expect(stabilizationStatus({ uris: {}, unavailable: [] }, target())).toBe(
-      'analyzing'
-    )
+    expect(stabilizationStatus(NOTHING, target())).toBe('analyzing')
     expect(
       stabilizationStatus(
-        { uris: { 'a.stab-60': 'file:///a.stab-60.json' }, unavailable: [] },
+        { ...NOTHING, uris: { 'a.stab1-60': 'file:///a.stab1-60.json' } },
         target()
       )
     ).toBe('ready')
   })
 
+  test('waits for the user when the asset has no motion track', () => {
+    expect(
+      stabilizationStatus({ ...NOTHING, unanalyzed: ['a'] }, target())
+    ).toBe('needsAnalysis')
+  })
+
   test('is unavailable when the asset could not be analyzed', () => {
     expect(
-      stabilizationStatus({ uris: {}, unavailable: ['a'] }, target())
+      stabilizationStatus(
+        { ...NOTHING, unavailable: ['a'], unanalyzed: ['a'] },
+        target()
+      )
     ).toBe('unavailable')
+  })
+})
+
+describe('stabilizationKey', () => {
+  test('names the file after its asset, the file version and the strength', () => {
+    expect(stabilizationKey('a', 0.3)).toBe('a.stab1-30')
   })
 })

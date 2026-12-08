@@ -14,6 +14,7 @@ import { estimateExportBytes, defaultExportSettings } from './export.ts'
 import { setClipFades } from './fades.ts'
 import { imageAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
 import type { Project } from './project.ts'
+import { setClipStabilization } from './stabilize.ts'
 import {
   IMAGE_CLIP_US,
   layoutClips,
@@ -281,6 +282,16 @@ describe('replaceClipMedia', () => {
       filter: 'mono',
     })
     expect(projectDurationUs(project)).toBe(4_000_000)
+  })
+
+  test('drops the stabilization so replacing never starts an analysis', () => {
+    const project = replaceClipMedia(
+      setClipStabilization(twoClips(), 'clip-a', 0.6),
+      'clip-a',
+      videoAsset('c', 10_000_000)
+    )
+
+    expect(clipA(project).stabilize).toBe(null)
   })
 
   test('clamps to a shorter source', () => {

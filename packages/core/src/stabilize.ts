@@ -1,4 +1,5 @@
 import type { Asset, Clip, Project } from './project.ts'
+import { STABILIZATION_VERSION } from './stabilization.ts'
 import { clamp } from './timeline.ts'
 
 export const STABILIZE_LEVELS = { low: 0.3, medium: 0.6, high: 1 } as const
@@ -11,7 +12,12 @@ export const STABILIZE_LEVEL_NAMES: readonly StabilizeLevel[] = [
   'high',
 ]
 
-export type StabilizationStatus = 'off' | 'analyzing' | 'ready' | 'unavailable'
+export type StabilizationStatus =
+  | 'off'
+  | 'needsAnalysis'
+  | 'analyzing'
+  | 'ready'
+  | 'unavailable'
 
 export type StabilizationTarget = {
   asset: Asset
@@ -22,6 +28,7 @@ export type StabilizationTarget = {
 export type StabilizationState = {
   uris: Readonly<Record<string, string>>
   unavailable: readonly string[]
+  unanalyzed: readonly string[]
 }
 
 export const stabilizationStatus = (
@@ -30,8 +37,9 @@ export const stabilizationStatus = (
 ): StabilizationStatus => {
   if (!target) return 'off'
   if (target.key in state.uris) return 'ready'
-  return state.unavailable.includes(target.asset.id)
-    ? 'unavailable'
+  if (state.unavailable.includes(target.asset.id)) return 'unavailable'
+  return state.unanalyzed.includes(target.asset.id)
+    ? 'needsAnalysis'
     : 'analyzing'
 }
 
@@ -75,7 +83,7 @@ export const setClipStabilization = (
 }
 
 export const stabilizationKey = (assetId: string, strength: number) =>
-  `${assetId}.stab-${Math.round(strength * 100)}`
+  `${assetId}.stab${STABILIZATION_VERSION}-${Math.round(strength * 100)}`
 
 export const stabilizationTarget = (
   project: Project,

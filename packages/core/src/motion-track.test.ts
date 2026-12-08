@@ -56,13 +56,28 @@ describe('decodeMotionTrack', () => {
     ).toBe(null)
   })
 
+  test('rejects a sample that is not a number', () => {
+    expect(
+      decodeMotionTrack(JSON.stringify({ ...track, dx: [0, '0.01', 0] }))
+    ).toBe(null)
+  })
+
+  test('rejects a time that is negative or not whole', () => {
+    expect(
+      decodeMotionTrack(JSON.stringify({ ...track, timesUs: [-1, 2, 3] }))
+    ).toBe(null)
+    expect(
+      decodeMotionTrack(JSON.stringify({ ...track, timesUs: [0, 1.5, 3] }))
+    ).toBe(null)
+  })
+
   test('rejects text that is not JSON', () => {
     expect(decodeMotionTrack('{')).toBe(null)
   })
 })
 
 describe('motionTrackKey', () => {
-  test('names the track after its asset', () => {
-    expect(motionTrackKey('a1')).toBe('a1.motion')
+  test('names the track after its asset and the track version', () => {
+    expect(motionTrackKey('a1')).toBe('a1.motion1')
   })
 })

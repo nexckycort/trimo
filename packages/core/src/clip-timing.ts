@@ -108,6 +108,7 @@ export const replaceClipMedia = (
       outUs,
       speed,
       reversed: null,
+      stabilize: null,
     }),
     assets: { ...project.assets, [asset.id]: asset },
   }
