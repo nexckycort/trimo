@@ -344,14 +344,18 @@ export {
   type Correction,
   decodeStabilization,
   encodeStabilization,
-  maxStabilizationZoom,
   requiredZoom,
   sampleStabilization,
-  smoothingUs,
   Stabilization,
+  STABILIZATION_TOLERANCE_US,
   STABILIZATION_VERSION,
-  stabilizationOf,
 } from './stabilization.ts'
+export {
+  maxStabilizationZoom,
+  smoothingUs,
+  stabilizationOf,
+  stabilizationSteps,
+} from './stabilization-smoothing.ts'
 export {
   canStabilize,
   setClipStabilization,
