@@ -1,6 +1,6 @@
 import { type EngineTimeline, toEngineTimeline } from './engine.ts'
 import type { Project } from './project.ts'
-import { projectDurationUs } from './timeline.ts'
+import { projectEndUs } from './timeline.ts'
 
 export type ExportResolution = {
   label: string
@@ -183,7 +183,7 @@ export const estimateExportBytes = (
 ) =>
   Math.round(
     (((settings.audioOnly ? 0 : exportVideoBitrate(settings)) + AUDIO_BITRATE) *
-      projectDurationUs(project)) /
+      projectEndUs(project)) /
       8 /
       1_000_000
   )

@@ -1,6 +1,6 @@
 import type { Project, TextOverlay } from './project.ts'
 import { addText, MIN_TEXT_US } from './text.ts'
-import { layoutClips, projectDurationUs } from './timeline.ts'
+import { layoutClips, projectEndUs } from './timeline.ts'
 
 export type CaptionWord = { text: string; startUs: number; endUs: number }
 
@@ -144,7 +144,7 @@ export const addCaptionCues = (
   style: CaptionStyle,
   captionId: (index: number) => string
 ): Project => {
-  const durationUs = projectDurationUs(project)
+  const durationUs = projectEndUs(project)
   const empty = { ...project, texts: [] }
   const captions = cues
     .filter(

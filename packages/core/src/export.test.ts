@@ -321,6 +321,23 @@ describe('estimateExportBytes', () => {
     )
   })
 
+  test('counts audio that runs past the video', () => {
+    const project = addAudioClip(
+      projectWith(videoAsset('a', 8_000_000)),
+      audioAsset('song', 16_000_000),
+      'music',
+      0
+    )
+    const settings = {
+      ...defaultExportSettings(project),
+      resolution: exportResolutions(project)[0],
+    }
+
+    expect(estimateExportBytes(project, settings)).toBe(
+      (settings.resolution.videoBitrate + AUDIO_BITRATE) * 2
+    )
+  })
+
   test('a smaller quality gives a smaller file', () => {
     const project = projectWith(videoAsset('a', 8_000_000))
     const settings = defaultExportSettings(project)

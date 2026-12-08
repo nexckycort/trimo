@@ -9,6 +9,7 @@ import {
   decodeProjectSummary,
   encodeProject,
 } from './project-file.ts'
+import { projectEndUs } from './timeline.ts'
 
 describe('project summaries', () => {
   test('carry what the projects list shows', () => {
@@ -22,8 +23,22 @@ describe('project summaries', () => {
         updatedAt: project.updatedAt,
         assets: project.assets,
         clips: project.clips,
+        audioClips: [],
+        overlays: [],
+        texts: [],
       },
     })
+  })
+
+  test('carry how far the texts reach, so the list shows the whole length', () => {
+    const project = {
+      ...projectWith(videoAsset('a', 2_000_000)),
+      texts: [textOverlay('t', 0, 5_000_000)],
+    }
+    const decoded = decodeProjectSummary(encodeProject(project))
+
+    if (decoded._tag !== 'Ok') throw new Error('The summary did not decode')
+    expect(projectEndUs(decoded.summary)).toBe(5_000_000)
   })
 
   test('skip the texts, so a project lists even if one would not open', () => {

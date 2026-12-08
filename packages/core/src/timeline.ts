@@ -76,6 +76,23 @@ export const projectDurationUs = (project: Pick<Project, 'clips'>) =>
     0
   )
 
+type Span = { startUs: number; inUs: number; outUs: number }
+
+export const projectEndUs = (
+  project: Pick<Project, 'clips'> & {
+    audioClips: readonly Span[]
+    overlays: readonly Span[]
+    texts: readonly { endUs: number }[]
+  }
+) => {
+  const mainUs = projectDurationUs(project)
+  if (mainUs === 0) return 0
+  return [...project.audioClips, ...project.overlays].reduce(
+    (endUs, item) => Math.max(endUs, item.startUs + item.outUs - item.inUs),
+    project.texts.reduce((endUs, text) => Math.max(endUs, text.endUs), mainUs)
+  )
+}
+
 export const clipAtTime = (project: Project, timeUs: number) => {
   const placed = layoutClips(project.clips)
   return (
