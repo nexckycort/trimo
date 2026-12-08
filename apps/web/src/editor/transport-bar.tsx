@@ -1,6 +1,8 @@
 import { useSelector } from '@tanstack/react-store'
 import { projectDurationUs } from '@trimo/core'
 import { useEffect, useRef } from 'react'
+import FullscreenIcon from '~icons/material-symbols/fullscreen'
+import FullscreenExitIcon from '~icons/material-symbols/fullscreen-exit'
 import PauseIcon from '~icons/material-symbols/pause'
 import PlayIcon from '~icons/material-symbols/play-arrow'
 import RedoIcon from '~icons/material-symbols/redo'
@@ -15,6 +17,10 @@ import {
   undoEdit,
 } from './editor-store'
 import { onPlayhead, playbackStore, togglePlayback } from './playback'
+import {
+  togglePreviewFullscreen,
+  usePreviewFullscreen,
+} from './preview/fullscreen'
 import { formatTimecode, frameOf } from './transport/timecode'
 
 export function TransportBar() {
@@ -62,7 +68,25 @@ function HistoryButtons() {
       >
         <RedoIcon />
       </Button>
+      <FullscreenButton />
     </div>
+  )
+}
+
+function FullscreenButton() {
+  const fullscreen = usePreviewFullscreen()
+  return (
+    <Button
+      variant='ghost'
+      size='icon'
+      aria-label={
+        fullscreen ? strings.web.exitFullscreen : strings.web.fullscreen
+      }
+      aria-keyshortcuts='F'
+      onClick={togglePreviewFullscreen}
+    >
+      {fullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
+    </Button>
   )
 }
 

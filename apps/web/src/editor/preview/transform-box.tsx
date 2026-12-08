@@ -44,7 +44,7 @@ export function TransformBox() {
       role='application'
       tabIndex={0}
       aria-label={strings.webVisual.previewEditor}
-      className='absolute inset-0 touch-none outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/50'
+      className='absolute -inset-4 touch-none p-4 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/50'
     >
       <div ref={frame} className='pointer-events-none absolute'>
         <div

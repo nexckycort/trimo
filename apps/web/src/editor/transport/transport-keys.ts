@@ -7,6 +7,7 @@ export type TransportAction =
   | 'end'
   | 'stepBack'
   | 'stepForward'
+  | 'fullscreen'
 
 type Key = {
   key: string
@@ -23,6 +24,7 @@ export const transportAction = (event: Key): TransportAction | null => {
   if (key === ' ') return event.repeat ? null : 'toggle'
   if (key === 'j' || key === 'k' || key === 'l')
     return event.repeat || event.shiftKey ? null : key
+  if (key === 'f') return event.repeat || event.shiftKey ? null : 'fullscreen'
   if (key === 'home') return 'start'
   if (key === 'end') return 'end'
   if (key === 'arrowleft') return 'stepBack'

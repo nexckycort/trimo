@@ -6,6 +6,7 @@ import {
   stepFrames,
   togglePlayback,
 } from './playback'
+import { togglePreviewFullscreen } from './preview/fullscreen'
 import {
   type TransportAction,
   transportAction,
@@ -20,6 +21,7 @@ const ACTIONS: Record<TransportAction, () => void> = {
   end: seekToEnd,
   stepBack: () => stepFrames(-1),
   stepForward: () => stepFrames(1),
+  fullscreen: togglePreviewFullscreen,
 }
 
 const TYPES_TEXT =

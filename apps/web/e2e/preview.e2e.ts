@@ -7,6 +7,7 @@ import {
   media,
   movePlayhead,
   openEditor,
+  project,
   until,
 } from './support/app'
 
@@ -95,4 +96,81 @@ flow('dragging text past the margins shows the safe area', async (page) => {
   await until(shown, Boolean, 'the safe area shows once the text crosses it')
   await page.mouse.up()
   await until(async () => !(await shown()), Boolean, 'releasing hides it')
+})
+
+flow(
+  'an overlay bigger than the canvas drags from outside it',
+  async (page) => {
+    await openEditor(page)
+    await choose(
+      page,
+      () => page.getByRole('button', { name: 'Add media' }).click(),
+      `${media}/trimo-e2e-a.mp4`
+    )
+    await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
+    await choose(
+      page,
+      () =>
+        page
+          .getByRole('region', { name: 'Tools' })
+          .getByRole('button', { name: 'Overlay', exact: true })
+          .click(),
+      `${media}/trimo-e2e-logo.png`
+    )
+    await expectProject(
+      page,
+      (p) => p.overlays.length === 1,
+      'added an overlay'
+    )
+    await page.evaluate(() =>
+      window.trimo.edit((current) => ({
+        ...current,
+        overlays: current.overlays.map((overlay) => ({
+          ...overlay,
+          transform: { ...overlay.transform, scale: 3 },
+        })),
+      }))
+    )
+    await page.getByTestId('transform-box').waitFor()
+
+    const preview = page.getByRole('region', { name: 'Preview' })
+    const canvas = (await preview.locator('canvas').boundingBox())!
+    const area = (await preview.boundingBox())!
+    const grab =
+      canvas.x - area.x <= canvas.y - area.y
+        ? { x: canvas.x - 8, y: canvas.y + canvas.height / 2 }
+        : { x: canvas.x + canvas.width / 2, y: canvas.y - 8 }
+    const start = (await project(page)).overlays.at(0)!.transform
+    await page.mouse.move(grab.x, grab.y)
+    await page.mouse.down()
+    await page.mouse.move(grab.x + 40, grab.y + 40, { steps: 8 })
+    await page.mouse.up()
+    await expectProject(
+      page,
+      (p) =>
+        (p.overlays[0]?.transform.x ?? 0) > start.x &&
+        (p.overlays[0]?.transform.y ?? 0) > start.y,
+      'grabbing the overlay outside the canvas moves it'
+    )
+  }
+)
+
+flow('the preview goes full screen and back', async (page) => {
+  await openEditor(page)
+  const preview = page.getByRole('region', { name: 'Preview' })
+  const fullscreen = () =>
+    page.evaluate(
+      () => document.fullscreenElement?.getAttribute('aria-label') ?? null
+    )
+
+  await preview.getByRole('button', { name: 'Full screen' }).click()
+  await until(fullscreen, (label) => label === 'Preview', 'the button enters')
+  await preview.getByRole('button', { name: 'Play' }).waitFor()
+  await preview.getByRole('button', { name: 'Exit full screen' }).click()
+  await until(fullscreen, (label) => label === null, 'the button exits')
+
+  await page.keyboard.press('f')
+  await until(fullscreen, (label) => label === 'Preview', 'F enters')
+  await page.keyboard.press('f')
+  await until(fullscreen, (label) => label === null, 'F exits')
 })

@@ -54,6 +54,39 @@ test('placing, resizing and dragging an image overlay keeps the video frame unde
   expect(playbackErrors(device)).toBe(0)
 })
 
+test('an overlay wider than the canvas drags from the stage beside it', async ({
+  device,
+  screen,
+}) => {
+  await screen.getByTestId('tool-overlay').tap()
+  const overlay = screen.getByLabel(/^Overlay\. Drag to move it/)
+  await expect(async () => {
+    const tile = screen.getByLabel(SEEDED.logo).first()
+    if (await tile.isVisible()) await tile.tap({ timeout: 2_000 })
+    await expect(overlay).toBeVisible({ timeout: 3_000 })
+  }).toPass({ timeout: 40_000 })
+
+  const frame = await box(screen.getByTestId('preview'))
+  expect(frame.x).toBeGreaterThan(24)
+  const placed = await box(overlay)
+  const corner = {
+    x: Math.round(placed.x + placed.width - 4),
+    y: Math.round(placed.y + placed.height - 4),
+  }
+  const grow = Math.round(frame.width * 0.4)
+  dragWithoutFling(device, corner, { x: corner.x + grow, y: corner.y + grow })
+  await expect
+    .poll(async () => (await box(overlay)).width - frame.width)
+    .toBeGreaterThan(20)
+
+  const wide = await box(overlay)
+  const grab = { x: Math.round(frame.x - 12), y: center(frame).y }
+  dragWithoutFling(device, grab, { x: grab.x, y: grab.y + 100 })
+  await expect
+    .poll(async () => (await box(overlay)).y - wide.y)
+    .toBeGreaterThan(60)
+})
+
 test('switching between filters repaints the same video frame', async ({
   device,
   screen,

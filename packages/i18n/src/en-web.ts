@@ -45,6 +45,8 @@ export const enWeb = {
     timeline: 'Timeline',
     playhead: 'Playhead position',
     duration: 'Duration',
+    fullscreen: 'Full screen',
+    exitFullscreen: 'Exit full screen',
     filterKinds: {
       mono: 'B&W',
       sepia: 'Sepia',
