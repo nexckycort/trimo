@@ -12,6 +12,7 @@ struct VideoLayer {
   let framing: ClipFraming
   var still: CIImage? = nil
   let look: LookFilter?
+  var stabilizer: ClipStabilizer? = nil
   let opacity = CIFilter.colorMatrix()
 
   func image(
@@ -21,11 +22,19 @@ struct VideoLayer {
     fallback: CIImage,
     source: (CMPersistentTrackID) -> CVPixelBuffer?
   ) -> CIImage? {
-    guard let frame = still ?? source(trackID).map({ CIImage(cvPixelBuffer: $0).transformed(by: upright) }) else {
+    guard let frame = still ?? source(trackID).map({ uprightFrame($0, at: time) }) else {
       return nil
     }
     let framed = framedImage(frame, at: time, canvas: canvas, backdrop: backdrop, fallback: fallback)
     return effect?.apply(to: framed, canvas: canvas, timeUs: time.microseconds) ?? framed
+  }
+
+  private func uprightFrame(_ buffer: CVPixelBuffer, at time: CMTime) -> CIImage {
+    let frame = CIImage(cvPixelBuffer: buffer)
+    guard let stabilizer else { return frame.transformed(by: upright) }
+    return frame.clampedToExtent()
+      .transformed(by: upright.concatenating(stabilizer.transform(at: time, size: size)))
+      .cropped(to: CGRect(origin: .zero, size: size))
   }
 
   private func framedImage(_ frame: CIImage, at time: CMTime, canvas: CGRect, backdrop: Backdrop, fallback: CIImage) -> CIImage {
