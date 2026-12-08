@@ -1,5 +1,7 @@
 package expo.modules.trimoengine
 
+import java.nio.ByteBuffer
+
 object NativeMotionEstimator {
   init {
     System.loadLibrary("trimo_motion")
@@ -9,5 +11,5 @@ object NativeMotionEstimator {
 
   @JvmStatic external fun release(handle: Long)
 
-  @JvmStatic external fun estimate(handle: Long, luma: FloatArray, out: DoubleArray): Boolean
+  @JvmStatic external fun estimate(handle: Long, pixels: ByteBuffer, out: DoubleArray): Boolean
 }

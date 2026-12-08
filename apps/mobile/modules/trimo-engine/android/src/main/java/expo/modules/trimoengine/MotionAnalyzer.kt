@@ -65,11 +65,15 @@ class MotionAnalyzer(
       extractor.selectTrack(track)
       val rotation = if (format.containsKey(MediaFormat.KEY_ROTATION)) Math.floorMod(format.getInteger(MediaFormat.KEY_ROTATION), 360) else 0
       format.setInteger(MediaFormat.KEY_ROTATION, 0)
+      val fastest = extractor.getTrackFormat(track).apply {
+        setInteger(MediaFormat.KEY_ROTATION, 0)
+        setInteger(MediaFormat.KEY_OPERATING_RATE, Short.MAX_VALUE.toInt())
+      }
       LumaSurface(format.getInteger(MediaFormat.KEY_WIDTH), format.getInteger(MediaFormat.KEY_HEIGHT), rotation).use { frames ->
         Analysis(job, extractor, frames, format).use { analysis ->
           while (true) {
             if (!awaitExport(job)) return null
-            val codec = openDecoder(format, frames.surface)
+            val codec = openDecoder(fastest, format, frames.surface)
             val stop = try {
               analysis.decode(codec)
             } finally {
@@ -97,33 +101,38 @@ class MotionAnalyzer(
   private inner class Analysis(val job: MotionJob, val extractor: MediaExtractor, val frames: LumaSurface, format: MediaFormat) : AutoCloseable {
     private val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
     private val estimator = NativeMotionEstimator.create(frames.width, frames.height)
-    private val luma = FloatArray(frames.width * frames.height)
     private val result = DoubleArray(6)
     private val motion = FloatArray(4)
     private val info = MediaCodec.BufferInfo()
     private var lastReportMs = 0L
+    private var lastDrawnUs = Long.MIN_VALUE
     val track = MotionTrackBuilder(frames.width, frames.height)
 
     fun decode(codec: MediaCodec): Stop {
-      var inputDone = false
+      val feeder = Feeder(extractor, codec).apply { start() }
+      val stop = try {
+        drain(codec, feeder)
+      } finally {
+        feeder.finish()
+      }
+      frames.drain()?.let(::measure)
+      return stop
+    }
+
+    private fun drain(codec: MediaCodec, feeder: Feeder): Stop {
       while (true) {
         if (job.cancelled) return Stop.CANCELLED
         if (EngineActivity.exporting) return Stop.PAUSED
-        if (!inputDone) inputDone = queueInputs(extractor, codec)
+        feeder.failure?.let { throw it }
         val index = codec.dequeueOutputBuffer(info, TIMEOUT_US)
         if (index < 0) continue
         val ended = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
         val timeUs = info.presentationTimeUs
-        val wanted = info.size > 0 && timeUs >= 0 && timeUs >= track.lastTimeUs + MotionTrackBuilder.SAMPLE_INTERVAL_US
+        val wanted = info.size > 0 && timeUs >= 0 && timeUs >= lastDrawnUs + MotionTrackBuilder.SAMPLE_INTERVAL_US
         codec.releaseOutputBuffer(index, wanted)
         if (wanted) {
-          frames.read(luma)
-          check(NativeMotionEstimator.estimate(estimator, luma, result)) { "The luma does not fit the motion estimator" }
-          motion[0] = result[2].toFloat()
-          motion[1] = result[3].toFloat()
-          motion[2] = atan2(result[1], result[0]).toFloat()
-          motion[3] = hypot(result[0], result[1]).toFloat()
-          track.add(timeUs, motion, result[4].toFloat(), result[5] == 1.0)
+          lastDrawnUs = timeUs
+          frames.read(timeUs)?.let(::measure)
           if (EngineActivity.previewPlaying) Thread.sleep(PLAYBACK_YIELD_MS)
         }
         val nowMs = SystemClock.uptimeMillis()
@@ -135,18 +144,29 @@ class MotionAnalyzer(
       }
     }
 
+    private fun measure(frame: LumaFrame) {
+      check(NativeMotionEstimator.estimate(estimator, frame.pixels, result)) { "The luma does not fit the motion estimator" }
+      motion[0] = result[2].toFloat()
+      motion[1] = result[3].toFloat()
+      motion[2] = atan2(result[1], result[0]).toFloat()
+      motion[3] = hypot(result[0], result[1]).toFloat()
+      track.add(frame.timeUs, motion, result[4].toFloat(), result[5] == 1.0)
+    }
+
     override fun close() = NativeMotionEstimator.release(estimator)
   }
 
-  private fun openDecoder(format: MediaFormat, surface: Surface): MediaCodec {
+  private fun openDecoder(fastest: MediaFormat, format: MediaFormat, surface: Surface): MediaCodec {
     val mime = requireNotNull(format.getString(MediaFormat.KEY_MIME))
-    return runCatching { started(MediaCodec.createDecoderByType(mime), format, surface) }.getOrElse { error ->
-      val software = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.firstOrNull { info ->
-        !info.isEncoder && info.supportedTypes.any { it.equals(mime, ignoreCase = true) } &&
-          (info.name.startsWith("c2.android.") || info.name.startsWith("OMX.google."))
-      } ?: throw error
-      started(MediaCodec.createByCodecName(software.name), format, surface)
-    }
+    return runCatching { started(MediaCodec.createDecoderByType(mime), fastest, surface) }
+      .recoverCatching { started(MediaCodec.createDecoderByType(mime), format, surface) }
+      .getOrElse { error ->
+        val software = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.firstOrNull { info ->
+          !info.isEncoder && info.supportedTypes.any { it.equals(mime, ignoreCase = true) } &&
+            (info.name.startsWith("c2.android.") || info.name.startsWith("OMX.google."))
+        } ?: throw error
+        started(MediaCodec.createByCodecName(software.name), format, surface)
+      }
   }
 
   private fun started(codec: MediaCodec, format: MediaFormat, surface: Surface): MediaCodec {
@@ -160,9 +180,26 @@ class MotionAnalyzer(
     }
   }
 
-  private fun queueInputs(extractor: MediaExtractor, codec: MediaCodec): Boolean {
-    while (true) {
-      val index = codec.dequeueInputBuffer(0)
+  private class Feeder(private val extractor: MediaExtractor, private val codec: MediaCodec) : Thread("TrimoMotionFeed") {
+    @Volatile
+    var failure: Throwable? = null
+      private set
+
+    @Volatile
+    private var finished = false
+
+    override fun run() {
+      Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+      runCatching { while (!finished && !fed()) continue }.onFailure { if (!finished) failure = it }
+    }
+
+    fun finish() {
+      finished = true
+      join()
+    }
+
+    private fun fed(): Boolean {
+      val index = codec.dequeueInputBuffer(TIMEOUT_US)
       if (index < 0) return false
       val buffer = codec.getInputBuffer(index) ?: return false
       val size = extractor.readSampleData(buffer, 0)
@@ -172,6 +209,7 @@ class MotionAnalyzer(
       }
       codec.queueInputBuffer(index, 0, size, extractor.sampleTime, 0)
       extractor.advance()
+      return false
     }
   }
 

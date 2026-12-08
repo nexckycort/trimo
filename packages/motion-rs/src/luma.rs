@@ -27,10 +27,25 @@ pub(crate) fn box_average(
                 *sum += *byte as u16;
             }
         }
-        for (sx, block) in sums.chunks_exact(factor).enumerate() {
-            let sum: u32 = block.iter().map(|value| *value as u32).sum();
-            out[sy * width + sx] = (sum as f64 * share) as f32;
+        let row = &mut out[sy * width..(sy + 1) * width];
+        match factor {
+            2 => fold::<2>(sums, row),
+            4 => fold::<4>(sums, row),
+            _ => {
+                for (value, block) in row.iter_mut().zip(sums.chunks_exact(factor)) {
+                    let sum: u32 = block.iter().map(|value| *value as u32).sum();
+                    *value = (sum as f64 * share) as f32;
+                }
+            }
         }
+    }
+}
+
+fn fold<const FACTOR: usize>(sums: &[u16], out: &mut [f32]) {
+    let share = 1.0 / (FACTOR * FACTOR) as f32;
+    for (value, block) in out.iter_mut().zip(sums.as_chunks::<FACTOR>().0) {
+        let sum: u16 = block.iter().sum();
+        *value = sum as f32 * share;
     }
 }
 

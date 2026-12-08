@@ -74,10 +74,10 @@ try {
       return {
         x:
           track.dx[index + 1]! * WIDTH +
-          (Math.floor(shakeX(t)) - Math.floor(shakeX(before))),
+          (Math.round(shakeX(t)) - Math.round(shakeX(before))),
         y:
           (track.dy[index + 1]! * (WIDTH * 9)) / 16 +
-          (Math.floor(shakeY(t)) - Math.floor(shakeY(before))),
+          (Math.round(shakeY(t)) - Math.round(shakeY(before))),
       }
     })
     console.log(

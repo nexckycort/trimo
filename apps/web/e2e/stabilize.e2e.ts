@@ -38,9 +38,9 @@ const shakyTrack = {
   cut: Array.from({ length: SAMPLES }, () => false),
 }
 
-const motionName = (assetId: string) => `${assetId}.motion2-web2.json`
+const motionName = (assetId: string) => `${assetId}.motion2-web3.json`
 
-const stabilizationName = (key: string) => stabilizationFileName(key, 'web2')
+const stabilizationName = (key: string) => stabilizationFileName(key, 'web3')
 
 const importClip = async (page: Page) => {
   await openEditor(page)

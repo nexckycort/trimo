@@ -12,16 +12,16 @@ pub(crate) fn fill_pyramid(pyramid: &mut [Level]) {
         let (lower, upper) = pyramid.split_at_mut(level);
         let source = &lower[level - 1];
         let target = &mut upper[0];
-        let w = source.width;
-        for y in 0..target.height {
-            for x in 0..target.width {
-                let at = 2 * y * w + 2 * x;
-                target.image[y * target.width + x] = (0.25
-                    * (source.image[at] as f64
-                        + source.image[at + 1] as f64
-                        + source.image[at + w] as f64
-                        + source.image[at + w + 1] as f64))
-                    as f32;
+        let (w, tw) = (source.width, target.width);
+        for (y, out) in target.image.chunks_exact_mut(tw).enumerate() {
+            let top = &source.image[2 * y * w..2 * y * w + 2 * tw];
+            let bottom = &source.image[(2 * y + 1) * w..(2 * y + 1) * w + 2 * tw];
+            for ((value, above), below) in out
+                .iter_mut()
+                .zip(top.chunks_exact(2))
+                .zip(bottom.chunks_exact(2))
+            {
+                *value = 0.25 * (above[0] + above[1] + below[0] + below[1]);
             }
         }
     }

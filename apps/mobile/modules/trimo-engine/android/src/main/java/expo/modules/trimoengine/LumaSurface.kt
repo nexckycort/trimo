@@ -3,6 +3,7 @@ package expo.modules.trimoengine
 import android.graphics.SurfaceTexture
 import android.opengl.EGL14
 import android.opengl.GLES20
+import android.opengl.GLES30
 import android.os.Handler
 import android.os.HandlerThread
 import android.view.Surface
@@ -96,6 +97,19 @@ void main() {
 """
 }
 
+class LumaFrame {
+  var timeUs = 0L
+    private set
+  lateinit var pixels: ByteBuffer
+    private set
+
+  fun of(timeUs: Long, pixels: ByteBuffer): LumaFrame {
+    this.timeUs = timeUs
+    this.pixels = pixels
+    return this
+  }
+}
+
 @OptIn(UnstableApi::class)
 class LumaSurface(codedWidth: Int, codedHeight: Int, rotation: Int) : AutoCloseable {
   private val size = LumaSize(codedWidth, codedHeight, rotation, GlUtil.isYuvTargetExtensionSupported())
@@ -115,14 +129,26 @@ class LumaSurface(codedWidth: Int, codedHeight: Int, rotation: Int) : AutoClosea
   private val tap = floatArrayOf(1f / (width * size.taps), 1f / (height * size.taps))
   private val textureMatrix = FloatArray(16)
   private val pixels = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
+  private val packs = if (size.rawLuma) IntArray(2).also { ids ->
+    GLES30.glGenBuffers(2, ids, 0)
+    ids.forEach {
+      GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, it)
+      GLES30.glBufferData(GLES30.GL_PIXEL_PACK_BUFFER, width * height * 4, null, GLES30.GL_STREAM_READ)
+    }
+    GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
+  } else null
   private val callbacks = HandlerThread("TrimoMotionFrames").apply { start() }
   private val rendered = Semaphore(0)
   private val texture = SurfaceTexture(inputTexture).apply {
     setOnFrameAvailableListener({ rendered.release() }, Handler(callbacks.looper))
   }
+  private val frame = LumaFrame()
+  private var drawn = 0
+  private var pendingUs = NONE
+  private var mapped = false
   val surface = Surface(texture)
 
-  fun read(out: FloatArray) {
+  fun read(timeUs: Long): LumaFrame? {
     check(rendered.tryAcquire(FRAME_TIMEOUT_MS, TimeUnit.MILLISECONDS)) { "The decoder rendered no frame" }
     texture.updateTexImage()
     texture.getTransformMatrix(textureMatrix)
@@ -135,16 +161,49 @@ class LumaSurface(codedWidth: Int, codedHeight: Int, rotation: Int) : AutoClosea
     program.setFloatsUniform("uTap", tap)
     program.bindAttributesAndUniforms()
     GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-    pixels.rewind()
-    GLES20.glReadPixels(0, 0, width, height, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixels)
-    GlUtil.checkGlError()
-    for (index in out.indices) {
-      val at = index * 4
-      out[index] = (pixels.get(at).toInt() and 0xff) + (pixels.get(at + 1).toInt() and 0xff) / 255f
+    if (packs == null) {
+      pixels.rewind()
+      GLES20.glReadPixels(0, 0, width, height, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixels)
+      GlUtil.checkGlError()
+      return frame.of(timeUs, pixels)
     }
+    unmap()
+    GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, packs[drawn and 1])
+    GLES30.glReadPixels(0, 0, width, height, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, 0)
+    GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
+    GLES20.glFlush()
+    drawn++
+    val earlierUs = pendingUs
+    pendingUs = timeUs
+    return if (earlierUs == NONE) null else map(packs[drawn and 1], earlierUs)
+  }
+
+  fun drain(): LumaFrame? {
+    if (packs == null || pendingUs == NONE) return null
+    unmap()
+    val earlierUs = pendingUs
+    pendingUs = NONE
+    return map(packs[(drawn - 1) and 1], earlierUs)
+  }
+
+  private fun map(pack: Int, timeUs: Long): LumaFrame {
+    GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, pack)
+    val bytes = GLES30.glMapBufferRange(GLES30.GL_PIXEL_PACK_BUFFER, 0, width * height * 4, GLES30.GL_MAP_READ_BIT)
+    mapped = true
+    GlUtil.checkGlError()
+    return frame.of(timeUs, checkNotNull(bytes as? ByteBuffer) { "The luma readback could not be mapped" })
+  }
+
+  private fun unmap() {
+    if (!mapped) return
+    mapped = false
+    GLES30.glUnmapBuffer(GLES30.GL_PIXEL_PACK_BUFFER)
+    GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
   }
 
   override fun close() {
+    unmap()
+    packs?.let { GLES30.glDeleteBuffers(2, it, 0) }
     surface.release()
     texture.release()
     callbacks.quitSafely()
@@ -158,5 +217,6 @@ class LumaSurface(codedWidth: Int, codedHeight: Int, rotation: Int) : AutoClosea
 
   private companion object {
     const val FRAME_TIMEOUT_MS = 2_500L
+    const val NONE = Long.MIN_VALUE
   }
 }
