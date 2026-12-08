@@ -41,10 +41,11 @@ class MotionTrackTest {
   @Test
   fun `the track starts with the identity and writes the documented JSON`() {
     val track = MotionTrackBuilder(320, 180)
-    track.add(0L, floatArrayOf(0.5f, 0.5f, 0.5f, 2f))
-    track.add(33_333L, floatArrayOf(-0.0021f, 0.0009f, 0.0006f, 1.0003f))
+    track.add(0L, floatArrayOf(0.5f, 0.5f, 0.5f, 2f), 0.2f, true)
+    track.add(33_333L, floatArrayOf(-0.0021f, 0.0009f, 0.0006f, 1.0003f), 0.93f, false)
+    track.add(66_667L, floatArrayOf(0f, 0f, 0f, 1f), 0f, true)
     assertEquals(
-      """{"version":1,"width":320,"height":180,"timesUs":[0,33333],"dx":[0,-0.0021],"dy":[0,0.0009],"rotation":[0,0.0006],"scale":[1,1.0003]}""",
+      """{"version":2,"width":320,"height":180,"timesUs":[0,33333,66667],"dx":[0,-0.0021,0],"dy":[0,0.0009,0],"rotation":[0,0.0006,0],"scale":[1,1.0003,1],"confidence":[1,0.93,0],"cut":[false,false,true]}""",
       track.toJson(),
     )
   }

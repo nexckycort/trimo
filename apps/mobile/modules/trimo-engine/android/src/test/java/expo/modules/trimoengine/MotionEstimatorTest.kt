@@ -62,6 +62,32 @@ class MotionEstimatorTest {
   }
 
   @Test
+  fun `a good fit is trusted and not a cut`() {
+    val estimator = MotionEstimator(width, height)
+    render(estimator.frame, Similarity())
+    estimator.estimate(FloatArray(4))
+    render(estimator.frame, Similarity(dx = 0.01, rotation = 0.005))
+    assertTrue(estimator.estimate(FloatArray(4)))
+    assertTrue(estimator.confidence > 0.9f)
+    assertFalse(estimator.cut)
+  }
+
+  @Test
+  fun `a scene change is a cut with no confidence`() {
+    val estimator = MotionEstimator(width, height)
+    val motion = FloatArray(4)
+    render(estimator.frame, Similarity())
+    estimator.estimate(motion)
+    for (y in 0 until height) {
+      for (x in 0 until width) estimator.frame[y * width + x] = (128 + 60 * sin(x * 1.7 + y * 0.3) * cos(y * 1.1 - x * 0.2)).toFloat()
+    }
+    assertFalse(estimator.estimate(motion))
+    assertTrue(estimator.cut)
+    assertEquals(0f, estimator.confidence, 0f)
+    assertTrue(motion.contentEquals(floatArrayOf(0f, 0f, 0f, 1f)))
+  }
+
+  @Test
   fun `a flat frame is the identity`() {
     val estimator = MotionEstimator(width, height)
     val motion = FloatArray(4)
@@ -70,6 +96,8 @@ class MotionEstimatorTest {
     estimator.frame.fill(90f)
     assertFalse(estimator.estimate(motion))
     assertTrue(motion.contentEquals(floatArrayOf(0f, 0f, 0f, 1f)))
+    assertEquals(0f, estimator.confidence, 0f)
+    assertFalse(estimator.cut)
   }
 
   @Test

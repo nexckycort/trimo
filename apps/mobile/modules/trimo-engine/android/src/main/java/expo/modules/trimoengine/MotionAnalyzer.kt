@@ -110,7 +110,7 @@ class MotionAnalyzer(
         val next = reader ?: FrameReader(image, rotation).also { frames = it }
         image.use { next.read(it) }
         next.estimator.estimate(motion)
-        next.track.add(timeUs, motion)
+        next.track.add(timeUs, motion, next.estimator.confidence, next.estimator.cut)
         if (PreviewPlayback.playing) Thread.sleep(PLAYBACK_YIELD_MS)
       }
       codec.releaseOutputBuffer(index, false)

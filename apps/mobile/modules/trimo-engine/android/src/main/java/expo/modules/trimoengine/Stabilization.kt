@@ -43,8 +43,8 @@ class Stabilization(
   }
 
   companion object {
-    const val VERSION = 1
-    const val FRAME_TOLERANCE_US = 1_000L
+    const val SUPPORTED_VERSION = 1
+    const val FRAME_TOLERANCE_US = 2_000L
 
     val IDENTITY = Stabilization(1f, LongArray(0), FloatArray(0), FloatArray(0), FloatArray(0), FloatArray(0))
 
@@ -68,7 +68,7 @@ class Stabilization(
 
     fun parse(json: String): Stabilization? {
       val root = JSONObject(json)
-      if (root.optInt("version") != VERSION) return null
+      if (root.optInt("version") != SUPPORTED_VERSION) return null
       val times = root.getJSONArray("timesUs")
       return of(
         root.getDouble("zoom"),

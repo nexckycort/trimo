@@ -79,6 +79,12 @@ class MotionEstimator(val width: Int, val height: Int) {
   private var meanError = 0.0
   private var used = 0
   private var sampled = 0
+  private var inliers = 0
+
+  var confidence = 0f
+    private set
+  var cut = false
+    private set
 
   val frame: FloatArray get() = current.pixels[0]
 
@@ -91,7 +97,11 @@ class MotionEstimator(val width: Int, val height: Int) {
     normalize(current.pixels[0])
     current.build()
     val found = hasPrevious && solve()
-    if (found) {
+    val share = inlierShare()
+    val trusted = found && share >= CUT_SHARE
+    cut = hasPrevious && !trusted && isCut()
+    confidence = if (trusted) share.toFloat() else if (hasPrevious) 0f else 1f
+    if (trusted) {
       val a = 1 + params[0]
       out[0] = (params[2] / width).toFloat()
       out[1] = (params[3] / height).toFloat()
@@ -109,7 +119,15 @@ class MotionEstimator(val width: Int, val height: Int) {
     previous = current
     current = swap
     hasPrevious = true
-    return found
+    return trusted
+  }
+
+  private fun inlierShare() = if (used == 0) 0.0 else inliers.toDouble() / used
+
+  private fun isCut(): Boolean {
+    params.fill(0.0)
+    error(0)
+    return used >= sampled * MIN_TEXTURED && used >= MIN_PIXELS && inlierShare() < CUT_SHARE
   }
 
   private fun normalize(image: FloatArray) {
@@ -222,6 +240,7 @@ class MotionEstimator(val width: Int, val height: Int) {
     var r0 = 0.0; var r1 = 0.0; var r2 = 0.0; var r3 = 0.0; var r4 = 0.0; var r5 = 0.0
     var errorSum = 0.0
     var count = 0
+    var inlierCount = 0
     var total = 0
     var y = 1
     while (y < height - 1) {
@@ -248,6 +267,7 @@ class MotionEstimator(val width: Int, val height: Int) {
           val error = top + fy * (bottom - top) - gain * i0 - beta
           val magnitude = abs(error)
           errorSum += magnitude
+          if (magnitude <= INLIER_ERROR) inlierCount++
           count++
           if (normalEquations) {
             val border = BORDER_BASE + (1 - BORDER_BASE) * max(abs(rx) / centerX, borderY)
@@ -270,6 +290,7 @@ class MotionEstimator(val width: Int, val height: Int) {
     }
     used = count
     sampled = total
+    inliers = inlierCount
     meanError = if (count == 0) INITIAL_ERROR else errorSum / count
     if (!normalEquations) return
     symmetric(0, 0, h00); symmetric(0, 1, h01); symmetric(0, 2, h02); symmetric(0, 3, h03); symmetric(0, 4, h04); symmetric(0, 5, h05)
@@ -332,5 +353,7 @@ class MotionEstimator(val width: Int, val height: Int) {
     const val MAX_MEAN_ERROR = 40.0
     const val BORDER_BASE = 0.5
     const val SCALE_GAIN = 0.01
+    const val INLIER_ERROR = 12.0
+    const val CUT_SHARE = 0.2
   }
 }

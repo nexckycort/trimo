@@ -46,19 +46,23 @@ class LumaScaler(codedWidth: Int, codedHeight: Int, private val rotation: Int) {
 
 class MotionTrackBuilder(private val width: Int, private val height: Int) {
   private var timesUs = LongArray(INITIAL_CAPACITY)
-  private var samples = Array(4) { FloatArray(INITIAL_CAPACITY) }
+  private var samples = Array(CHANNELS.size) { FloatArray(INITIAL_CAPACITY) }
+  private var cuts = BooleanArray(INITIAL_CAPACITY)
   var size = 0
     private set
 
   val lastTimeUs get() = if (size == 0) Long.MIN_VALUE else timesUs[size - 1]
 
-  fun add(timeUs: Long, motion: FloatArray) {
+  fun add(timeUs: Long, motion: FloatArray, confidence: Float, cut: Boolean) {
     if (size == timesUs.size) {
       timesUs = timesUs.copyOf(size * 2)
-      samples = Array(4) { samples[it].copyOf(size * 2) }
+      samples = Array(CHANNELS.size) { samples[it].copyOf(size * 2) }
+      cuts = cuts.copyOf(size * 2)
     }
     timesUs[size] = timeUs
     for (channel in 0 until 4) samples[channel][size] = if (size == 0) IDENTITY[channel] else motion[channel]
+    samples[CONFIDENCE][size] = if (size == 0) 1f else confidence
+    cuts[size] = size > 0 && cut
     size++
   }
 
@@ -81,7 +85,12 @@ class MotionTrackBuilder(private val width: Int, private val height: Int) {
       }
       json.append(']')
     }
-    return json.append('}').toString()
+    json.append(",\"cut\":[")
+    for (index in 0 until size) {
+      if (index > 0) json.append(',')
+      json.append(cuts[index])
+    }
+    return json.append("]}").toString()
   }
 
   private fun appendRounded(json: StringBuilder, value: Float) {
@@ -97,12 +106,13 @@ class MotionTrackBuilder(private val width: Int, private val height: Int) {
   }
 
   companion object {
-    const val VERSION = 1
-    const val SAMPLE_INTERVAL_US = 16_000L
+    const val VERSION = 2
+    const val SAMPLE_INTERVAL_US = 15_000L
     private const val INITIAL_CAPACITY = 1024
     private const val PRECISION = 1_000_000L
     private const val DIGITS = 6
-    private val CHANNELS = listOf("dx", "dy", "rotation", "scale")
+    private const val CONFIDENCE = 4
+    private val CHANNELS = listOf("dx", "dy", "rotation", "scale", "confidence")
     private val IDENTITY = floatArrayOf(0f, 0f, 0f, 1f)
   }
 }
