@@ -14,6 +14,11 @@ export const enEditing = {
     pause: 'Pause',
     undo: 'Undo',
     redo: 'Redo',
+    fullscreen: 'Full screen',
+    exitFullscreen: 'Exit full screen',
+    showControls: 'Show controls',
+    hideControls: 'Hide controls',
+    playbackPosition: 'Playback position',
     undone: (action: string) => `Undo: ${action}`,
     redone: (action: string) => `Redo: ${action}`,
     changes: {

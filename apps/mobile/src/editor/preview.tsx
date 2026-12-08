@@ -7,7 +7,14 @@ import {
 } from '@trimo/core'
 import { media, Spacing } from '@trimo/theme'
 import { type ReactNode, type RefObject, useEffect, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import {
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  View,
+  type ViewStyle,
+} from 'react-native'
 import { PreviewView, type PreviewViewRef } from 'trimo-engine'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
@@ -24,6 +31,8 @@ export function Preview({
   playback,
   isPlaying,
   onSelectMissing,
+  style,
+  chrome,
   children,
 }: {
   project: Project
@@ -31,6 +40,8 @@ export function Preview({
   playback: Playback
   isPlaying: boolean
   onSelectMissing?: (user: MediaUser) => void
+  style?: StyleProp<ViewStyle>
+  chrome?: ReactNode
   children?: ReactNode
 }) {
   const { onTimeUpdate, onEnded } = playback
@@ -64,7 +75,7 @@ export function Preview({
   }, [inset.x, inset.y])
   return (
     <View
-      style={styles.stage}
+      style={[styles.stage, style]}
       onLayout={(event) =>
         setStage({
           width: event.nativeEvent.layout.width,
@@ -106,6 +117,7 @@ export function Preview({
           />
         ) : null}
       </View>
+      {chrome}
     </View>
   )
 }

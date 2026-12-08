@@ -16,6 +16,11 @@ export const esEditing: EditingStrings = {
     pause: 'Pausar',
     undo: 'Deshacer',
     redo: 'Rehacer',
+    fullscreen: 'Pantalla completa',
+    exitFullscreen: 'Salir de pantalla completa',
+    showControls: 'Mostrar controles',
+    hideControls: 'Ocultar controles',
+    playbackPosition: 'Posición de reproducción',
     undone: (action: string) => `Deshacer: ${action}`,
     redone: (action: string) => `Rehacer: ${action}`,
     changes: {

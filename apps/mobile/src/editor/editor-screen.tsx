@@ -1,4 +1,5 @@
 import { projectEndUs } from '@trimo/core'
+import { media } from '@trimo/theme'
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react'
 import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -14,6 +15,11 @@ import { EditorTimeline } from './editor-timeline'
 import { ClipHandle } from './framing/clip-handle'
 import { CropHandle } from './framing/crop-handle'
 import { showUncropped, useCroppingClipId } from './framing/crop-store'
+import { FullscreenControls } from './fullscreen/fullscreen-controls'
+import {
+  setPreviewFullscreen,
+  usePreviewFullscreen,
+} from './fullscreen/fullscreen-store'
 import { withoutOverlay } from './overlay/lift'
 import { useLiftedOverlayId } from './overlay/lift-store'
 import { OverlayHandle } from './overlay/overlay-handle'
@@ -49,12 +55,14 @@ export function EditorScreen({ view }: { view: EditorView }) {
   const select = useEditor((state) => state.setSelection)
   const openPanel = useToolStore((state) => state.openPanel)
   const closePanel = useToolStore((state) => state.closePanel)
+  const fullscreen = usePreviewFullscreen()
   useToolBackHandler()
   useEffect(() => {
     TrimoEngine.traceEnd('open-project')
     editorOpened()
   }, [])
   useEffect(() => cancelMotionAnalyses, [])
+  useEffect(() => () => setPreviewFullscreen(false), [])
 
   return (
     <ToolProvider
@@ -71,14 +79,26 @@ export function EditorScreen({ view }: { view: EditorView }) {
         closePanel,
       }}
     >
-      <SafeAreaView style={styles.screen} edges={EDGES}>
+      <SafeAreaView
+        style={[styles.screen, fullscreen ? styles.dark : null]}
+        edges={EDGES}
+      >
         <ExportSettingsProvider>
-          <EditorHeader />
+          <View style={fullscreen ? styles.hidden : null}>
+            <EditorHeader />
+          </View>
           <View style={styles.body}>
             <EditorStage
               previewRef={previewRef}
               playback={playback}
               isPlaying={isPlaying}
+              chrome={
+                <FullscreenControls
+                  playback={playback}
+                  isPlaying={isPlaying}
+                  durationUs={durationUs}
+                />
+              }
             >
               <SocialPreviewOverlay />
               <PreviewSelection playheadUs={playheadUs}>
@@ -88,12 +108,14 @@ export function EditorScreen({ view }: { view: EditorView }) {
                 <OverlayHandle playheadUs={playheadUs} />
               </PreviewSelection>
             </EditorStage>
-            <Transport
-              playback={playback}
-              isPlaying={isPlaying}
-              durationUs={durationUs}
-            />
-            <View>
+            <View style={fullscreen ? styles.hidden : null}>
+              <Transport
+                playback={playback}
+                isPlaying={isPlaying}
+                durationUs={durationUs}
+              />
+            </View>
+            <View style={fullscreen ? styles.hidden : null}>
               <EditorTimeline playback={playback} pxPerSecond={pxPerSecond} />
               <ToolBar />
               <ToolSheet />
@@ -112,11 +134,13 @@ function EditorStage({
   previewRef,
   playback,
   isPlaying,
+  chrome,
   children,
 }: {
   previewRef: RefObject<PreviewViewRef | null>
   playback: Playback
   isPlaying: boolean
+  chrome: ReactNode
   children: ReactNode
 }) {
   const project = useShownProject()
@@ -124,6 +148,19 @@ function EditorStage({
   const liftedTextId = useEditor((state) => state.selectedTextId)
   const selectedOverlayId = useEditor((state) => state.selectedOverlayId)
   const liftedOverlayId = useLiftedOverlayId()
+  const fullscreen = usePreviewFullscreen()
+  const styles = useStyles()
+  if (fullscreen)
+    return (
+      <Preview
+        project={project}
+        previewRef={previewRef}
+        playback={playback}
+        isPlaying={isPlaying}
+        style={styles.fullscreen}
+        chrome={chrome}
+      />
+    )
   return (
     <Preview
       project={withoutOverlay(
@@ -148,5 +185,8 @@ const EDGES = ['top', 'left', 'right'] as const
 
 const useStyles = createStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
+  dark: { backgroundColor: media.frame },
   body: { flex: 1 },
+  hidden: { display: 'none' },
+  fullscreen: { backgroundColor: media.frame },
 }))

@@ -114,6 +114,7 @@ export const usePlayback = (
         animateTo(timeUs)
     },
     onEnded: () => {
+      void previewRef.current?.pause()
       playing.set(false)
       setIsPlaying(false)
       cancelAnimation(playheadUs)

@@ -4,6 +4,7 @@ import { Button, ButtonIcon } from '@/components/ui/button'
 import { toast } from '@/components/ui/toast-store'
 import { strings } from '@/i18n/strings'
 import { canRedo, canUndo, useEditor } from './editor-store'
+import { FullscreenButton } from './fullscreen/fullscreen-button'
 import { KeyframeButton } from './keyframe-button'
 import { describeChange } from './session/describe-change'
 import { Timecode } from './timecode'
@@ -25,18 +26,12 @@ export function Transport({
   return (
     <View style={styles.transport}>
       <View style={[styles.side, styles.start]}>
-        <Timecode playheadUs={playheadUs} durationUs={durationUs} />
+        <View style={styles.timecode}>
+          <Timecode playheadUs={playheadUs} durationUs={durationUs} />
+        </View>
+        <FullscreenButton />
       </View>
-      <Button
-        variant='ghost'
-        size='icon'
-        accessibilityLabel={
-          isPlaying ? strings.editor.pause : strings.editor.play
-        }
-        onPress={toggle}
-      >
-        <ButtonIcon name={isPlaying ? PAUSE : PLAY} />
-      </Button>
+      <PlayButton isPlaying={isPlaying} onToggle={toggle} />
       <View style={[styles.side, styles.end]}>
         <KeyframeButton playheadUs={playheadUs} />
         <Button
@@ -59,6 +54,27 @@ export function Transport({
         </Button>
       </View>
     </View>
+  )
+}
+
+export function PlayButton({
+  isPlaying,
+  onToggle,
+}: {
+  isPlaying: boolean
+  onToggle: () => void
+}) {
+  return (
+    <Button
+      variant='ghost'
+      size='icon'
+      accessibilityLabel={
+        isPlaying ? strings.editor.pause : strings.editor.play
+      }
+      onPress={onToggle}
+    >
+      <ButtonIcon name={isPlaying ? PAUSE : PLAY} />
+    </Button>
   )
 }
 
@@ -109,5 +125,6 @@ const styles = StyleSheet.create({
   },
   side: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   start: { paddingLeft: Spacing.sm },
+  timecode: { flex: 1 },
   end: { justifyContent: 'flex-end' },
 })
