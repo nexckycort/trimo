@@ -25,7 +25,7 @@ import type {
   TransitionKind,
 } from './project.ts'
 import { stabilizationKey } from './stabilize.ts'
-import { layoutClips } from './timeline.ts'
+import { layoutClips, projectEndUs } from './timeline.ts'
 
 export type EngineSegment = {
   clipId: string
@@ -107,7 +107,7 @@ export type EngineCutout = {
   feather: number
 }
 
-export const ENGINE_SCHEMA_VERSION = 7
+export const ENGINE_SCHEMA_VERSION = 8
 
 export type EngineTimeline = {
   schemaVersion: typeof ENGINE_SCHEMA_VERSION
@@ -173,8 +173,7 @@ export const toEngineTimeline = (
       },
     ]
   })
-  const durationUs =
-    placed.findLast((clip) => project.assets[clip.assetId])?.endUs ?? 0
+  const durationUs = segments.length > 0 ? projectEndUs(project) : 0
   return {
     schemaVersion: ENGINE_SCHEMA_VERSION,
     durationUs,

@@ -149,6 +149,7 @@ extension BuiltTimeline {
     hasVideo: Bool
   ) -> [FramePlan] {
     guard hasVideo, duration > .zero else { return [] }
+    let videoEnd = placements.reduce(CMTime.zero) { CMTimeMaximum($0, $1.end) }
     let boundaries: [CMTime] = [.zero, duration] + placements.flatMap { [$0.time, $0.end] }
       + overlays.flatMap { [$0.timeRange.start, $0.timeRange.end] }
     let cuts = boundaries
@@ -169,7 +170,7 @@ extension BuiltTimeline {
           window: CMTimeRange(start: placements[active[1]].time, end: placements[active[0]].end)
         )
         : nil
-      let layer = active.last ?? placements.lastIndex { $0.time <= start }
+      let layer = active.last ?? (start < videoEnd ? placements.lastIndex { $0.time <= start } : nil)
       let shown = transition.map { [$0.outgoing, $0.incoming] } ?? [layer].compactMap { $0 }
       let overlayIndices = overlays.indices.filter { overlays[$0].timeRange.intersection(timeRange).duration > .zero }
       return FramePlan(
