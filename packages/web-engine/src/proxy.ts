@@ -17,6 +17,14 @@ export const watchPreview = (activity: PreviewActivity) => {
   }
 }
 
+export const followPreviews = (worker: Worker) => {
+  workers.add(worker)
+  worker.postMessage({ previews: [...previews] }, [])
+  return () => {
+    workers.delete(worker)
+  }
+}
+
 export const createProxy = (assetId: string, source: Blob): Promise<File> => {
   if (!assetId || /[/\\]/.test(assetId))
     return Promise.reject(new Error('Invalid proxy asset ID'))

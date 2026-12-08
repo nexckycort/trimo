@@ -1,10 +1,10 @@
-export type MotionAnalyzer = (options: {
-  assetId: string
-  source: Blob
-  signal?: AbortSignal
-  onProgress?: (progress: number) => void
-}) => Promise<void>
+import type { MotionAnalysisOptions } from '@trimo/web-engine'
 
-export const motionAnalyzer: MotionAnalyzer | null = null
+export type MotionAnalyzer = (options: MotionAnalysisOptions) => Promise<void>
+
+export const motionAnalyzer: MotionAnalyzer | null = async (options) => {
+  const { analyzeMotion } = await import('@trimo/web-engine')
+  return analyzeMotion(options)
+}
 
 export const motionEstimator = 'web1'

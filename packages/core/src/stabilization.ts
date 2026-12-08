@@ -87,20 +87,20 @@ export const zoomOf = (
 
 export const sampleStabilization = (
   stabilization: Stabilization,
-  timeUs: number
+  timeUs: number,
+  out: Correction = { ...IDENTITY }
 ): Correction => {
   const times = stabilization.timesUs
-  if (times.length === 0) return IDENTITY
+  if (times.length === 0) return Object.assign(out, IDENTITY)
   const index = Math.max(
     0,
     firstAfter(times, timeUs + STABILIZATION_TOLERANCE_US, 0, times.length) - 1
   )
-  return {
-    tx: stabilization.tx[index]!,
-    ty: stabilization.ty[index]!,
-    rotation: stabilization.rotation[index]!,
-    scale: stabilization.scale[index]!,
-  }
+  out.tx = stabilization.tx[index]!
+  out.ty = stabilization.ty[index]!
+  out.rotation = stabilization.rotation[index]!
+  out.scale = stabilization.scale[index]!
+  return out
 }
 
 const firstAfter = (

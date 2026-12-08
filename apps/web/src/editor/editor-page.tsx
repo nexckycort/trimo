@@ -14,11 +14,14 @@ import { FileDropZone } from '@/media/file-drop-zone'
 import { importMedia } from '@/media/import-media'
 import { cancelDerivedJobs } from './derived-jobs'
 import type { OpenResult } from './editor-session'
-import { useProject } from './editor-store'
+import { editorStore, useProject } from './editor-store'
 import { EditorTimeline } from './editor-timeline'
 import { Preview } from './preview'
 import { CameraRecorderDialog } from './record/camera-recorder'
-import { cancelMotionAnalyses } from './stabilize/stabilize-store'
+import {
+  cancelMotionAnalyses,
+  ensureStabilization,
+} from './stabilize/stabilize-store'
 import { ToolBar } from './tools/tool-bar'
 import { ToolInspector } from './tools/tool-inspector'
 import { useTransportKeys } from './use-transport-keys'
@@ -84,7 +87,10 @@ function OpenFailed({ result }: { result: Exclude<OpenResult, 'Ok'> }) {
 function EditorLayout() {
   useTransportKeys()
   useEffect(() => cancelDerivedJobs, [])
-  useEffect(() => cancelMotionAnalyses, [])
+  useEffect(() => {
+    ensureStabilization(editorStore.state.history.present)
+    return cancelMotionAnalyses
+  }, [])
   return (
     <FileDropZone
       label={strings.media.dropTitle}

@@ -47,8 +47,8 @@ const source = (kind: SourceKind) =>
 
 ${rotateUv}
 
-fn sampleSource(uv: vec2f, rotation: f32) -> vec4f {
-  let at = rotate(uv, rotation);
+fn sampleSourceAt(picture: vec2f, uv: vec2f, rotation: f32) -> vec4f {
+  let at = rotate(picture, rotation);
   let color = textureSampleBaseClampToEdge(source, linearSampler, at);
   if (look.tone.z == 0) { return premultiplyLook(color, uv); }
   let reach = sharpenStep(vec2f(textureDimensions(source)));
@@ -62,15 +62,15 @@ fn sampleSource(uv: vec2f, rotation: f32) -> vec4f {
     : `
 @group(0) @binding(0) var source: texture_2d<f32>;
 
-fn sampleSource(uv: vec2f, rotation: f32) -> vec4f {
-  let color = textureSampleLevel(source, linearSampler, uv, 0);
+fn sampleSourceAt(picture: vec2f, uv: vec2f, rotation: f32) -> vec4f {
+  let color = textureSampleLevel(source, linearSampler, picture, 0);
   if (look.effects.w == 0 || color.a == 0) { return color; }
   if (look.tone.z == 0) { return premultiplyLook(vec4f(color.rgb / color.a, color.a), uv); }
   let reach = sharpenStep(vec2f(textureDimensions(source)));
-  let around = textureSampleLevel(source, linearSampler, uv + vec2f(reach.x, 0), 0) +
-    textureSampleLevel(source, linearSampler, uv - vec2f(reach.x, 0), 0) +
-    textureSampleLevel(source, linearSampler, uv + vec2f(0, reach.y), 0) +
-    textureSampleLevel(source, linearSampler, uv - vec2f(0, reach.y), 0);
+  let around = textureSampleLevel(source, linearSampler, picture + vec2f(reach.x, 0), 0) +
+    textureSampleLevel(source, linearSampler, picture - vec2f(reach.x, 0), 0) +
+    textureSampleLevel(source, linearSampler, picture + vec2f(0, reach.y), 0) +
+    textureSampleLevel(source, linearSampler, picture - vec2f(0, reach.y), 0);
   let sharpened = min(sharpen(color.rgb, around.rgb * 0.25), vec3f(color.a));
   return premultiplyLook(vec4f(sharpened / color.a, color.a), uv);
 }
@@ -84,6 +84,15 @@ fn premultiplyLook(color: vec4f, uv: vec2f) -> vec4f {
   let graded = applyLayerLook(color, uv);
   return vec4f(clamp(graded.rgb, vec3f(0), vec3f(1)) * graded.a, graded.a);
 }
+
+fn sampleSource(uv: vec2f, rotation: f32) -> vec4f {
+  return sampleSourceAt(uv, uv, rotation);
+}
+
+fn stabilized(uv: vec2f, toSourceX: vec4f, toSourceY: vec4f) -> vec2f {
+  let point = vec3f(uv, 1);
+  return vec2f(dot(toSourceX.xyz, point), dot(toSourceY.xyz, point));
+}
 `
 
 export const framingShader = (kind: SourceKind) => `
@@ -94,6 +103,8 @@ struct Framing {
   edge: vec4f,
   background: vec4f,
   fill: vec4f,
+  stabilizeX: vec4f,
+  stabilizeY: vec4f,
 }
 
 @group(1) @binding(0) var linearSampler: sampler;
@@ -109,23 +120,32 @@ ${lookedSource(kind)}
   let coverage = clamp(min(inside.x, inside.y) + 0.5, 0, 1) * framing.edge.z;
   let blur = textureSampleLevel(blurred, linearSampler, input.uv * framing.fill.xy + framing.fill.zw, 0).rgb;
   let background = mix(framing.background.rgb, blur, framing.background.a);
-  let foreground = sampleSource(clamp(at, framing.crop.xy, framing.crop.zw), framing.edge.w);
+  let picture = clamp(at, framing.crop.xy, framing.crop.zw);
+  let foreground = sampleSourceAt(stabilized(picture, framing.stabilizeX, framing.stabilizeY), picture, framing.edge.w);
   return vec4f(background * (1 - foreground.a * coverage) + foreground.rgb * coverage, 1);
 }
 `
 
 export const downsampleShader = (kind: SourceKind) => `
+struct Downsample {
+  texel: vec4f,
+  stabilizeX: vec4f,
+  stabilizeY: vec4f,
+}
+
 @group(1) @binding(0) var linearSampler: sampler;
-@group(1) @binding(1) var<uniform> texel: vec4f;
+@group(1) @binding(1) var<uniform> downsample: Downsample;
 ${fullscreen}
 ${lookedSource(kind)}
 
 @fragment fn fragment(input: Vertex) -> @location(0) vec4f {
+  let texel = downsample.texel;
   var sum = vec3f(0);
   for (var y = 0; y < 4; y++) {
     for (var x = 0; x < 4; x++) {
       let offset = (vec2f(f32(x), f32(y)) + 0.5) / 4 - 0.5;
-      sum += sampleSource(clamp(input.uv + offset * texel.xy, vec2f(0), vec2f(1)), texel.z).rgb;
+      let picture = clamp(input.uv + offset * texel.xy, vec2f(0), vec2f(1));
+      sum += sampleSourceAt(stabilized(picture, downsample.stabilizeX, downsample.stabilizeY), picture, texel.z).rgb;
     }
   }
   return vec4f(sum / 16, 1);

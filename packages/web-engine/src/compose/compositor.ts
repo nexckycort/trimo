@@ -12,6 +12,12 @@ import { EFFECT_FLOATS, writeEffect } from './effect.ts'
 import type { ComposeFrame, Layer, MainLayer } from './layers.ts'
 import { createPipelines } from './pipelines.ts'
 import { FRAMING_FLOATS, writeFraming, writeOverlay } from './placement.ts'
+import {
+  createStabilizations,
+  STABILIZE_FLOATS,
+  STABILIZE_OFFSET,
+  writeStabilization,
+} from './stabilization.ts'
 import { createTargets } from './targets.ts'
 import { TRANSITION_FLOATS, writeTransition } from './transition.ts'
 
@@ -45,6 +51,12 @@ export const createCompositor = async (
   ])
   const targets = createTargets(device, pipelines, format, look)
   const scratch = new Float32Array(FRAMING_FLOATS)
+  const stabilizeFloats = scratch.subarray(
+    STABILIZE_OFFSET,
+    STABILIZE_OFFSET + STABILIZE_FLOATS
+  )
+  const stabilizations = createStabilizations()
+  const correction = { tx: 0, ty: 0, rotation: 0, scale: 1 }
   const transform = { x: 0.5, y: 0.5, scale: 1, rotation: 0, opacity: 1 }
   const size = { width: 1, height: 1 }
   const background = { r: 0, g: 0, b: 0, a: 1 }
@@ -114,6 +126,13 @@ export const createCompositor = async (
       picture.kind === 'video' && picture.frame!.format?.endsWith('A') === false
     const blurred = blurAmount >= 0 && (!covers || !opaque)
     scratch[15] = picture.kind === 'video' ? picture.rotation : 0
+    writeStabilization(
+      scratch,
+      stabilizations.get(segment.stabilize?.uri),
+      picture.kind === 'video' ? picture.frame!.timestamp : segment.inUs,
+      picture.aspect,
+      correction
+    )
     scratch[16] = background.r
     scratch[17] = background.g
     scratch[18] = background.b
@@ -122,7 +141,15 @@ export const createCompositor = async (
     const group = sourceGroup(picture)
     groups[slot] = group
     if (blurred)
-      targets.blurBackdrop(encoder, slot, picture, group, blurAmount, segment)
+      targets.blurBackdrop(
+        encoder,
+        slot,
+        picture,
+        group,
+        blurAmount,
+        segment,
+        stabilizeFloats
+      )
     targets.useBlur(slot, blurred)
     return true
   }
@@ -276,7 +303,10 @@ export const createCompositor = async (
       texts?.setTexts(timelineTexts ?? [])
       preparedTimeUs = -1
       compositeLook.configure(timeline.filters)
-      return look.configure(timeline, resolve, wake, signal)
+      return Promise.all([
+        look.configure(timeline, resolve, wake, signal),
+        stabilizations.configure(timeline.segments, wake, signal),
+      ])
     },
     prepareLook: look.prepare,
     prepareTexts,
