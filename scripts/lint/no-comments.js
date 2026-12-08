@@ -43,7 +43,7 @@ export default {
                   node: comment,
                   message:
                     allowed === 0
-                      ? 'No code comments. Delete it; a why the code can\'t express needs its file\'s count raised in comments-baseline.json (see AGENTS.md, "Comments").'
+                      ? 'No code comments. Delete it; a why the code can\'t express needs its file\'s count raised in comments-baseline.json (see docs/architecture.md).'
                       : `No new code comments: comments-baseline.json allows ${allowed} here, the file has ${comments.length}.`,
                 })
               )

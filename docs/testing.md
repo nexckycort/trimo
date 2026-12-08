@@ -14,7 +14,7 @@ CI (`.github/workflows/quality.yml`) runs `bun run test:coverage` in each projec
 ## What gets tested
 
 - **`packages/core`**: every editing operation, the history and project-file decoding. Tests build projects with the helpers in `fixtures.test-support.ts`.
-- **Project-file versions**: when `PROJECT_VERSION` goes up, freeze a real file of the old version under `packages/core/fixtures/projects/v<n>/` and test that it migrates.
+- **Project-file versions**: when `PROJECT_VERSION` goes up, freeze a real file of the old version under `packages/core/fixtures/projects/v<n>/`; `project-versions.test.ts` fails until one exists, migrates and has its hash recorded.
 - **`apps/mobile`**: pure logic only (no component rendering), plus `src/dependency-graph.test.ts`, which fails on import cycles.
 - **`apps/web`**: pure logic only (no component rendering), plus the [web end-to-end flows](#web-end-to-end-tests). Import cycles are caught by the `import/no-cycle` lint rule.
 - **`packages/web-engine`**: pure logic with `bun test`. The compositor's golden frames run in Chromium with `bun run golden` (skipped by `bun test`, since CI has no GPU); see [the web compositor](perf/web-engine-compose.md#golden-frames).

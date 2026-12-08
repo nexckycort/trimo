@@ -48,7 +48,7 @@ Trimo is a free, open-source video editor for Android, iOS and the web. It has n
 
 Our code is TypeScript, Swift and Kotlin, with WGSL shaders. The web editor also loads third-party WebAssembly: Signalsmith Stretch for time-stretching, ONNX Runtime through Transformers.js for Whisper captions, and MediaPipe for background removal.
 
-All decisions are in [`docs/adr`](docs/adr). Coding rules for people and agents are in [AGENTS.md](AGENTS.md).
+All decisions are in [`docs/adr`](docs/adr). Architecture and coding conventions are in [docs/architecture.md](docs/architecture.md).
 
 ## Getting started
 
@@ -93,7 +93,7 @@ Tests use `bun:test` and sit next to the code they test; see [`docs/testing.md`]
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md). Rules for coding agents (and whoever works with them) are in [AGENTS.md](AGENTS.md). Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Architecture and conventions are in [docs/architecture.md](docs/architecture.md). Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

@@ -8,13 +8,7 @@
     "apps/mobile/ios/**",
     ".repos/**"
   ],
-  "plugins": [
-    "eslint",
-    "oxc",
-    "react",
-    "unicorn",
-    "typescript"
-  ],
+  "plugins": ["eslint", "oxc", "react", "unicorn", "typescript"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn",
@@ -27,9 +21,7 @@
     "eslint/no-underscore-dangle": [
       "warn",
       {
-        "allow": [
-          "_tag"
-        ]
+        "allow": ["_tag"]
       }
     ],
     "typescript/array-type": [
@@ -68,25 +60,44 @@
       }
     ],
     "react-in-jsx-scope": "off",
-    "react-hooks/exhaustive-deps": "warn"
+    "react-hooks/exhaustive-deps": "warn",
+    "typescript/no-explicit-any": "error",
+    "eslint/prefer-const": "error",
+    "eslint/no-else-return": [
+      "error",
+      {
+        "allowElseIf": false
+      }
+    ]
   },
   "overrides": [
     {
-      "files": [
-        "apps/*/src/**",
-        "packages/*/src/**"
-      ],
+      "files": ["**/src/**"],
       "rules": {
         "eslint/no-restricted-imports": [
           "error",
           {
             "patterns": [
               {
-                "group": [
-                  "**/packages/**",
-                  "**/apps/**"
-                ],
+                "regex": "^(\\.\\./)+([\\w@.-]+/)*(packages|apps|src)(/|$)",
                 "message": "Import workspace packages by name (@trimo/...), not by relative path."
+              },
+              {
+                "group": ["*ffmpeg*", "@ffmpeg/*"],
+                "message": "Platform codecs only (AVFoundation, Media3, WebCodecs): see docs/adr/0001-platform-codecs.md."
+              },
+              {
+                "group": ["vitest", "jest", "@jest/*"],
+                "message": "Tests use bun:test."
+              },
+              {
+                "group": [
+                  "@expo/vector-icons",
+                  "@expo/vector-icons/*",
+                  "react-native-vector-icons",
+                  "react-native-vector-icons/*"
+                ],
+                "message": "Icons are native symbols: SymbolView from expo-symbols on mobile, ~icons/material-symbols on the web."
               }
             ]
           }
@@ -94,9 +105,7 @@
       }
     },
     {
-      "files": [
-        "**/*.test.ts"
-      ],
+      "files": ["**/*.test.ts"],
       "rules": {
         "eslint/no-restricted-properties": "off",
         "eslint/no-restricted-globals": "off"

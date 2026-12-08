@@ -34,7 +34,7 @@ A selection wins over a menu, and a menu over `root`. The back button (and Andro
    ]
    ```
 
-2. Register the array in `src/editor/tools/registry.ts`: one `import` line and one `...speedTools,` line, both in alphabetical order (not at the end), so parallel branches don't touch the same lines. The bar sorts by `order`, never by position in the file.
+2. Register the array in `src/editor/tools/registry.ts` (`registry.test.ts` keeps it alphabetical). The bar sorts by `order`, never by position in the file.
 
 A tool is one of:
 
@@ -53,20 +53,7 @@ Optional fields:
 
 Leave gaps so others can slot in. Delete is `1000`, except on a clip, where it sits right after Split (`110`) because split-then-delete is the most common edit.
 
-| Scope | Taken today |
-| --- | --- |
-| `root` | Edit 100, Audio 200, Text 300, Overlay 400, Filters 500, Canvas 600, Social preview 650, Record 850, Add 900 |
-| `clip` | Split 100, Delete 110, Animation 140, Speed 150, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Volume 300, Fade 310, Extract audio 320, Filters 400, Effects 405, Adjust 410, Transform 500, Crop 510, Curve 520, Stabilize 530 |
-| `audio` | Volume 100, Fade 310, Delete 1000 |
-| `text` | Link 40 (captions only), Templates 50, Edit 100, Duplicate 110 (web; mobile duplicates from the preview), Font 150, Words 160, Style 200, Animation 250, Curve 260, Delete 1000 |
-| `transition` | Transition 100 |
-| `filter` | Filter 100, Delete 1000 |
-| `overlay` | Opacity 100, Volume 200, Replace 250, Back 300, Forward 310, Adjust 410, Cutout 415, Chroma key 420, Mask 430, Blend 440, Curve 450, Delete 1000 |
-| `menu:audio` | Music 100, Record voice 200, Beats 300 |
-| `menu:text` | Add text 100, Captions 200, Caption lines 210, Stickers 300, Emoji 310, Brand 320, Brand kit 330 |
-| `menu:filters` | Add filter 100, Clip filter 200 |
-
-Suggested: clip timing 150–290 (speed, reverse, freeze, duplicate, replace), look 410–490 (adjust, chroma key, mask, blend), audio extras 310–390 (fades, extract audio), captions in `menu:text` 200, voice-over in `menu:audio` 200, canvas/transform at `root` 600, camera at `root` 850.
+`grep -rn "order:" src/editor/*/tools.ts` lists the ones taken. Suggested: clip timing 150–290 (speed, reverse, freeze, duplicate, replace), look 410–490 (adjust, chroma key, mask, blend), audio extras 310–390 (fades, extract audio), captions in `menu:text` 200, voice-over in `menu:audio` 200, canvas/transform at `root` 600, camera at `root` 850.
 
 ## `ToolContext`
 
@@ -114,7 +101,7 @@ Build panels from `src/components/ui/` (shadcn APIs, implemented for React Nativ
 
 ## Strings
 
-Every label lives in `packages/i18n/src/en.ts` and `packages/i18n/src/es.ts` (typed by `Strings`, so a missing Spanish key fails the typecheck). Add a section for your feature (`speed: { … }`) next to the closest existing one rather than at the end of the file, and reuse `common` (`delete`, `done`, `back`) and existing keys before adding new ones. Tool labels are one short word where possible: they sit under a 22 dp icon in a 64 dp cell.
+Every label lives in `packages/i18n/src/en.ts` and `packages/i18n/src/es.ts` (the typecheck catches a missing Spanish key). Add a section for your feature (`speed: { … }`) next to the closest existing one rather than at the end of the file, and reuse `common` (`delete`, `done`, `back`) and existing keys before adding new ones. Tool labels are one short word where possible: they sit under a 22 dp icon in a 64 dp cell.
 
 ## Web editor
 
@@ -127,13 +114,13 @@ Every label lives in `packages/i18n/src/en.ts` and `packages/i18n/src/es.ts` (ty
 - `onPress` gets `ToolPressContext`: `{ project, selection }`, `playheadUs` read at press time, `edit`, `select`, `openPanel`, `closePanel` and `pause`.
 - Panels use `edit` for discrete changes. Pass a pure edit to `LiveSlider` for slider gestures. The slider previews a draft during a drag and commits once on release. The preview and timeline can read it through `useLiveProject()`. Escape discards the draft and closes the panel.
 - Strings shared with mobile (`common`, `editor`, `timing`, `audio`) live in `packages/i18n/src/en-editing.ts` and `es-editing.ts`; web-only ones go in `en-web-tools.ts` and `es-web-tools.ts`.
-- The visual tools' strings shared with mobile (`transitions`, `clipAnimation`, `stickers`, `overlay`, `canvas`, `framing`, `keyframes`, `filters`, `effects`, `look`) live in `en-visual.ts` and `es-visual.ts`.
+- The visual tools' strings shared with mobile (`transitions`, `clipAnimation`, `stickers`, `overlay`, `canvas`, `framing`, `keyframes`, `filters`, `look`) live in `en-visual.ts` and `es-visual.ts`.
 - `editor/preview/transform-box.tsx` sits over the preview: a click selects what is under the pointer (`preview-hit.ts`), dragging moves the selected clip, overlay or text with center guides, its corner handle resizes and rotates it, and the arrow keys nudge it. It never re-renders React during a drag: it draws the box from the store in an animation frame, writes the draft with `previewEdit` and commits once on release.
 - The timeline draws a button in the middle of every cut that can hold a transition, like mobile. Clicking it selects the transition (scope `transition`) and opens its panel, clicking it again clears the selection, and Delete removes the transition. Next to a selected clip the buttons are hidden so its trim handles stay free; above and below a button the clip edges still trim.
 - While the Crop panel is open, `framing/crop-box.tsx` replaces the transform box: the preview shows the selected clip uncropped (`showUncropped`, as on mobile) with the crop window over it. Dragging an edge, a corner or the middle previews the crop as a draft and commits once on release, keeping the panel's aspect ratio.
 - Dragging a text past the margins shows the safe-area frame (`TEXT_SAFE_AREA` in `core`, shared with mobile) on the preview until the drag ends. Clicking a keyframe diamond of the selected clip, overlay or text on the timeline moves the playhead to it, as a tap does on mobile; a press that turns into a drag still moves or trims the item.
 - Record (`record/`) opens the camera in a dialog and inserts the take at the playhead, like mobile's Record tool. `camera-capture.ts` encodes the camera and microphone with WebCodecs through Mediabunny's `MediaStream` sources straight into an OPFS file (platform codecs only, [ADR 7](adr/0007-web-engine.md)), so a long take never sits in memory. A blocked camera, a missing one and a busy one each get their own notice with a retry; without a microphone it records silent video and says so. The timer, grid, light, quality and teleprompter of the mobile recorder aren't ported.
-- Pick-one option lists (filters, effects, transitions, masks) use `OptionGrid` and `OptionTile` from the UI kit. A panel that shows a value at the playhead, such as a keyframed opacity, reads it with `useAtPlayhead`, which re-renders only when that value changes.
+- Pick-one option lists (filters, transitions, masks) use `OptionGrid` and `OptionTile` from the UI kit. A panel that shows a value at the playhead, such as a keyframed opacity, reads it with `useAtPlayhead`, which re-renders only when that value changes.
 - Shared text and caption strings live in `en-text.ts` and `es-text.ts`. Web-only strings live in `en-web-text.ts` and `es-web-text.ts`.
 - Add text opens the Inspector with the text field and templates.
 - Auto-captions run Whisper base (`onnx-community/whisper-base_timestamped`, MIT) with `@huggingface/transformers` in `captions/whisper.worker.ts`: WebGPU when the browser has an adapter (about 210 MB: fp32 encoder, q4 decoder), WebAssembly otherwise (about 80 MB, q8). The model downloads only when the user asks and stays in Cache Storage; the worker decodes the clips' audio with Mediabunny and resamples it to 16 kHz mono. ONNX Runtime loads its wasm from jsDelivr: `vite.config.ts` resolves the `onnxruntime-web-use-extern-wasm` condition so the 26 MB file isn't bundled (Cloudflare Pages caps a file at 25 MiB).

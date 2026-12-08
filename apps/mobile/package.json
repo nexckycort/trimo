@@ -11,9 +11,10 @@
     "ios": "expo run:ios",
     "fmt:fix": "bun fmt",
     "lint:fix": "bun lint --fix",
-    "test": "bun test",
+    "sync-workspace": "pnpm install --frozen-lockfile --offline --silent",
+    "test": "bun run sync-workspace && bun test",
     "test:coverage": "bun test --coverage-reporter=text --coverage-reporter=lcov",
-    "typecheck": "tsrs --noEmit && tsrs --noEmit -p tsconfig.test.json",
+    "typecheck": "bun run sync-workspace && tsrs --noEmit && tsrs --noEmit -p tsconfig.test.json",
     "doctor": "react-doctor"
   },
   "dependencies": {
