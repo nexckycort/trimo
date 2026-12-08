@@ -22,6 +22,7 @@ jobs:
     timeout-minutes: 3
     outputs:
       projects: ${{ steps.diff.outputs.projects }}
+      motion: ${{ steps.diff.outputs.motion }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,6 +43,11 @@ jobs:
             'map(select($all == "true" or (.paths as $paths | $changed | test("(^|\n)(" + $paths + ")/"))) | del(.paths))' \
             <<< "$PROJECTS")
           echo "projects=$projects" >> "$GITHUB_OUTPUT"
+          motion=$all
+          if grep -qE '^(packages/motion-rs/|packages/web-engine/src/motion/motion\.wasm$)' <<< "$changed"; then
+            motion=true
+          fi
+          echo "motion=$motion" >> "$GITHUB_OUTPUT"
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -131,11 +137,45 @@ jobs:
           name: coverage-${{ matrix.project.name }}
           path: ${{ matrix.project.dir }}/coverage/lcov.info
 
+  # The checked-in motion.wasm must be what the pinned toolchain builds from packages/motion-rs.
+  motion-rs:
+    name: motion-rs
+    needs: changes
+    if: needs.changes.outputs.motion == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/motion-rs
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary
+
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Lint
+        run: cargo clippy --release --locked --target wasm32-unknown-unknown -- -D warnings
+
+      - name: Test
+        run: cargo test --locked --target x86_64-unknown-linux-gnu
+
+      - name: Build and compare
+        run: bun build.ts web --check
+
   # The one required check: skipped matrix jobs never report their own name,
   # so branch protection watches this instead.
   quality-ok:
     name: quality-ok
-    needs: [changes, quality]
+    needs: [changes, quality, motion-rs]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 3

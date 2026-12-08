@@ -1,5 +1,16 @@
 import { describe, expect, test } from 'bun:test'
-import { fitSimilarity, type Similarity } from './similarity.ts'
+import {
+  createMotionEstimator,
+  instantiateMotionModule,
+  motionModuleUrl,
+  type Similarity,
+} from './estimate.ts'
+
+const estimator = createMotionEstimator(
+  await instantiateMotionModule(await Bun.file(motionModuleUrl).arrayBuffer()),
+  320,
+  180
+)
 
 const COUNT = 60
 
@@ -32,15 +43,13 @@ const fit = (
   prior: Similarity | null = null,
   weights = new Float32Array(COUNT).fill(1)
 ) => {
-  const out = { a: 0, b: 0, tx: 0, ty: 0 }
-  return fitSimilarity(points.from, points.to, weights, COUNT, prior, out) > 0
-    ? out
-    : null
+  const result = estimator.fit(points.from, points.to, weights, prior)
+  return result.share > 0 ? result.similarity : null
 }
 
 const SHAKE = { a: 1, b: 0, tx: 3, ty: -2 }
 
-describe('fitSimilarity', () => {
+describe('fit', () => {
   test('recovers a rotation, a scale and a shift', () => {
     const angle = 0.04
     const truth = {
@@ -58,10 +67,9 @@ describe('fitSimilarity', () => {
 
   test('ignores a third of the points moving on their own', () => {
     const points = pairs(SHAKE, (index) => index % 3 === 0)
-    const out = { a: 0, b: 0, tx: 0, ty: 0 }
     const weights = new Float32Array(COUNT).fill(1)
     expect(
-      fitSimilarity(points.from, points.to, weights, COUNT, null, out)
+      estimator.fit(points.from, points.to, weights, null).share
     ).toBeCloseTo(2 / 3, 5)
     const found = fit(points)!
     expect(found.tx).toBeCloseTo(3, 3)

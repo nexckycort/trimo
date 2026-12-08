@@ -36,3 +36,6 @@ apps/mobile/e2e/fixtures/media/** binary
 
 # Golden frames written by `bun run golden:text` in packages/web-engine.
 packages/web-engine/golden/snapshots/** linguist-generated=true binary
+
+# Built from packages/motion-rs by `bun packages/motion-rs/build.ts` (checked in CI).
+packages/web-engine/src/motion/motion.wasm linguist-generated=true binary
