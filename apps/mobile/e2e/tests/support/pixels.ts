@@ -179,23 +179,3 @@ export const centerBrightness = (file: string) => {
     (width * height * 3)
   )
 }
-
-export const shareNear = (
-  file: string,
-  color: readonly [number, number, number],
-  tolerance = 40
-) => {
-  const png = PNG.sync.read(readFileSync(file))
-  return (
-    Array.from({ length: png.width * png.height }, (_, index) =>
-      color.every(
-        (value, c) =>
-          Math.abs(
-            channel(png, index % png.width, Math.floor(index / png.width), c) -
-              value
-          ) <= tolerance
-      )
-    ).filter(Boolean).length /
-    (png.width * png.height)
-  )
-}

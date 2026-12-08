@@ -280,7 +280,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     handler.removeCallbacksAndMessages(null)
     buildGeneration++
     val p = player ?: return
-    lastPositionMs = p.currentPosition
+    if (p.playWhenReady) lastPositionMs = p.currentPosition
     p.removeListener(listener)
     p.release()
     player = null

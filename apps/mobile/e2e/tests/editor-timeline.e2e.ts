@@ -2,6 +2,7 @@ import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { density } from './support/adb.ts'
 import { createProject, freshApp } from './support/app.ts'
+import { centerBrightness } from './support/pixels.ts'
 import {
   cutOutMiddle,
   dragTimeline,
@@ -18,6 +19,7 @@ const TEXT_LANE = 202
 const TEXT_SECONDS = 3
 const AUDIO_LANE = 140
 const PAST_THE_VIDEO = /^00:(09|[1-5]\d) \/ 00:(09|[1-5]\d)$/
+const BLACK = 12
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
@@ -137,7 +139,12 @@ test('an audio clip dragged past the end of the video stays there', async ({
   }
   dragWithoutFling(device, grab, drop, 3)
   await expect(timecode).toHaveValue(PAST_THE_VIDEO)
-  await tapTimeline(screen, device, -3, AUDIO_LANE)
+  await expect
+    .poll(async () =>
+      centerBrightness(await screen.getByTestId('preview').screenshot('past'))
+    )
+    .toBeLessThan(BLACK)
+  await tapTimeline(screen, device, -2, AUDIO_LANE)
   await expect(splitAudio).toBeHidden()
   await screen.tapAt({ x: drop.x - second, y: drop.y })
   await expect(splitAudio).toBeVisible()

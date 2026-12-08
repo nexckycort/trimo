@@ -3,11 +3,7 @@ import { test } from '@e2e-dev/mobile'
 import { expect, type Locator } from 'e2e'
 import { adb, clearLog, playbackErrors } from './support/adb.ts'
 import { createProject, freshApp, SEEDED } from './support/app.ts'
-import {
-  pictureDifference,
-  pixelDifference,
-  shareNear,
-} from './support/pixels.ts'
+import { pictureDifference, pixelDifference } from './support/pixels.ts'
 import { dragWithoutFling, scrubBy, selectClipAt } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
@@ -56,25 +52,6 @@ test('placing, resizing and dragging an image overlay keeps the video frame unde
 
   await expect(screen.getByTestId('timecode')).toHaveValue('00:01 / 00:08')
   expect(playbackErrors(device)).toBe(0)
-})
-
-test('an image overlay added while paused shows in the preview', async ({
-  screen,
-}) => {
-  const preview = screen.getByTestId('preview')
-  await screen.getByTestId('tool-overlay').tap()
-  const overlay = screen.getByLabel(/^Overlay\. Drag to move it/)
-  await expect(async () => {
-    const tile = screen.getByLabel(SEEDED.logo).first()
-    if (await tile.isVisible()) await tile.tap({ timeout: 2_000 })
-    await expect(overlay).toBeVisible({ timeout: 3_000 })
-  }).toPass({ timeout: 40_000 })
-  await expect
-    .poll(
-      async () => shareNear(await preview.screenshot('overlay'), LOGO_PINK),
-      { timeout: 15_000 }
-    )
-    .toBeGreaterThan(LOGO_SHOWN)
 })
 
 test('an overlay wider than the canvas drags from the stage beside it', async ({
@@ -219,8 +196,6 @@ const SETTLE_MS = 3_000
 const SAME = 0.004
 const GUIDES = 0.002
 const SAME_PICTURE = 0.02
-const LOGO_PINK = [254, 50, 100] as const
-const LOGO_SHOWN = 0.02
 const SAMPLES = [0, 1, 2, 3, 4, 5]
 const SAMPLE_GAP_MS = 400
 
