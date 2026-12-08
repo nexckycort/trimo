@@ -8,11 +8,11 @@ The web editor's video engine ([ADR 7](../../docs/adr/0007-web-engine.md)). Like
 - **Composition:** decoding and composition run in a dedicated worker (`engine.worker.ts`). Each `VideoFrame` is imported into WebGPU as an external texture and composited by WGSL shaders (`compose/`, `look/`, `text/`) on an `OffscreenCanvas` transferred from the page. Frames never reach the main thread.
 - **Proxies:** preview and scrubbing play proxies written to OPFS with the platform encoder (`proxy.ts`, [ADR 3](../../docs/adr/0003-proxy-media.md)).
 - **Export:** runs in the browser with the same compositor, reading the originals (`export/`).
-- **Media jobs:** thumbnails and waveforms (`media/`), reversed clips (`reverse/`) and cutout mattes from MediaPipe (`cutout/`, [ADR 4](../../docs/adr/0004-cutout-mattes.md)).
+- **Media jobs:** thumbnails and waveforms (`media/`), reversed clips (`reverse/`), cutout mattes from MediaPipe (`cutout/`, [ADR 4](../../docs/adr/0004-cutout-mattes.md)) and motion tracks for stabilization (`motion/`, [ADR 11](../../docs/adr/0011-stabilization.md)).
 
 ## Entry points
 
-`src/index.ts` exports `createEngine` (preview playback), `exportVideo`, `createProxy`, `createMediaWorker`, `createReversedMedia` and `createCutoutMatte`.
+`src/index.ts` exports `createEngine` (preview playback), `exportVideo`, `createProxy`, `createMediaWorker`, `createReversedMedia`, `createCutoutMatte` and `analyzeMotion`.
 
 ## Commands
 
@@ -26,6 +26,7 @@ bun run bench         # preview and export benchmarks in a browser (--export for
 bun run bench:dev     # the benchmark page on a Vite dev server
 bun run bench:fixtures   # generate H.264 fixtures with FFmpeg, if installed
 bun run bench:derived    # reverse and cutout job benchmarks
+bun run bench:motion     # motion analysis of a 60 s shaky 720p clip
 ```
 
 Changing the engine timeline shape means bumping `ENGINE_SCHEMA_VERSION` in `core` and updating Swift, Kotlin and this engine in the same PR.

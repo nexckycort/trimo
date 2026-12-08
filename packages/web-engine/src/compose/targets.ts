@@ -6,7 +6,8 @@ import { TRANSITION_FLOATS } from './transition.ts'
 
 const REGION = 256
 const BLUR_LONG_SIDE = 180
-const FRAMING_BYTES = 96
+const FRAMING_BYTES = 128
+const DOWNSAMPLE_BYTES = 48
 const TRANSITION_REGION = 8
 const EFFECT_REGION = 9
 const REGIONS = 11
@@ -36,7 +37,7 @@ export const createTargets = (
     size: REGIONS * REGION,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
-  const scratch = new Float32Array(4)
+  const scratch = new Float32Array(DOWNSAMPLE_BYTES / 4)
   const surface = (width: number, height: number, usage: number): Surface => {
     const texture = device.createTexture({
       size: [width, height],
@@ -51,12 +52,12 @@ export const createTargets = (
     offset: index * REGION,
     size,
   })
-  const passGroup = (index: number) =>
+  const passGroup = (index: number, size = 16) =>
     device.createBindGroup({
       layout: layouts.pass,
       entries: [
         { binding: 0, resource: sampler },
-        { binding: 1, resource: region(index, 16) },
+        { binding: 1, resource: region(index, size) },
       ],
     })
   const imageGroup = (view: GPUTextureView) =>
@@ -73,7 +74,10 @@ export const createTargets = (
         { binding: 2, resource: view },
       ],
     })
-  const downsampleGroups = [passGroup(2), passGroup(3)]
+  const downsampleGroups = [
+    passGroup(2, DOWNSAMPLE_BYTES),
+    passGroup(3, DOWNSAMPLE_BYTES),
+  ]
   const blurGroups = [passGroup(4), passGroup(5), passGroup(6), passGroup(7)]
   const plainFraming = [
     framingGroup(0, dummy.view),
@@ -180,13 +184,15 @@ export const createTargets = (
       picture: Layer,
       source: GPUBindGroup,
       amount: number,
-      item: LayerLook
+      item: LayerLook,
+      stabilize: Float32Array
     ) {
       const blur = reserveBlur(slot, picture.aspect)
       const stepTexels = 0.75 + 2.25 * amount
       scratch[0] = 1 / blur.width
       scratch[1] = 1 / blur.height
       scratch[2] = picture.kind === 'video' ? picture.rotation : 0
+      scratch.set(stabilize, 4)
       writeRegion(2 + slot)
       scratch[0] = stepTexels / blur.width
       scratch[1] = 0

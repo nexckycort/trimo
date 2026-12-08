@@ -27,6 +27,7 @@ import { createRenderer } from '../../renderer.ts'
 import type { Layer } from '../layers.ts'
 import { composeFrameAt, patternMattes, uploadPatterns } from './frame.ts'
 import { goldenScenes } from './scenes.ts'
+import { measureShake, writeOpfs } from './steady.ts'
 
 const encode = (pixels: Uint8ClampedArray) => {
   const chunks: string[] = []
@@ -64,9 +65,14 @@ const draw = async (
   }
 }
 
-const renderGolden = (name: string) => {
+const renderGolden = async (name: string) => {
   const scene = goldenScenes().find((candidate) => candidate.name === name)
   if (!scene) throw new Error(`Unknown scene ${name}`)
+  await Promise.all(
+    Object.entries(scene.stabilizations ?? {}).map(([path, file]) =>
+      writeOpfs(path, JSON.stringify(file))
+    )
+  )
   return draw(
     scene.timeline,
     scene.timeUs,
@@ -274,6 +280,7 @@ declare global {
     renderRotatedVideo: typeof renderRotatedVideo
     encodePng: typeof encodePng
     renderAdjacentOverlays: typeof renderAdjacentOverlays
+    measureShake: typeof measureShake
   }
 }
 
@@ -281,3 +288,4 @@ window.renderGolden = renderGolden
 window.renderRotatedVideo = renderRotatedVideo
 window.encodePng = encodePng
 window.renderAdjacentOverlays = renderAdjacentOverlays
+window.measureShake = measureShake

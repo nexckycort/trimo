@@ -11,6 +11,7 @@ import {
   flipClip,
   insertClips,
   type Project,
+  requiredZoom,
   setBackground,
   setAdjustment,
   setClipAnimation,
@@ -24,6 +25,7 @@ import {
   setTransition,
   TRANSITION_KINDS,
   toEngineTimeline,
+  type Stabilization,
   type Transform,
 } from '@trimo/core'
 
@@ -68,6 +70,7 @@ export type GoldenScene = {
   timeUs: number
   width: number
   height: number
+  stabilizations?: Record<string, Stabilization>
 }
 
 const WIDTH = 108
@@ -201,6 +204,29 @@ const effectScenes = () => [
     2_400_000
   ),
 ]
+
+const STABILIZED = 'proxies/golden.stab-100.json'
+
+const stabilized = (name: string, edited: Project): GoldenScene => {
+  const golden = scene(name, edited, 1_000_000)
+  const correction = { tx: 0.04, ty: -0.03, rotation: 0.06, scale: 1.02 }
+  golden.timeline.segments[0] = {
+    ...golden.timeline.segments[0]!,
+    stabilize: { uri: STABILIZED },
+  }
+  golden.stabilizations = {
+    [STABILIZED]: {
+      version: 1,
+      zoom: requiredZoom(correction, PATTERNS.a!.width / PATTERNS.a!.height),
+      timesUs: [0],
+      tx: [correction.tx],
+      ty: [correction.ty],
+      rotation: [correction.rotation],
+      scale: [correction.scale],
+    },
+  }
+  return golden
+}
 
 const BLENDS: BlendMode[] = [
   'multiply',
@@ -357,6 +383,26 @@ export const goldenScenes = (): GoldenScene[] => [
       { x: 0.45, y: 0.4, scale: 0.3, rotation: 45 }
     ),
     1_000_000
+  ),
+  stabilized(
+    'stabilized clip with a crop and a flip',
+    flipClip(
+      setClipCrop(project('a'), 'clip0', {
+        left: 0.1,
+        top: 0.05,
+        right: 0.2,
+        bottom: 0,
+      }),
+      'clip0',
+      'x'
+    )
+  ),
+  stabilized(
+    'stabilized clip over its blurred background',
+    setBackground(
+      setClipTransformAt(project('a'), 'clip0', 0, { scale: 0.7, rotation: 8 }),
+      { kind: 'blur', amount: 0.4 }
+    )
   ),
   cutOut('cut-out overlay', 'normal'),
   cutOut('cut-out overlay with multiply', 'multiply'),

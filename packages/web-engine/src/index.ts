@@ -37,6 +37,7 @@ export {
   type ExportSources,
 } from './export/index.ts'
 export { createMediaWorker, type MediaWorker } from './media/index.ts'
+export { analyzeMotion, type MotionAnalysisOptions } from './motion/index.ts'
 export {
   THUMBNAIL_WIDTH,
   type MediaReply,

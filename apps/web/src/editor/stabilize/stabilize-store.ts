@@ -158,18 +158,19 @@ const trackOf = (asset: Asset): Promise<TrackResult> => {
 }
 
 const loadTrack = async (asset: Asset): Promise<TrackResult> => {
-  const path = `${PROXIES_DIR}/${motionTrackKey(asset.id, motionEstimator)}.json`
+  const key = motionTrackKey(asset.id, motionEstimator)
+  const path = `${PROXIES_DIR}/${key}.json`
   const saved = decodeMotionTrack((await readText(path)) ?? '')
   if (saved) return saved
   if (!motionAnalyzer || !session.requested.has(asset.id)) return 'missing'
-  const analyzed = await analyze(asset)
+  const analyzed = await analyze(asset, key)
   if (!analyzed) return 'cancelled'
   const track = decodeMotionTrack((await readText(path)) ?? '')
   if (!track) throw new Error('The motion track could not be read')
   return track
 }
 
-const analyze = async (asset: Asset) => {
+const analyze = async (asset: Asset, key: string) => {
   if (!motionAnalyzer || !session.wanted.has(asset.id)) return false
   const source =
     mediaStore.state.proxies[asset.id] ??
@@ -179,7 +180,7 @@ const analyze = async (asset: Asset) => {
   const controller = new AbortController()
   analyses.set(asset.id, controller)
   return motionAnalyzer({
-    assetId: asset.id,
+    key,
     source,
     signal: controller.signal,
     onProgress: (progress) =>
