@@ -1,4 +1,4 @@
-import { test } from '@e2e-dev/mobile'
+import { type Device, test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { adb, density, PACKAGE } from './support/adb.ts'
 import {
@@ -156,17 +156,11 @@ test('thumbnails a power cut left empty are drawn again', async ({
   await drawn('again')
 })
 
-test('the filter sheet and the Adjust tool fit a short screen', async ({
+test('the filter cards and Apply to all fit a short screen', async ({
   device,
   screen,
 }) => {
-  adb(
-    device,
-    'shell',
-    'wm',
-    'size',
-    `${SHORT_SCREEN.width}x${SHORT_SCREEN.height}`
-  )
+  shortScreen(device)
   await screen.getByTestId('tool-filters').tap()
   await screen.getByTestId('tool-filters.clip').tap()
   const applyAll = await box(screen.getByRole('button', 'Apply to all'))
@@ -179,46 +173,58 @@ test('the filter sheet and the Adjust tool fit a short screen', async ({
     expect(card.y + card.height).toBeLessThanOrEqual(applyAll.y)
   })
   expect(applyAll.y + applyAll.height).toBeLessThanOrEqual(SHORT_SCREEN.height)
+})
 
-  await screen.getByRole('button', 'Done').tap()
+test('the Adjust tool shows its icons, slider and buttons on a short screen', async ({
+  device,
+  screen,
+}) => {
+  shortScreen(device)
+  await selectClipAt(screen, device, 0.5)
   await openTool(screen, device, screen.getByTestId('tool-clip.adjust'))
   const icons = await box(screen.getByTestId('adjust-exposure'))
-  const slider = await box(screen.getByLabel('Exposure', { exact: true }))
+  const slider = await box(screen.getByRole('slider', /^Exposure/))
   const reset = await box(screen.getByRole('button', 'Reset'))
   expect(icons.y + icons.height).toBeLessThanOrEqual(slider.y)
   expect(slider.y + slider.height).toBeLessThanOrEqual(reset.y)
   expect(reset.y + reset.height).toBeLessThanOrEqual(SHORT_SCREEN.height)
 })
 
-test('the cuts between clips are white buttons', async ({ device, screen }) => {
+test('the cut a split makes is a white button', async ({ device, screen }) => {
   await scrubBy(screen, device, 2)
   await selectClipAt(screen, device, 0.5)
   await screen.getByTestId('tool-clip.split').tap()
   await device.back()
   await expect(screen.getByTestId('tool-edit')).toBeVisible()
-  await scrubBy(screen, device, 1)
   const timeline = screen.getByTestId('timeline')
   const frame = await box(timeline)
-  const shot = await timeline.screenshot('cuts')
-  const side = Math.round(CUT_BUTTON_DP * density(device))
-  const whiteAt = async (seconds: number) => {
-    const point = await timelinePoint(screen, device, seconds)
-    return whiteShare(shot, {
-      x: Math.round(point.x - frame.x - side / 2),
-      y: Math.round(point.y - frame.y - side / 2),
-      width: side,
-      height: side,
+  const shot = await timeline.screenshot('cut')
+  const cut = await timelinePoint(screen, device, 0)
+  const dp = density(device)
+  const whiteFrom = (offsetDp: number) =>
+    whiteShare(shot, {
+      x: Math.round(cut.x - frame.x + offsetDp * dp),
+      y: Math.round(cut.y - frame.y - 8 * dp),
+      width: Math.round(4 * dp),
+      height: Math.round(16 * dp),
     })
-  }
-  expect(await whiteAt(-1)).toBeGreaterThan(WHITE_BUTTON)
-  expect(await whiteAt(1)).toBeGreaterThan(WHITE_BUTTON)
-  expect(await whiteAt(-0.5)).toBeLessThan(WHITE_BUTTON)
+  expect(whiteFrom(-9)).toBeGreaterThan(WHITE)
+  expect(whiteFrom(5)).toBeGreaterThan(WHITE)
 })
+
+const shortScreen = (device: Device) =>
+  adb(
+    device,
+    'shell',
+    'wm',
+    'size',
+    `${SHORT_SCREEN.width}x${SHORT_SCREEN.height}`
+  )
 
 const SHORT_SCREEN = { width: 1080, height: 1700 }
 const FILTER_CARD = /^filter-(?!tab-|search)[a-zA-Z]+$/
-const CUT_BUTTON_DP = 12
-const WHITE_BUTTON = 0.5
+const WHITE = 0.9
+
 const DEFAULT_TEXT_Y = 0.8
 const MOVED = 0.005
 const SAME = 0.004

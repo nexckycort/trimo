@@ -70,10 +70,10 @@ const extractAudio = async (screen: Screen, device: Device, at: number) => {
 
 const audioPastTheVideoEnd = async (screen: Screen, device: Device) => {
   const timecode = screen.getByTestId('timecode')
-  await extractAudio(screen, device, 4.5)
-  await device.back()
   await scrubBy(screen, device, 6)
-  await selectClipAt(screen, device, 0.3)
+  await extractAudio(screen, device, 0.2)
+  await device.back()
+  await selectClipAt(screen, device, 0.2)
   await screen.getByTestId('tool-clip.split').tap()
   await device.back()
   await expect(screen.getByTestId('tool-clip.split')).toBeHidden()

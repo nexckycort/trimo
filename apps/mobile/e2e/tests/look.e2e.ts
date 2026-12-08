@@ -22,7 +22,7 @@ test('raising the exposure brightens the preview and Apply to all copies it', as
   await screen.getByRole('tab', 'Adjust').tap()
   await screen.getByTestId('adjust-exposure').tap()
   const before = await settled(preview, 'before')
-  const slider = await box(screen.getByLabel('Exposure', { exact: true }))
+  const slider = await box(screen.getByRole('slider', /^Exposure/))
   const y = Math.round(slider.y + slider.height / 2)
   dragWithoutFling(
     device,
@@ -114,7 +114,7 @@ test('the Adjust tool copies the adjustments and pastes them back in one step', 
   await expect(screen.getByTestId('adjust-paste')).toBeDisabled()
   await screen.getByTestId('adjust-exposure').tap()
   const before = await settled(preview, 'neutral')
-  const slider = await box(screen.getByLabel('Exposure', { exact: true }))
+  const slider = await box(screen.getByRole('slider', /^Exposure/))
   const y = Math.round(slider.y + slider.height / 2)
   dragWithoutFling(
     device,

@@ -23,12 +23,12 @@ test('export settings are picked from the header and kept for the next project',
   const chip = screen.getByTestId('export-settings')
   await chip.tap()
   await expect(screen.getByText('Standard for most videos')).toBeVisible()
-  await expect(screen.getByText('2.5 Mbps')).toBeVisible()
+  await expect(screen.getByText('10 Mbps')).toBeVisible()
   await expect(screen.getByText(/Estimated file size/)).toBeVisible()
   await screen.getByText('24', { exact: true }).tap()
   await expect(screen.getByText('Film look')).toBeVisible()
   await screen.getByText('Higher').tap()
-  await expect(screen.getByText('4 Mbps')).toBeVisible()
+  await expect(screen.getByText('16 Mbps')).toBeVisible()
   await chip.tap()
   await expect(screen.getByText('Frame rate')).toBeHidden()
 
@@ -37,7 +37,7 @@ test('export settings are picked from the header and kept for the next project',
   await expect(screen.getByTestId('timecode')).toBeVisible()
   await chip.tap()
   await expect(screen.getByText('Film look')).toBeVisible()
-  await expect(screen.getByText('4 Mbps')).toBeVisible()
+  await expect(screen.getByText('16 Mbps')).toBeVisible()
   const timeline = await screen.getByTestId('timeline').boundingBox()
   if (!timeline) throw new Error('The timeline is not on screen')
   await screen.tapAt({

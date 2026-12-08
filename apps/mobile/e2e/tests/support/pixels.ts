@@ -69,7 +69,7 @@ export const whiteShare = (
             area.x + (index % area.width),
             area.y + Math.floor(index / area.width),
             c
-          ) > 220
+          ) > 245
       )
     ).filter(Boolean).length /
     (area.width * area.height)
