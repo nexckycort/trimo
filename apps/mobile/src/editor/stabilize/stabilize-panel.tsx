@@ -13,11 +13,7 @@ import { Spacing } from '@trimo/theme'
 import { StyleSheet, Text, View } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { Button, ButtonText } from '@/components/ui/button'
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-  ToggleGroupItemText,
-} from '@/components/ui/toggle-group'
+import { SteppedSlider } from '@/components/ui/stepped-slider'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useSelectedClip, useTool, useToolState } from '../tools/tool-context'
@@ -27,7 +23,12 @@ import {
   useStabilization,
 } from './stabilize-store'
 
-const OFF = 'off'
+const STOPS = [null, ...STABILIZE_LEVEL_NAMES]
+
+const LABELS = [
+  strings.stabilize.off,
+  ...STABILIZE_LEVEL_NAMES.map((level) => strings.stabilize.levels[level]),
+]
 
 export function StabilizePanel() {
   const styles = useStyles()
@@ -40,14 +41,17 @@ export function StabilizePanel() {
     (state) => clip && stabilizationTarget(state.project, clip)
   )
   if (!clip) return null
+  const current = STOPS.indexOf(stabilizeLevelOf(clip))
   return (
     <View style={styles.panel}>
-      <ToggleGroup
-        type='single'
-        value={stabilizeLevelOf(clip) ?? OFF}
+      <SteppedSlider
+        labels={LABELS}
+        index={current}
+        labelLines={2}
         accessibilityLabel={strings.stabilize.title}
-        onValueChange={(value) => {
-          const level = STABILIZE_LEVEL_NAMES.find((name) => name === value)
+        onIndexCommit={(index) => {
+          if (index === current) return
+          const level = STOPS[index]
           if (assetId && level) analyzeStabilization(assetId)
           edit((project) =>
             setClipStabilization(
@@ -57,22 +61,7 @@ export function StabilizePanel() {
             )
           )
         }}
-      >
-        <ToggleGroupItem value={OFF} accessibilityLabel={strings.stabilize.off}>
-          <ToggleGroupItemText>{strings.stabilize.off}</ToggleGroupItemText>
-        </ToggleGroupItem>
-        {STABILIZE_LEVEL_NAMES.map((level) => (
-          <ToggleGroupItem
-            key={level}
-            value={level}
-            accessibilityLabel={strings.stabilize.levels[level]}
-          >
-            <ToggleGroupItemText>
-              {strings.stabilize.levels[level]}
-            </ToggleGroupItemText>
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      />
       <StabilizeStatus target={target} />
     </View>
   )

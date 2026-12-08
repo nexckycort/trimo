@@ -151,14 +151,14 @@ flow(
     )
     await expectNoAnalysis(page, 'importing a video starts no motion analysis')
 
-    await opened.inspector.getByRole('radio', { name: 'Normal' }).click()
+    await opened.inspector.getByRole('button', { name: 'Recommended' }).click()
     await opened.inspector
       .getByText('Stabilized', { exact: true })
       .waitFor({ timeout: 30_000 })
     await expectProject(
       page,
       (p) => p.clips[0]?.stabilize?.strength === 0.6,
-      'the clip is stabilized at Normal'
+      'the clip is stabilized at Recommended'
     )
     const track = decodeMotionTrack(
       await readProxy(page, motionName(opened.assetId))
@@ -172,13 +172,13 @@ flow(
       'ok: the analyzer wrote a confident 180×320 track of every frame'
     )
 
-    await opened.inspector.getByRole('radio', { name: 'Strong' }).click()
+    await opened.inspector.getByRole('button', { name: 'Most stable' }).click()
     await until(
       () => stabilizationUris(page),
       (uris) =>
         uris[`${opened.assetId}.stab1-100`] ===
         `proxies/${opened.assetId}.stab1-100.json`,
-      'Strong smooths the same track'
+      'Most stable smooths the same track'
     )
     expect(
       decodeMotionTrack(await readProxy(page, motionName(opened.assetId)))
@@ -289,7 +289,7 @@ await gpuFlow(
     const before = settled.shot
     await Bun.write(`${root}/e2e/results/stabilize-preview-off.png`, before)
 
-    await opened.inspector.getByRole('radio', { name: 'Normal' }).click()
+    await opened.inspector.getByRole('button', { name: 'Recommended' }).click()
     await opened.inspector
       .getByText('Stabilized', { exact: true })
       .waitFor({ timeout: 30_000 })
