@@ -1,5 +1,6 @@
 import {
   ADJUSTMENT_KEYS,
+  adjustmentRange,
   type Adjustments,
   adjustmentsOf,
   isNeutral,
@@ -68,7 +69,7 @@ function AdjustPanel({
           <LookSlider
             label={strings.look.adjustments[item]}
             value={adjust[item]}
-            range='signed'
+            range={adjustmentRange(item)}
             onCommit={(value) =>
               edit((project) => setAdjustment(project, target, item, value))
             }

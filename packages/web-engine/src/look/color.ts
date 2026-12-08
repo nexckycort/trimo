@@ -24,14 +24,20 @@ const controls = (
   amount: number,
   gain: number,
   offset: number,
-  scale: readonly number[]
+  scale: readonly number[],
+  exposure = 1,
+  fade = 0
 ) =>
   matrix(
     (row, column) =>
-      scale[row]! *
-      (column === 3
-        ? (offset - 0.5) * gain + 0.5
-        : ((1 - amount) * LUMA[column]! + (row === column ? amount : 0)) * gain)
+      (1 - fade * 0.25) *
+        scale[row]! *
+        (column === 3
+          ? (offset - 0.5) * gain + 0.5
+          : ((1 - amount) * LUMA[column]! + (row === column ? amount : 0)) *
+            gain *
+            exposure) +
+      (column === 3 ? fade * 0.2 : 0)
   )
 
 const grade = (kind: FilterGrade) =>
@@ -72,7 +78,9 @@ export const adjustmentMatrix = (adjust: Adjustments) =>
       1 + adjust.temperature * 0.1,
       1 - adjust.tint * 0.1,
       1 - adjust.temperature * 0.1,
-    ]
+    ],
+    2 ** adjust.exposure,
+    adjust.fade
   )
 
 export const composeColor = (

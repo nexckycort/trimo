@@ -4,12 +4,12 @@ Preview and offline export use the same renderer and still-image upload path. A 
 
 ## Native reference
 
-Web uses Android's explicit SDR, gamma-encoded math. Core v4 defines brightness, contrast, saturation, temperature, tint and vignette. Clips carry presets and LUTs, and overlays carry chroma and masks.
+Web uses Android's explicit SDR, gamma-encoded math. Core defines brightness, contrast, saturation, exposure, highlights, shadows, temperature, tint, sharpen, fade and vignette. Clips carry presets and LUTs, and overlays carry chroma and masks.
 
 | Effect | Web behavior and native differences |
 | --- | --- |
 | Presets | Android luma and sepia matrices, channel scales, and Media3 contrast for Vivid and Fade. iOS uses Core Image Photo Effect Mono and Sepia Tone, runs presets in its working color space, and uses different Vivid and Fade contrast values plus a Fade brightness lift. [Media3 Contrast source](https://github.com/androidx/media/blob/1.11.1/libraries/effect/src/main/java/androidx/media3/effect/Contrast.java) |
-| Adjustments | Both engines define the same gamma-encoded adjustment matrix. Web also uses Android's signed vignette ramp from 40% to 100% of the half diagonal. Core Image evaluates its vignette after clip placement. |
+| Adjustments | Both engines define the same gamma-encoded adjustment matrix, with exposure (2^value gain) and fade (black lift) folded into it. Shadows and highlights shift the colour by a luma-weighted lift after the matrix; sharpen is an unsharp mask on four neighbours one pixel apart per 720 pixels of the shorter side, before the grade. Web also uses Android's signed vignette ramp from 40% to 100% of the half diagonal. Core Image evaluates its vignette after clip placement. |
 | LUT | The shared parser validates the cube. Web uploads red-fastest (R,G,B) coordinates as one 8-bit 3D texture per URI and source on the GPU device. Android also rounds each texel to 8 bits and interpolates from a flattened texture. Both native engines resample size 65 to 33. iOS stores cube values as Float32. The web skips an unreadable LUT as the native engines do. |
 | Chroma | Web uses Android's continuous CbCr distance, power-1.5 alpha and despill ramps. iOS samples a premultiplied 32³ approximation. |
 | Masks | Both native engines use the same signed distances for circle, rectangle, heart and star. Web evaluates them per fragment with the Android feather formula and minimum one-pixel edge. iOS additionally caps its intermediate greyscale mask at 1,024 pixels per side. |

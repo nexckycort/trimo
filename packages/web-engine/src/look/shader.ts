@@ -9,6 +9,22 @@ struct Look {
   effects: vec4f,
   sizeAndMask: vec4f,
   preset: mat4x4f,
+  tone: vec4f,
+}
+
+// Sharpen, shadows and highlights mirror LookEffects.kt and LookKernels in Look.swift.
+fn sharpenStep(size: vec2f) -> vec2f {
+  return max(1.0, min(size.x, size.y) / 720.0) / size;
+}
+
+fn sharpen(center: vec3f, around: vec3f) -> vec3f {
+  return clamp(center + (center - around) * look.tone.z * 1.5, vec3f(0), vec3f(1));
+}
+
+fn tone(rgb: vec3f) -> vec3f {
+  let luma = dot(rgb, vec3f(0.2126, 0.7152, 0.0722));
+  let lift = look.tone.x * (1 - smoothstep(0.0, 0.55, luma)) + look.tone.y * smoothstep(0.45, 1.0, luma);
+  return clamp(rgb + lift * 0.25, vec3f(0), vec3f(1));
 }
 
 fn dot2(p: vec2f) -> f32 {
@@ -72,8 +88,12 @@ fn applyLayerLook(color: vec4f, uv: vec2f) -> vec4f {
   let vignette = look.effects.y;
   let size = look.sizeAndMask.xy;
   let shape = look.sizeAndMask.z;
-  if (intensity > 0 || vignette != 0 || look.effects.z >= 0 || shape != 0) {
+  let toned = look.tone.x != 0 || look.tone.y != 0;
+  if (intensity > 0 || vignette != 0 || look.effects.z >= 0 || shape != 0 || toned) {
     rgb = clamp(rgb, vec3f(0), vec3f(1));
+  }
+  if (toned) {
+    rgb = tone(rgb);
   }
   if (intensity > 0) {
     let n = f32(textureDimensions(colorCube).x);

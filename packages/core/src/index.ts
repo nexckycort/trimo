@@ -346,6 +346,8 @@ export {
 } from './look-schema.ts'
 export {
   ADJUSTMENT_KEYS,
+  type AdjustmentKey,
+  adjustmentRange,
   addLut,
   adjustmentsOf,
   chooseClipFilter,
@@ -359,6 +361,8 @@ export {
   NEUTRAL_ADJUSTMENTS,
   resetAdjustments,
   setAdjustment,
+  setAdjustments,
+  setAdjustmentsForAllClips,
   setClipLut,
   setOverlayBlend,
   setOverlayChroma,

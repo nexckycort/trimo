@@ -1,5 +1,6 @@
 import {
   ADJUSTMENT_KEYS,
+  adjustmentRange,
   type Adjustments,
   adjustmentsOf,
   isNeutral,
@@ -58,7 +59,7 @@ function AdjustPanel({
           key={key}
           label={strings.look.adjustments[key]}
           value={adjust[key]}
-          range='signed'
+          range={adjustmentRange(key)}
           change={(project, value) =>
             setAdjustment(project, target, key, value)
           }

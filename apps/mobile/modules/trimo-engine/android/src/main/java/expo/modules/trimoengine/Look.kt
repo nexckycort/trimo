@@ -10,27 +10,38 @@ data class EngineAdjust(
   val temperature: Float,
   val tint: Float,
   val vignette: Float,
+  val exposure: Float = 0f,
+  val highlights: Float = 0f,
+  val shadows: Float = 0f,
+  val sharpen: Float = 0f,
+  val fade: Float = 0f,
 ) {
   val isColorNeutral: Boolean
-    get() = brightness == 0f && contrast == 0f && saturation == 0f && temperature == 0f && tint == 0f
+    get() = brightness == 0f && contrast == 0f && saturation == 0f && temperature == 0f && tint == 0f &&
+      exposure == 0f && fade == 0f
+
+  val isToned: Boolean
+    get() = highlights != 0f || shadows != 0f
 
   // Column-major like RgbMatrix; mirrors TimelineAdjust.colorMatrix in Look.swift.
   fun colorMatrix(): FloatArray {
     val offset = brightness * 0.25f
     val gain = 1 + contrast * 0.5f
     val amount = 1 + saturation
+    val exposed = Math.pow(2.0, exposure.toDouble()).toFloat()
+    val faded = 1 - fade * 0.25f
     val luma = floatArrayOf(0.2126f, 0.7152f, 0.0722f)
     val channel = floatArrayOf(1 + temperature * 0.1f, 1 - tint * 0.1f, 1 - temperature * 0.1f)
     val matrix = FloatArray(16)
     for (column in 0..2) {
       for (row in 0..2) {
         val saturated = (1 - amount) * luma[column] + (if (row == column) amount else 0f)
-        matrix[column * 4 + row] = channel[row] * saturated * gain
+        matrix[column * 4 + row] = faded * channel[row] * saturated * gain * exposed
       }
     }
     val shift = (offset - 0.5f) * gain + 0.5f
     for (row in 0..2) {
-      matrix[12 + row] = channel[row] * shift
+      matrix[12 + row] = faded * channel[row] * shift + fade * 0.2f
     }
     matrix[15] = 1f
     return matrix
@@ -48,6 +59,11 @@ data class EngineAdjust(
         temperature = json.unit("temperature"),
         tint = json.unit("tint"),
         vignette = json.unit("vignette"),
+        exposure = json.unit("exposure"),
+        highlights = json.unit("highlights"),
+        shadows = json.unit("shadows"),
+        sharpen = json.unit("sharpen").coerceAtLeast(0f),
+        fade = json.unit("fade").coerceAtLeast(0f),
       )
     }
 
@@ -84,7 +100,8 @@ data class EngineLook(
   val cutout: EngineCutout? = null,
 ) {
   val needsShader: Boolean
-    get() = lut != null || chroma != null || mask != null || cutout != null || adjust.vignette != 0f
+    get() = lut != null || chroma != null || mask != null || cutout != null || adjust.vignette != 0f ||
+      adjust.isToned || adjust.sharpen != 0f
 
   companion object {
     fun parse(json: JSONObject) = EngineLook(

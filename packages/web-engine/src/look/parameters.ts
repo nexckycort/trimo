@@ -16,7 +16,7 @@ const SHAPES: Record<MaskShape, number> = {
   heart: 3,
   star: 4,
 }
-export const LOOK_BYTES = 44 * Float32Array.BYTES_PER_ELEMENT
+export const LOOK_BYTES = 48 * Float32Array.BYTES_PER_ELEMENT
 
 export const lookParameters = (
   item: LayerLook | undefined,
@@ -49,6 +49,10 @@ export const lookParameters = (
     values.set(adjust)
   }
   if (separatePreset) values.set(preset, 28)
+  values.set(
+    [item.adjust.shadows, item.adjust.highlights, item.adjust.sharpen],
+    44
+  )
   if (chroma) {
     const rgb = Number.parseInt(chroma.color.slice(1), 16)
     const red = (rgb >> 16) / 255
