@@ -24,10 +24,8 @@ export function FilterSegmentPanel() {
         <IntensitySlider
           label={strings.filters.intensity}
           value={filter.intensity}
-          onCommit={(intensity) =>
-            edit((project) =>
-              setFilterSegmentIntensity(project, filter.id, intensity)
-            )
+          change={(project, intensity) =>
+            setFilterSegmentIntensity(project, filter.id, intensity)
           }
         />
       </View>

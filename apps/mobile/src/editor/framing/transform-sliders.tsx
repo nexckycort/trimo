@@ -3,6 +3,7 @@ import {
   layoutClips,
   MAX_OVERLAY_SCALE,
   MIN_OVERLAY_SCALE,
+  type Project,
   setClipTransformAt,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
@@ -19,6 +20,7 @@ import { createStyles } from '@/theme/use-theme'
 import { useEditor } from '../editor-store'
 import { transformAt } from '../timeline/keyframes'
 import { useTool } from '../tools/tool-context'
+import { useLiveEdit } from '../tools/use-live-edit'
 import { formatDegrees } from '../transform-geometry'
 
 const formatOffset = (value: number) => {
@@ -61,7 +63,7 @@ const ROWS = [
 ] as const
 
 export function TransformSliders({ clip }: { clip: Clip }) {
-  const { edit, playheadUs } = useTool()
+  const { playheadUs } = useTool()
   const startUs = useEditor(
     (state) =>
       layoutClips(state.history.present.clips).find(
@@ -82,14 +84,11 @@ export function TransformSliders({ clip }: { clip: Clip }) {
             return transformAt(placed, timeUs)[row.key]
           }}
           playheadUs={playheadUs}
-          onCommit={(value) => {
-            const timeUs = playheadUs.get()
-            edit((current) =>
-              setClipTransformAt(current, clip.id, timeUs, {
-                [row.key]: value,
-              })
-            )
-          }}
+          change={(current, value) =>
+            setClipTransformAt(current, clip.id, playheadUs.get(), {
+              [row.key]: value,
+            })
+          }
         />
       ))}
     </View>
@@ -101,15 +100,16 @@ function TransformRow({
   value,
   valueAt,
   playheadUs,
-  onCommit,
+  change,
 }: {
   row: (typeof ROWS)[number]
   value: number
   valueAt: (timeUs: number) => number
   playheadUs: SharedValue<number>
-  onCommit: (value: number) => void
+  change: (project: Project, value: number) => Project
 }) {
   const styles = useStyles()
+  const liveEdit = useLiveEdit(change)
   const live = useSharedValue(value)
 
   // oxlint-disable-next-line react-doctor/rn-animation-reaction-as-derived -- the slider writes this value while dragging
@@ -130,7 +130,7 @@ function TransformRow({
         liveValue={live}
         accessibilityLabel={row.label}
         accessibilityValueText={row.format(value)}
-        onValueCommit={onCommit}
+        {...liveEdit}
       />
       <SliderValue value={live} format={row.format} />
     </View>

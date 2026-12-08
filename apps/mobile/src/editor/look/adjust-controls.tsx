@@ -63,8 +63,8 @@ export function AdjustControls({
           label={strings.look.adjustments[selected]}
           value={adjust[selected]}
           range={adjustmentRange(selected)}
-          onCommit={(value) =>
-            edit((project) => setAdjustment(project, target, selected, value))
+          change={(project, value) =>
+            setAdjustment(project, target, selected, value)
           }
         />
       </View>

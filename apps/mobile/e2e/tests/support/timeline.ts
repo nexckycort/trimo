@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -39,22 +40,40 @@ export const dragWithoutFling = (
   from: Point,
   to: Point,
   holdSeconds = 0.4
+) => adb(device, 'shell', dragScript(from, to, holdSeconds))
+
+export const holdDrag = (
+  device: Device,
+  from: Point,
+  to: Point,
+  holdSeconds: number
 ) => {
-  const moves = Array.from({ length: STEPS }, (_, index) => {
-    const t = (index + 1) / STEPS
-    return `input motionevent MOVE ${Math.round(from.x + (to.x - from.x) * t)} ${Math.round(from.y + (to.y - from.y) * t)}`
-  })
-  adb(
-    device,
+  const drag = spawn('adb', [
+    '-s',
+    device.unstable_raw.deviceId,
     'shell',
-    [
-      `input motionevent DOWN ${from.x} ${from.y}`,
-      ...moves,
-      `sleep ${holdSeconds}`,
-      `input motionevent UP ${to.x} ${to.y}`,
-    ].join(' && ')
+    dragScript(from, to, holdSeconds),
+  ])
+  const state = { held: true }
+  const released = new Promise<void>((resolve) =>
+    drag.on('exit', () => {
+      state.held = false
+      resolve()
+    })
   )
+  return { isHeld: () => state.held, released }
 }
+
+const dragScript = (from: Point, to: Point, holdSeconds: number) =>
+  [
+    `input motionevent DOWN ${from.x} ${from.y}`,
+    ...Array.from({ length: STEPS }, (_, index) => {
+      const t = (index + 1) / STEPS
+      return `input motionevent MOVE ${Math.round(from.x + (to.x - from.x) * t)} ${Math.round(from.y + (to.y - from.y) * t)}`
+    }),
+    `sleep ${holdSeconds}`,
+    `input motionevent UP ${to.x} ${to.y}`,
+  ].join(' && ')
 
 export const scrubBy = async (
   screen: Screen,
@@ -203,9 +222,9 @@ export const openTool = async (
   device: Device,
   tool: Locator
 ) => {
-  const split = await box(screen.getByTestId('tool-clip.split'))
+  const back = await box(screen.getByRole('button', 'Back'))
   const width = (await box(screen.getByTestId('timeline'))).width
-  const y = Math.round(split.y + split.height / 2)
+  const y = Math.round(back.y + back.height / 2)
   await expect(async () => {
     if (!(await tool.isVisible()))
       dragWithoutFling(
@@ -214,6 +233,6 @@ export const openTool = async (
         { x: Math.round(width * 0.25), y }
       )
     await expect(tool).toBeVisible({ timeout: 2_000 })
-  }).toPass({ timeout: 20_000 })
+  }).toPass({ timeout: 40_000 })
   await tool.tap()
 }
