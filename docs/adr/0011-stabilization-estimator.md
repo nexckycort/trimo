@@ -61,7 +61,7 @@ A frame pair cannot cost under about 25 µs on that core while every pixel is re
 | Whole analysis | 21.0 s | 2.1 s |
 | Decoding alone | 2.6 s | 1.5 s |
 
-The harness is harsher than the app on the old loop (interpreted Java, no top-app boost, so the cores idle at low frequency between binder calls): the app itself took 9.6 s before. The new loop has not been timed in the app yet; what the harness shows is where the time went (input queued between outputs, a stalling `glReadPixels`, a decoder paced for playback) and that each fix removes it: the operating rate takes decoding alone from 2.6 s to 1.5 s, the feeder thread takes the 2 ms of input queueing out of the loop, and the asynchronous readback with a flush cuts the readback 5×.
+The harness is harsher than the app on the old loop (interpreted Java, no top-app boost, so the cores idle at low frequency between binder calls): the app itself took 9.6 s before. The new loop takes 2.7 s and 2.9 s there (two runs, the `TrimoMotion … took` log of a release build), 3.4× less; what the harness shows is where the time went (input queued between outputs, a stalling `glReadPixels`, a decoder paced for playback) and that each fix removes it: the operating rate takes decoding alone from 2.6 s to 1.5 s, the feeder thread takes the 2 ms of input queueing out of the loop, and the asynchronous readback with a flush cuts the readback 5×.
 
 What is left over decoding alone is the estimate itself, run between frames: 0.46 ms on Android, 0.86 ms of worker time against 0.64 ms of decode on the web. A thread of its own for the estimate (a second worker on the web) would bring both to within about 10% of decoding alone; it is not done. Decoding fewer frames is not on the table: every frame up to 60 fps is measured.
 
