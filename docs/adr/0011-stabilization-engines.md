@@ -12,7 +12,7 @@ cancelMotionAnalysis?(key: string): Promise<void>
 onMotionProgress: (event: MotionProgressEvent) => void   // { key: string; progress: number }
 ```
 
-- `uri`: the media to read. `key`: `motionTrackKey(assetId)`, echoed in every event. `outputUri`: where the track is written; the promise resolves with it.
+- `uri`: the media to read. `key`: `motionTrackKey(assetId, MOTION_ESTIMATOR)`, echoed in every event; `MOTION_ESTIMATOR` (`apps/mobile/src/editor/stabilize/motion-estimator.ts`) is `vision1` on iOS and `android1` on Android. `outputUri`: where the track is written; the promise resolves with it.
 - `cancelMotionAnalysis(key)` cancels the job for that key only, if it is the one running; a call for another key does nothing.
 - `progress` 0–1, at most ten events a second. Rejects with code `ERR_MOTION_CANCELLED` when cancelled (including a cancellation noticed between frames), `ERR_MOTION_FAILED` otherwise (including a second job while one runs). JavaScript retries a cancelled job if its asset is wanted again (ADR 11, App state).
 - Writes `outputUri` through a temporary file named `<output file name>.<uuid>.tmp` in the same folder, replaced atomically.
@@ -25,7 +25,7 @@ Web, exported by `@trimo/web-engine`:
 analyzeMotion(options: { assetId: string; source: Blob; signal?: AbortSignal; onProgress?: (progress: number) => void }): Promise<void>
 ```
 
-It writes `proxies/<motionTrackKey(assetId)>.json` (`a1.motion1.json`) in OPFS, through a temporary file whose name starts with `<assetId>.`, and rejects with the signal's reason (an `AbortError`) when aborted. `apps/web/src/editor/stabilize/motion-analyzer.ts` exports `motionAnalyzer: MotionAnalyzer | null` (the same signature), `null` until the web engine has it.
+It writes `proxies/<motionTrackKey(assetId, estimator)>.json` (`a1.motion2-web1.json`) in OPFS, through a temporary file whose name starts with `<assetId>.`, and rejects with the signal's reason (an `AbortError`) when aborted. `apps/web/src/editor/stabilize/motion-analyzer.ts` exports `motionAnalyzer: MotionAnalyzer | null` (the same signature), `null` until the web engine has it, and `motionEstimator` (`web1`).
 
 ## Work packages
 
@@ -45,19 +45,42 @@ It writes `proxies/<motionTrackKey(assetId)>.json` (`a1.motion1.json`) in OPFS, 
 
 Shared lines: when A and I have both landed, make `analyzeMotion` and `cancelMotionAnalysis` required in `index.ts` (whichever lands second). A, I and W each add an entry to [How the engines render it](#how-the-engines-render-it).
 
+## Performance budgets
+
+On the low device of [`docs/performance.md`](../performance.md):
+
+| What | Budget |
+| --- | --- |
+| Analysis speed | At least 2× real time on the proxy: a 60 s clip in under 30 s |
+| Analysis memory | Under 50 MB over the editor's footprint |
+| Editing during analysis | Every budget in `docs/performance.md` holds: one background job, low thread priority, only progress events on the JS thread |
+| Preview and export | No extra decode and no extra render pass: the correction multiplies into the matrix or texture coordinates of the framing pass |
+| Per frame | One binary search per stabilized clip, no allocation; the timeline carries one URI per segment |
+| Smoothing in JavaScript | Once per asset and level, never during a gesture, no step over 100 ms on the low device |
+
+Smoothing, measured with Bun with the JIT off (`BUN_JSC_useJIT=0`, an interpreter, like Hermes) on a loaded desktop, a random track at strength 0.6. Decoding checks each array once instead of each number: about 20× cheaper than before.
+
+| Track | Decode | Smoothing, total | Longest step |
+| --- | --- | --- | --- |
+| 1 min at 60 fps (3,600 samples) | 2 ms | 43 ms | 6 ms |
+| 10 min at 60 fps (36,000 samples) | 16–22 ms | 360–500 ms | 44–58 ms |
+
+Counting the low device as 3–4× slower, no step reaches 100 ms below about three minutes of 60 fps footage; a ten-minute 60 fps take can block the JS thread for about 200 ms per step. If that shows up, yield inside the passes or move smoothing to a worklet runtime.
+
 ## Test plan
 
 - `core` (`bun:test`, no mocks):
-  - `motion-track.test.ts`: a track and an empty one; rejects another version, misaligned arrays, non-ascending, negative or fractional times, a non-number sample, `scale ≤ 0` and bad JSON; the key carries the version.
+  - `motion-track.test.ts`: a track and an empty one; rejects another version, a track without `confidence` or `cut`, a confidence outside 0–1, a non-boolean cut, misaligned arrays, non-ascending, negative or fractional times, a non-number sample, `scale ≤ 0` and bad JSON; the key carries the version.
   - `stabilization.test.ts`: `requiredZoom` (identity is 1; `tx = 0.05` needs 1.1 at any aspect; a quarter turn at 16:9 needs 16/9); sampling holds the last sample at or before the frame (with the tolerance), never mixes two, and holds the ends; file round trip (no `-0`), another version, a zoom below 1.
   - `stabilization-smoothing.test.ts`: a still shot gives zeros and zoom 1; a steady pan gives `|tx| < 1e-4` including the edges, and `< 2e-4` at a jittered or a dropping frame rate; shake over a pan loses 90% of its second differences; strength 1 is smoother than 0.3; a violent track stays under `maxStabilizationZoom + 1e-3` and every sampled correction fits the zoom; a gentle shake zooms well under the cap; a 0.6 step is a cut.
   - The review's probes: a pan, a cut and a still shot don't bleed (`|tx| < 1e-4`, zoom < 1.005); one 0.12 garbage step in a still clip gives zoom 1; a 2 s pan between two still shots zooms under 1.07 / 1.05 / 1.03 at strength 1 / 0.6 / 0.3 (the old smoothing hit the 1.15 / 1.106 / 1.073 cap in all four probes); one bump in a 30 s gentle clip adds under 0.006 of zoom.
+  - Confidence and cuts: a pan with an unestimated frame every 10 keeps `|tx| < 1e-4`; a flagged cut splits shots; 0.6 s without an estimate splits shots.
   - The sign convention: moving a scene point by the track and then by the rendering formula above removes at least 80% of its jitter, for shake and for rotation alone; flipping the sign of `tx` or of `rotation` fails it.
   - `stabilize.test.ts`: every operation, split, save/load, an old file without the key, reversed clips, `stabilizationStatus` including `needsAnalysis`, `pendingStabilizations`, the keys. `template.test.ts`, `clip-timing.test.ts`: filling a slot and replacing media drop `stabilize`. `engine.test.ts`: schema 7, `stabilize: null` by default, the URI when ready, `null` for photos, the reversed asset's key. `export.test.ts`: the map reaches the request.
-- Apps: `bun run test`, lint and typecheck in both apps (they catch a store import cycle). Web e2e: without a motion track a stabilized clip is `needsAnalysis` and nothing is analyzed; a hand-written `<assetId>.motion1.json` turns it ready.
+- Apps: `bun run test`, lint and typecheck in both apps (they catch a store import cycle). Web e2e: without a motion track a stabilized clip is `needsAnalysis` and nothing is analyzed; a hand-written `<assetId>.motion2-web1.json` turns it ready.
 - Engines: one shared fixture, a track with `dx = 0.01` on odd samples and `−0.01` on even ones, must render steady. Web: a golden frame for a fixed correction. Mobile: an e2e flow that stabilizes a seeded clip, waits for "Stabilized" and compares two `preview` screenshots.
 - Each analyzer: a synthetic clip panned a known distance per frame comes back within 5%, with the documented signs (the camera pans right → `dx < 0`; the camera turns clockwise → `rotation < 0`). Where CI runs no unit tests for the platform (iOS), the engines file describes the manual check on a phone.
 
 ## How the engines render it
 
-Every engine follows ADR 11: analyze every frame up to 60 fps, write the track through a temporary file named after the asset, sample the correction of the frame it shows (the last sample at or before its media time plus 2 ms, never an interpolation) and fold it into the transform that already frames the clip.
+Every engine follows ADR 11: analyze every frame up to 60 fps, write `confidence` and `cut` per sample, write the track through a temporary file named after the asset, sample the correction of the frame it shows (the last sample at or before its media time plus 2 ms, never an interpolation) and fold it into the transform that already frames the clip.

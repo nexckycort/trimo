@@ -20,23 +20,25 @@ Both files are caches, like proxies ([ADR 3](0003-proxy-media.md)): keyed by ass
 - `STABILIZE_LEVELS = { low: 0.3, medium: 0.6, high: 1 }`, `STABILIZE_LEVEL_NAMES`, `stabilizeLevelOf(clip)` (nearest level, `null` when off).
 - `stabilizedAsset(project, clip)`: the video asset the engine plays for the clip, i.e. the reversed asset when `clip.reversed` resolves, else `clip.assetId`; `undefined` for photos. A reversed file is its own asset and gets its own analysis.
 - `canStabilize(project, clip)`; `setClipStabilization(project, clipId, strength | null)`: clamps to 0–1, rounds to hundredths, `0`/`null` stores `null`, returns the same project when nothing changes or the clip plays no video.
-- `stabilizationKey(assetId, strength)` = `` `${assetId}.stab${STABILIZATION_VERSION}-${Math.round(strength * 100)}` `` (`a1.stab1-60`); `motionTrackKey(assetId)` = `` `${assetId}.motion${MOTION_TRACK_VERSION}` `` (`a1.motion1`). The versions are in the names, so a file is never adopted by code that reads another version: **any change to the analyzer rules bumps `MOTION_TRACK_VERSION`, any change to smoothing or sampling bumps `STABILIZATION_VERSION`** (and `Stabilization.supportedVersion` in Swift and Kotlin).
+- `motionTrackKey(assetId, estimator)` = `` `${assetId}.motion${MOTION_TRACK_VERSION}-${estimator}` `` (`a1.motion2-vision1`), where `estimator` names the platform's estimator and its revision (`vision1` on iOS, `android1`, `web1`). **Any change to an estimator's output bumps its revision**, so old tracks are never reused.
+- `stabilizationKey(assetId, strength)` = `` `${assetId}.stab${STABILIZATION_VERSION}-${Math.round(strength * 100)}` `` (`a1.stab1-60`). The versions are in the names, so a file is never adopted by code that reads another version: **a change to the track format or the analyzer rules bumps `MOTION_TRACK_VERSION`, a change to smoothing or sampling bumps `STABILIZATION_VERSION`** (and `Stabilization.supportedVersion` in Swift and Kotlin).
 - `stabilizationTarget(project, clip)` → `{ asset, strength, key } | undefined`; `stabilizationTargets(project)`: the targets of every clip, unique by key.
 - `StabilizationState = { uris: Record<key, uri>; unavailable: assetId[]; unanalyzed: assetId[] }` and `stabilizationStatus(state, target)` → `'off'` (no target), `'ready'` (key in `uris`), `'unavailable'` (asset listed), `'needsAnalysis'` (asset in `unanalyzed`: it has no motion track and the user hasn't asked for one) or `'analyzing'`. Both apps keep this state and the panels read only this function. `pendingStabilizations(project, state)`: the targets that are `analyzing` or `needsAnalysis` (the export warning).
 - Splitting, undo and redo keep `stabilize`; moving a clip to an overlay, filling a template slot (`fillSlot`) and replacing a clip's media (`replaceClipMedia`) drop it. Reversing keeps it, but the reversed file is another asset: `needsAnalysis` until the user asks.
 
 ### Files
 
-Under `<documents>/proxies/` on mobile and `proxies/` in OPFS on the web: the motion track is `<motionTrackKey>.json` (`a1.motion1.json`), a stabilization `<stabilizationKey>.json` (`a1.stab1-60.json`).
+Under `<documents>/proxies/` on mobile and `proxies/` in OPFS on the web: the motion track is `<motionTrackKey>.json` (`a1.motion2-vision1.json`), a stabilization `<stabilizationKey>.json` (`a1.stab1-60.json`).
 
-Deleting an asset's media deletes every file in `proxies/` whose name starts with `<assetId>.`. Writers write a temporary file whose name also starts with `<assetId>.` (e.g. `a1.motion1.json.<uuid>.tmp`), then rename it over the target atomically.
+Deleting an asset's media deletes every file in `proxies/` whose name starts with `<assetId>.`. Writers write a temporary file whose name also starts with `<assetId>.` (e.g. `a1.motion2-vision1.json.<uuid>.tmp`), then rename it over the target atomically.
 
-### Motion track, version 1 (`motion-track.ts`: `MotionTrack`, `decodeMotionTrack(json) → MotionTrack | null`)
+### Motion track, version 2 (`motion-track.ts`: `MotionTrack`, `decodeMotionTrack(json) → MotionTrack | null`)
 
 ```json
-{ "version": 1, "width": 320, "height": 180, "timesUs": [0, 33333, 66667],
+{ "version": 2, "width": 320, "height": 180, "timesUs": [0, 33333, 66667],
   "dx": [0, -0.0021, 0.0004], "dy": [0, 0.0009, -0.0012],
-  "rotation": [0, 0.0006, -0.0002], "scale": [1, 1.0003, 0.9998] }
+  "rotation": [0, 0.0006, -0.0002], "scale": [1, 1.0003, 0.9998],
+  "confidence": [1, 0.93, 0], "cut": [false, false, false] }
 ```
 
 - `width`, `height`: size of the analyzed frames, upright (rotation metadata applied). Only the ratio is used.
@@ -48,7 +50,8 @@ Deleting an asset's media deletes every file in `proxies/` whose name starts wit
   ```
 
   `dx`, `dy` are fractions of width and height; `rotation` is radians, positive clockwise on screen; `scale > 1` when the picture grows. Camera pans right → `dx < 0`.
-- All arrays have the same length, values are finite, `scale > 0`. A frame that can't be estimated (flat wall, cut) is the identity. Analyzers round `dx`, `dy`, `rotation` and `scale` to 1e-6 (no `-0`). A file that fails the Effect `Schema` (one check per array, not per number) is treated as missing: `needsAnalysis`.
+- `confidence` (0–1) says how much the analyzer trusts sample `i`; below 0.5 (`MIN_MOTION_CONFIDENCE`) the sample is ignored (a flat wall, a failed registration: write the identity and 0). `cut` is `true` where the analyzer saw a scene change.
+- All arrays have the same length, values are finite, `scale > 0`. Analyzers round `dx`, `dy`, `rotation` and `scale` to 1e-6 (no `-0`). A file that fails the Effect `Schema` (one check per array, not per number) is treated as missing: `needsAnalysis`.
 
 Analyzer rules, identical on every platform:
 
@@ -64,7 +67,7 @@ Analyzer rules, identical on every platform:
 
 `timesUs` are the track's. `tx`, `ty` (fractions of the source's width and height), `rotation` (radians, clockwise positive) and `scale` are the correction for the frame at that time; `zoom ≥ 1` is one number for the file. Values are rounded to 1e-5 (`rotation` 1e-6, `zoom` up to 1e-4).
 
-**Sampling** (`sampleStabilization(file, timeUs) → { tx, ty, rotation, scale }`, mirrored in Swift, Kotlin and the web engine). `timeUs` is the media time of the frame being shown (`inUs + (t − startUs) · speed`, or the decoded frame's own presentation time when the engine has it), not timeline time, so speed and trims need nothing special. **The correction is the sample with the largest time ≤ `timeUs + 2,000` µs (`STABILIZATION_TOLERANCE_US`), found by binary search; before the first sample, the first. Never interpolate between two samples**: the picture is one decoded frame, and blending its correction with the next frame's makes the stabilized picture judder whenever the output rate differs from the source rate (a 30 fps clip in a 60 fps timeline). The tolerance absorbs time-base rounding and stays under half the interval of a 120 fps source. An empty file is the identity.
+**Sampling** (`sampleStabilization(file, timeUs) → { tx, ty, rotation, scale }`, mirrored in Swift, Kotlin and the web engine). `timeUs` is the media time of the frame being shown (`inUs + (t − startUs) · speed`, or the decoded frame's own presentation time when the engine has it), not timeline time, so speed and trims need nothing special. **The correction is the sample with the largest time ≤ `timeUs + 2,000` µs (`STABILIZATION_TOLERANCE_US`), found by binary search; before the first sample, the first. Never interpolate between two samples**: the picture is one decoded frame, and blending its correction with the next frame's makes the stabilized picture judder whenever the output rate differs from the source rate (a 30 fps clip in a 60 fps timeline). The tolerance absorbs time-base rounding, including the up to ~9 µs between a proxy's timestamps (where the track was measured) and the original's (export), so the rule is never strict; it stays far under the 15 ms between analyzed frames. Not the nearest sample: an engine that derives `timeUs` from composition time (iOS) asks for times between frames, and the frame on screen is the earlier one (a 30 fps clip in a 60 fps timeline would take the next frame's correction half the time). An empty file is the identity.
 
 **Applying.** With `W × H` the upright source picture and `c` its center, the stabilized picture shows at each point `p` of the same rectangle the source pixel at
 
@@ -78,7 +81,7 @@ source(p) = c + R(−rotation) · (p − c − (tx · W, ty · H)) / (zoom · sc
 
 O(n) per channel (`dx`, `dy`, `rotation`, `ln scale`), each with its own window:
 
-1. **Shots.** A sample with `|dx|` or `|dy| > 0.25`, `|rotation| > 0.35` or `|ln scale| > 0.25` is a cut; so is an isolated spike: its size (the largest of the four) is over 0.03 and over 6× the larger of its neighbours' sizes and 0.002 (an analyzer glitch in a still shot). A cut starts a new shot and its own step counts as the identity. **Each shot is smoothed on its own**, so motion never bleeds across a cut.
+1. **Shots.** A sample flagged `cut` starts a new shot, and so does the first confident sample after more than 0.5 s without one. Inside a shot, a sample under `MIN_MOTION_CONFIDENCE` **holds the previous step** (a pan keeps panning) instead of counting as still. A confident sample with `|dx|` or `|dy| > 0.25`, `|rotation| > 0.35` or `|ln scale| > 0.25` is a cut too; so is an isolated spike: its size (the largest of the four) is over 0.03 and over 6× the larger of its neighbours' sizes and 0.002 (an analyzer glitch in a still shot). A cut starts a new shot and its own step counts as the identity. **Each shot is smoothed on its own**, so motion never bleeds across a cut.
 2. The path of a shot is the running sum of its steps.
 3. **Velocity-adaptive window** (after Gyroflow). The speed at a sample is the path's change over ±250 ms of real time, per second. The window goes linearly from `smoothingUs(strength)` (150 ms at strength 0, 1 s at 1) when still, down to 0.15 of it at or above 0.25 frame per second (radians per second for rotation, `ln scale` per second for zoom): a deliberate pan is followed within about 0.1 s, slow drift and shake get the long window. The window is turned into a radius in samples with the local mean interval, then a sliding minimum and one box pass (both ±250 ms) make it shrink a little before a pan starts and change smoothly.
 4. Smooth with three passes of a box filter of that per-sample radius (near Gaussian, prefix sums), reflecting the path through each end of the shot (`v[−j] = 2·v[0] − v[j]`), so a steady pan stays a steady pan to the first and last frame. When the shot's intervals vary by more than 1% (variable frame rate), the times get the same passes and each smoothed value is moved along the local slope to the frame's own time, so a pan steady in time stays steady.
@@ -149,25 +152,7 @@ Strings (en / es), a `stabilize` section before `cutout` in `packages/i18n/src/e
 
 ## Performance budgets
 
-On the low device of [`docs/performance.md`](../performance.md):
-
-| What | Budget |
-| --- | --- |
-| Analysis speed | At least 2× real time on the proxy: a 60 s clip in under 30 s |
-| Analysis memory | Under 50 MB over the editor's footprint |
-| Editing during analysis | Every budget in `docs/performance.md` holds: one background job, low thread priority, only progress events on the JS thread |
-| Preview and export | No extra decode and no extra render pass: the correction multiplies into the matrix or texture coordinates of the framing pass |
-| Per frame | One binary search per stabilized clip, no allocation; the timeline carries one URI per segment |
-| Smoothing in JavaScript | Once per asset and level, never during a gesture, no step over 100 ms on the low device |
-
-Smoothing, measured with Bun with the JIT off (`BUN_JSC_useJIT=0`, an interpreter, like Hermes) on a loaded desktop, a random track at strength 0.6. Decoding checks each array once instead of each number: about 20× cheaper than before.
-
-| Track | Decode | Smoothing, total | Longest step |
-| --- | --- | --- | --- |
-| 1 min at 60 fps (3,600 samples) | 2 ms | 43 ms | 6 ms |
-| 10 min at 60 fps (36,000 samples) | 16–22 ms | 360–500 ms | 44–58 ms |
-
-Counting the low device as 3–4× slower, no step reaches 100 ms below about three minutes of 60 fps footage; a ten-minute 60 fps take can block the JS thread for about 200 ms per step. If that shows up, yield inside the passes or move smoothing to a worklet runtime.
+In [the engines file](0011-stabilization-engines.md#performance-budgets), with the smoothing measurements.
 
 ## Consequences
 
