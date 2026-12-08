@@ -223,7 +223,10 @@ export function Timeline({
     onActivate: (event) => {
       if (playback.playing.get()) scheduleOnRN(playback.pause)
       if (lanes.some(isLaneDragging)) {
-        drag.holdEdge(event.x)
+        drag.holdEdge(
+          event.x,
+          audio.isDragging() ? Number.MAX_SAFE_INTEGER : scrollEndUs
+        )
         return
       }
       cancelAnimation(playheadUs)
@@ -240,7 +243,7 @@ export function Timeline({
         trimAtLimit.set(false)
         trimViewUs.set(playheadUs.get())
         trimGuide.begin()
-        drag.holdEdge(event.x)
+        drag.holdEdge(event.x, scrollEndUs)
         return
       }
       panStartUs.set(playheadUs.get())
@@ -262,7 +265,7 @@ export function Timeline({
           withDecay(
             {
               velocity: -pxToUs(event.velocityX, pxPerSecond.get()),
-              clamp: [0, durationUs],
+              clamp: [0, scrollEndUs],
             },
             () => scheduleOnRN(playback.setScrubbing, false)
           )

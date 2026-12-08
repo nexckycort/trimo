@@ -183,6 +183,12 @@ export const endGesture = (gesture: Gesture): TimelineOp | null => {
   return null
 }
 
+export const draggedEndUs = (gesture: Gesture) => {
+  if (gesture.type !== 'trim' && gesture.type !== 'move') return 0
+  if (gesture.type === 'trim' && gesture.edge === 'start') return gesture.endUs
+  return gesture.endUs + gesture.deltaUs
+}
+
 export const guideUs = (gesture: Gesture) =>
   gesture.type === 'trim' || gesture.type === 'move' ? gesture.guideUs : null
 

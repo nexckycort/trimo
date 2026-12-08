@@ -9,7 +9,13 @@ import {
 import { keyframeLitChanged } from './draw-shapes'
 import { drawTimeline } from './draw-timeline'
 import type { Frame } from './frame'
-import { beginGesture, endGesture, NO_GESTURE, updateGesture } from './gesture'
+import {
+  beginGesture,
+  draggedEndUs,
+  endGesture,
+  NO_GESTURE,
+  updateGesture,
+} from './gesture'
 import { hitTest, keyframeAt } from './hit-test'
 import type { KeyAction } from './keys'
 import { createMediaCache } from './media-cache'
@@ -464,7 +470,11 @@ const tick = (nowMs: number) => {
   if (state.pressed && state.gesture.type !== 'none') {
     const scrollPx = edgeScrollPx(state.pointerX, state.view.width, elapsedMs)
     if (scrollPx !== 0) {
-      state.view.startUs = scrollBy(state.view, scrollPx, scene.contentUs)
+      state.view.startUs = scrollBy(
+        state.view,
+        scrollPx,
+        Math.max(scene.contentUs, draggedEndUs(state.gesture))
+      )
       followPointer()
     }
   }

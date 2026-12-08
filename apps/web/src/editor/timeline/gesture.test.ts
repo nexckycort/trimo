@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { trimClip } from '@trimo/core'
+import { trimAudioClip, trimClip } from '@trimo/core'
 import { sceneOf, threeClips } from './fixtures.test-support'
 import {
   beginGesture,
   drawnEndUs,
   drawnStartUs,
+  draggedEndUs,
   endGesture,
   updateGesture,
 } from './gesture'
@@ -219,5 +220,55 @@ describe('moving a lane item', () => {
       snapUs
     )
     expect(endGesture(dragged)).toMatchObject({ startUs: 0 })
+  })
+})
+
+const musicHit = (zone: Zone): Hit => ({
+  kind: 'item',
+  lane: 'audio',
+  id: 'music',
+  index: 0,
+  zone,
+})
+
+describe('audio past the end of the video', () => {
+  test('the clip snaps to the video end, then follows the pointer past it', () => {
+    const begun = beginGesture(musicHit('body'), scene, 0, {
+      us: 2_000_000,
+      x: 200,
+    })
+    const braked = updateGesture(
+      begun,
+      scene,
+      { us: 3_040_000, x: 304 },
+      snapUs
+    )
+    const past = updateGesture(braked, scene, { us: 6_000_000, x: 600 }, snapUs)
+    expect(draggedEndUs(braked)).toBe(8_000_000)
+    expect(draggedEndUs(past)).toBe(11_000_000)
+    expect(endGesture(past)).toEqual({
+      type: 'move',
+      lane: 'audio',
+      id: 'music',
+      startUs: 5_000_000,
+    })
+  })
+
+  test('the end handle stops only where the track runs out', () => {
+    const shortened = sceneOf(
+      trimAudioClip(threeClips(), 'music', 'end', -3_000_000)
+    )
+    const begun = beginGesture(musicHit('end'), shortened, 0, {
+      us: 4_000_000,
+      x: 400,
+    })
+    const dragged = updateGesture(
+      begun,
+      shortened,
+      { us: 20_000_000, x: 2000 },
+      snapUs
+    )
+    expect(draggedEndUs(dragged)).toBe(7_000_000)
+    expect(endGesture(dragged)).toMatchObject({ deltaUs: 3_000_000 })
   })
 })
