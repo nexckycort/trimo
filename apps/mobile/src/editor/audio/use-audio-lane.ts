@@ -2,8 +2,11 @@ import {
   audioClipEndUs,
   audioTrimRangeUs,
   type Project,
+  layoutClips,
+  overlayEndUs,
   type TrimEdge,
 } from '@trimo/core'
+import * as Haptics from 'expo-haptics'
 import { useEffect } from 'react'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
@@ -16,6 +19,8 @@ import {
   IDLE_SPAN_DRAG,
   laneAt,
   pxToUs,
+  SNAP_PX,
+  snapDeltaUs,
   type TimelineLayout,
   usToPx,
 } from '../timeline/geometry'
@@ -34,6 +39,10 @@ type AudioLaneInput = {
   onTrim: (audioClipId: string, edge: TrimEdge, deltaUs: number) => void
 }
 
+const snapTick = () => {
+  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+}
+
 export const useAudioLane = (input: AudioLaneInput) => {
   const clips = input.project.audioClips
   const rows = input.layout.audioRows
@@ -42,6 +51,21 @@ export const useAudioLane = (input: AudioLaneInput) => {
   const drag = useSharedValue<SpanDrag>(IDLE_SPAN_DRAG)
   const selectedIndex = clips.findIndex((clip) => clip.id === input.selectedId)
   const selected = clips[selectedIndex]
+  const edgesUs = [
+    ...layoutClips(input.project.clips).flatMap((clip) => [
+      clip.startUs,
+      clip.endUs,
+    ]),
+    ...clips.flatMap((clip) =>
+      clip.id === input.selectedId ? [] : [clip.startUs, audioClipEndUs(clip)]
+    ),
+    ...input.project.overlays.flatMap((overlay) => [
+      overlay.startUs,
+      overlayEndUs(overlay),
+    ]),
+  ]
+  const snapTargets = useSharedValue<number[]>([])
+  const edgeSnapped = useSharedValue(false)
   const asset = selected && input.project.assets[selected.assetId]
   const selectedEndUs = selected ? audioClipEndUs(selected) : 0
   const ranges = selected && {
@@ -79,6 +103,8 @@ export const useAudioLane = (input: AudioLaneInput) => {
       originX + usToPx(selectedEndUs, pxPerSecond.get())
     )
     if (!mode) return false
+    snapTargets.set([...edgesUs, Math.round(playheadUs.get())])
+    edgeSnapped.set(false)
     drag.set({
       id: selected.id,
       mode,
@@ -100,12 +126,22 @@ export const useAudioLane = (input: AudioLaneInput) => {
     const current = drag.get()
     if (!current.mode || !ranges) return 0
     const range = ranges[current.mode]
-    const snappedUs = snap(
-      Math.round(pxToUs(translationX, pxPerSecond.get())),
+    const rawUs = Math.round(pxToUs(translationX, pxPerSecond.get()))
+    const endUs = current.baseStartUs + current.baseOutUs - current.baseInUs
+    const toEdgeUs = snapDeltaUs(
+      rawUs,
       current.mode,
       current.baseStartUs,
-      current.baseStartUs + current.baseOutUs - current.baseInUs
+      endUs,
+      snapTargets.get(),
+      pxToUs(SNAP_PX, pxPerSecond.get())
     )
+    const onEdge = toEdgeUs !== rawUs
+    if (onEdge && !edgeSnapped.get()) scheduleOnRN(snapTick)
+    edgeSnapped.set(onEdge)
+    const snappedUs = onEdge
+      ? Math.round(toEdgeUs)
+      : snap(rawUs, current.mode, current.baseStartUs, endUs)
     const deltaUs = clamp(snappedUs, range.minUs, range.maxUs)
     if (deltaUs !== current.deltaUs) drag.set({ ...current, deltaUs })
     return Math.sign(snappedUs - deltaUs)
