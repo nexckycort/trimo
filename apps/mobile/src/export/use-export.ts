@@ -7,6 +7,7 @@ import {
   type ExportVideoResult,
   TrimoEngine,
 } from 'trimo-engine'
+import { useStabilization } from '@/editor/stabilize/stabilize-store'
 import { holdBackgroundWork } from '@/lib/job-queue'
 import type { ExportJob } from './export-job'
 
@@ -45,7 +46,11 @@ export const useExport = (job: ExportJob) => {
 }
 
 const runExport = async (job: ExportJob) => {
-  const request = toExportRequest(job.project, job.settings)
+  const request = toExportRequest(
+    job.project,
+    job.settings,
+    useStabilization.getState().uris
+  )
   holdBackgroundWork(true)
   const phase = await TrimoEngine.exportVideo(
     JSON.stringify(request.timeline),
