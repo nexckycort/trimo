@@ -6,11 +6,16 @@ const SIDE = 2 * RADIUS + 1
 const PADDED = SIDE + 2
 const ITERATIONS = 12
 const CONVERGED = 1e-4
-const CELL = 24
+const CELL = 12
+const MAX_FEATURES = 96
 const CORNER_REACH = 2
 const QUALITY = 0.03
 const MIN_TEXTURE = 4
 const MAX_ROUND_TRIP_PX = 0.5
+const MIN_SURVIVAL = 0.2
+const MIN_CUT_FEATURES = 16
+const BORDER_SHARE = 1 / 6
+const BORDER_WEIGHT = 2
 
 type Level = { width: number; height: number; image: Float32Array }
 
@@ -25,6 +30,8 @@ type Window = {
 
 export type Motion = { dx: number; dy: number; rotation: number; scale: number }
 
+export type Estimate = Motion & { confidence: number; cut: boolean }
+
 export const IDENTITY_MOTION: Motion = { dx: 0, dy: 0, rotation: 0, scale: 1 }
 
 export const createMotionEstimator = (width: number, height: number) => {
@@ -38,8 +45,9 @@ export const createMotionEstimator = (width: number, height: number) => {
   let earlier = createPyramid(width, height, levels)
   let latest = createPyramid(width, height, levels)
   let primed = false
-  const corners = earlier[Math.min(1, levels - 1)]!
-  const cornerScale = 2 ** Math.min(1, levels - 1)
+  const cornerLevel = Math.min(1, levels - 1)
+  const corners = earlier[cornerLevel]!
+  const cornerScale = 2 ** cornerLevel
   const cell = CELL / cornerScale
   const capacity =
     Math.max(1, Math.floor(corners.width / cell)) *
@@ -47,6 +55,8 @@ export const createMotionEstimator = (width: number, height: number) => {
   const from = new Float32Array(capacity * 2)
   const to = new Float32Array(capacity * 2)
   const scores = new Float32Array(capacity)
+  const weights = new Float32Array(capacity)
+  const ranked = new Float32Array(capacity)
   const texture = createTexture(corners.width, corners.height)
   const window: Window = {
     template: new Float32Array(SIDE * SIDE),
@@ -57,6 +67,9 @@ export const createMotionEstimator = (width: number, height: number) => {
     y: 0,
   }
   const similarity: Similarity = { a: 1, b: 0, tx: 0, ty: 0 }
+  const prior: Similarity = { a: 1, b: 0, tx: 0, ty: 0 }
+  const borderX = BORDER_SHARE * width
+  const borderY = BORDER_SHARE * height
 
   const track = (a: Level[], b: Level[], x: number, y: number) => {
     let dx = 0
@@ -89,21 +102,23 @@ export const createMotionEstimator = (width: number, height: number) => {
   }
 
   return {
-    next(rgba: Uint8ClampedArray): Motion {
+    next(writeLuma: (luma: Float32Array, width: number) => void): Estimate {
       const spare = earlier
       earlier = latest
       latest = spare
-      fillPyramid(latest, rgba)
+      writeLuma(latest[0]!.image, width)
+      fillPyramid(latest)
       if (!primed) {
         primed = true
-        return IDENTITY_MOTION
+        return { ...IDENTITY_MOTION, confidence: 1, cut: false }
       }
       const candidates = pickFeatures(
-        earlier[cornerScale - 1]!,
+        earlier[cornerLevel]!,
         cell,
         texture,
         from,
-        scores
+        scores,
+        ranked
       )
       const cx = (width - 1) / 2
       const cy = (height - 1) / 2
@@ -121,14 +136,37 @@ export const createMotionEstimator = (width: number, height: number) => {
         from[2 * count + 1] = y - cy
         to[2 * count] = tx - cx
         to[2 * count + 1] = ty - cy
+        weights[count] =
+          x < borderX ||
+          y < borderY ||
+          x > width - 1 - borderX ||
+          y > height - 1 - borderY
+            ? BORDER_WEIGHT
+            : 1
         count++
       }
-      if (!fitSimilarity(from, to, count, similarity)) return IDENTITY_MOTION
+      const survival = candidates === 0 ? 0 : count / candidates
+      const share =
+        survival < MIN_SURVIVAL
+          ? 0
+          : fitSimilarity(from, to, weights, count, prior, similarity)
+      if (share === 0)
+        return {
+          ...IDENTITY_MOTION,
+          confidence: 0,
+          cut: candidates >= MIN_CUT_FEATURES && survival < MIN_SURVIVAL,
+        }
+      prior.a = similarity.a
+      prior.b = similarity.b
+      prior.tx = similarity.tx
+      prior.ty = similarity.ty
       return {
         dx: similarity.tx / width,
         dy: similarity.ty / height,
         rotation: Math.atan2(similarity.b, similarity.a),
         scale: Math.hypot(similarity.a, similarity.b),
+        confidence: 0.5 + 0.5 * Math.min(share, survival),
+        cut: false,
       }
     },
   }
@@ -141,13 +179,30 @@ const createPyramid = (width: number, height: number, levels: number) =>
     return { width: w, height: h, image: new Float32Array(w * h) }
   })
 
-const fillPyramid = (pyramid: Level[], rgba: Uint8ClampedArray) => {
-  const base = pyramid[0]!.image
-  for (let index = 0; index < base.length; index++)
-    base[index] =
+export const rgbaLuma = (rgba: Uint8ClampedArray) => (luma: Float32Array) => {
+  for (let index = 0; index < luma.length; index++)
+    luma[index] =
       0.299 * rgba[4 * index]! +
       0.587 * rgba[4 * index + 1]! +
       0.114 * rgba[4 * index + 2]!
+}
+
+export const planeLuma =
+  (plane: Uint8Array, offset: number, stride: number, factor: number) =>
+  (luma: Float32Array, width: number) => {
+    const share = 1 / (factor * factor)
+    for (let index = 0; index < luma.length; index++) {
+      const top = offset + Math.floor(index / width) * factor * stride
+      const left = (index % width) * factor
+      let sum = 0
+      for (let j = 0; j < factor; j++)
+        for (let i = 0; i < factor; i++)
+          sum += plane[top + j * stride + left + i]!
+      luma[index] = sum * share
+    }
+  }
+
+const fillPyramid = (pyramid: Level[]) => {
   for (let level = 1; level < pyramid.length; level++) {
     const source = pyramid[level - 1]!
     const target = pyramid[level]!
@@ -176,7 +231,8 @@ const pickFeatures = (
   cell: number,
   texture: ReturnType<typeof createTexture>,
   points: Float32Array,
-  scores: Float32Array
+  scores: Float32Array,
+  ranked: Float32Array
 ) => {
   const w = level.width
   const h = level.height
@@ -247,9 +303,15 @@ const pickFeatures = (
       best = Math.max(best, score)
       count++
     }
+  ranked.set(scores.subarray(0, count))
+  const strongest = ranked.subarray(0, count).sort().reverse()
+  const floor = Math.max(
+    QUALITY * best,
+    strongest[Math.min(count, MAX_FEATURES) - 1] ?? 0
+  )
   let kept = 0
-  for (let index = 0; index < count; index++) {
-    if (scores[index]! < QUALITY * best) continue
+  for (let index = 0; index < count && kept < MAX_FEATURES; index++) {
+    if (scores[index]! < floor) continue
     points[2 * kept] = points[2 * index]!
     points[2 * kept + 1] = points[2 * index + 1]!
     kept++
@@ -316,6 +378,7 @@ const trackLevel = (
   window: Window
 ) => {
   readPatch(a, x, y, RADIUS + 1, window.patch)
+  let templateSum = 0
   let gxx = 0
   let gyy = 0
   let gxy = 0
@@ -325,6 +388,7 @@ const trackLevel = (
       const gx = (window.patch[at + 1]! - window.patch[at - 1]!) / 2
       const gy = (window.patch[at + PADDED]! - window.patch[at - PADDED]!) / 2
       window.template[j * SIDE + i] = window.patch[at]!
+      templateSum += window.patch[at]!
       window.gx[j * SIDE + i] = gx
       window.gy[j * SIDE + i] = gy
       gxx += gx * gx
@@ -333,14 +397,32 @@ const trackLevel = (
     }
   const determinant = gxx * gyy - gxy * gxy
   if (gxx + gyy === 0 || determinant < 1e-6 * (gxx + gyy) ** 2) return false
+  const templateMean = templateSum / (SIDE * SIDE)
+  let templateSpread = 0
+  for (let at = 0; at < SIDE * SIDE; at++) {
+    const centered = window.template[at]! - templateMean
+    window.template[at] = centered
+    templateSpread += centered * centered
+  }
   let dx = startX
   let dy = startY
   for (let iteration = 0; iteration < ITERATIONS; iteration++) {
     readPatch(b, x + dx, y + dy, RADIUS, window.patch)
+    let patchSum = 0
+    let patchSquares = 0
+    for (let at = 0; at < SIDE * SIDE; at++) {
+      patchSum += window.patch[at]!
+      patchSquares += window.patch[at]! ** 2
+    }
+    const patchMean = patchSum / (SIDE * SIDE)
+    const patchSpread = patchSquares - patchSum * patchMean
+    if (patchSpread <= 0) return false
+    const gain = Math.sqrt(templateSpread / patchSpread)
     let bx = 0
     let by = 0
     for (let at = 0; at < SIDE * SIDE; at++) {
-      const error = window.template[at]! - window.patch[at]!
+      const error =
+        window.template[at]! - (window.patch[at]! - patchMean) * gain
       bx += error * window.gx[at]!
       by += error * window.gy[at]!
     }

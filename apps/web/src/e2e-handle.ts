@@ -4,6 +4,7 @@ import { seekPlayback } from '@/editor/playback'
 import { decodeViewSession } from '@/editor/session/view-session'
 import {
   analyzeStabilization,
+  motionProgress,
   stabilizationStore,
 } from '@/editor/stabilize/stabilize-store'
 import { playheadUs } from '@/editor/transport'
@@ -14,6 +15,7 @@ export const e2eHandle = {
   editorStore,
   mediaStore,
   stabilizationStore,
+  motionProgress,
   analyzeStabilization,
   edit,
   currentSelection,

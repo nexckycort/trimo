@@ -13,6 +13,7 @@ import {
   stabilizationTargets,
 } from '@trimo/core'
 import { mediaStore } from '@/media/media-store'
+import { pendingProxy } from '@/media/proxy-queue'
 import { PROXIES_DIR } from '@/projects/project-storage'
 import { fileExists, readFile, readText, writeText } from '@/storage/opfs'
 import { motionAnalyzer, motionEstimator } from './motion-analyzer'
@@ -174,6 +175,7 @@ const analyze = async (asset: Asset, key: string) => {
   if (!motionAnalyzer || !session.wanted.has(asset.id)) return false
   const source =
     mediaStore.state.proxies[asset.id] ??
+    (await pendingProxy(asset.id)) ??
     mediaStore.state.originals[asset.id] ??
     (await readFile(asset.uri))
   if (!source) throw new Error('The video could not be read')

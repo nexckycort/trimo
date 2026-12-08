@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { createMotionEstimator, type Motion } from './estimate.ts'
+import { MIN_MOTION_CONFIDENCE } from '@trimo/core'
+import {
+  createMotionEstimator,
+  type Estimate,
+  planeLuma,
+  rgbaLuma,
+} from './estimate.ts'
 
 const WIDTH = 320
 const HEIGHT = 180
@@ -38,13 +44,20 @@ const frame = (
       pixels[at + 2] = value
       pixels[at + 3] = 255
     }
-  return pixels
+  return rgbaLuma(pixels)
 }
 
 const measure = (move: Move, picture?: (x: number, y: number) => number) => {
   const estimator = createMotionEstimator(WIDTH, HEIGHT)
   const first = estimator.next(frame(STILL, picture))
-  expect(first).toEqual({ dx: 0, dy: 0, rotation: 0, scale: 1 })
+  expect(first).toEqual({
+    dx: 0,
+    dy: 0,
+    rotation: 0,
+    scale: 1,
+    confidence: 1,
+    cut: false,
+  })
   return estimator.next(frame(move, picture))
 }
 
@@ -53,7 +66,9 @@ const within = (actual: number, expected: number, share = 0.05) =>
     Math.abs(expected) * share + 5e-4
   )
 
-const expectMotion = (motion: Motion, move: Move) => {
+const expectMotion = (motion: Estimate, move: Move) => {
+  expect(motion.confidence).toBeGreaterThanOrEqual(MIN_MOTION_CONFIDENCE)
+  expect(motion.cut).toBe(false)
   within(motion.dx, move.tx / WIDTH)
   within(motion.dy, move.ty / HEIGHT)
   within(motion.rotation, move.rotation)
@@ -108,23 +123,70 @@ describe('createMotionEstimator', () => {
     expectMotion(measure(move), move)
   })
 
-  test('a flat wall is the identity', () => {
+  test('a flat wall is not a measurement', () => {
     expect(measure({ ...STILL, tx: 5 }, () => 90)).toEqual({
       dx: 0,
       dy: 0,
       rotation: 0,
       scale: 1,
+      confidence: 0,
+      cut: false,
     })
   })
 
-  test('a cut to an unrelated picture is the identity or ignored', () => {
+  test('a cut to an unrelated picture is flagged and not measured', () => {
     const estimator = createMotionEstimator(WIDTH, HEIGHT)
     estimator.next(frame(STILL))
-    const motion = estimator.next(
-      frame(STILL, (x, y) => 128 + 100 * Math.sin(x * 0.9) * Math.cos(y * 1.3))
+    estimator.next(frame({ ...STILL, tx: -4 }))
+    expect(
+      estimator.next(
+        frame(
+          STILL,
+          (x, y) => 128 + 100 * Math.sin(x * 0.9) * Math.cos(y * 1.3)
+        )
+      )
+    ).toEqual({
+      dx: 0,
+      dy: 0,
+      rotation: 0,
+      scale: 1,
+      confidence: 0,
+      cut: true,
+    })
+  })
+
+  test('every point agreeing is full confidence', () => {
+    expect(measure({ ...STILL, tx: 2 }).confidence).toBeGreaterThan(0.9)
+  })
+
+  test('a frame turning brighter and flatter is still tracked', () => {
+    const estimator = createMotionEstimator(WIDTH, HEIGHT)
+    estimator.next(frame(STILL))
+    const move = { ...STILL, tx: 4, ty: -2 }
+    expectMotion(
+      estimator.next(frame(move, (x, y) => 0.7 * scene(x, y) + 60)),
+      move
     )
-    expect(Number.isFinite(motion.dx)).toBe(true)
-    expect(motion.scale).toBeGreaterThan(0)
+  })
+
+  test('a frame turning darker and harsher is still tracked', () => {
+    const estimator = createMotionEstimator(WIDTH, HEIGHT)
+    estimator.next(frame(STILL))
+    const move = { ...STILL, tx: -3, rotation: 0.01 }
+    expectMotion(
+      estimator.next(frame(move, (x, y) => 1.3 * scene(x, y) - 50)),
+      move
+    )
+  })
+
+  test('a subject crossing the middle does not move the camera', () => {
+    const estimator = createMotionEstimator(WIDTH, HEIGHT)
+    const subject = (shift: number) => (x: number, y: number) =>
+      Math.abs(x - WIDTH / 2) < 40 && Math.abs(y - HEIGHT / 2) < 30
+        ? 128 + 90 * Math.sin((x - shift) * 0.4) * Math.cos(y * 0.35)
+        : scene(x, y)
+    estimator.next(frame(STILL, subject(0)))
+    expectMotion(estimator.next(frame(STILL, subject(8))), STILL)
   })
 
   test('consecutive frames measure each step, not the total', () => {
@@ -135,5 +197,16 @@ describe('createMotionEstimator', () => {
       ...STILL,
       tx: -3,
     })
+  })
+})
+
+describe('planeLuma', () => {
+  test('averages each block of the luma plane past its offset and padding', () => {
+    const plane = new Uint8Array([
+      9, 9, 9, 9, 9, 9, 10, 20, 30, 50, 0, 0, 30, 40, 70, 90, 0, 0,
+    ])
+    const luma = new Float32Array(2)
+    planeLuma(plane, 6, 6, 2)(luma, 2)
+    expect([...luma]).toEqual([25, 60])
   })
 })

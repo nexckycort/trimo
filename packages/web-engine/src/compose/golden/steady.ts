@@ -1,6 +1,8 @@
 import {
   createProject,
   insertClips,
+  MOTION_TRACK_VERSION,
+  type MotionTrack,
   stabilizationOf,
   toEngineTimeline,
 } from '@trimo/core'
@@ -28,8 +30,8 @@ export const writeOpfs = async (path: string, text: string) => {
   await writable.close()
 }
 
-const shakyTrack = {
-  version: 1 as const,
+const shakyTrack: MotionTrack = {
+  version: MOTION_TRACK_VERSION,
   width: WIDTH,
   height: HEIGHT,
   timesUs: Array.from({ length: SAMPLES }, (_, index) => index * FRAME_US),
@@ -39,6 +41,8 @@ const shakyTrack = {
   dy: Array.from({ length: SAMPLES }, () => 0),
   rotation: Array.from({ length: SAMPLES }, () => 0),
   scale: Array.from({ length: SAMPLES }, () => 1),
+  confidence: Array.from({ length: SAMPLES }, () => 1),
+  cut: Array.from({ length: SAMPLES }, () => false),
 }
 
 const shakyFrame = (index: number) => {

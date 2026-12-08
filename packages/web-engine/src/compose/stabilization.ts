@@ -1,6 +1,5 @@
 import {
   type Correction,
-  decodeStabilization,
   type EngineSegment,
   sampleStabilization,
   type Stabilization,
@@ -10,32 +9,40 @@ export const STABILIZE_OFFSET = 24
 export const STABILIZE_FLOATS = 8
 
 export const createStabilizations = (
-  read: (uri: string) => Promise<string> = readOpfsText
+  load: (uri: string) => Promise<Stabilization | null> = loadInWorker
 ) => {
-  const files = new Map<string, Stabilization | null | undefined>()
+  const files = new Map<string, Stabilization | null>()
+  const loads = new Map<string, Promise<void>>()
+  const wanted = { uris: new Set<string>() }
+  const start = async (uri: string, wake?: () => void) => {
+    const file = await load(uri).catch(() => null)
+    loads.delete(uri)
+    if (!wanted.uris.has(uri)) return
+    files.set(uri, file)
+    wake?.()
+  }
   return {
-    configure(
+    async configure(
       segments: readonly Pick<EngineSegment, 'stabilize'>[],
       wake?: () => void,
       signal?: AbortSignal
     ) {
-      const uris = new Set(
+      wanted.uris = new Set(
         segments.flatMap((segment) => segment.stabilize?.uri ?? [])
       )
       files.forEach((_, uri) => {
-        if (!uris.has(uri)) files.delete(uri)
+        if (!wanted.uris.has(uri)) files.delete(uri)
       })
-      return Promise.all(
-        [...uris]
-          .filter((uri) => files.get(uri) === null || !files.has(uri))
-          .map(async (uri) => {
-            files.set(uri, undefined)
-            const text = await read(uri).catch(() => null)
-            files.set(uri, text === null ? null : decodeStabilization(text))
-            signal?.throwIfAborted()
-            wake?.()
+      await Promise.all(
+        [...wanted.uris]
+          .filter((uri) => !files.get(uri))
+          .map((uri) => {
+            const loading = loads.get(uri) ?? start(uri, wake)
+            loads.set(uri, loading)
+            return loading
           })
       )
+      signal?.throwIfAborted()
     },
     get: (uri: string | undefined) => (uri ? files.get(uri) : undefined),
   }
@@ -70,12 +77,21 @@ export const writeStabilization = (
   out[STABILIZE_OFFSET + 7] = 0
 }
 
-const readOpfsText = async (path: string) => {
-  const parts = path.split('/')
-  const name = parts.pop() ?? ''
-  const folder = await parts.reduce<Promise<FileSystemDirectoryHandle>>(
-    async (parent, part) => (await parent).getDirectoryHandle(part),
-    navigator.storage.getDirectory()
-  )
-  return (await (await folder.getFileHandle(name)).getFile()).text()
-}
+const loadInWorker = (uri: string) =>
+  new Promise<Stabilization | null>((resolve) => {
+    const worker = new Worker(
+      new URL('./stabilization.worker.ts', import.meta.url),
+      { type: 'module' }
+    )
+    const finish = (file: Stabilization | null) => {
+      worker.terminate()
+      resolve(file)
+    }
+    worker.addEventListener(
+      'message',
+      (event: MessageEvent<Stabilization | null>) => finish(event.data)
+    )
+    worker.addEventListener('messageerror', () => finish(null))
+    worker.addEventListener('error', () => finish(null))
+    worker.postMessage(uri, [])
+  })

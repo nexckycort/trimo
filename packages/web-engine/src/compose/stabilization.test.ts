@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  decodeStabilization,
   type EngineSegment,
   requiredZoom,
   type Stabilization,
@@ -9,6 +10,9 @@ import {
   STABILIZE_OFFSET,
   writeStabilization,
 } from './stabilization.ts'
+
+const fromText = (read: (uri: string) => Promise<string>) => (uri: string) =>
+  read(uri).then(decodeStabilization)
 
 const file = (
   correction: { tx?: number; ty?: number; rotation?: number; scale?: number },
@@ -96,10 +100,12 @@ describe('createStabilizations', () => {
   test('reads each file once and wakes the renderer', async () => {
     const reads: string[] = []
     let wakes = 0
-    const files = createStabilizations(async (uri) => {
-      reads.push(uri)
-      return JSON.stringify(file({ tx: 0.01 }))
-    })
+    const files = createStabilizations(
+      fromText(async (uri) => {
+        reads.push(uri)
+        return JSON.stringify(file({ tx: 0.01 }))
+      })
+    )
     await files.configure(
       [segment('proxies/a.stab-60.json'), segment('proxies/a.stab-60.json')],
       () => wakes++
@@ -116,7 +122,7 @@ describe('createStabilizations', () => {
       Promise.resolve('{"version":2}'),
       Promise.resolve(JSON.stringify(file({}))),
     ]
-    const files = createStabilizations(() => answers.shift()!)
+    const files = createStabilizations(fromText(() => answers.shift()!))
     await files.configure([segment('missing')])
     expect(files.get('missing')).toBeNull()
     await files.configure([segment('missing')])
@@ -126,10 +132,37 @@ describe('createStabilizations', () => {
   })
 
   test('forgets files no segment uses', async () => {
-    const files = createStabilizations(async () => JSON.stringify(file({})))
+    const files = createStabilizations(
+      fromText(async () => JSON.stringify(file({})))
+    )
     await files.configure([segment('a'), segment(null)])
     await files.configure([segment('b')])
     expect(files.get('a')).toBeUndefined()
     expect(files.get('b')).not.toBeUndefined()
+  })
+  test('a second configure waits for a read already in flight', async () => {
+    const pending: ((text: string) => void)[] = []
+    const files = createStabilizations(
+      fromText(() => new Promise((resolve) => pending.push(resolve)))
+    )
+    const first = files.configure([segment('a')])
+    const second = files.configure([segment('a')])
+    expect(pending).toHaveLength(1)
+    pending[0]!(JSON.stringify(file({ tx: 0.02 })))
+    await second
+    expect(files.get('a')?.tx).toEqual([0.02])
+    await first
+  })
+
+  test('a file dropped while it was read is not kept', async () => {
+    const pending: ((text: string) => void)[] = []
+    const files = createStabilizations(
+      fromText(() => new Promise((resolve) => pending.push(resolve)))
+    )
+    const first = files.configure([segment('a')])
+    await files.configure([segment(null)])
+    pending[0]!(JSON.stringify(file({})))
+    await first
+    expect(files.get('a')).toBeUndefined()
   })
 })

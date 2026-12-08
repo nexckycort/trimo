@@ -106,9 +106,23 @@ const rotatedVideo = async () => {
   return new Blob([target.buffer!], { type: 'video/mp4' })
 }
 
-const renderRotatedVideo = async () => {
+const ROTATED_STABILIZATION = 'proxies/rotated.stab-100.json'
+
+const renderRotatedVideo = async (shiftRight = 0) => {
   const media = await rotatedVideo()
-  const timeline = toEngineTimeline(
+  await writeOpfs(
+    ROTATED_STABILIZATION,
+    JSON.stringify({
+      version: 1,
+      zoom: 1,
+      timesUs: [0],
+      tx: [shiftRight],
+      ty: [0],
+      rotation: [0],
+      scale: [1],
+    })
+  )
+  const unstabilized = toEngineTimeline(
     insertClips(
       {
         ...createProject({ id: 'video', name: 'Video', now: 0 }),
@@ -131,6 +145,13 @@ const renderRotatedVideo = async () => {
       0
     )
   )
+  const timeline = {
+    ...unstabilized,
+    segments: unstabilized.segments.map((segment) => ({
+      ...segment,
+      stabilize: shiftRight ? { uri: ROTATED_STABILIZATION } : null,
+    })),
+  }
   let failure: unknown
   const stream = new FrameStream(
     { key: 'video', media },

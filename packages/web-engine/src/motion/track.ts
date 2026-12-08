@@ -4,7 +4,7 @@ import {
   MOTION_TRACK_VERSION,
   type MotionTrack,
 } from '@trimo/core'
-import type { Motion } from './estimate.ts'
+import type { Estimate } from './estimate.ts'
 
 export const analysisSize = (displayWidth: number, displayHeight: number) => {
   const scale = Math.min(
@@ -27,6 +27,8 @@ export const createMotionTrack = (width: number, height: number) => {
     dy: [] as number[],
     rotation: [] as number[],
     scale: [] as number[],
+    confidence: [] as number[],
+    cut: [] as boolean[],
   } satisfies MotionTrack
   return {
     wants: (timeUs: number) => {
@@ -36,13 +38,15 @@ export const createMotionTrack = (width: number, height: number) => {
         Math.max(0, Math.round(timeUs)) >= last + MOTION_SAMPLE_INTERVAL_US
       )
     },
-    add(timeUs: number, motion: Motion) {
+    add(timeUs: number, estimate: Estimate) {
       const first = track.timesUs.length === 0
       track.timesUs.push(Math.max(0, Math.round(timeUs)))
-      track.dx.push(first ? 0 : round(motion.dx))
-      track.dy.push(first ? 0 : round(motion.dy))
-      track.rotation.push(first ? 0 : round(motion.rotation))
-      track.scale.push(first ? 1 : round(motion.scale))
+      track.dx.push(first ? 0 : round(estimate.dx))
+      track.dy.push(first ? 0 : round(estimate.dy))
+      track.rotation.push(first ? 0 : round(estimate.rotation))
+      track.scale.push(first ? 1 : round(estimate.scale))
+      track.confidence.push(first ? 1 : round(estimate.confidence))
+      track.cut.push(!first && estimate.cut)
     },
     encode: () => JSON.stringify(track),
   }

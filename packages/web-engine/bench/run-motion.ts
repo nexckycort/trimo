@@ -1,5 +1,6 @@
 import { copyFile, mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { MIN_MOTION_CONFIDENCE } from '@trimo/core'
 import { $ } from 'bun'
 import { chromium } from 'playwright'
 import { build, preview } from 'vite'
@@ -103,6 +104,10 @@ try {
               1
             ),
           },
+          unconfident: track.confidence.filter(
+            (confidence) => confidence < MIN_MOTION_CONFIDENCE
+          ).length,
+          cuts: track.cut.filter(Boolean).length,
           missed: errors.filter(
             (error) => Math.abs(error.x) > 4 || Math.abs(error.y) > 4
           ).length,
