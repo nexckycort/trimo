@@ -34,6 +34,11 @@ struct TimelineSegment: Decodable, Equatable {
   let flipY: Bool
   let transition: TimelineTransition?
   let effect: TimelineEffect?
+  let stabilize: TimelineStabilize?
+}
+
+struct TimelineStabilize: Decodable, Equatable {
+  let uri: String
 }
 
 struct TimelineText: Decodable, Equatable {
@@ -78,7 +83,7 @@ struct Timeline: Decodable, Equatable {
   let overlays: [TimelineOverlay]
   let filters: [TimelineFilterSegment]
 
-  static let schemaVersion = 6
+  static let schemaVersion = 7
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)

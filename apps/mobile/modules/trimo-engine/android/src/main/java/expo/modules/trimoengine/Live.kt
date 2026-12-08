@@ -68,6 +68,7 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
         it.copy(
           filter = FILTER.takeIf { _ -> FilterEffects.applies(it.filter) },
           effect = it.effect?.takeIf(ClipEffects::applies)?.copy(intensity = 1f),
+          stabilize = null,
           look = skeleton(it.look),
           framing = SegmentFraming.FIT,
         )
