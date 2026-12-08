@@ -55,7 +55,6 @@ export function FilterPicker({
   const { width } = useWindowDimensions()
   const [room, setRoom] = useState(0)
   const fit = fitFilterCards(width, room)
-  const size = fit.size
   const choose = (kind: FilterKind | null) => {
     void Haptics.selectionAsync()
     onChoose(kind)
@@ -94,6 +93,7 @@ export function FilterPicker({
         {empty ? <Text style={styles.empty}>{EMPTY_HINTS[empty]}</Text> : null}
         <FlatList
           key={`${tab}-${fit.columns}`}
+          style={[styles.list, { height: fit.visible }]}
           data={cards}
           numColumns={fit.columns}
           extraData={[selected, favorites]}
@@ -106,7 +106,7 @@ export function FilterPicker({
             item.type === 'extra' ? (
               <FilterCard
                 label={item.item.label}
-                size={size}
+                size={fit.size}
                 selected={
                   'extra' in selected && item.item.key === selected.extra
                 }
@@ -117,7 +117,7 @@ export function FilterPicker({
             ) : (
               <KindCard
                 kind={item.kind}
-                size={size}
+                size={fit.size}
                 selected={'kind' in selected && selected.kind === item.kind}
                 favorite={item.kind !== null && favorites.includes(item.kind)}
                 onPress={() => choose(item.kind)}
@@ -280,6 +280,7 @@ const NONE_SYMBOL = {
 const useStyles = createStyles((colors) => ({
   picker: { flexShrink: 1, gap: Spacing.sm },
   cards: { flexShrink: 1 },
+  list: { flexGrow: 0 },
   tabList: { flexGrow: 0, flexShrink: 0 },
   tabs: {
     gap: Spacing.xs,

@@ -48,7 +48,7 @@ export function FilterCard({
         </View>
       </Pressable>
       {selected ? <View pointerEvents='none' style={styles.selected} /> : null}
-      {onToggleFavorite ? (
+      {onToggleFavorite && size / 2 > BOOKMARK_END ? (
         <Pressable
           accessibilityRole='button'
           accessibilityLabel={
@@ -58,7 +58,7 @@ export function FilterCard({
           }
           accessibilityState={{ selected: favorite }}
           testID={testID && `${testID}-favorite`}
-          hitSlop={8}
+          hitSlop={Math.min(BOOKMARK_SLOP, size / 2 - BOOKMARK_END - 1)}
           onPress={onToggleFavorite}
           style={styles.bookmark}
         >
@@ -87,6 +87,10 @@ const BOOKMARKED = {
 } as const
 
 const RADIUS = 10
+const BOOKMARK_INSET = 4
+const BOOKMARK_SIZE = 22
+const BOOKMARK_END = BOOKMARK_INSET + BOOKMARK_SIZE
+const BOOKMARK_SLOP = 8
 
 const useStyles = createStyles((colors) => ({
   card: { borderRadius: RADIUS, borderCurve: 'continuous' },
@@ -126,11 +130,11 @@ const useStyles = createStyles((colors) => ({
   },
   bookmark: {
     position: 'absolute',
-    top: 4,
-    left: 4,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    top: BOOKMARK_INSET,
+    left: BOOKMARK_INSET,
+    width: BOOKMARK_SIZE,
+    height: BOOKMARK_SIZE,
+    borderRadius: BOOKMARK_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.scrim,
