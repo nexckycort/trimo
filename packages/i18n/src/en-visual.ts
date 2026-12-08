@@ -207,6 +207,17 @@ export const enVisual = {
     analyzing: 'Analyzing motion…',
     ready: 'Stabilized',
     unavailable: "This video can't be stabilized",
+    needsAnalysis: "This video's motion hasn't been analyzed",
+    analyze: 'Analyze',
+    retry: 'Try again',
+    pendingTitle: "Stabilization isn't finished",
+    pendingMessage: (count: number) =>
+      count === 1
+        ? 'One stabilized clip would export without stabilization.'
+        : `${count} stabilized clips would export without stabilization.`,
+    wait: 'Wait',
+    exportAnyway: 'Export anyway',
+    waiting: 'Waiting for stabilization…',
     hint: 'Crops the picture a little to steady it.',
   },
   cutout: {

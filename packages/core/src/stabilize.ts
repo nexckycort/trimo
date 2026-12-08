@@ -103,3 +103,12 @@ export const stabilizationTargets = (project: Project) => [
     })
   ).values(),
 ]
+
+export const pendingStabilizations = (
+  project: Project,
+  state: StabilizationState
+) =>
+  stabilizationTargets(project).filter((target) => {
+    const status = stabilizationStatus(state, target)
+    return status === 'analyzing' || status === 'needsAnalysis'
+  })

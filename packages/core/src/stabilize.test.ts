@@ -9,6 +9,7 @@ import {
   setClipStabilization,
   STABILIZE_LEVELS,
   stabilizationKey,
+  pendingStabilizations,
   stabilizationStatus,
   stabilizationTarget,
   stabilizationTargets,
@@ -190,6 +191,26 @@ describe('stabilizationStatus', () => {
         target()
       )
     ).toBe('unavailable')
+  })
+})
+
+describe('pendingStabilizations', () => {
+  test('lists the stabilized clips an export would show unstabilized', () => {
+    const project = stabilized()
+
+    expect(pendingStabilizations(project, NOTHING)).toHaveLength(1)
+    expect(
+      pendingStabilizations(project, { ...NOTHING, unanalyzed: ['a'] })
+    ).toHaveLength(1)
+    expect(
+      pendingStabilizations(project, { ...NOTHING, unavailable: ['a'] })
+    ).toEqual([])
+    expect(
+      pendingStabilizations(project, {
+        ...NOTHING,
+        uris: { 'a.stab1-60': 'file:///a.stab1-60.json' },
+      })
+    ).toEqual([])
   })
 })
 
