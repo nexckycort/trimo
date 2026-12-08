@@ -231,6 +231,9 @@ export const esVisual: VisualStrings = {
   look: {
     adjust: 'Ajustar',
     reset: 'Restablecer',
+    copyAdjustments: 'Copiar ajustes',
+    pasteAdjustments: 'Pegar ajustes',
+    adjustmentsCopied: 'Ajustes copiados',
     adjustments: {
       brightness: 'Brillo',
       contrast: 'Contraste',

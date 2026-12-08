@@ -18,6 +18,7 @@ import {
   NEUTRAL_ADJUSTMENTS,
   resetAdjustments,
   setAdjustment,
+  setAdjustments,
   setClipLut,
   setOverlayBlend,
   setOverlayChroma,
@@ -100,6 +101,35 @@ describe('resetAdjustments', () => {
     const project = withOverlay()
 
     expect(resetAdjustments(project, overlay)).toBe(project)
+  })
+})
+
+describe('pasting adjustments', () => {
+  const graded = setAdjustment(
+    setAdjustment(withOverlay(), clip, 'exposure', 0.4),
+    clip,
+    'temperature',
+    -0.2
+  )
+  const copied = graded.clips[0]?.adjust ?? NEUTRAL_ADJUSTMENTS
+
+  test('copies every value onto another clip and leaves its filter alone', () => {
+    const filtered = chooseClipFilter(graded, 'clip-b', 'mono')
+    const pasted = setAdjustments(
+      filtered,
+      { kind: 'clip', id: 'clip-b' },
+      copied
+    )
+
+    expect(pasted.clips[1]?.adjust).toEqual(copied)
+    expect(pasted.clips[1]?.filter).toBe('mono')
+    expect(pasted.clips[0]).toBe(filtered.clips[0])
+  })
+
+  test('copies them onto an overlay', () => {
+    expect(setAdjustments(graded, overlay, copied).overlays[0]?.adjust).toEqual(
+      copied
+    )
   })
 })
 

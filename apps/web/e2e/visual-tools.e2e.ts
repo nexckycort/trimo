@@ -123,6 +123,19 @@ flow('overlay, look, transform and canvas tools', async (page) => {
   await inspector.getByRole('radio', { name: 'Adjust', exact: true }).click()
   await inspector.getByRole('radio', { name: 'Exposure' }).click()
   await inspector.getByRole('slider', { name: 'Exposure' }).press('End')
+  await inspector.getByRole('button', { name: 'Copy adjustments' }).click()
+  await page.keyboard.press('Control+z')
+  await expectProject(
+    page,
+    (p) => (p.clips[0]?.adjust?.exposure ?? 0) === 0,
+    'undo removes the exposure before pasting'
+  )
+  await inspector.getByRole('button', { name: 'Paste adjustments' }).click()
+  await expectProject(
+    page,
+    (p) => p.clips[0]?.adjust?.exposure === 1,
+    'Paste adjustments brings the copied exposure back'
+  )
   await inspector.getByRole('button', { name: 'Apply to all' }).click()
   await expectProject(
     page,

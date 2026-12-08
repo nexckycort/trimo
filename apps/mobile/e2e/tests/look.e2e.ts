@@ -1,5 +1,5 @@
-import { test } from '@e2e-dev/mobile'
-import { expect, type Locator } from 'e2e'
+import { type Device, test } from '@e2e-dev/mobile'
+import { expect, type Locator, type Screen } from 'e2e'
 import { adb, PACKAGE } from './support/adb.ts'
 import { createProject, freshApp, killAndRelaunch } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
@@ -102,6 +102,63 @@ test('a shared preset link adds the preset to Presets', async ({
 
 const SHARED_CODE =
   'eyJ2IjoxLCJuIjoiU2hhcmVkIGxvb2siLCJmIjoibW9ubyIsImkiOjEsImEiOnsiZXhwb3N1cmUiOjAuM319'
+
+test('the Adjust tool copies the adjustments and pastes them back in one step', async ({
+  device,
+  screen,
+}) => {
+  const preview = screen.getByTestId('preview')
+  await screen.getByRole('button', 'Done').tap()
+  await openTool(screen, device, screen.getByTestId('tool-clip.adjust'))
+  await expect(screen.getByRole('button', 'Reset')).toBeVisible()
+  await expect(screen.getByTestId('adjust-paste')).toBeDisabled()
+  await screen.getByTestId('adjust-exposure').tap()
+  const before = await settled(preview, 'neutral')
+  const slider = await box(screen.getByLabel('Exposure', { exact: true }))
+  const y = Math.round(slider.y + slider.height / 2)
+  dragWithoutFling(
+    device,
+    { x: Math.round(slider.x + slider.width / 2), y },
+    { x: Math.round(slider.x + slider.width - 4), y }
+  )
+  await expect
+    .poll(async () =>
+      pixelDifference(before, await preview.screenshot('exposed'))
+    )
+    .toBeGreaterThan(CHANGED)
+
+  await screen.getByTestId('adjust-copy').tap()
+  await expect(screen.getByText('Adjustments copied')).toBeVisible()
+  await screen.getByRole('button', 'Undo').tap()
+  await expect
+    .poll(async () =>
+      pixelDifference(before, await preview.screenshot('undone'))
+    )
+    .toBeLessThan(CHANGED)
+
+  await screen.getByTestId('adjust-paste').tap()
+  await expect
+    .poll(async () =>
+      pixelDifference(before, await preview.screenshot('pasted'))
+    )
+    .toBeGreaterThan(CHANGED)
+})
+
+const openTool = async (screen: Screen, device: Device, tool: Locator) => {
+  const split = await box(screen.getByTestId('tool-clip.split'))
+  const width = (await box(screen.getByTestId('timeline'))).width
+  const y = Math.round(split.y + split.height / 2)
+  await expect(async () => {
+    if (!(await tool.isVisible()))
+      dragWithoutFling(
+        device,
+        { x: Math.round(width * 0.8), y },
+        { x: Math.round(width * 0.25), y }
+      )
+    await expect(tool).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 20_000 })
+  await tool.tap()
+}
 
 const CHANGED = 0.03
 const SAME = 0.004
