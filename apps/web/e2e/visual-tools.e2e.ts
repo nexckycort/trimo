@@ -146,6 +146,20 @@ flow('overlay, look, transform and canvas tools', async (page) => {
     'a saved preset applies its look'
   )
   await page.keyboard.press('Control+z')
+  await inspector.getByRole('button', { name: 'Add from a link' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('textbox', { name: 'Filter link' })
+    .fill(
+      'https://trimo.nyv.app/f/#eyJ2IjoxLCJuIjoiU2hhcmVkIGxvb2siLCJmIjoibW9ubyIsImkiOjEsImEiOnsiZXhwb3N1cmUiOjAuM319'
+    )
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Add to presets' })
+    .click()
+  await inspector
+    .getByRole('button', { name: 'Shared look', exact: true })
+    .waitFor()
 
   await toolsHome(page)
   await page.keyboard.press('e')

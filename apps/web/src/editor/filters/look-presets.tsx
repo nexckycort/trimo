@@ -1,9 +1,12 @@
 import {
   applyClipLook,
+  canShareLook,
   type Clip,
   clipLookOf,
+  encodeSharedPreset,
   type LookPreset,
   MAX_PRESET_NAME,
+  sharedPresetUrl,
 } from '@trimo/core'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -11,7 +14,9 @@ import BookmarkAddIcon from '~icons/material-symbols/bookmark-add'
 import DeleteIcon from '~icons/material-symbols/delete-outline'
 import DeployedCodeIcon from '~icons/material-symbols/deployed-code'
 import EditIcon from '~icons/material-symbols/edit'
+import LinkIcon from '~icons/material-symbols/link'
 import MoreHorizIcon from '~icons/material-symbols/more-horiz'
+import ShareIcon from '~icons/material-symbols/share'
 import TuneIcon from '~icons/material-symbols/tune'
 import {
   AlertDialog,
@@ -51,8 +56,12 @@ import {
   saveLookPreset,
   useLookPresets,
 } from './look-presets-store'
+import { presetFromLink } from './shared-preset-link'
 
-type Naming = { mode: 'save' } | { mode: 'rename'; preset: LookPreset }
+type Naming =
+  | { mode: 'save' }
+  | { mode: 'rename'; preset: LookPreset }
+  | { mode: 'link' }
 
 export function LookPresets({ clip }: { clip: Clip }) {
   const presets = useLookPresets()
@@ -92,28 +101,61 @@ export function LookPresets({ clip }: { clip: Clip }) {
                   edit((project) => applyClipLook(project, clip.id, preset))
                 }
                 onRename={() => setNaming({ mode: 'rename', preset })}
+                onShare={() => void copyLink(preset)}
                 onDelete={() => setDeleting(preset)}
               />
             </li>
           ))}
         </ul>
       )}
-      <Button
-        variant='outline'
-        size='sm'
-        className='self-start'
-        onClick={() => setNaming({ mode: 'save' })}
-      >
-        <BookmarkAddIcon />
-        {strings.filters.savePreset}
-      </Button>
+      <div className='flex flex-wrap gap-2'>
+        <Button
+          variant='outline'
+          size='sm'
+          onClick={() => setNaming({ mode: 'save' })}
+        >
+          <BookmarkAddIcon />
+          {strings.filters.savePreset}
+        </Button>
+        <Button
+          variant='outline'
+          size='sm'
+          onClick={() => setNaming({ mode: 'link' })}
+        >
+          <LinkIcon />
+          {strings.webVisual.importPresetLink}
+        </Button>
+      </div>
       <Dialog
         open={naming !== null}
         onOpenChange={(open) => {
           if (!open) setNaming(null)
         }}
       >
-        {naming ? (
+        {naming?.mode === 'link' ? (
+          <LinkForm
+            onAdd={(link) => {
+              const decoded = presetFromLink(link, presets)
+              if (decoded._tag !== 'Ok') {
+                toast.error(
+                  decoded._tag === 'FromNewerVersion'
+                    ? strings.filters.presetLinkNewer
+                    : strings.filters.presetLinkInvalid
+                )
+                return
+              }
+              void saveLookPreset({
+                ...decoded.preset,
+                id: crypto.randomUUID(),
+              }).then((saved) => {
+                if (saved)
+                  toast(strings.filters.presetImported(decoded.preset.name))
+              })
+              setNaming(null)
+            }}
+          />
+        ) : null}
+        {naming && naming.mode !== 'link' ? (
           <NameForm
             title={
               naming.mode === 'rename'
@@ -164,11 +206,13 @@ function PresetTile({
   preset,
   onApply,
   onRename,
+  onShare,
   onDelete,
 }: {
   preset: LookPreset
   onApply: () => void
   onRename: () => void
+  onShare: () => void
   onDelete: () => void
 }) {
   const thumb = presetThumb(preset)
@@ -208,6 +252,15 @@ function PresetTile({
             <EditIcon />
             {strings.filters.renamePreset}
           </DropdownMenuItem>
+          <DropdownMenuItem disabled={!canShareLook(preset)} onSelect={onShare}>
+            <ShareIcon />
+            {strings.webVisual.copyPresetLink}
+          </DropdownMenuItem>
+          {canShareLook(preset) ? null : (
+            <p className='max-w-60 px-2 pb-1.5 text-xs text-muted-foreground'>
+              {strings.filters.sharePresetLut}
+            </p>
+          )}
           <DropdownMenuItem variant='destructive' onSelect={onDelete}>
             <DeleteIcon />
             {strings.filters.deletePreset}
@@ -260,5 +313,48 @@ function NameForm({
         </DialogFooter>
       </form>
     </DialogContent>
+  )
+}
+
+function LinkForm({ onAdd }: { onAdd: (link: string) => void }) {
+  return (
+    <DialogContent aria-describedby={undefined}>
+      <form
+        className='grid gap-4'
+        onSubmit={(event) => {
+          event.preventDefault()
+          const value = new FormData(event.currentTarget).get('link')
+          if (typeof value === 'string' && value.trim()) onAdd(value)
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>{strings.webVisual.importPresetLink}</DialogTitle>
+        </DialogHeader>
+        <Input
+          name='link'
+          aria-label={strings.webVisual.presetLink}
+          placeholder='https://trimo.nyv.app/f/#…'
+          required
+          autoFocus
+        />
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type='button' variant='outline'>
+              {strings.common.cancel}
+            </Button>
+          </DialogClose>
+          <Button type='submit'>{strings.filters.importPreset}</Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  )
+}
+
+const copyLink = async (preset: LookPreset) => {
+  const code = encodeSharedPreset(preset)
+  if (code === null) return
+  await navigator.clipboard.writeText(sharedPresetUrl(code)).then(
+    () => toast(strings.webVisual.presetLinkCopied),
+    () => toast.error(strings.webProjects.saveFailed)
   )
 }
