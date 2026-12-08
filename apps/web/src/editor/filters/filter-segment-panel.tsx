@@ -41,6 +41,7 @@ export function FilterSegmentPanel() {
         min={0}
         max={1}
         step={0.01}
+        nudge={0.01}
         format={formatPercent}
         change={(project, intensity) =>
           setFilterSegmentIntensity(project, filter.id, intensity)

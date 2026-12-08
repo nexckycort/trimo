@@ -36,6 +36,20 @@ export const valueAtX = (x: number, width: number, range: SliderRange) => {
   return steppedValue(range.min + ratio * (range.max - range.min), range)
 }
 
+export const nudgedValue = (
+  value: number,
+  x: number,
+  width: number,
+  nudge: number,
+  range: SliderRange,
+  reach: number
+) => {
+  'worklet'
+  const offset = x - ratioOf(value, range) * width
+  if (Math.abs(offset) <= reach) return value
+  return steppedValue(value + Math.sign(offset) * nudge, range)
+}
+
 export const snapToDetent = (
   value: number,
   detent: number | undefined,

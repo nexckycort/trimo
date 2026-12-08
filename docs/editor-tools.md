@@ -104,7 +104,7 @@ Selector hooks in `tools/tool-context.tsx` re-render only when what they return 
 Build panels from `src/components/ui/` (shadcn APIs, implemented for React Native):
 
 - `Button`, `ButtonText`, `ButtonIcon`: every button, icon buttons with `size='icon'`.
-- `Slider` (`value`, `min`, `max`, `step`, `detent`, `origin`, `liveValue`, `onValueChange`, `onValueCommit`, `onValueCancel`) and `SliderValue` (`value`, `format`, a worklet like `formatPercent`).
+- `Slider` (`value`, `min`, `max`, `step`, `detent`, `origin`, `nudge`, `liveValue`, `onValueChange`, `onValueCommit`, `onValueCancel`; with `nudge`, a tap beside the thumb steps the value by that much instead of jumping to the tap) and `SliderValue` (`value`, `format`, a worklet like `formatPercent`).
 - `Tabs`, `TabsList`, `TabsTrigger` + `TabsTriggerText`, `TabsContent`: sections inside a panel.
 - `ToggleGroup type='single'`, `ToggleGroupItem`, `ToggleGroupItemText`, `ToggleGroupItemIcon`: one-of-n choices.
 - `Switch`: on/off settings.
@@ -126,7 +126,7 @@ Every label lives in `packages/i18n/src/en.ts` and `packages/i18n/src/es.ts` (ty
 - `shortcut?: string[]` binds keys while the tool's scope is shown, written like `'s'`, `'shift+f'` or `'delete'` (`mod` is Ctrl or ⌘). Escape steps back (panel, then selection, then menu), and Ctrl/⌘+Z undoes. A focused timeline handles its own keys first.
 - Reverse runs `createReversedMedia` from `@trimo/web-engine` through `editor/derived-jobs.ts`, which tracks a job's progress by item id and cancels it; leaving the editor cancels every job. Reverse shows its progress in a toast with Cancel; Cutout shows it in its Inspector panel, and offers itself the first time the panel opens on an overlay. The engine reuses a reversed file or matte that already exists in OPFS.
 - `onPress` gets `ToolPressContext`: `{ project, selection }`, `playheadUs` read at press time, `edit`, `select`, `openPanel`, `closePanel` and `pause`.
-- Panels use `edit` for discrete changes. Pass a pure edit to `LiveSlider` for slider gestures. The slider previews a draft during a drag and commits once on release. The preview and timeline can read it through `useLiveProject()`. Escape discards the draft and closes the panel.
+- Panels use `edit` for discrete changes. Pass a pure edit to `LiveSlider` for slider gestures. The slider previews a draft during a drag and commits once on release. The preview and timeline can read it through `useLiveProject()`. Escape discards the draft and closes the panel. With `nudge`, a click on the track beside the thumb commits one step of that size toward the click instead of jumping to it.
 - Strings shared with mobile (`common`, `editor`, `timing`, `audio`) live in `packages/i18n/src/en-editing.ts` and `es-editing.ts`; web-only ones go in `en-web-tools.ts` and `es-web-tools.ts`.
 - The visual tools' strings shared with mobile (`transitions`, `clipAnimation`, `stickers`, `overlay`, `canvas`, `framing`, `keyframes`, `filters`, `effects`, `look`) live in `en-visual.ts` and `es-visual.ts`.
 - `editor/preview/transform-box.tsx` sits over the preview: a click selects what is under the pointer (`preview-hit.ts`), dragging moves the selected clip, overlay or text with center guides, its corner handle resizes and rotates it, and the arrow keys nudge it. It never re-renders React during a drag: it draws the box from the store in an animation frame, writes the draft with `previewEdit` and commits once on release.

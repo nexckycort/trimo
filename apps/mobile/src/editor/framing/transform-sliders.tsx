@@ -34,12 +34,14 @@ const ROWS = [
     key: 'x',
     label: strings.framing.positionX,
     range: { min: 0, max: 1, step: 0.001, detent: 0.5, origin: 0.5 },
+    nudge: 0.01,
     format: formatOffset,
   },
   {
     key: 'y',
     label: strings.framing.positionY,
     range: { min: 0, max: 1, step: 0.001, detent: 0.5, origin: 0.5 },
+    nudge: 0.01,
     format: formatOffset,
   },
   {
@@ -52,12 +54,14 @@ const ROWS = [
       detent: 1,
       origin: 1,
     },
+    nudge: 0.01,
     format: formatPercent,
   },
   {
     key: 'rotation',
     label: strings.framing.rotation,
     range: { min: -180, max: 180, step: 1, detent: 0, origin: 0 },
+    nudge: 1,
     format: formatDegrees,
   },
 ] as const
@@ -127,6 +131,7 @@ function TransformRow({
       <Slider
         value={value}
         {...row.range}
+        nudge={row.nudge}
         liveValue={live}
         accessibilityLabel={row.label}
         accessibilityValueText={row.format(value)}

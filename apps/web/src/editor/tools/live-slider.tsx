@@ -8,6 +8,7 @@ import {
   previewEdit,
   startPreview,
 } from '../editor-store'
+import { nudgedValue } from './nudge'
 
 export function LiveSlider({
   label,
@@ -17,6 +18,7 @@ export function LiveSlider({
   step,
   format,
   change,
+  nudge,
   disabled = false,
 }: {
   label: string
@@ -26,6 +28,7 @@ export function LiveSlider({
   step: number
   format: (value: number) => string
   change: (project: Project, value: number) => Project
+  nudge?: number
   disabled?: boolean
 }) {
   const pointer = useRef<number | null>(null)
@@ -47,6 +50,21 @@ export function LiveSlider({
         onPointerDown={(event) => {
           if (!event.isPrimary || event.button !== 0) {
             event.preventDefault()
+            return
+          }
+          if (nudge !== undefined && !onThumb(event.target)) {
+            event.preventDefault()
+            const track = event.currentTarget.getBoundingClientRect()
+            const next = nudgedValue({
+              value,
+              offset:
+                event.clientX -
+                (track.left + ((value - min) / (max - min)) * track.width),
+              nudge,
+              min,
+              max,
+            })
+            edit((project) => change(project, next))
             return
           }
           pointer.current = event.pointerId
@@ -73,3 +91,7 @@ export function LiveSlider({
     </div>
   )
 }
+
+const onThumb = (target: EventTarget) =>
+  target instanceof Element &&
+  target.closest('[data-slot="slider-thumb"]') !== null

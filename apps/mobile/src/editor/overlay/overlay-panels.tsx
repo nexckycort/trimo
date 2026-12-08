@@ -69,6 +69,7 @@ function OpacityRow({
       />
       <Slider
         value={overlay.transform.opacity}
+        nudge={0.01}
         liveValue={level}
         accessibilityLabel={strings.overlay.opacity}
         accessibilityValueText={`${Math.round(overlay.transform.opacity * 100)}%`}

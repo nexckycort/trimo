@@ -8,6 +8,7 @@ import {
   holdDrag,
   openTool,
   scrubBy,
+  tapTimeline,
 } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
@@ -184,8 +185,41 @@ test('the preview follows the Brightness slider before it is released and one un
   await expect(screen.getByRole('button', 'Undo')).toBeDisabled()
 })
 
+test('a tap beside the thumb steps Brightness by one point and Apply to all copies it to the other clip', async ({
+  device,
+  screen,
+}) => {
+  const brightness = screen.getByRole('slider', BRIGHTNESS)
+  const adjust = screen.getByTestId('tool-clip.adjust')
+  await screen.getByRole('button', 'Done').tap()
+  await tapTimeline(screen, device, SECOND_CLIP_S)
+  await openTool(screen, device, adjust)
+  await expect(brightness).toHaveAccessibleName('Brightness, 0')
+  await screen.getByRole('button', 'Done').tap()
+
+  await tapTimeline(screen, device, FIRST_CLIP_S)
+  await openTool(screen, device, adjust)
+  const slider = await box(brightness)
+  await screen.tapAt({
+    x: Math.round(slider.x + slider.width * 0.85),
+    y: Math.round(slider.y + slider.height / 2),
+  })
+  await expect(brightness).toHaveAccessibleName('Brightness, +1')
+  await screen.getByTestId('adjust-apply-all').tap()
+  await expect(
+    screen.getByText('Adjustments applied to every clip')
+  ).toBeVisible()
+  await screen.getByRole('button', 'Done').tap()
+
+  await tapTimeline(screen, device, SECOND_CLIP_S)
+  await openTool(screen, device, adjust)
+  await expect(brightness).toHaveAccessibleName('Brightness, +1')
+})
+
 const BRIGHTNESS = /^Brightness, /
 const HOLD_SECONDS = 10
+const FIRST_CLIP_S = -1
+const SECOND_CLIP_S = 2.8
 
 const CHANGED = 0.03
 const SAME = 0.004

@@ -139,6 +139,7 @@ function ClipIntensity({ clip }: { clip: Clip }) {
         min={0}
         max={1}
         step={0.01}
+        nudge={0.01}
         format={formatPercent}
         change={(project, intensity) =>
           setClipLut(project, clip.id, { lutId: lut.lutId, intensity })
@@ -153,6 +154,7 @@ function ClipIntensity({ clip }: { clip: Clip }) {
         min={0}
         max={1}
         step={0.01}
+        nudge={0.01}
         format={formatPercent}
         change={(project, intensity) =>
           setClipFilterIntensity(project, clip.id, intensity)

@@ -62,6 +62,24 @@ flow('overlay, look, transform and canvas tools', async (page) => {
     (p) => p.overlays[0]?.adjust?.brightness === 1,
     'Adjust sets the overlay brightness'
   )
+  const brightness = await inspector
+    .getByRole('slider', { name: 'Brightness' })
+    .boundingBox()
+  if (!brightness) throw new Error('no Brightness thumb')
+  const beforeNudge = await history(page)
+  await page.mouse.click(
+    brightness.x - 40,
+    brightness.y + brightness.height / 2
+  )
+  await expectProject(
+    page,
+    (p) => p.overlays[0]?.adjust?.brightness === 0.99,
+    'a click left of the thumb steps one point down'
+  )
+  expect(await history(page)).toEqual({
+    ...beforeNudge,
+    steps: beforeNudge.steps + 1,
+  })
 
   await page.keyboard.press('c')
   await inspector.getByRole('radio', { name: 'Screen green' }).click()

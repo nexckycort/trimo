@@ -23,6 +23,7 @@ export function OverlayOpacityPanel() {
       min={0}
       max={1}
       step={0.01}
+      nudge={0.01}
       format={formatPercent}
       change={(project, next) =>
         setTransformAt(project, overlay.id, playheadUs(), { opacity: next })

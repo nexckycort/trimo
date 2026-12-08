@@ -66,6 +66,7 @@ export function EffectPanel() {
           min={0}
           max={1}
           step={0.01}
+          nudge={0.01}
           format={formatPercent}
           change={(project, intensity) =>
             setClipEffectIntensity(project, clip.id, intensity)

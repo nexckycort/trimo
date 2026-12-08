@@ -19,6 +19,8 @@ const RANGES = {
   unit: { min: 0 },
 }
 
+const POINT = 0.01
+
 const FORMATS = { signed: formatSigned, unit: formatPercent }
 
 export function LookSlider({
@@ -50,6 +52,7 @@ export function LookSlider({
       <Slider
         value={value}
         {...RANGES[range]}
+        nudge={POINT}
         liveValue={live}
         disabled={disabled}
         accessibilityLabel={label}
