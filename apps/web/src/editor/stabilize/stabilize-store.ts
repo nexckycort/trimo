@@ -9,6 +9,7 @@ import {
   type Stabilization,
   type StabilizationState,
   type StabilizationTarget,
+  stabilizationFileName,
   stabilizationSteps,
   stabilizationTargets,
 } from '@trimo/core'
@@ -22,6 +23,7 @@ export const stabilizationStore = createStore<StabilizationState>({
   uris: {},
   unavailable: [],
   unanalyzed: [],
+  analyzed: [],
 })
 
 export const motionProgress = createStore<Readonly<Record<string, number>>>({})
@@ -115,6 +117,7 @@ const settle = (target: StabilizationTarget, outcome: Outcome) => {
       ? {
           ...state,
           unanalyzed: [...without(state.unanalyzed, assetId), assetId],
+          analyzed: without(state.analyzed, assetId),
         }
       : {
           ...state,
@@ -124,7 +127,7 @@ const settle = (target: StabilizationTarget, outcome: Outcome) => {
 }
 
 const prepare = async (target: StabilizationTarget): Promise<Outcome> => {
-  const path = `${PROXIES_DIR}/${target.key}.json`
+  const path = `${PROXIES_DIR}/${stabilizationFileName(target.key, motionEstimator)}`
   if (await fileExists(path)) return { uri: path }
   const track = await trackOf(target.asset)
   if (typeof track === 'string') return track
@@ -150,8 +153,12 @@ const trackOf = (asset: Asset): Promise<TrackResult> => {
   void pending.then(
     (track) => {
       loading.delete(asset.id)
-      if (typeof track === 'object' && session.wanted.has(asset.id))
-        tracks.set(asset.id, track)
+      if (typeof track !== 'object') return
+      stabilizationStore.setState((state) => ({
+        ...state,
+        analyzed: [...without(state.analyzed, asset.id), asset.id],
+      }))
+      if (session.wanted.has(asset.id)) tracks.set(asset.id, track)
     },
     () => loading.delete(asset.id)
   )

@@ -88,11 +88,6 @@ class MotionEstimator(val width: Int, val height: Int) {
 
   val frame: FloatArray get() = current.pixels[0]
 
-  fun reset() {
-    hasPrevious = false
-    last.fill(0.0)
-  }
-
   fun estimate(out: FloatArray): Boolean {
     normalize(current.pixels[0])
     current.build()
@@ -100,7 +95,7 @@ class MotionEstimator(val width: Int, val height: Int) {
     val share = inlierShare()
     val trusted = found && share >= CUT_SHARE
     cut = hasPrevious && !trusted && isCut()
-    confidence = if (trusted) share.toFloat() else if (hasPrevious) 0f else 1f
+    confidence = if (trusted) (0.5 + 0.5 * share).toFloat() else if (hasPrevious) 0f else 1f
     if (trusted) {
       val a = 1 + params[0]
       out[0] = (params[2] / width).toFloat()

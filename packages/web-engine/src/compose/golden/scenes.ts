@@ -23,6 +23,7 @@ import {
   setOverlayBlend,
   setTransformAt,
   setTransition,
+  STABILIZATION_VERSION,
   TRANSITION_KINDS,
   toEngineTimeline,
   type Stabilization,
@@ -216,7 +217,7 @@ const stabilized = (name: string, edited: Project): GoldenScene => {
   }
   golden.stabilizations = {
     [STABILIZED]: {
-      version: 1,
+      version: STABILIZATION_VERSION,
       zoom: requiredZoom(correction, PATTERNS.a!.width / PATTERNS.a!.height),
       timesUs: [0],
       tx: [correction.tx],

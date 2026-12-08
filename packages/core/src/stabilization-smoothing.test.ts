@@ -34,6 +34,14 @@ const jitter = (points: readonly { x: number; y: number }[]) =>
   roughness(points.map((point) => point.x)) +
   roughness(points.map((point) => point.y))
 
+const whipPan = (cut: boolean) =>
+  stabilizationOf(
+    trackOf(240, (index) =>
+      index >= 120 && index < 124 ? { confidence: 0, cut } : shake(index)
+    ),
+    1
+  )
+
 describe('stabilizationOf', () => {
   test('a still shot needs no correction and no zoom', () => {
     const stabilization = stabilizationOf(
@@ -240,6 +248,23 @@ describe('confidence and cuts from the analyzer', () => {
     )
 
     expect(largest(stabilization.tx)).toBeLessThan(1e-4)
+  })
+
+  test('a cut the analyzer could not estimate still splits the shots', () => {
+    const stabilization = stabilizationOf(
+      trackOf(180, (index) => {
+        if (index < 90) return { dx: 0.01 }
+        return index === 90 ? { confidence: 0, cut: true } : {}
+      }),
+      1
+    )
+
+    expect(largest(stabilization.tx)).toBeLessThan(1e-4)
+    expect(stabilization.zoom).toBe(1)
+  })
+
+  test('a run of unestimated frames flagged as cuts, like a whip pan, is a gap, not a cut', () => {
+    expect(whipPan(true)).toEqual(whipPan(false))
   })
 
   test('a long run of frames without an estimate splits the shots', () => {

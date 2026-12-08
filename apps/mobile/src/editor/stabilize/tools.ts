@@ -2,7 +2,6 @@ import { canStabilize } from '@trimo/core'
 import { strings } from '@/i18n/strings'
 import type { Tool } from '../tools/types'
 import { StabilizePanel } from './stabilize-panel'
-import { motionAnalysisAvailable } from './stabilize-store'
 
 export const stabilizeTools: Tool[] = [
   {
@@ -11,7 +10,6 @@ export const stabilizeTools: Tool[] = [
     symbol: { ios: 'level', android: 'video_stable', web: 'video_stable' },
     scope: 'clip',
     order: 530,
-    isVisible: () => motionAnalysisAvailable,
     isEnabled: (state) => {
       const clip = state.project.clips.find(
         (item) => item.id === state.selection?.id

@@ -369,6 +369,7 @@ export {
   stabilizationStatus,
   type StabilizationTarget,
   type StabilizeLevel,
+  stabilizationFileName,
   stabilizationKey,
   stabilizationTarget,
   stabilizationTargets,

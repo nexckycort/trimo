@@ -10,7 +10,7 @@ struct Stabilization: Decodable {
   let rotation: [Double]
   let scale: [Double]
 
-  static let supportedVersion = 1
+  static let supportedVersion = 2
   static let toleranceUs = 2_000.0
 
   var isValid: Bool {
