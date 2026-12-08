@@ -202,8 +202,12 @@ export const enVisual = {
   },
   stabilize: {
     title: 'Stabilize',
-    off: 'Off',
-    levels: { low: 'Light', medium: 'Normal', high: 'Strong' },
+    off: 'None',
+    levels: {
+      low: 'Minimal crop',
+      medium: 'Recommended',
+      high: 'Most stable',
+    },
     analyzing: 'Analyzing motion…',
     ready: 'Stabilized',
     unavailable: "This video can't be stabilized",

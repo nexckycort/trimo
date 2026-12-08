@@ -18,13 +18,13 @@ test('stabilizing a clip analyzes it once and turning it off keeps the analysis'
     screen.getByText('Crops the picture a little to steady it.')
   ).toBeVisible()
 
-  await screen.getByLabel('Normal', { exact: true }).tap()
+  await screen.getByText('Recommended', { exact: true }).tap()
   await expect(screen.getByText('Stabilized')).toBeVisible({ timeout: 60_000 })
 
-  await screen.getByLabel('Off', { exact: true }).tap()
+  await screen.getByText('None', { exact: true }).tap()
   await expect(
     screen.getByText('Crops the picture a little to steady it.')
   ).toBeVisible()
-  await screen.getByLabel('Strong', { exact: true }).tap()
+  await screen.getByText('Most stable', { exact: true }).tap()
   await expect(screen.getByText('Stabilized')).toBeVisible({ timeout: 10_000 })
 })

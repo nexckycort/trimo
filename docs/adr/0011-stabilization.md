@@ -122,7 +122,7 @@ Tool `clip.stabilize`, scope `clip`, order 530, a panel. Mobile symbol `{ ios: '
 
 Panel, the same on both:
 
-- A single-choice `ToggleGroup`: Off, Suave, Normal, Fuerte. A press on a level calls `analyzeStabilization`, then one `edit(setClipStabilization(…))`; Off only edits.
+- A four-stop stepped slider (the UI kit's `SteppedSlider` on both), its labels under the stops: None, Minimal crop (`low`, 0.3), Recommended (`medium`, 0.6), Most stable (`high`, 1). It commits when it settles on a stop, never per drag frame: settling on a level calls `analyzeStabilization`, then one `edit(setClipStabilization(…))`; None only edits.
 - One status line from `stabilizationStatus` (`hint` when off), a polite live region. `needsAnalysis` adds an Analyze button and `unavailable` a Try again button, both calling `analyzeStabilization`. No badge on the clip: the timeline is one Skia picture and the panel already says it.
 - While analyzing, a 4 px progress bar: on mobile an `Animated.View` scaled by the mutable (no React render per tick), on the web a `role='progressbar'` with the percent.
 - Mobile: UI kit only, colors from `createStyles`, under 170 dp. Add `'stabilize'` to `LOOK_KEYS` in `session/describe-change.ts`.
@@ -130,8 +130,8 @@ Panel, the same on both:
 Strings (en / es), a `stabilize` section before `cutout` in `packages/i18n/src/en-visual.ts` and `es-visual.ts`:
 
 - `title`: Stabilize / Estabilizar
-- `off`: Off / No
-- `levels.low`, `medium`, `high`: Light, Normal, Strong / Suave, Normal, Fuerte
+- `off`: None / Ninguna
+- `levels.low`, `medium`, `high`: Minimal crop, Recommended, Most stable / Recorte mínimo, Recomendada, Más estable
 - `analyzing`: Analyzing motion… / Analizando el movimiento…
 - `ready`: Stabilized / Estabilizado
 - `unavailable`: This video can't be stabilized / Este video no se puede estabilizar

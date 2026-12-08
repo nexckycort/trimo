@@ -204,8 +204,12 @@ export const esVisual: VisualStrings = {
   },
   stabilize: {
     title: 'Estabilizar',
-    off: 'No',
-    levels: { low: 'Suave', medium: 'Normal', high: 'Fuerte' },
+    off: 'Ninguna',
+    levels: {
+      low: 'Recorte mínimo',
+      medium: 'Recomendada',
+      high: 'Más estable',
+    },
     analyzing: 'Analizando el movimiento…',
     ready: 'Estabilizado',
     unavailable: 'Este video no se puede estabilizar',

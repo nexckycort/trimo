@@ -9,14 +9,18 @@ export function SteppedSlider({
   disabled = false,
   accessibilityLabel,
   accessibilityValueText,
+  labelLines = 1,
   onIndexChange,
+  onIndexCommit,
 }: {
   labels: readonly string[]
   index: number
   disabled?: boolean
   accessibilityLabel: string
   accessibilityValueText?: string
-  onIndexChange: (index: number) => void
+  labelLines?: number
+  onIndexChange?: (index: number) => void
+  onIndexCommit?: (index: number) => void
 }) {
   const styles = useStyles()
   const last = labels.length - 1
@@ -38,16 +42,24 @@ export function SteppedSlider({
           accessibilityLabel={accessibilityLabel}
           accessibilityValueText={accessibilityValueText ?? labels[index]}
           onValueChange={onIndexChange}
+          onValueCommit={
+            onIndexCommit
+              ? (value) => onIndexCommit(Math.round(value))
+              : undefined
+          }
         />
       </View>
-      <View style={styles.stops}>
+      <View style={{ height: font.label.lineHeight * labelLines }}>
         {labels.map((label, step) => (
           <Pressable
             key={label}
             accessible={false}
             disabled={fixed}
             hitSlop={HIT_SLOP}
-            onPress={() => onIndexChange(step)}
+            onPress={() => {
+              onIndexChange?.(step)
+              onIndexCommit?.(step)
+            }}
             style={
               step === 0
                 ? styles.first
@@ -57,8 +69,12 @@ export function SteppedSlider({
             }
           >
             <Text
-              numberOfLines={1}
-              style={[styles.label, step === index ? styles.selected : null]}
+              numberOfLines={labelLines}
+              style={[
+                styles.label,
+                step === 0 ? null : step === last ? styles.end : styles.center,
+                step === index ? styles.selected : null,
+              ]}
             >
               {label}
             </Text>
@@ -89,7 +105,6 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.border,
     pointerEvents: 'none',
   },
-  stops: { height: font.label.lineHeight },
   first: { position: 'absolute', left: 0 },
   last: { position: 'absolute', right: 0 },
   middle: {
@@ -103,5 +118,7 @@ const useStyles = createStyles((colors) => ({
     color: colors.mutedForeground,
     fontVariant: ['tabular-nums'],
   },
+  center: { textAlign: 'center' },
+  end: { textAlign: 'right' },
   selected: { color: colors.foreground },
 }))

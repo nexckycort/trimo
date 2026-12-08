@@ -11,7 +11,7 @@ import {
   stabilizeLevelOf,
 } from '@trimo/core'
 import { Button } from '@/components/ui/button'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { SteppedSlider } from '@/components/ui/stepped-slider'
 import { strings } from '@/i18n/strings'
 import { edit } from '../editor-store'
 import { selectedClipOf } from '../tools/selected'
@@ -22,7 +22,12 @@ import {
   stabilizationStore,
 } from './stabilize-store'
 
-const OFF = 'off'
+const STOPS = [null, ...STABILIZE_LEVEL_NAMES]
+
+const LABELS = [
+  strings.stabilize.off,
+  ...STABILIZE_LEVEL_NAMES.map((level) => strings.stabilize.levels[level]),
+]
 
 export function StabilizePanel() {
   const clip = useSelectedClip()
@@ -31,15 +36,16 @@ export function StabilizePanel() {
     return selected && stabilizedAsset(state.project, selected)
   })
   if (!clip) return null
+  const current = STOPS.indexOf(stabilizeLevelOf(clip))
   return (
     <div className='flex flex-col gap-3'>
-      <ToggleGroup
-        type='single'
+      <SteppedSlider
         aria-label={strings.stabilize.title}
-        value={stabilizeLevelOf(clip) ?? OFF}
-        onValueChange={(value) => {
-          if (!value) return
-          const level = STABILIZE_LEVEL_NAMES.find((name) => name === value)
+        labels={LABELS}
+        index={current}
+        onIndexCommit={(index) => {
+          if (index === current) return
+          const level = STOPS[index]
           if (asset && level) analyzeStabilization(asset.id)
           edit((project) =>
             setClipStabilization(
@@ -49,15 +55,7 @@ export function StabilizePanel() {
             )
           )
         }}
-        className='w-full'
-      >
-        <ToggleGroupItem value={OFF}>{strings.stabilize.off}</ToggleGroupItem>
-        {STABILIZE_LEVEL_NAMES.map((level) => (
-          <ToggleGroupItem key={level} value={level}>
-            {strings.stabilize.levels[level]}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      />
       <StabilizeStatus asset={asset} strength={clip.stabilize?.strength} />
     </div>
   )
