@@ -43,7 +43,9 @@ class MotionAnalyzer(
 
   private fun run(job: MotionJob, outputUri: String) {
     Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+    val startMs = SystemClock.uptimeMillis()
     val result = runCatching { analyze(job) }
+    Log.i(TAG, "${job.key} took ${SystemClock.uptimeMillis() - startMs} ms")
     synchronized(lock) { current = null }
     result
       .onSuccess { json ->

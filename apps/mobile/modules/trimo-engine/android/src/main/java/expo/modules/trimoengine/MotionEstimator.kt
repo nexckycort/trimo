@@ -174,7 +174,7 @@ class MotionEstimator(val width: Int, val height: Int) {
   }
 
   private fun error(level: Int): Double {
-    accumulate(level, 1, false)
+    accumulate(level, if (level == 0) FINEST_STRIDE else 1, false)
     return if (used == 0) Double.MAX_VALUE else meanError
   }
 
