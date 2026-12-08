@@ -8,6 +8,7 @@ import {
   edgeScrollPx,
   spanEndUs,
   spanStartUs,
+  spanTrack,
   appliedTrimDeltaUs,
   formatTimecodeWorklet,
   HANDLE_WIDTH,
@@ -110,6 +111,7 @@ describe('audio lane', () => {
     inUs: 500_000,
     outUs: 2_500_000,
     volume: 1,
+    track: 0,
   }
   const drag = {
     id: 'm',
@@ -118,6 +120,8 @@ describe('audio lane', () => {
     baseStartUs: 1_000_000,
     baseInUs: 500_000,
     baseOutUs: 2_500_000,
+    baseTrack: 0,
+    track: 0,
   }
 
   test('a touch on the body moves the clip and near an edge trims it', () => {
@@ -146,6 +150,14 @@ describe('audio lane', () => {
 
     expect(spanStartUs(moved, drag)).toBe(1_300_000)
     expect(spanStartUs(music, IDLE_SPAN_DRAG)).toBe(1_000_000)
+  })
+
+  test('a move draws the clip on the aimed track until the clip changes', () => {
+    const aimed = { ...drag, track: 2 }
+
+    expect(spanTrack(music, aimed)).toBe(2)
+    expect(spanTrack({ ...music, track: 1 }, aimed)).toBe(1)
+    expect(spanTrack(music, { ...aimed, mode: 'end' })).toBe(0)
   })
 })
 

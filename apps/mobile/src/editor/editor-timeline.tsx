@@ -36,8 +36,8 @@ export function EditorTimeline({
       }
       selectedAudioClipId={selectedAudioClipId}
       onSelectAudio={selectAudio}
-      onMoveAudio={(audioClipId, startUs) =>
-        edit((current) => moveAudioClip(current, audioClipId, startUs))
+      onMoveAudio={(audioClipId, startUs, track) =>
+        edit((current) => moveAudioClip(current, audioClipId, startUs, track))
       }
       onTrimAudio={(audioClipId, edge, deltaUs) =>
         edit((current) => trimAudioClip(current, audioClipId, edge, deltaUs))

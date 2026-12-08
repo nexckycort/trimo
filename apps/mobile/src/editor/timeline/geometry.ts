@@ -1,6 +1,6 @@
 import type { AudioClip, LaneLayout, PlacedClip, TrimEdge } from '@trimo/core'
 
-type Span = Pick<AudioClip, 'id' | 'startUs' | 'inUs' | 'outUs'>
+type Span = Pick<AudioClip, 'id' | 'startUs' | 'inUs' | 'outUs' | 'track'>
 
 export const TRACK_TOP = 30
 export const TRACK_HEIGHT = 56
@@ -39,6 +39,8 @@ export type SpanDrag = {
   baseStartUs: number
   baseInUs: number
   baseOutUs: number
+  baseTrack: number
+  track: number
 }
 
 export const IDLE_SPAN_DRAG: SpanDrag = {
@@ -48,6 +50,8 @@ export const IDLE_SPAN_DRAG: SpanDrag = {
   baseStartUs: 0,
   baseInUs: 0,
   baseOutUs: 0,
+  baseTrack: 0,
+  track: 0,
 }
 
 type Range = { id: string; startUs: number; endUs: number }
@@ -144,14 +148,27 @@ export const hitLaneItem = (
   return x >= left && x <= right ? 'move' : null
 }
 
-const appliedSpanDeltaUs = (clip: Span, drag: SpanDrag) => {
+const isDraggedSpan = (clip: Span, drag: SpanDrag) => {
   'worklet'
-  return clip.id === drag.id &&
+  return (
+    clip.id === drag.id &&
     clip.startUs === drag.baseStartUs &&
     clip.inUs === drag.baseInUs &&
-    clip.outUs === drag.baseOutUs
-    ? drag.deltaUs
-    : 0
+    clip.outUs === drag.baseOutUs &&
+    clip.track === drag.baseTrack
+  )
+}
+
+const appliedSpanDeltaUs = (clip: Span, drag: SpanDrag) => {
+  'worklet'
+  return isDraggedSpan(clip, drag) ? drag.deltaUs : 0
+}
+
+export const spanTrack = (clip: Span, drag: SpanDrag) => {
+  'worklet'
+  return drag.mode === 'move' && isDraggedSpan(clip, drag)
+    ? drag.track
+    : clip.track
 }
 
 export const spanStartUs = (clip: Span, drag: SpanDrag) => {

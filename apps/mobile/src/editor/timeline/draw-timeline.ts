@@ -27,6 +27,7 @@ import { drawRuler } from './draw-ruler'
 import {
   AUDIO_HEIGHT,
   type SpanDrag,
+  spanTrack,
   spanEndUs,
   spanStartUs,
   CLIP_GAP,
@@ -79,7 +80,6 @@ export type TimelineFrame = {
   selectedOverlayIndex: number
   overlayDrag: RangeDrag
   audioClips: readonly AudioClip[]
-  audioRows: readonly number[]
   selectedAudioIndex: number
   audioDrag: SpanDrag
   texts: readonly TextOverlay[]
@@ -342,7 +342,7 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
     const top = rowTop(
       frame.layout.audioTop,
       AUDIO_HEIGHT,
-      frame.audioRows[index] ?? 0
+      spanTrack(clip, frame.audioDrag)
     )
     drawLaneItem(
       canvas,
