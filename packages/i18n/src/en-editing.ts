@@ -67,6 +67,8 @@ export const enEditing = {
     unmute: 'Unmute',
     muteMainTrack: 'Mute clip audio',
     unmuteMainTrack: 'Unmute clip audio',
+    muteAudioTrack: (number: number) => `Mute audio track ${number}`,
+    unmuteAudioTrack: (number: number) => `Unmute audio track ${number}`,
     deleteMusic: 'Delete audio',
     fade: 'Fade',
     fadeIn: 'Fade in',
