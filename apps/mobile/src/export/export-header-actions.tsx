@@ -1,7 +1,12 @@
+import { pendingStabilizations } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useRouter } from 'expo-router'
-import { View } from 'react-native'
+import { Alert, View } from 'react-native'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
+import {
+  analyzeStabilization,
+  useStabilization,
+} from '@/editor/stabilize/stabilize-store'
 import { useTool } from '@/editor/tools/tool-context'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
@@ -18,13 +23,45 @@ export function ExportHeaderActions() {
     ? strings.export.audio
     : state.settings.resolution.label
 
-  const startExport = async () => {
+  const beginExport = async (waitForStabilization: boolean) => {
     actions.setOpen(false)
     if (playing.get()) await pause()
     useExportJob.setState({
-      job: { project: state.project, settings: state.settings },
+      job: {
+        project: state.project,
+        settings: state.settings,
+        waitForStabilization,
+      },
     })
     push('/editor/export')
+  }
+
+  const startExport = () => {
+    const pending = state.settings.audioOnly
+      ? []
+      : pendingStabilizations(state.project, useStabilization.getState())
+    if (pending.length === 0) {
+      void beginExport(false)
+      return
+    }
+    Alert.alert(
+      strings.stabilize.pendingTitle,
+      strings.stabilize.pendingMessage(pending.length),
+      [
+        { text: strings.common.cancel, style: 'cancel' },
+        {
+          text: strings.stabilize.exportAnyway,
+          onPress: () => void beginExport(false),
+        },
+        {
+          text: strings.stabilize.wait,
+          onPress: () => {
+            pending.forEach((target) => analyzeStabilization(target.asset.id))
+            void beginExport(true)
+          },
+        },
+      ]
+    )
   }
 
   return (

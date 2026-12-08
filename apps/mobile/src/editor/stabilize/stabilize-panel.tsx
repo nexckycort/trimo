@@ -12,6 +12,7 @@ import {
 import { Spacing } from '@trimo/theme'
 import { StyleSheet, Text, View } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
+import { Button, ButtonText } from '@/components/ui/button'
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -21,8 +22,8 @@ import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useSelectedClip, useTool, useToolState } from '../tools/tool-context'
 import {
+  analyzeStabilization,
   motionProgress,
-  retryStabilization,
   useStabilization,
 } from './stabilize-store'
 
@@ -47,7 +48,7 @@ export function StabilizePanel() {
         accessibilityLabel={strings.stabilize.title}
         onValueChange={(value) => {
           const level = STABILIZE_LEVEL_NAMES.find((name) => name === value)
-          if (assetId) retryStabilization(assetId)
+          if (assetId && level) analyzeStabilization(assetId)
           edit((project) =>
             setClipStabilization(
               project,
@@ -84,16 +85,29 @@ function StabilizeStatus({
 }) {
   const styles = useStyles()
   const status = useStabilization((state) => stabilizationStatus(state, target))
+  const action = target ? ACTIONS[status] : undefined
   return (
     <View style={styles.status}>
-      <Text
-        numberOfLines={2}
-        style={styles.note}
-        maxFontSizeMultiplier={1.5}
-        accessibilityLiveRegion='polite'
-      >
-        {NOTES[status]}
-      </Text>
+      <View style={styles.row}>
+        <Text
+          numberOfLines={2}
+          style={styles.note}
+          maxFontSizeMultiplier={1.5}
+          accessibilityLiveRegion='polite'
+        >
+          {NOTES[status]}
+        </Text>
+        {action && target ? (
+          <Button
+            variant='secondary'
+            size='sm'
+            testID='stabilize-analyze'
+            onPress={() => analyzeStabilization(target.asset.id)}
+          >
+            <ButtonText>{action}</ButtonText>
+          </Button>
+        ) : null}
+      </View>
       {status === 'analyzing' && target ? (
         <AnalysisProgress assetId={target.asset.id} />
       ) : null}
@@ -115,9 +129,15 @@ function AnalysisProgress({ assetId }: { assetId: string }) {
 
 const NOTES: Record<StabilizationStatus, string> = {
   off: strings.stabilize.hint,
+  needsAnalysis: strings.stabilize.needsAnalysis,
   analyzing: strings.stabilize.analyzing,
   ready: strings.stabilize.ready,
   unavailable: strings.stabilize.unavailable,
+}
+
+const ACTIONS: Partial<Record<StabilizationStatus, string>> = {
+  needsAnalysis: strings.stabilize.analyze,
+  unavailable: strings.stabilize.retry,
 }
 
 const useStyles = createStyles((colors) => ({
@@ -127,7 +147,8 @@ const useStyles = createStyles((colors) => ({
     paddingBottom: Spacing.md,
   },
   status: { gap: Spacing.xs, minHeight: 28 },
-  note: { color: colors.mutedForeground, fontSize: 13 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  note: { flex: 1, color: colors.mutedForeground, fontSize: 13 },
   track: {
     height: 4,
     borderRadius: 2,

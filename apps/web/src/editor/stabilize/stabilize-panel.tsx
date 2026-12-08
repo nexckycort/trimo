@@ -10,14 +10,15 @@ import {
   stabilizedAsset,
   stabilizeLevelOf,
 } from '@trimo/core'
+import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
 import { edit } from '../editor-store'
 import { selectedClipOf } from '../tools/selected'
 import { useSelectedClip, useToolState } from '../tools/tool-hooks'
 import {
+  analyzeStabilization,
   motionProgress,
-  retryStabilization,
   stabilizationStore,
 } from './stabilize-store'
 
@@ -39,7 +40,7 @@ export function StabilizePanel() {
         onValueChange={(value) => {
           if (!value) return
           const level = STABILIZE_LEVEL_NAMES.find((name) => name === value)
-          if (asset) retryStabilization(asset.id)
+          if (asset && level) analyzeStabilization(asset.id)
           edit((project) =>
             setClipStabilization(
               project,
@@ -77,11 +78,23 @@ function StabilizeStatus({
         : undefined
     )
   )
+  const action = asset ? ACTIONS[status] : undefined
   return (
     <>
-      <p aria-live='polite' className='text-xs text-muted-foreground'>
-        {NOTES[status]}
-      </p>
+      <div className='flex items-center gap-2'>
+        <p aria-live='polite' className='flex-1 text-xs text-muted-foreground'>
+          {NOTES[status]}
+        </p>
+        {action && asset ? (
+          <Button
+            size='sm'
+            variant='secondary'
+            onClick={() => analyzeStabilization(asset.id)}
+          >
+            {action}
+          </Button>
+        ) : null}
+      </div>
       {status === 'analyzing' && asset ? (
         <AnalysisProgress assetId={asset.id} />
       ) : null}
@@ -112,7 +125,13 @@ function AnalysisProgress({ assetId }: { assetId: string }) {
 
 const NOTES: Record<StabilizationStatus, string> = {
   off: strings.stabilize.hint,
+  needsAnalysis: strings.stabilize.needsAnalysis,
   analyzing: strings.stabilize.analyzing,
   ready: strings.stabilize.ready,
   unavailable: strings.stabilize.unavailable,
+}
+
+const ACTIONS: Partial<Record<StabilizationStatus, string>> = {
+  needsAnalysis: strings.stabilize.analyze,
+  unavailable: strings.stabilize.retry,
 }
