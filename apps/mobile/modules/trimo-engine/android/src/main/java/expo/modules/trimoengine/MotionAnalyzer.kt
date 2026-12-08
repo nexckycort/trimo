@@ -11,6 +11,8 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import expo.modules.kotlin.Promise
+import kotlin.math.atan2
+import kotlin.math.hypot
 
 class MotionAnalyzer(
   private val context: Context,
@@ -64,20 +66,21 @@ class MotionAnalyzer(
       val rotation = if (format.containsKey(MediaFormat.KEY_ROTATION)) Math.floorMod(format.getInteger(MediaFormat.KEY_ROTATION), 360) else 0
       format.setInteger(MediaFormat.KEY_ROTATION, 0)
       LumaSurface(format.getInteger(MediaFormat.KEY_WIDTH), format.getInteger(MediaFormat.KEY_HEIGHT), rotation).use { frames ->
-        val analysis = Analysis(job, extractor, frames, format)
-        while (true) {
-          if (!awaitExport(job)) return null
-          val codec = openDecoder(format, frames.surface)
-          val stop = try {
-            analysis.decode(codec)
-          } finally {
-            runCatching { codec.stop() }
-            codec.release()
-          }
-          when (stop) {
-            Stop.ENDED -> return analysis.track.takeIf { it.size > 0 } ?: error("The video has no frames")
-            Stop.CANCELLED -> return null
-            Stop.PAUSED -> extractor.seekTo(analysis.track.lastTimeUs.coerceAtLeast(0L), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        Analysis(job, extractor, frames, format).use { analysis ->
+          while (true) {
+            if (!awaitExport(job)) return null
+            val codec = openDecoder(format, frames.surface)
+            val stop = try {
+              analysis.decode(codec)
+            } finally {
+              runCatching { codec.stop() }
+              codec.release()
+            }
+            when (stop) {
+              Stop.ENDED -> return analysis.track.takeIf { it.size > 0 } ?: error("The video has no frames")
+              Stop.CANCELLED -> return null
+              Stop.PAUSED -> extractor.seekTo(analysis.track.lastTimeUs.coerceAtLeast(0L), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            }
           }
         }
       }
@@ -91,9 +94,11 @@ class MotionAnalyzer(
     return !job.cancelled
   }
 
-  private inner class Analysis(val job: MotionJob, val extractor: MediaExtractor, val frames: LumaSurface, format: MediaFormat) {
+  private inner class Analysis(val job: MotionJob, val extractor: MediaExtractor, val frames: LumaSurface, format: MediaFormat) : AutoCloseable {
     private val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
-    private val estimator = MotionEstimator(frames.width, frames.height)
+    private val estimator = NativeMotionEstimator.create(frames.width, frames.height)
+    private val luma = FloatArray(frames.width * frames.height)
+    private val result = DoubleArray(6)
     private val motion = FloatArray(4)
     private val info = MediaCodec.BufferInfo()
     private var lastReportMs = 0L
@@ -112,9 +117,13 @@ class MotionAnalyzer(
         val wanted = info.size > 0 && timeUs >= 0 && timeUs >= track.lastTimeUs + MotionTrackBuilder.SAMPLE_INTERVAL_US
         codec.releaseOutputBuffer(index, wanted)
         if (wanted) {
-          frames.read(estimator.frame)
-          estimator.estimate(motion)
-          track.add(timeUs, motion, estimator.confidence, estimator.cut)
+          frames.read(luma)
+          check(NativeMotionEstimator.estimate(estimator, luma, result)) { "The luma does not fit the motion estimator" }
+          motion[0] = result[2].toFloat()
+          motion[1] = result[3].toFloat()
+          motion[2] = atan2(result[1], result[0]).toFloat()
+          motion[3] = hypot(result[0], result[1]).toFloat()
+          track.add(timeUs, motion, result[4].toFloat(), result[5] == 1.0)
           if (EngineActivity.previewPlaying) Thread.sleep(PLAYBACK_YIELD_MS)
         }
         val nowMs = SystemClock.uptimeMillis()
@@ -125,6 +134,8 @@ class MotionAnalyzer(
         if (ended) return Stop.ENDED
       }
     }
+
+    override fun close() = NativeMotionEstimator.release(estimator)
   }
 
   private fun openDecoder(format: MediaFormat, surface: Surface): MediaCodec {

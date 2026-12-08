@@ -37,9 +37,7 @@ pub unsafe extern "C" fn motion_plane_luma(
     let plane = Plane {
         offset,
         row_stride: stride,
-        pixel_stride: 1,
         factor,
-        rotation: 0,
     };
     let (width, height) = (estimator.width, estimator.height);
     box_average(

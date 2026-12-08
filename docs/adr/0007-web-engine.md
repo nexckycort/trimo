@@ -15,7 +15,7 @@ The web editor has its own engine, `packages/web-engine` (video) and `packages/w
 ## Why
 
 - Hardware codecs and the GPU are where video speed comes from. WebCodecs and WebGPU are JavaScript APIs, so the fastest path keeps frames as GPU objects passed from one to the other; copying them into wasm memory would add a CPU copy per frame.
-- Wasm pays off where the garbage collector or the lack of a native API hurts: real-time audio and time-stretching. Anything else moves to wasm only when a profile shows it. Motion analysis for stabilization did: in Rust with SIMD128 its per-frame estimator went from 7.6 to 1.6 ms and a 60 s 720p analysis from 18.3 to 4.4 s ([ADR 11](0011-stabilization-engines.md#how-the-engines-render-it)). Hand-written wasm modules are Rust with a plain C ABI, built by a pinned toolchain and checked in, with CI rebuilding them to compare.
+- Wasm pays off where the garbage collector or the lack of a native API hurts: real-time audio and time-stretching. Anything else moves to wasm only when a profile shows it. Motion analysis for stabilization did: in Rust with SIMD128 its per-frame estimator went from 7.6 to 1.6 ms and a 60 s 720p analysis from 18.3 to 4.4 s ([ADR 11](0011-stabilization-engines.md#how-the-engines-render-it)). Hand-written wasm modules are Rust with a plain C ABI, built by a pinned toolchain and checked in, with CI rebuilding them to compare; the same crate (`packages/motion-rs`) runs on Android through JNI.
 - Rendering on the main thread and scheduling `AudioBufferSourceNode`s from it made other web editors stutter while the user interacted. Workers and a worklet keep playback independent of React.
 
 ## Consequences

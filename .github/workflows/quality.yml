@@ -44,7 +44,7 @@ jobs:
             <<< "$PROJECTS")
           echo "projects=$projects" >> "$GITHUB_OUTPUT"
           motion=$all
-          if grep -qE '^(packages/motion-rs/|packages/web-engine/src/motion/motion\.wasm$)' <<< "$changed"; then
+          if grep -qE '^(packages/motion-rs/|packages/web-engine/src/motion/motion\.wasm$|apps/mobile/modules/trimo-engine/android/src/main/jniLibs/)' <<< "$changed"; then
             motion=true
           fi
           echo "motion=$motion" >> "$GITHUB_OUTPUT"
@@ -137,7 +137,7 @@ jobs:
           name: coverage-${{ matrix.project.name }}
           path: ${{ matrix.project.dir }}/coverage/lcov.info
 
-  # The checked-in motion.wasm must be what the pinned toolchain builds from packages/motion-rs.
+  # The checked-in motion.wasm and Android jniLibs must be what the pinned toolchains build from packages/motion-rs.
   motion-rs:
     name: motion-rs
     needs: changes
@@ -159,17 +159,25 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install
 
+      - name: Install the pinned NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.1.12297006' > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.1.12297006" >> "$GITHUB_ENV"
+
       - name: Format
         run: cargo fmt --check
 
       - name: Lint
-        run: cargo clippy --release --locked --target wasm32-unknown-unknown -- -D warnings
+        run: |
+          for target in wasm32-unknown-unknown aarch64-linux-android thumbv7neon-linux-androideabi x86_64-linux-android; do
+            cargo clippy --release --locked --target "$target" -- -D warnings
+          done
 
       - name: Test
         run: cargo test --locked --target x86_64-unknown-linux-gnu
 
       - name: Build and compare
-        run: bun build.ts web --check
+        run: bun build.ts --check
 
   # The one required check: skipped matrix jobs never report their own name,
   # so branch protection watches this instead.
