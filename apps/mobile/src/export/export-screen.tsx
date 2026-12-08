@@ -47,6 +47,9 @@ function ExportRun({ job }: { job: ExportJob }) {
           </Pressable>
         )}
       </View>
+      {exporter.phase.tag === 'Waiting' ? (
+        <ExportWaiting onCancel={() => back()} />
+      ) : null}
       {exporter.phase.tag === 'Exporting' ? (
         <ExportProgress progress={exporter.progress} onCancel={() => back()} />
       ) : null}
@@ -80,6 +83,20 @@ function ExportProgress({
     <View style={styles.body}>
       <Progress value={progress} label={strings.export.exporting} />
       <Text style={styles.hint}>{strings.export.keepOpen}</Text>
+      <View style={styles.actions}>
+        <SecondaryButton label={strings.common.cancel} onPress={onCancel} />
+      </View>
+    </View>
+  )
+}
+
+function ExportWaiting({ onCancel }: { onCancel: () => void }) {
+  const styles = useStyles()
+  return (
+    <View style={styles.body}>
+      <Text style={styles.hint} accessibilityLiveRegion='polite'>
+        {strings.stabilize.waiting}
+      </Text>
       <View style={styles.actions}>
         <SecondaryButton label={strings.common.cancel} onPress={onCancel} />
       </View>

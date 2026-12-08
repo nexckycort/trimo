@@ -9,7 +9,7 @@ import {
   SEEDED,
 } from './support/app.ts'
 import { colorShare, pixelDifference } from './support/pixels.ts'
-import { dragWithoutFling, scrubBy } from './support/timeline.ts'
+import { dragWithoutFling, scrubBy, selectClipAt } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
@@ -89,6 +89,30 @@ test('an edit made while paused shows without moving the playhead', async ({
     .toBeGreaterThan(0.03)
   await expect(timecode).toHaveValue('00:01 / 00:08')
   await expect(screen.getByRole('button', 'Play')).toBeVisible()
+})
+
+test('a clip fade in darkens the start of the clip in the preview', async ({
+  device,
+  screen,
+}) => {
+  await scrubBy(screen, device, 1.5)
+  await expect(screen.getByTestId('timecode')).toHaveValue('00:01 / 00:08')
+  const preview = screen.getByTestId('preview')
+  const before = await preview.screenshot('before')
+  await selectClipAt(screen, device, 0.5)
+  await screen.getByTestId('tool-clip.fade').tap()
+  const slider = await box(screen.getByLabel('Fade in', { exact: true }))
+  const y = Math.round(slider.y + slider.height / 2)
+  dragWithoutFling(
+    device,
+    { x: Math.round(slider.x + 4), y },
+    { x: Math.round(slider.x + slider.width - 4), y }
+  )
+  await expect
+    .poll(async () =>
+      pixelDifference(before, await preview.screenshot('faded'))
+    )
+    .toBeGreaterThan(0.05)
 })
 
 test('thumbnails a power cut left empty are drawn again', async ({

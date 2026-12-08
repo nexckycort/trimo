@@ -2,6 +2,10 @@ import { initialView } from '@/editor/editor-session'
 import { currentSelection, edit, editorStore } from '@/editor/editor-store'
 import { seekPlayback } from '@/editor/playback'
 import { decodeViewSession } from '@/editor/session/view-session'
+import {
+  analyzeStabilization,
+  stabilizationStore,
+} from '@/editor/stabilize/stabilize-store'
 import { playheadUs } from '@/editor/transport'
 import { mediaStore } from '@/media/media-store'
 import { loadProject, readSession } from '@/projects/project-storage'
@@ -9,6 +13,8 @@ import { loadProject, readSession } from '@/projects/project-storage'
 export const e2eHandle = {
   editorStore,
   mediaStore,
+  stabilizationStore,
+  analyzeStabilization,
   edit,
   currentSelection,
   loadProject,

@@ -1,6 +1,7 @@
 export {
   Asset,
   AudioClip,
+  AudioTrack,
   Background,
   Canvas,
   canvasFor,
@@ -8,6 +9,7 @@ export {
   ClipAnimation,
   ClipAnimationKind,
   ClipEffect,
+  ClipStabilize,
   CLIP_FRAMING,
   CLIP_TRANSFORM,
   createProject,
@@ -119,12 +121,10 @@ export {
   trimRangeUs,
 } from './timeline.ts'
 export {
-  audioRows,
   type LaneLayout,
   laneLayout,
   type LaneMetrics,
   laneRowTop,
-  MAX_AUDIO_ROWS,
   MAX_OVERLAY_ROWS,
   MAX_TEXT_ROWS,
   overlayRows,
@@ -162,10 +162,16 @@ export { canMoveClipToOverlay, moveClipToOverlay } from './clip-to-overlay.ts'
 export {
   addAudioClip,
   audioClipEndUs,
+  audioTrackCount,
+  audioTrackOf,
   audioTrimRangeUs,
+  DEFAULT_AUDIO_TRACK,
   deleteAudioClip,
+  freeAudioTrack,
+  MAX_AUDIO_TRACKS,
   moveAudioClip,
   setAudioClipVolume,
+  setAudioTrackMuted,
   setClipVolume,
   setMainTrackMuted,
   splitAudioClip,
@@ -327,6 +333,48 @@ export {
   setEffectForAllClips,
 } from './effects.ts'
 export {
+  decodeMotionTrack,
+  MOTION_ANALYSIS_SIZE,
+  MOTION_SAMPLE_INTERVAL_US,
+  MIN_MOTION_CONFIDENCE,
+  MOTION_TRACK_VERSION,
+  MotionTrack,
+  motionTrackKey,
+} from './motion-track.ts'
+export {
+  type Correction,
+  decodeStabilization,
+  encodeStabilization,
+  requiredZoom,
+  sampleStabilization,
+  Stabilization,
+  STABILIZATION_TOLERANCE_US,
+  STABILIZATION_VERSION,
+} from './stabilization.ts'
+export {
+  maxStabilizationZoom,
+  smoothingUs,
+  stabilizationOf,
+  stabilizationSteps,
+} from './stabilization-smoothing.ts'
+export {
+  canStabilize,
+  pendingStabilizations,
+  setClipStabilization,
+  STABILIZE_LEVEL_NAMES,
+  STABILIZE_LEVELS,
+  type StabilizationState,
+  type StabilizationStatus,
+  stabilizationStatus,
+  type StabilizationTarget,
+  type StabilizeLevel,
+  stabilizationKey,
+  stabilizationTarget,
+  stabilizationTargets,
+  stabilizedAsset,
+  stabilizeLevelOf,
+} from './stabilize.ts'
+export {
   DEFAULT_FILTER_INTENSITY,
   FILTER_KINDS,
   filterIntensityOf,
@@ -413,6 +461,7 @@ export {
   type EngineLut,
   type EngineOverlay,
   type EngineSegment,
+  type EngineStabilize,
   type EngineText,
   type EngineTimeline,
   type EngineTransition,

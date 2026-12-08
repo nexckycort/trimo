@@ -69,6 +69,8 @@ export const esEditing: EditingStrings = {
     unmute: 'Activar sonido',
     muteMainTrack: 'Silenciar el audio de los clips',
     unmuteMainTrack: 'Activar el audio de los clips',
+    muteAudioTrack: (number: number) => `Silenciar la pista de audio ${number}`,
+    unmuteAudioTrack: (number: number) => `Activar la pista de audio ${number}`,
     deleteMusic: 'Eliminar audio',
     fade: 'Fundido',
     fadeIn: 'Entrada',

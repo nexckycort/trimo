@@ -7,20 +7,24 @@ import { expect, type Screen } from 'e2e'
 import { adb, PACKAGE } from './adb.ts'
 
 const FIXTURES = resolve(import.meta.dirname, '../../fixtures')
-const ARCHIVE = 'trimo-e2e-captions.trimo'
 const MIME = 'application/vnd.trimo.project'
 
-export const openCaptionedProject = async (device: Device, screen: Screen) => {
-  const local = resolve(tmpdir(), ARCHIVE)
+export const openFixtureProject = async (
+  device: Device,
+  screen: Screen,
+  fixture: 'captions' | 'audio-tracks'
+) => {
+  const archive = `trimo-e2e-${fixture}.trimo`
+  const local = resolve(tmpdir(), archive)
   writeFileSync(
     local,
     zip([
-      entry('manifest.json', 'projects/captions/manifest.json'),
-      entry('project.json', 'projects/captions/project.json'),
+      entry('manifest.json', `projects/${fixture}/manifest.json`),
+      entry('project.json', `projects/${fixture}/project.json`),
       entry('media/a.mp4', 'media/trimo-e2e-a.mp4'),
     ])
   )
-  adb(device, 'push', local, `/sdcard/Download/${ARCHIVE}`)
+  adb(device, 'push', local, `/sdcard/Download/${archive}`)
   adb(
     device,
     'shell',
@@ -30,7 +34,7 @@ export const openCaptionedProject = async (device: Device, screen: Screen) => {
     adb(
       device,
       'shell',
-      `content query --uri content://media/external/file --projection _id --where "_display_name='${ARCHIVE}'"`
+      `content query --uri content://media/external/file --projection _id --where "_display_name='${archive}'"`
     )
   )?.[1]
   if (!id) throw new Error('The project archive is not in the media store')

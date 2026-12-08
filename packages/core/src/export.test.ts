@@ -23,6 +23,7 @@ import {
   videoAsset,
 } from './fixtures.test-support.ts'
 import type { Asset } from './project.ts'
+import { setClipStabilization } from './stabilize.ts'
 
 const sized = (asset: Asset, width: number, height: number): Asset => ({
   ...asset,
@@ -262,6 +263,20 @@ describe('toExportRequest', () => {
       videoCodec: 'h264',
       audioOnly: false,
     })
+  })
+
+  test('stabilized clips export with their stabilization files', () => {
+    const project = setClipStabilization(
+      projectWith(videoAsset('a', 1_000_000)),
+      'clip-a',
+      1
+    )
+
+    expect(
+      toExportRequest(project, defaultExportSettings(project), {
+        'a.stab1-100': 'file:///proxies/a.stab1-100.json',
+      }).timeline.segments[0]?.stabilize
+    ).toEqual({ uri: 'file:///proxies/a.stab1-100.json' })
   })
 
   test('carries the chosen frame rate, codec and audio only', () => {

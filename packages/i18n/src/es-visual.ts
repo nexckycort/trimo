@@ -202,6 +202,26 @@ export const esVisual: VisualStrings = {
       mirror: 'Espejo',
     },
   },
+  stabilize: {
+    title: 'Estabilizar',
+    off: 'No',
+    levels: { low: 'Suave', medium: 'Normal', high: 'Fuerte' },
+    analyzing: 'Analizando el movimiento…',
+    ready: 'Estabilizado',
+    unavailable: 'Este video no se puede estabilizar',
+    needsAnalysis: 'Falta analizar el movimiento de este video',
+    analyze: 'Analizar',
+    retry: 'Reintentar',
+    pendingTitle: 'La estabilización no ha terminado',
+    pendingMessage: (count: number) =>
+      count === 1
+        ? 'Un clip estabilizado se exportaría sin estabilizar.'
+        : `${count} clips estabilizados se exportarían sin estabilizar.`,
+    wait: 'Esperar',
+    exportAnyway: 'Exportar igual',
+    waiting: 'Esperando la estabilización…',
+    hint: 'Recorta un poco la imagen para estabilizarla.',
+  },
   cutout: {
     title: 'Recorte',
     removeBackground: 'Quitar fondo',
