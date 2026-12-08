@@ -36,7 +36,8 @@ const launch = (args: string[]) => {
   return chromium.launch({
     ...(executablePath ? { executablePath } : { channel: 'chrome' }),
     headless: !process.env.TRIMO_E2E_HEADED,
-    args,
+    // Since Chrome 159 headless gets no WebGL without it, and MediaPipe's segmenter needs WebGL.
+    args: ['--enable-unsafe-swiftshader', ...args],
   })
 }
 
