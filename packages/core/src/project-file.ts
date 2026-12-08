@@ -42,7 +42,57 @@ const MIGRATIONS: readonly Migration[] = [
     overlays: [],
     markers: [],
   }),
+  (raw) => ({
+    ...raw,
+    version: 3,
+    audioClips: Array.isArray(raw.audioClips)
+      ? withPackedTracks(raw.audioClips)
+      : raw.audioClips,
+    audioTracks: [],
+  }),
 ]
+
+const decodeAudioSpan = Schema.decodeUnknownOption(
+  Schema.Struct({
+    startUs: Schema.Number,
+    inUs: Schema.Number,
+    outUs: Schema.Number,
+  })
+)
+
+const withPackedTracks = (clips: readonly unknown[]) => {
+  const spans = clips.map((clip) =>
+    Option.match(decodeAudioSpan(clip), {
+      onNone: () => ({ startUs: 0, endUs: 0 }),
+      onSome: (span) => ({
+        startUs: span.startUs,
+        endUs: span.startUs + span.outUs - span.inUs,
+      }),
+    })
+  )
+  const ends: number[] = []
+  const tracks = spans.map(() => 0)
+  spans
+    .map((_, index) => index)
+    .sort((a, b) => spans[a]!.startUs - spans[b]!.startUs || a - b)
+    .forEach((index) => {
+      const span = spans[index]!
+      const free = ends.findIndex((endUs) => endUs <= span.startUs)
+      const track =
+        free >= 0
+          ? free
+          : ends.length < 3
+            ? ends.length
+            : ends.indexOf(Math.min(...ends))
+      ends[track] = Math.max(ends[track] ?? 0, span.endUs)
+      tracks[index] = track
+    })
+  return clips.map((clip, index) =>
+    typeof clip === 'object' && clip !== null
+      ? { ...clip, track: tracks[index] }
+      : clip
+  )
+}
 
 const VersionedJson = Schema.fromJsonString(
   Schema.Record(Schema.String, Schema.Unknown)

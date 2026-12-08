@@ -117,7 +117,7 @@ describe('project files saved before the new adjustments', () => {
     const decoded = decodeProject(await fixture())
     if (decoded._tag !== 'Ok') throw new Error(decoded._tag)
 
-    expect(decoded.migratedFrom).toBeNull()
+    expect(decoded.migratedFrom).toBe(2)
     expect(decoded.project.clips[0]?.adjust).toEqual({
       ...NEUTRAL_ADJUSTMENTS,
       contrast: 0.3,

@@ -66,12 +66,11 @@ export const useAudioLane = (input: AudioLaneInput) => {
   ]
   const snapTargets = useSharedValue<number[]>([])
   const edgeSnapped = useSharedValue(false)
-  const asset = selected && input.project.assets[selected.assetId]
   const selectedEndUs = selected ? audioClipEndUs(selected) : 0
   const ranges = selected && {
     move: { minUs: -selected.startUs, maxUs: Number.MAX_SAFE_INTEGER },
-    start: audioTrimRangeUs(selected, asset, 'start'),
-    end: audioTrimRangeUs(selected, asset, 'end'),
+    start: audioTrimRangeUs(input.project, selected, 'start'),
+    end: audioTrimRangeUs(input.project, selected, 'end'),
   }
   const { size, playheadUs, pxPerSecond, onSelect, onMove, onTrim, snap } =
     input

@@ -206,6 +206,7 @@ describe('toEngineTimeline', () => {
           volume: 0.5,
           fadeInUs: 0,
           fadeOutUs: 0,
+          track: 0,
         },
         {
           id: 'late',
@@ -216,6 +217,7 @@ describe('toEngineTimeline', () => {
           volume: 1,
           fadeInUs: 0,
           fadeOutUs: 0,
+          track: 0,
         },
       ],
     }

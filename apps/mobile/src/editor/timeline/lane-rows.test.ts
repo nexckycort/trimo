@@ -26,7 +26,7 @@ const overlay = (startS: number, endS: number): Overlay => ({
   volume: 1,
 })
 
-const audio = (startS: number, endS: number): AudioClip => ({
+const audio = (startS: number, endS: number, track: number): AudioClip => ({
   id: `a${startS}-${endS}`,
   assetId: 'a',
   startUs: startS * 1_000_000,
@@ -35,6 +35,7 @@ const audio = (startS: number, endS: number): AudioClip => ({
   volume: 1,
   fadeInUs: 0,
   fadeOutUs: 0,
+  track,
 })
 
 const layoutOf = (
@@ -63,7 +64,7 @@ describe('timelineLayout', () => {
       layoutOf(
         [overlay(0, 4), overlay(1, 3), overlay(2, 5)],
         [span(0, 4), span(1, 3)],
-        [audio(0, 5), audio(0, 13)]
+        [audio(0, 5, 0), audio(0, 13, 1)]
       )
     ).toEqual({
       overlayRows: [0, 1, 2],
@@ -103,11 +104,11 @@ describe('timelineLayout', () => {
     )
   })
 
-  test('overlapping audio clips push the filter and text lanes down', () => {
+  test('a second audio track pushes the filter and text lanes down', () => {
     const stacked = layoutOf(
       [overlay(0, 2)],
       [span(0, 2)],
-      [audio(0, 5), audio(0, 13)]
+      [audio(0, 5, 0), audio(0, 13, 1)]
     )
     const rowStep = rowTop(0, AUDIO_HEIGHT, 1)
     expect(stacked.audioRows).toEqual([0, 1])
