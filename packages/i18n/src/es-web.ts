@@ -47,6 +47,8 @@ export const esWeb: WebStrings = {
     timeline: 'Línea de tiempo',
     playhead: 'Posición del cabezal',
     duration: 'Duración',
+    fullscreen: 'Pantalla completa',
+    exitFullscreen: 'Salir de pantalla completa',
     filterKinds: {
       mono: 'B/N',
       sepia: 'Sepia',

@@ -19,7 +19,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
-import { stageInset } from './preview-stage'
+import { StageInsetContext, stageHitSlop, stageInset } from './preview-stage'
 import { AngleBadge, SnapGuideLines } from './snap-guides'
 import { clamp } from './timeline/geometry'
 import {
@@ -80,6 +80,7 @@ export function TransformBox({
   children?: ReactNode
 }) {
   const { ref, frame, frameSize, onLayout } = usePreviewFrame()
+  const hitSlop = stageHitSlop(use(StageInsetContext))
   const live = useSharedValue<Placement>(committed)
   const holding = useSharedValue(false)
   const panBase = useSharedValue<Placement>(committed)
@@ -129,6 +130,7 @@ export function TransformBox({
   }
 
   const pan = usePanGesture({
+    hitSlop,
     onBegin: (event) => {
       touches.set(touches.get() + 1)
       const placement = current()
@@ -182,6 +184,7 @@ export function TransformBox({
   })
 
   const pinch = usePinchGesture({
+    hitSlop,
     onActivate: () => {
       begin()
       pinchBase.set(live.get().scale)
@@ -197,6 +200,7 @@ export function TransformBox({
   })
 
   const rotation = useRotationGesture({
+    hitSlop,
     onActivate: () => {
       begin()
       rotationBase.set(live.get().rotation)
@@ -283,7 +287,12 @@ export function TransformBox({
 
   return (
     <GestureDetector gesture={gesture}>
-      <View ref={ref} style={styles.frame} onLayout={onLayout}>
+      <View
+        ref={ref}
+        style={styles.frame}
+        hitSlop={hitSlop}
+        onLayout={onLayout}
+      >
         <SnapGuideLines guides={guides} />
         <AngleBadge rotation={rotationShown} turning={turning} />
         <Animated.View

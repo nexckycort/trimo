@@ -11,7 +11,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { PreviewView, type PreviewViewRef } from 'trimo-engine'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
-import { stageInset } from './preview-stage'
+import { StageInsetContext, stageInset } from './preview-stage'
 import { useTimelineRevision } from './preview-sync'
 import { markTimelineApplied } from './preview-sync-store'
 import { useProxies } from './proxy-store'
@@ -55,12 +55,13 @@ export function Preview({
   )
   const revision = useTimelineRevision(timeline)
   const fitted = fit(stage, aspect(project.canvas))
+  const inset = {
+    x: Math.max(0, (stage.width - fitted.width) / 2),
+    y: Math.max(0, (stage.height - fitted.height) / 2),
+  }
   useEffect(() => {
-    stageInset.set({
-      x: Math.max(0, (stage.width - fitted.width) / 2),
-      y: Math.max(0, (stage.height - fitted.height) / 2),
-    })
-  }, [stage.width, stage.height, fitted.width, fitted.height])
+    stageInset.set({ x: inset.x, y: inset.y })
+  }, [inset.x, inset.y])
   return (
     <View
       style={styles.stage}
@@ -96,7 +97,7 @@ export function Preview({
             <Text style={styles.errorText}>{strings.editor.previewFailed}</Text>
           </View>
         ) : null}
-        {children}
+        <StageInsetContext value={inset}>{children}</StageInsetContext>
         {problem.timeline === timeline ? (
           <PreviewProblem
             missing={usersOfMedia(project, problem.uris, adoptedUris).at(0)}

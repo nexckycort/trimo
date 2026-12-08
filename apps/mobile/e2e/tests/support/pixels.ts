@@ -54,3 +54,24 @@ export const colorShare = (file: string) => {
     (png.width * png.height)
   )
 }
+
+export const whiteShare = (
+  file: string,
+  area: { x: number; y: number; width: number; height: number }
+) => {
+  const png = PNG.sync.read(readFileSync(file))
+  return (
+    Array.from({ length: area.width * area.height }, (_, index) =>
+      [0, 1, 2].every(
+        (c) =>
+          channel(
+            png,
+            area.x + (index % area.width),
+            area.y + Math.floor(index / area.width),
+            c
+          ) > 245
+      )
+    ).filter(Boolean).length /
+    (area.width * area.height)
+  )
+}

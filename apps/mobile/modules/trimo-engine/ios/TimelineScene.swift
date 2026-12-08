@@ -37,7 +37,8 @@ final class TimelineScene {
         effect: ClipEffect(placement.effect, startUs: placement.framing.startUs),
         framing: placement.framing,
         still: placement.still,
-        look: placement.look.filter(in: extent)
+        look: placement.look.filter(in: extent),
+        stabilizer: placement.stabilizer
       )
     }
     self.videoLayers = videoLayers

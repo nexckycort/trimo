@@ -15,6 +15,8 @@ import {
 const TRIM_HANDLE = 7 / 60
 const TEXT_LANE = 202
 const TEXT_SECONDS = 3
+const AUDIO_LANE = 140
+const PAST_THE_VIDEO = /^00:(09|[1-5]\d) \/ 00:08$/
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
@@ -113,4 +115,31 @@ test('holding a text handle at the screen edge scrolls and keeps lengthening it'
   await tapTimeline(screen, device, 1.5, TEXT_LANE)
   await tapTimeline(screen, device, 1.5, TEXT_LANE)
   await expect(editText).toBeHidden()
+})
+
+test('an audio clip dragged past the end of the video stays there', async ({
+  device,
+  screen,
+}) => {
+  const timecode = screen.getByTestId('timecode')
+  const splitAudio = screen.getByTestId('tool-audio.split')
+  await selectClipAt(screen, device, 0.5)
+  await screen.getByTestId('tool-clip.extractAudio').tap()
+  await expect(splitAudio).toBeVisible()
+  const box = await screen.getByTestId('timeline').boundingBox()
+  if (!box) throw new Error('The timeline is not on screen')
+  const grab = await timelinePoint(screen, device, 2, AUDIO_LANE)
+  dragWithoutFling(
+    device,
+    grab,
+    { x: Math.round(box.x + box.width - 4 * density(device)), y: grab.y },
+    3
+  )
+  await expect(timecode).toHaveValue(PAST_THE_VIDEO)
+  await tapTimeline(screen, device, 0, AUDIO_LANE)
+  await expect(splitAudio).toBeHidden()
+  await tapTimeline(screen, device, 0, AUDIO_LANE)
+  await expect(splitAudio).toBeVisible()
+  await scrubBy(screen, device, 1)
+  await expect(timecode).toHaveValue(PAST_THE_VIDEO)
 })

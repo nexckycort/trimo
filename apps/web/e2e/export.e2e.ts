@@ -56,6 +56,27 @@ flow('the export settings explain each choice', async (page) => {
   console.log('ok: every export setting shows its hint')
 })
 
+flow(
+  'clips smaller than 1080p still export at 1080p by default',
+  async (page) => {
+    await openEditor(page)
+    await choose(
+      page,
+      () => page.getByRole('button', { name: 'Add media' }).click(),
+      `${media}/trimo-e2e-a.mp4`
+    )
+    await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
+    await page.getByRole('button', { name: 'Export', exact: true }).click()
+    const resolution = page
+      .getByRole('dialog')
+      .getByRole('combobox', { name: 'Resolution' })
+    expect(await resolution.locator('option').allTextContents()).toContain(
+      '1080p'
+    )
+    expect(await resolution.inputValue()).toBe('1080')
+  }
+)
+
 await gpuFlow(
   'exporting renders an H.264 video of the timeline',
   async (page) => {

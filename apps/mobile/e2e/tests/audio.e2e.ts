@@ -1,0 +1,97 @@
+import { type Device, test } from '@e2e-dev/mobile'
+import { expect, type Screen } from 'e2e'
+import { createProject, freshApp } from './support/app.ts'
+import {
+  openTool,
+  scrubBy,
+  selectClipAt,
+  tapTimeline,
+} from './support/timeline.ts'
+
+const AUDIO_LANE = 140
+
+test.beforeEach(async ({ app, device, screen }) => {
+  await freshApp({ app, device, screen })
+  await createProject(screen)
+})
+
+test('an added audio clip splits at the playhead into two clips', async ({
+  device,
+  screen,
+}) => {
+  const split = screen.getByTestId('tool-audio.split')
+  await extractAudio(screen, device, 0.5)
+  await scrubBy(screen, device, 2)
+  await split.tap()
+  await screen.getByTestId('tool-audio.delete').tap()
+  await expect(split).toBeHidden()
+  await selectAudioAt(screen, device, 1)
+  await tapTimeline(screen, device, -1, AUDIO_LANE)
+  await expect(split).toBeHidden()
+})
+
+test('audio running past the end of the video can be scrolled to', async ({
+  device,
+  screen,
+}) => {
+  const end = await audioPastTheVideoEnd(screen, device)
+  const timecode = screen.getByTestId('timecode')
+  await expect(timecode).toHaveValue(`${end} / ${end}`)
+  await scrubBy(screen, device, 1)
+  const [playhead = '', total = ''] = (await timecode.inputValue()).split(' / ')
+  expect(playhead > total).toBe(true)
+  await tapTimeline(screen, device, 0, AUDIO_LANE)
+  await expect(screen.getByTestId('tool-audio.split')).toBeVisible()
+})
+
+test('splitting audio at the end of the video and deleting the rest ends it with the video', async ({
+  device,
+  screen,
+}) => {
+  const split = screen.getByTestId('tool-audio.split')
+  const end = await audioPastTheVideoEnd(screen, device)
+  await selectAudioAt(screen, device, 1)
+  await split.tap()
+  await device.back()
+  await expect(split).toBeHidden()
+  await selectAudioAt(screen, device, 1)
+  await screen.getByTestId('tool-audio.delete').tap()
+  await expect(screen.getByTestId('timecode')).toHaveValue(`${end} / ${end}`)
+  await selectAudioAt(screen, device, -0.5)
+  await tapTimeline(screen, device, 0.5, AUDIO_LANE)
+  await expect(split).toBeHidden()
+})
+
+const extractAudio = async (screen: Screen, device: Device, at: number) => {
+  await selectClipAt(screen, device, at)
+  await openTool(screen, device, screen.getByTestId('tool-clip.extractAudio'))
+  await expect(screen.getByTestId('tool-audio.split')).toBeVisible()
+}
+
+const audioPastTheVideoEnd = async (screen: Screen, device: Device) => {
+  const timecode = screen.getByTestId('timecode')
+  await scrubBy(screen, device, 6)
+  await extractAudio(screen, device, 0.2)
+  await device.back()
+  await selectClipAt(screen, device, 0.2)
+  await screen.getByTestId('tool-clip.split').tap()
+  await device.back()
+  await expect(screen.getByTestId('tool-clip.split')).toBeHidden()
+  await selectClipAt(screen, device, 0.5)
+  await screen.getByTestId('tool-clip.delete').tap()
+  await expect(timecode).toHaveValue(/^(00:0[56]) \/ \1$/)
+  return (await timecode.inputValue()).split(' / ')[0]!
+}
+
+const selectAudioAt = async (
+  screen: Screen,
+  device: Device,
+  seconds: number
+) => {
+  const split = screen.getByTestId('tool-audio.split')
+  await expect(async () => {
+    if (!(await split.isVisible()))
+      await tapTimeline(screen, device, seconds, AUDIO_LANE)
+    await expect(split).toBeVisible({ timeout: 3_000 })
+  }).toPass({ timeout: 20_000 })
+}
