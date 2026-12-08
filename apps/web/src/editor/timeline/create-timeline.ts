@@ -11,6 +11,7 @@ import type {
   ViewState,
 } from './protocol'
 import type { FilterLabels, TimelineSelection } from './scene'
+import { createScrollbar } from './scrollbar'
 
 export type TimelineHostEvent =
   | { type: 'seek'; timeUs: number }
@@ -33,6 +34,8 @@ export const createTimeline = (
     view: ViewState | null
     labels: FilterLabels
     label: string
+    scrollbar: HTMLElement
+    rows: HTMLElement | null
     onEvent: (event: TimelineHostEvent) => void
   }
 ) => {
@@ -82,6 +85,10 @@ export const createTimeline = (
       labels: options.labels,
     },
     [surface, overlaySurface, media.port]
+  )
+
+  const scrollbar = createScrollbar(options.scrollbar, (start, held) =>
+    send({ type: 'scrollTo', start, held })
   )
 
   const resizing = new ResizeObserver(() =>
@@ -154,6 +161,12 @@ export const createTimeline = (
       if (message.x !== null)
         playheadLine.style.transform = `translateX(${message.x}px)`
     }
+    if (message.type === 'scroll') {
+      scrollbar.show(message.thumb)
+      if (options.rows)
+        options.rows.style.transform = `translateY(${-message.y}px)`
+      return
+    }
     if (message.type === 'commit') sent.project = null
     if (message.type !== 'cursor' && message.type !== 'playhead')
       options.onEvent(message)
@@ -172,6 +185,7 @@ export const createTimeline = (
     dispose: () => {
       resizing.disconnect()
       theming.disconnect()
+      scrollbar.dispose()
       worker.terminate()
       media.close()
       canvas.remove()

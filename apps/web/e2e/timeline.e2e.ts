@@ -90,6 +90,60 @@ flow('clicking a cut on the timeline opens its transition', async (page) => {
 })
 
 flow(
+  'the scrollbar and shift+wheel scroll the timeline and its header mutes the clips',
+  async (page) => {
+    await openEditor(page)
+    await choose(
+      page,
+      () => page.getByRole('button', { name: 'Add media' }).click(),
+      [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`]
+    )
+    await expectProject(page, (p) => p.clips.length === 2, 'imported two clips')
+    const timeline = page.locator('canvas[aria-label="Timeline"]')
+    await timeline.focus()
+    for (let step = 0; step < 6; step++) await page.keyboard.press('=')
+    const zoomed = await settledView(page)
+    const thumb = page.locator('[data-slot="timeline-scrollbar"] > div')
+    const box = await thumb.boundingBox()
+    if (!box) throw new Error('the scrollbar shows no thumb')
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2 + 200, box.y + box.height / 2, {
+      steps: 5,
+    })
+    await page.mouse.up()
+    const dragged = await settledView(page)
+    if (dragged.startUs <= zoomed.startUs)
+      throw new Error('dragging the thumb did not scroll forward')
+
+    const canvasBox = await timeline.boundingBox()
+    if (!canvasBox) throw new Error('the timeline has no box')
+    await page.mouse.move(canvasBox.x + 300, canvasBox.y + 60)
+    await page.keyboard.down('Shift')
+    await page.mouse.wheel(0, -300)
+    await page.keyboard.up('Shift')
+    const wheeled = await settledView(page)
+    if (wheeled.startUs >= dragged.startUs)
+      throw new Error('shift+wheel did not scroll back')
+    if (wheeled.pxPerSecond !== dragged.pxPerSecond)
+      throw new Error('shift+wheel zoomed')
+
+    await page.getByRole('button', { name: 'Mute clip audio' }).click()
+    await expectProject(
+      page,
+      (p) => p.mainTrackMuted === true,
+      'the main track header mutes the clips'
+    )
+    await page.getByRole('button', { name: 'Unmute clip audio' }).click()
+    await expectProject(
+      page,
+      (p) => p.mainTrackMuted === false,
+      'and unmutes them'
+    )
+  }
+)
+
+flow(
   'clicking a keyframe on the timeline moves the playhead to it',
   async (page) => {
     await openEditor(page)
