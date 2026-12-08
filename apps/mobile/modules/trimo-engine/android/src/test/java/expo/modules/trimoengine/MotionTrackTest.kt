@@ -33,15 +33,26 @@ class MotionTrackTest {
 
   @Test
   fun `a large frame is analyzed at 320 px on its long side with enough taps to cover each pixel`() {
-    val portrait = LumaSize(1280, 720, 90)
+    val portrait = LumaSize(1280, 720, 90, rawLuma = true)
     assertEquals(180, portrait.width)
     assertEquals(320, portrait.height)
-    assertEquals(2, portrait.taps)
-    val uhd = LumaSize(3840, 2160, 0)
+    assertEquals(4, portrait.taps)
+    val uhd = LumaSize(3840, 2160, 0, rawLuma = true)
     assertEquals(320, uhd.width)
     assertEquals(180, uhd.height)
-    assertEquals(6, uhd.taps)
-    assertEquals(1, LumaSize(320, 180, 0).taps)
+    assertEquals(12, uhd.taps)
+    assertEquals(1, LumaSize(320, 180, 0, rawLuma = true).taps)
+    assertEquals(2, LumaSize(1280, 720, 0, rawLuma = false).taps)
+    assertEquals(6, LumaSize(3840, 2160, 0, rawLuma = false).taps)
+  }
+
+  @Test
+  fun `with the YUV target the luma is the decoded Y plane, untouched by chroma`() {
+    val shader = LumaShaders.fragment(LumaSize(1280, 720, 0, rawLuma = true))
+    assertTrue("__samplerExternal2DY2YEXT" in shader)
+    assertTrue("sum += texture(uTexture, at).r;" in shader)
+    assertFalse("rgb" in shader)
+    assertTrue("#version 300 es" in LumaShaders.vertex(LumaSize(1280, 720, 0, rawLuma = true)))
   }
 
   @Test
@@ -82,7 +93,7 @@ class MotionTrackTest {
   private fun json(track: MotionTrackBuilder) = StringBuilder().also(track::writeTo).toString()
 
   private fun upright(rotation: Int): FloatArray {
-    val size = LumaSize(codedWidth, codedHeight, rotation)
+    val size = LumaSize(codedWidth, codedHeight, rotation, rawLuma = true)
     val m = size.upright
     return FloatArray(size.width * size.height) { index ->
       val u = (index % size.width + 0.5f) / size.width

@@ -18,14 +18,14 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-class LumaSize(codedWidth: Int, codedHeight: Int, rotation: Int) {
+class LumaSize(codedWidth: Int, codedHeight: Int, rotation: Int, val rawLuma: Boolean) {
   private val sideways = rotation % 180 != 0
   private val uprightWidth = if (sideways) codedHeight else codedWidth
   private val uprightHeight = if (sideways) codedWidth else codedHeight
   private val factor = max(1f, max(uprightWidth, uprightHeight).toFloat() / MAX_SIDE)
   val width = max(1, (uprightWidth / factor).roundToInt())
   val height = max(1, (uprightHeight / factor).roundToInt())
-  val taps = ceil(factor / 2).toInt().coerceIn(1, MAX_TAPS)
+  val taps = ceil(if (rawLuma) factor else factor / 2).toInt().coerceIn(1, MAX_TAPS)
   val upright = when (rotation) {
     90 -> floatArrayOf(0f, 1f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
     180 -> floatArrayOf(-1f, 0f, 0f, 0f, 1f, 0f, 1f, 0f, 1f)
@@ -35,23 +35,81 @@ class LumaSize(codedWidth: Int, codedHeight: Int, rotation: Int) {
 
   companion object {
     const val MAX_SIDE = 320
-    const val MAX_TAPS = 8
+    const val MAX_TAPS = 12
   }
+}
+
+object LumaShaders {
+  fun vertex(size: LumaSize) = if (size.rawLuma) RAW_VERTEX else CONVERTED_VERTEX
+
+  fun fragment(size: LumaSize) = (if (size.rawLuma) RAW_HEADER else CONVERTED_HEADER) +
+    BODY.replace("TAPS_VALUE", size.taps.toString())
+      .replace("SAMPLE", if (size.rawLuma) "texture(uTexture, at).r" else "dot(texture2D(uTexture, at).rgb, vec3(0.299, 0.587, 0.114))")
+      .replace("OUTPUT", if (size.rawLuma) "outColor" else "gl_FragColor")
+
+  private const val RAW_VERTEX = """#version 300 es
+in vec4 aFramePosition;
+void main() {
+  gl_Position = aFramePosition;
+}
+"""
+
+  private const val CONVERTED_VERTEX = """
+attribute vec4 aFramePosition;
+void main() {
+  gl_Position = aFramePosition;
+}
+"""
+
+  private const val RAW_HEADER = """#version 300 es
+#extension GL_OES_EGL_image_external_essl3 : require
+#extension GL_EXT_YUV_target : require
+precision highp float;
+uniform __samplerExternal2DY2YEXT uTexture;
+out vec4 outColor;
+"""
+
+  private const val CONVERTED_HEADER = """
+#extension GL_OES_EGL_image_external : require
+precision highp float;
+uniform samplerExternalOES uTexture;
+"""
+
+  private const val BODY = """uniform mat4 uTextureMatrix;
+uniform mat3 uUpright;
+uniform vec2 uOutput;
+uniform vec2 uTap;
+const int TAPS = TAPS_VALUE;
+void main() {
+  vec2 center = gl_FragCoord.xy / uOutput;
+  float sum = 0.0;
+  for (int y = 0; y < TAPS; y++) {
+    for (int x = 0; x < TAPS; x++) {
+      vec2 upright = center + (vec2(float(x), float(y)) - 0.5 * float(TAPS - 1)) * uTap;
+      vec2 at = (uTextureMatrix * vec4((uUpright * vec3(upright, 1.0)).xy, 0.0, 1.0)).xy;
+      sum += SAMPLE;
+    }
+  }
+  float luma = sum * 255.0 / float(TAPS * TAPS);
+  OUTPUT = vec4(floor(luma) / 255.0, fract(luma), 0.0, 1.0);
+}
+"""
 }
 
 @OptIn(UnstableApi::class)
 class LumaSurface(codedWidth: Int, codedHeight: Int, rotation: Int) : AutoCloseable {
-  private val size = LumaSize(codedWidth, codedHeight, rotation)
+  private val size = LumaSize(codedWidth, codedHeight, rotation, GlUtil.isYuvTargetExtensionSupported())
   val width = size.width
   val height = size.height
   private val display = GlUtil.getDefaultEglDisplay()
-  private val context = GlUtil.createEglContext(display)
+  private val context = GlUtil.createEglContext(EGL14.EGL_NO_CONTEXT, display, if (size.rawLuma) 3 else 2, GlUtil.EGL_CONFIG_ATTRIBUTES_RGBA_8888)
   private val placeholder = GlUtil.createFocusedPlaceholderEglSurface(context, display)
   private val inputTexture = GlUtil.createExternalTexture()
   private val outputTexture = GlUtil.createTexture(width, height, false)
   private val framebuffer = GlUtil.createFboForTexture(outputTexture)
-  private val program = GlProgram(VERTEX_SHADER, FRAGMENT_SHADER.replace("TAPS_VALUE", size.taps.toString())).apply {
+  private val program = GlProgram(LumaShaders.vertex(size), LumaShaders.fragment(size)).apply {
     setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
+    setExternalTexturesRequireNearestSampling(size.rawLuma)
   }
   private val output = floatArrayOf(width.toFloat(), height.toFloat())
   private val tap = floatArrayOf(1f / (width * size.taps), 1f / (height * size.taps))
@@ -100,36 +158,5 @@ class LumaSurface(codedWidth: Int, codedHeight: Int, rotation: Int) : AutoClosea
 
   private companion object {
     const val FRAME_TIMEOUT_MS = 2_500L
-
-    const val VERTEX_SHADER = """
-attribute vec4 aFramePosition;
-void main() {
-  gl_Position = aFramePosition;
-}
-"""
-
-    const val FRAGMENT_SHADER = """
-#extension GL_OES_EGL_image_external : require
-precision highp float;
-uniform samplerExternalOES uTexture;
-uniform mat4 uTextureMatrix;
-uniform mat3 uUpright;
-uniform vec2 uOutput;
-uniform vec2 uTap;
-const int TAPS = TAPS_VALUE;
-void main() {
-  vec2 center = gl_FragCoord.xy / uOutput;
-  float sum = 0.0;
-  for (int y = 0; y < TAPS; y++) {
-    for (int x = 0; x < TAPS; x++) {
-      vec2 upright = center + (vec2(float(x), float(y)) - 0.5 * float(TAPS - 1)) * uTap;
-      vec2 coded = (uUpright * vec3(upright, 1.0)).xy;
-      sum += dot(texture2D(uTexture, (uTextureMatrix * vec4(coded, 0.0, 1.0)).xy).rgb, vec3(0.299, 0.587, 0.114));
-    }
-  }
-  float luma = sum * 255.0 / float(TAPS * TAPS);
-  gl_FragColor = vec4(floor(luma) / 255.0, fract(luma), 0.0, 1.0);
-}
-"""
   }
 }
