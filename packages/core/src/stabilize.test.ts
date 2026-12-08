@@ -1,0 +1,185 @@
+import { describe, expect, test } from 'bun:test'
+import { reverseClip } from './clip-timing.ts'
+import { moveClipToOverlay } from './clip-to-overlay.ts'
+import { imageAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
+import { decodeProject, encodeProject } from './project-file.ts'
+import type { Project } from './project.ts'
+import {
+  canStabilize,
+  setClipStabilization,
+  STABILIZE_LEVELS,
+  stabilizationKey,
+  stabilizationStatus,
+  stabilizationTarget,
+  stabilizationTargets,
+  stabilizeLevelOf,
+} from './stabilize.ts'
+import { splitClip } from './timeline.ts'
+
+const twoClips = () =>
+  projectWith(videoAsset('a', 2_000_000), videoAsset('b', 1_000_000))
+
+const firstClip = (project: Project) => {
+  const [clip] = project.clips
+  if (!clip) throw new Error('The project has no clips')
+  return clip
+}
+
+const levelAt = (strength: number) =>
+  stabilizeLevelOf(
+    firstClip(setClipStabilization(twoClips(), 'clip-a', strength))
+  )
+
+const stabilized = () =>
+  setClipStabilization(twoClips(), 'clip-a', STABILIZE_LEVELS.medium)
+
+describe('setClipStabilization', () => {
+  test('turns stabilization on for one clip', () => {
+    expect(stabilized().clips.map((clip) => clip.stabilize ?? null)).toEqual([
+      { strength: 0.6 },
+      null,
+    ])
+  })
+
+  test('turns it off with null or zero', () => {
+    expect(
+      setClipStabilization(stabilized(), 'clip-a', null).clips[0]?.stabilize
+    ).toBeNull()
+    expect(
+      setClipStabilization(stabilized(), 'clip-a', 0).clips[0]?.stabilize
+    ).toBeNull()
+  })
+
+  test('keeps the strength between 0 and 1, in hundredths', () => {
+    expect(
+      setClipStabilization(twoClips(), 'clip-a', 3).clips[0]?.stabilize
+    ).toEqual({ strength: 1 })
+    expect(
+      setClipStabilization(twoClips(), 'clip-a', 0.456).clips[0]?.stabilize
+    ).toEqual({ strength: 0.46 })
+  })
+
+  test('returns the same project when nothing changes', () => {
+    const project = stabilized()
+
+    expect(setClipStabilization(project, 'clip-a', 0.6)).toBe(project)
+    expect(setClipStabilization(project, 'clip-b', null)).toBe(project)
+    expect(setClipStabilization(project, 'missing', 1)).toBe(project)
+  })
+
+  test('leaves a photo alone', () => {
+    const project = projectWith(imageAsset('photo'))
+
+    expect(canStabilize(project, firstClip(project))).toBe(false)
+    expect(setClipStabilization(project, 'clip-photo', 1)).toBe(project)
+  })
+
+  test('both halves of a split clip stay stabilized', () => {
+    const project = splitClip(stabilized(), 1_000_000, 'tail')
+
+    expect(project.clips.map((clip) => clip.stabilize ?? null)).toEqual([
+      { strength: 0.6 },
+      { strength: 0.6 },
+      null,
+    ])
+  })
+
+  test('a clip moved to an overlay loses its stabilization', () => {
+    const overlay = moveClipToOverlay(stabilized(), 'clip-a', 'o1').overlays[0]
+
+    expect(overlay && 'stabilize' in overlay).toBe(false)
+  })
+
+  test('survives a save and a load, and old files still open', () => {
+    const decoded = decodeProject(encodeProject(stabilized()))
+    const old = decodeProject(encodeProject(twoClips()))
+
+    expect(
+      decoded._tag === 'Ok' && decoded.project.clips[0]?.stabilize
+    ).toEqual({ strength: 0.6 })
+    expect(old._tag === 'Ok' && 'stabilize' in firstClip(old.project)).toBe(
+      false
+    )
+  })
+})
+
+describe('stabilizeLevelOf', () => {
+  test('is null while stabilization is off', () => {
+    expect(stabilizeLevelOf(firstClip(twoClips()))).toBeNull()
+  })
+
+  test('names the nearest level', () => {
+    expect(levelAt(0.3)).toBe('low')
+    expect(levelAt(0.5)).toBe('medium')
+    expect(levelAt(0.95)).toBe('high')
+  })
+})
+
+describe('stabilizationTargets', () => {
+  test('is empty while no clip is stabilized', () => {
+    expect(stabilizationTargets(twoClips())).toEqual([])
+  })
+
+  test('lists each asset and strength once', () => {
+    const project = setClipStabilization(
+      splitClip(stabilized(), 1_000_000, 'tail'),
+      'clip-b',
+      1
+    )
+
+    expect(
+      stabilizationTargets(project).map((target) => [
+        target.asset.id,
+        target.strength,
+        target.key,
+      ])
+    ).toEqual([
+      ['a', 0.6, 'a.stab-60'],
+      ['b', 1, 'b.stab-100'],
+    ])
+  })
+
+  test('a reversed clip is stabilized on its reversed file', () => {
+    const project = reverseClip(
+      stabilized(),
+      'clip-a',
+      videoAsset('a-reversed', 2_000_000),
+      { inUs: 0, outUs: 2_000_000 }
+    )
+
+    expect(stabilizationTargets(project).map((target) => target.key)).toEqual([
+      stabilizationKey('a-reversed', 0.6),
+    ])
+  })
+})
+
+const target = () => stabilizationTarget(stabilized(), firstClip(stabilized()))
+
+describe('stabilizationStatus', () => {
+  test('is off for a clip that is not stabilized', () => {
+    expect(
+      stabilizationStatus(
+        { uris: {}, unavailable: [] },
+        stabilizationTarget(twoClips(), firstClip(twoClips()))
+      )
+    ).toBe('off')
+  })
+
+  test('is analyzing until the stabilization file exists', () => {
+    expect(stabilizationStatus({ uris: {}, unavailable: [] }, target())).toBe(
+      'analyzing'
+    )
+    expect(
+      stabilizationStatus(
+        { uris: { 'a.stab-60': 'file:///a.stab-60.json' }, unavailable: [] },
+        target()
+      )
+    ).toBe('ready')
+  })
+
+  test('is unavailable when the asset could not be analyzed', () => {
+    expect(
+      stabilizationStatus({ uris: {}, unavailable: ['a'] }, target())
+    ).toBe('unavailable')
+  })
+})
