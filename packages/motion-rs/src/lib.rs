@@ -7,6 +7,7 @@ use alloc::vec::Vec;
 #[cfg(target_os = "android")]
 mod android;
 mod features;
+#[cfg(any(target_arch = "wasm32", test))]
 mod luma;
 mod math;
 mod refine;
@@ -17,8 +18,6 @@ mod track;
 mod wasm;
 
 use features::{fill_pyramid, pick_features};
-#[cfg(target_os = "android")]
-use luma::{box_average, Plane};
 use refine::{tone_of, Frames, Refiner, Tone};
 use similarity::{fit_similarity, Similarity};
 use track::{track, Window, AREA, PADDED};
@@ -60,6 +59,7 @@ pub struct Estimator {
     pub(crate) prior: Similarity,
     #[cfg(target_arch = "wasm32")]
     pub(crate) bytes: Vec<u8>,
+    #[cfg(target_arch = "wasm32")]
     pub(crate) sums: Vec<u16>,
     pub(crate) result: [f64; 6],
 }
@@ -126,6 +126,7 @@ impl Estimator {
             prior: Similarity::IDENTITY,
             #[cfg(target_arch = "wasm32")]
             bytes: Vec::new(),
+            #[cfg(target_arch = "wasm32")]
             sums: Vec::new(),
             result: [0.0; 6],
         }
@@ -137,22 +138,6 @@ impl Estimator {
             Some((dx, dy)) => [s.a, s.b, dx, dy, confidence, 0.0],
             None => [1.0, 0.0, 0.0, 0.0, confidence, if cut { 1.0 } else { 0.0 }],
         };
-    }
-
-    #[cfg(target_os = "android")]
-    pub(crate) fn next_plane(&mut self, bytes: &[u8], plane: &Plane) -> [f64; 6] {
-        self.latest ^= 1;
-        let (width, height) = (self.width, self.height);
-        box_average(
-            bytes,
-            plane,
-            &mut self.sums,
-            &mut self.pyramids[self.latest][0].image,
-            width,
-            height,
-        );
-        self.estimate();
-        self.result
     }
 
     pub(crate) fn estimate(&mut self) {

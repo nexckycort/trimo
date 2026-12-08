@@ -2,15 +2,14 @@ use core::ffi::c_void;
 
 use alloc::boxed::Box;
 
-use crate::luma::Plane;
 use crate::Estimator;
 
 type Env = *const *const *const c_void;
 type Object = *mut c_void;
 
+const GET_ARRAY_LENGTH: usize = 171;
+const GET_FLOAT_ARRAY_REGION: usize = 205;
 const SET_DOUBLE_ARRAY_REGION: usize = 214;
-const GET_DIRECT_BUFFER_ADDRESS: usize = 230;
-const GET_DIRECT_BUFFER_CAPACITY: usize = 231;
 
 #[no_mangle]
 pub extern "system" fn Java_expo_modules_trimoengine_NativeMotionEstimator_create(
@@ -31,56 +30,43 @@ pub unsafe extern "system" fn Java_expo_modules_trimoengine_NativeMotionEstimato
     drop(Box::from_raw(handle as *mut Estimator));
 }
 
-#[allow(clippy::too_many_arguments)]
 #[no_mangle]
 pub unsafe extern "system" fn Java_expo_modules_trimoengine_NativeMotionEstimator_estimate(
     env: Env,
     _class: Object,
     handle: i64,
-    buffer: Object,
-    offset: i32,
-    row_stride: i32,
-    pixel_stride: i32,
-    factor: i32,
-    rotation: i32,
+    luma: Object,
     out: Object,
 ) -> u8 {
     let table = *env;
-    let address: unsafe extern "system" fn(Env, Object) -> *mut c_void =
-        core::mem::transmute(*table.add(GET_DIRECT_BUFFER_ADDRESS));
-    let capacity: unsafe extern "system" fn(Env, Object) -> i64 =
-        core::mem::transmute(*table.add(GET_DIRECT_BUFFER_CAPACITY));
+    let length: unsafe extern "system" fn(Env, Object) -> i32 =
+        core::mem::transmute(*table.add(GET_ARRAY_LENGTH));
+    let read: unsafe extern "system" fn(Env, Object, i32, i32, *mut f32) =
+        core::mem::transmute(*table.add(GET_FLOAT_ARRAY_REGION));
     let write: unsafe extern "system" fn(Env, Object, i32, i32, *const f64) =
         core::mem::transmute(*table.add(SET_DOUBLE_ARRAY_REGION));
     let estimator = &mut *(handle as *mut Estimator);
-    let data = address(env, buffer) as *const u8;
-    let size = capacity(env, buffer);
-    let plane = Plane {
-        offset: offset.max(0) as usize,
-        row_stride: row_stride.max(0) as usize,
-        pixel_stride: pixel_stride.max(1) as usize,
-        factor: factor.max(1) as usize,
-        rotation: rotation.rem_euclid(360) as usize,
-    };
-    if data.is_null() || size < 0 || !fits(estimator, &plane, size as usize) {
+    let size = estimator.width * estimator.height;
+    if length(env, luma) as usize != size {
         return 0;
     }
-    let result = estimator.next_plane(core::slice::from_raw_parts(data, size as usize), &plane);
-    write(env, out, 0, result.len() as i32, result.as_ptr());
+    estimator.latest ^= 1;
+    read(
+        env,
+        luma,
+        0,
+        size as i32,
+        estimator.pyramids[estimator.latest][0].image.as_mut_ptr(),
+    );
+    estimator.estimate();
+    write(
+        env,
+        out,
+        0,
+        estimator.result.len() as i32,
+        estimator.result.as_ptr(),
+    );
     1
-}
-
-fn fits(estimator: &Estimator, plane: &Plane, size: usize) -> bool {
-    let (columns, rows) = if plane.rotation.is_multiple_of(180) {
-        (estimator.width, estimator.height)
-    } else {
-        (estimator.height, estimator.width)
-    };
-    plane.rotation.is_multiple_of(90)
-        && plane.offset
-            + (rows * plane.factor - 1) * plane.row_stride
-            + (columns * plane.factor - 1) * plane.pixel_stride
-            < size
 }
 
 #[cfg(not(test))]

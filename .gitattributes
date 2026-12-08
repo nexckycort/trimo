@@ -39,3 +39,4 @@ packages/web-engine/golden/snapshots/** linguist-generated=true binary
 
 # Built from packages/motion-rs by `bun packages/motion-rs/build.ts` (checked in CI).
 packages/web-engine/src/motion/motion.wasm linguist-generated=true binary
+apps/mobile/modules/trimo-engine/android/src/main/jniLibs/** linguist-generated=true binary
