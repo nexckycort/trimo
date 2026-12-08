@@ -130,16 +130,16 @@ test('an audio clip dragged past the end of the video stays there', async ({
   const box = await screen.getByTestId('timeline').boundingBox()
   if (!box) throw new Error('The timeline is not on screen')
   const grab = await timelinePoint(screen, device, 2, AUDIO_LANE)
-  dragWithoutFling(
-    device,
-    grab,
-    { x: Math.round(box.x + box.width - 4 * density(device)), y: grab.y },
-    3
-  )
+  const second = grab.x - (await timelinePoint(screen, device, 1)).x
+  const drop = {
+    x: Math.round(box.x + box.width - 4 * density(device)),
+    y: grab.y,
+  }
+  dragWithoutFling(device, grab, drop, 3)
   await expect(timecode).toHaveValue(PAST_THE_VIDEO)
-  await tapTimeline(screen, device, 0, AUDIO_LANE)
+  await tapTimeline(screen, device, -3, AUDIO_LANE)
   await expect(splitAudio).toBeHidden()
-  await tapTimeline(screen, device, 0, AUDIO_LANE)
+  await screen.tapAt({ x: drop.x - second, y: drop.y })
   await expect(splitAudio).toBeVisible()
   await scrubBy(screen, device, 1)
   await expect(timecode).toHaveValue(PAST_THE_VIDEO)

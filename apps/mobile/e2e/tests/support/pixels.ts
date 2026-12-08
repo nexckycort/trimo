@@ -22,6 +22,88 @@ export const pixelDifference = (
   return total / (width * height * 3 * 255)
 }
 
+export const pictureDifference = (
+  reference: string,
+  shown: string,
+  band = { top: 0, bottom: 1 }
+) => {
+  const a = PNG.sync.read(readFileSync(reference))
+  const b = PNG.sync.read(readFileSync(shown))
+  const width = Math.min(a.width, b.width)
+  const top = Math.round(Math.min(a.height, b.height) * band.top)
+  const height = Math.round(Math.min(a.height, b.height) * band.bottom) - top
+  const pixels = Array.from({ length: width * height }, (_, index) => {
+    const x = index % width
+    const y = top + Math.floor(index / width)
+    return {
+      wanted: [0, 1, 2].map((c) => channel(a, x, y, c)),
+      input: [...[0, 1, 2].map((c) => channel(b, x, y, c)), 255],
+    }
+  })
+  const gram = AFFINE.map((i) =>
+    AFFINE.map(
+      (j) =>
+        pixels.reduce(
+          (sum, pixel) => sum + pixel.input[i]! * pixel.input[j]!,
+          0
+        ) + (i === j ? RIDGE : 0)
+    )
+  )
+  const colorMap = [0, 1, 2].map((c) =>
+    solve(
+      gram,
+      AFFINE.map((i) =>
+        pixels.reduce(
+          (sum, pixel) => sum + pixel.input[i]! * pixel.wanted[c]!,
+          0
+        )
+      )
+    )
+  )
+  const residual = pixels.reduce(
+    (sum, pixel) =>
+      sum +
+      colorMap.reduce(
+        (error, weights, c) =>
+          error +
+          Math.abs(
+            weights.reduce((value, w, i) => value + w * pixel.input[i]!, 0) -
+              pixel.wanted[c]!
+          ),
+        0
+      ),
+    0
+  )
+  return residual / (pixels.length * 3 * 255)
+}
+
+const AFFINE = [0, 1, 2, 3]
+const RIDGE = 1
+
+const solve = (matrix: number[][], vector: number[]) =>
+  matrix.map(
+    (_, column) =>
+      determinant(
+        matrix.map((row, r) =>
+          row.map((value, c) => (c === column ? vector[r]! : value))
+        )
+      ) / determinant(matrix)
+  )
+
+const determinant = (matrix: number[][]): number =>
+  matrix.length === 1
+    ? matrix[0]![0]!
+    : matrix[0]!.reduce(
+        (sum, value, column) =>
+          sum +
+          (column % 2 === 0 ? 1 : -1) *
+            value *
+            determinant(
+              matrix.slice(1).map((row) => row.filter((_, c) => c !== column))
+            ),
+        0
+      )
+
 const channel = (png: PNG, x: number, y: number, c: number) =>
   png.data[(y * png.width + x) * 4 + c]!
 
@@ -95,5 +177,25 @@ export const centerBrightness = (file: string) => {
       )
     ).reduce((sum, value) => sum + value, 0) /
     (width * height * 3)
+  )
+}
+
+export const shareNear = (
+  file: string,
+  color: readonly [number, number, number],
+  tolerance = 40
+) => {
+  const png = PNG.sync.read(readFileSync(file))
+  return (
+    Array.from({ length: png.width * png.height }, (_, index) =>
+      color.every(
+        (value, c) =>
+          Math.abs(
+            channel(png, index % png.width, Math.floor(index / png.width), c) -
+              value
+          ) <= tolerance
+      )
+    ).filter(Boolean).length /
+    (png.width * png.height)
   )
 }

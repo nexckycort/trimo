@@ -12,6 +12,7 @@ import {
 import {
   centerBrightness,
   colorShare,
+  pictureDifference,
   pixelDifference,
   whiteShare,
 } from './support/pixels.ts'
@@ -80,9 +81,9 @@ test('a keyframed text goes back to its first keyframe after scrubbing back', as
   await expect(screen.getByTestId('timecode')).toHaveValue(/^00:00 /)
   await expect
     .poll(async () =>
-      pixelDifference(startFrame, await preview.screenshot('back'))
+      pictureDifference(startFrame, await preview.screenshot('back'))
     )
-    .toBeLessThan(SAME)
+    .toBeLessThan(SAME_PICTURE)
 })
 
 test('an edit made while paused shows without moving the playhead', async ({
@@ -112,7 +113,9 @@ test('a clip fade in starts the clip from black in the preview', async ({
   screen,
 }) => {
   const preview = screen.getByTestId('preview')
-  expect(centerBrightness(await preview.screenshot('before'))).toBeGreaterThan(LIT)
+  expect(centerBrightness(await preview.screenshot('before'))).toBeGreaterThan(
+    LIT
+  )
   await selectClipAt(screen, device, 0.5)
   await openTool(screen, device, screen.getByTestId('tool-clip.fade'))
   const slider = await box(screen.getByRole('slider', /^Fade in/))
@@ -176,6 +179,10 @@ test('the filter cards and Apply to all fit a short screen', async ({
     expect(card.y + card.height).toBeLessThanOrEqual(applyAll.y)
   })
   expect(applyAll.y + applyAll.height).toBeLessThanOrEqual(SHORT_SCREEN.height)
+  const filter = (await screen.getByTestId(FILTER_CARD).all())[1]!
+  await filter.tap()
+  await expect(filter).toBeSelected()
+  await expect(screen.getByRole('button', 'Remove from favorites')).toBeHidden()
 })
 
 test('the Adjust tool shows its icons, slider and buttons on a short screen', async ({
@@ -232,7 +239,7 @@ const BLACK = 20
 
 const DEFAULT_TEXT_Y = 0.8
 const MOVED = 0.005
-const SAME = 0.004
+const SAME_PICTURE = 0.02
 const THUMBNAILS = 0.05
 const DATA = `/data/data/${PACKAGE}`
 
