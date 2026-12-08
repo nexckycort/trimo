@@ -42,7 +42,7 @@ Deleting an asset's media deletes every file in `proxies/` whose name starts wit
 ```
 
 - `width`, `height`: size of the analyzed frames, upright (rotation metadata applied). Only the ratio is used.
-- `timesUs`: presentation time of each analyzed frame in the media's own timeline (the clock of `EngineSegment.inUs`/`outUs`), integer µs, strictly ascending.
+- `timesUs`: presentation time of each analyzed frame in the media's own timeline (the clock of `EngineSegment.inUs`/`outUs`), integer µs ≥ 0, strictly ascending.
 - Sample `i` is how the scene moved in the picture from analyzed frame `i − 1` to frame `i`; sample `0` is `0, 0, 0, 1`. With `c` the frame center, a point at `p` (pixels, origin top left, y down) in frame `i − 1` is in frame `i` at
 
   ```
