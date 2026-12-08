@@ -36,7 +36,7 @@ describe('requiredZoom', () => {
 
 describe('sampleStabilization', () => {
   const stabilization = {
-    version: 2 as const,
+    version: 3 as const,
     zoom: 1.1,
     timesUs: [100_000, 200_000, 400_000],
     tx: [0, 0.02, 0.04],

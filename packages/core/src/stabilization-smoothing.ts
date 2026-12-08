@@ -26,6 +26,7 @@ const OUTLIER_SHARE = 0.02
 const ZOOM_BIN = 1e-4
 const FIT_STEPS = 12
 const EVEN_SPACING = 0.01
+const WINDOW_SHARES = [0.5, 0.25, FAST_SMOOTHING_SHARE]
 
 export const smoothingUs = (strength: number) =>
   Math.round(
@@ -55,38 +56,54 @@ export function* stabilizationSteps(
   const shots = shotStarts(track)
   const steps = heldSteps(track, shots)
   yield
-  const residual = (channel: Float64Array, fastPerS: number) =>
-    residualOf(channel, track.timesUs, shots, slowUs, fastPerS)
-  const free = {
-    tx: yield* residual(steps.dx, FAST_SHIFT_PER_S),
-    ty: yield* residual(steps.dy, FAST_SHIFT_PER_S),
-    rotation: yield* residual(steps.rotation, FAST_TURN_PER_S),
-    logScale: yield* residual(steps.logScale, FAST_LOG_SCALE_PER_S),
+  const residuals = function* (share: number) {
+    const residual = (channel: Float64Array, fastPerS: number) =>
+      residualOf(
+        channel,
+        track.timesUs,
+        shots,
+        slowUs * share,
+        slowUs * FAST_SMOOTHING_SHARE,
+        fastPerS
+      )
+    return {
+      tx: yield* residual(steps.dx, FAST_SHIFT_PER_S),
+      ty: yield* residual(steps.dy, FAST_SHIFT_PER_S),
+      rotation: yield* residual(steps.rotation, FAST_TURN_PER_S),
+      logScale: yield* residual(steps.logScale, FAST_LOG_SCALE_PER_S),
+    }
   }
   const aspect = track.width / track.height
-  const zoomAt = (index: number, gain: number) =>
-    zoomOf(
-      free.tx[index]! * gain,
-      free.ty[index]! * gain,
-      free.rotation[index]! * gain,
-      Math.exp(free.logScale[index]! * gain),
-      aspect
-    )
-  const needed = new Float64Array(count)
-  for (let index = 0; index < count; index++) needed[index] = zoomAt(index, 1)
-  yield
-  const target = zoomTarget(needed, maxStabilizationZoom(strength))
-  yield
-  const fits = new Float64Array(count)
-  for (let index = 0; index < count; index++)
-    fits[index] =
-      needed[index]! <= target ? 1 : fit((gain) => zoomAt(index, gain), target)
+  const zoomsOf = (path: Residuals) =>
+    Float64Array.from(path.tx, (_, index) => zoomIn(path, index, 1, aspect))
   const span = count > 1 ? track.timesUs[count - 1]! - track.timesUs[0]! : 0
   const gainRadius = clamp(
     Math.round((slowUs * (count - 1)) / Math.max(span, 1)),
     1,
     Math.max(count - 1, 1)
   )
+  const smoothest = yield* residuals(1)
+  const target = zoomTarget(zoomsOf(smoothest), maxStabilizationZoom(strength))
+  yield
+  const ladder = [smoothest]
+  for (const share of WINDOW_SHARES) {
+    if (zoomsOf(ladder.at(-1)!).every((zoom) => zoom <= target)) break
+    yield
+    ladder.push(yield* residuals(share))
+  }
+  yield
+  const levels =
+    ladder.length === 1 ? null : levelsOf(ladder, target, aspect, gainRadius)
+  yield
+  const free = levels ? blended(ladder, levels) : smoothest
+  yield
+  const needed = zoomsOf(free)
+  const fits = new Float64Array(count)
+  for (let index = 0; index < count; index++)
+    fits[index] =
+      needed[index]! <= target
+        ? 1
+        : fit((gain) => zoomIn(free, index, gain, aspect), target)
   const gains = fits.every((gain) => gain === 1)
     ? fits
     : heldBox(slidingMin(fits, gainRadius), gainRadius)
@@ -97,11 +114,16 @@ export function* stabilizationSteps(
     rotation: [] as number[],
     scale: [] as number[],
   }
+  const magnified = gains.reduce(
+    (largest, gain, index) =>
+      Math.max(largest, zoomIn(free, index, gain, aspect)),
+    1
+  )
   let zoom = 1
   for (let index = 0; index < count; index++) {
     const gain = gains[index]!
-    const tx = round(free.tx[index]! * gain, 1e5)
-    const ty = round(free.ty[index]! * gain, 1e5)
+    const tx = round(free.tx[index]! * gain * magnified, 1e5)
+    const ty = round(free.ty[index]! * gain * magnified, 1e5)
     const rotation = round(free.rotation[index]! * gain, 1e6)
     const scale = round(Math.exp(free.logScale[index]! * gain), 1e5)
     file.tx.push(tx)
@@ -115,6 +137,89 @@ export function* stabilizationSteps(
     zoom: Math.ceil(zoom * 1e4) / 1e4,
     timesUs: track.timesUs,
     ...file,
+  }
+}
+
+type Residuals = {
+  tx: Float64Array
+  ty: Float64Array
+  rotation: Float64Array
+  logScale: Float64Array
+}
+
+const zoomIn = (path: Residuals, index: number, gain: number, aspect: number) =>
+  zoomFor(
+    path.tx[index]! * gain,
+    path.ty[index]! * gain,
+    path.rotation[index]! * gain,
+    Math.exp(path.logScale[index]! * gain),
+    aspect
+  )
+
+const zoomFor = (
+  tx: number,
+  ty: number,
+  rotation: number,
+  scale: number,
+  aspect: number
+) => {
+  const cos = Math.cos(rotation)
+  const sin = Math.sin(rotation)
+  const across = Math.abs(cos) + Math.abs(sin) / aspect
+  const along = Math.abs(cos) + Math.abs(sin) * aspect
+  return Math.max(
+    across / (scale - Math.abs(cos * tx + (sin * ty) / aspect) * 2),
+    along / (scale - Math.abs(cos * ty - sin * tx * aspect) * 2)
+  )
+}
+
+const levelsOf = (
+  ladder: readonly Residuals[],
+  target: number,
+  aspect: number,
+  radius: number
+) => {
+  const count = ladder[0]!.tx.length
+  const levels = new Float64Array(count)
+  for (let index = 0; index < count; index++) {
+    const rung = ladder.findIndex(
+      (path) => zoomIn(path, index, 1, aspect) <= target
+    )
+    if (rung === 0) continue
+    const tight = rung < 0 ? ladder.length : rung
+    const from = ladder[tight - 1]!
+    const to = ladder[tight]
+    const zoomAt = (keep: number) =>
+      zoomFor(
+        mix(from.tx[index]!, to?.tx[index] ?? 0, keep),
+        mix(from.ty[index]!, to?.ty[index] ?? 0, keep),
+        mix(from.rotation[index]!, to?.rotation[index] ?? 0, keep),
+        Math.exp(mix(from.logScale[index]!, to?.logScale[index] ?? 0, keep)),
+        aspect
+      )
+    levels[index] = -(tight - fit(zoomAt, target))
+  }
+  const held = heldBox(heldBox(slidingMin(levels, radius), radius), radius)
+  return held.map((level) => -level)
+}
+
+const mix = (from: number, to: number, keep: number) => to + (from - to) * keep
+
+const blended = (ladder: readonly Residuals[], levels: Float64Array) => {
+  const channel = (name: keyof Residuals) =>
+    Float64Array.from(levels, (level, index) => {
+      const rung = Math.min(Math.floor(level), ladder.length - 1)
+      return mix(
+        ladder[rung]![name][index]!,
+        ladder[rung + 1]?.[name][index] ?? 0,
+        1 - (level - rung)
+      )
+    })
+  return {
+    tx: channel('tx'),
+    ty: channel('ty'),
+    rotation: channel('rotation'),
+    logScale: channel('logScale'),
   }
 }
 
@@ -189,10 +294,10 @@ function* residualOf(
   timesUs: readonly number[],
   shots: readonly number[],
   slowUs: number,
+  fastUs: number,
   fastPerS: number
 ): Generator<undefined, Float64Array, undefined> {
   const residual = new Float64Array(timesUs.length)
-  const fastUs = slowUs * FAST_SMOOTHING_SHARE
   for (let shot = 0; shot < shots.length; shot++) {
     const start = shots[shot]!
     const end = shots[shot + 1] ?? timesUs.length

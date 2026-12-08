@@ -43,7 +43,7 @@ class Stabilization(
   }
 
   companion object {
-    const val SUPPORTED_VERSION = 2
+    const val SUPPORTED_VERSION = 3
     const val FRAME_TOLERANCE_US = 2_000L
 
     fun of(
