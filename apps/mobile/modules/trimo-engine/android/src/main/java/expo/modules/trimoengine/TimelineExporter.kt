@@ -78,6 +78,7 @@ class TimelineExporter(
       return promise.reject("ERR_UNSUPPORTED_TIMELINE", error.message, error)
     }
     require(options.width > 0 && options.height > 0) { "Invalid export size ${options.width}x${options.height}" }
+    Stabilizations.loadAll(timeline)
     val composition = (
       if (options.audioOnly) AudioOnlyComposition.build(timeline)
       else CompositionFactory.build(timeline, options.width, options.height, options.fps)
