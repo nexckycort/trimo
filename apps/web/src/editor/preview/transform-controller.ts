@@ -73,7 +73,7 @@ const ARROWS: Partial<Record<string, Point>> = {
 
 export const mountTransformBox = (elements: Elements) => {
   const view = {
-    container: { width: 0, height: 0 },
+    container: { x: 0, y: 0, width: 0, height: 0 },
     drag: null as Drag | null,
     frameId: 0,
     drawn: {
@@ -88,8 +88,14 @@ export const mountTransformBox = (elements: Elements) => {
     },
   }
 
-  const frameOf = (project: { canvas: Size }) =>
-    containedFrame(project.canvas, view.container)
+  const frameOf = (project: { canvas: Size }) => {
+    const frame = containedFrame(project.canvas, view.container)
+    return {
+      ...frame,
+      x: frame.x + view.container.x,
+      y: frame.y + view.container.y,
+    }
+  }
 
   const pointIn = (event: PointerEvent, frame: { x: number; y: number }) => {
     const rect = elements.root.getBoundingClientRect()
@@ -312,8 +318,12 @@ export const mountTransformBox = (elements: Elements) => {
 
   const observer = new ResizeObserver(([entry]) => {
     if (!entry) return
-    view.container.width = entry.contentRect.width
-    view.container.height = entry.contentRect.height
+    view.container = {
+      x: entry.contentRect.x,
+      y: entry.contentRect.y,
+      width: entry.contentRect.width,
+      height: entry.contentRect.height,
+    }
     schedule()
   })
   observer.observe(elements.root)

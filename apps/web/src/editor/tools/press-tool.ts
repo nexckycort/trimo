@@ -5,6 +5,7 @@ import {
   select,
   undoEdit,
 } from '../editor-store'
+import { isPreviewFullscreen } from '../preview/fullscreen'
 import { toolsIn } from './registry'
 import { backStep, barScope, isToolEnabled, isToolVisible } from './scope'
 import { editorKeyAction, shortcutOf, toolForShortcut } from './shortcuts'
@@ -62,6 +63,7 @@ const runShortcut = (shortcut: string, repeat: boolean) => {
   if (action === 'undo') undoEdit()
   if (action === 'redo') redoEdit()
   if (action !== null) return true
+  if (isPreviewFullscreen()) return false
   const tool = toolForShortcut(currentTools(), shortcut, pressContext())
   if (!tool) return false
   if (!repeat) pressTool(tool)

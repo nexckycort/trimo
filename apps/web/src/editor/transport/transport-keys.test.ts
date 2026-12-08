@@ -36,3 +36,10 @@ test('home, end and the arrows move the playhead', () => {
   expect(press('ArrowRight')).toBe('stepForward')
   expect(press('ArrowRight', { altKey: true })).toBeNull()
 })
+
+test('F toggles the full screen preview once per press', () => {
+  expect(press('f')).toBe('fullscreen')
+  expect(press('F')).toBe('fullscreen')
+  expect(press('f', { repeat: true })).toBeNull()
+  expect(press('F', { shiftKey: true })).toBeNull()
+})
