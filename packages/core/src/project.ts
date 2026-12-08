@@ -165,6 +165,9 @@ export type EffectKind = typeof EffectKind.Type
 export const ClipEffect = Schema.Struct({ kind: EffectKind, intensity: Unit })
 export type ClipEffect = typeof ClipEffect.Type
 
+export const ClipStabilize = Schema.Struct({ strength: Unit })
+export type ClipStabilize = typeof ClipStabilize.Type
+
 export const ClipAnimationKind = Schema.Literals([
   'fade',
   'zoomIn',
@@ -204,6 +207,7 @@ export const Clip = Schema.Struct({
   adjust: Schema.optionalKey(Adjustments),
   lut: Schema.optionalKey(Schema.NullOr(ClipLut)),
   effect: Schema.optionalKey(Schema.NullOr(ClipEffect)),
+  stabilize: Schema.optionalKey(Schema.NullOr(ClipStabilize)),
   transform: Transform,
   crop: Crop,
   flipX: Schema.Boolean,

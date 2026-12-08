@@ -7,6 +7,7 @@ import {
   projectWith,
   videoAsset,
 } from './fixtures.test-support.ts'
+import { setClipStabilization } from './stabilize.ts'
 import {
   audioFits,
   audioSlots,
@@ -90,6 +91,16 @@ describe('filling a slot', () => {
       transition: { kind: 'dissolve', durationUs: 500_000 },
     })
     expect(projectDurationUs(project)).toBe(projectDurationUs(intro()))
+  })
+
+  test('drops the stabilization so filling a slot never starts an analysis', () => {
+    const project = fillSlot(
+      setClipStabilization(intro(), 'clip-a', 0.6),
+      'clip-a',
+      videoAsset('long', 9_000_000)
+    )
+
+    expect(project.clips[0]?.stabilize).toBe(null)
   })
 
   test('a video shorter than the slot does not fit', () => {
