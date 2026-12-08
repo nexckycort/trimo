@@ -118,6 +118,7 @@ struct VideoPlacement {
   let framing: ClipFraming
   var still: CIImage? = nil
   let look: Look
+  var stabilizer: ClipStabilizer? = nil
 }
 
 struct BuiltTimeline {
@@ -186,12 +187,15 @@ func resolveMediaURL(_ uri: String) -> URL {
 actor TimelineCompositionBuilder {
   private var assets: [String: AVURLAsset] = [:]
   var stills: [String: CIImage] = [:]
+  var stabilizations: [String: Stabilization] = [:]
   var unreadable: Set<String> = []
 
   func build(_ timeline: Timeline) async throws -> BuiltTimeline {
     let usedUris = Set(timeline.segments.map(\.uri) + timeline.audio.map(\.uri) + timeline.overlays.map(\.uri))
     assets = assets.filter { usedUris.contains($0.key) }
     stills = stills.filter { usedUris.contains($0.key) }
+    let stabilizationUris = Set(timeline.segments.compactMap(\.stabilize?.uri))
+    stabilizations = stabilizations.filter { stabilizationUris.contains($0.key) }
     unreadable = []
 
     let composition = AVMutableComposition()
@@ -277,7 +281,8 @@ actor TimelineCompositionBuilder {
           filter: segment.filter,
           effect: segment.effect,
           framing: ClipFraming(segment),
-          look: await Self.look(of: segment)
+          look: await Self.look(of: segment),
+          stabilizer: stabilizer(for: segment, mediaStartUs: range.start.microseconds)
         ))
 
         if let sourceAudio = try await readable(segment.uri, { try await asset.loadTracks(withMediaType: .audio).first }) {

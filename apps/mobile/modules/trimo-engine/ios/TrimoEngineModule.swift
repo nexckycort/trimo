@@ -5,11 +5,12 @@ public final class TrimoEngineModule: Module {
   @MainActor private lazy var captions = CaptionTranscriber()
   @MainActor private lazy var archive = ProjectArchive()
   @MainActor private lazy var cutouts = CutoutGenerator()
+  @MainActor private lazy var motion = MotionAnalyzer()
 
   public func definition() -> ModuleDefinition {
     Name("TrimoEngine")
 
-    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCutoutProgress", "onCaptionProgress", "onArchiveProgress")
+    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCutoutProgress", "onMotionProgress", "onCaptionProgress", "onArchiveProgress")
 
     Function("traceBegin") { (name: String) in
       EngineTrace.begin(name)
@@ -103,6 +104,24 @@ public final class TrimoEngineModule: Module {
     AsyncFunction("cancelCutout") { [weak self] () async -> Void in
       guard let self else { return }
       await self.cutouts.cancel()
+    }
+
+    AsyncFunction("analyzeMotion") { [weak self] (uri: String, key: String, outputUri: String) async throws -> String in
+      guard let self else { throw MotionFailedException() }
+      do {
+        return try await self.motion.analyze(uri: uri, key: key, outputUri: outputUri) { [weak self] progress in
+          self?.sendEvent("onMotionProgress", ["key": key, "progress": progress])
+        }
+      } catch is CancellationError {
+        throw MotionCancelledException()
+      } catch {
+        throw MotionFailedException().causedBy(error)
+      }
+    }
+
+    AsyncFunction("cancelMotionAnalysis") { [weak self] (key: String) async -> Void in
+      guard let self else { return }
+      await self.motion.cancel(key: key)
     }
 
     AsyncFunction("createProxy") { [weak self] (uri: String, assetId: String) async throws -> String in
@@ -442,5 +461,17 @@ final class CutoutNoPersonException: Exception {
 final class CutoutUnsupportedException: Exception {
   override var reason: String {
     "Person segmentation is not available on this device"
+  }
+}
+
+final class MotionFailedException: Exception {
+  override var reason: String {
+    "Could not analyze the motion of the video"
+  }
+}
+
+final class MotionCancelledException: Exception {
+  override var reason: String {
+    "The motion analysis was cancelled"
   }
 }

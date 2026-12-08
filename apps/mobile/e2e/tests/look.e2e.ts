@@ -1,9 +1,9 @@
-import { type Device, test } from '@e2e-dev/mobile'
-import { expect, type Locator, type Screen } from 'e2e'
+import { test } from '@e2e-dev/mobile'
+import { expect, type Locator } from 'e2e'
 import { adb, PACKAGE } from './support/adb.ts'
-import { createProject, freshApp, killAndRelaunch } from './support/app.ts'
+import { box, createProject, freshApp, killAndRelaunch } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
-import { dragWithoutFling, scrubBy } from './support/timeline.ts'
+import { dragWithoutFling, openTool, scrubBy } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
@@ -22,7 +22,7 @@ test('raising the exposure brightens the preview and Apply to all copies it', as
   await screen.getByRole('tab', 'Adjust').tap()
   await screen.getByTestId('adjust-exposure').tap()
   const before = await settled(preview, 'before')
-  const slider = await box(screen.getByLabel('Exposure', { exact: true }))
+  const slider = await box(screen.getByRole('slider', /^Exposure/))
   const y = Math.round(slider.y + slider.height / 2)
   dragWithoutFling(
     device,
@@ -114,7 +114,7 @@ test('the Adjust tool copies the adjustments and pastes them back in one step', 
   await expect(screen.getByTestId('adjust-paste')).toBeDisabled()
   await screen.getByTestId('adjust-exposure').tap()
   const before = await settled(preview, 'neutral')
-  const slider = await box(screen.getByLabel('Exposure', { exact: true }))
+  const slider = await box(screen.getByRole('slider', /^Exposure/))
   const y = Math.round(slider.y + slider.height / 2)
   dragWithoutFling(
     device,
@@ -144,22 +144,6 @@ test('the Adjust tool copies the adjustments and pastes them back in one step', 
     .toBeGreaterThan(CHANGED)
 })
 
-const openTool = async (screen: Screen, device: Device, tool: Locator) => {
-  const split = await box(screen.getByTestId('tool-clip.split'))
-  const width = (await box(screen.getByTestId('timeline'))).width
-  const y = Math.round(split.y + split.height / 2)
-  await expect(async () => {
-    if (!(await tool.isVisible()))
-      dragWithoutFling(
-        device,
-        { x: Math.round(width * 0.8), y },
-        { x: Math.round(width * 0.25), y }
-      )
-    await expect(tool).toBeVisible({ timeout: 2_000 })
-  }).toPass({ timeout: 20_000 })
-  await tool.tap()
-}
-
 const CHANGED = 0.03
 const SAME = 0.004
 
@@ -173,10 +157,4 @@ const settled = async (preview: Locator, name: string) => {
     )
     .toBeLessThan(SAME)
   return preview.screenshot(name)
-}
-
-const box = async (locator: Locator) => {
-  const value = await locator.boundingBox()
-  if (!value) throw new Error('no bounding box')
-  return value
 }

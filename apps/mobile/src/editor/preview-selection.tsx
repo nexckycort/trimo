@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, use } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { GestureDetector, useTapGesture } from 'react-native-gesture-handler'
 import type { SharedValue } from 'react-native-reanimated'
@@ -6,6 +6,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { currentSelection, useEditor, useProject } from './editor-store'
 import { useCroppingClipId } from './framing/crop-store'
 import { previewHitAt, previewTargets } from './preview-hit'
+import { StageInsetContext, stageHitSlop } from './preview-stage'
 import { usePreviewFrame } from './use-preview-frame'
 
 export function PreviewSelection({
@@ -20,10 +21,12 @@ export function PreviewSelection({
   const setSelection = useEditor((state) => state.setSelection)
   const cropping = useCroppingClipId() !== null
   const { ref, frameSize, onLayout } = usePreviewFrame()
+  const hitSlop = stageHitSlop(use(StageInsetContext))
 
   const tap = useTapGesture({
     enabled: !cropping,
     cancelsJSResponder: false,
+    hitSlop,
     onActivate: (event) => {
       const hit = previewHitAt(
         targets,
@@ -39,7 +42,12 @@ export function PreviewSelection({
 
   return (
     <GestureDetector gesture={tap}>
-      <View ref={ref} style={StyleSheet.absoluteFill} onLayout={onLayout}>
+      <View
+        ref={ref}
+        style={StyleSheet.absoluteFill}
+        hitSlop={hitSlop}
+        onLayout={onLayout}
+      >
         {children}
       </View>
     </GestureDetector>
