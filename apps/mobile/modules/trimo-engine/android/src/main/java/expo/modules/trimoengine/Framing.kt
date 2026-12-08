@@ -114,6 +114,9 @@ private class FramingShaderProgram(
   private val edge = FloatArray(2)
   private val fill = FloatArray(4)
   private val backgroundColor = FloatArray(4)
+  private val correction = FloatArray(4)
+  private val stabilize = FloatArray(9).also(StabilizationMatrix::identity)
+  private var stabilization: Stabilization? = null
   private var inputWidth = 1
   private var inputHeight = 1
 
@@ -142,7 +145,10 @@ private class FramingShaderProgram(
       cropRect[1] = framing.crop[3]
       cropRect[2] = 1 - framing.crop[2]
       cropRect[3] = 1 - framing.crop[1]
+      stabilization = null
+      StabilizationMatrix.identity(stabilize)
     }
+    nextSegment.stabilize?.let { stabilizeAt(it, nextSegment, presentationTimeUs) }
     val nextBackground = background()
     if (nextBackground !== filled) {
       filled = nextBackground
@@ -167,6 +173,7 @@ private class FramingShaderProgram(
     composite.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
     composite.setSamplerTexIdUniform("uBlur", blurredTexId, 1)
     composite.setFloatsUniform("uToSource", toSource)
+    composite.setFloatsUniform("uStabilize", stabilize)
     composite.setFloatsUniform("uCropRect", cropRect)
     composite.setFloatsUniform("uEdge", edge)
     composite.setFloatsUniform("uFill", fill)
@@ -175,6 +182,12 @@ private class FramingShaderProgram(
     composite.bindAttributesAndUniforms()
     GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
     GlUtil.checkGlError()
+  }
+
+  private fun stabilizeAt(target: EngineStabilize, segment: EngineSegment, presentationTimeUs: Long) {
+    val file = stabilization ?: Stabilizations.cached(target.uri)?.also { stabilization = it } ?: return
+    file.sample(segment.inUs + ((presentationTimeUs - startUs) * segment.speed).toLong(), correction)
+    StabilizationMatrix.compute(correction, file.zoom, inputWidth.toFloat(), inputHeight.toFloat(), stabilize)
   }
 
   override fun release() {
@@ -339,6 +352,7 @@ private const val COMPOSITE_SHADER = PRECISION + """
 uniform sampler2D uTexSampler;
 uniform sampler2D uBlur;
 uniform mat3 uToSource;
+uniform mat3 uStabilize;
 uniform vec4 uCropRect;
 uniform vec2 uEdge;
 uniform vec4 uFill;
@@ -349,9 +363,9 @@ void main() {
   vec2 source = (uToSource * vec3(vTexSamplingCoord, 1.0)).xy;
   vec2 inside = min(source - uCropRect.xy, uCropRect.zw - source) / uEdge;
   float coverage = clamp(min(inside.x, inside.y) + 0.5, 0.0, 1.0) * uOpacity;
-  vec3 blurred = texture2D(uBlur, vTexSamplingCoord * uFill.xy + uFill.zw).rgb;
+  vec3 blurred = texture2D(uBlur, (uStabilize * vec3(vTexSamplingCoord * uFill.xy + uFill.zw, 1.0)).xy).rgb;
   vec3 background = mix(uBackground.rgb, blurred, uBackground.a);
-  vec3 foreground = texture2D(uTexSampler, clamp(source, uCropRect.xy, uCropRect.zw)).rgb;
+  vec3 foreground = texture2D(uTexSampler, (uStabilize * vec3(clamp(source, uCropRect.xy, uCropRect.zw), 1.0)).xy).rgb;
   gl_FragColor = vec4(mix(background, foreground, coverage), 1.0);
 }
 """

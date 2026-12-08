@@ -44,6 +44,12 @@ class TrimoEngineModule : Module() {
     }
   }
 
+  private val motion = lazy {
+    MotionAnalyzer(context.applicationContext) { key, progress ->
+      sendEvent("onMotionProgress", mapOf("key" to key, "progress" to progress))
+    }
+  }
+
   private val exporter = lazy {
     TimelineExporter(context.applicationContext, { appContext.currentActivity }) { progress ->
       sendEvent("onExportProgress", mapOf("progress" to progress))
@@ -65,7 +71,7 @@ class TrimoEngineModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("TrimoEngine")
 
-    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCutoutProgress", "onCaptionProgress", "onArchiveProgress")
+    Events("onProxyProgress", "onExportProgress", "onBeatProgress", "onReverseProgress", "onCutoutProgress", "onMotionProgress", "onCaptionProgress", "onArchiveProgress")
 
     OnCreate {
       appContext.reactContext?.applicationContext?.assets?.let(TextFonts::install)
@@ -136,6 +142,14 @@ class TrimoEngineModule : Module() {
       if (cutouts.isInitialized()) cutouts.value.cancel()
     }
 
+    AsyncFunction("analyzeMotion") { uri: String, key: String, outputUri: String, promise: Promise ->
+      motion.value.analyze(uri, key, outputUri, promise)
+    }
+
+    AsyncFunction("cancelMotionAnalysis") { key: String? ->
+      if (motion.isInitialized()) motion.value.cancel(key)
+    }
+
     AsyncFunction("probeAudio") { uri: String ->
       AudioProbe.durationUs(context.applicationContext, uri)
     }
@@ -198,6 +212,7 @@ class TrimoEngineModule : Module() {
       if (proxies.isInitialized()) proxies.value.release()
       if (reverser.isInitialized()) reverser.value.release()
       if (cutouts.isInitialized()) cutouts.value.release()
+      if (motion.isInitialized()) motion.value.release()
       if (archive.isInitialized()) archive.value.cancel()
       if (thumbnailQueue.isInitialized()) thumbnailQueue.value.shutdownNow()
     }

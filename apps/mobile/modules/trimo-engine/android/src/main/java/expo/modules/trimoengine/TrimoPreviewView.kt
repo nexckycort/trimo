@@ -16,7 +16,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.MultipleInputVideoGraph
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
 import androidx.media3.transformer.PreviewPlayers
@@ -114,6 +113,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private val listener = object : Player.Listener {
     override fun onIsPlayingChanged(isPlaying: Boolean) {
       handler.removeCallbacks(tick)
+      PreviewPlayback.playing = isPlaying
       if (isPlaying) EngineTrace.end("play")
       if (isPlaying) handler.post(tick) else player?.let { emitTime(it.currentPosition) }
     }
@@ -189,6 +189,11 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       return
     }
     trace("parsed")
+    if (Stabilizations.preloadThen(parsed) { handler.post { if (timelineJson === json) show(parsed) } }) return
+    show(parsed)
+  }
+
+  private fun show(parsed: EngineTimeline) {
     val canvasChanged = parsed.canvas != timeline?.canvas
     timeline = parsed
     if (canvasChanged) requestLayout()
@@ -271,6 +276,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   fun release() {
     TRACED.forEach(EngineTrace::end)
+    PreviewPlayback.playing = false
     handler.removeCallbacksAndMessages(null)
     buildGeneration++
     val p = player ?: return
@@ -351,12 +357,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     player?.let { return it }
     val builder = PreviewPlayers.builder(context)
       .experimentalSetEnableReplayableCache(true)
-      .setLoadControl(
-        DefaultLoadControl.Builder()
-          .setBufferDurationsMs(MIN_BUFFER_MS, MAX_BUFFER_MS, PLAYBACK_BUFFER_MS, PLAYBACK_BUFFER_MS)
-          .setBackBuffer(BACK_BUFFER_MS, true)
-          .build(),
-      )
+      .setLoadControl(previewLoadControl())
     if (layered) builder.setVideoGraphFactory(MultipleInputVideoGraph.Factory())
     return builder.build().also {
       it.addListener(listener)
@@ -579,10 +580,6 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     const val MAX_RECOVERIES = 2
     const val PREPARE_TIMEOUT_MS = 5000L
     const val SURFACE_REDRAW_MS = 2000L
-    const val MIN_BUFFER_MS = 2_500
-    const val MAX_BUFFER_MS = 5_000
-    const val PLAYBACK_BUFFER_MS = 250
-    const val BACK_BUFFER_MS = 5_000
     val TRACED = listOf("timeline", "seek", "scrub-settle", "play")
 
     val builder: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "TrimoComposition") }
