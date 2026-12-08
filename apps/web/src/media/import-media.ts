@@ -1,9 +1,9 @@
-import type { Asset } from '@trimo/core'
+import { addImported, type Asset } from '@trimo/core'
 import { toast } from 'sonner'
 import { edit, editorStore } from '@/editor/editor-store'
 import { strings } from '@/i18n/strings'
 import { removeFile, requestPersistence, writeFile } from '@/storage/opfs'
-import { addImported, MEDIA_ACCEPT, mediaPath, toAsset } from './imported-media'
+import { MEDIA_ACCEPT, mediaPath, toAsset } from './imported-media'
 import { probeMedia } from './probe'
 
 export const importMedia = async (files: readonly File[], atUs?: number) => {

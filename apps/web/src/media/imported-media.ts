@@ -1,10 +1,5 @@
-import {
-  addAudioClip,
-  type Asset,
-  insertClips,
-  MIN_CLIP_US,
-  type Project,
-} from '@trimo/core'
+import { type Asset, MIN_CLIP_US } from '@trimo/core'
+export { addImported } from '@trimo/core'
 
 export type MediaProbe =
   | {
@@ -56,30 +51,6 @@ export const toAsset = (
         height: probe.height,
       }
     : { id, uri, kind: 'audio', durationUs, width: 0, height: 0 }
-}
-
-export const addImported = (
-  project: Project,
-  assets: readonly Asset[],
-  newId: () => string,
-  atUs = Number.MAX_SAFE_INTEGER
-) => {
-  const withVisuals = insertClips(
-    project,
-    assets
-      .filter((asset) => asset.kind !== 'audio')
-      .map((asset) => ({ clipId: newId(), asset })),
-    atUs
-  )
-  return assets
-    .filter((asset) => asset.kind === 'audio')
-    .reduce(
-      (placed, asset) => ({
-        startUs: placed.startUs + asset.durationUs,
-        project: addAudioClip(placed.project, asset, newId(), placed.startUs),
-      }),
-      { startUs: 0, project: withVisuals }
-    ).project
 }
 
 export const mediaPath = (id: string, file: { name: string; type: string }) =>
