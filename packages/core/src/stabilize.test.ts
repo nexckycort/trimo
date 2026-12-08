@@ -8,6 +8,7 @@ import {
   canStabilize,
   setClipStabilization,
   STABILIZE_LEVELS,
+  stabilizationFileName,
   stabilizationKey,
   pendingStabilizations,
   stabilizationStatus,
@@ -135,8 +136,8 @@ describe('stabilizationTargets', () => {
         target.key,
       ])
     ).toEqual([
-      ['a', 0.6, 'a.stab1-60'],
-      ['b', 1, 'b.stab1-100'],
+      ['a', 0.6, 'a.stab2-60'],
+      ['b', 1, 'b.stab2-100'],
     ])
   })
 
@@ -156,7 +157,7 @@ describe('stabilizationTargets', () => {
 
 const target = () => stabilizationTarget(stabilized(), firstClip(stabilized()))
 
-const NOTHING = { uris: {}, unavailable: [], unanalyzed: [] }
+const NOTHING = { uris: {}, unavailable: [], unanalyzed: [], analyzed: [] }
 
 describe('stabilizationStatus', () => {
   test('is off for a clip that is not stabilized', () => {
@@ -172,10 +173,16 @@ describe('stabilizationStatus', () => {
     expect(stabilizationStatus(NOTHING, target())).toBe('analyzing')
     expect(
       stabilizationStatus(
-        { ...NOTHING, uris: { 'a.stab1-60': 'file:///a.stab1-60.json' } },
+        { ...NOTHING, uris: { 'a.stab2-60': 'file:///a.stab2-60.json' } },
         target()
       )
     ).toBe('ready')
+  })
+
+  test('is ready while another level of an analyzed asset is smoothed, never analyzing again', () => {
+    expect(stabilizationStatus({ ...NOTHING, analyzed: ['a'] }, target())).toBe(
+      'ready'
+    )
   })
 
   test('waits for the user when the asset has no motion track', () => {
@@ -203,12 +210,15 @@ describe('pendingStabilizations', () => {
       pendingStabilizations(project, { ...NOTHING, unanalyzed: ['a'] })
     ).toHaveLength(1)
     expect(
+      pendingStabilizations(project, { ...NOTHING, analyzed: ['a'] })
+    ).toHaveLength(1)
+    expect(
       pendingStabilizations(project, { ...NOTHING, unavailable: ['a'] })
     ).toEqual([])
     expect(
       pendingStabilizations(project, {
         ...NOTHING,
-        uris: { 'a.stab1-60': 'file:///a.stab1-60.json' },
+        uris: { 'a.stab2-60': 'file:///a.stab2-60.json' },
       })
     ).toEqual([])
   })
@@ -216,6 +226,17 @@ describe('pendingStabilizations', () => {
 
 describe('stabilizationKey', () => {
   test('names the file after its asset, the file version and the strength', () => {
-    expect(stabilizationKey('a', 0.3)).toBe('a.stab1-30')
+    expect(stabilizationKey('a', 0.3)).toBe('a.stab2-30')
+  })
+})
+
+describe('stabilizationFileName', () => {
+  test('names the file after the estimator too, so a new estimator never adopts an old file', () => {
+    expect(stabilizationFileName('a.stab2-60', 'android2')).toBe(
+      'a.stab2-60-android2.json'
+    )
+    expect(stabilizationFileName('a.stab2-60', 'android1')).not.toBe(
+      stabilizationFileName('a.stab2-60', 'android2')
+    )
   })
 })

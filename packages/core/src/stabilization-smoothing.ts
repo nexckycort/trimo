@@ -141,15 +141,16 @@ const shotStarts = (track: MotionTrack) => {
         size(index) >
           SPIKE_RATIO *
             Math.max(SPIKE_FLOOR, size(index - 1), size(index + 1))))
+  const cutAt = (index: number) =>
+    track.cut[index]! &&
+    (valid(index) ||
+      (valid(index - 1) && index + 1 < count && valid(index + 1)))
   const starts: number[] = [0]
   let lastValidUs = track.timesUs[0] ?? 0
   for (let index = 1; index < count; index++) {
-    if (!valid(index)) continue
-    if (
-      track.cut[index] ||
-      jumps(index) ||
-      track.timesUs[index]! - lastValidUs > MAX_GAP_US
-    )
+    const cut = cutAt(index)
+    if (!cut && !valid(index)) continue
+    if (cut || jumps(index) || track.timesUs[index]! - lastValidUs > MAX_GAP_US)
       starts.push(index)
     lastValidUs = track.timesUs[index]!
   }

@@ -1,5 +1,11 @@
 import { expect } from 'bun:test'
-import { decodeMotionTrack, MOTION_TRACK_VERSION } from '@trimo/core'
+import {
+  decodeMotionTrack,
+  MOTION_TRACK_VERSION,
+  STABILIZATION_VERSION,
+  stabilizationFileName,
+  stabilizationKey,
+} from '@trimo/core'
 import { ALL_FORMATS, BlobSource, Input } from 'mediabunny'
 import type { Page } from 'playwright'
 import {
@@ -33,6 +39,8 @@ const shakyTrack = {
 }
 
 const motionName = (assetId: string) => `${assetId}.motion2-web1.json`
+
+const stabilizationName = (key: string) => stabilizationFileName(key, 'web1')
 
 const importClip = async (page: Page) => {
   await openEditor(page)
@@ -175,9 +183,10 @@ flow(
     await opened.inspector.getByRole('button', { name: 'Most stable' }).click()
     await until(
       () => stabilizationUris(page),
-      (uris) =>
-        uris[`${opened.assetId}.stab1-100`] ===
-        `proxies/${opened.assetId}.stab1-100.json`,
+      (uris) => {
+        const key = stabilizationKey(opened.assetId, 1)
+        return uris[key] === `proxies/${stabilizationName(key)}`
+      },
       'Most stable smooths the same track'
     )
     expect(
@@ -200,14 +209,14 @@ flow(
 
     await writeProxy(page, motionName(assetId), JSON.stringify(shakyTrack))
     await page.evaluate((id) => window.trimo.analyzeStabilization(id), assetId)
-    const key = `${assetId}.stab1-60`
+    const key = stabilizationKey(assetId, 0.6)
     await until(
       () => stabilizationUris(page),
-      (uris) => uris[key] === `proxies/${key}.json`,
+      (uris) => uris[key] === `proxies/${stabilizationName(key)}`,
       'the stabilization file is published'
     )
-    const written = JSON.parse(await readProxy(page, `${key}.json`))
-    expect(written.version).toBe(1)
+    const written = JSON.parse(await readProxy(page, stabilizationName(key)))
+    expect(written.version).toBe(STABILIZATION_VERSION)
     expect(written.timesUs).toEqual(shakyTrack.timesUs)
     expect(written.zoom).toBeGreaterThan(1)
     console.log('ok: smoothing wrote a stabilization file with a zoom')

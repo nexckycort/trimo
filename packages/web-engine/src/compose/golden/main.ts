@@ -4,6 +4,7 @@ import {
   type EngineTimeline,
   insertClips,
   setTransformAt,
+  STABILIZATION_VERSION,
   trimOverlay,
   toEngineTimeline,
 } from '@trimo/core'
@@ -113,7 +114,7 @@ const renderRotatedVideo = async (shiftRight = 0) => {
   await writeOpfs(
     ROTATED_STABILIZATION,
     JSON.stringify({
-      version: 1,
+      version: STABILIZATION_VERSION,
       zoom: 1,
       timesUs: [0],
       tx: [shiftRight],

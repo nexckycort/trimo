@@ -3,6 +3,7 @@ import {
   decodeStabilization,
   type EngineSegment,
   requiredZoom,
+  STABILIZATION_VERSION,
   type Stabilization,
 } from '@trimo/core'
 import {
@@ -18,7 +19,7 @@ const file = (
   correction: { tx?: number; ty?: number; rotation?: number; scale?: number },
   zoom = 1
 ): Stabilization => ({
-  version: 1,
+  version: STABILIZATION_VERSION,
   zoom,
   timesUs: [0],
   tx: [correction.tx ?? 0],

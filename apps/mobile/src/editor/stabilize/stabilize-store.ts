@@ -8,29 +8,30 @@ import {
   type Stabilization,
   type StabilizationState,
   type StabilizationTarget,
+  stabilizationFileName,
   stabilizationSteps,
   stabilizationTargets,
 } from '@trimo/core'
 import { CodedError } from 'expo'
+import { randomUUID } from 'expo-crypto'
 import { Directory, File, Paths } from 'expo-file-system'
 import { AppState } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { backgroundJobs } from '@/lib/job-queue'
-import { useProxies } from '../proxy-store'
-import { MOTION_ESTIMATOR } from './motion-estimator'
+import { proxyOf } from '../proxy-store'
+import { MOTION_ESTIMATOR, PROXY_MAX_FRAME_RATE } from './motion-estimator'
+import { analyzesProxy } from './motion-source'
 
 export const useStabilization = create<StabilizationState>()(() => ({
   uris: {},
   unavailable: [],
   unanalyzed: [],
+  analyzed: [],
 }))
 
 export const motionProgress = makeMutable<Readonly<Record<string, number>>>({})
-
-export const motionAnalysisAvailable =
-  typeof TrimoEngine.analyzeMotion === 'function'
 
 const MOTION_CANCELLED = 'ERR_MOTION_CANCELLED'
 
@@ -53,7 +54,7 @@ export const ensureStabilization = (project: Project) => {
   const targets = stabilizationTargets(project)
   session.wanted = new Set(targets.map((target) => target.asset.id))
   if (session.running && !session.wanted.has(session.running))
-    void TrimoEngine.cancelMotionAnalysis?.(
+    void TrimoEngine.cancelMotionAnalysis(
       motionTrackKey(session.running, MOTION_ESTIMATOR)
     )
   ;[...tracks.keys()]
@@ -93,7 +94,7 @@ export const analyzeStabilization = (assetId: string) => {
 
 export const cancelMotionAnalyses = () => {
   if (session.running)
-    void TrimoEngine.cancelMotionAnalysis?.(
+    void TrimoEngine.cancelMotionAnalysis(
       motionTrackKey(session.running, MOTION_ESTIMATOR)
     )
   session.project = null
@@ -115,27 +116,31 @@ const settle = (target: StabilizationTarget, outcome: Outcome) => {
   if (!session.wanted.has(assetId) || !session.project) return
   if (
     outcome === 'cancelled' ||
-    (outcome === 'missing' &&
-      motionAnalysisAvailable &&
-      session.requested.has(assetId))
+    (outcome === 'missing' && session.requested.has(assetId))
   ) {
     ensureStabilization(session.project)
     return
   }
   useStabilization.setState((state) =>
     outcome === 'missing'
-      ? { unanalyzed: [...without(state.unanalyzed, assetId), assetId] }
+      ? {
+          unanalyzed: [...without(state.unanalyzed, assetId), assetId],
+          analyzed: without(state.analyzed, assetId),
+        }
       : { unavailable: [...without(state.unavailable, assetId), assetId] }
   )
 }
 
 const prepare = async (target: StabilizationTarget): Promise<Outcome> => {
-  const file = new File(cacheDir(), `${target.key}.json`)
+  const file = new File(
+    cacheDir(),
+    stabilizationFileName(target.key, MOTION_ESTIMATOR)
+  )
   if (file.exists && file.size > 0) return { uri: file.uri }
   const track = await trackOf(target.asset)
   if (typeof track === 'string') return track
   const stabilization = await smooth(stabilizationSteps(track, target.strength))
-  const temp = new File(cacheDir(), `${target.key}.json.tmp`)
+  const temp = new File(cacheDir(), `${file.name}.${randomUUID()}.tmp`)
   await temp.write(encodeStabilization(stabilization))
   await temp.move(file, { overwrite: true })
   return { uri: file.uri }
@@ -158,8 +163,11 @@ const trackOf = (asset: Asset): Promise<TrackResult> => {
   void pending.then(
     (track) => {
       loading.delete(asset.id)
-      if (typeof track === 'object' && session.wanted.has(asset.id))
-        tracks.set(asset.id, track)
+      if (typeof track !== 'object') return
+      useStabilization.setState((state) => ({
+        analyzed: [...without(state.analyzed, asset.id), asset.id],
+      }))
+      if (session.wanted.has(asset.id)) tracks.set(asset.id, track)
     },
     () => loading.delete(asset.id)
   )
@@ -174,26 +182,35 @@ const loadTrack = async (asset: Asset): Promise<TrackResult> => {
   const saved =
     file.exists && file.size > 0 ? decodeMotionTrack(await file.text()) : null
   if (saved) return saved
-  if (!motionAnalysisAvailable || !session.requested.has(asset.id))
-    return 'missing'
-  const analyzed = await backgroundJobs.run('user', () => analyze(asset, file))
+  if (!session.requested.has(asset.id)) return 'missing'
+  const source = await motionSource(asset)
+  const analyzed = await backgroundJobs.run('user', () =>
+    analyze(asset, source, file)
+  )
   if (!analyzed) return 'cancelled'
   const track = file.exists ? decodeMotionTrack(await file.text()) : null
   if (!track) throw new Error('The motion track could not be read')
   return track
 }
 
-const analyze = async (asset: Asset, file: File) => {
+const motionSource = async (asset: Asset) => {
+  const source = await TrimoEngine.exportCapabilities([asset.uri]).catch(
+    () => null
+  )
+  if (!analyzesProxy(source?.maxFrameRate ?? 0, PROXY_MAX_FRAME_RATE))
+    return asset.uri
+  return (await proxyOf(asset.id)) ?? asset.uri
+}
+
+const analyze = async (asset: Asset, source: string, file: File) => {
   if (!session.wanted.has(asset.id) || !session.requested.has(asset.id))
     return false
   session.running = asset.id
-  const analysis = TrimoEngine.analyzeMotion?.(
-    useProxies.getState().uris[asset.id] ?? asset.uri,
+  return TrimoEngine.analyzeMotion(
+    source,
     motionTrackKey(asset.id, MOTION_ESTIMATOR),
     file.uri
   )
-  if (!analysis) return false
-  return analysis
     .then(
       () => true,
       (error: unknown) => {
@@ -231,18 +248,17 @@ const cacheDir = () => {
   return dir
 }
 
-if (motionAnalysisAvailable) {
-  TrimoEngine.addListener('onMotionProgress', (event) => {
-    if (
-      session.running &&
-      event.key === motionTrackKey(session.running, MOTION_ESTIMATOR)
-    )
-      motionProgress.set({
-        ...motionProgress.get(),
-        [session.running]: event.progress,
-      })
-  })
-  AppState.addEventListener('change', (status) => {
-    if (status === 'active') retryUnavailable()
-  })
-}
+TrimoEngine.addListener('onMotionProgress', (event) => {
+  if (
+    session.running &&
+    event.key === motionTrackKey(session.running, MOTION_ESTIMATOR)
+  )
+    motionProgress.set({
+      ...motionProgress.get(),
+      [session.running]: event.progress,
+    })
+})
+
+AppState.addEventListener('change', (status) => {
+  if (status === 'active') retryUnavailable()
+})

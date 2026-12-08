@@ -36,7 +36,7 @@ describe('requiredZoom', () => {
 
 describe('sampleStabilization', () => {
   const stabilization = {
-    version: 1 as const,
+    version: 2 as const,
     zoom: 1.1,
     timesUs: [100_000, 200_000, 400_000],
     tx: [0, 0.02, 0.04],
@@ -128,7 +128,7 @@ describe('the stabilization file', () => {
     const stabilization = stabilizationOf(trackOf(3, shake), 0.6)
 
     expect(
-      decodeStabilization(JSON.stringify({ ...stabilization, version: 2 }))
+      decodeStabilization(JSON.stringify({ ...stabilization, version: 1 }))
     ).toBe(null)
     expect(
       decodeStabilization(JSON.stringify({ ...stabilization, zoom: 0.9 }))

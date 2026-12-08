@@ -7,10 +7,12 @@ import org.junit.Test
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.random.Random
 
 class MotionEstimatorTest {
   private val width = 320
   private val height = 180
+  private val minConfidence = 0.5f
 
   @Test
   fun `a camera panning right and down comes back within 5 percent as negative dx and dy`() {
@@ -70,6 +72,20 @@ class MotionEstimatorTest {
     assertTrue(estimator.estimate(FloatArray(4)))
     assertTrue(estimator.confidence > 0.9f)
     assertFalse(estimator.cut)
+  }
+
+  @Test
+  fun `a noisy frame the fit still trusts is confident enough for smoothing to use`() {
+    val estimator = MotionEstimator(width, height)
+    val noise = Random(7)
+    render(estimator.frame, Similarity())
+    estimator.estimate(FloatArray(4))
+    render(estimator.frame, Similarity(dx = 0.01))
+    for (index in estimator.frame.indices) estimator.frame[index] += noise.nextFloat() * 120f - 60f
+    val motion = FloatArray(4)
+    assertTrue(estimator.estimate(motion))
+    assertTrue(estimator.confidence >= minConfidence)
+    assertEquals(0.01, motion[0].toDouble(), 0.002)
   }
 
   @Test

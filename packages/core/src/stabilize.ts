@@ -29,6 +29,7 @@ export type StabilizationState = {
   uris: Readonly<Record<string, string>>
   unavailable: readonly string[]
   unanalyzed: readonly string[]
+  analyzed: readonly string[]
 }
 
 export const stabilizationStatus = (
@@ -38,6 +39,7 @@ export const stabilizationStatus = (
   if (!target) return 'off'
   if (target.key in state.uris) return 'ready'
   if (state.unavailable.includes(target.asset.id)) return 'unavailable'
+  if (state.analyzed.includes(target.asset.id)) return 'ready'
   return state.unanalyzed.includes(target.asset.id)
     ? 'needsAnalysis'
     : 'analyzing'
@@ -85,6 +87,9 @@ export const setClipStabilization = (
 export const stabilizationKey = (assetId: string, strength: number) =>
   `${assetId}.stab${STABILIZATION_VERSION}-${Math.round(strength * 100)}`
 
+export const stabilizationFileName = (key: string, estimator: string) =>
+  `${key}-${estimator}.json`
+
 export const stabilizationTarget = (
   project: Project,
   clip: Clip
@@ -108,7 +113,8 @@ export const pendingStabilizations = (
   project: Project,
   state: StabilizationState
 ) =>
-  stabilizationTargets(project).filter((target) => {
-    const status = stabilizationStatus(state, target)
-    return status === 'analyzing' || status === 'needsAnalysis'
-  })
+  stabilizationTargets(project).filter(
+    (target) =>
+      !(target.key in state.uris) &&
+      !state.unavailable.includes(target.asset.id)
+  )
