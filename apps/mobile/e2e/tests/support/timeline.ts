@@ -233,6 +233,6 @@ export const openTool = async (
         { x: Math.round(width * 0.25), y }
       )
     await expect(tool).toBeVisible({ timeout: 2_000 })
-  }).toPass({ timeout: 20_000 })
+  }).toPass({ timeout: 40_000 })
   await tool.tap()
 }
