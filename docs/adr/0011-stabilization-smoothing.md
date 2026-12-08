@@ -30,7 +30,8 @@ Measured on the synthetic 60 s clip of `bench:motion` scaled to 1080p (a crop pa
 | of which the shift not scaled by the zoom | 1.36 | |
 | of which one gain for the whole correction | 2.90 | |
 | Version 3, same track | 0.81 | 5.2% |
+| Version 3, exported on the same phone | 0.82 | 5.3% |
 | Smoothest path the 1.106 crop allows (least squares of the second difference inside the crop) | 0.53 | 3.4% |
 | Version 3 at Most stable (zoom 1.148; version 2: 2.37) | 0.37 | 2.4% |
 
-The measured track against the true one changes these by under 0.01: the estimate is no longer what limits the result, the crop is. No smoother can go under the floor row without cropping more, so the 5× over version 2 is most of what was there to win (8× was the ceiling). On real handheld footage (four clips: a telephoto city view, marching soldiers, a night market walk and a bus station walk) the shake is 50–90× smaller than the synthetic one (0.17–0.30 at the source), the crop is never the limit and version 3 leaves 0.031–0.141 where version 2 left 0.035–0.163.
+That export follows the path its file implies to 0.05 px per frame, and vidstab reads 3.79 on it where it read 8.12 on the version 2 export. The measured track against the true one changes these by under 0.01: the estimate is no longer what limits the result, the crop is. No smoother can go under the floor row without cropping more, so the 5× over version 2 is most of what was there to win (8× was the ceiling). On real handheld footage (four clips: a telephoto city view, marching soldiers, a night market walk and a bus station walk) the shake is 50–90× smaller than the synthetic one (0.17–0.30 at the source), the crop is never the limit and version 3 leaves 0.031–0.141 where version 2 left 0.035–0.163.
