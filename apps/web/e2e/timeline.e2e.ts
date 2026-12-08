@@ -185,3 +185,95 @@ flow(
     )
   }
 )
+
+const AUDIO_TOP = 148
+const AUDIO_ROW_STEP = 40
+const audioRowY = (track: number) => AUDIO_TOP + track * AUDIO_ROW_STEP + 18
+
+const trackOf = (current: Awaited<ReturnType<typeof project>>, id: string) =>
+  current.audioClips.find((clip) => clip.id === id)
+
+flow(
+  'audio tracks keep their clips, mute from their header and take dragged clips',
+  async (page) => {
+    await openEditor(page)
+    await choose(
+      page,
+      () => page.getByRole('button', { name: 'Add media' }).click(),
+      `${media}/trimo-e2e-a.mp4`
+    )
+    await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
+    await page.evaluate(() =>
+      window.trimo.edit((current) => {
+        const clip = {
+          assetId: current.clips[0]?.assetId ?? '',
+          startUs: 0,
+          inUs: 0,
+          outUs: 1_000_000,
+          volume: 1,
+          fadeInUs: 0,
+          fadeOutUs: 0,
+        }
+        return {
+          ...current,
+          audioClips: [
+            { ...clip, id: 'low', track: 0 },
+            { ...clip, id: 'high', track: 1 },
+          ],
+        }
+      })
+    )
+
+    await page.getByRole('button', { name: 'Mute audio track 2' }).click()
+    await expectProject(
+      page,
+      (p) => p.audioTracks[1]?.muted && !p.audioTracks[0]?.muted,
+      'the second track header mutes only that track'
+    )
+    await page.getByRole('button', { name: 'Unmute audio track 2' }).click()
+    await expectProject(page, (p) => !p.audioTracks[1]?.muted, 'and unmutes it')
+
+    const box = await page
+      .locator('canvas[aria-label="Timeline"]')
+      .boundingBox()
+    if (!box) throw new Error('the timeline has no box')
+    const drag = async (
+      from: { us: number; track: number },
+      to: { us: number; track: number }
+    ) => {
+      await page.mouse.move(
+        box.x + (await xOf(page, from.us)),
+        box.y + audioRowY(from.track)
+      )
+      await page.mouse.down()
+      await page.mouse.move(
+        box.x + (await xOf(page, to.us)),
+        box.y + audioRowY(to.track),
+        { steps: 8 }
+      )
+      await page.mouse.up()
+    }
+
+    await drag({ us: 500_000, track: 1 }, { us: 2_500_000, track: 0 })
+    await expectProject(
+      page,
+      (p) =>
+        trackOf(p, 'high')?.track === 0 &&
+        (trackOf(p, 'high')?.startUs ?? 0) >= 1_000_000 &&
+        p.audioTracks.length === 1,
+      'dragging a clip up after the other one shares the first track'
+    )
+    await drag({ us: 500_000, track: 0 }, { us: 2_500_000, track: 0 })
+    await expectProject(
+      page,
+      (p) => trackOf(p, 'low')?.track === 1,
+      'dropping on an occupied spot goes to the nearest free track'
+    )
+    await drag({ us: 2_500_000, track: 1 }, { us: 2_500_000, track: 2 })
+    await expectProject(
+      page,
+      (p) => trackOf(p, 'low')?.track === 2 && trackOf(p, 'high')?.track === 0,
+      'dragging a clip below the last track opens a new one'
+    )
+  }
+)

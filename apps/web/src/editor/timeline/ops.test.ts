@@ -44,6 +44,17 @@ describe('applyTimelineOp', () => {
     expect(next.audioClips[0]?.outUs).toBe(5_000_000)
   })
 
+  test('an audio move carries the clip to the dropped track', () => {
+    const next = applyTimelineOp(threeClips(), {
+      type: 'move',
+      lane: 'audio',
+      id: 'music',
+      startUs: 2_000_000,
+      track: 1,
+    })
+    expect(next.audioClips[0]).toMatchObject({ startUs: 2_000_000, track: 1 })
+  })
+
   test('one gesture is one history entry, and undo restores it', () => {
     const project = threeClips()
     const history = commit(
@@ -53,6 +64,7 @@ describe('applyTimelineOp', () => {
         lane: 'text',
         id: 'title',
         startUs: 0,
+        track: 0,
       })
     )
     expect(history.past).toHaveLength(1)

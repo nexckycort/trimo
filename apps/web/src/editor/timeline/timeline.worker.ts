@@ -219,7 +219,7 @@ const followPointer = () => {
   state.gesture = updateGesture(
     state.gesture,
     scene,
-    { us, x: state.pointerX },
+    { us, x: state.pointerX, y: state.pointerY + state.scrollY },
     pxToUs(SNAP_PX, state.view.pxPerSecond)
   )
   if (state.gesture.type === 'move' || state.gesture.type === 'reorder')
@@ -246,6 +246,7 @@ const press = (x: number, y: number) => {
   state.gesture = beginGesture(hit, scene, state.playheadUs, {
     us: xToUs(x, state.view),
     x,
+    y: y + state.scrollY,
   })
   if (state.gesture.type === 'scrub') {
     state.scrubTargetsUs = snapTargets(scene, null, null)

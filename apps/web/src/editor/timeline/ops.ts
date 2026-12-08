@@ -29,7 +29,13 @@ export type TimelineOp =
       edge: TrimEdge
       deltaUs: number
     }
-  | { type: 'move'; lane: ItemLane; id: string; startUs: number }
+  | {
+      type: 'move'
+      lane: ItemLane
+      id: string
+      startUs: number
+      track: number
+    }
   | { type: 'reorder'; id: string; toIndex: number }
   | { type: 'split'; atUs: number; newClipId: string }
   | { type: 'delete'; lane: SelectionLane; id: string }
@@ -39,7 +45,10 @@ export const applyTimelineOp = (project: Project, op: TimelineOp): Project => {
   if (op.type === 'split') return splitClip(project, op.atUs, op.newClipId)
   if (op.type === 'trim')
     return TRIMS[op.lane](project, op.id, op.edge, op.deltaUs)
-  if (op.type === 'move') return MOVES[op.lane](project, op.id, op.startUs)
+  if (op.type === 'move')
+    return op.lane === 'audio'
+      ? moveAudioClip(project, op.id, op.startUs, op.track)
+      : MOVES[op.lane](project, op.id, op.startUs)
   return DELETES[op.lane](project, op.id)
 }
 
@@ -53,7 +62,6 @@ const TRIMS = {
 
 const MOVES = {
   overlay: moveOverlay,
-  audio: moveAudioClip,
   filter: moveFilterSegment,
   text: moveText,
 }

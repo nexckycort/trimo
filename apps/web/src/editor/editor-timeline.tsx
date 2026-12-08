@@ -37,9 +37,7 @@ export function EditorTimeline() {
         playhead={playhead}
         media={editorMedia}
         initialView={initialView()}
-        headers={
-          <TrackHeaders mainTrackMuted={project.mainTrackMuted ?? false} />
-        }
+        headers={<TrackHeaders project={project} />}
         onAttach={attachTimeline}
         onSeek={scrubbed}
         onSelect={selectOnTimeline}
