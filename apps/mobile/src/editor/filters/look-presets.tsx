@@ -94,6 +94,7 @@ export function LookPresets({ clip }: { clip: Clip }) {
       ) : (
         <FlatList
           key={fit.columns}
+          style={[styles.list, { height: fit.visible }]}
           data={cards}
           numColumns={fit.columns}
           keyExtractor={cardKey}
@@ -295,6 +296,7 @@ const TUNE = {
 
 const useStyles = createStyles((colors) => ({
   presets: { flexShrink: 1 },
+  list: { flexGrow: 0 },
   grid: { paddingHorizontal: Spacing.sm, gap: CARD_GAP },
   row: { gap: CARD_GAP },
   empty: {

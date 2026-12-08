@@ -6,6 +6,7 @@ import {
   cutOutMiddle,
   dragTimeline,
   dragWithoutFling,
+  openTool,
   scrubBy,
   selectClipAt,
   tapTimeline,
@@ -124,7 +125,7 @@ test('an audio clip dragged past the end of the video stays there', async ({
   const timecode = screen.getByTestId('timecode')
   const splitAudio = screen.getByTestId('tool-audio.split')
   await selectClipAt(screen, device, 0.5)
-  await screen.getByTestId('tool-clip.extractAudio').tap()
+  await openTool(screen, device, screen.getByTestId('tool-clip.extractAudio'))
   await expect(splitAudio).toBeVisible()
   const box = await screen.getByTestId('timeline').boundingBox()
   if (!box) throw new Error('The timeline is not on screen')

@@ -9,7 +9,12 @@ import {
   pickSeeded,
   SEEDED,
 } from './support/app.ts'
-import { colorShare, pixelDifference, whiteShare } from './support/pixels.ts'
+import {
+  centerBrightness,
+  colorShare,
+  pixelDifference,
+  whiteShare,
+} from './support/pixels.ts'
 import {
   dragWithoutFling,
   openTool,
@@ -102,28 +107,26 @@ test('an edit made while paused shows without moving the playhead', async ({
   await expect(screen.getByRole('button', 'Play')).toBeVisible()
 })
 
-test('a clip fade in darkens the start of the clip in the preview', async ({
+test('a clip fade in starts the clip from black in the preview', async ({
   device,
   screen,
 }) => {
-  await scrubBy(screen, device, 1.5)
-  await expect(screen.getByTestId('timecode')).toHaveValue('00:01 / 00:08')
   const preview = screen.getByTestId('preview')
-  const before = await preview.screenshot('before')
+  expect(centerBrightness(await preview.screenshot('before'))).toBeGreaterThan(LIT)
   await selectClipAt(screen, device, 0.5)
   await openTool(screen, device, screen.getByTestId('tool-clip.fade'))
-  const slider = await box(screen.getByLabel('Fade in', { exact: true }))
+  const slider = await box(screen.getByRole('slider', /^Fade in/))
   const y = Math.round(slider.y + slider.height / 2)
   dragWithoutFling(
     device,
     { x: Math.round(slider.x + 4), y },
     { x: Math.round(slider.x + slider.width - 4), y }
   )
+  await expect(screen.getByRole('slider', 'Fade in, 4.0 s')).toBeVisible()
+  await expect(screen.getByTestId('timecode')).toHaveValue(/^00:00 /)
   await expect
-    .poll(async () =>
-      pixelDifference(before, await preview.screenshot('faded'))
-    )
-    .toBeGreaterThan(0.05)
+    .poll(async () => centerBrightness(await preview.screenshot('faded')))
+    .toBeLessThan(BLACK)
 })
 
 test('thumbnails a power cut left empty are drawn again', async ({
@@ -224,6 +227,8 @@ const shortScreen = (device: Device) =>
 const SHORT_SCREEN = { width: 1080, height: 1700 }
 const FILTER_CARD = /^filter-(?!tab-|search)[a-zA-Z]+$/
 const WHITE = 0.9
+const LIT = 80
+const BLACK = 20
 
 const DEFAULT_TEXT_Y = 0.8
 const MOVED = 0.005

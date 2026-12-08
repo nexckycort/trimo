@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { createProject, freshApp } from './support/app.ts'
-import { selectClipAt } from './support/timeline.ts'
+import { openTool, selectClipAt } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
@@ -13,7 +13,7 @@ test('stabilizing a clip analyzes it once and turning it off keeps the analysis'
   screen,
 }) => {
   await selectClipAt(screen, device, 0.5)
-  await screen.getByTestId('tool-clip.stabilize').tap()
+  await openTool(screen, device, screen.getByTestId('tool-clip.stabilize'))
   await expect(
     screen.getByText('Crops the picture a little to steady it.')
   ).toBeVisible()

@@ -74,8 +74,7 @@ test('a saved preset survives a restart and applies its look', async ({
 
   await killAndRelaunch(app, device)
   await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 30_000 })
-  await screen.getByTestId('tool-filters').tap()
-  await screen.getByTestId('tool-filters.clip').tap()
+  await expect(screen.getByRole('heading', 'Filters')).toBeVisible()
   await screen.getByRole('tab', 'Presets').tap()
   await screen.getByLabel('Preset 1', { exact: true }).tap()
   await expect
