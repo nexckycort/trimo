@@ -99,6 +99,12 @@ describe('createMotionEstimator', () => {
     expectMotion(measure(move), move)
   })
 
+  test('a step of a fraction of a pixel is measured to a twentieth of one', () => {
+    const motion = measure({ ...STILL, tx: 2.3, ty: -1.6 })
+    expect(Math.abs(motion.dx * WIDTH - 2.3)).toBeLessThan(0.05)
+    expect(Math.abs(motion.dy * HEIGHT + 1.6)).toBeLessThan(0.05)
+  })
+
   test('a clockwise roll is a positive rotation', () => {
     const move = { ...STILL, rotation: 0.03 }
     const motion = measure(move)

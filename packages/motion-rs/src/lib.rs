@@ -13,13 +13,15 @@ mod math;
 mod refine;
 mod simd;
 mod similarity;
+mod template;
 mod track;
 #[cfg(target_arch = "wasm32")]
 mod wasm;
 
 use features::{fill_pyramid, pick_features};
-use refine::{tone_of, Frames, Refiner, Tone};
+use refine::{Frames, Refined, Refiner};
 use similarity::{fit_similarity, Similarity};
+use template::{tone_of, Tone};
 use track::{track, Window, AREA, PADDED};
 
 const LEVELS: usize = 4;
@@ -29,6 +31,7 @@ const MIN_SURVIVAL: f64 = 0.2;
 const MIN_CUT_FEATURES: usize = 16;
 const BORDER_SHARE: f64 = 1.0 / 6.0;
 const BORDER_WEIGHT: f32 = 2.0;
+const MIN_DIRECT_SHARE: f64 = 0.8;
 
 pub(crate) struct Level {
     pub(crate) width: usize,
@@ -148,6 +151,18 @@ impl Estimator {
             return self.finish(None, 1.0, false);
         }
         let earlier = self.latest ^ 1;
+        let (width, height) = (self.width as f64, self.height as f64);
+        self.refiner.begin();
+        let frames = Frames {
+            previous: &self.pyramids[earlier],
+            current: &self.pyramids[self.latest],
+            tones: [self.tones[earlier], self.tones[self.latest]],
+        };
+        if let Some(refined) = self.refiner.direct(&frames) {
+            if !refined.clamped && refined.share >= MIN_DIRECT_SHARE {
+                return self.accept(refined);
+            }
+        }
         let candidates = pick_features(
             &self.pyramids[earlier][self.corner_level],
             self.cell,
@@ -156,7 +171,6 @@ impl Estimator {
             &mut self.scores,
             &mut self.ranked,
         );
-        let (width, height) = (self.width as f64, self.height as f64);
         let corner_scale = (1usize << self.corner_level) as f64;
         let cx = (width - 1.0) / 2.0;
         let cy = (height - 1.0) / 2.0;
@@ -224,29 +238,32 @@ impl Estimator {
                 candidates >= MIN_CUT_FEATURES && survival < MIN_SURVIVAL,
             );
         }
-        let frames = Frames {
-            previous: &self.pyramids[earlier],
-            current: &self.pyramids[self.latest],
-            tones: [self.tones[earlier], self.tones[self.latest]],
-        };
-        let confidence = match self.refiner.refine(&frames, &self.similarity) {
-            Some(refined) => {
-                self.similarity = refined.similarity;
-                if refined.clamped {
-                    0.5
-                } else {
-                    0.5 + 0.5 * refined.share
-                }
-            }
+        match self.refiner.refine(&frames, &self.similarity) {
+            Some(refined) => self.accept(refined),
             None => {
                 self.similarity.a = 1.0;
                 self.similarity.b = 0.0;
-                0.5 + 0.5 * share.min(survival)
+                self.settle(0.5 + 0.5 * share.min(survival));
             }
-        };
+        }
+    }
+
+    fn accept(&mut self, refined: Refined) {
+        self.similarity = refined.similarity;
+        self.settle(if refined.clamped {
+            0.5
+        } else {
+            0.5 + 0.5 * refined.share
+        });
+    }
+
+    fn settle(&mut self, confidence: f64) {
         self.prior = self.similarity;
         self.finish(
-            Some((self.similarity.tx / width, self.similarity.ty / height)),
+            Some((
+                self.similarity.tx / self.width as f64,
+                self.similarity.ty / self.height as f64,
+            )),
             confidence,
             false,
         );

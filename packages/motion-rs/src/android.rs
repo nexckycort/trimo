@@ -7,9 +7,10 @@ use crate::Estimator;
 type Env = *const *const *const c_void;
 type Object = *mut c_void;
 
-const GET_ARRAY_LENGTH: usize = 171;
-const GET_FLOAT_ARRAY_REGION: usize = 205;
 const SET_DOUBLE_ARRAY_REGION: usize = 214;
+const GET_DIRECT_BUFFER_ADDRESS: usize = 230;
+const GET_DIRECT_BUFFER_CAPACITY: usize = 231;
+const FRACTION: f32 = 1.0 / 255.0;
 
 #[no_mangle]
 pub extern "system" fn Java_expo_modules_trimoengine_NativeMotionEstimator_create(
@@ -35,29 +36,31 @@ pub unsafe extern "system" fn Java_expo_modules_trimoengine_NativeMotionEstimato
     env: Env,
     _class: Object,
     handle: i64,
-    luma: Object,
+    pixels: Object,
     out: Object,
 ) -> u8 {
     let table = *env;
-    let length: unsafe extern "system" fn(Env, Object) -> i32 =
-        core::mem::transmute(*table.add(GET_ARRAY_LENGTH));
-    let read: unsafe extern "system" fn(Env, Object, i32, i32, *mut f32) =
-        core::mem::transmute(*table.add(GET_FLOAT_ARRAY_REGION));
+    let address: unsafe extern "system" fn(Env, Object) -> *const u8 =
+        core::mem::transmute(*table.add(GET_DIRECT_BUFFER_ADDRESS));
+    let capacity: unsafe extern "system" fn(Env, Object) -> i64 =
+        core::mem::transmute(*table.add(GET_DIRECT_BUFFER_CAPACITY));
     let write: unsafe extern "system" fn(Env, Object, i32, i32, *const f64) =
         core::mem::transmute(*table.add(SET_DOUBLE_ARRAY_REGION));
     let estimator = &mut *(handle as *mut Estimator);
     let size = estimator.width * estimator.height;
-    if length(env, luma) as usize != size {
+    let bytes = address(env, pixels);
+    if bytes.is_null() || capacity(env, pixels) < 4 * size as i64 {
         return 0;
     }
     estimator.latest ^= 1;
-    read(
-        env,
-        luma,
-        0,
-        size as i32,
-        estimator.pyramids[estimator.latest][0].image.as_mut_ptr(),
-    );
+    let rgba = core::slice::from_raw_parts(bytes, 4 * size);
+    for (luma, pixel) in estimator.pyramids[estimator.latest][0]
+        .image
+        .iter_mut()
+        .zip(rgba.chunks_exact(4))
+    {
+        *luma = pixel[0] as f32 + pixel[1] as f32 * FRACTION;
+    }
     estimator.estimate();
     write(
         env,

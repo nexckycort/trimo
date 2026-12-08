@@ -7,4 +7,4 @@ export const motionAnalyzer: MotionAnalyzer | null = async (options) => {
   return analyzeMotion(options)
 }
 
-export const motionEstimator = 'web2'
+export const motionEstimator = 'web3'
