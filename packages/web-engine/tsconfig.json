@@ -5,11 +5,5 @@
     "types": ["bun", "@webgpu/types"],
     "skipLibCheck": true
   },
-  "include": [
-    "src",
-    "bench",
-    "golden",
-    "motion-rs/build.ts",
-    "../web-audio/src/vite.d.ts"
-  ]
+  "include": ["src", "bench", "golden", "../web-audio/src/vite.d.ts"]
 }

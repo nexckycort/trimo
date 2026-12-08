@@ -1,4 +1,6 @@
+use crate::math::sqrt;
 use crate::Level;
+use alloc::vec::Vec;
 
 const CORNER_REACH: isize = 2;
 const QUALITY: f64 = 0.03;
@@ -79,7 +81,7 @@ pub(crate) fn pick_features(
                     let syy = sum(yy, x, y) / area;
                     let sxy = sum(xy, x, y) / area;
                     let half = (sxx - syy) / 2.0;
-                    let eigen = (sxx + syy) / 2.0 - (half * half + sxy * sxy).sqrt();
+                    let eigen = (sxx + syy) / 2.0 - sqrt(half * half + sxy * sxy);
                     if eigen <= score {
                         continue;
                     }

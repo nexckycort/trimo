@@ -1,3 +1,5 @@
+use crate::math::{floor, sqrt};
+
 const ROUNDS: usize = 64;
 const INLIER_PX: f64 = 1.0;
 const MIN_INLIERS: usize = 8;
@@ -43,8 +45,8 @@ pub fn fit_similarity(
     let mut best = 0.0;
     let mut kept_fit = Similarity::IDENTITY;
     for _ in 0..ROUNDS {
-        let first = (random() * count as f64).floor() as usize;
-        let second = (first + 1 + (random() * (count - 1) as f64).floor() as usize) % count;
+        let first = floor(random() * count as f64) as usize;
+        let second = (first + 1 + floor(random() * (count - 1) as f64) as usize) % count;
         if !solve_pair(from, to, first, second, out) {
             continue;
         }
@@ -72,7 +74,7 @@ pub fn fit_similarity(
     let share = support_of(from, to, weights, count, out) / total;
     if inliers_of(from, to, count, out) >= MIN_INLIERS
         && share >= MIN_INLIER_SHARE
-        && (out.a * out.a + out.b * out.b).sqrt() > 0.0
+        && sqrt(out.a * out.a + out.b * out.b) > 0.0
     {
         share
     } else {
