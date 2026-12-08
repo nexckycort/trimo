@@ -123,8 +123,21 @@ test('an audio clip dragged past the end of the video stays there', async ({
 }) => {
   const timecode = screen.getByTestId('timecode')
   const splitAudio = screen.getByTestId('tool-audio.split')
+  const extract = screen.getByTestId('tool-clip.extractAudio')
   await selectClipAt(screen, device, 0.5)
-  await screen.getByTestId('tool-clip.extractAudio').tap()
+  const speed = await screen.getByTestId('tool-clip.speed').boundingBox()
+  if (!speed) throw new Error('The clip tools are not on screen')
+  await expect(async () => {
+    if (!(await extract.isVisible()))
+      dragWithoutFling(
+        device,
+        { x: Math.round(speed.x + speed.width / 2), y: speed.y + 10 },
+        { x: Math.round(speed.x - speed.width * 2), y: speed.y + 10 },
+        0
+      )
+    await expect(extract).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 20_000 })
+  await extract.tap()
   await expect(splitAudio).toBeVisible()
   const box = await screen.getByTestId('timeline').boundingBox()
   if (!box) throw new Error('The timeline is not on screen')
@@ -136,9 +149,9 @@ test('an audio clip dragged past the end of the video stays there', async ({
     3
   )
   await expect(timecode).toHaveValue(PAST_THE_VIDEO)
-  await tapTimeline(screen, device, 0, AUDIO_LANE)
+  await tapTimeline(screen, device, 3, AUDIO_LANE)
   await expect(splitAudio).toBeHidden()
-  await tapTimeline(screen, device, 0, AUDIO_LANE)
+  await tapTimeline(screen, device, 3, AUDIO_LANE)
   await expect(splitAudio).toBeVisible()
   await scrubBy(screen, device, 1)
   await expect(timecode).toHaveValue(PAST_THE_VIDEO)
