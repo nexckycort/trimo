@@ -4,8 +4,10 @@ import {
   deleteAudioClip,
   extractClipAudio,
   projectDurationUs,
+  splitAudioClip,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
+import * as Haptics from 'expo-haptics'
 import { strings } from '@/i18n/strings'
 import { pickAudio } from '@/lib/media-import'
 import type { Tool, ToolState } from '../tools/types'
@@ -111,6 +113,29 @@ export const audioTools: Tool[] = [
     scope: 'audio',
     order: 100,
     panel: AudioVolumePanel,
+  },
+  {
+    id: 'audio.split',
+    label: strings.editor.split,
+    symbol: { ios: 'scissors', android: 'content_cut', web: 'content_cut' },
+    scope: 'audio',
+    order: 110,
+    onPress: (context) => {
+      const clipId = context.selection?.id
+      if (!clipId) return
+      const next = splitAudioClip(
+        context.project,
+        clipId,
+        context.playheadUs.get(),
+        randomUUID()
+      )
+      if (next === context.project) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+        return
+      }
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+      context.edit(() => next)
+    },
   },
   {
     id: 'audio.fade',
