@@ -10,6 +10,16 @@ export type DownloadOpen = {
 }
 
 export type DownloadReceiver = ReturnType<typeof createDownload>
+const activeDownloads = new Set<DownloadReceiver>()
+
+export const cleanupDownloads = async () => {
+  await Promise.all(
+    [...activeDownloads].map(async (download) => {
+      await download.cancel(new Error('Server is shutting down'))
+      await download.completed.catch(() => undefined)
+    })
+  )
+}
 
 export const createDownload = (
   path: string,
@@ -106,7 +116,7 @@ export const createDownload = (
     reject(error instanceof Error ? error : new Error('Download failed'))
   }
 
-  return {
+  const download = {
     open: openStream,
     write,
     end,
@@ -123,4 +133,10 @@ export const createDownload = (
       return received
     },
   }
+  activeDownloads.add(download)
+  void completed.then(
+    () => activeDownloads.delete(download),
+    () => activeDownloads.delete(download)
+  )
+  return download
 }

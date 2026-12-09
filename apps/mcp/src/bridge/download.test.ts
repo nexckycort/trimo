@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { CHUNK_BYTES, createSendWindow, encodeFrame } from '@trimo/agent'
-import { createDownload } from './download.js'
+import { cleanupDownloads, createDownload } from './download.js'
 
 const directories: string[] = []
 
@@ -104,5 +104,23 @@ describe('download receiver', () => {
     await expect(readFile(`${path}.part`)).resolves.toEqual(
       Buffer.from('another download')
     )
+  })
+
+  it('removes an owned part file during shutdown cleanup', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-download-'))
+    directories.push(directory)
+    const path = join(directory, 'export.mp4')
+    const download = createDownload(path)
+    await download.open({
+      id: 'request-5',
+      stream: 16,
+      name: 'export.mp4',
+      mime: 'video/mp4',
+      size: 4,
+    })
+    await download.write(encodeFrame(16, new Uint8Array([1, 2])))
+    await cleanupDownloads()
+    await expect(download.completed).rejects.toThrow('shutting down')
+    await expect(stat(`${path}.part`)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 })

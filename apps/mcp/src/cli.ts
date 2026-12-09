@@ -1,3 +1,4 @@
+import { cleanupDownloads } from './bridge/download.ts'
 import { startBridgeHost } from './bridge/host.ts'
 import { createSession } from './bridge/session.ts'
 import { parseConfig } from './config.ts'
@@ -19,7 +20,11 @@ else {
       session.attach(socket, commands, app),
   })
   process.stderr.write(`${await bridge.pairingUrl()}\n`)
-  const shutdown = () => void bridge.close().finally(() => process.exit(0))
+  const shutdown = () =>
+    void bridge
+      .close()
+      .then(cleanupDownloads)
+      .finally(() => process.exit(0))
   process.on('SIGINT', shutdown)
   process.on('SIGTERM', shutdown)
   process.stdin.on('end', shutdown)
