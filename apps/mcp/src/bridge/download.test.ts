@@ -86,6 +86,26 @@ describe('download receiver', () => {
     expect(await readFile(path)).toEqual(Buffer.from([1, 2, 3, 4, 5, 6]))
   })
 
+  it('handles queued write rejections after an interrupted stream', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-download-'))
+    directories.push(directory)
+    const download = createDownload(join(directory, 'export.mp4'))
+    await download.open({
+      id: 'request-interrupted',
+      stream: 24,
+      name: 'export.mp4',
+      mime: 'video/mp4',
+      size: 2 * CHUNK_BYTES,
+    })
+    const first = download.write(encodeFrame(24, new Uint8Array([1])))
+    const second = download.write(encodeFrame(24, new Uint8Array([2])))
+    await download.cancel(new Error('Editor disconnected'))
+    await expect(Promise.all([first, second])).rejects.toThrow(
+      'no matching open stream'
+    )
+    await expect(download.completed).rejects.toThrow('Editor disconnected')
+  })
+
   it('preserves an existing part file when this download cannot create it', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'trimo-download-'))
     directories.push(directory)

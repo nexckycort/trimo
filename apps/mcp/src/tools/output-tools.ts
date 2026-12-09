@@ -1,4 +1,4 @@
-import { stat } from 'node:fs/promises'
+import { stat, unlink } from 'node:fs/promises'
 import { dirname, extname, resolve } from 'node:path'
 import { AgentError } from '@trimo/agent'
 import { Schema } from 'effect'
@@ -73,6 +73,14 @@ export const createOutputTools = (
           'file_exists',
           `Output file already exists: ${outputPath}`
         )
+      if (await exists(`${outputPath}.part`)) {
+        if (!overwrite)
+          throw new AgentError(
+            'file_exists',
+            `Output part file already exists: ${outputPath}.part`
+          )
+        await unlink(`${outputPath}.part`)
+      }
       const {
         outputPath: _outputPath,
         overwrite: _overwrite,

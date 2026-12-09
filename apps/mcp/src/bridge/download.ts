@@ -78,11 +78,15 @@ export const createDownload = (
       onProgress?.(size === 0 ? 1 : received / size)
       return { stream: decoded.stream, bytes: received }
     })
-    writing = task.then(() => undefined)
+    writing = task.then(
+      () => undefined,
+      () => undefined
+    )
     return task
   }
 
   const end = async (streamId: number) => {
+    await writing
     await opening
     if (streamId !== stream || !handle)
       throw new Error('Download end has no matching open stream')
