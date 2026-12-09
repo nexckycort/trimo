@@ -1,0 +1,57 @@
+---
+import Layout from '../layouts/Layout.astro'
+import { GITHUB_URL, WEB_EDITOR_URL } from '../site'
+---
+
+<Layout title='Trimo MCP · Edita videos con tu agente' description='Conecta un cliente MCP al editor web de Trimo para importar medios, montar clips, añadir títulos y exportar videos desde tu computadora.'>
+  <main class='wrap guide'>
+    <a href='/'>← Volver al inicio</a>
+    <p class='eyebrow'>Guía de Trimo MCP</p>
+    <h1>Edita con tu agente.<br />Ajusta en Trimo.</h1>
+    <p class='lede'>El servidor MCP conecta tu asistente al editor web: importa medios, edita la línea de tiempo, añade textos, controla la reproducción y exporta. El proyecto sigue siendo editable y puedes deshacer los cambios.</p>
+    <h2>Qué necesitas</h2>
+    <ul>
+      <li>Una computadora con Chrome o Edge y el editor web de Trimo.</li>
+      <li>Un cliente compatible con MCP por stdio.</li>
+      <li>Node.js 20 o posterior para el servidor compilado; Bun y pnpm para compilar desde el repositorio.</li>
+    </ul>
+    <h2>1. Prepara el servidor local</h2>
+    <p>En una copia del repositorio que incluya <code>apps/mcp</code>, instala las dependencias y compila el servidor:</p>
+    <pre><code>pnpm install
+cd apps/mcp
+bun run build
+node dist/cli.js --version</code></pre>
+    <h2>2. Conecta tu cliente MCP</h2>
+    <p>Configura un servidor por stdio con <code>node</code> como comando y la ruta absoluta a <code>apps/mcp/dist/cli.js</code> como argumento. Por ejemplo, en un cliente que use configuración JSON:</p>
+    <pre><code>{JSON.stringify({ mcpServers: { trimo: { command: 'node', args: ['/ruta/a/trimo/apps/mcp/dist/cli.js'] } } }, null, 2)}</code></pre>
+    <p>Reemplaza la ruta por la de tu computadora. Reinicia el cliente si lo necesita y pídele que use <code>connect</code>. El servidor abre un enlace de conexión; revisa la solicitud y acepta en Trimo.</p>
+    <h2>3. Pide tu primer montaje</h2>
+    <blockquote>«Importa los videos de estas rutas, crea un proyecto vertical, recorta cada toma y añade un título de entrada. Enséñame una vista previa antes de exportar.»</blockquote>
+    <p>Indica las rutas de los archivos, el orden, los tiempos y el resultado que buscas. El agente puede consultar las capacidades del editor, aplicar varias ediciones en un lote y exportar a una ruta local. Mantén visible la pestaña para obtener vistas previas.</p>
+    <h2>Qué puedes automatizar</h2>
+    <ul>
+      <li>Crear y abrir proyectos; importar video, audio e imágenes por ruta.</li>
+      <li>Recortar, dividir y ordenar clips; ajustar velocidad, transiciones y efectos.</li>
+      <li>Añadir textos, subtítulos, superposiciones, música y keyframes.</li>
+      <li>Consultar el estado, reproducir, deshacer, revisar fotogramas y exportar.</li>
+    </ul>
+    <h2>Control y límites</h2>
+    <p>El puente corre en tu computadora y se conecta al navegador por loopback. Los medios importados se transfieren al editor, sin pasar por un servicio de nube de Trimo. Tu cliente de IA tiene sus propias políticas de tratamiento de datos.</p>
+    <p>Un cliente autorizado puede leer y cambiar el proyecto e importar o exportar archivos mediante rutas locales. Conecta únicamente clientes de confianza. La exportación usa los códecs disponibles en tu navegador y sistema; su velocidad depende del equipo. El MCP controla el editor web, no la app móvil.</p>
+    <h2>Configuración y referencia técnica</h2>
+    <p>Para desarrollo local, pasa <code>--editor-url http://localhost:5173</code>. Usa <code>--no-open</code> si prefieres abrir el enlace de conexión manualmente.</p>
+    <p><a href={`${GITHUB_URL}/blob/main/apps/mcp/README.md`}>Consulta las herramientas, opciones y configuración del servidor en GitHub →</a></p>
+    <a class='btn btn-primary' href={WEB_EDITOR_URL}>Abrir el editor web</a>
+  </main>
+</Layout>
+
+<style>
+  .guide { max-width: 52rem; padding-top: 4rem; padding-bottom: 6rem; line-height: 1.8; }
+  h1 { font-size: clamp(2.5rem, 6vw, 4rem); line-height: 1.1; margin: 1rem 0 2rem; }
+  h2 { margin-top: 2.5rem; line-height: 1.3; }
+  p, ul { margin: 1rem 0; }
+  .eyebrow { margin-top: 2rem; }
+  pre { padding: 1.25rem; overflow-x: auto; background: var(--bg-deep); border: 1px solid var(--line); border-radius: 1rem; line-height: 1.6; }
+  blockquote { margin: 1rem 0; padding-left: 1.5rem; border-left: 2px solid var(--primary); }
+  a:not(.btn) { color: var(--accent); }
+</style>
