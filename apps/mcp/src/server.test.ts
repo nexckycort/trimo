@@ -55,6 +55,13 @@ describe('stdio MCP protocol', () => {
     expect(result.tools.every((tool) => tool.annotations !== undefined)).toBe(
       true
     )
+    expect(
+      result.tools.find((tool) => tool.name === 'get_state')?.annotations
+    ).toMatchObject({ readOnlyHint: true })
+    expect(
+      result.tools.find((tool) => tool.name === 'trim_clip')?.annotations
+        ?.idempotentHint
+    ).toBeUndefined()
     expect(result.tools.map((tool) => tool.name)).toEqual([
       'connect',
       'get_state',

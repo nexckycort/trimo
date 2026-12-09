@@ -44,7 +44,7 @@ export const createMcpServer = async (
       name: tool.name,
       title: tool.title,
       description: tool.description,
-      annotations: tool.annotations ?? toolAnnotations(tool.name),
+      annotations: tool.annotations ?? toolAnnotations[tool.name] ?? {},
       inputSchema: jsonSchema(tool.input),
       outputSchema: jsonSchema(tool.output ?? ResultSchema),
     })),
@@ -109,18 +109,22 @@ const jsonSchema = (schema: NonNullable<ToolDefinition['input']>) => {
   }
 }
 
-const toolAnnotations = (name: string) => ({
-  readOnlyHint: name.startsWith('get_') || name.startsWith('list_'),
-  destructiveHint: ['delete_', 'remove_', 'replace_'].some((prefix) =>
-    name.startsWith(prefix)
-  ),
-  idempotentHint: !['add_', 'duplicate_', 'split_', 'import_'].some((prefix) =>
-    name.startsWith(prefix)
-  ),
-  openWorldHint: [
-    'connect',
-    'import_media',
-    'export_video',
-    'preview_frame',
-  ].includes(name),
-})
+const toolAnnotations: Record<
+  string,
+  NonNullable<ToolDefinition['annotations']>
+> = {
+  get_state: { readOnlyHint: true, idempotentHint: true },
+  get_capabilities: { readOnlyHint: true, idempotentHint: true },
+  list_projects: { readOnlyHint: true, idempotentHint: true },
+  connect: { idempotentHint: true, openWorldHint: true },
+  disconnect: { idempotentHint: true },
+  undo: { destructiveHint: true },
+  redo: { destructiveHint: true },
+  apply_edits: { destructiveHint: true },
+  set_timeline: { destructiveHint: true },
+  set_captions: { destructiveHint: true },
+  open_project: { destructiveHint: true },
+  export_video: { destructiveHint: true, openWorldHint: true },
+  import_media: { destructiveHint: true, openWorldHint: true },
+  preview_frame: { readOnlyHint: true, openWorldHint: true },
+}
