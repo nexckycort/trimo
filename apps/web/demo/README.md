@@ -46,6 +46,14 @@ Run from `apps/web` after `pnpm install --frozen-lockfile` at the repository roo
 
    `clips` writes 60 fps JPEG frames of each edit from the take, with their key chips, into `work/duo/web/`, and lists them in `clips.json`. The export clip is sped up to two seconds, and its `speed` says by how much, so the compositor can label it. `score` reads `{ sections, accents }`, where sections use the same kinds as the cuts and accents are cut times in seconds, and writes the punchier variant of the score: a driven bass, off-beat chord stabs and a hit on every cut.
 
+6. To assemble a finished cut inside the editor itself, write a plan and let the script edit it through the UI.
+
+   ```sh
+   TRIMO_DEMO_DISPLAY=:2 bun demo/assemble.ts --build plan.json
+   ```
+
+   The plan (`assemble-plan.ts`) lists the clips in order with how many seconds of each to keep, the transitions, the music, image overlays and texts, each with its start, end, template, size and position, and the export settings. The script creates a project, imports the clips, sets the canvas ratio, cuts every clip at the beat with Dividir and deletes the rest, adds transitions, the music, the overlays and the texts, and drags their ends to the planned times. It then exports and saves both the video and the `.trimo` project. `window.trimo` is used only to move the playhead and to wait for the editor's state. The script records the browser window to `assembly.mkv`, takes a screenshot after each stage and saves preview stills of every text, all in the plan's `shots` folder. Add `--no-export` for a dry run. The build goes to `work/duo-trimo/dist` unless `TRIMO_DEMO_DIST` is set.
+
 ## What is measured
 
 Nothing is drawn by the app for the demo. A small init script counts `requestAnimationFrame` callbacks, draws the cursor and click ripple, and records the export start and completion; the recorder reads the counter and Chrome's process data from outside the page three times a second.
