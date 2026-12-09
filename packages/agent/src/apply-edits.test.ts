@@ -161,3 +161,80 @@ test('rejects duplicate ids created by clip_to_overlay and extract_audio', () =>
     )
   ).toMatchObject({ _tag: 'Rejected', code: 'duplicate_id' })
 })
+
+test('deleted ids reject later edits and can be reused', () => {
+  const base = addImported(project, [asset], () => 'c')
+  const remove = { op: 'delete_item', kind: 'clip', id: 'c' } as const
+  expect(
+    applyEdits(
+      base,
+      [remove, { op: 'update_clip', clipId: 'c', volume: 0 }],
+      context
+    )
+  ).toMatchObject({ _tag: 'Rejected', index: 1, code: 'not_found' })
+  expect(
+    applyEdits(
+      base,
+      [remove, { op: 'add_clip', id: 'c', media: { assetId: 'a' } }],
+      context
+    )
+  ).toMatchObject({ _tag: 'Applied', created: [{ index: 1, id: 'c' }] })
+})
+
+test('clip range updates shift keyframes and preserve identity on unchanged volume', () => {
+  const base = addImported(project, [asset], () => 'c')
+  const update = { op: 'update_clip', clipId: 'c' } as const
+  const noop = applyEdits(base, [{ ...update, volume: 1 }], context)
+  expect(noop._tag === 'Applied' && noop.project).toBe(base)
+  expect(
+    applyEdits(base, [{ ...update, volume: 1 }], context, true)
+  ).toMatchObject({ _tag: 'Rejected' })
+  expect(
+    applyEdits(
+      base,
+      [
+        {
+          op: 'set_keyframe',
+          target: { kind: 'clip', id: 'c' },
+          atUs: 2000000,
+        },
+        { ...update, inUs: 1000000 },
+      ],
+      context
+    )
+  ).toMatchObject({
+    _tag: 'Applied',
+    project: { clips: [{ keyframes: [{ offsetUs: 1000000 }] }] },
+  })
+})
+
+test('source range validation rejects inverted, short and out-of-source edits on all media lanes', () => {
+  const base = addImported(project, [asset], () => 'c')
+  for (const range of [
+    { inUs: 7000000, outUs: 1000000 },
+    { outUs: 1 },
+    { outUs: 20000000 },
+  ]) {
+    for (const ops of [
+      [{ op: 'update_clip', clipId: 'c', ...range }],
+      [
+        { op: 'add_overlay', id: 'o', startUs: 0, media: { assetId: 'a' } },
+        { op: 'update_overlay', overlayId: 'o', ...range },
+      ],
+      [
+        { op: 'add_audio', id: 's', startUs: 0, media: { assetId: 's' } },
+        { op: 'update_audio', audioId: 's', ...range },
+      ],
+    ] as const) {
+      expect(
+        applyEdits(base, ops, {
+          ...context,
+          media: (ref) =>
+            'assetId' in ref && ref.assetId === 's'
+              ? { ...asset, id: 's', kind: 'audio' }
+              : asset,
+        })
+      ).toMatchObject({ _tag: 'Rejected', code: 'invalid' })
+    }
+  }
+})

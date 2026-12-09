@@ -131,18 +131,30 @@ export const handleLaneMedia = (
   if (op.op === 'update_overlay') {
     const overlay = project.overlays.find((item) => item.id === op.overlayId)
     if (!overlay) return project
-    const ranged = {
-      ...project,
-      overlays: project.overlays.map((item) =>
-        item.id === op.overlayId
-          ? {
-              ...item,
-              inUs: op.inUs ?? item.inUs,
-              outUs: op.outUs ?? item.outUs,
-            }
-          : item
-      ),
-    }
+    const inUs = op.inUs ?? overlay.inUs
+    const outUs = op.outUs ?? overlay.outUs
+    const ranged =
+      inUs === overlay.inUs && outUs === overlay.outUs
+        ? project
+        : {
+            ...project,
+            overlays: project.overlays.map((item) =>
+              item === overlay
+                ? {
+                    ...item,
+                    inUs,
+                    outUs,
+                    keyframes:
+                      inUs === item.inUs
+                        ? item.keyframes
+                        : item.keyframes.map((frame) => ({
+                            ...frame,
+                            offsetUs: frame.offsetUs - (inUs - item.inUs),
+                          })),
+                  }
+                : item
+            ),
+          }
     const moved =
       op.startUs === undefined
         ? ranged

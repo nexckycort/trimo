@@ -137,14 +137,17 @@ export const handleKeyAudio = (
       : project
   const clip = existing ?? added.audioClips.find((item) => item.id === id)
   if (!clip) return added
-  const trimmed = {
-    ...added,
-    audioClips: added.audioClips.map((item) =>
-      item.id === id
-        ? { ...item, inUs: op.inUs ?? item.inUs, outUs: op.outUs ?? item.outUs }
-        : item
-    ),
-  }
+  const inUs = op.inUs ?? clip.inUs
+  const outUs = op.outUs ?? clip.outUs
+  const trimmed =
+    inUs === clip.inUs && outUs === clip.outUs
+      ? added
+      : {
+          ...added,
+          audioClips: added.audioClips.map((item) =>
+            item.id === id ? { ...item, inUs, outUs } : item
+          ),
+        }
   const positioned = moveAudioClip(
     trimmed,
     id,

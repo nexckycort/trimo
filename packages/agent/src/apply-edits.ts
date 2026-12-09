@@ -1,4 +1,4 @@
-import type { Asset, Project } from '@trimo/core'
+import { MIN_CLIP_US, type Asset, type Project } from '@trimo/core'
 import { Schema } from 'effect'
 import { EditOp, handleEditOp } from './ops/index.ts'
 import type { WireMediaRef } from './ops/parts.ts'
@@ -122,6 +122,10 @@ export const checkTargets = (
               message: `${target.id} was not found`,
             },
           ]
+      if (exists && op.op === 'delete_item' && op.kind !== 'transition') {
+        state.ids.delete(op.id)
+        state.lanes.delete(op.id)
+      }
       const newId =
         op.op === 'add_clip' ||
         op.op === 'add_text' ||
@@ -173,6 +177,45 @@ const validate = (
   op: typeof EditOp.Type,
   context: EditContext
 ) => {
+  if (
+    (op.op === 'update_clip' ||
+      op.op === 'update_audio' ||
+      op.op === 'update_overlay' ||
+      op.op === 'add_audio') &&
+    (op.inUs !== undefined || op.outUs !== undefined)
+  ) {
+    const item =
+      op.op === 'update_clip'
+        ? project.clips.find((c) => c.id === op.clipId)
+        : op.op === 'update_audio'
+          ? project.audioClips.find((c) => c.id === op.audioId)
+          : op.op === 'update_overlay'
+            ? project.overlays.find((c) => c.id === op.overlayId)
+            : undefined
+    const asset = item
+      ? project.assets[item.assetId]
+      : op.op === 'add_audio'
+        ? context.media(op.media)
+        : undefined
+    const bounds =
+      item &&
+      ('reversed' in item
+        ? item.reversed
+        : 'cutout' in item
+          ? item.cutout
+          : undefined)
+    const inUs = op.inUs ?? item?.inUs ?? 0
+    const outUs = op.outUs ?? item?.outUs ?? asset?.durationUs ?? 0
+    const speed = item && 'speed' in item ? item.speed : 1
+    if (
+      inUs < (bounds?.inUs ?? 0) ||
+      outUs >
+        (bounds?.outUs ??
+          (asset?.kind === 'image' ? Infinity : (asset?.durationUs ?? 0))) ||
+      outUs - inUs < MIN_CLIP_US * speed
+    )
+      return { code: 'invalid' as const, message: 'Invalid source range' }
+  }
   const targetId =
     op.op === 'move_clip' || op.op === 'trim_clip' ? op.clipId : undefined
   if (targetId && !project.clips.some((clip) => clip.id === targetId))

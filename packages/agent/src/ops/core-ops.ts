@@ -77,12 +77,30 @@ export const handleCoreOp = (
     if (!clip) return project
     const inUs = op.inUs ?? clip.inUs
     const outUs = op.outUs ?? clip.outUs
-    const trimmed = {
-      ...project,
-      clips: project.clips.map((item) =>
-        item.id === op.clipId ? { ...item, inUs, outUs } : item
-      ),
-    }
+    const offsetUs =
+      (clip.reversed ? clip.outUs - outUs : inUs - clip.inUs) / clip.speed
+    const trimmed =
+      inUs === clip.inUs && outUs === clip.outUs
+        ? project
+        : {
+            ...project,
+            clips: project.clips.map((item) =>
+              item === clip
+                ? {
+                    ...clip,
+                    inUs,
+                    outUs,
+                    keyframes:
+                      offsetUs === 0
+                        ? clip.keyframes
+                        : clip.keyframes.map((frame) => ({
+                            ...frame,
+                            offsetUs: Math.round(frame.offsetUs - offsetUs),
+                          })),
+                  }
+                : item
+            ),
+          }
     const sped =
       op.speed === undefined
         ? trimmed
