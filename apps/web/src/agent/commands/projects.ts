@@ -66,6 +66,6 @@ export const openProjectCommand: AgentCommandHandler = async (params) => {
   return {
     projectId: decoded.success.projectId,
     revision: currentRevision(),
-    state: currentState(),
+    state: await currentState(),
   }
 }

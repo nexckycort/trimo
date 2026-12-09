@@ -138,7 +138,7 @@ const applyWithMedia = async (
           ]
         : []
     }),
-    ...(options.returnState !== false && { state: currentState() }),
+    ...(options.returnState !== false && { state: await currentState() }),
   }
 }
 
