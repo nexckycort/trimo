@@ -60,6 +60,18 @@ export type PreparedUploads = {
   refForPath: (path: string) => { upload: number }
 }
 
+export const cleanupFailedUpload = async <T>(
+  call: Promise<T>,
+  uploads: readonly { source: { destroy?: () => unknown } }[]
+) => {
+  try {
+    return await call
+  } catch (error) {
+    uploads.forEach((upload) => upload.source.destroy?.())
+    throw error
+  }
+}
+
 let uploadStreamId = 0
 
 export const nextUploadStream = () => {
@@ -257,19 +269,22 @@ export const createMediaTools = (
           )
         }
         const refs = options.paths.map((path) => prepared.refForPath(path))
-        const result = await session.call(
-          'edit.apply',
-          {
-            ops: importOps(refs, placement, options.atUs),
-            uploads: prepared.descriptors,
-            wait: options.wait ?? 'media',
-            returnState: options.returnState,
-          },
-          {
-            ...context,
-            uploads: prepared.transfers,
-            idleMs: 60_000,
-          }
+        const result = await cleanupFailedUpload(
+          session.call(
+            'edit.apply',
+            {
+              ops: importOps(refs, placement, options.atUs),
+              uploads: prepared.descriptors,
+              wait: options.wait ?? 'media',
+              returnState: options.returnState,
+            },
+            {
+              ...context,
+              uploads: prepared.transfers,
+              idleMs: 60_000,
+            }
+          ),
+          prepared.transfers
         )
         const output = Schema.decodeUnknownSync(
           Schema.Record(Schema.String, Schema.Unknown)

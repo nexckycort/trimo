@@ -3,7 +3,7 @@ import { Project } from '@trimo/core'
 import { Schema } from 'effect'
 import type { createSession } from '../bridge/session.js'
 import { nextUploadStream, prepareMediaRequest } from './media-tools.js'
-import type { ToolDefinition } from './registry.js'
+import type { ToolContext, ToolDefinition } from './registry.js'
 
 const BatchOptions = {
   ifRevision: Schema.optionalKey(Schema.Int),
@@ -71,16 +71,8 @@ export const createEditTools = (
       ...BatchOptions,
       strict: Schema.optionalKey(Schema.Boolean),
     }),
-    run: async (input, context) => {
-      const prepared = await prepareMediaRequest(
-        batchRequest(input),
-        nextUploadStream
-      )
-      return session.call('edit.apply', prepared.params, {
-        ...context,
-        uploads: prepared.uploads,
-      })
-    },
+    run: (input, context) =>
+      applyMediaEdit(session, batchRequest(input), context),
   },
   ...granular.map((tool) => createGranularEditTool(session, tool)),
   {
@@ -107,7 +99,8 @@ export const createEditTools = (
           'no_project',
           'Open a project before setting its timeline'
         )
-      const prepared = await prepareMediaRequest(
+      return applyMediaEdit(
+        session,
         {
           ops: compileTimeline(
             decoded.success.projectFile,
@@ -125,12 +118,8 @@ export const createEditTools = (
           }),
           ...options,
         },
-        nextUploadStream
+        context
       )
-      return session.call('edit.apply', prepared.params, {
-        ...context,
-        uploads: prepared.uploads,
-      })
     },
   },
 ]
@@ -187,14 +176,24 @@ export const createGranularEditTool = (
         ops: [{ ...args, op: op.literal }],
         ...(typeof ifRevision === 'number' && { ifRevision }),
       }
-      const prepared = await prepareMediaRequest(request, nextUploadStream)
-      return granularSummary(
-        await session.call('edit.apply', prepared.params, {
-          ...context,
-          uploads: prepared.uploads,
-        })
-      )
+      return granularSummary(await applyMediaEdit(session, request, context))
     },
+  }
+}
+
+const applyMediaEdit = async (
+  session: ReturnType<typeof createSession>,
+  request: unknown,
+  context: ToolContext
+) => {
+  const prepared = await prepareMediaRequest(request, nextUploadStream)
+  try {
+    return await session.call('edit.apply', prepared.params, {
+      ...context,
+      uploads: prepared.uploads,
+    })
+  } finally {
+    prepared.uploads.forEach((upload) => upload.source.destroy?.())
   }
 }
 

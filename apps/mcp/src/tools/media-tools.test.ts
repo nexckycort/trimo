@@ -1,10 +1,15 @@
-import { afterEach, describe, expect, it } from 'bun:test'
+import { afterEach, describe, expect, it, spyOn } from 'bun:test'
+import { once } from 'node:events'
+import { ReadStream } from 'node:fs'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { AgentError } from '@trimo/agent'
+import { createSession } from '../bridge/session.js'
+import { createEditTools } from './edit-tools.js'
 import {
   importOps,
+  cleanupFailedUpload,
   pairAssetPaths,
   prepareMediaRequest,
   prepareUploads,
@@ -127,5 +132,43 @@ describe('media tool uploads', () => {
       { assetId: 'audio', upload: 0, path: 'tone.wav' },
       { assetId: 'second-video', upload: 2, path: 'b.mp4' },
     ])
+  })
+
+  it('closes the add_clip read stream when no editor is connected', async () => {
+    const path = await fixture()
+    const session = createSession(async () => 'https://editor.example', 0)
+    const call = spyOn(session, 'call')
+    const tool = createEditTools(session).find(
+      (entry) => entry.name === 'add_clip'
+    )
+    if (!tool) throw new Error('Missing add_clip tool')
+    await expect(tool.run({ media: { path } }, {})).rejects.toMatchObject({
+      code: 'not_connected',
+    })
+
+    const source = call.mock.calls[0]?.[2]?.uploads?.[0]?.source
+    if (!(source instanceof ReadStream)) throw new Error('Missing read stream')
+    const closed = source.closed ? Promise.resolve() : once(source, 'close')
+    try {
+      expect(source.destroyed).toBe(true)
+    } finally {
+      source.destroy()
+      await closed
+    }
+  })
+
+  it('destroys upload streams when the bridge call fails before sending', async () => {
+    let destroyed = 0
+    const upload = {
+      source: {
+        destroy: () => {
+          destroyed += 1
+        },
+      },
+    }
+    await expect(
+      cleanupFailedUpload(Promise.reject(new Error('No editor')), [upload])
+    ).rejects.toThrow('No editor')
+    expect(destroyed).toBe(1)
   })
 })
