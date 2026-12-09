@@ -68,6 +68,22 @@ describe('pairing links', () => {
     expect(agentStore.state.status).toBe('consent')
   })
 
+  it('does not open consent for a malformed pairing link', () => {
+    const replaced: string[] = []
+    expect(
+      readPairingLink({
+        location: { href: 'https://trimo-web.pages.dev/#agent=garbage' },
+        history: {
+          replaceState: (_data, _unused, url) => replaced.push(String(url)),
+        },
+        sessionStorage: { getItem: () => null },
+      })
+    ).toBeNull()
+    expect(replaced).toEqual(['/'])
+    expect(agentStore.state.status).toBe('idle')
+    expect(agentStore.state.pairing).toBeNull()
+  })
+
   it('resumes only a valid pairing saved after consent', () => {
     const pairing = readPairingLink({
       location: { href: 'https://trimo-web.pages.dev/' },

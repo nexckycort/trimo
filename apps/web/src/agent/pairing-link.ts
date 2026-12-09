@@ -44,7 +44,10 @@ export const readPairingLink = (environment?: {
   const found = pairingFromUrl(browser.location.href)
   if (found.hadPairing) {
     browser.history.replaceState(null, '', found.cleanUrl)
-    setAgentState({ status: 'consent', pairing: found.pairing })
+    setAgentState({
+      status: found.pairing ? 'consent' : 'idle',
+      pairing: found.pairing,
+    })
     return found.pairing
   }
   const saved = parsePairing(readSavedPairing(browser.sessionStorage))
