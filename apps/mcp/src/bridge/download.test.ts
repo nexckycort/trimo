@@ -64,4 +64,25 @@ describe('download receiver', () => {
     await expect(stat(`${path}.part`)).rejects.toMatchObject({ code: 'ENOENT' })
     await expect(stat(path)).rejects.toMatchObject({ code: 'ENOENT' })
   })
+
+  it('serializes concurrent frame writes and counts every acknowledgement', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-download-'))
+    directories.push(directory)
+    const path = join(directory, 'export.mp4')
+    const download = createDownload(path)
+    await download.open({
+      id: 'request-3',
+      stream: 14,
+      name: 'export.mp4',
+      mime: 'video/mp4',
+      size: 6,
+    })
+    const acks = await Promise.all([
+      download.write(encodeFrame(14, new Uint8Array([1, 2, 3]))),
+      download.write(encodeFrame(14, new Uint8Array([4, 5, 6]))),
+    ])
+    expect(acks.map((ack) => ack.bytes)).toEqual([3, 6])
+    await download.end(14)
+    expect(await readFile(path)).toEqual(Buffer.from([1, 2, 3, 4, 5, 6]))
+  })
 })

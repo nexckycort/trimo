@@ -22,6 +22,7 @@ export const createDownload = (
   let stream: number | undefined
   let size = 0
   let received = 0
+  let writing = Promise.resolve()
   let resolve!: () => void
   let reject!: (error: Error) => void
   let settled = false
@@ -51,17 +52,21 @@ export const createDownload = (
     })
   }
 
-  const write = async (frame: Uint8Array) => {
+  const write = (frame: Uint8Array) => {
     const decoded = decodeFrame(frame)
-    await opening
-    if (!handle || decoded.stream !== stream)
-      throw new Error('Download frame has no matching open stream')
-    const total = received + decoded.payload.byteLength
-    if (total > size) throw new Error('Download exceeded its declared size')
-    await handle.writeFile(decoded.payload)
-    received = total
-    onProgress?.(size === 0 ? 1 : received / size)
-    return { stream: decoded.stream, bytes: received }
+    const task = writing.then(async () => {
+      await opening
+      if (!handle || decoded.stream !== stream)
+        throw new Error('Download frame has no matching open stream')
+      const total = received + decoded.payload.byteLength
+      if (total > size) throw new Error('Download exceeded its declared size')
+      await handle.writeFile(decoded.payload)
+      received = total
+      onProgress?.(size === 0 ? 1 : received / size)
+      return { stream: decoded.stream, bytes: received }
+    })
+    writing = task.then(() => undefined)
+    return task
   }
 
   const end = async (streamId: number) => {
