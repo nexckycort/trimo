@@ -292,4 +292,24 @@ describe('bridge session', () => {
     await expect(result).resolves.toEqual({ name: 'export.mp4', bytes: 4 })
     expect(await readFile(path)).toEqual(Buffer.from([1, 2, 3, 4]))
   })
+
+  it('cancels a download when the editor rejects an export', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-session-download-'))
+    directories.push(directory)
+    const editor = socket()
+    const session = createSession(async () => 'url')
+    session.attach(editor, ['export.run'])
+    const download = createDownload(join(directory, 'export.mp4'))
+    const result = session.call('export.run', {}, { download })
+    await Bun.sleep(0)
+    const request = sent(editor, 0)
+    editor.receive({
+      type: 'response',
+      id: request.id,
+      ok: false,
+      error: { code: 'unsupported_export', message: 'Export is unsupported' },
+    })
+    await expect(result).rejects.toMatchObject({ code: 'unsupported_export' })
+    await expect(download.completed).rejects.toThrow('Download finished')
+  })
 })

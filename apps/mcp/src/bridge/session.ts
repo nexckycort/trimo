@@ -214,10 +214,7 @@ export const createSession = (
             message.error?.hint
           )
         )
-      } else {
-        void request.download?.cancel(new Error('Export was rejected'))
-        request.resolve(message.result)
-      }
+      } else request.resolve(message.result)
     })
     socket.on('close', () => {
       if (controller !== socket) return
