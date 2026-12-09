@@ -33,10 +33,12 @@ const ImportInput = Schema.Struct({
     Schema.isMinLength(1),
     Schema.isMaxLength(50)
   ),
-  placement: Schema.optional(Schema.Literals(['timeline', 'overlay', 'audio'])),
-  atUs: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
-  wait: Schema.optional(Schema.Literals(['none', 'media', 'proxies'])),
-  returnState: Schema.optional(Schema.Boolean),
+  placement: Schema.optionalKey(
+    Schema.Literals(['timeline', 'overlay', 'audio'])
+  ),
+  atUs: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+  wait: Schema.optionalKey(Schema.Literals(['none', 'media', 'proxies'])),
+  returnState: Schema.optionalKey(Schema.Boolean),
 })
 
 export type ResolvedMediaPath = {

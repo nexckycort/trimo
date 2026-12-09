@@ -8,27 +8,29 @@ import type { ToolDefinition } from './registry.js'
 
 const ExportInput = Schema.Struct({
   outputPath: Schema.String.check(Schema.isMinLength(1)),
-  resolution: Schema.optional(Schema.Literals([480, 720, 1080, 2160])),
-  fps: Schema.optional(
+  resolution: Schema.optionalKey(Schema.Literals([480, 720, 1080, 2160])),
+  fps: Schema.optionalKey(
     Schema.Finite.check(
       Schema.isGreaterThanOrEqualTo(1),
       Schema.isLessThanOrEqualTo(120)
     )
   ),
-  codec: Schema.optional(Schema.Literals(['h264', 'hevc'])),
-  quality: Schema.optional(
+  codec: Schema.optionalKey(Schema.Literals(['h264', 'hevc'])),
+  quality: Schema.optionalKey(
     Schema.Literals(['smaller', 'recommended', 'higher'])
   ),
-  audioOnly: Schema.optional(Schema.Boolean),
-  overwrite: Schema.optional(Schema.Boolean),
-  waitForStabilization: Schema.optional(Schema.Boolean),
+  audioOnly: Schema.optionalKey(Schema.Boolean),
+  overwrite: Schema.optionalKey(Schema.Boolean),
+  waitForStabilization: Schema.optionalKey(Schema.Boolean),
 })
 const PreviewInput = Schema.Struct({
-  timeUs: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
-  maxSize: Schema.optional(
+  timeUs: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
+  ),
+  maxSize: Schema.optionalKey(
     Schema.Int.check(Schema.isBetween({ minimum: 64, maximum: 1920 }))
   ),
-  format: Schema.optional(Schema.Literals(['jpeg', 'png'])),
+  format: Schema.optionalKey(Schema.Literals(['jpeg', 'png'])),
 })
 const ReverseInput = Schema.Struct({ clipId: Schema.String })
 const FreezeInput = Schema.Struct({

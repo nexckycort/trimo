@@ -157,6 +157,43 @@ describe('stdio MCP protocol', () => {
     })
   })
 
+  it('does not advertise rejected null values for optional fields on any tool', async () => {
+    const client = await setup()
+    const result = await client.listTools()
+    const nullableFields = result.tools.flatMap((tool) => {
+      const schema = tool.inputSchema as {
+        properties?: Record<string, unknown>
+        required?: string[]
+      }
+      return Object.entries(schema.properties ?? {})
+        .filter(
+          ([key, value]) =>
+            !schema.required?.includes(key) && acceptsNull(value)
+        )
+        .map(([key]) => `${tool.name}.${key}`)
+    })
+    expect(result.tools).toHaveLength(51)
+    expect(nullableFields).toEqual([
+      'set_clip_look.filter',
+      'set_clip_look.effect',
+    ])
+    const nullableLook = await client.callTool({
+      name: 'set_clip_look',
+      arguments: { clipId: 'clip', filter: null, effect: null },
+    })
+    expect(JSON.parse(textContent(nullableLook))).toMatchObject({
+      error: { code: 'not_connected' },
+    })
+    const addText = result.tools.find((tool) => tool.name === 'add_text')
+    expect(JSON.stringify(addText?.inputSchema)).toContain('"durationUs"')
+    const overlay = result.tools.find((tool) => tool.name === 'add_overlay')
+    const overlaySchema = JSON.stringify(overlay?.inputSchema)
+    expect(overlaySchema).toContain('"brightness"')
+    expect(overlaySchema).toContain('"vignette"')
+    expect(overlaySchema).toContain('"resetAdjust"')
+    expect(overlaySchema).toContain('"atUs"')
+  })
+
   it('publishes concrete edit and timeline schemas', async () => {
     const client = await setup()
     const tools = await client.listTools()
@@ -303,4 +340,16 @@ const textContent = (result: Record<string, unknown>) => {
     typeof first.text === 'string'
     ? first.text
     : ''
+}
+
+const acceptsNull = (schema: unknown): boolean => {
+  if (typeof schema !== 'object' || schema === null) return false
+  const type = 'type' in schema ? schema.type : undefined
+  if (type === 'null' || (Array.isArray(type) && type.includes('null')))
+    return true
+  const anyOf =
+    'anyOf' in schema && Array.isArray(schema.anyOf) ? schema.anyOf : []
+  const oneOf =
+    'oneOf' in schema && Array.isArray(schema.oneOf) ? schema.oneOf : []
+  return [...anyOf, ...oneOf].some(acceptsNull)
 }
