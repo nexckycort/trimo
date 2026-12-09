@@ -3,11 +3,13 @@ import { randomUUID } from 'node:crypto'
 import {
   AgentError,
   createSendWindow,
+  decodeFrame,
   decodeEditorMessage,
   ERROR_CODES,
   WINDOW_BYTES,
 } from '@trimo/agent'
 import type { RawData } from 'ws'
+import type { DownloadReceiver } from './download.js'
 import { sendUpload, type UploadTransfer } from './upload.js'
 
 export type CallOptions = {
@@ -15,6 +17,7 @@ export type CallOptions = {
   idleMs?: number
   onProgress?: (progress: number, message?: string) => void
   uploads?: readonly UploadTransfer[]
+  download?: DownloadReceiver
 }
 
 const noCancelTimeout: () => void = () => undefined
@@ -28,6 +31,8 @@ type Pending = {
   abort?: () => void
   onProgress?: CallOptions['onProgress']
   cancelUploads?: () => void
+  download?: DownloadReceiver
+  cancelDownload?: () => void
 }
 type SessionSocket = {
   OPEN: number
@@ -59,7 +64,31 @@ export const createSession = (
     number,
     { window: ReturnType<typeof createSendWindow>; request: Pending }
   >()
+  const downloads = new Map<
+    number,
+    { receiver: DownloadReceiver; request: Pending }
+  >()
   const waiters = new Set<(socket: SessionSocket) => void>()
+  const failDownload = (
+    download: { receiver: DownloadReceiver; request: Pending },
+    error: unknown,
+    socket: SessionSocket
+  ) => {
+    const stream = download.receiver.stream
+    if (stream !== undefined && socket.readyState === socket.OPEN)
+      socket.send(
+        JSON.stringify({
+          type: 'stream.abort',
+          stream,
+          message: error instanceof Error ? error.message : 'Download failed',
+        })
+      )
+    const requestId = download.receiver.requestId
+    if (!requestId || !pending.has(requestId)) return
+    pending.delete(requestId)
+    finish(download.request)
+    download.request.reject(downloadError(error))
+  }
   const attach = (
     socket: SessionSocket,
     supportedCommands: readonly string[],
@@ -83,20 +112,68 @@ export const createSession = (
     waiters.forEach((resolve) => resolve(socket))
     waiters.clear()
     socket.on('message', (data, binary) => {
-      if (binary) return
+      if (binary) {
+        const frame = rawBuffer(data)
+        const decodedFrame = decodeFrame(frame)
+        const download = downloads.get(decodedFrame.stream)
+        if (!download) return
+        void download.receiver
+          .write(frame)
+          .then((ack) => {
+            download.request.reset()
+            if (socket.readyState === socket.OPEN)
+              socket.send(JSON.stringify({ type: 'stream.ack', ...ack }))
+          })
+          .catch((error: unknown) => failDownload(download, error, socket))
+        return
+      }
       const decoded = decodeEditorMessage(parseMessage(data))
       if (decoded._tag !== 'Success') return
       const message = decoded.success
+      if (message.type === 'stream.open') {
+        const request = pending.get(message.id)
+        const receiver = request?.download
+        if (!request || !receiver) return
+        downloads.set(message.stream, {
+          receiver,
+          request,
+        })
+        request.cancelDownload = () => downloads.delete(message.stream)
+        void receiver
+          .open(message)
+          .catch((error: unknown) =>
+            failDownload({ receiver, request }, error, socket)
+          )
+        request.reset()
+        return
+      }
+      if (message.type === 'stream.end') {
+        const download = downloads.get(message.stream)
+        if (!download) return
+        void download.receiver
+          .end(message.stream)
+          .then(() => download.request.reset())
+          .catch((error: unknown) => failDownload(download, error, socket))
+        return
+      }
+      if (message.type === 'stream.abort') {
+        const download = downloads.get(message.stream)
+        if (!download) {
+          streams
+            .get(message.stream)
+            ?.window.fail(new AgentError('unsupported_media', message.message))
+          return
+        }
+        void download.receiver.abort(message.stream, message.message).then(
+          () => failDownload(download, new Error(message.message), socket),
+          (error: unknown) => failDownload(download, error, socket)
+        )
+        return
+      }
       if (message.type === 'stream.ack') {
         const upload = streams.get(message.stream)
         upload?.window.ack(message.bytes)
         upload?.request.reset()
-        return
-      }
-      if (message.type === 'stream.abort') {
-        streams
-          .get(message.stream)
-          ?.window.fail(new AgentError('unsupported_media', message.message))
         return
       }
       if (message.type === 'progress') {
@@ -108,10 +185,26 @@ export const createSession = (
       if (message.type !== 'response') return
       const request = pending.get(message.id)
       if (!request) return
+      if (message.ok && request.download) {
+        void request.download.completed.then(
+          () => {
+            if (!pending.has(message.id)) return
+            pending.delete(message.id)
+            finish(request)
+            request.resolve(message.result)
+          },
+          (error: unknown) => {
+            if (!pending.has(message.id)) return
+            pending.delete(message.id)
+            finish(request)
+            request.reject(downloadError(error))
+          }
+        )
+        return
+      }
       pending.delete(message.id)
       finish(request)
-      if (message.ok) request.resolve(message.result)
-      else
+      if (!message.ok) {
         request.reject(
           new AgentError(
             ERROR_CODES.find((code) => code === message.error?.code) ??
@@ -120,6 +213,10 @@ export const createSession = (
             message.error?.hint
           )
         )
+      } else {
+        void request.download?.cancel(new Error('Export was rejected'))
+        request.resolve(message.result)
+      }
     })
     socket.on('close', () => {
       if (controller !== socket) return
@@ -202,6 +299,7 @@ export const createSession = (
         abort,
         ...(options.signal && { signal: options.signal }),
         ...(options.onProgress && { onProgress: options.onProgress }),
+        ...(options.download && { download: options.download }),
       }
       const uploadController = new AbortController()
       const windows = options.uploads?.map((upload) => ({
@@ -274,7 +372,18 @@ export const createSession = (
 const finish = (request: Pending) => {
   request.clear()
   request.cancelUploads?.()
+  request.cancelDownload?.()
+  if (request.download)
+    void request.download.cancel(new Error('Download finished'))
 }
+
+const downloadError = (error: unknown) =>
+  error instanceof AgentError
+    ? error
+    : new AgentError(
+        'export_failed',
+        error instanceof Error ? error.message : 'The export download failed'
+      )
 
 const messageText = (data: RawData) =>
   Array.isArray(data)
@@ -282,6 +391,15 @@ const messageText = (data: RawData) =>
     : data instanceof ArrayBuffer
       ? Buffer.from(new Uint8Array(data)).toString()
       : data.toString()
+
+const rawBuffer = (data: RawData) =>
+  Array.isArray(data)
+    ? Buffer.concat(data)
+    : data instanceof ArrayBuffer
+      ? Buffer.from(data)
+      : ArrayBuffer.isView(data)
+        ? Buffer.from(data.buffer, data.byteOffset, data.byteLength)
+        : Buffer.from(data)
 
 const parseMessage = (data: RawData) => {
   try {

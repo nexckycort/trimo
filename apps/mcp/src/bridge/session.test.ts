@@ -1,11 +1,22 @@
-import { describe, expect, it } from 'bun:test'
+import { afterEach, describe, expect, it } from 'bun:test'
 import { EventEmitter } from 'node:events'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { CHUNK_BYTES, decodeFrame } from '@trimo/agent'
+import { CHUNK_BYTES, decodeFrame, encodeFrame } from '@trimo/agent'
+import { createDownload } from './download.js'
 import { createSession } from './session.js'
 import { uploadStream } from './upload.js'
+
+const directories: string[] = []
+
+afterEach(async () => {
+  await Promise.all(
+    directories
+      .splice(0)
+      .map((path) => rm(path, { recursive: true, force: true }))
+  )
+})
 
 class TestSocket extends EventEmitter {
   readonly OPEN = 1 as const
@@ -21,6 +32,10 @@ class TestSocket extends EventEmitter {
 
   receive(message: unknown) {
     this.emit('message', Buffer.from(JSON.stringify(message)), false)
+  }
+
+  receiveFrame(frame: Uint8Array) {
+    this.emit('message', Buffer.from(frame), true)
   }
 }
 
@@ -231,5 +246,43 @@ describe('bridge session', () => {
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
+  })
+
+  it('writes download frames before acknowledging and completes on stream.end', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-session-download-'))
+    directories.push(directory)
+    const path = join(directory, 'export.mp4')
+    const editor = socket()
+    const session = createSession(async () => 'url')
+    session.attach(editor, ['export.run'])
+    const download = createDownload(path)
+    const result = session.call('export.run', {}, { download })
+    await Bun.sleep(0)
+    const request = sent(editor, 0)
+    editor.receive({
+      type: 'stream.open',
+      id: request.id,
+      stream: 23,
+      name: 'export.mp4',
+      mime: 'video/mp4',
+      size: 4,
+    })
+    editor.receiveFrame(encodeFrame(23, new Uint8Array([1, 2, 3, 4])))
+    await Bun.sleep(10)
+    expect(sent(editor, 1)).toEqual({
+      type: 'stream.ack',
+      stream: 23,
+      bytes: 4,
+    })
+    editor.receive({ type: 'stream.end', stream: 23 })
+    await Bun.sleep(10)
+    editor.receive({
+      type: 'response',
+      id: request.id,
+      ok: true,
+      result: { name: 'export.mp4', bytes: 4 },
+    })
+    await expect(result).resolves.toEqual({ name: 'export.mp4', bytes: 4 })
+    expect(await readFile(path)).toEqual(Buffer.from([1, 2, 3, 4]))
   })
 })

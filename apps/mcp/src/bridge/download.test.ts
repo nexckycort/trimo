@@ -1,0 +1,67 @@
+import { afterEach, describe, expect, it } from 'bun:test'
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { CHUNK_BYTES, createSendWindow, encodeFrame } from '@trimo/agent'
+import { createDownload } from './download.js'
+
+const directories: string[] = []
+
+afterEach(async () => {
+  await Promise.all(
+    directories
+      .splice(0)
+      .map((path) => rm(path, { recursive: true, force: true }))
+  )
+})
+
+describe('download receiver', () => {
+  it('writes a byte-exact file and acknowledges under the credit window', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-download-'))
+    directories.push(directory)
+    const path = join(directory, 'export.mp4')
+    const bytes = Buffer.alloc(5 * CHUNK_BYTES, 9)
+    const download = createDownload(path)
+    await download.open({
+      id: 'request-1',
+      stream: 12,
+      name: 'export.mp4',
+      mime: 'video/mp4',
+      size: bytes.length,
+    })
+    const window = createSendWindow(CHUNK_BYTES)
+    const sendChunk = async (offset: number): Promise<void> => {
+      if (offset >= bytes.length) return
+      const chunk = bytes.subarray(offset, offset + CHUNK_BYTES)
+      await window.reserve(chunk.length)
+      const ack = await download.write(encodeFrame(12, chunk))
+      if (!ack) throw new Error('Expected a download acknowledgement')
+      window.ack(ack.bytes)
+      await sendChunk(offset + CHUNK_BYTES)
+    }
+    await sendChunk(0)
+    await download.end(12)
+    await download.completed
+    expect(await readFile(path)).toEqual(bytes)
+    expect(download.received).toBe(bytes.length)
+  })
+
+  it('removes the part file and rejects when the stream is aborted', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-download-'))
+    directories.push(directory)
+    const path = join(directory, 'export.mp4')
+    const download = createDownload(path)
+    await download.open({
+      id: 'request-2',
+      stream: 13,
+      name: 'export.mp4',
+      mime: 'video/mp4',
+      size: 4,
+    })
+    await download.write(encodeFrame(13, new Uint8Array([1, 2])))
+    await download.abort(13, 'cancelled')
+    await expect(download.completed).rejects.toThrow('cancelled')
+    await expect(stat(`${path}.part`)).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(stat(path)).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+})

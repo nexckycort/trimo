@@ -12,9 +12,10 @@ import { Schema } from 'effect'
 import type { startBridgeHost } from './bridge/host.js'
 import type { createSession } from './bridge/session.js'
 import { packageVersion } from './package-version.js'
-import { toolError, toolSuccess } from './result.js'
+import { toolError, toolImageSuccess, toolSuccess } from './result.js'
 import { createEditTools } from './tools/edit-tools.js'
 import { createMediaTools } from './tools/media-tools.js'
+import { createOutputTools } from './tools/output-tools.js'
 import type { ToolContext, ToolDefinition } from './tools/registry.js'
 import { createRemainingEditTools } from './tools/remaining-edit-tools.js'
 import { createSessionTools } from './tools/session-tools.js'
@@ -36,6 +37,7 @@ export const createMcpServer = async (
     ...createMediaTools(session),
     ...createRemainingEditTools(session),
     ...createTransportTools(session),
+    ...createOutputTools(session),
   ]
   const server = new Server(
     { name: 'trimo-mcp', version: packageVersion },
@@ -83,7 +85,20 @@ export const createMcpServer = async (
       }),
     }
     try {
-      return toolSuccess(await tool.run(decoded.success, context))
+      const result = await tool.run(decoded.success, context)
+      return tool.name === 'preview_frame'
+        ? toolImageSuccess(
+            Schema.decodeUnknownSync(
+              Schema.Struct({
+                mime: Schema.String,
+                data: Schema.String,
+                width: Schema.Number,
+                height: Schema.Number,
+                timeUs: Schema.Number,
+              })
+            )(result)
+          )
+        : toolSuccess(result)
     } catch (error) {
       if (error instanceof AgentError)
         return toolError(error.code, error.message, error.hint)

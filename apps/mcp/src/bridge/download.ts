@@ -1,23 +1,115 @@
-import { createWriteStream } from 'node:fs'
-import { rename, unlink } from 'node:fs/promises'
+import { open, rename, unlink, type FileHandle } from 'node:fs/promises'
+import { decodeFrame } from '@trimo/agent'
 
-export const writeDownload = async (
+export type DownloadOpen = {
+  id: string
+  stream: number
+  name: string
+  mime: string
+  size: number
+}
+
+export type DownloadReceiver = ReturnType<typeof createDownload>
+
+export const createDownload = (
   path: string,
-  chunks: AsyncIterable<Uint8Array>
+  onProgress?: (fraction: number) => void
 ) => {
-  const part = `${path}.part`
-  const output = createWriteStream(part, { flags: 'w' })
-  try {
-    for await (const chunk of chunks)
-      if (!output.write(chunk))
-        await new Promise<void>((resolve) => output.once('drain', resolve))
-    output.end()
-    await new Promise<void>((resolve, reject) =>
-      output.once('close', resolve).once('error', reject)
-    )
-    await rename(part, path)
-  } catch (error) {
-    await unlink(part).catch(() => undefined)
-    throw error
+  const partPath = `${path}.part`
+  let handle: FileHandle | undefined
+  let opening: Promise<void> | undefined
+  let requestId: string | undefined
+  let stream: number | undefined
+  let size = 0
+  let received = 0
+  let resolve!: () => void
+  let reject!: (error: Error) => void
+  let settled = false
+  const completed = new Promise<void>((accept, fail) => {
+    resolve = accept
+    reject = fail
+  })
+  void completed.catch(() => undefined)
+
+  const openStream = (metadata: DownloadOpen) => {
+    if (handle || stream !== undefined)
+      throw new Error('A download stream is already open')
+    requestId = metadata.id
+    stream = metadata.stream
+    size = metadata.size
+    opening = open(partPath, 'w').then(async (file) => {
+      if (!settled) {
+        handle = file
+      } else {
+        await file.close()
+        await unlink(partPath)
+      }
+    })
+    return opening.catch(async (error: unknown) => {
+      await fail(error)
+      throw error
+    })
+  }
+
+  const write = async (frame: Uint8Array) => {
+    const decoded = decodeFrame(frame)
+    await opening
+    if (!handle || decoded.stream !== stream)
+      throw new Error('Download frame has no matching open stream')
+    const total = received + decoded.payload.byteLength
+    if (total > size) throw new Error('Download exceeded its declared size')
+    await handle.writeFile(decoded.payload)
+    received = total
+    onProgress?.(size === 0 ? 1 : received / size)
+    return { stream: decoded.stream, bytes: received }
+  }
+
+  const end = async (streamId: number) => {
+    await opening
+    if (streamId !== stream || !handle)
+      throw new Error('Download end has no matching open stream')
+    if (received !== size)
+      throw new Error('Download ended before its declared size')
+    const current = handle
+    handle = undefined
+    await current.close()
+    await rename(partPath, path)
+    settled = true
+    resolve()
+  }
+
+  const abort = async (streamId: number, message: string) => {
+    if (streamId !== stream) return
+    await fail(new Error(message))
+  }
+
+  const cancel = async (error: Error) => fail(error)
+
+  const fail = async (error: unknown) => {
+    if (settled) return
+    settled = true
+    const current = handle
+    handle = undefined
+    await current?.close().catch(() => undefined)
+    await unlink(partPath).catch(() => undefined)
+    reject(error instanceof Error ? error : new Error('Download failed'))
+  }
+
+  return {
+    open: openStream,
+    write,
+    end,
+    abort,
+    cancel,
+    completed,
+    get requestId() {
+      return requestId
+    },
+    get stream() {
+      return stream
+    },
+    get received() {
+      return received
+    },
   }
 }
