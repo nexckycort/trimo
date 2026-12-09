@@ -44,6 +44,7 @@ export const createMcpServer = async (
       name: tool.name,
       title: tool.title,
       description: tool.description,
+      annotations: tool.annotations ?? toolAnnotations(tool.name),
       inputSchema: jsonSchema(tool.input),
       outputSchema: jsonSchema(tool.output ?? ResultSchema),
     })),
@@ -107,3 +108,19 @@ const jsonSchema = (schema: NonNullable<ToolDefinition['input']>) => {
     }),
   }
 }
+
+const toolAnnotations = (name: string) => ({
+  readOnlyHint: name.startsWith('get_') || name.startsWith('list_'),
+  destructiveHint: ['delete_', 'remove_', 'replace_'].some((prefix) =>
+    name.startsWith(prefix)
+  ),
+  idempotentHint: !['add_', 'duplicate_', 'split_', 'import_'].some((prefix) =>
+    name.startsWith(prefix)
+  ),
+  openWorldHint: [
+    'connect',
+    'import_media',
+    'export_video',
+    'preview_frame',
+  ].includes(name),
+})

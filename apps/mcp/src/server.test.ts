@@ -52,6 +52,9 @@ describe('stdio MCP protocol', () => {
   it('lists all 46 non-byte tools with JSON schemas', async () => {
     const client = await setup()
     const result = await client.listTools()
+    expect(result.tools.every((tool) => tool.annotations !== undefined)).toBe(
+      true
+    )
     expect(result.tools.map((tool) => tool.name)).toEqual([
       'connect',
       'get_state',

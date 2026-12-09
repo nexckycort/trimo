@@ -12,7 +12,7 @@ it('does not open another editor tab when a controller is already attached', asy
     readyState: 1,
     send: () => {},
   })
-  session.attach(controller, [])
+  session.attach(controller, [], { name: 'Trimo', tabId: 'test-tab' })
   let launches = 0
   const connect = createSessionTools(
     session,
@@ -21,7 +21,7 @@ it('does not open another editor tab when a controller is already attached', asy
     () => launches++
   ).find((tool) => tool.name === 'connect')
   if (!connect) throw new Error('Connect tool missing')
-  await connect.run(
+  const result = await connect.run(
     { wait: false },
     {
       signal: new AbortController().signal,
@@ -29,5 +29,8 @@ it('does not open another editor tab when a controller is already attached', asy
     }
   )
   expect(launches).toBe(0)
+  expect(result).toMatchObject({
+    app: { name: 'Trimo', tabId: 'test-tab' },
+  })
   await bridge.close()
 })

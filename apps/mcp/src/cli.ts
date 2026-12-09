@@ -15,7 +15,8 @@ else {
     editorUrl: config.editorUrl,
     extraOrigins: config.allowOrigins,
     version: packageVersion,
-    onController: (socket, commands) => session.attach(socket, commands),
+    onController: (socket, commands, app) =>
+      session.attach(socket, commands, app),
   })
   process.stderr.write(`${await bridge.pairingUrl()}\n`)
   const shutdown = () => void bridge.close().finally(() => process.exit(0))

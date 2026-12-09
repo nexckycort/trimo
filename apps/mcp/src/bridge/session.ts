@@ -34,11 +34,13 @@ export const createSession = (
 ) => {
   let controller: SessionSocket | undefined
   let commands: readonly string[] = []
+  let app: { name: string; tabId: string } | undefined
   const pending = new Map<string, Pending>()
   const waiters = new Set<(socket: SessionSocket) => void>()
   const attach = (
     socket: SessionSocket,
-    supportedCommands: readonly string[]
+    supportedCommands: readonly string[],
+    editorApp?: { name: string; tabId: string }
   ) => {
     if (controller && controller !== socket) {
       pending.forEach((request) => {
@@ -54,6 +56,7 @@ export const createSession = (
     }
     controller = socket
     commands = supportedCommands
+    app = editorApp
     waiters.forEach((resolve) => resolve(socket))
     waiters.clear()
     socket.on('message', (data, binary) => {
@@ -174,6 +177,9 @@ export const createSession = (
   return {
     attach,
     call,
+    get app() {
+      return app
+    },
     get controller() {
       return controller
     },

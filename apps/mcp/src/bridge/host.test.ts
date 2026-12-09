@@ -27,8 +27,7 @@ test('authenticates a controller and returns a pairing URL', async () => {
       type: 'hello',
       v: 1,
       token: bridge.token,
-      tabId: 'tab',
-      app: { version: '1', commit: 'abc' },
+      app: { name: 'Trimo', tabId: 'tab' },
       commands: [],
     })
   )
@@ -82,8 +81,7 @@ test('accepts preview frames larger than four MiB', async () => {
       type: 'hello',
       v: 1,
       token: bridge.token,
-      tabId: 'tab',
-      app: { version: '1', commit: 'abc' },
+      app: { name: 'Trimo', tabId: 'tab' },
       commands: [],
     })
   )

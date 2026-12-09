@@ -11,5 +11,11 @@ export type ToolDefinition = {
   description: string
   input: Schema.ConstraintDecoder<unknown>
   output?: Schema.ConstraintDecoder<unknown>
+  annotations?: {
+    readOnlyHint?: boolean
+    destructiveHint?: boolean
+    idempotentHint?: boolean
+    openWorldHint?: boolean
+  }
   run: (input: unknown, context: ToolContext) => Promise<unknown>
 }
