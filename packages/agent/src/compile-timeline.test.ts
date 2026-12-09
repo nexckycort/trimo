@@ -3,6 +3,7 @@ import {
   addAudioClip,
   addFilterSegment,
   addImported,
+  addKeyframe,
   addOverlay,
   addText,
   createProject,
@@ -128,6 +129,45 @@ test('round trips every declared lane', () => {
   expect(result._tag).toBe('Applied')
   if (result._tag === 'Applied')
     expect(summarizeProject(result.project)).toEqual(summary)
+})
+
+test('round trips keyframed clips and texts without adding start keyframes', () => {
+  const keyed = addKeyframe(
+    addKeyframe(
+      addText(project, 'title', 0, 'Hello'),
+      { kind: 'clip', id: 'clip' },
+      4_000_000
+    ),
+    { kind: 'text', id: 'title' },
+    3_000_000
+  )
+  const summary = summarizeProject(keyed)
+  const result = applyEdits(
+    keyed,
+    compileTimeline(keyed, {
+      clips: summary.clips.map((clip) => ({
+        id: clip.id,
+        inUs: clip.inUs,
+        outUs: clip.outUs,
+        transform: clip.transform,
+      })),
+      texts: summary.texts.map((item) => ({
+        id: item.id,
+        text: item.text,
+        startUs: item.startUs,
+        endUs: item.endUs,
+        x: item.x,
+        y: item.y,
+        size: item.size,
+      })),
+    }),
+    { media: () => asset, newId: () => 'generated' }
+  )
+  expect(result._tag).toBe('Applied')
+  if (result._tag === 'Applied') {
+    expect(result.project.clips[0]?.keyframes).toHaveLength(1)
+    expect(result.project.texts[0]?.keyframes).toHaveLength(1)
+  }
 })
 
 test('compiles audio fades, filter ranges and clip effect intensity', () => {

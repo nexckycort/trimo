@@ -51,6 +51,8 @@ export const compileTimeline = (
   ids.forEach((id, index) => {
     ops.push({ op: 'move_clip', clipId: id, toIndex: index })
     const clip = spec.clips[index]!
+    const hasKeyframes =
+      (project.clips.find((item) => item.id === id)?.keyframes.length ?? 0) > 0
     if (
       clip.inUs !== undefined ||
       clip.outUs !== undefined ||
@@ -87,7 +89,13 @@ export const compileTimeline = (
           filterIntensity: clip.filterIntensity,
         }),
       })
-    if (clip.crop || clip.flip || clip.rotate90 || clip.fit || clip.transform)
+    if (
+      clip.crop ||
+      clip.flip ||
+      clip.rotate90 ||
+      clip.fit ||
+      (clip.transform && !hasKeyframes)
+    )
       ops.push({
         op: 'set_clip_framing',
         clipId: id,
@@ -95,7 +103,7 @@ export const compileTimeline = (
         ...(clip.flip && { flip: clip.flip }),
         ...(clip.rotate90 && { rotate90: clip.rotate90 }),
         ...(clip.fit && { fit: clip.fit }),
-        ...(clip.transform && { transform: clip.transform }),
+        ...(clip.transform && !hasKeyframes && { transform: clip.transform }),
       })
     if (clip.animIn !== undefined)
       ops.push({
@@ -176,6 +184,9 @@ export const compileTimeline = (
     spec.texts.forEach((item) => {
       const existing =
         item.id && project.texts.some((current) => current.id === item.id)
+      const hasKeyframes =
+        (project.texts.find((current) => current.id === item.id)?.keyframes
+          .length ?? 0) > 0
       const id =
         item.id ?? nextUniqueId(availableIds, () => `timeline-${++nextId}`)
       if (!existing)
@@ -186,9 +197,9 @@ export const compileTimeline = (
           startUs: item.startUs,
           ...(item.endUs !== undefined && { endUs: item.endUs }),
           ...(item.template && { template: item.template }),
-          ...(item.x !== undefined && { x: item.x }),
-          ...(item.y !== undefined && { y: item.y }),
-          ...(item.size !== undefined && { size: item.size }),
+          ...(item.x !== undefined && !hasKeyframes && { x: item.x }),
+          ...(item.y !== undefined && !hasKeyframes && { y: item.y }),
+          ...(item.size !== undefined && !hasKeyframes && { size: item.size }),
           ...(item.color && { color: item.color }),
           ...(item.font && { font: item.font }),
           ...(item.align && { align: item.align }),
@@ -209,9 +220,9 @@ export const compileTimeline = (
           }),
           ...(item.startUs !== undefined && { startUs: item.startUs }),
           ...(item.endUs !== undefined && { endUs: item.endUs }),
-          ...(item.x !== undefined && { x: item.x }),
-          ...(item.y !== undefined && { y: item.y }),
-          ...(item.size !== undefined && { size: item.size }),
+          ...(item.x !== undefined && !hasKeyframes && { x: item.x }),
+          ...(item.y !== undefined && !hasKeyframes && { y: item.y }),
+          ...(item.size !== undefined && !hasKeyframes && { size: item.size }),
           ...(item.rotation !== undefined && { rotation: item.rotation }),
         })
     })
