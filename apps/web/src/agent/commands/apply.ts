@@ -38,14 +38,7 @@ export const apply: AgentCommandHandler = async (params, context) => {
   const before = editorStore.state.history.present
   if (!before.id)
     throw new AgentError('no_project', 'Open a project before editing')
-  if (
-    decoded.success.ifRevision !== undefined &&
-    decoded.success.ifRevision !== currentRevision()
-  )
-    throw new AgentError(
-      'stale_state',
-      'The project changed since the agent last read it'
-    )
+  checkRevision(decoded.success.ifRevision)
   const targetError = checkTargets(before, ops)[0]
   if (targetError)
     throw new AgentError(
@@ -87,6 +80,7 @@ const applyWithMedia = async (
       'project_changed',
       'The open project changed during the edit'
     )
+  checkRevision(options.ifRevision)
   const media = (ref: MediaRef): Asset | undefined => {
     if ('assetId' in ref) return base.assets[ref.assetId]
     if ('sticker' in ref) return stickers.get(ref.sticker)
@@ -270,3 +264,11 @@ const abortable = <T>(promise: Promise<T>, signal: AbortSignal) =>
       }
     )
   })
+
+const checkRevision = (expected: number | undefined) => {
+  if (expected !== undefined && expected !== currentRevision())
+    throw new AgentError(
+      'stale_state',
+      'The project changed since the agent last read it'
+    )
+}

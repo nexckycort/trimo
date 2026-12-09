@@ -1,4 +1,4 @@
-import { expect, mock, test } from 'bun:test'
+import { expect, mock, spyOn, test } from 'bun:test'
 
 Object.defineProperty(globalThis, 'navigator', {
   configurable: true,
@@ -48,4 +48,36 @@ test('advertises and serves real editor capabilities', async () => {
       audioTracks: expect.any(Number),
     },
   })
+})
+
+test('rejects a stale edit after asynchronous media preparation', async () => {
+  const { edit, editorStore } = await import('@/editor/editor-store')
+  const { currentRevision } = await import('../revision')
+  const media = await import('./media')
+  const upload =
+    Promise.withResolvers<Awaited<ReturnType<typeof media.importUploads>>>()
+  const prepare = spyOn(media, 'importUploads').mockReturnValue(upload.promise)
+  const original = editorStore.state
+  try {
+    edit((project) => ({ ...project, id: 'open' }))
+    const pending = commandHandlers['edit.apply'](
+      {
+        ops: [{ op: 'set_canvas', ratio: '1:1' }],
+        ifRevision: currentRevision(),
+        returnState: false,
+      },
+      { signal: new AbortController().signal, progress: () => undefined }
+    )
+    edit((project) => ({ ...project, name: 'Manual change' }))
+    expect(prepare).toHaveBeenCalledTimes(1)
+    upload.resolve([])
+    const afterManualEdit = editorStore.state
+    await expect(Promise.resolve(pending)).rejects.toMatchObject({
+      code: 'stale_state',
+    })
+    expect(editorStore.state).toBe(afterManualEdit)
+  } finally {
+    prepare.mockRestore()
+    editorStore.setState(() => original)
+  }
 })
