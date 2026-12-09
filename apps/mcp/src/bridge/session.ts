@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { AgentError, decodeEditorMessage } from '@trimo/agent'
+import { AgentError, decodeEditorMessage, ERROR_CODES } from '@trimo/agent'
 import type { RawData } from 'ws'
 
 export type CallOptions = {
@@ -64,9 +64,8 @@ export const createSession = (
       else
         request.reject(
           new AgentError(
-            message.error?.code === 'unsupported_command'
-              ? 'unsupported_command'
-              : 'internal',
+            ERROR_CODES.find((code) => code === message.error?.code) ??
+              'internal',
             message.error?.message ?? 'Editor command failed',
             message.error?.hint
           )

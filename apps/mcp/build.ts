@@ -7,7 +7,7 @@ const result = await Bun.build({
   target: 'node',
   format: 'esm',
   outdir: 'dist',
-  banner: { js: '#!/usr/bin/env node' },
+  banner: '#!/usr/bin/env node',
   external: ['bufferutil', 'utf-8-validate'],
 })
 if (!result.success) throw new AggregateError(result.logs, 'Build failed')

@@ -1,0 +1,118 @@
+import { afterEach, describe, expect, it } from 'bun:test'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
+import { startBridgeHost } from './bridge/host.js'
+import { createSession } from './bridge/session.js'
+import { createMcpServer } from './server.js'
+
+const servers: { close: () => Promise<void> }[] = []
+const bridges: ReturnType<typeof startBridgeHost>[] = []
+const clients: Client[] = []
+
+afterEach(async () => {
+  await Promise.all(clients.splice(0).map((client) => client.close()))
+  await Promise.all(servers.splice(0).map((server) => server.close()))
+  await Promise.all(bridges.splice(0).map((bridge) => bridge.close()))
+})
+
+const setup = async () => {
+  const bridge = startBridgeHost({ editorUrl: 'https://trimo-editor.nyv.app' })
+  bridges.push(bridge)
+  const session = createSession(async () => bridge.pairingUrl(), 10)
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair()
+  const server = await createMcpServer(session, bridge, serverTransport)
+  servers.push(server)
+  const client = new Client({ name: 'test-client', version: '1.0.0' })
+  clients.push(client)
+  await client.connect(clientTransport)
+  return client
+}
+
+describe('stdio MCP protocol', () => {
+  it('lists the first non-byte tool group with JSON schemas', async () => {
+    const client = await setup()
+    const result = await client.listTools()
+    expect(result.tools.map((tool) => tool.name)).toEqual([
+      'connect',
+      'get_state',
+      'get_capabilities',
+      'list_projects',
+      'create_project',
+      'open_project',
+      'wait_until_ready',
+      'apply_edits',
+      'add_clip',
+      'move_clip',
+      'trim_clip',
+      'split_clip',
+      'update_clip',
+      'duplicate_clip',
+      'delete_item',
+      'set_clip_look',
+      'set_clip_framing',
+      'set_timeline',
+      'seek',
+      'play',
+      'pause',
+      'undo',
+      'redo',
+    ])
+    expect(
+      result.tools.find((tool) => tool.name === 'apply_edits')?.inputSchema
+    ).toMatchObject({
+      type: 'object',
+      properties: { edits: { type: 'array' } },
+    })
+    expect(
+      result.tools.every((tool) => tool.outputSchema?.type === 'object')
+    ).toBe(true)
+  })
+
+  it('maps invalid arguments and missing editor errors to tool errors', async () => {
+    const client = await setup()
+    const invalid = await client.callTool({
+      name: 'get_state',
+      arguments: { detail: 'invalid' },
+    })
+    expect(invalid).toMatchObject({ isError: true })
+    expect(JSON.parse(textContent(invalid))).toMatchObject({
+      error: { code: 'bad_request' },
+    })
+    const disconnected = await client.callTool({
+      name: 'get_state',
+      arguments: {},
+    })
+    expect(disconnected).toMatchObject({ isError: true })
+    expect(JSON.parse(textContent(disconnected))).toMatchObject({
+      error: { code: 'not_connected' },
+    })
+  })
+
+  it('returns pairing details from connect without waiting', async () => {
+    const client = await setup()
+    const result = await client.callTool({
+      name: 'connect',
+      arguments: { open: false, wait: false },
+    })
+    expect(result).toMatchObject({ structuredContent: { connected: false } })
+    expect(JSON.parse(textContent(result))).toMatchObject({
+      connected: false,
+      url: expect.stringContaining('#agent='),
+      pairingCode: expect.stringMatching(/^\d{4,5}\.[A-Za-z0-9_-]{43}$/),
+    })
+  })
+})
+
+const textContent = (result: Record<string, unknown>) => {
+  const first =
+    'content' in result && Array.isArray(result.content)
+      ? result.content[0]
+      : undefined
+  return typeof first === 'object' &&
+    first !== null &&
+    'text' in first &&
+    typeof first.text === 'string'
+    ? first.text
+    : ''
+}

@@ -11,6 +11,7 @@ export const startBridgeHost = (options: {
   editorUrl: string
   extraOrigins?: readonly string[]
   version?: string
+  onController?: (socket: WebSocket, commands: readonly string[]) => void
 }) => {
   const token = randomBytes(32).toString('base64url')
   const server = createServer((_request, response) => {
@@ -72,6 +73,7 @@ export const startBridgeHost = (options: {
         controller.close(4409)
       }
       controller = websocket
+      options.onController?.(websocket, decoded.success.commands)
       websocket.send(
         JSON.stringify({
           type: 'welcome',

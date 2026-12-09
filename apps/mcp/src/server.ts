@@ -1,31 +1,105 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
+import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import {
   CallToolRequestSchema,
+  ErrorCode,
   ListToolsRequestSchema,
+  McpError,
 } from '@modelcontextprotocol/sdk/types.js'
+import { AgentError } from '@trimo/agent'
+import { Schema } from 'effect'
+import type { startBridgeHost } from './bridge/host.js'
+import type { createSession } from './bridge/session.js'
+import { toolError, toolSuccess } from './result.js'
+import { createEditTools } from './tools/edit-tools.js'
+import type { ToolContext, ToolDefinition } from './tools/registry.js'
+import { createSessionTools } from './tools/session-tools.js'
+import { createTransportTools } from './tools/transport-tools.js'
 
-export const createMcpServer = async () => {
+const instructions =
+  'Call connect first. Times are integer microseconds. After importing, refer to media by assetId. Prefer apply_edits or set_timeline for more than one change: each call is one undo step. Edits return the new revision; pass ifRevision to detect user changes.'
+const ResultSchema = Schema.Record(Schema.String, Schema.Unknown)
+
+export const createMcpServer = async (
+  session: ReturnType<typeof createSession>,
+  bridge: ReturnType<typeof startBridgeHost>,
+  transport: Transport = new StdioServerTransport()
+) => {
+  const tools = [
+    ...createSessionTools(session, bridge),
+    ...createEditTools(session),
+    ...createTransportTools(session),
+  ]
   const server = new Server(
     { name: 'trimo-mcp', version: '0.1.0' },
-    {
-      capabilities: { tools: {} },
-      instructions:
-        'Call connect first. Times are integer microseconds. After importing, refer to media by assetId. Prefer apply_edits or set_timeline for more than one change: each call is one undo step. Edits return the new revision; pass ifRevision to detect user changes.',
-    }
+    { capabilities: { tools: {} }, instructions }
   )
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [] }))
-  server.setRequestHandler(CallToolRequestSchema, async () => ({
-    isError: true,
-    content: [
-      {
-        type: 'text',
-        text: JSON.stringify({
-          error: { code: 'not_connected', message: 'No editor is connected' },
-        }),
-      },
-    ],
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({
+    tools: tools.map((tool) => ({
+      name: tool.name,
+      title: tool.title,
+      description: tool.description,
+      inputSchema: jsonSchema(tool.input),
+      outputSchema: jsonSchema(tool.output ?? ResultSchema),
+    })),
   }))
-  await server.connect(new StdioServerTransport())
+  server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
+    const tool = tools.find((entry) => entry.name === params.name)
+    if (!tool)
+      throw new McpError(
+        ErrorCode.MethodNotFound,
+        `Unknown tool: ${params.name}`
+      )
+    const decoded = Schema.decodeUnknownResult(tool.input)(
+      params.arguments ?? {}
+    )
+    if (decoded._tag === 'Failure')
+      return toolError(
+        'bad_request',
+        'Tool arguments did not match the input schema',
+        String(decoded.failure)
+      )
+    const context: ToolContext = {
+      signal: extra.signal,
+      ...(params['_meta']?.progressToken !== undefined && {
+        onProgress: (progress, message) =>
+          extra.sendNotification({
+            method: 'notifications/progress',
+            params: {
+              progressToken: params['_meta']?.progressToken,
+              progress: progress * 100,
+              total: 100,
+              ...(message && { message }),
+            },
+          }),
+      }),
+    }
+    try {
+      return toolSuccess(await tool.run(decoded.success, context))
+    } catch (error) {
+      if (error instanceof AgentError)
+        return toolError(error.code, error.message, error.hint)
+      return toolError(
+        'internal',
+        error instanceof Error ? error.message : 'Unexpected editor error'
+      )
+    }
+  })
+  await server.connect(transport)
   return server
+}
+
+const jsonSchema = (schema: NonNullable<ToolDefinition['input']>) => {
+  const document = Schema.toJsonSchemaDocument(schema)
+  const body =
+    'type' in document.schema
+      ? document.schema
+      : { type: 'object', properties: {} }
+  return {
+    ...body,
+    ...(Object.keys(document.definitions).length > 0 && {
+      $defs: document.definitions,
+    }),
+  }
 }
