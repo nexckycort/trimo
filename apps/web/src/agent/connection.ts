@@ -120,11 +120,6 @@ const openSocket = (currentPairing: Pairing) => {
         type: 'hello',
         v: PROTOCOL_VERSION,
         token: currentPairing.token,
-        tabId: crypto.randomUUID(),
-        app: {
-          version: import.meta.env.VITE_APP_VERSION ?? '0.1.0',
-          commit: import.meta.env.VITE_COMMIT_SHA ?? 'unknown',
-        },
         commands: Object.keys(agentCommandHandlers),
       })
     )
