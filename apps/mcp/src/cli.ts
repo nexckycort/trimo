@@ -1,10 +1,11 @@
+import packageJson from '../package.json' with { type: 'json' }
 import { startBridgeHost } from './bridge/host.ts'
 import { createSession } from './bridge/session.ts'
 import { parseConfig } from './config.ts'
 import { createMcpServer } from './server.ts'
 
 const config = parseConfig(process.argv.slice(2))
-if (config.version) process.stdout.write('0.1.0\n')
+if (config.version) process.stdout.write(`${packageJson.version}\n`)
 else if (config.help)
   process.stdout.write('trimo-mcp [--editor-url URL] [--no-open]\n')
 else {
