@@ -2,6 +2,7 @@ import { expect } from 'bun:test'
 import type { Page } from 'playwright'
 import {
   choose,
+  chooseAdded,
   flow,
   history,
   media,
@@ -33,7 +34,7 @@ const expectClips = (
 
 flow('clip tools edit, undo and keep shortcuts out of inputs', async (page) => {
   await openEditor(page)
-  await choose(
+  await chooseAdded(
     page,
     () => page.getByRole('button', { name: 'Add media' }).click(),
     fixture

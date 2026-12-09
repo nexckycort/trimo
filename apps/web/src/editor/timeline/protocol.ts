@@ -28,7 +28,13 @@ export type TimelineCommand =
   | { type: 'palette'; palette: Palette }
   | { type: 'project'; project: Project }
   | { type: 'selection'; selection: TimelineSelection }
-  | { type: 'pointer'; phase: PointerPhase; x: number; y: number }
+  | {
+      type: 'pointer'
+      phase: PointerPhase
+      x: number
+      y: number
+      additive: boolean
+    }
   | {
       type: 'wheel'
       x: number
@@ -41,6 +47,7 @@ export type TimelineCommand =
   | { type: 'scrollTo'; start: number; held: boolean }
   | { type: 'follow'; clock: PlayheadCell | null }
   | { type: 'seek'; timeUs: number }
+  | { type: 'dropAt'; x: number; y: number; assetId: string }
 
 export type Cursor =
   | 'default'
@@ -59,3 +66,4 @@ export type TimelineEvent =
   | { type: 'scroll'; thumb: ScrollThumb; y: number }
   | { type: 'gesture'; active: boolean }
   | { type: 'view'; view: ViewState }
+  | { type: 'drop'; timeUs: number; assetId: string }

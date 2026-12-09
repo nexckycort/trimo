@@ -28,6 +28,7 @@ type TimelineProps = {
   onRedo: () => void
   onGesture?: (active: boolean) => void
   onView?: (view: ViewState) => void
+  onDropAsset?: (timeUs: number, assetId: string) => void
 }
 
 export function Timeline({
@@ -45,6 +46,7 @@ export function Timeline({
   onRedo,
   onGesture,
   onView,
+  onDropAsset,
 }: TimelineProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const scrollbarRef = useRef<HTMLDivElement>(null)
@@ -59,6 +61,7 @@ export function Timeline({
     if (event.type === 'redo') onRedo()
     if (event.type === 'gesture') onGesture?.(event.active)
     if (event.type === 'view') onView?.(event.view)
+    if (event.type === 'drop') onDropAsset?.(event.timeUs, event.assetId)
   })
   const current = useEffectEvent(() => ({ project, selection, initialView }))
   const attach = useEffectEvent(

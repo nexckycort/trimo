@@ -4,7 +4,7 @@ import { en } from '@trimo/i18n/web'
 import { ALL_FORMATS, BlobSource, Input } from 'mediabunny'
 import type { Locator } from 'playwright'
 import {
-  choose,
+  chooseAdded,
   expectProject,
   flow,
   gpuFlow,
@@ -20,7 +20,7 @@ const hintOf = async (select: Locator) =>
 
 flow('the export settings explain each choice', async (page) => {
   await openEditor(page)
-  await choose(
+  await chooseAdded(
     page,
     () => page.getByRole('button', { name: 'Add media' }).click(),
     `${media}/trimo-e2e-a.mp4`
@@ -60,7 +60,7 @@ flow(
   'clips smaller than 1080p still export at 1080p by default',
   async (page) => {
     await openEditor(page)
-    await choose(
+    await chooseAdded(
       page,
       () => page.getByRole('button', { name: 'Add media' }).click(),
       `${media}/trimo-e2e-a.mp4`
@@ -84,7 +84,7 @@ await gpuFlow(
       Reflect.deleteProperty(window, 'showSaveFilePicker')
     )
     await openEditor(page)
-    await choose(
+    await chooseAdded(
       page,
       () => page.getByRole('button', { name: 'Add media' }).click(),
       [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`]

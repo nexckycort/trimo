@@ -1,6 +1,7 @@
 import { expect } from 'bun:test'
 import {
   choose,
+  chooseAdded,
   expectProject,
   flow,
   gpuFlow,
@@ -15,7 +16,7 @@ import {
 
 flow('the crop box crops on the preview in one undo step', async (page) => {
   await openEditor(page)
-  await choose(
+  await chooseAdded(
     page,
     () => page.getByRole('button', { name: 'Add media' }).click(),
     `${media}/trimo-e2e-a.mp4`
@@ -63,7 +64,7 @@ flow('the crop box crops on the preview in one undo step', async (page) => {
 
 flow('dragging text past the margins shows the safe area', async (page) => {
   await openEditor(page)
-  await choose(
+  await chooseAdded(
     page,
     () => page.getByRole('button', { name: 'Add media' }).click(),
     `${media}/trimo-e2e-a.mp4`
@@ -104,7 +105,7 @@ await gpuFlow(
   'a clip fade in darkens the start of the preview',
   async (page) => {
     await openEditor(page)
-    await choose(
+    await chooseAdded(
       page,
       () => page.getByRole('button', { name: 'Add media' }).click(),
       `${media}/trimo-e2e-a.mp4`
@@ -143,7 +144,7 @@ flow(
   'an overlay bigger than the canvas drags from outside it',
   async (page) => {
     await openEditor(page)
-    await choose(
+    await chooseAdded(
       page,
       () => page.getByRole('button', { name: 'Add media' }).click(),
       `${media}/trimo-e2e-a.mp4`

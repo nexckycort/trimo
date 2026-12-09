@@ -1,7 +1,8 @@
+import { expect } from 'bun:test'
 import { layoutClips } from '@trimo/core'
 import type { Page } from 'playwright'
 import {
-  choose,
+  chooseAdded,
   expectProject,
   flow,
   media,
@@ -47,7 +48,7 @@ const selection = (page: Page) =>
 
 flow('clicking a cut on the timeline opens its transition', async (page) => {
   await openEditor(page)
-  await choose(
+  await chooseAdded(
     page,
     () => page.getByRole('button', { name: 'Add media' }).click(),
     [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`]
@@ -93,7 +94,7 @@ flow(
   'the scrollbar and shift+wheel scroll the timeline and its header mutes the clips',
   async (page) => {
     await openEditor(page)
-    await choose(
+    await chooseAdded(
       page,
       () => page.getByRole('button', { name: 'Add media' }).click(),
       [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`]
@@ -147,7 +148,7 @@ flow(
   'clicking a keyframe on the timeline moves the playhead to it',
   async (page) => {
     await openEditor(page)
-    await choose(
+    await chooseAdded(
       page,
       () => page.getByRole('button', { name: 'Add media' }).click(),
       `${media}/trimo-e2e-a.mp4`
@@ -197,7 +198,7 @@ flow(
   'audio tracks keep their clips, mute from their header and take dragged clips',
   async (page) => {
     await openEditor(page)
-    await choose(
+    await chooseAdded(
       page,
       () => page.getByRole('button', { name: 'Add media' }).click(),
       `${media}/trimo-e2e-a.mp4`
@@ -277,3 +278,116 @@ flow(
     )
   }
 )
+
+flow(
+  'a marquee drag selects many clips and Delete clears them all',
+  async (page) => {
+    await openEditor(page)
+    await chooseAdded(
+      page,
+      () => page.getByRole('button', { name: 'Add media' }).click(),
+      [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`]
+    )
+    await expectProject(page, (p) => p.clips.length === 2, 'imported two clips')
+    const box = (await page
+      .locator('canvas[aria-label="Timeline"]')
+      .boundingBox())!
+    await page.mouse.move(box.x + (await xOf(page, 1_000_000)), box.y + 124)
+    await page.mouse.down()
+    await page.mouse.move(
+      box.x + (await xOf(page, 5_000_000)),
+      box.y + CLIP_KEYFRAME_Y,
+      { steps: 6 }
+    )
+    await page.mouse.up()
+    await page.keyboard.press('Delete')
+    await expectProject(
+      page,
+      (p) => p.clips.length === 0,
+      'the marquee deleted both clips in one step'
+    )
+  }
+)
+
+flow('copy and paste duplicate clips in one undo step each', async (page) => {
+  await openEditor(page)
+  await chooseAdded(
+    page,
+    () => page.getByRole('button', { name: 'Add media' }).click(),
+    `${media}/trimo-e2e-a.mp4`
+  )
+  await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
+  const first = (await project(page)).clips[0]
+  if (!first) throw new Error('the import left no clip')
+  const timeline = page.locator('canvas[aria-label="Timeline"]')
+  await timeline.click({
+    position: { x: await xOf(page, 500_000), y: TRACK_MIDDLE_Y },
+  })
+
+  await page.keyboard.press('Control+c')
+  await page.keyboard.press('Control+v')
+  await expectProject(
+    page,
+    (p) => p.clips.length === 2,
+    'paste duplicated the clip'
+  )
+  const pasted = (await project(page)).clips[1]
+  if (!pasted) throw new Error('the paste left no clip')
+  expect(pasted.assetId).toBe(first.assetId)
+  expect(pasted.inUs).toBe(first.inUs)
+  expect(pasted.outUs).toBe(first.outUs)
+
+  await page.keyboard.press('Control+z')
+  await expectProject(
+    page,
+    (p) => p.clips.length === 1,
+    'one undo removes the paste'
+  )
+
+  await timeline.click({
+    position: { x: await xOf(page, 500_000), y: TRACK_MIDDLE_Y },
+  })
+  await page.keyboard.press('Control+x')
+  await expectProject(
+    page,
+    (p) => p.clips.length === 0 && Object.keys(p.assets).length === 1,
+    'cut removes the clip and keeps its asset in the bin'
+  )
+  await page.keyboard.press('Control+v')
+  await expectProject(
+    page,
+    (p) => p.clips.length === 1,
+    'paste restores the cut clip'
+  )
+})
+
+flow('Shift+S splits and drops what is behind the playhead', async (page) => {
+  await openEditor(page)
+  await chooseAdded(
+    page,
+    () => page.getByRole('button', { name: 'Add media' }).click(),
+    `${media}/trimo-e2e-a.mp4`
+  )
+  await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
+  await movePlayhead(page, 2_000_000)
+  await page.keyboard.press('Shift+s')
+  await expectProject(
+    page,
+    (p) => p.clips.length === 1 && p.clips[0]?.inUs === 2_000_000,
+    'split and delete back kept the tail'
+  )
+
+  await page.keyboard.press('Control+z')
+  await expectProject(
+    page,
+    (p) => p.clips.length === 1 && p.clips[0]?.inUs === 0,
+    'undo restored the clip'
+  )
+
+  await page.keyboard.press('Control+Shift+s')
+  await expectProject(
+    page,
+    (p) => p.clips.length === 1 && p.clips[0]?.outUs === 2_000_000,
+    'split and delete forward kept the head'
+  )
+})

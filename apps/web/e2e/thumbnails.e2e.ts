@@ -2,7 +2,7 @@ import { layoutClips, projectDurationUs } from '@trimo/core'
 import { TRACK_TOP } from '../src/editor/timeline/metrics'
 import { fitView, usToX } from '../src/editor/timeline/view'
 import {
-  choose,
+  chooseAdded,
   expectProject,
   flow,
   media,
@@ -20,7 +20,7 @@ flow('each imported clip gets a timeline thumbnail', async (page) => {
     mimeType: 'video/mp4',
     buffer: source,
   }))
-  await choose(
+  await chooseAdded(
     page,
     () => page.getByRole('button', { name: 'Add media' }).click(),
     videos

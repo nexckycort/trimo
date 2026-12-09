@@ -1,6 +1,6 @@
 import type { Project } from '@trimo/core'
 import { currentPalette } from '@/theme/current-palette'
-import { keyAction } from './keys'
+import { keyAction, type KeyAction } from './keys'
 import type { TimelineMedia } from './media'
 import type { TimelineOp } from './ops'
 import type { PlayheadCell } from './playhead'
@@ -21,6 +21,7 @@ export type TimelineHostEvent =
   | { type: 'redo' }
   | { type: 'gesture'; active: boolean }
   | { type: 'view'; view: ViewState }
+  | { type: 'drop'; timeUs: number; assetId: string }
 
 export type TimelineController = ReturnType<typeof createTimeline>
 
@@ -106,7 +107,13 @@ export const createTimeline = (
   const forward = (phase: PointerPhase) => (event: PointerEvent) => {
     if (sent.pointerId !== null && event.pointerId !== sent.pointerId) return
     if (phase === 'up' || phase === 'cancel') sent.pointerId = null
-    send({ type: 'pointer', phase, x: event.offsetX, y: event.offsetY })
+    send({
+      type: 'pointer',
+      phase,
+      x: event.offsetX,
+      y: event.offsetY,
+      additive: event.shiftKey || event.ctrlKey || event.metaKey,
+    })
   }
   const forwardMove = forward('move')
   const forwardUp = forward('up')
@@ -141,9 +148,24 @@ export const createTimeline = (
     const action = keyAction(event)
     if (!action) return
     event.preventDefault()
+    runKey(action)
+  }
+  const runKey = (action: KeyAction) => {
     if (action === 'undo' || action === 'redo')
       options.onEvent({ type: action })
     else send({ type: 'key', action })
+  }
+  const ASSET_DROP = 'application/trimo-asset'
+  const onDragOver = (event: DragEvent) => {
+    if (!event.dataTransfer?.types.includes(ASSET_DROP)) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+  }
+  const onDrop = (event: DragEvent) => {
+    const assetId = event.dataTransfer?.getData(ASSET_DROP)
+    if (!assetId) return
+    event.preventDefault()
+    send({ type: 'dropAt', x: event.offsetX, y: event.offsetY, assetId })
   }
   canvas.addEventListener('pointerdown', onPointerDown)
   canvas.addEventListener('pointermove', forwardMove)
@@ -152,6 +174,8 @@ export const createTimeline = (
   canvas.addEventListener('pointerleave', forwardLeave)
   canvas.addEventListener('wheel', onWheel, { passive: false })
   canvas.addEventListener('keydown', onKeyDown)
+  canvas.addEventListener('dragover', onDragOver)
+  canvas.addEventListener('drop', onDrop)
 
   worker.addEventListener('message', (event: MessageEvent<TimelineEvent>) => {
     const message = event.data
@@ -182,6 +206,7 @@ export const createTimeline = (
       send({ type: 'selection', selection }),
     follow: (clock: PlayheadCell | null) => send({ type: 'follow', clock }),
     seek: (timeUs: number) => send({ type: 'seek', timeUs }),
+    key: runKey,
     dispose: () => {
       resizing.disconnect()
       theming.disconnect()

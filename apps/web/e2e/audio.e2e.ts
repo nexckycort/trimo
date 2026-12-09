@@ -4,6 +4,7 @@ import { ALL_FORMATS, BlobSource, Input } from 'mediabunny'
 import type { Page } from 'playwright'
 import {
   choose,
+  chooseAdded,
   expectProject,
   flow,
   gpuFlow,
@@ -76,7 +77,7 @@ flow(
   'music dragged to the edge runs past the end of the video',
   async (page) => {
     await openEditor(page)
-    await choose(
+    await chooseAdded(
       page,
       () => page.getByRole('button', { name: 'Add media' }).click(),
       `${media}/trimo-e2e-a.mp4`
@@ -125,7 +126,7 @@ flow(
   'music, fades, beats and voice-over',
   async (page) => {
     await openEditor(page)
-    await choose(
+    await chooseAdded(
       page,
       () => page.getByRole('button', { name: 'Add media' }).click(),
       `${media}/trimo-e2e-a.mp4`
@@ -218,7 +219,7 @@ await gpuFlow(
       Reflect.deleteProperty(window, 'showSaveFilePicker')
     )
     await openEditor(page)
-    await choose(
+    await chooseAdded(
       page,
       () => page.getByRole('button', { name: 'Add media' }).click(),
       `${media}/trimo-e2e-a.mp4`

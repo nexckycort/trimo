@@ -3,6 +3,7 @@ import { DEFAULT_CHROMA } from '@trimo/core'
 import type { Page } from 'playwright'
 import {
   choose,
+  chooseAdded,
   expectProject,
   flow,
   history,
@@ -27,7 +28,7 @@ flow('overlay, look, transform and canvas tools', async (page) => {
   const tools = page.getByRole('region', { name: 'Tools' })
   const inspector = page.getByRole('complementary', { name: 'Inspector' })
 
-  await choose(
+  await chooseAdded(
     page,
     () => page.getByRole('button', { name: 'Add media' }).click(),
     [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`]

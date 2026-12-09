@@ -1,17 +1,19 @@
-import { addImported, type Asset } from '@trimo/core'
+import { addAssets, type Asset } from '@trimo/core'
 import { toast } from 'sonner'
 import { edit, editorStore } from '@/editor/editor-store'
 import { strings } from '@/i18n/strings'
 import { removeFile, requestPersistence, writeFile } from '@/storage/opfs'
-import { MEDIA_ACCEPT, mediaPath, toAsset } from './imported-media'
+import {
+  MEDIA_ACCEPT,
+  type MediaProbe,
+  mediaPath,
+  toAsset,
+} from './imported-media'
 import { probeMedia } from './probe'
 
-export const importMedia = async (files: readonly File[], atUs?: number) => {
+export const importMedia = async (files: readonly File[]) => {
   const assets = await copyMedia(files)
-  if (assets.length > 0)
-    edit((project) =>
-      addImported(project, assets, () => crypto.randomUUID(), atUs)
-    )
+  if (assets.length > 0) edit((project) => addAssets(project, assets))
 }
 
 export const copyMedia = async (
@@ -32,17 +34,22 @@ export const copyMedia = async (
           id,
           mediaPath(id, file)
         ),
+        probe,
       }
     })
   )
-  const rejected = probed.filter((entry) => entry.asset === null)
-  if (rejected.length > 0)
-    toast.error(
-      strings.media.unsupported(
-        rejected.map((entry) => entry.file.name).join(', ')
-      ),
-      { description: strings.media.unsupportedHint }
-    )
+  const rejections = new Map<string, string[]>()
+  probed
+    .filter((entry) => entry.asset === null)
+    .forEach((entry) => {
+      const hint = rejectionHint(entry.probe, kind)
+      rejections.set(hint, [...(rejections.get(hint) ?? []), entry.file.name])
+    })
+  rejections.forEach((names, hint) =>
+    toast.error(strings.media.unsupported(names.join(', ')), {
+      description: hint,
+    })
+  )
   const accepted = probed.flatMap((entry) =>
     entry.asset ? [{ file: entry.file, asset: entry.asset }] : []
   )
@@ -63,6 +70,17 @@ export const copyMedia = async (
   if (editorStore.state.history.present.id === projectId) return copied
   await Promise.all(copied.map((asset) => removeFile(asset.uri)))
   return []
+}
+
+const rejectionHint = (
+  probe: MediaProbe | null,
+  kind: Asset['kind'] | undefined
+) => {
+  if (!probe) return strings.media.unsupportedHint
+  if (kind && probe.kind !== kind) return strings.media.kindHint[kind]
+  if (probe.kind !== 'image' && !probe.canDecode && probe.codec)
+    return strings.media.codecHint(probe.codec)
+  return strings.media.unsupportedHint
 }
 
 export const pickFiles = (options: { multiple: boolean; accept?: string }) =>

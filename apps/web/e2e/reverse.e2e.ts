@@ -1,7 +1,7 @@
 import { expect } from 'bun:test'
 import type { Page } from 'playwright'
 import {
-  choose,
+  chooseAdded,
   expectProject,
   flow,
   holdMediaJobs,
@@ -27,7 +27,7 @@ flow(
   'reverse makes a reversed file, cancels, undoes and reuses it',
   async (page) => {
     await openEditor(page)
-    await choose(
+    await chooseAdded(
       page,
       () => page.getByRole('button', { name: 'Add media' }).click(),
       `${media}/trimo-e2e-a.mp4`
