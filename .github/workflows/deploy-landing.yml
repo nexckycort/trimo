@@ -1,7 +1,23 @@
 name: Deploy Landing
 
 on:
-  workflow_dispatch: # Manual trigger
+  push:
+    branches: [main]
+    paths:
+      - "apps/landing/**"
+      - "packages/core/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/deploy-landing.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-landing
+  cancel-in-progress: false
 
 env:
   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -38,4 +54,4 @@ jobs:
           packageManager: pnpm
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy
+          command: pages deploy --branch main --commit-hash ${{ github.sha }}
