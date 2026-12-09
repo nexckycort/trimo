@@ -6,6 +6,7 @@ import { pendingCount, waitForStabilization } from '@/export/stabilization-wait'
 import { mediaSettled, mediaStore } from '@/media/media-store'
 import { pendingProxy } from '@/media/proxy-queue'
 import type { AgentCommandHandler } from '../dispatch'
+import { withHeartbeat } from './heartbeat'
 import { settlesWithin } from './model'
 
 const ReadyParams = Schema.Struct({
@@ -59,10 +60,13 @@ export const waitUntilReady: AgentCommandHandler = async (params, context) => {
     )
   }
   try {
-    const ready = await settlesWithin(
-      Promise.all(tasks),
-      decoded.success.timeoutMs ?? 120_000,
-      context.signal
+    const ready = await withHeartbeat(
+      settlesWithin(
+        Promise.all(tasks),
+        decoded.success.timeoutMs ?? 120_000,
+        context.signal
+      ),
+      () => context.progress(0, 'Still waiting for media and stabilization')
     )
     return {
       ready,

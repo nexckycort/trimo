@@ -6,6 +6,7 @@ import { STICKERS, stickerMedia } from '@/editor/stickers/stickers'
 import { mediaSettled, mediaStore } from '@/media/media-store'
 import type { AgentCommandHandler } from '../dispatch'
 import { currentRevision } from '../revision'
+import { withHeartbeat } from './heartbeat'
 import { originalsReady } from './model'
 import { currentState } from './state'
 
@@ -165,19 +166,26 @@ const waitForMedia = async (
   if (wait === 'none' || assetIds.length === 0) return
   if (wait === 'proxies') {
     let settled = 0
-    await abortable(
-      Promise.all(
-        assetIds.map((assetId) =>
-          mediaSettled([assetId]).then(() => {
-            settled += 1
-            progress(
-              settled / assetIds.length,
-              `Prepared ${settled} of ${assetIds.length} media items`
-            )
-          })
-        )
+    await withHeartbeat(
+      abortable(
+        Promise.all(
+          assetIds.map((assetId) =>
+            mediaSettled([assetId]).then(() => {
+              settled += 1
+              progress(
+                settled / assetIds.length,
+                `Prepared ${settled} of ${assetIds.length} media items`
+              )
+            })
+          )
+        ),
+        signal
       ),
-      signal
+      () =>
+        progress(
+          settled / assetIds.length,
+          `Still preparing ${assetIds.length - settled} media items`
+        )
     )
     return
   }
