@@ -1,4 +1,5 @@
 import { apply } from './apply'
+import { getCapabilities } from './capabilities'
 import { undo, redo } from './history'
 import {
   listProjects,
@@ -11,6 +12,7 @@ import { transport } from './transport'
 
 export const commandHandlers = {
   'state.get': getState,
+  'capabilities.get': () => getCapabilities(navigator.gpu !== undefined),
   'edit.apply': apply,
   'edit.undo': undo,
   'edit.redo': redo,

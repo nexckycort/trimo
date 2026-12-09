@@ -1,4 +1,4 @@
-import { COMMANDS, decodeServerMessage, PROTOCOL_VERSION } from '@trimo/agent'
+import { decodeServerMessage, PROTOCOL_VERSION } from '@trimo/agent'
 import { agentStore, setAgentState, type Pairing } from './agent-store'
 import { agentCommandHandlers, createDispatcher } from './dispatch'
 import { PAIRING_STORAGE_KEY } from './pairing-link'
@@ -7,6 +7,7 @@ const retryDelays = [500, 1_000, 2_000, 4_000, 8_000] as const
 type PermissionState = 'granted' | 'prompt' | 'denied' | 'unsupported'
 
 let socket: WebSocket | undefined
+let socketCloseHandler: ((event: CloseEvent) => void) | undefined
 let dispatcher: ReturnType<typeof createDispatcher> | undefined
 let retryCount = 0
 let retryTimer: ReturnType<typeof setTimeout> | undefined
@@ -113,7 +114,7 @@ const openSocket = (currentPairing: Pairing) => {
           version: import.meta.env.VITE_APP_VERSION ?? '0.1.0',
           commit: import.meta.env.VITE_COMMIT_SHA ?? 'unknown',
         },
-        commands: [...COMMANDS, 'ready.wait'],
+        commands: Object.keys(agentCommandHandlers),
       })
     )
   )
@@ -135,7 +136,7 @@ const openSocket = (currentPairing: Pairing) => {
     }
     void currentDispatcher.receive(message)
   })
-  current.addEventListener('close', (event) => {
+  socketCloseHandler = (event) => {
     currentDispatcher.close()
     if (dispatcher === currentDispatcher) dispatcher = undefined
     if (socket === current) socket = undefined
@@ -151,7 +152,8 @@ const openSocket = (currentPairing: Pairing) => {
       return
     }
     scheduleReconnect(currentPairing)
-  })
+  }
+  current.addEventListener('close', socketCloseHandler)
 }
 
 const scheduleReconnect = (currentPairing: Pairing) => {
@@ -172,6 +174,9 @@ const stopSocket = (removePairing: boolean) => {
   clearTimeout(retryTimer)
   dispatcher?.close()
   dispatcher = undefined
+  if (socket && socketCloseHandler)
+    socket.removeEventListener('close', socketCloseHandler)
+  socketCloseHandler = undefined
   socket?.close()
   socket = undefined
   if (removePairing) sessionStorage.removeItem(PAIRING_STORAGE_KEY)
