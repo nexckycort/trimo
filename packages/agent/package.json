@@ -1,0 +1,33 @@
+{
+  "name": "@trimo/agent",
+  "version": "0.0.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "clean": "rm -rf node_modules",
+    "fmt:fix": "bun fmt",
+    "lint:fix": "bun lint --fix",
+    "test": "bun test",
+    "test:coverage": "bun test --coverage-reporter=text --coverage-reporter=lcov",
+    "typecheck": "tsrs --noEmit && tsrs --noEmit -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@trimo/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "effect": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "effect": "catalog:"
+  }
+}
