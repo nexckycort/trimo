@@ -1,0 +1,208 @@
+import { expect } from 'bun:test'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Schema } from 'effect'
+import { ALL_FORMATS, BlobSource, Input } from 'mediabunny'
+import { expectProject, flow, gpuFlow, history, media } from './support/app'
+import { startMcp } from './support/mcp'
+
+flow('an agent imports clips and edits them as one undo step', async (page) => {
+  const mcp = startMcp()
+  try {
+    await mcp.initialize()
+    const pairing = await mcp.tool('connect', { open: false, wait: false })
+    const code = Schema.decodeUnknownSync(
+      Schema.Struct({ pairingCode: Schema.String })
+    )(pairing.value).pairingCode
+    await page.goto(`/#agent=${code}`)
+    const consent = page.getByRole('alertdialog')
+    await consent.waitFor()
+    await consent.getByRole('button', { name: 'Connect', exact: true }).click()
+    const connection = await mcp.tool('connect', {
+      open: false,
+      timeoutMs: 20_000,
+    })
+    expect(connection.value.connected).toBe(true)
+    await page.getByText('Agent connected', { exact: true }).waitFor()
+
+    await mcp.tool('create_project', { name: 'Agent e2e' })
+    await page.waitForURL(/\/editor\//)
+    await mcp.tool('import_media', {
+      paths: [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`],
+    })
+    await expectProject(
+      page,
+      (project) => project.clips.length === 2,
+      'imported two clips'
+    )
+    await mcp.tool('set_canvas', { ratio: '16:9' })
+    await expectProject(
+      page,
+      (project) =>
+        project.canvas.width === 1920 && project.canvas.height === 1080,
+      'prepared a distinct canvas ratio'
+    )
+    const before = await history(page)
+    await mcp.tool('apply_edits', {
+      edits: [
+        { op: 'split_clip', atUs: 2_000_000 },
+        {
+          op: 'set_transition',
+          clipId: '*',
+          transition: { kind: 'wipe' },
+        },
+        { op: 'add_text', text: 'Agent title', startUs: 0, endUs: 2_000_000 },
+        { op: 'set_clip_look', clipId: '*', filter: 'vivid' },
+        { op: 'set_canvas', ratio: '9:16' },
+      ],
+    })
+    await expectProject(
+      page,
+      (project) =>
+        project.clips.length === 3 &&
+        project.clips[0]?.transition?.kind === 'wipe' &&
+        project.texts.length === 1 &&
+        project.clips.every((clip) => clip.filter === 'vivid') &&
+        project.canvas.width === 1080 &&
+        project.canvas.height === 1920,
+      'applied one edit batch'
+    )
+    expect((await history(page)).steps).toBe(before.steps + 1)
+    await mcp.tool('undo')
+    await expectProject(
+      page,
+      (project) => project.clips.length === 2 && project.texts.length === 0,
+      'undid the edit batch'
+    )
+
+    const current = decodeState(
+      (await mcp.tool('get_state', { detail: 'summary' })).value
+    )
+    const [first, second] = current.project.clips
+    if (!first || !second) throw new Error('The project needs two clips')
+    await mcp.tool('set_timeline', {
+      timeline: {
+        clips: [
+          { id: second.id, inUs: second.inUs + 100_000, outUs: second.outUs },
+          { id: first.id, inUs: first.inUs, outUs: first.outUs - 100_000 },
+        ],
+      },
+    })
+    const state = decodeState((await mcp.tool('get_state')).value)
+    expect(state.project.clips.map((clip) => clip.id)).toEqual([
+      second.id,
+      first.id,
+    ])
+    expect(state.project.clips[0]?.inUs).toBe(second.inUs + 100_000)
+    expect(state.project.clips[1]?.outUs).toBe(first.outUs - 100_000)
+
+    await page.reload()
+    await page.getByText('Agent connected', { exact: true }).waitFor()
+    const reloaded = decodeState((await mcp.tool('get_state')).value)
+    expect(Array.isArray(reloaded.project.clips)).toBe(true)
+
+    await mcp.stop()
+    await page.getByText('The agent disconnected.', { exact: true }).waitFor()
+  } finally {
+    await mcp.stop()
+  }
+})
+
+await gpuFlow(
+  'an agent exports the timeline and grabs a preview frame',
+  async (page) => {
+    const mcp = startMcp()
+    const outputPath = join(tmpdir(), `trimo-agent-${crypto.randomUUID()}.mp4`)
+    try {
+      await mcp.initialize()
+      const pairing = await mcp.tool('connect', {
+        open: false,
+        wait: false,
+      })
+      const code = Schema.decodeUnknownSync(
+        Schema.Struct({ pairingCode: Schema.String })
+      )(pairing.value).pairingCode
+      await page.goto(`/#agent=${code}`)
+      const consent = page.getByRole('alertdialog')
+      await consent.waitFor()
+      await consent
+        .getByRole('button', { name: 'Connect', exact: true })
+        .click()
+      await mcp.tool('connect', { open: false, timeoutMs: 20_000 })
+      await mcp.tool('create_project', { name: 'Agent GPU e2e' })
+      await page.waitForURL(/\/editor\//)
+      await mcp.tool('import_media', {
+        paths: [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`],
+      })
+      await expectProject(
+        page,
+        (project) => project.clips.length === 2,
+        'imported two clips for export'
+      )
+      const exported = await mcp.tool('export_video', {
+        outputPath,
+        resolution: 720,
+        overwrite: true,
+      })
+      expect(mcp.progress.length).toBeGreaterThan(0)
+      const output = Bun.file(outputPath)
+      const input = new Input({
+        formats: ALL_FORMATS,
+        source: new BlobSource(output),
+      })
+      expect((await input.getPrimaryVideoTrack())?.codec).toBe('avc')
+      expect(await input.getPrimaryAudioTrack()).not.toBeNull()
+      expect(Math.abs((await input.computeDuration()) - 8)).toBeLessThan(0.1)
+      expect(exported.value.container).toBe('mp4')
+      input.dispose()
+
+      const frame = await mcp.tool('preview_frame', {
+        timeUs: 1_000_000,
+        format: 'png',
+      })
+      expect(frame.images.length).toBe(1)
+      const luma = await page.evaluate(async (base64) => {
+        const bitmap = await createImageBitmap(
+          await (await fetch(`data:image/png;base64,${base64}`)).blob()
+        )
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+        const context = canvas.getContext('2d', { willReadFrequently: true })!
+        context.drawImage(bitmap, 0, 0)
+        const pixels = context.getImageData(
+          0,
+          0,
+          bitmap.width,
+          bitmap.height
+        ).data
+        return (
+          pixels.reduce(
+            (sum, value, index) => (index % 4 === 3 ? sum : sum + value),
+            0
+          ) /
+          ((pixels.length / 4) * 3)
+        )
+      }, frame.images[0])
+      expect(luma).toBeGreaterThan(5)
+    } finally {
+      await mcp.stop()
+      await Bun.file(outputPath)
+        .delete()
+        .catch(() => undefined)
+    }
+  },
+  { timeoutMs: 120_000 }
+)
+
+const State = Schema.Struct({
+  project: Schema.Struct({
+    clips: Schema.Array(
+      Schema.Struct({
+        id: Schema.String,
+        inUs: Schema.Number,
+        outUs: Schema.Number,
+      })
+    ),
+  }),
+})
+
+const decodeState = (value: unknown) => Schema.decodeUnknownSync(State)(value)

@@ -25,8 +25,8 @@ describe('outbound media streams', () => {
     await Bun.sleep(5)
     expect(frames).toHaveLength(1)
     const acknowledgeChunk = async (index: number): Promise<void> => {
-      if (index >= 5) return
       streams.acknowledge(1, index * CHUNK_BYTES)
+      if (index >= 5) return
       await waitForFrames(frames, index + 1)
       await acknowledgeChunk(index + 1)
     }
@@ -73,6 +73,29 @@ describe('outbound media streams', () => {
     controller.abort()
     await expect(sending).rejects.toThrow('Stream cancelled')
     expect(controls.at(-1)).toMatchObject({ type: 'stream.abort', stream: 1 })
+  })
+
+  it('ends a file stream only after the final cumulative acknowledgement', async () => {
+    const controls: Record<string, unknown>[] = []
+    const frames: Uint8Array[] = []
+    const streams = createOutboundStreams((data) => {
+      if (typeof data === 'string') controls.push(JSON.parse(data))
+      else frames.push(data)
+    })
+    const sending = streams.sendFile(
+      'request-c',
+      new Blob([new Uint8Array([1, 2, 3])]),
+      'frame.mp4',
+      'video/mp4',
+      new AbortController().signal,
+      () => undefined
+    )
+    await waitForFrames(frames, 1)
+    await Bun.sleep(5)
+    expect(controls.at(-1)).not.toMatchObject({ type: 'stream.end' })
+    streams.acknowledge(1, 3)
+    await expect(sending).resolves.toEqual({ stream: 1, bytes: 3 })
+    expect(controls.at(-1)).toMatchObject({ type: 'stream.end', stream: 1 })
   })
 })
 
