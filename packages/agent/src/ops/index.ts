@@ -6,6 +6,10 @@ import { extendedOpSchemas, handleExtendedOp } from './extended-ops.ts'
 import { keyAudioSchemas, handleKeyAudio } from './key-audio-ops.ts'
 import { laneMediaSchemas, handleLaneMedia } from './lane-media-ops.ts'
 import { laneOpSchemas, handleLaneOp } from './lane-ops.ts'
+import {
+  lookTransitionSchemas,
+  handleLookTransition,
+} from './look-transition-ops.ts'
 import type { WireMediaRef } from './parts.ts'
 import { textMediaSchemas, handleTextMedia } from './text-media-ops.ts'
 
@@ -17,6 +21,7 @@ export const EditOp = Schema.Union([
   ...textMediaSchemas,
   ...keyAudioSchemas,
   ...laneMediaSchemas,
+  ...lookTransitionSchemas,
 ])
 export type EditOp = typeof EditOp.Type
 export type HandlerContext = {
@@ -68,4 +73,6 @@ export const handleEditOp = (
                 op.op === 'update_overlay' ||
                 op.op === 'set_canvas'
               ? handleLaneMedia(project, op, context.media, context.newId)
-              : handleExtendedOp(project, op, context.newId)
+              : op.op === 'set_clip_look' || op.op === 'set_transition'
+                ? handleLookTransition(project, op)
+                : handleExtendedOp(project, op, context.newId)
