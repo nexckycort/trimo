@@ -5,7 +5,7 @@ import {
   isAllowedOrigin,
   PROTOCOL_VERSION,
 } from '@trimo/agent'
-import { WebSocketServer, type WebSocket } from 'ws'
+import { WebSocketServer, type RawData, type WebSocket } from 'ws'
 
 export const startBridgeHost = (options: {
   editorUrl: string
@@ -140,14 +140,14 @@ const sameToken = (received: string, expected: string) => {
   )
 }
 
-const messageText = (data: WebSocket.RawData) =>
+const messageText = (data: RawData) =>
   Array.isArray(data)
     ? Buffer.concat(data).toString()
     : data instanceof ArrayBuffer
       ? Buffer.from(new Uint8Array(data)).toString()
       : data.toString()
 
-const parseMessage = (data: WebSocket.RawData) => {
+const parseMessage = (data: RawData) => {
   try {
     return JSON.parse(messageText(data))
   } catch {
