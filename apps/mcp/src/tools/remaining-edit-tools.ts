@@ -21,7 +21,7 @@ import type { ToolDefinition } from './registry.js'
 
 const Id = Schema.String
 const Time = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
-const Revision = { ifRevision: Schema.optional(Schema.Int) }
+const Revision = { ifRevision: Schema.optionalKey(Schema.Int) }
 const Media = Schema.Union([
   Schema.Struct({ assetId: Id }),
   Schema.Struct({ upload: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)) }),
@@ -29,42 +29,53 @@ const Media = Schema.Union([
   Schema.Struct({ path: Schema.String }),
 ])
 const Transform = Schema.Struct({
-  x: Schema.optional(Schema.Number),
-  y: Schema.optional(Schema.Number),
-  scale: Schema.optional(Schema.Number),
-  rotation: Schema.optional(Schema.Number),
-  opacity: Schema.optional(Schema.Number),
+  x: Schema.optionalKey(Schema.Number),
+  y: Schema.optionalKey(Schema.Number),
+  scale: Schema.optionalKey(Schema.Number),
+  rotation: Schema.optionalKey(Schema.Number),
+  opacity: Schema.optionalKey(Schema.Number),
 })
 const Placement = Schema.Struct({
-  x: Schema.optional(Schema.Number),
-  y: Schema.optional(Schema.Number),
-  size: Schema.optional(Schema.Number),
+  x: Schema.optionalKey(Schema.Number),
+  y: Schema.optionalKey(Schema.Number),
+  size: Schema.optionalKey(Schema.Number),
 })
 const TextAnimation = Schema.Union([
-  Schema.Struct({ kind: TextAnimationKind, durationUs: Schema.optional(Time) }),
-  Schema.Null,
+  Schema.Struct({ kind: TextAnimationKind, durationUs: Time }),
 ])
 const ClipAnimation = Schema.Union([
-  Schema.Struct({ kind: ClipAnimationKind, durationUs: Schema.optional(Time) }),
+  Schema.Struct({ kind: ClipAnimationKind, durationUs: Time }),
   Schema.Null,
 ])
-const Adjust = Schema.Record(Schema.String, Schema.Number)
+const Adjust = Schema.Struct({
+  brightness: Schema.Number,
+  contrast: Schema.Number,
+  saturation: Schema.Number,
+  exposure: Schema.Number,
+  highlights: Schema.Number,
+  shadows: Schema.Number,
+  temperature: Schema.Number,
+  tint: Schema.Number,
+  sharpen: Schema.Number,
+  fade: Schema.Number,
+  vignette: Schema.Number,
+})
 const textFields = {
-  template: Schema.optional(
+  template: Schema.optionalKey(
     Schema.Literals(TEXT_TEMPLATES.map((template) => template.id))
   ),
-  x: Schema.optional(Schema.Number),
-  y: Schema.optional(Schema.Number),
-  size: Schema.optional(Schema.Number),
-  color: Schema.optional(Schema.String),
-  background: Schema.optional(Schema.Boolean),
-  font: Schema.optional(Schema.String),
-  align: Schema.optional(TextAlign),
-  stroke: Schema.optional(TextStroke),
-  shadow: Schema.optional(Schema.Boolean),
-  rotation: Schema.optional(Schema.Number),
-  animIn: Schema.optional(TextAnimation),
-  animOut: Schema.optional(TextAnimation),
+  x: Schema.optionalKey(Schema.Number),
+  y: Schema.optionalKey(Schema.Number),
+  size: Schema.optionalKey(Schema.Number),
+  color: Schema.optionalKey(Schema.String),
+  background: Schema.optionalKey(Schema.Boolean),
+  font: Schema.optionalKey(Schema.String),
+  align: Schema.optionalKey(TextAlign),
+  stroke: Schema.optionalKey(TextStroke),
+  shadow: Schema.optionalKey(Schema.Boolean),
+  rotation: Schema.optionalKey(Schema.Number),
+  animIn: Schema.optionalKey(TextAnimation),
+  animOut: Schema.optionalKey(TextAnimation),
 }
 
 const tools = [
@@ -86,7 +97,7 @@ const tools = [
       transition: Schema.Union([
         Schema.Struct({
           kind: TransitionKind,
-          durationUs: Schema.optional(Time),
+          durationUs: Schema.optionalKey(Time),
         }),
         Schema.Null,
       ]),
@@ -110,7 +121,7 @@ const tools = [
     description: 'Move a main-track clip to an overlay track.',
     input: Schema.Struct({
       clipId: Id,
-      overlayId: Schema.optional(Id),
+      overlayId: Schema.optionalKey(Id),
       ...Revision,
     }),
   },
@@ -119,7 +130,7 @@ const tools = [
     description: 'Extract a clip’s audio to an audio track.',
     input: Schema.Struct({
       clipId: Id,
-      audioId: Schema.optional(Id),
+      audioId: Schema.optionalKey(Id),
       ...Revision,
     }),
   },
@@ -142,8 +153,8 @@ const tools = [
     input: Schema.Struct({
       text: Schema.String,
       startUs: Time,
-      id: Schema.optional(Id),
-      endUs: Schema.optional(Time),
+      id: Schema.optionalKey(Id),
+      endUs: Schema.optionalKey(Time),
       ...textFields,
       ...Revision,
     }),
@@ -154,10 +165,10 @@ const tools = [
       'Update a text overlay’s content, timing, style, placement or animation.',
     input: Schema.Struct({
       textId: Id,
-      text: Schema.optional(Schema.String),
-      startUs: Schema.optional(Time),
-      endUs: Schema.optional(Time),
-      atUs: Schema.optional(Time),
+      text: Schema.optionalKey(Schema.String),
+      startUs: Schema.optionalKey(Time),
+      endUs: Schema.optionalKey(Time),
+      atUs: Schema.optionalKey(Time),
       ...textFields,
       ...Revision,
     }),
@@ -169,9 +180,9 @@ const tools = [
       textId: Id,
       start: Schema.Int,
       end: Schema.Int,
-      font: Schema.optional(Schema.String),
-      color: Schema.optional(Schema.String),
-      sizeScale: Schema.optional(Schema.Number),
+      font: Schema.optionalKey(Schema.String),
+      color: Schema.optionalKey(Schema.String),
+      sizeScale: Schema.optionalKey(Schema.Number),
       ...Revision,
     }),
   },
@@ -180,7 +191,7 @@ const tools = [
     description: 'Duplicate a text overlay.',
     input: Schema.Struct({
       textId: Id,
-      newTextId: Schema.optional(Id),
+      newTextId: Schema.optionalKey(Id),
       ...Revision,
     }),
   },
@@ -188,13 +199,13 @@ const tools = [
     name: 'set_captions',
     description: 'Add, remove or restyle caption cues.',
     input: Schema.Struct({
-      remove: Schema.optional(Schema.Boolean),
-      cues: Schema.optional(
+      remove: Schema.optionalKey(Schema.Boolean),
+      cues: Schema.optionalKey(
         Schema.Array(
           Schema.Struct({ text: Schema.String, startUs: Time, endUs: Time })
         )
       ),
-      style: Schema.optional(Schema.Literals(CAPTION_STYLE_IDS)),
+      style: Schema.optionalKey(Schema.Literals(CAPTION_STYLE_IDS)),
       ...Revision,
     }),
   },
@@ -204,9 +215,9 @@ const tools = [
     input: Schema.Struct({
       kind: FilterKind,
       startUs: Time,
-      id: Schema.optional(Id),
-      endUs: Schema.optional(Time),
-      intensity: Schema.optional(Schema.Number),
+      id: Schema.optionalKey(Id),
+      endUs: Schema.optionalKey(Time),
+      intensity: Schema.optionalKey(Schema.Number),
       ...Revision,
     }),
   },
@@ -215,10 +226,10 @@ const tools = [
     description: 'Update a filter segment’s kind, timing or intensity.',
     input: Schema.Struct({
       filterId: Id,
-      kind: Schema.optional(FilterKind),
-      intensity: Schema.optional(Schema.Number),
-      startUs: Schema.optional(Time),
-      endUs: Schema.optional(Time),
+      kind: Schema.optionalKey(FilterKind),
+      intensity: Schema.optionalKey(Schema.Number),
+      startUs: Schema.optionalKey(Time),
+      endUs: Schema.optionalKey(Time),
       ...Revision,
     }),
   },
@@ -231,9 +242,9 @@ const tools = [
         id: Id,
       }),
       atUs: Time,
-      transform: Schema.optional(Transform),
-      placement: Schema.optional(Placement),
-      easing: Schema.optional(Easing),
+      transform: Schema.optionalKey(Transform),
+      placement: Schema.optionalKey(Placement),
+      easing: Schema.optionalKey(Easing),
       ...Revision,
     }),
   },
@@ -255,15 +266,15 @@ const tools = [
     input: Schema.Struct({
       media: Media,
       startUs: Time,
-      id: Schema.optional(Id),
-      track: Schema.optional(
+      id: Schema.optionalKey(Id),
+      track: Schema.optionalKey(
         Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 }))
       ),
-      inUs: Schema.optional(Time),
-      outUs: Schema.optional(Time),
-      volume: Schema.optional(Schema.Number),
-      fadeInUs: Schema.optional(Time),
-      fadeOutUs: Schema.optional(Time),
+      inUs: Schema.optionalKey(Time),
+      outUs: Schema.optionalKey(Time),
+      volume: Schema.optionalKey(Schema.Number),
+      fadeInUs: Schema.optionalKey(Time),
+      fadeOutUs: Schema.optionalKey(Time),
       ...Revision,
     }),
   },
@@ -273,15 +284,15 @@ const tools = [
       'Update an audio clip’s source range, position, track and volume.',
     input: Schema.Struct({
       audioId: Id,
-      startUs: Schema.optional(Time),
-      track: Schema.optional(
+      startUs: Schema.optionalKey(Time),
+      track: Schema.optionalKey(
         Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 }))
       ),
-      inUs: Schema.optional(Time),
-      outUs: Schema.optional(Time),
-      volume: Schema.optional(Schema.Number),
-      fadeInUs: Schema.optional(Time),
-      fadeOutUs: Schema.optional(Time),
+      inUs: Schema.optionalKey(Time),
+      outUs: Schema.optionalKey(Time),
+      volume: Schema.optionalKey(Schema.Number),
+      fadeInUs: Schema.optionalKey(Time),
+      fadeOutUs: Schema.optionalKey(Time),
       ...Revision,
     }),
   },
@@ -291,7 +302,7 @@ const tools = [
     input: Schema.Struct({
       audioId: Id,
       atUs: Time,
-      newAudioId: Schema.optional(Id),
+      newAudioId: Schema.optionalKey(Id),
       ...Revision,
     }),
   },
@@ -310,15 +321,17 @@ const tools = [
     input: Schema.Struct({
       media: Media,
       startUs: Time,
-      id: Schema.optional(Id),
-      inUs: Schema.optional(Time),
-      outUs: Schema.optional(Time),
-      transform: Schema.optional(Transform),
-      volume: Schema.optional(Schema.Number),
-      blend: Schema.optional(BlendMode),
-      chroma: Schema.optional(Chroma),
-      mask: Schema.optional(Mask),
-      adjust: Schema.optional(Adjust),
+      id: Schema.optionalKey(Id),
+      inUs: Schema.optionalKey(Time),
+      outUs: Schema.optionalKey(Time),
+      transform: Schema.optionalKey(Transform),
+      volume: Schema.optionalKey(Schema.Number),
+      blend: Schema.optionalKey(BlendMode),
+      chroma: Schema.optionalKey(Chroma),
+      mask: Schema.optionalKey(Mask),
+      resetAdjust: Schema.optionalKey(Schema.Boolean),
+      adjust: Schema.optionalKey(Adjust),
+      atUs: Schema.optionalKey(Time),
       ...Revision,
     }),
   },
@@ -327,18 +340,18 @@ const tools = [
     description: 'Update overlay timing, transform, look, volume or order.',
     input: Schema.Struct({
       overlayId: Id,
-      startUs: Schema.optional(Time),
-      inUs: Schema.optional(Time),
-      outUs: Schema.optional(Time),
-      atUs: Schema.optional(Time),
-      transform: Schema.optional(Transform),
-      volume: Schema.optional(Schema.Number),
-      blend: Schema.optional(BlendMode),
-      chroma: Schema.optional(Chroma),
-      mask: Schema.optional(Mask),
-      resetAdjust: Schema.optional(Schema.Boolean),
-      adjust: Schema.optional(Adjust),
-      order: Schema.optional(Schema.Int),
+      startUs: Schema.optionalKey(Time),
+      inUs: Schema.optionalKey(Time),
+      outUs: Schema.optionalKey(Time),
+      atUs: Schema.optionalKey(Time),
+      transform: Schema.optionalKey(Transform),
+      volume: Schema.optionalKey(Schema.Number),
+      blend: Schema.optionalKey(BlendMode),
+      chroma: Schema.optionalKey(Chroma),
+      mask: Schema.optionalKey(Mask),
+      resetAdjust: Schema.optionalKey(Schema.Boolean),
+      adjust: Schema.optionalKey(Adjust),
+      order: Schema.optionalKey(Schema.Int),
       ...Revision,
     }),
   },
@@ -346,8 +359,8 @@ const tools = [
     name: 'set_canvas',
     description: 'Set the canvas aspect ratio and background.',
     input: Schema.Struct({
-      ratio: Schema.optional(Schema.Literals(CANVAS_RATIOS)),
-      background: Schema.optional(Background),
+      ratio: Schema.optionalKey(Schema.Literals(CANVAS_RATIOS)),
+      background: Schema.optionalKey(Background),
       ...Revision,
     }),
   },
@@ -355,8 +368,8 @@ const tools = [
     name: 'set_markers',
     description: 'Clear and add timeline beat markers.',
     input: Schema.Struct({
-      clear: Schema.optional(Schema.Boolean),
-      add: Schema.optional(Schema.Array(Time)),
+      clear: Schema.optionalKey(Schema.Boolean),
+      add: Schema.optionalKey(Schema.Array(Time)),
       ...Revision,
     }),
   },

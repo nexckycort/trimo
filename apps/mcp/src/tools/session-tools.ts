@@ -7,9 +7,9 @@ import type { ToolDefinition } from './registry.js'
 
 const Empty = Schema.Struct({})
 const ConnectInput = Schema.Struct({
-  open: Schema.optional(Schema.Boolean),
-  wait: Schema.optional(Schema.Boolean),
-  timeoutMs: Schema.optional(
+  open: Schema.optionalKey(Schema.Boolean),
+  wait: Schema.optionalKey(Schema.Boolean),
+  timeoutMs: Schema.optionalKey(
     Schema.Int.check(
       Schema.isGreaterThanOrEqualTo(0),
       Schema.isLessThanOrEqualTo(600_000)
@@ -17,16 +17,16 @@ const ConnectInput = Schema.Struct({
   ),
 })
 const StateInput = Schema.Struct({
-  detail: Schema.optional(Schema.Literals(['summary', 'full'])),
+  detail: Schema.optionalKey(Schema.Literals(['summary', 'full'])),
 })
 const CreateProjectInput = Schema.Struct({
-  name: Schema.optional(Schema.String),
+  name: Schema.optionalKey(Schema.String),
 })
 const OpenProjectInput = Schema.Struct({ projectId: Schema.String })
 const WaitInput = Schema.Struct({
-  media: Schema.optional(Schema.Boolean),
-  stabilization: Schema.optional(Schema.Boolean),
-  timeoutMs: Schema.optional(
+  media: Schema.optionalKey(Schema.Boolean),
+  stabilization: Schema.optionalKey(Schema.Boolean),
+  timeoutMs: Schema.optionalKey(
     Schema.Int.check(
       Schema.isGreaterThanOrEqualTo(0),
       Schema.isLessThanOrEqualTo(600_000)

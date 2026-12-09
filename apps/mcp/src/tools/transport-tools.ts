@@ -6,7 +6,7 @@ const SeekInput = Schema.Struct({
   timeUs: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 })
 const HistoryInput = Schema.Struct({
-  steps: Schema.optional(
+  steps: Schema.optionalKey(
     Schema.Int.check(
       Schema.isGreaterThanOrEqualTo(1),
       Schema.isLessThanOrEqualTo(100)

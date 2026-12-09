@@ -156,6 +156,28 @@ describe('stdio MCP protocol', () => {
     })
   })
 
+  it('rejects null optional values and incomplete text animations', async () => {
+    const client = await setup()
+    const nullSteps = await client.callTool({
+      name: 'undo',
+      arguments: { steps: null },
+    })
+    expect(JSON.parse(textContent(nullSteps))).toMatchObject({
+      error: { code: 'bad_request' },
+    })
+    const missingDuration = await client.callTool({
+      name: 'add_text',
+      arguments: {
+        text: 'Title',
+        startUs: 0,
+        animIn: { kind: 'fade' },
+      },
+    })
+    expect(JSON.parse(textContent(missingDuration))).toMatchObject({
+      error: { code: 'bad_request' },
+    })
+  })
+
   it('maps invalid arguments and missing editor errors to tool errors', async () => {
     const client = await setup()
     const invalid = await client.callTool({
