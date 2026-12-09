@@ -285,6 +285,53 @@ test('compiles clip, overlay and text fields declared by timeline specs', () => 
   )
 })
 
+test('compiles styling fields when timeline items are new', () => {
+  const adjust = { ...NEUTRAL_ADJUSTMENTS, brightness: 0.4 }
+  const ops = compileTimeline(project, {
+    clips: [],
+    overlays: [
+      {
+        id: 'new-overlay',
+        media: { assetId: 'asset' },
+        startUs: 0,
+        blend: 'screen',
+        adjust,
+      },
+    ],
+    texts: [
+      {
+        id: 'new-title',
+        text: 'New',
+        startUs: 0,
+        background: true,
+        stroke: { color: '#000000', width: 0.3 },
+        shadow: true,
+        animIn: { kind: 'fade', durationUs: 200_000 },
+        animOut: { kind: 'slideUp', durationUs: 300_000 },
+      },
+    ],
+  })
+  expect(ops).toContainEqual(
+    expect.objectContaining({
+      op: 'update_overlay',
+      overlayId: 'new-overlay',
+      blend: 'screen',
+      adjust,
+    })
+  )
+  expect(ops).toContainEqual(
+    expect.objectContaining({
+      op: 'add_text',
+      id: 'new-title',
+      background: true,
+      stroke: { color: '#000000', width: 0.3 },
+      shadow: true,
+      animIn: { kind: 'fade', durationUs: 200_000 },
+      animOut: { kind: 'slideUp', durationUs: 300_000 },
+    })
+  )
+})
+
 test('uses an invalid agent error for an unknown clip without media', () =>
   expect(() =>
     compileTimeline(project, { clips: [{ id: 'missing' }] })
