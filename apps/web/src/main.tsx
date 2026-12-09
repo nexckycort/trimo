@@ -1,9 +1,6 @@
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { agentStore } from '@/agent/agent-store'
-import { connectSavedPairing } from '@/agent/connection'
-import { setAgentCommandHandlers } from '@/agent/dispatch'
 import { readPairingLink } from '@/agent/pairing-link'
 import { language } from '@/i18n/strings'
 import { unsupportedReason } from '@/support/unsupported-reason'
@@ -13,10 +10,6 @@ import { routeTree } from './routeTree.gen'
 import './index.css'
 
 readPairingLink()
-if (agentStore.state.status === 'resume') void connectSavedPairing()
-void import('@/agent/commands/registry').then(({ commandHandlers }) =>
-  setAgentCommandHandlers(commandHandlers)
-)
 
 const router = createRouter({ routeTree })
 
