@@ -199,6 +199,12 @@ describe('stdio MCP protocol', () => {
     expect(nullableFields).toEqual([
       'set_clip_look.filter',
       'set_clip_look.effect',
+      'add_text.stroke',
+      'update_text.stroke',
+      'add_overlay.chroma',
+      'add_overlay.mask',
+      'update_overlay.chroma',
+      'update_overlay.mask',
     ])
     const nullableLook = await client.callTool({
       name: 'set_clip_look',
