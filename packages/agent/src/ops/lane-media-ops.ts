@@ -90,9 +90,10 @@ export const handleLaneMedia = (
       op.outUs === undefined
         ? trimmed
         : trimOverlay(trimmed, id, 'end', op.outUs - overlay.outUs)
+    const moved = moveOverlay(ended, id, op.startUs)
     const transformed = op.transform
-      ? setOverlayTransform(ended, id, clean(op.transform))
-      : ended
+      ? setOverlayTransform(moved, id, clean(op.transform))
+      : moved
     return op.volume === undefined
       ? transformed
       : setOverlayVolume(transformed, id, op.volume)

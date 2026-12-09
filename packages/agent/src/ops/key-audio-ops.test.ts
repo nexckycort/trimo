@@ -73,6 +73,22 @@ test('add_audio creates an audio lane item', () =>
       newId
     ).audioClips[0]?.id
   ).toBe('audio'))
+
+test('add_audio preserves startUs when trimming its source', () =>
+  expect(
+    handleKeyAudio(
+      project,
+      {
+        op: 'add_audio',
+        media: { assetId: 'a' },
+        startUs: 2_000_000,
+        inUs: 1_000_000,
+        id: 'audio',
+      },
+      media,
+      newId
+    ).audioClips[0]
+  ).toMatchObject({ startUs: 2_000_000, inUs: 1_000_000 }))
 test('update_audio changes volume', () => {
   const added = handleKeyAudio(
     project,

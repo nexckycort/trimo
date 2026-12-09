@@ -48,6 +48,22 @@ test('add_overlay inserts a visual overlay', () =>
       newId
     ).overlays[0]?.id
   ).toBe('over'))
+
+test('add_overlay preserves startUs when trimming its source', () =>
+  expect(
+    handleLaneMedia(
+      project,
+      {
+        op: 'add_overlay',
+        media: { assetId: 'v' },
+        startUs: 2_000_000,
+        inUs: 1_000_000,
+        id: 'over',
+      },
+      media,
+      newId
+    ).overlays[0]
+  ).toMatchObject({ startUs: 2_000_000, inUs: 1_000_000 }))
 test('update_overlay changes position and volume', () => {
   const withOverlay = handleLaneMedia(
     project,

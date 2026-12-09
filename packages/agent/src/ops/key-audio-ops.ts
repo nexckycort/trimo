@@ -138,22 +138,24 @@ export const handleKeyAudio = (
       : project
   const clip = existing ?? added.audioClips.find((item) => item.id === id)
   if (!clip) return added
-  const positioned = moveAudioClip(
-    added,
-    id,
-    op.startUs ?? clip.startUs,
-    op.track
-  )
   const start =
     op.inUs === undefined
-      ? positioned
-      : trimAudioClip(positioned, id, 'start', op.inUs - clip.inUs)
+      ? added
+      : trimAudioClip(added, id, 'start', op.inUs - clip.inUs)
   const end =
     op.outUs === undefined
       ? start
       : trimAudioClip(start, id, 'end', op.outUs - clip.outUs)
+  const positioned = moveAudioClip(
+    end,
+    id,
+    op.startUs ?? clip.startUs,
+    op.track
+  )
   const volume =
-    op.volume === undefined ? end : setAudioClipVolume(end, id, op.volume)
+    op.volume === undefined
+      ? positioned
+      : setAudioClipVolume(positioned, id, op.volume)
   return op.fadeInUs === undefined && op.fadeOutUs === undefined
     ? volume
     : setAudioClipFades(volume, id, {
