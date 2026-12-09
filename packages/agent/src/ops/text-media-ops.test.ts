@@ -1,0 +1,102 @@
+import { expect, test } from 'bun:test'
+import { addImported, createProject, type Asset } from '@trimo/core'
+import { handleTextMedia } from './text-media-ops.ts'
+
+const asset: Asset = {
+  id: 'a',
+  uri: 'a',
+  kind: 'video',
+  durationUs: 8_000_000,
+  width: 100,
+  height: 100,
+}
+const project = addImported(
+  createProject({ id: 'p', name: 'p', now: 0 }),
+  [asset],
+  () => 'clip'
+)
+const media = () => asset
+const newId = () => 'new'
+
+test('replace_media replaces a clip asset', () =>
+  expect(
+    handleTextMedia(
+      project,
+      {
+        op: 'replace_media',
+        target: { kind: 'clip', id: 'clip' },
+        media: { assetId: 'a' },
+      },
+      media,
+      newId
+    ).clips[0]?.assetId
+  ).toBe('a'))
+test('add_text adds a styled title', () =>
+  expect(
+    handleTextMedia(
+      project,
+      {
+        op: 'add_text',
+        text: 'Title',
+        startUs: 0,
+        id: 'title',
+        color: '#ff0000',
+      },
+      media,
+      newId
+    ).texts[0]
+  ).toMatchObject({ id: 'title', text: 'Title', color: '#ff0000' }))
+test('update_text changes text and position in time', () =>
+  expect(
+    handleTextMedia(
+      project,
+      { op: 'add_text', text: 'A', startUs: 0, id: 't' },
+      media,
+      newId
+    ) &&
+      handleTextMedia(
+        handleTextMedia(
+          project,
+          { op: 'add_text', text: 'A', startUs: 0, id: 't' },
+          media,
+          newId
+        ),
+        { op: 'update_text', textId: 't', text: 'B', startUs: 500_000 },
+        media,
+        newId
+      ).texts[0]
+  ).toMatchObject({ text: 'B', startUs: 500_000 }))
+test('style_text_range applies span styling', () => {
+  const withText = handleTextMedia(
+    project,
+    { op: 'add_text', text: 'Hello', startUs: 0, id: 't' },
+    media,
+    newId
+  )
+  expect(
+    handleTextMedia(
+      withText,
+      {
+        op: 'style_text_range',
+        textId: 't',
+        start: 0,
+        end: 2,
+        color: '#ff0000',
+      },
+      media,
+      newId
+    ).texts[0]?.spans?.length
+  ).toBeGreaterThan(0)
+})
+test('set_captions adds cues', () =>
+  expect(
+    handleTextMedia(
+      project,
+      {
+        op: 'set_captions',
+        cues: [{ text: 'Hi', startUs: 0, endUs: 1_000_000 }],
+      },
+      media,
+      newId
+    ).texts.some((text) => text.group === 'captions')
+  ).toBe(true))

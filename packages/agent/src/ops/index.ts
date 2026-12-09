@@ -5,12 +5,14 @@ import { coreOpSchemas, handleCoreOp } from './core-ops.ts'
 import { extendedOpSchemas, handleExtendedOp } from './extended-ops.ts'
 import { laneOpSchemas, handleLaneOp } from './lane-ops.ts'
 import type { WireMediaRef } from './parts.ts'
+import { textMediaSchemas, handleTextMedia } from './text-media-ops.ts'
 
 export const EditOp = Schema.Union([
   ...clipOpSchemas,
   ...extendedOpSchemas,
   ...laneOpSchemas,
   ...coreOpSchemas,
+  ...textMediaSchemas,
 ])
 export type EditOp = typeof EditOp.Type
 export type HandlerContext = {
@@ -46,4 +48,10 @@ export const handleEditOp = (
           op.op === 'set_track_muted' ||
           op.op === 'set_markers'
         ? handleLaneOp(project, op, context.newId)
-        : handleExtendedOp(project, op, context.newId)
+        : op.op === 'replace_media' ||
+            op.op === 'add_text' ||
+            op.op === 'update_text' ||
+            op.op === 'style_text_range' ||
+            op.op === 'set_captions'
+          ? handleTextMedia(project, op, context.media, context.newId)
+          : handleExtendedOp(project, op, context.newId)
