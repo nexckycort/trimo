@@ -1,32 +1,16 @@
 import { stat } from 'node:fs/promises'
 import { basename, extname, resolve } from 'node:path'
-import { AgentError, EditOp, mediaKind } from '@trimo/agent'
+import {
+  AgentError,
+  EditOp,
+  mediaKind,
+  mediaMimeType,
+  SUPPORTED_MEDIA_HINT,
+} from '@trimo/agent'
 import { Schema } from 'effect'
 import type { createSession } from '../bridge/session.js'
 import { uploadStream, type UploadTransfer } from '../bridge/upload.js'
 import type { ToolDefinition } from './registry.js'
-
-const mimeTypes: Record<string, string> = {
-  mp4: 'video/mp4',
-  m4v: 'video/x-m4v',
-  mov: 'video/quicktime',
-  webm: 'video/webm',
-  mkv: 'video/x-matroska',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  png: 'image/png',
-  webp: 'image/webp',
-  gif: 'image/gif',
-  avif: 'image/avif',
-  bmp: 'image/bmp',
-  mp3: 'audio/mpeg',
-  m4a: 'audio/mp4',
-  aac: 'audio/aac',
-  wav: 'audio/wav',
-  ogg: 'audio/ogg',
-  opus: 'audio/opus',
-  flac: 'audio/flac',
-}
 
 const ImportInput = Schema.Struct({
   paths: Schema.Array(Schema.String).check(
@@ -99,13 +83,13 @@ export const resolveMediaPath = async (
     throw new AgentError(
       'unsupported_media',
       `Unsupported media type: ${extension || '(no extension)'}`,
-      'Supported: mp4, m4v, mov, webm, mkv, jpg, jpeg, png, webp, gif, avif, bmp, mp3, m4a, aac, wav, ogg, opus, flac'
+      `Supported: ${SUPPORTED_MEDIA_HINT}`
     )
   return {
     input,
     path,
     name: basename(path),
-    mime: mimeTypes[extension] ?? 'application/octet-stream',
+    mime: mediaMimeType(extension),
     kind,
     size: file.size,
   }

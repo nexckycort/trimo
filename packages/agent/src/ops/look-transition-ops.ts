@@ -26,7 +26,7 @@ import {
   type Project,
 } from '@trimo/core'
 import { Schema } from 'effect'
-import { Id } from './parts.ts'
+import { cleanTransform, Id } from './parts.ts'
 
 const Adjust = Schema.Struct(
   Object.fromEntries(
@@ -36,6 +36,13 @@ const Adjust = Schema.Struct(
 const intensity = Schema.Number.check(
   Schema.isBetween({ minimum: 0, maximum: 1 })
 )
+const transform = Schema.Struct({
+  x: Schema.optionalKey(Schema.Number),
+  y: Schema.optionalKey(Schema.Number),
+  scale: Schema.optionalKey(Schema.Number),
+  rotation: Schema.optionalKey(Schema.Number),
+  opacity: Schema.optionalKey(Schema.Number),
+})
 export const SetClipLook = Schema.Struct({
   op: Schema.Literal('set_clip_look'),
   clipId: Schema.Union([Id, Schema.Literal('*')]),
@@ -56,13 +63,6 @@ export const SetTransition = Schema.Struct({
     }),
     Schema.Null,
   ]),
-})
-const transform = Schema.Struct({
-  x: Schema.optionalKey(Schema.Number),
-  y: Schema.optionalKey(Schema.Number),
-  scale: Schema.optionalKey(Schema.Number),
-  rotation: Schema.optionalKey(Schema.Number),
-  opacity: Schema.optionalKey(Schema.Number),
 })
 const animation = Schema.Union([
   Schema.Struct({
@@ -170,15 +170,3 @@ export const handleLookTransition = (
       : setClipEffectIntensity(effected, id, op.effectIntensity)
   }, project)
 }
-
-const cleanTransform = (
-  value: NonNullable<
-    Extract<LookTransitionOp, { op: 'set_clip_framing' }>['transform']
-  >
-) => ({
-  ...(value.x !== undefined && { x: value.x }),
-  ...(value.y !== undefined && { y: value.y }),
-  ...(value.scale !== undefined && { scale: value.scale }),
-  ...(value.rotation !== undefined && { rotation: value.rotation }),
-  ...(value.opacity !== undefined && { opacity: value.opacity }),
-})

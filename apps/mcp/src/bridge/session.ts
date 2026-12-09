@@ -10,6 +10,7 @@ import {
 } from '@trimo/agent'
 import type { RawData } from 'ws'
 import type { DownloadReceiver } from './download.js'
+import { parseMessage } from './message.js'
 import { sendUpload, type UploadTransfer } from './upload.js'
 
 export type CallOptions = {
@@ -391,13 +392,6 @@ const downloadError = (error: unknown) =>
         error instanceof Error ? error.message : 'The export download failed'
       )
 
-const messageText = (data: RawData) =>
-  Array.isArray(data)
-    ? Buffer.concat(data).toString()
-    : data instanceof ArrayBuffer
-      ? Buffer.from(new Uint8Array(data)).toString()
-      : data.toString()
-
 const rawBuffer = (data: RawData) =>
   Array.isArray(data)
     ? Buffer.concat(data)
@@ -406,11 +400,3 @@ const rawBuffer = (data: RawData) =>
       : ArrayBuffer.isView(data)
         ? Buffer.from(data.buffer, data.byteOffset, data.byteLength)
         : Buffer.from(data)
-
-const parseMessage = (data: RawData) => {
-  try {
-    return JSON.parse(messageText(data)) as unknown
-  } catch {
-    return undefined
-  }
-}

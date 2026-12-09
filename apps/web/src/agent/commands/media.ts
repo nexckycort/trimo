@@ -5,6 +5,7 @@ import { mediaPath, toAsset } from '@/media/imported-media'
 import { probeMedia } from '@/media/probe'
 import { removeFile, requestPersistence, readFile } from '@/storage/opfs'
 import { createInboundStreams, type InboundUpload } from '../inbound-stream'
+import { mediaRefs } from './media-refs'
 
 export const UploadDescriptor = Schema.Struct({
   stream: Schema.Int.check(
@@ -109,7 +110,7 @@ export const validateUploadReferences = (
   ops: readonly (typeof EditOp.Type)[],
   uploadCount: number
 ) => {
-  const refs = ops.flatMap((op) => mediaRefs(op))
+  const refs = mediaRefs(ops)
   if (refs.some((ref) => 'path' in ref))
     throw new AgentError(
       'bad_request',
@@ -120,16 +121,4 @@ export const validateUploadReferences = (
   )
   if (invalidIndex && 'upload' in invalidIndex)
     throw new AgentError('bad_request', 'A media upload reference is invalid')
-}
-
-const mediaRefs = (op: typeof EditOp.Type) => {
-  if (
-    op.op === 'add_clip' ||
-    op.op === 'replace_media' ||
-    op.op === 'add_audio' ||
-    op.op === 'add_overlay'
-  )
-    return [op.media]
-  if (op.op === 'add_media') return [...op.media]
-  return []
 }

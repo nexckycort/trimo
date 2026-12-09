@@ -12,3 +12,17 @@ export const MediaRef = Schema.Union([
   Schema.Struct({ upload: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)) }),
 ]).annotate({ identifier: 'MediaRef' })
 export type WireMediaRef = typeof MediaRef.Type
+
+export const cleanTransform = (value: {
+  x?: number
+  y?: number
+  scale?: number
+  rotation?: number
+  opacity?: number
+}) => ({
+  ...(value.x !== undefined && { x: value.x }),
+  ...(value.y !== undefined && { y: value.y }),
+  ...(value.scale !== undefined && { scale: value.scale }),
+  ...(value.rotation !== undefined && { rotation: value.rotation }),
+  ...(value.opacity !== undefined && { opacity: value.opacity }),
+})
