@@ -3,6 +3,7 @@ import { Schema } from 'effect'
 import { clipOpSchemas, handleClipOp, type ClipOp } from './clip-ops.ts'
 import { coreOpSchemas, handleCoreOp } from './core-ops.ts'
 import { extendedOpSchemas, handleExtendedOp } from './extended-ops.ts'
+import { keyAudioSchemas, handleKeyAudio } from './key-audio-ops.ts'
 import { laneOpSchemas, handleLaneOp } from './lane-ops.ts'
 import type { WireMediaRef } from './parts.ts'
 import { textMediaSchemas, handleTextMedia } from './text-media-ops.ts'
@@ -13,6 +14,7 @@ export const EditOp = Schema.Union([
   ...laneOpSchemas,
   ...coreOpSchemas,
   ...textMediaSchemas,
+  ...keyAudioSchemas,
 ])
 export type EditOp = typeof EditOp.Type
 export type HandlerContext = {
@@ -54,4 +56,9 @@ export const handleEditOp = (
             op.op === 'style_text_range' ||
             op.op === 'set_captions'
           ? handleTextMedia(project, op, context.media, context.newId)
-          : handleExtendedOp(project, op, context.newId)
+          : op.op === 'set_keyframe' ||
+              op.op === 'remove_keyframe' ||
+              op.op === 'add_audio' ||
+              op.op === 'update_audio'
+            ? handleKeyAudio(project, op, context.media, context.newId)
+            : handleExtendedOp(project, op, context.newId)

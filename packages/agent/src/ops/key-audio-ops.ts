@@ -1,0 +1,180 @@
+import {
+  addAudioClip,
+  addKeyframe,
+  moveAudioClip,
+  removeKeyframe,
+  type Asset,
+  setAudioClipFades,
+  setAudioClipVolume,
+  setClipTransformAt,
+  setKeyframeEasing,
+  setTextPlacementAt,
+  setTransformAt,
+  trimAudioClip,
+  Easing,
+  type Project,
+} from '@trimo/core'
+import { Schema } from 'effect'
+import { Id, MediaRef, TimeUs, type WireMediaRef } from './parts.ts'
+
+const TransformPatch = Schema.Struct({
+  x: Schema.optional(Schema.Number),
+  y: Schema.optional(Schema.Number),
+  scale: Schema.optional(Schema.Number),
+  rotation: Schema.optional(Schema.Number),
+  opacity: Schema.optional(Schema.Number),
+})
+const Placement = Schema.Struct({
+  x: Schema.optional(Schema.Number),
+  y: Schema.optional(Schema.Number),
+  size: Schema.optional(Schema.Number),
+})
+const Target = Schema.Struct({
+  kind: Schema.Literals(['clip', 'overlay', 'text']),
+  id: Id,
+})
+export const SetKeyframe = Schema.Struct({
+  op: Schema.Literal('set_keyframe'),
+  target: Target,
+  atUs: TimeUs,
+  transform: Schema.optional(TransformPatch),
+  placement: Schema.optional(Placement),
+  easing: Schema.optional(Easing),
+})
+export const RemoveKeyframe = Schema.Struct({
+  op: Schema.Literal('remove_keyframe'),
+  target: Target,
+  atUs: TimeUs,
+})
+export const AddAudio = Schema.Struct({
+  op: Schema.Literal('add_audio'),
+  media: MediaRef,
+  startUs: TimeUs,
+  id: Schema.optional(Id),
+  track: Schema.optional(
+    Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 }))
+  ),
+  inUs: Schema.optional(TimeUs),
+  outUs: Schema.optional(TimeUs),
+  volume: Schema.optional(Schema.Number),
+  fadeInUs: Schema.optional(TimeUs),
+  fadeOutUs: Schema.optional(TimeUs),
+})
+export const UpdateAudio = Schema.Struct({
+  op: Schema.Literal('update_audio'),
+  audioId: Id,
+  startUs: Schema.optional(TimeUs),
+  track: Schema.optional(
+    Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 }))
+  ),
+  inUs: Schema.optional(TimeUs),
+  outUs: Schema.optional(TimeUs),
+  volume: Schema.optional(Schema.Number),
+  fadeInUs: Schema.optional(TimeUs),
+  fadeOutUs: Schema.optional(TimeUs),
+})
+export const keyAudioSchemas = [
+  SetKeyframe,
+  RemoveKeyframe,
+  AddAudio,
+  UpdateAudio,
+] as const
+export type KeyAudioOp = (typeof keyAudioSchemas)[number]['Type']
+export const handleKeyAudio = (
+  project: Project,
+  op: KeyAudioOp,
+  media: (ref: WireMediaRef) => Asset | undefined,
+  newId: () => string
+): Project => {
+  if (op.op === 'set_keyframe' || op.op === 'remove_keyframe') {
+    const added =
+      op.op === 'set_keyframe'
+        ? addKeyframe(project, op.target, op.atUs)
+        : project
+    const transformed =
+      op.op === 'set_keyframe' && op.transform
+        ? op.target.kind === 'clip'
+          ? setClipTransformAt(
+              added,
+              op.target.id,
+              op.atUs,
+              cleanTransform(op.transform)
+            )
+          : op.target.kind === 'overlay'
+            ? setTransformAt(
+                added,
+                op.target.id,
+                op.atUs,
+                cleanTransform(op.transform)
+              )
+            : added
+        : added
+    const placed =
+      op.op === 'set_keyframe' && op.placement && op.target.kind === 'text'
+        ? setTextPlacementAt(
+            transformed,
+            op.target.id,
+            op.atUs,
+            cleanPlacement(op.placement)
+          )
+        : transformed
+    const eased =
+      op.op === 'set_keyframe' && op.easing
+        ? setKeyframeEasing(placed, op.target, op.atUs, op.easing)
+        : placed
+    return op.op === 'remove_keyframe'
+      ? removeKeyframe(project, op.target, op.atUs)
+      : eased
+  }
+  const existing =
+    op.op === 'update_audio'
+      ? project.audioClips.find((clip) => clip.id === op.audioId)
+      : undefined
+  const id = op.op === 'add_audio' ? (op.id ?? newId()) : op.audioId
+  const asset = op.op === 'add_audio' ? media(op.media) : undefined
+  const added =
+    op.op === 'add_audio' && asset?.kind === 'audio'
+      ? addAudioClip(project, asset, id, op.startUs)
+      : project
+  const clip = existing ?? added.audioClips.find((item) => item.id === id)
+  if (!clip) return added
+  const positioned = moveAudioClip(
+    added,
+    id,
+    op.startUs ?? clip.startUs,
+    op.track
+  )
+  const start =
+    op.inUs === undefined
+      ? positioned
+      : trimAudioClip(positioned, id, 'start', op.inUs - clip.inUs)
+  const end =
+    op.outUs === undefined
+      ? start
+      : trimAudioClip(start, id, 'end', op.outUs - clip.outUs)
+  const volume =
+    op.volume === undefined ? end : setAudioClipVolume(end, id, op.volume)
+  return op.fadeInUs === undefined && op.fadeOutUs === undefined
+    ? volume
+    : setAudioClipFades(volume, id, {
+        fadeInUs: op.fadeInUs ?? clip.fadeInUs,
+        fadeOutUs: op.fadeOutUs ?? clip.fadeOutUs,
+      })
+}
+
+const cleanTransform = (
+  value: NonNullable<Extract<KeyAudioOp, { op: 'set_keyframe' }>['transform']>
+) => ({
+  ...(value.x !== undefined && { x: value.x }),
+  ...(value.y !== undefined && { y: value.y }),
+  ...(value.scale !== undefined && { scale: value.scale }),
+  ...(value.rotation !== undefined && { rotation: value.rotation }),
+  ...(value.opacity !== undefined && { opacity: value.opacity }),
+})
+const cleanPlacement = (
+  value: NonNullable<Extract<KeyAudioOp, { op: 'set_keyframe' }>['placement']>
+) => ({
+  ...(value.x !== undefined && { x: value.x }),
+  ...(value.y !== undefined && { y: value.y }),
+  ...(value.size !== undefined && { size: value.size }),
+})
