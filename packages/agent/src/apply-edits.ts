@@ -101,7 +101,10 @@ export const checkTargets = (
                     : op.op === 'replace_media'
                       ? { id: op.target.id, lane: op.target.kind }
                       : op.op === 'delete_item'
-                        ? { id: op.id, lane: op.kind }
+                        ? {
+                            id: op.id,
+                            lane: op.kind === 'transition' ? 'clip' : op.kind,
+                          }
                         : null
       const exists =
         !target ||
@@ -132,7 +135,11 @@ export const checkTargets = (
                 ? op.newClipId
                 : op.op === 'duplicate_text'
                   ? op.newTextId
-                  : undefined
+                  : op.op === 'clip_to_overlay'
+                    ? op.overlayId
+                    : op.op === 'extract_audio'
+                      ? op.audioId
+                      : undefined
       if (newId && state.ids.has(newId))
         errors.push({
           index,

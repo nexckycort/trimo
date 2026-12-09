@@ -125,3 +125,22 @@ test('records every generated id and validates targets against their lane', () =
     checkTargets(project, [{ op: 'update_text', textId: 'clip' }])
   ).toMatchObject([{ code: 'not_found' }])
 })
+test('checkTargets accepts transition deletion by its clip id', () => {
+  const withClip = addImported(project, [asset], () => 'clip')
+  expect(
+    checkTargets(withClip, [
+      { op: 'delete_item', kind: 'transition', id: 'clip' },
+    ])
+  ).toEqual([])
+})
+test('checkTargets tracks ids created by clip_to_overlay and extract_audio', () => {
+  const withClip = addImported(project, [asset], () => 'clip')
+  expect(
+    checkTargets(withClip, [
+      { op: 'clip_to_overlay', clipId: 'clip', overlayId: 'ov' },
+      { op: 'update_overlay', overlayId: 'ov' },
+      { op: 'extract_audio', clipId: 'clip', audioId: 'ea' },
+      { op: 'update_audio', audioId: 'ea' },
+    ])
+  ).toEqual([])
+})
