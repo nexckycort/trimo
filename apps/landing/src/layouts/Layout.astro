@@ -3,6 +3,7 @@ import geist from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff
 import '@fontsource-variable/geist/wght.css'
 import Navbar from '../components/Navbar.astro'
 import SiteFooter from '../components/SiteFooter.astro'
+import { APP_STORE_ID } from '../site'
 import '../styles.css'
 
 interface Props {
@@ -27,6 +28,7 @@ const image = new URL('/icon.png', Astro.site)
     <link rel='preload' href={geist} as='font' type='font/woff2' crossorigin />
     <link rel='icon' href='/favicon.svg' type='image/svg+xml' />
     <link rel='apple-touch-icon' href='/icon.png' />
+    <meta name='apple-itunes-app' content={`app-id=${APP_STORE_ID}`} />
     <meta property='og:type' content='website' />
     <meta property='og:site_name' content='Trimo' />
     <meta property='og:locale' content='es_419' />

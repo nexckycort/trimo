@@ -1,6 +1,6 @@
 ---
 import { screens } from '../screens'
-import { EARLY_ACCESS_URL } from '../site'
+import { APP_STORE_URL, EARLY_ACCESS_URL } from '../site'
 import HomeScreen from './HomeScreen.astro'
 import Icon from './Icon.astro'
 import Phone from './Phone.astro'
@@ -9,21 +9,21 @@ import Phone from './Phone.astro'
 <section class='final' aria-labelledby='final-title'>
   <div class='wrap layout'>
     <div class='copy reveal'>
-      <p class='eyebrow'>Acceso anticipado</p>
+      <p class='eyebrow'>Ya en el App Store</p>
       <h2 id='final-title'>Edita en el celular que ya tienes.</h2>
       <p class='lede'>
-        Trimo llega pronto a Android y iOS. Escríbenos y te avisamos para
-        probarlo antes que nadie.
+        Descarga Trimo gratis en tu iPhone. En Android llega pronto: escríbenos
+        y te avisamos para probarlo antes que nadie.
       </p>
       <div class='actions'>
-        <a class='btn btn-primary' href={EARLY_ACCESS_URL}>
-          Obtén acceso anticipado
+        <a class='btn btn-primary' href={APP_STORE_URL}>
+          <Icon name='apple' />
+          Descárgalo para iPhone
+        </a>
+        <a class='btn btn-ghost' href={EARLY_ACCESS_URL}>
+          Acceso anticipado en Android
           <Icon name='arrow' />
         </a>
-        <span class='play-badge'>
-          <Icon name='phone' />
-          <span><small>Próximamente en</small><strong>Android y iOS</strong></span>
-        </span>
       </div>
     </div>
 
