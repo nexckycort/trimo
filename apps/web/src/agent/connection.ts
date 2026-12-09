@@ -88,7 +88,7 @@ export const disconnect = () => {
 
 export const connectSavedPairing = async () => {
   const saved = agentStore.state.pairing
-  if (!saved) return false
+  if (!saved || agentStore.state.status !== 'resume') return false
   return connect(saved)
 }
 
