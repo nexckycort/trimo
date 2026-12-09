@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { createProject, type Asset } from '@trimo/core'
+import {
+  commit,
+  createHistory,
+  createProject,
+  undo,
+  type Asset,
+} from '@trimo/core'
 import { applyEdits } from './apply-edits.ts'
 
 const project = createProject({ id: 'p', name: 'P', now: 0 })
@@ -74,4 +80,19 @@ describe('applyEdits', () => {
       index: 0,
     })
   })
+})
+
+test('a multi-op batch creates one history step', async () => {
+  const result = applyEdits(
+    project,
+    [
+      { op: 'add_clip', media: { assetId: 'a' }, id: 'clip' },
+      { op: 'trim_clip', clipId: 'clip', edge: 'start', deltaUs: 1_000_000 },
+    ],
+    context
+  )
+  if (result._tag !== 'Applied') throw new Error(result.message)
+  const history = commit(createHistory(project), result.project)
+  expect(history.past).toHaveLength(1)
+  expect(undo(history).present).toBe(project)
 })
