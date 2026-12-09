@@ -59,58 +59,92 @@ export const applyEdits = (
 
 export const decodeEditOp = Schema.decodeUnknownResult(EditOp)
 
-export const checkTargets = (project: Project, ops: readonly Operation[]) =>
-  ops.flatMap((op, index) => {
-    const target =
-      op.op === 'move_clip' ||
-      op.op === 'trim_clip' ||
-      op.op === 'set_stabilization' ||
-      op.op === 'clip_to_overlay' ||
-      op.op === 'extract_audio'
-        ? { lane: 'clips', id: op.clipId }
-        : op.op === 'duplicate_text' ||
-            op.op === 'update_text' ||
-            op.op === 'style_text_range'
-          ? { lane: 'texts', id: op.textId }
-          : op.op === 'update_filter_segment'
-            ? { lane: 'filters', id: op.filterId }
-            : op.op === 'update_audio' || op.op === 'split_audio'
-              ? { lane: 'audio', id: op.audioId }
-              : op.op === 'update_overlay'
-                ? { lane: 'overlays', id: op.overlayId }
-                : op.op === 'set_keyframe' || op.op === 'remove_keyframe'
-                  ? {
-                      lane:
-                        op.target.kind === 'text'
-                          ? 'texts'
-                          : op.target.kind === 'clip'
-                            ? 'clips'
-                            : 'overlays',
-                      id: op.target.id,
-                    }
-                  : null
-    if (!target) return []
-    const found =
-      target.lane === 'clips'
-        ? project.clips.some((item) => item.id === target.id)
-        : target.lane === 'texts'
-          ? project.texts.some((item) => item.id === target.id)
-          : target.lane === 'audio'
-            ? project.audioClips.some((item) => item.id === target.id)
-            : target.lane === 'overlays'
-              ? project.overlays.some((item) => item.id === target.id)
-              : (project.filters?.some((item) => item.id === target.id) ??
-                false)
-    return found
-      ? []
-      : [
-          {
-            index,
-            code: 'not_found' as const,
-            message: `${target.id} was not found`,
-          },
-        ]
-  })
+export const checkTargets = (project: Project, ops: readonly Operation[]) => {
+  const initial = new Set([
+    ...project.clips.map((item) => item.id),
+    ...project.overlays.map((item) => item.id),
+    ...project.texts.map((item) => item.id),
+    ...project.audioClips.map((item) => item.id),
+    ...(project.filters ?? []).map((item) => item.id),
+  ])
+  return ops.reduce<{
+    ids: Set<string>
+    errors: {
+      index: number
+      code: 'not_found' | 'duplicate_id'
+      message: string
+    }[]
+  }>(
+    (state, op, index) => {
+      const target =
+        op.op === 'move_clip' ||
+        op.op === 'trim_clip' ||
+        op.op === 'update_clip' ||
+        op.op === 'duplicate_clip' ||
+        op.op === 'set_stabilization' ||
+        op.op === 'clip_to_overlay' ||
+        op.op === 'extract_audio' ||
+        op.op === 'set_clip_framing' ||
+        op.op === 'set_clip_animation' ||
+        op.op === 'set_clip_look' ||
+        op.op === 'set_transition'
+          ? { id: op.clipId, lane: 'clip' }
+          : op.op === 'duplicate_text' ||
+              op.op === 'update_text' ||
+              op.op === 'style_text_range'
+            ? { id: op.textId, lane: 'text' }
+            : op.op === 'update_filter_segment'
+              ? { id: op.filterId, lane: 'filter' }
+              : op.op === 'update_audio' || op.op === 'split_audio'
+                ? { id: op.audioId, lane: 'audio' }
+                : op.op === 'update_overlay'
+                  ? { id: op.overlayId, lane: 'overlay' }
+                  : op.op === 'set_keyframe' || op.op === 'remove_keyframe'
+                    ? { id: op.target.id, lane: op.target.kind }
+                    : op.op === 'replace_media'
+                      ? { id: op.target.id, lane: op.target.kind }
+                      : op.op === 'delete_item'
+                        ? { id: op.id, lane: op.kind }
+                        : null
+      const exists = !target || target.id === '*' || state.ids.has(target.id)
+      const errors = exists
+        ? state.errors
+        : [
+            ...state.errors,
+            {
+              index,
+              code: 'not_found' as const,
+              message: `${target.id} was not found`,
+            },
+          ]
+      const newId =
+        op.op === 'add_clip' ||
+        op.op === 'add_text' ||
+        op.op === 'add_audio' ||
+        op.op === 'add_overlay' ||
+        op.op === 'add_filter_segment'
+          ? op.id
+          : op.op === 'split_clip'
+            ? op.newClipId
+            : op.op === 'split_audio'
+              ? op.newAudioId
+              : op.op === 'duplicate_clip'
+                ? op.newClipId
+                : op.op === 'duplicate_text'
+                  ? op.newTextId
+                  : undefined
+      if (newId && state.ids.has(newId))
+        errors.push({
+          index,
+          code: 'duplicate_id',
+          message: `Id ${newId} already exists`,
+        })
+      if (newId) state.ids.add(newId)
+      return { ids: state.ids, errors }
+    },
+    { ids: initial, errors: [] }
+  ).errors
+}
 
 const validate = (project: Project, op: Operation, context: EditContext) => {
   const targetId =

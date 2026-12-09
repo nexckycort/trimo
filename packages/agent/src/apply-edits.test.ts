@@ -6,7 +6,7 @@ import {
   undo,
   type Asset,
 } from '@trimo/core'
-import { applyEdits } from './apply-edits.ts'
+import { applyEdits, checkTargets } from './apply-edits.ts'
 
 const project = createProject({ id: 'p', name: 'P', now: 0 })
 const asset: Asset = {
@@ -95,4 +95,16 @@ test('a multi-op batch creates one history step', async () => {
   const history = commit(createHistory(project), result.project)
   expect(history.past).toHaveLength(1)
   expect(undo(history).present).toBe(project)
+})
+
+test('checkTargets recognizes ids created earlier in the batch', async () => {
+  expect(
+    checkTargets(project, [
+      { op: 'add_clip', id: 'new-clip', media: { assetId: 'a' } },
+      { op: 'move_clip', clipId: 'new-clip', toIndex: 0 },
+    ])
+  ).toEqual([])
+  expect(
+    checkTargets(project, [{ op: 'move_clip', clipId: 'missing', toIndex: 0 }])
+  ).toMatchObject([{ code: 'not_found' }])
 })

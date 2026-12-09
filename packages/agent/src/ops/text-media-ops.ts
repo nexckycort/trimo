@@ -1,6 +1,13 @@
 import {
   addCaptionCues,
   addText,
+  applyTextTemplate,
+  rotateText,
+  setTextAnimation,
+  setTextPlacementAt,
+  TextAnimationKind,
+  TextStroke,
+  TEXT_TEMPLATES,
   removeCaptions,
   type Asset,
   replaceClipMedia,
@@ -23,6 +30,7 @@ const TextStyleSchema = Schema.Struct({
   font: Schema.optional(Schema.String),
   align: Schema.optional(Schema.Literals(['left', 'center', 'right'])),
   shadow: Schema.optional(Schema.Boolean),
+  stroke: Schema.optional(Schema.Union([TextStroke, Schema.Null])),
 })
 export const ReplaceMedia = Schema.Struct({
   op: Schema.Literal('replace_media'),
@@ -42,6 +50,18 @@ export const AddText = Schema.Struct({
   background: Schema.optional(Schema.Boolean),
   font: Schema.optional(Schema.String),
   align: Schema.optional(Schema.Literals(['left', 'center', 'right'])),
+  template: Schema.optional(
+    Schema.Literals(TEXT_TEMPLATES.map((template) => template.id))
+  ),
+  stroke: Schema.optional(Schema.Union([TextStroke, Schema.Null])),
+  shadow: Schema.optional(Schema.Boolean),
+  rotation: Schema.optional(Schema.Number),
+  animIn: Schema.optional(
+    Schema.Struct({ kind: TextAnimationKind, durationUs: TimeUs })
+  ),
+  animOut: Schema.optional(
+    Schema.Struct({ kind: TextAnimationKind, durationUs: TimeUs })
+  ),
 })
 export const UpdateText = Schema.Struct({
   op: Schema.Literal('update_text'),
@@ -51,6 +71,19 @@ export const UpdateText = Schema.Struct({
   endUs: Schema.optional(TimeUs),
   atUs: Schema.optional(TimeUs),
   style: Schema.optional(TextStyleSchema),
+  template: Schema.optional(
+    Schema.Literals(TEXT_TEMPLATES.map((template) => template.id))
+  ),
+  x: Schema.optional(Schema.Number),
+  y: Schema.optional(Schema.Number),
+  size: Schema.optional(Schema.Number),
+  rotation: Schema.optional(Schema.Number),
+  animIn: Schema.optional(
+    Schema.Struct({ kind: TextAnimationKind, durationUs: TimeUs })
+  ),
+  animOut: Schema.optional(
+    Schema.Struct({ kind: TextAnimationKind, durationUs: TimeUs })
+  ),
 })
 export const StyleTextRange = Schema.Struct({
   op: Schema.Literal('style_text_range'),
@@ -100,12 +133,34 @@ export const handleTextMedia = (
       ...(op.background !== undefined && { background: op.background }),
       ...(op.font !== undefined && { font: op.font }),
       ...(op.align !== undefined && { align: op.align }),
+      ...(op.stroke !== undefined && { stroke: op.stroke }),
+      ...(op.shadow !== undefined && { shadow: op.shadow }),
     }
-    const added = addText(project, op.id ?? newId(), op.startUs, op.text, style)
-    const text = added.texts.at(-1)
-    return op.endUs !== undefined && text
-      ? trimText(added, text.id, 'end', op.endUs - text.endUs)
+    const id = op.id ?? newId()
+    const added = addText(project, id, op.startUs, op.text, style)
+    const templated = op.template
+      ? applyTextTemplate(added, id, op.template)
       : added
+    const placed =
+      op.x !== undefined || op.y !== undefined || op.size !== undefined
+        ? setTextPlacementAt(templated, id, op.startUs, {
+            ...(op.x !== undefined && { x: op.x }),
+            ...(op.y !== undefined && { y: op.y }),
+            ...(op.size !== undefined && { size: op.size }),
+          })
+        : templated
+    const rotated =
+      op.rotation === undefined ? placed : rotateText(placed, id, op.rotation)
+    const animatedIn = op.animIn
+      ? setTextAnimation(rotated, id, 'in', op.animIn)
+      : rotated
+    const animated = op.animOut
+      ? setTextAnimation(animatedIn, id, 'out', op.animOut)
+      : animatedIn
+    const text = animated.texts.at(-1)
+    return op.endUs !== undefined && text
+      ? trimText(animated, text.id, 'end', op.endUs - text.endUs)
+      : animated
   }
   if (op.op === 'update_text') {
     const style: TextStyle = {
@@ -122,10 +177,38 @@ export const handleTextMedia = (
     const styled = Object.keys(style).length
       ? styleText(project, op.textId, style)
       : project
+    const templated = op.template
+      ? applyTextTemplate(styled, op.textId, op.template)
+      : styled
+    const placed =
+      op.x !== undefined || op.y !== undefined || op.size !== undefined
+        ? setTextPlacementAt(
+            templated,
+            op.textId,
+            op.atUs ??
+              templated.texts.find((item) => item.id === op.textId)?.startUs ??
+              0,
+            {
+              ...(op.x !== undefined && { x: op.x }),
+              ...(op.y !== undefined && { y: op.y }),
+              ...(op.size !== undefined && { size: op.size }),
+            }
+          )
+        : templated
+    const rotated =
+      op.rotation === undefined
+        ? placed
+        : rotateText(placed, op.textId, op.rotation)
+    const animatedIn = op.animIn
+      ? setTextAnimation(rotated, op.textId, 'in', op.animIn)
+      : rotated
+    const animated = op.animOut
+      ? setTextAnimation(animatedIn, op.textId, 'out', op.animOut)
+      : animatedIn
     const moved =
       op.startUs === undefined
-        ? styled
-        : moveText(styled, op.textId, op.startUs)
+        ? animated
+        : moveText(animated, op.textId, op.startUs)
     return op.endUs === undefined
       ? moved
       : trimText(

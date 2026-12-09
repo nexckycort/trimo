@@ -100,3 +100,57 @@ test('set_captions adds cues', () =>
       newId
     ).texts.some((text) => text.group === 'captions')
   ).toBe(true))
+
+test('add_text supports a template, placement, rotation and animation', () => {
+  const added = handleTextMedia(
+    project,
+    {
+      op: 'add_text',
+      text: 'Title',
+      startUs: 0,
+      id: 'title',
+      template: 'title',
+      x: 0.4,
+      y: 0.3,
+      rotation: 15,
+      animIn: { kind: 'fade', durationUs: 400_000 },
+    },
+    media,
+    newId
+  )
+  expect(added.texts[0]).toMatchObject({
+    id: 'title',
+    x: 0.4,
+    y: 0.3,
+    rotation: 15,
+    animIn: { kind: 'fade' },
+  })
+})
+
+test('update_text supports placement and animation fields', () => {
+  const withText = handleTextMedia(
+    project,
+    { op: 'add_text', text: 'A', startUs: 0, id: 't' },
+    media,
+    newId
+  )
+  const updated = handleTextMedia(
+    withText,
+    {
+      op: 'update_text',
+      textId: 't',
+      x: 0.2,
+      size: 0.08,
+      rotation: 20,
+      animOut: { kind: 'fade', durationUs: 500_000 },
+    },
+    media,
+    newId
+  )
+  expect(updated.texts[0]).toMatchObject({
+    x: 0.2,
+    size: 0.08,
+    rotation: 20,
+    animOut: { kind: 'fade' },
+  })
+})
