@@ -1,1 +1,2 @@
-export const shouldLoadAgentFeatures = (status: string) => status !== 'idle'
+export const shouldLoadAgentFeatures = (status: string) =>
+  status === 'consent' || status === 'resume'
