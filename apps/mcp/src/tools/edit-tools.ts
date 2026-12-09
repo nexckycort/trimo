@@ -229,11 +229,11 @@ export const granularSummary = (value: unknown) => {
   return decoded
 }
 
-const batchRequest = (input: unknown) => {
+export const batchRequest = (input: unknown) => {
   const decoded = Schema.decodeUnknownResult(
     Schema.Record(Schema.String, Schema.Unknown)
   )(input)
-  if (decoded._tag === 'Failure') return Promise.reject(decoded.failure)
+  if (decoded._tag === 'Failure') throw decoded.failure
   const { edits, ...options } = decoded.success
   return { ops: edits, ...options }
 }
