@@ -3,9 +3,11 @@ import {
   type DecodedProject,
   decodeProject,
   encodeProject,
+  createProject,
   type Project,
   pruneAssets,
 } from '@trimo/core'
+import { language } from '@/i18n/strings'
 import { cancelProxies } from '@/media/proxy-queue'
 import {
   listFiles,
@@ -50,6 +52,17 @@ export const saveProject = async (project: Project) => {
   void requestPersistence()
   await writeText(projectPath(project.id), encodeProject(project))
   await updateIndex(project.id, (entry) => indexEntry(project, entry))
+}
+
+export const createStoredProject = async (name?: string) => {
+  const now = Date.now()
+  const project = createProject({
+    id: crypto.randomUUID(),
+    name: name ?? new Date(now).toLocaleDateString(language),
+    now,
+  })
+  await saveProject(project)
+  return project.id
 }
 
 export const loadProject = async (id: string) => {

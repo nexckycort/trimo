@@ -4,12 +4,16 @@ import { proxyPath } from '@/projects/project-storage'
 import { readFile } from '@/storage/opfs'
 import type { MediaFiles } from './preview-sources'
 import { queueProxy } from './proxy-queue'
+import { settleMediaLoads } from './settle-media-loads'
 
 export const mediaStore = createStore<MediaFiles>({
   originals: {},
   proxies: {},
   missing: {},
 })
+
+export const mediaSettled = (assetIds: readonly string[]): Promise<unknown> =>
+  settleMediaLoads(assetIds, mediaLoads)
 
 export const ensureMedia = (
   assets: Iterable<Asset>,
@@ -19,16 +23,18 @@ export const ensureMedia = (
     .filter((asset) => !requested.has(asset.id))
     .forEach((asset) => {
       requested.add(asset.id)
-      void loadMedia(asset, !withoutProxy.has(asset.id)).catch(() => {
+      const load = loadMedia(asset, !withoutProxy.has(asset.id)).catch(() => {
         requested.delete(asset.id)
         mediaStore.setState((state) => ({
           ...state,
           missing: { ...state.missing, [asset.id]: true },
         }))
       })
+      mediaLoads.set(asset.id, load)
     })
 
 const requested = new Set<string>()
+const mediaLoads = new Map<string, Promise<void>>()
 
 const loadMedia = async (asset: Asset, proxied: boolean) => {
   const wantsProxy = proxied && asset.kind === 'video'

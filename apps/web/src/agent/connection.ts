@@ -113,7 +113,7 @@ const openSocket = (currentPairing: Pairing) => {
           version: import.meta.env.VITE_APP_VERSION ?? '0.1.0',
           commit: import.meta.env.VITE_COMMIT_SHA ?? 'unknown',
         },
-        commands: COMMANDS,
+        commands: [...COMMANDS, 'ready.wait'],
       })
     )
   )

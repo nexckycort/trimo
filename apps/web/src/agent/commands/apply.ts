@@ -1,0 +1,235 @@
+import { applyEdits, checkTargets, AgentError, EditOp } from '@trimo/agent'
+import { projectEndUs, type Asset } from '@trimo/core'
+import { Schema } from 'effect'
+import { edit, editorStore } from '@/editor/editor-store'
+import { STICKERS, stickerMedia } from '@/editor/stickers/stickers'
+import { mediaSettled, mediaStore } from '@/media/media-store'
+import type { AgentCommandHandler } from '../dispatch'
+import { currentRevision } from '../revision'
+import { originalsReady } from './model'
+import { currentState } from './state'
+
+const ApplyParams = Schema.Struct({
+  ops: Schema.Array(EditOp).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(500)
+  ),
+  ifRevision: Schema.optional(Schema.Int),
+  strict: Schema.optional(Schema.Boolean),
+  wait: Schema.optional(Schema.Literals(['none', 'media', 'proxies'])),
+  returnState: Schema.optional(Schema.Boolean),
+})
+
+export const apply: AgentCommandHandler = async (params, context) => {
+  const decoded = Schema.decodeUnknownResult(ApplyParams)(params)
+  if (decoded._tag === 'Failure')
+    throw new AgentError(
+      'bad_request',
+      'Invalid edit request',
+      String(decoded.failure)
+    )
+  const ops = decoded.success.ops
+  const before = editorStore.state.history.present
+  if (!before.id)
+    throw new AgentError('no_project', 'Open a project before editing')
+  if (
+    decoded.success.ifRevision !== undefined &&
+    decoded.success.ifRevision !== currentRevision()
+  )
+    throw new AgentError(
+      'stale_state',
+      'The project changed since the agent last read it'
+    )
+  const targetError = checkTargets(before, ops)[0]
+  if (targetError)
+    throw new AgentError(
+      targetError.code,
+      `${targetError.message} at edit ${targetError.index}`
+    )
+  if (mediaRefs(ops).some((ref) => 'upload' in ref))
+    throw new AgentError(
+      'bad_request',
+      'Media uploads are not available in this connection layer'
+    )
+  const stickers = await resolveStickers(ops)
+  if (context.signal.aborted)
+    throw new AgentError('cancelled', 'The edit was cancelled')
+  if (editorStore.state.history.present !== before)
+    throw new AgentError(
+      'project_changed',
+      'The open project changed during the edit'
+    )
+  const media = (ref: MediaRef): Asset | undefined => {
+    if ('assetId' in ref) return before.assets[ref.assetId]
+    if ('sticker' in ref) return stickers.get(ref.sticker)
+    return undefined
+  }
+  const missingMedia = mediaRefs(ops).find((ref) => !media(ref))
+  if (missingMedia)
+    throw new AgentError('not_found', 'A media reference was not found')
+  const outcome = applyEdits(
+    before,
+    ops,
+    { media, newId: () => crypto.randomUUID() },
+    decoded.success.strict
+  )
+  if (outcome._tag === 'Rejected')
+    throw new AgentError(
+      outcome.code,
+      `${outcome.message} at edit ${outcome.index}`
+    )
+  if (editorStore.state.history.present !== before)
+    throw new AgentError(
+      'project_changed',
+      'The open project changed during the edit'
+    )
+  edit(() => outcome.project)
+  const after = editorStore.state.history.present
+  const assetIds = Object.keys(after.assets).filter(
+    (id) => !(id in before.assets)
+  )
+  await waitForMedia(
+    assetIds,
+    decoded.success.wait ?? 'media',
+    context.signal,
+    context.progress
+  )
+  return {
+    revision: currentRevision(),
+    durationUs: projectEndUs(after),
+    created: outcome.created,
+    unchanged: outcome.unchanged,
+    assets: assetIds.flatMap((assetId) => {
+      const asset = after.assets[assetId]
+      return asset
+        ? [
+            {
+              assetId,
+              kind: asset.kind,
+              durationUs: asset.durationUs,
+              width: asset.width,
+              height: asset.height,
+            },
+          ]
+        : []
+    }),
+    ...(decoded.success.returnState !== false && { state: currentState() }),
+  }
+}
+
+type Operation = typeof EditOp.Type
+type MediaRef = Extract<Operation, { op: 'add_clip' }>['media']
+
+const mediaRefs = (ops: readonly Operation[]): MediaRef[] =>
+  ops.flatMap((op) => {
+    if (
+      op.op === 'add_clip' ||
+      op.op === 'replace_media' ||
+      op.op === 'add_audio' ||
+      op.op === 'add_overlay'
+    )
+      return [op.media]
+    if (op.op === 'add_media') return [...op.media]
+    return []
+  })
+
+const resolveStickers = async (ops: readonly EditOp[]) => {
+  const names = [
+    ...new Set(
+      mediaRefs(ops).flatMap((ref) => ('sticker' in ref ? [ref.sticker] : []))
+    ),
+  ]
+  const resolved = await Promise.all(
+    names.map(async (name) => {
+      const sticker = STICKERS.find((item) => item.name === name)
+      if (!sticker)
+        throw new AgentError('not_found', `Sticker ${name} was not found`)
+      const asset = await stickerMedia(sticker)
+      if (!asset)
+        throw new AgentError(
+          'unsupported_media',
+          `Sticker ${name} could not be loaded`
+        )
+      return { name, asset }
+    })
+  )
+  return new Map(resolved.map(({ name, asset }) => [name, asset]))
+}
+
+const waitForMedia = async (
+  assetIds: readonly string[],
+  wait: 'none' | 'media' | 'proxies',
+  signal: AbortSignal,
+  progress: (fraction: number, message?: string) => void
+) => {
+  if (wait === 'none' || assetIds.length === 0) return
+  if (wait === 'proxies') {
+    let settled = 0
+    await abortable(
+      Promise.all(
+        assetIds.map((assetId) =>
+          mediaSettled([assetId]).then(() => {
+            settled += 1
+            progress(
+              settled / assetIds.length,
+              `Prepared ${settled} of ${assetIds.length} media items`
+            )
+          })
+        )
+      ),
+      signal
+    )
+    return
+  }
+  await waitForOriginals(assetIds, signal)
+}
+
+const waitForOriginals = (assetIds: readonly string[], signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    let subscription: ReturnType<typeof mediaStore.subscribe> | undefined
+    const cleanup = () => {
+      subscription?.unsubscribe()
+      signal.removeEventListener('abort', abort)
+    }
+    const check = () => {
+      if (
+        originalsReady(
+          assetIds,
+          mediaStore.state.originals,
+          mediaStore.state.missing
+        )
+      ) {
+        cleanup()
+        resolve()
+      }
+    }
+    const abort = () => {
+      cleanup()
+      reject(new AgentError('cancelled', 'The edit was cancelled'))
+    }
+    subscription = mediaStore.subscribe(check)
+    signal.addEventListener('abort', abort, { once: true })
+    if (signal.aborted) abort()
+    check()
+  })
+
+const abortable = <T>(promise: Promise<T>, signal: AbortSignal) =>
+  new Promise<T>((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new AgentError('cancelled', 'The edit was cancelled'))
+      return
+    }
+    const abort = () =>
+      reject(new AgentError('cancelled', 'The edit was cancelled'))
+    signal.addEventListener('abort', abort, { once: true })
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', abort)
+        resolve(value)
+      },
+      (error: unknown) => {
+        signal.removeEventListener('abort', abort)
+        reject(error)
+      }
+    )
+  })
