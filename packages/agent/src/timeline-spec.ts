@@ -12,11 +12,11 @@ import { Schema } from 'effect'
 import { Id, MediaRef, TimeUs } from './ops/parts.ts'
 
 const rangeFields = {
-  id: Schema.optional(Id),
-  media: Schema.optional(MediaRef),
-  startUs: Schema.optional(TimeUs),
-  inUs: Schema.optional(TimeUs),
-  outUs: Schema.optional(TimeUs),
+  id: Schema.optionalKey(Id),
+  media: Schema.optionalKey(MediaRef),
+  startUs: Schema.optionalKey(TimeUs),
+  inUs: Schema.optionalKey(TimeUs),
+  outUs: Schema.optionalKey(TimeUs),
 }
 const mediaOrId = Schema.makeFilter(
   (item: { id?: string | undefined; media?: unknown }) =>
@@ -25,42 +25,42 @@ const mediaOrId = Schema.makeFilter(
 
 export const ClipSpec = Schema.Struct({
   ...rangeFields,
-  speed: Schema.optional(Schema.Number),
-  volume: Schema.optional(Schema.Number),
-  fadeInUs: Schema.optional(TimeUs),
-  fadeOutUs: Schema.optional(TimeUs),
-  filter: Schema.optional(Schema.Union([FilterKind, Schema.Null])),
-  filterIntensity: Schema.optional(Schema.Number),
-  effect: Schema.optional(Schema.Union([EffectKind, Schema.Null])),
-  effectIntensity: Schema.optional(Schema.Number),
-  crop: Schema.optional(Crop),
-  flip: Schema.optional(Schema.Literals(['x', 'y'])),
-  rotate90: Schema.optional(Schema.Boolean),
-  fit: Schema.optional(Schema.Literals(['fit', 'fill'])),
-  transform: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
-  animIn: Schema.optional(
+  speed: Schema.optionalKey(Schema.Number),
+  volume: Schema.optionalKey(Schema.Number),
+  fadeInUs: Schema.optionalKey(TimeUs),
+  fadeOutUs: Schema.optionalKey(TimeUs),
+  filter: Schema.optionalKey(Schema.Union([FilterKind, Schema.Null])),
+  filterIntensity: Schema.optionalKey(Schema.Number),
+  effect: Schema.optionalKey(Schema.Union([EffectKind, Schema.Null])),
+  effectIntensity: Schema.optionalKey(Schema.Number),
+  crop: Schema.optionalKey(Crop),
+  flip: Schema.optionalKey(Schema.Literals(['x', 'y'])),
+  rotate90: Schema.optionalKey(Schema.Boolean),
+  fit: Schema.optionalKey(Schema.Literals(['fit', 'fill'])),
+  transform: Schema.optionalKey(Schema.Record(Schema.String, Schema.Number)),
+  animIn: Schema.optionalKey(
     Schema.Union([
       Schema.Struct({
         kind: ClipAnimationKind,
-        durationUs: Schema.optional(TimeUs),
+        durationUs: Schema.optionalKey(TimeUs),
       }),
       Schema.Null,
     ])
   ),
-  animOut: Schema.optional(
+  animOut: Schema.optionalKey(
     Schema.Union([
       Schema.Struct({
         kind: ClipAnimationKind,
-        durationUs: Schema.optional(TimeUs),
+        durationUs: Schema.optionalKey(TimeUs),
       }),
       Schema.Null,
     ])
   ),
-  transition: Schema.optional(
+  transition: Schema.optionalKey(
     Schema.Union([
       Schema.Struct({
         kind: TransitionKind,
-        durationUs: Schema.optional(TimeUs),
+        durationUs: Schema.optionalKey(TimeUs),
       }),
       Schema.Null,
     ])
@@ -69,53 +69,53 @@ export const ClipSpec = Schema.Struct({
 
 export const OverlaySpec = Schema.Struct({
   ...rangeFields,
-  transform: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
-  volume: Schema.optional(Schema.Number),
-  order: Schema.optional(Schema.Int),
+  transform: Schema.optionalKey(Schema.Record(Schema.String, Schema.Number)),
+  volume: Schema.optionalKey(Schema.Number),
+  order: Schema.optionalKey(Schema.Int),
 }).check(mediaOrId)
 export const TextSpec = Schema.Struct({
-  id: Schema.optional(Id),
+  id: Schema.optionalKey(Id),
   text: Schema.String,
   startUs: TimeUs,
-  endUs: Schema.optional(TimeUs),
-  x: Schema.optional(Schema.Number),
-  y: Schema.optional(Schema.Number),
-  size: Schema.optional(Schema.Number),
-  color: Schema.optional(Schema.String),
-  font: Schema.optional(Schema.String),
-  align: Schema.optional(Schema.Literals(['left', 'center', 'right'])),
-  template: Schema.optional(
+  endUs: Schema.optionalKey(TimeUs),
+  x: Schema.optionalKey(Schema.Number),
+  y: Schema.optionalKey(Schema.Number),
+  size: Schema.optionalKey(Schema.Number),
+  color: Schema.optionalKey(Schema.String),
+  font: Schema.optionalKey(Schema.String),
+  align: Schema.optionalKey(Schema.Literals(['left', 'center', 'right'])),
+  template: Schema.optionalKey(
     Schema.Literals(TEXT_TEMPLATES.map((template) => template.id))
   ),
-  rotation: Schema.optional(Schema.Number),
+  rotation: Schema.optionalKey(Schema.Number),
 })
 export const AudioSpec = Schema.Struct({
   ...rangeFields,
-  track: Schema.optional(Schema.Int),
-  volume: Schema.optional(Schema.Number),
-  fadeInUs: Schema.optional(TimeUs),
-  fadeOutUs: Schema.optional(TimeUs),
+  track: Schema.optionalKey(Schema.Int),
+  volume: Schema.optionalKey(Schema.Number),
+  fadeInUs: Schema.optionalKey(TimeUs),
+  fadeOutUs: Schema.optionalKey(TimeUs),
 }).check(mediaOrId)
 export const FilterSpec = Schema.Struct({
-  id: Schema.optional(Id),
+  id: Schema.optionalKey(Id),
   kind: FilterKind,
   startUs: TimeUs,
-  endUs: Schema.optional(TimeUs),
-  intensity: Schema.optional(Schema.Number),
+  endUs: Schema.optionalKey(TimeUs),
+  intensity: Schema.optionalKey(Schema.Number),
 })
 export const TimelineSpec = Schema.Struct({
-  canvas: Schema.optional(
+  canvas: Schema.optionalKey(
     Schema.Struct({
-      ratio: Schema.optional(Schema.Literals(CANVAS_RATIOS)),
-      background: Schema.optional(Background),
+      ratio: Schema.optionalKey(Schema.Literals(CANVAS_RATIOS)),
+      background: Schema.optionalKey(Background),
     })
   ),
-  mainTrackMuted: Schema.optional(Schema.Boolean),
+  mainTrackMuted: Schema.optionalKey(Schema.Boolean),
   clips: Schema.Array(ClipSpec),
-  overlays: Schema.optional(Schema.Array(OverlaySpec)),
-  texts: Schema.optional(Schema.Array(TextSpec)),
-  audio: Schema.optional(Schema.Array(AudioSpec)),
-  filters: Schema.optional(Schema.Array(FilterSpec)),
+  overlays: Schema.optionalKey(Schema.Array(OverlaySpec)),
+  texts: Schema.optionalKey(Schema.Array(TextSpec)),
+  audio: Schema.optionalKey(Schema.Array(AudioSpec)),
+  filters: Schema.optionalKey(Schema.Array(FilterSpec)),
 })
 export type TimelineSpec = typeof TimelineSpec.Type
 export const decodeTimelineSpec = Schema.decodeUnknownResult(TimelineSpec)
