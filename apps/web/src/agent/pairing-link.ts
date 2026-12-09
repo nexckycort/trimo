@@ -47,11 +47,17 @@ export const readPairingLink = (environment?: {
     setAgentState({ status: 'consent', pairing: found.pairing })
     return found.pairing
   }
-  const saved = parsePairing(
-    browser.sessionStorage.getItem(PAIRING_STORAGE_KEY) ?? ''
-  )
+  const saved = parsePairing(readSavedPairing(browser.sessionStorage))
   if (saved) setAgentState({ status: 'resume', pairing: saved })
   return saved
+}
+
+const readSavedPairing = (storage: Pick<Storage, 'getItem'>) => {
+  try {
+    return storage.getItem(PAIRING_STORAGE_KEY) ?? ''
+  } catch {
+    return ''
+  }
 }
 
 export const currentPairing = () => agentStore.state.pairing

@@ -1,6 +1,7 @@
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { agentStore } from '@/agent/agent-store'
 import { connectSavedPairing } from '@/agent/connection'
 import { setAgentCommandHandlers } from '@/agent/dispatch'
 import { readPairingLink } from '@/agent/pairing-link'
@@ -12,7 +13,7 @@ import { routeTree } from './routeTree.gen'
 import './index.css'
 
 readPairingLink()
-if (globalThis.sessionStorage.getItem('trimo.agent')) void connectSavedPairing()
+if (agentStore.state.status === 'resume') void connectSavedPairing()
 void import('@/agent/commands/registry').then(({ commandHandlers }) =>
   setAgentCommandHandlers(commandHandlers)
 )

@@ -79,4 +79,18 @@ describe('pairing links', () => {
     expect(pairing).toEqual({ port: 8765, token })
     expect(agentStore.state.status).toBe('resume')
   })
+
+  it('continues without a saved pairing when session storage is blocked', () => {
+    const pairing = readPairingLink({
+      location: { href: 'https://trimo-web.pages.dev/' },
+      history: { replaceState: () => undefined },
+      sessionStorage: {
+        getItem: () => {
+          throw new DOMException('Blocked', 'SecurityError')
+        },
+      },
+    })
+    expect(pairing).toBeNull()
+    expect(agentStore.state.status).toBe('idle')
+  })
 })
