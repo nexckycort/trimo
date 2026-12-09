@@ -143,6 +143,38 @@ test('update_overlay preserves the requested position after moving its source wi
     inUs: 2_000_000,
   })
 })
+test('update_overlay moves its source window forward with its position', () => {
+  const withOverlay = handleLaneMedia(
+    project,
+    {
+      op: 'add_overlay',
+      media: { assetId: 'v' },
+      startUs: 1_000_000,
+      inUs: 1_000_000,
+      outUs: 2_000_000,
+      id: 'over',
+    },
+    media,
+    newId
+  )
+  const updated = handleLaneMedia(
+    withOverlay,
+    {
+      op: 'update_overlay',
+      overlayId: 'over',
+      startUs: 4_000_000,
+      inUs: 5_000_000,
+      outUs: 6_000_000,
+    },
+    media,
+    newId
+  )
+  expect(updated.overlays[0]).toMatchObject({
+    startUs: 4_000_000,
+    inUs: 5_000_000,
+    outUs: 6_000_000,
+  })
+})
 
 test('overlay operations apply look fields and keyframes', () => {
   const looked = handleLaneMedia(

@@ -10,7 +10,6 @@ import {
   setClipSpeed,
   setClipVolume,
   setTransition,
-  trimClip,
   type Asset,
   type Project,
 } from '@trimo/core'
@@ -78,26 +77,12 @@ export const handleCoreOp = (
     if (!clip) return project
     const inUs = op.inUs ?? clip.inUs
     const outUs = op.outUs ?? clip.outUs
-    const startDelta = clip.reversed
-      ? (clip.outUs - outUs) / clip.speed
-      : (inUs - clip.inUs) / clip.speed
-    const endDelta = clip.reversed
-      ? (clip.inUs - inUs) / clip.speed
-      : (outUs - clip.outUs) / clip.speed
-    const trimmed =
-      op.outUs !== undefined && op.outUs > clip.outUs
-        ? trimClip(
-            trimClip(project, op.clipId, 'end', endDelta),
-            op.clipId,
-            'start',
-            startDelta
-          )
-        : trimClip(
-            trimClip(project, op.clipId, 'start', startDelta),
-            op.clipId,
-            'end',
-            endDelta
-          )
+    const trimmed = {
+      ...project,
+      clips: project.clips.map((item) =>
+        item.id === op.clipId ? { ...item, inUs, outUs } : item
+      ),
+    }
     const sped =
       op.speed === undefined
         ? trimmed

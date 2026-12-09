@@ -130,3 +130,28 @@ test('update_audio can move a trimmed window beyond its old end', () => {
     outUs: 6_000_000,
   })
 })
+test('update_audio moves a trimmed window backward', () => {
+  const added = addAudioClip(project, audio, 'audio', 3_000_000)
+  const trimmed = trimAudioClip(added, 'audio', 'start', 5_000_000)
+  const updated = handleKeyAudio(
+    trimmed,
+    { op: 'update_audio', audioId: 'audio', inUs: 1_000_000, outUs: 2_000_000 },
+    media,
+    newId
+  )
+  expect(updated.audioClips[0]).toMatchObject({
+    inUs: 1_000_000,
+    outUs: 2_000_000,
+  })
+})
+test('update_audio lowers the in-point before timeline start', () => {
+  const added = addAudioClip(project, audio, 'audio', 0)
+  const trimmed = trimAudioClip(added, 'audio', 'start', 5_000_000)
+  const updated = handleKeyAudio(
+    trimmed,
+    { op: 'update_audio', audioId: 'audio', inUs: 3_000_000 },
+    media,
+    newId
+  )
+  expect(updated.audioClips[0]).toMatchObject({ inUs: 3_000_000 })
+})

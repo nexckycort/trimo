@@ -10,7 +10,6 @@ import {
   setKeyframeEasing,
   setTextPlacementAt,
   setTransformAt,
-  trimAudioClip,
   Easing,
   type Project,
 } from '@trimo/core'
@@ -138,22 +137,14 @@ export const handleKeyAudio = (
       : project
   const clip = existing ?? added.audioClips.find((item) => item.id === id)
   if (!clip) return added
-  const startDelta = op.inUs === undefined ? 0 : op.inUs - clip.inUs
-  const endDelta = op.outUs === undefined ? 0 : op.outUs - clip.outUs
-  const trimmed =
-    op.outUs !== undefined && op.outUs > clip.outUs
-      ? trimAudioClip(
-          trimAudioClip(added, id, 'end', endDelta),
-          id,
-          'start',
-          startDelta
-        )
-      : trimAudioClip(
-          trimAudioClip(added, id, 'start', startDelta),
-          id,
-          'end',
-          endDelta
-        )
+  const trimmed = {
+    ...added,
+    audioClips: added.audioClips.map((item) =>
+      item.id === id
+        ? { ...item, inUs: op.inUs ?? item.inUs, outUs: op.outUs ?? item.outUs }
+        : item
+    ),
+  }
   const positioned = moveAudioClip(
     trimmed,
     id,

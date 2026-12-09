@@ -5,6 +5,7 @@ import {
   reorderOverlay,
   setOverlayTransform,
   setOverlayVolume,
+  trimOverlay,
   setOverlayBlend,
   setOverlayChroma,
   setOverlayMask,
@@ -16,7 +17,6 @@ import {
   Chroma,
   Mask,
   splitAudioClip,
-  trimOverlay,
   setCanvasRatio,
   setBackground,
   CANVAS_RATIOS,
@@ -131,18 +131,22 @@ export const handleLaneMedia = (
   if (op.op === 'update_overlay') {
     const overlay = project.overlays.find((item) => item.id === op.overlayId)
     if (!overlay) return project
-    const start =
-      op.inUs === undefined
-        ? project
-        : trimOverlay(project, op.overlayId, 'start', op.inUs - overlay.inUs)
-    const end =
-      op.outUs === undefined
-        ? start
-        : trimOverlay(start, op.overlayId, 'end', op.outUs - overlay.outUs)
+    const ranged = {
+      ...project,
+      overlays: project.overlays.map((item) =>
+        item.id === op.overlayId
+          ? {
+              ...item,
+              inUs: op.inUs ?? item.inUs,
+              outUs: op.outUs ?? item.outUs,
+            }
+          : item
+      ),
+    }
     const moved =
       op.startUs === undefined
-        ? end
-        : moveOverlay(end, op.overlayId, op.startUs)
+        ? ranged
+        : moveOverlay(ranged, op.overlayId, op.startUs)
     const transformed = op.transform
       ? op.atUs === undefined
         ? setOverlayTransform(moved, op.overlayId, clean(op.transform))
