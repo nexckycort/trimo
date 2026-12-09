@@ -87,6 +87,26 @@ export const useTimelinePicture = (input: {
   const filterDrag = input.filter.drag
   const selectedFilterIndex = input.filter.selectedIndex
 
+  const selectedDurationUs = useDerivedValue(() => {
+    const placed = drawnClips.get()
+    const clip = placed[selectedIndex]
+    if (!clip) return 0
+    const grab = trimGrab.get()
+    return (
+      clip.endUs -
+      clip.startUs +
+      (grab.index === selectedIndex
+        ? appliedTrimDeltaUs(grab, placed, trimDeltaUs.get()) *
+          (grab.edge === 'end' ? 1 : -1)
+        : 0)
+    )
+  }, [selectedIndex])
+
+  const durationLabel = useDerivedValue(() => {
+    const text = `${(selectedDurationUs.get() / 1_000_000).toFixed(1)}s`
+    return { text, width: paints.labelFont.measureText(text).width + 8 }
+  }, [paints])
+
   const anchorUs = useSharedValue(0)
   const liveUs = useSharedValue(0)
   const drawnPxPerSecond = useSharedValue(pxPerSecond.get())
@@ -177,6 +197,7 @@ export const useTimelinePicture = (input: {
       filterDrag: filterDrag.get(),
       markersUs: markersUs.get(),
       paints,
+      durationLabel: durationLabel.get(),
     })
     return {
       picture: paints.recorder.finishRecordingAsPicture(),
@@ -219,8 +240,20 @@ export const useTimelinePicture = (input: {
         pxPerSecond: scale,
         filters: filters.get(),
         filterLabels: filterLabels.get(),
+        clips: drawnClips.get(),
+        selectedIndex,
+        trim: {
+          index: trimGrab.get().index,
+          edge: trimGrab.get().edge,
+          deltaUs: appliedTrimDeltaUs(
+            trimGrab.get(),
+            drawnClips.get(),
+            trimDeltaUs.get()
+          ),
+        },
         paints,
+        durationLabel: durationLabel.get(),
       })
     return paints.frameRecorder.finishRecordingAsPicture()
-  }, [layout, paints])
+  }, [layout, paints, selectedIndex])
 }
