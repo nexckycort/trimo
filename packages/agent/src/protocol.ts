@@ -16,8 +16,6 @@ export const Hello = Schema.Struct({
   type: Schema.Literal('hello'),
   v: Schema.Number,
   token: Schema.String,
-  tabId: Schema.String,
-  app: Schema.Struct({ version: Schema.String, commit: Schema.String }),
   commands: Schema.Array(Schema.String),
 })
 export const EditorMessage = Schema.Union([

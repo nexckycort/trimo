@@ -12,8 +12,6 @@ describe('protocol', () => {
         type: 'hello',
         v: 1,
         token: 'x',
-        tabId: 't',
-        app: { version: '1', commit: 'c' },
         commands: [],
       })._tag === 'Success'
     ).toBe(true)
