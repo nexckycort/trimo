@@ -1,0 +1,274 @@
+import { afterEach, describe, expect, it } from 'bun:test'
+import { isDeepStrictEqual } from 'node:util'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
+import { EditOp } from '@trimo/agent'
+import { Schema } from 'effect'
+import { startBridgeHost } from './bridge/host.js'
+import { createSession } from './bridge/session.js'
+import { packageVersion } from './package-version.js'
+import { createMcpServer } from './server.js'
+
+const servers: { close: () => Promise<void> }[] = []
+const bridges: ReturnType<typeof startBridgeHost>[] = []
+const clients: Client[] = []
+
+afterEach(async () => {
+  await Promise.all(clients.splice(0).map((client) => client.close()))
+  await Promise.all(servers.splice(0).map((server) => server.close()))
+  await Promise.all(bridges.splice(0).map((bridge) => bridge.close()))
+})
+
+const setup = async (open = true) => {
+  const bridge = startBridgeHost({ editorUrl: 'https://trimo-editor.nyv.app' })
+  bridges.push(bridge)
+  const session = createSession(async () => bridge.pairingUrl(), 10)
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair()
+  const server = await createMcpServer(session, bridge, serverTransport, open)
+  servers.push(server)
+  const client = new Client({ name: 'test-client', version: '1.0.0' })
+  clients.push(client)
+  await client.connect(clientTransport)
+  return client
+}
+
+describe('stdio MCP protocol', () => {
+  it('respects the server no-open setting for connect', async () => {
+    const client = await setup(false)
+    const result = await client.callTool({
+      name: 'connect',
+      arguments: { wait: false },
+    })
+    expect(result.isError).not.toBe(true)
+    expect(result.content).toHaveLength(1)
+  })
+
+  it('reports the package manifest version in MCP metadata', async () => {
+    const client = await setup()
+    expect(client.getServerVersion()).toMatchObject({
+      name: 'trimo-mcp',
+      version: packageVersion,
+    })
+  })
+
+  it('lists all 46 non-byte tools with JSON schemas', async () => {
+    const client = await setup()
+    const result = await client.listTools()
+    expect(result.tools.every((tool) => tool.annotations !== undefined)).toBe(
+      true
+    )
+    expect(
+      result.tools.find((tool) => tool.name === 'get_state')?.annotations
+    ).toMatchObject({ readOnlyHint: true })
+    expect(
+      result.tools.find((tool) => tool.name === 'trim_clip')?.annotations
+        ?.idempotentHint
+    ).toBeUndefined()
+    const driftedTools = EditOp.members.flatMap((operation) => {
+      const { op, ...fields } = operation.fields
+      const name = op.literal
+      if (name === 'add_media') return []
+      const document = Schema.toJsonSchemaDocument(
+        Schema.Struct({ ...fields, ifRevision: Schema.optionalKey(Schema.Int) })
+      )
+      const expected = {
+        ...document.schema,
+        ...(Object.keys(document.definitions).length > 0 && {
+          $defs: document.definitions,
+        }),
+      }
+      const advertised = result.tools.find((tool) => tool.name === name)
+      return isDeepStrictEqual(advertised?.inputSchema, expected) ? [] : [name]
+    })
+    expect(driftedTools).toEqual([])
+    expect(result.tools.map((tool) => tool.name)).toEqual([
+      'connect',
+      'get_state',
+      'get_capabilities',
+      'list_projects',
+      'create_project',
+      'open_project',
+      'wait_until_ready',
+      'apply_edits',
+      'add_clip',
+      'move_clip',
+      'trim_clip',
+      'split_clip',
+      'update_clip',
+      'duplicate_clip',
+      'delete_item',
+      'set_clip_look',
+      'set_clip_framing',
+      'set_timeline',
+      'set_clip_animation',
+      'set_transition',
+      'set_stabilization',
+      'clip_to_overlay',
+      'extract_audio',
+      'replace_media',
+      'add_text',
+      'update_text',
+      'style_text_range',
+      'duplicate_text',
+      'set_captions',
+      'add_filter_segment',
+      'update_filter_segment',
+      'set_keyframe',
+      'remove_keyframe',
+      'add_audio',
+      'update_audio',
+      'split_audio',
+      'set_track_muted',
+      'add_overlay',
+      'update_overlay',
+      'set_canvas',
+      'set_markers',
+      'seek',
+      'play',
+      'pause',
+      'undo',
+      'redo',
+    ])
+    expect(
+      result.tools.find((tool) => tool.name === 'apply_edits')?.inputSchema
+    ).toMatchObject({
+      type: 'object',
+      properties: { edits: { type: 'array' } },
+    })
+    expect(
+      result.tools.every((tool) => tool.outputSchema?.type === 'object')
+    ).toBe(true)
+  })
+
+  it('publishes concrete edit and timeline schemas', async () => {
+    const client = await setup()
+    const tools = await client.listTools()
+    const applyEdits = tools.tools.find((tool) => tool.name === 'apply_edits')
+    const setTimeline = tools.tools.find((tool) => tool.name === 'set_timeline')
+    const applySchema = JSON.stringify(applyEdits?.inputSchema)
+    const timelineSchema = JSON.stringify(setTimeline?.inputSchema)
+    expect(applySchema).toContain('"enum":["add_clip"]')
+    expect(applySchema).toContain('"id":{"type":"string"}')
+    expect(applySchema).toContain('"assetId":{"type":"string"}')
+    expect(timelineSchema).toContain('"media"')
+    expect(timelineSchema).toContain('"transition"')
+  })
+
+  it('matches optional and nullable field schemas to decoding', async () => {
+    const client = await setup()
+    const batch = await client.callTool({
+      name: 'apply_edits',
+      arguments: {
+        edits: [{ op: 'add_clip', media: { assetId: 'a' }, id: null }],
+      },
+    })
+    expect(JSON.parse(textContent(batch))).toMatchObject({
+      error: { code: 'bad_request' },
+    })
+    const timeline = await client.callTool({
+      name: 'set_timeline',
+      arguments: {
+        timeline: {
+          clips: [{ media: { assetId: 'a' }, id: null }],
+        },
+      },
+    })
+    expect(JSON.parse(textContent(timeline))).toMatchObject({
+      error: { code: 'bad_request' },
+    })
+    const nullable = await client.callTool({
+      name: 'set_clip_look',
+      arguments: { clipId: '*', filter: null },
+    })
+    expect(JSON.parse(textContent(nullable))).toMatchObject({
+      error: { code: 'not_connected' },
+    })
+  })
+
+  it('accepts null to clear overlay effects and text strokes', async () => {
+    const client = await setup()
+    const overlay = await client.callTool({
+      name: 'update_overlay',
+      arguments: { overlayId: 'overlay', chroma: null, mask: null },
+    })
+    const text = await client.callTool({
+      name: 'update_text',
+      arguments: { textId: 'text', stroke: null },
+    })
+    for (const result of [overlay, text]) {
+      expect(JSON.parse(textContent(result))).toMatchObject({
+        error: { code: 'not_connected' },
+      })
+    }
+  })
+
+  it('rejects null optional values and incomplete text animations', async () => {
+    const client = await setup()
+    const nullSteps = await client.callTool({
+      name: 'undo',
+      arguments: { steps: null },
+    })
+    expect(JSON.parse(textContent(nullSteps))).toMatchObject({
+      error: { code: 'bad_request' },
+    })
+    const missingDuration = await client.callTool({
+      name: 'add_text',
+      arguments: {
+        text: 'Title',
+        startUs: 0,
+        animIn: { kind: 'fade' },
+      },
+    })
+    expect(JSON.parse(textContent(missingDuration))).toMatchObject({
+      error: { code: 'bad_request' },
+    })
+  })
+
+  it('maps invalid arguments and missing editor errors to tool errors', async () => {
+    const client = await setup()
+    const invalid = await client.callTool({
+      name: 'get_state',
+      arguments: { detail: 'invalid' },
+    })
+    expect(invalid).toMatchObject({ isError: true })
+    expect(JSON.parse(textContent(invalid))).toMatchObject({
+      error: { code: 'bad_request' },
+    })
+    const disconnected = await client.callTool({
+      name: 'get_state',
+      arguments: {},
+    })
+    expect(disconnected).toMatchObject({ isError: true })
+    expect(JSON.parse(textContent(disconnected))).toMatchObject({
+      error: { code: 'not_connected' },
+    })
+  })
+
+  it('returns pairing details from connect without waiting', async () => {
+    const client = await setup()
+    const result = await client.callTool({
+      name: 'connect',
+      arguments: { open: false, wait: false },
+    })
+    expect(result).toMatchObject({ structuredContent: { connected: false } })
+    expect(JSON.parse(textContent(result))).toMatchObject({
+      connected: false,
+      url: expect.stringContaining('#agent='),
+      pairingCode: expect.stringMatching(/^\d{4,5}\.[A-Za-z0-9_-]{43}$/),
+    })
+  })
+})
+
+const textContent = (result: Record<string, unknown>) => {
+  const first =
+    'content' in result && Array.isArray(result.content)
+      ? result.content[0]
+      : undefined
+  return typeof first === 'object' &&
+    first !== null &&
+    'text' in first &&
+    typeof first.text === 'string'
+    ? first.text
+    : ''
+}
