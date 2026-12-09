@@ -37,3 +37,23 @@ test('set_transition applies to a clip and its neighbor', () => {
   })
   expect(changed.clips[0]?.transition).toMatchObject({ kind: 'wipe' })
 })
+
+test('set_clip_framing changes transform', () => {
+  const changed = handleLookTransition(project, {
+    op: 'set_clip_framing',
+    clipId: 'clip',
+    transform: { x: 0.25 },
+  })
+  expect(changed.clips[0]?.transform.x).toBe(0.25)
+})
+
+test('set_clip_animation sets an entrance animation', () => {
+  expect(
+    handleLookTransition(project, {
+      op: 'set_clip_animation',
+      clipId: 'clip',
+      phase: 'in',
+      animation: { kind: 'zoomIn' },
+    }).clips[0]?.animIn?.kind
+  ).toBe('zoomIn')
+})

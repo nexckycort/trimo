@@ -73,6 +73,9 @@ export const handleEditOp = (
                 op.op === 'update_overlay' ||
                 op.op === 'set_canvas'
               ? handleLaneMedia(project, op, context.media, context.newId)
-              : op.op === 'set_clip_look' || op.op === 'set_transition'
+              : op.op === 'set_clip_look' ||
+                  op.op === 'set_transition' ||
+                  op.op === 'set_clip_framing' ||
+                  op.op === 'set_clip_animation'
                 ? handleLookTransition(project, op)
                 : handleExtendedOp(project, op, context.newId)

@@ -6,6 +6,17 @@ import {
   setClipEffect,
   setClipEffectIntensity,
   setClipFilterIntensity,
+  setClipAnimation,
+  setClipCrop,
+  flipClip,
+  rotateClip,
+  fitClip,
+  fillClip,
+  setClipTransformAt,
+  layoutClips,
+  DEFAULT_CLIP_ANIMATION_US,
+  ClipAnimationKind,
+  Crop,
   setTransition,
   setTransitionForAll,
   DEFAULT_TRANSITION_US,
@@ -46,7 +57,42 @@ export const SetTransition = Schema.Struct({
     Schema.Null,
   ]),
 })
-export const lookTransitionSchemas = [SetClipLook, SetTransition] as const
+const transform = Schema.Struct({
+  x: Schema.optional(Schema.Number),
+  y: Schema.optional(Schema.Number),
+  scale: Schema.optional(Schema.Number),
+  rotation: Schema.optional(Schema.Number),
+  opacity: Schema.optional(Schema.Number),
+})
+const animation = Schema.Union([
+  Schema.Struct({
+    kind: ClipAnimationKind,
+    durationUs: Schema.optional(Schema.Int),
+  }),
+  Schema.Null,
+])
+export const SetClipFraming = Schema.Struct({
+  op: Schema.Literal('set_clip_framing'),
+  clipId: Id,
+  atUs: Schema.optional(Schema.Int),
+  crop: Schema.optional(Crop),
+  flip: Schema.optional(Schema.Literals(['x', 'y'])),
+  rotate90: Schema.optional(Schema.Boolean),
+  fit: Schema.optional(Schema.Literals(['fit', 'fill'])),
+  transform: Schema.optional(transform),
+})
+export const SetClipAnimation = Schema.Struct({
+  op: Schema.Literal('set_clip_animation'),
+  clipId: Id,
+  phase: Schema.Literals(['in', 'out']),
+  animation,
+})
+export const lookTransitionSchemas = [
+  SetClipLook,
+  SetTransition,
+  SetClipFraming,
+  SetClipAnimation,
+] as const
 export type LookTransitionOp = (typeof lookTransitionSchemas)[number]['Type']
 export const handleLookTransition = (
   project: Project,
@@ -60,6 +106,40 @@ export const handleLookTransition = (
     return op.clipId === '*'
       ? setTransitionForAll(project, transition)
       : setTransition(project, op.clipId, transition)
+  }
+  if (op.op === 'set_clip_animation')
+    return setClipAnimation(
+      project,
+      op.clipId,
+      op.phase,
+      op.animation && {
+        kind: op.animation.kind,
+        durationUs: op.animation.durationUs ?? DEFAULT_CLIP_ANIMATION_US,
+      }
+    )
+  if (op.op === 'set_clip_framing') {
+    const atUs =
+      op.atUs ??
+      layoutClips(project.clips).find((clip) => clip.id === op.clipId)
+        ?.startUs ??
+      0
+    const cropped = op.crop ? setClipCrop(project, op.clipId, op.crop) : project
+    const flipped = op.flip ? flipClip(cropped, op.clipId, op.flip) : cropped
+    const rotated = op.rotate90 ? rotateClip(flipped, op.clipId, atUs) : flipped
+    const fitted =
+      op.fit === 'fit'
+        ? fitClip(rotated, op.clipId, atUs)
+        : op.fit === 'fill'
+          ? fillClip(rotated, op.clipId, atUs)
+          : rotated
+    return op.transform
+      ? setClipTransformAt(
+          fitted,
+          op.clipId,
+          atUs,
+          cleanTransform(op.transform)
+        )
+      : fitted
   }
   const ids =
     op.clipId === '*' ? project.clips.map((clip) => clip.id) : [op.clipId]
@@ -90,3 +170,15 @@ export const handleLookTransition = (
       : setClipEffectIntensity(effected, id, op.effectIntensity)
   }, project)
 }
+
+const cleanTransform = (
+  value: NonNullable<
+    Extract<LookTransitionOp, { op: 'set_clip_framing' }>['transform']
+  >
+) => ({
+  ...(value.x !== undefined && { x: value.x }),
+  ...(value.y !== undefined && { y: value.y }),
+  ...(value.scale !== undefined && { scale: value.scale }),
+  ...(value.rotation !== undefined && { rotation: value.rotation }),
+  ...(value.opacity !== undefined && { opacity: value.opacity }),
+})
