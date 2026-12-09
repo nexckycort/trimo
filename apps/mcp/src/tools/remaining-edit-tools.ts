@@ -16,7 +16,7 @@ import {
 } from '@trimo/core'
 import { Schema } from 'effect'
 import type { createSession } from '../bridge/session.js'
-import { singleEditRequest } from './edit-tools.js'
+import { granularSummary, singleEditRequest } from './edit-tools.js'
 import type { ToolDefinition } from './registry.js'
 
 const Id = Schema.String
@@ -384,10 +384,8 @@ export const createRemainingEditTools = (
     description: tool.description,
     input: tool.input,
     run: (input: unknown, context: Parameters<ToolDefinition['run']>[1]) => {
-      return session.call(
-        'edit.apply',
-        singleEditRequest(tool.name, input),
-        context
-      )
+      return session
+        .call('edit.apply', singleEditRequest(tool.name, input), context)
+        .then(granularSummary)
     },
   }))
