@@ -82,9 +82,12 @@ export const createInboundStreams = (
       return undefined
     }
     state.received = total
-    state.writes = state.writes.then(async () =>
-      (await state.sink).write(decoded.payload)
-    )
+    state.writes = state.writes
+      .then(async () => (await state.sink).write(decoded.payload))
+      .catch((error: unknown) => {
+        fail(state, asError(error))
+        throw error
+      })
     await state.writes
     return { stream: decoded.stream, bytes: total }
   }

@@ -76,6 +76,28 @@ describe('inbound media streams', () => {
     expect(removed).toEqual([upload.path])
   })
 
+  it('rejects the upload and removes its file when a sink write fails', async () => {
+    const removed: string[] = []
+    const streams = createInboundStreams(
+      async () => ({
+        write: async () => {
+          throw new DOMException('Storage full', 'QuotaExceededError')
+        },
+        close: async () => undefined,
+        abort: async () => undefined,
+      }),
+      async (path) => {
+        removed.push(path)
+      }
+    )
+    const stored = streams.register([upload])
+    await expect(
+      streams.write(encodeFrame(upload.stream, new Uint8Array([1, 2])))
+    ).rejects.toMatchObject({ name: 'QuotaExceededError' })
+    await expect(stored).rejects.toMatchObject({ name: 'QuotaExceededError' })
+    expect(removed).toEqual([upload.path])
+  })
+
   it('aborts and removes a partial file when the request is cancelled', async () => {
     const removed: string[] = []
     const controller = new AbortController()
