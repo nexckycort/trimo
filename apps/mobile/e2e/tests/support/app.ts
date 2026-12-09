@@ -40,9 +40,9 @@ export const tapOnceSettled = (locator: Locator) =>
   expect(() => locator.tap({ timeout: 2_000 })).toPass({ timeout: 15_000 })
 
 export const SEEDED = {
-  a: /Jan 1, 2030 12:02 AM/,
-  b: /Jan 1, 2030 12:01 AM/,
-  logo: /Jan 1, 2030 12:00 AM/,
+  a: /Jan 1, 2030,? 12:02(?::00)? AM/,
+  b: /Jan 1, 2030,? 12:01(?::00)? AM/,
+  logo: /Jan 1, 2030,? 12:00(?::00)? AM/,
 }
 
 export const pickSeeded = async (screen: Screen, item: RegExp) => {
@@ -56,16 +56,16 @@ export const pickSeeded = async (screen: Screen, item: RegExp) => {
 
 export const pickSeededMany = async (screen: Screen, items: RegExp[]) => {
   for (const [index, item] of items.entries()) {
-    const counted = screen.getByLabel(
-      new RegExp(`^${index + 1} photos or videos selected`)
-    )
+    const counted = screen
+      .getByLabel(new RegExp(`^${index + 1} photos or videos selected`))
+      .or(screen.getByRole('button', `Add (${index + 1})`))
     await expect(async () => {
       if (!(await counted.isVisible()))
         await screen.getByLabel(item).first().tap({ timeout: 2_000 })
       await expect(counted).toBeVisible({ timeout: 2_000 })
     }).toPass({ timeout: 20_000 })
   }
-  await screen.getByText('Done', { exact: true }).tap()
+  await screen.getByRole('button', /^(Done|Add \(\d+\))$/).tap()
 }
 
 export const createProject = async (
