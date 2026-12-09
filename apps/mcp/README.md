@@ -16,6 +16,12 @@ Run the server directly:
 npx -y trimo-mcp
 ```
 
+Or run it with Bun:
+
+```sh
+bunx trimo-mcp
+```
+
 For Claude Code:
 
 ```sh
@@ -28,6 +34,12 @@ For Codex, add this to `~/.codex/config.toml`:
 [mcp_servers.trimo]
 command = "npx"
 args = ["-y", "trimo-mcp"]
+```
+
+Or add it from the command line:
+
+```sh
+codex mcp add trimo -- npx -y trimo-mcp
 ```
 
 Then restart the MCP client and ask it to connect to Trimo. The server opens the editor pairing link; review the permission request and choose **Connect** in the editor.
@@ -43,11 +55,10 @@ The server exposes 51 tools:
 - Playback and history: `seek`, `play`, `pause`, `undo`, `redo`.
 - Output and clip jobs: `export_video`, `preview_frame`, `reverse_clip`, `freeze_frame`.
 
-The plan's acceptance count says 49. The registered list has 51: it starts with the 46 non-byte tools, adds `import_media`, then adds all four output and clip-job tools (`export_video`, `preview_frame`, `reverse_clip`, `freeze_frame`). The acceptance count appears to omit two of those four layer-7 tools.
-
 ## Configuration
 
 - `TRIMO_EDITOR_URL` sets the editor URL used in the pairing link. It defaults to `https://trimo-editor.nyv.app`.
+- `--editor-url URL` sets the editor URL for one run and takes precedence over `TRIMO_EDITOR_URL`.
 - `TRIMO_MCP_OPEN=0` disables automatically opening the pairing link. You can also pass `--no-open`.
 - `TRIMO_MCP_ALLOW_ORIGIN` adds exact origins to the editor origin allowlist. Separate multiple origins with commas; for example, `http://localhost:5173,https://preview.example.com`.
 
