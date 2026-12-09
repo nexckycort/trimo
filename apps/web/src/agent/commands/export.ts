@@ -19,6 +19,7 @@ import {
   supportedAudio,
   supportsVideo,
 } from '@/export/export-settings'
+import { beginExport, isExporting } from '@/export/export-status'
 import { pendingCount, waitForStabilization } from '@/export/stabilization-wait'
 import type { AgentCommandHandler } from '../dispatch'
 import { sendOutboundFile } from '../outbound-stream'
@@ -35,8 +36,6 @@ const ExportParams = Schema.Struct({
   waitForStabilization: Schema.optional(Schema.Boolean),
 })
 
-let exportRunning = false
-
 export const exportProject: AgentCommandHandler = async (params, context) => {
   const decoded = Schema.decodeUnknownResult(ExportParams)(params)
   if (decoded._tag === 'Failure')
@@ -50,9 +49,9 @@ export const exportProject: AgentCommandHandler = async (params, context) => {
     throw new AgentError('no_project', 'Open a project before exporting')
   if (projectDurationUs(project) === 0)
     throw new AgentError('invalid', 'The project has no media to export')
-  if (exportRunning)
+  if (isExporting())
     throw new AgentError('busy', 'An export is already running')
-  exportRunning = true
+  const finishExport = beginExport()
   try {
     const settings = await exportSettings(project, decoded.success)
     if (
@@ -98,7 +97,7 @@ export const exportProject: AgentCommandHandler = async (params, context) => {
       await result.release()
     }
   } finally {
-    exportRunning = false
+    finishExport()
   }
 }
 

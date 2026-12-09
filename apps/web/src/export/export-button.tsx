@@ -11,6 +11,7 @@ import { ExportDialog } from './export-dialog'
 import { type ExportResult, runExport, saveExport } from './export-job'
 import { ExportMeter, ExportProgress } from './export-progress'
 import { supportedAudio } from './export-settings'
+import { beginExport } from './export-status'
 import {
   PendingStabilizationDialog,
   WaitingForStabilization,
@@ -87,6 +88,7 @@ export function ExportButton() {
     if (job.current || projectDurationUs(project) <= 0) return
     const current: Job = { abort: new AbortController() }
     job.current = current
+    const finishExport = beginExport()
     setPhase({
       tag: 'running',
       started: performance.now(),
@@ -120,6 +122,7 @@ export function ExportButton() {
       if (!current.abort.signal.aborted) toast.error(strings.export.failed)
       setPhase(undefined)
     } finally {
+      finishExport()
       if (job.current === current && !current.result) job.current = null
     }
   }
