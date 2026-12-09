@@ -26,6 +26,28 @@ describe('agent command dispatch', () => {
     ])
   })
 
+  it('uses handlers loaded after the dispatcher is created', async () => {
+    let handlers: Record<string, () => unknown> = {}
+    const sent: unknown[] = []
+    const dispatcher = createDispatcher(
+      () => handlers,
+      (message) => sent.push(message)
+    )
+    handlers = { 'state.get': () => ({ revision: 7 }) }
+    await dispatcher.receive({
+      type: 'request',
+      id: 'after-load',
+      command: 'state.get',
+      params: {},
+    })
+    expect(sent).toContainEqual({
+      type: 'response',
+      id: 'after-load',
+      ok: true,
+      result: { revision: 7 },
+    })
+  })
+
   it('maps known command errors and unknown commands to protocol errors', async () => {
     const sent: unknown[] = []
     const dispatcher = createDispatcher(

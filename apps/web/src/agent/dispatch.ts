@@ -24,7 +24,7 @@ export const setAgentCommandHandlers = (handlers: AgentCommandHandlers) => {
 }
 
 export const createDispatcher = (
-  handlers: AgentCommandHandlers,
+  handlers: AgentCommandHandlers | (() => AgentCommandHandlers),
   send: (message: unknown) => void
 ) => {
   const active = new Map<string, AbortController>()
@@ -40,7 +40,9 @@ export const createDispatcher = (
     const controller = new AbortController()
     active.set(message.id, controller)
     try {
-      const handler = handlers[message.command]
+      const handler = (typeof handlers === 'function' ? handlers() : handlers)[
+        message.command
+      ]
       if (!handler)
         throw new AgentError(
           'unsupported_command',

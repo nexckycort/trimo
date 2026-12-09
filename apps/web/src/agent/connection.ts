@@ -1,6 +1,10 @@
 import { decodeServerMessage, PROTOCOL_VERSION } from '@trimo/agent'
 import { agentStore, setAgentState, type Pairing } from './agent-store'
-import { agentCommandHandlers, createDispatcher } from './dispatch'
+import {
+  agentCommandHandlers,
+  createDispatcher,
+  setAgentCommandHandlers,
+} from './dispatch'
 import { PAIRING_STORAGE_KEY } from './pairing-link'
 
 const retryDelays = [500, 1_000, 2_000, 4_000, 8_000] as const
@@ -43,6 +47,8 @@ export const connect = async (
   nextPairing: Pairing,
   options: { allowPrompt?: boolean } = {}
 ) => {
+  const { commandHandlers } = await import('./commands/registry')
+  setAgentCommandHandlers(commandHandlers)
   stopped = true
   stopSocket(false)
   stopped = false
@@ -96,7 +102,7 @@ const openSocket = (currentPairing: Pairing) => {
   const current = new WebSocket(`ws://127.0.0.1:${currentPairing.port}/trimo`)
   socket = current
   const currentDispatcher = createDispatcher(
-    agentCommandHandlers,
+    () => agentCommandHandlers,
     (message) => {
       if (current.readyState === WebSocket.OPEN)
         current.send(JSON.stringify(message))
