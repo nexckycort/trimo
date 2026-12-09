@@ -12,10 +12,10 @@ import { Id, MediaRef, TimeUs, type WireMediaRef } from './parts.ts'
 export const AddClip = Schema.Struct({
   op: Schema.Literal('add_clip'),
   media: MediaRef,
-  id: Schema.optional(Id),
-  index: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
-  inUs: Schema.optional(TimeUs),
-  outUs: Schema.optional(TimeUs),
+  id: Schema.optionalKey(Id),
+  index: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+  inUs: Schema.optionalKey(TimeUs),
+  outUs: Schema.optionalKey(TimeUs),
 })
 export const MoveClip = Schema.Struct({
   op: Schema.Literal('move_clip'),
@@ -31,7 +31,7 @@ export const TrimClip = Schema.Struct({
 export const SplitClip = Schema.Struct({
   op: Schema.Literal('split_clip'),
   atUs: TimeUs,
-  newClipId: Schema.optional(Id),
+  newClipId: Schema.optionalKey(Id),
 })
 
 export const clipOpSchemas = [AddClip, MoveClip, TrimClip, SplitClip] as const

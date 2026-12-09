@@ -18,16 +18,16 @@ import { Schema } from 'effect'
 import { Id, MediaRef, TimeUs, type WireMediaRef } from './parts.ts'
 
 const TransformPatch = Schema.Struct({
-  x: Schema.optional(Schema.Number),
-  y: Schema.optional(Schema.Number),
-  scale: Schema.optional(Schema.Number),
-  rotation: Schema.optional(Schema.Number),
-  opacity: Schema.optional(Schema.Number),
+  x: Schema.optionalKey(Schema.Number),
+  y: Schema.optionalKey(Schema.Number),
+  scale: Schema.optionalKey(Schema.Number),
+  rotation: Schema.optionalKey(Schema.Number),
+  opacity: Schema.optionalKey(Schema.Number),
 })
 const Placement = Schema.Struct({
-  x: Schema.optional(Schema.Number),
-  y: Schema.optional(Schema.Number),
-  size: Schema.optional(Schema.Number),
+  x: Schema.optionalKey(Schema.Number),
+  y: Schema.optionalKey(Schema.Number),
+  size: Schema.optionalKey(Schema.Number),
 })
 const Target = Schema.Struct({
   kind: Schema.Literals(['clip', 'overlay', 'text']),
@@ -37,9 +37,9 @@ export const SetKeyframe = Schema.Struct({
   op: Schema.Literal('set_keyframe'),
   target: Target,
   atUs: TimeUs,
-  transform: Schema.optional(TransformPatch),
-  placement: Schema.optional(Placement),
-  easing: Schema.optional(Easing),
+  transform: Schema.optionalKey(TransformPatch),
+  placement: Schema.optionalKey(Placement),
+  easing: Schema.optionalKey(Easing),
 })
 export const RemoveKeyframe = Schema.Struct({
   op: Schema.Literal('remove_keyframe'),
@@ -50,28 +50,28 @@ export const AddAudio = Schema.Struct({
   op: Schema.Literal('add_audio'),
   media: MediaRef,
   startUs: TimeUs,
-  id: Schema.optional(Id),
-  track: Schema.optional(
+  id: Schema.optionalKey(Id),
+  track: Schema.optionalKey(
     Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 }))
   ),
-  inUs: Schema.optional(TimeUs),
-  outUs: Schema.optional(TimeUs),
-  volume: Schema.optional(Schema.Number),
-  fadeInUs: Schema.optional(TimeUs),
-  fadeOutUs: Schema.optional(TimeUs),
+  inUs: Schema.optionalKey(TimeUs),
+  outUs: Schema.optionalKey(TimeUs),
+  volume: Schema.optionalKey(Schema.Number),
+  fadeInUs: Schema.optionalKey(TimeUs),
+  fadeOutUs: Schema.optionalKey(TimeUs),
 })
 export const UpdateAudio = Schema.Struct({
   op: Schema.Literal('update_audio'),
   audioId: Id,
-  startUs: Schema.optional(TimeUs),
-  track: Schema.optional(
+  startUs: Schema.optionalKey(TimeUs),
+  track: Schema.optionalKey(
     Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 }))
   ),
-  inUs: Schema.optional(TimeUs),
-  outUs: Schema.optional(TimeUs),
-  volume: Schema.optional(Schema.Number),
-  fadeInUs: Schema.optional(TimeUs),
-  fadeOutUs: Schema.optional(TimeUs),
+  inUs: Schema.optionalKey(TimeUs),
+  outUs: Schema.optionalKey(TimeUs),
+  volume: Schema.optionalKey(Schema.Number),
+  fadeInUs: Schema.optionalKey(TimeUs),
+  fadeOutUs: Schema.optionalKey(TimeUs),
 })
 export const keyAudioSchemas = [
   SetKeyframe,

@@ -22,17 +22,17 @@ export const SetStabilization = Schema.Struct({
 export const ClipToOverlay = Schema.Struct({
   op: Schema.Literal('clip_to_overlay'),
   clipId: Id,
-  overlayId: Schema.optional(Id),
+  overlayId: Schema.optionalKey(Id),
 })
 export const ExtractAudio = Schema.Struct({
   op: Schema.Literal('extract_audio'),
   clipId: Id,
-  audioId: Schema.optional(Id),
+  audioId: Schema.optionalKey(Id),
 })
 export const DuplicateText = Schema.Struct({
   op: Schema.Literal('duplicate_text'),
   textId: Id,
-  newTextId: Schema.optional(Id),
+  newTextId: Schema.optionalKey(Id),
 })
 
 export const extendedOpSchemas = [

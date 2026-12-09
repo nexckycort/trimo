@@ -25,14 +25,14 @@ import { Schema } from 'effect'
 import { Id, MediaRef, TimeUs, type WireMediaRef } from './parts.ts'
 
 const TextStyleSchema = Schema.Struct({
-  text: Schema.optional(Schema.String),
-  size: Schema.optional(Schema.Number),
-  color: Schema.optional(Schema.String),
-  background: Schema.optional(Schema.Boolean),
-  font: Schema.optional(Schema.String),
-  align: Schema.optional(Schema.Literals(['left', 'center', 'right'])),
-  shadow: Schema.optional(Schema.Boolean),
-  stroke: Schema.optional(Schema.Union([TextStroke, Schema.Null])),
+  text: Schema.optionalKey(Schema.String),
+  size: Schema.optionalKey(Schema.Number),
+  color: Schema.optionalKey(Schema.String),
+  background: Schema.optionalKey(Schema.Boolean),
+  font: Schema.optionalKey(Schema.String),
+  align: Schema.optionalKey(Schema.Literals(['left', 'center', 'right'])),
+  shadow: Schema.optionalKey(Schema.Boolean),
+  stroke: Schema.optionalKey(Schema.Union([TextStroke, Schema.Null])),
 })
 export const ReplaceMedia = Schema.Struct({
   op: Schema.Literal('replace_media'),
@@ -43,53 +43,53 @@ export const AddText = Schema.Struct({
   op: Schema.Literal('add_text'),
   text: Schema.String,
   startUs: TimeUs,
-  id: Schema.optional(Id),
-  endUs: Schema.optional(TimeUs),
-  x: Schema.optional(Schema.Number),
-  y: Schema.optional(Schema.Number),
-  size: Schema.optional(Schema.Number),
-  color: Schema.optional(Schema.String),
-  background: Schema.optional(Schema.Boolean),
-  font: Schema.optional(Schema.String),
-  align: Schema.optional(Schema.Literals(['left', 'center', 'right'])),
-  template: Schema.optional(
+  id: Schema.optionalKey(Id),
+  endUs: Schema.optionalKey(TimeUs),
+  x: Schema.optionalKey(Schema.Number),
+  y: Schema.optionalKey(Schema.Number),
+  size: Schema.optionalKey(Schema.Number),
+  color: Schema.optionalKey(Schema.String),
+  background: Schema.optionalKey(Schema.Boolean),
+  font: Schema.optionalKey(Schema.String),
+  align: Schema.optionalKey(Schema.Literals(['left', 'center', 'right'])),
+  template: Schema.optionalKey(
     Schema.Literals(TEXT_TEMPLATES.map((template) => template.id))
   ),
-  stroke: Schema.optional(Schema.Union([TextStroke, Schema.Null])),
-  shadow: Schema.optional(Schema.Boolean),
-  rotation: Schema.optional(Schema.Number),
-  animIn: Schema.optional(
+  stroke: Schema.optionalKey(Schema.Union([TextStroke, Schema.Null])),
+  shadow: Schema.optionalKey(Schema.Boolean),
+  rotation: Schema.optionalKey(Schema.Number),
+  animIn: Schema.optionalKey(
     Schema.Struct({ kind: TextAnimationKind, durationUs: TimeUs })
   ),
-  animOut: Schema.optional(
+  animOut: Schema.optionalKey(
     Schema.Struct({ kind: TextAnimationKind, durationUs: TimeUs })
   ),
 })
 export const UpdateText = Schema.Struct({
   op: Schema.Literal('update_text'),
   textId: Id,
-  text: Schema.optional(Schema.String),
-  startUs: Schema.optional(TimeUs),
-  endUs: Schema.optional(TimeUs),
-  atUs: Schema.optional(TimeUs),
-  color: Schema.optional(Schema.String),
-  font: Schema.optional(Schema.String),
-  align: Schema.optional(Schema.Literals(['left', 'center', 'right'])),
-  background: Schema.optional(Schema.Boolean),
-  shadow: Schema.optional(Schema.Boolean),
-  stroke: Schema.optional(Schema.Union([TextStroke, Schema.Null])),
-  style: Schema.optional(TextStyleSchema),
-  template: Schema.optional(
+  text: Schema.optionalKey(Schema.String),
+  startUs: Schema.optionalKey(TimeUs),
+  endUs: Schema.optionalKey(TimeUs),
+  atUs: Schema.optionalKey(TimeUs),
+  color: Schema.optionalKey(Schema.String),
+  font: Schema.optionalKey(Schema.String),
+  align: Schema.optionalKey(Schema.Literals(['left', 'center', 'right'])),
+  background: Schema.optionalKey(Schema.Boolean),
+  shadow: Schema.optionalKey(Schema.Boolean),
+  stroke: Schema.optionalKey(Schema.Union([TextStroke, Schema.Null])),
+  style: Schema.optionalKey(TextStyleSchema),
+  template: Schema.optionalKey(
     Schema.Literals(TEXT_TEMPLATES.map((template) => template.id))
   ),
-  x: Schema.optional(Schema.Number),
-  y: Schema.optional(Schema.Number),
-  size: Schema.optional(Schema.Number),
-  rotation: Schema.optional(Schema.Number),
-  animIn: Schema.optional(
+  x: Schema.optionalKey(Schema.Number),
+  y: Schema.optionalKey(Schema.Number),
+  size: Schema.optionalKey(Schema.Number),
+  rotation: Schema.optionalKey(Schema.Number),
+  animIn: Schema.optionalKey(
     Schema.Struct({ kind: TextAnimationKind, durationUs: TimeUs })
   ),
-  animOut: Schema.optional(
+  animOut: Schema.optionalKey(
     Schema.Struct({ kind: TextAnimationKind, durationUs: TimeUs })
   ),
 })
@@ -98,19 +98,19 @@ export const StyleTextRange = Schema.Struct({
   textId: Id,
   start: Schema.Int,
   end: Schema.Int,
-  font: Schema.optional(Schema.String),
-  color: Schema.optional(Schema.String),
-  sizeScale: Schema.optional(Schema.Number),
+  font: Schema.optionalKey(Schema.String),
+  color: Schema.optionalKey(Schema.String),
+  sizeScale: Schema.optionalKey(Schema.Number),
 })
 export const SetCaptions = Schema.Struct({
   op: Schema.Literal('set_captions'),
-  remove: Schema.optional(Schema.Boolean),
-  cues: Schema.optional(
+  remove: Schema.optionalKey(Schema.Boolean),
+  cues: Schema.optionalKey(
     Schema.Array(
       Schema.Struct({ text: Schema.String, startUs: TimeUs, endUs: TimeUs })
     )
   ),
-  style: Schema.optional(Schema.Literals(CAPTION_STYLE_IDS)),
+  style: Schema.optionalKey(Schema.Literals(CAPTION_STYLE_IDS)),
 })
 export const textMediaSchemas = [
   ReplaceMedia,

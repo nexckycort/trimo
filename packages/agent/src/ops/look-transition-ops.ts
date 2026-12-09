@@ -30,7 +30,7 @@ import { Id } from './parts.ts'
 
 const Adjust = Schema.Struct(
   Object.fromEntries(
-    ADJUSTMENT_KEYS.map((key) => [key, Schema.optional(Schema.Number)])
+    ADJUSTMENT_KEYS.map((key) => [key, Schema.optionalKey(Schema.Number)])
   )
 )
 const intensity = Schema.Number.check(
@@ -39,12 +39,12 @@ const intensity = Schema.Number.check(
 export const SetClipLook = Schema.Struct({
   op: Schema.Literal('set_clip_look'),
   clipId: Schema.Union([Id, Schema.Literal('*')]),
-  filter: Schema.optional(Schema.Union([FilterKind, Schema.Null])),
-  filterIntensity: Schema.optional(intensity),
-  resetAdjust: Schema.optional(Schema.Boolean),
-  adjust: Schema.optional(Adjust),
-  effect: Schema.optional(Schema.Union([EffectKind, Schema.Null])),
-  effectIntensity: Schema.optional(intensity),
+  filter: Schema.optionalKey(Schema.Union([FilterKind, Schema.Null])),
+  filterIntensity: Schema.optionalKey(intensity),
+  resetAdjust: Schema.optionalKey(Schema.Boolean),
+  adjust: Schema.optionalKey(Adjust),
+  effect: Schema.optionalKey(Schema.Union([EffectKind, Schema.Null])),
+  effectIntensity: Schema.optionalKey(intensity),
 })
 export const SetTransition = Schema.Struct({
   op: Schema.Literal('set_transition'),
@@ -52,34 +52,34 @@ export const SetTransition = Schema.Struct({
   transition: Schema.Union([
     Schema.Struct({
       kind: TransitionKind,
-      durationUs: Schema.optional(Schema.Int),
+      durationUs: Schema.optionalKey(Schema.Int),
     }),
     Schema.Null,
   ]),
 })
 const transform = Schema.Struct({
-  x: Schema.optional(Schema.Number),
-  y: Schema.optional(Schema.Number),
-  scale: Schema.optional(Schema.Number),
-  rotation: Schema.optional(Schema.Number),
-  opacity: Schema.optional(Schema.Number),
+  x: Schema.optionalKey(Schema.Number),
+  y: Schema.optionalKey(Schema.Number),
+  scale: Schema.optionalKey(Schema.Number),
+  rotation: Schema.optionalKey(Schema.Number),
+  opacity: Schema.optionalKey(Schema.Number),
 })
 const animation = Schema.Union([
   Schema.Struct({
     kind: ClipAnimationKind,
-    durationUs: Schema.optional(Schema.Int),
+    durationUs: Schema.optionalKey(Schema.Int),
   }),
   Schema.Null,
 ])
 export const SetClipFraming = Schema.Struct({
   op: Schema.Literal('set_clip_framing'),
   clipId: Id,
-  atUs: Schema.optional(Schema.Int),
-  crop: Schema.optional(Crop),
-  flip: Schema.optional(Schema.Literals(['x', 'y'])),
-  rotate90: Schema.optional(Schema.Boolean),
-  fit: Schema.optional(Schema.Literals(['fit', 'fill'])),
-  transform: Schema.optional(transform),
+  atUs: Schema.optionalKey(Schema.Int),
+  crop: Schema.optionalKey(Crop),
+  flip: Schema.optionalKey(Schema.Literals(['x', 'y'])),
+  rotate90: Schema.optionalKey(Schema.Boolean),
+  fit: Schema.optionalKey(Schema.Literals(['fit', 'fill'])),
+  transform: Schema.optionalKey(transform),
 })
 export const SetClipAnimation = Schema.Struct({
   op: Schema.Literal('set_clip_animation'),

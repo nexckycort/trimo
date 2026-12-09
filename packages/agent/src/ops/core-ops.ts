@@ -23,22 +23,22 @@ export const AddMedia = Schema.Struct({
     Schema.isMinLength(1),
     Schema.isMaxLength(50)
   ),
-  atUs: Schema.optional(TimeUs),
+  atUs: Schema.optionalKey(TimeUs),
 })
 export const UpdateClip = Schema.Struct({
   op: Schema.Literal('update_clip'),
   clipId: Id,
-  inUs: Schema.optional(TimeUs),
-  outUs: Schema.optional(TimeUs),
-  speed: Schema.optional(Schema.Number),
-  volume: Schema.optional(Schema.Number),
-  fadeInUs: Schema.optional(TimeUs),
-  fadeOutUs: Schema.optional(TimeUs),
+  inUs: Schema.optionalKey(TimeUs),
+  outUs: Schema.optionalKey(TimeUs),
+  speed: Schema.optionalKey(Schema.Number),
+  volume: Schema.optionalKey(Schema.Number),
+  fadeInUs: Schema.optionalKey(TimeUs),
+  fadeOutUs: Schema.optionalKey(TimeUs),
 })
 export const DuplicateClip = Schema.Struct({
   op: Schema.Literal('duplicate_clip'),
   clipId: Id,
-  newClipId: Schema.optional(Id),
+  newClipId: Schema.optionalKey(Id),
 })
 export const DeleteItem = Schema.Struct({
   op: Schema.Literal('delete_item'),

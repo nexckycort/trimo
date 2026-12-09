@@ -18,17 +18,17 @@ export const AddFilterSegment = Schema.Struct({
   op: Schema.Literal('add_filter_segment'),
   kind: FilterKind,
   startUs: TimeUs,
-  endUs: Schema.optional(TimeUs),
-  intensity: Schema.optional(Schema.Number),
-  id: Schema.optional(Id),
+  endUs: Schema.optionalKey(TimeUs),
+  intensity: Schema.optionalKey(Schema.Number),
+  id: Schema.optionalKey(Id),
 })
 export const UpdateFilterSegment = Schema.Struct({
   op: Schema.Literal('update_filter_segment'),
   filterId: Id,
-  kind: Schema.optional(FilterKind),
-  intensity: Schema.optional(Schema.Number),
-  startUs: Schema.optional(TimeUs),
-  endUs: Schema.optional(TimeUs),
+  kind: Schema.optionalKey(FilterKind),
+  intensity: Schema.optionalKey(Schema.Number),
+  startUs: Schema.optionalKey(TimeUs),
+  endUs: Schema.optionalKey(TimeUs),
 })
 export const SetTrackMuted = Schema.Struct({
   op: Schema.Literal('set_track_muted'),
@@ -42,8 +42,8 @@ export const SetTrackMuted = Schema.Struct({
 })
 export const SetMarkers = Schema.Struct({
   op: Schema.Literal('set_markers'),
-  clear: Schema.optional(Schema.Boolean),
-  add: Schema.optional(Schema.Array(TimeUs)),
+  clear: Schema.optionalKey(Schema.Boolean),
+  add: Schema.optionalKey(Schema.Array(TimeUs)),
 })
 export const laneOpSchemas = [
   AddFilterSegment,
