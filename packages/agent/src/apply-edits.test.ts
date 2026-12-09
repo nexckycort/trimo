@@ -3,6 +3,7 @@ import {
   commit,
   createHistory,
   createProject,
+  addImported,
   undo,
   type Asset,
 } from '@trimo/core'
@@ -106,5 +107,21 @@ test('checkTargets recognizes ids created earlier in the batch', async () => {
   ).toEqual([])
   expect(
     checkTargets(project, [{ op: 'move_clip', clipId: 'missing', toIndex: 0 }])
+  ).toMatchObject([{ code: 'not_found' }])
+})
+
+test('records every generated id and validates targets against their lane', () => {
+  const withClip = addImported(project, [asset], () => 'clip')
+  const text = applyEdits(
+    withClip,
+    [{ op: 'add_text', text: 'Title', startUs: 0, id: 'title' }],
+    context
+  )
+  expect(text).toMatchObject({
+    _tag: 'Applied',
+    created: [{ index: 0, kind: 'text', id: 'title' }],
+  })
+  expect(
+    checkTargets(project, [{ op: 'update_text', textId: 'clip' }])
   ).toMatchObject([{ code: 'not_found' }])
 })

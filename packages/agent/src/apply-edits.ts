@@ -44,14 +44,7 @@ export const applyEdits = (
         }
       unchanged.push(index)
     }
-    if (op.op === 'add_clip' && next !== current) {
-      const id = op.id ?? findNewClipId(current, next)
-      created.push({ index, kind: 'clip', id })
-    }
-    if (op.op === 'split_clip' && next !== current) {
-      const id = op.newClipId ?? findNewClipId(current, next)
-      created.push({ index, kind: 'clip', id })
-    }
+    if (next !== current) created.push(...createdIds(current, next, index))
     current = next
   }
   return { _tag: 'Applied', project: current, created, unchanged }
@@ -72,6 +65,7 @@ export const checkTargets = (
   ])
   return ops.reduce<{
     ids: Set<string>
+    lanes: Map<string, string>
     errors: {
       index: number
       code: 'not_found' | 'duplicate_id'
@@ -109,7 +103,10 @@ export const checkTargets = (
                       : op.op === 'delete_item'
                         ? { id: op.id, lane: op.kind }
                         : null
-      const exists = !target || target.id === '*' || state.ids.has(target.id)
+      const exists =
+        !target ||
+        target.id === '*' ||
+        (state.ids.has(target.id) && state.lanes.get(target.id) === target.lane)
       const errors = exists
         ? state.errors
         : [
@@ -142,10 +139,23 @@ export const checkTargets = (
           code: 'duplicate_id',
           message: `Id ${newId} already exists`,
         })
-      if (newId) state.ids.add(newId)
-      return { ids: state.ids, errors }
+      if (newId) {
+        state.ids.add(newId)
+        state.lanes.set(newId, createdLane(op))
+      }
+      return { ids: state.ids, lanes: state.lanes, errors }
     },
-    { ids: initial, errors: [] }
+    {
+      ids: initial,
+      lanes: new Map([
+        ...project.clips.map((item) => [item.id, 'clip'] as const),
+        ...project.overlays.map((item) => [item.id, 'overlay'] as const),
+        ...project.texts.map((item) => [item.id, 'text'] as const),
+        ...project.audioClips.map((item) => [item.id, 'audio'] as const),
+        ...(project.filters ?? []).map((item) => [item.id, 'filter'] as const),
+      ]),
+      errors: [],
+    }
   ).errors
 }
 
@@ -199,7 +209,30 @@ const allIds = (project: Project) =>
     ...project.texts.map((item) => item.id),
     ...project.audioClips.map((item) => item.id),
   ])
-const findNewClipId = (before: Project, after: Project) =>
-  after.clips.find(
-    (clip) => !before.clips.some((candidate) => candidate.id === clip.id)
-  )?.id ?? ''
+const createdIds = (before: Project, after: Project, index: number) =>
+  (
+    [
+      ['clip', after.clips, before.clips],
+      ['overlay', after.overlays, before.overlays],
+      ['text', after.texts, before.texts],
+      ['audio', after.audioClips, before.audioClips],
+      ['filter', after.filters ?? [], before.filters ?? []],
+    ] as const
+  ).flatMap(([kind, items, previous]) =>
+    items
+      .filter((item) => !previous.some((old) => old.id === item.id))
+      .map((item) => ({ index, kind, id: item.id }))
+  )
+
+const createdLane = (op: typeof EditOp.Type) =>
+  op.op === 'add_clip' || op.op === 'split_clip' || op.op === 'duplicate_clip'
+    ? 'clip'
+    : op.op === 'add_text' || op.op === 'duplicate_text'
+      ? 'text'
+      : op.op === 'add_audio' ||
+          op.op === 'split_audio' ||
+          op.op === 'extract_audio'
+        ? 'audio'
+        : op.op === 'add_overlay' || op.op === 'clip_to_overlay'
+          ? 'overlay'
+          : 'filter'
