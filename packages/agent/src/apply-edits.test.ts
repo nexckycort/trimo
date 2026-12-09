@@ -175,17 +175,29 @@ test('deleted ids reject later edits and can be reused', () => {
   expect(
     applyEdits(
       base,
-      [remove, { op: 'add_clip', id: 'c', media: { assetId: 'a' } }],
+      [
+        remove,
+        { op: 'add_clip', id: 'c', media: { assetId: 'a' } },
+        { op: 'update_clip', clipId: 'c', volume: 0 },
+      ],
       context
     )
-  ).toMatchObject({ _tag: 'Applied', created: [{ index: 1, id: 'c' }] })
+  ).toMatchObject({
+    _tag: 'Applied',
+    created: [{ index: 1, id: 'c' }],
+    project: { clips: [{ id: 'c', volume: 0 }] },
+  })
 })
 
 test('clip range updates shift keyframes and preserve identity on unchanged volume', () => {
   const base = addImported(project, [asset], () => 'c')
   const update = { op: 'update_clip', clipId: 'c' } as const
   const noop = applyEdits(base, [{ ...update, volume: 1 }], context)
-  expect(noop._tag === 'Applied' && noop.project).toBe(base)
+  if (noop._tag !== 'Applied') throw new Error(noop.message)
+  expect(noop.unchanged).toEqual([0])
+  expect(noop.project).toBe(base)
+  const history = createHistory(base)
+  expect(commit(history, noop.project)).toBe(history)
   expect(
     applyEdits(base, [{ ...update, volume: 1 }], context, true)
   ).toMatchObject({ _tag: 'Rejected' })
@@ -237,4 +249,39 @@ test('source range validation rejects inverted, short and out-of-source edits on
       ).toMatchObject({ _tag: 'Rejected', code: 'invalid' })
     }
   }
+})
+
+test('applies disjoint source ranges atomically on all media lanes', () => {
+  const base = addImported(project, [asset], () => 'c')
+  const oldRange = { inUs: 5_000_000, outUs: 6_000_000 }
+  const newRange = { inUs: 1_000_000, outUs: 2_000_000 }
+  const result = applyEdits(
+    base,
+    [
+      { op: 'add_overlay', id: 'o', startUs: 0, media: { assetId: 'a' } },
+      { op: 'add_audio', id: 's', startUs: 0, media: { assetId: 's' } },
+      { op: 'update_clip', clipId: 'c', ...oldRange },
+      { op: 'update_overlay', overlayId: 'o', ...oldRange },
+      { op: 'update_audio', audioId: 's', ...oldRange },
+      { op: 'update_clip', clipId: 'c', ...newRange },
+      { op: 'update_overlay', overlayId: 'o', ...newRange },
+      { op: 'update_audio', audioId: 's', ...newRange },
+    ],
+    {
+      ...context,
+      media: (ref) =>
+        'assetId' in ref && ref.assetId === 's'
+          ? { ...asset, id: 's', kind: 'audio' }
+          : asset,
+    },
+    true
+  )
+  expect(result).toMatchObject({
+    _tag: 'Applied',
+    project: {
+      clips: [newRange],
+      overlays: [{ ...newRange, startUs: 0 }],
+      audioClips: [{ ...newRange, startUs: 0 }],
+    },
+  })
 })
