@@ -166,7 +166,9 @@ export const createEditTools = (
     description: tool.description,
     input: tool.input,
     run: (input: unknown, context: Parameters<ToolDefinition['run']>[1]) =>
-      session.call('edit.apply', singleEditRequest(tool.name, input), context),
+      session
+        .call('edit.apply', singleEditRequest(tool.name, input), context)
+        .then(granularSummary),
   })),
   {
     name: 'set_timeline',
@@ -213,6 +215,18 @@ export const singleEditRequest = (op: string, input: unknown) => {
     ops: [{ op, ...fields }],
     ...(typeof ifRevision === 'number' && { ifRevision }),
   }
+}
+
+export const granularSummary = (value: unknown) => {
+  const decoded = Schema.decodeUnknownSync(
+    Schema.Struct({
+      revision: Schema.Number,
+      durationUs: Schema.Number,
+      created: Schema.Array(Schema.Unknown),
+      unchanged: Schema.Array(Schema.Number),
+    })
+  )(value)
+  return decoded
 }
 
 const batchRequest = (input: unknown) => {

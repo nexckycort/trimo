@@ -19,4 +19,5 @@ export {
   ServerMessage,
 } from './protocol.ts'
 export { createSendWindow } from './send-window.ts'
+export { compileTimeline } from './compile-timeline.ts'
 export { TimelineSpec } from './timeline-spec.ts'
