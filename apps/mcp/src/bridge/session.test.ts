@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import { EventEmitter } from 'node:events'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { CHUNK_BYTES, decodeFrame, encodeFrame } from '@trimo/agent'
@@ -20,7 +20,7 @@ afterEach(async () => {
 
 class TestSocket extends EventEmitter {
   readonly OPEN = 1 as const
-  readyState: 1 = this.OPEN
+  readyState: number = this.OPEN
   sent: string[] = []
   frames: Buffer[] = []
 
@@ -311,5 +311,68 @@ describe('bridge session', () => {
     })
     await expect(result).rejects.toMatchObject({ code: 'unsupported_export' })
     await expect(download.completed).rejects.toThrow('Download finished')
+  })
+
+  for (const delay of [0, 2])
+    it(`cleans a cancelled export at ${delay} ms`, async () => {
+      const directory = await mkdtemp(join(tmpdir(), 'trimo-session-cancel-'))
+      directories.push(directory)
+      const editor = socket()
+      const session = createSession(async () => 'url')
+      session.attach(editor, ['export.run'])
+      const download = createDownload(join(directory, 'export.mp4'))
+      const controller = new AbortController()
+      const result = session.call(
+        'export.run',
+        {},
+        { download, signal: controller.signal }
+      )
+      await waitForOutbound(editor, () => editor.sent.length > 0)
+      const request = sent(editor, 0)
+      editor.receive({
+        type: 'stream.open',
+        id: request.id,
+        stream: 25,
+        name: 'export.mp4',
+        mime: 'video/mp4',
+        size: 1,
+      })
+      await new Promise((resolve) => setTimeout(resolve, delay))
+      controller.abort()
+      await expect(result).rejects.toMatchObject({ code: 'cancelled' })
+      await expect(download.completed).rejects.toThrow()
+      await expect(
+        stat(join(directory, 'export.mp4.part'))
+      ).rejects.toMatchObject({ code: 'ENOENT' })
+    })
+
+  it('survives an editor closing during an export download', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-session-disconnect-'))
+    directories.push(directory)
+    const editor = socket()
+    const session = createSession(async () => 'url')
+    session.attach(editor, ['export.run'])
+    const download = createDownload(join(directory, 'export.mp4'))
+    const result = session.call('export.run', {}, { download })
+    await waitForOutbound(editor, () => editor.sent.length > 0)
+    const request = sent(editor, 0)
+    editor.receive({
+      type: 'stream.open',
+      id: request.id,
+      stream: 26,
+      name: 'export.mp4',
+      mime: 'video/mp4',
+      size: 2 * CHUNK_BYTES,
+    })
+    editor.receiveFrame(encodeFrame(26, Buffer.alloc(CHUNK_BYTES)))
+    editor.receiveFrame(encodeFrame(26, Buffer.alloc(CHUNK_BYTES)))
+    editor.readyState = 3
+    editor.emit('close')
+    await expect(result).rejects.toMatchObject({ code: 'editor_disconnected' })
+    await expect(download.completed).rejects.toThrow()
+    await expect(
+      stat(join(directory, 'export.mp4.part'))
+    ).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(editor.readyState).toBe(3)
   })
 })
