@@ -1,4 +1,11 @@
-import { MIN_CLIP_US, type Asset, type Project } from '@trimo/core'
+import {
+  IMAGE_CLIP_US,
+  MAX_SPEED,
+  MIN_CLIP_US,
+  MIN_SPEED,
+  type Asset,
+  type Project,
+} from '@trimo/core'
 import { Schema } from 'effect'
 import { EditOp, handleEditOp } from './ops/index.ts'
 import type { WireMediaRef } from './ops/parts.ts'
@@ -177,10 +184,34 @@ const validate = (
   op: typeof EditOp.Type,
   context: EditContext
 ) => {
+  const addedAsset =
+    op.op === 'add_clip' || op.op === 'add_overlay' || op.op === 'add_audio'
+      ? context.media(op.media)
+      : undefined
+  if (op.op === 'add_clip') {
+    const id = op.id
+    if (id && allIds(project).has(id))
+      return {
+        code: 'duplicate_id' as const,
+        message: `Id ${id} already exists`,
+      }
+    if (!addedAsset)
+      return {
+        code: 'not_found' as const,
+        message: 'Media reference was not found',
+      }
+    if (addedAsset.kind === 'audio')
+      return {
+        code: 'invalid' as const,
+        message: 'Audio cannot be added to the main track',
+      }
+  }
   if (
     (op.op === 'update_clip' ||
       op.op === 'update_audio' ||
       op.op === 'update_overlay' ||
+      op.op === 'add_clip' ||
+      (op.op === 'add_overlay' && addedAsset !== undefined) ||
       op.op === 'add_audio') &&
     (op.inUs !== undefined || op.outUs !== undefined)
   ) {
@@ -192,11 +223,7 @@ const validate = (
           : op.op === 'update_overlay'
             ? project.overlays.find((c) => c.id === op.overlayId)
             : undefined
-    const asset = item
-      ? project.assets[item.assetId]
-      : op.op === 'add_audio'
-        ? context.media(op.media)
-        : undefined
+    const asset = item ? project.assets[item.assetId] : addedAsset
     const bounds =
       item &&
       ('reversed' in item
@@ -205,14 +232,25 @@ const validate = (
           ? item.cutout
           : undefined)
     const inUs = op.inUs ?? item?.inUs ?? 0
-    const outUs = op.outUs ?? item?.outUs ?? asset?.durationUs ?? 0
-    const speed = item && 'speed' in item ? item.speed : 1
+    const outUs =
+      op.outUs ??
+      item?.outUs ??
+      (asset?.kind === 'image' ? IMAGE_CLIP_US : (asset?.durationUs ?? 0))
+    const speed =
+      op.op === 'update_clip' &&
+      op.speed !== undefined &&
+      asset?.kind === 'video'
+        ? Math.round(Math.min(MAX_SPEED, Math.max(MIN_SPEED, op.speed)) * 100) /
+          100
+        : item && 'speed' in item
+          ? item.speed
+          : 1
     if (
       inUs < (bounds?.inUs ?? 0) ||
       outUs >
         (bounds?.outUs ??
           (asset?.kind === 'image' ? Infinity : (asset?.durationUs ?? 0))) ||
-      outUs - inUs < MIN_CLIP_US * speed
+      (outUs - inUs) / MIN_CLIP_US < speed
     )
       return { code: 'invalid' as const, message: 'Invalid source range' }
   }
@@ -223,25 +261,6 @@ const validate = (
       code: 'not_found' as const,
       message: `Clip ${targetId} was not found`,
     }
-  if (op.op === 'add_clip') {
-    const id = op.id
-    if (id && allIds(project).has(id))
-      return {
-        code: 'duplicate_id' as const,
-        message: `Id ${id} already exists`,
-      }
-    const asset = context.media(op.media)
-    if (!asset)
-      return {
-        code: 'not_found' as const,
-        message: 'Media reference was not found',
-      }
-    if (asset.kind === 'audio')
-      return {
-        code: 'invalid' as const,
-        message: 'Audio cannot be added to the main track',
-      }
-  }
   if (
     op.op === 'split_clip' &&
     op.newClipId &&

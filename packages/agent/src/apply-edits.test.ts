@@ -4,6 +4,7 @@ import {
   createHistory,
   createProject,
   addImported,
+  setClipSpeed,
   undo,
   type Asset,
 } from '@trimo/core'
@@ -249,6 +250,109 @@ test('source range validation rejects inverted, short and out-of-source edits on
       ).toMatchObject({ _tag: 'Rejected', code: 'invalid' })
     }
   }
+})
+
+const visualAdds = [
+  { op: 'add_clip', id: 'new-clip', media: { assetId: 'a' } },
+  {
+    op: 'add_overlay',
+    id: 'new-overlay',
+    media: { assetId: 'a' },
+    startUs: 2_000_000,
+  },
+] as const
+
+test('strict batches reject invalid visual additions without applying earlier edits', () => {
+  const base = addImported(project, [asset], () => 'c')
+  for (const add of visualAdds) {
+    for (const range of [
+      { inUs: 7_000_000, outUs: 1_000_000 },
+      { inUs: 7_900_001 },
+      { outUs: 8_000_001 },
+    ]) {
+      expect(
+        applyEdits(
+          base,
+          [
+            { op: 'update_clip', clipId: 'c', volume: 0 },
+            { ...add, ...range },
+          ],
+          context,
+          true
+        )
+      ).toEqual({
+        _tag: 'Rejected',
+        index: 1,
+        code: 'invalid',
+        message: 'Invalid source range',
+      })
+    }
+  }
+  expect(base.clips).toMatchObject([{ id: 'c', volume: 1 }])
+  expect(base.overlays).toEqual([])
+})
+
+test('visual additions preserve valid video ranges and allow extending still images', () => {
+  const base = addImported(project, [asset], () => 'c')
+  const image: Asset = { ...asset, id: 'i', kind: 'image', durationUs: 0 }
+  for (const { source, range } of [
+    { source: asset, range: { inUs: 7_900_000, outUs: 8_000_000 } },
+    { source: image, range: { inUs: 4_000_000, outUs: 5_000_000 } },
+  ]) {
+    const result = applyEdits(
+      base,
+      visualAdds.map((add) => ({
+        ...add,
+        media: { assetId: source.id },
+        ...range,
+      })),
+      { ...context, media: () => source },
+      true
+    )
+    expect(result).toMatchObject({
+      _tag: 'Applied',
+      project: {
+        clips: [{ id: 'c' }, { id: 'new-clip', ...range }],
+        overlays: [{ id: 'new-overlay', startUs: 2_000_000, ...range }],
+      },
+    })
+  }
+})
+
+test('validates the final clip duration when range and speed change together', () => {
+  const base = addImported(project, [asset], () => 'c')
+  const fast = setClipSpeed(base, 'c', 2)
+  const short = {
+    op: 'update_clip',
+    clipId: 'c',
+    inUs: 0,
+    outUs: 150_000,
+  } as const
+  expect(
+    applyEdits(fast, [{ ...short, speed: 1 }], context, true)
+  ).toMatchObject({
+    _tag: 'Applied',
+    project: { clips: [{ inUs: 0, outUs: 150_000, speed: 1 }] },
+  })
+  expect(
+    applyEdits(
+      base,
+      [
+        { op: 'update_clip', clipId: 'c', volume: 0 },
+        { ...short, speed: 2 },
+      ],
+      context,
+      true
+    )
+  ).toEqual({
+    _tag: 'Rejected',
+    index: 1,
+    code: 'invalid',
+    message: 'Invalid source range',
+  })
+  expect(base.clips).toMatchObject([
+    { inUs: 0, outUs: 8_000_000, speed: 1, volume: 1 },
+  ])
 })
 
 test('applies disjoint source ranges atomically on all media lanes', () => {

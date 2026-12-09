@@ -5,7 +5,6 @@ import {
   reorderOverlay,
   setOverlayTransform,
   setOverlayVolume,
-  trimOverlay,
   setOverlayBlend,
   setOverlayChroma,
   setOverlayMask,
@@ -104,15 +103,18 @@ export const handleLaneMedia = (
     const added = addOverlay(project, asset, id, op.startUs)
     const overlay = added.overlays.find((item) => item.id === id)
     if (!overlay) return added
-    const trimmed =
-      op.inUs === undefined
+    const inUs = op.inUs ?? overlay.inUs
+    const outUs = op.outUs ?? overlay.outUs
+    const ranged =
+      inUs === overlay.inUs && outUs === overlay.outUs
         ? added
-        : trimOverlay(added, id, 'start', op.inUs - overlay.inUs)
-    const ended =
-      op.outUs === undefined
-        ? trimmed
-        : trimOverlay(trimmed, id, 'end', op.outUs - overlay.outUs)
-    const moved = moveOverlay(ended, id, op.startUs)
+        : {
+            ...added,
+            overlays: added.overlays.map((item) =>
+              item === overlay ? { ...item, inUs, outUs } : item
+            ),
+          }
+    const moved = moveOverlay(ranged, id, op.startUs)
     const transformed = op.transform
       ? op.atUs === undefined
         ? setOverlayTransform(moved, id, clean(op.transform))

@@ -64,13 +64,14 @@ export const handleClipOp = (
     if (!clip) return project
     const inUs = op.inUs ?? clip.inUs
     const outUs = op.outUs ?? clip.outUs
-    const trimmed = trimClip(
-      positioned,
-      id,
-      'start',
-      (inUs - clip.inUs) / clip.speed
-    )
-    return trimClip(trimmed, id, 'end', (outUs - clip.outUs) / clip.speed)
+    return inUs === clip.inUs && outUs === clip.outUs
+      ? positioned
+      : {
+          ...positioned,
+          clips: positioned.clips.map((item) =>
+            item === clip ? { ...item, inUs, outUs } : item
+          ),
+        }
   }
   if (op.op === 'move_clip') return moveClip(project, op.clipId, op.toIndex)
   if (op.op === 'trim_clip')
