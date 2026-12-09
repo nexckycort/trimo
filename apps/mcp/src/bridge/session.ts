@@ -114,7 +114,8 @@ export const createSession = (
     socket.on('message', (data, binary) => {
       if (binary) {
         const frame = rawBuffer(data)
-        const decodedFrame = decodeFrame(frame)
+        const decodedFrame = safeDecodeFrame(frame)
+        if (!decodedFrame) return
         const download = downloads.get(decodedFrame.stream)
         if (!download) return
         void download.receiver
@@ -366,6 +367,14 @@ export const createSession = (
     get controller() {
       return controller
     },
+  }
+}
+
+const safeDecodeFrame = (frame: Buffer) => {
+  try {
+    return decodeFrame(frame)
+  } catch {
+    return undefined
   }
 }
 

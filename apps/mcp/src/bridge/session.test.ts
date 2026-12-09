@@ -73,6 +73,13 @@ const fireTimer = (clock: ReturnType<typeof fakeScheduler>, index: number) => {
 }
 
 describe('bridge session', () => {
+  it('ignores malformed binary frames without crashing', () => {
+    const editor = socket()
+    const session = createSession(async () => 'url')
+    session.attach(editor, [])
+    expect(() => editor.receiveFrame(new Uint8Array([1, 2, 3]))).not.toThrow()
+  })
+
   it('correlates responses with their request ids', async () => {
     const editor = socket()
     const session = createSession(async () => 'http://localhost/#agent=test')
