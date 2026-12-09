@@ -6,6 +6,7 @@ import { toggleReverse } from '@/editor/timing/reverse'
 import { pressContext } from '@/editor/tools/tool-store'
 import type { AgentCommandHandler } from '../dispatch'
 import { currentRevision } from '../revision'
+import { withHeartbeat } from './heartbeat'
 import { addedClipId, reverseChanged } from './jobs-model'
 
 const ReverseParams = Schema.Struct({ clipId: Schema.String })
@@ -13,7 +14,7 @@ const FreezeParams = Schema.Struct({
   atUs: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 })
 
-export const reverse: AgentCommandHandler = async (params) => {
+export const reverse: AgentCommandHandler = async (params, context) => {
   const decoded = Schema.decodeUnknownResult(ReverseParams)(params)
   if (decoded._tag === 'Failure')
     throw new AgentError(
@@ -26,10 +27,13 @@ export const reverse: AgentCommandHandler = async (params) => {
   if (!before.id) throw new AgentError('no_project', 'Open a project first')
   if (!clip) throw new AgentError('not_found', 'The clip was not found')
   select({ scope: 'clip', id: clip.id })
-  await toggleReverse({
-    ...pressContext(),
-    selection: { scope: 'clip', id: clip.id },
-  })
+  await withHeartbeat(
+    toggleReverse({
+      ...pressContext(),
+      selection: { scope: 'clip', id: clip.id },
+    }),
+    () => context.progress(0, 'Still preparing the reversed clip')
+  )
   const updated = editorStore.state.history.present.clips.find(
     (item) => item.id === clip.id
   )

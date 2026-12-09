@@ -22,6 +22,7 @@ import {
 import { pendingCount, waitForStabilization } from '@/export/stabilization-wait'
 import type { AgentCommandHandler } from '../dispatch'
 import { sendOutboundFile } from '../outbound-stream'
+import { withHeartbeat } from './heartbeat'
 
 const ExportParams = Schema.Struct({
   resolution: Schema.optional(Schema.Literals([480, 720, 1080, 2160])),
@@ -58,7 +59,9 @@ export const exportProject: AgentCommandHandler = async (params, context) => {
       decoded.success.waitForStabilization !== false &&
       pendingCount(project) > 0
     )
-      await waitUntilStabilized(project, context.signal)
+      await withHeartbeat(waitUntilStabilized(project, context.signal), () =>
+        context.progress(0, 'Waiting for clip stabilization before export')
+      )
     blockPlayback(true)
     let result: Awaited<ReturnType<typeof runExport>>
     try {
