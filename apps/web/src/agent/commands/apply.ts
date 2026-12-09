@@ -90,7 +90,8 @@ const applyWithMedia = async (
   const media = (ref: MediaRef): Asset | undefined => {
     if ('assetId' in ref) return base.assets[ref.assetId]
     if ('sticker' in ref) return stickers.get(ref.sticker)
-    return uploaded[ref.upload]
+    if ('upload' in ref) return uploaded[ref.upload]
+    return undefined
   }
   const missingMedia = mediaRefs(ops).find((ref) => !media(ref))
   if (missingMedia)

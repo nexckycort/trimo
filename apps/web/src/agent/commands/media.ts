@@ -59,12 +59,7 @@ export const importUploads = async (
       String(decoded.failure)
     )
   const uploads = decoded.success.uploads ?? []
-  const refs = ops.flatMap((op) => mediaRefs(op))
-  const invalidIndex = refs.find(
-    (ref) => 'upload' in ref && ref.upload >= uploads.length
-  )
-  if (invalidIndex && 'upload' in invalidIndex)
-    throw new AgentError('bad_request', 'A media upload reference is invalid')
+  validateUploadReferences(ops, uploads.length)
   if (uploads.length === 0) return []
   void requestPersistence()
   const pending = uploads.map((upload) => {
@@ -108,6 +103,23 @@ export const importUploads = async (
     await Promise.all(pending.map((upload) => removeFile(upload.path)))
     throw error
   }
+}
+
+export const validateUploadReferences = (
+  ops: readonly (typeof EditOp.Type)[],
+  uploadCount: number
+) => {
+  const refs = ops.flatMap((op) => mediaRefs(op))
+  if (refs.some((ref) => 'path' in ref))
+    throw new AgentError(
+      'bad_request',
+      'Local paths must be resolved by the MCP server before reaching the editor'
+    )
+  const invalidIndex = refs.find(
+    (ref) => 'upload' in ref && ref.upload >= uploadCount
+  )
+  if (invalidIndex && 'upload' in invalidIndex)
+    throw new AgentError('bad_request', 'A media upload reference is invalid')
 }
 
 const mediaRefs = (op: typeof EditOp.Type) => {
