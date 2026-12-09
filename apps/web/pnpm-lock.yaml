@@ -50,6 +50,9 @@ importers:
       '@tanstack/react-virtual':
         specifier: 3.14.31
         version: 3.14.31(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@trimo/agent':
+        specifier: workspace:*
+        version: link:../../packages/agent
       '@trimo/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -135,6 +138,9 @@ importers:
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
+      trimo-mcp:
+        specifier: workspace:*
+        version: link:../mcp
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0-beta.tsrs5

@@ -1,0 +1,70 @@
+import { beforeEach, describe, expect, it } from 'bun:test'
+import { agentStore } from './agent-store'
+import {
+  PAIRING_STORAGE_KEY,
+  pairingFromUrl,
+  readPairingLink,
+} from './pairing-link'
+
+const token = 'a'.repeat(43)
+const code = `8765.${token}`
+
+beforeEach(() => {
+  agentStore.setState(() => ({ status: 'idle', pairing: null, activity: null }))
+})
+
+describe('pairing links', () => {
+  it('reads and removes a fragment pairing code', () => {
+    const result = pairingFromUrl(
+      `https://trimo-web.pages.dev/editor#agent=${code}`
+    )
+    expect(result).toEqual({
+      pairing: { port: 8765, token },
+      hadPairing: true,
+      cleanUrl: '/editor',
+    })
+  })
+
+  it('removes only the agent query from the fragment', () => {
+    const result = pairingFromUrl(
+      `https://trimo-web.pages.dev/#tab=projects&agent=${code}`
+    )
+    expect(result.cleanUrl).toBe('/#tab=projects')
+    expect(result.pairing).toEqual({ port: 8765, token })
+  })
+
+  it('accepts the agent search parameter and rejects malformed codes', () => {
+    expect(
+      pairingFromUrl(`https://trimo-web.pages.dev/?agent=${code}`).pairing
+    ).toEqual({ port: 8765, token })
+    expect(
+      pairingFromUrl('https://trimo-web.pages.dev/#agent=bad').pairing
+    ).toBeNull()
+  })
+
+  it('sets consent and strips the pairing link before the router starts', () => {
+    const replaced: string[] = []
+    const pairing = readPairingLink({
+      location: { href: `https://trimo-web.pages.dev/#agent=${code}` },
+      history: {
+        replaceState: (_data, _unused, url) => replaced.push(String(url)),
+      },
+      sessionStorage: { getItem: () => null },
+    })
+    expect(pairing).toEqual({ port: 8765, token })
+    expect(replaced).toEqual(['/'])
+    expect(agentStore.state.status).toBe('consent')
+  })
+
+  it('resumes only a valid pairing saved after consent', () => {
+    const pairing = readPairingLink({
+      location: { href: 'https://trimo-web.pages.dev/' },
+      history: { replaceState: () => undefined },
+      sessionStorage: {
+        getItem: (key) => (key === PAIRING_STORAGE_KEY ? code : null),
+      },
+    })
+    expect(pairing).toEqual({ port: 8765, token })
+    expect(agentStore.state.status).toBe('resume')
+  })
+})

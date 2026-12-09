@@ -1,12 +1,15 @@
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { readPairingLink } from '@/agent/pairing-link'
 import { language } from '@/i18n/strings'
 import { unsupportedReason } from '@/support/unsupported-reason'
 import { UnsupportedScreen } from '@/support/unsupported-screen'
 import { followThemePreference } from '@/theme/theme-preference'
 import { routeTree } from './routeTree.gen'
 import './index.css'
+
+readPairingLink()
 
 const router = createRouter({ routeTree })
 
