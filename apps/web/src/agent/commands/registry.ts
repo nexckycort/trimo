@@ -39,5 +39,4 @@ export const commandHandlers = {
   'projects.create': createProjectCommand,
   'projects.open': openProjectCommand,
   'ready.wait': waitUntilReady,
-  'jobs.wait': waitUntilReady,
 }

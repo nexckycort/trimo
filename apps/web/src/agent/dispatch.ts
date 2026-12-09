@@ -4,6 +4,7 @@ import {
   ERROR_CODES,
   type ErrorCode,
 } from '@trimo/agent'
+import { setAgentState } from './agent-store'
 
 export type AgentCommandContext = {
   signal: AbortSignal
@@ -28,6 +29,10 @@ export const createDispatcher = (
   send: (message: unknown) => void
 ) => {
   const active = new Map<string, AbortController>()
+  const activities = new Map<
+    string,
+    { label: string; fraction: number | null }
+  >()
   const receive = async (input: unknown) => {
     const decoded = decodeServerMessage(input)
     if (decoded._tag !== 'Success') return false
@@ -51,13 +56,18 @@ export const createDispatcher = (
         )
       const result = await handler(message.params, {
         signal: controller.signal,
-        progress: (progress, note) =>
+        progress: (progress, note) => {
+          const activity = { label: note ?? 'Working', fraction: progress }
+          activities.delete(message.id)
+          activities.set(message.id, activity)
+          setAgentState({ activity })
           send({
             type: 'progress',
             id: message.id,
             progress,
             ...(note && { message: note }),
-          }),
+          })
+        },
       })
       if (!controller.signal.aborted)
         send({ type: 'response', id: message.id, ok: true, result })
@@ -71,6 +81,8 @@ export const createDispatcher = (
         })
     } finally {
       active.delete(message.id)
+      activities.delete(message.id)
+      setAgentState({ activity: [...activities.values()].at(-1) ?? null })
     }
     return true
   }

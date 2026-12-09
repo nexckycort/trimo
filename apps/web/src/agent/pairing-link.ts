@@ -1,5 +1,5 @@
 import { parsePairing } from '@trimo/agent'
-import { agentStore, setAgentState, type Pairing } from './agent-store'
+import { setAgentState, type Pairing } from './agent-store'
 
 export const PAIRING_STORAGE_KEY = 'trimo.agent'
 
@@ -62,5 +62,3 @@ const readSavedPairing = (storage: Pick<Storage, 'getItem'>) => {
     return ''
   }
 }
-
-export const currentPairing = () => agentStore.state.pairing

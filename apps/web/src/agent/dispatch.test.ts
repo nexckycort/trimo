@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { AgentError } from '@trimo/agent'
+import { agentStore } from './agent-store'
 import { createDispatcher } from './dispatch'
 
 describe('agent command dispatch', () => {
@@ -24,6 +25,33 @@ describe('agent command dispatch', () => {
       { type: 'progress', id: 'request-1', progress: 0.5, message: 'Loading' },
       { type: 'response', id: 'request-1', ok: true, result: { revision: 4 } },
     ])
+  })
+
+  it('shows command progress in the agent pill and clears it when done', async () => {
+    let finish: (() => void) | undefined
+    const dispatcher = createDispatcher(
+      {
+        'edit.apply': (_params, context) =>
+          new Promise<void>((resolve) => {
+            finish = resolve
+            context.progress(0.4, 'Importing')
+          }),
+      },
+      () => undefined
+    )
+    const running = dispatcher.receive({
+      type: 'request',
+      id: 'progress-1',
+      command: 'edit.apply',
+      params: {},
+    })
+    expect(agentStore.state.activity).toEqual({
+      label: 'Importing',
+      fraction: 0.4,
+    })
+    finish?.()
+    await running
+    expect(agentStore.state.activity).toBeNull()
   })
 
   it('uses handlers loaded after the dispatcher is created', async () => {
@@ -102,7 +130,7 @@ describe('agent command dispatch', () => {
     const sent: unknown[] = []
     const dispatcher = createDispatcher(
       {
-        'jobs.wait': (_params, context) =>
+        'ready.wait': (_params, context) =>
           new Promise<void>((resolve) => {
             context.signal.addEventListener('abort', () => resolve(), {
               once: true,
@@ -114,7 +142,7 @@ describe('agent command dispatch', () => {
     const running = dispatcher.receive({
       type: 'request',
       id: 'job-1',
-      command: 'jobs.wait',
+      command: 'ready.wait',
       params: {},
     })
     await dispatcher.receive({ type: 'cancel', id: 'job-1' })
