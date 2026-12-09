@@ -20,16 +20,31 @@ const newId = () => 'generated'
 test('adds and updates filter segments', () => {
   const added = handleLaneOp(
     project,
-    { op: 'add_filter_segment', kind: 'warm', startUs: 0, id: 'f' },
+    {
+      op: 'add_filter_segment',
+      kind: 'warm',
+      startUs: 0,
+      endUs: 2_000_000,
+      intensity: 0.3,
+      id: 'f',
+    },
     newId
   )
-  expect(
-    handleLaneOp(
-      added,
-      { op: 'update_filter_segment', filterId: 'f', intensity: 0.4 },
-      newId
-    ).filters?.[0]?.intensity
-  ).toBe(0.4)
+  expect(added.filters?.[0]).toMatchObject({ endUs: 2_000_000, intensity: 0.3 })
+  const updated = handleLaneOp(
+    added,
+    {
+      op: 'update_filter_segment',
+      filterId: 'f',
+      intensity: 0.4,
+      endUs: 1_000_000,
+    },
+    newId
+  )
+  expect(updated.filters?.[0]).toMatchObject({
+    endUs: 1_000_000,
+    intensity: 0.4,
+  })
 })
 
 test('sets main and audio track mute states', () => {

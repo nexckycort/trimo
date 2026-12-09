@@ -5,6 +5,7 @@ import {
   moveFilterSegment,
   setFilterSegmentIntensity,
   setFilterSegmentKind,
+  trimFilterSegment,
   setAudioTrackMuted,
   setMainTrackMuted,
   type Project,
@@ -17,6 +18,8 @@ export const AddFilterSegment = Schema.Struct({
   op: Schema.Literal('add_filter_segment'),
   kind: FilterKind,
   startUs: TimeUs,
+  endUs: Schema.optional(TimeUs),
+  intensity: Schema.optional(Schema.Number),
   id: Schema.optional(Id),
 })
 export const UpdateFilterSegment = Schema.Struct({
@@ -25,6 +28,7 @@ export const UpdateFilterSegment = Schema.Struct({
   kind: Schema.optional(FilterKind),
   intensity: Schema.optional(Schema.Number),
   startUs: Schema.optional(TimeUs),
+  endUs: Schema.optional(TimeUs),
 })
 export const SetTrackMuted = Schema.Struct({
   op: Schema.Literal('set_track_muted'),
@@ -53,8 +57,18 @@ export const handleLaneOp = (
   op: LaneOp,
   newId: () => string
 ): Project => {
-  if (op.op === 'add_filter_segment')
-    return addFilterSegment(project, op.id ?? newId(), op.startUs, op.kind)
+  if (op.op === 'add_filter_segment') {
+    const id = op.id ?? newId()
+    const added = addFilterSegment(project, id, op.startUs, op.kind)
+    const filter = added.filters?.find((item) => item.id === id)
+    const ended =
+      op.endUs !== undefined && filter
+        ? trimFilterSegment(added, id, 'end', op.endUs - filter.endUs)
+        : added
+    return op.intensity === undefined || !filter
+      ? ended
+      : setFilterSegmentIntensity(ended, id, op.intensity)
+  }
   if (op.op === 'update_filter_segment') {
     const moved =
       op.startUs === undefined
@@ -64,9 +78,14 @@ export const handleLaneOp = (
       op.kind === undefined
         ? moved
         : setFilterSegmentKind(moved, op.filterId, op.kind)
+    const target = project.filters?.find((item) => item.id === op.filterId)
+    const ended =
+      op.endUs === undefined || !target
+        ? typed
+        : trimFilterSegment(typed, op.filterId, 'end', op.endUs - target.endUs)
     return op.intensity === undefined
-      ? typed
-      : setFilterSegmentIntensity(typed, op.filterId, op.intensity)
+      ? ended
+      : setFilterSegmentIntensity(ended, op.filterId, op.intensity)
   }
   if (op.op === 'set_track_muted')
     return op.track === 'main'

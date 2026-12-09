@@ -1,9 +1,20 @@
 import {
   addOverlay,
+  addKeyframe,
   moveOverlay,
   reorderOverlay,
   setOverlayTransform,
   setOverlayVolume,
+  setOverlayBlend,
+  setOverlayChroma,
+  setOverlayMask,
+  setAdjustments,
+  resetAdjustments,
+  setTransformAt,
+  Adjustments,
+  BlendMode,
+  Chroma,
+  Mask,
   splitAudioClip,
   trimOverlay,
   setCanvasRatio,
@@ -38,6 +49,12 @@ export const AddOverlay = Schema.Struct({
   outUs: Schema.optional(TimeUs),
   transform: Schema.optional(Transform),
   volume: Schema.optional(Schema.Number),
+  blend: Schema.optional(BlendMode),
+  chroma: Schema.optional(Schema.NullOr(Chroma)),
+  mask: Schema.optional(Schema.NullOr(Mask)),
+  adjust: Schema.optional(Adjustments),
+  resetAdjust: Schema.optional(Schema.Boolean),
+  atUs: Schema.optional(TimeUs),
 })
 export const UpdateOverlay = Schema.Struct({
   op: Schema.Literal('update_overlay'),
@@ -49,6 +66,11 @@ export const UpdateOverlay = Schema.Struct({
   transform: Schema.optional(Transform),
   volume: Schema.optional(Schema.Number),
   order: Schema.optional(Schema.Int),
+  blend: Schema.optional(BlendMode),
+  chroma: Schema.optional(Schema.NullOr(Chroma)),
+  mask: Schema.optional(Schema.NullOr(Mask)),
+  adjust: Schema.optional(Adjustments),
+  resetAdjust: Schema.optional(Schema.Boolean),
 })
 export const SetCanvas = Schema.Struct({
   op: Schema.Literal('set_canvas'),
@@ -92,11 +114,19 @@ export const handleLaneMedia = (
         : trimOverlay(trimmed, id, 'end', op.outUs - overlay.outUs)
     const moved = moveOverlay(ended, id, op.startUs)
     const transformed = op.transform
-      ? setOverlayTransform(moved, id, clean(op.transform))
+      ? op.atUs === undefined
+        ? setOverlayTransform(moved, id, clean(op.transform))
+        : setTransformAt(
+            addKeyframe(moved, { kind: 'overlay', id }, op.atUs),
+            id,
+            op.atUs,
+            clean(op.transform)
+          )
       : moved
+    const looked = overlayLook(transformed, id, op)
     return op.volume === undefined
-      ? transformed
-      : setOverlayVolume(transformed, id, op.volume)
+      ? looked
+      : setOverlayVolume(looked, id, op.volume)
   }
   if (op.op === 'update_overlay') {
     const overlay = project.overlays.find((item) => item.id === op.overlayId)
@@ -114,18 +144,44 @@ export const handleLaneMedia = (
         ? start
         : trimOverlay(start, op.overlayId, 'end', op.outUs - overlay.outUs)
     const transformed = op.transform
-      ? setOverlayTransform(end, op.overlayId, clean(op.transform))
+      ? op.atUs === undefined
+        ? setOverlayTransform(end, op.overlayId, clean(op.transform))
+        : setTransformAt(
+            addKeyframe(end, { kind: 'overlay', id: op.overlayId }, op.atUs),
+            op.overlayId,
+            op.atUs,
+            clean(op.transform)
+          )
       : end
+    const looked = overlayLook(transformed, op.overlayId, op)
     const volume =
       op.volume === undefined
-        ? transformed
-        : setOverlayVolume(transformed, op.overlayId, op.volume)
+        ? looked
+        : setOverlayVolume(looked, op.overlayId, op.volume)
     return op.order === undefined
       ? volume
       : reorderOverlay(volume, op.overlayId, op.order)
   }
   const ratio = op.ratio ? setCanvasRatio(project, op.ratio) : project
   return op.background ? setBackground(ratio, op.background) : ratio
+}
+const overlayLook = (
+  project: Project,
+  id: string,
+  op: Extract<LaneMediaOp, { op: 'add_overlay' | 'update_overlay' }>
+) => {
+  const adjusted = op.resetAdjust
+    ? resetAdjustments(project, { kind: 'overlay', id })
+    : op.adjust
+      ? setAdjustments(project, { kind: 'overlay', id }, op.adjust)
+      : project
+  const chroma =
+    op.chroma === undefined
+      ? adjusted
+      : setOverlayChroma(adjusted, id, op.chroma)
+  const mask =
+    op.mask === undefined ? chroma : setOverlayMask(chroma, id, op.mask)
+  return op.blend === undefined ? mask : setOverlayBlend(mask, id, op.blend)
 }
 const clean = (
   transform: NonNullable<

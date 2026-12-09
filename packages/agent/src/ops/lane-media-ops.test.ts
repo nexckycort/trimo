@@ -85,6 +85,50 @@ test('update_overlay changes position and volume', () => {
     ).overlays[0]
   ).toMatchObject({ startUs: 1_000_000, volume: 0.3 })
 })
+
+test('overlay operations apply look fields and keyframes', () => {
+  const looked = handleLaneMedia(
+    project,
+    {
+      op: 'add_overlay',
+      media: { assetId: 'v' },
+      startUs: 0,
+      id: 'looked',
+      atUs: 500_000,
+      transform: { x: 0.2 },
+      blend: 'screen',
+      chroma: {
+        color: '#00ff00',
+        similarity: 0.4,
+        smoothness: 0.2,
+        spill: 0.1,
+      },
+      mask: { shape: 'circle', feather: 0.2, invert: true },
+      adjust: {
+        brightness: 0.2,
+        contrast: 0,
+        saturation: 0,
+        exposure: 0,
+        highlights: 0,
+        shadows: 0,
+        temperature: 0,
+        tint: 0,
+        sharpen: 0,
+        fade: 0,
+        vignette: 0,
+      },
+    },
+    media,
+    newId
+  )
+  expect(looked.overlays[0]).toMatchObject({
+    blend: 'screen',
+    chroma: { color: '#00ff00' },
+    mask: { shape: 'circle', invert: true },
+    adjust: { brightness: 0.2 },
+    keyframes: [{ offsetUs: 500_000, transform: { x: 0.2 } }],
+  })
+})
 test('set_canvas changes ratio and background', () =>
   expect(
     handleLaneMedia(

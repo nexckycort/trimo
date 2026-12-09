@@ -41,6 +41,16 @@ test('clip_to_overlay moves a clip to the overlay lane', () => {
   ).toBe('over')
 })
 
+test('clip_to_overlay leaves the project unchanged for a duplicate id', () => {
+  expect(
+    handleExtendedOp(
+      withClip,
+      { op: 'clip_to_overlay', clipId: 'clip', overlayId: 'other' },
+      nextId
+    )
+  ).toBe(withClip)
+})
+
 test('extract_audio creates an audio clip', () => {
   expect(
     handleExtendedOp(
@@ -49,6 +59,16 @@ test('extract_audio creates an audio clip', () => {
       nextId
     ).audioClips[0]?.id
   ).toBe('audio')
+})
+
+test('extract_audio leaves the project unchanged for a duplicate id', () => {
+  expect(
+    handleExtendedOp(
+      withClip,
+      { op: 'extract_audio', clipId: 'clip', audioId: 'other' },
+      nextId
+    )
+  ).toBe(withClip)
 })
 
 test('duplicate_text creates a copy with a new id', () => {

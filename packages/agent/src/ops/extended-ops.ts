@@ -51,9 +51,23 @@ export const handleExtendedOp = (
     const strength = op.level === null ? null : STABILIZE_LEVELS[op.level]
     return setClipStabilization(project, op.clipId, strength)
   }
-  if (op.op === 'clip_to_overlay')
-    return moveClipToOverlay(project, op.clipId, op.overlayId ?? newId())
-  if (op.op === 'extract_audio')
-    return extractClipAudio(project, op.clipId, op.audioId ?? newId())
+  if (op.op === 'clip_to_overlay') {
+    const id = op.overlayId ?? newId()
+    return idExists(project, id)
+      ? project
+      : moveClipToOverlay(project, op.clipId, id)
+  }
+  if (op.op === 'extract_audio') {
+    const id = op.audioId ?? newId()
+    return idExists(project, id)
+      ? project
+      : extractClipAudio(project, op.clipId, id)
+  }
   return duplicateText(project, op.textId, op.newTextId ?? newId())
 }
+
+const idExists = (project: Project, id: string) =>
+  project.clips.some((item) => item.id === id) ||
+  project.overlays.some((item) => item.id === id) ||
+  project.texts.some((item) => item.id === id) ||
+  project.audioClips.some((item) => item.id === id)

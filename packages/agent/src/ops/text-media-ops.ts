@@ -9,6 +9,8 @@ import {
   TextStroke,
   TEXT_TEMPLATES,
   removeCaptions,
+  restyleCaptions,
+  CAPTION_STYLE_IDS,
   type Asset,
   replaceClipMedia,
   replaceOverlayMedia,
@@ -108,7 +110,7 @@ export const SetCaptions = Schema.Struct({
       Schema.Struct({ text: Schema.String, startUs: TimeUs, endUs: TimeUs })
     )
   ),
-  style: Schema.optional(Schema.String),
+  style: Schema.optional(Schema.Literals(CAPTION_STYLE_IDS)),
 })
 export const textMediaSchemas = [
   ReplaceMedia,
@@ -242,12 +244,7 @@ export const handleTextMedia = (
       ...(op.sizeScale !== undefined && { sizeScale: op.sizeScale }),
     })
   const removed = op.remove ? removeCaptions(project) : project
-  return op.cues
-    ? addCaptionCues(
-        removed,
-        op.cues,
-        op.style === 'bold' || op.style === 'clean' ? op.style : 'classic',
-        newId
-      )
-    : removed
+  if (op.cues)
+    return addCaptionCues(removed, op.cues, op.style ?? 'classic', newId)
+  return op.style ? restyleCaptions(removed, op.style) : removed
 }

@@ -151,6 +151,30 @@ test('set_captions adds cues', () =>
     ).texts.some((text) => text.group === 'captions')
   ).toBe(true))
 
+test('set_captions restyles existing captions without replacing cues', () => {
+  const captions = handleTextMedia(
+    project,
+    {
+      op: 'set_captions',
+      cues: [{ text: 'Hi', startUs: 0, endUs: 1_000_000 }],
+    },
+    media,
+    newId
+  )
+  const restyled = handleTextMedia(
+    captions,
+    { op: 'set_captions', style: 'bold' },
+    media,
+    newId
+  )
+  expect(
+    restyled.texts.filter((text) => text.group === 'captions')
+  ).toHaveLength(1)
+  expect(
+    restyled.texts.find((text) => text.group === 'captions')?.size
+  ).not.toBe(captions.texts.find((text) => text.group === 'captions')?.size)
+})
+
 test('add_text supports a template, placement, rotation and animation', () => {
   const added = handleTextMedia(
     project,
