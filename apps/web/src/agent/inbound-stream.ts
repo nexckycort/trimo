@@ -128,7 +128,13 @@ export const createInboundStreams = (
     void remove(state.upload.path).catch(() => undefined)
   }
 
-  return { register, write, end, abort }
+  return {
+    register,
+    write,
+    end,
+    abort,
+    has: (stream: number) => streams.has(stream),
+  }
 }
 
 const asError = (error: unknown) =>

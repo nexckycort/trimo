@@ -11,7 +11,7 @@ import { nextShuttleRate, type ShuttleKey } from './transport/shuttle'
 
 type Engine = Pick<
   ReturnType<typeof createEngine>,
-  'clock' | 'play' | 'pause' | 'seek' | 'readTime' | 'setMuted'
+  'clock' | 'play' | 'pause' | 'seek' | 'readTime' | 'setMuted' | 'onFrame'
 >
 type TimelineLink = Pick<TimelineController, 'follow' | 'seek'>
 
@@ -45,6 +45,8 @@ const link = {
 }
 const playheadListeners = new Set<(timeUs: number) => void>()
 const settleListeners = new Set<(timeUs: number) => void>()
+const frameWaiters = new Set<() => void>()
+const noFrameSubscription = () => {}
 
 const isPlaying = () => playbackStore.state.playing
 
@@ -59,9 +61,37 @@ export const attachEngine = (engine: Engine) => {
     stopShuttle()
     stopEngine()
     link.timeline?.follow(null)
-    link.engine = null
+    if (link.engine === engine) {
+      link.engine = null
+      frameWaiters.forEach((cancel) => cancel())
+    }
   }
 }
+
+export const renderedFrame = (timeUs: number | null, timeoutMs: number) =>
+  new Promise<number | null>((resolve) => {
+    const engine = link.engine
+    if (!engine) {
+      resolve(null)
+      return
+    }
+    let unsubscribe = noFrameSubscription
+    let active = true
+    let timeout: ReturnType<typeof setTimeout>
+    const detached = () => finish(null)
+    const finish = (frameTimeUs: number | null) => {
+      if (!active) return
+      active = false
+      clearTimeout(timeout)
+      unsubscribe()
+      frameWaiters.delete(detached)
+      resolve(frameTimeUs)
+    }
+    unsubscribe = engine.onFrame((frame) => finish(frame.timeUs))
+    frameWaiters.add(detached)
+    timeout = setTimeout(() => finish(null), timeoutMs)
+    seekPlayback(timeUs ?? currentUs())
+  })
 
 export const attachTimeline = (timeline: TimelineLink) => {
   link.timeline = timeline

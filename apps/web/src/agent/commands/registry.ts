@@ -5,7 +5,10 @@ import { TEXT_FONTS } from '@/editor/text/fonts'
 import { sourceFrameRate } from '@/export/export-settings'
 import { apply } from './apply'
 import { getCapabilities, hasGpuAdapter } from './capabilities'
+import { exportProject } from './export'
+import { captureFrame } from './frame'
 import { undo, redo } from './history'
+import { freeze, reverse } from './jobs'
 import {
   listProjects,
   createProjectCommand,
@@ -39,4 +42,8 @@ export const commandHandlers = {
   'projects.create': createProjectCommand,
   'projects.open': openProjectCommand,
   'ready.wait': waitUntilReady,
+  'jobs.reverse': reverse,
+  'jobs.freeze': freeze,
+  'export.run': exportProject,
+  'frame.capture': captureFrame,
 }
