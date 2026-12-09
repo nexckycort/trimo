@@ -147,7 +147,8 @@ export const compileTimeline = (
       const id =
         item.id ?? nextUniqueId(availableIds, () => `timeline-${++nextId}`)
       if (!existing) {
-        if (!item.media) throw new Error('A new overlay needs media')
+        if (!item.media)
+          throw new AgentError('invalid', 'A new overlay needs media')
         ops.push({
           op: 'add_overlay',
           id,
@@ -272,7 +273,8 @@ export const compileTimeline = (
       const id =
         item.id ?? nextUniqueId(availableIds, () => `timeline-${++nextId}`)
       if (!existing) {
-        if (!item.media) throw new Error('A new audio item needs media')
+        if (!item.media)
+          throw new AgentError('invalid', 'A new audio item needs media')
         ops.push({
           op: 'add_audio',
           id,

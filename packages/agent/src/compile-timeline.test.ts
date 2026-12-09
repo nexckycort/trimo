@@ -10,10 +10,12 @@ import {
   NEUTRAL_ADJUSTMENTS,
   type Asset,
 } from '@trimo/core'
+import { Schema } from 'effect'
 import { applyEdits } from './apply-edits.ts'
 import { compileTimeline } from './compile-timeline.ts'
 import { AgentError } from './errors.ts'
 import { summarizeProject } from './summary.ts'
+import { TimelineSpec } from './timeline-spec.ts'
 
 const asset: Asset = {
   id: 'a',
@@ -336,3 +338,16 @@ test('uses an invalid agent error for an unknown clip without media', () =>
   expect(() =>
     compileTimeline(project, { clips: [{ id: 'missing' }] })
   ).toThrow(AgentError))
+
+test('uses invalid agent errors when new overlays or audio omit media', () => {
+  const overlay = Schema.decodeUnknownSync(TimelineSpec)({
+    clips: [],
+    overlays: [{ id: 'missing-overlay' }],
+  })
+  const audio = Schema.decodeUnknownSync(TimelineSpec)({
+    clips: [],
+    audio: [{ id: 'missing-audio' }],
+  })
+  expect(() => compileTimeline(project, overlay)).toThrow(AgentError)
+  expect(() => compileTimeline(project, audio)).toThrow(AgentError)
+})
