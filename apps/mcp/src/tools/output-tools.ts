@@ -1,4 +1,4 @@
-import { stat, unlink } from 'node:fs/promises'
+import { stat } from 'node:fs/promises'
 import { dirname, extname, resolve } from 'node:path'
 import { AgentError } from '@trimo/agent'
 import { Schema } from 'effect'
@@ -73,22 +73,21 @@ export const createOutputTools = (
           'file_exists',
           `Output file already exists: ${outputPath}`
         )
-      if (await exists(`${outputPath}.part`)) {
-        if (!overwrite)
-          throw new AgentError(
-            'file_exists',
-            `Output part file already exists: ${outputPath}.part`
-          )
-        await unlink(`${outputPath}.part`)
-      }
+      if (!overwrite && (await exists(`${outputPath}.part`)))
+        throw new AgentError(
+          'file_exists',
+          `Output part file already exists: ${outputPath}.part`
+        )
       const {
         outputPath: _outputPath,
         overwrite: _overwrite,
         ...options
       } = settings
-      const download = createDownload(outputPath, (fraction) =>
-        context.onProgress?.(0.9 + fraction * 0.1, 'Receiving export')
-      )
+      const download = createDownload(outputPath, {
+        overwrite,
+        onProgress: (fraction) =>
+          context.onProgress?.(0.9 + fraction * 0.1, 'Receiving export'),
+      })
       const result = Schema.decodeUnknownSync(ExportResult)(
         await session.call('export.run', options, {
           ...context,

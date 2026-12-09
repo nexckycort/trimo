@@ -162,9 +162,11 @@ describe('download receiver', () => {
     const openGate = new Promise<void>((resolve) => {
       releaseOpen = resolve
     })
-    const download = createDownload(path, undefined, async (...args) => {
-      await openGate
-      return open(...args)
+    const download = createDownload(path, {
+      openPart: async (...args) => {
+        await openGate
+        return open(...args)
+      },
     })
     const opening = download.open({
       id: 'request-pending',
@@ -199,3 +201,29 @@ describe('download receiver', () => {
     await expect(stat(`${path}.part`)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 })
+
+it.each([false, true])(
+  'honors overwrite=%s when a file appears during rendering',
+  async (overwrite) => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-publish-'))
+    directories.push(directory)
+    const path = join(directory, 'export.mp4')
+    const download = createDownload(path, { overwrite })
+    await download.open({
+      id: 'request',
+      stream: 1,
+      name: 'export.mp4',
+      mime: 'video/mp4',
+      size: 1,
+    })
+    await download.write(encodeFrame(1, Buffer.from('A')))
+    await writeFile(path, 'B')
+    if (overwrite) await download.end(1)
+    else
+      await expect(download.end(1)).rejects.toMatchObject({
+        code: 'file_exists',
+      })
+    expect(await readFile(path, 'utf8')).toBe(overwrite ? 'A' : 'B')
+    await expect(stat(`${path}.part`)).rejects.toMatchObject({ code: 'ENOENT' })
+  }
+)

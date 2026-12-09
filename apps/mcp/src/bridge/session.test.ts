@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { CHUNK_BYTES, decodeFrame, encodeFrame } from '@trimo/agent'
+import { createOutputTools } from '../tools/output-tools.js'
 import { createDownload } from './download.js'
 import { createSession } from './session.js'
 import { uploadStream } from './upload.js'
@@ -293,6 +294,38 @@ describe('bridge session', () => {
     expect(await readFile(path)).toEqual(Buffer.from([1, 2, 3, 4]))
   })
 
+  it('preserves an active export when a second overwrite receives busy', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-busy-'))
+    directories.push(directory)
+    const path = join(directory, 'export.mp4')
+    const first = createDownload(path)
+    await first.open({
+      id: 'first',
+      stream: 10,
+      name: 'export.mp4',
+      mime: 'video/mp4',
+      size: 1,
+    })
+    const editor = socket()
+    const session = createSession(async () => 'url')
+    session.attach(editor, ['export.run'])
+    const tool = createOutputTools(session).find(
+      (entry) => entry.name === 'export_video'
+    )
+    if (!tool) throw new Error('Missing export tool')
+    const second = tool.run({ outputPath: path, overwrite: true }, {})
+    await waitForOutbound(editor, () => editor.sent.length > 0)
+    editor.receive({
+      type: 'response',
+      id: sent(editor, 0).id,
+      ok: false,
+      error: { code: 'busy', message: 'Export in progress' },
+    })
+    await expect(second).rejects.toMatchObject({ code: 'busy' })
+    await first.write(encodeFrame(10, Buffer.from('A')))
+    await first.end(10)
+    expect(await readFile(path, 'utf8')).toBe('A')
+  })
   it('cancels a download when the editor rejects an export', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'trimo-session-download-'))
     directories.push(directory)

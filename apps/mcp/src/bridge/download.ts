@@ -1,5 +1,5 @@
-import { open, rename, unlink, type FileHandle } from 'node:fs/promises'
-import { decodeFrame } from '@trimo/agent'
+import { link, open, rename, unlink, type FileHandle } from 'node:fs/promises'
+import { AgentError, decodeFrame } from '@trimo/agent'
 
 export type DownloadOpen = {
   id: string
@@ -23,8 +23,11 @@ export const cleanupDownloads = async () => {
 
 export const createDownload = (
   path: string,
-  onProgress?: (fraction: number) => void,
-  openPart = open
+  options: {
+    overwrite?: boolean
+    onProgress?: (fraction: number) => void
+    openPart?: typeof open
+  } = {}
 ) => {
   const partPath = `${path}.part`
   let handle: FileHandle | undefined
@@ -50,13 +53,13 @@ export const createDownload = (
     requestId = metadata.id
     stream = metadata.stream
     size = metadata.size
-    opening = openPart(partPath, 'wx').then(async (file) => {
+    activeDownloads.add(download)
+    opening = (options.openPart ?? open)(partPath, 'wx').then(async (file) => {
       ownsPart = true
       if (!settled) {
         handle = file
       } else {
         await file.close()
-        await unlink(partPath)
       }
     })
     return opening.catch(async (error: unknown) => {
@@ -75,7 +78,7 @@ export const createDownload = (
       if (total > size) throw new Error('Download exceeded its declared size')
       await handle.writeFile(decoded.payload)
       received = total
-      onProgress?.(size === 0 ? 1 : received / size)
+      options.onProgress?.(size === 0 ? 1 : received / size)
       return { stream: decoded.stream, bytes: received }
     })
     writing = task.then(
@@ -94,11 +97,25 @@ export const createDownload = (
       throw new Error('Download ended before its declared size')
     const current = handle
     handle = undefined
-    await current.close()
-    await rename(partPath, path)
-    ownsPart = false
     settled = true
-    resolve()
+    try {
+      await current.close()
+      if (options.overwrite) await rename(partPath, path)
+      else {
+        await link(partPath, path)
+        await unlink(partPath)
+      }
+      ownsPart = false
+      resolve()
+    } catch (error) {
+      await unlink(partPath).catch(() => undefined)
+      const reason =
+        error instanceof Error && 'code' in error && error.code === 'EEXIST'
+          ? new AgentError('file_exists', `Output file already exists: ${path}`)
+          : error
+      reject(reason instanceof Error ? reason : new Error('Download failed'))
+      throw reason
+    }
   }
 
   const abort = async (streamId: number, message: string) => {
@@ -139,7 +156,6 @@ export const createDownload = (
       return received
     },
   }
-  activeDownloads.add(download)
   void completed.then(
     () => activeDownloads.delete(download),
     () => activeDownloads.delete(download)
