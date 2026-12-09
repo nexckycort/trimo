@@ -17,6 +17,7 @@ let retryCount = 0
 let retryTimer: ReturnType<typeof setTimeout> | undefined
 let stopped = true
 let finalStatus: 'replaced' | 'ended' | 'blocked' | undefined
+const tabId = crypto.randomUUID()
 
 export const isLoopbackOrigin = (origin: string) => {
   const { protocol, hostname } = new URL(origin)
@@ -121,6 +122,7 @@ const openSocket = (currentPairing: Pairing) => {
         v: PROTOCOL_VERSION,
         token: currentPairing.token,
         commands: Object.keys(agentCommandHandlers),
+        app: { name: 'Trimo', tabId },
       })
     )
   )

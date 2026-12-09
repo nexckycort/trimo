@@ -15,9 +15,18 @@ Object.defineProperty(globalThis, 'location', {
 
 mock.module('@/editor/stickers/stickers', () => ({
   STICKERS: [{ name: 'star' }],
+  stickerMedia: async () => null,
 }))
 mock.module('@/editor/text/fonts', () => ({ TEXT_FONTS: [{ id: 'System' }] }))
-mock.module('@/i18n/strings', () => ({ language: 'en' }))
+mock.module('@/i18n/strings', () => ({ language: 'en', strings: {} }))
+mock.module('sonner', () => ({
+  toast: Object.assign(() => undefined, {
+    dismiss: () => undefined,
+    error: () => undefined,
+    loading: () => undefined,
+    success: () => undefined,
+  }),
+}))
 
 const [{ STICKERS }, { TEXT_FONTS }, { commandHandlers }] = await Promise.all([
   import('@/editor/stickers/stickers'),
@@ -31,7 +40,7 @@ test('advertises and serves real editor capabilities', async () => {
   expect(result).toMatchObject({
     fonts: TEXT_FONTS.map((font) => font.id),
     stickers: STICKERS.map((sticker) => sticker.name),
-    export: null,
+    gpu: expect.any(Boolean),
     limits: {
       speed: { min: expect.any(Number), max: expect.any(Number) },
       textSize: { min: expect.any(Number), max: expect.any(Number) },
