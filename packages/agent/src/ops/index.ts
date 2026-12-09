@@ -4,6 +4,7 @@ import { clipOpSchemas, handleClipOp, type ClipOp } from './clip-ops.ts'
 import { coreOpSchemas, handleCoreOp } from './core-ops.ts'
 import { extendedOpSchemas, handleExtendedOp } from './extended-ops.ts'
 import { keyAudioSchemas, handleKeyAudio } from './key-audio-ops.ts'
+import { laneMediaSchemas, handleLaneMedia } from './lane-media-ops.ts'
 import { laneOpSchemas, handleLaneOp } from './lane-ops.ts'
 import type { WireMediaRef } from './parts.ts'
 import { textMediaSchemas, handleTextMedia } from './text-media-ops.ts'
@@ -15,6 +16,7 @@ export const EditOp = Schema.Union([
   ...coreOpSchemas,
   ...textMediaSchemas,
   ...keyAudioSchemas,
+  ...laneMediaSchemas,
 ])
 export type EditOp = typeof EditOp.Type
 export type HandlerContext = {
@@ -61,4 +63,9 @@ export const handleEditOp = (
               op.op === 'add_audio' ||
               op.op === 'update_audio'
             ? handleKeyAudio(project, op, context.media, context.newId)
-            : handleExtendedOp(project, op, context.newId)
+            : op.op === 'split_audio' ||
+                op.op === 'add_overlay' ||
+                op.op === 'update_overlay' ||
+                op.op === 'set_canvas'
+              ? handleLaneMedia(project, op, context.media, context.newId)
+              : handleExtendedOp(project, op, context.newId)

@@ -68,18 +68,39 @@ export const checkTargets = (project: Project, ops: readonly Operation[]) =>
       op.op === 'clip_to_overlay' ||
       op.op === 'extract_audio'
         ? { lane: 'clips', id: op.clipId }
-        : op.op === 'duplicate_text'
+        : op.op === 'duplicate_text' ||
+            op.op === 'update_text' ||
+            op.op === 'style_text_range'
           ? { lane: 'texts', id: op.textId }
           : op.op === 'update_filter_segment'
             ? { lane: 'filters', id: op.filterId }
-            : null
+            : op.op === 'update_audio' || op.op === 'split_audio'
+              ? { lane: 'audio', id: op.audioId }
+              : op.op === 'update_overlay'
+                ? { lane: 'overlays', id: op.overlayId }
+                : op.op === 'set_keyframe' || op.op === 'remove_keyframe'
+                  ? {
+                      lane:
+                        op.target.kind === 'text'
+                          ? 'texts'
+                          : op.target.kind === 'clip'
+                            ? 'clips'
+                            : 'overlays',
+                      id: op.target.id,
+                    }
+                  : null
     if (!target) return []
     const found =
       target.lane === 'clips'
         ? project.clips.some((item) => item.id === target.id)
         : target.lane === 'texts'
           ? project.texts.some((item) => item.id === target.id)
-          : (project.filters?.some((item) => item.id === target.id) ?? false)
+          : target.lane === 'audio'
+            ? project.audioClips.some((item) => item.id === target.id)
+            : target.lane === 'overlays'
+              ? project.overlays.some((item) => item.id === target.id)
+              : (project.filters?.some((item) => item.id === target.id) ??
+                false)
     return found
       ? []
       : [
