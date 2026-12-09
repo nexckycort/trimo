@@ -7,6 +7,7 @@ import {
 import { setAgentState } from './agent-store'
 
 export type AgentCommandContext = {
+  requestId: string
   signal: AbortSignal
   progress: (fraction: number, message?: string) => void
 }
@@ -55,6 +56,7 @@ export const createDispatcher = (
           'Update trimo-mcp'
         )
       const result = await handler(message.params, {
+        requestId: message.id,
         signal: controller.signal,
         progress: (progress, note) => {
           const activity = { label: note ?? 'Working', fraction: progress }

@@ -1,1 +1,171 @@
-export const tools = []
+import { stat } from 'node:fs/promises'
+import { dirname, extname, resolve } from 'node:path'
+import { AgentError } from '@trimo/agent'
+import { Schema } from 'effect'
+import { createDownload } from '../bridge/download.js'
+import type { createSession } from '../bridge/session.js'
+import type { ToolDefinition } from './registry.js'
+
+const ExportInput = Schema.Struct({
+  outputPath: Schema.String.check(Schema.isMinLength(1)),
+  resolution: Schema.optional(Schema.Literals([480, 720, 1080, 2160])),
+  fps: Schema.optional(
+    Schema.Finite.check(
+      Schema.isGreaterThanOrEqualTo(1),
+      Schema.isLessThanOrEqualTo(120)
+    )
+  ),
+  codec: Schema.optional(Schema.Literals(['h264', 'hevc'])),
+  quality: Schema.optional(
+    Schema.Literals(['smaller', 'recommended', 'higher'])
+  ),
+  audioOnly: Schema.optional(Schema.Boolean),
+  overwrite: Schema.optional(Schema.Boolean),
+  waitForStabilization: Schema.optional(Schema.Boolean),
+})
+const PreviewInput = Schema.Struct({
+  timeUs: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+  maxSize: Schema.optional(
+    Schema.Int.check(Schema.isBetween({ minimum: 64, maximum: 1920 }))
+  ),
+  format: Schema.optional(Schema.Literals(['jpeg', 'png'])),
+})
+const ReverseInput = Schema.Struct({ clipId: Schema.String })
+const FreezeInput = Schema.Struct({
+  atUs: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+})
+const ExportResult = Schema.Struct({
+  name: Schema.String,
+  bytes: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  container: Schema.Literals(['mp4', 'm4a']),
+  settings: Schema.Struct({
+    width: Schema.Int,
+    height: Schema.Int,
+    fps: Schema.Finite,
+    codec: Schema.String,
+    quality: Schema.Literals(['smaller', 'recommended', 'higher']),
+    audioOnly: Schema.Boolean,
+  }),
+})
+const FrameResult = Schema.Struct({
+  mime: Schema.Literals(['image/jpeg', 'image/png']),
+  data: Schema.String,
+  width: Schema.Int,
+  height: Schema.Int,
+  timeUs: Schema.Int,
+})
+
+export const createOutputTools = (
+  session: ReturnType<typeof createSession>
+): ToolDefinition[] => [
+  {
+    name: 'export_video',
+    title: 'Export video',
+    description: 'Render the current project and save the video to a file.',
+    input: ExportInput,
+    run: async (input, context) => {
+      const settings = Schema.decodeUnknownSync(ExportInput)(input)
+      const outputPath = resolve(settings.outputPath)
+      await requireOutputDirectory(outputPath)
+      const overwrite = settings.overwrite ?? false
+      if (!overwrite && (await exists(outputPath)))
+        throw new AgentError(
+          'file_exists',
+          `Output file already exists: ${outputPath}`
+        )
+      if (!overwrite && (await exists(`${outputPath}.part`)))
+        throw new AgentError(
+          'file_exists',
+          `Output part file already exists: ${outputPath}.part`
+        )
+      const {
+        outputPath: _outputPath,
+        overwrite: _overwrite,
+        ...options
+      } = settings
+      const download = createDownload(outputPath, {
+        overwrite,
+        onProgress: (fraction) =>
+          context.onProgress?.(0.9 + fraction * 0.1, 'Receiving export'),
+      })
+      const result = Schema.decodeUnknownSync(ExportResult)(
+        await session.call('export.run', options, {
+          ...context,
+          download,
+          idleMs: 60_000,
+        })
+      )
+      const expectedExtension = result.container === 'm4a' ? '.m4a' : '.mp4'
+      return {
+        path: outputPath,
+        bytes: result.bytes,
+        container: result.container,
+        settings: result.settings,
+        ...(extname(outputPath).toLowerCase() !== expectedExtension && {
+          note: `The file extension does not match the ${result.container} container.`,
+        }),
+      }
+    },
+  },
+  {
+    name: 'preview_frame',
+    title: 'Capture preview frame',
+    description: 'Capture a frame from the current editor preview.',
+    input: PreviewInput,
+    run: async (input, context) => {
+      const options = Schema.decodeUnknownSync(PreviewInput)(input)
+      const result = Schema.decodeUnknownSync(FrameResult)(
+        await session.call(
+          'frame.capture',
+          {
+            timeUs: options.timeUs,
+            maxSize: options.maxSize ?? 768,
+            format: options.format ?? 'jpeg',
+          },
+          context
+        )
+      )
+      return result
+    },
+  },
+  {
+    name: 'reverse_clip',
+    title: 'Reverse clip',
+    description: 'Create or remove a reversed version of a video clip.',
+    input: ReverseInput,
+    run: (input, context) => session.call('jobs.reverse', input, context),
+  },
+  {
+    name: 'freeze_frame',
+    title: 'Freeze frame',
+    description: 'Create a still clip from the frame at a timeline time.',
+    input: FreezeInput,
+    run: (input, context) => session.call('jobs.freeze', input, context),
+  },
+]
+
+const requireOutputDirectory = async (path: string) => {
+  const directory = await stat(dirname(path)).catch((error: unknown) => {
+    if (isMissing(error)) return null
+    throw error
+  })
+  if (!directory?.isDirectory())
+    throw new AgentError(
+      'file_not_found',
+      'The output directory does not exist'
+    )
+}
+
+const exists = async (path: string) =>
+  stat(path)
+    .then(() => true)
+    .catch((error: unknown) => {
+      if (isMissing(error)) return false
+      throw error
+    })
+
+const isMissing = (error: unknown) =>
+  typeof error === 'object' &&
+  error !== null &&
+  'code' in error &&
+  error.code === 'ENOENT'

@@ -11,8 +11,11 @@ import { toolStore } from './tools/tool-store'
 
 type Engine = ReturnType<typeof createEngine>
 
+export const previewCanvas = { current: null as HTMLCanvasElement | null }
+
 export const mountPreview = (host: HTMLElement) => {
   const canvas = document.createElement('canvas')
+  previewCanvas.current = canvas
   canvas.className = 'block shadow-sm'
   host.append(canvas)
   const state = {
@@ -120,6 +123,7 @@ export const mountPreview = (host: HTMLElement) => {
     subscriptions.forEach((subscription) => subscription.unsubscribe())
     sizing.disconnect()
     pixels.disconnect()
+    if (previewCanvas.current === canvas) previewCanvas.current = null
     canvas.remove()
   }
 }

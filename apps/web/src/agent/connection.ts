@@ -6,6 +6,11 @@ import {
   createDispatcher,
   setAgentCommandHandlers,
 } from './dispatch'
+import {
+  abortOutboundStream,
+  acknowledgeOutboundStream,
+  bindOutboundSender,
+} from './outbound-stream'
 import { PAIRING_STORAGE_KEY } from './pairing-link'
 
 export const createConnectGate = () => {
@@ -123,6 +128,16 @@ export const canReconnect = (status: string) =>
 const openSocket = (currentPairing: Pairing) => {
   const current = new WebSocket(`ws://127.0.0.1:${currentPairing.port}/trimo`)
   current.binaryType = 'arraybuffer'
+  const unbindOutbound = bindOutboundSender((data) => {
+    if (current.readyState !== WebSocket.OPEN) return
+    if (typeof data === 'string') {
+      current.send(data)
+      return
+    }
+    const frame = new Uint8Array(data.byteLength)
+    frame.set(data)
+    current.send(frame)
+  })
   socket = current
   const currentDispatcher = createDispatcher(
     () => agentCommandHandlers,
@@ -163,7 +178,12 @@ const openSocket = (currentPairing: Pairing) => {
       return
     }
     if (message.type === 'stream.abort') {
-      inboundStreams.abort(message.stream, message.message)
+      if (!abortOutboundStream(message.stream, message.message))
+        inboundStreams.abort(message.stream, message.message)
+      return
+    }
+    if (message.type === 'stream.ack') {
+      acknowledgeOutboundStream(message.stream, message.bytes)
       return
     }
     if (message.type === 'welcome') {
@@ -180,6 +200,7 @@ const openSocket = (currentPairing: Pairing) => {
     void currentDispatcher.receive(message)
   })
   socketCloseHandler = (event) => {
+    unbindOutbound()
     currentDispatcher.close()
     if (dispatcher === currentDispatcher) dispatcher = undefined
     if (socket === current) socket = undefined

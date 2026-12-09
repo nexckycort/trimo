@@ -7,6 +7,7 @@ import {
   editorStore,
 } from '@/editor/editor-store'
 import { playbackStore, playheadUs } from '@/editor/playback'
+import { isExporting } from '@/export/export-status'
 import { pendingCount } from '@/export/stabilization-wait'
 import { mediaStore } from '@/media/media-store'
 import { pendingProxy } from '@/media/proxy-queue'
@@ -56,7 +57,7 @@ export const currentState = (
     canRedo: canRedo(state),
     proxiesPending,
     stabilizationPending: project ? pendingCount(project) : 0,
-    exporting: false,
+    exporting: isExporting(),
     route: routeForPath(location.pathname),
     tabVisible: document.visibilityState === 'visible',
     gpu: navigator.gpu !== undefined,

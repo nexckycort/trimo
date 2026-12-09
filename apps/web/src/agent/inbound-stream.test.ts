@@ -12,6 +12,18 @@ const upload = {
 }
 
 describe('inbound media streams', () => {
+  it('exposes only the stream lifecycle operations', () => {
+    const streams = createInboundStreams(
+      async () => ({
+        write: async () => undefined,
+        close: async () => undefined,
+        abort: async () => undefined,
+      }),
+      async () => undefined
+    )
+    expect(Object.keys(streams)).toEqual(['register', 'write', 'end', 'abort'])
+  })
+
   it('acknowledges bytes only after the sink writes them', async () => {
     const chunks: Uint8Array[] = []
     let releaseWrite!: () => void

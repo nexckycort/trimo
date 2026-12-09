@@ -52,7 +52,7 @@ describe('stdio MCP protocol', () => {
     })
   })
 
-  it('lists all 47 non-byte tools with JSON schemas', async () => {
+  it('lists all 51 tools with JSON schemas', async () => {
     const client = await setup()
     const result = await client.listTools()
     expect(result.tools.every((tool) => tool.annotations !== undefined)).toBe(
@@ -135,6 +135,10 @@ describe('stdio MCP protocol', () => {
       'pause',
       'undo',
       'redo',
+      'export_video',
+      'preview_frame',
+      'reverse_clip',
+      'freeze_frame',
     ])
     expect(
       result.tools.find((tool) => tool.name === 'apply_edits')?.inputSchema
