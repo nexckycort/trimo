@@ -129,3 +129,48 @@ test('round trips every declared lane', () => {
   if (result._tag === 'Applied')
     expect(summarizeProject(result.project)).toEqual(summary)
 })
+
+test('compiles audio fades, filter ranges and clip effect intensity', () => {
+  const ops = compileTimeline(project, {
+    clips: [
+      {
+        media: { assetId: 'asset' },
+        effect: 'zoomPulse',
+        effectIntensity: 0.4,
+      },
+    ],
+    audio: [
+      {
+        media: { assetId: 'audio' },
+        startUs: 0,
+        fadeInUs: 100,
+        fadeOutUs: 200,
+      },
+    ],
+    filters: [{ kind: 'warm', startUs: 0, endUs: 2_000_000, intensity: 0.3 }],
+  })
+  expect(ops).toContainEqual(
+    expect.objectContaining({ op: 'set_clip_look', effectIntensity: 0.4 })
+  )
+  expect(ops).toContainEqual(
+    expect.objectContaining({ op: 'add_audio', fadeInUs: 100, fadeOutUs: 200 })
+  )
+  expect(ops).toContainEqual(
+    expect.objectContaining({
+      op: 'add_filter_segment',
+      endUs: 2_000_000,
+      intensity: 0.3,
+    })
+  )
+  const styled = compileTimeline(addText(project, 'title', 0, 'Before'), {
+    clips: [],
+    texts: [{ id: 'title', text: 'After', startUs: 0, color: '#ff0000' }],
+  })
+  expect(styled).toContainEqual(
+    expect.objectContaining({
+      op: 'update_text',
+      textId: 'title',
+      style: { color: '#ff0000' },
+    })
+  )
+})

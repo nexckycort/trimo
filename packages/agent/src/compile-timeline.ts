@@ -72,13 +72,17 @@ export const compileTimeline = (
     if (
       clip.filter !== undefined ||
       clip.effect !== undefined ||
-      clip.filterIntensity !== undefined
+      clip.filterIntensity !== undefined ||
+      clip.effectIntensity !== undefined
     )
       ops.push({
         op: 'set_clip_look',
         clipId: id,
         ...(clip.filter !== undefined && { filter: clip.filter }),
         ...(clip.effect !== undefined && { effect: clip.effect }),
+        ...(clip.effectIntensity !== undefined && {
+          effectIntensity: clip.effectIntensity,
+        }),
         ...(clip.filterIntensity !== undefined && {
           filterIntensity: clip.filterIntensity,
         }),
@@ -195,6 +199,14 @@ export const compileTimeline = (
           op: 'update_text',
           textId: id,
           text: item.text,
+          ...(item.template && { template: item.template }),
+          ...((item.color || item.font || item.align) && {
+            style: {
+              ...(item.color && { color: item.color }),
+              ...(item.font && { font: item.font }),
+              ...(item.align && { align: item.align }),
+            },
+          }),
           ...(item.startUs !== undefined && { startUs: item.startUs }),
           ...(item.endUs !== undefined && { endUs: item.endUs }),
           ...(item.x !== undefined && { x: item.x }),
@@ -229,6 +241,8 @@ export const compileTimeline = (
           ...(item.inUs !== undefined && { inUs: item.inUs }),
           ...(item.outUs !== undefined && { outUs: item.outUs }),
           ...(item.volume !== undefined && { volume: item.volume }),
+          ...(item.fadeInUs !== undefined && { fadeInUs: item.fadeInUs }),
+          ...(item.fadeOutUs !== undefined && { fadeOutUs: item.fadeOutUs }),
         })
       } else
         ops.push({
@@ -239,6 +253,8 @@ export const compileTimeline = (
           ...(item.inUs !== undefined && { inUs: item.inUs }),
           ...(item.outUs !== undefined && { outUs: item.outUs }),
           ...(item.volume !== undefined && { volume: item.volume }),
+          ...(item.fadeInUs !== undefined && { fadeInUs: item.fadeInUs }),
+          ...(item.fadeOutUs !== undefined && { fadeOutUs: item.fadeOutUs }),
         })
     })
   }
@@ -262,6 +278,8 @@ export const compileTimeline = (
           id,
           kind: item.kind,
           startUs: item.startUs,
+          ...(item.endUs !== undefined && { endUs: item.endUs }),
+          ...(item.intensity !== undefined && { intensity: item.intensity }),
         })
       else
         ops.push({
