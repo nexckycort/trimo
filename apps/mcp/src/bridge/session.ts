@@ -17,6 +17,8 @@ export type CallOptions = {
   uploads?: readonly UploadTransfer[]
 }
 
+const noCancelTimeout: () => void = () => undefined
+
 type Pending = {
   resolve: (result: unknown) => void
   reject: (error: AgentError) => void
@@ -40,7 +42,14 @@ type SessionSocket = {
 
 export const createSession = (
   pairingUrl: () => Promise<string>,
-  reconnectWaitMs = 5_000
+  reconnectWaitMs = 5_000,
+  schedule: (callback: () => void, delayMs: number) => () => void = (
+    callback,
+    delayMs
+  ) => {
+    const timeout = setTimeout(callback, delayMs)
+    return () => clearTimeout(timeout)
+  }
 ) => {
   let controller: SessionSocket | undefined
   let commands: readonly string[] = []
@@ -128,12 +137,13 @@ export const createSession = (
     controller
       ? Promise.resolve(controller)
       : new Promise<SessionSocket | undefined>((resolve) => {
+          let cancelTimeout = noCancelTimeout
           const waiter = (socket: SessionSocket) => {
-            clearTimeout(timeout)
+            cancelTimeout()
             waiters.delete(waiter)
             resolve(socket)
           }
-          const timeout = setTimeout(() => {
+          cancelTimeout = schedule(() => {
             waiters.delete(waiter)
             resolve(undefined)
           }, timeoutMs)
@@ -159,14 +169,14 @@ export const createSession = (
       )
     const id = randomUUID()
     return new Promise<unknown>((resolve, reject) => {
-      let timeout: ReturnType<typeof setTimeout>
+      let cancelTimeout = noCancelTimeout
       const clear = () => {
-        clearTimeout(timeout)
+        cancelTimeout()
         options.signal?.removeEventListener('abort', abort)
       }
       const reset = () => {
-        clearTimeout(timeout)
-        timeout = setTimeout(
+        cancelTimeout()
+        cancelTimeout = schedule(
           () => {
             pending.delete(id)
             finish(request)
