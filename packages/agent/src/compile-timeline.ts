@@ -54,6 +54,26 @@ export const compileTimeline = (
     const clip = spec.clips[index]!
     const hasKeyframes =
       (project.clips.find((item) => item.id === id)?.keyframes.length ?? 0) > 0
+    const currentClip = project.clips.find((item) => item.id === id)
+    if (
+      hasKeyframes &&
+      clip.transform &&
+      currentClip &&
+      ((clip.transform.x !== undefined &&
+        clip.transform.x !== currentClip.transform.x) ||
+        (clip.transform.y !== undefined &&
+          clip.transform.y !== currentClip.transform.y) ||
+        (clip.transform.scale !== undefined &&
+          clip.transform.scale !== currentClip.transform.scale) ||
+        (clip.transform.rotation !== undefined &&
+          clip.transform.rotation !== currentClip.transform.rotation) ||
+        (clip.transform.opacity !== undefined &&
+          clip.transform.opacity !== currentClip.transform.opacity))
+    )
+      throw new AgentError(
+        'invalid',
+        `Clip ${id} has keyframes; update its transform with set_keyframe`
+      )
     if (
       clip.inUs !== undefined ||
       clip.outUs !== undefined ||
@@ -196,11 +216,25 @@ export const compileTimeline = (
     spec.texts.forEach((item) => {
       const existing =
         item.id && project.texts.some((current) => current.id === item.id)
+      const id =
+        item.id ?? nextUniqueId(availableIds, () => `timeline-${++nextId}`)
       const hasKeyframes =
         (project.texts.find((current) => current.id === item.id)?.keyframes
           .length ?? 0) > 0
-      const id =
-        item.id ?? nextUniqueId(availableIds, () => `timeline-${++nextId}`)
+      const currentText = project.texts.find(
+        (current) => current.id === item.id
+      )
+      if (
+        hasKeyframes &&
+        currentText &&
+        ((item.x !== undefined && item.x !== currentText.x) ||
+          (item.y !== undefined && item.y !== currentText.y) ||
+          (item.size !== undefined && item.size !== currentText.size))
+      )
+        throw new AgentError(
+          'invalid',
+          `Text ${id} has keyframes; update its placement with set_keyframe`
+        )
       if (!existing)
         ops.push({
           op: 'add_text',

@@ -174,6 +174,29 @@ test('round trips keyframed clips and texts without adding start keyframes', () 
   }
 })
 
+test('rejects changed base transforms on keyframed items', () => {
+  const keyed = addKeyframe(
+    addKeyframe(
+      addText(project, 'title', 0, 'Hello'),
+      { kind: 'clip', id: 'clip' },
+      4_000_000
+    ),
+    { kind: 'text', id: 'title' },
+    3_000_000
+  )
+  expect(() =>
+    compileTimeline(keyed, {
+      clips: [{ id: 'clip', transform: { scale: 2 } }],
+    })
+  ).toThrow('update its transform with set_keyframe')
+  expect(() =>
+    compileTimeline(keyed, {
+      clips: [],
+      texts: [{ id: 'title', text: 'Hello', startUs: 0, x: 0.8 }],
+    })
+  ).toThrow('update its placement with set_keyframe')
+})
+
 test('compiles audio fades, filter ranges and clip effect intensity', () => {
   const ops = compileTimeline(project, {
     clips: [
