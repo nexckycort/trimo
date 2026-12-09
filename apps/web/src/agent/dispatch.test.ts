@@ -54,6 +54,30 @@ describe('agent command dispatch', () => {
     expect(agentStore.state.activity).toBeNull()
   })
 
+  it('clears command progress when the connection closes', async () => {
+    let finish: (() => void) | undefined
+    const dispatcher = createDispatcher(
+      {
+        'edit.apply': (_params, context) =>
+          new Promise<void>((resolve) => {
+            finish = resolve
+            context.progress(0.4, 'Importing')
+          }),
+      },
+      () => undefined
+    )
+    const running = dispatcher.receive({
+      type: 'request',
+      id: 'progress-close',
+      command: 'edit.apply',
+      params: {},
+    })
+    dispatcher.close()
+    expect(agentStore.state.activity).toBeNull()
+    finish?.()
+    await running
+  })
+
   it('uses handlers loaded after the dispatcher is created', async () => {
     let handlers: Record<string, () => unknown> = {}
     const sent: unknown[] = []

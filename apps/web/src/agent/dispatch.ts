@@ -89,6 +89,8 @@ export const createDispatcher = (
   const close = () => {
     active.forEach((controller) => controller.abort())
     active.clear()
+    activities.clear()
+    setAgentState({ activity: null })
   }
   return { receive, close }
 }
