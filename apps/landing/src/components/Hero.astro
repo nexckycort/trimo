@@ -1,6 +1,6 @@
 ---
 import { screens } from '../screens'
-import { EARLY_ACCESS_URL, WEB_EDITOR_URL } from '../site'
+import { APP_STORE_URL, WEB_EDITOR_URL } from '../site'
 import EditorScreen from './EditorScreen.astro'
 import Icon from './Icon.astro'
 import Phone from './Phone.astro'
@@ -17,14 +17,14 @@ import Phone from './Phone.astro'
         marcas de agua.
       </p>
       <div class='actions'>
-        <a class='btn btn-primary' href={EARLY_ACCESS_URL}>
-          Obtén acceso anticipado
-          <Icon name='arrow' />
+        <a class='btn btn-primary' href={APP_STORE_URL}>
+          <Icon name='apple' />
+          Descárgalo para iPhone
         </a>
         <a class='btn btn-ghost' href={WEB_EDITOR_URL}>Editar en la web</a>
         <span class='play-badge'>
           <Icon name='phone' />
-          <span><small>Próximamente en</small><strong>Android y iOS</strong></span>
+          <span><small>Próximamente en</small><strong>Android</strong></span>
         </span>
       </div>
       <ul class='chips' aria-label='Lo esencial'>
