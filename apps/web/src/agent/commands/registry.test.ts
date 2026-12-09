@@ -66,7 +66,11 @@ test('rejects a stale edit after asynchronous media preparation', async () => {
         ifRevision: currentRevision(),
         returnState: false,
       },
-      { signal: new AbortController().signal, progress: () => undefined }
+      {
+        requestId: 'edit',
+        signal: new AbortController().signal,
+        progress: () => undefined,
+      }
     )
     edit((project) => ({ ...project, name: 'Manual change' }))
     expect(prepare).toHaveBeenCalledTimes(1)
