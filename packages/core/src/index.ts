@@ -615,3 +615,4 @@ export {
   unusedMediaFiles,
 } from './brand-library.ts'
 export { normalizeHex } from './normalize-hex.ts'
+export { addImported } from './imported-media.ts'

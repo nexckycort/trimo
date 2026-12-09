@@ -1,0 +1,248 @@
+import { expect, test } from 'bun:test'
+import {
+  addImported,
+  createProject,
+  TEXT_TEMPLATES,
+  type Asset,
+} from '@trimo/core'
+import { Schema } from 'effect'
+import { handleTextMedia, UpdateText } from './text-media-ops.ts'
+
+const asset: Asset = {
+  id: 'a',
+  uri: 'a',
+  kind: 'video',
+  durationUs: 8_000_000,
+  width: 100,
+  height: 100,
+}
+const project = addImported(
+  createProject({ id: 'p', name: 'p', now: 0 }),
+  [asset],
+  () => 'clip'
+)
+const media = () => asset
+const newId = () => 'new'
+
+test('replace_media replaces a clip asset', () =>
+  expect(
+    handleTextMedia(
+      project,
+      {
+        op: 'replace_media',
+        target: { kind: 'clip', id: 'clip' },
+        media: { assetId: 'a' },
+      },
+      media,
+      newId
+    ).clips[0]?.assetId
+  ).toBe('a'))
+test('add_text adds a styled title', () =>
+  expect(
+    handleTextMedia(
+      project,
+      {
+        op: 'add_text',
+        text: 'Title',
+        startUs: 0,
+        id: 'title',
+        color: '#ff0000',
+      },
+      media,
+      newId
+    ).texts[0]
+  ).toMatchObject({ id: 'title', text: 'Title', color: '#ff0000' }))
+
+test('update_text accepts flat style fields and applies stroke', () => {
+  const withText = handleTextMedia(
+    project,
+    { op: 'add_text', text: 'A', startUs: 0, id: 'styled' },
+    media,
+    newId
+  )
+  const op = Schema.decodeUnknownSync(UpdateText)({
+    op: 'update_text',
+    textId: 'styled',
+    color: '#00ff00',
+    font: 'sans',
+    align: 'left',
+    background: true,
+    shadow: true,
+    stroke: { color: '#000000', width: 0.2 },
+  })
+  expect(handleTextMedia(withText, op, media, newId).texts[0]).toMatchObject({
+    color: '#00ff00',
+    font: 'sans',
+    align: 'left',
+    background: true,
+    shadow: true,
+    stroke: { color: '#000000', width: 0.2 },
+  })
+})
+
+test('update_text applies stroke from the nested style object', () => {
+  const withText = handleTextMedia(
+    project,
+    { op: 'add_text', text: 'A', startUs: 0, id: 'nested-style' },
+    media,
+    newId
+  )
+  const op = Schema.decodeUnknownSync(UpdateText)({
+    op: 'update_text',
+    textId: 'nested-style',
+    style: { stroke: { color: '#000000', width: 0.2 } },
+  })
+  expect(handleTextMedia(withText, op, media, newId).texts[0]?.stroke).toEqual({
+    color: '#000000',
+    width: 0.2,
+  })
+})
+
+test('add_text explicit style overrides its template defaults', () => {
+  const text = handleTextMedia(
+    project,
+    {
+      op: 'add_text',
+      text: 'A',
+      startUs: 0,
+      id: 'templated',
+      template: TEXT_TEMPLATES[0]?.id,
+      color: '#ff0000',
+    },
+    media,
+    newId
+  ).texts[0]
+  expect(text?.color).toBe('#ff0000')
+})
+test('update_text changes text and position in time', () =>
+  expect(
+    handleTextMedia(
+      project,
+      { op: 'add_text', text: 'A', startUs: 0, id: 't' },
+      media,
+      newId
+    ) &&
+      handleTextMedia(
+        handleTextMedia(
+          project,
+          { op: 'add_text', text: 'A', startUs: 0, id: 't' },
+          media,
+          newId
+        ),
+        { op: 'update_text', textId: 't', text: 'B', startUs: 500_000 },
+        media,
+        newId
+      ).texts[0]
+  ).toMatchObject({ text: 'B', startUs: 500_000 }))
+test('style_text_range applies span styling', () => {
+  const withText = handleTextMedia(
+    project,
+    { op: 'add_text', text: 'Hello', startUs: 0, id: 't' },
+    media,
+    newId
+  )
+  expect(
+    handleTextMedia(
+      withText,
+      {
+        op: 'style_text_range',
+        textId: 't',
+        start: 0,
+        end: 2,
+        color: '#ff0000',
+      },
+      media,
+      newId
+    ).texts[0]?.spans?.length
+  ).toBeGreaterThan(0)
+})
+test('set_captions adds cues', () =>
+  expect(
+    handleTextMedia(
+      project,
+      {
+        op: 'set_captions',
+        cues: [{ text: 'Hi', startUs: 0, endUs: 1_000_000 }],
+      },
+      media,
+      newId
+    ).texts.some((text) => text.group === 'captions')
+  ).toBe(true))
+
+test('set_captions restyles existing captions without replacing cues', () => {
+  const captions = handleTextMedia(
+    project,
+    {
+      op: 'set_captions',
+      cues: [{ text: 'Hi', startUs: 0, endUs: 1_000_000 }],
+    },
+    media,
+    newId
+  )
+  const restyled = handleTextMedia(
+    captions,
+    { op: 'set_captions', style: 'bold' },
+    media,
+    newId
+  )
+  expect(
+    restyled.texts.filter((text) => text.group === 'captions')
+  ).toHaveLength(1)
+  expect(
+    restyled.texts.find((text) => text.group === 'captions')?.size
+  ).not.toBe(captions.texts.find((text) => text.group === 'captions')?.size)
+})
+
+test('add_text supports a template, placement, rotation and animation', () => {
+  const added = handleTextMedia(
+    project,
+    {
+      op: 'add_text',
+      text: 'Title',
+      startUs: 0,
+      id: 'title',
+      template: 'title',
+      x: 0.4,
+      y: 0.3,
+      rotation: 15,
+      animIn: { kind: 'fade', durationUs: 400_000 },
+    },
+    media,
+    newId
+  )
+  expect(added.texts[0]).toMatchObject({
+    id: 'title',
+    x: 0.4,
+    y: 0.3,
+    rotation: 15,
+    animIn: { kind: 'fade' },
+  })
+})
+
+test('update_text supports placement and animation fields', () => {
+  const withText = handleTextMedia(
+    project,
+    { op: 'add_text', text: 'A', startUs: 0, id: 't' },
+    media,
+    newId
+  )
+  const updated = handleTextMedia(
+    withText,
+    {
+      op: 'update_text',
+      textId: 't',
+      x: 0.2,
+      size: 0.08,
+      rotation: 20,
+      animOut: { kind: 'fade', durationUs: 500_000 },
+    },
+    media,
+    newId
+  )
+  expect(updated.texts[0]).toMatchObject({
+    x: 0.2,
+    size: 0.08,
+    rotation: 20,
+    animOut: { kind: 'fade' },
+  })
+})
