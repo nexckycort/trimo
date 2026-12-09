@@ -109,6 +109,17 @@ describe('bridge session', () => {
     await expect(reconnecting).resolves.toBe('reconnected')
   })
 
+  it('rejects in-flight calls as disconnected when a tab is replaced', async () => {
+    const first = socket()
+    const next = socket()
+    const session = createSession(async () => 'url')
+    session.attach(first, ['state.get'])
+    const result = session.call('state.get', {})
+    await Bun.sleep(0)
+    session.attach(next, ['state.get'])
+    await expect(result).rejects.toMatchObject({ code: 'editor_disconnected' })
+  })
+
   it('fails with the pairing URL when reconnection does not arrive', async () => {
     const session = createSession(async () => 'http://localhost/#agent=test', 5)
     await expect(session.call('state.get', {})).rejects.toMatchObject({

@@ -40,6 +40,18 @@ export const createSession = (
     socket: SessionSocket,
     supportedCommands: readonly string[]
   ) => {
+    if (controller && controller !== socket) {
+      pending.forEach((request) => {
+        finish(request)
+        request.reject(
+          new AgentError(
+            'editor_disconnected',
+            'The editor connection was replaced'
+          )
+        )
+      })
+      pending.clear()
+    }
     controller = socket
     commands = supportedCommands
     waiters.forEach((resolve) => resolve(socket))
