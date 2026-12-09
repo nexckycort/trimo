@@ -69,6 +69,32 @@ test('closes malformed first frames without crashing the bridge', async () => {
   expect(bridge.controller).toBeUndefined()
 })
 
+test('accepts preview frames larger than four MiB', async () => {
+  const bridge = host()
+  const port = await bridge.port
+  const websocket = new WebSocket(`ws://127.0.0.1:${port}/trimo`, {
+    origin: 'https://trimo-editor.nyv.app',
+  })
+  await new Promise<void>((resolve) => websocket.once('open', resolve))
+  websocket.send(
+    JSON.stringify({
+      type: 'hello',
+      v: 1,
+      token: bridge.token,
+      tabId: 'tab',
+      app: { version: '1', commit: 'abc' },
+      commands: [],
+    })
+  )
+  await new Promise<void>((resolve) =>
+    websocket.once('message', () => resolve())
+  )
+  websocket.send(Buffer.alloc(5 * 1024 * 1024), { binary: true })
+  await Bun.sleep(20)
+  expect(websocket.readyState).toBe(WebSocket.OPEN)
+  websocket.close()
+})
+
 const messageText = (data: WebSocket.RawData) =>
   Array.isArray(data)
     ? Buffer.concat(data).toString()

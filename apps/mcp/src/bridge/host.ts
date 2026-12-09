@@ -20,7 +20,7 @@ export const startBridgeHost = (options: {
   })
   const sockets = new WebSocketServer({
     noServer: true,
-    maxPayload: 4 * 1024 * 1024,
+    maxPayload: 64 * 1024 * 1024,
   })
   let controller: WebSocket | undefined
   let connectWaiters: (() => void)[] = []
