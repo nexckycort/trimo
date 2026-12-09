@@ -1,6 +1,7 @@
 import { createStore } from '@tanstack/react-store'
 import type { createEngine } from '@trimo/web-engine'
 import type { TimelineController } from './timeline/create-timeline'
+import type { KeyAction } from './timeline/keys'
 import {
   readPlayheadUs,
   stepFrameUs,
@@ -13,7 +14,7 @@ type Engine = Pick<
   ReturnType<typeof createEngine>,
   'clock' | 'play' | 'pause' | 'seek' | 'readTime' | 'setMuted' | 'onFrame'
 >
-type TimelineLink = Pick<TimelineController, 'follow' | 'seek'>
+type TimelineLink = Pick<TimelineController, 'follow' | 'seek' | 'key'>
 
 const SETTLE_FRAMES = 10
 const EXPECT_FRAMES = 5
@@ -101,6 +102,8 @@ export const attachTimeline = (timeline: TimelineLink) => {
     if (link.timeline === timeline) link.timeline = null
   }
 }
+
+export const timelineKey = (action: KeyAction) => link.timeline?.key(action)
 
 export const setPlaybackRange = (durationUs: number, fps: number) => {
   link.durationUs = durationUs

@@ -1,32 +1,33 @@
-import type { Palette } from '@trimo/theme'
 import type { MediaReply, MediaRequest } from '@trimo/web-engine'
-import {
-  createOverlay,
-  drawOverlay,
-  type Overlay,
-  visiblePlayheadX,
-} from './draw-overlay'
+import { createOverlay, drawOverlay, visiblePlayheadX } from './draw-overlay'
 import { keyframeLitChanged } from './draw-shapes'
 import { drawTimeline } from './draw-timeline'
-import type { Frame } from './frame'
 import {
   beginGesture,
+  type Gesture,
   draggedEndUs,
   endGesture,
+  marqueeBand,
   NO_GESTURE,
   updateGesture,
 } from './gesture'
 import { hitTest, keyframeAt } from './hit-test'
 import type { KeyAction } from './keys'
-import { createMediaCache } from './media-cache'
 import { DRAG_THRESHOLD_PX, SNAP_PX } from './metrics'
 import { applyTimelineOp, type TimelineOp } from './ops'
 import {
-  type PlayheadCell,
-  readPlayheadUs,
-  stepFrameUs,
-  writePlayheadUs,
-} from './playhead'
+  applyMarquee,
+  clearPicked,
+  copyClips,
+  firstPicked,
+  hasClipboard,
+  pastedClips,
+  pick,
+  prunePicked,
+  selectionTargets,
+  togglePick,
+} from './picked'
+import { readPlayheadUs, stepFrameUs, writePlayheadUs } from './playhead'
 import type {
   Cursor,
   PointerPhase,
@@ -34,18 +35,12 @@ import type {
   TimelineCommand,
   TimelineEvent,
 } from './protocol'
-import {
-  buildScene,
-  type FilterLabels,
-  type Scene,
-  type SelectionLane,
-  type TimelineSelection,
-} from './scene'
+import { buildScene, type Scene, type TimelineSelection } from './scene'
 import { snapTargets, snapTimeUs } from './snap'
+import { drawable, state } from './state'
 import { createFrameStats } from './stats'
 import {
   clamp,
-  DEFAULT_PX_PER_SECOND,
   edgeScrollPx,
   fitView,
   followPlayhead,
@@ -63,55 +58,7 @@ import {
 const KEY_ZOOM = 1.25
 const VIEW_REPORT_MS = 300
 
-const media = createMediaCache()
 const stats = createFrameStats()
-
-const state = {
-  context: null as OffscreenCanvasRenderingContext2D | null,
-  canvas: null as OffscreenCanvas | null,
-  overlayCanvas: null as OffscreenCanvas | null,
-  overlay: null as Overlay | null,
-  playhead: null as PlayheadCell | null,
-  follow: null as PlayheadCell | null,
-  port: null as MessagePort | null,
-  viewSeen: { startUs: 0, pxPerSecond: 0 },
-  viewChangedMs: 0,
-  viewReported: true,
-  width: 0,
-  height: 0,
-  dpr: 1,
-  palette: null as Palette | null,
-  labels: null as FilterLabels | null,
-  scene: null as Scene | null,
-  view: { startUs: 0, pxPerSecond: DEFAULT_PX_PER_SECOND, width: 0 },
-  fitted: false,
-  scrollY: 0,
-  selection: null as TimelineSelection,
-  selectedLane: null as SelectionLane | null,
-  selectedIndex: -1,
-  playheadUs: 0,
-  gesture: NO_GESTURE,
-  hoverX: -1,
-  pointerX: -1,
-  pointerY: -1,
-  pressed: false,
-  pressedKeyframe: null as { us: number; x: number; y: number } | null,
-  scrubTargetsUs: [] as readonly number[],
-  cursor: 'default' as Cursor,
-  dirty: true,
-  drawnPlayheadUs: 0,
-  shownPlayheadX: null as number | null,
-  shownThumb: { start: 0, size: 0 },
-  shownScrollY: -1,
-  scrollHeld: false,
-  keyframesUs: [] as number[],
-  lastFrameMs: 0,
-  media,
-  rulerLabels: new Map<number, string>(),
-}
-
-const drawable = (value: typeof state): value is typeof state & Frame =>
-  value.context !== null && value.scene !== null && value.palette !== null
 
 const send = (event: TimelineEvent, transfer: Transferable[] = []) =>
   postMessage(event, { transfer })
@@ -142,8 +89,19 @@ const setScene = (scene: Scene) => {
     state.fitted = true
   }
   state.view.startUs = scrollBy(state.view, 0, scene.contentUs)
+  prunePicked(scene)
   resolveSelection()
   state.dirty = true
+}
+
+const clearSelection = () => {
+  clearPicked()
+  select(null)
+}
+
+const promotePickedSelection = () => {
+  const first = firstPicked()
+  select(first ? { lane: first.lane, id: first.id } : null)
 }
 
 const select = (selection: TimelineSelection) => {
@@ -233,27 +191,40 @@ const followPointer = () => {
   state.dirty = true
 }
 
-const press = (x: number, y: number) => {
+const press = (x: number, y: number, additive: boolean) => {
   const scene = state.scene
   if (!scene) return
   const keyUs = keyframeUnder(scene, x, y)
   state.pressedKeyframe = keyUs === null ? null : { us: keyUs, x, y }
   const hit = hitAt(scene, x, y)
-  if (hit.kind === 'item') select({ lane: hit.lane, id: hit.id })
+  if (hit.kind === 'item') {
+    const joined = !additive || togglePick(hit.lane, hit.id)
+    if (joined) {
+      if (!additive) clearPicked()
+      pick(hit.lane, hit.id)
+      select({ lane: hit.lane, id: hit.id })
+    } else promotePickedSelection()
+  }
   if (hit.kind === 'cut')
     select(
       state.selectedLane === 'transition' && state.selectedIndex === hit.index
         ? null
         : { lane: 'transition', id: hit.id }
     )
-  if (hit.kind === 'empty') select(null)
+  if (hit.kind === 'empty' && !additive) clearSelection()
   state.pressed = true
   send({ type: 'gesture', active: true })
-  state.gesture = beginGesture(hit, scene, state.playheadUs, {
-    us: xToUs(x, state.view),
-    x,
-    y: y + state.scrollY,
-  })
+  state.gesture = beginGesture(
+    hit,
+    scene,
+    state.playheadUs,
+    {
+      us: xToUs(x, state.view),
+      x,
+      y: y + state.scrollY,
+    },
+    additive
+  )
   if (state.gesture.type === 'scrub') {
     state.scrubTargetsUs = snapTargets(scene, null, null)
     followPointer()
@@ -261,7 +232,19 @@ const press = (x: number, y: number) => {
   state.dirty = true
 }
 
+const applyMarqueeSelection = (
+  gesture: Extract<Gesture, { type: 'marquee' }>
+) => {
+  const scene = state.scene
+  const band = marqueeBand(gesture, state.view)
+  if (!scene || !band) return
+  applyMarquee(scene, band, gesture.add)
+  if (!state.selection && state.picked.size) promotePickedSelection()
+}
+
 const release = (phase: PointerPhase) => {
+  if (phase === 'up' && state.gesture.type === 'marquee')
+    applyMarqueeSelection(state.gesture)
   const op = phase === 'up' ? endGesture(state.gesture) : null
   const key = phase === 'up' ? state.pressedKeyframe : null
   state.gesture = NO_GESTURE
@@ -279,11 +262,16 @@ const release = (phase: PointerPhase) => {
   state.dirty = true
 }
 
-const pointer = (phase: PointerPhase, x: number, y: number) => {
+const pointer = (
+  phase: PointerPhase,
+  x: number,
+  y: number,
+  additive: boolean
+) => {
   state.pointerX = phase === 'leave' && !state.pressed ? -1 : x
   state.pointerY = y
   state.hoverX = state.pointerX
-  if (phase === 'down') press(x, y)
+  if (phase === 'down') press(x, y, additive)
   if (phase === 'move' && state.pressed) followPointer()
   if (phase === 'up' || phase === 'cancel') release(phase)
   if (!state.pressed) setCursor(hoverCursor())
@@ -339,13 +327,45 @@ const key = (action: KeyAction) => {
       atUs: state.playheadUs,
       newClipId: crypto.randomUUID(),
     })
-  if (action === 'delete' && state.selection) {
+  if (action === 'splitBack')
     commit({
-      type: 'delete',
-      lane: state.selection.lane,
-      id: state.selection.id,
+      type: 'splitDelete',
+      side: 'start',
+      atUs: state.playheadUs,
+      newClipId: crypto.randomUUID(),
     })
-    select(null)
+  if (action === 'splitForward')
+    commit({
+      type: 'splitDelete',
+      side: 'end',
+      atUs: state.playheadUs,
+      newClipId: crypto.randomUUID(),
+    })
+  if (action === 'copy' || action === 'cut') {
+    const targets = selectionTargets(state.selection)
+    copyClips(scene, targets)
+    if (action === 'cut' && targets.length) {
+      commit({ type: 'deleteMany', targets })
+      clearSelection()
+    }
+  }
+  if (action === 'paste' && hasClipboard()) {
+    const { clips, newIds } = pastedClips()
+    commit({ type: 'duplicate', clips, newIds })
+    newIds.forEach((id) => pick('clip', id))
+    select({ lane: 'clip', id: newIds.at(-1)! })
+  }
+  if (action === 'selectAll') {
+    scene.clips.forEach((clip) => pick('clip', clip.id))
+    scene.items.forEach((item) => pick(item.lane, item.id))
+    if (!state.selection && state.picked.size) promotePickedSelection()
+  }
+  if (action === 'delete') {
+    const targets = selectionTargets(state.selection)
+    if (targets.length) {
+      commit({ type: 'deleteMany', targets })
+      clearSelection()
+    }
   }
   if (action === 'zoomIn') zoomBy(KEY_ZOOM)
   if (action === 'zoomOut') zoomBy(1 / KEY_ZOOM)
@@ -364,7 +384,7 @@ const key = (action: KeyAction) => {
       scene.contentUs
     )
   if (action === 'cancel' && state.pressed) release('cancel')
-  else if (action === 'cancel') select(null)
+  else if (action === 'cancel') clearSelection()
   state.dirty = true
 }
 
@@ -399,9 +419,9 @@ const resize = (size: Size) => {
 const request = (message: MediaRequest) => state.port?.postMessage(message)
 
 const requestMedia = () => {
-  const thumbnails = media.takeThumbnailRequests()
+  const thumbnails = state.media.takeThumbnailRequests()
   if (thumbnails) request({ type: 'thumbnails', requests: thumbnails })
-  const waveforms = media.takeWaveformRequests()
+  const waveforms = state.media.takeWaveformRequests()
   if (waveforms) request({ type: 'waveforms', assetIds: waveforms })
 }
 
@@ -409,11 +429,12 @@ const listenForMedia = (port: MessagePort) => {
   state.port = port
   port.addEventListener('message', (event: MessageEvent<MediaReply>) => {
     const reply = event.data
-    if (reply.type === 'sources-ready') reply.assetIds.forEach(media.retry)
+    if (reply.type === 'sources-ready')
+      reply.assetIds.forEach(state.media.retry)
     if (reply.type === 'thumbnail')
-      media.addThumbnail(reply.assetId, reply.sourceUs, reply.bitmap)
+      state.media.addThumbnail(reply.assetId, reply.sourceUs, reply.bitmap)
     if (reply.type === 'waveform')
-      media.addWaveform(reply.assetId, reply.waveform)
+      state.media.addWaveform(reply.assetId, reply.waveform)
     state.dirty = true
   })
   port.start()
@@ -521,7 +542,7 @@ const tick = (nowMs: number) => {
   }
   if (!based) return
   reportScroll(scene)
-  if (media.state.starved) state.dirty = true
+  if (state.media.state.starved) state.dirty = true
   requestMedia()
 }
 
@@ -555,10 +576,18 @@ addEventListener('message', (event: MessageEvent<TimelineCommand>) => {
     setScene(buildScene(command.project, state.labels))
   }
   if (command.type === 'selection') {
+    // The host echoes the worker's own select events back; only host-driven changes reset picked.
+    if (
+      command.selection?.lane === state.selection?.lane &&
+      command.selection?.id === state.selection?.id
+    )
+      return
+    clearPicked()
     state.selection = command.selection
     resolveSelection()
   }
-  if (command.type === 'pointer') pointer(command.phase, command.x, command.y)
+  if (command.type === 'pointer')
+    pointer(command.phase, command.x, command.y, command.additive)
   if (command.type === 'wheel') wheel(command)
   if (command.type === 'key') key(command.action)
   if (command.type === 'scrollTo') {
@@ -568,8 +597,24 @@ addEventListener('message', (event: MessageEvent<TimelineCommand>) => {
   }
   if (command.type === 'follow') state.follow = command.clock
   if (command.type === 'seek') placePlayhead(command.timeUs)
+  if (command.type === 'dropAt') dropAt(command)
   if (command.type !== 'pointer' && command.type !== 'seek') state.dirty = true
 })
+
+const dropAt = (command: Extract<TimelineCommand, { type: 'dropAt' }>) => {
+  const scene = state.scene
+  if (!scene) return
+  const us = snapTimeUs(
+    xToUs(command.x, state.view),
+    snapTargets(scene, null, null),
+    pxToUs(SNAP_PX, state.view.pxPerSecond)
+  )
+  send({
+    type: 'drop',
+    timeUs: clamp(us, 0, scene.durationUs),
+    assetId: command.assetId,
+  })
+}
 
 if (
   import.meta.env.VITE_TIMELINE_DEMO === 'true' ||

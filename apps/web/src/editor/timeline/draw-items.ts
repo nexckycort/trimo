@@ -55,10 +55,19 @@ const drawItem = (frame: Frame, item: LaneItem) => {
   if (item.lane === 'overlay') drawOverlayThumbnail(frame, item, left, right)
   drawLabel(frame, item.label, left, right, top, height)
   drawFades(frame, left, right, top, height, item.fadeInUs, item.fadeOutUs)
-  if (frame.selectedLane !== item.lane || frame.selectedIndex !== item.index)
-    return
+  const primary =
+    frame.selectedLane === item.lane && frame.selectedIndex === item.index
+  if (!primary && !frame.picked.has(`${item.lane}:${item.id}`)) return
   drawSelection(frame, left, right, top, height)
-  drawKeyframes(frame, anchorUs, item.keyframes, left, right, top + height / 2)
+  if (primary)
+    drawKeyframes(
+      frame,
+      anchorUs,
+      item.keyframes,
+      left,
+      right,
+      top + height / 2
+    )
 }
 
 const laneColor = (frame: Frame, item: LaneItem) => {

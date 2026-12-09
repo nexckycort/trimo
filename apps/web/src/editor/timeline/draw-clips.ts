@@ -27,12 +27,27 @@ export const drawClips = (frame: Frame) => {
     if (index !== lifted) drawClip(frame, index, 0)
   if (lifted < 0) {
     drawTransitions(frame)
+    drawPickedClips(frame, 0)
     if (frame.selectedLane === 'clip' && clips[frame.selectedIndex])
       drawClipSelection(frame, frame.selectedIndex, 0)
     return
   }
   drawClip(frame, lifted, -LIFT_PX)
+  drawPickedClips(frame, 0)
   drawClipSelection(frame, lifted, -LIFT_PX)
+}
+
+const drawPickedClips = (frame: Frame, liftPx: number) => {
+  const clips = frame.scene.clips
+  for (let index = 0; index < clips.length; index++) {
+    const clip = clips[index]!
+    if (!frame.picked.has(`clip:${clip.id}`)) continue
+    if (index === frame.selectedIndex && frame.selectedLane === 'clip') continue
+    const left = clipLeft(frame, index)
+    const right = clipRight(frame, index)
+    if (right < 0 || left > frame.width) continue
+    drawSelection(frame, left, right, TRACK_TOP + liftPx, TRACK_HEIGHT)
+  }
 }
 
 const clipLeft = (frame: Frame, index: number) =>
