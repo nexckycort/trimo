@@ -59,6 +59,38 @@ export const applyEdits = (
 
 export const decodeEditOp = Schema.decodeUnknownResult(EditOp)
 
+export const checkTargets = (project: Project, ops: readonly Operation[]) =>
+  ops.flatMap((op, index) => {
+    const target =
+      op.op === 'move_clip' ||
+      op.op === 'trim_clip' ||
+      op.op === 'set_stabilization' ||
+      op.op === 'clip_to_overlay' ||
+      op.op === 'extract_audio'
+        ? { lane: 'clips', id: op.clipId }
+        : op.op === 'duplicate_text'
+          ? { lane: 'texts', id: op.textId }
+          : op.op === 'update_filter_segment'
+            ? { lane: 'filters', id: op.filterId }
+            : null
+    if (!target) return []
+    const found =
+      target.lane === 'clips'
+        ? project.clips.some((item) => item.id === target.id)
+        : target.lane === 'texts'
+          ? project.texts.some((item) => item.id === target.id)
+          : (project.filters?.some((item) => item.id === target.id) ?? false)
+    return found
+      ? []
+      : [
+          {
+            index,
+            code: 'not_found' as const,
+            message: `${target.id} was not found`,
+          },
+        ]
+  })
+
 const validate = (project: Project, op: Operation, context: EditContext) => {
   const targetId =
     op.op === 'move_clip' || op.op === 'trim_clip' ? op.clipId : undefined
