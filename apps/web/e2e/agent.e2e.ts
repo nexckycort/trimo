@@ -96,6 +96,11 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
     expect(state.project.clips[0]?.inUs).toBe(second.inUs + 100_000)
     expect(state.project.clips[1]?.outUs).toBe(first.outUs - 100_000)
 
+    await page.reload()
+    await page.getByText('Agent connected', { exact: true }).waitFor()
+    const reloaded = decodeState((await mcp.tool('get_state')).value)
+    expect(Array.isArray(reloaded.project.clips)).toBe(true)
+
     await mcp.stop()
     await page.getByText('The agent disconnected.', { exact: true }).waitFor()
   } finally {
