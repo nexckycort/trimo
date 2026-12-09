@@ -1,4 +1,4 @@
-export type UnsupportedReason = 'browser' | 'isolation'
+export type UnsupportedReason = 'browser' | 'isolation' | 'gpu'
 
 export const unsupportedReason = (scope: {
   crossOriginIsolated: boolean
@@ -14,4 +14,18 @@ export const unsupportedReason = (scope: {
     return 'browser'
   if (!scope.crossOriginIsolated) return 'isolation'
   return undefined
+}
+
+// Brave and Chrome-without-acceleration ship navigator.gpu but give no adapter.
+type GpuNavigator = { gpu?: { requestAdapter: () => Promise<unknown> } }
+
+export const hasGpuAdapter = async (scope: {
+  navigator: GpuNavigator
+}): Promise<boolean> => {
+  if (!scope.navigator.gpu) return false
+  try {
+    return (await scope.navigator.gpu.requestAdapter()) !== null
+  } catch {
+    return false
+  }
 }

@@ -6,6 +6,9 @@
   "apps/mobile/src/lib/document-uris.ts": 1,
   "apps/mobile/src/lib/media-import.ts": 1,
   "apps/mobile/src/lib/save-queue.ts": 1,
-  "apps/web/e2e/support/app.ts": 1,
+  "apps/web/e2e/support/app.ts": 2,
+  "apps/web/src/editor/timeline/timeline.worker.ts": 1,
+  "apps/web/src/main.tsx": 1,
+  "apps/web/src/support/unsupported-reason.ts": 1,
   "packages/core/src/project-file.ts": 1
 }

@@ -1,5 +1,7 @@
 import { toEngineTimeline, type Project } from '@trimo/core'
 import type { createEngine } from '@trimo/web-engine'
+import { toast } from 'sonner'
+import { strings } from '@/i18n/strings'
 import { mediaStore } from '@/media/media-store'
 import { mediaLoading, previewSources } from '@/media/preview-sources'
 import { editorStore, liveProject } from './editor-store'
@@ -23,6 +25,7 @@ export const mountPreview = (host: HTMLElement) => {
     engine: null as Engine | null,
     attached: false,
     detach: () => {},
+    detachError: () => {},
     aspect: 16 / 9,
     pixels: { width: 1, height: 1 },
     project: null as Project | null,
@@ -105,6 +108,12 @@ export const mountPreview = (host: HTMLElement) => {
           }
         : {}
     )
+    state.detachError = engine.onError((error) =>
+      toast.error(strings.web.engineFailed, {
+        description: error.message,
+        id: 'engine-error',
+      })
+    )
     state.engine = engine
     state.project = null
     sync()
@@ -118,6 +127,7 @@ export const mountPreview = (host: HTMLElement) => {
 
   return () => {
     state.disposed = true
+    state.detachError()
     state.detach()
     void state.engine?.dispose()
     subscriptions.forEach((subscription) => subscription.unsubscribe())

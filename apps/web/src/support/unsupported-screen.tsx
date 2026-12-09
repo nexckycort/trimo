@@ -21,6 +21,11 @@ const SCREENS = {
     title: strings.web.isolationTitle,
     body: strings.web.isolationBody,
   },
+  gpu: {
+    Icon: ErrorIcon,
+    title: strings.web.gpuTitle,
+    body: strings.web.gpuBody,
+  },
 }
 
 export function UnsupportedScreen({ reason }: { reason: UnsupportedReason }) {

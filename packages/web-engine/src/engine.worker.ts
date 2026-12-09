@@ -274,7 +274,16 @@ const render = () => {
   )
     return
   const started = reportFrames ? performance.now() : 0
-  renderer.draw(composed)
+  try {
+    renderer.draw(composed)
+  } catch (error) {
+    // A GPU that fails at draw never recovers (software adapters cannot take
+    // video textures): stop the render loop instead of dying unreported.
+    rendererFailed = true
+    invalidate(error)
+    if (awaiting) release()
+    return
+  }
   if (reportFrames) {
     const shown = composed.main[scene.mainCount - 1]?.picture
     send({

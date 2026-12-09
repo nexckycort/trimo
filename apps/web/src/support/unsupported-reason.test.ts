@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { unsupportedReason } from './unsupported-reason'
+import { hasGpuAdapter, unsupportedReason } from './unsupported-reason'
 
 const chromium = {
   crossOriginIsolated: true,
@@ -45,5 +45,24 @@ describe('unsupportedReason', () => {
     expect(unsupportedReason({ ...chromium, crossOriginIsolated: false })).toBe(
       'isolation'
     )
+  })
+})
+
+describe('hasGpuAdapter', () => {
+  test('an adapter resolves to supported', async () => {
+    const navigator = { gpu: { requestAdapter: async () => ({}) } }
+    expect(await hasGpuAdapter({ navigator })).toBe(true)
+  })
+
+  test('a null adapter is unsupported, as in Brave without WebGPU access', async () => {
+    const navigator = { gpu: { requestAdapter: async () => null } }
+    expect(await hasGpuAdapter({ navigator })).toBe(false)
+  })
+
+  test('a rejected probe is unsupported', async () => {
+    const navigator = {
+      gpu: { requestAdapter: async () => Promise.reject(new Error('x')) },
+    }
+    expect(await hasGpuAdapter({ navigator })).toBe(false)
   })
 })
