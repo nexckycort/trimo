@@ -4,42 +4,47 @@
 
 ## Requirements
 
-- Node.js 20 or newer for the published CLI.
 - Desktop Chrome or Edge with the Trimo editor open. Keep the tab visible when using `preview_frame`.
-- A local MCP client such as Claude Code or Codex.
+- A local MCP client that supports stdio, such as Claude Code or Codex.
+- Linux (glibc) or macOS on x64 or arm64, or Windows on x64. The Linux and macOS installer uses Bash, curl, standard shell utilities and either `sha256sum` or `shasum`.
 
 ## Install
 
-Run the server directly:
+The installer will be available after the first `mcp-vX.Y.Z` release is published. On Linux and macOS, run:
 
 ```sh
-npx -y trimo-mcp
+curl -fsSL https://raw.githubusercontent.com/nexckycort/trimo/main/apps/mcp/install.sh | bash
 ```
 
-Or run it with Bun:
+The script verifies the SHA-256 checksum and installs the executable in `~/.local/bin` without sudo. The binary includes its runtime. Installation only copies the executable. To install a specific release, pass its version to Bash:
 
 ```sh
-bunx trimo-mcp
+curl -fsSL https://raw.githubusercontent.com/nexckycort/trimo/main/apps/mcp/install.sh | TRIMO_MCP_VERSION=1.2.3 bash
 ```
+
+On Windows, once a release is available, download `trimo-mcp-windows-x64.exe` and `checksums.txt` from its assets. Compare `Get-FileHash .\trimo-mcp-windows-x64.exe -Algorithm SHA256` with the matching entry, then save the verified executable as `trimo-mcp.exe`.
+
+## Connect your MCP client
+
+Use `trimo-mcp --version` to confirm the binary is available on your PATH. If your client has a different PATH, use the absolute path to the installed executable as its command.
 
 For Claude Code:
 
 ```sh
-claude mcp add trimo -- npx -y trimo-mcp
+claude mcp add trimo -- trimo-mcp
 ```
 
 For Codex, add this to `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.trimo]
-command = "npx"
-args = ["-y", "trimo-mcp"]
+command = "trimo-mcp"
 ```
 
 Or add it from the command line:
 
 ```sh
-codex mcp add trimo -- npx -y trimo-mcp
+codex mcp add trimo -- trimo-mcp
 ```
 
 Then restart the MCP client and ask it to connect to Trimo. The server opens the editor pairing link; review the permission request and choose **Connect** in the editor.
@@ -80,18 +85,29 @@ cd apps/mcp
 TRIMO_EDITOR_URL=http://localhost:5173 bun src/cli.ts --no-open
 ```
 
-Build the bundled Node CLI and run its tests from `apps/mcp`:
+Build a standalone binary for your machine and run the tests from `apps/mcp`:
 
 ```sh
-bun run build
+bun run build:binary --outfile=dist/bin/trimo-mcp
 bun run test
-node dist/cli.js --version
 ```
+
+Use an `.exe` output filename on Windows. `bun run build` still produces the bundled Node CLI for the npm package.
+
+## Release a binary version
+
+Update `version` in `apps/mcp/package.json` and merge the change to `main`. Tag the merged commit with the matching version and push the tag. For example, for version `1.2.3`:
+
+```sh
+git fetch origin main
+git tag -a mcp-v1.2.3 origin/main -m 'Trimo MCP v1.2.3'
+git push origin refs/tags/mcp-v1.2.3
+```
+
+The [binary release workflow](../../.github/workflows/release-mcp.yml) validates the tag, tests the binaries on their target platforms and publishes the assets and `checksums.txt` to GitHub Releases. The separate npm workflow remains available for package publishing.
 
 ## Security
 
 The bridge binds only to loopback and authenticates the editor with a random, per-run token. It checks the WebSocket path, host and origin before upgrade. The editor shows an explicit consent dialog before an MCP client can read or change a project.
 
 An approved MCP client can import files by local path and export to a local path when you call those tools. Imported media streams to the editor; it is not sent to a Trimo cloud service. Do not give untrusted MCP clients access to this server, add broad origins to the allowlist, or expose the loopback bridge through a proxy.
-
-Publishing is configured as a manual GitHub Actions workflow and is not triggered automatically.

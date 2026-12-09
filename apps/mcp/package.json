@@ -11,7 +11,7 @@
     "trimo-mcp": "./dist/cli.js"
   },
   "files": [
-    "dist",
+    "dist/cli.js",
     "README.md"
   ],
   "type": "module",
@@ -21,6 +21,7 @@
   },
   "scripts": {
     "build": "bun build.ts",
+    "build:binary": "bun build src/cli.ts --compile --no-compile-autoload-dotenv --no-compile-autoload-bunfig --external bufferutil --external utf-8-validate",
     "start": "bun src/cli.ts",
     "clean": "rm -rf node_modules dist",
     "fmt:fix": "bun fmt",
