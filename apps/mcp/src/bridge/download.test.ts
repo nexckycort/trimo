@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test'
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { CHUNK_BYTES, createSendWindow, encodeFrame } from '@trimo/agent'
@@ -84,5 +84,25 @@ describe('download receiver', () => {
     expect(acks.map((ack) => ack.bytes)).toEqual([3, 6])
     await download.end(14)
     expect(await readFile(path)).toEqual(Buffer.from([1, 2, 3, 4, 5, 6]))
+  })
+
+  it('preserves an existing part file when this download cannot create it', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-download-'))
+    directories.push(directory)
+    const path = join(directory, 'export.mp4')
+    await writeFile(`${path}.part`, Buffer.from('another download'))
+    const download = createDownload(path)
+    await expect(
+      download.open({
+        id: 'request-4',
+        stream: 15,
+        name: 'export.mp4',
+        mime: 'video/mp4',
+        size: 1,
+      })
+    ).rejects.toMatchObject({ code: 'EEXIST' })
+    await expect(readFile(`${path}.part`)).resolves.toEqual(
+      Buffer.from('another download')
+    )
   })
 })

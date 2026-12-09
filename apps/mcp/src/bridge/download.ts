@@ -18,6 +18,7 @@ export const createDownload = (
   const partPath = `${path}.part`
   let handle: FileHandle | undefined
   let opening: Promise<void> | undefined
+  let ownsPart = false
   let requestId: string | undefined
   let stream: number | undefined
   let size = 0
@@ -38,7 +39,8 @@ export const createDownload = (
     requestId = metadata.id
     stream = metadata.stream
     size = metadata.size
-    opening = open(partPath, 'w').then(async (file) => {
+    opening = open(partPath, 'wx').then(async (file) => {
+      ownsPart = true
       if (!settled) {
         handle = file
       } else {
@@ -79,6 +81,7 @@ export const createDownload = (
     handle = undefined
     await current.close()
     await rename(partPath, path)
+    ownsPart = false
     settled = true
     resolve()
   }
@@ -96,7 +99,10 @@ export const createDownload = (
     const current = handle
     handle = undefined
     await current?.close().catch(() => undefined)
-    await unlink(partPath).catch(() => undefined)
+    if (ownsPart) {
+      ownsPart = false
+      await unlink(partPath).catch(() => undefined)
+    }
     reject(error instanceof Error ? error : new Error('Download failed'))
   }
 
