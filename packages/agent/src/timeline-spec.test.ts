@@ -17,3 +17,9 @@ test('rejects a timeline without clips or with invalid time values', () => {
   expect(decodeTimelineSpec({})._tag).toBe('Failure')
   expect(decodeTimelineSpec({ clips: [{ startUs: -1 }] })._tag).toBe('Failure')
 })
+
+test('requires media when clip, overlay, or audio ids are absent', () => {
+  expect(decodeTimelineSpec({ clips: [{}] })._tag).toBe('Failure')
+  expect(decodeTimelineSpec({ clips: [], overlays: [{}] })._tag).toBe('Failure')
+  expect(decodeTimelineSpec({ clips: [], audio: [{}] })._tag).toBe('Failure')
+})

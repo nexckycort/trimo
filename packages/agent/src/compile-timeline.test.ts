@@ -1,5 +1,13 @@
 import { expect, test } from 'bun:test'
-import { addImported, createProject, type Asset } from '@trimo/core'
+import {
+  addAudioClip,
+  addFilterSegment,
+  addImported,
+  addOverlay,
+  addText,
+  createProject,
+  type Asset,
+} from '@trimo/core'
 import { applyEdits } from './apply-edits.ts'
 import { compileTimeline } from './compile-timeline.ts'
 import { summarizeProject } from './summary.ts'
@@ -51,4 +59,73 @@ test('compiling a reordered timeline emits matching move operations', () => {
     { op: 'move_clip', clipId: 'second', toIndex: 0 },
     { op: 'move_clip', clipId: 'clip', toIndex: 1 },
   ])
+})
+
+test('round trips every declared lane', () => {
+  const source = addFilterSegment(
+    addAudioClip(
+      addText(
+        addOverlay(project, asset, 'overlay', 500_000),
+        'title',
+        0,
+        'Hello'
+      ),
+      { ...asset, id: 'audio', kind: 'audio', width: 0, height: 0 },
+      'audio-clip',
+      0
+    ),
+    'filter',
+    1_000_000,
+    'warm'
+  )
+  const summary = summarizeProject(source)
+  const spec = {
+    clips: summary.clips.map((clip) => ({
+      id: clip.id,
+      inUs: clip.inUs,
+      outUs: clip.outUs,
+    })),
+    overlays: summary.overlays.map((item) => ({
+      id: item.id,
+      startUs: item.startUs,
+      inUs: item.inUs,
+      outUs: item.outUs,
+      transform: item.transform,
+      volume: item.volume,
+    })),
+    texts: summary.texts.map((item) => ({
+      id: item.id,
+      text: item.text,
+      startUs: item.startUs,
+      endUs: item.endUs,
+      x: item.x,
+      y: item.y,
+      size: item.size,
+      color: item.color,
+      font: item.font,
+      align: item.align,
+    })),
+    audio: summary.audio.map((item) => ({
+      id: item.id,
+      startUs: item.startUs,
+      inUs: item.inUs,
+      outUs: item.outUs,
+      track: item.track,
+      volume: item.volume,
+    })),
+    filters: summary.filters.map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      startUs: item.startUs,
+      endUs: item.endUs,
+      intensity: item.intensity,
+    })),
+  }
+  const result = applyEdits(source, compileTimeline(source, spec), {
+    media: () => asset,
+    newId: () => 'new',
+  })
+  expect(result._tag).toBe('Applied')
+  if (result._tag === 'Applied')
+    expect(summarizeProject(result.project)).toEqual(summary)
 })

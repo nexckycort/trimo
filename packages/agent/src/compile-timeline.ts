@@ -117,6 +117,163 @@ export const compileTimeline = (
         transition: clip.transition,
       })
   })
+  if (spec.overlays) {
+    const overlayIds = new Set(
+      spec.overlays.flatMap((item) => (item.id ? [item.id] : []))
+    )
+    project.overlays
+      .filter((item) => !overlayIds.has(item.id))
+      .forEach((item) =>
+        ops.push({ op: 'delete_item', kind: 'overlay', id: item.id })
+      )
+    spec.overlays.forEach((item) => {
+      const existing =
+        item.id && project.overlays.some((current) => current.id === item.id)
+      const id =
+        item.id ?? nextUniqueId(availableIds, () => `timeline-${++nextId}`)
+      if (!existing) {
+        if (!item.media) throw new Error('A new overlay needs media')
+        ops.push({
+          op: 'add_overlay',
+          id,
+          media: item.media,
+          startUs: item.startUs ?? 0,
+        })
+      }
+      if (
+        item.startUs !== undefined ||
+        item.inUs !== undefined ||
+        item.outUs !== undefined ||
+        item.transform !== undefined ||
+        item.volume !== undefined ||
+        item.order !== undefined
+      )
+        ops.push({
+          op: 'update_overlay',
+          overlayId: id,
+          ...(item.startUs !== undefined && { startUs: item.startUs }),
+          ...(item.inUs !== undefined && { inUs: item.inUs }),
+          ...(item.outUs !== undefined && { outUs: item.outUs }),
+          ...(item.transform && { transform: item.transform }),
+          ...(item.volume !== undefined && { volume: item.volume }),
+          ...(item.order !== undefined && { order: item.order }),
+        })
+    })
+  }
+  if (spec.texts) {
+    const textIds = new Set(
+      spec.texts.flatMap((item) => (item.id ? [item.id] : []))
+    )
+    project.texts
+      .filter((item) => !textIds.has(item.id))
+      .forEach((item) =>
+        ops.push({ op: 'delete_item', kind: 'text', id: item.id })
+      )
+    spec.texts.forEach((item) => {
+      const existing =
+        item.id && project.texts.some((current) => current.id === item.id)
+      const id =
+        item.id ?? nextUniqueId(availableIds, () => `timeline-${++nextId}`)
+      if (!existing)
+        ops.push({
+          op: 'add_text',
+          id,
+          text: item.text,
+          startUs: item.startUs,
+          ...(item.endUs !== undefined && { endUs: item.endUs }),
+          ...(item.template && { template: item.template }),
+          ...(item.x !== undefined && { x: item.x }),
+          ...(item.y !== undefined && { y: item.y }),
+          ...(item.size !== undefined && { size: item.size }),
+          ...(item.color && { color: item.color }),
+          ...(item.font && { font: item.font }),
+          ...(item.align && { align: item.align }),
+          ...(item.rotation !== undefined && { rotation: item.rotation }),
+        })
+      else
+        ops.push({
+          op: 'update_text',
+          textId: id,
+          text: item.text,
+          ...(item.startUs !== undefined && { startUs: item.startUs }),
+          ...(item.endUs !== undefined && { endUs: item.endUs }),
+          ...(item.x !== undefined && { x: item.x }),
+          ...(item.y !== undefined && { y: item.y }),
+          ...(item.size !== undefined && { size: item.size }),
+          ...(item.rotation !== undefined && { rotation: item.rotation }),
+        })
+    })
+  }
+  if (spec.audio) {
+    const audioIds = new Set(
+      spec.audio.flatMap((item) => (item.id ? [item.id] : []))
+    )
+    project.audioClips
+      .filter((item) => !audioIds.has(item.id))
+      .forEach((item) =>
+        ops.push({ op: 'delete_item', kind: 'audio', id: item.id })
+      )
+    spec.audio.forEach((item) => {
+      const existing =
+        item.id && project.audioClips.some((current) => current.id === item.id)
+      const id =
+        item.id ?? nextUniqueId(availableIds, () => `timeline-${++nextId}`)
+      if (!existing) {
+        if (!item.media) throw new Error('A new audio item needs media')
+        ops.push({
+          op: 'add_audio',
+          id,
+          media: item.media,
+          startUs: item.startUs ?? 0,
+          ...(item.track !== undefined && { track: item.track }),
+          ...(item.inUs !== undefined && { inUs: item.inUs }),
+          ...(item.outUs !== undefined && { outUs: item.outUs }),
+          ...(item.volume !== undefined && { volume: item.volume }),
+        })
+      } else
+        ops.push({
+          op: 'update_audio',
+          audioId: id,
+          ...(item.startUs !== undefined && { startUs: item.startUs }),
+          ...(item.track !== undefined && { track: item.track }),
+          ...(item.inUs !== undefined && { inUs: item.inUs }),
+          ...(item.outUs !== undefined && { outUs: item.outUs }),
+          ...(item.volume !== undefined && { volume: item.volume }),
+        })
+    })
+  }
+  if (spec.filters) {
+    const filterIds = new Set(
+      spec.filters.flatMap((item) => (item.id ? [item.id] : []))
+    )
+    ;(project.filters ?? [])
+      .filter((item) => !filterIds.has(item.id))
+      .forEach((item) =>
+        ops.push({ op: 'delete_item', kind: 'filter', id: item.id })
+      )
+    spec.filters.forEach((item) => {
+      const existing =
+        item.id && project.filters?.some((current) => current.id === item.id)
+      const id =
+        item.id ?? nextUniqueId(availableIds, () => `timeline-${++nextId}`)
+      if (!existing)
+        ops.push({
+          op: 'add_filter_segment',
+          id,
+          kind: item.kind,
+          startUs: item.startUs,
+        })
+      else
+        ops.push({
+          op: 'update_filter_segment',
+          filterId: id,
+          kind: item.kind,
+          intensity: item.intensity,
+          startUs: item.startUs,
+          ...(item.endUs !== undefined && { endUs: item.endUs }),
+        })
+    })
+  }
   return ops
 }
 

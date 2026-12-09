@@ -6,6 +6,7 @@ import {
   EffectKind,
   FilterKind,
   TransitionKind,
+  TEXT_TEMPLATES,
 } from '@trimo/core'
 import { Schema } from 'effect'
 import { Id, MediaRef, TimeUs } from './ops/parts.ts'
@@ -17,6 +18,10 @@ const rangeFields = {
   inUs: Schema.optional(TimeUs),
   outUs: Schema.optional(TimeUs),
 }
+const mediaOrId = Schema.makeFilter(
+  (item: { id?: string | undefined; media?: unknown }) =>
+    item.id !== undefined || item.media !== undefined
+)
 
 export const ClipSpec = Schema.Struct({
   ...rangeFields,
@@ -60,14 +65,14 @@ export const ClipSpec = Schema.Struct({
       Schema.Null,
     ])
   ),
-})
+}).check(mediaOrId)
 
 export const OverlaySpec = Schema.Struct({
   ...rangeFields,
   transform: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
   volume: Schema.optional(Schema.Number),
   order: Schema.optional(Schema.Int),
-})
+}).check(mediaOrId)
 export const TextSpec = Schema.Struct({
   id: Schema.optional(Id),
   text: Schema.String,
@@ -79,7 +84,9 @@ export const TextSpec = Schema.Struct({
   color: Schema.optional(Schema.String),
   font: Schema.optional(Schema.String),
   align: Schema.optional(Schema.Literals(['left', 'center', 'right'])),
-  template: Schema.optional(Schema.String),
+  template: Schema.optional(
+    Schema.Literals(TEXT_TEMPLATES.map((template) => template.id))
+  ),
   rotation: Schema.optional(Schema.Number),
 })
 export const AudioSpec = Schema.Struct({
@@ -88,7 +95,7 @@ export const AudioSpec = Schema.Struct({
   volume: Schema.optional(Schema.Number),
   fadeInUs: Schema.optional(TimeUs),
   fadeOutUs: Schema.optional(TimeUs),
-})
+}).check(mediaOrId)
 export const FilterSpec = Schema.Struct({
   id: Schema.optional(Id),
   kind: FilterKind,
