@@ -23,3 +23,12 @@ export {
   ServerMessage,
 } from './protocol.ts'
 export { createSendWindow } from './send-window.ts'
+export {
+  AudioSpec,
+  ClipSpec,
+  FilterSpec,
+  OverlaySpec,
+  TextSpec,
+  TimelineSpec,
+  decodeTimelineSpec,
+} from './timeline-spec.ts'
