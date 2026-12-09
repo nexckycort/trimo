@@ -91,10 +91,14 @@ describe('inbound media streams', () => {
       }
     )
     const stored = streams.register([upload])
+    const storedFailure = stored.then(
+      () => null,
+      (error: unknown) => error
+    )
     await expect(
       streams.write(encodeFrame(upload.stream, new Uint8Array([1, 2])))
     ).rejects.toMatchObject({ name: 'QuotaExceededError' })
-    await expect(stored).rejects.toMatchObject({ name: 'QuotaExceededError' })
+    expect(await storedFailure).toMatchObject({ name: 'QuotaExceededError' })
     expect(removed).toEqual([upload.path])
   })
 
