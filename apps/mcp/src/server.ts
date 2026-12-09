@@ -7,13 +7,14 @@ import {
   ListToolsRequestSchema,
   McpError,
 } from '@modelcontextprotocol/sdk/types.js'
-import { AgentError } from '@trimo/agent'
+import { AgentError, PublicMediaRef } from '@trimo/agent'
 import { Schema } from 'effect'
 import type { startBridgeHost } from './bridge/host.js'
 import type { createSession } from './bridge/session.js'
 import { packageVersion } from './package-version.js'
 import { toolError, toolSuccess } from './result.js'
 import { createEditTools } from './tools/edit-tools.js'
+import { createMediaTools } from './tools/media-tools.js'
 import type { ToolContext, ToolDefinition } from './tools/registry.js'
 import { createRemainingEditTools } from './tools/remaining-edit-tools.js'
 import { createSessionTools } from './tools/session-tools.js'
@@ -32,6 +33,7 @@ export const createMcpServer = async (
   const tools = [
     ...createSessionTools(session, bridge, open),
     ...createEditTools(session),
+    ...createMediaTools(session),
     ...createRemainingEditTools(session),
     ...createTransportTools(session),
   ]
@@ -104,7 +106,12 @@ const jsonSchema = (schema: NonNullable<ToolDefinition['input']>) => {
   return {
     ...body,
     ...(Object.keys(document.definitions).length > 0 && {
-      $defs: document.definitions,
+      $defs: {
+        ...document.definitions,
+        ...('MediaRef' in document.definitions && {
+          MediaRef: Schema.toJsonSchemaDocument(PublicMediaRef).schema,
+        }),
+      },
     }),
   }
 }

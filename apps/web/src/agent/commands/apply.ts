@@ -4,9 +4,11 @@ import { Schema } from 'effect'
 import { edit, editorStore } from '@/editor/editor-store'
 import { STICKERS, stickerMedia } from '@/editor/stickers/stickers'
 import { mediaSettled, mediaStore } from '@/media/media-store'
+import { removeFile } from '@/storage/opfs'
 import type { AgentCommandHandler } from '../dispatch'
 import { currentRevision } from '../revision'
 import { withHeartbeat } from './heartbeat'
+import { importUploads, UploadDescriptor } from './media'
 import { originalsReady } from './model'
 import { currentState } from './state'
 
@@ -19,6 +21,9 @@ const ApplyParams = Schema.Struct({
   strict: Schema.optional(Schema.Boolean),
   wait: Schema.optional(Schema.Literals(['none', 'media', 'proxies'])),
   returnState: Schema.optional(Schema.Boolean),
+  uploads: Schema.optional(
+    Schema.Array(UploadDescriptor).check(Schema.isMaxLength(50))
+  ),
 })
 
 export const apply: AgentCommandHandler = async (params, context) => {
@@ -33,53 +38,70 @@ export const apply: AgentCommandHandler = async (params, context) => {
   const before = editorStore.state.history.present
   if (!before.id)
     throw new AgentError('no_project', 'Open a project before editing')
-  if (
-    decoded.success.ifRevision !== undefined &&
-    decoded.success.ifRevision !== currentRevision()
-  )
-    throw new AgentError(
-      'stale_state',
-      'The project changed since the agent last read it'
-    )
+  checkRevision(decoded.success.ifRevision)
   const targetError = checkTargets(before, ops)[0]
   if (targetError)
     throw new AgentError(
       targetError.code,
       `${targetError.message} at edit ${targetError.index}`
     )
-  if (mediaRefs(ops).some((ref) => 'upload' in ref))
-    throw new AgentError(
-      'bad_request',
-      'Media uploads are not available in this connection layer'
+  const uploaded = await importUploads(decoded.success, ops, context.signal)
+  try {
+    const current = editorStore.state.history.present
+    if (current.id !== before.id)
+      throw new AgentError(
+        'project_changed',
+        'The open project changed during the upload'
+      )
+    return await applyWithMedia(current, decoded.success, uploaded, context)
+  } finally {
+    const currentAssets = editorStore.state.history.present.assets
+    await Promise.all(
+      uploaded
+        .filter((asset) => currentAssets[asset.id]?.uri !== asset.uri)
+        .map((asset) => removeFile(asset.uri))
     )
+  }
+}
+
+const applyWithMedia = async (
+  before: typeof editorStore.state.history.present,
+  options: typeof ApplyParams.Type,
+  uploaded: readonly Asset[],
+  context: Parameters<AgentCommandHandler>[1]
+) => {
+  const ops = options.ops
   const stickers = await resolveStickers(ops)
   if (context.signal.aborted)
     throw new AgentError('cancelled', 'The edit was cancelled')
-  if (editorStore.state.history.present !== before)
+  const base = editorStore.state.history.present
+  if (base.id !== before.id)
     throw new AgentError(
       'project_changed',
       'The open project changed during the edit'
     )
+  checkRevision(options.ifRevision)
   const media = (ref: MediaRef): Asset | undefined => {
-    if ('assetId' in ref) return before.assets[ref.assetId]
+    if ('assetId' in ref) return base.assets[ref.assetId]
     if ('sticker' in ref) return stickers.get(ref.sticker)
+    if ('upload' in ref) return uploaded[ref.upload]
     return undefined
   }
   const missingMedia = mediaRefs(ops).find((ref) => !media(ref))
   if (missingMedia)
     throw new AgentError('not_found', 'A media reference was not found')
   const outcome = applyEdits(
-    before,
+    base,
     ops,
     { media, newId: () => crypto.randomUUID() },
-    decoded.success.strict
+    options.strict
   )
   if (outcome._tag === 'Rejected')
     throw new AgentError(
       outcome.code,
       `${outcome.message} at edit ${outcome.index}`
     )
-  if (editorStore.state.history.present !== before)
+  if (editorStore.state.history.present.id !== base.id)
     throw new AgentError(
       'project_changed',
       'The open project changed during the edit'
@@ -87,11 +109,11 @@ export const apply: AgentCommandHandler = async (params, context) => {
   edit(() => outcome.project)
   const after = editorStore.state.history.present
   const assetIds = Object.keys(after.assets).filter(
-    (id) => !(id in before.assets)
+    (id) => !(id in base.assets)
   )
   await waitForMedia(
     assetIds,
-    decoded.success.wait ?? 'media',
+    options.wait ?? 'media',
     context.signal,
     context.progress
   )
@@ -106,6 +128,7 @@ export const apply: AgentCommandHandler = async (params, context) => {
         ? [
             {
               assetId,
+              upload: uploaded.findIndex((item) => item.id === assetId),
               kind: asset.kind,
               durationUs: asset.durationUs,
               width: asset.width,
@@ -114,7 +137,7 @@ export const apply: AgentCommandHandler = async (params, context) => {
           ]
         : []
     }),
-    ...(decoded.success.returnState !== false && { state: currentState() }),
+    ...(options.returnState !== false && { state: currentState() }),
   }
 }
 
@@ -241,3 +264,11 @@ const abortable = <T>(promise: Promise<T>, signal: AbortSignal) =>
       }
     )
   })
+
+const checkRevision = (expected: number | undefined) => {
+  if (expected !== undefined && expected !== currentRevision())
+    throw new AgentError(
+      'stale_state',
+      'The project changed since the agent last read it'
+    )
+}

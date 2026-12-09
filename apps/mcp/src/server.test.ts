@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test'
 import { isDeepStrictEqual } from 'node:util'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
-import { EditOp } from '@trimo/agent'
+import { EditOp, PublicMediaRef } from '@trimo/agent'
 import { Schema } from 'effect'
 import { startBridgeHost } from './bridge/host.js'
 import { createSession } from './bridge/session.js'
@@ -52,7 +52,7 @@ describe('stdio MCP protocol', () => {
     })
   })
 
-  it('lists all 46 non-byte tools with JSON schemas', async () => {
+  it('lists all 47 non-byte tools with JSON schemas', async () => {
     const client = await setup()
     const result = await client.listTools()
     expect(result.tools.every((tool) => tool.annotations !== undefined)).toBe(
@@ -75,7 +75,12 @@ describe('stdio MCP protocol', () => {
       const expected = {
         ...document.schema,
         ...(Object.keys(document.definitions).length > 0 && {
-          $defs: document.definitions,
+          $defs: {
+            ...document.definitions,
+            ...('MediaRef' in document.definitions && {
+              MediaRef: Schema.toJsonSchemaDocument(PublicMediaRef).schema,
+            }),
+          },
         }),
       }
       const advertised = result.tools.find((tool) => tool.name === name)
@@ -101,6 +106,7 @@ describe('stdio MCP protocol', () => {
       'set_clip_look',
       'set_clip_framing',
       'set_timeline',
+      'import_media',
       'set_clip_animation',
       'set_transition',
       'set_stabilization',
@@ -139,11 +145,32 @@ describe('stdio MCP protocol', () => {
     expect(
       result.tools.every((tool) => tool.outputSchema?.type === 'object')
     ).toBe(true)
+    expect(
+      result.tools.find((tool) => tool.name === 'import_media')?.inputSchema
+    ).toMatchObject({
+      type: 'object',
+      properties: { paths: { type: 'array', minItems: 1, maxItems: 50 } },
+    })
   })
 
   it('publishes concrete edit and timeline schemas', async () => {
     const client = await setup()
     const tools = await client.listTools()
+    for (const name of [
+      'apply_edits',
+      'set_timeline',
+      'add_clip',
+      'add_audio',
+      'add_overlay',
+      'replace_media',
+    ]) {
+      const schema = JSON.stringify(
+        tools.tools.find((tool) => tool.name === name)?.inputSchema
+      )
+      expect(schema).toContain('"path"')
+      expect(schema).toContain('"assetId"')
+      expect(schema).not.toContain('"upload"')
+    }
     const applyEdits = tools.tools.find((tool) => tool.name === 'apply_edits')
     const setTimeline = tools.tools.find((tool) => tool.name === 'set_timeline')
     const applySchema = JSON.stringify(applyEdits?.inputSchema)
@@ -151,6 +178,7 @@ describe('stdio MCP protocol', () => {
     expect(applySchema).toContain('"enum":["add_clip"]')
     expect(applySchema).toContain('"id":{"type":"string"}')
     expect(applySchema).toContain('"assetId":{"type":"string"}')
+    expect(applySchema).toContain('"path":{"type":"string"}')
     expect(timelineSchema).toContain('"media"')
     expect(timelineSchema).toContain('"transition"')
   })

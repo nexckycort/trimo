@@ -1,12 +1,23 @@
+import { Buffer } from 'node:buffer'
 import { randomUUID } from 'node:crypto'
-import { AgentError, decodeEditorMessage, ERROR_CODES } from '@trimo/agent'
+import {
+  AgentError,
+  createSendWindow,
+  decodeEditorMessage,
+  ERROR_CODES,
+  WINDOW_BYTES,
+} from '@trimo/agent'
 import type { RawData } from 'ws'
+import { sendUpload, type UploadTransfer } from './upload.js'
 
 export type CallOptions = {
   signal?: AbortSignal
   idleMs?: number
   onProgress?: (progress: number, message?: string) => void
+  uploads?: readonly UploadTransfer[]
 }
+
+const noCancelTimeout: () => void = () => undefined
 
 type Pending = {
   resolve: (result: unknown) => void
@@ -16,11 +27,12 @@ type Pending = {
   signal?: AbortSignal
   abort?: () => void
   onProgress?: CallOptions['onProgress']
+  cancelUploads?: () => void
 }
 type SessionSocket = {
   OPEN: number
   readyState: number
-  send(message: string): void
+  send(message: string | Buffer): void
   on(
     event: 'message',
     listener: (data: RawData, binary: boolean) => void
@@ -30,12 +42,23 @@ type SessionSocket = {
 
 export const createSession = (
   pairingUrl: () => Promise<string>,
-  reconnectWaitMs = 5_000
+  reconnectWaitMs = 5_000,
+  schedule: (callback: () => void, delayMs: number) => () => void = (
+    callback,
+    delayMs
+  ) => {
+    const timeout = setTimeout(callback, delayMs)
+    return () => clearTimeout(timeout)
+  }
 ) => {
   let controller: SessionSocket | undefined
   let commands: readonly string[] = []
   let app: { name: string; tabId: string } | undefined
   const pending = new Map<string, Pending>()
+  const streams = new Map<
+    number,
+    { window: ReturnType<typeof createSendWindow>; request: Pending }
+  >()
   const waiters = new Set<(socket: SessionSocket) => void>()
   const attach = (
     socket: SessionSocket,
@@ -64,6 +87,18 @@ export const createSession = (
       const decoded = decodeEditorMessage(parseMessage(data))
       if (decoded._tag !== 'Success') return
       const message = decoded.success
+      if (message.type === 'stream.ack') {
+        const upload = streams.get(message.stream)
+        upload?.window.ack(message.bytes)
+        upload?.request.reset()
+        return
+      }
+      if (message.type === 'stream.abort') {
+        streams
+          .get(message.stream)
+          ?.window.fail(new AgentError('unsupported_media', message.message))
+        return
+      }
       if (message.type === 'progress') {
         const request = pending.get(message.id)
         request?.onProgress?.(message.progress, message.message)
@@ -102,12 +137,13 @@ export const createSession = (
     controller
       ? Promise.resolve(controller)
       : new Promise<SessionSocket | undefined>((resolve) => {
+          let cancelTimeout = noCancelTimeout
           const waiter = (socket: SessionSocket) => {
-            clearTimeout(timeout)
+            cancelTimeout()
             waiters.delete(waiter)
             resolve(socket)
           }
-          const timeout = setTimeout(() => {
+          cancelTimeout = schedule(() => {
             waiters.delete(waiter)
             resolve(undefined)
           }, timeoutMs)
@@ -133,24 +169,27 @@ export const createSession = (
       )
     const id = randomUUID()
     return new Promise<unknown>((resolve, reject) => {
-      let timeout: ReturnType<typeof setTimeout>
+      let cancelTimeout = noCancelTimeout
       const clear = () => {
-        clearTimeout(timeout)
+        cancelTimeout()
         options.signal?.removeEventListener('abort', abort)
       }
       const reset = () => {
-        clearTimeout(timeout)
-        timeout = setTimeout(() => {
-          pending.delete(id)
-          clear()
-          if (socket.readyState === socket.OPEN)
-            socket.send(JSON.stringify({ type: 'cancel', id }))
-          reject(new AgentError('timeout', `Command ${command} timed out`))
-        }, options.idleMs ?? 30_000)
+        cancelTimeout()
+        cancelTimeout = schedule(
+          () => {
+            pending.delete(id)
+            finish(request)
+            if (socket.readyState === socket.OPEN)
+              socket.send(JSON.stringify({ type: 'cancel', id }))
+            reject(new AgentError('timeout', `Command ${command} timed out`))
+          },
+          options.idleMs ?? (options.uploads?.length ? 60_000 : 30_000)
+        )
       }
       const abort = () => {
         pending.delete(id)
-        clear()
+        finish(request)
         if (socket.readyState === socket.OPEN)
           socket.send(JSON.stringify({ type: 'cancel', id }))
         reject(new AgentError('cancelled', `Command ${command} was cancelled`))
@@ -164,7 +203,25 @@ export const createSession = (
         ...(options.signal && { signal: options.signal }),
         ...(options.onProgress && { onProgress: options.onProgress }),
       }
+      const uploadController = new AbortController()
+      const windows = options.uploads?.map((upload) => ({
+        stream: upload.stream,
+        window: createSendWindow(WINDOW_BYTES),
+      }))
+      request.cancelUploads = () => {
+        uploadController.abort()
+        windows?.forEach(({ stream, window }) => {
+          streams.delete(stream)
+          window.fail(new Error('Upload finished'))
+        })
+        options.uploads?.forEach((upload) =>
+          upload.source.destroy?.(new Error('Upload finished'))
+        )
+      }
       pending.set(id, request)
+      windows?.forEach(({ stream, window }) =>
+        streams.set(stream, { window, request })
+      )
       reset()
       if (options.signal?.aborted) {
         abort()
@@ -172,6 +229,34 @@ export const createSession = (
       }
       options.signal?.addEventListener('abort', abort, { once: true })
       socket.send(JSON.stringify({ type: 'request', id, command, params }))
+      options.uploads?.forEach((upload) => {
+        const window = windows?.find(
+          (entry) => entry.stream === upload.stream
+        )?.window
+        if (!window) return
+        void sendUpload(
+          socket,
+          upload,
+          window,
+          uploadController.signal,
+          (fraction) => options.onProgress?.(fraction, `Sending ${upload.name}`)
+        ).catch((error: unknown) => {
+          if (!pending.has(id)) return
+          pending.delete(id)
+          finish(request)
+          if (socket.readyState === socket.OPEN)
+            socket.send(JSON.stringify({ type: 'cancel', id }))
+          reject(
+            error instanceof AgentError
+              ? error
+              : new AgentError(
+                  'file_not_found',
+                  `Could not upload ${upload.name}`,
+                  error instanceof Error ? error.message : undefined
+                )
+          )
+        })
+      })
     })
   }
   return {
@@ -186,7 +271,10 @@ export const createSession = (
   }
 }
 
-const finish = (request: Pending) => request.clear()
+const finish = (request: Pending) => {
+  request.clear()
+  request.cancelUploads?.()
+}
 
 const messageText = (data: RawData) =>
   Array.isArray(data)

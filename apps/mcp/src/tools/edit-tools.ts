@@ -2,11 +2,12 @@ import { compileTimeline, EditOp, TimelineSpec, AgentError } from '@trimo/agent'
 import { Project } from '@trimo/core'
 import { Schema } from 'effect'
 import type { createSession } from '../bridge/session.js'
-import type { ToolDefinition } from './registry.js'
+import { nextUploadStream, prepareMediaRequest } from './media-tools.js'
+import type { ToolContext, ToolDefinition } from './registry.js'
 
 const BatchOptions = {
   ifRevision: Schema.optionalKey(Schema.Int),
-  wait: Schema.optionalKey(Schema.Boolean),
+  wait: Schema.optionalKey(Schema.Literals(['none', 'media', 'proxies'])),
   returnState: Schema.optionalKey(Schema.Boolean),
 }
 
@@ -71,7 +72,7 @@ export const createEditTools = (
       strict: Schema.optionalKey(Schema.Boolean),
     }),
     run: (input, context) =>
-      session.call('edit.apply', batchRequest(input), context),
+      applyMediaEdit(session, batchRequest(input), context),
   },
   ...granular.map((tool) => createGranularEditTool(session, tool)),
   {
@@ -82,6 +83,8 @@ export const createEditTools = (
     input: TimelineInput,
     run: async (input, context) => {
       const settings = Schema.decodeUnknownSync(TimelineInput)(input)
+      const { timeline, ...options } = settings
+      const normalized = normalizeTimelinePaths(timeline)
       const state = await session.call('state.get', { detail: 'full' })
       const decoded = Schema.decodeUnknownResult(
         Schema.Struct({ projectFile: Schema.optionalKey(Project) })
@@ -96,11 +99,23 @@ export const createEditTools = (
           'no_project',
           'Open a project before setting its timeline'
         )
-      const { timeline, ...options } = settings
-      return session.call(
-        'edit.apply',
+      return applyMediaEdit(
+        session,
         {
-          ops: compileTimeline(decoded.success.projectFile, timeline),
+          ops: compileTimeline(
+            decoded.success.projectFile,
+            normalized.timeline
+          ).map((op) => {
+            const media = 'media' in op ? op.media : undefined
+            const reference = Schema.decodeUnknownResult(
+              Schema.Struct({ assetId: Schema.String })
+            )(media)
+            const path =
+              reference._tag === 'Success'
+                ? normalized.paths.get(reference.success.assetId)
+                : undefined
+            return path ? { ...op, media: { path } } : op
+          }),
           ...options,
         },
         context
@@ -108,6 +123,36 @@ export const createEditTools = (
     },
   },
 ]
+
+export const normalizeTimelinePaths = (input: typeof TimelineSpec.Type) => {
+  const paths = new Map<string, string>()
+  let index = 0
+  const normalizeItem = <
+    T extends {
+      media?:
+        | { assetId: string }
+        | { upload: number }
+        | { sticker: string }
+        | { path: string }
+    },
+  >(
+    item: T
+  ) => {
+    if (!item.media || !('path' in item.media)) return item
+    const id = `mcp-path-${++index}-${crypto.randomUUID()}`
+    paths.set(id, item.media.path)
+    return { ...item, media: { assetId: id } }
+  }
+  return {
+    timeline: {
+      ...input,
+      clips: input.clips.map(normalizeItem),
+      ...(input.overlays && { overlays: input.overlays.map(normalizeItem) }),
+      ...(input.audio && { audio: input.audio.map(normalizeItem) }),
+    },
+    paths,
+  }
+}
 
 export const createGranularEditTool = (
   session: ReturnType<typeof createSession>,
@@ -131,8 +176,24 @@ export const createGranularEditTool = (
         ops: [{ ...args, op: op.literal }],
         ...(typeof ifRevision === 'number' && { ifRevision }),
       }
-      return granularSummary(await session.call('edit.apply', request, context))
+      return granularSummary(await applyMediaEdit(session, request, context))
     },
+  }
+}
+
+const applyMediaEdit = async (
+  session: ReturnType<typeof createSession>,
+  request: unknown,
+  context: ToolContext
+) => {
+  const prepared = await prepareMediaRequest(request, nextUploadStream)
+  try {
+    return await session.call('edit.apply', prepared.params, {
+      ...context,
+      uploads: prepared.uploads,
+    })
+  } finally {
+    prepared.uploads.forEach((upload) => upload.source.destroy?.())
   }
 }
 
