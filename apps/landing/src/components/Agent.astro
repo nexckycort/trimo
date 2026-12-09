@@ -1,0 +1,32 @@
+<section class='section agent' aria-labelledby='agent-title'>
+  <div class='wrap layout'>
+    <div class='copy reveal'>
+      <p class='eyebrow'>Trimo MCP · Editor web</p>
+      <h2 id='agent-title' class='title'>Tu agente también puede editar.</h2>
+      <p class='lede'>
+        Conecta un asistente compatible con MCP a Trimo. Pídele que monte tus
+        clips, añada textos y música o exporte el resultado. Tú puedes seguir
+        ajustando el proyecto en el editor.
+      </p>
+      <a class='btn btn-primary' href='/mcp'>Conoce el MCP y cómo conectarlo →</a>
+    </div>
+    <div class='example reveal'>
+      <p class='eyebrow'>Del pedido a la línea de tiempo</p>
+      <blockquote>
+        «Crea un video vertical con estos clips, añade un título de entrada y
+        música de fondo. Muéstrame una vista previa antes de exportar.»
+      </blockquote>
+      <p>Ediciones por lotes, tiempos precisos y deshacer en el mismo proyecto.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .agent { border-top: 1px solid var(--line); }
+  .layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; align-items: center; }
+  .copy { display: grid; justify-items: start; gap: 1.5rem; }
+  .example { padding: 2rem; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--bg-deep); }
+  blockquote { margin: 1.5rem 0; font-size: clamp(1.3rem, 2vw, 1.8rem); line-height: 1.5; }
+  .example > p:last-child { color: var(--muted); line-height: 1.6; }
+  @media (max-width: 56rem) { .layout { grid-template-columns: minmax(0, 1fr); } }
+</style>
