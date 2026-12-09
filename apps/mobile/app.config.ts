@@ -69,7 +69,7 @@ const config: ExpoConfig = {
     },
   },
   android: {
-    package: 'com.vornway.trimo',
+    package: 'com.vornway.trimo2',
     adaptiveIcon: {
       backgroundColor: '#0B0B0F',
       backgroundImage: './assets/images/android-icon-background.png',

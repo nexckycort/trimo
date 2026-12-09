@@ -16,7 +16,7 @@ import androidx.test.uiautomator.Until
 import java.io.File
 
 object Bench {
-  const val TARGET = "com.vornway.trimo"
+  const val TARGET = "com.vornway.trimo2"
   const val SIMPLE = "Bench simple"
   const val LAYERED = "Bench layered"
   const val DRAG = "bench:drag"

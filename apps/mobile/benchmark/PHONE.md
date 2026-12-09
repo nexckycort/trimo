@@ -36,7 +36,7 @@ The full sequence for one run:
 export ANDROID_SERIAL=<serial>
 # 1. Owner: switch Trimo benchmark gestures OFF.
 adb shell am force-stop com.vornway.trimo.benchmark
-adb shell am force-stop com.vornway.trimo
+adb shell am force-stop com.vornway.trimo2
 adb shell 'rm -f /sdcard/Android/media/com.vornway.trimo.benchmark/*'
 # 2. Owner: switch it back ON, go to the home screen, leave the phone unlocked, plugged in and untouched for 30 minutes.
 adb shell dumpsys accessibility | grep -E 'Bound services|Crashed services'   # the service is bound, nothing crashed

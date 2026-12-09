@@ -120,6 +120,6 @@ The app marks what the suite measures with `trimo:` trace sections: `EngineTrace
 
 ### By hand
 
-- Android: Perfetto with the app's sections (`atrace_apps: "com.vornway.trimo"`); `scripts/bench/trace-drag.sh` records one timeline drag.
+- Android: Perfetto with the app's sections (`atrace_apps: "com.vornway.trimo2"`); `scripts/bench/trace-drag.sh` records one timeline drag.
 - iOS: Instruments, Animation Hitches and Time Profiler.
 - React: the React Native DevTools profiler to confirm no component renders during a drag or playback.
