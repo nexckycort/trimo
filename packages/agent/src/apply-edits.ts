@@ -1,6 +1,6 @@
 import type { Asset, Project } from '@trimo/core'
 import { Schema } from 'effect'
-import { EditOp, handleEditOp, type EditOp as Operation } from './ops/index.ts'
+import { EditOp, handleEditOp } from './ops/index.ts'
 import type { WireMediaRef } from './ops/parts.ts'
 
 export type EditContext = {
@@ -23,7 +23,7 @@ export type EditOutcome =
 
 export const applyEdits = (
   project: Project,
-  ops: readonly Operation[],
+  ops: readonly (typeof EditOp.Type)[],
   context: EditContext,
   strict = false
 ): EditOutcome => {
@@ -59,7 +59,10 @@ export const applyEdits = (
 
 export const decodeEditOp = Schema.decodeUnknownResult(EditOp)
 
-export const checkTargets = (project: Project, ops: readonly Operation[]) => {
+export const checkTargets = (
+  project: Project,
+  ops: readonly (typeof EditOp.Type)[]
+) => {
   const initial = new Set([
     ...project.clips.map((item) => item.id),
     ...project.overlays.map((item) => item.id),
@@ -146,7 +149,11 @@ export const checkTargets = (project: Project, ops: readonly Operation[]) => {
   ).errors
 }
 
-const validate = (project: Project, op: Operation, context: EditContext) => {
+const validate = (
+  project: Project,
+  op: typeof EditOp.Type,
+  context: EditContext
+) => {
   const targetId =
     op.op === 'move_clip' || op.op === 'trim_clip' ? op.clipId : undefined
   if (targetId && !project.clips.some((clip) => clip.id === targetId))
