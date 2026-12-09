@@ -1,7 +1,10 @@
+import { toEngineTimeline } from '@trimo/core'
+import { editorStore } from '@/editor/editor-store'
 import { STICKERS } from '@/editor/stickers/stickers'
 import { TEXT_FONTS } from '@/editor/text/fonts'
+import { sourceFrameRate } from '@/export/export-settings'
 import { apply } from './apply'
-import { getCapabilities } from './capabilities'
+import { getCapabilities, hasGpuAdapter } from './capabilities'
 import { undo, redo } from './history'
 import {
   listProjects,
@@ -14,12 +17,20 @@ import { transport } from './transport'
 
 export const commandHandlers = {
   'state.get': getState,
-  'capabilities.get': () =>
-    getCapabilities(
-      navigator.gpu !== undefined,
+  'capabilities.get': async () => {
+    const project = editorStore.state.history.present
+    const openProject = project.id ? project : null
+    const sourceFps = openProject
+      ? await sourceFrameRate(toEngineTimeline(openProject)).catch(() => 0)
+      : 0
+    return getCapabilities(
+      await hasGpuAdapter(navigator.gpu),
       TEXT_FONTS.map((font) => font.id),
-      STICKERS.map((sticker) => sticker.name)
-    ),
+      STICKERS.map((sticker) => sticker.name),
+      openProject,
+      sourceFps
+    )
+  },
   'edit.apply': apply,
   'edit.undo': undo,
   'edit.redo': redo,
