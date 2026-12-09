@@ -1,0 +1,55 @@
+import { expect, test } from 'bun:test'
+import { addImported, createProject, type Asset } from '@trimo/core'
+import { handleLaneOp } from './lane-ops.ts'
+
+const asset: Asset = {
+  id: 'a',
+  uri: 'a',
+  kind: 'video',
+  durationUs: 8_000_000,
+  width: 1,
+  height: 1,
+}
+const project = addImported(
+  createProject({ id: 'p', name: 'p', now: 0 }),
+  [asset],
+  () => 'c'
+)
+const newId = () => 'generated'
+
+test('adds and updates filter segments', () => {
+  const added = handleLaneOp(
+    project,
+    { op: 'add_filter_segment', kind: 'warm', startUs: 0, id: 'f' },
+    newId
+  )
+  expect(
+    handleLaneOp(
+      added,
+      { op: 'update_filter_segment', filterId: 'f', intensity: 0.4 },
+      newId
+    ).filters?.[0]?.intensity
+  ).toBe(0.4)
+})
+
+test('sets main and audio track mute states', () => {
+  expect(
+    handleLaneOp(
+      project,
+      { op: 'set_track_muted', track: 'main', muted: true },
+      newId
+    ).mainTrackMuted
+  ).toBe(true)
+})
+
+test('clears and adds markers', () => {
+  const marked = handleLaneOp(
+    project,
+    { op: 'set_markers', add: [1_000_000] },
+    newId
+  )
+  expect(marked.markers).toEqual([{ id: 'generated', timeUs: 1_000_000 }])
+  expect(
+    handleLaneOp(marked, { op: 'set_markers', clear: true }, newId).markers
+  ).toEqual([])
+})
