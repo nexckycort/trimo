@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'bun:test'
 import {
   isLoopbackOrigin,
+  createConnectGate,
   canReconnect,
   readLoopbackPermission,
   reconnectDelay,
 } from './connection'
 
 describe('agent connection helpers', () => {
+  it('ignores an earlier connect attempt after a concurrent retry starts', () => {
+    const gate = createConnectGate()
+    const first = gate.begin()
+    const second = gate.begin()
+    expect(gate.isCurrent(first)).toBe(false)
+    expect(gate.isCurrent(second)).toBe(true)
+  })
   it('allows reconnecting stopped states but not active states', () => {
     expect(canReconnect('replaced')).toBe(true)
     expect(canReconnect('ended')).toBe(true)

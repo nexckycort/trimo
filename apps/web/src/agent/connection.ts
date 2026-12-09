@@ -7,6 +7,14 @@ import {
 } from './dispatch'
 import { PAIRING_STORAGE_KEY } from './pairing-link'
 
+export const createConnectGate = () => {
+  let current = 0
+  return {
+    begin: () => ++current,
+    isCurrent: (attempt: number) => attempt === current,
+  }
+}
+
 const retryDelays = [500, 1_000, 2_000, 4_000, 8_000] as const
 type PermissionState = 'granted' | 'prompt' | 'denied' | 'unsupported'
 
@@ -18,6 +26,7 @@ let retryTimer: ReturnType<typeof setTimeout> | undefined
 let stopped = true
 let finalStatus: 'replaced' | 'ended' | 'blocked' | undefined
 const tabId = crypto.randomUUID()
+const connectGate = createConnectGate()
 
 export const isLoopbackOrigin = (origin: string) => {
   const { protocol, hostname } = new URL(origin)
@@ -48,7 +57,9 @@ export const connect = async (
   nextPairing: Pairing,
   options: { allowPrompt?: boolean } = {}
 ) => {
+  const attempt = connectGate.begin()
   const { commandHandlers } = await import('./commands/registry')
+  if (!connectGate.isCurrent(attempt)) return false
   setAgentCommandHandlers(commandHandlers)
   stopped = true
   stopSocket(false)
@@ -65,6 +76,7 @@ export const connect = async (
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Chrome exposes this permission before DOM typings do.
     navigator.permissions.query({ name: name as PermissionName })
   )
+  if (!connectGate.isCurrent(attempt)) return false
   if (permission === 'denied') {
     finalStatus = 'blocked'
     setAgentState({ status: 'blocked', pairing: nextPairing })
@@ -81,6 +93,7 @@ export const connect = async (
 }
 
 export const disconnect = () => {
+  connectGate.begin()
   stopped = true
   finalStatus = 'ended'
   window.removeEventListener('pagehide', sendUnload)
