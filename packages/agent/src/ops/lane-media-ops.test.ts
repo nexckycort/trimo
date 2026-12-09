@@ -85,6 +85,29 @@ test('update_overlay changes position and volume', () => {
     ).overlays[0]
   ).toMatchObject({ startUs: 1_000_000, volume: 0.3 })
 })
+test('update_overlay trims before applying its requested position', () => {
+  const withOverlay = handleLaneMedia(
+    project,
+    { op: 'add_overlay', media: { assetId: 'v' }, startUs: 0, id: 'over' },
+    media,
+    newId
+  )
+  const updated = handleLaneMedia(
+    withOverlay,
+    {
+      op: 'update_overlay',
+      overlayId: 'over',
+      startUs: 5_000_000,
+      inUs: 2_000_000,
+    },
+    media,
+    newId
+  )
+  expect(updated.overlays[0]).toMatchObject({
+    startUs: 5_000_000,
+    inUs: 2_000_000,
+  })
+})
 
 test('overlay operations apply look fields and keyframes', () => {
   const looked = handleLaneMedia(

@@ -131,28 +131,28 @@ export const handleLaneMedia = (
   if (op.op === 'update_overlay') {
     const overlay = project.overlays.find((item) => item.id === op.overlayId)
     if (!overlay) return project
-    const moved =
-      op.startUs === undefined
-        ? project
-        : moveOverlay(project, op.overlayId, op.startUs)
     const start =
       op.inUs === undefined
-        ? moved
-        : trimOverlay(moved, op.overlayId, 'start', op.inUs - overlay.inUs)
+        ? project
+        : trimOverlay(project, op.overlayId, 'start', op.inUs - overlay.inUs)
     const end =
       op.outUs === undefined
         ? start
         : trimOverlay(start, op.overlayId, 'end', op.outUs - overlay.outUs)
+    const moved =
+      op.startUs === undefined
+        ? end
+        : moveOverlay(end, op.overlayId, op.startUs)
     const transformed = op.transform
       ? op.atUs === undefined
-        ? setOverlayTransform(end, op.overlayId, clean(op.transform))
+        ? setOverlayTransform(moved, op.overlayId, clean(op.transform))
         : setTransformAt(
-            addKeyframe(end, { kind: 'overlay', id: op.overlayId }, op.atUs),
+            addKeyframe(moved, { kind: 'overlay', id: op.overlayId }, op.atUs),
             op.overlayId,
             op.atUs,
             clean(op.transform)
           )
-      : end
+      : moved
     const looked = overlayLook(transformed, op.overlayId, op)
     const volume =
       op.volume === undefined

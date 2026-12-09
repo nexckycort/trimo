@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test'
-import { addImported, createProject, type Asset } from '@trimo/core'
+import {
+  addAudioClip,
+  addImported,
+  createProject,
+  trimAudioClip,
+  type Asset,
+} from '@trimo/core'
 import { handleKeyAudio } from './key-audio-ops.ts'
 
 const video: Asset = {
@@ -104,4 +110,23 @@ test('update_audio changes volume', () => {
       newId
     ).audioClips[0]?.volume
   ).toBe(0.3)
+})
+test('update_audio can move a trimmed window beyond its old end', () => {
+  const added = addAudioClip(project, audio, 'audio', 0)
+  const trimmed = trimAudioClip(
+    trimAudioClip(added, 'audio', 'start', 1_000_000),
+    'audio',
+    'end',
+    -6_000_000
+  )
+  const updated = handleKeyAudio(
+    trimmed,
+    { op: 'update_audio', audioId: 'audio', inUs: 5_000_000, outUs: 6_000_000 },
+    media,
+    newId
+  )
+  expect(updated.audioClips[0]).toMatchObject({
+    inUs: 5_000_000,
+    outUs: 6_000_000,
+  })
 })

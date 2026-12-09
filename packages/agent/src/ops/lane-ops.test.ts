@@ -46,6 +46,33 @@ test('adds and updates filter segments', () => {
     intensity: 0.4,
   })
 })
+test('update_filter_segment computes the new end from its moved position', () => {
+  const added = handleLaneOp(
+    project,
+    {
+      op: 'add_filter_segment',
+      kind: 'warm',
+      startUs: 0,
+      endUs: 3_000_000,
+      id: 'f',
+    },
+    newId
+  )
+  const updated = handleLaneOp(
+    added,
+    {
+      op: 'update_filter_segment',
+      filterId: 'f',
+      startUs: 5_000_000,
+      endUs: 9_000_000,
+    },
+    newId
+  )
+  expect(updated.filters?.[0]).toMatchObject({
+    startUs: 5_000_000,
+    endUs: 9_000_000,
+  })
+})
 
 test('sets main and audio track mute states', () => {
   expect(

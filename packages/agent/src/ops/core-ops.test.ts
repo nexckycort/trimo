@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { addImported, createProject, type Asset } from '@trimo/core'
+import { addImported, createProject, trimClip, type Asset } from '@trimo/core'
 import { handleCoreOp } from './core-ops.ts'
 
 const asset: Asset = {
@@ -32,6 +32,26 @@ test('update_clip applies speed and volume', () => {
     newId
   )
   expect(updated.clips[0]).toMatchObject({ speed: 2, volume: 0.5 })
+})
+test('update_clip can move a trimmed window beyond its old end', () => {
+  const trimmed = trimClip(
+    trimClip(
+      addImported(project, [asset], () => 'c'),
+      'c',
+      'start',
+      1_000_000
+    ),
+    'c',
+    'end',
+    -6_000_000
+  )
+  const updated = handleCoreOp(
+    trimmed,
+    { op: 'update_clip', clipId: 'c', inUs: 5_000_000, outUs: 6_000_000 },
+    media,
+    newId
+  )
+  expect(updated.clips[0]).toMatchObject({ inUs: 5_000_000, outUs: 6_000_000 })
 })
 test('duplicate_clip creates a second clip', () => {
   const withClip = addImported(project, [asset], () => 'c')

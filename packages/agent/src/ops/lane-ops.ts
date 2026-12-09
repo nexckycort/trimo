@@ -78,7 +78,7 @@ export const handleLaneOp = (
       op.kind === undefined
         ? moved
         : setFilterSegmentKind(moved, op.filterId, op.kind)
-    const target = project.filters?.find((item) => item.id === op.filterId)
+    const target = moved.filters?.find((item) => item.id === op.filterId)
     const ended =
       op.endUs === undefined || !target
         ? typed

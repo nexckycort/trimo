@@ -84,12 +84,20 @@ export const handleCoreOp = (
     const endDelta = clip.reversed
       ? (clip.inUs - inUs) / clip.speed
       : (outUs - clip.outUs) / clip.speed
-    const trimmed = trimClip(
-      trimClip(project, op.clipId, 'start', startDelta),
-      op.clipId,
-      'end',
-      endDelta
-    )
+    const trimmed =
+      op.outUs !== undefined && op.outUs > clip.outUs
+        ? trimClip(
+            trimClip(project, op.clipId, 'end', endDelta),
+            op.clipId,
+            'start',
+            startDelta
+          )
+        : trimClip(
+            trimClip(project, op.clipId, 'start', startDelta),
+            op.clipId,
+            'end',
+            endDelta
+          )
     const sped =
       op.speed === undefined
         ? trimmed
