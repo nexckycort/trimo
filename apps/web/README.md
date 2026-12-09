@@ -21,6 +21,7 @@ bun run preview    # serve dist/
 
 - `src/routes`: TanStack Router routes: the projects page, the editor (`editor.$projectId`) and batch compression.
 - `src/editor`: the editor page, its store, transport and preview, and one folder per tool (`text`, `audio`, `overlay`, `captions`…).
+- `src/agent`: pairing consent, bridge connection, and MCP command handling for the open editor.
 - `src/editor/tools`: the tool registry, as on mobile ([`docs/editor-tools.md`](../../docs/editor-tools.md)).
 - `src/editor/timeline`: the timeline, drawn on a canvas in a worker, outside React's render cycle.
 - `src/media`, `src/storage`, `src/projects`, `src/project-io`: media import and proxies, OPFS storage, the project list and `.trimo` import/export.
@@ -30,6 +31,10 @@ bun run preview    # serve dist/
 - `e2e`: end-to-end flows. `bench`: performance benchmarks. `demo`: a reproducible demo recording ([its guide](demo/README.md)).
 
 The video engine is [`packages/web-engine`](../../packages/web-engine/README.md) and the audio engine is [`packages/web-audio`](../../packages/web-audio/README.md).
+
+## MCP agents
+
+The editor can connect to a local MCP client through [`trimo-mcp`](../mcp/README.md). Pairing links open an explicit consent dialog; the editor stays connected only while this tab is open.
 
 ## Rules
 
