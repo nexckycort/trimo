@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test'
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { open, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { CHUNK_BYTES, createSendWindow, encodeFrame } from '@trimo/agent'
@@ -104,6 +104,61 @@ describe('download receiver', () => {
     await expect(readFile(`${path}.part`)).resolves.toEqual(
       Buffer.from('another download')
     )
+  })
+
+  it('keeps a concurrent download from deleting the first download part', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-download-'))
+    directories.push(directory)
+    const path = join(directory, 'export.mp4')
+    const first = createDownload(path)
+    await first.open({
+      id: 'request-first',
+      stream: 21,
+      name: 'export.mp4',
+      mime: 'video/mp4',
+      size: 1,
+    })
+    const second = createDownload(path)
+    await expect(
+      second.open({
+        id: 'request-second',
+        stream: 22,
+        name: 'export.mp4',
+        mime: 'video/mp4',
+        size: 1,
+      })
+    ).rejects.toMatchObject({ code: 'EEXIST' })
+    await expect(readFile(`${path}.part`)).resolves.toEqual(Buffer.alloc(0))
+    await first.write(encodeFrame(21, new Uint8Array([7])))
+    await first.end(21)
+    await expect(readFile(path)).resolves.toEqual(Buffer.from([7]))
+  })
+
+  it('waits for a pending part-file open before completing shutdown cleanup', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-download-'))
+    directories.push(directory)
+    const path = join(directory, 'export.mp4')
+    let releaseOpen!: () => void
+    const openGate = new Promise<void>((resolve) => {
+      releaseOpen = resolve
+    })
+    const download = createDownload(path, undefined, async (...args) => {
+      await openGate
+      return open(...args)
+    })
+    const opening = download.open({
+      id: 'request-pending',
+      stream: 23,
+      name: 'export.mp4',
+      mime: 'video/mp4',
+      size: 1,
+    })
+    await Promise.resolve()
+    const cleanup = cleanupDownloads()
+    releaseOpen()
+    await Promise.allSettled([opening, cleanup])
+    await expect(download.completed).rejects.toThrow('shutting down')
+    await expect(stat(`${path}.part`)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
   it('removes an owned part file during shutdown cleanup', async () => {

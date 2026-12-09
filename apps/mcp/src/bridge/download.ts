@@ -23,7 +23,8 @@ export const cleanupDownloads = async () => {
 
 export const createDownload = (
   path: string,
-  onProgress?: (fraction: number) => void
+  onProgress?: (fraction: number) => void,
+  openPart = open
 ) => {
   const partPath = `${path}.part`
   let handle: FileHandle | undefined
@@ -49,7 +50,7 @@ export const createDownload = (
     requestId = metadata.id
     stream = metadata.stream
     size = metadata.size
-    opening = open(partPath, 'wx').then(async (file) => {
+    opening = openPart(partPath, 'wx').then(async (file) => {
       ownsPart = true
       if (!settled) {
         handle = file
@@ -106,6 +107,7 @@ export const createDownload = (
   const fail = async (error: unknown) => {
     if (settled) return
     settled = true
+    await opening?.catch(() => undefined)
     const current = handle
     handle = undefined
     await current?.close().catch(() => undefined)
