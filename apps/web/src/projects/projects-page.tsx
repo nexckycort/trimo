@@ -4,6 +4,7 @@ import { type ProjectSort, visibleProjects } from '@trimo/core'
 import { useEffect, useState } from 'react'
 import MovieIcon from '~icons/material-symbols/movie-outline'
 import SearchOffIcon from '~icons/material-symbols/search-off'
+import { ConnectAgentButton } from '@/agent/connect-agent-button'
 import { buttonVariants } from '@/components/ui/button-variants'
 import {
   Empty,
@@ -53,6 +54,7 @@ export function ProjectsPage() {
         </Link>
         <ImportProjectButton />
         {projects.length > 0 && <NewProjectButton />}
+        <ConnectAgentButton />
         <LanguageMenu />
         <ThemeMenu />
         <AboutDialog />

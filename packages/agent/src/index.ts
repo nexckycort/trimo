@@ -8,6 +8,7 @@ export {
 } from './frames.ts'
 export { mediaKind } from './media-types.ts'
 export { applyEdits, checkTargets } from './apply-edits.ts'
+export { summarizeProject } from './summary.ts'
 export type { EditContext, EditOutcome } from './apply-edits.ts'
 export { EditOp } from './ops/index.ts'
 export { formatPairing, isAllowedOrigin, parsePairing } from './pairing.ts'

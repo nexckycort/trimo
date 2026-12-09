@@ -1,5 +1,4 @@
 import { type Asset, MIN_CLIP_US } from '@trimo/core'
-export { addImported } from '@trimo/core'
 
 export type MediaProbe =
   | {
