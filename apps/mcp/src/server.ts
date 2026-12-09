@@ -39,6 +39,7 @@ export const createMcpServer = async (
     ...createTransportTools(session),
     ...createOutputTools(session),
   ]
+  const sourcePaths = new Map<string, string>()
   const server = new Server(
     { name: 'trimo-mcp', version: packageVersion },
     { capabilities: { tools: {} }, instructions }
@@ -85,7 +86,11 @@ export const createMcpServer = async (
       }),
     }
     try {
-      const result = await tool.run(decoded.success, context)
+      const result = addSourcePaths(
+        tool.name,
+        await tool.run(decoded.success, context),
+        sourcePaths
+      )
       return tool.name === 'preview_frame'
         ? toolImageSuccess(
             Schema.decodeUnknownSync(
@@ -149,4 +154,45 @@ const toolAnnotations: Record<
   export_video: { destructiveHint: true, openWorldHint: true },
   import_media: { destructiveHint: true, openWorldHint: true },
   preview_frame: { readOnlyHint: true, openWorldHint: true },
+
+export const addSourcePaths = (
+  name: string,
+  result: unknown,
+  sourcePaths: Map<string, string>
+) => {
+  const decoded = Schema.decodeUnknownResult(
+    Schema.Record(Schema.String, Schema.Unknown)
+  )(result)
+  if (decoded._tag === 'Failure') return result
+  const value = decoded.success
+  if (name === 'import_media' && Array.isArray(value.assets))
+    value.assets.forEach((asset) => {
+      const item = Schema.decodeUnknownResult(
+        Schema.Struct({ assetId: Schema.String, path: Schema.String })
+      )(asset)
+      if (item._tag === 'Success')
+        sourcePaths.set(item.success.assetId, item.success.path)
+    })
+  if (name !== 'get_state') return result
+  const project = Schema.decodeUnknownResult(
+    Schema.Struct({ assets: Schema.Array(Schema.Unknown) })
+  )(value.project)
+  if (project._tag === 'Failure') return result
+  return {
+    ...value,
+    project: {
+      ...Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Unknown))(
+        value.project
+      ),
+      assets: project.success.assets.map((asset) => {
+        const item = Schema.decodeUnknownResult(
+          Schema.Record(Schema.String, Schema.Unknown)
+        )(asset)
+        if (item._tag === 'Failure' || typeof item.success.id !== 'string')
+          return asset
+        const sourcePath = sourcePaths.get(item.success.id)
+        return sourcePath ? { ...item.success, sourcePath } : asset
+      }),
+    },
+  }
 }

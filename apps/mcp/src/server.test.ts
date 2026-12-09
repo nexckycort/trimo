@@ -7,7 +7,7 @@ import { Schema } from 'effect'
 import { startBridgeHost } from './bridge/host.js'
 import { createSession } from './bridge/session.js'
 import { packageVersion } from './package-version.js'
-import { createMcpServer } from './server.js'
+import { addSourcePaths, createMcpServer } from './server.js'
 
 const servers: { close: () => Promise<void> }[] = []
 const bridges: ReturnType<typeof startBridgeHost>[] = []
@@ -34,6 +34,29 @@ const setup = async (open = true) => {
 }
 
 describe('stdio MCP protocol', () => {
+  it('adds imported source paths to later state results', () => {
+    const sourcePaths = new Map<string, string>()
+    addSourcePaths(
+      'import_media',
+      { assets: [{ assetId: 'asset-a', path: '/tmp/a.mp4' }] },
+      sourcePaths
+    )
+    expect(
+      addSourcePaths(
+        'get_state',
+        { project: { assets: [{ id: 'asset-a' }, { id: 'asset-b' }] } },
+        sourcePaths
+      )
+    ).toEqual({
+      project: {
+        assets: [
+          { id: 'asset-a', sourcePath: '/tmp/a.mp4' },
+          { id: 'asset-b' },
+        ],
+      },
+    })
+  })
+
   it('respects the server no-open setting for connect', async () => {
     const client = await setup(false)
     const result = await client.callTool({
