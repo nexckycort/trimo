@@ -154,6 +154,7 @@ const toolAnnotations: Record<
   export_video: { destructiveHint: true, openWorldHint: true },
   import_media: { destructiveHint: true, openWorldHint: true },
   preview_frame: { readOnlyHint: true, openWorldHint: true },
+}
 
 export const addSourcePaths = (
   name: string,
