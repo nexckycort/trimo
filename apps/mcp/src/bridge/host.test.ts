@@ -57,6 +57,18 @@ test('rejects an origin outside the allowlist', async () => {
   expect(code).toBe(403)
 })
 
+test('closes malformed first frames without crashing the bridge', async () => {
+  const bridge = host()
+  const port = await bridge.port
+  const websocket = new WebSocket(`ws://127.0.0.1:${port}/trimo`, {
+    origin: 'https://trimo-editor.nyv.app',
+  })
+  await new Promise<void>((resolve) => websocket.once('open', resolve))
+  websocket.send('{not-json')
+  await new Promise<void>((resolve) => websocket.once('close', resolve))
+  expect(bridge.controller).toBeUndefined()
+})
+
 const messageText = (data: WebSocket.RawData) =>
   Array.isArray(data)
     ? Buffer.concat(data).toString()

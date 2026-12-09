@@ -43,6 +43,7 @@ export const startBridgeHost = (options: {
     )
   })
   sockets.on('connection', (websocket) => {
+    websocket.on('error', () => undefined)
     let authenticated = false
     let missedPongs = 0
     const timeout = setTimeout(() => {
@@ -51,7 +52,7 @@ export const startBridgeHost = (options: {
     websocket.once('message', (data, binary) => {
       const decoded = binary
         ? undefined
-        : decodeEditorMessage(JSON.parse(messageText(data)))
+        : decodeEditorMessage(parseMessage(data))
       if (
         !decoded ||
         decoded._tag !== 'Success' ||
@@ -139,9 +140,17 @@ const sameToken = (received: string, expected: string) => {
   )
 }
 
-const messageText = (data: import('ws').RawData) =>
+const messageText = (data: WebSocket.RawData) =>
   Array.isArray(data)
     ? Buffer.concat(data).toString()
     : data instanceof ArrayBuffer
       ? Buffer.from(new Uint8Array(data)).toString()
       : data.toString()
+
+const parseMessage = (data: WebSocket.RawData) => {
+  try {
+    return JSON.parse(messageText(data))
+  } catch {
+    return undefined
+  }
+}

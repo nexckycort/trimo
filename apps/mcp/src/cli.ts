@@ -16,7 +16,10 @@ else {
     onController: (socket, commands) => session.attach(socket, commands),
   })
   process.stderr.write(`${await bridge.pairingUrl()}\n`)
-  process.on('SIGINT', () => void bridge.close())
-  process.on('SIGTERM', () => void bridge.close())
+  const shutdown = () => void bridge.close().finally(() => process.exit(0))
+  process.on('SIGINT', shutdown)
+  process.on('SIGTERM', shutdown)
+  process.stdin.on('end', shutdown)
+  process.stdin.on('close', shutdown)
   await createMcpServer(session, bridge)
 }
