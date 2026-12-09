@@ -1,11 +1,11 @@
-import packageJson from '../package.json' with { type: 'json' }
 import { startBridgeHost } from './bridge/host.ts'
 import { createSession } from './bridge/session.ts'
 import { parseConfig } from './config.ts'
+import { packageVersion } from './package-version.ts'
 import { createMcpServer } from './server.ts'
 
 const config = parseConfig(process.argv.slice(2))
-if (config.version) process.stdout.write(`${packageJson.version}\n`)
+if (config.version) process.stdout.write(`${packageVersion}\n`)
 else if (config.help)
   process.stdout.write('trimo-mcp [--editor-url URL] [--no-open]\n')
 else {
@@ -14,6 +14,7 @@ else {
   bridge = startBridgeHost({
     editorUrl: config.editorUrl,
     extraOrigins: config.allowOrigins,
+    version: packageVersion,
     onController: (socket, commands) => session.attach(socket, commands),
   })
   process.stderr.write(`${await bridge.pairingUrl()}\n`)

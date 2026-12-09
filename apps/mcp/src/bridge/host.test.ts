@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import WebSocket from 'ws'
+import { packageVersion } from '../package-version.js'
 import { startBridgeHost } from './host.ts'
 
 const hosts: ReturnType<typeof startBridgeHost>[] = []
@@ -36,7 +37,7 @@ test('authenticates a controller and returns a pairing URL', async () => {
   )
   expect(JSON.parse(welcome)).toMatchObject({
     type: 'welcome',
-    server: { name: 'trimo-mcp' },
+    server: { name: 'trimo-mcp', version: packageVersion },
   })
   expect(await bridge.waitForController()).toBeDefined()
   expect(await bridge.pairingUrl()).toContain(`#agent=${port}.`)

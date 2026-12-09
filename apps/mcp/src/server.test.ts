@@ -3,6 +3,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { startBridgeHost } from './bridge/host.js'
 import { createSession } from './bridge/session.js'
+import { packageVersion } from './package-version.js'
 import { createMcpServer } from './server.js'
 
 const servers: { close: () => Promise<void> }[] = []
@@ -38,6 +39,14 @@ describe('stdio MCP protocol', () => {
     })
     expect(result.isError).not.toBe(true)
     expect(result.content).toHaveLength(1)
+  })
+
+  it('reports the package manifest version in MCP metadata', async () => {
+    const client = await setup()
+    expect(client.getServerVersion()).toMatchObject({
+      name: 'trimo-mcp',
+      version: packageVersion,
+    })
   })
 
   it('lists all 46 non-byte tools with JSON schemas', async () => {

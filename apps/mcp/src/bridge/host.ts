@@ -6,6 +6,7 @@ import {
   PROTOCOL_VERSION,
 } from '@trimo/agent'
 import { WebSocketServer, type RawData, type WebSocket } from 'ws'
+import { packageVersion } from '../package-version.js'
 
 export const startBridgeHost = (options: {
   editorUrl: string
@@ -79,7 +80,10 @@ export const startBridgeHost = (options: {
         JSON.stringify({
           type: 'welcome',
           v: PROTOCOL_VERSION,
-          server: { name: 'trimo-mcp', version: options.version ?? '0.1.0' },
+          server: {
+            name: 'trimo-mcp',
+            version: options.version ?? packageVersion,
+          },
         })
       )
       connectWaiters.splice(0).forEach((resolve) => resolve())

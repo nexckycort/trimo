@@ -11,6 +11,7 @@ import { AgentError } from '@trimo/agent'
 import { Schema } from 'effect'
 import type { startBridgeHost } from './bridge/host.js'
 import type { createSession } from './bridge/session.js'
+import { packageVersion } from './package-version.js'
 import { toolError, toolSuccess } from './result.js'
 import { createEditTools } from './tools/edit-tools.js'
 import type { ToolContext, ToolDefinition } from './tools/registry.js'
@@ -35,7 +36,7 @@ export const createMcpServer = async (
     ...createTransportTools(session),
   ]
   const server = new Server(
-    { name: 'trimo-mcp', version: '0.1.0' },
+    { name: 'trimo-mcp', version: packageVersion },
     { capabilities: { tools: {} }, instructions }
   )
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
