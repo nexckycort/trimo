@@ -16,13 +16,16 @@ import { GITHUB_URL, WEB_EDITOR_URL } from '../site'
       <li>Linux con glibc o macOS en x64 o arm64, o Windows en x64. En Linux y macOS, el instalador usa Bash, curl, utilidades básicas del sistema y <code>sha256sum</code> o <code>shasum</code>.</li>
     </ul>
     <h2>1. Instala el servidor local</h2>
-    <p>La instalación estará disponible cuando se publique la primera versión binaria de Trimo MCP. En Linux y macOS, usa este comando:</p>
+    <p>Para usar estos comandos necesitas <a href={`${GITHUB_URL}/releases`}>Trimo MCP 0.2.0 o posterior</a>. En Linux y macOS, instala el binario con este comando.</p>
     <pre><code>curl -fsSL https://raw.githubusercontent.com/nexckycort/trimo/main/apps/mcp/install.sh | bash</code></pre>
-    <p>El script verifica la descarga con SHA-256 y guarda el ejecutable en <code>~/.local/bin</code> sin sudo. El ejecutable incluye su entorno de ejecución. En Windows, descarga el <code>.exe</code> de la versión y verifica su suma SHA-256 según el README.</p>
+    <p>El script verifica la descarga con SHA-256 e instala <code>trimo-mcp</code> y el acceso directo <code>trimo</code> en <code>~/.local/bin</code> sin sudo. Si esa carpeta está fuera de tu <code>PATH</code>, agrégala o usa <code>~/.local/bin/trimo-mcp</code> directamente.</p>
     <h2>2. Conecta tu cliente MCP</h2>
-    <p>Configura <code>trimo-mcp</code> como comando del servidor por stdio. Si el cliente no encuentra el ejecutable en su <code>PATH</code>, usa su ruta absoluta. Por ejemplo, en un cliente con configuración JSON:</p>
-    <pre><code>{JSON.stringify({ mcpServers: { trimo: { command: 'trimo-mcp' } } }, null, 2)}</code></pre>
-    <p>El cliente inicia el servidor cuando carga la configuración. Pídele que use <code>connect</code> para abrir el enlace de conexión y acepta la solicitud en Trimo.</p>
+    <p>Con la CLI de Codex o Claude Code en tu <code>PATH</code>, ejecuta el comando de tu cliente.</p>
+    <pre><code>{'trimo mcp install codex\ntrimo mcp install claude'}</code></pre>
+    <p>Reinicia el cliente, pídele que use <code>connect</code> y acepta la solicitud en Trimo.</p>
+    <p>En Windows x64, descarga y verifica el <code>.exe</code> siguiendo el README. Puedes ejecutarlo en PowerShell, por ejemplo con <code>{'.\\trimo-mcp.exe mcp install claude'}</code>, si la CLI del cliente está disponible como ejecutable en tu <code>PATH</code>.</p>
+    <p>Para otros clientes, configura un servidor stdio con la ruta absoluta al binario, sin argumentos. Si tu cliente usa JSON, sustituye la ruta de este ejemplo por la tuya.</p>
+    <pre><code>{JSON.stringify({ mcpServers: { trimo: { command: '/ruta/absoluta/a/trimo-mcp' } } }, null, 2)}</code></pre>
     <h2>3. Pide tu primer montaje</h2>
     <blockquote>«Importa los videos de estas rutas, crea un proyecto vertical, recorta cada toma y añade un título de entrada. Enséñame una vista previa antes de exportar.»</blockquote>
     <p>Indica las rutas de los archivos, el orden, los tiempos y el resultado que buscas. El agente puede consultar las capacidades del editor, aplicar varias ediciones en un lote y exportar a una ruta local. Mantén visible la pestaña para obtener vistas previas.</p>

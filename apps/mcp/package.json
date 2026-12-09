@@ -1,6 +1,6 @@
 {
   "name": "trimo-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server that lets AI agents edit videos in the Trimo web editor",
   "license": "MIT",
   "repository": {
@@ -21,7 +21,7 @@
   },
   "scripts": {
     "build": "bun build.ts",
-    "build:binary": "bun build src/cli.ts --compile --no-compile-autoload-dotenv --no-compile-autoload-bunfig --external bufferutil --external utf-8-validate",
+    "build:binary": "bun build src/cli.ts --compile --define TRIMO_MCP_STANDALONE=true --no-compile-autoload-dotenv --no-compile-autoload-bunfig --external bufferutil --external utf-8-validate",
     "start": "bun src/cli.ts",
     "clean": "rm -rf node_modules dist",
     "fmt:fix": "bun fmt",
