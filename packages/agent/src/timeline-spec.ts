@@ -33,7 +33,7 @@ export const ClipSpec = Schema.Struct({
   rotate90: Schema.optional(Schema.Boolean),
   fit: Schema.optional(Schema.Literals(['fit', 'fill'])),
   transform: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
-  animationIn: Schema.optional(
+  animIn: Schema.optional(
     Schema.Union([
       Schema.Struct({
         kind: ClipAnimationKind,
@@ -42,7 +42,7 @@ export const ClipSpec = Schema.Struct({
       Schema.Null,
     ])
   ),
-  animationOut: Schema.optional(
+  animOut: Schema.optional(
     Schema.Union([
       Schema.Struct({
         kind: ClipAnimationKind,
