@@ -1,5 +1,6 @@
 import { decodeServerMessage, PROTOCOL_VERSION } from '@trimo/agent'
 import { agentStore, setAgentState, type Pairing } from './agent-store'
+import { inboundStreams } from './commands/media'
 import {
   agentCommandHandlers,
   createDispatcher,
@@ -121,6 +122,7 @@ export const canReconnect = (status: string) =>
 
 const openSocket = (currentPairing: Pairing) => {
   const current = new WebSocket(`ws://127.0.0.1:${currentPairing.port}/trimo`)
+  current.binaryType = 'arraybuffer'
   socket = current
   const currentDispatcher = createDispatcher(
     () => agentCommandHandlers,
@@ -142,10 +144,28 @@ const openSocket = (currentPairing: Pairing) => {
     )
   )
   current.addEventListener('message', (event) => {
+    if (event.data instanceof ArrayBuffer) {
+      void inboundStreams
+        .write(new Uint8Array(event.data))
+        .then((ack) => {
+          if (ack && current.readyState === WebSocket.OPEN)
+            current.send(JSON.stringify({ type: 'stream.ack', ...ack }))
+        })
+        .catch(() => undefined)
+      return
+    }
     if (typeof event.data !== 'string') return
     const decoded = decodeServerMessage(parseJson(event.data))
     if (decoded._tag !== 'Success') return
     const message = decoded.success
+    if (message.type === 'stream.end') {
+      void inboundStreams.end(message.stream)
+      return
+    }
+    if (message.type === 'stream.abort') {
+      inboundStreams.abort(message.stream, message.message)
+      return
+    }
     if (message.type === 'welcome') {
       retryCount = 0
       setAgentState({ status: 'connected', pairing: currentPairing })
