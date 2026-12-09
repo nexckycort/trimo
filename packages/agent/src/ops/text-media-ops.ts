@@ -70,6 +70,12 @@ export const UpdateText = Schema.Struct({
   startUs: Schema.optional(TimeUs),
   endUs: Schema.optional(TimeUs),
   atUs: Schema.optional(TimeUs),
+  color: Schema.optional(Schema.String),
+  font: Schema.optional(Schema.String),
+  align: Schema.optional(Schema.Literals(['left', 'center', 'right'])),
+  background: Schema.optional(Schema.Boolean),
+  shadow: Schema.optional(Schema.Boolean),
+  stroke: Schema.optional(Schema.Union([TextStroke, Schema.Null])),
   style: Schema.optional(TextStyleSchema),
   template: Schema.optional(
     Schema.Literals(TEXT_TEMPLATES.map((template) => template.id))
@@ -137,18 +143,21 @@ export const handleTextMedia = (
       ...(op.shadow !== undefined && { shadow: op.shadow }),
     }
     const id = op.id ?? newId()
-    const added = addText(project, id, op.startUs, op.text, style)
+    const added = addText(project, id, op.startUs, op.text)
     const templated = op.template
       ? applyTextTemplate(added, id, op.template)
       : added
+    const styled = Object.keys(style).length
+      ? styleText(templated, id, style)
+      : templated
     const placed =
       op.x !== undefined || op.y !== undefined || op.size !== undefined
-        ? setTextPlacementAt(templated, id, op.startUs, {
+        ? setTextPlacementAt(styled, id, op.startUs, {
             ...(op.x !== undefined && { x: op.x }),
             ...(op.y !== undefined && { y: op.y }),
             ...(op.size !== undefined && { size: op.size }),
           })
-        : templated
+        : styled
     const rotated =
       op.rotation === undefined ? placed : rotateText(placed, id, op.rotation)
     const animatedIn = op.animIn
@@ -173,6 +182,12 @@ export const handleTextMedia = (
       ...(op.style?.font !== undefined && { font: op.style.font }),
       ...(op.style?.align !== undefined && { align: op.style.align }),
       ...(op.style?.shadow !== undefined && { shadow: op.style.shadow }),
+      ...(op.color !== undefined && { color: op.color }),
+      ...(op.font !== undefined && { font: op.font }),
+      ...(op.align !== undefined && { align: op.align }),
+      ...(op.background !== undefined && { background: op.background }),
+      ...(op.shadow !== undefined && { shadow: op.shadow }),
+      ...(op.stroke !== undefined && { stroke: op.stroke }),
     }
     const styled = Object.keys(style).length
       ? styleText(project, op.textId, style)

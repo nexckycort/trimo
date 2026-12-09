@@ -1,6 +1,12 @@
 import { expect, test } from 'bun:test'
-import { addImported, createProject, type Asset } from '@trimo/core'
-import { handleTextMedia } from './text-media-ops.ts'
+import {
+  addImported,
+  createProject,
+  TEXT_TEMPLATES,
+  type Asset,
+} from '@trimo/core'
+import { Schema } from 'effect'
+import { handleTextMedia, UpdateText } from './text-media-ops.ts'
 
 const asset: Asset = {
   id: 'a',
@@ -46,6 +52,50 @@ test('add_text adds a styled title', () =>
       newId
     ).texts[0]
   ).toMatchObject({ id: 'title', text: 'Title', color: '#ff0000' }))
+
+test('update_text accepts flat style fields and applies stroke', () => {
+  const withText = handleTextMedia(
+    project,
+    { op: 'add_text', text: 'A', startUs: 0, id: 'styled' },
+    media,
+    newId
+  )
+  const op = Schema.decodeUnknownSync(UpdateText)({
+    op: 'update_text',
+    textId: 'styled',
+    color: '#00ff00',
+    font: 'sans',
+    align: 'left',
+    background: true,
+    shadow: true,
+    stroke: { color: '#000000', width: 0.2 },
+  })
+  expect(handleTextMedia(withText, op, media, newId).texts[0]).toMatchObject({
+    color: '#00ff00',
+    font: 'sans',
+    align: 'left',
+    background: true,
+    shadow: true,
+    stroke: { color: '#000000', width: 0.2 },
+  })
+})
+
+test('add_text explicit style overrides its template defaults', () => {
+  const text = handleTextMedia(
+    project,
+    {
+      op: 'add_text',
+      text: 'A',
+      startUs: 0,
+      id: 'templated',
+      template: TEXT_TEMPLATES[0]?.id,
+      color: '#ff0000',
+    },
+    media,
+    newId
+  ).texts[0]
+  expect(text?.color).toBe('#ff0000')
+})
 test('update_text changes text and position in time', () =>
   expect(
     handleTextMedia(

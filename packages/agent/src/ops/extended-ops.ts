@@ -3,6 +3,7 @@ import {
   extractClipAudio,
   moveClipToOverlay,
   setClipStabilization,
+  STABILIZE_LEVELS,
   type Project,
 } from '@trimo/core'
 import { Schema } from 'effect'
@@ -47,14 +48,7 @@ export const handleExtendedOp = (
   newId: () => string
 ): Project => {
   if (op.op === 'set_stabilization') {
-    const strength =
-      op.level === 'low'
-        ? 0.25
-        : op.level === 'medium'
-          ? 0.5
-          : op.level === 'high'
-            ? 0.75
-            : null
+    const strength = op.level === null ? null : STABILIZE_LEVELS[op.level]
     return setClipStabilization(project, op.clipId, strength)
   }
   if (op.op === 'clip_to_overlay')

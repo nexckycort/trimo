@@ -28,7 +28,7 @@ test('set_stabilization updates a video clip', () => {
       { op: 'set_stabilization', clipId: 'clip', level: 'medium' },
       nextId
     ).clips[0]?.stabilize
-  ).toEqual({ strength: 0.5 })
+  ).toEqual({ strength: 0.6 })
 })
 
 test('clip_to_overlay moves a clip to the overlay lane', () => {
