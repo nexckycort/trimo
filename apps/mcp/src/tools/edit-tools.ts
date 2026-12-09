@@ -11,9 +11,8 @@ const BatchOptions = {
   returnState: Schema.optionalKey(Schema.Boolean),
 }
 
-const ToolEditOp = Schema.Record(Schema.String, Schema.Unknown)
 const TimelineInput = Schema.Struct({
-  timeline: Schema.Record(Schema.String, Schema.Unknown),
+  timeline: TimelineSpec,
   ...BatchOptions,
 })
 
@@ -65,7 +64,7 @@ export const createEditTools = (
     title: 'Apply edits',
     description: 'Apply one batch of timeline edits as a single undo step.',
     input: Schema.Struct({
-      edits: Schema.Array(ToolEditOp).check(
+      edits: Schema.Array(EditOp).check(
         Schema.isMinLength(1),
         Schema.isMaxLength(500)
       ),
@@ -92,7 +91,8 @@ export const createEditTools = (
     input: TimelineInput,
     run: async (input, context) => {
       const settings = Schema.decodeUnknownSync(TimelineInput)(input)
-      const normalized = normalizeTimelinePaths(settings.timeline)
+      const { timeline, ...options } = settings
+      const normalized = normalizeTimelinePaths(timeline)
       const state = await session.call('state.get', { detail: 'full' })
       const decoded = Schema.decodeUnknownResult(
         Schema.Struct({ projectFile: Schema.optionalKey(Project) })
@@ -107,12 +107,11 @@ export const createEditTools = (
           'no_project',
           'Open a project before setting its timeline'
         )
-      const { ...options } = settings
       const prepared = await prepareMediaRequest(
         {
           ops: compileTimeline(
             decoded.success.projectFile,
-            Schema.decodeUnknownSync(TimelineSpec)(normalized.timeline)
+            normalized.timeline
           ).map((op) => {
             const media = 'media' in op ? op.media : undefined
             const reference = Schema.decodeUnknownResult(
@@ -136,31 +135,34 @@ export const createEditTools = (
   },
 ]
 
-export const normalizeTimelinePaths = (input: Record<string, unknown>) => {
+export const normalizeTimelinePaths = (input: typeof TimelineSpec.Type) => {
   const paths = new Map<string, string>()
-  const timeline = { ...input }
   let index = 0
-  for (const lane of ['clips', 'overlays', 'audio']) {
-    if (!Array.isArray(timeline[lane])) continue
-    timeline[lane] = timeline[lane].map((item) => {
-      const decodedItem = Schema.decodeUnknownResult(
-        Schema.Record(Schema.String, Schema.Unknown)
-      )(item)
-      if (decodedItem._tag === 'Failure') return item
-      const decodedMedia = Schema.decodeUnknownResult(
-        Schema.Record(Schema.String, Schema.Unknown)
-      )(decodedItem.success.media)
-      if (
-        decodedMedia._tag === 'Failure' ||
-        typeof decodedMedia.success.path !== 'string'
-      )
-        return item
-      const id = `mcp-path-${++index}-${crypto.randomUUID()}`
-      paths.set(id, decodedMedia.success.path)
-      return { ...decodedItem.success, media: { assetId: id } }
-    })
+  const normalizeItem = <
+    T extends {
+      media?:
+        | { assetId: string }
+        | { upload: number }
+        | { sticker: string }
+        | { path: string }
+    },
+  >(
+    item: T
+  ) => {
+    if (!item.media || !('path' in item.media)) return item
+    const id = `mcp-path-${++index}-${crypto.randomUUID()}`
+    paths.set(id, item.media.path)
+    return { ...item, media: { assetId: id } }
   }
-  return { timeline, paths }
+  return {
+    timeline: {
+      ...input,
+      clips: input.clips.map(normalizeItem),
+      ...(input.overlays && { overlays: input.overlays.map(normalizeItem) }),
+      ...(input.audio && { audio: input.audio.map(normalizeItem) }),
+    },
+    paths,
+  }
 }
 
 export const createGranularEditTool = (

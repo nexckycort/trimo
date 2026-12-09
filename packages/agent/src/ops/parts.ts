@@ -6,5 +6,6 @@ export const MediaRef = Schema.Union([
   Schema.Struct({ assetId: Id }),
   Schema.Struct({ upload: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)) }),
   Schema.Struct({ sticker: Schema.String }),
+  Schema.Struct({ path: Schema.String }),
 ])
 export type WireMediaRef = typeof MediaRef.Type

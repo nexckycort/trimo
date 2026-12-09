@@ -158,6 +158,7 @@ describe('stdio MCP protocol', () => {
     expect(applySchema).toContain('"enum":["add_clip"]')
     expect(applySchema).toContain('"id":{"type":"string"}')
     expect(applySchema).toContain('"assetId":{"type":"string"}')
+    expect(applySchema).toContain('"path":{"type":"string"}')
     expect(timelineSchema).toContain('"media"')
     expect(timelineSchema).toContain('"transition"')
   })
