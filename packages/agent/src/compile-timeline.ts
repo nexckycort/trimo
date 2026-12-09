@@ -1,4 +1,5 @@
 import type { Project } from '@trimo/core'
+import { AgentError } from './errors.ts'
 import type { EditOp } from './ops/index.ts'
 import type { TimelineSpec } from './timeline-spec.ts'
 
@@ -35,7 +36,7 @@ export const compileTimeline = (
   const ids = spec.clips.map((clip) => {
     if (clip.id && project.clips.some((current) => current.id === clip.id))
       return clip.id
-    if (!clip.media) throw new Error('A new clip needs media')
+    if (!clip.media) throw new AgentError('invalid', 'A new clip needs media')
     const generatedId =
       clip.id ?? nextUniqueId(availableIds, () => `timeline-${++nextId}`)
     availableIds.add(generatedId)
@@ -75,7 +76,8 @@ export const compileTimeline = (
       clip.filter !== undefined ||
       clip.effect !== undefined ||
       clip.filterIntensity !== undefined ||
-      clip.effectIntensity !== undefined
+      clip.effectIntensity !== undefined ||
+      clip.adjust !== undefined
     )
       ops.push({
         op: 'set_clip_look',
@@ -88,6 +90,7 @@ export const compileTimeline = (
         ...(clip.filterIntensity !== undefined && {
           filterIntensity: clip.filterIntensity,
         }),
+        ...(clip.adjust !== undefined && { adjust: clip.adjust }),
       })
     if (
       clip.crop ||
@@ -158,7 +161,11 @@ export const compileTimeline = (
         item.outUs !== undefined ||
         item.transform !== undefined ||
         item.volume !== undefined ||
-        item.order !== undefined
+        item.order !== undefined ||
+        item.blend !== undefined ||
+        item.chroma !== undefined ||
+        item.mask !== undefined ||
+        item.adjust !== undefined
       )
         ops.push({
           op: 'update_overlay',
@@ -169,6 +176,10 @@ export const compileTimeline = (
           ...(item.transform && { transform: item.transform }),
           ...(item.volume !== undefined && { volume: item.volume }),
           ...(item.order !== undefined && { order: item.order }),
+          ...(item.blend !== undefined && { blend: item.blend }),
+          ...(item.chroma !== undefined && { chroma: item.chroma }),
+          ...(item.mask !== undefined && { mask: item.mask }),
+          ...(item.adjust !== undefined && { adjust: item.adjust }),
         })
     })
   }
@@ -196,6 +207,9 @@ export const compileTimeline = (
           text: item.text,
           startUs: item.startUs,
           ...(item.endUs !== undefined && { endUs: item.endUs }),
+          ...(item.background !== undefined && {
+            background: item.background,
+          }),
           ...(item.template && { template: item.template }),
           ...(item.x !== undefined && !hasKeyframes && { x: item.x }),
           ...(item.y !== undefined && !hasKeyframes && { y: item.y }),
@@ -204,6 +218,10 @@ export const compileTimeline = (
           ...(item.font && { font: item.font }),
           ...(item.align && { align: item.align }),
           ...(item.rotation !== undefined && { rotation: item.rotation }),
+          ...(item.stroke !== undefined && { stroke: item.stroke }),
+          ...(item.shadow !== undefined && { shadow: item.shadow }),
+          ...(item.animIn !== undefined && { animIn: item.animIn }),
+          ...(item.animOut !== undefined && { animOut: item.animOut }),
         })
       else
         ops.push({
@@ -211,11 +229,21 @@ export const compileTimeline = (
           textId: id,
           text: item.text,
           ...(item.template && { template: item.template }),
-          ...((item.color || item.font || item.align) && {
+          ...((item.color ||
+            item.font ||
+            item.align ||
+            item.background !== undefined ||
+            item.stroke !== undefined ||
+            item.shadow !== undefined) && {
             style: {
               ...(item.color && { color: item.color }),
               ...(item.font && { font: item.font }),
               ...(item.align && { align: item.align }),
+              ...(item.background !== undefined && {
+                background: item.background,
+              }),
+              ...(item.stroke !== undefined && { stroke: item.stroke }),
+              ...(item.shadow !== undefined && { shadow: item.shadow }),
             },
           }),
           ...(item.startUs !== undefined && { startUs: item.startUs }),
@@ -224,6 +252,8 @@ export const compileTimeline = (
           ...(item.y !== undefined && !hasKeyframes && { y: item.y }),
           ...(item.size !== undefined && !hasKeyframes && { size: item.size }),
           ...(item.rotation !== undefined && { rotation: item.rotation }),
+          ...(item.animIn !== undefined && { animIn: item.animIn }),
+          ...(item.animOut !== undefined && { animOut: item.animOut }),
         })
     })
   }

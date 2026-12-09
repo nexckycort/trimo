@@ -7,10 +7,12 @@ import {
   addOverlay,
   addText,
   createProject,
+  NEUTRAL_ADJUSTMENTS,
   type Asset,
 } from '@trimo/core'
 import { applyEdits } from './apply-edits.ts'
 import { compileTimeline } from './compile-timeline.ts'
+import { AgentError } from './errors.ts'
 import { summarizeProject } from './summary.ts'
 
 const asset: Asset = {
@@ -214,3 +216,76 @@ test('compiles audio fades, filter ranges and clip effect intensity', () => {
     })
   )
 })
+
+test('compiles clip, overlay and text fields declared by timeline specs', () => {
+  const source = addText(
+    addOverlay(project, asset, 'overlay', 500_000),
+    'title',
+    0,
+    'Before'
+  )
+  const adjust = { ...NEUTRAL_ADJUSTMENTS, brightness: 0.2 }
+  const ops = compileTimeline(source, {
+    clips: [{ id: 'clip', adjust }],
+    overlays: [
+      {
+        id: 'overlay',
+        blend: 'screen',
+        chroma: {
+          color: '#00ff00',
+          similarity: 0.4,
+          smoothness: 0.2,
+          spill: 0.1,
+        },
+        mask: { shape: 'circle', feather: 0.2, invert: true },
+        adjust,
+      },
+    ],
+    texts: [
+      {
+        id: 'title',
+        text: 'After',
+        startUs: 0,
+        background: true,
+        stroke: { color: '#000000', width: 0.2 },
+        shadow: true,
+        animIn: { kind: 'fade', durationUs: 250_000 },
+        animOut: { kind: 'slideUp', durationUs: 300_000 },
+      },
+    ],
+  })
+  expect(ops).toContainEqual({ op: 'set_clip_look', clipId: 'clip', adjust })
+  expect(ops).toContainEqual(
+    expect.objectContaining({
+      op: 'update_overlay',
+      overlayId: 'overlay',
+      blend: 'screen',
+      chroma: {
+        color: '#00ff00',
+        similarity: 0.4,
+        smoothness: 0.2,
+        spill: 0.1,
+      },
+      mask: { shape: 'circle', feather: 0.2, invert: true },
+      adjust,
+    })
+  )
+  expect(ops).toContainEqual(
+    expect.objectContaining({
+      op: 'update_text',
+      textId: 'title',
+      style: {
+        background: true,
+        stroke: { color: '#000000', width: 0.2 },
+        shadow: true,
+      },
+      animIn: { kind: 'fade', durationUs: 250_000 },
+      animOut: { kind: 'slideUp', durationUs: 300_000 },
+    })
+  )
+})
+
+test('uses an invalid agent error for an unknown clip without media', () =>
+  expect(() =>
+    compileTimeline(project, { clips: [{ id: 'missing' }] })
+  ).toThrow(AgentError))
