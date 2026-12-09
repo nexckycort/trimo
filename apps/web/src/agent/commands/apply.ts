@@ -54,7 +54,13 @@ export const apply: AgentCommandHandler = async (params, context) => {
     )
   const uploaded = await importUploads(decoded.success, ops, context.signal)
   try {
-    return await applyWithMedia(before, decoded.success, uploaded, context)
+    const current = editorStore.state.history.present
+    if (current.id !== before.id)
+      throw new AgentError(
+        'project_changed',
+        'The open project changed during the upload'
+      )
+    return await applyWithMedia(current, decoded.success, uploaded, context)
   } finally {
     const currentAssets = editorStore.state.history.present.assets
     await Promise.all(
@@ -75,13 +81,14 @@ const applyWithMedia = async (
   const stickers = await resolveStickers(ops)
   if (context.signal.aborted)
     throw new AgentError('cancelled', 'The edit was cancelled')
-  if (editorStore.state.history.present !== before)
+  const base = editorStore.state.history.present
+  if (base.id !== before.id)
     throw new AgentError(
       'project_changed',
       'The open project changed during the edit'
     )
   const media = (ref: MediaRef): Asset | undefined => {
-    if ('assetId' in ref) return before.assets[ref.assetId]
+    if ('assetId' in ref) return base.assets[ref.assetId]
     if ('sticker' in ref) return stickers.get(ref.sticker)
     return uploaded[ref.upload]
   }
@@ -89,7 +96,7 @@ const applyWithMedia = async (
   if (missingMedia)
     throw new AgentError('not_found', 'A media reference was not found')
   const outcome = applyEdits(
-    before,
+    base,
     ops,
     { media, newId: () => crypto.randomUUID() },
     options.strict
@@ -99,7 +106,7 @@ const applyWithMedia = async (
       outcome.code,
       `${outcome.message} at edit ${outcome.index}`
     )
-  if (editorStore.state.history.present !== before)
+  if (editorStore.state.history.present.id !== base.id)
     throw new AgentError(
       'project_changed',
       'The open project changed during the edit'
@@ -107,7 +114,7 @@ const applyWithMedia = async (
   edit(() => outcome.project)
   const after = editorStore.state.history.present
   const assetIds = Object.keys(after.assets).filter(
-    (id) => !(id in before.assets)
+    (id) => !(id in base.assets)
   )
   await waitForMedia(
     assetIds,
