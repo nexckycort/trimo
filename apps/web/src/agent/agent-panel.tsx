@@ -13,7 +13,12 @@ import {
 import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
 import { agentStore, setAgentState } from './agent-store'
-import { connect, connectSavedPairing, disconnect } from './connection'
+import {
+  canReconnect,
+  connect,
+  connectSavedPairing,
+  disconnect,
+} from './connection'
 import { bindNavigation } from './navigation'
 
 const statusTone = {
@@ -104,22 +109,40 @@ export default function AgentPanel() {
               </div>
             )}
           </div>
-          {state.status === 'connecting' ||
-          state.status === 'reconnecting' ? null : (
-            <Button
-              size='sm'
-              variant={state.status === 'connected' ? 'outline' : 'default'}
-              onClick={() => {
-                if (state.status === 'connected') disconnect()
-                else void connectSavedPairing()
-              }}
-            >
-              {state.status === 'connected' ? copy.disconnect : copy.reconnect}
-            </Button>
-          )}
+          {connectionAction(state.status, state.pairing, copy)}
         </aside>
       )}
     </>
+  )
+}
+
+const connectionAction = (
+  status: string,
+  pairing: typeof agentStore.state.pairing,
+  copy: typeof strings.webAgent
+) => {
+  if (!pairing)
+    return (
+      <Button
+        size='sm'
+        variant='ghost'
+        onClick={() => setAgentState({ status: 'idle', pairing: null })}
+      >
+        {strings.webProjects.cancel}
+      </Button>
+    )
+  if (status === 'connecting' || status === 'reconnecting') return null
+  return (
+    <Button
+      size='sm'
+      variant={status === 'connected' ? 'outline' : 'default'}
+      onClick={() => {
+        if (status === 'connected') disconnect()
+        else if (canReconnect(status)) void connectSavedPairing()
+      }}
+    >
+      {status === 'connected' ? copy.disconnect : copy.reconnect}
+    </Button>
   )
 }
 

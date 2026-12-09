@@ -94,9 +94,14 @@ export const disconnect = () => {
 
 export const connectSavedPairing = async () => {
   const saved = agentStore.state.pairing
-  if (!saved || agentStore.state.status !== 'resume') return false
-  return connect(saved)
+  if (!saved || !canReconnect(agentStore.state.status)) return false
+  return connect(saved, { allowPrompt: true })
 }
+
+export const canReconnect = (status: string) =>
+  !['idle', 'consent', 'connected', 'connecting', 'reconnecting'].includes(
+    status
+  )
 
 const openSocket = (currentPairing: Pairing) => {
   const current = new WebSocket(`ws://127.0.0.1:${currentPairing.port}/trimo`)

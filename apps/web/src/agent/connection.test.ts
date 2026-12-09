@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'bun:test'
 import {
   isLoopbackOrigin,
+  canReconnect,
   readLoopbackPermission,
   reconnectDelay,
 } from './connection'
 
 describe('agent connection helpers', () => {
+  it('allows reconnecting stopped states but not active states', () => {
+    expect(canReconnect('replaced')).toBe(true)
+    expect(canReconnect('ended')).toBe(true)
+    expect(canReconnect('blocked')).toBe(true)
+    expect(canReconnect('idle')).toBe(false)
+    expect(canReconnect('connected')).toBe(false)
+  })
   it('uses the loopback host for local development without a permission query', async () => {
     let queried = false
     const state = await readLoopbackPermission(
