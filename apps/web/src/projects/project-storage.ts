@@ -5,7 +5,6 @@ import {
   encodeProject,
   createProject,
   type Project,
-  pruneAssets,
 } from '@trimo/core'
 import { language } from '@/i18n/strings'
 import { cancelProxies } from '@/media/proxy-queue'
@@ -67,29 +66,7 @@ export const createStoredProject = async (name?: string) => {
 
 export const loadProject = async (id: string) => {
   const decoded = await readProject(id)
-  if (decoded._tag !== 'Ok') return decoded
-  const pruned = pruneAssets(decoded.project)
-  if (pruned === decoded.project) return decoded
-  const undoable = await readHistory(id)
-  const orphaned = orphanedAssets(
-    Object.values(decoded.project.assets).filter(
-      (asset) => !(asset.id in pruned.assets)
-    ),
-    undoable === null ? [] : [undoable]
-  )
-  if (orphaned.length === 0) return decoded
-  const removed = new Set(orphaned.map((asset) => asset.id))
-  const project = {
-    ...decoded.project,
-    assets: Object.fromEntries(
-      Object.entries(decoded.project.assets).filter(
-        ([assetId]) => !removed.has(assetId)
-      )
-    ),
-  }
-  await saveProject(project)
-  void deleteOrphanedMedia(id, orphaned)
-  return { ...decoded, project }
+  return decoded
 }
 
 export const markOpened = (id: string, now: number) =>
@@ -194,3 +171,8 @@ const deleteOrphanedMedia = async (
     )
   )
 }
+
+export const deleteAssetsMedia = (
+  projectId: string,
+  assets: readonly Pick<Asset, 'id' | 'uri'>[]
+) => deleteOrphanedMedia(projectId, assets)

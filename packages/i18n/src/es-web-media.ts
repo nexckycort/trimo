@@ -9,6 +9,17 @@ export const esWebMedia: WebMediaStrings = {
     unsupported: (names: string) => `Trimo no puede abrir ${names}`,
     unsupportedHint:
       'Prueba con un video MP4, MOV o WebM, una foto JPEG, PNG o WebP, o un audio MP3, M4A o WAV.',
+    codecHint: (codec: string) =>
+      `El formato del archivo está bien, pero este navegador no puede decodificar su video ${codec}. Vuelve a codificarlo en H.264 o impórtalo en un navegador con soporte para ${codec}.`,
+    bin: 'Bandeja de medios',
+    addAll: 'Agregar todo',
+    addToTimeline: 'Agregar a la línea de tiempo',
+    removeFromBin: 'Quitar de la bandeja',
+    kindHint: {
+      video: 'Prueba con un video MP4, MOV o WebM.',
+      image: 'Prueba con una foto JPEG, PNG o WebP.',
+      audio: 'Prueba con un audio MP3, M4A o WAV.',
+    },
     copyFailed:
       'No se pudieron agregar los medios. Libera espacio en el disco e inténtalo de nuevo.',
   },

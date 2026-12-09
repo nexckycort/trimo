@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  addAssets,
   addImported,
   createProject,
   IMAGE_CLIP_US,
   type Asset,
+  removeAssets,
 } from './index.ts'
 
 const makeAsset = (
@@ -56,5 +58,40 @@ describe('addImported', () => {
 
   test('nothing imported leaves the project untouched', () => {
     expect(addImported(project, [], ids())).toBe(project)
+  })
+})
+
+describe('addAssets', () => {
+  const project = createProject({ id: 'p', name: 'P', now: 0 })
+  const asset = makeAsset('v', 'video', 4_000_000)
+
+  test('assets join the project without touching the timeline', () => {
+    const next = addAssets(project, [asset])
+    expect(next.clips).toHaveLength(0)
+    expect(next.assets.v).toBe(asset)
+  })
+
+  test('adding the same asset id again changes nothing', () => {
+    const next = addAssets(project, [asset])
+    expect(addAssets(next, [asset])).toBe(next)
+    expect(addAssets(project, [asset])).not.toBe(project)
+  })
+})
+
+describe('removeAssets', () => {
+  const asset = makeAsset('v', 'video', 4_000_000)
+  const project = addAssets(createProject({ id: 'p', name: 'P', now: 0 }), [
+    asset,
+    makeAsset('w', 'audio', 1_000_000),
+  ])
+
+  test('removing an asset leaves the timeline alone', () => {
+    const next = removeAssets(project, ['v'])
+    expect(next.assets.v).toBeUndefined()
+    expect(next.assets.w).toBeDefined()
+  })
+
+  test('removing an unknown asset changes nothing', () => {
+    expect(removeAssets(project, ['ghost'])).toBe(project)
   })
 })

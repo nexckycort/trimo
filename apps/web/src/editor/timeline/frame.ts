@@ -16,6 +16,7 @@ export type Frame = {
   hoverX: number
   selectedLane: SelectionLane | null
   selectedIndex: number
+  picked: { has: (key: string) => boolean }
   gesture: Gesture
   media: MediaCache
   rulerLabels: Map<number, string>

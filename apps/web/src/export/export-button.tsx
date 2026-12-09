@@ -117,9 +117,12 @@ export function ExportButton() {
       }
       current.result = result
       setPhase({ tag: 'ready', result, saving: false })
-    } catch {
+    } catch (error) {
       if (job.current !== current) return
-      if (!current.abort.signal.aborted) toast.error(strings.export.failed)
+      if (!current.abort.signal.aborted)
+        toast.error(strings.export.failed, {
+          description: error instanceof Error ? error.message : undefined,
+        })
       setPhase(undefined)
     } finally {
       finishExport()

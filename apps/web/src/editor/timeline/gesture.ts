@@ -18,7 +18,7 @@ import { DRAG_THRESHOLD_PX, LANES } from './metrics'
 import type { TimelineOp } from './ops'
 import type { ItemLane, LaneKind, Scene } from './scene'
 import { snapTargets } from './snap'
-import { clamp } from './view'
+import { clamp, type View, xToUs } from './view'
 
 type Grab = {
   id: string
@@ -64,6 +64,14 @@ export type Gesture =
       offsetUs: number
       toIndex: number
     })
+  | {
+      type: 'marquee'
+      startX: number
+      startY: number
+      x: number
+      y: number
+      add: boolean
+    }
 
 export const NO_GESTURE: Gesture = { type: 'none' }
 
@@ -71,9 +79,19 @@ export const beginGesture = (
   hit: Hit,
   scene: Scene,
   playheadUs: number,
-  pointer: Pointer
+  pointer: Pointer,
+  additive = false
 ): Gesture => {
   if (hit.kind === 'ruler') return { type: 'scrub' }
+  if (hit.kind === 'empty')
+    return {
+      type: 'marquee',
+      startX: pointer.x,
+      startY: pointer.y,
+      x: pointer.x,
+      y: pointer.y,
+      add: additive,
+    }
   if (hit.kind !== 'item') return NO_GESTURE
   const grab = {
     id: hit.id,
@@ -129,6 +147,8 @@ export const updateGesture = (
   pointer: Pointer,
   snapUs: number
 ): Gesture => {
+  if (gesture.type === 'marquee')
+    return { ...gesture, x: pointer.x, y: pointer.y }
   if (gesture.type === 'none' || gesture.type === 'scrub') return gesture
   const armed =
     gesture.armed ||
@@ -229,6 +249,26 @@ export const guideUs = (gesture: Gesture) =>
 
 export const liftedIndex = (gesture: Gesture) =>
   gesture.type === 'reorder' && gesture.armed ? gesture.index : -1
+
+export type MarqueeBand = {
+  startUs: number
+  endUs: number
+  top: number
+  bottom: number
+}
+
+export const marqueeBand = (
+  gesture: Gesture,
+  view: View
+): MarqueeBand | null => {
+  if (gesture.type !== 'marquee') return null
+  return {
+    startUs: xToUs(Math.min(gesture.startX, gesture.x), view),
+    endUs: xToUs(Math.max(gesture.startX, gesture.x), view),
+    top: Math.min(gesture.startY, gesture.y),
+    bottom: Math.max(gesture.startY, gesture.y),
+  }
+}
 
 export const drawnStartUs = (
   gesture: Gesture,

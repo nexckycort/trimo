@@ -49,6 +49,9 @@ export const goBack = () => {
   return step !== null
 }
 
+export const OPEN_DIALOG =
+  'dialog[open], [role=dialog]:not([data-state=closed]), [role=alertdialog]:not([data-state=closed])'
+
 export const handleEditorKey = (event: KeyboardEvent) => {
   if (event.defaultPrevented || event.isComposing || ignoresKeys(event.target))
     return
@@ -84,6 +87,3 @@ const ignoresKeys = (target: EventTarget | null) =>
     target.closest(
       'input, textarea, select, [role=textbox], [role=dialog], [role=alertdialog], [role=menu]'
     ) !== null)
-
-const OPEN_DIALOG =
-  'dialog[open], [role=dialog]:not([data-state=closed]), [role=alertdialog]:not([data-state=closed])'

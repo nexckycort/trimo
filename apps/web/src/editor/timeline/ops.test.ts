@@ -23,6 +23,76 @@ describe('applyTimelineOp', () => {
     expect(next.clips.map((clip) => clip.id)).toEqual(['a', 'b', 'b2', 'c'])
   })
 
+  test('split and delete back keeps the piece after the playhead', () => {
+    const next = applyTimelineOp(threeClips(), {
+      type: 'splitDelete',
+      side: 'start',
+      atUs: 3_000_000,
+      newClipId: 'b2',
+    })
+    expect(next.clips.map((clip) => clip.id)).toEqual(['a', 'b2', 'c'])
+    expect(layoutClips(next.clips)[1]?.startUs).toBe(2_000_000)
+  })
+
+  test('split and delete forward keeps the piece before the playhead', () => {
+    const next = applyTimelineOp(threeClips(), {
+      type: 'splitDelete',
+      side: 'end',
+      atUs: 3_000_000,
+      newClipId: 'b2',
+    })
+    expect(next.clips.map((clip) => clip.id)).toEqual(['a', 'b', 'c'])
+    expect(next.clips[1]?.outUs).toBe(1_000_000)
+  })
+
+  test('a split with nothing under the playhead is a no-op', () => {
+    const project = threeClips()
+    expect(
+      applyTimelineOp(project, {
+        type: 'splitDelete',
+        side: 'start',
+        atUs: 9_000_000,
+        newClipId: 'b2',
+      })
+    ).toBe(project)
+  })
+
+  test('deleteMany removes every selected item in one step', () => {
+    const next = applyTimelineOp(threeClips(), {
+      type: 'deleteMany',
+      targets: [
+        { lane: 'clip', id: 'a' },
+        { lane: 'clip', id: 'c' },
+        { lane: 'text', id: 'title' },
+      ],
+    })
+    expect(next.clips.map((clip) => clip.id)).toEqual(['b'])
+    expect(next.texts).toHaveLength(0)
+  })
+
+  test('duplicated clips land right after their sources in one step', () => {
+    const project = threeClips()
+    const source = project.clips[1]
+    const next = applyTimelineOp(project, {
+      type: 'duplicate',
+      clips: source ? [source] : [],
+      newIds: ['b-copy'],
+    })
+    expect(next.clips.map((clip) => clip.id)).toEqual(['a', 'b', 'c', 'b-copy'])
+    const placed = layoutClips(next.clips)
+    const copy = placed[3]
+    if (!copy || !source) throw new Error('the duplicate is missing')
+    expect(copy.startUs).toBe(8_000_000)
+    expect(copy.outUs - copy.inUs).toBe(source.outUs - source.inUs)
+  })
+
+  test('a duplicate of nothing is a no-op', () => {
+    const project = threeClips()
+    expect(
+      applyTimelineOp(project, { type: 'duplicate', clips: [], newIds: ['x'] })
+    ).toBe(project)
+  })
+
   test('deleting a text removes only that text', () => {
     const next = applyTimelineOp(threeClips(), {
       type: 'delete',

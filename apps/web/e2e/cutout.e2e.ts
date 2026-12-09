@@ -2,6 +2,7 @@ import { expect } from 'bun:test'
 import type { Page } from 'playwright'
 import {
   choose,
+  chooseAdded,
   expectProject,
   flow,
   gpuFlow,
@@ -12,7 +13,7 @@ import {
 
 const addLogoOverlay = async (page: Page) => {
   await openEditor(page)
-  await choose(
+  await chooseAdded(
     page,
     () => page.getByRole('button', { name: 'Add media' }).click(),
     `${media}/trimo-e2e-a.mp4`

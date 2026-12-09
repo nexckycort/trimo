@@ -3,6 +3,7 @@ import type { Page } from 'playwright'
 import { TEXT_COLORS } from '../src/editor/text/text-colors'
 import {
   choose,
+  chooseAdded,
   flow,
   media,
   openEditor,
@@ -44,7 +45,7 @@ Hola a todos
 
 flow('text styles, word colors and .srt captions', async (page) => {
   await openEditor(page)
-  await choose(
+  await chooseAdded(
     page,
     () => page.getByRole('button', { name: 'Add media' }).click(),
     `${media}/trimo-e2e-a.mp4`

@@ -25,3 +25,32 @@ export const addImported = (
       { startUs: 0, project: withVisuals }
     ).project
 }
+
+export const addAssets = (
+  project: Project,
+  assets: readonly Asset[]
+): Project => {
+  const added = assets.filter((asset) => !project.assets[asset.id])
+  if (added.length === 0) return project
+  return {
+    ...project,
+    assets: {
+      ...project.assets,
+      ...Object.fromEntries(added.map((asset) => [asset.id, asset])),
+    },
+  }
+}
+
+export const removeAssets = (
+  project: Project,
+  ids: readonly string[]
+): Project => {
+  const removed = new Set(ids)
+  if (![...ids].some((id) => project.assets[id])) return project
+  return {
+    ...project,
+    assets: Object.fromEntries(
+      Object.entries(project.assets).filter(([id]) => !removed.has(id))
+    ),
+  }
+}

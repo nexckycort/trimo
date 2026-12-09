@@ -7,6 +7,17 @@ export const enWebMedia = {
     unsupported: (names: string) => `Trimo can't open ${names}`,
     unsupportedHint:
       'Try an MP4, MOV or WebM video, a JPEG, PNG or WebP photo, or an MP3, M4A or WAV audio file.',
+    codecHint: (codec: string) =>
+      `The file container is fine, but this browser cannot decode its ${codec} video. Re-encode the file to H.264, or import it in a browser that supports ${codec}.`,
+    bin: 'Media bin',
+    addAll: 'Add all',
+    addToTimeline: 'Add to the timeline',
+    removeFromBin: 'Remove from the bin',
+    kindHint: {
+      video: 'Try an MP4, MOV or WebM video.',
+      image: 'Try a JPEG, PNG or WebP photo.',
+      audio: 'Try an MP3, M4A or WAV audio file.',
+    },
     copyFailed:
       'The media could not be added. Free up some disk space and try again.',
   },

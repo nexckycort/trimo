@@ -38,6 +38,10 @@ export const esWeb: WebStrings = {
     isolationTitle: 'Trimo no pudo iniciar',
     isolationBody:
       'Esta página se cargó sin aislamiento entre orígenes, que el editor necesita para procesar video. Recárgala y, si sigue pasando, avísanos.',
+    gpuTitle: 'Trimo no encontró una tarjeta gráfica',
+    gpuBody:
+      'El editor necesita WebGPU con aceleración de hardware. Activa «Usar aceleración gráfica» en la configuración de tu navegador y recarga; en Brave y Chrome puedes revisar brave://gpu o chrome://gpu. Si sigue igual, abre Trimo en Chrome o Edge.',
+    engineFailed: 'La vista previa tuvo un problema',
     emptyBody:
       'Crea un proyecto y luego agrega videos y fotos desde tu computadora.',
     untitled: 'Proyecto sin título',

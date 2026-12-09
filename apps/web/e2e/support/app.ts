@@ -54,6 +54,7 @@ export const startApp = async () => {
   app.browser = await launch([
     '--use-fake-device-for-media-stream',
     '--use-fake-ui-for-media-stream',
+    '--enable-unsafe-webgpu',
   ])
 }
 
@@ -186,6 +187,16 @@ export const choose = async (
   const chooser = page.waitForEvent('filechooser')
   await open()
   await (await chooser).setFiles(files)
+}
+
+// Imports land in the media bin; tests that want clips use the strip's Add all.
+export const chooseAdded = async (
+  page: Page,
+  open: () => Promise<void>,
+  files: Parameters<FileChooser['setFiles']>[0]
+) => {
+  await choose(page, open, files)
+  await page.getByRole('button', { name: 'Add all' }).click()
 }
 
 export const project = (page: Page) =>

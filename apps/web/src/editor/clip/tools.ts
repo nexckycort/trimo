@@ -46,7 +46,7 @@ export const clipTools: Tool[] = [
       context.pause()
       const files = await pickFiles({ multiple: true })
       if (editorStore.state.history.present.id === context.project.id)
-        await importMedia(files, context.playheadUs)
+        await importMedia(files)
     },
   },
   {

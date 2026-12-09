@@ -276,8 +276,8 @@ export const moveClip = (
   }
 }
 
-export const pruneAssets = (project: Project): Project => {
-  const used = new Set([
+export const usedAssetIds = (project: Project) =>
+  new Set([
     ...project.clips.map((clip) => clip.assetId),
     ...project.clips.flatMap((clip) =>
       clip.reversed ? [clip.reversed.assetId] : []
@@ -289,6 +289,9 @@ export const pruneAssets = (project: Project): Project => {
         : [overlay.assetId]
     ),
   ])
+
+export const pruneAssets = (project: Project): Project => {
+  const used = usedAssetIds(project)
   const kept = Object.entries(project.assets).filter(([id]) => used.has(id))
   if (kept.length === Object.keys(project.assets).length) return project
   return { ...project, assets: Object.fromEntries(kept) }

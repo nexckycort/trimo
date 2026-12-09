@@ -1,4 +1,6 @@
 import { strings } from '@/i18n/strings'
+import { addFromBin } from '@/media/bin'
+import { MediaBin } from '@/media/media-bin'
 import { editorMedia } from './editor-media'
 import { holdSaves, initialView, rememberView } from './editor-session'
 import {
@@ -26,27 +28,37 @@ const selectOnTimeline = (selection: TimelineSelection) => {
   if (selection?.lane === 'transition') openPanel(TRANSITION_TOOL_ID)
 }
 
+const dropAsset = (timeUs: number, assetId: string) =>
+  edit((project) => addFromBin(project, assetId, crypto.randomUUID(), timeUs))
+
 export function EditorTimeline() {
   const project = useLiveProject()
   const selection = toTimelineSelection(useSelection())
   return (
-    <section aria-label={strings.web.timeline} className='h-full bg-card'>
-      <Timeline
-        project={project}
-        selection={selection}
-        playhead={playhead}
-        media={editorMedia}
-        initialView={initialView()}
-        headers={<TrackHeaders project={project} />}
-        onAttach={attachTimeline}
-        onSeek={scrubbed}
-        onSelect={selectOnTimeline}
-        onCommit={commitOp}
-        onUndo={undoEdit}
-        onRedo={redoEdit}
-        onGesture={holdSaves}
-        onView={rememberView}
-      />
+    <section
+      aria-label={strings.web.timeline}
+      className='flex h-full flex-col bg-card'
+    >
+      <MediaBin />
+      <div className='min-h-0 flex-1'>
+        <Timeline
+          project={project}
+          selection={selection}
+          playhead={playhead}
+          media={editorMedia}
+          initialView={initialView()}
+          headers={<TrackHeaders project={project} />}
+          onAttach={attachTimeline}
+          onSeek={scrubbed}
+          onSelect={selectOnTimeline}
+          onCommit={commitOp}
+          onUndo={undoEdit}
+          onRedo={redoEdit}
+          onGesture={holdSaves}
+          onView={rememberView}
+          onDropAsset={dropAsset}
+        />
+      </div>
     </section>
   )
 }

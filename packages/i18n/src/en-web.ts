@@ -36,6 +36,10 @@ export const enWeb = {
     isolationTitle: 'Trimo could not start',
     isolationBody:
       'This page was loaded without cross-origin isolation, which the editor needs to process video. Reload it, and if it keeps happening, let us know.',
+    gpuTitle: 'Trimo could not find a working GPU',
+    gpuBody:
+      'The editor needs WebGPU with hardware acceleration. Turn on graphics acceleration in your browser settings and reload; in Brave and Chrome check brave://gpu or chrome://gpu. If it still fails, open Trimo in Chrome or Edge.',
+    engineFailed: 'The preview hit a problem',
     emptyBody:
       'Create a project, then add videos and photos from your computer.',
     untitled: 'Untitled project',

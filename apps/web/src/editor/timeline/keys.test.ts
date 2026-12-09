@@ -32,6 +32,21 @@ test('Shift+Z fits the project and plain keys edit', () => {
   expect(press('-')).toBe('zoomOut')
 })
 
+test('split variants delete the piece behind or ahead of the cut', () => {
+  expect(press('S', { shiftKey: true })).toBe('splitBack')
+  expect(press('S', { shiftKey: true, ctrlKey: true })).toBe('splitForward')
+  expect(press('S', { shiftKey: true, metaKey: true })).toBe('splitForward')
+})
+
+test('the clipboard keys copy, cut and paste clips', () => {
+  expect(press('c', { ctrlKey: true })).toBe('copy')
+  expect(press('x', { metaKey: true })).toBe('cut')
+  expect(press('v', { ctrlKey: true })).toBe('paste')
+  expect(press('a', { ctrlKey: true })).toBe('selectAll')
+  expect(press('c')).toBeNull()
+  expect(press('v')).toBeNull()
+})
+
 test('browser shortcuts are left alone', () => {
   expect(press('s', { ctrlKey: true })).toBeNull()
   expect(press('s', { altKey: true })).toBeNull()

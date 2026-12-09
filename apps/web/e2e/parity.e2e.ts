@@ -1,6 +1,6 @@
 import { expect } from 'bun:test'
 import {
-  choose,
+  chooseAdded,
   expectProject,
   flow,
   media,
@@ -13,7 +13,7 @@ flow(
   'undo buttons, text duplicate, brand colors and caption languages',
   async (page) => {
     await openEditor(page)
-    await choose(
+    await chooseAdded(
       page,
       () => page.getByRole('button', { name: 'Add media' }).click(),
       `${media}/trimo-e2e-a.mp4`

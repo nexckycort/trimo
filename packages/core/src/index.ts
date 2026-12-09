@@ -119,6 +119,7 @@ export {
   trimClip,
   type TrimEdge,
   transitionDurationUs,
+  usedAssetIds,
   trimRangeUs,
 } from './timeline.ts'
 export {
@@ -615,4 +616,4 @@ export {
   unusedMediaFiles,
 } from './brand-library.ts'
 export { normalizeHex } from './normalize-hex.ts'
-export { addImported } from './imported-media.ts'
+export { addAssets, addImported, removeAssets } from './imported-media.ts'

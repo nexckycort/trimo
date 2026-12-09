@@ -2,6 +2,7 @@ import { expect } from 'bun:test'
 import type { Page } from 'playwright'
 import {
   choose,
+  chooseAdded,
   expectProject,
   flow,
   history,
@@ -13,7 +14,7 @@ import {
 } from './support/app'
 
 const importClips = async (page: Page) => {
-  await choose(
+  await chooseAdded(
     page,
     () => page.getByRole('button', { name: 'Add media' }).click(),
     [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`]
@@ -254,7 +255,7 @@ flow('the projects list searches and sorts like the app', async (page) => {
     const id = new URL(page.url()).pathname.split('/').at(-1)
     await expectProject(page, (p) => p.id === id, `opened ${name}`)
     if (files.length > 0)
-      await choose(
+      await chooseAdded(
         page,
         () => page.getByRole('button', { name: 'Add media' }).click(),
         files
