@@ -134,6 +134,7 @@ const applyWithMedia = async (
         ? [
             {
               assetId,
+              upload: uploaded.findIndex((item) => item.id === assetId),
               kind: asset.kind,
               durationUs: asset.durationUs,
               width: asset.width,

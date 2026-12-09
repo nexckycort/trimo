@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { AgentError } from '@trimo/agent'
 import {
   importOps,
+  pairAssetPaths,
   prepareMediaRequest,
   prepareUploads,
   resolveMediaPath,
@@ -108,6 +109,23 @@ describe('media tool uploads', () => {
     expect(importOps(refs, 'audio', 12)).toEqual([
       { op: 'add_audio', media: first, startUs: 12 },
       { op: 'add_audio', media: second, startUs: 12 },
+    ])
+  })
+
+  it('pairs imported assets with their original path indexes', () => {
+    expect(
+      pairAssetPaths(
+        [
+          { assetId: 'video', upload: 1 },
+          { assetId: 'audio', upload: 0 },
+          { assetId: 'second-video', upload: 2 },
+        ],
+        ['tone.wav', 'a.mp4', 'b.mp4']
+      )
+    ).toEqual([
+      { assetId: 'video', upload: 1, path: 'a.mp4' },
+      { assetId: 'audio', upload: 0, path: 'tone.wav' },
+      { assetId: 'second-video', upload: 2, path: 'b.mp4' },
     ])
   })
 })

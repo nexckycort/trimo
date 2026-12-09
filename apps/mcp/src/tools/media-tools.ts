@@ -176,6 +176,15 @@ export const prepareMediaRequest = async (
   }
 }
 
+export const pairAssetPaths = <T extends { upload: number }>(
+  assets: readonly T[],
+  paths: readonly string[]
+) =>
+  assets.map((asset) => ({
+    ...asset,
+    path: paths[asset.upload],
+  }))
+
 export const importOps = (
   refs: readonly { upload: number }[],
   placement: 'timeline' | 'overlay' | 'audio',
@@ -269,6 +278,7 @@ export const createMediaTools = (
           Schema.Array(
             Schema.Struct({
               assetId: Schema.String,
+              upload: Schema.Int,
               kind: Schema.String,
               durationUs: Schema.Number,
               width: Schema.Number,
@@ -278,10 +288,10 @@ export const createMediaTools = (
         )(output.assets)
         return {
           ...output,
-          assets: assets.map((asset, index) => ({
-            ...asset,
-            path: prepared.paths[index]?.input ?? prepared.paths[index]?.path,
-          })),
+          assets: pairAssetPaths(
+            assets,
+            prepared.paths.map((path) => path.input ?? path.path)
+          ),
         }
       },
     },
