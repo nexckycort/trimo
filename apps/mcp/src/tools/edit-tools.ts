@@ -2,16 +2,18 @@ import { compileTimeline, EditOp, TimelineSpec, AgentError } from '@trimo/agent'
 import { Project } from '@trimo/core'
 import { Schema } from 'effect'
 import type { createSession } from '../bridge/session.js'
+import { nextUploadStream, prepareMediaRequest } from './media-tools.js'
 import type { ToolDefinition } from './registry.js'
 
 const BatchOptions = {
   ifRevision: Schema.optionalKey(Schema.Int),
-  wait: Schema.optionalKey(Schema.Boolean),
+  wait: Schema.optionalKey(Schema.Literals(['none', 'media', 'proxies'])),
   returnState: Schema.optionalKey(Schema.Boolean),
 }
 
+const ToolEditOp = Schema.Record(Schema.String, Schema.Unknown)
 const TimelineInput = Schema.Struct({
-  timeline: TimelineSpec,
+  timeline: Schema.Record(Schema.String, Schema.Unknown),
   ...BatchOptions,
 })
 
@@ -63,15 +65,23 @@ export const createEditTools = (
     title: 'Apply edits',
     description: 'Apply one batch of timeline edits as a single undo step.',
     input: Schema.Struct({
-      edits: Schema.Array(EditOp).check(
+      edits: Schema.Array(ToolEditOp).check(
         Schema.isMinLength(1),
         Schema.isMaxLength(500)
       ),
       ...BatchOptions,
       strict: Schema.optionalKey(Schema.Boolean),
     }),
-    run: (input, context) =>
-      session.call('edit.apply', batchRequest(input), context),
+    run: async (input, context) => {
+      const prepared = await prepareMediaRequest(
+        batchRequest(input),
+        nextUploadStream
+      )
+      return session.call('edit.apply', prepared.params, {
+        ...context,
+        uploads: prepared.uploads,
+      })
+    },
   },
   ...granular.map((tool) => createGranularEditTool(session, tool)),
   {
@@ -82,6 +92,7 @@ export const createEditTools = (
     input: TimelineInput,
     run: async (input, context) => {
       const settings = Schema.decodeUnknownSync(TimelineInput)(input)
+      const normalized = normalizeTimelinePaths(settings.timeline)
       const state = await session.call('state.get', { detail: 'full' })
       const decoded = Schema.decodeUnknownResult(
         Schema.Struct({ projectFile: Schema.optionalKey(Project) })
@@ -96,18 +107,61 @@ export const createEditTools = (
           'no_project',
           'Open a project before setting its timeline'
         )
-      const { timeline, ...options } = settings
-      return session.call(
-        'edit.apply',
+      const { ...options } = settings
+      const prepared = await prepareMediaRequest(
         {
-          ops: compileTimeline(decoded.success.projectFile, timeline),
+          ops: compileTimeline(
+            decoded.success.projectFile,
+            Schema.decodeUnknownSync(TimelineSpec)(normalized.timeline)
+          ).map((op) => {
+            const media = 'media' in op ? op.media : undefined
+            const reference = Schema.decodeUnknownResult(
+              Schema.Struct({ assetId: Schema.String })
+            )(media)
+            const path =
+              reference._tag === 'Success'
+                ? normalized.paths.get(reference.success.assetId)
+                : undefined
+            return path ? { ...op, media: { path } } : op
+          }),
           ...options,
         },
-        context
+        nextUploadStream
       )
+      return session.call('edit.apply', prepared.params, {
+        ...context,
+        uploads: prepared.uploads,
+      })
     },
   },
 ]
+
+export const normalizeTimelinePaths = (input: Record<string, unknown>) => {
+  const paths = new Map<string, string>()
+  const timeline = { ...input }
+  let index = 0
+  for (const lane of ['clips', 'overlays', 'audio']) {
+    if (!Array.isArray(timeline[lane])) continue
+    timeline[lane] = timeline[lane].map((item) => {
+      const decodedItem = Schema.decodeUnknownResult(
+        Schema.Record(Schema.String, Schema.Unknown)
+      )(item)
+      if (decodedItem._tag === 'Failure') return item
+      const decodedMedia = Schema.decodeUnknownResult(
+        Schema.Record(Schema.String, Schema.Unknown)
+      )(decodedItem.success.media)
+      if (
+        decodedMedia._tag === 'Failure' ||
+        typeof decodedMedia.success.path !== 'string'
+      )
+        return item
+      const id = `mcp-path-${++index}-${crypto.randomUUID()}`
+      paths.set(id, decodedMedia.success.path)
+      return { ...decodedItem.success, media: { assetId: id } }
+    })
+  }
+  return { timeline, paths }
+}
 
 export const createGranularEditTool = (
   session: ReturnType<typeof createSession>,
@@ -131,7 +185,13 @@ export const createGranularEditTool = (
         ops: [{ ...args, op: op.literal }],
         ...(typeof ifRevision === 'number' && { ifRevision }),
       }
-      return granularSummary(await session.call('edit.apply', request, context))
+      const prepared = await prepareMediaRequest(request, nextUploadStream)
+      return granularSummary(
+        await session.call('edit.apply', prepared.params, {
+          ...context,
+          uploads: prepared.uploads,
+        })
+      )
     },
   }
 }

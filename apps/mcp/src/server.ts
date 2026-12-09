@@ -14,6 +14,7 @@ import type { createSession } from './bridge/session.js'
 import { packageVersion } from './package-version.js'
 import { toolError, toolSuccess } from './result.js'
 import { createEditTools } from './tools/edit-tools.js'
+import { createMediaTools } from './tools/media-tools.js'
 import type { ToolContext, ToolDefinition } from './tools/registry.js'
 import { createRemainingEditTools } from './tools/remaining-edit-tools.js'
 import { createSessionTools } from './tools/session-tools.js'
@@ -32,6 +33,7 @@ export const createMcpServer = async (
   const tools = [
     ...createSessionTools(session, bridge, open),
     ...createEditTools(session),
+    ...createMediaTools(session),
     ...createRemainingEditTools(session),
     ...createTransportTools(session),
   ]

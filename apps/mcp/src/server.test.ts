@@ -52,7 +52,7 @@ describe('stdio MCP protocol', () => {
     })
   })
 
-  it('lists all 46 non-byte tools with JSON schemas', async () => {
+  it('lists all 47 non-byte tools with JSON schemas', async () => {
     const client = await setup()
     const result = await client.listTools()
     expect(result.tools.every((tool) => tool.annotations !== undefined)).toBe(
@@ -101,6 +101,7 @@ describe('stdio MCP protocol', () => {
       'set_clip_look',
       'set_clip_framing',
       'set_timeline',
+      'import_media',
       'set_clip_animation',
       'set_transition',
       'set_stabilization',
@@ -139,6 +140,12 @@ describe('stdio MCP protocol', () => {
     expect(
       result.tools.every((tool) => tool.outputSchema?.type === 'object')
     ).toBe(true)
+    expect(
+      result.tools.find((tool) => tool.name === 'import_media')?.inputSchema
+    ).toMatchObject({
+      type: 'object',
+      properties: { paths: { type: 'array', minItems: 1, maxItems: 50 } },
+    })
   })
 
   it('publishes concrete edit and timeline schemas', async () => {

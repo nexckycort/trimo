@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'bun:test'
 import { EventEmitter } from 'node:events'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { CHUNK_BYTES, decodeFrame } from '@trimo/agent'
 import { createSession } from './session.js'
+import { uploadStream } from './upload.js'
 
 class TestSocket extends EventEmitter {
   readonly OPEN = 1 as const
   readyState: 1 = this.OPEN
   sent: string[] = []
+  frames: Buffer[] = []
 
-  send(message: string) {
-    this.sent.push(message)
+  send(message: string | Buffer) {
+    if (typeof message === 'string') this.sent.push(message)
+    else this.frames.push(Buffer.from(message))
   }
 
   receive(message: unknown) {
@@ -126,5 +133,63 @@ describe('bridge session', () => {
       code: 'not_connected',
       hint: 'Open http://localhost/#agent=test and call connect',
     })
+  })
+
+  it('routes stream acknowledgements to the upload credit window', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-session-upload-'))
+    const path = join(directory, 'large.mp4')
+    const bytes = Buffer.alloc(9 * CHUNK_BYTES)
+    await writeFile(path, bytes)
+    try {
+      const editor = socket()
+      const session = createSession(async () => 'url')
+      session.attach(editor, ['edit.apply'])
+      const result = session.call(
+        'edit.apply',
+        {
+          uploads: [
+            {
+              stream: 2,
+              name: 'large.mp4',
+              mime: 'video/mp4',
+              size: bytes.length,
+            },
+          ],
+        },
+        {
+          uploads: [
+            {
+              stream: 2,
+              name: 'large.mp4',
+              mime: 'video/mp4',
+              size: bytes.length,
+              source: uploadStream(path),
+            },
+          ],
+        }
+      )
+      await Bun.sleep(50)
+      expect(editor.frames).toHaveLength(8)
+      const total = editor.frames.reduce(
+        (sum, frame) => sum + decodeFrame(frame).payload.byteLength,
+        0
+      )
+      editor.receive({ type: 'stream.ack', stream: 2, bytes: total })
+      await Bun.sleep(50)
+      expect(editor.frames).toHaveLength(9)
+      const request = sent(editor, 0)
+      editor.receive({
+        type: 'response',
+        id: request.id,
+        ok: true,
+        result: { done: true },
+      })
+      await expect(result).resolves.toEqual({ done: true })
+      expect(editor.sent.map((message) => JSON.parse(message).type)).toContain(
+        'stream.end'
+      )
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
   })
 })
