@@ -1,5 +1,5 @@
-import { EditOp, TimelineSpec } from '@trimo/agent'
-import { Crop, EffectKind, FilterKind } from '@trimo/core'
+import { compileTimeline, EditOp, TimelineSpec, AgentError } from '@trimo/agent'
+import { Crop, EffectKind, FilterKind, Project } from '@trimo/core'
 import { Schema } from 'effect'
 import type { createSession } from '../bridge/session.js'
 import type { ToolDefinition } from './registry.js'
@@ -25,6 +25,10 @@ const Transform = Schema.Struct({
   scale: Schema.optional(Schema.Number),
   rotation: Schema.optional(Schema.Number),
   opacity: Schema.optional(Schema.Number),
+})
+const TimelineInput = Schema.Struct({
+  timeline: TimelineSpec,
+  ...BatchOptions,
 })
 
 const granular = [
@@ -153,7 +157,8 @@ export const createEditTools = (
       ...BatchOptions,
       strict: Schema.optional(Schema.Boolean),
     }),
-    run: (input, context) => session.call('edit.apply', input, context),
+    run: (input, context) =>
+      session.call('edit.apply', batchRequest(input), context),
   },
   ...granular.map((tool) => ({
     name: tool.name,
@@ -161,25 +166,60 @@ export const createEditTools = (
     description: tool.description,
     input: tool.input,
     run: (input: unknown, context: Parameters<ToolDefinition['run']>[1]) =>
-      session.call(
-        'edit.apply',
-        { edits: [withOp(tool.name, input)] },
-        context
-      ),
+      session.call('edit.apply', singleEditRequest(tool.name, input), context),
   })),
   {
     name: 'set_timeline',
     title: 'Set timeline',
     description:
       'Replace the provided timeline lanes in one undoable operation.',
-    input: Schema.Struct({ timeline: TimelineSpec, ...BatchOptions }),
-    run: (input, context) => session.call('edit.apply', input, context),
+    input: TimelineInput,
+    run: async (input, context) => {
+      const settings = Schema.decodeUnknownSync(TimelineInput)(input)
+      const state = await session.call('state.get', { detail: 'full' })
+      const decoded = Schema.decodeUnknownResult(
+        Schema.Struct({ projectFile: Schema.optional(Project) })
+      )(state)
+      if (decoded._tag === 'Failure')
+        throw new AgentError(
+          'internal',
+          'The editor returned an invalid project state'
+        )
+      if (!decoded.success.projectFile)
+        throw new AgentError(
+          'no_project',
+          'Open a project before setting its timeline'
+        )
+      const { timeline, ...options } = settings
+      return session.call(
+        'edit.apply',
+        {
+          ops: compileTimeline(decoded.success.projectFile, timeline),
+          ...options,
+        },
+        context
+      )
+    },
   },
 ]
 
-const withOp = (op: string, input: unknown) => {
+export const singleEditRequest = (op: string, input: unknown) => {
   const decoded = Schema.decodeUnknownResult(
     Schema.Record(Schema.String, Schema.Unknown)
   )(input)
-  return { op, ...(decoded._tag === 'Success' ? decoded.success : {}) }
+  if (decoded._tag === 'Failure') return Promise.reject(decoded.failure)
+  const { ifRevision, ...fields } = decoded.success
+  return {
+    ops: [{ op, ...fields }],
+    ...(typeof ifRevision === 'number' && { ifRevision }),
+  }
+}
+
+const batchRequest = (input: unknown) => {
+  const decoded = Schema.decodeUnknownResult(
+    Schema.Record(Schema.String, Schema.Unknown)
+  )(input)
+  if (decoded._tag === 'Failure') return Promise.reject(decoded.failure)
+  const { edits, ...options } = decoded.success
+  return { ops: edits, ...options }
 }

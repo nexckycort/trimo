@@ -14,6 +14,7 @@ import type { createSession } from './bridge/session.js'
 import { toolError, toolSuccess } from './result.js'
 import { createEditTools } from './tools/edit-tools.js'
 import type { ToolContext, ToolDefinition } from './tools/registry.js'
+import { createRemainingEditTools } from './tools/remaining-edit-tools.js'
 import { createSessionTools } from './tools/session-tools.js'
 import { createTransportTools } from './tools/transport-tools.js'
 
@@ -29,6 +30,7 @@ export const createMcpServer = async (
   const tools = [
     ...createSessionTools(session, bridge),
     ...createEditTools(session),
+    ...createRemainingEditTools(session),
     ...createTransportTools(session),
   ]
   const server = new Server(

@@ -106,6 +106,6 @@ export const createSessionTools = (
     description:
       'Wait for imported media and optional stabilization work to finish.',
     input: WaitInput,
-    run: (_input, context) => session.call('jobs.wait', _input, context),
+    run: (_input, context) => session.call('ready.wait', _input, context),
   },
 ]

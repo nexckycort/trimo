@@ -30,7 +30,7 @@ const setup = async () => {
 }
 
 describe('stdio MCP protocol', () => {
-  it('lists the first non-byte tool group with JSON schemas', async () => {
+  it('lists all 46 non-byte tools with JSON schemas', async () => {
     const client = await setup()
     const result = await client.listTools()
     expect(result.tools.map((tool) => tool.name)).toEqual([
@@ -52,6 +52,29 @@ describe('stdio MCP protocol', () => {
       'set_clip_look',
       'set_clip_framing',
       'set_timeline',
+      'set_clip_animation',
+      'set_transition',
+      'set_stabilization',
+      'clip_to_overlay',
+      'extract_audio',
+      'replace_media',
+      'add_text',
+      'update_text',
+      'style_text_range',
+      'duplicate_text',
+      'set_captions',
+      'add_filter_segment',
+      'update_filter_segment',
+      'set_keyframe',
+      'remove_keyframe',
+      'add_audio',
+      'update_audio',
+      'split_audio',
+      'set_track_muted',
+      'add_overlay',
+      'update_overlay',
+      'set_canvas',
+      'set_markers',
       'seek',
       'play',
       'pause',
