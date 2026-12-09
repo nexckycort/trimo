@@ -55,10 +55,12 @@ export const connect = async (
   stopped = false
   finalStatus = undefined
   retryCount = 0
-  sessionStorage.setItem(
-    PAIRING_STORAGE_KEY,
-    `${nextPairing.port}.${nextPairing.token}`
-  )
+  try {
+    sessionStorage.setItem(
+      PAIRING_STORAGE_KEY,
+      `${nextPairing.port}.${nextPairing.token}`
+    )
+  } catch {}
   const permission = await readLoopbackPermission(location.origin, (name) =>
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Chrome exposes this permission before DOM typings do.
     navigator.permissions.query({ name: name as PermissionName })
@@ -85,7 +87,7 @@ export const disconnect = () => {
   clearTimeout(retryTimer)
   dispatcher?.close()
   dispatcher = undefined
-  sessionStorage.removeItem(PAIRING_STORAGE_KEY)
+  removeSavedPairing()
   if (socket?.readyState === WebSocket.OPEN)
     socket.send(JSON.stringify({ type: 'bye', reason: 'user' }))
   socket?.close()
@@ -93,10 +95,10 @@ export const disconnect = () => {
   setAgentState({ status: 'ended', pairing: null, activity: null })
 }
 
-export const connectSavedPairing = async () => {
+export const connectSavedPairing = async (allowPrompt = false) => {
   const saved = agentStore.state.pairing
   if (!saved || !canReconnect(agentStore.state.status)) return false
-  return connect(saved, { allowPrompt: true })
+  return connect(saved, { allowPrompt })
 }
 
 export const canReconnect = (status: string) =>
@@ -187,7 +189,7 @@ const stopSocket = (removePairing: boolean) => {
   socketCloseHandler = undefined
   socket?.close()
   socket = undefined
-  if (removePairing) sessionStorage.removeItem(PAIRING_STORAGE_KEY)
+  if (removePairing) removeSavedPairing()
 }
 
 const sendUnload = () => {
@@ -203,4 +205,10 @@ const parseJson = (value: string) => {
   } catch {
     return undefined
   }
+}
+
+const removeSavedPairing = () => {
+  try {
+    sessionStorage.removeItem(PAIRING_STORAGE_KEY)
+  } catch {}
 }

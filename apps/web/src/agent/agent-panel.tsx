@@ -138,7 +138,7 @@ const connectionAction = (
       variant={status === 'connected' ? 'outline' : 'default'}
       onClick={() => {
         if (status === 'connected') disconnect()
-        else if (canReconnect(status)) void connectSavedPairing()
+        else if (canReconnect(status)) void connectSavedPairing(true)
       }}
     >
       {status === 'connected' ? copy.disconnect : copy.reconnect}

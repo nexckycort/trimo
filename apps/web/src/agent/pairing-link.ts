@@ -1,4 +1,4 @@
-import { parsePairing } from '@trimo/agent'
+import { parsePairing } from '@trimo/agent/pairing'
 import { setAgentState, type Pairing } from './agent-store'
 
 export const PAIRING_STORAGE_KEY = 'trimo.agent'
@@ -50,14 +50,14 @@ export const readPairingLink = (environment?: {
     })
     return found.pairing
   }
-  const saved = parsePairing(readSavedPairing(browser.sessionStorage))
+  const saved = parsePairing(readSavedPairing(() => browser.sessionStorage))
   if (saved) setAgentState({ status: 'resume', pairing: saved })
   return saved
 }
 
-const readSavedPairing = (storage: Pick<Storage, 'getItem'>) => {
+const readSavedPairing = (storage: () => Pick<Storage, 'getItem'>) => {
   try {
-    return storage.getItem(PAIRING_STORAGE_KEY) ?? ''
+    return storage().getItem(PAIRING_STORAGE_KEY) ?? ''
   } catch {
     return ''
   }
