@@ -102,6 +102,51 @@ describe('stdio MCP protocol', () => {
     ).toBe(true)
   })
 
+  it('publishes concrete edit and timeline schemas', async () => {
+    const client = await setup()
+    const tools = await client.listTools()
+    const applyEdits = tools.tools.find((tool) => tool.name === 'apply_edits')
+    const setTimeline = tools.tools.find((tool) => tool.name === 'set_timeline')
+    const applySchema = JSON.stringify(applyEdits?.inputSchema)
+    const timelineSchema = JSON.stringify(setTimeline?.inputSchema)
+    expect(applySchema).toContain('"enum":["add_clip"]')
+    expect(applySchema).toContain('"id":{"type":"string"}')
+    expect(applySchema).toContain('"assetId":{"type":"string"}')
+    expect(timelineSchema).toContain('"media"')
+    expect(timelineSchema).toContain('"transition"')
+  })
+
+  it('matches optional and nullable field schemas to decoding', async () => {
+    const client = await setup()
+    const batch = await client.callTool({
+      name: 'apply_edits',
+      arguments: {
+        edits: [{ op: 'add_clip', media: { assetId: 'a' }, id: null }],
+      },
+    })
+    expect(JSON.parse(textContent(batch))).toMatchObject({
+      error: { code: 'bad_request' },
+    })
+    const timeline = await client.callTool({
+      name: 'set_timeline',
+      arguments: {
+        timeline: {
+          clips: [{ media: { assetId: 'a' }, id: null }],
+        },
+      },
+    })
+    expect(JSON.parse(textContent(timeline))).toMatchObject({
+      error: { code: 'bad_request' },
+    })
+    const nullable = await client.callTool({
+      name: 'set_clip_look',
+      arguments: { clipId: '*', filter: null },
+    })
+    expect(JSON.parse(textContent(nullable))).toMatchObject({
+      error: { code: 'not_connected' },
+    })
+  })
+
   it('maps invalid arguments and missing editor errors to tool errors', async () => {
     const client = await setup()
     const invalid = await client.callTool({

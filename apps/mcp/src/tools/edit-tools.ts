@@ -5,14 +5,14 @@ import type { createSession } from '../bridge/session.js'
 import type { ToolDefinition } from './registry.js'
 
 const BatchOptions = {
-  ifRevision: Schema.optional(Schema.Int),
-  wait: Schema.optional(Schema.Boolean),
-  returnState: Schema.optional(Schema.Boolean),
+  ifRevision: Schema.optionalKey(Schema.Int),
+  wait: Schema.optionalKey(Schema.Boolean),
+  returnState: Schema.optionalKey(Schema.Boolean),
 }
 
 const Id = Schema.String
 const Time = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
-const Revision = { ifRevision: Schema.optional(Schema.Int) }
+const Revision = { ifRevision: Schema.optionalKey(Schema.Int) }
 const ClipMedia = Schema.Union([
   Schema.Struct({ assetId: Id }),
   Schema.Struct({ upload: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)) }),
@@ -20,11 +20,11 @@ const ClipMedia = Schema.Union([
   Schema.Struct({ path: Schema.String }),
 ])
 const Transform = Schema.Struct({
-  x: Schema.optional(Schema.Number),
-  y: Schema.optional(Schema.Number),
-  scale: Schema.optional(Schema.Number),
-  rotation: Schema.optional(Schema.Number),
-  opacity: Schema.optional(Schema.Number),
+  x: Schema.optionalKey(Schema.Number),
+  y: Schema.optionalKey(Schema.Number),
+  scale: Schema.optionalKey(Schema.Number),
+  rotation: Schema.optionalKey(Schema.Number),
+  opacity: Schema.optionalKey(Schema.Number),
 })
 const TimelineInput = Schema.Struct({
   timeline: TimelineSpec,
@@ -37,10 +37,10 @@ const granular = [
     description: 'Add a media clip to the main timeline.',
     input: Schema.Struct({
       media: ClipMedia,
-      id: Schema.optional(Id),
-      index: Schema.optional(Schema.Int),
-      inUs: Schema.optional(Time),
-      outUs: Schema.optional(Time),
+      id: Schema.optionalKey(Id),
+      index: Schema.optionalKey(Schema.Int),
+      inUs: Schema.optionalKey(Time),
+      outUs: Schema.optionalKey(Time),
       ...Revision,
     }),
   },
@@ -68,7 +68,7 @@ const granular = [
     description: 'Split the clip at the playhead or a supplied time.',
     input: Schema.Struct({
       atUs: Time,
-      newClipId: Schema.optional(Id),
+      newClipId: Schema.optionalKey(Id),
       ...Revision,
     }),
   },
@@ -77,12 +77,12 @@ const granular = [
     description: 'Update clip range, speed, volume and fades.',
     input: Schema.Struct({
       clipId: Id,
-      inUs: Schema.optional(Time),
-      outUs: Schema.optional(Time),
-      speed: Schema.optional(Schema.Number),
-      volume: Schema.optional(Schema.Number),
-      fadeInUs: Schema.optional(Time),
-      fadeOutUs: Schema.optional(Time),
+      inUs: Schema.optionalKey(Time),
+      outUs: Schema.optionalKey(Time),
+      speed: Schema.optionalKey(Schema.Number),
+      volume: Schema.optionalKey(Schema.Number),
+      fadeInUs: Schema.optionalKey(Time),
+      fadeOutUs: Schema.optionalKey(Time),
       ...Revision,
     }),
   },
@@ -91,7 +91,7 @@ const granular = [
     description: 'Duplicate a clip on the main timeline.',
     input: Schema.Struct({
       clipId: Id,
-      newClipId: Schema.optional(Id),
+      newClipId: Schema.optionalKey(Id),
       ...Revision,
     }),
   },
@@ -117,12 +117,12 @@ const granular = [
     description: 'Set a clip filter, effect and adjustment values.',
     input: Schema.Struct({
       clipId: Schema.Union([Id, Schema.Literal('*')]),
-      filter: Schema.optional(Schema.Union([FilterKind, Schema.Null])),
-      filterIntensity: Schema.optional(Schema.Number),
-      resetAdjust: Schema.optional(Schema.Boolean),
-      adjust: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
-      effect: Schema.optional(Schema.Union([EffectKind, Schema.Null])),
-      effectIntensity: Schema.optional(Schema.Number),
+      filter: Schema.optionalKey(Schema.Union([FilterKind, Schema.Null])),
+      filterIntensity: Schema.optionalKey(Schema.Number),
+      resetAdjust: Schema.optionalKey(Schema.Boolean),
+      adjust: Schema.optionalKey(Schema.Record(Schema.String, Schema.Number)),
+      effect: Schema.optionalKey(Schema.Union([EffectKind, Schema.Null])),
+      effectIntensity: Schema.optionalKey(Schema.Number),
       ...Revision,
     }),
   },
@@ -131,12 +131,12 @@ const granular = [
     description: 'Set a clip crop, transform, flip or fit mode.',
     input: Schema.Struct({
       clipId: Id,
-      atUs: Schema.optional(Time),
-      crop: Schema.optional(Crop),
-      flip: Schema.optional(Schema.Literals(['x', 'y'])),
-      rotate90: Schema.optional(Schema.Boolean),
-      fit: Schema.optional(Schema.Literals(['fit', 'fill'])),
-      transform: Schema.optional(Transform),
+      atUs: Schema.optionalKey(Time),
+      crop: Schema.optionalKey(Crop),
+      flip: Schema.optionalKey(Schema.Literals(['x', 'y'])),
+      rotate90: Schema.optionalKey(Schema.Boolean),
+      fit: Schema.optionalKey(Schema.Literals(['fit', 'fill'])),
+      transform: Schema.optionalKey(Transform),
       ...Revision,
     }),
   },
@@ -155,7 +155,7 @@ export const createEditTools = (
         Schema.isMaxLength(500)
       ),
       ...BatchOptions,
-      strict: Schema.optional(Schema.Boolean),
+      strict: Schema.optionalKey(Schema.Boolean),
     }),
     run: (input, context) =>
       session.call('edit.apply', batchRequest(input), context),
@@ -180,7 +180,7 @@ export const createEditTools = (
       const settings = Schema.decodeUnknownSync(TimelineInput)(input)
       const state = await session.call('state.get', { detail: 'full' })
       const decoded = Schema.decodeUnknownResult(
-        Schema.Struct({ projectFile: Schema.optional(Project) })
+        Schema.Struct({ projectFile: Schema.optionalKey(Project) })
       )(state)
       if (decoded._tag === 'Failure')
         throw new AgentError(
