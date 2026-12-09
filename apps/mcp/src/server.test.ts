@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from 'bun:test'
+import { isDeepStrictEqual } from 'node:util'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
+import { EditOp } from '@trimo/agent'
+import { Schema } from 'effect'
 import { startBridgeHost } from './bridge/host.js'
 import { createSession } from './bridge/session.js'
 import { packageVersion } from './package-version.js'
@@ -62,6 +65,23 @@ describe('stdio MCP protocol', () => {
       result.tools.find((tool) => tool.name === 'trim_clip')?.annotations
         ?.idempotentHint
     ).toBeUndefined()
+    const driftedTools = EditOp.members.flatMap((operation) => {
+      const { op, ...fields } = operation.fields
+      const name = op.literal
+      if (name === 'add_media') return []
+      const document = Schema.toJsonSchemaDocument(
+        Schema.Struct({ ...fields, ifRevision: Schema.optionalKey(Schema.Int) })
+      )
+      const expected = {
+        ...document.schema,
+        ...(Object.keys(document.definitions).length > 0 && {
+          $defs: document.definitions,
+        }),
+      }
+      const advertised = result.tools.find((tool) => tool.name === name)
+      return isDeepStrictEqual(advertised?.inputSchema, expected) ? [] : [name]
+    })
+    expect(driftedTools).toEqual([])
     expect(result.tools.map((tool) => tool.name)).toEqual([
       'connect',
       'get_state',
@@ -164,6 +184,23 @@ describe('stdio MCP protocol', () => {
     expect(JSON.parse(textContent(nullable))).toMatchObject({
       error: { code: 'not_connected' },
     })
+  })
+
+  it('accepts null to clear overlay effects and text strokes', async () => {
+    const client = await setup()
+    const overlay = await client.callTool({
+      name: 'update_overlay',
+      arguments: { overlayId: 'overlay', chroma: null, mask: null },
+    })
+    const text = await client.callTool({
+      name: 'update_text',
+      arguments: { textId: 'text', stroke: null },
+    })
+    for (const result of [overlay, text]) {
+      expect(JSON.parse(textContent(result))).toMatchObject({
+        error: { code: 'not_connected' },
+      })
+    }
   })
 
   it('rejects null optional values and incomplete text animations', async () => {
