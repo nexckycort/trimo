@@ -27,6 +27,18 @@ describe('protocol', () => {
     ).toBe(false)
   })
 
+  test('decodes editor identity metadata in hello messages', () => {
+    expect(
+      decodeEditorMessage({
+        type: 'hello',
+        v: 1,
+        token: 'x',
+        commands: [],
+        app: { name: 'Trimo', tabId: 'editor-tab' },
+      })._tag
+    ).toBe('Success')
+  })
+
   test('decodes server messages', () => {
     expect(
       decodeServerMessage({
