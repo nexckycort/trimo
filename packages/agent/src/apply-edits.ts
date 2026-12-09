@@ -1,6 +1,6 @@
 import type { Asset, Project } from '@trimo/core'
 import { Schema } from 'effect'
-import { EditOp, handlers, type EditOp as Operation } from './ops/index.ts'
+import { EditOp, handleEditOp, type EditOp as Operation } from './ops/index.ts'
 import type { WireMediaRef } from './ops/parts.ts'
 
 export type EditContext = {
@@ -33,7 +33,7 @@ export const applyEdits = (
   for (const [index, op] of ops.entries()) {
     const validation = validate(current, op, context)
     if (validation) return { _tag: 'Rejected', index, ...validation }
-    const next = handlers[op.op](current, op, context)
+    const next = handleEditOp(current, op, context)
     if (next === current) {
       if (strict)
         return {
