@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test'
 import { agentStore } from './agent-store'
 import {
   PAIRING_STORAGE_KEY,
+  parsePairingInput,
   pairingFromUrl,
   readPairingLink,
 } from './pairing-link'
@@ -14,6 +15,17 @@ beforeEach(() => {
 })
 
 describe('pairing links', () => {
+  it('accepts pairing codes and links and rejects malformed input', () => {
+    expect(parsePairingInput(code)).toEqual({ port: 8765, token })
+    expect(
+      parsePairingInput(`https://trimo-web.pages.dev/#agent=${code}`)
+    ).toEqual({
+      port: 8765,
+      token,
+    })
+    expect(parsePairingInput('http://[')).toBeNull()
+  })
+
   it('reads and removes a fragment pairing code', () => {
     const result = pairingFromUrl(
       `https://trimo-web.pages.dev/editor#agent=${code}`

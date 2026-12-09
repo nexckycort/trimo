@@ -25,6 +25,16 @@ export const pairingFromUrl = (href: string): PairingLink => {
   }
 }
 
+export const parsePairingInput = (value: string) => {
+  const code = parsePairing(value.trim())
+  if (code) return code
+  try {
+    return pairingFromUrl(value.trim()).pairing
+  } catch {
+    return null
+  }
+}
+
 export const readPairingLink = (environment?: {
   location: Pick<Location, 'href'>
   history: Pick<History, 'replaceState'>

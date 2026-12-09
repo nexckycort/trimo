@@ -6,6 +6,7 @@ import { enHome } from './en-home.ts'
 import { enRecorder } from './en-recorder.ts'
 import { enText } from './en-text.ts'
 import { enVisual } from './en-visual.ts'
+import { enWebAgent } from './en-web-agent.ts'
 import { enWebArchive } from './en-web-archive.ts'
 import { enWebMedia } from './en-web-media.ts'
 import { enWebProjects } from './en-web-projects.ts'
@@ -21,6 +22,7 @@ import { esHome } from './es-home.ts'
 import { esRecorder } from './es-recorder.ts'
 import { esText } from './es-text.ts'
 import { esVisual } from './es-visual.ts'
+import { esWebAgent } from './es-web-agent.ts'
 import { esWebArchive } from './es-web-archive.ts'
 import { esWebMedia } from './es-web-media.ts'
 import { esWebProjects } from './es-web-projects.ts'
@@ -41,6 +43,7 @@ export const en = {
   ...enExport,
   ...enRecorder,
   ...enWeb,
+  ...enWebAgent,
   ...enWebProjects,
   ...enWebMedia,
   ...enWebArchive,
@@ -58,6 +61,7 @@ export const es: typeof en = {
   ...esExport,
   ...esRecorder,
   ...esWeb,
+  ...esWebAgent,
   ...esWebProjects,
   ...esWebMedia,
   ...esWebArchive,
