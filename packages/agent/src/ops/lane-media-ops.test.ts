@@ -1,5 +1,10 @@
 import { expect, test } from 'bun:test'
-import { addImported, createProject, type Asset } from '@trimo/core'
+import {
+  addImported,
+  createProject,
+  NEUTRAL_ADJUSTMENTS,
+  type Asset,
+} from '@trimo/core'
 import { handleLaneMedia } from './lane-media-ops.ts'
 
 const video: Asset = {
@@ -150,6 +155,36 @@ test('overlay operations apply look fields and keyframes', () => {
     mask: { shape: 'circle', invert: true },
     adjust: { brightness: 0.2 },
     keyframes: [{ offsetUs: 500_000, transform: { x: 0.2 } }],
+  })
+})
+
+test('update_overlay applies adjustments after resetting them', () => {
+  const withAdjusted = handleLaneMedia(
+    project,
+    {
+      op: 'add_overlay',
+      media: { assetId: 'v' },
+      startUs: 0,
+      id: 'adjusted',
+      adjust: { ...NEUTRAL_ADJUSTMENTS, brightness: 0.2 },
+    },
+    media,
+    newId
+  )
+  const updated = handleLaneMedia(
+    withAdjusted,
+    {
+      op: 'update_overlay',
+      overlayId: 'adjusted',
+      resetAdjust: true,
+      adjust: { ...NEUTRAL_ADJUSTMENTS, brightness: 0.7 },
+    },
+    media,
+    newId
+  )
+  expect(updated.overlays[0]?.adjust).toMatchObject({
+    brightness: 0.7,
+    contrast: 0,
   })
 })
 test('set_canvas changes ratio and background', () =>

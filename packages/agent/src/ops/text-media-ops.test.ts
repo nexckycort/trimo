@@ -80,6 +80,24 @@ test('update_text accepts flat style fields and applies stroke', () => {
   })
 })
 
+test('update_text applies stroke from the nested style object', () => {
+  const withText = handleTextMedia(
+    project,
+    { op: 'add_text', text: 'A', startUs: 0, id: 'nested-style' },
+    media,
+    newId
+  )
+  const op = Schema.decodeUnknownSync(UpdateText)({
+    op: 'update_text',
+    textId: 'nested-style',
+    style: { stroke: { color: '#000000', width: 0.2 } },
+  })
+  expect(handleTextMedia(withText, op, media, newId).texts[0]?.stroke).toEqual({
+    color: '#000000',
+    width: 0.2,
+  })
+})
+
 test('add_text explicit style overrides its template defaults', () => {
   const text = handleTextMedia(
     project,

@@ -170,11 +170,12 @@ const overlayLook = (
   id: string,
   op: Extract<LaneMediaOp, { op: 'add_overlay' | 'update_overlay' }>
 ) => {
-  const adjusted = op.resetAdjust
+  const reset = op.resetAdjust
     ? resetAdjustments(project, { kind: 'overlay', id })
-    : op.adjust
-      ? setAdjustments(project, { kind: 'overlay', id }, op.adjust)
-      : project
+    : project
+  const adjusted = op.adjust
+    ? setAdjustments(reset, { kind: 'overlay', id }, op.adjust)
+    : reset
   const chroma =
     op.chroma === undefined
       ? adjusted

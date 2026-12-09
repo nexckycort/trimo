@@ -144,3 +144,20 @@ test('checkTargets tracks ids created by clip_to_overlay and extract_audio', () 
     ])
   ).toEqual([])
 })
+test('rejects duplicate ids created by clip_to_overlay and extract_audio', () => {
+  const withClip = addImported(project, [asset], () => 'clip')
+  expect(
+    applyEdits(
+      withClip,
+      [{ op: 'clip_to_overlay', clipId: 'clip', overlayId: 'clip' }],
+      context
+    )
+  ).toMatchObject({ _tag: 'Rejected', code: 'duplicate_id' })
+  expect(
+    applyEdits(
+      withClip,
+      [{ op: 'extract_audio', clipId: 'clip', audioId: 'clip' }],
+      context
+    )
+  ).toMatchObject({ _tag: 'Rejected', code: 'duplicate_id' })
+})

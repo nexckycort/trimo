@@ -184,6 +184,7 @@ export const handleTextMedia = (
       ...(op.style?.font !== undefined && { font: op.style.font }),
       ...(op.style?.align !== undefined && { align: op.style.align }),
       ...(op.style?.shadow !== undefined && { shadow: op.style.shadow }),
+      ...(op.style?.stroke !== undefined && { stroke: op.style.stroke }),
       ...(op.color !== undefined && { color: op.color }),
       ...(op.font !== undefined && { font: op.font }),
       ...(op.align !== undefined && { align: op.align }),

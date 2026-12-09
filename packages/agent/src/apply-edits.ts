@@ -27,6 +27,8 @@ export const applyEdits = (
   context: EditContext,
   strict = false
 ): EditOutcome => {
+  const targetError = checkTargets(project, ops)[0]
+  if (targetError) return { _tag: 'Rejected', ...targetError }
   let current = project
   const created: { index: number; kind: string; id: string }[] = []
   const unchanged: number[] = []
