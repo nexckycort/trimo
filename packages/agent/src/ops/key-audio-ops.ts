@@ -14,7 +14,13 @@ import {
   type Project,
 } from '@trimo/core'
 import { Schema } from 'effect'
-import { Id, MediaRef, TimeUs, type WireMediaRef } from './parts.ts'
+import {
+  cleanTransform,
+  Id,
+  MediaRef,
+  TimeUs,
+  type WireMediaRef,
+} from './parts.ts'
 
 const TransformPatch = Schema.Struct({
   x: Schema.optionalKey(Schema.Number),
@@ -166,15 +172,6 @@ export const handleKeyAudio = (
       })
 }
 
-const cleanTransform = (
-  value: NonNullable<Extract<KeyAudioOp, { op: 'set_keyframe' }>['transform']>
-) => ({
-  ...(value.x !== undefined && { x: value.x }),
-  ...(value.y !== undefined && { y: value.y }),
-  ...(value.scale !== undefined && { scale: value.scale }),
-  ...(value.rotation !== undefined && { rotation: value.rotation }),
-  ...(value.opacity !== undefined && { opacity: value.opacity }),
-})
 const cleanPlacement = (
   value: NonNullable<Extract<KeyAudioOp, { op: 'set_keyframe' }>['placement']>
 ) => ({

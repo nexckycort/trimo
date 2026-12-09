@@ -23,6 +23,7 @@ import { beginExport, isExporting } from '@/export/export-status'
 import { pendingCount, waitForStabilization } from '@/export/stabilization-wait'
 import type { AgentCommandHandler } from '../dispatch'
 import { sendOutboundFile } from '../outbound-stream'
+import { exportFailure } from './export-error'
 import { withHeartbeat } from './heartbeat'
 
 const ExportParams = Schema.Struct({
@@ -66,7 +67,9 @@ export const exportProject: AgentCommandHandler = async (params, context) => {
     try {
       result = await runExport(project, settings, context.signal, (fraction) =>
         context.progress(fraction * 0.9, 'Rendering export')
-      )
+      ).catch((error: unknown) => {
+        throw exportFailure(error)
+      })
     } finally {
       blockPlayback(false)
     }

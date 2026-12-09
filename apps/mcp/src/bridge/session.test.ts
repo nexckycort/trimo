@@ -265,7 +265,7 @@ describe('bridge session', () => {
     session.attach(editor, ['export.run'])
     const download = createDownload(path)
     const result = session.call('export.run', {}, { download })
-    await Bun.sleep(0)
+    await waitForOutbound(editor, () => editor.sent.length > 0)
     const request = sent(editor, 0)
     editor.receive({
       type: 'stream.open',
@@ -276,14 +276,16 @@ describe('bridge session', () => {
       size: 4,
     })
     editor.receiveFrame(encodeFrame(23, new Uint8Array([1, 2, 3, 4])))
-    await Bun.sleep(10)
+    await waitForOutbound(editor, () =>
+      editor.sent.some((message) => JSON.parse(message).type === 'stream.ack')
+    )
     expect(sent(editor, 1)).toEqual({
       type: 'stream.ack',
       stream: 23,
       bytes: 4,
     })
     editor.receive({ type: 'stream.end', stream: 23 })
-    await Bun.sleep(10)
+    await download.completed
     editor.receive({
       type: 'response',
       id: request.id,
@@ -334,7 +336,7 @@ describe('bridge session', () => {
     session.attach(editor, ['export.run'])
     const download = createDownload(join(directory, 'export.mp4'))
     const result = session.call('export.run', {}, { download })
-    await Bun.sleep(0)
+    await waitForOutbound(editor, () => editor.sent.length > 0)
     const request = sent(editor, 0)
     editor.receive({
       type: 'response',

@@ -9,6 +9,7 @@ import type { AgentCommandHandler } from '../dispatch'
 import { currentRevision } from '../revision'
 import { withHeartbeat } from './heartbeat'
 import { importUploads, UploadDescriptor } from './media'
+import { mediaRefs } from './media-refs'
 import { originalsReady } from './model'
 import { currentState } from './state'
 
@@ -137,25 +138,11 @@ const applyWithMedia = async (
           ]
         : []
     }),
-    ...(options.returnState !== false && { state: currentState() }),
+    ...(options.returnState !== false && { state: await currentState() }),
   }
 }
 
-type Operation = typeof EditOp.Type
-type MediaRef = Extract<Operation, { op: 'add_clip' }>['media']
-
-const mediaRefs = (ops: readonly Operation[]): MediaRef[] =>
-  ops.flatMap((op) => {
-    if (
-      op.op === 'add_clip' ||
-      op.op === 'replace_media' ||
-      op.op === 'add_audio' ||
-      op.op === 'add_overlay'
-    )
-      return [op.media]
-    if (op.op === 'add_media') return [...op.media]
-    return []
-  })
+type MediaRef = Extract<EditOp, { op: 'add_clip' }>['media']
 
 const resolveStickers = async (ops: readonly EditOp[]) => {
   const names = [

@@ -43,7 +43,7 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
       'prepared a distinct canvas ratio'
     )
     const before = await history(page)
-    await mcp.tool('apply_edits', {
+    const editResult = await mcp.tool('apply_edits', {
       edits: [
         { op: 'split_clip', atUs: 2_000_000 },
         {
@@ -55,6 +55,9 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
         { op: 'set_clip_look', clipId: '*', filter: 'vivid' },
         { op: 'set_canvas', ratio: '9:16' },
       ],
+    })
+    expect(editResult.value).toMatchObject({
+      state: { revision: expect.any(Number) },
     })
     await expectProject(
       page,

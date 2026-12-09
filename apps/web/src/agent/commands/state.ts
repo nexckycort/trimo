@@ -13,6 +13,7 @@ import { mediaStore } from '@/media/media-store'
 import { pendingProxy } from '@/media/proxy-queue'
 import type { AgentCommandHandler } from '../dispatch'
 import { currentRevision } from '../revision'
+import { hasGpuAdapter } from './capabilities'
 import { createStateSnapshot, routeForPath } from './model'
 
 const StateParams = Schema.Struct({
@@ -31,9 +32,10 @@ export const getState: AgentCommandHandler = (params) => {
   return currentState(decoded.success.detail ?? 'summary', state)
 }
 
-export const currentState = (
+export const currentState = async (
   detail: 'summary' | 'full' = 'summary',
-  state = editorStore.state
+  state = editorStore.state,
+  gpu: { requestAdapter: () => Promise<unknown> } | undefined = navigator.gpu
 ) => {
   const project = state.history.present.id ? state.history.present : null
   const mediaFiles = mediaStore.state
@@ -60,7 +62,7 @@ export const currentState = (
     exporting: isExporting(),
     route: routeForPath(location.pathname),
     tabVisible: document.visibilityState === 'visible',
-    gpu: navigator.gpu !== undefined,
+    gpu: await hasGpuAdapter(gpu),
     detail,
   })
 }
