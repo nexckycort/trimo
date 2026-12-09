@@ -10,5 +10,6 @@ export const openBrowser = (url: string) => {
         : 'xdg-open'
   const args = platform() === 'win32' ? ['/c', 'start', '', url] : [url]
   const child = spawn(command, args, { detached: true, stdio: 'ignore' })
+  child.on('error', () => undefined)
   child.unref()
 }

@@ -15,13 +15,13 @@ afterEach(async () => {
   await Promise.all(bridges.splice(0).map((bridge) => bridge.close()))
 })
 
-const setup = async () => {
+const setup = async (open = true) => {
   const bridge = startBridgeHost({ editorUrl: 'https://trimo-editor.nyv.app' })
   bridges.push(bridge)
   const session = createSession(async () => bridge.pairingUrl(), 10)
   const [clientTransport, serverTransport] =
     InMemoryTransport.createLinkedPair()
-  const server = await createMcpServer(session, bridge, serverTransport)
+  const server = await createMcpServer(session, bridge, serverTransport, open)
   servers.push(server)
   const client = new Client({ name: 'test-client', version: '1.0.0' })
   clients.push(client)
@@ -30,6 +30,16 @@ const setup = async () => {
 }
 
 describe('stdio MCP protocol', () => {
+  it('respects the server no-open setting for connect', async () => {
+    const client = await setup(false)
+    const result = await client.callTool({
+      name: 'connect',
+      arguments: { wait: false },
+    })
+    expect(result.isError).not.toBe(true)
+    expect(result.content).toHaveLength(1)
+  })
+
   it('lists all 46 non-byte tools with JSON schemas', async () => {
     const client = await setup()
     const result = await client.listTools()

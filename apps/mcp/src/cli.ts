@@ -21,5 +21,5 @@ else {
   process.on('SIGTERM', shutdown)
   process.stdin.on('end', shutdown)
   process.stdin.on('close', shutdown)
-  await createMcpServer(session, bridge)
+  await createMcpServer(session, bridge, undefined, config.open)
 }

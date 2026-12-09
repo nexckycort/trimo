@@ -36,7 +36,8 @@ const WaitInput = Schema.Struct({
 
 export const createSessionTools = (
   session: ReturnType<typeof createSession>,
-  bridge: ReturnType<typeof startBridgeHost>
+  bridge: ReturnType<typeof startBridgeHost>,
+  open = true
 ): ToolDefinition[] => [
   {
     name: 'connect',
@@ -48,7 +49,7 @@ export const createSessionTools = (
       const options = Schema.decodeUnknownSync(ConnectInput)(input)
       const url = await bridge.pairingUrl()
       const pairingCode = url.split('#agent=')[1] ?? ''
-      if (options.open !== false) openBrowser(url)
+      if (open && options.open !== false) openBrowser(url)
       if (options.wait === false)
         return { connected: Boolean(session.controller), url, pairingCode }
       const controller = await bridge.waitForController(

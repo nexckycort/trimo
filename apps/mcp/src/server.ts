@@ -25,10 +25,11 @@ const ResultSchema = Schema.Record(Schema.String, Schema.Unknown)
 export const createMcpServer = async (
   session: ReturnType<typeof createSession>,
   bridge: ReturnType<typeof startBridgeHost>,
-  transport: Transport = new StdioServerTransport()
+  transport: Transport = new StdioServerTransport(),
+  open = true
 ) => {
   const tools = [
-    ...createSessionTools(session, bridge),
+    ...createSessionTools(session, bridge, open),
     ...createEditTools(session),
     ...createRemainingEditTools(session),
     ...createTransportTools(session),
