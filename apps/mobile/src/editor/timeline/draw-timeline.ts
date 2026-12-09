@@ -23,6 +23,7 @@ import {
 } from '../timing/timing-geometry'
 import { drawTransitions } from '../transitions/draw-transitions'
 import type { AssetThumbnails } from '../use-thumbnails'
+import { drawClipDuration } from './draw-clip-duration'
 import { drawRuler } from './draw-ruler'
 import {
   AUDIO_HEIGHT,
@@ -92,6 +93,7 @@ export type TimelineFrame = {
   filterDrag: RangeDrag
   markersUs: readonly number[]
   paints: TimelinePaints
+  durationLabel: { text: string; width: number }
 }
 
 const LABEL_INSET = 6
@@ -631,7 +633,10 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
     canvas.drawRect(frame.paints.rect, frame.paints.snapGuide)
   }
 
-  if (!frame.windowed) drawPlayhead(canvas, frame)
+  if (!frame.windowed) {
+    if (lifted < 0) drawClipDuration(canvas, frame)
+    drawPlayhead(canvas, frame)
+  }
 }
 
 type TimelineOverlay = Pick<
@@ -643,6 +648,10 @@ type TimelineOverlay = Pick<
   | 'filters'
   | 'filterLabels'
   | 'paints'
+  | 'clips'
+  | 'selectedIndex'
+  | 'trim'
+  | 'durationLabel'
 >
 
 export const drawTimelineOverlay = (
@@ -651,6 +660,7 @@ export const drawTimelineOverlay = (
 ) => {
   'worklet'
   const originX = frame.width / 2 - usToPx(frame.viewUs, frame.pxPerSecond)
+  drawClipDuration(canvas, frame)
   frame.filters.forEach((filter, index) =>
     drawFilterLabel(
       canvas,

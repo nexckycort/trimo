@@ -1,5 +1,5 @@
 import { matchFont, PaintStyle, Skia } from '@shopify/react-native-skia'
-import type { Palette } from '@trimo/theme'
+import { media, type Palette } from '@trimo/theme'
 import { useMemo } from 'react'
 import { Platform } from 'react-native'
 import { useColors } from '@/theme/use-theme'
@@ -38,6 +38,11 @@ const makePaints = (colors: Palette) => {
   const label = Skia.Paint()
   label.setColor(Skia.Color(colors.laneLabel))
   label.setAntiAlias(true)
+  const durationShade = Skia.Paint()
+  durationShade.setColor(Skia.Color(media.scrim))
+  const durationLabel = Skia.Paint()
+  durationLabel.setColor(Skia.Color(media.foreground))
+  durationLabel.setAntiAlias(true)
   const ruler = Skia.Paint()
   ruler.setColor(Skia.Color(colors.mutedForeground))
   ruler.setAntiAlias(true)
@@ -80,6 +85,8 @@ const makePaints = (colors: Palette) => {
     overlay,
     filter,
     label,
+    durationShade,
+    durationLabel,
     labelFont: matchFont({
       fontFamily: Platform.select({ ios: 'Helvetica', default: 'sans-serif' }),
       fontSize: LABEL_SIZE,
