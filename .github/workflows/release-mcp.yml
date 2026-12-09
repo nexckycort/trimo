@@ -1,0 +1,101 @@
+name: Release MCP binaries
+
+on:
+  push:
+    tags: ['mcp-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-mcp-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            target: bun-linux-x64-baseline
+            asset: trimo-mcp-linux-x64
+          - runner: ubuntu-24.04-arm
+            target: bun-linux-arm64
+            asset: trimo-mcp-linux-arm64
+          - runner: macos-15-intel
+            target: bun-darwin-x64-baseline
+            asset: trimo-mcp-darwin-x64
+          - runner: macos-15
+            target: bun-darwin-arm64
+            asset: trimo-mcp-darwin-arm64
+          - runner: windows-latest
+            target: bun-windows-x64-baseline
+            asset: trimo-mcp-windows-x64.exe
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+
+      - name: Validate release tag
+        working-directory: apps/mcp
+        run: |
+          version=$(bun -p 'require("./package.json").version')
+          part='(0|[1-9][0-9]*)'
+          if ! [[ $GITHUB_REF_NAME =~ ^mcp-v${part}\.${part}\.${part}$ && $GITHUB_REF_NAME == "mcp-v$version" ]]; then
+            echo "Expected a tag mcp-vX.Y.Z matching apps/mcp/package.json ($version); got $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+          install: false
+
+      - run: pnpm install --frozen-lockfile --filter 'trimo-mcp...'
+
+      - name: Compile and smoke test
+        working-directory: apps/mcp
+        env:
+          TARGET: ${{ matrix.target }}
+          TRIMO_MCP_TEST_BINARY: dist/bin/${{ matrix.asset }}
+        run: |
+          bun run build:binary --target="$TARGET" --outfile="$TRIMO_MCP_TEST_BINARY"
+          bun test src/standalone.test.ts
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.asset }}
+          path: apps/mcp/dist/bin/${{ matrix.asset }}
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Publish GitHub release
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum trimo-mcp-* > checksums.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false \
+            --title "Trimo MCP ${GITHUB_REF_NAME#mcp-v}" --notes-from-tag \
+            checksums.txt trimo-mcp-*
