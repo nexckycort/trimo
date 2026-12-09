@@ -5,11 +5,19 @@ import { parseConfig } from './config.ts'
 import { packageVersion } from './package-version.ts'
 import { createMcpServer } from './server.ts'
 
-const config = parseConfig(process.argv.slice(2))
+const args = process.argv.slice(2)
+const config = parseConfig(args)
 if (config.version) process.stdout.write(`${packageVersion}\n`)
-else if (config.help)
-  process.stdout.write('trimo-mcp [--editor-url URL] [--no-open]\n')
-else {
+else if (config.help || (args[0] === 'mcp' && args.length === 1))
+  process.stdout.write(
+    'trimo (or trimo-mcp) [--editor-url URL] [--no-open]\n' +
+      'trimo mcp install <codex|claude>\n' +
+      'trimo [--help | --version]\n'
+  )
+else if (args[0] === 'mcp') {
+  const { installMcpClient } = await import('./install-client.ts')
+  process.exitCode = installMcpClient(args.slice(1))
+} else {
   let bridge: ReturnType<typeof startBridgeHost>
   const session = createSession(async () => bridge.pairingUrl())
   bridge = startBridgeHost({

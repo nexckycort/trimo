@@ -1,5 +1,13 @@
 import { afterEach, expect, test } from 'bun:test'
-import { chmod, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises'
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readlink,
+  rm,
+  symlink,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -17,9 +25,10 @@ const install = async (
   os: string,
   arch: string,
   version: string,
-  checksum: string
+  checksum: string,
+  existingAlias?: 'owned' | 'occupied'
 ) => {
-  dir = await mkdtemp(join(tmpdir(), 'trimo-install-'))
+  dir = await mkdtemp(join(tmpdir(), 'trimo install-'))
   const commands = join(dir, 'commands')
   await mkdir(commands)
   await Bun.write(
@@ -55,6 +64,9 @@ esac
   const bin = join(dir, '.local/bin')
   const destination = join(bin, 'trimo-mcp')
   await Bun.write(destination, 'previous installation')
+  const alias = join(bin, 'trimo')
+  if (existingAlias === 'owned') await symlink('trimo-mcp', alias)
+  if (existingAlias === 'occupied') await Bun.write(alias, 'another command')
   const result = Bun.spawnSync(['bash'], {
     stdin: installer,
     env: {
@@ -66,15 +78,14 @@ esac
       MOCK_ASSET: asset,
     },
   })
-  expect(await readdir(bin)).toEqual(['trimo-mcp'])
   expect(await Bun.file(join(dir, 'launched')).exists()).toBe(false)
-  return { result, destination }
+  return { result, destination, alias, entries: (await readdir(bin)).sort() }
 }
 
 test.skipIf(process.platform === 'win32')(
   'installs the latest MCP asset even when newer mobile releases appear first',
   async () => {
-    const { result, destination } = await install(
+    const { result, destination, alias, entries } = await install(
       'Linux',
       'aarch64',
       '',
@@ -82,24 +93,63 @@ test.skipIf(process.platform === 'win32')(
     )
     expect(result.stderr.toString()).toBe('')
     expect(result.exitCode).toBe(0)
+    expect(entries).toEqual(['trimo', 'trimo-mcp'])
     expect(result.stdout.toString()).toContain('outside PATH')
     expect(await Bun.file(destination).text()).toBe(binary)
+    expect(await readlink(alias)).toBe('trimo-mcp')
   }
 )
 
 test.skipIf(process.platform === 'win32')(
   'checks a pinned macOS asset before replacing an existing binary',
   async () => {
-    const { result, destination } = await install(
+    const { result, destination, entries } = await install(
       'Darwin',
       'x86_64',
       '1.0.0',
       '0'.repeat(64)
     )
     expect(result.exitCode).toBe(1)
+    expect(entries).toEqual(['trimo-mcp'])
     expect(result.stderr.toString()).toContain(
       'checksum mismatch for trimo-mcp-darwin-x64'
     )
     expect(await Bun.file(destination).text()).toBe('previous installation')
+  }
+)
+
+test.skipIf(process.platform === 'win32')(
+  'keeps a previously installed trimo link on upgrade',
+  async () => {
+    const { result, alias, entries } = await install(
+      'Linux',
+      'aarch64',
+      '',
+      digest,
+      'owned'
+    )
+    expect(result.exitCode).toBe(0)
+    expect(result.stderr.toString()).toBe('')
+    expect(entries).toEqual(['trimo', 'trimo-mcp'])
+    expect(await readlink(alias)).toBe('trimo-mcp')
+    expect(await Bun.file(alias).text()).toBe(binary)
+  }
+)
+
+test.skipIf(process.platform === 'win32')(
+  'preserves a different command at the trimo path',
+  async () => {
+    const { result, destination, alias, entries } = await install(
+      'Linux',
+      'aarch64',
+      '',
+      digest,
+      'occupied'
+    )
+    expect(result.exitCode).toBe(0)
+    expect(result.stderr.toString()).toContain('Using trimo-mcp')
+    expect(entries).toEqual(['trimo', 'trimo-mcp'])
+    expect(await Bun.file(destination).text()).toBe(binary)
+    expect(await Bun.file(alias).text()).toBe('another command')
   }
 )

@@ -10,44 +10,44 @@
 
 ## Install
 
-The installer will be available after the first `mcp-vX.Y.Z` release is published. On Linux and macOS, run:
+Use [Trimo MCP 0.2.0 or later](https://github.com/nexckycort/trimo/releases) for the commands below. On Linux and macOS, run the installer to get the latest binary.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/nexckycort/trimo/main/apps/mcp/install.sh | bash
 ```
 
-The script verifies the SHA-256 checksum and installs the executable in `~/.local/bin` without sudo. The binary includes its runtime. Installation only copies the executable. To install a specific release, pass its version to Bash:
+The script verifies the SHA-256 checksum and installs `~/.local/bin/trimo-mcp` without sudo. It creates a `trimo` symlink in the same directory if the name is available. Add `~/.local/bin` to your `PATH` to run `trimo`, or use `~/.local/bin/trimo-mcp` directly. The binary includes its runtime. To install a specific release, pass its version to Bash:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/nexckycort/trimo/main/apps/mcp/install.sh | TRIMO_MCP_VERSION=1.2.3 bash
 ```
 
-On Windows, once a release is available, download `trimo-mcp-windows-x64.exe` and `checksums.txt` from its assets. Compare `Get-FileHash .\trimo-mcp-windows-x64.exe -Algorithm SHA256` with the matching entry, then save the verified executable as `trimo-mcp.exe`.
+On Windows, download `trimo-mcp-windows-x64.exe` and `checksums.txt` from the release assets. Compare `Get-FileHash .\trimo-mcp-windows-x64.exe -Algorithm SHA256` with the matching entry, then save the verified executable as `trimo.exe` or `trimo-mcp.exe`.
 
 ## Connect your MCP client
 
-Use `trimo-mcp --version` to confirm the binary is available on your PATH. If your client has a different PATH, use the absolute path to the installed executable as its command.
-
-For Claude Code:
+With the `codex` or `claude` CLI on your `PATH`, run the matching command.
 
 ```sh
-claude mcp add trimo -- trimo-mcp
+trimo mcp install codex
+trimo mcp install claude
 ```
 
-For Codex, add this to `~/.codex/config.toml`:
+On Windows, run the downloaded executable directly in PowerShell, for example `.\trimo.exe mcp install codex`. Automatic registration requires a client executable that Trimo can launch directly, such as `codex.exe` or `claude.exe`.
 
-```toml
-[mcp_servers.trimo]
-command = "trimo-mcp"
+Trimo calls your client's CLI to register the absolute path to its stdio server in your user settings. Restart the client and ask it to use `connect`. Review the permission request and choose **Connect** in the editor.
+
+For manual registration, including when you use the npm package, configure a local stdio server with the absolute path to `trimo-mcp` and no arguments. In clients with JSON configuration, replace the path in this example with yours.
+
+```json
+{
+  "mcpServers": {
+    "trimo": {
+      "command": "/absolute/path/to/trimo-mcp"
+    }
+  }
+}
 ```
-
-Or add it from the command line:
-
-```sh
-codex mcp add trimo -- trimo-mcp
-```
-
-Then restart the MCP client and ask it to connect to Trimo. The server opens the editor pairing link; review the permission request and choose **Connect** in the editor.
 
 ## Tools
 

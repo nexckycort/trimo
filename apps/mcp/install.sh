@@ -75,9 +75,17 @@ main() {
   chmod 0755 "$temp_dir/$asset"
   mv -f -- "$temp_dir/$asset" "$dir/trimo-mcp"
   printf 'Installed %s/trimo-mcp\n' "$dir"
+  if [[ ! -e $dir/trimo && ! -L $dir/trimo ]]; then
+    ln -s trimo-mcp "$dir/trimo"
+  fi
+  if [[ -L $dir/trimo && $(readlink "$dir/trimo") == trimo-mcp ]]; then
+    printf 'Installed %s/trimo\n' "$dir"
+  else
+    printf 'Using trimo-mcp because %s/trimo already exists.\n' "$dir" >&2
+  fi
   case ":$PATH:" in
     *":$dir:"*) ;;
-    *) printf '%s is outside PATH. Add it in your shell or use the absolute command path in your MCP client.\n' "$dir" ;;
+    *) printf '%s is outside PATH. Add it in your shell or run %q directly.\n' "$dir" "$dir/trimo-mcp" ;;
   esac
 }
 
