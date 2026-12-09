@@ -286,7 +286,7 @@ export const compileTimeline = (
           op: 'update_filter_segment',
           filterId: id,
           kind: item.kind,
-          intensity: item.intensity,
+          ...(item.intensity !== undefined && { intensity: item.intensity }),
           startUs: item.startUs,
           ...(item.endUs !== undefined && { endUs: item.endUs }),
         })
