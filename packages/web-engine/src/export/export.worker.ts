@@ -12,6 +12,7 @@ import {
   StreamTarget,
   type StreamTargetChunk,
 } from 'mediabunny'
+import { registerHevc } from '../hevc.ts'
 import { compose } from './composition.ts'
 import { encoderReady, packetWriter, VideoEncodingError } from './encoders.ts'
 import type { ExportEvent, ExportFormat, ExportJob } from './protocol.ts'
@@ -48,6 +49,7 @@ type Settings = ReturnType<typeof resolveOptions>
 async function run(
   job: ExportJob
 ): Promise<{ file: File; format: ExportFormat }> {
+  await registerHevc()
   const { timeline } = job
   if (timeline.schemaVersion !== ENGINE_SCHEMA_VERSION)
     throw new Error('Unsupported engine timeline version')

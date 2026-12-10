@@ -5,6 +5,7 @@ import {
   Input,
   VideoSampleSink,
 } from 'mediabunny'
+import { registerHevc } from '../hevc.ts'
 import { addPeaks } from './peaks.ts'
 import {
   type MediaCommand,
@@ -252,7 +253,7 @@ const listen = (port: MessagePort) => {
     if (request.type === 'waveforms')
       request.assetIds.forEach((assetId) => queue(waveformJobs, assetId, port))
     answerUnavailable()
-    pump()
+    void registerHevc().then(pump)
   })
   port.start()
 }
