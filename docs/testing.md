@@ -37,6 +37,7 @@ cd apps/mobile/e2e && pnpm exec e2e run --target android tests/home.e2e.ts --gre
 - A failed test keeps a trace with its steps, the screen tree and a screenshot under `apps/mobile/e2e/.e2e/results/`. `junit.xml` and `perf.json` (cold start and project open times, a report rather than a gate) sit next to it.
 - CI (`.github/workflows/e2e.yml`) builds the APK and runs the suite on an API 36 emulator for pull requests labelled `e2e` that touch the app or `core`, and on demand. Add the label when a change can break a user flow.
 - The run clears Trimo's data on the emulator it uses. Point `E2E_DEVICE` at a test emulator, not one with projects you want to keep.
+- Export frame checks require `ffmpeg` and `ffprobe` on the host. The 4K fixture is generated there; no software codec is bundled in the app. An emulator may fall back to a lower export resolution, so a successful 4K-selection flow does not verify hardware 4K encoding.
 - Argent and e2e both drive the emulator through UiAutomation, which takes one client at a time. If e2e fails with `Android snapshot helper output could not be parsed`, run `adb shell am force-stop com.argent.androiddevtools`.
 - Leave the emulator's animations on. With the animator scale at 0 Reanimated finishes every `withTiming` at once, so the playhead stops following playback.
 - Seeded gallery files are pushed once and reused. If the system photo picker shows them several times after you delete them by hand, reset its index with `adb shell pm clear com.google.android.providers.media.module` and rescan.
