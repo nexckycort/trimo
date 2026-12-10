@@ -110,7 +110,7 @@ const transcode = async (
   try {
     await output.start()
     for await (const sample of decodeFrames(track)) {
-      inFlight.push(surface.scale(sample))
+      inFlight.push(surface.scale(sample).finally(() => sample.close()))
       // oxlint-disable-next-line eslint/no-await-in-loop -- frames reach the encoder in order, and fewer are in flight while the preview plays or scrubs.
       while (inFlight.length >= inFlightLimit()) await encodeNext()
     }
