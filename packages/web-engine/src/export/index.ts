@@ -1,4 +1,5 @@
 import type { EngineTimeline, ExportOptions } from '@trimo/core'
+import { registerHevc } from '../hevc.ts'
 import { isStoredLut, lutUrisOf } from '../look/sources.ts'
 import type {
   ExportEvent,
@@ -22,6 +23,7 @@ export async function exportVideo(
   callbacks: ExportCallbacks = {}
 ): Promise<File> {
   callbacks.signal?.throwIfAborted()
+  await registerHevc()
   const lutUris = lutUrisOf(timeline)
   const originals = Object.fromEntries(
     [

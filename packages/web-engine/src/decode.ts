@@ -8,6 +8,7 @@ import {
 } from 'mediabunny'
 import type { KeyedMedia } from './protocol.ts'
 import { frameCovers, frameIndexAt } from './scheduling.ts'
+import { TrackDecoder } from './track-decoder.ts'
 
 const LOOKAHEAD_FRAMES = 5
 const DECODE_QUEUE_LIMIT = 8
@@ -18,7 +19,7 @@ export class FrameStream {
   private readonly input: Input
   private readonly wake: () => void
   private readonly onError: (error: unknown) => void
-  private readonly decoder: VideoDecoder
+  private decoder: TrackDecoder | null = null
   private readonly media: Promise<{
     packets: EncodedPacketSink
     config: VideoDecoderConfig
@@ -59,15 +60,6 @@ export class FrameStream {
             })
           : new BlobSource(source.media),
     })
-    this.decoder = new VideoDecoder({
-      output: (frame) => {
-        this.frames.push(frame)
-        this.discardEarlierFrames()
-        this.wake()
-      },
-      error: (error) => this.fail(error),
-    })
-    this.decoder.addEventListener('dequeue', () => this.fill())
     this.media = this.open()
     this.seek(timeUs)
   }
@@ -95,12 +87,22 @@ export class FrameStream {
     const track = await this.input.getPrimaryVideoTrack()
     const config = await track?.getDecoderConfig()
     if (!track || !config) throw new Error('No supported video track')
+    if (track.codec === null) throw new Error('No known video codec')
     if (track.codedWidth * track.codedHeight > 1920 * 1088) {
       this.lookahead = 2
       this.weight = 4
     }
     this.aspect = track.displayWidth / track.displayHeight
     this.rotation = track.rotation
+    this.decoder = new TrackDecoder(track.codec, {
+      onFrame: (frame) => {
+        this.frames.push(frame)
+        this.discardEarlierFrames()
+        this.wake()
+      },
+      onError: (error) => this.fail(error),
+      onWake: () => this.fill(),
+    })
     const hardware: VideoDecoderConfig = {
       ...config,
       hardwareAcceleration: 'prefer-hardware',
@@ -112,6 +114,7 @@ export class FrameStream {
       config: supported.supported
         ? hardware
         : { ...hardware, hardwareAcceleration: 'no-preference' as const },
+      codec: track.codec,
     }
   }
 
@@ -120,7 +123,7 @@ export class FrameStream {
     const generation = ++this.generation
     this.timeUs = timeUs
     this.seekTargetUs = timeUs
-    if (this.decoder.state === 'configured') this.decoder.reset()
+    if (this.decoder?.state === 'configured') this.decoder.reset()
     this.clearFrames()
     this.reading = false
     this.ended = false
@@ -140,7 +143,9 @@ export class FrameStream {
       if (!packet) throw new Error('Video track has no keyframe')
       this.packets = packets
       this.nextPacket = packet
-      this.decoder.configure(config)
+      const decoder = this.decoder
+      if (!decoder) throw new Error('The track decoder is missing')
+      await decoder.configure(config)
       this.fill()
     } catch (error) {
       if (generation === this.generation) this.fail(error)
@@ -182,6 +187,7 @@ export class FrameStream {
       this.reading ||
       !this.nextPacket ||
       !this.packets ||
+      !this.decoder ||
       this.frames.length > this.lookahead ||
       this.decoder.decodeQueueSize >= DECODE_QUEUE_LIMIT
     )
@@ -199,17 +205,18 @@ export class FrameStream {
       while (
         generation === this.generation &&
         packet &&
+        this.decoder &&
         this.frames.length <= this.lookahead &&
         this.decoder.decodeQueueSize < DECODE_QUEUE_LIMIT
       ) {
-        this.decoder.decode(packet.toEncodedVideoChunk())
+        this.decoder.decode(packet)
         // oxlint-disable-next-line eslint/no-await-in-loop -- The current demux packet identifies the next one.
         packet = await packets.getNextPacket(packet)
       }
       if (generation !== this.generation) return
       this.nextPacket = packet
       if (!packet) {
-        await this.decoder.flush()
+        await this.decoder?.flush()
         if (generation !== this.generation) return
         this.ended = true
         this.wake()
@@ -236,7 +243,7 @@ export class FrameStream {
     if (this.closed) return
     this.closed = true
     this.generation++
-    if (this.decoder.state !== 'closed') this.decoder.close()
+    if (this.decoder && this.decoder.state !== 'closed') this.decoder.close()
     this.input.dispose()
     this.clearFrames()
     this.nextPacket = null

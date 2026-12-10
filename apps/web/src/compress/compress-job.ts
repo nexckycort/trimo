@@ -21,7 +21,9 @@ export const sourceKey = (source: SourceVideo) =>
   `${source.file.name}:${source.file.size}:${source.file.lastModified}`
 
 export async function readVideo(file: File): Promise<SourceVideo | null> {
-  const { ALL_FORMATS, BlobSource, Input } = await import('mediabunny')
+  const [{ ALL_FORMATS, BlobSource, Input }, { registerHevc }] =
+    await Promise.all([import('mediabunny'), import('@trimo/web-engine')])
+  await registerHevc()
   const input = new Input({
     formats: ALL_FORMATS,
     source: new BlobSource(file),

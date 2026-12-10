@@ -6,7 +6,8 @@
     "*.tsbuildinfo",
     "apps/mobile/android/**",
     "apps/mobile/ios/**",
-    ".repos/**"
+    ".repos/**",
+    "packages/web-engine/src/hevc/wasm/**"
   ],
   "plugins": [
     "eslint",

@@ -5,12 +5,14 @@ import {
 } from 'mediabunny'
 import { encodeAvc, fitMedia } from '../derived/avc.ts'
 import { mediaJobWorker, openMedia } from '../derived/worker.ts'
+import { registerHevc } from '../hevc.ts'
 import { reverseAudio, reverseAudioInput } from './audio.ts'
 import { keptFromUs, reversedFrames } from './order.ts'
 
 const FRAME_BYTES = 128 * 1024 * 1024
 
 mediaJobWorker(async (job, report, signal) => {
+  await registerHevc()
   using input = openMedia(job.source)
   const track = await input.getPrimaryVideoTrack()
   if (!track) throw new Error('Reverse source has no video track')

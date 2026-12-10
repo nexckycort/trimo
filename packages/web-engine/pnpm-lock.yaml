@@ -20,6 +20,9 @@ importers:
       '@fontsource/roboto':
         specifier: 5.3.0
         version: 5.3.0
+      '@hevcjs/core':
+        specifier: 1.9.1
+        version: 1.9.1
       '@mediapipe/tasks-vision':
         specifier: 0.10.35
         version: 0.10.35
@@ -209,6 +212,10 @@ packages:
 
   '@fontsource/roboto@5.3.0':
     resolution: {integrity: sha512-BapRJOWYP+LZ21zp+wBQjfpPYKRoxc4LspJ/RLuI+HSMBD5u/X4O+ESDrSvEqDSy0rAl7GwBJ+09mdc16cVQ1Q==}
+
+  '@hevcjs/core@1.9.1':
+    resolution: {integrity: sha512-Sx9rMp0X3B/INIKTraEiAE3CZ1tc6joXNf7otI/1+lqjnxg2nzmnTRg6HxaaB1gztjSrd3nsQJkBD/rolW44vw==}
+
   '@mediapipe/tasks-vision@0.10.35':
     resolution: {integrity: sha512-HOvadwVRE6JC+45nyYhmnywnr5h/J8KZvOeUNVOG9q/0875pZgItznFB9bRTvLc264YSJqiZ1NsIpCStJw/egg==}
 
@@ -455,6 +462,10 @@ packages:
   mediabunny@1.46.0:
     resolution: {integrity: sha512-HIaMQ6PVMndrFb9sNCh9/uAsLFBfLzyAgbk3kN7ZqlRRq//9RPYqIOQtXYpkbWBZU8ZJkaAUNLDtwTcdKo7yQw==}
 
+  mp4box@2.6.0:
+    resolution: {integrity: sha512-qsq+0GXcZfbrDpG6CrSsooha4R9+lMBnYGaaIjKgD/7dSddyERe9Q2FaGceXFvGfRLuAJkFrbI6MOZZInAVpGQ==}
+    engines: {node: '>=20.8.1'}
+
   nanoid@3.3.20:
     resolution: {integrity: sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==}
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
@@ -626,6 +637,11 @@ snapshots:
     optional: true
 
   '@fontsource/roboto@5.3.0': {}
+
+  '@hevcjs/core@1.9.1':
+    dependencies:
+      mp4box: 2.6.0
+
   '@mediapipe/tasks-vision@0.10.35': {}
 
   '@rollup/rollup-android-arm-eabi@4.69.3':
@@ -796,6 +812,8 @@ snapshots:
     dependencies:
       '@types/dom-mediacapture-transform': 0.1.12
       '@types/dom-webcodecs': 0.1.13
+
+  mp4box@2.6.0: {}
 
   nanoid@3.3.20: {}
 

@@ -12,6 +12,7 @@ import {
 } from 'mediabunny'
 import { epochMs, type PreviewActivity, previewBusy } from './activity.ts'
 import { proxySurface } from './proxy-surface.ts'
+import { TrackDecoder } from './track-decoder.ts'
 
 declare const self: DedicatedWorkerGlobalScope
 
@@ -139,23 +140,21 @@ async function* decodeFrames(track: InputVideoTrack) {
   if (!config) throw new Error('Proxy source has no decodable video')
   const packets = new EncodedPacketSink(track)
   const frames: VideoFrame[] = []
-  const state: { failure: unknown; wake: () => void; flushed: boolean } = {
+  const state: { failure: unknown; flushed: boolean } = {
     failure: undefined,
-    wake: () => {},
     flushed: false,
   }
-  const decoder = new VideoDecoder({
-    output: (frame) => {
+  if (!track.codec) throw new Error('Proxy source has no codec')
+  const decoder = new TrackDecoder(track.codec, {
+    onFrame: (frame) => {
       frames.push(frame)
-      state.wake()
     },
-    error: (error) => {
+    onError: (error) => {
       state.failure = error
-      state.wake()
     },
+    onWake: () => {},
   })
-  decoder.addEventListener('dequeue', () => state.wake())
-  decoder.configure(config)
+  await decoder.configure(config)
   try {
     let packet = await packets.getFirstPacket()
     while (packet || frames.length > 0 || !state.flushed) {
@@ -165,26 +164,24 @@ async function* decodeFrames(track: InputVideoTrack) {
         yield new VideoSample(frame, { rotation: track.rotation })
         continue
       }
-      if (packet && decoder.decodeQueueSize < decodeQueueLimit()) {
-        decoder.decode(packet.toEncodedVideoChunk())
-        // oxlint-disable-next-line eslint/no-await-in-loop -- the current demux packet identifies the next one.
-        packet = await packets.getNextPacket(packet)
-        continue
-      }
       if (!packet) {
         // oxlint-disable-next-line eslint/no-await-in-loop -- the last frames only leave the decoder on flush.
         await decoder.flush()
         state.flushed = true
         continue
       }
-      // oxlint-disable-next-line eslint/no-await-in-loop -- one decoder, fed and drained in order.
-      await new Promise<void>((resolve) => {
-        state.wake = resolve
-      })
+      if (decoder.decodeQueueSize >= decodeQueueLimit()) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the queue is the decoder's backpressure.
+        await decoder.waitForQueue(decodeQueueLimit())
+        continue
+      }
+      decoder.decode(packet)
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the current demux packet identifies the next one.
+      packet = await packets.getNextPacket(packet)
     }
   } finally {
     frames.splice(0).forEach((frame) => frame.close())
-    if (decoder.state !== 'closed') decoder.close()
+    decoder.close()
   }
 }
 
