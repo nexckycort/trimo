@@ -1,4 +1,5 @@
 import { addAssets, type Asset } from '@trimo/core'
+import { registerHevc } from '@trimo/web-engine'
 import { toast } from 'sonner'
 import { edit, editorStore } from '@/editor/editor-store'
 import { strings } from '@/i18n/strings'
@@ -23,6 +24,7 @@ export const copyMedia = async (
   if (files.length === 0) return []
   const projectId = editorStore.state.history.present.id
   void requestPersistence()
+  await registerHevc()
   const probed = await Promise.all(
     files.map(async (file) => {
       const id = crypto.randomUUID()

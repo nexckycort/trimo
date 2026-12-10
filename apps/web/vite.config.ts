@@ -28,6 +28,7 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
     conditions: ['onnxruntime-web-use-extern-wasm', ...defaultClientConditions],
+    dedupe: ['mediabunny'],
   },
   server: { headers: crossOriginIsolation },
   preview: { headers: crossOriginIsolation },

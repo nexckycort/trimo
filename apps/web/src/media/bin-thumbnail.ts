@@ -1,4 +1,5 @@
 import type { Asset } from '@trimo/core'
+import { registerHevc } from '@trimo/web-engine'
 import { readFile } from '@/storage/opfs'
 
 const WIDTH = 96
@@ -33,6 +34,7 @@ const imageThumbnail = async (source: Blob) => {
 const videoThumbnail = async (source: Blob) => {
   const { ALL_FORMATS, BlobSource, CanvasSink, Input } =
     await import('mediabunny')
+  await registerHevc()
   const input = new Input({
     formats: ALL_FORMATS,
     source: new BlobSource(source),

@@ -1,4 +1,5 @@
 import { decodeProjectSummary } from '@trimo/core'
+import { registerHevc } from '@trimo/web-engine'
 import { proxyPath, thumbnailPath } from '@/projects/project-storage'
 import { coverOf, type IndexEntry } from '@/projects/projects-index'
 import { projectPath, updateIndex } from '@/projects/projects-store'
@@ -38,8 +39,9 @@ const makeThumbnail = async (projectId: string) => {
   const clip = summary.clips[0]
   const asset = clip && summary.assets[clip.assetId]
   if (!clip || !asset) return
+  const proxy = await readFile(proxyPath(asset.id))
   const source =
-    (await readFile(proxyPath(asset.id))) ?? (await readFile(asset.uri))
+    (proxy && proxy.size > 0 ? proxy : null) ?? (await readFile(asset.uri))
   if (!source) return
   const image =
     asset.kind === 'image'
@@ -76,6 +78,7 @@ const makeThumbnail = async (projectId: string) => {
 const videoFrame = async (source: Blob, atUs: number) => {
   const { ALL_FORMATS, BlobSource, CanvasSink, Input } =
     await import('mediabunny')
+  await registerHevc()
   const input = new Input({
     formats: ALL_FORMATS,
     source: new BlobSource(source),

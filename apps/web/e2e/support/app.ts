@@ -90,6 +90,10 @@ export const flow = (
       })
       await context.tracing.start({ screenshots: true, snapshots: true })
       const page = await context.newPage()
+      if (process.env.TRIMO_DEBUG)
+        page.on('console', (message) =>
+          console.log(`[page:${message.type()}]`, message.text().slice(0, 200))
+        )
       const errors: Error[] = []
       page.on('pageerror', (error) => errors.push(error))
       const failure = await run(page).then(

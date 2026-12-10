@@ -1,3 +1,4 @@
+import { registerHevc } from '@trimo/web-engine'
 import type { MediaProbe } from './imported-media'
 
 export const probeMedia = (file: File): Promise<MediaProbe | null> =>
@@ -18,6 +19,7 @@ const probeImage = async (file: File): Promise<MediaProbe> => {
 
 const probeAv = async (file: File): Promise<MediaProbe | null> => {
   const { ALL_FORMATS, BlobSource, Input } = await import('mediabunny')
+  await registerHevc()
   const input = new Input({
     formats: ALL_FORMATS,
     source: new BlobSource(file),
