@@ -39,12 +39,12 @@ export const seed4kVideo = (device: Device) => {
   execFileSync('ffmpeg', [
     '-v',
     'error',
+    '-display_rotation:v:0',
+    '90',
     '-i',
     join(dir, 'source.mp4'),
     '-c',
     'copy',
-    '-metadata:s:v:0',
-    'rotate=90',
     join(dir, 'portrait.mp4'),
   ])
   const target = '/sdcard/Pictures/trimo-e2e-4k.mp4'
