@@ -1,9 +1,12 @@
 --- libraries/common/src/main/java/androidx/media3/common/VideoGraph.java
 +++ libraries/common/src/main/java/androidx/media3/common/VideoGraph.java
-@@ -269,6 +269,14 @@ public interface VideoGraph {
+@@ -269,6 +269,17 @@
     */
    void flush();
  
++  // Trimo patch: a paused secondary stream can end before its next item can supply lookahead.
++  default void signalEndOfCurrentInputStream(int inputIndex, long finalFrameTimeUs) {}
++
 +  /**
 +   * Trimo patch: flushes only the input at {@code inputIndex}, so the other inputs keep the frames
 +   * they already queued. Flushes the whole graph by default.

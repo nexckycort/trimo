@@ -1,6 +1,6 @@
 --- libraries/effect/src/main/java/androidx/media3/effect/DefaultVideoCompositor.java
 +++ libraries/effect/src/main/java/androidx/media3/effect/DefaultVideoCompositor.java
-@@ -229,6 +229,27 @@ public final class DefaultVideoCompositor implements VideoCompositor {
+@@ -229,6 +229,33 @@
      videoFrameProcessingTaskExecutor.submit(() -> releaseOutputTextureInternal(presentationTimeUs));
    }
  
@@ -11,6 +11,7 @@
 +    InputSource inputSource = inputSources.get(inputIndex);
 +    inputSource.frameInfos.clear();
 +    inputSource.isInputEnded = false;
++    inputSource.lastStreamEndTimeUs = C.TIME_UNSET;
 +    allInputsEnded = false;
 +    if (inputIndex == primaryInputIndex) {
 +      outputTexturePool.freeAllTextures();
@@ -21,6 +22,11 @@
 +    }
 +  }
 +
++  /* package */ synchronized void signalEndOfCurrentInputStream(int inputIndex, long finalFrameTimeUs) {
++    inputSources.get(inputIndex).lastStreamEndTimeUs = finalFrameTimeUs;
++    videoFrameProcessingTaskExecutor.submit(this::maybeComposite);
++  }
++
 +  /* package */ synchronized boolean isPrimaryInput(int inputIndex) {
 +    return inputIndex == primaryInputIndex;
 +  }
@@ -28,9 +34,41 @@
    private synchronized void releaseExcessFramesInAllSecondaryStreams() {
      for (int i = 0; i < inputSources.size(); i++) {
        if (inputSources.keyAt(i) == primaryInputIndex) {
+@@ -368,7 +395,11 @@
+       //      timestamp.
+       // The smaller timestamp is taken if two timestamps have the same distance from the primary.
+       InputSource secondaryInputSource = inputSources.valueAt(i);
+-      if (secondaryInputSource.frameInfos.size() == 1 && !secondaryInputSource.isInputEnded) {
++      boolean hasFinalStreamFrame =
++          secondaryInputSource.frameInfos.element().timedGlTextureInfo.presentationTimeUs
++              == secondaryInputSource.lastStreamEndTimeUs;
++      if (secondaryInputSource.frameInfos.size() == 1
++          && !secondaryInputSource.isInputEnded && !hasFinalStreamFrame) {
+         return ImmutableList.of();
+       }
+ 
+@@ -389,7 +420,9 @@
+         }
+ 
+         if (candidateTimestampUs > primaryFrameToComposite.timedGlTextureInfo.presentationTimeUs
+-            || (!frameInfosIterator.hasNext() && secondaryInputSource.isInputEnded)) {
++            || (!frameInfosIterator.hasNext()
++                && (secondaryInputSource.isInputEnded
++                    || candidateTimestampUs == secondaryInputSource.lastStreamEndTimeUs))) {
+           framesToComposite.add(checkNotNull(secondaryFrameToComposite));
+           break;
+         }
+@@ -432,6 +465,7 @@
+     private final Queue<FrameInfo> frameInfos;
+ 
+     public boolean isInputEnded;
++    public long lastStreamEndTimeUs = C.TIME_UNSET;
+ 
+     public InputSource() {
+       frameInfos = new ArrayDeque<>();
 --- libraries/effect/src/main/java/androidx/media3/effect/MultipleInputVideoGraph.java
 +++ libraries/effect/src/main/java/androidx/media3/effect/MultipleInputVideoGraph.java
-@@ -144,6 +144,12 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+@@ -144,6 +144,12 @@
  
    private volatile boolean hasProducedFrameWithTimestampZero;
  
@@ -43,37 +81,16 @@
    private MultipleInputVideoGraph(
        Context context,
        VideoFrameProcessor.Factory videoFrameProcessorFactory,
-@@ -191,8 +197,14 @@ public final class MultipleInputVideoGraph implements VideoGraph {
-             && !released);
- 
-     // Setting up the compositionVideoFrameProcessor
-+    // Trimo patch: the composition stage keeps its last input frame, so redraw() can run the
-+    // composition effects again without a seek.
-     compositionVideoFrameProcessor =
--        videoFrameProcessorFactory.create(
-+        videoFrameProcessorFactory
-+            .buildUpon()
-+            .setEnableReplayableCache(true)
-+            .build()
-+            .create(
-             context,
-             debugViewProvider,
-             outputColorInfo,
-@@ -385,7 +397,9 @@ public final class MultipleInputVideoGraph implements VideoGraph {
- 
-   @Override
-   public void redraw() {
--    throw new UnsupportedOperationException();
-+    // Trimo patch: upstream throws. Only the composition effects are drawn again; the inputs and
-+    // the compositor keep what they produced for the frame.
-+    checkNotNull(compositionVideoFrameProcessor).redraw();
+@@ -396,6 +402,56 @@
    }
  
    @Override
-@@ -395,6 +409,49 @@ public final class MultipleInputVideoGraph implements VideoGraph {
-     }
-   }
- 
++  public void signalEndOfCurrentInputStream(int inputIndex, long finalFrameTimeUs) {
++    sharedExecutorService.execute(
++        () -> ((DefaultVideoCompositor) checkNotNull(videoCompositor))
++            .signalEndOfCurrentInputStream(inputIndex, finalFrameTimeUs));
++  }
++
 +  @Override
 +  public void flush(int inputIndex) {
 +    // Trimo patch: upstream flushes every input, which drops frames the other inputs already queued
@@ -117,10 +134,11 @@
 +    }
 +  }
 +
-   @Override
++  @Override
    public void signalEndOfInput(int inputIndex) {
      getProcessor(inputIndex).signalEndOfInput();
-@@ -453,6 +510,9 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+   }
+@@ -453,6 +509,9 @@
        GlTextureProducer textureProducer,
        GlTextureInfo texture,
        long presentationTimeUs) {
@@ -130,7 +148,7 @@
      DebugTraceUtil.logEvent(COMPONENT_VFP, EVENT_OUTPUT_TEXTURE_RENDERED, presentationTimeUs);
      checkNotNull(videoCompositor)
          .queueInputTexture(
-@@ -470,6 +530,9 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+@@ -470,6 +529,9 @@
        GlTextureInfo outputTexture,
        long presentationTimeUs,
        long syncObject) {
@@ -140,7 +158,7 @@
      checkState(!compositorEnded);
      DebugTraceUtil.logEvent(
          COMPONENT_COMPOSITOR, EVENT_OUTPUT_TEXTURE_RENDERED, presentationTimeUs);
-@@ -484,7 +547,9 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+@@ -484,7 +546,9 @@
    // This method is called on the sharedExecutorService.
    private void onCompositionVideoFrameProcessorInputFrameProcessed(int textureId, long syncObject) {
      // CompositionVideoFrameProcessor's input is VideoCompositor's output.
@@ -151,7 +169,7 @@
      compositorOutputTextureReleases.get(textureId).release();
      compositorOutputTextureReleases.remove(textureId);
      queueCompositionOutputInternal();
-@@ -492,11 +557,17 @@ public final class MultipleInputVideoGraph implements VideoGraph {
+@@ -492,11 +556,17 @@
  
    // This method is called on the sharedExecutorService.
    private void onPreProcessingVideoFrameProcessorEnded(int videoCompositorInputId) {
