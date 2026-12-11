@@ -12,7 +12,7 @@ const MIME = 'application/vnd.trimo.project'
 export const openFixtureProject = async (
   device: Device,
   screen: Screen,
-  fixture: 'captions' | 'audio-tracks'
+  fixture: 'captions' | 'audio-tracks' | 'effects'
 ) => {
   const archive = `trimo-e2e-${fixture}.trimo`
   const local = resolve(tmpdir(), archive)
