@@ -65,7 +65,11 @@ export const pickSeededMany = async (screen: Screen, items: RegExp[]) => {
       await expect(counted).toBeVisible({ timeout: 2_000 })
     }).toPass({ timeout: 20_000 })
   }
-  await screen.getByRole('button', /^(Done|Add \(\d+\))$/).tap()
+  await screen
+    .getByRole('button', /^(Done|Add \(\d+\))$/)
+    .or(screen.getByText('Done', { exact: true }))
+    .first()
+    .tap()
 }
 
 export const createProject = async (
