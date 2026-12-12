@@ -1,0 +1,285 @@
+{
+  "version": 3,
+  "id": "effects",
+  "name": "Effects playback",
+  "createdAt": 1900000000000,
+  "updatedAt": 1900000000000,
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "background": {
+    "kind": "color",
+    "color": "#000000"
+  },
+  "assets": {
+    "a0": {
+      "id": "a0",
+      "uri": "media/a0.mp4",
+      "kind": "video",
+      "durationUs": 4000000,
+      "width": 360,
+      "height": 640
+    },
+    "a1": {
+      "id": "a1",
+      "uri": "media/a1.mp4",
+      "kind": "video",
+      "durationUs": 4000000,
+      "width": 360,
+      "height": 640
+    },
+    "a2": {
+      "id": "a2",
+      "uri": "media/a2.mp4",
+      "kind": "video",
+      "durationUs": 4000000,
+      "width": 360,
+      "height": 640
+    },
+    "a3": {
+      "id": "a3",
+      "uri": "media/a3.mp4",
+      "kind": "video",
+      "durationUs": 4000000,
+      "width": 360,
+      "height": 640
+    },
+    "a4": {
+      "id": "a4",
+      "uri": "media/a4.mp4",
+      "kind": "video",
+      "durationUs": 4000000,
+      "width": 360,
+      "height": 640
+    },
+    "a5": {
+      "id": "a5",
+      "uri": "media/a5.mp4",
+      "kind": "video",
+      "durationUs": 4000000,
+      "width": 360,
+      "height": 640
+    }
+  },
+  "clips": [
+    {
+      "id": "clip-0",
+      "assetId": "a0",
+      "inUs": 0,
+      "outUs": 4000000,
+      "volume": 1,
+      "filter": null,
+      "fadeInUs": 0,
+      "fadeOutUs": 0,
+      "speed": 1,
+      "reversed": null,
+      "transform": {
+        "x": 0.5,
+        "y": 0.5,
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "flipX": false,
+      "flipY": false,
+      "keyframes": [],
+      "transition": {
+        "kind": "dissolve",
+        "durationUs": 500000
+      },
+      "effect": {
+        "kind": "glitch",
+        "intensity": 0.7
+      }
+    },
+    {
+      "id": "clip-1",
+      "assetId": "a1",
+      "inUs": 0,
+      "outUs": 4000000,
+      "volume": 1,
+      "filter": null,
+      "fadeInUs": 0,
+      "fadeOutUs": 0,
+      "speed": 1,
+      "reversed": null,
+      "transform": {
+        "x": 0.5,
+        "y": 0.5,
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "flipX": false,
+      "flipY": false,
+      "keyframes": [],
+      "transition": {
+        "kind": "dissolve",
+        "durationUs": 500000
+      },
+      "effect": {
+        "kind": "vhs",
+        "intensity": 0.7
+      }
+    },
+    {
+      "id": "clip-2",
+      "assetId": "a2",
+      "inUs": 0,
+      "outUs": 4000000,
+      "volume": 1,
+      "filter": null,
+      "fadeInUs": 0,
+      "fadeOutUs": 0,
+      "speed": 1,
+      "reversed": null,
+      "transform": {
+        "x": 0.5,
+        "y": 0.5,
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "flipX": false,
+      "flipY": false,
+      "keyframes": [],
+      "transition": {
+        "kind": "dissolve",
+        "durationUs": 500000
+      },
+      "effect": {
+        "kind": "sparkle",
+        "intensity": 0.7
+      }
+    },
+    {
+      "id": "clip-3",
+      "assetId": "a3",
+      "inUs": 0,
+      "outUs": 4000000,
+      "volume": 1,
+      "filter": null,
+      "fadeInUs": 0,
+      "fadeOutUs": 0,
+      "speed": 1,
+      "reversed": null,
+      "transform": {
+        "x": 0.5,
+        "y": 0.5,
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "flipX": false,
+      "flipY": false,
+      "keyframes": [],
+      "transition": {
+        "kind": "dissolve",
+        "durationUs": 500000
+      },
+      "effect": {
+        "kind": "glitch",
+        "intensity": 0.7
+      }
+    },
+    {
+      "id": "clip-4",
+      "assetId": "a4",
+      "inUs": 0,
+      "outUs": 4000000,
+      "volume": 1,
+      "filter": null,
+      "fadeInUs": 0,
+      "fadeOutUs": 0,
+      "speed": 1,
+      "reversed": null,
+      "transform": {
+        "x": 0.5,
+        "y": 0.5,
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "flipX": false,
+      "flipY": false,
+      "keyframes": [],
+      "transition": {
+        "kind": "dissolve",
+        "durationUs": 500000
+      },
+      "effect": {
+        "kind": "vhs",
+        "intensity": 0.7
+      }
+    },
+    {
+      "id": "clip-5",
+      "assetId": "a5",
+      "inUs": 0,
+      "outUs": 4000000,
+      "volume": 1,
+      "filter": null,
+      "fadeInUs": 0,
+      "fadeOutUs": 0,
+      "speed": 1,
+      "reversed": null,
+      "transform": {
+        "x": 0.5,
+        "y": 0.5,
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "flipX": false,
+      "flipY": false,
+      "keyframes": [],
+      "effect": {
+        "kind": "sparkle",
+        "intensity": 0.7
+      }
+    }
+  ],
+  "texts": [],
+  "audioClips": [],
+  "audioTracks": [],
+  "overlays": [],
+  "markers": []
+}
