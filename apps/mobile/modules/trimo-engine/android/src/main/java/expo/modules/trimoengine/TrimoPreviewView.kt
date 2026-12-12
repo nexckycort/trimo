@@ -77,13 +77,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private var redrawDeadlineMs = 0L
   private var surfaceRedrawPending = false
 
-  private val tick = object : Runnable {
-    override fun run() {
-      val p = player ?: return
-      emitTime(p.currentPosition)
-      if (p.isPlaying) handler.postDelayed(this, TICK_MS)
-    }
-  }
+  private val playback = PreviewPlayback(
+    handler, { player }, { live?.timeline?.durationUs ?: 0L }, ::emitTime,
+    { onPlaybackEnded(emptyMap<String, Any>()) },
+  )
 
   private val seekTimeout = Runnable {
     val showsEdit = seekShowsEdit
@@ -112,10 +109,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private val listener = object : Player.Listener {
     override fun onIsPlayingChanged(isPlaying: Boolean) {
-      handler.removeCallbacks(tick)
-      EngineActivity.previewPlaying = isPlaying
-      if (isPlaying) EngineTrace.end("play")
-      if (isPlaying) handler.post(tick) else player?.let { emitTime(it.currentPosition) }
+      playback.playingChanged(isPlaying)
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
@@ -124,10 +118,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
           trace("ready")
           recoveries = 0
         }
-        Player.STATE_ENDED -> {
-          player?.let { emitTime(it.currentPosition) }
-          onPlaybackEnded(emptyMap<String, Any>())
-        }
+        Player.STATE_ENDED -> playback.ended()
         else -> Unit
       }
     }
@@ -137,9 +128,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       // Not on READY: seeking while the previous frame is still in flight can hang Media3's flush.
       awaitingFirstFrame = false
       redrawDeadlineMs = 0L
-      if (surfaceRedrawPending) onSurfaceRedrawn()
       heldFrame.dropAfter(REDRAW_FRAME_MS)
       if (seekInFlight) onSeekSettled()
+      if (!seekInFlight) flushSeek()
+      if (surfaceRedrawPending) onSurfaceRedrawn()
       if (timelineDirty) {
         handler.removeCallbacks(applyPending)
         handler.post(applyPending)
@@ -218,7 +210,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     setScrubbing(false)
     if (pendingSeekMs != C.TIME_UNSET) flushSeek()
     val p = player ?: run { playOnApply = true; return }
-    if (p.playbackState == Player.STATE_ENDED) p.seekTo(0)
+    if (p.playbackState == Player.STATE_ENDED || p.currentPosition * 1000 >= (live?.timeline?.durationUs ?: 0L)) p.seekTo(0)
     p.play()
   }
 
@@ -475,10 +467,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val p = player ?: return
     if (scrubbing || p.playWhenReady || seekInFlight || pendingSeekMs != C.TIME_UNSET) return
     val positionMs = p.currentPosition
-    p.seekTo(if (positionMs > 0) positionMs - 1 else positionMs + 1)
-    pendingSeekMs = positionMs
+    redrawPending = true
     redrawDeadlineMs = SystemClock.uptimeMillis() + SEEK_TIMEOUT_MS
     flushSeek()
+    pendingSeekMs = positionMs
   }
 
   private fun redraw(replays: Boolean) {
@@ -491,6 +483,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private fun isShowing(positionMs: Long): Boolean {
     val p = player ?: return false
     if (!hasComposition || redrawPending) return false
+    if (awaitingFirstFrame) return positionMs == lastPositionMs
     if (seekInFlight) return positionMs == seekTargetMs
     return !p.playWhenReady && pendingSeekMs == C.TIME_UNSET && p.playbackState == Player.STATE_READY &&
       p.currentPosition == positionMs
@@ -499,7 +492,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private fun flushSeek() {
     val p = player
     val target = pendingSeekMs
-    if (p == null || !hasComposition || (target == C.TIME_UNSET && !redrawPending)) return
+    if (p == null || !hasComposition || awaitingFirstFrame || (target == C.TIME_UNSET && !redrawPending)) return
     val wantedMs = if (target == C.TIME_UNSET) p.currentPosition else target
     val inPlace = redrawPending && wantedMs == p.currentPosition
     if (!inPlace) redrawStep.reset()
@@ -571,7 +564,6 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private companion object {
     const val TAG = "TrimoPreviewView"
-    const val TICK_MS = 100L
     const val SEEK_TIMEOUT_MS = 500L
     const val RESIZE_THRESHOLD = 0.1f
     const val RESIZE_DEBOUNCE_MS = 250L

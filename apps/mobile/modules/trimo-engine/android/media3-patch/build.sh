@@ -58,8 +58,8 @@ patch_module() {
   echo "Wrote $target"
 }
 
-patch_module common 1 "video-graph.patch" androidx/media3/common VideoGraph
+patch_module common 2 "video-graph.patch" androidx/media3/common VideoGraph
 classpath="$WORK/out-common:$classpath"
-patch_module exoplayer 2 "playback-video-graph-wrapper.patch media-codec-video-renderer.patch" androidx/media3/exoplayer/video PlaybackVideoGraphWrapper MediaCodecVideoRenderer
-patch_module effect 4 "multiple-input-video-graph.patch external-texture-manager.patch" androidx/media3/effect DefaultVideoCompositor MultipleInputVideoGraph ExternalTextureManager
-patch_module transformer 1 "audio-graph.patch sequence-renderers-factory.patch" androidx/media3/transformer AudioGraph SequenceRenderersFactory
+patch_module exoplayer 4 "playback-video-graph-wrapper.patch media-codec-video-renderer.patch" androidx/media3/exoplayer/video PlaybackVideoGraphWrapper MediaCodecVideoRenderer
+patch_module effect 10 "multiple-input-video-graph.patch external-texture-manager.patch" androidx/media3/effect DefaultVideoCompositor MultipleInputVideoGraph ExternalTextureManager
+patch_module transformer 2 "audio-graph.patch sequence-renderers-factory.patch" androidx/media3/transformer AudioGraph SequenceRenderersFactory
