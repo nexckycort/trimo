@@ -1,6 +1,15 @@
 --- libraries/transformer/src/main/java/androidx/media3/transformer/SequenceRenderersFactory.java
 +++ libraries/transformer/src/main/java/androidx/media3/transformer/SequenceRenderersFactory.java
-@@ -581,6 +581,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -352,7 +352,7 @@
+     @Override
+     protected void onEnabled(boolean joining, boolean mayRenderStartOfStream)
+         throws ExoPlaybackException {
+-      if (mayRenderStartOfStream) {
++      if (mayRenderStartOfStream || !videoPrewarmingEnabled) {
+         // Activate the BufferingVideoSink before calling super.onEnabled(), so that it points to a
+         // VideoSink when executing the super method.
+         activateBufferingVideoSink();
+@@ -581,6 +581,7 @@
      @Nullable private ImageMetadataListener imageMetadataListener;
      private @MonotonicNonNull Format outputFormat;
      private long streamOffsetUs;
@@ -8,7 +17,7 @@
  
      public SequenceImageRenderer(ImageDecoder.Factory imageDecoderFactory, VideoSink videoSink) {
        super(imageDecoderFactory, ImageOutput.NO_OP);
-@@ -596,6 +597,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -596,6 +597,7 @@
          throws ExoPlaybackException {
        super.onEnabled(joining, mayRenderStartOfStream);
        this.mayRenderStartOfStream = mayRenderStartOfStream;
@@ -16,7 +25,7 @@
        nextFirstFrameReleaseInstruction =
            mayRenderStartOfStream
                ? RELEASE_FIRST_FRAME_IMMEDIATELY
-@@ -643,10 +645,13 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -643,10 +645,13 @@
      protected void onPositionReset(
          long positionUs, boolean joining, boolean sampleStreamIsResetToKeyFrame)
          throws ExoPlaybackException {
