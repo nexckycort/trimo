@@ -43,6 +43,17 @@ cd apps/mobile/e2e && pnpm exec e2e run --target android tests/home.e2e.ts --gre
 - Seeded gallery files are pushed once and reused. If the system photo picker shows them several times after you delete them by hand, reset its index with `adb shell pm clear com.google.android.providers.media.module` and rescan.
 - iOS is a target in `e2e.config.ts`, but the seeding and picker helpers are Android-only so far.
 
+### Effects regression on a phone
+
+`tests/effects-playback.e2e.ts` supports a data-preserving run on an already installed release build in English. It imports a new test project for each case and keeps existing projects, media and settings. Other test files still clear app data. Use the physical device name shown by the runner:
+
+```sh
+cd apps/mobile/e2e
+TRIMO_E2E_PRESERVE_DATA=1 E2E_DEVICE=2107113SG pnpm exec e2e run --target android tests/effects-playback.e2e.ts
+```
+
+The effects flow refuses a physical device unless `TRIMO_E2E_PRESERVE_DATA=1` is set. Its archive contains six distinct media entries, so the decoder changes files between clips instead of optimizing repeated uses of one source.
+
 ### Writing one
 
 - Find controls by role and accessible label (`getByRole('button', 'Undo')`) or by `testID` (`getByTestId('tool-text.add')`); every editor tool has `tool-<id>`.
