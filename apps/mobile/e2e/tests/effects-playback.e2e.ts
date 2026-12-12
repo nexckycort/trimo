@@ -12,13 +12,22 @@ import {
 
 for (const scenario of [
   {
+    name: 'from the first clip',
+    scrub: 0,
+    extraScrub: 0,
+    selectAt: 0.5,
+    timecode: /^00:00 \/ 00:21$/,
+  },
+  {
     name: 'before a transition',
+    scrub: 3.4,
     extraScrub: 0,
     selectAt: 0,
     timecode: /^00:1[123] \/ 00:21$/,
   },
   {
     name: 'inside a transition',
+    scrub: 3.4,
     extraScrub: 3.2,
     selectAt: 0.8,
     timecode: /^00:14 \/ 00:21$/,
@@ -29,12 +38,19 @@ for (const scenario of [
     device,
     screen,
   }) => {
-    await freshApp({ app, device, screen })
+    const preserveData = process.env.TRIMO_E2E_PRESERVE_DATA === '1'
+    if (!preserveData && !device.unstable_raw.deviceId.startsWith('emulator-'))
+      throw new Error(
+        'Set TRIMO_E2E_PRESERVE_DATA=1 to test effects on a phone without clearing its projects'
+      )
+    if (!preserveData) await freshApp({ app, device, screen })
     await openFixtureProject(device, screen, 'effects')
-    await scrubBy(screen, device, 3.4)
-    await scrubBy(screen, device, 3.4)
-    await scrubBy(screen, device, 3.4)
-    await scrubBy(screen, device, 3.4)
+    if (scenario.scrub) {
+      await scrubBy(screen, device, scenario.scrub)
+      await scrubBy(screen, device, scenario.scrub)
+      await scrubBy(screen, device, scenario.scrub)
+      await scrubBy(screen, device, scenario.scrub)
+    }
     if (scenario.extraScrub) await scrubBy(screen, device, scenario.extraScrub)
     const timecode = screen.getByTestId('timecode')
     await expect(timecode).toHaveValue(scenario.timecode)
@@ -54,7 +70,7 @@ for (const scenario of [
     await expect(screen.getByRole('button', 'Sparkle')).toBeSelected()
     await screen.getByRole('button', 'Done').tap()
     await screen.getByRole('button', 'Play').tap()
-    await expect(timecode).toHaveValue(/^00:1[89] \/ /, { timeout: 20_000 })
+    await expect(timecode).toHaveValue(/^00:1[89] \/ /, { timeout: 35_000 })
     const before = await screen.getByTestId('preview').screenshot('after-cut')
     await expect(timecode).toHaveValue(/^00:2[01] \/ /)
     expect(

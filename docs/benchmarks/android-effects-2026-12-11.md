@@ -1,6 +1,6 @@
 # Android effects playback investigation — 2026-12-11
 
-Status: draft. The original playback stall has a candidate fix. Replay from the end still fails. Final validation on the Xiaomi is pending; emulator testing was stopped at the user's request.
+Historical investigation. The results below describe the December 11 candidate. See [the December 12 Xiaomi validation](android-effects-2026-12-12.md) for the subsequent physical-device reproduction, additional causes and clean-release results. Emulator testing was stopped at the user's request.
 
 ## Devices and reproduction
 
