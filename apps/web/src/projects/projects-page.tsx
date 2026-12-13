@@ -25,6 +25,7 @@ import { ImportProjectButton } from '@/project-io/import-project-button'
 import { AboutDialog } from '@/settings/about-dialog'
 import { LanguageMenu } from '@/settings/language-menu'
 import { ThemeMenu } from '@/settings/theme-menu'
+import { BrandKitsButton } from './brand-kits-button'
 import { NewProjectButton, useCreateProject } from './new-project-button'
 import { ProjectDialogsProvider } from './project-dialogs'
 import { ProjectGrid } from './project-grid'
@@ -52,6 +53,7 @@ export function ProjectsPage() {
         <Link to='/compress' className={buttonVariants({ variant: 'outline' })}>
           {strings.compress.open}
         </Link>
+        <BrandKitsButton />
         <ImportProjectButton />
         {projects.length > 0 && <NewProjectButton />}
         <ConnectAgentButton />

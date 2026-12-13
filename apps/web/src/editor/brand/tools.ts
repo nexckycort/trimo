@@ -4,7 +4,7 @@ import PaletteIcon from '~icons/material-symbols/palette'
 import { strings } from '@/i18n/strings'
 import type { Tool } from '../tools/types'
 import { BrandMediaPanel } from './brand-media-panel'
-import { BrandPanel } from './brand-panel'
+import { EditorBrandPanel } from './brand-panel'
 
 export const brandTools: Tool[] = [
   {
@@ -22,6 +22,6 @@ export const brandTools: Tool[] = [
     icon: BrandFamilyIcon,
     scope: 'menu:text',
     order: 330,
-    panel: BrandPanel,
+    panel: EditorBrandPanel,
   },
 ]

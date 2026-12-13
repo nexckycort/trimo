@@ -1,5 +1,6 @@
 import {
   activeKit,
+  type BrandMedia,
   createKit,
   deleteKit,
   duplicateKit,
@@ -39,7 +40,15 @@ import { BrandResourceActions } from './resource-actions'
 
 const SECTIONS = ['colors', 'fonts', ...MEDIA_CATEGORIES] as const
 
-export function BrandPanel() {
+export function EditorBrandPanel() {
+  return <BrandPanel onApply={(item) => void placeBrandMedia(item)} />
+}
+
+export function BrandPanel({
+  onApply,
+}: {
+  onApply?: (item: BrandMedia) => void
+}) {
   const active = useBrandKit((kit) => kit.id)
   const [section, setSection] = useState<(typeof SECTIONS)[number]>('colors')
   return (
@@ -67,7 +76,7 @@ export function BrandPanel() {
       ) : section === 'fonts' ? (
         <BrandFonts key={active} />
       ) : (
-        <ManageMedia category={section} />
+        <ManageMedia category={section} onApply={onApply} />
       )}
     </div>
   )
@@ -201,7 +210,13 @@ function DeleteKitButton({
   )
 }
 
-function ManageMedia({ category }: { category: MediaCategory }) {
+function ManageMedia({
+  category,
+  onApply,
+}: {
+  category: MediaCategory
+  onApply: ((item: BrandMedia) => void) | undefined
+}) {
   const kit = useBrandKit((value) => value)
   const media = mediaIn(kit, category)
   return (
@@ -220,14 +235,18 @@ function ManageMedia({ category }: { category: MediaCategory }) {
             className='flex flex-wrap items-center justify-between gap-2'
             key={item.id}
           >
-            <Button
-              variant='outline'
-              className='h-auto p-1'
-              aria-label={strings.brand.apply}
-              onClick={() => void placeBrandMedia(item)}
-            >
+            {onApply ? (
+              <Button
+                variant='outline'
+                className='h-auto p-1'
+                aria-label={strings.brand.apply}
+                onClick={() => onApply(item)}
+              >
+                <BrandResource item={item} />
+              </Button>
+            ) : (
               <BrandResource item={item} />
-            </Button>
+            )}
             <BrandResourceActions
               label={strings.brand.sections[category]}
               previous={
