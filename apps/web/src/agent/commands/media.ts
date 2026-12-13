@@ -17,6 +17,7 @@ export const UploadDescriptor = Schema.Struct({
   size: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 })
 const UploadParams = Schema.Struct({
+  dryRun: Schema.optional(Schema.Boolean),
   uploads: Schema.optional(
     Schema.Array(UploadDescriptor).check(
       Schema.isMinLength(1),
@@ -62,13 +63,16 @@ export const importUploads = async (
   const uploads = decoded.success.uploads ?? []
   validateUploadReferences(ops, uploads.length)
   if (uploads.length === 0) return []
-  void requestPersistence()
+  if (!decoded.success.dryRun) void requestPersistence()
   const pending = uploads.map((upload) => {
     const assetId = crypto.randomUUID()
+    const path = mediaPath(assetId, { name: upload.name, type: upload.mime })
     return {
       ...upload,
       assetId,
-      path: mediaPath(assetId, { name: upload.name, type: upload.mime }),
+      path: decoded.success.dryRun
+        ? path.replace('media/', 'agent-dry-run/')
+        : path,
     }
   }) satisfies InboundUpload[]
   let stored

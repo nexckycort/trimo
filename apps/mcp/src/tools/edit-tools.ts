@@ -7,6 +7,7 @@ import type { ToolContext, ToolDefinition } from './registry.js'
 
 const BatchOptions = {
   ifRevision: Schema.optionalKey(Schema.Int),
+  dryRun: Schema.optionalKey(Schema.Boolean),
   wait: Schema.optionalKey(Schema.Literals(['none', 'media', 'proxies'])),
   returnState: Schema.optionalKey(Schema.Boolean),
 }
@@ -62,7 +63,8 @@ export const createEditTools = (
   {
     name: 'apply_edits',
     title: 'Apply edits',
-    description: 'Apply one batch of timeline edits as a single undo step.',
+    description:
+      'Apply one batch as a single undo step, or validate it with dryRun.',
     input: Schema.Struct({
       edits: Schema.Array(EditOp).check(
         Schema.isMinLength(1),
@@ -79,7 +81,7 @@ export const createEditTools = (
     name: 'set_timeline',
     title: 'Set timeline',
     description:
-      'Replace the provided timeline lanes in one undoable operation.',
+      'Replace the provided timeline lanes in one undoable operation, or validate with dryRun.',
     input: TimelineInput,
     run: async (input, context) => {
       const settings = Schema.decodeUnknownSync(TimelineInput)(input)
@@ -87,7 +89,10 @@ export const createEditTools = (
       const normalized = normalizeTimelinePaths(timeline)
       const state = await session.call('state.get', { detail: 'full' })
       const decoded = Schema.decodeUnknownResult(
-        Schema.Struct({ projectFile: Schema.optionalKey(Project) })
+        Schema.Struct({
+          projectFile: Schema.optionalKey(Project),
+          revision: Schema.optionalKey(Schema.Int),
+        })
       )(state)
       if (decoded._tag === 'Failure')
         throw new AgentError(
@@ -117,6 +122,7 @@ export const createEditTools = (
             return path ? { ...op, media: { path } } : op
           }),
           ...options,
+          ifRevision: options.ifRevision ?? decoded.success.revision,
         },
         context
       )

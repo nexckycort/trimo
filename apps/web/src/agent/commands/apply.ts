@@ -1,8 +1,18 @@
-import { applyEdits, checkTargets, AgentError, EditOp } from '@trimo/agent'
+import {
+  applyEdits,
+  checkTargets,
+  AgentError,
+  EditOp,
+  summarizeProject,
+} from '@trimo/agent'
 import { projectEndUs, type Asset } from '@trimo/core'
 import { Schema } from 'effect'
 import { edit, editorStore } from '@/editor/editor-store'
-import { STICKERS, stickerMedia } from '@/editor/stickers/stickers'
+import {
+  STICKERS,
+  stickerAsset,
+  stickerMedia,
+} from '@/editor/stickers/stickers'
 import { mediaSettled, mediaStore } from '@/media/media-store'
 import { removeFile } from '@/storage/opfs'
 import type { AgentCommandHandler } from '../dispatch'
@@ -19,6 +29,7 @@ const ApplyParams = Schema.Struct({
     Schema.isMaxLength(500)
   ),
   ifRevision: Schema.optional(Schema.Int),
+  dryRun: Schema.optional(Schema.Boolean),
   strict: Schema.optional(Schema.Boolean),
   wait: Schema.optional(Schema.Literals(['none', 'media', 'proxies'])),
   returnState: Schema.optional(Schema.Boolean),
@@ -59,7 +70,10 @@ export const apply: AgentCommandHandler = async (params, context) => {
     const currentAssets = editorStore.state.history.present.assets
     await Promise.all(
       uploaded
-        .filter((asset) => currentAssets[asset.id]?.uri !== asset.uri)
+        .filter(
+          (asset) =>
+            decoded.success.dryRun || currentAssets[asset.id]?.uri !== asset.uri
+        )
         .map((asset) => removeFile(asset.uri))
     )
   }
@@ -72,7 +86,7 @@ const applyWithMedia = async (
   context: Parameters<AgentCommandHandler>[1]
 ) => {
   const ops = options.ops
-  const stickers = await resolveStickers(ops)
+  const stickers = await resolveStickers(ops, options.dryRun)
   if (context.signal.aborted)
     throw new AgentError('cancelled', 'The edit was cancelled')
   const base = editorStore.state.history.present
@@ -107,22 +121,32 @@ const applyWithMedia = async (
       'project_changed',
       'The open project changed during the edit'
     )
-  edit(() => outcome.project)
-  const after = editorStore.state.history.present
+  if (!options.dryRun) edit(() => outcome.project)
+  const after = options.dryRun
+    ? outcome.project
+    : editorStore.state.history.present
   const assetIds = Object.keys(after.assets).filter(
     (id) => !(id in base.assets)
   )
-  await waitForMedia(
-    assetIds,
-    options.wait ?? 'media',
-    context.signal,
-    context.progress
-  )
+  if (!options.dryRun)
+    await waitForMedia(
+      assetIds,
+      options.wait ?? 'media',
+      context.signal,
+      context.progress
+    )
   return {
     revision: currentRevision(),
     durationUs: projectEndUs(after),
     created: outcome.created,
     unchanged: outcome.unchanged,
+    ...(options.dryRun && {
+      dryRun: true,
+      changed: base !== after,
+      ...(options.returnState !== false && {
+        proposal: summarizeProject(after),
+      }),
+    }),
     assets: assetIds.flatMap((assetId) => {
       const asset = after.assets[assetId]
       return asset
@@ -138,13 +162,14 @@ const applyWithMedia = async (
           ]
         : []
     }),
-    ...(options.returnState !== false && { state: await currentState() }),
+    ...(!options.dryRun &&
+      options.returnState !== false && { state: await currentState() }),
   }
 }
 
 type MediaRef = Extract<EditOp, { op: 'add_clip' }>['media']
 
-const resolveStickers = async (ops: readonly EditOp[]) => {
+const resolveStickers = async (ops: readonly EditOp[], dryRun?: boolean) => {
   const names = [
     ...new Set(
       mediaRefs(ops).flatMap((ref) => ('sticker' in ref ? [ref.sticker] : []))
@@ -155,7 +180,7 @@ const resolveStickers = async (ops: readonly EditOp[]) => {
       const sticker = STICKERS.find((item) => item.name === name)
       if (!sticker)
         throw new AgentError('not_found', `Sticker ${name} was not found`)
-      const asset = await stickerMedia(sticker)
+      const asset = dryRun ? stickerAsset(sticker) : await stickerMedia(sticker)
       if (!asset)
         throw new AgentError(
           'unsupported_media',

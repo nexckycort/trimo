@@ -43,6 +43,30 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
       'prepared a distinct canvas ratio'
     )
     const before = await history(page)
+    const revision = (await mcp.tool('get_state')).value.revision
+    const draft = await mcp.tool('apply_edits', {
+      dryRun: true,
+      ifRevision: revision,
+      edits: [{ op: 'add_clip', media: { path: `${media}/trimo-e2e-a.mp4` } }],
+    })
+    expect(draft.value).toMatchObject({
+      dryRun: true,
+      changed: true,
+      revision,
+      proposal: {
+        clips: [expect.any(Object), expect.any(Object), expect.any(Object)],
+      },
+    })
+    expect(
+      await page.evaluate(async () => {
+        const pending = await (
+          await navigator.storage.getDirectory()
+        ).getDirectoryHandle('agent-dry-run')
+        return (await pending.values().next()).done
+      })
+    ).toBe(true)
+    expect((await mcp.tool('get_state')).value.revision).toBe(revision)
+    expect(await history(page)).toEqual(before)
     const editResult = await mcp.tool('apply_edits', {
       edits: [
         { op: 'split_clip', atUs: 2_000_000 },
@@ -83,6 +107,15 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
     )
     const [first, second] = current.project.clips
     if (!first || !second) throw new Error('The project needs two clips')
+    const dryTimeline = await mcp.tool('set_timeline', {
+      dryRun: true,
+      timeline: { clips: [{ id: second.id }, { id: first.id }] },
+    })
+    expect(dryTimeline.value).toMatchObject({
+      dryRun: true,
+      proposal: { clips: [{ id: second.id }, { id: first.id }] },
+    })
+    expect(decodeState((await mcp.tool('get_state')).value)).toEqual(current)
     await mcp.tool('set_timeline', {
       timeline: {
         clips: [

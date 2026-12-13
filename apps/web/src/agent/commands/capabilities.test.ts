@@ -23,6 +23,7 @@ test('reports actual fonts, stickers and editing limits', () =>
     project
   ).then((result) =>
     expect(result).toEqual({
+      dryRun: true,
       fonts: ['System', 'Poppins-Bold'],
       stickers: ['heart', 'star'],
       export: {

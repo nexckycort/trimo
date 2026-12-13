@@ -55,19 +55,20 @@ export type Sticker = (typeof STICKERS)[number]
 export const stickerUrl = (sticker: Sticker) => `/stickers/${sticker.name}.png`
 
 export const stickerMedia = async (sticker: Sticker): Promise<Asset | null> => {
-  const id = `sticker-${sticker.name}`
-  const uri = `media/${id}.png`
-  if (!(await fileExists(uri))) {
+  const asset = stickerAsset(sticker)
+  if (!(await fileExists(asset.uri))) {
     const response = await fetch(stickerUrl(sticker))
     if (!response.ok || !response.body) return null
-    await writeFile(uri, response.body)
+    await writeFile(asset.uri, response.body)
   }
-  return {
-    id,
-    uri,
-    kind: 'image',
-    durationUs: 0,
-    width: sticker.width,
-    height: sticker.height,
-  }
+  return asset
 }
+
+export const stickerAsset = (sticker: Sticker): Asset => ({
+  id: `sticker-${sticker.name}`,
+  uri: `media/sticker-${sticker.name}.png`,
+  kind: 'image',
+  durationUs: 0,
+  width: sticker.width,
+  height: sticker.height,
+})

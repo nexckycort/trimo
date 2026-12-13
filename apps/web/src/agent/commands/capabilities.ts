@@ -30,6 +30,7 @@ export const getCapabilities = async (
   project: Project | null,
   sourceFps = 0
 ) => ({
+  dryRun: true,
   fonts: [...fonts],
   stickers: [...stickers],
   export: project
