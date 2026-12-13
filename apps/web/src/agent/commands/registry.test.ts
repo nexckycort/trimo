@@ -93,3 +93,59 @@ test('rejects a stale edit after asynchronous media preparation', async () => {
     editorStore.setState(() => original)
   }
 })
+
+test('keeps an imported original that an undo removed while it loaded', async () => {
+  const { edit, editorStore, redoEdit, undoEdit } =
+    await import('@/editor/editor-store')
+  const { mediaStore } = await import('@/media/media-store')
+  const media = await import('./media')
+  const opfs = await import('@/storage/opfs')
+  const asset = {
+    id: 'imported',
+    uri: 'media/source.mp4',
+    kind: 'video' as const,
+    durationUs: 1_000_000,
+    width: 1920,
+    height: 1080,
+  }
+  const prepare = spyOn(media, 'importUploads').mockResolvedValue([asset])
+  const remove = spyOn(opfs, 'removeFile').mockResolvedValue(undefined)
+  const original = editorStore.state
+  const originalMedia = mediaStore.state
+  try {
+    edit((project) => ({ ...project, id: 'open' }))
+    const committed = new Promise<void>((resolve) => {
+      const subscription = editorStore.subscribe(() => {
+        if (!('imported' in editorStore.state.history.present.assets)) return
+        subscription.unsubscribe()
+        resolve()
+      })
+    })
+    const pending = commandHandlers['edit.apply'](
+      {
+        ops: [{ op: 'add_clip', media: { upload: 0 } }],
+        returnState: false,
+      },
+      {
+        requestId: 'import',
+        signal: new AbortController().signal,
+        progress: () => undefined,
+      }
+    )
+    await committed
+    undoEdit()
+    mediaStore.setState((state) => ({
+      ...state,
+      missing: { ...state.missing, imported: true },
+    }))
+    await pending
+    redoEdit()
+    expect(editorStore.state.history.present.assets.imported).toEqual(asset)
+    expect(remove).not.toHaveBeenCalled()
+  } finally {
+    prepare.mockRestore()
+    remove.mockRestore()
+    editorStore.setState(() => original)
+    mediaStore.setState(() => originalMedia)
+  }
+})

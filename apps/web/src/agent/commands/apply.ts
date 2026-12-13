@@ -58,33 +58,39 @@ export const apply: AgentCommandHandler = async (params, context) => {
       `${targetError.message} at edit ${targetError.index}`
     )
   const uploaded = await importUploads(decoded.success, ops, context.signal)
-  try {
-    const current = editorStore.state.history.present
-    if (current.id !== before.id)
-      throw new AgentError(
-        'project_changed',
-        'The open project changed during the upload'
-      )
-    return await applyWithMedia(current, decoded.success, uploaded, context)
-  } finally {
-    const currentAssets = editorStore.state.history.present.assets
-    await Promise.all(
-      uploaded
-        .filter(
-          (asset) =>
-            decoded.success.dryRun || currentAssets[asset.id]?.uri !== asset.uri
-        )
-        .map((asset) => removeFile(asset.uri))
+  const committed = await commitWithMedia(
+    before,
+    decoded.success,
+    uploaded,
+    context
+  ).catch(async (error: unknown) => {
+    await removeUploads(uploaded)
+    throw error
+  })
+  await removeUploads(
+    uploaded.filter(
+      (asset) =>
+        decoded.success.dryRun ||
+        committed.after.assets[asset.id]?.uri !== asset.uri
     )
-  }
+  )
+  return report(committed, decoded.success, uploaded, context)
 }
 
-const applyWithMedia = async (
+const removeUploads = (uploaded: readonly Asset[]) =>
+  Promise.all(uploaded.map((asset) => removeFile(asset.uri)))
+
+const commitWithMedia = async (
   before: typeof editorStore.state.history.present,
   options: typeof ApplyParams.Type,
   uploaded: readonly Asset[],
   context: Parameters<AgentCommandHandler>[1]
 ) => {
+  if (editorStore.state.history.present.id !== before.id)
+    throw new AgentError(
+      'project_changed',
+      'The open project changed during the upload'
+    )
   const ops = options.ops
   const stickers = await resolveStickers(ops, options.dryRun)
   if (context.signal.aborted)
@@ -125,8 +131,18 @@ const applyWithMedia = async (
   const after = options.dryRun
     ? outcome.project
     : editorStore.state.history.present
+  return { base, after, outcome }
+}
+
+const report = async (
+  committed: Awaited<ReturnType<typeof commitWithMedia>>,
+  options: typeof ApplyParams.Type,
+  uploaded: readonly Asset[],
+  context: Parameters<AgentCommandHandler>[1]
+) => {
+  const after = committed.after
   const assetIds = Object.keys(after.assets).filter(
-    (id) => !(id in base.assets)
+    (id) => !(id in committed.base.assets)
   )
   if (!options.dryRun)
     await waitForMedia(
@@ -138,11 +154,11 @@ const applyWithMedia = async (
   return {
     revision: currentRevision(),
     durationUs: projectEndUs(after),
-    created: outcome.created,
-    unchanged: outcome.unchanged,
+    created: committed.outcome.created,
+    unchanged: committed.outcome.unchanged,
     ...(options.dryRun && {
       dryRun: true,
-      changed: base !== after,
+      changed: committed.base !== after,
       ...(options.returnState !== false && {
         proposal: summarizeProject(after),
       }),

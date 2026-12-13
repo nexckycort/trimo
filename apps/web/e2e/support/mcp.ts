@@ -1,4 +1,5 @@
 import { Schema } from 'effect'
+import type { Page } from 'playwright'
 import { root } from './app'
 
 type JsonObject = Record<string, unknown>
@@ -141,3 +142,20 @@ export const startMcp = () => {
 
 const record = (value: unknown) =>
   Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Unknown))(value)
+
+export const pairAgent = async (
+  page: Page,
+  mcp: ReturnType<typeof startMcp>
+) => {
+  await mcp.initialize()
+  const pairing = await mcp.tool('connect', { open: false, wait: false })
+  const code = Schema.decodeUnknownSync(
+    Schema.Struct({ pairingCode: Schema.String })
+  )(pairing.value).pairingCode
+  await page.goto(`/#agent=${code}`)
+  const consent = page.getByRole('alertdialog')
+  await consent.waitFor()
+  await consent.getByRole('button', { name: 'Connect', exact: true }).click()
+  await mcp.tool('connect', { open: false, timeoutMs: 20_000 })
+  await page.getByText('Agent connected', { exact: true }).waitFor()
+}
