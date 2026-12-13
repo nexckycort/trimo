@@ -35,7 +35,7 @@ await gpuFlow(
         clips
       )
       const state = await project(page)
-      await page.getByRole('link', { name: 'Back to projects' }).click()
+      await page.getByRole('link', { name: 'Back to my videos' }).click()
       await page
         .getByRole('button', { name: `More options for ${state.name}` })
         .click()
