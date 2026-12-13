@@ -24,6 +24,7 @@ export default function TimelineDemo() {
     <Timeline
       project={history.present}
       selection={selection}
+      agentTouchedIds={[]}
       playhead={playhead}
       media={media}
       onSeek={ignoreSeek}

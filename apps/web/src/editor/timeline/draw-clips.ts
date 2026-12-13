@@ -109,6 +109,19 @@ const drawClip = (frame: Frame, index: number, liftPx: number) => {
     clip.fadeInUs,
     clip.fadeOutUs
   )
+  if (frame.agentTouched.has(clip.id)) {
+    context.strokeStyle = frame.palette.keyframe
+    context.lineWidth = 3
+    context.beginPath()
+    context.roundRect(
+      left + 1.5,
+      top + 1.5,
+      right - left - 3,
+      TRACK_HEIGHT - 3,
+      RADIUS
+    )
+    context.stroke()
+  }
   context.restore()
 }
 

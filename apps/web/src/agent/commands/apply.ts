@@ -7,7 +7,7 @@ import {
 } from '@trimo/agent'
 import { projectEndUs, type Asset } from '@trimo/core'
 import { Schema } from 'effect'
-import { edit, editorStore } from '@/editor/editor-store'
+import { editAsAgent, editorStore } from '@/editor/editor-store'
 import {
   STICKERS,
   stickerAsset,
@@ -128,11 +128,13 @@ const commitWithMedia = async (
       'project_changed',
       'The open project changed during the edit'
     )
-  if (!options.dryRun) edit(() => outcome.project)
+  const batch = options.dryRun
+    ? null
+    : editAsAgent(() => outcome.project, ops.length)
   const after = options.dryRun
     ? outcome.project
     : editorStore.state.history.present
-  return { base, after, outcome, revision: currentRevision() }
+  return { base, after, outcome, batch, revision: currentRevision() }
 }
 
 const report = async (
@@ -157,6 +159,7 @@ const report = async (
     durationUs: projectEndUs(after),
     created: committed.outcome.created,
     unchanged: committed.outcome.unchanged,
+    ...(!options.dryRun && { touchedIds: committed.batch?.touchedIds ?? [] }),
     ...(options.dryRun && {
       dryRun: true,
       changed: committed.base !== after,

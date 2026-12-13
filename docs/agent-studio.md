@@ -65,6 +65,13 @@ Range export changes the worker's frame loop, reader sampling, audio read offset
 
 Click **Feedback / Comentarios** above the preview. Pause, choose a layer if desired, use the current time, optionally drag a rectangle over the image, type the comment and save. Click timestamps to seek to a note. Resolve/reopen comments or copy the unresolved JSON to a coding agent. Feedback persists in `projects/<id>.review` in OPFS, independent of the `.json` project schema. Project deletion removes the review sidecar together with the project's checkpoints. Reviews are local to the web origin/browser, not included in the portable project archive or synchronized to mobile. Limits: 1,000 comments, 24 MiB sidecar. Checkpoints are the editor's own (`save_checkpoint`, `list_checkpoints`, `restore_checkpoint`, `delete_checkpoint`); see the [MCP README](../apps/mcp/README.md).
 
+## Trust and review
+
+Access grants and **Copy agent context** are the editor's own; see the [MCP README](../apps/mcp/README.md).
+
+- **Touched items.** After an agent batch commits, the timeline outlines the clips, texts and overlays it changed with the keyframe color. The outline stays until the user's next edit. `apply_edits` returns the ids as `touchedIds`.
+- **Revert one agent edit.** The agent edits menu (history icon in the editor header) lists the recent batches with a label and time. Reverting the latest history step undoes it. Reverting an older batch restores its snapshot only when no later step changed the same items; otherwise the entry is disabled and says why. Ctrl+Z still undoes a whole batch.
+
 ## Use FFrames where appropriate
 
 Install the upstream skill: `npx skills add https://github.com/dmtrkovalenko/fframes --skill fframes-video`. Develop and compile a trusted FFrames Rust project using its own native preview and CLI; Trimo adds a local wrapper that passes arguments through without a shell. Example:

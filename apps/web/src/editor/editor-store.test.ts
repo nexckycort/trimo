@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { setClipSpeed } from '@trimo/core'
 import {
+  canRevertAgentBatch,
   cancelPreview,
+  editAsAgent,
+  revertAgentBatch,
   commitPreview,
   currentSelection,
   edit,
@@ -90,5 +93,28 @@ describe('editor store', () => {
   test('ignores a selection whose item is gone', () => {
     select({ scope: 'clip', id: 'gone' })
     expect(currentSelection(editorStore.state)).toBeNull()
+  })
+
+  test('reverts the latest agent batch as an undo step', () => {
+    const batch = editAsAgent((project) => setClipSpeed(project, 'a', 2), 1)
+    expect(batch?.touchedIds).toEqual(['a'])
+    expect(editorStore.state.agentTouchedIds).toEqual(['a'])
+    expect(revertAgentBatch(batch!.id).allowed).toBe(true)
+    expect(speedOfA()).toBe(1)
+  })
+
+  test('blocks reverting once a later edit touches the same clip', () => {
+    const batch = editAsAgent((project) => setClipSpeed(project, 'a', 2), 1)!
+    edit((project) => setClipSpeed(project, 'a', 3))
+    expect(editorStore.state.agentTouchedIds).toEqual([])
+    expect(canRevertAgentBatch(batch).allowed).toBe(false)
+  })
+
+  test('reverts an older batch when later edits touch other clips', () => {
+    const batch = editAsAgent((project) => setClipSpeed(project, 'a', 2), 1)!
+    edit((project) => setClipSpeed(project, 'b', 2))
+    expect(canRevertAgentBatch(batch).allowed).toBe(true)
+    revertAgentBatch(batch.id)
+    expect(speedOfA()).toBe(1)
   })
 })

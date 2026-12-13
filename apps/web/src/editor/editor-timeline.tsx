@@ -1,9 +1,11 @@
+import { useSelector } from '@tanstack/react-store'
 import { strings } from '@/i18n/strings'
 import { addFromBin } from '@/media/bin'
 import { MediaBin } from '@/media/media-bin'
 import { editorMedia } from './editor-media'
 import { holdSaves, initialView, rememberView } from './editor-session'
 import {
+  editorStore,
   edit,
   redoEdit,
   select,
@@ -34,6 +36,10 @@ const dropAsset = (timeUs: number, assetId: string) =>
 export function EditorTimeline() {
   const project = useLiveProject()
   const selection = toTimelineSelection(useSelection())
+  const agentTouchedIds = useSelector(
+    editorStore,
+    (state) => state.agentTouchedIds
+  )
   return (
     <section
       aria-label={strings.web.timeline}
@@ -44,6 +50,7 @@ export function EditorTimeline() {
         <Timeline
           project={project}
           selection={selection}
+          agentTouchedIds={agentTouchedIds}
           playhead={playhead}
           media={editorMedia}
           initialView={initialView()}

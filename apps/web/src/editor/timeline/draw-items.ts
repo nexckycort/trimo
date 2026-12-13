@@ -55,6 +55,19 @@ const drawItem = (frame: Frame, item: LaneItem) => {
   if (item.lane === 'overlay') drawOverlayThumbnail(frame, item, left, right)
   drawLabel(frame, item.label, left, right, top, height)
   drawFades(frame, left, right, top, height, item.fadeInUs, item.fadeOutUs)
+  if (frame.agentTouched.has(item.id)) {
+    context.strokeStyle = frame.palette.keyframe
+    context.lineWidth = 3
+    context.beginPath()
+    context.roundRect(
+      left + 1.5,
+      top + 1.5,
+      right - left - 3,
+      height - 3,
+      RADIUS
+    )
+    context.stroke()
+  }
   const primary =
     frame.selectedLane === item.lane && frame.selectedIndex === item.index
   if (!primary && !frame.picked.has(`${item.lane}:${item.id}`)) return

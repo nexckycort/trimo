@@ -28,6 +28,7 @@ export type TimelineCommand =
   | { type: 'palette'; palette: Palette }
   | { type: 'project'; project: Project }
   | { type: 'selection'; selection: TimelineSelection }
+  | { type: 'agentTouched'; ids: readonly string[] }
   | {
       type: 'pointer'
       phase: PointerPhase

@@ -586,6 +586,7 @@ addEventListener('message', (event: MessageEvent<TimelineCommand>) => {
     state.selection = command.selection
     resolveSelection()
   }
+  if (command.type === 'agentTouched') state.agentTouched = new Set(command.ids)
   if (command.type === 'pointer')
     pointer(command.phase, command.x, command.y, command.additive)
   if (command.type === 'wheel') wheel(command)

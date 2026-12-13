@@ -17,6 +17,7 @@ export type Frame = {
   selectedLane: SelectionLane | null
   selectedIndex: number
   picked: { has: (key: string) => boolean }
+  agentTouched: { has: (id: string) => boolean }
   gesture: Gesture
   media: MediaCache
   rulerLabels: Map<number, string>

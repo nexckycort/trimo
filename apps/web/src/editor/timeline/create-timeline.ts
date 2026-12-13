@@ -204,6 +204,8 @@ export const createTimeline = (
     },
     setSelection: (selection: TimelineSelection) =>
       send({ type: 'selection', selection }),
+    setAgentTouched: (ids: readonly string[]) =>
+      send({ type: 'agentTouched', ids }),
     follow: (clock: PlayheadCell | null) => send({ type: 'follow', clock }),
     seek: (timeUs: number) => send({ type: 'seek', timeUs }),
     key: runKey,

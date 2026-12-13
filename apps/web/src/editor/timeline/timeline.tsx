@@ -16,6 +16,7 @@ import type { TimelineSelection } from './scene'
 type TimelineProps = {
   project: Project
   selection: TimelineSelection
+  agentTouchedIds: readonly string[]
   playhead: PlayheadCell
   media: TimelineMedia
   initialView?: ViewState | null
@@ -34,6 +35,7 @@ type TimelineProps = {
 export function Timeline({
   project,
   selection,
+  agentTouchedIds,
   playhead,
   media,
   initialView = null,
@@ -100,6 +102,10 @@ export function Timeline({
   useEffect(() => {
     controllerRef.current?.setSelection(selection)
   }, [selection])
+
+  useEffect(() => {
+    controllerRef.current?.setAgentTouched(agentTouchedIds)
+  }, [agentTouchedIds])
 
   return (
     <div className='flex size-full'>

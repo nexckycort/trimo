@@ -38,6 +38,7 @@ export const state = {
   scrollY: 0,
   selection: null as TimelineSelection,
   picked,
+  agentTouched: new Set<string>(),
   selectedLane: null as SelectionLane | null,
   selectedIndex: -1,
   playheadUs: 0,
