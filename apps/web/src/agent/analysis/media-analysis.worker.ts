@@ -1,6 +1,7 @@
 import { registerHevc } from '@trimo/web-engine'
 import { ALL_FORMATS, AudioSampleSink, BlobSource, Input } from 'mediabunny'
 import { createOnsetDetector } from '@/editor/beats/onset'
+import { createLoudnessMeter } from './loudness'
 import { analyzeShots } from './shot-analysis'
 import { createSignalStats } from './signal-stats'
 
@@ -29,6 +30,10 @@ const analyze = async (request: MediaAnalysisRequest) => {
     if (!(await track.canDecode()))
       return { audio: null, shots, audioIssue: 'unsupported_codec' }
     const stats = createSignalStats()
+    const loudness = createLoudnessMeter(
+      track.numberOfChannels,
+      track.sampleRate
+    )
     const onset = createOnsetDetector()
     let pcm = new Float32Array(0)
     for await (const sample of new AudioSampleSink(track).samples(
@@ -62,12 +67,14 @@ const analyze = async (request: MediaAnalysisRequest) => {
       })
       const atUs = audio.microsecondTimestamp + (first * 1e6) / audio.sampleRate
       stats.add(block, audio.numberOfChannels, audio.sampleRate, atUs)
+      loudness?.add(block, atUs)
       onset.add(block, audio.numberOfChannels, audio.sampleRate, atUs)
     }
     return {
       shots,
       audio: {
         ...stats.finish(),
+        integratedLufs: loudness?.integratedLufs() ?? null,
         beatsUs: onset.beatsUs,
         sampleRate: track.sampleRate,
         channels: track.numberOfChannels,

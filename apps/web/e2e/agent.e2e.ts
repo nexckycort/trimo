@@ -80,6 +80,7 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
       audio: {
         samples: expect.any(Number),
         rmsDbfs: expect.any(Number),
+        integratedLufs: expect.any(Number),
         samplePeakDbfs: expect.any(Number),
         silence: expect.any(Array),
         beatsUs: expect.any(Array),

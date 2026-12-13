@@ -15,6 +15,6 @@ The headless CLI starts a loopback HTTP server for a trusted local web distribut
 ## Consequences
 
 - Agent inspection adds no work to the timeline or playback hot paths when idle.
-- Shot and beat times are editorial suggestions. Source RMS and sample peak are dBFS measurements. The export report is derived from container metadata and sampled video packets.
+- Shot and beat times are editorial suggestions. Source RMS and sample peak are dBFS measurements. Integrated mono and stereo loudness follows the gated measurement in [ITU-R BS.1770-5 Annex 1](https://www.itu.int/rec/R-REC-BS.1770-5-202311-I/en). The export report is derived from container metadata and sampled video packets.
 - Social overlays estimate the areas occupied by each layout. Collision warnings apply to the sampled time and use the editor's approximate text bounds.
 - Headless video export requires WebGPU and platform WebCodecs support in the chosen Chromium build. Audio export requires an available audio encoder. Headless export uses platform decoders and skips the editor's optional HEVC fallback. See [ADR 7](0007-web-engine.md) and [ADR 13](0013-web-hevc-fallback.md).
