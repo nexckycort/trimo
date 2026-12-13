@@ -1,0 +1,86 @@
+# Trimo Agent Studio: iterate before exporting
+
+This builds on Trimo Motion Advanced. The same editing operations are now exposed through MCP and a command-line client. It uses the existing WebGPU preview, original-media WebCodecs export and offline audio mixer rather than generating an unrelated approximation of a project. The web editor is the controller; the bridge remains local and consent-based. Times accept integer microseconds or readable expressions such as `2.5s`, `48f@24` or `playhead`; a bare number given to CLI `--at`, `--from` or `--to` is in seconds.
+
+## Start locally
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter @trimo/web dev
+# in another terminal (repository root)
+export TRIMO_EDITOR_URL=http://localhost:5173
+bun apps/mcp/src/cli.ts motion --from 0 --to 2 --frames 8
+```
+
+Use the actual Vite URL if its port differs. Pair with the updated editor, not an older deployed version. Approve the pairing in the editor. Open/import a project first. To install the bundled CLI, run `cd apps/mcp && bun run build && npm link`, or build the existing standalone binary with `bun run build:binary --outfile=dist/bin/trimo`. The npm package also provides the `trimo` alias. Single commands pair independently; use `trimo shell` or `trimo batch requests.json` to retain one pairing and avoid opening the browser on every call. Shell input is newline-delimited JSON `{ "name": "tool_name", "input": {} }`; stdout is JSON, progress and pairing URL go to stderr. `--image-dir` changes where one-shot commands save their images. `imageDir` is available on batch requests.
+
+```sh
+trimo project inspect
+trimo frame --at 1.5 --width 480
+trimo motion --from 4 --to 6 --frames 8
+trimo audio peaks --from 0 --to 30
+trimo timeline validate
+trimo feedback list
+trimo preview --from 4 --to 6 --output draft.mp4
+trimo render-range --from 4 --to 6 --output segment.mp4 --fps 30 --resolution 1080
+trimo checkpoint save --json '{"name":"v1"}'
+trimo diff --before v1 --after v2
+```
+
+Batch example (the project must be open with at least 6 seconds of media):
+
+```json
+[
+  {"name":"get_state","input":{"detail":"full"}},
+  {"name":"save_checkpoint","input":{"name":"v1"}},
+  {"name":"inspect_motion","input":{"startUs":4000000,"endUs":6000000,"frames":8}},
+  {"name":"inspect_audio","input":{"startUs":4000000,"endUs":6000000}},
+  {"name":"get_feedback","input":{}},
+  {"name":"validate_project","input":{}}
+]
+```
+
+## Tools
+
+| Tool | Result / behavior |
+| --- | --- |
+| `inspect_motion` | Real contact sheet, sampled RGB frame-to-frame differences, timestamps, and keyframe trajectory samples. |
+| `contact_sheet` | JPEG contact sheet with timestamps; images are MCP image content, not base64 JSON text. |
+| `inspect_colors` | Quantized dominant colors, luminance and frame-difference measurements. |
+| `detect_black_frames` | Samples where at least 98% of pixels fall below luminance `threshold` (default 0.05). |
+| `inspect_keyframes` | Relevant layers and sampled interpolated transform values; optional layerId. |
+| `inspect_layout` | Approximate text/overlay bounds, suspected overlap and outside-canvas warnings. Does not infer exact glyph metrics or alpha masks. |
+| `validate_project` | Checks timeline, source references and ranges, invalid keyframes, missing media/mattes and layout warnings. |
+| `inspect_audio` | Actual mixed audio with timeline effects from the existing mixer (peak/RMS, near-full-scale fraction, silence bins, sampled frequency magnitudes and onset estimates). |
+| `detect_beats` | Estimated onsets of the mixed timeline; not guaranteed beat-grid BPM. |
+| `compare_revisions` | ID-based structural diff between two checkpoints saved with `save_checkpoint`. |
+| `get_feedback`, `add_feedback`, `resolve_feedback` | Persistent comments, timestamps, optional layer/normalized region and revision. |
+| `preview_range`, `render_range` | Actual partial MP4 export (also supports audio-only where eligible); preview defaults to 480p, smaller quality, no stabilization wait. Frame rates and resolutions are validated like `export_video`. |
+
+Sampling tools accept `startUs`, `endUs`, optional `frames` (2–24), `maxSize` (64–480). The end is exclusive. Sampling pauses playback, temporarily seeks, then restores the playhead; it does not resume playback automatically. Requires visible web editor, no active crop/draft, loaded media and an attached GPU. The cache is a 16 MiB LRU of encoded preview samples; keys include time, resolution, global canvas/background and active segments/overlays/texts/filters. It invalidates conservatively when the source store, stabilization state, canvas identity/size or project changes. This does not cache final encoded video chunks. Audio is read in blocks, limited to 120 s per call; the existing mixer applies its limiter, so near-full-scale statistics do not prove pre-limiter clipping. Diagnostics are sampled, not exhaustive. Overlap can be intentional.
+
+Range export changes the worker's frame loop, reader sampling, audio read offset and output timestamps. The scene is evaluated on the original clock and encoded on a zero-based output clock. It does not create a full render and then trim it. Original assets are still required and the encoder still initializes per job. Frame-level edits outside the interval may affect it through transitions or magnetic clip layout; source timestamps and dependencies account for those effects.
+
+## Review from the editor
+
+Click **Feedback / Comentarios** above the preview. Pause, choose a layer if desired, use the current time, optionally drag a rectangle over the image, type the comment and save. Click timestamps to seek to a note. Resolve/reopen comments or copy the unresolved JSON to a coding agent. Feedback persists in `projects/<id>.review` in OPFS, independent of the `.json` project schema. Project deletion removes the review sidecar together with the project's checkpoints. Reviews are local to the web origin/browser, not included in the portable project archive or synchronized to mobile. Limits: 1,000 comments, 24 MiB sidecar. Checkpoints are the editor's own (`save_checkpoint`, `list_checkpoints`, `restore_checkpoint`, `delete_checkpoint`); see the [MCP README](../apps/mcp/README.md).
+
+## Use FFrames where appropriate
+
+Install the upstream skill: `npx skills add https://github.com/dmtrkovalenko/fframes --skill fframes-video`. Develop and compile a trusted FFrames Rust project using its own native preview and CLI; Trimo adds a local wrapper that passes arguments through without a shell. Example:
+
+```sh
+trimo fframes /absolute/path/to/compiled-video preview
+trimo fframes /absolute/path/to/compiled-video strip -n 8
+trimo fframes /absolute/path/to/compiled-video inspect
+trimo fframes /absolute/path/to/compiled-video render --draft -o draft.mp4
+```
+
+Consult the [upstream CLI](https://github.com/dmtrkovalenko/fframes/blob/main/AGENTS.md) for the version you use. After iterating, render the final animation and use `import_fframes_render` to insert it. This is suitable for FFrames 3D, Lottie and shader scenes, which remain external code, not editable native geometry inside Trimo. The wrapper is CLI-only and must only execute a binary that you trust; it is not a remote code-execution MCP tool. FFrames/Rust are optional for Trimo's web inspection workflow.
+
+## Checks and known boundaries
+
+- `node --experimental-strip-types scripts/iteration-smoke.mjs`: pure sample boundaries, luminance/palette, LRU, and range timing checks.
+- `bun test` in `apps/web`, `apps/mcp`, `packages/web-engine`: unit and registry tests.
+- `bun run e2e` in `apps/web`: extended agent GPU flow covers sheets, cache hits, checkpoint comparison and restore, persistent feedback and partial output duration.
+- Native Android/iOS direct Rust graphics integration, native dynamic audio inspection, mobile review UI, editable Lottie/3D/shader layers, exact layout diagnostics, portable review archives and final-encode incremental cache remain follow-up work. External FFrames already supports its own native preview. No new promises about realtime complexity or performance without benchmarking.

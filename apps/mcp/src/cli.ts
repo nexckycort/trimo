@@ -2,6 +2,7 @@ import { cleanupDownloads } from './bridge/download.ts'
 import { startBridgeHost } from './bridge/host.ts'
 import { createSession } from './bridge/session.ts'
 import { parseConfig } from './config.ts'
+import { isIterationCLI } from './iteration-commands.ts'
 import { packageVersion } from './package-version.ts'
 import { createMcpServer } from './server.ts'
 
@@ -13,11 +14,12 @@ else if (args[0] === 'skill') {
   await installSkill(args.slice(1)).catch(reportFailure)
 } else if (args[0] === 'render') {
   const { runHeadlessRender } = await import('./render/run.ts')
-  await runHeadlessRender(args.slice(1)).catch((error: unknown) => {
-    process.stderr.write(
-      `${error instanceof Error ? error.message : String(error)}\n`
-    )
-    process.exitCode = 1
+  await runHeadlessRender(args.slice(1)).catch(reportFailure)
+} else if (args[0] === 'fframes') {
+  const { runFFramesCLI } = await import('./fframes-cli.ts')
+  process.exitCode = await runFFramesCLI(args.slice(1)).catch((error) => {
+    reportFailure(error)
+    return 1
   })
 } else if (config.help || (args[0] === 'mcp' && args.length === 1))
   process.stdout.write(
@@ -25,9 +27,20 @@ else if (args[0] === 'skill') {
       'trimo mcp install <codex|claude>\n' +
       'trimo skill install <codex|claude>\n' +
       'trimo render --help\n' +
+      'trimo call TOOL --json OBJECT [--image-dir DIR]\n' +
+      'trimo motion --from 4s --to 6s --frames 8\n' +
+      'trimo render-range --from 4s --to 6s --output clip.mp4\n' +
+      'trimo batch requests.json | trimo shell\n' +
+      'trimo fframes /path/to/trusted/video-binary COMMAND [flags]\n' +
       'trimo [--help | --version]\n'
   )
-else if (args[0] === 'mcp') {
+else if (isIterationCLI(args)) {
+  const { runIterationCLI } = await import('./iteration-cli.ts')
+  await runIterationCLI(
+    args.filter((arg) => arg !== '--no-open'),
+    config
+  )
+} else if (args[0] === 'mcp') {
   const { installMcpClient } = await import('./install-client.ts')
   process.exitCode = installMcpClient(args.slice(1))
 } else {

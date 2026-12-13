@@ -15,3 +15,5 @@ Trimo decodes and encodes with the operating system: AVFoundation/VideoToolbox o
 
 - Formats the OS can't decode (some MKV/VP9/ProRes cases) aren't supported. If that becomes a real need, the fallback is an LGPL-only FFmpeg build used just for demuxing/decoding, behind a new ADR.
 - Export formats are limited to what each platform encodes (H.264, HEVC, AAC).
+
+External authoring tools may create intermediate assets outside the app; see [External motion renderers](0015-external-motion-renderers.md). This does not change the bundled codec decision.

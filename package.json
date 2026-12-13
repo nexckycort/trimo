@@ -11,6 +11,7 @@
     "lint:fix": "pnpm -r run lint:fix",
     "tc": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
+    "test:iteration-smoke": "node --experimental-strip-types scripts/iteration-smoke.mjs",
     "test:coverage": "pnpm -r run test:coverage"
   },
   "devDependencies": {

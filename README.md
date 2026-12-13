@@ -105,3 +105,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Rules for coding agents (and whoever wo
 ## Motion graphics and FFrames
 
 See [Trimo Motion](docs/motion-graphics.md) for editable presets, MCP graphics and external FFrames rendering.
+
+### Agent Studio
+
+See [the iteration guide](docs/agent-studio.md) for the shared MCP/CLI, partial rendering, motion/audio inspection, checkpoints and visual feedback.

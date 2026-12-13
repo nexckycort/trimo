@@ -12,10 +12,16 @@ import { Schema } from 'effect'
 import type { startBridgeHost } from './bridge/host.js'
 import type { createSession } from './bridge/session.js'
 import { packageVersion } from './package-version.js'
-import { toolError, toolImageSuccess, toolSuccess } from './result.js'
+import {
+  toolError,
+  toolImageSuccess,
+  toolImagesSuccess,
+  toolSuccess,
+} from './result.js'
 import { createAnalysisTool } from './tools/analysis-tools.js'
 import { createCheckpointTools } from './tools/checkpoint-tools.js'
 import { createEditTools } from './tools/edit-tools.js'
+import { createIterationTools } from './tools/iteration-tools.js'
 import { createMediaTools } from './tools/media-tools.js'
 import { createMotionTools } from './tools/motion-tools.js'
 import { createOutputTools } from './tools/output-tools.js'
@@ -29,8 +35,26 @@ import { createSessionTools } from './tools/session-tools.js'
 import { createTransportTools } from './tools/transport-tools.js'
 
 const instructions =
-  'Call connect first. Times accept integer microseconds or expressions such as 2.5s, 48f@24, playhead and cut:1. After importing, refer to media by assetId. Use dryRun with apply_edits or set_timeline to validate a proposal, then resend its commit arguments to apply exactly that proposal.'
+  'Call connect first. Times accept integer microseconds or expressions such as 2.5s, 48f@24, playhead and cut:1. After importing, refer to media by assetId. Use dryRun with apply_edits or set_timeline to validate a proposal, then resend its commit arguments to apply exactly that proposal. Iterate with inspect_motion, contact_sheet, inspect_audio, save_checkpoint, get_feedback and preview_range before the final export.'
 const ResultSchema = Schema.Record(Schema.String, Schema.Unknown)
+const imageTools = new Set(['inspect_motion', 'contact_sheet'])
+
+export const createTools = (
+  session: ReturnType<typeof createSession>,
+  bridge: ReturnType<typeof startBridgeHost>,
+  open = true
+) => [
+  ...createSessionTools(session, bridge, open),
+  ...createCheckpointTools(session),
+  ...createEditTools(session),
+  ...createMediaTools(session),
+  createAnalysisTool(session),
+  ...createRemainingEditTools(session),
+  ...createTransportTools(session),
+  ...createOutputTools(session),
+  ...createMotionTools(session),
+  ...createIterationTools(session),
+]
 
 export const createMcpServer = async (
   session: ReturnType<typeof createSession>,
@@ -38,17 +62,7 @@ export const createMcpServer = async (
   transport: Transport = new StdioServerTransport(),
   open = true
 ) => {
-  const tools = [
-    ...createSessionTools(session, bridge, open),
-    ...createCheckpointTools(session),
-    ...createEditTools(session),
-    ...createMediaTools(session),
-    createAnalysisTool(session),
-    ...createRemainingEditTools(session),
-    ...createTransportTools(session),
-    ...createOutputTools(session),
-    ...createMotionTools(session),
-  ]
+  const tools = createTools(session, bridge, open)
   const dryRunTools = new Set(
     tools.filter((tool) => declaresDryRun(tool.input)).map((tool) => tool.name)
   )
@@ -119,7 +133,9 @@ export const createMcpServer = async (
       )
       return tool.name === 'preview_frame'
         ? toolImageSuccess(Schema.decodeUnknownSync(PreviewFrameResult)(result))
-        : toolSuccess(result)
+        : imageTools.has(tool.name)
+          ? toolImagesSuccess(result)
+          : toolSuccess(result)
     } catch (error) {
       if (error instanceof AgentError)
         return toolError(error.code, error.message, error.hint)

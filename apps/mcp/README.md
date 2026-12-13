@@ -51,7 +51,7 @@ For manual registration, including when you use the npm package, configure a loc
 
 ## Tools
 
-The server exposes 60 tools.
+The server exposes 75 tools.
 
 - Project and session: `connect`, `get_state`, `get_capabilities`, `list_projects`, `create_project`, `open_project`, `wait_until_ready`.
 - Editing and timeline: `apply_edits`, `set_timeline`, `add_clip`, `move_clip`, `trim_clip`, `split_clip`, `update_clip`, `duplicate_clip`, `delete_item`, `set_clip_look`, `set_clip_framing`.
@@ -60,6 +60,7 @@ The server exposes 60 tools.
 - Additional edits: `set_clip_animation`, `set_transition`, `set_stabilization`, `clip_to_overlay`, `extract_audio`, `replace_media`, `add_text`, `update_text`, `style_text_range`, `duplicate_text`, `set_captions`, `add_filter_segment`, `update_filter_segment`, `set_keyframe`, `remove_keyframe`, `add_audio`, `update_audio`, `split_audio`, `set_track_muted`, `add_overlay`, `update_overlay`, `set_canvas`, `set_markers`.
 - Playback and history: `seek`, `play`, `pause`, `undo`, `redo`.
 - Motion graphics: `add_motion_graphic`, `add_vector_scene`, `add_audio_visualizer`, `import_fframes_render` (see [motion guide](../../docs/motion-graphics.md)).
+- Iteration: `inspect_motion`, `contact_sheet`, `inspect_colors`, `detect_black_frames`, `inspect_keyframes`, `inspect_layout`, `validate_project`, `inspect_audio`, `detect_beats`, `compare_revisions`, `get_feedback`, `add_feedback`, `resolve_feedback`, `preview_range`, `render_range`. See [Agent Studio](../../docs/agent-studio.md).
 - Output and clip jobs: `export_video`, `preview_frame`, `reverse_clip`, `freeze_frame`.
 
 ## Review an agent edit

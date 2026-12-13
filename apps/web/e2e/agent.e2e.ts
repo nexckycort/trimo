@@ -375,6 +375,75 @@ await gpuFlow(
           warnings: [{ textId: 'lower-title', area: 'caption' }],
         },
       })
+
+      const sheet = await mcp.tool('contact_sheet', {
+        startUs: 500_000,
+        endUs: 2_000_000,
+        frames: 3,
+        maxSize: 160,
+      })
+      expect(sheet.images.length).toBe(1)
+      const cached = await mcp.tool('contact_sheet', {
+        startUs: 500_000,
+        endUs: 2_000_000,
+        frames: 3,
+        maxSize: 160,
+      })
+      expect(cached.value.samples).toEqual(
+        expect.arrayContaining([expect.objectContaining({ cached: true })])
+      )
+      await mcp.tool('save_checkpoint', { name: 'before' })
+      await mcp.tool('add_feedback', {
+        text: 'Review this moment',
+        timeUs: 1_000_000,
+        region: { x: 0.2, y: 0.2, width: 0.3, height: 0.3 },
+      })
+      await mcp.tool('add_text', {
+        text: 'New title',
+        startUs: 0,
+        endUs: 1_000_000,
+      })
+      await mcp.tool('save_checkpoint', { name: 'after' })
+      const diff = await mcp.tool('compare_revisions', {
+        before: 'before',
+        after: 'after',
+      })
+      expect(diff.value).toMatchObject({
+        diff: {
+          groups: expect.arrayContaining([
+            expect.objectContaining({
+              group: 'texts',
+              added: [expect.any(String)],
+            }),
+          ]),
+        },
+      })
+      await mcp.tool('restore_checkpoint', { name: 'before' })
+      await expectProject(
+        page,
+        (project) => !project.texts.some((text) => text.text === 'New title'),
+        'restored checkpoint'
+      )
+      await mcp.tool('preview_range', {
+        outputPath,
+        startUs: 1_000_000,
+        endUs: 2_000_000,
+        overwrite: true,
+        codec: 'h264',
+      })
+      const partial = new Input({
+        formats: ALL_FORMATS,
+        source: new BlobSource(Bun.file(outputPath)),
+      })
+      expect(Math.abs((await partial.computeDuration()) - 1)).toBeLessThan(0.15)
+      partial.dispose()
+      await page.reload()
+      await page.getByText('Agent connected', { exact: true }).waitFor()
+      expect((await mcp.tool('get_feedback')).value.feedback).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ text: 'Review this moment' }),
+        ])
+      )
     } finally {
       await mcp.stop()
       await Bun.file(outputPath)
@@ -382,7 +451,7 @@ await gpuFlow(
         .catch(() => undefined)
     }
   },
-  { timeoutMs: 120_000 }
+  { timeoutMs: 180_000 }
 )
 
 const State = Schema.Struct({

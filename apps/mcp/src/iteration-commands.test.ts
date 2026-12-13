@@ -1,0 +1,59 @@
+import { expect, test } from 'bun:test'
+import { isIterationCLI, parseInvocation } from './iteration-commands.ts'
+
+test('parses the documented command aliases and time flags', () => {
+  expect(parseInvocation(['project', 'inspect'])).toEqual({
+    name: 'get_state',
+    input: { detail: 'summary' },
+    imageDir: undefined,
+  })
+  expect(parseInvocation(['frame', '--at', '4.5', '--width', '480'])).toEqual({
+    name: 'preview_frame',
+    input: { timeUs: 4_500_000, maxSize: 480 },
+    imageDir: undefined,
+  })
+  expect(
+    parseInvocation(['motion', '--from', '4', '--to', '6', '--frames', '8'])
+  ).toEqual({
+    name: 'inspect_motion',
+    input: { startUs: 4_000_000, endUs: 6_000_000, frames: 8 },
+    imageDir: undefined,
+  })
+  expect(
+    parseInvocation([
+      'render-range',
+      '--from',
+      '4',
+      '--to',
+      '6s',
+      '--output',
+      'a.mp4',
+    ])
+  ).toEqual({
+    name: 'render_range',
+    input: { startUs: 4_000_000, endUs: '6s', outputPath: 'a.mp4' },
+    imageDir: undefined,
+  })
+  expect(
+    parseInvocation(['checkpoint', 'save', '--json', '{"name":"v1"}'])
+  ).toEqual({
+    name: 'save_checkpoint',
+    input: { name: 'v1' },
+    imageDir: undefined,
+  })
+})
+
+test('rejects invalid times and missing flag values', () => {
+  expect(() => parseInvocation(['frame', '--at', '-1'])).toThrow('Invalid time')
+  expect(() => parseInvocation(['frame', '--at'])).toThrow('Missing value')
+  expect(() => parseInvocation(['nope'])).toThrow('Unknown command')
+})
+
+test('recognizes only iteration commands as CLI invocations', () => {
+  expect(isIterationCLI(['shell'])).toBe(true)
+  expect(isIterationCLI(['batch', 'requests.json'])).toBe(true)
+  expect(isIterationCLI(['fframes', './video'])).toBe(false)
+  expect(isIterationCLI(['render', 'project.trimo'])).toBe(false)
+  expect(isIterationCLI(['mcp'])).toBe(false)
+  expect(isIterationCLI([])).toBe(false)
+})

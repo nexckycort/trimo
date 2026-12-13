@@ -15,6 +15,10 @@ import type { ToolDefinition } from './registry.js'
 
 const ExportInput = Schema.Struct({
   outputPath: Schema.String.check(Schema.isMinLength(1)),
+  startUs: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
+  ),
+  endUs: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
   resolution: Schema.optionalKey(Schema.Literals([480, 720, 1080, 2160])),
   fps: Schema.optionalKey(
     Schema.Finite.check(
@@ -70,12 +74,16 @@ export const createOutputTools = (
     input: ExportInput,
     run: async (input, context) => {
       const settings = Schema.decodeUnknownSync(ExportInput)(input)
-      const features =
-        settings.resolution !== undefined ||
+      const features = [
+        ...(settings.resolution !== undefined ||
         settings.fps !== undefined ||
         settings.audioOnly === true
           ? [EDITOR_FEATURES.exactExport]
-          : []
+          : []),
+        ...(settings.startUs !== undefined || settings.endUs !== undefined
+          ? [EDITOR_FEATURES.rangedExport]
+          : []),
+      ]
       await session.ready('export.run', features)
       const outputPath = resolve(settings.outputPath)
       await requireOutputDirectory(outputPath)

@@ -8,6 +8,7 @@
     "url": "https://github.com/nexckycort/trimo"
   },
   "bin": {
+    "trimo": "./dist/cli.js",
     "trimo-mcp": "./dist/cli.js"
   },
   "files": [

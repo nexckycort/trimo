@@ -19,7 +19,6 @@ export const EDITOR_FEATURES = {
   socialPreview: 'frame.capture.socialLayout',
   exactExport: 'export.exactSettings',
   rangedExport: 'export.range',
-  exactFrame: 'frame.capture.exact',
 } as const
 
 export const Hello = Schema.Struct({
