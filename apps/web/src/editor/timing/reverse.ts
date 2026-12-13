@@ -12,7 +12,11 @@ import {
 import { selectedClipOf } from '../tools/selected'
 import type { ToolPressContext } from '../tools/types'
 
-export const toggleReverse = async (context: ToolPressContext) => {
+export const toggleReverse = async (
+  context: ToolPressContext,
+  cancel?: AbortSignal
+) => {
+  cancel?.throwIfAborted()
   const clip = selectedClipOf(context)
   const source = clip && context.project.assets[clip.assetId]
   if (!clip || !source || isDerivedJobRunning(clip.id)) return
@@ -47,7 +51,7 @@ export const toggleReverse = async (context: ToolPressContext) => {
       inUs: clip.inUs,
       outUs: clip.outUs,
       source: file,
-      signal,
+      signal: cancel ? AbortSignal.any([signal, cancel]) : signal,
       onProgress,
     })
   }).catch((error: unknown) => (isCancelled(error) ? null : undefined))
@@ -61,6 +65,7 @@ export const toggleReverse = async (context: ToolPressContext) => {
     return
   }
   toast.dismiss(toastId)
+  cancel?.throwIfAborted()
   context.edit((current) =>
     current.id === context.project.id
       ? reverseClip(current, clip.id, reversed, {

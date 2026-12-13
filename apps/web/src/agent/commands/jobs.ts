@@ -29,10 +29,13 @@ export const reverse: AgentCommandHandler = async (params, context) => {
   if (!clip) throw new AgentError('not_found', 'The clip was not found')
   select({ scope: 'clip', id: clip.id })
   await withHeartbeat(
-    toggleReverse({
-      ...pressContext(),
-      selection: { scope: 'clip', id: clip.id },
-    }),
+    toggleReverse(
+      {
+        ...pressContext(),
+        selection: { scope: 'clip', id: clip.id },
+      },
+      context.signal
+    ),
     () => context.progress(0, 'Still preparing the reversed clip')
   )
   const updated = editorStore.state.history.present.clips.find(
@@ -46,7 +49,7 @@ export const reverse: AgentCommandHandler = async (params, context) => {
   return { revision: currentRevision(), reversed: Boolean(updated.reversed) }
 }
 
-export const freeze: AgentCommandHandler = async (params) => {
+export const freeze: AgentCommandHandler = async (params, context) => {
   const decoded = Schema.decodeUnknownResult(FreezeParams)(params)
   if (decoded._tag === 'Failure')
     throw new AgentError(
@@ -58,11 +61,12 @@ export const freeze: AgentCommandHandler = async (params) => {
   if (!before.id) throw new AgentError('no_project', 'Open a project first')
   checkRevision(decoded.success.ifRevision)
   seekPlayback(decoded.success.atUs)
-  const { timingTools } = await import('@/editor/timing/tools')
-  const tool = timingTools.find((entry) => entry.id === 'clip.freeze')
-  if (!tool || !('onPress' in tool))
-    throw new AgentError('job_failed', 'The freeze frame tool is unavailable')
-  await tool.onPress({ ...pressContext(), playheadUs: decoded.success.atUs })
+  const { freezeFrame } = await import('@/editor/timing/tools')
+  await freezeFrame(
+    { ...pressContext(), playheadUs: decoded.success.atUs },
+    context.signal
+  )
+  context.signal.throwIfAborted()
   const after = editorStore.state.history.present
   const clipId = addedClipId(before.clips, after.clips)
   if (!clipId)

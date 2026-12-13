@@ -78,7 +78,11 @@ export const timingTools: Tool[] = [
   },
 ]
 
-const freezeFrame = async (context: ToolPressContext) => {
+export const freezeFrame = async (
+  context: ToolPressContext,
+  cancel?: AbortSignal
+) => {
+  cancel?.throwIfAborted()
   context.pause()
   const clip = clipAtTime(context.project, context.playheadUs)
   if (!clip) return
@@ -95,6 +99,7 @@ const freezeFrame = async (context: ToolPressContext) => {
   }
   const present = editorStore.state.history.present
   if (
+    cancel?.aborted ||
     present.id !== context.project.id ||
     clipAtTime(present, context.playheadUs)?.id !== clip.id
   ) {
