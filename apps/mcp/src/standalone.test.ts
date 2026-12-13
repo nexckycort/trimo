@@ -82,7 +82,7 @@ test('runs the installed binary and pairs over MCP stdio without a runtime on PA
   const [port, token] = details.pairingCode.split('.')
   if (!token) throw new Error('Missing the editor pairing token')
   editor = new WebSocket(`ws://127.0.0.1:${port}/trimo`, {
-    origin: 'https://trimo-editor.nyv.app',
+    origin: 'https://trimo-editor.evuo.cc',
   })
   await once(editor, 'open')
   const welcome = once(editor, 'message')

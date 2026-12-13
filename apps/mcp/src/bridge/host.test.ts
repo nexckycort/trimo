@@ -6,7 +6,7 @@ import { startBridgeHost } from './host.ts'
 const hosts: ReturnType<typeof startBridgeHost>[] = []
 const host = (extraOrigins?: readonly string[]) => {
   const value = startBridgeHost({
-    editorUrl: 'https://trimo-editor.nyv.app',
+    editorUrl: 'https://trimo-editor.evuo.cc',
     ...(extraOrigins && { extraOrigins }),
   })
   hosts.push(value)
@@ -19,7 +19,7 @@ test('authenticates a controller and returns a pairing URL', async () => {
   const bridge = host()
   const port = await bridge.port
   const websocket = new WebSocket(`ws://127.0.0.1:${port}/trimo`, {
-    origin: 'https://trimo-editor.nyv.app',
+    origin: 'https://trimo-editor.evuo.cc',
   })
   await new Promise<void>((resolve) => websocket.once('open', resolve))
   websocket.send(
@@ -61,7 +61,7 @@ test('closes malformed first frames without crashing the bridge', async () => {
   const bridge = host()
   const port = await bridge.port
   const websocket = new WebSocket(`ws://127.0.0.1:${port}/trimo`, {
-    origin: 'https://trimo-editor.nyv.app',
+    origin: 'https://trimo-editor.evuo.cc',
   })
   await new Promise<void>((resolve) => websocket.once('open', resolve))
   websocket.send('{not-json')
@@ -73,7 +73,7 @@ test('accepts preview frames larger than four MiB', async () => {
   const bridge = host()
   const port = await bridge.port
   const websocket = new WebSocket(`ws://127.0.0.1:${port}/trimo`, {
-    origin: 'https://trimo-editor.nyv.app',
+    origin: 'https://trimo-editor.evuo.cc',
   })
   await new Promise<void>((resolve) => websocket.once('open', resolve))
   websocket.send(

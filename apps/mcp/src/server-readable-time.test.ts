@@ -35,7 +35,7 @@ const connectedEditor = async (
   results: Record<string, unknown>,
   features: readonly string[] = Object.values(EDITOR_FEATURES)
 ) => {
-  const bridge = startBridgeHost({ editorUrl: 'https://trimo-editor.nyv.app' })
+  const bridge = startBridgeHost({ editorUrl: 'https://trimo-editor.evuo.cc' })
   const session = createSession(async () => bridge.pairingUrl(), 10)
   const requests: (typeof Request.Type)[] = []
   const editor = Object.assign(new EventEmitter(), {

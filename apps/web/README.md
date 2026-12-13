@@ -1,6 +1,6 @@
 # Trimo Web
 
-The web editor, live at <https://trimo-editor.nyv.app>. A static single-page app built with Vite, React, TanStack Router, Tailwind and shadcn/ui. It supports desktop Chromium only (Chrome and Edge): it needs WebCodecs, WebGPU and cross-origin isolation.
+The web editor, live at <https://trimo-editor.evuo.cc>. A static single-page app built with Vite, React, TanStack Router, Tailwind and shadcn/ui. It supports desktop Chromium only (Chrome and Edge): it needs WebCodecs, WebGPU and cross-origin isolation.
 
 It shares `@trimo/core` with the mobile app, so editing operations, undo/redo and project files are the same code. Projects are `.trimo` files kept in the browser's origin private file system (OPFS) with their media and proxies; they open on the phone too. Nothing is uploaded.
 

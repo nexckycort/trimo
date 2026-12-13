@@ -15,8 +15,8 @@ export const parseConfig = (
       editor >= 0
         ? (args[editor + 1] ??
           env.TRIMO_EDITOR_URL ??
-          'https://trimo-editor.nyv.app')
-        : (env.TRIMO_EDITOR_URL ?? 'https://trimo-editor.nyv.app'),
+          'https://trimo-editor.evuo.cc')
+        : (env.TRIMO_EDITOR_URL ?? 'https://trimo-editor.evuo.cc'),
     open: !args.includes('--no-open') && env.TRIMO_MCP_OPEN !== '0',
     allowOrigins: (env.TRIMO_MCP_ALLOW_ORIGIN ?? '')
       .split(',')

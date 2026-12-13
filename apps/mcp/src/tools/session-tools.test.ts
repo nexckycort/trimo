@@ -5,7 +5,7 @@ import { createSession } from '../bridge/session.js'
 import { createSessionTools } from './session-tools.js'
 
 it('does not open another editor tab when a controller is already attached', async () => {
-  const bridge = startBridgeHost({ editorUrl: 'https://trimo-editor.nyv.app' })
+  const bridge = startBridgeHost({ editorUrl: 'https://trimo-editor.evuo.cc' })
   const session = createSession(async () => bridge.pairingUrl())
   const controller = Object.assign(new EventEmitter(), {
     OPEN: 1,

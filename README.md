@@ -5,7 +5,7 @@
 Trimo is a free, open-source video editor for Android, iOS and the web. It has no ads, no account and no watermark. The one product rule is that it must be fast and have zero lag on low- and mid-range phones: every change is judged against the budgets in [`docs/performance.md`](docs/performance.md).
 
 - Website: <https://trimo.nyv.app>
-- Web editor (desktop Chrome or Edge): <https://trimo-editor.nyv.app>
+- Web editor (desktop Chrome or Edge): <https://trimo-editor.evuo.cc>
 
 ## What it does
 

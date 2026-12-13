@@ -127,7 +127,7 @@ Saving replaces the source file atomically and preserves embedded media in archi
 
 ## Configuration
 
-- `TRIMO_EDITOR_URL` sets the editor URL used in the pairing link. It defaults to `https://trimo-editor.nyv.app`.
+- `TRIMO_EDITOR_URL` sets the editor URL used in the pairing link. It defaults to `https://trimo-editor.evuo.cc`.
 - `--editor-url URL` sets the editor URL for one run and takes precedence over `TRIMO_EDITOR_URL`.
 - `TRIMO_MCP_OPEN=0` disables automatically opening the pairing link. You can also pass `--no-open`.
 - `TRIMO_MCP_ALLOW_ORIGIN` adds exact origins to the editor origin allowlist. Separate multiple origins with commas; for example, `http://localhost:5173,https://preview.example.com`.

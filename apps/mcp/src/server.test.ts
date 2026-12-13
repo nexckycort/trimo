@@ -22,7 +22,7 @@ afterEach(async () => {
 })
 
 const setup = async (open = true) => {
-  const bridge = startBridgeHost({ editorUrl: 'https://trimo-editor.nyv.app' })
+  const bridge = startBridgeHost({ editorUrl: 'https://trimo-editor.evuo.cc' })
   bridges.push(bridge)
   const session = createSession(async () => bridge.pairingUrl(), 10)
   const [clientTransport, serverTransport] =

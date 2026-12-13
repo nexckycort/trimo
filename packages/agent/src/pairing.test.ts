@@ -14,7 +14,7 @@ describe('pairing', () => {
   })
 
   test('allows only configured Trimo origins', () => {
-    expect(isAllowedOrigin('https://trimo-editor.nyv.app')).toBe(true)
+    expect(isAllowedOrigin('https://trimo-editor.evuo.cc')).toBe(true)
     expect(isAllowedOrigin('https://preview-1.trimo-web.pages.dev')).toBe(true)
     expect(isAllowedOrigin('https://evil.pages.dev')).toBe(false)
     expect(isAllowedOrigin('https://trimo-web.pages.dev.evil.com')).toBe(false)

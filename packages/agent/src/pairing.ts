@@ -14,7 +14,7 @@ export const isAllowedOrigin = (
 ) => {
   if (extra.includes(origin)) return true
   if (
-    origin === 'https://trimo-editor.nyv.app' ||
+    origin === 'https://trimo-editor.evuo.cc' ||
     origin === 'https://trimo-web.pages.dev'
   )
     return true

@@ -136,7 +136,7 @@ const end = (beats: number): Shot => ({
         'Sin instalar nada',
         'Todo nuestro código: TypeScript',
       ],
-      url: 'trimo-editor.nyv.app',
+      url: 'trimo-editor.evuo.cc',
       tagline: 'Trimo · gratis y open source',
       beat,
     },
