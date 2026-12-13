@@ -36,6 +36,7 @@ import { EARLY_ACCESS_URL } from '../site'
     sharedPresetAppUrl,
     sharedPresetCode,
   } from '@trimo/core'
+  import { WEB_EDITOR_URL } from '../site'
 
   const code = sharedPresetCode(location.hash.slice(1))
   const decoded =
@@ -44,6 +45,14 @@ import { EARLY_ACCESS_URL } from '../site'
     const name = document.querySelector('[data-name]')
     const status = document.querySelector('[data-status]')
     const open = document.querySelector<HTMLAnchorElement>('[data-open]')
+    if (
+      code !== null &&
+      decoded._tag === 'Ok' &&
+      matchMedia('(pointer: fine)').matches
+    ) {
+      location.replace(`${WEB_EDITOR_URL}/f#${code}`)
+      return
+    }
     if (code !== null && decoded._tag === 'Ok' && name && open) {
       name.textContent = `«${decoded.preset.name}»`
       open.href = sharedPresetAppUrl(code)
