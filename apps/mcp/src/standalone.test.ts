@@ -124,6 +124,21 @@ test('prints install help and reports a missing MCP client or invalid target', (
   )
 })
 
+test('installs the bundled editing skill without replacing a customized copy', async () => {
+  const skills = join(dir, 'skills')
+  const args = [command, 'skill', 'install', 'codex', '--directory', skills]
+  const target = join(skills, 'trimo-editing', 'SKILL.md')
+  const install = Bun.spawnSync(args, { cwd: dir })
+  expect(install.exitCode).toBe(0)
+  const skill = await Bun.file(target).text()
+  expect(skill).toContain('name: trimo-editing')
+  expect(skill).toContain('dryRun')
+  expect(Bun.spawnSync(args, { cwd: dir }).exitCode).toBe(0)
+  await Bun.write(target, 'Personal version')
+  expect(Bun.spawnSync(args, { cwd: dir }).exitCode).toBe(1)
+  expect(await Bun.file(target).text()).toBe('Personal version')
+})
+
 test.skipIf(process.platform === 'win32')(
   'registers through the client CLI with stdin closed and the real binary path as one argument',
   async () => {
