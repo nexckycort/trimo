@@ -2,6 +2,10 @@ import { Schema } from 'effect'
 
 export const MAX_CONTACT_FRAMES = 24
 
+export const SOCIAL_PREVIEW_LAYOUTS = ['tiktok', 'reels', 'shorts'] as const
+export const SocialPreviewLayout = Schema.Literals(SOCIAL_PREVIEW_LAYOUTS)
+const SocialArea = Schema.Literals(['controls', 'caption'])
+
 const TimeUs = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 export const PreviewSource = {
   assetId: Schema.optionalKey(Schema.String.check(Schema.isMinLength(1))),
@@ -25,6 +29,24 @@ export const PreviewFrameResult = Schema.Struct({
   height: Schema.Int,
   timeUs: Schema.Int,
   assetId: Schema.optionalKey(Schema.String),
+  social: Schema.optionalKey(
+    Schema.Struct({
+      layout: SocialPreviewLayout,
+      timeUs: Schema.Int,
+      areas: Schema.Array(
+        Schema.Struct({
+          area: SocialArea,
+          x: Schema.Number,
+          y: Schema.Number,
+          width: Schema.Number,
+          height: Schema.Number,
+        })
+      ),
+      warnings: Schema.Array(
+        Schema.Struct({ textId: Schema.String, area: SocialArea })
+      ),
+    })
+  ),
   frames: Schema.optionalKey(
     Schema.Array(
       Schema.Struct({

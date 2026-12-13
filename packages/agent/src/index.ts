@@ -37,5 +37,7 @@ export {
   MAX_CONTACT_FRAMES,
   PreviewSource,
   PreviewFrameResult,
+  SOCIAL_PREVIEW_LAYOUTS,
+  SocialPreviewLayout,
 } from './preview.ts'
 export { PublicMediaRef } from './ops/parts.ts'

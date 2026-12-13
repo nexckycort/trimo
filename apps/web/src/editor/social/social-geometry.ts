@@ -1,4 +1,6 @@
-export const SOCIAL_LAYOUTS = ['tiktok', 'reels', 'shorts'] as const
+import { SOCIAL_PREVIEW_LAYOUTS } from '@trimo/agent'
+
+export const SOCIAL_LAYOUTS = SOCIAL_PREVIEW_LAYOUTS
 export type SocialLayout = (typeof SOCIAL_LAYOUTS)[number]
 
 const CHROME = {

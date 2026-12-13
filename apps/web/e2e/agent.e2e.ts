@@ -295,6 +295,31 @@ await gpuFlow(
         )
       }, frame.images[0])
       expect(luma).toBeGreaterThan(5)
+      await mcp.tool('apply_edits', {
+        edits: [
+          { op: 'set_canvas', ratio: '9:16' },
+          {
+            op: 'add_text',
+            id: 'lower-title',
+            text: 'Lower title',
+            startUs: 0,
+            endUs: '2s',
+            x: 0.4,
+            y: 0.91,
+          },
+        ],
+      })
+      const social = await mcp.tool('preview_frame', {
+        timeUs: '1s',
+        socialLayout: 'reels',
+      })
+      expect(social.images).toHaveLength(1)
+      expect(social.value).toMatchObject({
+        social: {
+          layout: 'reels',
+          warnings: [{ textId: 'lower-title', area: 'caption' }],
+        },
+      })
     } finally {
       await mcp.stop()
       await Bun.file(outputPath)

@@ -1,4 +1,4 @@
-import { MAX_CONTACT_FRAMES } from '@trimo/agent'
+import { MAX_CONTACT_FRAMES, SOCIAL_PREVIEW_LAYOUTS } from '@trimo/agent'
 import {
   canExportAudioOnly,
   exportFrameRates,
@@ -32,7 +32,10 @@ export const getCapabilities = async (
   sourceFps = 0
 ) => ({
   dryRun: true,
-  preview: { contactSheetFrames: MAX_CONTACT_FRAMES },
+  preview: {
+    contactSheetFrames: MAX_CONTACT_FRAMES,
+    socialLayouts: SOCIAL_PREVIEW_LAYOUTS,
+  },
   fonts: [...fonts],
   stickers: [...stickers],
   export: project

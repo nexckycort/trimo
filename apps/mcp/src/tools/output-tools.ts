@@ -1,6 +1,11 @@
 import { stat } from 'node:fs/promises'
 import { dirname, extname, resolve } from 'node:path'
-import { AgentError, PreviewSource, PreviewFrameResult } from '@trimo/agent'
+import {
+  AgentError,
+  PreviewSource,
+  PreviewFrameResult,
+  SocialPreviewLayout,
+} from '@trimo/agent'
 import { Schema } from 'effect'
 import { createDownload } from '../bridge/download.js'
 import type { createSession } from '../bridge/session.js'
@@ -25,6 +30,7 @@ const ExportInput = Schema.Struct({
 })
 const PreviewInput = Schema.Struct({
   ...PreviewSource,
+  socialLayout: Schema.optionalKey(SocialPreviewLayout),
   timeUs: Schema.optionalKey(
     Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
   ),
