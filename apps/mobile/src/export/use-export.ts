@@ -45,7 +45,7 @@ export type ExportPhase =
 const EXPORTING: ExportPhase = { tag: 'Exporting' }
 const WAITING: ExportPhase = { tag: 'Waiting' }
 
-export const useExport = (job: ExportJob) => {
+export const useExport = (job: ExportJob, opened: boolean) => {
   const [phase, setPhase] = useState<ExportPhase>(
     job.waitForStabilization ? WAITING : EXPORTING
   )
@@ -56,6 +56,7 @@ export const useExport = (job: ExportJob) => {
   )
 
   useEffect(() => {
+    if (!opened) return
     const subscription = TrimoEngine.addListener('onExportProgress', (event) =>
       window.report(event.progress)
     )
@@ -72,7 +73,7 @@ export const useExport = (job: ExportJob) => {
       void TrimoEngine.cancelExport()
       holdBackgroundWork(false)
     }
-  }, [job, window])
+  }, [job, window, opened])
 
   return {
     phase,

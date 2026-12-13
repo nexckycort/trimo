@@ -1,8 +1,10 @@
 import { afterGain } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
-import { Stack, useRouter } from 'expo-router'
+import { Stack, useNavigation, useRouter } from 'expo-router'
+import type { NativeStackNavigationProp } from 'expo-router/native-stack'
 import * as Sharing from 'expo-sharing'
 import { SymbolView } from 'expo-symbols'
+import { useEffect, useState } from 'react'
 import { Alert, Platform, Pressable, Text, View } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -25,7 +27,8 @@ function ExportRun({ job }: { job: ExportJob }) {
   const styles = useStyles()
   const colors = useColors()
   const { back } = useRouter()
-  const exporter = useExport(job)
+  const opened = useSheetOpened()
+  const exporter = useExport(job, opened)
   const exporting = exporter.phase.tag === 'Exporting'
 
   return (
@@ -232,6 +235,19 @@ const SAVED: Record<ExportContainer, { title: string; shareTitle: string }> = {
     title: strings.export.fcpxmlReady,
     shareTitle: strings.export.shareFcpxmlTitle,
   },
+}
+
+const useSheetOpened = () => {
+  const navigation =
+    useNavigation<
+      NativeStackNavigationProp<Record<string, object | undefined>>
+    >()
+  const [opened, setOpened] = useState(false)
+  useEffect(
+    () => navigation.addListener('transitionEnd', () => setOpened(true)),
+    [navigation]
+  )
+  return opened
 }
 
 const useStyles = createStyles((colors) => ({
