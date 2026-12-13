@@ -1,8 +1,7 @@
 import { HeadlessManifest, type HeadlessEvent } from '@trimo/agent'
 import { projectDurationUs } from '@trimo/core'
 import { Schema } from 'effect'
-import { openInEditor } from '@/editor/editor-store'
-import { NO_SAVED_STEPS } from '@/editor/session/undo-history'
+import { ensureStabilization } from '@/editor/stabilize/stabilize-store'
 import { runExport } from '@/export/export-job'
 import { inspectExport } from '@/export/export-report'
 import { resolveExportSettings } from '@/export/resolve-export-settings'
@@ -31,11 +30,11 @@ const progress = (
 ) => void event({ type: 'progress', stage, fraction }).catch(() => undefined)
 
 const render = async () => {
+  if (!crossOriginIsolated)
+    throw new Error('The renderer requires cross-origin isolation')
   const manifest = Schema.decodeUnknownSync(HeadlessManifest)(
     await (await request('/manifest')).json()
   )
-  if (!crossOriginIsolated)
-    throw new Error('The renderer requires cross-origin isolation')
   const project = await prepareRenderProject(manifest, request, (fraction) =>
     progress('import', fraction)
   )
@@ -46,7 +45,7 @@ const render = async () => {
     throw new Error('The project has no audio to export')
   if (!settings.audioOnly && !(await navigator.gpu?.requestAdapter()))
     throw new Error('Headless Chromium did not provide a WebGPU adapter')
-  openInEditor(project, NO_SAVED_STEPS)
+  ensureStabilization(project)
   progress('stabilization', 0)
   await new Promise<void>((resolve) => waitForStabilization(project, resolve))
   const result = await runExport(
