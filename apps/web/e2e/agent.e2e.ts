@@ -211,6 +211,15 @@ await gpuFlow(
         (timeUs) => timeUs === 3_000_000,
         'kept the playhead where the user left it'
       )
+      const preview = page.getByRole('region', { name: 'Preview' })
+      await movePlayhead(page, 0)
+      await preview.getByRole('button', { name: 'Play' }).click()
+      await preview.getByRole('button', { name: 'Pause' }).waitFor()
+      await mcp.tool('preview_frame', { timeUs: 6_000_000, format: 'png' })
+      await preview.getByRole('button', { name: 'Pause' }).waitFor()
+      expect(await page.evaluate(() => window.trimo.playheadUs())).toBeLessThan(
+        6_000_000
+      )
       const luma = await page.evaluate(async (base64) => {
         const bitmap = await createImageBitmap(
           await (await fetch(`data:image/png;base64,${base64}`)).blob()

@@ -9,3 +9,12 @@ export const scaledFrameSize = (
     height: Math.max(1, Math.round(height * scale)),
   }
 }
+
+export const playheadRestore = (
+  before: { timeUs: number; playing: boolean },
+  borrowedUs: number,
+  nowUs: number
+) =>
+  nowUs === borrowedUs
+    ? { seekUs: before.timeUs, play: before.playing }
+    : { play: false }
