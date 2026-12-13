@@ -617,3 +617,22 @@ export {
 } from './brand-library.ts'
 export { normalizeHex } from './normalize-hex.ts'
 export { addAssets, addImported, removeAssets } from './imported-media.ts'
+export {
+  buildMotionScene,
+  evaluateMotionGraphic,
+  motionEase,
+  MOTION_PRESETS,
+  type MotionFrame,
+  type MotionInput,
+  type MotionPreset,
+  type MotionScene,
+  type MotionGraphic,
+} from './motion-scenes.ts'
+export { addMotionTitles } from './motion-edit.ts'
+export {
+  VECTOR_SHAPES,
+  primitiveSvg,
+  buildVectorScene,
+  type VectorSceneInput,
+  type VectorPrimitive,
+} from './vector-scenes.ts'

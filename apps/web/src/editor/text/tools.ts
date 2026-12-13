@@ -1,5 +1,6 @@
 import {
   addText,
+  addMotionTitles,
   deleteText,
   duplicateText,
   MIN_TEXT_US,
@@ -60,6 +61,47 @@ export const textTools: Tool[] = [
       context.openPanel(TEXT_EDIT_TOOL)
     },
   },
+  ...(['title', 'lowerThird', 'credits', 'telemetry'] as const).map(
+    (preset, index): Tool => ({
+      id: `text.motion.${preset}`,
+      label: strings.motion[preset],
+      scope: 'menu:text',
+      order: 200 + index,
+      icon: AnimationIcon,
+      isEnabled: (state) => projectDurationUs(state.project) >= MIN_TEXT_US,
+      onPress: (context) => {
+        const id = crypto.randomUUID()
+        const nextIds = [id, crypto.randomUUID()]
+        context.edit((current) => {
+          const queue = [...nextIds]
+          return addMotionTitles(
+            current,
+            {
+              preset,
+              title:
+                preset === 'telemetry'
+                  ? strings.motion.speed
+                  : strings.motion.placeholder,
+              subtitle:
+                preset === 'telemetry'
+                  ? strings.motion.stats
+                  : strings.motion.subtitle,
+              startUs: context.playheadUs,
+              durationUs: 3_000_000,
+            },
+            () => queue.shift() ?? crypto.randomUUID()
+          )
+        })
+        const added = editorStore.state.history.present.texts.find(
+          (text) => text.id === id
+        )
+        if (!added) return
+        if (context.playheadUs >= added.endUs)
+          writePlayheadUs(transport.playhead, added.startUs)
+        context.select({ scope: 'text', id })
+      },
+    })
+  ),
   {
     id: 'text.templates',
     label: strings.textTemplates.title,

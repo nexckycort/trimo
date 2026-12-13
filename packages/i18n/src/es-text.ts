@@ -1,6 +1,16 @@
 import type { TextStrings } from './en-text.ts'
 
 export const esText: TextStrings = {
+  motion: {
+    title: 'Títulos animados',
+    lowerThird: 'Rótulo inferior',
+    credits: 'Créditos',
+    telemetry: 'Telemetría',
+    placeholder: 'Tu título',
+    subtitle: 'Tu subtítulo',
+    speed: '120 km/h',
+    stats: 'Estadísticas del viaje',
+  },
   text: {
     add: 'Texto',
     addText: 'Agregar texto',

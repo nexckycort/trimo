@@ -1,4 +1,14 @@
 export const enText = {
+  motion: {
+    title: 'Motion titles',
+    lowerThird: 'Lower third',
+    credits: 'Credits',
+    telemetry: 'Telemetry',
+    placeholder: 'Your title',
+    subtitle: 'Your subtitle',
+    speed: '120 km/h',
+    stats: 'Trip statistics',
+  },
   text: {
     add: 'Text',
     addText: 'Add text',
