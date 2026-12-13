@@ -247,6 +247,24 @@ describe('projectHasAudio', () => {
 })
 
 describe('toExportRequest', () => {
+  test('exports a standalone audio track and preserves the visual export range rules', () => {
+    const project = addAudioClip(
+      projectWith(),
+      audioAsset('song', 2_000_000),
+      'sound',
+      250_000
+    )
+    const settings = defaultExportSettings(project)
+    expect(toExportRequest(project, settings).timeline.durationUs).toBe(0)
+    const audio = { ...settings, audioOnly: true }
+    expect(toExportRequest(project, audio).timeline).toMatchObject({
+      durationUs: 2_250_000,
+      segments: [],
+      audio: [{ id: 'sound', startUs: 250_000, inUs: 0, outUs: 2_000_000 }],
+    })
+    expect(estimateExportBytes(project, audio)).toBeGreaterThan(0)
+  })
+
   test('reads original media and carries the output settings', () => {
     const project = projectWith(videoAsset('a', 1_000_000))
     const settings = defaultExportSettings(project)

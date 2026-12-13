@@ -1,5 +1,5 @@
 import { HeadlessManifest, type HeadlessEvent } from '@trimo/agent'
-import { projectDurationUs } from '@trimo/core'
+import { canExportAudioOnly, projectDurationUs } from '@trimo/core'
 import { Schema } from 'effect'
 import { ensureStabilization } from '@/editor/stabilize/stabilize-store'
 import { runExport } from '@/export/export-job'
@@ -39,7 +39,10 @@ const render = async () => {
   const project = await prepareRenderProject(manifest, request, (fraction) =>
     progress('import', fraction)
   )
-  if (projectDurationUs(project) <= 0)
+  if (
+    projectDurationUs(project) <= 0 &&
+    !(manifest.settings.audioOnly && canExportAudioOnly(project))
+  )
     throw new Error('The project has no timed media')
   const settings = await resolveExportSettings(project, manifest.settings)
   if (!settings.audioOnly && !(await navigator.gpu?.requestAdapter()))

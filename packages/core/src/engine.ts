@@ -1,4 +1,4 @@
-import { audioTrackOf } from './audio.ts'
+import { audioClipEndUs, audioTrackOf } from './audio.ts'
 import { animatedClipTransform } from './clip-animation.ts'
 import { cutoutFeatherOf } from './cutout.ts'
 import { fitFades } from './fades.ts'
@@ -124,7 +124,8 @@ export type EngineTimeline = {
 export const toEngineTimeline = (
   project: Project,
   previewUris: Readonly<Record<string, string>> = {},
-  stabilizationUris: Readonly<Record<string, string>> = {}
+  stabilizationUris: Readonly<Record<string, string>> = {},
+  options: { allowAudioWithoutMain?: boolean } = {}
 ): EngineTimeline => {
   const placed = layoutClips(project.clips)
   const segments = placed.flatMap((clip, index) => {
@@ -173,7 +174,12 @@ export const toEngineTimeline = (
       },
     ]
   })
-  const durationUs = segments.length > 0 ? projectEndUs(project) : 0
+  const durationUs =
+    segments.length > 0
+      ? projectEndUs(project)
+      : options.allowAudioWithoutMain
+        ? standaloneAudioEndUs(project)
+        : 0
   return {
     schemaVersion: ENGINE_SCHEMA_VERSION,
     durationUs,
@@ -243,6 +249,21 @@ export const toEngineTimeline = (
       ),
   }
 }
+
+export const standaloneAudioEndUs = (project: Project) =>
+  project.overlays.reduce(
+    (endUs, overlay) =>
+      project.assets[overlay.assetId]?.kind === 'video'
+        ? Math.max(endUs, overlay.startUs + overlay.outUs - overlay.inUs)
+        : endUs,
+    project.audioClips.reduce(
+      (endUs, clip) =>
+        project.assets[clip.assetId]
+          ? Math.max(endUs, audioClipEndUs(clip))
+          : endUs,
+      0
+    )
+  )
 
 const engineFilter = (clip: Clip): EngineFilter | null => {
   const intensity = filterIntensityOf(clip)

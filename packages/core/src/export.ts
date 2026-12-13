@@ -1,4 +1,8 @@
-import { type EngineTimeline, toEngineTimeline } from './engine.ts'
+import {
+  type EngineTimeline,
+  standaloneAudioEndUs,
+  toEngineTimeline,
+} from './engine.ts'
 import type { Project } from './project.ts'
 import { projectEndUs } from './timeline.ts'
 
@@ -165,7 +169,9 @@ export const toExportRequest = (
   settings: ExportSettings,
   stabilizationUris: Readonly<Record<string, string>> = {}
 ): ExportRequest => ({
-  timeline: toEngineTimeline(project, {}, stabilizationUris),
+  timeline: toEngineTimeline(project, {}, stabilizationUris, {
+    allowAudioWithoutMain: settings.audioOnly,
+  }),
   options: {
     width: settings.resolution.width,
     height: settings.resolution.height,
@@ -183,7 +189,8 @@ export const estimateExportBytes = (
 ) =>
   Math.round(
     (((settings.audioOnly ? 0 : exportVideoBitrate(settings)) + AUDIO_BITRATE) *
-      projectEndUs(project)) /
+      (projectEndUs(project) ||
+        (settings.audioOnly ? standaloneAudioEndUs(project) : 0))) /
       8 /
       1_000_000
   )

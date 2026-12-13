@@ -1,5 +1,5 @@
 import { AgentError, AgentExportSettings } from '@trimo/agent'
-import { projectDurationUs } from '@trimo/core'
+import { canExportAudioOnly, projectDurationUs } from '@trimo/core'
 import { Schema } from 'effect'
 import { editorStore } from '@/editor/editor-store'
 import { blockPlayback } from '@/editor/playback'
@@ -29,7 +29,10 @@ export const exportProject: AgentCommandHandler = async (params, context) => {
   const project = editorStore.state.history.present
   if (!project.id)
     throw new AgentError('no_project', 'Open a project before exporting')
-  if (projectDurationUs(project) === 0)
+  if (
+    projectDurationUs(project) === 0 &&
+    !(decoded.success.audioOnly && canExportAudioOnly(project))
+  )
     throw new AgentError('invalid', 'The project has no media to export')
   if (isExporting())
     throw new AgentError('busy', 'An export is already running')
