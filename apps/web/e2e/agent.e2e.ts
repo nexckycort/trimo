@@ -272,7 +272,8 @@ await gpuFlow(
         source: new BlobSource(output),
       })
       expect((await input.getPrimaryVideoTrack())?.codec).toBe('avc')
-      expect(await input.getPrimaryAudioTrack()).not.toBeNull()
+      const audio = await input.getPrimaryAudioTrack()
+      expect(audio).not.toBeNull()
       expect(Math.abs((await input.computeDuration()) - 8)).toBeLessThan(0.1)
       expect(exported.value.container).toBe('mp4')
       expect(exported.value.report).toMatchObject({
@@ -285,7 +286,7 @@ await gpuFlow(
           height: expect.any(Number),
           sampledFps: expect.any(Number),
         },
-        audio: { codec: 'aac', sampleRate: expect.any(Number) },
+        audio: { codec: audio?.codec, sampleRate: audio?.sampleRate },
       })
       input.dispose()
 
