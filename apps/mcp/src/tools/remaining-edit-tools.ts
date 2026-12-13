@@ -71,7 +71,7 @@ const tools = [
   {
     name: 'update_audio',
     description:
-      'Update an audio clip’s source range, position, track and volume.',
+      'Update an audio clip’s source range, position, track, volume, fades, noiseReduction (0 to 1), enhanceVoice, voice (counts as speech for ducking) and duck ({amountDb, attackUs, releaseUs} lowers it under voices, null turns it off).',
   },
   {
     name: 'split_audio',

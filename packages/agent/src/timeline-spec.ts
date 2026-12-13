@@ -15,7 +15,13 @@ import {
   TEXT_TEMPLATES,
 } from '@trimo/core'
 import { Schema } from 'effect'
-import { Id, MediaRef, TimeUs } from './ops/parts.ts'
+import {
+  AudioCleanupFields,
+  AudioClipCleanupFields,
+  Id,
+  MediaRef,
+  TimeUs,
+} from './ops/parts.ts'
 
 const rangeFields = {
   id: Schema.optionalKey(Id),
@@ -35,6 +41,7 @@ export const ClipSpec = Schema.Struct({
   volume: Schema.optionalKey(Schema.Number),
   fadeInUs: Schema.optionalKey(TimeUs),
   fadeOutUs: Schema.optionalKey(TimeUs),
+  ...AudioCleanupFields,
   filter: Schema.optionalKey(Schema.Union([FilterKind, Schema.Null])),
   filterIntensity: Schema.optionalKey(Schema.Number),
   effect: Schema.optionalKey(Schema.Union([EffectKind, Schema.Null])),
@@ -111,6 +118,7 @@ export const AudioSpec = Schema.Struct({
   volume: Schema.optionalKey(Schema.Number),
   fadeInUs: Schema.optionalKey(TimeUs),
   fadeOutUs: Schema.optionalKey(TimeUs),
+  ...AudioClipCleanupFields,
 }).check(mediaOrId)
 export const FilterSpec = Schema.Struct({
   id: Schema.optionalKey(Id),

@@ -1,4 +1,5 @@
 import type { EngineTimeline } from '@trimo/core'
+import { createCleanupChain, hasCleanup } from './cleanup/chain.ts'
 import { openSpan } from './decode.ts'
 import { tsMixer } from './mixer.ts'
 import { createRing, READ, writeRing } from './ring.ts'
@@ -26,6 +27,10 @@ export function createOfflineMix(
   const active = new Map<
     (typeof spans)[number],
     NonNullable<Awaited<ReturnType<typeof openSpan>>>
+  >()
+  const chains = new Map<
+    (typeof spans)[number],
+    ReturnType<typeof createCleanupChain>
   >()
   const silentUris = new Set<string>()
   let nextSpan = 0
@@ -57,11 +62,18 @@ export function createOfflineMix(
           const pcm = await reader.read(first, last - first)
           Atomics.store(ring.state, READ, first)
           writeRing(ring, first, pcm.left, pcm.right)
-          mixer.add(ring, span, first, last, start)
+          const cleanup = span.cleanup
+          if (cleanup && hasCleanup(cleanup) && !chains.has(span)) {
+            const chain = createCleanupChain(rate)
+            chain.configure(cleanup)
+            chains.set(span, chain)
+          }
+          mixer.add(ring, span, first, last, start, chains.get(span))
         }
         if (span.end <= end) {
           reader.close()
           active.delete(span)
+          chains.delete(span)
         }
       }
       mixer.output(left, right)
@@ -69,6 +81,7 @@ export function createOfflineMix(
     close() {
       for (const reader of active.values()) reader.close()
       active.clear()
+      chains.clear()
     },
   }
 }

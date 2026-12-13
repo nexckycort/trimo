@@ -1,0 +1,301 @@
+import {
+  type AudioClip,
+  type AudioDuck,
+  type Clip,
+  MAX_DUCK_ATTACK_US,
+  MAX_DUCK_DB,
+  MAX_DUCK_RELEASE_US,
+  MIN_DUCK_ATTACK_US,
+  MIN_DUCK_DB,
+  MIN_DUCK_RELEASE_US,
+  type Project,
+  type VoiceActivity,
+} from './project.ts'
+import type { TimeRange } from './remove-ranges.ts'
+import { silencesInSource, type MeasuredEnergy } from './silence-detection.ts'
+import { clamp, layoutClips } from './timeline.ts'
+
+export const DEFAULT_DUCK: AudioDuck = {
+  amountDb: 12,
+  attackUs: 200_000,
+  releaseUs: 600_000,
+}
+
+export const VOICE_THRESHOLD_DBFS = -40
+export const VOICE_PAUSE_US = 400_000
+export const MIN_VOICE_US = 150_000
+
+export type EngineDuck = AudioDuck & { ranges: TimeRange[] }
+
+export const setClipNoiseReduction = (
+  project: Project,
+  clipId: string,
+  amount: number
+): Project =>
+  patchClips(project, clipId, {
+    noiseReduction: amountOf(amount),
+  })
+
+export const setClipEnhanceVoice = (
+  project: Project,
+  clipId: string,
+  enabled: boolean
+): Project =>
+  patchClips(project, clipId, { enhanceVoice: enabled || undefined })
+
+export const setAudioClipNoiseReduction = (
+  project: Project,
+  clipId: string,
+  amount: number
+): Project =>
+  patchAudio(project, clipId, {
+    noiseReduction: amountOf(amount),
+  })
+
+export const setAudioClipEnhanceVoice = (
+  project: Project,
+  clipId: string,
+  enabled: boolean
+): Project =>
+  patchAudio(project, clipId, {
+    enhanceVoice: enabled || undefined,
+  })
+
+export const setAudioClipVoice = (
+  project: Project,
+  clipId: string,
+  enabled: boolean
+): Project => patchAudio(project, clipId, { voice: enabled || undefined })
+
+export const setAudioClipDuck = (
+  project: Project,
+  clipId: string,
+  duck: Partial<AudioDuck> | null
+): Project => {
+  const clip = project.audioClips.find((item) => item.id === clipId)
+  if (!clip) return project
+  return patchAudio(project, clipId, {
+    duck: duck
+      ? fitDuck({ ...(clip.duck ?? DEFAULT_DUCK), ...duck })
+      : undefined,
+  })
+}
+
+export const fitDuck = (duck: AudioDuck): AudioDuck => ({
+  amountDb:
+    Math.round(clamp(duck.amountDb, MIN_DUCK_DB, MAX_DUCK_DB) * 10) / 10,
+  attackUs: Math.round(
+    clamp(duck.attackUs, MIN_DUCK_ATTACK_US, MAX_DUCK_ATTACK_US)
+  ),
+  releaseUs: Math.round(
+    clamp(duck.releaseUs, MIN_DUCK_RELEASE_US, MAX_DUCK_RELEASE_US)
+  ),
+})
+
+export const setVoiceActivity = (
+  project: Project,
+  assetId: string,
+  activity: VoiceActivity
+): Project => ({
+  ...project,
+  voiceActivity: { ...project.voiceActivity, [assetId]: activity },
+})
+
+export const speechRanges = (measured: MeasuredEnergy): TimeRange[] => {
+  const quiet = silencesInSource(measured, {
+    thresholdDbfs: VOICE_THRESHOLD_DBFS,
+    minDurationUs: VOICE_PAUSE_US,
+  })
+  const edges = [
+    measured.fromUs,
+    ...quiet.flatMap((range) => [range.startUs, range.endUs]),
+    measured.toUs,
+  ]
+  return Array.from({ length: edges.length / 2 }, (_, index) => ({
+    startUs: edges[2 * index]!,
+    endUs: edges[2 * index + 1]!,
+  })).filter((range) => range.endUs - range.startUs >= MIN_VOICE_US)
+}
+
+type VoiceSource = {
+  id: string
+  assetId: string
+  startUs: number
+  inUs: number
+  outUs: number
+  speed: number
+}
+
+export const voiceSources = (project: Project): VoiceSource[] => [
+  ...(project.mainTrackMuted
+    ? []
+    : layoutClips(project.clips)
+        .filter(
+          (clip) =>
+            clip.volume > 0 &&
+            clip.reversed === null &&
+            project.assets[clip.assetId]?.kind === 'video'
+        )
+        .map((clip) => ({ ...clip, speed: clip.speed }))),
+  ...project.audioClips
+    .filter(
+      (clip) =>
+        clip.voice === true &&
+        clip.volume > 0 &&
+        !project.audioTracks[clip.track]?.muted
+    )
+    .map((clip) => ({ ...clip, speed: 1 })),
+]
+
+export const voiceWindows = (project: Project) =>
+  Array.from(
+    voiceSources(project)
+      .reduce((windows, source) => {
+        const known = windows.get(source.assetId)
+        return windows.set(source.assetId, {
+          assetId: source.assetId,
+          fromUs: Math.min(known?.fromUs ?? source.inUs, source.inUs),
+          toUs: Math.max(known?.toUs ?? source.outUs, source.outUs),
+        })
+      }, new Map<string, { assetId: string; fromUs: number; toUs: number }>())
+      .values()
+  )
+
+export const hasDucking = (project: Project) =>
+  project.audioClips.some((clip) => clip.duck !== undefined)
+
+export const missingVoiceWindows = (project: Project) => {
+  const known = missing.get(project)
+  if (known) return known
+  const windows = hasDucking(project)
+    ? voiceWindows(project).filter((window) => {
+        const stored = project.voiceActivity?.[window.assetId]
+        return (
+          !stored || stored.fromUs > window.fromUs || stored.toUs < window.toUs
+        )
+      })
+    : NO_WINDOWS
+  missing.set(project, windows)
+  return windows
+}
+
+type VoiceWindow = { assetId: string; fromUs: number; toUs: number }
+
+const NO_WINDOWS: readonly VoiceWindow[] = []
+
+const missing = new WeakMap<Project, readonly VoiceWindow[]>()
+
+export const voiceRangesOf = (project: Project, exceptId?: string) =>
+  mergeRanges(
+    voiceSources(project).flatMap((source) => {
+      const activity = project.voiceActivity?.[source.assetId]
+      if (!activity || source.id === exceptId) return []
+      return activity.ranges.flatMap((range) => {
+        const fromUs = Math.max(range.startUs, source.inUs)
+        const toUs = Math.min(range.endUs, source.outUs)
+        if (toUs <= fromUs) return []
+        return [
+          {
+            startUs:
+              source.startUs +
+              Math.round((fromUs - source.inUs) / source.speed),
+            endUs:
+              source.startUs + Math.round((toUs - source.inUs) / source.speed),
+          },
+        ]
+      })
+    }),
+    0
+  )
+
+export const engineDuck = (
+  project: Project,
+  clip: AudioClip,
+  outUs: number
+): EngineDuck | null => {
+  if (!clip.duck) return null
+  const startUs = clip.startUs - clip.duck.releaseUs
+  const endUs = clip.startUs + outUs - clip.inUs + clip.duck.attackUs
+  return {
+    ...clip.duck,
+    ranges: voiceRangesOf(project, clip.id).filter(
+      (range) => range.endUs > startUs && range.startUs < endUs
+    ),
+  }
+}
+
+export const noiseReductionOf = (clip: Pick<Clip, 'noiseReduction'>) =>
+  clip.noiseReduction ?? 0
+
+export const enhanceVoiceOf = (clip: Pick<Clip, 'enhanceVoice'>) =>
+  clip.enhanceVoice === true
+
+export const mergeRanges = (
+  ranges: readonly TimeRange[],
+  gapUs: number
+): TimeRange[] =>
+  ranges
+    .slice()
+    .sort((a, b) => a.startUs - b.startUs)
+    .reduce<TimeRange[]>((merged, range) => {
+      const last = merged.at(-1)
+      if (!last || range.startUs - last.endUs > gapUs)
+        return merged.concat({ ...range })
+      return merged.slice(0, -1).concat({
+        startUs: last.startUs,
+        endUs: Math.max(last.endUs, range.endUs),
+      })
+    }, [])
+
+const amountOf = (amount: number) => {
+  const value = Math.round(clamp(amount, 0, 1) * 100) / 100
+  return value === 0 ? undefined : value
+}
+
+const patchList = <T extends { id: string }>(
+  items: readonly T[],
+  id: string,
+  changes: Readonly<Record<string, unknown>>
+): readonly T[] => {
+  const target = items.find((item) => item.id === id)
+  if (!target) return items
+  const next: T & Record<string, unknown> = { ...target, ...changes }
+  Object.keys(changes)
+    .filter((key) => changes[key] === undefined)
+    .forEach((key) => {
+      delete next[key]
+    })
+  if (sameEntries(target, next)) return items
+  return items.map((item) => (item === target ? next : item))
+}
+
+const patchClips = (
+  project: Project,
+  id: string,
+  changes: Readonly<Record<string, unknown>>
+): Project => {
+  const clips = patchList(project.clips, id, changes)
+  return clips === project.clips ? project : { ...project, clips }
+}
+
+const patchAudio = (
+  project: Project,
+  id: string,
+  changes: Readonly<Record<string, unknown>>
+): Project => {
+  const audioClips = patchList(project.audioClips, id, changes)
+  return audioClips === project.audioClips
+    ? project
+    : { ...project, audioClips }
+}
+
+const sameEntries = (
+  a: Readonly<Record<string, unknown>>,
+  b: Readonly<Record<string, unknown>>
+) => {
+  const keys = Object.keys(a)
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]))
+  )
+}

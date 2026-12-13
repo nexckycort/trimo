@@ -4,7 +4,11 @@ import {
   moveAudioClip,
   removeKeyframe,
   type Asset,
+  setAudioClipDuck,
+  setAudioClipEnhanceVoice,
   setAudioClipFades,
+  setAudioClipNoiseReduction,
+  setAudioClipVoice,
   setAudioClipVolume,
   setClipTransformAt,
   setKeyframeEasing,
@@ -15,6 +19,7 @@ import {
 } from '@trimo/core'
 import { Schema } from 'effect'
 import {
+  AudioClipCleanupFields,
   cleanTransform,
   Id,
   MediaRef,
@@ -64,6 +69,7 @@ export const AddAudio = Schema.Struct({
   volume: Schema.optionalKey(Schema.Number),
   fadeInUs: Schema.optionalKey(TimeUs),
   fadeOutUs: Schema.optionalKey(TimeUs),
+  ...AudioClipCleanupFields,
 })
 export const UpdateAudio = Schema.Struct({
   op: Schema.Literal('update_audio'),
@@ -77,6 +83,7 @@ export const UpdateAudio = Schema.Struct({
   volume: Schema.optionalKey(Schema.Number),
   fadeInUs: Schema.optionalKey(TimeUs),
   fadeOutUs: Schema.optionalKey(TimeUs),
+  ...AudioClipCleanupFields,
 })
 export const keyAudioSchemas = [
   SetKeyframe,
@@ -164,12 +171,37 @@ export const handleKeyAudio = (
     op.volume === undefined
       ? positioned
       : setAudioClipVolume(positioned, id, op.volume)
-  return op.fadeInUs === undefined && op.fadeOutUs === undefined
-    ? volume
-    : setAudioClipFades(volume, id, {
-        fadeInUs: op.fadeInUs ?? clip.fadeInUs,
-        fadeOutUs: op.fadeOutUs ?? clip.fadeOutUs,
-      })
+  const faded =
+    op.fadeInUs === undefined && op.fadeOutUs === undefined
+      ? volume
+      : setAudioClipFades(volume, id, {
+          fadeInUs: op.fadeInUs ?? clip.fadeInUs,
+          fadeOutUs: op.fadeOutUs ?? clip.fadeOutUs,
+        })
+  return cleanUp(faded, id, op)
+}
+
+const cleanUp = (
+  project: Project,
+  id: string,
+  op: Pick<
+    Extract<KeyAudioOp, { op: 'update_audio' }>,
+    'noiseReduction' | 'enhanceVoice' | 'voice' | 'duck'
+  >
+) => {
+  const reduced =
+    op.noiseReduction === undefined
+      ? project
+      : setAudioClipNoiseReduction(project, id, op.noiseReduction)
+  const enhanced =
+    op.enhanceVoice === undefined
+      ? reduced
+      : setAudioClipEnhanceVoice(reduced, id, op.enhanceVoice)
+  const voiced =
+    op.voice === undefined
+      ? enhanced
+      : setAudioClipVoice(enhanced, id, op.voice)
+  return op.duck === undefined ? voiced : setAudioClipDuck(voiced, id, op.duck)
 }
 
 const cleanPlacement = (

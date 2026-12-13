@@ -1,3 +1,8 @@
+import {
+  type CleanupChain,
+  createCleanupChain,
+  hasCleanup,
+} from './cleanup/chain.ts'
 import { tsMixer } from './mixer.ts'
 import { QUANTA, SIGNAL_EPOCH, SIGNAL_US, TIMINGS, UNDERRUNS } from './probe.ts'
 import { READ, WRITTEN, type PcmRing } from './ring.ts'
@@ -33,6 +38,7 @@ type Lane = {
 type LaneSource = {
   ring: PcmRing | undefined
   silent: boolean
+  chain: CleanupChain | undefined
 }
 
 type Schedule = {
@@ -91,7 +97,11 @@ class TimelineAudio extends AudioWorkletProcessor {
         return {
           id,
           span,
-          source: kept?.source ?? { ring: undefined, silent: false },
+          source: kept?.source ?? {
+            ring: undefined,
+            silent: false,
+            chain: undefined,
+          },
         }
       })
       this.pending = {
@@ -128,6 +138,17 @@ class TimelineAudio extends AudioWorkletProcessor {
     this.pending = undefined
     if (schedule.revision)
       Atomics.store(this.state, APPLIED_UPDATE, schedule.revision)
+  }
+
+  private chainOf(lane: Lane) {
+    const settings = lane.span.cleanup
+    if (!settings || !hasCleanup(settings)) {
+      lane.source.chain = undefined
+      return undefined
+    }
+    lane.source.chain ??= createCleanupChain(sampleRate)
+    lane.source.chain.configure(settings)
+    return lane.source.chain
   }
 
   private ready(lane: Lane) {
@@ -215,7 +236,8 @@ class TimelineAudio extends AudioWorkletProcessor {
         lane.span,
         Math.max(this.frame, lane.span.start),
         written,
-        this.frame
+        this.frame,
+        this.chainOf(lane)
       )
       Atomics.store(ring.state, READ, end)
     }

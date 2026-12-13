@@ -35,6 +35,8 @@ struct TimelineSegment: Decodable, Equatable {
   let transition: TimelineTransition?
   let effect: TimelineEffect?
   let stabilize: TimelineStabilize?
+  let noiseReduction: Double?
+  let enhanceVoice: Bool?
 }
 
 struct TimelineStabilize: Decodable, Equatable {
@@ -62,6 +64,18 @@ struct TimelineText: Decodable, Equatable {
   let spans: [TimelineTextSpan]
 }
 
+struct TimelineRange: Decodable, Equatable {
+  let startUs: Double
+  let endUs: Double
+}
+
+struct TimelineDuck: Decodable, Equatable {
+  let amountDb: Double
+  let attackUs: Double
+  let releaseUs: Double
+  let ranges: [TimelineRange]
+}
+
 struct TimelineAudio: Decodable, Equatable {
   let id: String
   let uri: String
@@ -71,6 +85,9 @@ struct TimelineAudio: Decodable, Equatable {
   let volume: Double
   let fadeInUs: Double
   let fadeOutUs: Double
+  let noiseReduction: Double?
+  let enhanceVoice: Bool?
+  let duck: TimelineDuck?
 }
 
 struct Timeline: Decodable, Equatable {
@@ -83,7 +100,7 @@ struct Timeline: Decodable, Equatable {
   let overlays: [TimelineOverlay]
   let filters: [TimelineFilterSegment]
 
-  static let schemaVersion = 8
+  static let schemaVersion = 9
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)

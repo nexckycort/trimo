@@ -21,6 +21,7 @@
     "test": "bun test",
     "test:coverage": "bun test --coverage-reporter=text --coverage-reporter=lcov",
     "typecheck": "tsrs --noEmit",
+    "bench:cleanup": "bun bench/cleanup-cost.ts",
     "build:stretch": "bun scripts/build-stretch.ts"
   },
   "dependencies": {

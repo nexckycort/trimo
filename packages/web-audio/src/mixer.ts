@@ -1,3 +1,5 @@
+import type { CleanupChain } from './cleanup/chain.ts'
+import { duckGains } from './cleanup/duck.ts'
 import type { PcmRing } from './ring.ts'
 import type { AudioSpan } from './schedule.ts'
 
@@ -27,7 +29,8 @@ export type Mixer = {
     span: AudioSpan,
     first: number,
     last: number,
-    offset: number
+    offset: number,
+    chain?: CleanupChain
   ): void
   output(left: Float32Array, right: Float32Array): void
 }
@@ -35,17 +38,41 @@ export type Mixer = {
 export function tsMixer(maxFrames: number): Mixer {
   const left = new Float32Array(maxFrames)
   const right = new Float32Array(maxFrames)
+  const sourceLeft = new Float32Array(maxFrames)
+  const sourceRight = new Float32Array(maxFrames)
+  const ducking = new Float32Array(maxFrames)
   return {
     reset(frames) {
       left.fill(0, 0, frames)
       right.fill(0, 0, frames)
     },
-    add(ring, span, first, last, offset) {
+    add(ring, span, first, last, offset, chain) {
+      const frames = last - first
+      if (chain && frames > 0) {
+        for (let i = 0; i < frames; i++) {
+          sourceLeft[i] = ring.left[(first + i) & ring.mask] ?? 0
+          sourceRight[i] = ring.right[(first + i) & ring.mask] ?? 0
+        }
+        chain.process(sourceLeft, sourceRight, frames)
+      }
+      const duck = span.cleanup?.duck
+      if (duck && frames > 0) duckGains(duck, first, last, ducking)
       for (let frame = first; frame < last; frame++) {
-        const gain = gainAt(span, frame)
+        const at = frame - first
+        const gain = gainAt(span, frame) * (duck ? (ducking[at] ?? 1) : 1)
         const i = frame - offset
-        left[i] = (left[i] ?? 0) + (ring.left[frame & ring.mask] ?? 0) * gain
-        right[i] = (right[i] ?? 0) + (ring.right[frame & ring.mask] ?? 0) * gain
+        left[i] =
+          (left[i] ?? 0) +
+          (chain
+            ? (sourceLeft[at] ?? 0)
+            : (ring.left[frame & ring.mask] ?? 0)) *
+            gain
+        right[i] =
+          (right[i] ?? 0) +
+          (chain
+            ? (sourceRight[at] ?? 0)
+            : (ring.right[frame & ring.mask] ?? 0)) *
+            gain
       }
     },
     output(outLeft, outRight) {

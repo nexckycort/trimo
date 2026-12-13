@@ -9,6 +9,7 @@ import { ExportSettingsProvider } from '@/export/export-settings'
 import { ExportSettingsPanel } from '@/export/export-settings-panel'
 import { editorOpened } from '@/lib/busy'
 import { createStyles } from '@/theme/use-theme'
+import { useVoiceActivitySync } from './audio/use-voice-activity'
 import { EditorHeader } from './editor-header'
 import { useEditor, useShownProject } from './editor-store'
 import { EditorTimeline } from './editor-timeline'
@@ -61,6 +62,7 @@ export function EditorScreen({ view }: { view: EditorView }) {
     TrimoEngine.traceEnd('open-project')
     editorOpened()
   }, [])
+  useVoiceActivitySync()
   useEffect(() => cancelMotionAnalyses, [])
   useEffect(() => () => setPreviewFullscreen(false), [])
 

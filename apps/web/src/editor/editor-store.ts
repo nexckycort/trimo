@@ -204,6 +204,17 @@ export const revertAgentBatch = (batchId: string) => {
   return { allowed: true }
 }
 
+export const annotate = (change: (project: Project) => Project) =>
+  editorStore.setState((state) => ({
+    ...state,
+    history: {
+      past: state.history.past.map(change),
+      present: change(state.history.present),
+      future: state.history.future.map(change),
+    },
+    draft: state.draft && change(state.draft),
+  }))
+
 export const startPreview = () =>
   editorStore.setState((state) => ({ ...state, draft: state.history.present }))
 

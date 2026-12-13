@@ -80,11 +80,19 @@ export const compileTimeline = (
       clip.speed !== undefined ||
       clip.volume !== undefined ||
       clip.fadeInUs !== undefined ||
-      clip.fadeOutUs !== undefined
+      clip.fadeOutUs !== undefined ||
+      clip.noiseReduction !== undefined ||
+      clip.enhanceVoice !== undefined
     )
       ops.push({
         op: 'update_clip',
         clipId: id,
+        ...(clip.noiseReduction !== undefined && {
+          noiseReduction: clip.noiseReduction,
+        }),
+        ...(clip.enhanceVoice !== undefined && {
+          enhanceVoice: clip.enhanceVoice,
+        }),
         ...(clip.inUs !== undefined && { inUs: clip.inUs }),
         ...(clip.outUs !== undefined && { outUs: clip.outUs }),
         ...(clip.speed !== undefined && { speed: clip.speed }),
@@ -320,6 +328,14 @@ export const compileTimeline = (
           ...(item.volume !== undefined && { volume: item.volume }),
           ...(item.fadeInUs !== undefined && { fadeInUs: item.fadeInUs }),
           ...(item.fadeOutUs !== undefined && { fadeOutUs: item.fadeOutUs }),
+          ...(item.noiseReduction !== undefined && {
+            noiseReduction: item.noiseReduction,
+          }),
+          ...(item.enhanceVoice !== undefined && {
+            enhanceVoice: item.enhanceVoice,
+          }),
+          ...(item.voice !== undefined && { voice: item.voice }),
+          ...(item.duck !== undefined && { duck: item.duck }),
         })
       } else
         ops.push({
@@ -332,6 +348,14 @@ export const compileTimeline = (
           ...(item.volume !== undefined && { volume: item.volume }),
           ...(item.fadeInUs !== undefined && { fadeInUs: item.fadeInUs }),
           ...(item.fadeOutUs !== undefined && { fadeOutUs: item.fadeOutUs }),
+          ...(item.noiseReduction !== undefined && {
+            noiseReduction: item.noiseReduction,
+          }),
+          ...(item.enhanceVoice !== undefined && {
+            enhanceVoice: item.enhanceVoice,
+          }),
+          ...(item.voice !== undefined && { voice: item.voice }),
+          ...(item.duck !== undefined && { duck: item.duck }),
         })
     })
   }

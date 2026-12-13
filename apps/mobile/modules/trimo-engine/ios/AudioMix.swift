@@ -23,9 +23,20 @@ enum AudioMix {
   }
 
   static func levels(segments: [TimelineSegment], clips: [TimelineAudio], overlays: [TimelineOverlay]) -> [[Double]] {
-    segments.map { [$0.startUs, $0.inUs, $0.outUs, $0.speed, $0.volume, $0.fadeInUs, $0.fadeOutUs, $0.transition?.durationUs ?? 0] }
-      + clips.map { [$0.startUs, $0.inUs, $0.outUs, $0.volume, $0.fadeInUs, $0.fadeOutUs] }
+    segments.map {
+      [$0.startUs, $0.inUs, $0.outUs, $0.speed, $0.volume, $0.fadeInUs, $0.fadeOutUs, $0.transition?.durationUs ?? 0]
+        + cleanupLevels($0.noiseReduction, $0.enhanceVoice, nil)
+    }
+      + clips.map {
+        [$0.startUs, $0.inUs, $0.outUs, $0.volume, $0.fadeInUs, $0.fadeOutUs]
+          + cleanupLevels($0.noiseReduction, $0.enhanceVoice, $0.duck)
+      }
       + overlays.map { [$0.startUs, $0.inUs, $0.outUs, $0.volume] }
+  }
+
+  private static func cleanupLevels(_ noiseReduction: Double?, _ enhanceVoice: Bool?, _ duck: TimelineDuck?) -> [Double] {
+    [noiseReduction ?? 0, enhanceVoice == true ? 1 : 0]
+      + (duck.map { [$0.amountDb, $0.attackUs, $0.releaseUs] + $0.ranges.flatMap { [$0.startUs, $0.endUs] } } ?? [])
   }
 
   private static func mainParameters(
@@ -46,6 +57,20 @@ enum AudioMix {
         to: parameters
       )
     }
+    CleanupTap.attach(
+      indices.map { index in
+        let segment = segments[index]
+        let startUs = segment.startUs
+        return CleanupEntry(
+          startUs: startUs,
+          endUs: startUs + (segment.outUs - segment.inUs) / segment.speed,
+          noiseReduction: segment.noiseReduction ?? 0,
+          enhance: segment.enhanceVoice ?? false,
+          duck: nil
+        )
+      },
+      to: parameters
+    )
     return parameters
   }
 
@@ -83,6 +108,7 @@ enum AudioMix {
       throw TimelineCompositionError.cannotCreateTrack
     }
     let parameters = AVMutableAudioMixInputParameters(track: track)
+    var entries: [CleanupEntry] = []
     for clip in lane {
       try Task.checkCancellation()
       guard let source = try await asset(clip.uri).loadTracks(withMediaType: .audio).first else { continue }
@@ -100,7 +126,17 @@ enum AudioMix {
         durationUs: clip.outUs - clip.inUs,
         to: parameters
       )
+      entries.append(
+        CleanupEntry(
+          startUs: clip.startUs,
+          endUs: clip.startUs + clip.outUs - clip.inUs,
+          noiseReduction: clip.noiseReduction ?? 0,
+          enhance: clip.enhanceVoice ?? false,
+          duck: clip.duck
+        )
+      )
     }
+    CleanupTap.attach(entries, to: parameters)
     if track.segments.allSatisfy(\.isEmpty) {
       composition.removeTrack(track)
       return nil

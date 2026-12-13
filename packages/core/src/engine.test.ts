@@ -35,13 +35,15 @@ const filterSegment = (id: string, startUs: number, endUs: number) => ({
   intensity: 1,
 })
 
+const noCleanup = { noiseReduction: 0, enhanceVoice: false, duck: null }
+
 describe('toEngineTimeline', () => {
   test('flattens clips into positioned segments', () => {
     const timeline = toEngineTimeline(
       projectWith(videoAsset('a', 1_000_000), videoAsset('b', 2_000_000))
     )
 
-    expect(timeline.schemaVersion).toBe(8)
+    expect(timeline.schemaVersion).toBe(9)
     expect(timeline.durationUs).toBe(3_000_000)
     expect(timeline.segments).toEqual([
       {
@@ -53,6 +55,8 @@ describe('toEngineTimeline', () => {
         outUs: 1_000_000,
         sourceDurationUs: 1_000_000,
         volume: 1,
+        noiseReduction: 0,
+        enhanceVoice: false,
         filter: null,
         effect: null,
         stabilize: null,
@@ -73,6 +77,8 @@ describe('toEngineTimeline', () => {
         outUs: 2_000_000,
         sourceDurationUs: 2_000_000,
         volume: 1,
+        noiseReduction: 0,
+        enhanceVoice: false,
         filter: null,
         effect: null,
         stabilize: null,
@@ -330,6 +336,7 @@ describe('toEngineTimeline', () => {
         volume: 0.5,
         fadeInUs: 0,
         fadeOutUs: 0,
+        ...noCleanup,
       },
       {
         id: 'late',
@@ -341,6 +348,7 @@ describe('toEngineTimeline', () => {
         volume: 1,
         fadeInUs: 0,
         fadeOutUs: 0,
+        ...noCleanup,
       },
     ])
   })

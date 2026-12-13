@@ -81,6 +81,18 @@ export const esEditing: EditingStrings = {
     fadeIn: 'Entrada',
     fadeOut: 'Salida',
     extract: 'Extraer',
+    cleanup: 'Limpiar',
+    noiseReduction: 'Reducir ruido',
+    enhanceVoice: 'Mejorar voz',
+    isVoice: 'Es una voz',
+    duck: 'Bajar bajo las voces',
+    duckAmount: 'Cantidad',
+    duckAttack: 'Ataque',
+    duckRelease: 'Liberación',
+    duckListening: 'Escuchando las voces…',
+    duckNoVoices:
+      'Aún no hay una voz que seguir. Añade un video con voz o marca un audio como voz.',
+    duckFailed: 'No se pudo leer el audio de una voz.',
   },
   socialPreview: {
     title: 'Vista redes',

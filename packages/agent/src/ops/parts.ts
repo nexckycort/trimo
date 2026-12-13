@@ -26,3 +26,22 @@ export const cleanTransform = (value: {
   ...(value.rotation !== undefined && { rotation: value.rotation }),
   ...(value.opacity !== undefined && { opacity: value.opacity }),
 })
+
+export const AudioCleanupFields = {
+  noiseReduction: Schema.optionalKey(Schema.Number),
+  enhanceVoice: Schema.optionalKey(Schema.Boolean),
+}
+
+export const AudioClipCleanupFields = {
+  ...AudioCleanupFields,
+  voice: Schema.optionalKey(Schema.Boolean),
+  duck: Schema.optionalKey(
+    Schema.NullOr(
+      Schema.Struct({
+        amountDb: Schema.optionalKey(Schema.Number),
+        attackUs: Schema.optionalKey(TimeUs),
+        releaseUs: Schema.optionalKey(TimeUs),
+      })
+    )
+  ),
+}

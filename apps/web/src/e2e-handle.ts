@@ -1,5 +1,10 @@
 import { initialView } from '@/editor/editor-session'
-import { currentSelection, edit, editorStore } from '@/editor/editor-store'
+import {
+  currentSelection,
+  edit,
+  editorStore,
+  select,
+} from '@/editor/editor-store'
 import { onPlayhead, seekPlayback } from '@/editor/playback'
 import { decodeViewSession } from '@/editor/session/view-session'
 import {
@@ -21,6 +26,7 @@ export const e2eHandle = {
   holdProxyQueue,
   releaseProxyQueue,
   edit,
+  select,
   currentSelection,
   loadProject,
   savedView: async (id: string) => decodeViewSession(await readSession(id)),

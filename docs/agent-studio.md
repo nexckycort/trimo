@@ -98,6 +98,10 @@ Sampling tools accept `startUs`, `endUs`, optional `frames` (2–24), `maxSize` 
 
 Range export changes the worker's frame loop, reader sampling, audio read offset and output timestamps. The scene is evaluated on the original clock and encoded on a zero-based output clock. It does not create a full render and then trim it. Original assets are still required and the encoder still initializes per job. Frame-level edits outside the interval may affect it through transitions or magnetic clip layout; source timestamps and dependencies account for those effects.
 
+## Audio clean up
+
+`update_clip`, `add_audio` and `update_audio` accept `noiseReduction` (0–1), `enhanceVoice` and, on audio clips, `duck` (`{ amountDb?, attackUs?, releaseUs? }`, or `null` to turn it off) and `voice`. The same fields are in a declarative timeline's clip and audio specs, `get_schema` lists them, and `get_project` reports them. Ducking uses voice activity measured by the editor, so it applies once the project is open in the web editor. See [audio-cleanup.md](audio-cleanup.md).
+
 ## Export formats
 
 `export_video`, `render_range` and `preview_range` share these options, on top of `resolution`, `fps`, `codec` and `quality`. They are described in [Export formats](export-formats.md).
@@ -111,39 +115,9 @@ Range export changes the worker's frame loop, reader sampling, audio read offset
 
 The result reports what was written: `path`, `bytes`, `container`, `durationSeconds`, `resolution`, `loudness` (`integratedLufs`, `truePeakDbtp`, `gainDb`), `maxSize` (`megabytes`, `met`), `settings`, `subtitles` (the sidecar paths) and, for MP4 and M4A, the container `report`. The editor measures the output file itself, not the plan. The tool adds a `note` when the extension of `outputPath` does not match the container. `integratedLufs` is `null` when the mix has no audible block.
 
-## Rough cut
+## Analyze media and rough cut
 
-Two edits make a first cut from analysis. Both are `apply_edits` operations, with a granular tool of the same name, and each applies as one undo step.
-
-`remove_silences` cuts silent source ranges out of clips and closes the gaps, so the main track stays magnetic:
-
-```json
-{
-  "op": "remove_silences",
-  "assetId": "a",
-  "silences": [{ "startUs": 1000000, "endUs": 3000000 }],
-  "paddingUs": 100000,
-  "clipIds": ["clip-1"]
-}
-```
-
-- `silences` are source-relative ranges: pass the `silence` ranges `analyze_media` returns (`kinds: ["silences"]`, `wholeAsset: true`; tune `silenceThresholdDbfs` and `minSilenceUs` there).
-- `paddingUs` (default 100,000) is kept on each side of the speech around a gap. Gaps are not padded where they touch the edge of a clip. Ranges shorter than 50 ms after padding are ignored, and so is a piece of clip left shorter than 100 ms.
-- `clipIds` limits the cut to those main-track clips. Omit it to cut every clip of `assetId`. Speed and reversed clips map the source range onto the timeline.
-- Each gap splits the clip. The first piece keeps the clip ID and its fade-in and entrance animation. The last piece keeps its fade-out, exit animation and transition. New piece IDs appear in `created`.
-- Captions, texts, filter segments, markers, overlays and audio clips after a gap move earlier by the time removed, so captions stay in sync. A caption or filter that spans a gap shrinks by it, and one entirely inside a gap is deleted. Overlays and audio clips keep their length and only move their start. Markers inside a gap are dropped.
-- Unknown `clipIds` or `assetId` are rejected with `not_found`. A clip made only of silence is left alone.
-
-`snap_cuts_to_beat` moves each main-track cut onto the nearest timeline marker, such as the beats saved with `set_markers`:
-
-```json
-{ "op": "snap_cuts_to_beat", "toleranceUs": 200000 }
-```
-
-- A cut moves when a marker lies within `toleranceUs` (default 200,000) and both neighboring clips have enough source to roll into. The previous clip's end and the next clip's start move together, so no later clip, caption or overlay shifts and the project length is unchanged.
-- Cuts that carry a transition are left as they are, and a marker snaps at most one cut. The operation is unchanged when nothing moves.
-
-The web and mobile editors offer both as Silences and Snap cuts in the clip tools. Silences listens to the clip's source once, then previews the count and time removed ("Removes 7 silences, 12.4 s") as the threshold, minimum length and padding change.
+`analyze_media`, `detect_beats` and the rough-cut tools have their own page: [agent-studio-media.md](agent-studio-media.md).
 
 ## Review from the editor
 

@@ -1,4 +1,4 @@
-import { addAudioClip } from '@trimo/core'
+import { addAudioClip, setAudioClipVoice } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import {
   type AudioRecorder,
@@ -131,7 +131,13 @@ function VoiceOverBar() {
     }
     const clipId = randomUUID()
     const atUs = startUs.current
-    tool.edit((current) => addAudioClip(current, saved, clipId, atUs))
+    tool.edit((current) =>
+      setAudioClipVoice(
+        addAudioClip(current, saved, clipId, atUs),
+        clipId,
+        true
+      )
+    )
     tool.select({ scope: 'audio', id: clipId })
     closeVoiceOver()
   }

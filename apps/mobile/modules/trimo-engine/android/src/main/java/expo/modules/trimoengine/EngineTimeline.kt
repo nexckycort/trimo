@@ -25,6 +25,8 @@ data class EngineSegment(
   val transition: EngineTransition? = null,
   val effect: EngineEffect? = null,
   val stabilize: EngineStabilize? = null,
+  val noiseReduction: Float = 0f,
+  val enhanceVoice: Boolean = false,
 ) {
   val durationUs: Long get() = ((outUs - inUs) / speed.toDouble()).roundToLong()
 }
@@ -85,6 +87,14 @@ data class EngineText(
   }
 }
 
+data class EngineDuck(
+  val amountDb: Double,
+  val attackUs: Long,
+  val releaseUs: Long,
+  val starts: LongArray,
+  val ends: LongArray,
+)
+
 data class EngineAudio(
   val id: String,
   val uri: String,
@@ -95,6 +105,9 @@ data class EngineAudio(
   val volume: Float,
   val fadeInUs: Long,
   val fadeOutUs: Long,
+  val noiseReduction: Float = 0f,
+  val enhanceVoice: Boolean = false,
+  val duck: EngineDuck? = null,
 ) {
   val durationUs: Long get() = outUs - inUs
 }
@@ -154,7 +167,7 @@ data class EngineTimeline(
   )
 
   companion object {
-    const val SCHEMA_VERSION = 8
+    const val SCHEMA_VERSION = 9
 
     fun parse(json: String): EngineTimeline {
       val root = JSONObject(json)
@@ -189,6 +202,8 @@ data class EngineTimeline(
             EngineEffect(it.getString("kind"), it.getDouble("intensity").toFloat().coerceIn(0f, 1f))
           },
           stabilize = s.optJSONObject("stabilize")?.let { EngineStabilize(it.getString("uri")) },
+          noiseReduction = s.optDouble("noiseReduction", 0.0).toFloat().coerceIn(0f, 1f),
+          enhanceVoice = s.optBoolean("enhanceVoice", false),
         )
       }.filter { it.durationUs > 0 }
       val texts = root.getJSONArray("texts").objects().map(EngineText::parse)
@@ -203,6 +218,18 @@ data class EngineTimeline(
           volume = a.getDouble("volume").toFloat(),
           fadeInUs = a.optDouble("fadeInUs", 0.0).toLong(),
           fadeOutUs = a.optDouble("fadeOutUs", 0.0).toLong(),
+          noiseReduction = a.optDouble("noiseReduction", 0.0).toFloat().coerceIn(0f, 1f),
+          enhanceVoice = a.optBoolean("enhanceVoice", false),
+          duck = a.optJSONObject("duck")?.let { d ->
+            val ranges = d.getJSONArray("ranges").objects()
+            EngineDuck(
+              amountDb = d.getDouble("amountDb"),
+              attackUs = d.getDouble("attackUs").toLong(),
+              releaseUs = d.getDouble("releaseUs").toLong(),
+              starts = LongArray(ranges.size) { ranges[it].getDouble("startUs").toLong() },
+              ends = LongArray(ranges.size) { ranges[it].getDouble("endUs").toLong() },
+            )
+          },
         )
       }.filter { it.durationUs > 0 }
       val overlays = root.getJSONArray("overlays").objects().map { o ->

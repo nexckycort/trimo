@@ -1,6 +1,7 @@
 export {
   Asset,
   AudioClip,
+  AudioDuck,
   AudioTrack,
   Background,
   Canvas,
@@ -46,6 +47,13 @@ export {
   MAX_TRANSITION_US,
   Transition,
   TransitionKind,
+  MAX_DUCK_ATTACK_US,
+  MAX_DUCK_DB,
+  MAX_DUCK_RELEASE_US,
+  MIN_DUCK_ATTACK_US,
+  MIN_DUCK_DB,
+  MIN_DUCK_RELEASE_US,
+  VoiceActivity,
 } from './project.ts'
 export {
   type DecodedProject,
@@ -212,6 +220,31 @@ export {
   setClipFades,
 } from './fades.ts'
 export { canExtractAudio, extractClipAudio } from './extract-audio.ts'
+export {
+  DEFAULT_DUCK,
+  type EngineDuck,
+  engineDuck,
+  enhanceVoiceOf,
+  fitDuck,
+  hasDucking,
+  MIN_VOICE_US,
+  mergeRanges,
+  missingVoiceWindows,
+  noiseReductionOf,
+  setAudioClipDuck,
+  setAudioClipEnhanceVoice,
+  setAudioClipNoiseReduction,
+  setAudioClipVoice,
+  setClipEnhanceVoice,
+  setClipNoiseReduction,
+  setVoiceActivity,
+  speechRanges,
+  VOICE_PAUSE_US,
+  VOICE_THRESHOLD_DBFS,
+  voiceRangesOf,
+  voiceSources,
+  voiceWindows,
+} from './audio-cleanup.ts'
 export {
   addMarkers,
   beatTimesOnTimeline,

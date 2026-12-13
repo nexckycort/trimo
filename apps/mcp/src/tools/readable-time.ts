@@ -18,6 +18,8 @@ const timingFields = new Set([
   'minSilenceUs',
   'paddingUs',
   'toleranceUs',
+  'attackUs',
+  'releaseUs',
   'add',
 ])
 const reference = /^(playhead|end|cut:\d+|beat:\d+)([+-].+)?$/i

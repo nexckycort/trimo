@@ -6,7 +6,9 @@ import {
   deleteOverlay,
   deleteText,
   duplicateClip,
+  setClipEnhanceVoice,
   setClipFades,
+  setClipNoiseReduction,
   setClipSpeed,
   setClipVolume,
   setTransition,
@@ -14,7 +16,13 @@ import {
   type Project,
 } from '@trimo/core'
 import { Schema } from 'effect'
-import { Id, MediaRef, TimeUs, type WireMediaRef } from './parts.ts'
+import {
+  AudioCleanupFields,
+  Id,
+  MediaRef,
+  TimeUs,
+  type WireMediaRef,
+} from './parts.ts'
 
 export const AddMedia = Schema.Struct({
   op: Schema.Literal('add_media'),
@@ -33,6 +41,7 @@ export const UpdateClip = Schema.Struct({
   volume: Schema.optionalKey(Schema.Number),
   fadeInUs: Schema.optionalKey(TimeUs),
   fadeOutUs: Schema.optionalKey(TimeUs),
+  ...AudioCleanupFields,
 })
 export const DuplicateClip = Schema.Struct({
   op: Schema.Literal('duplicate_clip'),
@@ -107,12 +116,20 @@ export const handleCoreOp = (
         : setClipSpeed(trimmed, op.clipId, op.speed)
     const volumed =
       op.volume === undefined ? sped : setClipVolume(sped, op.clipId, op.volume)
-    return op.fadeInUs === undefined && op.fadeOutUs === undefined
-      ? volumed
-      : setClipFades(volumed, op.clipId, {
-          fadeInUs: op.fadeInUs ?? clip.fadeInUs,
-          fadeOutUs: op.fadeOutUs ?? clip.fadeOutUs,
-        })
+    const faded =
+      op.fadeInUs === undefined && op.fadeOutUs === undefined
+        ? volumed
+        : setClipFades(volumed, op.clipId, {
+            fadeInUs: op.fadeInUs ?? clip.fadeInUs,
+            fadeOutUs: op.fadeOutUs ?? clip.fadeOutUs,
+          })
+    const cleaned =
+      op.noiseReduction === undefined
+        ? faded
+        : setClipNoiseReduction(faded, op.clipId, op.noiseReduction)
+    return op.enhanceVoice === undefined
+      ? cleaned
+      : setClipEnhanceVoice(cleaned, op.clipId, op.enhanceVoice)
   }
   if (op.op === 'duplicate_clip')
     return duplicateClip(project, op.clipId, op.newClipId ?? newId())

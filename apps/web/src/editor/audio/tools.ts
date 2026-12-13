@@ -11,6 +11,7 @@ import ContentCutIcon from '~icons/material-symbols/content-cut'
 import DeleteIcon from '~icons/material-symbols/delete-outline'
 import GraphicEqIcon from '~icons/material-symbols/graphic-eq'
 import LibraryMusicIcon from '~icons/material-symbols/library-music'
+import MicIcon from '~icons/material-symbols/mic-outline'
 import MusicNoteIcon from '~icons/material-symbols/music-note'
 import TrendingUpIcon from '~icons/material-symbols/trending-up'
 import VolumeUpIcon from '~icons/material-symbols/volume-up'
@@ -21,6 +22,7 @@ import { editorStore } from '../editor-store'
 import { isVideoSelected } from '../tools/selected'
 import type { Tool } from '../tools/types'
 import { playheadUs } from '../transport'
+import { AudioCleanupPanel, ClipCleanupPanel } from './cleanup-panel'
 import { AudioFadePanel, FadePanel } from './fade-panel'
 import { MainTrackMuteButton } from './main-track-mute-button'
 import { AudioVolumePanel, VolumePanel } from './volume-panel'
@@ -105,6 +107,15 @@ export const audioTools: Tool[] = [
     },
   },
   {
+    id: 'clip.cleanup',
+    label: strings.audio.cleanup,
+    icon: MicIcon,
+    scope: 'clip',
+    order: 330,
+    isEnabled: isVideoSelected,
+    panel: ClipCleanupPanel,
+  },
+  {
     id: 'audio.volume',
     label: strings.audio.volume,
     icon: VolumeUpIcon,
@@ -137,6 +148,14 @@ export const audioTools: Tool[] = [
     order: 310,
     shortcut: ['shift+f'],
     panel: AudioFadePanel,
+  },
+  {
+    id: 'audio.cleanup',
+    label: strings.audio.cleanup,
+    icon: MicIcon,
+    scope: 'audio',
+    order: 320,
+    panel: AudioCleanupPanel,
   },
   {
     id: 'audio.delete',

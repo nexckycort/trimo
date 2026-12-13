@@ -1,3 +1,9 @@
+import {
+  type EngineDuck,
+  engineDuck,
+  enhanceVoiceOf,
+  noiseReductionOf,
+} from './audio-cleanup.ts'
 import { audioClipEndUs, audioTrackOf } from './audio.ts'
 import { animatedClipTransform } from './clip-animation.ts'
 import { cutoutFeatherOf } from './cutout.ts'
@@ -36,6 +42,8 @@ export type EngineSegment = {
   outUs: number
   sourceDurationUs: number
   volume: number
+  noiseReduction: number
+  enhanceVoice: boolean
   filter: EngineFilter | null
   effect: EngineEffect | null
   stabilize: EngineStabilize | null
@@ -78,6 +86,9 @@ export type EngineAudio = {
   volume: number
   fadeInUs: number
   fadeOutUs: number
+  noiseReduction: number
+  enhanceVoice: boolean
+  duck: EngineDuck | null
 }
 
 export type EngineOverlay = {
@@ -107,7 +118,7 @@ export type EngineCutout = {
   feather: number
 }
 
-export const ENGINE_SCHEMA_VERSION = 8
+export const ENGINE_SCHEMA_VERSION = 9
 
 export type EngineTimeline = {
   schemaVersion: typeof ENGINE_SCHEMA_VERSION
@@ -154,6 +165,8 @@ export const toEngineTimeline = (
         outUs: media.outUs,
         sourceDurationUs: media.asset.durationUs,
         volume: project.mainTrackMuted ? 0 : clip.volume,
+        noiseReduction: noiseReductionOf(clip),
+        enhanceVoice: enhanceVoiceOf(clip),
         filter: engineFilter(clip),
         effect: clip.effect?.intensity ? clip.effect : null,
         stabilize: engineStabilize(clip, media.asset, stabilizationUris),
@@ -207,6 +220,9 @@ export const toEngineTimeline = (
           sourceDurationUs: asset.durationUs,
           volume: audioTrackOf(project, clip.track).muted ? 0 : clip.volume,
           ...fitFades(clip, outUs - clip.inUs),
+          noiseReduction: noiseReductionOf(clip),
+          enhanceVoice: enhanceVoiceOf(clip),
+          duck: engineDuck(project, clip, outUs),
         },
       ]
     }),

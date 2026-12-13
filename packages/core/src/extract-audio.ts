@@ -39,6 +39,7 @@ export const extractClipAudio = (
         fadeInUs: clip.fadeInUs,
         fadeOutUs: clip.fadeOutUs,
         track: placementTrack(project, clip),
+        voice: true,
       },
     ],
   }

@@ -63,6 +63,8 @@ The server exposes 80 tools.
 - Iteration: `inspect_motion`, `contact_sheet`, `inspect_colors`, `detect_black_frames`, `inspect_keyframes`, `inspect_layout`, `validate_project`, `inspect_audio`, `detect_beats`, `compare_revisions`, `get_feedback`, `add_feedback`, `resolve_feedback`, `preview_range`, `render_range`. See [Agent Studio](../../docs/agent-studio.md).
 - Output and clip jobs: `export_video`, `preview_frame`, `reverse_clip`, `freeze_frame`. `export_video` and `render_range` write MP4, GIF, M4A, WAV or FCPXML. They accept `format`, `audioContainer`, `loudness` (`streaming`, `podcast`, `broadcast`), `maxSizeMb`, `subtitles` (`srt`, `vtt`, `both`), `gifWidth` and `gifFps`, and report the size, duration, resolution and measured loudness of the file, plus the MP4/M4A `report`. [Export formats](../../docs/export-formats.md).
 
+Audio cleanup is part of the same edits. `update_clip` and `update_audio` (and the `clips` and `audio` of `set_timeline`) accept `noiseReduction` (0 to 1) and `enhanceVoice`. `update_audio` and `add_audio` also accept `voice` (the clip counts as speech) and `duck` (`{ "amountDb": 12, "attackUs": 200000, "releaseUs": 600000 }`, every field optional, `null` turns it off), which lowers the music under every voice. The editor measures the voices once and keeps them in the project; the web and mobile editors do that on their own when a clip is ducked. [Audio cleanup](../../docs/audio-cleanup.md).
+
 ## Review an agent edit
 
 - Use **Copy agent context** in the editor header to share the project ID, revision, selection and current playhead. Ask the agent to fetch `get_state` before applying edits.
@@ -75,7 +77,7 @@ The server exposes 80 tools.
 
 `get_schema` returns the JSON schema of every edit operation (or of one, with `op`) together with the filter, adjustment, effect, transition, text style and caption style names. It needs no editor connection; `trimo schema [OP]` prints the same document.
 
-Feed the `silence` ranges from `analyze_media` to `remove_silences`, and run `snap_cuts_to_beat` after `set_markers` ([rough cut](../../docs/agent-studio.md#rough-cut)).
+Feed the `silence` ranges from `analyze_media` to `remove_silences`, and run `snap_cuts_to_beat` after `set_markers` ([rough cut](../../docs/agent-studio-media.md#rough-cut)).
 
 To install the optional workflow skill in Codex or Claude Code, run the matching command. Both commands also accept `--directory SKILLS_ROOT`.
 

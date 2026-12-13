@@ -155,3 +155,58 @@ test('update_audio lowers the in-point before timeline start', () => {
   )
   expect(updated.audioClips[0]).toMatchObject({ inUs: 3_000_000 })
 })
+test('update_audio sets cleanup, the voice flag and ducking', () => {
+  const added = addAudioClip(project, audio, 'audio', 0)
+  const updated = handleKeyAudio(
+    added,
+    {
+      op: 'update_audio',
+      audioId: 'audio',
+      noiseReduction: 0.4,
+      enhanceVoice: true,
+      voice: true,
+      duck: { amountDb: 18 },
+    },
+    media,
+    newId
+  )
+  expect(updated.audioClips[0]).toMatchObject({
+    noiseReduction: 0.4,
+    enhanceVoice: true,
+    voice: true,
+    duck: { amountDb: 18, attackUs: 200_000, releaseUs: 600_000 },
+  })
+  const cleared = handleKeyAudio(
+    updated,
+    {
+      op: 'update_audio',
+      audioId: 'audio',
+      noiseReduction: 0,
+      enhanceVoice: false,
+      voice: false,
+      duck: null,
+    },
+    media,
+    newId
+  )
+  expect(cleared.audioClips[0]).toEqual(added.audioClips[0])
+})
+test('add_audio accepts the cleanup options', () => {
+  const added = handleKeyAudio(
+    project,
+    {
+      op: 'add_audio',
+      media: { assetId: 'a' },
+      startUs: 0,
+      id: 'music',
+      duck: {},
+    },
+    media,
+    newId
+  )
+  expect(added.audioClips[0]?.duck).toEqual({
+    amountDb: 12,
+    attackUs: 200_000,
+    releaseUs: 600_000,
+  })
+})

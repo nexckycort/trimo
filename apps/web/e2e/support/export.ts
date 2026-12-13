@@ -72,3 +72,34 @@ export const measureWav = async (path: string) => {
     ...meter.finish(),
   }
 }
+
+export const toneLevelDb = async (
+  path: string,
+  hz: number,
+  fromSeconds: number,
+  toSeconds: number
+) => {
+  const bytes = new Uint8Array(await Bun.file(path).arrayBuffer())
+  const view = new DataView(bytes.buffer)
+  const channels = view.getUint16(22, true)
+  const rate = view.getUint32(24, true)
+  const from = Math.round(fromSeconds * rate)
+  const to = Math.round(toSeconds * rate)
+  const step = (2 * Math.PI * hz) / rate
+  const { sin, cos } = Array.from({ length: to - from }).reduce<{
+    sin: number
+    cos: number
+  }>(
+    (sum, _, index) => {
+      const sample =
+        view.getInt16(44 + (from + index) * channels * 2, true) / 32768
+      const phase = step * (from + index)
+      return {
+        sin: sum.sin + sample * Math.sin(phase),
+        cos: sum.cos + sample * Math.cos(phase),
+      }
+    },
+    { sin: 0, cos: 0 }
+  )
+  return 20 * Math.log10((2 * Math.hypot(sin, cos)) / (to - from))
+}

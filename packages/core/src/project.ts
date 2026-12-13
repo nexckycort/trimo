@@ -208,6 +208,8 @@ export const Clip = Schema.Struct({
   lut: Schema.optionalKey(Schema.NullOr(ClipLut)),
   effect: Schema.optionalKey(Schema.NullOr(ClipEffect)),
   stabilize: Schema.optionalKey(Schema.NullOr(ClipStabilize)),
+  noiseReduction: Schema.optionalKey(Unit),
+  enhanceVoice: Schema.optionalKey(Schema.Boolean),
   transform: Transform,
   crop: Crop,
   flipX: Schema.Boolean,
@@ -303,6 +305,46 @@ export const TextOverlay = Schema.Struct({
 )
 export type TextOverlay = typeof TextOverlay.Type
 
+export const MIN_DUCK_DB = 3
+export const MAX_DUCK_DB = 30
+export const MIN_DUCK_ATTACK_US = 20_000
+export const MAX_DUCK_ATTACK_US = 2_000_000
+export const MIN_DUCK_RELEASE_US = 50_000
+export const MAX_DUCK_RELEASE_US = 5_000_000
+
+export const AudioDuck = Schema.Struct({
+  amountDb: Schema.Finite.check(
+    Schema.isBetween({ minimum: MIN_DUCK_DB, maximum: MAX_DUCK_DB })
+  ),
+  attackUs: Schema.Int.check(
+    Schema.isBetween({
+      minimum: MIN_DUCK_ATTACK_US,
+      maximum: MAX_DUCK_ATTACK_US,
+    })
+  ),
+  releaseUs: Schema.Int.check(
+    Schema.isBetween({
+      minimum: MIN_DUCK_RELEASE_US,
+      maximum: MAX_DUCK_RELEASE_US,
+    })
+  ),
+})
+export type AudioDuck = typeof AudioDuck.Type
+
+export const VoiceActivity = Schema.Struct({
+  fromUs: NonNegativeInt,
+  toUs: NonNegativeInt,
+  ranges: Schema.Array(
+    Schema.Struct({ startUs: NonNegativeInt, endUs: NonNegativeInt }).check(
+      Schema.makeFilter(
+        (range: { startUs: number; endUs: number }) =>
+          range.startUs < range.endUs
+      )
+    )
+  ),
+})
+export type VoiceActivity = typeof VoiceActivity.Type
+
 export const AudioClip = Schema.Struct({
   id: Schema.String,
   assetId: Schema.String,
@@ -313,6 +355,10 @@ export const AudioClip = Schema.Struct({
   fadeInUs: NonNegativeInt,
   fadeOutUs: NonNegativeInt,
   track: NonNegativeInt,
+  noiseReduction: Schema.optionalKey(Unit),
+  enhanceVoice: Schema.optionalKey(Schema.Boolean),
+  voice: Schema.optionalKey(Schema.Boolean),
+  duck: Schema.optionalKey(AudioDuck),
 }).check(ascendingRange)
 export type AudioClip = typeof AudioClip.Type
 
@@ -391,6 +437,9 @@ export const Project = Schema.Struct({
   markers: Schema.Array(Marker).check(uniqueIds),
   filters: Schema.optionalKey(Schema.Array(FilterSegment).check(uniqueIds)),
   mainTrackMuted: Schema.optionalKey(Schema.Boolean),
+  voiceActivity: Schema.optionalKey(
+    Schema.Record(Schema.String, VoiceActivity)
+  ),
   luts: Schema.optionalKey(Schema.Record(Schema.String, Lut).check(keyedById)),
 })
 export type Project = typeof Project.Type

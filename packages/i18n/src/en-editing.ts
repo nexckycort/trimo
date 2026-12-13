@@ -79,6 +79,18 @@ export const enEditing = {
     fadeIn: 'Fade in',
     fadeOut: 'Fade out',
     extract: 'Extract',
+    cleanup: 'Clean up',
+    noiseReduction: 'Noise reduction',
+    enhanceVoice: 'Enhance voice',
+    isVoice: 'This is a voice',
+    duck: 'Lower under voices',
+    duckAmount: 'Amount',
+    duckAttack: 'Attack',
+    duckRelease: 'Release',
+    duckListening: 'Listening to the voices…',
+    duckNoVoices:
+      'No voice to follow yet. Add a video with speech, or mark an audio clip as a voice.',
+    duckFailed: 'Could not read the audio of a voice.',
   },
   socialPreview: {
     title: 'Social preview',

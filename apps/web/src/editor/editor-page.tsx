@@ -14,6 +14,7 @@ import { strings } from '@/i18n/strings'
 import { AddMediaButton } from '@/media/add-media-button'
 import { FileDropZone } from '@/media/file-drop-zone'
 import { importMedia } from '@/media/import-media'
+import { useVoiceActivitySync } from './audio/use-voice-activity'
 import { cancelDerivedJobs } from './derived-jobs'
 import type { OpenResult } from './editor-session'
 import { editorStore, useProject } from './editor-store'
@@ -90,6 +91,7 @@ function OpenFailed({ result }: { result: Exclude<OpenResult, 'Ok'> }) {
 
 function EditorLayout() {
   useTransportKeys()
+  useVoiceActivitySync()
   useEffect(() => cancelDerivedJobs, [])
   useEffect(() => {
     ensureStabilization(editorStore.state.history.present)

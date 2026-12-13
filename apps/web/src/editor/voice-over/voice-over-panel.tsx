@@ -1,4 +1,4 @@
-import { addAudioClip } from '@trimo/core'
+import { addAudioClip, setAudioClipVoice } from '@trimo/core'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
@@ -78,7 +78,13 @@ export function VoiceOverPanel() {
     const clipId = crypto.randomUUID()
     const atUs =
       (active.heardUs ?? active.startUs) - active.recording.inputLatencyUs
-    edit((project) => addAudioClip(project, asset, clipId, atUs))
+    edit((project) =>
+      setAudioClipVoice(
+        addAudioClip(project, asset, clipId, atUs),
+        clipId,
+        true
+      )
+    )
     select({ scope: 'audio', id: clipId })
     setPhase('ready')
   }

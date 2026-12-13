@@ -46,7 +46,8 @@ const granular = [
   },
   {
     name: 'update_clip',
-    description: 'Update clip range, speed, volume and fades.',
+    description:
+      'Update clip range, speed, volume, fades, noiseReduction (0 to 1) and enhanceVoice.',
   },
   {
     name: 'duplicate_clip',

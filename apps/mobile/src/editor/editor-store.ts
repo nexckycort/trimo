@@ -90,6 +90,16 @@ export const useEditor = create<EditorState>()((set) => ({
   setEditingText: (editingText) => set({ editingText }),
 }))
 
+export const annotate = (change: (project: Project) => Project) =>
+  useEditor.setState((state) => ({
+    history: {
+      past: state.history.past.map(change),
+      present: change(state.history.present),
+      future: state.history.future.map(change),
+    },
+    draft: state.draft && change(state.draft),
+  }))
+
 export const canUndo = (state: EditorState) =>
   state.history.past.length > 0 || state.savedSteps.past.length > 0
 

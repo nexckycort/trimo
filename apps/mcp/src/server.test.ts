@@ -240,6 +240,8 @@ describe('stdio MCP protocol', () => {
       'set_clip_look.effect',
       'add_text.stroke',
       'update_text.stroke',
+      'add_audio.duck',
+      'update_audio.duck',
       'add_overlay.chroma',
       'add_overlay.mask',
       'update_overlay.chroma',
@@ -321,6 +323,29 @@ describe('stdio MCP protocol', () => {
         },
       },
     })
+  })
+
+  it('lists the audio cleanup options on the clip and audio edits', async () => {
+    const client = await setup()
+    const fields = async (op: string) =>
+      Object.keys(
+        JSON.parse(
+          textContent(
+            await client.callTool({ name: 'get_schema', arguments: { op } })
+          )
+        ).editOperation.properties
+      )
+    expect(await fields('update_clip')).toEqual(
+      expect.arrayContaining(['noiseReduction', 'enhanceVoice'])
+    )
+    expect(await fields('update_audio')).toEqual(
+      expect.arrayContaining([
+        'noiseReduction',
+        'enhanceVoice',
+        'voice',
+        'duck',
+      ])
+    )
   })
 
   it('matches optional and nullable field schemas to decoding', async () => {

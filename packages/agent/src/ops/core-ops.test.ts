@@ -33,6 +33,26 @@ test('update_clip applies speed and volume', () => {
   )
   expect(updated.clips[0]).toMatchObject({ speed: 2, volume: 0.5 })
 })
+test('update_clip sets noise reduction and voice enhancement', () => {
+  const withClip = addImported(project, [asset], () => 'c')
+  const cleaned = handleCoreOp(
+    withClip,
+    { op: 'update_clip', clipId: 'c', noiseReduction: 0.6, enhanceVoice: true },
+    media,
+    newId
+  )
+  expect(cleaned.clips[0]).toMatchObject({
+    noiseReduction: 0.6,
+    enhanceVoice: true,
+  })
+  const cleared = handleCoreOp(
+    cleaned,
+    { op: 'update_clip', clipId: 'c', noiseReduction: 0, enhanceVoice: false },
+    media,
+    newId
+  )
+  expect(cleared.clips[0]).toEqual(withClip.clips[0])
+})
 test('update_clip can move a trimmed window beyond its old end', () => {
   const trimmed = trimClip(
     trimClip(

@@ -11,6 +11,7 @@ import * as Haptics from 'expo-haptics'
 import { strings } from '@/i18n/strings'
 import { pickAudio } from '@/lib/media-import'
 import type { Tool, ToolState } from '../tools/types'
+import { AudioCleanupPanel, ClipCleanupPanel } from './cleanup-panels'
 import { AudioFadePanel, ClipFadePanel } from './fade-panels'
 import { AudioVolumePanel, ClipVolumePanel } from './volume-panels'
 
@@ -18,6 +19,12 @@ const FADE_SYMBOL = {
   ios: 'chart.line.uptrend.xyaxis',
   android: 'trending_up',
   web: 'trending_up',
+} as const
+
+const CLEANUP_SYMBOL = {
+  ios: 'mic',
+  android: 'mic',
+  web: 'mic',
 } as const
 
 const isVideoClipSelected = (state: ToolState) => {
@@ -103,6 +110,16 @@ export const audioTools: Tool[] = [
     },
   },
   {
+    id: 'clip.cleanup',
+    label: strings.audio.cleanup,
+    symbol: CLEANUP_SYMBOL,
+    scope: 'clip',
+    order: 330,
+    isEnabled: isVideoClipSelected,
+    panel: ClipCleanupPanel,
+    snapPoints: [260],
+  },
+  {
     id: 'audio.volume',
     label: strings.audio.volume,
     symbol: {
@@ -144,6 +161,15 @@ export const audioTools: Tool[] = [
     scope: 'audio',
     order: 310,
     panel: AudioFadePanel,
+  },
+  {
+    id: 'audio.cleanup',
+    label: strings.audio.cleanup,
+    symbol: CLEANUP_SYMBOL,
+    scope: 'audio',
+    order: 320,
+    panel: AudioCleanupPanel,
+    snapPoints: [420],
   },
   {
     id: 'audio.delete',
