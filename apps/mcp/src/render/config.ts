@@ -67,9 +67,12 @@ export const parseRenderConfig = async (args: string[]) => {
     throw new Error('A project archive must be the only input')
   if (files.includes(output))
     throw new Error('The output must be a different path from each input')
-  const suffix = decoded.success.audioOnly ? '.m4a' : '.mp4'
-  if (extname(output).toLowerCase() !== suffix)
-    throw new Error(`The output file must end in ${suffix}`)
+  const extension = extname(output).toLowerCase()
+  if (
+    extension !== '.mp4' &&
+    !(decoded.success.audioOnly && extension === '.m4a')
+  )
+    throw new Error('Use an .mp4 output, or .m4a for an AAC audio-only export')
   await access(browser, constants.X_OK).catch(() => {
     throw new Error(`Chromium is not executable: ${browser}`)
   })

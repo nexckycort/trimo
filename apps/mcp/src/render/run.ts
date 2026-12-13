@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { link, mkdtemp, rename, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, extname, join } from 'node:path'
 import type { ExportReport } from '@trimo/agent'
 import { parseRenderConfig, renderHelp } from './config.js'
 import { startRenderServer } from './local-server.js'
@@ -18,6 +18,10 @@ export const runHeadlessRender = async (args: string[]) => {
   const work = await mkdtemp(join(dirname(config.output), '.trimo-render-'))
   try {
     const report = await renderInChromium(config, join(work, 'output.part'))
+    if (extname(config.output).toLowerCase() !== `.${report.container}`)
+      throw new Error(
+        `Chromium produced ${report.container}; use an output path ending in .${report.container}`
+      )
     const staged = join(work, 'output.part')
     if ((await stat(staged)).size !== report.sizeBytes)
       throw new Error('The received export size differs from the render report')
