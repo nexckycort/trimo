@@ -67,10 +67,10 @@ export const parseRenderConfig = async (args: string[]) => {
     throw new Error('A project archive must be the only input')
   if (files.includes(output))
     throw new Error('The output must be a different path from each input')
-  const extension = extname(output).toLowerCase()
+  const outputExtension = extname(output).toLowerCase()
   if (
-    extension !== '.mp4' &&
-    !(decoded.success.audioOnly && extension === '.m4a')
+    outputExtension !== '.mp4' &&
+    !(decoded.success.audioOnly && outputExtension === '.m4a')
   )
     throw new Error('Use an .mp4 output, or .m4a for an AAC audio-only export')
   await access(browser, constants.X_OK).catch(() => {
