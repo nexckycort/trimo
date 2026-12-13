@@ -199,7 +199,6 @@ const applyMediaEdit = async (
   request: Readonly<Record<string, unknown>>,
   context: ToolContext
 ) => {
-  session.assertAccess('edit.apply')
   const feature = await readyToEdit(session, request.dryRun)
   const prepared = await prepareMediaRequest(request, nextUploadStream)
   try {

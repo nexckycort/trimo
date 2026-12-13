@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { CHUNK_BYTES, decodeFrame, encodeFrame } from '@trimo/agent'
+import { createMediaTools } from '../tools/media-tools.js'
 import { createOutputTools } from '../tools/output-tools.js'
 import { createDownload } from './download.js'
 import { createSession } from './session.js'
@@ -115,6 +116,33 @@ describe('bridge session', () => {
     })
     expect(await read).toEqual({ revision: 1 })
   })
+
+  it.each([
+    [
+      'import_media',
+      createMediaTools,
+      { paths: ['/missing/trimo-source.mp4'] },
+    ],
+    [
+      'export_video',
+      createOutputTools,
+      { outputPath: '/missing/trimo-export.mp4' },
+    ],
+  ] as const)(
+    '%s waits for an authorized editor before touching local paths',
+    async (name, create, input) => {
+      const session = createSession(async () => 'url')
+      const tool = create(session).find((entry) => entry.name === name)
+      if (!tool) throw new Error(`Missing tool ${name}`)
+      const result = tool.run(input, {})
+      await Promise.resolve()
+      session.attach(socket(), ['edit.apply', 'export.run'], undefined, [], {
+        edit: false,
+        export: false,
+      })
+      await expect(result).rejects.toMatchObject({ code: 'permission_denied' })
+    }
+  )
 
   it('correlates responses with their request ids', async () => {
     const editor = socket()

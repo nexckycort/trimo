@@ -232,7 +232,7 @@ export const createMediaTools = (
         'Import media files from this computer into the current project.',
       input: ImportInput,
       run: async (input, context) => {
-        session.assertAccess('edit.apply')
+        await session.ready('edit.apply')
         const options = Schema.decodeUnknownSync(ImportInput)(input)
         const placement = options.placement ?? 'timeline'
         const prepared = await prepareUploads(options.paths, nextUploadStream)

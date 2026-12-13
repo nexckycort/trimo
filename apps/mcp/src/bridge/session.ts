@@ -268,11 +268,6 @@ export const createSession = (
           }, timeoutMs)
           waiters.add(waiter)
         })
-  const assertAccess = (command: string) => {
-    if (!controller) return
-    const denied = accessError(command, access)
-    if (denied) throw denied
-  }
   const ready = async (command: string, feature?: string) => {
     const socket = await waitForSocket(reconnectWaitMs)
     if (!socket)
@@ -293,6 +288,8 @@ export const createSession = (
         `The connected editor does not support ${feature}`,
         'Reload the editor tab or update Trimo'
       )
+    const denied = accessError(command, access)
+    if (denied) throw denied
     return socket
   }
   const call = async (
@@ -301,7 +298,6 @@ export const createSession = (
     options: CallOptions = {}
   ) => {
     const socket = await ready(command, options.feature)
-    assertAccess(command)
     const id = randomUUID()
     return new Promise<unknown>((resolve, reject) => {
       let cancelTimeout = noCancelTimeout
@@ -399,7 +395,6 @@ export const createSession = (
   return {
     attach,
     ready,
-    assertAccess,
     call,
     get app() {
       return app
