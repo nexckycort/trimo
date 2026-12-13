@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
 import { mediaStore } from '@/media/media-store'
 import { mediaLoading, previewSources } from '@/media/preview-sources'
+import { reportError } from '@/nexo/nexo'
 import { editorStore, liveProject } from './editor-store'
 import { showUncropped } from './framing/crop-box-math'
 import { croppingClipId } from './framing/crop-store'
@@ -108,12 +109,13 @@ export const mountPreview = (host: HTMLElement) => {
           }
         : {}
     )
-    state.detachError = engine.onError((error) =>
+    state.detachError = engine.onError((error) => {
+      reportError(error, { area: 'engine-preview' })
       toast.error(strings.web.engineFailed, {
         description: error.message,
         id: 'engine-error',
       })
-    )
+    })
     state.engine = engine
     state.project = null
     sync()

@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
+import { reportError } from '@/nexo/nexo'
 import type { ImportResult } from './import-project'
 
 export const exportWithProgress = async (project: {
@@ -14,7 +15,10 @@ export const exportWithProgress = async (project: {
     if (percent === shown.percent) return
     shown.percent = percent
     toast.loading(strings.archive.exporting(percent), { id })
-  }).catch(() => 'Failed' as const)
+  }).catch((error: unknown) => {
+    reportError(error, { area: 'project-archive', step: 'export' })
+    return 'Failed' as const
+  })
   if (result === 'Ok')
     toast.success(strings.archive.exported(project.name), { id })
   if (result === 'Cancelled') toast.dismiss(id)
@@ -25,7 +29,10 @@ export const importWithProgress = async (archive: File) => {
   const { importProjectArchive } = await import('./import-project')
   const id = toast.loading(strings.archive.importing)
   const result = await importProjectArchive(archive).catch(
-    (): ImportResult => ({ _tag: 'Failed' })
+    (error: unknown): ImportResult => {
+      reportError(error, { area: 'project-archive', step: 'import' })
+      return { _tag: 'Failed' }
+    }
   )
   if (result._tag === 'Ok') {
     toast.dismiss(id)

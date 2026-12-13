@@ -1,5 +1,4 @@
 import {
-  type ExportFormat,
   EXPORT_QUALITIES,
   exportVideoBitrate,
   frameRateHint,
@@ -30,7 +29,6 @@ const labels = strings.export
 const copy = strings.webExport
 const megabits = new Intl.NumberFormat(language, { maximumFractionDigits: 1 })
 const CODEC_LABELS = { h264: 'H.264', hevc: 'HEVC' }
-const FORMATS: readonly ExportFormat[] = ['video', 'gif', 'audio', 'fcpxml']
 
 export function ExportDialog({
   onClose,
@@ -57,7 +55,7 @@ export function ExportDialog({
         label={copy.format}
         hint={copy.formatHints[kind]}
         value={kind}
-        options={FORMATS.map((format) => ({
+        options={state.formats.map((format) => ({
           value: format,
           label: copy.formats[format],
           disabled: format === 'audio' && !state.canExportAudio,

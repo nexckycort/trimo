@@ -30,8 +30,8 @@ importers:
   .:
     dependencies:
       '@nexckycort/nexo':
-        specifier: ^0.1.0
-        version: 0.1.0(react@19.3.0)
+        specifier: ^0.1.1
+        version: 0.1.1(react@19.3.0)
       '@shopify/react-native-skia':
         specifier: 2.14.0
         version: 2.14.0(62716e869938589d2e8d3fa4d01e835f)
@@ -890,8 +890,8 @@ packages:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
 
-  '@nexckycort/nexo@0.1.0':
-    resolution: {integrity: sha512-eKPIOIU4/iPaebSS9ov3eb2LnFbT6KajycJ8hKdk2sgpuGa+I2+Oz5+wLwrS7nvCcObUTYvukCBsbF71oBFkNw==}
+  '@nexckycort/nexo@0.1.1':
+    resolution: {integrity: sha512-0a7COyj4Fu7oAak1/9YbcvePtxq8xh/wCvV7FdE6i+ZcGkkDsIhbuE3oJmHthnOyJg5Rlm/xXCGy0EZzxcNGsQ==}
     peerDependencies:
       react: '>=18'
     peerDependenciesMeta:
@@ -5089,7 +5089,7 @@ snapshots:
       '@tybys/wasm-util': 0.10.5
     optional: true
 
-  '@nexckycort/nexo@0.1.0(react@19.3.0)':
+  '@nexckycort/nexo@0.1.1(react@19.3.0)':
     optionalDependencies:
       react: 19.3.0
 

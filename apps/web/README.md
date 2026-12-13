@@ -17,6 +17,15 @@ bun run preview    # serve dist/
 
 `dev`, `build` and the benchmarks first build the Signalsmith Stretch module in `packages/web-audio`. The dev and preview servers send the same COOP/COEP headers as production (`public/_headers`), so `SharedArrayBuffer` works locally.
 
+### Nexo
+
+Feature flags, error reports and the Help and feedback dialog go through [Nexo](https://www.npmjs.com/package/@nexckycort/nexo) (`src/nexo/nexo.ts`). Copy `.env.example` to `.env` and fill in:
+
+- `VITE_NEXO_URL`: the Nexo API.
+- `VITE_NEXO_KEY`: a public key (`pk_…`). Never a secret `sk_…` key: `VITE_` values ship inside the bundle.
+
+Without them, and always in end-to-end builds, Nexo stays off: no network, the flags keep their defaults (`src/nexo/flag-defaults.ts`) and the projects page hides Help and feedback. The deploy reads them from the `NEXO_URL` and `NEXO_WEB_KEY` repository variables.
+
 ## Layout
 
 - `src/routes`: TanStack Router routes: the projects page, the editor (`editor.$projectId`) and batch compression.

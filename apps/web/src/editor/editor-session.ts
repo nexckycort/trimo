@@ -2,6 +2,7 @@ import { matteAssetIds, projectEndUs, type Project } from '@trimo/core'
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
 import { ensureMedia } from '@/media/media-store'
+import { reportError } from '@/nexo/nexo'
 import { holdProject } from '@/projects/project-lock'
 import {
   loadProject,
@@ -41,6 +42,8 @@ export const openProject = async (id: string): Promise<OpenResult> => {
     loadProject(id),
     readSession(id).catch(() => null),
   ])
+  if (loaded._tag === 'Corrupt' || loaded._tag === 'FromNewerVersion')
+    reportError(new Error(`Project ${loaded._tag}`), { area: 'project-load' })
   if (loaded._tag !== 'Ok') {
     release()
     return loaded._tag
@@ -97,7 +100,8 @@ const flushEditor = async () => {
 
 const projectSaves = createSaveQueue(
   (project: Project) =>
-    saveProject(project).catch(() => {
+    saveProject(project).catch((error: unknown) => {
+      reportError(error, { area: 'project-save' })
       toast.error(strings.webProjects.saveFailed, { id: 'save-failed' })
     }),
   { delayMs: 400, maxWaitMs: 2000 }

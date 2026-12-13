@@ -31,7 +31,7 @@ export const enFeedback = {
   },
   crash: {
     title: 'Something went wrong',
-    body: 'Trimo ran into an unexpected error. Try again, and if it keeps happening, report it from Settings.',
+    body: 'Trimo ran into an unexpected error. Try again, and if it keeps happening, report it from Help and feedback.',
     retry: 'Try again',
   },
 }

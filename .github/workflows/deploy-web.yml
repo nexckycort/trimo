@@ -47,6 +47,9 @@ jobs:
 
       - name: Build
         run: pnpm --filter @trimo/web run build
+        env:
+          VITE_NEXO_URL: ${{ vars.NEXO_URL }}
+          VITE_NEXO_KEY: ${{ vars.NEXO_WEB_KEY }}
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3

@@ -7,6 +7,7 @@ import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 import { editorStore } from '@/editor/editor-store'
 import { blockPlayback } from '@/editor/playback'
 import { strings } from '@/i18n/strings'
+import { reportError } from '@/nexo/nexo'
 import { ExportDialog } from './export-dialog'
 import { type ExportResult, runExport, saveExport } from './export-job'
 import { ExportMeter, ExportProgress } from './export-progress'
@@ -119,10 +120,12 @@ export function ExportButton() {
       setPhase({ tag: 'ready', result, saving: false })
     } catch (error) {
       if (job.current !== current) return
-      if (!current.abort.signal.aborted)
+      if (!current.abort.signal.aborted) {
+        reportError(error, { area: 'export', format: exportKind(settings) })
         toast.error(strings.export.failed, {
           description: error instanceof Error ? error.message : undefined,
         })
+      }
       setPhase(undefined)
     } finally {
       finishExport()

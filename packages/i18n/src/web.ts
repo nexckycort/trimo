@@ -2,6 +2,7 @@ import { enBrand } from './en-brand.ts'
 import { enCompress } from './en-compress.ts'
 import { enEditing } from './en-editing.ts'
 import { enExport } from './en-export.ts'
+import { enFeedback } from './en-feedback.ts'
 import { enHome } from './en-home.ts'
 import { enRecorder } from './en-recorder.ts'
 import { enText } from './en-text.ts'
@@ -18,6 +19,7 @@ import { esBrand } from './es-brand.ts'
 import { esCompress } from './es-compress.ts'
 import { esEditing } from './es-editing.ts'
 import { esExport } from './es-export.ts'
+import { esFeedback } from './es-feedback.ts'
 import { esHome } from './es-home.ts'
 import { esRecorder } from './es-recorder.ts'
 import { esText } from './es-text.ts'
@@ -41,6 +43,7 @@ export const en = {
   ...enBrand,
   ...enCompress,
   ...enExport,
+  ...enFeedback,
   ...enRecorder,
   ...enWeb,
   ...enWebAgent,
@@ -59,6 +62,7 @@ export const es: typeof en = {
   ...esBrand,
   ...esCompress,
   ...esExport,
+  ...esFeedback,
   ...esRecorder,
   ...esWeb,
   ...esWebAgent,

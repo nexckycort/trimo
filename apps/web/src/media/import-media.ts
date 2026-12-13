@@ -3,6 +3,7 @@ import { registerHevc } from '@trimo/web-engine'
 import { toast } from 'sonner'
 import { edit, editorStore } from '@/editor/editor-store'
 import { strings } from '@/i18n/strings'
+import { reportError } from '@/nexo/nexo'
 import { removeFile, requestPersistence, writeFile } from '@/storage/opfs'
 import {
   MEDIA_ACCEPT,
@@ -62,7 +63,10 @@ export const copyMedia = async (
       accepted.map((entry) =>
         writeFile(entry.asset.uri, entry.file.stream()).then(
           () => [entry.asset],
-          () => removeFile(entry.asset.uri).then(() => [])
+          (error: unknown) => {
+            reportError(error, { area: 'media-import' })
+            return removeFile(entry.asset.uri).then(() => [])
+          }
         )
       )
     )

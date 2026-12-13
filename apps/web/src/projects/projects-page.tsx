@@ -14,6 +14,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
+import { HelpDialog } from '@/feedback/help-dialog'
 import { language, strings } from '@/i18n/strings'
 import { FileDropZone } from '@/media/file-drop-zone'
 import { refreshThumbnails } from '@/media/thumbnails'
@@ -57,6 +58,7 @@ export function ProjectsPage() {
         <ConnectAgentButton />
         <LanguageMenu />
         <ThemeMenu />
+        <HelpDialog />
         <AboutDialog />
       </header>
       <FileDropZone

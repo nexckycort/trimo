@@ -1,5 +1,7 @@
+import { useFlag } from '@nexckycort/nexo/react'
 import {
   canExportAudioOnly,
+  enabledExportFormats,
   estimateExportBytes,
   exportFrameRates,
   exportKind,
@@ -14,6 +16,7 @@ import {
   projectHasAudio,
   subtitleCues,
   toEngineTimeline,
+  withEnabledFormat,
 } from '@trimo/core'
 import { useEffect, useState } from 'react'
 import { useProject } from '@/editor/editor-store'
@@ -37,7 +40,16 @@ export function useExportSettings() {
   const audio = useAudioSupport()
   const rates = exportFrameRates(project, maxFps)
   const resolutions = exportResolutions(project)
-  const preferred = preferredExportSettings(project, preference, rates)
+  const formats = enabledExportFormats({
+    gif: useFlag('export-gif'),
+    audio: useFlag('export-audio'),
+    fcpxml: useFlag('export-fcpxml'),
+  })
+  const preferred = preferredExportSettings(
+    project,
+    withEnabledFormat(preference, formats),
+    rates
+  )
   const canExportAudio = canExportAudioOnly(project)
   const kind = exportKind(preferred)
   const video = useVideoSupport(preferred, kind !== 'video')
@@ -66,6 +78,7 @@ export function useExportSettings() {
     audioHint: audioOnlyHint(project, canExportAudio),
     canExportAudio,
     estimate: formatBytes(estimate),
+    formats,
     gifLimitSeconds: Math.floor(gifLimitUs / 1_000_000),
     gifTooLong,
     kind,

@@ -595,6 +595,10 @@ export {
   gifSize,
 } from './export-gif.ts'
 export {
+  enabledExportFormats,
+  withEnabledFormat,
+} from './export-formats-enabled.ts'
+export {
   afterGain,
   dbToGain,
   LOUDNESS_TARGETS,

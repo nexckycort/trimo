@@ -2,7 +2,7 @@ import {
   EXPORT_FORMATS,
   type ExportFormat,
   type ExportPreference,
-} from '@trimo/core'
+} from './export.ts'
 
 export const enabledExportFormats = (
   enabled: Record<Exclude<ExportFormat, 'video'>, boolean>

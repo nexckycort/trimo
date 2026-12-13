@@ -33,7 +33,7 @@ export const esFeedback: FeedbackStrings = {
   },
   crash: {
     title: 'Algo salió mal',
-    body: 'Trimo encontró un error inesperado. Inténtalo de nuevo y, si se repite, repórtalo desde Ajustes.',
+    body: 'Trimo encontró un error inesperado. Inténtalo de nuevo y, si se repite, repórtalo desde Ayuda y comentarios.',
     retry: 'Reintentar',
   },
 }

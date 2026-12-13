@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test'
-import { enabledExportFormats, withEnabledFormat } from './enabled-formats'
+import {
+  enabledExportFormats,
+  withEnabledFormat,
+} from './export-formats-enabled.ts'
 
 const ALL = { gif: true, audio: true, fcpxml: true }
 

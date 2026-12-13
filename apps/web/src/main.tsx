@@ -1,8 +1,11 @@
+import { NexoErrorBoundary, NexoProvider } from '@nexckycort/nexo/react'
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { readPairingLink } from '@/agent/pairing-link'
 import { language } from '@/i18n/strings'
+import { nexo } from '@/nexo/nexo'
+import { CrashScreen } from '@/support/crash-screen'
 import { hasGpuAdapter, unsupportedReason } from '@/support/unsupported-reason'
 import { UnsupportedScreen } from '@/support/unsupported-screen'
 import { followThemePreference } from '@/theme/theme-preference'
@@ -24,6 +27,10 @@ document.documentElement.lang = language
 const reason = unsupportedReason(globalThis)
 if (import.meta.env.VITE_E2E === 'true') void import('./e2e-handle')
 
+const renderCrash = ({ reset }: { reset: () => void }) => (
+  <CrashScreen onRetry={reset} />
+)
+
 const root = createRoot(document.getElementById('root') ?? document.body)
 const render = (gpu: boolean) =>
   root.render(
@@ -31,7 +38,11 @@ const render = (gpu: boolean) =>
       {reason ? (
         <UnsupportedScreen reason={reason} />
       ) : gpu ? (
-        <RouterProvider router={router} />
+        <NexoProvider client={nexo}>
+          <NexoErrorBoundary fallback={renderCrash}>
+            <RouterProvider router={router} />
+          </NexoErrorBoundary>
+        </NexoProvider>
       ) : (
         <UnsupportedScreen reason='gpu' />
       )}
