@@ -155,7 +155,9 @@ export const pairAgent = async (
   await page.goto(`/#agent=${code}`)
   const consent = page.getByRole('alertdialog')
   await consent.waitFor()
+  await consent.getByRole('checkbox', { name: 'Allow edits' }).check()
   await consent.getByRole('button', { name: 'Connect', exact: true }).click()
   await mcp.tool('connect', { open: false, timeoutMs: 20_000 })
   await page.getByText('Agent connected', { exact: true }).waitFor()
+  return code
 }
