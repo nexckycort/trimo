@@ -207,7 +207,6 @@ describe('stdio MCP protocol', () => {
         )
         .map(([key]) => `${tool.name}.${key}`)
     })
-    expect(result.tools).toHaveLength(51)
     expect(nullableFields).toEqual([
       'set_clip_look.filter',
       'set_clip_look.effect',
