@@ -1,6 +1,7 @@
 import { beforeEach, expect, spyOn, test } from 'bun:test'
 import { createProject, encodeProject } from '@trimo/core'
 import {
+  deleteCheckpoint,
   listCheckpointMetadata,
   readCheckpoint,
   saveCheckpoint,
@@ -37,6 +38,9 @@ const memoryDirectory = (): FileSystemDirectoryHandle => {
       if (!files.has(name) && !options?.create) throw notFound()
       if (!files.has(name)) files.set(name, '')
       return fileHandle(name)
+    },
+    removeEntry: async (name: string) => {
+      if (!files.delete(name)) throw notFound()
     },
     values: async function* () {
       yield* [...files.keys()].map(fileHandle)
@@ -83,6 +87,27 @@ test('validates checkpoint content and rejects snapshots from another project', 
   expect(
     readCheckpoint('one', stored.replace('"snapshot":', '"futureSnapshot":'))
   ).toBeNull()
+})
+
+test('deleting a checkpoint frees its name and a slot', async () => {
+  await Promise.all(
+    Array.from({ length: 20 }, (_, index) =>
+      saveCheckpoint(project, `Cut ${index}`, index, signal)
+    )
+  )
+  expect(await saveCheckpoint(project, 'Cut 20', 20, signal)).toEqual({
+    outcome: 'limit',
+  })
+  expect(await saveCheckpoint(project, 'Cut 3', 20, signal)).toEqual({
+    outcome: 'duplicate',
+  })
+  expect(await deleteCheckpoint('one', 'Cut 3', signal)).toBe(true)
+  expect(await deleteCheckpoint('one', 'Cut 3', signal)).toBe(false)
+  expect(await saveCheckpoint(project, 'Cut 3', 21, signal)).toMatchObject({
+    outcome: 'saved',
+    revision: 21,
+  })
+  expect(await listCheckpointMetadata('one')).toHaveLength(20)
 })
 
 test('lists checkpoints without decoding their projects', async () => {

@@ -2,6 +2,7 @@ import { AgentError } from '@trimo/agent'
 import { Schema } from 'effect'
 import { edit, editorStore } from '@/editor/editor-store'
 import {
+  deleteCheckpoint,
   listCheckpointMetadata,
   loadCheckpoint,
   saveCheckpoint,
@@ -69,6 +70,20 @@ export const listCheckpoints: AgentCommandHandler = async () => {
     projectId: project.id,
     checkpoints: await listCheckpointMetadata(project.id),
   }
+}
+
+export const deleteNamedCheckpoint: AgentCommandHandler = async (
+  params,
+  context
+) => {
+  const request = namedCheckpoint(params)
+  const project = projectForCheckpoint()
+  if (!(await deleteCheckpoint(project.id, request.name, context.signal)))
+    throw new AgentError(
+      'not_found',
+      'The checkpoint was not found in this project'
+    )
+  return { projectId: project.id, name: request.name, deleted: true }
 }
 
 export const restoreCheckpoint: AgentCommandHandler = async (

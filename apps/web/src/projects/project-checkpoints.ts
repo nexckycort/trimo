@@ -1,6 +1,6 @@
 import { decodeProject, encodeProject, type Project } from '@trimo/core'
 import { Schema } from 'effect'
-import { listFiles, readText, writeText } from '@/storage/opfs'
+import { listFiles, readText, removeFile, writeText } from '@/storage/opfs'
 import { PROJECTS_DIR } from './projects-index'
 
 const CheckpointMetadata = Schema.Struct({
@@ -100,5 +100,22 @@ export const saveCheckpoint = async (
         JSON.stringify({ name, revision, savedAt })
       )
       return { outcome: 'saved', name, revision, savedAt } as const
+    }
+  )
+
+export const deleteCheckpoint = async (
+  projectId: string,
+  name: string,
+  signal: AbortSignal
+) =>
+  navigator.locks.request(
+    `trimo-checkpoint-${projectId}`,
+    { signal },
+    async () => {
+      const path = await checkpointPath(projectId, name)
+      if ((await readText(path)) === null) return false
+      await removeFile(`${path}${METADATA}`)
+      await removeFile(path)
+      return true
     }
   )

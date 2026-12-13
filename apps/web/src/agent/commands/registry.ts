@@ -6,6 +6,7 @@ import { sourceFrameRate } from '@/export/export-settings'
 import { apply } from './apply'
 import { getCapabilities, hasGpuAdapter } from './capabilities'
 import {
+  deleteNamedCheckpoint,
   listCheckpoints,
   restoreCheckpoint,
   saveNamedCheckpoint,
@@ -43,6 +44,7 @@ export const commandHandlers = {
   'checkpoints.save': saveNamedCheckpoint,
   'checkpoints.list': listCheckpoints,
   'checkpoints.restore': restoreCheckpoint,
+  'checkpoints.delete': deleteNamedCheckpoint,
   'edit.undo': undo,
   'edit.redo': redo,
   'transport.set': transport,

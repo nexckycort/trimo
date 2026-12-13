@@ -35,4 +35,13 @@ export const createCheckpointTools = (
     run: (input, context) =>
       session.call('checkpoints.restore', input, context),
   },
+  {
+    name: 'delete_checkpoint',
+    title: 'Delete checkpoint',
+    description:
+      'Delete a named snapshot to free its name and one of the 20 slots.',
+    input: Schema.Struct({ name: Named.fields.name }),
+    annotations: { destructiveHint: true },
+    run: (input, context) => session.call('checkpoints.delete', input, context),
+  },
 ]

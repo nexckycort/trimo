@@ -167,6 +167,11 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
     expect(decodeState((await mcp.tool('get_state')).value)).toEqual(
       beforeRestore
     )
+    await mcp.tool('save_checkpoint', { name: 'Spare' })
+    await mcp.tool('delete_checkpoint', { name: 'Spare' })
+    expect(
+      (await mcp.tool('list_checkpoints')).value.checkpoints
+    ).toMatchObject([{ name: 'Original arrangement' }])
     await mcp.tool('create_project', { name: 'Independent project' })
     expect((await mcp.tool('list_checkpoints')).value.checkpoints).toEqual([])
     await expect(
