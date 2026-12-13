@@ -1,4 +1,4 @@
-import { AgentError } from '@trimo/agent'
+import { AgentError, PreviewSource } from '@trimo/agent'
 import { Schema } from 'effect'
 import {
   play,
@@ -9,15 +9,22 @@ import {
 } from '@/editor/playback'
 import { previewCanvas } from '@/editor/preview-surface'
 import type { AgentCommandHandler } from '../dispatch'
+import { sourceContactSheet } from './contact-sheet'
 import { playheadRestore, scaledFrameSize } from './frame-model'
 
 const FrameParams = Schema.Struct({
-  timeUs: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+  ...PreviewSource,
+  timeUs: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
+  ),
   maxSize: Schema.Int.check(Schema.isBetween({ minimum: 64, maximum: 1920 })),
   format: Schema.Literals(['jpeg', 'png']),
 })
 
-export const captureFrame: AgentCommandHandler = async (params) => {
+export const captureFrame: AgentCommandHandler = async (
+  params,
+  agentContext
+) => {
   const decoded = Schema.decodeUnknownResult(FrameParams)(params)
   if (decoded._tag === 'Failure')
     throw new AgentError(
@@ -25,21 +32,46 @@ export const captureFrame: AgentCommandHandler = async (params) => {
       'Invalid frame capture request',
       String(decoded.failure)
     )
+  const options = decoded.success
+  const sampling =
+    Number(options.timesUs !== undefined) +
+    Number(options.timeUs !== undefined) +
+    Number(options.count !== undefined)
+  if (sampling > 1 || (!options.assetId && (options.timesUs || options.count)))
+    throw new AgentError(
+      'bad_request',
+      'Choose one source sampling option and supply the source assetId'
+    )
+  if (options.assetId) {
+    const sheet = await sourceContactSheet(
+      options.assetId,
+      options,
+      agentContext.signal
+    )
+    return {
+      assetId: options.assetId,
+      mime: sheet.blob.type,
+      data: await base64(sheet.blob),
+      width: sheet.width,
+      height: sheet.height,
+      timeUs: sheet.frames[0]?.timeUs ?? sheet.frames[0]?.requestedUs ?? 0,
+      frames: sheet.frames,
+    }
+  }
   if (document.visibilityState !== 'visible')
     throw new AgentError('tab_hidden', 'The editor tab is not visible')
   const canvas = previewCanvas.current
   if (!canvas)
     throw new AgentError('preview_unavailable', 'The preview is unavailable')
-  const request = decoded.success
-  if (request.timeUs === undefined)
-    return captureCanvas(canvas, request, await renderedFrame(null, 5_000))
+  if (options.timeUs === undefined)
+    return captureCanvas(canvas, options, await renderedFrame(null, 5_000))
   const before = {
     timeUs: playheadUs(),
     playing: playbackStore.state.playing,
   }
-  const frameUs = await renderedFrame(request.timeUs, 5_000)
+  const frameUs = await renderedFrame(options.timeUs, 5_000)
   const borrowedUs = playheadUs()
-  return captureCanvas(canvas, request, frameUs).finally(() => {
+  return captureCanvas(canvas, options, frameUs).finally(() => {
     const restore = playheadRestore(before, borrowedUs, playheadUs())
     if (restore.seekUs !== undefined) seekPlayback(restore.seekUs)
     if (restore.play) play()

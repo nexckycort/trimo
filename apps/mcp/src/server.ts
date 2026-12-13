@@ -7,7 +7,7 @@ import {
   ListToolsRequestSchema,
   McpError,
 } from '@modelcontextprotocol/sdk/types.js'
-import { AgentError, PublicMediaRef } from '@trimo/agent'
+import { AgentError, PreviewFrameResult, PublicMediaRef } from '@trimo/agent'
 import { Schema } from 'effect'
 import type { startBridgeHost } from './bridge/host.js'
 import type { createSession } from './bridge/session.js'
@@ -110,17 +110,7 @@ export const createMcpServer = async (
         sourcePaths
       )
       return tool.name === 'preview_frame'
-        ? toolImageSuccess(
-            Schema.decodeUnknownSync(
-              Schema.Struct({
-                mime: Schema.String,
-                data: Schema.String,
-                width: Schema.Number,
-                height: Schema.Number,
-                timeUs: Schema.Number,
-              })
-            )(result)
-          )
+        ? toolImageSuccess(Schema.decodeUnknownSync(PreviewFrameResult)(result))
         : toolSuccess(result)
     } catch (error) {
       if (error instanceof AgentError)

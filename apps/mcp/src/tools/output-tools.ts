@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises'
 import { dirname, extname, resolve } from 'node:path'
-import { AgentError } from '@trimo/agent'
+import { AgentError, PreviewSource, PreviewFrameResult } from '@trimo/agent'
 import { Schema } from 'effect'
 import { createDownload } from '../bridge/download.js'
 import type { createSession } from '../bridge/session.js'
@@ -24,6 +24,7 @@ const ExportInput = Schema.Struct({
   waitForStabilization: Schema.optionalKey(Schema.Boolean),
 })
 const PreviewInput = Schema.Struct({
+  ...PreviewSource,
   timeUs: Schema.optionalKey(
     Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
   ),
@@ -50,14 +51,6 @@ const ExportResult = Schema.Struct({
     audioOnly: Schema.Boolean,
   }),
 })
-const FrameResult = Schema.Struct({
-  mime: Schema.Literals(['image/jpeg', 'image/png']),
-  data: Schema.String,
-  width: Schema.Int,
-  height: Schema.Int,
-  timeUs: Schema.Int,
-})
-
 export const createOutputTools = (
   session: ReturnType<typeof createSession>
 ): ToolDefinition[] => [
@@ -114,15 +107,16 @@ export const createOutputTools = (
   {
     name: 'preview_frame',
     title: 'Capture preview frame',
-    description: 'Capture a frame from the current editor preview.',
+    description:
+      'Capture a timeline frame or a timestamped source contact sheet using assetId.',
     input: PreviewInput,
     run: async (input, context) => {
       const options = Schema.decodeUnknownSync(PreviewInput)(input)
-      const result = Schema.decodeUnknownSync(FrameResult)(
+      const result = Schema.decodeUnknownSync(PreviewFrameResult)(
         await session.call(
           'frame.capture',
           {
-            timeUs: options.timeUs,
+            ...options,
             maxSize: options.maxSize ?? 768,
             format: options.format ?? 'jpeg',
           },

@@ -1,3 +1,5 @@
+import type { PreviewFrameResult } from '@trimo/agent'
+
 export const toolError = (code: string, message: string, hint?: string) => ({
   isError: true as const,
   content: [
@@ -12,24 +14,13 @@ export const toolSuccess = (result: unknown) => ({
   structuredContent: result,
 })
 
-export const toolImageSuccess = (result: {
-  mime: string
-  data: string
-  width: number
-  height: number
-  timeUs: number
-}) => {
-  const metadata = {
-    mime: result.mime,
-    width: result.width,
-    height: result.height,
-    timeUs: result.timeUs,
-  }
+export const toolImageSuccess = (result: typeof PreviewFrameResult.Type) => {
+  const { data, ...metadata } = result
   return {
     content: [
       {
         type: 'image' as const,
-        data: result.data,
+        data,
         mimeType: result.mime,
       },
       { type: 'text' as const, text: JSON.stringify(metadata) },

@@ -33,4 +33,9 @@ export {
 export { createSendWindow } from './send-window.ts'
 export { compileTimeline } from './compile-timeline.ts'
 export { TimelineSpec } from './timeline-spec.ts'
+export {
+  MAX_CONTACT_FRAMES,
+  PreviewSource,
+  PreviewFrameResult,
+} from './preview.ts'
 export { PublicMediaRef } from './ops/parts.ts'

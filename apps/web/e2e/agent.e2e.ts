@@ -45,7 +45,7 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
     await page.getByRole('checkbox', { name: 'Allow edits' }).check()
     await mcp.tool('create_project', { name: 'Agent e2e' })
     await page.waitForURL(/\/editor\//)
-    await mcp.tool('import_media', {
+    const imported = await mcp.tool('import_media', {
       paths: [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`],
     })
     await expectProject(
@@ -53,6 +53,22 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
       (project) => project.clips.length === 2,
       'imported two clips'
     )
+    const assets = Schema.decodeUnknownSync(
+      Schema.Array(Schema.Struct({ assetId: Schema.String }))
+    )(imported.value.assets)
+    const source = await mcp.tool('preview_frame', {
+      assetId: assets[0]?.assetId,
+      timesUs: ['3s', '1s', '2s'],
+      maxSize: 512,
+    })
+    expect(source.images).toHaveLength(1)
+    expect(source.value).toMatchObject({
+      frames: [
+        { requestedUs: 1_000_000, timeUs: expect.any(Number) },
+        { requestedUs: 2_000_000, timeUs: expect.any(Number) },
+        { requestedUs: 3_000_000, timeUs: expect.any(Number) },
+      ],
+    })
     await mcp.tool('set_canvas', { ratio: '16:9' })
     await expectProject(
       page,

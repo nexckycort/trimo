@@ -5,6 +5,7 @@ import type { createSession } from '../bridge/session.js'
 const timingFields = new Set([
   'atUs',
   'timeUs',
+  'timesUs',
   'startUs',
   'endUs',
   'inUs',

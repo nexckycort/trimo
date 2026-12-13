@@ -24,6 +24,7 @@ test('reports actual fonts, stickers and editing limits', () =>
   ).then((result) =>
     expect(result).toEqual({
       dryRun: true,
+      preview: { contactSheetFrames: 24 },
       fonts: ['System', 'Poppins-Bold'],
       stickers: ['heart', 'star'],
       export: {
