@@ -81,6 +81,44 @@ describe('bridge session', () => {
     expect(() => editor.receiveFrame(new Uint8Array([1, 2, 3]))).not.toThrow()
   })
 
+  it('enforces permissions before sending requests and cancels pending requests on revocation', async () => {
+    const editor = socket()
+    const session = createSession(async () => 'url')
+    session.attach(
+      editor,
+      ['state.get', 'edit.apply', 'export.run'],
+      undefined,
+      [],
+      { edit: true, export: false }
+    )
+    await expect(session.call('export.run', {})).rejects.toMatchObject({
+      code: 'permission_denied',
+    })
+    expect(editor.sent).toHaveLength(0)
+    const edit = session.call('edit.apply', {})
+    const rejected = expect(edit).rejects.toMatchObject({
+      code: 'permission_denied',
+    })
+    await waitForOutbound(editor, () => editor.sent.length === 1)
+    editor.receive({
+      type: 'access.changed',
+      access: { edit: false, export: false },
+    })
+    await rejected
+    await expect(session.call('edit.apply', {})).rejects.toMatchObject({
+      code: 'permission_denied',
+    })
+    const read = session.call('state.get', {})
+    await waitForOutbound(editor, () => editor.sent.length === 2)
+    editor.receive({
+      type: 'response',
+      id: sent(editor, 1).id,
+      ok: true,
+      result: { revision: 1 },
+    })
+    expect(await read).toEqual({ revision: 1 })
+  })
+
   it('correlates responses with their request ids', async () => {
     const editor = socket()
     const session = createSession(async () => 'http://localhost/#agent=test')

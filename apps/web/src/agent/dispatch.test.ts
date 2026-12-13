@@ -27,6 +27,45 @@ describe('agent command dispatch', () => {
     ])
   })
 
+  it('checks access locally and aborts work whose permission was revoked', async () => {
+    let access = { edit: false, export: true }
+    const messages: unknown[] = []
+    const dispatcher = createDispatcher(
+      {
+        'edit.apply': () => {
+          throw new Error('This handler must not run')
+        },
+        'export.run': (_params, context) =>
+          new Promise<void>((resolve) =>
+            context.signal.addEventListener('abort', () => resolve(), {
+              once: true,
+            })
+          ),
+      },
+      (message) => messages.push(message),
+      () => access
+    )
+    await dispatcher.receive({
+      type: 'request',
+      id: 'edit',
+      command: 'edit.apply',
+      params: {},
+    })
+    const running = dispatcher.receive({
+      type: 'request',
+      id: 'export',
+      command: 'export.run',
+      params: {},
+    })
+    access = { edit: false, export: false }
+    dispatcher.updateAccess()
+    await running
+    expect(messages).toMatchObject([
+      { id: 'edit', ok: false, error: { code: 'permission_denied' } },
+      { id: 'export', ok: false, error: { code: 'permission_denied' } },
+    ])
+  })
+
   it('shows command progress in the agent pill and clears it when done', async () => {
     let finish: (() => void) | undefined
     const dispatcher = createDispatcher(

@@ -57,6 +57,7 @@ export const createSessionTools = (
           url,
           pairingCode,
           ...(session.app && { app: session.app }),
+          ...(session.access && { access: { read: true, ...session.access } }),
         }
       const controller = await bridge.waitForController(
         options.timeoutMs ?? 60_000
@@ -72,6 +73,7 @@ export const createSessionTools = (
         url,
         pairingCode,
         ...(session.app && { app: session.app }),
+        ...(session.access && { access: { read: true, ...session.access } }),
       }
     },
   },

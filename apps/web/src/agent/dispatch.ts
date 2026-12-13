@@ -1,5 +1,8 @@
 import {
+  accessError,
   AgentError,
+  FULL_AGENT_ACCESS,
+  type AgentAccess,
   decodeServerMessage,
   ERROR_CODES,
   type ErrorCode,
@@ -27,9 +30,13 @@ export const setAgentCommandHandlers = (handlers: AgentCommandHandlers) => {
 
 export const createDispatcher = (
   handlers: AgentCommandHandlers | (() => AgentCommandHandlers),
-  send: (message: unknown) => void
+  send: (message: unknown) => void,
+  access: () => AgentAccess = () => FULL_AGENT_ACCESS
 ) => {
-  const active = new Map<string, AbortController>()
+  const active = new Map<
+    string,
+    { controller: AbortController; command: string }
+  >()
   const activities = new Map<
     string,
     { label: string; fraction: number | null }
@@ -39,12 +46,12 @@ export const createDispatcher = (
     if (decoded._tag !== 'Success') return false
     const message = decoded.success
     if (message.type === 'cancel') {
-      active.get(message.id)?.abort()
+      active.get(message.id)?.controller.abort()
       return true
     }
     if (message.type !== 'request') return true
     const controller = new AbortController()
-    active.set(message.id, controller)
+    active.set(message.id, { controller, command: message.command })
     try {
       const handler = (typeof handlers === 'function' ? handlers() : handlers)[
         message.command
@@ -55,6 +62,8 @@ export const createDispatcher = (
           `Unsupported editor command: ${message.command}`,
           'Update trimo-mcp'
         )
+      const denied = accessError(message.command, access())
+      if (denied) throw denied
       const result = await handler(message.params, {
         requestId: message.id,
         signal: controller.signal,
@@ -88,13 +97,21 @@ export const createDispatcher = (
     }
     return true
   }
+  const updateAccess = () => {
+    active.forEach((request, id) => {
+      const denied = accessError(request.command, access())
+      if (!denied || request.controller.signal.aborted) return
+      request.controller.abort()
+      send({ type: 'response', id, ok: false, error: errorDetails(denied) })
+    })
+  }
   const close = () => {
-    active.forEach((controller) => controller.abort())
+    active.forEach((request) => request.controller.abort())
     active.clear()
     activities.clear()
     setAgentState({ activity: null })
   }
-  return { receive, close }
+  return { receive, close, updateAccess }
 }
 
 const errorDetails = (error: unknown) => {

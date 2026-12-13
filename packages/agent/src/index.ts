@@ -1,3 +1,9 @@
+export {
+  AgentAccess,
+  READ_AGENT_ACCESS,
+  FULL_AGENT_ACCESS,
+  accessError,
+} from './access.ts'
 export { AgentError, ERROR_CODES } from './errors.ts'
 export type { ErrorCode } from './errors.ts'
 export {

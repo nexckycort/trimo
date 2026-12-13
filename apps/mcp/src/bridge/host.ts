@@ -4,6 +4,7 @@ import {
   decodeEditorMessage,
   isAllowedOrigin,
   PROTOCOL_VERSION,
+  type AgentAccess,
 } from '@trimo/agent'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { packageVersion } from '../package-version.js'
@@ -17,7 +18,8 @@ export const startBridgeHost = (options: {
     socket: WebSocket,
     commands: readonly string[],
     app?: { name: string; tabId: string },
-    features?: readonly string[]
+    features?: readonly string[],
+    access?: AgentAccess
   ) => void
 }) => {
   const token = randomBytes(32).toString('base64url')
@@ -85,7 +87,8 @@ export const startBridgeHost = (options: {
         websocket,
         decoded.success.commands,
         decoded.success.app,
-        decoded.success.features
+        decoded.success.features,
+        decoded.success.access
       )
       websocket.send(
         JSON.stringify({

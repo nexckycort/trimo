@@ -1,5 +1,6 @@
 export const ERROR_CODES = [
   'not_connected',
+  'permission_denied',
   'editor_disconnected',
   'unsupported_by_editor',
   'unsupported_command',

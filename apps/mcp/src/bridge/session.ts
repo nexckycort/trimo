@@ -1,7 +1,10 @@
 import { Buffer } from 'node:buffer'
 import { randomUUID } from 'node:crypto'
 import {
+  accessError,
   AgentError,
+  FULL_AGENT_ACCESS,
+  type AgentAccess,
   createSendWindow,
   decodeFrame,
   decodeEditorMessage,
@@ -25,6 +28,7 @@ export type CallOptions = {
 const noCancelTimeout: () => void = () => undefined
 
 type Pending = {
+  command: string
   resolve: (result: unknown) => void
   reject: (error: AgentError) => void
   reset: () => void
@@ -59,6 +63,7 @@ export const createSession = (
   }
 ) => {
   let controller: SessionSocket | undefined
+  let access = FULL_AGENT_ACCESS
   let commands: readonly string[] = []
   let features: readonly string[] = []
   let app: { name: string; tabId: string } | undefined
@@ -96,7 +101,8 @@ export const createSession = (
     socket: SessionSocket,
     supportedCommands: readonly string[],
     editorApp?: { name: string; tabId: string },
-    editorFeatures: readonly string[] = []
+    editorFeatures: readonly string[] = [],
+    editorAccess: AgentAccess = FULL_AGENT_ACCESS
   ) => {
     if (controller && controller !== socket) {
       pending.forEach((request) => {
@@ -111,12 +117,14 @@ export const createSession = (
       pending.clear()
     }
     controller = socket
+    access = editorAccess
     commands = supportedCommands
     features = editorFeatures
     app = editorApp
     waiters.forEach((resolve) => resolve(socket))
     waiters.clear()
     socket.on('message', (data, binary) => {
+      if (controller !== socket) return
       if (binary) {
         const frame = rawBuffer(data)
         const decodedFrame = safeDecodeFrame(frame)
@@ -136,6 +144,17 @@ export const createSession = (
       const decoded = decodeEditorMessage(parseMessage(data))
       if (decoded._tag !== 'Success') return
       const message = decoded.success
+      if (message.type === 'access.changed') {
+        access = message.access
+        pending.forEach((request, id) => {
+          const denied = accessError(request.command, access)
+          if (!denied) return
+          pending.delete(id)
+          finish(request)
+          request.reject(denied)
+        })
+        return
+      }
       if (message.type === 'stream.open') {
         const request = pending.get(message.id)
         const receiver = request?.download
@@ -277,6 +296,8 @@ export const createSession = (
     options: CallOptions = {}
   ) => {
     const socket = await ready(command, options.feature)
+    const denied = accessError(command, access)
+    if (denied) throw denied
     const id = randomUUID()
     return new Promise<unknown>((resolve, reject) => {
       let cancelTimeout = noCancelTimeout
@@ -305,6 +326,7 @@ export const createSession = (
         reject(new AgentError('cancelled', `Command ${command} was cancelled`))
       }
       const request: Pending = {
+        command,
         resolve,
         reject,
         reset,
@@ -376,6 +398,9 @@ export const createSession = (
     call,
     get app() {
       return app
+    },
+    get access() {
+      return controller ? access : undefined
     },
     get controller() {
       return controller

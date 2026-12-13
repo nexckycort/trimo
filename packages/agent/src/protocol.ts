@@ -1,4 +1,5 @@
 import { Schema } from 'effect'
+import { AgentAccess } from './access.ts'
 
 const Id = Schema.String
 const Stream = Schema.Number
@@ -19,12 +20,17 @@ export const Hello = Schema.Struct({
   token: Schema.String,
   commands: Schema.Array(Schema.String),
   features: Schema.optionalKey(Schema.Array(Schema.String)),
+  access: Schema.optionalKey(AgentAccess),
   app: Schema.optional(
     Schema.Struct({ name: Schema.String, tabId: Schema.String })
   ),
 })
 export const EditorMessage = Schema.Union([
   Hello,
+  Schema.Struct({
+    type: Schema.Literal('access.changed'),
+    access: AgentAccess,
+  }),
   Schema.Struct({
     type: Schema.Literal('response'),
     id: Id,
