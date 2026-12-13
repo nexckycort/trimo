@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router'
 import { formatTimecode } from '@trimo/core'
 import DeleteIcon from '~icons/material-symbols/delete-outline'
 import EditIcon from '~icons/material-symbols/edit-outline'
@@ -13,16 +14,35 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { strings } from '@/i18n/strings'
 import { useOpfsUrl } from '@/storage/use-opfs-url'
+import { pickForTemplate } from './fill-store'
 import { useTemplateDialogs } from './template-dialogs'
 import type { TemplateEntry } from './templates-store'
 
 export function TemplateCard({ template }: { template: TemplateEntry }) {
+  const dialogs = useTemplateDialogs()
+  const navigate = useNavigate()
+  const use = async () => {
+    await pickForTemplate(template.id, template.slotCount)
+    await navigate({
+      to: '/template/$templateId',
+      params: { templateId: template.id },
+    })
+  }
   return (
     <div className='group relative flex w-56 shrink-0 flex-col gap-2'>
-      <div className='flex flex-col gap-2'>
+      <button
+        type='button'
+        aria-label={strings.webTemplates.use(template.name)}
+        onClick={() => void use()}
+        onKeyDown={(event) => {
+          if (event.key === 'F2') dialogs.ask('rename', template)
+          if (event.key === 'Delete') dialogs.ask('delete', template)
+        }}
+        className='flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
+      >
         <TemplateCover template={template} />
         <TemplateCaption template={template} />
-      </div>
+      </button>
       <TemplateMenu template={template} />
     </div>
   )

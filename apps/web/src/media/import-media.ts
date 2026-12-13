@@ -22,8 +22,18 @@ export const copyMedia = async (
   files: readonly File[],
   kind?: Asset['kind']
 ) => {
-  if (files.length === 0) return []
   const projectId = editorStore.state.history.present.id
+  const copied = await storeMedia(files, kind)
+  if (editorStore.state.history.present.id === projectId) return copied
+  await Promise.all(copied.map((asset) => removeFile(asset.uri)))
+  return []
+}
+
+export const storeMedia = async (
+  files: readonly File[],
+  kind?: Asset['kind']
+) => {
+  if (files.length === 0) return []
   void requestPersistence()
   await registerHevc()
   const probed = await Promise.all(
@@ -73,9 +83,7 @@ export const copyMedia = async (
   ).flat()
   toast.dismiss(progress)
   if (copied.length < accepted.length) toast.error(strings.media.copyFailed)
-  if (editorStore.state.history.present.id === projectId) return copied
-  await Promise.all(copied.map((asset) => removeFile(asset.uri)))
-  return []
+  return copied
 }
 
 const rejectionHint = (

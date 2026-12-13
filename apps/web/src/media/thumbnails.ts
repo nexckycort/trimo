@@ -65,7 +65,8 @@ export const renderCover = async (
 
 export const renderFrame = async (
   asset: Pick<Asset, 'id' | 'uri' | 'kind'>,
-  atUs: number
+  atUs: number,
+  size = { width: WIDTH, height: HEIGHT }
 ) => {
   const proxy = await readFile(proxyPath(asset.id))
   const source =
@@ -74,16 +75,16 @@ export const renderFrame = async (
   const image =
     asset.kind === 'image'
       ? await createImageBitmap(source)
-      : await videoFrame(source, atUs)
+      : await videoFrame(source, atUs, size.width)
   if (!image) return null
-  const canvas = new OffscreenCanvas(WIDTH, HEIGHT)
+  const canvas = new OffscreenCanvas(size.width, size.height)
   const context = canvas.getContext('2d')
   if (!context) return null
-  const scale = Math.max(WIDTH / image.width, HEIGHT / image.height)
+  const scale = Math.max(size.width / image.width, size.height / image.height)
   context.drawImage(
     image,
-    (WIDTH - image.width * scale) / 2,
-    (HEIGHT - image.height * scale) / 2,
+    (size.width - image.width * scale) / 2,
+    (size.height - image.height * scale) / 2,
     image.width * scale,
     image.height * scale
   )
@@ -91,7 +92,7 @@ export const renderFrame = async (
   return canvas.convertToBlob({ type: 'image/webp', quality: 0.8 })
 }
 
-const videoFrame = async (source: Blob, atUs: number) => {
+const videoFrame = async (source: Blob, atUs: number, width: number) => {
   const { ALL_FORMATS, BlobSource, CanvasSink, Input } =
     await import('mediabunny')
   await registerHevc()
@@ -102,7 +103,7 @@ const videoFrame = async (source: Blob, atUs: number) => {
   try {
     const track = await input.getPrimaryVideoTrack()
     if (!track) return null
-    const sink = new CanvasSink(track, { width: WIDTH, poolSize: 1 })
+    const sink = new CanvasSink(track, { width, poolSize: 1 })
     const first = await track.getFirstTimestamp()
     return (await sink.getCanvas(Math.max(first, atUs / 1_000_000)))?.canvas
   } finally {
