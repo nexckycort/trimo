@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CompressRouteImport } from './routes/compress'
+import { Route as FRouteImport } from './routes/f'
 import { Route as EditorProjectIdRouteImport } from './routes/editor.$projectId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const CompressRoute = CompressRouteImport.update({
   path: '/compress',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FRoute = FRouteImport.update({
+  id: '/f',
+  path: '/f',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EditorProjectIdRoute = EditorProjectIdRouteImport.update({
   id: '/editor/$projectId',
   path: '/editor/$projectId',
@@ -32,30 +38,34 @@ const EditorProjectIdRoute = EditorProjectIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/compress': typeof CompressRoute
+  '/f': typeof FRoute
   '/editor/$projectId': typeof EditorProjectIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/compress': typeof CompressRoute
+  '/f': typeof FRoute
   '/editor/$projectId': typeof EditorProjectIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/compress': typeof CompressRoute
+  '/f': typeof FRoute
   '/editor/$projectId': typeof EditorProjectIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/compress' | '/editor/$projectId'
+  fullPaths: '/' | '/compress' | '/f' | '/editor/$projectId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/compress' | '/editor/$projectId'
-  id: '__root__' | '/' | '/compress' | '/editor/$projectId'
+  to: '/' | '/compress' | '/f' | '/editor/$projectId'
+  id: '__root__' | '/' | '/compress' | '/f' | '/editor/$projectId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CompressRoute: typeof CompressRoute
+  FRoute: typeof FRoute
   EditorProjectIdRoute: typeof EditorProjectIdRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CompressRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/f': {
+      id: '/f'
+      path: '/f'
+      fullPath: '/f'
+      preLoaderRoute: typeof FRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/editor/$projectId': {
       id: '/editor/$projectId'
       path: '/editor/$projectId'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CompressRoute: CompressRoute,
+  FRoute: FRoute,
   EditorProjectIdRoute: EditorProjectIdRoute,
 }
 export const routeTree = rootRouteImport

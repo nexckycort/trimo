@@ -6,6 +6,7 @@ import {
   encodeLookPresets,
   type LookPreset,
   renameLookPreset,
+  uniquePresetName,
 } from '@trimo/core'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
@@ -54,6 +55,15 @@ const update = (change: (presets: LookPreset[]) => LookPreset[]) =>
 
 export const saveLookPreset = (preset: LookPreset) =>
   update((presets) => addLookPreset(presets, preset))
+
+export const importLookPreset = async (preset: LookPreset) => {
+  const added = { name: preset.name }
+  const saved = await update((presets) => {
+    added.name = uniquePresetName(presets, preset.name)
+    return addLookPreset(presets, { ...preset, name: added.name })
+  })
+  return saved ? added.name : null
+}
 
 export const renamePreset = (id: string, name: string) =>
   update((presets) => renameLookPreset(presets, id, name))
