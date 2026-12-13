@@ -1,10 +1,5 @@
-import {
-  currentSelection,
-  editorStore,
-  redoEdit,
-  select,
-  undoEdit,
-} from '../editor-store'
+import { currentSelection, editorStore, select } from '../editor-store'
+import { redoWithNotice, undoWithNotice } from '../history-notice'
 import { isPreviewFullscreen } from '../preview/fullscreen'
 import { toolsIn } from './registry'
 import { backStep, barScope, isToolEnabled, isToolVisible } from './scope'
@@ -63,8 +58,8 @@ export const handleEditorKey = (event: KeyboardEvent) => {
 const runShortcut = (shortcut: string, repeat: boolean) => {
   const action = editorKeyAction(shortcut)
   if (action === 'back') return repeat || goBack()
-  if (action === 'undo') undoEdit()
-  if (action === 'redo') redoEdit()
+  if (action === 'undo') undoWithNotice()
+  if (action === 'redo') redoWithNotice()
   if (action !== null) return true
   if (isPreviewFullscreen()) return false
   const tool = toolForShortcut(currentTools(), shortcut, pressContext())

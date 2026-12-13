@@ -1,3 +1,4 @@
+import { describeChange } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { StyleSheet, View } from 'react-native'
 import { Button, ButtonIcon } from '@/components/ui/button'
@@ -6,7 +7,6 @@ import { strings } from '@/i18n/strings'
 import { canRedo, canUndo, useEditor } from './editor-store'
 import { FullscreenButton } from './fullscreen/fullscreen-button'
 import { KeyframeButton } from './keyframe-button'
-import { describeChange } from './session/describe-change'
 import { Timecode } from './timecode'
 import type { Playback } from './use-playback'
 

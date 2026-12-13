@@ -1,18 +1,18 @@
 import { describe, expect, test } from 'bun:test'
+import { setClipVolume } from './audio.ts'
+import { setClipSpeed } from './clip-timing.ts'
+import { moveClipToOverlay } from './clip-to-overlay.ts'
+import { describeChange } from './describe-change.ts'
+import { setClipTransformAt } from './keyframes.ts'
+import { createProject } from './project.ts'
+import { addText } from './text.ts'
 import {
-  addText,
-  createProject,
   deleteClip,
   insertClips,
   moveClip,
-  moveClipToOverlay,
-  setClipSpeed,
-  setClipTransformAt,
-  setClipVolume,
   splitClip,
   trimClip,
-} from '@trimo/core'
-import { describeChange } from './describe-change'
+} from './timeline.ts'
 
 const asset = (id: string) => ({
   id,

@@ -1,4 +1,4 @@
-import type { Project } from '@trimo/core'
+import type { Project } from './project.ts'
 
 export type Change =
   | 'split'

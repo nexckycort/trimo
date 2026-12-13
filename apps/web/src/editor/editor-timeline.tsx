@@ -7,12 +7,11 @@ import { holdSaves, initialView, rememberView } from './editor-session'
 import {
   editorStore,
   edit,
-  redoEdit,
   select,
-  undoEdit,
   useLiveProject,
   useSelection,
 } from './editor-store'
+import { redoWithNotice, undoWithNotice } from './history-notice'
 import { attachTimeline, playhead, scrubbed } from './playback'
 import { fromTimelineSelection, toTimelineSelection } from './selection'
 import { applyTimelineOp, type TimelineOp } from './timeline/ops'
@@ -59,8 +58,8 @@ export function EditorTimeline() {
           onSeek={scrubbed}
           onSelect={selectOnTimeline}
           onCommit={commitOp}
-          onUndo={undoEdit}
-          onRedo={redoEdit}
+          onUndo={undoWithNotice}
+          onRedo={redoWithNotice}
           onGesture={holdSaves}
           onView={rememberView}
           onDropAsset={dropAsset}

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { redoEdit, undoEdit } from './editor-store'
+import { redoWithNotice, undoWithNotice } from './history-notice'
 import {
   seekPlayback,
   seekToEnd,
@@ -29,8 +29,8 @@ const ACTIONS: Record<TransportAction, () => void> = {
 }
 
 const TIMELINE_ACTIONS: Record<KeyAction, (() => void) | undefined> = {
-  undo: undoEdit,
-  redo: redoEdit,
+  undo: undoWithNotice,
+  redo: redoWithNotice,
   split: () => timelineKey('split'),
   splitBack: () => timelineKey('splitBack'),
   splitForward: () => timelineKey('splitForward'),

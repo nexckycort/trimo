@@ -10,13 +10,8 @@ import UndoIcon from '~icons/material-symbols/undo'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
 import { LiveSpectrum } from './audio/live-spectrum'
-import {
-  canRedo,
-  canUndo,
-  editorStore,
-  redoEdit,
-  undoEdit,
-} from './editor-store'
+import { canRedo, canUndo, editorStore } from './editor-store'
+import { redoWithNotice, undoWithNotice } from './history-notice'
 import { onPlayhead, playbackStore, togglePlayback } from './playback'
 import {
   togglePreviewFullscreen,
@@ -56,7 +51,7 @@ function HistoryButtons() {
         disabled={!undoable}
         aria-label={strings.editor.undo}
         aria-keyshortcuts='Control+Z Meta+Z'
-        onClick={undoEdit}
+        onClick={undoWithNotice}
       >
         <UndoIcon />
       </Button>
@@ -66,7 +61,7 @@ function HistoryButtons() {
         disabled={!redoable}
         aria-label={strings.editor.redo}
         aria-keyshortcuts='Control+Shift+Z Meta+Shift+Z Control+Y'
-        onClick={redoEdit}
+        onClick={redoWithNotice}
       >
         <RedoIcon />
       </Button>

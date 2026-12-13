@@ -280,6 +280,7 @@ export {
   setOverlayVolume,
   trimOverlay,
 } from './overlays.ts'
+export { type Change, describeChange } from './describe-change.ts'
 export { type MediaUser, usersOfMedia } from './missing-media.ts'
 export {
   addKeyframe,
