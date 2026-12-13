@@ -19,7 +19,7 @@ declare global {
 }
 
 export const root = `${import.meta.dir}/../..`
-const dist = `${root}/node_modules/.trimo-e2e/dist`
+export const webDist = `${root}/node_modules/.trimo-e2e/dist`
 const results = `${root}/e2e/results`
 export const media = `${root}/../mobile/e2e/fixtures/media`
 
@@ -45,10 +45,10 @@ export const startApp = async () => {
   await rm(results, { recursive: true, force: true })
   app.work = await mkdtemp(`${homedir()}/.cache/trimo-e2e-`)
   process.env.TMPDIR = app.work
-  await Bun.$`bun run build --outDir ${dist} --emptyOutDir --logLevel warn`
+  await Bun.$`bun run build --outDir ${webDist} --emptyOutDir --logLevel warn`
     .cwd(root)
     .env({ ...process.env, VITE_E2E: 'true' })
-  const server = await serve(dist)
+  const server = await serve(webDist)
   app.origin = server.url.href
   app.stopServer = () => server.stop(true)
   app.browser = await launch([
