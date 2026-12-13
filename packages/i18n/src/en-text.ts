@@ -44,6 +44,11 @@ export const enText = {
     regenerate: 'Generate again',
     getLanguage: 'Download language',
     generating: 'Listening to your video…',
+    importFile: 'Import .srt or .vtt',
+    imported: (count: number) =>
+      count === 1 ? '1 caption imported' : `${count} captions imported`,
+    importFailed: 'This file has no captions Trimo can read.',
+    fileTooLarge: 'Choose a subtitle file no larger than 1 MiB.',
     removeAll: 'Remove all captions',
     unavailable: 'This phone can’t create captions on the device.',
     notInstalled: 'Not downloaded',

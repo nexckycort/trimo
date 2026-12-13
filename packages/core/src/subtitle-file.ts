@@ -1,5 +1,6 @@
-import { type CaptionCue, US_PER_SECOND } from '@trimo/core'
 import { Option, Schema } from 'effect'
+import type { CaptionCue } from './captions.ts'
+import { US_PER_SECOND } from './time.ts'
 
 export const MAX_SUBTITLE_BYTES = 1024 * 1024
 const MAX_CUES = 5000

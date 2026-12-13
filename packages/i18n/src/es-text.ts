@@ -46,6 +46,11 @@ export const esText: TextStrings = {
     regenerate: 'Generar de nuevo',
     getLanguage: 'Descargar idioma',
     generating: 'Escuchando tu video…',
+    importFile: 'Importar .srt o .vtt',
+    imported: (count) =>
+      count === 1 ? '1 subtítulo importado' : `${count} subtítulos importados`,
+    importFailed: 'Este archivo no tiene subtítulos que Trimo pueda leer.',
+    fileTooLarge: 'Elige un archivo de subtítulos de 1 MiB o menos.',
     removeAll: 'Quitar todos los subtítulos',
     unavailable: 'Este teléfono no puede crear subtítulos en el dispositivo.',
     notInstalled: 'Sin descargar',

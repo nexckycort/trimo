@@ -21,11 +21,6 @@ export const esWebText: WebTextStrings = {
     saved: 'Guardado en esta computadora',
     removeModel: 'Quitar modelo',
     checking: 'Comprobando el modelo de voz…',
-    importFile: 'Importar .srt o .vtt',
-    imported: (count) =>
-      count === 1 ? '1 subtítulo importado' : `${count} subtítulos importados`,
-    importFailed: 'Este archivo no tiene subtítulos que Trimo pueda leer.',
-    fileTooLarge: 'Elige un archivo de subtítulos de 1 MiB o menos.',
     timelineChanged:
       'Los clips cambiaron durante la transcripción. Vuelve a generar los subtítulos.',
     noSources:

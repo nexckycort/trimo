@@ -7,6 +7,8 @@ import {
   captionSources,
   isCaption,
   isLinkedCaption,
+  MAX_SUBTITLE_BYTES,
+  parseSubtitles,
   placeCaptions,
   type Project,
 } from '@trimo/core'
@@ -21,7 +23,6 @@ import {
   decodeCaptionSettings,
   defaultCaptionSettings,
 } from './caption-settings'
-import { MAX_SUBTITLE_BYTES, parseSubtitles } from './subtitle-file'
 import {
   detectWhisperDevice,
   runWhisper,
@@ -215,7 +216,7 @@ export const importSubtitles = async () => {
   })
   if (!file) return
   if (file.size > MAX_SUBTITLE_BYTES) {
-    toast.error(strings.webCaptions.fileTooLarge)
+    toast.error(strings.captions.fileTooLarge)
     return
   }
   const source = await file.text().catch(() => '')
@@ -231,10 +232,10 @@ export const importSubtitles = async () => {
     )
   )
   if (!added) {
-    toast.error(strings.webCaptions.importFailed)
+    toast.error(strings.captions.importFailed)
     return
   }
-  toast(strings.webCaptions.imported(added.texts.filter(isCaption).length))
+  toast(strings.captions.imported(added.texts.filter(isCaption).length))
 }
 
 const insertCaptions = (

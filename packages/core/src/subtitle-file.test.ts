@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { MAX_SUBTITLE_BYTES, parseSubtitles } from './subtitle-file'
+import { MAX_SUBTITLE_BYTES, parseSubtitles } from './subtitle-file.ts'
 
 describe('parseSubtitles', () => {
   test('reads SubRip cues with numbers and comma decimals', () => {
@@ -55,6 +55,32 @@ describe('parseSubtitles', () => {
 
   test('returns nothing for a file without cues', () => {
     expect(parseSubtitles('just some text\nno timings')).toEqual([])
+  })
+
+  test('returns nothing for empty, blank or binary input', () => {
+    expect(parseSubtitles('')).toEqual([])
+    expect(parseSubtitles(' \r\n\r\n ')).toEqual([])
+    expect(parseSubtitles('\u0000\u0001\ufffd-->\u0002')).toEqual([])
+    expect(parseSubtitles('WEBVTT')).toEqual([])
+  })
+
+  test('skips a cue with a broken timing line and keeps the rest', () => {
+    const srt = [
+      '1',
+      '00:00:01,000 -> 00:00:02,000',
+      'one arrow',
+      '',
+      '2',
+      '00:00:03,000 --> ',
+      'no end',
+      '',
+      '3',
+      '00:00:05,000 --> 00:00:06,000',
+      'kept',
+    ].join('\n')
+    expect(parseSubtitles(srt)).toEqual([
+      { text: 'kept', startUs: 5_000_000, endUs: 6_000_000 },
+    ])
   })
 
   test('ignores WebVTT metadata and rejects broken and zero-length timings', () => {

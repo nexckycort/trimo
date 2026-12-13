@@ -193,7 +193,7 @@ function Actions() {
         onClick={() => void importSubtitles()}
       >
         <UploadFileIcon />
-        {strings.webCaptions.importFile}
+        {strings.captions.importFile}
       </Button>
       {hasCaptions ? (
         <div className='flex gap-2'>

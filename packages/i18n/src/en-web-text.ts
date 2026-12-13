@@ -19,11 +19,6 @@ export const enWebText = {
     saved: 'Saved on this computer',
     removeModel: 'Remove model',
     checking: 'Checking the speech model…',
-    importFile: 'Import .srt or .vtt',
-    imported: (count: number) =>
-      count === 1 ? '1 caption imported' : `${count} captions imported`,
-    importFailed: 'This file has no captions Trimo can read.',
-    fileTooLarge: 'Choose a subtitle file no larger than 1 MiB.',
     timelineChanged:
       'The clips changed during transcription. Generate captions again.',
     noSources:
