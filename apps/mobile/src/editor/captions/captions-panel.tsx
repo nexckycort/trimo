@@ -38,6 +38,7 @@ import {
   chooseCaptions,
   downloadSpeechLocale,
   generateCaptions,
+  importSubtitles,
   loadSpeechLocales,
   useCaptions,
 } from './captions-store'
@@ -57,6 +58,7 @@ export function CaptionsPanel() {
       <LayoutPicker />
       <StylePicker />
       <GenerateRow />
+      <ImportRow />
     </View>
   )
 }
@@ -267,6 +269,24 @@ function GenerateRow() {
   )
 }
 
+function ImportRow() {
+  const { edit, pause } = useTool()
+  const running = useCaptions((state) => state.running)
+  return (
+    <Button
+      variant='outline'
+      disabled={running}
+      onPress={async () => {
+        await pause()
+        await importSubtitles(edit)
+      }}
+    >
+      <ButtonIcon name={IMPORT} />
+      <ButtonText>{strings.captions.importFile}</ButtonText>
+    </Button>
+  )
+}
+
 function ProgressRow() {
   const styles = useStyles()
   const fill = useAnimatedStyle(() => ({
@@ -303,6 +323,11 @@ const DOWNLOAD = {
 } as const
 const PENCIL = { ios: 'pencil', android: 'edit', web: 'edit' } as const
 const TRASH = { ios: 'trash', android: 'delete', web: 'delete' } as const
+const IMPORT = {
+  ios: 'square.and.arrow.down',
+  android: 'upload_file',
+  web: 'upload_file',
+} as const
 const CAPTIONS = {
   ios: 'captions.bubble',
   android: 'closed_caption',

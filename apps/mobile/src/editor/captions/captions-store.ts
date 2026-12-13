@@ -1,4 +1,5 @@
 import {
+  addCaptionCues,
   addCaptions,
   CAPTION_LAYOUTS,
   type CaptionLayout,
@@ -6,17 +7,25 @@ import {
   captionPlacementOf,
   type CaptionStyle,
   captionSources,
+  isCaption,
   isLinkedCaption,
+  MAX_SUBTITLE_BYTES,
+  parseSubtitles,
   placeCaptions,
   type Project,
   type TextOverlay,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
+import * as DocumentPicker from 'expo-document-picker'
 import { File, Paths } from 'expo-file-system'
 import { getLocales } from 'expo-localization'
+import { Alert } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import { type SpeechLocales, TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
+import { toast } from '@/components/ui/toast-store'
+import { strings } from '@/i18n/strings'
+import { busyWhile } from '@/lib/busy'
 import { useEditor } from '../editor-store'
 import {
   type CaptionProblem,
@@ -116,6 +125,45 @@ export const generateCaptions = async (
       ? { running: false, problem, problemOpen: true }
       : { running: false }
   )
+}
+
+export const importSubtitles = async (
+  edit: (change: (project: Project) => Project) => void
+) => {
+  const state = useCaptions.getState()
+  if (state.running) return
+  const result = await busyWhile(() =>
+    DocumentPicker.getDocumentAsync({
+      type: '*/*',
+      copyToCacheDirectory: true,
+    })
+  )
+  const picked = result.assets?.[0]
+  if (!picked) return
+  if ((picked.size ?? 0) > MAX_SUBTITLE_BYTES) {
+    Alert.alert(strings.captions.fileTooLarge)
+    return
+  }
+  const project = useEditor.getState().history.present
+  const cues = parseSubtitles(await new File(picked.uri).text().catch(() => ''))
+  const prefix = randomUUID()
+  const withCues = (current: Project) => {
+    const added = addCaptionCues(
+      current,
+      cues,
+      state.style,
+      (index) => `${prefix}-${index}`
+    )
+    const placement = captionPlacementOf(current) ?? state.placement
+    return placement ? placeCaptions(added, placement) : added
+  }
+  const added = withCues(project)
+  if (added === project) {
+    Alert.alert(strings.captions.importFailed)
+    return
+  }
+  edit((current) => (current.id === project.id ? withCues(current) : current))
+  toast(strings.captions.imported(added.texts.filter(isCaption).length))
 }
 
 export const cancelCaptions = () => void TrimoEngine.cancelTranscription()
