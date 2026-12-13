@@ -1,11 +1,10 @@
-import type { Asset } from '@trimo/core'
+import { type Asset, nextCountdown, otherQuality } from '@trimo/core'
 import type { CameraView, RecordingProgress } from 'expo-camera'
 import { File, Paths } from 'expo-file-system'
 import { createRef } from 'react'
 import { makeMutable } from 'react-native-reanimated'
 import { createStore } from 'zustand/vanilla'
 import { importRecording } from '@/lib/media-import'
-import { nextTimer } from './recorder-math'
 import {
   decodeSettings,
   DEFAULT_SETTINGS,
@@ -156,12 +155,12 @@ export const createRecorder = (onRecorded: (asset: Asset) => void) => {
     cycleTimer: () =>
       updateSettings((settings) => ({
         ...settings,
-        timer: nextTimer(settings.timer),
+        timer: nextCountdown(settings.timer),
       })),
     toggleQuality: () =>
       updateSettings((settings) => ({
         ...settings,
-        quality: settings.quality === '1080p' ? '720p' : '1080p',
+        quality: otherQuality(settings.quality),
       })),
     togglePrompterVisible: () =>
       updatePrompter({ visible: !get().settings.prompter.visible }),

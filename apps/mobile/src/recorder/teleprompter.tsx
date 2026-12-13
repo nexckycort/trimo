@@ -1,3 +1,4 @@
+import { scrollDurationMs } from '@trimo/core'
 import { media, Spacing } from '@trimo/theme'
 import { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
@@ -13,7 +14,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useRecorder, useRecorderActions } from './recorder-context'
-import { scrollDurationMs } from './recorder-math'
 import { TOP_BAR_HEIGHT } from './recorder-top-bar'
 
 export function Teleprompter() {

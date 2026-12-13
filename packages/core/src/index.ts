@@ -768,3 +768,19 @@ export {
   type VectorSceneInput,
   type VectorPrimitive,
 } from './vector-scenes.ts'
+export {
+  advanceScroll,
+  type CountdownSeconds,
+  DEFAULT_RECORDER_PREFERENCES,
+  decodeRecorderPreferences,
+  encodeRecorderPreferences,
+  nextCountdown,
+  otherQuality,
+  PROMPTER_UNITS_PER_SECOND,
+  RECORDER_QUALITY_HEIGHT,
+  RECORDER_QUALITY_WIDTH,
+  RecorderPrompter,
+  type RecorderQuality,
+  RecorderPreferences,
+  scrollDurationMs,
+} from './recorder-preferences.ts'

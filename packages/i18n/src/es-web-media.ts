@@ -31,6 +31,12 @@ export const esWebMedia: WebMediaStrings = {
     muted:
       'El micrófono está desactivado, así que este video no tendrá sonido.',
     elapsed: 'Tiempo de grabación',
+    countdown: 'Cuenta atrás',
+    cameraTools: 'Herramientas de la cámara',
+    qualityFallback: (quality: string) =>
+      `Esta cámara no puede grabar la resolución que elegiste, así que usa ${quality}.`,
+    emptyScript: 'Escribe tu guion abajo',
+    prompterHint: 'Haz clic para pausar o reanudar el desplazamiento.',
     saveFailedBody:
       'Asegúrate de que tu disco tenga espacio libre e inténtalo de nuevo.',
   },

@@ -28,6 +28,12 @@ export const enWebMedia = {
     noCameraBody: 'Connect a camera and try again.',
     muted: 'The microphone is off, so this video will have no sound.',
     elapsed: 'Recording time',
+    countdown: 'Countdown',
+    cameraTools: 'Camera tools',
+    qualityFallback: (quality: string) =>
+      `This camera can't record the resolution you chose, so it uses ${quality}.`,
+    emptyScript: 'Write your script below',
+    prompterHint: 'Click to pause or resume the scrolling.',
     saveFailedBody: 'Make sure your disk has free space and try again.',
   },
 }

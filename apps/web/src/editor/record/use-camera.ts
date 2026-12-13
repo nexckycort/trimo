@@ -1,3 +1,4 @@
+import type { RecorderQuality } from '@trimo/core'
 import { useEffect, useState } from 'react'
 import { openCamera } from './camera-capture'
 import { type CameraProblem, cameraProblem } from './camera-error'
@@ -9,16 +10,21 @@ export type CameraState =
   | ({ tag: 'ready' } & OpenedCamera)
   | { tag: 'problem'; problem: CameraProblem }
 
-export function useCamera() {
+export function useCamera(quality: RecorderQuality) {
   const [request, setRequest] = useState({
     deviceId: null as string | null,
     attempt: 0,
   })
   const [state, setState] = useState<CameraState>({ tag: 'opening' })
+  const [shownQuality, setShownQuality] = useState(quality)
+  if (shownQuality !== quality) {
+    setShownQuality(quality)
+    setState({ tag: 'opening' })
+  }
 
   useEffect(() => {
     const closed = new AbortController()
-    const opening = openCamera(request.deviceId)
+    const opening = openCamera(request.deviceId, quality)
     opening.then(
       (camera) => {
         if (closed.signal.aborted) return
@@ -44,7 +50,7 @@ export function useCamera() {
         () => undefined
       )
     }
-  }, [request])
+  }, [request, quality])
 
   const reopen = (deviceId: string | null) => {
     setState({ tag: 'opening' })

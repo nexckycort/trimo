@@ -1,4 +1,4 @@
-import type { Asset } from '@trimo/core'
+import type { Asset, RecorderQuality } from '@trimo/core'
 import { toAsset } from '@/media/imported-media'
 import { probeMedia } from '@/media/probe'
 import {
@@ -7,18 +7,20 @@ import {
   removeFile,
   requestPersistence,
 } from '@/storage/opfs'
+import { qualityConstraints, qualityShortfall } from './camera-quality'
 
 const CHUNK_BYTES = 1024 * 1024
 
-export const openCamera = async (deviceId: string | null) => {
-  const video = {
-    ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
-    width: { ideal: 1920 },
-    height: { ideal: 1080 },
-  }
+export const openCamera = async (
+  deviceId: string | null,
+  quality: RecorderQuality
+) => {
+  const target = deviceId ? { deviceId: { exact: deviceId } } : {}
+  const sized = { ...target, ...qualityConstraints(quality) }
   const stream = await navigator.mediaDevices
-    .getUserMedia({ video, audio: true })
-    .catch(() => navigator.mediaDevices.getUserMedia({ video }))
+    .getUserMedia({ video: sized, audio: true })
+    .catch(() => navigator.mediaDevices.getUserMedia({ video: sized }))
+    .catch(() => navigator.mediaDevices.getUserMedia({ video: target }))
   const settings = stream.getVideoTracks()[0]?.getSettings() ?? {}
   const cameras = (await navigator.mediaDevices.enumerateDevices()).filter(
     (device) => device.kind === 'videoinput'
@@ -29,6 +31,8 @@ export const openCamera = async (deviceId: string | null) => {
     deviceId: settings.deviceId ?? '',
     mirrored: settings.facingMode !== 'environment',
     muted: stream.getAudioTracks().length === 0,
+    requested: quality,
+    shortfall: qualityShortfall(quality, settings),
   }
 }
 
