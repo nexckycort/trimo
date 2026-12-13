@@ -1,7 +1,9 @@
 import {
   ClipAnimationKind,
   type ClipAnimationPhase,
+  clipAnimationWindows,
   DEFAULT_CLIP_ANIMATION_US,
+  layoutClips,
   MAX_CLIP_ANIMATION_US,
   MIN_CLIP_ANIMATION_US,
   setClipAnimation,
@@ -14,13 +16,19 @@ import ArrowForwardIcon from '~icons/material-symbols/arrow-forward'
 import ArrowUpwardIcon from '~icons/material-symbols/arrow-upward'
 import BlockIcon from '~icons/material-symbols/block'
 import GradientIcon from '~icons/material-symbols/gradient'
+import PlayIcon from '~icons/material-symbols/play-arrow'
 import RotateRightIcon from '~icons/material-symbols/rotate-right'
 import ZoomInIcon from '~icons/material-symbols/zoom-in'
 import ZoomOutIcon from '~icons/material-symbols/zoom-out'
+import { Button } from '@/components/ui/button'
 import { OptionGrid, OptionTile } from '@/components/ui/option-grid'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
-import { edit } from '../editor-store'
+import { edit, editorStore } from '../editor-store'
+import {
+  animationPreviewRange,
+  previewAnimation,
+} from '../tools/animation-preview'
 import { formatSeconds } from '../tools/format'
 import { LiveSlider } from '../tools/live-slider'
 import { useLiveSelectedClip } from '../tools/tool-hooks'
@@ -83,25 +91,52 @@ export function ClipAnimationPanel() {
         <span className='text-xs font-medium text-muted-foreground'>
           {strings.clipAnimation.duration}
         </span>
-        <LiveSlider
-          label={strings.clipAnimation.duration}
-          value={durationUs / US_PER_SECOND}
-          min={MIN_CLIP_ANIMATION_US / US_PER_SECOND}
-          max={MAX_CLIP_ANIMATION_US / US_PER_SECOND}
-          step={0.1}
-          disabled={!animation}
-          format={formatSeconds}
-          change={(project, seconds) =>
-            animation
-              ? setClipAnimation(project, clip.id, phase, {
-                  kind: animation.kind,
-                  durationUs: seconds * US_PER_SECOND,
-                })
-              : project
-          }
-        />
+        <div className='flex items-center gap-2'>
+          <div className='min-w-0 flex-1'>
+            <LiveSlider
+              label={strings.clipAnimation.duration}
+              value={durationUs / US_PER_SECOND}
+              min={MIN_CLIP_ANIMATION_US / US_PER_SECOND}
+              max={MAX_CLIP_ANIMATION_US / US_PER_SECOND}
+              step={0.1}
+              disabled={!animation}
+              format={formatSeconds}
+              change={(project, seconds) =>
+                animation
+                  ? setClipAnimation(project, clip.id, phase, {
+                      kind: animation.kind,
+                      durationUs: seconds * US_PER_SECOND,
+                    })
+                  : project
+              }
+            />
+          </div>
+          <Button
+            variant='outline'
+            size='icon'
+            disabled={!animation}
+            aria-label={strings.clipAnimation.preview}
+            onClick={() => previewClip(clip.id, phase)}
+          >
+            <PlayIcon />
+          </Button>
+        </div>
       </div>
     </div>
+  )
+}
+
+const previewClip = (clipId: string, phase: ClipAnimationPhase) => {
+  const placed = layoutClips(editorStore.state.history.present.clips).find(
+    (candidate) => candidate.id === clipId
+  )
+  if (!placed) return
+  previewAnimation(
+    animationPreviewRange(
+      placed,
+      clipAnimationWindows(placed, placed.endUs - placed.startUs),
+      phase
+    )
   )
 }
 
