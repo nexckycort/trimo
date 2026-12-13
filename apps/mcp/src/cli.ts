@@ -8,10 +8,19 @@ import { createMcpServer } from './server.ts'
 const args = process.argv.slice(2)
 const config = parseConfig(args)
 if (config.version) process.stdout.write(`${packageVersion}\n`)
-else if (config.help || (args[0] === 'mcp' && args.length === 1))
+else if (args[0] === 'render') {
+  const { runHeadlessRender } = await import('./render/run.ts')
+  await runHeadlessRender(args.slice(1)).catch((error: unknown) => {
+    process.stderr.write(
+      `${error instanceof Error ? error.message : String(error)}\n`
+    )
+    process.exitCode = 1
+  })
+} else if (config.help || (args[0] === 'mcp' && args.length === 1))
   process.stdout.write(
     'trimo (or trimo-mcp) [--editor-url URL] [--no-open]\n' +
       'trimo mcp install <codex|claude>\n' +
+      'trimo render --help\n' +
       'trimo [--help | --version]\n'
   )
 else if (args[0] === 'mcp') {
