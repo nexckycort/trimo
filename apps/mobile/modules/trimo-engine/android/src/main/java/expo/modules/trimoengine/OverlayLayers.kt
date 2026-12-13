@@ -4,6 +4,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.OverlaySettings
 import androidx.media3.common.VideoCompositorSettings
+import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Presentation
@@ -26,7 +27,12 @@ object OverlayLayers {
   }
 
   // DefaultVideoCompositor draws input 0 on top, so a transparent clock leads and the main track comes last.
-  fun compose(live: LiveTimeline, main: List<EditedMediaItemSequence>, outputSize: Size): Composition.Builder {
+  fun compose(
+    live: LiveTimeline,
+    main: List<EditedMediaItemSequence>,
+    outputSize: Size,
+    mixProcessors: List<AudioProcessor> = emptyList(),
+  ): Composition.Builder {
     val timeline = live.timeline
     val fps = live.fps
     val lanes = lanes(timeline.overlays).asReversed().map { lane -> lane.map(timeline.overlays::indexOf) }
@@ -42,7 +48,7 @@ object OverlayLayers {
     return Composition.Builder(sequences)
       .setVideoCompositorSettings(settings)
       .setEffects(
-        Effects(emptyList(), FilterEffects.forTimeline { live.timeline.filters } + live.textLayers.single().effects),
+        Effects(mixProcessors, FilterEffects.forTimeline { live.timeline.filters } + live.textLayers.single().effects),
       )
   }
 

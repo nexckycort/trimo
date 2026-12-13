@@ -28,6 +28,7 @@ import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
 import java.io.File
 import kotlin.concurrent.thread
+import kotlin.math.pow
 
 class ExportOptions : Record {
   @Field val width: Int = 0
@@ -37,6 +38,10 @@ class ExportOptions : Record {
   @Field val audioBitrate: Int = 128_000
   @Field val videoCodec: String = "h264"
   @Field val audioOnly: Boolean = false
+  @Field val audioContainer: String = "m4a"
+  @Field val gainDb: Double = 0.0
+  @Field val gif: Boolean = false
+  @Field val gifDelays: List<Int> = emptyList()
 }
 
 @OptIn(UnstableApi::class)
@@ -45,6 +50,8 @@ class TimelineExporter(
   private val activity: () -> Activity?,
   private val onProgress: (progress: Double) -> Unit,
 ) {
+  private enum class Kind { VIDEO, AUDIO, WAV, GIF, MEASURE }
+
   private val main = Handler(Looper.getMainLooper())
   private val handler = Handler(HandlerThread("TrimoExport").apply { start() }.looper)
   private val dir = File(context.cacheDir, "exports")
@@ -57,7 +64,7 @@ class TimelineExporter(
       val state = job.transformer.getProgress(progressHolder)
       if (state == Transformer.PROGRESS_STATE_AVAILABLE && progressHolder.progress != job.lastProgress) {
         job.lastProgress = progressHolder.progress
-        onProgress(progressHolder.progress / 100.0)
+        onProgress(job.span * progressHolder.progress / 100.0)
       }
       handler.postDelayed(this, POLL_MS)
     }
@@ -70,27 +77,66 @@ class TimelineExporter(
     }
   }
 
+  fun measureLoudness(timelineJson: String, promise: Promise) {
+    handler.post {
+      runCatching { prepareMeasure(timelineJson, promise) }
+        .onFailure { promise.reject("ERR_EXPORT", it.message, it) }
+    }
+  }
+
+  private fun prepareMeasure(timelineJson: String, promise: Promise) {
+    if (current != null) return promise.reject("ERR_EXPORT_BUSY", "An export is already running", null)
+    val timeline = parse(timelineJson, promise) ?: return
+    val sink = LoudnessSink()
+    val composition = AudioOnlyComposition.build(timeline, MixChains.stereo48k() + MixTap(1f, sink), forceAudioTrack = true)
+      ?: return promise.reject("ERR_EXPORT_EMPTY", "The project has no clips to measure", null)
+    cleanDirectory()
+    val output = File(dir, "measure.m4a")
+    begin(composition, ExportJob(buildTransformer(0, MEASURE_AUDIO_BITRATE, "h264"), Kind.MEASURE, listOf(output), promise, 1.0) { job ->
+      val reading = sink.reading()
+      job.files.forEach(File::delete)
+      job.promise.resolve(mapOf("integratedLufs" to reading.integratedLufs, "truePeakDbtp" to reading.truePeakDbtp))
+    })
+  }
+
   private fun prepare(timelineJson: String, options: ExportOptions, permissions: Permissions?, promise: Promise) {
     if (current != null) return promise.reject("ERR_EXPORT_BUSY", "An export is already running", null)
-    val timeline = try {
-      EngineTimeline.parse(timelineJson)
-    } catch (error: UnsupportedTimelineException) {
-      return promise.reject("ERR_UNSUPPORTED_TIMELINE", error.message, error)
+    val timeline = parse(timelineJson, promise) ?: return
+    val kind = kindOf(options)
+    if (kind == Kind.VIDEO || kind == Kind.GIF) {
+      require(options.width > 0 && options.height > 0) { "Invalid export size ${options.width}x${options.height}" }
     }
-    require(options.width > 0 && options.height > 0) { "Invalid export size ${options.width}x${options.height}" }
-    val composition = (
-      if (options.audioOnly) AudioOnlyComposition.build(timeline)
-      else CompositionFactory.build(Stabilizations.load(timeline), options.width, options.height, options.fps)
-    ) ?: return promise.reject("ERR_EXPORT_EMPTY", "The project has no clips to export", null)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return start(composition, options, promise)
+    cleanDirectory()
+    val stamp = System.currentTimeMillis()
+    val gain = 10.0.pow(options.gainDb / 20).toFloat()
+    val gainTap = if (gain == 1f) emptyList() else listOf(MixTap(gain))
+    val wavFile = File(dir, "Trimo-$stamp.wav")
+    val wavSink = if (kind == Kind.WAV) WavSink(wavFile) else null
+    val composition = when (kind) {
+      Kind.VIDEO -> CompositionFactory.build(Stabilizations.load(timeline), options.width, options.height, options.fps, gainTap)
+      Kind.GIF -> CompositionFactory.build(Stabilizations.load(timeline), options.width, options.height, options.fps)
+      Kind.AUDIO -> AudioOnlyComposition.build(timeline, gainTap)
+      else -> AudioOnlyComposition.build(timeline, MixChains.stereo48k() + MixTap(gain, wavSink))
+    } ?: return promise.reject("ERR_EXPORT_EMPTY", "The project has no clips to export", null).also { wavSink?.close() }
+    val encoded = File(dir, "Trimo-$stamp.${if (kind == Kind.VIDEO || kind == Kind.GIF) "mp4" else "m4a"}")
+    val files = listOfNotNull(encoded, if (kind == Kind.WAV) wavFile else null, if (kind == Kind.GIF) File(dir, "Trimo-$stamp.gif") else null)
+    val job = ExportJob(
+      buildTransformer(if (kind == Kind.GIF) gifBitrate(options) else options.videoBitrate, options.audioBitrate, options.videoCodec),
+      kind,
+      files,
+      promise,
+      if (kind == Kind.GIF) GIF_ENCODE_SHARE else 1.0,
+      wavSink,
+    ) { job -> complete(job, options) }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return begin(composition, job)
     val permission = Manifest.permission.WRITE_EXTERNAL_STORAGE
     if (permissions == null) return promise.reject("ERR_EXPORT_PERMISSION", "Cannot request storage access", null)
     permissions.askForPermissions({ result ->
       handler.post {
         if (result[permission]?.status == PermissionsStatus.GRANTED) {
-          start(composition, options, promise)
+          begin(composition, job)
         } else {
-          promise.reject("ERR_EXPORT_PERMISSION", "Trimo needs storage access to save the video", null)
+          promise.reject("ERR_EXPORT_PERMISSION", "Trimo needs storage access to save the file", null)
         }
       }
     }, permission)
@@ -99,9 +145,10 @@ class TimelineExporter(
   fun cancel() {
     handler.post {
       val job = finish() ?: return@post
+      job.cancelled = true
       job.promise.reject("ERR_EXPORT_CANCELLED", "The export was cancelled", null)
       runCatching { job.transformer.cancel() }.onFailure { Log.w(TAG, "Cancel failed", it) }
-      job.output.delete()
+      job.discard()
     }
   }
 
@@ -109,45 +156,110 @@ class TimelineExporter(
     cancel()
   }
 
-  private fun start(composition: Composition, options: ExportOptions, promise: Promise) {
-    if (current != null) return promise.reject("ERR_EXPORT_BUSY", "An export is already running", null)
+  private fun parse(timelineJson: String, promise: Promise): EngineTimeline? =
+    try {
+      EngineTimeline.parse(timelineJson)
+    } catch (error: UnsupportedTimelineException) {
+      promise.reject("ERR_UNSUPPORTED_TIMELINE", error.message, error)
+      null
+    }
+
+  private fun kindOf(options: ExportOptions) = when {
+    options.gif -> Kind.GIF
+    options.audioOnly && options.audioContainer == "wav" -> Kind.WAV
+    options.audioOnly -> Kind.AUDIO
+    else -> Kind.VIDEO
+  }
+
+  private fun cleanDirectory() {
     dir.mkdirs()
     dir.listFiles()?.forEach { it.delete() }
-    val output = File(dir, "Trimo-${System.currentTimeMillis()}.${if (options.audioOnly) "m4a" else "mp4"}")
-    val transformer = buildTransformer(options)
-    val job = ExportJob(transformer, output, options.audioOnly, promise)
-    transformer.addListener(listenerFor(job))
+  }
+
+  private fun begin(composition: Composition, job: ExportJob) {
+    if (current != null) return job.promise.reject("ERR_EXPORT_BUSY", "An export is already running", null)
+    job.transformer.addListener(listenerFor(job))
     current = job
     EngineActivity.exporting = true
     setKeepScreenOn(true)
     onProgress(0.0)
     EngineTrace.begin("export")
-    transformer.start(composition, output.absolutePath)
+    job.transformer.start(composition, job.files.first().absolutePath)
     handler.postDelayed(poll, POLL_MS)
   }
 
   private fun listenerFor(job: ExportJob) = object : Transformer.Listener {
     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
       if (current !== job) return
+      onProgress(job.span)
+      if (job.kind == Kind.GIF) return job.onCompleted(job)
       finish()
-      onProgress(1.0)
-      thread(name = "TrimoExportSave") {
-        runCatching {
-          if (job.audioOnly) DownloadsSaver.saveAudio(context, job.output) else GallerySaver.saveVideo(context, job.output)
-        }
-          .onSuccess {
-            job.promise.resolve(mapOf("uri" to it.toString(), "fileUri" to Uri.fromFile(job.output).toString()))
-          }
-          .onFailure { job.promise.reject("ERR_EXPORT_SAVE", it.message, it) }
-      }
+      job.onCompleted(job)
     }
 
     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
       if (current !== job) return
       Log.e(TAG, "Export failed: ${exportException.errorCodeName}", exportException)
       finish()
-      job.output.delete()
+      job.discard()
       job.promise.reject("ERR_EXPORT", exportException.message, exportException)
+    }
+  }
+
+  private fun complete(job: ExportJob, options: ExportOptions) {
+    val encoded = job.files.first()
+    when (job.kind) {
+      Kind.VIDEO -> save(job, encoded) { GallerySaver.saveVideo(context, encoded) }
+      Kind.AUDIO -> save(job, encoded) { DownloadsSaver.saveAudio(context, encoded, DownloadsSaver.M4A_MIME_TYPE) }
+      Kind.WAV -> {
+        job.wav?.close()
+        val wav = job.files[1]
+        encoded.delete()
+        save(job, wav) { DownloadsSaver.saveAudio(context, wav, DownloadsSaver.WAV_MIME_TYPE) }
+      }
+      else -> encodeGif(job, options)
+    }
+  }
+
+  private fun save(job: ExportJob, file: File, saver: () -> Uri) {
+    thread(name = "TrimoExportSave") {
+      runCatching(saver)
+        .onSuccess { job.promise.resolve(mapOf("uri" to it.toString(), "fileUri" to Uri.fromFile(file).toString())) }
+        .onFailure { job.promise.reject("ERR_EXPORT_SAVE", it.message, it) }
+    }
+  }
+
+  private fun encodeGif(job: ExportJob, options: ExportOptions) {
+    val gif = job.files.last()
+    thread(name = "TrimoGif") {
+      val outcome = runCatching {
+        GifFrames.encode(
+          job.files.first(),
+          options.width,
+          options.height,
+          options.fps,
+          options.gifDelays,
+          gif,
+          File(dir, "gif-frames.tmp"),
+          { job.cancelled },
+          { onProgress(GIF_ENCODE_SHARE + (1 - GIF_ENCODE_SHARE) * it) },
+        )
+        if (job.cancelled) throw GifCancelled()
+        GallerySaver.saveGif(context, gif)
+      }
+      handler.post {
+        if (current !== job) return@post
+        finish()
+        outcome
+          .onSuccess {
+            onProgress(1.0)
+            job.promise.resolve(mapOf("uri" to it.toString(), "fileUri" to Uri.fromFile(gif).toString()))
+          }
+          .onFailure {
+            job.discard()
+            job.promise.reject("ERR_EXPORT", it.message, it)
+          }
+      }
     }
   }
 
@@ -161,17 +273,20 @@ class TimelineExporter(
     return job
   }
 
-  private fun buildTransformer(options: ExportOptions): Transformer {
+  private fun gifBitrate(options: ExportOptions) =
+    maxOf(GIF_MIN_BITRATE.toLong(), (options.width.toLong() * options.height * options.fps * GIF_BITS_PER_PIXEL).toLong()).toInt()
+
+  private fun buildTransformer(videoBitrate: Int, audioBitrate: Int, videoCodec: String): Transformer {
     val video = VideoEncoderSettings.Builder()
-      .setBitrate(options.videoBitrate.takeIf { it > 0 } ?: VideoEncoderSettings.NO_VALUE)
+      .setBitrate(videoBitrate.takeIf { it > 0 } ?: VideoEncoderSettings.NO_VALUE)
       .build()
-    val audio = AudioEncoderSettings.Builder().setBitrate(options.audioBitrate).build()
+    val audio = AudioEncoderSettings.Builder().setBitrate(audioBitrate).build()
     val encoders = DefaultEncoderFactory.Builder(context)
       .setRequestedVideoEncoderSettings(video)
       .setRequestedAudioEncoderSettings(audio)
       .build()
     return Transformer.Builder(context)
-      .setVideoMimeType(if (options.videoCodec == "hevc") MimeTypes.VIDEO_H265 else MimeTypes.VIDEO_H264)
+      .setVideoMimeType(if (videoCodec == "hevc") MimeTypes.VIDEO_H265 else MimeTypes.VIDEO_H264)
       .setAudioMimeType(MimeTypes.AUDIO_AAC)
       .setEncoderFactory(encoders)
       .setLooper(handler.looper)
@@ -191,15 +306,30 @@ class TimelineExporter(
 
   private class ExportJob(
     val transformer: Transformer,
-    val output: File,
-    val audioOnly: Boolean,
+    val kind: Kind,
+    val files: List<File>,
     val promise: Promise,
+    val span: Double,
+    val wav: WavSink? = null,
+    val onCompleted: (ExportJob) -> Unit,
   ) {
     var lastProgress = -1
+
+    @Volatile
+    var cancelled = false
+
+    fun discard() {
+      wav?.close()
+      files.forEach(File::delete)
+    }
   }
 
   private companion object {
     const val TAG = "TimelineExporter"
     const val POLL_MS = 200L
+    const val MEASURE_AUDIO_BITRATE = 64_000
+    const val GIF_ENCODE_SHARE = 0.5
+    const val GIF_MIN_BITRATE = 2_000_000
+    const val GIF_BITS_PER_PIXEL = 0.3
   }
 }

@@ -2,6 +2,7 @@ package expo.modules.trimoengine
 
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -11,7 +12,11 @@ import androidx.media3.transformer.Effects
 object AudioOnlyComposition {
   private val AUDIO = setOf(C.TRACK_TYPE_AUDIO)
 
-  fun build(timeline: EngineTimeline): Composition? {
+  fun build(
+    timeline: EngineTimeline,
+    mixProcessors: List<AudioProcessor> = emptyList(),
+    forceAudioTrack: Boolean = false,
+  ): Composition? {
     if (timeline.segments.isEmpty()) return null
     val laneCount = if (MainTrack.hasTransitions(timeline)) 2 else 1
     val main = (0 until laneCount).map { lane ->
@@ -23,12 +28,16 @@ object AudioOnlyComposition {
           builder.addGap(segment.durationUs)
         } else {
           builder.addItem(
-            CompositionFactory.clippedVideo(
-              segment.uri,
-              segment.inUs,
-              segment.outUs,
-              segment.sourceDurationUs,
-              Effects(AudioMix.processorsFor(segment, MainTrack.crossfadeUs(timeline.segments, index)), emptyList()),
+            ClipSpeed.apply(
+              CompositionFactory.clippedVideo(
+                segment.uri,
+                segment.inUs,
+                segment.outUs,
+                segment.sourceDurationUs,
+                Effects(AudioMix.processorsFor(segment, MainTrack.crossfadeUs(timeline.segments, index)), emptyList()),
+              ),
+              segment.speed,
+              timeline.canvas.fps,
             ),
           )
         }
@@ -50,6 +59,9 @@ object AudioOnlyComposition {
       )
       lane.build()
     }
-    return Composition.Builder(main + overlays + AudioMix.sequences(timeline)).build()
+    return Composition.Builder(main + overlays + AudioMix.sequences(timeline))
+      .withMixProcessors(mixProcessors)
+      .experimentalSetForceAudioTrack(forceAudioTrack)
+      .build()
   }
 }

@@ -3,15 +3,13 @@ import {
   EXPORT_QUALITIES,
   exportVideoBitrate,
   frameRateHint,
-  projectHasAudio,
+  gifSize,
+  projectEndUs,
   resolutionHint,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
-import type { ReactNode } from 'react'
-import { Text, View } from 'react-native'
-import { Label } from '@/components/ui/label'
+import { Text } from 'react-native'
 import { SteppedSlider } from '@/components/ui/stepped-slider'
-import { Switch } from '@/components/ui/switch'
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -19,43 +17,15 @@ import {
 } from '@/components/ui/toggle-group'
 import { locale, strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
+import { Option } from './export-option'
 import { useExportSettings } from './export-settings'
 import { createFormatBytes } from './format-bytes'
+
+type ExportState = ReturnType<typeof useExportSettings>['state']
 
 const formatBytes = createFormatBytes(locale)
 
 const megabits = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
-
-export function AudioOnlyOption() {
-  const styles = useStyles()
-  const { state, actions, meta } = useExportSettings()
-  return (
-    <View style={styles.switchRow}>
-      <View style={styles.switchText}>
-        <Label>{strings.export.audioOnly}</Label>
-        <Text style={styles.meta}>
-          {meta.canExportAudio
-            ? strings.export.audioOnlyHint
-            : projectHasAudio(state.project)
-              ? strings.export.audioOnlyNeedsNormalSpeed
-              : strings.export.audioOnlyNoAudio}
-        </Text>
-      </View>
-      <Switch
-        checked={state.settings.audioOnly}
-        disabled={!meta.canExportAudio}
-        accessibilityLabel={strings.export.audioOnly}
-        onCheckedChange={actions.setAudioOnly}
-      />
-    </View>
-  )
-}
-
-export function VideoOptions({ children }: { children: ReactNode }) {
-  const { state } = useExportSettings()
-  if (state.settings.audioOnly) return null
-  return <>{children}</>
-}
 
 export function ResolutionOption() {
   const { state, actions, meta } = useExportSettings()
@@ -108,7 +78,10 @@ export function QualityOption() {
     <Option
       label={strings.export.quality}
       hint={strings.export.bitrate(
-        megabits.format(exportVideoBitrate(state.settings) / 1_000_000)
+        megabits.format(
+          exportVideoBitrate(state.settings, projectEndUs(state.project)) /
+            1_000_000
+        )
       )}
     >
       <SteppedSlider
@@ -160,61 +133,31 @@ export function CodecOption() {
 export function ExportSummary() {
   const styles = useStyles()
   const { state } = useExportSettings()
-  const settings = state.settings
-  const size = formatBytes(estimateExportBytes(state.project, settings))
+  const size = formatBytes(estimateExportBytes(state.project, state.settings))
   return (
     <Text style={styles.summary}>
-      {settings.audioOnly
-        ? strings.export.audioSummary(size)
-        : strings.export.videoSummary(
-            `${settings.resolution.width}×${settings.resolution.height}`,
-            size
-          )}
+      {state.kind === 'video'
+        ? strings.export.videoSummary(summaryFormat(state), size)
+        : strings.export.summary(summaryFormat(state), size)}
     </Text>
   )
 }
 
-function Option({
-  label,
-  hint,
-  children,
-}: {
-  label: string
-  hint: string
-  children: ReactNode
-}) {
-  const styles = useStyles()
-  return (
-    <View>
-      <View style={styles.heading}>
-        <Label>{label}</Label>
-        <Text style={styles.hint} numberOfLines={2}>
-          {hint}
-        </Text>
-      </View>
-      {children}
-    </View>
-  )
+const summaryFormat = (state: ExportState) => {
+  const settings = state.settings
+  if (state.kind === 'gif') {
+    const size = gifSize(state.project.canvas, settings.gif.width)
+    return `GIF ${size.width}×${size.height}`
+  }
+  if (state.kind === 'audio')
+    return strings.export.audioContainers[settings.audioContainer]
+  if (state.kind === 'fcpxml') return strings.export.formats.fcpxml
+  return `${settings.resolution.width}×${settings.resolution.height}`
 }
 
 const CODEC_LABELS = { h264: 'H.264', hevc: 'HEVC' }
 
 const useStyles = createStyles((colors) => ({
-  heading: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: Spacing.md,
-    marginBottom: Spacing.xs,
-  },
-  hint: {
-    flex: 1,
-    textAlign: 'right',
-    color: colors.mutedForeground,
-    fontSize: 13,
-  },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  switchText: { flex: 1, gap: 2 },
-  meta: { color: colors.mutedForeground, fontSize: 13 },
   summary: {
     paddingTop: Spacing.md,
     borderTopWidth: 1,

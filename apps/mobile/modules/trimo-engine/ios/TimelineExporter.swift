@@ -11,6 +11,10 @@ struct ExportOptions: Record {
   @Field var audioBitrate: Int = 128_000
   @Field var videoCodec: String = "h264"
   @Field var audioOnly: Bool = false
+  @Field var audioContainer: String = "m4a"
+  @Field var gainDb: Double = 0
+  @Field var gif: Bool = false
+  @Field var gifDelays: [Int] = []
 }
 
 enum TimelineExportError: Error {
@@ -25,29 +29,44 @@ enum TimelineExportError: Error {
 @MainActor
 final class TimelineExporter {
   private static let audioSampleRate = 44_100
-  private static let audioChannels = 2
+  private static let wavSampleRate = 48_000
 
   private let builder = TimelineCompositionBuilder()
-  private var task: Task<[String: String], Error>?
+  private var cancelRunning: (() -> Void)?
 
   func export(
     timelineJson: String,
     options: ExportOptions,
     onProgress: @escaping @Sendable (Double) -> Void
   ) async throws -> [String: String] {
-    guard task == nil else { throw TimelineExportError.busy }
-    let task = Task { try await run(timelineJson: timelineJson, options: options, onProgress: onProgress) }
-    self.task = task
-    UIApplication.shared.isIdleTimerDisabled = true
-    defer {
-      self.task = nil
-      UIApplication.shared.isIdleTimerDisabled = false
+    try await exclusive { try await self.run(timelineJson: timelineJson, options: options, onProgress: onProgress) }
+  }
+
+  func measureLoudness(
+    timelineJson: String,
+    onProgress: @escaping @Sendable (Double) -> Void
+  ) async throws -> [String: Any] {
+    try await exclusive {
+      let built = try await self.builder.build(try Timeline.decode(timelineJson))
+      let reading = try await AudioLoudness.measure(composition: built.composition, audioMix: built.audioMix, onProgress: onProgress)
+      return reading.values
     }
-    return try await task.value
   }
 
   func cancel() {
-    task?.cancel()
+    cancelRunning?()
+  }
+
+  private func exclusive<T>(_ work: @escaping () async throws -> T) async throws -> T {
+    guard cancelRunning == nil else { throw TimelineExportError.busy }
+    let task = Task { try await work() }
+    cancelRunning = { task.cancel() }
+    UIApplication.shared.isIdleTimerDisabled = true
+    defer {
+      cancelRunning = nil
+      UIApplication.shared.isIdleTimerDisabled = false
+    }
+    return try await task.value
   }
 
   private func run(
@@ -69,6 +88,14 @@ final class TimelineExporter {
       throw TimelineExportError.empty
     }
     videoComposition.frameDuration = CMTime(value: 1, timescale: CMTimeScale(max(options.fps, 1)))
+    if options.gif {
+      return try await GifExporter.run(
+        composition: built.composition,
+        videoComposition: videoComposition,
+        options: options,
+        onProgress: onProgress
+      )
+    }
 
     let output = try Self.outputURL(fileExtension: "mp4")
     onProgress(0)
@@ -97,7 +124,7 @@ final class TimelineExporter {
     onProgress: @escaping @Sendable (Double) -> Void
   ) async throws -> [String: String] {
     let built = try await builder.build(try Timeline.decode(timelineJson))
-    let output = try Self.outputURL(fileExtension: "m4a")
+    let output = try Self.outputURL(fileExtension: options.audioContainer == "wav" ? "wav" : "m4a")
     onProgress(0)
     do {
       try await Self.write(
@@ -126,7 +153,10 @@ final class TimelineExporter {
     onProgress: @escaping @Sendable (Double) -> Void
   ) async throws {
     let reader = try AVAssetReader(asset: composition)
-    let writer = try AVAssetWriter(outputURL: destination, fileType: videoComposition == nil ? .m4a : .mp4)
+    let wav = videoComposition == nil && options.audioContainer == "wav"
+    let sampleRate = wav ? wavSampleRate : audioSampleRate
+    let gain = options.gainDb == 0 ? nil : SampleGain(decibels: options.gainDb)
+    let writer = try AVAssetWriter(outputURL: destination, fileType: videoComposition != nil ? .mp4 : (wav ? .wav : .m4a))
     writer.shouldOptimizeForNetworkUse = true
     var lanes: [Lane] = []
 
@@ -153,28 +183,26 @@ final class TimelineExporter {
     let audioTracks = composition.tracks(withMediaType: .audio)
     if audioTracks.isEmpty, videoComposition == nil { throw TimelineExportError.noAudio }
     if !audioTracks.isEmpty {
-      let audioOutput = AVAssetReaderAudioMixOutput(audioTracks: audioTracks, audioSettings: [
-        AVFormatIDKey: kAudioFormatLinearPCM,
-        AVSampleRateKey: audioSampleRate,
-        AVNumberOfChannelsKey: audioChannels,
-        AVLinearPCMBitDepthKey: 16,
-        AVLinearPCMIsFloatKey: false,
-        AVLinearPCMIsBigEndianKey: false,
-        AVLinearPCMIsNonInterleaved: false,
-      ])
-      audioOutput.alwaysCopiesSampleData = false
+      let audioOutput = AVAssetReaderAudioMixOutput(audioTracks: audioTracks, audioSettings: AudioLoudness.pcmSettings(rate: sampleRate))
+      audioOutput.alwaysCopiesSampleData = gain != nil
       audioOutput.audioMix = audioMix
       audioOutput.audioTimePitchAlgorithm = .spectral
-      let audioInput = AVAssetWriterInput(mediaType: .audio, outputSettings: [
-        AVFormatIDKey: kAudioFormatMPEG4AAC,
-        AVSampleRateKey: audioSampleRate,
-        AVNumberOfChannelsKey: audioChannels,
-        AVEncoderBitRateKey: options.audioBitrate,
-      ])
+      let audioInput = AVAssetWriterInput(
+        mediaType: .audio,
+        outputSettings: wav
+          ? AudioLoudness.pcmSettings(rate: sampleRate)
+          : [
+            AVFormatIDKey: kAudioFormatMPEG4AAC,
+            AVSampleRateKey: sampleRate,
+            AVNumberOfChannelsKey: AudioLoudness.channels,
+            AVEncoderBitRateKey: options.audioBitrate,
+          ]
+      )
       audioInput.expectsMediaDataInRealTime = false
       lanes.append(try Lane(
         reader: reader, writer: writer, output: audioOutput, input: audioInput,
-        label: "trimo.export.audio", progress: videoComposition == nil ? (composition.duration.seconds, onProgress) : nil
+        label: "trimo.export.audio", progress: videoComposition == nil ? (composition.duration.seconds, onProgress) : nil,
+        transform: gain.map { gain in { (buffer: CMSampleBuffer) -> CMSampleBuffer? in gain.apply(buffer) } }
       ))
     }
 
@@ -185,10 +213,15 @@ final class TimelineExporter {
     }
     writer.startSession(atSourceTime: .zero)
 
-    try await withTaskCancellationHandler {
-      try await ProxyGenerator.pump(lanes, reader: reader, writer: writer)
-    } onCancel: {
-      reader.cancelReading()
+    do {
+      try await withTaskCancellationHandler {
+        try await ProxyGenerator.pump(lanes, reader: reader, writer: writer)
+      } onCancel: {
+        reader.cancelReading()
+      }
+    } catch {
+      if gain?.failed == true { throw ProxyError.cannotRead }
+      throw error
     }
   }
 
@@ -219,7 +252,7 @@ final class TimelineExporter {
     ]) { current, _ in current }
   }
 
-  private static func saveToPhotos(_ file: URL) async throws -> String {
+  static func saveToPhotos(_ file: URL) async throws -> String {
     let placeholder = PlaceholderIdentifier()
     try await PHPhotoLibrary.shared().performChanges {
       placeholder.value = PHAssetCreationRequest.creationRequestForAssetFromVideo(atFileURL: file)?
@@ -230,7 +263,7 @@ final class TimelineExporter {
     return identifier
   }
 
-  private static func outputURL(fileExtension: String) throws -> URL {
+  nonisolated static func outputURL(fileExtension: String) throws -> URL {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent("exports", isDirectory: true)
     try? FileManager.default.removeItem(at: directory)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -239,6 +272,6 @@ final class TimelineExporter {
   }
 }
 
-private final class PlaceholderIdentifier: @unchecked Sendable {
+final class PlaceholderIdentifier: @unchecked Sendable {
   var value: String?
 }

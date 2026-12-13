@@ -1,14 +1,21 @@
 import {
   canExportAudioOnly,
   type ExportCodec,
+  type ExportFormat,
   exportFrameRates,
+  exportKind,
   type ExportPreference,
   type ExportResolution,
   exportResolutions,
+  exportSizeBudget,
   type ExportSettings,
+  gifMaxDurationUs,
+  minimumSizeBytes,
   preferredExportSettings,
   type Project,
   projectDurationUs,
+  projectEndUs,
+  subtitleCues,
 } from '@trimo/core'
 import { File, Paths } from 'expo-file-system'
 import { createContext, type ReactNode, use, useState } from 'react'
@@ -21,10 +28,14 @@ import {
 import { useExportCapabilities } from './use-export-capabilities'
 
 type ExportSettingsContextValue = {
-  state: { project: Project; settings: ExportSettings; open: boolean }
+  state: {
+    project: Project
+    settings: ExportSettings
+    kind: ExportFormat
+    open: boolean
+  }
   actions: {
     prefer: (patch: ExportPreference) => void
-    setAudioOnly: (audioOnly: boolean) => void
     setOpen: (open: boolean) => void
   }
   meta: {
@@ -33,6 +44,11 @@ type ExportSettingsContextValue = {
     codecs: readonly ExportCodec[]
     canExportAudio: boolean
     canExport: boolean
+    subtitlesAvailable: boolean
+    sizeTooSmall: boolean
+    minimumSizeBytes: number
+    gifTooLong: boolean
+    gifLimitSeconds: number
   }
 }
 
@@ -43,7 +59,6 @@ const ExportSettingsContext = createContext<ExportSettingsContextValue | null>(
 export function ExportSettingsProvider({ children }: { children: ReactNode }) {
   const project = useProject()
   const [preference, setPreference] = useState(savedPreference)
-  const [audioOnly, setAudioOnly] = useState(false)
   const [open, setOpen] = useState(false)
   const capabilities = useExportCapabilities(
     project,
@@ -51,33 +66,45 @@ export function ExportSettingsProvider({ children }: { children: ReactNode }) {
   )
   const codecs: ExportCodec[] = capabilities.hevc ? ['h264', 'hevc'] : ['h264']
   const frameRates = exportFrameRates(project, capabilities.maxFrameRate)
-  const canExportAudio = canExportAudioOnly(project)
   const preferred = preferredExportSettings(project, preference, frameRates)
-  const settings = {
+  const kind = exportKind(preferred)
+  const hasSound = kind === 'video' || kind === 'audio'
+  const subtitlesAvailable = subtitleCues(project).length > 0
+  const settings: ExportSettings = {
     ...preferred,
     codec: codecs.includes(preferred.codec) ? preferred.codec : 'h264',
-    audioOnly: canExportAudio && audioOnly,
+    loudness: hasSound ? preferred.loudness : 'off',
+    subtitles: hasSound && subtitlesAvailable ? preferred.subtitles : [],
+    sizeLimitBytes: kind === 'video' ? preferred.sizeLimitBytes : null,
   }
+  const durationUs = projectEndUs(project)
+  const gifLimitUs = gifMaxDurationUs(project.canvas, settings.gif)
+  const gifTooLong = kind === 'gif' && durationUs > gifLimitUs
 
   return (
     <ExportSettingsContext
       value={{
-        state: { project, settings, open },
+        state: { project, settings, kind, open },
         actions: {
           prefer: (patch) => {
             const next = { ...preference, ...patch }
             setPreference(next)
             void preferenceFile().write(encodeExportPreference(next))
           },
-          setAudioOnly,
           setOpen,
         },
         meta: {
           resolutions: exportResolutions(project),
           frameRates,
           codecs,
-          canExportAudio,
-          canExport: projectDurationUs(project) > 0,
+          canExportAudio: canExportAudioOnly(project),
+          canExport: projectDurationUs(project) > 0 && !gifTooLong,
+          subtitlesAvailable,
+          sizeTooSmall:
+            kind === 'video' && !exportSizeBudget(settings, durationUs).fits,
+          minimumSizeBytes: minimumSizeBytes(durationUs, settings.fps),
+          gifTooLong,
+          gifLimitSeconds: Math.floor(gifLimitUs / 1_000_000),
         },
       }}
     >

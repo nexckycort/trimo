@@ -3,6 +3,7 @@ package expo.modules.trimoengine
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
+import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.FrameDropEffect
@@ -17,10 +18,17 @@ object CompositionFactory {
     renderWidth: Int,
     renderHeight: Int,
     exportFps: Int? = null,
+    mixProcessors: List<AudioProcessor> = emptyList(),
   ): Composition? =
-    build(LiveTimeline(timeline, exportFps ?: timeline.canvas.fps), renderWidth, renderHeight, exportFps)
+    build(LiveTimeline(timeline, exportFps ?: timeline.canvas.fps), renderWidth, renderHeight, exportFps, mixProcessors)
 
-  fun build(live: LiveTimeline, renderWidth: Int, renderHeight: Int, exportFps: Int? = null): Composition? {
+  fun build(
+    live: LiveTimeline,
+    renderWidth: Int,
+    renderHeight: Int,
+    exportFps: Int? = null,
+    mixProcessors: List<AudioProcessor> = emptyList(),
+  ): Composition? {
     val timeline = live.timeline
     if (timeline.segments.isEmpty()) return null
     val fps = live.fps
@@ -51,9 +59,9 @@ object CompositionFactory {
     }
     val main = MainTrack.sequences(timeline, items)
     val builder = if (layered) {
-      OverlayLayers.compose(live, main, Size(renderWidth, renderHeight))
+      OverlayLayers.compose(live, main, Size(renderWidth, renderHeight), mixProcessors)
     } else {
-      Composition.Builder(main + AudioMix.sequences(timeline))
+      Composition.Builder(main + AudioMix.sequences(timeline)).withMixProcessors(mixProcessors)
     }
     return builder
       .experimentalSetForceAudioTrack(exportFps != null)
@@ -93,3 +101,6 @@ object CompositionFactory {
       .build()
   }
 }
+
+fun Composition.Builder.withMixProcessors(processors: List<AudioProcessor>): Composition.Builder =
+  if (processors.isEmpty()) this else setEffects(Effects(processors, emptyList()))

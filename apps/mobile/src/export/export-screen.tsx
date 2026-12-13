@@ -1,3 +1,4 @@
+import { afterGain } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { Stack, useRouter } from 'expo-router'
 import * as Sharing from 'expo-sharing'
@@ -5,14 +6,14 @@ import { SymbolView } from 'expo-symbols'
 import { Alert, Platform, Pressable, Text, View } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import type { ExportVideoResult } from 'trimo-engine'
 import { Progress } from '@/components/ui/progress'
-import { strings } from '@/i18n/strings'
+import { locale, strings } from '@/i18n/strings'
 import { readable } from '@/shell/layout'
 import { createStyles, useColors } from '@/theme/use-theme'
+import { type ExportContainer, fileKind } from './export-files'
 import { type ExportJob, useExportJob } from './export-job'
 import { PrimaryButton, SecondaryButton } from './sheet-button'
-import { useExport } from './use-export'
+import { type OutputFile, type SavedExport, useExport } from './use-export'
 
 export function ExportScreen() {
   const job = useExportJob((state) => state.job)
@@ -54,11 +55,7 @@ function ExportRun({ job }: { job: ExportJob }) {
         <ExportProgress progress={exporter.progress} onCancel={() => back()} />
       ) : null}
       {exporter.phase.tag === 'Saved' ? (
-        <ExportSaved
-          result={exporter.phase.result}
-          saved={SAVED[exporter.phase.media]}
-          onDone={() => back()}
-        />
+        <ExportSaved saved={exporter.phase.saved} onDone={() => back()} />
       ) : null}
       {exporter.phase.tag === 'Failed' ? (
         <ExportFailed
@@ -105,27 +102,19 @@ function ExportWaiting({ onCancel }: { onCancel: () => void }) {
 }
 
 function ExportSaved({
-  result,
   saved,
   onDone,
 }: {
-  result: ExportVideoResult
-  saved: (typeof SAVED)[keyof typeof SAVED]
+  saved: SavedExport
   onDone: () => void
 }) {
   const styles = useStyles()
   const colors = useColors()
-  const share = () =>
-    Sharing.shareAsync(result.fileUri, {
-      mimeType: saved.mimeType,
-      UTI: saved.UTI,
-      dialogTitle: saved.shareTitle,
-    }).catch((error: unknown) =>
-      Alert.alert(
-        strings.export.shareFailed,
-        error instanceof Error ? error.message : String(error)
-      )
-    )
+  const copy = SAVED[saved.container]
+  const [main, ...extras] = saved.files
+  const loudness = saved.loudness
+    ? afterGain(saved.loudness, saved.loudness.gainDb).integratedLufs
+    : null
 
   return (
     <View style={styles.body}>
@@ -139,13 +128,48 @@ function ExportSaved({
           size={44}
           tintColor={colors.primary}
         />
-        <Text style={styles.status}>{saved.title}</Text>
+        <Text style={styles.status}>{copy.title}</Text>
+        {loudness === null ? null : (
+          <Text style={styles.hint} testID='export-loudness'>
+            {strings.export.loudnessResult(lufs.format(loudness))}
+          </Text>
+        )}
       </View>
+      {extras.length > 0 ? (
+        <View style={styles.extras}>
+          {extras.map((file) => (
+            <SecondaryButton
+              key={file.uri}
+              label={strings.export.shareFile(file.type)}
+              onPress={() => share(file, strings.export.shareSubtitlesTitle)}
+            />
+          ))}
+        </View>
+      ) : null}
       <View style={styles.actions}>
-        <SecondaryButton label={strings.export.share} onPress={share} />
+        {main ? (
+          <SecondaryButton
+            label={strings.export.share}
+            onPress={() => share(main, copy.shareTitle)}
+          />
+        ) : null}
         <PrimaryButton label={strings.export.done} onPress={onDone} />
       </View>
     </View>
+  )
+}
+
+const share = (file: OutputFile, dialogTitle: string) => {
+  const kind = fileKind(file.type)
+  return Sharing.shareAsync(file.uri, {
+    mimeType: kind.mimeType,
+    UTI: kind.UTI,
+    dialogTitle,
+  }).catch((error: unknown) =>
+    Alert.alert(
+      strings.export.shareFailed,
+      error instanceof Error ? error.message : String(error)
+    )
   )
 }
 
@@ -183,21 +207,30 @@ function ExportFailed({
   )
 }
 
-const SAVED = {
-  video: {
-    title: strings.export.saved,
-    shareTitle: strings.export.shareTitle,
-    mimeType: 'video/mp4',
-    UTI: 'public.mpeg-4',
+const lufs = new Intl.NumberFormat(locale, {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+})
+
+const audioSaved = {
+  title:
+    Platform.OS === 'android'
+      ? strings.export.savedToDownloads
+      : strings.export.audioReady,
+  shareTitle: strings.export.shareAudioTitle,
+}
+
+const SAVED: Record<ExportContainer, { title: string; shareTitle: string }> = {
+  mp4: { title: strings.export.saved, shareTitle: strings.export.shareTitle },
+  gif: {
+    title: strings.export.savedGif,
+    shareTitle: strings.export.shareGifTitle,
   },
-  audio: {
-    title:
-      Platform.OS === 'android'
-        ? strings.export.savedToDownloads
-        : strings.export.audioReady,
-    shareTitle: strings.export.shareAudioTitle,
-    mimeType: 'audio/mp4',
-    UTI: 'public.mpeg-4-audio',
+  m4a: audioSaved,
+  wav: audioSaved,
+  fcpxml: {
+    title: strings.export.fcpxmlReady,
+    shareTitle: strings.export.shareFcpxmlTitle,
   },
 }
 
@@ -218,6 +251,7 @@ const useStyles = createStyles((colors) => ({
     gap: Spacing.lg,
   },
   actions: { flexDirection: 'row', gap: Spacing.md, marginTop: Spacing.sm },
+  extras: { gap: Spacing.sm },
   status: { color: colors.foreground, fontSize: 17, fontWeight: '600' },
   hint: { color: colors.mutedForeground, fontSize: 13 },
   result: {

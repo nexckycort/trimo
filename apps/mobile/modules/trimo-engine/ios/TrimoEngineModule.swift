@@ -165,6 +165,23 @@ public final class TrimoEngineModule: Module {
       }
     }
 
+    AsyncFunction("measureLoudness") { [weak self] (timeline: String) async throws -> [String: Any] in
+      guard let self else { throw ExportFailedException() }
+      do {
+        return try await self.exporter.measureLoudness(timelineJson: timeline) { [weak self] progress in
+          self?.sendEvent("onExportProgress", ["progress": progress])
+        }
+      } catch is CancellationError {
+        throw ExportCancelledException()
+      } catch TimelineExportError.busy {
+        throw ExportBusyException()
+      } catch let error as TimelineSchemaError {
+        throw UnsupportedTimelineException(error.localizedDescription)
+      } catch {
+        throw ExportFailedException().causedBy(error)
+      }
+    }
+
     AsyncFunction("exportCapabilities") { (uris: [String]) async -> ExportCapabilitiesResult in
       await ExportCapabilities.probe(uris: uris)
     }

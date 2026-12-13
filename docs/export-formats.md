@@ -1,6 +1,6 @@
 # Export formats
 
-The web editor exports video, animated GIF, audio-only (M4A or WAV), subtitle sidecars and an FCPXML timeline. Loudness normalization and a maximum file size apply to the video and audio formats. The pure parts live in `packages/core`, so the mobile app can reuse them (see [What mobile needs next](#what-mobile-needs-next)).
+The web editor exports video, animated GIF, audio-only (M4A or WAV), subtitle sidecars and an FCPXML timeline. Loudness normalization and a maximum file size apply to the video and audio formats. The pure parts live in `packages/core`, so the mobile app can reuse them (the mobile app reuses them, see [Mobile](#mobile)).
 
 Everything uses platform codecs ([ADR 1](adr/0001-platform-codecs.md), [ADR 7](adr/0007-web-engine.md)). The GIF writer, the WAV writer and the FCPXML writer are plain TypeScript.
 
@@ -79,14 +79,26 @@ What is lost:
 
 After rendering, the editor measures the file and the tool reports `path`, `bytes`, `container`, `durationSeconds`, `resolution`, `loudness` (`integratedLufs`, `truePeakDbtp` and the gain applied), `maxSize` (`megabytes`, `met`), the settings used and the `subtitles` paths. If the extension of `outputPath` does not match the container, the result carries a `note`.
 
-## What mobile needs next
+## Mobile
 
-The core pieces are shared. The native engines (`apps/mobile/modules/trimo-engine`) and the mobile UI still need:
+The mobile export sheet offers the same formats and options as the web (`apps/mobile/src/export`). The math stays in `packages/core`; the native engines only measure, apply a constant gain, encode and write files.
 
-1. **Settings.** Read and write the new `ExportSettings` fields and `ExportPreference` keys in the mobile export sheet. Mobile reads `audioOnly` today and ignores `format`; map the sheet to `exportKind`.
-2. **Loudness.** A pre-pass in Swift and Kotlin that mixes the export range and measures it, then the gain per block while encoding. Port `loudness-meter.ts` and `true-peak.ts` (BS.1770 K-weighting, 400 ms gated blocks, 4× true peak), or run them in JS from the PCM the engine already reads for the waveform. Use `loudnessPlan`/`loudnessGainDb` for the numbers, so the three platforms agree.
-3. **Size limit.** Pass `exportSizeBudget(settings, durationUs).videoBitrate` as the encoder bitrate and `.audioBitrate` for AAC. Show `estimateExportBytes` and the `fits` warning in the sheet.
-4. **WAV.** `AVAudioFile` on iOS; on Android write the header from `wav.ts` and stream PCM from the mix.
-5. **GIF.** On iOS, `CGImageDestination` with `kUTTypeGIF` is enough. Android has no encoder: port `quantize.ts`, `lzw.ts` and `encoder.ts` to Kotlin (the tests in `gif.test.ts` describe the expected output). Use `gifSize`, `gifFrameCount` and `gifCentiseconds` for sizes and delays, and `gifMaxDurationUs` for the limit.
-6. **Subtitles and FCPXML.** Call `subtitleCues`, `formatSubtitles` and `toFcpxml` from JS and share the files with the OS share sheet (several files in one share). They need no native code.
-7. **Tests.** Run the same golden and decode checks against the native outputs in `apps/mobile/e2e`.
+- **Settings.** The sheet reads and writes `ExportSettings` and the `ExportPreference` keys. `toNativeOptions` turns the `ExportRequest` into the encoder options (bitrates from `exportSizeBudget`, GIF delays from `gifFrameCount` and `gifCentiseconds`), so native code never repeats that math.
+- **Loudness.** `TrimoEngine.measureLoudness` renders the export range to 48 kHz stereo PCM and reads it with a port of `loudness-meter.ts` and `true-peak.ts` (`LoudnessMeter.swift`, `LoudnessMeter.kt`). JS turns the reading into a gain with `loudnessGainDb` and passes `gainDb` to `exportVideo`, which applies it as a constant gain before the audio encoder. The ceiling is checked on the mix, not on the AAC output.
+- **Size limit.** `videoBitrate` and `audioBitrate` from the budget go to the encoders.
+- **WAV.** 16-bit stereo 48 kHz. iOS writes it with `AVAssetWriter` (`.wav`, linear PCM). Android cannot write WAV with Transformer, so a composition-level audio processor taps the mix and `WavSink` writes the file.
+- **GIF.** iOS reads frames with `AVAssetImageGenerator` and writes them with `CGImageDestination`. Android renders an intermediate MP4 at the GIF size and frame rate, reads the frames with `MediaMetadataRetriever` and encodes them with `GifEncoder`, a port of the TypeScript quantizer and LZW writer that runs off the main thread. Both save to the gallery.
+- **Subtitles and FCPXML.** Built in JS (`subtitleCues`, `formatSubtitles`, `toFcpxml`) and shared with `expo-sharing`, one button per file. FCPXML never starts the engine.
+
+### Parity fixtures
+
+`apps/mobile/modules/trimo-engine/fixtures/` holds the expected results the native ports are checked against:
+
+- `loudness-parity.txt` is generated from the core meter by `loudness-parity.test.ts`. `LoudnessMeterTest.kt` reads it, and the Swift port follows the same code.
+- `gif-parity.txt` is generated from the TypeScript GIF encoder by `packages/web-engine/src/export/gif/gif-parity.test.ts` (length and SHA-256). `GifEncoderTest.kt` must produce the same bytes.
+
+Regenerate both with `UPDATE_FIXTURES=1 bun test` in the project that owns the test, after changing the TypeScript algorithm.
+
+### Not covered yet
+
+Swift has no unit tests in the module, so the iOS meter is checked only by reading it against the TypeScript. `apps/mobile/e2e/tests/export-formats.e2e.ts` covers GIF, WAV with loudness, size limit, subtitles and FCPXML on Android. It does not decode the files, so it cannot say how loud a file is or whether a GIF is well formed.

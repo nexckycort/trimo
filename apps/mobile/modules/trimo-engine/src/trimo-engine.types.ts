@@ -37,6 +37,10 @@ export type ExportVideoOptions = {
   audioBitrate: number
   videoCodec: 'h264' | 'hevc'
   audioOnly: boolean
+  audioContainer?: 'm4a' | 'wav'
+  gainDb?: number
+  gif?: boolean
+  gifDelays?: number[]
 }
 
 export type ExportCapabilities = { hevc: boolean; maxFrameRate: number }
@@ -46,6 +50,11 @@ export type TextImage = { uri: string; width: number; height: number }
 export type ArchiveProgressEvent = { progress: number }
 
 export type ArchiveFileEntry = { path: string; uri: string }
+
+export type LoudnessReading = {
+  integratedLufs: number | null
+  truePeakDbtp: number | null
+}
 
 export type ExportVideoResult = { uri: string; fileUri: string }
 

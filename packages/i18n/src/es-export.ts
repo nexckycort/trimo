@@ -4,9 +4,6 @@ export const esExport: ExportStrings = {
   export: {
     title: 'Exportar',
     settings: (value) => `Ajustes de exportación, ${value}`,
-    audio: 'Audio',
-    audioOnly: 'Solo audio',
-    audioOnlyHint: 'Un archivo M4A, sin video',
     audioOnlyNoAudio: 'Este proyecto no tiene audio',
     audioOnlyNeedsNormalSpeed:
       'No disponible mientras un clip tenga la velocidad cambiada o esté invertido',
@@ -38,8 +35,6 @@ export const esExport: ExportStrings = {
     bitrate: (megabits) => `${megabits} Mbps`,
     videoSummary: (size, estimate) =>
       `${size} · Tamaño estimado del archivo: ${estimate}`,
-    audioSummary: (estimate) =>
-      `M4A · Tamaño estimado del archivo: ${estimate}`,
     exporting: (percent) => `Exportando… ${percent}%`,
     keepOpen: 'Mantén Trimo abierto hasta que termine la exportación.',
     saved: 'Guardado en la galería',
@@ -51,6 +46,69 @@ export const esExport: ExportStrings = {
     audioReady: 'Tu audio está listo',
     done: 'Listo',
     failed: 'No se pudo exportar',
+    format: 'Formato',
+    formats: {
+      video: 'Video',
+      gif: 'GIF',
+      audio: 'Audio',
+      fcpxml: 'FCPXML',
+    },
+    formatHints: {
+      video: 'Video H.264 o HEVC con sonido',
+      gif: 'Sin sonido y en bucle, para chats y documentos',
+      audio: 'El sonido mezclado, sin video',
+      fcpxml:
+        'La línea de tiempo para Final Cut Pro y DaVinci Resolve, sin los archivos de medios',
+    },
+    audioContainer: 'Formato de audio',
+    audioContainers: { m4a: 'M4A', wav: 'WAV' },
+    audioContainerHints: {
+      m4a: 'AAC comprimido, archivo pequeño',
+      wav: 'Sin comprimir, estéreo de 16 bits a 48 kHz',
+    },
+    loudness: 'Volumen',
+    loudnessOptions: {
+      off: 'No',
+      streaming: '−14',
+      podcast: '−16',
+      broadcast: '−23',
+    },
+    loudnessHints: {
+      off: 'Mantiene el volumen que mezclaste',
+      streaming: 'Streaming, −14 LUFS, picos por debajo de −1 dBTP',
+      podcast: 'Podcast, −16 LUFS, picos por debajo de −1 dBTP',
+      broadcast: 'Emisión, −23 LUFS, picos por debajo de −1 dBTP',
+    },
+    loudnessResult: (lufs) => `Volumen ${lufs} LUFS`,
+    sizeLimit: 'Tamaño máximo',
+    sizeLimitOptions: { none: 'Sin límite', custom: 'Otro' },
+    sizeLimitPreset: (megabytes) => `${megabytes} MB`,
+    sizeLimitCustom: 'Límite en MB',
+    sizeLimitHint: 'Baja la calidad para que quepa',
+    sizeLimitNone: 'Usa la calidad que elegiste',
+    sizeLimitTooSmall: (size) =>
+      `Demasiado pequeño para todo el video. El archivo más pequeño pesa unos ${size}.`,
+    gifWidth: 'Ancho',
+    gifWidthOption: (width) => `${width} px`,
+    gifHint:
+      'Los GIF grandes crecen rápido: elige un ancho o unos fotogramas menores',
+    gifTooLong: (seconds) =>
+      `Un GIF de este tamaño puede durar como máximo ${seconds} segundos. Acorta el proyecto o elige un tamaño menor.`,
+    subtitles: 'Guardar también los subtítulos',
+    subtitlesHint: 'Un archivo aparte con los subtítulos',
+    subtitlesNone: 'Este proyecto no tiene subtítulos',
+    subtitleFormat: 'Formato de subtítulos',
+    subtitleFormats: { srt: 'SRT', vtt: 'VTT', both: 'Ambos' },
+    fcpxmlNote:
+      'Los archivos de medios no se incluyen. Final Cut Pro y DaVinci Resolve te piden volver a vincularlos.',
+    summary: (format, estimate) =>
+      `${format} · Tamaño estimado del archivo: ${estimate}`,
+    savedGif: 'GIF guardado en la galería',
+    fcpxmlReady: 'Tu línea de tiempo está lista',
+    shareFile: (extension) => `Compartir .${extension}`,
+    shareGifTitle: 'Compartir GIF',
+    shareFcpxmlTitle: 'Compartir línea de tiempo',
+    shareSubtitlesTitle: 'Compartir subtítulos',
     tryAgain: 'Reintentar',
   },
 }

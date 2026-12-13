@@ -1,5 +1,10 @@
 import { type ReactNode, useEffect } from 'react'
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native'
+import {
+  BackHandler,
+  KeyboardAvoidingView,
+  Pressable,
+  StyleSheet,
+} from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -65,7 +70,10 @@ function DropPanelSurface({
   }))
 
   return (
-    <View style={[styles.root, open ? styles.open : styles.closing]}>
+    <KeyboardAvoidingView
+      behavior='padding'
+      style={[styles.root, open ? styles.open : styles.closing]}
+    >
       <Animated.View style={[styles.scrim, scrim]}>
         <Pressable
           accessible={false}
@@ -80,7 +88,7 @@ function DropPanelSurface({
       >
         {children}
       </Animated.View>
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 

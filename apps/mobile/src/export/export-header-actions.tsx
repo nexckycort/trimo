@@ -19,9 +19,10 @@ export function ExportHeaderActions() {
   const { playing, pause } = useTool()
   const { state, actions, meta } = useExportSettings()
   const disabled = !meta.canExport
-  const value = state.settings.audioOnly
-    ? strings.export.audio
-    : state.settings.resolution.label
+  const value =
+    state.kind === 'video'
+      ? state.settings.resolution.label
+      : strings.export.formats[state.kind]
 
   const beginExport = async (waitForStabilization: boolean) => {
     actions.setOpen(false)
@@ -37,9 +38,10 @@ export function ExportHeaderActions() {
   }
 
   const startExport = () => {
-    const pending = state.settings.audioOnly
-      ? []
-      : pendingStabilizations(state.project, useStabilization.getState())
+    const pending =
+      state.kind === 'video' || state.kind === 'gif'
+        ? pendingStabilizations(state.project, useStabilization.getState())
+        : []
     if (pending.length === 0) {
       void beginExport(false)
       return

@@ -13,21 +13,22 @@ import java.io.IOException
 
 object DownloadsSaver {
   private const val FOLDER = "Trimo"
-  private const val AUDIO_MIME_TYPE = "audio/mp4"
+  const val M4A_MIME_TYPE = "audio/mp4"
+  const val WAV_MIME_TYPE = "audio/wav"
 
-  fun saveAudio(context: Context, file: File): Uri =
+  fun saveAudio(context: Context, file: File, mimeType: String): Uri =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-      saveToMediaStore(context, file)
+      saveToMediaStore(context, file, mimeType)
     } else {
-      saveToPublicDirectory(context, file)
+      saveToPublicDirectory(context, file, mimeType)
     }
 
   @RequiresApi(Build.VERSION_CODES.Q)
-  private fun saveToMediaStore(context: Context, file: File): Uri {
+  private fun saveToMediaStore(context: Context, file: File, mimeType: String): Uri {
     val resolver = context.contentResolver
     val values = ContentValues().apply {
       put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
-      put(MediaStore.MediaColumns.MIME_TYPE, AUDIO_MIME_TYPE)
+      put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
       put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER")
       put(MediaStore.MediaColumns.IS_PENDING, 1)
     }
@@ -45,7 +46,7 @@ object DownloadsSaver {
   }
 
   @Suppress("DEPRECATION")
-  private fun saveToPublicDirectory(context: Context, file: File): Uri {
+  private fun saveToPublicDirectory(context: Context, file: File, mimeType: String): Uri {
     val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), FOLDER)
     if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Cannot create ${dir.path}")
     val target = File(dir, file.name)
@@ -55,7 +56,7 @@ object DownloadsSaver {
       target.delete()
       throw error
     }
-    MediaScannerConnection.scanFile(context, arrayOf(target.path), arrayOf(AUDIO_MIME_TYPE), null)
+    MediaScannerConnection.scanFile(context, arrayOf(target.path), arrayOf(mimeType), null)
     return Uri.fromFile(target)
   }
 }

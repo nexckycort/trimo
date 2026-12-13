@@ -1,24 +1,45 @@
 import {
+  type ExportRequest,
+  exportKind,
+  type LoudnessMeasurement,
   pendingStabilizations,
   type Project,
+  projectHasAudio,
   toExportRequest,
 } from '@trimo/core'
 import { CodedError } from 'expo'
-import { useEffect, useState } from 'react'
+import { File, Paths } from 'expo-file-system'
+import { useEffect, useMemo, useState } from 'react'
 import { useSharedValue } from 'react-native-reanimated'
-import {
-  EXPORT_CANCELLED,
-  type ExportVideoResult,
-  TrimoEngine,
-} from 'trimo-engine'
+import { EXPORT_CANCELLED, TrimoEngine } from 'trimo-engine'
 import { useStabilization } from '@/editor/stabilize/stabilize-store'
 import { holdBackgroundWork } from '@/lib/job-queue'
+import {
+  baseNameOf,
+  containerOf,
+  type ExportContainer,
+  type ExportFileType,
+  fcpxmlFile,
+  safeFileName,
+  subtitleFiles,
+  type TextFile,
+} from './export-files'
 import type { ExportJob } from './export-job'
+import { gainFor, toNativeOptions } from './native-options'
+import { createProgressWindow, MEASURE_SHARE } from './progress-window'
+
+export type OutputFile = { uri: string; type: ExportFileType }
+
+export type SavedExport = {
+  container: ExportContainer
+  files: readonly OutputFile[]
+  loudness: (LoudnessMeasurement & { gainDb: number }) | undefined
+}
 
 export type ExportPhase =
   | { tag: 'Waiting' }
   | { tag: 'Exporting' }
-  | { tag: 'Saved'; result: ExportVideoResult; media: 'video' | 'audio' }
+  | { tag: 'Saved'; saved: SavedExport }
   | { tag: 'Failed'; message: string }
 
 const EXPORTING: ExportPhase = { tag: 'Exporting' }
@@ -29,14 +50,18 @@ export const useExport = (job: ExportJob) => {
     job.waitForStabilization ? WAITING : EXPORTING
   )
   const progress = useSharedValue(0)
+  const window = useMemo(
+    () => createProgressWindow((value) => progress.set(value)),
+    [progress]
+  )
 
   useEffect(() => {
     const subscription = TrimoEngine.addListener('onExportProgress', (event) =>
-      progress.set(event.progress)
+      window.report(event.progress)
     )
     const start = () => {
       setPhase(EXPORTING)
-      void runExport(job).then(setPhase)
+      void runExport(job, window).then(setPhase)
     }
     const stopWaiting = job.waitForStabilization
       ? whenStabilized(job.project, start)
@@ -47,35 +72,26 @@ export const useExport = (job: ExportJob) => {
       void TrimoEngine.cancelExport()
       holdBackgroundWork(false)
     }
-  }, [job, progress])
+  }, [job, window])
 
   return {
     phase,
     progress,
     retry: () => {
-      progress.set(0)
+      window.use(0, 1)
       setPhase(EXPORTING)
-      void runExport(job).then(setPhase)
+      void runExport(job, window).then(setPhase)
     },
   }
 }
 
-const runExport = async (job: ExportJob) => {
-  const request = toExportRequest(
-    job.project,
-    job.settings,
-    useStabilization.getState().uris
-  )
+type Window = ReturnType<typeof createProgressWindow>
+
+const runExport = async (job: ExportJob, window: Window) => {
   holdBackgroundWork(true)
-  const phase = await TrimoEngine.exportVideo(
-    JSON.stringify(request.timeline),
-    request.options
-  ).then(
-    (result): ExportPhase => ({
-      tag: 'Saved',
-      result,
-      media: job.settings.audioOnly ? 'audio' : 'video',
-    }),
+  window.use(0, 1)
+  const phase = await produce(job, window).then(
+    (saved): ExportPhase => ({ tag: 'Saved', saved }),
     (error: unknown): ExportPhase =>
       error instanceof CodedError && error.code === EXPORT_CANCELLED
         ? EXPORTING
@@ -86,6 +102,67 @@ const runExport = async (job: ExportJob) => {
   )
   holdBackgroundWork(false)
   return phase
+}
+
+const produce = async (
+  job: ExportJob,
+  window: Window
+): Promise<SavedExport> => {
+  const container = containerOf(job.settings)
+  if (exportKind(job.settings) === 'fcpxml') {
+    const base = safeFileName(job.project.name, 'Trimo')
+    return {
+      container,
+      files: [await writeText(fcpxmlFile(job.project, base))],
+      loudness: undefined,
+    }
+  }
+  const request = toExportRequest(
+    job.project,
+    job.settings,
+    useStabilization.getState().uris
+  )
+  const loudness = await normalize(job, request, window)
+  const result = await TrimoEngine.exportVideo(
+    JSON.stringify(request.timeline),
+    toNativeOptions(request, loudness?.gainDb ?? 0)
+  )
+  const sidecars = await Promise.all(
+    subtitleFiles(
+      job.project,
+      job.settings.subtitles,
+      baseNameOf(result.fileUri)
+    ).map(writeText)
+  )
+  return {
+    container,
+    files: [{ uri: result.fileUri, type: container }, ...sidecars],
+    loudness,
+  }
+}
+
+const normalize = async (
+  job: ExportJob,
+  request: ExportRequest,
+  window: Window
+): Promise<SavedExport['loudness']> => {
+  if (!request.options.loudness || !projectHasAudio(job.project))
+    return undefined
+  const share = request.options.audioOnly
+    ? MEASURE_SHARE.audio
+    : MEASURE_SHARE.video
+  window.use(0, share)
+  const measured = await TrimoEngine.measureLoudness(
+    JSON.stringify(request.timeline)
+  )
+  window.use(share, 1 - share)
+  return { ...measured, gainDb: gainFor(request, measured) }
+}
+
+const writeText = async (file: TextFile): Promise<OutputFile> => {
+  const target = new File(Paths.cache, file.name)
+  await target.write(file.text)
+  return { uri: target.uri, type: file.type }
 }
 
 const whenStabilized = (project: Project, run: () => void) => {

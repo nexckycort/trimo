@@ -52,17 +52,20 @@ function useToggleGroup() {
 
 export function ToggleGroupItem({
   value,
+  disabled: itemDisabled = false,
   accessibilityLabel,
   children,
 }: {
   value: string
+  disabled?: boolean
   accessibilityLabel: string
   children: ReactNode
 }) {
   const colors = useColors()
   const styles = useStyles()
   const group = useToggleGroup()
-  const { onValueChange, disabled } = group
+  const { onValueChange } = group
+  const disabled = group.disabled || itemDisabled
   const selected = group.value === value
   return (
     <Pressable

@@ -15,6 +15,7 @@ import type {
   ExportProgressEvent,
   ExportVideoOptions,
   ExportVideoResult,
+  LoudnessReading,
   MotionProgressEvent,
   PreviewViewProps,
   ProxyProgressEvent,
@@ -88,6 +89,7 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
     timeline: string,
     options: ExportVideoOptions
   ): Promise<ExportVideoResult>
+  measureLoudness(timeline: string): Promise<LoudnessReading>
   cancelExport(): Promise<void>
   exportCapabilities(uris: string[]): Promise<ExportCapabilities>
   packArchive(entries: ArchiveFileEntry[], name: string): Promise<string>
@@ -127,6 +129,7 @@ export type {
   ExportProgressEvent,
   ExportVideoOptions,
   ExportVideoResult,
+  LoudnessReading,
   MotionProgressEvent,
   PreviewViewProps,
   PreviewViewRef,

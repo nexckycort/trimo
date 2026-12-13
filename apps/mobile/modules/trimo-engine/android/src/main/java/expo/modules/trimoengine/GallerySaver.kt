@@ -13,30 +13,41 @@ import java.io.IOException
 
 object GallerySaver {
   private const val ALBUM = "Trimo"
-  private const val MIME_TYPE = "video/mp4"
 
-  fun saveVideo(context: Context, file: File): Uri =
+  private enum class Media(val mimeType: String, val directory: String) {
+    VIDEO("video/mp4", Environment.DIRECTORY_MOVIES),
+    GIF("image/gif", Environment.DIRECTORY_PICTURES),
+  }
+
+  fun saveVideo(context: Context, file: File): Uri = save(context, file, Media.VIDEO)
+
+  fun saveGif(context: Context, file: File): Uri = save(context, file, Media.GIF)
+
+  private fun save(context: Context, file: File, media: Media): Uri =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-      saveToMediaStore(context, file)
+      saveToMediaStore(context, file, media)
     } else {
-      saveToPublicDirectory(context, file)
+      saveToPublicDirectory(context, file, media)
     }
 
   @RequiresApi(Build.VERSION_CODES.Q)
-  private fun saveToMediaStore(context: Context, file: File): Uri {
+  private fun saveToMediaStore(context: Context, file: File, media: Media): Uri {
     val resolver = context.contentResolver
     val values = ContentValues().apply {
-      put(MediaStore.Video.Media.DISPLAY_NAME, file.name)
-      put(MediaStore.Video.Media.MIME_TYPE, MIME_TYPE)
-      put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/$ALBUM")
-      put(MediaStore.Video.Media.IS_PENDING, 1)
+      put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+      put(MediaStore.MediaColumns.MIME_TYPE, media.mimeType)
+      put(MediaStore.MediaColumns.RELATIVE_PATH, "${media.directory}/$ALBUM")
+      put(MediaStore.MediaColumns.IS_PENDING, 1)
     }
-    val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+    val collection = when (media) {
+      Media.VIDEO -> MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+      Media.GIF -> MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+    }
     val uri = resolver.insert(collection, values) ?: throw IOException("Cannot create a gallery entry")
     try {
       val output = resolver.openOutputStream(uri) ?: throw IOException("Cannot open the gallery entry")
       output.use { out -> file.inputStream().use { it.copyTo(out) } }
-      resolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
+      resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
       return uri
     } catch (error: Exception) {
       resolver.delete(uri, null, null)
@@ -45,8 +56,8 @@ object GallerySaver {
   }
 
   @Suppress("DEPRECATION")
-  private fun saveToPublicDirectory(context: Context, file: File): Uri {
-    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), ALBUM)
+  private fun saveToPublicDirectory(context: Context, file: File, media: Media): Uri {
+    val dir = File(Environment.getExternalStoragePublicDirectory(media.directory), ALBUM)
     if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Cannot create ${dir.path}")
     val target = File(dir, file.name)
     try {
@@ -55,7 +66,7 @@ object GallerySaver {
       target.delete()
       throw error
     }
-    MediaScannerConnection.scanFile(context, arrayOf(target.path), arrayOf(MIME_TYPE), null)
+    MediaScannerConnection.scanFile(context, arrayOf(target.path), arrayOf(media.mimeType), null)
     return Uri.fromFile(target)
   }
 }

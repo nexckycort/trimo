@@ -175,6 +175,10 @@ class TrimoEngineModule : Module() {
       exporter.value.export(timeline, options, appContext.permissions, promise)
     }.runOnQueue(Queues.MAIN)
 
+    AsyncFunction("measureLoudness") { timeline: String, promise: Promise ->
+      exporter.value.measureLoudness(timeline, promise)
+    }.runOnQueue(Queues.MAIN)
+
     AsyncFunction("exportCapabilities") { uris: List<String> ->
       ExportCapabilities.probe(context.applicationContext, uris)
     }

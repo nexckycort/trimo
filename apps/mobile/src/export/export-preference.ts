@@ -1,4 +1,9 @@
-import type { ExportPreference } from '@trimo/core'
+import {
+  EXPORT_FORMATS,
+  type ExportPreference,
+  LOUDNESS_TARGETS,
+  SUBTITLE_FORMATS,
+} from '@trimo/core'
 import { Option, Schema } from 'effect'
 
 const SavedPreference = Schema.Struct({
@@ -8,6 +13,15 @@ const SavedPreference = Schema.Struct({
   quality: Schema.optionalKey(
     Schema.Literals(['smaller', 'recommended', 'higher'])
   ),
+  format: Schema.optionalKey(Schema.Literals(EXPORT_FORMATS)),
+  audioContainer: Schema.optionalKey(Schema.Literals(['m4a', 'wav'])),
+  loudness: Schema.optionalKey(Schema.Literals(LOUDNESS_TARGETS)),
+  sizeLimitMegabytes: Schema.optionalKey(Schema.NullOr(Schema.Finite)),
+  subtitles: Schema.optionalKey(
+    Schema.Array(Schema.Literals(SUBTITLE_FORMATS))
+  ),
+  gifWidth: Schema.optionalKey(Schema.Finite),
+  gifFps: Schema.optionalKey(Schema.Finite),
 })
 
 const decode = Schema.decodeUnknownOption(

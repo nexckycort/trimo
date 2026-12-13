@@ -193,6 +193,7 @@ final class Lane: @unchecked Sendable {
   private let input: AVAssetWriterInput
   private let queue: DispatchQueue
   private let progress: (durationSeconds: Double, report: @Sendable (Double) -> Void)?
+  private let transform: ((CMSampleBuffer) -> CMSampleBuffer?)?
   private var finished = false
   private var lastProgressTime: CFTimeInterval = 0
 
@@ -202,7 +203,8 @@ final class Lane: @unchecked Sendable {
     output: AVAssetReaderOutput,
     input: AVAssetWriterInput,
     label: String,
-    progress: (durationSeconds: Double, report: @Sendable (Double) -> Void)?
+    progress: (durationSeconds: Double, report: @Sendable (Double) -> Void)?,
+    transform: ((CMSampleBuffer) -> CMSampleBuffer?)? = nil
   ) throws {
     guard reader.canAdd(output) else { throw ProxyError.cannotRead }
     guard writer.canAdd(input) else { throw ProxyError.cannotWrite }
@@ -213,15 +215,25 @@ final class Lane: @unchecked Sendable {
     self.input = input
     self.queue = DispatchQueue(label: label, qos: .utility)
     self.progress = progress
+    self.transform = transform
   }
 
   func start(onFinish: @escaping () -> Void) {
     input.requestMediaDataWhenReady(on: queue) { [self] in
       guard !finished else { return }
       while input.isReadyForMoreMediaData {
-        guard let buffer = output.copyNextSampleBuffer() else {
+        guard let raw = output.copyNextSampleBuffer() else {
           finish(onFinish)
           return
+        }
+        var buffer = raw
+        if let transform {
+          guard let transformed = transform(raw) else {
+            reader.cancelReading()
+            finish(onFinish)
+            return
+          }
+          buffer = transformed
         }
         guard input.append(buffer) else {
           reader.cancelReading()
