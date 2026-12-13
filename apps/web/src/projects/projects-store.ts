@@ -7,12 +7,13 @@ import {
   encodeIndex,
   type IndexEntry,
   projectIdOf,
+  PROJECTS_DIR,
   reconcile,
   staleIds,
   upsert,
 } from './projects-index'
 
-export const PROJECTS_DIR = 'projects'
+export { PROJECTS_DIR } from './projects-index'
 const INDEX_PATH = 'projects-index.json'
 
 export const projectPath = (id: string) => `${PROJECTS_DIR}/${id}.json`

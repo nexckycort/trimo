@@ -1,3 +1,5 @@
+export const PROJECTS_DIR = 'projects'
+
 import { type ProjectSummary, projectEndUs } from '@trimo/core'
 import { Option, Schema } from 'effect'
 

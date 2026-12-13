@@ -1,7 +1,7 @@
 import { decodeProject, encodeProject, type Project } from '@trimo/core'
 import { Schema } from 'effect'
 import { listFiles, readText, writeText } from '@/storage/opfs'
-import { PROJECTS_DIR } from './projects-store'
+import { PROJECTS_DIR } from './projects-index'
 
 const Checkpoint = Schema.fromJsonString(
   Schema.Struct({
