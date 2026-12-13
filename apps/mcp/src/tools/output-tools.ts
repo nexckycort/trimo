@@ -67,6 +67,7 @@ export const createOutputTools = (
     description: 'Render the current project and save the video to a file.',
     input: ExportInput,
     run: async (input, context) => {
+      session.assertAccess('export.run')
       const settings = Schema.decodeUnknownSync(ExportInput)(input)
       const outputPath = resolve(settings.outputPath)
       await requireOutputDirectory(outputPath)
