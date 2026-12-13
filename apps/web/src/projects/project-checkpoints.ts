@@ -37,19 +37,20 @@ export const readCheckpoint = (projectId: string, json: string) => {
   }
 }
 
+const metadataFiles = async (projectId: string) =>
+  (await listFiles(PROJECTS_DIR)).filter(
+    (file) =>
+      file.name.startsWith(checkpointPrefix(projectId)) &&
+      file.name.endsWith(METADATA)
+  )
+
 export const listCheckpointMetadata = async (projectId: string) => {
   const entries = await Promise.all(
-    (await listFiles(PROJECTS_DIR))
-      .filter(
-        (file) =>
-          file.name.startsWith(checkpointPrefix(projectId)) &&
-          file.name.endsWith(METADATA)
+    (await metadataFiles(projectId)).map(async (file) =>
+      Schema.decodeUnknownResult(StoredMetadata)(
+        await (await file.getFile()).text()
       )
-      .map(async (file) =>
-        Schema.decodeUnknownResult(StoredMetadata)(
-          await (await file.getFile()).text()
-        )
-      )
+    )
   )
   return entries
     .flatMap((entry) => (entry._tag === 'Success' ? [entry.success] : []))
@@ -65,7 +66,9 @@ const checkpointPath = async (projectId: string, name: string) => {
 }
 
 export const loadCheckpoint = async (projectId: string, name: string) => {
-  const json = await readText(await checkpointPath(projectId, name))
+  const path = await checkpointPath(projectId, name)
+  if ((await readText(`${path}${METADATA}`)) === null) return null
+  const json = await readText(path)
   return json === null ? null : readCheckpoint(projectId, json)
 }
 
@@ -80,9 +83,9 @@ export const saveCheckpoint = async (
     { signal },
     async () => {
       const path = await checkpointPath(project.id, name)
-      if ((await readText(path)) !== null)
+      if ((await readText(`${path}${METADATA}`)) !== null)
         return { outcome: 'duplicate' } as const
-      if ((await checkpointFiles(project.id)).length >= 20)
+      if ((await metadataFiles(project.id)).length >= 20)
         return { outcome: 'limit' } as const
       signal.throwIfAborted()
       const savedAt = Date.now()
@@ -113,9 +116,9 @@ export const deleteCheckpoint = async (
     { signal },
     async () => {
       const path = await checkpointPath(projectId, name)
-      if ((await readText(path)) === null) return false
+      const listed = (await readText(`${path}${METADATA}`)) !== null
       await removeFile(`${path}${METADATA}`)
       await removeFile(path)
-      return true
+      return listed
     }
   )

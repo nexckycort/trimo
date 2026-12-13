@@ -3,6 +3,7 @@ import { createProject, encodeProject } from '@trimo/core'
 import {
   deleteCheckpoint,
   listCheckpointMetadata,
+  loadCheckpoint,
   readCheckpoint,
   saveCheckpoint,
 } from './project-checkpoints'
@@ -122,4 +123,32 @@ test('lists checkpoints without decoding their projects', async () => {
   } finally {
     decode.mockRestore()
   }
+})
+
+test('a snapshot saved without its metadata takes no name or slot', async () => {
+  await saveCheckpoint(project, 'Cut one', 3, signal)
+  const { listFiles, removeFile } = await import('@/storage/opfs')
+  const metadata = (await listFiles('projects')).find((file) =>
+    file.name.endsWith('.meta')
+  )
+  if (!metadata) throw new Error('Missing checkpoint metadata')
+  await removeFile(`projects/${metadata.name}`)
+  expect(await listCheckpointMetadata('one')).toEqual([])
+  expect(await loadCheckpoint('one', 'Cut one')).toBeNull()
+  expect(await deleteCheckpoint('one', 'Cut one', signal)).toBe(false)
+  await saveCheckpoint(project, 'Cut one', 3, signal)
+  await removeFile(`projects/${metadata.name}`)
+  await Promise.all(
+    Array.from({ length: 20 }, (_, index) =>
+      saveCheckpoint(project, `Cut ${index}`, index, signal)
+    )
+  )
+  expect(await saveCheckpoint(project, 'Cut one', 4, signal)).toEqual({
+    outcome: 'limit',
+  })
+  expect(await deleteCheckpoint('one', 'Cut 0', signal)).toBe(true)
+  expect(await saveCheckpoint(project, 'Cut one', 4, signal)).toMatchObject({
+    outcome: 'saved',
+  })
+  expect(await listCheckpointMetadata('one')).toHaveLength(20)
 })
