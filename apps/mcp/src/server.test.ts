@@ -8,6 +8,7 @@ import { startBridgeHost } from './bridge/host.js'
 import { createSession } from './bridge/session.js'
 import { packageVersion } from './package-version.js'
 import { addSourcePaths, createMcpServer } from './server.js'
+import { withReadableTimeSchema } from './tools/readable-time.js'
 
 const servers: { close: () => Promise<void> }[] = []
 const bridges: ReturnType<typeof startBridgeHost>[] = []
@@ -97,9 +98,17 @@ describe('stdio MCP protocol', () => {
       )
       const expected = {
         ...document.schema,
+        ...('properties' in document.schema && {
+          properties: withReadableTimeSchema(document.schema.properties),
+        }),
         ...(Object.keys(document.definitions).length > 0 && {
           $defs: {
-            ...document.definitions,
+            ...Object.fromEntries(
+              Object.entries(document.definitions).map(([key, schema]) => [
+                key,
+                withReadableTimeSchema(schema),
+              ])
+            ),
             ...('MediaRef' in document.definitions && {
               MediaRef: Schema.toJsonSchemaDocument(PublicMediaRef).schema,
             }),
