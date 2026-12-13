@@ -1,0 +1,95 @@
+import { afterEach, expect, it } from 'bun:test'
+import { EventEmitter } from 'node:events'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
+import { Schema } from 'effect'
+import { startBridgeHost } from './bridge/host.js'
+import { createSession } from './bridge/session.js'
+import { createMcpServer } from './server.js'
+
+const cleanup: (() => Promise<void>)[] = []
+
+afterEach(async () => {
+  await Promise.all(cleanup.splice(0).map((close) => close()))
+})
+
+const Request = Schema.Struct({
+  id: Schema.String,
+  command: Schema.String,
+  params: Schema.Unknown,
+})
+
+const state = {
+  revision: 7,
+  playheadUs: 1_000_000,
+  project: {
+    durationUs: 5_000_000,
+    canvas: { fps: 30 },
+    clips: [{ startUs: 0 }, { startUs: 4_000_000 }],
+    markers: [],
+  },
+}
+
+const connectedEditor = async (results: Record<string, unknown>) => {
+  const bridge = startBridgeHost({ editorUrl: 'https://trimo-editor.nyv.app' })
+  const session = createSession(async () => bridge.pairingUrl(), 10)
+  const requests: (typeof Request.Type)[] = []
+  const editor = Object.assign(new EventEmitter(), {
+    OPEN: 1,
+    readyState: 1,
+    send: (message: string | Buffer) => {
+      const request = Schema.decodeUnknownSync(Request)(
+        JSON.parse(String(message))
+      )
+      requests.push(request)
+      queueMicrotask(() =>
+        editor.emit(
+          'message',
+          Buffer.from(
+            JSON.stringify({
+              type: 'response',
+              id: request.id,
+              ok: true,
+              result: results[request.command],
+            })
+          ),
+          false
+        )
+      )
+    },
+  })
+  session.attach(editor, Object.keys(results), undefined, ['edit.dryRun'])
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair()
+  const server = await createMcpServer(session, bridge, serverTransport, false)
+  const client = new Client({ name: 'test-client', version: '1.0.0' })
+  await client.connect(clientTransport)
+  cleanup.push(
+    () => client.close(),
+    () => server.close(),
+    () => bridge.close()
+  )
+  return { client, requests }
+}
+
+it('returns the resolved edits a dry run approved for the commit', async () => {
+  const editor = await connectedEditor({
+    'state.get': state,
+    'edit.apply': { revision: 7, dryRun: true, changed: true },
+  })
+  const result = await editor.client.callTool({
+    name: 'apply_edits',
+    arguments: {
+      dryRun: true,
+      edits: [{ op: 'split_clip', atUs: 'playhead' }],
+    },
+  })
+  expect(result.structuredContent).toMatchObject({
+    dryRun: true,
+    commit: {
+      edits: [{ op: 'split_clip', atUs: 1_000_000 }],
+      ifRevision: 7,
+    },
+  })
+  expect(result.structuredContent).not.toHaveProperty('commit.dryRun')
+})

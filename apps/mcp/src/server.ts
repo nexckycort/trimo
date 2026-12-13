@@ -26,7 +26,7 @@ import { createSessionTools } from './tools/session-tools.js'
 import { createTransportTools } from './tools/transport-tools.js'
 
 const instructions =
-  'Call connect first. Times accept integer microseconds or expressions such as 2.5s, 48f@24, playhead and cut:1. After importing, refer to media by assetId. Use dryRun with apply_edits or set_timeline to validate a proposal, and ifRevision to guard the commit.'
+  'Call connect first. Times accept integer microseconds or expressions such as 2.5s, 48f@24, playhead and cut:1. After importing, refer to media by assetId. Use dryRun with apply_edits or set_timeline to validate a proposal, then resend its commit arguments to apply exactly that proposal.'
 const ResultSchema = Schema.Record(Schema.String, Schema.Unknown)
 
 export const createMcpServer = async (
@@ -95,7 +95,7 @@ export const createMcpServer = async (
         )
       const result = addSourcePaths(
         tool.name,
-        await tool.run(decoded.success, context),
+        withCommitArguments(await tool.run(decoded.success, context), input),
         sourcePaths
       )
       return tool.name === 'preview_frame'
@@ -122,6 +122,23 @@ export const createMcpServer = async (
   })
   await server.connect(transport)
   return server
+}
+
+const withCommitArguments = (
+  result: unknown,
+  input: Readonly<Record<string, unknown>>
+) => {
+  if (input.dryRun !== true) return result
+  const proposal = Schema.decodeUnknownSync(ResultSchema)(result)
+  return {
+    ...proposal,
+    commit: {
+      ...Object.fromEntries(
+        Object.entries(input).filter(([key]) => key !== 'dryRun')
+      ),
+      ifRevision: Schema.decodeUnknownSync(Schema.Int)(proposal.revision),
+    },
+  }
 }
 
 const jsonSchema = (
