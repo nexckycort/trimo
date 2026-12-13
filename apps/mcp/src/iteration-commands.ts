@@ -1,6 +1,7 @@
 const aliases: Record<string, string> = {
   'project inspect': 'get_state',
   frame: 'preview_frame',
+  analyze: 'analyze_media',
   motion: 'inspect_motion',
   contact: 'contact_sheet',
   'audio peaks': 'inspect_audio',
@@ -28,6 +29,7 @@ export const isIterationCLI = (args: readonly string[]) =>
     'shell',
     'project',
     'frame',
+    'analyze',
     'motion',
     'contact',
     'audio',
@@ -69,6 +71,7 @@ export function parseInvocation(args: readonly string[]) {
     output: 'outputPath',
     'if-revision': 'ifRevision',
     'image-dir': 'imageDir',
+    asset: 'assetId',
   }
   while (argv.length) {
     const flag = argv.shift()!
@@ -86,6 +89,14 @@ export function parseInvocation(args: readonly string[]) {
     const key =
       map[flag.slice(2)] ??
       flag.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase())
+    if (key === 'kinds') {
+      input[key] = value.split(',').map((kind) => kind.trim())
+      continue
+    }
+    if (key === 'assetId') {
+      input[key] = value
+      continue
+    }
     if (key === 'imageDir') {
       imageDir = value
       continue
@@ -104,6 +115,7 @@ export function parseInvocation(args: readonly string[]) {
         'timeUs',
         'startUs',
         'endUs',
+        'silenceThresholdDbfs',
       ].includes(key)
     ) {
       const n = Number(value)

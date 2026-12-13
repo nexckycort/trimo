@@ -1,8 +1,10 @@
 import {
+  ANALYSIS_KINDS,
   AnalyzeMedia,
   AgentError,
   DEFAULT_ANALYSIS_US,
   MAX_ANALYSIS_US,
+  MAX_AUDIO_ANALYSIS_US,
 } from '@trimo/agent'
 import { Schema } from 'effect'
 import { originalFile } from '@/editor/derived-jobs'
@@ -14,6 +16,7 @@ import type {
   MediaAnalysisRequest,
   MediaAnalysisResult,
 } from './media-analysis.worker'
+import { transcriptClips } from './placements'
 
 const cache = new Map<string, MediaAnalysisResult>()
 const transcripts = new Map<
@@ -41,17 +44,22 @@ export const analyzeMedia: AgentCommandHandler = async (params, context) => {
       'unsupported_media',
       'Media analysis requires audio or video'
     )
-  const startUs = options.startUs ?? 0
-  const endUs =
-    options.endUs ?? Math.min(asset.durationUs, startUs + DEFAULT_ANALYSIS_US)
-  if (
-    endUs > asset.durationUs ||
-    endUs <= startUs ||
-    endUs - startUs > MAX_ANALYSIS_US
-  )
+  const kinds = options.kinds ?? ANALYSIS_KINDS
+  const startUs = options.wholeAsset ? 0 : (options.startUs ?? 0)
+  const endUs = options.wholeAsset
+    ? asset.durationUs
+    : (options.endUs ??
+      Math.min(asset.durationUs, startUs + DEFAULT_ANALYSIS_US))
+  const framesOrSpeech =
+    options.transcribe === true ||
+    (asset.kind === 'video' && kinds.includes('shots'))
+  const limitUs = framesOrSpeech ? MAX_ANALYSIS_US : MAX_AUDIO_ANALYSIS_US
+  if (endUs > asset.durationUs || endUs <= startUs || endUs - startUs > limitUs)
     throw new AgentError(
       'bad_request',
-      'Choose a range within the asset of at most five minutes'
+      framesOrSpeech
+        ? 'Choose a range within the asset of at most five minutes, or leave out shots and transcribe'
+        : 'Choose a range within the asset of at most four hours'
     )
   const file = await originalFile(asset)
   context.signal.throwIfAborted()
@@ -67,6 +75,9 @@ export const analyzeMedia: AgentCommandHandler = async (params, context) => {
     file.size,
     startUs,
     endUs,
+    kinds,
+    options.silenceThresholdDbfs,
+    options.minSilenceUs,
   ])
   const scope = {
     assetId: asset.id,
@@ -85,7 +96,9 @@ export const analyzeMedia: AgentCommandHandler = async (params, context) => {
       ...scope,
       ...stored,
       cached: true,
-      ...(savedTranscript && { transcript: savedTranscript }),
+      ...(savedTranscript && {
+        transcript: placed(savedTranscript, asset.id),
+      }),
     }
   if (analyzing)
     throw new AgentError('busy', 'A media analysis is already running')
@@ -95,7 +108,19 @@ export const analyzeMedia: AgentCommandHandler = async (params, context) => {
       stored ??
       (await withHeartbeat(
         runAnalysis(
-          { file, startUs, endUs, video: asset.kind === 'video' },
+          {
+            file,
+            startUs,
+            endUs,
+            video: asset.kind === 'video',
+            kinds,
+            ...(options.silenceThresholdDbfs !== undefined && {
+              silenceThresholdDbfs: options.silenceThresholdDbfs,
+            }),
+            ...(options.minSilenceUs !== undefined && {
+              minSilenceUs: options.minSilenceUs,
+            }),
+          },
           context.signal
         ),
         () => context.progress(0, 'Analyzing source media')
@@ -123,12 +148,29 @@ export const analyzeMedia: AgentCommandHandler = async (params, context) => {
       ...scope,
       ...result,
       cached: false,
-      ...(transcript && { transcript }),
+      ...(transcript && { transcript: placed(transcript, asset.id) }),
     }
   } finally {
     analyzing = false
   }
 }
+
+const placed = (
+  transcript:
+    | Awaited<ReturnType<typeof analyzeTranscript>>
+    | { status: 'no_audio' },
+  assetId: string
+) =>
+  transcript.status === 'complete'
+    ? {
+        ...transcript,
+        clips: transcriptClips(
+          editorStore.state.history.present,
+          assetId,
+          transcript.segments.flatMap((segment) => segment.words)
+        ),
+      }
+    : transcript
 
 const storeResult = <T>(
   entries: Map<string, T>,

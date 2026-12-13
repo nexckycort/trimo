@@ -1,11 +1,15 @@
-const SILENCE_POWER = 10 ** (-45 / 10)
-const MIN_SILENCE_US = 250_000
+export const DEFAULT_SILENCE_DBFS = -45
+export const DEFAULT_MIN_SILENCE_US = 250_000
 const WINDOWS_PER_SECOND = 50
 
 const dbfs = (power: number) =>
   power > 0 ? Math.round(1_000 * Math.log10(power)) / 100 : null
 
-export const createSignalStats = () => {
+export const createSignalStats = (
+  thresholdDbfs = DEFAULT_SILENCE_DBFS,
+  minSilenceUs = DEFAULT_MIN_SILENCE_US
+) => {
+  const silencePower = 10 ** (thresholdDbfs / 10)
   const silence: { startUs: number; endUs: number }[] = []
   let sum = 0
   let peak = 0
@@ -17,14 +21,14 @@ export const createSignalStats = () => {
   let lastEndUs = 0
 
   const closeSilence = (endUs: number) => {
-    if (silenceStartUs !== null && endUs - silenceStartUs >= MIN_SILENCE_US)
+    if (silenceStartUs !== null && endUs - silenceStartUs >= minSilenceUs)
       silence.push({ startUs: silenceStartUs, endUs })
     silenceStartUs = null
   }
 
   const finishWindow = () => {
     if (windowFrames === 0) return
-    if (energy / windowFrames >= SILENCE_POWER) closeSilence(windowStartUs)
+    if (energy / windowFrames >= silencePower) closeSilence(windowStartUs)
     else silenceStartUs ??= windowStartUs
     energy = 0
     windowFrames = 0
@@ -62,8 +66,8 @@ export const createSignalStats = () => {
         samples,
         rmsDbfs: dbfs(samples ? sum / samples : 0),
         samplePeakDbfs: dbfs(peak ** 2),
-        silenceThresholdDbfs: -45,
-        minSilenceUs: MIN_SILENCE_US,
+        silenceThresholdDbfs: thresholdDbfs,
+        minSilenceUs,
         silence,
       }
     },

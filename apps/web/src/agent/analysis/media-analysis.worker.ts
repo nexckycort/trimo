@@ -1,7 +1,8 @@
+import type { ANALYSIS_KINDS } from '@trimo/agent'
+import { createLoudnessMeter } from '@trimo/core'
 import { registerHevc } from '@trimo/web-engine'
 import { ALL_FORMATS, AudioSampleSink, BlobSource, Input } from 'mediabunny'
 import { createOnsetDetector } from '@/editor/beats/onset'
-import { createLoudnessMeter } from './loudness'
 import { analyzeShots } from './shot-analysis'
 import { createSignalStats } from './signal-stats'
 
@@ -10,6 +11,9 @@ export type MediaAnalysisRequest = {
   startUs: number
   endUs: number
   video: boolean
+  kinds: readonly (typeof ANALYSIS_KINDS)[number][]
+  silenceThresholdDbfs?: number
+  minSilenceUs?: number
 }
 export type MediaAnalysisResult = Awaited<ReturnType<typeof analyze>>
 
@@ -20,7 +24,11 @@ const analyze = async (request: MediaAnalysisRequest) => {
     source: new BlobSource(request.file),
   })
   try {
-    const video = request.video ? await input.getPrimaryVideoTrack() : null
+    const wants = new Set(request.kinds)
+    const video =
+      request.video && wants.has('shots')
+        ? await input.getPrimaryVideoTrack()
+        : null
     const shots =
       video && (await video.canDecode())
         ? await analyzeShots(video, request.startUs, request.endUs)
@@ -29,12 +37,14 @@ const analyze = async (request: MediaAnalysisRequest) => {
     if (!track) return { audio: null, shots }
     if (!(await track.canDecode()))
       return { audio: null, shots, audioIssue: 'unsupported_codec' }
-    const stats = createSignalStats()
-    const loudness = createLoudnessMeter(
-      track.numberOfChannels,
-      track.sampleRate
+    const stats = createSignalStats(
+      request.silenceThresholdDbfs,
+      request.minSilenceUs
     )
-    const onset = createOnsetDetector()
+    const loudness = wants.has('loudness')
+      ? createLoudnessMeter(track.numberOfChannels, track.sampleRate)
+      : null
+    const onset = wants.has('beats') ? createOnsetDetector() : null
     let pcm = new Float32Array(0)
     for await (const sample of new AudioSampleSink(track).samples(
       request.startUs / 1e6,
@@ -68,14 +78,29 @@ const analyze = async (request: MediaAnalysisRequest) => {
       const atUs = audio.microsecondTimestamp + (first * 1e6) / audio.sampleRate
       stats.add(block, audio.numberOfChannels, audio.sampleRate, atUs)
       loudness?.add(block, atUs)
-      onset.add(block, audio.numberOfChannels, audio.sampleRate, atUs)
+      onset?.add(block, audio.numberOfChannels, audio.sampleRate, atUs)
     }
+    const measured = stats.finish()
+    const reading = loudness?.finish()
     return {
       shots,
       audio: {
-        ...stats.finish(),
-        integratedLufs: loudness?.integratedLufs() ?? null,
-        beatsUs: onset.beatsUs,
+        samples: measured.samples,
+        ...(wants.has('levels') && {
+          rmsDbfs: measured.rmsDbfs,
+          samplePeakDbfs: measured.samplePeakDbfs,
+        }),
+        ...(wants.has('silences') && {
+          silenceThresholdDbfs: measured.silenceThresholdDbfs,
+          minSilenceUs: measured.minSilenceUs,
+          silence: measured.silence,
+        }),
+        ...(reading && {
+          integratedLufs: rounded(reading.integratedLufs),
+          loudnessRangeLu: rounded(reading.loudnessRangeLu),
+          truePeakDbtp: rounded(reading.truePeakDbtp),
+        }),
+        ...(onset && { beatsUs: onset.beatsUs }),
         sampleRate: track.sampleRate,
         channels: track.numberOfChannels,
       },
@@ -84,6 +109,9 @@ const analyze = async (request: MediaAnalysisRequest) => {
     input.dispose()
   }
 }
+
+const rounded = (value: number | null) =>
+  value === null ? null : Math.round(value * 100) / 100
 
 self.addEventListener(
   'message',

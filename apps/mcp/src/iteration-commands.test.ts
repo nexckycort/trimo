@@ -43,6 +43,34 @@ test('parses the documented command aliases and time flags', () => {
   })
 })
 
+test('parses an analyze request with kinds and silence settings', () => {
+  expect(
+    parseInvocation([
+      'analyze',
+      '--asset',
+      'a1',
+      '--kinds',
+      'silences, loudness',
+      '--silence-threshold-dbfs',
+      '-38',
+      '--min-silence-us',
+      '0.4s',
+      '--whole-asset',
+      'true',
+    ])
+  ).toEqual({
+    name: 'analyze_media',
+    input: {
+      assetId: 'a1',
+      kinds: ['silences', 'loudness'],
+      silenceThresholdDbfs: -38,
+      minSilenceUs: '0.4s',
+      wholeAsset: true,
+    },
+    imageDir: undefined,
+  })
+})
+
 test('rejects invalid times and missing flag values', () => {
   expect(() => parseInvocation(['frame', '--at', '-1'])).toThrow('Invalid time')
   expect(() => parseInvocation(['frame', '--at'])).toThrow('Missing value')

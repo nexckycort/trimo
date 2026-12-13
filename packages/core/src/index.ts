@@ -636,3 +636,4 @@ export {
   type VectorSceneInput,
   type VectorPrimitive,
 } from './vector-scenes.ts'
+export { createLoudnessMeter, type LoudnessReading } from './loudness-meter.ts'

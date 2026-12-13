@@ -11,9 +11,11 @@ export {
   accessError,
 } from './access.ts'
 export {
+  ANALYSIS_KINDS,
   AnalyzeMedia,
   DEFAULT_ANALYSIS_US,
   MAX_ANALYSIS_US,
+  MAX_AUDIO_ANALYSIS_US,
   TRANSCRIPT_LANGUAGES,
 } from './analysis.ts'
 export { AgentError, ERROR_CODES } from './errors.ts'

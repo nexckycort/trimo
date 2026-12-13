@@ -27,3 +27,16 @@ test('keeps gaps out of PCM observations and represents digital silence without 
     silence: [],
   })
 })
+
+test('a custom threshold and minimum duration decide what counts as silence', () => {
+  const stats = createSignalStats(-20, 100_000)
+  stats.add(new Float32Array(160).fill(0.05), 1, 1000, 0)
+  stats.add(new Float32Array(100).fill(0.5), 1, 1000, 160_000)
+  stats.add(new Float32Array(60).fill(0.05), 1, 1000, 260_000)
+  stats.add(new Float32Array(100).fill(0.5), 1, 1000, 320_000)
+  expect(stats.finish()).toMatchObject({
+    silenceThresholdDbfs: -20,
+    minSilenceUs: 100_000,
+    silence: [{ startUs: 0, endUs: 160_000 }],
+  })
+})

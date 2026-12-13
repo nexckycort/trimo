@@ -15,6 +15,7 @@ const timingFields = new Set([
   'fadeOutUs',
   'deltaUs',
   'offsetUs',
+  'minSilenceUs',
   'add',
 ])
 const reference = /^(playhead|end|cut:\d+|beat:\d+)([+-].+)?$/i
