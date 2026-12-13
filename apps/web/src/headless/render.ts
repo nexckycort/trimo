@@ -6,6 +6,7 @@ import { runExport } from '@/export/export-job'
 import { inspectExport } from '@/export/export-report'
 import { resolveExportSettings } from '@/export/resolve-export-settings'
 import { waitForStabilization } from '@/export/stabilization-wait'
+import { renderErrorMessage } from './render-error'
 import { prepareRenderProject } from './render-project'
 
 const token = location.hash.slice(1)
@@ -66,9 +67,8 @@ const render = async () => {
 if (location.hostname === '127.0.0.1' && /^[a-f0-9]{64}$/.test(token)) {
   history.replaceState(null, '', location.pathname)
   void render().catch((error: unknown) =>
-    event({
-      type: 'error',
-      message: error instanceof Error ? error.message : String(error),
-    }).catch(() => undefined)
+    event({ type: 'error', message: renderErrorMessage(error) }).catch(
+      () => undefined
+    )
   )
 }
