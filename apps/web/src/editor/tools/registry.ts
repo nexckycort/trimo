@@ -12,6 +12,7 @@ import { keyframeTools } from '../keyframes/tools'
 import { lookTools } from '../look/tools'
 import { overlayTools } from '../overlay/tools'
 import { recordTools } from '../record/tools'
+import { roughCutTools } from '../rough-cut/tools'
 import { socialTools } from '../social/tools'
 import { stabilizeTools } from '../stabilize/tools'
 import { stickerTools } from '../stickers/tools'
@@ -37,6 +38,7 @@ export const TOOLS: readonly Tool[] = [
   ...lookTools,
   ...overlayTools,
   ...recordTools,
+  ...roughCutTools,
   ...socialTools,
   ...stabilizeTools,
   ...stickerTools,

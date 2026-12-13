@@ -42,6 +42,14 @@ public final class TrimoEngineModule: Module {
       }
     }
 
+    AsyncFunction("measureAudioEnergy") { (uri: String, startUs: Double, endUs: Double) async throws -> [String: Any] in
+      do {
+        return try await AudioEnergy.measure(uri: uri, startUs: startUs, endUs: endUs)
+      } catch {
+        throw AudioEnergyFailedException(uri).causedBy(error)
+      }
+    }
+
     AsyncFunction("extractFrame") { (uri: String, timeUs: Double, maxSize: Int, outputUri: String) async throws -> String in
       do {
         try await ThumbnailGenerator.frame(uri: uri, timeUs: timeUs, maxSize: maxSize, to: resolveMediaURL(outputUri))
@@ -306,6 +314,12 @@ final class ProxyFailedException: GenericException<String> {
 final class BeatDetectionFailedException: GenericException<String> {
   override var reason: String {
     "Could not detect the beats of '\(param)'"
+  }
+}
+
+final class AudioEnergyFailedException: GenericException<String> {
+  override var reason: String {
+    "Could not measure the audio of '\(param)'"
   }
 }
 

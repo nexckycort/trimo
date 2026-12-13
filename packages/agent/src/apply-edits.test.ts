@@ -389,3 +389,50 @@ test('applies disjoint source ranges atomically on all media lanes', () => {
     },
   })
 })
+
+const loaded = addImported(project, [asset], () => 'clip')
+const rejected = (op: Parameters<typeof applyEdits>[1][number]) =>
+  applyEdits(loaded, [op], context)
+
+describe('rough-cut edits', () => {
+  const silences = [{ startUs: 1_000_000, endUs: 2_000_000 }]
+
+  test('remove_silences reports the clips it creates', () => {
+    const result = applyEdits(
+      loaded,
+      [{ op: 'remove_silences', assetId: 'a', silences, paddingUs: 0 }],
+      { ...context, newId: () => 'piece' }
+    )
+    expect(result).toMatchObject({
+      _tag: 'Applied',
+      created: [{ index: 0, kind: 'clip', id: 'piece' }],
+    })
+  })
+
+  test('remove_silences rejects unknown clips, assets and empty ranges', () => {
+    expect(
+      rejected({
+        op: 'remove_silences',
+        assetId: 'a',
+        silences,
+        clipIds: ['x'],
+      })
+    ).toMatchObject({ _tag: 'Rejected', code: 'not_found' })
+    expect(
+      rejected({ op: 'remove_silences', assetId: 'zzz', silences })
+    ).toMatchObject({ _tag: 'Rejected', code: 'not_found' })
+    expect(
+      rejected({
+        op: 'remove_silences',
+        assetId: 'a',
+        silences: [{ startUs: 5, endUs: 5 }],
+      })
+    ).toMatchObject({ _tag: 'Rejected', code: 'invalid' })
+  })
+
+  test('snap_cuts_to_beat without a cut near a marker is unchanged', () => {
+    expect(
+      applyEdits(loaded, [{ op: 'snap_cuts_to_beat' }], context)
+    ).toMatchObject({ _tag: 'Applied', unchanged: [0] })
+  })
+})

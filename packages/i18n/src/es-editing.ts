@@ -117,4 +117,27 @@ export const esEditing: EditingStrings = {
     failed: 'No se pudo encontrar el ritmo de este audio.',
     noAudio: 'Agrega música para detectar su ritmo.',
   },
+  roughCut: {
+    silences: 'Silencios',
+    snap: 'Ajustar cortes',
+    scope: 'Aplicar a',
+    scopeClip: 'Clip',
+    scopeAll: 'Todos los clips',
+    threshold: 'Umbral',
+    minSilence: 'Silencio mínimo',
+    padding: 'Margen',
+    reach: 'Alcance',
+    listening: 'Buscando silencios…',
+    failed: 'No se pudo leer el audio.',
+    noAudio: 'Este clip no tiene audio.',
+    noSilences: 'No hay silencios',
+    removes: (count: number, seconds: number) =>
+      `Quita ${count} ${count === 1 ? 'silencio' : 'silencios'}, ${seconds.toFixed(1).replace('.', ',')} s`,
+    removeAction: 'Quitar silencios',
+    noBeats: 'Primero marca o detecta el ritmo (Audio, Ritmo).',
+    noCuts: 'Ningún corte está cerca de un tiempo',
+    moves: (count: number) =>
+      `Ajusta ${count} ${count === 1 ? 'corte' : 'cortes'} al ritmo`,
+    snapAction: 'Ajustar al ritmo',
+  },
 }

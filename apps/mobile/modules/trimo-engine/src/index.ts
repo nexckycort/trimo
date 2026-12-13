@@ -2,6 +2,7 @@ import { NativeModule, requireNativeModule, requireNativeView } from 'expo'
 import type { ComponentType } from 'react'
 import type {
   ArchiveFileEntry,
+  AudioEnergy,
   ArchiveProgressEvent,
   ExportCapabilities,
   TextImage,
@@ -78,6 +79,11 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
   probeAudio(uri: string): Promise<number>
   probeVideo(uri: string): Promise<VideoProbe>
   detectBeats(uri: string, startUs: number, endUs: number): Promise<number[]>
+  measureAudioEnergy(
+    uri: string,
+    startUs: number,
+    endUs: number
+  ): Promise<AudioEnergy>
   exportVideo(
     timeline: string,
     options: ExportVideoOptions
@@ -109,6 +115,7 @@ export const PreviewView: ComponentType<PreviewViewProps> =
 
 export type {
   ArchiveFileEntry,
+  AudioEnergy,
   ArchiveProgressEvent,
   ExportCapabilities,
   BeatProgressEvent,

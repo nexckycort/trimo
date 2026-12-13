@@ -251,7 +251,7 @@ export const trimClip = (
   }
 }
 
-const shiftKeyframes = (keyframes: Clip['keyframes'], byUs: number) =>
+export const shiftKeyframes = (keyframes: Clip['keyframes'], byUs: number) =>
   keyframes.length === 0
     ? keyframes
     : keyframes.map((keyframe) => ({

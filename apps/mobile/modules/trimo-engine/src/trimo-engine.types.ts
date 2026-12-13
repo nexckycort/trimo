@@ -21,6 +21,12 @@ export type CutoutMatte = { uri: string; width: number; height: number }
 
 export type ExportProgressEvent = { progress: number }
 
+export type AudioEnergy = {
+  hasAudio: boolean
+  windowUs: number
+  energies: number[]
+}
+
 export type BeatProgressEvent = { progress: number }
 
 export type ExportVideoOptions = {

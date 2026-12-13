@@ -254,6 +254,26 @@ const validate = (
     )
       return { code: 'invalid' as const, message: 'Invalid source range' }
   }
+  if (op.op === 'remove_silences') {
+    const missing = op.clipIds?.find(
+      (id) => !project.clips.some((clip) => clip.id === id)
+    )
+    if (missing)
+      return {
+        code: 'not_found' as const,
+        message: `Clip ${missing} was not found`,
+      }
+    if (!project.assets[op.assetId])
+      return {
+        code: 'not_found' as const,
+        message: `Asset ${op.assetId} was not found`,
+      }
+    if (op.silences.some((range) => range.endUs <= range.startUs))
+      return {
+        code: 'invalid' as const,
+        message: 'Each silence needs endUs greater than startUs',
+      }
+  }
   const targetId =
     op.op === 'move_clip' || op.op === 'trim_clip' ? op.clipId : undefined
   if (targetId && !project.clips.some((clip) => clip.id === targetId))

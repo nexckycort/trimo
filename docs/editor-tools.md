@@ -56,7 +56,7 @@ Leave gaps so others can slot in. Delete is `1000`, except on a clip, where it s
 | Scope | Taken today |
 | --- | --- |
 | `root` | Edit 100, Audio 200, Text 300, Overlay 400, Filters 500, Canvas 600, Social preview 650, Record 850, Add 900 |
-| `clip` | Split 100, Delete 110, Animation 140, Speed 150, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Volume 300, Fade 310, Extract audio 320, Filters 400, Effects 405, Adjust 410, Transform 500, Crop 510, Curve 520, Stabilize 530 |
+| `clip` | Split 100, Delete 110, Animation 140, Speed 150, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Silences 240, Snap cuts 250, Volume 300, Fade 310, Extract audio 320, Filters 400, Effects 405, Adjust 410, Transform 500, Crop 510, Curve 520, Stabilize 530 |
 | `audio` | Volume 100, Fade 310, Delete 1000 |
 | `text` | Link 40 (captions only), Templates 50, Edit 100, Duplicate 110 (web; mobile duplicates from the preview), Font 150, Words 160, Style 200, Animation 250, Curve 260, Delete 1000 |
 | `transition` | Transition 100 |
@@ -140,3 +140,4 @@ Every label lives in `packages/i18n/src/en.ts` and `packages/i18n/src/es.ts` (ty
 - Add text opens the Inspector with the text field and templates.
 - Auto-captions run Whisper base (`onnx-community/whisper-base_timestamped`, MIT) with `@huggingface/transformers` in `captions/whisper.worker.ts`: WebGPU when the browser has an adapter (about 210 MB: fp32 encoder, q4 decoder), WebAssembly otherwise (about 80 MB, q8). The model downloads only when the user asks and stays in Cache Storage; the worker decodes the clips' audio with Mediabunny and resamples it to 16 kHz mono. ONNX Runtime loads its wasm from jsDelivr: `vite.config.ts` resolves the `onnxruntime-web-use-extern-wasm` condition so the 26 MB file isn't bundled (Cloudflare Pages caps a file at 25 MiB).
 - Caption imports accept up to 1 MiB and 5,000 cues. Closing the Captions inspector cancels its transcription or download.
+- Silences and Snap cuts (`rough-cut/`) are clip panels on both platforms. Silences measures the source audio once into 10 ms energy windows (a worker with Mediabunny on the web; the `measureAudioEnergy` engine method on mobile, MediaCodec on Android and AVAssetReader on iOS) and `silencesInSource` from `core` turns them into ranges, so the sliders re-preview without decoding again. Applying calls `removeSilences` or `snapCutsToBeats` through `edit`, one undo step each.

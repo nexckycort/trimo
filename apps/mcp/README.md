@@ -51,13 +51,13 @@ For manual registration, including when you use the npm package, configure a loc
 
 ## Tools
 
-The server exposes 78 tools.
+The server exposes 80 tools.
 
 - Project and session: `connect`, `get_state`, `get_capabilities`, `get_schema`, `list_projects`, `create_project`, `open_project`, `wait_until_ready`, `open_project_file`, `save_project_file`.
 - Editing and timeline: `apply_edits`, `set_timeline`, `add_clip`, `move_clip`, `trim_clip`, `split_clip`, `update_clip`, `duplicate_clip`, `delete_item`, `set_clip_look`, `set_clip_framing`.
 - Media: `import_media`, `analyze_media`.
 - Checkpoints: `save_checkpoint`, `list_checkpoints`, `restore_checkpoint`, `delete_checkpoint`.
-- Additional edits: `set_clip_animation`, `set_transition`, `set_stabilization`, `clip_to_overlay`, `extract_audio`, `replace_media`, `add_text`, `update_text`, `style_text_range`, `duplicate_text`, `set_captions`, `add_filter_segment`, `update_filter_segment`, `set_keyframe`, `remove_keyframe`, `add_audio`, `update_audio`, `split_audio`, `set_track_muted`, `add_overlay`, `update_overlay`, `set_canvas`, `set_markers`.
+- Additional edits: `set_clip_animation`, `set_transition`, `set_stabilization`, `clip_to_overlay`, `extract_audio`, `replace_media`, `add_text`, `update_text`, `style_text_range`, `duplicate_text`, `set_captions`, `add_filter_segment`, `update_filter_segment`, `set_keyframe`, `remove_keyframe`, `add_audio`, `update_audio`, `split_audio`, `set_track_muted`, `add_overlay`, `update_overlay`, `set_canvas`, `set_markers`, `remove_silences`, `snap_cuts_to_beat`.
 - Playback and history: `seek`, `play`, `pause`, `undo`, `redo`.
 - Motion graphics: `add_motion_graphic`, `add_vector_scene`, `add_audio_visualizer`, `import_fframes_render` (see [motion guide](../../docs/motion-graphics.md)).
 - Iteration: `inspect_motion`, `contact_sheet`, `inspect_colors`, `detect_black_frames`, `inspect_keyframes`, `inspect_layout`, `validate_project`, `inspect_audio`, `detect_beats`, `compare_revisions`, `get_feedback`, `add_feedback`, `resolve_feedback`, `preview_range`, `render_range`. See [Agent Studio](../../docs/agent-studio.md).
@@ -74,6 +74,8 @@ The server exposes 78 tools.
 - `export_video` reports the finished file's duration, container, codecs, dimensions, size, sampled frame rate, bitrate and audio format where available. These values come from the exported file. A `resolution` or `fps` the project can't export, or `audioOnly` for a project with sped-up or reversed clips, fails with `unsupported_export` and a hint listing the valid choices before rendering. `trimo render` fails the same way.
 
 `get_schema` returns the JSON schema of every edit operation (or of one, with `op`) together with the filter, adjustment, effect, transition, text style and caption style names. It needs no editor connection; `trimo schema [OP]` prints the same document.
+
+Feed the `silence` ranges from `analyze_media` to `remove_silences`, and run `snap_cuts_to_beat` after `set_markers` ([rough cut](../../docs/agent-studio.md#rough-cut)).
 
 To install the optional workflow skill in Codex or Claude Code, run the matching command. Both commands also accept `--directory SKILLS_ROOT`.
 

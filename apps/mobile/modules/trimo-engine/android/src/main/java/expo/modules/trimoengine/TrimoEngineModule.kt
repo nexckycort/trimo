@@ -107,6 +107,15 @@ class TrimoEngineModule : Module() {
       }
     }
 
+    AsyncFunction("measureAudioEnergy") { uri: String, startUs: Double, endUs: Double, promise: Promise ->
+      val applicationContext = context.applicationContext
+      thumbnailQueue.value.execute {
+        runCatching { AudioEnergy.measure(applicationContext, uri, startUs.toLong(), endUs.toLong()) }
+          .onSuccess { promise.resolve(it) }
+          .onFailure { promise.reject("ERR_AUDIO_ENERGY", it.message, it) }
+      }
+    }
+
     AsyncFunction("extractFrame") { uri: String, timeUs: Double, maxSize: Int, outputUri: String, promise: Promise ->
       val generator = thumbnails
       val output = MediaSize.fileOf(outputUri)

@@ -124,6 +124,30 @@ export {
   trimRangeUs,
 } from './timeline.ts'
 export {
+  type CutSnap,
+  DEFAULT_CUT_SNAP_TOLERANCE_US,
+  planCutSnaps,
+  snapCutsToBeats,
+} from './cut-snap.ts'
+export { removeRanges, type TimeRange } from './remove-ranges.ts'
+export {
+  createEnergyMeter,
+  createSilenceDetector,
+  type MeasuredEnergy,
+  silencesFromEnergy,
+  silencesInSource,
+} from './silence-detection.ts'
+export {
+  DEFAULT_SILENCE_MIN_US,
+  DEFAULT_SILENCE_PADDING_US,
+  DEFAULT_SILENCE_THRESHOLD_DBFS,
+  removeSilences,
+  type SilenceCutInput,
+  silencePlan,
+  silenceRanges,
+  silenceWindows,
+} from './silence-cuts.ts'
+export {
   type LaneLayout,
   laneLayout,
   type LaneMetrics,

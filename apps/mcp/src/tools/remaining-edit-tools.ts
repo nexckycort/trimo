@@ -97,6 +97,16 @@ const tools = [
     name: 'set_markers',
     description: 'Clear and add timeline beat markers.',
   },
+  {
+    name: 'remove_silences',
+    description:
+      'Cut silent source ranges (from analyze_media) out of clips, keep padding around speech and shift later captions, overlays and audio so they stay in sync.',
+  },
+  {
+    name: 'snap_cuts_to_beat',
+    description:
+      'Move main-track cuts to the nearest timeline beat marker within a tolerance without changing the length of the timeline.',
+  },
 ] as const
 
 export const createRemainingEditTools = (

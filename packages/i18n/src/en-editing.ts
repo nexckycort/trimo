@@ -110,6 +110,29 @@ export const enEditing = {
     failed: 'Could not find the beats in this audio.',
     noAudio: 'Add music to detect its beats.',
   },
+  roughCut: {
+    silences: 'Silences',
+    snap: 'Snap cuts',
+    scope: 'Apply to',
+    scopeClip: 'Clip',
+    scopeAll: 'All clips',
+    threshold: 'Threshold',
+    minSilence: 'Min silence',
+    padding: 'Padding',
+    reach: 'Reach',
+    listening: 'Listening for silences…',
+    failed: 'Could not read the audio.',
+    noAudio: 'This clip has no audio.',
+    noSilences: 'No silences found',
+    removes: (count: number, seconds: number) =>
+      `Removes ${count} ${count === 1 ? 'silence' : 'silences'}, ${seconds.toFixed(1)} s`,
+    removeAction: 'Remove silences',
+    noBeats: 'Mark or detect beats first (Audio, Beats).',
+    noCuts: 'No cut is near a beat',
+    moves: (count: number) =>
+      `Snaps ${count} ${count === 1 ? 'cut' : 'cuts'} to the beat`,
+    snapAction: 'Snap to beat',
+  },
 }
 
 export type EditingStrings = typeof enEditing

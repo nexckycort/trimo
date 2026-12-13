@@ -77,10 +77,10 @@ describe('stdio MCP protocol', () => {
     })
   })
 
-  it('lists all 78 tools with JSON schemas', async () => {
+  it('lists all 80 tools with JSON schemas', async () => {
     const client = await setup()
     const result = await client.listTools()
-    expect(result.tools).toHaveLength(78)
+    expect(result.tools).toHaveLength(80)
     expect(result.tools.every((tool) => tool.annotations !== undefined)).toBe(
       true
     )
@@ -172,6 +172,8 @@ describe('stdio MCP protocol', () => {
       'update_overlay',
       'set_canvas',
       'set_markers',
+      'remove_silences',
+      'snap_cuts_to_beat',
       'seek',
       'play',
       'pause',

@@ -11,6 +11,7 @@ import {
   handleLookTransition,
 } from './look-transition-ops.ts'
 import type { WireMediaRef } from './parts.ts'
+import { handleRoughCut, roughCutSchemas } from './rough-cut-ops.ts'
 import { textMediaSchemas, handleTextMedia } from './text-media-ops.ts'
 
 export const EditOp = Schema.Union([
@@ -22,6 +23,7 @@ export const EditOp = Schema.Union([
   ...keyAudioSchemas,
   ...laneMediaSchemas,
   ...lookTransitionSchemas,
+  ...roughCutSchemas,
 ])
 export type EditOp = typeof EditOp.Type
 export type HandlerContext = {
@@ -70,6 +72,9 @@ export const handleEditOp = (
     case 'set_clip_framing':
     case 'set_clip_animation':
       return handleLookTransition(project, op)
+    case 'remove_silences':
+    case 'snap_cuts_to_beat':
+      return handleRoughCut(project, op, context.newId)
     default:
       return handleExtendedOp(project, op, context.newId)
   }
