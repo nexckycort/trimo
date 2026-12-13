@@ -32,23 +32,23 @@ export const prepareRenderProject = async (
     }
   }
   const assets = await files.reduce<Promise<Asset[]>>(
-    async (pending, source, index) => {
-      const collected = await pending
-      const id = crypto.randomUUID()
-      const path = mediaPath(id, { name: source.name, type: source.mime })
-      const file = await receiveFile(path, source, () =>
-        request(`/inputs/${index}`)
-      )
-      const asset = toAsset(
-        await probeMedia(file, { platformCodecsOnly: true }),
-        id,
-        path
-      )
-      if (!asset)
-        throw new Error(`Could not decode ${source.name} with this browser`)
-      progress((index + 1) / files.length)
-      return [...collected, asset]
-    },
+    (pending, source, index) =>
+      pending.then(async (collected) => {
+        const id = crypto.randomUUID()
+        const path = mediaPath(id, { name: source.name, type: source.mime })
+        const file = await receiveFile(path, source, () =>
+          request(`/inputs/${index}`)
+        )
+        const asset = toAsset(
+          await probeMedia(file, { platformCodecsOnly: true }),
+          id,
+          path
+        )
+        if (!asset)
+          throw new Error(`Could not decode ${source.name} with this browser`)
+        progress((index + 1) / files.length)
+        return [...collected, asset]
+      }),
     Promise.resolve([])
   )
   return addImported(
