@@ -9,12 +9,17 @@ import { originalFile } from '@/editor/derived-jobs'
 import { editorStore } from '@/editor/editor-store'
 import { withHeartbeat } from '../commands/heartbeat'
 import type { AgentCommandHandler } from '../dispatch'
+import { analyzeTranscript } from './asset-transcript'
 import type {
   MediaAnalysisRequest,
   MediaAnalysisResult,
 } from './media-analysis.worker'
 
 const cache = new Map<string, MediaAnalysisResult>()
+const transcripts = new Map<
+  string,
+  Awaited<ReturnType<typeof analyzeTranscript>>
+>()
 let analyzing = false
 
 export const analyzeMedia: AgentCommandHandler = async (params, context) => {
@@ -70,26 +75,71 @@ export const analyzeMedia: AgentCommandHandler = async (params, context) => {
     durationUs: asset.durationUs,
   }
   const stored = cache.get(key)
-  if (stored) return { ...scope, ...stored, cached: true }
+  const language = options.language ?? 'auto'
+  const speechKey = JSON.stringify([key, language])
+  const savedTranscript = options.transcribe
+    ? transcripts.get(speechKey)
+    : undefined
+  if (stored && (!options.transcribe || savedTranscript))
+    return {
+      ...scope,
+      ...stored,
+      cached: true,
+      ...(savedTranscript && { transcript: savedTranscript }),
+    }
   if (analyzing)
     throw new AgentError('busy', 'A media analysis is already running')
   analyzing = true
   try {
-    const result = await withHeartbeat(
-      runAnalysis({ file, startUs, endUs }, context.signal),
-      () => context.progress(0, 'Analyzing source media')
-    )
+    const result =
+      stored ??
+      (await withHeartbeat(
+        runAnalysis(
+          { file, startUs, endUs, video: asset.kind === 'video' },
+          context.signal
+        ),
+        () => context.progress(0, 'Analyzing source media')
+      ))
+    if (!stored) storeResult(cache, key, result, 24)
+    const transcript = options.transcribe
+      ? result.audio?.samples
+        ? (savedTranscript ??
+          (await withHeartbeat(
+            analyzeTranscript(
+              { file, inUs: startUs, outUs: endUs, offsetUs: startUs },
+              language,
+              context.signal,
+              context.progress
+            ),
+            () => context.progress(0, 'Analyzing local speech')
+          )))
+        : { status: 'no_audio' as const }
+      : undefined
     if (editorStore.state.history.present.id !== project.id)
       throw new AgentError('project_changed', 'The open project changed')
-    cache.set(key, result)
-    if (cache.size > 24) {
-      const first = cache.keys().next().value
-      if (first !== undefined) cache.delete(first)
+    if (transcript?.status === 'complete')
+      storeResult(transcripts, speechKey, transcript, 8)
+    return {
+      ...scope,
+      ...result,
+      cached: false,
+      ...(transcript && { transcript }),
     }
-    return { ...scope, ...result, cached: false }
   } finally {
     analyzing = false
   }
+}
+
+const storeResult = <T>(
+  entries: Map<string, T>,
+  key: string,
+  value: T,
+  limit: number
+) => {
+  entries.set(key, value)
+  if (entries.size <= limit) return
+  const first = entries.keys().next().value
+  if (first !== undefined) entries.delete(first)
 }
 
 const runAnalysis = (request: MediaAnalysisRequest, signal: AbortSignal) =>

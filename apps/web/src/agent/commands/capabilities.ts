@@ -38,7 +38,7 @@ export const getCapabilities = async (
   dryRun: true,
   mediaAnalysis: {
     maxRangeUs: MAX_ANALYSIS_US,
-    features: ['silence', 'beats', 'audioLevels'],
+    features: ['silence', 'beats', 'audioLevels', 'shots', 'transcription'],
   },
   preview: {
     contactSheetFrames: MAX_CONTACT_FRAMES,

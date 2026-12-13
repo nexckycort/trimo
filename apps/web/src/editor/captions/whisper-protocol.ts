@@ -1,3 +1,4 @@
+import { TRANSCRIPT_LANGUAGES } from '@trimo/agent'
 import type { CaptionSegment } from '@trimo/core'
 
 export const WHISPER_MODEL = 'onnx-community/whisper-base_timestamped'
@@ -11,16 +12,7 @@ export const WHISPER_DTYPES = {
 
 export const WHISPER_DOWNLOAD_MB = { webgpu: 210, wasm: 80 }
 
-export const CAPTION_LANGUAGES = [
-  'auto',
-  'es',
-  'en',
-  'pt',
-  'fr',
-  'de',
-  'it',
-  'ca',
-] as const
+export const CAPTION_LANGUAGES = TRANSCRIPT_LANGUAGES
 
 export type CaptionLanguage = (typeof CAPTION_LANGUAGES)[number]
 

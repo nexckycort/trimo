@@ -1,24 +1,33 @@
+import { registerHevc } from '@trimo/web-engine'
 import { ALL_FORMATS, AudioSampleSink, BlobSource, Input } from 'mediabunny'
 import { createOnsetDetector } from '@/editor/beats/onset'
+import { analyzeShots } from './shot-analysis'
 import { createSignalStats } from './signal-stats'
 
 export type MediaAnalysisRequest = {
   file: File
   startUs: number
   endUs: number
+  video: boolean
 }
 export type MediaAnalysisResult = Awaited<ReturnType<typeof analyze>>
 
 const analyze = async (request: MediaAnalysisRequest) => {
+  if (request.video) await registerHevc()
   const input = new Input({
     formats: ALL_FORMATS,
     source: new BlobSource(request.file),
   })
   try {
+    const video = request.video ? await input.getPrimaryVideoTrack() : null
+    const shots =
+      video && (await video.canDecode())
+        ? await analyzeShots(video, request.startUs, request.endUs)
+        : null
     const track = await input.getPrimaryAudioTrack()
-    if (!track) return { audio: null }
+    if (!track) return { audio: null, shots }
     if (!(await track.canDecode()))
-      throw new Error('The audio track cannot be decoded')
+      return { audio: null, shots, audioIssue: 'unsupported_codec' }
     const stats = createSignalStats()
     const onset = createOnsetDetector()
     let pcm = new Float32Array(0)
@@ -56,6 +65,7 @@ const analyze = async (request: MediaAnalysisRequest) => {
       onset.add(block, audio.numberOfChannels, audio.sampleRate, atUs)
     }
     return {
+      shots,
       audio: {
         ...stats.finish(),
         beatsUs: onset.beatsUs,

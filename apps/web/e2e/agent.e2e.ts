@@ -76,6 +76,7 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
     expect(analyzed.value).toMatchObject({
       endUs: 2_000_000,
       cached: false,
+      shots: { sampledFrames: expect.any(Number), cuts: expect.any(Array) },
       audio: {
         samples: expect.any(Number),
         rmsDbfs: expect.any(Number),

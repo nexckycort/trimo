@@ -26,7 +26,7 @@ test('reports actual fonts, stickers and editing limits', () =>
       dryRun: true,
       mediaAnalysis: {
         maxRangeUs: 300_000_000,
-        features: ['silence', 'beats', 'audioLevels'],
+        features: ['silence', 'beats', 'audioLevels', 'shots', 'transcription'],
       },
       preview: {
         contactSheetFrames: 24,

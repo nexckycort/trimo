@@ -8,7 +8,7 @@ export const createAnalysisTool = (
   name: 'analyze_media',
   title: 'Analyze source media',
   description:
-    'Measure source audio levels, silence intervals and candidate beats locally.',
+    'Measure source audio levels, silence, candidate beats and shot changes. Optionally transcribe with an installed local captions model.',
   input: AnalyzeMedia,
   annotations: { readOnlyHint: true, idempotentHint: true },
   run: (input, context) =>
