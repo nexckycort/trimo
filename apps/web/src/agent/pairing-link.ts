@@ -24,11 +24,10 @@ export const savePairing = (pairing: Pairing, access: AgentAccess) => {
 }
 
 export const requestPairing = (pairing: Pairing | null) =>
-  setAgentState({
-    status: pairing ? 'consent' : 'idle',
-    pairing,
-    access: READ_AGENT_ACCESS,
-  })
+  setAgentState({ pendingPairing: pairing })
+
+export const cancelPairingRequest = () =>
+  setAgentState({ pendingPairing: null })
 
 export type PairingLink = {
   pairing: Pairing | null

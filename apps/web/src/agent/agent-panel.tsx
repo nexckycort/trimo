@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
-import { agentStore, setAgentState } from './agent-store'
+import { agentStore, setAgentState, type Pairing } from './agent-store'
 import {
   canReconnect,
   connect,
@@ -22,6 +22,7 @@ import {
   updateAgentAccess,
 } from './connection'
 import { bindNavigation } from './navigation'
+import { cancelPairingRequest } from './pairing-link'
 
 const statusTone = {
   resume: 'bg-muted-foreground',
@@ -37,11 +38,10 @@ export default function AgentPanel() {
   const router = useRouter()
   const state = useSelector(agentStore, (current) => current)
   const copy = strings.webAgent
-  const consent = state.status === 'consent'
   const label =
     state.status === 'resume'
       ? copy.reconnect
-      : state.status === 'idle' || state.status === 'consent'
+      : state.status === 'idle'
         ? ''
         : copy[state.status]
 
@@ -49,8 +49,8 @@ export default function AgentPanel() {
 
   return (
     <>
-      {consent && <AgentConsent />}
-      {state.status !== 'idle' && state.status !== 'consent' && (
+      {state.pendingPairing && <AgentConsent pairing={state.pendingPairing} />}
+      {state.status !== 'idle' && (
         <aside className='fixed bottom-4 left-4 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border bg-popover px-3 py-2 text-popover-foreground shadow-lg'>
           <span
             aria-hidden='true'
@@ -93,14 +93,14 @@ export default function AgentPanel() {
   )
 }
 
-function AgentConsent() {
+function AgentConsent({ pairing }: { pairing: Pairing }) {
   const [access, setAccess] = useState(READ_AGENT_ACCESS)
   const copy = strings.webAgent
   return (
     <AlertDialog
       open
       onOpenChange={(open) => {
-        if (!open) setAgentState({ status: 'idle', pairing: null })
+        if (!open) cancelPairingRequest()
       }}
     >
       <AlertDialogContent>
@@ -117,9 +117,7 @@ function AgentConsent() {
           <Button
             type='button'
             onClick={() => {
-              const pairing = agentStore.state.pairing
-              if (!pairing) return
-              setAgentState({ access })
+              setAgentState({ access, pendingPairing: null })
               void connect(pairing, { allowPrompt: true })
             }}
           >

@@ -139,9 +139,7 @@ export const connectSavedPairing = async (allowPrompt = false) => {
 }
 
 export const canReconnect = (status: string) =>
-  !['idle', 'consent', 'connected', 'connecting', 'reconnecting'].includes(
-    status
-  )
+  !['idle', 'connected', 'connecting', 'reconnecting'].includes(status)
 
 const openSocket = (currentPairing: Pairing) => {
   socketAccess = agentStore.state.access

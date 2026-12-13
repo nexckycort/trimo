@@ -7,9 +7,14 @@ const AgentPanel = lazy(() => import('./agent-panel'))
 
 export function AgentEntry() {
   const status = useSelector(agentStore, (state) => state.status)
+  const pending = useSelector(agentStore, (state) => state.pendingPairing)
   const loaded = useRef(false)
   useEffect(() => {
-    if (!shouldLoadAgentFeatures(status) || loaded.current) return
+    if (
+      !shouldLoadAgentFeatures({ status, pendingPairing: pending }) ||
+      loaded.current
+    )
+      return
     loaded.current = true
     void Promise.all([
       import('./connection'),
@@ -17,8 +22,8 @@ export function AgentEntry() {
     ]).then(([{ connectSavedPairing }]) => {
       if (agentStore.state.status === 'resume') void connectSavedPairing()
     })
-  }, [status])
-  if (status === 'idle') return null
+  }, [status, pending])
+  if (status === 'idle' && !pending) return null
   return (
     <Suspense fallback={null}>
       <AgentPanel />
