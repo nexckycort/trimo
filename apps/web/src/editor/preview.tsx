@@ -4,6 +4,7 @@ import { strings } from '@/i18n/strings'
 import { CropBox } from './framing/crop-box'
 import { mountPreview } from './preview-surface'
 import { mountFullscreenStage } from './preview/fullscreen'
+import { MissingMediaNotice } from './preview/missing-media-notice'
 import { TransformBox } from './preview/transform-box'
 import { SocialPreviewOverlay } from './social/social-preview-overlay'
 import { TransportBar } from './transport-bar'
@@ -29,6 +30,7 @@ export function Preview() {
           <TransformBox />
           <CropBox />
           <FeedbackPanel />
+          <MissingMediaNotice />
         </div>
       </div>
       <TransportBar />

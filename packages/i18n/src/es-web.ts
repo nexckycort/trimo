@@ -116,6 +116,7 @@ export const esWeb: WebStrings = {
     gpuBody:
       'El editor necesita WebGPU con aceleración de hardware. Activa «Usar aceleración gráfica» en la configuración de tu navegador y recarga; en Brave y Chrome puedes revisar brave://gpu o chrome://gpu. Si sigue igual, abre Trimo en Chrome o Edge.',
     engineFailed: 'La vista previa tuvo un problema',
+    missingMedia: (item) => `Falta: ${item}. Haz clic para seleccionar.`,
     emptyBody:
       'Crea un proyecto y luego agrega videos y fotos desde tu computadora.',
     untitled: 'Proyecto sin título',

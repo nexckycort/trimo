@@ -113,6 +113,7 @@ export const enWeb = {
     gpuBody:
       'The editor needs WebGPU with hardware acceleration. Turn on graphics acceleration in your browser settings and reload; in Brave and Chrome check brave://gpu or chrome://gpu. If it still fails, open Trimo in Chrome or Edge.',
     engineFailed: 'The preview hit a problem',
+    missingMedia: (item: string) => `Missing: ${item}. Click to select it.`,
     emptyBody:
       'Create a project, then add videos and photos from your computer.',
     untitled: 'Untitled project',
