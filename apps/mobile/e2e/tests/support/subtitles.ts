@@ -21,9 +21,12 @@ export const pickDownload = async (screen: Screen, name: string) => {
   await expect(async () => {
     if (!(await file.isVisible())) {
       await screen.getByLabel('Show roots').tap({ timeout: 2_000 })
-      await screen.getByText('Downloads').first().tap({ timeout: 2_000 })
+      await screen
+        .getByText(/^(Downloads|Descargas)$/)
+        .first()
+        .tap({ timeout: 2_000 })
     }
-    await expect(file).toBeVisible({ timeout: 3_000 })
+    await screen.scrollUntilVisible(file)
   }).toPass({ timeout: 30_000 })
   await file.tap()
 }
