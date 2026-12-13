@@ -33,6 +33,16 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
     expect(connection.value.connected).toBe(true)
     await page.getByText('Agent connected', { exact: true }).waitFor()
 
+    expect(connection.value.access).toEqual({
+      read: true,
+      edit: false,
+      export: false,
+    })
+    await mcp.tool('get_state')
+    await expect(
+      mcp.tool('create_project', { name: 'Denied' })
+    ).rejects.toThrow('permission_denied')
+    await page.getByRole('checkbox', { name: 'Allow edits' }).check()
     await mcp.tool('create_project', { name: 'Agent e2e' })
     await page.waitForURL(/\/editor\//)
     await mcp.tool('import_media', {
@@ -145,6 +155,9 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
     const reloaded = decodeState((await mcp.tool('get_state')).value)
     expect(Array.isArray(reloaded.project.clips)).toBe(true)
 
+    await page.getByRole('checkbox', { name: 'Allow edits' }).uncheck()
+    await expect(mcp.tool('undo')).rejects.toThrow('permission_denied')
+    await mcp.tool('get_state')
     await mcp.stop()
     await page.getByText('The agent disconnected.', { exact: true }).waitFor()
   } finally {
@@ -169,6 +182,8 @@ await gpuFlow(
       await page.goto(`/#agent=${code}`)
       const consent = page.getByRole('alertdialog')
       await consent.waitFor()
+      await consent.getByRole('checkbox', { name: 'Allow edits' }).check()
+      await consent.getByRole('checkbox', { name: 'Allow exports' }).check()
       await consent
         .getByRole('button', { name: 'Connect', exact: true })
         .click()

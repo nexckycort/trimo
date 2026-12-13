@@ -2,6 +2,8 @@ import {
   decodeServerMessage,
   DRY_RUN_FEATURE,
   PROTOCOL_VERSION,
+  READ_AGENT_ACCESS,
+  type AgentAccess,
 } from '@trimo/agent'
 import { agentStore, setAgentState, type Pairing } from './agent-store'
 import { inboundStreams } from './commands/media'
@@ -15,7 +17,7 @@ import {
   acknowledgeOutboundStream,
   bindOutboundSender,
 } from './outbound-stream'
-import { PAIRING_STORAGE_KEY } from './pairing-link'
+import { PAIRING_STORAGE_KEY, savePairing } from './pairing-link'
 
 export const createConnectGate = () => {
   let current = 0
@@ -29,6 +31,7 @@ const retryDelays = [500, 1_000, 2_000, 4_000, 8_000] as const
 type PermissionState = 'granted' | 'prompt' | 'denied' | 'unsupported'
 
 let socket: WebSocket | undefined
+let socketAccess = READ_AGENT_ACCESS
 let socketCloseHandler: ((event: CloseEvent) => void) | undefined
 let dispatcher: ReturnType<typeof createDispatcher> | undefined
 let retryCount = 0
@@ -76,12 +79,7 @@ export const connect = async (
   stopped = false
   finalStatus = undefined
   retryCount = 0
-  try {
-    sessionStorage.setItem(
-      PAIRING_STORAGE_KEY,
-      `${nextPairing.port}.${nextPairing.token}`
-    )
-  } catch {}
+  savePairing(nextPairing, agentStore.state.access)
   const permission = await readLoopbackPermission(location.origin, (name) =>
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Chrome exposes this permission before DOM typings do.
     navigator.permissions.query({ name: name as PermissionName })
@@ -115,7 +113,23 @@ export const disconnect = () => {
     socket.send(JSON.stringify({ type: 'bye', reason: 'user' }))
   socket?.close()
   socket = undefined
-  setAgentState({ status: 'ended', pairing: null, activity: null })
+  setAgentState({
+    status: 'ended',
+    pairing: null,
+    activity: null,
+    access: READ_AGENT_ACCESS,
+  })
+}
+
+export const updateAgentAccess = (access: AgentAccess) => {
+  const state = agentStore.state
+  setAgentState({ access })
+  if (state.status !== 'connected' || !state.pairing) return
+  socketAccess = access
+  savePairing(state.pairing, access)
+  if (socket?.readyState === WebSocket.OPEN)
+    socket.send(JSON.stringify({ type: 'access.changed', access }))
+  dispatcher?.updateAccess()
 }
 
 export const connectSavedPairing = async (allowPrompt = false) => {
@@ -130,6 +144,7 @@ export const canReconnect = (status: string) =>
   )
 
 const openSocket = (currentPairing: Pairing) => {
+  socketAccess = agentStore.state.access
   const current = new WebSocket(`ws://127.0.0.1:${currentPairing.port}/trimo`)
   current.binaryType = 'arraybuffer'
   const unbindOutbound = bindOutboundSender((data) => {
@@ -148,7 +163,8 @@ const openSocket = (currentPairing: Pairing) => {
     (message) => {
       if (current.readyState === WebSocket.OPEN)
         current.send(JSON.stringify(message))
-    }
+    },
+    () => socketAccess
   )
   dispatcher = currentDispatcher
   current.addEventListener('open', () =>
@@ -159,6 +175,7 @@ const openSocket = (currentPairing: Pairing) => {
         token: currentPairing.token,
         commands: Object.keys(agentCommandHandlers),
         features: [DRY_RUN_FEATURE],
+        access: socketAccess,
         app: { name: 'Trimo', tabId },
       })
     )

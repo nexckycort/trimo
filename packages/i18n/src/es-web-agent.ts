@@ -5,9 +5,15 @@ export const esWebAgent: WebAgentStrings = {
     connect: 'Conectar agente',
     consentTitle: '¿Conectar un agente de IA?',
     consentBody:
-      'Un programa en esta computadora quiere controlar este editor. Podrá leer y editar tus proyectos, agregar archivos de esta computadora y exportar videos. Continúa solo si tú lo iniciaste.',
+      'Un programa en esta computadora quiere leer tus proyectos y archivos de Trimo. Continúa solo si tú lo iniciaste.',
     consentPermission:
       'Chrome puede pedir permiso para conectarse a apps en este dispositivo.',
+    access: 'Permisos del agente',
+    editAccess: 'Permitir edición',
+    exportAccess: 'Permitir exportación',
+    copyContext: 'Copiar contexto para el agente',
+    contextCopied: 'Contexto del agente copiado',
+    contextCopyFailed: 'No se pudo copiar el contexto del agente',
     confirm: 'Conectar',
     codeLabel: 'Código o enlace de conexión',
     codeInvalid: 'Ese código no es válido.',

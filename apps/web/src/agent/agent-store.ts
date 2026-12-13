@@ -1,5 +1,6 @@
 import { createStore } from '@tanstack/react-store'
-import type { parsePairing } from '@trimo/agent'
+import { READ_AGENT_ACCESS, type AgentAccess } from '@trimo/agent/access'
+import type { parsePairing } from '@trimo/agent/pairing'
 
 export type AgentStatus =
   | 'idle'
@@ -17,12 +18,14 @@ export type Pairing = NonNullable<ReturnType<typeof parsePairing>>
 export type AgentState = {
   status: AgentStatus
   pairing: Pairing | null
+  access: AgentAccess
   activity: { label: string; fraction: number | null } | null
 }
 
 export const agentStore = createStore<AgentState>({
   status: 'idle',
   pairing: null,
+  access: READ_AGENT_ACCESS,
   activity: null,
 })
 

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test'
+import { READ_AGENT_ACCESS } from '@trimo/agent/access'
 import { agentStore } from './agent-store'
 import {
   PAIRING_STORAGE_KEY,
@@ -11,7 +12,12 @@ const token = 'a'.repeat(43)
 const code = `8765.${token}`
 
 beforeEach(() => {
-  agentStore.setState(() => ({ status: 'idle', pairing: null, activity: null }))
+  agentStore.setState(() => ({
+    status: 'idle',
+    pairing: null,
+    activity: null,
+    access: READ_AGENT_ACCESS,
+  }))
 })
 
 describe('pairing links', () => {

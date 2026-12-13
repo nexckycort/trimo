@@ -3,9 +3,15 @@ export const enWebAgent = {
     connect: 'Connect agent',
     consentTitle: 'Connect an AI agent?',
     consentBody:
-      'A program on this computer is asking to control this editor. It will be able to read and edit your projects, add files from this computer and export videos. Continue only if you started it.',
+      'A program on this computer is asking to read your Trimo projects and media. Continue only if you started it.',
     consentPermission:
       'Chrome may ask for permission to connect to apps on this device.',
+    access: 'Agent permissions',
+    editAccess: 'Allow edits',
+    exportAccess: 'Allow exports',
+    copyContext: 'Copy agent context',
+    contextCopied: 'Agent context copied',
+    contextCopyFailed: 'Could not copy agent context',
     confirm: 'Connect',
     codeLabel: 'Pairing code or link',
     codeInvalid: "That code isn't valid.",

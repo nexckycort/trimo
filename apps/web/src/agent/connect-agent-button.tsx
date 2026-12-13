@@ -12,8 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { strings } from '@/i18n/strings'
-import { setAgentState } from './agent-store'
-import { parsePairingInput } from './pairing-link'
+import { parsePairingInput, requestPairing } from './pairing-link'
 
 export function ConnectAgentButton() {
   const [open, setOpen] = useState(false)
@@ -41,7 +40,7 @@ export function ConnectAgentButton() {
               return
             }
             setInvalid(false)
-            setAgentState({ status: 'consent', pairing })
+            requestPairing(pairing)
             setOpen(false)
             setValue('')
           }}

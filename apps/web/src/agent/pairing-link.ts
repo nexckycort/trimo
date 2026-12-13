@@ -1,7 +1,34 @@
-import { parsePairing } from '@trimo/agent/pairing'
+import { AgentAccess, READ_AGENT_ACCESS } from '@trimo/agent/access'
+import { formatPairing, parsePairing } from '@trimo/agent/pairing'
+import { Schema } from 'effect'
 import { setAgentState, type Pairing } from './agent-store'
 
 export const PAIRING_STORAGE_KEY = 'trimo.agent'
+const SavedPairing = Schema.fromJsonString(
+  Schema.Struct({
+    code: Schema.String,
+    access: AgentAccess,
+  })
+)
+
+export const savePairing = (pairing: Pairing, access: AgentAccess) => {
+  try {
+    sessionStorage.setItem(
+      PAIRING_STORAGE_KEY,
+      JSON.stringify({
+        code: formatPairing(pairing.port, pairing.token),
+        access,
+      })
+    )
+  } catch {}
+}
+
+export const requestPairing = (pairing: Pairing | null) =>
+  setAgentState({
+    status: pairing ? 'consent' : 'idle',
+    pairing,
+    access: READ_AGENT_ACCESS,
+  })
 
 export type PairingLink = {
   pairing: Pairing | null
@@ -44,14 +71,21 @@ export const readPairingLink = (environment?: {
   const found = pairingFromUrl(browser.location.href)
   if (found.hadPairing) {
     browser.history.replaceState(null, '', found.cleanUrl)
-    setAgentState({
-      status: found.pairing ? 'consent' : 'idle',
-      pairing: found.pairing,
-    })
+    requestPairing(found.pairing)
     return found.pairing
   }
-  const saved = parsePairing(readSavedPairing(() => browser.sessionStorage))
-  if (saved) setAgentState({ status: 'resume', pairing: saved })
+  const raw = readSavedPairing(() => browser.sessionStorage)
+  const decoded = Schema.decodeUnknownResult(SavedPairing)(raw)
+  const saved = parsePairing(
+    decoded._tag === 'Success' ? decoded.success.code : raw
+  )
+  if (saved)
+    setAgentState({
+      status: 'resume',
+      pairing: saved,
+      access:
+        decoded._tag === 'Success' ? decoded.success.access : READ_AGENT_ACCESS,
+    })
   return saved
 }
 

@@ -1,6 +1,7 @@
 import { useRouter } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect } from 'react'
+import { READ_AGENT_ACCESS, type AgentAccess } from '@trimo/agent/access'
+import { useEffect, useState } from 'react'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -18,6 +19,7 @@ import {
   connect,
   connectSavedPairing,
   disconnect,
+  updateAgentAccess,
 } from './connection'
 import { bindNavigation } from './navigation'
 
@@ -47,35 +49,7 @@ export default function AgentPanel() {
 
   return (
     <>
-      <AlertDialog
-        open={consent}
-        onOpenChange={(open) => {
-          if (!open && agentStore.state.status === 'consent')
-            setAgentState({ status: 'idle', pairing: null })
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{copy.consentTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{copy.consentBody}</AlertDialogDescription>
-            <p className='text-sm text-muted-foreground'>
-              {copy.consentPermission}
-            </p>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{strings.webProjects.cancel}</AlertDialogCancel>
-            <Button
-              type='button'
-              onClick={() => {
-                if (state.pairing)
-                  void connect(state.pairing, { allowPrompt: true })
-              }}
-            >
-              {copy.confirm}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {consent && <AgentConsent />}
       {state.status !== 'idle' && state.status !== 'consent' && (
         <aside className='fixed bottom-4 left-4 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border bg-popover px-3 py-2 text-popover-foreground shadow-lg'>
           <span
@@ -109,10 +83,88 @@ export default function AgentPanel() {
               </div>
             )}
           </div>
+          {state.status === 'connected' && (
+            <AccessFields access={state.access} onChange={updateAgentAccess} />
+          )}
           {connectionAction(state.status, state.pairing, copy)}
         </aside>
       )}
     </>
+  )
+}
+
+function AgentConsent() {
+  const [access, setAccess] = useState(READ_AGENT_ACCESS)
+  const copy = strings.webAgent
+  return (
+    <AlertDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) setAgentState({ status: 'idle', pairing: null })
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{copy.consentTitle}</AlertDialogTitle>
+          <AlertDialogDescription>{copy.consentBody}</AlertDialogDescription>
+          <p className='text-sm text-muted-foreground'>
+            {copy.consentPermission}
+          </p>
+        </AlertDialogHeader>
+        <AccessFields access={access} onChange={setAccess} />
+        <AlertDialogFooter>
+          <AlertDialogCancel>{strings.webProjects.cancel}</AlertDialogCancel>
+          <Button
+            type='button'
+            onClick={() => {
+              const pairing = agentStore.state.pairing
+              if (!pairing) return
+              setAgentState({ access })
+              void connect(pairing, { allowPrompt: true })
+            }}
+          >
+            {copy.confirm}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+function AccessFields({
+  access,
+  onChange,
+}: {
+  access: AgentAccess
+  onChange: (access: AgentAccess) => void
+}) {
+  const copy = strings.webAgent
+  return (
+    <fieldset className='flex flex-col gap-1 text-sm'>
+      <legend className='sr-only'>{copy.access}</legend>
+      <label className='flex items-center gap-2'>
+        <input
+          className='accent-primary'
+          type='checkbox'
+          checked={access.edit}
+          onChange={(event) =>
+            onChange({ ...access, edit: event.currentTarget.checked })
+          }
+        />
+        {copy.editAccess}
+      </label>
+      <label className='flex items-center gap-2'>
+        <input
+          className='accent-primary'
+          type='checkbox'
+          checked={access.export}
+          onChange={(event) =>
+            onChange({ ...access, export: event.currentTarget.checked })
+          }
+        />
+        {copy.exportAccess}
+      </label>
+    </fieldset>
   )
 }
 

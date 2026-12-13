@@ -1,6 +1,7 @@
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect } from 'react'
 import ArrowBackIcon from '~icons/material-symbols/arrow-back'
+import { CopyAgentContext } from '@/agent/copy-agent-context'
 import { buttonVariants } from '@/components/ui/button-variants'
 import {
   ResizableHandle,
@@ -46,6 +47,7 @@ export function EditorPage() {
           <>
             <ProjectName />
             <div className='ml-auto flex items-center gap-2 pr-2'>
+              <CopyAgentContext />
               <AddMediaButton />
               <ExportButton />
             </div>
