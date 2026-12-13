@@ -1,8 +1,9 @@
 import {
-  type AudioSlot,
   audioFits,
+  type AudioSlot,
   audioSlots,
   fillAudioSlot,
+  formatSlotDuration,
   isOriginalAudio,
   restoreAudioSlot,
   type Template,
@@ -17,7 +18,6 @@ import { strings } from '@/i18n/strings'
 import { deleteMediaFiles } from '@/lib/media-cleanup'
 import { pickAudio } from '@/lib/media-import'
 import { createStyles } from '@/theme/use-theme'
-import { formatSlotDuration } from './slot-duration'
 
 export function AudioTab({ template }: { template: Template | null }) {
   const styles = useStyles()

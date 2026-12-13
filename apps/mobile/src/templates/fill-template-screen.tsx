@@ -1,6 +1,9 @@
 import {
+  droppedPicks,
+  formatSlotDuration,
+  type Picks,
+  pickFits,
   projectFromTemplate,
-  slotFit,
   type Template,
   type TemplateSlot,
   templateSlots,
@@ -20,9 +23,7 @@ import { saveProject } from '@/lib/project-storage'
 import { markFromTemplate } from '@/lib/template-storage'
 import { Cover, CoverPlaceholder } from '@/projects/project-card'
 import { createStyles } from '@/theme/use-theme'
-import { droppedPicks, type Picks } from './picks'
 import { SlotChip } from './slot-chip'
-import { formatSlotDuration } from './slot-duration'
 import { pendingPicks } from './templates-store'
 
 export function FillTemplateScreen({ template }: { template: Template }) {
@@ -42,10 +43,7 @@ export function FillTemplateScreen({ template }: { template: Template }) {
     []
   )
 
-  const fits = slots.map((slot, index) => {
-    const pick = picks[index]
-    return pick ? slotFit(source, slot.clipId, pick) === 'fits' : true
-  })
+  const fits = pickFits(source, picks)
   const firstTooShort = fits.indexOf(false)
 
   const replacePicks = (next: Picks) => {

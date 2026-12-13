@@ -1,4 +1,8 @@
-import { decodeProjectSummary } from '@trimo/core'
+import {
+  type Asset,
+  decodeProjectSummary,
+  type ProjectSummary,
+} from '@trimo/core'
 import { registerHevc } from '@trimo/web-engine'
 import { proxyPath, thumbnailPath } from '@/projects/project-storage'
 import { coverOf, type IndexEntry } from '@/projects/projects-index'
@@ -36,34 +40,9 @@ const makeThumbnail = async (projectId: string) => {
   )
   if (decoded._tag !== 'Ok') return
   const summary = decoded.summary
-  const clip = summary.clips[0]
-  const asset = clip && summary.assets[clip.assetId]
-  if (!clip || !asset) return
-  const proxy = await readFile(proxyPath(asset.id))
-  const source =
-    (proxy && proxy.size > 0 ? proxy : null) ?? (await readFile(asset.uri))
-  if (!source) return
-  const image =
-    asset.kind === 'image'
-      ? await createImageBitmap(source)
-      : await videoFrame(source, clip.inUs)
-  if (!image) return
-  const canvas = new OffscreenCanvas(WIDTH, HEIGHT)
-  const context = canvas.getContext('2d')
-  if (!context) return
-  const scale = Math.max(WIDTH / image.width, HEIGHT / image.height)
-  context.drawImage(
-    image,
-    (WIDTH - image.width * scale) / 2,
-    (HEIGHT - image.height * scale) / 2,
-    image.width * scale,
-    image.height * scale
-  )
-  if (image instanceof ImageBitmap) image.close()
-  await writeFile(
-    thumbnailPath(projectId),
-    await canvas.convertToBlob({ type: 'image/webp', quality: 0.8 })
-  )
+  const cover = await renderCover(summary)
+  if (!cover) return
+  await writeFile(thumbnailPath(projectId), cover)
   await updateIndex(projectId, (entry) =>
     entry
       ? {
@@ -73,6 +52,43 @@ const makeThumbnail = async (projectId: string) => {
         }
       : null
   )
+}
+
+export const renderCover = async (
+  project: Pick<ProjectSummary, 'clips' | 'assets'>
+) => {
+  const clip = project.clips[0]
+  const asset = clip && project.assets[clip.assetId]
+  if (!clip || !asset) return null
+  return renderFrame(asset, clip.inUs)
+}
+
+export const renderFrame = async (
+  asset: Pick<Asset, 'id' | 'uri' | 'kind'>,
+  atUs: number
+) => {
+  const proxy = await readFile(proxyPath(asset.id))
+  const source =
+    (proxy && proxy.size > 0 ? proxy : null) ?? (await readFile(asset.uri))
+  if (!source) return null
+  const image =
+    asset.kind === 'image'
+      ? await createImageBitmap(source)
+      : await videoFrame(source, atUs)
+  if (!image) return null
+  const canvas = new OffscreenCanvas(WIDTH, HEIGHT)
+  const context = canvas.getContext('2d')
+  if (!context) return null
+  const scale = Math.max(WIDTH / image.width, HEIGHT / image.height)
+  context.drawImage(
+    image,
+    (WIDTH - image.width * scale) / 2,
+    (HEIGHT - image.height * scale) / 2,
+    image.width * scale,
+    image.height * scale
+  )
+  if (image instanceof ImageBitmap) image.close()
+  return canvas.convertToBlob({ type: 'image/webp', quality: 0.8 })
 }
 
 const videoFrame = async (source: Blob, atUs: number) => {

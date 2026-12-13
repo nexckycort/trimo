@@ -1,4 +1,4 @@
-import type { Project } from '@trimo/core'
+import { type Picks, type Project } from '@trimo/core'
 import { create } from 'zustand'
 import { strings } from '@/i18n/strings'
 import { pickMedia } from '@/lib/media-import'
@@ -10,7 +10,6 @@ import {
   renameTemplate,
   saveAsTemplate,
 } from '@/lib/template-storage'
-import type { Picks } from './picks'
 import { type TemplateRow, toTemplateRow } from './template-row'
 
 export const useTemplates = create<{

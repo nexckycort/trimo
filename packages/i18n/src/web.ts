@@ -5,12 +5,14 @@ import { enExport } from './en-export.ts'
 import { enFeedback } from './en-feedback.ts'
 import { enHome } from './en-home.ts'
 import { enRecorder } from './en-recorder.ts'
+import { enTemplates } from './en-templates.ts'
 import { enText } from './en-text.ts'
 import { enVisual } from './en-visual.ts'
 import { enWebAgent } from './en-web-agent.ts'
 import { enWebArchive } from './en-web-archive.ts'
 import { enWebMedia } from './en-web-media.ts'
 import { enWebProjects } from './en-web-projects.ts'
+import { enWebTemplates } from './en-web-templates.ts'
 import { enWebText } from './en-web-text.ts'
 import { enWebTools } from './en-web-tools.ts'
 import { enWebVisual } from './en-web-visual.ts'
@@ -22,12 +24,14 @@ import { esExport } from './es-export.ts'
 import { esFeedback } from './es-feedback.ts'
 import { esHome } from './es-home.ts'
 import { esRecorder } from './es-recorder.ts'
+import { esTemplates } from './es-templates.ts'
 import { esText } from './es-text.ts'
 import { esVisual } from './es-visual.ts'
 import { esWebAgent } from './es-web-agent.ts'
 import { esWebArchive } from './es-web-archive.ts'
 import { esWebMedia } from './es-web-media.ts'
 import { esWebProjects } from './es-web-projects.ts'
+import { esWebTemplates } from './es-web-templates.ts'
 import { esWebText } from './es-web-text.ts'
 import { esWebTools } from './es-web-tools.ts'
 import { esWebVisual } from './es-web-visual.ts'
@@ -45,9 +49,11 @@ export const en = {
   ...enExport,
   ...enFeedback,
   ...enRecorder,
+  ...enTemplates,
   ...enWeb,
   ...enWebAgent,
   ...enWebProjects,
+  ...enWebTemplates,
   ...enWebMedia,
   ...enWebArchive,
   ...enWebText,
@@ -64,9 +70,11 @@ export const es: typeof en = {
   ...esExport,
   ...esFeedback,
   ...esRecorder,
+  ...esTemplates,
   ...esWeb,
   ...esWebAgent,
   ...esWebProjects,
+  ...esWebTemplates,
   ...esWebMedia,
   ...esWebArchive,
   ...esWebText,

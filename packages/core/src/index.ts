@@ -86,6 +86,12 @@ export {
   uniqueName,
 } from './template.ts'
 export {
+  droppedPicks,
+  formatSlotDuration,
+  pickFits,
+  type Picks,
+} from './template-picks.ts'
+export {
   type DecodedTemplate,
   decodeTemplate,
   encodeTemplate,

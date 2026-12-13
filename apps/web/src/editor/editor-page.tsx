@@ -14,6 +14,7 @@ import { strings } from '@/i18n/strings'
 import { AddMediaButton } from '@/media/add-media-button'
 import { FileDropZone } from '@/media/file-drop-zone'
 import { importMedia } from '@/media/import-media'
+import { SaveTemplateButton } from '@/templates/save-template-button'
 import { useVoiceActivitySync } from './audio/use-voice-activity'
 import { cancelDerivedJobs } from './derived-jobs'
 import type { OpenResult } from './editor-session'
@@ -51,6 +52,7 @@ export function EditorPage() {
             <div className='ml-auto flex items-center gap-2 pr-2'>
               <AgentEditsMenu />
               <CopyAgentContext />
+              <SaveTemplateButton />
               <AddMediaButton />
               <ExportButton />
             </div>

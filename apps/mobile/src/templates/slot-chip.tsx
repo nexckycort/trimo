@@ -1,10 +1,10 @@
+import { formatSlotDuration } from '@trimo/core'
 import { media } from '@trimo/theme'
 import { memo } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { strings } from '@/i18n/strings'
 import { Cover, CoverPlaceholder } from '@/projects/project-card'
 import { createStyles } from '@/theme/use-theme'
-import { formatSlotDuration } from './slot-duration'
 
 export const SlotChip = memo(function SlotChip({
   index,

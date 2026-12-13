@@ -36,6 +36,7 @@ import {
 export const MEDIA_DIR = 'media'
 export const LUTS_DIR = 'luts'
 export const PROXIES_DIR = 'proxies'
+export const TEMPLATES_DIR = 'templates'
 export const LOOK_PRESETS_PATH = 'look-presets.json'
 const THUMBNAILS_DIR = 'thumbnails'
 
@@ -158,7 +159,7 @@ const readProject = async (
 }
 
 const deleteOrphanedMedia = async (
-  projectId: string,
+  projectId: string | null,
   assets: readonly Pick<Asset, 'id' | 'uri'>[]
 ) => {
   if (assets.length === 0) return
@@ -166,10 +167,14 @@ const deleteOrphanedMedia = async (
     ...(await listFiles(PROJECTS_DIR))
       .filter(
         (handle) =>
+          projectId === null ||
           !handle.name.startsWith(`${projectId}.`) ||
           handle.name.startsWith(checkpointPrefix(projectId))
       )
       .map(async (handle) => (await handle.getFile()).text()),
+    ...(await listFiles(TEMPLATES_DIR)).map(async (handle) =>
+      (await handle.getFile()).text()
+    ),
     readText(LOOK_PRESETS_PATH).then((json) => json ?? ''),
   ])
   const orphaned = orphanedAssets(assets, others)
@@ -190,6 +195,10 @@ const deleteOrphanedMedia = async (
     )
   )
 }
+
+export const deleteUnreferencedMedia = (
+  assets: readonly Pick<Asset, 'id' | 'uri'>[]
+) => deleteOrphanedMedia(null, assets)
 
 export const deleteAssetsMedia = (
   projectId: string,

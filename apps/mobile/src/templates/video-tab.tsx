@@ -1,5 +1,6 @@
 import {
   fillSlot,
+  formatSlotDuration,
   setClipVolume,
   slotFit,
   type TemplateSlot,
@@ -17,7 +18,6 @@ import { strings } from '@/i18n/strings'
 import { deleteMediaFiles } from '@/lib/media-cleanup'
 import { pickOneMedia } from '@/lib/media-import'
 import { SlotChip } from './slot-chip'
-import { formatSlotDuration } from './slot-duration'
 import { SlotTrim } from './slot-trim'
 
 export function VideoTab() {

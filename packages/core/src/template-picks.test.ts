@@ -1,0 +1,35 @@
+import { describe, expect, test } from 'bun:test'
+import { imageAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
+import { droppedPicks, formatSlotDuration, pickFits } from './template-picks.ts'
+
+describe('pickFits', () => {
+  test('marks the picks shorter than their slot, and empty slots fit', () => {
+    const project = projectWith(videoAsset('a', 2_000_000), imageAsset('b'))
+
+    expect(pickFits(project, [videoAsset('short', 1_000_000)])).toEqual([
+      false,
+      true,
+    ])
+    expect(
+      pickFits(project, [videoAsset('long', 3_000_000), imageAsset('c')])
+    ).toEqual([true, true])
+  })
+})
+
+describe('droppedPicks', () => {
+  test('are the picks a new selection no longer uses', () => {
+    const a = videoAsset('a', 1_000_000)
+    const b = videoAsset('b', 1_000_000)
+
+    expect(
+      droppedPicks([a, undefined, b], [b, videoAsset('c', 1_000_000)])
+    ).toEqual([a])
+  })
+})
+
+describe('formatSlotDuration', () => {
+  test('shows tenths of a second', () => {
+    expect(formatSlotDuration(200_000)).toBe('0.2s')
+    expect(formatSlotDuration(3_049_000)).toBe('3.0s')
+  })
+})

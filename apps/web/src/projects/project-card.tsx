@@ -3,6 +3,7 @@ import { formatTimecode } from '@trimo/core'
 import type { KeyboardEvent } from 'react'
 import { toast } from 'sonner'
 import ContentCopyIcon from '~icons/material-symbols/content-copy-outline'
+import DashboardCustomizeIcon from '~icons/material-symbols/dashboard-customize-outline'
 import DeleteIcon from '~icons/material-symbols/delete-outline'
 import EditIcon from '~icons/material-symbols/edit-outline'
 import IosShareIcon from '~icons/material-symbols/ios-share'
@@ -19,6 +20,7 @@ import {
 import { language, strings } from '@/i18n/strings'
 import { exportWithProgress } from '@/project-io/archive-toasts'
 import { useOpfsUrl } from '@/storage/use-opfs-url'
+import { saveProjectAsTemplate } from '@/templates/templates-store'
 import { useProjectDialogs } from './project-dialogs'
 import { duplicateProject } from './project-storage'
 import type { IndexEntry } from './projects-index'
@@ -134,6 +136,12 @@ function ProjectMenu({
         <DropdownMenuItem onSelect={() => void exportWithProgress(project)}>
           <IosShareIcon />
           {strings.archive.export}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => void saveProjectAsTemplate(project.id)}
+        >
+          <DashboardCustomizeIcon />
+          {strings.templates.saveAsTemplate}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem

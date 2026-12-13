@@ -26,6 +26,7 @@ import { ImportProjectButton } from '@/project-io/import-project-button'
 import { AboutDialog } from '@/settings/about-dialog'
 import { LanguageMenu } from '@/settings/language-menu'
 import { ThemeMenu } from '@/settings/theme-menu'
+import { TemplatesSection } from '@/templates/templates-section'
 import { BrandKitsButton } from './brand-kits-button'
 import { NewProjectButton, useCreateProject } from './new-project-button'
 import { ProjectDialogsProvider } from './project-dialogs'
@@ -63,6 +64,7 @@ export function ProjectsPage() {
         <HelpDialog />
         <AboutDialog />
       </header>
+      <TemplatesSection />
       <FileDropZone
         label={strings.archive.dropTitle}
         onDropFiles={(files) => {
