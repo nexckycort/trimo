@@ -109,6 +109,12 @@ export const enVisual = {
     positionY: 'Position Y',
     zoom: 'Zoom',
     rotation: 'Rotation',
+    cropEdges: {
+      left: 'Left',
+      right: 'Right',
+      top: 'Top',
+      bottom: 'Bottom',
+    },
   },
   keyframes: {
     title: 'Keyframe',

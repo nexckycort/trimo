@@ -15,7 +15,13 @@ import {
   useToolState,
 } from '../tools/tool-hooks'
 import { setCropRatio, useCropRatio } from './crop-store'
-import { CROP_RATIOS, cropAspect, dragCrop, lockCrop } from './framing-math'
+import {
+  CROP_EDGES,
+  CROP_RATIOS,
+  cropAspect,
+  lockCrop,
+  setCropEdge,
+} from './framing-math'
 
 export function CropPanel() {
   const clip = useLiveSelectedClip()
@@ -59,13 +65,13 @@ export function CropPanel() {
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      {EDGES.map((edge) => (
+      {CROP_EDGES.map((edge) => (
         <div key={edge} className='flex flex-col gap-1.5'>
           <span className='text-xs font-medium text-muted-foreground'>
-            {strings.webVisual.cropEdges[edge]}
+            {strings.framing.cropEdges[edge]}
           </span>
           <LiveSlider
-            label={strings.webVisual.cropEdges[edge]}
+            label={strings.framing.cropEdges[edge]}
             value={clip.crop[edge]}
             min={0}
             max={0.9}
@@ -75,18 +81,10 @@ export function CropPanel() {
               const crop =
                 project.clips.find((candidate) => candidate.id === clip.id)
                   ?.crop ?? clip.crop
-              const delta = (value - crop[edge]) * EDGE_SIGN[edge]
-              const horizontal = edge === 'left' || edge === 'right'
               return setClipCrop(
                 project,
                 clip.id,
-                dragCrop(
-                  crop,
-                  edge,
-                  horizontal ? delta : 0,
-                  horizontal ? 0 : delta,
-                  aspect
-                )
+                setCropEdge(crop, edge, value, aspect)
               )
             }}
           />
@@ -108,10 +106,6 @@ export function CropPanel() {
     </div>
   )
 }
-
-const EDGES = ['left', 'right', 'top', 'bottom'] as const
-
-const EDGE_SIGN = { left: 1, right: -1, top: 1, bottom: -1 }
 
 const isUncropped = (crop: Crop) =>
   crop.left === 0 && crop.top === 0 && crop.right === 0 && crop.bottom === 0

@@ -174,3 +174,31 @@ export const lockCrop = (crop: Crop, aspect: number | null): Crop => {
     y1: centerY + height / 2,
   })
 }
+
+export type CropEdge = 'left' | 'right' | 'top' | 'bottom'
+
+export const CROP_EDGES: readonly CropEdge[] = [
+  'left',
+  'right',
+  'top',
+  'bottom',
+]
+
+const EDGE_SIGN = { left: 1, right: -1, top: 1, bottom: -1 } as const
+
+export const setCropEdge = (
+  crop: Crop,
+  edge: CropEdge,
+  value: number,
+  aspect: number | null
+): Crop => {
+  const delta = (value - crop[edge]) * EDGE_SIGN[edge]
+  const horizontal = edge === 'left' || edge === 'right'
+  return dragCrop(
+    crop,
+    edge,
+    horizontal ? delta : 0,
+    horizontal ? 0 : delta,
+    aspect
+  )
+}

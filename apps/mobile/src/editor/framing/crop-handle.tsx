@@ -143,11 +143,18 @@ export function CropHandle() {
   )
   const ratio = useCropRatio(clip?.id)
   const edit = useEditor((state) => state.edit)
-  if (!clip || croppingClipId !== clip.id || source.width === 0) return null
+  const liveCrop = useEditor(
+    (state) =>
+      (state.draft ?? state.history.present).clips.find(
+        (candidate) => candidate.id === state.selectedClipId
+      )?.crop
+  )
+  if (!clip || !liveCrop || croppingClipId !== clip.id || source.width === 0)
+    return null
   return (
     <CropFrame
       key={clip.id}
-      crop={clip.crop}
+      crop={liveCrop}
       source={source}
       aspect={cropAspect(ratio, source)}
       onCrop={(crop) => edit((current) => setClipCrop(current, clip.id, crop))}

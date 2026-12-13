@@ -111,6 +111,12 @@ export const esVisual: VisualStrings = {
     positionY: 'Posición Y',
     zoom: 'Zoom',
     rotation: 'Giro',
+    cropEdges: {
+      left: 'Izquierda',
+      right: 'Derecha',
+      top: 'Arriba',
+      bottom: 'Abajo',
+    },
   },
   keyframes: {
     title: 'Fotograma clave',

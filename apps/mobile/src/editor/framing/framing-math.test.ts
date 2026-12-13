@@ -6,6 +6,7 @@ import {
   dragCrop,
   fitBox,
   lockCrop,
+  setCropEdge,
 } from './framing-math'
 
 const landscape = { width: 1920, height: 1080 }
@@ -105,5 +106,39 @@ describe('lockCrop', () => {
 
   test('free keeps the crop', () => {
     expect(lockCrop(NO_CROP, null)).toBe(NO_CROP)
+  })
+})
+
+describe('setCropEdge', () => {
+  test('each edge takes the value it is set to', () => {
+    expect(setCropEdge(NO_CROP, 'left', 0.2, null).left).toBeCloseTo(0.2, 9)
+    expect(setCropEdge(NO_CROP, 'right', 0.3, null).right).toBeCloseTo(0.3, 9)
+    expect(setCropEdge(NO_CROP, 'top', 0.1, null).top).toBeCloseTo(0.1, 9)
+    expect(setCropEdge(NO_CROP, 'bottom', 0.4, null).bottom).toBeCloseTo(0.4, 9)
+  })
+
+  test('setting an edge back down uncrops it and leaves the others alone', () => {
+    const crop = { left: 0.2, top: 0.1, right: 0.3, bottom: 0.4 }
+
+    expect(setCropEdge(crop, 'right', 0, null)).toEqual({ ...crop, right: 0 })
+  })
+
+  test('an edge stops at the minimum span against the opposite edge', () => {
+    const crop = { ...NO_CROP, left: 0.5 }
+
+    expect(setCropEdge(crop, 'right', 0.9, null).right).toBeCloseTo(
+      0.5 - 0.1,
+      9
+    )
+  })
+
+  test('a locked ratio moves the other edges with it', () => {
+    const aspect = cropAspect('1:1', landscape)
+    const locked = setCropEdge(NO_CROP, 'left', 0.2, aspect)
+    const size = spans(locked)
+
+    expect(
+      (size.width * landscape.width) / (size.height * landscape.height)
+    ).toBeCloseTo(1, 6)
   })
 })

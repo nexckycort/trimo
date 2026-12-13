@@ -11,7 +11,7 @@ import {
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { useEffect } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { useShallow } from 'zustand/react/shallow'
 import { Button, ButtonText } from '@/components/ui/button'
 import {
@@ -22,9 +22,11 @@ import {
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import { useSelectedClip, useTool } from '../tools/tool-context'
+import { CropEdgeSlider } from './crop-edge-slider'
 import { setCropRatio, useCropRatio } from './crop-store'
 import { FramingAction } from './framing-action'
 import {
+  CROP_EDGES,
   CROP_RATIOS,
   type CropRatio,
   cropAspect,
@@ -128,7 +130,7 @@ export function CropPanel() {
     )
   }
   return (
-    <View style={styles.panel}>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.panel}>
       <ToggleGroup
         type='single'
         value={ratio}
@@ -152,6 +154,17 @@ export function CropPanel() {
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
+      <View>
+        {CROP_EDGES.map((edge) => (
+          <CropEdgeSlider
+            key={edge}
+            clipId={clip.id}
+            crop={clip.crop}
+            edge={edge}
+            aspect={cropAspect(ratio, source)}
+          />
+        ))}
+      </View>
       <View style={styles.footer}>
         <Button
           variant='outline'
@@ -165,7 +178,7 @@ export function CropPanel() {
           <ButtonText>{strings.framing.reset}</ButtonText>
         </Button>
       </View>
-    </View>
+    </ScrollView>
   )
 }
 
@@ -183,5 +196,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.md,
   },
+  scroll: { flex: 1 },
   footer: { flexDirection: 'row' },
 })
