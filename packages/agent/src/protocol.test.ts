@@ -39,6 +39,19 @@ describe('protocol', () => {
     ).toBe('Success')
   })
 
+  test('decodes the features an editor advertises in hello', () => {
+    const decoded = decodeEditorMessage({
+      type: 'hello',
+      v: 1,
+      token: 'x',
+      commands: [],
+      features: ['edit.dryRun'],
+    })
+    expect(decoded._tag === 'Success' && decoded.success).toMatchObject({
+      features: ['edit.dryRun'],
+    })
+  })
+
   test('decodes server messages', () => {
     expect(
       decodeServerMessage({

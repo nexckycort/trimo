@@ -103,6 +103,32 @@ describe('bridge session', () => {
     expect(await result).toEqual({ revision: 3 })
   })
 
+  it('refuses a feature the connected editor did not advertise', async () => {
+    const editor = socket()
+    const session = createSession(async () => 'url')
+    session.attach(editor, ['edit.apply'])
+    await expect(
+      session.call('edit.apply', { dryRun: true }, { feature: 'edit.dryRun' })
+    ).rejects.toMatchObject({ code: 'unsupported_by_editor' })
+    expect(editor.sent).toEqual([])
+  })
+
+  it('sends a feature request to an editor that advertised it', async () => {
+    const editor = socket()
+    const session = createSession(async () => 'url')
+    session.attach(editor, ['edit.apply'], undefined, ['edit.dryRun'])
+    void session.call(
+      'edit.apply',
+      { dryRun: true },
+      { feature: 'edit.dryRun' }
+    )
+    await waitForOutbound(editor, () => editor.sent.length > 0)
+    expect(sent(editor, 0)).toMatchObject({
+      command: 'edit.apply',
+      params: { dryRun: true },
+    })
+  })
+
   it('resets the idle timeout on progress', async () => {
     const editor = socket()
     const clock = fakeScheduler()

@@ -1,4 +1,8 @@
-import { decodeServerMessage, PROTOCOL_VERSION } from '@trimo/agent'
+import {
+  decodeServerMessage,
+  DRY_RUN_FEATURE,
+  PROTOCOL_VERSION,
+} from '@trimo/agent'
 import { agentStore, setAgentState, type Pairing } from './agent-store'
 import { inboundStreams } from './commands/media'
 import {
@@ -154,6 +158,7 @@ const openSocket = (currentPairing: Pairing) => {
         v: PROTOCOL_VERSION,
         token: currentPairing.token,
         commands: Object.keys(agentCommandHandlers),
+        features: [DRY_RUN_FEATURE],
         app: { name: 'Trimo', tabId },
       })
     )

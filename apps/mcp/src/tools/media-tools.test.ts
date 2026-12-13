@@ -1,6 +1,4 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
-import { once } from 'node:events'
-import { ReadStream } from 'node:fs'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -134,7 +132,7 @@ describe('media tool uploads', () => {
     ])
   })
 
-  it('closes the add_clip read stream when no editor is connected', async () => {
+  it('does not open the add_clip file when no editor is connected', async () => {
     const path = await fixture()
     const session = createSession(async () => 'https://editor.example', 0)
     const call = spyOn(session, 'call')
@@ -145,16 +143,7 @@ describe('media tool uploads', () => {
     await expect(tool.run({ media: { path } }, {})).rejects.toMatchObject({
       code: 'not_connected',
     })
-
-    const source = call.mock.calls[0]?.[2]?.uploads?.[0]?.source
-    if (!(source instanceof ReadStream)) throw new Error('Missing read stream')
-    const closed = source.closed ? Promise.resolve() : once(source, 'close')
-    try {
-      expect(source.destroyed).toBe(true)
-    } finally {
-      source.destroy()
-      await closed
-    }
+    expect(call).not.toHaveBeenCalled()
   })
 
   it('destroys upload streams when the bridge call fails before sending', async () => {

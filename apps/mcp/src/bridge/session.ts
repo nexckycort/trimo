@@ -19,6 +19,7 @@ export type CallOptions = {
   onProgress?: (progress: number, message?: string) => void
   uploads?: readonly UploadTransfer[]
   download?: DownloadReceiver
+  feature?: string
 }
 
 const noCancelTimeout: () => void = () => undefined
@@ -59,6 +60,7 @@ export const createSession = (
 ) => {
   let controller: SessionSocket | undefined
   let commands: readonly string[] = []
+  let features: readonly string[] = []
   let app: { name: string; tabId: string } | undefined
   const pending = new Map<string, Pending>()
   const streams = new Map<
@@ -93,7 +95,8 @@ export const createSession = (
   const attach = (
     socket: SessionSocket,
     supportedCommands: readonly string[],
-    editorApp?: { name: string; tabId: string }
+    editorApp?: { name: string; tabId: string },
+    editorFeatures: readonly string[] = []
   ) => {
     if (controller && controller !== socket) {
       pending.forEach((request) => {
@@ -109,6 +112,7 @@ export const createSession = (
     }
     controller = socket
     commands = supportedCommands
+    features = editorFeatures
     app = editorApp
     waiters.forEach((resolve) => resolve(socket))
     waiters.clear()
@@ -245,11 +249,7 @@ export const createSession = (
           }, timeoutMs)
           waiters.add(waiter)
         })
-  const call = async (
-    command: string,
-    params: unknown,
-    options: CallOptions = {}
-  ) => {
+  const ready = async (command: string, feature?: string) => {
     const socket = await waitForSocket(reconnectWaitMs)
     if (!socket)
       throw new AgentError(
@@ -263,6 +263,20 @@ export const createSession = (
         'The connected editor does not support this command',
         'Reload the editor tab'
       )
+    if (feature && !features.includes(feature))
+      throw new AgentError(
+        'unsupported_by_editor',
+        `The connected editor does not support ${feature}`,
+        'Reload the editor tab or update Trimo'
+      )
+    return socket
+  }
+  const call = async (
+    command: string,
+    params: unknown,
+    options: CallOptions = {}
+  ) => {
+    const socket = await ready(command, options.feature)
     const id = randomUUID()
     return new Promise<unknown>((resolve, reject) => {
       let cancelTimeout = noCancelTimeout
@@ -358,6 +372,7 @@ export const createSession = (
   }
   return {
     attach,
+    ready,
     call,
     get app() {
       return app

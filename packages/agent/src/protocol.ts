@@ -11,12 +11,14 @@ const ByeReason = Schema.Literals([
 ])
 
 export const PROTOCOL_VERSION = 1
+export const DRY_RUN_FEATURE = 'edit.dryRun'
 
 export const Hello = Schema.Struct({
   type: Schema.Literal('hello'),
   v: Schema.Number,
   token: Schema.String,
   commands: Schema.Array(Schema.String),
+  features: Schema.optionalKey(Schema.Array(Schema.String)),
   app: Schema.optional(
     Schema.Struct({ name: Schema.String, tabId: Schema.String })
   ),

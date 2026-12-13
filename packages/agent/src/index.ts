@@ -19,6 +19,7 @@ export { formatPairing, isAllowedOrigin, parsePairing } from './pairing.ts'
 export {
   decodeEditorMessage,
   decodeServerMessage,
+  DRY_RUN_FEATURE,
   EditorMessage,
   PROTOCOL_VERSION,
   ServerMessage,

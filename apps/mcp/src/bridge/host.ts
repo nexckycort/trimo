@@ -16,7 +16,8 @@ export const startBridgeHost = (options: {
   onController?: (
     socket: WebSocket,
     commands: readonly string[],
-    app?: { name: string; tabId: string }
+    app?: { name: string; tabId: string },
+    features?: readonly string[]
   ) => void
 }) => {
   const token = randomBytes(32).toString('base64url')
@@ -83,7 +84,8 @@ export const startBridgeHost = (options: {
       options.onController?.(
         websocket,
         decoded.success.commands,
-        decoded.success.app
+        decoded.success.app,
+        decoded.success.features
       )
       websocket.send(
         JSON.stringify({

@@ -1,4 +1,10 @@
-import { compileTimeline, EditOp, TimelineSpec, AgentError } from '@trimo/agent'
+import {
+  compileTimeline,
+  DRY_RUN_FEATURE,
+  EditOp,
+  TimelineSpec,
+  AgentError,
+} from '@trimo/agent'
 import { Project } from '@trimo/core'
 import { Schema } from 'effect'
 import type { createSession } from '../bridge/session.js'
@@ -87,6 +93,7 @@ export const createEditTools = (
       const settings = Schema.decodeUnknownSync(TimelineInput)(input)
       const { timeline, ...options } = settings
       const normalized = normalizeTimelinePaths(timeline)
+      await readyToEdit(session, options.dryRun)
       const state = await session.call('state.get', { detail: 'full' })
       const decoded = Schema.decodeUnknownResult(
         Schema.Struct({
@@ -189,18 +196,29 @@ export const createGranularEditTool = (
 
 const applyMediaEdit = async (
   session: ReturnType<typeof createSession>,
-  request: unknown,
+  request: Readonly<Record<string, unknown>>,
   context: ToolContext
 ) => {
+  const feature = await readyToEdit(session, request.dryRun)
   const prepared = await prepareMediaRequest(request, nextUploadStream)
   try {
     return await session.call('edit.apply', prepared.params, {
       ...context,
       uploads: prepared.uploads,
+      ...(feature !== undefined && { feature }),
     })
   } finally {
     prepared.uploads.forEach((upload) => upload.source.destroy?.())
   }
+}
+
+const readyToEdit = async (
+  session: ReturnType<typeof createSession>,
+  dryRun: unknown
+) => {
+  const feature = dryRun === true ? DRY_RUN_FEATURE : undefined
+  await session.ready('edit.apply', feature)
+  return feature
 }
 
 export const granularSummary = (value: unknown) => {

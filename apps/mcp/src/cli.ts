@@ -24,8 +24,8 @@ else if (args[0] === 'mcp') {
     editorUrl: config.editorUrl,
     extraOrigins: config.allowOrigins,
     version: packageVersion,
-    onController: (socket, commands, app) =>
-      session.attach(socket, commands, app),
+    onController: (socket, commands, app, features) =>
+      session.attach(socket, commands, app, features),
   })
   process.stderr.write(`${await bridge.pairingUrl()}\n`)
   const shutdown = () =>
