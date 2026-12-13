@@ -49,7 +49,7 @@ type Settings = ReturnType<typeof resolveOptions>
 async function run(
   job: ExportJob
 ): Promise<{ file: File; format: ExportFormat }> {
-  await registerHevc()
+  if (!job.platformCodecsOnly) await registerHevc()
   const { timeline } = job
   if (timeline.schemaVersion !== ENGINE_SCHEMA_VERSION)
     throw new Error('Unsupported engine timeline version')

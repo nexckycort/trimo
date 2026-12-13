@@ -14,6 +14,7 @@ export type ExportJob = {
   timeline: EngineTimeline
   sources: ExportSources
   options: ExportOptions
+  platformCodecsOnly?: boolean
 }
 
 export type ExportEvent =

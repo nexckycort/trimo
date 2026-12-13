@@ -1,9 +1,13 @@
 import type { MediaProbe } from './imported-media'
 
-export const probeMedia = (file: File): Promise<MediaProbe | null> =>
-  (file.type.startsWith('image/') ? probeImage(file) : probeAv(file)).catch(
-    () => null
-  )
+export const probeMedia = (
+  file: File,
+  options: { platformCodecsOnly?: boolean } = {}
+): Promise<MediaProbe | null> =>
+  (file.type.startsWith('image/')
+    ? probeImage(file)
+    : probeAv(file, options.platformCodecsOnly)
+  ).catch(() => null)
 
 const probeImage = async (file: File): Promise<MediaProbe> => {
   const bitmap = await createImageBitmap(file)
@@ -16,10 +20,15 @@ const probeImage = async (file: File): Promise<MediaProbe> => {
   return probe
 }
 
-const probeAv = async (file: File): Promise<MediaProbe | null> => {
-  const [{ ALL_FORMATS, BlobSource, Input }, { registerHevc }] =
-    await Promise.all([import('mediabunny'), import('@trimo/web-engine')])
-  await registerHevc()
+const probeAv = async (
+  file: File,
+  platformCodecsOnly?: boolean
+): Promise<MediaProbe | null> => {
+  const { ALL_FORMATS, BlobSource, Input } = await import('mediabunny')
+  if (!platformCodecsOnly) {
+    const { registerHevc } = await import('@trimo/web-engine')
+    await registerHevc()
+  }
   const input = new Input({
     formats: ALL_FORMATS,
     source: new BlobSource(file),

@@ -14,6 +14,7 @@ type ExportCallbacks = {
   onProgress?: (value: number) => void
   onFormat?: (format: ExportFormat) => void
   signal?: AbortSignal
+  platformCodecsOnly?: boolean
 }
 
 export async function exportVideo(
@@ -23,7 +24,7 @@ export async function exportVideo(
   callbacks: ExportCallbacks = {}
 ): Promise<File> {
   callbacks.signal?.throwIfAborted()
-  await registerHevc()
+  if (!callbacks.platformCodecsOnly) await registerHevc()
   const lutUris = lutUrisOf(timeline)
   const originals = Object.fromEntries(
     [
@@ -50,6 +51,7 @@ export async function exportVideo(
     timeline,
     options,
     sources: originals,
+    ...(callbacks.platformCodecsOnly && { platformCodecsOnly: true }),
   }
 
   return new Promise((resolve, reject) => {

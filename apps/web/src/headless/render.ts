@@ -52,7 +52,8 @@ const render = async () => {
     project,
     settings,
     new AbortController().signal,
-    (fraction) => progress('export', fraction)
+    (fraction) => progress('export', fraction),
+    { platformCodecsOnly: true }
   )
   try {
     const report = await inspectExport(result.file)

@@ -39,7 +39,11 @@ export const prepareRenderProject = async (
       const file = await receiveFile(path, source, () =>
         request(`/inputs/${index}`)
       )
-      const asset = toAsset(await probeMedia(file), id, path)
+      const asset = toAsset(
+        await probeMedia(file, { platformCodecsOnly: true }),
+        id,
+        path
+      )
       if (!asset)
         throw new Error(`Could not decode ${source.name} with this browser`)
       progress((index + 1) / files.length)

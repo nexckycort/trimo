@@ -8,7 +8,8 @@ export async function runExport(
   project: Project,
   settings: ExportSettings,
   signal: AbortSignal,
-  onProgress: (fraction: number) => void
+  onProgress: (fraction: number) => void,
+  options: { platformCodecsOnly?: boolean } = {}
 ) {
   const request = toExportRequest(
     project,
@@ -27,6 +28,7 @@ export async function runExport(
     {
       signal,
       onProgress,
+      ...options,
     }
   )
   const base = project.name.replace(/[\\/:*?"<>|\p{Cc}]+/gu, '-').trim()

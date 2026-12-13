@@ -19,7 +19,7 @@ export const inspectExport = async (
       video?.computePacketStats(120),
     ])
     return {
-      container: video ? 'mp4' : 'm4a',
+      container: !video && audio?.codec === 'aac' ? 'm4a' : 'mp4',
       mime,
       durationUs: Math.round(duration * 1_000_000),
       sizeBytes: file.size,
