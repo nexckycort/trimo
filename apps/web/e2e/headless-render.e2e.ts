@@ -20,6 +20,34 @@ const Result = Schema.fromJsonString(
 )
 const clips = [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`]
 
+const render = async (output: string, args: string[]) => {
+  const command = Bun.spawn(
+    [
+      'bun',
+      `${root}/../mcp/src/cli.ts`,
+      'render',
+      '--browser',
+      process.env.TRIMO_CHROMIUM_PATH ?? '/usr/bin/google-chrome',
+      '--web-dist',
+      webDist,
+      '--resolution',
+      '480',
+      '--timeout-seconds',
+      '45',
+      '--output',
+      output,
+      ...args,
+    ],
+    { stdout: 'pipe', stderr: 'pipe' }
+  )
+  const [exit, stdout, stderr] = await Promise.all([
+    command.exited,
+    new Response(command.stdout).text(),
+    new Response(command.stderr).text(),
+  ])
+  return { exit, stdout, stderr }
+}
+
 await gpuFlow(
   'renders raw media and a saved project with the standalone render entry point',
   async (page) => {
@@ -46,30 +74,7 @@ await gpuFlow(
 
       const verify = async (name: string, files: string[]) => {
         const output = join(profile, name)
-        const command = Bun.spawn(
-          [
-            'bun',
-            `${root}/../mcp/src/cli.ts`,
-            'render',
-            '--browser',
-            process.env.TRIMO_CHROMIUM_PATH ?? '/usr/bin/google-chrome',
-            '--web-dist',
-            webDist,
-            '--resolution',
-            '480',
-            '--timeout-seconds',
-            '45',
-            '--output',
-            output,
-            ...files,
-          ],
-          { stdout: 'pipe', stderr: 'pipe' }
-        )
-        const [exit, stdout, stderr] = await Promise.all([
-          command.exited,
-          new Response(command.stdout).text(),
-          new Response(command.stderr).text(),
-        ])
+        const { exit, stdout, stderr } = await render(output, files)
         if (exit !== 0) throw new Error(stderr)
         const result = Schema.decodeUnknownSync(Result)(stdout)
         const file = Bun.file(output)
@@ -96,6 +101,13 @@ await gpuFlow(
       }
       await verify('raw.mp4', clips)
       await verify('archive.mp4', [archive])
+      const refused = await render(join(profile, 'refused.mp4'), [
+        '--fps',
+        '25',
+        ...clips,
+      ])
+      expect(refused.exit).not.toBe(0)
+      expect(refused.stderr).toContain('Choose one of 24, 30 fps')
     } finally {
       await rm(profile, { recursive: true, force: true })
     }
