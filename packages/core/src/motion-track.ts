@@ -1,8 +1,8 @@
 import { Option, Schema } from 'effect'
 
-export const MOTION_TRACK_VERSION = 2
+export const MOTION_TRACK_VERSION = 3
 
-export const MOTION_SAMPLE_INTERVAL_US = 15_000
+export const MOTION_SAMPLE_INTERVAL_US = 9_000
 export const MOTION_ANALYSIS_SIZE = 320
 export const MIN_MOTION_CONFIDENCE = 0.5
 

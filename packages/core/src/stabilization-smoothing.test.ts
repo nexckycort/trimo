@@ -11,6 +11,7 @@ import {
   maxStabilizationZoom,
   smoothingUs,
   stabilizationOf,
+  zoomFor,
 } from './stabilization-smoothing.ts'
 import { requiredZoom, sampleStabilization } from './stabilization.ts'
 
@@ -151,6 +152,12 @@ describe('stabilizationOf', () => {
       zoom: 1,
       timesUs: [],
     })
+  })
+})
+
+describe('zoomFor', () => {
+  test('requires infinite zoom when the residual leaves no crop', () => {
+    expect(zoomFor(0.5, 0, 0, 1, 1)).toBe(Infinity)
   })
 })
 

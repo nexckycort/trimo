@@ -77,7 +77,7 @@ struct MotionTrackFile: Encodable {
     rotation.append(Self.rounded(motion.rotation))
     scale.append(Self.rounded(motion.scale))
     confidence.append(motion.confidence)
-    cut.append(false)
+    cut.append(motion.cut)
   }
 
   private static func rounded(_ value: Double) -> Double {
@@ -94,6 +94,7 @@ struct MotionStep {
   let rotation: Double
   let scale: Double
   var confidence = 1.0
+  var cut = false
 }
 
 private final class CancelFlag: @unchecked Sendable {
@@ -119,7 +120,7 @@ private struct MotionReader: @unchecked Sendable {
 
 enum MotionEstimator {
   private static let analysisSize: CGFloat = 320
-  private static let sampleIntervalUs = 15_000
+  private static let sampleIntervalUs = 9_000
   private static let progressInterval: CFTimeInterval = 0.1
   private static let queue = DispatchQueue(label: "trimo.motion", qos: .utility)
   private static let context = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull(), .cacheIntermediates: false])
@@ -187,7 +188,7 @@ enum MotionEstimator {
     guard !cancelled.isCancelled else { throw CancellationError() }
     guard reader.startReading() else { throw reader.error ?? MotionError.cannotRead }
     let sequence = VNSequenceRequestHandler()
-    var file = MotionTrackFile(version: 2, width: Int(motion.size.width), height: Int(motion.size.height))
+    var file = MotionTrackFile(version: 3, width: Int(motion.size.width), height: Int(motion.size.height))
     var previous: CVPixelBuffer?
     var lastProgressTime: CFTimeInterval = 0
     let bounds = CGRect(origin: .zero, size: motion.size)
@@ -263,6 +264,9 @@ enum MotionEstimator {
       scale: (a * a + b * b).squareRoot()
     )
     guard [step.dx, step.dy, step.rotation, step.scale].allSatisfy(\.isFinite), step.scale > 0 else { return nil }
+    guard abs(step.rotation) <= 0.05, abs(step.scale - 1) <= 0.05 else {
+      return MotionStep(dx: 0, dy: 0, rotation: 0, scale: 1, confidence: 0, cut: true)
+    }
     return step
   }
 

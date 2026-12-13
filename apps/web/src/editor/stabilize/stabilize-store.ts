@@ -2,6 +2,7 @@ import { createStore } from '@tanstack/react-store'
 import {
   type Asset,
   decodeMotionTrack,
+  decodeStabilization,
   encodeStabilization,
   type MotionTrack,
   motionTrackKey,
@@ -16,7 +17,13 @@ import {
 import { mediaStore } from '@/media/media-store'
 import { pendingProxy } from '@/media/proxy-queue'
 import { PROXIES_DIR } from '@/projects/project-storage'
-import { fileExists, readFile, readText, writeText } from '@/storage/opfs'
+import {
+  fileExists,
+  readFile,
+  readText,
+  removeFile,
+  writeText,
+} from '@/storage/opfs'
 import { motionAnalyzer, motionEstimator } from './motion-analyzer'
 
 export const stabilizationStore = createStore<StabilizationState>({
@@ -128,7 +135,10 @@ const settle = (target: StabilizationTarget, outcome: Outcome) => {
 
 const prepare = async (target: StabilizationTarget): Promise<Outcome> => {
   const path = `${PROXIES_DIR}/${stabilizationFileName(target.key, motionEstimator)}`
-  if (await fileExists(path)) return { uri: path }
+  if (await fileExists(path)) {
+    if (decodeStabilization((await readText(path)) ?? '')) return { uri: path }
+    await removeFile(path)
+  }
   const track = await trackOf(target.asset)
   if (typeof track === 'string') return track
   const stabilization = await smooth(stabilizationSteps(track, target.strength))
@@ -180,14 +190,21 @@ const loadTrack = async (asset: Asset): Promise<TrackResult> => {
 
 const analyze = async (asset: Asset, key: string) => {
   if (!motionAnalyzer || !session.wanted.has(asset.id)) return false
+  const controller = new AbortController()
+  analyses.set(asset.id, controller)
   const source =
     mediaStore.state.proxies[asset.id] ??
     (await pendingProxy(asset.id)) ??
     mediaStore.state.originals[asset.id] ??
     (await readFile(asset.uri))
-  if (!source) throw new Error('The video could not be read')
-  const controller = new AbortController()
-  analyses.set(asset.id, controller)
+  if (controller.signal.aborted || !session.wanted.has(asset.id)) {
+    analyses.delete(asset.id)
+    return false
+  }
+  if (!source) {
+    analyses.delete(asset.id)
+    throw new Error('The video could not be read')
+  }
   return motionAnalyzer({
     key,
     source,

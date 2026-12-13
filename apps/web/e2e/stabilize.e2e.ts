@@ -2,6 +2,7 @@ import { expect } from 'bun:test'
 import {
   decodeMotionTrack,
   MOTION_TRACK_VERSION,
+  MOTION_SAMPLE_INTERVAL_US,
   STABILIZATION_VERSION,
   stabilizationFileName,
   stabilizationKey,
@@ -39,12 +40,14 @@ const shakyTrack = {
   cut: Array.from({ length: SAMPLES }, () => false),
 }
 
-const motionName = (assetId: string) => `${assetId}.motion2-web3.json`
+const motionName = (assetId: string) =>
+  `${assetId}.motion${MOTION_TRACK_VERSION}-web3.json`
 
 const stabilizationName = (key: string) => stabilizationFileName(key, 'web3')
 
-const importClip = async (page: Page) => {
+const importClip = async (page: Page, beforeAdd?: () => Promise<void>) => {
   await openEditor(page)
+  await beforeAdd?.()
   await chooseAdded(
     page,
     () => page.getByRole('button', { name: 'Add media' }).click(),
@@ -55,8 +58,8 @@ const importClip = async (page: Page) => {
   return (await project(page)).clips[0]?.assetId ?? ''
 }
 
-const openStabilize = async (page: Page) => {
-  const assetId = await importClip(page)
+const openStabilize = async (page: Page, beforeAdd?: () => Promise<void>) => {
+  const assetId = await importClip(page, beforeAdd)
   await page
     .getByRole('region', { name: 'Tools' })
     .getByRole('button', { name: 'Stabilize' })
@@ -145,6 +148,48 @@ const savedStrength = (page: Page) =>
   })
 
 flow(
+  'turning stabilization off while its proxy is pending skips analysis',
+  async (page) => {
+    const opened = await openStabilize(page, () =>
+      page.evaluate(() => window.trimo.holdProxyQueue())
+    )
+    await until(
+      () =>
+        page.evaluate(
+          (id) =>
+            id in window.trimo.mediaStore.state.originals &&
+            !(id in window.trimo.mediaStore.state.proxies),
+          opened.assetId
+        ),
+      Boolean,
+      'the clip waits for its held proxy'
+    )
+    await opened.inspector.getByRole('button', { name: 'Recommended' }).click()
+    await page.evaluate(() =>
+      window.trimo.edit((current) => ({
+        ...current,
+        clips: current.clips.map((clip) => ({ ...clip, stabilize: null })),
+      }))
+    )
+    await page.evaluate(() => window.trimo.releaseProxyQueue())
+    await until(
+      () =>
+        page.evaluate(
+          (id) => id in window.trimo.mediaStore.state.proxies,
+          opened.assetId
+        ),
+      Boolean,
+      'the held proxy finishes'
+    )
+    expect(await analysisTraces(page)).toEqual([])
+    console.log(
+      'ok: a cancelled request does not analyze after its proxy finishes'
+    )
+  },
+  { timeoutMs: 90_000 }
+)
+
+flow(
   'stabilizing a clip analyzes its motion once, only when the user asks',
   async (page) => {
     const opened = await openStabilize(page)
@@ -204,13 +249,17 @@ flow(
   'a stabilized clip waits for the user, and a motion track turns it ready',
   async (page) => {
     const assetId = await importClip(page)
+    const key = stabilizationKey(assetId, 0.6)
+    expect(stabilizationName(key)).toContain(
+      `-motion${MOTION_TRACK_VERSION}.json`
+    )
+    await writeProxy(page, stabilizationName(key), '{broken')
     await stabilizeEveryClip(page)
     await waitsForUser(page, assetId)
     await expectNoAnalysis(page, 'nothing is analyzed until the user asks')
 
     await writeProxy(page, motionName(assetId), JSON.stringify(shakyTrack))
     await page.evaluate((id) => window.trimo.analyzeStabilization(id), assetId)
-    const key = stabilizationKey(assetId, 0.6)
     await until(
       () => stabilizationUris(page),
       (uris) => uris[key] === `proxies/${stabilizationName(key)}`,
@@ -220,6 +269,7 @@ flow(
     expect(written.version).toBe(STABILIZATION_VERSION)
     expect(written.timesUs).toEqual(shakyTrack.timesUs)
     expect(written.zoom).toBeGreaterThan(1)
+    expect(MOTION_SAMPLE_INTERVAL_US).toBe(9_000)
     console.log('ok: smoothing wrote a stabilization file with a zoom')
   }
 )
@@ -284,6 +334,7 @@ await gpuFlow(
     const preview = page
       .getByRole('region', { name: 'Preview' })
       .locator('canvas')
+      .first()
     const shot = () => preview.screenshot()
     const settled: { shot: Buffer } = { shot: Buffer.alloc(0) }
     await until(

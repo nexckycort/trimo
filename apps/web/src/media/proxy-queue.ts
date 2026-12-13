@@ -5,11 +5,26 @@ const state: {
 } = { tail: Promise.resolve(), waiting: new Set(), running: null }
 
 const pending = new Map<string, Promise<File | null>>()
+let proxyGate: Promise<void> | null = null
+let releaseProxyGate: (() => void) | null = null
+
+export const holdProxyQueue = () => {
+  proxyGate = new Promise((resolve) => {
+    releaseProxyGate = resolve
+  })
+}
+
+export const releaseProxyQueue = () => {
+  releaseProxyGate?.()
+  proxyGate = null
+  releaseProxyGate = null
+}
 
 export const queueProxy = (assetId: string, source: Blob) => {
   const job = { assetId, cancelled: false }
   state.waiting.add(job)
-  const proxy = state.tail.then(() => {
+  const proxy = state.tail.then(async () => {
+    await proxyGate
     state.waiting.delete(job)
     if (job.cancelled) return null
     const done = import('@trimo/web-engine')

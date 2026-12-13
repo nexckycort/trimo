@@ -183,7 +183,7 @@ private class FramingShaderProgram(
   }
 
   private fun stabilizeAt(file: Stabilization, segment: EngineSegment, presentationTimeUs: Long) {
-    file.sample(segment.inUs + ((presentationTimeUs - startUs) * segment.speed).toLong(), correction)
+    file.sample(segment.inUs + ((presentationTimeUs - startUs) * segment.speed.toDouble()).toLong(), correction)
     StabilizationMatrix.compute(correction, file.zoom, inputWidth.toFloat(), inputHeight.toFloat(), stabilize)
   }
 

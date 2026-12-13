@@ -62,7 +62,7 @@ class MotionTrackTest {
     track.add(33_333L, floatArrayOf(-0.0021f, 0.0009f, 0.0006f, 1.0003f), 0.93f, false)
     track.add(66_667L, still, 0f, true)
     assertEquals(
-      """{"version":2,"width":320,"height":180,"timesUs":[0,33333,66667],"dx":[0,-0.0021,0],"dy":[0,0.0009,0],"rotation":[0,0.0006,0],"scale":[1,1.0003,1],"confidence":[1,0.93,0],"cut":[false,false,true]}""",
+      """{"version":3,"width":320,"height":180,"timesUs":[0,33333,66667],"dx":[0,-0.0021,0],"dy":[0,0.0009,0],"rotation":[0,0.0006,0],"scale":[1,1.0003,1],"confidence":[1,0.93,0],"cut":[false,false,true]}""",
       json(track),
     )
   }
@@ -70,7 +70,7 @@ class MotionTrackTest {
   @Test
   fun `writing replaces the track through a temporary file`() {
     val dir = Files.createTempDirectory("motion").toFile()
-    val output = File(dir, "a.motion2-android2.json")
+    val output = File(dir, "a.motion3-android2.json")
     val track = MotionTrackBuilder(320, 180).apply { add(0L, still, 1f, false) }
     track.write(output)
     assertEquals(json(track), output.readText())
@@ -81,7 +81,7 @@ class MotionTrackTest {
   @Test
   fun `a write that cannot finish throws and leaves no temporary file`() {
     val dir = Files.createTempDirectory("motion").toFile()
-    val output = File(dir, "a.motion2-android2.json").apply { mkdirs() }
+    val output = File(dir, "a.motion3-android2.json").apply { mkdirs() }
     File(output, "taken").writeText("x")
     val track = MotionTrackBuilder(320, 180).apply { add(0L, still, 1f, false) }
     assertTrue(runCatching { track.write(output) }.isFailure)

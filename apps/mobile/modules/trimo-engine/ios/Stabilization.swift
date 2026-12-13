@@ -11,7 +11,7 @@ struct Stabilization: Decodable {
   let scale: [Double]
 
   static let supportedVersion = 3
-  static let toleranceUs = 2_000.0
+  static let toleranceUs = 100.0
 
   var isValid: Bool {
     guard version == Self.supportedVersion, zoom.isFinite, zoom >= 1 else { return false }

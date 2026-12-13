@@ -35,7 +35,7 @@ export const createStabilizations = (
       })
       await Promise.all(
         [...wanted.uris]
-          .filter((uri) => !files.get(uri))
+          .filter((uri) => !files.has(uri))
           .map((uri) => {
             const loading = loads.get(uri) ?? start(uri, wake)
             loads.set(uri, loading)

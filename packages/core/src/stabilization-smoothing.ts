@@ -2,7 +2,7 @@ import { MIN_MOTION_CONFIDENCE, type MotionTrack } from './motion-track.ts'
 import {
   type Stabilization,
   STABILIZATION_VERSION,
-  zoomOf,
+  requiredZoom,
 } from './stabilization.ts'
 import { clamp } from './timeline.ts'
 
@@ -130,7 +130,7 @@ export function* stabilizationSteps(
     file.ty.push(ty)
     file.rotation.push(rotation)
     file.scale.push(scale)
-    zoom = Math.max(zoom, zoomOf(tx, ty, rotation, scale, aspect))
+    zoom = Math.max(zoom, requiredZoom({ tx, ty, rotation, scale }, aspect))
   }
   return {
     version: STABILIZATION_VERSION,
@@ -156,7 +156,7 @@ const zoomIn = (path: Residuals, index: number, gain: number, aspect: number) =>
     aspect
   )
 
-const zoomFor = (
+export const zoomFor = (
   tx: number,
   ty: number,
   rotation: number,
@@ -167,10 +167,10 @@ const zoomFor = (
   const sin = Math.sin(rotation)
   const across = Math.abs(cos) + Math.abs(sin) / aspect
   const along = Math.abs(cos) + Math.abs(sin) * aspect
-  return Math.max(
-    across / (scale - Math.abs(cos * tx + (sin * ty) / aspect) * 2),
-    along / (scale - Math.abs(cos * ty - sin * tx * aspect) * 2)
-  )
+  const horizontal = scale - Math.abs(cos * tx + (sin * ty) / aspect) * 2
+  const vertical = scale - Math.abs(cos * ty - sin * tx * aspect) * 2
+  if (horizontal <= 0 || vertical <= 0) return Infinity
+  return Math.max(across / horizontal, along / vertical)
 }
 
 const levelsOf = (

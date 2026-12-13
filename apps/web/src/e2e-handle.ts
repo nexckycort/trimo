@@ -9,6 +9,7 @@ import {
 } from '@/editor/stabilize/stabilize-store'
 import { playheadUs } from '@/editor/transport'
 import { mediaStore } from '@/media/media-store'
+import { holdProxyQueue, releaseProxyQueue } from '@/media/proxy-queue'
 import { loadProject, readSession } from '@/projects/project-storage'
 
 export const e2eHandle = {
@@ -17,6 +18,8 @@ export const e2eHandle = {
   stabilizationStore,
   motionProgress,
   analyzeStabilization,
+  holdProxyQueue,
+  releaseProxyQueue,
   edit,
   currentSelection,
   loadProject,

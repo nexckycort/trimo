@@ -1,3 +1,4 @@
+import { MOTION_TRACK_VERSION } from './motion-track.ts'
 import type { Asset, Clip, Project } from './project.ts'
 import { STABILIZATION_VERSION } from './stabilization.ts'
 import { clamp } from './timeline.ts'
@@ -88,7 +89,7 @@ export const stabilizationKey = (assetId: string, strength: number) =>
   `${assetId}.stab${STABILIZATION_VERSION}-${Math.round(strength * 100)}`
 
 export const stabilizationFileName = (key: string, estimator: string) =>
-  `${key}-${estimator}.json`
+  `${key}-${estimator}-motion${MOTION_TRACK_VERSION}.json`
 
 export const stabilizationTarget = (
   project: Project,

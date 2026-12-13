@@ -49,27 +49,12 @@ export const decodeStabilization = (json: string): Stabilization | null =>
 export const encodeStabilization = (stabilization: Stabilization) =>
   JSON.stringify(stabilization)
 
-export const requiredZoom = (correction: Correction, aspect: number) =>
-  zoomOf(
-    correction.tx,
-    correction.ty,
-    correction.rotation,
-    correction.scale,
-    aspect
-  )
-
-export const zoomOf = (
-  tx: number,
-  ty: number,
-  rotation: number,
-  scale: number,
-  aspect: number
-) => {
-  const cos = Math.cos(rotation)
-  const sin = Math.sin(rotation)
+export const requiredZoom = (correction: Correction, aspect: number) => {
+  const cos = Math.cos(correction.rotation)
+  const sin = Math.sin(correction.rotation)
   const cornerZoom = (cornerX: number, cornerY: number) => {
-    const x = (cornerX - tx) * aspect
-    const y = cornerY - ty
+    const x = (cornerX - correction.tx) * aspect
+    const y = cornerY - correction.ty
     return Math.max(
       (Math.abs(cos * x + sin * y) * 2) / aspect,
       Math.abs(cos * y - sin * x) * 2
@@ -81,7 +66,7 @@ export const zoomOf = (
       cornerZoom(0.5, -0.5),
       cornerZoom(-0.5, 0.5),
       cornerZoom(0.5, 0.5)
-    ) / scale
+    ) / correction.scale
   )
 }
 

@@ -117,19 +117,19 @@ describe('createStabilizations', () => {
     expect(files.get('proxies/a.stab-60.json')?.tx).toEqual([0.01])
   })
 
-  test('a missing or invalid file plays unstabilized and is retried', async () => {
-    const answers = [
-      Promise.reject(new Error('NotFoundError')),
-      Promise.resolve('{"version":3}'),
-      Promise.resolve(JSON.stringify(file({}))),
-    ]
-    const files = createStabilizations(fromText(() => answers.shift()!))
+  test('a failed file read is cached for the configured URI', async () => {
+    let reads = 0
+    const files = createStabilizations(
+      fromText(async () => {
+        reads++
+        throw new Error('NotFoundError')
+      })
+    )
     await files.configure([segment('missing')])
     expect(files.get('missing')).toBeNull()
     await files.configure([segment('missing')])
     expect(files.get('missing')).toBeNull()
-    await files.configure([segment('missing')])
-    expect(files.get('missing')?.zoom).toBe(1)
+    expect(reads).toBe(1)
   })
 
   test('forgets files no segment uses', async () => {

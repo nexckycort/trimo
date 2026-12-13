@@ -1,6 +1,7 @@
 import {
   type Asset,
   decodeMotionTrack,
+  decodeStabilization,
   encodeStabilization,
   type MotionTrack,
   motionTrackKey,
@@ -136,7 +137,9 @@ const prepare = async (target: StabilizationTarget): Promise<Outcome> => {
     cacheDir(),
     stabilizationFileName(target.key, MOTION_ESTIMATOR)
   )
-  if (file.exists && file.size > 0) return { uri: file.uri }
+  if (file.exists && decodeStabilization(await file.text()))
+    return { uri: file.uri }
+  if (file.exists) file.delete()
   const track = await trackOf(target.asset)
   if (typeof track === 'string') return track
   const stabilization = await smooth(stabilizationSteps(track, target.strength))

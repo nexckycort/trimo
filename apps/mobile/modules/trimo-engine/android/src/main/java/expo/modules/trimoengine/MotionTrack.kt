@@ -75,8 +75,8 @@ class MotionTrackBuilder(private val width: Int, private val height: Int) {
   }
 
   companion object {
-    const val VERSION = 2
-    const val SAMPLE_INTERVAL_US = 15_000L
+    const val VERSION = 3
+    const val SAMPLE_INTERVAL_US = 9_000L
     private const val INITIAL_CAPACITY = 1024
     private const val PRECISION = 1_000_000L
     private const val DIGITS = 6

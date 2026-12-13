@@ -233,7 +233,7 @@ describe('stabilizationKey', () => {
 describe('stabilizationFileName', () => {
   test('names the file after the estimator too, so a new estimator never adopts an old file', () => {
     expect(stabilizationFileName('a.stab3-60', 'android2')).toBe(
-      'a.stab3-60-android2.json'
+      'a.stab3-60-android2-motion3.json'
     )
     expect(stabilizationFileName('a.stab3-60', 'android1')).not.toBe(
       stabilizationFileName('a.stab3-60', 'android2')

@@ -17,7 +17,7 @@ export const trackOf = (
     index === 0 ? {} : step(index)
   )
   return {
-    version: 2,
+    version: 3,
     width: 320,
     height: 180,
     timesUs: steps.map((_, index) => index * FRAME_US),
