@@ -213,6 +213,8 @@ export const motionEase = (t: number) => {
   const u = Math.max(0, Math.min(1, t))
   return u * u * (3 - 2 * u)
 }
+const wrapDegrees = (degrees: number) =>
+  degrees > 180 ? degrees - 360 : degrees < -180 ? degrees + 360 : degrees
 export function evaluateMotionGraphic(
   graphic: MotionGraphic,
   offsetUs: number
@@ -227,9 +229,9 @@ export function evaluateMotionGraphic(
   if (offsetUs === b.offsetUs) return b
   const t = (offsetUs - a.offsetUs) / (b.offsetUs - a.offsetUs)
   const lerp = (x: number, y: number) => x + (y - x) * t
-  const wrap = (degrees: number) =>
-    degrees > 180 ? degrees - 360 : degrees < -180 ? degrees + 360 : degrees
-  const rotation = wrap(a.rotation + wrap(b.rotation - a.rotation) * t)
+  const rotation = wrapDegrees(
+    a.rotation + wrapDegrees(b.rotation - a.rotation) * t
+  )
   return {
     ...frame(
       offsetUs,
