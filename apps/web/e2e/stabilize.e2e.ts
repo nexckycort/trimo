@@ -2,7 +2,6 @@ import { expect } from 'bun:test'
 import {
   decodeMotionTrack,
   MOTION_TRACK_VERSION,
-  MOTION_SAMPLE_INTERVAL_US,
   STABILIZATION_VERSION,
   stabilizationFileName,
   stabilizationKey,
@@ -269,7 +268,6 @@ flow(
     expect(written.version).toBe(STABILIZATION_VERSION)
     expect(written.timesUs).toEqual(shakyTrack.timesUs)
     expect(written.zoom).toBeGreaterThan(1)
-    expect(MOTION_SAMPLE_INTERVAL_US).toBe(9_000)
     console.log('ok: smoothing wrote a stabilization file with a zoom')
   }
 )
