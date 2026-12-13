@@ -43,6 +43,9 @@ export const createMcpServer = async (
     ...createTransportTools(session),
     ...createOutputTools(session),
   ]
+  const dryRunTools = new Set(
+    tools.filter((tool) => declaresDryRun(tool.input)).map((tool) => tool.name)
+  )
   const sourcePaths = new Map<string, string>()
   const server = new Server(
     { name: 'trimo-mcp', version: packageVersion },
@@ -80,6 +83,12 @@ export const createMcpServer = async (
           }),
       }),
     }
+    if (params.arguments?.dryRun !== undefined && !dryRunTools.has(tool.name))
+      return toolError(
+        'bad_request',
+        `${tool.name} does not support dryRun`,
+        'Use dryRun with apply_edits or set_timeline'
+      )
     try {
       const input = await normalizeTimes(
         params.arguments ?? {},
@@ -128,17 +137,31 @@ const withCommitArguments = (
   result: unknown,
   input: Readonly<Record<string, unknown>>
 ) => {
-  if (input.dryRun !== true) return result
-  const proposal = Schema.decodeUnknownSync(ResultSchema)(result)
+  const proposal = Schema.decodeUnknownResult(DryRunResult)(result)
+  if (input.dryRun !== true || proposal._tag === 'Failure') return result
   return {
-    ...proposal,
+    ...proposal.success,
     commit: {
       ...Object.fromEntries(
         Object.entries(input).filter(([key]) => key !== 'dryRun')
       ),
-      ifRevision: Schema.decodeUnknownSync(Schema.Int)(proposal.revision),
+      ifRevision: proposal.success.revision,
     },
   }
+}
+
+const DryRunResult = Schema.StructWithRest(
+  Schema.Struct({ dryRun: Schema.Literal(true), revision: Schema.Int }),
+  [Schema.Record(Schema.String, Schema.Unknown)]
+)
+
+const declaresDryRun = (schema: ToolDefinition['input']) => {
+  const properties = Schema.decodeUnknownResult(
+    Schema.Struct({ properties: Schema.Record(Schema.String, Schema.Unknown) })
+  )(Schema.toJsonSchemaDocument(schema).schema)
+  return (
+    properties._tag === 'Success' && 'dryRun' in properties.success.properties
+  )
 }
 
 const jsonSchema = (

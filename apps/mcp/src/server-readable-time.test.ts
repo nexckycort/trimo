@@ -107,3 +107,35 @@ it('pins a freeze frame at a temporal reference to the revision it read', async 
     editor.requests.find((request) => request.command === 'jobs.freeze')?.params
   ).toEqual({ atUs: 4_000_000, ifRevision: 7 })
 })
+
+it.each([
+  ['split_clip', { atUs: 1_000_000, dryRun: true }],
+  ['undo', { dryRun: true }],
+  ['seek', { timeUs: 5, dryRun: true }],
+])(
+  'refuses dryRun on %s before sending anything to the editor',
+  async (name, args) => {
+    const editor = await connectedEditor({
+      'state.get': state,
+      'edit.apply': { revision: 8, durationUs: 1, created: [], unchanged: [] },
+      'edit.undo': { revision: 6, applied: 1 },
+      'transport.set': { playheadUs: 5 },
+    })
+    const result = await editor.client.callTool({ name, arguments: args })
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('bad_request')
+    expect(editor.requests).toEqual([])
+  }
+)
+
+it('adds commit only when the editor confirms the dry run', async () => {
+  const editor = await connectedEditor({
+    'state.get': state,
+    'edit.apply': { revision: 8 },
+  })
+  const result = await editor.client.callTool({
+    name: 'apply_edits',
+    arguments: { dryRun: true, edits: [{ op: 'split_clip', atUs: 1 }] },
+  })
+  expect(result.structuredContent).not.toHaveProperty('commit')
+})
