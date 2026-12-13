@@ -60,6 +60,7 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
         project.canvas.width === 1920 && project.canvas.height === 1080,
       'prepared a distinct canvas ratio'
     )
+    await mcp.tool('save_checkpoint', { name: 'Original arrangement' })
     const before = await history(page)
     const revision = (await mcp.tool('get_state')).value.revision
     const draft = await mcp.tool('apply_edits', {
@@ -155,6 +156,22 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
     const reloaded = decodeState((await mcp.tool('get_state')).value)
     expect(Array.isArray(reloaded.project.clips)).toBe(true)
 
+    expect(
+      (await mcp.tool('list_checkpoints')).value.checkpoints
+    ).toMatchObject([{ name: 'Original arrangement' }])
+    const beforeRestore = decodeState((await mcp.tool('get_state')).value)
+    await mcp.tool('restore_checkpoint', { name: 'Original arrangement' })
+    const restored = decodeState((await mcp.tool('get_state')).value)
+    expect(restored.project.clips[0]?.id).toBe(first.id)
+    await mcp.tool('undo')
+    expect(decodeState((await mcp.tool('get_state')).value)).toEqual(
+      beforeRestore
+    )
+    await mcp.tool('create_project', { name: 'Independent project' })
+    expect((await mcp.tool('list_checkpoints')).value.checkpoints).toEqual([])
+    await expect(
+      mcp.tool('restore_checkpoint', { name: 'Original arrangement' })
+    ).rejects.toThrow('not_found')
     await page.getByRole('checkbox', { name: 'Allow edits' }).uncheck()
     await expect(mcp.tool('undo')).rejects.toThrow('permission_denied')
     await mcp.tool('get_state')

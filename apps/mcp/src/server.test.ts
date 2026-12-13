@@ -76,7 +76,7 @@ describe('stdio MCP protocol', () => {
     })
   })
 
-  it('lists all 51 tools with JSON schemas', async () => {
+  it('lists all 54 tools with JSON schemas', async () => {
     const client = await setup()
     const result = await client.listTools()
     expect(result.tools.every((tool) => tool.annotations !== undefined)).toBe(
@@ -127,6 +127,9 @@ describe('stdio MCP protocol', () => {
       'create_project',
       'open_project',
       'wait_until_ready',
+      'save_checkpoint',
+      'list_checkpoints',
+      'restore_checkpoint',
       'apply_edits',
       'add_clip',
       'move_clip',

@@ -5,6 +5,11 @@ import { TEXT_FONTS } from '@/editor/text/fonts'
 import { sourceFrameRate } from '@/export/export-settings'
 import { apply } from './apply'
 import { getCapabilities, hasGpuAdapter } from './capabilities'
+import {
+  listCheckpoints,
+  restoreCheckpoint,
+  saveNamedCheckpoint,
+} from './checkpoints'
 import { exportProject } from './export'
 import { captureFrame } from './frame'
 import { undo, redo } from './history'
@@ -35,6 +40,9 @@ export const commandHandlers = {
     )
   },
   'edit.apply': apply,
+  'checkpoints.save': saveNamedCheckpoint,
+  'checkpoints.list': listCheckpoints,
+  'checkpoints.restore': restoreCheckpoint,
   'edit.undo': undo,
   'edit.redo': redo,
   'transport.set': transport,

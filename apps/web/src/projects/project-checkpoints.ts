@@ -1,0 +1,77 @@
+import { decodeProject, encodeProject, type Project } from '@trimo/core'
+import { Schema } from 'effect'
+import { listFiles, readText, writeText } from '@/storage/opfs'
+import { PROJECTS_DIR } from './projects-store'
+
+const Checkpoint = Schema.fromJsonString(
+  Schema.Struct({
+    name: Schema.String,
+    savedAt: Schema.Int,
+    revision: Schema.Int,
+    snapshot: Schema.String,
+  })
+)
+
+export const checkpointPrefix = (projectId: string) =>
+  `${projectId}.checkpoint-`
+
+export const checkpointFiles = async (projectId: string) =>
+  (await listFiles(PROJECTS_DIR)).filter((file) =>
+    file.name.startsWith(checkpointPrefix(projectId))
+  )
+
+export const readCheckpoint = (projectId: string, json: string) => {
+  const record = Schema.decodeUnknownResult(Checkpoint)(json)
+  if (record._tag === 'Failure') return null
+  const project = decodeProject(record.success.snapshot)
+  if (project._tag !== 'Ok' || project.project.id !== projectId) return null
+  return {
+    name: record.success.name,
+    revision: record.success.revision,
+    savedAt: record.success.savedAt,
+    project: project.project,
+  }
+}
+
+const checkpointPath = async (projectId: string, name: string) => {
+  const key = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(name)
+  )
+  return `${PROJECTS_DIR}/${checkpointPrefix(projectId)}${new Uint8Array(key).toHex()}`
+}
+
+export const loadCheckpoint = async (projectId: string, name: string) => {
+  const json = await readText(await checkpointPath(projectId, name))
+  return json === null ? null : readCheckpoint(projectId, json)
+}
+
+export const saveCheckpoint = async (
+  project: Project,
+  name: string,
+  revision: number,
+  signal: AbortSignal
+) =>
+  navigator.locks.request(
+    `trimo-checkpoint-${project.id}`,
+    { signal },
+    async () => {
+      const path = await checkpointPath(project.id, name)
+      if ((await readText(path)) !== null)
+        return { outcome: 'duplicate' } as const
+      if ((await checkpointFiles(project.id)).length >= 20)
+        return { outcome: 'limit' } as const
+      signal.throwIfAborted()
+      const savedAt = Date.now()
+      await writeText(
+        path,
+        JSON.stringify({
+          name,
+          revision,
+          savedAt,
+          snapshot: encodeProject(project),
+        })
+      )
+      return { outcome: 'saved', name, revision, savedAt } as const
+    }
+  )

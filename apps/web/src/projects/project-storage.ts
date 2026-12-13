@@ -18,6 +18,11 @@ import {
   writeText,
 } from '@/storage/opfs'
 import { orphanedAssets } from '@/storage/orphaned-assets'
+import {
+  checkpointFiles,
+  checkpointPrefix,
+  readCheckpoint,
+} from './project-checkpoints'
 import { whileHolding } from './project-lock'
 import { indexEntry } from './projects-index'
 import {
@@ -112,6 +117,17 @@ export const deleteProject = (id: string) =>
   whileHolding(id, async () => {
     const decoded = decodeProject((await readText(projectPath(id))) ?? '')
     if (decoded._tag === 'FromNewerVersion') return decoded._tag
+    const checkpoints = await Promise.all(
+      (await checkpointFiles(id)).map(async (file) => {
+        const entry = readCheckpoint(id, await (await file.getFile()).text())
+        return entry
+          ? [
+              ...Object.values(entry.project.assets),
+              ...Object.values(entry.project.luts ?? {}),
+            ]
+          : []
+      })
+    )
     await updateIndex(id, () => null)
     const own = (await listFiles(PROJECTS_DIR))
       .map((handle) => handle.name)
@@ -120,11 +136,15 @@ export const deleteProject = (id: string) =>
       ...own.map((name) => removeFile(`${PROJECTS_DIR}/${name}`)),
       removeFile(thumbnailPath(id)),
     ])
-    if (decoded._tag === 'Ok')
-      await deleteOrphanedMedia(id, [
-        ...Object.values(decoded.project.assets),
-        ...Object.values(decoded.project.luts ?? {}),
-      ])
+    await deleteOrphanedMedia(id, [
+      ...checkpoints.flat(),
+      ...(decoded._tag === 'Ok'
+        ? [
+            ...Object.values(decoded.project.assets),
+            ...Object.values(decoded.project.luts ?? {}),
+          ]
+        : []),
+    ])
     return 'Ok' as const
   })
 
@@ -149,7 +169,11 @@ const deleteOrphanedMedia = async (
   if (assets.length === 0) return
   const others = await Promise.all([
     ...(await listFiles(PROJECTS_DIR))
-      .filter((handle) => !handle.name.startsWith(`${projectId}.`))
+      .filter(
+        (handle) =>
+          !handle.name.startsWith(`${projectId}.`) ||
+          handle.name.startsWith(checkpointPrefix(projectId))
+      )
       .map(async (handle) => (await handle.getFile()).text()),
     readText(LOOK_PRESETS_PATH).then((json) => json ?? ''),
   ])
