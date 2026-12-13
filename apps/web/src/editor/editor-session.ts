@@ -14,8 +14,14 @@ import {
 } from '@/projects/project-storage'
 import { flushIndex } from '@/projects/projects-store'
 import { createSaveQueue } from '@/storage/save-queue'
-import { editorStore, openInEditor } from './editor-store'
+import {
+  currentSelection,
+  editorStore,
+  openInEditor,
+  select,
+} from './editor-store'
 import { onSettle, restorePlayhead } from './playback'
+import { restoreUi } from './session/restore-ui'
 import { decodeHistory, encodeHistory } from './session/undo-history'
 import {
   decodeViewSession,
@@ -25,6 +31,8 @@ import {
 } from './session/view-session'
 import { ensureStabilization } from './stabilize/stabilize-store'
 import type { ViewState } from './timeline/protocol'
+import { TOOLS } from './tools/registry'
+import { toolStore } from './tools/tool-store'
 
 export type OpenResult =
   | 'Ok'
@@ -51,8 +59,12 @@ export const openProject = async (id: string): Promise<OpenResult> => {
     decodeHistory(await readHistory(id), loaded.project)
   )
   written.history = editorStore.state.history
+  const saved = decodeViewSession(savedSession)
+  const ui = restoreUi(saved, loaded.project, TOOLS)
+  select(ui.selection)
+  toolStore.setState(() => ({ menu: ui.menu, panelId: ui.panelId }))
   session.id = id
-  session.current = decodeViewSession(savedSession)
+  session.current = { ...saved, ...ui }
   restorePlayhead(
     Math.min(
       session.current.playheadUs,
@@ -80,6 +92,13 @@ export const holdSaves = (active: boolean) => projectSaves.hold(active)
 const remember = (next: ViewSession) => {
   session.current = next
   if (session.id) sessionSaves.schedule({ id: session.id, session: next })
+}
+
+const rememberUi = (state: typeof editorStore.state) => {
+  const selection = currentSelection(state)
+  const saved = session.current.selection
+  if (selection?.scope === saved?.scope && selection?.id === saved?.id) return
+  remember({ ...session.current, selection })
 }
 
 const flushEditor = async () => {
@@ -115,12 +134,19 @@ const session = { id: '', current: NO_VIEW_SESSION }
 
 const held: { release: (() => void) | null } = { release: null }
 const written = { history: editorStore.state.history }
-const seen = { history: editorStore.state.history }
+const seen = {
+  history: editorStore.state.history,
+  selection: editorStore.state.selection,
+}
 
 editorStore.subscribe((state) => {
   const previous = seen.history
+  const selected = seen.selection
   seen.history = state.history
+  seen.selection = state.selection
   const project = state.history.present
+  if (project !== previous.present || state.selection !== selected)
+    rememberUi(state)
   if (project === previous.present) return
   if (project.assets !== previous.present.assets)
     ensureMedia(Object.values(project.assets), matteAssetIds(project))
@@ -129,6 +155,14 @@ editorStore.subscribe((state) => {
     state.history.past.length === 0 && state.history.future.length === 0
   if (opened || !project.id) return
   projectSaves.schedule(project)
+})
+
+toolStore.subscribe((state) => {
+  if (
+    state.menu !== session.current.menu ||
+    state.panelId !== session.current.panelId
+  )
+    remember({ ...session.current, menu: state.menu, panelId: state.panelId })
 })
 
 onSettle((playheadUs) => {
