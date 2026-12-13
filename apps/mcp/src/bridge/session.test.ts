@@ -96,15 +96,12 @@ describe('bridge session', () => {
     })
     expect(editor.sent).toHaveLength(0)
     const edit = session.call('edit.apply', {})
-    const rejected = expect(edit).rejects.toMatchObject({
-      code: 'permission_denied',
-    })
     await waitForOutbound(editor, () => editor.sent.length === 1)
     editor.receive({
       type: 'access.changed',
       access: { edit: false, export: false },
     })
-    await rejected
+    await expect(edit).rejects.toMatchObject({ code: 'permission_denied' })
     await expect(session.call('edit.apply', {})).rejects.toMatchObject({
       code: 'permission_denied',
     })
