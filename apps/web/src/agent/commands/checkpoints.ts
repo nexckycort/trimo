@@ -2,9 +2,8 @@ import { AgentError } from '@trimo/agent'
 import { Schema } from 'effect'
 import { edit, editorStore } from '@/editor/editor-store'
 import {
-  checkpointFiles,
+  listCheckpointMetadata,
   loadCheckpoint,
-  readCheckpoint,
   saveCheckpoint,
 } from '@/projects/project-checkpoints'
 import type { AgentCommandHandler } from '../dispatch'
@@ -66,26 +65,9 @@ export const saveNamedCheckpoint: AgentCommandHandler = async (
 
 export const listCheckpoints: AgentCommandHandler = async () => {
   const project = projectForCheckpoint()
-  const checkpoints = await Promise.all(
-    (await checkpointFiles(project.id)).map(async (handle) => {
-      const checkpoint = readCheckpoint(
-        project.id,
-        await (await handle.getFile()).text()
-      )
-      return (
-        checkpoint && {
-          name: checkpoint.name,
-          revision: checkpoint.revision,
-          savedAt: checkpoint.savedAt,
-        }
-      )
-    })
-  )
   return {
     projectId: project.id,
-    checkpoints: checkpoints
-      .filter((checkpoint) => checkpoint !== null)
-      .sort((a, b) => b.savedAt - a.savedAt || a.name.localeCompare(b.name)),
+    checkpoints: await listCheckpointMetadata(project.id),
   }
 }
 

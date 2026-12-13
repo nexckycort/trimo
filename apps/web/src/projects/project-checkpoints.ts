@@ -3,21 +3,25 @@ import { Schema } from 'effect'
 import { listFiles, readText, writeText } from '@/storage/opfs'
 import { PROJECTS_DIR } from './projects-index'
 
+const CheckpointMetadata = Schema.Struct({
+  name: Schema.String,
+  savedAt: Schema.Int,
+  revision: Schema.Int,
+})
 const Checkpoint = Schema.fromJsonString(
-  Schema.Struct({
-    name: Schema.String,
-    savedAt: Schema.Int,
-    revision: Schema.Int,
-    snapshot: Schema.String,
-  })
+  Schema.Struct({ ...CheckpointMetadata.fields, snapshot: Schema.String })
 )
+const StoredMetadata = Schema.fromJsonString(CheckpointMetadata)
+const METADATA = '.meta'
 
 export const checkpointPrefix = (projectId: string) =>
   `${projectId}.checkpoint-`
 
 export const checkpointFiles = async (projectId: string) =>
-  (await listFiles(PROJECTS_DIR)).filter((file) =>
-    file.name.startsWith(checkpointPrefix(projectId))
+  (await listFiles(PROJECTS_DIR)).filter(
+    (file) =>
+      file.name.startsWith(checkpointPrefix(projectId)) &&
+      !file.name.endsWith(METADATA)
   )
 
 export const readCheckpoint = (projectId: string, json: string) => {
@@ -31,6 +35,25 @@ export const readCheckpoint = (projectId: string, json: string) => {
     savedAt: record.success.savedAt,
     project: project.project,
   }
+}
+
+export const listCheckpointMetadata = async (projectId: string) => {
+  const entries = await Promise.all(
+    (await listFiles(PROJECTS_DIR))
+      .filter(
+        (file) =>
+          file.name.startsWith(checkpointPrefix(projectId)) &&
+          file.name.endsWith(METADATA)
+      )
+      .map(async (file) =>
+        Schema.decodeUnknownResult(StoredMetadata)(
+          await (await file.getFile()).text()
+        )
+      )
+  )
+  return entries
+    .flatMap((entry) => (entry._tag === 'Success' ? [entry.success] : []))
+    .sort((a, b) => b.savedAt - a.savedAt || a.name.localeCompare(b.name))
 }
 
 const checkpointPath = async (projectId: string, name: string) => {
@@ -71,6 +94,10 @@ export const saveCheckpoint = async (
           savedAt,
           snapshot: encodeProject(project),
         })
+      )
+      await writeText(
+        `${path}${METADATA}`,
+        JSON.stringify({ name, revision, savedAt })
       )
       return { outcome: 'saved', name, revision, savedAt } as const
     }
