@@ -1,4 +1,4 @@
-import { EXPORT_FORMATS, projectHasAudio } from '@trimo/core'
+import { projectHasAudio } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { Text } from 'react-native'
 import {
@@ -24,11 +24,11 @@ export function FormatOption() {
           value={state.kind}
           accessibilityLabel={copy.format}
           onValueChange={(value) => {
-            const format = EXPORT_FORMATS.find((item) => item === value)
+            const format = meta.formats.find((item) => item === value)
             if (format) actions.prefer({ format })
           }}
         >
-          {EXPORT_FORMATS.map((format) => (
+          {meta.formats.map((format) => (
             <ToggleGroupItem
               key={format}
               value={format}

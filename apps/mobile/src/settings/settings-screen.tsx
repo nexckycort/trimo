@@ -3,9 +3,11 @@ import Constants from 'expo-constants'
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { strings } from '@/i18n/strings'
+import { nexo } from '@/lib/nexo'
 import { readable } from '@/shell/layout'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
 import { createStyles } from '@/theme/use-theme'
+import { HelpSection } from './help-section'
 import { LanguageRow } from './language-row'
 import {
   SettingsLink,
@@ -79,6 +81,7 @@ export function SettingsScreen() {
           <SettingsSeparator />
           <ThemeRow />
         </SettingsSection>
+        {nexo.enabled ? <HelpSection /> : null}
       </ScrollView>
     </SafeAreaView>
   )

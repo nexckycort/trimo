@@ -13,6 +13,15 @@ pnpm --filter @trimo/mobile ios
 pnpm --filter @trimo/mobile start   # Metro only, for an installed development build
 ```
 
+### Nexo
+
+Feature flags, error reports and in-app feedback go through [Nexo](https://www.npmjs.com/package/@nexckycort/nexo) (`src/lib/nexo.ts`). Copy `.env.example` to `.env` and fill in:
+
+- `EXPO_PUBLIC_NEXO_URL`: the Nexo API.
+- `EXPO_PUBLIC_NEXO_KEY`: a public key (`pk_…`). Never a secret `sk_…` key: `EXPO_PUBLIC_` values ship inside the app.
+
+Without them Nexo stays off: no network, the flags keep their defaults (`src/lib/flag-defaults.ts`) and Settings hides Help and feedback. EAS builds and updates read them from the `production` environment (`eas env:create`).
+
 Judge performance only on a release build on a low-end Android phone, never on a debug build or a simulator. The budgets are in [`docs/performance.md`](../../docs/performance.md).
 
 ## Layout

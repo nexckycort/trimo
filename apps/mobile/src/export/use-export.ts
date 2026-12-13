@@ -4,6 +4,7 @@ import {
   type LoudnessMeasurement,
   pendingStabilizations,
   type Project,
+  projectEndUs,
   projectHasAudio,
   toExportRequest,
 } from '@trimo/core'
@@ -14,6 +15,7 @@ import { useSharedValue } from 'react-native-reanimated'
 import { EXPORT_CANCELLED, TrimoEngine } from 'trimo-engine'
 import { useStabilization } from '@/editor/stabilize/stabilize-store'
 import { holdBackgroundWork } from '@/lib/job-queue'
+import { reportError } from '@/lib/nexo'
 import {
   baseNameOf,
   containerOf,
@@ -93,17 +95,36 @@ const runExport = async (job: ExportJob, window: Window) => {
   window.use(0, 1)
   const phase = await produce(job, window).then(
     (saved): ExportPhase => ({ tag: 'Saved', saved }),
-    (error: unknown): ExportPhase =>
-      error instanceof CodedError && error.code === EXPORT_CANCELLED
-        ? EXPORTING
-        : {
-            tag: 'Failed',
-            message: error instanceof Error ? error.message : String(error),
-          }
+    (error: unknown): ExportPhase => {
+      if (error instanceof CodedError && error.code === EXPORT_CANCELLED)
+        return EXPORTING
+      reportError(
+        error,
+        { area: 'export', format: exportKind(job.settings) },
+        exportDetails(job)
+      )
+      return {
+        tag: 'Failed',
+        message: error instanceof Error ? error.message : String(error),
+      }
+    }
   )
   holdBackgroundWork(false)
   return phase
 }
+
+const exportDetails = (job: ExportJob) => ({
+  container: containerOf(job.settings),
+  resolution: job.settings.resolution,
+  fps: job.settings.fps,
+  codec: job.settings.codec,
+  quality: job.settings.quality,
+  loudness: job.settings.loudness,
+  subtitles: job.settings.subtitles,
+  sizeLimitBytes: job.settings.sizeLimitBytes,
+  gif: job.settings.gif,
+  durationUs: projectEndUs(job.project),
+})
 
 const produce = async (
   job: ExportJob,

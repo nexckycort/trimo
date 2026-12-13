@@ -17,6 +17,7 @@ import { TrimoEngine } from 'trimo-engine'
 import { strings } from '@/i18n/strings'
 import { deleteMediaFiles } from '@/lib/media-cleanup'
 import { pickOneMedia } from '@/lib/media-import'
+import { reportAndReturn } from '@/lib/nexo'
 import type { Tool, ToolPressContext, ToolState } from '../tools/types'
 import { reverseJobs, reverseMedia } from './reverse-store'
 import { SpeedPanel } from './speed-panel'
@@ -153,7 +154,7 @@ const freezeFrame = async (context: ToolPressContext) => {
     sourceTimeUs(clip, offsetUs),
     longSide,
     new File(dir, `${id}.jpg`).uri
-  ).catch(() => null)
+  ).catch(reportAndReturn('engine-freeze-frame', null))
   if (!uri) {
     Alert.alert(strings.timing.freezeFailed)
     return

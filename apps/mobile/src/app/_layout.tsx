@@ -1,3 +1,4 @@
+import { NexoErrorBoundary, NexoProvider } from '@nexckycort/nexo/react'
 import { themes } from '@trimo/theme'
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router'
 import * as SystemUI from 'expo-system-ui'
@@ -5,7 +6,9 @@ import { useEffect } from 'react'
 import { StatusBar, StyleSheet, useColorScheme } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { PortalProvider } from '@/components/ui/portal'
+import { nexo } from '@/lib/nexo'
 import { BusyOverlay } from '@/shell/busy-overlay'
+import { CrashScreen } from '@/shell/crash-screen'
 import { PhonePortraitLock } from '@/shell/phone-portrait-lock'
 import { applyThemePreference, savedThemePreference } from '@/theme/preference'
 import { ThemeScope } from '@/theme/theme-scope'
@@ -64,30 +67,39 @@ export default function RootLayout() {
           <StatusBar
             barStyle={name === 'light' ? 'dark-content' : 'light-content'}
           />
-          <PortalProvider>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name='(tabs)' />
-              <Stack.Screen
-                name='editor/[id]'
-                options={{ gestureEnabled: false, animation: 'fade' }}
-              />
-              <Stack.Screen name='editor/export' options={sheet} />
-              <Stack.Screen name='template/[id]' />
-              <Stack.Screen
-                name='template-editor/[id]'
-                options={{ gestureEnabled: false, animation: 'fade' }}
-              />
-              <Stack.Screen name='record' options={CAMERA} />
-              <Stack.Screen name='import' options={sheet} />
-              <Stack.Screen name='compress' options={sheet} />
-              <Stack.Screen name='filter' options={sheet} />
-            </Stack>
-            <BusyOverlay />
-          </PortalProvider>
+          <NexoProvider client={nexo}>
+            <NexoErrorBoundary fallback={renderCrash}>
+              <PortalProvider>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name='(tabs)' />
+                  <Stack.Screen
+                    name='editor/[id]'
+                    options={{ gestureEnabled: false, animation: 'fade' }}
+                  />
+                  <Stack.Screen name='editor/export' options={sheet} />
+                  <Stack.Screen name='template/[id]' />
+                  <Stack.Screen
+                    name='template-editor/[id]'
+                    options={{ gestureEnabled: false, animation: 'fade' }}
+                  />
+                  <Stack.Screen name='record' options={CAMERA} />
+                  <Stack.Screen name='import' options={sheet} />
+                  <Stack.Screen name='compress' options={sheet} />
+                  <Stack.Screen name='filter' options={sheet} />
+                  <Stack.Screen name='feedback' />
+                </Stack>
+                <BusyOverlay />
+              </PortalProvider>
+            </NexoErrorBoundary>
+          </NexoProvider>
         </ThemeProvider>
       </ThemeScope>
     </GestureHandlerRootView>
   )
 }
+
+const renderCrash = (props: { reset: () => void }) => (
+  <CrashScreen onRetry={props.reset} />
+)
 
 const styles = StyleSheet.create({ root: { flex: 1 } })

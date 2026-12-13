@@ -8,6 +8,7 @@ import { randomUUID } from 'expo-crypto'
 import { makeMutable } from 'react-native-reanimated'
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
+import { reportAndReturn } from '@/lib/nexo'
 
 type BeatDetectionState = { status: 'idle' | 'analyzing' | 'failed' }
 
@@ -39,7 +40,7 @@ export const detectBeats = async (
     asset.uri,
     clip.inUs,
     clip.outUs
-  ).catch(() => null)
+  ).catch(reportAndReturn('engine-beats', null))
   subscription.remove()
   useBeatDetection.setState({ status: beatsUs ? 'idle' : 'failed' })
   if (!beatsUs) return

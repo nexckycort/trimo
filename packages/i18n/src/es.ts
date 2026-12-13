@@ -3,6 +3,7 @@ import { esBrand } from './es-brand.ts'
 import { esCompress } from './es-compress.ts'
 import { esEditing } from './es-editing.ts'
 import { esExport } from './es-export.ts'
+import { esFeedback } from './es-feedback.ts'
 import { esHome } from './es-home.ts'
 import { esRecorder } from './es-recorder.ts'
 import { esTemplates } from './es-templates.ts'
@@ -46,4 +47,5 @@ export const es: Strings = {
   ...esRecorder,
   ...esCompress,
   ...esExport,
+  ...esFeedback,
 }

@@ -1,4 +1,5 @@
 import { Spacing } from '@trimo/theme'
+import { type Href, Link } from 'expo-router'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import type { ReactNode } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
@@ -50,6 +51,33 @@ export function SettingsLink({
     >
       <SettingsRowContent symbol={symbol} label={label} />
     </Pressable>
+  )
+}
+
+export function SettingsRoute({
+  label,
+  href,
+  symbol,
+  testID,
+}: {
+  label: string
+  href: Href
+  symbol: SymbolViewProps['name']
+  testID?: string
+}) {
+  const row = useSettingsRowStyle()
+  return (
+    <Link href={href} asChild>
+      <Pressable
+        testID={testID}
+        accessibilityRole='button'
+        accessibilityLabel={label}
+        android_ripple={row.ripple}
+        style={row.style}
+      >
+        <SettingsRowContent symbol={symbol} label={label} />
+      </Pressable>
+    </Link>
   )
 }
 

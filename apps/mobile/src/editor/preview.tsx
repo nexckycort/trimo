@@ -17,6 +17,7 @@ import {
 } from 'react-native'
 import { PreviewView, type PreviewViewRef } from 'trimo-engine'
 import { strings } from '@/i18n/strings'
+import { reportError } from '@/lib/nexo'
 import { createStyles } from '@/theme/use-theme'
 import { StageInsetContext, stageInset } from './preview-stage'
 import { useTimelineRevision } from './preview-sync'
@@ -91,14 +92,22 @@ export function Preview({
           timelineRevision={revision}
           onTimeUpdate={(event) => onTimeUpdate(event.nativeEvent.timeUs)}
           onPlaybackEnded={onEnded}
-          onTimelineError={() => setFailedTimeline(timeline)}
-          onError={(event) =>
+          onTimelineError={(event) => {
+            reportError(new Error(event.nativeEvent.message), {
+              area: 'engine-timeline',
+            })
+            setFailedTimeline(timeline)
+          }}
+          onError={(event) => {
+            reportError(new Error(event.nativeEvent.message), {
+              area: 'engine-preview',
+            })
             setProblem({
               timeline,
               detail: event.nativeEvent.message,
               uris: event.nativeEvent.uris,
             })
-          }
+          }}
           onTimelineApplied={(event) =>
             markTimelineApplied(event.nativeEvent.revision)
           }

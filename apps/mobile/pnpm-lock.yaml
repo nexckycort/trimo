@@ -29,6 +29,9 @@ importers:
 
   .:
     dependencies:
+      '@nexckycort/nexo':
+        specifier: ^0.1.0
+        version: 0.1.0(react@19.3.0)
       '@shopify/react-native-skia':
         specifier: 2.14.0
         version: 2.14.0(62716e869938589d2e8d3fa4d01e835f)
@@ -886,6 +889,14 @@ packages:
     peerDependencies:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
+
+  '@nexckycort/nexo@0.1.0':
+    resolution: {integrity: sha512-eKPIOIU4/iPaebSS9ov3eb2LnFbT6KajycJ8hKdk2sgpuGa+I2+Oz5+wLwrS7nvCcObUTYvukCBsbF71oBFkNw==}
+    peerDependencies:
+      react: '>=18'
+    peerDependenciesMeta:
+      react:
+        optional: true
 
   '@noxcturnal/noxcturnal-darwin-arm64@0.2.2':
     resolution: {integrity: sha512-GRR4jnJOYCr/H6GiLCmmAJl/fxmDoMcuQLY0YpWgXwHp9sxIekg1kEF7ilKVjrkuNUcdT1SSkZ0IMaoDIFaKKg==}
@@ -5077,6 +5088,10 @@ snapshots:
       '@emnapi/runtime': 1.11.2
       '@tybys/wasm-util': 0.10.5
     optional: true
+
+  '@nexckycort/nexo@0.1.0(react@19.3.0)':
+    optionalDependencies:
+      react: 19.3.0
 
   '@noxcturnal/noxcturnal-darwin-arm64@0.2.2':
     optional: true

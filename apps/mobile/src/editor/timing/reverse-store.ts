@@ -5,6 +5,7 @@ import { useSharedValue } from 'react-native-reanimated'
 import { TrimoEngine } from 'trimo-engine'
 import { createStore } from 'zustand/vanilla'
 import { backgroundJobs } from '@/lib/job-queue'
+import { reportAndReturn } from '@/lib/nexo'
 
 type ReverseState = { progress: Record<string, number> }
 
@@ -55,7 +56,7 @@ const reverse = async (job: Job) => {
     job.outUs,
     job.key,
     new File(dir, `${job.key}.mp4`).uri
-  ).catch(() => null)
+  ).catch(reportAndReturn('engine-reverse', null))
   running = null
   reverseJobs.setState((state) => ({
     progress: Object.fromEntries(

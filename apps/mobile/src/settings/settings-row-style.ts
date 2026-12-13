@@ -10,6 +10,7 @@ export const useSettingsRowStyle = () => {
       pressed ? styles.pressed : null,
     ],
     ripple: { color: useColors().border },
+    row: styles.row,
   }
 }
 

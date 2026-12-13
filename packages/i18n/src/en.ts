@@ -2,6 +2,7 @@ import { enBrand } from './en-brand.ts'
 import { enCompress } from './en-compress.ts'
 import { enEditing } from './en-editing.ts'
 import { enExport } from './en-export.ts'
+import { enFeedback } from './en-feedback.ts'
 import { enHome } from './en-home.ts'
 import { enRecorder } from './en-recorder.ts'
 import { enTemplates } from './en-templates.ts'
@@ -45,6 +46,7 @@ export const en = {
   ...enRecorder,
   ...enCompress,
   ...enExport,
+  ...enFeedback,
 }
 
 export type Strings = typeof en

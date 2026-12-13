@@ -14,6 +14,7 @@ import {
   projectsDir,
   readLibraryFile,
 } from './library'
+import { reportError } from './nexo'
 import { orphanedAssets } from './orphaned-assets'
 
 const projectFile = (id: string) => new File(projectsDir(), `${id}.json`)
@@ -43,7 +44,19 @@ export const loadProject = async (
   if (!file.exists) return { _tag: 'Missing' }
   const json = await readLibraryFile(file)
   const decoded = decodeProject(json)
-  if (decoded._tag !== 'Ok') return decoded
+  if (decoded._tag !== 'Ok') {
+    reportError(
+      new Error(`Project file is ${decoded._tag}`),
+      {
+        area: 'project-load',
+        result: decoded._tag,
+      },
+      decoded._tag === 'FromNewerVersion'
+        ? { version: decoded.version }
+        : undefined
+    )
+    return decoded
+  }
   if (decoded.migratedFrom !== null)
     await new File(
       projectsDir(),

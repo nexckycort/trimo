@@ -1,11 +1,16 @@
 import type { Project } from '@trimo/core'
 import { AppState } from 'react-native'
 import { createLatestWriter } from './latest-writer'
+import { reportError } from './nexo'
 import { saveProject } from './project-storage'
 
 // Android stops JS timers while the activity is paused, so a save scheduled in the background would never run.
-const writer = createLatestWriter(saveProject, (run) =>
-  AppState.currentState === 'active' ? setTimeout(run, 0) : run()
+const writer = createLatestWriter(
+  (project: Project) =>
+    saveProject(project).catch((error: unknown) =>
+      reportError(error, { area: 'project-save' })
+    ),
+  (run) => (AppState.currentState === 'active' ? setTimeout(run, 0) : run())
 )
 
 export const scheduleSave = (project: Project) => writer.schedule(project)

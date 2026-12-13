@@ -1,3 +1,4 @@
+import { useFlag } from '@nexckycort/nexo/react'
 import {
   canExportAudioOnly,
   type ExportCodec,
@@ -20,6 +21,7 @@ import {
 import { File, Paths } from 'expo-file-system'
 import { createContext, type ReactNode, use, useState } from 'react'
 import { useProject } from '@/editor/editor-store'
+import { enabledExportFormats, withEnabledFormat } from './enabled-formats'
 import {
   decodeExportPreference,
   encodeExportPreference,
@@ -39,6 +41,7 @@ type ExportSettingsContextValue = {
     setOpen: (open: boolean) => void
   }
   meta: {
+    formats: readonly ExportFormat[]
     resolutions: readonly ExportResolution[]
     frameRates: readonly number[]
     codecs: readonly ExportCodec[]
@@ -66,7 +69,16 @@ export function ExportSettingsProvider({ children }: { children: ReactNode }) {
   )
   const codecs: ExportCodec[] = capabilities.hevc ? ['h264', 'hevc'] : ['h264']
   const frameRates = exportFrameRates(project, capabilities.maxFrameRate)
-  const preferred = preferredExportSettings(project, preference, frameRates)
+  const formats = enabledExportFormats({
+    gif: useFlag('export-gif'),
+    audio: useFlag('export-audio'),
+    fcpxml: useFlag('export-fcpxml'),
+  })
+  const preferred = preferredExportSettings(
+    project,
+    withEnabledFormat(preference, formats),
+    frameRates
+  )
   const kind = exportKind(preferred)
   const hasSound = kind === 'video' || kind === 'audio'
   const subtitlesAvailable = subtitleCues(project).length > 0
@@ -94,6 +106,7 @@ export function ExportSettingsProvider({ children }: { children: ReactNode }) {
           setOpen,
         },
         meta: {
+          formats,
           resolutions: exportResolutions(project),
           frameRates,
           codecs,

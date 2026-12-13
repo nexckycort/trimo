@@ -5,6 +5,7 @@ import { Directory, File, Paths } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
 import { TrimoEngine } from 'trimo-engine'
 import { busyWhile } from './busy'
+import { reportAndReturn } from './nexo'
 
 export const pickMedia = (selectionLimit = 0) =>
   busyWhile(() => launchPicker(true, selectionLimit))
@@ -57,8 +58,11 @@ const toPickedVideo = async (
       durationUs > 0
         ? durationUs
         : Math.round(
-            (await TrimoEngine.probeVideo(picked.uri).catch(() => null))
-              ?.durationUs ?? 0
+            (
+              await TrimoEngine.probeVideo(picked.uri).catch(
+                reportAndReturn('media-import', null)
+              )
+            )?.durationUs ?? 0
           ),
     width: picked.width,
     height: picked.height,
@@ -78,7 +82,7 @@ const launchAudioPicker = async (): Promise<Asset | null> => {
   const id = randomUUID()
   const uri = await moveIntoLibrary(picked.uri, id)
   const durationUs = Math.round(
-    await TrimoEngine.probeAudio(uri).catch(() => 0)
+    await TrimoEngine.probeAudio(uri).catch(reportAndReturn('media-import', 0))
   )
   if (durationUs < MIN_CLIP_US) {
     new File(uri).delete()
@@ -106,7 +110,9 @@ export const importRecording = async (uri: string): Promise<Asset | null> => {
   const source = new File(uri)
   const target = new File(libraryDir(), `${id}${source.extension}`)
   await source.move(target)
-  const probe = await TrimoEngine.probeVideo(target.uri).catch(() => null)
+  const probe = await TrimoEngine.probeVideo(target.uri).catch(
+    reportAndReturn('media-import', null)
+  )
   if (!probe || probe.durationUs < MIN_CLIP_US) {
     target.delete()
     return null

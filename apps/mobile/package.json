@@ -17,6 +17,7 @@
     "doctor": "react-doctor"
   },
   "dependencies": {
+    "@nexckycort/nexo": "^0.1.0",
     "@shopify/react-native-skia": "2.14.0",
     "@trimo/core": "workspace:*",
     "@trimo/i18n": "workspace:*",

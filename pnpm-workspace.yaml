@@ -34,3 +34,4 @@ minimumReleaseAgeExclude:
   - expo-server
   - noxcturnal
   - '@noxcturnal/*'
+  - '@nexckycort/nexo'

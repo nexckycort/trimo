@@ -3,6 +3,7 @@ import { File, Paths } from 'expo-file-system'
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { backgroundJobs } from '@/lib/job-queue'
+import { reportAndReturn } from '@/lib/nexo'
 
 export const useProxies = create<{ uris: Record<string, string> }>()(() => ({
   uris: {},
@@ -39,7 +40,7 @@ export const ensureProxies = (assets: Iterable<Asset>) => {
     .forEach((asset) => {
       const job = backgroundJobs
         .run('proxy', () => TrimoEngine.createProxy(asset.uri, asset.id))
-        .catch(() => null)
+        .catch(reportAndReturn('engine-proxy', null))
       queued.set(asset.id, job)
       void job.then((uri) => {
         queued.delete(asset.id)
