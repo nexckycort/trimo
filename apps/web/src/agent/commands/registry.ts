@@ -3,6 +3,7 @@ import { editorStore } from '@/editor/editor-store'
 import { STICKERS } from '@/editor/stickers/stickers'
 import { TEXT_FONTS } from '@/editor/text/fonts'
 import { sourceFrameRate } from '@/export/export-settings'
+import { analyzeMedia } from '../analysis/analyze-media'
 import { apply } from './apply'
 import { getCapabilities, hasGpuAdapter } from './capabilities'
 import {
@@ -56,4 +57,5 @@ export const commandHandlers = {
   'jobs.freeze': freeze,
   'export.run': exportProject,
   'frame.capture': captureFrame,
+  'media.analyze': analyzeMedia,
 }

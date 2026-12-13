@@ -24,6 +24,10 @@ test('reports actual fonts, stickers and editing limits', () =>
   ).then((result) =>
     expect(result).toEqual({
       dryRun: true,
+      mediaAnalysis: {
+        maxRangeUs: 300_000_000,
+        features: ['silence', 'beats', 'audioLevels'],
+      },
       preview: {
         contactSheetFrames: 24,
         socialLayouts: ['tiktok', 'reels', 'shorts'],

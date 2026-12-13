@@ -143,6 +143,7 @@ describe('stdio MCP protocol', () => {
       'set_clip_framing',
       'set_timeline',
       'import_media',
+      'analyze_media',
       'set_clip_animation',
       'set_transition',
       'set_stabilization',

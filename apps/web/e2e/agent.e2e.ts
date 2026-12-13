@@ -69,6 +69,29 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
         { requestedUs: 3_000_000, timeUs: expect.any(Number) },
       ],
     })
+    const analyzed = await mcp.tool('analyze_media', {
+      assetId: assets[0]?.assetId,
+      endUs: '2s',
+    })
+    expect(analyzed.value).toMatchObject({
+      endUs: 2_000_000,
+      cached: false,
+      audio: {
+        samples: expect.any(Number),
+        rmsDbfs: expect.any(Number),
+        samplePeakDbfs: expect.any(Number),
+        silence: expect.any(Array),
+        beatsUs: expect.any(Array),
+      },
+    })
+    expect(
+      (
+        await mcp.tool('analyze_media', {
+          assetId: assets[0]?.assetId,
+          endUs: '2s',
+        })
+      ).value.cached
+    ).toBe(true)
     await mcp.tool('set_canvas', { ratio: '16:9' })
     await expectProject(
       page,

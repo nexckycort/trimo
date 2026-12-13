@@ -13,6 +13,7 @@ import type { startBridgeHost } from './bridge/host.js'
 import type { createSession } from './bridge/session.js'
 import { packageVersion } from './package-version.js'
 import { toolError, toolImageSuccess, toolSuccess } from './result.js'
+import { createAnalysisTool } from './tools/analysis-tools.js'
 import { createCheckpointTools } from './tools/checkpoint-tools.js'
 import { createEditTools } from './tools/edit-tools.js'
 import { createMediaTools } from './tools/media-tools.js'
@@ -41,6 +42,7 @@ export const createMcpServer = async (
     ...createCheckpointTools(session),
     ...createEditTools(session),
     ...createMediaTools(session),
+    createAnalysisTool(session),
     ...createRemainingEditTools(session),
     ...createTransportTools(session),
     ...createOutputTools(session),

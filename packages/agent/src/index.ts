@@ -4,6 +4,11 @@ export {
   FULL_AGENT_ACCESS,
   accessError,
 } from './access.ts'
+export {
+  AnalyzeMedia,
+  DEFAULT_ANALYSIS_US,
+  MAX_ANALYSIS_US,
+} from './analysis.ts'
 export { AgentError, ERROR_CODES } from './errors.ts'
 export type { ErrorCode } from './errors.ts'
 export {

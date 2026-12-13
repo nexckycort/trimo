@@ -1,4 +1,8 @@
-import { MAX_CONTACT_FRAMES, SOCIAL_PREVIEW_LAYOUTS } from '@trimo/agent'
+import {
+  MAX_ANALYSIS_US,
+  MAX_CONTACT_FRAMES,
+  SOCIAL_PREVIEW_LAYOUTS,
+} from '@trimo/agent'
 import {
   canExportAudioOnly,
   exportFrameRates,
@@ -32,6 +36,10 @@ export const getCapabilities = async (
   sourceFps = 0
 ) => ({
   dryRun: true,
+  mediaAnalysis: {
+    maxRangeUs: MAX_ANALYSIS_US,
+    features: ['silence', 'beats', 'audioLevels'],
+  },
   preview: {
     contactSheetFrames: MAX_CONTACT_FRAMES,
     socialLayouts: SOCIAL_PREVIEW_LAYOUTS,
