@@ -35,6 +35,7 @@ const PreviewInput = Schema.Struct({
 const ReverseInput = Schema.Struct({ clipId: Schema.String })
 const FreezeInput = Schema.Struct({
   atUs: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  ifRevision: Schema.optionalKey(Schema.Int),
 })
 const ExportResult = Schema.Struct({
   name: Schema.String,

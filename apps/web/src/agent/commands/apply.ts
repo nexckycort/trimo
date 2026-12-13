@@ -16,7 +16,7 @@ import {
 import { mediaSettled, mediaStore } from '@/media/media-store'
 import { removeFile } from '@/storage/opfs'
 import type { AgentCommandHandler } from '../dispatch'
-import { currentRevision } from '../revision'
+import { checkRevision, currentRevision } from '../revision'
 import { withHeartbeat } from './heartbeat'
 import { importUploads, UploadDescriptor } from './media'
 import { mediaRefs } from './media-refs'
@@ -292,11 +292,3 @@ const abortable = <T>(promise: Promise<T>, signal: AbortSignal) =>
       }
     )
   })
-
-const checkRevision = (expected: number | undefined) => {
-  if (expected !== undefined && expected !== currentRevision())
-    throw new AgentError(
-      'stale_state',
-      'The project changed since the agent last read it'
-    )
-}

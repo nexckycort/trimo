@@ -93,3 +93,17 @@ it('returns the resolved edits a dry run approved for the commit', async () => {
   })
   expect(result.structuredContent).not.toHaveProperty('commit.dryRun')
 })
+
+it('pins a freeze frame at a temporal reference to the revision it read', async () => {
+  const editor = await connectedEditor({
+    'state.get': state,
+    'jobs.freeze': { revision: 8, clipId: 'still' },
+  })
+  await editor.client.callTool({
+    name: 'freeze_frame',
+    arguments: { atUs: 'cut:1' },
+  })
+  expect(
+    editor.requests.find((request) => request.command === 'jobs.freeze')?.params
+  ).toEqual({ atUs: 4_000_000, ifRevision: 7 })
+})

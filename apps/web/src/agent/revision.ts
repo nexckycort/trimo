@@ -1,3 +1,4 @@
+import { AgentError } from '@trimo/agent'
 import { editorStore } from '@/editor/editor-store'
 
 export const createRevisionTracker = <T>(initial: T) => {
@@ -22,3 +23,11 @@ editorStore.subscribe((state) => {
 })
 
 export const currentRevision = () => revisionTracker.value()
+
+export const checkRevision = (expected: number | undefined) => {
+  if (expected !== undefined && expected !== currentRevision())
+    throw new AgentError(
+      'stale_state',
+      'The project changed since the agent last read it'
+    )
+}

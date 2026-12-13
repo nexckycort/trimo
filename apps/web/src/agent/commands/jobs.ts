@@ -5,13 +5,14 @@ import { seekPlayback } from '@/editor/playback'
 import { toggleReverse } from '@/editor/timing/reverse'
 import { pressContext } from '@/editor/tools/tool-store'
 import type { AgentCommandHandler } from '../dispatch'
-import { currentRevision } from '../revision'
+import { checkRevision, currentRevision } from '../revision'
 import { withHeartbeat } from './heartbeat'
 import { addedClipId, reverseChanged } from './jobs-model'
 
 const ReverseParams = Schema.Struct({ clipId: Schema.String })
 const FreezeParams = Schema.Struct({
   atUs: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  ifRevision: Schema.optional(Schema.Int),
 })
 
 export const reverse: AgentCommandHandler = async (params, context) => {
@@ -55,6 +56,7 @@ export const freeze: AgentCommandHandler = async (params) => {
     )
   const before = editorStore.state.history.present
   if (!before.id) throw new AgentError('no_project', 'Open a project first')
+  checkRevision(decoded.success.ifRevision)
   seekPlayback(decoded.success.atUs)
   const { timingTools } = await import('@/editor/timing/tools')
   const tool = timingTools.find((entry) => entry.id === 'clip.freeze')

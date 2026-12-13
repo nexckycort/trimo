@@ -150,6 +150,31 @@ test('keeps an imported original that an undo removed while it loaded', async ()
   }
 })
 
+test('rejects a freeze frame pinned to an older revision', async () => {
+  const { edit, editorStore } = await import('@/editor/editor-store')
+  const { currentRevision } = await import('../revision')
+  const original = editorStore.state
+  try {
+    edit((project) => ({ ...project, id: 'open' }))
+    const pinned = currentRevision()
+    edit((project) => ({ ...project, name: 'Manual change' }))
+    await expect(
+      Promise.resolve(
+        commandHandlers['jobs.freeze'](
+          { atUs: 0, ifRevision: pinned },
+          {
+            requestId: 'freeze',
+            signal: new AbortController().signal,
+            progress: () => undefined,
+          }
+        )
+      )
+    ).rejects.toMatchObject({ code: 'stale_state' })
+  } finally {
+    editorStore.setState(() => original)
+  }
+})
+
 test('a dry run reports the revision it evaluated', async () => {
   const { edit, editorStore } = await import('@/editor/editor-store')
   const { currentRevision } = await import('../revision')
