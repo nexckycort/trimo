@@ -14,14 +14,11 @@ test('the crop panel sets each edge with a slider and undo steps over the drag',
 }) => {
   await selectClipAt(screen, device, 0.5)
   await openTool(screen, device, screen.getByTestId('tool-clip.crop'))
+  await expect(screen.getByRole('button', 'Reset')).toBeDisabled()
   for (const edge of ['Left', 'Right', 'Top', 'Bottom'])
-    await expect(
+    await screen.scrollUntilVisible(
       screen.getByRole('slider', new RegExp(`^${edge}, 0%`))
-    ).toBeVisible()
-
-  const bottom = await box(screen.getByRole('slider', /^Bottom/))
-  const reset = await box(screen.getByRole('button', 'Reset'))
-  expect(bottom.y + bottom.height).toBeLessThanOrEqual(reset.y)
+    )
 
   const left = await box(screen.getByRole('slider', /^Left/))
   const y = Math.round(left.y + left.height / 2)

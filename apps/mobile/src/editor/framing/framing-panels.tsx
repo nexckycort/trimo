@@ -131,41 +131,30 @@ export function CropPanel() {
   }
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.panel}>
-      <ToggleGroup
-        type='single'
-        value={ratio}
-        accessibilityLabel={strings.framing.ratios}
-        onValueChange={(value) => {
-          const next = CROP_RATIOS.find((candidate) => candidate === value)
-          if (next) choose(next)
-        }}
-      >
-        {CROP_RATIOS.map((option) => (
-          <ToggleGroupItem
-            key={option}
-            value={option}
-            accessibilityLabel={
-              option === 'free' ? strings.framing.free : option
-            }
-          >
-            <ToggleGroupItemText>
-              {option === 'free' ? strings.framing.free : option}
-            </ToggleGroupItemText>
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-      <View>
-        {CROP_EDGES.map((edge) => (
-          <CropEdgeSlider
-            key={edge}
-            clipId={clip.id}
-            crop={clip.crop}
-            edge={edge}
-            aspect={cropAspect(ratio, source)}
-          />
-        ))}
-      </View>
-      <View style={styles.footer}>
+      <View style={styles.header}>
+        <ToggleGroup
+          type='single'
+          value={ratio}
+          accessibilityLabel={strings.framing.ratios}
+          onValueChange={(value) => {
+            const next = CROP_RATIOS.find((candidate) => candidate === value)
+            if (next) choose(next)
+          }}
+        >
+          {CROP_RATIOS.map((option) => (
+            <ToggleGroupItem
+              key={option}
+              value={option}
+              accessibilityLabel={
+                option === 'free' ? strings.framing.free : option
+              }
+            >
+              <ToggleGroupItemText>
+                {option === 'free' ? strings.framing.free : option}
+              </ToggleGroupItemText>
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
         <Button
           variant='outline'
           size='sm'
@@ -177,6 +166,17 @@ export function CropPanel() {
         >
           <ButtonText>{strings.framing.reset}</ButtonText>
         </Button>
+      </View>
+      <View>
+        {CROP_EDGES.map((edge) => (
+          <CropEdgeSlider
+            key={edge}
+            clipId={clip.id}
+            crop={clip.crop}
+            edge={edge}
+            aspect={cropAspect(ratio, source)}
+          />
+        ))}
       </View>
     </ScrollView>
   )
@@ -197,5 +197,10 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.md,
   },
   scroll: { flex: 1 },
-  footer: { flexDirection: 'row' },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
+  },
 })
