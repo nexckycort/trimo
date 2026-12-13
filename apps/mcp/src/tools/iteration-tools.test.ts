@@ -47,3 +47,17 @@ test('range export input accepts only the documented resolutions', () => {
     })
   ).toThrow()
 })
+
+test('render range accepts the export format options', () => {
+  const render = tools().find((tool) => tool.name === 'render_range')
+  if (!render) throw new Error('Missing render_range')
+  const decode = Schema.decodeUnknownSync(render.input)
+  const range = { outputPath: 'clip.gif', startUs: 0, endUs: 2_000_000 }
+  expect(
+    decode({ ...range, format: 'gif', gifWidth: 320, gifFps: 10 })
+  ).toMatchObject({ format: 'gif', gifWidth: 320 })
+  expect(
+    decode({ ...range, loudness: 'podcast', maxSizeMb: 8, subtitles: 'srt' })
+  ).toMatchObject({ loudness: 'podcast', maxSizeMb: 8 })
+  expect(() => decode({ ...range, loudness: 'loud' })).toThrow()
+})

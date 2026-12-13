@@ -1,7 +1,8 @@
-import { stat } from 'node:fs/promises'
-import { dirname, extname, resolve } from 'node:path'
+import { stat, writeFile } from 'node:fs/promises'
+import { dirname, extname, join, parse, resolve } from 'node:path'
 import {
   AgentError,
+  AgentExportOptions,
   EDITOR_FEATURES,
   ExportReport,
   PreviewSource,
@@ -13,7 +14,18 @@ import { createDownload } from '../bridge/download.js'
 import type { createSession } from '../bridge/session.js'
 import type { ToolDefinition } from './registry.js'
 
+export const ExportOptionFields = {
+  format: AgentExportOptions.fields.format,
+  audioContainer: AgentExportOptions.fields.audioContainer,
+  loudness: AgentExportOptions.fields.loudness,
+  maxSizeMb: AgentExportOptions.fields.maxSizeMb,
+  subtitles: AgentExportOptions.fields.subtitles,
+  gifWidth: AgentExportOptions.fields.gifWidth,
+  gifFps: AgentExportOptions.fields.gifFps,
+}
+
 const ExportInput = Schema.Struct({
+  ...ExportOptionFields,
   outputPath: Schema.String.check(Schema.isMinLength(1)),
   startUs: Schema.optionalKey(
     Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
@@ -50,10 +62,27 @@ const FreezeInput = Schema.Struct({
   atUs: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   ifRevision: Schema.optionalKey(Schema.Int),
 })
+const Level = Schema.NullOr(Schema.Finite)
 const ExportResult = Schema.Struct({
   name: Schema.String,
   bytes: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-  container: Schema.Literals(['mp4', 'm4a']),
+  container: Schema.Literals(['mp4', 'm4a', 'wav', 'gif', 'fcpxml']),
+  durationUs: Schema.Int,
+  width: Schema.NullOr(Schema.Int),
+  height: Schema.NullOr(Schema.Int),
+  loudness: Schema.NullOr(
+    Schema.Struct({
+      integratedLufs: Level,
+      truePeakDbtp: Level,
+      gainDb: Schema.optionalKey(Schema.Finite),
+    })
+  ),
+  maxSize: Schema.NullOr(
+    Schema.Struct({
+      bytes: Schema.Int,
+      met: Schema.Boolean,
+    })
+  ),
   report: Schema.optionalKey(ExportReport),
   settings: Schema.Struct({
     width: Schema.Int,
@@ -62,8 +91,30 @@ const ExportResult = Schema.Struct({
     codec: Schema.String,
     quality: Schema.Literals(['smaller', 'recommended', 'higher']),
     audioOnly: Schema.Boolean,
+    format: Schema.Literals(['video', 'gif', 'audio', 'fcpxml']),
+    audioContainer: Schema.Literals(['m4a', 'wav']),
+    loudness: Schema.Literals(['off', 'streaming', 'podcast', 'broadcast']),
   }),
+  sidecars: Schema.Array(
+    Schema.Struct({
+      name: Schema.String,
+      mime: Schema.String,
+      text: Schema.String,
+    })
+  ),
 })
+const EXTENSIONS = {
+  mp4: '.mp4',
+  m4a: '.m4a',
+  wav: '.wav',
+  gif: '.gif',
+  fcpxml: '.fcpxml',
+}
+const SUBTITLE_EXTENSIONS = {
+  srt: ['.srt'],
+  vtt: ['.vtt'],
+  both: ['.srt', '.vtt'],
+}
 export const createOutputTools = (
   session: ReturnType<typeof createSession>
 ): ToolDefinition[] => [
@@ -82,6 +133,9 @@ export const createOutputTools = (
           : []),
         ...(settings.startUs !== undefined || settings.endUs !== undefined
           ? [EDITOR_FEATURES.rangedExport]
+          : []),
+        ...(Object.keys(ExportOptionFields).some((key) => key in settings)
+          ? [EDITOR_FEATURES.exportFormats]
           : []),
       ]
       await session.ready('export.run', features)
@@ -103,6 +157,18 @@ export const createOutputTools = (
         overwrite: _overwrite,
         ...options
       } = settings
+      const stem = join(dirname(outputPath), parse(outputPath).name)
+      const sidecarPaths = (
+        settings.subtitles ? SUBTITLE_EXTENSIONS[settings.subtitles] : []
+      ).map((extension) => `${stem}${extension}`)
+      if (!overwrite)
+        for (const path of sidecarPaths)
+          // oxlint-disable-next-line eslint/no-await-in-loop -- Stop at the first file in the way.
+          if (await exists(path))
+            throw new AgentError(
+              'file_exists',
+              `Output file already exists: ${path}`
+            )
       const download = createDownload(outputPath, {
         overwrite,
         onProgress: (fraction) =>
@@ -116,12 +182,34 @@ export const createOutputTools = (
           features,
         })
       )
-      const expectedExtension = result.container === 'm4a' ? '.m4a' : '.mp4'
+      const expectedExtension = EXTENSIONS[result.container]
+      const subtitles = await Promise.all(
+        result.sidecars.map(async (sidecar) => {
+          const path = `${stem}${extname(sidecar.name)}`
+          await writeFile(path, sidecar.text, {
+            flag: overwrite ? 'w' : 'wx',
+          })
+          return path
+        })
+      )
       return {
         path: outputPath,
         bytes: result.bytes,
         container: result.container,
+        durationSeconds: Math.round(result.durationUs / 1000) / 1000,
+        ...(result.width !== null &&
+          result.height !== null && {
+            resolution: { width: result.width, height: result.height },
+          }),
+        loudness: result.loudness,
+        ...(result.maxSize && {
+          maxSize: {
+            megabytes: result.maxSize.bytes / 1_000_000,
+            met: result.maxSize.met,
+          },
+        }),
         settings: result.settings,
+        subtitles,
         ...(result.report && { report: result.report }),
         ...(extname(outputPath).toLowerCase() !== expectedExtension && {
           note: `The file extension does not match the ${result.container} container.`,

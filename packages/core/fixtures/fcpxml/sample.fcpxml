@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE fcpxml>
+<fcpxml version="1.9">
+  <resources>
+    <format id="rFormat" frameDuration="1/30s" width="1920" height="1080" colorSpace="1-1-1 (Rec. 709)"/>
+    <asset id="rAsset1" name="a" start="0s" duration="4s" hasVideo="1" hasAudio="1" format="rFormat" audioSources="1" audioChannels="2" audioRate="48000" src="Media/a.mp4"/>
+    <asset id="rAsset2" name="b" start="0s" duration="4s" hasVideo="1" hasAudio="1" format="rFormat" audioSources="1" audioChannels="2" audioRate="48000" src="Media/b.mp4"/>
+    <asset id="rAsset3" name="c" start="0s" duration="2s" hasVideo="1" hasAudio="1" format="rFormat" audioSources="1" audioChannels="2" audioRate="48000" src="Media/c.mp4"/>
+    <asset id="rAsset4" name="logo" start="0s" duration="0s" hasVideo="1" format="rFormat" src="Media/logo.jpg"/>
+    <asset id="rAsset5" name="music" start="0s" duration="20s" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000" src="Media/music.m4a"/>
+    <effect id="rDissolve" name="Cross Dissolve" uid="FxPlug:4731E73A-8DAC-4113-9A30-AE85B1761265"/>
+    <effect id="rTitle" name="Basic Title" uid=".../Titles.localized/Bumper:Opener.localized/Basic Title.localized/Basic Title.moti"/>
+  </resources>
+  <library>
+    <event name="Sample &amp; demo">
+      <project name="Sample &amp; demo">
+        <sequence format="rFormat" duration="22s" tcStart="0s" tcFormat="NDF" audioLayout="stereo" audioRate="48k">
+          <spine>
+            <asset-clip ref="rAsset1" name="a" offset="0s" start="0s" duration="113/30s">
+              <video ref="rAsset4" name="logo" lane="1" offset="1s" duration="3s" start="0s"/>
+              <title ref="rTitle" name="Tom &amp; &quot;Jerry&quot; &lt;live&gt; - Basic Title" lane="2" offset="1/2s" duration="3s">
+                <text>
+                  <text-style ref="ts1">Tom &amp; &quot;Jerry&quot; &lt;live&gt;</text-style>
+                </text>
+                <text-style-def id="ts1">
+                  <text-style font="Helvetica" fontSize="65" fontColor="1 1 1 1" alignment="center"/>
+                </text-style-def>
+              </title>
+              <asset-clip ref="rAsset5" name="music" lane="-1" offset="2s" duration="20s" start="0s"/>
+            </asset-clip>
+            <transition name="Cross Dissolve" offset="53/15s" duration="1/2s">
+              <filter-video ref="rDissolve" name="Cross Dissolve"/>
+            </transition>
+            <asset-clip ref="rAsset2" name="b" offset="113/30s" start="4/15s" duration="56/15s">
+              <adjust-volume amount="-6.021dB"/>
+            </asset-clip>
+            <asset-clip ref="rAsset3" name="c" offset="15/2s" start="0s" duration="1s">
+              <timeMap>
+                <timept time="0s" value="0s" interp="linear"/>
+                <timept time="1s" value="2s" interp="linear"/>
+              </timeMap>
+            </asset-clip>
+            <gap name="Gap" offset="17/2s" start="0s" duration="27/2s"/>
+          </spine>
+        </sequence>
+      </project>
+    </event>
+  </library>
+</fcpxml>

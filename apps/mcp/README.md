@@ -61,7 +61,7 @@ The server exposes 80 tools.
 - Playback and history: `seek`, `play`, `pause`, `undo`, `redo`.
 - Motion graphics: `add_motion_graphic`, `add_vector_scene`, `add_audio_visualizer`, `import_fframes_render` (see [motion guide](../../docs/motion-graphics.md)).
 - Iteration: `inspect_motion`, `contact_sheet`, `inspect_colors`, `detect_black_frames`, `inspect_keyframes`, `inspect_layout`, `validate_project`, `inspect_audio`, `detect_beats`, `compare_revisions`, `get_feedback`, `add_feedback`, `resolve_feedback`, `preview_range`, `render_range`. See [Agent Studio](../../docs/agent-studio.md).
-- Output and clip jobs: `export_video`, `preview_frame`, `reverse_clip`, `freeze_frame`.
+- Output and clip jobs: `export_video`, `preview_frame`, `reverse_clip`, `freeze_frame`. `export_video` and `render_range` write MP4, GIF, M4A, WAV or FCPXML. They accept `format`, `audioContainer`, `loudness` (`streaming`, `podcast`, `broadcast`), `maxSizeMb`, `subtitles` (`srt`, `vtt`, `both`), `gifWidth` and `gifFps`, and report the size, duration, resolution and measured loudness of the file, plus the MP4/M4A `report`. [Export formats](../../docs/export-formats.md).
 
 ## Review an agent edit
 

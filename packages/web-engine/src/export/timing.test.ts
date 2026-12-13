@@ -54,6 +54,19 @@ test('audio-only settings bypass video validation', () => {
   expect(resolveOptions({ ...options, audioOnly: true, width: 0 })).toEqual({
     audioOnly: true,
     audioBitrate: AUDIO_BITRATE,
+    container: 'm4a',
   })
+  expect(
+    resolveOptions({ ...options, audioOnly: true, audioContainer: 'wav' })
+  ).toMatchObject({ container: 'wav' })
   expect(() => resolveOptions({ ...options, width: 1919 })).toThrow(RangeError)
+})
+
+test('a GIF request is flagged and still validates its picture size', () => {
+  expect(resolveOptions({ ...options, gif: true })).toMatchObject({
+    gif: true,
+  })
+  expect(() => resolveOptions({ ...options, gif: true, fps: 0 })).toThrow(
+    RangeError
+  )
 })

@@ -14,6 +14,62 @@ export const enWeb = {
       'This browser exports Opus audio because it cannot encode AAC. The file may not play on some phones or apps.',
     audioSummary: (format: string, estimate: string) =>
       `${format} · Estimated file size: ${estimate}`,
+    format: 'Format',
+    formats: {
+      video: 'Video (MP4)',
+      gif: 'Animated GIF',
+      audio: 'Audio only',
+      fcpxml: 'Final Cut Pro XML',
+    },
+    formatHints: {
+      video: 'H.264 or HEVC video with sound',
+      gif: 'Silent and looping, for chats and docs',
+      audio: 'The mixed sound, without video',
+      fcpxml:
+        'The timeline for Final Cut Pro and DaVinci Resolve, without media',
+    },
+    audioContainer: 'Audio format',
+    audioContainers: { m4a: 'M4A (AAC)', wav: 'WAV (uncompressed)' },
+    loudness: 'Loudness',
+    loudnessOptions: {
+      off: 'Off',
+      streaming: 'Streaming (−14 LUFS)',
+      podcast: 'Podcast (−16 LUFS)',
+      broadcast: 'Broadcast (−23 LUFS)',
+    },
+    loudnessHint:
+      'Matches the whole mix to the target and keeps peaks under −1 dBTP',
+    loudnessOff: 'Keeps the volume you mixed',
+    sizeLimit: 'Maximum file size',
+    sizeLimitOptions: {
+      none: 'No limit',
+      under10: 'Under 10 MB',
+      custom: 'Custom…',
+    },
+    sizeLimitCustom: 'Limit in MB',
+    sizeLimitHint: 'Lowers the quality to fit',
+    sizeLimitTooSmall: (size: string) =>
+      `This limit is too small for the whole video. The smallest file is about ${size}.`,
+    sizeLimitNone: 'Uses the quality you chose',
+    gifWidth: 'Width',
+    gifWidthOption: (width: number) => `${width} px`,
+    gifFrameRate: 'Frame rate',
+    gifHint: 'Large GIFs grow quickly: pick a smaller width or frame rate',
+    gifTooLong: (seconds: number) =>
+      `A GIF this size can be at most ${seconds} seconds long. Shorten the project or pick a smaller size.`,
+    subtitles: 'Also save subtitles',
+    subtitlesHint: 'A separate file with the captions, next to the video',
+    subtitlesNone: 'This project has no captions',
+    subtitleFormat: 'Subtitle format',
+    subtitleFormats: {
+      srt: 'SubRip (.srt)',
+      vtt: 'WebVTT (.vtt)',
+      both: 'Both',
+    },
+    fcpxmlNote:
+      'Media files are not included. Final Cut Pro and DaVinci Resolve ask you to relink them.',
+    summary: (format: string, estimate: string) =>
+      `${format} · Estimated file size: ${estimate}`,
   },
   webCompress: {
     choose: 'Choose videos',

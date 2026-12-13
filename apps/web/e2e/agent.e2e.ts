@@ -289,7 +289,52 @@ await gpuFlow(
         },
         audio: { codec: audio?.codec, sampleRate: audio?.sampleRate },
       })
+      expect(exported.value.durationSeconds).toBeCloseTo(8, 0)
+      expect(exported.value.resolution).toMatchObject({ width: 720 })
       input.dispose()
+
+      const wavPath = outputPath.replace(/\.mp4$/, '.wav')
+      const loud = await mcp.tool('export_video', {
+        outputPath: wavPath,
+        format: 'audio',
+        audioContainer: 'wav',
+        loudness: 'podcast',
+        overwrite: true,
+      })
+      expect(loud.value.container).toBe('wav')
+      const report = Schema.decodeUnknownSync(
+        Schema.Struct({
+          integratedLufs: Schema.Number,
+          truePeakDbtp: Schema.Number,
+        })
+      )(loud.value.loudness)
+      expect(Math.abs(report.integratedLufs + 16)).toBeLessThan(0.7)
+      expect(report.truePeakDbtp).toBeLessThanOrEqual(-0.9)
+      expect(Bun.file(wavPath).size).toBe(Number(loud.value.bytes))
+
+      const gifPath = outputPath.replace(/\.mp4$/, '.gif')
+      const gif = await mcp.tool('export_video', {
+        outputPath: gifPath,
+        format: 'gif',
+        gifWidth: 320,
+        gifFps: 10,
+        overwrite: true,
+      })
+      expect(gif.value.container).toBe('gif')
+      expect(gif.value.durationSeconds).toBeCloseTo(8, 0)
+      expect(
+        String.fromCharCode(
+          ...new Uint8Array(await Bun.file(gifPath).slice(0, 6).arrayBuffer())
+        )
+      ).toBe('GIF89a')
+
+      const limited = await mcp.tool('export_video', {
+        outputPath: join(tmpdir(), `trimo-agent-${crypto.randomUUID()}.mp4`),
+        resolution: 720,
+        maxSizeMb: 1.5,
+      })
+      expect(limited.value.bytes).toBeLessThanOrEqual(1_500_000)
+      expect(limited.value.maxSize).toMatchObject({ megabytes: 1.5, met: true })
 
       await movePlayhead(page, 3_000_000)
       const frame = await mcp.tool('preview_frame', {

@@ -184,7 +184,10 @@ const storeResult = <T>(
   if (first !== undefined) entries.delete(first)
 }
 
-const runAnalysis = (request: MediaAnalysisRequest, signal: AbortSignal) =>
+export const runAnalysis = (
+  request: MediaAnalysisRequest,
+  signal: AbortSignal
+) =>
   new Promise<MediaAnalysisResult>((resolve, reject) => {
     const worker = new Worker(
       new URL('./media-analysis.worker.ts', import.meta.url),

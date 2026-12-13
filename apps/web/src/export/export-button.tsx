@@ -1,5 +1,5 @@
 import { useSelector } from '@tanstack/react-store'
-import { type ExportSettings, projectDurationUs } from '@trimo/core'
+import { type ExportSettings, exportKind, projectDurationUs } from '@trimo/core'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -56,7 +56,7 @@ export function ExportButton() {
   )
 
   const begin = (settings: ExportSettings) => {
-    const count = settings.audioOnly
+    const count = ['audio', 'fcpxml'].includes(exportKind(settings))
       ? 0
       : pendingCount(editorStore.state.history.present)
     if (count === 0) {
@@ -236,35 +236,57 @@ export function ExportButton() {
               onCancel={cancel}
             />
           ) : (
-            <>
-              <p role='status' className='font-medium'>
-                {strings.webExport.ready}
-              </p>
-              <ExportMeter percent={100} />
-              <p
-                className='truncate text-sm text-muted-foreground'
-                title={phase.result.name}
-              >
-                {phase.result.name}
-              </p>
-              <div className='flex justify-end gap-2'>
-                <Button
-                  variant='outline'
-                  disabled={phase.saving}
-                  onClick={cancel}
-                >
-                  {strings.webProjects.cancel}
-                </Button>
-                <Button disabled={phase.saving} onClick={() => void save()}>
-                  {window.showSaveFilePicker
-                    ? strings.webExport.save
-                    : strings.webExport.download}
-                </Button>
-              </div>
-            </>
+            <ExportReady
+              result={phase.result}
+              saving={phase.saving}
+              onCancel={cancel}
+              onSave={() => void save()}
+            />
           )}
         </section>
       ) : null}
+    </>
+  )
+}
+
+function ExportReady(props: {
+  result: ExportResult
+  saving: boolean
+  onCancel: () => void
+  onSave: () => void
+}) {
+  const sidecars = props.result.sidecars ?? []
+  return (
+    <>
+      <p role='status' className='font-medium'>
+        {strings.webExport.ready}
+      </p>
+      <ExportMeter percent={100} />
+      <p
+        className='truncate text-sm text-muted-foreground'
+        title={props.result.name}
+      >
+        {props.result.name}
+      </p>
+      {sidecars.length > 0 ? (
+        <p className='truncate text-sm text-muted-foreground'>
+          {sidecars.map((file) => file.name).join(', ')}
+        </p>
+      ) : null}
+      <div className='flex justify-end gap-2'>
+        <Button
+          variant='outline'
+          disabled={props.saving}
+          onClick={props.onCancel}
+        >
+          {strings.webProjects.cancel}
+        </Button>
+        <Button disabled={props.saving} onClick={props.onSave}>
+          {window.showSaveFilePicker
+            ? strings.webExport.save
+            : strings.webExport.download}
+        </Button>
+      </div>
     </>
   )
 }

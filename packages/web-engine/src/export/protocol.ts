@@ -1,12 +1,23 @@
-import type { EngineTimeline, ExportOptions } from '@trimo/core'
+import type {
+  EngineTimeline,
+  ExportOptions,
+  LoudnessMeasurement,
+} from '@trimo/core'
 import type { ExportRange } from './range.ts'
 
 export type ExportSources = Readonly<Record<string, Blob | string>>
 
+export type ExportLoudness = {
+  gainDb: number
+  before: LoudnessMeasurement
+  after: LoudnessMeasurement
+}
+
 export type ExportFormat = {
-  container: 'mp4' | 'm4a'
-  audioCodec: 'aac' | 'opus'
+  container: 'mp4' | 'm4a' | 'wav' | 'gif'
+  audioCodec?: 'aac' | 'opus'
   videoEncoder?: HardwareAcceleration
+  loudness?: ExportLoudness
 }
 
 export type ExportJob = {

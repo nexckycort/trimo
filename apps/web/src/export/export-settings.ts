@@ -2,6 +2,9 @@ import {
   AUDIO_BITRATE,
   type EngineTimeline,
   type ExportCodec,
+  EXPORT_FORMATS,
+  LOUDNESS_TARGETS,
+  SUBTITLE_FORMATS,
 } from '@trimo/core'
 import { Option, Schema } from 'effect'
 import { readPreference, writePreference } from '@/settings/preferences-storage'
@@ -19,6 +22,15 @@ const Preference = Schema.Struct({
     Schema.Literals(['smaller', 'recommended', 'higher'])
   ),
   audioOnly: Schema.optionalKey(Schema.Boolean),
+  format: Schema.optionalKey(Schema.Literals(EXPORT_FORMATS)),
+  audioContainer: Schema.optionalKey(Schema.Literals(['m4a', 'wav'])),
+  loudness: Schema.optionalKey(Schema.Literals(LOUDNESS_TARGETS)),
+  sizeLimitMegabytes: Schema.optionalKey(Schema.NullOr(Schema.Finite)),
+  subtitles: Schema.optionalKey(
+    Schema.Array(Schema.Literals(SUBTITLE_FORMATS))
+  ),
+  gifWidth: Schema.optionalKey(Schema.Finite),
+  gifFps: Schema.optionalKey(Schema.Finite),
 })
 const decode = Schema.decodeUnknownOption(Schema.fromJsonString(Preference))
 

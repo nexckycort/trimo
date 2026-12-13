@@ -52,7 +52,7 @@ flow('the export settings explain each choice', async (page) => {
   }
 
   expect(await hintOf(codec)).toBe('H.264, most compatible')
-  await dialog.getByText('An M4A file, without video').waitFor()
+  await dialog.getByText(en.webExport.formatHints.video).waitFor()
   console.log('ok: every export setting shows its hint')
 })
 

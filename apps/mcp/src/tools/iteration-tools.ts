@@ -1,7 +1,7 @@
 import { iterationSchemas, type IterationTool } from '@trimo/agent'
 import { Schema } from 'effect'
 import type { createSession } from '../bridge/session.js'
-import { createOutputTools } from './output-tools.js'
+import { createOutputTools, ExportOptionFields } from './output-tools.js'
 import type { ToolDefinition } from './registry.js'
 
 const descriptions: Record<IterationTool, string> = {
@@ -33,6 +33,7 @@ const descriptions: Record<IterationTool, string> = {
 const writes = new Set<IterationTool>(['add_feedback', 'resolve_feedback'])
 const time = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 const RangeExport = Schema.Struct({
+  ...ExportOptionFields,
   outputPath: Schema.String.check(Schema.isMinLength(1)),
   startUs: time,
   endUs: time,

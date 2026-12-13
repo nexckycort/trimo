@@ -1,5 +1,6 @@
 import { ENGINE_SCHEMA_VERSION } from '@trimo/core'
 import {
+  applyGain,
   BLOCK_FRAMES,
   createOfflineMix,
   framesAt,
@@ -15,9 +16,17 @@ import {
 import { registerHevc } from '../hevc.ts'
 import { compose } from './composition.ts'
 import { encoderReady, packetWriter, VideoEncodingError } from './encoders.ts'
-import type { ExportEvent, ExportFormat, ExportJob } from './protocol.ts'
+import { writeGif } from './gif-job.ts'
+import { measureGain } from './normalize.ts'
+import type {
+  ExportEvent,
+  ExportFormat,
+  ExportJob,
+  ExportLoudness,
+} from './protocol.ts'
 import { resolveRange } from './range.ts'
 import { exportProgress, frameCount, resolveOptions } from './timing.ts'
+import { writeWav } from './wav-job.ts'
 
 declare const self: DedicatedWorkerGlobalScope
 
@@ -57,25 +66,42 @@ async function run(
   if (!Number.isSafeInteger(timeline.durationUs) || timeline.durationUs <= 0)
     throw new RangeError('Export requires a non-empty timeline')
   const settings = resolveOptions(job.options)
+  const gif = !settings.audioOnly && settings.gif
+  const wav = settings.audioOnly && settings.container === 'wav'
   if (
-    typeof AudioEncoder === 'undefined' ||
-    (!settings.audioOnly && typeof VideoEncoder === 'undefined')
+    !gif &&
+    ((!wav && typeof AudioEncoder === 'undefined') ||
+      (!settings.audioOnly && typeof VideoEncoder === 'undefined'))
   )
     throw new Error('WebCodecs encoding is unavailable')
-  const audio = await audioConfig(settings.audioBitrate)
+  const audio =
+    gif || wav ? undefined : await audioConfig(settings.audioBitrate)
+  const container = outputContainer(settings, audio?.codec)
   const root = await navigator.storage.getDirectory()
   const directory = await root.getDirectoryHandle('exports', { create: true })
-  const container = settings.audioOnly && audio.codec === 'aac' ? 'm4a' : 'mp4'
   const name = `trimo-export-${job.id}.${container}`
   abort.signal.throwIfAborted()
   const handle = await directory.getFileHandle(name, { create: true })
 
   try {
-    if (settings.audioOnly) {
-      await transcode(job, handle, settings, audio)
+    if (!settings.audioOnly && settings.gif) {
+      await writeGif(job, handle, settings.video, abort.signal, report)
+      return { file: await handle.getFile(), format: { container: 'gif' } }
+    }
+    const normalized = await normalization(job)
+    if (wav) {
+      await writeWav(job, handle, normalized.gain, abort.signal, report)
       return {
         file: await handle.getFile(),
-        format: { container, audioCodec: audio.codec },
+        format: { container: 'wav', ...normalized.format },
+      }
+    }
+    if (!audio) throw new Error('No audio encoder is available')
+    if (settings.audioOnly) {
+      await transcode(job, handle, settings, audio, normalized.gain)
+      return {
+        file: await handle.getFile(),
+        format: { container, audioCodec: audio.codec, ...normalized.format },
       }
     }
 
@@ -89,7 +115,7 @@ async function run(
       if (!supported.supported) continue
       try {
         // oxlint-disable-next-line eslint/no-await-in-loop -- A replacement encoder starts a fresh file.
-        await transcode(job, handle, settings, audio, config)
+        await transcode(job, handle, settings, audio, normalized.gain, config)
         return {
           // oxlint-disable-next-line eslint/no-await-in-loop -- Read the file from the first successful encoder.
           file: await handle.getFile(),
@@ -97,6 +123,7 @@ async function run(
             container,
             audioCodec: audio.codec,
             videoEncoder: hardwareAcceleration,
+            ...normalized.format,
           },
         }
       } catch (error) {
@@ -117,6 +144,45 @@ async function run(
   }
 }
 
+const outputContainer = (
+  settings: Settings,
+  audioCodec: 'aac' | 'opus' | undefined
+) => {
+  if (settings.audioOnly) {
+    if (settings.container === 'wav') return 'wav' as const
+    return audioCodec === 'aac' ? ('m4a' as const) : ('mp4' as const)
+  }
+  return settings.gif ? ('gif' as const) : ('mp4' as const)
+}
+
+const report = (timeUs: number, durationUs: number) => {
+  if (timeUs - lastReported < 100_000 || timeUs >= durationUs) return
+  lastReported = timeUs
+  send({ type: 'progress', value: exportProgress(timeUs, durationUs) })
+}
+
+let lastReported = 0
+
+async function normalization(
+  job: ExportJob
+): Promise<{ gain: number; format: { loudness?: ExportLoudness } }> {
+  const plan = job.options.loudness
+  if (!plan) return { gain: 1, format: {} }
+  const range = resolveRange(job.timeline.durationUs, job.range)
+  const measured = await measureGain(
+    job.timeline,
+    job.sources,
+    {
+      firstFrame: framesAt(range.startUs, RATE),
+      frames: Math.max(1, framesAt(range.endUs - range.startUs, RATE)),
+      rate: RATE,
+    },
+    plan,
+    abort.signal
+  )
+  return { gain: measured.gain, format: { loudness: measured.loudness } }
+}
+
 async function audioConfig(bitrate: number) {
   const config = { sampleRate: RATE, numberOfChannels: CHANNELS, bitrate }
   const aac = { ...config, codec: 'mp4a.40.2' }
@@ -133,6 +199,7 @@ async function transcode(
   handle: FileSystemFileHandle,
   settings: Settings,
   audio: Awaited<ReturnType<typeof audioConfig>>,
+  gain: number,
   config?: VideoEncoderConfig
 ) {
   const failed = new AbortController()
@@ -198,12 +265,8 @@ async function transcode(
   const mix = createOfflineMix(job.timeline, job.sources, RATE, signal)
   const pcm = new Float32Array(CHANNELS * BLOCK_FRAMES)
   let audioFrame = 0
-  let lastReported = 0
-  const progress = (timeUs: number) => {
-    if (timeUs - lastReported < 100_000 || timeUs >= duration) return
-    lastReported = timeUs
-    send({ type: 'progress', value: exportProgress(timeUs, duration) })
-  }
+  lastReported = 0
+  const progress = (timeUs: number) => report(timeUs, duration)
 
   const audioThrough = async (timeUs: number) => {
     const target = framesAt(timeUs, RATE)
@@ -218,6 +281,7 @@ async function transcode(
         pcm.subarray(count, 2 * count)
       )
       signal.throwIfAborted()
+      applyGain(pcm.subarray(0, count), pcm.subarray(count, 2 * count), gain)
       const data = new AudioData({
         format: 'f32-planar',
         sampleRate: RATE,

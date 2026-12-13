@@ -496,11 +496,16 @@ export {
   toEngineTimeline,
 } from './engine.ts'
 export {
+  type AudioContainer,
   AUDIO_BITRATE,
   defaultExportResolution,
   defaultExportSettings,
   estimateExportBytes,
   type ExportCodec,
+  type ExportFormat,
+  EXPORT_FORMATS,
+  exportKind,
+  exportSizeBudget,
   exportFrameRates,
   frameRateHint,
   type ExportOptions,
@@ -531,6 +536,52 @@ export {
   MIN_TARGET_MEGABYTES,
   MIN_VIDEO_BITRATE,
 } from './compress.ts'
+export {
+  containerOverheadBytes,
+  CONTAINER_MARGIN,
+  MAX_SIZE_LIMIT_MEGABYTES,
+  megabytesToBytes,
+  MIN_SIZE_LIMIT_MEGABYTES,
+  minimumSizeBytes,
+  SIZE_LIMIT_PRESETS_MEGABYTES,
+  sizeBudget,
+  type SizeBudget,
+  WAV_CHANNELS,
+  WAV_SAMPLE_RATE,
+  wavBytes,
+} from './export-size.ts'
+export {
+  DEFAULT_GIF,
+  estimateGifBytes,
+  GIF_FRAME_RATES,
+  GIF_WIDTHS,
+  gifCentiseconds,
+  gifFrameCount,
+  gifMaxDurationUs,
+  type GifSettings,
+  gifSize,
+} from './export-gif.ts'
+export {
+  afterGain,
+  dbToGain,
+  LOUDNESS_TARGETS,
+  loudnessGainDb,
+  type LoudnessMeasurement,
+  type LoudnessPlan,
+  loudnessPlan,
+  type LoudnessTarget,
+  TRUE_PEAK_CEILING_DBTP,
+} from './loudness.ts'
+export { createLoudnessMeter, type LoudnessReading } from './loudness-meter.ts'
+export { createTruePeak } from './true-peak.ts'
+export { type FcpxmlOptions, toFcpxml } from './fcpxml.ts'
+export {
+  formatSubtitles,
+  SUBTITLE_FORMATS,
+  type SubtitleFormat,
+  type SubtitleRange,
+  subtitleCues,
+} from './subtitle-export.ts'
 export {
   formatTimecode,
   secondsToUs,
@@ -666,4 +717,3 @@ export {
   type VectorSceneInput,
   type VectorPrimitive,
 } from './vector-scenes.ts'
-export { createLoudnessMeter, type LoudnessReading } from './loudness-meter.ts'

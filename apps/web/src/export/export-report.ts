@@ -2,7 +2,7 @@ import type { ExportReport } from '@trimo/agent'
 import { BlobSource, Input, MP4 } from 'mediabunny'
 
 export const inspectExport = async (
-  file: File
+  file: Blob
 ): Promise<typeof ExportReport.Type> => {
   const input = new Input({ formats: [MP4], source: new BlobSource(file) })
   try {

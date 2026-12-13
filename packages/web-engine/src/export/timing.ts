@@ -31,7 +31,12 @@ export const resolveOptions = (options: ExportOptions) => {
   } = options
   if (!Number.isSafeInteger(audioBitrate) || audioBitrate <= 0)
     throw new RangeError('Invalid export audio bitrate')
-  if (audioOnly) return { audioOnly, audioBitrate }
+  if (audioOnly)
+    return {
+      audioOnly,
+      audioBitrate,
+      container: options.audioContainer ?? 'm4a',
+    }
   if (
     !Number.isSafeInteger(width) ||
     !Number.isSafeInteger(height) ||
@@ -55,6 +60,7 @@ export const resolveOptions = (options: ExportOptions) => {
   return {
     audioOnly,
     audioBitrate,
+    gif: options.gif === true,
     codec,
     video: {
       width,

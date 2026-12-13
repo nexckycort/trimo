@@ -5,8 +5,12 @@ import {
 } from '@trimo/agent'
 import {
   canExportAudioOnly,
+  EXPORT_FORMATS,
   exportFrameRates,
   exportResolutions,
+  GIF_FRAME_RATES,
+  GIF_WIDTHS,
+  LOUDNESS_TARGETS,
   MAX_AUDIO_TRACKS,
   MAX_SPEED,
   MAX_TEXT_SIZE,
@@ -66,6 +70,11 @@ export const getCapabilities = async (
         frameRates: exportFrameRates(project, sourceFps),
         codecs: [...CODECS],
         audioOnly: canExportAudioOnly(project),
+        formats: [...EXPORT_FORMATS],
+        audioContainers: ['m4a', 'wav'],
+        loudnessTargets: [...LOUDNESS_TARGETS],
+        gif: { widths: [...GIF_WIDTHS], frameRates: [...GIF_FRAME_RATES] },
+        subtitleFormats: ['srt', 'vtt', 'both'],
       }
     : null,
   gpu,

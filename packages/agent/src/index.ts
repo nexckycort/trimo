@@ -3,6 +3,7 @@ export {
   HeadlessEvent,
   HeadlessManifest,
 } from './headless.ts'
+export { AgentExportOptions } from './export-options.ts'
 export { ExportReport } from './export-report.ts'
 export {
   AgentAccess,

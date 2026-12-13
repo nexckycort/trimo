@@ -1,4 +1,4 @@
-import { AgentError, type AgentExportSettings } from '@trimo/agent'
+import { AgentError, type AgentExportOptions } from '@trimo/agent'
 import {
   canExportAudioOnly,
   exportFrameRates,
@@ -19,9 +19,14 @@ import {
 
 export const resolveExportSettings = async (
   project: Project,
-  options: typeof AgentExportSettings.Type
+  options: typeof AgentExportOptions.Type
 ): Promise<ExportSettings> => {
-  if (!(await supportedAudio()))
+  const wantsAudio = options.format === 'audio' || options.audioOnly === true
+  const kind = wantsAudio ? 'audio' : (options.format ?? 'video')
+  const needsEncoder =
+    kind === 'video' ||
+    (kind === 'audio' && (options.audioContainer ?? 'm4a') === 'm4a')
+  if (needsEncoder && !(await supportedAudio()))
     throw new AgentError(
       'unsupported_export',
       'This browser cannot encode audio'
@@ -34,9 +39,27 @@ export const resolveExportSettings = async (
     ...(options.fps !== undefined && { fps: options.fps }),
     ...(options.codec && { codec: options.codec }),
     ...(options.quality && { quality: options.quality }),
+    format: kind,
+    ...(options.audioContainer && { audioContainer: options.audioContainer }),
+    ...(options.loudness && { loudness: options.loudness }),
+    ...(options.maxSizeMb !== undefined && {
+      sizeLimitMegabytes: options.maxSizeMb,
+    }),
+    ...(options.subtitles && {
+      subtitles:
+        options.subtitles === 'both'
+          ? (['srt', 'vtt'] as const)
+          : ([options.subtitles] as const),
+    }),
+    ...(options.gifWidth !== undefined && { gifWidth: options.gifWidth }),
+    ...(options.gifFps !== undefined && { gifFps: options.gifFps }),
   }
   const frameRates = exportFrameRates(project, sourceFps)
-  if (options.fps !== undefined && !frameRates.includes(options.fps))
+  if (
+    kind !== 'gif' &&
+    options.fps !== undefined &&
+    !frameRates.includes(options.fps)
+  )
     throw new AgentError(
       'unsupported_export',
       `This project cannot export at ${options.fps} fps`,
@@ -54,17 +77,19 @@ export const resolveExportSettings = async (
       `This project cannot export at ${options.resolution}p`,
       `Choose one of ${shortSides.join(', ')}`
     )
-  if (options.audioOnly === true && !canExportAudioOnly(project))
+  if (wantsAudio && !canExportAudioOnly(project))
     throw new AgentError(
       'unsupported_export',
       'This project cannot export audio only',
       'Audio-only export needs audio and no sped-up or reversed clips'
     )
+  const preferred = preferredExportSettings(project, preference, frameRates)
   const settings = {
-    ...preferredExportSettings(project, preference, frameRates),
-    audioOnly: options.audioOnly === true,
+    ...preferred,
+    audioOnly: wantsAudio,
+    sizeLimitBytes: kind === 'video' ? preferred.sizeLimitBytes : null,
   }
-  if (settings.audioOnly) return settings
+  if (kind !== 'video') return settings
   const codec = await supportedCodec(settings, options.codec)
   return { ...settings, codec }
 }

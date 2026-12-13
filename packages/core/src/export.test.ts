@@ -6,6 +6,8 @@ import {
   defaultExportSettings,
   estimateExportBytes,
   EXPORT_QUALITIES,
+  exportKind,
+  exportSizeBudget,
   exportFrameRates,
   exportResolutions,
   exportVideoBitrate,
@@ -151,6 +153,12 @@ describe('defaultExportSettings', () => {
       codec: 'h264',
       quality: 'recommended',
       audioOnly: false,
+      format: 'video',
+      audioContainer: 'm4a',
+      loudness: 'off',
+      sizeLimitBytes: null,
+      subtitles: [],
+      gif: { width: 480, fps: 15 },
     })
   })
 })
@@ -226,6 +234,127 @@ describe('exportVideoBitrate', () => {
 
   test('60 fps needs more bitrate', () => {
     expect(exportVideoBitrate({ ...settings, fps: 60 })).toBe(15_000_000)
+  })
+})
+
+describe('size limit', () => {
+  const project = projectWith(videoAsset('a', 60_000_000))
+  const settings = defaultExportSettings(project)
+
+  test('lowers the video bitrate so the file fits the limit', () => {
+    const limited = { ...settings, sizeLimitBytes: 10_000_000 }
+    const bitrate = exportVideoBitrate(limited, 60_000_000)
+    expect(bitrate).toBeLessThan(settings.resolution.videoBitrate)
+    expect(estimateExportBytes(project, limited)).toBeLessThanOrEqual(
+      10_000_000
+    )
+    expect(toExportRequest(project, limited).options.videoBitrate).toBe(bitrate)
+  })
+
+  test('does not raise the bitrate when the limit is generous', () => {
+    const limited = { ...settings, sizeLimitBytes: 500_000_000 }
+    expect(exportVideoBitrate(limited, 60_000_000)).toBe(
+      settings.resolution.videoBitrate
+    )
+  })
+
+  test('uses the range length rather than the project length', () => {
+    const limited = { ...settings, sizeLimitBytes: 10_000_000 }
+    expect(
+      toExportRequest(project, limited, {}, 10_000_000).options.videoBitrate
+    ).toBeGreaterThan(toExportRequest(project, limited).options.videoBitrate)
+  })
+
+  test('reports a limit the project cannot reach', () => {
+    const limited = { ...settings, sizeLimitBytes: 250_000 }
+    expect(exportSizeBudget(limited, 60_000_000).fits).toBe(false)
+  })
+
+  test('the audio format asks for audio only, when the project can export it', () => {
+    expect(
+      preferredExportSettings(project, { format: 'audio' }, [30])
+    ).toMatchObject({ format: 'video', audioOnly: true })
+    const silent = projectWith(imageAsset('a'))
+    expect(
+      preferredExportSettings(silent, { format: 'audio' }, [30])
+    ).toMatchObject({ format: 'video', audioOnly: false })
+  })
+
+  test('preferences carry the limit in megabytes', () => {
+    expect(
+      preferredExportSettings(project, { sizeLimitMegabytes: 10 }, [30])
+        .sizeLimitBytes
+    ).toBe(10_000_000)
+  })
+})
+
+describe('export formats', () => {
+  const project = projectWith(videoAsset('a', 8_000_000))
+  const settings = defaultExportSettings(project)
+
+  test('a GIF request is silent, sized from the canvas and flagged', () => {
+    const request = toExportRequest(project, {
+      ...settings,
+      format: 'gif',
+      gif: { width: 320, fps: 10 },
+    })
+    expect(request.options).toMatchObject({
+      width: 320,
+      height: 180,
+      fps: 10,
+      gif: true,
+      audioOnly: false,
+    })
+  })
+
+  test('a WAV request asks for the WAV container', () => {
+    expect(
+      toExportRequest(project, {
+        ...settings,
+        audioOnly: true,
+        audioContainer: 'wav',
+      }).options
+    ).toMatchObject({ audioOnly: true, audioContainer: 'wav' })
+    expect(
+      toExportRequest(project, { ...settings, audioOnly: true }).options
+    ).not.toHaveProperty('audioContainer')
+  })
+
+  test('loudness presets become a target and a true-peak ceiling', () => {
+    expect(
+      toExportRequest(project, { ...settings, loudness: 'podcast' }).options
+        .loudness
+    ).toEqual({ targetLufs: -16, ceilingDbtp: -1 })
+    expect(toExportRequest(project, settings).options).not.toHaveProperty(
+      'loudness'
+    )
+  })
+
+  test('the deliverable follows audioOnly before the format', () => {
+    expect(exportKind(settings)).toBe('video')
+    expect(exportKind({ ...settings, format: 'gif' })).toBe('gif')
+    expect(exportKind({ ...settings, format: 'gif', audioOnly: true })).toBe(
+      'audio'
+    )
+  })
+
+  test('estimates every format', () => {
+    expect(
+      estimateExportBytes(project, {
+        ...settings,
+        audioOnly: true,
+        audioContainer: 'wav',
+      })
+    ).toBe(44 + 8 * 48_000 * 4)
+    expect(estimateExportBytes(project, { ...settings, audioOnly: true })).toBe(
+      128_000
+    )
+    expect(
+      estimateExportBytes(project, { ...settings, format: 'gif' })
+    ).toBeGreaterThan(0)
+    expect(
+      estimateExportBytes(project, { ...settings, format: 'fcpxml' })
+    ).toBeLessThan(10_000)
   })
 })
 

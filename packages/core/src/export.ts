@@ -3,7 +3,28 @@ import {
   standaloneAudioEndUs,
   toEngineTimeline,
 } from './engine.ts'
+import {
+  DEFAULT_GIF,
+  estimateGifBytes,
+  GIF_FRAME_RATES,
+  type GifSettings,
+  gifSize,
+} from './export-gif.ts'
+import {
+  containerOverheadBytes,
+  MAX_SIZE_LIMIT_MEGABYTES,
+  megabytesToBytes,
+  MIN_SIZE_LIMIT_MEGABYTES,
+  sizeBudget,
+  wavBytes,
+} from './export-size.ts'
+import {
+  type LoudnessPlan,
+  type LoudnessTarget,
+  loudnessPlan,
+} from './loudness.ts'
 import type { Project } from './project.ts'
+import type { SubtitleFormat } from './subtitle-export.ts'
 import { projectEndUs } from './timeline.ts'
 
 export type ExportResolution = {
@@ -24,12 +45,29 @@ export const EXPORT_QUALITIES: readonly ExportQuality[] = [
   'higher',
 ]
 
+export type ExportFormat = 'video' | 'gif' | 'audio' | 'fcpxml'
+
+export const EXPORT_FORMATS: readonly ExportFormat[] = [
+  'video',
+  'gif',
+  'audio',
+  'fcpxml',
+]
+
+export type AudioContainer = 'm4a' | 'wav'
+
 export type ExportSettings = {
   resolution: ExportResolution
   fps: number
   codec: ExportCodec
   quality: ExportQuality
   audioOnly: boolean
+  format: Exclude<ExportFormat, 'audio'>
+  audioContainer: AudioContainer
+  loudness: LoudnessTarget
+  sizeLimitBytes: number | null
+  subtitles: readonly SubtitleFormat[]
+  gif: GifSettings
 }
 
 export type ExportOptions = {
@@ -40,6 +78,9 @@ export type ExportOptions = {
   audioBitrate: number
   videoCodec: ExportCodec
   audioOnly: boolean
+  audioContainer?: AudioContainer
+  loudness?: LoudnessPlan | null
+  gif?: boolean
 }
 
 export type ExportRequest = {
@@ -118,6 +159,12 @@ export const defaultExportSettings = (project: Project): ExportSettings => ({
   codec: 'h264',
   quality: 'recommended',
   audioOnly: false,
+  format: 'video',
+  audioContainer: 'm4a',
+  loudness: 'off',
+  sizeLimitBytes: null,
+  subtitles: [],
+  gif: DEFAULT_GIF,
 })
 
 export type ExportPreference = {
@@ -125,7 +172,17 @@ export type ExportPreference = {
   readonly fps?: number
   readonly codec?: ExportCodec
   readonly quality?: ExportQuality
+  readonly format?: ExportFormat
+  readonly audioContainer?: AudioContainer
+  readonly loudness?: LoudnessTarget
+  readonly sizeLimitMegabytes?: number | null
+  readonly subtitles?: readonly SubtitleFormat[]
+  readonly gifWidth?: number
+  readonly gifFps?: number
 }
+
+export const exportKind = (settings: ExportSettings): ExportFormat =>
+  settings.audioOnly ? 'audio' : settings.format
 
 export const preferredExportSettings = (
   project: Project,
@@ -143,16 +200,64 @@ export const preferredExportSettings = (
     fps: frameRates.find((fps) => fps === preference.fps) ?? defaults.fps,
     codec: preference.codec ?? defaults.codec,
     quality: preference.quality ?? defaults.quality,
+    ...formatOf(project, preference.format),
+    audioContainer: preference.audioContainer ?? defaults.audioContainer,
+    loudness: preference.loudness ?? defaults.loudness,
+    sizeLimitBytes:
+      preference.sizeLimitMegabytes == null
+        ? defaults.sizeLimitBytes
+        : megabytesToBytes(
+            Math.min(
+              MAX_SIZE_LIMIT_MEGABYTES,
+              Math.max(MIN_SIZE_LIMIT_MEGABYTES, preference.sizeLimitMegabytes)
+            )
+          ),
+    subtitles: preference.subtitles ?? defaults.subtitles,
+    gif: {
+      width: preference.gifWidth ?? defaults.gif.width,
+      fps:
+        GIF_FRAME_RATES.find((fps) => fps === preference.gifFps) ??
+        defaults.gif.fps,
+    },
   }
 }
 
-export const exportVideoBitrate = (settings: ExportSettings) =>
+const formatOf = (project: Project, requested: ExportFormat = 'video') =>
+  requested === 'audio' && canExportAudioOnly(project)
+    ? { format: 'video' as const, audioOnly: true }
+    : {
+        format: requested === 'audio' ? ('video' as const) : requested,
+        audioOnly: false,
+      }
+
+const nominalVideoBitrate = (settings: ExportSettings) =>
   Math.round(
     settings.resolution.videoBitrate *
       QUALITY_FACTORS[settings.quality] *
       CODEC_FACTORS[settings.codec] *
       (settings.fps > 30 ? HIGH_FRAME_RATE_FACTOR : 1)
   )
+
+export const exportSizeBudget = (
+  settings: ExportSettings,
+  durationUs: number
+) => {
+  const nominal = nominalVideoBitrate(settings)
+  if (settings.sizeLimitBytes === null || durationUs <= 0)
+    return { videoBitrate: nominal, audioBitrate: AUDIO_BITRATE, fits: true }
+  const budget = sizeBudget({
+    limitBytes: settings.sizeLimitBytes,
+    durationUs,
+    fps: settings.fps,
+    audioBitrate: AUDIO_BITRATE,
+  })
+  return budget.videoBitrate < nominal
+    ? budget
+    : { ...budget, videoBitrate: nominal, fits: true }
+}
+
+export const exportVideoBitrate = (settings: ExportSettings, durationUs = 0) =>
+  exportSizeBudget(settings, durationUs).videoBitrate
 
 export const projectHasAudio = (project: Project) =>
   project.audioClips.length > 0 ||
@@ -167,33 +272,85 @@ export const canExportAudioOnly = (project: Project) =>
 export const toExportRequest = (
   project: Project,
   settings: ExportSettings,
-  stabilizationUris: Readonly<Record<string, string>> = {}
-): ExportRequest => ({
-  timeline: toEngineTimeline(project, {}, stabilizationUris, {
+  stabilizationUris: Readonly<Record<string, string>> = {},
+  rangeUs?: number
+): ExportRequest => {
+  const timeline = toEngineTimeline(project, {}, stabilizationUris, {
     allowAudioWithoutMain: settings.audioOnly,
-  }),
-  options: {
-    width: settings.resolution.width,
-    height: settings.resolution.height,
-    fps: settings.fps,
-    videoBitrate: exportVideoBitrate(settings),
-    audioBitrate: AUDIO_BITRATE,
-    videoCodec: settings.codec,
-    audioOnly: settings.audioOnly,
-  },
-})
+  })
+  const budget = exportSizeBudget(settings, rangeUs ?? timeline.durationUs)
+  const plan = loudnessPlan(settings.loudness)
+  const audio = {
+    audioBitrate: budget.audioBitrate,
+    ...(settings.audioOnly &&
+      settings.audioContainer === 'wav' && { audioContainer: 'wav' as const }),
+    ...(plan && { loudness: plan }),
+  }
+  if (settings.format === 'gif' && !settings.audioOnly) {
+    const size = gifSize(project.canvas, settings.gif.width)
+    return {
+      timeline,
+      options: {
+        ...audio,
+        ...size,
+        fps: settings.gif.fps,
+        videoBitrate: 1,
+        videoCodec: 'h264',
+        audioOnly: false,
+        gif: true,
+      },
+    }
+  }
+  return {
+    timeline,
+    options: {
+      ...audio,
+      width: settings.resolution.width,
+      height: settings.resolution.height,
+      fps: settings.fps,
+      videoBitrate: budget.videoBitrate,
+      videoCodec: settings.codec,
+      audioOnly: settings.audioOnly,
+    },
+  }
+}
+
+const FCPXML_BYTES_PER_ITEM = 1200
+const FCPXML_BASE_BYTES = 2000
 
 export const estimateExportBytes = (
   project: Project,
-  settings: ExportSettings
-) =>
-  Math.round(
-    (((settings.audioOnly ? 0 : exportVideoBitrate(settings)) + AUDIO_BITRATE) *
-      (projectEndUs(project) ||
-        (settings.audioOnly ? standaloneAudioEndUs(project) : 0))) /
-      8 /
-      1_000_000
+  settings: ExportSettings,
+  rangeUs?: number
+) => {
+  const durationUs =
+    rangeUs ??
+    (projectEndUs(project) ||
+      (settings.audioOnly ? standaloneAudioEndUs(project) : 0))
+  const kind = exportKind(settings)
+  if (kind === 'gif')
+    return estimateGifBytes(project.canvas, settings.gif, durationUs)
+  if (kind === 'fcpxml')
+    return (
+      FCPXML_BASE_BYTES +
+      FCPXML_BYTES_PER_ITEM *
+        (project.clips.length +
+          project.audioClips.length +
+          project.overlays.length +
+          project.texts.length)
+    )
+  if (kind === 'audio' && settings.audioContainer === 'wav')
+    return wavBytes(durationUs)
+  const budget = exportSizeBudget(settings, durationUs)
+  const bitrate =
+    (kind === 'audio' ? 0 : budget.videoBitrate) + budget.audioBitrate
+  return Math.round(
+    (bitrate * durationUs) / 8 / 1_000_000 +
+      (kind === 'video' && settings.sizeLimitBytes !== null
+        ? containerOverheadBytes(durationUs, settings.fps)
+        : 0)
   )
+}
 
 const HIGH_FRAME_RATE_SOURCE = 50
 

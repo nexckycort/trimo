@@ -1,8 +1,15 @@
 import {
+  BYTES_PER_MEGABYTE,
+  CONTAINER_MARGIN,
+  MIN_VIDEO_BITRATE,
+} from './export-size.ts'
+import {
   AUDIO_BITRATE,
   type ExportCodec,
   type ExportOptions,
 } from './export.ts'
+
+export { BYTES_PER_MEGABYTE, MIN_VIDEO_BITRATE }
 
 export type CompressPreset = 'whatsapp' | 'email' | 'high' | 'size'
 
@@ -36,8 +43,6 @@ export type CompressPlan = {
 
 export const EMAIL_MEGABYTES = 25
 export const MIN_TARGET_MEGABYTES = 1
-export const MIN_VIDEO_BITRATE = 250_000
-export const BYTES_PER_MEGABYTE = 1_000_000
 
 export const compressPlan = (
   source: CompressSource,
@@ -81,7 +86,6 @@ export const compressPlan = (
 }
 
 const HEVC_FACTOR = 0.6
-const CONTAINER_MARGIN = 0.95
 const SOURCE_CAP = 0.9
 const WHATSAPP = { shortSide: 720, videoBitrate: 2_000_000 }
 const HIGH = { shortSide: 1080, videoBitrate: 8_000_000 }
