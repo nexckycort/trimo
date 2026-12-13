@@ -14,6 +14,7 @@ import { Schema } from 'effect'
 import { editorStore } from '@/editor/editor-store'
 import { blockPlayback } from '@/editor/playback'
 import { runExport } from '@/export/export-job'
+import { inspectExport } from '@/export/export-report'
 import {
   sourceFrameRate,
   supportedAudio,
@@ -74,6 +75,8 @@ export const exportProject: AgentCommandHandler = async (params, context) => {
       blockPlayback(false)
     }
     try {
+      const report = await inspectExport(result.file)
+      context.signal.throwIfAborted()
       await sendOutboundFile(
         context.requestId,
         result.file,
@@ -85,8 +88,9 @@ export const exportProject: AgentCommandHandler = async (params, context) => {
       )
       return {
         name: result.name,
-        bytes: result.file.size,
-        container: result.name.endsWith('.m4a') ? 'm4a' : 'mp4',
+        bytes: report.sizeBytes,
+        container: report.container,
+        report,
         settings: {
           width: settings.resolution.width,
           height: settings.resolution.height,

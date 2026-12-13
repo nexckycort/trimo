@@ -2,6 +2,7 @@ import { stat } from 'node:fs/promises'
 import { dirname, extname, resolve } from 'node:path'
 import {
   AgentError,
+  ExportReport,
   PreviewSource,
   PreviewFrameResult,
   SocialPreviewLayout,
@@ -48,6 +49,7 @@ const ExportResult = Schema.Struct({
   name: Schema.String,
   bytes: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   container: Schema.Literals(['mp4', 'm4a']),
+  report: Schema.optionalKey(ExportReport),
   settings: Schema.Struct({
     width: Schema.Int,
     height: Schema.Int,
@@ -104,6 +106,7 @@ export const createOutputTools = (
         bytes: result.bytes,
         container: result.container,
         settings: result.settings,
+        ...(result.report && { report: result.report }),
         ...(extname(outputPath).toLowerCase() !== expectedExtension && {
           note: `The file extension does not match the ${result.container} container.`,
         }),
