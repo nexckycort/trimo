@@ -16,6 +16,14 @@ Object.defineProperty(globalThis, 'location', {
 mock.module('@/editor/stickers/stickers', () => ({
   STICKERS: [{ name: 'star' }],
   stickerMedia: async () => null,
+  stickerAsset: () => ({
+    id: 'sticker-star',
+    uri: 'media/sticker-star.png',
+    kind: 'image',
+    durationUs: 0,
+    width: 512,
+    height: 512,
+  }),
 }))
 mock.module('@/editor/text/fonts', () => ({ TEXT_FONTS: [{ id: 'System' }] }))
 mock.module('@/i18n/strings', () => ({ language: 'en', strings: {} }))
