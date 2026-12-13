@@ -90,7 +90,7 @@ trimo render --browser /path/to/chrome --web-dist apps/web/dist \
   --resolution 720 --output clips.mp4 first.mp4 second.mp4
 ```
 
-A `.trimo` input must be an exported project archive. Raw video and images go on the main track in argument order. Audio files use the audio tracks. Use `--audio-only` with an `.m4a` output, `--overwrite` to replace an existing file, and `--timeout-seconds` to set a render deadline. The CLI prints progress to stderr and one JSON report to stdout on success. `TRIMO_CHROMIUM_PATH` and `TRIMO_WEB_DIST` can provide the two paths.
+A `.trimo` input must be an exported project archive. Raw video and images go on the main track in argument order. Audio files use the audio tracks. Use `--audio-only` with `.m4a` for AAC or `.mp4` for the Opus fallback, `--overwrite` to replace an existing file, and `--timeout-seconds` to set a render deadline. The CLI prints progress to stderr and one JSON report to stdout on success. `TRIMO_CHROMIUM_PATH` and `TRIMO_WEB_DIST` can provide the two paths.
 
 ## Configuration
 
