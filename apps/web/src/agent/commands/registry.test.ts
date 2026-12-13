@@ -175,6 +175,37 @@ test('rejects a freeze frame pinned to an older revision', async () => {
   }
 })
 
+test('a frame capture at another time puts the playhead back', async () => {
+  const playback = await import('@/editor/playback')
+  const { previewCanvas } = await import('@/editor/preview-surface')
+  const userPlayhead = spyOn(playback, 'playheadUs').mockReturnValue(1_234)
+  const render = spyOn(playback, 'renderedFrame').mockResolvedValue(null)
+  const seek = spyOn(playback, 'seekPlayback').mockReturnValue(undefined)
+  const original = previewCanvas.current
+  Reflect.set(previewCanvas, 'current', { width: 1920, height: 1080 })
+  try {
+    await expect(
+      Promise.resolve(
+        commandHandlers['frame.capture'](
+          { timeUs: 5_000_000, maxSize: 640, format: 'jpeg' },
+          {
+            requestId: 'frame',
+            signal: new AbortController().signal,
+            progress: () => undefined,
+          }
+        )
+      )
+    ).rejects.toMatchObject({ code: 'preview_unavailable' })
+    expect(render).toHaveBeenCalledWith(5_000_000, 5_000)
+    expect(seek).toHaveBeenLastCalledWith(1_234)
+  } finally {
+    userPlayhead.mockRestore()
+    render.mockRestore()
+    seek.mockRestore()
+    previewCanvas.current = original
+  }
+})
+
 test('a dry run reports the revision it evaluated', async () => {
   const { edit, editorStore } = await import('@/editor/editor-store')
   const { currentRevision } = await import('../revision')

@@ -1,6 +1,6 @@
 import { AgentError } from '@trimo/agent'
 import { Schema } from 'effect'
-import { renderedFrame } from '@/editor/playback'
+import { playheadUs, renderedFrame, seekPlayback } from '@/editor/playback'
 import { previewCanvas } from '@/editor/preview-surface'
 import type { AgentCommandHandler } from '../dispatch'
 import { scaledFrameSize } from './frame-model'
@@ -24,7 +24,17 @@ export const captureFrame: AgentCommandHandler = async (params) => {
   const canvas = previewCanvas.current
   if (!canvas)
     throw new AgentError('preview_unavailable', 'The preview is unavailable')
-  const timeUs = await renderedFrame(decoded.success.timeUs ?? null, 5_000)
+  const userUs = playheadUs()
+  return captureCanvas(canvas, decoded.success).finally(() => {
+    if (decoded.success.timeUs !== undefined) seekPlayback(userUs)
+  })
+}
+
+const captureCanvas = async (
+  canvas: HTMLCanvasElement,
+  request: typeof FrameParams.Type
+) => {
+  const timeUs = await renderedFrame(request.timeUs ?? null, 5_000)
   if (timeUs === null)
     throw new AgentError(
       'preview_unavailable',
@@ -32,11 +42,7 @@ export const captureFrame: AgentCommandHandler = async (params) => {
     )
   await nextPaint()
   await nextPaint()
-  const size = scaledFrameSize(
-    canvas.width,
-    canvas.height,
-    decoded.success.maxSize
-  )
+  const size = scaledFrameSize(canvas.width, canvas.height, request.maxSize)
   const bitmap = await createImageBitmap(canvas, {
     resizeWidth: size.width,
     resizeHeight: size.height,
@@ -54,7 +60,7 @@ export const captureFrame: AgentCommandHandler = async (params) => {
   }
   context.drawImage(bitmap, 0, 0)
   bitmap.close()
-  const mime = decoded.success.format === 'png' ? 'image/png' : 'image/jpeg'
+  const mime = request.format === 'png' ? 'image/png' : 'image/jpeg'
   const blob = await output.convertToBlob({ type: mime, quality: 0.85 })
   return {
     mime,

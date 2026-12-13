@@ -3,7 +3,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Schema } from 'effect'
 import { ALL_FORMATS, BlobSource, Input } from 'mediabunny'
-import { expectProject, flow, gpuFlow, history, media } from './support/app'
+import {
+  expectProject,
+  flow,
+  gpuFlow,
+  history,
+  media,
+  movePlayhead,
+  until,
+} from './support/app'
 import { startMcp } from './support/mcp'
 
 flow('an agent imports clips and edits them as one undo step', async (page) => {
@@ -192,11 +200,17 @@ await gpuFlow(
       expect(exported.value.container).toBe('mp4')
       input.dispose()
 
+      await movePlayhead(page, 3_000_000)
       const frame = await mcp.tool('preview_frame', {
         timeUs: 1_000_000,
         format: 'png',
       })
       expect(frame.images.length).toBe(1)
+      await until(
+        () => page.evaluate(() => window.trimo.playheadUs()),
+        (timeUs) => timeUs === 3_000_000,
+        'kept the playhead where the user left it'
+      )
       const luma = await page.evaluate(async (base64) => {
         const bitmap = await createImageBitmap(
           await (await fetch(`data:image/png;base64,${base64}`)).blob()
