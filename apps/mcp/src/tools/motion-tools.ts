@@ -245,16 +245,11 @@ export const createMotionTools = (
       }
       const dir = await mkdtemp(join(tmpdir(), 'trimo-motion-'))
       try {
-        const paths: string[] = []
-        for (const graphic of scene.graphics)
-          paths.push(
-            await rasterizeMotionSvg(
-              graphic.svg,
-              dir,
-              graphic.name,
-              context.signal
-            )
+        const paths = await Promise.all(
+          scene.graphics.map((graphic) =>
+            rasterizeMotionSvg(graphic.svg, dir, graphic.name, context.signal)
           )
+        )
         return await apply(
           session,
           motionOps(scene, paths),
@@ -292,42 +287,31 @@ export const createMotionTools = (
       }
       const dir = await mkdtemp(join(tmpdir(), 'trimo-vector-'))
       try {
-        const paths: string[] = []
-        const rasterBySvg = new Map<string, string>()
         const binary = process.env.TRIMO_GRAPHICS_BIN
-        for (const [index, graphic] of scene.graphics.entries()) {
-          const primitive = options.layers[index]!
-          const svg = graphic.svg
-          let raster = rasterBySvg.get(svg)
-          if (!raster) {
-            if (binary) {
-              raster = join(dir, `${graphic.name}.png`)
-              const result = await execute(
-                binary,
-                ['shape', primitive.shape, primitive.color],
-                { signal: context.signal, timeout: 10_000, maxBuffer: 16_384 }
-              )
-              if (result.stdout.trim() !== svg)
-                throw new AgentError(
-                  'job_failed',
-                  'Rust and TypeScript vector geometry differ'
+        const rasterBySvg = new Map<string, Promise<string>>()
+        const paths = await Promise.all(
+          scene.graphics.map((graphic, index) => {
+            const cached = rasterBySvg.get(graphic.svg)
+            if (cached) return cached
+            const primitive = options.layers[index]!
+            const raster = binary
+              ? rasterizeNative(
+                  binary,
+                  primitive,
+                  graphic.svg,
+                  join(dir, `${graphic.name}.png`),
+                  context.signal
                 )
-              await execute(
-                binary,
-                ['raster', primitive.shape, primitive.color, raster],
-                { signal: context.signal, timeout: 10_000, maxBuffer: 16_384 }
-              )
-            } else
-              raster = await rasterizeMotionSvg(
-                svg,
-                dir,
-                graphic.name,
-                context.signal
-              )
-            rasterBySvg.set(svg, raster)
-          }
-          paths.push(raster)
-        }
+              : rasterizeMotionSvg(
+                  graphic.svg,
+                  dir,
+                  graphic.name,
+                  context.signal
+                )
+            rasterBySvg.set(graphic.svg, raster)
+            return raster
+          })
+        )
         return await apply(
           session,
           motionOps(scene, paths),
@@ -471,3 +455,29 @@ export const createMotionTools = (
     },
   },
 ]
+
+const rasterizeNative = async (
+  binary: string,
+  primitive: { readonly shape: string; readonly color: string },
+  svg: string,
+  raster: string,
+  signal: AbortSignal | undefined
+) => {
+  const options = { signal, timeout: 10_000, maxBuffer: 16_384 }
+  const result = await execute(
+    binary,
+    ['shape', primitive.shape, primitive.color],
+    options
+  )
+  if (result.stdout.trim() !== svg)
+    throw new AgentError(
+      'job_failed',
+      'Rust and TypeScript vector geometry differ'
+    )
+  await execute(
+    binary,
+    ['raster', primitive.shape, primitive.color, raster],
+    options
+  )
+  return raster
+}
