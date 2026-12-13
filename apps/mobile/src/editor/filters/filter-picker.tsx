@@ -1,4 +1,12 @@
-import { FILTER_CATEGORIES, type FilterKind } from '@trimo/core'
+import {
+  emptyFilterTab,
+  FILTER_CATEGORIES,
+  type FilterChoice,
+  type FilterKind,
+  type FilterTab,
+  filterTabKinds,
+  initialFilterTab,
+} from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
@@ -17,13 +25,6 @@ import { toggleFavorite, useFavoriteFilters } from './favorite-filters-store'
 import { FilterCard } from './filter-card'
 import { CARD_GAP, fitFilterCards } from './filter-card-size'
 import { FilterSwatch } from './filter-swatch'
-import {
-  emptyFilterTab,
-  type FilterChoice,
-  type FilterTab,
-  filterTabKinds,
-  initialFilterTab,
-} from './filter-tabs'
 
 export type ExtraTab = {
   label: string

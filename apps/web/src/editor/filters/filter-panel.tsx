@@ -13,10 +13,8 @@ import {
 import { useState } from 'react'
 import { toast } from 'sonner'
 import AddIcon from '~icons/material-symbols/add'
-import BlockIcon from '~icons/material-symbols/block'
 import DeployedCodeIcon from '~icons/material-symbols/deployed-code'
 import { Button } from '@/components/ui/button'
-import { OptionGrid, OptionTile } from '@/components/ui/option-grid'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
 import { pickFiles } from '@/media/import-media'
@@ -27,7 +25,7 @@ import { formatPercent } from '../tools/format'
 import { LiveSlider } from '../tools/live-slider'
 import { useLiveSelectedClip, useToolState } from '../tools/tool-hooks'
 import { transport } from '../transport'
-import { FilterSwatch } from './filter-swatch'
+import { type ExtraTab, FilterPicker } from './filter-picker'
 import { LookPresets } from './look-presets'
 
 export function FilterPanel() {
@@ -68,6 +66,10 @@ type Tab = (typeof TABS)[number]
 function ClipFilters({ clip }: { clip: Clip }) {
   const luts = useToolState((state) => state.project.luts)
   const choose = (value: string) => {
+    if (value === IMPORT_LUT) {
+      void importClipLut(clip.id)
+      return
+    }
     const lut = luts?.[value]
     edit((project) =>
       lut
@@ -82,40 +84,28 @@ function ClipFilters({ clip }: { clip: Clip }) {
           )
     )
   }
+  const lutTab: ExtraTab = {
+    label: strings.filters.luts,
+    items: [
+      ...Object.values(luts ?? {}).map((lut) => ({
+        value: lut.id,
+        label: lut.name,
+        icon: <DeployedCodeIcon className='text-muted-foreground' />,
+      })),
+      {
+        value: IMPORT_LUT,
+        label: strings.look.importLut,
+        icon: <AddIcon className='text-muted-foreground' />,
+      },
+    ],
+  }
   return (
     <div className='flex flex-col gap-4'>
-      <OptionGrid
-        aria-label={strings.filters.title}
-        value={clip.lut ? clip.lut.lutId : (clip.filter ?? NONE)}
-        onValueChange={choose}
-      >
-        <OptionTile value={NONE} label={strings.filters.none}>
-          <BlockIcon className='text-muted-foreground' />
-        </OptionTile>
-        {FILTER_KINDS.map((kind) => (
-          <OptionTile
-            key={kind}
-            value={kind}
-            label={strings.filters.kinds[kind]}
-          >
-            <FilterSwatch kind={kind} />
-          </OptionTile>
-        ))}
-        {Object.values(luts ?? {}).map((lut) => (
-          <OptionTile key={lut.id} value={lut.id} label={lut.name}>
-            <DeployedCodeIcon className='text-muted-foreground' />
-          </OptionTile>
-        ))}
-      </OptionGrid>
-      <Button
-        variant='outline'
-        size='sm'
-        className='self-start'
-        onClick={() => void importClipLut(clip.id)}
-      >
-        <AddIcon />
-        {strings.look.importLut}
-      </Button>
+      <FilterPicker
+        selected={clip.lut ? { extra: clip.lut.lutId } : { kind: clip.filter }}
+        extra={lutTab}
+        onChoose={choose}
+      />
       <ClipIntensity clip={clip} />
       <Button
         variant='outline'
@@ -187,4 +177,4 @@ const importClipLut = async (clipId: string) => {
   )
 }
 
-const NONE = 'none'
+const IMPORT_LUT = 'import-lut'

@@ -1,10 +1,11 @@
-import { type FilterKind, toggleFavoriteFilter } from '@trimo/core'
-import { File, Paths } from 'expo-file-system'
-import { create } from 'zustand'
 import {
   decodeFavoriteFilters,
   encodeFavoriteFilters,
-} from './favorite-filters'
+  type FilterKind,
+  toggleFavoriteFilter,
+} from '@trimo/core'
+import { File, Paths } from 'expo-file-system'
+import { create } from 'zustand'
 
 const favoritesFile = () => new File(Paths.document, 'favorite-filters.json')
 

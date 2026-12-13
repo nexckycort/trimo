@@ -1,5 +1,5 @@
-import { FilterKind } from '@trimo/core'
 import { Option, Schema } from 'effect'
+import { FilterKind } from './project.ts'
 
 const Saved = Schema.Struct({ favorites: Schema.Array(Schema.String) })
 

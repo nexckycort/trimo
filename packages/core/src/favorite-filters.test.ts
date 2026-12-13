@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test'
-import { FILTER_KINDS, toggleFavoriteFilter } from '@trimo/core'
 import {
   decodeFavoriteFilters,
   encodeFavoriteFilters,
-} from './favorite-filters'
+} from './favorite-filters.ts'
+import { toggleFavoriteFilter } from './filter-catalog.ts'
+import { FILTER_KINDS } from './filters.ts'
 
 test('every filter survives a save in the order it was saved', () => {
   const favorites = FILTER_KINDS.toReversed()

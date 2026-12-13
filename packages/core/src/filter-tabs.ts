@@ -1,10 +1,10 @@
 import {
   FILTER_CATEGORIES,
-  FILTER_KINDS,
   type FilterCategory,
-  type FilterKind,
   matchesFilterQuery,
-} from '@trimo/core'
+} from './filter-catalog.ts'
+import { FILTER_KINDS } from './filters.ts'
+import type { FilterKind } from './project.ts'
 
 export type FilterTab = 'search' | 'favorites' | FilterCategory | 'extra'
 

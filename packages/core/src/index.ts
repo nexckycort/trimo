@@ -378,6 +378,17 @@ export {
   trimFilterSegment,
 } from './filter-segments.ts'
 export {
+  decodeFavoriteFilters,
+  encodeFavoriteFilters,
+} from './favorite-filters.ts'
+export {
+  emptyFilterTab,
+  type FilterChoice,
+  type FilterTab,
+  filterTabKinds,
+  initialFilterTab,
+} from './filter-tabs.ts'
+export {
   FILTER_CATEGORIES,
   FILTER_GRADES,
   type FilterCategory,

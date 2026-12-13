@@ -1,6 +1,11 @@
 import { expect, test } from 'bun:test'
-import { FILTER_KINDS, type FilterKind } from '@trimo/core'
-import { emptyFilterTab, filterTabKinds, initialFilterTab } from './filter-tabs'
+import {
+  emptyFilterTab,
+  filterTabKinds,
+  initialFilterTab,
+} from './filter-tabs.ts'
+import { FILTER_KINDS } from './filters.ts'
+import type { FilterKind } from './project.ts'
 
 const NAMES: Partial<Record<FilterKind, string>> = {
   tealOrange: 'Azul anaranjado',

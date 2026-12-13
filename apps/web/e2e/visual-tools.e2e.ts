@@ -122,6 +122,7 @@ flow('overlay, look, transform and canvas tools', async (page) => {
   await toolsHome(page)
   await tools.getByRole('button', { name: 'Filters' }).click()
   await tools.getByRole('button', { name: 'Clip filter' }).click()
+  await inspector.getByRole('radio', { name: 'Classic' }).click()
   await inspector.getByRole('radio', { name: 'Sepia' }).click()
   await inspector
     .getByRole('slider', { name: 'Filter intensity' })
