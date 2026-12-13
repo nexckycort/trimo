@@ -21,6 +21,7 @@ const ImportInput = Schema.Struct({
     Schema.Literals(['timeline', 'overlay', 'audio'])
   ),
   atUs: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+  ifRevision: Schema.optionalKey(Schema.Int),
   wait: Schema.optionalKey(Schema.Literals(['none', 'media', 'proxies'])),
   returnState: Schema.optionalKey(Schema.Boolean),
 })
@@ -263,6 +264,7 @@ export const createMediaTools = (
               uploads: prepared.descriptors,
               wait: options.wait ?? 'media',
               returnState: options.returnState,
+              ifRevision: options.ifRevision,
             },
             {
               ...context,
