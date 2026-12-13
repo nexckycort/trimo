@@ -1,3 +1,8 @@
+export {
+  AgentExportSettings,
+  HeadlessEvent,
+  HeadlessManifest,
+} from './headless.ts'
 export { ExportReport } from './export-report.ts'
 export {
   AgentAccess,

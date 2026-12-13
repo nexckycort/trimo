@@ -1,0 +1,71 @@
+import { AgentError, type AgentExportSettings } from '@trimo/agent'
+import {
+  canExportAudioOnly,
+  exportFrameRates,
+  exportVideoBitrate,
+  preferredExportSettings,
+  toEngineTimeline,
+  type ExportCodec,
+  type ExportPreference,
+  type ExportSettings,
+  type Project,
+} from '@trimo/core'
+import {
+  sourceFrameRate,
+  supportedAudio,
+  supportsVideo,
+} from './export-settings'
+
+export const resolveExportSettings = async (
+  project: Project,
+  options: typeof AgentExportSettings.Type
+): Promise<ExportSettings> => {
+  if (!(await supportedAudio()))
+    throw new AgentError(
+      'unsupported_export',
+      'This browser cannot encode audio'
+    )
+  const sourceFps = await sourceFrameRate(toEngineTimeline(project)).catch(
+    () => 0
+  )
+  const preference: ExportPreference = {
+    ...(options.resolution !== undefined && { shortSide: options.resolution }),
+    ...(options.fps !== undefined && { fps: options.fps }),
+    ...(options.codec && { codec: options.codec }),
+    ...(options.quality && { quality: options.quality }),
+  }
+  const preferred = preferredExportSettings(
+    project,
+    preference,
+    exportFrameRates(project, sourceFps)
+  )
+  const audioOnly = options.audioOnly === true && canExportAudioOnly(project)
+  const settings = { ...preferred, audioOnly }
+  if (audioOnly) return settings
+  const codec = await supportedCodec(settings, options.codec)
+  return { ...settings, codec }
+}
+
+const supportedCodec = async (
+  settings: ExportSettings,
+  requested?: ExportCodec
+): Promise<ExportCodec> => {
+  const primary = requested ?? settings.codec
+  if (await supportsSettings(settings, primary)) return primary
+  const alternate = primary === 'h264' ? 'hevc' : 'h264'
+  if (!requested && (await supportsSettings(settings, alternate)))
+    return alternate
+  throw new AgentError(
+    'unsupported_export',
+    `This browser cannot encode ${requested ?? 'video'} with the selected settings`
+  )
+}
+
+const supportsSettings = (settings: ExportSettings, codec: ExportCodec) =>
+  supportsVideo(
+    codec,
+    settings.resolution.width,
+    settings.resolution.height,
+    settings.fps,
+    exportVideoBitrate({ ...settings, codec })
+  )

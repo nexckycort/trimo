@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
@@ -29,6 +30,14 @@ export default defineConfig({
     tsconfigPaths: true,
     conditions: ['onnxruntime-web-use-extern-wasm', ...defaultClientConditions],
     dedupe: ['mediabunny'],
+  },
+  build: {
+    rolldownOptions: {
+      input: {
+        editor: fileURLToPath(new URL('./index.html', import.meta.url)),
+        render: fileURLToPath(new URL('./render.html', import.meta.url)),
+      },
+    },
   },
   server: { headers: crossOriginIsolation },
   preview: { headers: crossOriginIsolation },
