@@ -1,6 +1,6 @@
 import { initialView } from '@/editor/editor-session'
 import { currentSelection, edit, editorStore } from '@/editor/editor-store'
-import { seekPlayback } from '@/editor/playback'
+import { onPlayhead, seekPlayback } from '@/editor/playback'
 import { decodeViewSession } from '@/editor/session/view-session'
 import {
   analyzeStabilization,
@@ -27,6 +27,7 @@ export const e2eHandle = {
   initialView,
   playheadUs,
   movePlayhead: seekPlayback,
+  onPlayhead,
 }
 
 Object.assign(window, { trimo: e2eHandle })

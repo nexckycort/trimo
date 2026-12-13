@@ -26,6 +26,14 @@ const UploadParams = Schema.Struct({
   ),
 })
 
+const DRY_RUN_DIR = 'agent-dry-run'
+
+export const sweepDryRunUploads = () =>
+  navigator.storage
+    .getDirectory()
+    .then((root) => root.removeEntry(DRY_RUN_DIR, { recursive: true }))
+    .catch(() => undefined)
+
 export const inboundStreams = createInboundStreams(async (path) => {
   const [directoryName, fileName] = path.split('/')
   if (!directoryName || !fileName)
@@ -71,7 +79,7 @@ export const importUploads = async (
       ...upload,
       assetId,
       path: decoded.success.dryRun
-        ? path.replace('media/', 'agent-dry-run/')
+        ? path.replace('media/', `${DRY_RUN_DIR}/`)
         : path,
     }
   }) satisfies InboundUpload[]

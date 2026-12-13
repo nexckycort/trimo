@@ -22,7 +22,7 @@ export type CallOptions = {
   onProgress?: (progress: number, message?: string) => void
   uploads?: readonly UploadTransfer[]
   download?: DownloadReceiver
-  feature?: string
+  features?: readonly string[]
 }
 
 const noCancelTimeout: () => void = () => undefined
@@ -268,7 +268,7 @@ export const createSession = (
           }, timeoutMs)
           waiters.add(waiter)
         })
-  const ready = async (command: string, feature?: string) => {
+  const ready = async (command: string, required: readonly string[] = []) => {
     const socket = await waitForSocket(reconnectWaitMs)
     if (!socket)
       throw new AgentError(
@@ -282,10 +282,11 @@ export const createSession = (
         'The connected editor does not support this command',
         'Reload the editor tab'
       )
-    if (feature && !features.includes(feature))
+    const missing = required.filter((feature) => !features.includes(feature))
+    if (missing.length > 0)
       throw new AgentError(
         'unsupported_by_editor',
-        `The connected editor does not support ${feature}`,
+        `The connected editor does not support ${missing.join(', ')}`,
         'Reload the editor tab or update Trimo'
       )
     const denied = accessError(command, access)
@@ -297,7 +298,7 @@ export const createSession = (
     params: unknown,
     options: CallOptions = {}
   ) => {
-    const socket = await ready(command, options.feature)
+    const socket = await ready(command, options.features)
     const id = randomUUID()
     return new Promise<unknown>((resolve, reject) => {
       let cancelTimeout = noCancelTimeout

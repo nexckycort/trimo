@@ -72,6 +72,9 @@ flow('an agent export refuses settings it cannot honor', async (page) => {
     await expect(
       mcp.tool('export_video', { outputPath, fps: 25 })
     ).rejects.toThrow('unsupported_export')
+    await expect(
+      mcp.tool('export_video', { outputPath, resolution: 2160 })
+    ).rejects.toThrow('This project cannot export at 2160p')
     const clipId = Schema.decodeUnknownSync(
       Schema.Struct({
         project: Schema.Struct({

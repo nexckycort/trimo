@@ -24,3 +24,36 @@ flow('cancelling a second pairing keeps the active agent', async (page) => {
     await mcp.stop()
   }
 })
+
+flow(
+  'reconnecting removes files a closed dry run left behind',
+  async (page) => {
+    const mcp = startMcp()
+    try {
+      await pairAgent(page, mcp)
+      await page.evaluate(async () => {
+        const directory = await (
+          await navigator.storage.getDirectory()
+        ).getDirectoryHandle('agent-dry-run', { create: true })
+        const file = await directory.getFileHandle('left.mp4', { create: true })
+        const writable = await file.createWritable()
+        await writable.write(new Uint8Array(16))
+        await writable.close()
+      })
+      await page.reload()
+      await page.getByText('Agent connected', { exact: true }).waitFor()
+      expect(
+        await page.evaluate(async () =>
+          (await navigator.storage.getDirectory())
+            .getDirectoryHandle('agent-dry-run')
+            .then(
+              () => true,
+              () => false
+            )
+        )
+      ).toBe(false)
+    } finally {
+      await mcp.stop()
+    }
+  }
+)

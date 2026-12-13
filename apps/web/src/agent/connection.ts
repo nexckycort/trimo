@@ -1,12 +1,12 @@
 import {
   decodeServerMessage,
-  DRY_RUN_FEATURE,
+  EDITOR_FEATURES,
   PROTOCOL_VERSION,
   READ_AGENT_ACCESS,
   type AgentAccess,
 } from '@trimo/agent'
 import { agentStore, setAgentState, type Pairing } from './agent-store'
-import { inboundStreams } from './commands/media'
+import { inboundStreams, sweepDryRunUploads } from './commands/media'
 import {
   agentCommandHandlers,
   createDispatcher,
@@ -94,6 +94,8 @@ export const connect = async (
     setAgentState({ status: 'resume', pairing: nextPairing })
     return false
   }
+  await sweepDryRunUploads()
+  if (!connectGate.isCurrent(attempt)) return false
   window.addEventListener('pagehide', sendUnload)
   setAgentState({ status: 'connecting', pairing: nextPairing })
   openSocket(nextPairing)
@@ -172,7 +174,7 @@ const openSocket = (currentPairing: Pairing) => {
         v: PROTOCOL_VERSION,
         token: currentPairing.token,
         commands: Object.keys(agentCommandHandlers),
-        features: [DRY_RUN_FEATURE],
+        features: Object.values(EDITOR_FEATURES),
         access: socketAccess,
         app: { name: 'Trimo', tabId },
       })

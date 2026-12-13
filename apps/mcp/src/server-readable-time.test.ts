@@ -2,6 +2,7 @@ import { afterEach, expect, it } from 'bun:test'
 import { EventEmitter } from 'node:events'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
+import { EDITOR_FEATURES } from '@trimo/agent'
 import { Schema } from 'effect'
 import { startBridgeHost } from './bridge/host.js'
 import { createSession } from './bridge/session.js'
@@ -30,7 +31,10 @@ const state = {
   },
 }
 
-const connectedEditor = async (results: Record<string, unknown>) => {
+const connectedEditor = async (
+  results: Record<string, unknown>,
+  features: readonly string[] = Object.values(EDITOR_FEATURES)
+) => {
   const bridge = startBridgeHost({ editorUrl: 'https://trimo-editor.nyv.app' })
   const session = createSession(async () => bridge.pairingUrl(), 10)
   const requests: (typeof Request.Type)[] = []
@@ -58,7 +62,7 @@ const connectedEditor = async (results: Record<string, unknown>) => {
       )
     },
   })
-  session.attach(editor, Object.keys(results), undefined, ['edit.dryRun'])
+  session.attach(editor, Object.keys(results), undefined, features)
   const [clientTransport, serverTransport] =
     InMemoryTransport.createLinkedPair()
   const server = await createMcpServer(session, bridge, serverTransport, false)
@@ -138,4 +142,73 @@ it('adds commit only when the editor confirms the dry run', async () => {
     arguments: { dryRun: true, edits: [{ op: 'split_clip', atUs: 1 }] },
   })
   expect(result.structuredContent).not.toHaveProperty('commit')
+})
+
+it('accepts an explicit dryRun false on a tool without dry runs', async () => {
+  const editor = await connectedEditor({
+    'edit.undo': { revision: 6, applied: 1 },
+  })
+  const result = await editor.client.callTool({
+    name: 'undo',
+    arguments: { dryRun: false },
+  })
+  expect(result.isError).toBeFalsy()
+  expect(editor.requests.map((request) => request.command)).toEqual([
+    'edit.undo',
+  ])
+})
+
+it.each([
+  [
+    'freeze_frame',
+    { atUs: 1_000_000, ifRevision: 7 },
+    'jobs.freeze.ifRevision',
+  ],
+  ['preview_frame', { assetId: 'a', count: 3 }, 'frame.capture.source'],
+  ['preview_frame', { socialLayout: 'reels' }, 'frame.capture.socialLayout'],
+  [
+    'export_video',
+    { outputPath: '/tmp/trimo-old-editor.mp4', fps: 24 },
+    'export.exactSettings',
+  ],
+  [
+    'export_video',
+    { outputPath: '/tmp/trimo-old-editor.mp4', resolution: 2160 },
+    'export.exactSettings',
+  ],
+  [
+    'export_video',
+    { outputPath: '/tmp/trimo-old-editor.m4a', audioOnly: true },
+    'export.exactSettings',
+  ],
+])(
+  'refuses %s options an older editor would ignore before sending anything',
+  async (name, args, feature) => {
+    const editor = await connectedEditor(
+      {
+        'jobs.freeze': { revision: 8, clipId: 'still' },
+        'frame.capture': {},
+        'export.run': {},
+      },
+      ['edit.dryRun']
+    )
+    const result = await editor.client.callTool({ name, arguments: args })
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('unsupported_by_editor')
+    expect(JSON.stringify(result.content)).toContain(feature)
+    expect(editor.requests).toEqual([])
+  }
+)
+
+it('still freezes a frame on an older editor without a revision pin', async () => {
+  const editor = await connectedEditor(
+    { 'jobs.freeze': { revision: 8, clipId: 'still' } },
+    ['edit.dryRun']
+  )
+  const result = await editor.client.callTool({
+    name: 'freeze_frame',
+    arguments: { atUs: 1_000_000 },
+  })
+  expect(result.isError).toBeFalsy()
+  expect(editor.requests[0]?.params).toEqual({ atUs: 1_000_000 })
 })

@@ -1,6 +1,6 @@
 import {
   compileTimeline,
-  DRY_RUN_FEATURE,
+  EDITOR_FEATURES,
   EditOp,
   TimelineSpec,
   AgentError,
@@ -199,13 +199,13 @@ const applyMediaEdit = async (
   request: Readonly<Record<string, unknown>>,
   context: ToolContext
 ) => {
-  const feature = await readyToEdit(session, request.dryRun)
+  const features = await readyToEdit(session, request.dryRun)
   const prepared = await prepareMediaRequest(request, nextUploadStream)
   try {
     return await session.call('edit.apply', prepared.params, {
       ...context,
       uploads: prepared.uploads,
-      ...(feature !== undefined && { feature }),
+      features,
     })
   } finally {
     prepared.uploads.forEach((upload) => upload.source.destroy?.())
@@ -216,9 +216,9 @@ const readyToEdit = async (
   session: ReturnType<typeof createSession>,
   dryRun: unknown
 ) => {
-  const feature = dryRun === true ? DRY_RUN_FEATURE : undefined
-  await session.ready('edit.apply', feature)
-  return feature
+  const features = dryRun === true ? [EDITOR_FEATURES.dryRun] : []
+  await session.ready('edit.apply', features)
+  return features
 }
 
 export const granularSummary = (value: unknown) => {

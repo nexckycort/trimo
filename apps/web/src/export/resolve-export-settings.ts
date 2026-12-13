@@ -2,6 +2,7 @@ import { AgentError, type AgentExportSettings } from '@trimo/agent'
 import {
   canExportAudioOnly,
   exportFrameRates,
+  exportResolutions,
   exportVideoBitrate,
   preferredExportSettings,
   toEngineTimeline,
@@ -40,6 +41,18 @@ export const resolveExportSettings = async (
       'unsupported_export',
       `This project cannot export at ${options.fps} fps`,
       `Choose one of ${frameRates.join(', ')} fps`
+    )
+  const shortSides = exportResolutions(project).map(
+    (resolution) => resolution.shortSide
+  )
+  if (
+    options.resolution !== undefined &&
+    !shortSides.includes(options.resolution)
+  )
+    throw new AgentError(
+      'unsupported_export',
+      `This project cannot export at ${options.resolution}p`,
+      `Choose one of ${shortSides.join(', ')}`
     )
   if (options.audioOnly === true && !canExportAudioOnly(project))
     throw new AgentError(

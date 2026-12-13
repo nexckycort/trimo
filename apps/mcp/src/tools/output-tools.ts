@@ -2,6 +2,7 @@ import { stat } from 'node:fs/promises'
 import { dirname, extname, resolve } from 'node:path'
 import {
   AgentError,
+  EDITOR_FEATURES,
   ExportReport,
   PreviewSource,
   PreviewFrameResult,
@@ -68,8 +69,14 @@ export const createOutputTools = (
     description: 'Render the current project and save the video to a file.',
     input: ExportInput,
     run: async (input, context) => {
-      await session.ready('export.run')
       const settings = Schema.decodeUnknownSync(ExportInput)(input)
+      const features =
+        settings.resolution !== undefined ||
+        settings.fps !== undefined ||
+        settings.audioOnly === true
+          ? [EDITOR_FEATURES.exactExport]
+          : []
+      await session.ready('export.run', features)
       const outputPath = resolve(settings.outputPath)
       await requireOutputDirectory(outputPath)
       const overwrite = settings.overwrite ?? false
@@ -98,6 +105,7 @@ export const createOutputTools = (
           ...context,
           download,
           idleMs: 60_000,
+          features,
         })
       )
       const expectedExtension = result.container === 'm4a' ? '.m4a' : '.mp4'
@@ -129,7 +137,19 @@ export const createOutputTools = (
             maxSize: options.maxSize ?? 768,
             format: options.format ?? 'jpeg',
           },
-          context
+          {
+            ...context,
+            features: [
+              ...(options.assetId !== undefined ||
+              options.timesUs !== undefined ||
+              options.count !== undefined
+                ? [EDITOR_FEATURES.sourcePreview]
+                : []),
+              ...(options.socialLayout !== undefined
+                ? [EDITOR_FEATURES.socialPreview]
+                : []),
+            ],
+          }
         )
       )
       return result
@@ -147,7 +167,15 @@ export const createOutputTools = (
     title: 'Freeze frame',
     description: 'Create a still clip from the frame at a timeline time.',
     input: FreezeInput,
-    run: (input, context) => session.call('jobs.freeze', input, context),
+    run: (input, context) => {
+      const options = Schema.decodeUnknownSync(FreezeInput)(input)
+      return session.call('jobs.freeze', options, {
+        ...context,
+        ...(options.ifRevision !== undefined && {
+          features: [EDITOR_FEATURES.freezeRevision],
+        }),
+      })
+    },
   },
 ]
 

@@ -14,6 +14,7 @@ import {
   root,
   webDist,
 } from './support/app'
+import { chromeExecutable } from './support/chrome'
 
 const Result = Schema.fromJsonString(
   Schema.Struct({ path: Schema.String, report: ExportReport })
@@ -27,7 +28,7 @@ const render = async (output: string, args: string[]) => {
       `${root}/../mcp/src/cli.ts`,
       'render',
       '--browser',
-      process.env.TRIMO_CHROMIUM_PATH ?? '/usr/bin/google-chrome',
+      chromeExecutable(),
       '--web-dist',
       webDist,
       '--resolution',
@@ -108,6 +109,18 @@ await gpuFlow(
       ])
       expect(refused.exit).not.toBe(0)
       expect(refused.stderr).toContain('Choose one of 24, 30 fps')
+      const tooLarge = await render(join(profile, 'too-large.mp4'), [
+        '--resolution',
+        '2160',
+        ...clips,
+      ])
+      expect(tooLarge.exit).not.toBe(0)
+      expect(tooLarge.stderr).toContain(
+        'This project cannot export at 2160p. Choose one of 480, 720, 1080'
+      )
+      expect(await Bun.file(join(profile, 'too-large.mp4')).exists()).toBe(
+        false
+      )
     } finally {
       await rm(profile, { recursive: true, force: true })
     }

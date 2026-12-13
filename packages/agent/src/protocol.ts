@@ -12,7 +12,13 @@ const ByeReason = Schema.Literals([
 ])
 
 export const PROTOCOL_VERSION = 1
-export const DRY_RUN_FEATURE = 'edit.dryRun'
+export const EDITOR_FEATURES = {
+  dryRun: 'edit.dryRun',
+  freezeRevision: 'jobs.freeze.ifRevision',
+  sourcePreview: 'frame.capture.source',
+  socialPreview: 'frame.capture.socialLayout',
+  exactExport: 'export.exactSettings',
+} as const
 
 export const Hello = Schema.Struct({
   type: Schema.Literal('hello'),

@@ -171,7 +171,11 @@ describe('bridge session', () => {
     const session = createSession(async () => 'url')
     session.attach(editor, ['edit.apply'])
     await expect(
-      session.call('edit.apply', { dryRun: true }, { feature: 'edit.dryRun' })
+      session.call(
+        'edit.apply',
+        { dryRun: true },
+        { features: ['edit.dryRun'] }
+      )
     ).rejects.toMatchObject({ code: 'unsupported_by_editor' })
     expect(editor.sent).toEqual([])
   })
@@ -183,7 +187,7 @@ describe('bridge session', () => {
     void session.call(
       'edit.apply',
       { dryRun: true },
-      { feature: 'edit.dryRun' }
+      { features: ['edit.dryRun'] }
     )
     await waitForOutbound(editor, () => editor.sent.length > 0)
     expect(sent(editor, 0)).toMatchObject({

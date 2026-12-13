@@ -11,7 +11,7 @@ import {
 import { previewCanvas } from '@/editor/preview-surface'
 import type { AgentCommandHandler } from '../dispatch'
 import { sourceContactSheet } from './contact-sheet'
-import { playheadRestore, scaledFrameSize } from './frame-model'
+import { borrowPlayhead, scaledFrameSize } from './frame-model'
 import { drawSocialPreview, socialPreview } from './social-preview'
 
 const FrameParams = Schema.Struct({
@@ -72,24 +72,16 @@ export const captureFrame: AgentCommandHandler = async (
   if (!canvas)
     throw new AgentError('preview_unavailable', 'The preview is unavailable')
   const project = editorStore.state.history.present
-  if (options.timeUs === undefined)
-    return captureCanvas(
-      canvas,
-      options,
-      project,
-      await renderedFrame(null, 5_000)
-    )
-  const before = {
-    timeUs: playheadUs(),
-    playing: playbackStore.state.playing,
-  }
-  const frameUs = await renderedFrame(options.timeUs, 5_000)
-  const borrowedUs = playheadUs()
-  return captureCanvas(canvas, options, project, frameUs).finally(() => {
-    const restore = playheadRestore(before, borrowedUs, playheadUs())
-    if (restore.seekUs !== undefined) seekPlayback(restore.seekUs)
-    if (restore.play) play()
-  })
+  return borrowPlayhead(
+    {
+      playheadUs,
+      playing: () => playbackStore.state.playing,
+      seek: seekPlayback,
+      play,
+    },
+    () => renderedFrame(options.timeUs ?? null, 5_000),
+    (frameUs) => captureCanvas(canvas, options, project, frameUs)
+  )
 }
 
 const captureCanvas = async (

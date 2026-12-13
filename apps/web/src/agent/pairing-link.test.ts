@@ -105,6 +105,28 @@ describe('pairing links', () => {
     })
   })
 
+  it('resumes the saved pairing behind the consent for a new link', () => {
+    const access = { edit: true, export: false }
+    const next = { port: 9999, token: 'b'.repeat(43) }
+    const pairing = readPairingLink({
+      location: {
+        href: `https://trimo-web.pages.dev/#agent=9999.${next.token}`,
+      },
+      history: { replaceState: () => undefined },
+      sessionStorage: {
+        getItem: (key) =>
+          key === PAIRING_STORAGE_KEY ? JSON.stringify({ code, access }) : null,
+      },
+    })
+    expect(pairing).toEqual(next)
+    expect(agentStore.state).toMatchObject({
+      status: 'resume',
+      pairing: { port: 8765, token },
+      pendingPairing: next,
+      access,
+    })
+  })
+
   it('does not open consent for a malformed pairing link', () => {
     const replaced: string[] = []
     expect(

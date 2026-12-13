@@ -68,11 +68,7 @@ export const readPairingLink = (environment?: {
 }) => {
   const browser = environment ?? window
   const found = pairingFromUrl(browser.location.href)
-  if (found.hadPairing) {
-    browser.history.replaceState(null, '', found.cleanUrl)
-    requestPairing(found.pairing)
-    return found.pairing
-  }
+  if (found.hadPairing) browser.history.replaceState(null, '', found.cleanUrl)
   const raw = readSavedPairing(() => browser.sessionStorage)
   const decoded = Schema.decodeUnknownResult(SavedPairing)(raw)
   const saved = parsePairing(
@@ -85,7 +81,9 @@ export const readPairingLink = (environment?: {
       access:
         decoded._tag === 'Success' ? decoded.success.access : READ_AGENT_ACCESS,
     })
-  return saved
+  if (!found.hadPairing) return saved
+  requestPairing(found.pairing)
+  return found.pairing
 }
 
 const readSavedPairing = (storage: () => Pick<Storage, 'getItem'>) => {
