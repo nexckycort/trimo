@@ -1,4 +1,4 @@
-import type { EditOp } from '@trimo/agent'
+import type { EditOp } from './ops/index.ts'
 
 type MediaRef = Extract<EditOp, { op: 'add_clip' }>['media']
 

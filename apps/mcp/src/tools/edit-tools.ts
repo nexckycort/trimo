@@ -18,6 +18,10 @@ const BatchOptions = {
   returnState: Schema.optionalKey(Schema.Boolean),
 }
 
+export type EditSession = ReturnType<typeof createSession> & {
+  readonly headless?: boolean
+}
+
 const TimelineInput = Schema.Struct({
   timeline: TimelineSpec,
   ...BatchOptions,
@@ -63,9 +67,7 @@ const granular = [
   },
 ] as const
 
-export const createEditTools = (
-  session: ReturnType<typeof createSession>
-): ToolDefinition[] => [
+export const createEditTools = (session: EditSession): ToolDefinition[] => [
   {
     name: 'apply_edits',
     title: 'Apply edits',
@@ -168,7 +170,7 @@ export const normalizeTimelinePaths = (input: typeof TimelineSpec.Type) => {
 }
 
 export const createGranularEditTool = (
-  session: ReturnType<typeof createSession>,
+  session: EditSession,
   tool: { name: Exclude<EditOp['op'], 'add_media'>; description: string }
 ): ToolDefinition => {
   const operation = EditOp.members.find(
@@ -195,10 +197,11 @@ export const createGranularEditTool = (
 }
 
 const applyMediaEdit = async (
-  session: ReturnType<typeof createSession>,
+  session: EditSession,
   request: Readonly<Record<string, unknown>>,
   context: ToolContext
 ) => {
+  if (session.headless) return session.call('edit.apply', request, context)
   const features = await readyToEdit(session, request.dryRun)
   const prepared = await prepareMediaRequest(request, nextUploadStream)
   try {
@@ -212,12 +215,9 @@ const applyMediaEdit = async (
   }
 }
 
-const readyToEdit = async (
-  session: ReturnType<typeof createSession>,
-  dryRun: unknown
-) => {
+const readyToEdit = async (session: EditSession, dryRun: unknown) => {
   const features = dryRun === true ? [EDITOR_FEATURES.dryRun] : []
-  await session.ready('edit.apply', features)
+  if (!session.headless) await session.ready('edit.apply', features)
   return features
 }
 

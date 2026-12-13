@@ -2,7 +2,7 @@ import { cleanupDownloads } from './bridge/download.ts'
 import { startBridgeHost } from './bridge/host.ts'
 import { createSession } from './bridge/session.ts'
 import { parseConfig } from './config.ts'
-import { isIterationCLI } from './iteration-commands.ts'
+import { isIterationCLI, parseProjectCommand } from './iteration-commands.ts'
 import { packageVersion } from './package-version.ts'
 import { createMcpServer } from './server.ts'
 
@@ -31,19 +31,27 @@ else if (args[0] === 'skill') {
       'trimo skill install <codex|claude>\n' +
       'trimo render --help\n' +
       'trimo schema [OP]\n' +
-      'trimo call TOOL --json OBJECT [--image-dir DIR]\n' +
+      'trimo inspect PATH | trimo --project PATH project inspect\n' +
+      'trimo [--project PATH] call TOOL --json OBJECT [--image-dir DIR]\n' +
+      'trimo analyze [--asset ID] [--kinds levels,loudness,silences]\n' +
       'trimo motion --from 4s --to 6s --frames 8\n' +
       'trimo render-range --from 4s --to 6s --output clip.mp4\n' +
       'trimo batch requests.json | trimo shell\n' +
       'trimo fframes /path/to/trusted/video-binary COMMAND [flags]\n' +
       'trimo [--help | --version]\n'
   )
-else if (isIterationCLI(args)) {
+else if (
+  isIterationCLI(args) ||
+  args[0] === 'inspect' ||
+  args.includes('--project')
+) {
   const { runIterationCLI } = await import('./iteration-cli.ts')
-  await runIterationCLI(
-    args.filter((arg) => arg !== '--no-open'),
-    config
-  )
+  await Promise.resolve()
+    .then(() => parseProjectCommand(args))
+    .then((invocation) =>
+      runIterationCLI(invocation.command, config, invocation.projectPath)
+    )
+    .catch(reportFailure)
 } else if (args[0] === 'mcp') {
   const { installMcpClient } = await import('./install-client.ts')
   process.exitCode = installMcpClient(args.slice(1))

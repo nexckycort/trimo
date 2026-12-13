@@ -1,11 +1,10 @@
-import { AgentError, EditOp } from '@trimo/agent'
+import { AgentError, EditOp, mediaRefs } from '@trimo/agent'
 import type { Asset } from '@trimo/core'
 import { Schema } from 'effect'
 import { mediaPath, toAsset } from '@/media/imported-media'
 import { probeMedia } from '@/media/probe'
 import { removeFile, requestPersistence, readFile } from '@/storage/opfs'
 import { createInboundStreams, type InboundUpload } from '../inbound-stream'
-import { mediaRefs } from './media-refs'
 
 export const UploadDescriptor = Schema.Struct({
   stream: Schema.Int.check(

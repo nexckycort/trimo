@@ -1,4 +1,12 @@
-import { AgentError, iterationSchemas } from '@trimo/agent'
+import {
+  AgentError,
+  diffProjects,
+  iterationSchemas,
+  keyframes,
+  layoutDiagnostics,
+  projectTimeRange,
+  validateProject,
+} from '@trimo/agent'
 import { projectEndUs, type Project } from '@trimo/core'
 import { Schema } from 'effect'
 import { editorStore } from '@/editor/editor-store'
@@ -7,27 +15,13 @@ import { loadCheckpoint } from '@/projects/project-checkpoints'
 import type { AgentCommandHandler } from '../dispatch'
 import { currentRevision } from '../revision'
 import { inspectAudio } from './audio'
-import { keyframes, layoutDiagnostics, validate } from './diagnostics'
 import { sampleFrames } from './frames'
-import type { TimeRange } from './math'
-import { diffProjects } from './project-diff'
 import { addFeedback, readReview, setFeedbackResolved } from './review-store'
 
 const projectNow = () => {
   const p = editorStore.state.history.present
   if (!p.id) throw new AgentError('no_project', 'Open a project first')
   return p
-}
-const rangeOf = (project: Project, input: Partial<TimeRange>) => {
-  const duration = projectEndUs(project),
-    startUs = input.startUs ?? 0,
-    endUs = input.endUs ?? duration
-  if (startUs < 0 || endUs <= startUs || endUs > duration)
-    throw new AgentError(
-      'bad_request',
-      'Expected 0 <= startUs < endUs <= project duration'
-    )
-  return { startUs, endUs }
 }
 const checkpointNamed = async (project: Project, name: string) => {
   const checkpoint = await loadCheckpoint(project.id, name)
@@ -58,24 +52,25 @@ export const iterationHandlers = {
   'iteration.inspect_motion': handler(
     iterationSchemas.inspect_motion,
     async (input, ctx, p) => ({
-      ...(await sampleFrames({ ...input, ...rangeOf(p, input) }, ctx)),
-      trajectories: keyframes(p, rangeOf(p, input)),
+      ...(await sampleFrames({ ...input, ...projectTimeRange(p, input) }, ctx)),
+      trajectories: keyframes(p, projectTimeRange(p, input)),
     })
   ),
   'iteration.contact_sheet': handler(
     iterationSchemas.contact_sheet,
-    (input, ctx, p) => sampleFrames({ ...input, ...rangeOf(p, input) }, ctx)
+    (input, ctx, p) =>
+      sampleFrames({ ...input, ...projectTimeRange(p, input) }, ctx)
   ),
   'iteration.inspect_colors': handler(
     iterationSchemas.inspect_colors,
     (input, ctx, p) =>
-      sampleFrames({ ...input, ...rangeOf(p, input) }, ctx, false)
+      sampleFrames({ ...input, ...projectTimeRange(p, input) }, ctx, false)
   ),
   'iteration.detect_black_frames': handler(
     iterationSchemas.detect_black_frames,
     async (input, ctx, p) => {
       const result = await sampleFrames(
-        { ...input, ...rangeOf(p, input) },
+        { ...input, ...projectTimeRange(p, input) },
         ctx,
         false
       )
@@ -91,25 +86,25 @@ export const iterationHandlers = {
   'iteration.inspect_keyframes': handler(
     iterationSchemas.inspect_keyframes,
     (input, _ctx, p) => ({
-      layers: keyframes(p, rangeOf(p, input), input.layerId),
+      layers: keyframes(p, projectTimeRange(p, input), input.layerId),
     })
   ),
   'iteration.inspect_layout': handler(
     iterationSchemas.inspect_layout,
-    (input, _ctx, p) => layoutDiagnostics(p, rangeOf(p, input))
+    (input, _ctx, p) => layoutDiagnostics(p, projectTimeRange(p, input))
   ),
   'iteration.validate_project': handler(
     iterationSchemas.validate_project,
-    (_input, _ctx, p) => validate(p, mediaStore.state.missing)
+    (_input, _ctx, p) => validateProject(p, mediaStore.state.missing)
   ),
   'iteration.inspect_audio': handler(
     iterationSchemas.inspect_audio,
-    (input, ctx, p) => inspectAudio(p, rangeOf(p, input), ctx)
+    (input, ctx, p) => inspectAudio(p, projectTimeRange(p, input), ctx)
   ),
   'iteration.detect_beats': handler(
     iterationSchemas.detect_beats,
     async (input, ctx, p) => {
-      const audio = await inspectAudio(p, rangeOf(p, input), ctx)
+      const audio = await inspectAudio(p, projectTimeRange(p, input), ctx)
       return { beatsUs: audio.beatsUs, range: audio.range, estimated: true }
     }
   ),

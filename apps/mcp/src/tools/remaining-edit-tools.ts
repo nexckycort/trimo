@@ -1,5 +1,4 @@
-import type { createSession } from '../bridge/session.js'
-import { createGranularEditTool } from './edit-tools.js'
+import { createGranularEditTool, type EditSession } from './edit-tools.js'
 import type { ToolDefinition } from './registry.js'
 
 const tools = [
@@ -101,6 +100,6 @@ const tools = [
 ] as const
 
 export const createRemainingEditTools = (
-  session: ReturnType<typeof createSession>
+  session: EditSession
 ): ToolDefinition[] =>
   tools.map((tool) => createGranularEditTool(session, tool))

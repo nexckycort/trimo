@@ -11,6 +11,7 @@ import { AgentError, PreviewFrameResult, PublicMediaRef } from '@trimo/agent'
 import { Schema } from 'effect'
 import type { startBridgeHost } from './bridge/host.js'
 import type { createSession } from './bridge/session.js'
+import { createFileSession, requiresEditor } from './headless/session.js'
 import { packageVersion } from './package-version.js'
 import {
   toolError,
@@ -21,6 +22,7 @@ import {
 import { createAnalysisTool } from './tools/analysis-tools.js'
 import { createCheckpointTools } from './tools/checkpoint-tools.js'
 import { createEditTools } from './tools/edit-tools.js'
+import { createFileTools } from './tools/file-tools.js'
 import { createIterationTools } from './tools/iteration-tools.js'
 import { createMediaTools } from './tools/media-tools.js'
 import { createMotionTools } from './tools/motion-tools.js'
@@ -35,26 +37,84 @@ import { createSessionTools } from './tools/session-tools.js'
 import { createTransportTools } from './tools/transport-tools.js'
 
 const instructions =
-  'Call connect first. Times accept integer microseconds or expressions such as 2.5s, 48f@24, playhead and cut:1. After importing, refer to media by assetId. Use dryRun with apply_edits or set_timeline to validate a proposal, then resend its commit arguments to apply exactly that proposal. Iterate with inspect_motion, contact_sheet, inspect_audio, save_checkpoint, get_feedback and preview_range before the final export.'
+  'Call open_project_file to edit a local .trimo project headlessly, or connect to pair with the web editor for previews, media and export. Use get_schema for edit operations and presets. Times accept integer microseconds or expressions such as 2.5s, 48f@24, playhead and cut:1. After importing, refer to media by assetId. Use dryRun with apply_edits or set_timeline to validate a proposal, then resend its commit arguments to apply exactly that proposal. Iterate with inspect_motion, contact_sheet, inspect_audio, save_checkpoint, get_feedback and preview_range before the final export.'
 const ResultSchema = Schema.Record(Schema.String, Schema.Unknown)
 const imageTools = new Set(['inspect_motion', 'contact_sheet'])
 
 export const createTools = (
   session: ReturnType<typeof createSession>,
-  bridge: ReturnType<typeof startBridgeHost>,
-  open = true
-) => [
-  ...createSessionTools(session, bridge, open),
-  ...createCheckpointTools(session),
-  ...createEditTools(session),
-  ...createMediaTools(session),
-  createAnalysisTool(session),
-  ...createRemainingEditTools(session),
-  ...createTransportTools(session),
-  ...createOutputTools(session),
-  ...createMotionTools(session),
-  ...createIterationTools(session),
-]
+  bridge: ReturnType<typeof startBridgeHost> | undefined,
+  open = true,
+  files = createFileSession()
+) => {
+  const localSession = {
+    ...session,
+    headless: true,
+    call: (...args: Parameters<typeof session.call>) =>
+      files.active!.call(...args),
+  }
+  const localNames = new Set([
+    'get_schema',
+    'get_state',
+    'undo',
+    'redo',
+    'inspect_keyframes',
+    'inspect_layout',
+    'validate_project',
+    'save_checkpoint',
+    'list_checkpoints',
+    'restore_checkpoint',
+    'delete_checkpoint',
+    'compare_revisions',
+  ])
+  const local = new Map(
+    [
+      ...createEditTools(localSession),
+      ...createRemainingEditTools(localSession),
+      ...[
+        ...createSessionTools(localSession, bridge, open),
+        ...createCheckpointTools(localSession),
+        ...createTransportTools(localSession),
+        ...createIterationTools(localSession),
+      ].filter((tool) => localNames.has(tool.name)),
+    ].map((tool) => [tool.name, tool])
+  )
+  const fileTools = createFileTools(files)
+  return [
+    ...createSessionTools(session, bridge, open),
+    ...fileTools,
+    ...createCheckpointTools(session),
+    ...createEditTools(session),
+    ...createMediaTools(session),
+    createAnalysisTool(session),
+    ...createRemainingEditTools(session),
+    ...createTransportTools(session),
+    ...createOutputTools(session),
+    ...createMotionTools(session),
+    ...createIterationTools(session),
+  ].map((tool): ToolDefinition => ({
+    ...tool,
+    run: (input, context) => {
+      if (!files.active && !files.pending && !fileTools.includes(tool))
+        return tool.run(input, context)
+      return files.run(async () => {
+        context.signal?.throwIfAborted()
+        if (tool.name === 'connect' && files.active) {
+          if (!bridge) throw requiresEditor(tool.name)
+          files.requireClean()
+          const result = await tool.run(input, context)
+          if (session.controller) files.close()
+          return result
+        }
+        if (!files.active || fileTools.includes(tool))
+          return tool.run(input, context)
+        const handler = local.get(tool.name)
+        if (!handler) throw requiresEditor(tool.name)
+        return handler.run(input, context)
+      })
+    },
+  }))
+}
 
 export const createMcpServer = async (
   session: ReturnType<typeof createSession>,
@@ -62,7 +122,12 @@ export const createMcpServer = async (
   transport: Transport = new StdioServerTransport(),
   open = true
 ) => {
-  const tools = createTools(session, bridge, open)
+  const files = createFileSession()
+  const tools = createTools(session, bridge, open, files)
+  const timeline = {
+    call: (...args: Parameters<typeof session.call>) =>
+      files.active ? files.active.call(...args) : session.call(...args),
+  }
   const dryRunTools = new Set(
     tools.filter((tool) => declaresDryRun(tool.input)).map((tool) => tool.name)
   )
@@ -116,7 +181,7 @@ export const createMcpServer = async (
     try {
       const input = await normalizeTimes(
         params.arguments ?? {},
-        session,
+        timeline,
         extra.signal
       )
       const decoded = Schema.decodeUnknownResult(tool.input)(input)
@@ -249,7 +314,7 @@ export const addSourcePaths = (
       if (item._tag === 'Success')
         sourcePaths.set(item.success.assetId, item.success.path)
     })
-  if (name !== 'get_state') return result
+  if (name !== 'get_state' || value.mode === 'headless') return result
   const project = Schema.decodeUnknownResult(
     Schema.Struct({ assets: Schema.Array(Schema.Unknown) })
   )(value.project)

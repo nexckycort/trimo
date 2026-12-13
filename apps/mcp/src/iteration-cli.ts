@@ -1,11 +1,13 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { AgentError } from '@trimo/agent'
 import { Option, Schema } from 'effect'
 import { cleanupDownloads } from './bridge/download.js'
 import { startBridgeHost } from './bridge/host.js'
 import { createSession } from './bridge/session.js'
 import type { Config } from './config.js'
+import { createFileSession } from './headless/session.js'
 import { parseInvocation } from './iteration-commands.js'
 import { openBrowser } from './open-browser.js'
 import { packageVersion } from './package-version.js'
@@ -21,27 +23,51 @@ const CliImage = Schema.Struct({
 })
 const decodeCliImage = Schema.decodeUnknownOption(CliImage)
 
-export async function runIterationCLI(args: readonly string[], config: Config) {
-  let bridge: ReturnType<typeof startBridgeHost>
-  const session = createSession(async () => bridge.pairingUrl())
-  bridge = startBridgeHost({
-    editorUrl: config.editorUrl,
-    extraOrigins: config.allowOrigins,
-    version: packageVersion,
-    onController: (socket, commands, app, features, access) =>
-      session.attach(socket, commands, app, features, access),
-  })
+const cliError = (error: unknown) =>
+  error instanceof AgentError
+    ? {
+        code: error.code,
+        message: error.message,
+        ...(error.hint && { hint: error.hint }),
+      }
+    : error instanceof Error
+      ? error.message
+      : String(error)
+
+export async function runIterationCLI(
+  args: readonly string[],
+  config: Config,
+  projectPath?: string
+) {
+  let bridge: ReturnType<typeof startBridgeHost> | undefined
+  const session = createSession(async () => (await bridge?.pairingUrl()) ?? '')
+  if (!projectPath)
+    bridge = startBridgeHost({
+      editorUrl: config.editorUrl,
+      extraOrigins: config.allowOrigins,
+      version: packageVersion,
+      onController: (socket, commands, app, features, access) =>
+        session.attach(socket, commands, app, features, access),
+    })
   const abort = new AbortController(),
     cancel = () => abort.abort()
   process.once('SIGINT', cancel)
   process.once('SIGTERM', cancel)
-  const tools = createTools(session, bridge, config.open)
+  const files = createFileSession()
+  const tools = createTools(session, bridge, config.open, files)
+  const timeline = {
+    call: (...request: Parameters<typeof session.call>) =>
+      files.active ? files.active.call(...request) : session.call(...request),
+  }
   try {
-    const url = await bridge.pairingUrl()
-    process.stderr.write(`Pair Trimo: ${url}\n`)
-    if (config.open) openBrowser(url)
-    if (!(await bridge.waitForController(60_000)))
-      throw new Error('No editor connected within 60 seconds')
+    if (projectPath) await files.open(projectPath)
+    if (bridge) {
+      const url = await bridge.pairingUrl()
+      process.stderr.write(`Pair Trimo: ${url}\n`)
+      if (config.open) openBrowser(url)
+      if (!(await bridge.waitForController(60_000)))
+        throw new Error('No editor connected within 60 seconds')
+    }
     const call = async (request: {
       name: string
       input?: unknown
@@ -55,7 +81,7 @@ export async function runIterationCLI(args: readonly string[], config: Config) {
           Schema.decodeUnknownSync(
             Schema.Record(Schema.String, Schema.Unknown)
           )(request.input ?? {}),
-          session,
+          timeline,
           abort.signal
         )
       )
@@ -136,24 +162,30 @@ export async function runIterationCLI(args: readonly string[], config: Config) {
         } catch (error) {
           process.stdout.write(
             JSON.stringify({
-              error: error instanceof Error ? error.message : String(error),
+              error: cliError(error),
             }) + '\n'
           )
         }
       }
     } else {
       const result = await call(parseInvocation(args))
+      if (files.active?.dirty) await files.active.save()
       process.stdout.write(JSON.stringify(result, null, 2) + '\n')
     }
   } catch (error) {
+    const detail = cliError(error)
     process.stderr.write(
-      `${error instanceof Error ? error.message : String(error)}\n`
+      (typeof detail === 'string'
+        ? detail
+        : JSON.stringify({ error: detail })) + '\n'
     )
     process.exitCode = 1
   } finally {
     process.removeListener('SIGINT', cancel)
     process.removeListener('SIGTERM', cancel)
-    await bridge.close()
-    await cleanupDownloads()
+    if (bridge) {
+      await bridge.close()
+      await cleanupDownloads()
+    }
   }
 }

@@ -83,22 +83,12 @@ export const fromProjectArchive = (input: {
   newId: () => string
   now: number
 }): ImportedArchive => {
-  const manifest = decodeManifest(input.manifest ?? '')
-  if (Option.isNone(manifest) || input.project === null)
-    return { _tag: 'NotAProject' }
-  if (manifest.value.formatVersion > ARCHIVE_FORMAT_VERSION)
-    return { _tag: 'FromNewerVersion' }
-  const decoded = decodeProject(input.project)
+  const decoded = decodeProjectArchive(input)
   if (decoded._tag === 'FromNewerVersion') return { _tag: 'FromNewerVersion' }
-  if (decoded._tag === 'Corrupt') return { _tag: 'Corrupt' }
+  if (decoded._tag !== 'Ok') return decoded
   const project = decoded.project
   const assets = Object.values(project.assets)
   const luts = Object.values(project.luts ?? {})
-  if (
-    !assets.every((asset) => isPackedAsset(asset, input.files)) ||
-    !luts.every((lut) => isPackedLut(lut, input.files))
-  )
-    return { _tag: 'Corrupt' }
   const mediaDir = input.mediaDirUri.replace(/\/+$/, '')
   const lutDir = input.lutDirUri.replace(/\/+$/, '')
   const located = assets.map((asset) => ({
@@ -137,6 +127,35 @@ export const fromProjectArchive = (input: {
   }
 }
 
+export const decodeProjectArchive = (input: {
+  manifest: string | null
+  project: string | null
+  files: readonly string[]
+}) => {
+  const manifest = decodeManifest(input.manifest ?? '')
+  if (Option.isNone(manifest) || input.project === null)
+    return { _tag: 'NotAProject' } as const
+  if (manifest.value.formatVersion > ARCHIVE_FORMAT_VERSION)
+    return {
+      _tag: 'FromNewerVersion',
+      version: manifest.value.formatVersion,
+      archive: true,
+    } as const
+  const decoded = decodeProject(input.project)
+  if (decoded._tag !== 'Ok') return decoded
+  const files = new Set(input.files)
+  if (
+    !Object.values(decoded.project.assets).every((asset) =>
+      isPackedAsset(asset, files)
+    ) ||
+    !Object.values(decoded.project.luts ?? {}).every((lut) =>
+      isPackedLut(lut, files)
+    )
+  )
+    return { _tag: 'Corrupt' } as const
+  return decoded
+}
+
 const MEDIA_DIR = 'media/'
 
 const LUT_DIR = 'luts/'
@@ -151,17 +170,16 @@ const decodeManifest = Schema.decodeUnknownOption(
 
 const isPackedAsset = (
   asset: { id: string; uri: string },
-  files: readonly string[]
+  files: ReadonlySet<string>
 ) =>
   SAFE_ID.test(asset.id) &&
   asset.uri === `${MEDIA_DIR}${asset.id}${extensionOf(asset.uri)}` &&
-  files.includes(asset.uri)
+  files.has(asset.uri)
 
 const isPackedLut = (
   lut: { id: string; uri: string },
-  files: readonly string[]
-) =>
-  SAFE_ID.test(lut.id) && lut.uri === lutPath(lut.id) && files.includes(lut.uri)
+  files: ReadonlySet<string>
+) => SAFE_ID.test(lut.id) && lut.uri === lutPath(lut.id) && files.has(lut.uri)
 
 const extensionOf = (uri: string) => {
   const name = uri.split(/[?#]/)[0]!.split('/').at(-1) ?? ''

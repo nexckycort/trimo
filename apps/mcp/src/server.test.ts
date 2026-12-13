@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test'
+import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
@@ -76,10 +77,10 @@ describe('stdio MCP protocol', () => {
     })
   })
 
-  it('lists all 76 tools with JSON schemas', async () => {
+  it('lists all 78 tools with JSON schemas', async () => {
     const client = await setup()
     const result = await client.listTools()
-    expect(result.tools).toHaveLength(76)
+    expect(result.tools).toHaveLength(78)
     expect(result.tools.every((tool) => tool.annotations !== undefined)).toBe(
       true
     )
@@ -129,6 +130,8 @@ describe('stdio MCP protocol', () => {
       'create_project',
       'open_project',
       'wait_until_ready',
+      'open_project_file',
+      'save_project_file',
       'save_checkpoint',
       'list_checkpoints',
       'restore_checkpoint',
@@ -419,6 +422,38 @@ describe('stdio MCP protocol', () => {
       connected: false,
       url: expect.stringContaining('#agent='),
       pairingCode: expect.stringMatching(/^\d{4,5}\.[A-Za-z0-9_-]{43}$/),
+    })
+  })
+
+  it('opens a file over MCP and reports editor-only tools in headless mode', async () => {
+    const client = await setup(false)
+    const path = fileURLToPath(
+      new URL('../fixtures/projects/current.json', import.meta.url)
+    )
+    expect(
+      await client.callTool({
+        name: 'open_project_file',
+        arguments: { path },
+      })
+    ).toMatchObject({
+      structuredContent: {
+        format: 'json',
+        project: { name: 'Headless fixture' },
+      },
+    })
+    expect(await client.callTool({ name: 'get_state' })).toMatchObject({
+      structuredContent: {
+        mode: 'headless',
+        project: { durationUs: 3_000_000 },
+      },
+    })
+    const preview = await client.callTool({ name: 'preview_frame' })
+    expect(preview.isError).toBe(true)
+    expect(JSON.parse(textContent(preview))).toMatchObject({
+      error: {
+        code: 'requires_editor',
+        hint: expect.stringContaining('connect'),
+      },
     })
   })
 })

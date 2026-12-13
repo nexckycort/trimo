@@ -5,10 +5,10 @@ import {
   ARCHIVE_PROJECT,
   toProjectArchive,
 } from '@trimo/core'
+import { writeZip, type ZipInput } from '@trimo/core/project-zip'
 import { loadProject } from '@/projects/project-storage'
 import { directory, readFile } from '@/storage/opfs'
 import { version } from '../../package.json'
-import { writeZip, type ZipInput } from './zip-writer'
 
 export type ExportResult = 'Ok' | 'Cancelled' | 'Failed'
 

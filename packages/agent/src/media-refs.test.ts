@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { mediaRefs } from './media-refs'
+import { mediaRefs } from './media-refs.ts'
 
 test('collects media references across all importing operations', () => {
   expect(

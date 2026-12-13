@@ -1,5 +1,9 @@
 import { expect, test } from 'bun:test'
-import { isIterationCLI, parseInvocation } from './iteration-commands.ts'
+import {
+  isIterationCLI,
+  parseInvocation,
+  parseProjectCommand,
+} from './iteration-commands.ts'
 
 test('parses the documented command aliases and time flags', () => {
   expect(parseInvocation(['project', 'inspect'])).toEqual({
@@ -84,4 +88,56 @@ test('recognizes only iteration commands as CLI invocations', () => {
   expect(isIterationCLI(['render', 'project.trimo'])).toBe(false)
   expect(isIterationCLI(['mcp'])).toBe(false)
   expect(isIterationCLI([])).toBe(false)
+})
+test('maps --at to the time field each tool expects', () => {
+  expect(parseInvocation(['frame', '--at', '375f']).input).toEqual({
+    timeUs: '375f',
+  })
+  expect(parseInvocation(['call', 'split_clip', '--at', '1.5']).input).toEqual({
+    atUs: 1_500_000,
+  })
+})
+
+test('routes --project as a global option before or after a command', () => {
+  for (const args of [
+    ['--project', 'local.trimo', 'project', 'inspect'],
+    ['project', 'inspect', '--project', 'local.trimo'],
+    ['inspect', 'local.trimo'],
+  ]) {
+    const invocation = parseProjectCommand(args)
+    expect(invocation.projectPath).toBe('local.trimo')
+    expect(parseInvocation(invocation.command).input).toEqual({
+      detail: 'summary',
+    })
+  }
+  expect(parseProjectCommand(['shell', '--project', 'project.json'])).toEqual({
+    command: ['shell'],
+    projectPath: 'project.json',
+  })
+  expect(
+    parseProjectCommand(['--project', 'project.json', 'batch', 'requests.json'])
+  ).toEqual({
+    command: ['batch', 'requests.json'],
+    projectPath: 'project.json',
+  })
+})
+
+test('rejects missing and duplicate project paths and preserves flag values', () => {
+  expect(() =>
+    parseProjectCommand(['project', 'inspect', '--project'])
+  ).toThrow('Missing value for --project')
+  expect(() => parseProjectCommand(['--project', 'a', 'inspect', 'b'])).toThrow(
+    'Specify the project path only once'
+  )
+  expect(() =>
+    parseProjectCommand(['--project', 'a', 'shell', '--project', 'b'])
+  ).toThrow('Specify --project only once')
+  expect(
+    parseProjectCommand([
+      'call',
+      'open_project_file',
+      '--json',
+      '{"path":"--project"}',
+    ]).projectPath
+  ).toBeUndefined()
 })

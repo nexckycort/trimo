@@ -1,4 +1,4 @@
-import { crc32 } from './crc32'
+import { crc32 } from './crc32.ts'
 
 export type ZipEntry = {
   name: string
@@ -58,7 +58,7 @@ const decompress = (
 
 const checksum = (entry: ZipEntry) => {
   const state = { crc: 0, size: 0 }
-  return new TransformStream<Uint8Array, Uint8Array>({
+  return new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
     transform: (chunk, controller) => {
       state.crc = crc32(chunk, state.crc)
       state.size += chunk.length

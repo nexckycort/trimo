@@ -2,7 +2,9 @@ import {
   applyEdits,
   checkTargets,
   AgentError,
+  editChanges,
   EditOp,
+  mediaRefs,
   summarizeProject,
 } from '@trimo/agent'
 import { projectEndUs, type Asset } from '@trimo/core'
@@ -16,11 +18,9 @@ import {
 import { mediaSettled, mediaStore } from '@/media/media-store'
 import { removeFile } from '@/storage/opfs'
 import type { AgentCommandHandler } from '../dispatch'
-import { editChanges } from '../iteration/project-diff'
 import { checkRevision, currentRevision } from '../revision'
 import { withHeartbeat } from './heartbeat'
 import { importUploads, UploadDescriptor } from './media'
-import { mediaRefs } from './media-refs'
 import { originalsReady } from './model'
 import { currentState } from './state'
 

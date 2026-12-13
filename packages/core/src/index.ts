@@ -91,6 +91,7 @@ export {
   ARCHIVE_MANIFEST,
   ARCHIVE_MIME_TYPE,
   ARCHIVE_PROJECT,
+  decodeProjectArchive,
   type ArchiveEntry,
   ArchiveManifest,
   fromProjectArchive,

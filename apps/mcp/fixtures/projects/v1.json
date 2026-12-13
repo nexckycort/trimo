@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "headless-fixture",
+  "name": "Legacy headless fixture",
+  "createdAt": 0,
+  "updatedAt": 0,
+  "canvas": { "width": 1080, "height": 1920, "fps": 30 },
+  "assets": {
+    "still": {
+      "id": "still",
+      "uri": "media/still.png",
+      "kind": "image",
+      "durationUs": 0,
+      "width": 1,
+      "height": 1
+    }
+  },
+  "clips": [
+    { "id": "original-clip", "assetId": "still", "inUs": 0, "outUs": 3000000 }
+  ]
+}

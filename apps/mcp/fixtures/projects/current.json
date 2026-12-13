@@ -1,0 +1,61 @@
+{
+  "version": 3,
+  "id": "headless-fixture",
+  "name": "Headless fixture",
+  "createdAt": 0,
+  "updatedAt": 0,
+  "canvas": {
+    "width": 1920,
+    "height": 1920,
+    "fps": 30
+  },
+  "background": {
+    "kind": "color",
+    "color": "#000000"
+  },
+  "assets": {
+    "still": {
+      "id": "still",
+      "uri": "media/still.png",
+      "kind": "image",
+      "durationUs": 0,
+      "width": 1,
+      "height": 1
+    }
+  },
+  "clips": [
+    {
+      "id": "original-clip",
+      "assetId": "still",
+      "inUs": 0,
+      "outUs": 3000000,
+      "volume": 1,
+      "filter": null,
+      "fadeInUs": 0,
+      "fadeOutUs": 0,
+      "speed": 1,
+      "reversed": null,
+      "transform": {
+        "x": 0.5,
+        "y": 0.5,
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "flipX": false,
+      "flipY": false,
+      "keyframes": []
+    }
+  ],
+  "texts": [],
+  "audioClips": [],
+  "audioTracks": [],
+  "overlays": [],
+  "markers": []
+}

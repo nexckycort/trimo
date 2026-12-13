@@ -1,11 +1,11 @@
 # trimo-mcp
 
-`trimo-mcp` is a local [Model Context Protocol](https://modelcontextprotocol.io/) server for editing projects in the Trimo web editor. It runs on your computer and connects an MCP client to an open Trimo editor tab through a loopback WebSocket.
+`trimo-mcp` is a local [Model Context Protocol](https://modelcontextprotocol.io/) server and CLI for Trimo projects. It edits local project files headlessly and pairs with the Trimo web editor over a loopback WebSocket for rendering and media operations.
 
 ## Requirements
 
-- Desktop Chrome or Edge with the Trimo editor open. Keep the tab visible when capturing the composed timeline with `preview_frame`. Contact sheets use the source file directly.
-- A local MCP client that supports stdio, such as Claude Code or Codex.
+- Desktop Chrome or Edge for paired editor commands. Keep the tab visible when capturing the composed timeline with `preview_frame`. Contact sheets use the source file directly.
+- A local MCP client that supports stdio, such as Claude Code or Codex, when using the MCP server.
 - Linux (glibc) or macOS on x64 or arm64, or Windows on x64. The Linux and macOS installer uses Bash, curl, standard shell utilities and either `sha256sum` or `shasum`.
 
 ## Install
@@ -35,7 +35,7 @@ trimo mcp install claude
 
 On Windows, run the downloaded executable directly in PowerShell, for example `.\trimo.exe mcp install codex`. Automatic registration requires a client executable that Trimo can launch directly, such as `codex.exe` or `claude.exe`.
 
-Trimo calls your client's CLI to register the absolute path to its stdio server in your user settings. Restart the client and ask it to use `connect`. Review the permission request and choose **Connect** in the editor. The connection starts with read access. Enable **Allow edits** or **Allow exports** for the operations you want the agent to perform. You can revoke either grant from the connection panel or choose **Disconnect** to revoke the session.
+Trimo calls your client's CLI to register the absolute path to its stdio server in your user settings. Restart the client and ask it to use `open_project_file` for a local file or `connect` to pair. For pairing, review the permission request and choose **Connect** in the editor. The connection starts with read access. Enable **Allow edits** or **Allow exports** for the operations you want the agent to perform. You can revoke either grant from the connection panel or choose **Disconnect** to revoke the session.
 
 For manual registration, including when you use the npm package, configure a local stdio server with the absolute path to `trimo-mcp` and no arguments. In clients with JSON configuration, replace the path in this example with yours.
 
@@ -51,9 +51,9 @@ For manual registration, including when you use the npm package, configure a loc
 
 ## Tools
 
-The server exposes 76 tools.
+The server exposes 78 tools.
 
-- Project and session: `connect`, `get_state`, `get_capabilities`, `get_schema`, `list_projects`, `create_project`, `open_project`, `wait_until_ready`.
+- Project and session: `connect`, `get_state`, `get_capabilities`, `get_schema`, `list_projects`, `create_project`, `open_project`, `wait_until_ready`, `open_project_file`, `save_project_file`.
 - Editing and timeline: `apply_edits`, `set_timeline`, `add_clip`, `move_clip`, `trim_clip`, `split_clip`, `update_clip`, `duplicate_clip`, `delete_item`, `set_clip_look`, `set_clip_framing`.
 - Media: `import_media`, `analyze_media`.
 - Checkpoints: `save_checkpoint`, `list_checkpoints`, `restore_checkpoint`, `delete_checkpoint`.
@@ -95,6 +95,31 @@ trimo render --browser /path/to/chrome --web-dist apps/web/dist \
 ```
 
 A `.trimo` input must be an exported project archive. Raw video and images go on the main track in argument order. Audio files use the audio tracks. Use `--audio-only` with `.m4a` for AAC or `.mp4` for the Opus fallback, `--overwrite` to replace an existing file, and `--timeout-seconds` to set a render deadline. The CLI prints progress to stderr and one JSON report to stdout on success. `TRIMO_CHROMIUM_PATH` and `TRIMO_WEB_DIST` can provide the two paths.
+
+## Edit a project file headlessly
+
+```sh
+trimo inspect video.trimo
+trimo --project video.trimo project inspect --detail full
+trimo --project video.trimo call apply_edits --json '{"edits":[{"op":"update_clip","clipId":"clip-1","volume":0.5}]}'
+trimo --project video.trimo shell
+```
+
+Use a clip ID from the inspection result. `--project PATH` accepts a `.trimo` archive or project JSON. A successful one-shot edit saves to the source file. In `shell`, `batch` and MCP sessions, edits and undo/redo are held in memory until you call `save_project_file`. Revisions and undo history are scoped to the session. Use `ifRevision` to guard edits against later changes in that session.
+
+In MCP, call `open_project_file` with `{"path":"/absolute/path/to/video.trimo"}`, then call the same tools you use with the editor. To replace a file session with unsaved edits, save it first or pass `discardChanges: true` to `open_project_file`.
+
+Headless sessions accept the same edit requests as the editor. `apply_edits` with `dryRun: true` returns the same proposal without changing the project, revision or undo history. Times resolve against the loaded project, and `playhead` is 0 because a file has no playback. `get_schema` works in either mode without pairing.
+
+| Operation                   | Headless support                                                                                                                                                 |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inspection and edits        | `get_schema`, `get_state`, `apply_edits` (including `dryRun`), `set_timeline`, and individual model edits. Refer to existing media by `assetId`.                 |
+| History and diagnostics     | `undo`, `redo`, `validate_project`, `inspect_keyframes`, and `inspect_layout`. Validation checks the model and media presence, with approximate layout warnings. |
+| Checkpoints                 | `save_checkpoint`, `list_checkpoints`, `restore_checkpoint`, `delete_checkpoint` and `compare_revisions`, stored in `<path>.checkpoints.json`.                   |
+| Frames and rendering        | Frames, contact sheets, motion, colors, black-frame detection, audio analysis, beat detection, media analysis, playback, and export require a paired editor.     |
+| Media and editor operations | Importing media, resolving stickers, generating media, editor project management, and editor feedback require a paired editor.                                   |
+
+Saving replaces the source file atomically and preserves embedded media in archives. The first save of a migrated project keeps the original beside it as `<path>.v<old-version>.backup`. Files from newer versions are rejected on open. For a `requires_editor` error, import the saved archive into Trimo, run the command without `--project` or call MCP `connect`, and approve pairing in the editor.
 
 ## Configuration
 
@@ -147,3 +172,5 @@ The [binary release workflow](../../.github/workflows/release-mcp.yml) validates
 The bridge binds only to loopback and authenticates the editor with a random, per-run token. It checks the WebSocket path, host and origin before upgrade. The editor shows an explicit consent dialog before an MCP client can read or change a project.
 
 The editor and MCP host enforce the granted operations. With the corresponding grants, a client can import and export through local paths. Imported media streams to the editor; it is not sent to a Trimo cloud service. Do not give untrusted MCP clients access to this server, add broad origins to the allowlist, or expose the loopback bridge through a proxy.
+
+Headless tools use the local MCP process's filesystem permissions to read and save the path you provide.

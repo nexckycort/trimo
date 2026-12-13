@@ -42,6 +42,33 @@ export const isIterationCLI = (args: readonly string[]) =>
     'colors',
     'black-frames',
   ].includes(args[0] ?? '')
+export function parseProjectCommand(args: readonly string[]) {
+  const command: string[] = []
+  let projectPath: string | undefined
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]!
+    if (arg === '--project') {
+      if (projectPath) throw new Error('Specify --project only once')
+      const path = args[++index]
+      if (!path || path.startsWith('--'))
+        throw new Error('Missing value for --project')
+      projectPath = path
+      continue
+    }
+    if (arg === '--no-open') continue
+    command.push(arg)
+    if ((arg === '--json' || arg === '--editor-url') && index + 1 < args.length)
+      command.push(args[++index]!)
+  }
+  if (command[0] !== 'inspect') return { command, projectPath }
+  const path = command[1]?.startsWith('--') ? undefined : command[1]
+  if (path && projectPath) throw new Error('Specify the project path only once')
+  return {
+    command: ['project', 'inspect', ...command.slice(path ? 2 : 1)],
+    projectPath: projectPath ?? path,
+  }
+}
+
 export function parseInvocation(args: readonly string[]) {
   const argv = [...args]
   let name: string | undefined
@@ -64,7 +91,9 @@ export function parseInvocation(args: readonly string[]) {
   let input: Record<string, unknown> = {}
   let imageDir: string | undefined
   const map: Record<string, string> = {
-    at: 'timeUs',
+    at: ['preview_frame', 'seek', 'add_feedback'].includes(name)
+      ? 'timeUs'
+      : 'atUs',
     from: 'startUs',
     to: 'endUs',
     width: 'maxSize',
@@ -113,6 +142,7 @@ export function parseInvocation(args: readonly string[]) {
         'resolution',
         'ifRevision',
         'timeUs',
+        'atUs',
         'startUs',
         'endUs',
         'silenceThresholdDbfs',

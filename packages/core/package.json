@@ -8,6 +8,10 @@
     ".": {
       "types": "./src/index.ts",
       "import": "./src/index.ts"
+    },
+    "./project-zip": {
+      "types": "./src/project-zip/index.ts",
+      "import": "./src/project-zip/index.ts"
     }
   },
   "scripts": {

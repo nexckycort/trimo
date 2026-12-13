@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'bun:test'
-import { crc32 } from './crc32'
-import { bytes, u16, u32 } from './zip-bytes'
+import { crc32 } from './crc32.ts'
+import { bytes, u16, u32 } from './zip-bytes.ts'
 import {
   entryStream,
   entryText,
   readZipEntries,
   type ZipEntry,
-} from './zip-reader'
-import { writeZip, type ZipSink } from './zip-writer'
+} from './zip-reader.ts'
+import { writeZip, type ZipSink } from './zip-writer.ts'
 
 const memorySink = () => {
   const state = { data: new Uint8Array(0) }

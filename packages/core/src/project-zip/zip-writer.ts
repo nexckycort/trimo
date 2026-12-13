@@ -1,12 +1,19 @@
-import { crc32 } from './crc32'
-import { bytes, u16, u32, u64 } from './zip-bytes'
+import { crc32 } from './crc32.ts'
+import { bytes, u16, u32, u64 } from './zip-bytes.ts'
 
 export type ZipSink = (
   position: number,
   data: Uint8Array<ArrayBuffer>
 ) => Promise<void>
 
-export type ZipInput = { path: string; blob: Blob }
+type ZipSource = {
+  size: number
+  stream: () =>
+    | ReadableStream<Uint8Array<ArrayBuffer>>
+    | Promise<ReadableStream<Uint8Array<ArrayBuffer>>>
+}
+
+export type ZipInput = { path: string; blob: ZipSource }
 
 const MAX32 = 0xff_ff_ff_ff
 const UTF8 = 0x08_00
@@ -48,12 +55,14 @@ export const writeZip = async (
 }
 
 const copy = async (
-  blob: Blob,
+  blob: ZipSource,
   append: (data: Uint8Array<ArrayBuffer>) => Promise<void>,
   onChunk: (bytes: number) => void
 ) => {
   const state = { crc: 0 }
-  await blob.stream().pipeTo(
+  await (
+    await blob.stream()
+  ).pipeTo(
     new WritableStream({
       write: async (chunk: Uint8Array<ArrayBuffer>) => {
         state.crc = crc32(chunk, state.crc)

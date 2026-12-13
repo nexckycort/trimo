@@ -3,6 +3,7 @@ import {
   ARCHIVE_PROJECT,
   fromProjectArchive,
 } from '@trimo/core'
+import { entryStream, entryText, readZipEntries } from '@trimo/core/project-zip'
 import { LUTS_DIR, MEDIA_DIR, saveProject } from '@/projects/project-storage'
 import { projectIdOf } from '@/projects/projects-index'
 import { PROJECTS_DIR } from '@/projects/projects-store'
@@ -13,7 +14,6 @@ import {
   requestPersistence,
   writeFile,
 } from '@/storage/opfs'
-import { entryStream, entryText, readZipEntries } from './zip-reader'
 
 export type ImportResult =
   | { _tag: 'Ok'; id: string }
