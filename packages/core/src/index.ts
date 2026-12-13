@@ -631,8 +631,13 @@ export {
 } from './motion-scenes.ts'
 export { addMotionTitles } from './motion-edit.ts'
 export {
+  GRAPHIC_SIZE,
+  type GraphicPoint,
+  type GraphicShape,
+} from './graphic-shapes.ts'
+export {
   VECTOR_SHAPES,
-  primitiveSvg,
+  primitiveShapes,
   buildVectorScene,
   type VectorSceneInput,
   type VectorPrimitive,

@@ -13,6 +13,7 @@
   },
   "files": [
     "dist/cli.js",
+    "dist/*.wasm",
     "README.md"
   ],
   "type": "module",

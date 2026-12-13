@@ -66,3 +66,4 @@ export {
 export { mediaRefs } from './media-refs.ts'
 export { diffProjects, editChanges } from './project-diff.ts'
 export { sampleTimes, type TimeRange } from './sample-times.ts'
+export { VISUALIZER_MODES, VisualizerParams } from './visualizer.ts'

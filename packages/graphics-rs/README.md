@@ -1,12 +1,17 @@
 # trimo-graphics
 
-Dependency-free Rust geometry, deterministic keyframe sampling and CPU rasterization for motion graphics. This is a separate crate from the existing `motion-rs` stabilization library. It exposes a Rust library and a command-line executable. The optional native executable can be used by Trimo MCP; Android/iOS/WASM bindings have not yet been linked into the editor.
+Dependency-free Rust rasterizer for the vector shapes behind Trimo's motion graphics: rounded rectangles, ellipses, rings, polygons and round-capped polylines, painted source-over in order with 4×4 supersampled edges into a straight-alpha RGBA image, then written as a PNG (stored DEFLATE blocks, no compression).
+
+It is compiled to `wasm32-unknown-unknown` with a plain C ABI and no imports (no WASI, no JS glue), and `trimo-mcp` instantiates it in Node or Bun. The build is checked in at `apps/mcp/src/graphics/graphics.wasm` and embedded in the standalone `trimo` binary, so nobody needs FFmpeg, librsvg or a Rust toolchain to add a route, a waveform or a vector scene.
+
+`packages/core` (`GraphicShape`) describes the shapes, and `apps/mcp/src/graphics/rasterize.ts` encodes them as a flat list of numbers: per shape a kind (1 rect, 2 ellipse, 3 ring, 4 polygon, 5 polyline), an RGB color and the geometry (`src/wire.rs` is the decoder and documents nothing the tests don't pin down). The renderer rejects anything out of bounds: at most 4096 px a side, 512 shapes, 1024 points per path, finite numbers and whole-number colors.
 
 ```sh
 cargo test --locked --manifest-path packages/graphics-rs/Cargo.toml
-cargo build --release --locked --manifest-path packages/graphics-rs/Cargo.toml
-export TRIMO_GRAPHICS_BIN="$PWD/packages/graphics-rs/target/release/trimo-graphics"
-"$TRIMO_GRAPHICS_BIN" raster ring '#ffb454' /tmp/ring.png
+bun packages/graphics-rs/build.ts           # rebuild apps/mcp/src/graphics/graphics.wasm
+bun packages/graphics-rs/build.ts --check   # what CI runs: fails when the checked-in build is stale
 ```
 
-The `shape` command returns canonical, restricted SVG for parity with the TypeScript scene builder. `raster` writes a straight-alpha 512×512 RGBA PNG directly in Rust. `render_scene` is a pure library API for compositing multiple animated layers at a supplied integer microsecond time. It uses bounded dimensions, source-over alpha blending, inverse transforms and 2×2 subpixel coverage; it does not depend on the previous frame. The native renderer is CPU-based, not Skia/GPU. The current PNG encoder uses stored DEFLATE blocks and prioritizes portability over compression. In the MCP path each unique static primitive is rendered once and the editor animates transforms using its existing native/web compositors. The full-scene Rust sampler is not currently called during editor playback.
+The toolchain is pinned in `rust-toolchain.toml`. The `graphics-rs` job in `.github/workflows/quality.yml` formats, lints, tests and compares the build.
+
+The editor animates the PNGs with its own transforms: each unique shape list is rasterized once per call.

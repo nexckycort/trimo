@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { buildMotionScene, evaluateMotionGraphic } from '../packages/core/src/motion-scenes.ts'
+import { rasterizeShapes } from '../apps/mcp/src/graphics/rasterize.ts'
+import { assertTransparentWithForeground, decodePng } from './motion-png.mjs'
+
 const base = { title: 'Journey', subtitle: 'Colombia', startUs: 0, durationUs: 3_000_000 }
 for (const preset of ['title','lowerThird','credits','telemetry']) {
   const scene = buildMotionScene({ ...base, preset })
@@ -21,20 +20,11 @@ const wave = buildMotionScene({...base,preset:'waveform',samples:[0,.5,1,.3]})
 assert.equal(wave.graphics.length,1)
 console.log('PASS: six presets, deterministic evaluation and input validation')
 if (process.argv.includes('--raster')) {
-  const dir = mkdtempSync(join(tmpdir(),'trimo-motion-smoke-'))
-  try {
-    for (const graphic of [...route.graphics,...wave.graphics]) {
-      const src = join(dir,graphic.name+'.svg'), dst = join(dir,graphic.name+'.png')
-      writeFileSync(src,graphic.svg)
-      execFileSync('ffmpeg',['-nostdin','-v','error','-threads','1','-i',src,'-frames:v','1','-c:v','png','-pix_fmt','rgba','-threads','1','-y',dst])
-      const png = readFileSync(dst)
-      assert.equal(png.readUInt32BE(16),512)
-      assert.equal(png.readUInt32BE(20),512)
-      assert.equal(png[25],6)
-      const rgba = execFileSync('ffmpeg',['-v','error','-i',dst,'-f','rawvideo','-pix_fmt','rgba','-'],{maxBuffer:2_000_000})
-      assert.equal(rgba[3],0)
-      assert.ok(rgba.some((value,i)=>i%4===3 && value===255))
-      console.log(`PASS: ${graphic.name} PNG with transparent background and opaque foreground`)
-    }
-  } finally { rmSync(dir,{recursive:true,force:true}) }
+  for (const graphic of [...route.graphics,...wave.graphics]) {
+    const png = await rasterizeShapes(graphic.shapes)
+    const { width, height } = decodePng(png)
+    assert.deepEqual([width, height], [512, 512])
+    assertTransparentWithForeground(png)
+    console.log(`PASS: ${graphic.name} PNG with transparent background and opaque foreground`)
+  }
 }

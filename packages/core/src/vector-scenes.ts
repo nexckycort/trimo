@@ -1,3 +1,4 @@
+import type { GraphicShape } from './graphic-shapes.ts'
 import type { MotionFrame, MotionScene } from './motion-scenes.ts'
 
 export const VECTOR_SHAPES = [
@@ -21,17 +22,63 @@ export type VectorSceneInput = {
 const between = (n: number, min: number, max: number) =>
   Number.isFinite(n) && n >= min && n <= max
 
-export function primitiveSvg(shape: VectorShape, color: string): string {
+export function primitiveShapes(
+  shape: VectorShape,
+  color: string
+): GraphicShape[] {
   if (!VECTOR_SHAPES.includes(shape) || !/^#[a-f0-9]{6}$/i.test(color))
     throw new Error('Invalid vector shape or color')
-  const body = {
-    rectangle: `<rect x="16" y="16" width="480" height="480" rx="32" fill="${color}"/>`,
-    ellipse: `<ellipse cx="256" cy="256" rx="240" ry="240" fill="${color}"/>`,
-    triangle: `<polygon points="256,16 496,496 16,496" fill="${color}"/>`,
-    ring: `<circle cx="256" cy="256" r="210" fill="none" stroke="${color}" stroke-width="60"/>`,
-    star: `<polygon points="256,16 312,182 486,182 346,286 400,454 256,350 112,454 166,286 26,182 200,182" fill="${color}"/>`,
+  const polygon = (points: readonly (readonly [number, number])[]) => [
+    {
+      kind: 'polygon' as const,
+      color,
+      points: points.map(([x, y]) => ({ x, y })),
+    },
+  ]
+  return {
+    rectangle: [
+      {
+        kind: 'rect' as const,
+        color,
+        x: 16,
+        y: 16,
+        width: 480,
+        height: 480,
+        radius: 32,
+      },
+    ],
+    ellipse: [
+      { kind: 'ellipse' as const, color, cx: 256, cy: 256, rx: 240, ry: 240 },
+    ],
+    triangle: polygon([
+      [256, 16],
+      [496, 496],
+      [16, 496],
+    ]),
+    ring: [
+      {
+        kind: 'ring' as const,
+        color,
+        cx: 256,
+        cy: 256,
+        rx: 210,
+        ry: 210,
+        width: 60,
+      },
+    ],
+    star: polygon([
+      [256, 16],
+      [312, 182],
+      [486, 182],
+      [346, 286],
+      [400, 454],
+      [256, 350],
+      [112, 454],
+      [166, 286],
+      [26, 182],
+      [200, 182],
+    ]),
   }[shape]
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">${body}</svg>`
 }
 
 export function buildVectorScene(input: VectorSceneInput): MotionScene {
@@ -63,7 +110,7 @@ export function buildVectorScene(input: VectorSceneInput): MotionScene {
     if (!valid) throw new Error('Invalid vector keyframe')
     return {
       name: `vector-${index}`,
-      svg: primitiveSvg(layer.shape, layer.color),
+      shapes: primitiveShapes(layer.shape, layer.color),
       frames,
     }
   })

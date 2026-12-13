@@ -9,7 +9,7 @@ For 3D, Lottie, shaders, complex SVG or procedural video, use the official FFram
 
 After editing, call `get_state` and `preview_frame` at representative times. Check visible title legibility, edges, overlap and contrast. Export only on user request. See `docs/motion-graphics.md`.
 
-For independent geometric primitives, use `add_vector_scene` with bounded shape/color and transform keyframes. Each primitive becomes an independently editable overlay; changing its geometry requires regeneration. For a real audio-reactive timeline overlay, use `add_audio_visualizer` with a local audio/video path, source offset, duration, mode (`spectrum` or `waveform`) and color. Match the audio clip's source timing and regenerate after timing/mix changes. The live web transport spectrum is only a playback monitor. The Rust geometry executable is optional (`TRIMO_GRAPHICS_BIN`), never execute arbitrary Rust from tool input.
+For independent geometric primitives, use `add_vector_scene` with bounded shape/color and transform keyframes. Each primitive becomes an independently editable overlay; changing its geometry requires regeneration. For a real audio-reactive timeline overlay, use `add_audio_visualizer` with a local audio/video path, source offset, duration, mode (`spectrum` or `waveform`) and color. Match the audio clip's source timing and regenerate after timing/mix changes. The live web transport spectrum is only a playback monitor. Graphics and visualizers need nothing installed on the user's computer: shapes are rasterized by a bundled WebAssembly renderer and the visualizer is rendered by the connected web editor. Never execute arbitrary Rust or shell commands from tool input.
 
 ## Iterate using Agent Studio
 

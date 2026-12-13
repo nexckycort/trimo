@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { evaluateMotionGraphic } from './motion-scenes.ts'
 import {
   buildVectorScene,
-  primitiveSvg,
+  primitiveShapes,
   VECTOR_SHAPES,
 } from './vector-scenes.ts'
 
@@ -38,7 +38,7 @@ test('vector primitives compile to independent layers and interpolate shortest t
 })
 
 test('rejects unsafe colors and keyframes closer than snap threshold', () => {
-  expect(() => primitiveSvg('ring', '<script>')).toThrow()
+  expect(() => primitiveShapes('ring', '<script>')).toThrow()
   expect(() =>
     buildVectorScene({
       ...timing,

@@ -27,6 +27,11 @@ export type {
 } from './protocol.ts'
 export { createProxy } from './proxy.ts'
 export { createReversedMedia } from './reverse/index.ts'
+export {
+  createAudioVisualizer,
+  type AudioVisualizerOptions,
+} from './visualizer/index.ts'
+export { visualizerKey, type VisualizerStyle } from './visualizer/style.ts'
 export { registerHevc } from './hevc.ts'
 export { createCutoutMatte, type CutoutMatteOptions } from './cutout/index.ts'
 export { isNoPersonError } from './cutout/problems.ts'

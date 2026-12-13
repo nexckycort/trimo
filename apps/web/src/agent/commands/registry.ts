@@ -26,6 +26,7 @@ import {
 import { waitUntilReady } from './ready'
 import { getState } from './state'
 import { transport } from './transport'
+import { addVisualizer } from './visualizer'
 
 export const commandHandlers = {
   'state.get': getState,
@@ -63,6 +64,7 @@ export const commandHandlers = {
   'ready.wait': waitUntilReady,
   'jobs.reverse': reverse,
   'jobs.freeze': freeze,
+  'jobs.visualizer': addVisualizer,
   'export.run': (
     params: unknown,
     context: Parameters<typeof exportProject>[1]

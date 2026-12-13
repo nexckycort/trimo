@@ -81,7 +81,7 @@ export const apply: AgentCommandHandler = async (params, context) => {
 const removeUploads = (uploaded: readonly Asset[]) =>
   Promise.all(uploaded.map((asset) => removeFile(asset.uri)))
 
-const commitWithMedia = async (
+export const commitWithMedia = async (
   before: typeof editorStore.state.history.present,
   options: typeof ApplyParams.Type,
   uploaded: readonly Asset[],

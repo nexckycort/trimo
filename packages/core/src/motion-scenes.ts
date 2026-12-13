@@ -1,3 +1,5 @@
+import type { GraphicShape } from './graphic-shapes.ts'
+
 export const MOTION_PRESETS = [
   'title',
   'lowerThird',
@@ -38,7 +40,11 @@ export type MotionFrame = {
   opacity: number
   rotation: number
 }
-export type MotionGraphic = { name: string; svg: string; frames: MotionFrame[] }
+export type MotionGraphic = {
+  name: string
+  shapes: GraphicShape[]
+  frames: MotionFrame[]
+}
 export type MotionScene = {
   startUs: number
   durationUs: number
@@ -46,8 +52,6 @@ export type MotionScene = {
   graphics: MotionGraphic[]
 }
 const unit = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1
-const svg = (body: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">${body}</svg>`
 const coord = (n: number) => Math.round(32 + n * 448)
 const frame = (
   offsetUs: number,
@@ -147,12 +151,13 @@ export function buildMotionScene(input: MotionInput): MotionScene {
       throw new Error(
         'Route requires 2–40 normalized points spaced at least 51 ms apart'
       )
-    const path = points.map((p) => `${coord(p.x)},${coord(p.y)}`).join(' ')
+    const path = points.map((p) => ({ x: coord(p.x), y: coord(p.y) }))
     graphics.push({
       name: 'route',
-      svg: svg(
-        `<polyline points="${path}" fill="none" stroke="#20252d" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${path}" fill="none" stroke="${accent}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>`
-      ),
+      shapes: [
+        { kind: 'polyline', color: '#20252d', width: 18, points: path },
+        { kind: 'polyline', color: accent, width: 9, points: path },
+      ],
       frames: [
         frame(0, 0.5, 0.47, graphicScale),
         frame(last, 0.5, 0.47, graphicScale),
@@ -164,9 +169,18 @@ export function buildMotionScene(input: MotionInput): MotionScene {
     }))
     graphics.push({
       name: 'marker',
-      svg: svg(
-        `<circle cx="256" cy="256" r="180" fill="${accent}" stroke="#ffffff" stroke-width="55"/>`
-      ),
+      shapes: [
+        { kind: 'ellipse', color: accent, cx: 256, cy: 256, rx: 180, ry: 180 },
+        {
+          kind: 'ring',
+          color: '#ffffff',
+          cx: 256,
+          cy: 256,
+          rx: 180,
+          ry: 180,
+          width: 55,
+        },
+      ],
       frames: locations.map((p, i) =>
         frame(Math.round((i * last) / (locations.length - 1)), p.x, p.y, 0.06)
       ),
@@ -184,15 +198,21 @@ export function buildMotionScene(input: MotionInput): MotionScene {
   if (samples.length < 2 || samples.length > 64 || !samples.every(unit))
     throw new Error('Waveform requires 2–64 normalized amplitude samples')
   const step = 448 / samples.length
-  const bars = samples
-    .map((n, i) => {
-      const h = Math.max(4, Math.round(n * 300))
-      return `<rect x="${Math.round(32 + i * step)}" y="${256 - h / 2}" width="${Math.max(2, Math.floor(step * 0.65))}" height="${h}" rx="2" fill="${accent}"/>`
-    })
-    .join('')
+  const bars = samples.map((n, i): GraphicShape => {
+    const height = Math.max(4, Math.round(n * 300))
+    return {
+      kind: 'rect',
+      color: accent,
+      x: Math.round(32 + i * step),
+      y: 256 - height / 2,
+      width: Math.max(2, Math.floor(step * 0.65)),
+      height,
+      radius: 2,
+    }
+  })
   graphics.push({
     name: 'waveform',
-    svg: svg(bars),
+    shapes: bars,
     frames: [
       frame(0, 0.5, 0.52, graphicScale, 0),
       frame(animationUs, 0.5, 0.52, graphicScale),

@@ -11,9 +11,10 @@ type Message = {
   error?: unknown
 }
 
-export const startMcp = () => {
+export const startMcp = (env: Record<string, string> = {}) => {
   const child = Bun.spawn(['bun', `${root}/../mcp/src/cli.ts`, '--no-open'], {
     cwd: root,
+    env: { ...process.env, ...env },
     stdin: 'pipe',
     stdout: 'pipe',
     stderr: 'pipe',

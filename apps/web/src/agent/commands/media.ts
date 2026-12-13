@@ -117,6 +117,29 @@ export const importUploads = async (
   }
 }
 
+export const receiveSource = async (
+  descriptor: typeof UploadDescriptor.Type,
+  signal: AbortSignal
+) => {
+  const id = crypto.randomUUID()
+  const upload = {
+    ...descriptor,
+    assetId: id,
+    path: mediaPath(id, { name: descriptor.name, type: descriptor.mime }),
+  }
+  try {
+    await inboundStreams.register([upload], signal)
+    const file = await readFile(upload.path)
+    if (!file)
+      throw new AgentError('file_not_found', 'An uploaded file was not saved')
+    return { id, file, remove: () => removeFile(upload.path) }
+  } catch (error) {
+    inboundStreams.abort(upload.stream, 'Upload could not be imported')
+    await removeFile(upload.path)
+    throw error
+  }
+}
+
 export const validateUploadReferences = (
   ops: readonly (typeof EditOp.Type)[],
   uploadCount: number

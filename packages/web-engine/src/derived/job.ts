@@ -1,4 +1,5 @@
 import type { Asset } from '@trimo/core'
+import type { VisualizerStyle } from '../visualizer/style.ts'
 import type { MediaRange, planMedia } from './plan.ts'
 import type {
   MediaJobCommand,
@@ -10,6 +11,7 @@ import { withMediaJob } from './queue.ts'
 
 export type MediaJobOptions = MediaRange & {
   source: Blob
+  style?: VisualizerStyle
   signal?: AbortSignal
   onProgress?: (progress: number) => void
 }
@@ -49,6 +51,7 @@ export const runMediaJob = (
       kind: plan.kind,
       output,
       ...(cached && { cached }),
+      ...(options.style && { style: options.style }),
     }
     try {
       const size = await processMedia(request, options, start)

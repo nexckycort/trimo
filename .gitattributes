@@ -44,3 +44,6 @@ apps/mobile/modules/trimo-engine/android/src/main/jniLibs/** linguist-generated=
 # Vendored wasm build from @hevcjs/core (MIT), pinned by its package version.
 packages/web-engine/src/hevc/wasm/hevc-decode.js linguist-generated=true
 packages/web-engine/src/hevc/wasm/hevc-decode.wasm linguist-generated=true binary
+
+# Built from packages/graphics-rs by `bun packages/graphics-rs/build.ts` (checked in CI).
+apps/mcp/src/graphics/graphics.wasm linguist-generated=true binary

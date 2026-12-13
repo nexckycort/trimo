@@ -1,24 +1,25 @@
 name: Motion graphics
 on:
   push:
-    paths: ['packages/graphics-rs/**', 'packages/core/src/*motion*', 'packages/core/src/vector-scenes*', 'packages/web-engine/src/raster-cache*', 'apps/mcp/src/tools/*visualizer*', 'scripts/motion*', '.github/workflows/graphics.yml']
+    paths: ['packages/graphics-rs/**', 'packages/core/src/*motion*', 'packages/core/src/vector-scenes*', 'packages/core/src/graphic-shapes*', 'packages/web-engine/src/raster-cache*', 'packages/web-engine/src/visualizer/**', 'apps/mcp/src/graphics/**', 'apps/mcp/src/tools/*visualizer*', 'scripts/motion*', '.github/workflows/graphics.yml']
   pull_request:
-    paths: ['packages/graphics-rs/**', 'packages/core/src/*motion*', 'packages/core/src/vector-scenes*', 'packages/web-engine/src/raster-cache*', 'apps/mcp/src/tools/*visualizer*', 'scripts/motion*', '.github/workflows/graphics.yml']
+    paths: ['packages/graphics-rs/**', 'packages/core/src/*motion*', 'packages/core/src/vector-scenes*', 'packages/core/src/graphic-shapes*', 'packages/web-engine/src/raster-cache*', 'packages/web-engine/src/visualizer/**', 'apps/mcp/src/graphics/**', 'apps/mcp/src/tools/*visualizer*', 'scripts/motion*', '.github/workflows/graphics.yml']
 permissions:
   contents: read
 jobs:
-  native-graphics:
+  smoke:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-node@v4
+      - uses: pnpm/setup@v3
         with:
-          node-version: '22'
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: cargo test --locked --manifest-path packages/graphics-rs/Cargo.toml
-      - run: cargo build --locked --release --manifest-path packages/graphics-rs/Cargo.toml
-      - run: node --experimental-strip-types scripts/motion-advanced-smoke.mjs --raster --rust
-      - run: node --experimental-strip-types scripts/motion-smoke.mjs --raster
+          cache: true
+          install: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary
+      - run: pnpm install --frozen-lockfile --filter 'trimo-mcp...'
+      - run: bun scripts/motion-advanced-smoke.mjs --raster
+      - run: bun scripts/motion-smoke.mjs --raster

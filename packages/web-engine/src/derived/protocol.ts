@@ -1,3 +1,4 @@
+import type { VisualizerStyle } from '../visualizer/style.ts'
 import type { MediaRange } from './plan.ts'
 
 export type MediaJobRequest = MediaRange & {
@@ -5,6 +6,7 @@ export type MediaJobRequest = MediaRange & {
   kind: 'image' | 'video'
   output: FileSystemFileHandle
   cached?: File
+  style?: VisualizerStyle
 }
 
 export type MediaSize = { width: number; height: number }

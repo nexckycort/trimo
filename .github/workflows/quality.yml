@@ -23,6 +23,7 @@ jobs:
     outputs:
       projects: ${{ steps.diff.outputs.projects }}
       motion: ${{ steps.diff.outputs.motion }}
+      graphics: ${{ steps.diff.outputs.graphics }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -48,6 +49,11 @@ jobs:
             motion=true
           fi
           echo "motion=$motion" >> "$GITHUB_OUTPUT"
+          graphics=$all
+          if grep -qE '^(packages/graphics-rs/|apps/mcp/src/graphics/graphics\.wasm$)' <<< "$changed"; then
+            graphics=true
+          fi
+          echo "graphics=$graphics" >> "$GITHUB_OUTPUT"
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -181,11 +187,48 @@ jobs:
       - name: Build and compare
         run: bun build.ts --check
 
+  # The checked-in graphics.wasm must be what the pinned toolchain builds from packages/graphics-rs.
+  graphics-rs:
+    name: graphics-rs
+    needs: changes
+    if: needs.changes.outputs.graphics == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/graphics-rs
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary
+
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Lint
+        run: |
+          for target in wasm32-unknown-unknown x86_64-unknown-linux-gnu; do
+            cargo clippy --release --locked --target "$target" -- -D warnings
+          done
+
+      - name: Test
+        run: cargo test --locked --target x86_64-unknown-linux-gnu
+
+      - name: Build and compare
+        run: bun build.ts --check
+
   # The one required check: skipped matrix jobs never report their own name,
   # so branch protection watches this instead.
   quality-ok:
     name: quality-ok
-    needs: [changes, quality, motion-rs]
+    needs: [changes, quality, motion-rs, graphics-rs]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 3

@@ -1,95 +1,79 @@
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
-const execute = promisify(execFile)
-export type VisualizerMode = 'spectrum' | 'waveform'
-export type VisualizerOptions = {
-  mode: VisualizerMode
-  color: string
-  sourceStartUs: number
-  durationUs: number
-  fps: number
-}
+import { AgentError, VisualizerParams } from '@trimo/agent'
+import { Schema } from 'effect'
+import type { createSession } from '../bridge/session.js'
+import {
+  prepareUploads,
+  nextUploadStream,
+  resolveMediaPath,
+} from './media-tools.js'
+import { color, state, time, unit } from './motion-session.js'
+import type { ToolDefinition } from './registry.js'
 
-export function visualizerArgs(
-  source: string,
-  output: string,
-  options: VisualizerOptions
-): { args: string[]; chroma: string } {
-  const { mode, color, sourceStartUs, durationUs, fps } = options
-  if (
-    !/^#[a-f0-9]{6}$/i.test(color) ||
-    !['spectrum', 'waveform'].includes(mode) ||
-    !Number.isSafeInteger(sourceStartUs) ||
-    sourceStartUs < 0 ||
-    !Number.isSafeInteger(durationUs) ||
-    durationUs < 500_000 ||
-    durationUs > 60_000_000 ||
-    !Number.isInteger(fps) ||
-    fps < 24 ||
-    fps > 60
-  )
-    throw new Error('Invalid visualizer settings')
-  const rgb = Number.parseInt(color.slice(1), 16)
-  const green = (rgb >> 8) & 255,
-    red = rgb >> 16,
-    blue = rgb & 255
-  const chroma = green > Math.max(red, blue) ? '#ff00ff' : '#00ff00'
-  const frameCount = Math.ceil((durationUs * fps) / 1e6)
-  const seconds = ((frameCount + 2) / fps).toFixed(6)
-  const common = `s=640x360:r=${fps}:colors=0x${color.slice(1)}`
-  const visualization =
-    mode === 'spectrum'
-      ? `showfreqs=${common}:mode=bar:fscale=log:ascale=sqrt`
-      : `showwaves=${common}:mode=cline:scale=sqrt:draw=full`
-  const graph = `color=c=0x${chroma.slice(1)}:s=640x360:r=${fps}[bg];[0:a:0]aformat=channel_layouts=mono,apad,atrim=duration=${seconds},asetpts=PTS-STARTPTS,${visualization},setpts=PTS-STARTPTS[viz];[bg][viz]overlay=shortest=1:format=auto,format=yuv420p[v]`
-  return {
-    chroma,
-    args: [
-      '-nostdin',
-      '-v',
-      'error',
-      '-ss',
-      (sourceStartUs / 1e6).toFixed(6),
-      '-i',
-      source,
-      '-filter_complex_threads',
-      '1',
-      '-filter_complex',
-      graph,
-      '-map',
-      '[v]',
-      '-r',
-      String(fps),
-      '-frames:v',
-      String(frameCount),
-      '-c:v',
-      'libx264',
-      '-preset',
-      'veryfast',
-      '-crf',
-      '17',
-      '-threads',
-      '2',
-      '-movflags',
-      '+faststart',
-      '-an',
-      '-y',
-      output,
-    ],
-  }
-}
+const VisualizerInput = Schema.Struct({
+  path: Schema.String,
+  startUs: time,
+  durationUs: time,
+  sourceStartUs: Schema.optionalKey(time),
+  mode: Schema.optionalKey(Schema.Literals(['spectrum', 'waveform'])),
+  color: Schema.optionalKey(color),
+  fps: Schema.optionalKey(Schema.Int),
+  x: Schema.optionalKey(unit),
+  y: Schema.optionalKey(unit),
+  scale: Schema.optionalKey(Schema.Finite),
+  ifRevision: Schema.optionalKey(Schema.Int),
+})
 
-export async function renderAudioVisualizer(
-  source: string,
-  output: string,
-  options: VisualizerOptions,
-  signal?: AbortSignal
-) {
-  const { args, chroma } = visualizerArgs(source, output, options)
-  await execute('ffmpeg', args, {
-    signal,
-    timeout: 120_000,
-    maxBuffer: 256 * 1024,
-  })
-  return chroma
-}
+export const createVisualizerTool = (
+  session: ReturnType<typeof createSession>
+): ToolDefinition => ({
+  name: 'add_audio_visualizer',
+  title: 'Add audio-reactive overlay',
+  description:
+    'Render a synchronized spectrum or waveform from a local audio/video file inside the Trimo editor (hardware video encoder, nothing to install) and add it as a muted chroma-key video overlay. Regenerate if source timing or mix changes.',
+  input: VisualizerInput,
+  annotations: { destructiveHint: true, openWorldHint: true },
+  run: async (input, context) => {
+    const options = Schema.decodeUnknownSync(VisualizerInput)(input)
+    const current = await state(session, options.ifRevision, context)
+    if (
+      options.startUs + options.durationUs > current.project.durationUs ||
+      (options.scale !== undefined &&
+        (options.scale < 0.05 || options.scale > 4))
+    )
+      throw new AgentError('bad_request', 'Invalid visualizer timing or scale')
+    const decoded = Schema.decodeUnknownResult(VisualizerParams)({
+      startUs: options.startUs,
+      durationUs: options.durationUs,
+      sourceStartUs: options.sourceStartUs ?? 0,
+      mode: options.mode ?? 'spectrum',
+      color: options.color ?? '#ffb454',
+      fps: options.fps ?? 30,
+      x: options.x ?? 0.5,
+      y: options.y ?? 0.78,
+      scale: options.scale ?? 0.8,
+      ifRevision: current.revision,
+    })
+    if (decoded._tag === 'Failure')
+      throw new AgentError(
+        'bad_request',
+        'Invalid visualizer settings',
+        String(decoded.failure)
+      )
+    const media = await resolveMediaPath(options.path)
+    if (media.kind === 'image')
+      throw new AgentError(
+        'unsupported_media',
+        'Expected an audio or video file'
+      )
+    const prepared = await prepareUploads([media.path], nextUploadStream)
+    try {
+      return await session.call(
+        'jobs.visualizer',
+        { options: decoded.success, uploads: prepared.descriptors },
+        { ...context, uploads: prepared.transfers, idleMs: 60_000 }
+      )
+    } finally {
+      prepared.transfers.forEach((upload) => upload.source.destroy?.())
+    }
+  },
+})

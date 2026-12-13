@@ -47,7 +47,7 @@ test('route marker evaluation is deterministic and works backwards', () => {
   expect(evaluateMotionGraphic(marker, 0)).toEqual(firstFrame)
   expect(evaluateMotionGraphic(marker, 99_000_000)).toEqual(lastFrame)
 })
-test('invalid data is rejected before SVG generation', () => {
+test('invalid data is rejected before shape generation', () => {
   expect(() =>
     buildMotionScene({ ...input, preset: 'waveform', samples: [0, 2] })
   ).toThrow()
