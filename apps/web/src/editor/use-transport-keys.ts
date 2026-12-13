@@ -51,7 +51,7 @@ const TYPES_TEXT =
   'input, textarea, select, [contenteditable="true"], [role=textbox], [role=dialog], [role=alertdialog], [role=menu]'
 const PRESSES_ON_SPACE = 'button, a[href]'
 
-export const useTransportKeys = () =>
+export const useTransportKeys = ({ timeline = true } = {}) =>
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target instanceof Element ? event.target : null
@@ -64,12 +64,15 @@ export const useTransportKeys = () =>
         ACTIONS[action]()
         return
       }
-      const timeline = keyAction(event)
-      const run = timeline && TIMELINE_ACTIONS[timeline]
+      const key = keyAction(event)
+      const run =
+        key && (timeline || key === 'undo' || key === 'redo')
+          ? TIMELINE_ACTIONS[key]
+          : undefined
       if (!run) return
       event.preventDefault()
       run()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [timeline])

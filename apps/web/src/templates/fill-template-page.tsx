@@ -121,7 +121,7 @@ function FillTemplate({ template }: { template: Template }) {
     keepPicks()
     markProjectFromTemplate(project.id)
     await navigate({
-      to: '/editor/$projectId',
+      to: '/template-editor/$projectId',
       params: { projectId: project.id },
     })
   }
@@ -143,25 +143,6 @@ function FillTemplate({ template }: { template: Template }) {
         </div>
       </FillHeader>
       <main className='flex min-h-0 flex-1 flex-col items-center gap-4 p-6'>
-        <div className='flex min-h-0 w-full flex-1 items-center justify-center'>
-          <div
-            className='flex h-full max-w-full items-center justify-center overflow-hidden rounded-xl bg-muted'
-            style={{
-              aspectRatio: `${source.canvas.width} / ${source.canvas.height}`,
-            }}
-          >
-            <SlotFrame
-              asset={shown.asset}
-              atUs={shown.atUs}
-              size={{
-                width: 640,
-                height: Math.round(
-                  (640 * source.canvas.height) / source.canvas.width
-                ),
-              }}
-            />
-          </div>
-        </div>
         <p
           role={tooShort ? 'alert' : undefined}
           className={cn(
@@ -207,6 +188,25 @@ function FillTemplate({ template }: { template: Template }) {
             )
           })}
         </ul>
+        <div className='flex min-h-0 w-full flex-1 items-center justify-center'>
+          <div
+            className='flex h-full max-w-full items-center justify-center overflow-hidden rounded-xl bg-muted'
+            style={{
+              aspectRatio: `${source.canvas.width} / ${source.canvas.height}`,
+            }}
+          >
+            <SlotFrame
+              asset={shown.asset}
+              atUs={shown.atUs}
+              size={{
+                width: 640,
+                height: Math.round(
+                  (640 * source.canvas.height) / source.canvas.width
+                ),
+              }}
+            />
+          </div>
+        </div>
       </main>
     </div>
   )

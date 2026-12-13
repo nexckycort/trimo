@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CompressRouteImport } from './routes/compress'
 import { Route as FRouteImport } from './routes/f'
 import { Route as EditorProjectIdRouteImport } from './routes/editor.$projectId'
+import { Route as TemplateEditorProjectIdRouteImport } from './routes/template-editor.$projectId'
 import { Route as TemplateTemplateIdRouteImport } from './routes/template.$templateId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +36,11 @@ const EditorProjectIdRoute = EditorProjectIdRouteImport.update({
   path: '/editor/$projectId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TemplateEditorProjectIdRoute = TemplateEditorProjectIdRouteImport.update({
+  id: '/template-editor/$projectId',
+  path: '/template-editor/$projectId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TemplateTemplateIdRoute = TemplateTemplateIdRouteImport.update({
   id: '/template/$templateId',
   path: '/template/$templateId',
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/compress': typeof CompressRoute
   '/f': typeof FRoute
   '/editor/$projectId': typeof EditorProjectIdRoute
+  '/template-editor/$projectId': typeof TemplateEditorProjectIdRoute
   '/template/$templateId': typeof TemplateTemplateIdRoute
 }
 export interface FileRoutesByTo {
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/compress': typeof CompressRoute
   '/f': typeof FRoute
   '/editor/$projectId': typeof EditorProjectIdRoute
+  '/template-editor/$projectId': typeof TemplateEditorProjectIdRoute
   '/template/$templateId': typeof TemplateTemplateIdRoute
 }
 export interface FileRoutesById {
@@ -61,20 +69,33 @@ export interface FileRoutesById {
   '/compress': typeof CompressRoute
   '/f': typeof FRoute
   '/editor/$projectId': typeof EditorProjectIdRoute
+  '/template-editor/$projectId': typeof TemplateEditorProjectIdRoute
   '/template/$templateId': typeof TemplateTemplateIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/compress' | '/f' | '/editor/$projectId' | '/template/$templateId'
+    | '/'
+    | '/compress'
+    | '/f'
+    | '/editor/$projectId'
+    | '/template-editor/$projectId'
+    | '/template/$templateId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/compress' | '/f' | '/editor/$projectId' | '/template/$templateId'
+  to:
+    | '/'
+    | '/compress'
+    | '/f'
+    | '/editor/$projectId'
+    | '/template-editor/$projectId'
+    | '/template/$templateId'
   id:
     | '__root__'
     | '/'
     | '/compress'
     | '/f'
     | '/editor/$projectId'
+    | '/template-editor/$projectId'
     | '/template/$templateId'
   fileRoutesById: FileRoutesById
 }
@@ -83,6 +104,7 @@ export interface RootRouteChildren {
   CompressRoute: typeof CompressRoute
   FRoute: typeof FRoute
   EditorProjectIdRoute: typeof EditorProjectIdRoute
+  TemplateEditorProjectIdRoute: typeof TemplateEditorProjectIdRoute
   TemplateTemplateIdRoute: typeof TemplateTemplateIdRoute
 }
 
@@ -116,6 +138,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EditorProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/template-editor/$projectId': {
+      id: '/template-editor/$projectId'
+      path: '/template-editor/$projectId'
+      fullPath: '/template-editor/$projectId'
+      preLoaderRoute: typeof TemplateEditorProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/template/$templateId': {
       id: '/template/$templateId'
       path: '/template/$templateId'
@@ -131,6 +160,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompressRoute: CompressRoute,
   FRoute: FRoute,
   EditorProjectIdRoute: EditorProjectIdRoute,
+  TemplateEditorProjectIdRoute: TemplateEditorProjectIdRoute,
   TemplateTemplateIdRoute: TemplateTemplateIdRoute,
 }
 export const routeTree = rootRouteImport

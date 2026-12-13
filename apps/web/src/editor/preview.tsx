@@ -1,15 +1,12 @@
-import { useEffect, useRef } from 'react'
-import { FeedbackPanel } from '@/agent/iteration/feedback-panel'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { strings } from '@/i18n/strings'
-import { CropBox } from './framing/crop-box'
 import { mountPreview } from './preview-surface'
 import { mountFullscreenStage } from './preview/fullscreen'
 import { MissingMediaNotice } from './preview/missing-media-notice'
-import { TransformBox } from './preview/transform-box'
 import { SocialPreviewOverlay } from './social/social-preview-overlay'
 import { TransportBar } from './transport-bar'
 
-export function Preview() {
+export function Preview({ children }: { children?: ReactNode }) {
   const sectionRef = useRef<HTMLElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
   useEffect(() => mountPreview(hostRef.current!), [])
@@ -27,9 +24,7 @@ export function Preview() {
             className='flex size-full items-center justify-center overflow-hidden'
           />
           <SocialPreviewOverlay />
-          <TransformBox />
-          <CropBox />
-          <FeedbackPanel />
+          {children}
           <MissingMediaNotice />
         </div>
       </div>

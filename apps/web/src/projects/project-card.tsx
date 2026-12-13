@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useSelector } from '@tanstack/react-store'
 import { formatTimecode } from '@trimo/core'
 import type { KeyboardEvent } from 'react'
 import { toast } from 'sonner'
@@ -20,7 +21,10 @@ import {
 import { language, strings } from '@/i18n/strings'
 import { exportWithProgress } from '@/project-io/archive-toasts'
 import { useOpfsUrl } from '@/storage/use-opfs-url'
-import { saveProjectAsTemplate } from '@/templates/templates-store'
+import {
+  saveProjectAsTemplate,
+  templatesStore,
+} from '@/templates/templates-store'
 import { useProjectDialogs } from './project-dialogs'
 import { duplicateProject } from './project-storage'
 import type { IndexEntry } from './projects-index'
@@ -42,6 +46,9 @@ export function ProjectCard({
   now: number
 }) {
   const dialogs = useProjectDialogs()
+  const fromTemplate = useSelector(templatesStore, (state) =>
+    state.fromTemplate.has(project.id)
+  )
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'F2') dialogs.ask('rename', project)
     if (event.key === 'Delete') dialogs.ask('delete', project)
@@ -49,7 +56,7 @@ export function ProjectCard({
   return (
     <div className='group relative flex min-w-0 flex-col gap-2'>
       <Link
-        to='/editor/$projectId'
+        to={fromTemplate ? '/template-editor/$projectId' : '/editor/$projectId'}
         params={{ projectId: project.id }}
         data-project-index={index}
         tabIndex={tabIndex}

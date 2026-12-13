@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import ArrowBackIcon from '~icons/material-symbols/arrow-back'
 import { AgentEditsMenu } from '@/agent/agent-edits-menu'
 import { CopyAgentContext } from '@/agent/copy-agent-context'
+import { FeedbackPanel } from '@/agent/iteration/feedback-panel'
 import { buttonVariants } from '@/components/ui/button-variants'
 import {
   ResizableHandle,
@@ -20,7 +21,9 @@ import { cancelDerivedJobs } from './derived-jobs'
 import type { OpenResult } from './editor-session'
 import { editorStore, useProject } from './editor-store'
 import { EditorTimeline } from './editor-timeline'
+import { CropBox } from './framing/crop-box'
 import { Preview } from './preview'
+import { TransformBox } from './preview/transform-box'
 import { CameraRecorderDialog } from './record/camera-recorder'
 import {
   cancelMotionAnalyses,
@@ -80,7 +83,7 @@ const FAILURES = {
   OpenElsewhere: strings.webProjects.openElsewhere,
 }
 
-function OpenFailed({ result }: { result: Exclude<OpenResult, 'Ok'> }) {
+export function OpenFailed({ result }: { result: Exclude<OpenResult, 'Ok'> }) {
   return (
     <p
       role='alert'
@@ -113,7 +116,11 @@ function EditorLayout() {
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel minSize='30%'>
-              <Preview />
+              <Preview>
+                <TransformBox />
+                <CropBox />
+                <FeedbackPanel />
+              </Preview>
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel defaultSize='22%' minSize='15%'>

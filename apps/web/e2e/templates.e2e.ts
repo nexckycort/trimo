@@ -114,7 +114,7 @@ flow('templates: fill a template to create a project', async (page) => {
     .and(page.locator('[aria-current="true"]'))
     .waitFor()
   await page.getByRole('button', { name: 'Next' }).click()
-  await page.waitForURL(/\/editor\//)
+  await page.waitForURL(/\/template-editor\//)
 
   const source = template.source
   await expectProject(
@@ -136,3 +136,99 @@ flow('templates: fill a template to create a project', async (page) => {
     created.clips.map((clip) => created.assets[clip.assetId]?.kind)
   ).toEqual(['video', 'video'])
 })
+
+const addText = async (page: Page, value: string) => {
+  const tools = page.getByRole('region', { name: 'Tools' })
+  await tools.getByRole('button', { name: 'Text', exact: true }).click()
+  await tools.getByRole('button', { name: 'Add text' }).click()
+  const field = page
+    .getByRole('complementary', { name: 'Inspector' })
+    .getByRole('textbox', { name: 'Text' })
+  await field.fill(value)
+  await field.press('Control+Enter')
+  await expectProject(page, (p) => p.texts[0]?.text === value, 'add a text')
+}
+
+flow(
+  'templates: the locked editor swaps media, trims and edits texts',
+  async (page) => {
+    await editorWithClips(page)
+    await addText(page, 'Hello')
+    const source = await project(page)
+    const name = `Template · ${source.name}`
+    await page.getByRole('button', { name: 'Save as template' }).click()
+    await page.getByText(`Saved as “${name}”`).waitFor()
+    await goHome(page)
+    await useTemplate(page, name, 'trimo-e2e-b.mp4')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await page.waitForURL(/\/template-editor\//)
+
+    await page.getByRole('tab', { name: 'Video' }).waitFor()
+    expect(await page.locator('canvas[aria-label="Timeline"]').count()).toBe(0)
+    expect(await page.getByRole('region', { name: 'Tools' }).count()).toBe(0)
+    const before = await project(page)
+
+    await page.getByRole('button', { name: /^Slot 2,/ }).click()
+    await choose(
+      page,
+      () => page.getByRole('button', { name: 'Replace' }).click(),
+      [`${media}/trimo-e2e-a.mp4`]
+    )
+    await expectProject(
+      page,
+      (p) =>
+        p.clips[1]?.assetId !== before.clips[1]?.assetId &&
+        p.assets[p.clips[1]?.assetId ?? '']?.kind === 'video',
+      'Replace puts the new video in slot 2'
+    )
+
+    await page.getByRole('button', { name: 'Trim' }).click()
+    const trim = page.getByRole('slider', {
+      name: 'Choose the part that plays',
+    })
+    await trim.focus()
+    await page.keyboard.press('ArrowRight')
+    await expectProject(
+      page,
+      (p) =>
+        p.clips[1]?.inUs === 100_000 &&
+        (p.clips[1]?.outUs ?? 0) - (p.clips[1]?.inUs ?? 0) ===
+          (before.clips[1]?.outUs ?? 0) - (before.clips[1]?.inUs ?? 0),
+      'Trim moves the in point and keeps the slot length'
+    )
+
+    await page.getByRole('button', { name: 'Volume' }).click()
+    await page.getByRole('slider', { name: 'Clip volume' }).focus()
+    await page.keyboard.press('ArrowLeft')
+    await expectProject(
+      page,
+      (p) => (p.clips[1]?.volume ?? 1) < 1,
+      'Volume lowers the slot volume'
+    )
+
+    await page.getByRole('tab', { name: 'Text' }).click()
+    await page.getByRole('button', { name: 'Edit text: Hello' }).click()
+    await page.getByRole('textbox', { name: 'Text' }).fill('Bye')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expectProject(
+      page,
+      (p) => p.texts[0]?.text === 'Bye',
+      'edit the text'
+    )
+
+    await page.getByRole('tab', { name: 'Audio' }).click()
+    await page.getByText('This template has no music.').waitFor()
+
+    await page.keyboard.press('Control+z')
+    await expectProject(page, (p) => p.texts[0]?.text === 'Hello', 'undo')
+
+    const edited = await project(page)
+    expect(edited.clips.map((clip) => clip.outUs - clip.inUs)).toEqual(
+      before.clips.map((clip) => clip.outUs - clip.inUs)
+    )
+    await goHome(page)
+    await page.getByRole('link', { name: `Open ${name}` }).click()
+    await page.waitForURL(/\/template-editor\//)
+    await page.getByRole('tab', { name: 'Video' }).waitFor()
+  }
+)
