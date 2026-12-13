@@ -4,13 +4,13 @@
 
 ## Requirements
 
-- Desktop Chrome or Edge with the Trimo editor open. Keep the tab visible when using `preview_frame`.
+- Desktop Chrome or Edge with the Trimo editor open. Keep the tab visible when capturing the composed timeline with `preview_frame`. Contact sheets use the source file directly.
 - A local MCP client that supports stdio, such as Claude Code or Codex.
 - Linux (glibc) or macOS on x64 or arm64, or Windows on x64. The Linux and macOS installer uses Bash, curl, standard shell utilities and either `sha256sum` or `shasum`.
 
 ## Install
 
-Use [Trimo MCP 0.2.0 or later](https://github.com/nexckycort/trimo/releases) for the commands below. On Linux and macOS, run the installer to get the latest binary.
+Automatic MCP registration is available in [Trimo MCP 0.2.0 or later](https://github.com/nexckycort/trimo/releases). Build the CLI and editor from this checkout to try the expanded workflows before they ship in a release. On Linux and macOS, run the installer to get the latest binary.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/nexckycort/trimo/main/apps/mcp/install.sh | bash
@@ -35,7 +35,7 @@ trimo mcp install claude
 
 On Windows, run the downloaded executable directly in PowerShell, for example `.\trimo.exe mcp install codex`. Automatic registration requires a client executable that Trimo can launch directly, such as `codex.exe` or `claude.exe`.
 
-Trimo calls your client's CLI to register the absolute path to its stdio server in your user settings. Restart the client and ask it to use `connect`. Review the permission request and choose **Connect** in the editor.
+Trimo calls your client's CLI to register the absolute path to its stdio server in your user settings. Restart the client and ask it to use `connect`. Review the permission request and choose **Connect** in the editor. The connection starts with read access. Enable **Allow edits** or **Allow exports** for the operations you want the agent to perform. You can revoke either grant from the connection panel or choose **Disconnect** to revoke the session.
 
 For manual registration, including when you use the npm package, configure a local stdio server with the absolute path to `trimo-mcp` and no arguments. In clients with JSON configuration, replace the path in this example with yours.
 
@@ -51,14 +51,46 @@ For manual registration, including when you use the npm package, configure a loc
 
 ## Tools
 
-The server exposes 51 tools:
+The server exposes 55 tools.
 
 - Project and session: `connect`, `get_state`, `get_capabilities`, `list_projects`, `create_project`, `open_project`, `wait_until_ready`.
 - Editing and timeline: `apply_edits`, `set_timeline`, `add_clip`, `move_clip`, `trim_clip`, `split_clip`, `update_clip`, `duplicate_clip`, `delete_item`, `set_clip_look`, `set_clip_framing`.
-- Media: `import_media`.
+- Media: `import_media`, `analyze_media`.
+- Checkpoints: `save_checkpoint`, `list_checkpoints`, `restore_checkpoint`.
 - Additional edits: `set_clip_animation`, `set_transition`, `set_stabilization`, `clip_to_overlay`, `extract_audio`, `replace_media`, `add_text`, `update_text`, `style_text_range`, `duplicate_text`, `set_captions`, `add_filter_segment`, `update_filter_segment`, `set_keyframe`, `remove_keyframe`, `add_audio`, `update_audio`, `split_audio`, `set_track_muted`, `add_overlay`, `update_overlay`, `set_canvas`, `set_markers`.
 - Playback and history: `seek`, `play`, `pause`, `undo`, `redo`.
 - Output and clip jobs: `export_video`, `preview_frame`, `reverse_clip`, `freeze_frame`.
+
+## Review an agent edit
+
+- Use **Copy agent context** in the editor header to share the project ID, revision, selection and current playhead. Ask the agent to fetch `get_state` before applying edits.
+- `apply_edits` and `set_timeline` accept `dryRun: true` and `ifRevision`. The proposal uses the normal editor validation. Local paths are staged, probed and removed before the dry run returns. The project, revision and undo history stay as they were. Generated IDs are provisional.
+- Times accept integer microseconds, `2.5s`, `1m30s`, `00:01:30.500`, `48f@24`, and `00:00:02:12@24`. Without an explicit frame rate, frame notation uses the project canvas rate. `playhead`, `end`, `cut:1`, and `beat:1` refer to the current timeline. Cuts and sorted beat markers are one-based. Add an offset with expressions such as `end-1s`. Use explicit source times for asset analysis and contact sheets.
+- `preview_frame` accepts an `assetId` plus `timesUs` or `count` for a source contact sheet of up to 24 frames. The image includes source timestamps and the result includes the requested and decoded times. For a vertical timeline, pass `socialLayout` with `tiktok`, `reels`, or `shorts` to draw areas occupied by Trimo's approximate social overlays and receive title collision warnings for that frame.
+- `analyze_media` reads the original asset locally. It returns RMS and sample peak in dBFS, silence windows, candidate beat onsets and sampled shot changes where the tracks support them. The default range is up to 60 seconds and each request can cover up to five minutes. Results are cached within the tab. Set `transcribe: true` to get timed speech segments and words with the existing Whisper model. Install the model from **Captions** first. Trimo downloads the model separately and runs recognition in the browser.
+- A named checkpoint stores the current project state and keeps its referenced media available. Each project can store up to 20 names. Restore creates one undo step. Checkpoints live beside the browser's project files and stay local to that editor installation.
+- `export_video` reports the finished file's duration, container, codecs, dimensions, size, sampled frame rate, bitrate and audio format where available. These values come from the exported file. Loudness is measured separately by `analyze_media` as source audio levels in dBFS.
+
+To install the optional workflow skill in Codex or Claude Code, run the matching command. Both commands also accept `--directory SKILLS_ROOT`.
+
+```sh
+trimo skill install codex
+trimo skill install claude
+```
+
+## Render from the command line
+
+Build the trusted web distribution with `pnpm --filter @trimo/web build` and use a compatible Chromium installation. Video output requires WebGPU and the selected WebCodecs encoders. A browser can expose different codecs in headless mode. The CLI expects executable Chromium and a Trimo web build supplied by you.
+
+```sh
+trimo render --browser /path/to/chrome --web-dist apps/web/dist \
+  --output edit.mp4 project.trimo
+
+trimo render --browser /path/to/chrome --web-dist apps/web/dist \
+  --resolution 720 --output clips.mp4 first.mp4 second.mp4
+```
+
+A `.trimo` input must be an exported project archive. Raw video and images go on the main track in argument order. Audio files use the audio tracks. Use `--audio-only` with an `.m4a` output, `--overwrite` to replace an existing file, and `--timeout-seconds` to set a render deadline. The CLI prints progress to stderr and one JSON report to stdout on success. `TRIMO_CHROMIUM_PATH` and `TRIMO_WEB_DIST` can provide the two paths.
 
 ## Configuration
 
@@ -110,4 +142,4 @@ The [binary release workflow](../../.github/workflows/release-mcp.yml) validates
 
 The bridge binds only to loopback and authenticates the editor with a random, per-run token. It checks the WebSocket path, host and origin before upgrade. The editor shows an explicit consent dialog before an MCP client can read or change a project.
 
-An approved MCP client can import files by local path and export to a local path when you call those tools. Imported media streams to the editor; it is not sent to a Trimo cloud service. Do not give untrusted MCP clients access to this server, add broad origins to the allowlist, or expose the loopback bridge through a proxy.
+The editor and MCP host enforce the granted operations. With the corresponding grants, a client can import and export through local paths. Imported media streams to the editor; it is not sent to a Trimo cloud service. Do not give untrusted MCP clients access to this server, add broad origins to the allowlist, or expose the loopback bridge through a proxy.

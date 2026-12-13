@@ -22,7 +22,7 @@ import { GITHUB_URL, WEB_EDITOR_URL } from '../site'
     <h2>2. Conecta tu cliente MCP</h2>
     <p>Con la CLI de Codex o Claude Code en tu <code>PATH</code>, ejecuta el comando de tu cliente.</p>
     <pre><code>{'trimo mcp install codex\ntrimo mcp install claude'}</code></pre>
-    <p>Reinicia el cliente, pídele que use <code>connect</code> y acepta la solicitud en Trimo.</p>
+    <p>Reinicia el cliente, pídele que use <code>connect</code> y acepta la solicitud en Trimo. En las versiones con permisos por operación, puedes activar y revocar la edición y la exportación desde el editor.</p>
     <p>En Windows x64, descarga y verifica el <code>.exe</code> siguiendo el README. Puedes ejecutarlo en PowerShell, por ejemplo con <code>{'.\\trimo-mcp.exe mcp install claude'}</code>, si la CLI del cliente está disponible como ejecutable en tu <code>PATH</code>.</p>
     <p>Para otros clientes, configura un servidor stdio con la ruta absoluta al binario, sin argumentos. Si tu cliente usa JSON, sustituye la ruta de este ejemplo por la tuya.</p>
     <pre><code>{JSON.stringify({ mcpServers: { trimo: { command: '/ruta/absoluta/a/trimo-mcp' } } }, null, 2)}</code></pre>
@@ -38,7 +38,14 @@ import { GITHUB_URL, WEB_EDITOR_URL } from '../site'
     </ul>
     <h2>Control y límites</h2>
     <p>El puente corre en tu computadora y se conecta al navegador por loopback. Los medios importados se transfieren al editor, sin pasar por un servicio de nube de Trimo. Tu cliente de IA tiene sus propias políticas de tratamiento de datos.</p>
-    <p>Un cliente autorizado puede leer y cambiar el proyecto e importar o exportar archivos mediante rutas locales. Conecta únicamente clientes de confianza. La exportación usa los códecs disponibles en tu navegador y sistema; su velocidad depende del equipo. El MCP controla el editor web, no la app móvil.</p>
+    <p>Conecta clientes de confianza y revisa los permisos que les das. La exportación usa los códecs disponibles en tu navegador y sistema. El MCP trabaja con el editor web.</p>
+    <h2>Flujos disponibles al compilar desde el repositorio</h2>
+    <ul>
+      <li>Copiar el contexto del editor, analizar medios locales y revisar hojas de contacto con tiempos de origen.</li>
+      <li>Validar una propuesta de edición antes de aplicarla, guardar checkpoints y revisar áreas ocupadas por la interfaz de redes sociales en videos verticales.</li>
+      <li>Exportar un archivo con un informe de sus pistas, resolución, duración y tamaño.</li>
+    </ul>
+    <p>El comando <code>trimo render</code> usa una compilación web de Trimo y un Chromium instalado para renderizar clips o un archivo <code>.trimo</code> sin abrir el editor interactivo. Los requisitos y ejemplos están en el README.</p>
     <h2>Configuración y referencia técnica</h2>
     <p>Para desarrollo local, pasa <code>--editor-url http://localhost:5173</code>. Usa <code>--no-open</code> si prefieres abrir el enlace de conexión manualmente.</p>
     <p><a href={`${GITHUB_URL}/blob/main/apps/mcp/README.md`}>Consulta las herramientas, opciones y configuración del servidor en GitHub →</a></p>
