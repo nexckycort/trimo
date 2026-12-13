@@ -34,14 +34,24 @@ export const resolveExportSettings = async (
     ...(options.codec && { codec: options.codec }),
     ...(options.quality && { quality: options.quality }),
   }
-  const preferred = preferredExportSettings(
-    project,
-    preference,
-    exportFrameRates(project, sourceFps)
-  )
-  const audioOnly = options.audioOnly === true && canExportAudioOnly(project)
-  const settings = { ...preferred, audioOnly }
-  if (audioOnly) return settings
+  const frameRates = exportFrameRates(project, sourceFps)
+  if (options.fps !== undefined && !frameRates.includes(options.fps))
+    throw new AgentError(
+      'unsupported_export',
+      `This project cannot export at ${options.fps} fps`,
+      `Choose one of ${frameRates.join(', ')} fps`
+    )
+  if (options.audioOnly === true && !canExportAudioOnly(project))
+    throw new AgentError(
+      'unsupported_export',
+      'This project cannot export audio only',
+      'Audio-only export needs audio and no sped-up or reversed clips'
+    )
+  const settings = {
+    ...preferredExportSettings(project, preference, frameRates),
+    audioOnly: options.audioOnly === true,
+  }
+  if (settings.audioOnly) return settings
   const codec = await supportedCodec(settings, options.codec)
   return { ...settings, codec }
 }

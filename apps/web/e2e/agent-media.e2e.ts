@@ -1,4 +1,7 @@
 import { expect } from 'bun:test'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Schema } from 'effect'
 import {
   expectProject,
   flow,
@@ -56,3 +59,39 @@ flow(
     }
   }
 )
+
+flow('an agent export refuses settings it cannot honor', async (page) => {
+  const mcp = startMcp()
+  const outputPath = join(tmpdir(), `trimo-agent-${crypto.randomUUID()}.mp4`)
+  try {
+    await pairAgent(page, mcp)
+    await page.getByRole('checkbox', { name: 'Allow exports' }).check()
+    await mcp.tool('create_project', { name: 'Export settings' })
+    await page.waitForURL(/\/editor\//)
+    await mcp.tool('import_media', { paths: [`${media}/trimo-e2e-a.mp4`] })
+    await expect(
+      mcp.tool('export_video', { outputPath, fps: 25 })
+    ).rejects.toThrow('unsupported_export')
+    const clipId = Schema.decodeUnknownSync(
+      Schema.Struct({
+        project: Schema.Struct({
+          clips: Schema.Tuple([Schema.Struct({ id: Schema.String })]),
+        }),
+      })
+    )((await mcp.tool('get_state', { detail: 'summary' })).value).project
+      .clips[0].id
+    await mcp.tool('update_clip', { clipId, speed: 2 })
+    await expect(
+      mcp.tool('export_video', {
+        outputPath: outputPath.replace('.mp4', '.m4a'),
+        audioOnly: true,
+      })
+    ).rejects.toThrow('unsupported_export')
+    expect(await Bun.file(outputPath).exists()).toBe(false)
+    expect(await Bun.file(outputPath.replace('.mp4', '.m4a')).exists()).toBe(
+      false
+    )
+  } finally {
+    await mcp.stop()
+  }
+})

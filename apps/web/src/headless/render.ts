@@ -41,8 +41,6 @@ const render = async () => {
   if (projectDurationUs(project) <= 0)
     throw new Error('The project has no timed media')
   const settings = await resolveExportSettings(project, manifest.settings)
-  if (manifest.settings.audioOnly && !settings.audioOnly)
-    throw new Error('The project has no audio to export')
   if (!settings.audioOnly && !(await navigator.gpu?.requestAdapter()))
     throw new Error('Headless Chromium did not provide a WebGPU adapter')
   ensureStabilization(project)
