@@ -131,7 +131,7 @@ const commitWithMedia = async (
   const after = options.dryRun
     ? outcome.project
     : editorStore.state.history.present
-  return { base, after, outcome }
+  return { base, after, outcome, revision: currentRevision() }
 }
 
 const report = async (
@@ -152,7 +152,7 @@ const report = async (
       context.progress
     )
   return {
-    revision: currentRevision(),
+    revision: options.dryRun ? committed.revision : currentRevision(),
     durationUs: projectEndUs(after),
     created: committed.outcome.created,
     unchanged: committed.outcome.unchanged,

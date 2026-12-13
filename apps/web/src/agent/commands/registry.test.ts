@@ -149,3 +149,47 @@ test('keeps an imported original that an undo removed while it loaded', async ()
     mediaStore.setState(() => originalMedia)
   }
 })
+
+test('a dry run reports the revision it evaluated', async () => {
+  const { edit, editorStore } = await import('@/editor/editor-store')
+  const { currentRevision } = await import('../revision')
+  const media = await import('./media')
+  const opfs = await import('@/storage/opfs')
+  const prepare = spyOn(media, 'importUploads').mockResolvedValue([
+    {
+      id: 'staged',
+      uri: 'agent-dry-run/staged.mp4',
+      kind: 'video',
+      durationUs: 1_000_000,
+      width: 1920,
+      height: 1080,
+    },
+  ])
+  const remove = spyOn(opfs, 'removeFile').mockImplementation(async () => {
+    edit((project) => ({ ...project, name: 'Edited during cleanup' }))
+  })
+  const original = editorStore.state
+  try {
+    edit((project) => ({ ...project, id: 'open' }))
+    const evaluated = currentRevision()
+    const result = await commandHandlers['edit.apply'](
+      {
+        ops: [{ op: 'add_clip', media: { upload: 0 } }],
+        dryRun: true,
+        returnState: false,
+      },
+      {
+        requestId: 'dry',
+        signal: new AbortController().signal,
+        progress: () => undefined,
+      }
+    )
+    expect(remove).toHaveBeenCalled()
+    expect(currentRevision()).toBe(evaluated + 1)
+    expect(result).toMatchObject({ dryRun: true, revision: evaluated })
+  } finally {
+    prepare.mockRestore()
+    remove.mockRestore()
+    editorStore.setState(() => original)
+  }
+})
