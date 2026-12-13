@@ -101,3 +101,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Rules for coding agents (and whoever wo
 ## License
 
 [MIT](LICENSE)
+
+## Motion graphics and FFrames
+
+See [Trimo Motion](docs/motion-graphics.md) for editable presets, MCP graphics and external FFrames rendering.

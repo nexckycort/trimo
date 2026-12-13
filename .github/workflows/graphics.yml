@@ -1,0 +1,24 @@
+name: Motion graphics
+on:
+  push:
+    paths: ['packages/graphics-rs/**', 'packages/core/src/*motion*', 'packages/core/src/vector-scenes*', 'packages/web-engine/src/raster-cache*', 'apps/mcp/src/tools/*visualizer*', 'scripts/motion*', '.github/workflows/graphics.yml']
+  pull_request:
+    paths: ['packages/graphics-rs/**', 'packages/core/src/*motion*', 'packages/core/src/vector-scenes*', 'packages/web-engine/src/raster-cache*', 'apps/mcp/src/tools/*visualizer*', 'scripts/motion*', '.github/workflows/graphics.yml']
+permissions:
+  contents: read
+jobs:
+  native-graphics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: cargo test --locked --manifest-path packages/graphics-rs/Cargo.toml
+      - run: cargo build --locked --release --manifest-path packages/graphics-rs/Cargo.toml
+      - run: node --experimental-strip-types scripts/motion-advanced-smoke.mjs --raster --rust
+      - run: node --experimental-strip-types scripts/motion-smoke.mjs --raster

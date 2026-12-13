@@ -17,6 +17,7 @@ import { createAnalysisTool } from './tools/analysis-tools.js'
 import { createCheckpointTools } from './tools/checkpoint-tools.js'
 import { createEditTools } from './tools/edit-tools.js'
 import { createMediaTools } from './tools/media-tools.js'
+import { createMotionTools } from './tools/motion-tools.js'
 import { createOutputTools } from './tools/output-tools.js'
 import {
   normalizeTimes,
@@ -46,6 +47,7 @@ export const createMcpServer = async (
     ...createRemainingEditTools(session),
     ...createTransportTools(session),
     ...createOutputTools(session),
+    ...createMotionTools(session),
   ]
   const dryRunTools = new Set(
     tools.filter((tool) => declaresDryRun(tool.input)).map((tool) => tool.name)
