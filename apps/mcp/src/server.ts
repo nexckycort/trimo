@@ -87,7 +87,11 @@ export const createMcpServer = async (
           }),
       }),
     }
-    if (params.arguments?.dryRun === true && !dryRunTools.has(tool.name))
+    if (
+      params.arguments?.dryRun !== undefined &&
+      params.arguments.dryRun !== false &&
+      !dryRunTools.has(tool.name)
+    )
       return toolError(
         'bad_request',
         `${tool.name} does not support dryRun`,

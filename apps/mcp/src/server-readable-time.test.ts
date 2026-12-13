@@ -116,6 +116,7 @@ it.each([
   ['split_clip', { atUs: 1_000_000, dryRun: true }],
   ['undo', { dryRun: true }],
   ['seek', { timeUs: 5, dryRun: true }],
+  ['split_clip', { atUs: 1_000_000, dryRun: 'true' }],
 ])(
   'refuses dryRun on %s before sending anything to the editor',
   async (name, args) => {
