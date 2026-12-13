@@ -18,6 +18,7 @@ import { busyUntilEditorOpens, busyWhile } from '@/lib/busy'
 import { pickMedia } from '@/lib/media-import'
 import {
   deleteProject,
+  duplicateProject,
   listProjects,
   renameProject,
   saveProject,
@@ -124,6 +125,17 @@ export function ProjectsScreen() {
     void renameProject(id, name)
   }
 
+  const duplicate = async (id: string, name: string) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    await flushSave()
+    const copy = await duplicateProject(id, {
+      id: randomUUID(),
+      name: strings.projects.copyName(name),
+      now: Date.now(),
+    })
+    if (copy) setProjects((current) => [toProjectRow(copy), ...(current ?? [])])
+  }
+
   const remove = (id: string) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     setProjects((current) =>
@@ -194,6 +206,7 @@ export function ProjectsScreen() {
               width={grid.cell}
               onOpen={openProject}
               onRename={askRename}
+              onDuplicate={duplicate}
               onShare={sharing.start}
               onSaveAsTemplate={saveAsTemplate}
               onDelete={askDelete}

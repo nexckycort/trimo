@@ -19,6 +19,8 @@ export const enHome = {
     deleteTitle: 'Delete project?',
     deleteMessage:
       'Its imported videos will be removed from Trimo. Originals in your gallery are kept.',
+    duplicate: 'Duplicate',
+    copyName: (name: string) => `${name} (copy)`,
     share: 'Share project…',
     importProject: 'Import project',
     search: 'Search videos…',

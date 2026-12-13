@@ -1,5 +1,6 @@
 import {
   type Asset,
+  copyProject,
   type DecodedProject,
   decodeProject,
   decodeProjectSummary,
@@ -87,6 +88,17 @@ export const renameProject = async (id: string, name: string) => {
   const decoded = decodeProject(await readLibraryFile(projectFile(id)))
   if (decoded._tag !== 'Ok') return
   await saveProject({ ...decoded.project, name })
+}
+
+export const duplicateProject = async (
+  id: string,
+  copy: { id: string; name: string; now: number }
+) => {
+  const decoded = decodeProject(await readLibraryFile(projectFile(id)))
+  if (decoded._tag !== 'Ok') return null
+  const project = copyProject(decoded.project, copy)
+  await saveProject(project)
+  return project
 }
 
 export const deleteProject = async (id: string) => {

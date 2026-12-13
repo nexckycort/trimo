@@ -21,6 +21,8 @@ export const esHome: HomeStrings = {
     deleteTitle: '¿Eliminar el proyecto?',
     deleteMessage:
       'Sus videos importados se borrarán de Trimo. Los originales de tu galería se conservan.',
+    duplicate: 'Duplicar',
+    copyName: (name) => `${name} (copia)`,
     share: 'Compartir proyecto…',
     importProject: 'Importar proyecto',
     search: 'Buscar videos…',

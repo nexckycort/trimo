@@ -55,6 +55,7 @@ export {
   MIN_DUCK_RELEASE_US,
   VoiceActivity,
 } from './project.ts'
+export { copyProject } from './project-copy.ts'
 export {
   type DecodedProject,
   type DecodedProjectSummary,

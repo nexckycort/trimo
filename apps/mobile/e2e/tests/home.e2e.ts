@@ -53,6 +53,39 @@ test('videos can be renamed, searched, sorted and deleted', async ({
   await expect(screen.getByRole('button', 'Alpine lake')).toBeVisible()
 })
 
+test('a project can be duplicated and the copy opens with the same timeline', async ({
+  screen,
+}) => {
+  await createProject(screen)
+  await screen.getByRole('button', 'Close').tap()
+  await rename(screen, 'Alpine lake')
+
+  await screen.getByRole('button', ORIGINAL_OPTIONS).tap()
+  await screen.getByRole('menuitem', 'Duplicate').tap()
+
+  await expect(screen.getByRole('button', 'Alpine lake (copy)')).toBeVisible()
+  await expect(screen.getByRole('button', ORIGINAL)).toBeVisible()
+  await expectOrder(screen, 'Alpine lake (copy)', ORIGINAL)
+
+  await screen.getByRole('button', 'Alpine lake (copy)').tap()
+  await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('timecode')).toHaveValue(/ \/ 00:08$/)
+  await screen.getByRole('button', 'Close').tap()
+
+  await screen.getByRole('button', ORIGINAL_OPTIONS).tap()
+  await screen.getByRole('menuitem', 'Delete').tap()
+  await screen.getByRole('button', 'Delete').tap()
+  await expect(screen.getByRole('button', 'Alpine lake (copy)')).toBeVisible()
+  await screen.getByRole('button', 'Alpine lake (copy)').tap()
+  await expect(screen.getByTestId('timecode')).toHaveValue(/ \/ 00:08$/, {
+    timeout: 30_000,
+  })
+})
+
+const ORIGINAL = /^Alpine lake$/
+
+const ORIGINAL_OPTIONS = /^More options for Alpine lake$/
+
 const rename = async (screen: Screen, name: string) => {
   await screen.getByRole('button', /^More options for \d/).tap()
   await screen.getByRole('menuitem', 'Rename').tap()
@@ -61,7 +94,11 @@ const rename = async (screen: Screen, name: string) => {
   await expect(screen.getByRole('button', name)).toBeVisible()
 }
 
-const expectOrder = async (screen: Screen, first: string, second: string) => {
+const expectOrder = async (
+  screen: Screen,
+  first: string | RegExp,
+  second: string | RegExp
+) => {
   const a = await screen.getByRole('button', first).boundingBox()
   const b = await screen.getByRole('button', second).boundingBox()
   expect(a && b && (a.y < b.y || (a.y === b.y && a.x < b.x))).toBe(true)

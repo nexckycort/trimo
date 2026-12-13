@@ -11,12 +11,14 @@ import { strings } from '@/i18n/strings'
 export function ProjectMenuContent({
   name,
   onRename,
+  onDuplicate,
   onShare,
   onSaveAsTemplate,
   onDelete,
 }: {
   name: string
   onRename: () => void
+  onDuplicate: () => void
   onShare: () => void
   onSaveAsTemplate: () => void
   onDelete: () => void
@@ -27,6 +29,12 @@ export function ProjectMenuContent({
       <DropdownMenuItem onSelect={onRename}>
         <DropdownMenuItemIcon name={RENAME_ICON} />
         <DropdownMenuItemText>{strings.projects.rename}</DropdownMenuItemText>
+      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={onDuplicate}>
+        <DropdownMenuItemIcon name={DUPLICATE_ICON} />
+        <DropdownMenuItemText>
+          {strings.projects.duplicate}
+        </DropdownMenuItemText>
       </DropdownMenuItem>
       <DropdownMenuItem onSelect={onShare}>
         <DropdownMenuItemIcon name={SHARE_ICON} />
@@ -48,6 +56,11 @@ export function ProjectMenuContent({
 }
 
 const RENAME_ICON = { ios: 'pencil', android: 'edit', web: 'edit' } as const
+const DUPLICATE_ICON = {
+  ios: 'plus.square.on.square',
+  android: 'content_copy',
+  web: 'content_copy',
+} as const
 const SHARE_ICON = {
   ios: 'square.and.arrow.up',
   android: 'share',

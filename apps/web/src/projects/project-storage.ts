@@ -1,5 +1,6 @@
 import {
   type Asset,
+  copyProject,
   type DecodedProject,
   decodeProject,
   encodeProject,
@@ -96,13 +97,7 @@ export const duplicateProject = async (
   if (thumbnail) await writeFile(thumbnailPath(copy.id), thumbnail)
   await writeText(
     projectPath(copy.id),
-    encodeProject({
-      ...decoded.project,
-      id: copy.id,
-      name: copy.name,
-      createdAt: copy.now,
-      updatedAt: copy.now,
-    })
+    encodeProject(copyProject(decoded.project, copy))
   )
   await updateIndex(copy.id, () => ({
     ...indexEntry({ ...decoded.project, id: copy.id, name: copy.name }),
