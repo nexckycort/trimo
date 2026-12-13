@@ -16,6 +16,7 @@ import { createRenderer } from '../renderer.ts'
 import { planCuts, sourceTimeAt } from '../scheduling.ts'
 import { loadTextFonts } from '../text/fonts.ts'
 import type { ExportSources } from './protocol.ts'
+import { resolveRange, type ExportRange } from './range.ts'
 import { openMatteReader, openReader, type Reader } from './readers.ts'
 import { frameCount, frameTimeUs, frameTiming } from './timing.ts'
 import { createYuvFrames, type YuvFrames } from './yuv.ts'
@@ -27,7 +28,8 @@ export async function compose(
   sources: ExportSources,
   config: VideoEncoderConfig,
   signal: AbortSignal,
-  encode: (frame: VideoFrame, keyFrame: boolean) => Promise<void>
+  encode: (frame: VideoFrame, keyFrame: boolean) => Promise<void>,
+  requestedRange?: ExportRange
 ) {
   const fps = config.framerate!
   const gop = Math.max(1, Math.round(fps))
@@ -61,9 +63,19 @@ export async function compose(
     Reader
   >()
   const pending: Promise<void>[] = []
-  const count = frameCount(timeline.durationUs, fps)
+  const range = resolveRange(timeline.durationUs, requestedRange)
+  const duration = range.endUs - range.startUs
+  const count = frameCount(duration, fps)
+  const sourceFrameTime = (index: number) =>
+    range.startUs + frameTimeUs(index, fps)
   const frameOf = (timeUs: number) =>
-    Math.min(count, frameCount(Math.min(timeUs, timeline.durationUs), fps))
+    Math.min(
+      count,
+      frameCount(
+        Math.max(0, Math.min(timeUs, range.endUs) - range.startUs),
+        fps
+      )
+    )
 
   const reader = async (
     item: EngineSegment | EngineOverlay,
@@ -88,7 +100,7 @@ export async function compose(
     const open =
       readers.get(segment) ??
       (await reader(segment, cut.endUs, index, (at) =>
-        sourceTimeAt(cut, frameTimeUs(at, fps))
+        sourceTimeAt(cut, sourceFrameTime(at))
       ))
     const layer = frame.main[slot]!
     layer.segment = segment
@@ -104,7 +116,7 @@ export async function compose(
     const open =
       readers.get(overlay) ??
       (await reader(overlay, planned.endUs, index, (at) =>
-        overlaySourceUs(planned, frameTimeUs(at, fps))
+        overlaySourceUs(planned, sourceFrameTime(at))
       ))
     const cutout = overlay.cutout
     const matte =
@@ -117,7 +129,7 @@ export async function compose(
             first: index,
             last: frameOf(planned.endUs),
             sourceUs: (at) =>
-              matteTimeUs(overlay, cutout, frameTimeUs(at, fps)) ?? 0,
+              matteTimeUs(overlay, cutout, sourceFrameTime(at)) ?? 0,
           },
           interrupted
         ).then((opened) => {
@@ -151,7 +163,7 @@ export async function compose(
     interrupted.throwIfAborted()
     for (let index = 0; index < count; index++) {
       interrupted.throwIfAborted()
-      const timeUs = frameTimeUs(index, fps)
+      const timeUs = sourceFrameTime(index)
       planScene(scene, cuts, transitions, overlays, timeUs)
       frame.timeUs = timeUs
       frame.mainCount = scene.mainCount
@@ -172,10 +184,7 @@ export async function compose(
       nextFrame = index + 1
       readers.forEach(closeFinished)
       // oxlint-disable-next-line eslint/no-await-in-loop -- Bound the frames waiting for the encoder.
-      await output.emit(
-        frameTiming(index, fps, timeline.durationUs),
-        index % gop === 0
-      )
+      await output.emit(frameTiming(index, fps, duration), index % gop === 0)
     }
     await output.flush()
   } catch (error) {

@@ -228,6 +228,11 @@ export const createEngine = (
       })
       send({ type: 'play', hold })
     },
+    readSpectrum(target: Uint8Array<ArrayBuffer>) {
+      if (audio) return audio.readSpectrum(target)
+      target.fill(0)
+      return false
+    },
     setMuted(muted: boolean) {
       withAudio((engine) => engine.setMuted(muted))
     },
@@ -314,3 +319,9 @@ export const createEngine = (
     },
   }
 }
+
+export {
+  createOfflineMix,
+  BLOCK_FRAMES,
+  framesAt,
+} from '@trimo/web-audio/offline'

@@ -19,6 +19,17 @@ export const requiredAccess = (command: string) => {
     case 'frame.capture':
     case 'media.analyze':
     case 'checkpoints.list':
+    case 'iteration.inspect_motion':
+    case 'iteration.contact_sheet':
+    case 'iteration.inspect_colors':
+    case 'iteration.detect_black_frames':
+    case 'iteration.inspect_keyframes':
+    case 'iteration.inspect_layout':
+    case 'iteration.validate_project':
+    case 'iteration.inspect_audio':
+    case 'iteration.detect_beats':
+    case 'iteration.compare_revisions':
+    case 'iteration.get_feedback':
       return 'read'
     case 'export.run':
       return 'export'

@@ -20,6 +20,7 @@ const FrameParams = Schema.Struct({
   timeUs: Schema.optionalKey(
     Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
   ),
+  exact: Schema.optionalKey(Schema.Boolean),
   maxSize: Schema.Int.check(Schema.isBetween({ minimum: 64, maximum: 1920 })),
   format: Schema.Literals(['jpeg', 'png']),
 })
@@ -79,7 +80,7 @@ export const captureFrame: AgentCommandHandler = async (
       seek: seekPlayback,
       play,
     },
-    () => renderedFrame(options.timeUs ?? null, 5_000),
+    () => renderedFrame(options.timeUs ?? null, 5_000, options.exact ?? false),
     (frameUs) => captureCanvas(canvas, options, project, frameUs)
   )
 }

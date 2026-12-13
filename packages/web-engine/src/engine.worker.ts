@@ -205,6 +205,7 @@ const render = () => {
   planAt(plan, cuts, timeUs, CUT_LOOKAHEAD_US)
   planScene(scene, cuts, transitions, plannedOverlays, timeUs)
   pool.beginTick()
+  images.beginTick()
   let ready = true
   let animated = scene.transition !== null
   composed.timeUs = timeUs
@@ -260,6 +261,7 @@ const render = () => {
   }
   prefetch(timeUs)
   pool.endTick()
+  images.endTick()
   if (!ready || !renderer) return
   const filterRevision = renderer.selectFilters(timeUs)
   const textChanged = renderer.prepareTexts(timeUs)

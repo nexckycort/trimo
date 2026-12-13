@@ -9,7 +9,10 @@ export async function runExport(
   settings: ExportSettings,
   signal: AbortSignal,
   onProgress: (fraction: number) => void,
-  options: { platformCodecsOnly?: boolean } = {}
+  options: {
+    platformCodecsOnly?: boolean
+    range?: { startUs: number; endUs: number }
+  } = {}
 ) {
   const request = toExportRequest(
     project,

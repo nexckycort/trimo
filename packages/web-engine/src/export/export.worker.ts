@@ -16,6 +16,7 @@ import { registerHevc } from '../hevc.ts'
 import { compose } from './composition.ts'
 import { encoderReady, packetWriter, VideoEncodingError } from './encoders.ts'
 import type { ExportEvent, ExportFormat, ExportJob } from './protocol.ts'
+import { resolveRange } from './range.ts'
 import { exportProgress, frameCount, resolveOptions } from './timing.ts'
 
 declare const self: DedicatedWorkerGlobalScope
@@ -137,7 +138,9 @@ async function transcode(
   const failed = new AbortController()
   const signal = AbortSignal.any([abort.signal, failed.signal])
   signal.throwIfAborted()
-  const duration = job.timeline.durationUs
+  const range = resolveRange(job.timeline.durationUs, job.range)
+  const duration = range.endUs - range.startUs
+  const firstAudioFrame = framesAt(range.startUs, RATE)
   const samples = Math.max(1, framesAt(duration, RATE))
   const audioEnd = samples / RATE
   const output = new Output({
@@ -210,7 +213,7 @@ async function transcode(
       await encoderReady(audioEncoder, signal)
       // oxlint-disable-next-line eslint/no-await-in-loop -- Use the same scratch PCM for each block.
       await mix.read(
-        audioFrame,
+        firstAudioFrame + audioFrame,
         pcm.subarray(0, count),
         pcm.subarray(count, 2 * count)
       )
@@ -273,7 +276,8 @@ async function transcode(
           await audioThrough(endUs)
           await picture.ready()
           progress(endUs)
-        }
+        },
+        range
       )
     }
     await audioThrough(duration)

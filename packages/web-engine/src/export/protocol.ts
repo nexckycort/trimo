@@ -1,4 +1,5 @@
 import type { EngineTimeline, ExportOptions } from '@trimo/core'
+import type { ExportRange } from './range.ts'
 
 export type ExportSources = Readonly<Record<string, Blob | string>>
 
@@ -15,6 +16,7 @@ export type ExportJob = {
   sources: ExportSources
   options: ExportOptions
   platformCodecsOnly?: boolean
+  range?: ExportRange
 }
 
 export type ExportEvent =

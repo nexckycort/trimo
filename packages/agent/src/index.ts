@@ -53,3 +53,5 @@ export {
   SocialPreviewLayout,
 } from './preview.ts'
 export { PublicMediaRef } from './ops/parts.ts'
+
+export { iterationSchemas, type IterationTool } from './iteration.ts'

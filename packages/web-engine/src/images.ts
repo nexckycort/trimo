@@ -1,38 +1,43 @@
 import type { KeyedMedia, MediaRef } from './protocol.ts'
+import { RasterCache } from './raster-cache.ts'
 import type { ImageLayer, Renderer } from './renderer.ts'
 
 const MAX_IMAGE_SIDE = 1920
 
-type Entry = ImageLayer | AbortController | 'failed'
+const IMAGE_BUDGET_BYTES = 64 * 1024 * 1024
 
 export const createImageCache = (
   wake: () => void,
   onError: (error: unknown) => void
 ) => {
-  const entries = new Map<string, Entry>()
+  const pending = new Map<string, AbortController>()
+  const failed = new Set<string>()
+  const rasters = new RasterCache<string, ImageLayer>(
+    IMAGE_BUDGET_BYTES,
+    (layer) => layer.texture.destroy()
+  )
   let renderer: Renderer | undefined
 
-  const release = (entry: Entry | undefined) => {
-    if (entry instanceof AbortController) entry.abort()
-    if (typeof entry === 'object' && 'texture' in entry) entry.texture.destroy()
-  }
-
   return {
+    beginTick: () => rasters.beginTick(),
+    endTick: () => rasters.endTick(),
     get(source: KeyedMedia) {
       const key = source.key
-      const entry = entries.get(key)
-      if (entry === 'failed') return null
-      if (entry !== undefined)
-        return entry instanceof AbortController ? undefined : entry
+      if (failed.has(key)) return null
+      const cached = rasters.get(key)
+      if (cached) return cached
+      if (pending.has(key)) return undefined
       const target = renderer
       if (!target) return undefined
       const abort = new AbortController()
-      entries.set(key, abort)
+      pending.set(key, abort)
       void load(source.media, abort.signal)
         .then((bitmap) => {
           try {
             if (abort.signal.aborted) return
-            entries.set(key, target.upload(bitmap))
+            const layer = target.upload(bitmap)
+            rasters.put(key, layer, layer.bytes)
+            pending.delete(key)
             wake()
           } finally {
             bitmap.close()
@@ -40,30 +45,31 @@ export const createImageCache = (
         })
         .catch((error: unknown) => {
           if (abort.signal.aborted) return
-          entries.set(key, 'failed')
+          pending.delete(key)
+          failed.add(key)
           onError(error)
           wake()
         })
       return undefined
     },
     retain(keys: ReadonlySet<string>) {
-      entries.forEach((entry, key) => {
-        if (keys.has(key)) return
-        release(entry)
-        entries.delete(key)
-      })
+      for (const [key, abort] of pending) {
+        if (keys.has(key)) continue
+        abort.abort()
+        pending.delete(key)
+      }
+      for (const key of failed) if (!keys.has(key)) failed.delete(key)
+      rasters.retain(keys)
     },
     attach(next: Renderer | undefined) {
-      entries.forEach(release)
-      entries.clear()
+      pending.forEach((abort) => abort.abort())
+      pending.clear()
+      failed.clear()
+      rasters.clear()
       renderer = next
     },
     get bytes() {
-      let total = 0
-      entries.forEach((entry) => {
-        if (typeof entry === 'object' && 'bytes' in entry) total += entry.bytes
-      })
-      return total
+      return rasters.bytes
     },
   }
 }

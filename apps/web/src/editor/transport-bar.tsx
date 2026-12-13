@@ -9,6 +9,7 @@ import RedoIcon from '~icons/material-symbols/redo'
 import UndoIcon from '~icons/material-symbols/undo'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
+import { LiveSpectrum } from './audio/live-spectrum'
 import {
   canRedo,
   canUndo,
@@ -38,6 +39,7 @@ export function TransportBar() {
       <span className='text-muted-foreground' aria-label={strings.web.duration}>
         {formatTimecode(durationUs, fps)}
       </span>
+      <LiveSpectrum />
       <HistoryButtons />
     </div>
   )

@@ -257,7 +257,8 @@ export const expectProject = (
 export const previewLuma = async (page: Page) => {
   const area = (await page
     .getByRole('region', { name: 'Preview' })
-    .locator('canvas')
+    .locator('canvas:not([role="img"])')
+    .first()
     .boundingBox())!
   const shot = await page.screenshot({
     clip: {

@@ -196,7 +196,7 @@ test('a frame capture at another time puts the playhead back', async () => {
         )
       )
     ).rejects.toMatchObject({ code: 'preview_unavailable' })
-    expect(render).toHaveBeenCalledWith(5_000_000, 5_000)
+    expect(render).toHaveBeenCalledWith(5_000_000, 5_000, false)
     expect(seek).toHaveBeenLastCalledWith(1_234)
   } finally {
     userPlayhead.mockRestore()

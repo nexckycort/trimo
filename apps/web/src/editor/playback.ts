@@ -12,7 +12,14 @@ import { nextShuttleRate, type ShuttleKey } from './transport/shuttle'
 
 type Engine = Pick<
   ReturnType<typeof createEngine>,
-  'clock' | 'play' | 'pause' | 'seek' | 'readTime' | 'setMuted' | 'onFrame'
+  | 'clock'
+  | 'play'
+  | 'pause'
+  | 'seek'
+  | 'readTime'
+  | 'setMuted'
+  | 'onFrame'
+  | 'readSpectrum'
 >
 type TimelineLink = Pick<TimelineController, 'follow' | 'seek' | 'key'>
 
@@ -55,6 +62,12 @@ const currentUs = () => link.expectedUs ?? readPlayheadUs(playhead, link.lastUs)
 
 export const playheadUs = currentUs
 
+export const readPlaybackSpectrum = (target: Uint8Array<ArrayBuffer>) => {
+  if (link.engine) return link.engine.readSpectrum(target)
+  target.fill(0)
+  return false
+}
+
 export const attachEngine = (engine: Engine) => {
   link.engine = engine
   queueSeek(currentUs())
@@ -69,7 +82,11 @@ export const attachEngine = (engine: Engine) => {
   }
 }
 
-export const renderedFrame = (timeUs: number | null, timeoutMs: number) =>
+export const renderedFrame = (
+  timeUs: number | null,
+  timeoutMs: number,
+  exact = false
+) =>
   new Promise<number | null>((resolve) => {
     const engine = link.engine
     if (!engine) {
@@ -88,10 +105,15 @@ export const renderedFrame = (timeUs: number | null, timeoutMs: number) =>
       frameWaiters.delete(detached)
       resolve(frameTimeUs)
     }
-    unsubscribe = engine.onFrame((frame) => finish(frame.timeUs))
+    const target = Math.round(
+      Math.min(Math.max(0, timeUs ?? currentUs()), link.durationUs)
+    )
+    unsubscribe = engine.onFrame((frame) => {
+      if (!exact || frame.timeUs === target) finish(frame.timeUs)
+    })
     frameWaiters.add(detached)
     timeout = setTimeout(() => finish(null), timeoutMs)
-    seekPlayback(timeUs ?? currentUs())
+    seekPlayback(target)
   })
 
 export const attachTimeline = (timeline: TimelineLink) => {

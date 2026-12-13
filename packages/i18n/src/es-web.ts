@@ -31,6 +31,23 @@ export const esWeb: WebStrings = {
   webBrand: {
     failed: 'No se pudo actualizar el kit de marca.',
   },
+  webFeedback: {
+    title: 'Comentarios',
+    pin: 'Marcar región',
+    cancel: 'Cancelar',
+    save: 'Añadir comentario',
+    placeholder: '¿Qué debería cambiar en este momento?',
+    resolved: 'Resuelto',
+    reopen: 'Reabrir',
+    resolve: 'Resolver',
+    copy: 'Copiar para el agente',
+    empty: 'Sin comentarios',
+    region: 'Arrastra sobre el video para marcar una región',
+    close: 'Cerrar',
+    at: 'En',
+    marked: 'Marcada',
+    currentTime: 'Usar instante actual',
+  },
   web: {
     unsupportedTitle: 'Abre Trimo en Chrome o Edge',
     unsupportedBody:
@@ -51,6 +68,7 @@ export const esWeb: WebStrings = {
     timeline: 'Línea de tiempo',
     playhead: 'Posición del cabezal',
     duration: 'Duración',
+    spectrum: 'Espectro de audio',
     fullscreen: 'Pantalla completa',
     exitFullscreen: 'Salir de pantalla completa',
     filterKinds: {

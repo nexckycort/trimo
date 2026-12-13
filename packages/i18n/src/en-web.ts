@@ -29,6 +29,23 @@ export const enWeb = {
   webBrand: {
     failed: 'Could not update the brand kit.',
   },
+  webFeedback: {
+    title: 'Feedback',
+    pin: 'Mark region',
+    cancel: 'Cancel',
+    save: 'Add comment',
+    placeholder: 'What should change at this moment?',
+    resolved: 'Resolved',
+    reopen: 'Reopen',
+    resolve: 'Resolve',
+    copy: 'Copy for agent',
+    empty: 'No comments yet',
+    region: 'Drag on the video to mark a region',
+    close: 'Close',
+    at: 'At',
+    marked: 'Marked',
+    currentTime: 'Use current time',
+  },
   web: {
     unsupportedTitle: 'Open Trimo in Chrome or Edge',
     unsupportedBody:
@@ -49,6 +66,7 @@ export const enWeb = {
     timeline: 'Timeline',
     playhead: 'Playhead position',
     duration: 'Duration',
+    spectrum: 'Audio spectrum',
     fullscreen: 'Full screen',
     exitFullscreen: 'Exit full screen',
     filterKinds: {

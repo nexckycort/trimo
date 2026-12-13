@@ -7,6 +7,7 @@ import type {
   ExportJob,
   ExportSources,
 } from './protocol.ts'
+import { resolveRange, type ExportRange } from './range.ts'
 
 export type { ExportFormat, ExportSources } from './protocol.ts'
 
@@ -15,6 +16,7 @@ type ExportCallbacks = {
   onFormat?: (format: ExportFormat) => void
   signal?: AbortSignal
   platformCodecsOnly?: boolean
+  range?: ExportRange
 }
 
 export async function exportVideo(
@@ -24,6 +26,7 @@ export async function exportVideo(
   callbacks: ExportCallbacks = {}
 ): Promise<File> {
   callbacks.signal?.throwIfAborted()
+  const range = resolveRange(timeline.durationUs, callbacks.range)
   if (!callbacks.platformCodecsOnly) await registerHevc()
   const lutUris = lutUrisOf(timeline)
   const originals = Object.fromEntries(
@@ -50,6 +53,7 @@ export async function exportVideo(
     id: crypto.randomUUID(),
     timeline,
     options,
+    range,
     sources: originals,
     ...(callbacks.platformCodecsOnly && { platformCodecsOnly: true }),
   }

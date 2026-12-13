@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { FeedbackPanel } from '@/agent/iteration/feedback-panel'
 import { strings } from '@/i18n/strings'
 import { CropBox } from './framing/crop-box'
 import { mountPreview } from './preview-surface'
@@ -27,6 +28,7 @@ export function Preview() {
           <SocialPreviewOverlay />
           <TransformBox />
           <CropBox />
+          <FeedbackPanel />
         </div>
       </div>
       <TransportBar />

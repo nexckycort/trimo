@@ -331,7 +331,7 @@ await gpuFlow(
     await movePlayhead(page, 2_000_000)
     const preview = page
       .getByRole('region', { name: 'Preview' })
-      .locator('canvas')
+      .locator('canvas:not([role="img"])')
       .first()
     const shot = () => preview.screenshot()
     const settled: { shot: Buffer } = { shot: Buffer.alloc(0) }

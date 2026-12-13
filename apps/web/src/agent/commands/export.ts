@@ -1,5 +1,9 @@
 import { AgentError, AgentExportSettings } from '@trimo/agent'
-import { canExportAudioOnly, projectDurationUs } from '@trimo/core'
+import {
+  canExportAudioOnly,
+  projectDurationUs,
+  toEngineTimeline,
+} from '@trimo/core'
 import { Schema } from 'effect'
 import { editorStore } from '@/editor/editor-store'
 import { blockPlayback } from '@/editor/playback'
@@ -15,6 +19,8 @@ import { withHeartbeat } from './heartbeat'
 
 const ExportParams = Schema.Struct({
   ...AgentExportSettings.fields,
+  startUs: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+  endUs: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
   waitForStabilization: Schema.optional(Schema.Boolean),
 })
 
@@ -34,6 +40,7 @@ export const exportProject: AgentCommandHandler = async (params, context) => {
     !(decoded.success.audioOnly && canExportAudioOnly(project))
   )
     throw new AgentError('invalid', 'The project has no media to export')
+  const range = exportRange(project, decoded.success)
   if (isExporting())
     throw new AgentError('busy', 'An export is already running')
   const finishExport = beginExport()
@@ -49,8 +56,12 @@ export const exportProject: AgentCommandHandler = async (params, context) => {
     blockPlayback(true)
     let result: Awaited<ReturnType<typeof runExport>>
     try {
-      result = await runExport(project, settings, context.signal, (fraction) =>
-        context.progress(fraction * 0.9, 'Rendering export')
+      result = await runExport(
+        project,
+        settings,
+        context.signal,
+        (fraction) => context.progress(fraction * 0.9, 'Rendering export'),
+        range ? { range } : {}
       ).catch((error: unknown) => {
         throw exportFailure(error)
       })
@@ -74,6 +85,7 @@ export const exportProject: AgentCommandHandler = async (params, context) => {
         bytes: report.sizeBytes,
         container: report.container,
         report,
+        ...(range && { range }),
         settings: {
           width: settings.resolution.width,
           height: settings.resolution.height,
@@ -89,6 +101,22 @@ export const exportProject: AgentCommandHandler = async (params, context) => {
   } finally {
     finishExport()
   }
+}
+
+const exportRange = (
+  project: typeof editorStore.state.history.present,
+  options: typeof ExportParams.Type
+) => {
+  if (options.startUs === undefined && options.endUs === undefined)
+    return undefined
+  const durationUs = toEngineTimeline(project).durationUs
+  const range = {
+    startUs: options.startUs ?? 0,
+    endUs: options.endUs ?? durationUs,
+  }
+  if (range.endUs <= range.startUs || range.endUs > durationUs)
+    throw new AgentError('bad_request', 'Invalid export range')
+  return range
 }
 
 const waitUntilStabilized = (

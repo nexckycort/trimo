@@ -176,7 +176,10 @@ flow(
     await page.getByTestId('transform-box').waitFor()
 
     const preview = page.getByRole('region', { name: 'Preview' })
-    const canvas = (await preview.locator('canvas').boundingBox())!
+    const canvas = (await preview
+      .locator('canvas:not([role="img"])')
+      .first()
+      .boundingBox())!
     const area = (await preview.boundingBox())!
     const grab =
       canvas.x - area.x <= canvas.y - area.y
