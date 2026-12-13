@@ -110,7 +110,7 @@ describe('sharedPresetCode', () => {
   })
 
   test('returns null for text without a code', () => {
-    expect(sharedPresetCode('https://trimo.nyv.app/f/')).toBeNull()
+    expect(sharedPresetCode('https://trimo.evuo.cc/f/')).toBeNull()
     expect(sharedPresetCode('hello there')).toBeNull()
   })
 })

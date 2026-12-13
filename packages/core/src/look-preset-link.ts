@@ -5,7 +5,7 @@ import { ADJUSTMENT_KEYS, NEUTRAL_ADJUSTMENTS } from './look.ts'
 import { FilterKind } from './project.ts'
 
 export const SHARED_PRESET_VERSION = 1
-export const SHARED_PRESET_URL = 'https://trimo.nyv.app/f/'
+export const SHARED_PRESET_URL = 'https://trimo.evuo.cc/f/'
 
 export type SharedPreset = { name: string } & ClipLook
 

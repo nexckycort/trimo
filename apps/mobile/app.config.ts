@@ -20,7 +20,7 @@ const MICROPHONE_PERMISSION =
   'Trimo uses the microphone to record sound with your videos and voice-overs.'
 const PROJECT_FILE_UTI = 'com.vornway.trimo.project'
 const PROJECT_FILE_MIME = 'application/vnd.trimo.project'
-const LINK_HOST = 'trimo.nyv.app'
+const LINK_HOST = 'trimo.evuo.cc'
 
 const config: ExpoConfig = {
   name: 'Trimo',

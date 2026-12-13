@@ -184,7 +184,7 @@ flow('overlay, look, transform and canvas tools', async (page) => {
     .getByRole('dialog')
     .getByRole('textbox', { name: 'Filter link' })
     .fill(
-      'https://trimo.nyv.app/f/#eyJ2IjoxLCJuIjoiU2hhcmVkIGxvb2siLCJmIjoibW9ubyIsImkiOjEsImEiOnsiZXhwb3N1cmUiOjAuM319'
+      'https://trimo.evuo.cc/f/#eyJ2IjoxLCJuIjoiU2hhcmVkIGxvb2siLCJmIjoibW9ubyIsImkiOjEsImEiOnsiZXhwb3N1cmUiOjAuM319'
     )
   await page
     .getByRole('dialog')

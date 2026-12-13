@@ -1,6 +1,6 @@
 # Trimo Landing
 
-The website at <https://trimo.nyv.app>: a static Astro site in Spanish, with the home page and the privacy policy (`/privacidad`). It links to the web editor and the GitHub repo.
+The website at <https://trimo.evuo.cc>: a static Astro site in Spanish, with the home page and the privacy policy (`/privacidad`). It links to the web editor and the GitHub repo.
 
 ## Development
 

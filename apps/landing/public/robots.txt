@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://trimo.nyv.app/sitemap-index.xml
+Sitemap: https://trimo.evuo.cc/sitemap-index.xml

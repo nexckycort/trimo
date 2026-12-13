@@ -4,7 +4,7 @@
 
 Trimo is a free, open-source video editor for Android, iOS and the web. It has no ads, no account and no watermark. The one product rule is that it must be fast and have zero lag on low- and mid-range phones: every change is judged against the budgets in [`docs/performance.md`](docs/performance.md).
 
-- Website: <https://trimo.nyv.app>
+- Website: <https://trimo.evuo.cc>
 - Web editor (desktop Chrome or Edge): <https://trimo-editor.evuo.cc>
 
 ## What it does
@@ -30,7 +30,7 @@ Trimo is a free, open-source video editor for Android, iOS and the web. It has n
 | [`apps/mcp`](apps/mcp/README.md)                                       | The `trimo-mcp` server for connecting local MCP clients to the web editor                 |
 | [`apps/mobile/modules/trimo-engine`](apps/mobile/modules/trimo-engine) | The native media engine: Swift + AVFoundation on iOS, Kotlin + Media3 on Android          |
 | [`apps/web`](apps/web/README.md)                                       | The web editor for desktop Chromium (Vite, React, TanStack Router, Tailwind, shadcn/ui)   |
-| [`apps/landing`](apps/landing/README.md)                               | The website at trimo.nyv.app (Astro)                                                      |
+| [`apps/landing`](apps/landing/README.md)                               | The website at trimo.evuo.cc (Astro)                                                      |
 | [`apps/mobile/e2e`](apps/mobile/e2e/README.md)                         | End-to-end flows that drive the app's release build on an emulator                        |
 | [`packages/core`](packages/core/README.md)                             | The editing model: project, editing operations, undo/redo, project files, engine timeline |
 | [`packages/agent`](packages/agent)                                     | The agent bridge protocol, operation schemas and declarative timeline compiler            |

@@ -333,7 +333,7 @@ function LinkForm({ onAdd }: { onAdd: (link: string) => void }) {
         <Input
           name='link'
           aria-label={strings.webVisual.presetLink}
-          placeholder='https://trimo.nyv.app/f/#…'
+          placeholder='https://trimo.evuo.cc/f/#…'
           required
           autoFocus
         />

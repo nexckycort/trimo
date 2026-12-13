@@ -237,11 +237,11 @@ flow('About Trimo shows the version and the project links', async (page) => {
     )
   )
   expect(links).toEqual({
-    'Privacy policy': 'https://trimo.nyv.app/privacidad/',
-    Website: 'https://trimo.nyv.app',
+    'Privacy policy': 'https://trimo.evuo.cc/privacidad/',
+    Website: 'https://trimo.evuo.cc',
     'Source code on GitHub': 'https://github.com/nexckycort/trimo',
     'MIT License': 'https://github.com/nexckycort/trimo/blob/main/LICENSE',
-    Contact: 'mailto:hola@nyv.app',
+    Contact: 'mailto:hola@evuo.cc',
   })
   console.log(
     'ok: the About dialog links to privacy, site, code, license and contact'

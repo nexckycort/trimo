@@ -52,7 +52,7 @@ export function SettingsScreen() {
         <SettingsSection>
           <SettingsLink
             label={strings.settings.privacy}
-            url='https://trimo.nyv.app/privacidad/'
+            url='https://trimo.evuo.cc/privacidad/'
             symbol={{
               ios: 'checkmark.shield',
               android: 'verified_user',
@@ -62,7 +62,7 @@ export function SettingsScreen() {
           <SettingsSeparator />
           <SettingsLink
             label={strings.settings.website}
-            url='https://trimo.nyv.app'
+            url='https://trimo.evuo.cc'
             symbol={{
               ios: 'arrow.up.right.square',
               android: 'open_in_new',
@@ -72,7 +72,7 @@ export function SettingsScreen() {
           <SettingsSeparator />
           <SettingsLink
             label={strings.settings.contact}
-            url='mailto:hola@nyv.app'
+            url='mailto:hola@evuo.cc'
             symbol={{ ios: 'envelope', android: 'mail', web: 'mail' }}
           />
         </SettingsSection>
