@@ -10,12 +10,8 @@ import { inspectAudio } from './audio'
 import { keyframes, layoutDiagnostics, validate } from './diagnostics'
 import { sampleFrames } from './frames'
 import type { TimeRange } from './math'
-import {
-  addFeedback,
-  diffProjects,
-  readReview,
-  setFeedbackResolved,
-} from './review-store'
+import { diffProjects } from './project-diff'
+import { addFeedback, readReview, setFeedbackResolved } from './review-store'
 
 const projectNow = () => {
   const p = editorStore.state.history.present

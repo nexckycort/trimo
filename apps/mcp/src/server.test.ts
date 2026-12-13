@@ -76,10 +76,10 @@ describe('stdio MCP protocol', () => {
     })
   })
 
-  it('lists all 75 tools with JSON schemas', async () => {
+  it('lists all 76 tools with JSON schemas', async () => {
     const client = await setup()
     const result = await client.listTools()
-    expect(result.tools).toHaveLength(75)
+    expect(result.tools).toHaveLength(76)
     expect(result.tools.every((tool) => tool.annotations !== undefined)).toBe(
       true
     )
@@ -124,6 +124,7 @@ describe('stdio MCP protocol', () => {
       'connect',
       'get_state',
       'get_capabilities',
+      'get_schema',
       'list_projects',
       'create_project',
       'open_project',
@@ -284,6 +285,37 @@ describe('stdio MCP protocol', () => {
     expect(applySchema).toContain('"path":{"type":"string"}')
     expect(timelineSchema).toContain('"media"')
     expect(timelineSchema).toContain('"transition"')
+  })
+
+  it('describes every edit operation and preset catalog without an editor connection', async () => {
+    const client = await setup()
+    const result = await client.callTool({ name: 'get_schema', arguments: {} })
+    const catalog = JSON.parse(textContent(result))
+    expect(catalog).toMatchObject({
+      filters: expect.arrayContaining(['vivid']),
+      effects: expect.any(Array),
+      transitions: expect.arrayContaining(['wipe']),
+      textStyles: expect.any(Array),
+      captionStyles: expect.any(Array),
+    })
+    expect(
+      catalog.editOperation.anyOf.map(
+        (op: { properties: { op: { enum: string[] } } }) =>
+          op.properties.op.enum[0]
+      )
+    ).toEqual(EditOp.members.map((op) => op.fields.op.literal))
+    const selected = await client.callTool({
+      name: 'get_schema',
+      arguments: { op: 'split_clip' },
+    })
+    expect(JSON.parse(textContent(selected))).toMatchObject({
+      editOperation: {
+        properties: {
+          op: { enum: ['split_clip'] },
+          atUs: { anyOf: [{ type: 'integer' }, { type: 'string' }] },
+        },
+      },
+    })
   })
 
   it('matches optional and nullable field schemas to decoding', async () => {

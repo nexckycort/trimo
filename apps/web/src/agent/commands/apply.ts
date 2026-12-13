@@ -16,6 +16,7 @@ import {
 import { mediaSettled, mediaStore } from '@/media/media-store'
 import { removeFile } from '@/storage/opfs'
 import type { AgentCommandHandler } from '../dispatch'
+import { editChanges } from '../iteration/project-diff'
 import { checkRevision, currentRevision } from '../revision'
 import { withHeartbeat } from './heartbeat'
 import { importUploads, UploadDescriptor } from './media'
@@ -159,6 +160,7 @@ const report = async (
     ...(options.dryRun && {
       dryRun: true,
       changed: committed.base !== after,
+      changes: editChanges(committed.base, after),
       ...(options.returnState !== false && {
         proposal: summarizeProject(after),
       }),

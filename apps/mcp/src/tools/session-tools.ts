@@ -4,6 +4,7 @@ import type { startBridgeHost } from '../bridge/host.js'
 import type { createSession } from '../bridge/session.js'
 import { openBrowser } from '../open-browser.js'
 import type { ToolDefinition } from './registry.js'
+import { getSchema, SchemaInput } from './schema.js'
 
 const Empty = Schema.Struct({})
 const ConnectInput = Schema.Struct({
@@ -92,6 +93,16 @@ export const createSessionTools = (
       'Read the connected editor’s fonts, stickers, export options, GPU and limits.',
     input: Empty,
     run: (_input, context) => session.call('capabilities.get', {}, context),
+  },
+  {
+    name: 'get_schema',
+    title: 'Get edit schema',
+    description:
+      'List edit operation parameters and supported filters, effects, transitions, text templates and caption styles. Pass op for one operation. No editor connection is needed.',
+    input: SchemaInput,
+    annotations: { readOnlyHint: true, idempotentHint: true },
+    run: async (input) =>
+      getSchema(Schema.decodeUnknownSync(SchemaInput)(input).op),
   },
   {
     name: 'list_projects',

@@ -242,7 +242,15 @@ test('a dry run reports the revision it evaluated', async () => {
     )
     expect(remove).toHaveBeenCalled()
     expect(currentRevision()).toBe(evaluated + 1)
-    expect(result).toMatchObject({ dryRun: true, revision: evaluated })
+    expect(result).toMatchObject({
+      dryRun: true,
+      revision: evaluated,
+      changes: {
+        groups: [{ group: 'clips', added: [expect.any(String)] }],
+        addedAssets: ['staged'],
+        removedAssets: [],
+      },
+    })
   } finally {
     prepare.mockRestore()
     remove.mockRestore()

@@ -51,9 +51,9 @@ For manual registration, including when you use the npm package, configure a loc
 
 ## Tools
 
-The server exposes 75 tools.
+The server exposes 76 tools.
 
-- Project and session: `connect`, `get_state`, `get_capabilities`, `list_projects`, `create_project`, `open_project`, `wait_until_ready`.
+- Project and session: `connect`, `get_state`, `get_capabilities`, `get_schema`, `list_projects`, `create_project`, `open_project`, `wait_until_ready`.
 - Editing and timeline: `apply_edits`, `set_timeline`, `add_clip`, `move_clip`, `trim_clip`, `split_clip`, `update_clip`, `duplicate_clip`, `delete_item`, `set_clip_look`, `set_clip_framing`.
 - Media: `import_media`, `analyze_media`.
 - Checkpoints: `save_checkpoint`, `list_checkpoints`, `restore_checkpoint`, `delete_checkpoint`.
@@ -66,12 +66,14 @@ The server exposes 75 tools.
 ## Review an agent edit
 
 - Use **Copy agent context** in the editor header to share the project ID, revision, selection and current playhead. Ask the agent to fetch `get_state` before applying edits.
-- `apply_edits` and `set_timeline` accept `dryRun: true` and `ifRevision`. The proposal uses the normal editor validation. Local paths are staged, probed and removed before the dry run returns. The project, revision and undo history stay as they were. Generated IDs are provisional. The result's `commit` object holds the arguments to send to the same tool to apply exactly that proposal: times such as `playhead` already resolved and `ifRevision` set. An editor that doesn't advertise dry runs gets an `unsupported_by_editor` error before any file is read or sent. The same applies to the other options an older editor would ignore: `ifRevision` on `freeze_frame`, a source contact sheet or `socialLayout` on `preview_frame`, and `resolution`, `fps` or `audioOnly: true` on `export_video`. Reload the editor tab to update it. `dryRun: false` is accepted by every tool.
+- `apply_edits` and `set_timeline` accept `dryRun: true` and `ifRevision`. The proposal uses the normal editor validation. Local paths are staged, probed and removed before the dry run returns. The project, revision and undo history stay as they were. Generated IDs are provisional. The result's `changes` object lists the added, removed, changed and reordered items per group, the main-track clips whose position shifts, and the assets added or removed. The result's `commit` object holds the arguments to send to the same tool to apply exactly that proposal: times such as `playhead` already resolved and `ifRevision` set. An editor that doesn't advertise dry runs gets an `unsupported_by_editor` error before any file is read or sent. The same applies to the other options an older editor would ignore: `ifRevision` on `freeze_frame`, a source contact sheet or `socialLayout` on `preview_frame`, and `resolution`, `fps` or `audioOnly: true` on `export_video`. Reload the editor tab to update it. `dryRun: false` is accepted by every tool.
 - Times accept integer microseconds, `2.5s`, `1m30s`, `00:01:30.500`, `48f@24`, and `00:00:02:12@24`. Without an explicit frame rate, frame notation uses the project canvas rate. `playhead`, `end`, `cut:1`, and `beat:1` refer to the current timeline. Cuts and sorted beat markers are one-based. Add an offset with expressions such as `end-1s`. Use explicit source times for asset analysis and contact sheets.
 - `preview_frame` accepts an `assetId` plus `timesUs` or `count` for a source contact sheet of up to 24 frames. The image includes source timestamps and the result includes the requested and decoded times. For a vertical timeline, pass `socialLayout` with `tiktok`, `reels`, or `shorts` to draw areas occupied by Trimo's approximate social overlays and receive title collision warnings for that frame.
 - `analyze_media` reads the original asset locally. It returns RMS and sample peak in dBFS, integrated loudness in LUFS for audible mono or stereo ranges, silence windows, candidate beat onsets and sampled shot changes where the tracks support them. The default range is up to 60 seconds and each request can cover up to five minutes. Results are cached within the tab. Set `transcribe: true` to get timed speech segments and words with the existing Whisper model. Install the model from **Captions** first. Trimo downloads the model separately and runs recognition in the browser.
 - A named checkpoint stores the current project state and keeps its referenced media available. Each project can store up to 20 names; `delete_checkpoint` frees one. Restore creates one undo step. Checkpoints live beside the browser's project files and stay local to that editor installation.
 - `export_video` reports the finished file's duration, container, codecs, dimensions, size, sampled frame rate, bitrate and audio format where available. These values come from the exported file. A `resolution` or `fps` the project can't export, or `audioOnly` for a project with sped-up or reversed clips, fails with `unsupported_export` and a hint listing the valid choices before rendering. `trimo render` fails the same way.
+
+`get_schema` returns the JSON schema of every edit operation (or of one, with `op`) together with the filter, adjustment, effect, transition, text style and caption style names. It needs no editor connection; `trimo schema [OP]` prints the same document.
 
 To install the optional workflow skill in Codex or Claude Code, run the matching command. Both commands also accept `--directory SKILLS_ROOT`.
 

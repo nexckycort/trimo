@@ -21,12 +21,16 @@ else if (args[0] === 'skill') {
     reportFailure(error)
     return 1
   })
+} else if (args[0] === 'schema') {
+  const { printSchema } = await import('./tools/print-schema.ts')
+  process.exitCode = printSchema(args[1])
 } else if (config.help || (args[0] === 'mcp' && args.length === 1))
   process.stdout.write(
     'trimo (or trimo-mcp) [--editor-url URL] [--no-open]\n' +
       'trimo mcp install <codex|claude>\n' +
       'trimo skill install <codex|claude>\n' +
       'trimo render --help\n' +
+      'trimo schema [OP]\n' +
       'trimo call TOOL --json OBJECT [--image-dir DIR]\n' +
       'trimo motion --from 4s --to 6s --frames 8\n' +
       'trimo render-range --from 4s --to 6s --output clip.mp4\n' +
