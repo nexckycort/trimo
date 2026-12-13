@@ -118,7 +118,11 @@ test('a clip fade in starts the clip from black in the preview', async ({
   )
   await selectClipAt(screen, device, 0.5)
   await openTool(screen, device, screen.getByTestId('tool-clip.fade'))
-  const slider = await box(screen.getByRole('slider', /^Fade in/))
+  const fadeIn = screen.getByRole('slider', /^Fade in/)
+  await expect(async () =>
+    expect((await box(fadeIn)).y).toBe((await box(fadeIn)).y)
+  ).toPass({ timeout: 10_000 })
+  const slider = await box(fadeIn)
   const y = Math.round(slider.y + slider.height / 2)
   dragWithoutFling(
     device,
