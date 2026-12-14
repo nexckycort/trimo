@@ -72,7 +72,7 @@ export function SettingsScreen() {
           <SettingsSeparator />
           <SettingsLink
             label={strings.settings.contact}
-            url='mailto:hola@evuo.cc'
+            url='mailto:hello@evuo.cc'
             symbol={{ ios: 'envelope', android: 'mail', web: 'mail' }}
           />
         </SettingsSection>

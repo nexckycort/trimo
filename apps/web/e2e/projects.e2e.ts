@@ -241,7 +241,7 @@ flow('About Trimo shows the version and the project links', async (page) => {
     Website: 'https://trimo.evuo.cc',
     'Source code on GitHub': 'https://github.com/nexckycort/trimo',
     'MIT License': 'https://github.com/nexckycort/trimo/blob/main/LICENSE',
-    Contact: 'mailto:hola@evuo.cc',
+    Contact: 'mailto:hello@evuo.cc',
   })
   console.log(
     'ok: the About dialog links to privacy, site, code, license and contact'

@@ -1,4 +1,4 @@
-export const CONTACT_EMAIL = 'hola@evuo.cc'
+export const CONTACT_EMAIL = 'hello@evuo.cc'
 export const GITHUB_REPO = 'nexckycort/trimo'
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`
 export const LICENSE_URL = `${GITHUB_URL}/blob/main/LICENSE`
