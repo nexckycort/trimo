@@ -117,7 +117,7 @@ const audioOnlyHint = (
   project: ReturnType<typeof useProject>,
   canExportAudio: boolean
 ) => {
-  if (canExportAudio) return labels.audioOnlyHint
+  if (canExportAudio) return labels.formatHints.audio
   return projectHasAudio(project)
     ? labels.audioOnlyNeedsNormalSpeed
     : labels.audioOnlyNoAudio
