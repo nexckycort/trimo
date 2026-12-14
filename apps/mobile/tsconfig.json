@@ -6,7 +6,8 @@
     "types": ["bun"],
     "paths": {
       "@/*": ["./src/*"],
-      "trimo-engine": ["./modules/trimo-engine/src/index.ts"]
+      "trimo-engine": ["./modules/trimo-engine/src/index.ts"],
+      "trimo-transfer": ["./modules/trimo-transfer/src/index.ts"]
     },
     "allowImportingTsExtensions": true
   },
