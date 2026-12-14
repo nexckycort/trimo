@@ -151,7 +151,16 @@ jobs:
         env:
           MOBILE_VERSION: ${{ steps.version.outputs.update }}
           PLATFORM: ${{ vars.IOS_RELEASE == 'true' && 'all' || 'android' }}
-        run: eas update --channel production --environment production --platform "$PLATFORM" --message "mobile/v$MOBILE_VERSION" --non-interactive
+        run: eas update --channel production --environment production --platform "$PLATFORM" --message "mobile/v$MOBILE_VERSION" --json --non-interactive > "$RUNNER_TEMP/update.json"
+
+      - name: Record the OTA in Nexo
+        if: steps.decide.outputs.kind == 'update'
+        continue-on-error: true
+        env:
+          MOBILE_VERSION: ${{ steps.version.outputs.update }}
+          NEXO_URL: ${{ vars.NEXO_URL }}
+          NEXO_SECRET_KEY: ${{ secrets.NEXO_SECRET_KEY }}
+        run: ../../scripts/release/nexo-ota.sh >> "$GITHUB_STEP_SUMMARY"
 
   record-update:
     name: Record the OTA
