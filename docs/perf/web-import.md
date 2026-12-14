@@ -4,6 +4,7 @@ Importing 4K clips starts three kinds of background work at once: the copy to OP
 
 - **Main thread**: every `requestAnimationFrame` interval, and long tasks.
 - **Preview**: the interval between frames the engine submits, when the editor plays from the moment the clips land on the timeline.
+- `preview.duringPlayback` measures from Play to the earlier of playback ending or all proxies finishing. It includes the gaps at both ends of that window. `preview.untilProxied` also counts redraws when a proxy arrives after playback has ended.
 - `--idle` imports without playing. `--trace` writes a Chrome trace to `node_modules/.import-bench/import-trace.json`.
 - `--playback` then rewinds and plays the finished proxies for 10 s and reports the main thread, the preview and any preview stall over 100 ms in that window. With `--trace`, the trace covers only that window (`playback-trace.json`).
 
@@ -92,6 +93,38 @@ In a trace of the proxy case, the GPU process main thread was 40 % busy. Most of
 - **`prefer-hardware` for originals.** The preview already asks for it. This Chrome has no hardware H.264 decoder with ANGLE Vulkan, so it falls back to software.
 - **A lower preview frame rate for clips without a proxy.** P-frames still have to be decoded, so drawing fewer frames doesn't relieve the `Media` thread. Skipping drawing altogether didn't change the main thread (table above).
 - **Proxy for the clip under the playhead first.** The queue already follows import order, which is the playback order in this bench, so it can't show a gain here. It still matters after a seek to a later clip. Proxy files are written through `createWritable`, which only becomes readable on close, so a partial proxy would need chunked files.
+
+## Playback under a two-core CPU quota
+
+```sh
+cd apps/web
+TRIMO_CHROMIUM_PATH=/opt/google/chrome/chrome systemd-run --user --scope -q -p AllowedCPUs=4-7 -p CPUQuota=200% bun bench/import.ts --headed
+```
+
+The scope confines Chrome and the bench to four efficiency cores and two cores' worth of CPU time. It leaves the GPU unrestricted. Chrome 159 on this Linux machine decoded H.264 in software. In the baseline trace, its hardware encode attempt also fell back to OpenH264.
+
+In the baseline trace, video decode jobs occupied 66 s of the 81 s import on the renderer's Media thread. The second proxy's decoder request queue never exceeded one, so the existing playback throttle was active. Across the run, bin and timeline thumbnails requested 36 video decodes against roughly 1,500 proxy requests. As the preview fell behind, its decoder reset 89 times, often seeking back to the same keyframe. The main thread still averaged 60.3 fps.
+
+Proxy decoding yields while the visible preview plays or scrubs video above 1080p. It also yields for a missing or late frame in a smaller video or video matte. The preview signals lateness once the playhead is more than 50 ms or one frame duration past the decoded frame, whichever is larger. A hidden tab releases decoder priority and keeps the usual playback throttle. Idle proxies keep the existing queue and pipeline.
+
+During continuous playback, the preview uses its latest decoded frame as soon as one arrives. A stream running behind keeps decoding until it can jump far enough ahead to skip more than one decoder queue. Explicit seeks and playback startup still wait for the requested frame.
+
+The before runs use `49310058` with the same playback instrumentation. The shared host was also running an emulator. The numbers cover active playback, including the gaps at the start and end.
+
+| Run | Preview fps | p95 interval (ms) | Longest interval (ms) | Proxies ready (s) |
+| --- | ---: | ---: | ---: | ---: |
+| CPU quota, before | 1.6 | 545.5 | 29,328.4 | 83.3 |
+| CPU quota, after | 14.6 | 164.2 | 469.6 | 103.6 |
+| CPU quota, after | 29.9 | 48.4 | 105.0 | 78.3 |
+| CPU quota, after | 28.8 | 54.8 | 282.6 | 79.6 |
+| Uncapped, before | 1.2 | 466.5 | 40,072.5 | 83.7 |
+| Uncapped, after | 20.1 | 97.8 | 396.8 | 85.1 |
+| Uncapped, after | 28.7 | 51.7 | 354.2 | 81.3 |
+| Uncapped, after | 29.5 | 50.3 | 124.7 | 81.2 |
+
+The longest active-playback gap stayed below 500 ms in all six after runs. Two of the three CPU-quota runs delivered at least 28.8 fps from the 30 fps sources. Proxy completion ranged from 78.3 to 103.6 s under the quota.
+
+With the same CPU quota, `bun run bench:editor --headed` opened the project in 141 ms, started playback in 128 ms and settled its slowest scrub in 56 ms. The budgets are 500, 150 and 100 ms, respectively.
 
 ## Steady playback
 

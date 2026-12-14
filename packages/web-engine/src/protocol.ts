@@ -31,6 +31,7 @@ export type Command =
       canvas: OffscreenCanvas
       clock: SharedArrayBuffer
       transport: SharedArrayBuffer
+      decodePriority: Int32Array
       rate: number
     }
   | {

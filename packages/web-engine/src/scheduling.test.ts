@@ -4,12 +4,21 @@ import {
   cutIndexAt,
   frameCovers,
   frameIndexAt,
+  keyframeSkipsDecode,
   needsSeek,
   pickStream,
   planAt,
   planCuts,
   sourceTimeAt,
 } from './scheduling.ts'
+
+test('catching up uses a keyframe only if it skips more than a decode queue', () => {
+  const keyframe = { sequenceNumber: 30, microsecondTimestamp: 1_000_000 }
+  expect(keyframeSkipsDecode(keyframe, 35, 8, 1_800_000)).toBe(false)
+  expect(keyframeSkipsDecode(keyframe, 22, 8, 1_800_000)).toBe(false)
+  expect(keyframeSkipsDecode(keyframe, 10, 8, 900_000)).toBe(false)
+  expect(keyframeSkipsDecode(keyframe, 10, 8, 1_800_000)).toBe(true)
+})
 
 const cuts = planCuts([
   {

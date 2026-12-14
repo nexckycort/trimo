@@ -8,7 +8,12 @@ import { reportError } from '@/nexo/nexo'
 import { editorStore, liveProject } from './editor-store'
 import { showUncropped } from './framing/crop-box-math'
 import { croppingClipId } from './framing/crop-store'
-import { attachEngine, playhead, setPlaybackRange } from './playback'
+import {
+  attachEngine,
+  playbackStore,
+  playhead,
+  setPlaybackRange,
+} from './playback'
 import { stabilizationStore } from './stabilize/stabilize-store'
 import { toolStore } from './tools/tool-store'
 
@@ -124,6 +129,7 @@ export const mountPreview = (host: HTMLElement) => {
         trimoEngine: engine,
         trimoEditorStore: editorStore,
         trimoPlayhead: playhead,
+        trimoPlayback: playbackStore,
       })
   })
 

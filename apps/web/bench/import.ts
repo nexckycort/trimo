@@ -1,6 +1,8 @@
 import { mkdir } from 'node:fs/promises'
 import { type Page, chromium } from 'playwright'
 import { build, preview } from 'vite'
+import type { playbackStore } from '../src/editor/playback'
+import { gapStats } from './import-stats'
 
 const root = `${import.meta.dir}/..`
 const benchDir = `${root}/node_modules/.import-bench`
@@ -38,13 +40,19 @@ const server = await preview({
   build: { outDir },
   preview: { port: 0, strictPort: false },
 })
-const origin = server.resolvedUrls!.local[0]
+const origin = server.resolvedUrls?.local[0]
+if (!origin) {
+  await server.close()
+  throw new Error('The import benchmark server did not expose a local URL')
+}
 
 const instrument = () => {
   const state = {
     frames: [] as number[],
     longTasks: [] as { start: number; duration: number }[],
     engineFrames: [] as number[],
+    playAt: null as number | null,
+    stopAt: null as number | null,
   }
   Object.assign(window, { trimoImportBench: state })
   new PerformanceObserver((list) =>
@@ -68,6 +76,8 @@ declare global {
       frames: number[]
       longTasks: { start: number; duration: number }[]
       engineFrames: number[]
+      playAt: number | null
+      stopAt: number | null
     }
     trimoEngine: {
       onFrame: (listener: (frame: { submittedAtMs: number }) => void) => void
@@ -75,29 +85,11 @@ declare global {
     trimoEditorStore: {
       state: { history: { present: { clips: unknown[] } } }
     }
+    trimoPlayback: typeof playbackStore
   }
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-const gapStats = (times: readonly number[]) => {
-  const gaps = times
-    .slice(1)
-    .map((time, index) => time - times[index])
-    .sort((a, b) => a - b)
-  const at = (fraction: number) =>
-    Math.round((gaps[Math.floor(gaps.length * fraction)] ?? 0) * 10) / 10
-  const spanMs = (times.at(-1) ?? 0) - (times[0] ?? 0)
-  return {
-    frames: times.length,
-    fps: Math.round((times.length / Math.max(spanMs, 1)) * 1000 * 10) / 10,
-    p50Ms: at(0.5),
-    p95Ms: at(0.95),
-    maxMs: Math.round((gaps.at(-1) ?? 0) * 10) / 10,
-    over20Ms: gaps.filter((gap) => gap > 20).length,
-    over33Ms: gaps.filter((gap) => gap > 33.4).length,
-  }
-}
 
 const proxiesDone = (page: Page) =>
   page.evaluate(async () => {
@@ -183,11 +175,21 @@ try {
     { timeout: 60_000, polling: 50 }
   )
   const importedAt = await page.evaluate(() => performance.now())
-  await page.evaluate(() =>
+  await page.evaluate(() => {
+    const state = window.trimoImportBench
     window.trimoEngine.onFrame((frame) =>
-      window.trimoImportBench.engineFrames.push(frame.submittedAtMs)
+      state.engineFrames.push(frame.submittedAtMs)
     )
-  )
+    const subscription = window.trimoPlayback.subscribe(() => {
+      if (window.trimoPlayback.state.playing) {
+        state.playAt ??= performance.now()
+        return
+      }
+      if (state.playAt === null) return
+      state.stopAt = performance.now()
+      subscription.unsubscribe()
+    })
+  })
   if (!idle) await page.getByRole('button', { name: 'Play' }).click()
   const deadline = Date.now() + 300_000
   while ((await proxiesDone(page)) < CLIPS) {
@@ -202,6 +204,8 @@ try {
   const timeOrigin = await page.evaluate(() => performance.timeOrigin)
   const engineFrames = result.engineFrames.map((at) => at - timeOrigin)
   const tasks = result.longTasks.filter((task) => task.start >= importAt)
+  const playUntil = Math.min(result.stopAt ?? proxiedAt, proxiedAt)
+  const playAt = result.playAt
   console.log(
     JSON.stringify(
       {
@@ -221,6 +225,12 @@ try {
         preview: {
           first5s: windowed(engineFrames, importedAt, importedAt + 5000),
           untilProxied: windowed(engineFrames, importedAt, proxiedAt),
+          ...(playAt !== null && {
+            duringPlayback: gapStats(engineFrames, {
+              fromMs: playAt,
+              toMs: playUntil,
+            }),
+          }),
         },
         ...(steady && {
           playback: {
@@ -228,16 +238,16 @@ try {
             preview: windowed(engineFrames, steady.fromMs, steady.toMs),
             previewStalls: engineFrames
               .filter((time) => time >= steady.fromMs && time <= steady.toMs)
-              .flatMap((time, index, times) =>
-                index > 0 && time - times[index - 1] > 100
-                  ? [
-                      {
-                        atMs: Math.round(times[index - 1] - steady.playMs),
-                        gapMs: Math.round(time - times[index - 1]),
-                      },
-                    ]
-                  : []
-              ),
+              .flatMap((time, index, times) => {
+                const previous = times[index - 1]
+                if (previous === undefined || time - previous <= 100) return []
+                return [
+                  {
+                    atMs: Math.round(previous - steady.playMs),
+                    gapMs: Math.round(time - previous),
+                  },
+                ]
+              }),
           },
         }),
       },

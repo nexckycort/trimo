@@ -5,7 +5,12 @@ import {
   PLAYING,
   VIDEO_HOLD,
 } from '@trimo/web-audio/transport'
-import { createSeekClock, epochMs } from './activity.ts'
+import {
+  createDecodePriority,
+  createSeekClock,
+  epochMs,
+  setPreviewVisible,
+} from './activity.ts'
 import { createClock, readClock } from './clock.ts'
 import type {
   Command,
@@ -80,7 +85,8 @@ export const createEngine = (
   const time = createClock()
   const transport = createTransport()
   const seekedAt = createSeekClock()
-  const unwatchPreview = watchPreview({ transport, seekedAt })
+  const decodePriority = createDecodePriority(!document.hidden)
+  const unwatchPreview = watchPreview({ transport, seekedAt, decodePriority })
   const surface = canvas.transferControlToOffscreen()
   const worker = new Worker(new URL('./engine.worker.ts', import.meta.url), {
     type: 'module',
@@ -92,10 +98,14 @@ export const createEngine = (
       canvas: surface,
       clock: time.buffer,
       transport: transport.buffer,
+      decodePriority,
       rate: AUDIO_RATE,
     } satisfies Command,
     [surface]
   )
+  const visibilityChanged = () =>
+    setPreviewVisible(decodePriority, !document.hidden)
+  document.addEventListener('visibilitychange', visibilityChanged)
 
   const frameListeners = new Set<(frame: FrameEvent) => void>()
   const timeListeners = new Set<(timeUs: number) => void>()
@@ -299,6 +309,7 @@ export const createEngine = (
     },
     dispose() {
       if (disposing) return disposing
+      document.removeEventListener('visibilitychange', visibilityChanged)
       unwatchPreview()
       cancelAnimationFrame(animation)
       timeListeners.clear()

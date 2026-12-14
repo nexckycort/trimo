@@ -21,6 +21,7 @@ import {
   Output,
   QUALITY_HIGH,
 } from 'mediabunny'
+import { createDecodePriority } from '../../activity.ts'
 import { createClock } from '../../clock.ts'
 import { FrameStream } from '../../decode.ts'
 import type { Command, WorkerEvent } from '../../protocol.ts'
@@ -279,6 +280,7 @@ const renderAdjacentOverlays = async () => {
           canvas,
           clock: clock.buffer,
           transport: transport.buffer,
+          decodePriority: createDecodePriority(),
           rate: 48_000,
         },
         [canvas]

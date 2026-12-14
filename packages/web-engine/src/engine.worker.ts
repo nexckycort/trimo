@@ -11,6 +11,7 @@ import {
   transportFrame,
   VIDEO_HOLD,
 } from '@trimo/web-audio/transport'
+import { setDecoderNeeded, videoNeedsPriority } from './activity.ts'
 import {
   createFollower,
   followAudio,
@@ -52,6 +53,9 @@ const SCHEMA_VERSION = 9 satisfies TimelineVersion
 
 let clock: Int32Array
 let transport: Int32Array
+let decodePriority: Int32Array
+let decodePrioritySet = false
+let needsDecoder = false
 let rate = 48_000
 let canvas: OffscreenCanvas
 let renderer: Renderer | undefined
@@ -197,14 +201,18 @@ const advance = (now: number) => {
 
 const render = () => {
   if (rendererFailed) {
+    setDecoderPriority(false)
     dirty = false
     if (awaiting) release()
     return
   }
   const timeUs = Math.max(0, Math.min(positionUs, durationUs - 1))
+  needsDecoder = false
+  const exact =
+    !playing || (awaiting && Atomics.load(transport, VIDEO_HOLD) !== 0)
   planAt(plan, cuts, timeUs, CUT_LOOKAHEAD_US)
   planScene(scene, cuts, transitions, plannedOverlays, timeUs)
-  pool.beginTick()
+  pool.beginTick(!exact)
   images.beginTick()
   let ready = true
   let animated = scene.transition !== null
@@ -220,7 +228,8 @@ const render = () => {
       cuts[index]!.kind,
       scene.mainSourceUs[slot]!,
       mainVideo[slot]!,
-      awaiting || (index !== drawnCut && slot === scene.mainCount - 1)
+      exact &&
+        (awaiting || (index !== drawnCut && slot === scene.mainCount - 1))
     )
     ready &&= picture !== undefined
     layer.picture = picture ?? undefined
@@ -236,18 +245,15 @@ const render = () => {
   for (let slot = 0; slot < scene.overlayCount; slot++) {
     const index = scene.overlays[slot]!
     const layer = overlaySlot(composed, slot)
+    const precise = exact && (awaiting || shownOverlays[index] === 0)
     const picture = acquire(
       overlayMedia[index]!,
       overlays[index]!.kind,
       scene.overlaySourceUs[slot]!,
       overlayVideo[slot]!,
-      awaiting || shownOverlays[index] === 0
+      precise
     )
-    const matte = acquireMatte(
-      index,
-      timeUs,
-      awaiting || shownOverlays[index] === 0
-    )
+    const matte = acquireMatte(index, timeUs, precise)
     ready &&= picture !== undefined && matte !== undefined
     layer.picture = picture ?? undefined
     layer.overlay = overlays[index]
@@ -262,6 +268,7 @@ const render = () => {
   prefetch(timeUs)
   pool.endTick()
   images.endTick()
+  setDecoderPriority(needsDecoder)
   if (!ready || !renderer) return
   const filterRevision = renderer.selectFilters(timeUs)
   const textChanged = renderer.prepareTexts(timeUs)
@@ -309,6 +316,12 @@ const render = () => {
   if (awaiting) release()
 }
 
+const setDecoderPriority = (behind: boolean) => {
+  if (behind === decodePrioritySet) return
+  decodePrioritySet = behind
+  setDecoderNeeded(decodePriority, behind)
+}
+
 const acquire = (
   source: KeyedMedia,
   kind: EngineSegment['kind'],
@@ -320,6 +333,7 @@ const acquire = (
   const stream = pool.acquire(source, sourceUs)
   if (!stream) return null
   const decoded = stream.frameAt(sourceUs, precise)
+  needsDecoder ||= videoNeedsPriority(decoded, sourceUs, stream.weight)
   if (!decoded) return undefined
   target.frame = decoded
   target.aspect = stream.aspect
@@ -339,7 +353,9 @@ const acquireMatte = (
   const matteUs = matteTimeUs(overlays[index]!, cutout, timeUs) ?? 0
   const stream = pool.acquire(source, matteUs)
   if (!stream) return null
-  return stream.frameAt(matteUs, precise)
+  const decoded = stream.frameAt(matteUs, precise)
+  needsDecoder ||= videoNeedsPriority(decoded, matteUs, stream.weight)
+  return decoded
 }
 
 const prefetch = (timeUs: number) => {
@@ -569,6 +585,7 @@ self.addEventListener('message', (event: MessageEvent<Command>) => {
   }
   clock = new Int32Array(message.clock)
   transport = new Int32Array(message.transport)
+  decodePriority = message.decodePriority
   rate = message.rate
   canvas = message.canvas
   void start()

@@ -50,7 +50,7 @@ export const frameCovers = (
     ? timeUs < next.timestamp
     : timeUs < frame.timestamp + (frame.duration ?? 0)
 
-const SEEK_AHEAD_US = 500_000
+export const SEEK_AHEAD_US = 500_000
 
 export type DecodePlan = { index: number; sourceUs: number; next: number }
 
@@ -81,6 +81,15 @@ export const needsSeek = (buffered: Buffered, targetUs: number) =>
   targetUs < buffered.startUs ||
   targetUs >
     Math.max(buffered.endUs, buffered.seekTargetUs ?? 0) + SEEK_AHEAD_US
+
+export const keyframeSkipsDecode = (
+  keyframe: { sequenceNumber: number; microsecondTimestamp: number },
+  submittedThrough: number,
+  queueLimit: number,
+  targetUs: number
+) =>
+  keyframe.sequenceNumber > submittedThrough + queueLimit &&
+  keyframe.microsecondTimestamp <= targetUs
 
 export const pickStream = (
   streams: readonly (Buffered & { source: unknown; usedAt: number })[],

@@ -11,6 +11,7 @@ export const createStreamPool = (
   const streams: FrameStream[] = []
   const failed = new Set<string>()
   let tick = 0
+  let following = false
 
   const weight = () =>
     streams.reduce((total, stream) => total + stream.weight, 0)
@@ -31,8 +32,9 @@ export const createStreamPool = (
   }
 
   return {
-    beginTick() {
+    beginTick(continuousPlayback: boolean) {
       tick++
+      following = continuousPlayback
     },
     endTick() {
       while (weight() > MAX_STREAMS && evict()) continue
@@ -41,7 +43,8 @@ export const createStreamPool = (
       if (failed.has(source.key)) return undefined
       const found = streams[pickStream(streams, source.key, targetUs, tick)]
       if (found) {
-        if (needsSeek(found, targetUs)) found.seek(targetUs)
+        if (needsSeek(found, targetUs))
+          found.seek(targetUs, following && !prefetch)
         found.usedAt = tick
         return found
       }

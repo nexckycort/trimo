@@ -10,7 +10,12 @@ import {
   VideoSample,
   VideoSampleSource,
 } from 'mediabunny'
-import { epochMs, type PreviewActivity, previewBusy } from './activity.ts'
+import {
+  epochMs,
+  type PreviewActivity,
+  previewBusy,
+  previewNeedsDecoder,
+} from './activity.ts'
 import { proxySurface } from './proxy-surface.ts'
 import { TrackDecoder } from './track-decoder.ts'
 
@@ -20,6 +25,7 @@ const PROXY_CODEC = 'avc1.42e02a'
 const PROXY_BITRATE = 3_000_000
 const IN_FLIGHT = 3
 const DECODE_QUEUE = 8
+const PREVIEW_RETRY_MS = 25
 
 const createProxy = async (assetId: string, blob: Blob) => {
   const input = new Input({
@@ -140,7 +146,7 @@ async function* decodeFrames(track: InputVideoTrack) {
   if (!config) throw new Error('Proxy source has no decodable video')
   const packets = new EncodedPacketSink(track)
   const frames: VideoFrame[] = []
-  const state: { failure: unknown; flushed: boolean } = {
+  const status: { failure: unknown; flushed: boolean } = {
     failure: undefined,
     flushed: false,
   }
@@ -150,15 +156,15 @@ async function* decodeFrames(track: InputVideoTrack) {
       frames.push(frame)
     },
     onError: (error) => {
-      state.failure = error
+      status.failure = error
     },
     onWake: () => {},
   })
   await decoder.configure(config)
   try {
     let packet = await packets.getFirstPacket()
-    while (packet || frames.length > 0 || !state.flushed) {
-      if (state.failure) throw state.failure
+    while (packet || frames.length > 0 || !status.flushed) {
+      if (status.failure) throw status.failure
       const frame = frames.shift()
       if (frame) {
         yield new VideoSample(frame, { rotation: track.rotation })
@@ -167,12 +173,15 @@ async function* decodeFrames(track: InputVideoTrack) {
       if (!packet) {
         // oxlint-disable-next-line eslint/no-await-in-loop -- the last frames only leave the decoder on flush.
         await decoder.flush()
-        state.flushed = true
+        status.flushed = true
         continue
       }
-      if (decoder.decodeQueueSize >= decodeQueueLimit()) {
+      const givePreviewTime = previewNeedsDecoder(state.previews, epochMs())
+      if (givePreviewTime || decoder.decodeQueueSize >= decodeQueueLimit()) {
         // oxlint-disable-next-line eslint/no-await-in-loop -- the queue is the decoder's backpressure.
-        await decoder.waitForQueue(decodeQueueLimit())
+        await (givePreviewTime
+          ? new Promise((resolve) => setTimeout(resolve, PREVIEW_RETRY_MS))
+          : decoder.waitForQueue(decodeQueueLimit()))
         continue
       }
       decoder.decode(packet)
