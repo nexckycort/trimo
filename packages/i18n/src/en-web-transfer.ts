@@ -34,7 +34,9 @@ export const enWebTransfer = {
     noSpacePhone:
       'There is not enough free space on the phone for this project.',
     undecodable: (count: number, codec: string) =>
-      `${count} clips use ${codec}, which this phone cannot play.`,
+      count === 1
+        ? `1 clip uses ${codec}, which this phone cannot play.`
+        : `${count} clips use ${codec}, which this phone cannot play.`,
     interrupted:
       'The transfer was interrupted. Try again to resume where it stopped.',
     badCode: 'Enter the 16-character code shown on your phone.',

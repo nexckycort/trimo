@@ -1,8 +1,8 @@
 import type { TransferFile } from '@trimo/core'
-import { useReducer, useState, type ReactNode } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import ArrowUpwardIcon from '~icons/material-symbols/arrow-upward'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
 import { strings } from '@/i18n/strings'
 import type { Phone } from './phone-client'
 import type {
@@ -58,31 +58,40 @@ type SendAction =
 const initialPhase: SendPhase = { tag: 'Code', code: '' }
 
 export function SendToPhoneButton({ projectId }: { projectId: string }) {
+  const [open, setOpen] = useState(false)
   return (
-    <SendToPhoneDialog projectId={projectId}>
-      <Button variant='outline'>
+    <>
+      <Button variant='outline' onClick={() => setOpen(true)}>
         <ArrowUpwardIcon />
         {strings.transfer.send}
       </Button>
-    </SendToPhoneDialog>
+      <SendToPhoneDialog
+        projectId={projectId}
+        open={open}
+        onOpenChange={setOpen}
+      />
+    </>
   )
 }
 
 export function SendToPhoneDialog({
   projectId,
-  children,
+  open,
+  onOpenChange,
 }: {
   projectId: string
-  children: ReactNode
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [modules, setModules] = useState<Awaited<
     ReturnType<typeof loadModules>
   > | null>(null)
   const [phase, dispatch] = useReducer(sendReducer, initialPhase)
+  useEffect(() => {
+    if (open) void loadModules().then(setModules, () => setModules(null))
+  }, [open])
   const updateOpen = (next: boolean) => {
-    setOpen(next)
-    if (next) void loadModules().then(setModules)
+    onOpenChange(next)
     if (!next) {
       if (phase.tag === 'Sending') phase.controller.abort()
       dispatch({ tag: 'Set', phase: initialPhase })
@@ -184,7 +193,6 @@ export function SendToPhoneDialog({
   const title = strings.transfer.send
   return (
     <Dialog open={open} onOpenChange={updateOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
       {open ? (
         <TransferDialogFrame
           title={title}

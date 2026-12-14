@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { PROJECT_VERSION } from '@trimo/core'
 import type { Page } from 'playwright'
 import {
   chooseAdded,
@@ -76,6 +77,13 @@ const deleteProjectFromHome = async (page: Page, name: string) => {
   await page
     .getByRole('link', { name: `Open ${name}` })
     .waitFor({ state: 'detached' })
+}
+
+const openCardSend = async (page: Page, name: string, code: string) => {
+  await page.getByRole('link', { name: 'Back to my videos' }).click()
+  await page.getByRole('button', { name: `More options for ${name}` }).click()
+  await page.getByRole('menuitem', { name: 'Send to phone' }).click()
+  await submitCode(page, code)
 }
 
 transferFlow('projects transfer to the phone and back', async (page) => {
@@ -191,3 +199,52 @@ transferFlow('incorrect phone codes show the lockout message', async (page) => {
     await phone.stop()
   }
 })
+
+transferFlow(
+  'phone without AVC shows a warning and can still receive the project',
+  async (page) => {
+    await openEditor(page)
+    await addClip(page)
+    const name = (await project(page)).name
+    const phone = await startFakePhone({ origin: new URL(page.url()).origin })
+    try {
+      await openCardSend(page, name, phone.code)
+      const warning = page.getByRole('alert')
+      await warning.getByText(/1 clip uses avc/i).waitFor()
+      expect(await warning.textContent()).not.toContain('media/')
+      await page.getByRole('button', { name: 'Send anyway' }).click()
+      await page
+        .getByRole('status')
+        .getByText(/project is on your phone/i)
+        .waitFor()
+      expect(phone.commitCalls()).toBe(1)
+      expect((await phone.uploadedFiles()).length).toBeGreaterThan(0)
+    } finally {
+      await phone.stop()
+    }
+  }
+)
+
+transferFlow(
+  'older phone version stops before uploading a project',
+  async (page) => {
+    await openEditor(page)
+    await addClip(page)
+    const name = (await project(page)).name
+    const phone = await startFakePhone({
+      origin: new URL(page.url()).origin,
+      projectVersion: PROJECT_VERSION - 1,
+    })
+    try {
+      await openCardSend(page, name, phone.code)
+      await page
+        .getByRole('alert')
+        .getByText(/update trimo on the phone/i)
+        .waitFor()
+      expect(await phone.uploadedFiles()).toEqual([])
+      expect(phone.commitCalls()).toBe(0)
+    } finally {
+      await phone.stop()
+    }
+  }
+)

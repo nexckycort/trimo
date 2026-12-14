@@ -41,6 +41,7 @@ export const startFakePhone = async (options: {
   dropDownloadOnceAfterBytes?: number
   dropUploadOnceAfterBytes?: number
   origin: string
+  projectVersion?: number
 }) => {
   if (!privateAddress) throw new Error('No private IPv4 address is available')
   const work = await mkdtemp(
@@ -288,7 +289,7 @@ export const startFakePhone = async (options: {
       protocol: 1,
       platform: 'android',
       appVersion: 'e2e',
-      projectVersion: PROJECT_VERSION,
+      projectVersion: options.projectVersion ?? PROJECT_VERSION,
       archiveFormatVersion: ARCHIVE_FORMAT_VERSION,
       decoders: options.decoders ?? [],
       offer,

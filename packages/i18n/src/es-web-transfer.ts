@@ -39,7 +39,9 @@ export const esWebTransfer: typeof enWebTransfer = {
     noSpacePhone:
       'No hay suficiente espacio libre en el celular para este proyecto.',
     undecodable: (count, codec) =>
-      `${count} clips usan ${codec}, que este celular no puede reproducir.`,
+      count === 1
+        ? `1 clip usa ${codec}, que este celular no puede reproducir.`
+        : `${count} clips usan ${codec}, que este celular no puede reproducir.`,
     interrupted:
       'Se interrumpió la transferencia. Inténtalo de nuevo para continuar desde donde quedó.',
     badCode: 'Ingresa el código de 16 caracteres que aparece en tu celular.',

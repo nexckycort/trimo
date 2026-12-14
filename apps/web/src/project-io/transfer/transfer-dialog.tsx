@@ -182,7 +182,7 @@ export function DecoderWarningStep({
   onSend,
   onCancel,
 }: {
-  files: readonly { path: string; codec?: string | undefined }[]
+  files: readonly { codec?: string | undefined }[]
   onSend: () => void
   onCancel: () => void
 }) {
@@ -192,13 +192,6 @@ export function DecoderWarningStep({
       <p role='alert' className='text-sm'>
         {strings.transfer.undecodable(files.length, codecs.join(', '))}
       </p>
-      <ul className='max-h-40 overflow-auto text-sm text-muted-foreground'>
-        {files.map((file) => (
-          <li key={file.path}>
-            {file.path} · {file.codec ?? 'unknown'}
-          </li>
-        ))}
-      </ul>
       <DialogFooter>
         <Button variant='outline' onClick={onCancel}>
           {strings.transfer.cancelSend}
