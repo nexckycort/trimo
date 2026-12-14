@@ -56,7 +56,7 @@ export const useExport = (job: ExportJob, opened: boolean) => {
   )
 
   useEffect(() => {
-    if (!opened) return
+    if (!opened) return undefined
     const subscription = TrimoEngine.addListener('onExportProgress', (event) =>
       window.report(event.progress)
     )
