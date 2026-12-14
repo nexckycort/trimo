@@ -48,12 +48,22 @@ const importProject = async (uri: string): Promise<ImportResult> => {
     archiveFailure
   )
   if (!Array.isArray(files)) return files
+  const result = await importProjectFromStaging({ staging, files })
+  deleteReceivedCopy(uri)
+  return result
+}
+
+export const importProjectFromStaging = async (input: {
+  staging: Directory
+  files: readonly string[]
+  manifest?: string
+}): Promise<ImportResult> => {
   const read = (name: string) =>
-    files.includes(name) ? new File(staging, name).text() : null
+    input.files.includes(name) ? new File(input.staging, name).text() : null
   const imported = fromProjectArchive({
-    manifest: await read(ARCHIVE_MANIFEST),
+    manifest: input.manifest ?? (await read(ARCHIVE_MANIFEST)),
     project: await read(ARCHIVE_PROJECT),
-    files,
+    files: input.files,
     mediaDirUri: documentDir('media').uri,
     lutDirUri: documentDir('luts').uri,
     isTaken: projectExists,
@@ -64,12 +74,13 @@ const importProject = async (uri: string): Promise<ImportResult> => {
     await Promise.all(
       imported.media
         .filter((entry) => !new File(entry.uri).exists)
-        .map((entry) => new File(staging, entry.path).move(new File(entry.uri)))
+        .map((entry) =>
+          new File(input.staging, entry.path).move(new File(entry.uri))
+        )
     )
     await saveProject(imported.project)
   }
-  staging.delete()
-  deleteReceivedCopy(uri)
+  input.staging.delete()
   return imported._tag === 'Ok'
     ? { _tag: 'Ok', id: imported.project.id }
     : imported

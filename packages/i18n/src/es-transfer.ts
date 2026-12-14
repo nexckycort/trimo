@@ -1,0 +1,37 @@
+import type { TransferStrings } from './en-transfer.ts'
+
+export const esTransfer: { transfer: TransferStrings } = {
+  transfer: {
+    title: 'Conecta con tu celular',
+    intro: 'Escribe el código que aparece en tu celular para conectarte.',
+    codeLabel: 'Código del celular',
+    codePlaceholder: 'XXXX-XXXX-XXXX-XXXX',
+    connect: 'Conectar',
+    connecting: 'Conectando…',
+    wrongCode: 'El código no es correcto. Inténtalo de nuevo.',
+    locked:
+      'Hubo demasiados intentos. Vuelve a abrir Conectar con PC en tu celular.',
+    pairFailed: 'No se pudo conectar. Revisa el código e inténtalo de nuevo.',
+    connected: 'Conectado con tu celular',
+    offerTitle: 'Proyecto en tu celular',
+    noOffer: 'No hay ningún proyecto para descargar ahora.',
+    downloadArchive: 'Descargar proyecto .trimo',
+    packing: 'Preparando el proyecto…',
+    uploadTitle: 'Envía un proyecto .trimo a tu celular',
+    chooseFile: 'Elegir archivo .trimo',
+    upload: 'Enviar proyecto',
+    uploading: 'Enviando proyecto…',
+    uploadProgress: 'Progreso de carga',
+    importProgress: 'Progreso de importación',
+    noSpace: 'No hay suficiente espacio libre en el celular.',
+    busy: 'El celular está importando otro proyecto. Inténtalo de nuevo pronto.',
+    failed: 'La transferencia falló. Inténtalo de nuevo.',
+    imported: 'El proyecto se importó correctamente.',
+    corrupt: 'El archivo del proyecto está dañado y no se pudo importar.',
+    newer: 'Este proyecto se creó con una versión más reciente de Trimo.',
+    bytes: 'B',
+    kilobytes: 'KB',
+    megabytes: 'MB',
+    gigabytes: 'GB',
+  },
+}

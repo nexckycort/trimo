@@ -11,6 +11,7 @@ import { esStoryboard } from './es-storyboard.ts'
 import { esTemplates } from './es-templates.ts'
 import { esText } from './es-text.ts'
 import { esTranscript } from './es-transcript.ts'
+import { esTransfer } from './es-transfer.ts'
 import { esVisual } from './es-visual.ts'
 
 export const es: Strings = {
@@ -41,6 +42,7 @@ export const es: Strings = {
     fromNewerVersion:
       'Este proyecto se creó con una versión más reciente de Trimo. Actualiza la app para importarlo.',
   },
+  ...esTransfer,
   relativeDate: {
     justNow: 'Justo ahora',
     minutesAgo: (minutes) => `Hace ${minutes} min`,
