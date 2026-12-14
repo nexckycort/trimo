@@ -23,11 +23,8 @@ export type ImportResult =
   | { _tag: 'NoSpace' }
   | { _tag: 'Failed' }
 
-export const importProjectArchive = (archive: File): Promise<ImportResult> => {
-  const imported = importing.then(() => importArchive(archive))
-  importing = imported.catch(() => undefined)
-  return imported
-}
+export const importProjectArchive = (archive: File): Promise<ImportResult> =>
+  importArchive(archive)
 
 let importing: Promise<unknown> = Promise.resolve()
 
@@ -43,16 +40,47 @@ const importArchive = async (archive: File): Promise<ImportResult> => {
       ? entryText(archive, entry).catch(() => null)
       : null
   }
-  const [manifest, project, projectFiles] = await Promise.all([
+  const [manifest, project] = await Promise.all([
     text(ARCHIVE_MANIFEST),
     text(ARCHIVE_PROJECT),
-    listFiles(PROJECTS_DIR),
   ])
-  const taken = new Set(projectFiles.map((handle) => projectIdOf(handle.name)))
-  const imported = fromProjectArchive({
+  return importProjectContents({
     manifest,
     project,
     files: entries.map((entry) => entry.name),
+    sizes: Object.fromEntries(entries.map((entry) => [entry.name, entry.size])),
+    place: async (media) => {
+      const entry = byName.get(media.path)
+      if (!entry) return false
+      return writeFile(media.uri, await entryStream(archive, entry)).then(
+        () => true,
+        () => false
+      )
+    },
+  })
+}
+
+export const importProjectContents = (input: {
+  manifest: string | null
+  project: string | null
+  files: readonly string[]
+  sizes: Record<string, number>
+  place: (media: { path: string; uri: string }) => Promise<boolean>
+}): Promise<ImportResult> => {
+  const imported = importing.then(() => importContents(input))
+  importing = imported.catch(() => undefined)
+  return imported
+}
+
+const importContents = async (
+  input: Parameters<typeof importProjectContents>[0]
+): Promise<ImportResult> => {
+  const projectFiles = await listFiles(PROJECTS_DIR)
+  const taken = new Set(projectFiles.map((handle) => projectIdOf(handle.name)))
+  const imported = fromProjectArchive({
+    manifest: input.manifest,
+    project: input.project,
+    files: input.files,
     mediaDirUri: MEDIA_DIR,
     lutDirUri: LUTS_DIR,
     isTaken: (id) => taken.has(id),
@@ -68,23 +96,14 @@ const importArchive = async (archive: File): Promise<ImportResult> => {
     )
   ).flat()
   const needed = missing.reduce(
-    (total, media) => total + (byName.get(media.path)?.size ?? 0),
+    (total, media) => total + (input.sizes[media.path] ?? 0),
     0
   )
   const estimate = await navigator.storage.estimate()
   if ((estimate.quota ?? Infinity) - (estimate.usage ?? 0) < needed)
     return { _tag: 'NoSpace' }
   void requestPersistence()
-  const copied = await Promise.all(
-    missing.map(async (media) => {
-      const entry = byName.get(media.path)
-      if (!entry) return false
-      return writeFile(media.uri, await entryStream(archive, entry)).then(
-        () => true,
-        () => false
-      )
-    })
-  )
+  const copied = await Promise.all(missing.map((media) => input.place(media)))
   if (copied.includes(false)) {
     await Promise.all(missing.map((media) => removeFile(media.uri)))
     return { _tag: 'Failed' }
