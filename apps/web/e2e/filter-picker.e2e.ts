@@ -121,6 +121,7 @@ flow(
     await page.keyboard.press('ArrowRight')
     await focused(tab('Favorites'), 'ArrowRight moves to Favorites')
     await page.keyboard.press('ArrowRight')
+    await focused(tab('Featured'), 'ArrowRight moves to Featured')
     await page.keyboard.press('ArrowRight')
     await focused(tab('Cinema'), 'the arrows reach Cinema')
     await page.keyboard.press('Space')
