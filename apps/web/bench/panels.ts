@@ -132,6 +132,7 @@ try {
   await page
     .locator('input[type=file][multiple]')
     .setInputFiles(clips.map((clip) => `${fixtures}/${clip.name}`))
+  await page.getByRole('button', exact('Agregar todo')).click()
   await page.waitForFunction(
     async () => {
       const storage = await navigator.storage.getDirectory()

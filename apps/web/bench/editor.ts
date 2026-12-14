@@ -117,7 +117,9 @@ const firstDrawAt = (page: Page) =>
   )
 
 const waitForTimeline = async (page: Page) => {
-  await page.locator('section[aria-label] canvas').last().waitFor()
+  await page
+    .locator('section[aria-label="Timeline"] canvas[aria-label="Timeline"]')
+    .waitFor()
   const deadline = Date.now() + 5000
   while (Date.now() < deadline) {
     const at = await firstDrawAt(page)
@@ -183,6 +185,7 @@ try {
   await page
     .locator('input[type=file][multiple]')
     .setInputFiles([...clips.map((clip) => `${fixtures}/${clip.name}`), tone])
+  await page.getByRole('button', { name: 'Add all' }).click()
   await page.waitForFunction(
     async () => {
       const storage = await navigator.storage.getDirectory()

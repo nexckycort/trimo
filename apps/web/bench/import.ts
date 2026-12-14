@@ -175,6 +175,7 @@ try {
   if (trace && !playback) await startTrace(page, 'import-trace.json')
   const importAt = await page.evaluate(() => performance.now())
   await page.locator('input[type=file][multiple]').setInputFiles(clips)
+  await page.getByRole('button', { name: 'Add all' }).click()
   await page.waitForFunction(
     (count) =>
       window.trimoEditorStore.state.history.present.clips.length >= count,
