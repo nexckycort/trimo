@@ -1,6 +1,15 @@
-export const directory = async (name: string) => {
+export const directory = async (path: string) => {
   const root = await navigator.storage.getDirectory()
-  return name ? root.getDirectoryHandle(name, { create: true }) : root
+  if (!path) return root
+  return path
+    .split('/')
+    .reduce(
+      (parent, name) =>
+        parent.then((handle) =>
+          handle.getDirectoryHandle(name, { create: true })
+        ),
+      Promise.resolve(root)
+    )
 }
 
 export const readFile = async (path: string) => {

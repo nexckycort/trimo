@@ -13,19 +13,22 @@ export const scaledFrameSize = (
 export const borrowPlayhead = async <T>(
   playback: {
     playheadUs: () => number
-    playing: () => boolean
+    rate: () => number
     seek: (timeUs: number) => void
-    play: () => void
+    setRate: (rate: number) => void
   },
   render: () => Promise<number | null>,
   capture: (frameUs: number | null) => Promise<T>
 ) => {
-  const before = { timeUs: playback.playheadUs(), playing: playback.playing() }
+  const before = { timeUs: playback.playheadUs(), rate: playback.rate() }
   const rendering = render()
   const borrowedUs = playback.playheadUs()
-  return capture(await rendering).finally(() => {
-    if (playback.playheadUs() !== borrowedUs) return
-    playback.seek(before.timeUs)
-    if (before.playing) playback.play()
-  })
+  try {
+    return await capture(await rendering)
+  } finally {
+    if (playback.playheadUs() === borrowedUs) {
+      playback.seek(before.timeUs)
+      if (before.rate !== 0) playback.setRate(before.rate)
+    }
+  }
 }

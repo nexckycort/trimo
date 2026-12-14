@@ -190,8 +190,12 @@ export const stepFrames = (frames: 1 | -1) =>
 
 export const seekToEnd = () => seekPlayback(link.durationUs)
 
-export const shuttle = (key: ShuttleKey) => {
-  const rate = nextShuttleRate(isPlaying() ? 1 : link.rate, key)
+export const playbackRate = () => (isPlaying() ? 1 : link.rate)
+
+export const shuttle = (key: ShuttleKey) =>
+  setPlaybackRate(nextShuttleRate(playbackRate(), key))
+
+export const setPlaybackRate = (rate: number) => {
   if (rate === 0) return pausePlayback()
   if (rate === 1) return play()
   if (playbackStore.state.blocked) return

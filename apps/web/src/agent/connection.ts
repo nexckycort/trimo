@@ -6,12 +6,13 @@ import {
   type AgentAccess,
 } from '@trimo/agent'
 import { agentStore, setAgentState, type Pairing } from './agent-store'
-import { inboundStreams, sweepDryRunUploads } from './commands/media'
+import { inboundStreams } from './commands/media'
 import {
   agentCommandHandlers,
   createDispatcher,
   setAgentCommandHandlers,
 } from './dispatch'
+import { holdDryRunDirectory, sweepDryRunUploads } from './dry-run-uploads'
 import {
   abortOutboundStream,
   acknowledgeOutboundStream,
@@ -94,7 +95,7 @@ export const connect = async (
     setAgentState({ status: 'resume', pairing: nextPairing })
     return false
   }
-  await sweepDryRunUploads()
+  await Promise.all([holdDryRunDirectory(), sweepDryRunUploads()])
   if (!connectGate.isCurrent(attempt)) return false
   window.addEventListener('pagehide', sendUnload)
   setAgentState({ status: 'connecting', pairing: nextPairing })

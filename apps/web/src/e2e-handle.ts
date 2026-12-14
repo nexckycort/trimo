@@ -5,7 +5,7 @@ import {
   editorStore,
   select,
 } from '@/editor/editor-store'
-import { onPlayhead, seekPlayback } from '@/editor/playback'
+import { onPlayhead, playbackRate, seekPlayback } from '@/editor/playback'
 import { decodeViewSession } from '@/editor/session/view-session'
 import {
   analyzeStabilization,
@@ -32,6 +32,7 @@ export const e2eHandle = {
   savedView: async (id: string) => decodeViewSession(await readSession(id)),
   initialView,
   playheadUs,
+  playbackRate,
   movePlayhead: seekPlayback,
   onPlayhead,
 }

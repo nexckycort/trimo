@@ -3,7 +3,13 @@ import type { Asset } from '@trimo/core'
 import { Schema } from 'effect'
 import { mediaPath, toAsset } from '@/media/imported-media'
 import { probeMedia } from '@/media/probe'
-import { removeFile, requestPersistence, readFile } from '@/storage/opfs'
+import {
+  directory,
+  removeFile,
+  requestPersistence,
+  readFile,
+} from '@/storage/opfs'
+import { dryRunDirectory } from '../dry-run-uploads'
 import { createInboundStreams, type InboundUpload } from '../inbound-stream'
 
 export const UploadDescriptor = Schema.Struct({
@@ -25,22 +31,14 @@ const UploadParams = Schema.Struct({
   ),
 })
 
-const DRY_RUN_DIR = 'agent-dry-run'
-
-export const sweepDryRunUploads = () =>
-  navigator.storage
-    .getDirectory()
-    .then((root) => root.removeEntry(DRY_RUN_DIR, { recursive: true }))
-    .catch(() => undefined)
-
 export const inboundStreams = createInboundStreams(async (path) => {
-  const [directoryName, fileName] = path.split('/')
-  if (!directoryName || !fileName)
+  const slash = path.lastIndexOf('/')
+  const fileName = path.slice(slash + 1)
+  if (slash <= 0 || !fileName)
     throw new AgentError('bad_request', 'Invalid upload path')
-  const directory = await (
-    await navigator.storage.getDirectory()
-  ).getDirectoryHandle(directoryName, { create: true })
-  const handle = await directory.getFileHandle(fileName, { create: true })
+  const handle = await (
+    await directory(path.slice(0, slash))
+  ).getFileHandle(fileName, { create: true })
   const writable = await handle.createWritable()
   return {
     write: async (chunk) => {
@@ -70,16 +68,15 @@ export const importUploads = async (
   const uploads = decoded.success.uploads ?? []
   validateUploadReferences(ops, uploads.length)
   if (uploads.length === 0) return []
-  if (!decoded.success.dryRun) void requestPersistence()
+  const staging = decoded.success.dryRun ? dryRunDirectory : null
+  if (!staging) void requestPersistence()
   const pending = uploads.map((upload) => {
     const assetId = crypto.randomUUID()
     const path = mediaPath(assetId, { name: upload.name, type: upload.mime })
     return {
       ...upload,
       assetId,
-      path: decoded.success.dryRun
-        ? path.replace('media/', `${DRY_RUN_DIR}/`)
-        : path,
+      path: staging ? path.replace('media/', `${staging}/`) : path,
     }
   }) satisfies InboundUpload[]
   let stored

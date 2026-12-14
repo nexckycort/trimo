@@ -2,11 +2,11 @@ import { AgentError, PreviewSource, SocialPreviewLayout } from '@trimo/agent'
 import { Schema } from 'effect'
 import { editorStore } from '@/editor/editor-store'
 import {
-  play,
-  playbackStore,
+  playbackRate,
   playheadUs,
   renderedFrame,
   seekPlayback,
+  setPlaybackRate,
 } from '@/editor/playback'
 import { previewCanvas } from '@/editor/preview-surface'
 import type { AgentCommandHandler } from '../dispatch'
@@ -76,9 +76,9 @@ export const captureFrame: AgentCommandHandler = async (
   return borrowPlayhead(
     {
       playheadUs,
-      playing: () => playbackStore.state.playing,
+      rate: playbackRate,
       seek: seekPlayback,
-      play,
+      setRate: setPlaybackRate,
     },
     () => renderedFrame(options.timeUs ?? null, 5_000, options.exact ?? false),
     (frameUs) => captureCanvas(canvas, options, project, frameUs)

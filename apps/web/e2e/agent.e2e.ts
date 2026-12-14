@@ -12,7 +12,7 @@ import {
   movePlayhead,
   until,
 } from './support/app'
-import { startMcp } from './support/mcp'
+import { pairAgent, startMcp } from './support/mcp'
 
 flow('an agent imports clips and edits them as one undo step', async (page) => {
   const mcp = startMcp()
@@ -122,9 +122,14 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
         const pending = await (
           await navigator.storage.getDirectory()
         ).getDirectoryHandle('agent-dry-run')
-        return (await pending.values().next()).done
+        const tabs = await Array.fromAsync(pending.keys())
+        return Promise.all(
+          tabs.map(async (tab) =>
+            Array.fromAsync((await pending.getDirectoryHandle(tab)).keys())
+          )
+        )
       })
-    ).toBe(true)
+    ).toEqual([[]])
     expect((await mcp.tool('get_state')).value.revision).toBe(revision)
     expect(await history(page)).toEqual(before)
     const editResult = await mcp.tool('apply_edits', {
@@ -227,6 +232,33 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
     await mcp.stop()
   }
 })
+
+await gpuFlow(
+  'a frame capture resumes L shuttle at the same speed',
+  async (page) => {
+    const mcp = startMcp()
+    try {
+      await pairAgent(page, mcp)
+      await mcp.tool('create_project', { name: 'Shuttle capture' })
+      await page.waitForURL(/\/editor\//)
+      await mcp.tool('import_media', {
+        paths: [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`],
+      })
+      await movePlayhead(page, 0)
+      await page.keyboard.press('l')
+      await page.keyboard.press('l')
+      expect(await page.evaluate(() => window.trimo.playbackRate())).toBe(2)
+      const frame = await mcp.tool('preview_frame', {
+        timeUs: 1_000_000,
+        format: 'png',
+      })
+      expect(frame.images).toHaveLength(1)
+      expect(await page.evaluate(() => window.trimo.playbackRate())).toBe(2)
+    } finally {
+      await mcp.stop()
+    }
+  }
+)
 
 await gpuFlow(
   'an agent exports the timeline and grabs a preview frame',
