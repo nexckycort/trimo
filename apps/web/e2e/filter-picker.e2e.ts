@@ -89,7 +89,6 @@ flow(
     await page.waitForFunction(() => 'trimo' in window)
     await expectProject(page, (p) => p.clips.length === 1, 'the clip is back')
     await page.getByRole('region', { name: 'Timeline' }).waitFor()
-    await openClipFilters(page)
     await tab('Favorites').click()
     await filter('Vivid').waitFor()
     await filter('Sepia').waitFor()
