@@ -82,6 +82,16 @@ flow('a comment marks a region and survives a reload', async (page) => {
   await panel.getByRole('button', { name: 'Add comment' }).click()
   await panel.getByText('Make the title bigger').waitFor()
 
+  await until(
+    () =>
+      page.evaluate(async () => {
+        const present = window.trimo.editorStore.state.history.present
+        const loaded = await window.trimo.loadProject(present.id)
+        return loaded._tag === 'Ok' ? loaded.project.clips.length : 0
+      }),
+    (clips) => clips === 1,
+    'the project is saved'
+  )
   await page.reload()
   await page.waitForFunction(() => 'trimo' in window)
   await preview.getByRole('button', { name: 'Feedback' }).click()
