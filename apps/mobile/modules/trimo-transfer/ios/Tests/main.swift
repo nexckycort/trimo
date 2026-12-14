@@ -209,7 +209,7 @@ run("uploads append, resume, conflict drain, and size limit") {
   check(resume.status == 200 && json(resume)?["received"] as? Int == 5, "resume append")
   check(conflict.status == 409 && json(conflict)?["received"] as? Int == 5, "conflict body drained")
   check(oversized.status == 413, "declared size enforced")
-  check((try Data(contentsOf: uploadURL)) == Data("abcde".utf8), "uploaded bytes preserved")
+  check((try? Data(contentsOf: uploadURL)) == Data("abcde".utf8), "uploaded bytes preserved")
 }
 
 run("RPC responds and times out") {
