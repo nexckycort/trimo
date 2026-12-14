@@ -100,3 +100,27 @@ test('file progress adds each file once and groups files by transfer', () => {
   expect(transferProgressId('incoming/a1/media/clip.mp4')).toBe('incoming/a1')
   expect(transferProgressId('offer/media/clip.mp4')).toBe('offer')
 })
+
+test('completed download ranges add to one file progress', () => {
+  const group = {
+    direction: 'download' as const,
+    name: 'Cut',
+    bytes: 0,
+    total: 100,
+  }
+  const first = aggregateTransferProgress(group, new Map(), {
+    key: 'offer/media/clip.mp4',
+    direction: 'download',
+    bytes: 40,
+    total: 40,
+    done: true,
+  })
+  const second = aggregateTransferProgress(first.progress, first.files, {
+    key: 'offer/media/clip.mp4',
+    direction: 'download',
+    bytes: 60,
+    total: 60,
+    done: true,
+  })
+  expect(second.progress.bytes).toBe(100)
+})

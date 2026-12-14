@@ -130,7 +130,9 @@ function ReadyPanel({
       ) : null}
       {activity._tag === 'Locked' ? (
         <View style={styles.block}>
-          <Text style={styles.status}>{strings.transfer.screenLocked}</Text>
+          <Text testID='transfer-status' style={styles.status}>
+            {strings.transfer.screenLocked}
+          </Text>
           <Button onPress={restart}>
             <ButtonText>{strings.transfer.newCode}</ButtonText>
           </Button>
@@ -139,7 +141,10 @@ function ReadyPanel({
       {activity._tag === 'Received' ? (
         <View style={styles.block}>
           <PreviewStatus assetIds={activity.assetIds ?? []} />
-          <Button onPress={() => openProject(activity.projectId)}>
+          <Button
+            testID='transfer-open-project'
+            onPress={() => openProject(activity.projectId)}
+          >
             <ButtonText>{strings.transfer.openProject}</ButtonText>
           </Button>
         </View>
@@ -167,19 +172,27 @@ function ActivityStatus({
 }) {
   const styles = useStyles()
   if (activity._tag === 'Contacted')
-    return <Text style={styles.status}>{strings.transfer.screenConnected}</Text>
+    return (
+      <Text testID='transfer-status' style={styles.status}>
+        {strings.transfer.screenConnected}
+      </Text>
+    )
   if (activity._tag === 'Transferring')
     return <TransferProgress activity={activity} progress={progress} />
   if (activity._tag === 'Importing')
     return <Text style={styles.status}>{strings.transfer.importing}</Text>
   if (activity._tag === 'Received')
     return (
-      <Text style={styles.status}>
+      <Text testID='transfer-status' style={styles.status}>
         {strings.transfer.received} {activity.name}
       </Text>
     )
   if (activity._tag === 'Sent')
-    return <Text style={styles.status}>{strings.transfer.sent}</Text>
+    return (
+      <Text testID='transfer-status' style={styles.status}>
+        {strings.transfer.sent}
+      </Text>
+    )
   if (activity._tag === 'Failed')
     return <Text style={styles.status}>{failureMessage(activity.result)}</Text>
   if (activity._tag === 'Locked') return null
