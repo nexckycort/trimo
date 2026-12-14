@@ -58,10 +58,14 @@ const visualizerFrame = (page: Page, uri: string, atSeconds: number) =>
           { once: true }
         )
       })
+      const presented = new Promise((resolve) => {
+        video.requestVideoFrameCallback(resolve)
+      })
       video.currentTime = at
       await new Promise((resolve) => {
         video.addEventListener('seeked', resolve, { once: true })
       })
+      await presented
       const canvas = new OffscreenCanvas(video.videoWidth, video.videoHeight)
       const context = canvas.getContext('2d')!
       context.drawImage(video, 0, 0)
