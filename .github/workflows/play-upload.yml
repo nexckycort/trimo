@@ -10,6 +10,8 @@ on:
     outputs:
       submitted:
         value: ${{ jobs.upload.outputs.submitted }}
+      version-code:
+        value: ${{ jobs.upload.outputs.version-code }}
 
 jobs:
   upload:
@@ -21,6 +23,7 @@ jobs:
       id-token: write
     outputs:
       submitted: ${{ steps.upload.outcome == 'success' }}
+      version-code: ${{ steps.upload.outputs.version-code }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -52,6 +55,7 @@ jobs:
           play() { curl --fail-with-body --silent --show-error -H "Authorization: Bearer $TOKEN" "$@"; }
           edit=$(play -X POST "$API/edits" | jq -r .id)
           code=$(play -X POST -H 'Content-Type: application/octet-stream' --data-binary "@$AAB" "$UPLOAD_API/edits/$edit/bundles?uploadType=media" | jq -r .versionCode)
+          echo "version-code=$code" >> "$GITHUB_OUTPUT"
           for track in internal alpha; do
             play -X PUT -H 'Content-Type: application/json' \
               --data "{\"track\":\"$track\",\"releases\":[{\"versionCodes\":[\"$code\"],\"status\":\"completed\"}]}" \

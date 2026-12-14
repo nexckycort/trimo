@@ -151,8 +151,10 @@ jobs:
         env:
           MOBILE_VERSION: ${{ steps.version.outputs.update }}
           PLATFORM: ${{ vars.IOS_RELEASE == 'true' && 'all' || 'android' }}
+        # --json keeps stdout to the result (logs go to stderr), so Nexo can record each platform's update.
         run: eas update --channel production --environment production --platform "$PLATFORM" --message "mobile/v$MOBILE_VERSION" --json --non-interactive > "$RUNNER_TEMP/update.json"
 
+      # Nexo being down must not fail a published OTA.
       - name: Record the OTA in Nexo
         if: steps.decide.outputs.kind == 'update'
         continue-on-error: true
@@ -160,7 +162,7 @@ jobs:
           MOBILE_VERSION: ${{ steps.version.outputs.update }}
           NEXO_URL: ${{ vars.NEXO_URL }}
           NEXO_SECRET_KEY: ${{ secrets.NEXO_SECRET_KEY }}
-        run: ../../scripts/release/nexo-ota.sh >> "$GITHUB_STEP_SUMMARY"
+        run: ../../scripts/release/nexo.sh ota >> "$GITHUB_STEP_SUMMARY"
 
   record-update:
     name: Record the OTA
@@ -196,6 +198,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.build }}
       aab: ${{ steps.keep.outcome == 'success' }}
+      built: ${{ steps.build.outcome }}
     defaults:
       run:
         shell: bash
@@ -288,7 +291,8 @@ jobs:
           key: mobile-android-build-${{ github.run_id }}
           restore-keys: mobile-android-build-
 
-      - name: Build the AAB
+      - id: build
+        name: Build the AAB
         if: steps.record.outputs.built != 'true'
         # A runner out of memory hangs instead of failing, so give up well before the job's limit.
         timeout-minutes: 60
@@ -341,6 +345,8 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.build }}
       submitted: ${{ steps.submit.outcome == 'success' }}
+      built: ${{ steps.ipa.outcome }}
+      submit: ${{ steps.submit.outcome }}
     defaults:
       run:
         shell: bash
@@ -421,7 +427,8 @@ jobs:
             distributionCertificate: { path: "\($dir)/dist.p12", password: env.IOS_DIST_P12_PASSWORD }
           } }' > credentials.json
 
-      - name: Build the IPA
+      - id: ipa
+        name: Build the IPA
         if: steps.record.outputs.built != 'true'
         timeout-minutes: 90
         env:
@@ -478,3 +485,52 @@ jobs:
                 .then(() => true, (error) => { if (error.status === 422) return false; throw error })
               await core.summary.addRaw(`- ${tag} ${created ? 'recorded' : 'already existed'}\n`).write()
             }
+
+  # Local builds never reach EAS and the uploads skip eas submit, so no EAS webhook tells Nexo about them.
+  # Records what this run built and uploaded, failures included. Nexo being down must not fail a release.
+  nexo:
+    name: Record in Nexo
+    needs: [decide, build-android, submit-android, build-ios]
+    if: always() && needs.decide.outputs.kind == 'build'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/mobile
+    env:
+      MOBILE_VERSION: ${{ needs.build-android.outputs.version || needs.build-ios.outputs.version }}
+      NEXO_URL: ${{ vars.NEXO_URL }}
+      NEXO_SECRET_KEY: ${{ secrets.NEXO_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/release
+            apps/mobile/app.config.ts
+          sparse-checkout-cone-mode: false
+
+      - name: Record the Android build and Play upload
+        if: needs.build-android.outputs.built != '' && needs.build-android.outputs.built != 'skipped'
+        env:
+          FINGERPRINT: ${{ needs.decide.outputs.android-fingerprint }}
+          BUILT: ${{ needs.build-android.outputs.built }}
+          UPLOADED: ${{ needs.submit-android.result }}
+          VERSION_CODE: ${{ needs.submit-android.outputs.version-code }}
+        run: |
+          ../../scripts/release/nexo.sh build android "$BUILT" "$VERSION_CODE" >> "$GITHUB_STEP_SUMMARY"
+          ../../scripts/release/nexo.sh submission android "$UPLOADED" "$VERSION_CODE" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Record the iOS build and TestFlight upload
+        if: needs.build-ios.outputs.built != '' && needs.build-ios.outputs.built != 'skipped'
+        env:
+          FINGERPRINT: ${{ needs.decide.outputs.ios-fingerprint }}
+          BUILT: ${{ needs.build-ios.outputs.built }}
+          UPLOADED: ${{ needs.build-ios.outputs.submit }}
+        run: |
+          ../../scripts/release/nexo.sh build ios "$BUILT" >> "$GITHUB_STEP_SUMMARY"
+          ../../scripts/release/nexo.sh submission ios "$UPLOADED" >> "$GITHUB_STEP_SUMMARY"
