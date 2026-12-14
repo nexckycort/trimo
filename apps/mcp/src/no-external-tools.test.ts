@@ -1,9 +1,8 @@
 import { expect, test } from 'bun:test'
-import { Glob } from 'bun'
 
 test('no MCP source file depends on a system FFmpeg', async () => {
   const files = await Array.fromAsync(
-    new Glob('**/*.ts').scan(import.meta.dirname)
+    new Bun.Glob('**/*.ts').scan(import.meta.dirname)
   )
   const offenders = await Promise.all(
     files
