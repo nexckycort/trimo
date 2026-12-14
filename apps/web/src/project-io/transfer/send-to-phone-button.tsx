@@ -1,4 +1,4 @@
-import type { TransferFile } from '@trimo/core'
+import type { TransferFile, TransferInfo } from '@trimo/core'
 import { useEffect, useReducer, useState } from 'react'
 import ArrowUpwardIcon from '~icons/material-symbols/arrow-upward'
 import { Button } from '@/components/ui/button'
@@ -83,19 +83,16 @@ export function SendToPhoneDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const [modules, setModules] = useState<Awaited<
-    ReturnType<typeof loadModules>
-  > | null>(null)
+  const [modules, setModules] = useState<SendModules | null>(null)
   const [phase, dispatch] = useReducer(sendReducer, initialPhase)
   useEffect(() => {
     if (open) void loadModules().then(setModules, () => setModules(null))
   }, [open])
   const updateOpen = (next: boolean) => {
     onOpenChange(next)
-    if (!next) {
-      if (phase.tag === 'Sending') phase.controller.abort()
-      dispatch({ tag: 'Set', phase: initialPhase })
-    }
+    if (next) return
+    if (phase.tag === 'Sending') phase.controller.abort()
+    dispatch({ tag: 'Set', phase: initialPhase })
   }
   const runSend = async (
     phone: Phone,
@@ -141,122 +138,139 @@ export function SendToPhoneDialog({
       tag: 'Set',
       phase: { tag: 'Preparing', code, phone: connected.phone },
     })
-    const prepared = await modules.send
-      .prepareSend(projectId)
-      .catch((): PrepareSendResult => ({ _tag: 'Failed' }))
-    if (prepared._tag !== 'Ok') {
-      dispatch({
-        tag: 'Set',
-        phase: { tag: 'Result', code, result: { _tag: 'Failed' } },
-      })
-      return
-    }
-    const compatibility = modules.send.checkSend(
-      prepared.prepared.manifest,
+    const planned = await planSend(
+      modules,
+      projectId,
+      code,
+      connected.phone,
       connected.info
     )
-    if (compatibility._tag === 'FromNewerVersion') {
-      dispatch({
-        tag: 'Set',
-        phase: {
-          tag: 'Result',
-          code,
-          phone: connected.phone,
-          prepared: prepared.prepared,
-          result: compatibility,
-        },
-      })
+    if (planned.tag === 'Send') {
+      await runSend(connected.phone, planned.prepared, code)
       return
     }
-    if (compatibility.undecodable.length > 0) {
-      dispatch({
-        tag: 'Set',
-        phase: {
-          tag: 'Warning',
-          code,
-          phone: connected.phone,
-          prepared: prepared.prepared,
-          files: compatibility.undecodable,
-        },
-      })
-      return
-    }
-    await runSend(connected.phone, prepared.prepared, code)
+    dispatch({ tag: 'Set', phase: planned })
   }
-  const submitCode = () => {
-    if (phase.tag === 'Code') void connectCode(phase.code)
-  }
-  const retry = () => {
-    if (phase.tag === 'Result' && phase.phone && phase.prepared)
-      void runSend(phase.phone, phase.prepared, phase.code)
-  }
-  const title = strings.transfer.send
   return (
     <Dialog open={open} onOpenChange={updateOpen}>
       {open ? (
         <TransferDialogFrame
-          title={title}
+          title={strings.transfer.send}
           description={strings.transfer.sendHint}
         >
-          {phase.tag === 'Code' ? (
-            <CodeEntryStep
-              hint={strings.transfer.sendHint}
-              value={phase.code}
-              {...(phase.error && { error: phase.error })}
-              disabled={!modules}
-              onChange={(value) =>
-                dispatch({ tag: 'Code', value: groupTransferCode(value) })
-              }
-              onSubmit={submitCode}
-            />
-          ) : null}
-          {phase.tag === 'Connecting' ? (
-            <ConnectingStep label={strings.transfer.connecting} />
-          ) : null}
-          {phase.tag === 'Preparing' ? (
-            <ConnectingStep label={strings.transfer.preparing} />
-          ) : null}
-          {phase.tag === 'Warning' ? (
-            <DecoderWarningStep
-              files={phase.files}
-              onSend={() =>
-                void runSend(phase.phone, phase.prepared, phase.code)
-              }
-              onCancel={() =>
-                dispatch({
-                  tag: 'Set',
-                  phase: { tag: 'Code', code: phase.code },
-                })
-              }
-            />
-          ) : null}
-          {phase.tag === 'Sending' ? (
-            <TransferProgressStep
-              bytes={phase.bytes}
-              total={phase.total}
-              onCancel={() => phase.controller.abort()}
-            />
-          ) : null}
-          {phase.tag === 'Result' ? (
-            phase.result._tag === 'Ok' ? (
-              <TransferSuccessStep
-                message={strings.transfer.sent}
-                onClose={() => updateOpen(false)}
-              />
-            ) : (
-              <TransferFailureStep
-                message={sendError(phase.result)}
-                {...(phase.result._tag === 'Interrupted' && {
-                  onRetry: retry,
-                })}
-                onClose={() => updateOpen(false)}
-              />
-            )
-          ) : null}
+          <SendStep
+            phase={phase}
+            ready={modules !== null}
+            dispatch={dispatch}
+            onConnect={(code) => void connectCode(code)}
+            onSend={(phone, prepared, code) =>
+              void runSend(phone, prepared, code)
+            }
+            onClose={() => updateOpen(false)}
+          />
         </TransferDialogFrame>
       ) : null}
     </Dialog>
   )
+}
+
+function SendStep({
+  phase,
+  ready,
+  dispatch,
+  onConnect,
+  onSend,
+  onClose,
+}: {
+  phase: SendPhase
+  ready: boolean
+  dispatch: (action: SendAction) => void
+  onConnect: (code: string) => void
+  onSend: (phone: Phone, prepared: PreparedSend, code: string) => void
+  onClose: () => void
+}) {
+  if (phase.tag === 'Code')
+    return (
+      <CodeEntryStep
+        hint={strings.transfer.sendHint}
+        value={phase.code}
+        {...(phase.error && { error: phase.error })}
+        disabled={!ready}
+        onChange={(value) =>
+          dispatch({ tag: 'Code', value: groupTransferCode(value) })
+        }
+        onSubmit={() => onConnect(phase.code)}
+      />
+    )
+  if (phase.tag === 'Connecting')
+    return <ConnectingStep label={strings.transfer.connecting} />
+  if (phase.tag === 'Preparing')
+    return <ConnectingStep label={strings.transfer.preparing} />
+  if (phase.tag === 'Warning')
+    return (
+      <DecoderWarningStep
+        files={phase.files}
+        onSend={() => onSend(phase.phone, phase.prepared, phase.code)}
+        onCancel={() =>
+          dispatch({ tag: 'Set', phase: { tag: 'Code', code: phase.code } })
+        }
+      />
+    )
+  if (phase.tag === 'Sending')
+    return (
+      <TransferProgressStep
+        bytes={phase.bytes}
+        total={phase.total}
+        onCancel={() => phase.controller.abort()}
+      />
+    )
+  if (phase.result._tag === 'Ok')
+    return (
+      <TransferSuccessStep message={strings.transfer.sent} onClose={onClose} />
+    )
+  const phone = phase.phone
+  const prepared = phase.prepared
+  return (
+    <TransferFailureStep
+      message={sendError(phase.result)}
+      {...(phase.result._tag === 'Interrupted' &&
+        phone &&
+        prepared && { onRetry: () => onSend(phone, prepared, phase.code) })}
+      onClose={onClose}
+    />
+  )
+}
+
+const planSend = async (
+  modules: SendModules,
+  projectId: string,
+  code: string,
+  phone: Phone,
+  info: TransferInfo
+): Promise<SendPhase | { tag: 'Send'; prepared: PreparedSend }> => {
+  const prepared = await modules.send
+    .prepareSend(projectId)
+    .catch((): PrepareSendResult => ({ _tag: 'Failed' }))
+  if (prepared._tag !== 'Ok')
+    return { tag: 'Result', code, result: { _tag: 'Failed' } }
+  const compatibility = modules.send.checkSend(prepared.prepared.manifest, info)
+  if (compatibility._tag === 'FromNewerVersion')
+    return {
+      tag: 'Result',
+      code,
+      phone,
+      prepared: prepared.prepared,
+      result: compatibility,
+    }
+  if (compatibility.undecodable.length === 0)
+    return { tag: 'Send', prepared: prepared.prepared }
+  return {
+    tag: 'Warning',
+    code,
+    phone,
+    prepared: prepared.prepared,
+    files: compatibility.undecodable,
+  }
 }
 
 const sendReducer = (state: SendPhase, action: SendAction): SendPhase => {
@@ -286,6 +300,8 @@ const sendError = (result: SendToPhoneResult) => {
   if (result._tag === 'Corrupt') return strings.archive.corrupt
   return strings.archive.exportFailed
 }
+
+type SendModules = Awaited<ReturnType<typeof loadModules>>
 
 const loadModules = async () => {
   const [client, send] = await Promise.all([
