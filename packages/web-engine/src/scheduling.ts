@@ -32,14 +32,18 @@ export const sourceTimeAt = (cut: PlannedCut, timeUs: number) =>
 type FrameTiming = { timestamp: number; duration: number | null }
 const KEYFRAME_LEAD_US = 250_000
 
-export const firstFrameIndexAtOrAfter = (
-  frames: readonly Pick<FrameTiming, 'timestamp'>[],
+export const firstFrameIndexFrom = (
+  frames: readonly FrameTiming[],
   inUs: number
-): number => {
-  for (let index = 0; index < frames.length; index++)
-    if (frames[index]!.timestamp >= inUs) return index
-  return -1
-}
+) =>
+  frames.findIndex(
+    (frame, index) =>
+      frame.timestamp >= inUs ||
+      inUs <
+        (frame.duration === null
+          ? (frames[index + 1]?.timestamp ?? frame.timestamp)
+          : frame.timestamp + frame.duration)
+  )
 
 export const frameIndexAt = (
   frames: readonly FrameTiming[],

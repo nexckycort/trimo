@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import {
   createPlan,
   cutIndexAt,
-  firstFrameIndexAtOrAfter,
+  firstFrameIndexFrom,
   frameCovers,
   frameIndexAt,
   keyframeSkipsDecode,
@@ -29,19 +29,34 @@ test('catching up requires a useful time advance even when a keyframe has a dist
   ).toBe(true)
 })
 
-test('a cut waits for the first decoded frame at or after its in-point', () => {
+test('a cut starts on the decoded frame that covers its in-point', () => {
   const prefetched = [
-    { timestamp: 0 },
-    { timestamp: 166_667 },
-    { timestamp: 699_999 },
+    { timestamp: 0, duration: 33_333 },
+    { timestamp: 166_667, duration: 33_333 },
+    { timestamp: 633_333, duration: 33_333 },
   ]
-  expect(firstFrameIndexAtOrAfter(prefetched, 700_000)).toBe(-1)
+  expect(firstFrameIndexFrom(prefetched, 700_000)).toBe(-1)
+  const next = (timestamp: number) => [
+    ...prefetched,
+    { timestamp, duration: 33_333 },
+    { timestamp: timestamp + 33_333, duration: 33_333 },
+  ]
+  expect(firstFrameIndexFrom(next(700_000), 700_000)).toBe(3)
+  expect(firstFrameIndexFrom(next(700_000), 710_000)).toBe(3)
+  expect(firstFrameIndexFrom(next(700_000), 733_332)).toBe(3)
+  expect(firstFrameIndexFrom(next(733_333), 700_000)).toBe(3)
+})
+
+test('an in-point inside the last decoded frame uses that frame', () => {
   expect(
-    firstFrameIndexAtOrAfter([...prefetched, { timestamp: 700_000 }], 700_000)
-  ).toBe(3)
-  expect(
-    firstFrameIndexAtOrAfter([...prefetched, { timestamp: 733_333 }], 700_000)
-  ).toBe(3)
+    firstFrameIndexFrom(
+      [
+        { timestamp: 7_933_333, duration: 33_333 },
+        { timestamp: 7_966_667, duration: 33_333 },
+      ],
+      7_970_000
+    )
+  ).toBe(1)
 })
 
 const cuts = planCuts([

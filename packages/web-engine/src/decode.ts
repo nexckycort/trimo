@@ -8,7 +8,7 @@ import {
 } from 'mediabunny'
 import type { KeyedMedia } from './protocol.ts'
 import {
-  firstFrameIndexAtOrAfter,
+  firstFrameIndexFrom,
   frameCovers,
   frameIndexAt,
   keyframeSkipsDecode,
@@ -208,7 +208,7 @@ export class FrameStream {
     this.timeUs = timeUs
     this.discardEarlierFrames()
     this.fill()
-    const index = firstFrameIndexAtOrAfter(this.frames, inUs)
+    const index = firstFrameIndexFrom(this.frames, inUs)
     const frame = this.frames[index]
     if (!frame) return undefined
     return !precise ||
