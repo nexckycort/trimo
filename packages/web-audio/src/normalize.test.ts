@@ -32,9 +32,16 @@ describe('measureLoudness', () => {
     const mix = tone(0.1)
     const abort = new AbortController()
     abort.abort(new Error('stop'))
-    await expect(
-      measureLoudness(reader(mix), mix.frames, RATE, abort.signal)
-    ).rejects.toThrow('stop')
+    const failure = await measureLoudness(
+      reader(mix),
+      mix.frames,
+      RATE,
+      abort.signal
+    ).then(
+      () => null,
+      (error: Error) => error.message
+    )
+    expect(failure).toBe('stop')
   })
 })
 
