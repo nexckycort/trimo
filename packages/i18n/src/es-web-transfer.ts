@@ -5,6 +5,25 @@ export const esWebTransfer: typeof enWebTransfer = {
     receive: 'Recibir del celular',
     send: 'Enviar al celular',
     connectPhone: 'Conectar con el PC',
+    receiveHint:
+      'Abre el proyecto en tu celular, elige Compartir y luego Conectar con el PC.',
+    sendHint:
+      'En la pantalla de inicio de tu celular, abre Conectar con el PC.',
+    codeLabel: 'Código del celular',
+    connect: 'Conectar',
+    connecting: 'Conectando con tu celular…',
+    preparing: 'Preparando el proyecto…',
+    cancel: 'Cancelar',
+    close: 'Cerrar',
+    retry: 'Reintentar',
+    sendAnyway: 'Enviar de todos modos',
+    cancelSend: 'Cancelar',
+    updatePhone:
+      'Actualiza Trimo en el celular antes de transferir este proyecto.',
+    busy: 'El celular ya está recibiendo otro proyecto. Inténtalo de nuevo en un momento.',
+    sent: 'El proyecto está en tu celular. Trimo está preparando sus vistas previas.',
+    progress: (bytes, total) => `${bytes} de ${total}`,
+    progressLabel: 'Progreso de la transferencia',
     wrongCode:
       'El código no es correcto. Revisa el que aparece en tu celular e inténtalo de nuevo.',
     locked:

@@ -15,6 +15,7 @@ import { strings } from '@/i18n/strings'
 import { AddMediaButton } from '@/media/add-media-button'
 import { FileDropZone } from '@/media/file-drop-zone'
 import { importMedia } from '@/media/import-media'
+import { SendToPhoneButton } from '@/project-io/transfer/send-to-phone-button'
 import { SaveTemplateButton } from '@/templates/save-template-button'
 import { useVoiceActivitySync } from './audio/use-voice-activity'
 import { cancelDerivedJobs } from './derived-jobs'
@@ -39,6 +40,7 @@ const TimelineDemo = lazy(() => import('./timeline/timeline-demo'))
 
 export function EditorPage() {
   const opened = route.useLoaderData()
+  const { projectId } = route.useParams()
   return (
     <div className='flex h-dvh flex-col'>
       <header className='flex h-12 shrink-0 items-center gap-2 border-b px-2'>
@@ -57,6 +59,7 @@ export function EditorPage() {
               <CopyAgentContext />
               <SaveTemplateButton />
               <AddMediaButton />
+              <SendToPhoneButton projectId={projectId} />
               <ExportButton />
             </div>
           </>

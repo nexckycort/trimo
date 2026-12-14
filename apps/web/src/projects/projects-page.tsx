@@ -23,6 +23,7 @@ import {
   isProjectArchive,
 } from '@/project-io/archive-toasts'
 import { ImportProjectButton } from '@/project-io/import-project-button'
+import { ReceiveFromPhoneButton } from '@/project-io/transfer/receive-from-phone-button'
 import { AboutDialog } from '@/settings/about-dialog'
 import { LanguageMenu } from '@/settings/language-menu'
 import { ThemeMenu } from '@/settings/theme-menu'
@@ -57,6 +58,7 @@ export function ProjectsPage() {
         </Link>
         <BrandKitsButton />
         <ImportProjectButton />
+        <ReceiveFromPhoneButton />
         {projects.length > 0 && <NewProjectButton />}
         <ConnectAgentButton />
         <LanguageMenu />

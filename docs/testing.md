@@ -79,6 +79,8 @@ TRIMO_CHROMIUM_PATH=/opt/google/chrome/chrome bun run e2e   # a Chrome outside P
 - A failed flow keeps `failure.png` and a Playwright `trace.zip` under `apps/web/e2e/results/<flow>/`. Open the trace with `pnpm exec playwright show-trace <path>`.
 - The main browser gets no WebGPU adapter, so the preview engine stays idle and every flow that only edits the project runs anywhere. Flows that need rendered frames (video export, compressing a video) use `gpuFlow`, which runs them in a second browser on the hardware GPU and skips them, with the reason, when there is only Chrome's SwiftShader fallback adapter: its renders never finish. CI runners have no GPU, so those flows run only locally. `TRIMO_E2E_SOFTWARE_GPU=1` runs them on SwiftShader anyway, to check whether that has changed.
 - `agent.e2e.ts` starts the workspace MCP server with Bun and speaks MCP over stdio. Its CI flow pairs through the consent dialog, imports media, applies and undoes a batch, replaces the timeline and checks editor state. The export and preview-frame flow uses `gpuFlow` and skips on machines without hardware WebGPU.
+- `phone-transfer.e2e.ts` runs a Bun fake phone on a private IPv4 address and exercises pairing, upload, download and resume against the ADR 16 routes.
+- The fake phone can drop one upload or download after a configured byte count; the flows assert that the next request resumes at a non-zero offset.
 - CI (`.github/workflows/web-e2e.yml`) runs the suite on pull requests that touch `apps/web`, `apps/mcp`, `packages/` or the workflow, and uploads `e2e/results` when it fails. `web-e2e-ok` is the check to require.
 
 ### Writing one

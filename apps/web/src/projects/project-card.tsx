@@ -10,6 +10,7 @@ import EditIcon from '~icons/material-symbols/edit-outline'
 import IosShareIcon from '~icons/material-symbols/ios-share'
 import MoreIcon from '~icons/material-symbols/more-vert'
 import MovieIcon from '~icons/material-symbols/movie-outline'
+import SendToMobileIcon from '~icons/material-symbols/send-to-mobile'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -20,6 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { language, strings } from '@/i18n/strings'
 import { exportWithProgress } from '@/project-io/archive-toasts'
+import { SendToPhoneDialog } from '@/project-io/transfer/send-to-phone-button'
 import { useOpfsUrl } from '@/storage/use-opfs-url'
 import {
   saveProjectAsTemplate,
@@ -144,6 +146,12 @@ function ProjectMenu({
           <IosShareIcon />
           {strings.archive.export}
         </DropdownMenuItem>
+        <SendToPhoneDialog projectId={project.id}>
+          <DropdownMenuItem>
+            <SendToMobileIcon />
+            {strings.transfer.send}
+          </DropdownMenuItem>
+        </SendToPhoneDialog>
         <DropdownMenuItem
           onSelect={() => void saveProjectAsTemplate(project.id)}
         >

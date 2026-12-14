@@ -1,0 +1,193 @@
+import { expect, test } from 'bun:test'
+import type { Page } from 'playwright'
+import {
+  chooseAdded,
+  expectProject,
+  flow,
+  media,
+  openEditor,
+  project,
+} from './support/app'
+import { privateAddress, startFakePhone } from './support/fake-phone'
+
+const transferFlow = (name: string, run: (page: Page) => Promise<void>) =>
+  privateAddress
+    ? flow(name, run)
+    : test.skip(`${name} (no private IPv4 address for the fake phone)`, () => {})
+
+const addClip = async (page: Page) => {
+  await chooseAdded(
+    page,
+    () => page.getByRole('button', { name: 'Add media' }).click(),
+    `${media}/trimo-e2e-a.mp4`
+  )
+  await expectProject(
+    page,
+    (current) => current.clips.length === 1,
+    'added a video clip'
+  )
+}
+
+const submitCode = async (page: Page, code: string) => {
+  await page.getByRole('textbox', { name: 'Phone code' }).fill(code)
+  await page.getByRole('button', { name: 'Connect', exact: true }).click()
+}
+
+const openReceive = async (page: Page, code: string) => {
+  await page.getByRole('button', { name: 'Receive from phone' }).click()
+  await submitCode(page, code)
+}
+
+const hashProjectMedia = (page: Page) =>
+  page.evaluate(async () => {
+    const currentProject = window.trimo.editorStore.state.history.present
+    const root = await navigator.storage.getDirectory()
+    const hashes = await Promise.all(
+      Object.values(currentProject.assets).map(async (asset) => {
+        const parts = asset.uri.split('/')
+        const fileName = parts.pop()
+        if (!fileName) throw new Error('Media path is empty')
+        const parent = await parts.reduce(
+          (folder, segment) =>
+            folder.then((entry) => entry.getDirectoryHandle(segment)),
+          Promise.resolve(root)
+        )
+        const file = await parent
+          .getFileHandle(fileName)
+          .then((handle) => handle.getFile())
+        const digest = await crypto.subtle.digest(
+          'SHA-256',
+          await file.arrayBuffer()
+        )
+        return Array.from(new Uint8Array(digest)).join(',')
+      })
+    )
+    return hashes
+  })
+
+const deleteProjectFromHome = async (page: Page, name: string) => {
+  await page.getByRole('link', { name: 'Back to my videos' }).click()
+  await page.getByRole('button', { name: `More options for ${name}` }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Delete' })
+    .click()
+  await page
+    .getByRole('link', { name: `Open ${name}` })
+    .waitFor({ state: 'detached' })
+}
+
+transferFlow('projects transfer to the phone and back', async (page) => {
+  await openEditor(page)
+  await addClip(page)
+  const original = await project(page)
+  const hashes = await hashProjectMedia(page)
+  const phone = await startFakePhone({
+    origin: new URL(page.url()).origin,
+  })
+  try {
+    await page.getByRole('button', { name: 'Send to phone' }).click()
+    await submitCode(page, phone.code)
+    await page.getByRole('button', { name: 'Send anyway' }).click()
+    await page
+      .getByRole('status')
+      .getByText(/project is on your phone/i)
+      .waitFor()
+    await page.getByRole('button', { name: 'Close' }).click()
+    expect(phone.commitCalls()).toBe(1)
+    const sent = await phone.uploadedFiles()
+    expect(sent.map((file) => file.path)).toContain('project.json')
+    expect(
+      sent.some((file) => file.bytes > 0 && file.path.endsWith('.mp4'))
+    ).toBe(true)
+    const video = sent.find((file) => file.path.endsWith('.mp4'))
+    expect(video).toBeDefined()
+    expect(await phone.uploadedBytes(video?.path ?? '')).toEqual(
+      Buffer.from(await Bun.file(`${media}/trimo-e2e-a.mp4`).arrayBuffer())
+    )
+
+    phone.setOfferFromReceived()
+    await deleteProjectFromHome(page, original.name)
+    await openReceive(page, phone.code)
+    await page.waitForURL(/\/editor\//)
+    expect(await project(page)).toMatchObject({
+      name: original.name,
+      clips: original.clips,
+    })
+    expect(await hashProjectMedia(page)).toEqual(hashes)
+  } finally {
+    await phone.stop()
+  }
+})
+
+transferFlow(
+  'project transfer resumes after dropped connections',
+  async (page) => {
+    await openEditor(page)
+    await addClip(page)
+    const sourceBytes = Buffer.from(
+      await Bun.file(`${media}/trimo-e2e-a.mp4`).arrayBuffer()
+    )
+    const name = (await project(page)).name
+    const phone = await startFakePhone({
+      origin: new URL(page.url()).origin,
+      dropUploadOnceAfterBytes: 20_000,
+      dropDownloadOnceAfterBytes: 20_000,
+    })
+    try {
+      await page.getByRole('button', { name: 'Send to phone' }).click()
+      await submitCode(page, phone.code)
+      await page.getByRole('button', { name: 'Send anyway' }).click()
+      await page
+        .getByRole('status')
+        .getByText(/project is on your phone/i)
+        .waitFor()
+      await page.getByRole('button', { name: 'Close' }).click()
+      expect(phone.uploadOffsets.some((offset) => offset > 0)).toBe(true)
+      const sentVideo = (await phone.uploadedFiles()).find((file) =>
+        file.path.endsWith('.mp4')
+      )
+      expect(await phone.uploadedBytes(sentVideo?.path ?? '')).toEqual(
+        sourceBytes
+      )
+
+      phone.setOfferFromReceived()
+      await deleteProjectFromHome(page, name)
+      await openReceive(page, phone.code)
+      await page.waitForURL(/\/editor\//)
+      expect(phone.downloadRanges).toContain(20_000)
+      expect(await hashProjectMedia(page)).toBeTruthy()
+    } finally {
+      await phone.stop()
+    }
+  }
+)
+
+transferFlow('incorrect phone codes show the lockout message', async (page) => {
+  await page.goto('/')
+  const phone = await startFakePhone({ origin: new URL(page.url()).origin })
+  try {
+    await page.getByRole('button', { name: 'Receive from phone' }).click()
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await page
+        .getByRole('textbox', { name: 'Phone code' })
+        .fill(phone.wrongCode)
+      await page.getByRole('button', { name: 'Connect', exact: true }).click()
+      await page
+        .getByRole('alert')
+        .getByText(/code is not correct/i)
+        .waitFor()
+    }
+    await page
+      .getByRole('textbox', { name: 'Phone code' })
+      .fill(phone.wrongCode)
+    await page.getByRole('button', { name: 'Connect', exact: true }).click()
+    await page
+      .getByRole('alert')
+      .getByText(/too many incorrect attempts/i)
+      .waitFor()
+  } finally {
+    await phone.stop()
+  }
+})
