@@ -156,6 +156,11 @@ flow(
     await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
     await page.keyboard.press('e')
     await movePlayhead(page, 1_000_000)
+    await until(
+      () => page.evaluate(() => window.trimo.playheadUs()),
+      (timeUs) => timeUs === 1_000_000,
+      'the playhead reaches 1 s'
+    )
     await page.keyboard.press('p')
     await expectProject(
       page,
