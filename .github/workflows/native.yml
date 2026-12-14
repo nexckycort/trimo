@@ -65,6 +65,14 @@ jobs:
       - name: Install dependencies
         working-directory: .
         run: pnpm install --frozen-lockfile --filter '@trimo/mobile...'
+      - name: Test transfer transport
+        working-directory: apps/mobile/modules/trimo-transfer
+        run: >
+          xcrun swiftc -O ios/HttpRequest.swift ios/TransferServerSupport.swift
+          ios/TransferServer.swift ios/TransferServerRoutes.swift
+          ios/TransferServerDownloads.swift ios/TransferServerUploads.swift
+          ios/Tests/main.swift -o "$RUNNER_TEMP/transfer-tests" &&
+          "$RUNNER_TEMP/transfer-tests"
       - name: Prebuild
         run: pnpm exec expo prebuild --platform ios
       - name: Build
