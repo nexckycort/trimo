@@ -7,6 +7,7 @@ import {
   renderedFrame,
   seekPlayback,
   setPlaybackRate,
+  transportGeneration,
 } from '@/editor/playback'
 import { previewCanvas } from '@/editor/preview-surface'
 import type { AgentCommandHandler } from '../dispatch'
@@ -77,6 +78,7 @@ export const captureFrame: AgentCommandHandler = async (
     {
       playheadUs,
       rate: playbackRate,
+      transportGeneration,
       seek: seekPlayback,
       setRate: setPlaybackRate,
     },

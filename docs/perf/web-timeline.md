@@ -13,7 +13,7 @@ The web timeline (`apps/web/src/editor/timeline/`) draws on an `OffscreenCanvas`
 
 ## Method
 
-`apps/web/bench/timeline.ts` makes a production build with the demo flag (`VITE_TIMELINE_DEMO=true`), serves it with `vite preview` (COOP/COEP), creates an empty project from the home page so the editor route opens a real project, and drives the editor in Playwright's headless Chromium 141.0.7390.37 at 1366 × 768. The demo flag swaps that project's timeline for the demo one. The project is `demoProject()`: 50 main clips with 8 transitions, 3 overlays, 2 audio clips with waveforms, 3 texts, 2 filter segments and 4 markers, about 4 min 45 s long.
+`apps/web/bench/timeline.ts` makes a production build with the demo flag (`VITE_TIMELINE_DEMO=true`), serves it with `vite preview` (COOP/COEP), creates an empty project from the home page so the editor route opens a real project, and drives the editor at 1366 × 768. The demo flag swaps that project's timeline for the demo one. The project is `demoProject()`, with 50 main clips, 8 transitions, 3 overlays, 2 audio clips with waveforms, 3 texts, 2 filter segments and 4 markers, about 4 min 45 s long.
 
 Each scenario lasts 10 s, with one input event every 16 ms through CDP:
 
@@ -33,13 +33,14 @@ What each column measures:
 cd apps/web
 bun run bench:timeline            # one run
 bun run bench:timeline --cpu=4    # 4x CPU throttling on the main thread
+TRIMO_CHROMIUM_PATH=/opt/google/chrome/chrome systemd-run --user --scope -q -p AllowedCPUs=4-7 -p CPUQuota=200% bun bench/timeline.ts --headed
 ```
 
-The timeline bench decodes no video, so Playwright's own Chromium is enough. The editor and engine benches decode H.264, which Playwright's Chromium can't: run them with a system Chrome through `TRIMO_CHROMIUM_PATH` ([web editor](web-editor.md#reproduce)).
+The timeline bench uses Playwright Chromium headless by default. It enables WebGPU and SwiftShader so Chrome can supply a software adapter for the editor's startup check. Set `TRIMO_CHROMIUM_PATH` to use a system browser, and pass `--headed` to render in a visible window. The systemd scope limits the whole browser to CPUs 4–7 and two cores of CPU time. CDP's `--cpu=4` slows only the main thread. The editor and engine benches need a system Chrome for H.264. [Web editor benchmarks](web-editor.md#reproduce)
 
 ## Results
 
-These runs are from a laptop with an Intel Core Ultra 7 255U (14 threads) while other jobs were running, at a load average of 5 to 10. That is faster than the low-end laptop in `docs/performance.md`. The headless browser draws Canvas 2D in software and runs at 60 Hz.
+These runs used Playwright Chromium 141.0.7390.37 on a laptop with an Intel Core Ultra 7 255U (14 threads) while other jobs were running, at a load average of 5 to 10. That is faster than the low-end laptop in `docs/performance.md`. The headless browser draws Canvas 2D in software and runs at 60 Hz.
 
 | Scenario | React commits | Long tasks | Dropped frames, main | Dropped frames, worker | Longest worker gap | Draw p99 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -54,6 +55,19 @@ These runs are from a laptop with an Intel Core Ultra 7 255U (14 threads) while 
 - **Dropped frames**: the worker draws a frame in under 3 ms at p99 (7 ms at worst under load). Its few single-frame drops land on the same frames as the main thread's, so they come from the machine being busy, not from drawing.
 
 After the playhead moved to its own layer (load average 1.6–3, same machine), the four scenarios still dropped no frames on either thread, with draw p99 of 2.5, 3.0, 2.4 and 2.4 ms. The scrub drag redrew the clip canvas once in 10 s instead of on every frame.
+
+### Benchmark with the WebGPU startup check
+
+The original headless launch returned no adapter from `navigator.gpu.requestAdapter()`. The compatibility screen appeared before the bench could click New project. With the adapter enabled, all four scenarios ran in headless Chromium 141 with CDP's 4× throttle and in headed Chrome 159 with the two-core systemd quota.
+
+| Scenario | CDP drops, main / worker | CDP worker draw p99 | Quota drops, main / worker | Quota worker draw p99 |
+| --- | ---: | ---: | ---: | ---: |
+| Scrub drag on the ruler | 6 / 9 | 1.72 ms | 0 / 4 | 1.96 ms |
+| Clip reorder drag | 14 / 15 | 3.90 ms | 53 / 64 | 2.14 ms |
+| Ctrl+wheel zoom | 0 / 0 | 2.59 ms | 1 / 9 | 3.28 ms |
+| Trackpad scroll | 0 / 0 | 2.48 ms | 0 / 1 | 1.57 ms |
+
+The headless scrub recorded eight React commits and one 61 ms long task. The other scenarios and all four headed scenarios recorded zero commits and zero long tasks. During the headed reorder, the median worker interval was 15.4 ms and the longest worker gap was 42.3 ms. The dropped-frame estimate uses the median interval as its reference.
 
 ## What's left
 

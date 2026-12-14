@@ -23,16 +23,20 @@ describe('captured frame sizing', () => {
 
 const fakePlayback = (timeUs: number, rate: number) => {
   const state = { timeUs, rate }
+  const transport = { action: 0 }
   return {
     state,
     playback: {
       playheadUs: () => state.timeUs,
       rate: () => state.rate,
+      transportGeneration: () => transport.action,
       seek: (us: number) => {
+        transport.action++
         state.timeUs = us
         state.rate = 0
       },
       setRate: (next: number) => {
+        transport.action++
         state.rate = next
       },
     },
@@ -109,6 +113,19 @@ describe('playhead after a frame capture', () => {
       async (frameUs) => frameUs
     )
     expect(fake.state).toEqual({ timeUs: 1_000_000, rate: -2 })
+  })
+
+  it('stays paused when the user stops during a frame capture', async () => {
+    const fake = fakePlayback(3_000_000, 1)
+    await borrowPlayhead(
+      fake.playback,
+      async () => {
+        fake.playback.seek(1_000_000)
+        return 1_000_000
+      },
+      async () => fake.playback.setRate(0)
+    )
+    expect(fake.state).toEqual({ timeUs: 1_000_000, rate: 0 })
   })
 
   it('restores the playhead when the capture fails', async () => {

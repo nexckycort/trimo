@@ -6,6 +6,8 @@ const root = `${import.meta.dir}/..`
 const outDir = `${root}/node_modules/.timeline-bench`
 const SCENARIO_MS = 10_000
 const MOVE_MS = 16
+const headed = process.argv.includes('--headed')
+const executablePath = process.env.TRIMO_CHROMIUM_PATH
 const screenshot = process.argv.find((arg) => arg.startsWith('--screenshot='))
 const throttle = Number(
   process.argv.find((arg) => arg.startsWith('--cpu='))?.slice(6) ?? 1
@@ -148,7 +150,11 @@ const measure = async (
   }
 }
 
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({
+  executablePath,
+  headless: !headed,
+  args: ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader'],
+})
 try {
   const page = await browser.newPage({
     viewport: { width: 1366, height: 768 },

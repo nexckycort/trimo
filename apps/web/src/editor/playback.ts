@@ -37,6 +37,7 @@ const link = {
   durationUs: 0,
   fps: 30,
   rate: 0,
+  transportGeneration: 0,
   started: false,
   lastUs: 0,
   expectedUs: null as number | null,
@@ -143,6 +144,7 @@ export const restorePlayhead = (timeUs: number) => {
 }
 
 export const play = () => {
+  link.transportGeneration++
   const engine = link.engine
   if (!engine || playbackStore.state.blocked || link.durationUs <= 0) return
   stopShuttle()
@@ -155,6 +157,7 @@ export const play = () => {
 }
 
 export const pausePlayback = () => {
+  link.transportGeneration++
   stopShuttle()
   if (!isPlaying()) return
   stopEngine()
@@ -172,6 +175,7 @@ export const blockPlayback = (blocked: boolean) => {
 }
 
 export const scrubbed = (timeUs: number) => {
+  link.transportGeneration++
   stopShuttle()
   stopEngine()
   link.expectedUs = null
@@ -181,6 +185,7 @@ export const scrubbed = (timeUs: number) => {
 }
 
 export const seekPlayback = (timeUs: number) => {
+  link.transportGeneration++
   stopShuttle()
   place(timeUs)
 }
@@ -192,12 +197,15 @@ export const seekToEnd = () => seekPlayback(link.durationUs)
 
 export const playbackRate = () => (isPlaying() ? 1 : link.rate)
 
+export const transportGeneration = () => link.transportGeneration
+
 export const shuttle = (key: ShuttleKey) =>
   setPlaybackRate(nextShuttleRate(playbackRate(), key))
 
 export const setPlaybackRate = (rate: number) => {
   if (rate === 0) return pausePlayback()
   if (rate === 1) return play()
+  link.transportGeneration++
   if (playbackStore.state.blocked) return
   stopEngine()
   link.rate = rate
