@@ -22,7 +22,7 @@ public final class TrimoTransferModule: Module {
 
     AsyncFunction("start") { [weak self] (options: TransferStartOptions, promise: Promise) in
       guard let self, let host = Self.privateIPv4Address() else {
-        promise.reject("NoNetwork", "No private IPv4 network is available", nil)
+        promise.reject("NoNetwork", "No private IPv4 network is available")
         return
       }
       self.queue.async { [weak self] in
@@ -56,10 +56,10 @@ public final class TrimoTransferModule: Module {
           created.start { result in
             switch result {
             case .success(let address):
-              promise.resolve(["host": address.host, "port": address.port])
+              promise.resolve(["host": address.host, "port": Int(address.port)])
             case .failure(let error):
               self.queue.async { [weak self] in self?.server = nil }
-              promise.reject("ERR_TRANSFER_START", error.localizedDescription, error)
+              promise.reject("ERR_TRANSFER_START", error.localizedDescription)
             }
           }
         }
