@@ -20,7 +20,10 @@ export const sweepDryRunUploads = () =>
     .then(async (root) => {
       const staging = await root.getDirectoryHandle(DRY_RUN_DIR)
       for await (const entry of staging.values()) {
-        if (entry.kind !== 'directory') continue
+        if (entry.kind !== 'directory') {
+          await staging.removeEntry(entry.name).catch(() => undefined)
+          continue
+        }
         await navigator.locks.request(
           `${DRY_RUN_DIR}/${entry.name}`,
           { ifAvailable: true },

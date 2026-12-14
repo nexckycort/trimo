@@ -22,11 +22,14 @@ export const borrowPlayhead = async <T>(
 ) => {
   const before = { timeUs: playback.playheadUs(), rate: playback.rate() }
   const rendering = render()
-  const borrowedUs = playback.playheadUs()
+  const borrowed = { timeUs: playback.playheadUs(), rate: playback.rate() }
   try {
     return await capture(await rendering)
   } finally {
-    if (playback.playheadUs() === borrowedUs) {
+    if (
+      playback.playheadUs() === borrowed.timeUs &&
+      playback.rate() === borrowed.rate
+    ) {
       playback.seek(before.timeUs)
       if (before.rate !== 0) playback.setRate(before.rate)
     }

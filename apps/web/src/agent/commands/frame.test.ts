@@ -95,6 +95,22 @@ describe('playhead after a frame capture', () => {
     expect(fake.state).toEqual({ timeUs: 2_000_000, rate: 0 })
   })
 
+  it('keeps a transport change the user makes while the frame renders', async () => {
+    const fake = fakePlayback(3_000_000, 2)
+    await borrowPlayhead(
+      fake.playback,
+      () => {
+        fake.playback.seek(1_000_000)
+        return Promise.resolve().then(() => {
+          fake.playback.setRate(-2)
+          return 1_000_000
+        })
+      },
+      async (frameUs) => frameUs
+    )
+    expect(fake.state).toEqual({ timeUs: 1_000_000, rate: -2 })
+  })
+
   it('restores the playhead when the capture fails', async () => {
     const fake = fakePlayback(3_000_000, 0)
     await expect(
