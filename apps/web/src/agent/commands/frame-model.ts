@@ -31,13 +31,14 @@ export const borrowPlayhead = async <T>(
   try {
     return await capture(await rendering)
   } finally {
+    const untouched =
+      playback.transportGeneration() === borrowed.transportGeneration
     if (
-      playback.transportGeneration() === borrowed.transportGeneration &&
       playback.playheadUs() === borrowed.timeUs &&
       playback.rate() === borrowed.rate
     ) {
       playback.seek(before.timeUs)
-      if (before.rate !== 0) playback.setRate(before.rate)
+      if (untouched && before.rate !== 0) playback.setRate(before.rate)
     }
   }
 }

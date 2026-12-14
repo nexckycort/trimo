@@ -33,10 +33,11 @@ What each column measures:
 cd apps/web
 bun run bench:timeline            # one run
 bun run bench:timeline --cpu=4    # 4x CPU throttling on the main thread
+bun run --cwd ../../packages/web-audio build:stretch
 TRIMO_CHROMIUM_PATH=/opt/google/chrome/chrome systemd-run --user --scope -q -p AllowedCPUs=4-7 -p CPUQuota=200% bun bench/timeline.ts --headed
 ```
 
-The timeline bench uses Playwright Chromium headless by default. It enables WebGPU and SwiftShader so Chrome can supply a software adapter for the editor's startup check. Set `TRIMO_CHROMIUM_PATH` to use a system browser, and pass `--headed` to render in a visible window. The systemd scope limits the whole browser to CPUs 4–7 and two cores of CPU time. CDP's `--cpu=4` slows only the main thread. The editor and engine benches need a system Chrome for H.264. [Web editor benchmarks](web-editor.md#reproduce)
+The timeline bench uses Playwright Chromium headless by default. It enables WebGPU and SwiftShader so Chrome can supply a software adapter for the editor's startup check. Set `TRIMO_CHROMIUM_PATH` to use a system browser, and pass `--headed` to render in a visible window. The systemd scope limits the whole browser to CPUs 4–7 and two cores of CPU time. CDP's `--cpu=4` slows only the main thread. The editor and engine benches need a system Chrome for H.264; see [Web editor benchmarks](web-editor.md#reproduce). With the SwiftShader adapter the preview engine starts and renders in software next to the timeline, so these results are not comparable with runs from before this change, when the engine stayed idle.
 
 ## Results
 

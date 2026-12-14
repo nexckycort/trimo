@@ -125,7 +125,20 @@ describe('playhead after a frame capture', () => {
       },
       async () => fake.playback.setRate(0)
     )
-    expect(fake.state).toEqual({ timeUs: 1_000_000, rate: 0 })
+    expect(fake.state).toEqual({ timeUs: 3_000_000, rate: 0 })
+  })
+
+  it('puts the playhead back when the user pauses an already paused editor', async () => {
+    const fake = fakePlayback(3_000_000, 0)
+    await borrowPlayhead(
+      fake.playback,
+      async () => {
+        fake.playback.seek(1_000_000)
+        return 1_000_000
+      },
+      async () => fake.playback.setRate(0)
+    )
+    expect(fake.state).toEqual({ timeUs: 3_000_000, rate: 0 })
   })
 
   it('restores the playhead when the capture fails', async () => {
