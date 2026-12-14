@@ -35,8 +35,19 @@ export type TransferOfferSource = {
 export type TransferHostEvent =
   | { _tag: 'Contacted' }
   | { _tag: 'OfferReady'; manifest: TransferManifest }
-  | { _tag: 'IncomingAccepted'; id: string; manifest: TransferManifest }
-  | { _tag: 'UploadAccepted'; id: string; name: string; bytes: number }
+  | {
+      _tag: 'IncomingAccepted'
+      id: string
+      manifest: TransferManifest
+      received: Record<string, number>
+    }
+  | {
+      _tag: 'UploadAccepted'
+      id: string
+      name: string
+      bytes: number
+      received: number
+    }
   | { _tag: 'Importing'; id: string }
   | { _tag: 'Done'; id: string; result: TransferResult; projectId?: string }
   | { _tag: 'ArchivePacking'; progress: number }
@@ -252,7 +263,7 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
       name: manifest.name,
       bytes: manifest.files.reduce((sum, file) => sum + file.bytes, 0),
     })
-    deps.onEvent({ _tag: 'IncomingAccepted', id, manifest })
+    deps.onEvent({ _tag: 'IncomingAccepted', id, manifest, received })
     return { _tag: 'Accepted', id, received }
   }
 
@@ -285,7 +296,7 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
       name,
       bytes,
     })
-    deps.onEvent({ _tag: 'UploadAccepted', id, name, bytes })
+    deps.onEvent({ _tag: 'UploadAccepted', id, name, bytes, received })
     return { _tag: 'Accepted', id, key }
   }
 

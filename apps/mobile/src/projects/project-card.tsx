@@ -22,6 +22,7 @@ export const ProjectCard = memo(function ProjectCard({
   onRename,
   onDuplicate,
   onShare,
+  onSendToPc,
   onSaveAsTemplate,
   onDelete,
 }: {
@@ -32,6 +33,7 @@ export const ProjectCard = memo(function ProjectCard({
   onRename: (id: string, name: string) => void
   onDuplicate: (id: string, name: string) => void
   onShare: (id: string) => void
+  onSendToPc: (id: string) => void
   onSaveAsTemplate: (id: string) => void
   onDelete: (id: string) => void
 }) {
@@ -105,6 +107,7 @@ export const ProjectCard = memo(function ProjectCard({
         onRename={() => onRename(project.id, name)}
         onDuplicate={() => onDuplicate(project.id, name)}
         onShare={() => onShare(project.id)}
+        onSendToPc={() => onSendToPc(project.id)}
         onSaveAsTemplate={() => onSaveAsTemplate(project.id)}
         onDelete={() => onDelete(project.id)}
       />

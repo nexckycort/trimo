@@ -30,6 +30,35 @@ export const enTransfer = {
     kilobytes: 'KB',
     megabytes: 'MB',
     gigabytes: 'GB',
+    screenTitle: 'Connect to PC',
+    editorAddress: 'trimo-editor.evuo.cc',
+    stepOpenEditor: 'Open the web editor in Chrome on your PC.',
+    stepChooseDirection:
+      'Choose “Receive from phone” or “Send to phone” in the editor.',
+    stepEnterCode: 'Type this code in the editor.',
+    urlHint: 'Or open this address in any browser on the same Wi-Fi:',
+    waiting: 'Waiting for the PC…',
+    screenConnected: 'The PC is connected.',
+    sending: 'Sending project to the PC…',
+    receiving: 'Receiving project from the PC…',
+    importing: 'Importing project…',
+    received: 'Project received.',
+    sent: 'Project sent.',
+    screenFailed: 'The transfer could not be completed.',
+    screenLocked: 'The code was guessed incorrectly too many times.',
+    noNetwork:
+      'Connect your phone to Wi-Fi or turn on your phone’s hotspot, then retry.',
+    networkHint:
+      'Guest or public Wi-Fi often blocks devices from seeing each other.',
+    shareInstead: 'Share .trimo file instead',
+    retry: 'Retry',
+    newCode: 'New code',
+    openProject: 'Open project',
+    reconnecting: 'The connection restarted. Use this new code on your PC.',
+    preparingPreviews: (ready: number, total: number) =>
+      `Preparing previews ${ready} of ${total}`,
+    unsupported: 'Project transfer is not available on this device.',
+    sendToPc: 'Send to PC',
   },
 }
 

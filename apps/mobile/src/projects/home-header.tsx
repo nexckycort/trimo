@@ -67,6 +67,28 @@ export function HomeHeader({ onRecord }: { onRecord: () => void }) {
           />
         </Pressable>
         <ImportProjectButton />
+        <Pressable
+          accessibilityRole='button'
+          accessibilityLabel={strings.transfer.screenTitle}
+          android_ripple={{
+            color: colors.border,
+            borderless: true,
+            radius: 22,
+          }}
+          hitSlop={Spacing.sm}
+          style={styles.button}
+          onPress={() => push('/connect')}
+        >
+          <SymbolView
+            name={{
+              ios: 'wifi',
+              android: 'wifi',
+              web: 'wifi',
+            }}
+            size={24}
+            tintColor={colors.mutedForeground}
+          />
+        </Pressable>
       </View>
     </View>
   )

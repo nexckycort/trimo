@@ -45,6 +45,8 @@ const config: ExpoConfig = {
         'Trimo saves the videos you export to your photo library.',
       NSSpeechRecognitionUsageDescription:
         'Trimo turns the speech in your videos into captions on your device. Your audio never leaves your phone.',
+      NSLocalNetworkUsageDescription:
+        'Trimo uses your Wi-Fi network to send projects to and receive them from the web editor on your computer.',
       LSSupportsOpeningDocumentsInPlace: false,
       CFBundleDocumentTypes: [
         {
