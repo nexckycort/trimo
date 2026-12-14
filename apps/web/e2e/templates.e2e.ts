@@ -7,6 +7,7 @@ import {
   media,
   openEditor,
   project,
+  until,
 } from './support/app'
 
 const editorWithClips = async (page: Page) => {
@@ -60,6 +61,18 @@ flow('templates: save a project as a template', async (page) => {
   await templates(page)
     .getByText(name, { exact: true })
     .waitFor({ state: 'detached' })
+  await until(
+    () =>
+      page.evaluate(async () => {
+        const root = await navigator.storage.getDirectory()
+        const folder = await root.getDirectoryHandle('templates')
+        return (await Array.fromAsync(folder.keys())).filter((file) =>
+          file.endsWith('.json')
+        ).length
+      }),
+    (saved) => saved === 1,
+    'the deleted template is gone from storage'
+  )
 
   await page.reload()
   await templates(page).getByText('Intro', { exact: true }).waitFor()
