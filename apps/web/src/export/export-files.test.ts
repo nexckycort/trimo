@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { addCaptionCues, createProject, insertClips } from '@trimo/core'
-import { parseSubtitles } from '@/editor/captions/subtitle-file'
+import {
+  addCaptionCues,
+  createProject,
+  insertClips,
+  parseSubtitles,
+} from '@trimo/core'
 import { exportBaseName, fcpxmlFile, subtitleFiles } from './export-files'
 
 const captioned = () =>
