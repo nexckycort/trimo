@@ -45,7 +45,7 @@ final class TransferServer {
       self.isStopped = false
       self.startCompletion = completion
       do {
-        let listener = try NWListener(using: .tcp, on: nil)
+        let listener = try NWListener(using: .tcp)
         self.listener = listener
         listener.stateUpdateHandler = { [weak self] state in
           guard let self else { return }
@@ -113,7 +113,7 @@ final class TransferServer {
       client.rpcTimeout?.cancel()
       client.rpcTimeout = nil
       client.rpcID = nil
-      self.sendResponse(client, status: min(max(status, 200), 599), contentType: "application/json", body: Data(body.utf8))
+      self.sendResponse(client, status: min(max(status, 200), 599), contentType: "application/json", body: Data(body.utf8), origin: client.request?.header("origin"))
     }
   }
 
@@ -202,7 +202,7 @@ final class TransferServer {
             self.sendParseError(client, error)
             return
           } catch {
-            self.sendResponse(client, status: 400, contentType: "text/plain; charset=utf-8", body: Data("Bad request".utf8))
+            self.sendResponse(client, status: 400, contentType: "text/plain; charset=utf-8", body: Data("Bad request".utf8), origin: nil)
             return
           }
         }
