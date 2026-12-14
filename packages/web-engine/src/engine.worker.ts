@@ -227,6 +227,7 @@ const render = () => {
       media[index]!,
       cuts[index]!.kind,
       scene.mainSourceUs[slot]!,
+      cuts[index]!.inUs,
       mainVideo[slot]!,
       exact &&
         (awaiting || (index !== drawnCut && slot === scene.mainCount - 1))
@@ -250,6 +251,7 @@ const render = () => {
       overlayMedia[index]!,
       overlays[index]!.kind,
       scene.overlaySourceUs[slot]!,
+      overlays[index]!.inUs,
       overlayVideo[slot]!,
       precise
     )
@@ -326,13 +328,14 @@ const acquire = (
   source: KeyedMedia,
   kind: EngineSegment['kind'],
   sourceUs: number,
+  inUs: number,
   target: VideoLayer,
   precise: boolean
 ): Layer | null | undefined => {
   if (kind === 'image') return images.get(source)
   const stream = pool.acquire(source, sourceUs)
   if (!stream) return null
-  const decoded = stream.frameAt(sourceUs, precise)
+  const decoded = stream.frameAt(sourceUs, precise, inUs)
   needsDecoder ||= videoNeedsPriority(decoded, sourceUs, stream.weight)
   if (!decoded) return undefined
   target.frame = decoded
@@ -353,7 +356,7 @@ const acquireMatte = (
   const matteUs = matteTimeUs(overlays[index]!, cutout, timeUs) ?? 0
   const stream = pool.acquire(source, matteUs)
   if (!stream) return null
-  const decoded = stream.frameAt(matteUs, precise)
+  const decoded = stream.frameAt(matteUs, precise, cutout.offsetUs)
   needsDecoder ||= videoNeedsPriority(decoded, matteUs, stream.weight)
   return decoded
 }
@@ -585,7 +588,7 @@ self.addEventListener('message', (event: MessageEvent<Command>) => {
   }
   clock = new Int32Array(message.clock)
   transport = new Int32Array(message.transport)
-  decodePriority = message.decodePriority
+  decodePriority = new Int32Array(message.decodePriority)
   rate = message.rate
   canvas = message.canvas
   void start()

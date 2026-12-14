@@ -1,6 +1,8 @@
 import { mkdir } from 'node:fs/promises'
+import type { FrameEvent } from '@trimo/web-engine'
 import { type Page, chromium } from 'playwright'
 import { build, preview } from 'vite'
+import type { edit } from '../src/editor/editor-store'
 import type { playbackStore } from '../src/editor/playback'
 import { gapStats } from './import-stats'
 
@@ -14,6 +16,8 @@ const headed = process.argv.includes('--headed')
 const trace = process.argv.includes('--trace')
 const idle = process.argv.includes('--idle')
 const playback = process.argv.includes('--playback')
+const inUs = process.argv.includes('--trimmed') ? 700_000 : 0
+const passes = process.argv.includes('--sustained') ? 5 : 1
 const PLAYBACK_MS = 10_000
 const executablePath = process.env.TRIMO_CHROMIUM_PATH
 if (!executablePath)
@@ -50,9 +54,12 @@ const instrument = () => {
   const state = {
     frames: [] as number[],
     longTasks: [] as { start: number; duration: number }[],
-    engineFrames: [] as number[],
+    engineFrames: [] as FrameEvent[],
     playAt: null as number | null,
     stopAt: null as number | null,
+    firstProxyDuringPlaybackMs: null as number | null,
+    proxiesDuringPlayback: 0,
+    proxiesAtPlay: 0,
   }
   Object.assign(window, { trimoImportBench: state })
   new PerformanceObserver((list) =>
@@ -75,13 +82,17 @@ declare global {
     trimoImportBench: {
       frames: number[]
       longTasks: { start: number; duration: number }[]
-      engineFrames: number[]
+      engineFrames: FrameEvent[]
       playAt: number | null
       stopAt: number | null
+      firstProxyDuringPlaybackMs: number | null
+      proxiesDuringPlayback: number
+      proxiesAtPlay: number
     }
     trimoEngine: {
-      onFrame: (listener: (frame: { submittedAtMs: number }) => void) => void
+      onFrame: (listener: (frame: FrameEvent) => void) => void
     }
+    trimoEdit: typeof edit
     trimoEditorStore: {
       state: { history: { present: { clips: unknown[] } } }
     }
@@ -102,7 +113,20 @@ const proxiesDone = (page: Page) =>
     for await (const handle of proxies.values())
       if (handle.kind === 'file' && !handle.name.endsWith('.crswap'))
         sizes.push((await handle.getFile()).size)
-    return sizes.filter((size) => size > 0).length
+    const ready = sizes.filter((size) => size > 0).length
+    const state = window.trimoImportBench
+    const completed = ready - state.proxiesAtPlay
+    if (
+      completed > 0 &&
+      state.playAt !== null &&
+      window.trimoPlayback.state.playing
+    ) {
+      state.firstProxyDuringPlaybackMs ??= Math.round(
+        performance.now() - state.playAt
+      )
+      state.proxiesDuringPlayback = completed
+    }
+    return ready
   })
 
 const windowed = (times: readonly number[], fromMs: number, toMs: number) =>
@@ -174,22 +198,39 @@ try {
     CLIPS,
     { timeout: 60_000, polling: 50 }
   )
-  const importedAt = await page.evaluate(() => performance.now())
-  await page.evaluate(() => {
-    const state = window.trimoImportBench
-    window.trimoEngine.onFrame((frame) =>
-      state.engineFrames.push(frame.submittedAtMs)
+  if (inUs || passes > 1)
+    await page.evaluate(
+      (setup) =>
+        window.trimoEdit((project) => ({
+          ...project,
+          clips: Array.from({ length: setup.passes }, (_, pass) =>
+            project.clips.map((clip) => ({
+              ...clip,
+              id: pass === 0 ? clip.id : crypto.randomUUID(),
+              inUs: setup.inUs,
+            }))
+          ).flat(),
+        })),
+      { inUs, passes }
     )
-    const subscription = window.trimoPlayback.subscribe(() => {
-      if (window.trimoPlayback.state.playing) {
-        state.playAt ??= performance.now()
-        return
-      }
-      if (state.playAt === null) return
-      state.stopAt = performance.now()
-      subscription.unsubscribe()
-    })
-  })
+  const importedAt = await page.evaluate(() => performance.now())
+  await page.evaluate(
+    (proxiesAtPlay) => {
+      const state = window.trimoImportBench
+      state.proxiesAtPlay = proxiesAtPlay
+      window.trimoEngine.onFrame((frame) => state.engineFrames.push(frame))
+      const subscription = window.trimoPlayback.subscribe(() => {
+        if (window.trimoPlayback.state.playing) {
+          state.playAt ??= performance.now()
+          return
+        }
+        if (state.playAt === null) return
+        state.stopAt = performance.now()
+        subscription.unsubscribe()
+      })
+    },
+    await proxiesDone(page)
+  )
   if (!idle) await page.getByRole('button', { name: 'Play' }).click()
   const deadline = Date.now() + 300_000
   while ((await proxiesDone(page)) < CLIPS) {
@@ -198,19 +239,45 @@ try {
     await sleep(250)
   }
   const proxiedAt = await page.evaluate(() => performance.now())
+  if (inUs > 0 && passes === 1 && !idle)
+    await page.waitForFunction(
+      () => window.trimoImportBench.stopAt !== null,
+      undefined,
+      { timeout: 60_000 }
+    )
   if (trace && !playback) await browser.stopTracing()
   const steady = playback ? await playProxies(page) : null
   const result = await page.evaluate(() => window.trimoImportBench)
   const timeOrigin = await page.evaluate(() => performance.timeOrigin)
-  const engineFrames = result.engineFrames.map((at) => at - timeOrigin)
+  const engineFrames = result.engineFrames.map(
+    (frame) => frame.submittedAtMs - timeOrigin
+  )
   const tasks = result.longTasks.filter((task) => task.start >= importAt)
   const playUntil = Math.min(result.stopAt ?? proxiedAt, proxiedAt)
   const playAt = result.playAt
+  const trimmedFrames =
+    inUs > 0 && playAt !== null
+      ? result.engineFrames.filter(
+          (frame) =>
+            frame.submittedAtMs - timeOrigin >= playAt &&
+            frame.submittedAtMs - timeOrigin <= (result.stopAt ?? proxiedAt) &&
+            frame.clipIndex >= 0 &&
+            frame.sourceTimeUs !== null
+        )
+      : []
+  const clipsSeen = new Set(
+    trimmedFrames.map((frame) => frame.clipIndex % CLIPS)
+  ).size
+  const framesBeforeInPoint = trimmedFrames.filter(
+    (frame) => frame.sourceTimeUs !== null && frame.sourceTimeUs < inUs
+  ).length
   console.log(
     JSON.stringify(
       {
         importToTimelineMs: Math.round(importedAt - importAt),
         proxiesMs: Math.round(proxiedAt - importAt),
+        proxiesDuringPlayback: result.proxiesDuringPlayback,
+        firstProxyDuringPlaybackMs: result.firstProxyDuringPlaybackMs,
         mainThread: {
           first5s: windowed(result.frames, importAt, importAt + 5000),
           untilProxied: windowed(result.frames, importAt, proxiedAt),
@@ -250,11 +317,18 @@ try {
               }),
           },
         }),
+        ...(inUs > 0 && { inUs, clipsSeen, framesBeforeInPoint }),
       },
       null,
       2
     )
   )
+  if (inUs > 0 && !idle && (framesBeforeInPoint > 0 || clipsSeen !== CLIPS))
+    throw new Error(
+      'Trimmed playback must show all clips without pre-trim frames'
+    )
+  if (passes > 1 && result.proxiesDuringPlayback === 0)
+    throw new Error('No proxies finished during sustained playback')
 } catch (error) {
   await page.screenshot({ path: `${benchDir}/failure.png` })
   throw error

@@ -30,6 +30,16 @@ export const sourceTimeAt = (cut: PlannedCut, timeUs: number) =>
   )
 
 type FrameTiming = { timestamp: number; duration: number | null }
+const KEYFRAME_LEAD_US = 250_000
+
+export const firstFrameIndexAtOrAfter = (
+  frames: readonly Pick<FrameTiming, 'timestamp'>[],
+  inUs: number
+): number => {
+  for (let index = 0; index < frames.length; index++)
+    if (frames[index]!.timestamp >= inUs) return index
+  return -1
+}
 
 export const frameIndexAt = (
   frames: readonly FrameTiming[],
@@ -83,13 +93,11 @@ export const needsSeek = (buffered: Buffered, targetUs: number) =>
     Math.max(buffered.endUs, buffered.seekTargetUs ?? 0) + SEEK_AHEAD_US
 
 export const keyframeSkipsDecode = (
-  keyframe: { sequenceNumber: number; microsecondTimestamp: number },
-  submittedThrough: number,
-  queueLimit: number,
+  keyframeUs: number,
+  submittedThroughUs: number,
   targetUs: number
 ) =>
-  keyframe.sequenceNumber > submittedThrough + queueLimit &&
-  keyframe.microsecondTimestamp <= targetUs
+  keyframeUs - submittedThroughUs >= KEYFRAME_LEAD_US && keyframeUs <= targetUs
 
 export const pickStream = (
   streams: readonly (Buffered & { source: unknown; usedAt: number })[],

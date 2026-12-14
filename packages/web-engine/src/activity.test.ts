@@ -5,6 +5,7 @@ import {
   createDecodePriority,
   previewBusy,
   previewNeedsDecoder,
+  proxyDecodeDelayMs,
   setDecoderNeeded,
   setPreviewVisible,
   videoNeedsPriority,
@@ -34,7 +35,7 @@ test('a seek keeps the preview busy until scrubbing settles', () => {
   expect(previewBusy([scrubbed], 10_600)).toBe(false)
 })
 
-test('only an active preview with decoder priority stops new proxy decodes', () => {
+test('only an active preview with decoder priority slows new proxy decodes', () => {
   const paused = idle()
   const playing = idle()
   setDecoderNeeded(paused.decodePriority, true)
@@ -42,6 +43,13 @@ test('only an active preview with decoder priority stops new proxy decodes', () 
   expect(previewNeedsDecoder([paused, playing], 10_000)).toBe(false)
   setDecoderNeeded(playing.decodePriority, true)
   expect(previewNeedsDecoder([paused, playing], 10_000)).toBe(true)
+})
+
+test('proxy decoding starts immediately and continues during constant preview demand', () => {
+  expect(proxyDecodeDelayMs(Number.NEGATIVE_INFINITY, 10_000)).toBe(0)
+  expect(proxyDecodeDelayMs(10_000, 10_050)).toBe(75)
+  expect(proxyDecodeDelayMs(10_000, 10_125)).toBe(0)
+  expect(proxyDecodeDelayMs(10_125, 10_250)).toBe(0)
 })
 
 test('a pending seek takes priority but releases the decoder after settling', () => {

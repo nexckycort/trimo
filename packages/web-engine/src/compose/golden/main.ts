@@ -280,7 +280,7 @@ const renderAdjacentOverlays = async () => {
           canvas,
           clock: clock.buffer,
           transport: transport.buffer,
-          decodePriority: createDecodePriority(),
+          decodePriority: createDecodePriority().buffer,
           rate: 48_000,
         },
         [canvas]

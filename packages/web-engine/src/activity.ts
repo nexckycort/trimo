@@ -3,6 +3,10 @@ import { PLAYING } from '@trimo/web-audio/transport'
 const SEEK_SETTLE_MS = 500
 const DECODER_NEEDED = 0
 const PREVIEW_VISIBLE = 1
+const PROXY_PACKET_INTERVAL_MS = 125
+
+export const proxyDecodeDelayMs = (lastDecodeAtMs: number, nowMs: number) =>
+  Math.max(0, PROXY_PACKET_INTERVAL_MS - (nowMs - lastDecodeAtMs))
 
 export type PreviewActivity = {
   transport: Int32Array

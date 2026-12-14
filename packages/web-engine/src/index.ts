@@ -98,7 +98,7 @@ export const createEngine = (
       canvas: surface,
       clock: time.buffer,
       transport: transport.buffer,
-      decodePriority,
+      decodePriority: decodePriority.buffer,
       rate: AUDIO_RATE,
     } satisfies Command,
     [surface]

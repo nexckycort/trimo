@@ -15,6 +15,7 @@ import {
   type PreviewActivity,
   previewBusy,
   previewNeedsDecoder,
+  proxyDecodeDelayMs,
 } from './activity.ts'
 import { proxySurface } from './proxy-surface.ts'
 import { TrackDecoder } from './track-decoder.ts'
@@ -163,6 +164,7 @@ async function* decodeFrames(track: InputVideoTrack) {
   await decoder.configure(config)
   try {
     let packet = await packets.getFirstPacket()
+    let lastDecodeAtMs = Number.NEGATIVE_INFINITY
     while (packet || frames.length > 0 || !status.flushed) {
       if (status.failure) throw status.failure
       const frame = frames.shift()
@@ -176,14 +178,21 @@ async function* decodeFrames(track: InputVideoTrack) {
         status.flushed = true
         continue
       }
-      const givePreviewTime = previewNeedsDecoder(state.previews, epochMs())
-      if (givePreviewTime || decoder.decodeQueueSize >= decodeQueueLimit()) {
+      const nowMs = epochMs()
+      const delay = previewNeedsDecoder(state.previews, nowMs)
+        ? proxyDecodeDelayMs(lastDecodeAtMs, nowMs)
+        : 0
+      const queueLimit = previewBusy(state.previews, nowMs) ? 1 : DECODE_QUEUE
+      if (delay > 0 || decoder.decodeQueueSize >= queueLimit) {
         // oxlint-disable-next-line eslint/no-await-in-loop -- the queue is the decoder's backpressure.
-        await (givePreviewTime
-          ? new Promise((resolve) => setTimeout(resolve, PREVIEW_RETRY_MS))
-          : decoder.waitForQueue(decodeQueueLimit()))
+        await (delay > 0
+          ? new Promise((resolve) =>
+              setTimeout(resolve, Math.min(delay, PREVIEW_RETRY_MS))
+            )
+          : decoder.waitForQueue(queueLimit))
         continue
       }
+      lastDecodeAtMs = nowMs
       decoder.decode(packet)
       // oxlint-disable-next-line eslint/no-await-in-loop -- the current demux packet identifies the next one.
       packet = await packets.getNextPacket(packet)
@@ -198,9 +207,6 @@ const state: { previews: PreviewActivity[] } = { previews: [] }
 
 const inFlightLimit = () =>
   previewBusy(state.previews, epochMs()) ? 1 : IN_FLIGHT
-
-const decodeQueueLimit = () =>
-  previewBusy(state.previews, epochMs()) ? 1 : DECODE_QUEUE
 
 self.addEventListener(
   'message',

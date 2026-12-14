@@ -8,6 +8,7 @@ import {
 } from 'mediabunny'
 import type { KeyedMedia } from './protocol.ts'
 import {
+  firstFrameIndexAtOrAfter,
   frameCovers,
   frameIndexAt,
   keyframeSkipsDecode,
@@ -37,7 +38,7 @@ export class FrameStream {
   private ended = false
   private closed = false
   private nextPacket: EncodedPacket | null = null
-  private lastPacketSequence = -1
+  private submittedThroughUs = 0
   private probedAtUs = 0
   private timeUs: number
   seekTargetUs: number
@@ -154,9 +155,8 @@ export class FrameStream {
       key &&
       generation === this.generation &&
       keyframeSkipsDecode(
-        key,
-        this.lastPacketSequence,
-        DECODE_QUEUE_LIMIT,
+        key.microsecondTimestamp,
+        this.submittedThroughUs,
         this.timeUs
       ) &&
       !this.covers(this.timeUs)
@@ -174,7 +174,6 @@ export class FrameStream {
     this.reading = false
     this.ended = false
     this.nextPacket = null
-    this.lastPacketSequence = -1
     void this.start(timeUs, generation, key)
   }
 
@@ -188,6 +187,7 @@ export class FrameStream {
         (await packets.getFirstKeyPacket(KEY_PACKET_OPTIONS))
       if (generation !== this.generation) return
       if (!packet) throw new Error('Video track has no keyframe')
+      this.submittedThroughUs = packet.microsecondTimestamp
       this.packets = packets
       this.nextPacket = packet
       const decoder = this.decoder
@@ -204,16 +204,17 @@ export class FrameStream {
     for (let count = 0; count < index; count++) this.frames.shift()!.close()
   }
 
-  frameAt(timeUs: number, precise: boolean) {
+  frameAt(timeUs: number, precise: boolean, inUs = Number.NEGATIVE_INFINITY) {
     this.timeUs = timeUs
     this.discardEarlierFrames()
     this.fill()
-    const frame = this.frames[0]
+    const index = firstFrameIndexAtOrAfter(this.frames, inUs)
+    const frame = this.frames[index]
     if (!frame) return undefined
     return !precise ||
       this.ended ||
       frame.timestamp > timeUs ||
-      frameCovers(frame, this.frames[1], timeUs)
+      frameCovers(frame, this.frames[index + 1], timeUs)
       ? frame
       : undefined
   }
@@ -257,7 +258,10 @@ export class FrameStream {
         this.decoder.decodeQueueSize < DECODE_QUEUE_LIMIT
       ) {
         this.decoder.decode(packet)
-        this.lastPacketSequence = packet.sequenceNumber
+        this.submittedThroughUs = Math.max(
+          this.submittedThroughUs,
+          packet.microsecondTimestamp
+        )
         // oxlint-disable-next-line eslint/no-await-in-loop -- The current demux packet identifies the next one.
         packet = await packets.getNextPacket(packet)
       }

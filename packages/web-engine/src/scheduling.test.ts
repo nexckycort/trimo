@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import {
   createPlan,
   cutIndexAt,
+  firstFrameIndexAtOrAfter,
   frameCovers,
   frameIndexAt,
   keyframeSkipsDecode,
@@ -12,12 +13,35 @@ import {
   sourceTimeAt,
 } from './scheduling.ts'
 
-test('catching up uses a keyframe only if it skips more than a decode queue', () => {
-  const keyframe = { sequenceNumber: 30, microsecondTimestamp: 1_000_000 }
-  expect(keyframeSkipsDecode(keyframe, 35, 8, 1_800_000)).toBe(false)
-  expect(keyframeSkipsDecode(keyframe, 22, 8, 1_800_000)).toBe(false)
-  expect(keyframeSkipsDecode(keyframe, 10, 8, 900_000)).toBe(false)
-  expect(keyframeSkipsDecode(keyframe, 10, 8, 1_800_000)).toBe(true)
+test('catching up requires a useful time advance even when a keyframe has a distant file offset', () => {
+  const keyframe = {
+    sequenceNumber: 9_000_000,
+    microsecondTimestamp: 1_000_000,
+  }
+  expect(
+    keyframeSkipsDecode(keyframe.microsecondTimestamp, 966_667, 1_800_000)
+  ).toBe(false)
+  expect(
+    keyframeSkipsDecode(keyframe.microsecondTimestamp, 700_000, 900_000)
+  ).toBe(false)
+  expect(
+    keyframeSkipsDecode(keyframe.microsecondTimestamp, 700_000, 1_800_000)
+  ).toBe(true)
+})
+
+test('a cut waits for the first decoded frame at or after its in-point', () => {
+  const prefetched = [
+    { timestamp: 0 },
+    { timestamp: 166_667 },
+    { timestamp: 699_999 },
+  ]
+  expect(firstFrameIndexAtOrAfter(prefetched, 700_000)).toBe(-1)
+  expect(
+    firstFrameIndexAtOrAfter([...prefetched, { timestamp: 700_000 }], 700_000)
+  ).toBe(3)
+  expect(
+    firstFrameIndexAtOrAfter([...prefetched, { timestamp: 733_333 }], 700_000)
+  ).toBe(3)
 })
 
 const cuts = planCuts([
