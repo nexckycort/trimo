@@ -1,0 +1,54 @@
+name: Mobile fingerprint label
+
+# The trusted half of mobile-fingerprint-check.yml: it runs from main with a write token, so it must never check out or run PR code.
+# A PR can edit the check it runs under, so the recorded result is untrusted: at worst a PR mislabels itself.
+on:
+  workflow_run:
+    workflows: [Mobile fingerprint check]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  label:
+    name: Sync the native change label
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Sync the native change label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY"
+          artifact=$(gh api "$api/actions/runs/$RUN_ID/artifacts?name=fingerprint-result" --jq '.artifacts | max_by(.created_at).id // empty')
+          if [ -z "$artifact" ]; then
+            echo "Run $RUN_ID recorded no result (a skipped run, or a branch older than this workflow)."
+            exit 0
+          fi
+          gh api "$api/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/result.zip"
+          changed=$(unzip -p "$RUNNER_TEMP/result.zip" changed-platforms)
+          if [[ ! "$changed" =~ ^(ios|android|ios\ android)?$ ]]; then
+            echo "::error::Unexpected changed-platforms value"
+            exit 1
+          fi
+
+          # workflow_run.pull_requests is empty for forks. Matching the head commit drops results a newer push has replaced.
+          prs=$(gh api -X GET "$api/pulls" -f state=open -f head="$HEAD" -F per_page=100 \
+            --jq '.[] | select(.head.sha == env.HEAD_SHA) | "\(.number) \(any(.labels[]; .name == "native change"))"')
+          while read -r pr labelled; do
+            [ -n "$pr" ] || continue
+            echo "#$pr: changed platforms: ${changed:-none}"
+            if [ -n "$changed" ] && [ "$labelled" = false ]; then
+              gh api "$api/issues/$pr/labels" -f 'labels[]=native change' --silent
+            fi
+            if [ -z "$changed" ] && [ "$labelled" = true ]; then
+              gh api -X DELETE "$api/issues/$pr/labels/native%20change" --silent
+            fi
+          done <<< "$prs"
