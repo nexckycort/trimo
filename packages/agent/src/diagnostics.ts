@@ -67,11 +67,10 @@ export function layoutDiagnostics(project: Project, range: TimeRange) {
       ...t.keyframes.map((k) => t.startUs + k.offsetUs),
     ]),
   ]
-  const times = [
+  const inRange = [
     ...new Set(boundaries.filter((t) => t >= range.startUs && t < range.endUs)),
-  ]
-    .sort((a, b) => a - b)
-    .slice(0, 512)
+  ].sort((a, b) => a - b)
+  const times = inRange.slice(0, 512)
   const aspect = project.canvas.width / project.canvas.height
   for (const timeUs of times) {
     const boxes = [
@@ -149,7 +148,7 @@ export function layoutDiagnostics(project: Project, range: TimeRange) {
     issues,
     sampledTimes: times.length,
     approximate: true,
-    truncated: boundaries.length > 512,
+    truncated: inRange.length > 512,
   }
 }
 
