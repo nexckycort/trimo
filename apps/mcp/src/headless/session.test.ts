@@ -6,6 +6,7 @@ import {
   open,
   readFile,
   readdir,
+  realpath,
   rm,
   writeFile,
 } from 'node:fs/promises'
@@ -46,7 +47,7 @@ afterEach(async () => {
 })
 
 const setup = async (name: 'current' | 'v1' = 'current', archive = false) => {
-  const dir = await mkdtemp(join(tmpdir(), 'trimo-headless-'))
+  const dir = await mkdtemp(join(await realpath(tmpdir()), 'trimo-headless-'))
   directories.push(dir)
   const source = await fixture(name)
   const path = join(dir, archive ? 'project.trimo' : 'project.json')
