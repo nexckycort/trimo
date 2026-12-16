@@ -25,6 +25,6 @@ The run clears Trimo's data on the emulator it uses, so point `E2E_DEVICE` at a 
 
 ## CI
 
-[`e2e.yml`](../../.github/workflows/e2e.yml) builds the APK and runs the suite on an API 36 emulator for pull requests labelled `e2e` that touch the app or `core`, and on demand.
+[`e2e.yml`](../../../.github/workflows/e2e.yml) builds the APK and runs the suite on an API 36 emulator for pull requests labelled `e2e` that touch the app or `core`, and on demand.
 
-Writing a flow and troubleshooting the emulator: [End-to-end tests](../../docs/testing.md#end-to-end-tests).
+Writing a flow and troubleshooting the emulator: [End-to-end tests](../../../docs/testing.md#end-to-end-tests).
