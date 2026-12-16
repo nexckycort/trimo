@@ -22,7 +22,8 @@ export function diffProjects(before: Project, after: Project) {
             a.has(id) && JSON.stringify(a.get(id)) !== JSON.stringify(b.get(id))
         ),
         orderChanged:
-          JSON.stringify([...a.keys()]) !== JSON.stringify([...b.keys()]),
+          JSON.stringify([...a.keys()].filter((id) => b.has(id))) !==
+          JSON.stringify([...b.keys()].filter((id) => a.has(id))),
       }
     }),
     canvasChanged:
