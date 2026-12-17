@@ -25,6 +25,12 @@ on:
         type: choice
         default: auto
         options: [auto, build, update]
+      platform:
+        description: 'Platform to ship when mode is build or update'
+        required: true
+        type: choice
+        default: all
+        options: [all, android, ios]
 
 permissions:
   contents: read
@@ -150,7 +156,7 @@ jobs:
         if: steps.decide.outputs.kind == 'update'
         env:
           MOBILE_VERSION: ${{ steps.version.outputs.update }}
-          PLATFORM: ${{ vars.IOS_RELEASE == 'true' && 'all' || 'android' }}
+          PLATFORM: ${{ vars.IOS_RELEASE == 'true' && (inputs.platform || 'all') || 'android' }}
         # --json keeps stdout to the result (logs go to stderr), so Nexo can record each platform's update.
         run: eas update --channel production --environment production --platform "$PLATFORM" --message "mobile/v$MOBILE_VERSION" --json --non-interactive > "$RUNNER_TEMP/update.json"
 
@@ -184,7 +190,7 @@ jobs:
   build-android:
     name: Play build
     needs: decide
-    if: needs.decide.outputs.kind == 'build'
+    if: needs.decide.outputs.kind == 'build' && inputs.platform != 'ios'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     # Its own group, so OTAs never wait on a build. A run queued behind a build of the same
@@ -333,7 +339,7 @@ jobs:
   build-ios:
     name: TestFlight build
     needs: decide
-    if: needs.decide.outputs.kind == 'build' && vars.IOS_RELEASE == 'true'
+    if: needs.decide.outputs.kind == 'build' && vars.IOS_RELEASE == 'true' && inputs.platform != 'android'
     runs-on: macos-latest
     timeout-minutes: 120
     concurrency:

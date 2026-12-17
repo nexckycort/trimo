@@ -33,7 +33,7 @@ const config: ExpoConfig = {
   runtimeVersion: { policy: 'fingerprint' },
   updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}` },
   ios: {
-    version: '1.20.0',
+    version: '1.21.0',
     bundleIdentifier: 'com.vornway.trimo',
     supportsTablet: true,
     associatedDomains: [`applinks:${LINK_HOST}`],
