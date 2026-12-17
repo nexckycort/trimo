@@ -39,7 +39,7 @@ export const saveTemplateFrom = async (project: Project) => {
 export const saveProjectAsTemplate = async (projectId: string) => {
   await flushSave()
   const decoded = await loadProject(projectId)
-  if (decoded._tag === 'Ok') await saveTemplateFrom(decoded.project)
+  return decoded._tag === 'Ok' ? saveTemplateFrom(decoded.project) : null
 }
 
 export const renameTemplateRow = (id: string, name: string) => {
