@@ -3,6 +3,7 @@ import Constants from 'expo-constants'
 import { Directory, File, Paths } from 'expo-file-system'
 import * as Updates from 'expo-updates'
 import { Platform } from 'react-native'
+import { appVersion } from './app-version'
 import { savedErrorReports, saveErrorReports } from './error-reports'
 import { createFileStorage } from './file-storage'
 import { FLAG_DEFAULTS } from './flag-defaults'
@@ -23,7 +24,7 @@ export const nexo = createNexo({
   endpoint: process.env.EXPO_PUBLIC_NEXO_URL,
   publicKey: process.env.EXPO_PUBLIC_NEXO_KEY,
   app: {
-    version: Constants.expoConfig?.version,
+    version: appVersion(Constants.expoConfig, Platform.OS),
     buildNumber:
       Constants.expoConfig?.ios?.buildNumber ??
       Constants.expoConfig?.android?.versionCode?.toString(),
