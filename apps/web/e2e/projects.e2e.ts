@@ -325,3 +325,17 @@ flow('the projects list searches and sorts like the app', async (page) => {
     'sorting by the longest first'
   )
 })
+
+flow('two projects made on the same day get different names', async (page) => {
+  await openEditor(page)
+  await expectProject(page, (p) => p.name !== '', 'the first project opens')
+  const first = (await project(page)).name
+  await leaveEditor(page)
+  await page.getByRole('button', { name: 'New project' }).click()
+  await page.waitForURL(/\/editor\//)
+  await expectProject(
+    page,
+    (p) => p.name === `${first} (2)`,
+    'the second project is numbered'
+  )
+})

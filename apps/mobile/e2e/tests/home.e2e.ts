@@ -82,6 +82,35 @@ test('a project can be duplicated and the copy opens with the same timeline', as
   })
 })
 
+test('two projects made on the same day get different names', async ({
+  screen,
+}) => {
+  await createProject(screen, [SEEDED.a])
+  await screen.getByRole('button', 'Close').tap()
+  await expect(screen.getByRole('button', DATED)).toBeVisible()
+  await createProject(screen, [SEEDED.b])
+  await screen.getByRole('button', 'Close').tap()
+  await expect(screen.getByRole('button', SECOND_DATED)).toBeVisible()
+  await expect(screen.getByRole('button', DATED)).toBeVisible()
+})
+
+test('saving a project as a template from its menu is confirmed', async ({
+  screen,
+}) => {
+  await createProject(screen, [SEEDED.a])
+  await screen.getByRole('button', 'Close').tap()
+  await rename(screen, 'Alpine lake')
+  await screen.getByRole('button', ORIGINAL_OPTIONS).tap()
+  await screen.getByRole('menuitem', 'Save as template').tap()
+  await expect(
+    screen.getByText('Saved as “Template · Alpine lake”')
+  ).toBeVisible()
+})
+
+const DATED = /^\d+\/\d+\/\d+$/
+
+const SECOND_DATED = /^\d+\/\d+\/\d+ \(2\)$/
+
 const ORIGINAL = /^Alpine lake$/
 
 const ORIGINAL_OPTIONS = /^More options for Alpine lake$/

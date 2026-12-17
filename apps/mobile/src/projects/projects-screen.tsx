@@ -3,6 +3,7 @@ import {
   createProject,
   insertClips,
   type ProjectSort,
+  uniqueName,
   visibleProjects,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
@@ -13,6 +14,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { FlatList, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TrimoEngine } from 'trimo-engine'
+import { Toaster } from '@/components/ui/toast'
+import { toast } from '@/components/ui/toast-store'
 import { locale, strings } from '@/i18n/strings'
 import { busyUntilEditorOpens, busyWhile } from '@/lib/busy'
 import { pickMedia } from '@/lib/media-import'
@@ -104,7 +107,10 @@ export function ProjectsScreen() {
     const project = insertClips(
       createProject({
         id: randomUUID(),
-        name: new Date(now).toLocaleDateString(locale),
+        name: uniqueName(
+          new Date(now).toLocaleDateString(locale),
+          (projects ?? []).map((row) => row.name)
+        ),
         now,
       }),
       assets.map((asset) => ({ clipId: randomUUID(), asset })),
@@ -230,14 +236,23 @@ export function ProjectsScreen() {
         }
         onDelete={() => remove(deleting.id)}
       />
+      <Toaster />
     </SafeAreaView>
   )
 }
 
 const projectKey = (project: ProjectRow) => project.id
 
-const saveAsTemplate = (id: string) =>
-  void busyWhile(() => saveProjectAsTemplate(id))
+const saveAsTemplate = async (id: string) => {
+  const template = await busyWhile(() => saveProjectAsTemplate(id)).catch(
+    () => null
+  )
+  toast(
+    template
+      ? strings.templates.saved(template.name)
+      : strings.templates.saveFailed
+  )
+}
 
 const EDGES = ['top', 'left', 'right'] as const
 

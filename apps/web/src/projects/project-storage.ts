@@ -6,6 +6,7 @@ import {
   encodeProject,
   createProject,
   type Project,
+  uniqueName,
 } from '@trimo/core'
 import { language } from '@/i18n/strings'
 import { cancelProxies } from '@/media/proxy-queue'
@@ -27,6 +28,7 @@ import {
 import { whileHolding } from './project-lock'
 import { indexEntry } from './projects-index'
 import {
+  loadProjects,
   PROJECTS_DIR,
   projectPath,
   projectsStore,
@@ -61,10 +63,16 @@ export const saveProject = async (project: Project) => {
 }
 
 export const createStoredProject = async (name?: string) => {
+  await loadProjects()
   const now = Date.now()
   const project = createProject({
     id: crypto.randomUUID(),
-    name: name ?? new Date(now).toLocaleDateString(language),
+    name:
+      name ??
+      uniqueName(
+        new Date(now).toLocaleDateString(language),
+        projectsStore.state.projects.map((entry) => entry.name)
+      ),
     now,
   })
   await saveProject(project)

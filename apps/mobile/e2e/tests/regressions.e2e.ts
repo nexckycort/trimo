@@ -55,6 +55,19 @@ test('a small overlay dragged from its center moves, and one undo puts it back',
   await expect(overlay).toBeVisible()
 })
 
+test('typing in a new text replaces its sample words', async ({
+  device,
+  screen,
+}) => {
+  await screen.getByTestId('tool-text').tap()
+  await screen.getByTestId('tool-text.add').tap()
+  const field = screen.getByRole('textbox', 'Text')
+  await expect(field).toBeFocused()
+  await expect(field).toHaveValue('Your text')
+  adb(device, 'shell', 'input', 'text', 'Hola')
+  await expect(field).toHaveValue('Hola')
+})
+
 test('a keyframed text goes back to its first keyframe after scrubbing back', async ({
   device,
   screen,

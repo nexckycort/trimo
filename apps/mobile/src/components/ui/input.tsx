@@ -1,5 +1,6 @@
-import { type Ref, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
+  Platform,
   TextInput,
   type TextInputInstance,
   type TextInputProps,
@@ -7,25 +8,23 @@ import {
 import { createStyles, useColors } from '@/theme/use-theme'
 import { font, MIN_TOUCH, radius, space } from './tokens'
 
-export function Input({
-  style,
-  onFocus,
-  onBlur,
-  ref,
-  ...props
-}: TextInputProps & { ref?: Ref<TextInputInstance> }) {
+export function Input({ style, onFocus, onBlur, ...props }: TextInputProps) {
   const styles = useStyles()
   const colors = useColors()
+  const input = useRef<TextInputInstance>(null)
   const [focused, setFocused] = useState(false)
   return (
     <TextInput
-      ref={ref}
+      ref={input}
       cursorColor={colors.primary}
       selectionColor={colors.primary}
       placeholderTextColor={colors.mutedForeground}
       keyboardAppearance='dark'
       onFocus={(event) => {
         setFocused(true)
+        // React Native on iOS only honors selectTextOnFocus for a focus() call, not for autoFocus or a tap.
+        if (Platform.OS === 'ios' && props.selectTextOnFocus)
+          input.current?.setSelection(0, props.value?.length ?? 0)
         onFocus?.(event)
       }}
       onBlur={(event) => {
