@@ -2,6 +2,7 @@ import { test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { adb, clearLog, playbackErrors } from './support/adb.ts'
 import { box, createProject, freshApp } from './support/app.ts'
+import { colorShare, pixelDifference } from './support/pixels.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
@@ -57,6 +58,24 @@ test('the exit button and a swipe down both leave full screen', async ({
   )
   await expect(screen.getByTestId('timeline')).toBeVisible()
   await expect(screen.getByTestId('fullscreen')).toBeHidden()
+})
+
+test('the timeline is drawn again after leaving full screen', async ({
+  screen,
+}) => {
+  const timeline = screen.getByTestId('timeline')
+  await expect
+    .poll(async () => colorShare(await timeline.screenshot('loaded')))
+    .toBeGreaterThan(0.02)
+  const before = await timeline.screenshot('before')
+  await enterFullscreen(screen)
+  await screen.getByRole('button', 'Exit full screen').tap()
+  await expect(timeline).toBeVisible()
+  await expect
+    .poll(async () =>
+      pixelDifference(before, await timeline.screenshot('after'))
+    )
+    .toBeLessThan(0.01)
 })
 
 const enterFullscreen = async (screen: Screen) => {

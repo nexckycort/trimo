@@ -28,6 +28,7 @@ import { MainTrackMuteButton } from '../audio/main-track-mute-button'
 import { useAudioLane } from '../audio/use-audio-lane'
 import { useMarkerSnap } from '../beats/use-marker-snap'
 import { useFilterLane } from '../filters/use-filter-lane'
+import { usePreviewFullscreen } from '../fullscreen/fullscreen-store'
 import { useOverlayLane } from '../overlay/use-overlay-lane'
 import { useTextLane } from '../text/use-text-lane'
 import { useReverseProgress } from '../timing/reverse-store'
@@ -79,6 +80,7 @@ export function Timeline({
   onMoveAudio,
   onTrimAudio,
 }: TimelineProps) {
+  const fullscreen = usePreviewFullscreen()
   const size = useSharedValue({ width: 0, height: 0 })
   const layout = timelineLayout(project)
   const clips = layoutClips(project.clips)
@@ -345,9 +347,12 @@ export function Timeline({
     <View testID='timeline' style={{ height: layout.height }}>
       <GestureDetector gesture={gesture}>
         <View style={styles.fill}>
-          <Canvas style={styles.fill} opaque onSize={size}>
-            <Picture picture={picture} />
-          </Canvas>
+          {/* iOS drops a hidden canvas's native view, and the one it creates later comes back blank. */}
+          {fullscreen ? null : (
+            <Canvas style={styles.fill} opaque onSize={size}>
+              <Picture picture={picture} />
+            </Canvas>
+          )}
         </View>
       </GestureDetector>
       <MainTrackMuteButton />
