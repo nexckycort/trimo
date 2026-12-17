@@ -10,7 +10,7 @@ export const effectTools: Tool[] = [
     icon: AutoAwesomeIcon,
     scope: 'clip',
     order: 405,
-    shortcut: ['shift+e'],
+    shortcut: ['Shift+E'],
     panel: EffectPanel,
   },
 ]

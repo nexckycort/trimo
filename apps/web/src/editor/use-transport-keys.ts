@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { type UseHotkeyDefinition, useHotkeys } from '@tanstack/react-hotkeys'
 import { redoWithNotice, undoWithNotice } from './history-notice'
+import { EDITOR_HOTKEYS } from './hotkeys'
 import {
   seekPlayback,
   seekToEnd,
@@ -9,70 +10,58 @@ import {
   togglePlayback,
 } from './playback'
 import { togglePreviewFullscreen } from './preview/fullscreen'
-import { keyAction, type KeyAction } from './timeline/keys'
-import { OPEN_DIALOG } from './tools/press-tool'
-import {
-  type TransportAction,
-  transportAction,
-} from './transport/transport-keys'
+import { type KeyAction, TIMELINE_HOTKEYS } from './timeline/keys'
+import { goBack } from './tools/press-tool'
 
-const ACTIONS: Record<TransportAction, () => void> = {
-  toggle: togglePlayback,
-  j: () => shuttle('j'),
-  k: () => shuttle('k'),
-  l: () => shuttle('l'),
-  start: () => seekPlayback(0),
-  end: seekToEnd,
-  stepBack: () => stepFrames(-1),
-  stepForward: () => stepFrames(1),
-  fullscreen: togglePreviewFullscreen,
+const oncePerPress = (run: () => void) => (event: KeyboardEvent) => {
+  if (!event.repeat) run()
 }
 
-const TIMELINE_ACTIONS: Record<KeyAction, (() => void) | undefined> = {
-  undo: undoWithNotice,
-  redo: redoWithNotice,
-  split: () => timelineKey('split'),
-  splitBack: () => timelineKey('splitBack'),
-  splitForward: () => timelineKey('splitForward'),
-  delete: () => timelineKey('delete'),
-  copy: () => timelineKey('copy'),
-  cut: () => timelineKey('cut'),
-  paste: () => timelineKey('paste'),
-  selectAll: () => timelineKey('selectAll'),
-  zoomIn: () => timelineKey('zoomIn'),
-  zoomOut: () => timelineKey('zoomOut'),
-  fit: () => timelineKey('fit'),
-  stepBack: () => timelineKey('stepBack'),
-  stepForward: () => timelineKey('stepForward'),
-  cancel: () => timelineKey('cancel'),
+const TRANSPORT: readonly UseHotkeyDefinition[] = [
+  { hotkey: 'Space', callback: oncePerPress(togglePlayback) },
+  { hotkey: 'J', callback: oncePerPress(() => shuttle('j')) },
+  { hotkey: 'K', callback: oncePerPress(() => shuttle('k')) },
+  { hotkey: 'L', callback: oncePerPress(() => shuttle('l')) },
+  { hotkey: 'F', callback: oncePerPress(togglePreviewFullscreen) },
+  { hotkey: 'Home', callback: () => seekPlayback(0) },
+  { hotkey: 'End', callback: seekToEnd },
+  { hotkey: 'ArrowLeft', callback: () => stepFrames(-1) },
+  { hotkey: 'ArrowRight', callback: () => stepFrames(1) },
+]
+
+const runTimelineKey = (action: KeyAction) => {
+  if (action === 'undo') return undoWithNotice()
+  if (action === 'redo') return redoWithNotice()
+  timelineKey(action)
 }
 
-const TYPES_TEXT =
-  'input, textarea, select, [contenteditable="true"], [role=textbox], [role=dialog], [role=alertdialog], [role=menu]'
-const PRESSES_ON_SPACE = 'button, a[href]'
+const HISTORY = new Set<KeyAction>(['undo', 'redo'])
+const HANDLED_HERE = new Set<KeyAction>(['stepBack', 'stepForward', 'cancel'])
+
+const TIMELINE = TIMELINE_HOTKEYS.filter((key) => !HANDLED_HERE.has(key.action))
+
+const toDefinition = (
+  key: (typeof TIMELINE_HOTKEYS)[number]
+): UseHotkeyDefinition => ({
+  hotkey: key.hotkey,
+  callback: () => runTimelineKey(key.action),
+})
+
+const TEMPLATE_HOTKEYS = [
+  ...TRANSPORT,
+  ...TIMELINE.filter((key) => HISTORY.has(key.action)).map(toDefinition),
+]
+
+const PROJECT_HOTKEYS: readonly UseHotkeyDefinition[] = [
+  ...TRANSPORT,
+  ...TIMELINE.map(toDefinition),
+  {
+    hotkey: 'Escape',
+    callback: oncePerPress(() => {
+      if (!goBack()) timelineKey('cancel')
+    }),
+  },
+]
 
 export const useTransportKeys = ({ timeline = true } = {}) =>
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target instanceof Element ? event.target : null
-      if (event.defaultPrevented || target?.closest(TYPES_TEXT)) return
-      if (document.querySelector(OPEN_DIALOG)) return
-      const action = transportAction(event)
-      if (action) {
-        if (action === 'toggle' && target?.closest(PRESSES_ON_SPACE)) return
-        event.preventDefault()
-        ACTIONS[action]()
-        return
-      }
-      const key = keyAction(event)
-      const run =
-        key && (timeline || key === 'undo' || key === 'redo')
-          ? TIMELINE_ACTIONS[key]
-          : undefined
-      if (!run) return
-      event.preventDefault()
-      run()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [timeline])
+  useHotkeys(timeline ? PROJECT_HOTKEYS : TEMPLATE_HOTKEYS, EDITOR_HOTKEYS)

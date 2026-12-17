@@ -1,3 +1,4 @@
+import type { HotkeyChord } from '@tanstack/react-hotkeys'
 import type { Project } from '@trimo/core'
 import type { ComponentType, SVGProps } from 'react'
 import type { Selection, SelectionScope } from '../selection'
@@ -23,7 +24,7 @@ type ToolBase = {
   icon: ComponentType<SVGProps<SVGSVGElement>>
   scope: ToolScope
   order: number
-  shortcut?: readonly string[]
+  shortcut?: readonly HotkeyChord[]
   tone?: 'default' | 'destructive'
   isEnabled?: (state: ToolState) => boolean
   isVisible?: (state: ToolState) => boolean

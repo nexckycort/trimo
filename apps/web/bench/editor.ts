@@ -303,7 +303,7 @@ try {
         const watching = new MutationObserver(() => {
           watching.disconnect()
           const seekedTo = output.textContent ?? ''
-          dispatchEvent(
+          document.dispatchEvent(
             new KeyboardEvent('keydown', { key: ' ', bubbles: true })
           )
           resolve(seekedTo)

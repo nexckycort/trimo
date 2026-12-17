@@ -35,7 +35,7 @@ export const textTools: Tool[] = [
     icon: TitleIcon,
     scope: 'root',
     order: 300,
-    shortcut: ['t'],
+    shortcut: ['T'],
     menu: 'menu:text',
   },
   {
@@ -44,7 +44,7 @@ export const textTools: Tool[] = [
     icon: TextFieldsIcon,
     scope: 'menu:text',
     order: 100,
-    shortcut: ['t'],
+    shortcut: ['T'],
     isEnabled: (state) => projectDurationUs(state.project) >= MIN_TEXT_US,
     onPress: (context) => {
       const textId = crypto.randomUUID()
@@ -108,7 +108,7 @@ export const textTools: Tool[] = [
     icon: DashboardIcon,
     scope: 'text',
     order: 50,
-    shortcut: ['shift+t'],
+    shortcut: ['Shift+T'],
     panel: TextTemplatesPanel,
   },
   {
@@ -117,7 +117,7 @@ export const textTools: Tool[] = [
     icon: EditIcon,
     scope: 'text',
     order: 100,
-    shortcut: ['enter', 'e'],
+    shortcut: ['Enter', 'E'],
     panel: TextEditPanel,
   },
   {
@@ -126,7 +126,7 @@ export const textTools: Tool[] = [
     icon: ContentCopyIcon,
     scope: 'text',
     order: 110,
-    shortcut: ['d'],
+    shortcut: ['D'],
     onPress: (context) => {
       const id = context.selection?.id
       if (!id) return
@@ -146,7 +146,7 @@ export const textTools: Tool[] = [
     icon: FontDownloadIcon,
     scope: 'text',
     order: 150,
-    shortcut: ['f'],
+    shortcut: ['F'],
     panel: FontPanel,
   },
   {
@@ -155,7 +155,7 @@ export const textTools: Tool[] = [
     icon: PaletteIcon,
     scope: 'text',
     order: 200,
-    shortcut: ['c'],
+    shortcut: ['C'],
     panel: TextStylePanel,
   },
   {
@@ -164,7 +164,7 @@ export const textTools: Tool[] = [
     icon: AnimationIcon,
     scope: 'text',
     order: 250,
-    shortcut: ['a'],
+    shortcut: ['A'],
     panel: TextAnimationPanel,
   },
   {
@@ -173,7 +173,7 @@ export const textTools: Tool[] = [
     icon: DeleteIcon,
     scope: 'text',
     order: 1000,
-    shortcut: ['delete', 'backspace'],
+    shortcut: ['Delete', 'Backspace'],
     tone: 'destructive',
     onPress: (context) => {
       const id = context.selection?.id

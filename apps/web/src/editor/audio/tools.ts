@@ -75,7 +75,7 @@ export const audioTools: Tool[] = [
     icon: VolumeUpIcon,
     scope: 'clip',
     order: 300,
-    shortcut: ['v'],
+    shortcut: ['V'],
     isEnabled: isVideoSelected,
     panel: VolumePanel,
   },
@@ -85,7 +85,7 @@ export const audioTools: Tool[] = [
     icon: TrendingUpIcon,
     scope: 'clip',
     order: 310,
-    shortcut: ['shift+f'],
+    shortcut: ['Shift+F'],
     isEnabled: isVideoSelected,
     panel: FadePanel,
   },
@@ -121,7 +121,7 @@ export const audioTools: Tool[] = [
     icon: VolumeUpIcon,
     scope: 'audio',
     order: 100,
-    shortcut: ['v'],
+    shortcut: ['V'],
     panel: AudioVolumePanel,
   },
   {
@@ -130,7 +130,7 @@ export const audioTools: Tool[] = [
     icon: ContentCutIcon,
     scope: 'audio',
     order: 110,
-    shortcut: ['s'],
+    shortcut: ['S'],
     onPress: (context) => {
       const clipId = context.selection?.id
       if (!clipId) return
@@ -146,7 +146,7 @@ export const audioTools: Tool[] = [
     icon: TrendingUpIcon,
     scope: 'audio',
     order: 310,
-    shortcut: ['shift+f'],
+    shortcut: ['Shift+F'],
     panel: AudioFadePanel,
   },
   {
@@ -163,7 +163,7 @@ export const audioTools: Tool[] = [
     icon: DeleteIcon,
     scope: 'audio',
     order: 1000,
-    shortcut: ['delete', 'backspace'],
+    shortcut: ['Delete', 'Backspace'],
     tone: 'destructive',
     onPress: (context) => {
       const clipId = context.selection?.id

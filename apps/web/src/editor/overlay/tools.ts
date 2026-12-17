@@ -27,7 +27,7 @@ export const overlayTools: Tool[] = [
     icon: PictureInPictureIcon,
     scope: 'root',
     order: 400,
-    shortcut: ['o'],
+    shortcut: ['O'],
     isEnabled: (state) => projectDurationUs(state.project) >= MIN_CLIP_US,
     onPress: async (context) => {
       context.pause()
@@ -48,7 +48,7 @@ export const overlayTools: Tool[] = [
     icon: OpacityIcon,
     scope: 'overlay',
     order: 100,
-    shortcut: ['o'],
+    shortcut: ['O'],
     panel: OverlayOpacityPanel,
   },
   {
@@ -57,7 +57,7 @@ export const overlayTools: Tool[] = [
     icon: VolumeUpIcon,
     scope: 'overlay',
     order: 200,
-    shortcut: ['v'],
+    shortcut: ['V'],
     isEnabled: (state) => {
       const overlay = selectedOverlay(state)
       return (
@@ -73,7 +73,7 @@ export const overlayTools: Tool[] = [
     icon: SwapHorizIcon,
     scope: 'overlay',
     order: 250,
-    shortcut: ['shift+r'],
+    shortcut: ['Shift+R'],
     onPress: (context) => replaceMedia(context),
   },
   {
@@ -111,7 +111,7 @@ export const overlayTools: Tool[] = [
     icon: DeleteIcon,
     scope: 'overlay',
     order: 1000,
-    shortcut: ['delete', 'backspace'],
+    shortcut: ['Delete', 'Backspace'],
     tone: 'destructive',
     onPress: (context) => {
       const id = context.selection?.id

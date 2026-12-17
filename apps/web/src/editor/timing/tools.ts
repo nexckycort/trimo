@@ -28,7 +28,7 @@ export const timingTools: Tool[] = [
     icon: SpeedIcon,
     scope: 'clip',
     order: 150,
-    shortcut: ['shift+s'],
+    shortcut: ['Shift+S'],
     isEnabled: isVideoSelected,
     panel: SpeedPanel,
   },
@@ -38,7 +38,7 @@ export const timingTools: Tool[] = [
     icon: FastRewindIcon,
     scope: 'clip',
     order: 170,
-    shortcut: ['r'],
+    shortcut: ['R'],
     isEnabled: isVideoSelected,
     onPress: (context) => toggleReverse(context),
   },
@@ -48,7 +48,7 @@ export const timingTools: Tool[] = [
     icon: AcUnitIcon,
     scope: 'clip',
     order: 190,
-    shortcut: ['f'],
+    shortcut: ['F'],
     isEnabled: (state) => projectDurationUs(state.project) > 0,
     onPress: (context) => freezeFrame(context),
   },
@@ -58,7 +58,7 @@ export const timingTools: Tool[] = [
     icon: ContentCopyIcon,
     scope: 'clip',
     order: 210,
-    shortcut: ['d'],
+    shortcut: ['D'],
     onPress: (context) => {
       const id = context.selection?.id
       if (id)
@@ -73,7 +73,7 @@ export const timingTools: Tool[] = [
     icon: SwapHorizIcon,
     scope: 'clip',
     order: 230,
-    shortcut: ['shift+r'],
+    shortcut: ['Shift+R'],
     onPress: (context) => replaceMedia(context),
   },
 ]
