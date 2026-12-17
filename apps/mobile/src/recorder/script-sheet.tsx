@@ -16,9 +16,13 @@ import { Switch } from '@/components/ui/switch'
 import { strings } from '@/i18n/strings'
 import { useRecorder, useRecorderActions } from './recorder-context'
 import { formatFontSize, formatSpeed } from './recorder-math'
+import type { RecorderSettings } from './recorder-settings'
+
+type Prompter = RecorderSettings['prompter']
 
 export function ScriptSheet() {
   const open = useRecorder((state) => state.scriptOpen)
+  const prompter = useRecorder((state) => state.settings.prompter)
   const actions = useRecorderActions()
   return (
     <Sheet open={open} onOpenChange={actions.setScriptOpen}>
@@ -26,16 +30,20 @@ export function ScriptSheet() {
         <SheetHeader>
           <SheetTitle>{strings.recorder.teleprompter}</SheetTitle>
         </SheetHeader>
-        <ScriptForm />
+        <ScriptForm prompter={prompter} onChange={actions.updatePrompter} />
         <KeyboardSpacer />
       </SheetContent>
     </Sheet>
   )
 }
 
-function ScriptForm() {
-  const prompter = useRecorder((state) => state.settings.prompter)
-  const actions = useRecorderActions()
+function ScriptForm({
+  prompter,
+  onChange,
+}: {
+  prompter: Prompter
+  onChange: (change: Partial<Prompter>) => void
+}) {
   const speed = useSharedValue(prompter.speed)
   const fontSize = useSharedValue(prompter.fontSize)
   return (
@@ -46,9 +54,7 @@ function ScriptForm() {
         accessibilityLabel={strings.recorder.script}
         placeholder={strings.recorder.scriptPlaceholder}
         textAlignVertical='top'
-        onEndEditing={(event) =>
-          actions.updatePrompter({ script: event.nativeEvent.text })
-        }
+        onEndEditing={(event) => onChange({ script: event.nativeEvent.text })}
         style={styles.script}
       />
       <View style={styles.row}>
@@ -65,7 +71,7 @@ function ScriptForm() {
           accessibilityLabel={strings.recorder.speed}
           accessibilityValueText={formatSpeed(prompter.speed)}
           onValueCommit={(value) =>
-            actions.updatePrompter({ speed: Math.round(value * 10) / 10 })
+            onChange({ speed: Math.round(value * 10) / 10 })
           }
         />
         <SliderValue value={speed} format={formatSpeed} />
@@ -82,9 +88,7 @@ function ScriptForm() {
           liveValue={fontSize}
           accessibilityLabel={strings.recorder.fontSize}
           accessibilityValueText={formatFontSize(prompter.fontSize)}
-          onValueCommit={(value) =>
-            actions.updatePrompter({ fontSize: Math.round(value) })
-          }
+          onValueCommit={(value) => onChange({ fontSize: Math.round(value) })}
         />
         <SliderValue value={fontSize} format={formatFontSize} />
       </View>
@@ -93,7 +97,7 @@ function ScriptForm() {
         <Switch
           checked={prompter.mirror}
           accessibilityLabel={strings.recorder.mirror}
-          onCheckedChange={(mirror) => actions.updatePrompter({ mirror })}
+          onCheckedChange={(mirror) => onChange({ mirror })}
         />
       </View>
     </View>
