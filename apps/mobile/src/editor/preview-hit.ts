@@ -5,6 +5,7 @@ import {
   layoutClips,
   overlayEndUs,
   type Project,
+  type TextAnimationState,
   type TextOverlay,
   type Transform,
 } from '@trimo/core'
@@ -47,6 +48,7 @@ const MIN_OPACITY = 0.05
 const CHAR_WIDTH = 0.6
 const LINE_HEIGHT = 1.2
 const WRAP_WIDTH = 0.9
+const SETTLED = { opacity: 1, dx: 0, dy: 0, scale: 1, revealFraction: 1 }
 
 export const previewTargets = (project: Project): PreviewTargets => ({
   texts: project.texts.map((text) => ({
@@ -100,11 +102,11 @@ const contains = (box: Box, point: Point, slop: number) => {
 export const textBoxAt = (
   target: TextTarget,
   timeUs: number,
-  frame: Size
+  frame: Size,
+  motion: TextAnimationState
 ): Box => {
   'worklet'
   const placement = textPlacementAt(target.text, timeUs)
-  const motion = textAnimationAt(target.text, timeUs)
   const fontSize = placement.size * frame.height
   const wrapWidth = frame.width * WRAP_WIDTH
   const widths = target.lines.map((chars) => chars * CHAR_WIDTH * fontSize)
@@ -178,7 +180,7 @@ const selectedBox = (
   if (!selected) return null
   if (selected.scope === 'text') {
     const text = targets.texts.find((target) => target.text.id === selected.id)
-    return text ? textBoxAt(text, timeUs, frame) : null
+    return text ? textBoxAt(text, timeUs, frame, SETTLED) : null
   }
   if (selected.scope === 'overlay') {
     const overlay = targets.overlays.find((target) => target.id === selected.id)
@@ -206,7 +208,11 @@ export const previewHitAt = (
       during(
         { startUs: target.text.startUs, endUs: target.text.endUs },
         timeUs
-      ) && hits(textBoxAt(target, timeUs, frame), point)
+      ) &&
+      hits(
+        textBoxAt(target, timeUs, frame, textAnimationAt(target.text, timeUs)),
+        point
+      )
   )
   if (text) return { scope: 'text', id: text.text.id }
   const overlay = targets.overlays.findLast(

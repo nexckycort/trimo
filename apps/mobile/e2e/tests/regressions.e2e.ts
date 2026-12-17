@@ -68,6 +68,30 @@ test('typing in a new text replaces its sample words', async ({
   await expect(field).toHaveValue('Hola')
 })
 
+test('a text template keeps the selected text and its handles in place', async ({
+  screen,
+}) => {
+  await screen.getByTestId('tool-text').tap()
+  await screen.getByTestId('tool-text.add').tap()
+  await screen.getByRole('button', 'Save').tap()
+  await expect(screen.getByRole('heading', 'Edit text')).toBeHidden()
+  const remove = screen.getByRole('button', 'Delete text')
+  const duplicate = screen.getByRole('button', 'Duplicate text')
+  const edit = screen.getByRole('button', 'Edit text').first()
+  await expect(remove).toBeVisible()
+  await screen.getByTestId('tool-text.templates').tap()
+  for (const template of ['Impact', 'Title']) {
+    await screen.getByRole('button', template).tap()
+    await expect(screen.getByRole('button', template)).toBeSelected()
+    await expect
+      .poll(async () => (await box(edit)).x - (await box(remove)).x)
+      .toBeGreaterThan(100)
+    await expect
+      .poll(async () => (await box(duplicate)).y - (await box(remove)).y)
+      .toBeGreaterThan(30)
+  }
+})
+
 test('a keyframed text goes back to its first keyframe after scrubbing back', async ({
   device,
   screen,

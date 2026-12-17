@@ -48,6 +48,7 @@ const MIN_OPACITY = 0.05
 const CHAR_WIDTH = 0.6
 const LINE_HEIGHT = 1.2
 const WRAP_WIDTH = 0.9
+const SETTLED = { opacity: 1, dx: 0, dy: 0, scale: 1, revealFraction: 1 }
 
 export const previewTargets = (project: Project): PreviewTargets => ({
   texts: project.texts.map((text) => ({
@@ -118,10 +119,10 @@ export const textSize = (
 export const textBoxAt = (
   target: TextTarget,
   timeUs: number,
-  frame: Size
+  frame: Size,
+  motion = textAnimationState(target.text, timeUs)
 ): Box => {
   const placement = evaluateTextPlacement(target.text, timeUs)
-  const motion = textAnimationState(target.text, timeUs)
   const size = textSize(target.lines, placement.size * frame.height, frame)
   return {
     x: (placement.x + motion.dx) * frame.width,
@@ -183,7 +184,7 @@ const selectedBox = (
   if (!selected) return null
   if (selected.scope === 'text') {
     const text = targets.texts.find((target) => target.text.id === selected.id)
-    return text ? textBoxAt(text, timeUs, frame) : null
+    return text ? textBoxAt(text, timeUs, frame, SETTLED) : null
   }
   if (selected.scope === 'overlay') {
     const overlay = targets.overlays.find((target) => target.id === selected.id)
