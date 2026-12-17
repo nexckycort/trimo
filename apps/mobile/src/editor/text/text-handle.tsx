@@ -35,6 +35,7 @@ import { useReleasedId } from '../preview-sync'
 import { clamp } from '../timeline/geometry'
 import { textPlacementAt } from '../timeline/keyframes'
 import { textAnimationAt } from '../timeline/text-animation'
+import { useTool } from '../tools/tool-context'
 import { squaredAngle } from '../transform-geometry'
 import { draggedCenter, usePreviewFrame } from '../use-preview-frame'
 import { type Guides, NO_GUIDES, SNAP_PX } from './guides'
@@ -156,6 +157,7 @@ function DraggableText({
   onDuplicate: () => void
 }) {
   const selected = useEditor((state) => state.selectedTextId === text.id)
+  const { playing } = useTool()
   const { ref, frame, frameSize, onLayout } = usePreviewFrame()
   const boxSize = useSharedValue({ width: 0, height: 0 })
   const committed = { x: text.x, y: text.y, size: text.size }
@@ -197,7 +199,8 @@ function DraggableText({
     const held = holding.get()
     const timeUs = playheadUs.get()
     const placement = held ? live.get() : textPlacementAt(text, timeUs)
-    const motion = held ? null : textAnimationAt(text, timeUs)
+    const settled = held || (selected && !playing.get())
+    const motion = settled ? null : textAnimationAt(text, timeUs)
     return {
       placement,
       motion,

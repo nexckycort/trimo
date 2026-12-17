@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   addOverlay,
   addText,
+  applyTextTemplate,
   createProject,
   insertClips,
   rotateText,
@@ -99,6 +100,16 @@ describe('previewHitAt', () => {
   test('the selected item is kept even outside its time range', () => {
     const selected = { scope: 'text', id: 'text-1' } as const
     expect(hitAt(200, 640, 4_000_000, selected)).toEqual(selected)
+  })
+
+  test('a selected text keeps its full box where its entrance starts', () => {
+    const selected = { scope: 'text', id: 'text-1' } as const
+    const popped = applyTextTemplate(project, 'text-1', 'impact')
+    expect(hitAt(260, 640, 0, selected, popped)).toEqual(selected)
+    expect(hitAt(260, 640, 0, null, popped)).toEqual({
+      scope: 'clip',
+      id: 'clip-1',
+    })
   })
 
   test('a rotated text is hit along its rotated box', () => {

@@ -5,7 +5,12 @@ import { strings } from '@/i18n/strings'
 import { mediaStore } from '@/media/media-store'
 import { mediaLoading, previewSources } from '@/media/preview-sources'
 import { reportError } from '@/nexo/nexo'
-import { edit, editorStore, liveProject } from './editor-store'
+import {
+  currentSelection,
+  edit,
+  editorStore,
+  liveProject,
+} from './editor-store'
 import { showUncropped } from './framing/crop-box-math'
 import { croppingClipId } from './framing/crop-store'
 import {
@@ -15,6 +20,7 @@ import {
   setPlaybackRange,
 } from './playback'
 import { stabilizationStore } from './stabilize/stabilize-store'
+import { animatedTextId, settledText } from './text/settled-text'
 import { toolStore } from './tools/tool-store'
 
 type Engine = ReturnType<typeof createEngine>
@@ -36,6 +42,7 @@ export const mountPreview = (host: HTMLElement) => {
     pixels: { width: 1, height: 1 },
     project: null as Project | null,
     cropping: null as string | null,
+    settledId: null as string | null,
     media: mediaStore.state,
     stabilization: stabilizationStore.state.uris,
   }
@@ -49,11 +56,15 @@ export const mountPreview = (host: HTMLElement) => {
   const sync = () => {
     const project = liveProject(editorStore.state)
     const cropping = croppingClipId()
+    const settledId = playbackStore.state.playing
+      ? null
+      : animatedTextId(project, currentSelection(editorStore.state))
     const media = mediaStore.state
     const stabilization = stabilizationStore.state.uris
     if (
       project === state.project &&
       cropping === state.cropping &&
+      settledId === state.settledId &&
       media === state.media &&
       stabilization === state.stabilization
     )
@@ -64,10 +75,11 @@ export const mountPreview = (host: HTMLElement) => {
     }
     state.project = project
     state.cropping = cropping
+    state.settledId = settledId
     state.media = media
     state.stabilization = stabilization
     const timeline = toEngineTimeline(
-      showUncropped(project, cropping),
+      settledText(showUncropped(project, cropping), settledId),
       {},
       stabilization
     )
@@ -98,6 +110,7 @@ export const mountPreview = (host: HTMLElement) => {
     mediaStore.subscribe(sync),
     stabilizationStore.subscribe(sync),
     toolStore.subscribe(sync),
+    playbackStore.subscribe(sync),
   ]
   sync()
 
