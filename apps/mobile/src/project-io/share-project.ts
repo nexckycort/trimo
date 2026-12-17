@@ -8,8 +8,10 @@ import {
 import Constants from 'expo-constants'
 import { Directory, File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
+import { Platform } from 'react-native'
 import { TrimoEngine } from 'trimo-engine'
 import { strings } from '@/i18n/strings'
+import { appVersion } from '@/lib/app-version'
 import { loadProject } from '@/lib/project-storage'
 
 export const ARCHIVE_UTI = 'com.vornway.trimo.project'
@@ -26,7 +28,7 @@ export const prepareShare = async (
   const loaded = await loadProject(id)
   if (loaded._tag !== 'Ok') return null
   const archive = toProjectArchive(loaded.project, {
-    appVersion: Constants.expoConfig?.version ?? '0.0.0',
+    appVersion: appVersion(Constants.expoConfig, Platform.OS) ?? '0.0.0',
     now: Date.now(),
   })
   return {

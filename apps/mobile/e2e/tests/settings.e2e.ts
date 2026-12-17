@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
+import { adb, PACKAGE } from './support/adb.ts'
 import { freshApp } from './support/app.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
@@ -22,6 +23,16 @@ test('the theme switches between Light, Dark and System and survives a restart',
   await app.restart()
   await screen.getByRole('tab', 'Settings').tap()
   await expect(screen.getByRole('button', 'Theme, Dark')).toBeVisible()
+})
+
+test('the app shows the version that is installed', async ({
+  device,
+  screen,
+}) => {
+  const installed = /versionName=(\S+)/.exec(
+    adb(device, 'shell', 'dumpsys', 'package', PACKAGE)
+  )?.[1]
+  await expect(screen.getByText(`Version ${installed}`)).toBeVisible()
 })
 
 test('switching the language to Spanish translates the app and back', async ({

@@ -1,8 +1,16 @@
 import { Spacing } from '@trimo/theme'
 import Constants from 'expo-constants'
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import {
+  Image,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { strings } from '@/i18n/strings'
+import { appVersion } from '@/lib/app-version'
 import { nexo } from '@/lib/nexo'
 import { readable } from '@/shell/layout'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
@@ -21,7 +29,7 @@ const ICON = require('../../assets/images/icon.png')
 export function SettingsScreen() {
   const insets = useSafeAreaInsets()
   const styles = useStyles()
-  const version = Constants.expoConfig?.version
+  const version = appVersion(Constants.expoConfig, Platform.OS)
   return (
     <SafeAreaView edges={EDGES} style={styles.screen}>
       <ScrollView
