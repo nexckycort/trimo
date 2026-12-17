@@ -1,0 +1,52 @@
+Edit videos on your phone with no watermark, no ads and no account. Trimo is a free, open-source video editor to cut and merge clips, add automatic captions, text, music, filters and transitions, and export in up to 4K.
+
+It is built to feel smooth on older phones too.
+
+EDIT FAST
+• A timeline with thumbnails that you drag, and zoom with two fingers.
+• Trim, split, merge, duplicate and replace clips instantly, with undo and redo.
+• Tap a text, an overlay or a clip right on the video to select it.
+• Slow motion, fast motion, reverse and freeze frame.
+• Stabilize shaky footage.
+• Crop, frame and move each clip with keyframes, and choose the curve of every movement: linear, ease in, ease out, smooth or hold.
+• Canvas sizes for every social network (9:16, 1:1, 16:9 and more) with a color or blurred background.
+
+TEXT THAT STANDS OUT
+• One-tap text templates: neon, retro, vlog, diary and more.
+• Fonts, colors, outline, shadow and background. Rotate text with two fingers.
+• Change the color, size or font of a single word.
+• Intro and outro animations for your text.
+• Guides that center text for you and warn you when it leaves the safe area.
+• Automatic captions (subtitles) made on your phone, word by word or in several lines. Edit all the text in one list.
+• Stickers and emoji.
+
+EFFECTS AND TRANSITIONS
+• Filters on their own timeline row: move and stretch them to cover only the part you want, or apply them per clip.
+• Brightness, contrast, saturation, temperature and vignette.
+• Transitions between clips: fade, dissolve, slide, zoom and more.
+• Intro and outro animations for each clip: zoom in, zoom out, slide and spin.
+
+LAYERS
+• Put videos and photos on top of each other (picture in picture), or turn part of a clip into an overlay.
+• Remove the background behind a person, or use green screen, masks and blend modes.
+
+YOUR BRAND
+• A brand kit with your colors, fonts, logos, photos, elements, icons and charts. Create several, for example one for you and one for clients.
+• Your colors and fonts come first in the editor, and your logos are one tap away.
+• Pick any color on the wheel or type its HEX or RGB code.
+
+AUDIO
+• Add music to your videos, record a voice-over and extract the audio from a video.
+• Volume and fades per clip, and beat markers to cut to the rhythm.
+
+READY TO POST
+• Preview your video with the buttons and text of short-video apps on top, to see what will be covered.
+• Record with the camera without leaving the editor.
+• Export in up to 4K, and save projects as a file to keep editing on another phone.
+• Compress videos to make them smaller: for messaging, for email or to the size in MB you choose.
+• Search and sort your projects in My videos, in a light or dark theme.
+
+FAST AND PRIVATE
+Trimo uses the system's own codecs, so it takes advantage of your phone's hardware acceleration. Changes show instantly in the preview, which plays lightweight copies so 4K videos don't stutter, and projects save themselves. Your videos are edited on your device and never uploaded to a server.
+
+Trimo is in active development. Tell us what you would like to edit.

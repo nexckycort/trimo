@@ -1,10 +1,13 @@
-Trimo es un editor de video gratis y de código abierto, hecho para que editar se sienta fluido en cualquier celular, también en los de gama baja y media. Sin marcas de agua, sin anuncios y sin cuentas.
+Edita videos en tu teléfono sin marca de agua, sin anuncios y sin crear una cuenta. Trimo es un editor de video gratis y de código abierto para cortar y unir clips, poner subtítulos automáticos, texto, música, filtros y transiciones, y exportar hasta en 4K.
+
+Está hecho para que editar se sienta fluido también en teléfonos que no son los más nuevos.
 
 EDITA RÁPIDO
 • Línea de tiempo con miniaturas que arrastras y amplías con dos dedos.
-• Divide, borra, duplica y reemplaza clips al instante, con deshacer y rehacer.
+• Corta, divide, une, duplica y reemplaza clips al instante, con deshacer y rehacer.
 • Toca un texto, una superposición o un clip directamente en el video para seleccionarlo.
-• Velocidad, reversa y congelar fotograma.
+• Cámara lenta, cámara rápida, reversa y congelar fotograma.
+• Estabiliza los videos que quedaron movidos.
 • Recorta, encuadra y mueve cada clip con fotogramas clave, y elige la curva de cada movimiento: lineal, entrada, salida, suave o sin transición.
 • Formato del lienzo para cada red (9:16, 1:1, 16:9 y más) con fondo de color o desenfocado.
 
@@ -14,7 +17,7 @@ TEXTOS QUE LLAMAN LA ATENCIÓN
 • Cambia el color, el tamaño o la fuente de una sola palabra.
 • Animaciones de entrada y salida para tus textos.
 • Guías que centran el texto solas y te avisan si queda fuera del área segura.
-• Subtítulos automáticos generados en tu celular, en una línea que aparece palabra por palabra o en varias líneas, y edita todo el texto en una lista.
+• Subtítulos automáticos generados en tu teléfono, en una línea que aparece palabra por palabra o en varias líneas, y edita todo el texto en una lista.
 • Stickers y emojis.
 
 EFECTOS Y TRANSICIONES
@@ -33,17 +36,17 @@ TU MARCA
 • Elige cualquier color en la rueda o escribe su código HEX o RGB.
 
 AUDIO
-• Agrega música, graba tu voz y extrae el audio de un video.
+• Pon música a tus videos, graba tu voz y extrae el audio de un video.
 • Volumen y fundidos por clip, y marcas de ritmo para cortar al compás.
 
 LISTO PARA PUBLICAR
-• Vista previa con los botones y el texto de TikTok, Reels o Shorts encima, para ver qué quedará tapado.
+• Vista previa con los botones y el texto de las apps de videos cortos encima, para ver qué quedará tapado.
 • Graba con la cámara sin salir del editor.
-• Exporta hasta en 4K y guarda tus proyectos como archivo para seguir editando en otro celular.
-• Comprime tus videos para que pesen menos: para WhatsApp, para el correo o con el tamaño en MB que elijas.
+• Exporta hasta en 4K y guarda tus proyectos como archivo para seguir editando en otro teléfono.
+• Comprime tus videos para que pesen menos: para mensajería, para el correo o con el tamaño en MB que elijas.
 • Busca y ordena tus proyectos en Mis videos, y usa la app en tema claro u oscuro.
 
 RÁPIDO Y PRIVADO
-Trimo usa los códecs del propio sistema (Media3 en Android), así que aprovecha la aceleración por hardware de tu teléfono. Los cambios se ven al instante en la vista previa, que usa copias livianas para no trabarse con videos 4K, y los proyectos se guardan solos. Tus videos se editan en tu dispositivo y nunca se suben a ningún servidor.
+Trimo usa los códecs del propio sistema, así que aprovecha la aceleración por hardware de tu teléfono. Los cambios se ven al instante en la vista previa, que usa copias livianas para no trabarse con videos 4K, y los proyectos se guardan solos. Tus videos se editan en tu dispositivo y nunca se suben a ningún servidor.
 
 Trimo está en desarrollo activo. Cuéntanos qué te gustaría editar.

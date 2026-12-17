@@ -1,0 +1,1 @@
+cutter,subtitle,joiner,compressor,stabilizer,overlay,green screen,blur,background,movie,photo
