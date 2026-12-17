@@ -11,7 +11,7 @@ The stores see the `version` in `apps/mobile/app.config.ts`, not the tag. Builds
 
 Internal testers get a build at once. The closed track is the one Google counts for production access, so its testers get each build too, after Google's review; a newer build replaces one still in review. The release is named after the store version, since the tag is internal.
 
-To force a build or an OTA: `gh workflow run mobile-release.yml --ref main -f mode=build` (or `mode=update`).
+To force a build or an OTA: `gh workflow run mobile-release.yml --ref main -f mode=build` (or `mode=update`). Add `-f platform=ios` or `-f platform=android` to ship only one store.
 
 ## Store listings
 
