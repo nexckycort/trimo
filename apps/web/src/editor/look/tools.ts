@@ -16,7 +16,7 @@ export const lookTools: Tool[] = [
     icon: TuneIcon,
     scope: 'clip',
     order: 410,
-    shortcut: ['a'],
+    shortcut: ['A'],
     panel: ClipAdjustPanel,
   },
   {
@@ -25,7 +25,7 @@ export const lookTools: Tool[] = [
     icon: TuneIcon,
     scope: 'overlay',
     order: 410,
-    shortcut: ['a'],
+    shortcut: ['A'],
     panel: OverlayAdjustPanel,
   },
   {
@@ -34,7 +34,7 @@ export const lookTools: Tool[] = [
     icon: BackgroundReplaceIcon,
     scope: 'overlay',
     order: 420,
-    shortcut: ['c'],
+    shortcut: ['C'],
     panel: ChromaPanel,
   },
   {
@@ -43,7 +43,7 @@ export const lookTools: Tool[] = [
     icon: MasksIcon,
     scope: 'overlay',
     order: 430,
-    shortcut: ['m'],
+    shortcut: ['M'],
     panel: MaskPanel,
   },
   {
@@ -52,7 +52,7 @@ export const lookTools: Tool[] = [
     icon: GradientIcon,
     scope: 'overlay',
     order: 440,
-    shortcut: ['b'],
+    shortcut: ['B'],
     panel: BlendPanel,
   },
 ]

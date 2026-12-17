@@ -30,7 +30,7 @@ export const filterTools: Tool[] = [
     icon: LayersIcon,
     scope: 'menu:filters',
     order: 100,
-    shortcut: ['a'],
+    shortcut: ['A'],
     isEnabled: (state) =>
       projectDurationUs(state.project) >= MIN_FILTER_SEGMENT_US,
     onPress: (context) => {
@@ -48,7 +48,7 @@ export const filterTools: Tool[] = [
     icon: MovieIcon,
     scope: 'menu:filters',
     order: 200,
-    shortcut: ['c'],
+    shortcut: ['C'],
     onPress: (context) => {
       const clip =
         clipAtTime(context.project, context.playheadUs) ??
@@ -64,7 +64,7 @@ export const filterTools: Tool[] = [
     icon: PhotoFilterIcon,
     scope: 'clip',
     order: 400,
-    shortcut: ['g'],
+    shortcut: ['G'],
     panel: FilterPanel,
   },
   {
@@ -73,7 +73,7 @@ export const filterTools: Tool[] = [
     icon: PhotoFilterIcon,
     scope: 'filter',
     order: 100,
-    shortcut: ['g'],
+    shortcut: ['G'],
     panel: FilterSegmentPanel,
   },
   {
@@ -82,7 +82,7 @@ export const filterTools: Tool[] = [
     icon: DeleteIcon,
     scope: 'filter',
     order: 1000,
-    shortcut: ['delete', 'backspace'],
+    shortcut: ['Delete', 'Backspace'],
     tone: 'destructive',
     onPress: (context) => {
       const id = context.selection?.id

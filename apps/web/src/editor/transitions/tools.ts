@@ -12,7 +12,7 @@ export const transitionTools: Tool[] = [
     icon: CompareArrowsIcon,
     scope: 'clip',
     order: 130,
-    shortcut: ['t'],
+    shortcut: ['T'],
     isEnabled: (state) => {
       const clips = state.project.clips
       const index = clips.findIndex((clip) => clip.id === state.selection?.id)

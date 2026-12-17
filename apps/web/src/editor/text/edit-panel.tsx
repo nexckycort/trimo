@@ -1,9 +1,13 @@
+import {
+  matchesKeyboardEvent,
+  useFormatForDisplay,
+} from '@tanstack/react-hotkeys'
 import { styleLinkedTexts, type TextOverlay } from '@trimo/core'
 import { useEffect, useId, useRef, useState } from 'react'
 import { strings } from '@/i18n/strings'
 import { cn } from '@/lib/utils'
 import { edit } from '../editor-store'
-import { shortcutLabel } from '../tools/shortcuts'
+import { HOTKEY_LABEL } from '../hotkeys'
 import { closePanel } from '../tools/tool-store'
 import { useSelectedText } from './selected-text'
 import { TemplateGrid } from './templates-panel'
@@ -28,6 +32,7 @@ function TextField({ text }: { text: TextOverlay }) {
   const [draft, setDraft] = useState<string | null>(null)
   const field = useRef<HTMLTextAreaElement>(null)
   const hintId = useId()
+  const formatForDisplay = useFormatForDisplay()
 
   useEffect(() => {
     field.current?.focus()
@@ -53,7 +58,7 @@ function TextField({ text }: { text: TextOverlay }) {
         onBlur={commit}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return
-          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+          if (matchesKeyboardEvent(event.nativeEvent, 'Mod+Enter')) {
             event.preventDefault()
             commit()
             return
@@ -69,10 +74,8 @@ function TextField({ text }: { text: TextOverlay }) {
         )}
       />
       <p id={hintId} className='text-xs text-muted-foreground'>
-        {strings.webText.saveHint(shortcutLabel('mod+enter', MAC))}
+        {strings.webText.saveHint(formatForDisplay('Mod+Enter', HOTKEY_LABEL))}
       </p>
     </div>
   )
 }
-
-const MAC = navigator.userAgent.includes('Mac')

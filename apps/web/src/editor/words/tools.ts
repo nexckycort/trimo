@@ -10,7 +10,7 @@ export const wordTools: Tool[] = [
     icon: FormatColorTextIcon,
     scope: 'text',
     order: 160,
-    shortcut: ['w'],
+    shortcut: ['W'],
     panel: WordsPanel,
   },
 ]

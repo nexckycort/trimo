@@ -11,7 +11,7 @@ export const cutoutTools: Tool[] = [
     icon: FramePersonIcon,
     scope: 'overlay',
     order: 415,
-    shortcut: ['x'],
+    shortcut: ['X'],
     isEnabled: (state) => {
       const overlay = selectedOverlayOf(state)
       const kind = overlay && state.project.assets[overlay.assetId]?.kind

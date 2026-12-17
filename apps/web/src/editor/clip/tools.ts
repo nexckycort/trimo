@@ -26,7 +26,7 @@ export const clipTools: Tool[] = [
     icon: MovieEditIcon,
     scope: 'root',
     order: 100,
-    shortcut: ['e'],
+    shortcut: ['E'],
     isEnabled: (state) => state.project.clips.length > 0,
     onPress: (context) => {
       const clip =
@@ -41,7 +41,7 @@ export const clipTools: Tool[] = [
     icon: AddIcon,
     scope: 'root',
     order: 900,
-    shortcut: ['i'],
+    shortcut: ['I'],
     onPress: async (context) => {
       context.pause()
       const files = await pickFiles({ multiple: true })
@@ -55,7 +55,7 @@ export const clipTools: Tool[] = [
     icon: ContentCutIcon,
     scope: 'clip',
     order: 100,
-    shortcut: ['s'],
+    shortcut: ['S'],
     isEnabled: (state) => projectDurationUs(state.project) > 0,
     onPress: (context) =>
       context.edit((current) =>
@@ -68,7 +68,7 @@ export const clipTools: Tool[] = [
     icon: PictureInPictureIcon,
     scope: 'clip',
     order: 105,
-    shortcut: ['o'],
+    shortcut: ['O'],
     isEnabled: (state) => {
       const clip = selectedClipOf(state)
       return clip !== undefined && canMoveClipToOverlay(state.project, clip)
@@ -87,7 +87,7 @@ export const clipTools: Tool[] = [
     icon: DeleteIcon,
     scope: 'clip',
     order: 110,
-    shortcut: ['delete', 'backspace'],
+    shortcut: ['Delete', 'Backspace'],
     tone: 'destructive',
     onPress: (context) => {
       const id = context.selection?.id
@@ -102,7 +102,7 @@ export const clipTools: Tool[] = [
     icon: AnimationIcon,
     scope: 'clip',
     order: 140,
-    shortcut: ['shift+a'],
+    shortcut: ['Shift+A'],
     panel: ClipAnimationPanel,
   },
 ]
