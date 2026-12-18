@@ -5,6 +5,7 @@ import {
   deleteAudioClip,
   extractClipAudio,
   projectDurationUs,
+  projectEndUs,
   splitAudioClip,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
@@ -15,6 +16,7 @@ import { pickAudio, pickVideoSound } from '@/lib/media-import'
 import type { Tool, ToolState } from '../tools/types'
 import { AudioCleanupPanel, ClipCleanupPanel } from './cleanup-panels'
 import { AudioFadePanel, ClipFadePanel } from './fade-panels'
+import { AudioMixPanel } from './mix-panel'
 import { AudioVolumePanel, ClipVolumePanel } from './volume-panels'
 
 const FADE_SYMBOL = {
@@ -89,6 +91,17 @@ export const audioTools: Tool[] = [
       )
       context.select({ scope: 'audio', id: clipId })
     },
+  },
+  {
+    id: 'audio.mixCheck',
+    label: strings.audioMix.tool,
+    symbol: { ios: 'waveform', android: 'graphic_eq', web: 'graphic_eq' },
+    scope: 'menu:audio',
+    order: 390,
+    isEnabled: (state) =>
+      projectEndUs(state.project) > 0 || state.project.audioClips.length > 0,
+    panel: AudioMixPanel,
+    snapPoints: [270, 430],
   },
   {
     id: 'clip.volume',

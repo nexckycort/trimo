@@ -13,6 +13,7 @@ import { File, Paths } from 'expo-file-system'
 import { useEffect, useMemo, useState } from 'react'
 import { useSharedValue } from 'react-native-reanimated'
 import { EXPORT_CANCELLED, TrimoEngine } from 'trimo-engine'
+import { cancelMix } from '@/editor/audio/mix-store'
 import { useStabilization } from '@/editor/stabilize/stabilize-store'
 import { holdBackgroundWork } from '@/lib/job-queue'
 import { reportError } from '@/lib/nexo'
@@ -91,6 +92,7 @@ export const useExport = (job: ExportJob, opened: boolean) => {
 type Window = ReturnType<typeof createProgressWindow>
 
 const runExport = async (job: ExportJob, window: Window) => {
+  await cancelMix()
   holdBackgroundWork(true)
   window.use(0, 1)
   const phase = await produce(job, window).then(
