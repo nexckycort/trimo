@@ -12,7 +12,9 @@ import {
 
 const savedSession = (page: Page) =>
   page.evaluate(() =>
-    window.trimo.savedView(window.trimo.editorStore.state.history.present.id)
+    window.trimo
+      .savedView(window.trimo.editorStore.state.history.present.id)
+      .catch(() => null)
   )
 
 const importTwoClips = async (page: Page) => {
@@ -46,6 +48,7 @@ flow(
     await until(
       () => savedSession(page),
       (session) =>
+        session !== null &&
         session.selection?.id === second.id &&
         session.panelId === 'clip.animation',
       'the selection and panel are saved'
@@ -72,7 +75,7 @@ flow('reopening a project brings back the open tool menu', async (page) => {
   await tools.getByRole('button', { name: 'Audio', exact: true }).click()
   await until(
     () => savedSession(page),
-    (session) => session.menu !== null,
+    (session) => session !== null && session.menu !== null,
     'the open menu is saved'
   )
 
@@ -94,7 +97,7 @@ flow('a deleted selection is not brought back', async (page) => {
   )
   await until(
     () => savedSession(page),
-    (session) => session.selection?.id === first.id,
+    (session) => session?.selection?.id === first.id,
     'the selection is saved'
   )
   await page.evaluate(() =>
@@ -105,7 +108,7 @@ flow('a deleted selection is not brought back', async (page) => {
   )
   await until(
     () => savedSession(page),
-    (session) => session.selection === null,
+    (session) => session !== null && session.selection === null,
     'the cleared selection is saved'
   )
 })
