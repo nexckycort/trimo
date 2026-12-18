@@ -220,11 +220,12 @@ export const dragBy = async (screen: Screen, device: Device, dp: number) => {
 export const openTool = async (
   screen: Screen,
   device: Device,
-  tool: Locator
+  tool: Locator,
+  anchor: Locator = screen.getByRole('button', 'Back')
 ) => {
-  const back = await box(screen.getByRole('button', 'Back'))
+  const bar = await box(anchor)
   const width = (await box(screen.getByTestId('timeline'))).width
-  const y = Math.round(back.y + back.height / 2)
+  const y = Math.round(bar.y + bar.height / 2)
   await expect(async () => {
     if (!(await tool.isVisible()))
       dragWithoutFling(

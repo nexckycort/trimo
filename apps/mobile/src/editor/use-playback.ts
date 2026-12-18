@@ -98,6 +98,7 @@ export const usePlayback = (
     toggle: () => (playing.get() ? pause() : play()),
     seek: (timeUs: number) =>
       previewRef.current?.seek(Math.min(timeUs, duration.get())),
+    jump: (timeUs: number) => playheadUs.set(Math.min(timeUs, duration.get())),
     setScrubbing: (enabled: boolean) => {
       if (!enabled) onRest()
       return previewRef.current?.setScrubbing(enabled)

@@ -2,7 +2,7 @@ import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Locator, type Screen } from 'e2e'
 import { freshApp } from './support/app.ts'
 import { openFixtureProject } from './support/project.ts'
-import { dragWithoutFling, scrubBy } from './support/timeline.ts'
+import { dragWithoutFling, openTool, scrubBy } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
@@ -51,6 +51,23 @@ test('captions move together, an unlinked one stays put, and linking snaps it ba
   await screen.getByRole('button', 'Undo').tap()
   await expect(unlinked).toBeVisible()
   await expect.poll(() => distance(caption, lowered)).toBeLessThan(SAME_PX)
+})
+
+test('tapping a caption line moves the playhead to it', async ({
+  device,
+  screen,
+}) => {
+  await openTool(
+    screen,
+    device,
+    screen.getByTestId('tool-text'),
+    screen.getByTestId('tool-edit')
+  )
+  await openTool(screen, device, screen.getByTestId('tool-text.captionLines'))
+  const line = screen.getByRole('button', /^Caption at 00:03/)
+  await screen.scrollUntilVisible(line)
+  await line.tap()
+  await expect(screen.getByTestId('timecode')).toHaveValue(/^00:03 \//)
 })
 
 const CAPTION_Y = 0.82
