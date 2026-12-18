@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { loudnessPlan } from '@trimo/core'
-import { applyGain, measureLoudness, normalizationGain } from './normalize.ts'
+import {
+  applyGain,
+  measureLoudness,
+  meterMix,
+  normalizationGain,
+} from './normalize.ts'
 
 const RATE = 48_000
 
@@ -106,4 +111,34 @@ test('applyGain scales both channels in place and skips unity', () => {
   applyGain(left, right, 2)
   expect([...left]).toEqual([1, -1])
   expect([...right]).toEqual([0.5, 2])
+})
+
+describe('meterMix', () => {
+  test('reports each whole percent once and forwards momentary windows', async () => {
+    const mix = tone(0.1, 3)
+    const progress: number[] = []
+    const ends: number[] = []
+    const result = await meterMix(reader(mix), mix.frames, RATE, {
+      onProgress: (percent) => progress.push(percent),
+      onMomentary: (_, end) => ends.push(end),
+    })
+    expect(progress).toEqual(Array.from({ length: 100 }, (_, i) => i + 1))
+    expect(ends).toHaveLength(27)
+    expect(ends.at(-1)).toBe(mix.frames)
+    expect(result.loudnessRangeLu).toBeCloseTo(0, 1)
+  })
+
+  test('cancelling during a read discards even the final block', async () => {
+    const controller = new AbortController()
+    const progress: number[] = []
+    const failure = await meterMix(async () => controller.abort(), 32, RATE, {
+      signal: controller.signal,
+      onProgress: (percent) => progress.push(percent),
+    }).then(
+      () => null,
+      (error: Error) => error.name
+    )
+    expect(failure).toBe('AbortError')
+    expect(progress).toEqual([])
+  })
 })

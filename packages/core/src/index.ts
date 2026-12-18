@@ -669,6 +669,7 @@ export {
   type LoudnessTarget,
   TRUE_PEAK_CEILING_DBTP,
 } from './loudness.ts'
+export { createLoudRegions, type LoudRegion } from './loud-regions.ts'
 export { createLoudnessMeter, type LoudnessReading } from './loudness-meter.ts'
 export { createTruePeak } from './true-peak.ts'
 export { type FcpxmlOptions, toFcpxml } from './fcpxml.ts'

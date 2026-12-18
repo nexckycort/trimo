@@ -18,7 +18,11 @@ export type LoudnessReading = {
   truePeakDbtp: number | null
 }
 
-export const createLoudnessMeter = (channels: number, rate: number) => {
+export const createLoudnessMeter = (
+  channels: number,
+  rate: number,
+  onMomentary?: (lufs: number, endFrame: number) => void
+) => {
   const weights = CHANNEL_WEIGHTS[channels]
   const filters = Array.from({ length: channels }, () => {
     const shelf = biquad(SHELF_48K, rate)
@@ -36,14 +40,24 @@ export const createLoudnessMeter = (channels: number, rate: number) => {
   const hopFrames = Math.round(rate / 10)
   const blocks: number[] = []
   const shortTerm: number[] = []
-  const state = { hopCount: 0, frameCount: 0, power: 0, lastEndUs: -1 }
-  const record = (length: number, target: number[]) => {
+  const state = {
+    totalFrames: 0,
+    hopCount: 0,
+    frameCount: 0,
+    power: 0,
+    lastEndUs: -1,
+  }
+  const record = (length: number, target: number[], endFrame?: number) => {
     if (state.hopCount < length) return
     let sum = 0
     for (let i = 1; i <= length; i++)
       sum += hops[(state.hopCount - i) % hops.length]!
     const mean = sum / (hopFrames * length)
-    if (mean > ABSOLUTE_GATE) target.push(mean)
+    if (mean > ABSOLUTE_GATE) {
+      target.push(mean)
+      if (endFrame !== undefined)
+        onMomentary?.(-0.691 + 10 * Math.log10(mean), endFrame)
+    }
   }
   return {
     add(samples: Float32Array, startUs?: number) {
@@ -67,11 +81,12 @@ export const createLoudnessMeter = (channels: number, rate: number) => {
         }
         if (++state.frameCount < hopFrames) continue
         hops[state.hopCount++ % hops.length] = state.power
-        record(4, blocks)
+        record(4, blocks, state.totalFrames + offset / channels + 1)
         record(30, shortTerm)
         state.frameCount = 0
         state.power = 0
       }
+      state.totalFrames += samples.length / channels
       if (startUs !== undefined)
         state.lastEndUs = startUs + (samples.length * 1e6) / (channels * rate)
     },
