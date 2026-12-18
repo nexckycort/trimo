@@ -8,6 +8,7 @@ import {
   type Project,
   uniqueName,
 } from '@trimo/core'
+import { copyChapters } from '@/editor/chapters/chapters-storage'
 import { language } from '@/i18n/strings'
 import { cancelProxies } from '@/media/proxy-queue'
 import {
@@ -115,6 +116,7 @@ export const duplicateProject = async (
     projectPath(copy.id),
     encodeProject(copyProject(decoded.project, copy))
   )
+  await copyChapters(id, copy.id)
   await updateIndex(copy.id, () => ({
     ...indexEntry({ ...decoded.project, id: copy.id, name: copy.name }),
     updatedAt: copy.now,

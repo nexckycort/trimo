@@ -3,6 +3,7 @@ import { beatTools } from '../beats/tools'
 import { brandTools } from '../brand/tools'
 import { canvasTools } from '../canvas/tools'
 import { captionTools } from '../captions/tools'
+import { chapterTools } from '../chapters/tools'
 import { clipTools } from '../clip/tools'
 import { cutoutTools } from '../cutout/tools'
 import { effectTools } from '../effects/tools'
@@ -31,6 +32,7 @@ export const TOOLS: readonly Tool[] = [
   ...brandTools,
   ...canvasTools,
   ...captionTools,
+  ...chapterTools,
   ...clipTools,
   ...cutoutTools,
   ...effectTools,

@@ -38,6 +38,12 @@ export const enWebTools = {
       'An audio clip or overlay starts inside the cut. Move it first or change the selection.',
     done: 'Transcript cut applied. You can undo it.',
   },
+  webChapters: {
+    downloadFile: 'Download .txt',
+    copyYouTube: 'Copy YouTube text',
+    copied: 'Copied. Paste it into the video description.',
+    copyError: 'Could not copy the chapters.',
+  },
   webTools: {
     inspector: 'Inspector',
     inspectorEmpty:
