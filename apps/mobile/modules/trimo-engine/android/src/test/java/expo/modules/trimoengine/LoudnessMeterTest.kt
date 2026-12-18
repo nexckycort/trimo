@@ -3,6 +3,7 @@ package expo.modules.trimoengine
 import java.io.File
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.log10
 import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -31,6 +32,10 @@ class LoudnessMeterTest {
       }
       assertClose(name, fields[5], reading.integratedLufs)
       assertClose(name, fields[6], reading.truePeakDbtp)
+      assertClose(name, fields[7], reading.loudnessRangeLu)
+      val audible = reading.momentary.filter { it > 0 }
+      assertEquals(name, fields[8].toInt(), audible.size)
+      assertClose(name, fields[9], audible.maxOrNull()?.let { -0.691 + 10 * log10(it) })
     }
   }
 

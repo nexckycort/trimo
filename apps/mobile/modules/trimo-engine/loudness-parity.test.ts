@@ -81,14 +81,23 @@ const samplesOf = (testCase: Case) =>
   })
 
 const measure = (testCase: Case) => {
-  const meter = createLoudnessMeter(2, testCase.rate)
+  const momentary: number[] = []
+  const meter = createLoudnessMeter(2, testCase.rate, (lufs) =>
+    momentary.push(lufs)
+  )
   meter.add(Float32Array.from(samplesOf(testCase)))
-  const { integratedLufs, truePeakDbtp } = meter.finish()
-  return { integratedLufs, truePeakDbtp }
+  const { integratedLufs, truePeakDbtp, loudnessRangeLu } = meter.finish()
+  return {
+    integratedLufs,
+    truePeakDbtp,
+    loudnessRangeLu,
+    momentaryBlocks: momentary.length,
+    maxMomentaryLufs: momentary.length ? Math.max(...momentary) : null,
+  }
 }
 
 const line = (testCase: Case) => {
-  const { integratedLufs, truePeakDbtp } = measure(testCase)
+  const reading = measure(testCase)
   const segments = testCase.segments
     .map((s) => `${s.kind}:${s.hz}:${s.amplitude}:${s.seconds}`)
     .join(';')
@@ -98,8 +107,11 @@ const line = (testCase: Case) => {
     testCase.rate,
     testCase.mono ? 1 : 0,
     segments,
-    integratedLufs ?? 'null',
-    truePeakDbtp ?? 'null',
+    reading.integratedLufs ?? 'null',
+    reading.truePeakDbtp ?? 'null',
+    reading.loudnessRangeLu ?? 'null',
+    reading.momentaryBlocks,
+    reading.maxMomentaryLufs ?? 'null',
   ].join('|')
 }
 
@@ -113,7 +125,13 @@ test('the loudness fixture the native meters are checked against is current', as
 
 test('the fixture covers a gated signal, a silent one and an intersample peak', () => {
   const silent = measure(CASES.find((item) => item.name === 'silence-48k')!)
-  expect(silent).toEqual({ integratedLufs: null, truePeakDbtp: null })
+  expect(silent).toEqual({
+    integratedLufs: null,
+    truePeakDbtp: null,
+    loudnessRangeLu: null,
+    momentaryBlocks: 0,
+    maxMomentaryLufs: null,
+  })
   const peaky = CASES.find((item) => item.name === 'intersample-peak-44k')!
   const samplePeak = Math.max(...samplesOf(peaky).map(Math.abs))
   expect(measure(peaky).truePeakDbtp).toBeGreaterThan(

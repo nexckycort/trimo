@@ -9,7 +9,12 @@ import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
 
-class LoudnessReading(val integratedLufs: Double?, val truePeakDbtp: Double?)
+class LoudnessReading(
+  val integratedLufs: Double?,
+  val truePeakDbtp: Double?,
+  val loudnessRangeLu: Double? = null,
+  val momentary: DoubleArray = DoubleArray(0),
+)
 
 class LoudnessMeter(private val channels: Int, rate: Double) {
   private val weights = WEIGHTS[channels]
@@ -19,6 +24,8 @@ class LoudnessMeter(private val channels: Int, rate: Double) {
   private val peaks = Array(channels) { TruePeak() }
   private val hops = DoubleArray(HOP_CAPACITY)
   private val blocks = ArrayList<Double>()
+  private val shortTerm = ArrayList<Double>()
+  private val momentary = ArrayList<Double>()
   private var hopCount = 0
   private var frameCount = 0
   private var power = 0.0
@@ -38,6 +45,7 @@ class LoudnessMeter(private val channels: Int, rate: Double) {
       if (++frameCount < hopFrames) continue
       hops[hopCount++ % HOP_CAPACITY] = power
       recordBlock()
+      recordShortTerm()
       frameCount = 0
       power = 0.0
     }
@@ -45,20 +53,38 @@ class LoudnessMeter(private val channels: Int, rate: Double) {
 
   fun finish(): LoudnessReading {
     val integrated = gated(blocks, 10.0)
+    val range = gated(shortTerm, 100.0).sorted()
     val peak = peaks.maxOf { it.finish() }
     return LoudnessReading(
       if (integrated.isEmpty()) null else -0.691 + 10 * log10(average(integrated)),
       if (peak > 0) 20 * log10(peak) else null,
+      if (range.isEmpty()) null else 10 * log10(percentile(range, 0.95) / percentile(range, 0.1)),
+      momentary.toDoubleArray(),
     )
   }
 
   private fun recordBlock() {
-    if (hopCount < BLOCK_HOPS) return
+    if (hopCount < BLOCK_HOPS) {
+      momentary.add(0.0)
+      return
+    }
     var sum = 0.0
     for (i in 1..BLOCK_HOPS) sum += hops[(hopCount - i) % HOP_CAPACITY]
     val mean = sum / (hopFrames * BLOCK_HOPS)
     if (mean >= ABSOLUTE_GATE) blocks.add(mean)
+    momentary.add(if (mean >= ABSOLUTE_GATE) mean else 0.0)
   }
+
+  private fun recordShortTerm() {
+    if (hopCount < SHORT_TERM_HOPS) return
+    var sum = 0.0
+    for (i in 1..SHORT_TERM_HOPS) sum += hops[(hopCount - i) % HOP_CAPACITY]
+    val mean = sum / (hopFrames * SHORT_TERM_HOPS)
+    if (mean >= ABSOLUTE_GATE) shortTerm.add(mean)
+  }
+
+  private fun percentile(sorted: List<Double>, fraction: Double) =
+    sorted[floor((sorted.size - 1) * fraction + 0.5).toInt()]
 
   private fun gated(values: List<Double>, ratio: Double): List<Double> {
     if (values.isEmpty()) return values
@@ -71,6 +97,7 @@ class LoudnessMeter(private val channels: Int, rate: Double) {
   private companion object {
     const val HOP_CAPACITY = 30
     const val BLOCK_HOPS = 4
+    const val SHORT_TERM_HOPS = 30
     val ABSOLUTE_GATE = 10.0.pow((-70 + 0.691) / 10)
     val SHELF_B = doubleArrayOf(1.53512485958697, -2.69169618940638, 1.19839281085285)
     val SHELF_A = doubleArrayOf(1.0, -1.69065929318241, 0.73248077421585)
