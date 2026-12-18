@@ -46,6 +46,7 @@ export const proxyPath = (assetId: string) => `${PROXIES_DIR}/${assetId}.mp4`
 export const thumbnailPath = (projectId: string) =>
   `${THUMBNAILS_DIR}/${projectId}.webp`
 const historyPath = (id: string) => `${PROJECTS_DIR}/${id}.history`
+const storyboardPath = (id: string) => `${PROJECTS_DIR}/${id}.storyboard`
 const sessionPath = (id: string) => `${PROJECTS_DIR}/${id}.session`
 
 export const readHistory = (id: string) => readText(historyPath(id))
@@ -55,6 +56,10 @@ export const writeHistory = (id: string, history: string) =>
 export const readSession = (id: string) => readText(sessionPath(id))
 export const writeSession = (id: string, session: string) =>
   writeText(sessionPath(id), session)
+
+export const readStoryboard = (id: string) => readText(storyboardPath(id))
+export const writeStoryboard = (id: string, text: string) =>
+  writeText(storyboardPath(id), text)
 
 export const saveProject = async (project: Project) => {
   void requestPersistence()
@@ -102,6 +107,8 @@ export const duplicateProject = async (
   const decoded = decodeProject((await readText(projectPath(id))) ?? '')
   if (decoded._tag !== 'Ok') return
   const source = projectsStore.state.projects.find((entry) => entry.id === id)
+  const storyboard = await readStoryboard(id)
+  if (storyboard !== null) await writeStoryboard(copy.id, storyboard)
   const thumbnail = await readFile(thumbnailPath(id))
   if (thumbnail) await writeFile(thumbnailPath(copy.id), thumbnail)
   await writeText(
