@@ -42,6 +42,12 @@ export const esWebTools: WebToolsStrings = {
       'Un clip de audio o una superposición empieza dentro del corte. Muévelo o cambia la selección.',
     done: 'Corte aplicado. Puedes deshacerlo.',
   },
+  webChapters: {
+    downloadFile: 'Descargar .txt',
+    copyYouTube: 'Copiar texto para YouTube',
+    copied: 'Texto copiado. Pégalo en la descripción del video.',
+    copyError: 'No se pudieron copiar los capítulos.',
+  },
   webTools: {
     inspector: 'Inspector',
     inspectorEmpty:
