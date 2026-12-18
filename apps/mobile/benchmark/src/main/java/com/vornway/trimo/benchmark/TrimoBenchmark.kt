@@ -292,7 +292,7 @@ class TrimoBenchmark {
       buffers { size_kb: 16384 fill_policy: RING_BUFFER }
       data_sources { config { name: "linux.ftrace" ftrace_config {
         atrace_apps: "${Bench.TARGET}"
-        atrace_apps: "${Bench.TARGET}.benchmark"
+        atrace_apps: "${InstrumentationRegistry.getInstrumentation().context.packageName}"
       } } }
       data_sources { config { name: "linux.process_stats" process_stats_config { scan_all_processes_on_start: true } } }
       write_into_file: true
@@ -315,7 +315,7 @@ class TrimoBenchmark {
         atrace_categories: "view"
         atrace_categories: "wm"
         atrace_apps: "${Bench.TARGET}"
-        atrace_apps: "${Bench.TARGET}.benchmark"
+        atrace_apps: "${InstrumentationRegistry.getInstrumentation().context.packageName}"
         buffer_size_kb: 8192
         drain_period_ms: 100
         compact_sched { enabled: true }
