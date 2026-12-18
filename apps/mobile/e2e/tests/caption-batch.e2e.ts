@@ -1,5 +1,5 @@
 import { type Device, test } from '@e2e-dev/mobile'
-import { expect, type Screen } from 'e2e'
+import { expect, type Locator, type Screen } from 'e2e'
 import { density } from './support/adb.ts'
 import { box, freshApp } from './support/app.ts'
 import { openFixtureProject } from './support/project.ts'
@@ -24,15 +24,29 @@ const openCaptionLines = async (
     screen.getByTestId('tool-edit')
   )
   await openTool(screen, device, screen.getByTestId('tool-text.captionLines'))
-  const title = await box(screen.getByRole('heading', 'Lines'))
-  const from = {
-    x: Math.round(title.x + title.width / 2),
-    y: Math.round(title.y + title.height / 2),
-  }
-  dragWithoutFling(device, from, {
-    x: from.x,
-    y: Math.round(from.y - SHEET_RISE_DP * density(device)),
-  })
+  const heading = screen.getByRole('heading', 'Lines')
+  const resting = await settledY(heading)
+  const risen = resting - (SHEET_RISE_DP / 2) * density(device)
+  await expect(async () => {
+    const title = await box(heading)
+    if (title.y > risen)
+      dragWithoutFling(
+        device,
+        {
+          x: Math.round(title.x + title.width / 2),
+          y: Math.round(title.y + title.height / 2),
+        },
+        {
+          x: Math.round(title.x + title.width / 2),
+          y: Math.round(
+            title.y + title.height / 2 - SHEET_RISE_DP * density(device)
+          ),
+        }
+      )
+    await expect
+      .poll(async () => (await box(heading)).y, { timeout: 3_000 })
+      .toBeLessThan(risen)
+  }).toPass({ timeout: 30_000 })
   await expect(screen.getByTestId('caption-batch-replace')).toBeVisible()
 }
 
@@ -112,3 +126,16 @@ test('a shift that fits moves the captions and one undo puts them back', async (
   await expect(screen.getByRole('button', /^Caption at 00:01/)).toBeVisible()
   await expect(later).toBeHidden()
 })
+
+const settledY = async (locator: Locator) => {
+  let last = -1
+  await expect
+    .poll(async () => {
+      const y = (await box(locator)).y
+      const settled = y === last
+      last = y
+      return settled
+    })
+    .toBe(true)
+  return last
+}
