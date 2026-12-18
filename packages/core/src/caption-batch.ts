@@ -55,7 +55,7 @@ export const replaceCaptionText = (
   const byId = new Map(changes.map((change) => [change.id, change.after]))
   const texts = project.texts.map((cue) => {
     const text = byId.get(cue.id)
-    if (text === undefined || !isCaption(cue)) return cue
+    if (text === undefined) return cue
     return {
       ...cue,
       text,
