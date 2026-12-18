@@ -62,8 +62,9 @@ test.describe('with a short project', () => {
     ).toBeVisible()
     await screen.getByRole('button', 'Done').tap()
     await screen.getByTestId('export-settings').tap()
-    await screen.scrollUntilVisible(screen.getByLabel(/^Streaming, −14 LUFS/))
-    await expect(screen.getByLabel(/^Streaming, −14 LUFS/)).toBeChecked()
+    const streaming = screen.getByRole('radio', /^Streaming, −14 LUFS/)
+    await screen.scrollUntilVisible(streaming)
+    await expect(streaming).toBeChecked()
   })
 })
 
