@@ -220,6 +220,9 @@ export function ProjectsScreen() {
               onRename={askRename}
               onDuplicate={duplicate}
               onShare={sharing.start}
+              onSendToPc={(id) =>
+                push({ pathname: '/connect', params: { projectId: id } })
+              }
               onSaveAsTemplate={saveAsTemplate}
               onDelete={askDelete}
             />
