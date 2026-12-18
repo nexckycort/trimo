@@ -6,6 +6,7 @@ import { esExport } from './es-export.ts'
 import { esFeedback } from './es-feedback.ts'
 import { esHome } from './es-home.ts'
 import { esRecorder } from './es-recorder.ts'
+import { esStoryboard } from './es-storyboard.ts'
 import { esTemplates } from './es-templates.ts'
 import { esText } from './es-text.ts'
 import { esVisual } from './es-visual.ts'
@@ -17,6 +18,7 @@ export const es: Strings = {
   ...esEditing,
   ...esText,
   ...esVisual,
+  ...esStoryboard,
   projectFile: {
     packing: (percent) => `Preparando el proyecto… ${percent}%`,
     importing: (percent) => `Importando… ${percent}%`,

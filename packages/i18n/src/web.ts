@@ -5,6 +5,7 @@ import { enExport } from './en-export.ts'
 import { enFeedback } from './en-feedback.ts'
 import { enHome } from './en-home.ts'
 import { enRecorder } from './en-recorder.ts'
+import { enStoryboard } from './en-storyboard.ts'
 import { enTemplates } from './en-templates.ts'
 import { enText } from './en-text.ts'
 import { enVisual } from './en-visual.ts'
@@ -13,7 +14,6 @@ import { enWebArchive } from './en-web-archive.ts'
 import { enWebAudioMix } from './en-web-audio-mix.ts'
 import { enWebMedia } from './en-web-media.ts'
 import { enWebProjects } from './en-web-projects.ts'
-import { enWebStoryboard } from './en-web-storyboard.ts'
 import { enWebTemplates } from './en-web-templates.ts'
 import { enWebText } from './en-web-text.ts'
 import { enWebTools } from './en-web-tools.ts'
@@ -26,6 +26,7 @@ import { esExport } from './es-export.ts'
 import { esFeedback } from './es-feedback.ts'
 import { esHome } from './es-home.ts'
 import { esRecorder } from './es-recorder.ts'
+import { esStoryboard } from './es-storyboard.ts'
 import { esTemplates } from './es-templates.ts'
 import { esText } from './es-text.ts'
 import { esVisual } from './es-visual.ts'
@@ -34,7 +35,6 @@ import { esWebArchive } from './es-web-archive.ts'
 import { esWebAudioMix } from './es-web-audio-mix.ts'
 import { esWebMedia } from './es-web-media.ts'
 import { esWebProjects } from './es-web-projects.ts'
-import { esWebStoryboard } from './es-web-storyboard.ts'
 import { esWebTemplates } from './es-web-templates.ts'
 import { esWebText } from './es-web-text.ts'
 import { esWebTools } from './es-web-tools.ts'
@@ -57,7 +57,7 @@ export const en = {
   ...enWeb,
   ...enWebAgent,
   ...enWebProjects,
-  ...enWebStoryboard,
+  ...enStoryboard,
   ...enWebTemplates,
   ...enWebMedia,
   ...enWebArchive,
@@ -80,7 +80,7 @@ export const es: typeof en = {
   ...esWeb,
   ...esWebAgent,
   ...esWebProjects,
-  ...esWebStoryboard,
+  ...esStoryboard,
   ...esWebTemplates,
   ...esWebMedia,
   ...esWebArchive,

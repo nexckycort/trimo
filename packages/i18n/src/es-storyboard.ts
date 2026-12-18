@@ -1,6 +1,6 @@
-import type { WebStoryboardStrings } from './en-web-storyboard.ts'
+import type { StoryboardStrings } from './en-storyboard.ts'
 
-export const esWebStoryboard: WebStoryboardStrings = {
+export const esStoryboard: StoryboardStrings = {
   storyboard: {
     title: 'Storyboard',
     local:
@@ -31,7 +31,7 @@ export const esWebStoryboard: WebStoryboardStrings = {
     resetBody:
       'Se reemplazará el plan guardado por uno vacío. Esta acción no se puede deshacer.',
     cannotSave:
-      'No se pudo guardar el plan. Comprueba el espacio del navegador e inténtalo otra vez.',
+      'No se pudo guardar el plan. Libera espacio de almacenamiento e inténtalo otra vez.',
     unset: 'Quitar tiempo',
     capturePlayhead: 'Usar cabezal',
     jump: 'Ir al tiempo',

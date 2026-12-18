@@ -1,4 +1,4 @@
-export const enWebStoryboard = {
+export const enStoryboard = {
   storyboard: {
     title: 'Storyboard',
     local:
@@ -26,8 +26,7 @@ export const enWebStoryboard = {
     resetTitle: 'Reset the storyboard?',
     resetBody:
       'This will replace the saved plan with an empty one. This cannot be undone.',
-    cannotSave:
-      'Could not save the plan. Check your browser storage and try again.',
+    cannotSave: 'Could not save the plan. Free up some storage and try again.',
     unset: 'Clear cue',
     capturePlayhead: 'Use playhead',
     jump: 'Go to cue',
@@ -44,4 +43,4 @@ export const enWebStoryboard = {
   },
 }
 
-export type WebStoryboardStrings = typeof enWebStoryboard
+export type StoryboardStrings = typeof enStoryboard

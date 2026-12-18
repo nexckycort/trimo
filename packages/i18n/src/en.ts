@@ -5,6 +5,7 @@ import { enExport } from './en-export.ts'
 import { enFeedback } from './en-feedback.ts'
 import { enHome } from './en-home.ts'
 import { enRecorder } from './en-recorder.ts'
+import { enStoryboard } from './en-storyboard.ts'
 import { enTemplates } from './en-templates.ts'
 import { enText } from './en-text.ts'
 import { enVisual } from './en-visual.ts'
@@ -16,6 +17,7 @@ export const en = {
   ...enEditing,
   ...enText,
   ...enVisual,
+  ...enStoryboard,
   projectFile: {
     packing: (percent: number) => `Preparing the project… ${percent}%`,
     importing: (percent: number) => `Importing… ${percent}%`,

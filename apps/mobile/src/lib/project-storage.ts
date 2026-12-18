@@ -17,6 +17,7 @@ import {
 } from './library'
 import { reportError } from './nexo'
 import { orphanedAssets } from './orphaned-assets'
+import { copyStoryboard } from './storyboard-storage'
 
 const projectFile = (id: string) => new File(projectsDir(), `${id}.json`)
 
@@ -111,6 +112,7 @@ export const duplicateProject = async (
   if (decoded._tag !== 'Ok') return null
   const project = copyProject(decoded.project, copy)
   await saveProject(project)
+  await copyStoryboard(id, project.id)
   return project
 }
 
