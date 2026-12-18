@@ -17,7 +17,12 @@ const openCaptionLines = async (
   fixture: 'captions' | 'captions-short'
 ) => {
   await openFixtureProject(device, screen, fixture)
-  await openTool(screen, device, screen.getByTestId('tool-text'))
+  await openTool(
+    screen,
+    device,
+    screen.getByTestId('tool-text'),
+    screen.getByTestId('tool-edit')
+  )
   await openTool(screen, device, screen.getByTestId('tool-text.captionLines'))
   const title = await box(screen.getByRole('heading', 'Lines'))
   const from = {
