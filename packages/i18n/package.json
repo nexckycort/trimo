@@ -18,6 +18,7 @@
     "clean": "rm -rf node_modules",
     "fmt:fix": "bun fmt",
     "lint:fix": "bun lint --fix",
+    "test": "bun test",
     "typecheck": "tsrs --noEmit"
   },
   "devDependencies": {
