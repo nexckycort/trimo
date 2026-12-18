@@ -2,7 +2,6 @@ const { join } = require('node:path')
 const { getDefaultConfig } = require('expo/metro-config')
 
 const config = getDefaultConfig(__dirname)
-config.resolver.unstable_conditionNames = ['react-native', 'require', 'import']
 config.transformer.getTransformOptions = async () => ({
   transform: { experimentalImportSupport: true, inlineRequires: true },
 })
