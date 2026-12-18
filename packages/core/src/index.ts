@@ -310,6 +310,13 @@ export {
   writeTransformAt,
 } from './keyframes.ts'
 export {
+  captionReplacements,
+  type CaptionSearch,
+  captionShiftRangeUs,
+  replaceCaptionText,
+  shiftCaptions,
+} from './caption-batch.ts'
+export {
   type CaptionPlacement,
   captionPlacementOf,
   editLinkedTexts,
