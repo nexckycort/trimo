@@ -43,6 +43,7 @@ export default {
         '**/src/components/ui/color-picker.tsx',
         '**/src/editor/canvas/canvas-panel.tsx',
         '**/src/editor/filters/filter-swatch.tsx',
+        '**/src/editor/hsl/hsl-band-grid.tsx',
         '**/src/editor/look/chroma-panel.tsx',
         '**/src/editor/social/social-preview-overlay.tsx',
         '**/src/editor/text/text-colors.ts',

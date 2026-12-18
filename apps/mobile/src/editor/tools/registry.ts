@@ -9,6 +9,7 @@ import { cutoutTools } from '../cutout/tools'
 import { effectTools } from '../effects/tools'
 import { filterTools } from '../filters/tools'
 import { framingTools } from '../framing/tools'
+import { hslTools } from '../hsl/tools'
 import { keyframeTools } from '../keyframes/tools'
 import { lookTools } from '../look/tools'
 import { overlayTools } from '../overlay/tools'
@@ -37,6 +38,7 @@ export const TOOLS: readonly Tool[] = [
   ...effectTools,
   ...filterTools,
   ...framingTools,
+  ...hslTools,
   ...keyframeTools,
   ...lookTools,
   ...overlayTools,
