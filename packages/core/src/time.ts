@@ -12,4 +12,9 @@ export const formatTimecode = (us: number) => {
   return `${pad(minutes)}:${pad(seconds)}`
 }
 
+export const formatCueTime = (us: number): string =>
+  `${formatTimecode(us)}.${String(us % US_PER_SECOND)
+    .padStart(6, '0')
+    .slice(0, us % 1000 ? 6 : 3)}`
+
 const pad = (value: number) => value.toString().padStart(2, '0')

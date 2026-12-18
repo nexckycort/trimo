@@ -39,6 +39,39 @@ export const esText: TextStrings = {
     },
   },
   captions: {
+    batch: {
+      tools: 'Edición por lotes de subtítulos',
+      replace: 'Buscar y reemplazar',
+      sync: 'Desplazar subtítulos',
+      find: 'Buscar',
+      replacement: 'Reemplazar con',
+      wholeWord: 'Palabras completas',
+      matchCase: 'Distinguir mayúsculas',
+      replaceHelp:
+        'Corrige palabras que se repiten en los subtítulos. Los títulos no cambian.',
+      replaceCount: (count: number) =>
+        count === 1
+          ? 'Cambiará 1 subtítulo.'
+          : `Cambiarán ${count} subtítulos.`,
+      skipCount: (count: number) =>
+        count === 1
+          ? 'Se conserva 1 subtítulo que quedaría vacío.'
+          : `Se conservan ${count} subtítulos que quedarían vacíos.`,
+      preview: 'Vista previa de los primeros cambios',
+      applyReplacement: 'Aplicar reemplazo',
+      offset: 'Desplazamiento (ms)',
+      offsetHelp:
+        'Usa un número negativo para adelantar los subtítulos o uno positivo para retrasarlos. Se mueven juntos y conservan su duración.',
+      atStart:
+        'Los subtítulos ya empiezan en 0:00 y no se pueden adelantar más.',
+      atEnd:
+        'Los subtítulos ya llegan al final del video y no se pueden retrasar más.',
+      limited: (offset: string) =>
+        `Limitado a ${offset} ms para no salir de la línea de tiempo.`,
+      firstCue: (before: string, after: string) =>
+        `Primer subtítulo: ${before} → ${after}.`,
+      applyShift: 'Aplicar desplazamiento',
+    },
     title: 'Subtítulos',
     language: 'Idioma',
     style: 'Estilo de subtítulos',

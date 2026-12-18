@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useTool, useToolState } from '../tools/tool-context'
+import { CaptionBatch } from './caption-batch'
 
 export const CAPTION_LINES_TOOL = 'text.captionLines'
 
@@ -25,6 +26,7 @@ export function CaptionLinesPanel() {
       keyExtractor={captionKey}
       keyboardShouldPersistTaps='handled'
       contentContainerStyle={styles.list}
+      ListHeaderComponent={captions.length > 0 ? <CaptionBatch /> : undefined}
       ListEmptyComponent={
         <Text style={styles.empty} maxFontSizeMultiplier={1.5}>
           {strings.captions.noLines}
