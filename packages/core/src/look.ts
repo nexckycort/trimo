@@ -145,6 +145,29 @@ export const chooseClipLut = (
   return setClipLut(setClipFilter(project, clipId, null), clipId, lut)
 }
 
+export const applyHslLut = (
+  project: Project,
+  clipId: string,
+  lut: Lut,
+  supersededLutId: string | null
+): Project => {
+  if (!project.clips.some((clip) => clip.id === clipId)) return project
+  const graded = chooseClipLut(addLut(project, lut), clipId, {
+    lutId: lut.id,
+    intensity: 1,
+  })
+  if (
+    supersededLutId === null ||
+    supersededLutId === lut.id ||
+    !graded.luts?.[supersededLutId] ||
+    graded.clips.some((clip) => clip.lut?.lutId === supersededLutId)
+  )
+    return graded
+  const luts = { ...graded.luts }
+  delete luts[supersededLutId]
+  return { ...graded, luts }
+}
+
 export const copyClipLookToAll = (
   project: Project,
   clipId: string

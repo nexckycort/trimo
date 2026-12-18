@@ -397,6 +397,23 @@ export {
   undo,
 } from './history.ts'
 export {
+  emptyHslRecipe,
+  gradeHsl,
+  HSL_BANDS,
+  HSL_CHANNELS,
+  HSL_LIMITS,
+  HSL_PRESETS,
+  type HslBand,
+  hslBandChanged,
+  hslCube,
+  type HslMix,
+  type HslRecipe,
+  hslRecipeHeader,
+  hslToRgb,
+  NEUTRAL_HSL_MIX,
+  readHslRecipe,
+} from './hsl.ts'
+export {
   addFilterSegment,
   deleteFilterSegment,
   FILTER_SEGMENT_DEFAULT_US,
@@ -526,6 +543,7 @@ export {
   type AdjustmentKey,
   adjustmentRange,
   addLut,
+  applyHslLut,
   adjustmentsOf,
   chooseClipFilter,
   chooseClipLut,

@@ -10,6 +10,7 @@ import {
 import type { Lut } from './look-schema.ts'
 import {
   addLut,
+  applyHslLut,
   chooseClipFilter,
   chooseClipLut,
   copyClipLookToAll,
@@ -24,6 +25,7 @@ import {
   setOverlayChroma,
   setOverlayMask,
 } from './look.ts'
+import { toProjectArchive } from './project-archive.ts'
 import { decodeProject, encodeProject } from './project-file.ts'
 import type { Project } from './project.ts'
 
@@ -167,6 +169,62 @@ describe('LUTs', () => {
     const project = addLut(withOverlay(), lut)
 
     expect(addLut(project, lut)).toBe(project)
+  })
+})
+
+describe('applyHslLut', () => {
+  const hsl = { ...lut, id: 'hsl', uri: 'luts/hsl.cube', name: 'HSL' }
+
+  test('replaces a filter at full intensity and preserves adjustments and other clips', () => {
+    const project = setAdjustment(
+      chooseClipFilter(withOverlay(), clip.id, 'warm'),
+      clip,
+      'temperature',
+      0.35
+    )
+    const graded = applyHslLut(project, clip.id, hsl, null)
+
+    expect(graded.clips[0]).toMatchObject({
+      filter: null,
+      lut: { lutId: hsl.id, intensity: 1 },
+    })
+    expect(graded.clips[0]?.adjust).toBe(project.clips[0]?.adjust)
+    expect(graded.clips[1]).toBe(project.clips[1])
+    expect(toEngineTimeline(graded).segments[0]?.lut).toEqual({
+      uri: hsl.uri,
+      intensity: 1,
+    })
+    expect(
+      toProjectArchive(graded, { appVersion: '1.0', now: 0 }).media.map(
+        (entry) => entry.uri
+      )
+    ).toContain(hsl.uri)
+  })
+
+  test('a missing clip leaves the project untouched', () => {
+    const project = withOverlay()
+    expect(applyHslLut(project, 'missing', hsl, null)).toBe(project)
+  })
+
+  test('re-editing drops only the superseded LUT and leaves the previous snapshot intact', () => {
+    const project = applyHslLut(addLut(withOverlay(), lut), clip.id, hsl, null)
+    const next = { ...hsl, id: 'next', uri: 'luts/next.cube' }
+    const graded = applyHslLut(project, clip.id, next, hsl.id)
+
+    expect(graded.luts).toEqual({ [lut.id]: lut, [next.id]: next })
+    expect(project.luts?.[hsl.id]).toBe(hsl)
+    expect(applyHslLut(graded, clip.id, next, next.id)).toBe(graded)
+  })
+
+  test('keeps a superseded LUT used by another clip', () => {
+    const project = copyClipLookToAll(
+      applyHslLut(withOverlay(), clip.id, hsl, null),
+      clip.id
+    )
+    const graded = applyHslLut(project, clip.id, lut, hsl.id)
+
+    expect(graded.luts?.[hsl.id]).toBe(hsl)
+    expect(graded.clips[1]).toBe(project.clips[1])
   })
 })
 
