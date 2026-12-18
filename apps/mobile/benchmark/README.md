@@ -65,7 +65,7 @@ A gap of more than 1.5 periods between two latched frames is missing frames, and
 
 The frame scenarios record with their own Perfetto config (`FRAMES` in `TrimoBenchmark.kt`): scheduling, graphics, input and view events only, with an 8 MB kernel buffer per CPU. Macrobenchmark's default config lost events on the Xiaomi's big cores, which showed up as frame gaps of 190–470 ms that never happened.
 
-`scrubSettleMs` runs from the moment the finger stops to the end of the last seek that drag caused: the seek in flight at the stop and the ones chained to it, plus the final seek at finger lift when the frame under the playhead was still not showing. The finger holds still for 300 ms before it lifts, and the lift alone doesn't count.
+`scrubSettleMs` measures from the end of `bench:gesture` to SurfaceFlinger's last preview buffer latch for the final seek. The busiest SurfaceView is the timeline. A frame already shown at the stop costs zero. Holding still for 300 ms only matters if lifting the finger triggers another seek. Missing markers or a missing final frame invalidate the run.
 
 A full pass takes about 25 minutes on a high-end phone. Test Lab gives it up to 45 minutes.
 

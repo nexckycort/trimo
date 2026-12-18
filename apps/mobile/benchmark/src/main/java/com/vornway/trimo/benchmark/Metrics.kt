@@ -22,24 +22,18 @@ class SectionMetric(private val section: String, private val label: String) : Tr
 @OptIn(ExperimentalMetricApi::class)
 class ScrubSettleMetric : TraceMetric() {
   override fun getMeasurements(captureInfo: CaptureInfo, traceSession: TraceProcessor.Session): List<Measurement> {
-    val stopped = traceSession
-      .query("SELECT MAX(ts + dur) AS at FROM slice WHERE name = '${Bench.GESTURE}' AND dur > 0")
-      .firstOrNull()?.nullableLong("at") ?: return listOf(Measurement("scrubSettleMs", 0.0))
-    val seeks = traceSession
-      .query("SELECT ts, ts + dur AS until FROM slice WHERE name = 'trimo:seek' AND dur >= 0 AND ts + dur > $stopped ORDER BY ts")
-      .map { it.long("ts") to it.long("until") }
-      .toList()
-    val chained = seeks.fold(stopped) { settled, (startedAt, until) ->
-      if (startedAt <= settled + CHAIN_NS) maxOf(settled, until) else settled
+    val gesture = traceSession
+      .query("SELECT ts, ts + dur AS stopped FROM slice WHERE name = '${Bench.GESTURE}' AND dur > 0 ORDER BY ts DESC LIMIT 1")
+      .first()
+    val lastSeek = traceSession
+      .query("SELECT MAX(ts) AS at FROM slice WHERE name = 'trimo:seek' AND ts >= ${gesture.long("ts")}")
+      .first().long("at")
+    val latches = traceSession.surfaceLatches().toList()
+    val timeline = latches.groupingBy { it.layer }.eachCount().maxByOrNull { it.value }?.key
+    val presented = checkNotNull(latches.lastOrNull { it.layer != timeline && it.ts >= lastSeek }) {
+      "No preview frame for the final seek"
     }
-    val lifted = traceSession
-      .query("SELECT MAX(ts + dur) AS at FROM slice WHERE name = 'trimo:scrub-settle' AND dur > 0 AND ts > $stopped")
-      .firstOrNull()?.nullableLong("at") ?: stopped
-    return listOf(Measurement("scrubSettleMs", (maxOf(chained, lifted) - stopped) / 1e6))
-  }
-
-  private companion object {
-    const val CHAIN_NS = 34_000_000L
+    return listOf(Measurement("scrubSettleMs", (presented.ts - gesture.long("stopped")).coerceAtLeast(0L) / 1e6))
   }
 }
 
