@@ -7,7 +7,7 @@ import { TranscriptPanel } from './transcript-panel'
 export const transcriptTools: Tool[] = [
   {
     id: 'clip.transcript',
-    label: strings.webTranscript.title,
+    label: strings.transcript.title,
     icon: TranscriptIcon,
     scope: 'clip',
     order: 245,

@@ -15,7 +15,7 @@ import {
 } from './support/app'
 import { clicksWav } from './support/clicks-wav'
 
-const labels = en.webTranscript
+const labels = en.transcript
 
 const openSpeech = async (page: Page) => {
   await page.route(/\/assets\/whisper\.worker-[\w-]+\.js$/, (route) =>

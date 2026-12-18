@@ -39,7 +39,7 @@ import { PanelField } from '../text/panel-field'
 import { useSelectedClip, useToolState } from '../tools/tool-hooks'
 import { type ReadyTranscript, useTranscript } from './use-transcript'
 
-const labels = strings.webTranscript
+const labels = strings.transcript
 
 export function TranscriptPanel() {
   const project = useToolState((state) => state.project)
@@ -93,7 +93,9 @@ function TranscriptEditor({
 
   return (
     <div className='flex flex-col gap-3'>
-      <p className='text-sm text-muted-foreground'>{labels.hint}</p>
+      <p className='text-sm text-muted-foreground'>
+        {strings.webTranscript.hint}
+      </p>
       <PanelField label={strings.captions.language}>
         <select
           aria-label={strings.captions.language}
@@ -145,7 +147,9 @@ function TranscriptEditor({
           reset={reset}
         />
       )}
-      <p className='text-xs text-muted-foreground'>{labels.local}</p>
+      <p className='text-xs text-muted-foreground'>
+        {strings.webTranscript.local}
+      </p>
     </div>
   )
 }
