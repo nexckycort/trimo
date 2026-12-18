@@ -69,6 +69,8 @@ export type CaptionSource = {
   offsetUs: number
 }
 
+export type TranscribeOptions = { exactWordEnds?: boolean }
+
 export type CaptionSegment = {
   text: string
   startUs: number
