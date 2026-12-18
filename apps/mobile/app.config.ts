@@ -108,6 +108,7 @@ const config: ExpoConfig = {
   },
   locales: { es: './locales/es.json' },
   plugins: [
+    './plugins/withAndroidStartup.cjs',
     'expo-router',
     ['expo-font', { fonts: ['./modules/trimo-engine/fonts'] }],
     [

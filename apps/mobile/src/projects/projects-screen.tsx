@@ -10,6 +10,7 @@ import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import { useFocusEffect, useRouter } from 'expo-router'
+import * as SplashScreen from 'expo-splash-screen'
 import { useCallback, useEffect, useState } from 'react'
 import { FlatList, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -77,6 +78,7 @@ export function ProjectsScreen() {
           setLoadedAt(Date.now())
           setProjects(loaded.map(toProjectRow))
         })
+        .catch(() => setProjects([]))
     }, [])
   )
 
@@ -160,7 +162,11 @@ export function ProjectsScreen() {
   const bottomClearance = insets.bottom + TAB_BAR_CLEARANCE
 
   return (
-    <SafeAreaView edges={EDGES} style={styles.screen}>
+    <SafeAreaView
+      edges={EDGES}
+      style={styles.screen}
+      onLayout={() => void SplashScreen.hideAsync()}
+    >
       {projects.length === 0 ? (
         <>
           <View style={styles.emptyHeader}>

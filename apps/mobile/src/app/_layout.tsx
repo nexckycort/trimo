@@ -1,6 +1,13 @@
 import { NexoErrorBoundary, NexoProvider } from '@nexckycort/nexo/react'
 import { themes } from '@trimo/theme'
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router'
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider,
+  usePathname,
+} from 'expo-router'
+import * as SplashScreen from 'expo-splash-screen'
 import * as SystemUI from 'expo-system-ui'
 import { useEffect } from 'react'
 import { StatusBar, StyleSheet, useColorScheme } from 'react-native'
@@ -12,6 +19,9 @@ import { CrashScreen } from '@/shell/crash-screen'
 import { PhonePortraitLock } from '@/shell/phone-portrait-lock'
 import { applyThemePreference, savedThemePreference } from '@/theme/preference'
 import { ThemeScope } from '@/theme/theme-scope'
+
+void SplashScreen.preventAutoHideAsync()
+SplashScreen.setOptions({ fade: false, duration: 0 })
 
 applyThemePreference(savedThemePreference())
 
@@ -48,11 +58,16 @@ const CAMERA = {
 } as const
 
 export default function RootLayout() {
+  const pathname = usePathname()
   const name = useColorScheme() === 'light' ? 'light' : 'dark'
   const background = themes[name].background
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(background)
   }, [background])
+  useEffect(() => {
+    if (pathname === '/' || pathname === '/(tabs)') return
+    void SplashScreen.hideAsync()
+  }, [pathname])
   const sheet = {
     presentation: 'formSheet',
     sheetAllowedDetents: 'fitToContents',
