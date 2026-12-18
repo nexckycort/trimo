@@ -40,8 +40,6 @@ test('find and replace changes one caption in one undo step and respects word bo
   await screen.scrollUntilVisible(screen.getByText('1 caption will change.'))
   await screen.scrollUntilVisible(apply)
   await apply.tap()
-  await screen.scrollUntilVisible(replace)
-  await replace.tap()
   await screen.scrollUntilVisible(screen.getByText('Segundo.'))
   await expect(screen.getByText('Segundo.')).toBeVisible()
   await expect(screen.getByText('Dos.')).toBeHidden()
@@ -51,8 +49,7 @@ test('find and replace changes one caption in one undo step and respects word bo
   await expect(screen.getByText('Dos.')).toBeVisible()
   await expect(screen.getByText('Segundo.')).toBeHidden()
 
-  await screen.scrollUntilVisible(replace)
-  await replace.tap()
+  await apply.scrollTo('top')
   await screen.getByTestId('caption-batch-find').fill('un')
   await device.dismissKeyboard()
   await screen.scrollUntilVisible(screen.getByText('0 captions will change.'))
