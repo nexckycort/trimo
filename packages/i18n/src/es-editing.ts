@@ -94,6 +94,40 @@ export const esEditing: EditingStrings = {
       'Aún no hay una voz que seguir. Añade un video con voz o marca un audio como voz.',
     duckFailed: 'No se pudo leer el audio de una voz.',
   },
+  chapters: {
+    title: 'Capítulos',
+    add: 'Añadir capítulo',
+    editTitle: 'Editar capítulo',
+    deleteTitle: '¿Eliminar capítulo?',
+    empty: 'Busca un momento del video y añade un capítulo.',
+    name: 'Título del capítulo',
+    time: 'Tiempo del capítulo',
+    playheadTime: 'Usar cabezal',
+    jump: (title: string) => `Ir a ${title}`,
+    edit: (title: string) => `Editar ${title}`,
+    remove: (title: string) => `Eliminar ${title}`,
+    fixedTime: 'Los tiempos de los capítulos no cambian al editar el video.',
+    pastEnd: 'Después del final',
+    outside:
+      'Mueve o elimina los capítulos fuera del video antes de compartir.',
+    timeFormat: 'Escribe un tiempo como 00:32.500 o 1:02:30.',
+    nameRequired: 'Escribe un título para el capítulo.',
+    duplicateTime: 'Ya hay un capítulo en ese tiempo.',
+    shareFile: 'Compartir .txt',
+    shareYouTube: 'Texto YouTube',
+    minimum: 'YouTube necesita al menos 3 capítulos.',
+    first: 'En YouTube, el primer capítulo debe empezar en 00:00.',
+    spacing:
+      'En YouTube, cada capítulo debe durar al menos 10 segundos, incluido el último.',
+    ready: 'Listo para pegar en la descripción del video.',
+    loading: 'Abriendo capítulos…',
+    loadError:
+      'Los capítulos guardados estaban dañados y se restablecieron. Se conservó una copia de seguridad.',
+    readError:
+      'No se pudieron abrir los capítulos. Cierra y vuelve a abrir para reintentar.',
+    saveError: 'No se pudieron guardar los capítulos.',
+    shareError: 'No se pudieron compartir los capítulos.',
+  },
   socialPreview: {
     title: 'Vista redes',
     layouts: {
