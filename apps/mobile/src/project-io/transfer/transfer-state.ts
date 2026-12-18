@@ -201,7 +201,8 @@ export type TransferProgress = {
   total: number
 }
 
-type ProgressGroup = TransferProgress & { files: Map<string, number> }
+type FileProgress = { completed: number; current: number; done: boolean }
+type ProgressGroup = TransferProgress & { files: Map<string, FileProgress> }
 
 export const transferProgressId = (key: string) => {
   const parts = key.split('/')
@@ -213,17 +214,34 @@ export const transferProgressId = (key: string) => {
 
 export const aggregateTransferProgress = (
   group: TransferProgress,
-  fileBytes: ReadonlyMap<string, number>,
+  fileBytes: ReadonlyMap<string, FileProgress>,
   event: TransferProgressEvent
 ) => {
-  const previous = fileBytes.get(event.key) ?? 0
-  const nextBytes = Math.max(previous, event.bytes)
-  const nextFiles = new Map(fileBytes).set(event.key, nextBytes)
+  const previous = fileBytes.get(event.key) ?? {
+    completed: 0,
+    current: 0,
+    done: false,
+  }
+  const current = Math.max(
+    previous.done ? 0 : previous.current,
+    event.direction === 'download'
+      ? event.bytes
+      : Math.max(0, event.bytes - previous.completed)
+  )
+  const completed = previous.completed + (event.done ? current : 0)
+  const nextFiles = new Map(fileBytes).set(event.key, {
+    completed,
+    current: event.done ? 0 : current,
+    done: event.done,
+  })
   return {
     progress: {
       ...group,
       direction: event.direction,
-      bytes: [...nextFiles.values()].reduce((sum, bytes) => sum + bytes, 0),
+      bytes: [...nextFiles.values()].reduce(
+        (sum, file) => sum + file.completed + file.current,
+        0
+      ),
       total: Math.max(group.total, event.total),
     },
     files: nextFiles,
@@ -251,13 +269,16 @@ export const createTransferProgressStore = () => {
       const files = new Map(
         Object.entries(received).map(([path, bytes]) => [
           progressKey(id, path),
-          bytes,
+          { completed: bytes, current: 0, done: true },
         ])
       )
       groups.set(id, {
         ...progress,
         files,
-        bytes: [...files.values()].reduce((sum, bytes) => sum + bytes, 0),
+        bytes: [...files.values()].reduce(
+          (sum, file) => sum + file.completed,
+          0
+        ),
       })
       notify(id)
     },

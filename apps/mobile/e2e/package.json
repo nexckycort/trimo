@@ -14,6 +14,7 @@
   },
   "devDependencies": {
     "@e2e-dev/mobile": "0.13.0",
+    "@trimo/core": "workspace:*",
     "@types/node": "26.6.4",
     "@types/pngjs": "6.0.5",
     "e2e": "0.26.0",

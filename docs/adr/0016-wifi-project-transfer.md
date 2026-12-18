@@ -2,7 +2,7 @@
 
 ## Decision
 
-The phone is the HTTP server because a browser cannot listen for connections. It runs only while the Connect to PC screen is open and the app is in the foreground. The browser is always the client. The server binds to the phone's Wi-Fi IPv4 address and an ephemeral port.
+The phone is the HTTP server because a browser cannot listen for connections. It runs only while the Connect to PC screen is open and the app is in the foreground. The browser is always the client. The server listens on an ephemeral port, advertises the phone's Wi-Fi IPv4 address and rejects any request whose `Host` is not that address or loopback.
 
 The phone displays a 16-character Crockford base32 code as `XXXX-XXXX-XXXX-XXXX`. Its first ten characters encode the private IPv4 address, port and two zero pad bits; its last six encode a 30-bit secret. The PC sends that secret to `POST /v1/pair`. Five wrong attempts lock pairing until the screen is reopened. A correct secret exchanges for a random 256-bit bearer token. The code parser accepts case changes, spaces, dashes, `O` for zero and `I` or `L` for one, and accepts only private IPv4 ranges.
 

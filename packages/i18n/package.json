@@ -22,6 +22,8 @@
     "typecheck": "tsrs --noEmit"
   },
   "devDependencies": {
+    "@types/bun": "catalog:",
+    "bun-types": "catalog:",
     "tsrs": "catalog:",
     "typescript": "catalog:"
   }
