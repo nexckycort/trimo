@@ -9,7 +9,7 @@ test.beforeEach(async ({ app, device, screen }) => {
   await openFixtureProject(device, screen, 'rough-cut')
 })
 
-test('the transcript panel opens for a video clip and refuses a clip at another speed', async ({
+test('the transcript panel opens for a video clip', async ({
   device,
   screen,
 }) => {
@@ -21,8 +21,13 @@ test('the transcript panel opens for a video clip and refuses a clip at another 
   await expect(
     screen.getByText('Speech is processed on this device.')
   ).toBeVisible()
+})
 
-  await screen.getByRole('button', 'Done').tap()
+test('the transcript panel refuses a clip at another speed', async ({
+  device,
+  screen,
+}) => {
+  await selectClipAt(screen, device, 0.5)
   await openTool(screen, device, screen.getByTestId('tool-clip.speed'))
   await screen.getByText('2×').tap()
   await screen.getByRole('button', 'Done').tap()
