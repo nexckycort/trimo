@@ -1,7 +1,7 @@
 -- Timeline (Skia) frame pacing: intervals between swaps on the app's main thread during the drag.
 WITH swaps AS (
   SELECT s.ts FROM slice s JOIN thread_track tt ON s.track_id = tt.id JOIN thread t USING(utid) JOIN process p USING(upid)
-  WHERE p.name = 'com.vornway.trimo2' AND t.tid = p.pid AND s.name = 'eglSwapBuffers'
+  WHERE p.name GLOB 'com.vornway.trimo*' AND p.name NOT LIKE '%.benchmark%' AND t.tid = p.pid AND s.name = 'eglSwapBuffers'
 ), gaps AS (
   SELECT ts, (LEAD(ts) OVER (ORDER BY ts) - ts) / 1e6 AS gap_ms FROM swaps
 )

@@ -10,7 +10,6 @@ import kotlin.math.roundToLong
 @OptIn(ExperimentalMetricApi::class)
 class TimelineFramesMetric(private val refreshRate: Float) : TraceMetric() {
   override fun getMeasurements(captureInfo: CaptureInfo, traceSession: TraceProcessor.Session): List<Measurement> {
-    val app = captureInfo.targetPackageName
     val windows = traceSession
       .query("SELECT ts, ts + dur AS until FROM slice WHERE name = '${Bench.DRAG}' AND dur > 0 ORDER BY ts")
       .map { Span(it.long("ts"), it.long("until")) }
@@ -27,7 +26,7 @@ class TimelineFramesMetric(private val refreshRate: Float) : TraceMetric() {
         SELECT c.ts AS ts, t.name AS name
         FROM (SELECT track_id, ts, value, LAG(value) OVER (PARTITION BY track_id ORDER BY ts) AS queued FROM counter) c
         JOIN counter_track t ON c.track_id = t.id
-        WHERE t.name GLOB 'BufferTX - *SurfaceView[[]$app/*' AND c.value < c.queued
+        WHERE t.name GLOB 'BufferTX - *SurfaceView*' AND c.value < c.queued
         ORDER BY c.ts
         """.trimIndent(),
       )
@@ -99,7 +98,7 @@ class TimelineFramesMetric(private val refreshRate: Float) : TraceMetric() {
     JOIN thread t USING(utid)
     JOIN process p USING(upid)
     LEFT JOIN slice parent ON parent.id = s.parent_id
-    WHERE p.name = '$app' AND t.tid = p.pid AND $filter
+    WHERE p.name GLOB 'com.vornway.trimo*' AND t.tid = p.pid AND $filter
       AND (parent.name IS NULL OR parent.name NOT GLOB 'eglSwapBuffers*')
     ORDER BY s.ts
   """.trimIndent()
