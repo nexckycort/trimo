@@ -1,3 +1,5 @@
+import { isTransferOrigin } from '@trimo/core'
+
 export const formatPairing = (port: number, token: string) => `${port}.${token}`
 
 export const parsePairing = (value: string) => {
@@ -8,16 +10,4 @@ export const parsePairing = (value: string) => {
   return { port, token: match[2]! }
 }
 
-export const isAllowedOrigin = (
-  origin: string,
-  extra: readonly string[] = []
-) => {
-  if (extra.includes(origin)) return true
-  if (
-    origin === 'https://trimo-editor.evuo.cc' ||
-    origin === 'https://trimo-web.pages.dev'
-  )
-    return true
-  if (/^https:\/\/[a-z0-9-]+\.trimo-web\.pages\.dev$/.test(origin)) return true
-  return /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
-}
+export const isAllowedOrigin = isTransferOrigin
