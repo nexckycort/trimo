@@ -29,6 +29,33 @@ export const writeFile = async (path: string, data: Blob | ReadableStream) => {
   await stream.pipeTo(await handle.createWritable())
 }
 
+export const writeResumableStream = async (
+  path: string,
+  stream: ReadableStream<Uint8Array>,
+  offset: number
+) => {
+  const location = split(path)
+  const handle = await (
+    await directory(location.dir)
+  ).getFileHandle(location.name, { create: true })
+  const writable = await handle.createWritable({ keepExistingData: offset > 0 })
+  if (offset > 0) await writable.seek(offset)
+  const piped = await stream
+    .pipeTo(writable, { preventAbort: true, preventClose: true })
+    .then(
+      () => true,
+      () => false
+    )
+  await writable.close()
+  return piped
+}
+
+export const moveFile = async (from: string, to: string) => {
+  const source = await fileHandle(from)
+  const location = split(to)
+  await source.move(await directory(location.dir), location.name)
+}
+
 export const writeText = (path: string, text: string) =>
   writeFile(path, new Blob([text]))
 
@@ -41,6 +68,15 @@ export const removeFile = async (path: string) => {
     await directory(location.dir)
   )
     .removeEntry(location.name)
+    .catch(notFound)
+}
+
+export const removeDirectory = async (path: string) => {
+  const location = split(path)
+  await (
+    await directory(location.dir)
+  )
+    .removeEntry(location.name, { recursive: true })
     .catch(notFound)
 }
 

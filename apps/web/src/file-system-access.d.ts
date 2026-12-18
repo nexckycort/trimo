@@ -5,6 +5,11 @@ interface Window {
   }) => Promise<FileSystemFileHandle>
 }
 
+interface FileSystemFileHandle {
+  move(newName: string): Promise<void>
+  move(destination: FileSystemDirectoryHandle, newName?: string): Promise<void>
+}
+
 interface Window {
   showDirectoryPicker?: (options?: {
     mode?: 'read' | 'readwrite'
