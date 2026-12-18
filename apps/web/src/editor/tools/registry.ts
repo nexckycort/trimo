@@ -18,6 +18,7 @@ import { stabilizeTools } from '../stabilize/tools'
 import { stickerTools } from '../stickers/tools'
 import { textTools } from '../text/tools'
 import { timingTools } from '../timing/tools'
+import { transcriptTools } from '../transcript/tools'
 import { transitionTools } from '../transitions/tools'
 import { voiceOverTools } from '../voice-over/tools'
 import { wordTools } from '../words/tools'
@@ -44,6 +45,7 @@ export const TOOLS: readonly Tool[] = [
   ...stickerTools,
   ...textTools,
   ...timingTools,
+  ...transcriptTools,
   ...transitionTools,
   ...voiceOverTools,
   ...wordTools,

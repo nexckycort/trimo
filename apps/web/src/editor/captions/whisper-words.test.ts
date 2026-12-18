@@ -94,3 +94,18 @@ describe('whisperChunkCount', () => {
     expect(whisperChunkCount(16_000 * 70, 16_000, 30, 5)).toBe(3)
   })
 })
+
+test('destructive transcript editing does not extrapolate an unknown word end', () => {
+  const chunks = [
+    { text: 'Hi', timestamp: [0, 0.25] },
+    { text: 'again', timestamp: [0.5, null] },
+  ] as const
+  const windowSource = { offsetUs: 1_000_000, inUs: 0, outUs: 4_000_000 }
+  expect(
+    toCaptionSegment(chunks, windowSource)?.words.map((word) => word.text)
+  ).toEqual(['Hi', 'again'])
+  expect(toCaptionSegment(chunks, windowSource, true)?.words).toEqual([
+    { text: 'Hi', startUs: 1_000_000, endUs: 1_250_000 },
+    { text: 'again', startUs: 1_500_000, endUs: 1_500_000 },
+  ])
+})

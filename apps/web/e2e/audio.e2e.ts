@@ -15,35 +15,7 @@ import {
   toolsHome,
   until,
 } from './support/app'
-
-const clicksWav = (seconds: number, everySeconds: number) => {
-  const rate = 48_000
-  const frames = rate * seconds
-  const bytes = new DataView(new ArrayBuffer(44 + frames * 2))
-  const text = (offset: number, value: string) =>
-    new TextEncoder()
-      .encode(value)
-      .forEach((byte, index) => bytes.setUint8(offset + index, byte))
-  text(0, 'RIFF')
-  bytes.setUint32(4, 36 + frames * 2, true)
-  text(8, 'WAVEfmt ')
-  bytes.setUint32(16, 16, true)
-  bytes.setUint16(20, 1, true)
-  bytes.setUint16(22, 1, true)
-  bytes.setUint32(24, rate, true)
-  bytes.setUint32(28, rate * 2, true)
-  bytes.setUint16(32, 2, true)
-  bytes.setUint16(34, 16, true)
-  text(36, 'data')
-  bytes.setUint32(40, frames * 2, true)
-  const clickFrames = rate / 50
-  Array.from({ length: frames }, (_, frame) => {
-    const loud = frame % (rate * everySeconds) < clickFrames
-    const sample = loud ? Math.sin(frame / 3) * 0.8 : 0
-    bytes.setInt16(44 + frame * 2, Math.round(sample * 32_767), true)
-  })
-  return Buffer.from(bytes.buffer)
-}
+import { clicksWav } from './support/clicks-wav'
 
 const audio = (page: Page) =>
   page.evaluate(() => {
