@@ -84,7 +84,7 @@ export function ProjectsScreen() {
 
   const listed = projects !== null
   useEffect(() => {
-    if (!listed) return
+    if (!listed) return undefined
     TrimoEngine.reportFullyDrawn()
     const idle = requestIdleCallback(
       () => void import('@/editor/editor-screen')
