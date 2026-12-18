@@ -31,15 +31,12 @@
          // Flush the video sink first to ensure it stops reading textures that will be owned by
          // MediaCodec once the codec is flushed.
          videoSink.flush(/* resetPosition= */ true);
-@@ -1108,7 +1114,15 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
+@@ -1108,7 +1114,12 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
      if (sampleStreamIsResetToKeyFrame) {
        lastResetToKeyFramePositionUs = positionUs;
      }
 -    super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame);
-+    MediaCodecInfo codecInfo = getCodecInfo();
-+    mediaTekAvcSeek =
-+        videoSink != null && !joining && codecInfo != null
-+            && codecInfo.name.equals("c2.mtk.avc.decoder");
++    mediaTekAvcSeek = !joining && isMediaTekAvcPreview();
 +    try {
 +      super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame);
 +    } finally {
@@ -48,7 +45,20 @@
      if (videoSink == null) {
        videoFrameReleaseControl.reset();
      }
-@@ -1712,6 +1726,7 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
+@@ -1711,7 +1722,20 @@
++  private boolean isMediaTekAvcPreview() {
++    MediaCodecInfo codecInfo = getCodecInfo();
++    return videoSink != null && codecInfo != null && codecInfo.name.equals("c2.mtk.avc.decoder");
++  }
++
++  @Override
++  protected boolean shouldContinueFeeding(long positionUs) {
++    return getState() == STATE_STARTED
++        || getLargestQueuedPresentationTimeUs() < positionUs
++        || !isMediaTekAvcPreview();
++  }
++
+   @Override
    protected final boolean shouldReleaseCodecInsteadOfFlushing() {
      MediaCodecInfo codecInfo = getCodecInfo();
      if (videoSink != null
@@ -56,7 +66,7 @@
          && codecInfo != null
          && (codecInfo.name.equals("c2.mtk.avc.decoder")
              || codecInfo.name.equals("c2.mtk.hevc.decoder")
-@@ -1739,8 +1754,10 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
+@@ -1739,8 +1763,10 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
            getSkippedFlushOffsetUs() + maxPotentialSkippedFlushOffset
                > Long.MAX_VALUE - maxPotentialSampleTimestamp;
      }
@@ -69,3 +79,11 @@
          || isFlushRequired
          || tunneling
          || (inputFormat != null && inputFormat.maxNumReorderSamples > 0)
+@@ -1814,6 +1840,7 @@
+     if (SDK_INT >= 34
+         && (enableMediaCodecBufferDecodeOnlyFlag
++            || isMediaTekAvcPreview()
+             || (scrubbingModeParameters != null && scrubbingModeParameters.useDecodeOnlyFlag)
+             || tunneling)
+         && isBufferBeforeStartTime(buffer)
+         && !isBufferProbablyLastSample(buffer)) {

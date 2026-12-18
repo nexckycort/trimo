@@ -63,7 +63,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private var seekShowsEdit = false
   private val redrawStep = RedrawStep()
 
-  private var scrubbing = false
+  @Volatile private var scrubbing = false
   private var scrubTargetMs = C.TIME_UNSET
   private var muted = false
 
@@ -347,7 +347,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private fun ensurePlayer(layered: Boolean): CompositionPlayer {
     player?.let { return it }
-    val builder = PreviewPlayers.builder(context)
+    val builder = PreviewPlayers.builder(context) { scrubbing }
       .experimentalSetEnableReplayableCache(true)
       .setLoadControl(previewLoadControl())
     if (layered) builder.setVideoGraphFactory(MultipleInputVideoGraph.Factory())

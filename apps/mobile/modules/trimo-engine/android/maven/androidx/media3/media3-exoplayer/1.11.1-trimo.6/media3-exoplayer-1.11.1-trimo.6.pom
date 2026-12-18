@@ -8,7 +8,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>androidx.media3</groupId>
   <artifactId>media3-exoplayer</artifactId>
-  <version>1.11.1-trimo.5</version>
+  <version>1.11.1-trimo.6</version>
   <packaging>aar</packaging>
   <name>Media3 ExoPlayer module</name>
   <licenses>
