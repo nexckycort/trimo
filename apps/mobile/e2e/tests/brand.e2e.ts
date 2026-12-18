@@ -35,6 +35,7 @@ test('a kit logo is placed in a project as an overlay', async ({ screen }) => {
   await screen.getByRole('tab', 'Videos').tap()
   await createProject(screen)
   await screen.getByTestId('tool-text').tap()
+  await screen.scrollUntilVisible(screen.getByTestId('tool-text.brand'))
   await screen.getByTestId('tool-text.brand').tap()
   await screen.getByRole('button', 'Logos').last().tap()
   await expect(screen.getByLabel(/^Overlay\. Drag to move it/)).toBeVisible()

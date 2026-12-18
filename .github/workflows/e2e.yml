@@ -68,21 +68,22 @@ jobs:
         include:
           - shard: 1
             tests: >-
-              tests/audio-cleanup.e2e.ts tests/audio-tracks.e2e.ts tests/audio.e2e.ts
-              tests/brand.e2e.ts tests/captions.e2e.ts tests/settings.e2e.ts
+              tests/storyboard.e2e.ts tests/export-black.e2e.ts tests/home.e2e.ts
+              tests/audio-cleanup.e2e.ts tests/chapters.e2e.ts tests/captions.e2e.ts
+              tests/perf.e2e.ts tests/audio-tracks.e2e.ts
           - shard: 2
             tests: >-
-              tests/caption-batch.e2e.ts tests/chapters.e2e.ts tests/crop.e2e.ts
-              tests/editor-layers.e2e.ts tests/editor-preview.e2e.ts tests/editor-zoom.e2e.ts
+              tests/regressions.e2e.ts tests/editor-preview.e2e.ts tests/editor-timeline.e2e.ts
+              tests/resume.e2e.ts tests/settings.e2e.ts tests/crop.e2e.ts tests/record.e2e.ts
           - shard: 3
             tests: >-
-              tests/editor-timeline.e2e.ts tests/effects-playback.e2e.ts tests/export-black.e2e.ts
-              tests/export-formats.e2e.ts tests/export.e2e.ts tests/fullscreen.e2e.ts
+              tests/effects-playback.e2e.ts tests/look.e2e.ts tests/editor-layers.e2e.ts
+              tests/audio.e2e.ts tests/export.e2e.ts tests/rough-cut.e2e.ts tests/editor-zoom.e2e.ts
           - shard: 4
             tests: >-
-              tests/home.e2e.ts tests/hsl.e2e.ts tests/look.e2e.ts tests/perf.e2e.ts tests/record.e2e.ts
-              tests/regressions.e2e.ts tests/resume.e2e.ts tests/rough-cut.e2e.ts
-              tests/stabilize.e2e.ts tests/storyboard.e2e.ts tests/subtitles.e2e.ts
+              tests/export-formats.e2e.ts tests/hsl.e2e.ts tests/stabilize.e2e.ts
+              tests/fullscreen.e2e.ts tests/subtitles.e2e.ts tests/brand.e2e.ts
+              tests/caption-batch.e2e.ts
     steps:
       - uses: actions/checkout@v7
         with:
@@ -92,7 +93,7 @@ jobs:
           cache: true
           install: false
       - name: Install export verification tools
-        if: matrix.shard == 3
+        if: matrix.shard == 4
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --filter '@trimo/mobile...' --filter '@trimo/mobile-e2e'
@@ -105,26 +106,6 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: actions/cache@v4
-        id: avd-cache
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-${{ env.API_LEVEL }}-x86_64-google_apis
-      - name: Create the AVD snapshot
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ env.API_LEVEL }}
-          arch: x86_64
-          target: google_apis
-          profile: pixel_7
-          ram-size: 4096M
-          force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: false
-          script: echo "AVD snapshot created"
       - name: Run shard ${{ matrix.shard }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
