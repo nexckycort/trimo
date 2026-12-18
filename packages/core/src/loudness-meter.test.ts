@@ -89,3 +89,23 @@ test('a gap between blocks restarts the filters and the hop window', () => {
   meter.add(pcm.subarray(rate), 5_000_000)
   expect(meter.finish().integratedLufs).toBeCloseTo(-23, 1)
 })
+
+test('momentary loudness uses 400 ms windows every 100 ms and counts frames across gaps', () => {
+  const ends: number[] = []
+  const meter = createLoudnessMeter(1, 48000, (lufs, endFrame) => {
+    expect(lufs).toBeCloseTo(-23, 1)
+    ends.push(endFrame)
+  })
+  const pcm = tone(48000, 0.65, 0.1)
+  meter.add(pcm.subarray(0, 1001))
+  meter.add(pcm.subarray(1001), 21000)
+  meter.add(pcm.subarray(0, 19200), 2_000_000)
+  expect(ends).toEqual([19200, 24000, 28800, 50400])
+})
+
+test('the absolute gate suppresses silent momentary windows', () => {
+  const ends: number[] = []
+  const meter = createLoudnessMeter(2, 48000, (_, end) => ends.push(end))
+  meter.add(new Float32Array(96000))
+  expect(ends).toEqual([])
+})

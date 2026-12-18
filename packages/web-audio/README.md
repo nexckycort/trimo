@@ -12,7 +12,7 @@ The web editor's audio engine ([ADR 7](../../docs/adr/0007-web-engine.md)). It p
 ## Entry points
 
 - `@trimo/web-audio`: `createAudioEngine`, the real-time engine.
-- `@trimo/web-audio/offline`: `createOfflineMix`, the mix used by export.
+- `@trimo/web-audio/offline` exports `audioSchedule` to plan audio spans, `createOfflineMix` to render the mix and `meterMix` to measure it. Export and the mix check share the same metering loop.
 - `@trimo/web-audio/transport`, `@trimo/web-audio/probe`: the shared transport layout and timing probes.
 - `@trimo/web-audio/stretch-factory`: the Stretch wasm module, generated into `dist/` by `bun run build:stretch`.
 
