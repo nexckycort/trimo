@@ -12,6 +12,7 @@ import { enWebAgent } from './en-web-agent.ts'
 import { enWebArchive } from './en-web-archive.ts'
 import { enWebMedia } from './en-web-media.ts'
 import { enWebProjects } from './en-web-projects.ts'
+import { enWebStoryboard } from './en-web-storyboard.ts'
 import { enWebTemplates } from './en-web-templates.ts'
 import { enWebText } from './en-web-text.ts'
 import { enWebTools } from './en-web-tools.ts'
@@ -31,6 +32,7 @@ import { esWebAgent } from './es-web-agent.ts'
 import { esWebArchive } from './es-web-archive.ts'
 import { esWebMedia } from './es-web-media.ts'
 import { esWebProjects } from './es-web-projects.ts'
+import { esWebStoryboard } from './es-web-storyboard.ts'
 import { esWebTemplates } from './es-web-templates.ts'
 import { esWebText } from './es-web-text.ts'
 import { esWebTools } from './es-web-tools.ts'
@@ -53,6 +55,7 @@ export const en = {
   ...enWeb,
   ...enWebAgent,
   ...enWebProjects,
+  ...enWebStoryboard,
   ...enWebTemplates,
   ...enWebMedia,
   ...enWebArchive,
@@ -74,6 +77,7 @@ export const es: typeof en = {
   ...esWeb,
   ...esWebAgent,
   ...esWebProjects,
+  ...esWebStoryboard,
   ...esWebTemplates,
   ...esWebMedia,
   ...esWebArchive,

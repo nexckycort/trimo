@@ -260,6 +260,21 @@ export {
   removeMarkerNear,
 } from './markers.ts'
 export {
+  addStoryboardMarkers,
+  canMoveShot,
+  cueInTimeline,
+  decodeStoryboard,
+  encodeStoryboard,
+  MAX_SHOT_NOTES,
+  MAX_SHOT_TITLE,
+  MAX_SHOTS,
+  moveShot,
+  type Shot,
+  SHOT_STATUSES,
+  type ShotDraft,
+  type ShotStatus,
+} from './storyboard.ts'
+export {
   applyCutout,
   canCutout,
   type CutoutRange,
