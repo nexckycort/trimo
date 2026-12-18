@@ -158,6 +158,7 @@ const useStyles = createStyles((colors) => ({
   card: {
     width: '100%',
     maxWidth: 400,
+    flexShrink: 1,
     gap: space.xl,
     padding: space.xl,
     borderRadius: radius.xl,

@@ -55,7 +55,7 @@ Leave gaps so others can slot in. Delete is `1000`, except on a clip, where it s
 
 | Scope | Taken today |
 | --- | --- |
-| `root` | Edit 100, Audio 200, Text 300, Overlay 400, Filters 500, Canvas 600, Social preview 650, Record 850, Add 900 |
+| `root` | Edit 100, Audio 200, Text 300, Overlay 400, Filters 500, Canvas 600, Social preview 650, Storyboard 670, Record 850, Add 900 |
 | `clip` | Split 100, Delete 110, Animation 140, Speed 150, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Silences 240, Transcript 245 (web), Snap cuts 250, Volume 300, Fade 310, Extract audio 320, Clean up 330, Filters 400, Effects 405, Adjust 410, Transform 500, Crop 510, Curve 520, Stabilize 530 |
 | `audio` | Volume 100, Fade 310, Clean up 320, Delete 1000 |
 | `text` | Link 40 (captions only), Templates 50, Edit 100, Duplicate 110 (web; mobile duplicates from the preview), Font 150, Words 160, Style 200, Animation 250, Curve 260, Delete 1000 |
@@ -130,6 +130,7 @@ Every label lives in `packages/i18n/src/en.ts` and `packages/i18n/src/es.ts` (ty
 - Panels use `edit` for discrete changes. Pass a pure edit to `LiveSlider` for slider gestures. The slider previews a draft during a drag and commits once on release. The preview and timeline can read it through `useLiveProject()`. Escape discards the draft and closes the panel. With `nudge`, a click on the track beside the thumb commits one step of that size toward the click instead of jumping to it.
 - Strings shared with mobile (`common`, `editor`, `timing`, `audio`) live in `packages/i18n/src/en-editing.ts` and `es-editing.ts`; web-only ones go in `en-web-tools.ts` and `es-web-tools.ts`.
 - The visual tools' strings shared with mobile (`transitions`, `clipAnimation`, `stickers`, `overlay`, `canvas`, `framing`, `keyframes`, `filters`, `effects`, `look`) live in `en-visual.ts` and `es-visual.ts`.
+- The storyboard's strings, shared with mobile, live in `en-storyboard.ts` and `es-storyboard.ts`. Both apps keep the plan in `<id>.storyboard` next to the project file.
 - `editor/preview/transform-box.tsx` sits over the preview: a click selects what is under the pointer (`preview-hit.ts`), dragging moves the selected clip, overlay or text with center guides, its corner handle resizes and rotates it, and the arrow keys nudge it. It never re-renders React during a drag: it draws the box from the store in an animation frame, writes the draft with `previewEdit` and commits once on release.
 - The timeline draws a button in the middle of every cut that can hold a transition, like mobile. Clicking it selects the transition (scope `transition`) and opens its panel, clicking it again clears the selection, and Delete removes the transition. Next to a selected clip the buttons are hidden so its trim handles stay free; above and below a button the clip edges still trim.
 - While the Crop panel is open, `framing/crop-box.tsx` replaces the transform box: the preview shows the selected clip uncropped (`showUncropped`, as on mobile) with the crop window over it. Dragging an edge, a corner or the middle previews the crop as a draft and commits once on release, keeping the panel's aspect ratio.
