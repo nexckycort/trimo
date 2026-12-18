@@ -3,10 +3,11 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "com.vornway.trimo",
+      "package_name": "com.vornway.trimo2",
       "sha256_cert_fingerprints": [
-        "18:44:72:EA:F1:3F:38:57:A9:03:3F:59:67:6C:5A:0D:12:50:99:D3:81:C8:4A:CF:4D:67:C6:BC:E6:3E:34:7C",
-        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C"
+        "F1:F8:2E:93:30:59:8E:C5:5C:4C:3B:8F:49:B3:7E:26:A8:AC:C4:55:83:51:79:B3:FF:40:E8:32:00:B6:0A:58",
+        "8F:86:83:E0:C3:91:44:E1:89:F6:8B:33:D3:46:7C:BF:49:DA:5B:5A:F1:D5:35:1B:56:48:5F:57:94:96:63:2F",
+        "4E:A8:C3:5C:AB:23:1F:AA:3D:83:82:CB:FB:61:5C:D3:76:A9:39:82:F3:E1:69:46:11:61:29:FF:E4:75:BF:FC"
       ]
     }
   }
