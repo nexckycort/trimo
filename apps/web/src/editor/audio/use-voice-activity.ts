@@ -22,16 +22,22 @@ const pendingWindows = (failed: readonly string[]) => {
   )
 }
 
+export const voiceStatus = (
+  windows: readonly Window[],
+  failed: readonly string[]
+) => {
+  if (!windows.length) return 'ready'
+  const lost = new Set(failed)
+  return windows.some((window) => !lost.has(windowKey(window)))
+    ? 'listening'
+    : 'failed'
+}
+
 export const useVoiceStatus = () => {
   const failed = useSelector(failures)
-  const lost = new Set(failed)
-  const waiting = useSelector(editorStore, (state) =>
-    missingVoiceWindows(state.history.present).some(
-      (window) => !lost.has(windowKey(window))
-    )
+  return useSelector(editorStore, (state) =>
+    voiceStatus(missingVoiceWindows(state.history.present), failed)
   )
-  if (waiting) return 'listening'
-  return failed.length > 0 ? 'failed' : 'ready'
 }
 
 export function useVoiceActivitySync() {

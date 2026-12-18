@@ -27,6 +27,16 @@ Everything uses platform codecs ([ADR 1](adr/0001-platform-codecs.md), [ADR 7](a
 4. The export mixes again and multiplies each block by the gain before encoding. A loud mix is only turned down or up by a constant gain: there is no compressor or limiter after it.
 5. The result reports the loudness before and after (`afterGain`). When the ceiling stops the gain, the integrated loudness lands below the target.
 
+### Mix check
+
+The web editor checks up to 30 minutes of the timeline in a worker using the
+same 48 kHz offline mixer and loudness meter as export, before normalization.
+The timeline duration and scheduled audio spans identify the mix. Visual edits
+keep the result, while changes to that schedule cancel a scan or invalidate a reading.
+Starting a scan pauses playback. Playing again or starting an export cancels it.
+The soft limiter can make peaks look alike, so the panel ranks each second by
+its loudest 400 ms window in LUFS and seeks to the start of that window.
+
 ## Size limit
 
 `sizeBudget` (`packages/core/src/export-size.ts`) turns a limit into a video bitrate:
