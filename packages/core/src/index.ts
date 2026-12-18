@@ -55,6 +55,23 @@ export {
   MIN_DUCK_RELEASE_US,
   VoiceActivity,
 } from './project.ts'
+export {
+  type Chapter,
+  chapterProblem,
+  chaptersText,
+  chapterTimeAt,
+  decodeChapters,
+  deleteChapter,
+  encodeChapters,
+  formatChapter,
+  insideVideo,
+  MAX_CHAPTERS,
+  MAX_CHAPTER_TITLE,
+  normalizeTitle,
+  parseChapterTime,
+  saveChapter,
+  youtubeProblem,
+} from './chapters.ts'
 export { copyProject } from './project-copy.ts'
 export {
   type DecodedProject,
