@@ -1,0 +1,6 @@
+• Quita los silencios de tus videos y ajusta los cortes al ritmo de la música.
+• Limpia el audio: reduce el ruido, realza la voz y baja la música cuando alguien habla.
+• Exporta también como GIF, solo audio o archivo de subtítulos, y limita el peso del video.
+• Importa subtítulos SRT y VTT.
+• Recorta la imagen con más precisión y duplica proyectos completos.
+• Envíanos ideas o reporta problemas desde Ajustes.

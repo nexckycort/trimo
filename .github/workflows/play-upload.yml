@@ -25,6 +25,10 @@ jobs:
       submitted: ${{ steps.upload.outcome == 'success' }}
       version-code: ${{ steps.upload.outputs.version-code }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: apps/mobile/store/google-play
+
       - uses: actions/download-artifact@v4
         with:
           name: trimo-${{ inputs.version }}-aab
@@ -43,6 +47,7 @@ jobs:
       # One edit uploads the AAB once and puts it on both tracks: a version code can't be uploaded twice.
       # Internal testers get it at once; production goes to Google's review and is published when approved.
       # No release name, so Play names it after the AAB's versionName, the store version in app.config.ts.
+      # Release notes come from each listing language's whats-new.txt (Play allows 500 characters).
       - id: upload
         name: Upload the AAB
         env:
@@ -56,10 +61,13 @@ jobs:
           edit=$(play -X POST "$API/edits" | jq -r .id)
           code=$(play -X POST -H 'Content-Type: application/octet-stream' --data-binary "@$AAB" "$UPLOAD_API/edits/$edit/bundles?uploadType=media" | jq -r .versionCode)
           echo "version-code=$code" >> "$GITHUB_OUTPUT"
+          notes=$(for file in apps/mobile/store/google-play/*/whats-new.txt; do
+            jq -n --arg language "$(basename "$(dirname "$file")")" --rawfile text "$file" '{language: $language, text: ($text | rtrimstr("\n"))}'
+          done | jq -s .)
           for track in internal production; do
-            play -X PUT -H 'Content-Type: application/json' \
-              --data "{\"track\":\"$track\",\"releases\":[{\"versionCodes\":[\"$code\"],\"status\":\"completed\"}]}" \
-              "$API/edits/$edit/tracks/$track" > /dev/null
+            jq -n --arg track "$track" --arg code "$code" --argjson notes "$notes" \
+              '{track: $track, releases: [{versionCodes: [$code], status: "completed", releaseNotes: $notes}]}' |
+              play -X PUT -H 'Content-Type: application/json' --data @- "$API/edits/$edit/tracks/$track" > /dev/null
           done
           play -X POST "$API/edits/$edit:commit" > /dev/null
           echo "- Play version code $code on the internal track and sent to review on production" >> "$GITHUB_STEP_SUMMARY"

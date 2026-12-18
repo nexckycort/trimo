@@ -17,7 +17,7 @@ To force a build or an OTA: `gh workflow run mobile-release.yml --ref main -f mo
 
 The listing texts live in `apps/mobile/store`, one folder per language, and are pasted by hand into App Store Connect and the Play Console:
 
-- `google-play/`: `title` (30 characters), `short-description` (80) and `full-description` (4,000). Google indexes the three, and rejects promotional words such as "free" or "no ads" in the title and the short description.
+- `google-play/`: `title` (30 characters), `short-description` (80) and `full-description` (4,000). Google indexes the three, and rejects promotional words such as "free" or "no ads" in the title and the short description. `whats-new` (500) is the only file the pipeline sends itself: `play-upload.yml` attaches it to every release as its notes, so update it with each store version.
 - `app-store/`: `name` and `subtitle` (30 each), `keywords` (100, comma-separated, no spaces after commas), `promotional-text` (170) and `description` (4,000). Apple searches the name, subtitle and keywords, so a word in one of them is wasted in another. Latin American storefronts read `es-MX` and `en-GB`; the United States reads `en-US` and `es-MX`. The description must not name other platforms or apps.
 
 The promotional text changes at any time; every other App Store field needs a new version and its review. Only describe features that the published build has.
