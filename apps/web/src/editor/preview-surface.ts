@@ -1,4 +1,4 @@
-import { toEngineTimeline, type Project } from '@trimo/core'
+import { applyHslLut, toEngineTimeline, type Project } from '@trimo/core'
 import type { createEngine } from '@trimo/web-engine'
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
@@ -13,6 +13,7 @@ import {
 } from './editor-store'
 import { showUncropped } from './framing/crop-box-math'
 import { croppingClipId } from './framing/crop-store'
+import { colorPreview } from './look/hsl-preview'
 import {
   attachEngine,
   playbackStore,
@@ -44,6 +45,7 @@ export const mountPreview = (host: HTMLElement) => {
     cropping: null as string | null,
     settledId: null as string | null,
     media: mediaStore.state,
+    grade: colorPreview.state,
     stabilization: stabilizationStore.state.uris,
   }
 
@@ -59,10 +61,12 @@ export const mountPreview = (host: HTMLElement) => {
     const settledId = playbackStore.state.playing
       ? null
       : animatedTextId(project, currentSelection(editorStore.state))
+    const grade = colorPreview.state
     const media = mediaStore.state
     const stabilization = stabilizationStore.state.uris
     if (
       project === state.project &&
+      grade === state.grade &&
       cropping === state.cropping &&
       settledId === state.settledId &&
       media === state.media &&
@@ -74,19 +78,28 @@ export const mountPreview = (host: HTMLElement) => {
       layout()
     }
     state.project = project
+    state.grade = grade
     state.cropping = cropping
     state.settledId = settledId
     state.media = media
     state.stabilization = stabilization
+    const preview = grade && project.clips.includes(grade.clip) ? grade : null
+    const graded = preview
+      ? applyHslLut(project, preview.clip.id, preview.lut, null)
+      : project
     const timeline = toEngineTimeline(
-      settledText(showUncropped(project, cropping), settledId),
+      settledText(showUncropped(graded, cropping), settledId),
       {},
       stabilization
     )
     setPlaybackRange(timeline.durationUs, project.canvas.fps)
     const engine = state.engine
     if (!engine || mediaLoading(project.assets, media)) return
-    engine.setTimeline(timeline, previewSources(project.assets, media))
+    const sources = previewSources(project.assets, media)
+    engine.setTimeline(
+      timeline,
+      preview ? { ...sources, [preview.lut.uri]: preview.file } : sources
+    )
     if (!state.attached) {
       state.attached = true
       state.detach = attachEngine(engine)
@@ -108,6 +121,7 @@ export const mountPreview = (host: HTMLElement) => {
   const subscriptions = [
     editorStore.subscribe(sync),
     mediaStore.subscribe(sync),
+    colorPreview.subscribe(sync),
     stabilizationStore.subscribe(sync),
     toolStore.subscribe(sync),
     playbackStore.subscribe(sync),
