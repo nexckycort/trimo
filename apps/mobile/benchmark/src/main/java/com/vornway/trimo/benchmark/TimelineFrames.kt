@@ -26,7 +26,7 @@ class TimelineFramesMetric(private val refreshRate: Float) : TraceMetric() {
         SELECT c.ts AS ts, t.name AS name
         FROM (SELECT track_id, ts, value, LAG(value) OVER (PARTITION BY track_id ORDER BY ts) AS queued FROM counter) c
         JOIN counter_track t ON c.track_id = t.id
-        WHERE t.name GLOB 'BufferTX - *SurfaceView*' AND c.value < c.queued
+        WHERE t.name GLOB 'BufferTX - *SurfaceView[[]${Bench.TARGET}/*' AND c.value < c.queued
         ORDER BY c.ts
         """.trimIndent(),
       )
@@ -35,8 +35,8 @@ class TimelineFramesMetric(private val refreshRate: Float) : TraceMetric() {
       .toList()
     val timeline = latches.groupingBy { it.layer }.eachCount().maxByOrNull { it.value }?.key
     val shown = latches.filter { it.layer == timeline }.map { it.ts }
-    val work = traceSession.query(uiThread(app, "s.depth = 0 AND s.dur > 0")).map { Span(it.long("ts"), it.long("until")) }.toList()
-    val swaps = traceSession.query(uiThread(app, "s.name GLOB 'eglSwapBuffers*'")).map { it.long("ts") }.toList()
+    val work = traceSession.query(uiThread("s.depth = 0 AND s.dur > 0")).map { Span(it.long("ts"), it.long("until")) }.toList()
+    val swaps = traceSession.query(uiThread("s.name GLOB 'eglSwapBuffers*'")).map { it.long("ts") }.toList()
     val drags = windows.map { drag(it, shown, work, swaps, period) }
     val frames = drags.sumOf { it.frames }
     val dropped = drags.sumOf { it.dropped }
@@ -91,14 +91,14 @@ class TimelineFramesMetric(private val refreshRate: Float) : TraceMetric() {
   private fun percentile(sorted: List<Double>, fraction: Double) =
     if (sorted.isEmpty()) 0.0 else sorted[((sorted.size - 1) * fraction).roundToLong().toInt()]
 
-  private fun uiThread(app: String, filter: String) = """
+  private fun uiThread(filter: String) = """
     SELECT s.ts AS ts, s.ts + s.dur AS until
     FROM slice s
     JOIN thread_track tt ON s.track_id = tt.id
     JOIN thread t USING(utid)
     JOIN process p USING(upid)
     LEFT JOIN slice parent ON parent.id = s.parent_id
-    WHERE p.name GLOB 'com.vornway.trimo*' AND t.tid = p.pid AND $filter
+    WHERE p.name = '${Bench.TARGET}' AND t.tid = p.pid AND $filter
       AND (parent.name IS NULL OR parent.name NOT GLOB 'eglSwapBuffers*')
     ORDER BY s.ts
   """.trimIndent()
