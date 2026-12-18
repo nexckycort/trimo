@@ -1,5 +1,5 @@
 import { test } from '@e2e-dev/mobile'
-import { expect, type Locator } from 'e2e'
+import { expect, type Locator, type Screen } from 'e2e'
 import { box, createProject, freshApp, killAndRelaunch } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
 import { openTool, selectClipAt } from './support/timeline.ts'
@@ -40,7 +40,7 @@ test('grading a color range previews live, toggles before and after, and applies
     )
     .toBeLessThan(SAME)
 
-  await screen.getByTestId('hsl-apply').tap()
+  await tapApply(screen)
   await expect(screen.getByText('HSL applied')).toBeVisible()
 })
 
@@ -53,7 +53,7 @@ test('an applied grade survives a restart, shows its recipe and Remove restores 
   await openTool(screen, device, screen.getByTestId('tool-clip.hsl'))
   const original = await settled(preview, 'original')
   await screen.getByRole('button', 'Red only').tap()
-  await screen.getByTestId('hsl-apply').tap()
+  await tapApply(screen)
   await expect(screen.getByText('HSL applied')).toBeVisible()
   const graded = await settled(preview, 'graded')
   expect(pixelDifference(original, graded)).toBeGreaterThan(CHANGED)
@@ -84,7 +84,7 @@ test('one undo after Apply restores the ungraded picture', async ({
   await openTool(screen, device, screen.getByTestId('tool-clip.hsl'))
   const original = await settled(preview, 'original')
   await screen.getByRole('button', 'Red only').tap()
-  await screen.getByTestId('hsl-apply').tap()
+  await tapApply(screen)
   await expect(screen.getByText('HSL applied')).toBeVisible()
   await expect
     .poll(async () =>
@@ -140,6 +140,12 @@ test('the grade stays on the preview after an edit and after undoing it', async 
     )
     .toBeGreaterThan(CHANGED)
 })
+
+const tapApply = async (screen: Screen) => {
+  const apply = screen.getByTestId('hsl-apply')
+  await expect(apply).toBeEnabled({ timeout: 30_000 })
+  await apply.tap()
+}
 
 const BRIGHTNESS = /^Brightness, /
 const CHANGED = 0.03
