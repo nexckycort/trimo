@@ -11,11 +11,8 @@ export const parseCue = (text: string): number | null | 'invalid' => {
 }
 
 export const cueLabel = (us: number, separator: string) => {
-  const micros = us % 1_000_000
-  if (micros === 0) return formatTimecode(us)
-  return (
-    formatTimecode(us) +
-    separator +
-    String(micros).padStart(6, '0').replace(/0+$/, '')
-  )
+  const tenths = Math.floor((us % 1_000_000) / 100_000)
+  return tenths === 0
+    ? formatTimecode(us)
+    : formatTimecode(us) + separator + tenths
 }
