@@ -1,14 +1,15 @@
 --- libraries/exoplayer/src/main/java/androidx/media3/exoplayer/video/MediaCodecVideoRenderer.java
 +++ libraries/exoplayer/src/main/java/androidx/media3/exoplayer/video/MediaCodecVideoRenderer.java
-@@ -270,6 +270,7 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
+@@ -270,6 +270,8 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
    @Nullable private VideoFrameMetadataListener frameMetadataListener;
    private long startPositionUs;
    private boolean pendingVideoSinkInputStreamChange;
 +  private boolean enabledAheadOfItsStream;
++  private boolean mediaTekAvcSeek;
  
    private int consecutiveDroppedInputBufferCount;
    private long nextOutputBufferToProcessPresentationTimeUs;
-@@ -954,6 +955,7 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
+@@ -954,6 +956,7 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
    protected void onEnabled(boolean joining, boolean mayRenderStartOfStream)
        throws ExoPlaybackException {
      super.onEnabled(joining, mayRenderStartOfStream);
@@ -16,7 +17,7 @@
      boolean tunneling = getConfiguration().tunneling;
      checkState(!tunneling || tunnelingAudioSessionId != C.AUDIO_SESSION_ID_UNSET);
      if (this.tunneling != tunneling) {
-@@ -1098,8 +1100,12 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
+@@ -1098,8 +1101,12 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
    protected void onPositionReset(
        long positionUs, boolean joining, boolean sampleStreamIsResetToKeyFrame)
        throws ExoPlaybackException {
@@ -30,3 +31,41 @@
          // Flush the video sink first to ensure it stops reading textures that will be owned by
          // MediaCodec once the codec is flushed.
          videoSink.flush(/* resetPosition= */ true);
+@@ -1108,7 +1114,15 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
+     if (sampleStreamIsResetToKeyFrame) {
+       lastResetToKeyFramePositionUs = positionUs;
+     }
+-    super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame);
++    MediaCodecInfo codecInfo = getCodecInfo();
++    mediaTekAvcSeek =
++        videoSink != null && !joining && codecInfo != null
++            && codecInfo.name.equals("c2.mtk.avc.decoder");
++    try {
++      super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame);
++    } finally {
++      mediaTekAvcSeek = false;
++    }
+     if (videoSink == null) {
+       videoFrameReleaseControl.reset();
+     }
+@@ -1712,6 +1726,7 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
+   protected final boolean shouldReleaseCodecInsteadOfFlushing() {
+     MediaCodecInfo codecInfo = getCodecInfo();
+     if (videoSink != null
++        && (!mediaTekAvcSeek || shouldFlushCodec())
+         && codecInfo != null
+         && (codecInfo.name.equals("c2.mtk.avc.decoder")
+             || codecInfo.name.equals("c2.mtk.hevc.decoder")
+@@ -1739,8 +1754,10 @@ public class MediaCodecVideoRenderer extends MediaCodecRenderer
+           getSkippedFlushOffsetUs() + maxPotentialSkippedFlushOffset
+               > Long.MAX_VALUE - maxPotentialSampleTimestamp;
+     }
+-    return scrubbingModeParameters == null
+-        || !scrubbingModeParameters.allowSkippingMediaCodecFlush
++    boolean allowSkippingFlush =
++        mediaTekAvcSeek
++            || (scrubbingModeParameters != null && scrubbingModeParameters.allowSkippingMediaCodecFlush);
++    return !allowSkippingFlush
+         || isFlushRequired
+         || tunneling
+         || (inputFormat != null && inputFormat.maxNumReorderSamples > 0)
