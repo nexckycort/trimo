@@ -94,7 +94,11 @@ const handle = async (request: WhisperRequest): Promise<WhisperReply> => {
           streamer,
         })
         const result = Array.isArray(output) ? output[0] : output
-        const segment = toCaptionSegment(result?.chunks ?? [], job.source)
+        const segment = toCaptionSegment(
+          result?.chunks ?? [],
+          job.source,
+          request.exactWordEnds
+        )
         if (segment) segments.push(segment)
       }
       done.previous = done.limit
