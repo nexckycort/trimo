@@ -9,6 +9,7 @@ import {
   pruneAssets,
 } from '@trimo/core'
 import { File } from 'expo-file-system'
+import { copyChapters } from './chapters-storage'
 import {
   deleteUnreferencedMedia,
   filesIn,
@@ -113,6 +114,7 @@ export const duplicateProject = async (
   const project = copyProject(decoded.project, copy)
   await saveProject(project)
   await copyStoryboard(id, project.id)
+  await copyChapters(id, project.id)
   return project
 }
 
