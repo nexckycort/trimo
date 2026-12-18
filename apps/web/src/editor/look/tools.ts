@@ -1,12 +1,14 @@
 import BackgroundReplaceIcon from '~icons/material-symbols/background-replace'
 import GradientIcon from '~icons/material-symbols/gradient'
 import MasksIcon from '~icons/material-symbols/masks'
+import PaletteIcon from '~icons/material-symbols/palette'
 import TuneIcon from '~icons/material-symbols/tune'
 import { strings } from '@/i18n/strings'
 import type { Tool } from '../tools/types'
 import { ClipAdjustPanel, OverlayAdjustPanel } from './adjust-panel'
 import { BlendPanel } from './blend-panel'
 import { ChromaPanel } from './chroma-panel'
+import { ClipHslPanel } from './hsl-panel'
 import { MaskPanel } from './mask-panel'
 
 export const lookTools: Tool[] = [
@@ -18,6 +20,14 @@ export const lookTools: Tool[] = [
     order: 410,
     shortcut: ['A'],
     panel: ClipAdjustPanel,
+  },
+  {
+    id: 'clip.hsl',
+    label: strings.hsl.title,
+    icon: PaletteIcon,
+    scope: 'clip',
+    order: 415,
+    panel: ClipHslPanel,
   },
   {
     id: 'overlay.adjust',
