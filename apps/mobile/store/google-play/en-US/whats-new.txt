@@ -1,0 +1,6 @@
+• Remove silences from your videos and snap cuts to the beat of the music.
+• Clean up audio: reduce noise, enhance voices and lower the music when someone speaks.
+• Export as a GIF, audio only or a subtitle file, and limit the video size.
+• Import SRT and VTT subtitles.
+• Crop with more precision and duplicate whole projects.
+• Send us ideas or report a problem from Settings.

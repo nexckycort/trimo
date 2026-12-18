@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import type { Device } from '@e2e-dev/mobile'
 
-export const PACKAGE = 'com.vornway.trimo'
+export const PACKAGE = 'com.vornway.trimo2'
 
 export const adb = (device: Device, ...args: string[]) =>
   execFileSync('adb', ['-s', device.unstable_raw.deviceId, ...args], {

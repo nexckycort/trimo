@@ -176,37 +176,6 @@ p {
   flex: none;
 }
 
-.play-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7rem;
-  min-height: 3rem;
-  padding: 0.45rem 1.1rem 0.45rem 0.9rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 14px;
-  background: rgb(255 255 255 / 0.03);
-  line-height: 1.15;
-}
-
-.play-badge svg {
-  width: 1.5rem;
-  height: 1.5rem;
-  flex: none;
-}
-
-.play-badge small {
-  display: block;
-  color: var(--muted);
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.play-badge strong {
-  font-size: 1rem;
-  font-weight: 600;
-}
-
 .sr-only {
   position: absolute;
   width: 1px;

@@ -25,7 +25,7 @@ const LINK_HOST = 'trimo.evuo.cc'
 const config: ExpoConfig = {
   name: 'Trimo',
   slug: 'trimo',
-  version: '1.19.0',
+  version: '1.21.0',
   orientation: 'default',
   icon: './assets/images/icon.png',
   scheme: 'trimo',
@@ -33,7 +33,6 @@ const config: ExpoConfig = {
   runtimeVersion: { policy: 'fingerprint' },
   updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}` },
   ios: {
-    version: '1.21.0',
     bundleIdentifier: 'com.vornway.trimo',
     supportsTablet: true,
     associatedDomains: [`applinks:${LINK_HOST}`],
@@ -69,7 +68,7 @@ const config: ExpoConfig = {
     },
   },
   android: {
-    package: 'com.vornway.trimo',
+    package: 'com.vornway.trimo2',
     adaptiveIcon: {
       backgroundColor: '#0B0B0F',
       backgroundImage: './assets/images/android-icon-background.png',

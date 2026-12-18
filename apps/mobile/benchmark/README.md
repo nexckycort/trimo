@@ -72,9 +72,9 @@ A full pass takes about 25 minutes on a high-end phone. Test Lab gives it up to 
 ## Before any run
 
 - **adb** with the device listed in `adb devices`. With more than one device, `export ANDROID_SERIAL=<serial>`.
-- **Both APKs from the same build**: `app-release.apk` (package `com.vornway.trimo`) and `benchmark-release.apk` (`com.vornway.trimo.benchmark`).
+- **Both APKs from the same build**: `app-release.apk` (package `com.vornway.trimo2`) and `benchmark-release.apk` (`com.vornway.trimo.benchmark`).
 - **The right ABI**. Phones and Test Lab need arm64 (`arm64-v8a`); the local emulator needs `x86_64`. CI builds `armeabi-v7a,arm64-v8a` only.
-- **English labels**. The suite looks for "Play", "Edit", "Split", "Saved to gallery" and so on. It also knows the Spanish "Reproducir"/"Pausar", but not the rest. On a phone in another language, set the app's language first: `adb shell cmd locale set-app-locales com.vornway.trimo --locales en-US`. Test Lab runs with `locale=en`.
+- **English labels**. The suite looks for "Play", "Edit", "Split", "Saved to gallery" and so on. It also knows the Spanish "Reproducir"/"Pausar", but not the rest. On a phone in another language, set the app's language first: `adb shell cmd locale set-app-locales com.vornway.trimo2 --locales en-US`. Test Lab runs with `locale=en`.
 - **A clean output folder**. Results go to `/sdcard/Android/media/com.vornway.trimo.benchmark/`. Empty it with `adb shell 'rm -f /sdcard/Android/media/com.vornway.trimo.benchmark/*'`. Don't delete the folder itself, see [Troubleshooting](TROUBLESHOOTING.md#troubleshooting).
 
 ## Get the APKs
@@ -119,7 +119,7 @@ Both release APKs are signed with a debug key. Your machine's key is not CI's, a
 
 ```sh
 adb uninstall com.vornway.trimo.benchmark
-adb uninstall com.vornway.trimo
+adb uninstall com.vornway.trimo2
 ```
 
 Uninstalling the app deletes its projects. That is fine, because `t01` and `t02` import them again.
@@ -134,7 +134,7 @@ The emulator is only good for checking that the harness works. Its software H.26
    ```sh
    adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk
    adb install -r apps/mobile/benchmark/build/outputs/apk/release/benchmark-release.apk
-   adb shell cmd locale set-app-locales com.vornway.trimo --locales en-US
+   adb shell cmd locale set-app-locales com.vornway.trimo2 --locales en-US
    adb shell 'rm -f /sdcard/Android/media/com.vornway.trimo.benchmark/*'
    ```
 

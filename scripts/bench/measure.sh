@@ -2,7 +2,7 @@
 # Measures the release build on the connected device. See docs/benchmarks for how to read the output.
 set -euo pipefail
 
-pkg=${TRIMO_PACKAGE:-com.vornway.trimo}
+pkg=${TRIMO_PACKAGE:-com.vornway.trimo2}
 cmd=${1:?usage: measure.sh coldstart|drag|mem|marks|reset-marks}
 
 screen() { adb shell wm size | awk -F'[ x]' '{print $(NF-1), $NF}'; }

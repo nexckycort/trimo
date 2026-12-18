@@ -1,7 +1,7 @@
 import { mobile } from '@e2e-dev/mobile'
 import type { E2EConfig } from 'e2e'
 
-const app = { bundleId: 'com.vornway.trimo' }
+const app = { bundleId: 'com.vornway.trimo2' }
 
 export default {
   targets: [

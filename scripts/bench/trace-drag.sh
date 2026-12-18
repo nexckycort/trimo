@@ -12,7 +12,7 @@ data_sources { config { name: "android.surfaceflinger.frametimeline" } }
 data_sources { config { name: "linux.ftrace" ftrace_config {
   ftrace_events: "sched/sched_switch" ftrace_events: "power/cpu_frequency"
   atrace_categories: "gfx" atrace_categories: "view" atrace_categories: "input" atrace_categories: "video"
-  atrace_apps: "com.vornway.trimo" } } }
+  atrace_apps: "com.vornway.trimo2" } } }
 data_sources { config { name: "linux.process_stats" } }
 duration_ms: 12000
 CFG

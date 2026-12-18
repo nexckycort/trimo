@@ -1,6 +1,6 @@
 ---
 import { screens } from '../screens'
-import { APP_STORE_URL, WEB_EDITOR_URL } from '../site'
+import { APP_STORE_URL, PLAY_STORE_URL, WEB_EDITOR_URL } from '../site'
 import EditorScreen from './EditorScreen.astro'
 import Icon from './Icon.astro'
 import Phone from './Phone.astro'
@@ -21,11 +21,11 @@ import Phone from './Phone.astro'
           <Icon name='apple' />
           Descárgalo para iPhone
         </a>
+        <a class='btn btn-primary' href={PLAY_STORE_URL}>
+          <Icon name='googlePlay' />
+          Descárgalo para Android
+        </a>
         <a class='btn btn-ghost' href={WEB_EDITOR_URL}>Editar en la web</a>
-        <span class='play-badge'>
-          <Icon name='phone' />
-          <span><small>Próximamente en</small><strong>Android</strong></span>
-        </span>
       </div>
       <ul class='chips' aria-label='Lo esencial'>
         <li>100% gratuito</li>

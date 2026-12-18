@@ -42,7 +42,7 @@ Check it from the host with `adb shell dumpsys accessibility | grep -E 'Bound se
 
 **Cause.** The suite finds controls by their English accessibility labels. A phone set to Spanish shows "Reproducir", "Pausar" and so on. `Editor.kt` knows the Spanish Play and Pause labels, but not the editing tools or the export screen.
 
-**Fix.** `adb shell cmd locale set-app-locales com.vornway.trimo --locales en-US` before the run (`get-app-locales` checks it). The suite does this in a `@Before`. Test Lab runs with `locale=en`.
+**Fix.** `adb shell cmd locale set-app-locales com.vornway.trimo2 --locales en-US` before the run (`get-app-locales` checks it). The suite does this in a `@Before`. Test Lab runs with `locale=en`.
 
 ### The gesture service and the test process
 
@@ -103,7 +103,7 @@ Check it from the host with `adb shell dumpsys accessibility | grep -E 'Bound se
 | `INSTALL_FAILED_NO_MATCHING_ABIS`                                                                   | Arm APKs (from CI) on the x86_64 emulator                                       | Build with `-PreactNativeArchitectures=x86_64`                                             |
 | `INJECT_EVENTS` `SecurityException`; `input keyevent` throws                                        | MIUI blocks injection without the SIM-gated security setting                    | Gesture service and accessibility clicks ([Input injection](#input-injection-miuihyperos)) |
 | `settings put secure …`: permission denial, `WRITE_SECURE_SETTINGS`                                 | Same MIUI restriction                                                           | The owner switches the service on in Settings                                              |
-| "The editor did not open", "Nothing on screen is labelled …"                                        | App not in English                                                              | `cmd locale set-app-locales com.vornway.trimo --locales en-US`                             |
+| "The editor did not open", "Nothing on screen is labelled …"                                        | App not in English                                                              | `cmd locale set-app-locales com.vornway.trimo2 --locales en-US`                            |
 | `t01` fails with "The editor did not open" on an English phone                                      | Benchmark APK built without the `.trimo` assets                                 | Run `bun scripts/bench/make-project.ts` before building                                    |
 | `t04` and later fail with "The projects list did not show"                                          | The projects come from `t01`/`t02`, which didn't run in this pass               | Run the whole class, or include `t01` and `t02`                                            |
 | "The gesture service is enabled but did not connect"                                                | The service crashed when a plain `am instrument` restarted the process          | Owner switches it off and on; use `--no-restart`                                           |
