@@ -1,7 +1,7 @@
 import { applyHslLut, type HslRecipe, type Lut } from '@trimo/core'
 import { useEffect, useRef, useState } from 'react'
 import { strings } from '@/i18n/strings'
-import { cancelPreview, previewEdit } from '../editor-store'
+import { cancelPreview, previewEdit, useEditor } from '../editor-store'
 import { bakeHslCube, hslLutName } from './hsl-bake'
 import { deleteHslLut, writeHslLut } from './hsl-files'
 
@@ -18,6 +18,7 @@ export const useHslPreview = (
 ) => {
   const [baked, setBaked] = useState<Baked | null>(null)
   const unapplied = useRef<Lut[]>([])
+  const present = useEditor((state) => state.history.present)
   if (!recipe && baked) setBaked(null)
 
   useEffect(() => {
@@ -62,7 +63,8 @@ export const useHslPreview = (
       applyHslLut(project, clipId, shown, supersededLutId)
     )
     return cancelPreview
-  }, [shown, before, clipId, supersededLutId])
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- edit, undo and redo drop the draft, so it is rebuilt on the new present
+  }, [shown, before, clipId, supersededLutId, present])
 
   const ready = recipe && baked?.recipe === recipe ? baked : null
   return {
