@@ -16,6 +16,7 @@ import { roughCutTools } from '../rough-cut/tools'
 import { socialTools } from '../social/tools'
 import { stabilizeTools } from '../stabilize/tools'
 import { stickerTools } from '../stickers/tools'
+import { storyboardTools } from '../storyboard/tools'
 import { textTools } from '../text/tools'
 import { timingTools } from '../timing/tools'
 import { transitionTools } from '../transitions/tools'
@@ -42,6 +43,7 @@ export const TOOLS: readonly Tool[] = [
   ...socialTools,
   ...stabilizeTools,
   ...stickerTools,
+  ...storyboardTools,
   ...textTools,
   ...timingTools,
   ...transitionTools,
