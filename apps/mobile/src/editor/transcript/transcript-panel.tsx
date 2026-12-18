@@ -135,6 +135,7 @@ function TranscribeButton({
   const styles = useStyles()
   const { pause } = useTool()
   const available = useCaptions((state) => state.available)
+  const captionsRunning = useCaptions((state) => state.running)
   const locale = useCaptions((state) =>
     state.options.find((option) => option.tag === state.locale)
   )
@@ -158,7 +159,7 @@ function TranscribeButton({
     <Button
       testID='transcript-start'
       variant={recognized ? 'outline' : 'default'}
-      disabled={!locale}
+      disabled={!locale || captionsRunning}
       onPress={async () => {
         if (!locale) return
         await pause()

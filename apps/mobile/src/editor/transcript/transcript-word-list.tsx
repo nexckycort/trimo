@@ -136,7 +136,8 @@ const useStyles = createStyles((colors) => ({
     marginBottom: Spacing.xs,
   },
   chip: {
-    minHeight: 40,
+    minHeight: 44,
+    minWidth: 44,
     justifyContent: 'center',
     paddingHorizontal: Spacing.md,
     borderRadius: 10,

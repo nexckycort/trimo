@@ -20,6 +20,7 @@ import {
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useTool, useToolState } from '../tools/tool-context'
+import { useTranscript } from '../transcript/transcript-store'
 import { CAPTION_LINES_TOOL } from './caption-lines-panel'
 import {
   cancelCaptions,
@@ -160,6 +161,9 @@ function GenerateRow() {
   const styles = useStyles()
   const { edit } = useTool()
   const running = useCaptions((state) => state.running)
+  const transcribing = useTranscript(
+    (state) => state.analysis.status === 'working'
+  )
   const available = useCaptions((state) => state.available)
   const locale = useCaptions((state) =>
     state.options.find((option) => option.tag === state.locale)
@@ -185,7 +189,10 @@ function GenerateRow() {
       </Button>
     )
   return (
-    <Button disabled={!locale} onPress={() => void generateCaptions(edit)}>
+    <Button
+      disabled={!locale || transcribing}
+      onPress={() => void generateCaptions(edit)}
+    >
       <ButtonIcon name={CAPTIONS} />
       <ButtonText>
         {hasCaptions ? strings.captions.regenerate : strings.captions.generate}
