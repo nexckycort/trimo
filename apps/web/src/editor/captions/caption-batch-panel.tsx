@@ -1,6 +1,7 @@
 import {
   captionReplacements,
   captionShiftRangeUs,
+  formatCueTime,
   formatTimecode,
   type Project,
   replaceCaptionText,
@@ -15,7 +16,7 @@ import { writePlayheadUs } from '../timeline/playhead'
 import { clamp } from '../timeline/view'
 import { transport } from '../transport'
 
-const copy = strings.webCaptions.batch
+const copy = strings.captions.batch
 
 export function CaptionBatchPanel({ project }: { project: Project }) {
   const [mode, setMode] = useState<'replace' | 'sync' | null>(null)
@@ -212,8 +213,3 @@ function ShiftForm({ project }: { project: Project }) {
     </form>
   )
 }
-
-const formatCueTime = (us: number) =>
-  `${formatTimecode(us)}.${String(us % 1_000_000)
-    .padStart(6, '0')
-    .slice(0, us % 1000 ? 6 : 3)}`

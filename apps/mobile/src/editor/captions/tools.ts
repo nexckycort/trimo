@@ -75,6 +75,6 @@ export const captionTools: Tool[] = [
     order: 210,
     isEnabled: (state) => state.project.texts.some(isCaption),
     panel: CaptionLinesPanel,
-    snapPoints: [300, 520],
+    snapPoints: [520],
   },
 ]

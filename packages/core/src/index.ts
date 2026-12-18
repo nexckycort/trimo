@@ -709,6 +709,7 @@ export {
   subtitleCues,
 } from './subtitle-export.ts'
 export {
+  formatCueTime,
   formatTimecode,
   secondsToUs,
   US_PER_SECOND,
