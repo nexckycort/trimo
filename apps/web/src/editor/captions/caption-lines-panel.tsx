@@ -4,16 +4,19 @@ import {
   styleText,
   type TextOverlay,
 } from '@trimo/core'
+import { useMemo } from 'react'
 import { strings } from '@/i18n/strings'
 import { edit } from '../editor-store'
 import { writePlayheadUs } from '../timeline/playhead'
 import { useToolState } from '../tools/tool-hooks'
 import { transport } from '../transport'
+import { CaptionBatchPanel } from './caption-batch-panel'
 
 export const CAPTION_LINES_TOOL = 'text.captionLines'
 
 export function CaptionLinesPanel() {
-  const captions = useToolState((state) => captionsInOrder(state.project))
+  const project = useToolState((state) => state.project)
+  const captions = useMemo(() => captionsInOrder(project), [project])
   if (captions.length === 0)
     return (
       <p className='text-sm text-muted-foreground'>
@@ -21,11 +24,14 @@ export function CaptionLinesPanel() {
       </p>
     )
   return (
-    <ol className='flex flex-col gap-1.5'>
-      {captions.map((caption) => (
-        <CaptionLine key={caption.id} caption={caption} />
-      ))}
-    </ol>
+    <div className='flex flex-col gap-3'>
+      <CaptionBatchPanel project={project} />
+      <ol className='flex flex-col gap-1.5'>
+        {captions.map((caption) => (
+          <CaptionLine key={caption.id} caption={caption} />
+        ))}
+      </ol>
+    </div>
   )
 }
 
