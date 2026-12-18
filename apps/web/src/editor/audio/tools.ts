@@ -5,6 +5,7 @@ import {
   extractClipAudio,
   MIN_CLIP_US,
   projectDurationUs,
+  projectEndUs,
   splitAudioClip,
 } from '@trimo/core'
 import ContentCutIcon from '~icons/material-symbols/content-cut'
@@ -25,6 +26,7 @@ import { playheadUs } from '../transport'
 import { AudioCleanupPanel, ClipCleanupPanel } from './cleanup-panel'
 import { AudioFadePanel, FadePanel } from './fade-panel'
 import { MainTrackMuteButton } from './main-track-mute-button'
+import { AudioMixPanel } from './mix-panel'
 import { AudioVolumePanel, VolumePanel } from './volume-panel'
 
 export const audioTools: Tool[] = [
@@ -59,6 +61,16 @@ export const audioTools: Tool[] = [
       context.edit((project) => addAudioClip(project, asset, id, atUs))
       context.select({ scope: 'audio', id })
     },
+  },
+  {
+    id: 'audio.mixCheck',
+    label: strings.webAudioMix.title,
+    icon: GraphicEqIcon,
+    scope: 'menu:audio',
+    order: 390,
+    isEnabled: ({ project }) =>
+      projectEndUs(project) > 0 || project.audioClips.length > 0,
+    panel: AudioMixPanel,
   },
   {
     id: 'audio.mainTrack',
