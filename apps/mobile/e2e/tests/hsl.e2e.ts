@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/mobile'
 import { expect, type Locator } from 'e2e'
-import { createProject, freshApp, killAndRelaunch } from './support/app.ts'
+import { box, createProject, freshApp, killAndRelaunch } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
 import { openTool, selectClipAt } from './support/timeline.ts'
 
@@ -100,6 +100,48 @@ test('one undo after Apply restores the ungraded picture', async ({
     .toBeLessThan(SAME)
 })
 
+test('the grade stays on the preview after an edit and after undoing it', async ({
+  device,
+  screen,
+}) => {
+  const preview = screen.getByTestId('preview')
+  await openTool(screen, device, screen.getByTestId('tool-clip.adjust'))
+  await screen.getByTestId('adjust-brightness').tap()
+  const brightness = screen.getByRole('slider', BRIGHTNESS)
+  const slider = await box(brightness)
+  await screen.tapAt({
+    x: Math.round(slider.x + slider.width * 0.85),
+    y: Math.round(slider.y + slider.height / 2),
+  })
+  await expect(brightness).toHaveAccessibleName('Brightness, +1')
+  await screen.getByRole('button', 'Done').tap()
+
+  await openTool(screen, device, screen.getByTestId('tool-clip.hsl'))
+  const original = await settled(preview, 'original')
+  await screen.getByRole('button', 'Red only').tap()
+  await expect
+    .poll(async () =>
+      pixelDifference(original, await preview.screenshot('graded'))
+    )
+    .toBeGreaterThan(CHANGED)
+
+  await screen.getByRole('button', 'Undo').tap()
+  await expect(screen.getByRole('button', 'Redo')).toBeEnabled()
+  await expect
+    .poll(async () =>
+      pixelDifference(original, await preview.screenshot('after-undo'))
+    )
+    .toBeGreaterThan(CHANGED)
+
+  await screen.getByRole('button', 'Redo').tap()
+  await expect
+    .poll(async () =>
+      pixelDifference(original, await preview.screenshot('after-redo'))
+    )
+    .toBeGreaterThan(CHANGED)
+})
+
+const BRIGHTNESS = /^Brightness, /
 const CHANGED = 0.03
 const SAME = 0.004
 

@@ -115,74 +115,122 @@ function HslControls({
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.body}>
-      <PanelMessage>{labels.hint}</PanelMessage>
-      <HslPresets onPick={update} />
-      <HslBandGrid recipe={recipe} band={band} onSelect={onBand} />
-      <HslChannels
-        mix={recipe[band]}
-        onCommit={(channel, value) =>
-          update((current) => ({
-            ...current,
-            [band]: { ...current[band], [channel]: value },
-          }))
+    <>
+      <HslActionBar
+        status={statusOf({ lut, failed }, pending, before)}
+        canApply={lut !== null && !before}
+        canCompare={lut !== null}
+        before={before}
+        onToggleBefore={() => setBefore((current) => !current)}
+        onApply={apply}
+        onRemove={
+          source
+            ? () => edit((project) => setClipLut(project, clip.id, null))
+            : null
         }
       />
-      <View style={rows.row}>
-        <Button
-          variant='ghost'
-          size='sm'
-          disabled={!hslBandChanged(recipe[band])}
-          onPress={() =>
-            update((current) => ({ ...current, [band]: NEUTRAL_HSL_MIX }))
+      <ScrollView contentContainerStyle={styles.body}>
+        <PanelMessage>{labels.hint}</PanelMessage>
+        <HslPresets onPick={update} />
+        <HslBandGrid recipe={recipe} band={band} onSelect={onBand} />
+        <HslChannels
+          mix={recipe[band]}
+          onCommit={(channel, value) =>
+            update((current) => ({
+              ...current,
+              [band]: { ...current[band], [channel]: value },
+            }))
           }
-        >
-          <ButtonText>{labels.resetBand}</ButtonText>
-        </Button>
-        <Button
-          variant='ghost'
-          size='sm'
-          onPress={() => update(source ?? emptyHslRecipe())}
-        >
-          <ButtonText>{labels.discard}</ButtonText>
-        </Button>
-        {source ? (
+        />
+        <View style={rows.row}>
           <Button
             variant='ghost'
             size='sm'
-            testID='hsl-remove'
+            disabled={!hslBandChanged(recipe[band])}
             onPress={() =>
-              edit((project) => setClipLut(project, clip.id, null))
+              update((current) => ({ ...current, [band]: NEUTRAL_HSL_MIX }))
             }
           >
-            <ButtonText>{labels.remove}</ButtonText>
+            <ButtonText>{labels.resetBand}</ButtonText>
           </Button>
+          <Button
+            variant='ghost'
+            size='sm'
+            onPress={() => update(source ?? emptyHslRecipe())}
+          >
+            <ButtonText>{labels.discard}</ButtonText>
+          </Button>
+        </View>
+        {(clip.lut && !source) || clip.filter ? (
+          <PanelMessage>{labels.replace}</PanelMessage>
         ) : null}
-      </View>
-      {(clip.lut && !source) || clip.filter ? (
-        <PanelMessage>{labels.replace}</PanelMessage>
-      ) : null}
-      <PanelMessage>{statusOf({ lut, failed }, pending, before)}</PanelMessage>
-      <View style={rows.row}>
-        <Button
-          variant='outline'
-          disabled={!lut}
-          testID='hsl-before'
-          onPress={() => setBefore((current) => !current)}
-        >
-          <ButtonText>{before ? labels.after : labels.before}</ButtonText>
-        </Button>
-        <Button disabled={!lut || before} testID='hsl-apply' onPress={apply}>
-          <ButtonText>{labels.apply}</ButtonText>
-        </Button>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </>
   )
 }
 
 const useRowStyles = createStyles(() => ({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  bar: {
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.sm,
+  },
 }))
+
+function HslActionBar({
+  status,
+  canApply,
+  canCompare,
+  before,
+  onToggleBefore,
+  onApply,
+  onRemove,
+}: {
+  status: string
+  canApply: boolean
+  canCompare: boolean
+  before: boolean
+  onToggleBefore: () => void
+  onApply: () => void
+  onRemove: (() => void) | null
+}) {
+  const rows = useRowStyles()
+  return (
+    <View style={rows.bar}>
+      <View style={rows.row}>
+        <Button
+          variant='outline'
+          size='sm'
+          disabled={!canCompare}
+          testID='hsl-before'
+          onPress={onToggleBefore}
+        >
+          <ButtonText>{before ? labels.after : labels.before}</ButtonText>
+        </Button>
+        <Button
+          size='sm'
+          disabled={!canApply}
+          testID='hsl-apply'
+          onPress={onApply}
+        >
+          <ButtonText>{labels.apply}</ButtonText>
+        </Button>
+        {onRemove ? (
+          <Button
+            variant='ghost'
+            size='sm'
+            testID='hsl-remove'
+            onPress={onRemove}
+          >
+            <ButtonText>{labels.remove}</ButtonText>
+          </Button>
+        ) : null}
+      </View>
+      <PanelMessage>{status}</PanelMessage>
+    </View>
+  )
+}
 
 function HslPresets({ onPick }: { onPick: (recipe: HslRecipe) => void }) {
   const rows = useRowStyles()
