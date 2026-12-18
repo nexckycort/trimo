@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { formatTimecode } from '@trimo/core'
-import type { KeyboardEvent } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { toast } from 'sonner'
 import ContentCopyIcon from '~icons/material-symbols/content-copy-outline'
 import DashboardCustomizeIcon from '~icons/material-symbols/dashboard-customize-outline'
@@ -10,6 +10,7 @@ import EditIcon from '~icons/material-symbols/edit-outline'
 import IosShareIcon from '~icons/material-symbols/ios-share'
 import MoreIcon from '~icons/material-symbols/more-vert'
 import MovieIcon from '~icons/material-symbols/movie-outline'
+import SendToMobileIcon from '~icons/material-symbols/send-to-mobile'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -20,6 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { language, strings } from '@/i18n/strings'
 import { exportWithProgress } from '@/project-io/archive-toasts'
+import { SendToPhoneDialog } from '@/project-io/transfer/send-to-phone-button'
 import { useOpfsUrl } from '@/storage/use-opfs-url'
 import {
   saveProjectAsTemplate,
@@ -109,56 +111,68 @@ function ProjectMenu({
   tabIndex: 0 | -1
 }) {
   const dialogs = useProjectDialogs()
+  const [sendOpen, setSendOpen] = useState(false)
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant='secondary'
-          size='icon'
-          tabIndex={tabIndex}
-          aria-label={strings.projects.moreOptions(project.name)}
-          className='absolute top-2 right-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100'
-        >
-          <MoreIcon />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align='end'>
-        <DropdownMenuItem onSelect={() => dialogs.ask('rename', project)}>
-          <EditIcon />
-          {strings.projects.rename}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onSelect={() => {
-            const now = Date.now()
-            void duplicateProject(project.id, {
-              id: crypto.randomUUID(),
-              name: strings.webProjects.copyName(project.name),
-              now,
-            }).catch(() => toast.error(strings.webProjects.saveFailed))
-          }}
-        >
-          <ContentCopyIcon />
-          {strings.webProjects.duplicate}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void exportWithProgress(project)}>
-          <IosShareIcon />
-          {strings.archive.export}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onSelect={() => void saveProjectAsTemplate(project.id)}
-        >
-          <DashboardCustomizeIcon />
-          {strings.templates.saveAsTemplate}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          variant='destructive'
-          onSelect={() => dialogs.ask('delete', project)}
-        >
-          <DeleteIcon />
-          {strings.webProjects.delete}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant='secondary'
+            size='icon'
+            tabIndex={tabIndex}
+            aria-label={strings.projects.moreOptions(project.name)}
+            className='absolute top-2 right-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100'
+          >
+            <MoreIcon />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align='end'>
+          <DropdownMenuItem onSelect={() => dialogs.ask('rename', project)}>
+            <EditIcon />
+            {strings.projects.rename}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => {
+              const now = Date.now()
+              void duplicateProject(project.id, {
+                id: crypto.randomUUID(),
+                name: strings.webProjects.copyName(project.name),
+                now,
+              }).catch(() => toast.error(strings.webProjects.saveFailed))
+            }}
+          >
+            <ContentCopyIcon />
+            {strings.webProjects.duplicate}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void exportWithProgress(project)}>
+            <IosShareIcon />
+            {strings.archive.export}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setSendOpen(true)}>
+            <SendToMobileIcon />
+            {strings.transfer.send}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => void saveProjectAsTemplate(project.id)}
+          >
+            <DashboardCustomizeIcon />
+            {strings.templates.saveAsTemplate}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant='destructive'
+            onSelect={() => dialogs.ask('delete', project)}
+          >
+            <DeleteIcon />
+            {strings.webProjects.delete}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <SendToPhoneDialog
+        projectId={project.id}
+        open={sendOpen}
+        onOpenChange={setSendOpen}
+      />
+    </>
   )
 }

@@ -3,6 +3,23 @@ export const enWebTransfer = {
     receive: 'Receive from phone',
     send: 'Send to phone',
     connectPhone: 'Connect to PC',
+    receiveHint:
+      'Open the project on your phone, choose Share, then Connect to PC.',
+    sendHint: 'On your phone’s home screen, open Connect to PC.',
+    codeLabel: 'Phone code',
+    connect: 'Connect',
+    connecting: 'Connecting to your phone…',
+    preparing: 'Preparing the project…',
+    cancel: 'Cancel',
+    close: 'Close',
+    retry: 'Retry',
+    sendAnyway: 'Send anyway',
+    cancelSend: 'Cancel',
+    updatePhone: 'Update Trimo on the phone before transferring this project.',
+    busy: 'The phone is already receiving another project. Try again shortly.',
+    sent: 'The project is on your phone. Trimo is preparing its previews there.',
+    progress: (bytes: string, total: string) => `${bytes} of ${total}`,
+    progressLabel: 'Transfer progress',
     wrongCode:
       'That code is not correct. Check the code on your phone and try again.',
     locked:
@@ -17,7 +34,9 @@ export const enWebTransfer = {
     noSpacePhone:
       'There is not enough free space on the phone for this project.',
     undecodable: (count: number, codec: string) =>
-      `${count} clips use ${codec}, which this phone cannot play.`,
+      count === 1
+        ? `1 clip uses ${codec}, which this phone cannot play.`
+        : `${count} clips use ${codec}, which this phone cannot play.`,
     interrupted:
       'The transfer was interrupted. Try again to resume where it stopped.',
     badCode: 'Enter the 16-character code shown on your phone.',
