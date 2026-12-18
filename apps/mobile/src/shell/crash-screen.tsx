@@ -1,5 +1,7 @@
 import { Spacing } from '@trimo/theme'
+import * as SplashScreen from 'expo-splash-screen'
 import { SymbolView } from 'expo-symbols'
+import { useEffect } from 'react'
 import { Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button, ButtonText } from '@/components/ui/button'
@@ -10,6 +12,9 @@ import { readable } from './layout'
 export function CrashScreen({ onRetry }: { onRetry: () => void }) {
   const styles = useStyles()
   const colors = useColors()
+  useEffect(() => {
+    void SplashScreen.hideAsync()
+  }, [])
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.content}>

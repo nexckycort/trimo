@@ -78,7 +78,7 @@ export function ProjectsScreen() {
           setLoadedAt(Date.now())
           setProjects(loaded.map(toProjectRow))
         })
-        .catch(() => setProjects([]))
+        .catch(() => void SplashScreen.hideAsync())
     }, [])
   )
 
