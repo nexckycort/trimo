@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   addAudioClip,
+  addVideoAudio,
   audioClipEndUs,
   audioTrimRangeUs,
   deleteAudioClip,
@@ -11,8 +12,21 @@ import {
   splitAudioClip,
   trimAudioClip,
 } from './audio.ts'
-import { audioAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
-import { insertClips, MIN_CLIP_US, pruneAssets } from './timeline.ts'
+import { toEngineTimeline } from './engine.ts'
+import {
+  audioAsset,
+  imageAsset,
+  projectWith,
+  videoAsset,
+} from './fixtures.test-support.ts'
+import { decodeProject, encodeProject } from './project-file.ts'
+import {
+  insertClips,
+  MIN_CLIP_US,
+  projectEndUs,
+  pruneAssets,
+  soundOnlyAssetIds,
+} from './timeline.ts'
 
 const song = audioAsset('song', 10_000_000)
 
@@ -82,6 +96,78 @@ describe('addAudioClip', () => {
     expect(
       addAudioClip(project, audioAsset('blip', MIN_CLIP_US - 1), 'x', 0)
     ).toBe(project)
+  })
+})
+
+describe('addVideoAudio', () => {
+  const interview = videoAsset('interview', 8_000_000)
+  const main = videoAsset('a', 5_000_000)
+  const base = projectWith(main)
+  const withSound = addVideoAudio(base, interview, 'sound', 1_500_000)
+
+  test('adds the sound of a video as an audio clip, without a picture', () => {
+    expect(withSound.clips).toBe(base.clips)
+    expect(withSound.overlays).toBe(base.overlays)
+    expect(withSound.assets.interview).toBe(interview)
+    expect(withSound.audioClips).toEqual([
+      {
+        id: 'sound',
+        assetId: 'interview',
+        startUs: 1_500_000,
+        inUs: 0,
+        outUs: 8_000_000,
+        volume: 1,
+        fadeInUs: 0,
+        fadeOutUs: 0,
+        track: 0,
+      },
+    ])
+  })
+
+  test('puts it on a free track next to the music', () => {
+    const project = addVideoAudio(withSong(0), interview, 'sound', 500_000)
+
+    expect(project.audioClips.map((clip) => [clip.id, clip.track])).toEqual([
+      ['music', 0],
+      ['sound', 1],
+    ])
+  })
+
+  test('ignores an audio file, an image and a video that is too short', () => {
+    expect(addVideoAudio(base, song, 'sound', 0)).toBe(base)
+    expect(addVideoAudio(base, imageAsset('logo'), 'sound', 0)).toBe(base)
+    expect(
+      addVideoAudio(base, videoAsset('blip', MIN_CLIP_US - 1), 'sound', 0)
+    ).toBe(base)
+    expect(addAudioClip(base, interview, 'sound', 0)).toBe(base)
+  })
+
+  test('the video is kept, plays as sound and never needs a picture', () => {
+    expect(pruneAssets(withSound)).toBe(withSound)
+    expect([...soundOnlyAssetIds(withSound)]).toEqual(['interview'])
+    expect(projectEndUs(withSound)).toBe(9_500_000)
+    const timeline = toEngineTimeline(withSound)
+    expect(timeline.segments.map((segment) => segment.uri)).toEqual([main.uri])
+    expect(timeline.overlays).toEqual([])
+    expect(
+      timeline.audio.map((clip) => [clip.uri, clip.startUs, clip.outUs])
+    ).toEqual([[interview.uri, 1_500_000, 8_000_000]])
+  })
+
+  test('a video that also has a clip still needs its picture', () => {
+    const project = addVideoAudio(base, main, 'sound', 0)
+
+    expect(soundOnlyAssetIds(project).size).toBe(0)
+  })
+
+  test('survives saving and opening the project', () => {
+    const opened = decodeProject(encodeProject(withSound))
+
+    expect(opened).toEqual({
+      _tag: 'Ok',
+      project: withSound,
+      migratedFrom: null,
+    })
   })
 })
 

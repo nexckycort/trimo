@@ -290,6 +290,15 @@ export const usedAssetIds = (project: Project) =>
     ),
   ])
 
+export const soundOnlyAssetIds = (project: Project) => {
+  const pictured = usedAssetIds({ ...project, audioClips: [] })
+  return new Set(
+    project.audioClips
+      .map((clip) => clip.assetId)
+      .filter((assetId) => !pictured.has(assetId))
+  )
+}
+
 export const pruneAssets = (project: Project): Project => {
   const used = usedAssetIds(project)
   const kept = Object.entries(project.assets).filter(([id]) => used.has(id))

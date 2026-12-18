@@ -130,6 +130,7 @@ export {
   projectDurationUs,
   projectEndUs,
   pruneAssets,
+  soundOnlyAssetIds,
   sourceTimeUs,
   splitClip,
   trimClip,
@@ -214,6 +215,7 @@ export {
 export { canMoveClipToOverlay, moveClipToOverlay } from './clip-to-overlay.ts'
 export {
   addAudioClip,
+  addVideoAudio,
   audioClipEndUs,
   audioTrackCount,
   audioTrackOf,
