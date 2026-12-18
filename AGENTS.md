@@ -16,6 +16,7 @@ Trimo is a free, open-source video editor for iOS and Android. The one product r
 | `apps/web`                         | The web editor: a Vite + React SPA with TanStack Router, Tailwind and shadcn/ui, for Chromium desktop only. Served cross-origin isolated (COOP/COEP) so `SharedArrayBuffer` works. |
 | `apps/mobile/e2e`                  | End-to-end flows that drive the release build on an emulator.                                                                                                                      |
 | `apps/mobile/modules/trimo-engine` | Local Expo module: the native media engine. Swift + AVFoundation on iOS, Kotlin + Media3 on Android.                                                                               |
+| `apps/mobile/modules/trimo-transfer` | Local Expo module: the Android HTTP transport for nearby project transfers.                                                                                                          |
 | `docs/adr`                         | Architecture decisions. Read them before changing what they cover.                                                                                                                 |
 
 ### The hot path never touches JavaScript
