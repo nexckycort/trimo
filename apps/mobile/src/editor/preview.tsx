@@ -22,6 +22,7 @@ import { createStyles } from '@/theme/use-theme'
 import { StageInsetContext, stageInset } from './preview-stage'
 import { useTimelineRevision } from './preview-sync'
 import { markTimelineApplied } from './preview-sync-store'
+import { previewTimeline } from './preview-timeline'
 import { useProxies } from './proxy-store'
 import { useStabilization } from './stabilize/stabilize-store'
 import type { Playback } from './use-playback'
@@ -63,7 +64,9 @@ export function Preview({
   if (!isPlaying && adoptedStabilization !== stabilizationUris)
     setAdoptedStabilization(stabilizationUris)
   const timeline = JSON.stringify(
-    toEngineTimeline(project, adoptedUris, adoptedStabilization)
+    previewTimeline(
+      toEngineTimeline(project, adoptedUris, adoptedStabilization)
+    )
   )
   const revision = useTimelineRevision(timeline)
   const fitted = fit(stage, aspect(project.canvas))

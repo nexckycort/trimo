@@ -27,11 +27,6 @@ export const useTransitionCuts = (input: {
   const selectedId = useEditor((state) => state.selectedTransitionId)
   const setSelection = useEditor((state) => state.setSelection)
   const openPanel = useToolStore((state) => state.openPanel)
-  const selectedIndex = useEditor((state) =>
-    state.history.present.clips.findIndex(
-      (clip) => clip.id === state.selectedTransitionId
-    )
-  )
   const drawnClips = input.drawnClips
   const size = input.size
   const playheadUs = input.playheadUs
@@ -62,5 +57,5 @@ export const useTransitionCuts = (input: {
     return true
   }
 
-  return { selectedIndex, tap }
+  return { tap }
 }

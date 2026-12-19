@@ -23,6 +23,7 @@ import {
   usToPx,
 } from './geometry'
 import { useTimelinePaints } from './timeline-paints'
+import type { useDrawnTrack } from './use-drawn-track'
 import type { useThumbnailDetail } from './use-thumbnail-detail'
 
 const MAX_STRETCH = 1.1
@@ -35,15 +36,13 @@ export const useTimelinePicture = (input: {
   pxPerSecond: SharedValue<number>
   zooming: SharedValue<boolean>
   fps: number
-  durationUs: number
+  track: ReturnType<typeof useDrawnTrack>['info']
   trimViewUs: SharedValue<number | null>
   trimGrab: SharedValue<TrimGrab>
   trimDeltaUs: SharedValue<number>
   drawnClips: SharedValue<PlacedClip[]>
   thumbnails: ReturnType<typeof useThumbnails>
   detail: ReturnType<typeof useThumbnailDetail>
-  selectedIndex: number
-  selectedCutIndex: number
   reorder: ReturnType<typeof useClipReorder>['reorder']
   reversing: ReturnType<typeof useReverseProgress>
   overlay: ReturnType<typeof useOverlayLane>
@@ -58,15 +57,13 @@ export const useTimelinePicture = (input: {
   const pxPerSecond = input.pxPerSecond
   const zooming = input.zooming
   const fps = input.fps
-  const durationUs = input.durationUs
+  const track = input.track
   const trimViewUs = input.trimViewUs
   const trimGrab = input.trimGrab
   const trimDeltaUs = input.trimDeltaUs
   const drawnClips = input.drawnClips
   const thumbnails = input.thumbnails
   const detail = input.detail
-  const selectedIndex = input.selectedIndex
-  const selectedCutIndex = input.selectedCutIndex
   const reorder = input.reorder
   const reversing = input.reversing
   const markersUs = input.markersUs
@@ -89,6 +86,7 @@ export const useTimelinePicture = (input: {
 
   const selectedDurationUs = useDerivedValue(() => {
     const placed = drawnClips.get()
+    const selectedIndex = track.get().selectedIndex
     const clip = placed[selectedIndex]
     if (!clip) return 0
     const grab = trimGrab.get()
@@ -100,7 +98,7 @@ export const useTimelinePicture = (input: {
           (grab.edge === 'end' ? 1 : -1)
         : 0)
     )
-  }, [selectedIndex])
+  }, [track])
 
   const durationLabel = useDerivedValue(() => {
     const text = `${(selectedDurationUs.get() / 1_000_000).toFixed(1)}s`
@@ -109,7 +107,7 @@ export const useTimelinePicture = (input: {
 
   const anchorUs = useSharedValue(0)
   const liveUs = useSharedValue(0)
-  const drawnPxPerSecond = useSharedValue(pxPerSecond.get())
+  const drawnPxPerSecond = useSharedValue(() => pxPerSecond.get())
 
   const live = useDerivedValue(
     () =>
@@ -119,10 +117,11 @@ export const useTimelinePicture = (input: {
       audioDrag.get().mode !== null ||
       textDrag.get().mode !== null ||
       filterDrag.get().mode !== null ||
-      (drawnClips.get()[selectedIndex]?.keyframes.length ?? 0) > 0 ||
+      (drawnClips.get()[track.get().selectedIndex]?.keyframes.length ?? 0) >
+        0 ||
       (overlays.get()[selectedOverlayIndex]?.keyframes.length ?? 0) > 0 ||
       (texts.get()[selectedTextIndex]?.keyframes.length ?? 0) > 0,
-    [selectedIndex, selectedOverlayIndex, selectedTextIndex]
+    [track, selectedOverlayIndex, selectedTextIndex]
   )
 
   useAnimatedReaction(
@@ -157,6 +156,7 @@ export const useTimelinePicture = (input: {
       : (trimViewUs.get() ?? liveUs.get())
     const grab = trimGrab.get()
     const placed = drawnClips.get()
+    const info = track.get()
     paints.bounds.setXYWH(0, 0, width, layout.height)
     const canvas = paints.recorder.beginRecording(paints.bounds)
     drawTimeline(canvas, {
@@ -166,12 +166,12 @@ export const useTimelinePicture = (input: {
       windowed,
       pxPerSecond: scale,
       fps,
-      durationUs,
+      durationUs: info.durationUs,
       clips: placed,
       thumbnails: thumbnails.get(),
       detail: detail.get(),
-      selectedIndex,
-      selectedCutIndex,
+      selectedIndex: info.selectedIndex,
+      selectedCutIndex: info.selectedCutIndex,
       trim: {
         index: grab.index,
         edge: grab.edge,
@@ -207,8 +207,7 @@ export const useTimelinePicture = (input: {
       scale,
     }
   }, [
-    selectedIndex,
-    selectedCutIndex,
+    track,
     selectedOverlayIndex,
     selectedAudioIndex,
     selectedTextIndex,
@@ -216,7 +215,6 @@ export const useTimelinePicture = (input: {
     layout,
     paints,
     fps,
-    durationUs,
   ])
 
   return useDerivedValue(() => {
@@ -241,7 +239,7 @@ export const useTimelinePicture = (input: {
         filters: filters.get(),
         filterLabels: filterLabels.get(),
         clips: drawnClips.get(),
-        selectedIndex,
+        selectedIndex: track.get().selectedIndex,
         trim: {
           index: trimGrab.get().index,
           edge: trimGrab.get().edge,
@@ -255,5 +253,5 @@ export const useTimelinePicture = (input: {
         durationLabel: durationLabel.get(),
       })
     return paints.frameRecorder.finishRecordingAsPicture()
-  }, [layout, paints, selectedIndex])
+  }, [layout, paints, track])
 }
