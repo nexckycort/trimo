@@ -66,7 +66,8 @@ const tools = [
   },
   {
     name: 'add_audio',
-    description: 'Add an audio asset to an audio track.',
+    description:
+      'Add an audio asset, or only the sound of a video asset, to an audio track.',
   },
   {
     name: 'update_audio',

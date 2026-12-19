@@ -74,12 +74,15 @@ export const usePlayback = (
   }
 
   const pause = async () => {
+    const wasPlaying = playing.get()
     pausing.set(true)
     playing.set(false)
     setIsPlaying(false)
     cancelAnimation(playheadUs)
     await previewRef.current?.pause()
-    const nativeUs = await previewRef.current?.getCurrentTime()
+    const nativeUs = wasPlaying
+      ? await previewRef.current?.getCurrentTime()
+      : undefined
     if (nativeUs !== undefined) {
       shownUs.set(Math.round(nativeUs))
       playheadUs.set(nativeUs)

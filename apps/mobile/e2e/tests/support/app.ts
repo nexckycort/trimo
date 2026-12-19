@@ -43,6 +43,7 @@ export const SEEDED = {
   a: /Jan 1, 2030,? 12:02(?::00)? AM/,
   b: /Jan 1, 2030,? 12:01(?::00)? AM/,
   logo: /Jan 1, 2030,? 12:00(?::00)? AM/,
+  silent: /Dec 31, 2029,? 11:59(?::00)? PM/,
 }
 
 export const pickSeeded = async (screen: Screen, item: RegExp) => {

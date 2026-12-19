@@ -33,6 +33,44 @@ test('the sound of another video is added as an audio clip at the playhead', asy
   await expect(split).toBeHidden()
 })
 
+test('a sound added where playback ended follows the last one on its track', async ({
+  device,
+  screen,
+}) => {
+  const split = screen.getByTestId('tool-audio.split')
+  const timecode = screen.getByTestId('timecode')
+  await scrubBy(screen, device, 4)
+  await addSoundOf(screen, SEEDED.b)
+  await expect(split).toBeVisible({ timeout: 30_000 })
+  await device.back()
+  await expect(split).toBeHidden()
+  await screen.getByRole('button', 'Play').tap()
+  await expect(timecode).toHaveValue('00:08 / 00:08', { timeout: 20_000 })
+  await addSoundOf(screen, SEEDED.a)
+  await expect(timecode).toHaveValue(/ \/ 00:12$/, { timeout: 30_000 })
+  await device.back()
+  await expect(split).toBeHidden()
+  await selectAudioAt(screen, device, 1)
+})
+
+test('a video without sound adds nothing and says so', async ({ screen }) => {
+  await screen.getByTestId('tool-audio').tap()
+  await screen.getByTestId('tool-audio.fromVideo').tap()
+  await pickSeeded(screen, SEEDED.silent)
+  await expect(screen.getByTestId('toast')).toHaveText(
+    'This video has no sound.',
+    { timeout: 30_000 }
+  )
+  await expect(screen.getByTestId('timecode')).toHaveValue(/ \/ 00:08$/)
+  await expect(screen.getByTestId('tool-audio.split')).toBeHidden()
+})
+
+const addSoundOf = async (screen: Screen, item: RegExp) => {
+  await screen.getByTestId('tool-audio').tap()
+  await screen.getByTestId('tool-audio.fromVideo').tap()
+  await pickSeeded(screen, item)
+}
+
 const selectAudioAt = async (
   screen: Screen,
   device: Device,
