@@ -31,6 +31,16 @@ const named = (entries: readonly ZipEntry[], name: string) => {
   return entry
 }
 
+const bitwiseCrc32 = (data: Uint8Array, previous = 0) =>
+  ~data.reduce(
+    (crc, byte) =>
+      Array.from({ length: 8 }).reduce<number>(
+        (value) => (value & 1 ? 0xed_b8_83_20 ^ (value >>> 1) : value >>> 1),
+        crc ^ byte
+      ),
+    ~previous
+  ) >>> 0
+
 describe('crc32', () => {
   test('matches the standard check value', () => {
     expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcb_f4_39_26)
@@ -40,6 +50,21 @@ describe('crc32', () => {
     const data = new TextEncoder().encode('hello, trimo')
     expect(crc32(data.subarray(5), crc32(data.subarray(0, 5)))).toBe(
       crc32(data)
+    )
+  })
+
+  test('matches a bit-by-bit checksum for every length around its 16-byte blocks', () => {
+    const data = Uint8Array.from(
+      { length: 200 },
+      (_, index) => Math.imul(index + 1, 2_654_435_761) >>> 24
+    )
+    for (let length = 0; length <= 70; length++) {
+      const part = data.subarray(3, 3 + length)
+      expect(crc32(part)).toBe(bitwiseCrc32(part))
+      expect(crc32(part, 0xde_ad_be_ef)).toBe(bitwiseCrc32(part, 0xde_ad_be_ef))
+    }
+    expect(crc32(data.subarray(37), crc32(data.subarray(0, 37)))).toBe(
+      bitwiseCrc32(data)
     )
   })
 })

@@ -1,5 +1,5 @@
 import type { Asset, Cutout, Overlay, Project } from './project.ts'
-import { clamp } from './timeline.ts'
+import { clamp, soundOnlyAssetIds } from './timeline.ts'
 
 export const MAX_CUTOUT_US = 60_000_000
 export const DEFAULT_CUTOUT_FEATHER = 0.3
@@ -76,11 +76,19 @@ export const matteAssetIds = (project: Project) =>
     project.overlays.flatMap((overlay) => overlay.cutout?.matteAssetId ?? [])
   )
 
-export const mediaAssets = (project: Project) => {
-  const mattes = matteAssetIds(project)
-  if (mattes.size === 0) return project.assets
+export const mediaAssets = (project: Project) =>
+  assetsWithout(project, matteAssetIds(project))
+
+export const pictureAssets = (project: Project) =>
+  assetsWithout(
+    project,
+    new Set([...matteAssetIds(project), ...soundOnlyAssetIds(project)])
+  )
+
+const assetsWithout = (project: Project, hidden: ReadonlySet<string>) => {
+  if (hidden.size === 0) return project.assets
   return Object.fromEntries(
-    Object.entries(project.assets).filter(([id]) => !mattes.has(id))
+    Object.entries(project.assets).filter(([id]) => !hidden.has(id))
   )
 }
 

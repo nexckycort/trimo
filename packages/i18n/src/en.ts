@@ -1,3 +1,4 @@
+import { enAudioMix } from './en-audio-mix.ts'
 import { enBrand } from './en-brand.ts'
 import { enCompress } from './en-compress.ts'
 import { enEditing } from './en-editing.ts'
@@ -8,6 +9,7 @@ import { enRecorder } from './en-recorder.ts'
 import { enStoryboard } from './en-storyboard.ts'
 import { enTemplates } from './en-templates.ts'
 import { enText } from './en-text.ts'
+import { enTranscript } from './en-transcript.ts'
 import { enVisual } from './en-visual.ts'
 
 export const en = {
@@ -47,8 +49,10 @@ export const en = {
   },
   ...enRecorder,
   ...enCompress,
+  ...enAudioMix,
   ...enExport,
   ...enFeedback,
+  ...enTranscript,
 }
 
 export type Strings = typeof en

@@ -238,12 +238,12 @@ export const createMediaTools = (
         const prepared = await prepareUploads(options.paths, nextUploadStream)
         if (
           placement === 'audio' &&
-          prepared.paths.some((media) => media.kind !== 'audio')
+          prepared.paths.some((media) => media.kind === 'image')
         ) {
           prepared.transfers.forEach((upload) => upload.source.destroy?.())
           throw new AgentError(
             'unsupported_media',
-            'Audio placement requires audio files'
+            'Audio placement requires audio or video files'
           )
         }
         if (

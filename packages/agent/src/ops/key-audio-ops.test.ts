@@ -95,6 +95,25 @@ test('add_audio preserves startUs when trimming its source', () =>
       newId
     ).audioClips[0]
   ).toMatchObject({ startUs: 2_000_000, inUs: 1_000_000 }))
+test('add_audio adds only the sound of a video', () => {
+  const added = handleKeyAudio(
+    project,
+    {
+      op: 'add_audio',
+      media: { assetId: 'v2' },
+      startUs: 1_000_000,
+      id: 'sound',
+    },
+    () => ({ ...video, id: 'v2' }),
+    newId
+  )
+  expect(added.clips).toEqual(project.clips)
+  expect(added.audioClips[0]).toMatchObject({
+    id: 'sound',
+    assetId: 'v2',
+    startUs: 1_000_000,
+  })
+})
 test('update_audio changes volume', () => {
   const added = handleKeyAudio(
     project,

@@ -1,5 +1,6 @@
 import {
   addAudioClip,
+  addVideoAudio,
   canExtractAudio,
   deleteAudioClip,
   extractClipAudio,
@@ -8,16 +9,18 @@ import {
   projectEndUs,
   splitAudioClip,
 } from '@trimo/core'
+import { toast } from 'sonner'
 import ContentCutIcon from '~icons/material-symbols/content-cut'
 import DeleteIcon from '~icons/material-symbols/delete-outline'
 import GraphicEqIcon from '~icons/material-symbols/graphic-eq'
 import LibraryMusicIcon from '~icons/material-symbols/library-music'
 import MicIcon from '~icons/material-symbols/mic-outline'
+import MovieIcon from '~icons/material-symbols/movie-outline'
 import MusicNoteIcon from '~icons/material-symbols/music-note'
 import TrendingUpIcon from '~icons/material-symbols/trending-up'
 import VolumeUpIcon from '~icons/material-symbols/volume-up'
 import { strings } from '@/i18n/strings'
-import { copyMedia, pickFiles } from '@/media/import-media'
+import { copyMedia, copyVideoSound, pickFiles } from '@/media/import-media'
 import { removeFile } from '@/storage/opfs'
 import { editorStore } from '../editor-store'
 import { isVideoSelected } from '../tools/selected'
@@ -63,8 +66,31 @@ export const audioTools: Tool[] = [
     },
   },
   {
+    id: 'audio.fromVideo',
+    label: strings.audio.fromVideo,
+    icon: MovieIcon,
+    scope: 'menu:audio',
+    order: 150,
+    isEnabled: (state) => projectDurationUs(state.project) > 0,
+    onPress: async (context) => {
+      context.pause()
+      const file = (await pickFiles({ multiple: false, accept: 'video/*' }))[0]
+      if (!file || editorStore.state.history.present.id !== context.project.id)
+        return
+      const asset = await copyVideoSound(file)
+      if (asset === 'silent') {
+        toast.error(strings.audio.videoHasNoSound)
+        return
+      }
+      if (!asset) return
+      const id = crypto.randomUUID()
+      context.edit((project) => addVideoAudio(project, asset, id, playheadUs()))
+      context.select({ scope: 'audio', id })
+    },
+  },
+  {
     id: 'audio.mixCheck',
-    label: strings.webAudioMix.title,
+    label: strings.audioMix.title,
     icon: GraphicEqIcon,
     scope: 'menu:audio',
     order: 390,

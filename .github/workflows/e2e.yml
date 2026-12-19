@@ -1,6 +1,5 @@
 name: E2E
 
-# Runs only for a pull request labelled `e2e`, or by hand.
 on:
   pull_request:
     types: [labeled, synchronize, reopened]
@@ -24,11 +23,11 @@ env:
   E2E_TELEMETRY_DISABLED: 1
 
 jobs:
-  android:
-    name: android
+  build-android:
+    name: build-android
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e')
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,53 +41,75 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
-
-      - name: Install export verification tools
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --filter '@trimo/mobile...' --filter '@trimo/mobile-e2e'
-
       - name: Prebuild
         working-directory: apps/mobile
         run: pnpm exec expo prebuild --platform android --no-install
-
-      # The emulator is x86_64, so one ABI keeps the native build to a quarter.
       - name: Build the release APK
         working-directory: apps/mobile/android
+        env:
+          EXPO_PUBLIC_NEXO_URL: http://127.0.0.1:9
+          EXPO_PUBLIC_NEXO_KEY: pk_e2e
         run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-release-apk
+          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 1
 
+  android:
+    name: android-${{ matrix.shard }}
+    needs: build-android
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 1
+            tests: >-
+              tests/storyboard.e2e.ts tests/export-black.e2e.ts tests/home.e2e.ts
+              tests/audio-cleanup.e2e.ts tests/chapters.e2e.ts tests/captions.e2e.ts
+              tests/perf.e2e.ts tests/audio-tracks.e2e.ts
+          - shard: 2
+            tests: >-
+              tests/regressions.e2e.ts tests/editor-preview.e2e.ts tests/editor-timeline.e2e.ts
+              tests/resume.e2e.ts tests/settings.e2e.ts tests/crop.e2e.ts tests/record.e2e.ts
+          - shard: 3
+            tests: >-
+              tests/effects-playback.e2e.ts tests/look.e2e.ts tests/editor-layers.e2e.ts
+              tests/audio.e2e.ts tests/export.e2e.ts tests/rough-cut.e2e.ts tests/editor-zoom.e2e.ts
+          - shard: 4
+            tests: >-
+              tests/export-formats.e2e.ts tests/hsl.e2e.ts tests/stabilize.e2e.ts
+              tests/fullscreen.e2e.ts tests/subtitles.e2e.ts tests/brand.e2e.ts
+              tests/caption-batch.e2e.ts
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+          install: false
+      - name: Install export verification tools
+        if: matrix.shard == 1 || matrix.shard == 4
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter '@trimo/mobile...' --filter '@trimo/mobile-e2e'
+      - uses: actions/download-artifact@v7
+        with:
+          name: android-release-apk
+          path: apps/mobile/android/app/build/outputs/apk/release
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-
-      - uses: actions/cache@v4
-        id: avd-cache
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-${{ env.API_LEVEL }}-x86_64-google_apis
-
-      - name: Create the AVD snapshot
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ env.API_LEVEL }}
-          arch: x86_64
-          target: google_apis
-          profile: pixel_7
-          ram-size: 4096M
-          force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: false
-          script: echo "AVD snapshot created"
-
-      # Animations stay on: with them removed Reanimated ends withTiming at once, and the playhead no longer follows playback.
-      # The runner starts each script line in a new shell and stops the emulator after the step, so install and run here.
-      - name: Run the suite
+      - name: Run shard ${{ matrix.shard }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ env.API_LEVEL }}
@@ -102,13 +123,21 @@ jobs:
           working-directory: apps/mobile/e2e
           script: |
             adb install -r ../android/app/build/outputs/apk/release/app-release.apk
-            pnpm run e2e:android
-
+            pnpm exec e2e run --target android ${{ matrix.tests }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: e2e-android
+          name: e2e-android-${{ matrix.shard }}
           path: apps/mobile/e2e/.e2e
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
+
+  e2e-ok:
+    name: e2e-ok
+    if: always() && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e'))
+    needs: [android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every Android shard
+        run: test '${{ needs.android.result }}' = success

@@ -8,30 +8,20 @@ import {
   restyleCaptions,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
-import { SymbolView } from 'expo-symbols'
 import { useEffect } from 'react'
-import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuItemIcon,
-  DropdownMenuItemText,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import {
   ToggleGroup,
   ToggleGroupItem,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
-import { createStyles, useColors } from '@/theme/use-theme'
+import { createStyles } from '@/theme/use-theme'
 import { useTool, useToolState } from '../tools/tool-context'
+import { useTranscript } from '../transcript/transcript-store'
 import { CAPTION_LINES_TOOL } from './caption-lines-panel'
-import { type LocaleOption, localeLabel } from './caption-locales'
 import {
   cancelCaptions,
   captionProgress,
@@ -42,6 +32,8 @@ import {
   loadSpeechLocales,
   useCaptions,
 } from './captions-store'
+import { LanguageMenu } from './language-menu'
+import { DOWNLOAD } from './symbols'
 
 export function CaptionsPanel() {
   const styles = useStyles()
@@ -62,72 +54,6 @@ export function CaptionsPanel() {
     </View>
   )
 }
-
-function LanguageMenu() {
-  const styles = useStyles()
-  const colors = useColors()
-  const locale = useCaptions((state) => state.locale)
-  const options = useCaptions((state) => state.options)
-  const running = useCaptions((state) => state.running)
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        accessibilityLabel={strings.captions.language}
-        disabled={running || options.length === 0}
-        style={styles.trigger}
-      >
-        <SymbolView name={GLOBE} size={18} tintColor={colors.mutedForeground} />
-        <Text numberOfLines={1} style={styles.triggerText}>
-          {locale
-            ? localeLabel(locale, strings.captions.languages)
-            : strings.captions.language}
-        </Text>
-        <SymbolView
-          name={CHEVRON}
-          size={14}
-          tintColor={colors.mutedForeground}
-        />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <DropdownMenuLabel>{strings.captions.language}</DropdownMenuLabel>
-        <FlatList
-          style={styles.menuList}
-          data={options}
-          extraData={locale}
-          keyExtractor={optionKey}
-          renderItem={({ item }) => (
-            <LanguageItem option={item} selected={item.tag === locale} />
-          )}
-        />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-function LanguageItem({
-  option,
-  selected,
-}: {
-  option: LocaleOption
-  selected: boolean
-}) {
-  const label = localeLabel(option.tag, strings.captions.languages)
-  return (
-    <DropdownMenuItem
-      onSelect={() => useCaptions.setState({ locale: option.tag })}
-    >
-      {selected ? <DropdownMenuItemIcon name={CHECK} /> : null}
-      {option.installed ? null : <DropdownMenuItemIcon name={DOWNLOAD} />}
-      <DropdownMenuItemText>
-        {option.installed
-          ? label
-          : `${label} · ${strings.captions.notInstalled}`}
-      </DropdownMenuItemText>
-    </DropdownMenuItem>
-  )
-}
-
-const optionKey = (option: LocaleOption) => option.tag
 
 function RemoveCaptionsButton() {
   const { edit } = useTool()
@@ -235,6 +161,9 @@ function GenerateRow() {
   const styles = useStyles()
   const { edit } = useTool()
   const running = useCaptions((state) => state.running)
+  const transcribing = useTranscript(
+    (state) => state.analysis.status === 'working'
+  )
   const available = useCaptions((state) => state.available)
   const locale = useCaptions((state) =>
     state.options.find((option) => option.tag === state.locale)
@@ -260,7 +189,10 @@ function GenerateRow() {
       </Button>
     )
   return (
-    <Button disabled={!locale} onPress={() => void generateCaptions(edit)}>
+    <Button
+      disabled={!locale || transcribing}
+      onPress={() => void generateCaptions(edit)}
+    >
       <ButtonIcon name={CAPTIONS} />
       <ButtonText>
         {hasCaptions ? strings.captions.regenerate : strings.captions.generate}
@@ -309,18 +241,6 @@ function ProgressRow() {
   )
 }
 
-const GLOBE = { ios: 'globe', android: 'language', web: 'language' } as const
-const CHEVRON = {
-  ios: 'chevron.down',
-  android: 'expand_more',
-  web: 'expand_more',
-} as const
-const CHECK = { ios: 'checkmark', android: 'check', web: 'check' } as const
-const DOWNLOAD = {
-  ios: 'arrow.down.circle',
-  android: 'download',
-  web: 'download',
-} as const
 const PENCIL = { ios: 'pencil', android: 'edit', web: 'edit' } as const
 const TRASH = { ios: 'trash', android: 'delete', web: 'delete' } as const
 const IMPORT = {
@@ -346,25 +266,6 @@ const useStyles = createStyles((colors) => ({
     gap: Spacing.sm,
     minHeight: 44,
   },
-  trigger: {
-    flex: 1,
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingHorizontal: Spacing.md,
-    borderRadius: 12,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  triggerText: {
-    flex: 1,
-    color: colors.foreground,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  menuList: { maxHeight: 320 },
   note: { color: colors.mutedForeground, fontSize: 13 },
   progress: { flex: 1, gap: Spacing.xs },
   track: {

@@ -6,6 +6,7 @@ const FIXTURES = resolve(import.meta.dirname, '../../fixtures/media')
 const DIR = '/sdcard/Pictures/trimo-e2e'
 
 const SEEDED = [
+  { file: 'trimo-e2e-silent.mp4', touched: '202912312359.00' },
   { file: 'trimo-e2e-logo.png', touched: '203001010000.00' },
   { file: 'trimo-e2e-b.mp4', touched: '203001010001.00' },
   { file: 'trimo-e2e-a.mp4', touched: '203001010002.00' },

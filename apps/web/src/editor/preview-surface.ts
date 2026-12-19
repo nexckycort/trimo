@@ -1,9 +1,15 @@
-import { applyHslLut, toEngineTimeline, type Project } from '@trimo/core'
+import {
+  applyHslLut,
+  type Asset,
+  toEngineTimeline,
+  type Project,
+} from '@trimo/core'
 import type { createEngine } from '@trimo/web-engine'
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
 import { mediaStore } from '@/media/media-store'
 import { mediaLoading, previewSources } from '@/media/preview-sources'
+import { sourceAsset, sourceTimeline } from '@/media/source-preview'
 import { reportError } from '@/nexo/nexo'
 import {
   currentSelection,
@@ -20,6 +26,7 @@ import {
   playhead,
   setPlaybackRange,
 } from './playback'
+import { attachSource, closeSource, sourceStore } from './source-monitor'
 import { stabilizationStore } from './stabilize/stabilize-store'
 import { animatedTextId, settledText } from './text/settled-text'
 import { toolStore } from './tools/tool-store'
@@ -39,6 +46,8 @@ export const mountPreview = (host: HTMLElement) => {
     attached: false,
     detach: () => {},
     detachError: () => {},
+    detachSource: () => {},
+    source: null as string | null,
     aspect: 16 / 9,
     pixels: { width: 1, height: 1 },
     project: null as Project | null,
@@ -55,8 +64,40 @@ export const mountPreview = (host: HTMLElement) => {
     canvas.style.height = `${Math.floor(width / state.aspect)}px`
   }
 
+  const showSource = (asset: Asset, fps: number) => {
+    const media = mediaStore.state
+    const engine = state.engine
+    if (!engine || !(media.originals[asset.id] || media.missing[asset.id]))
+      return
+    const opening = state.source !== asset.id
+    if (!opening && media === state.media) return
+    state.source = asset.id
+    state.media = media
+    state.project = null
+    const timeline = sourceTimeline(asset, fps)
+    if (opening) {
+      state.detach()
+      state.detach = () => {}
+      state.attached = false
+      state.detachSource()
+      state.aspect = timeline.canvas.width / timeline.canvas.height
+      layout()
+    }
+    engine.setTimeline(timeline, previewSources({ [asset.id]: asset }, media))
+    if (opening)
+      state.detachSource = attachSource(engine, timeline.durationUs, fps)
+  }
+
   const sync = () => {
     const project = liveProject(editorStore.state)
+    const asset = sourceAsset(project, sourceStore.state.assetId)
+    if (asset) return showSource(asset, project.canvas.fps)
+    if (closeSource()) return
+    if (state.source !== null) {
+      state.source = null
+      state.detachSource()
+      state.detachSource = () => {}
+    }
     const cropping = croppingClipId()
     const settledId = playbackStore.state.playing
       ? null
@@ -125,6 +166,7 @@ export const mountPreview = (host: HTMLElement) => {
     stabilizationStore.subscribe(sync),
     toolStore.subscribe(sync),
     playbackStore.subscribe(sync),
+    sourceStore.subscribe(sync),
   ]
   sync()
 
@@ -165,8 +207,10 @@ export const mountPreview = (host: HTMLElement) => {
     state.disposed = true
     state.detachError()
     state.detach()
+    state.detachSource()
     void state.engine?.dispose()
     subscriptions.forEach((subscription) => subscription.unsubscribe())
+    closeSource()
     sizing.disconnect()
     pixels.disconnect()
     if (previewCanvas.current === canvas) previewCanvas.current = null

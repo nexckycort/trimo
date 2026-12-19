@@ -1,5 +1,5 @@
 import { Spacing } from '@trimo/theme'
-import { type Href, Link } from 'expo-router'
+import { type Href, useRouter } from 'expo-router'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import type { ReactNode } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
@@ -66,18 +66,18 @@ export function SettingsRoute({
   testID?: string
 }) {
   const row = useSettingsRowStyle()
+  const router = useRouter()
   return (
-    <Link href={href} asChild>
-      <Pressable
-        testID={testID}
-        accessibilityRole='button'
-        accessibilityLabel={label}
-        android_ripple={row.ripple}
-        style={row.style}
-      >
-        <SettingsRowContent symbol={symbol} label={label} />
-      </Pressable>
-    </Link>
+    <Pressable
+      testID={testID}
+      accessibilityRole='button'
+      accessibilityLabel={label}
+      onPress={() => router.push(href)}
+      android_ripple={row.ripple}
+      style={row.style}
+    >
+      <SettingsRowContent symbol={symbol} label={label} />
+    </Pressable>
   )
 }
 

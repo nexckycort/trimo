@@ -67,6 +67,8 @@ export const esEditing: EditingStrings = {
   audio: {
     add: 'Audio',
     music: 'Música',
+    fromVideo: 'De video',
+    videoHasNoSound: 'Este video no tiene sonido.',
     volume: 'Volumen',
     musicVolume: 'Volumen del audio',
     clipVolume: 'Volumen del clip',

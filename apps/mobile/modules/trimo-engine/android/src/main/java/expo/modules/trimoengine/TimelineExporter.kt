@@ -95,7 +95,14 @@ class TimelineExporter(
     begin(composition, ExportJob(buildTransformer(0, MEASURE_AUDIO_BITRATE, "h264"), Kind.MEASURE, listOf(output), promise, 1.0) { job ->
       val reading = sink.reading()
       job.files.forEach(File::delete)
-      job.promise.resolve(mapOf("integratedLufs" to reading.integratedLufs, "truePeakDbtp" to reading.truePeakDbtp))
+      job.promise.resolve(
+        mapOf(
+          "integratedLufs" to reading.integratedLufs,
+          "truePeakDbtp" to reading.truePeakDbtp,
+          "loudnessRangeLu" to reading.loudnessRangeLu,
+          "momentary" to reading.momentary.toList(),
+        ),
+      )
     })
   }
 

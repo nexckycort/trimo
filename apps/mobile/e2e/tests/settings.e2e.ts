@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { adb, PACKAGE } from './support/adb.ts'
-import { freshApp } from './support/app.ts'
+import { box, freshApp } from './support/app.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
@@ -48,4 +48,25 @@ test('switching the language to Spanish translates the app and back', async ({
   await screen.getByRole('menuitem', 'English').tap()
   await screen.getByRole('tab', 'Settings').tap({ timeout: 30_000 })
   await expect(screen.getByRole('button', 'Language, English')).toBeVisible()
+})
+
+test('the help rows line up with the other settings rows and open the feedback form', async ({
+  screen,
+}) => {
+  const themeLabel = await box(screen.getByText('Theme'))
+  for (const [id, label] of [
+    ['settings-suggest', 'Suggest a feature'],
+    ['settings-report', 'Report a problem'],
+  ] as const) {
+    await screen.scrollUntilVisible(screen.getByTestId(id))
+    const row = await box(screen.getByTestId(id))
+    const text = await box(screen.getByText(label))
+    expect(Math.abs(text.x - themeLabel.x)).toBeLessThan(2)
+    expect(
+      Math.abs(text.y + text.height / 2 - (row.y + row.height / 2))
+    ).toBeLessThan(2)
+    await screen.getByTestId(id).tap()
+    await expect(screen.getByRole('heading', label)).toBeVisible()
+    await screen.getByTestId('feedback-close').tap()
+  }
 })

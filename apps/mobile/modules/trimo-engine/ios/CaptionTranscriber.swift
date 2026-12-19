@@ -9,6 +9,10 @@ struct CaptionSource: Record {
   @Field var offsetUs: Double = 0
 }
 
+struct TranscribeOptions: Record {
+  @Field var exactWordEnds: Bool = false
+}
+
 struct CaptionWord {
   let text: String
   let startUs: Double

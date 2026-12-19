@@ -2,7 +2,7 @@ import { Canvas, Picture } from '@shopify/react-native-skia'
 import {
   audioClipEndUs,
   layoutClips,
-  mediaAssets,
+  pictureAssets,
   overlayEndUs,
   type Project,
   projectEndUs,
@@ -91,7 +91,7 @@ export function Timeline({
     ...project.overlays.map(overlayEndUs)
   )
   const drawnClips = useSharedValue(clips)
-  const thumbnails = useThumbnails(mediaAssets(project))
+  const thumbnails = useThumbnails(pictureAssets(project))
   const pxPerSecond = zoom.pxPerSecond
   const zooming = zoom.zooming
   const panStartUs = useSharedValue(0)

@@ -1,6 +1,7 @@
 import {
   addAudioClip,
   addKeyframe,
+  addVideoAudio,
   moveAudioClip,
   removeKeyframe,
   type Asset,
@@ -145,8 +146,13 @@ export const handleKeyAudio = (
   const id = op.op === 'add_audio' ? (op.id ?? newId()) : op.audioId
   const asset = op.op === 'add_audio' ? media(op.media) : undefined
   const added =
-    op.op === 'add_audio' && asset?.kind === 'audio'
-      ? addAudioClip(project, asset, id, op.startUs)
+    op.op === 'add_audio' && asset
+      ? (asset.kind === 'video' ? addVideoAudio : addAudioClip)(
+          project,
+          asset,
+          id,
+          op.startUs
+        )
       : project
   const clip = existing ?? added.audioClips.find((item) => item.id === id)
   if (!clip) return added

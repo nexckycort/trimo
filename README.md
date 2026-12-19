@@ -16,7 +16,7 @@ Trimo is a free, open-source video editor for Android, iOS and the web. It has n
 - Keyframes and clip animations for position, scale and rotation; canvas sizes and a social-app preview for 9:16.
 - Text with fonts, styles, templates and animations; per-word styling; stickers and emoji.
 - Automatic captions from speech.
-- Music, voice-over, volume, fades, extracting a clip's audio and beat detection.
+- Music, the sound of another video, voice-over, volume, fades, extracting a clip's audio and beat detection.
 - Brand kits with reusable colors, fonts and logos.
 - Export at 720p, 1080p or 4K, and batch video compression.
 - Projects are `.trimo` files that open on the phone and on the web. Everything stays on the device; nothing is uploaded.

@@ -157,14 +157,7 @@ export const planTranscriptCut = (
     return { status: 'stale' }
   const ranges = selectedRanges(words, picked)
   if (ranges.length === 0) return { status: 'empty' }
-  if (
-    words.some(
-      (word, i) =>
-        (!word.timed || !picked.has(i)) &&
-        ranges.some((range) => overlaps(range, word))
-    )
-  )
-    return { status: 'speech' }
+  if (cutsKeptSpeech(words, picked, ranges)) return { status: 'speech' }
   const clipEnd = source.offsetUs + source.outUs - source.inUs
   const remainder = ranges
     .map(
@@ -191,6 +184,28 @@ export const planTranscriptCut = (
       0
     ),
   }
+}
+
+const cutsKeptSpeech = (
+  words: readonly TranscriptWord[],
+  picked: ReadonlySet<number>,
+  ranges: readonly TimeRange[]
+) => {
+  const kept = (word: TranscriptWord, index: number) =>
+    !word.timed || !picked.has(index)
+  if (
+    words.some((word, i) => i > 0 && !(words[i - 1]!.startUs <= word.startUs))
+  )
+    return words.some(
+      (word, i) =>
+        kept(word, i) && ranges.some((range) => overlaps(range, word))
+    )
+  let at = 0
+  return words.some((word, i) => {
+    if (!kept(word, i)) return false
+    while (at < ranges.length && !(word.startUs < ranges[at]!.endUs)) at++
+    return at < ranges.length && overlaps(ranges[at]!, word)
+  })
 }
 
 const overlaps = (a: TimeRange, b: TimeRange) =>

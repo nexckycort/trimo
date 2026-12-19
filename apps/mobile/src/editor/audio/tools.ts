@@ -1,18 +1,22 @@
 import {
   addAudioClip,
+  addVideoAudio,
   canExtractAudio,
   deleteAudioClip,
   extractClipAudio,
   projectDurationUs,
+  projectEndUs,
   splitAudioClip,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
+import { toast } from '@/components/ui/toast-store'
 import { strings } from '@/i18n/strings'
-import { pickAudio } from '@/lib/media-import'
+import { pickAudio, pickVideoSound } from '@/lib/media-import'
 import type { Tool, ToolState } from '../tools/types'
 import { AudioCleanupPanel, ClipCleanupPanel } from './cleanup-panels'
 import { AudioFadePanel, ClipFadePanel } from './fade-panels'
+import { AudioMixPanel } from './mix-panel'
 import { AudioVolumePanel, ClipVolumePanel } from './volume-panels'
 
 const FADE_SYMBOL = {
@@ -65,6 +69,39 @@ export const audioTools: Tool[] = [
       )
       context.select({ scope: 'audio', id: clipId })
     },
+  },
+  {
+    id: 'audio.fromVideo',
+    label: strings.audio.fromVideo,
+    symbol: { ios: 'film', android: 'movie', web: 'movie' },
+    scope: 'menu:audio',
+    order: 150,
+    isEnabled: (state) => projectDurationUs(state.project) > 0,
+    onPress: async (context) => {
+      await context.pause()
+      const asset = await pickVideoSound()
+      if (!asset) return
+      if (asset === 'silent') {
+        toast(strings.audio.videoHasNoSound)
+        return
+      }
+      const clipId = randomUUID()
+      context.edit((current) =>
+        addVideoAudio(current, asset, clipId, context.playheadUs.get())
+      )
+      context.select({ scope: 'audio', id: clipId })
+    },
+  },
+  {
+    id: 'audio.mixCheck',
+    label: strings.audioMix.tool,
+    symbol: { ios: 'waveform', android: 'graphic_eq', web: 'graphic_eq' },
+    scope: 'menu:audio',
+    order: 390,
+    isEnabled: (state) =>
+      projectEndUs(state.project) > 0 || state.project.audioClips.length > 0,
+    panel: AudioMixPanel,
+    snapPoints: [270, 430],
   },
   {
     id: 'clip.volume',

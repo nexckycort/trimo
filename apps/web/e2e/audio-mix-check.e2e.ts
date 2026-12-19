@@ -12,7 +12,7 @@ import {
   until,
 } from './support/app'
 
-const copy = en.webAudioMix
+const copy = { ...en.audioMix, ...en.webAudioMix }
 const rate = 48_000
 
 function testTone() {

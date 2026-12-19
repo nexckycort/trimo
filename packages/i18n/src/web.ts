@@ -1,3 +1,4 @@
+import { enAudioMix } from './en-audio-mix.ts'
 import { enBrand } from './en-brand.ts'
 import { enCompress } from './en-compress.ts'
 import { enEditing } from './en-editing.ts'
@@ -8,6 +9,7 @@ import { enRecorder } from './en-recorder.ts'
 import { enStoryboard } from './en-storyboard.ts'
 import { enTemplates } from './en-templates.ts'
 import { enText } from './en-text.ts'
+import { enTranscript } from './en-transcript.ts'
 import { enVisual } from './en-visual.ts'
 import { enWebAgent } from './en-web-agent.ts'
 import { enWebArchive } from './en-web-archive.ts'
@@ -19,6 +21,7 @@ import { enWebText } from './en-web-text.ts'
 import { enWebTools } from './en-web-tools.ts'
 import { enWebVisual } from './en-web-visual.ts'
 import { enWeb } from './en-web.ts'
+import { esAudioMix } from './es-audio-mix.ts'
 import { esBrand } from './es-brand.ts'
 import { esCompress } from './es-compress.ts'
 import { esEditing } from './es-editing.ts'
@@ -29,6 +32,7 @@ import { esRecorder } from './es-recorder.ts'
 import { esStoryboard } from './es-storyboard.ts'
 import { esTemplates } from './es-templates.ts'
 import { esText } from './es-text.ts'
+import { esTranscript } from './es-transcript.ts'
 import { esVisual } from './es-visual.ts'
 import { esWebAgent } from './es-web-agent.ts'
 import { esWebArchive } from './es-web-archive.ts'
@@ -54,6 +58,7 @@ export const en = {
   ...enFeedback,
   ...enRecorder,
   ...enTemplates,
+  ...enTranscript,
   ...enWeb,
   ...enWebAgent,
   ...enWebProjects,
@@ -61,6 +66,7 @@ export const en = {
   ...enWebTemplates,
   ...enWebMedia,
   ...enWebArchive,
+  ...enAudioMix,
   ...enWebAudioMix,
   ...enWebText,
   ...enWebTools,
@@ -77,6 +83,7 @@ export const es: typeof en = {
   ...esFeedback,
   ...esRecorder,
   ...esTemplates,
+  ...esTranscript,
   ...esWeb,
   ...esWebAgent,
   ...esWebProjects,
@@ -84,6 +91,7 @@ export const es: typeof en = {
   ...esWebTemplates,
   ...esWebMedia,
   ...esWebArchive,
+  ...esAudioMix,
   ...esWebAudioMix,
   ...esWebText,
   ...esWebTools,

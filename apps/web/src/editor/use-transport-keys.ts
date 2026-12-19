@@ -10,6 +10,14 @@ import {
   togglePlayback,
 } from './playback'
 import { togglePreviewFullscreen } from './preview/fullscreen'
+import {
+  closeSource,
+  seekSource,
+  seekSourceEnd,
+  sourceStore,
+  stepSource,
+  toggleSourcePlayback,
+} from './source-monitor'
 import { type KeyAction, TIMELINE_HOTKEYS } from './timeline/keys'
 import { goBack } from './tools/press-tool'
 
@@ -17,16 +25,42 @@ const oncePerPress = (run: () => void) => (event: KeyboardEvent) => {
   if (!event.repeat) run()
 }
 
+const sourceOr = (source: () => void, program: () => void) => () => {
+  if (sourceStore.state.assetId === null) program()
+  else source()
+}
+
 const TRANSPORT: readonly UseHotkeyDefinition[] = [
-  { hotkey: 'Space', callback: oncePerPress(togglePlayback) },
+  {
+    hotkey: 'Space',
+    callback: oncePerPress(sourceOr(toggleSourcePlayback, togglePlayback)),
+  },
   { hotkey: 'J', callback: oncePerPress(() => shuttle('j')) },
   { hotkey: 'K', callback: oncePerPress(() => shuttle('k')) },
   { hotkey: 'L', callback: oncePerPress(() => shuttle('l')) },
   { hotkey: 'F', callback: oncePerPress(togglePreviewFullscreen) },
-  { hotkey: 'Home', callback: () => seekPlayback(0) },
-  { hotkey: 'End', callback: seekToEnd },
-  { hotkey: 'ArrowLeft', callback: () => stepFrames(-1) },
-  { hotkey: 'ArrowRight', callback: () => stepFrames(1) },
+  {
+    hotkey: 'Home',
+    callback: sourceOr(
+      () => seekSource(0),
+      () => seekPlayback(0)
+    ),
+  },
+  { hotkey: 'End', callback: sourceOr(seekSourceEnd, seekToEnd) },
+  {
+    hotkey: 'ArrowLeft',
+    callback: sourceOr(
+      () => stepSource(-1),
+      () => stepFrames(-1)
+    ),
+  },
+  {
+    hotkey: 'ArrowRight',
+    callback: sourceOr(
+      () => stepSource(1),
+      () => stepFrames(1)
+    ),
+  },
 ]
 
 const runTimelineKey = (action: KeyAction) => {
@@ -58,7 +92,7 @@ const PROJECT_HOTKEYS: readonly UseHotkeyDefinition[] = [
   {
     hotkey: 'Escape',
     callback: oncePerPress(() => {
-      if (!goBack()) timelineKey('cancel')
+      if (!closeSource() && !goBack()) timelineKey('cancel')
     }),
   },
 ]

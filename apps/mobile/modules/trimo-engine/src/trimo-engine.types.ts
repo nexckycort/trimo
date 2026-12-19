@@ -54,6 +54,8 @@ export type ArchiveFileEntry = { path: string; uri: string }
 export type LoudnessReading = {
   integratedLufs: number | null
   truePeakDbtp: number | null
+  loudnessRangeLu: number | null
+  momentary: number[]
 }
 
 export type ExportVideoResult = { uri: string; fileUri: string }
@@ -68,6 +70,8 @@ export type CaptionSource = {
   outUs: number
   offsetUs: number
 }
+
+export type TranscribeOptions = { exactWordEnds?: boolean }
 
 export type CaptionSegment = {
   text: string

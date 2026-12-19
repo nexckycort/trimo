@@ -55,6 +55,7 @@ test('an applied grade survives a restart, shows its recipe and Remove restores 
   await screen.getByRole('button', 'Red only').tap()
   await tapApply(screen)
   await expect(screen.getByText('HSL applied')).toBeVisible()
+  await expect(screen.getByText('HSL applied')).toBeHidden()
   const graded = await settled(preview, 'graded')
   expect(pixelDifference(original, graded)).toBeGreaterThan(CHANGED)
 

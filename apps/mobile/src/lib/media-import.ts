@@ -32,12 +32,39 @@ const launchPicker = async (
 
 export type PickedVideo = CompressSource & { uri: string }
 
-export const pickVideos = () => busyWhile(launchVideoPicker)
+export const pickVideos = () => busyWhile(() => launchVideoPicker(true))
 
-const launchVideoPicker = async (): Promise<PickedVideo[]> => {
+const AUDIO_PROBE_US = 10_000
+
+export const pickVideoSound = () =>
+  busyWhile(async (): Promise<Asset | 'silent' | null> => {
+    const video = (await launchVideoPicker(false)).at(0)
+    if (!video) return null
+    const hasAudio = await TrimoEngine.measureAudioEnergy(
+      video.uri,
+      0,
+      AUDIO_PROBE_US
+    )
+      .then((energy) => energy.hasAudio)
+      .catch(reportAndReturn('media-import', false))
+    if (!hasAudio) return 'silent'
+    const id = randomUUID()
+    return {
+      id,
+      uri: await moveIntoLibrary(video.uri, id),
+      kind: 'video',
+      durationUs: video.durationUs,
+      width: video.width,
+      height: video.height,
+    }
+  })
+
+const launchVideoPicker = async (
+  allowsMultipleSelection: boolean
+): Promise<PickedVideo[]> => {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['videos'],
-    allowsMultipleSelection: true,
+    allowsMultipleSelection,
     orderedSelection: true,
     videoExportPreset: ImagePicker.VideoExportPreset.Passthrough,
     preferredAssetRepresentationMode:

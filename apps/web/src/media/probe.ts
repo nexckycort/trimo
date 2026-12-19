@@ -47,7 +47,7 @@ const probeAv = async (
         rotation: video.rotation,
         codec: video.codec,
         canDecode: await video.canDecode(),
-        hasAudio: audio !== null,
+        hasAudio: audio !== null && (await audio.canDecode()),
       }
     if (audio)
       return {

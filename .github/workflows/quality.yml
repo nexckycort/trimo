@@ -96,10 +96,9 @@ jobs:
           cache: true
           install: false
 
-      # `bun lint` and `bun fmt` are canary-only, same as mise.toml.
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: canary
+          bun-version: '1.5.0'
 
       - name: Install dependencies
         working-directory: .
@@ -162,7 +161,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: canary
+          bun-version: '1.5.0'
 
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install
@@ -204,7 +203,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: canary
+          bun-version: '1.5.0'
 
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install

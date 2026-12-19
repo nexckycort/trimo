@@ -18,14 +18,18 @@ export const openFixtureProject = async (
     | 'audio-tracks'
     | 'rough-cut'
     | 'effects'
+    | 'mix-long'
 ) => {
+  const folder = fixture === 'mix-long' ? 'audio-tracks' : fixture
   const archive = `trimo-e2e-${fixture}.trimo`
   const local = resolve(tmpdir(), archive)
   writeFileSync(
     local,
     zip([
-      entry('manifest.json', `projects/${fixture}/manifest.json`),
-      entry('project.json', `projects/${fixture}/project.json`),
+      entry('manifest.json', `projects/${folder}/manifest.json`),
+      fixture === 'mix-long'
+        ? generated('project.json', longMixProject())
+        : entry('project.json', `projects/${folder}/project.json`),
       ...(fixture === 'effects'
         ? Array.from({ length: 6 }, (_, index) =>
             entry(`media/a${index}.mp4`, 'media/trimo-e2e-a.mp4')
@@ -68,6 +72,29 @@ const entry = (name: string, fixture: string): Entry => ({
   name: Buffer.from(name),
   data: readFileSync(resolve(FIXTURES, fixture)),
 })
+
+const generated = (name: string, text: string): Entry => ({
+  name: Buffer.from(name),
+  data: Buffer.from(text),
+})
+
+const longMixProject = () => {
+  const project = JSON.parse(
+    readFileSync(
+      resolve(FIXTURES, 'projects/audio-tracks/project.json'),
+      'utf8'
+    )
+  )
+  const [clip] = project.clips
+  return JSON.stringify({
+    ...project,
+    clips: Array.from({ length: 40 }, (_, index) => ({
+      ...clip,
+      id: `clip-${index}`,
+      speed: 0.1,
+    })),
+  })
+}
 
 const zip = (entries: Entry[]) => {
   const files = entries.map((file) => Buffer.concat([header(file), file.data]))

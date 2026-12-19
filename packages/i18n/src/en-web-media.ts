@@ -13,6 +13,10 @@ export const enWebMedia = {
     addAll: 'Add all',
     addToTimeline: 'Add to the timeline',
     removeFromBin: 'Remove from the bin',
+    previewItem: 'Preview before adding',
+    sourcePreview: 'Source preview',
+    sourcePosition: 'Source position',
+    closePreview: 'Back to the timeline',
     kindHint: {
       video: 'Try an MP4, MOV or WebM video.',
       image: 'Try a JPEG, PNG or WebP photo.',

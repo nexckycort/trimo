@@ -1,5 +1,6 @@
 import { createStore } from '@tanstack/react-store'
 import type { createEngine } from '@trimo/web-engine'
+import { closeSource } from './source-monitor'
 import type { TimelineController } from './timeline/create-timeline'
 import type { KeyAction } from './timeline/keys'
 import {
@@ -89,6 +90,7 @@ export const renderedFrame = (
   exact = false
 ) =>
   new Promise<number | null>((resolve) => {
+    closeSource()
     const engine = link.engine
     if (!engine) {
       resolve(null)
@@ -144,6 +146,7 @@ export const restorePlayhead = (timeUs: number) => {
 }
 
 export const play = () => {
+  closeSource()
   link.transportGeneration++
   const engine = link.engine
   if (!engine || playbackStore.state.blocked || link.durationUs <= 0) return
@@ -175,6 +178,7 @@ export const blockPlayback = (blocked: boolean) => {
 }
 
 export const scrubbed = (timeUs: number) => {
+  closeSource()
   link.transportGeneration++
   stopShuttle()
   stopEngine()
@@ -185,6 +189,7 @@ export const scrubbed = (timeUs: number) => {
 }
 
 export const seekPlayback = (timeUs: number) => {
+  closeSource()
   link.transportGeneration++
   stopShuttle()
   place(timeUs)
@@ -205,6 +210,7 @@ export const shuttle = (key: ShuttleKey) =>
 export const setPlaybackRate = (rate: number) => {
   if (rate === 0) return pausePlayback()
   if (rate === 1) return play()
+  closeSource()
   link.transportGeneration++
   if (playbackStore.state.blocked) return
   stopEngine()

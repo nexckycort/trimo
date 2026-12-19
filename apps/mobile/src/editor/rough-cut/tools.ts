@@ -3,7 +3,7 @@ import type { Tool, ToolState } from '../tools/types'
 import { SilencesPanel } from './silences-panel'
 import { SnapPanel } from './snap-panel'
 
-const isVideoSelected = (state: ToolState) => {
+export const isVideoSelected = (state: ToolState) => {
   const clip = state.project.clips.find(
     (item) => item.id === state.selection?.id
   )

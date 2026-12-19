@@ -23,10 +23,15 @@ export const copyMedia = async (
   kind?: Asset['kind']
 ) => {
   const projectId = editorStore.state.history.present.id
-  const copied = await storeMedia(files, kind)
-  if (editorStore.state.history.present.id === projectId) return copied
-  await Promise.all(copied.map((asset) => removeFile(asset.uri)))
-  return []
+  return forProject(projectId, await storeMedia(files, kind))
+}
+
+export const copyVideoSound = async (file: File) => {
+  const projectId = editorStore.state.history.present.id
+  const probe = await probeMedia(file)
+  if (probe?.kind === 'video' && !probe.hasAudio) return 'silent'
+  const stored = await storeProbed([{ file, probe }], 'video')
+  return (await forProject(projectId, stored))[0] ?? null
 }
 
 export const storeMedia = async (
@@ -34,23 +39,37 @@ export const storeMedia = async (
   kind?: Asset['kind']
 ) => {
   if (files.length === 0) return []
-  void requestPersistence()
   await registerHevc()
-  const probed = await Promise.all(
-    files.map(async (file) => {
-      const id = crypto.randomUUID()
-      const probe = await probeMedia(file)
-      return {
-        file,
-        asset: toAsset(
-          kind && probe?.kind !== kind ? null : probe,
-          id,
-          mediaPath(id, file)
-        ),
-        probe,
-      }
-    })
+  return storeProbed(
+    await Promise.all(
+      files.map(async (file) => ({ file, probe: await probeMedia(file) }))
+    ),
+    kind
   )
+}
+
+const forProject = async (projectId: string, copied: Asset[]) => {
+  if (editorStore.state.history.present.id === projectId) return copied
+  await Promise.all(copied.map((asset) => removeFile(asset.uri)))
+  return []
+}
+
+const storeProbed = async (
+  entries: readonly { file: File; probe: MediaProbe | null }[],
+  kind?: Asset['kind']
+) => {
+  void requestPersistence()
+  const probed = entries.map((entry) => {
+    const id = crypto.randomUUID()
+    return {
+      ...entry,
+      asset: toAsset(
+        kind && entry.probe?.kind !== kind ? null : entry.probe,
+        id,
+        mediaPath(id, entry.file)
+      ),
+    }
+  })
   const rejections = new Map<string, string[]>()
   probed
     .filter((entry) => entry.asset === null)

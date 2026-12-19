@@ -37,6 +37,10 @@ class CaptionSource : Record {
   @Field val offsetUs: Double = 0.0
 }
 
+class TranscribeOptions : Record {
+  @Field val exactWordEnds: Boolean = false
+}
+
 class CaptionTranscriber(
   private val context: Context,
   private val onProgress: (progress: Double) -> Unit,
@@ -83,7 +87,7 @@ class CaptionTranscriber(
     handler.post { recognizer().triggerModelDownload(intent(locale)) }
   }
 
-  fun transcribe(sources: List<CaptionSource>, locale: String, promise: Promise) {
+  fun transcribe(sources: List<CaptionSource>, locale: String, exactWordEnds: Boolean, promise: Promise) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
       return promise.reject("ERR_CAPTIONS_UNAVAILABLE", "On-device speech recognition is not available", null)
     }
@@ -92,7 +96,7 @@ class CaptionTranscriber(
     cancelled = false
     thread(name = "TrimoCaptions") {
       Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
-      val result = runCatching { transcribeAll(sources, locale) }
+      val result = runCatching { transcribeAll(sources, locale, exactWordEnds) }
       running = false
       result
         .onSuccess { if (cancelled) cancelledReject(promise) else promise.resolve(it) }
@@ -121,14 +125,14 @@ class CaptionTranscriber(
   }
 
   @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-  private fun transcribeAll(sources: List<CaptionSource>, locale: String): List<Map<String, Any>> {
+  private fun transcribeAll(sources: List<CaptionSource>, locale: String, exactWordEnds: Boolean): List<Map<String, Any>> {
     val totalUs = sources.sumOf { (it.outUs - it.inUs).coerceAtLeast(0.0) }.coerceAtLeast(1.0)
     var doneUs = 0.0
     val segments = mutableListOf<Map<String, Any>>()
     for (source in sources) {
       SpeechAudio.decode(context, source.uri, source.inUs.toLong(), source.outUs.toLong(), { cancelled }) { chunk ->
         if (!chunk.isSilent()) {
-          segments += toSegments(recognize(chunk, locale), chunk, source.offsetUs.toLong())
+          segments += toSegments(recognize(chunk, locale), chunk, source.offsetUs.toLong(), exactWordEnds)
         }
         doneUs += chunk.durationUs
         onProgress((doneUs / totalUs).coerceAtMost(1.0))
@@ -196,22 +200,24 @@ class CaptionTranscriber(
   private fun cancelledReject(promise: Promise) =
     promise.reject("ERR_CAPTIONS_CANCELLED", "Caption generation was cancelled", null)
 
-  private fun toSegments(results: List<Recognized>, chunk: SpeechChunk, offsetUs: Long): List<Map<String, Any>> {
+  private fun toSegments(results: List<Recognized>, chunk: SpeechChunk, offsetUs: Long, exactWordEnds: Boolean): List<Map<String, Any>> {
     val chunkStartUs = offsetUs + chunk.startUs
     val chunkEndUs = chunkStartUs + chunk.durationUs
     val totalChars = results.sumOf { it.text.length }.coerceAtLeast(1)
     var charsBefore = 0
-    return results.map { result ->
+    return results.mapIndexed { resultIndex, result ->
       val startUs = chunkStartUs + chunk.durationUs * charsBefore / totalChars
       charsBefore += result.text.length
       val endUs = chunkStartUs + chunk.durationUs * charsBefore / totalChars
+      val nextResultUs = results.getOrNull(resultIndex + 1)?.words?.firstOrNull()?.let { chunkStartUs + it.second * 1000 }
       val words = result.words.mapIndexed { index, (text, offsetMs) ->
         val wordStartUs = chunkStartUs + offsetMs * 1000
         val nextUs = result.words.getOrNull(index + 1)?.let { chunkStartUs + it.second * 1000 }
+        val lastEndUs = if (exactWordEnds) nextResultUs ?: wordStartUs else minOf(chunkEndUs, wordStartUs + LAST_WORD_US)
         mapOf(
           "text" to text,
           "startUs" to wordStartUs.toDouble(),
-          "endUs" to (nextUs ?: minOf(chunkEndUs, wordStartUs + LAST_WORD_US)).toDouble(),
+          "endUs" to (nextUs ?: lastEndUs).toDouble(),
         )
       }
       mapOf(

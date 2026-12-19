@@ -13,7 +13,7 @@ import { estimateMix, type MixCheck } from './mix-measure'
 import { mixPlan } from './mix-source-plan'
 import { useVoiceStatus } from './use-voice-activity'
 
-const copy = strings.webAudioMix
+const copy = { ...strings.audioMix, ...strings.webAudioMix }
 type CheckState =
   | { phase: 'reading'; key: string; progress: number }
   | { phase: 'failed'; key: string; message: string }

@@ -65,6 +65,8 @@ export const enEditing = {
   audio: {
     add: 'Audio',
     music: 'Music',
+    fromVideo: 'From video',
+    videoHasNoSound: 'This video has no sound.',
     volume: 'Volume',
     musicVolume: 'Audio volume',
     clipVolume: 'Clip volume',
