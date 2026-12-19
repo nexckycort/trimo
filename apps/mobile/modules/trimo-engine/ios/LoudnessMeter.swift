@@ -3,11 +3,16 @@ import Foundation
 struct LoudnessReading {
   let integratedLufs: Double?
   let truePeakDbtp: Double?
+  var loudnessRangeLu: Double?
+  var momentary: [Double] = []
 
   var values: [String: Any] {
-    var result: [String: Any] = ["integratedLufs": NSNull(), "truePeakDbtp": NSNull()]
+    var result: [String: Any] = [
+      "integratedLufs": NSNull(), "truePeakDbtp": NSNull(), "loudnessRangeLu": NSNull(), "momentary": momentary,
+    ]
     if let integratedLufs { result["integratedLufs"] = integratedLufs }
     if let truePeakDbtp { result["truePeakDbtp"] = truePeakDbtp }
+    if let loudnessRangeLu { result["loudnessRangeLu"] = loudnessRangeLu }
     return result
   }
 }
@@ -27,6 +32,8 @@ struct LoudnessMeter {
   private var peaks: [TruePeak]
   private var hops = [Double](repeating: 0, count: hopCapacity)
   private var blocks: [Double] = []
+  private var shortTerm: [Double] = []
+  private var momentary: [Double] = []
   private var hopCount = 0
   private var frameCount = 0
   private var power = 0.0
@@ -61,6 +68,7 @@ struct LoudnessMeter {
       hops[hopCount % Self.hopCapacity] = power
       hopCount += 1
       recordBlock()
+      recordShortTerm()
       frameCount = 0
       power = 0
     }
@@ -68,20 +76,40 @@ struct LoudnessMeter {
 
   mutating func finish() -> LoudnessReading {
     let integrated = Self.gated(blocks, ratio: 10)
+    let range = Self.gated(shortTerm, ratio: 100).sorted()
     let peak = peaks.indices.map { peaks[$0].finish() }.max() ?? 0
     return LoudnessReading(
       integratedLufs: integrated.isEmpty ? nil : -0.691 + 10 * log10(Self.average(integrated)),
-      truePeakDbtp: peak > 0 ? 20 * log10(peak) : nil
+      truePeakDbtp: peak > 0 ? 20 * log10(peak) : nil,
+      loudnessRangeLu: range.isEmpty ? nil : 10 * log10(Self.percentile(range, 0.95) / Self.percentile(range, 0.1)),
+      momentary: momentary
     )
   }
 
   private mutating func recordBlock() {
     let length = 4
-    guard hopCount >= length else { return }
+    guard hopCount >= length else {
+      momentary.append(0)
+      return
+    }
     var sum = 0.0
     for i in 1...length { sum += hops[(hopCount - i) % Self.hopCapacity] }
     let mean = sum / Double(hopFrames * length)
     if mean >= Self.absoluteGate { blocks.append(mean) }
+    momentary.append(mean >= Self.absoluteGate ? mean : 0)
+  }
+
+  private mutating func recordShortTerm() {
+    let length = Self.hopCapacity
+    guard hopCount >= length else { return }
+    var sum = 0.0
+    for i in 1...length { sum += hops[(hopCount - i) % Self.hopCapacity] }
+    let mean = sum / Double(hopFrames * length)
+    if mean >= Self.absoluteGate { shortTerm.append(mean) }
+  }
+
+  private static func percentile(_ sorted: [Double], _ fraction: Double) -> Double {
+    sorted[Int((Double(sorted.count - 1) * fraction).rounded(.toNearestOrAwayFromZero))]
   }
 
   private static func gated(_ values: [Double], ratio: Double) -> [Double] {

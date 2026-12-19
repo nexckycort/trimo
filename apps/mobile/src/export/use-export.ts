@@ -178,7 +178,11 @@ const normalize = async (
     JSON.stringify(request.timeline)
   )
   window.use(share, 1 - share)
-  return { ...measured, gainDb: gainFor(request, measured) }
+  return {
+    integratedLufs: measured.integratedLufs,
+    truePeakDbtp: measured.truePeakDbtp,
+    gainDb: gainFor(request, measured),
+  }
 }
 
 const writeText = async (file: TextFile): Promise<OutputFile> => {
