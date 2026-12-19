@@ -167,6 +167,75 @@ describe('transcript cuts', () => {
     expect(planTranscriptCut(after, source, words, picked).status).toBe('ready')
   })
 
+  test('finds kept speech under any selected word, in whatever order the words come', () => {
+    const project = sample()
+    const source = selectedSource(project)
+    const status = (words: TranscriptWord[], kept: string[]) =>
+      planTranscriptCut(
+        project,
+        source,
+        words,
+        new Set(
+          words.flatMap((item, at) => (kept.includes(item.text) ? [] : at))
+        )
+      ).status
+    const nested = [
+      word('long', 2, 4),
+      word('inside', 2.2, 2.4),
+      word('short', 2.5, 2.6),
+      word('late', 3.5, 3.8),
+    ]
+    expect(status(nested, ['late'])).toBe('speech')
+    expect(status(nested, ['inside'])).toBe('speech')
+    expect(status(nested.toReversed(), ['late'])).toBe('speech')
+    const apart = [
+      word('first', 1.5, 1.8),
+      word('kept', 2.2, 2.6),
+      word('second', 3, 3.4),
+      word('pause', 3.4, 3.4),
+      word('third', 4, 4.4),
+    ]
+    expect(status(apart, ['kept', 'pause'])).toBe('ready')
+    expect(status(apart.toReversed(), ['kept', 'pause'])).toBe('ready')
+    expect(status(apart, ['kept', 'pause', 'third'])).toBe('ready')
+    const touching = [word('cut', 2, 3), word('pause', 2.5, 2.5)]
+    expect(status(touching, ['pause'])).toBe('speech')
+    expect(status(touching.toReversed(), ['pause'])).toBe('speech')
+    const malformed = { ...word('first', 1.5, 1.8), endUs: Number.NaN }
+    expect(status([malformed, ...touching], ['pause'])).toBe('speech')
+  })
+
+  test('plans a long transcript like checking every word against every cut', () => {
+    const project = projectWith(videoAsset('speech', 600 * SECOND))
+    const source = selectedSource(project)
+    let state = 7
+    const random = (limit: number) => {
+      state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0
+      return state % limit
+    }
+    for (let round = 0; round < 200; round++) {
+      const words = Array.from({ length: 1 + random(40) }, (_, at) => {
+        const startUs = random(60) * 500_000
+        const endUs = startUs + random(4) * 400_000
+        return { text: `w${at}`, startUs, endUs, timed: endUs > startUs }
+      }).sort((a, b) => a.startUs - b.startUs || a.endUs - b.endUs)
+      const picked = new Set(words.flatMap((_, at) => (random(3) ? at : [])))
+      const blocked = words.some(
+        (kept, at) =>
+          (!kept.timed || !picked.has(at)) &&
+          words.some(
+            (cut, other) =>
+              cut.timed &&
+              picked.has(other) &&
+              cut.startUs < Math.max(kept.startUs, kept.endUs) &&
+              kept.startUs < cut.endUs
+          )
+      )
+      const plan = planTranscriptCut(project, source, words, picked)
+      expect(plan.status === 'speech').toBe(blocked)
+    }
+  })
+
   test('skips an untimed word during selection and never bridges its short gap', () => {
     const project = sample()
     const words = [

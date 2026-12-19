@@ -23,12 +23,15 @@ object TextOverlays {
 
   fun effects(slots: List<TextSlot>): List<Effect> = slots.chunked(MAX_OVERLAYS_PER_EFFECT).map { OverlayEffect(it) }
 
-  fun <T> lanes(items: List<T>, textOf: (T) -> EngineText): List<List<T>> =
-    items.sortedBy { textOf(it).startUs }.fold(emptyList<List<T>>()) { lanes, item ->
-      val free = lanes.indexOfFirst { textOf(it.last()).endUs <= textOf(item).startUs }
-      if (free < 0) lanes + listOf(listOf(item))
-      else lanes.mapIndexed { index, lane -> if (index == free) lane + item else lane }
+  fun <T> lanes(items: List<T>, textOf: (T) -> EngineText): List<List<T>> {
+    val lanes = mutableListOf<MutableList<T>>()
+    items.sortedBy { textOf(it).startUs }.forEach { item ->
+      val startUs = textOf(item).startUs
+      val free = lanes.indexOfFirst { textOf(it.last()).endUs <= startUs }
+      if (free < 0) lanes.add(mutableListOf(item)) else lanes[free].add(item)
     }
+    return lanes
+  }
 }
 
 @OptIn(UnstableApi::class)

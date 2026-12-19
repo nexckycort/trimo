@@ -1,64 +1,71 @@
 const MAX_CODES = 4096
-const HASH_SIZE = 9973
+const TABLE_BITS = 13
+const TABLE_SIZE = 1 << TABLE_BITS
 
 export function lzwEncode(indices: Uint8Array, minCodeSize: number) {
   const clear = 1 << minCodeSize
   const end = clear + 1
-  const output: number[] = []
-  const keys = new Int32Array(HASH_SIZE)
-  const codes = new Int32Array(HASH_SIZE)
+  const output = new Uint8Array(((indices.length * 3) >> 1) + 16)
+  const keys = new Int32Array(TABLE_SIZE).fill(-1)
+  const codes = new Uint16Array(TABLE_SIZE)
+  let at = 0
   let codeSize = minCodeSize + 1
   let next = end + 1
-  let buffer = 0
-  let bits = 0
-  const emit = (code: number) => {
-    buffer |= code << bits
-    bits += codeSize
-    while (bits >= 8) {
-      output.push(buffer & 255)
-      buffer >>>= 8
-      bits -= 8
-    }
-  }
-  const reset = () => {
-    keys.fill(-1)
-    codeSize = minCodeSize + 1
-    next = end + 1
-  }
-  reset()
-  emit(clear)
+  let buffer = clear
+  let bits = codeSize
   let prefix = indices[0]!
   for (let i = 1; i < indices.length; i++) {
     const byte = indices[i]!
     const key = (prefix << 8) | byte
-    let slot = (byte << 5) ^ prefix
-    slot %= HASH_SIZE
-    let found = -1
-    while (keys[slot] !== -1) {
-      if (keys[slot] === key) {
-        found = codes[slot]!
-        break
-      }
-      slot = (slot + 1) % HASH_SIZE
+    let slot = Math.imul(key, 0x9e_37_79_b1) >>> (32 - TABLE_BITS)
+    let stored = keys[slot]!
+    while (stored !== -1 && stored !== key) {
+      slot = (slot + 1) & (TABLE_SIZE - 1)
+      stored = keys[slot]!
     }
-    if (found !== -1) {
-      prefix = found
+    if (stored === key) {
+      prefix = codes[slot]!
       continue
     }
-    emit(prefix)
+    buffer |= prefix << bits
+    bits += codeSize
     if (next < MAX_CODES) {
       keys[slot] = key
       codes[slot] = next
       if (next === 1 << codeSize) codeSize++
       next++
     } else {
-      emit(clear)
-      reset()
+      while (bits >= 8) {
+        output[at++] = buffer
+        buffer >>>= 8
+        bits -= 8
+      }
+      buffer |= clear << bits
+      bits += codeSize
+      keys.fill(-1)
+      codeSize = minCodeSize + 1
+      next = end + 1
+    }
+    while (bits >= 8) {
+      output[at++] = buffer
+      buffer >>>= 8
+      bits -= 8
     }
     prefix = byte
   }
-  emit(prefix)
-  emit(end)
-  if (bits > 0) output.push(buffer & 255)
-  return Uint8Array.from(output)
+  for (const code of [prefix, end]) {
+    while (bits >= 8) {
+      output[at++] = buffer
+      buffer >>>= 8
+      bits -= 8
+    }
+    buffer |= code << bits
+    bits += codeSize
+  }
+  while (bits > 0) {
+    output[at++] = buffer
+    buffer >>>= 8
+    bits -= 8
+  }
+  return output.slice(0, at)
 }

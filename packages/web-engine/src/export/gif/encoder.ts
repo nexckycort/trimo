@@ -84,12 +84,7 @@ const frameBlock = (
     : { left: 0, top: 0, width, height }
   const pixels = cropped(indices, previous, width, box)
   const data = lzwEncode(pixels, MIN_CODE_SIZE)
-  const blocks: number[] = []
-  for (let at = 0; at < data.length; at += 255) {
-    const chunk = data.subarray(at, at + 255)
-    blocks.push(chunk.length, ...chunk)
-  }
-  return Uint8Array.from([
+  const head = [
     0x21,
     0xf9,
     4,
@@ -104,9 +99,19 @@ const frameBlock = (
     ...u16(box.height),
     0,
     MIN_CODE_SIZE,
-    ...blocks,
-    0,
-  ])
+  ]
+  const out = new Uint8Array(
+    head.length + data.length + Math.ceil(data.length / 255) + 1
+  )
+  out.set(head)
+  let to = head.length
+  for (let at = 0; at < data.length; at += 255) {
+    const chunk = data.subarray(at, at + 255)
+    out[to] = chunk.length
+    out.set(chunk, to + 1)
+    to += chunk.length + 1
+  }
+  return out
 }
 
 const changedBox = (
