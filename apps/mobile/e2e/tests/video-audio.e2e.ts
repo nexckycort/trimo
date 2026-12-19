@@ -33,6 +33,18 @@ test('the sound of another video is added as an audio clip at the playhead', asy
   await expect(split).toBeHidden()
 })
 
+test('a video without sound adds nothing and says so', async ({ screen }) => {
+  await screen.getByTestId('tool-audio').tap()
+  await screen.getByTestId('tool-audio.fromVideo').tap()
+  await pickSeeded(screen, SEEDED.silent)
+  await expect(screen.getByTestId('toast')).toHaveText(
+    'This video has no sound.',
+    { timeout: 30_000 }
+  )
+  await expect(screen.getByTestId('timecode')).toHaveValue(/ \/ 00:08$/)
+  await expect(screen.getByTestId('tool-audio.split')).toBeHidden()
+})
+
 const selectAudioAt = async (
   screen: Screen,
   device: Device,

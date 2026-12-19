@@ -20,8 +20,7 @@ import MusicNoteIcon from '~icons/material-symbols/music-note'
 import TrendingUpIcon from '~icons/material-symbols/trending-up'
 import VolumeUpIcon from '~icons/material-symbols/volume-up'
 import { strings } from '@/i18n/strings'
-import { copyMedia, pickFiles } from '@/media/import-media'
-import { probeMedia } from '@/media/probe'
+import { copyMedia, copyVideoSound, pickFiles } from '@/media/import-media'
 import { removeFile } from '@/storage/opfs'
 import { editorStore } from '../editor-store'
 import { isVideoSelected } from '../tools/selected'
@@ -75,14 +74,14 @@ export const audioTools: Tool[] = [
     isEnabled: (state) => projectDurationUs(state.project) > 0,
     onPress: async (context) => {
       context.pause()
-      const files = await pickFiles({ multiple: false, accept: 'video/*' })
-      const probe = files[0] ? await probeMedia(files[0]) : null
-      if (probe?.kind === 'video' && !probe.hasAudio) {
+      const file = (await pickFiles({ multiple: false, accept: 'video/*' }))[0]
+      if (!file || editorStore.state.history.present.id !== context.project.id)
+        return
+      const asset = await copyVideoSound(file)
+      if (asset === 'silent') {
         toast.error(strings.audio.videoHasNoSound)
         return
       }
-      if (editorStore.state.history.present.id !== context.project.id) return
-      const asset = (await copyMedia(files, 'video'))[0]
       if (!asset) return
       const id = crypto.randomUUID()
       context.edit((project) => addVideoAudio(project, asset, id, playheadUs()))
