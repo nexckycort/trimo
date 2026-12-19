@@ -9,7 +9,7 @@ export const brandTools: Tool[] = [
     label: strings.brand.editorTool,
     symbol: { ios: 'paintpalette', android: 'palette', web: 'palette' },
     scope: 'menu:text',
-    order: 320,
+    order: 150,
     isEnabled: (state) => projectDurationUs(state.project) >= MIN_CLIP_US,
     panel: BrandMediaPanel,
   },

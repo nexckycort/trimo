@@ -93,7 +93,7 @@ jobs:
           cache: true
           install: false
       - name: Install export verification tools
-        if: matrix.shard == 4
+        if: matrix.shard == 1 || matrix.shard == 4
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --filter '@trimo/mobile...' --filter '@trimo/mobile-e2e'
