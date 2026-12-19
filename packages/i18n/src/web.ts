@@ -8,6 +8,7 @@ import { enRecorder } from './en-recorder.ts'
 import { enStoryboard } from './en-storyboard.ts'
 import { enTemplates } from './en-templates.ts'
 import { enText } from './en-text.ts'
+import { enTranscript } from './en-transcript.ts'
 import { enVisual } from './en-visual.ts'
 import { enWebAgent } from './en-web-agent.ts'
 import { enWebArchive } from './en-web-archive.ts'
@@ -29,6 +30,7 @@ import { esRecorder } from './es-recorder.ts'
 import { esStoryboard } from './es-storyboard.ts'
 import { esTemplates } from './es-templates.ts'
 import { esText } from './es-text.ts'
+import { esTranscript } from './es-transcript.ts'
 import { esVisual } from './es-visual.ts'
 import { esWebAgent } from './es-web-agent.ts'
 import { esWebArchive } from './es-web-archive.ts'
@@ -54,6 +56,7 @@ export const en = {
   ...enFeedback,
   ...enRecorder,
   ...enTemplates,
+  ...enTranscript,
   ...enWeb,
   ...enWebAgent,
   ...enWebProjects,
@@ -77,6 +80,7 @@ export const es: typeof en = {
   ...esFeedback,
   ...esRecorder,
   ...esTemplates,
+  ...esTranscript,
   ...esWeb,
   ...esWebAgent,
   ...esWebProjects,

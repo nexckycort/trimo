@@ -9,6 +9,7 @@ import { esRecorder } from './es-recorder.ts'
 import { esStoryboard } from './es-storyboard.ts'
 import { esTemplates } from './es-templates.ts'
 import { esText } from './es-text.ts'
+import { esTranscript } from './es-transcript.ts'
 import { esVisual } from './es-visual.ts'
 
 export const es: Strings = {
@@ -50,4 +51,5 @@ export const es: Strings = {
   ...esCompress,
   ...esExport,
   ...esFeedback,
+  ...esTranscript,
 }
