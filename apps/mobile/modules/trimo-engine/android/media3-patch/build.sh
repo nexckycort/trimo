@@ -61,6 +61,6 @@ patch_module() {
 
 patch_module common 2 "video-graph.patch" androidx/media3/common VideoGraph
 classpath="$WORK/out-common:$classpath"
-patch_module exoplayer 7 "playback-video-graph-wrapper.patch media-codec-video-renderer.patch media-codec-renderer.patch" androidx/media3/exoplayer video/PlaybackVideoGraphWrapper video/MediaCodecVideoRenderer mediacodec/MediaCodecRenderer
+patch_module exoplayer 8 "playback-video-graph-wrapper.patch media-codec-video-renderer.patch media-codec-renderer.patch" androidx/media3/exoplayer video/PlaybackVideoGraphWrapper video/MediaCodecVideoRenderer mediacodec/MediaCodecRenderer
 patch_module effect 10 "multiple-input-video-graph.patch external-texture-manager.patch" androidx/media3/effect DefaultVideoCompositor MultipleInputVideoGraph ExternalTextureManager
 patch_module transformer 2 "audio-graph.patch sequence-renderers-factory.patch" androidx/media3/transformer AudioGraph SequenceRenderersFactory
