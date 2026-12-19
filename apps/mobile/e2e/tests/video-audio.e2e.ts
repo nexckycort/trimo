@@ -1,0 +1,47 @@
+import { type Device, test } from '@e2e-dev/mobile'
+import { expect, type Screen } from 'e2e'
+import { createProject, freshApp, pickSeeded, SEEDED } from './support/app.ts'
+import { scrubBy, tapTimeline } from './support/timeline.ts'
+
+const AUDIO_LANE = 140
+
+test.beforeEach(async ({ app, device, screen }) => {
+  await freshApp({ app, device, screen })
+  await createProject(screen)
+})
+
+test('the sound of another video is added as an audio clip at the playhead', async ({
+  device,
+  screen,
+}) => {
+  const split = screen.getByTestId('tool-audio.split')
+  const timecode = screen.getByTestId('timecode')
+  await scrubBy(screen, device, 2)
+  await screen.getByTestId('tool-audio').tap()
+  await screen.getByTestId('tool-audio.fromVideo').tap()
+  await pickSeeded(screen, SEEDED.b)
+  await expect(split).toBeVisible({ timeout: 30_000 })
+  await expect(timecode).toHaveValue(/ \/ 00:08$/)
+  await device.back()
+  await expect(split).toBeHidden()
+  await tapTimeline(screen, device, -1, AUDIO_LANE)
+  await expect(split).toBeHidden()
+  await selectAudioAt(screen, device, 1)
+  await screen.getByTestId('tool-audio.delete').tap()
+  await expect(split).toBeHidden()
+  await tapTimeline(screen, device, 1, AUDIO_LANE)
+  await expect(split).toBeHidden()
+})
+
+const selectAudioAt = async (
+  screen: Screen,
+  device: Device,
+  seconds: number
+) => {
+  const split = screen.getByTestId('tool-audio.split')
+  await expect(async () => {
+    if (!(await split.isVisible()))
+      await tapTimeline(screen, device, seconds, AUDIO_LANE)
+    await expect(split).toBeVisible({ timeout: 3_000 })
+  }).toPass({ timeout: 20_000 })
+}

@@ -41,35 +41,16 @@ export const addAudioClip = (
   asset: Asset,
   clipId: string,
   atUs: number
-): Project => {
-  if (asset.kind !== 'audio' || asset.durationUs < MIN_CLIP_US) return project
-  const inUs = Math.min(
-    Math.max(0, Math.round(-atUs)),
-    asset.durationUs - MIN_CLIP_US
-  )
-  const startUs = Math.max(0, Math.round(atUs))
-  return {
-    ...project,
-    assets: { ...project.assets, [asset.id]: asset },
-    audioClips: [
-      ...project.audioClips,
-      {
-        id: clipId,
-        assetId: asset.id,
-        startUs,
-        inUs,
-        outUs: asset.durationUs,
-        volume: 1,
-        fadeInUs: 0,
-        fadeOutUs: 0,
-        track: placementTrack(project, {
-          startUs,
-          endUs: startUs + asset.durationUs - inUs,
-        }),
-      },
-    ],
-  }
-}
+): Project =>
+  asset.kind === 'audio' ? placeSound(project, asset, clipId, atUs) : project
+
+export const addVideoAudio = (
+  project: Project,
+  asset: Asset,
+  clipId: string,
+  atUs: number
+): Project =>
+  asset.kind === 'video' ? placeSound(project, asset, clipId, atUs) : project
 
 export const placementTrack = (
   project: Project,
@@ -250,6 +231,41 @@ export const setMainTrackMuted = (
 ): Project => {
   if ((project.mainTrackMuted ?? false) === muted) return project
   return { ...project, mainTrackMuted: muted }
+}
+
+const placeSound = (
+  project: Project,
+  asset: Asset,
+  clipId: string,
+  atUs: number
+): Project => {
+  if (asset.durationUs < MIN_CLIP_US) return project
+  const inUs = Math.min(
+    Math.max(0, Math.round(-atUs)),
+    asset.durationUs - MIN_CLIP_US
+  )
+  const startUs = Math.max(0, Math.round(atUs))
+  return {
+    ...project,
+    assets: { ...project.assets, [asset.id]: asset },
+    audioClips: [
+      ...project.audioClips,
+      {
+        id: clipId,
+        assetId: asset.id,
+        startUs,
+        inUs,
+        outUs: asset.durationUs,
+        volume: 1,
+        fadeInUs: 0,
+        fadeOutUs: 0,
+        track: placementTrack(project, {
+          startUs,
+          endUs: startUs + asset.durationUs - inUs,
+        }),
+      },
+    ],
+  }
 }
 
 const soonestFreeTrack = (project: Project) => {
