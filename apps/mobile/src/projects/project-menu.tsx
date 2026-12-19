@@ -13,6 +13,7 @@ export function ProjectMenuContent({
   onRename,
   onDuplicate,
   onShare,
+  onSendToPc,
   onSaveAsTemplate,
   onDelete,
 }: {
@@ -20,6 +21,7 @@ export function ProjectMenuContent({
   onRename: () => void
   onDuplicate: () => void
   onShare: () => void
+  onSendToPc: () => void
   onSaveAsTemplate: () => void
   onDelete: () => void
 }) {
@@ -39,6 +41,10 @@ export function ProjectMenuContent({
       <DropdownMenuItem onSelect={onShare}>
         <DropdownMenuItemIcon name={SHARE_ICON} />
         <DropdownMenuItemText>{strings.projects.share}</DropdownMenuItemText>
+      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={onSendToPc}>
+        <DropdownMenuItemIcon name={TRANSFER_ICON} />
+        <DropdownMenuItemText>{strings.transfer.sendToPc}</DropdownMenuItemText>
       </DropdownMenuItem>
       <DropdownMenuItem onSelect={onSaveAsTemplate}>
         <DropdownMenuItemIcon name={TEMPLATE_ICON} />
@@ -66,6 +72,7 @@ const SHARE_ICON = {
   android: 'share',
   web: 'share',
 } as const
+const TRANSFER_ICON = { ios: 'wifi', android: 'wifi', web: 'wifi' } as const
 const TEMPLATE_ICON = {
   ios: 'rectangle.stack.badge.plus',
   android: 'dashboard_customize',
