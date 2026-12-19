@@ -1,15 +1,11 @@
 import { Canvas, Picture } from '@shopify/react-native-skia'
 import {
-  audioClipEndUs,
   layoutClips,
   pictureAssets,
-  overlayEndUs,
   type Project,
-  projectEndUs,
   type TrimEdge,
   trimRangeUs,
 } from '@trimo/core'
-import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import {
   GestureDetector,
@@ -46,6 +42,7 @@ import {
   usToPx,
 } from './geometry'
 import { timelineLayout } from './lane-rows'
+import { scrollEnd, useDrawnTrack } from './use-drawn-track'
 import { useEdgeSnap } from './use-edge-snap'
 import { useScrubSeek } from './use-scrub-seek'
 import { useThumbnailDetail } from './use-thumbnail-detail'
@@ -82,15 +79,17 @@ export function Timeline({
 }: TimelineProps) {
   const fullscreen = usePreviewFullscreen()
   const size = useSharedValue({ width: 0, height: 0 })
-  const layout = timelineLayout(project)
+  const layout = timelineLayout({
+    audioClips: project.audioClips,
+    overlays: project.overlays,
+    texts: project.texts,
+  })
   const clips = layoutClips(project.clips)
   const durationUs = clips.at(-1)?.endUs ?? 0
-  const scrollEndUs = Math.max(
-    projectEndUs(project),
-    ...project.audioClips.map(audioClipEndUs),
-    ...project.overlays.map(overlayEndUs)
-  )
-  const drawnClips = useSharedValue(clips)
+  const scrollEndUs = scrollEnd(project)
+  const track = useDrawnTrack()
+  const drawnClips = track.clips
+  const trimDeltaUs = track.trimDeltaUs
   const thumbnails = useThumbnails(pictureAssets(project))
   const pxPerSecond = zoom.pxPerSecond
   const zooming = zoom.zooming
@@ -102,7 +101,6 @@ export function Timeline({
     edge: 'end',
     baseUs: 0,
   })
-  const trimDeltaUs = useSharedValue(0)
   const trimViewUs = useSharedValue<number | null>(null)
   const trimAtLimit = useSharedValue(false)
   const playheadUs = playback.playheadUs
@@ -175,11 +173,6 @@ export function Timeline({
     pxPerSecond,
     selectedClipIndex: selectedIndex,
   })
-
-  useEffect(() => {
-    drawnClips.set(clips)
-    trimDeltaUs.set(0)
-  }, [clips, drawnClips, trimDeltaUs])
 
   useScrubSeek(playback)
 
@@ -301,7 +294,7 @@ export function Timeline({
     playheadUs,
     playing: playback.playing,
     pxPerSecond,
-    clips,
+    drawnClips,
     selected,
     selectedClipId,
     overlay,
@@ -325,15 +318,13 @@ export function Timeline({
     pxPerSecond,
     zooming,
     fps: project.canvas.fps,
-    durationUs: scrollEndUs,
+    track: track.info,
     trimViewUs,
     trimGrab,
     trimDeltaUs,
     drawnClips,
     thumbnails,
     detail,
-    selectedIndex,
-    selectedCutIndex: cuts.selectedIndex,
     reorder: reorder.reorder,
     reversing,
     overlay,

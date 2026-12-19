@@ -203,7 +203,12 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     trace("rebuild")
     timelineDirty = true
     handler.removeCallbacks(applyPending)
-    if (!scrubbing) handler.postDelayed(applyPending, TIMELINE_DEBOUNCE_MS)
+    if (scrubbing) return
+    if (shown != null && (shown.timeline.durationUs != next.durationUs || shown.timeline.segments.size != next.segments.size)) {
+      handler.post(applyPending)
+      return
+    }
+    handler.postDelayed(applyPending, TIMELINE_DEBOUNCE_MS)
   }
 
   fun play() {
