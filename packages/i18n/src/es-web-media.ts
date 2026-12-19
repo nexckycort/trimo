@@ -15,6 +15,10 @@ export const esWebMedia: WebMediaStrings = {
     addAll: 'Agregar todo',
     addToTimeline: 'Agregar a la línea de tiempo',
     removeFromBin: 'Quitar de la bandeja',
+    previewItem: 'Previsualizar antes de agregar',
+    sourcePreview: 'Vista previa del medio',
+    sourcePosition: 'Posición en el medio',
+    closePreview: 'Volver a la línea de tiempo',
     kindHint: {
       video: 'Prueba con un video MP4, MOV o WebM.',
       image: 'Prueba con una foto JPEG, PNG o WebP.',
