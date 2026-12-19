@@ -211,8 +211,8 @@ class TrimoEngineModule : Module() {
       captions.value.download(locale)
     }
 
-    AsyncFunction("transcribe") { sources: List<CaptionSource>, locale: String, promise: Promise ->
-      captions.value.transcribe(sources, locale, promise)
+    AsyncFunction("transcribe") { sources: List<CaptionSource>, locale: String, options: TranscribeOptions?, promise: Promise ->
+      captions.value.transcribe(sources, locale, options?.exactWordEnds ?: false, promise)
     }
 
     AsyncFunction("cancelTranscription") {

@@ -22,6 +22,7 @@ import type {
   VideoProbe,
   ReverseProgressEvent,
   SpeechLocales,
+  TranscribeOptions,
 } from './trimo-engine.types'
 
 type TraceSection = 'open-project' | 'edit' | 'import' | 'play-tap'
@@ -100,7 +101,8 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
   downloadSpeechLocale(locale: string): Promise<void>
   transcribe(
     sources: CaptionSource[],
-    locale: string
+    locale: string,
+    options?: TranscribeOptions
   ): Promise<CaptionSegment[]>
   cancelTranscription(): Promise<void>
 }
@@ -140,5 +142,6 @@ export type {
   TimelineAppliedEvent,
   TimelineErrorEvent,
   TimeUpdateEvent,
+  TranscribeOptions,
   VideoProbe,
 } from './trimo-engine.types'

@@ -234,7 +234,7 @@ public final class TrimoEngineModule: Module {
       }
     }
 
-    AsyncFunction("transcribe") { [weak self] (sources: [CaptionSource], locale: String) async throws -> [[String: Any]] in
+    AsyncFunction("transcribe") { [weak self] (sources: [CaptionSource], locale: String, options: TranscribeOptions?) async throws -> [[String: Any]] in
       guard let self else { throw CaptionsFailedException() }
       do {
         return try await self.captions.transcribe(sources: sources, locale: locale) { [weak self] progress in
