@@ -18,7 +18,7 @@ export const useTimelineTap = (input: {
   playheadUs: SharedValue<number>
   playing: SharedValue<boolean>
   pxPerSecond: SharedValue<number>
-  clips: readonly PlacedClip[]
+  drawnClips: SharedValue<PlacedClip[]>
   selected: PlacedClip | undefined
   selectedClipId: string | null
   overlay: ReturnType<typeof useOverlayLane>
@@ -63,9 +63,9 @@ export const useTimelineTap = (input: {
         return
       }
       if (input.cuts.tap(event.x, event.y)) return
-      const hit = input.clips.find(
-        (clip) => timeUs >= clip.startUs && timeUs < clip.endUs
-      )
+      const hit = input.drawnClips
+        .get()
+        .find((clip) => timeUs >= clip.startUs && timeUs < clip.endUs)
       scheduleOnRN(
         input.onSelect,
         hit && hit.id !== input.selectedClipId ? hit.id : null
