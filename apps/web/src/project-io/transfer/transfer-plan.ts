@@ -29,6 +29,14 @@ export const UPLOAD_CHUNK_BYTES = 16 * 1024 * 1024
 export const uploadChunkEnd = (offset: number, total: number) =>
   Math.min(offset + UPLOAD_CHUNK_BYTES, total)
 
+export const groupTransferCode = (input: string) =>
+  input
+    .toUpperCase()
+    .replace(/[\s-]/g, '')
+    .slice(0, 16)
+    .match(/.{1,4}/g)
+    ?.join('-') ?? ''
+
 export const sequential = (steps: readonly (() => Promise<boolean>)[]) =>
   steps.reduce(
     (previous, step) => previous.then((done) => (done ? step() : false)),

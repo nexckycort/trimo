@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import {
   canResumeAt,
+  groupTransferCode,
   mapIncomingReply,
   retrying,
   sequential,
@@ -52,6 +53,14 @@ describe('transfer planning', () => {
     expect(
       uploadChunkEnd(UPLOAD_CHUNK_BYTES * 2, UPLOAD_CHUNK_BYTES * 2 + 5)
     ).toBe(UPLOAD_CHUNK_BYTES * 2 + 5)
+  })
+
+  it('groups pasted and typed codes into four-character blocks', () => {
+    expect(groupTransferCode('abcd 1234-efgh 5678')).toBe('ABCD-1234-EFGH-5678')
+    expect(groupTransferCode('ABCD-1234')).toBe('ABCD-1234')
+    expect(groupTransferCode('ABCD-1234-EFGH-56789')).toBe(
+      'ABCD-1234-EFGH-5678'
+    )
   })
 
   it('runs async steps in order and stops after failure', async () => {
