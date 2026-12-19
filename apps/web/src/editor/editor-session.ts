@@ -1,4 +1,9 @@
-import { matteAssetIds, projectEndUs, type Project } from '@trimo/core'
+import {
+  matteAssetIds,
+  projectEndUs,
+  type Project,
+  soundOnlyAssetIds,
+} from '@trimo/core'
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
 import { ensureMedia } from '@/media/media-store'
@@ -153,7 +158,10 @@ editorStore.subscribe((state) => {
     rememberUi(state)
   if (project === previous.present) return
   if (project.assets !== previous.present.assets)
-    ensureMedia(Object.values(project.assets), matteAssetIds(project))
+    ensureMedia(
+      Object.values(project.assets),
+      new Set([...matteAssetIds(project), ...soundOnlyAssetIds(project)])
+    )
   if (project.clips !== previous.present.clips) ensureStabilization(project)
   const opened =
     state.history.past.length === 0 && state.history.future.length === 0

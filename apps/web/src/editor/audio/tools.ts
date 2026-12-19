@@ -85,8 +85,7 @@ export const audioTools: Tool[] = [
       const asset = (await copyMedia(files, 'video'))[0]
       if (!asset) return
       const id = crypto.randomUUID()
-      const atUs = playheadUs()
-      context.edit((project) => addVideoAudio(project, asset, id, atUs))
+      context.edit((project) => addVideoAudio(project, asset, id, playheadUs()))
       context.select({ scope: 'audio', id })
     },
   },
