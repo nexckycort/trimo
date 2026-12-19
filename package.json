@@ -23,7 +23,7 @@
     "runtime": [
       {
         "name": "bun",
-        "version": "^1.4",
+        "version": "^1.5",
         "onFail": "download"
       }
     ]
