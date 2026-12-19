@@ -2,6 +2,7 @@ import {
   ARCHIVE_MANIFEST,
   ARCHIVE_MIME_TYPE,
   ARCHIVE_PROJECT,
+  type Project,
   type ProjectArchive,
   toProjectArchive,
 } from '@trimo/core'
@@ -18,6 +19,7 @@ export const ARCHIVE_UTI = 'com.vornway.trimo.project'
 
 export type PreparedShare = {
   name: string
+  project: Project
   archive: ProjectArchive
   bytes: number
 }
@@ -33,6 +35,7 @@ export const prepareShare = async (
   })
   return {
     name: loaded.project.name,
+    project: loaded.project,
     archive,
     bytes: archive.media.reduce(
       (total, entry) => total + new File(entry.uri).size,
