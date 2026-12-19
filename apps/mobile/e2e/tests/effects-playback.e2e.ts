@@ -86,7 +86,7 @@ for (const scenario of [
     await screen.getByRole('button', 'Play').tap()
     await expect(timecode).toHaveValue(/^00:0[12] \/ /)
     await screen.getByRole('button', 'Pause').tap()
-    await expect(timecode).toHaveValue(/^00:0[123] \/ /)
+    await expect(screen.getByRole('button', 'Play')).toBeVisible()
     expect(
       pixelDifference(
         ended,

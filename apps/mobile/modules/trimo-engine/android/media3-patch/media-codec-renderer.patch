@@ -1,0 +1,21 @@
+--- libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java
++++ libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java
+@@ -980,7 +980,9 @@
+         TraceUtil.beginSection("drainAndFeed");
+         while (drainOutputBuffer(positionUs, elapsedRealtimeUs)
+             && shouldContinueRendering(renderStartTimeMs)) {}
+-        while (feedInputBuffer() && shouldContinueRendering(renderStartTimeMs)) {}
++        while (shouldFeedInputBuffer(renderStartTimeMs)
++            && feedInputBuffer()
++            && shouldContinueRendering(renderStartTimeMs)) {}
+         TraceUtil.endSection();
+       } else {
+         decoderCounters.skippedInputBufferCount += skipSource(positionUs);
+@@ -1474,3 +1476,7 @@
++  protected boolean shouldFeedInputBuffer(long renderStartTimeMs) {
++    return true;
++  }
++
+   private boolean shouldContinueRendering(long renderStartTimeMs) {
+     return renderTimeLimitMs == C.TIME_UNSET
+         || getClock().elapsedRealtime() - renderStartTimeMs < renderTimeLimitMs;

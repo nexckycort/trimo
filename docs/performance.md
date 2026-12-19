@@ -96,6 +96,7 @@ The suite opens two projects that `scripts/bench/make-project.ts` generates and 
 | `t06_timelineDrag`, `t07_timelineFling`, `t07b_timelinePinch` | `timelineDroppedFrames`, `timelineFps`, `timelineFrameP99Ms`; `pssMb` | Timeline scroll, fling and pinch; memory |
 | `t08_scrubSettle` | `scrubSettleMs` (the finger stopping to the last seek's frame), `scrubSeekAvgMs` | Scrubbing |
 | `t09_playAfterTap` | `playTapMaxMs` + `playStartMaxMs` (tap to the player playing) | Play after tap |
+| `t09b_playAfterScrub` | `playTapMaxMs` + `playStartMaxMs` on tapping Play immediately after a scrub | Play after tap |
 | `t10_splitDeleteUndo` | `editMaxMs` (store change to the timeline's commit), `previewApplyMaxMs` | Split, delete, undo |
 | `t11_layeredScrub` | The drag and settle metrics on the layered project | Scrubbing with layers |
 | `t12_export` | `exportMaxMs` for the 40 s project at its default settings | Export throughput |
