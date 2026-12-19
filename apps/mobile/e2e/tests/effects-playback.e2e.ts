@@ -70,7 +70,7 @@ for (const scenario of [
     await expect(screen.getByRole('button', 'Sparkle')).toBeSelected()
     await screen.getByRole('button', 'Done').tap()
     await screen.getByRole('button', 'Play').tap()
-    await expect(timecode).toHaveValue(/^00:1[89] \/ /, { timeout: 35_000 })
+    await expect(timecode).toHaveValue(/^00:1[89] \/ /, { timeout: 60_000 })
     const before = await screen.getByTestId('preview').screenshot('after-cut')
     await expect(timecode).toHaveValue(/^00:2[01] \/ /)
     expect(

@@ -57,7 +57,6 @@ test.describe('without captions', () => {
     await expect(screen.getByText('Lowers the quality to fit')).toBeVisible()
     await screen.getByLabel(/^Custom$/).tap()
     await screen.getByTestId('export-size-custom').fill('8')
-    await device.back()
     await screen.scrollUntilVisible(screen.getByText(/Estimated file size/))
     await screen.getByTestId('export-start').tap()
     await expect(screen.getByText('Saved to gallery')).toBeVisible({
