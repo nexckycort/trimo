@@ -14,6 +14,7 @@ import {
 import { redoWithNotice, undoWithNotice } from './history-notice'
 import { attachTimeline, playhead, scrubbed } from './playback'
 import { fromTimelineSelection, toTimelineSelection } from './selection'
+import { closeSource } from './source-monitor'
 import { applyTimelineOp, type TimelineOp } from './timeline/ops'
 import type { TimelineSelection } from './timeline/scene'
 import { Timeline } from './timeline/timeline'
@@ -25,6 +26,7 @@ const commitOp = (op: TimelineOp) =>
   edit((project) => applyTimelineOp(project, op))
 
 const selectOnTimeline = (selection: TimelineSelection) => {
+  if (selection) closeSource()
   select(fromTimelineSelection(selection))
   if (selection?.lane === 'transition') openPanel(TRANSITION_TOOL_ID)
 }
