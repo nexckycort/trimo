@@ -56,7 +56,7 @@ Leave gaps so others can slot in. Delete is `1000`, except on a clip, where it s
 | Scope | Taken today |
 | --- | --- |
 | `root` | Edit 100, Audio 200, Text 300, Overlay 400, Filters 500, Canvas 600, Social preview 650, Storyboard 670, Chapters 675, Record 850, Add 900 |
-| `clip` | Split 100, Delete 110, Animation 140, Speed 150, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Silences 240, Transcript 245 (web), Snap cuts 250, Volume 300, Fade 310, Extract audio 320, Clean up 330, Filters 400, Effects 405, Adjust 410, HSL 415, Transform 500, Crop 510, Curve 520, Stabilize 530 |
+| `clip` | Split 100, Delete 110, Animation 140, Speed 150, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Silences 240, Transcript 245, Snap cuts 250, Volume 300, Fade 310, Extract audio 320, Clean up 330, Filters 400, Effects 405, Adjust 410, HSL 415, Transform 500, Crop 510, Curve 520, Stabilize 530 |
 | `audio` | Volume 100, Fade 310, Clean up 320, Delete 1000 |
 | `text` | Link 40 (captions only), Templates 50, Edit 100, Duplicate 110 (web; mobile duplicates from the preview), Font 150, Words 160, Style 200, Animation 250, Curve 260, Delete 1000 |
 | `transition` | Transition 100 |
@@ -65,6 +65,8 @@ Leave gaps so others can slot in. Delete is `1000`, except on a clip, where it s
 | `menu:audio` | Music 100, From video 150, Record voice 200, Beats 300 |
 | `menu:text` | Add text 100, Captions 200, Caption lines 210, Stickers 300, Emoji 310, Brand 320, Brand kit 330 |
 | `menu:filters` | Add filter 100, Clip filter 200 |
+
+The mobile Transcript tool (`apps/mobile/src/editor/transcript/`, `clip.transcript` 245) uses the on-device speech recognizer (the same one as auto-captions) to cut selected words from a video clip. It needs Android 14+ for word timings. iOS reports exact word ends; on Android the end of a word is the start of the next one, and the last word of each recognizer result has no reliable end, so it stays visible but cannot be selected. Tap words to select them and touch and hold one to select the range from the last word tapped. English and Spanish filler suggestions follow the chosen language. The panel previews the duration from `planTranscriptCut` and applies `cutTranscript` in one undo step. Captions spanning the cut shorten. Audio clips and overlays starting inside a cut block it.
 
 Suggested: clip timing 150–290 (speed, reverse, freeze, duplicate, replace), look 410–490 (adjust, chroma key, mask, blend), audio extras 310–390 (fades, extract audio), captions in `menu:text` 200, voice-over in `menu:audio` 200, canvas/transform at `root` 600, camera at `root` 850.
 
