@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { addVideoAudio } from './audio.ts'
 import {
   applyCutout,
   canCutout,
@@ -8,6 +9,7 @@ import {
   MAX_CUTOUT_US,
   matteAssetIds,
   mediaAssets,
+  pictureAssets,
   removeCutout,
   setCutoutFeather,
 } from './cutout.ts'
@@ -195,6 +197,23 @@ describe('matte assets', () => {
     const project = withPip()
 
     expect(mediaAssets(project)).toBe(project.assets)
+  })
+
+  test('a video heard but never seen is left out of the picture assets', () => {
+    const project = addVideoAudio(
+      cutOut(),
+      videoAsset('sound', 4_000_000),
+      'a1',
+      0
+    )
+
+    expect(Object.keys(pictureAssets(project)).toSorted()).toEqual(['a', 'pip'])
+  })
+
+  test('without mattes or sound-only videos the picture assets are the project assets', () => {
+    const project = withPip()
+
+    expect(pictureAssets(project)).toBe(project.assets)
   })
 
   test('are pruned once the cutout is off', () => {

@@ -314,6 +314,7 @@ export {
   MAX_CUTOUT_US,
   matteAssetIds,
   mediaAssets,
+  pictureAssets,
   removeCutout,
   setCutoutFeather,
 } from './cutout.ts'

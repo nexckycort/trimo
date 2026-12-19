@@ -40,12 +40,14 @@ export const pickVideoSound = () =>
   busyWhile(async (): Promise<Asset | 'silent' | null> => {
     const video = (await launchVideoPicker(false)).at(0)
     if (!video) return null
-    const energy = await TrimoEngine.measureAudioEnergy(
+    const hasAudio = await TrimoEngine.measureAudioEnergy(
       video.uri,
       0,
       AUDIO_PROBE_US
-    ).catch(reportAndReturn('media-import', null))
-    if (energy?.hasAudio === false) return 'silent'
+    )
+      .then((energy) => energy.hasAudio)
+      .catch(reportAndReturn('media-import', false))
+    if (!hasAudio) return 'silent'
     const id = randomUUID()
     return {
       id,
