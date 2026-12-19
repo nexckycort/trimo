@@ -9,6 +9,7 @@ import { ExportSettingsProvider } from '@/export/export-settings'
 import { ExportSettingsPanel } from '@/export/export-settings-panel'
 import { editorOpened } from '@/lib/busy'
 import { createStyles } from '@/theme/use-theme'
+import { clearMix } from './audio/mix-store'
 import { useVoiceActivitySync } from './audio/use-voice-activity'
 import { EditorHeader } from './editor-header'
 import { useEditor, useShownProject } from './editor-store'
@@ -64,6 +65,7 @@ export function EditorScreen({ view }: { view: EditorView }) {
   }, [])
   useVoiceActivitySync()
   useEffect(() => cancelMotionAnalyses, [])
+  useEffect(() => clearMix, [])
   useEffect(() => () => setPreviewFullscreen(false), [])
 
   return (

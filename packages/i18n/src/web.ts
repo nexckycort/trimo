@@ -1,3 +1,4 @@
+import { enAudioMix } from './en-audio-mix.ts'
 import { enBrand } from './en-brand.ts'
 import { enCompress } from './en-compress.ts'
 import { enEditing } from './en-editing.ts'
@@ -20,6 +21,7 @@ import { enWebText } from './en-web-text.ts'
 import { enWebTools } from './en-web-tools.ts'
 import { enWebVisual } from './en-web-visual.ts'
 import { enWeb } from './en-web.ts'
+import { esAudioMix } from './es-audio-mix.ts'
 import { esBrand } from './es-brand.ts'
 import { esCompress } from './es-compress.ts'
 import { esEditing } from './es-editing.ts'
@@ -64,6 +66,7 @@ export const en = {
   ...enWebTemplates,
   ...enWebMedia,
   ...enWebArchive,
+  ...enAudioMix,
   ...enWebAudioMix,
   ...enWebText,
   ...enWebTools,
@@ -88,6 +91,7 @@ export const es: typeof en = {
   ...esWebTemplates,
   ...esWebMedia,
   ...esWebArchive,
+  ...esAudioMix,
   ...esWebAudioMix,
   ...esWebText,
   ...esWebTools,

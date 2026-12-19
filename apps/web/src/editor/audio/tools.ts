@@ -91,7 +91,7 @@ export const audioTools: Tool[] = [
   },
   {
     id: 'audio.mixCheck',
-    label: strings.webAudioMix.title,
+    label: strings.audioMix.title,
     icon: GraphicEqIcon,
     scope: 'menu:audio',
     order: 390,
