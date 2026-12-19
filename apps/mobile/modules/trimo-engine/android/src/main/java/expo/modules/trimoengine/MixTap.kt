@@ -84,22 +84,52 @@ class LoudnessSink : MixSink {
   override fun onOutput(samples: ByteBuffer, format: AudioFormat) {
     val meter = meter ?: return
     val frames = samples.remaining() / format.bytesPerFrame
+    if (frames == 0) return
     if (floats.size < frames * MixChains.CHANNELS) floats = FloatArray(frames * MixChains.CHANNELS)
-    val isFloat = format.encoding == C.ENCODING_PCM_FLOAT
-    for (frame in 0 until frames) {
-      val left = next(samples, isFloat)
-      val right = if (channels == 1) left else next(samples, isFloat)
-      repeat(channels - 2) { next(samples, isFloat) }
-      floats[frame * 2] = left
-      floats[frame * 2 + 1] = right
+    val source = samples.order(ByteOrder.nativeOrder())
+    if (format.encoding == C.ENCODING_PCM_FLOAT) {
+      readFloat(source, frames)
+    } else {
+      readShort(source, frames)
     }
     meter.add(floats, frames * MixChains.CHANNELS)
   }
 
   fun reading() = meter?.finish() ?: LoudnessReading(null, null)
 
-  private fun next(samples: ByteBuffer, isFloat: Boolean) =
-    if (isFloat) samples.getFloat() else samples.getShort() / SHORT_SCALE
+  private fun readFloat(source: ByteBuffer, frames: Int) {
+    if (channels == 2) {
+      for (frame in 0 until frames) {
+        floats[frame * 2] = source.getFloat()
+        floats[frame * 2 + 1] = source.getFloat()
+      }
+      return
+    }
+    for (frame in 0 until frames) {
+      val left = source.getFloat()
+      val right = if (channels == 1) left else source.getFloat()
+      repeat(channels - 2) { source.getFloat() }
+      floats[frame * 2] = left
+      floats[frame * 2 + 1] = right
+    }
+  }
+
+  private fun readShort(source: ByteBuffer, frames: Int) {
+    if (channels == 2) {
+      for (frame in 0 until frames) {
+        floats[frame * 2] = source.getShort() / SHORT_SCALE
+        floats[frame * 2 + 1] = source.getShort() / SHORT_SCALE
+      }
+      return
+    }
+    for (frame in 0 until frames) {
+      val left = source.getShort() / SHORT_SCALE
+      val right = if (channels == 1) left else source.getShort() / SHORT_SCALE
+      repeat(channels - 2) { source.getShort() }
+      floats[frame * 2] = left
+      floats[frame * 2 + 1] = right
+    }
+  }
 
   private companion object {
     const val SHORT_SCALE = 32_768f

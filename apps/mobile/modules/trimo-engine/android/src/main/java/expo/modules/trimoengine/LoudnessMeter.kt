@@ -148,19 +148,33 @@ private class LoudnessFilter(b: DoubleArray, a: DoubleArray, rate: Double) {
 
 private class TruePeak {
   private val history = FloatArray(TAPS * 2)
+  private val phase0 = PHASES[0]
+  private val phase1 = PHASES[1]
+  private val phase2 = PHASES[2]
   private var cursor = 0
   private var peak = 0.0
 
   fun add(sample: Float) {
     history[cursor] = sample
     history[cursor + TAPS] = sample
-    cursor = (cursor + 1) % TAPS
-    peak = max(peak, abs(sample).toDouble())
-    for (phase in PHASES) {
-      var interpolated = 0.0
-      for (i in 0 until TAPS) interpolated += phase[i] * history[cursor + i]
-      peak = max(peak, abs(interpolated))
+    cursor = (cursor + 1) and MASK
+    val direct = abs(sample).toDouble()
+    if (direct > peak) peak = direct
+    var interpolated0 = 0.0
+    var interpolated1 = 0.0
+    var interpolated2 = 0.0
+    for (i in 0 until TAPS) {
+      val value = history[cursor + i]
+      interpolated0 += phase0[i] * value
+      interpolated1 += phase1[i] * value
+      interpolated2 += phase2[i] * value
     }
+    val peak0 = abs(interpolated0)
+    if (peak0 > peak) peak = peak0
+    val peak1 = abs(interpolated1)
+    if (peak1 > peak) peak = peak1
+    val peak2 = abs(interpolated2)
+    if (peak2 > peak) peak = peak2
   }
 
   fun finish(): Double {
@@ -170,6 +184,7 @@ private class TruePeak {
 
   private companion object {
     const val TAPS = 16
+    const val MASK = TAPS - 1
     val PHASES = listOf(0.25, 0.5, 0.75).map { fraction ->
       val coefficients = DoubleArray(TAPS) { index ->
         val x = index - (TAPS / 2 - 1) - fraction
