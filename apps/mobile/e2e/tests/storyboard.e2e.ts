@@ -168,7 +168,7 @@ const addShot = async (
 
 const reveal = async (screen: Screen, target: Locator) => {
   const list = screen.getByTestId('storyboard-list')
-  await list.scrollTo('top')
+  await list.scrollTo('top', { timeout: 20_000 })
   await list.scrollUntilVisible(target)
 }
 

@@ -63,7 +63,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private var seekShowsEdit = false
   private val redrawStep = RedrawStep()
 
-  private var scrubbing = false
+  @Volatile private var scrubbing = false
   private var scrubTargetMs = C.TIME_UNSET
   private var muted = false
 
@@ -87,6 +87,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     onSeekSettled()
     if (!showsEdit) markApplied()
   }
+
+  private val scrubPacing = ScrubSeekPacing(handler) { if (!seekInFlight) flushSeek() }
 
   private val frameShown = Runnable { markApplied() }
 
@@ -234,6 +236,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   fun setScrubbing(enabled: Boolean) {
     if (enabled == scrubbing) return
     scrubbing = enabled
+    scrubPacing.reset()
     if (enabled) {
       scrubTargetMs = C.TIME_UNSET
       player?.volume = 0f
@@ -245,6 +248,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     scrubTargetMs = C.TIME_UNSET
     EngineTrace.begin("scrub-settle")
     if (targetMs == C.TIME_UNSET || isShowing(targetMs)) {
+      if (targetMs != C.TIME_UNSET) pendingSeekMs = C.TIME_UNSET
       if (!seekInFlight) EngineTrace.end("scrub-settle")
       return
     }
@@ -269,6 +273,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   fun release() {
     TRACED.forEach(EngineTrace::end)
     EngineActivity.previewPlaying = false
+    scrubPacing.reset()
     handler.removeCallbacksAndMessages(null)
     buildGeneration++
     val p = player ?: return
@@ -347,7 +352,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private fun ensurePlayer(layered: Boolean): CompositionPlayer {
     player?.let { return it }
-    val builder = PreviewPlayers.builder(context)
+    val builder = PreviewPlayers.builder(context) { scrubbing }
       .experimentalSetEnableReplayableCache(true)
       .setLoadControl(previewLoadControl())
     if (layered) builder.setVideoGraphFactory(MultipleInputVideoGraph.Factory())
@@ -485,7 +490,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (!hasComposition || redrawPending) return false
     if (awaitingFirstFrame) return positionMs == lastPositionMs
     if (seekInFlight) return positionMs == seekTargetMs
-    return !p.playWhenReady && pendingSeekMs == C.TIME_UNSET && p.playbackState == Player.STATE_READY &&
+    return !p.playWhenReady && p.playbackState == Player.STATE_READY &&
       p.currentPosition == positionMs
   }
 
@@ -493,6 +498,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val p = player
     val target = pendingSeekMs
     if (p == null || !hasComposition || awaitingFirstFrame || (target == C.TIME_UNSET && !redrawPending)) return
+    if (scrubbing && !redrawPending && !replayPending && scrubPacing.defer()) return
     val wantedMs = if (target == C.TIME_UNSET) p.currentPosition else target
     val inPlace = redrawPending && wantedMs == p.currentPosition
     if (!inPlace) redrawStep.reset()

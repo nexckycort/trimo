@@ -37,6 +37,7 @@ patch_module() {
   local sources=()
   mkdir -p "$src/$root" "$out" "$unpacked" "$aar"
   for class in "$@"; do
+    mkdir -p "$(dirname "$src/$root/$class.java")"
     fetch "https://raw.githubusercontent.com/androidx/media/$MEDIA3/$root/$class.java" "$src/$root/$class.java"
     sources+=("$src/$root/$class.java")
   done
@@ -46,7 +47,7 @@ patch_module() {
   (cd "$unpacked" && unzip -q "$WORK/$module/classes.jar")
   for class in "$@"; do
     test -f "$out/$package/$class.class"
-    find "$unpacked/$package" -maxdepth 1 \( -name "$class.class" -o -name "$class\$*.class" \) -delete
+    rm -f "$unpacked/$package/$class.class" "$unpacked/$package/$class"\$*.class
   done
   cp -r "$out/." "$unpacked/"
   (cd "$aar" && unzip -q "$WORK/$module.aar")
@@ -60,6 +61,6 @@ patch_module() {
 
 patch_module common 2 "video-graph.patch" androidx/media3/common VideoGraph
 classpath="$WORK/out-common:$classpath"
-patch_module exoplayer 5 "playback-video-graph-wrapper.patch media-codec-video-renderer.patch" androidx/media3/exoplayer/video PlaybackVideoGraphWrapper MediaCodecVideoRenderer
+patch_module exoplayer 8 "playback-video-graph-wrapper.patch media-codec-video-renderer.patch media-codec-renderer.patch" androidx/media3/exoplayer video/PlaybackVideoGraphWrapper video/MediaCodecVideoRenderer mediacodec/MediaCodecRenderer
 patch_module effect 10 "multiple-input-video-graph.patch external-texture-manager.patch" androidx/media3/effect DefaultVideoCompositor MultipleInputVideoGraph ExternalTextureManager
 patch_module transformer 2 "audio-graph.patch sequence-renderers-factory.patch" androidx/media3/transformer AudioGraph SequenceRenderersFactory

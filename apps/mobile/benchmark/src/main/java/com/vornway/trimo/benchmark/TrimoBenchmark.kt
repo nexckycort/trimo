@@ -190,12 +190,17 @@ class TrimoBenchmark {
     SystemClock.sleep(3_000)
   }
 
-  @Test fun t09_playAfterTap() = measure(
+  @Test fun t09_playAfterTap() = playAfterTap(scrub = false)
+
+  @Test fun t09b_playAfterScrub() = playAfterTap(scrub = true)
+
+  private fun playAfterTap(scrub: Boolean) = measure(
     SectionMetric("play-tap", "playTap"),
     SectionMetric("play", "playStart"),
     iterations = 5,
     setup = { edit(this, Bench.SIMPLE) },
   ) {
+    if (scrub) editor.scrub(0.7f, 0.4f, 700, 80, Bench.GESTURE)
     editor.tap(Editor.PLAY)
     SystemClock.sleep(2_000)
     editor.tap(Editor.PAUSE)

@@ -4,7 +4,12 @@ import { expect, type Locator } from 'e2e'
 import { adb, clearLog, playbackErrors } from './support/adb.ts'
 import { createProject, freshApp, SEEDED } from './support/app.ts'
 import { pictureDifference, pixelDifference } from './support/pixels.ts'
-import { dragWithoutFling, scrubBy, selectClipAt } from './support/timeline.ts'
+import {
+  dragWithoutFling,
+  openTool,
+  scrubBy,
+  selectClipAt,
+} from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
@@ -152,20 +157,7 @@ test('the transform panel has position, zoom and rotation sliders, and holding t
 }) => {
   const preview = screen.getByTestId('preview')
   await selectClipAt(screen, device, 0)
-  const transform = screen.getByTestId('tool-clip.transform')
-  const tool = await box(screen.getByTestId('tool-clip.split'))
-  const width = (await box(screen.getByTestId('timeline'))).width
-  const y = Math.round(tool.y + tool.height / 2)
-  await expect(async () => {
-    if (!(await transform.isVisible()))
-      dragWithoutFling(
-        device,
-        { x: Math.round(width * 0.8), y },
-        { x: Math.round(width * 0.25), y }
-      )
-    await expect(transform).toBeVisible({ timeout: 2_000 })
-  }).toPass({ timeout: 20_000 })
-  await transform.tap()
+  await openTool(screen, device, screen.getByTestId('tool-clip.transform'))
   for (const label of ['Position X', 'Position Y', 'Zoom', 'Rotation'])
     await expect(screen.getByLabel(label, { exact: true })).toBeVisible()
 
