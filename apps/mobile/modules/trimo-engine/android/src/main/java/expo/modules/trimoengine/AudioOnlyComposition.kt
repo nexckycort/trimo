@@ -35,6 +35,7 @@ object AudioOnlyComposition {
                 segment.outUs,
                 segment.sourceDurationUs,
                 Effects(AudioMix.processorsFor(segment, MainTrack.crossfadeUs(timeline.segments, index)), emptyList()),
+                removeVideo = true,
               ),
               segment.speed,
               timeline.canvas.fps,
@@ -55,6 +56,7 @@ object AudioOnlyComposition {
           overlay.outUs,
           overlay.sourceDurationUs,
           Effects(AudioMix.gain(overlay.volume), emptyList()),
+          removeVideo = true,
         ),
       )
       lane.build()

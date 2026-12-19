@@ -86,6 +86,7 @@ object CompositionFactory {
     outUs: Long,
     sourceDurationUs: Long,
     effects: Effects,
+    removeVideo: Boolean = false,
   ): EditedMediaItem {
     val clipping = MediaItem.ClippingConfiguration.Builder()
       .setStartPositionUs(inUs)
@@ -97,6 +98,7 @@ object CompositionFactory {
       .build()
     return EditedMediaItem.Builder(mediaItem)
       .setDurationUs(maxOf(sourceDurationUs, outUs))
+      .setRemoveVideo(removeVideo)
       .setEffects(effects)
       .build()
   }

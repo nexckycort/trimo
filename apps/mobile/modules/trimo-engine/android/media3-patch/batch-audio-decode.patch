@@ -1,0 +1,183 @@
+--- libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderBaseRenderer.java	2026-12-19 14:13:59.880438514 -0500
++++ libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderBaseRenderer.java	2026-12-19 15:05:18.425374164 -0500
+@@ -17,6 +17,7 @@
+ package androidx.media3.transformer;
+ 
+ import static androidx.media3.decoder.DecoderInputBuffer.BUFFER_REPLACEMENT_MODE_DISABLED;
++import static androidx.media3.decoder.DecoderInputBuffer.BUFFER_REPLACEMENT_MODE_DIRECT;
+ import static androidx.media3.exoplayer.source.SampleStream.FLAG_REQUIRE_FORMAT;
+ import static androidx.media3.transformer.AssetLoader.SUPPORTED_OUTPUT_TYPE_DECODED;
+ import static androidx.media3.transformer.AssetLoader.SUPPORTED_OUTPUT_TYPE_ENCODED;
+@@ -39,6 +40,8 @@
+ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
+ 
++import java.nio.ByteBuffer;
++
+ /* package */ abstract class ExoAssetLoaderBaseRenderer extends BaseRenderer {
+ 
+   protected long streamStartPositionUs;
+@@ -52,6 +55,17 @@
+   private final AssetLoader.Listener assetLoaderListener;
+   private final DecoderInputBuffer decoderInputBuffer;
+ 
++  private static final int BATCHED_INPUT_MAX_SAMPLE_COUNT = 64;
++
++  // Trimo patch: batching audio samples into one decoder input buffer per queueInputBuffer call.
++  private final DecoderInputBuffer batchingSampleBuffer =
++      new DecoderInputBuffer(BUFFER_REPLACEMENT_MODE_DIRECT);
++  private boolean batchedDecoderInput;
++  private boolean hasPendingBatchedSample;
++  private long pendingSampleTimeUs;
++  private int batchedInputSampleCount;
++  private long batchedInputTimeUs;
++
+   private boolean isRunning;
+   private boolean shouldInitDecoder;
+   private boolean hasPendingConsumerInput;
+@@ -250,6 +264,7 @@
+       }
+       initDecoder(inputFormat);
+       shouldInitDecoder = false;
++      batchedDecoderInput = shouldBatchDecoderInput();
+     }
+ 
+     return true;
+@@ -295,6 +310,24 @@
+   }
+ 
+   /**
++   * Returns whether consecutive samples can be batched into single decoder input buffers.
++   *
++   * <p>Decoding pays a binder round-trip per queued input buffer, which dominates the time of
++   * analyzing and exporting long files. Only AOSP software decoders are batched: they decode every
++   * frame of a multi-frame access unit, while hardware decoders may consume only the first one.
++   */
++  private boolean shouldBatchDecoderInput() {
++    if (getTrackType() != C.TRACK_TYPE_AUDIO
++        || inputFormat == null
++        || decoder == null
++        || !MimeTypes.AUDIO_AAC.equals(inputFormat.sampleMimeType)) {
++      return false;
++    }
++    String codecName = decoder.getName();
++    return codecName.startsWith("c2.android.") || codecName.startsWith("OMX.google.");
++  }
++
++  /**
+    * Attempts to read input data and pass it to the decoder.
+    *
+    * @return Whether it may be possible to read more data immediately by calling this method again.
+@@ -302,6 +335,9 @@
+    */
+   @RequiresNonNull("decoder")
+   private boolean feedDecoderFromInput() throws ExportException {
++    if (batchedDecoderInput) {
++      return feedBatchedDecoderInput();
++    }
+     if (!decoder.maybeDequeueInputBuffer(decoderInputBuffer)) {
+       return false;
+     }
+@@ -319,6 +355,87 @@
+     return true;
+   }
+ 
++  @RequiresNonNull("decoder")
++  private boolean feedBatchedDecoderInput() throws ExportException {
++    boolean madeProgress = false;
++    while (true) {
++      if (hasPendingBatchedSample) {
++        // Append the sample that a batch boundary cut short, before reading anything new.
++        if (batchedInputSampleCount == 0) {
++          if (!decoder.maybeDequeueInputBuffer(decoderInputBuffer)) {
++            break;
++          }
++          batchedInputTimeUs = pendingSampleTimeUs;
++        }
++        int sampleSize = checkNotNull(batchingSampleBuffer.data).remaining();
++        ByteBuffer batchData = checkNotNull(decoderInputBuffer.data);
++        if (batchData.remaining() < sampleSize) {
++          if (batchedInputSampleCount == 0) {
++            // Samples larger than the codec input buffer fail like in the non-batched path.
++            decoderInputBuffer.ensureSpaceForWrite(sampleSize);
++          }
++          queueBatchedDecoderInput();
++          madeProgress = true;
++          continue;
++        }
++        batchData.put(checkNotNull(batchingSampleBuffer.data));
++        batchingSampleBuffer.clear();
++        hasPendingBatchedSample = false;
++        batchedInputSampleCount++;
++        madeProgress = true;
++        if (batchedInputSampleCount == BATCHED_INPUT_MAX_SAMPLE_COUNT) {
++          queueBatchedDecoderInput();
++          break;
++        }
++        continue;
++      }
++      batchingSampleBuffer.clear();
++      @ReadDataResult int result = readSource(getFormatHolder(), batchingSampleBuffer, 0);
++      if (result == C.RESULT_FORMAT_READ) {
++        throw new IllegalStateException("Format changes are not supported.");
++      }
++      if (result != C.RESULT_BUFFER_READ) {
++        break;
++      }
++      if (batchingSampleBuffer.isEndOfStream()) {
++        batchingSampleBuffer.clear();
++        // The end of stream is re-readable, so queueing it can wait for a free codec input buffer.
++        if (decoder.maybeDequeueInputBuffer(decoderInputBuffer)) {
++          checkNotNull(decoderInputBuffer.data).limit(0);
++          decoderInputBuffer.addFlag(C.BUFFER_FLAG_END_OF_STREAM);
++          decoderInputBuffer.timeUs = C.TIME_END_OF_SOURCE;
++          onDecoderInputReady(decoderInputBuffer);
++          decoder.queueInputBuffer(decoderInputBuffer);
++          madeProgress = true;
++        }
++        break;
++      }
++      batchingSampleBuffer.flip();
++      mediaClock.updateTimeForTrackType(getTrackType(), batchingSampleBuffer.timeUs);
++      if (shouldDropInputBuffer(batchingSampleBuffer)) {
++        madeProgress = true;
++        continue;
++      }
++      hasPendingBatchedSample = true;
++      pendingSampleTimeUs = batchingSampleBuffer.timeUs;
++    }
++    queueBatchedDecoderInput();
++    return madeProgress;
++  }
++
++  @RequiresNonNull("decoder")
++  private void queueBatchedDecoderInput() throws ExportException {
++    if (batchedInputSampleCount == 0) {
++      return;
++    }
++    decoderInputBuffer.flip();
++    decoderInputBuffer.timeUs = batchedInputTimeUs;
++    onDecoderInputReady(decoderInputBuffer);
++    decoder.queueInputBuffer(decoderInputBuffer);
++    batchedInputSampleCount = 0;
++    batchedInputTimeUs = C.TIME_UNSET;
++  }
++
+   /**
+    * Attempts to read input data and pass it to the sample consumer.
+    *
+--- libraries/transformer/src/main/java/androidx/media3/transformer/DefaultDecoderFactory.java	2026-12-19 14:13:59.880719266 -0500
++++ libraries/transformer/src/main/java/androidx/media3/transformer/DefaultDecoderFactory.java	2026-12-19 14:14:40.983373530 -0500
+@@ -244,6 +244,12 @@
+   public DefaultCodec createForAudioDecoding(Format format, @Nullable LogSessionId logSessionId)
+       throws ExportException {
+     MediaFormat mediaFormat = createMediaFormatFromFormat(format);
++    // Trimo patch: large input buffers let ExoAssetLoaderBaseRenderer batch consecutive samples into
++    // one MediaCodec queueInputBuffer call, which dominates the time of analyzing long files.
++    int requestedMaxInputSize =
++        format.maxInputSize == Format.NO_VALUE ? 0 : format.maxInputSize;
++    mediaFormat.setInteger(
++        MediaFormat.KEY_MAX_INPUT_SIZE, max(requestedMaxInputSize, 64 * 1024));
+     return createCodecForMediaFormat(
+         mediaFormat,
+         format,

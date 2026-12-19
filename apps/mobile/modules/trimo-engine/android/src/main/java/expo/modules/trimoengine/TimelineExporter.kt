@@ -16,6 +16,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.AudioEncoderSettings
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
+import androidx.media3.transformer.ExperimentalAnalyzerModeFactory
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
@@ -92,7 +93,11 @@ class TimelineExporter(
       ?: return promise.reject("ERR_EXPORT_EMPTY", "The project has no clips to measure", null)
     cleanDirectory()
     val output = File(dir, "measure.m4a")
-    begin(composition, ExportJob(buildTransformer(0, MEASURE_AUDIO_BITRATE, "h264"), Kind.MEASURE, listOf(output), promise, 1.0) { job ->
+    val transformer = ExperimentalAnalyzerModeFactory.buildAnalyzer(
+      context,
+      Transformer.Builder(context).setLooper(handler.looper).build(),
+    )
+    begin(composition, ExportJob(transformer, Kind.MEASURE, listOf(output), promise, 1.0) { job ->
       val reading = sink.reading()
       job.files.forEach(File::delete)
       job.promise.resolve(
@@ -334,7 +339,6 @@ class TimelineExporter(
   private companion object {
     const val TAG = "TimelineExporter"
     const val POLL_MS = 200L
-    const val MEASURE_AUDIO_BITRATE = 64_000
     const val GIF_ENCODE_SHARE = 0.5
     const val GIF_MIN_BITRATE = 2_000_000
     const val GIF_BITS_PER_PIXEL = 0.3

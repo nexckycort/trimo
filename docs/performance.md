@@ -101,7 +101,24 @@ The suite opens two projects that `scripts/bench/make-project.ts` generates and 
 | `t11_layeredScrub` | The drag and settle metrics on the layered project | Scrubbing with layers |
 | `t12_export` | `exportMaxMs` for the 40 s project at its default settings | Export throughput |
 
-The timeline is a Skia `SurfaceView`, which the platform's frame metrics don't see, so `timelineDroppedFrames` counts the gaps between its buffer swaps on the UI thread during the drag.
+- The timeline is a Skia `SurfaceView`, which the platform's frame metrics don't see, so `timelineDroppedFrames` counts the gaps between its buffer swaps on the UI thread during the drag.
+
+## Audio mix analysis
+
+The mix check (`Analizar mezcla`) runs the whole timeline through the export mixer without writing a file. It reads every source twice as fast as realtime or better; measured on a release build, on the Xiaomi 11T Pro (high-end, so it only shows what fails even with a fast chip), with a 10-minute project of two mono AAC tracks:
+
+| | Time | Readings |
+| --- | --- | --- |
+| Before | 91 s | `-25.8 LUFS`, `-15.3 dBTP`, `0.1 LU` |
+| After | 6.4 s | identical |
+
+What got the time down, in order of impact:
+
+- The analyzer feeds audio-only items (`removeVideo`), so no video frames are ever decoded.
+- The patched Media3 batches up to 64 consecutive AAC samples into one MediaCodec input buffer (`media3-patch/batch-audio-decode.patch`): queueing an input buffer costs a binder round-trip, which used to dominate. Only AOSP software decoders batch, and the decoded PCM is bit-identical.
+- The true-peak interpolation and the meter's input conversion lost their per-sample allocations.
+
+The analyzer must keep matching the export mixer exactly, so the readings stay identical; the parity fixtures in `apps/mobile/modules/trimo-engine/fixtures/loudness-parity.txt` and `apps/mobile/modules/trimo-engine/loudness-parity.test.ts` pin the meter, and the mix e2e (`apps/mobile/e2e/tests/mix-check.e2e.ts`) pins the flow.
 
 ### Baseline profile
 
