@@ -39,7 +39,7 @@ export const toProjectArchive = (
   const pruned = pruneAssets(project)
   const assets = Object.values(pruned.assets).map((asset) => ({
     asset,
-    path: `${MEDIA_DIR}${asset.id}${extensionOf(asset.uri)}`,
+    path: `${MEDIA_DIR}${asset.id}${archiveExtension(asset.uri)}`,
   }))
   const luts = Object.values(pruned.luts ?? {}).map((lut) => ({
     lut,
@@ -164,6 +164,14 @@ const lutPath = (id: string) => `${LUT_DIR}${id}.cube`
 
 const SAFE_ID = /^[A-Za-z0-9_-]+$/
 
+export const isSafeArchiveId = (id: string) => SAFE_ID.test(id)
+
+export const archiveExtension = (uri: string) => {
+  const name = uri.split(/[?#]/)[0]!.split('/').at(-1) ?? ''
+  const match = /\.[A-Za-z0-9]{1,8}$/.exec(name)
+  return match ? match[0].toLowerCase() : ''
+}
+
 const decodeManifest = Schema.decodeUnknownOption(
   Schema.fromJsonString(ArchiveManifest)
 )
@@ -172,17 +180,12 @@ const isPackedAsset = (
   asset: { id: string; uri: string },
   files: ReadonlySet<string>
 ) =>
-  SAFE_ID.test(asset.id) &&
-  asset.uri === `${MEDIA_DIR}${asset.id}${extensionOf(asset.uri)}` &&
+  isSafeArchiveId(asset.id) &&
+  asset.uri === `${MEDIA_DIR}${asset.id}${archiveExtension(asset.uri)}` &&
   files.has(asset.uri)
 
 const isPackedLut = (
   lut: { id: string; uri: string },
   files: ReadonlySet<string>
-) => SAFE_ID.test(lut.id) && lut.uri === lutPath(lut.id) && files.has(lut.uri)
-
-const extensionOf = (uri: string) => {
-  const name = uri.split(/[?#]/)[0]!.split('/').at(-1) ?? ''
-  const match = /\.[A-Za-z0-9]{1,8}$/.exec(name)
-  return match ? match[0].toLowerCase() : ''
-}
+) =>
+  isSafeArchiveId(lut.id) && lut.uri === lutPath(lut.id) && files.has(lut.uri)
