@@ -77,34 +77,32 @@ class GifEncoder(
   private fun frameBlock(indices: ByteArray, previous: ByteArray?, delay: Int): ByteArray {
     val box = if (previous != null) changedBox(indices, previous) else Box(0, 0, width, height)
     val data = GifLzw.encode(cropped(indices, previous, box), MIN_CODE_SIZE)
-    val out = java.io.ByteArrayOutputStream(data.size + 64)
-    val little = ByteBuffer.allocate(18).order(ByteOrder.LITTLE_ENDIAN)
-    little.put(0x21)
-    little.put(0xf9.toByte())
-    little.put(4)
-    little.put(((1 shl 2) or (if (previous != null) 1 else 0)).toByte())
-    little.putShort(delay.toShort())
-    little.put(TRANSPARENT.toByte())
-    little.put(0)
-    little.put(0x2c)
-    little.putShort(box.left.toShort())
-    little.putShort(box.top.toShort())
-    out.write(little.array(), 0, little.position())
-    val size = ByteBuffer.allocate(5).order(ByteOrder.LITTLE_ENDIAN)
-    size.putShort(box.width.toShort())
-    size.putShort(box.height.toShort())
-    size.put(0)
-    out.write(size.array())
-    out.write(MIN_CODE_SIZE)
+    val out = ByteArray(BLOCK_HEAD_BYTES + data.size + (data.size + 254) / 255 + 1)
+    val head = ByteBuffer.wrap(out).order(ByteOrder.LITTLE_ENDIAN)
+    head.put(0x21)
+    head.put(0xf9.toByte())
+    head.put(4)
+    head.put(((1 shl 2) or (if (previous != null) 1 else 0)).toByte())
+    head.putShort(delay.toShort())
+    head.put(TRANSPARENT.toByte())
+    head.put(0)
+    head.put(0x2c)
+    head.putShort(box.left.toShort())
+    head.putShort(box.top.toShort())
+    head.putShort(box.width.toShort())
+    head.putShort(box.height.toShort())
+    head.put(0)
+    head.put(MIN_CODE_SIZE.toByte())
+    var to = BLOCK_HEAD_BYTES
     var at = 0
     while (at < data.size) {
       val length = minOf(255, data.size - at)
-      out.write(length)
-      out.write(data, at, length)
+      out[to] = length.toByte()
+      data.copyInto(out, to + 1, at, at + length)
+      to += length + 1
       at += length
     }
-    out.write(0)
-    return out.toByteArray()
+    return out
   }
 
   private class Box(val left: Int, val top: Int, val width: Int, val height: Int)
@@ -143,5 +141,6 @@ class GifEncoder(
     const val PALETTE_COLORS = 255
     const val MIN_CODE_SIZE = 8
     const val HEADER_BYTES = 6 + 4 + 3 + 768 + 19
+    const val BLOCK_HEAD_BYTES = 19
   }
 }
