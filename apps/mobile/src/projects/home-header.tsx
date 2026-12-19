@@ -70,6 +70,7 @@ export function HomeHeader({ onRecord }: { onRecord: () => void }) {
         <Pressable
           accessibilityRole='button'
           accessibilityLabel={strings.transfer.screenTitle}
+          testID='connect-pc'
           android_ripple={{
             color: colors.border,
             borderless: true,
