@@ -36,6 +36,7 @@ export const enEditing = {
     },
     split: 'Split',
     add: 'Add',
+    media: 'Media',
     edit: 'Edit',
     missing: 'This project no longer exists.',
     corrupt: 'This project file is damaged and could not be opened.',

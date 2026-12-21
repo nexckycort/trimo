@@ -35,7 +35,7 @@ test('a split with a fade transition exports video beyond the cut', async ({
   await selectClipAt(screen, device, 0.5)
   await screen.getByTestId('tool-clip.split').tap()
   await device.back()
-  await expect(screen.getByTestId('tool-edit')).toBeVisible()
+  await expect(screen.getByTestId('tool-media')).toBeVisible()
   await tapTimeline(screen, device, 0)
   await expect(screen.getByRole('heading', 'Transition')).toBeVisible()
   await screen.getByRole('button', 'Fade').tap()

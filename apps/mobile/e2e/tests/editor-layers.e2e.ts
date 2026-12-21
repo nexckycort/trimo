@@ -77,7 +77,7 @@ test('a transition is added on the cut between two clips and playback runs throu
   await selectClipAt(screen, device, 0.5)
   await screen.getByTestId('tool-clip.split').tap()
   await device.back()
-  await expect(screen.getByTestId('tool-edit')).toBeVisible()
+  await expect(screen.getByTestId('tool-media')).toBeVisible()
   await tapTimeline(screen, device, 0)
   await expect(screen.getByRole('heading', 'Transition')).toBeVisible()
   await screen.getByRole('button', 'Fade').tap()

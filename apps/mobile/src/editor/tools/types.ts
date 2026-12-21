@@ -35,6 +35,7 @@ type ToolBase = {
   tone?: 'default' | 'destructive'
   isEnabled?: (state: ToolState) => boolean
   isVisible?: (state: ToolState) => boolean
+  playheadRanges?: (state: ToolState) => readonly number[]
   host?: ComponentType
 }
 

@@ -246,7 +246,7 @@ test('the cut a split makes is a white button', async ({ device, screen }) => {
   await selectClipAt(screen, device, 0.5)
   await screen.getByTestId('tool-clip.split').tap()
   await device.back()
-  await expect(screen.getByTestId('tool-edit')).toBeVisible()
+  await expect(screen.getByTestId('tool-media')).toBeVisible()
   const timeline = screen.getByTestId('timeline')
   const frame = await box(timeline)
   const shot = await timeline.screenshot('cut')

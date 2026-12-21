@@ -4,7 +4,6 @@ import { space } from '@/components/ui/tokens'
 import { strings } from '@/i18n/strings'
 import { isWide } from '@/shell/layout'
 import { createStyles } from '@/theme/use-theme'
-import { useEditor } from '../editor-store'
 import { toolsIn } from './registry'
 import { MAX_LABEL_SCALE, ToolbarItem, ToolButton } from './tool-button'
 import { useBarScope, useToolStore } from './tool-store'
@@ -15,40 +14,42 @@ export function ToolBar() {
   const insets = useSafeAreaInsets()
   const window = useWindowDimensions()
   const fontScale = Math.min(window.fontScale, MAX_LABEL_SCALE)
-  const setSelection = useEditor((state) => state.setSelection)
   const closeMenu = useToolStore((state) => state.closeMenu)
-  const nested = scope !== 'root'
+  const inMenu = scope.startsWith('menu:')
+  const wide = isWide(window.width)
+  const cell = wide
+    ? undefined
+    : Math.max(
+        MIN_CELL,
+        (window.width - (inMenu ? BACK_WIDTH : 0)) / VISIBLE_TOOLS
+      )
 
   return (
     <View
+      testID='tool-bar'
       style={[
         styles.bar,
         { height: BAR_BASE + LABEL_LINE * fontScale + insets.bottom },
       ]}
     >
       <View key={scope} style={[styles.row, { bottom: insets.bottom }]}>
-        {nested ? (
+        {inMenu ? (
           <View style={styles.back}>
             <ToolbarItem
               label={strings.common.back}
               symbol={BACK}
-              onPress={() =>
-                scope.startsWith('menu:') ? closeMenu() : setSelection(null)
-              }
+              onPress={closeMenu}
             />
           </View>
         ) : null}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[
-            styles.tools,
-            isWide(window.width) ? styles.wideTools : null,
-          ]}
+          contentContainerStyle={wide ? styles.wideTools : styles.tools}
         >
           {/* oxlint-disable-next-line react-doctor/rn-no-scrollview-mapped-list -- a scope holds a handful of tools */}
           {toolsIn(scope).map((tool) => (
-            <ToolButton key={tool.id} tool={tool} />
+            <ToolButton key={tool.id} tool={tool} width={cell} />
           ))}
         </ScrollView>
       </View>
@@ -58,6 +59,9 @@ export function ToolBar() {
 
 const BAR_BASE = 50
 const LABEL_LINE = 15
+const VISIBLE_TOOLS = 5
+const MIN_CELL = 64
+const BACK_WIDTH = 64
 
 const BACK = {
   ios: 'chevron.left.2',
@@ -66,11 +70,7 @@ const BACK = {
 } as const
 
 const useStyles = createStyles((colors) => ({
-  bar: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-    backgroundColor: colors.card,
-  },
+  bar: { backgroundColor: colors.background },
   row: {
     position: 'absolute',
     top: 0,
@@ -80,15 +80,15 @@ const useStyles = createStyles((colors) => ({
     alignItems: 'center',
   },
   back: {
-    paddingRight: space.xs,
+    width: BACK_WIDTH,
     borderRightWidth: StyleSheet.hairlineWidth,
     borderRightColor: colors.border,
   },
-  tools: {
+  tools: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
+  wideTools: {
     flexGrow: 1,
     alignItems: 'center',
-    justifyContent: 'space-around',
-    paddingHorizontal: space.xs,
+    justifyContent: 'center',
+    gap: space.xl,
   },
-  wideTools: { justifyContent: 'center', gap: space.xl },
 }))

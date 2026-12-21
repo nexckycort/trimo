@@ -15,7 +15,7 @@ export const MAX_PX_PER_SECOND = 1800
 export const DEFAULT_PX_PER_SECOND = 60
 export const CLIP_GAP = 4
 export const HANDLE_WIDTH = 14
-const HANDLE_SLOP = 12
+const HANDLE_SLOP = 17
 
 export type TrimGrab = {
   clipId: string
@@ -87,6 +87,13 @@ export const pxToUs = (px: number, pxPerSecond: number) => {
 export const clamp = (value: number, min: number, max: number) => {
   'worklet'
   return Math.min(Math.max(value, min), max)
+}
+
+export const insideRanges = (ranges: readonly number[], timeUs: number) => {
+  'worklet'
+  for (let index = 0; index < ranges.length; index += 2)
+    if (timeUs >= ranges[index]! && timeUs <= ranges[index + 1]!) return true
+  return false
 }
 
 export const formatTimecodeWorklet = (us: number) => {

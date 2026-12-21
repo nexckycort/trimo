@@ -41,6 +41,7 @@ import {
   type TrimGrab,
   usToPx,
 } from './geometry'
+import { LaneBadges } from './lane-badges'
 import { timelineLayout } from './lane-rows'
 import { scrollEnd, useDrawnTrack } from './use-drawn-track'
 import { useEdgeSnap } from './use-edge-snap'
@@ -348,6 +349,7 @@ export function Timeline({
       </GestureDetector>
       <MainTrackMuteButton />
       <AudioTrackMuteButtons audioTop={layout.audioTop} />
+      <LaneBadges layout={layout} />
     </View>
   )
 }

@@ -1,14 +1,56 @@
 import * as Haptics from 'expo-haptics'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
+import { useState } from 'react'
 import { Platform, Pressable, Text } from 'react-native'
+import { useAnimatedReaction } from 'react-native-reanimated'
+import { scheduleOnRN } from 'react-native-worklets'
 import { radius, space } from '@/components/ui/tokens'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { useEditor } from '../editor-store'
+import { insideRanges } from '../timeline/geometry'
 import { useTool } from './tool-context'
 import { getToolState, toolStateOf, useToolStore } from './tool-store'
-import type { Tool } from './types'
+import type { Tool, ToolState } from './types'
 
-export function ToolButton({ tool }: { tool: Tool }) {
+type ToolButtonProps = { tool: Tool; width?: number }
+
+export function ToolButton({ tool, width }: ToolButtonProps) {
+  return tool.playheadRanges ? (
+    <PlayheadToolButton
+      tool={tool}
+      width={width}
+      playheadRanges={tool.playheadRanges}
+    />
+  ) : (
+    <StateToolButton tool={tool} width={width} />
+  )
+}
+
+function PlayheadToolButton({
+  tool,
+  width,
+  playheadRanges,
+}: ToolButtonProps & {
+  playheadRanges: (state: ToolState) => readonly number[]
+}) {
+  const { playheadUs } = useTool()
+  const ranges = playheadRanges(useEditor(toolStateOf))
+  const [inside, setInside] = useState(false)
+  useAnimatedReaction(
+    () => insideRanges(ranges, playheadUs.get()),
+    (next, previous) => {
+      if (next !== previous) scheduleOnRN(setInside, next)
+    },
+    [ranges]
+  )
+  return <StateToolButton tool={tool} width={width} disabled={!inside} />
+}
+
+function StateToolButton({
+  tool,
+  width,
+  disabled = false,
+}: ToolButtonProps & { disabled?: boolean }) {
   const colors = useColors()
   const context = useTool()
   const enabled = useEditor((state) =>
@@ -21,6 +63,7 @@ export function ToolButton({ tool }: { tool: Tool }) {
   const openPanel = useToolStore((state) => state.openPanel)
   const closePanel = useToolStore((state) => state.closePanel)
   const openMenu = useToolStore((state) => state.openMenu)
+  const usable = enabled && !disabled
 
   const press = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
@@ -43,16 +86,17 @@ export function ToolButton({ tool }: { tool: Tool }) {
   return (
     <ToolbarItem
       testID={`tool-${tool.id}`}
+      width={width}
       label={tool.label}
       symbol={tool.symbol}
       tint={
-        !enabled
+        !usable
           ? colors.mutedForeground
           : tool.tone === 'destructive'
             ? colors.destructive
             : colors.foreground
       }
-      disabled={!enabled}
+      disabled={!usable}
       selected={active}
       onPress={press}
     />
@@ -61,6 +105,7 @@ export function ToolButton({ tool }: { tool: Tool }) {
 
 export function ToolbarItem({
   testID,
+  width,
   label,
   symbol,
   tint,
@@ -69,6 +114,7 @@ export function ToolbarItem({
   onPress,
 }: {
   testID?: string
+  width?: number
   label: string
   symbol: SymbolViewProps['name']
   tint?: string
@@ -90,10 +136,11 @@ export function ToolbarItem({
       android_ripple={{ color: colors.ripple, borderless: true, radius: 36 }}
       style={({ pressed }) => [
         styles.item,
+        width === undefined ? null : { width },
         pressed && Platform.OS === 'ios' ? styles.pressed : null,
       ]}
     >
-      <SymbolView name={symbol} size={22} tintColor={color} />
+      <SymbolView name={symbol} size={24} tintColor={color} />
       <Text
         numberOfLines={1}
         maxFontSizeMultiplier={MAX_LABEL_SCALE}
@@ -113,11 +160,11 @@ const useStyles = createStyles((colors) => ({
     justifyContent: 'center',
     gap: space.xs,
     minWidth: 64,
-    paddingHorizontal: space.sm,
+    paddingHorizontal: space.xs,
     paddingVertical: space.sm,
     borderRadius: radius.md,
     borderCurve: 'continuous',
   },
   pressed: { backgroundColor: colors.pressed },
-  label: { fontSize: 11, fontWeight: '500' },
+  label: { fontSize: 12, fontWeight: '500' },
 }))
