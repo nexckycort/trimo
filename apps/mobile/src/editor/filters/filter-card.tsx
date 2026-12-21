@@ -1,8 +1,8 @@
-import { Spacing } from '@trimo/theme'
+import { media, Spacing } from '@trimo/theme'
 import { SymbolView } from 'expo-symbols'
 import { Pressable, Text, View } from 'react-native'
 import { strings } from '@/i18n/strings'
-import { createStyles, useColors } from '@/theme/use-theme'
+import { createStyles } from '@/theme/use-theme'
 
 export function FilterCard({
   label,
@@ -28,7 +28,6 @@ export function FilterCard({
   children: React.ReactNode
 }) {
   const styles = useStyles()
-  const colors = useColors()
   return (
     <View style={[styles.card, { width: size, height: size }]}>
       <Pressable
@@ -65,7 +64,7 @@ export function FilterCard({
           <SymbolView
             name={favorite ? BOOKMARKED : BOOKMARK}
             size={14}
-            tintColor={colors.primaryForeground}
+            tintColor={media.foreground}
           />
         </Pressable>
       ) : null}
@@ -112,7 +111,7 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.scrim,
   },
   label: {
-    color: colors.primaryForeground,
+    color: media.foreground,
     fontSize: 11,
     fontWeight: '600',
     textAlign: 'center',

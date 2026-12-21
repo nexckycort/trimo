@@ -129,7 +129,7 @@ export function AudioMixPanel() {
             {copy.progress(check.progress)}
           </p>
           <progress
-            className='w-full accent-primary'
+            className='w-full accent-tint'
             aria-label={copy.title}
             max={100}
             value={check.progress}

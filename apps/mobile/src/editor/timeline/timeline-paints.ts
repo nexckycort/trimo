@@ -61,8 +61,13 @@ const makePaints = (colors: Palette) => {
   fade.setStyle(PaintStyle.Stroke)
   fade.setStrokeWidth(1.5)
   fade.setAntiAlias(true)
+  const clipFade = Skia.Paint()
+  clipFade.setColor(Skia.Color(media.foreground))
+  clipFade.setStyle(PaintStyle.Stroke)
+  clipFade.setStrokeWidth(1.5)
+  clipFade.setAntiAlias(true)
   const marker = Skia.Paint()
-  marker.setColor(Skia.Color(colors.primary))
+  marker.setColor(Skia.Color(colors.tint))
   marker.setAntiAlias(true)
   const reverseShade = Skia.Paint()
   reverseShade.setColor(Skia.Color(colors.background))
@@ -102,6 +107,7 @@ const makePaints = (colors: Palette) => {
     keyframe,
     activeKeyframe,
     fade,
+    clipFade,
     marker,
     reverseShade,
     reverseBar,

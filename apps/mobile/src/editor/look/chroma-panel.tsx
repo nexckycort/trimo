@@ -123,6 +123,6 @@ const useStyles = createStyles((colors) => ({
     justifyContent: 'center',
     backgroundColor: colors.muted,
   },
-  chosen: { borderWidth: 3, borderColor: colors.primary },
+  chosen: { borderWidth: 3, borderColor: colors.tint },
   rows: { paddingHorizontal: Spacing.lg },
 }))

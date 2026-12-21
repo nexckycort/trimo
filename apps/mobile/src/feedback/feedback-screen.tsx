@@ -194,7 +194,7 @@ function FeedbackDone({ detail }: { detail: string }) {
           web: 'check_circle',
         }}
         size={48}
-        tintColor={colors.primary}
+        tintColor={colors.tint}
       />
       <Text accessibilityLiveRegion='polite' style={styles.thanks}>
         {copy.thanks}

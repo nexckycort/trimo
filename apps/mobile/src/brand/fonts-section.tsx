@@ -116,7 +116,7 @@ function AddFontRow({ id, label }: { id: string; label: string }) {
         Aa
       </Text>
       <Text style={styles.rowLabel}>{label}</Text>
-      <SymbolView name={ADD_ICON} size={18} tintColor={theme.primary} />
+      <SymbolView name={ADD_ICON} size={18} tintColor={theme.tint} />
     </Pressable>
   )
 }

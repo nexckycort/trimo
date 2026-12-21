@@ -34,7 +34,7 @@ export function CutoutPanel() {
               if (event.target.checked) void startCutout(overlay.id)
               else edit((project) => removeCutout(project, overlay.id))
             }}
-            className='size-4 accent-primary'
+            className='size-4 accent-tint'
           />
         </label>
       ) : (

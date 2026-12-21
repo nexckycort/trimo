@@ -7,7 +7,7 @@ import {
   type LookPreset,
   sharedPresetUrl,
 } from '@trimo/core'
-import { Spacing } from '@trimo/theme'
+import { media, Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
@@ -212,11 +212,7 @@ const PresetCard = memo(function PresetCard({
             hitSlop={8}
             style={styles.more}
           >
-            <SymbolView
-              name={MORE}
-              size={14}
-              tintColor={colors.primaryForeground}
-            />
+            <SymbolView name={MORE} size={14} tintColor={media.foreground} />
           </DropdownMenuTrigger>
         }
       >

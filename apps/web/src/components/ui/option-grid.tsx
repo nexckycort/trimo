@@ -49,7 +49,7 @@ export function OptionTile({
       )}
       {...props}
     >
-      <span className='relative flex size-10 items-center justify-center overflow-hidden rounded-md border-2 border-transparent bg-muted group-data-[state=on]:border-primary [&_svg]:size-5'>
+      <span className='relative flex size-10 items-center justify-center overflow-hidden rounded-md border-2 border-transparent bg-muted group-data-[state=on]:border-tint [&_svg]:size-5'>
         {children}
       </span>
       <span className='w-full truncate text-center'>{label}</span>

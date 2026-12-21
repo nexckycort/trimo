@@ -42,8 +42,8 @@ export function ProjectsToolbar({
           placeholder={strings.projects.search}
           placeholderTextColor={colors.mutedForeground}
           accessibilityLabel={strings.projects.searchLabel}
-          cursorColor={colors.primary}
-          selectionColor={colors.primary}
+          cursorColor={colors.tint}
+          selectionColor={colors.tint}
           keyboardAppearance='dark'
           returnKeyType='search'
           autoCorrect={false}

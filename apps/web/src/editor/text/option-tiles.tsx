@@ -49,7 +49,7 @@ export function OptionTile({
     <ToggleGroupItem
       value={value}
       aria-label={label}
-      className='h-auto min-w-0 flex-col gap-1 rounded-md border-0 p-1 font-normal first:rounded-md last:rounded-md hover:bg-muted data-[state=on]:bg-transparent data-[state=on]:[&>:first-child]:ring-2 data-[state=on]:[&>:first-child]:ring-primary'
+      className='h-auto min-w-0 flex-col gap-1 rounded-md border-0 p-1 font-normal first:rounded-md last:rounded-md hover:bg-muted data-[state=on]:bg-transparent data-[state=on]:[&>:first-child]:ring-2 data-[state=on]:[&>:first-child]:ring-tint'
     >
       {children}
       <span className='w-full truncate text-xs text-muted-foreground'>

@@ -532,7 +532,7 @@ const drawClip = (
     TRACK_HEIGHT,
     clip,
     frame.pxPerSecond,
-    frame.paints.fade
+    frame.paints.clipFade
   )
   const progress = frame.reversing[clip.id]
   if (progress !== undefined)

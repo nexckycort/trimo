@@ -6,6 +6,7 @@ import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
 } from 'react-native-reanimated'
+import { fontFamily } from '@/theme/fonts'
 import { formatDegrees, type SnapGuides } from './transform-geometry'
 
 const AnimatedTextInput = createAnimatedComponent(TextInput)
@@ -103,6 +104,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: media.foreground,
+    fontFamily: fontFamily.ui,
     fontSize: 13,
     fontVariant: ['tabular-nums'],
     padding: 0,

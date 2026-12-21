@@ -132,7 +132,7 @@ export function FeedbackPanel() {
       {open && rect && bounds && parent && (
         <div
           aria-hidden='true'
-          className='pointer-events-none absolute z-10 border-2 border-dashed border-primary'
+          className='pointer-events-none absolute z-10 border-2 border-dashed border-tint'
           style={{
             left: bounds.left - parent.left + rect.x * bounds.width,
             top: bounds.top - parent.top + rect.y * bounds.height,
@@ -151,7 +151,7 @@ export function FeedbackPanel() {
       {pin && (
         <div
           role='presentation'
-          className='absolute inset-0 z-30 cursor-crosshair touch-none border border-dashed border-primary'
+          className='absolute inset-0 z-30 cursor-crosshair touch-none border border-dashed border-tint'
           onPointerDown={(event) => {
             const p = pointOf(event)
             if (!p) return

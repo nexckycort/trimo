@@ -137,7 +137,7 @@ const useStyles = createStyles((colors) => ({
     paddingHorizontal: Spacing.xs,
     backgroundColor: colors.muted,
   },
-  selected: { borderColor: colors.primary },
+  selected: { borderColor: colors.tint },
   box: {
     backgroundColor: 'rgba(0,0,0,0.55)',
     borderRadius: 6,

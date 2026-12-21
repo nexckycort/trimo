@@ -72,10 +72,9 @@ const config: ExpoConfig = {
   android: {
     package: 'com.vornway.trimo2',
     adaptiveIcon: {
-      backgroundColor: '#0B0B0F',
-      backgroundImage: './assets/images/android-icon-background.png',
+      backgroundColor: themes.dark.primary,
       foregroundImage: './assets/images/android-icon-foreground.png',
-      monochromeImage: './assets/images/android-icon-monochrome.png',
+      monochromeImage: './assets/images/android-icon-foreground.png',
     },
     intentFilters: [
       {
@@ -112,7 +111,24 @@ const config: ExpoConfig = {
   plugins: [
     './plugins/withAndroidStartup.cjs',
     'expo-router',
-    ['expo-font', { fonts: ['./modules/trimo-engine/fonts'] }],
+    [
+      'expo-font',
+      {
+        fonts: ['./modules/trimo-engine/fonts'],
+        ios: { fonts: ['./assets/fonts/Geist.ttf'] },
+        android: {
+          fonts: [
+            {
+              fontFamily: 'Geist',
+              path: './assets/fonts/Geist.ttf',
+              fontDefinitions: [400, 500, 600, 700, 800].map((weight) => ({
+                weight,
+              })),
+            },
+          ],
+        },
+      },
+    ],
     [
       'expo-localization',
       { supportedLocales: { ios: ['en', 'es'], android: ['en', 'es'] } },
@@ -149,7 +165,10 @@ const config: ExpoConfig = {
         imageWidth: 160,
         resizeMode: 'contain',
         backgroundColor: themes.light.background,
-        dark: { backgroundColor: themes.dark.background },
+        dark: {
+          image: './assets/images/splash-icon-dark.png',
+          backgroundColor: themes.dark.background,
+        },
       },
     ],
   ],

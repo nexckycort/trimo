@@ -63,7 +63,7 @@ export function MaskPanel() {
           onChange={(event) => {
             if (mask) update({ ...mask, invert: event.target.checked })
           }}
-          className='size-4 accent-primary'
+          className='size-4 accent-tint'
         />
       </label>
     </div>

@@ -160,7 +160,7 @@ function StyleToggle({
       size='sm'
       aria-pressed={pressed}
       onClick={() => onPressedChange(!pressed)}
-      className='aria-pressed:border-primary'
+      className='aria-pressed:border-tint'
     >
       <Icon aria-hidden />
       {label}

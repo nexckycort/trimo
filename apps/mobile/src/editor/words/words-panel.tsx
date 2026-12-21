@@ -250,7 +250,7 @@ const useStyles = createStyles((colors) => ({
     borderColor: colors.border,
     backgroundColor: colors.muted,
   },
-  chipSelected: { borderWidth: 2, borderColor: colors.primary },
+  chipSelected: { borderWidth: 2, borderColor: colors.tint },
   chipText: { color: colors.foreground, fontSize: 16 },
   chipColor: { width: 16, height: 3, borderRadius: 1.5 },
   row: {
@@ -266,7 +266,7 @@ const useStyles = createStyles((colors) => ({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  chosen: { borderWidth: 3, borderColor: colors.primary },
+  chosen: { borderWidth: 3, borderColor: colors.tint },
   disabled: { opacity: 0.4 },
   fonts: { gap: Spacing.xs },
   sample: { color: colors.foreground, fontSize: 17 },

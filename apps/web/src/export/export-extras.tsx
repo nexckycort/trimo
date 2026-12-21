@@ -160,7 +160,7 @@ export function SubtitlesField({ state }: { state: State }) {
     <div className='grid gap-2'>
       <label className='flex items-start gap-2 text-sm'>
         <input
-          className='mt-1 accent-primary'
+          className='mt-1 accent-tint'
           type='checkbox'
           checked={enabled}
           disabled={!state.subtitlesAvailable}

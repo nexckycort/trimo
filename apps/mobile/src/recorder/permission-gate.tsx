@@ -74,7 +74,7 @@ function PermissionRequest({ children }: { children: ReactNode }) {
         <SymbolView
           name={{ ios: 'video.fill', android: 'videocam', web: 'videocam' }}
           size={40}
-          tintColor={colors.primary}
+          tintColor={colors.tint}
         />
         <Text style={styles.title}>{strings.recorder.permissionTitle}</Text>
         <Text style={styles.body}>{strings.recorder.permissionBody}</Text>

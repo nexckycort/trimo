@@ -47,7 +47,7 @@ export function ScriptPanel() {
           role='switch'
           checked={prompter.mirror}
           onChange={(event) => updatePrompter({ mirror: event.target.checked })}
-          className='size-4 accent-primary'
+          className='size-4 accent-tint'
         />
       </label>
     </section>

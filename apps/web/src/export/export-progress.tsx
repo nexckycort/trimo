@@ -57,7 +57,7 @@ export function ExportMeter({ percent }: { percent: number }) {
       aria-label={strings.export.title}
       max={100}
       value={percent}
-      className='h-2 w-full rounded-full accent-primary'
+      className='h-2 w-full rounded-full accent-tint'
     />
   )
 }

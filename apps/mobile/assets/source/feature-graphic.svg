@@ -1,15 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500" width="1024" height="500">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1A1B26"/><stop offset="1" stop-color="#0B0B0F"/></linearGradient></defs>
-  <rect width="1024" height="500" fill="url(#g)"/>
-  <g transform="translate(70 70) scale(0.36)">
-    <rect x="272" y="372" width="300" height="112" rx="28" fill="#5B8CFF"/>
-    <rect x="596" y="372" width="156" height="112" rx="28" fill="#9DB8FF"/>
-    <rect x="272" y="540" width="176" height="112" rx="28" fill="#3A66E8"/>
-    <rect x="472" y="540" width="280" height="112" rx="28" fill="#5B8CFF"/>
-    <rect x="566" y="300" width="28" height="424" rx="14" fill="#FFFFFF"/>
-    <circle cx="580" cy="300" r="36" fill="#FFFFFF"/>
+  <rect width="1024" height="500" fill="#0A0B0A"/>
+  <rect x="70" y="140" width="220" height="220" rx="48" fill="#CDFF3D"/>
+  <g fill="#0A0B0A" transform="translate(70 140) scale(0.2148) translate(13 0)">
+    <path d="M209 231H687L565 405H188Q165 405 171 381L201 239Q203 231 209 231Z"/>
+    <path d="M730 231H856Q871 231 867 248L836 392Q833 405 819 405H607Z"/>
+    <path d="M426 443H606L533 783Q530 795 517 795H359Q349 795 352 782Z"/>
+    <circle cx="709" cy="705" r="94"/>
   </g>
-  <text x="400" y="235" font-family="Inter, Roboto, 'Noto Sans', sans-serif" font-size="96" font-weight="700" fill="#F4F4F8">Trimo</text>
-  <text x="402" y="300" font-family="Inter, Roboto, 'Noto Sans', sans-serif" font-size="34" fill="#9A9AAE">Free, open-source video editor</text>
-  <text x="402" y="345" font-family="Inter, Roboto, 'Noto Sans', sans-serif" font-size="34" fill="#9A9AAE">that stays fast on any phone</text>
+  <text x="340" y="235" font-family="Geist, Inter, Roboto, sans-serif" font-size="96" font-weight="700" fill="#FAFAFA">trimo.</text>
+  <text x="342" y="300" font-family="Geist, Inter, Roboto, sans-serif" font-size="34" fill="#B6B8BA">Free, open-source video editor</text>
+  <text x="342" y="345" font-family="Geist, Inter, Roboto, sans-serif" font-size="34" fill="#B6B8BA">that stays fast on any phone</text>
 </svg>

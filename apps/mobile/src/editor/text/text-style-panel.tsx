@@ -243,7 +243,7 @@ const useStyles = createStyles((colors) => ({
     minHeight: 44,
   },
   toggles: { flexDirection: 'row', gap: Spacing.xs, flexWrap: 'wrap' },
-  toggleOn: { borderWidth: 1, borderColor: colors.primary },
+  toggleOn: { borderWidth: 1, borderColor: colors.tint },
   toggleOff: { borderWidth: 1, borderColor: colors.border },
   swatch: {
     width: 30,
@@ -252,5 +252,5 @@ const useStyles = createStyles((colors) => ({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  chosen: { borderWidth: 3, borderColor: colors.primary },
+  chosen: { borderWidth: 3, borderColor: colors.tint },
 }))

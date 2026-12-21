@@ -103,7 +103,7 @@ const drawBand = (
   const top = band.top - scrollY
   context.fillStyle = palette.primarySubtle
   context.fillRect(left, top, right - left, band.bottom - band.top)
-  context.strokeStyle = palette.primary
+  context.strokeStyle = palette.tint
   context.lineWidth = 1
   context.strokeRect(
     left + 0.5,

@@ -145,7 +145,7 @@ const useStyles = createStyles((colors) => ({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  suggested: { borderStyle: 'dashed', borderColor: colors.primary },
+  suggested: { borderStyle: 'dashed', borderColor: colors.tint },
   picked: { backgroundColor: colors.primary, borderColor: colors.primary },
   untimed: { opacity: 0.4 },
   text: { color: colors.foreground, fontSize: 15 },

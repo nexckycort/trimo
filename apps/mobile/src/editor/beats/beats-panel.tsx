@@ -131,7 +131,7 @@ const useStyles = createStyles((colors) => ({
   },
   fill: {
     height: 4,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.tint,
     transformOrigin: 'left',
   },
 }))

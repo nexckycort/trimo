@@ -57,7 +57,7 @@ const useStyles = createStyles((colors) => ({
     borderColor: colors.border,
     backgroundColor: colors.muted,
   },
-  selected: { borderColor: colors.primary },
+  selected: { borderColor: colors.tint },
   invalid: { borderColor: colors.destructive },
   number: {
     position: 'absolute',
