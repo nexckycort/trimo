@@ -97,9 +97,11 @@ export function TabsTrigger({
       onPress={() => onValueChange(value)}
       onLayout={(event) => {
         const layout = event.nativeEvent.layout
-        layouts.set({
-          ...layouts.get(),
-          [value]: { x: layout.x, width: layout.width },
+        const bounds = { x: layout.x, width: layout.width }
+        layouts.modify((current) => {
+          'worklet'
+          current[value] = bounds
+          return current
         })
       }}
       style={({ pressed }) => [

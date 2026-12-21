@@ -20,7 +20,11 @@ import {
 import { useExportSettings } from './export-settings'
 import { SizeLimitOption } from './export-size-option'
 
-export function ExportSettingsPanel() {
+export function ExportSettingsPanel({
+  bottomInset = 0,
+}: {
+  bottomInset?: number
+}) {
   const styles = useStyles()
   const { state, actions } = useExportSettings()
   return (
@@ -29,7 +33,10 @@ export function ExportSettingsPanel() {
         testID='export-settings-panel'
         bounces={false}
         keyboardShouldPersistTaps='handled'
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: Spacing.lg + bottomInset },
+        ]}
       >
         <FormatOption />
         <ForKind kinds={['video']}>
@@ -61,9 +68,8 @@ export function ExportSettingsPanel() {
 
 const useStyles = createStyles(() => ({
   content: {
-    paddingHorizontal: Spacing.xl,
+    paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
-    paddingBottom: Spacing.lg,
-    gap: Spacing.lg,
+    gap: Spacing.md,
   },
 }))

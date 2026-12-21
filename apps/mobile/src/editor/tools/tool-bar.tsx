@@ -17,12 +17,10 @@ export function ToolBar() {
   const closeMenu = useToolStore((state) => state.closeMenu)
   const inMenu = scope.startsWith('menu:')
   const wide = isWide(window.width)
-  const cell = wide
-    ? undefined
-    : Math.max(
-        MIN_CELL,
-        (window.width - (inMenu ? BACK_WIDTH : 0)) / VISIBLE_TOOLS
-      )
+  const cell =
+    wide || inMenu
+      ? undefined
+      : Math.max(MIN_CELL, window.width / VISIBLE_TOOLS)
 
   return (
     <View

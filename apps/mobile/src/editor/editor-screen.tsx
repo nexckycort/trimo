@@ -2,7 +2,7 @@ import { projectEndUs } from '@trimo/core'
 import { media } from '@trimo/theme'
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react'
 import { View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { type PreviewViewRef, TrimoEngine } from 'trimo-engine'
 import { Toaster } from '@/components/ui/toast'
 import { ExportSettingsProvider } from '@/export/export-settings'
@@ -44,6 +44,7 @@ import { type Playback, usePlayback } from './use-playback'
 
 export function EditorScreen({ view }: { view: EditorView }) {
   const styles = useStyles()
+  const insets = useSafeAreaInsets()
   const durationUs = useEditor((state) => projectEndUs(state.history.present))
   const previewRef = useRef<PreviewViewRef>(null)
   const { playheadUs, playing, pxPerSecond, saveSoon } = useSession(view)
@@ -124,7 +125,7 @@ export function EditorScreen({ view }: { view: EditorView }) {
               <ToolBar />
               <ToolSheet />
             </View>
-            <ExportSettingsPanel />
+            <ExportSettingsPanel bottomInset={insets.bottom} />
           </View>
         </ExportSettingsProvider>
         <ToolHosts />

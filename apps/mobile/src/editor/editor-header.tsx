@@ -67,9 +67,7 @@ const useStyles = createStyles((colors) => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: Spacing.sm,
-    paddingRight: Spacing.md,
-    gap: Spacing.sm,
+    paddingRight: Spacing.sm,
   },
   title: {
     flex: 1,
