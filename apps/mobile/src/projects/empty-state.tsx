@@ -14,7 +14,7 @@ export function EmptyState({ children }: { children: ReactNode }) {
         <SymbolView
           name={{ ios: 'film.stack', android: 'video_library', web: 'movie' }}
           size={40}
-          tintColor={colors.primary}
+          tintColor={colors.tint}
         />
       </View>
       <Text style={styles.title}>{strings.projects.emptyTitle}</Text>

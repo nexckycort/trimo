@@ -85,7 +85,7 @@ const BinItem = ({ asset, projectId }: { asset: Asset; projectId: string }) => {
       title={asset.kind === 'audio' ? '' : `${asset.width}×${asset.height}`}
       className={cn(
         'group relative h-14 w-24 shrink-0 cursor-grab overflow-hidden rounded border bg-muted/40',
-        previewed && 'ring-2 ring-primary'
+        previewed && 'ring-2 ring-tint'
       )}
     >
       <button

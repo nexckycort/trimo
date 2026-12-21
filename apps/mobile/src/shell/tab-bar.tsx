@@ -75,7 +75,7 @@ export function TabBar({
       {state.routes.map((route, index) => {
         const options = descriptors[route.key]?.options
         const focused = index === state.index
-        const tint = focused ? colors.primary : colors.foreground
+        const tint = focused ? colors.tint : colors.foreground
         const label = options?.title ?? route.name
         return (
           <Pressable
@@ -142,7 +142,7 @@ const useStyles = createStyles((colors) => ({
     height: 3,
     borderBottomLeftRadius: 2,
     borderBottomRightRadius: 2,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.tint,
   },
   tab: {
     flex: 1,

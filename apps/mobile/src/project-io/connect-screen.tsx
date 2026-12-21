@@ -287,7 +287,7 @@ const useStyles = createStyles((colors) => ({
   step: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md },
   stepNumber: {
     color: colors.primaryForeground,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.tint,
     width: 28,
     height: 28,
     borderRadius: 14,
@@ -300,7 +300,7 @@ const useStyles = createStyles((colors) => ({
   },
   stepText: { flex: 1, color: colors.foreground, fontSize: 16, lineHeight: 24 },
   editorAddress: {
-    color: colors.primary,
+    color: colors.tint,
     fontSize: 16,
     fontWeight: '700',
     paddingLeft: 40,
@@ -320,9 +320,9 @@ const useStyles = createStyles((colors) => ({
     letterSpacing: 1.5,
   },
   urlBlock: { gap: Spacing.xs },
-  url: { color: colors.primary, fontSize: 16 },
+  url: { color: colors.tint, fontSize: 16 },
   muted: { color: colors.mutedForeground, fontSize: 16 },
-  notice: { color: colors.primary, fontWeight: '600' },
+  notice: { color: colors.tint, fontWeight: '600' },
   status: { color: colors.foreground, fontSize: 16, fontWeight: '600' },
   hint: { gap: Spacing.sm },
   progressBlock: { gap: Spacing.sm },
@@ -333,5 +333,5 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.muted,
     overflow: 'hidden',
   },
-  fill: { height: '100%', backgroundColor: colors.primary },
+  fill: { height: '100%', backgroundColor: colors.tint },
 }))

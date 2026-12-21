@@ -189,7 +189,7 @@ export function VoiceOverPanel() {
             aria-label={strings.voiceOver.level}
             min={0}
             max={1}
-            className='w-full accent-primary'
+            className='w-full accent-tint'
           />
           <Button
             variant='destructive'
@@ -208,7 +208,7 @@ export function VoiceOverPanel() {
       <label className='flex items-center gap-2 text-sm'>
         <input
           type='checkbox'
-          className='accent-primary'
+          className='accent-tint'
           checked={muted}
           onChange={(event) => {
             const checked = event.currentTarget.checked

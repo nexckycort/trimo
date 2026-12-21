@@ -156,7 +156,7 @@ function WordChip({
       onClick={onToggle}
       className={cn(
         'flex min-h-9 flex-col items-center justify-center gap-0.5 rounded-md border bg-muted px-2.5 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-        selected && 'border-primary ring-1 ring-primary'
+        selected && 'border-tint ring-1 ring-tint'
       )}
     >
       <span style={fontStyle(style.font ?? text.font)}>{word}</span>

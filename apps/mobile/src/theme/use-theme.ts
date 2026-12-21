@@ -6,19 +6,31 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
+import { fontFamily } from './fonts'
 
 export const ThemeContext = createContext<ThemeName>('dark')
 
 export const useColors = () => themes[use(ThemeContext)]
 
-export const createStyles = <
-  S extends Record<string, ViewStyle | TextStyle | ImageStyle>,
->(
+type Styles = Record<string, ViewStyle | TextStyle | ImageStyle>
+
+export const createStyles = <S extends Styles>(
   factory: (colors: Palette) => S
 ) => {
   const sheets = {
-    light: StyleSheet.create(factory(themes.light)),
-    dark: StyleSheet.create(factory(themes.dark)),
+    light: StyleSheet.create(withUiFont(factory(themes.light))),
+    dark: StyleSheet.create(withUiFont(factory(themes.dark))),
   }
   return () => sheets[use(ThemeContext)]
+}
+
+const withUiFont = <S extends Styles>(styles: S) => {
+  Object.values(styles).forEach((style) => {
+    if (
+      ('fontSize' in style || 'fontWeight' in style) &&
+      !('fontFamily' in style)
+    )
+      Object.assign(style, { fontFamily: fontFamily.ui })
+  })
+  return styles
 }

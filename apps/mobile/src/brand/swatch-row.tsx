@@ -150,7 +150,7 @@ const useStyles = createStyles((theme) => ({
     borderWidth: 1,
     borderColor: theme.border,
   },
-  chosen: { borderWidth: 3, borderColor: theme.primary },
+  chosen: { borderWidth: 3, borderColor: theme.tint },
   actions: { flexDirection: 'row', gap: Spacing.md },
   button: {
     width: 30,

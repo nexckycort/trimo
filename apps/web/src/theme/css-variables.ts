@@ -14,5 +14,5 @@ export const cssVariables = (palette: Palette): Record<string, string> => ({
   '--accent': palette.muted,
   '--accent-foreground': palette.foreground,
   '--input': palette.border,
-  '--ring': palette.primary,
+  '--ring': palette.tint,
 })

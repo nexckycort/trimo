@@ -81,7 +81,7 @@ function ItemStatus({
         aria-label={name}
         max={100}
         value={Math.floor(item.fraction * 100)}
-        className='h-1.5 w-full rounded-full accent-primary'
+        className='h-1.5 w-full rounded-full accent-tint'
       />
     )
   const text =

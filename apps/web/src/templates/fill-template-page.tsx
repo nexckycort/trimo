@@ -175,7 +175,7 @@ function FillTemplate({ template }: { template: Template }) {
                   onClick={() => void pickSlot(index)}
                   className={cn(
                     'relative flex h-20 w-32 items-center justify-center overflow-hidden rounded-lg border-2 border-transparent bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                    index === selected && 'border-primary',
+                    index === selected && 'border-tint',
                     !fits[index] && 'border-destructive'
                   )}
                 >

@@ -62,7 +62,7 @@ function AddColorButton() {
         onPress={() => setOpen(true)}
         style={full ? styles.disabled : null}
       >
-        <SymbolView name={ADD_ICON} size={24} tintColor={theme.primary} />
+        <SymbolView name={ADD_ICON} size={24} tintColor={theme.tint} />
       </Pressable>
       <AddColorDialog open={open} onOpenChange={setOpen} />
     </>
@@ -77,7 +77,7 @@ function AddMediaButton({ category }: { category: MediaCategory }) {
         accessibilityLabel={strings.brand.addResource}
         hitSlop={12}
       >
-        <SymbolView name={ADD_ICON} size={24} tintColor={theme.primary} />
+        <SymbolView name={ADD_ICON} size={24} tintColor={theme.tint} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
         <DropdownMenuItem

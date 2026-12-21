@@ -185,7 +185,7 @@ function TranscriptProgress({
         aria-label={label}
         max={1}
         value={working ? analysis.progress : downloadProgress}
-        className='w-full accent-primary'
+        className='w-full accent-tint'
       />
       <Button variant='ghost' onClick={working ? cancel : cancelCaptions}>
         {strings.common.cancel}
@@ -268,9 +268,7 @@ function TranscriptSelection({
               }
               className={cn(
                 'disabled:pointer-events-auto disabled:cursor-not-allowed',
-                suggested &&
-                  !picked.has(index) &&
-                  'border-dashed border-primary'
+                suggested && !picked.has(index) && 'border-dashed border-tint'
               )}
               onClick={(event) => {
                 setPicked(

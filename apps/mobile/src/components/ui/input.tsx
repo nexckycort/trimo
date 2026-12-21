@@ -16,8 +16,8 @@ export function Input({ style, onFocus, onBlur, ...props }: TextInputProps) {
   return (
     <TextInput
       ref={input}
-      cursorColor={colors.primary}
-      selectionColor={colors.primary}
+      cursorColor={colors.tint}
+      selectionColor={colors.tint}
       placeholderTextColor={colors.mutedForeground}
       keyboardAppearance='dark'
       onFocus={(event) => {
@@ -51,5 +51,5 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.background,
     color: colors.foreground,
   },
-  focused: { borderColor: colors.primary },
+  focused: { borderColor: colors.tint },
 }))

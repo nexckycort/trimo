@@ -48,7 +48,7 @@ export function Switch({
     >
       <Animated.View style={[styles.onTrack, onTrack]} />
       <Animated.View style={[styles.thumbSlot, thumb]}>
-        <View style={styles.thumb} />
+        <View style={[styles.thumb, checked ? styles.thumbOn : null]} />
       </Animated.View>
     </Pressable>
   )
@@ -84,4 +84,5 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.thumb,
     boxShadow: `0 1px 3px ${colors.thumbShadow}`,
   },
+  thumbOn: { backgroundColor: colors.primaryForeground },
 }))

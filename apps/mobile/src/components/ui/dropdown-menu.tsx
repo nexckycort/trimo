@@ -292,7 +292,7 @@ export function DropdownMenuRadioItem({
             name={CHECK_ICON}
             size={18}
             weight='semibold'
-            tintColor={colors.primary}
+            tintColor={colors.tint}
           />
         ) : null}
       </Pressable>

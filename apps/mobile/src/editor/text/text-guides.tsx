@@ -6,6 +6,7 @@ import Animated, {
   useAnimatedStyle,
 } from 'react-native-reanimated'
 import { strings } from '@/i18n/strings'
+import { fontFamily } from '@/theme/fonts'
 import type { Guides } from './guides'
 
 const GUIDE_COLOR = media.guide
@@ -63,6 +64,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     color: media.foreground,
+    fontFamily: fontFamily.ui,
     fontSize: 12,
     textShadowColor: media.inverse,
     textShadowRadius: 3,

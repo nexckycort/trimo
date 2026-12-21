@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, use, useState } from 'react'
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Platform, Pressable, Text, View } from 'react-native'
 import Animated, {
   Easing,
   type SharedValue,
@@ -8,7 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { createStyles, useColors } from '@/theme/use-theme'
-import { font, MIN_TOUCH, motion, space } from './tokens'
+import { font, motion, radius, space } from './tokens'
 
 type TriggerLayout = { x: number; width: number }
 
@@ -61,16 +61,14 @@ export function TabsList({ children }: { children: ReactNode }) {
     if (!layout) return { opacity: 0 }
     return {
       opacity: 1,
-      transform: [
-        { translateX: withTiming(layout.x, TIMING) },
-        { scaleX: withTiming(layout.width / INDICATOR_BASE, TIMING) },
-      ],
+      width: layout.width,
+      transform: [{ translateX: withTiming(layout.x, TIMING) }],
     }
   })
   return (
     <View accessibilityRole='tablist' style={styles.list}>
-      {children}
       <Animated.View style={[styles.indicator, indicator]} />
+      {children}
     </View>
   )
 }
@@ -94,6 +92,7 @@ export function TabsTrigger({
       accessibilityRole='tab'
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
+      hitSlop={{ top: space.xs, bottom: space.xs }}
       android_ripple={{ color: colors.ripple }}
       onPress={() => onValueChange(value)}
       onLayout={(event) => {
@@ -139,7 +138,7 @@ export function TabsContent({
   return <>{children}</>
 }
 
-const INDICATOR_BASE = 100
+const TRIGGER_HEIGHT = 40
 
 const TIMING = {
   duration: motion.enterMs,
@@ -149,27 +148,33 @@ const TIMING = {
 const useStyles = createStyles((colors) => ({
   list: {
     flexDirection: 'row',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    marginHorizontal: space.lg,
+    padding: space.xs,
+    borderRadius: radius.md,
+    borderCurve: 'continuous',
+    backgroundColor: colors.muted,
   },
   trigger: {
     flex: 1,
-    minHeight: MIN_TOUCH,
+    minHeight: TRIGGER_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space.md,
+    borderRadius: radius.sm,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
   },
   pressed: { backgroundColor: colors.pressed },
   disabled: { opacity: 0.4 },
-  label: { ...font.label, fontSize: 14, color: colors.mutedForeground },
-  selected: { color: colors.foreground },
+  label: { ...font.label, fontSize: 14, color: colors.foreground },
+  selected: { color: colors.primaryForeground },
   indicator: {
     position: 'absolute',
     left: 0,
-    bottom: 0,
-    width: INDICATOR_BASE,
-    height: 2,
-    transformOrigin: 'left',
-    backgroundColor: colors.foreground,
+    top: space.xs,
+    bottom: space.xs,
+    borderRadius: radius.sm,
+    borderCurve: 'continuous',
+    backgroundColor: colors.primary,
   },
 }))

@@ -129,7 +129,7 @@ function ExportSaved({
             web: 'check_circle',
           }}
           size={44}
-          tintColor={colors.primary}
+          tintColor={colors.tint}
         />
         <Text style={styles.status}>{copy.title}</Text>
         {loudness === null ? null : (

@@ -124,7 +124,7 @@ const SEND_LABEL: Record<FeedbackState, string> = {
 function FeedbackDone({ title, detail }: { title: string; detail: string }) {
   return (
     <div className='grid justify-items-center gap-3 py-4 text-center'>
-      <CheckIcon className='size-12 text-primary' />
+      <CheckIcon className='size-12 text-tint' />
       <DialogTitle>{copy.thanks}</DialogTitle>
       <DialogDescription>
         <span className='sr-only'>{title}. </span>

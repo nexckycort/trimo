@@ -76,7 +76,7 @@ const drawMarkers = (frame: Frame) => {
   const context = frame.context
   const markers = frame.scene.markersUs
   if (markers.length === 0) return
-  context.fillStyle = frame.palette.primary
+  context.fillStyle = frame.palette.tint
   context.beginPath()
   for (let index = 0; index < markers.length; index++) {
     const x = usToX(markers[index]!, frame.view)

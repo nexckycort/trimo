@@ -142,7 +142,7 @@ function AccessFields({
       <legend className='sr-only'>{copy.access}</legend>
       <label className='flex items-center gap-2'>
         <input
-          className='accent-primary'
+          className='accent-tint'
           type='checkbox'
           checked={access.edit}
           onChange={(event) =>
@@ -153,7 +153,7 @@ function AccessFields({
       </label>
       <label className='flex items-center gap-2'>
         <input
-          className='accent-primary'
+          className='accent-tint'
           type='checkbox'
           checked={access.export}
           onChange={(event) =>

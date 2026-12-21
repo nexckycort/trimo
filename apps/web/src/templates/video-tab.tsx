@@ -86,7 +86,7 @@ export function VideoTab() {
               onClick={() => choose(index)}
               className={cn(
                 'relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg border-2 border-transparent bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                index === selected && 'border-primary'
+                index === selected && 'border-tint'
               )}
             >
               <SlotFrame

@@ -48,5 +48,5 @@ export function TemplateTabs({ template }: { template: Template | null }) {
 
 const styles = StyleSheet.create({
   content: { height: 200, paddingTop: Spacing.sm },
-  list: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.sm },
+  list: { paddingBottom: Spacing.sm },
 })

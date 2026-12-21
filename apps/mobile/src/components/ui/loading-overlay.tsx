@@ -32,7 +32,7 @@ export function LoadingOverlay({
         accessibilityLiveRegion='polite'
         style={[styles.card, cardStyle]}
       >
-        <ActivityIndicator size='large' color={colors.primary} />
+        <ActivityIndicator size='large' color={colors.tint} />
         <Text style={styles.label}>{label}</Text>
       </Animated.View>
     </Overlay>

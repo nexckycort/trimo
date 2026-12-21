@@ -127,7 +127,7 @@ const useStyles = createStyles((colors) => ({
     borderColor: 'transparent',
     overflow: 'hidden',
   },
-  selected: { borderColor: colors.primary },
+  selected: { borderColor: colors.tint },
   half: { flex: 1 },
   changed: {
     position: 'absolute',

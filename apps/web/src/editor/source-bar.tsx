@@ -101,7 +101,7 @@ function Position({ asset, fps }: { asset: Asset; fps: number }) {
         max={durationUs}
         defaultValue={0}
         aria-label={strings.media.sourcePosition}
-        className='h-1 min-w-0 flex-1 cursor-pointer accent-primary'
+        className='h-1 min-w-0 flex-1 cursor-pointer accent-tint'
         onChange={(event) => seekSource(event.target.valueAsNumber)}
       />
       <span className='text-muted-foreground' aria-label={strings.web.duration}>

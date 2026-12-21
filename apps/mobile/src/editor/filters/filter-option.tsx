@@ -52,7 +52,7 @@ const useStyles = createStyles((colors) => ({
     justifyContent: 'center',
     backgroundColor: colors.muted,
   },
-  selected: { borderColor: colors.primary },
+  selected: { borderColor: colors.tint },
   label: { color: colors.mutedForeground, fontSize: 11 },
   selectedLabel: { color: colors.foreground },
 }))

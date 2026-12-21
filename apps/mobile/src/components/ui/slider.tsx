@@ -244,7 +244,7 @@ const useStyles = createStyles((colors) => ({
   fill: {
     ...StyleSheet.absoluteFill,
     transformOrigin: 'left',
-    backgroundColor: colors.primary,
+    backgroundColor: colors.tint,
   },
   thumb: {
     position: 'absolute',

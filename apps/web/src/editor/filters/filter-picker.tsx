@@ -131,7 +131,7 @@ function KindTile({ kind, favorite }: { kind: FilterKind; favorite: boolean }) {
         }
         onClick={() => toggleFavorite(kind)}
         className={cn(
-          'absolute top-1.5 left-1.5 flex size-5 items-center justify-center rounded-full bg-scrim text-primary-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-3.5'
+          'absolute top-1.5 left-1.5 flex size-5 items-center justify-center rounded-full bg-scrim text-media-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-3.5'
         )}
       >
         {favorite ? <BookmarkIcon /> : <BookmarkOutlineIcon />}

@@ -87,7 +87,7 @@ export function ColorSwatches({
           className={cn(
             'size-7 shrink-0 rounded-full border outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
             current === color.hex.toLowerCase() &&
-              'ring-2 ring-primary ring-offset-2 ring-offset-card'
+              'ring-2 ring-tint ring-offset-2 ring-offset-card'
           )}
           style={{ backgroundColor: color.hex }}
         />

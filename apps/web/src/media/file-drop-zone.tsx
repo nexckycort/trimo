@@ -42,8 +42,8 @@ export function FileDropZone({
     >
       {children}
       {dragging && (
-        <div className='pointer-events-none absolute inset-2 z-40 flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-primary bg-primary-subtle text-lg font-medium'>
-          <UploadIcon className='size-10 text-primary' />
+        <div className='pointer-events-none absolute inset-2 z-40 flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-tint bg-primary-subtle text-lg font-medium'>
+          <UploadIcon className='size-10 text-tint' />
           {label}
         </div>
       )}
