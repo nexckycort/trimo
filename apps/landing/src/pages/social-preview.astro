@@ -1,0 +1,172 @@
+---
+import '@fontsource/anton/latin-400.css'
+import '@fontsource-variable/geist/wght.css'
+import Wordmark from '../components/Wordmark.astro'
+import '../styles.css'
+
+const parts = [
+  { width: 33, left: 0 },
+  { width: 33, left: -100 },
+  { width: 34, left: -200 },
+]
+---
+
+<!doctype html>
+<html lang='en'>
+  <head>
+    <meta charset='utf-8' />
+    <meta name='robots' content='noindex' />
+    <title>Trimo social preview</title>
+  </head>
+  <body>
+    <div class='card'>
+      <img class='cover' src='/media/portada.jpg' alt='' />
+      <div class='copy'>
+        <div class='brand'>
+          <img src='/favicon.svg' alt='' />
+          <Wordmark />
+        </div>
+        <h1>Fast video editing.<br /><em>Free and open source.</em></h1>
+        <ul>
+          <li>Android</li>
+          <li>iOS</li>
+          <li>Web</li>
+        </ul>
+        <p>No ads · No account · No watermark</p>
+      </div>
+      <div class='track'>
+        {
+          parts.map((part, index) => (
+            <div class:list={['segment', { selected: index === 2 }]} style={`width: ${part.width}%`}>
+              <img src='/media/tira.jpg' alt='' style={`left: ${part.left}%`} />
+            </div>
+          ))
+        }
+        <div class='cursor'></div>
+      </div>
+    </div>
+  </body>
+</html>
+
+<style>
+  body {
+    display: block;
+    min-height: 0;
+  }
+
+  .card {
+    position: relative;
+    isolation: isolate;
+    width: 1280px;
+    height: 640px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .cover {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: -1;
+    width: 900px;
+    height: 100%;
+    object-fit: cover;
+    object-position: 72% center;
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 45%);
+    mask-image: linear-gradient(90deg, transparent, black 45%);
+  }
+
+  .copy {
+    position: absolute;
+    top: 64px;
+    left: 72px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .brand img {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+  }
+
+  h1 {
+    margin: 34px 0 30px;
+    font-size: 84px;
+    line-height: 0.98;
+  }
+
+  ul {
+    display: flex;
+    gap: 10px;
+    margin: 0 0 22px;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    padding: 8px 20px;
+    border: 1px solid #fffa;
+    border-radius: 50px;
+    background: #ffffff14;
+    font-size: 18px;
+    font-weight: 550;
+  }
+
+  p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 20px;
+  }
+
+  .track {
+    position: absolute;
+    right: 72px;
+    bottom: 48px;
+    left: 72px;
+    display: flex;
+    height: 64px;
+  }
+
+  .segment {
+    position: relative;
+    overflow: hidden;
+    border: 2px solid var(--ink);
+    border-radius: 9px;
+  }
+
+  .segment img {
+    position: absolute;
+    width: 300%;
+    max-width: none;
+    height: 100%;
+  }
+
+  .selected {
+    border-color: var(--accent);
+  }
+
+  .cursor {
+    position: absolute;
+    top: -10px;
+    bottom: -8px;
+    left: 79%;
+    width: 3px;
+    background: var(--accent);
+  }
+
+  .cursor::after {
+    content: '';
+    position: absolute;
+    top: -4px;
+    left: -6px;
+    width: 15px;
+    height: 17px;
+    background: inherit;
+    clip-path: polygon(0 0, 100% 0, 100% 65%, 50% 100%, 0 65%);
+  }
+</style>
