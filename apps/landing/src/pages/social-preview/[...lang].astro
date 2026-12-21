@@ -1,9 +1,14 @@
 ---
 import '@fontsource/anton/latin-400.css'
 import '@fontsource-variable/geist/wght.css'
-import Wordmark from '../components/Wordmark.astro'
-import '../styles.css'
+import Wordmark from '../../components/Wordmark.astro'
+import '../../styles.css'
 
+export function getStaticPaths() {
+  return [{ params: { lang: undefined } }, { params: { lang: 'es' } }]
+}
+
+const spanish = Astro.params.lang === 'es'
 const parts = [
   { width: 33, left: 0 },
   { width: 33, left: -100 },
@@ -12,7 +17,7 @@ const parts = [
 ---
 
 <!doctype html>
-<html lang='en'>
+<html lang={spanish ? 'es-419' : 'en'}>
   <head>
     <meta charset='utf-8' />
     <meta name='robots' content='noindex' />
@@ -26,13 +31,20 @@ const parts = [
           <img src='/favicon.svg' alt='' />
           <Wordmark />
         </div>
-        <h1>Fast video editing.<br /><em>Free and open source.</em></h1>
+        <h1>
+          {spanish ? 'Edita a tu ritmo.' : 'Fast video editing.'}<br />
+          <em>{spanish ? 'Editor de video gratis.' : 'Free and open source.'}</em>
+        </h1>
         <ul>
           <li>Android</li>
           <li>iOS</li>
           <li>Web</li>
         </ul>
-        <p>No ads · No account · No watermark</p>
+        <p>
+          {spanish
+            ? 'Sin anuncios · Sin registro · Sin marcas de agua'
+            : 'No ads · No account · No watermark'}
+        </p>
       </div>
       <div class='track'>
         {

@@ -3,6 +3,7 @@ import geist from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff
 import anton from '@fontsource/anton/files/anton-latin-400-normal.woff2?url'
 import '@fontsource/anton/latin-400.css'
 import '@fontsource-variable/geist/wght.css'
+import preview from '../assets/trimo-social.jpg'
 import SiteFooter from '../components/SiteFooter.astro'
 import { APP_STORE_ID } from '../site'
 import '../styles.css'
@@ -13,7 +14,8 @@ interface Props {
 }
 
 const canonical = new URL(Astro.url.pathname, Astro.site)
-const image = new URL('/icon.png', Astro.site)
+const image = new URL(preview.src, Astro.site)
+const imageAlt = 'Trimo, editor de video gratis para Android, iOS y web. Una toma de surf sobre la línea de tiempo.'
 ---
 
 <!doctype html>
@@ -38,7 +40,15 @@ const image = new URL('/icon.png', Astro.site)
     <meta property='og:description' content={Astro.props.description} />
     <meta property='og:url' content={canonical} />
     <meta property='og:image' content={image} />
-    <meta name='twitter:card' content='summary' />
+    <meta property='og:image:type' content='image/jpeg' />
+    <meta property='og:image:width' content={String(preview.width)} />
+    <meta property='og:image:height' content={String(preview.height)} />
+    <meta property='og:image:alt' content={imageAlt} />
+    <meta name='twitter:card' content='summary_large_image' />
+    <meta name='twitter:title' content={Astro.props.title} />
+    <meta name='twitter:description' content={Astro.props.description} />
+    <meta name='twitter:image' content={image} />
+    <meta name='twitter:image:alt' content={imageAlt} />
   </head>
   <body>
     <slot />

@@ -14,7 +14,7 @@ bun run typecheck  # astro check
 
 ## Layout
 
-- `src/pages`: `index.astro`, `mcp.astro`, `privacidad.astro` and `f.astro` (shared filter links). `social-preview.astro` is the 1280×640 banner of the root README: after changing it, screenshot `/social-preview` at that size from `bun run preview` into `.github/social-preview.jpg`.
+- `src/pages`: `index.astro`, `mcp.astro`, `privacidad.astro` and `f.astro` (shared filter links). `social-preview/[...lang].astro` renders both 1280×640 banners. After changing it, build and run `bun run preview`. Capture `/social-preview/` into `.github/social-preview.jpg` for the root README and `/social-preview/es/` into `apps/landing/src/assets/trimo-social.jpg` for shared links. Wait for the fonts to load before taking each screenshot.
 - `src/components`: the home sections: `Hero` (the cover video with a playable cut, split and undo demo, which can also load a local video without uploading it), `Tools` (filter, speed and text on a sample shot) and `Download`, plus the shared header and footer.
 - `src/layouts/Layout.astro`: the shared head and metadata.
 - `src/site.ts`: contact email, GitHub and web editor URLs.
