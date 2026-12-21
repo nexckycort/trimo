@@ -5,7 +5,7 @@ import { box, freshApp } from './support/app.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
-  await screen.getByRole('tab', 'Settings').tap()
+  await screen.getByTestId('home-settings').tap()
 })
 
 test('the theme switches between Light, Dark and System and survives a restart', async ({
@@ -21,8 +21,16 @@ test('the theme switches between Light, Dark and System and survives a restart',
   await screen.getByRole('button', /^Theme, /).tap()
   await screen.getByRole('menuitem', 'Dark').tap()
   await app.restart()
-  await screen.getByRole('tab', 'Settings').tap()
+  await screen.getByTestId('home-settings').tap()
   await expect(screen.getByRole('button', 'Theme, Dark')).toBeVisible()
+})
+
+test('settings open from the home header and Back returns to it', async ({
+  screen,
+}) => {
+  await expect(screen.getByRole('heading', 'Settings')).toBeVisible()
+  await screen.getByRole('button', 'Back').tap()
+  await expect(screen.getByRole('button', 'New project')).toBeVisible()
 })
 
 test('the app shows the version that is installed', async ({
@@ -40,13 +48,16 @@ test('switching the language to Spanish translates the app and back', async ({
 }) => {
   await screen.getByRole('button', 'Language, English').tap()
   await screen.getByRole('menuitem', 'Español').tap()
-  await screen.getByRole('tab', 'Videos').tap({ timeout: 30_000 })
-  await expect(screen.getByText('Crea tu primer video')).toBeVisible()
-  await screen.getByRole('tab', 'Ajustes').tap()
+  await expect(screen.getByRole('heading', 'Crea tu primer video')).toBeVisible(
+    {
+      timeout: 30_000,
+    }
+  )
+  await screen.getByTestId('home-settings').tap()
   await expect(screen.getByRole('button', 'Tema, Sistema')).toBeVisible()
   await screen.getByRole('button', 'Idioma, Español').tap()
   await screen.getByRole('menuitem', 'English').tap()
-  await screen.getByRole('tab', 'Settings').tap({ timeout: 30_000 })
+  await screen.getByTestId('home-settings').tap({ timeout: 30_000 })
   await expect(screen.getByRole('button', 'Language, English')).toBeVisible()
 })
 

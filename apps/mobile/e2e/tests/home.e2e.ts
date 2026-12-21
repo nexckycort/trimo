@@ -7,19 +7,27 @@ test.beforeEach(async ({ app, device, screen }) => {
 })
 
 test('a new install opens on the empty Videos tab', async ({ screen }) => {
-  await expect(screen.getByText('Create your first video')).toBeVisible()
+  await expect(
+    screen.getByRole('heading', 'Create your first video')
+  ).toBeVisible()
   await expect(screen.getByRole('tab', 'Videos')).toBeSelected()
   await expect(screen.getByRole('button', 'New project')).toBeVisible()
+  await expect(screen.getByTestId('home-hero')).toBeHidden()
 })
 
-test('a project made from gallery media is listed in My videos', async ({
+test('the last project is the cover of the home and opens from it', async ({
   screen,
 }) => {
+  await expect(screen.getByText('Recents')).toBeHidden()
   await createProject(screen)
   await screen.getByRole('button', 'Close').tap()
-  await expect(screen.getByRole('heading', 'My videos')).toBeVisible()
-  await expect(screen.getByText('2 clips', { exact: false })).toBeVisible()
+  await expect(screen.getByTestId('home-hero')).toBeVisible()
   await expect(screen.getByText('00:08')).toBeVisible()
+  await expect(screen.getByText('Recents')).toBeHidden()
+  await screen.getByTestId('home-hero').tap()
+  await expect(screen.getByTestId('timecode')).toHaveValue(/ \/ 00:08$/, {
+    timeout: 30_000,
+  })
 })
 
 test('videos can be renamed, searched, sorted and deleted', async ({
@@ -33,6 +41,9 @@ test('videos can be renamed, searched, sorted and deleted', async ({
   await rename(screen, 'Zebra crossing')
 
   await expectOrder(screen, 'Zebra crossing', 'Alpine lake')
+  await expect(screen.getByText('Recents')).toBeVisible()
+  await screen.getByRole('button', 'See all').tap()
+  await expect(screen.getByRole('heading', 'My videos')).toBeVisible()
   await screen.getByRole('button', 'Sort videos').tap()
   await screen.getByRole('menuitem', 'Name').tap()
   await expectOrder(screen, 'Alpine lake', 'Zebra crossing')
@@ -51,6 +62,9 @@ test('videos can be renamed, searched, sorted and deleted', async ({
   await screen.getByRole('button', 'Delete').tap()
   await expect(screen.getByRole('button', 'Zebra crossing')).toBeHidden()
   await expect(screen.getByRole('button', 'Alpine lake')).toBeVisible()
+  await screen.getByRole('button', 'Back').tap()
+  await expect(screen.getByTestId('home-hero')).toBeVisible()
+  await expect(screen.getByText('Recents')).toBeHidden()
 })
 
 test('a project can be duplicated and the copy opens with the same timeline', async ({

@@ -37,13 +37,6 @@ export default function TabsLayout() {
           tabBarIcon: brandIcon,
         }}
       />
-      <Tabs.Screen
-        name='settings'
-        options={{
-          title: strings.tabs.settings,
-          tabBarIcon: settingsIcon,
-        }}
-      />
     </Tabs>
   )
 }
@@ -80,18 +73,6 @@ const brandIcon = ({ focused, color }: TabIconProps) => (
       ios: focused ? 'paintpalette.fill' : 'paintpalette',
       android: 'palette',
       web: 'palette',
-    }}
-    size={24}
-    tintColor={color}
-  />
-)
-
-const settingsIcon = ({ focused, color }: TabIconProps) => (
-  <SymbolView
-    name={{
-      ios: focused ? 'gearshape.fill' : 'gearshape',
-      android: 'settings',
-      web: 'settings',
     }}
     size={24}
     tintColor={color}

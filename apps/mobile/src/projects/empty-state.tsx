@@ -1,52 +1,51 @@
 import { Spacing } from '@trimo/theme'
-import { SymbolView } from 'expo-symbols'
 import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import { strings } from '@/i18n/strings'
-import { createStyles, useColors } from '@/theme/use-theme'
+import { fontFamily } from '@/theme/fonts'
+import { createStyles } from '@/theme/use-theme'
 
 export function EmptyState({ children }: { children: ReactNode }) {
   const styles = useStyles()
-  const colors = useColors()
   return (
     <View style={styles.container}>
-      <View style={styles.icon}>
-        <SymbolView
-          name={{ ios: 'film.stack', android: 'video_library', web: 'movie' }}
-          size={40}
-          tintColor={colors.tint}
-        />
-      </View>
-      <Text style={styles.title}>{strings.projects.emptyTitle}</Text>
+      <Text
+        accessibilityRole='header'
+        accessibilityLabel={strings.projects.emptyTitle}
+        style={styles.title}
+      >
+        {strings.projects.emptyTitle}
+      </Text>
       <Text style={styles.body}>{strings.projects.emptyBody}</Text>
       <View style={styles.actions}>{children}</View>
     </View>
   )
 }
 
+const MAX_WIDTH = 480
+
 const useStyles = createStyles((colors) => ({
   container: {
     flex: 1,
-    alignItems: 'center',
+    width: '100%',
+    maxWidth: MAX_WIDTH,
+    alignSelf: 'center',
     justifyContent: 'center',
     gap: Spacing.md,
-    padding: Spacing.xl,
+    paddingHorizontal: Spacing.lg,
   },
-  icon: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.card,
-    marginBottom: Spacing.sm,
+  title: {
+    color: colors.foreground,
+    fontFamily: fontFamily.display,
+    fontSize: 44,
+    lineHeight: 50,
+    textTransform: 'uppercase',
   },
-  title: { color: colors.foreground, fontSize: 22, fontWeight: '700' },
   body: {
     color: colors.mutedForeground,
-    fontSize: 15,
-    textAlign: 'center',
-    marginBottom: Spacing.md,
+    fontSize: 16,
+    lineHeight: 22,
+    marginBottom: Spacing.lg,
   },
-  actions: { alignItems: 'center', gap: Spacing.md },
+  actions: { gap: Spacing.md },
 }))

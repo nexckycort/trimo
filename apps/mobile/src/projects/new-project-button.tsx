@@ -1,4 +1,4 @@
-import { Spacing } from '@trimo/theme'
+import { Radius, Spacing } from '@trimo/theme'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { Pressable, Text, type ViewStyle } from 'react-native'
 import { strings } from '@/i18n/strings'
@@ -61,7 +61,7 @@ function HomeAction({
         pressed ? styles.pressed : null,
       ]}
     >
-      <SymbolView name={symbol} size={20} weight='semibold' tintColor={color} />
+      <SymbolView name={symbol} size={22} weight='semibold' tintColor={color} />
       <Text style={[styles.label, { color }]}>{label}</Text>
     </Pressable>
   )
@@ -72,15 +72,15 @@ const useStyles = createStyles((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    alignSelf: 'stretch',
     gap: Spacing.sm,
+    minHeight: 60,
     paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.lg,
-    borderRadius: 28,
+    borderRadius: Radius.pill,
     overflow: 'hidden',
-    boxShadow: `0 6px 16px ${colors.thumbShadow}`,
   },
   primary: { backgroundColor: colors.primary },
   secondary: { backgroundColor: colors.muted },
   pressed: { opacity: 0.85 },
-  label: { fontSize: 17, fontWeight: '700' },
+  label: { fontSize: 19, fontWeight: '700' },
 }))

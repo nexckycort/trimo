@@ -44,9 +44,9 @@ test('reopening a project puts you back where you left it', async ({
   await expect(timecode).toHaveValue(new RegExp(` / ${total}$`))
 
   await screen.getByRole('button', 'Close').tap()
-  await expect(screen.getByRole('heading', 'My videos')).toBeVisible()
+  await expect(screen.getByTestId('home-hero')).toBeVisible()
   await killAndRelaunch(app, device)
-  await expect(screen.getByRole('heading', 'My videos')).toBeVisible({
+  await expect(screen.getByTestId('home-hero')).toBeVisible({
     timeout: 30_000,
   })
 })
@@ -71,7 +71,7 @@ test('an app killed in the editor comes back into the project, where it was', as
   await screen.getByRole('button', 'Undo').tap()
   await expect(timecode).toHaveValue(/ \/ 00:08$/)
   await screen.getByRole('button', 'Close').tap()
-  await expect(screen.getByRole('heading', 'My videos')).toBeVisible()
+  await expect(screen.getByTestId('home-hero')).toBeVisible()
 })
 
 test('an edit is kept when the app is killed right after it', async ({

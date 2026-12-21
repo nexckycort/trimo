@@ -218,11 +218,13 @@ const ItemContext = createContext<ItemVariant>('default')
 export function DropdownMenuItem({
   variant = 'default',
   disabled = false,
+  testID,
   onSelect,
   children,
 }: {
   variant?: ItemVariant
   disabled?: boolean
+  testID?: string
   onSelect?: () => void
   children: ReactNode
 }) {
@@ -233,6 +235,7 @@ export function DropdownMenuItem({
   return (
     <ItemContext value={variant}>
       <Pressable
+        testID={testID}
         accessibilityRole='menuitem'
         accessibilityState={{ disabled }}
         disabled={disabled}

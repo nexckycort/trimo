@@ -7,6 +7,9 @@ export const enHome = {
   },
   projects: {
     title: 'My videos',
+    recents: 'Recents',
+    seeAll: 'See all',
+    more: 'More',
     newProject: 'New project',
     emptyTitle: 'Create your first video',
     emptyBody: 'Pick clips and photos from your gallery to start editing.',
@@ -33,6 +36,13 @@ export const enHome = {
       name: 'Name',
       duration: 'Duration',
     },
+  },
+  editedDate: {
+    justNow: 'Edited just now',
+    minutesAgo: (minutes: number) => `Edited ${minutes} min ago`,
+    hoursAgo: (hours: number) => `Edited ${hours} h ago`,
+    yesterday: 'Edited yesterday',
+    daysAgo: (days: number) => `Edited ${days} days ago`,
   },
   settings: {
     title: 'Settings',

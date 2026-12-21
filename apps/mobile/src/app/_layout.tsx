@@ -100,6 +100,7 @@ export default function RootLayout() {
                   <Stack.Screen name='record' options={CAMERA} />
                   <Stack.Screen name='import' options={sheet} />
                   <Stack.Screen name='connect' />
+                  <Stack.Screen name='settings' />
                   <Stack.Screen name='compress' options={sheet} />
                   <Stack.Screen name='filter' options={sheet} />
                   <Stack.Screen name='feedback' />
