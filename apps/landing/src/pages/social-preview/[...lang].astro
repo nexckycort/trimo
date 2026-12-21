@@ -1,9 +1,14 @@
 ---
 import '@fontsource/anton/latin-400.css'
 import '@fontsource-variable/geist/wght.css'
-import Wordmark from '../components/Wordmark.astro'
-import '../styles.css'
+import Wordmark from '../../components/Wordmark.astro'
+import '../../styles.css'
 
+export function getStaticPaths() {
+  return [{ params: { lang: undefined } }, { params: { lang: 'es' } }]
+}
+
+const spanish = Astro.params.lang === 'es'
 const parts = [
   { width: 33, left: 0 },
   { width: 33, left: -100 },
@@ -12,7 +17,7 @@ const parts = [
 ---
 
 <!doctype html>
-<html lang='en'>
+<html lang={spanish ? 'es-419' : 'en'}>
   <head>
     <meta charset='utf-8' />
     <meta name='robots' content='noindex' />
@@ -20,19 +25,26 @@ const parts = [
   </head>
   <body>
     <div class='card'>
-      <img class='cover' src='/media/portada.jpg' alt='' />
+      <img class='cover' src='/media/surf-social.webp' alt='' />
       <div class='copy'>
         <div class='brand'>
           <img src='/favicon.svg' alt='' />
           <Wordmark />
         </div>
-        <h1>Fast video editing.<br /><em>Free and open source.</em></h1>
+        <h1>
+          {spanish ? 'Edita a tu ritmo.' : 'Fast video editing.'}<br />
+          <em>{spanish ? 'Editor de video gratis.' : 'Free and open source.'}</em>
+        </h1>
         <ul>
           <li>Android</li>
           <li>iOS</li>
           <li>Web</li>
         </ul>
-        <p>No ads · No account · No watermark</p>
+        <p>
+          {spanish
+            ? 'Sin anuncios · Sin registro · Sin marcas de agua'
+            : 'No ads · No account · No watermark'}
+        </p>
       </div>
       <div class='track'>
         {
@@ -58,7 +70,7 @@ const parts = [
     position: relative;
     isolation: isolate;
     width: 1280px;
-    height: 640px;
+    height: 720px;
     overflow: hidden;
     background: var(--bg);
   }
@@ -68,17 +80,19 @@ const parts = [
     top: 0;
     right: 0;
     z-index: -1;
-    width: 900px;
-    height: 100%;
+    width: 1060px;
+    height: 600px;
     object-fit: cover;
     object-position: 72% center;
-    -webkit-mask-image: linear-gradient(90deg, transparent, black 45%);
-    mask-image: linear-gradient(90deg, transparent, black 45%);
+    mask-image:
+      linear-gradient(90deg, transparent, rgb(0 0 0 / 35%) 32%, black 62%),
+      linear-gradient(black 78%, transparent);
+    mask-composite: intersect;
   }
 
   .copy {
     position: absolute;
-    top: 64px;
+    top: 96px;
     left: 72px;
   }
 
@@ -96,8 +110,8 @@ const parts = [
 
   h1 {
     margin: 34px 0 30px;
-    font-size: 84px;
-    line-height: 0.98;
+    font-size: 78px;
+    line-height: 1.06;
   }
 
   ul {
@@ -126,7 +140,7 @@ const parts = [
   .track {
     position: absolute;
     right: 72px;
-    bottom: 48px;
+    bottom: 72px;
     left: 72px;
     display: flex;
     height: 64px;

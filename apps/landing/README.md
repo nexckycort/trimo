@@ -14,13 +14,13 @@ bun run typecheck  # astro check
 
 ## Layout
 
-- `src/pages`: `index.astro`, `mcp.astro`, `privacidad.astro` and `f.astro` (shared filter links). `social-preview.astro` is the 1280×640 banner of the root README: after changing it, screenshot `/social-preview` at that size from `bun run preview` into `.github/social-preview.jpg`.
+- `src/pages`: `index.astro`, `mcp.astro`, `privacidad.astro` and `f.astro` (shared filter links). `social-preview/[...lang].astro` renders the English README banner and the Spanish link preview. After changing it, build and run `bun run preview`. Capture both pages at 1280×720 with a device scale factor of 1.5 (1920×1080 output). Save `/social-preview/` into `.github/social-preview.jpg` for the root README and `/social-preview/es/` into `apps/landing/src/assets/trimo-social.jpg` for shared links. Wait for the fonts to load before taking each screenshot.
 - `src/components`: the home sections: `Hero` (the cover video with a playable cut, split and undo demo, which can also load a local video without uploading it), `Tools` (filter, speed and text on a sample shot) and `Download`, plus the shared header and footer.
 - `src/layouts/Layout.astro`: the shared head and metadata.
 - `src/site.ts`: contact email, GitHub and web editor URLs.
 - `public`: favicon, icon and `robots.txt`; `public/media` holds the demo video, its poster and filmstrip.
 
-Type is Anton for headlines and Geist for the rest; the accent is lime `#cdff3d`. The surf footage is adapted from Mixkit (free license): clips 1163, 1042 and 1127.
+Type is Anton for headlines and Geist for the rest; the accent is lime `#cdff3d`. Both banners use a generated surf image. The surf footage is adapted from Mixkit (free license): clips 1163, 1042 and 1127.
 
 Copy describes Trimo as a phone app for Android and iOS, plus the web editor.
 
