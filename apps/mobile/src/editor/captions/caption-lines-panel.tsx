@@ -1,98 +1,78 @@
-import {
-  captionsInOrder,
-  formatTimecode,
-  styleText,
-  type TextOverlay,
-} from '@trimo/core'
+import { captionsInOrder } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
-import { FlatList, Pressable, Text, View } from 'react-native'
-import { Input } from '@/components/ui/input'
+import { useState } from 'react'
+import { Text, View } from 'react-native'
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  TabsTriggerText,
+} from '@/components/ui/tabs'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
-import { useTool, useToolState } from '../tools/tool-context'
-import { CaptionBatch } from './caption-batch'
+import { TextAnimationControls } from '../text/animation-panel'
+import { TextStyleControls } from '../text/text-style-panel'
+import { useToolState } from '../tools/tool-context'
+import { CaptionLines } from './caption-lines'
 
 export const CAPTION_LINES_TOOL = 'text.captionLines'
 
 export function CaptionLinesPanel() {
   const styles = useStyles()
-  const { edit, seek } = useTool()
   const captions = useToolState((state) => captionsInOrder(state.project))
-  const commit = (id: string, text: string) =>
-    edit((project) => styleText(project, id, { text }))
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const active =
+    captions.find((caption) => caption.id === activeId) ?? captions[0]
   return (
-    <FlatList
-      data={captions}
-      keyExtractor={captionKey}
-      keyboardShouldPersistTaps='handled'
-      contentContainerStyle={styles.list}
-      ListHeaderComponent={captions.length > 0 ? <CaptionBatch /> : undefined}
-      ListEmptyComponent={
-        <Text style={styles.empty} maxFontSizeMultiplier={1.5}>
-          {strings.captions.noLines}
-        </Text>
-      }
-      renderItem={({ item }) => (
-        <CaptionLine caption={item} onSeek={seek} onCommit={commit} />
-      )}
-    />
+    <Tabs defaultValue='text'>
+      <View style={styles.body}>
+        <TabsContent value='text'>
+          <CaptionLines
+            captions={captions}
+            activeId={activeId}
+            onActivate={setActiveId}
+          />
+        </TabsContent>
+        <TabsContent value='style'>
+          {active ? <TextStyleControls text={active} /> : <NoLines />}
+        </TabsContent>
+        <TabsContent value='animation'>
+          {active ? <TextAnimationControls text={active} /> : <NoLines />}
+        </TabsContent>
+      </View>
+      <View style={styles.tabs}>
+        <TabsList>
+          <TabsTrigger value='text'>
+            <TabsTriggerText>{strings.text.add}</TabsTriggerText>
+          </TabsTrigger>
+          <TabsTrigger value='style'>
+            <TabsTriggerText>{strings.text.style}</TabsTriggerText>
+          </TabsTrigger>
+          <TabsTrigger value='animation'>
+            <TabsTriggerText>{strings.textStyle.animation}</TabsTriggerText>
+          </TabsTrigger>
+        </TabsList>
+      </View>
+    </Tabs>
   )
 }
 
-function CaptionLine({
-  caption,
-  onSeek,
-  onCommit,
-}: {
-  caption: TextOverlay
-  onSeek: (timeUs: number) => void
-  onCommit: (id: string, text: string) => void
-}) {
+function NoLines() {
   const styles = useStyles()
-  const time = formatTimecode(caption.startUs)
   return (
-    <View style={styles.line}>
-      <Pressable
-        accessibilityRole='button'
-        accessibilityLabel={strings.captions.lineAt(time)}
-        hitSlop={8}
-        onPress={() => onSeek(caption.startUs)}
-        style={styles.time}
-      >
-        <Text style={styles.timeText} maxFontSizeMultiplier={1.3}>
-          {time}
-        </Text>
-      </Pressable>
-      <Input
-        key={caption.text}
-        defaultValue={caption.text}
-        multiline
-        submitBehavior='blurAndSubmit'
-        returnKeyType='done'
-        accessibilityLabel={strings.captions.editLines}
-        onFocus={() => onSeek(caption.startUs)}
-        onEndEditing={(event) => onCommit(caption.id, event.nativeEvent.text)}
-        style={styles.input}
-      />
-    </View>
+    <Text style={styles.empty} maxFontSizeMultiplier={1.5}>
+      {strings.captions.noLines}
+    </Text>
   )
 }
-
-const captionKey = (caption: TextOverlay) => caption.id
 
 const useStyles = createStyles((colors) => ({
-  list: {
-    gap: Spacing.xs,
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.md,
-  },
-  line: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  time: { minWidth: 56, minHeight: 44, justifyContent: 'center' },
-  timeText: {
+  body: { flex: 1 },
+  tabs: { paddingTop: Spacing.sm, paddingBottom: Spacing.md },
+  empty: {
     color: colors.mutedForeground,
     fontSize: 13,
-    fontVariant: ['tabular-nums'],
+    paddingHorizontal: Spacing.lg,
   },
-  input: { flex: 1 },
-  empty: { color: colors.mutedForeground, fontSize: 13 },
 }))

@@ -32,6 +32,10 @@ import { useSelectedText, useTool } from '../tools/tool-context'
 export function TextAnimationPanel() {
   const text = useSelectedText()
   if (!text) return null
+  return <TextAnimationControls text={text} />
+}
+
+export function TextAnimationControls({ text }: { text: TextOverlay }) {
   return (
     <Tabs defaultValue='in'>
       <TabsList>

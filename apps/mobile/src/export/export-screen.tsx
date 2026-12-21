@@ -14,6 +14,7 @@ import { readable } from '@/shell/layout'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { type ExportContainer, fileKind } from './export-files'
 import { type ExportJob, useExportJob } from './export-job'
+import { fallbackResolutions } from './fallback-resolutions'
 import { PrimaryButton, SecondaryButton } from './sheet-button'
 import { type OutputFile, type SavedExport, useExport } from './use-export'
 
@@ -62,6 +63,7 @@ function ExportRun({ job }: { job: ExportJob }) {
       ) : null}
       {exporter.phase.tag === 'Failed' ? (
         <ExportFailed
+          job={job}
           message={exporter.phase.message}
           onRetry={exporter.retry}
           onClose={() => back()}
@@ -177,16 +179,19 @@ const share = (file: OutputFile, dialogTitle: string) => {
 }
 
 function ExportFailed({
+  job,
   message,
   onRetry,
   onClose,
 }: {
+  job: ExportJob
   message: string
   onRetry: () => void
   onClose: () => void
 }) {
   const styles = useStyles()
   const colors = useColors()
+  const fallbacks = fallbackResolutions(job.project, job.settings)
   return (
     <View style={styles.body}>
       <View style={styles.result}>
@@ -201,7 +206,27 @@ function ExportFailed({
         />
         <Text style={styles.status}>{strings.export.failed}</Text>
         <Text style={styles.error}>{message}</Text>
+        {fallbacks.length > 0 ? (
+          <Text style={styles.hint}>
+            {strings.export.lowerResolution(job.settings.resolution.label)}
+          </Text>
+        ) : null}
       </View>
+      {fallbacks.length > 0 ? (
+        <View style={styles.actions}>
+          {fallbacks.map((resolution) => (
+            <SecondaryButton
+              key={resolution.label}
+              label={strings.export.exportAt(resolution.label)}
+              onPress={() =>
+                useExportJob.setState({
+                  job: { ...job, settings: { ...job.settings, resolution } },
+                })
+              }
+            />
+          ))}
+        </View>
+      ) : null}
       <View style={styles.actions}>
         <SecondaryButton label={strings.common.close} onPress={onClose} />
         <PrimaryButton label={strings.export.tryAgain} onPress={onRetry} />

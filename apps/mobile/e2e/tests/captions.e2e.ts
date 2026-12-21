@@ -69,6 +69,36 @@ test('tapping a caption line moves the playhead to it', async ({
   await expect(screen.getByTestId('timecode')).toHaveValue(/^00:03 \//)
 })
 
+test('the caption panel keeps text, style and animation in their own tabs', async ({
+  device,
+  screen,
+}) => {
+  await openTool(
+    screen,
+    device,
+    screen.getByTestId('tool-text'),
+    screen.getByTestId('tool-media')
+  )
+  await openTool(screen, device, screen.getByTestId('tool-text.captionLines'))
+  const line = screen.getByRole('button', /^Caption at 00:03/)
+  await screen.scrollUntilVisible(line)
+
+  await screen.getByRole('tab', 'Style').tap()
+  await expect(screen.getByRole('switch', 'Background')).toBeVisible()
+  await expect(line).toBeHidden()
+
+  await screen.getByRole('tab', 'Animation').tap()
+  await expect(screen.getByRole('tab', 'In')).toBeVisible()
+  await expect(screen.getByRole('switch', 'Background')).toBeHidden()
+
+  await screen.getByRole('tab', 'Text').tap()
+  await screen.scrollUntilVisible(line)
+  await line.tap()
+  await expect(screen.getByTestId('timecode')).toHaveValue(/^00:03 \//)
+  await line.tap()
+  await expect(screen.getByRole('textbox', 'Edit captions')).toBeVisible()
+})
+
 const CAPTION_Y = 0.82
 const MOVED_PX = 60
 const SAME_PX = 12
