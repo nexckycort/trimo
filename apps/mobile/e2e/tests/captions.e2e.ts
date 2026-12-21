@@ -1,6 +1,7 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Locator, type Screen } from 'e2e'
 import { freshApp } from './support/app.ts'
+import { colorShare } from './support/pixels.ts'
 import { openFixtureProject } from './support/project.ts'
 import { dragWithoutFling, openTool, scrubBy } from './support/timeline.ts'
 
@@ -80,10 +81,18 @@ test('the caption panel keeps text, style and animation in their own tabs', asyn
     screen.getByTestId('tool-media')
   )
   await openTool(screen, device, screen.getByTestId('tool-text.captionLines'))
+  const textTab = screen.getByRole('tab', 'Text')
+  await expect
+    .poll(async () => colorShare(await textTab.screenshot('selected-text')))
+    .toBeGreaterThan(0.5)
   const line = screen.getByRole('button', /^Caption at 00:03/)
   await screen.scrollUntilVisible(line)
 
-  await screen.getByRole('tab', 'Style').tap()
+  const styleTab = screen.getByRole('tab', 'Style')
+  await styleTab.tap()
+  await expect
+    .poll(async () => colorShare(await styleTab.screenshot('selected-style')))
+    .toBeGreaterThan(0.5)
   await expect(screen.getByRole('switch', 'Background')).toBeVisible()
   await expect(line).toBeHidden()
 
@@ -91,7 +100,7 @@ test('the caption panel keeps text, style and animation in their own tabs', asyn
   await expect(screen.getByRole('tab', 'In')).toBeVisible()
   await expect(screen.getByRole('switch', 'Background')).toBeHidden()
 
-  await screen.getByRole('tab', 'Text').tap()
+  await textTab.tap()
   await screen.scrollUntilVisible(line)
   await line.tap()
   await expect(screen.getByTestId('timecode')).toHaveValue(/^00:03 \//)
