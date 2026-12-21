@@ -1,0 +1,264 @@
+---
+import Icon from './Icon.astro'
+
+const filters = [
+  { label: 'Original', value: 'none' },
+  { label: 'B/N', value: 'grayscale(1) contrast(1.2)' },
+  { label: 'Vívido', value: 'saturate(1.85) contrast(1.15)' },
+  { label: 'Cálido', value: 'sepia(.5) saturate(1.55)' },
+]
+const rates = [0.5, 1, 1.5, 2]
+---
+
+<section id='herramientas' data-tools>
+  <div class='intro'>
+    <h2>Una toma.<br />Mil versiones.</h2>
+    <p>
+      Prueba cómo cambia la escena con un filtro, una velocidad distinta o un
+      título sobre el video.
+    </p>
+  </div>
+  <div class='work'>
+    <div class='frame'>
+      <video
+        data-mini
+        muted
+        loop
+        playsinline
+        preload='none'
+        poster='/media/playa.jpg'
+        src='/media/ola.mp4#t=0,4'></video>
+      <strong data-overlay></strong>
+      <button class='round' type='button' data-play aria-label='Reproducir'>
+        <Icon name='play' class='when-paused' />
+        <Icon name='pause' class='when-playing' />
+      </button>
+    </div>
+    <div class='settings'>
+      <fieldset>
+        <legend>Color</legend>
+        <div class='choices'>
+          {
+            filters.map((filter, index) => (
+              <button type='button' aria-pressed={index === 0 ? 'true' : 'false'} data-filter={filter.value}>
+                {filter.label}
+              </button>
+            ))
+          }
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Velocidad</legend>
+        <div class='choices'>
+          {
+            rates.map((rate) => (
+              <button type='button' aria-pressed={rate === 1 ? 'true' : 'false'} data-rate={rate}>
+                {rate}×
+              </button>
+            ))
+          }
+        </div>
+      </fieldset>
+      <label for='overlay-text'>Texto</label>
+      <input id='overlay-text' data-text maxlength='24' placeholder='Escribe sobre el video' />
+    </div>
+  </div>
+</section>
+
+<script>
+  import { pauseOffscreen, showPlaying } from '../play-button'
+
+  const choose = (button: HTMLButtonElement) =>
+    button.parentElement
+      ?.querySelectorAll('button')
+      .forEach((other) =>
+        other.setAttribute('aria-pressed', String(other === button))
+      )
+
+  const tools = (section: HTMLElement) => {
+    const video = section.querySelector('[data-mini]') as HTMLVideoElement
+    const play = section.querySelector('[data-play]') as HTMLButtonElement
+    const overlay = section.querySelector('[data-overlay]') as HTMLElement
+    const text = section.querySelector('[data-text]') as HTMLInputElement
+
+    play.addEventListener('click', () =>
+      video.paused ? video.play().catch(() => undefined) : video.pause()
+    )
+    video.addEventListener('play', () => showPlaying(play, true))
+    video.addEventListener('pause', () => showPlaying(play, false))
+    video.addEventListener('timeupdate', () => {
+      if (video.currentTime >= 3.96) video.currentTime = 0
+    })
+
+    section
+      .querySelectorAll<HTMLButtonElement>('[data-filter]')
+      .forEach((button) =>
+        button.addEventListener('click', () => {
+          choose(button)
+          video.style.filter = button.dataset.filter ?? 'none'
+        })
+      )
+
+    section
+      .querySelectorAll<HTMLButtonElement>('[data-rate]')
+      .forEach((button) =>
+        button.addEventListener('click', () => {
+          choose(button)
+          video.playbackRate = Number(button.dataset.rate)
+          video.play().catch(() => undefined)
+        })
+      )
+
+    text.addEventListener('input', () => (overlay.textContent = text.value))
+    pauseOffscreen(video)
+  }
+
+  const section = document.querySelector<HTMLElement>('[data-tools]')
+  if (section) tools(section)
+</script>
+
+<style>
+  section {
+    padding: 7vw var(--pad);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .intro {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 2rem;
+  }
+
+  .intro p {
+    max-width: 385px;
+    margin: 16px 0 0;
+    font-size: clamp(17px, 1.38vw, 23px);
+    line-height: 1.46;
+    letter-spacing: -0.022em;
+  }
+
+  .work {
+    display: flex;
+    align-items: center;
+    gap: 6vw;
+    margin-top: 4vw;
+  }
+
+  .frame {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    width: 60%;
+    aspect-ratio: 1.6;
+    place-items: center;
+    overflow: hidden;
+  }
+
+  .frame video {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .frame .round {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+  }
+
+  strong {
+    width: 95%;
+    color: var(--text);
+    font: 400 5vw / 1 var(--display);
+    letter-spacing: -0.028em;
+    text-align: center;
+    text-shadow: 0 2px 14px #0004;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  .settings {
+    flex: 1;
+  }
+
+  fieldset {
+    min-width: 0;
+    margin: 0 0 26px;
+    padding: 0;
+    border: none;
+  }
+
+  legend,
+  label {
+    display: block;
+    margin-bottom: 12px;
+    font-size: 21px;
+    font-weight: 650;
+  }
+
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .choices button {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid #aaa;
+    border-radius: 40px;
+    font-size: 14px;
+    font-weight: 550;
+  }
+
+  .choices button[aria-pressed='true'],
+  .choices button:hover {
+    background: var(--ink);
+    color: var(--text);
+  }
+
+  input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #aaa;
+    border-radius: 5px;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  @media (max-width: 900px) {
+    .work,
+    .intro {
+      display: block;
+    }
+
+    .frame {
+      width: 100%;
+      margin: 26px 0;
+    }
+
+    strong {
+      font-size: 10vw;
+    }
+  }
+
+  @media (max-width: 700px) {
+    section {
+      padding: 58px var(--pad);
+    }
+
+    .choices {
+      gap: 6px;
+    }
+
+    .choices button {
+      padding: 0 12px;
+    }
+  }
+</style>

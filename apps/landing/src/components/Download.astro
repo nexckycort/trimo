@@ -1,0 +1,45 @@
+---
+import { APP_STORE_URL, PLAY_STORE_URL, WEB_EDITOR_URL } from '../site'
+import Icon from './Icon.astro'
+---
+
+<section id='descargar'>
+  <h2>El último corte<br /><em>es tuyo.</em></h2>
+  <p>Trabaja sin conexión en tu celular. Exporta hasta en 4K.</p>
+  <div class='actions'>
+    <a class='pill' href={APP_STORE_URL}><Icon name='apple' />App Store</a>
+    <a class='pill' href={PLAY_STORE_URL}><Icon name='googlePlay' />Google Play</a>
+    <a class='pill lime' href={WEB_EDITOR_URL}>Editor web</a>
+  </div>
+</section>
+
+<style>
+  section {
+    padding: 9vw var(--pad);
+    background:
+      linear-gradient(#04111199, #001311ad),
+      url('/media/playa.jpg') center / cover;
+    text-align: center;
+  }
+
+  p {
+    margin: 24px 0 26px;
+    font-size: clamp(17px, 1.38vw, 23px);
+    line-height: 1.46;
+    letter-spacing: -0.022em;
+  }
+
+  .actions {
+    justify-content: center;
+  }
+
+  @media (max-width: 700px) {
+    section {
+      padding: 58px var(--pad);
+    }
+
+    p {
+      font-size: 16px;
+    }
+  }
+</style>

@@ -1,0 +1,61 @@
+---
+import { GITHUB_URL } from '../site'
+import Wordmark from './Wordmark.astro'
+---
+
+<header class='site-header'>
+  <a href='/' aria-label='Trimo, inicio'><Wordmark /></a>
+  <nav aria-label='Principal'>
+    <a href='/#herramientas'>Herramientas</a>
+    <a href='/mcp'>MCP</a>
+    <a href={GITHUB_URL}>GitHub</a>
+  </nav>
+  <a class='pill' href='/#descargar'>Descargar gratis</a>
+</header>
+
+<style>
+  .site-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 24px 0;
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  nav {
+    position: absolute;
+    left: 50%;
+    display: flex;
+    gap: 38px;
+    transform: translateX(-50%);
+  }
+
+  nav a:hover,
+  .site-header > a:first-child:hover {
+    color: var(--accent);
+  }
+
+  @media (max-width: 900px) {
+    nav {
+      gap: 17px;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .site-header {
+      padding: 18px 0;
+    }
+
+    nav {
+      display: none;
+    }
+
+    .pill {
+      min-height: 40px;
+      padding: 0 17px;
+    }
+  }
+</style>
