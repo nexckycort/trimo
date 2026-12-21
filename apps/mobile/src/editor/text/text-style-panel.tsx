@@ -71,10 +71,14 @@ export const useRestyleText = () => {
 }
 
 export function TextStylePanel() {
-  const styles = useStyles()
   const text = useSelectedText()
-  const restyle = useRestyleText()
   if (!text) return null
+  return <TextStyleControls text={text} />
+}
+
+export function TextStyleControls({ text }: { text: TextOverlay }) {
+  const styles = useStyles()
+  const restyle = useRestyleText()
   const size = SIZES.find((candidate) => candidate.value === text.size)
   return (
     <View style={styles.panel}>

@@ -90,6 +90,7 @@ export const enText = {
     lines: 'Lines',
     editLines: 'Edit captions',
     lineAt: (time: string) => `Caption at ${time}. Tap to go there.`,
+    lineOptions: (time: string) => `More options for the caption at ${time}`,
     noLines: 'Generate captions to edit them here.',
     linked: 'Linked',
     unlinked: 'Unlinked',

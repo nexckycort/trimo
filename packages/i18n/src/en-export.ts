@@ -107,6 +107,9 @@ export const enExport = {
     shareFcpxmlTitle: 'Share timeline',
     shareSubtitlesTitle: 'Share subtitles',
     tryAgain: 'Try again',
+    lowerResolution: (label: string) =>
+      `This phone may not handle ${label}. Try a lower resolution.`,
+    exportAt: (label: string) => `Export at ${label}`,
   },
 }
 

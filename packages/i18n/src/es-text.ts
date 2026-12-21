@@ -93,6 +93,7 @@ export const esText: TextStrings = {
     lines: 'Líneas',
     editLines: 'Editar subtítulos',
     lineAt: (time: string) => `Subtítulo en ${time}. Toca para ir ahí.`,
+    lineOptions: (time: string) => `Más opciones del subtítulo en ${time}`,
     noLines: 'Genera subtítulos para editarlos aquí.',
     linked: 'Vinculado',
     unlinked: 'Desvinculado',

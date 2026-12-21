@@ -110,5 +110,8 @@ export const esExport: ExportStrings = {
     shareFcpxmlTitle: 'Compartir línea de tiempo',
     shareSubtitlesTitle: 'Compartir subtítulos',
     tryAgain: 'Reintentar',
+    lowerResolution: (label) =>
+      `Puede que este teléfono no soporte ${label}. Prueba una resolución menor.`,
+    exportAt: (label) => `Exportar en ${label}`,
   },
 }

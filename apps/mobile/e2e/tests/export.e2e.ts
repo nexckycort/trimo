@@ -38,11 +38,11 @@ test('export settings are picked from the header and kept for the next project',
   await chip.tap()
   await expect(screen.getByText('Film look')).toBeVisible()
   await expect(screen.getByText('16 Mbps')).toBeVisible()
-  const timeline = await screen.getByTestId('timeline').boundingBox()
-  if (!timeline) throw new Error('The timeline is not on screen')
+  const media = await screen.getByTestId('tool-media').boundingBox()
+  if (!media) throw new Error('The toolbar is not on screen')
   await screen.tapAt({
-    x: Math.round(timeline.x + timeline.width / 2),
-    y: Math.round(timeline.y + timeline.height - 8),
+    x: Math.round(media.x + media.width / 2),
+    y: Math.round(media.y + media.height - 8),
   })
   await expect(screen.getByText('Frame rate')).toBeHidden()
 })
