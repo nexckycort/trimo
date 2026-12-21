@@ -7,37 +7,35 @@ permissions:
 jobs:
   capture:
     runs-on: macos-latest
-    timeout-minutes: 80
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad]
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - uses: pnpm/setup@v3
-        with:
-          install: false
-      - run: pnpm install --frozen-lockfile --filter '@trimo/mobile...'
-      - name: Build the simulator app
-        working-directory: apps/mobile
-        run: |
-          set -eo pipefail
-          pnpm exec expo prebuild --platform ios
-          xcodebuild -workspace ios/Trimo.xcworkspace -scheme Trimo -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/compile.log" 2>&1 || { tail -100 "$RUNNER_TEMP/compile.log"; exit 1; }
-          cp -R "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/Trimo.app" "$RUNNER_TEMP/Trimo.app"
-          cd "$RUNNER_TEMP"
-          ditto -c -k --keepParent Trimo.app simulator.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: simulator
-          path: ${{ runner.temp }}/simulator.zip
-          retention-days: 3
-      - name: Capture store screens
-        run: bash store-fixtures/capture.sh
+          run-id: 50762831281
+          github-token: ${{ github.token }}
+      - run: ditto -x -k simulator.zip "$RUNNER_TEMP"
+      - run: bash store-fixtures/capture.sh ${{ matrix.device }} en
+        timeout-minutes: 10
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: store-screens
+          name: ${{ matrix.device }}-en
           path: screens
-          retention-days: 7
+      - run: bash store-fixtures/capture.sh ${{ matrix.device }} es
+        timeout-minutes: 10
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.device }}-both
+          path: screens

@@ -1,19 +1,19 @@
 set -euo pipefail
 app=com.vornway.trimo
 xcrun simctl list devices available
-for target in iphone ipad; do
+for target in "$1"; do
   pattern='iPhone (17|16|15) Pro Max'
   if [ "$target" = ipad ]; then pattern='iPad Pro 13-inch'; fi
   id=$(xcrun simctl list devices available -j | jq -r --arg pattern "$pattern" '[.devices[][] | select(.name | test($pattern))][0].udid')
   xcrun simctl boot "$id" || true
-  xcrun simctl bootstatus "$id" -b
+  sleep 35
   xcrun simctl install "$id" "$RUNNER_TEMP/Trimo.app"
-  xcrun simctl status_bar "$id" override --time '9:41' --batteryState charged --batteryLevel 100 || true
+
   docs="$(xcrun simctl get_app_container "$id" "$app" data)/Documents"
   mkdir -p "$docs/projects"
   cp -R store-fixtures/media "$docs/"
   printf dark > "$docs/theme.txt"
-  for lang in en es; do
+  for lang in "$2"; do
     mkdir -p "screens/$target/$lang"
     printf '%s' "$lang" > "$docs/language.txt"
     for scene in hero captions cut text filters pip; do
@@ -27,5 +27,5 @@ for target in iphone ipad; do
       xcrun simctl terminate "$id" "$app"
     done
   done
-  xcrun simctl shutdown "$id"
+  true
 done
