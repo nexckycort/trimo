@@ -52,7 +52,11 @@ const saveAsTemplate = async () => {
   toast(strings.templates.saved(template.name))
 }
 
-const CLOSE = { ios: 'xmark', android: 'close', web: 'close' } as const
+const CLOSE = {
+  ios: 'chevron.left',
+  android: 'arrow_back_ios_new',
+  web: 'arrow_back_ios_new',
+} as const
 const TEMPLATE = {
   ios: 'rectangle.stack.badge.plus',
   android: 'dashboard_customize',
@@ -70,7 +74,7 @@ const useStyles = createStyles((colors) => ({
   title: {
     flex: 1,
     color: colors.foreground,
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '600',
   },
 }))

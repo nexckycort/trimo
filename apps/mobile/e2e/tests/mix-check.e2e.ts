@@ -75,7 +75,7 @@ const openMixCheck = async (screen: Screen, device: Device) => {
       screen,
       device,
       screen.getByTestId('tool-audio'),
-      screen.getByTestId('tool-edit')
+      screen.getByTestId('tool-media')
     )
   await mix.tap()
   await expect(screen.getByRole('button', 'Analyze mix')).toBeVisible()

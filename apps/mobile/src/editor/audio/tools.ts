@@ -4,6 +4,7 @@ import {
   canExtractAudio,
   deleteAudioClip,
   extractClipAudio,
+  MIN_CLIP_US,
   projectDurationUs,
   projectEndUs,
   splitAudioClip,
@@ -112,7 +113,7 @@ export const audioTools: Tool[] = [
       web: 'volume_up',
     },
     scope: 'clip',
-    order: 300,
+    order: 120,
     isEnabled: isVideoClipSelected,
     panel: ClipVolumePanel,
   },
@@ -165,7 +166,7 @@ export const audioTools: Tool[] = [
       web: 'volume_up',
     },
     scope: 'audio',
-    order: 100,
+    order: 110,
     panel: AudioVolumePanel,
   },
   {
@@ -173,7 +174,16 @@ export const audioTools: Tool[] = [
     label: strings.editor.split,
     symbol: { ios: 'scissors', android: 'content_cut', web: 'content_cut' },
     scope: 'audio',
-    order: 110,
+    order: 100,
+    playheadRanges: (state) =>
+      state.project.audioClips.flatMap((clip) =>
+        clip.id === state.selection?.id
+          ? [
+              clip.startUs + MIN_CLIP_US,
+              clip.startUs + clip.outUs - clip.inUs - MIN_CLIP_US,
+            ]
+          : []
+      ),
     onPress: (context) => {
       const clipId = context.selection?.id
       if (!clipId) return
@@ -196,7 +206,7 @@ export const audioTools: Tool[] = [
     label: strings.audio.fade,
     symbol: FADE_SYMBOL,
     scope: 'audio',
-    order: 310,
+    order: 120,
     panel: AudioFadePanel,
   },
   {

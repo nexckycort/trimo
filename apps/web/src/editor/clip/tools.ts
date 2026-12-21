@@ -25,7 +25,7 @@ export const clipTools: Tool[] = [
     label: strings.editor.edit,
     icon: MovieEditIcon,
     scope: 'root',
-    order: 100,
+    order: 550,
     shortcut: ['E'],
     isEnabled: (state) => state.project.clips.length > 0,
     onPress: (context) => {
@@ -40,7 +40,7 @@ export const clipTools: Tool[] = [
     label: strings.editor.add,
     icon: AddIcon,
     scope: 'root',
-    order: 900,
+    order: 50,
     shortcut: ['I'],
     onPress: async (context) => {
       context.pause()
@@ -67,7 +67,7 @@ export const clipTools: Tool[] = [
     label: strings.overlay.add,
     icon: PictureInPictureIcon,
     scope: 'clip',
-    order: 105,
+    order: 145,
     shortcut: ['O'],
     isEnabled: (state) => {
       const clip = selectedClipOf(state)
@@ -86,7 +86,7 @@ export const clipTools: Tool[] = [
     label: strings.common.delete,
     icon: DeleteIcon,
     scope: 'clip',
-    order: 110,
+    order: 135,
     shortcut: ['Delete', 'Backspace'],
     tone: 'destructive',
     onPress: (context) => {
@@ -101,7 +101,7 @@ export const clipTools: Tool[] = [
     label: strings.clipAnimation.title,
     icon: AnimationIcon,
     scope: 'clip',
-    order: 140,
+    order: 125,
     shortcut: ['Shift+A'],
     panel: ClipAnimationPanel,
   },

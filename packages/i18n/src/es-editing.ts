@@ -38,6 +38,7 @@ export const esEditing: EditingStrings = {
     },
     split: 'Dividir',
     add: 'Agregar',
+    media: 'Medios',
     edit: 'Editar',
     missing: 'Este proyecto ya no existe.',
     corrupt: 'El archivo de este proyecto está dañado y no se pudo abrir.',

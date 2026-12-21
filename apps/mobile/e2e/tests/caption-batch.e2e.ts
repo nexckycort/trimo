@@ -18,7 +18,7 @@ const openCaptionLines = async (
     screen,
     device,
     screen.getByTestId('tool-text'),
-    screen.getByTestId('tool-edit')
+    screen.getByTestId('tool-media')
   )
   await openTool(screen, device, screen.getByTestId('tool-text.captionLines'))
   await expect(screen.getByTestId('caption-batch-replace')).toBeVisible()

@@ -18,12 +18,11 @@ test('captions move together, an unlinked one stays put, and linking snaps it ba
   const linked = screen.getByTestId('tool-text.linked')
   const unlinked = screen.getByTestId('tool-text.unlinked')
   const toast = screen.getByTestId('toast')
-  const back = screen.getByRole('button', 'Back')
 
   await selectCaption(screen, at(frame, 0.5, CAPTION_Y), linked)
   const raised = await dragCaption(device, caption, at(frame, 0.5, 0.4))
 
-  await back.tap()
+  await device.back()
   await scrubBy(screen, device, 2)
   await selectCaption(screen, raised, linked)
   await expect.poll(() => distance(caption, raised)).toBeLessThan(SAME_PX)
@@ -33,12 +32,12 @@ test('captions move together, an unlinked one stays put, and linking snaps it ba
   await expect(unlinked).toBeVisible()
   const lowered = await dragCaption(device, caption, at(frame, 0.5, 0.65))
 
-  await back.tap()
+  await device.back()
   await scrubBy(screen, device, 1.5)
   await selectCaption(screen, raised, linked)
   const top = await dragCaption(device, caption, at(frame, 0.5, 0.22))
 
-  await back.tap()
+  await device.back()
   await scrubBy(screen, device, -1.5)
   await selectCaption(screen, lowered, unlinked)
   await expect.poll(() => distance(caption, lowered)).toBeLessThan(SAME_PX)
@@ -61,7 +60,7 @@ test('tapping a caption line moves the playhead to it', async ({
     screen,
     device,
     screen.getByTestId('tool-text'),
-    screen.getByTestId('tool-edit')
+    screen.getByTestId('tool-media')
   )
   await openTool(screen, device, screen.getByTestId('tool-text.captionLines'))
   const line = screen.getByRole('button', /^Caption at 00:03/)

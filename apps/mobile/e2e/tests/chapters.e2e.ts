@@ -12,7 +12,7 @@ test.beforeEach(async ({ app, device, screen }) => {
     screen,
     device,
     screen.getByTestId('tool-chapters'),
-    screen.getByTestId('tool-edit')
+    screen.getByTestId('tool-media')
   )
   await screen.getByTestId('chapter-add').tap()
   await screen.getByRole('textbox', 'Chapter title').fill('First take')
@@ -62,7 +62,7 @@ test('duplicating a project keeps its chapters', async ({ device, screen }) => {
     screen,
     device,
     screen.getByTestId('tool-chapters'),
-    screen.getByTestId('tool-edit')
+    screen.getByTestId('tool-media')
   )
   await expect(screen.getByRole('button', 'Go to First take')).toBeVisible()
 })

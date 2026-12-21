@@ -26,7 +26,7 @@ export const esVisual: VisualStrings = {
     },
   },
   clipAnimation: {
-    title: 'Animaciones',
+    title: 'Animar',
     in: 'Entrada',
     out: 'Salida',
     duration: 'Duración',
@@ -70,7 +70,7 @@ export const esVisual: VisualStrings = {
     },
   },
   overlay: {
-    add: 'Superposición',
+    add: 'Superponer',
     move: 'Superposición. Arrastra para moverla, pellizca para cambiar su tamaño y gira para rotarla.',
     opacity: 'Opacidad',
     volume: 'Volumen de la superposición',

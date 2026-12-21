@@ -14,6 +14,7 @@ import {
   HANDLE_WIDTH,
   hitLaneItem,
   hitTrimHandle,
+  insideRanges,
   IDLE_SPAN_DRAG,
   IDLE_RANGE_DRAG,
   snapDeltaUs,
@@ -62,6 +63,11 @@ describe('trim handles', () => {
   test('a touch inside the clip grabs nothing', () => {
     expect(hitTrimHandle(200, 100, 300)).toBeNull()
     expect(hitTrimHandle(40, 100, 300)).toBeNull()
+  })
+
+  test('a handle is a 48 dp touch target', () => {
+    expect(hitTrimHandle(100 - HANDLE_WIDTH / 2 - 24, 100, 300)).toBe('start')
+    expect(hitTrimHandle(100 - HANDLE_WIDTH / 2 - 25, 100, 300)).toBeNull()
   })
 
   test('on a short clip the nearer handle wins', () => {
@@ -299,5 +305,25 @@ describe('edge auto-scroll', () => {
 
   test('a stalled frame does not make the timeline jump', () => {
     expect(edgeScrollPx(width, width, 500)).toBe(edgeScrollPx(width, width, 32))
+  })
+})
+
+describe('playhead ranges', () => {
+  const ranges = [100, 900, 1_100, 1_900]
+
+  test('the playhead is inside when it sits in any range, edges included', () => {
+    expect(insideRanges(ranges, 100)).toBe(true)
+    expect(insideRanges(ranges, 1_500)).toBe(true)
+    expect(insideRanges(ranges, 1_900)).toBe(true)
+  })
+
+  test('between ranges, past them or without ranges it is outside', () => {
+    expect(insideRanges(ranges, 1_000)).toBe(false)
+    expect(insideRanges(ranges, 2_000)).toBe(false)
+    expect(insideRanges([], 0)).toBe(false)
+  })
+
+  test('a range too short to split never matches', () => {
+    expect(insideRanges([500, 400], 450)).toBe(false)
   })
 })

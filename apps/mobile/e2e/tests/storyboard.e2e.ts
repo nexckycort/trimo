@@ -145,7 +145,7 @@ test('a damaged storyboard is kept until the user confirms a reset', async ({
 const openStoryboard = async (screen: Screen, device: Device) => {
   const tool = screen.getByTestId('tool-storyboard')
   if (await tool.isVisible()) return tool.tap()
-  return openTool(screen, device, tool, screen.getByTestId('tool-edit'))
+  return openTool(screen, device, tool, screen.getByTestId('tool-media'))
 }
 
 const addShot = async (

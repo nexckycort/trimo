@@ -27,7 +27,7 @@ export const timingTools: Tool[] = [
     label: strings.timing.speed,
     icon: SpeedIcon,
     scope: 'clip',
-    order: 150,
+    order: 110,
     shortcut: ['Shift+S'],
     isEnabled: isVideoSelected,
     panel: SpeedPanel,

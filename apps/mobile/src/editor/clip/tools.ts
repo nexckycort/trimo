@@ -4,6 +4,7 @@ import {
   deleteClip,
   insertClips,
   layoutClips,
+  MIN_CLIP_US,
   moveClipToOverlay,
   projectDurationUs,
   splitClip,
@@ -30,7 +31,7 @@ export const clipTools: Tool[] = [
     label: strings.editor.edit,
     symbol: { ios: 'film', android: 'movie_edit', web: 'movie_edit' },
     scope: 'root',
-    order: 100,
+    order: 550,
     isEnabled: (state) => state.project.clips.length > 0,
     onPress: (context) => {
       selectClipAtPlayhead(context)
@@ -38,10 +39,14 @@ export const clipTools: Tool[] = [
   },
   {
     id: 'media',
-    label: strings.editor.add,
-    symbol: { ios: 'plus', android: 'add', web: 'add' },
+    label: strings.editor.media,
+    symbol: {
+      ios: 'photo.badge.plus',
+      android: 'add_photo_alternate',
+      web: 'add_photo_alternate',
+    },
     scope: 'root',
-    order: 900,
+    order: 50,
     onPress: async (context) => {
       const assets = await pickMedia()
       context.edit((current) =>
@@ -60,6 +65,11 @@ export const clipTools: Tool[] = [
     scope: 'clip',
     order: 100,
     isEnabled: (state) => projectDurationUs(state.project) > 0,
+    playheadRanges: (state) =>
+      layoutClips(state.project.clips).flatMap((clip) => [
+        clip.startUs + MIN_CLIP_US,
+        clip.endUs - MIN_CLIP_US,
+      ]),
     onPress: (context) => {
       const next = splitClip(
         context.project,
@@ -83,7 +93,7 @@ export const clipTools: Tool[] = [
       web: 'picture_in_picture',
     },
     scope: 'clip',
-    order: 105,
+    order: 145,
     isEnabled: (state) => {
       const clip = state.project.clips.find(
         (item) => item.id === state.selection?.id
@@ -103,7 +113,7 @@ export const clipTools: Tool[] = [
     label: strings.clipAnimation.title,
     symbol: { ios: 'sparkles', android: 'animation', web: 'animation' },
     scope: 'clip',
-    order: 140,
+    order: 125,
     panel: ClipAnimationPanel,
   },
   {
@@ -111,7 +121,7 @@ export const clipTools: Tool[] = [
     label: strings.common.delete,
     symbol: { ios: 'trash', android: 'delete', web: 'delete' },
     scope: 'clip',
-    order: 110,
+    order: 135,
     tone: 'destructive',
     onPress: (context) => {
       const id = context.selection?.id

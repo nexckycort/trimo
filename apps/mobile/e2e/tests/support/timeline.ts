@@ -221,7 +221,7 @@ export const openTool = async (
   screen: Screen,
   device: Device,
   tool: Locator,
-  anchor: Locator = screen.getByRole('button', 'Back')
+  anchor: Locator = screen.getByTestId('tool-bar')
 ) => {
   const bar = await box(anchor)
   const width = (await box(screen.getByTestId('timeline'))).width

@@ -42,7 +42,7 @@ export const timingTools: Tool[] = [
       web: 'speed',
     },
     scope: 'clip',
-    order: 150,
+    order: 110,
     isEnabled: isVideoSelected,
     panel: SpeedPanel,
   },

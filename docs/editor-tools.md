@@ -46,18 +46,21 @@ Optional fields:
 
 - `isEnabled(state)`: pure, from `{ project, selection }`. It runs inside a store selector, so the button re-renders only when the result flips. Keep it cheap.
 - `isVisible(state)`: pure, like `isEnabled`. The button is left out of the bar while it returns `false`. Two tools with the same `order` and opposite `isVisible` make a toggle that shows its state (a caption's Linked / Unlinked).
+- `playheadRanges(state)`: pure, flat `[startUs, endUs, …]` pairs. The button is disabled while the playhead is outside all of them (Split on a clip edge). The check runs on the UI thread and reaches React only when it flips.
 - `tone: 'destructive'` tints the button (Delete).
 - `host: Component` is mounted by the shell for the whole editor session, for a tool's own modal UI (the text edit dialog, a camera screen). It must render `null` while closed and subscribe narrowly.
 
 ### `order` bands
 
-Leave gaps so others can slot in. Delete is `1000`, except on a clip, where it sits right after Split (`110`) because split-then-delete is the most common edit.
+Leave gaps so others can slot in. A phone shows five tools at a time and the rest scroll, so the first five of a scope are the ones the design puts there: Media, Audio, Text, Overlay and Filters at `root`; Split, Speed, Volume, Animation and Delete on a clip. Elsewhere Delete is `1000`.
+
+A selection scope has no Back button: tapping outside the selection or the system back returns to `root`. Only a `menu:` scope shows Back.
 
 | Scope | Taken today |
 | --- | --- |
-| `root` | Edit 100, Audio 200, Text 300, Overlay 400, Filters 500, Canvas 600, Social preview 650, Storyboard 670, Chapters 675, Record 850, Add 900 |
-| `clip` | Split 100, Delete 110, Animation 140, Speed 150, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Silences 240, Transcript 245, Snap cuts 250, Volume 300, Fade 310, Extract audio 320, Clean up 330, Filters 400, Effects 405, Adjust 410, HSL 415, Transform 500, Crop 510, Curve 520, Stabilize 530 |
-| `audio` | Volume 100, Fade 310, Clean up 320, Delete 1000 |
+| `root` | Media 50, Audio 200, Text 300, Overlay 400, Filters 500, Edit 550, Canvas 600, Social preview 650, Storyboard 670, Chapters 675, Record 850 |
+| `clip` | Split 100, Speed 110, Volume 120, Animation 125, Delete 135, To overlay 145, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Silences 240, Transcript 245, Snap cuts 250, Fade 310, Extract audio 320, Clean up 330, Filters 400, Effects 405, Adjust 410, HSL 415, Transform 500, Crop 510, Curve 520, Stabilize 530 |
+| `audio` | Split 100, Volume 110, Fade 120, Clean up 320, Delete 1000 |
 | `text` | Link 40 (captions only), Templates 50, Edit 100, Duplicate 110 (web; mobile duplicates from the preview), Font 150, Words 160, Style 200, Animation 250, Curve 260, Delete 1000 |
 | `transition` | Transition 100 |
 | `filter` | Filter 100, Delete 1000 |
