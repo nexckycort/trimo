@@ -1,7 +1,8 @@
 import { PROJECT_SORTS, type ProjectSort } from '@trimo/core'
-import { Spacing } from '@trimo/theme'
+import { Radius, Spacing } from '@trimo/theme'
 import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Button, ButtonIcon } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,108 +18,132 @@ export function ProjectsToolbar({
   onQueryChange,
   sort,
   onSortChange,
+  onBack,
 }: {
   query: string
   onQueryChange: (query: string) => void
   sort: ProjectSort
   onSortChange: (sort: ProjectSort) => void
+  onBack: () => void
 }) {
   const colors = useColors()
   const styles = useStyles()
   return (
     <View style={styles.toolbar}>
-      <Text accessibilityRole='header' numberOfLines={1} style={styles.title}>
-        {strings.projects.title}
-      </Text>
-      <View style={styles.search}>
-        <SymbolView
-          name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
-          size={20}
-          tintColor={colors.mutedForeground}
-        />
-        <TextInput
-          value={query}
-          onChangeText={onQueryChange}
-          placeholder={strings.projects.search}
-          placeholderTextColor={colors.mutedForeground}
-          accessibilityLabel={strings.projects.searchLabel}
-          cursorColor={colors.tint}
-          selectionColor={colors.tint}
-          keyboardAppearance='dark'
-          returnKeyType='search'
-          autoCorrect={false}
-          style={styles.input}
-        />
-        {query ? (
-          <Pressable
-            accessibilityRole='button'
-            accessibilityLabel={strings.projects.clearSearch}
-            hitSlop={Spacing.sm}
-            onPress={() => onQueryChange('')}
+      <View style={styles.heading}>
+        <Button
+          variant='ghost'
+          size='icon'
+          accessibilityLabel={strings.common.back}
+          onPress={onBack}
+        >
+          <ButtonIcon name={BACK} />
+        </Button>
+        <Text accessibilityRole='header' numberOfLines={1} style={styles.title}>
+          {strings.projects.title}
+        </Text>
+      </View>
+      <View style={styles.fields}>
+        <View style={styles.search}>
+          <SymbolView
+            name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+            size={20}
+            tintColor={colors.mutedForeground}
+          />
+          <TextInput
+            value={query}
+            onChangeText={onQueryChange}
+            placeholder={strings.projects.search}
+            placeholderTextColor={colors.mutedForeground}
+            accessibilityLabel={strings.projects.searchLabel}
+            cursorColor={colors.tint}
+            selectionColor={colors.tint}
+            keyboardAppearance='dark'
+            returnKeyType='search'
+            autoCorrect={false}
+            style={styles.input}
+          />
+          {query ? (
+            <Pressable
+              accessibilityRole='button'
+              accessibilityLabel={strings.projects.clearSearch}
+              hitSlop={Spacing.sm}
+              onPress={() => onQueryChange('')}
+            >
+              <SymbolView
+                name={{
+                  ios: 'xmark.circle.fill',
+                  android: 'cancel',
+                  web: 'cancel',
+                }}
+                size={18}
+                tintColor={colors.mutedForeground}
+              />
+            </Pressable>
+          ) : null}
+        </View>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            accessibilityLabel={strings.projects.sort}
+            android_ripple={{
+              color: colors.border,
+              borderless: true,
+              radius: 24,
+            }}
+            style={styles.sort}
           >
             <SymbolView
               name={{
-                ios: 'xmark.circle.fill',
-                android: 'cancel',
-                web: 'cancel',
+                ios: 'slider.horizontal.3',
+                android: 'tune',
+                web: 'tune',
               }}
-              size={18}
-              tintColor={colors.mutedForeground}
+              size={22}
+              tintColor={colors.foreground}
             />
-          </Pressable>
-        ) : null}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align='end'>
+            {PROJECT_SORTS.map((option) => (
+              <DropdownMenuRadioItem
+                key={option}
+                checked={option === sort}
+                onSelect={() => onSortChange(option)}
+              >
+                <DropdownMenuItemText>
+                  {strings.projects.sortBy[option]}
+                </DropdownMenuItemText>
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </View>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          accessibilityLabel={strings.projects.sort}
-          android_ripple={{
-            color: colors.border,
-            borderless: true,
-            radius: 24,
-          }}
-          style={styles.sort}
-        >
-          <SymbolView
-            name={{ ios: 'slider.horizontal.3', android: 'tune', web: 'tune' }}
-            size={22}
-            tintColor={colors.foreground}
-          />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align='end'>
-          {PROJECT_SORTS.map((option) => (
-            <DropdownMenuRadioItem
-              key={option}
-              checked={option === sort}
-              onSelect={() => onSortChange(option)}
-            >
-              <DropdownMenuItemText>
-                {strings.projects.sortBy[option]}
-              </DropdownMenuItemText>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
     </View>
   )
 }
 
+const BACK = {
+  ios: 'chevron.left',
+  android: 'arrow_back',
+  web: 'arrow_back',
+} as const
+
 const FIELD_HEIGHT = 48
 
 const useStyles = createStyles((colors) => ({
-  toolbar: {
+  toolbar: { gap: Spacing.sm, paddingBottom: Spacing.lg },
+  heading: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm,
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.xl,
+    gap: Spacing.xs,
+    marginLeft: -Spacing.md,
   },
   title: {
     flexShrink: 1,
     color: colors.foreground,
-    fontSize: 28,
-    fontWeight: '800',
-    marginRight: Spacing.xs,
+    fontSize: 24,
+    fontWeight: '700',
   },
+  fields: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   search: {
     flex: 1,
     minWidth: 120,
@@ -127,7 +152,7 @@ const useStyles = createStyles((colors) => ({
     alignItems: 'center',
     gap: Spacing.sm,
     paddingHorizontal: Spacing.md,
-    borderRadius: 16,
+    borderRadius: Radius.thumbnail,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
@@ -145,7 +170,7 @@ const useStyles = createStyles((colors) => ({
     height: FIELD_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
+    borderRadius: Radius.thumbnail,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,

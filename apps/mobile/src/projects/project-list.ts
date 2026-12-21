@@ -2,6 +2,16 @@ import { type ProjectSummary, projectEndUs } from '@trimo/core'
 
 export type ProjectRow = ReturnType<typeof toProjectRow>
 
+export type ProjectActions = {
+  open: (id: string) => void
+  rename: (id: string, name: string) => void
+  duplicate: (id: string, name: string) => void
+  share: (id: string) => void
+  sendToPc: (id: string) => void
+  saveAsTemplate: (id: string) => void
+  remove: (id: string) => void
+}
+
 export const toProjectRow = (project: ProjectSummary) => {
   const clip = project.clips[0]
   return {

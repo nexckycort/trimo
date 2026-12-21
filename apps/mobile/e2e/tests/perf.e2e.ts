@@ -15,7 +15,7 @@ test('reports cold start and project open times against the budgets', async ({
   await freshApp({ app, device, screen })
   await createProject(screen)
   await screen.getByRole('button', 'Close').tap()
-  await expect(screen.getByRole('heading', 'My videos')).toBeVisible()
+  await expect(screen.getByTestId('home-hero')).toBeVisible()
 
   adb(device, 'shell', 'am', 'force-stop', PACKAGE)
   const launched = Date.now()
@@ -28,7 +28,7 @@ test('reports cold start and project open times against the budgets', async ({
     '-n',
     `${PACKAGE}/.MainActivity`
   )
-  await expect(screen.getByRole('heading', 'My videos')).toBeVisible({
+  await expect(screen.getByTestId('home-hero')).toBeVisible({
     timeout: 30_000,
   })
   const coldStartMs = Date.now() - launched

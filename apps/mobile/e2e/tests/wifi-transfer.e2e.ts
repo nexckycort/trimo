@@ -18,6 +18,7 @@ test('a project sent from a PC arrives on the phone and opens', async ({
   device,
   screen,
 }) => {
+  await screen.getByTestId('home-more').tap()
   await screen.getByTestId('connect-pc').tap()
   const code = screen.getByTestId('transfer-code')
   await expect(code).toBeVisible()
@@ -142,6 +143,7 @@ test('five wrong codes lock pairing until a new code', async ({
   device,
   screen,
 }) => {
+  await screen.getByTestId('home-more').tap()
   await screen.getByTestId('connect-pc').tap()
   const code = screen.getByTestId('transfer-code')
   await expect(code).toBeVisible()
@@ -178,6 +180,7 @@ test('the phone serves its own page for browsers without the editor', async ({
   device,
   screen,
 }) => {
+  await screen.getByTestId('home-more').tap()
   await screen.getByTestId('connect-pc').tap()
   const code = screen.getByTestId('transfer-code')
   await expect(code).toBeVisible()

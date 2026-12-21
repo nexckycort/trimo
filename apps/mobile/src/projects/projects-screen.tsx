@@ -12,7 +12,7 @@ import * as Haptics from 'expo-haptics'
 import { useFocusEffect, useRouter } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { useCallback, useEffect, useState } from 'react'
-import { FlatList, Text, View } from 'react-native'
+import { BackHandler, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TrimoEngine } from 'trimo-engine'
 import { Toaster } from '@/components/ui/toast'
@@ -33,24 +33,24 @@ import { ShareProjectDialogs } from '@/project-io/share-project-dialogs'
 import { useShareProject } from '@/project-io/use-share-project'
 import { recordVideo } from '@/recorder/record-video'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
-import { useGrid } from '@/shell/use-grid'
 import { saveProjectAsTemplate } from '@/templates/templates-store'
 import { createStyles } from '@/theme/use-theme'
 import { DeleteDialog } from './delete-dialog'
 import { EmptyState } from './empty-state'
 import { HomeHeader } from './home-header'
+import { HomeHero } from './home-hero'
 import { NewProjectButton, RecordVideoButton } from './new-project-button'
-import { ProjectCard } from './project-card'
-import { type ProjectRow, toProjectRow } from './project-list'
+import { ProjectGrid } from './project-grid'
+import {
+  type ProjectActions,
+  type ProjectRow,
+  toProjectRow,
+} from './project-list'
 import { ProjectsToolbar } from './projects-toolbar'
-import { createRelativeDate } from './relative-date'
+import { RecentsHeader } from './recents-header'
 import { RenameDialog } from './rename-dialog'
 
-const GAP = Spacing.md
-
-const GRID = { columns: 2, minCell: 200, gap: GAP }
-
-const relativeDate = createRelativeDate(strings.relativeDate, locale)
+const RECENTS = 6
 
 const collator = new Intl.Collator(locale, {
   sensitivity: 'base',
@@ -61,10 +61,10 @@ export function ProjectsScreen() {
   const styles = useStyles()
   const { push } = useRouter()
   const insets = useSafeAreaInsets()
-  const grid = useGrid(GRID)
   const [projects, setProjects] = useState<ProjectRow[] | null>(null)
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<ProjectSort>('recent')
+  const [showAll, setShowAll] = useState(false)
   const [loadedAt, setLoadedAt] = useState(0)
   const [renaming, setRenaming] = useState({ id: '', name: '', open: false })
   const [deleting, setDeleting] = useState({ id: '', open: false })
@@ -157,17 +157,45 @@ export function ProjectsScreen() {
     void deleteProject(id)
   }
 
-  const askRename = (id: string, name: string) =>
-    setRenaming({ id, name, open: true })
+  const closeAll = () => {
+    setShowAll(false)
+    setQuery('')
+  }
 
-  const askDelete = (id: string) => setDeleting({ id, open: true })
+  useFocusEffect(
+    useCallback(() => {
+      if (!showAll) return undefined
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          setShowAll(false)
+          setQuery('')
+          return true
+        }
+      )
+      return () => subscription.remove()
+    }, [showAll])
+  )
+
+  const actions: ProjectActions = {
+    open: openProject,
+    rename: (id, name) => setRenaming({ id, name, open: true }),
+    duplicate: (id, name) => void duplicate(id, name),
+    share: sharing.start,
+    sendToPc: (id) => push({ pathname: '/connect', params: { projectId: id } }),
+    saveAsTemplate: (id) => void saveAsTemplate(id),
+    remove: (id) => setDeleting({ id, open: true }),
+  }
 
   if (!projects) return <View style={styles.screen} />
 
   const bottomClearance = insets.bottom + TAB_BAR_CLEARANCE
+  const recent = visibleProjects(projects, '', 'recent', collator)
+  const latest = recent[0]
 
   return (
     <SafeAreaView
+      testID='home'
       edges={EDGES}
       style={styles.screen}
       onLayout={() => void SplashScreen.hideAsync()}
@@ -184,54 +212,45 @@ export function ProjectsScreen() {
             </EmptyState>
           </View>
         </>
-      ) : (
-        <FlatList
-          key={grid.columns}
-          data={visibleProjects(projects, query, sort, collator)}
-          numColumns={grid.columns}
-          keyExtractor={projectKey}
-          keyboardShouldPersistTaps='handled'
-          keyboardDismissMode='on-drag'
-          ListHeaderComponent={
-            <>
-              <HomeHeader onRecord={recordProject} />
-              <View style={styles.newProject}>
-                <NewProjectButton onPress={newProject} />
-              </View>
-              <ProjectsToolbar
-                query={query}
-                onQueryChange={setQuery}
-                sort={sort}
-                onSortChange={setSort}
-              />
-            </>
+      ) : showAll ? (
+        <ProjectGrid
+          key='all'
+          projects={visibleProjects(projects, query, sort, collator)}
+          loadedAt={loadedAt}
+          actions={actions}
+          header={
+            <ProjectsToolbar
+              query={query}
+              onQueryChange={setQuery}
+              sort={sort}
+              onSortChange={setSort}
+              onBack={closeAll}
+            />
           }
-          ListEmptyComponent={
+          empty={
             <Text style={styles.noResults}>
               {strings.projects.noResults(query.trim())}
             </Text>
           }
-          columnWrapperStyle={styles.row}
-          contentContainerStyle={[
-            styles.list,
-            { paddingBottom: bottomClearance },
-          ]}
-          renderItem={({ item }) => (
-            <ProjectCard
-              project={item}
-              updated={relativeDate(item.updatedAt, loadedAt)}
-              width={grid.cell}
-              onOpen={openProject}
-              onRename={askRename}
-              onDuplicate={duplicate}
-              onShare={sharing.start}
-              onSendToPc={(id) =>
-                push({ pathname: '/connect', params: { projectId: id } })
-              }
-              onSaveAsTemplate={saveAsTemplate}
-              onDelete={askDelete}
-            />
-          )}
+        />
+      ) : (
+        <ProjectGrid
+          key='home'
+          projects={recent.slice(1, 1 + RECENTS)}
+          loadedAt={loadedAt}
+          actions={actions}
+          header={
+            <>
+              <HomeHeader onRecord={recordProject} />
+              {latest ? <HomeHero project={latest} actions={actions} /> : null}
+              <View style={styles.newProject}>
+                <NewProjectButton onPress={newProject} />
+              </View>
+              {recent.length > 1 ? (
+                <RecentsHeader onSeeAll={() => setShowAll(true)} />
+              ) : null}
+            </>
+          }
         />
       )}
       <RenameDialog
@@ -255,8 +274,6 @@ export function ProjectsScreen() {
   )
 }
 
-const projectKey = (project: ProjectRow) => project.id
-
 const saveAsTemplate = async (id: string) => {
   const template = await busyWhile(() => saveProjectAsTemplate(id)).catch(
     () => null
@@ -270,15 +287,11 @@ const saveAsTemplate = async (id: string) => {
 
 const EDGES = ['top', 'left', 'right'] as const
 
-const NEW_PROJECT_MAX_WIDTH = 480
-
 const useStyles = createStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   emptyHeader: { paddingHorizontal: Spacing.lg },
   empty: { flex: 1 },
-  list: { paddingHorizontal: Spacing.lg, gap: GAP },
-  row: { gap: GAP },
-  newProject: { maxWidth: NEW_PROJECT_MAX_WIDTH, paddingBottom: Spacing.lg },
+  newProject: { paddingTop: Spacing.lg, paddingBottom: Spacing.xl },
   noResults: {
     color: colors.mutedForeground,
     fontSize: 15,

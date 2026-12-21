@@ -9,6 +9,9 @@ export const esHome: HomeStrings = {
   },
   projects: {
     title: 'Mis videos',
+    recents: 'Recientes',
+    seeAll: 'Ver todo',
+    more: 'Más',
     newProject: 'Nuevo proyecto',
     emptyTitle: 'Crea tu primer video',
     emptyBody: 'Elige clips y fotos de tu galería para empezar a editar.',
@@ -35,6 +38,13 @@ export const esHome: HomeStrings = {
       name: 'Nombre',
       duration: 'Duración',
     },
+  },
+  editedDate: {
+    justNow: 'Editado ahora',
+    minutesAgo: (minutes) => `Editado hace ${minutes} min`,
+    hoursAgo: (hours) => `Editado hace ${hours} h`,
+    yesterday: 'Editado ayer',
+    daysAgo: (days) => `Editado hace ${days} días`,
   },
   settings: {
     title: 'Ajustes',

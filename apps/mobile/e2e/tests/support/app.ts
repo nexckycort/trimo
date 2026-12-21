@@ -27,11 +27,7 @@ export const freshApp = async ({
   )
   seedMedia(device)
   await app.open()
-  await expect(
-    screen
-      .getByText('My videos')
-      .or(screen.getByText('Create your first video'))
-  ).toBeVisible({
+  await expect(screen.getByRole('button', 'New project')).toBeVisible({
     timeout: 30_000,
   })
 }

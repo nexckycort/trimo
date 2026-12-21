@@ -1,5 +1,6 @@
 import { Spacing } from '@trimo/theme'
 import Constants from 'expo-constants'
+import { useRouter } from 'expo-router'
 import {
   Image,
   Platform,
@@ -9,11 +10,11 @@ import {
   View,
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Button, ButtonIcon } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
 import { appVersion } from '@/lib/app-version'
 import { nexo } from '@/lib/nexo'
 import { readable } from '@/shell/layout'
-import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
 import { createStyles } from '@/theme/use-theme'
 import { HelpSection } from './help-section'
 import { LanguageRow } from './language-row'
@@ -29,18 +30,29 @@ const ICON = require('../../assets/images/icon.png')
 export function SettingsScreen() {
   const insets = useSafeAreaInsets()
   const styles = useStyles()
+  const { back } = useRouter()
   const version = appVersion(Constants.expoConfig, Platform.OS)
   return (
     <SafeAreaView edges={EDGES} style={styles.screen}>
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
+          { paddingBottom: insets.bottom + Spacing.xl },
         ]}
       >
-        <Text accessibilityRole='header' style={styles.title}>
-          {strings.settings.title}
-        </Text>
+        <View style={styles.heading}>
+          <Button
+            variant='ghost'
+            size='icon'
+            accessibilityLabel={strings.common.back}
+            onPress={() => back()}
+          >
+            <ButtonIcon name={BACK} />
+          </Button>
+          <Text accessibilityRole='header' style={styles.title}>
+            {strings.settings.title}
+          </Text>
+        </View>
         <View style={styles.app}>
           <Image source={ICON} style={styles.icon} />
           <View style={styles.identity}>
@@ -97,16 +109,23 @@ export function SettingsScreen() {
 
 const EDGES = ['top', 'left', 'right'] as const
 
+const BACK = {
+  ios: 'chevron.left',
+  android: 'arrow_back',
+  web: 'arrow_back',
+} as const
+
 const useStyles = createStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { ...readable, paddingHorizontal: Spacing.lg, gap: Spacing.xl },
-  title: {
-    color: colors.foreground,
-    fontSize: 34,
-    fontWeight: '700',
-    paddingTop: Spacing.xl,
-    paddingHorizontal: Spacing.xs,
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    paddingTop: Spacing.sm,
+    marginLeft: -Spacing.md,
   },
+  title: { color: colors.foreground, fontSize: 24, fontWeight: '700' },
   app: {
     flexDirection: 'row',
     alignItems: 'center',
