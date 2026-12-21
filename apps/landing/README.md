@@ -14,11 +14,13 @@ bun run typecheck  # astro check
 
 ## Layout
 
-- `src/pages`: `index.astro` and `privacidad.astro`.
-- `src/components`: the page sections (hero, demo, toolkit, performance, community…) and the phone mockups of the app's screens.
+- `src/pages`: `index.astro`, `mcp.astro`, `privacidad.astro` and `f.astro` (shared filter links).
+- `src/components`: the home sections: `Hero` (the cover video with a playable cut, split and undo demo, which can also load a local video without uploading it), `Tools` (filter, speed and text on a sample shot) and `Download`, plus the shared header and footer.
 - `src/layouts/Layout.astro`: the shared head and metadata.
 - `src/site.ts`: contact email, GitHub and web editor URLs.
-- `public`: favicon, icon and `robots.txt`.
+- `public`: favicon, icon and `robots.txt`; `public/media` holds the demo video, its poster and filmstrip.
+
+Type is Anton for headlines and Geist for the rest; the accent is lime `#cdff3d`. The surf footage is adapted from Mixkit (free license): clips 1163, 1042 and 1127.
 
 Copy describes Trimo as a phone app for Android and iOS, plus the web editor.
 

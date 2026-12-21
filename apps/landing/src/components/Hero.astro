@@ -1,183 +1,705 @@
 ---
-import { screens } from '../screens'
-import { APP_STORE_URL, PLAY_STORE_URL, WEB_EDITOR_URL } from '../site'
-import EditorScreen from './EditorScreen.astro'
+import { WEB_EDITOR_URL } from '../site'
 import Icon from './Icon.astro'
-import Phone from './Phone.astro'
+import SiteHeader from './SiteHeader.astro'
 ---
 
-<section class='hero'>
-  <div class='glow' aria-hidden='true'></div>
-  <div class='wrap grid'>
-    <div class='copy'>
-      <p class='eyebrow'>Diseñado para tu celular</p>
-      <h1>Tu celular es <em>suficiente.</em></h1>
-      <p class='lede'>
-        Edita videos sin sacrificar rendimiento. Gratis, de código abierto y sin
-        marcas de agua.
-      </p>
-      <div class='actions'>
-        <a class='btn btn-primary' href={APP_STORE_URL}>
-          <Icon name='apple' />
-          Descárgalo para iPhone
-        </a>
-        <a class='btn btn-primary' href={PLAY_STORE_URL}>
-          <Icon name='googlePlay' />
-          Descárgalo para Android
-        </a>
-        <a class='btn btn-ghost' href={WEB_EDITOR_URL}>Editar en la web</a>
-      </div>
-      <ul class='chips' aria-label='Lo esencial'>
-        <li>100% gratuito</li>
-        <li>Offline</li>
-        <li>Open source</li>
-      </ul>
-    </div>
-
-    <div class='stage'>
-      <Phone
-        class='hero-phone'
-        {...screens.editor}
-        alt='El editor de Trimo con la línea de tiempo y un clip seleccionado'
-        eager
-      >
-        <EditorScreen id='hero-scene' />
-      </Phone>
-      <span class='floor' aria-hidden='true'></span>
+<section class='hero' id='inicio' data-hero>
+  <video
+    class='film'
+    data-film
+    muted
+    playsinline
+    preload='metadata'
+    poster='/media/portada.jpg'
+    src='/media/ola.mp4'></video>
+  <div class='shade'></div>
+  <SiteHeader />
+  <div class='copy'>
+    <h1>Edita a<br /><em>tu ritmo.</em></h1>
+    <p>
+      El editor de video gratuito para tu celular.<br />Sin registro, anuncios
+      ni marcas de agua.
+    </p>
+    <div class='actions'>
+      <a class='pill lime' href={WEB_EDITOR_URL}><Icon name='play' />Editar en la web</a>
+      <button class='pill glass' type='button' data-load>
+        <Icon name='add' />Probar mi video
+      </button>
     </div>
   </div>
+  <input type='file' data-file hidden accept='video/*' />
+  <div class='controls' role='group' aria-label='Demo de montaje'>
+    <div class='bar'>
+      <button class='round' type='button' data-toggle aria-label='Reproducir'>
+        <Icon name='play' class='when-paused' />
+        <Icon name='pause' class='when-playing' />
+      </button>
+      <time><b data-current>00:09.20</b> / <span data-total>00:12.00</span></time>
+      <div class='tools'>
+        <button type='button' data-split><Icon name='cut' />Dividir</button>
+        <button type='button' data-remove aria-label='Eliminar clip'>
+          <Icon name='trash' /><span>Eliminar</span>
+        </button>
+        <button type='button' data-undo aria-label='Deshacer' title='Deshacer'>
+          <Icon name='undo' />
+        </button>
+      </div>
+      <button class='reset' type='button' data-reset hidden>Restaurar demo</button>
+      <button class='focus' type='button' data-focus aria-label='Vista limpia' title='Vista limpia'>
+        <Icon name='expand' />
+      </button>
+    </div>
+    <div class='track'>
+      <div class='ruler'></div>
+      <div class='segments' data-segments></div>
+      <div class='cursor' data-cursor></div>
+      <input
+        type='range'
+        data-seek
+        aria-label='Posición del video'
+        min='0'
+        max='12'
+        step='0.01'
+        value='9.2'
+      />
+    </div>
+    <div class='status' role='status' data-status></div>
+  </div>
 </section>
+
+<script>
+  import { pauseOffscreen, showPlaying } from '../play-button'
+
+  type Part = readonly [number, number]
+
+  const DEMO_PARTS: Part[] = [
+    [0, 4],
+    [4, 8],
+    [8, 12],
+  ]
+  const DEMO_LENGTH = 12
+  const DEMO_START = 9.2
+  const DEMO_STRIP = '/media/tira.jpg'
+  const MIN_PART = 0.08
+  const STRIP_FRAMES = 16
+
+  const stamp = (seconds: number) =>
+    `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${(seconds % 60).toFixed(2).padStart(5, '0')}`
+
+  const once = (video: HTMLVideoElement, event: string) =>
+    new Promise<void>((resolve, reject) => {
+      video.addEventListener(event, () => resolve(), { once: true })
+      video.addEventListener('error', reject, { once: true })
+    })
+
+  const demo = (hero: HTMLElement) => {
+    const find = <T extends HTMLElement>(name: string) =>
+      hero.querySelector(`[data-${name}]`) as T
+    const film = find<HTMLVideoElement>('film')
+    const seek = find<HTMLInputElement>('seek')
+    const segments = find('segments')
+    const status = find('status')
+    const toggle = find<HTMLButtonElement>('toggle')
+    const undo = find<HTMLButtonElement>('undo')
+    const remove = find<HTMLButtonElement>('remove')
+    const reset = find<HTMLButtonElement>('reset')
+    const focus = find<HTMLButtonElement>('focus')
+    const file = find<HTMLInputElement>('file')
+    const demoSource = film.src
+    const demoPoster = film.poster
+
+    const state = {
+      parts: DEMO_PARTS,
+      history: [] as { parts: Part[]; position: number }[],
+      length: DEMO_LENGTH,
+      index: 2,
+      position: DEMO_START,
+      url: '',
+      strip: DEMO_STRIP,
+      timer: 0,
+    }
+
+    const partAt = (index: number): Part => state.parts[index] ?? [0, 0]
+    const duration = () =>
+      state.parts.reduce((sum, [start, end]) => sum + end - start, 0)
+    const offset = (index: number) =>
+      state.parts
+        .slice(0, index)
+        .reduce((sum, [start, end]) => sum + end - start, 0)
+
+    const say = (message: string) => {
+      clearTimeout(state.timer)
+      status.textContent = message
+      state.timer = window.setTimeout(() => (status.textContent = ''), 4000)
+    }
+
+    const segment = ([start, end]: Part, total: number) => {
+      const element = document.createElement('div')
+      element.className = 'segment'
+      element.style.width = `${((end - start) / total) * 100}%`
+      if (!state.strip) return element
+      const image = new Image()
+      image.src = state.strip
+      image.alt = ''
+      image.style.width = `${(state.length / (end - start)) * 100}%`
+      image.style.left = `${(-start / (end - start)) * 100}%`
+      element.append(image)
+      return element
+    }
+
+    const sync = () => {
+      seek.value = String(state.position)
+      find('cursor').style.left = `${(100 * state.position) / duration()}%`
+      find('current').textContent = stamp(state.position)
+      Array.from(segments.children).forEach((element, index) =>
+        element.classList.toggle('selected', index === state.index)
+      )
+    }
+
+    const draw = () => {
+      const total = duration()
+      seek.max = String(total)
+      segments.replaceChildren(...state.parts.map((part) => segment(part, total)))
+      undo.disabled = state.history.length === 0
+      remove.disabled = state.parts.length === 1
+      reset.hidden = !state.url && state.history.length === 0
+      find('total').textContent = stamp(total)
+      sync()
+    }
+
+    const go = (time: number) => {
+      state.position = Math.min(Math.max(time, 0), duration())
+      state.index = Math.max(
+        0,
+        state.parts.findLastIndex(
+          (_, index) => state.position >= offset(index) - 0.00001
+        )
+      )
+      const [start, end] = partAt(state.index)
+      if (film.readyState)
+        film.currentTime = Math.min(
+          end - 0.001,
+          start + state.position - offset(state.index)
+        )
+      sync()
+    }
+
+    const setClean = (clean: boolean) => {
+      hero.classList.toggle('clean', clean)
+      focus.setAttribute('aria-label', clean ? 'Mostrar portada' : 'Vista limpia')
+    }
+
+    const run = () => {
+      if (film.paused) return
+      const end = partAt(state.index)[1]
+      if (!film.seeking && film.currentTime >= end - 0.005) {
+        const next = state.parts[state.index + 1]
+        if (!next) {
+          film.pause()
+          state.position = duration()
+          sync()
+          return
+        }
+        state.index += 1
+        if (Math.abs(next[0] - end) > 0.01) go(offset(state.index))
+      }
+      if (!film.seeking) {
+        state.position =
+          offset(state.index) +
+          Math.max(0, film.currentTime - partAt(state.index)[0])
+        sync()
+      }
+      requestAnimationFrame(run)
+    }
+
+    const remember = () => {
+      film.pause()
+      state.history.push({ parts: state.parts, position: state.position })
+    }
+
+    const filmstrip = async (probe: HTMLVideoElement, url: string) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = STRIP_FRAMES * 120
+      canvas.height = 72
+      const context = canvas.getContext('2d')
+      if (!context) return ''
+      const drawn = await Array.from({ length: STRIP_FRAMES }, (_, i) => i).reduce(
+        (previous, frame) =>
+          previous.then(async (ok) => {
+            if (!ok || state.url !== url) return false
+            const sought = once(probe, 'seeked')
+            probe.currentTime = (state.length * (frame + 0.5)) / STRIP_FRAMES
+            if (!(await sought.then(() => true, () => false))) return false
+            context.drawImage(probe, frame * 120, 0, 120, 72)
+            return true
+          }),
+        Promise.resolve(true)
+      )
+      if (!drawn) return ''
+      return canvas.toDataURL('image/jpeg', 0.75)
+    }
+
+    const openVideo = async (picked: File) => {
+      film.pause()
+      const url = URL.createObjectURL(picked)
+      const probe = document.createElement('video')
+      probe.muted = true
+      probe.playsInline = true
+      probe.src = url
+      const readable = await once(probe, 'loadeddata').then(
+        () =>
+          Number.isFinite(probe.duration) &&
+          probe.duration >= 0.2 &&
+          probe.videoWidth > 0,
+        () => false
+      )
+      if (!readable) {
+        URL.revokeObjectURL(url)
+        say('No se pudo leer el video. Prueba otro MP4.')
+        return
+      }
+      if (state.url) URL.revokeObjectURL(state.url)
+      Object.assign(state, {
+        url,
+        history: [],
+        length: probe.duration,
+        parts: [[0, probe.duration]],
+        index: 0,
+        position: probe.duration * 0.4,
+        strip: '',
+      })
+      film.removeAttribute('poster')
+      film.src = url
+      setClean(true)
+      draw()
+      say('Vista previa local. Tu archivo original se conserva.')
+      const strip = await filmstrip(probe, url)
+      if (!strip || state.url !== url) return
+      state.strip = strip
+      draw()
+    }
+
+    film.addEventListener('play', () => {
+      showPlaying(toggle, true)
+      run()
+    })
+    film.addEventListener('pause', () => showPlaying(toggle, false))
+    film.addEventListener('ended', () => {
+      state.position = duration()
+      sync()
+    })
+    film.addEventListener('loadedmetadata', () => go(state.position))
+    film.addEventListener('error', () =>
+      say('Video incompatible. Prueba con otro MP4.')
+    )
+
+    toggle.addEventListener('click', () => {
+      if (!film.paused) return film.pause()
+      if (state.position >= duration() - 0.03) go(0)
+      setClean(true)
+      film.play().catch(() => say('No se pudo reproducir el video.'))
+    })
+
+    seek.addEventListener('input', () => {
+      film.pause()
+      setClean(true)
+      go(Number(seek.value))
+    })
+
+    focus.addEventListener('click', () =>
+      setClean(!hero.classList.contains('clean'))
+    )
+
+    find('split').addEventListener('click', () => {
+      const [start, end] = partAt(state.index)
+      const at = start + state.position - offset(state.index)
+      if (at - start < MIN_PART || end - at < MIN_PART)
+        return say('Mueve el cursor al interior de una toma.')
+      remember()
+      setClean(true)
+      state.parts = [
+        ...state.parts.slice(0, state.index),
+        [start, at],
+        [at, end],
+        ...state.parts.slice(state.index + 1),
+      ]
+      draw()
+      go(state.position)
+      say('Corte hecho. Puedes eliminar el tramo marcado.')
+    })
+
+    remove.addEventListener('click', () => {
+      if (state.parts.length < 2) return
+      remember()
+      setClean(true)
+      const start = offset(state.index)
+      state.parts = state.parts.filter((_, index) => index !== state.index)
+      draw()
+      go(Math.min(start, duration() - 0.05))
+      say('Tramo eliminado de la vista previa.')
+    })
+
+    undo.addEventListener('click', () => {
+      film.pause()
+      const last = state.history.pop()
+      if (!last) return
+      state.parts = last.parts
+      draw()
+      go(last.position)
+      say('Cambio deshecho.')
+    })
+
+    reset.addEventListener('click', () => {
+      film.pause()
+      if (state.url) URL.revokeObjectURL(state.url)
+      Object.assign(state, {
+        url: '',
+        strip: DEMO_STRIP,
+        parts: DEMO_PARTS,
+        length: DEMO_LENGTH,
+        history: [],
+        position: DEMO_START,
+        index: 2,
+      })
+      film.src = demoSource
+      film.poster = demoPoster
+      setClean(false)
+      draw()
+      say('')
+    })
+
+    find('load').addEventListener('click', () => file.click())
+    file.addEventListener('change', () => {
+      const picked = file.files?.[0]
+      file.value = ''
+      if (picked) void openVideo(picked)
+    })
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') setClean(false)
+    })
+    pauseOffscreen(film)
+    draw()
+    if (film.readyState) go(state.position)
+  }
+
+  const hero = document.querySelector<HTMLElement>('[data-hero]')
+  if (hero) demo(hero)
+</script>
 
 <style>
   .hero {
     position: relative;
-    margin-top: -4rem;
-    padding: clamp(7rem, 16vw, 9.5rem) 0 clamp(4rem, 10vw, 7rem);
-    overflow: clip;
+    isolation: isolate;
+    display: flex;
+    min-height: max(730px, 100svh);
+    flex-direction: column;
+    padding: 0 var(--pad);
+    overflow: hidden;
   }
 
-  .glow {
+  .film,
+  .shade {
     position: absolute;
-    inset: -20% -10% auto 30%;
-    height: 120%;
-    background:
-      radial-gradient(closest-side, rgb(91 131 245 / 0.28), transparent),
-      radial-gradient(closest-side at 70% 60%, rgb(163 183 255 / 0.12), transparent);
-    filter: blur(20px);
-    pointer-events: none;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
-  .grid {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
-    align-items: center;
-    gap: 3rem;
+  .film {
+    object-position: 68% center;
+  }
+
+  .shade {
+    z-index: -1;
+    background:
+      linear-gradient(90deg, #031411ae, transparent 69%),
+      linear-gradient(
+        #00181576,
+        transparent 25%,
+        transparent 54%,
+        #030908b0 77%,
+        #060907f5
+      );
   }
 
   .copy {
-    display: grid;
-    justify-items: start;
-    gap: 1.5rem;
+    margin: auto 0;
+    padding: 3vh 0;
   }
 
-  h1 {
-    max-width: 10ch;
-    font-size: clamp(3.1rem, 8.6vw, 7.6rem);
-    font-weight: 700;
-    letter-spacing: -0.055em;
-    line-height: 0.92;
+  .copy,
+  .controls,
+  .hero :global(.site-header) {
+    transition: opacity 0.25s;
   }
 
-  em {
-    font-style: normal;
-    background: linear-gradient(100deg, var(--text) 10%, var(--accent) 60%, var(--primary));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+  .clean .copy,
+  .clean :global(.site-header) {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
   }
 
-  .lede {
-    max-width: 30rem;
+  .clean .shade {
+    background: linear-gradient(transparent 58%, #000b);
   }
 
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-    margin-top: 0.5rem;
+  .clean .film {
+    height: calc(100% - 155px);
+    object-fit: contain;
   }
 
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.25rem;
-    margin: 0.5rem 0 0;
-    padding: 0;
-    list-style: none;
-    color: var(--muted);
-    font-size: 0.9rem;
+  .copy p {
+    margin: 24px 0 26px;
+    font-size: clamp(17px, 1.38vw, 23px);
+    line-height: 1.46;
+    letter-spacing: -0.022em;
   }
 
-  .chips li {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
+  .glass {
+    border: 1px solid #fffa;
+    background: #ffffff0e;
+    color: var(--text);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
   }
 
-  .chips li::before {
-    content: '';
-    width: 0.4rem;
-    height: 0.4rem;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 10px var(--primary);
-  }
-
-  .stage {
+  .controls {
     position: relative;
-    display: grid;
-    justify-items: center;
+    padding: 0 0 4.7vh;
   }
 
-  .stage :global(.hero-phone) {
-    width: min(100%, 22rem);
-    animation: float 7s ease-in-out infinite alternate;
+  .bar,
+  .tools,
+  .bar button {
+    display: flex;
+    align-items: center;
   }
 
-  .floor {
-    width: 70%;
-    height: 2.5rem;
-    margin-top: 1rem;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgb(91 131 245 / 0.35), transparent);
-    filter: blur(8px);
+  .bar {
+    gap: 16px;
+    margin-bottom: 13px;
   }
 
-  @keyframes float {
-    to {
-      transform: translateY(-10px);
+  .tools {
+    gap: 24px;
+    margin-left: auto;
+  }
+
+  .bar button {
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 550;
+  }
+
+  .bar button:not(.round, :disabled):hover {
+    color: var(--accent);
+  }
+
+  time {
+    color: #dfdfdf;
+    font: 14px ui-monospace, monospace;
+  }
+
+  time b {
+    color: var(--accent);
+  }
+
+  .focus {
+    padding-left: 20px;
+    border-left: 1px solid #fff5;
+  }
+
+  .track {
+    position: relative;
+    cursor: ew-resize;
+  }
+
+  .track:focus-within {
+    outline: 1px solid var(--text);
+    outline-offset: 6px;
+  }
+
+  .ruler {
+    height: 14px;
+    background:
+      repeating-linear-gradient(to right, #fffb 0 1px, transparent 1px 5%) left
+        top / 100% 9px no-repeat,
+      repeating-linear-gradient(to right, #fff7 0 1px, transparent 1px 1%) left
+        top / 100% 4px no-repeat;
+  }
+
+  .segments {
+    display: flex;
+    height: clamp(62px, 8.4vh, 100px);
+  }
+
+  .segments :global(.segment) {
+    position: relative;
+    overflow: hidden;
+    border: 2px solid var(--ink);
+    border-radius: 9px;
+    background: #152c2c;
+  }
+
+  .segments :global(.selected) {
+    border-color: var(--accent);
+  }
+
+  .segments :global(img) {
+    position: absolute;
+    height: 100%;
+    max-width: none;
+  }
+
+  .cursor {
+    position: absolute;
+    top: -3px;
+    bottom: -6px;
+    left: 76.67%;
+    width: 3px;
+    background: var(--accent);
+    box-shadow: 0 0 6px #1119;
+  }
+
+  .cursor::after {
+    content: '';
+    position: absolute;
+    top: -4px;
+    left: -6px;
+    width: 15px;
+    height: 17px;
+    background: inherit;
+    clip-path: polygon(0 0, 100% 0, 100% 65%, 50% 100%, 0 65%);
+  }
+
+  .track input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+    touch-action: none;
+  }
+
+  .status {
+    position: absolute;
+    bottom: 4px;
+    font-size: 14px;
+  }
+
+  @media (max-width: 700px) {
+    .hero {
+      min-height: max(700px, 100svh);
+    }
+
+    .copy {
+      margin: auto 0 0;
+      padding: 0 0 4vh;
+    }
+
+    .copy p {
+      margin: 16px 0 19px;
+      font-size: 16px;
+    }
+
+    .shade {
+      background: linear-gradient(
+        #021d208c,
+        transparent 22%,
+        #0001 34%,
+        #01110fc9 68%,
+        #060807 100%
+      );
+    }
+
+    .film {
+      height: 66%;
+      object-position: 81% center;
+    }
+
+    .hero:not(.clean) .film {
+      -webkit-mask-image: linear-gradient(black 67%, transparent 100%);
+      mask-image: linear-gradient(black 67%, transparent 100%);
+    }
+
+    .clean .film {
+      height: calc(100% - 148px);
+    }
+
+    .bar {
+      gap: 10px;
+    }
+
+    .tools {
+      gap: 15px;
+    }
+
+    .tools span {
+      display: none;
+    }
+
+    time {
+      font-size: 0;
+    }
+
+    time b {
+      font-size: 13px;
+    }
+
+    .focus {
+      padding-left: 12px;
+    }
+
+    .round {
+      width: 40px;
+      height: 40px;
+    }
+
+    .reset {
+      position: absolute;
+      top: -52px;
+      right: 0;
+    }
+
+    .hero:not(.clean) .reset {
+      top: auto;
+      bottom: -7px;
+      font-size: 12px;
+    }
+
+    .hero:not(.clean):has(.reset:not([hidden])) .status {
+      display: none;
+    }
+
+    .controls {
+      padding-bottom: 36px;
+    }
+
+    .segments {
+      height: 55px;
+    }
+
+    .status {
+      font-size: 12px;
     }
   }
 
-  @media (max-width: 56rem) {
-    .grid {
-      grid-template-columns: 1fr;
-      gap: 3.5rem;
+  @media (max-width: 380px) {
+    .copy p {
+      font-size: 15px;
     }
 
-    h1 {
-      font-size: clamp(3.1rem, 14.4vw, 6rem);
-    }
-
-    .glow {
-      inset: 30% -40% auto -40%;
-      height: 70%;
-    }
-
-    .stage :global(.hero-phone) {
-      width: min(76vw, 20rem);
+    .tools {
+      gap: 10px;
     }
   }
 </style>

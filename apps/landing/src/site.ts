@@ -7,4 +7,3 @@ export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`
 export const PLAY_STORE_URL =
   'https://play.google.com/store/apps/details?id=com.vornway.trimo2'
 export const WEB_EDITOR_URL = 'https://trimo-editor.evuo.cc'
-export const DEMO_VIDEO = false

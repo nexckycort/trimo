@@ -1,7 +1,8 @@
 ---
 import geist from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
+import anton from '@fontsource/anton/files/anton-latin-400-normal.woff2?url'
+import '@fontsource/anton/latin-400.css'
 import '@fontsource-variable/geist/wght.css'
-import Navbar from '../components/Navbar.astro'
 import SiteFooter from '../components/SiteFooter.astro'
 import { APP_STORE_ID } from '../site'
 import '../styles.css'
@@ -21,10 +22,11 @@ const image = new URL('/icon.png', Astro.site)
     <meta charset='utf-8' />
     <meta name='viewport' content='width=device-width, initial-scale=1' />
     <meta name='color-scheme' content='dark' />
-    <meta name='theme-color' content='#101012' />
+    <meta name='theme-color' content='#090a09' />
     <title>{Astro.props.title}</title>
     <meta name='description' content={Astro.props.description} />
     <link rel='canonical' href={canonical} />
+    <link rel='preload' href={anton} as='font' type='font/woff2' crossorigin />
     <link rel='preload' href={geist} as='font' type='font/woff2' crossorigin />
     <link rel='icon' href='/favicon.svg' type='image/svg+xml' />
     <link rel='apple-touch-icon' href='/icon.png' />
@@ -37,42 +39,9 @@ const image = new URL('/icon.png', Astro.site)
     <meta property='og:url' content={canonical} />
     <meta property='og:image' content={image} />
     <meta name='twitter:card' content='summary' />
-    <script is:inline>
-      document.documentElement.classList.add('js')
-    </script>
   </head>
   <body>
-    <Navbar />
     <slot />
     <SiteFooter />
-    <script>
-      const nav = document.querySelector('.nav')
-      const sentinel = document.querySelector('.nav-sentinel')
-      if (nav && sentinel)
-        new IntersectionObserver(([entry]) =>
-          nav.classList.toggle('scrolled', !entry?.isIntersecting)
-        ).observe(sentinel)
-
-      const reveal = new IntersectionObserver(
-        (entries) =>
-          entries
-            .filter((entry) => entry.isIntersecting)
-            .forEach((entry) => {
-              entry.target.classList.add('in')
-              reveal.unobserve(entry.target)
-            }),
-        { rootMargin: '0px 0px -10% 0px' }
-      )
-      document.querySelectorAll('.reveal').forEach((el) => reveal.observe(el))
-
-      const playing = new IntersectionObserver((entries) =>
-        entries.forEach((entry) =>
-          entry.target.classList.toggle('is-playing', entry.isIntersecting)
-        )
-      )
-      document
-        .querySelectorAll('[data-animate]')
-        .forEach((el) => playing.observe(el))
-    </script>
   </body>
 </html>
