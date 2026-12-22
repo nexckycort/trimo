@@ -344,7 +344,7 @@ jobs:
     name: TestFlight build
     needs: decide
     if: needs.decide.outputs.kind == 'build' && vars.IOS_RELEASE == 'true' && inputs.platform != 'android'
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 120
     concurrency:
       group: mobile-ios-build
@@ -448,7 +448,12 @@ jobs:
         run: |
           xcodebuild -version | sed -n 1p >> "$GITHUB_STEP_SUMMARY"
           eas build --local --platform ios --profile production --output "$RUNNER_TEMP/trimo.ipa" --non-interactive
-          echo "- mobile/v$MOBILE_VERSION built for iOS" >> "$GITHUB_STEP_SUMMARY"
+          sdk=$(unzip -p "$RUNNER_TEMP/trimo.ipa" 'Payload/*.app/Info.plist' | plutil -extract DTSDKName raw -)
+          if [[ ! "$sdk" =~ ^iphoneos([0-9]+)\. ]] || (( BASH_REMATCH[1] < 27 )); then
+            echo "::error::Expected iOS SDK 27 or newer, found $sdk"
+            exit 1
+          fi
+          echo "- mobile/v$MOBILE_VERSION built for iOS with $sdk" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the IPA
         if: steps.record.outputs.built != 'true'
