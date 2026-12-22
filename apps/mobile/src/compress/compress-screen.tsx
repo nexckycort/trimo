@@ -2,7 +2,7 @@ import { Spacing } from '@trimo/theme'
 import { Stack, useRouter } from 'expo-router'
 import * as Sharing from 'expo-sharing'
 import { SymbolView } from 'expo-symbols'
-import { Alert, Pressable, Text, View } from 'react-native'
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native'
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Progress } from '@/components/ui/progress'
@@ -47,50 +47,52 @@ export function CompressScreen() {
           </Pressable>
         )}
       </View>
-      {phase.tag === 'Idle' && videos.length > 0 ? (
-        <CompressOptions
-          videos={videos}
-          onStart={(target) => void compressor.start(videos, target)}
-        />
-      ) : null}
-      {phase.tag === 'Compressing' ? (
-        <CompressProgress
-          index={phase.index}
-          total={videos.length}
-          progress={compressor.progress}
-          onCancel={compressor.cancel}
-        />
-      ) : null}
-      {phase.tag === 'Done' ? (
-        <CompressDone results={phase.results} onDone={() => router.back()} />
-      ) : null}
-      {phase.tag === 'Failed' ? (
-        <View style={styles.body}>
-          <View style={styles.result}>
-            <SymbolView
-              name={{
-                ios: 'exclamationmark.triangle.fill',
-                android: 'error',
-                web: 'error',
-              }}
-              size={40}
-              tintColor={colors.destructive}
-            />
-            <Text style={styles.status}>{strings.compress.failed}</Text>
-            <Text style={styles.hint}>{phase.message}</Text>
+      <ScrollView key={phase.tag} nestedScrollEnabled style={styles.scroll}>
+        {phase.tag === 'Idle' && videos.length > 0 ? (
+          <CompressOptions
+            videos={videos}
+            onStart={(target) => void compressor.start(videos, target)}
+          />
+        ) : null}
+        {phase.tag === 'Compressing' ? (
+          <CompressProgress
+            index={phase.index}
+            total={videos.length}
+            progress={compressor.progress}
+            onCancel={compressor.cancel}
+          />
+        ) : null}
+        {phase.tag === 'Done' ? (
+          <CompressDone results={phase.results} onDone={() => router.back()} />
+        ) : null}
+        {phase.tag === 'Failed' ? (
+          <View style={styles.body}>
+            <View style={styles.result}>
+              <SymbolView
+                name={{
+                  ios: 'exclamationmark.triangle.fill',
+                  android: 'error',
+                  web: 'error',
+                }}
+                size={40}
+                tintColor={colors.destructive}
+              />
+              <Text style={styles.status}>{strings.compress.failed}</Text>
+              <Text style={styles.hint}>{phase.message}</Text>
+            </View>
+            <View style={styles.actions}>
+              <SecondaryButton
+                label={strings.common.close}
+                onPress={() => router.back()}
+              />
+              <PrimaryButton
+                label={strings.export.tryAgain}
+                onPress={compressor.reset}
+              />
+            </View>
           </View>
-          <View style={styles.actions}>
-            <SecondaryButton
-              label={strings.common.close}
-              onPress={() => router.back()}
-            />
-            <PrimaryButton
-              label={strings.export.tryAgain}
-              onPress={compressor.reset}
-            />
-          </View>
-        </View>
-      ) : null}
+        ) : null}
+      </ScrollView>
     </SafeAreaView>
   )
 }
@@ -182,7 +184,8 @@ const share = (fileUri: string) =>
   )
 
 const useStyles = createStyles((colors) => ({
-  sheet: { ...readable, backgroundColor: colors.background },
+  sheet: { ...readable, flex: 1, backgroundColor: colors.background },
+  scroll: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

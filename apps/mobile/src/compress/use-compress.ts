@@ -53,9 +53,22 @@ export const useCompress = () => {
     const compressOne = async (video: PickedVideo, index: number) => {
       progress.set(0)
       setPhase({ tag: 'Compressing', index })
-      const result = await TrimoEngine.exportVideo(
-        JSON.stringify(toEngineTimeline(singleClipProject(video))),
-        compressPlan(video, target).options
+      const timeline = JSON.stringify(
+        toEngineTimeline(singleClipProject(video))
+      )
+      const options = compressPlan(video, target).options
+      const result = await TrimoEngine.exportVideo(timeline, options).catch(
+        (error: unknown) => {
+          if (
+            !(error instanceof CodedError && error.code === 'ERR_AAC_DECODER')
+          )
+            throw error
+          progress.set(0)
+          return TrimoEngine.exportVideo(timeline, {
+            ...options,
+            audioBitrate: 0,
+          })
+        }
       )
       return {
         beforeBytes: video.bytes,
