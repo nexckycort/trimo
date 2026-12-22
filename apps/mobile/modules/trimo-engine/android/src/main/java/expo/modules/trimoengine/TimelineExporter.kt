@@ -214,7 +214,11 @@ class TimelineExporter(
       Log.e(TAG, "Export failed: ${exportException.errorCodeName}", exportException)
       finish()
       job.discard()
-      job.promise.reject("ERR_EXPORT", exportException.message, exportException)
+      val codec = exportException.codecInfo
+      val code = if (codec != null && codec.isDecoder && !codec.isVideo &&
+        codec.configurationFormat.contains(MimeTypes.AUDIO_AAC)
+      ) "ERR_AAC_DECODER" else "ERR_EXPORT"
+      job.promise.reject(code, exportException.message, exportException)
     }
   }
 
@@ -292,7 +296,8 @@ class TimelineExporter(
     val video = VideoEncoderSettings.Builder()
       .setBitrate(videoBitrate.takeIf { it > 0 } ?: VideoEncoderSettings.NO_VALUE)
       .build()
-    val audio = AudioEncoderSettings.Builder().setBitrate(audioBitrate).build()
+    val audio = if (audioBitrate == 0) AudioEncoderSettings.DEFAULT
+      else AudioEncoderSettings.Builder().setBitrate(audioBitrate).build()
     val encoders = DefaultEncoderFactory.Builder(context)
       .setRequestedVideoEncoderSettings(video)
       .setRequestedAudioEncoderSettings(audio)
