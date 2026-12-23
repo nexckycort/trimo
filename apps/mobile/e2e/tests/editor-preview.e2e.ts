@@ -159,7 +159,7 @@ test('the transform panel has position, zoom and rotation sliders, and holding t
   await selectClipAt(screen, device, 0)
   await openTool(screen, device, screen.getByTestId('tool-clip.transform'))
   for (const label of ['Position X', 'Position Y', 'Zoom', 'Rotation'])
-    await expect(screen.getByLabel(label, { exact: true })).toBeVisible()
+    await screen.scrollUntilVisible(screen.getByLabel(label, { exact: true }))
 
   const frame = screen.getByLabel(/^Clip frame\. Drag to move it/)
   const before = await settled(preview, 'before-guides')
@@ -189,8 +189,11 @@ test('the first and last transform sliders drag, clear of the system gesture bar
 }) => {
   await selectClipAt(screen, device, 0)
   await openTool(screen, device, screen.getByTestId('tool-clip.transform'))
+  const undo = await box(screen.getByRole('button', 'Undo'))
+  const title = await box(screen.getByRole('heading', 'Transform'))
+  expect(title.y).toBeGreaterThan(undo.y + undo.height)
   const rotation = screen.getByRole('slider', /^Rotation, /)
-  await expect(rotation).toBeVisible()
+  await screen.scrollUntilVisible(rotation)
   const last = await box(rotation)
   const height = Number(
     /(\d+)x(\d+)\s*$/.exec(adb(device, 'shell', 'wm', 'size'))?.[2]
@@ -198,8 +201,12 @@ test('the first and last transform sliders drag, clear of the system gesture bar
   expect(height - last.y - last.height).toBeGreaterThan(
     GESTURE_CLEARANCE_DP * density(device)
   )
-  for (const untouched of ['Position X, 0', 'Rotation, 0°']) {
+  for (const [untouched, direction] of [
+    ['Position X, 0', 'up'],
+    ['Rotation, 0°', 'down'],
+  ] as const) {
     const slider = screen.getByRole('slider', untouched)
+    await screen.scrollUntilVisible(slider, { direction })
     const from = center(await box(slider))
     dragWithoutFling(device, from, { x: from.x + 120, y: from.y })
     await expect(slider).toBeHidden()
