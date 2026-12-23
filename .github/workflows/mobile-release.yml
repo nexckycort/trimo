@@ -31,6 +31,12 @@ on:
         type: choice
         default: all
         options: [all, android, ios]
+      play-track:
+        description: 'Play tracks for the Android build: production also reaches internal testers'
+        required: true
+        type: choice
+        default: production
+        options: [production, internal]
 
 permissions:
   contents: read
@@ -339,6 +345,7 @@ jobs:
     uses: ./.github/workflows/play-upload.yml
     with:
       version: ${{ needs.build-android.outputs.version }}
+      track: ${{ inputs.play-track || 'production' }}
 
   build-ios:
     name: TestFlight build

@@ -7,6 +7,10 @@ on:
       version:
         required: true
         type: string
+      track:
+        description: 'internal: testers only · production: testers and production'
+        required: true
+        type: string
     outputs:
       submitted:
         value: ${{ jobs.upload.outputs.submitted }}
@@ -15,7 +19,7 @@ on:
 
 jobs:
   upload:
-    name: Upload to the Play internal and production tracks
+    name: Upload to Play (${{ inputs.track }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -44,7 +48,7 @@ jobs:
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
 
-      # One edit uploads the AAB once and puts it on both tracks: a version code can't be uploaded twice.
+      # One edit uploads the AAB once and puts it on every track: a version code can't be uploaded twice.
       # Internal testers get it at once; production goes to Google's review and is published when approved.
       # No release name, so Play names it after the AAB's versionName, the store version in app.config.ts.
       # Release notes come from each listing language's whats-new.txt (Play allows 500 characters).
@@ -53,6 +57,7 @@ jobs:
         env:
           TOKEN: ${{ steps.google.outputs.access_token }}
           AAB: ${{ runner.temp }}/trimo.aab
+          TRACKS: ${{ inputs.track == 'production' && 'internal production' || 'internal' }}
           API: https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.vornway.trimo2
           UPLOAD_API: https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/com.vornway.trimo2
         run: |
@@ -64,10 +69,10 @@ jobs:
           notes=$(for file in apps/mobile/store/google-play/*/whats-new.txt; do
             jq -n --arg language "$(basename "$(dirname "$file")")" --rawfile text "$file" '{language: $language, text: ($text | rtrimstr("\n"))}'
           done | jq -s .)
-          for track in internal production; do
+          for track in $TRACKS; do
             jq -n --arg track "$track" --arg code "$code" --argjson notes "$notes" \
               '{track: $track, releases: [{versionCodes: [$code], status: "completed", releaseNotes: $notes}]}' |
               play -X PUT -H 'Content-Type: application/json' --data @- "$API/edits/$edit/tracks/$track" > /dev/null
           done
           play -X POST "$API/edits/$edit:commit" > /dev/null
-          echo "- Play version code $code on the internal track and sent to review on production" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Play version code $code sent to: $TRACKS" >> "$GITHUB_STEP_SUMMARY"

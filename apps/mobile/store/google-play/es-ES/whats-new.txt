@@ -1,3 +1,4 @@
+• Corregido: los vídeos con sonido estéreo podían no exportarse o perder audio.
 • Teleprompter para grabar tu voz: pega el guion y léelo sobre el video mientras avanza solo.
 • Mira las ondas de tus grabaciones y tu música en la línea de tiempo.
 • Cambia la velocidad de cualquier audio, de 0.1× a 10×.
