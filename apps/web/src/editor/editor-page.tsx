@@ -33,6 +33,7 @@ import {
 import { ToolBar } from './tools/tool-bar'
 import { ToolInspector } from './tools/tool-inspector'
 import { useTransportKeys } from './use-transport-keys'
+import { VoiceOverPrompter } from './voice-over/voice-over-prompter'
 
 const route = getRouteApi('/editor/$projectId')
 
@@ -122,6 +123,7 @@ function EditorLayout() {
               <Preview>
                 <TransformBox />
                 <CropBox />
+                <VoiceOverPrompter />
                 <FeedbackPanel />
               </Preview>
             </ResizablePanel>

@@ -36,7 +36,9 @@ test('find and replace changes one caption in one undo step and respects word bo
 
   await find.fill('dos')
   await device.dismissKeyboard()
-  await screen.getByTestId('caption-batch-replacement').fill('Segundo')
+  const replacement = screen.getByTestId('caption-batch-replacement')
+  await screen.scrollUntilVisible(replacement)
+  await replacement.fill('Segundo')
   await device.dismissKeyboard()
   await screen.scrollUntilVisible(screen.getByText('1 caption will change.'))
   await screen.scrollUntilVisible(apply)
@@ -75,6 +77,7 @@ test('shifting the timing is limited by the first and last caption', async ({
   await screen.scrollUntilVisible(apply)
   await expect(apply).toBeDisabled()
 
+  await screen.scrollUntilVisible(offset, { direction: 'up' })
   await offset.fill('500')
   await device.dismissKeyboard()
   await screen.scrollUntilVisible(
@@ -101,7 +104,7 @@ test('a shift that fits moves the captions and one undo puts them back', async (
   await screen.scrollUntilVisible(apply)
   await expect(apply).toBeEnabled()
   await apply.tap()
-  await screen.scrollUntilVisible(sync)
+  await screen.scrollUntilVisible(sync, { direction: 'up' })
   await sync.tap()
   await screen.scrollUntilVisible(later)
   await expect(later).toBeVisible()
