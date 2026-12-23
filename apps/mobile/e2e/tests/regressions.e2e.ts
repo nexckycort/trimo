@@ -68,6 +68,19 @@ test('typing in a new text replaces its sample words', async ({
   await expect(field).toHaveValue('Hola')
 })
 
+test('a new text shows its tools instead of opening the templates', async ({
+  screen,
+}) => {
+  await screen.getByTestId('tool-text').tap()
+  await screen.getByTestId('tool-text.add').tap()
+  await screen.getByRole('button', 'Save').tap()
+  await expect(screen.getByRole('heading', 'Edit text')).toBeHidden()
+  await expect(screen.getByRole('button', 'Delete text')).toBeVisible()
+  await expect(screen.getByTestId('tool-text.templates')).toBeVisible()
+  await expect(screen.getByTestId('tool-text.font')).toBeVisible()
+  await expect(screen.getByRole('button', 'Impact')).toBeHidden()
+})
+
 test('a text template keeps the selected text and its handles in place', async ({
   screen,
 }) => {
@@ -100,7 +113,6 @@ test('a keyframed text goes back to its first keyframe after scrubbing back', as
   await screen.getByTestId('tool-text.add').tap()
   await screen.getByRole('button', 'Save').tap()
   await expect(screen.getByRole('heading', 'Edit text')).toBeHidden()
-  await screen.getByRole('button', 'Done').tap()
   await screen.getByRole('button', 'Add keyframe').tap()
   await expect(screen.getByRole('button', 'Remove keyframe')).toBeVisible()
   const preview = screen.getByTestId('preview')

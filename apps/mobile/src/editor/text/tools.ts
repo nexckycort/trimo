@@ -48,7 +48,6 @@ export const textTools: Tool[] = [
       )
       revealAddedText(textId, context.playheadUs)
       context.select({ scope: 'text', id: textId })
-      context.openPanel('text.templates')
       useEditor.getState().setEditingText(true)
     },
   },

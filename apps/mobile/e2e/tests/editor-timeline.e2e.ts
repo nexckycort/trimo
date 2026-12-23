@@ -91,7 +91,6 @@ test('holding a text handle at the screen edge scrolls and keeps lengthening it'
   await screen.getByTestId('tool-text.add').tap()
   await screen.getByRole('button', 'Save').tap()
   await expect(screen.getByRole('heading', 'Edit text')).toBeHidden()
-  await screen.getByRole('button', 'Done').tap()
   await scrubBy(screen, device, 2)
   await expect(timecode).toHaveValue(/^00:0[12] /)
   const box = await screen.getByTestId('timeline').boundingBox()
