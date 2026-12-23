@@ -5,6 +5,11 @@ const frames = new Error(
   'Video frame processing error → Caused by: HDR input is not supported. → Thrown at: java.lang.IllegalStateException a22.b(SourceFile:12) < c.d(SourceFile:3)'
 )
 
+const codec = (session: string, code: string) =>
+  new Error(
+    `Codec exception: CodecInfo{type=AudioDecoder, configurationFormat={log-session-id=${session}}} → Caused by: Error ${code}`
+  )
+
 test('the user sees the first message without the technical causes', () => {
   expect(errorSummary(frames)).toBe('Video frame processing error')
 })
@@ -35,10 +40,6 @@ test('the native trace, which changes on every build, does not split a failure',
 })
 
 test('session ids and numbers do not split the same failure', () => {
-  const codec = (session: string, code: string) =>
-    new Error(
-      `Codec exception: CodecInfo{type=AudioDecoder, configurationFormat={log-session-id=${session}}} → Caused by: Error ${code}`
-    )
   expect(causeFingerprint('export', codec('HJ5gg', '0x80001001'))).toBe(
     causeFingerprint('export', codec('lPxrX', '0x80001002'))
   )
