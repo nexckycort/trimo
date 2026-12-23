@@ -1,6 +1,5 @@
-• Remove silences from your videos and snap cuts to the beat of the music.
-• Clean up audio: reduce noise, enhance voices and lower the music when someone speaks.
-• Export as a GIF, audio only or a subtitle file, and limit the video size.
-• Import SRT and VTT subtitles.
-• Crop with more precision and duplicate whole projects.
-• Send us ideas or report a problem from Settings.
+• Teleprompter for voice-overs: paste your script and read it over the video while it scrolls.
+• See the waveform of your recordings and music on the timeline.
+• Change the speed of any audio clip, from 0.1× to 10×.
+• More room below the controls, so they stay clear of the gesture bar.
+• The preview moves smoothly from one clip to the next.
