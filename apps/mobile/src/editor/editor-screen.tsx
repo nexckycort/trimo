@@ -41,6 +41,7 @@ import { useToolStore } from './tools/tool-store'
 import { useToolBackHandler } from './tools/use-tool-back-handler'
 import { Transport } from './transport'
 import { type Playback, usePlayback } from './use-playback'
+import { VoiceOverPrompter } from './voice-over/voice-over-prompter'
 
 export function EditorScreen({ view }: { view: EditorView }) {
   const styles = useStyles()
@@ -112,6 +113,7 @@ export function EditorScreen({ view }: { view: EditorView }) {
                 <TextHandle playheadUs={playheadUs} />
                 <OverlayHandle playheadUs={playheadUs} />
               </PreviewSelection>
+              <VoiceOverPrompter />
             </EditorStage>
             <View style={fullscreen ? styles.hidden : null}>
               <Transport
