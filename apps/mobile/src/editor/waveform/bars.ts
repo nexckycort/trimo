@@ -15,10 +15,11 @@ export const sourcePlacement = (
   pxPerSecond: number
 ) => {
   'worklet'
+  const speed = clip.speed ?? 1
   const startUs = drag.mode === 'move' ? spanStartUs(clip, drag) : clip.startUs
   return {
-    zeroPx: originX + usToPx(startUs - clip.inUs, pxPerSecond),
-    pxPerSecond,
+    zeroPx: originX + usToPx(startUs - clip.inUs / speed, pxPerSecond),
+    pxPerSecond: pxPerSecond / speed,
   }
 }
 
