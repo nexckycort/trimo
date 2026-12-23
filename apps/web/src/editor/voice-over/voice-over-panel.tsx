@@ -1,20 +1,23 @@
 import { addAudioClip, setAudioClipVoice } from '@trimo/core'
 import { useEffect, useRef, useState } from 'react'
+import ScriptIcon from '~icons/material-symbols/subject'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
 import { removeFile } from '@/storage/opfs'
 import { edit, editorStore, select } from '../editor-store'
+import {
+  updatePrompter,
+  useRecorderSettings,
+} from '../record/recorder-settings'
+import { ScriptPanel } from '../record/script-panel'
 import { playheadUs, transport } from '../transport'
 import type { prepareRecording } from './recording'
+import {
+  setPhase,
+  useVoiceOverPhase,
+  type VoiceOverPhase,
+} from './voice-over-store'
 
-type Phase =
-  | 'ready'
-  | 'preparing'
-  | 'countdown'
-  | 'recording'
-  | 'saving'
-  | 'failed'
-  | 'denied'
 type Recording = Awaited<ReturnType<typeof prepareRecording>>
 
 type Take = {
@@ -33,15 +36,17 @@ const COUNTDOWN = 3
 const TICK_MS = 50
 
 export function VoiceOverPanel() {
-  const [phase, setPhase] = useState<Phase>('ready')
+  const phase = useVoiceOverPhase()
   const [count, setCount] = useState(COUNTDOWN)
   const [muted, setMuted] = useState(false)
   const mutedRef = useRef(false)
   const meter = useRef<HTMLMeterElement>(null)
   const take = useRef<Take | null>(null)
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    setPhase('ready')
+    return () => {
+      setPhase('closed')
       const active = take.current
       take.current = null
       if (!active) return
@@ -49,9 +54,8 @@ export function VoiceOverPanel() {
       active.controller.abort()
       if (active.startUs !== undefined) transport.pause()
       transport.setMuted(false)
-    },
-    []
-  )
+    }
+  }, [])
 
   const stop = async (active: Take) => {
     if (!active.recording || active.startUs === undefined || !active.timer)
@@ -89,7 +93,7 @@ export function VoiceOverPanel() {
     setPhase('ready')
   }
 
-  const fail = (active: Take, failure: Phase) => {
+  const fail = (active: Take, failure: VoiceOverPhase) => {
     if (take.current !== active) return
     clearInterval(active.timer)
     active.controller.abort()
@@ -201,9 +205,7 @@ export function VoiceOverPanel() {
           </Button>
         </div>
       ) : phase !== 'countdown' ? (
-        <Button variant='destructive' onClick={() => void start()}>
-          {strings.voiceOver.record}
-        </Button>
+        <TakeSetup onRecord={() => void start()} />
       ) : null}
       <label className='flex items-center gap-2 text-sm'>
         <input
@@ -220,5 +222,31 @@ export function VoiceOverPanel() {
         {strings.voiceOver.muteVideo}
       </label>
     </div>
+  )
+}
+
+function TakeSetup({ onRecord }: { onRecord: () => void }) {
+  const prompting = useRecorderSettings().prompter.visible
+  return (
+    <>
+      <div className='flex gap-2'>
+        <Button
+          variant={prompting ? 'secondary' : 'outline'}
+          size='icon'
+          aria-label={
+            prompting
+              ? strings.recorder.hideTeleprompter
+              : strings.recorder.showTeleprompter
+          }
+          onClick={() => updatePrompter({ visible: !prompting })}
+        >
+          <ScriptIcon />
+        </Button>
+        <Button variant='destructive' className='flex-1' onClick={onRecord}>
+          {strings.voiceOver.record}
+        </Button>
+      </div>
+      {prompting ? <ScriptPanel /> : null}
+    </>
   )
 }

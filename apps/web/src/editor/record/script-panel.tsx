@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Slider } from '@/components/ui/slider'
 import { Textarea } from '@/components/ui/textarea'
 import { strings } from '@/i18n/strings'
@@ -5,7 +6,7 @@ import { updatePrompter, useRecorderSettings } from './recorder-settings'
 
 const copy = strings.recorder
 
-export function ScriptPanel() {
+export function ScriptPanel({ children }: { children?: ReactNode }) {
   const prompter = useRecorderSettings().prompter
   return (
     <section
@@ -40,17 +41,24 @@ export function ScriptPanel() {
         format={(value) => String(Math.round(value))}
         onChange={(fontSize) => updatePrompter({ fontSize })}
       />
-      <label className='flex items-center justify-between gap-3 text-sm font-medium'>
-        {copy.mirror}
-        <input
-          type='checkbox'
-          role='switch'
-          checked={prompter.mirror}
-          onChange={(event) => updatePrompter({ mirror: event.target.checked })}
-          className='size-4 accent-tint'
-        />
-      </label>
+      {children}
     </section>
+  )
+}
+
+export function MirrorSwitch() {
+  const prompter = useRecorderSettings().prompter
+  return (
+    <label className='flex items-center justify-between gap-3 text-sm font-medium'>
+      {copy.mirror}
+      <input
+        type='checkbox'
+        role='switch'
+        checked={prompter.mirror}
+        onChange={(event) => updatePrompter({ mirror: event.target.checked })}
+        className='size-4 accent-tint'
+      />
+    </label>
   )
 }
 
