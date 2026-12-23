@@ -3,6 +3,11 @@ import type { ExportStrings } from './en-export.ts'
 export const esExport: ExportStrings = {
   export: {
     title: 'Exportar',
+    missingTitle: 'Falta contenido de tu galería',
+    missingMessage: (count) =>
+      count === 1
+        ? 'Un elemento de este proyecto usa un video o foto que se borró de tu galería. Reemplázalo para exportar.'
+        : `${count} elementos de este proyecto usan videos o fotos que se borraron de tu galería. Reemplázalos para exportar.`,
     settings: (value) => `Ajustes de exportación, ${value}`,
     audioOnlyNoAudio: 'Este proyecto no tiene audio',
     audioOnlyNeedsNormalSpeed:

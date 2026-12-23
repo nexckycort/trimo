@@ -44,6 +44,11 @@ test('an interrupted hidden file is matched by its whole name', () => {
   expect(referenceOf('proxies/.a1-tmp.mp4')).toBe('.a1-tmp.mp4')
 })
 
+test('gallery media is matched by its whole address', () => {
+  const uri = 'content://media/picker/0/provider/media/4.2'
+  expect(referenceOf(uri)).toBe(uri)
+})
+
 test('only files already orphaned in the previous launch are confirmed', () => {
   expect(confirmedOrphans(['media/a', 'media/b'], 'media/b\nmedia/c')).toEqual([
     'media/b',

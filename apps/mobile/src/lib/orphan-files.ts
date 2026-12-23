@@ -1,3 +1,5 @@
+import { isGalleryUri } from '@trimo/core'
+
 export const unreferencedFiles = async (
   names: readonly string[],
   readers: readonly (() => Promise<string>)[]
@@ -12,6 +14,7 @@ export const unreferencedFiles = async (
 }
 
 export const referenceOf = (path: string) => {
+  if (isGalleryUri(path)) return path
   const name = path.slice(path.lastIndexOf('/') + 1)
   return name.startsWith('.') ? name : (name.split('.')[0] ?? name)
 }

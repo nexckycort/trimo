@@ -46,6 +46,8 @@ export const enEditing = {
       'The preview could not be shown. Update Trimo to the latest version.',
     previewProblem:
       'Some media could not be loaded and is left out of the preview.',
+    missingFromGallery:
+      'A video or photo in this project was deleted from your gallery. Replace it to export.',
     missingMedia: (item: string) => `Missing: ${item}. Tap to select it.`,
     missingClip: (number: number) => `clip ${number}`,
     missingOverlay: (number: number) => `overlay ${number}`,

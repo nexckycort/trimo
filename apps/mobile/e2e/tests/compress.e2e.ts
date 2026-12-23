@@ -22,9 +22,6 @@ test('compression actions stay reachable with the size controls open', async ({
   })
   const copies = () =>
     appData(device, 'find cache/ImagePicker -type f 2>/dev/null | wc -l')
-  expect(copies()).toBe('1')
+  expect(copies()).toBe('0')
   await screen.getByRole('button', 'Done').tap()
-  await expect(async () => expect(copies()).toBe('0')).toPass({
-    timeout: 10_000,
-  })
 })

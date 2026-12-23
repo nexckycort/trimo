@@ -1,6 +1,6 @@
 import { Option, Schema } from 'effect'
 import { decodeProject, encodeProject } from './project-file.ts'
-import type { Project } from './project.ts'
+import type { Asset, Project } from './project.ts'
 import { pruneAssets } from './timeline.ts'
 
 export const ARCHIVE_EXTENSION = 'trimo'
@@ -39,7 +39,7 @@ export const toProjectArchive = (
   const pruned = pruneAssets(project)
   const assets = Object.values(pruned.assets).map((asset) => ({
     asset,
-    path: `${MEDIA_DIR}${asset.id}${archiveExtension(asset.uri)}`,
+    path: `${MEDIA_DIR}${archiveMediaName(asset)}`,
   }))
   const luts = Object.values(pruned.luts ?? {}).map((lut) => ({
     lut,
@@ -171,6 +171,13 @@ export const archiveExtension = (uri: string) => {
   const match = /\.[A-Za-z0-9]{1,8}$/.exec(name)
   return match ? match[0].toLowerCase() : ''
 }
+
+const GALLERY_EXTENSIONS = { video: '.mp4', image: '.jpg', audio: '.m4a' }
+
+export const isGalleryUri = (uri: string) => uri.startsWith('content://')
+
+export const archiveMediaName = (asset: Pick<Asset, 'id' | 'uri' | 'kind'>) =>
+  `${asset.id}${isGalleryUri(asset.uri) ? GALLERY_EXTENSIONS[asset.kind] : archiveExtension(asset.uri)}`
 
 const decodeManifest = Schema.decodeUnknownOption(
   Schema.fromJsonString(ArchiveManifest)

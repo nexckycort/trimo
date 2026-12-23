@@ -1,8 +1,9 @@
-import { pendingStabilizations } from '@trimo/core'
+import { pendingStabilizations, usersOfMedia } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useRouter } from 'expo-router'
 import { Alert, View } from 'react-native'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
+import { refreshMissingMedia } from '@/editor/missing-media-store'
 import {
   analyzeStabilization,
   useStabilization,
@@ -37,7 +38,18 @@ export function ExportHeaderActions() {
     push('/editor/export')
   }
 
-  const startExport = () => {
+  const startExport = async () => {
+    const missing = usersOfMedia(
+      state.project,
+      await refreshMissingMedia(state.project.assets)
+    )
+    if (missing.length > 0) {
+      Alert.alert(
+        strings.export.missingTitle,
+        strings.export.missingMessage(missing.length)
+      )
+      return
+    }
     const pending =
       state.kind === 'video' || state.kind === 'gif'
         ? pendingStabilizations(state.project, useStabilization.getState())
@@ -85,7 +97,7 @@ export function ExportHeaderActions() {
         testID='export-start'
         accessibilityLabel={strings.editor.export}
         disabled={disabled}
-        onPress={startExport}
+        onPress={() => void startExport()}
       >
         <ButtonText>{strings.editor.export}</ButtonText>
       </Button>

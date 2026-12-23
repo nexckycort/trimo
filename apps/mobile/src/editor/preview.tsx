@@ -19,6 +19,7 @@ import { PreviewView, type PreviewViewRef } from 'trimo-engine'
 import { strings } from '@/i18n/strings'
 import { reportError } from '@/lib/nexo'
 import { createStyles } from '@/theme/use-theme'
+import { useMissingMedia } from './missing-media-store'
 import { StageInsetContext, stageInset } from './preview-stage'
 import { useTimelineRevision } from './preview-sync'
 import { markTimelineApplied } from './preview-sync-store'
@@ -59,6 +60,8 @@ export function Preview({
     uris: readonly string[]
   }>({ timeline: '', detail: '', uris: [] })
   const [stage, setStage] = useState({ width: 0, height: 0 })
+  const missingUris = useMissingMedia(project)
+  const lost = usersOfMedia(project, missingUris).at(0)
   const styles = useStyles()
   if (!isPlaying && adoptedUris !== proxyUris) setAdoptedUris(proxyUris)
   if (!isPlaying && adoptedStabilization !== stabilizationUris)
@@ -121,8 +124,17 @@ export function Preview({
           </View>
         ) : null}
         <StageInsetContext value={inset}>{children}</StageInsetContext>
-        {problem.timeline === timeline ? (
+        {lost ? (
           <PreviewProblem
+            title={strings.editor.missingFromGallery}
+            missing={lost}
+            detail=''
+            onSelect={onSelectMissing}
+          />
+        ) : null}
+        {!lost && problem.timeline === timeline ? (
+          <PreviewProblem
+            title={strings.editor.previewProblem}
             missing={usersOfMedia(project, problem.uris, adoptedUris).at(0)}
             detail={problem.detail}
             onSelect={onSelectMissing}
@@ -135,10 +147,12 @@ export function Preview({
 }
 
 function PreviewProblem({
+  title,
   missing,
   detail,
   onSelect,
 }: {
+  title: string
   missing: MediaUser | undefined
   detail: string
   onSelect: ((user: MediaUser) => void) | undefined
@@ -146,7 +160,7 @@ function PreviewProblem({
   const styles = useStyles()
   const message = (
     <Text style={styles.problemText}>
-      {strings.editor.previewProblem}
+      {title}
       <Text style={styles.problemDetail}>
         {`\n${missing ? strings.editor.missingMedia(missingLabel(missing)) : detail}`}
       </Text>

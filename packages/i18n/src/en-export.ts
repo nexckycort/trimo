@@ -1,6 +1,11 @@
 export const enExport = {
   export: {
     title: 'Export',
+    missingTitle: 'Media missing from your gallery',
+    missingMessage: (count: number) =>
+      count === 1
+        ? 'One item in this project uses a video or photo that was deleted from your gallery. Replace it to export.'
+        : `${count} items in this project use videos or photos that were deleted from your gallery. Replace them to export.`,
     settings: (value: string) => `Export settings, ${value}`,
     audioOnlyNoAudio: 'This project has no audio',
     audioOnlyNeedsNormalSpeed:

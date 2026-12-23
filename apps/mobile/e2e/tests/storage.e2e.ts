@@ -13,7 +13,10 @@ test('the home screen evicts old proxies and deletes orphans, never a project fi
   await freshApp({ app, device, screen })
   await createProject(screen)
   const list = (dir: string) =>
-    appData(device, `ls ${dir}`).split(/\s+/).filter(Boolean).sort(byName)
+    appData(device, `mkdir -p ${dir} && ls ${dir}`)
+      .split(/\s+/)
+      .filter(Boolean)
+      .sort(byName)
   await expect(async () =>
     expect(
       list('files/proxies').filter((name) => /^[^.]+\.mp4$/.test(name)).length
@@ -21,7 +24,7 @@ test('the home screen evicts old proxies and deletes orphans, never a project fi
   ).toPass({ timeout: 60_000 })
   const media = list('files/media')
   const proxies = list('files/proxies')
-  expect(media.length).toBe(2)
+  expect(media).toEqual([])
 
   appData(
     device,
