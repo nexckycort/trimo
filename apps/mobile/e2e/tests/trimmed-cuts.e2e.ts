@@ -30,3 +30,16 @@ test('the picture moves on to the next trimmed clip while a longer audio clip pl
     pixelDifference(first, await preview.screenshot('next-clip'))
   ).toBeGreaterThan(ANOTHER_CLIP)
 })
+
+test('playback runs through the transitions between short clips until the end', async ({
+  app,
+  device,
+  screen,
+}) => {
+  await freshApp({ app, device, screen })
+  await openFixtureProject(device, screen, 'short-transitions')
+  const timecode = screen.getByTestId('timecode')
+  await expect(timecode).toHaveValue('00:00 / 00:12')
+  await screen.getByRole('button', 'Play').tap()
+  await expect(timecode).toHaveValue('00:12 / 00:12', { timeout: 60_000 })
+})
