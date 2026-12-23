@@ -4,6 +4,7 @@ import {
   applyTextTemplate,
   createProject,
   insertClips,
+  setTextLoop,
   textAnimationState,
 } from '@trimo/core'
 import { animatedTextId, settledText } from './settled-text'
@@ -39,6 +40,12 @@ test('a settled text is fully drawn where its entrance starts', () => {
     opacity: 1,
     scale: 1,
   })
+})
+
+test('a settled text stops looping', () => {
+  const looping = setTextLoop(plain, 'text-1', { kind: 'pulse' })
+  expect(animatedTextId(looping, selection)).toBe('text-1')
+  expect(settledText(looping, 'text-1').texts[0]?.animLoop?.kind).toBe('none')
 })
 
 test('only a selected text with an animation needs settling', () => {

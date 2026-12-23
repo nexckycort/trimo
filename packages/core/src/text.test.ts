@@ -2,9 +2,10 @@ import { describe, expect, test } from 'bun:test'
 import { addAudioClip } from './audio.ts'
 import { audioAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
 import { decodeProject, encodeProject } from './project-file.ts'
-import { createProject } from './project.ts'
+import { createProject, MAX_TEXT_LOOP_SPEED } from './project.ts'
 import {
   addText,
+  chooseTextAnimation,
   DEFAULT_TEXT_ANIMATION,
   deleteText,
   duplicateText,
@@ -19,6 +20,7 @@ import {
   positionText,
   rotateText,
   setTextAnimation,
+  setTextLoop,
   styleText,
   styleTextRange,
   SYSTEM_FONT,
@@ -324,6 +326,72 @@ describe('setTextAnimation', () => {
     expect(setTextAnimation(project, 'missing', 'in', { kind: 'fade' })).toBe(
       project
     )
+  })
+})
+
+describe('chooseTextAnimation', () => {
+  test('typing takes longer for a longer text and a fade goes back', () => {
+    const typed = chooseTextAnimation(withTitle(), 'title', 'in', 'typewriter')
+    expect(title(typed).animIn).toEqual({
+      kind: 'typewriter',
+      durationUs: title(typed).text.length * 70_000,
+    })
+    const faded = chooseTextAnimation(typed, 'title', 'in', 'fade')
+    expect(title(faded).animIn.durationUs).toBe(
+      DEFAULT_TEXT_ANIMATION.durationUs
+    )
+  })
+
+  test('replacing or removing an effect keeps the text', () => {
+    const before = title(withTitle())
+    const removed = chooseTextAnimation(
+      chooseTextAnimation(withTitle(), 'title', 'out', 'blur'),
+      'title',
+      'out',
+      'none'
+    )
+    expect(title(removed)).toEqual(before)
+  })
+})
+
+describe('typewriter options', () => {
+  test('the unit and the cursor are kept when the duration changes', () => {
+    const project = setTextAnimation(
+      setTextAnimation(withTitle(), 'title', 'in', {
+        kind: 'typewriter',
+        unit: 'word',
+        cursor: true,
+      }),
+      'title',
+      'in',
+      { durationUs: 6_000_000 }
+    )
+    expect(title(project).animIn).toEqual({
+      kind: 'typewriter',
+      durationUs: 6_000_000,
+      unit: 'word',
+      cursor: true,
+    })
+  })
+})
+
+describe('setTextLoop', () => {
+  test('sets the loop and clamps its speed', () => {
+    const project = setTextLoop(withTitle(), 'title', {
+      kind: 'pulse',
+      speed: 99,
+    })
+    expect(title(project).animLoop).toEqual({
+      kind: 'pulse',
+      speed: MAX_TEXT_LOOP_SPEED,
+    })
+    expect(setTextLoop(project, 'title', { kind: 'pulse' })).toBe(project)
+  })
+
+  test('survives saving the project', () => {
+    const project = setTextLoop(withTitle(), 'title', { kind: 'wave' })
+    const decoded = decodeProject(encodeProject(project))
+    expect(decoded._tag === 'Ok' && decoded.project).toEqual(project)
   })
 })
 

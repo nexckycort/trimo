@@ -29,6 +29,7 @@ import type { Playback } from './use-playback'
 
 export function Preview({
   project,
+  hiddenTextId = null,
   previewRef,
   playback,
   isPlaying,
@@ -38,6 +39,7 @@ export function Preview({
   children,
 }: {
   project: Project
+  hiddenTextId?: string | null
   previewRef: RefObject<PreviewViewRef | null>
   playback: Playback
   isPlaying: boolean
@@ -63,11 +65,12 @@ export function Preview({
   if (!isPlaying && adoptedUris !== proxyUris) setAdoptedUris(proxyUris)
   if (!isPlaying && adoptedStabilization !== stabilizationUris)
     setAdoptedStabilization(stabilizationUris)
-  const timeline = JSON.stringify(
-    previewTimeline(
+  const timeline = JSON.stringify({
+    ...previewTimeline(
       toEngineTimeline(project, adoptedUris, adoptedStabilization)
-    )
-  )
+    ),
+    ...(hiddenTextId && { hiddenTextId }),
+  })
   const revision = useTimelineRevision(timeline)
   const fitted = fit(stage, aspect(project.canvas))
   const inset = {

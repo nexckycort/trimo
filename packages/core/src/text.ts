@@ -1,16 +1,22 @@
 import { normalizeRotation } from './overlays.ts'
-import type {
-  Project,
-  TextAnimation,
-  TextOverlay,
-  TextSpan,
-  TextStroke,
+import {
+  MAX_TEXT_LOOP_SPEED,
+  MIN_TEXT_LOOP_SPEED,
+  type Project,
+  type TextAnimation,
+  type TextAnimationKind,
+  type TextLoop,
+  type TextOverlay,
+  type TextSpan,
+  type TextStroke,
 } from './project.ts'
+import { isRevealing } from './text-animation.ts'
 import {
   remapSpans,
   sameSpans,
   type SpanStyle,
   styleSpans,
+  wordRanges,
 } from './text-spans.ts'
 import { clamp, projectEndUs, type TrimEdge } from './timeline.ts'
 
@@ -23,6 +29,7 @@ export const MIN_STROKE_WIDTH = 0.02
 export const MAX_STROKE_WIDTH = 0.3
 export const MIN_TEXT_ANIMATION_US = 100_000
 export const MAX_TEXT_ANIMATION_US = 2_000_000
+export const MAX_TEXT_REVEAL_US = 10_000_000
 export const TEXT_SAFE_AREA = {
   left: 0.08,
   right: 0.08,
@@ -33,6 +40,14 @@ export const DEFAULT_TEXT_ANIMATION: TextAnimation = {
   kind: 'none',
   durationUs: 400_000,
 }
+
+export const DEFAULT_TEXT_LOOP: TextLoop = { kind: 'none', speed: 1 }
+
+export const textLoopOf = (text: TextOverlay) =>
+  text.animLoop ?? DEFAULT_TEXT_LOOP
+
+export const maxTextAnimationUs = (kind: TextAnimationKind) =>
+  isRevealing(kind) ? MAX_TEXT_REVEAL_US : MAX_TEXT_ANIMATION_US
 
 export type TextStyle = Partial<
   Pick<
@@ -105,16 +120,78 @@ export const setTextAnimation = (
     const key = phase === 'in' ? 'animIn' : 'animOut'
     const current = text[key]
     const kind = patch.kind ?? current.kind
-    const durationUs =
-      patch.durationUs === undefined || !Number.isFinite(patch.durationUs)
+    const wantedUs = patch.durationUs ?? current.durationUs
+    const durationUs = clamp(
+      Math.round(Number.isFinite(wantedUs) ? wantedUs : current.durationUs),
+      MIN_TEXT_ANIMATION_US,
+      maxTextAnimationUs(kind)
+    )
+    const unit = patch.unit ?? current.unit
+    const cursor = patch.cursor ?? current.cursor
+    if (
+      kind === current.kind &&
+      durationUs === current.durationUs &&
+      unit === current.unit &&
+      cursor === current.cursor
+    )
+      return text
+    return {
+      ...text,
+      [key]: {
+        kind,
+        durationUs,
+        ...(unit !== undefined && { unit }),
+        ...(cursor !== undefined && { cursor }),
+      },
+    }
+  })
+
+const LETTER_US = 70_000
+const WORD_US = 250_000
+
+export const chooseTextAnimation = (
+  project: Project,
+  textId: string,
+  phase: TextAnimationPhase,
+  kind: TextAnimationKind
+): Project => {
+  const text = project.texts.find((candidate) => candidate.id === textId)
+  const current = phase === 'in' ? text?.animIn : text?.animOut
+  if (!text || !current) return project
+  return setTextAnimation(project, textId, phase, {
+    kind,
+    durationUs:
+      isRevealing(kind) === isRevealing(current.kind)
         ? current.durationUs
-        : clamp(
-            Math.round(patch.durationUs),
-            MIN_TEXT_ANIMATION_US,
-            MAX_TEXT_ANIMATION_US
-          )
-    if (kind === current.kind && durationUs === current.durationUs) return text
-    return { ...text, [key]: { kind, durationUs } }
+        : defaultTextAnimationUs(text, kind),
+  })
+}
+
+const defaultTextAnimationUs = (text: TextOverlay, kind: TextAnimationKind) => {
+  if (!isRevealing(kind)) return DEFAULT_TEXT_ANIMATION.durationUs
+  const wantedUs =
+    kind === 'words'
+      ? wordRanges(text.text).length * WORD_US
+      : text.text.length * LETTER_US
+  return Math.min(wantedUs, (text.endUs - text.startUs) * 0.6)
+}
+
+export const setTextLoop = (
+  project: Project,
+  textId: string,
+  patch: Partial<TextLoop>
+): Project =>
+  updateText(project, textId, (text) => {
+    const current = textLoopOf(text)
+    const kind = patch.kind ?? current.kind
+    const wanted = patch.speed ?? current.speed
+    const speed = clamp(
+      Number.isFinite(wanted) ? wanted : current.speed,
+      MIN_TEXT_LOOP_SPEED,
+      MAX_TEXT_LOOP_SPEED
+    )
+    if (kind === current.kind && speed === current.speed) return text
+    return { ...text, animLoop: { kind, speed } }
   })
 
 export const styleTextRange = (
@@ -290,6 +367,7 @@ const TEXT_FIELDS = [
   'shadow',
   'animIn',
   'animOut',
+  'animLoop',
   'rotation',
   'spans',
   'unlinked',

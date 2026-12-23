@@ -1,0 +1,279 @@
+.text-sample {
+  display: inline-flex;
+}
+
+.text-sample > span {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='toggle-group-item']:is(:hover, :focus-visible, [data-state='on'])
+    .text-sample {
+    animation: var(--sample) 1.4s ease-out infinite
+      var(--sample-direction, normal);
+  }
+
+  [data-slot='toggle-group-item']:is(:hover, :focus-visible, [data-state='on'])
+    .text-sample[data-letters]
+    > span {
+    animation: var(--sample) 1.4s ease-in-out infinite;
+  }
+
+  [data-slot='toggle-group-item']:is(:hover, :focus-visible, [data-state='on'])
+    .text-sample[data-letters]
+    > span:last-child {
+    animation-delay: 0.18s;
+  }
+}
+
+.text-sample[data-phase='out'] {
+  --sample-direction: reverse;
+}
+
+.text-sample[data-kind='fade'] {
+  --sample: sample-fade;
+}
+.text-sample[data-kind='typewriter'] {
+  --sample: sample-type;
+}
+.text-sample[data-kind='words'] {
+  --sample: sample-words;
+}
+.text-sample[data-kind='pop'] {
+  --sample: sample-pop;
+}
+.text-sample[data-kind='zoom'] {
+  --sample: sample-zoom;
+}
+.text-sample[data-kind='bounce'] {
+  --sample: sample-drop;
+}
+.text-sample[data-kind='slideUp'] {
+  --sample: sample-slide-up;
+}
+.text-sample[data-kind='slideDown'] {
+  --sample: sample-slide-down;
+}
+.text-sample[data-kind='slideLeft'] {
+  --sample: sample-slide-left;
+}
+.text-sample[data-kind='slideRight'] {
+  --sample: sample-slide-right;
+}
+.text-sample[data-kind='blur'] {
+  --sample: sample-blur;
+}
+.text-sample[data-kind='spin'] {
+  --sample: sample-spin;
+}
+.text-sample[data-kind='glow'] {
+  --sample: sample-glow;
+}
+.text-sample[data-kind='pulse'] {
+  --sample: sample-pulse;
+}
+.text-sample[data-kind='float'] {
+  --sample: sample-float;
+}
+.text-sample[data-kind='blink'] {
+  --sample: sample-blink;
+}
+.text-sample[data-kind='shake'] {
+  --sample: sample-shake;
+}
+.text-sample[data-phase='loop'][data-kind='bounce'] {
+  --sample: sample-hop;
+}
+.text-sample[data-kind='wave'] {
+  --sample: sample-float;
+}
+.text-sample[data-phase='loop'][data-kind='glow'] {
+  --sample: sample-halo;
+}
+
+@keyframes sample-fade {
+  from {
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes sample-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+    animation-timing-function: steps(2);
+  }
+  60% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes sample-words {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.2;
+  }
+  30% {
+    clip-path: inset(0 45% 0 0);
+  }
+  60% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+@keyframes sample-pop {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+  35% {
+    opacity: 1;
+    scale: 1.25;
+  }
+  60% {
+    scale: 1;
+  }
+}
+@keyframes sample-zoom {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+  60% {
+    scale: 1;
+  }
+}
+@keyframes sample-drop {
+  from {
+    opacity: 0;
+    translate: 0 -60%;
+  }
+  30% {
+    translate: 0 0;
+  }
+  45% {
+    translate: 0 -20%;
+  }
+  60% {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes sample-slide-up {
+  from {
+    opacity: 0;
+    translate: 0 60%;
+  }
+  60% {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes sample-slide-down {
+  from {
+    opacity: 0;
+    translate: 0 -60%;
+  }
+  60% {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes sample-slide-left {
+  from {
+    opacity: 0;
+    translate: 60% 0;
+  }
+  60% {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes sample-slide-right {
+  from {
+    opacity: 0;
+    translate: -60% 0;
+  }
+  60% {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes sample-blur {
+  from {
+    opacity: 0;
+    filter: blur(0.4em);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@keyframes sample-spin {
+  from {
+    opacity: 0;
+    rotate: -180deg;
+    scale: 0.5;
+  }
+  60% {
+    opacity: 1;
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+@keyframes sample-glow {
+  from {
+    opacity: 0;
+    text-shadow: 0 0 0.5em currentColor;
+  }
+  60% {
+    opacity: 1;
+    text-shadow: 0 0 0 currentColor;
+  }
+}
+@keyframes sample-pulse {
+  50% {
+    scale: 1.15;
+  }
+}
+@keyframes sample-float {
+  50% {
+    translate: 0 -18%;
+  }
+}
+@keyframes sample-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+@keyframes sample-shake {
+  10%,
+  30%,
+  50%,
+  70%,
+  90% {
+    translate: -6% 0;
+    rotate: -3deg;
+  }
+  20%,
+  40%,
+  60%,
+  80% {
+    translate: 6% 0;
+    rotate: 3deg;
+  }
+}
+@keyframes sample-hop {
+  25%,
+  75% {
+    translate: 0 -25%;
+  }
+  50% {
+    translate: 0 0;
+  }
+}
+@keyframes sample-halo {
+  50% {
+    text-shadow: 0 0 0.45em currentColor;
+  }
+}

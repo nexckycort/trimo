@@ -12,6 +12,7 @@ import {
 import { media } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
+import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import {
   GestureDetector,
@@ -32,12 +33,14 @@ import { strings } from '@/i18n/strings'
 import { rememberCaptionPlacement } from '../captions/captions-store'
 import { useEditor } from '../editor-store'
 import { useReleasedId } from '../preview-sync'
+import { afterPreviewSync } from '../preview-sync-store'
 import { clamp } from '../timeline/geometry'
 import { textPlacementAt } from '../timeline/keyframes'
 import { textAnimationAt } from '../timeline/text-animation'
 import { useTool } from '../tools/tool-context'
 import { squaredAngle } from '../transform-geometry'
 import { draggedCenter, usePreviewFrame } from '../use-preview-frame'
+import { holdText, useEngineDraws } from './engine-text-store'
 import { type Guides, NO_GUIDES, SNAP_PX } from './guides'
 import { TextCorners, useTextCornerStyles } from './text-corners'
 import { TextGuides } from './text-guides'
@@ -52,22 +55,33 @@ const toDegrees = (radians: number) => {
 
 export function TextHandle({
   playheadUs,
+  isPlaying,
 }: {
   playheadUs: SharedValue<number>
+  isPlaying: boolean
 }) {
   const selectedId = useEditor((state) => state.selectedTextId)
   const releasedId = useReleasedId(selectedId)
   return [releasedId, selectedId]
     .filter((id) => id !== null)
-    .map((id) => <TextBox key={id} textId={id} playheadUs={playheadUs} />)
+    .map((id) => (
+      <TextBox
+        key={id}
+        textId={id}
+        playheadUs={playheadUs}
+        isPlaying={isPlaying}
+      />
+    ))
 }
 
 function TextBox({
   textId,
   playheadUs,
+  isPlaying,
 }: {
   textId: string
   playheadUs: SharedValue<number>
+  isPlaying: boolean
 }) {
   const text = useEditor((state) =>
     state.history.present.texts.find((candidate) => candidate.id === textId)
@@ -80,11 +94,13 @@ function TextBox({
     <DraggableText
       text={text}
       playheadUs={playheadUs}
+      isPlaying={isPlaying}
       onPlace={(placement, rotation) => {
         const timeUs = playheadUs.get()
         edit((current) =>
           placeLinkedTexts(current, text.id, timeUs, { ...placement, rotation })
         )
+        holdText(false)
         rememberCaptionPlacement(text)
       }}
       onDelete={() => {
@@ -141,9 +157,26 @@ const useHoldRelease = (
   )
 }
 
+const useDrawnByEngine = (
+  text: TextOverlay,
+  isPlaying: boolean,
+  selected: boolean
+) => {
+  const engineDraws = useEngineDraws(text, isPlaying)
+  const drawn = useSharedValue(false)
+  useEffect(() => {
+    if (!selected) return undefined
+    if (engineDraws) return afterPreviewSync(() => drawn.set(true))
+    drawn.set(false)
+    return undefined
+  }, [drawn, engineDraws, selected])
+  return drawn
+}
+
 function DraggableText({
   text,
   playheadUs,
+  isPlaying,
   onPlace,
   onDelete,
   onEdit,
@@ -151,6 +184,7 @@ function DraggableText({
 }: {
   text: TextOverlay
   playheadUs: SharedValue<number>
+  isPlaying: boolean
   onPlace: (placement: TextPlacement, rotation: number) => void
   onDelete: () => void
   onEdit: () => void
@@ -174,6 +208,7 @@ function DraggableText({
   const squared = useSharedValue(false)
   const maxSize = maxTextSize(text)
   const image = useTextImage(text, frame)
+  const drawnByEngine = useDrawnByEngine(text, isPlaying, selected)
 
   useHoldRelease(text, rotation, playheadUs, holding, activeGestures)
 
@@ -204,8 +239,9 @@ function DraggableText({
     return {
       placement,
       motion,
-      rotation: held ? liveRotation.get() : rotation,
+      rotation: held ? liveRotation.get() : rotation + (motion?.rotation ?? 0),
       scale: (placement.size / maxSize) * (motion?.scale ?? 1),
+      held,
       visible: held || (timeUs >= text.startUs && timeUs < text.endUs),
     }
   })
@@ -216,6 +252,7 @@ function DraggableText({
       live.set(current())
       liveRotation.set(angle())
       holding.set(true)
+      scheduleOnRN(holdText, true)
     }
     activeGestures.set(activeGestures.get() + 1)
   }
@@ -361,6 +398,7 @@ function DraggableText({
 
   const shown = useAnimatedStyle(() => {
     const now = drawn.get()
+    if (now.visible && drawnByEngine.get() && !now.held) return { opacity: 0 }
     if (now.visible) return { opacity: now.motion?.opacity ?? 1 }
     return { opacity: selected ? OUT_OF_RANGE_OPACITY : 0 }
   })

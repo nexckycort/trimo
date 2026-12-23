@@ -7,6 +7,7 @@ import {
   layoutClips,
   overlayEndUs,
   type Project,
+  settledTextState,
   type TextOverlay,
   textAnimationState,
   type Transform,
@@ -48,7 +49,7 @@ const MIN_OPACITY = 0.05
 const CHAR_WIDTH = 0.6
 const LINE_HEIGHT = 1.2
 const WRAP_WIDTH = 0.9
-const SETTLED = { opacity: 1, dx: 0, dy: 0, scale: 1, revealFraction: 1 }
+const SETTLED = settledTextState()
 
 export const previewTargets = (project: Project): PreviewTargets => ({
   texts: project.texts.map((text) => ({
@@ -129,7 +130,7 @@ export const textBoxAt = (
     y: (placement.y + motion.dy) * frame.height,
     width: size.width * motion.scale,
     height: size.height * motion.scale,
-    rotation: target.text.rotation ?? 0,
+    rotation: (target.text.rotation ?? 0) + motion.rotation,
     opacity: motion.opacity,
   }
 }

@@ -35,7 +35,7 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
   private var entries = TextOverlays.entries(built.texts, fps)
 
   init {
-    textLayers.forEach { it.show(entries) }
+    showTexts()
   }
 
   fun accepts(next: EngineTimeline): Boolean =
@@ -49,9 +49,14 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
     val known = entries.associateBy { it.text }
     entries = next.texts.map { known[it] ?: TextEntry(it, fps) }
     timeline = next
-    textLayers.forEach { it.show(entries) }
+    showTexts()
     layers?.place(next)
     return !layered
+  }
+
+  private fun showTexts() {
+    entries.forEach { it.hidden = it.text.id == timeline.hiddenTextId }
+    textLayers.forEach { it.show(entries) }
   }
 
   private companion object {
@@ -72,6 +77,7 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
         )
       },
       texts = emptyList(),
+      hiddenTextId = null,
       overlays = timeline.overlays.map {
         it.copy(transform = PLACED, keyframes = SegmentFraming.FIT.keyframes, look = skeleton(it.look))
       },

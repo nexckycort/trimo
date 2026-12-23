@@ -31,8 +31,8 @@ import type { EditorView } from './session/session'
 import { useSession } from './session/use-session'
 import { SocialPreviewOverlay } from './social/social-preview-overlay'
 import { cancelMotionAnalyses } from './stabilize/stabilize-store'
+import { useHiddenTextId } from './text/engine-text-store'
 import { TextHandle } from './text/text-handle'
-import { withoutText } from './text/use-text-image'
 import { ToolBar } from './tools/tool-bar'
 import { ToolProvider } from './tools/tool-context'
 import { ToolHosts } from './tools/tool-hosts'
@@ -110,7 +110,7 @@ export function EditorScreen({ view }: { view: EditorView }) {
               <PreviewSelection playheadUs={playheadUs}>
                 <ClipHandle playheadUs={playheadUs} />
                 <CropHandle />
-                <TextHandle playheadUs={playheadUs} />
+                <TextHandle playheadUs={playheadUs} isPlaying={isPlaying} />
                 <OverlayHandle playheadUs={playheadUs} />
               </PreviewSelection>
               <VoiceOverPrompter />
@@ -152,7 +152,7 @@ function EditorStage({
 }) {
   const project = useShownProject()
   const croppingClipId = useCroppingClipId()
-  const liftedTextId = useEditor((state) => state.selectedTextId)
+  const hiddenTextId = useHiddenTextId(isPlaying)
   const selectedOverlayId = useEditor((state) => state.selectedOverlayId)
   const liftedOverlayId = useLiftedOverlayId()
   const fullscreen = usePreviewFullscreen()
@@ -171,9 +171,10 @@ function EditorStage({
   return (
     <Preview
       project={withoutOverlay(
-        withoutText(showUncropped(project, croppingClipId), liftedTextId),
+        showUncropped(project, croppingClipId),
         liftedOverlayId === selectedOverlayId ? liftedOverlayId : null
       )}
+      hiddenTextId={hiddenTextId}
       previewRef={previewRef}
       playback={playback}
       isPlaying={isPlaying}

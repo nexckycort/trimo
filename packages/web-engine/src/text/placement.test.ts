@@ -3,6 +3,7 @@ import {
   type EngineText,
   evaluateTextPlacement,
   type TextAnimationKind,
+  type TextAnimationState,
   textAnimationState,
 } from '@trimo/core'
 import {
@@ -40,6 +41,7 @@ const text = (overrides: Partial<EngineText> = {}): EngineText => ({
   shadow: false,
   animIn: { kind: 'none', durationUs: 400_000 },
   animOut: { kind: 'none', durationUs: 400_000 },
+  animLoop: { kind: 'none', speed: 1 },
   spans: [],
   ...overrides,
 })
@@ -103,11 +105,60 @@ describe('place', () => {
     expect(isMoving(still, timingOf(still), 1_000_000)).toBe(false)
   })
 
-  test('flags typewriter texts for a reveal map', () => {
-    expect(timingOf(text()).typewriter).toBe(false)
+  test('flags revealed texts for a reveal map', () => {
+    expect(timingOf(text()).reveals).toBe(false)
     expect(
       timingOf(text({ animOut: { kind: 'typewriter', durationUs: 500_000 } }))
-        .typewriter
+        .reveals
+    ).toBe(true)
+    expect(
+      timingOf(text({ animIn: { kind: 'words', durationUs: 500_000 } })).reveals
     ).toBe(true)
   })
+
+  test('keeps loops and a blinking cursor moving between the windows', () => {
+    const looping = text({ animLoop: { kind: 'pulse', speed: 1 } })
+    expect(isMoving(looping, timingOf(looping), 2_000_000)).toBe(true)
+    const typed = text({
+      animIn: { kind: 'typewriter', durationUs: 500_000, cursor: true },
+    })
+    expect(isMoving(typed, timingOf(typed), 2_000_000)).toBe(true)
+  })
+})
+
+type Fixture = Pick<
+  EngineText,
+  'startUs' | 'endUs' | 'animIn' | 'animOut' | 'animLoop'
+> & {
+  name: string
+  samples: { timeUs: number; expected: TextAnimationState }[]
+}
+
+const fixtures: Fixture[] = await Bun.file(
+  new URL('../../../core/fixtures/text-animation/cases.json', import.meta.url)
+).json()
+
+describe('the shared animation fixture', () => {
+  test.each(fixtures.map((fixture) => [fixture.name, fixture] as const))(
+    '%s',
+    (_, fixture) => {
+      const value = text({
+        startUs: fixture.startUs,
+        endUs: fixture.endUs,
+        animIn: fixture.animIn,
+        animOut: fixture.animOut,
+        animLoop: fixture.animLoop ?? { kind: 'none', speed: 1 },
+      })
+      const timing = timingOf(value)
+      const out = createPlacement()
+      fixture.samples.forEach(({ timeUs, expected }) => {
+        place(out, value, timing, timeUs)
+        Object.entries(expected).forEach(([field, wanted]) => {
+          if (typeof wanted === 'number')
+            expect(out).toHaveProperty(field, expect.closeTo(wanted, 5))
+          else expect(out).toHaveProperty(field, wanted)
+        })
+      })
+    }
+  )
 })

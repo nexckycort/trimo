@@ -26,12 +26,14 @@ import type {
   MediaKind,
   Overlay,
   Project,
+  TextLoop,
   TextOverlay,
   TextSpan,
   Transform,
   TransitionKind,
 } from './project.ts'
 import { stabilizationKey } from './stabilize.ts'
+import { textLoopOf } from './text.ts'
 import {
   audioClipDurationUs,
   audioSourceUs,
@@ -80,7 +82,10 @@ export type EngineFilterSegment = FilterSegment
 
 export type EngineLut = { uri: string; intensity: number }
 
-export type EngineText = TextOverlay & { spans: readonly TextSpan[] }
+export type EngineText = TextOverlay & {
+  spans: readonly TextSpan[]
+  animLoop: TextLoop
+}
 
 export type EngineAudio = {
   id: string
@@ -125,7 +130,7 @@ export type EngineCutout = {
   feather: number
 }
 
-export const ENGINE_SCHEMA_VERSION = 11
+export const ENGINE_SCHEMA_VERSION = 12
 
 export type EngineTimeline = {
   schemaVersion: typeof ENGINE_SCHEMA_VERSION
@@ -212,6 +217,7 @@ export const toEngineTimeline = (
         ...text,
         endUs: Math.min(text.endUs, durationUs),
         spans: text.spans ?? [],
+        animLoop: textLoopOf(text),
       }))
       .filter((text) => text.endUs > text.startUs),
     audio: project.audioClips.flatMap((clip) => {

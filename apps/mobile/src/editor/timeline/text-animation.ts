@@ -1,9 +1,16 @@
 import {
+  type AnimatedText,
+  TEXT_BLUR_RADIUS,
   TEXT_BOUNCE_HEIGHT,
+  TEXT_CURSOR_BLINK_US,
+  TEXT_LOOP_PERIOD_US,
+  TEXT_LOOP_RAMP_US,
   TEXT_SLIDE_DISTANCE,
+  TEXT_SPIN_DEGREES,
+  TEXT_ZOOM_FROM,
   type TextAnimation,
-  type TextAnimationKind,
   type TextAnimationState,
+  type TextLoop,
   type TextOverlay,
 } from '@trimo/core'
 
@@ -49,63 +56,159 @@ const bounceOut = (p: number) => {
   return 7.5625 * (p - 2.625 / 2.75) ** 2 + 0.984375
 }
 
-const phaseState = (
-  kind: TextAnimationKind,
+const applyPhase = (
+  out: TextAnimationState,
+  animation: TextAnimation,
   p: number,
   direction: 1 | -1
-): TextAnimationState => {
+) => {
   'worklet'
-  const state = { opacity: 1, dx: 0, dy: 0, scale: 1, revealFraction: 1 }
-  if (kind === 'fade') return { ...state, opacity: p }
+  if (p >= 1) return
+  const kind = animation.kind
+  const eased = 1 - (1 - p) ** 3
+  const away = (1 - eased) * TEXT_SLIDE_DISTANCE * direction
+  if (kind === 'fade') out.opacity *= p
   if (kind === 'slideUp' || kind === 'slideDown') {
-    const eased = 1 - (1 - p) ** 3
-    const sign = kind === 'slideUp' ? direction : -direction
-    return {
-      ...state,
-      opacity: eased,
-      dy: sign * (1 - eased) * TEXT_SLIDE_DISTANCE,
-    }
+    out.opacity *= eased
+    out.dy += kind === 'slideUp' ? away : -away
   }
-  if (kind === 'pop')
-    return {
-      ...state,
-      opacity: Math.min(1, p * 3),
-      scale: Math.max(
-        0.01,
-        1 + 2.70158 * (p - 1) ** 3 + 1.70158 * (p - 1) ** 2
-      ),
-    }
-  if (kind === 'typewriter') return { ...state, revealFraction: p }
+  if (kind === 'slideLeft' || kind === 'slideRight') {
+    out.opacity *= eased
+    out.dx += kind === 'slideLeft' ? away : -away
+  }
+  if (kind === 'pop') {
+    out.opacity *= Math.min(1, p * 3)
+    out.scale *= Math.max(
+      0.01,
+      1 + 2.70158 * (p - 1) ** 3 + 1.70158 * (p - 1) ** 2
+    )
+  }
+  if (kind === 'zoom') {
+    out.opacity *= Math.min(1, p * 2)
+    out.scale *= TEXT_ZOOM_FROM + (1 - TEXT_ZOOM_FROM) * eased
+  }
+  if (kind === 'bounce') {
+    out.opacity *= Math.min(1, p * 4)
+    out.dy -= (1 - bounceOut(p)) * TEXT_BOUNCE_HEIGHT
+  }
+  if (kind === 'blur') {
+    out.opacity *= p
+    out.blur = (1 - p) * TEXT_BLUR_RADIUS
+  }
+  if (kind === 'spin') {
+    out.opacity *= Math.min(1, p * 2)
+    out.rotation -= direction * (1 - eased) * TEXT_SPIN_DEGREES
+    out.scale *= 0.5 + 0.5 * eased
+  }
+  if (kind === 'glow') {
+    out.opacity *= Math.min(1, p * 2)
+    out.glow = 1 - p
+  }
+  if (kind === 'typewriter') {
+    out.revealFraction = p
+    out.revealBy = animation.unit === 'word' ? 'word' : 'letter'
+  }
+  if (kind === 'words') {
+    out.revealFraction = p
+    out.revealBy = 'wordFade'
+  }
+}
+
+const applyLoop = (
+  out: TextAnimationState,
+  loop: TextLoop | undefined,
+  timeUs: number,
+  fromUs: number,
+  toUs: number
+) => {
+  'worklet'
+  if (!loop || loop.kind === 'none' || timeUs <= fromUs || timeUs >= toUs)
+    return
+  const kind = loop.kind
+  const rampUs = Math.min(TEXT_LOOP_RAMP_US, (toUs - fromUs) / 2)
+  const strength = Math.min(
+    1,
+    (timeUs - fromUs) / rampUs,
+    (toUs - timeUs) / rampUs
+  )
+  const turn =
+    (((timeUs - fromUs) * loop.speed) / TEXT_LOOP_PERIOD_US[kind]) * 2 * Math.PI
+  const swell = (1 - Math.cos(turn)) / 2
+  if (kind === 'pulse') out.scale *= 1 + strength * 0.08 * Math.sin(turn)
+  if (kind === 'float') out.dy += strength * 0.012 * Math.sin(turn)
+  if (kind === 'blink') out.opacity *= 1 - strength * 0.85 * swell
+  if (kind === 'shake') {
+    out.dx += strength * 0.004 * Math.sin(turn)
+    out.dy += strength * 0.003 * Math.sin(turn * 1.37)
+    out.rotation += strength * 1.5 * Math.sin(turn * 0.71)
+  }
   if (kind === 'bounce')
-    return {
-      ...state,
-      opacity: Math.min(1, p * 4),
-      dy: -(1 - bounceOut(p)) * TEXT_BOUNCE_HEIGHT,
-    }
-  return state
+    out.dy -= strength * 0.04 * Math.abs(Math.sin(turn / 2))
+  if (kind === 'wave') {
+    out.wave = strength
+    out.wavePhase = turn
+  }
+  if (kind === 'glow') out.glow = Math.max(out.glow, strength * swell)
+}
+
+const cursorAt = (
+  text: AnimatedText,
+  windows: { inUs: number; outUs: number },
+  timeUs: number
+) => {
+  'worklet'
+  if (windows.outUs > 0 && timeUs >= text.endUs - windows.outUs)
+    return text.animOut.kind === 'typewriter' && text.animOut.cursor === true
+  if (text.animIn.kind !== 'typewriter' || !text.animIn.cursor) return false
+  const idleUs = timeUs - text.startUs - windows.inUs
+  return (
+    idleUs < 0 || idleUs % (TEXT_CURSOR_BLINK_US * 2) >= TEXT_CURSOR_BLINK_US
+  )
 }
 
 export const textAnimationAt = (
-  text: Animated,
+  text: AnimatedText,
   timeUs: number
 ): TextAnimationState => {
   'worklet'
   const windows = animationWindowsUs(text)
-  const entering = phaseState(
-    text.animIn.kind,
-    progress(timeUs - text.startUs, windows.inUs),
-    1
-  )
-  const leaving = phaseState(
-    text.animOut.kind,
+  const out: TextAnimationState = {
+    opacity: 1,
+    dx: 0,
+    dy: 0,
+    scale: 1,
+    rotation: 0,
+    blur: 0,
+    glow: 0,
+    wave: 0,
+    wavePhase: 0,
+    revealFraction: 1,
+    revealBy: 'letter',
+    cursor: false,
+  }
+  applyPhase(out, text.animIn, progress(timeUs - text.startUs, windows.inUs), 1)
+  applyPhase(
+    out,
+    text.animOut,
     progress(text.endUs - timeUs, windows.outUs),
     -1
   )
-  return {
-    opacity: entering.opacity * leaving.opacity,
-    dx: entering.dx + leaving.dx,
-    dy: entering.dy + leaving.dy,
-    scale: entering.scale * leaving.scale,
-    revealFraction: Math.min(entering.revealFraction, leaving.revealFraction),
-  }
+  applyLoop(
+    out,
+    text.animLoop,
+    timeUs,
+    text.startUs + windows.inUs,
+    text.endUs - windows.outUs
+  )
+  out.cursor = cursorAt(text, windows, timeUs)
+  return out
+}
+
+export const isAnimatedText = (text: AnimatedText) => {
+  'worklet'
+  return (
+    text.animIn.kind !== 'none' ||
+    text.animOut.kind !== 'none' ||
+    (text.animLoop !== undefined && text.animLoop.kind !== 'none')
+  )
 }

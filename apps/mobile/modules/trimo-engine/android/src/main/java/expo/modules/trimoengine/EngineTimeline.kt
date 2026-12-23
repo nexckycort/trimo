@@ -56,6 +56,7 @@ data class EngineText(
   val animOut: EngineTextAnimation,
   val rotation: Float,
   val spans: List<EngineSpan>,
+  val animLoop: EngineTextLoop = EngineTextLoop.NONE,
 ) {
   val maxSize: Float = if (keyframes.isEmpty) size else keyframes.max(2)
 
@@ -83,6 +84,7 @@ data class EngineText(
       animOut = EngineTextAnimation.parse(t.getJSONObject("animOut")),
       rotation = t.optDouble("rotation", 0.0).toFloat(),
       spans = t.getJSONArray("spans").let { spans -> (0 until spans.length()).map { EngineSpan.parse(spans.getJSONObject(it)) } },
+      animLoop = EngineTextLoop.parse(t.getJSONObject("animLoop")),
     )
   }
 }
@@ -160,6 +162,7 @@ data class EngineTimeline(
   val overlays: List<EngineOverlay>,
   val background: EngineBackground = EngineBackground.BLACK,
   val filters: List<EngineFilterSegment> = emptyList(),
+  val hiddenTextId: String? = null,
 ) {
   fun withRealtimeMattes() = copy(
     overlays = overlays.map { overlay ->
@@ -168,7 +171,7 @@ data class EngineTimeline(
   )
 
   companion object {
-    const val SCHEMA_VERSION = 11
+    const val SCHEMA_VERSION = 12
 
     fun parse(json: String): EngineTimeline {
       val root = JSONObject(json)
@@ -269,6 +272,7 @@ data class EngineTimeline(
         overlays,
         EngineBackground.parse(root.optJSONObject("background")),
         filters,
+        if (root.has("hiddenTextId")) root.getString("hiddenTextId") else null,
       )
     }
 

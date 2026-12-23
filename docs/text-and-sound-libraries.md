@@ -1,7 +1,15 @@
-# Fonts
+# Fonts and text animations
 
-How the font library behind the text tools works. Read [Editor tools](editor-tools.md) first.
+How the font and animation libraries behind the text tools work. Read [Editor tools](editor-tools.md) first.
+
+## Fonts
 
 Font (`text.font` 150) lists the bundled fonts (`FONT_CATALOG` in `core`) and the ones the user imported, with their own text as the sample. A bundled font is a TTF in `apps/mobile/modules/trimo-engine/fonts/`, named after its PostScript name, with its license next to it. Imported fonts are files the user owns: they live in `fonts/`, the list of them in `my-fonts.json`, and a project that uses one keeps it in `project.fonts`, so it travels in `.trimo` archives and transfers. Removing one from My fonts keeps its file while any project still uses it. Favorites are the brand kit's fonts.
 
 On the web, imported files and their list (`fonts/library.json`) live in OPFS. A file is removed only when no project, checkpoint or template still names its font, and importing a project adds its fonts to My fonts. The engine (`packages/web-engine/src/text/fonts.ts`) loads a face only when a timeline uses it. Export waits for all of them before the first frame, and a missing one falls back to the system font.
+
+## Text animations
+
+Animations (`text.animation` 250) has three tabs that combine: In, Out and Loop. The loop only runs between the other two and eases in and out of them. Every engine reads the same formulas, pinned by `packages/core/fixtures/text-animation/cases.json`; changing one means updating `core`, the mobile worklet, Kotlin, Swift and the web engine, then regenerating the fixture. A selected text is drawn by the editor while it is being edited and by the engine while it plays or this panel is open (`editor/text/engine-text-store.ts`), so the effects the editor can't draw are always the real ones.
+
+On the web, blur uses up to 16 cached rasters per text and glow one halo raster; wave, reveal and the blinking cursor are computed in the text shader. A loop or a cursor keeps the preview redrawing. `bun run golden:text` in `packages/web-engine` covers the effects on a machine with a GPU.

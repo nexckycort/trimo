@@ -36,6 +36,7 @@ const text = (id: string, overrides: Partial<EngineText>): EngineText => ({
   shadow: false,
   animIn: { kind: 'none', durationUs: 400_000 },
   animOut: { kind: 'none', durationUs: 400_000 },
+  animLoop: { kind: 'none', speed: 1 },
   spans: [],
   ...overrides,
 })
@@ -265,6 +266,55 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
             easing: 'linear',
           },
         ],
+      }),
+    ],
+  },
+  motion: {
+    ...portrait,
+    timeUs: 750_000,
+    texts: [
+      text('blur', {
+        text: 'Desenfoque',
+        y: 0.12,
+        size: 0.06,
+        background: true,
+        animIn: { kind: 'blur', durationUs: 2_000_000 },
+      }),
+      text('glow', {
+        text: 'Brillo',
+        y: 0.28,
+        size: 0.08,
+        color: '#ff2bd6',
+        animLoop: { kind: 'glow', speed: 1 },
+      }),
+      text('dark glow', {
+        text: 'Oscuro',
+        y: 0.42,
+        size: 0.08,
+        color: '#101010',
+        animLoop: { kind: 'glow', speed: 1 },
+      }),
+      text('wave', {
+        text: 'Ondulando palabras',
+        y: 0.56,
+        size: 0.06,
+        background: true,
+        animLoop: { kind: 'wave', speed: 1 },
+      }),
+      text('cursor', {
+        text: 'Escribiendo\nen dos lineas',
+        y: 0.72,
+        animIn: {
+          kind: 'typewriter',
+          durationUs: 1_200_000,
+          cursor: true,
+        },
+        background: true,
+      }),
+      text('words', {
+        text: 'una palabra cada vez',
+        y: 0.88,
+        animIn: { kind: 'words', durationUs: 1_300_000 },
       }),
     ],
   },

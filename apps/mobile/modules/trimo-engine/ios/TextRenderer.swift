@@ -1,4 +1,6 @@
 import CoreGraphics
+import CoreImage
+import CoreImage.CIFilterBuiltins
 import CoreText
 import Foundation
 import ImageIO
@@ -6,10 +8,14 @@ import UniformTypeIdentifiers
 
 struct RenderedText {
   let image: CGImage
+  let fontSize: CGFloat
+  let halo: CIImage?
   let reveal: TextReveal?
 }
 
 enum TextRenderer {
+  private static let haloRadius = 0.25
+  private static let darkLuminance = 0.25
   private static let word = try! NSRegularExpression(pattern: "\\S+")
 
   static func render(_ text: TimelineText, size: Double, canvas: CGSize) -> RenderedText? {
@@ -32,26 +38,15 @@ enum TextRenderer {
     )
     let textSize = CGSize(width: ceil(suggested.width), height: ceil(suggested.height) + 1)
     let bleed = strokeWidth / 2 + shadowRadius
-    let paddingX = fontSize * 0.4 + bleed
-    let paddingY = fontSize * 0.2 + bleed
+    let margin = fontSize * text.effectMargin
+    let paddingX = fontSize * 0.4 + bleed + margin
+    let paddingY = fontSize * 0.2 + bleed + margin
     let width = Int(ceil(textSize.width + paddingX * 2))
     let height = Int(ceil(textSize.height + paddingY * 2 + shadowDy))
-    guard
-      width > 0, height > 0,
-      let space = CGColorSpace(name: CGColorSpace.sRGB),
-      let context = CGContext(
-        data: nil,
-        width: width,
-        height: height,
-        bitsPerComponent: 8,
-        bytesPerRow: 0,
-        space: space,
-        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-      )
-    else { return nil }
+    guard let context = makeContext(width: width, height: height) else { return nil }
 
     if text.background {
-      let box = CGRect(x: 0, y: 0, width: width, height: height)
+      let box = CGRect(x: 0, y: 0, width: width, height: height).insetBy(dx: margin, dy: margin)
       let radius = min(fontSize * 0.25, box.width / 2, box.height / 2)
       context.addPath(CGPath(roundedRect: box, cornerWidth: radius, cornerHeight: radius, transform: nil))
       context.setFillColor(CGColor(gray: 0, alpha: 0.55))
@@ -72,8 +67,41 @@ enum TextRenderer {
     let frame = CTFramesetterCreateFrame(framesetter, CFRange(location: 0, length: 0), path, nil)
     CTFrameDraw(frame, context)
     guard let image = context.makeImage() else { return nil }
-    let reveal = text.isTypewriter ? revealMap(text.text, frame: frame, origin: textRect.origin, height: CGFloat(height)) : nil
-    return RenderedText(image: image, reveal: reveal)
+    let reveal = text.isRevealed ? revealMap(text.text, frame: frame, origin: textRect.origin, height: CGFloat(height)) : nil
+    let halo = text.isGlowing ? glowHalo(text, fontSize: fontSize, path: path, width: width, height: height) : nil
+    return RenderedText(image: image, fontSize: fontSize, halo: halo, reveal: reveal)
+  }
+
+  private static func makeContext(width: Int, height: Int) -> CGContext? {
+    guard width > 0, height > 0, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+    return CGContext(
+      data: nil,
+      width: width,
+      height: height,
+      bitsPerComponent: 8,
+      bytesPerRow: 0,
+      space: space,
+      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    )
+  }
+
+  private static func glowHalo(_ text: TimelineText, fontSize: CGFloat, path: CGPath, width: Int, height: Int) -> CIImage? {
+    guard let context = makeContext(width: width, height: height) else { return nil }
+    let own = color(hex: text.color)
+    let light = luminance(own) < darkLuminance ? CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1) : own
+    let glyphs = CTFramesetterCreateWithAttributedString(attributed(text, fontSize: fontSize, stroke: nil, tint: light))
+    CTFrameDraw(CTFramesetterCreateFrame(glyphs, CFRange(location: 0, length: 0), path, nil), context)
+    guard let image = context.makeImage().map({ CIImage(cgImage: $0) }) else { return nil }
+    let blur = CIFilter.gaussianBlur()
+    blur.radius = Float(Double(fontSize) * haloRadius / 2)
+    return image.filtered(by: blur).cropped(to: image.extent)
+  }
+
+  private static func luminance(_ color: CGColor) -> Double {
+    let linear = (color.components ?? [1, 1, 1]).prefix(3).map { value in
+      value <= 0.04045 ? Double(value) / 12.92 : pow((Double(value) + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
   }
 
   static func writePNG(_ image: CGImage, to target: URL) -> Bool {
@@ -93,6 +121,8 @@ enum TextRenderer {
     var rightOf: [CGFloat] = []
     var lows: [CGFloat] = []
     var highs: [CGFloat] = []
+    var cursorLows: [CGFloat] = []
+    var cursorHighs: [CGFloat] = []
     for (index, line) in lines.enumerated() {
       let range = CTLineGetStringRange(line)
       let end = range.location + range.length
@@ -103,12 +133,25 @@ enum TextRenderer {
         lineOf.append(index)
         rightOf.append(left + right)
       }
+      var ascent: CGFloat = 0
       var descent: CGFloat = 0
-      CTLineGetTypographicBounds(line, nil, &descent, nil)
+      CTLineGetTypographicBounds(line, &ascent, &descent, nil)
+      cursorLows.append(origin.y + origins[index].y - descent)
+      cursorHighs.append(origin.y + origins[index].y + ascent)
       highs.append(index == 0 ? height : lows[index - 1])
       lows.append(index == lines.count - 1 ? 0 : origin.y + origins[index].y - descent)
     }
-    return TextReveal(count: lineOf.count, lineOf: lineOf, rightOf: rightOf, lineLows: lows, lineHighs: highs)
+    return TextReveal(
+      count: lineOf.count,
+      wordEnds: RevealCut.wordEnds(string),
+      lineOf: lineOf,
+      rightOf: rightOf,
+      firstLeft: origin.x + (origins.first?.x ?? 0),
+      lineLows: lows,
+      lineHighs: highs,
+      cursorLows: cursorLows,
+      cursorHighs: cursorHighs
+    )
   }
 
   private static func widestWord(_ string: CFAttributedString) -> CGFloat {
@@ -121,10 +164,10 @@ enum TextRenderer {
     }.max() ?? 0
   }
 
-  private static func attributed(_ text: TimelineText, fontSize: CGFloat, stroke: TimelineStroke?) -> CFAttributedString {
+  private static func attributed(_ text: TimelineText, fontSize: CGFloat, stroke: TimelineStroke?, tint: CGColor? = nil) -> CFAttributedString {
     var attributes: [NSAttributedString.Key: Any] = [
       NSAttributedString.Key(kCTFontAttributeName as String): TextFonts.font(text.font, size: fontSize),
-      NSAttributedString.Key(kCTForegroundColorAttributeName as String): color(hex: text.color),
+      NSAttributedString.Key(kCTForegroundColorAttributeName as String): tint ?? color(hex: text.color),
       NSAttributedString.Key(kCTParagraphStyleAttributeName as String): paragraph(text.align),
     ]
     if let stroke {
@@ -145,7 +188,7 @@ enum TextRenderer {
           range: range
         )
       }
-      if let hex = span.color {
+      if tint == nil, let hex = span.color {
         string.addAttribute(NSAttributedString.Key(kCTForegroundColorAttributeName as String), value: color(hex: hex), range: range)
       }
     }
@@ -160,7 +203,7 @@ enum TextRenderer {
     }
   }
 
-  private static func color(hex: String) -> CGColor {
+  static func color(hex: String) -> CGColor {
     let value = UInt32(hex.dropFirst(), radix: 16) ?? 0xFFFFFF
     return CGColor(
       srgbRed: CGFloat((value >> 16) & 0xFF) / 255,

@@ -1,4 +1,5 @@
 import type { EngineText } from '@trimo/core'
+import { haloColor } from './effects.ts'
 import type { Measure, TextLayout } from './layout.ts'
 
 const BOX_COLOR = 'rgba(0, 0, 0, 0.55)'
@@ -40,12 +41,18 @@ export const rasterize = (
   if (text.background) {
     const radius = Math.min(
       layout.fontSize * 0.25,
-      layout.width / 2,
-      layout.height / 2
+      layout.width / 2 - layout.margin,
+      layout.height / 2 - layout.margin
     )
     context.fillStyle = BOX_COLOR
     context.beginPath()
-    context.roundRect(0, 0, layout.width, layout.height, radius)
+    context.roundRect(
+      layout.margin,
+      layout.margin,
+      layout.width - layout.margin * 2,
+      layout.height - layout.margin * 2,
+      radius
+    )
     context.fill()
   }
   context.translate(layout.originX, layout.originY)
@@ -69,6 +76,35 @@ export const rasterize = (
     context.fillStyle = color
     context.fillText(piece, x, y)
   })
+  return canvas
+}
+
+export const rasterizeGlyphs = (
+  context: TextCanvas,
+  text: EngineText,
+  layout: TextLayout
+) => {
+  const canvas = context.canvas
+  canvas.width = layout.width
+  canvas.height = layout.height
+  context.translate(layout.originX, layout.originY)
+  context.textBaseline = 'alphabetic'
+  context.textAlign = 'left'
+  context.fillStyle = haloColor(text.color)
+  drawPieces(context, layout, (piece, x, y) => context.fillText(piece, x, y))
+  return canvas
+}
+
+export const blurred = (
+  context: TextCanvas,
+  source: OffscreenCanvas,
+  sigma: number
+) => {
+  const canvas = context.canvas
+  canvas.width = source.width
+  canvas.height = source.height
+  context.filter = `blur(${sigma}px)`
+  context.drawImage(source, 0, 0)
   return canvas
 }
 

@@ -6,12 +6,14 @@ export function FilterOption({
   label,
   selected,
   disabled = false,
+  testID,
   onPress,
   children,
 }: {
   label: string
   selected: boolean
   disabled?: boolean
+  testID?: string
   onPress: () => void
   children: React.ReactNode
 }) {
@@ -22,6 +24,7 @@ export function FilterOption({
       accessibilityLabel={label}
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
+      testID={testID}
       onPress={onPress}
       style={styles.option}
     >

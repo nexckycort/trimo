@@ -22,6 +22,7 @@ export const openFixtureProject = async (
     | 'trimmed-cuts'
     | 'short-transitions'
     | 'many-cuts'
+    | 'text-animations'
 ) => {
   const generate = GENERATED[fixture]
   const archive = `trimo-e2e-${fixture}.trimo`
@@ -144,6 +145,59 @@ const manyCutsProject = () => {
   })
 }
 
+const textAnimationsProject = () => {
+  const project = readProject('captions-short')
+  const [text] = project.texts
+  const [clip] = project.clips
+  const cell = (
+    index: number,
+    name: string,
+    animations: Record<string, unknown>
+  ) => ({
+    ...text,
+    ...animations,
+    id: `text-${index}`,
+    group: undefined,
+    text: `${name} ab`,
+    startUs: 0,
+    endUs: 4_000_000,
+    x: 0.2 + (index % 3) * 0.3,
+    y: 0.06 + Math.floor(index / 3) * 0.11,
+    size: 0.022,
+    background: index % 2 === 0,
+  })
+  return JSON.stringify({
+    ...project,
+    clips: [{ ...clip, transform: { ...clip.transform, opacity: 0 } }],
+    texts: [
+      ...ANIMATIONS.map((kind) => ({
+        animIn: { kind, durationUs: 1_500_000 },
+        animOut: { kind, durationUs: 1_000_000 },
+      })),
+      ...LOOPS.map((kind) => ({ animLoop: { kind, speed: 1 } })),
+    ].map((animations, index) =>
+      cell(index, [...ANIMATIONS, ...LOOPS][index]!, animations)
+    ),
+  })
+}
+
+const ANIMATIONS = [
+  'fade',
+  'typewriter',
+  'words',
+  'pop',
+  'zoom',
+  'bounce',
+  'slideUp',
+  'slideDown',
+  'slideLeft',
+  'slideRight',
+  'blur',
+  'spin',
+  'glow',
+]
+const LOOPS = ['pulse', 'float', 'blink', 'shake', 'bounce', 'wave', 'glow']
+
 const FIRST_MEDIA: Partial<Record<string, string>> = {
   'rough-cut': 'media/trimo-e2e-gaps.mp4',
   'many-cuts': 'media/trimo-e2e-120fps.mp4',
@@ -158,6 +212,7 @@ const GENERATED: Partial<
     from: 'trimmed-cuts',
     project: shortTransitionsProject,
   },
+  'text-animations': { from: 'captions-short', project: textAnimationsProject },
 }
 
 const zip = (entries: Entry[]) => {

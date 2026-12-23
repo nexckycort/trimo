@@ -77,6 +77,7 @@ export const summarizeProject = (project: Project) => ({
     ...(item.rotation && { rotation: item.rotation }),
     ...(item.animIn && { animIn: item.animIn }),
     ...(item.animOut && { animOut: item.animOut }),
+    ...(item.animLoop && { animLoop: item.animLoop }),
     ...(textTemplateOf(item) && { template: textTemplateOf(item) }),
     ...(item.group === 'captions' && { caption: true }),
     ...(item.keyframes.length && { keyframes: item.keyframes.length }),

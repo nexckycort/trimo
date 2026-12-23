@@ -10,6 +10,7 @@ import {
   FilterKind,
   Mask,
   TextAnimation,
+  TextLoop,
   TextStroke,
   TransitionKind,
   TEXT_TEMPLATES,
@@ -111,6 +112,7 @@ export const TextSpec = Schema.Struct({
   shadow: Schema.optionalKey(Schema.Boolean),
   animIn: Schema.optionalKey(TextAnimation),
   animOut: Schema.optionalKey(TextAnimation),
+  animLoop: Schema.optionalKey(TextLoop),
 })
 export const AudioSpec = Schema.Struct({
   ...rangeFields,
