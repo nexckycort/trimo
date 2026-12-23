@@ -49,6 +49,7 @@ import {
 import { ProjectsToolbar } from './projects-toolbar'
 import { RecentsHeader } from './recents-header'
 import { RenameDialog } from './rename-dialog'
+import { useStorageUpkeep } from './use-storage-upkeep'
 
 const RECENTS = 6
 
@@ -69,6 +70,7 @@ export function ProjectsScreen() {
   const [renaming, setRenaming] = useState({ id: '', name: '', open: false })
   const [deleting, setDeleting] = useState({ id: '', open: false })
   const sharing = useShareProject()
+  useStorageUpkeep()
 
   useFocusEffect(
     useCallback(() => {

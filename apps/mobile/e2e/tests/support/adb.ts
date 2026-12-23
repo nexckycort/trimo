@@ -34,3 +34,10 @@ export const motionAnalyses = (device: Device) =>
   adb(device, 'logcat', '-d', '-s', 'TrimoMotion:I')
     .split('\n')
     .filter((line) => line.includes(' took ')).length
+
+export const appData = (device: Device, command: string) =>
+  adb(
+    device,
+    'shell',
+    `su 0 sh -c 'cd /data/data/${PACKAGE} && ${command}'`
+  ).trim()

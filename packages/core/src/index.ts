@@ -481,6 +481,12 @@ export {
   undo,
 } from './history.ts'
 export {
+  lastUsedAt,
+  PROXY_BUDGET_BYTES,
+  proxiesToEvict,
+  type StoredProxy,
+} from './proxy-budget.ts'
+export {
   emptyHslRecipe,
   gradeHsl,
   HSL_BANDS,
