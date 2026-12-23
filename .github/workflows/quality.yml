@@ -24,6 +24,7 @@ jobs:
       projects: ${{ steps.diff.outputs.projects }}
       motion: ${{ steps.diff.outputs.motion }}
       graphics: ${{ steps.diff.outputs.graphics }}
+      media3: ${{ steps.diff.outputs.media3 }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -54,6 +55,11 @@ jobs:
             graphics=true
           fi
           echo "graphics=$graphics" >> "$GITHUB_OUTPUT"
+          media3=$all
+          if grep -qE '^apps/mobile/modules/trimo-engine/android/(build\.gradle$|media3-patch/|maven/)' <<< "$changed"; then
+            media3=true
+          fi
+          echo "media3=$media3" >> "$GITHUB_OUTPUT"
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -223,11 +229,31 @@ jobs:
       - name: Build and compare
         run: bun build.ts --check
 
+  # The Media3 classes the app ships must keep the fixes a device only shows as a race.
+  media3:
+    name: media3
+    needs: changes
+    if: needs.changes.outputs.media3 == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Test
+        run: scripts/media3-test/run.sh
+
   # The one required check: skipped matrix jobs never report their own name,
   # so branch protection watches this instead.
   quality-ok:
     name: quality-ok
-    needs: [changes, quality, motion-rs, graphics-rs]
+    needs: [changes, quality, motion-rs, graphics-rs, media3]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 3

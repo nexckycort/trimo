@@ -22,6 +22,10 @@ CI (`.github/workflows/quality.yml`) runs `bun run test:coverage` in each projec
 - **`apps/mobile/e2e`**: end-to-end flows on a real emulator with [e2e](https://e2e.com) and its `@e2e-dev/mobile` engine.
 - **`apps/mobile/benchmark`**: the Android Macrobenchmark suite that measures the performance budgets on a release build. It is not a pass/fail test; see [its guide](../apps/mobile/benchmark/README.md) for how to build and run it.
 
+## Media3 patches
+
+`scripts/media3-test/run.sh` runs the Media3 classes the app ships against a fake OpenGL on the JVM. Use it for a bug that a device only shows as a race: it plays the calls in the order that fails, every time. CI runs it when the patches, the vendored modules or the Media3 version change.
+
 ## End-to-end tests
 
 The suite drives the release build on an Android emulator: it taps, types and reads the accessibility tree, with no model calls. Every test starts from a cleared app, English, and three seeded gallery files.
