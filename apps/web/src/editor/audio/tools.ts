@@ -211,7 +211,7 @@ export const audioTools: Tool[] = [
     label: strings.common.delete,
     icon: DeleteIcon,
     scope: 'audio',
-    order: 1000,
+    order: 135,
     shortcut: ['Delete', 'Backspace'],
     tone: 'destructive',
     onPress: (context) => {

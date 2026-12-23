@@ -231,7 +231,7 @@ export const audioTools: Tool[] = [
     label: strings.common.delete,
     symbol: { ios: 'trash', android: 'delete', web: 'delete' },
     scope: 'audio',
-    order: 1000,
+    order: 135,
     tone: 'destructive',
     onPress: (context) => {
       const id = context.selection?.id

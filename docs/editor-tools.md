@@ -60,7 +60,7 @@ A selection scope has no Back button: tapping outside the selection or the syste
 | --- | --- |
 | `root` | Media 50, Audio 200, Text 300, Overlay 400, Filters 500, Edit 550, Canvas 600, Social preview 650, Storyboard 670, Chapters 675, Record 850 |
 | `clip` | Split 100, Speed 110, Volume 120, Animation 125, Delete 135, To overlay 145, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Silences 240, Transcript 245, Snap cuts 250, Fade 310, Extract audio 320, Clean up 330, Filters 400, Effects 405, Adjust 410, HSL 415, Transform 500, Crop 510, Curve 520, Stabilize 530 |
-| `audio` | Split 100, Speed 105, Volume 110, Fade 120, Clean up 320, Delete 1000 |
+| `audio` | Split 100, Speed 105, Volume 110, Fade 120, Delete 135, Clean up 320 |
 | `text` | Link 40 (captions only), Templates 50, Edit 100, Duplicate 110 (web; mobile duplicates from the preview), Font 150, Words 160, Style 200, Animation 250, Curve 260, Delete 1000 |
 | `transition` | Transition 100 |
 | `filter` | Filter 100, Delete 1000 |
