@@ -34,7 +34,7 @@ test('captions move together, an unlinked one stays put, and linking snaps it ba
   const lowered = await dragCaption(device, caption, at(frame, 0.5, 0.65))
 
   await device.back()
-  await scrubBy(screen, device, 1.5)
+  await scrubBy(screen, device, 1.8)
   await selectCaption(screen, raised, linked)
   const top = await dragCaption(device, caption, at(frame, 0.5, 0.22))
 
