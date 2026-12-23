@@ -5,7 +5,9 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ENGINE="$HERE/../../apps/mobile/modules/trimo-engine/android"
-WORK="$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/media3-test.XXXXXX")"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}"
+mkdir -p "$CACHE"
+WORK="$(mktemp -d "$CACHE/media3-test.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 google=https://dl.google.com/dl/android/maven2
