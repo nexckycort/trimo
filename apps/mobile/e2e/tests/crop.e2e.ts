@@ -29,6 +29,9 @@ test('the crop panel sets each edge with a slider and undo steps over the drag',
   )
   await expect(screen.getByRole('slider', /^Left, [1-9]\d*%/)).toBeVisible()
   await expect(screen.getByRole('slider', /^Right, 0%/)).toBeVisible()
+  await screen.scrollUntilVisible(screen.getByRole('button', 'Reset'), {
+    direction: 'up',
+  })
   await expect(screen.getByRole('button', 'Reset')).toBeEnabled()
 
   await screen.getByRole('button', 'Undo').tap()

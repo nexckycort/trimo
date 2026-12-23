@@ -8,6 +8,7 @@ import {
   useAudioRecorder,
 } from 'expo-audio'
 import { randomUUID } from 'expo-crypto'
+import { useKeepAwake } from 'expo-keep-awake'
 import { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
@@ -30,16 +31,14 @@ import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { useTool } from '../tools/tool-context'
 import { importRecording } from './import-recording'
-import { closeVoiceOver, useVoiceOver } from './voice-over-store'
-
-type Phase =
-  | 'starting'
-  | 'denied'
-  | 'ready'
-  | 'countdown'
-  | 'recording'
-  | 'saving'
-  | 'failed'
+import { VoiceOverScriptEditor } from './voice-over-prompter'
+import {
+  closeVoiceOver,
+  setPhase,
+  togglePrompter,
+  useVoiceOver,
+  type VoiceOverPhase,
+} from './voice-over-store'
 
 const RECORDING_OPTIONS = {
   ...RecordingPresets.HIGH_QUALITY,
@@ -52,7 +51,12 @@ const METER_FLOOR_DB = -60
 export function VoiceOverHost() {
   const open = useVoiceOver((state) => state.open)
   if (!open) return null
-  return <VoiceOverBar />
+  return (
+    <>
+      <VoiceOverBar />
+      <VoiceOverScriptEditor />
+    </>
+  )
 }
 
 function VoiceOverBar() {
@@ -60,14 +64,17 @@ function VoiceOverBar() {
   const tool = useTool()
   const recorder = useAudioRecorder(RECORDING_OPTIONS)
   const insets = useSafeAreaInsets()
-  const [phase, setPhase] = useState<Phase>('starting')
+  const phase = useVoiceOver((state) => state.phase)
   const [count, setCount] = useState(COUNTDOWN_SECONDS)
   const [muted, setMuted] = useState(false)
   const recording = useSharedValue(false)
   const startUs = useRef(0)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
 
+  useKeepAwake()
+
   useEffect(() => {
+    let closed = false
     const prepare = async () => {
       const permission = await requestRecordingPermissionsAsync()
       if (!permission.granted) return 'denied' as const
@@ -79,10 +86,15 @@ function VoiceOverBar() {
       await recorder.prepareToRecordAsync()
       return 'ready' as const
     }
-    void prepare().then(setPhase, () => setPhase('failed'))
+    void prepare()
+      .catch(() => 'failed' as const)
+      .then((next) => {
+        if (!closed) setPhase(next)
+      })
     const pending = timers.current
     const preview = tool.previewRef
     return () => {
+      closed = true
       pending.forEach(clearTimeout)
       void preview.current?.setMuted(false)
       void setAudioModeAsync({
@@ -168,7 +180,7 @@ function VoiceOverBar() {
 
   return (
     <View
-      style={[styles.bar, { paddingBottom: insets.bottom + Spacing.md }]}
+      style={[styles.bar, { paddingBottom: insets.bottom + Spacing.xl }]}
       accessibilityViewIsModal
     >
       <View style={styles.header}>
@@ -218,7 +230,7 @@ function PhaseContent({
   onRecord,
   onStop,
 }: {
-  phase: Phase
+  phase: VoiceOverPhase
   count: number
   recorder: AudioRecorder
   onRecord: () => void
@@ -245,10 +257,16 @@ function PhaseContent({
     )
   if (phase === 'ready')
     return (
-      <Button variant='destructive' size='lg' onPress={onRecord}>
-        <ButtonIcon name={MIC} />
-        <ButtonText>{strings.voiceOver.record}</ButtonText>
-      </Button>
+      <View style={styles.actions}>
+        <View style={styles.side}>
+          <PrompterToggle />
+        </View>
+        <Button variant='destructive' size='lg' onPress={onRecord}>
+          <ButtonIcon name={MIC} />
+          <ButtonText>{strings.voiceOver.record}</ButtonText>
+        </Button>
+        <View style={styles.side} />
+      </View>
     )
   if (phase === 'recording')
     return (
@@ -261,6 +279,24 @@ function PhaseContent({
       </View>
     )
   return <ActivityIndicator color={colors.foreground} />
+}
+
+function PrompterToggle() {
+  const visible = useVoiceOver((state) => state.settings.prompter.visible)
+  return (
+    <Button
+      variant={visible ? 'default' : 'secondary'}
+      size='icon'
+      accessibilityLabel={
+        visible
+          ? strings.recorder.hideTeleprompter
+          : strings.recorder.showTeleprompter
+      }
+      onPress={togglePrompter}
+    >
+      <ButtonIcon name={SCRIPT} />
+    </Button>
+  )
 }
 
 function LevelMeter({ recorder }: { recorder: AudioRecorder }) {
@@ -290,6 +326,11 @@ function LevelMeter({ recorder }: { recorder: AudioRecorder }) {
 }
 
 const CLOSE = { ios: 'xmark', android: 'close', web: 'close' } as const
+const SCRIPT = {
+  ios: 'text.alignleft',
+  android: 'subject',
+  web: 'subject',
+} as const
 const MIC = { ios: 'mic.fill', android: 'mic', web: 'mic' } as const
 const STOP = { ios: 'stop.fill', android: 'stop', web: 'stop' } as const
 
@@ -315,6 +356,8 @@ const useStyles = createStyles((colors) => ({
   },
   title: { ...font.title, color: colors.foreground },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row', alignItems: 'center' },
+  side: { flex: 1, alignItems: 'center' },
   message: { alignItems: 'center', gap: Spacing.md },
   body: { ...font.body, color: colors.mutedForeground, textAlign: 'center' },
   count: {

@@ -1,16 +1,11 @@
 import { type Asset, nextCountdown, otherQuality } from '@trimo/core'
 import type { CameraView, RecordingProgress } from 'expo-camera'
-import { File, Paths } from 'expo-file-system'
 import { createRef } from 'react'
 import { makeMutable } from 'react-native-reanimated'
 import { createStore } from 'zustand/vanilla'
 import { importRecording } from '@/lib/media-import'
-import {
-  decodeSettings,
-  DEFAULT_SETTINGS,
-  encodeSettings,
-  type RecorderSettings,
-} from './recorder-settings'
+import type { RecorderSettings } from './recorder-settings'
+import { loadSettings, saveSettings } from './recorder-settings-file'
 
 export type RecorderStatus =
   | 'idle'
@@ -64,7 +59,7 @@ export const createRecorder = (onRecorded: (asset: Asset) => void) => {
   ) => {
     const settings = change(get().settings)
     set({ settings })
-    void settingsFile().write(encodeSettings(settings))
+    saveSettings(settings)
   }
 
   const updatePrompter = (change: Partial<RecorderSettings['prompter']>) =>
@@ -196,13 +191,6 @@ export const createRecorder = (onRecorded: (asset: Asset) => void) => {
 }
 
 export type Recorder = ReturnType<typeof createRecorder>
-
-const settingsFile = () => new File(Paths.document, 'recorder-settings.json')
-
-const loadSettings = () => {
-  const file = settingsFile()
-  return file.exists ? decodeSettings(file.textSync()) : DEFAULT_SETTINGS
-}
 
 const otherFacing = (facing: RecorderSettings['facing']) =>
   facing === 'front' ? 'back' : 'front'

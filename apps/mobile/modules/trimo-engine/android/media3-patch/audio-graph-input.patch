@@ -1,0 +1,14 @@
+--- libraries/transformer/src/main/java/androidx/media3/transformer/AudioGraphInput.java
++++ libraries/transformer/src/main/java/androidx/media3/transformer/AudioGraphInput.java
+@@ -519,6 +519,11 @@
+    * through {@link #getOutput()}.
+    */
+   private void configureForPendingMediaItemChange() throws UnhandledAudioFormatException {
++    if (receivedEndOfStreamFromInput) {
++      // Trimo patch: an ended input rejoins the mixer at its next item. With the start of its first
++      // item, the mixer discarded audio until the input caught up, or stalled if it never did.
++      startTimeUs.set(C.TIME_UNSET);
++    }
+     MediaItemChange pendingChange = checkNotNull(pendingMediaItemChanges.poll());
+ 
+     isCurrentItemLast = pendingChange.isLast;

@@ -1,6 +1,43 @@
 --- libraries/transformer/src/main/java/androidx/media3/transformer/SequenceRenderersFactory.java
 +++ libraries/transformer/src/main/java/androidx/media3/transformer/SequenceRenderersFactory.java
-@@ -352,7 +352,7 @@
+@@ -215,7 +215,8 @@
+               eventHandler,
+               audioRendererEventListener,
+               /* audioSink= */ playbackAudioGraphWrapper.createInput(inputIndex),
+-              playbackAudioGraphWrapper);
++              playbackAudioGraphWrapper,
++              /* isSequencePrimary= */ inputIndex == 0);
+     }
+     renderers.add(audioRenderer);
+ 
+@@ -288,15 +289,25 @@
+   private static final class SequenceAudioRenderer extends MediaCodecAudioRenderer {
+ 
+     private final PlaybackAudioGraphWrapper playbackAudioGraphWrapper;
++    private final boolean isSequencePrimary;
+ 
+     public SequenceAudioRenderer(
+         Context context,
+         @Nullable Handler eventHandler,
+         @Nullable AudioRendererEventListener eventListener,
+         AudioGraphInputAudioSink audioSink,
+-        PlaybackAudioGraphWrapper playbackAudioGraphWrapper) {
++        PlaybackAudioGraphWrapper playbackAudioGraphWrapper,
++        boolean isSequencePrimary) {
+       super(context, MediaCodecSelector.DEFAULT, eventHandler, eventListener, audioSink);
+       this.playbackAudioGraphWrapper = playbackAudioGraphWrapper;
++      this.isSequencePrimary = isSequencePrimary;
++    }
++
++    // Trimo patch: the primary renderer only ends with the whole mix (see SinkController.shouldEnd),
++    // so it can't end at an item change.
++    @Override
++    public boolean readsThroughDiscontinuities() {
++      return isSequencePrimary;
+     }
+ 
+     // MediaCodecAudioRenderer methods
+@@ -352,7 +363,7 @@
      @Override
      protected void onEnabled(boolean joining, boolean mayRenderStartOfStream)
          throws ExoPlaybackException {
@@ -9,7 +46,7 @@
          // Activate the BufferingVideoSink before calling super.onEnabled(), so that it points to a
          // VideoSink when executing the super method.
          activateBufferingVideoSink();
-@@ -581,6 +581,7 @@
+@@ -581,6 +592,7 @@
      @Nullable private ImageMetadataListener imageMetadataListener;
      private @MonotonicNonNull Format outputFormat;
      private long streamOffsetUs;
@@ -17,7 +54,7 @@
  
      public SequenceImageRenderer(ImageDecoder.Factory imageDecoderFactory, VideoSink videoSink) {
        super(imageDecoderFactory, ImageOutput.NO_OP);
-@@ -596,6 +597,7 @@
+@@ -596,6 +608,7 @@
          throws ExoPlaybackException {
        super.onEnabled(joining, mayRenderStartOfStream);
        this.mayRenderStartOfStream = mayRenderStartOfStream;
@@ -25,7 +62,7 @@
        nextFirstFrameReleaseInstruction =
            mayRenderStartOfStream
                ? RELEASE_FIRST_FRAME_IMMEDIATELY
-@@ -643,10 +645,13 @@
+@@ -643,10 +656,13 @@
      protected void onPositionReset(
          long positionUs, boolean joining, boolean sampleStreamIsResetToKeyFrame)
          throws ExoPlaybackException {

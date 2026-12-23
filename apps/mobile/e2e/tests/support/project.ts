@@ -19,17 +19,22 @@ export const openFixtureProject = async (
     | 'rough-cut'
     | 'effects'
     | 'mix-long'
+    | 'trimmed-cuts'
+    | 'short-transitions'
 ) => {
-  const folder = fixture === 'mix-long' ? 'audio-tracks' : fixture
+  const generate = GENERATED[fixture]
   const archive = `trimo-e2e-${fixture}.trimo`
   const local = resolve(tmpdir(), archive)
   writeFileSync(
     local,
     zip([
-      entry('manifest.json', `projects/${folder}/manifest.json`),
-      fixture === 'mix-long'
-        ? generated('project.json', longMixProject())
-        : entry('project.json', `projects/${folder}/project.json`),
+      entry(
+        'manifest.json',
+        `projects/${generate?.from ?? fixture}/manifest.json`
+      ),
+      generate
+        ? generated('project.json', generate.project())
+        : entry('project.json', `projects/${fixture}/project.json`),
       ...(fixture === 'effects'
         ? Array.from({ length: 6 }, (_, index) =>
             entry(`media/a${index}.mp4`, 'media/trimo-e2e-a.mp4')
@@ -42,6 +47,12 @@ export const openFixtureProject = async (
                 : 'media/trimo-e2e-a.mp4'
             ),
           ]),
+      ...(fixture === 'trimmed-cuts' || fixture === 'short-transitions'
+        ? [
+            entry('media/b.mp4', 'media/trimo-e2e-b.mp4'),
+            entry('media/voice.mp4', 'media/trimo-e2e-gaps.mp4'),
+          ]
+        : []),
     ])
   )
   adb(device, 'push', local, `/sdcard/Download/${archive}`)
@@ -78,13 +89,13 @@ const generated = (name: string, text: string): Entry => ({
   data: Buffer.from(text),
 })
 
-const longMixProject = () => {
-  const project = JSON.parse(
-    readFileSync(
-      resolve(FIXTURES, 'projects/audio-tracks/project.json'),
-      'utf8'
-    )
+const readProject = (folder: string) =>
+  JSON.parse(
+    readFileSync(resolve(FIXTURES, `projects/${folder}/project.json`), 'utf8')
   )
+
+const longMixProject = () => {
+  const project = readProject('audio-tracks')
   const [clip] = project.clips
   return JSON.stringify({
     ...project,
@@ -94,6 +105,29 @@ const longMixProject = () => {
       speed: 0.1,
     })),
   })
+}
+
+const shortTransitionsProject = () => {
+  const project = readProject('trimmed-cuts')
+  return JSON.stringify({
+    ...project,
+    clips: Array.from({ length: 8 }, (_, index) => ({
+      ...project.clips[index % 2],
+      id: `clip-${index}`,
+      outUs: 2_500_000,
+      transition: index < 7 ? { kind: 'fade', durationUs: 300_000 } : null,
+    })),
+  })
+}
+
+const GENERATED: Partial<
+  Record<string, { from: string; project: () => string }>
+> = {
+  'mix-long': { from: 'audio-tracks', project: longMixProject },
+  'short-transitions': {
+    from: 'trimmed-cuts',
+    project: shortTransitionsProject,
+  },
 }
 
 const zip = (entries: Entry[]) => {
