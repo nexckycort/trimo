@@ -32,9 +32,13 @@ test('the home screen evicts old proxies and deletes orphans, never a project fi
   await expect(async () =>
     expect(list('files/proxies')).toEqual(proxies)
   ).toPass({ timeout: 30_000 })
+
+  await killAndRelaunch(app, device)
   await expect(async () =>
-    expect(appData(device, 'cat cache/orphan-files.txt')).toContain('orphan')
-  ).toPass({ timeout: 30_000 })
+    expect(appData(device, 'cat cache/orphan-files.txt')).toContain(
+      'media/orphan.mp4'
+    )
+  ).toPass({ timeout: 60_000 })
   expect(list('files/media')).toEqual([...media, 'orphan.mp4'].sort(byName))
 
   await killAndRelaunch(app, device)
