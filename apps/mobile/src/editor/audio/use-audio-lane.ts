@@ -28,6 +28,7 @@ import {
   usToPx,
 } from '../timeline/geometry'
 import { rowAt } from '../timeline/lane-rows'
+import { useAudioWaveforms } from '../waveform/use-waveforms'
 
 type AudioLaneInput = {
   project: Project
@@ -50,6 +51,7 @@ export const useAudioLane = (input: AudioLaneInput) => {
   const clips = input.project.audioClips
   const drawn = useSharedValue(clips)
   const drag = useSharedValue<SpanDrag>(IDLE_SPAN_DRAG)
+  const waveforms = useAudioWaveforms(input.project)
   const selectedIndex = clips.findIndex((clip) => clip.id === input.selectedId)
   const selected = clips[selectedIndex]
   const edgesUs = [
@@ -203,6 +205,7 @@ export const useAudioLane = (input: AudioLaneInput) => {
   return {
     drawn,
     drag,
+    waveforms,
     selectedIndex,
     grab,
     aim,

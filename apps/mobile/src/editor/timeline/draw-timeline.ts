@@ -23,6 +23,8 @@ import {
 } from '../timing/timing-geometry'
 import { drawTransitions } from '../transitions/draw-transitions'
 import type { AssetThumbnails } from '../use-thumbnails'
+import { sourcePlacement } from '../waveform/bars'
+import { drawWaveform } from '../waveform/draw-waveform'
 import { drawClipDuration } from './draw-clip-duration'
 import { drawRuler } from './draw-ruler'
 import {
@@ -83,6 +85,7 @@ export type TimelineFrame = {
   audioClips: readonly AudioClip[]
   selectedAudioIndex: number
   audioDrag: SpanDrag
+  waveforms: Readonly<Record<string, Uint8Array[]>>
   texts: readonly TextOverlay[]
   textRows: readonly number[]
   selectedTextIndex: number
@@ -356,17 +359,25 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
       frame.paints.audio,
       index === frame.selectedAudioIndex
     )
-    if (right >= 0 && left <= frame.width)
-      drawFades(
-        canvas,
-        left,
-        right,
-        top,
-        AUDIO_HEIGHT,
-        clip,
-        scale,
-        frame.paints.fade
-      )
+    if (right < 0 || left > frame.width) return
+    drawWaveform(
+      canvas,
+      frame.waveforms[clip.assetId],
+      sourcePlacement(clip, frame.audioDrag, originX, scale),
+      { left, right, top, height: AUDIO_HEIGHT, viewWidth: frame.width },
+      frame.paints.waveBuilder,
+      frame.paints.wave
+    )
+    drawFades(
+      canvas,
+      left,
+      right,
+      top,
+      AUDIO_HEIGHT,
+      clip,
+      scale,
+      frame.paints.fade
+    )
   })
   frame.texts.forEach((text, index) => {
     const left = originX + usToPx(rangeStartUs(text, frame.textDrag), scale)

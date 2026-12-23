@@ -137,21 +137,35 @@ export const colorShare = (file: string) => {
   )
 }
 
-export const whiteShare = (
+type Area = { x: number; y: number; width: number; height: number }
+
+export const whiteShare = (file: string, area: Area) =>
+  pixelShare(file, area, (rgb) => rgb.every((value) => value > 245))
+
+export const shadedShare = (file: string, area: Area) =>
+  pixelShare(
+    file,
+    area,
+    ([, green, blue]) => green! > 40 && green! < 160 && blue! > 40
+  )
+
+const pixelShare = (
   file: string,
-  area: { x: number; y: number; width: number; height: number }
+  area: Area,
+  matches: (rgb: number[]) => boolean
 ) => {
   const png = PNG.sync.read(readFileSync(file))
   return (
     Array.from({ length: area.width * area.height }, (_, index) =>
-      [0, 1, 2].every(
-        (c) =>
+      matches(
+        [0, 1, 2].map((c) =>
           channel(
             png,
             area.x + (index % area.width),
             area.y + Math.floor(index / area.width),
             c
-          ) > 245
+          )
+        )
       )
     ).filter(Boolean).length /
     (area.width * area.height)
