@@ -25,6 +25,11 @@ const makePaints = (colors: Palette) => {
   grip.setColor(Skia.Color(colors.background))
   const audio = Skia.Paint()
   audio.setColor(Skia.Color(colors.audioLane))
+  const wave = Skia.Paint()
+  wave.setColor(Skia.Color(colors.laneAccent))
+  wave.setStyle(PaintStyle.Stroke)
+  wave.setStrokeWidth(WAVE_BAR)
+  wave.setAntiAlias(true)
   const laneEdge = Skia.Paint()
   laneEdge.setColor(Skia.Color(colors.background))
   laneEdge.setStyle(PaintStyle.Stroke)
@@ -85,6 +90,8 @@ const makePaints = (colors: Palette) => {
     handle,
     grip,
     audio,
+    wave,
+    waveBuilder: Skia.PathBuilder.Make(),
     laneEdge,
     text,
     overlay,
@@ -137,5 +144,6 @@ export const LABEL_SIZE = 11
 const RULER_SIZE = 10
 export const TEXT_ANIMATION_BAR = 3
 export const GRIP_WIDTH = 3
+const WAVE_BAR = 1.5
 export const KEYFRAME_SIZE = 8
 const HANDLE_RADIUS = 4
