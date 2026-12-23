@@ -38,5 +38,6 @@ test('a project points at the gallery and says when a video was deleted from it'
 
   await screen.getByText(/deleted from your gallery/).tap()
   await expect(screen.getByTestId('tool-clip.replace')).toBeVisible()
+  await expect(screen.getByTestId('timecode')).toHaveValue(/^00:04 \//)
   expect(adb(device, 'shell', `ls ${GALLERY}`)).toContain('trimo-e2e-a.mp4')
 })

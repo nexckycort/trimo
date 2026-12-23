@@ -1,4 +1,4 @@
-import { projectEndUs } from '@trimo/core'
+import { layoutClips, type MediaUser, projectEndUs } from '@trimo/core'
 import { media } from '@trimo/theme'
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react'
 import { View } from 'react-native'
@@ -177,15 +177,23 @@ function EditorStage({
       previewRef={previewRef}
       playback={playback}
       isPlaying={isPlaying}
-      onSelectMissing={(missing) =>
-        useEditor
-          .getState()
-          .setSelection({ scope: missing.scope, id: missing.id })
-      }
+      onSelectMissing={(missing) => void showMissing(missing, playback)}
     >
       {children}
     </Preview>
   )
+}
+
+const showMissing = async (missing: MediaUser, playback: Playback) => {
+  if (playback.playing.get()) await playback.pause()
+  const project = useEditor.getState().history.present
+  const items = {
+    clip: layoutClips(project.clips),
+    overlay: project.overlays,
+    audio: project.audioClips,
+  }[missing.scope]
+  playback.jump(items.find((item) => item.id === missing.id)?.startUs ?? 0)
+  useEditor.getState().setSelection({ scope: missing.scope, id: missing.id })
 }
 
 const EDGES = ['top', 'left', 'right'] as const
