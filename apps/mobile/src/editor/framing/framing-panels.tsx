@@ -43,7 +43,7 @@ export function TransformPanel() {
     edit((current) => change(current, clip.id, timeUs))
   }
   return (
-    <View>
+    <ScrollView>
       <View style={styles.actions}>
         <FramingAction
           label={strings.framing.fit}
@@ -92,7 +92,7 @@ export function TransformPanel() {
         />
       </View>
       <TransformSliders clip={clip} />
-    </View>
+    </ScrollView>
   )
 }
 
