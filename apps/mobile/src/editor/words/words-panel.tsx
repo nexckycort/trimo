@@ -19,7 +19,8 @@ import {
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { FilterOption } from '../filters/filter-option'
-import { fontFace, TEXT_FONTS } from '../text/fonts'
+import { FontText } from '../text/font-text'
+import { type TextFont, useTextFonts, withFont } from '../text/fonts'
 import { swatches, TEXT_COLORS } from '../text/text-colors'
 import { useSelectedText, useTool } from '../tools/tool-context'
 
@@ -30,7 +31,7 @@ const SIZES = [
   { key: 'huge', scale: 2 },
 ] as const
 
-const FONTS = [{ id: null, label: strings.words.sameFont }, ...TEXT_FONTS]
+const SAME_FONT = { id: null, label: strings.words.sameFont }
 
 export function WordsPanel() {
   const text = useSelectedText()
@@ -41,6 +42,7 @@ export function WordsPanel() {
 function WordsEditor({ text }: { text: TextOverlay }) {
   const styles = useStyles()
   const { edit } = useTool()
+  const fonts = useTextFonts()
   const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set())
   const words = wordRanges(text.text)
   const chosen = words.filter((_, index) => picked.has(index))
@@ -54,7 +56,7 @@ function WordsEditor({ text }: { text: TextOverlay }) {
       ranges.reduce(
         (next, range) =>
           styleTextRange(next, text.id, range.start, range.end, style),
-        project
+        style.font ? withFont(project, style.font) : project
       )
     )
   }
@@ -140,7 +142,7 @@ function WordsEditor({ text }: { text: TextOverlay }) {
       </ToggleGroup>
       <FlatList
         horizontal
-        data={FONTS}
+        data={[SAME_FONT, ...fonts]}
         extraData={`${current.font}-${disabled}`}
         keyExtractor={fontKey}
         showsHorizontalScrollIndicator={false}
@@ -155,12 +157,13 @@ function WordsEditor({ text }: { text: TextOverlay }) {
               if (!disabled) apply({ font: item.id })
             }}
           >
-            <Text
-              style={[styles.sample, fontFace(item.id ?? text.font)]}
+            <FontText
+              font={item.id ?? text.font}
+              style={styles.sample}
               allowFontScaling={false}
             >
               Aa
-            </Text>
+            </FontText>
           </FilterOption>
         )}
       />
@@ -188,12 +191,13 @@ function WordChip({
       onPress={onPress}
       style={[styles.chip, selected ? styles.chipSelected : null]}
     >
-      <Text
-        style={[styles.chipText, fontFace(style.font ?? text.font)]}
+      <FontText
+        font={style.font ?? text.font}
+        style={styles.chipText}
         maxFontSizeMultiplier={1.5}
       >
         {word.word}
-      </Text>
+      </FontText>
       <View
         style={[
           styles.chipColor,
@@ -222,7 +226,7 @@ const sharedStyle = (text: TextOverlay, words: readonly WordRange[]) => {
   }
 }
 
-const fontKey = (font: (typeof FONTS)[number]) => font.id ?? 'same'
+const fontKey = (font: TextFont | typeof SAME_FONT) => font.id ?? 'same'
 
 const RESET = {
   ios: 'arrow.counterclockwise',

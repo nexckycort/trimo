@@ -1,6 +1,7 @@
 import type { EngineTimeline } from '@trimo/core'
 import { isStoredLut, lutUrisOf } from './look/sources.ts'
 import type { MediaRef, PreviewSources } from './protocol.ts'
+import { fontUrisOf, isStoredFont } from './text/stored.ts'
 
 export const resolveSources = (
   timeline: EngineTimeline,
@@ -37,12 +38,12 @@ export const resolveSources = (
             ]
           : []
       ),
-      ...Array.from(
-        lutUrisOf(timeline),
+      ...[...lutUrisOf(timeline), ...fontUrisOf(timeline)].map(
         (uri) =>
           [
             uri,
-            sources[uri] === undefined && isStoredLut(uri)
+            sources[uri] === undefined &&
+            (isStoredLut(uri) || isStoredFont(uri))
               ? uri
               : pick(uri, 'original'),
           ] as const

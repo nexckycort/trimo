@@ -6,18 +6,21 @@ export const FALLBACK_FAMILY = 'sans-serif'
 export const familyName = (id: string) =>
   id === SYSTEM_FONT ? SYSTEM_FAMILY : id
 
-export const createFontResolver = (loaded: ReadonlySet<string>) => {
+export const createFontResolver = (
+  loaded: ReadonlySet<string>,
+  isPending: (id: string) => boolean = () => false
+) => {
   const missing = new Set<string>()
   const fallback = () => {
     if (loaded.has(SYSTEM_FONT)) return `"${SYSTEM_FAMILY}"`
-    missing.add(SYSTEM_FONT)
+    if (!isPending(SYSTEM_FONT)) missing.add(SYSTEM_FONT)
     return FALLBACK_FAMILY
   }
   return {
     missing,
     familyOf: (id: string) => {
       if (id !== SYSTEM_FONT && loaded.has(id)) return `"${familyName(id)}"`
-      if (id !== SYSTEM_FONT) missing.add(id)
+      if (id !== SYSTEM_FONT && !isPending(id)) missing.add(id)
       return fallback()
     },
   }

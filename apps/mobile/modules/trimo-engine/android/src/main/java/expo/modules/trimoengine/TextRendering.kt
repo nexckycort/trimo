@@ -79,11 +79,14 @@ class TextReveal(
   }
 }
 
+// Unhinted advances, so a line is as wide and wraps the same in the preview as in a larger export.
+private const val TEXT_FLAGS = Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG
+
 fun renderText(text: EngineText, frameWidth: Int, frameHeight: Int): RenderedText {
   val baseSize = text.maxSize * frameHeight
   val maxWidth = frameWidth * 0.9f
   val fill = styled(text, colored = true)
-  val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+  val paint = TextPaint(TEXT_FLAGS).apply {
     color = text.color
     textSize = baseSize
     typeface = TextFonts.typeface(text.font)

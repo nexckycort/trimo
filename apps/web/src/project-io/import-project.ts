@@ -4,6 +4,7 @@ import {
   fromProjectArchive,
 } from '@trimo/core'
 import { entryStream, entryText, readZipEntries } from '@trimo/core/project-zip'
+import { adoptFonts, FONTS_DIR } from '@/projects/font-library-storage'
 import { LUTS_DIR, MEDIA_DIR, saveProject } from '@/projects/project-storage'
 import { projectIdOf } from '@/projects/projects-index'
 import { PROJECTS_DIR } from '@/projects/projects-store'
@@ -83,6 +84,7 @@ const importContents = async (
     files: input.files,
     mediaDirUri: MEDIA_DIR,
     lutDirUri: LUTS_DIR,
+    fontDirUri: FONTS_DIR,
     isTaken: (id) => taken.has(id),
     newId: () => crypto.randomUUID(),
     now: Date.now(),
@@ -109,5 +111,6 @@ const importContents = async (
     return { _tag: 'Failed' }
   }
   await saveProject(imported.project)
+  await adoptFonts(imported.project)
   return { _tag: 'Ok', id: imported.project.id }
 }

@@ -8,7 +8,8 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { fontFace, TEXT_FONTS } from '@/editor/text/fonts'
+import { FontText } from '@/editor/text/font-text'
+import { TEXT_FONTS, useMyTextFonts } from '@/editor/text/fonts'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { updateBrandKit, useBrandKit } from './brand-store'
@@ -19,10 +20,10 @@ export function FontsSection() {
   const styles = useStyles()
   const fonts = useBrandKit((kit) => kit.fonts)
   const size = useGridTile().size
-  const chosen = fonts.flatMap((id) =>
-    TEXT_FONTS.filter((font) => font.id === id)
-  )
-  const others = TEXT_FONTS.filter((font) => !fonts.includes(font.id))
+  const all = [...useMyTextFonts(), ...TEXT_FONTS]
+  const chosen = fonts.flatMap((id) => all.filter((font) => font.id === id))
+  const picked = new Set(fonts)
+  const others = all.filter((font) => !picked.has(font.id))
   return (
     <ScrollView contentContainerStyle={styles.content}>
       {chosen.length === 0 ? (
@@ -80,9 +81,9 @@ const FontTile = memo(function FontTile({
         onLongPress={() => setMenuOpen(true)}
         style={[styles.tile, { width: size, height: size }]}
       >
-        <Text style={[styles.sample, fontFace(id)]} allowFontScaling={false}>
+        <FontText font={id} style={styles.sample} allowFontScaling={false}>
           Aa
-        </Text>
+        </FontText>
         <Text style={styles.label} numberOfLines={1}>
           {label}
         </Text>
@@ -112,9 +113,9 @@ function AddFontRow({ id, label }: { id: string; label: string }) {
       }}
       style={styles.row}
     >
-      <Text style={[styles.rowSample, fontFace(id)]} allowFontScaling={false}>
+      <FontText font={id} style={styles.rowSample} allowFontScaling={false}>
         Aa
-      </Text>
+      </FontText>
       <Text style={styles.rowLabel}>{label}</Text>
       <SymbolView name={ADD_ICON} size={18} tintColor={theme.tint} />
     </Pressable>

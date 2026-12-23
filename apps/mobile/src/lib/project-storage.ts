@@ -127,6 +127,7 @@ export const deleteProject = async (id: string) => {
   await deleteOrphanedMedia(id, [
     ...Object.values(decoded.project.assets),
     ...Object.values(decoded.project.luts ?? {}),
+    ...Object.values(decoded.project.fonts ?? {}),
   ])
 }
 

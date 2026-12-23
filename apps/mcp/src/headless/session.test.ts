@@ -219,6 +219,7 @@ test('rewrites only the project contents in a migrated archive and keeps a byte-
       files: entries.map((entry) => entry.name),
       mediaDirUri: 'media',
       lutDirUri: 'luts',
+      fontDirUri: 'fonts',
       isTaken: () => false,
       newId: () => '',
       now: 1,

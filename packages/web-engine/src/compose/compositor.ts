@@ -7,6 +7,7 @@ import {
 import { createCompositeLook } from '../look/composite.ts'
 import { createLayerLook } from '../look/layer.ts'
 import type { KeyedMedia } from '../protocol.ts'
+import type { FontStore } from '../text/fonts.ts'
 import { createTextLayers, type TextLayers } from '../text/index.ts'
 import { EFFECT_FLOATS, writeEffect } from './effect.ts'
 import type { ComposeFrame, Layer, MainLayer } from './layers.ts'
@@ -310,7 +311,11 @@ export const createCompositor = async (
     },
     prepareLook: look.prepare,
     prepareTexts,
-    setTextFonts(this: void, fonts: ReadonlySet<string>) {
+    refreshFonts(this: void) {
+      texts?.refresh()
+      preparedTimeUs = -1
+    },
+    setTextFonts(this: void, fonts: FontStore) {
       texts = createTextLayers(device, format, fonts)
       if (timelineTexts) texts.setTexts(timelineTexts)
       preparedTimeUs = -1

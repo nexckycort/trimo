@@ -31,6 +31,7 @@ import { Button } from './button'
 import { Overlay } from './overlay'
 import { DISMISS, sheetDragOffset, sheetSnapIndex } from './sheet-snap'
 import { motion, radius, space } from './tokens'
+import { useKeyboardLift } from './use-keyboard-lift'
 import { type Presence, usePresence } from './use-presence'
 
 type SheetContextValue = {
@@ -157,11 +158,14 @@ function SheetPanel({
   const height = useSharedValue(0)
   const snap = useSharedValue(snapPoints?.[0] ?? 0)
   const drag = useSharedValue(0)
+  const lift = useKeyboardLift(ref)
+  const window = useWindowDimensions()
   const clearance =
-    useWindowDimensions().height < SHORT_WINDOW_HEIGHT
+    window.height < SHORT_WINDOW_HEIGHT
       ? SHORT_WINDOW_CLEARANCE
       : GESTURE_CLEARANCE
   const bottom = insets.bottom === 0 ? 0 : Math.max(insets.bottom, clearance)
+  const highest = window.height - insets.top
 
   useEffect(() => {
     if (ref.current)
@@ -175,9 +179,13 @@ function SheetPanel({
   const animatedStyle = useAnimatedStyle(() => {
     const full = Math.min(snap.get() + bottom, height.get())
     const shown = reduceMotion ? full : full * progress.get()
+    const lifted = Math.min(
+      Math.max(0, lift.get() - bottom),
+      Math.max(0, highest - full)
+    )
     return {
       opacity: height.get() === 0 ? 0 : reduceMotion ? progress.get() : 1,
-      transform: [{ translateY: height.get() - shown + drag.get() }],
+      transform: [{ translateY: height.get() - shown + drag.get() - lifted }],
     }
   })
 

@@ -9,6 +9,7 @@ import {
   encodeBrandLibrary,
   migrateLegacyBrandKit,
   rememberColor,
+  toggleBrandFont,
   unusedMediaFiles,
   updateActiveKit,
 } from '@trimo/core'
@@ -66,6 +67,18 @@ export const updateBrandLibrary = (
 
 export const updateBrandKit = (change: (kit: BrandKit) => BrandKit) =>
   updateBrandLibrary((library) => updateActiveKit(library, change))
+
+export const forgetBrandFont = (font: string) =>
+  updateBrandLibrary((library) =>
+    library.kits.some((kit) => kit.fonts.includes(font))
+      ? {
+          ...library,
+          kits: library.kits.map((kit) =>
+            kit.fonts.includes(font) ? toggleBrandFont(kit, font) : kit
+          ),
+        }
+      : library
+  )
 
 export const saveBrandColor = (hex: string) =>
   updateBrandKit((kit) => addBrandColor(kit, randomUUID(), hex))

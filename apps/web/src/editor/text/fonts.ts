@@ -1,18 +1,23 @@
-import { SYSTEM_FONT } from '@trimo/core'
+import {
+  FONT_CATALOG,
+  type FontCategory,
+  isImportedFont,
+  SYSTEM_FONT,
+} from '@trimo/core'
 import type { CSSProperties } from 'react'
 import { strings } from '@/i18n/strings'
 
-export const TEXT_FONTS = [
-  { id: SYSTEM_FONT, label: strings.textStyle.systemFont },
-  { id: 'Poppins-Bold', label: 'Poppins' },
-  { id: 'Anton-Regular', label: 'Anton' },
-  { id: 'BebasNeue-Regular', label: 'Bebas Neue' },
-  { id: 'AbrilFatface-Regular', label: 'Abril' },
-  { id: 'Pacifico-Regular', label: 'Pacifico' },
-  { id: 'Lobster-Regular', label: 'Lobster' },
-  { id: 'PermanentMarker-Regular', label: 'Marker' },
-  { id: 'SpaceMono-Bold', label: 'Space Mono' },
-] as const
+export type TextFont = {
+  id: string
+  label: string
+  category: FontCategory | 'mine'
+}
+
+export const TEXT_FONTS: readonly TextFont[] = FONT_CATALOG.map((font) =>
+  font.id === SYSTEM_FONT
+    ? { ...font, label: strings.textStyle.systemFont }
+    : font
+)
 
 const FILES = import.meta.glob<string>(
   '../../../../mobile/modules/trimo-engine/fonts/*.ttf',
@@ -28,7 +33,8 @@ const bundled = new Set(
   })
 )
 
-export const fontStyle = (id: string): CSSProperties =>
-  bundled.has(id)
-    ? { fontFamily: `"${id}"` }
-    : { fontFamily: 'system-ui, sans-serif', fontWeight: 700 }
+export const fontStyle = (id: string): CSSProperties => {
+  if (bundled.has(id)) return { fontFamily: `"${id}"` }
+  if (isImportedFont(id)) return { fontFamily: `"${id}", system-ui` }
+  return { fontFamily: 'system-ui, sans-serif', fontWeight: 700 }
+}

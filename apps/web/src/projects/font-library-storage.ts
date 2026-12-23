@@ -1,0 +1,34 @@
+import { createStore } from '@tanstack/react-store'
+import {
+  decodeFontLibrary,
+  encodeFontLibrary,
+  type ImportedFont,
+  mergeFonts,
+  type Project,
+} from '@trimo/core'
+import { readText, writeText } from '@/storage/opfs'
+
+export const FONTS_DIR = 'fonts'
+export const FONT_LIBRARY_PATH = `${FONTS_DIR}/library.json`
+
+export const fontLibraryStore = createStore<readonly ImportedFont[]>([])
+
+export const withFontLibrary = <T>(
+  run: (fonts: readonly ImportedFont[]) => Promise<T>
+) =>
+  navigator.locks.request(FONT_LIBRARY_PATH, async () => {
+    const fonts = decodeFontLibrary((await readText(FONT_LIBRARY_PATH)) ?? '')
+    fontLibraryStore.setState(() => fonts)
+    return run(fonts)
+  })
+
+export const saveFontLibrary = async (fonts: readonly ImportedFont[]) => {
+  await writeText(FONT_LIBRARY_PATH, encodeFontLibrary(fonts))
+  fontLibraryStore.setState(() => fonts)
+}
+
+export const adoptFonts = (project: Project) =>
+  withFontLibrary(async (fonts) => {
+    const merged = mergeFonts(fonts, Object.values(project.fonts ?? {}))
+    if (merged.length !== fonts.length) await saveFontLibrary(merged)
+  })

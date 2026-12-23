@@ -277,6 +277,13 @@ export const TextSpan = Schema.Struct({
 )
 export type TextSpan = typeof TextSpan.Type
 
+export const ImportedFont = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  uri: Schema.String,
+})
+export type ImportedFont = typeof ImportedFont.Type
+
 export const TextOverlay = Schema.Struct({
   id: Schema.String,
   text: Schema.String,
@@ -444,6 +451,9 @@ export const Project = Schema.Struct({
     Schema.Record(Schema.String, VoiceActivity)
   ),
   luts: Schema.optionalKey(Schema.Record(Schema.String, Lut).check(keyedById)),
+  fonts: Schema.optionalKey(
+    Schema.Record(Schema.String, ImportedFont).check(keyedById)
+  ),
 })
 export type Project = typeof Project.Type
 

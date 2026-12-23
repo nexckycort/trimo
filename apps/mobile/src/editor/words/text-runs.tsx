@@ -1,6 +1,5 @@
 import { type TextOverlay, textRuns } from '@trimo/core'
-import { Text } from 'react-native'
-import { fontFace } from '../text/fonts'
+import { FontText } from '../text/font-text'
 
 export function TextRuns({
   text,
@@ -12,17 +11,17 @@ export function TextRuns({
   if (!text.spans?.length) return text.text
   return textRuns(text.text, text.spans).map((run) =>
     run.style.font || run.style.sizeScale ? (
-      <Text
+      <FontText
         key={run.start}
-        style={[
-          run.style.font ? fontFace(run.style.font) : null,
+        font={run.style.font ?? text.font}
+        style={
           run.style.sizeScale
             ? { fontSize: fontSize * run.style.sizeScale }
-            : null,
-        ]}
+            : null
+        }
       >
         {run.text}
-      </Text>
+      </FontText>
     ) : (
       run.text
     )

@@ -1,8 +1,7 @@
 import { Spacing } from '@trimo/theme'
-import { type ReactNode, useEffect, useState } from 'react'
-import { Keyboard, Platform, StyleSheet, View } from 'react-native'
+import type { ReactNode } from 'react'
+import { StyleSheet, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -40,7 +39,6 @@ export function ScriptEditor({
         <ScriptForm prompter={prompter} onChange={onChange}>
           {children}
         </ScriptForm>
-        <KeyboardSpacer />
       </SheetContent>
     </Sheet>
   )
@@ -106,29 +104,6 @@ function ScriptForm({
       {children}
     </View>
   )
-}
-
-function KeyboardSpacer() {
-  const insets = useSafeAreaInsets()
-  const [keyboard, setKeyboard] = useState(0)
-
-  useEffect(() => {
-    const ios = Platform.OS === 'ios'
-    const show = Keyboard.addListener(
-      ios ? 'keyboardWillShow' : 'keyboardDidShow',
-      (event) => setKeyboard(event.endCoordinates.height)
-    )
-    const hide = Keyboard.addListener(
-      ios ? 'keyboardWillHide' : 'keyboardDidHide',
-      () => setKeyboard(0)
-    )
-    return () => {
-      show.remove()
-      hide.remove()
-    }
-  }, [])
-
-  return <View style={{ height: Math.max(0, keyboard - insets.bottom) }} />
 }
 
 const styles = StyleSheet.create({

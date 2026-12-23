@@ -76,6 +76,7 @@ export const deleteTemplate = async (id: string) => {
     [
       ...Object.values(decoded.template.project.assets),
       ...Object.values(decoded.template.project.luts ?? {}),
+      ...Object.values(decoded.template.project.fonts ?? {}),
     ],
     [file]
   )

@@ -199,9 +199,7 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
       name: prepared.name,
       describe: (entry: ArchiveEntry) => ({
         bytes: deps.fileSize(entry.uri),
-        kind: entry.path.startsWith('luts/')
-          ? 'lut'
-          : (kinds.get(entry.path) ?? 'video'),
+        kind: ownedKind(entry.path) ?? kinds.get(entry.path) ?? 'video',
       }),
     })
     if (revision !== offerRevision) return null
@@ -404,6 +402,12 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
     )
 
   return { handle, prepareOffer }
+}
+
+const ownedKind = (path: string) => {
+  if (path.startsWith('luts/')) return 'lut'
+  if (path.startsWith('fonts/')) return 'font'
+  return null
 }
 
 const parseJSON = (

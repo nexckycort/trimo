@@ -83,6 +83,7 @@ export const deleteTemplate = async (id: string) => {
   await deleteUnreferencedMedia([
     ...Object.values(decoded.template.project.assets),
     ...Object.values(decoded.template.project.luts ?? {}),
+    ...Object.values(decoded.template.project.fonts ?? {}),
   ])
 }
 

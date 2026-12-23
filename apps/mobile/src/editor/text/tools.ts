@@ -123,6 +123,7 @@ export const textTools: Tool[] = [
     scope: 'text',
     order: 150,
     panel: FontPanel,
+    snapPoints: [300, 520],
   },
   {
     id: 'text.style',

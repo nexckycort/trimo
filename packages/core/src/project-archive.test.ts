@@ -6,10 +6,12 @@ import {
   projectWith,
   videoAsset,
 } from './fixtures.test-support.ts'
+import { addProjectFont } from './font-library.ts'
 import { addLut } from './look.ts'
 import { fromProjectArchive, toProjectArchive } from './project-archive.ts'
 import { encodeProject } from './project-file.ts'
 import type { Asset } from './project.ts'
+import { addText, styleText } from './text.ts'
 import { deleteClip } from './timeline.ts'
 
 const INFO = { appVersion: '1.2.0', now: 1_700_000_000_000 }
@@ -17,6 +19,8 @@ const INFO = { appVersion: '1.2.0', now: 1_700_000_000_000 }
 const MEDIA_DIR = 'file:///data/documents/media/'
 
 const LUT_DIR = 'file:///data/documents/luts/'
+
+const FONT_DIR = 'file:///data/documents/fonts/'
 
 const project = addAudioClip(
   projectWith(videoAsset('a', 2_000_000), imageAsset('b')),
@@ -46,6 +50,7 @@ const importArchive = (
     ],
     mediaDirUri: MEDIA_DIR,
     lutDirUri: LUT_DIR,
+    fontDirUri: FONT_DIR,
     isTaken: () => false,
     newId: () => 'fresh',
     now: 42,
@@ -248,5 +253,44 @@ describe('fromProjectArchive', () => {
     )
 
     expect(importArchive(archive)._tag).toBe('Corrupt')
+  })
+})
+
+describe('imported fonts', () => {
+  const brand = {
+    id: 'imported-1',
+    name: 'Brand',
+    uri: 'file:///data/documents/fonts/imported-1.otf',
+  }
+  const titled = addProjectFont(addText(project, 'title', 0, 'Hi'), brand)
+  const styled = styleText(titled, 'title', { font: brand.id })
+
+  test('a font in use travels with the project', () => {
+    const archive = toProjectArchive(styled, INFO)
+    expect(archive.media.at(-1)).toEqual({
+      path: 'fonts/imported-1.otf',
+      uri: brand.uri,
+    })
+    const imported = importArchive(archive)
+    if (imported._tag !== 'Ok') throw new Error(imported._tag)
+    expect(imported.project.fonts).toEqual({
+      'imported-1': { ...brand, uri: `${FONT_DIR}imported-1.otf` },
+    })
+  })
+
+  test('an unused font is left out', () => {
+    expect(
+      toProjectArchive(titled, INFO).media.some((entry) =>
+        entry.path.startsWith('fonts/')
+      )
+    ).toBe(false)
+  })
+
+  test('an archive without the font file is corrupt', () => {
+    expect(
+      importArchive(toProjectArchive(styled, INFO), {
+        files: ['manifest.json', 'project.json'],
+      })
+    ).toEqual({ _tag: 'Corrupt' })
   })
 })

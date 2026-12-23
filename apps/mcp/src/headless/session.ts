@@ -286,6 +286,7 @@ const projectSession = (
           const assets = [
             ...Object.values(checkpoint.project.assets),
             ...Object.values(checkpoint.project.luts ?? {}),
+            ...Object.values(checkpoint.project.fonts ?? {}),
           ]
           const unavailable = await Promise.all(
             assets.map(async (asset) =>

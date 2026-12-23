@@ -11,16 +11,11 @@ import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { type ReactNode, useState } from 'react'
-import {
-  FlatList,
-  Pressable,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native'
+import { FlatList, Text, useWindowDimensions, View } from 'react-native'
 import { Input } from '@/components/ui/input'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
+import { type LibraryTab, LibraryTabs } from '../library/library-tabs'
 import { toggleFavorite, useFavoriteFilters } from './favorite-filters-store'
 import { FilterCard } from './filter-card'
 import { CARD_GAP, fitFilterCards } from './filter-card-size'
@@ -73,7 +68,12 @@ export function FilterPicker({
           ]
   return (
     <View style={styles.picker}>
-      <Tabs tab={tab} extra={extra} onChange={setTab} />
+      <LibraryTabs
+        tab={tab}
+        tabs={tabsWith(extra)}
+        testID='filter-tab'
+        onChange={setTab}
+      />
       {tab === 'search' ? (
         <Input
           testID='filter-search'
@@ -179,68 +179,15 @@ function KindCard({
   )
 }
 
-function Tabs({
-  tab,
-  extra,
-  onChange,
-}: {
-  tab: FilterTab
-  extra: ExtraTab | undefined
-  onChange: (tab: FilterTab) => void
-}) {
-  const styles = useStyles()
-  const colors = useColors()
-  const tabs: TabItem[] = [
-    { id: 'search', label: strings.filters.search, symbol: SEARCH },
-    { id: 'favorites', label: strings.filters.favorites, symbol: BOOKMARK },
-    ...FILTER_CATEGORIES.map((category) => ({
-      id: category.id,
-      label: strings.filters.categories[category.id],
-    })),
-    ...(extra ? [{ id: 'extra' as const, label: extra.label }] : []),
-  ]
-  return (
-    <FlatList
-      horizontal
-      data={tabs}
-      extraData={tab}
-      keyExtractor={tabKey}
-      showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps='handled'
-      style={styles.tabList}
-      contentContainerStyle={styles.tabs}
-      renderItem={({ item }) => {
-        const active = item.id === tab
-        return (
-          <Pressable
-            accessibilityRole='tab'
-            accessibilityLabel={item.label}
-            accessibilityState={{ selected: active }}
-            testID={`filter-tab-${item.id}`}
-            onPress={() => onChange(item.id)}
-            style={[styles.tab, active && styles.activeTab]}
-          >
-            {item.symbol ? (
-              <SymbolView
-                name={item.symbol}
-                size={18}
-                tintColor={active ? colors.foreground : colors.mutedForeground}
-              />
-            ) : (
-              <Text style={[styles.tabLabel, active && styles.activeLabel]}>
-                {item.label}
-              </Text>
-            )}
-          </Pressable>
-        )
-      }}
-    />
-  )
-}
-
-type TabItem = { id: FilterTab; label: string; symbol?: Symbol }
-
-const tabKey = (item: TabItem) => item.id
+const tabsWith = (extra: ExtraTab | undefined): LibraryTab<FilterTab>[] => [
+  { id: 'search', label: strings.filters.search, symbol: SEARCH },
+  { id: 'favorites', label: strings.filters.favorites, symbol: BOOKMARK },
+  ...FILTER_CATEGORIES.map((category) => ({
+    id: category.id,
+    label: strings.filters.categories[category.id],
+  })),
+  ...(extra ? [{ id: 'extra' as const, label: extra.label }] : []),
+]
 
 type Card =
   | { type: 'kind'; kind: FilterKind | null }
@@ -257,8 +204,6 @@ const EMPTY_HINTS = {
   noFavorites: strings.filters.favoritesEmpty,
   noResults: strings.filters.noResults,
 }
-
-type Symbol = typeof SEARCH | typeof BOOKMARK
 
 const SEARCH = {
   ios: 'magnifyingglass',
@@ -282,23 +227,6 @@ const useStyles = createStyles((colors) => ({
   picker: { flexShrink: 1, gap: Spacing.sm },
   cards: { flexShrink: 1 },
   list: { flexGrow: 0 },
-  tabList: { flexGrow: 0, flexShrink: 0 },
-  tabs: {
-    gap: Spacing.xs,
-    paddingHorizontal: Spacing.sm,
-    alignItems: 'center',
-  },
-  tab: {
-    minHeight: 32,
-    minWidth: 40,
-    paddingHorizontal: Spacing.md,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  activeTab: { backgroundColor: colors.muted },
-  tabLabel: { color: colors.mutedForeground, fontSize: 13, fontWeight: '600' },
-  activeLabel: { color: colors.foreground },
   search: { marginHorizontal: Spacing.sm },
   grid: { paddingHorizontal: Spacing.sm, gap: CARD_GAP },
   row: { gap: CARD_GAP },

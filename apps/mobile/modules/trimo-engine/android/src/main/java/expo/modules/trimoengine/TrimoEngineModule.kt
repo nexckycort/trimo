@@ -130,7 +130,9 @@ class TrimoEngineModule : Module() {
       val output = MediaSize.fileOf(outputUri)
       thumbnailQueue.value.execute {
         runCatching {
-          val bitmap = renderText(EngineText.parse(JSONObject(textJson)), frameWidth, frameHeight).bitmap
+          val json = JSONObject(textJson)
+          TextFonts.register(json.optJSONObject("fonts"))
+          val bitmap = renderText(EngineText.parse(json), frameWidth, frameHeight).bitmap
           output.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
           mapOf("uri" to outputUri, "width" to bitmap.width, "height" to bitmap.height)
         }

@@ -60,8 +60,10 @@ public final class TrimoEngineModule: Module {
     }
 
     AsyncFunction("renderTextImage") { (textJson: String, frameWidth: Int, frameHeight: Int, outputUri: String) throws -> [String: Any] in
+      let json = Data(textJson.utf8)
+      TextFonts.register(try? JSONDecoder().decode(TextImageFonts.self, from: json).fonts)
       guard
-        let text = try? JSONDecoder().decode(TimelineText.self, from: Data(textJson.utf8)),
+        let text = try? JSONDecoder().decode(TimelineText.self, from: json),
         let rendered = TextRenderer.render(
           text,
           size: text.maxSize,
@@ -302,6 +304,10 @@ public final class TrimoEngineModule: Module {
       .runOnQueue(.main)
     }
   }
+}
+
+private struct TextImageFonts: Decodable {
+  let fonts: [String: String]?
 }
 
 final class TextImageFailedException: Exception {

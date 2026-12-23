@@ -12,7 +12,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native'
-import { fontFace } from '@/editor/text/fonts'
+import { FontText } from '@/editor/text/font-text'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { type BrandSection, SECTION_SYMBOLS } from './brand-sections'
@@ -116,13 +116,14 @@ export function FontSample({ fonts }: { fonts: readonly string[] }) {
         </Text>
       ) : (
         shown.map((font) => (
-          <Text
+          <FontText
             key={font}
-            style={[styles.sample, fontFace(font)]}
+            font={font}
+            style={styles.sample}
             allowFontScaling={false}
           >
             Aa
-          </Text>
+          </FontText>
         ))
       )}
     </View>

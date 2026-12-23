@@ -10,6 +10,7 @@ import { cutoutFeatherOf } from './cutout.ts'
 import { fitFades } from './fades.ts'
 import { filterSegmentsOf } from './filter-segments.ts'
 import { filterIntensityOf } from './filters.ts'
+import { usedFonts } from './font-library.ts'
 import type { Adjustments, BlendMode, Chroma, Mask } from './look-schema.ts'
 import { adjustmentsOf } from './look.ts'
 import type {
@@ -124,7 +125,7 @@ export type EngineCutout = {
   feather: number
 }
 
-export const ENGINE_SCHEMA_VERSION = 10
+export const ENGINE_SCHEMA_VERSION = 11
 
 export type EngineTimeline = {
   schemaVersion: typeof ENGINE_SCHEMA_VERSION
@@ -136,6 +137,7 @@ export type EngineTimeline = {
   audio: EngineAudio[]
   overlays: EngineOverlay[]
   filters: EngineFilterSegment[]
+  fonts: Record<string, string>
 }
 
 export const toEngineTimeline = (
@@ -273,6 +275,9 @@ export const toEngineTimeline = (
       .filter(
         (filter) => filter.endUs > filter.startUs && filter.intensity > 0
       ),
+    fonts: Object.fromEntries(
+      usedFonts(project).map((font) => [font.id, font.uri])
+    ),
   }
 }
 
