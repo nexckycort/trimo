@@ -1,0 +1,41 @@
+--- libraries/exoplayer/src/main/java/androidx/media3/exoplayer/ExoPlayerImplInternal.java
++++ libraries/exoplayer/src/main/java/androidx/media3/exoplayer/ExoPlayerImplInternal.java
+@@ -3098,8 +3098,20 @@
+         }
+       }
+       if (!arePrewarmingRenderersHandlingDiscontinuity) {
+-        setAllNonPrewarmingRendererStreamsFinal(
+-            /* streamEndPositionUs= */ readingPeriodHolder.getStartPositionRendererTime());
++        // Trimo patch: only renderers that need the reset end here. Audio carries on into the next
++        // period: ending it in a CompositionPlayer waits for the whole mix, so a longer audio
++        // sequence froze the video until it finished.
++        for (int i = 0; i < renderers.length; i++) {
++          if (canAudioReadThroughDiscontinuity(i, newTrackSelectorResult)) {
++            renderers[i].maybeSetOldStreamToFinal(
++                oldTrackSelectorResult,
++                newTrackSelectorResult,
++                readingPeriodHolder.getStartPositionRendererTime());
++          } else {
++            renderers[i].setAllNonPrewarmingRendererStreamsFinal(
++                /* streamEndPositionUs= */ readingPeriodHolder.getStartPositionRendererTime());
++          }
++        }
+         if (!readingPeriodHolder.isFullyBuffered()) {
+           // The discontinuity caused the period to not be fully buffered. Continue loading from
+           // this period again and discard all other periods we already started loading.
+@@ -3117,6 +3129,15 @@
+           newTrackSelectorResult,
+           readingPeriodHolder.getStartPositionRendererTime());
+     }
++  }
++
++  private boolean canAudioReadThroughDiscontinuity(int index, TrackSelectorResult newTracks) {
++    if (renderers[index].getTrackType() != C.TRACK_TYPE_AUDIO
++        || !newTracks.isRendererEnabled(index)) {
++      return false;
++    }
++    Format format = newTracks.selections[index].getSelectedFormat();
++    return MimeTypes.allSamplesAreSyncSamples(format.sampleMimeType, format.codecs);
+   }
+ 
+   private boolean isSafeToAdvancePerStream(MediaPeriodHolder current) {

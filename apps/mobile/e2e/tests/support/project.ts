@@ -19,6 +19,7 @@ export const openFixtureProject = async (
     | 'rough-cut'
     | 'effects'
     | 'mix-long'
+    | 'trimmed-cuts'
 ) => {
   const folder = fixture === 'mix-long' ? 'audio-tracks' : fixture
   const archive = `trimo-e2e-${fixture}.trimo`
@@ -42,6 +43,12 @@ export const openFixtureProject = async (
                 : 'media/trimo-e2e-a.mp4'
             ),
           ]),
+      ...(fixture === 'trimmed-cuts'
+        ? [
+            entry('media/b.mp4', 'media/trimo-e2e-b.mp4'),
+            entry('media/voice.mp4', 'media/trimo-e2e-gaps.mp4'),
+          ]
+        : []),
     ])
   )
   adb(device, 'push', local, `/sdcard/Download/${archive}`)
