@@ -21,6 +21,7 @@ test('a text gets a template and new words', async ({ screen }) => {
   await screen.getByRole('textbox', 'Text').fill('Hola e2e')
   await screen.getByRole('button', 'Save').tap()
   await expect(screen.getByRole('heading', 'Edit text')).toBeHidden()
+  await screen.getByTestId('tool-text.templates').tap()
   await tapOnceSettled(screen.getByRole('button', 'Impact'))
   await expect(screen.getByRole('button', 'Impact')).toBeSelected()
   await screen.getByRole('button', 'Done').tap()
