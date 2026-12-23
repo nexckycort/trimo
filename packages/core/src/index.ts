@@ -300,6 +300,7 @@ export {
   audioTrimRangeUs,
   DEFAULT_AUDIO_TRACK,
   deleteAudioClip,
+  duplicateAudioClip,
   freeAudioTrack,
   MAX_AUDIO_TRACKS,
   moveAudioClip,
@@ -933,5 +934,6 @@ export {
 } from './recorder-preferences.ts'
 export * from './favorites.ts'
 export * from './font-catalog.ts'
+export * from './sound-catalog.ts'
 export * from './font-file.ts'
 export * from './font-library.ts'
