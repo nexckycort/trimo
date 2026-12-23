@@ -42,7 +42,7 @@ export function ScrollingScript({
 
   return (
     <View style={mirror ? styles.mirrored : null}>
-      <Animated.View style={scroll}>
+      <Animated.View style={[styles.fullHeight, scroll]}>
         <Text
           onLayout={(event) =>
             setDistance(
@@ -62,6 +62,7 @@ const LINE_HEIGHT = 1.35
 
 const styles = StyleSheet.create({
   mirrored: { transform: [{ scaleX: -1 }] },
+  fullHeight: { position: 'absolute', top: 0, left: 0, right: 0 },
   script: {
     color: media.foreground,
     fontWeight: '600',
