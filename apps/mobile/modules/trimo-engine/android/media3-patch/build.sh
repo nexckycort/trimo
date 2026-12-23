@@ -64,4 +64,4 @@ classpath="$WORK/out-common:$classpath"
 patch_module exoplayer 10 "playback-video-graph-wrapper.patch media-codec-video-renderer.patch media-codec-renderer.patch exo-player-impl-internal.patch" androidx/media3/exoplayer video/PlaybackVideoGraphWrapper video/MediaCodecVideoRenderer mediacodec/MediaCodecRenderer ExoPlayerImplInternal MediaPeriodQueue
 classpath="$WORK/out-exoplayer:$classpath"
 patch_module effect 10 "multiple-input-video-graph.patch external-texture-manager.patch" androidx/media3/effect DefaultVideoCompositor MultipleInputVideoGraph ExternalTextureManager
-patch_module transformer 4 "audio-graph.patch audio-graph-input.patch sequence-renderers-factory.patch batch-audio-decode.patch" androidx/media3/transformer AudioGraph AudioGraphInput SequenceRenderersFactory ExoAssetLoaderBaseRenderer DefaultDecoderFactory
+patch_module transformer 5 "audio-graph.patch audio-graph-input.patch sequence-renderers-factory.patch batch-audio-decode.patch" androidx/media3/transformer AudioGraph AudioGraphInput SequenceRenderersFactory ExoAssetLoaderBaseRenderer DefaultDecoderFactory

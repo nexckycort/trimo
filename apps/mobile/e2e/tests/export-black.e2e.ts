@@ -1,12 +1,9 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { test, type Device } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { seed4kVideo } from './support/4k-media.ts'
-import { adb } from './support/adb.ts'
 import { createProject, freshApp, SEEDED } from './support/app.ts'
+import { pullLatestExport } from './support/exports.ts'
 import {
   cutOutMiddle,
   scrubBy,
@@ -68,11 +65,7 @@ const expectExportWithoutBlack = async (device: Device, screen: Screen) => {
   await expect(screen.getByText('Saved to gallery')).toBeVisible({
     timeout: 90_000,
   })
-  const name = adb(device, 'shell', 'ls', '-t', '/sdcard/Movies/Trimo')
-    .trim()
-    .split('\n')[0]!
-  const file = join(mkdtempSync(join(tmpdir(), 'trimo-export-')), 'export.mp4')
-  adb(device, 'pull', `/sdcard/Movies/Trimo/${name}`, file)
+  const file = pullLatestExport(device)
   const duration = Number(
     execFileSync(
       'ffprobe',

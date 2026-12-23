@@ -1,5 +1,5 @@
---- libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderBaseRenderer.java	2026-12-19 14:13:59.880438514 -0500
-+++ libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderBaseRenderer.java	2026-12-19 15:05:18.425374164 -0500
+--- libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderBaseRenderer.java
++++ libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderBaseRenderer.java
 @@ -17,6 +17,7 @@
  package androidx.media3.transformer;
  
@@ -17,41 +17,49 @@
  /* package */ abstract class ExoAssetLoaderBaseRenderer extends BaseRenderer {
  
    protected long streamStartPositionUs;
-@@ -52,6 +55,17 @@
+@@ -52,6 +55,24 @@
    private final AssetLoader.Listener assetLoaderListener;
    private final DecoderInputBuffer decoderInputBuffer;
  
-+  private static final int BATCHED_INPUT_MAX_SAMPLE_COUNT = 64;
-+
 +  // Trimo patch: batching audio samples into one decoder input buffer per queueInputBuffer call.
++  // C2SoftAacDec fails with C2_CORRUPTED on inputs over 8192 bytes. It can also hold two inputs in
++  // its 131072-sample output ring before draining it, and drops audio or stalls when they don't fit.
++  private static final int BATCHED_INPUT_MAX_BYTES = 8192;
++  private static final int BATCHED_INPUT_MAX_PCM_SAMPLES = 65536;
++  // HE-AAC decodes to 2048 samples per channel, and HE-AAC v2 turns a mono stream into stereo.
++  private static final int AAC_MAX_SAMPLES_PER_CHANNEL = 2048;
++  private static final int AAC_MAX_CHANNEL_COUNT = 8;
++
 +  private final DecoderInputBuffer batchingSampleBuffer =
 +      new DecoderInputBuffer(BUFFER_REPLACEMENT_MODE_DIRECT);
 +  private boolean batchedDecoderInput;
 +  private boolean hasPendingBatchedSample;
 +  private long pendingSampleTimeUs;
++  private int batchedInputMaxSampleCount;
 +  private int batchedInputSampleCount;
 +  private long batchedInputTimeUs;
 +
    private boolean isRunning;
    private boolean shouldInitDecoder;
    private boolean hasPendingConsumerInput;
-@@ -250,6 +264,7 @@
+@@ -250,6 +271,8 @@
        }
        initDecoder(inputFormat);
        shouldInitDecoder = false;
 +      batchedDecoderInput = shouldBatchDecoderInput();
++      batchedInputMaxSampleCount = getBatchedInputMaxSampleCount(inputFormat.channelCount);
      }
  
      return true;
-@@ -295,6 +310,24 @@
+@@ -295,6 +318,29 @@
    }
  
    /**
 +   * Returns whether consecutive samples can be batched into single decoder input buffers.
 +   *
 +   * <p>Decoding pays a binder round-trip per queued input buffer, which dominates the time of
-+   * analyzing and exporting long files. Only AOSP software decoders are batched: they decode every
-+   * frame of a multi-frame access unit, while hardware decoders may consume only the first one.
++   * analyzing and exporting long files. Only the AOSP Codec2 software decoder is batched: it decodes
++   * every frame of a multi-frame input, while other decoders may consume only the first one.
 +   */
 +  private boolean shouldBatchDecoderInput() {
 +    if (getTrackType() != C.TRACK_TYPE_AUDIO
@@ -60,15 +68,20 @@
 +        || !MimeTypes.AUDIO_AAC.equals(inputFormat.sampleMimeType)) {
 +      return false;
 +    }
-+    String codecName = decoder.getName();
-+    return codecName.startsWith("c2.android.") || codecName.startsWith("OMX.google.");
++    return decoder.getName().startsWith("c2.android.");
++  }
++
++  private static int getBatchedInputMaxSampleCount(int channelCount) {
++    int maxChannelCount = channelCount > 0 ? Math.max(2, channelCount) : AAC_MAX_CHANNEL_COUNT;
++    return Math.max(
++        1, BATCHED_INPUT_MAX_PCM_SAMPLES / (AAC_MAX_SAMPLES_PER_CHANNEL * maxChannelCount));
 +  }
 +
 +  /**
     * Attempts to read input data and pass it to the decoder.
     *
     * @return Whether it may be possible to read more data immediately by calling this method again.
-@@ -302,6 +335,9 @@
+@@ -302,6 +348,9 @@
     */
    @RequiresNonNull("decoder")
    private boolean feedDecoderFromInput() throws ExportException {
@@ -78,7 +91,7 @@
      if (!decoder.maybeDequeueInputBuffer(decoderInputBuffer)) {
        return false;
      }
-@@ -319,6 +355,87 @@
+@@ -319,6 +368,90 @@
      return true;
    }
  
@@ -96,7 +109,10 @@
 +        }
 +        int sampleSize = checkNotNull(batchingSampleBuffer.data).remaining();
 +        ByteBuffer batchData = checkNotNull(decoderInputBuffer.data);
-+        if (batchData.remaining() < sampleSize) {
++        boolean exceedsBatch =
++            batchedInputSampleCount > 0
++                && batchData.position() + sampleSize > BATCHED_INPUT_MAX_BYTES;
++        if (exceedsBatch || batchData.remaining() < sampleSize) {
 +          if (batchedInputSampleCount == 0) {
 +            // Samples larger than the codec input buffer fail like in the non-batched path.
 +            decoderInputBuffer.ensureSpaceForWrite(sampleSize);
@@ -110,7 +126,7 @@
 +        hasPendingBatchedSample = false;
 +        batchedInputSampleCount++;
 +        madeProgress = true;
-+        if (batchedInputSampleCount == BATCHED_INPUT_MAX_SAMPLE_COUNT) {
++        if (batchedInputSampleCount == batchedInputMaxSampleCount) {
 +          queueBatchedDecoderInput();
 +          break;
 +        }
@@ -166,18 +182,17 @@
    /**
     * Attempts to read input data and pass it to the sample consumer.
     *
---- libraries/transformer/src/main/java/androidx/media3/transformer/DefaultDecoderFactory.java	2026-12-19 14:13:59.880719266 -0500
-+++ libraries/transformer/src/main/java/androidx/media3/transformer/DefaultDecoderFactory.java	2026-12-19 14:14:40.983373530 -0500
-@@ -244,6 +244,12 @@
+--- libraries/transformer/src/main/java/androidx/media3/transformer/DefaultDecoderFactory.java
++++ libraries/transformer/src/main/java/androidx/media3/transformer/DefaultDecoderFactory.java
+@@ -244,6 +244,11 @@
    public DefaultCodec createForAudioDecoding(Format format, @Nullable LogSessionId logSessionId)
        throws ExportException {
      MediaFormat mediaFormat = createMediaFormatFromFormat(format);
-+    // Trimo patch: large input buffers let ExoAssetLoaderBaseRenderer batch consecutive samples into
-+    // one MediaCodec queueInputBuffer call, which dominates the time of analyzing long files.
++    // Trimo patch: input buffers with room for the batches of ExoAssetLoaderBaseRenderer.
 +    int requestedMaxInputSize =
 +        format.maxInputSize == Format.NO_VALUE ? 0 : format.maxInputSize;
 +    mediaFormat.setInteger(
-+        MediaFormat.KEY_MAX_INPUT_SIZE, max(requestedMaxInputSize, 64 * 1024));
++        MediaFormat.KEY_MAX_INPUT_SIZE, max(requestedMaxInputSize, 8192));
      return createCodecForMediaFormat(
          mediaFormat,
          format,
