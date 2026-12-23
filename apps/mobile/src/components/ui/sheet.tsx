@@ -64,6 +64,8 @@ function useSheet() {
   return sheet
 }
 
+const GESTURE_CLEARANCE = 48
+
 type SheetDragValue = {
   snap: SharedValue<number>
   drag: SharedValue<number>
@@ -152,7 +154,8 @@ function SheetPanel({
   const height = useSharedValue(0)
   const snap = useSharedValue(snapPoints?.[0] ?? 0)
   const drag = useSharedValue(0)
-  const bottom = insets.bottom + space.xl
+  const bottom =
+    insets.bottom === 0 ? 0 : Math.max(insets.bottom, GESTURE_CLEARANCE)
 
   useEffect(() => {
     if (ref.current)
