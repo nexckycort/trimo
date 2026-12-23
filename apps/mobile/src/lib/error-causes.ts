@@ -8,7 +8,8 @@ export const errorSummary = (error: unknown) =>
   errorMessage(error).split(CAUSE)[0]!.trim()
 
 export const rootCause = (error: unknown) =>
-  errorMessage(error).split(CAUSE).slice(1).at(-1)?.trim() ?? null
+  errorMessage(error).split(CAUSE).slice(1).at(-1)?.trim().split('\n')[0] ??
+  null
 
 export const causeFingerprint = (area: string, error: unknown) =>
   `${area}:${errorMessage(error)

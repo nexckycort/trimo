@@ -214,7 +214,11 @@ function ExportFailed({
         <Text style={styles.status}>{strings.export.failed}</Text>
         <Text style={styles.error}>{failure.message}</Text>
         {failure.cause ? (
-          <Text style={styles.hint} testID='export-error-cause'>
+          <Text
+            style={styles.hint}
+            numberOfLines={4}
+            testID='export-error-cause'
+          >
             {failure.cause}
           </Text>
         ) : null}

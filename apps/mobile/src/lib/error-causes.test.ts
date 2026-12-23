@@ -19,6 +19,16 @@ test('the root cause is the last one in the chain', () => {
   expect(rootCause(new Error('No space left'))).toBeNull()
 })
 
+test('a cause that carries a whole shader is cut to its first line', () => {
+  expect(
+    rootCause(
+      new Error(
+        'Failed → Caused by: ERROR: 0:35: not supported\n#version 300 es'
+      )
+    )
+  ).toBe('ERROR: 0:35: not supported')
+})
+
 test('failures with different causes get different fingerprints', () => {
   expect(causeFingerprint('export', frames)).not.toBe(
     causeFingerprint(
