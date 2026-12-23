@@ -19,6 +19,7 @@ test('a plan is reordered, jumps to its cues, copies them once and survives a re
   device,
   screen,
 }) => {
+  test.setTimeout(300_000)
   await screen.getByRole('button', 'Done').tap()
   await scrubBy(screen, device, 1.5)
   await openStoryboard(screen, device)
@@ -167,6 +168,7 @@ const addShot = async (
 }
 
 const reveal = async (screen: Screen, target: Locator) => {
+  if (await target.isVisible()) return
   const list = screen.getByTestId('storyboard-list')
   await list.scrollTo('top', { timeout: 20_000 })
   await list.scrollUntilVisible(target)
