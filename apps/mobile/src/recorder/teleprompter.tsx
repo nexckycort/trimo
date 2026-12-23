@@ -1,20 +1,11 @@
-import { scrollDurationMs } from '@trimo/core'
 import { media, Spacing } from '@trimo/theme'
-import { useEffect, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
-import Animated, {
-  cancelAnimation,
-  Easing,
-  ReduceMotion,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated'
+import { Pressable, Text } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useRecorder, useRecorderActions } from './recorder-context'
 import { TOP_BAR_HEIGHT } from './recorder-top-bar'
+import { ScrollingScript } from './scrolling-script'
 
 export function Teleprompter() {
   const styles = useStyles()
@@ -44,57 +35,16 @@ export function Teleprompter() {
       onPress={actions.togglePrompting}
       style={[styles.box, top]}
     >
-      <ScrollingScript key={takes} />
+      <RecorderScript key={takes} />
     </Pressable>
   )
 }
 
-function ScrollingScript() {
-  const styles = useStyles()
-  const script = useRecorder((state) => state.settings.prompter.script)
-  const fontSize = useRecorder((state) => state.settings.prompter.fontSize)
-  const speed = useRecorder((state) => state.settings.prompter.speed)
-  const mirror = useRecorder((state) => state.settings.prompter.mirror)
+function RecorderScript() {
+  const prompter = useRecorder((state) => state.settings.prompter)
   const prompting = useRecorder((state) => state.prompting)
-  const offset = useSharedValue(0)
-  const [distance, setDistance] = useState(0)
-  const lineHeight = Math.round(fontSize * LINE_HEIGHT)
-
-  useEffect(() => {
-    if (prompting)
-      offset.set(
-        withTiming(distance, {
-          duration: scrollDurationMs(offset.get(), distance, speed),
-          easing: Easing.linear,
-          reduceMotion: ReduceMotion.Never,
-        })
-      )
-    return () => cancelAnimation(offset)
-  }, [prompting, distance, speed, offset])
-
-  const scroll = useAnimatedStyle(() => ({
-    transform: [{ translateY: -offset.get() }],
-  }))
-
-  return (
-    <View style={mirror ? styles.mirrored : null}>
-      <Animated.View style={scroll}>
-        <Text
-          onLayout={(event) =>
-            setDistance(
-              Math.max(0, event.nativeEvent.layout.height - lineHeight)
-            )
-          }
-          style={[styles.script, { fontSize, lineHeight }]}
-        >
-          {script}
-        </Text>
-      </Animated.View>
-    </View>
-  )
+  return <ScrollingScript prompter={prompter} running={prompting} />
 }
-
-const LINE_HEIGHT = 1.35
 
 const useStyles = createStyles((colors) => ({
   box: {
@@ -111,6 +61,4 @@ const useStyles = createStyles((colors) => ({
   },
   emptyBox: { alignItems: 'center', justifyContent: 'center' },
   empty: { color: colors.mutedForeground, fontSize: 16, textAlign: 'center' },
-  mirrored: { transform: [{ scaleX: -1 }] },
-  script: { color: colors.foreground, fontWeight: '600', textAlign: 'center' },
 }))
