@@ -90,7 +90,7 @@ class TrimoEngineModule : Module() {
       thumbnailQueue.value.execute {
         runCatching { generator.generate(uri, timesUs, maxSize) }
           .onSuccess { promise.resolve(it) }
-          .onFailure { promise.reject("ERR_THUMBNAILS", it.message, it) }
+          .onFailure { promise.reject("ERR_THUMBNAILS", it.withCauses(), it) }
       }
     }
 
@@ -103,7 +103,7 @@ class TrimoEngineModule : Module() {
           }
         }
           .onSuccess { promise.resolve(it) }
-          .onFailure { promise.reject("ERR_BEATS", it.message, it) }
+          .onFailure { promise.reject("ERR_BEATS", it.withCauses(), it) }
       }
     }
 
@@ -112,7 +112,7 @@ class TrimoEngineModule : Module() {
       thumbnailQueue.value.execute {
         runCatching { AudioEnergy.measure(applicationContext, uri, startUs.toLong(), endUs.toLong()) }
           .onSuccess { promise.resolve(it) }
-          .onFailure { promise.reject("ERR_AUDIO_ENERGY", it.message, it) }
+          .onFailure { promise.reject("ERR_AUDIO_ENERGY", it.withCauses(), it) }
       }
     }
 
@@ -122,7 +122,7 @@ class TrimoEngineModule : Module() {
       thumbnailQueue.value.execute {
         runCatching { generator.frame(uri, timeUs.toLong(), maxSize, output) }
           .onSuccess { promise.resolve(outputUri) }
-          .onFailure { promise.reject("ERR_FRAME", it.message, it) }
+          .onFailure { promise.reject("ERR_FRAME", it.withCauses(), it) }
       }
     }
 
@@ -135,7 +135,7 @@ class TrimoEngineModule : Module() {
           mapOf("uri" to outputUri, "width" to bitmap.width, "height" to bitmap.height)
         }
           .onSuccess { promise.resolve(it) }
-          .onFailure { promise.reject("ERR_TEXT_IMAGE", it.message, it) }
+          .onFailure { promise.reject("ERR_TEXT_IMAGE", it.withCauses(), it) }
       }
     }
 
@@ -181,6 +181,10 @@ class TrimoEngineModule : Module() {
 
     AsyncFunction("exportCapabilities") { uris: List<String> ->
       ExportCapabilities.probe(context.applicationContext, uris)
+    }
+
+    AsyncFunction("sourceFormats") { uris: List<String> ->
+      ExportCapabilities.sourceFormats(context.applicationContext, uris)
     }
 
     AsyncFunction("packArchive") { entries: List<ArchiveEntry>, name: String, promise: Promise ->

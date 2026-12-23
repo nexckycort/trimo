@@ -39,6 +39,15 @@ export const seedStereoVideo = (
     audioBitrate,
     file,
   ])
+  pushVideo(device, file, name, touched)
+}
+
+export const pushVideo = (
+  device: Device,
+  file: string,
+  name: string,
+  touched: string
+) => {
   const target = `/sdcard/Pictures/${name}.mp4`
   adb(device, 'push', file, target)
   adb(device, 'shell', 'touch', '-t', touched, target)

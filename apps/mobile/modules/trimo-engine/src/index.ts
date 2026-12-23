@@ -5,6 +5,7 @@ import type {
   AudioEnergy,
   ArchiveProgressEvent,
   ExportCapabilities,
+  SourceFormat,
   TextImage,
   BeatProgressEvent,
   CaptionProgressEvent,
@@ -93,6 +94,7 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
   measureLoudness(timeline: string): Promise<LoudnessReading>
   cancelExport(): Promise<void>
   exportCapabilities(uris: string[]): Promise<ExportCapabilities>
+  sourceFormats?(uris: string[]): Promise<SourceFormat[]>
   packArchive(entries: ArchiveFileEntry[], name: string): Promise<string>
   unpackArchive(uri: string, directory: string): Promise<string[]>
   cancelArchive(): Promise<void>
@@ -108,6 +110,7 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
 }
 
 export const EXPORT_CANCELLED = 'ERR_EXPORT_CANCELLED'
+export const VIDEO_CODEC_FAILED = 'ERR_VIDEO_CODEC'
 export const ARCHIVE_CANCELLED = 'ERR_ARCHIVE_CANCELLED'
 export const ARCHIVE_NO_SPACE = 'ERR_ARCHIVE_NO_SPACE'
 export const ARCHIVE_INVALID = 'ERR_ARCHIVE_INVALID'
@@ -137,6 +140,7 @@ export type {
   PreviewViewRef,
   ProxyProgressEvent,
   ReverseProgressEvent,
+  SourceFormat,
   SpeechLocales,
   TextImage,
   TimelineAppliedEvent,

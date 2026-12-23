@@ -101,4 +101,5 @@ test('the progress window maps each phase onto its share of the bar', () => {
   window.use(0.1, 0.9)
   window.report(0.5)
   expect(seen).toEqual([0, 0.1, 0.1, 0.55])
+  expect(window.reached()).toBe(0.5)
 })

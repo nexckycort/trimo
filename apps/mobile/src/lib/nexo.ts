@@ -4,6 +4,7 @@ import { Directory, File, Paths } from 'expo-file-system'
 import * as Updates from 'expo-updates'
 import { Platform } from 'react-native'
 import { appVersion } from './app-version'
+import { causeFingerprint } from './error-causes'
 import { savedErrorReports, saveErrorReports } from './error-reports'
 import { createFileStorage } from './file-storage'
 import { FLAG_DEFAULTS } from './flag-defaults'
@@ -20,6 +21,14 @@ const storageDir = () => {
   return dir
 }
 
+const deviceModel = () =>
+  Platform.OS === 'android'
+    ? {
+        manufacturer: Platform.constants.Manufacturer,
+        model: Platform.constants.Model,
+      }
+    : {}
+
 export const nexo = createNexo({
   endpoint: process.env.EXPO_PUBLIC_NEXO_URL,
   publicKey: process.env.EXPO_PUBLIC_NEXO_KEY,
@@ -33,7 +42,7 @@ export const nexo = createNexo({
     runtimeVersion: Updates.runtimeVersion,
     channel: Updates.channel,
   },
-  device: { osVersion: String(Platform.Version) },
+  device: { osVersion: String(Platform.Version), ...deviceModel() },
   storage: createFileStorage((name) => new File(storageDir(), name)),
   defaults: FLAG_DEFAULTS,
   reportErrors: savedErrorReports(),
@@ -48,7 +57,12 @@ export const reportError = (
   error: unknown,
   tags: { area: string } & Record<string, string>,
   extra?: Record<string, unknown>
-) => nexo.captureException(error, { tags, extra })
+) =>
+  nexo.captureException(error, {
+    tags,
+    extra,
+    fingerprint: causeFingerprint(tags.area, error),
+  })
 
 export const reportAndReturn =
   <T>(area: string, fallback: T) =>

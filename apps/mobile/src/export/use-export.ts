@@ -4,19 +4,21 @@ import {
   type LoudnessMeasurement,
   pendingStabilizations,
   type Project,
-  projectEndUs,
   projectHasAudio,
   toExportRequest,
 } from '@trimo/core'
 import { CodedError } from 'expo'
 import { File, Paths } from 'expo-file-system'
 import { useEffect, useMemo, useState } from 'react'
+import { Platform } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
-import { EXPORT_CANCELLED, TrimoEngine } from 'trimo-engine'
+import { EXPORT_CANCELLED, TrimoEngine, VIDEO_CODEC_FAILED } from 'trimo-engine'
 import { cancelMix } from '@/editor/audio/mix-store'
 import { useStabilization } from '@/editor/stabilize/stabilize-store'
+import { errorSummary, rootCause } from '@/lib/error-causes'
 import { holdBackgroundWork } from '@/lib/job-queue'
 import { reportError } from '@/lib/nexo'
+import { exportDetails } from './export-details'
 import {
   baseNameOf,
   containerOf,
@@ -43,7 +45,12 @@ export type ExportPhase =
   | { tag: 'Waiting' }
   | { tag: 'Exporting' }
   | { tag: 'Saved'; saved: SavedExport }
-  | { tag: 'Failed'; message: string }
+  | {
+      tag: 'Failed'
+      message: string
+      cause: string | null
+      lowerResolutionMayHelp: boolean
+    }
 
 const EXPORTING: ExportPhase = { tag: 'Exporting' }
 const WAITING: ExportPhase = { tag: 'Waiting' }
@@ -100,33 +107,26 @@ const runExport = async (job: ExportJob, window: Window) => {
     (error: unknown): ExportPhase => {
       if (error instanceof CodedError && error.code === EXPORT_CANCELLED)
         return EXPORTING
-      reportError(
-        error,
-        { area: 'export', format: exportKind(job.settings) },
-        exportDetails(job)
+      void exportDetails(job, window.reached()).then((details) =>
+        reportError(
+          error,
+          { area: 'export', format: exportKind(job.settings) },
+          details
+        )
       )
       return {
         tag: 'Failed',
-        message: error instanceof Error ? error.message : String(error),
+        message: errorSummary(error),
+        cause: rootCause(error),
+        lowerResolutionMayHelp:
+          Platform.OS === 'ios' ||
+          (error instanceof CodedError && error.code === VIDEO_CODEC_FAILED),
       }
     }
   )
   holdBackgroundWork(false)
   return phase
 }
-
-const exportDetails = (job: ExportJob) => ({
-  container: containerOf(job.settings),
-  resolution: job.settings.resolution,
-  fps: job.settings.fps,
-  codec: job.settings.codec,
-  quality: job.settings.quality,
-  loudness: job.settings.loudness,
-  subtitles: job.settings.subtitles,
-  sizeLimitBytes: job.settings.sizeLimitBytes,
-  gif: job.settings.gif,
-  durationUs: projectEndUs(job.project),
-})
 
 const produce = async (
   job: ExportJob,

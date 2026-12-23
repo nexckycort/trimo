@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react'
 import { useSharedValue } from 'react-native-reanimated'
 import { EXPORT_CANCELLED, TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
+import { errorSummary } from '@/lib/error-causes'
 import { holdBackgroundWork } from '@/lib/job-queue'
 import type { PickedVideo } from '@/lib/media-import'
 
@@ -129,6 +130,6 @@ const failure = (error: unknown): CompressPhase => {
     return { tag: 'Idle' }
   return {
     tag: 'Failed',
-    message: error instanceof Error ? error.message : String(error),
+    message: errorSummary(error),
   }
 }

@@ -84,7 +84,7 @@ jobs:
               tests/audio.e2e.ts tests/export.e2e.ts tests/rough-cut.e2e.ts tests/editor-zoom.e2e.ts
           - shard: 4
             tests: >-
-              tests/export-formats.e2e.ts tests/export-audio.e2e.ts tests/hsl.e2e.ts tests/stabilize.e2e.ts
+              tests/export-formats.e2e.ts tests/export-audio.e2e.ts tests/export-error.e2e.ts tests/hsl.e2e.ts tests/stabilize.e2e.ts
               tests/fullscreen.e2e.ts tests/subtitles.e2e.ts tests/brand.e2e.ts
               tests/caption-batch.e2e.ts
     steps:

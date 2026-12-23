@@ -172,7 +172,7 @@ class ReverseGenerator(
     if (current !== job) return
     finish()
     job.cleanUp()
-    job.promise.reject("ERR_REVERSE", error.message, error)
+    job.promise.reject("ERR_REVERSE", error.withCauses(), error)
   }
 
   private fun finish() {
