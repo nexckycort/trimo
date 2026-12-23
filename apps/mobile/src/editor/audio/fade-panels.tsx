@@ -1,4 +1,5 @@
 import {
+  audioClipDurationUs,
   type Fades,
   MAX_FADE_US,
   setAudioClipFades,
@@ -45,7 +46,7 @@ export function AudioFadePanel() {
   return (
     <FadeControl
       fades={audioClip}
-      lengthUs={audioClip.outUs - audioClip.inUs}
+      lengthUs={audioClipDurationUs(audioClip)}
       onCommit={(fades) =>
         edit((current) => setAudioClipFades(current, audioClip.id, fades))
       }

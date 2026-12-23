@@ -28,7 +28,7 @@ object AudioMix {
       val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
       lane.fold(0L) { endUs, clip ->
         if (clip.startUs > endUs) builder.addGap(clip.startUs - endUs)
-        builder.addItem(buildAudio(clip))
+        builder.addItem(buildAudio(clip, timeline.canvas.fps))
         clip.startUs + clip.durationUs
       }
       builder.build()
@@ -41,7 +41,7 @@ object AudioMix {
       else lanes.mapIndexed { index, lane -> if (index == free) lane + clip else lane }
     }
 
-  private fun buildAudio(clip: EngineAudio): EditedMediaItem {
+  private fun buildAudio(clip: EngineAudio, fps: Int): EditedMediaItem {
     val clipping = MediaItem.ClippingConfiguration.Builder()
       .setStartPositionUs(clip.inUs)
       .setEndPositionUs(clip.outUs)
@@ -50,7 +50,7 @@ object AudioMix {
       .setUri(Uri.parse(clip.uri))
       .setClippingConfiguration(clipping)
       .build()
-    return EditedMediaItem.Builder(mediaItem)
+    val item = EditedMediaItem.Builder(mediaItem)
       .setDurationUs(maxOf(clip.sourceDurationUs, clip.outUs))
       .setRemoveVideo(true)
       .setEffects(Effects(
@@ -59,6 +59,7 @@ object AudioMix {
         emptyList(),
       ))
       .build()
+    return ClipSpeed.apply(item, clip.speed, fps)
   }
 
   private fun cleanup(noiseReduction: Float, enhanceVoice: Boolean): List<AudioProcessor> =

@@ -186,6 +186,7 @@ export {
 export {
   clipAtTime,
   clipDurationUs,
+  audioClipDurationUs,
   deleteClip,
   IMAGE_CLIP_US,
   insertClips,
@@ -285,6 +286,7 @@ export {
   addAudioClip,
   addVideoAudio,
   audioClipEndUs,
+  setAudioClipSpeed,
   audioTrackCount,
   audioTrackOf,
   audioTrimRangeUs,

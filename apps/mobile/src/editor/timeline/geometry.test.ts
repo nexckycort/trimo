@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { CLIP_FRAMING, formatTimecode, layoutClips } from '@trimo/core'
+import {
+  audioClipEndUs,
+  CLIP_FRAMING,
+  formatTimecode,
+  layoutClips,
+} from '@trimo/core'
 import {
   clipEdgeNearUs,
   EDGE_SCROLL_PX_PER_SECOND,
@@ -17,6 +22,7 @@ import {
   insideRanges,
   IDLE_SPAN_DRAG,
   IDLE_RANGE_DRAG,
+  restingEndUs,
   snapDeltaUs,
   pxToUs,
   rangeEndUs,
@@ -149,6 +155,16 @@ describe('audio lane', () => {
     expect([spanStartUs(music, end), spanEndUs(music, end)]).toEqual([
       1_000_000, 3_300_000,
     ])
+  })
+
+  test('a sped clip ends where the project model says it does', () => {
+    const lengths = [0.1, 0.3, 0.7, 1, 1.1, 2, 7].map((speed) => {
+      const clip = { ...music, speed, fadeInUs: 0, fadeOutUs: 0 }
+      return [restingEndUs(clip), audioClipEndUs(clip)]
+    })
+
+    lengths.forEach(([drawn, model]) => expect(drawn).toBe(model))
+    expect(spanEndUs({ ...music, speed: 2 }, IDLE_SPAN_DRAG)).toBe(2_000_000)
   })
 
   test('the drag applies only until the clip changes', () => {

@@ -1,5 +1,11 @@
 import type { Asset, AudioClip, Clip, MediaKind, Project } from './project.ts'
-import { clamp, clipDurationUs, layoutClips, pruneAssets } from './timeline.ts'
+import {
+  audioClipDurationUs,
+  clamp,
+  clipDurationUs,
+  layoutClips,
+  pruneAssets,
+} from './timeline.ts'
 
 export const TEMPLATE_VERSION = 1
 
@@ -64,7 +70,7 @@ export const audioSlots = (project: Project): AudioSlot[] =>
   project.audioClips.map((clip) => ({
     audioClipId: clip.id,
     startUs: clip.startUs,
-    durationUs: clip.outUs - clip.inUs,
+    durationUs: audioClipDurationUs(clip),
     assetId: clip.assetId,
   }))
 

@@ -46,5 +46,5 @@ test('extracted audio can lower itself under voices and measures them once', asy
 const extractAudio = async (screen: Screen, device: Device) => {
   await selectClipAt(screen, device, 0.5)
   await openTool(screen, device, screen.getByTestId('tool-clip.extractAudio'))
-  await expect(screen.getByTestId('tool-audio.cleanup')).toBeVisible()
+  await expect(screen.getByTestId('tool-audio.delete')).toBeVisible()
 }

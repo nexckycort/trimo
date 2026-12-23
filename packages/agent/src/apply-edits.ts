@@ -243,7 +243,7 @@ const validate = (
         ? Math.round(Math.min(MAX_SPEED, Math.max(MIN_SPEED, op.speed)) * 100) /
           100
         : item && 'speed' in item
-          ? item.speed
+          ? (item.speed ?? 1)
           : 1
     if (
       inUs < (bounds?.inUs ?? 0) ||

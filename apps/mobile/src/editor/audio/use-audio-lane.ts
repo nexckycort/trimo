@@ -22,6 +22,7 @@ import {
   IDLE_SPAN_DRAG,
   laneAt,
   pxToUs,
+  restingEndUs,
   SNAP_PX,
   snapDeltaUs,
   type TimelineLayout,
@@ -152,12 +153,11 @@ export const useAudioLane = (input: AudioLaneInput) => {
     if (!current.mode || !ranges) return 0
     const range = ranges[current.mode]
     const rawUs = Math.round(pxToUs(translationX, pxPerSecond.get()))
-    const endUs = current.baseStartUs + current.baseOutUs - current.baseInUs
     const toEdgeUs = snapDeltaUs(
       rawUs,
       current.mode,
       current.baseStartUs,
-      endUs,
+      selectedEndUs,
       snapTargets.get(),
       pxToUs(SNAP_PX, pxPerSecond.get())
     )
@@ -166,7 +166,7 @@ export const useAudioLane = (input: AudioLaneInput) => {
     edgeSnapped.set(onEdge)
     const snappedUs = onEdge
       ? Math.round(toEdgeUs)
-      : snap(rawUs, current.mode, current.baseStartUs, endUs)
+      : snap(rawUs, current.mode, current.baseStartUs, selectedEndUs)
     const deltaUs = clamp(snappedUs, range.minUs, range.maxUs)
     if (deltaUs !== current.deltaUs) drag.set({ ...current, deltaUs })
     return Math.sign(snappedUs - deltaUs)
@@ -197,7 +197,7 @@ export const useAudioLane = (input: AudioLaneInput) => {
       (clip) =>
         clip.track === row &&
         timeUs >= clip.startUs &&
-        timeUs < clip.startUs + clip.outUs - clip.inUs
+        timeUs < restingEndUs(clip)
     )
     scheduleOnRN(onSelect, hit && hit.id !== selected?.id ? hit.id : null)
   }

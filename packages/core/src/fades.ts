@@ -1,5 +1,5 @@
 import type { Project } from './project.ts'
-import { clamp, clipDurationUs } from './timeline.ts'
+import { audioClipDurationUs, clamp, clipDurationUs } from './timeline.ts'
 
 export type Fades = { fadeInUs: number; fadeOutUs: number }
 
@@ -45,7 +45,7 @@ export const setAudioClipFades = (
     project.audioClips,
     audioClipId,
     fades,
-    (clip) => clip.outUs - clip.inUs
+    audioClipDurationUs
   )
   return audioClips === project.audioClips
     ? project

@@ -1,6 +1,7 @@
 import {
   addMarkers,
   type AudioClip,
+  audioClipEndUs,
   beatTimesOnTimeline,
   type Project,
 } from '@trimo/core'
@@ -20,8 +21,7 @@ export const beatProgress = makeMutable(0)
 
 export const audioClipToAnalyze = (project: Project, timeUs: number) =>
   project.audioClips.findLast(
-    (clip) =>
-      timeUs >= clip.startUs && timeUs < clip.startUs + clip.outUs - clip.inUs
+    (clip) => timeUs >= clip.startUs && timeUs < audioClipEndUs(clip)
   ) ?? project.audioClips.at(0)
 
 export const detectBeats = async (

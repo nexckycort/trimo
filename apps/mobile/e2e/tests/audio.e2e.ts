@@ -85,6 +85,28 @@ test('the project lasts as long as its audio, with black after the video, and ex
   expect(latestExportMs(device)).toBeLessThan(8_100)
 })
 
+test('a sped audio clip keeps its speed through a split and exports whole', async ({
+  device,
+  screen,
+}) => {
+  const timecode = screen.getByTestId('timecode')
+  await scrubBy(screen, device, 3)
+  await scrubBy(screen, device, 3)
+  await extractAudio(screen, device, 0.2)
+  await openTool(screen, device, screen.getByTestId('tool-audio.speed'))
+  await screen.getByText('0.5×').tap()
+  await expect(timecode).toHaveValue(/ \/ 00:12$/)
+  await screen.getByRole('button', 'Done').tap()
+  await screen.getByTestId('tool-audio.split').tap()
+  await expect(timecode).toHaveValue(/ \/ 00:12$/)
+  await screen.getByTestId('export-start').tap()
+  await expect(screen.getByText('Saved to gallery')).toBeVisible({
+    timeout: 90_000,
+  })
+  await expect.poll(() => latestExportMs(device)).toBeGreaterThan(11_900)
+  expect(latestExportMs(device)).toBeLessThan(12_100)
+})
+
 const BLACK = 12
 
 const extractAudio = async (screen: Screen, device: Device, at: number) => {

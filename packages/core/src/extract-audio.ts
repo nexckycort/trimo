@@ -7,7 +7,6 @@ export const canExtractAudio = (project: Project, clipId: string) => {
   return (
     clip !== undefined &&
     clip.volume > 0 &&
-    clip.speed === 1 &&
     clip.reversed === null &&
     project.assets[clip.assetId]?.kind === 'video'
   )
@@ -40,6 +39,7 @@ export const extractClipAudio = (
         fadeOutUs: clip.fadeOutUs,
         track: placementTrack(project, clip),
         voice: true,
+        ...(clip.speed !== 1 && { speed: clip.speed }),
       },
     ],
   }

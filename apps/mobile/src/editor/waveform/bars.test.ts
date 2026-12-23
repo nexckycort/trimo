@@ -36,6 +36,12 @@ describe('where the source starts on the timeline', () => {
     expect(zeroPx(dragging('start', 500_000))).toBe(110)
     expect(zeroPx(dragging('end', -500_000))).toBe(110)
   })
+
+  test('is stretched with the speed of the clip', () => {
+    expect(
+      sourcePlacement({ ...clip, speed: 0.5 }, IDLE_SPAN_DRAG, 10, 100)
+    ).toEqual({ zeroPx: 10, pxPerSecond: 200 })
+  })
 })
 
 describe('which bars are drawn', () => {

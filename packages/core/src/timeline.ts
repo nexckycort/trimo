@@ -21,6 +21,17 @@ export type PlacedClip = Clip & {
 export const clipDurationUs = (clip: Clip) =>
   Math.round((clip.outUs - clip.inUs) / clip.speed)
 
+type AudioSource = { inUs: number; outUs: number; speed?: number }
+
+export const audioClipDurationUs = (clip: AudioSource) =>
+  Math.floor(((clip.outUs - clip.inUs) * 100) / speedHundredths(clip))
+
+export const audioSourceUs = (clip: AudioSource, durationUs: number) =>
+  (durationUs * speedHundredths(clip)) / 100
+
+const speedHundredths = (clip: AudioSource) =>
+  Math.round((clip.speed ?? 1) * 100)
+
 export const sourceTimeUs = (clip: Clip, offsetUs: number) => {
   const sourceOffsetUs = Math.round(offsetUs * clip.speed)
   return clip.reversed
@@ -76,7 +87,7 @@ export const projectDurationUs = (project: Pick<Project, 'clips'>) =>
     0
   )
 
-type Span = { startUs: number; inUs: number; outUs: number }
+type Span = AudioSource & { startUs: number }
 
 export const projectEndUs = (
   project: Pick<Project, 'clips'> & {
@@ -88,7 +99,7 @@ export const projectEndUs = (
   const mainUs = projectDurationUs(project)
   if (mainUs === 0) return 0
   return [...project.audioClips, ...project.overlays].reduce(
-    (endUs, item) => Math.max(endUs, item.startUs + item.outUs - item.inUs),
+    (endUs, item) => Math.max(endUs, item.startUs + audioClipDurationUs(item)),
     project.texts.reduce((endUs, text) => Math.max(endUs, text.endUs), mainUs)
   )
 }

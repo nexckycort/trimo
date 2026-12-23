@@ -1,6 +1,9 @@
 import type { AudioClip, LaneLayout, PlacedClip, TrimEdge } from '@trimo/core'
 
-type Span = Pick<AudioClip, 'id' | 'startUs' | 'inUs' | 'outUs' | 'track'>
+type Span = Pick<
+  AudioClip,
+  'id' | 'startUs' | 'inUs' | 'outUs' | 'speed' | 'track'
+>
 
 export const TRACK_TOP = 30
 export const TRACK_HEIGHT = 56
@@ -185,9 +188,19 @@ export const spanStartUs = (clip: Span, drag: SpanDrag) => {
     : clip.startUs + appliedSpanDeltaUs(clip, drag)
 }
 
+export const restingEndUs = (clip: Span) => {
+  'worklet'
+  return (
+    clip.startUs +
+    Math.floor(
+      ((clip.outUs - clip.inUs) * 100) / Math.round((clip.speed ?? 1) * 100)
+    )
+  )
+}
+
 export const spanEndUs = (clip: Span, drag: SpanDrag) => {
   'worklet'
-  const endUs = clip.startUs + clip.outUs - clip.inUs
+  const endUs = restingEndUs(clip)
   return drag.mode === 'start' ? endUs : endUs + appliedSpanDeltaUs(clip, drag)
 }
 

@@ -1,5 +1,13 @@
-import { MAX_SPEED, MIN_SPEED, setClipSpeed, SPEED_PRESETS } from '@trimo/core'
+import {
+  MAX_SPEED,
+  MIN_SPEED,
+  type Project,
+  setAudioClipSpeed,
+  setClipSpeed,
+  SPEED_PRESETS,
+} from '@trimo/core'
 import { Spacing } from '@trimo/theme'
+import * as Haptics from 'expo-haptics'
 import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
@@ -10,7 +18,12 @@ import {
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
-import { useSelectedClip, useTool } from '../tools/tool-context'
+import { useEditor } from '../editor-store'
+import {
+  useSelectedAudioClip,
+  useSelectedClip,
+  useTool,
+} from '../tools/tool-context'
 import {
   formatSpeed,
   formatSpeedPosition,
@@ -18,20 +31,53 @@ import {
   speedToPosition,
 } from './speed-math'
 
-export function SpeedPanel() {
+export function ClipSpeedPanel() {
   const clip = useSelectedClip()
+  if (!clip) return null
+  return (
+    <SpeedControl
+      speed={clip.speed}
+      change={(project, speed) => setClipSpeed(project, clip.id, speed)}
+    />
+  )
+}
+
+export function AudioSpeedPanel() {
+  const clip = useSelectedAudioClip()
+  if (!clip) return null
+  return (
+    <SpeedControl
+      speed={clip.speed ?? 1}
+      change={(project, speed) => setAudioClipSpeed(project, clip.id, speed)}
+    />
+  )
+}
+
+function SpeedControl({
+  speed,
+  change,
+}: {
+  speed: number
+  change: (project: Project, speed: number) => Project
+}) {
   const { edit } = useTool()
-  const position = clip ? speedToPosition(clip.speed) : 0
+  const position = speedToPosition(speed)
   const live = useSharedValue(position)
 
   useEffect(() => {
     live.set(position)
   }, [live, position])
 
-  if (!clip) return null
-  const commit = (speed: number) =>
-    edit((current) => setClipSpeed(current, clip.id, speed))
-  const preset = SPEED_PRESETS.find((speed) => speed === clip.speed)
+  const commit = (next: number) => {
+    const project = useEditor.getState().history.present
+    const changed = change(project, next)
+    if (changed === project && next !== speed) {
+      live.set(position)
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+    }
+    edit(() => changed)
+  }
+  const preset = SPEED_PRESETS.find((option) => option === speed)
   return (
     <View style={styles.panel}>
       <ToggleGroup
@@ -40,13 +86,13 @@ export function SpeedPanel() {
         accessibilityLabel={strings.timing.presets}
         onValueChange={(value) => commit(Number(value))}
       >
-        {SPEED_PRESETS.map((speed) => (
+        {SPEED_PRESETS.map((option) => (
           <ToggleGroupItem
-            key={speed}
-            value={String(speed)}
-            accessibilityLabel={formatSpeed(speed)}
+            key={option}
+            value={String(option)}
+            accessibilityLabel={formatSpeed(option)}
           >
-            <ToggleGroupItemText>{formatSpeed(speed)}</ToggleGroupItemText>
+            <ToggleGroupItemText>{formatSpeed(option)}</ToggleGroupItemText>
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -59,7 +105,7 @@ export function SpeedPanel() {
           origin={0}
           liveValue={live}
           accessibilityLabel={strings.timing.speed}
-          accessibilityValueText={formatSpeed(clip.speed)}
+          accessibilityValueText={formatSpeed(speed)}
           onValueCommit={(value) => commit(positionToSpeed(value))}
         />
         <SliderValue value={live} format={formatSpeedPosition} />

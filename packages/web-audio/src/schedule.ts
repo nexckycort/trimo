@@ -93,7 +93,7 @@ export function audioSchedule(
           ]
     ),
     ...timeline.audio.map((clip) =>
-      span(clip, 1, clip.fadeInUs, clip.fadeOutUs)
+      span(clip, clip.speed, clip.fadeInUs, clip.fadeOutUs)
     ),
     ...timeline.overlays
       .filter((clip) => clip.kind === 'video')

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { addAudioClip } from './audio.ts'
+import { addAudioClip, setAudioClipSpeed } from './audio.ts'
 import { setClipSpeed } from './clip-timing.ts'
 import { toEngineTimeline } from './engine.ts'
 import { toFcpxml } from './fcpxml.ts'
@@ -112,6 +112,16 @@ describe('toFcpxml', () => {
     expect(xml).toContain('<adjust-volume amount="-6.021dB"/>')
     expect(xml).toContain('<timeMap>')
     expect(xml).toContain('interp="linear"')
+  })
+
+  test('a retimed audio clip maps its sped length onto its source range', () => {
+    const xml = toFcpxml(
+      toEngineTimeline(setAudioClipSpeed(sample(), 'audio-1', 2)),
+      { name: 'Fast', mediaName: (uri) => uri.slice(uri.lastIndexOf('/') + 1) }
+    )
+    expect(xml).toMatch(
+      /name="music" lane="-1"[^>]*start="0s">\s*<timeMap>\s*<timept time="0s" value="0s" interp="linear"\/>\s*<timept time="10s" value="20s"/
+    )
   })
 
   test('snaps every time to a frame of the project rate', () => {

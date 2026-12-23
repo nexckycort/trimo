@@ -1,4 +1,5 @@
 import {
+  audioClipDurationUs,
   canvasRatioOf,
   layoutClips,
   projectEndUs,
@@ -84,9 +85,10 @@ export const summarizeProject = (project: Project) => ({
     id: item.id,
     assetId: item.assetId,
     startUs: item.startUs,
-    endUs: item.startUs + item.outUs - item.inUs,
+    endUs: item.startUs + audioClipDurationUs(item),
     inUs: item.inUs,
     outUs: item.outUs,
+    ...(item.speed && { speed: item.speed }),
     track: item.track,
     volume: item.volume,
     ...(item.fadeInUs > 0 && { fadeInUs: item.fadeInUs }),

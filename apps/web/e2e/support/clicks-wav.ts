@@ -1,6 +1,15 @@
-export const clicksWav = (seconds: number, everySeconds: number) => {
-  const rate = 48_000
-  const frames = rate * seconds
+const RATE = 48_000
+
+export const clicksWav = (seconds: number, everySeconds: number) =>
+  wavOf(seconds, (frame) =>
+    frame % (RATE * everySeconds) < RATE / 50 ? Math.sin(frame / 3) * 0.8 : 0
+  )
+
+export const toneWav = (seconds: number, hertz: number) =>
+  wavOf(seconds, (frame) => Math.sin((2 * Math.PI * hertz * frame) / RATE) / 2)
+
+const wavOf = (seconds: number, sampleAt: (frame: number) => number) => {
+  const frames = RATE * seconds
   const bytes = new DataView(new ArrayBuffer(44 + frames * 2))
   const text = (offset: number, value: string) =>
     new TextEncoder()
@@ -12,17 +21,14 @@ export const clicksWav = (seconds: number, everySeconds: number) => {
   bytes.setUint32(16, 16, true)
   bytes.setUint16(20, 1, true)
   bytes.setUint16(22, 1, true)
-  bytes.setUint32(24, rate, true)
-  bytes.setUint32(28, rate * 2, true)
+  bytes.setUint32(24, RATE, true)
+  bytes.setUint32(28, RATE * 2, true)
   bytes.setUint16(32, 2, true)
   bytes.setUint16(34, 16, true)
   text(36, 'data')
   bytes.setUint32(40, frames * 2, true)
-  const clickFrames = rate / 50
   Array.from({ length: frames }, (_, frame) => {
-    const loud = frame % (rate * everySeconds) < clickFrames
-    const sample = loud ? Math.sin(frame / 3) * 0.8 : 0
-    bytes.setInt16(44 + frame * 2, Math.round(sample * 32_767), true)
+    bytes.setInt16(44 + frame * 2, Math.round(sampleAt(frame) * 32_767), true)
   })
   return Buffer.from(bytes.buffer)
 }

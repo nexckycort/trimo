@@ -28,7 +28,7 @@ enum AudioMix {
         + cleanupLevels($0.noiseReduction, $0.enhanceVoice, nil)
     }
       + clips.map {
-        [$0.startUs, $0.inUs, $0.outUs, $0.volume, $0.fadeInUs, $0.fadeOutUs]
+        [$0.startUs, $0.inUs, $0.outUs, $0.speed, $0.volume, $0.fadeInUs, $0.fadeOutUs]
           + cleanupLevels($0.noiseReduction, $0.enhanceVoice, $0.duck)
       }
       + overlays.map { [$0.startUs, $0.inUs, $0.outUs, $0.volume] }
@@ -115,21 +115,27 @@ enum AudioMix {
       let requested = CMTimeRange(start: cmTime(us: clip.inUs), duration: cmTime(us: max(clip.outUs - clip.inUs, 0)))
       let range = try await requested.intersection(source.load(.timeRange))
       guard range.duration > .zero else { continue }
-      let start = cmTime(us: clip.startUs) + (range.start - requested.start)
+      let start = cmTime(us: clip.startUs + clip.timelineUs((range.start - requested.start).microseconds))
       TimelineCompositionBuilder.pad(track, to: start)
       try track.insertTimeRange(range, of: source, at: start)
+      if clip.speed != 1 {
+        track.scaleTimeRange(
+          CMTimeRange(start: start, duration: range.duration),
+          toDuration: cmTime(us: clip.timelineUs(range.duration.microseconds))
+        )
+      }
       applyVolume(
         Float(clip.volume),
         fadeInUs: clip.fadeInUs,
         fadeOutUs: clip.fadeOutUs,
         startUs: clip.startUs,
-        durationUs: clip.outUs - clip.inUs,
+        durationUs: clip.durationUs,
         to: parameters
       )
       entries.append(
         CleanupEntry(
           startUs: clip.startUs,
-          endUs: clip.startUs + clip.outUs - clip.inUs,
+          endUs: clip.startUs + clip.durationUs,
           noiseReduction: clip.noiseReduction ?? 0,
           enhance: clip.enhanceVoice ?? false,
           duck: clip.duck
@@ -147,7 +153,7 @@ enum AudioMix {
   private static func lanes(_ clips: [TimelineAudio]) -> [[TimelineAudio]] {
     clips.sorted { $0.startUs < $1.startUs }.reduce(into: [[TimelineAudio]]()) { lanes, clip in
       let free = lanes.firstIndex { lane in
-        lane.last.map { $0.startUs + $0.outUs - $0.inUs <= clip.startUs } ?? true
+        lane.last.map { $0.startUs + $0.durationUs <= clip.startUs } ?? true
       }
       if let free {
         lanes[free].append(clip)

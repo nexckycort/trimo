@@ -12,10 +12,11 @@ import {
   movePlayhead,
   openEditor,
   previewLuma,
+  project,
   toolsHome,
   until,
 } from './support/app'
-import { clicksWav } from './support/clicks-wav'
+import { clicksWav, toneWav } from './support/clicks-wav'
 
 const audio = (page: Page) =>
   page.evaluate(() => {
@@ -182,6 +183,129 @@ flow(
     expect(voice?.durationUs).toBeLessThanOrEqual(elapsedUs)
   },
   { context: { permissions: ['microphone'] } }
+)
+
+flow(
+  'a music clip changes speed and keeps it through a split',
+  async (page) => {
+    await openEditor(page)
+    await chooseAdded(
+      page,
+      () => page.getByRole('button', { name: 'Add media' }).click(),
+      `${media}/trimo-e2e-a.mp4`
+    )
+    const tools = page.getByRole('region', { name: 'Tools' })
+    const inspector = page.getByRole('complementary', { name: 'Inspector' })
+    await tools.getByRole('button', { name: 'Edit' }).waitFor()
+    await tools.getByRole('button', { name: 'Audio' }).click()
+    await choose(
+      page,
+      () => tools.getByRole('button', { name: 'Music' }).click(),
+      { name: 'clicks.wav', mimeType: 'audio/wav', buffer: clicksWav(3, 0.5) }
+    )
+    await expectProject(page, (p) => p.audioClips.length === 1, 'music added')
+
+    await tools.getByRole('button', { name: 'Speed' }).click()
+    await inspector.getByRole('radio', { name: '2×' }).click()
+    await expectProject(
+      page,
+      (p) =>
+        p.audioClips[0]?.speed === 2 &&
+        audioClipEndUs(p.audioClips[0]) === 1_500_000,
+      'the music plays twice as fast in half the time'
+    )
+    await inspector.getByRole('radio', { name: '0.5×' }).click()
+    await expectProject(
+      page,
+      (p) =>
+        p.audioClips[0]?.speed === 0.5 &&
+        audioClipEndUs(p.audioClips[0]) === 6_000_000,
+      'slowed down it takes twice as long'
+    )
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Control+z')
+    await expectProject(
+      page,
+      (p) => p.audioClips[0]?.speed === 2,
+      'Undo steps back one speed'
+    )
+
+    await movePlayhead(page, 1_000_000)
+    await tools.getByRole('button', { name: 'Split' }).click()
+    await expectProject(
+      page,
+      (p) => p.audioClips.length === 2,
+      'Split cuts the sped clip'
+    )
+    expect((await project(page)).audioClips).toMatchObject([
+      { startUs: 0, inUs: 0, outUs: 2_000_000, speed: 2 },
+      { startUs: 1_000_000, inUs: 2_000_000, outUs: 3_000_000, speed: 2 },
+    ])
+  }
+)
+
+await gpuFlow(
+  'slowed music exports whole and at its own pitch',
+  async (page) => {
+    await page.addInitScript(() =>
+      Reflect.deleteProperty(window, 'showSaveFilePicker')
+    )
+    await openEditor(page)
+    await chooseAdded(
+      page,
+      () => page.getByRole('button', { name: 'Add media' }).click(),
+      `${media}/trimo-e2e-a.mp4`
+    )
+    const tools = page.getByRole('region', { name: 'Tools' })
+    await tools.getByRole('button', { name: 'Edit' }).waitFor()
+    await tools.getByRole('button', { name: 'Audio' }).click()
+    await choose(
+      page,
+      () => tools.getByRole('button', { name: 'Music' }).click(),
+      { name: 'tone.wav', mimeType: 'audio/wav', buffer: toneWav(3, 440) }
+    )
+    await tools.getByRole('button', { name: 'Speed' }).click()
+    await page
+      .getByRole('complementary', { name: 'Inspector' })
+      .getByRole('radio', { name: '0.5×' })
+      .click()
+    await expectProject(
+      page,
+      (p) => p.audioClips[0]?.speed === 0.5,
+      'the music is slowed down'
+    )
+
+    await page.getByRole('button', { name: 'Export', exact: true }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Export', exact: true })
+      .click()
+    const status = page.getByRole('region', { name: 'Export', exact: true })
+    await status.locator('progress[value="100"]').waitFor({ timeout: 60_000 })
+    const download = page.waitForEvent('download')
+    await status.getByRole('button', { name: 'Download', exact: true }).click()
+    const file = Bun.file(await (await download).path())
+    const sound = await page.evaluate(
+      async (base64) => {
+        const context = new OfflineAudioContext(1, 1, 48_000)
+        const decoded = await context.decodeAudioData(
+          Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)).buffer
+        )
+        const second = decoded.getChannelData(0).slice(4.5 * 48_000, 264_000)
+        return {
+          seconds: decoded.duration,
+          hertz: second.filter(
+            (sample, at) => sample >= 0 && (second[at - 1] ?? 0) < 0
+          ).length,
+        }
+      },
+      Buffer.from(await file.arrayBuffer()).toString('base64')
+    )
+    expect(Math.abs(sound.seconds - 6)).toBeLessThan(0.1)
+    expect(Math.abs(sound.hertz - 440)).toBeLessThan(5)
+    console.log('ok: the export lasts 6 s and still sounds at 440 Hz')
+  },
+  { timeoutMs: 120_000 }
 )
 
 await gpuFlow(

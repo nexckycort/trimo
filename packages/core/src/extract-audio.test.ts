@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { setClipVolume } from './audio.ts'
+import { audioClipEndUs, setClipVolume } from './audio.ts'
+import { setClipSpeed } from './clip-timing.ts'
 import { toEngineTimeline } from './engine.ts'
 import { canExtractAudio, extractClipAudio } from './extract-audio.ts'
 import { setClipFades } from './fades.ts'
@@ -69,12 +70,22 @@ describe('extractClipAudio', () => {
     expect(extractClipAudio(muted, 'missing', 'voice')).toBe(muted)
   })
 
-  test('does nothing for sped-up or reversed clips', () => {
+  test('a sped clip gives audio at the same speed and length', () => {
+    const fast = setClipSpeed(
+      projectWith(videoAsset('a', 4_000_000)),
+      'clip-a',
+      2
+    )
+    const project = extractClipAudio(fast, 'clip-a', 'x')
+
+    expect(project.audioClips).toMatchObject([
+      { inUs: 0, outUs: 4_000_000, speed: 2 },
+    ])
+    expect(project.audioClips.map(audioClipEndUs)).toEqual([2_000_000])
+  })
+
+  test('does nothing for reversed clips', () => {
     const project = projectWith(videoAsset('a', 4_000_000))
-    const fast = {
-      ...project,
-      clips: project.clips.map((clip) => ({ ...clip, speed: 2 })),
-    }
     const reversed = {
       ...project,
       clips: project.clips.map((clip) => ({
@@ -83,7 +94,6 @@ describe('extractClipAudio', () => {
       })),
     }
 
-    expect(extractClipAudio(fast, 'clip-a', 'x')).toBe(fast)
     expect(extractClipAudio(reversed, 'clip-a', 'x')).toBe(reversed)
   })
 })

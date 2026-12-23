@@ -20,7 +20,8 @@ import { pickOneMedia } from '@/lib/media-import'
 import { reportAndReturn } from '@/lib/nexo'
 import type { Tool, ToolPressContext, ToolState } from '../tools/types'
 import { reverseJobs, reverseMedia } from './reverse-store'
-import { SpeedPanel } from './speed-panel'
+import { ClipSpeedPanel } from './speed-panel'
+import { SPEED_SYMBOL } from './speed-symbol'
 
 const selectedClipOf = (state: ToolState) =>
   state.project.clips.find((clip) => clip.id === state.selection?.id)
@@ -36,15 +37,11 @@ export const timingTools: Tool[] = [
   {
     id: 'clip.speed',
     label: strings.timing.speed,
-    symbol: {
-      ios: 'gauge.with.dots.needle.67percent',
-      android: 'speed',
-      web: 'speed',
-    },
+    symbol: SPEED_SYMBOL,
     scope: 'clip',
     order: 110,
     isEnabled: isVideoSelected,
-    panel: SpeedPanel,
+    panel: ClipSpeedPanel,
   },
   {
     id: 'clip.reverse',

@@ -19,7 +19,7 @@ import { isVideoSelected } from '../tools/selected'
 import type { Tool, ToolPressContext } from '../tools/types'
 import { freezeFrameAt } from './freeze-frame'
 import { toggleReverse } from './reverse'
-import { SpeedPanel } from './speed-panel'
+import { ClipSpeedPanel } from './speed-panel'
 
 export const timingTools: Tool[] = [
   {
@@ -30,7 +30,7 @@ export const timingTools: Tool[] = [
     order: 110,
     shortcut: ['Shift+S'],
     isEnabled: isVideoSelected,
-    panel: SpeedPanel,
+    panel: ClipSpeedPanel,
   },
   {
     id: 'clip.reverse',

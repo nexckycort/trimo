@@ -17,12 +17,14 @@ import LibraryMusicIcon from '~icons/material-symbols/library-music'
 import MicIcon from '~icons/material-symbols/mic-outline'
 import MovieIcon from '~icons/material-symbols/movie-outline'
 import MusicNoteIcon from '~icons/material-symbols/music-note'
+import SpeedIcon from '~icons/material-symbols/speed'
 import TrendingUpIcon from '~icons/material-symbols/trending-up'
 import VolumeUpIcon from '~icons/material-symbols/volume-up'
 import { strings } from '@/i18n/strings'
 import { copyMedia, copyVideoSound, pickFiles } from '@/media/import-media'
 import { removeFile } from '@/storage/opfs'
 import { editorStore } from '../editor-store'
+import { AudioSpeedPanel } from '../timing/speed-panel'
 import { isVideoSelected } from '../tools/selected'
 import type { Tool } from '../tools/types'
 import { playheadUs } from '../transport'
@@ -179,6 +181,15 @@ export const audioTools: Tool[] = [
     },
   },
   {
+    id: 'audio.speed',
+    label: strings.timing.speed,
+    icon: SpeedIcon,
+    scope: 'audio',
+    order: 105,
+    shortcut: ['Shift+S'],
+    panel: AudioSpeedPanel,
+  },
+  {
     id: 'audio.fade',
     label: strings.audio.fade,
     icon: TrendingUpIcon,
@@ -200,7 +211,7 @@ export const audioTools: Tool[] = [
     label: strings.common.delete,
     icon: DeleteIcon,
     scope: 'audio',
-    order: 1000,
+    order: 135,
     shortcut: ['Delete', 'Backspace'],
     tone: 'destructive',
     onPress: (context) => {
