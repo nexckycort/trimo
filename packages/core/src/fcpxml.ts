@@ -5,6 +5,7 @@ import type {
   EngineText,
   EngineTimeline,
 } from './engine.ts'
+import { audioClipDurationUs } from './timeline.ts'
 
 export type FcpxmlOptions = {
   name: string
@@ -124,9 +125,20 @@ export const toFcpxml = (
         clip.uri,
         {
           ...connect(clip.startUs, endOf(clip), -audioLanes[index]!),
-          start: time(frames(clip.inUs)),
+          start: time(clip.speed === 1 ? frames(clip.inUs) : 0),
         },
-        volumeOf(clip.volume)
+        [
+          ...(clip.speed === 1
+            ? []
+            : [
+                timeMapOf(
+                  time(Math.max(1, frames(audioClipDurationUs(clip)))),
+                  time(frames(clip.inUs)),
+                  time(frames(clip.outUs))
+                ),
+              ]),
+          ...volumeOf(clip.volume),
+        ]
       ),
     ]),
   ]
@@ -161,33 +173,15 @@ export const toFcpxml = (
       [
         ...(retimed
           ? [
-              {
-                tag: 'timeMap',
-                attrs: {},
-                children: [
-                  {
-                    tag: 'timept',
-                    attrs: {
-                      time: '0s',
-                      value: time(item.source),
-                      interp: 'linear',
-                    },
-                  },
-                  {
-                    tag: 'timept',
-                    attrs: {
-                      time: time(duration),
-                      value: time(
-                        frames(
-                          item.sourceUs +
-                            (item.toUs - item.fromUs) * segment.speed
-                        )
-                      ),
-                      interp: 'linear',
-                    },
-                  },
-                ],
-              },
+              timeMapOf(
+                time(duration),
+                time(item.source),
+                time(
+                  frames(
+                    item.sourceUs + (item.toUs - item.fromUs) * segment.speed
+                  )
+                )
+              ),
             ]
           : []),
         ...volumeOf(segment.volume),
@@ -299,6 +293,15 @@ export const toFcpxml = (
   return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE fcpxml>\n${serialize(root, 0)}\n`
 }
 
+const timeMapOf = (duration: string, from: string, to: string): Xml => ({
+  tag: 'timeMap',
+  attrs: {},
+  children: [
+    { tag: 'timept', attrs: { time: '0s', value: from, interp: 'linear' } },
+    { tag: 'timept', attrs: { time: duration, value: to, interp: 'linear' } },
+  ],
+})
+
 const volumeOf = (volume: number): Xml[] =>
   volume === 1
     ? []
@@ -358,7 +361,7 @@ const durationOf = (segment: EngineSegment) =>
   Math.round((segment.outUs - segment.inUs) / segment.speed)
 
 const endOf = (item: EngineOverlay | EngineAudio) =>
-  item.startUs + item.outUs - item.inUs
+  item.startUs + audioClipDurationUs(item)
 
 type AssetEntry = {
   id: string

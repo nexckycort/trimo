@@ -66,6 +66,10 @@ export type Asset = typeof Asset.Type
 export const MIN_SPEED = 0.1
 export const MAX_SPEED = 10
 
+const Speed = Schema.Finite.check(
+  Schema.isBetween({ minimum: MIN_SPEED, maximum: MAX_SPEED })
+)
+
 export const ReversedMedia = Schema.Struct({
   assetId: Schema.String,
   inUs: NonNegativeInt,
@@ -200,9 +204,7 @@ export const Clip = Schema.Struct({
   filterIntensity: Schema.optionalKey(Unit),
   fadeInUs: NonNegativeInt,
   fadeOutUs: NonNegativeInt,
-  speed: Schema.Finite.check(
-    Schema.isBetween({ minimum: MIN_SPEED, maximum: MAX_SPEED })
-  ),
+  speed: Speed,
   reversed: Schema.NullOr(ReversedMedia),
   adjust: Schema.optionalKey(Adjustments),
   lut: Schema.optionalKey(Schema.NullOr(ClipLut)),
@@ -355,6 +357,7 @@ export const AudioClip = Schema.Struct({
   fadeInUs: NonNegativeInt,
   fadeOutUs: NonNegativeInt,
   track: NonNegativeInt,
+  speed: Schema.optionalKey(Speed),
   noiseReduction: Schema.optionalKey(Unit),
   enhanceVoice: Schema.optionalKey(Schema.Boolean),
   voice: Schema.optionalKey(Schema.Boolean),

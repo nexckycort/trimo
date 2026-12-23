@@ -106,13 +106,18 @@ const Span = Schema.Struct({
   outUs: Schema.Number,
 })
 
+const AudioSpan = Schema.Struct({
+  ...Span.fields,
+  speed: Schema.optionalKey(Schema.Finite),
+})
+
 const ProjectSummary = Schema.Struct({
   id: Project.fields.id,
   name: Project.fields.name,
   updatedAt: Project.fields.updatedAt,
   assets: Project.fields.assets,
   clips: Project.fields.clips,
-  audioClips: Schema.Array(Span),
+  audioClips: Schema.Array(AudioSpan),
   overlays: Schema.Array(Span),
   texts: Schema.Array(Schema.Struct({ endUs: Schema.Number })),
 })

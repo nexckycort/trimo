@@ -31,7 +31,12 @@ import type {
   TransitionKind,
 } from './project.ts'
 import { stabilizationKey } from './stabilize.ts'
-import { layoutClips, projectEndUs } from './timeline.ts'
+import {
+  audioClipDurationUs,
+  audioSourceUs,
+  layoutClips,
+  projectEndUs,
+} from './timeline.ts'
 
 export type EngineSegment = {
   clipId: string
@@ -86,6 +91,7 @@ export type EngineAudio = {
   volume: number
   fadeInUs: number
   fadeOutUs: number
+  speed: number
   noiseReduction: number
   enhanceVoice: boolean
   duck: EngineDuck | null
@@ -118,7 +124,7 @@ export type EngineCutout = {
   feather: number
 }
 
-export const ENGINE_SCHEMA_VERSION = 9
+export const ENGINE_SCHEMA_VERSION = 10
 
 export type EngineTimeline = {
   schemaVersion: typeof ENGINE_SCHEMA_VERSION
@@ -208,7 +214,10 @@ export const toEngineTimeline = (
       .filter((text) => text.endUs > text.startUs),
     audio: project.audioClips.flatMap((clip) => {
       const asset = project.assets[clip.assetId]
-      const outUs = Math.min(clip.outUs, clip.inUs + durationUs - clip.startUs)
+      const outUs = Math.min(
+        clip.outUs,
+        clip.inUs + Math.floor(audioSourceUs(clip, durationUs - clip.startUs))
+      )
       if (!asset || outUs <= clip.inUs) return []
       return [
         {
@@ -219,7 +228,8 @@ export const toEngineTimeline = (
           outUs,
           sourceDurationUs: asset.durationUs,
           volume: audioTrackOf(project, clip.track).muted ? 0 : clip.volume,
-          ...fitFades(clip, outUs - clip.inUs),
+          ...fitFades(clip, audioClipDurationUs({ ...clip, outUs })),
+          speed: clip.speed ?? 1,
           noiseReduction: noiseReductionOf(clip),
           enhanceVoice: enhanceVoiceOf(clip),
           duck: engineDuck(project, clip, outUs),

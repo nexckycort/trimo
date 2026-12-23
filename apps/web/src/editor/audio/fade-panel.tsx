@@ -1,4 +1,5 @@
 import {
+  audioClipDurationUs,
   clipDurationUs,
   type Fades,
   MAX_FADE_US,
@@ -34,7 +35,7 @@ export function AudioFadePanel() {
     <FadeControls
       clip={clip}
       live={live}
-      lengthUs={clip.outUs - clip.inUs}
+      lengthUs={audioClipDurationUs(clip)}
       change={setAudioClipFades}
     />
   )

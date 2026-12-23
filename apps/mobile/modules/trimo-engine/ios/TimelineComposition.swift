@@ -85,9 +85,16 @@ struct TimelineAudio: Decodable, Equatable {
   let volume: Double
   let fadeInUs: Double
   let fadeOutUs: Double
+  let speed: Double
   let noiseReduction: Double?
   let enhanceVoice: Bool?
   let duck: TimelineDuck?
+
+  var durationUs: Double { timelineUs(outUs - inUs) }
+
+  func timelineUs(_ sourceUs: Double) -> Double {
+    (sourceUs * 100 / (speed * 100).rounded()).rounded(.down)
+  }
 }
 
 struct Timeline: Decodable, Equatable {
@@ -100,7 +107,7 @@ struct Timeline: Decodable, Equatable {
   let overlays: [TimelineOverlay]
   let filters: [TimelineFilterSegment]
 
-  static let schemaVersion = 9
+  static let schemaVersion = 10
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)

@@ -28,8 +28,20 @@ export const setClipSpeed = (
   const target = project.clips.find((clip) => clip.id === clipId)
   if (!target || project.assets[target.assetId]?.kind !== 'video')
     return project
-  const fastestSpeed = (target.outUs - target.inUs) / MIN_CLIP_US
-  const applied =
+  const applied = fitSpeed(target, speed)
+  if (applied === target.speed) return project
+  return updateClip(project, clipId, {
+    speed: applied,
+    keyframes: rescaleKeyframes(target.keyframes, target.speed / applied),
+  })
+}
+
+export const fitSpeed = (
+  source: { inUs: number; outUs: number },
+  speed: number
+) => {
+  const fastestSpeed = (source.outUs - source.inUs) / MIN_CLIP_US
+  return (
     Math.round(
       clamp(
         speed,
@@ -37,11 +49,7 @@ export const setClipSpeed = (
         Math.max(MIN_SPEED, Math.min(MAX_SPEED, fastestSpeed))
       ) * 100
     ) / 100
-  if (applied === target.speed) return project
-  return updateClip(project, clipId, {
-    speed: applied,
-    keyframes: rescaleKeyframes(target.keyframes, target.speed / applied),
-  })
+  )
 }
 
 export const canReverse = (project: Project, clip: Clip) =>

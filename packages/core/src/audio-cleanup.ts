@@ -13,7 +13,7 @@ import {
 } from './project.ts'
 import type { TimeRange } from './remove-ranges.ts'
 import { silencesInSource, type MeasuredEnergy } from './silence-detection.ts'
-import { clamp, layoutClips } from './timeline.ts'
+import { audioClipDurationUs, clamp, layoutClips } from './timeline.ts'
 
 export const DEFAULT_DUCK: AudioDuck = {
   amountDb: 12,
@@ -144,7 +144,7 @@ export const voiceSources = (project: Project): VoiceSource[] => [
         clip.volume > 0 &&
         !project.audioTracks[clip.track]?.muted
     )
-    .map((clip) => ({ ...clip, speed: 1 })),
+    .map((clip) => ({ ...clip, speed: clip.speed ?? 1 })),
 ]
 
 export const voiceWindows = (project: Project) =>
@@ -215,7 +215,8 @@ export const engineDuck = (
 ): EngineDuck | null => {
   if (!clip.duck) return null
   const startUs = clip.startUs - clip.duck.releaseUs
-  const endUs = clip.startUs + outUs - clip.inUs + clip.duck.attackUs
+  const endUs =
+    clip.startUs + audioClipDurationUs({ ...clip, outUs }) + clip.duck.attackUs
   return {
     ...clip.duck,
     ranges: voiceRangesOf(project, clip.id).filter(

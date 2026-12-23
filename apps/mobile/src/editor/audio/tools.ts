@@ -1,6 +1,7 @@
 import {
   addAudioClip,
   addVideoAudio,
+  audioClipEndUs,
   canExtractAudio,
   deleteAudioClip,
   extractClipAudio,
@@ -14,6 +15,8 @@ import * as Haptics from 'expo-haptics'
 import { toast } from '@/components/ui/toast-store'
 import { strings } from '@/i18n/strings'
 import { pickAudio, pickVideoSound } from '@/lib/media-import'
+import { AudioSpeedPanel } from '../timing/speed-panel'
+import { SPEED_SYMBOL } from '../timing/speed-symbol'
 import type { Tool, ToolState } from '../tools/types'
 import { AudioCleanupPanel, ClipCleanupPanel } from './cleanup-panels'
 import { AudioFadePanel, ClipFadePanel } from './fade-panels'
@@ -178,10 +181,7 @@ export const audioTools: Tool[] = [
     playheadRanges: (state) =>
       state.project.audioClips.flatMap((clip) =>
         clip.id === state.selection?.id
-          ? [
-              clip.startUs + MIN_CLIP_US,
-              clip.startUs + clip.outUs - clip.inUs - MIN_CLIP_US,
-            ]
+          ? [clip.startUs + MIN_CLIP_US, audioClipEndUs(clip) - MIN_CLIP_US]
           : []
       ),
     onPress: (context) => {
@@ -200,6 +200,14 @@ export const audioTools: Tool[] = [
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
       context.edit(() => next)
     },
+  },
+  {
+    id: 'audio.speed',
+    label: strings.timing.speed,
+    symbol: SPEED_SYMBOL,
+    scope: 'audio',
+    order: 105,
+    panel: AudioSpeedPanel,
   },
   {
     id: 'audio.fade',

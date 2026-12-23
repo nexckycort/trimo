@@ -105,6 +105,7 @@ export const mixKey = (timeline: EngineTimeline) =>
       clip.inUs,
       clip.outUs,
       clip.volume,
+      clip.speed,
       clip.fadeInUs,
       clip.fadeOutUs,
       clip.noiseReduction,

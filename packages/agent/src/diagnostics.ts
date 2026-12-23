@@ -175,7 +175,7 @@ export function validateProject(
         (k) =>
           k.offsetUs < 0 ||
           k.offsetUs >
-            (item.outUs - item.inUs) / ('speed' in item ? item.speed : 1)
+            (item.outUs - item.inUs) / ('speed' in item ? (item.speed ?? 1) : 1)
       )
     )
       issues.push({ code: 'keyframe_out_of_range', id: item.id })

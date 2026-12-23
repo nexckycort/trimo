@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test'
-import { createProject, insertClips, toEngineTimeline } from '@trimo/core'
+import {
+  addAudioClip,
+  createProject,
+  insertClips,
+  setAudioClipSpeed,
+  toEngineTimeline,
+} from '@trimo/core'
 import {
   audioSchedule,
   reuseLanes,
@@ -60,6 +66,48 @@ test('maps output frames to contiguous source frames at speed on the preview URI
       48_000
     )
   ).toEqual([])
+})
+
+test('a sped audio clip is heard for its sped length from the right source', () => {
+  const video = insertClips(
+    createProject({ id: 'audio', name: 'Schedule', now: 0 }),
+    [
+      {
+        clipId: 'clip',
+        asset: {
+          id: 'a',
+          kind: 'image',
+          uri: '/a.jpg',
+          durationUs: 0,
+          width: 720,
+          height: 480,
+        },
+      },
+    ],
+    0
+  )
+  const music = setAudioClipSpeed(
+    addAudioClip(
+      video,
+      {
+        id: 'song',
+        kind: 'audio',
+        uri: '/song.m4a',
+        durationUs: 4_000_000,
+        width: 0,
+        height: 0,
+      },
+      'music',
+      0
+    ),
+    'music',
+    2
+  )
+  const [span] = audioSchedule(toEngineTimeline(music), 48_000)
+
+  expect(span).toMatchObject({ start: 0, end: 96_000, speed: 2 })
+  if (!span) throw new Error('Missing span')
+  expect(sourceFrame(span, 48_000, 48_000)).toBe(96_000)
 })
 
 const RATE = 48_000

@@ -94,6 +94,7 @@ export function benchTimeline(
       volume: 0.2,
       fadeInUs: 100_000,
       fadeOutUs: 100_000,
+      speed: 1,
       noiseReduction: 0,
       enhanceVoice: false,
       duck: null,

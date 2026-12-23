@@ -20,7 +20,10 @@ export const transcriptClips = (
   })
   return [
     ...placements,
-    ...[...project.audioClips, ...project.overlays]
+    ...project.audioClips
+      .filter((clip) => clip.assetId === assetId)
+      .map((clip) => ({ ...clip, speed: clip.speed ?? 1, backwards: false })),
+    ...project.overlays
       .filter((clip) => clip.assetId === assetId)
       .map((clip) => ({ ...clip, speed: 1, backwards: false })),
   ].map((clip) => {

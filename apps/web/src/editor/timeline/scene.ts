@@ -26,6 +26,7 @@ export type LaneItem = {
   index: number
   assetId: string | null
   inUs: number
+  speed: number
   startUs: number
   endUs: number
   top: number
@@ -71,6 +72,7 @@ export const buildScene = (project: Project, labels: FilterLabels): Scene => {
       index,
       assetId: overlay.assetId,
       inUs: overlay.inUs,
+      speed: 1,
       startUs: overlay.startUs,
       endUs: overlayEndUs(overlay),
       top: overlayTop(index),
@@ -86,6 +88,7 @@ export const buildScene = (project: Project, labels: FilterLabels): Scene => {
       index,
       assetId: clip.assetId,
       inUs: clip.inUs,
+      speed: clip.speed ?? 1,
       startUs: clip.startUs,
       endUs: audioClipEndUs(clip),
       top: audioTop(index),
@@ -101,6 +104,7 @@ export const buildScene = (project: Project, labels: FilterLabels): Scene => {
       index,
       assetId: null,
       inUs: 0,
+      speed: 1,
       startUs: filter.startUs,
       endUs: filter.endUs,
       top: layout.filterTop,
@@ -116,6 +120,7 @@ export const buildScene = (project: Project, labels: FilterLabels): Scene => {
       index,
       assetId: null,
       inUs: 0,
+      speed: 1,
       startUs: text.startUs,
       endUs: text.endUs,
       top: textTop(index),

@@ -49,6 +49,9 @@ export const beatTimesOnTimeline = (
 ) =>
   sourceTimesUs
     .filter((timeUs) => timeUs >= clip.inUs && timeUs < clip.outUs)
-    .map((timeUs) => clip.startUs + timeUs - clip.inUs)
+    .map(
+      (timeUs) =>
+        clip.startUs + Math.round((timeUs - clip.inUs) / (clip.speed ?? 1))
+    )
 
 const isNear = (a: number, b: number) => Math.abs(a - b) < MARKER_MERGE_US

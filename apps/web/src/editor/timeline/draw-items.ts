@@ -133,7 +133,7 @@ const drawWaveform = (
   context.fillStyle = frame.palette.laneAccent
   context.beginPath()
   for (let x = from; x < to; x += WAVE_STEP_PX) {
-    const sourceUs = item.inUs + xToUs(x, frame.view) - anchorUs
+    const sourceUs = item.inUs + (xToUs(x, frame.view) - anchorUs) * item.speed
     const peak =
       waveform.peaks[
         Math.floor((sourceUs * waveform.peaksPerSecond) / 1_000_000)

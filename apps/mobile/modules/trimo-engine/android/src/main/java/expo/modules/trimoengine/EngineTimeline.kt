@@ -105,11 +105,12 @@ data class EngineAudio(
   val volume: Float,
   val fadeInUs: Long,
   val fadeOutUs: Long,
+  val speed: Float = 1f,
   val noiseReduction: Float = 0f,
   val enhanceVoice: Boolean = false,
   val duck: EngineDuck? = null,
 ) {
-  val durationUs: Long get() = outUs - inUs
+  val durationUs: Long get() = (outUs - inUs) * 100 / (speed * 100).roundToLong()
 }
 
 data class EngineTransform(
@@ -167,7 +168,7 @@ data class EngineTimeline(
   )
 
   companion object {
-    const val SCHEMA_VERSION = 9
+    const val SCHEMA_VERSION = 10
 
     fun parse(json: String): EngineTimeline {
       val root = JSONObject(json)
@@ -218,6 +219,7 @@ data class EngineTimeline(
           volume = a.getDouble("volume").toFloat(),
           fadeInUs = a.optDouble("fadeInUs", 0.0).toLong(),
           fadeOutUs = a.optDouble("fadeOutUs", 0.0).toLong(),
+          speed = a.optDouble("speed", 1.0).toFloat().coerceIn(0.1f, 10f),
           noiseReduction = a.optDouble("noiseReduction", 0.0).toFloat().coerceIn(0f, 1f),
           enhanceVoice = a.optBoolean("enhanceVoice", false),
           duck = a.optJSONObject("duck")?.let { d ->
