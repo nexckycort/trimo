@@ -14,7 +14,7 @@ import { EXPORT_CANCELLED, TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { errorSummary } from '@/lib/error-causes'
 import { holdBackgroundWork } from '@/lib/job-queue'
-import type { PickedVideo } from '@/lib/media-import'
+import { discardPicked, type PickedVideo } from '@/lib/media-import'
 
 export const useCompressQueue = create<{ videos: PickedVideo[] }>()(() => ({
   videos: [],
@@ -44,6 +44,8 @@ export const useCompress = () => {
       subscription.remove()
       void TrimoEngine.cancelExport()
       holdBackgroundWork(false)
+      discardPicked(useCompressQueue.getState().videos)
+      useCompressQueue.setState({ videos: [] })
     }
   }, [progress])
 

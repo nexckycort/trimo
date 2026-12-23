@@ -10,6 +10,11 @@ export const holdProject = (id: string) =>
     )
   })
 
+export const anyProjectOpen = async () =>
+  ((await navigator.locks.query()).held ?? []).some((lock) =>
+    lock.name?.startsWith('trimo-project-')
+  )
+
 export const whileHolding = async <T>(id: string, run: () => Promise<T>) => {
   const release = await holdProject(id)
   if (!release) return 'OpenElsewhere' as const

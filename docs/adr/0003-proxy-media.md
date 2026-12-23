@@ -16,3 +16,4 @@ Proxies are a cache, not project data: they are not in the project file and can 
 
 - Import costs a background transcode and disk space (~3 Mbps). The original is playable until its proxy is ready.
 - Deleting a project must delete its proxies.
+- Proxies share a 1 GB budget (`PROXY_BUDGET_BYTES` in `core`). Over it, the home screen evicts the proxies of the projects unused for longest; the last used project always keeps its own, whatever they weigh. Reopening an evicted project plays the originals until its proxies are rebuilt.

@@ -18,6 +18,15 @@ export const proxyOf = async (assetId: string) =>
   (await queued.get(assetId)) ??
   null
 
+export const forgetProxies = (assetIds: ReadonlySet<string>) => {
+  assetIds.forEach((id) => finished.delete(id))
+  useProxies.setState((state) => ({
+    uris: Object.fromEntries(
+      Object.entries(state.uris).filter(([id]) => !assetIds.has(id))
+    ),
+  }))
+}
+
 export const ensureProxies = (assets: Iterable<Asset>) => {
   const state = useProxies.getState()
   const pending = [...assets].filter(

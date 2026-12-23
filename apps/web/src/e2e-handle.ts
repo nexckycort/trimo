@@ -14,6 +14,7 @@ import {
 } from '@/editor/stabilize/stabilize-store'
 import { playheadUs } from '@/editor/transport'
 import { mediaStore } from '@/media/media-store'
+import { trimProxies } from '@/media/proxy-budget'
 import { holdProxyQueue, releaseProxyQueue } from '@/media/proxy-queue'
 import { loadProject, readSession } from '@/projects/project-storage'
 
@@ -25,6 +26,7 @@ export const e2eHandle = {
   analyzeStabilization,
   holdProxyQueue,
   releaseProxyQueue,
+  trimProxies,
   edit,
   select,
   currentSelection,

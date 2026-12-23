@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
+import { appData } from './support/adb.ts'
 import { freshApp, pickSeededMany, SEEDED } from './support/app.ts'
 
 test('compression actions stay reachable with the size controls open', async ({
@@ -18,5 +19,12 @@ test('compression actions stay reachable with the size controls open', async ({
   await start.tap()
   await expect(screen.getByText('Saved to gallery')).toBeVisible({
     timeout: 60_000,
+  })
+  const copies = () =>
+    appData(device, 'find cache/ImagePicker -type f 2>/dev/null | wc -l')
+  expect(copies()).toBe('1')
+  await screen.getByRole('button', 'Done').tap()
+  await expect(async () => expect(copies()).toBe('0')).toPass({
+    timeout: 10_000,
   })
 })

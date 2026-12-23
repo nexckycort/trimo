@@ -47,7 +47,10 @@ export const pickVideoSound = () =>
     )
       .then((energy) => energy.hasAudio)
       .catch(reportAndReturn('media-import', false))
-    if (!hasAudio) return 'silent'
+    if (!hasAudio) {
+      discardPicked([video])
+      return 'silent'
+    }
     const id = randomUUID()
     return {
       id,
@@ -72,8 +75,16 @@ const launchVideoPicker = async (
   })
   if (result.canceled) return []
   const videos = await Promise.all(result.assets.map(toPickedVideo))
+  discardPicked(videos.filter((video) => video.durationUs < MIN_CLIP_US))
   return videos.filter((video) => video.durationUs >= MIN_CLIP_US)
 }
+
+export const discardPicked = (videos: readonly Pick<PickedVideo, 'uri'>[]) =>
+  videos
+    .filter((video) => video.uri.startsWith(Paths.cache.uri))
+    .map((video) => new File(video.uri))
+    .filter((file) => file.exists)
+    .forEach((file) => file.delete())
 
 const toPickedVideo = async (
   picked: ImagePicker.ImagePickerAsset

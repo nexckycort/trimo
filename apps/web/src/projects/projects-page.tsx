@@ -17,7 +17,9 @@ import {
 import { HelpDialog } from '@/feedback/help-dialog'
 import { language, strings } from '@/i18n/strings'
 import { FileDropZone } from '@/media/file-drop-zone'
+import { trimProxies } from '@/media/proxy-budget'
 import { refreshThumbnails } from '@/media/thumbnails'
+import { reportError } from '@/nexo/nexo'
 import {
   importWithProgress,
   isProjectArchive,
@@ -47,6 +49,15 @@ export function ProjectsPage() {
   const [sort, setSort] = useState<ProjectSort>('recent')
   const visible = visibleProjects(projects, query, sort, collator)
   useEffect(() => refreshThumbnails(projects), [projects])
+  useEffect(() => {
+    const idle = requestIdleCallback(
+      () =>
+        void trimProxies().catch((error: unknown) =>
+          reportError(error, { area: 'storage-upkeep' })
+        )
+    )
+    return () => cancelIdleCallback(idle)
+  }, [])
   return (
     <div className='flex h-dvh flex-col'>
       <header className='flex items-center gap-2 border-b px-6 py-3'>
