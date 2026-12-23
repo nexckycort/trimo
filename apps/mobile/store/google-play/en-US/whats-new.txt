@@ -1,3 +1,4 @@
+• Fixed: videos with stereo sound could fail to export or lose audio.
 • Teleprompter for voice-overs: paste your script and read it over the video while it scrolls.
 • See the waveform of your recordings and music on the timeline.
 • Change the speed of any audio clip, from 0.1× to 10×.

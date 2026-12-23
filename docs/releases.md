@@ -13,6 +13,8 @@ Internal testers get a build at once. Production gets it after Google's review; 
 
 To force a build or an OTA: `gh workflow run mobile-release.yml --ref main -f mode=build` (or `mode=update`). Add `-f platform=ios` or `-f platform=android` to ship only one store.
 
+To test a build before production, add `-f play-track=internal`: the AAB reaches only Play's internal testers (TestFlight never goes further by itself). Promote it from the Play Console afterwards. A merge that needs a store build always goes to production, so disable the workflow while merging what you want to test (`gh workflow disable mobile-release.yml`), then enable it and dispatch the build.
+
 ## Store listings
 
 The listing texts live in `apps/mobile/store`, one folder per language, and are pasted by hand into App Store Connect and the Play Console:
