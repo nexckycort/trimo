@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Runs the Media3 classes the app ships against a fake OpenGL that reuses deleted names, as drivers do.
+# It covers media3-patch/frame-dropping-shader-program.patch: on a device the failure is a race.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ENGINE="$HERE/../../apps/mobile/modules/trimo-engine/android"
+WORK="$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/media3-test.XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+
+google=https://dl.google.com/dl/android/maven2
+central=https://repo1.maven.org/maven2
+version="$(sed -nE "s/^def media3Version = '(.*)'$/\1/p" "$ENGINE/build.gradle")"
+android_jar="$(ls "${ANDROID_HOME:-$HOME/Android/Sdk}"/platforms/android-*/android.jar | sort -V | tail -n 1)"
+
+classpath=""
+for module in common effect; do
+  revision="$(sed -nE "s/.*\[.*\b$module: ([0-9]+).*\]\.each.*/\1/p" "$ENGINE/build.gradle")"
+  aar="$ENGINE/maven/androidx/media3/media3-$module/$version-trimo.$revision/media3-$module-$version-trimo.$revision.aar"
+  if [ -z "$revision" ]; then
+    aar="$WORK/$module.aar"
+    curl -fsSL "$google/androidx/media3/media3-$module/$version/media3-$module-$version.aar" -o "$aar"
+  fi
+  echo "media3-$module $version${revision:+-trimo.$revision}"
+  unzip -qp "$aar" classes.jar > "$WORK/$module.jar"
+  classpath="$classpath:$WORK/$module.jar"
+done
+for jar in "$central/com/google/guava/guava/33.4.8-android/guava-33.4.8-android.jar" \
+  "$central/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar" \
+  "$google/androidx/annotation/annotation-jvm/1.9.1/annotation-jvm-1.9.1.jar"; do
+  curl -fsSL "$jar" -o "$WORK/$(basename "$jar")"
+  classpath="$classpath:$WORK/$(basename "$jar")"
+done
+classpath="$classpath:$android_jar"
+
+find "$HERE" -name '*.java' -print0 | xargs -0 javac -nowarn -d "$WORK/out" -cp "$classpath"
+java -cp "$WORK/out$classpath" androidx.media3.effect.FrameDroppingLanesTest
