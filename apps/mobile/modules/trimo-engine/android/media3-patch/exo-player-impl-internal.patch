@@ -1,0 +1,50 @@
+--- libraries/exoplayer/src/main/java/androidx/media3/exoplayer/ExoPlayerImplInternal.java
++++ libraries/exoplayer/src/main/java/androidx/media3/exoplayer/ExoPlayerImplInternal.java
+@@ -73,6 +73,7 @@
+ import androidx.media3.exoplayer.analytics.PlayerId;
+ import androidx.media3.exoplayer.drm.DrmSession;
+ import androidx.media3.exoplayer.image.ImageMetadataListener;
++import androidx.media3.exoplayer.mediacodec.MediaCodecRenderer;
+ import androidx.media3.exoplayer.source.BehindLiveWindowException;
+ import androidx.media3.exoplayer.source.MediaPeriod;
+ import androidx.media3.exoplayer.source.MediaSource.MediaPeriodId;
+@@ -3098,8 +3099,20 @@
+         }
+       }
+       if (!arePrewarmingRenderersHandlingDiscontinuity) {
+-        setAllNonPrewarmingRendererStreamsFinal(
+-            /* streamEndPositionUs= */ readingPeriodHolder.getStartPositionRendererTime());
++        // Trimo patch: the primary audio of a CompositionPlayer carries on into the next period.
++        // Ending it waits for the whole mix, so a longer audio sequence froze the video until it
++        // finished.
++        for (int i = 0; i < renderers.length; i++) {
++          if (canAudioReadThroughDiscontinuity(i, newTrackSelectorResult)) {
++            renderers[i].maybeSetOldStreamToFinal(
++                oldTrackSelectorResult,
++                newTrackSelectorResult,
++                readingPeriodHolder.getStartPositionRendererTime());
++          } else {
++            renderers[i].setAllNonPrewarmingRendererStreamsFinal(
++                /* streamEndPositionUs= */ readingPeriodHolder.getStartPositionRendererTime());
++          }
++        }
+         if (!readingPeriodHolder.isFullyBuffered()) {
+           // The discontinuity caused the period to not be fully buffered. Continue loading from
+           // this period again and discard all other periods we already started loading.
+@@ -3119,6 +3132,16 @@
+     }
+   }
+ 
++  private boolean canAudioReadThroughDiscontinuity(int index, TrackSelectorResult newTracks) {
++    if (!(rendererCapabilities[index] instanceof MediaCodecRenderer)
++        || !((MediaCodecRenderer) rendererCapabilities[index]).readsThroughDiscontinuities()
++        || !newTracks.isRendererEnabled(index)) {
++      return false;
++    }
++    Format format = newTracks.selections[index].getSelectedFormat();
++    return MimeTypes.allSamplesAreSyncSamples(format.sampleMimeType, format.codecs);
++  }
++
+   private boolean isSafeToAdvancePerStream(MediaPeriodHolder current) {
+     MediaPeriodHolder next = checkNotNull(current.getNext());
+     if (current.info.id.isAd() != next.info.id.isAd()) {
