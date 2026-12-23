@@ -54,5 +54,5 @@ test('every text animation looks the same in the preview and in the export', asy
     ).toBeLessThan(SAME)
 })
 
-const STEPS = [0.4, 0.5, 0.9, 1.6]
+const STEPS = [1.3, -0.7, 1.7, 1.2]
 const SAME = 0.01
