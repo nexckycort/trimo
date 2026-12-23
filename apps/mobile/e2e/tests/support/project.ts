@@ -21,6 +21,7 @@ export const openFixtureProject = async (
     | 'mix-long'
     | 'trimmed-cuts'
     | 'short-transitions'
+    | 'many-cuts'
 ) => {
   const generate = GENERATED[fixture]
   const archive = `trimo-e2e-${fixture}.trimo`
@@ -42,14 +43,19 @@ export const openFixtureProject = async (
         : [
             entry(
               'media/a.mp4',
-              fixture === 'rough-cut'
-                ? 'media/trimo-e2e-gaps.mp4'
-                : 'media/trimo-e2e-a.mp4'
+              FIRST_MEDIA[fixture] ?? 'media/trimo-e2e-a.mp4'
             ),
           ]),
-      ...(fixture === 'trimmed-cuts' || fixture === 'short-transitions'
+      ...(fixture === 'trimmed-cuts' ||
+      fixture === 'short-transitions' ||
+      fixture === 'many-cuts'
         ? [
-            entry('media/b.mp4', 'media/trimo-e2e-b.mp4'),
+            entry(
+              'media/b.mp4',
+              fixture === 'many-cuts'
+                ? 'media/trimo-e2e-120fps.mp4'
+                : 'media/trimo-e2e-b.mp4'
+            ),
             entry('media/voice.mp4', 'media/trimo-e2e-gaps.mp4'),
           ]
         : []),
@@ -120,10 +126,34 @@ const shortTransitionsProject = () => {
   })
 }
 
+const manyCutsProject = () => {
+  const project = readProject('trimmed-cuts')
+  return JSON.stringify({
+    ...project,
+    clips: Array.from({ length: 14 }, (_, index) => ({
+      ...project.clips[index % 2],
+      id: `clip-${index}`,
+      inUs: 1_000_000,
+      outUs: 2_230_000,
+      filter: index % 5 === 4 ? null : 'highSaturation',
+      transition:
+        index % 5 === 3 && index < 13
+          ? { kind: 'zoomIn', durationUs: 500_000 }
+          : null,
+    })),
+  })
+}
+
+const FIRST_MEDIA: Partial<Record<string, string>> = {
+  'rough-cut': 'media/trimo-e2e-gaps.mp4',
+  'many-cuts': 'media/trimo-e2e-120fps.mp4',
+}
+
 const GENERATED: Partial<
   Record<string, { from: string; project: () => string }>
 > = {
   'mix-long': { from: 'audio-tracks', project: longMixProject },
+  'many-cuts': { from: 'trimmed-cuts', project: manyCutsProject },
   'short-transitions': {
     from: 'trimmed-cuts',
     project: shortTransitionsProject,
