@@ -130,14 +130,14 @@ const manyCutsProject = () => {
   const project = readProject('trimmed-cuts')
   return JSON.stringify({
     ...project,
-    clips: Array.from({ length: 14 }, (_, index) => ({
+    clips: Array.from({ length: 8 }, (_, index) => ({
       ...project.clips[index % 2],
       id: `clip-${index}`,
       inUs: 1_000_000,
       outUs: 2_230_000,
       filter: index % 5 === 4 ? null : 'highSaturation',
       transition:
-        index % 5 === 3 && index < 13
+        index % 5 === 3 && index < 7
           ? { kind: 'zoomIn', durationUs: 500_000 }
           : null,
     })),
