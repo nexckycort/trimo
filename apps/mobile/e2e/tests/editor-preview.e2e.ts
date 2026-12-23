@@ -1,7 +1,7 @@
 import { setTimeout } from 'node:timers/promises'
 import { test } from '@e2e-dev/mobile'
 import { expect, type Locator } from 'e2e'
-import { adb, clearLog, playbackErrors } from './support/adb.ts'
+import { adb, clearLog, density, playbackErrors } from './support/adb.ts'
 import { createProject, freshApp, SEEDED } from './support/app.ts'
 import { pictureDifference, pixelDifference } from './support/pixels.ts'
 import {
@@ -183,6 +183,30 @@ test('the transform panel has position, zoom and rotation sliders, and holding t
     .toBeLessThan(SAME)
 })
 
+test('the first and last transform sliders drag, clear of the system gesture bar', async ({
+  device,
+  screen,
+}) => {
+  await selectClipAt(screen, device, 0)
+  await openTool(screen, device, screen.getByTestId('tool-clip.transform'))
+  const rotation = screen.getByRole('slider', /^Rotation, /)
+  await expect(rotation).toBeVisible()
+  const last = await box(rotation)
+  const height = Number(
+    /(\d+)x(\d+)\s*$/.exec(adb(device, 'shell', 'wm', 'size'))?.[2]
+  )
+  expect(height - last.y - last.height).toBeGreaterThan(
+    GESTURE_CLEARANCE_DP * density(device)
+  )
+  for (const untouched of ['Position X, 0', 'Rotation, 0°']) {
+    const slider = screen.getByRole('slider', untouched)
+    const from = center(await box(slider))
+    dragWithoutFling(device, from, { x: from.x + 120, y: from.y })
+    await expect(slider).toBeHidden()
+  }
+})
+
+const GESTURE_CLEARANCE_DP = 40
 const REPEATS = [0, 1, 2, 3]
 const SETTLE_MS = 3_000
 const SAME = 0.004

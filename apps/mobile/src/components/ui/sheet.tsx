@@ -148,11 +148,12 @@ function SheetPanel({
   const styles = useStyles()
   const ref = useRef<HostInstance>(null)
   const insets = useSafeAreaInsets()
+  const { modal } = useSheet()
   const { progress, reduceMotion } = presence
   const height = useSharedValue(0)
   const snap = useSharedValue(snapPoints?.[0] ?? 0)
   const drag = useSharedValue(0)
-  const bottom = insets.bottom
+  const bottom = insets.bottom + space.xl
 
   useEffect(() => {
     if (ref.current)
@@ -184,6 +185,7 @@ function SheetPanel({
         }}
         style={[
           styles.panel,
+          modal || snapPoints ? styles.contained : null,
           snapPoints ? { height: Math.max(...snapPoints) + bottom } : null,
           { paddingBottom: bottom },
           animatedStyle,
@@ -307,7 +309,6 @@ const useStyles = createStyles((colors) => ({
     left: 0,
     right: 0,
     bottom: 0,
-    maxHeight: '100%',
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     borderCurve: 'continuous',
@@ -316,6 +317,7 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.card,
     overflow: 'hidden',
   },
+  contained: { maxHeight: '100%' },
   grabberArea: {
     alignItems: 'center',
     justifyContent: 'center',
