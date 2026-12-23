@@ -20,7 +20,7 @@ import {
   type RecordingClock,
   recordedMs,
 } from './recording-clock'
-import { ScriptPanel } from './script-panel'
+import { MirrorSwitch, ScriptPanel } from './script-panel'
 import { Teleprompter } from './teleprompter'
 import { type CameraState, useCamera } from './use-camera'
 import { useCameraTake } from './use-camera-take'
@@ -100,7 +100,9 @@ function CameraRecorder() {
               )}
             </div>
             {settings.prompter.visible && !take.current ? (
-              <ScriptPanel />
+              <ScriptPanel>
+                <MirrorSwitch />
+              </ScriptPanel>
             ) : null}
           </>
         )}
