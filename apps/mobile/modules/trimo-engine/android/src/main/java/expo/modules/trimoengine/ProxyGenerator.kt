@@ -161,7 +161,7 @@ class ProxyGenerator(
     }
 
     fun reject(error: Throwable) {
-      promises.forEach { it.reject("ERR_PROXY", error.message, error) }
+      promises.forEach { it.reject("ERR_PROXY", error.withCauses(), error) }
     }
   }
 

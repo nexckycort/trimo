@@ -117,7 +117,7 @@ class CutoutGenerator(
 
         override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
           if (current !== job) return
-          fail(job, failureCode(exportException), exportException.message)
+          fail(job, failureCode(exportException), exportException.withCauses())
         }
       })
       .build()
@@ -145,7 +145,7 @@ class CutoutGenerator(
           .onSuccess { (coverage, width, height) ->
             if (coverage < MIN_COVERAGE) fail(job, NO_PERSON, "No person was found") else complete(job, width, height)
           }
-          .onFailure { fail(job, failureCode(it), it.message) }
+          .onFailure { fail(job, failureCode(it), it.withCauses()) }
       }
     }
   }

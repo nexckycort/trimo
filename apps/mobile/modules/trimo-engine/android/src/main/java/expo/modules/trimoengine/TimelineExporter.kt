@@ -74,14 +74,14 @@ class TimelineExporter(
   fun export(timelineJson: String, options: ExportOptions, permissions: Permissions?, promise: Promise) {
     handler.post {
       runCatching { prepare(timelineJson, options, permissions, promise) }
-        .onFailure { promise.reject("ERR_EXPORT", it.message, it) }
+        .onFailure { promise.reject("ERR_EXPORT", it.withCauses(), it) }
     }
   }
 
   fun measureLoudness(timelineJson: String, promise: Promise) {
     handler.post {
       runCatching { prepareMeasure(timelineJson, promise) }
-        .onFailure { promise.reject("ERR_EXPORT", it.message, it) }
+        .onFailure { promise.reject("ERR_EXPORT", it.withCauses(), it) }
     }
   }
 
@@ -214,12 +214,15 @@ class TimelineExporter(
       Log.e(TAG, "Export failed: ${exportException.errorCodeName}", exportException)
       finish()
       job.discard()
-      val codec = exportException.codecInfo
-      val code = if (codec != null && codec.isDecoder && !codec.isVideo &&
-        codec.configurationFormat.contains(MimeTypes.AUDIO_AAC)
-      ) "ERR_AAC_DECODER" else "ERR_EXPORT"
-      job.promise.reject(code, exportException.message, exportException)
+      job.promise.reject(failureCode(exportException), exportException.withCauses(), exportException)
     }
+  }
+
+  private fun failureCode(error: ExportException): String {
+    val codec = error.codecInfo ?: return "ERR_EXPORT"
+    if (codec.isVideo) return "ERR_VIDEO_CODEC"
+    if (codec.isDecoder && codec.configurationFormat.contains(MimeTypes.AUDIO_AAC)) return "ERR_AAC_DECODER"
+    return "ERR_EXPORT"
   }
 
   private fun complete(job: ExportJob, options: ExportOptions) {
@@ -241,7 +244,7 @@ class TimelineExporter(
     thread(name = "TrimoExportSave") {
       runCatching(saver)
         .onSuccess { job.promise.resolve(mapOf("uri" to it.toString(), "fileUri" to Uri.fromFile(file).toString())) }
-        .onFailure { job.promise.reject("ERR_EXPORT_SAVE", it.message, it) }
+        .onFailure { job.promise.reject("ERR_EXPORT_SAVE", it.withCauses(), it) }
     }
   }
 
@@ -273,7 +276,7 @@ class TimelineExporter(
           }
           .onFailure {
             job.discard()
-            job.promise.reject("ERR_EXPORT", it.message, it)
+            job.promise.reject("ERR_EXPORT", it.withCauses(), it)
           }
       }
     }

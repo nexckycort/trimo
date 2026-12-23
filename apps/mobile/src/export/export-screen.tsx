@@ -16,7 +16,12 @@ import { type ExportContainer, fileKind } from './export-files'
 import { type ExportJob, useExportJob } from './export-job'
 import { fallbackResolutions } from './fallback-resolutions'
 import { PrimaryButton, SecondaryButton } from './sheet-button'
-import { type OutputFile, type SavedExport, useExport } from './use-export'
+import {
+  type ExportPhase,
+  type OutputFile,
+  type SavedExport,
+  useExport,
+} from './use-export'
 
 export function ExportScreen() {
   const job = useExportJob((state) => state.job)
@@ -64,7 +69,7 @@ function ExportRun({ job }: { job: ExportJob }) {
       {exporter.phase.tag === 'Failed' ? (
         <ExportFailed
           job={job}
-          message={exporter.phase.message}
+          failure={exporter.phase}
           onRetry={exporter.retry}
           onClose={() => back()}
         />
@@ -180,18 +185,20 @@ const share = (file: OutputFile, dialogTitle: string) => {
 
 function ExportFailed({
   job,
-  message,
+  failure,
   onRetry,
   onClose,
 }: {
   job: ExportJob
-  message: string
+  failure: Extract<ExportPhase, { tag: 'Failed' }>
   onRetry: () => void
   onClose: () => void
 }) {
   const styles = useStyles()
   const colors = useColors()
-  const fallbacks = fallbackResolutions(job.project, job.settings)
+  const fallbacks = failure.lowerResolutionMayHelp
+    ? fallbackResolutions(job.project, job.settings)
+    : []
   return (
     <View style={styles.body}>
       <View style={styles.result}>
@@ -205,7 +212,12 @@ function ExportFailed({
           tintColor={colors.destructive}
         />
         <Text style={styles.status}>{strings.export.failed}</Text>
-        <Text style={styles.error}>{message}</Text>
+        <Text style={styles.error}>{failure.message}</Text>
+        {failure.cause ? (
+          <Text style={styles.hint} testID='export-error-cause'>
+            {failure.cause}
+          </Text>
+        ) : null}
         {fallbacks.length > 0 ? (
           <Text style={styles.hint}>
             {strings.export.lowerResolution(job.settings.resolution.label)}

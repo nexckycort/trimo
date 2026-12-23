@@ -45,6 +45,14 @@ export type ExportVideoOptions = {
 
 export type ExportCapabilities = { hevc: boolean; maxFrameRate: number }
 
+export type SourceFormat = {
+  mime: string | null
+  width: number | null
+  height: number | null
+  profile: number | null
+  hdr: boolean
+}
+
 export type TextImage = { uri: string; width: number; height: number }
 
 export type ArchiveProgressEvent = { progress: number }

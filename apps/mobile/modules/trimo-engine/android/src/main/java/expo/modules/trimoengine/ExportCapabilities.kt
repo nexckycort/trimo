@@ -15,10 +15,25 @@ object ExportCapabilities {
   fun probe(context: Context, uris: List<String>): Map<String, Any> = mapOf(
     "hevc" to EncoderUtil.getSupportedEncoders(MimeTypes.VIDEO_H265)
       .any { EncoderUtil.isHardwareAccelerated(it, MimeTypes.VIDEO_H265) },
-    "maxFrameRate" to (uris.maxOfOrNull { frameRate(context, it) } ?: 0f).toDouble(),
+    "maxFrameRate" to (uris.maxOfOrNull { uri -> videoTracks(context, uri).maxOfOrNull(::frameRateOf) ?: 0f } ?: 0f).toDouble(),
   )
 
-  private fun frameRate(context: Context, uri: String): Float {
+  fun sourceFormats(context: Context, uris: List<String>): List<Map<String, Any?>> =
+    uris.map { videoTracks(context, it).firstOrNull() }.map { format ->
+      mapOf(
+        "mime" to format?.getString(MediaFormat.KEY_MIME),
+        "width" to format?.intOrNull(MediaFormat.KEY_WIDTH),
+        "height" to format?.intOrNull(MediaFormat.KEY_HEIGHT),
+        "profile" to format?.intOrNull(MediaFormat.KEY_PROFILE),
+        "hdr" to (format?.intOrNull(MediaFormat.KEY_COLOR_TRANSFER) in HDR_TRANSFERS),
+      )
+    }
+
+  private val HDR_TRANSFERS = setOf(MediaFormat.COLOR_TRANSFER_HLG, MediaFormat.COLOR_TRANSFER_ST2084)
+
+  private fun MediaFormat.intOrNull(key: String) = if (containsKey(key)) getInteger(key) else null
+
+  private fun videoTracks(context: Context, uri: String): List<MediaFormat> {
     val extractor = MediaExtractor()
     return try {
       val parsed = Uri.parse(uri)
@@ -30,9 +45,8 @@ object ExportCapabilities {
       (0 until extractor.trackCount)
         .map { extractor.getTrackFormat(it) }
         .filter { it.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
-        .maxOfOrNull { frameRateOf(it) } ?: 0f
     } catch (error: Exception) {
-      0f
+      emptyList()
     } finally {
       extractor.release()
     }
