@@ -13,6 +13,7 @@ import {
   type HostInstance,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
@@ -65,6 +66,8 @@ function useSheet() {
 }
 
 const GESTURE_CLEARANCE = 48
+const SHORT_WINDOW_CLEARANCE = 32
+const SHORT_WINDOW_HEIGHT = 700
 
 type SheetDragValue = {
   snap: SharedValue<number>
@@ -154,8 +157,11 @@ function SheetPanel({
   const height = useSharedValue(0)
   const snap = useSharedValue(snapPoints?.[0] ?? 0)
   const drag = useSharedValue(0)
-  const bottom =
-    insets.bottom === 0 ? 0 : Math.max(insets.bottom, GESTURE_CLEARANCE)
+  const clearance =
+    useWindowDimensions().height < SHORT_WINDOW_HEIGHT
+      ? SHORT_WINDOW_CLEARANCE
+      : GESTURE_CLEARANCE
+  const bottom = insets.bottom === 0 ? 0 : Math.max(insets.bottom, clearance)
 
   useEffect(() => {
     if (ref.current)
