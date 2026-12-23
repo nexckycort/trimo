@@ -115,7 +115,7 @@ The mix check (`Analizar mezcla`) runs the whole timeline through the export mix
 What got the time down, in order of impact:
 
 - The analyzer feeds audio-only items (`removeVideo`), so no video frames are ever decoded.
-- The patched Media3 batches up to 64 consecutive AAC samples into one MediaCodec input buffer (`media3-patch/batch-audio-decode.patch`): queueing an input buffer costs a binder round-trip, which used to dominate. Only AOSP software decoders batch, and the decoded PCM is bit-identical.
+- The patched Media3 batches consecutive AAC samples into one MediaCodec input buffer, up to 16 in stereo and never over 8 KB (`media3-patch/batch-audio-decode.patch`): queueing an input buffer costs a binder round-trip, which used to dominate. Only the AOSP Codec2 software decoder batches, and the decoded PCM is bit-identical within those limits; past them it fails or drops audio.
 - The true-peak interpolation and the meter's input conversion lost their per-sample allocations.
 
 The analyzer must keep matching the export mixer exactly, so the readings stay identical; the parity fixtures in `apps/mobile/modules/trimo-engine/fixtures/loudness-parity.txt` and `apps/mobile/modules/trimo-engine/loudness-parity.test.ts` pin the meter, and the mix e2e (`apps/mobile/e2e/tests/mix-check.e2e.ts`) pins the flow.
