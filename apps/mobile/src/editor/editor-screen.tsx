@@ -1,4 +1,4 @@
-import { layoutClips, type MediaUser, projectEndUs } from '@trimo/core'
+import { projectEndUs } from '@trimo/core'
 import { media } from '@trimo/theme'
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react'
 import { View } from 'react-native'
@@ -22,6 +22,7 @@ import {
   setPreviewFullscreen,
   usePreviewFullscreen,
 } from './fullscreen/fullscreen-store'
+import { replaceMissing, showMissing } from './missing-media-actions'
 import { withoutOverlay } from './overlay/lift'
 import { useLiftedOverlayId } from './overlay/lift-store'
 import { OverlayHandle } from './overlay/overlay-handle'
@@ -34,7 +35,7 @@ import { cancelMotionAnalyses } from './stabilize/stabilize-store'
 import { TextHandle } from './text/text-handle'
 import { withoutText } from './text/use-text-image'
 import { ToolBar } from './tools/tool-bar'
-import { ToolProvider } from './tools/tool-context'
+import { ToolProvider, useTool } from './tools/tool-context'
 import { ToolHosts } from './tools/tool-hosts'
 import { ToolSheet } from './tools/tool-sheet'
 import { useToolStore } from './tools/tool-store'
@@ -150,6 +151,7 @@ function EditorStage({
   chrome: ReactNode
   children: ReactNode
 }) {
+  const tool = useTool()
   const project = useShownProject()
   const croppingClipId = useCroppingClipId()
   const liftedTextId = useEditor((state) => state.selectedTextId)
@@ -177,23 +179,12 @@ function EditorStage({
       previewRef={previewRef}
       playback={playback}
       isPlaying={isPlaying}
-      onSelectMissing={(missing) => void showMissing(missing, playback)}
+      onSelectMissing={(missing) => void showMissing(missing, tool)}
+      onReplaceMissing={(missing) => void replaceMissing(missing, tool)}
     >
       {children}
     </Preview>
   )
-}
-
-const showMissing = async (missing: MediaUser, playback: Playback) => {
-  if (playback.playing.get()) await playback.pause()
-  const project = useEditor.getState().history.present
-  const items = {
-    clip: layoutClips(project.clips),
-    overlay: project.overlays,
-    audio: project.audioClips,
-  }[missing.scope]
-  playback.jump(items.find((item) => item.id === missing.id)?.startUs ?? 0)
-  useEditor.getState().setSelection({ scope: missing.scope, id: missing.id })
 }
 
 const EDGES = ['top', 'left', 'right'] as const

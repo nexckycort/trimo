@@ -51,6 +51,7 @@ export const esEditing: EditingStrings = {
     missingFromGallery:
       'Un video o foto de este proyecto se borró de tu galería. Reemplázalo para exportar.',
     missingMedia: (item) => `Falta: ${item}. Toca para seleccionar.`,
+    replaceMissing: (item) => `Falta: ${item}. Toca para reemplazar.`,
     missingClip: (number) => `clip ${number}`,
     missingOverlay: (number) => `superposición ${number}`,
     missingAudio: (number) => `audio ${number}`,
