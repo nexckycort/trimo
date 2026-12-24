@@ -1,6 +1,6 @@
-# Fonts and text animations
+# Fonts, text animations and sound effects
 
-How the font and animation libraries behind the text tools work. Read [Editor tools](editor-tools.md) first.
+How the three libraries behind the text and audio tools work. Read [Editor tools](editor-tools.md) first.
 
 ## Fonts
 
@@ -13,3 +13,9 @@ On the web, imported files and their list (`fonts/library.json`) live in OPFS. A
 Animations (`text.animation` 250) has three tabs that combine: In, Out and Loop. The loop only runs between the other two and eases in and out of them. Every engine reads the same formulas, pinned by `packages/core/fixtures/text-animation/cases.json`; changing one means updating `core`, the mobile worklet, Kotlin, Swift and the web engine, then regenerating the fixture. A selected text is drawn by the editor while it is being edited and by the engine while it plays or this panel is open (`editor/text/engine-text-store.ts`), so the effects the editor can't draw are always the real ones.
 
 On the web, blur uses up to 16 cached rasters per text and glow one halo raster; wave, reveal and the blinking cursor are computed in the text shader. A loop or a cursor keeps the preview redrawing. `bun run golden:text` in `packages/web-engine` covers the effects on a machine with a GPU.
+
+## Sound effects
+
+Sound effects (`audio.sounds` 120) come from `SOUND_EFFECTS` in `core`; the files and their credits are in `apps/mobile/assets/sounds/`. Adding one copies it to the media library and puts an ordinary audio clip at the playhead.
+
+On the web, adding one copies it to `media/sound-<id>.m4a` in OPFS. Favorites are a browser preference. The agent commands don't list the library.

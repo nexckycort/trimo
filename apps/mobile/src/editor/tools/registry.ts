@@ -16,6 +16,7 @@ import { overlayTools } from '../overlay/tools'
 import { recordTools } from '../record/tools'
 import { roughCutTools } from '../rough-cut/tools'
 import { socialTools } from '../social/tools'
+import { soundTools } from '../sounds/tools'
 import { stabilizeTools } from '../stabilize/tools'
 import { stickerTools } from '../stickers/tools'
 import { storyboardTools } from '../storyboard/tools'
@@ -46,6 +47,7 @@ export const TOOLS: readonly Tool[] = [
   ...recordTools,
   ...roughCutTools,
   ...socialTools,
+  ...soundTools,
   ...stabilizeTools,
   ...stickerTools,
   ...storyboardTools,

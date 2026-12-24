@@ -233,6 +233,32 @@ export const setAudioClipVolume = (
     volume: clamp(volume, 0, 1),
   }))
 
+export const duplicateAudioClip = (
+  project: Project,
+  clipId: string,
+  newClipId: string
+): Project => {
+  const clip = project.audioClips.find((candidate) => candidate.id === clipId)
+  if (!clip) return project
+  const startUs = audioClipEndUs(clip)
+  const endUs = startUs + audioClipDurationUs(clip)
+  const span = { startUs, endUs }
+  const copy = {
+    ...clip,
+    id: newClipId,
+    startUs,
+    track:
+      freeAudioTrack(project, span, clip.track) ??
+      placementTrack(project, span),
+  }
+  return {
+    ...project,
+    audioClips: project.audioClips.flatMap((item) =>
+      item === clip ? [clip, copy] : [item]
+    ),
+  }
+}
+
 export const deleteAudioClip = (project: Project, clipId: string): Project => {
   const audioClips = project.audioClips.filter((clip) => clip.id !== clipId)
   if (audioClips.length === project.audioClips.length) return project

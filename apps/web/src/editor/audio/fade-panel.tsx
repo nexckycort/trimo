@@ -53,6 +53,7 @@ function FadeControls({
   change: (project: Project, id: string, fades: Fades) => Project
 }) {
   const maxSeconds = Math.min(MAX_FADE_US, lengthUs) / US_PER_SECOND
+  const short = maxSeconds < 1
   const rows = [
     {
       label: strings.audio.fadeIn,
@@ -83,8 +84,8 @@ function FadeControls({
             value={row.seconds}
             min={0}
             max={maxSeconds}
-            step={0.1}
-            format={formatSeconds}
+            step={short ? 0.05 : 0.1}
+            format={short ? formatShortSeconds : formatSeconds}
             change={(project, seconds) =>
               change(project, clip.id, row.fades(seconds))
             }
@@ -96,3 +97,5 @@ function FadeControls({
 }
 
 const formatSeconds = (seconds: number) => `${seconds.toFixed(1)} s`
+
+const formatShortSeconds = (seconds: number) => `${seconds.toFixed(2)} s`
