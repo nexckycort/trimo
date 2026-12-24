@@ -60,7 +60,8 @@ const granular = [
   },
   {
     name: 'set_clip_look',
-    description: 'Set a clip filter, effect and adjustment values.',
+    description:
+      'Set a clip filter, effect, adjustment values and mask. A mask shows the project background around its shape: x and y are its center from 0 to 1 in the visible frame, width and height scale the shape, rotation is clockwise degrees and feather goes from 0 to 1. "linear" keeps the side above its edge and "mirror" keeps a band. null removes it.',
   },
   {
     name: 'set_clip_framing',

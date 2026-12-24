@@ -22,6 +22,8 @@ import {
   DEFAULT_TRANSITION_US,
   FilterKind,
   EffectKind,
+  Mask,
+  setMask,
   TransitionKind,
   type Project,
 } from '@trimo/core'
@@ -52,6 +54,7 @@ export const SetClipLook = Schema.Struct({
   adjust: Schema.optionalKey(Adjust),
   effect: Schema.optionalKey(Schema.Union([EffectKind, Schema.Null])),
   effectIntensity: Schema.optionalKey(intensity),
+  mask: Schema.optionalKey(Schema.NullOr(Mask)),
 })
 export const SetTransition = Schema.Struct({
   op: Schema.Literal('set_transition'),
@@ -165,8 +168,12 @@ export const handleLookTransition = (
       op.effect === undefined
         ? adjusted
         : setClipEffect(adjusted, id, op.effect)
-    return op.effectIntensity === undefined
-      ? effected
-      : setClipEffectIntensity(effected, id, op.effectIntensity)
+    const effectSet =
+      op.effectIntensity === undefined
+        ? effected
+        : setClipEffectIntensity(effected, id, op.effectIntensity)
+    return op.mask === undefined
+      ? effectSet
+      : setMask(effectSet, { kind: 'clip', id }, op.mask)
   }, project)
 }

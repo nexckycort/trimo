@@ -29,6 +29,35 @@ test('set_clip_look applies a filter and effect', () => {
   })
 })
 
+test('set_clip_look places a mask, keeps it through other edits and removes it', () => {
+  const mask = {
+    shape: 'linear',
+    feather: 0.8,
+    invert: false,
+    y: 0.7,
+    rotation: 10,
+  } as const
+  const masked = handleLookTransition(project, {
+    op: 'set_clip_look',
+    clipId: '*',
+    mask,
+  })
+  expect(masked.clips.map((clip) => clip.mask)).toEqual([mask])
+  expect(
+    handleLookTransition(masked, {
+      op: 'set_clip_look',
+      clipId: 'clip',
+      filter: 'warm',
+    }).clips[0]?.mask
+  ).toEqual(mask)
+  const cleared = handleLookTransition(masked, {
+    op: 'set_clip_look',
+    clipId: 'clip',
+    mask: null,
+  })
+  expect(cleared.clips[0]?.mask ?? null).toBeNull()
+})
+
 test('set_transition applies to a clip and its neighbor', () => {
   const changed = handleLookTransition(project, {
     op: 'set_transition',

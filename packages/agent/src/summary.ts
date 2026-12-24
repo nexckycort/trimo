@@ -42,6 +42,7 @@ export const summarizeProject = (project: Project) => ({
     flipX: clip.flipX,
     flipY: clip.flipY,
     ...(clip.adjust && { adjust: clip.adjust }),
+    ...(clip.mask && { mask: clip.mask }),
     ...(clip.keyframes.length > 0 && { keyframes: clip.keyframes.length }),
   })),
   overlays: project.overlays.map((item) => ({
