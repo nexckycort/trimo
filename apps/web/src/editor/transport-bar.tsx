@@ -12,7 +12,13 @@ import { strings } from '@/i18n/strings'
 import { LiveSpectrum } from './audio/live-spectrum'
 import { canRedo, canUndo, editorStore } from './editor-store'
 import { redoWithNotice, undoWithNotice } from './history-notice'
-import { onPlayhead, playbackStore, togglePlayback } from './playback'
+import {
+  onPlayhead,
+  playbackStore,
+  seekPlayback,
+  stepFrames,
+  togglePlayback,
+} from './playback'
 import {
   togglePreviewFullscreen,
   usePreviewFullscreen,
@@ -20,6 +26,7 @@ import {
 import { formatTimecode, frameOf } from './transport/timecode'
 
 export function TransportBar() {
+  const fullscreen = usePreviewFullscreen()
   const fps = useSelector(
     editorStore,
     (state) => state.history.present.canvas.fps
@@ -31,6 +38,7 @@ export function TransportBar() {
     <div className='flex h-11 shrink-0 items-center gap-3 px-3 text-sm tabular-nums'>
       <PlayButton />
       <Timecode fps={fps} />
+      {fullscreen && <ScrubBar durationUs={durationUs} />}
       <span className='text-muted-foreground' aria-label={strings.web.duration}>
         {formatTimecode(durationUs, fps)}
       </span>
@@ -116,4 +124,40 @@ function Timecode({ fps }: { fps: number }) {
     })
   }, [fps])
   return <output ref={ref} aria-label={strings.web.playhead} />
+}
+
+const ARROW_FRAMES: Record<string, 1 | -1 | undefined> = {
+  ArrowLeft: -1,
+  ArrowDown: -1,
+  ArrowRight: 1,
+  ArrowUp: 1,
+}
+
+function ScrubBar({ durationUs }: { durationUs: number }) {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const slider = ref.current!
+    slider.max = String(durationUs)
+    return onPlayhead((timeUs) => {
+      slider.value = String(timeUs)
+    })
+  }, [durationUs])
+  return (
+    <input
+      ref={ref}
+      type='range'
+      min={0}
+      defaultValue={0}
+      disabled={durationUs <= 0}
+      aria-label={strings.editor.playbackPosition}
+      className='h-1 min-w-0 flex-1 cursor-pointer accent-tint'
+      onChange={(event) => seekPlayback(event.target.valueAsNumber)}
+      onKeyDown={(event) => {
+        const frames = ARROW_FRAMES[event.key]
+        if (!frames) return
+        event.preventDefault()
+        stepFrames(frames)
+      }}
+    />
+  )
 }
