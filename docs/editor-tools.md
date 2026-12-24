@@ -73,7 +73,7 @@ The mobile Transcript tool (`apps/mobile/src/editor/transcript/`, `clip.transcri
 
 The Mask panel and its handles are described in [ADR 18](adr/0018-masks.md).
 
-Font, Animations and Sound effects are described in [Fonts, text animations and sound effects](text-and-sound-libraries.md).
+Font, Animations and Sound effects are described in [Fonts, text templates, text animations and sound effects](text-and-sound-libraries.md).
 
 Suggested: clip timing 150–290 (speed, reverse, freeze, duplicate, replace), look 410–490 (adjust, chroma key, mask, blend), audio extras 310–390 (fades, extract audio), captions in `menu:text` 200, voice-over in `menu:audio` 200, canvas/transform at `root` 600, camera at `root` 850.
 

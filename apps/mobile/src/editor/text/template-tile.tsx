@@ -1,0 +1,109 @@
+import type { TextTemplateLayer } from '@trimo/core'
+import { media, Spacing } from '@trimo/theme'
+import type { ReactNode } from 'react'
+import { Pressable, Text, View } from 'react-native'
+import { createStyles } from '@/theme/use-theme'
+import { FontText } from './font-text'
+
+type Look = Pick<
+  TextTemplateLayer,
+  'font' | 'color' | 'background' | 'stroke' | 'shadow'
+>
+
+type TileProps = {
+  label: string
+  selected?: boolean
+  testID: string
+  onPress: () => void
+  onLongPress?: () => void
+}
+
+export const TEMPLATE_HEIGHT = 76
+
+export function TemplateTile({
+  look,
+  sample,
+  ...props
+}: TileProps & { look: Look; sample: string }) {
+  const styles = useStyles()
+  return (
+    <TileFrame {...props}>
+      <View style={look.background ? styles.box : null}>
+        <FontText
+          font={look.font}
+          style={[styles.sample, lookStyle(look)]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.5}
+          allowFontScaling={false}
+        >
+          {sample}
+        </FontText>
+      </View>
+    </TileFrame>
+  )
+}
+
+export function TileFrame({
+  label,
+  selected = false,
+  testID,
+  onPress,
+  onLongPress,
+  children,
+}: TileProps & { children: ReactNode }) {
+  const styles = useStyles()
+  return (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      testID={testID}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      style={styles.option}
+    >
+      <View style={[styles.tile, selected && styles.selected]}>{children}</View>
+      <Text
+        style={[styles.label, selected && styles.selectedLabel]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+const lookStyle = (look: Look) => ({
+  color: look.color,
+  textShadowColor: look.stroke?.color ?? media.textShadow,
+  textShadowRadius: look.stroke || look.shadow ? 3 : 0,
+  textShadowOffset: { width: 0, height: look.stroke ? 0 : 1 },
+})
+
+const useStyles = createStyles((colors) => ({
+  option: { alignItems: 'center', gap: Spacing.xs, width: 92 },
+  tile: {
+    width: 92,
+    height: 56,
+    borderRadius: 10,
+    borderCurve: 'continuous',
+    borderWidth: 2,
+    borderColor: 'transparent',
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.xs,
+    backgroundColor: colors.muted,
+  },
+  selected: { borderColor: colors.tint },
+  box: {
+    backgroundColor: media.dim,
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  sample: { fontSize: 18 },
+  label: { color: colors.mutedForeground, fontSize: 11 },
+  selectedLabel: { color: colors.foreground },
+}))
