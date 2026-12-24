@@ -294,6 +294,10 @@ export const esVisual: VisualStrings = {
     spill: 'Derrame',
     mask: 'Máscara',
     maskNone: 'Ninguna',
+    maskWidth: 'Ancho',
+    maskHeight: 'Alto',
+    maskArea:
+      'Máscara. Arrástrala para moverla, pellizca para cambiar su tamaño y gira para rotarla.',
     shapes: {
       circle: 'Círculo',
       rect: 'Rectángulo',

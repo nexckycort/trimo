@@ -1,12 +1,16 @@
 import {
   chooseMaskShape,
   DEFAULT_MASK,
+  type LookTarget,
+  MASK_PLACEMENT,
   type Mask,
   MaskShape,
+  maskPlacement,
   setMask,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
-import { Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
+import { Button, ButtonText } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import {
   ToggleGroup,
@@ -15,29 +19,58 @@ import {
 } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
-import { useSelectedOverlay, useTool } from '../tools/tool-context'
+import { useSeekIntoClip } from '../framing/use-placed-clip'
+import {
+  useSelectedClip,
+  useSelectedOverlay,
+  useTool,
+} from '../tools/tool-context'
 import { LookSlider } from './look-slider'
+import { hasHandle } from './mask-geometry'
+import { liveMask, placeMask } from './placed-mask'
 
 const NONE = 'none'
 
-export function MaskPanel() {
-  const styles = useStyles()
+export function ClipMaskPanel() {
+  const clip = useSelectedClip()
+  useSeekIntoClip()
+  return clip ? (
+    <MaskControls target={{ kind: 'clip', id: clip.id }} mask={clip.mask} />
+  ) : null
+}
+
+export function OverlayMaskPanel() {
   const overlay = useSelectedOverlay()
+  return overlay ? (
+    <MaskControls
+      target={{ kind: 'overlay', id: overlay.id }}
+      mask={overlay.mask}
+    />
+  ) : null
+}
+
+function MaskControls({
+  target,
+  mask = null,
+}: {
+  target: LookTarget
+  mask?: Mask | null
+}) {
+  const styles = useStyles()
   const { edit } = useTool()
-  if (!overlay) return null
-  const mask = overlay.mask ?? null
-  const target = { kind: 'overlay', id: overlay.id } as const
   const update = (next: Mask | null) =>
     edit((project) => setMask(project, target, next))
+  const placed = liveMask(mask ?? DEFAULT_MASK)
+  const shape = mask?.shape ?? DEFAULT_MASK.shape
   return (
-    <View style={styles.panel}>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.panel}>
       <ToggleGroup
         type='single'
         value={mask?.shape ?? NONE}
         accessibilityLabel={strings.look.mask}
         onValueChange={(value) => {
-          const shape = MaskShape.literals.find((literal) => literal === value)
-          update(chooseMaskShape(mask, shape ?? null))
+          const next = MaskShape.literals.find((literal) => literal === value)
+          update(chooseMaskShape(mask, next ?? null))
         }}
       >
         <ToggleGroupItem
@@ -46,24 +79,22 @@ export function MaskPanel() {
         >
           <ToggleGroupItemIcon name={SHAPE_SYMBOLS.none} />
         </ToggleGroupItem>
-        {MaskShape.literals.map((shape) => (
+        {MaskShape.literals.map((option) => (
           <ToggleGroupItem
-            key={shape}
-            value={shape}
-            accessibilityLabel={strings.look.shapes[shape]}
+            key={option}
+            value={option}
+            accessibilityLabel={strings.look.shapes[option]}
           >
-            <ToggleGroupItemIcon name={SHAPE_SYMBOLS[shape]} />
+            <ToggleGroupItemIcon name={SHAPE_SYMBOLS[option]} />
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
       <LookSlider
         label={strings.look.feather}
-        value={mask?.feather ?? DEFAULT_MASK.feather}
+        value={placed.feather}
         range='unit'
         disabled={mask === null}
-        change={(project, feather) =>
-          mask ? setMask(project, target, { ...mask, feather }) : project
-        }
+        change={(project, feather) => placeMask(project, target, { feather })}
       />
       <View style={styles.row}>
         <Text style={styles.label} maxFontSizeMultiplier={1.5}>
@@ -77,8 +108,75 @@ export function MaskPanel() {
             if (mask) update({ ...mask, invert })
           }}
         />
+        <View style={styles.space} />
+        <Button
+          variant='outline'
+          size='sm'
+          disabled={mask === null || !isPlaced(mask)}
+          onPress={() => {
+            if (mask) update({ ...mask, ...MASK_PLACEMENT })
+          }}
+        >
+          <ButtonText>{strings.look.reset}</ButtonText>
+        </Button>
       </View>
-    </View>
+      <View>
+        {PLACEMENT_ROWS.filter((row) => row.applies(shape)).map((row) => (
+          <LookSlider
+            key={row.key}
+            label={row.label}
+            value={placed[row.key]}
+            range={row.range}
+            disabled={mask === null}
+            change={(project, value) =>
+              placeMask(project, target, { [row.key]: value })
+            }
+          />
+        ))}
+      </View>
+    </ScrollView>
+  )
+}
+
+const always = () => true
+
+const PLACEMENT_ROWS = [
+  {
+    key: 'x',
+    label: strings.framing.positionX,
+    range: 'position',
+    applies: always,
+  },
+  {
+    key: 'y',
+    label: strings.framing.positionY,
+    range: 'position',
+    applies: always,
+  },
+  {
+    key: 'width',
+    label: strings.look.maskWidth,
+    range: 'size',
+    applies: (shape: MaskShape) => hasHandle(shape, 'width'),
+  },
+  {
+    key: 'height',
+    label: strings.look.maskHeight,
+    range: 'size',
+    applies: (shape: MaskShape) => hasHandle(shape, 'height'),
+  },
+  {
+    key: 'rotation',
+    label: strings.framing.rotation,
+    range: 'degrees',
+    applies: always,
+  },
+] as const
+
+const isPlaced = (mask: Mask) => {
+  const placed = maskPlacement(mask)
+  return PLACEMENT_ROWS.some(
+    (row) => placed[row.key] !== MASK_PLACEMENT[row.key]
   )
 }
 
@@ -106,10 +204,12 @@ const useStyles = createStyles((colors) => ({
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.md,
   },
+  scroll: { flex: 1 },
+  space: { flex: 1 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: Spacing.md,
     minHeight: 44,
   },
   label: { color: colors.foreground, fontSize: 14 },

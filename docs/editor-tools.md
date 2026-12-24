@@ -58,8 +58,8 @@ A selection scope has no Back button: tapping outside the selection or the syste
 
 | Scope | Taken today |
 | --- | --- |
-| `root` | Media 50, Audio 200, Text 300, Overlay 400, Filters 500, Edit 550, Canvas 600, Social preview 650, Storyboard 670, Chapters 675, Record 850 |
-| `clip` | Split 100, Speed 110, Volume 120, Animation 125, Delete 135, To overlay 145, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Silences 240, Transcript 245, Snap cuts 250, Fade 310, Extract audio 320, Clean up 330, Filters 400, Effects 405, Adjust 410, HSL 415, Transform 500, Crop 510, Curve 520, Stabilize 530 |
+| `root` | Media 50, Audio 200, Text 300, Overlay 400, Filters 500, Background 520, Edit 550, Canvas 600, Social preview 650, Storyboard 670, Chapters 675, Record 850 |
+| `clip` | Split 100, Speed 110, Volume 120, Animation 125, Delete 135, To overlay 145, Reverse 170, Freeze 190, Duplicate 210, Replace 230, Silences 240, Transcript 245, Snap cuts 250, Fade 310, Extract audio 320, Clean up 330, Filters 400, Effects 405, Adjust 410, HSL 415, Mask 420, Transform 500, Crop 510, Curve 520, Stabilize 530 |
 | `audio` | Split 100, Speed 105, Volume 110, Fade 120, Delete 135, Duplicate 210, Clean up 320 |
 | `text` | Link 40 (captions only), Templates 50, Edit 100, Duplicate 110 (web; mobile duplicates from the preview), Font 150, Words 160, Style 200, Animation 250, Curve 260, Delete 1000 |
 | `transition` | Transition 100 |
@@ -70,6 +70,8 @@ A selection scope has no Back button: tapping outside the selection or the syste
 | `menu:filters` | Add filter 100, Clip filter 200 |
 
 The mobile Transcript tool (`apps/mobile/src/editor/transcript/`, `clip.transcript` 245) uses the on-device speech recognizer (the same one as auto-captions) to cut selected words from a video clip. It needs Android 14+ for word timings. iOS reports exact word ends; on Android the end of a word is the start of the next one, and the last word of each recognizer result has no reliable end, so it stays visible but cannot be selected. Tap words to select them and touch and hold one to select the range from the last word tapped. English and Spanish filler suggestions follow the chosen language. The panel previews the duration from `planTranscriptCut` and applies `cutTranscript` in one undo step. Captions spanning the cut shorten. Audio clips and overlays starting inside a cut block it.
+
+The Mask panel and its handles are described in [ADR 18](adr/0018-masks.md).
 
 Font, Animations and Sound effects are described in [Fonts, text animations and sound effects](text-and-sound-libraries.md).
 

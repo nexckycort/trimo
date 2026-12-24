@@ -246,3 +246,9 @@ export const formatDegrees = (degrees: number) => {
   const rounded = Math.round(normalizedDegrees(degrees))
   return `${rounded === 0 || rounded === -180 ? Math.abs(rounded) : rounded}°`
 }
+
+export const formatOffset = (value: number) => {
+  'worklet'
+  const percent = Math.round((value - 0.5) * 100)
+  return percent > 0 ? `+${percent}` : `${percent}`
+}

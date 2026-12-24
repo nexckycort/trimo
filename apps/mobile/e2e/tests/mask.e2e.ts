@@ -1,0 +1,107 @@
+import { test } from '@e2e-dev/mobile'
+import { expect } from 'e2e'
+import { box, createProject, freshApp } from './support/app.ts'
+import { pixelDifference } from './support/pixels.ts'
+import {
+  dragWithoutFling,
+  holdDrag,
+  openTool,
+  scrubBy,
+  selectClipAt,
+} from './support/timeline.ts'
+
+test.beforeEach(async ({ app, device, screen }) => {
+  await freshApp({ app, device, screen })
+  await createProject(screen)
+  await selectClipAt(screen, device, 0.5)
+  await scrubBy(screen, device, 1)
+})
+
+test('a mask on a clip shows the background and follows the finger over the preview', async ({
+  device,
+  screen,
+}) => {
+  const preview = screen.getByTestId('preview')
+  const undo = screen.getByRole('button', 'Undo')
+  await device.back()
+  await openTool(screen, device, screen.getByTestId('tool-background'))
+  await screen.getByRole('button', 'Pink').tap()
+  await screen.getByRole('button', 'Done').tap()
+  await selectClipAt(screen, device, 0.5)
+  await openTool(screen, device, screen.getByTestId('tool-clip.mask'))
+  await expect(screen.getByTestId('mask-area')).toBeHidden()
+
+  const whole = await preview.screenshot('whole')
+  await screen.getByLabel('Circle', { exact: true }).tap()
+  await expect(screen.getByTestId('mask-area')).toBeVisible()
+  await expect
+    .poll(async () =>
+      pixelDifference(whole, await preview.screenshot('masked'))
+    )
+    .toBeGreaterThan(MASKED)
+
+  const masked = await preview.screenshot('before-drag')
+  const area = await box(preview)
+  const center = {
+    x: Math.round(area.x + area.width / 2),
+    y: Math.round(area.y + area.height / 2),
+  }
+  const drag = holdDrag(
+    device,
+    center,
+    { x: Math.round(center.x + area.width / 4), y: center.y },
+    HOLD_SECONDS
+  )
+  await expect
+    .poll(
+      async () => pixelDifference(masked, await preview.screenshot('held')),
+      { timeout: (HOLD_SECONDS - 2) * 1000 }
+    )
+    .toBeGreaterThan(MOVED)
+  expect(drag.isHeld()).toBe(true)
+  await drag.released
+
+  const positionX = screen.getByRole('slider', /^Position X/)
+  await screen.scrollUntilVisible(positionX)
+  await expect(positionX).toHaveAccessibleName(/^Position X, \+[1-9]\d?$/)
+  await undo.tap()
+  await expect(positionX).toHaveAccessibleName('Position X, 0')
+  await undo.tap()
+  await expect(screen.getByTestId('mask-area')).toBeHidden()
+})
+
+test('a line mask softens with its slider and resets its place', async ({
+  device,
+  screen,
+}) => {
+  await openTool(screen, device, screen.getByTestId('tool-clip.mask'))
+  await screen.getByLabel('Line', { exact: true }).tap()
+  const feather = screen.getByRole('slider', /^Feather/)
+  await expect(feather).toHaveAccessibleName('Feather, 50%')
+  const track = await box(feather)
+  const y = Math.round(track.y + track.height / 2)
+  dragWithoutFling(
+    device,
+    { x: Math.round(track.x + track.width / 2), y },
+    { x: Math.round(track.x + track.width - 2), y }
+  )
+  await expect(feather).toHaveAccessibleName('Feather, 100%')
+
+  const reset = screen.getByRole('button', 'Reset')
+  await expect(reset).toBeDisabled()
+  const area = await box(screen.getByTestId('preview'))
+  const x = Math.round(area.x + area.width / 2)
+  dragWithoutFling(
+    device,
+    { x, y: Math.round(area.y + area.height / 2) },
+    { x, y: Math.round(area.y + area.height * 0.7) }
+  )
+  await expect(reset).toBeEnabled()
+  await reset.tap()
+  await expect(reset).toBeDisabled()
+  await expect(feather).toHaveAccessibleName('Feather, 100%')
+})
+
+const MASKED = 0.05
+const MOVED = 0.03
+const HOLD_SECONDS = 10
