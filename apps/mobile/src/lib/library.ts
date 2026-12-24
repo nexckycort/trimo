@@ -11,6 +11,9 @@ export const templatesDir = () => libraryDir('templates')
 export const lookPresetsFile = () =>
   new File(Paths.document, 'look-presets.json')
 
+export const textTemplatesFile = () =>
+  new File(Paths.document, 'text-templates.json')
+
 export const fontsDir = () => libraryDir('fonts')
 
 export const fontLibraryFile = () => new File(Paths.document, 'my-fonts.json')

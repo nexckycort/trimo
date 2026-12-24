@@ -137,6 +137,28 @@ export const esText: TextStrings = {
   },
   textTemplates: {
     title: 'Plantillas',
+    all: 'Todas',
+    favorites: 'Favoritas',
+    mine: 'Mis plantillas',
+    addFavorite: (name: string) => `Agregar ${name} a favoritas`,
+    removeFavorite: (name: string) => `Quitar ${name} de favoritas`,
+    noFavorites: 'Toca la estrella de una plantilla para guardarla aquí.',
+    noMine:
+      'Guarda el estilo y las animaciones de este texto para usarlos en cualquier otro.',
+    save: 'Guardar como plantilla',
+    saved: 'Plantilla guardada',
+    saveFailed: 'No se pudieron guardar tus plantillas.',
+    name: 'Nombre de la plantilla',
+    defaultName: (number: number) => `Plantilla ${number}`,
+    actions: (name: string) => `Opciones de ${name}`,
+    rename: 'Renombrar plantilla',
+    delete: 'Eliminar plantilla',
+    deleteConfirm: (name: string) => `¿Eliminar «${name}»?`,
+    corrupt:
+      'El archivo con tus plantillas y favoritas está dañado. Empieza de nuevo para volver a usarlas; se guarda una copia del archivo.',
+    startOver: 'Empezar de nuevo',
+    newerVersion:
+      'Tus plantillas y favoritas se guardaron con una versión más reciente de Trimo. Actualízalo para usarlas.',
     names: {
       title: 'Título',
       impact: 'Impacto',
