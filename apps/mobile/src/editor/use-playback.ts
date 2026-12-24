@@ -63,10 +63,8 @@ export const usePlayback = (
     )
   }
 
-  const start = async () => {
-    const toUs = duration.get()
-    if (toUs === 0) return
-    const fromUs = playheadUs.get() >= toUs ? 0 : playheadUs.get()
+  const start = async (fromUs: number) => {
+    if (duration.get() === 0) return
     TrimoEngine.traceBegin('play-tap')
     await previewRef.current?.seek(fromUs)
     playing.set(true)
@@ -79,7 +77,8 @@ export const usePlayback = (
 
   const play = () => {
     range.current = null
-    return start()
+    const fromUs = playheadUs.get()
+    return start(fromUs >= duration.get() ? 0 : fromUs)
   }
 
   const pause = async () => {
@@ -103,9 +102,8 @@ export const usePlayback = (
 
   const playRange = async (next: PlaybackRange) => {
     await pause()
-    playheadUs.set(next.fromUs)
     range.current = next
-    await start()
+    await start(next.fromUs)
   }
 
   const finishRange = async ({ restUs }: PlaybackRange) => {

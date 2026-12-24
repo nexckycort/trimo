@@ -64,23 +64,25 @@ test('playing an animation stops after it, even when its panel is closed', async
   )
 })
 
-test('previewing the same animation again plays it again to its end', async ({
+test('every preview plays its own animation from the start to the end', async ({
   device,
   screen,
 }) => {
-  const timecode = screen.getByTestId('timecode')
-  const play = screen.getByRole('button', 'Play')
-  await openTool(screen, device, screen.getByTestId('tool-text.animation'))
-  await screen.getByRole('tab', 'Loop').tap()
-  await chooseKind(screen, device, 'loop', 'pulse')
-  await expect(timecode).toHaveValue(/^00:02 /, { timeout: 10_000 })
-  await expect(play).toBeVisible()
-  for (const _ of [1, 2, 3]) {
+  const preview = async (tab: 'In' | 'Loop', rest: RegExp) => {
+    await screen.getByRole('tab', tab).tap()
     await screen.getByRole('button', 'Preview').tap()
     await setTimeout(LOOP_PREVIEW_MS)
-    await expect(play).toBeVisible({ timeout: 10_000 })
-    await expect(timecode).toHaveValue(/^00:02 /)
+    await expect(screen.getByRole('button', 'Play')).toBeVisible()
+    await expect(screen.getByTestId('timecode')).toHaveValue(rest)
   }
+  await openTool(screen, device, screen.getByTestId('tool-text.animation'))
+  await chooseKind(screen, device, 'in', 'fade')
+  await screen.getByRole('tab', 'Loop').tap()
+  await chooseKind(screen, device, 'loop', 'pulse')
+  await preview('Loop', /^00:02 /)
+  await preview('Loop', /^00:02 /)
+  await preview('In', /^00:0[01] /)
+  await preview('Loop', /^00:02 /)
 })
 
 test('the typewriter options can be reached above the navigation bar', async ({
