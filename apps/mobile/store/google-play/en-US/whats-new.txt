@@ -1,6 +1,6 @@
-• Fixed: videos with stereo sound could fail to export or lose audio.
-• Teleprompter for voice-overs: paste your script and read it over the video while it scrolls.
-• See the waveform of your recordings and music on the timeline.
-• Change the speed of any audio clip, from 0.1× to 10×.
-• More room below the controls, so they stay clear of the gesture bar.
-• The preview moves smoothly from one clip to the next.
+• Animate your text: entrances, exits, loops and a typewriter effect with a cursor.
+• Over 30 fonts with search and favorites, or import your own.
+• Sound effects ready to add to the timeline.
+• Share photos and videos from other apps straight into a project.
+• Projects take less space: they use your gallery videos without copying them.
+• Fixed: exporting with transitions no longer fails.

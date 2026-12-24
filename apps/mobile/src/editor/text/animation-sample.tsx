@@ -1,5 +1,5 @@
 import type { AnimatedText, TextAnimationKind, TextLoopKind } from '@trimo/core'
-import { memo, useEffect } from 'react'
+import { memo, type ReactNode, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, {
   Easing,
@@ -18,6 +18,7 @@ import { FontText } from './font-text'
 const CYCLE_US = 1_800_000
 const FONT_SIZE = 15
 const FRAME = 250
+const FIT_WIDTH = 28
 const LETTERS = ['A', 'b', 'c']
 
 export const useSampleClock = () => {
@@ -55,12 +56,39 @@ export const AnimationSample = memo(function AnimationSample({
   kind,
   ...props
 }: SampleProps & { kind: TextAnimationKind | TextLoopKind }) {
+  return (
+    <FitWidth>
+      <KindSample kind={kind} {...props} />
+    </FitWidth>
+  )
+})
+
+function FitWidth({ children }: { children: ReactNode }) {
+  const [scale, setScale] = useState(1)
+  return (
+    <View style={layout.unbounded}>
+      <View
+        onLayout={(event) =>
+          setScale(Math.min(1, FIT_WIDTH / event.nativeEvent.layout.width))
+        }
+        style={{ transform: [{ scale }] }}
+      >
+        {children}
+      </View>
+    </View>
+  )
+}
+
+function KindSample({
+  kind,
+  ...props
+}: SampleProps & { kind: TextAnimationKind | TextLoopKind }) {
   if (kind === 'typewriter' || kind === 'words' || kind === 'wave')
     return <LettersSample {...props} />
   if (kind === 'blur') return <BlurSample {...props} />
   if (kind === 'glow') return <GlowSample {...props} />
   return <MovingSample {...props} />
-})
+}
 
 function MovingSample({ sample, clock, font }: SampleProps) {
   const style = useAnimatedStyle(() => {
@@ -209,7 +237,10 @@ function Glyphs({ font }: { font: string }) {
   )
 }
 
-const layout = StyleSheet.create({ letters: { flexDirection: 'row' } })
+const layout = StyleSheet.create({
+  letters: { flexDirection: 'row' },
+  unbounded: { width: 120, alignItems: 'center' },
+})
 
 const useStyles = createStyles((colors) => ({
   glyphs: { color: colors.foreground, fontSize: FONT_SIZE },

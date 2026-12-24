@@ -1,6 +1,6 @@
-• Corregido: los vídeos con sonido estéreo podían no exportarse o perder audio.
-• Teleprompter para grabar tu voz: pega el guion y léelo sobre el video mientras avanza solo.
-• Mira las ondas de tus grabaciones y tu música en la línea de tiempo.
-• Cambia la velocidad de cualquier audio, de 0.1× a 10×.
-• Más espacio bajo los controles, para que no choquen con la barra de gestos.
-• La vista previa pasa de un clip a otro con fluidez.
+• Anima tus textos: entradas, salidas, bucles y efecto máquina de escribir con cursor.
+• Más de 30 fuentes con buscador y favoritas, o importa las tuyas.
+• Efectos de sonido listos para añadir a la línea de tiempo.
+• Comparte fotos y vídeos desde otras apps directo a un proyecto.
+• Los proyectos ocupan menos: usan tus vídeos de la galería sin copiarlos.
+• Corregido: exportar con transiciones ya no falla.
