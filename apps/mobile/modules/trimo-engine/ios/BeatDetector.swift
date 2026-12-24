@@ -12,7 +12,7 @@ enum BeatDetector {
     endUs: Double,
     progress: @escaping (Double) -> Void
   ) async throws -> [Double] {
-    let asset = AVURLAsset(url: resolveMediaURL(uri), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+    let asset = await AVURLAsset(url: openMediaURL(uri), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
     guard let track = try await asset.loadTracks(withMediaType: .audio).first else {
       throw BeatDetectorError.noAudioTrack
     }

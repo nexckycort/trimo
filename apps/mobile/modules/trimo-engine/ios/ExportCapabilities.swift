@@ -19,8 +19,7 @@ enum ExportCapabilities {
   }
 
   private static func frameRate(_ uri: String) async -> Float {
-    guard let url = URL(string: uri) else { return 0 }
-    let tracks = (try? await AVURLAsset(url: url).loadTracks(withMediaType: .video)) ?? []
+    let tracks = (try? await AVURLAsset(url: openMediaURL(uri)).loadTracks(withMediaType: .video)) ?? []
     var rate: Float = 0
     for track in tracks {
       rate = max(rate, (try? await track.load(.nominalFrameRate)) ?? 0)

@@ -6,6 +6,7 @@ public final class TrimoEngineModule: Module {
   @MainActor private lazy var archive = ProjectArchive()
   @MainActor private lazy var cutouts = CutoutGenerator()
   @MainActor private lazy var motion = MotionAnalyzer()
+  @MainActor private lazy var gallery = GalleryPicker()
 
   public func definition() -> ModuleDefinition {
     Name("TrimoEngine")
@@ -22,6 +23,20 @@ public final class TrimoEngineModule: Module {
 
     Function("reportFullyDrawn") {
       EngineTrace.mark("fully-drawn")
+    }
+
+    AsyncFunction("pickMedia") { [weak self] (options: PickMediaOptions) async throws -> [[String: Any]] in
+      guard let self else { return [] }
+      return try await self.gallery.pick(options, in: self.appContext)
+    }
+
+    AsyncFunction("unreadableMedia") { (uris: [String]) async -> [String] in
+      await GalleryMedia.unreadable(uris)
+    }
+
+    AsyncFunction("mediaFiles") { (uris: [String]) async -> [String] in
+      await GalleryMedia.open(uris)
+      return uris.map { resolveMediaURL($0).absoluteString }
     }
 
     AsyncFunction("generateThumbnails") { (uri: String, timesUs: [Double], maxSize: Int) async throws -> [String] in

@@ -1,19 +1,17 @@
 import { mobile } from '@e2e-dev/mobile'
 import type { E2EConfig } from 'e2e'
 
-const app = { bundleId: 'com.vornway.trimo2' }
-
 export default {
   targets: [
     {
       name: 'android',
       engine: mobile({ platform: 'android', device: process.env.E2E_DEVICE }),
-      app,
+      app: { bundleId: 'com.vornway.trimo2' },
     },
     {
       name: 'ios',
       engine: mobile({ platform: 'ios', device: process.env.E2E_DEVICE }),
-      app,
+      app: { bundleId: 'com.vornway.trimo' },
     },
   ],
   workers: 1,

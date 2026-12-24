@@ -41,6 +41,7 @@ const config: ExpoConfig = {
       'UISupportedInterfaceOrientations~iphone': [
         'UIInterfaceOrientationPortrait',
       ],
+      PHPhotoLibraryPreventAutomaticLimitedAccessAlert: true,
       NSPhotoLibraryAddUsageDescription:
         'Trimo saves the videos you export to your photo library.',
       NSSpeechRecognitionUsageDescription:
@@ -164,7 +165,7 @@ const config: ExpoConfig = {
       'expo-image-picker',
       {
         photosPermission:
-          'Trimo needs access to your photos and videos to add them to your projects.',
+          'Trimo plays the videos you add to your projects straight from your photo library, so they do not take up space twice.',
         cameraPermission: CAMERA_PERMISSION,
         microphonePermission: MICROPHONE_PERMISSION,
       },

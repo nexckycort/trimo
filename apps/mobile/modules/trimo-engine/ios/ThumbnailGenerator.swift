@@ -13,7 +13,7 @@ enum ThumbnailGenerator {
   private static let frameTolerance = CMTime(value: 1, timescale: 60)
 
   static func generate(uri: String, timesUs: [Double], maxSize: Int) async throws -> [String] {
-    let url = resolveMediaURL(uri)
+    let url = await openMediaURL(uri)
     let size = max(maxSize, 16)
     let directory = try cacheDirectory()
     let key = cacheKey(for: uri)
@@ -57,7 +57,7 @@ enum ThumbnailGenerator {
   }
 
   static func frame(uri: String, timeUs: Double, maxSize: Int, to target: URL) async throws {
-    let url = resolveMediaURL(uri)
+    let url = await openMediaURL(uri)
     let size = max(maxSize, 16)
     try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
     if isImage(url) {

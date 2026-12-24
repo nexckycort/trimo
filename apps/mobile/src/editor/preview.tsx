@@ -8,6 +8,7 @@ import {
 import { media, Spacing } from '@trimo/theme'
 import { type ReactNode, type RefObject, useEffect, useState } from 'react'
 import {
+  Platform,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -129,7 +130,11 @@ export function Preview({
         <StageInsetContext value={inset}>{children}</StageInsetContext>
         {lost ? (
           <PreviewProblem
-            title={strings.editor.missingFromGallery}
+            title={
+              Platform.OS === 'ios'
+                ? strings.editor.missingFromPhotos
+                : strings.editor.missingFromGallery
+            }
             missing={lost}
             detail=''
             onSelect={onSelectMissing}

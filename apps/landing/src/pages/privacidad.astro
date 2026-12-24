@@ -28,9 +28,12 @@ import { CONTACT_EMAIL } from '../site'
     <h2>1. Lo que se queda en tu dispositivo</h2>
     <ul>
       <li>
-        <strong>Videos y fotos que importas.</strong> Cuando eliges un archivo,
-        Trimo guarda una copia en el almacenamiento privado de la app para que
-        tus proyectos sigan funcionando aunque muevas o borres el original.
+        <strong>Videos y fotos que importas.</strong> Los proyectos usan
+        tus videos directamente desde la galería, sin copiarlos: si borras uno,
+        tendrás que reemplazarlo en el proyecto. Cuando eso no es posible (por
+        ejemplo, si el video está solo en la nube o no diste acceso a tu
+        fototeca), Trimo guarda una copia en el almacenamiento privado de la
+        app. Las fotos en iOS siempre se copian.
       </li>
       <li>
         <strong>Copias livianas y miniaturas.</strong> Para que la edición sea
@@ -59,12 +62,15 @@ import { CONTACT_EMAIL } from '../site'
     <ul>
       <li>
         <strong>Fotos y videos:</strong> solo para mostrarte el selector y leer
-        los archivos que eliges importar.
+        los archivos que eliges importar. En iOS, la app pide acceso a tu
+        fototeca la primera vez que eliges un video, para usarlo sin duplicarlo;
+        si no lo das, lo copia. Trimo solo abre los archivos que eliges y nunca
+        los modifica ni los borra.
       </li>
       <li>
         <strong>Guardar en la galería:</strong> solo para añadir los videos que
-        exportas. En iOS la app pide acceso para agregar fotos, que no le deja
-        ver tu fototeca; en Android 10 o posterior no hace falta ningún permiso,
+        exportas. En iOS la app pide acceso para agregar fotos; en Android 10 o
+        posterior no hace falta ningún permiso,
         y en versiones anteriores se pide acceso al almacenamiento.
       </li>
       <li>

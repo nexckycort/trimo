@@ -104,6 +104,17 @@ describe('toProjectArchive', () => {
     })
   })
 
+  test('a video from the iOS photo library is packed as QuickTime', () => {
+    const photos: Asset = {
+      ...videoAsset('c', 1_000_000),
+      uri: 'ph://9F983DBA-EC35-42B8-8773-B597CF782EDD/L0/001',
+    }
+
+    expect(toProjectArchive(projectWith(photos), INFO).media[0]?.path).toBe(
+      'media/c.mov'
+    )
+  })
+
   test('writes a manifest with the format and app versions', () => {
     expect(JSON.parse(toProjectArchive(project, INFO).manifest)).toEqual({
       format: 'trimo-project',
