@@ -45,7 +45,7 @@ cd apps/mobile/e2e && pnpm exec e2e run --target android tests/home.e2e.ts --gre
 - Argent and e2e both drive the emulator through UiAutomation, which takes one client at a time. If e2e fails with `Android snapshot helper output could not be parsed`, run `adb shell am force-stop com.argent.androiddevtools`.
 - Leave the emulator's animations on. With the animator scale at 0 Reanimated finishes every `withTiming` at once, so the playhead stops following playback.
 - Seeded gallery files are pushed once and reused. If the system photo picker shows them several times after you delete them by hand, reset its index with `adb shell pm clear com.google.android.providers.media.module` and rescan.
-- iOS is a target in `e2e.config.ts`, but the seeding and picker helpers are Android-only so far.
+- iOS is a target in `e2e.config.ts`, but the seeding and picker helpers are Android-only. Only `tests/gallery-ios.e2e.ts` runs on iOS, by hand on a Mac and not in CI: `E2E_DEVICE=<simulator udid> pnpm exec e2e run --target ios tests/gallery-ios.e2e.ts`. A simulator that has just booted for the first time indexes for several minutes, and taps time out until it settles.
 
 ### Effects regression on a phone
 
