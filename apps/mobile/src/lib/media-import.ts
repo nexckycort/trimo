@@ -1,9 +1,14 @@
-import { type Asset, type CompressSource, MIN_CLIP_US } from '@trimo/core'
+import {
+  type Asset,
+  type CompressSource,
+  isGalleryUri,
+  MIN_CLIP_US,
+} from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import * as DocumentPicker from 'expo-document-picker'
 import { Directory, File, Paths } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
-import { TrimoEngine } from 'trimo-engine'
+import { type PickedMedia, TrimoEngine } from 'trimo-engine'
 import { busyWhile } from './busy'
 import { reportAndReturn } from './nexo'
 
@@ -17,6 +22,16 @@ const launchPicker = async (
   allowsMultipleSelection: boolean,
   selectionLimit = 0
 ): Promise<Asset[]> => {
+  if (TrimoEngine.pickMedia)
+    return (
+      await TrimoEngine.pickMedia({
+        videosOnly: false,
+        multiple: allowsMultipleSelection,
+        limit: selectionLimit,
+        keepAccess: true,
+        copyDirectory: libraryDir().uri,
+      })
+    ).map(fromGallery)
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['videos', 'images'],
     allowsMultipleSelection,
@@ -30,15 +45,24 @@ const launchPicker = async (
   return Promise.all(result.assets.map(toAsset))
 }
 
+const fromGallery = (picked: PickedMedia): Asset => ({
+  id: randomUUID(),
+  uri: picked.uri,
+  kind: picked.kind,
+  durationUs: Math.round(picked.durationUs),
+  width: picked.width,
+  height: picked.height,
+})
+
 export type PickedVideo = CompressSource & { uri: string }
 
-export const pickVideos = () => busyWhile(() => launchVideoPicker(true))
+export const pickVideos = () => busyWhile(() => launchVideoPicker(true, false))
 
 const AUDIO_PROBE_US = 10_000
 
 export const pickVideoSound = () =>
   busyWhile(async (): Promise<Asset | 'silent' | null> => {
-    const video = (await launchVideoPicker(false)).at(0)
+    const video = (await launchVideoPicker(false, true)).at(0)
     if (!video) return null
     const hasAudio = await TrimoEngine.measureAudioEnergy(
       video.uri,
@@ -54,7 +78,9 @@ export const pickVideoSound = () =>
     const id = randomUUID()
     return {
       id,
-      uri: await moveIntoLibrary(video.uri, id),
+      uri: isGalleryUri(video.uri)
+        ? video.uri
+        : await moveIntoLibrary(video.uri, id),
       kind: 'video',
       durationUs: video.durationUs,
       width: video.width,
@@ -63,8 +89,26 @@ export const pickVideoSound = () =>
   })
 
 const launchVideoPicker = async (
-  allowsMultipleSelection: boolean
+  allowsMultipleSelection: boolean,
+  keepAccess: boolean
 ): Promise<PickedVideo[]> => {
+  const videos = await launchVideos(allowsMultipleSelection, keepAccess)
+  discardPicked(videos.filter((video) => video.durationUs < MIN_CLIP_US))
+  return videos.filter((video) => video.durationUs >= MIN_CLIP_US)
+}
+
+const launchVideos = async (
+  allowsMultipleSelection: boolean,
+  keepAccess: boolean
+): Promise<PickedVideo[]> => {
+  if (TrimoEngine.pickMedia)
+    return TrimoEngine.pickMedia({
+      videosOnly: true,
+      multiple: allowsMultipleSelection,
+      limit: 0,
+      keepAccess,
+      copyDirectory: new Directory(Paths.cache, 'ImagePicker').uri,
+    })
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['videos'],
     allowsMultipleSelection,
@@ -74,9 +118,7 @@ const launchVideoPicker = async (
       ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current,
   })
   if (result.canceled) return []
-  const videos = await Promise.all(result.assets.map(toPickedVideo))
-  discardPicked(videos.filter((video) => video.durationUs < MIN_CLIP_US))
-  return videos.filter((video) => video.durationUs >= MIN_CLIP_US)
+  return Promise.all(result.assets.map(toPickedVideo))
 }
 
 export const discardPicked = (videos: readonly Pick<PickedVideo, 'uri'>[]) =>

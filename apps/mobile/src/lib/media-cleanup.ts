@@ -1,4 +1,4 @@
-import type { Asset } from '@trimo/core'
+import { type Asset, isGalleryUri } from '@trimo/core'
 import { Directory, File, Paths } from 'expo-file-system'
 
 export const deleteMediaFiles = (
@@ -11,7 +11,7 @@ export const deleteMediaFiles = (
     : []
   assets
     .flatMap((asset) => [
-      new File(asset.uri),
+      ...(isGalleryUri(asset.uri) ? [] : [new File(asset.uri)]),
       ...derived.filter((file) => file.name.startsWith(`${asset.id}.`)),
     ])
     .filter((file) => file.exists)

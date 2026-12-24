@@ -18,6 +18,8 @@ import type {
   ExportVideoResult,
   LoudnessReading,
   MotionProgressEvent,
+  PickedMedia,
+  PickMediaOptions,
   PreviewViewProps,
   ProxyProgressEvent,
   VideoProbe,
@@ -43,6 +45,10 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
   traceBegin(name: TraceSection): void
   traceEnd(name: TraceSection): void
   reportFullyDrawn(): void
+  pickMedia?(options: PickMediaOptions): Promise<PickedMedia[]>
+  unreadableMedia?(uris: string[]): Promise<string[]>
+  keptMedia?(): Promise<string[]>
+  releaseMedia?(uris: string[]): Promise<void>
   generateThumbnails(
     uri: string,
     timesUs: number[],
@@ -136,6 +142,8 @@ export type {
   ExportVideoResult,
   LoudnessReading,
   MotionProgressEvent,
+  PickedMedia,
+  PickMediaOptions,
   PreviewViewProps,
   PreviewViewRef,
   ProxyProgressEvent,

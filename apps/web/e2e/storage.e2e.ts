@@ -7,6 +7,7 @@ import {
   media,
   openApp,
   openEditor,
+  project,
   until,
 } from './support/app'
 
@@ -36,6 +37,18 @@ flow(
         ),
       (count) => count === 1,
       'the proxy is ready'
+    )
+    const id = (await project(page)).id
+    await until(
+      () =>
+        page.evaluate(async (projectId) => {
+          const saved = await window.trimo.loadProject(projectId)
+          return saved?._tag === 'Ok'
+            ? Object.keys(saved.project.assets).length
+            : 0
+        }, id),
+      (count) => count === 1,
+      'the project is saved with its video'
     )
     const own = await proxies(page)
     await page.evaluate(async () => {

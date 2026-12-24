@@ -1,7 +1,9 @@
 import {
+  archiveMediaName,
   type ExportSettings,
   exportKind,
   formatSubtitles,
+  isGalleryUri,
   type Project,
   type SubtitleFormat,
   subtitleCues,
@@ -74,11 +76,18 @@ export const subtitleFiles = (
   }))
 }
 
-export const fcpxmlFile = (project: Project, base: string): TextFile => ({
-  name: `${base}.fcpxml`,
-  text: toFcpxml(toEngineTimeline(project), {
-    name: base,
-    mediaName: (uri) => uri.slice(uri.lastIndexOf('/') + 1),
-  }),
-  type: 'fcpxml',
-})
+export const fcpxmlFile = (project: Project, base: string): TextFile => {
+  const names = new Map(
+    Object.values(project.assets)
+      .filter((asset) => isGalleryUri(asset.uri))
+      .map((asset) => [asset.uri, archiveMediaName(asset)])
+  )
+  return {
+    name: `${base}.fcpxml`,
+    text: toFcpxml(toEngineTimeline(project), {
+      name: base,
+      mediaName: (uri) => names.get(uri) ?? uri.slice(uri.lastIndexOf('/') + 1),
+    }),
+    type: 'fcpxml',
+  }
+}

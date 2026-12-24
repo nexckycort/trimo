@@ -113,3 +113,20 @@ export type PreviewViewProps = ViewProps & {
   onError?: (event: { nativeEvent: PreviewErrorEvent }) => void
   onTimelineApplied?: (event: { nativeEvent: TimelineAppliedEvent }) => void
 }
+
+export type PickMediaOptions = {
+  videosOnly: boolean
+  multiple: boolean
+  limit: number
+  keepAccess: boolean
+  copyDirectory: string
+}
+
+export type PickedMedia = {
+  uri: string
+  kind: 'video' | 'image'
+  durationUs: number
+  width: number
+  height: number
+  bytes: number
+}

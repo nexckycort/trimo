@@ -48,6 +48,8 @@ export const esEditing: EditingStrings = {
       'No se pudo mostrar la vista previa. Actualiza Trimo a la última versión.',
     previewProblem:
       'No se pudo cargar parte del contenido y no aparece en la vista previa.',
+    missingFromGallery:
+      'Un video o foto de este proyecto se borró de tu galería. Reemplázalo para exportar.',
     missingMedia: (item) => `Falta: ${item}. Toca para seleccionar.`,
     missingClip: (number) => `clip ${number}`,
     missingOverlay: (number) => `superposición ${number}`,

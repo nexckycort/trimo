@@ -3,12 +3,16 @@ package expo.modules.trimoengine
 import android.graphics.Bitmap
 import android.os.Process
 import expo.modules.kotlin.Promise
+import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
 import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 class TrimoEngineModule : Module() {
@@ -68,6 +72,10 @@ class TrimoEngineModule : Module() {
     }
   }
 
+  private val gallery by lazy { GalleryMedia(context.applicationContext) }
+
+  private lateinit var galleryLauncher: AppContextActivityResultLauncher<PickMediaOptions, List<String>>
+
   override fun definition() = ModuleDefinition {
     Name("TrimoEngine")
 
@@ -84,6 +92,22 @@ class TrimoEngineModule : Module() {
     Function("reportFullyDrawn") {
       appContext.currentActivity?.reportFullyDrawn()
     }
+
+    RegisterActivityContracts {
+      galleryLauncher = registerForActivityResult(GalleryContract()) { _, _ -> }
+    }
+
+    AsyncFunction("pickMedia") Coroutine { options: PickMediaOptions ->
+      withContext(Dispatchers.IO) {
+        galleryLauncher.launch(options).map { gallery.describe(it, options) }
+      }
+    }
+
+    AsyncFunction("unreadableMedia") { uris: List<String> -> gallery.unreadable(uris) }
+
+    AsyncFunction("keptMedia") { gallery.kept() }
+
+    AsyncFunction("releaseMedia") { uris: List<String> -> gallery.release(uris) }
 
     AsyncFunction("generateThumbnails") { uri: String, timesUs: List<Double>, maxSize: Int, promise: Promise ->
       val generator = thumbnails

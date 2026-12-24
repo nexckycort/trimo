@@ -132,6 +132,8 @@ export {
   LARGE_ARCHIVE_BYTES,
   type ProjectArchive,
   archiveExtension,
+  archiveMediaName,
+  isGalleryUri,
   isSafeArchiveId,
   toProjectArchive,
 } from './project-archive.ts'

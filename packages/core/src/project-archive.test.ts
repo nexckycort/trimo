@@ -87,6 +87,18 @@ describe('toProjectArchive', () => {
     )
   })
 
+  test('gallery media gets an extension from its kind', () => {
+    const gallery: Asset = {
+      ...videoAsset('c', 1_000_000),
+      uri: 'content://media/picker/0/provider/media/42',
+    }
+
+    expect(toProjectArchive(projectWith(gallery), INFO).media[0]).toEqual({
+      path: 'media/c.mp4',
+      uri: gallery.uri,
+    })
+  })
+
   test('writes a manifest with the format and app versions', () => {
     expect(JSON.parse(toProjectArchive(project, INFO).manifest)).toEqual({
       format: 'trimo-project',

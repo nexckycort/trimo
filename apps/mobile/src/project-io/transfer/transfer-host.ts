@@ -3,7 +3,7 @@ import {
   ARCHIVE_MIME_TYPE,
   PROJECT_VERSION,
   TRANSFER_PROTOCOL,
-  archiveExtension,
+  archiveMediaName,
   decodeCommitRequest,
   decodeTransferManifest,
   decodeUploadRequest,
@@ -191,7 +191,7 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
     }
     const kinds = new Map(
       Object.values(prepared.project.assets).map((asset) => [
-        `media/${asset.id}${archiveExtension(asset.uri)}`,
+        `media/${archiveMediaName(asset)}`,
         asset.kind,
       ])
     )

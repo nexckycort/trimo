@@ -1,6 +1,13 @@
-import { lastUsedAt, PROXY_BUDGET_BYTES, proxiesToEvict } from '@trimo/core'
+import {
+  isGalleryUri,
+  lastUsedAt,
+  PROXY_BUDGET_BYTES,
+  proxiesToEvict,
+} from '@trimo/core'
 import { Directory, File, Paths } from 'expo-file-system'
+import { TrimoEngine } from 'trimo-engine'
 import { forgetProxies } from '@/editor/proxy-store'
+import { useBusy } from './busy'
 import { filesIn, projectsDir, templatesDir } from './library'
 import {
   confirmedOrphans,
@@ -68,7 +75,7 @@ const sweepOrphans = async (visit: Visit) => {
     )
   )
   const orphans = await unreferencedFiles(
-    [...candidates.keys()],
+    [...candidates.keys(), ...((await TrimoEngine.keptMedia?.()) ?? [])],
     [
       ...filesIn(projectsDir()).sort(
         (a, b) =>
@@ -80,7 +87,7 @@ const sweepOrphans = async (visit: Visit) => {
       ),
     ].map((file) => () => file.text())
   )
-  if (!visit.active || swept.done) return
+  if (!visit.active || swept.done || useBusy.getState().pending > 0) return
   swept.done = true
   const seen = new File(Paths.cache, 'orphan-files.txt')
   const confirmed = confirmedOrphans(
@@ -91,6 +98,7 @@ const sweepOrphans = async (visit: Visit) => {
     .flatMap((name) => candidates.get(name) ?? [])
     .filter((file) => file.exists)
     .forEach((file) => file.delete())
+  await TrimoEngine.releaseMedia?.(confirmed.filter(isGalleryUri))
   await seen.write(orphans.join('\n'))
 }
 
