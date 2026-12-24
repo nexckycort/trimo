@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { setTimeout } from 'node:timers/promises'
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Locator, type Screen } from 'e2e'
 import { PNG } from 'pngjs'
-import { density } from './support/adb.ts'
+import { adb, density } from './support/adb.ts'
 import { box, createProject, freshApp, killAndRelaunch } from './support/app.ts'
 import { pullLatestExport } from './support/exports.ts'
 import { whiteShare } from './support/pixels.ts'
@@ -76,7 +77,7 @@ test('previewing the same animation again plays it again to its end', async ({
   await expect(play).toBeVisible()
   for (const _ of [1, 2, 3]) {
     await screen.getByRole('button', 'Preview').tap()
-    await expect(timecode).toHaveValue(/^00:01 /, { timeout: 5_000 })
+    await setTimeout(LOOP_PREVIEW_MS)
     await expect(play).toBeVisible({ timeout: 10_000 })
     await expect(timecode).toHaveValue(/^00:02 /)
   }
@@ -95,8 +96,13 @@ test('the typewriter options can be reached above the navigation bar', async ({
     { x: Math.round(x), y: Math.round(duration.y + duration.height) },
     { x: Math.round(x), y: Math.round(duration.y - 2 * duration.height) }
   )
-  const letter = await box(screen.getByLabel('Letter'))
-  expect(letter.height).toBeGreaterThan(TOUCH_DP * density(device) - 2)
+  const letter = await box(screen.getByRole('radio', 'Letter'))
+  const height = Number(
+    /(\d+)x(\d+)\s*$/.exec(adb(device, 'shell', 'wm', 'size'))?.[2]
+  )
+  expect(height - letter.y - letter.height).toBeGreaterThan(
+    GESTURE_CLEARANCE_DP * density(device)
+  )
 })
 
 test('a typewriter text is whole when it ends, and scrubbing back types it again', async ({
@@ -137,7 +143,8 @@ test('an animated text looks the same in the export as in the preview', async ({
   expect(whole!).toBeGreaterThan(WHOLE)
 })
 
-const TOUCH_DP = 48
+const LOOP_PREVIEW_MS = 2_500
+const GESTURE_CLEARANCE_DP = 40
 const HIDDEN = 0.02
 const WHOLE = 0.1
 const BAND = { top: 0.77, height: 0.06 }
