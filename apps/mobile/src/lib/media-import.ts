@@ -8,7 +8,9 @@ import { randomUUID } from 'expo-crypto'
 import * as DocumentPicker from 'expo-document-picker'
 import { Directory, File, Paths } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
+import { Image } from 'react-native'
 import { type PickedMedia, TrimoEngine } from 'trimo-engine'
+import { isVideoFile } from '@/lib/media-files'
 import { busyWhile } from './busy'
 import { reportAndReturn } from './nexo'
 
@@ -53,6 +55,34 @@ const fromGallery = (picked: PickedMedia): Asset => ({
   width: picked.width,
   height: picked.height,
 })
+
+export const importSharedMedia = async (
+  uris: readonly string[]
+): Promise<Asset[]> => {
+  if (TrimoEngine.importMedia)
+    return (await TrimoEngine.importMedia([...uris], libraryDir().uri)).map(
+      fromGallery
+    )
+  const assets = await Promise.all(
+    uris.map((uri) =>
+      isVideoFile(uri) ? importRecording(uri) : importPhoto(uri)
+    )
+  )
+  return assets.filter((asset) => asset !== null)
+}
+
+const importPhoto = async (uri: string): Promise<Asset> => {
+  const size = await Image.getSize(uri)
+  const id = randomUUID()
+  return {
+    id,
+    uri: await moveIntoLibrary(uri, id),
+    kind: 'image',
+    durationUs: 0,
+    width: size.width,
+    height: size.height,
+  }
+}
 
 export type PickedVideo = CompressSource & { uri: string }
 

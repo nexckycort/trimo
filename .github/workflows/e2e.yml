@@ -88,6 +88,7 @@ jobs:
               tests/export-clips.e2e.ts tests/hsl.e2e.ts tests/stabilize.e2e.ts
               tests/fullscreen.e2e.ts tests/subtitles.e2e.ts tests/brand.e2e.ts
               tests/caption-batch.e2e.ts tests/compress.e2e.ts tests/storage.e2e.ts tests/gallery.e2e.ts
+              tests/share-in.e2e.ts
     steps:
       - uses: actions/checkout@v7
         with:

@@ -55,6 +55,17 @@ class GalleryMedia(private val context: Context) {
     val source = Uri.parse(picked)
     val mime = resolver.getType(source) ?: throw IOException("Unknown type for $picked")
     val uri = if (canReference(source, options.keepAccess)) source else copy(source, mime, options.copyDirectory)
+    return describe(source, uri, mime)
+  }
+
+  // Access to media shared from another app ends with the activity that received it.
+  fun import(shared: String, copyDirectory: String): Map<String, Any> {
+    val source = Uri.parse(shared)
+    val mime = resolver.getType(source) ?: throw IOException("Unknown type for $shared")
+    return describe(source, copy(source, mime, copyDirectory), mime)
+  }
+
+  private fun describe(source: Uri, uri: Uri, mime: String): Map<String, Any> {
     val image = mime.startsWith("image/")
     return mapOf(
       "uri" to uri.toString(),

@@ -37,6 +37,13 @@ export const enHome = {
       duration: 'Duration',
     },
   },
+  sharedMedia: {
+    title: 'Add to…',
+    count: (count: number) => (count === 1 ? '1 file' : `${count} files`),
+    existing: 'Your projects',
+    addHint: 'Adds it at the end of the project.',
+    failed: 'The shared file could not be added.',
+  },
   editedDate: {
     justNow: 'Edited just now',
     minutesAgo: (minutes: number) => `Edited ${minutes} min ago`,

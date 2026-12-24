@@ -1,9 +1,15 @@
+import { insertClips, projectDurationUs } from '@trimo/core'
+import { randomUUID } from 'expo-crypto'
 import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { EditorScreen } from '@/editor/editor-screen'
 import { useEditor } from '@/editor/editor-store'
-import { type EditorView, restoreSession } from '@/editor/session/session'
+import {
+  type EditorView,
+  FRESH_VIEW,
+  restoreSession,
+} from '@/editor/session/session'
 import { sessionSaved } from '@/editor/session/session-writer'
 import { decodeHistory } from '@/editor/session/undo-history'
 import { TOOLS } from '@/editor/tools/registry'
@@ -12,6 +18,7 @@ import { strings } from '@/i18n/strings'
 import { loadProject, readHistory } from '@/lib/project-storage'
 import { flushSave } from '@/lib/save-queue'
 import { readSession, startEditing, stopEditing } from '@/lib/session-storage'
+import { takeInsertion } from '@/shared-media/pending-insertion'
 import { createStyles, useColors } from '@/theme/use-theme'
 
 export default function EditorRoute() {
@@ -34,9 +41,26 @@ export default function EditorRoute() {
       )
       .then(([result, session, history]) => {
         if (result._tag !== 'Ok') return setOpened({ status: result._tag })
-        const view = restoreSession(session, result.project, TOOLS)
+        const added = takeInsertion(params.id)
+        const restored = restoreSession(session, result.project, TOOLS)
+        const endUs = projectDurationUs(result.project)
+        const view =
+          added.length === 0
+            ? restored
+            : {
+                ...FRESH_VIEW,
+                pxPerSecond: restored.pxPerSecond,
+                playheadUs: endUs,
+              }
         const editor = useEditor.getState()
         editor.open(result.project, decodeHistory(history, result.project))
+        editor.edit((project) =>
+          insertClips(
+            project,
+            added.map((asset) => ({ clipId: randomUUID(), asset })),
+            endUs
+          )
+        )
         editor.setSelection(view.selection)
         useToolStore.setState({ menu: view.menu, panelId: view.panelId })
         startEditing(params.id)
