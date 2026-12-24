@@ -10,7 +10,7 @@ import { edit } from '../editor-store'
 import { HOTKEY_LABEL } from '../hotkeys'
 import { closePanel } from '../tools/tool-store'
 import { useSelectedText } from './selected-text'
-import { TemplateGrid } from './templates-panel'
+import { TemplateLibrary } from './templates-panel'
 
 export function TextEditPanel() {
   const text = useSelectedText()
@@ -22,7 +22,7 @@ export function TextEditPanel() {
         <h3 className='text-xs font-medium text-muted-foreground'>
           {strings.textTemplates.title}
         </h3>
-        <TemplateGrid text={text} />
+        <TemplateLibrary text={text} />
       </section>
     </div>
   )
