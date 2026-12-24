@@ -6,12 +6,12 @@ import {
   toProjectArchive,
   toTransferManifest,
   type IncomingStatus,
+  type Project,
   type TransferInfo,
   type TransferManifest,
   type TransferFile,
 } from '@trimo/core'
 import { probeMedia } from '@/media/probe'
-import { loadProject } from '@/projects/project-storage'
 import { readFile } from '@/storage/opfs'
 import { version } from '../../../package.json'
 import type { Phone } from './phone-client'
@@ -39,11 +39,9 @@ export type SendToPhoneResult =
   | { _tag: 'Failed' }
 
 export const prepareSend = async (
-  projectId: string
+  project: Project
 ): Promise<PrepareSendResult> => {
-  const loaded = await loadProject(projectId)
-  if (loaded._tag !== 'Ok') return { _tag: 'Failed' }
-  const archive = toProjectArchive(loaded.project, {
+  const archive = toProjectArchive(project, {
     appVersion: version,
     now: Date.now(),
   })
@@ -62,14 +60,14 @@ export const prepareSend = async (
   )
   mediaFiles.forEach((entry) => blobs.set(entry.path, entry.file))
   const described = await Promise.all(
-    mediaFiles.map(async (entry) => describeMedia(entry, loaded.project.assets))
+    mediaFiles.map(async (entry) => describeMedia(entry, project.assets))
   )
   if (described.some((file) => file === null)) return { _tag: 'Failed' }
   const descriptions = new Map(
     described.flatMap((file) => (file ? [[file.path, file] as const] : []))
   )
   const finalManifest = toTransferManifest(archive, {
-    name: loaded.project.name,
+    name: project.name,
     describe: (entry) => {
       const description = descriptions.get(entry.path)
       if (!description) throw new Error('missing transfer description')

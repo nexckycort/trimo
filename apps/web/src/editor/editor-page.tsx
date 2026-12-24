@@ -39,9 +39,10 @@ const route = getRouteApi('/editor/$projectId')
 
 const TimelineDemo = lazy(() => import('./timeline/timeline-demo'))
 
+const readOpenProject = () => Promise.resolve(editorStore.state.history.present)
+
 export function EditorPage() {
   const opened = route.useLoaderData()
-  const { projectId } = route.useParams()
   return (
     <div className='flex h-dvh flex-col'>
       <header className='flex h-12 shrink-0 items-center gap-2 border-b px-2'>
@@ -60,7 +61,7 @@ export function EditorPage() {
               <CopyAgentContext />
               <SaveTemplateButton />
               <AddMediaButton />
-              <SendToPhoneButton projectId={projectId} />
+              <SendToPhoneButton readProject={readOpenProject} />
               <ExportButton />
             </div>
           </>
