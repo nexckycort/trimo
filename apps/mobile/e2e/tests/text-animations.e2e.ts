@@ -4,10 +4,11 @@ import { dirname, join } from 'node:path'
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Locator, type Screen } from 'e2e'
 import { PNG } from 'pngjs'
-import { createProject, freshApp, killAndRelaunch } from './support/app.ts'
+import { density } from './support/adb.ts'
+import { box, createProject, freshApp, killAndRelaunch } from './support/app.ts'
 import { pullLatestExport } from './support/exports.ts'
 import { whiteShare } from './support/pixels.ts'
-import { openTool, scrubBy } from './support/timeline.ts'
+import { dragWithoutFling, openTool, scrubBy } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
@@ -62,6 +63,42 @@ test('playing an animation stops after it, even when its panel is closed', async
   )
 })
 
+test('previewing the same animation again plays it again to its end', async ({
+  device,
+  screen,
+}) => {
+  const timecode = screen.getByTestId('timecode')
+  const play = screen.getByRole('button', 'Play')
+  await openTool(screen, device, screen.getByTestId('tool-text.animation'))
+  await screen.getByRole('tab', 'Loop').tap()
+  await chooseKind(screen, device, 'loop', 'pulse')
+  await expect(timecode).toHaveValue(/^00:02 /, { timeout: 10_000 })
+  await expect(play).toBeVisible()
+  for (const _ of [1, 2, 3]) {
+    await screen.getByRole('button', 'Preview').tap()
+    await expect(timecode).toHaveValue(/^00:01 /, { timeout: 5_000 })
+    await expect(play).toBeVisible({ timeout: 10_000 })
+    await expect(timecode).toHaveValue(/^00:02 /)
+  }
+})
+
+test('the typewriter options can be reached above the navigation bar', async ({
+  device,
+  screen,
+}) => {
+  await openTool(screen, device, screen.getByTestId('tool-text.animation'))
+  await chooseKind(screen, device, 'in', 'typewriter')
+  const duration = await box(screen.getByRole('button', 'Preview'))
+  const x = duration.x - 60 * density(device)
+  dragWithoutFling(
+    device,
+    { x: Math.round(x), y: Math.round(duration.y + duration.height) },
+    { x: Math.round(x), y: Math.round(duration.y - 2 * duration.height) }
+  )
+  const letter = await box(screen.getByLabel('Letter'))
+  expect(letter.height).toBeGreaterThan(TOUCH_DP * density(device) - 2)
+})
+
 test('a typewriter text is whole when it ends, and scrubbing back types it again', async ({
   device,
   screen,
@@ -100,6 +137,7 @@ test('an animated text looks the same in the export as in the preview', async ({
   expect(whole!).toBeGreaterThan(WHOLE)
 })
 
+const TOUCH_DP = 48
 const HIDDEN = 0.02
 const WHOLE = 0.1
 const BAND = { top: 0.77, height: 0.06 }
