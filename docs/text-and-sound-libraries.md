@@ -14,6 +14,8 @@ Templates (`text.templates` 50) has three tabs: All (the built-in styles, `TEXT_
 
 Saved templates and favorites live on the device in `text-templates.json`, outside projects (`text-template-library.ts` in `core`). A template is a list of layers tagged by `kind`; today it is always one `text` layer. Adding a kind means bumping `TEXT_TEMPLATE_LIBRARY_VERSION` and migrating the older version. A file from a newer version is reported and never written. A damaged one is left alone until the user starts over, which renames it to `text-templates-<time>.damaged`.
 
+On the web the file is in OPFS, and tabs take turns writing it with a lock. The Edit panel shows the same three tabs.
+
 ## Text animations
 
 Animations (`text.animation` 250) has three tabs that combine: In, Out and Loop. The loop only runs between the other two and eases in and out of them. Every engine reads the same formulas, pinned by `packages/core/fixtures/text-animation/cases.json`; changing one means updating `core`, the mobile worklet, Kotlin, Swift and the web engine, then regenerating the fixture. A selected text is drawn by the editor while it is being edited and by the engine while it plays or this panel is open (`editor/text/engine-text-store.ts`), so the effects the editor can't draw are always the real ones.
