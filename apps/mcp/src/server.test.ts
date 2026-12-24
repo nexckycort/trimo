@@ -238,6 +238,7 @@ describe('stdio MCP protocol', () => {
     expect(nullableFields).toEqual([
       'set_clip_look.filter',
       'set_clip_look.effect',
+      'set_clip_look.mask',
       'add_text.stroke',
       'update_text.stroke',
       'add_audio.duck',
