@@ -1,12 +1,12 @@
 import { createProject, toEngineTimeline } from '@trimo/core'
 import { composeFrameAt, uploadPatterns } from '../src/compose/golden/frame.ts'
 import { createRenderer } from '../src/renderer.ts'
-import { loadTextFonts } from '../src/text/fonts.ts'
+import { createFontStore } from '../src/text/fonts.ts'
 import { GOLDEN_CASES } from './cases.ts'
 
 const CHANNEL_TOLERANCE = 32
 
-const fonts = loadTextFonts(document.fonts)
+const fonts = createFontStore(document.fonts)
 
 const pixelsOf = (source: ImageBitmap) => {
   const canvas = new OffscreenCanvas(source.width, source.height)
@@ -32,7 +32,8 @@ const render = async (name: string, golden: string | null) => {
       ...spec.scene,
       texts: spec.texts,
     }
-    renderer.setTextFonts(await fonts)
+    await fonts.load(timeline)
+    renderer.setTextFonts(fonts)
     await renderer.configure(timeline)
     const layers = await uploadPatterns(renderer, timeline)
     renderer.draw(composeFrameAt(timeline, spec.timeUs, layers))

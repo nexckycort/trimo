@@ -48,6 +48,7 @@ const TransferKind = Schema.Literals([
   'audio',
   'image',
   'lut',
+  'font',
 ])
 
 export const TransferFile = Schema.Struct({
@@ -188,6 +189,10 @@ export const isTransferPath = (path: string) => {
       (!extension || /^\.[A-Za-z0-9]{1,8}$/.test(extension))
     )
   }
+  if (directory === 'fonts')
+    return (
+      /\.(ttf|otf)$/.test(filename) && isSafeArchiveId(filename.slice(0, -4))
+    )
   if (directory === 'luts')
     return filename.endsWith('.cube') && isSafeArchiveId(filename.slice(0, -5))
   return false

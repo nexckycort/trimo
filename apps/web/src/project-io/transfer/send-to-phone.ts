@@ -231,6 +231,8 @@ const describeMedia = async (
 ) => {
   if (entry.path.startsWith('luts/'))
     return { path: entry.path, bytes: entry.file.size, kind: 'lut' as const }
+  if (entry.path.startsWith('fonts/'))
+    return { path: entry.path, bytes: entry.file.size, kind: 'font' as const }
   const asset = Object.values(assets).find((item) => item.uri === entry.uri)
   if (!asset) return null
   if (asset.kind === 'image')

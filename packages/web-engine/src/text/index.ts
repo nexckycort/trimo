@@ -1,5 +1,6 @@
 import type { EngineText } from '@trimo/core'
 import { createFontResolver } from './families.ts'
+import type { FontStore } from './fonts.ts'
 import { layoutText, type Reveal } from './layout.ts'
 import {
   createTextPass,
@@ -18,7 +19,6 @@ import {
 import { canvasMeasure, createTextCanvas, rasterize } from './raster.ts'
 
 export type { FrameRect, TextQuad, TextTexture } from './pass.ts'
-export { loadTextFonts } from './fonts.ts'
 
 const LOOKAHEAD_US = 1_500_000
 const BUDGET_BYTES = 64 * 1024 * 1024
@@ -32,12 +32,12 @@ export type TextLayers = ReturnType<typeof createTextLayers>
 export const createTextLayers = (
   device: GPUDevice,
   format: GPUTextureFormat,
-  fonts: ReadonlySet<string>
+  fonts: FontStore
 ) => {
   const pass = createTextPass(device, format)
   const context = createTextCanvas()
   const measure = canvasMeasure(createTextCanvas())
-  const resolver = createFontResolver(fonts)
+  const resolver = createFontResolver(fonts.loaded, fonts.isPending)
   const rasters = new Map<string, Raster>()
   const placement = createPlacement()
   const quads: TextQuad[] = []
@@ -50,6 +50,7 @@ export const createTextLayers = (
   let tick = 0
   let reported = 0
   let bytes = 0
+  let outdated = false
 
   const keyOf = (text: EngineText, timing: Timing) =>
     JSON.stringify([
@@ -65,6 +66,7 @@ export const createTextLayers = (
       timing.typewriter,
       frameWidth,
       frameHeight,
+      fontsOf(text).map((font) => fonts.loaded.has(font)),
     ])
 
   const rekey = () => {
@@ -165,6 +167,11 @@ export const createTextLayers = (
   }
 
   return {
+    refresh() {
+      rekey()
+      prune()
+      outdated = true
+    },
     setTexts(texts: readonly EngineText[]) {
       slots = texts.map((text) => {
         const timing = timingOf(text)
@@ -174,7 +181,8 @@ export const createTextLayers = (
     },
     update(timeUs: number, frame: FrameRect) {
       tick++
-      let changed = false
+      let changed = outdated
+      outdated = false
       if (
         Math.round(frame.width) !== frameWidth ||
         Math.round(frame.height) !== frameHeight
@@ -231,3 +239,8 @@ export const createTextLayers = (
     },
   }
 }
+
+const fontsOf = (text: EngineText) => [
+  text.font,
+  ...text.spans.flatMap((span) => (span.font ? [span.font] : [])),
+]

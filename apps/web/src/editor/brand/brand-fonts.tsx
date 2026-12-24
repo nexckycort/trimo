@@ -2,15 +2,16 @@ import { moveBrandFont, toggleBrandFont } from '@trimo/core'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
-import { TEXT_FONTS } from '../text/fonts'
+import { useTextFonts } from '../text/my-fonts-store'
 import { updateBrandKit, useBrandFonts } from './brand-store'
 import { BrandResourceActions } from './resource-actions'
 
 export function BrandFonts() {
   const fonts = useBrandFonts()
   const [font, setFont] = useState('')
+  const all = useTextFonts()
   const favorites = new Set(fonts)
-  const available = TEXT_FONTS.filter((option) => !favorites.has(option.id))
+  const available = all.filter((option) => !favorites.has(option.id))
   return (
     <div className='space-y-3'>
       {fonts.length === 0 ? (
@@ -49,8 +50,7 @@ export function BrandFonts() {
       </form>
       <ul>
         {fonts.map((id, index) => {
-          const name =
-            TEXT_FONTS.find((option) => option.id === id)?.label ?? id
+          const name = all.find((option) => option.id === id)?.label ?? id
           return (
             <li
               key={id}

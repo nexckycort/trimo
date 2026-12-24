@@ -1,4 +1,5 @@
 import { Option, Schema } from 'effect'
+import { usedFonts } from './font-library.ts'
 import { decodeProject, encodeProject } from './project-file.ts'
 import type { Asset, Project } from './project.ts'
 import { pruneAssets } from './timeline.ts'
@@ -45,6 +46,10 @@ export const toProjectArchive = (
     lut,
     path: lutPath(lut.id),
   }))
+  const fonts = usedFonts(pruned).map((font) => ({
+    font,
+    path: `${FONT_DIR}${font.id}${archiveExtension(font.uri)}`,
+  }))
   return {
     manifest: JSON.stringify({
       format: 'trimo-project',
@@ -65,10 +70,19 @@ export const toProjectArchive = (
           luts.map((entry) => [entry.lut.id, { ...entry.lut, uri: entry.path }])
         ),
       }),
+      ...(pruned.fonts && {
+        fonts: Object.fromEntries(
+          fonts.map((entry) => [
+            entry.font.id,
+            { ...entry.font, uri: entry.path },
+          ])
+        ),
+      }),
     }),
     media: [
       ...assets.map((entry) => ({ path: entry.path, uri: entry.asset.uri })),
       ...luts.map((entry) => ({ path: entry.path, uri: entry.lut.uri })),
+      ...fonts.map((entry) => ({ path: entry.path, uri: entry.font.uri })),
     ],
   }
 }
@@ -79,6 +93,7 @@ export const fromProjectArchive = (input: {
   files: readonly string[]
   mediaDirUri: string
   lutDirUri: string
+  fontDirUri: string
   isTaken: (id: string) => boolean
   newId: () => string
   now: number
@@ -98,6 +113,11 @@ export const fromProjectArchive = (input: {
   const locatedLuts = luts.map((lut) => ({
     lut,
     uri: `${lutDir}/${lut.uri.slice(LUT_DIR.length)}`,
+  }))
+  const fontDir = input.fontDirUri.replace(/\/+$/, '')
+  const locatedFonts = Object.values(project.fonts ?? {}).map((font) => ({
+    font,
+    uri: `${fontDir}/${font.uri.slice(FONT_DIR.length)}`,
   }))
   return {
     _tag: 'Ok',
@@ -119,10 +139,22 @@ export const fromProjectArchive = (input: {
           ])
         ),
       }),
+      ...(project.fonts && {
+        fonts: Object.fromEntries(
+          locatedFonts.map((entry) => [
+            entry.font.id,
+            { ...entry.font, uri: entry.uri },
+          ])
+        ),
+      }),
     },
     media: [
       ...located.map((entry) => ({ path: entry.asset.uri, uri: entry.uri })),
       ...locatedLuts.map((entry) => ({ path: entry.lut.uri, uri: entry.uri })),
+      ...locatedFonts.map((entry) => ({
+        path: entry.font.uri,
+        uri: entry.uri,
+      })),
     ],
   }
 }
@@ -146,10 +178,13 @@ export const decodeProjectArchive = (input: {
   const files = new Set(input.files)
   if (
     !Object.values(decoded.project.assets).every((asset) =>
-      isPackedAsset(asset, files)
+      isPacked(asset, MEDIA_DIR, files)
     ) ||
     !Object.values(decoded.project.luts ?? {}).every((lut) =>
       isPackedLut(lut, files)
+    ) ||
+    !Object.values(decoded.project.fonts ?? {}).every((font) =>
+      isPacked(font, FONT_DIR, files)
     )
   )
     return { _tag: 'Corrupt' } as const
@@ -159,6 +194,8 @@ export const decodeProjectArchive = (input: {
 const MEDIA_DIR = 'media/'
 
 const LUT_DIR = 'luts/'
+
+const FONT_DIR = 'fonts/'
 
 const lutPath = (id: string) => `${LUT_DIR}${id}.cube`
 
@@ -183,13 +220,14 @@ const decodeManifest = Schema.decodeUnknownOption(
   Schema.fromJsonString(ArchiveManifest)
 )
 
-const isPackedAsset = (
-  asset: { id: string; uri: string },
+const isPacked = (
+  item: { id: string; uri: string },
+  dir: string,
   files: ReadonlySet<string>
 ) =>
-  isSafeArchiveId(asset.id) &&
-  asset.uri === `${MEDIA_DIR}${asset.id}${archiveExtension(asset.uri)}` &&
-  files.has(asset.uri)
+  isSafeArchiveId(item.id) &&
+  item.uri === `${dir}${item.id}${archiveExtension(item.uri)}` &&
+  files.has(item.uri)
 
 const isPackedLut = (
   lut: { id: string; uri: string },

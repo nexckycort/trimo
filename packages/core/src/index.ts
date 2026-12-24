@@ -35,6 +35,7 @@ export {
   PROJECT_VERSION,
   ReversedMedia,
   TextAlign,
+  type ImportedFont,
   TextAnimation,
   TextAnimationKind,
   TextKeyframe,
@@ -924,3 +925,7 @@ export {
   RecorderPreferences,
   scrollDurationMs,
 } from './recorder-preferences.ts'
+export * from './favorites.ts'
+export * from './font-catalog.ts'
+export * from './font-file.ts'
+export * from './font-library.ts'

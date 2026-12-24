@@ -8,6 +8,7 @@ import * as DocumentPicker from 'expo-document-picker'
 import { Directory, File, Paths } from 'expo-file-system'
 import { Platform } from 'react-native'
 import { TrimoEngine } from 'trimo-engine'
+import { adoptFonts } from '@/editor/text/my-fonts-store'
 import { busyWhile } from '@/lib/busy'
 import { projectExists, saveProject } from '@/lib/project-storage'
 import { type ArchiveFailure, archiveFailure } from './archive-errors'
@@ -66,6 +67,7 @@ export const importProjectFromStaging = async (input: {
     files: input.files,
     mediaDirUri: documentDir('media').uri,
     lutDirUri: documentDir('luts').uri,
+    fontDirUri: documentDir('fonts').uri,
     isTaken: projectExists,
     newId: randomUUID,
     now: Date.now(),
@@ -79,6 +81,7 @@ export const importProjectFromStaging = async (input: {
         )
     )
     await saveProject(imported.project)
+    await adoptFonts(imported.project)
   }
   input.staging.delete()
   return imported._tag === 'Ok'

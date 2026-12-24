@@ -15,8 +15,9 @@ import { strings } from '@/i18n/strings'
 import { cn } from '@/lib/utils'
 import { edit } from '../editor-store'
 import { ColorSwatches } from '../text/color-swatches'
-import { fontStyle, TEXT_FONTS } from '../text/fonts'
-import { OptionTile, OptionTiles } from '../text/option-tiles'
+import { FontList } from '../text/font-list'
+import { fontStyle } from '../text/fonts'
+import { withFont } from '../text/my-fonts-store'
 import { useSelectedText } from '../text/selected-text'
 
 const SIZES = [
@@ -110,28 +111,24 @@ function WordsEditor({ text }: { text: TextOverlay }) {
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <OptionTiles
-        label={strings.words.font}
-        value={disabled ? '' : current.font}
+      <FontList
+        selected={disabled ? '' : current.font}
+        sample={chosen.map((word) => word.word).join(' ') || text.text}
+        leading={{
+          id: SAME_FONT,
+          label: strings.words.sameFont,
+          category: 'sans',
+        }}
         disabled={disabled}
-        onValueChange={(value) =>
-          apply({ font: value === SAME_FONT ? null : value })
-        }
-        className='grid-cols-4'
-      >
-        {[{ id: SAME_FONT, label: strings.words.sameFont }, ...TEXT_FONTS].map(
-          (font) => (
-            <OptionTile key={font.id} value={font.id} label={font.label}>
-              <span
-                className='flex h-10 w-full items-center justify-center rounded-md bg-muted text-lg'
-                style={fontStyle(font.id === SAME_FONT ? text.font : font.id)}
-              >
-                Aa
-              </span>
-            </OptionTile>
+        className='max-h-64 overflow-y-auto'
+        onChoose={(value) =>
+          edit((project) =>
+            styled(value === SAME_FONT ? project : withFont(project, value), {
+              font: value === SAME_FONT ? null : value,
+            })
           )
-        )}
-      </OptionTiles>
+        }
+      />
     </div>
   )
 }

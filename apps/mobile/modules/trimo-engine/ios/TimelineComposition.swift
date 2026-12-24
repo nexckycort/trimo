@@ -106,14 +106,17 @@ struct Timeline: Decodable, Equatable {
   let audio: [TimelineAudio]
   let overlays: [TimelineOverlay]
   let filters: [TimelineFilterSegment]
+  let fonts: [String: String]
 
-  static let schemaVersion = 10
+  static let schemaVersion = 11
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)
     let version = try JSONDecoder().decode(TimelineSchema.self, from: data).schemaVersion
     guard version == schemaVersion else { throw TimelineSchemaError.unsupported(version: version) }
-    return try JSONDecoder().decode(Timeline.self, from: data)
+    let timeline = try JSONDecoder().decode(Timeline.self, from: data)
+    TextFonts.register(timeline.fonts)
+    return timeline
   }
 }
 

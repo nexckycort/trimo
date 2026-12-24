@@ -14,7 +14,7 @@ import {
 import { matteTimeUs } from '../cutout/time.ts'
 import { createRenderer } from '../renderer.ts'
 import { planCuts, sourceTimeAt } from '../scheduling.ts'
-import { loadTextFonts } from '../text/fonts.ts'
+import { createFontStore } from '../text/fonts.ts'
 import type { ExportSources } from './protocol.ts'
 import { resolveRange, type ExportRange } from './range.ts'
 import { openMatteReader, openReader, type Reader } from './readers.ts'
@@ -37,9 +37,10 @@ export async function compose(
   const transitions = timeline.segments.map((segment) => segment.transition)
   const overlays = planOverlays(timeline.overlays)
   const canvas = new OffscreenCanvas(config.width, config.height)
-  const fonts = await loadTextFonts(
+  const fonts = createFontStore(
     typeof document === 'undefined' ? self.fonts : document.fonts
   )
+  await fonts.load(timeline, (uri) => sources[uri])
   signal.throwIfAborted()
   const renderer = await createRenderer(canvas)
   const lost = new AbortController()

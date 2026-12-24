@@ -168,7 +168,7 @@ data class EngineTimeline(
   )
 
   companion object {
-    const val SCHEMA_VERSION = 10
+    const val SCHEMA_VERSION = 11
 
     fun parse(json: String): EngineTimeline {
       val root = JSONObject(json)
@@ -207,6 +207,7 @@ data class EngineTimeline(
           enhanceVoice = s.optBoolean("enhanceVoice", false),
         )
       }.filter { it.durationUs > 0 }
+      TextFonts.register(root.optJSONObject("fonts"))
       val texts = root.getJSONArray("texts").objects().map(EngineText::parse)
       val audio = root.getJSONArray("audio").objects().map { a ->
         EngineAudio(

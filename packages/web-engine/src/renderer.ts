@@ -34,6 +34,7 @@ export const createRenderer = async (canvas: OffscreenCanvas) => {
     prepareTexts: (timeUs: number) =>
       compositor.prepareTexts(timeUs, canvas.width, canvas.height),
     setTextFonts: compositor.setTextFonts,
+    refreshFonts: compositor.refreshFonts,
     takeMissingFonts: compositor.takeMissingFonts,
     textBytes: compositor.textBytes,
     selectFilters: compositor.selectFilters,

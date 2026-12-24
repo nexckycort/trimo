@@ -1,6 +1,7 @@
 import type { EngineTimeline, ExportOptions } from '@trimo/core'
 import { registerHevc } from '../hevc.ts'
 import { isStoredLut, lutUrisOf } from '../look/sources.ts'
+import { fontUrisOf, isStoredFont } from '../text/stored.ts'
 import type {
   ExportEvent,
   ExportFormat,
@@ -29,6 +30,7 @@ export async function exportVideo(
   const range = resolveRange(timeline.durationUs, callbacks.range)
   if (!callbacks.platformCodecsOnly) await registerHevc()
   const lutUris = lutUrisOf(timeline)
+  const fontUris = fontUrisOf(timeline)
   const originals = Object.fromEntries(
     [
       ...[...timeline.segments, ...timeline.audio, ...timeline.overlays].map(
@@ -36,9 +38,12 @@ export async function exportVideo(
       ),
       ...timeline.overlays.flatMap((overlay) => overlay.cutout?.uri ?? []),
       ...lutUris,
+      ...fontUris,
     ].map((uri) => {
-      if (sources[uri] === undefined && lutUris.has(uri) && isStoredLut(uri))
-        return [uri, uri]
+      const stored =
+        (lutUris.has(uri) && isStoredLut(uri)) ||
+        (fontUris.has(uri) && isStoredFont(uri))
+      if (sources[uri] === undefined && stored) return [uri, uri]
       const source = sources[uri] ?? uri
       return [
         uri,

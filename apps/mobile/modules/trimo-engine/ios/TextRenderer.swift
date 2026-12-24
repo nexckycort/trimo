@@ -123,7 +123,7 @@ enum TextRenderer {
 
   private static func attributed(_ text: TimelineText, fontSize: CGFloat, stroke: TimelineStroke?) -> CFAttributedString {
     var attributes: [NSAttributedString.Key: Any] = [
-      NSAttributedString.Key(kCTFontAttributeName as String): font(text.font, size: fontSize),
+      NSAttributedString.Key(kCTFontAttributeName as String): TextFonts.font(text.font, size: fontSize),
       NSAttributedString.Key(kCTForegroundColorAttributeName as String): color(hex: text.color),
       NSAttributedString.Key(kCTParagraphStyleAttributeName as String): paragraph(text.align),
     ]
@@ -141,7 +141,7 @@ enum TextRenderer {
       if span.font != nil || span.sizeScale != nil {
         string.addAttribute(
           NSAttributedString.Key(kCTFontAttributeName as String),
-          value: font(span.font ?? text.font, size: fontSize * CGFloat(span.sizeScale ?? 1)),
+          value: TextFonts.font(span.font ?? text.font, size: fontSize * CGFloat(span.sizeScale ?? 1)),
           range: range
         )
       }
@@ -150,16 +150,6 @@ enum TextRenderer {
       }
     }
     return string as CFAttributedString
-  }
-
-  // Fonts come from the app bundle (UIAppFonts, added by the expo-font config plugin); CoreText silently substitutes a missing one.
-  private static func font(_ id: String, size: CGFloat) -> CTFont {
-    if id != "system" {
-      let font = CTFontCreateWithName(id as CFString, size, nil)
-      if CTFontCopyPostScriptName(font) as String == id { return font }
-    }
-    return CTFontCreateUIFontForLanguage(.emphasizedSystem, size, nil)
-      ?? CTFontCreateWithName("Helvetica-Bold" as CFString, size, nil)
   }
 
   private static func paragraph(_ align: String) -> CTParagraphStyle {

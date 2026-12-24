@@ -44,12 +44,12 @@ import type {
 import { createRenderer, type Renderer } from './renderer.ts'
 import { createPlan, type PlannedCut, planAt, planCuts } from './scheduling.ts'
 import { createStreamPool } from './streams.ts'
-import { loadTextFonts } from './text/fonts.ts'
+import { createFontStore } from './text/fonts.ts'
 
 declare const self: DedicatedWorkerGlobalScope
 const CUT_LOOKAHEAD_US = 350_000
 const MAX_RECOVERIES = 3
-const SCHEMA_VERSION = 10 satisfies TimelineVersion
+const SCHEMA_VERSION = 11 satisfies TimelineVersion
 
 let clock: Int32Array
 let transport: Int32Array
@@ -92,7 +92,8 @@ let drawnCut = -2
 let drawnFilters = -1
 const drawn: (VideoFrame | ImageLayer | undefined)[] = []
 const drawnMattes: (VideoFrame | undefined)[] = []
-const fonts = loadTextFonts(self.fonts)
+const fonts = createFontStore(self.fonts)
+const systemFont = fonts.load({ texts: [], fonts: {} })
 const follower = createFollower()
 const plan = createPlan()
 const scene = createScenePlan()
@@ -127,8 +128,18 @@ const invalidate = (error: unknown) => {
 const pool = createStreamPool(schedule, invalidate)
 const images = createImageCache(schedule, invalidate)
 const matteImages = createMatteImages(schedule, invalidate)
+const loadFonts = (next: EngineTimeline) =>
+  void fonts
+    .load(next, (uri) => sources[uri]?.media)
+    .then((added) => {
+      if (!added || disposed) return
+      renderer?.refreshFonts()
+      dirty = true
+      schedule()
+    })
 const configure = (target: Renderer) => {
   if (!timeline) return
+  loadFonts(timeline)
   void target.configure(
     timeline,
     (uri) => sources[uri] ?? { key: uri, media: uri },
@@ -430,9 +441,9 @@ const start = async () => {
     images.attach(created)
     dirty = true
     schedule()
-    void fonts.then((loaded) => {
+    void systemFont.then(() => {
       if (disposed || renderer !== created) return
-      created.setTextFonts(loaded)
+      created.setTextFonts(fonts)
       dirty = true
       schedule()
     })

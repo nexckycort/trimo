@@ -4,6 +4,7 @@ import { File, Paths } from 'expo-file-system'
 import { useEffect, useState } from 'react'
 import { PixelRatio } from 'react-native'
 import { type TextImage, TrimoEngine } from 'trimo-engine'
+import { useEditor } from '../editor-store'
 
 export type ShownTextImage = TextImage & { scale: number }
 
@@ -11,6 +12,7 @@ export const useTextImage = (
   text: TextOverlay,
   frame: { width: number; height: number }
 ) => {
+  const fonts = useEditor((state) => state.history.present.fonts)
   const [image, setImage] = useState<ShownTextImage | null>(null)
   const scale = PixelRatio.get()
   const width = Math.round(frame.width * scale)
@@ -25,6 +27,9 @@ export const useTextImage = (
     keyframes: [],
     size: maxTextSize(text),
     spans: text.spans ?? [],
+    fonts: Object.fromEntries(
+      Object.values(fonts ?? {}).map((font) => [font.id, font.uri])
+    ),
   })
 
   useEffect(() => {

@@ -21,6 +21,7 @@ import {
   writeText,
 } from '@/storage/opfs'
 import { orphanedAssets } from '@/storage/orphaned-assets'
+import { FONT_LIBRARY_PATH, FONTS_DIR } from './font-library-storage'
 import {
   checkpointFiles,
   checkpointPrefix,
@@ -137,6 +138,7 @@ export const deleteProject = (id: string) =>
           ? [
               ...Object.values(entry.project.assets),
               ...Object.values(entry.project.luts ?? {}),
+              ...Object.values(entry.project.fonts ?? {}),
             ]
           : []
       })
@@ -155,6 +157,7 @@ export const deleteProject = (id: string) =>
         ? [
             ...Object.values(decoded.project.assets),
             ...Object.values(decoded.project.luts ?? {}),
+            ...Object.values(decoded.project.fonts ?? {}),
           ]
         : []),
     ])
@@ -193,12 +196,15 @@ const deleteOrphanedMedia = async (
       (await handle.getFile()).text()
     ),
     readText(LOOK_PRESETS_PATH).then((json) => json ?? ''),
+    readText(FONT_LIBRARY_PATH).then((json) => json ?? ''),
   ])
   const orphaned = orphanedAssets(assets, others)
   await Promise.all(
     orphaned
       .filter((asset) =>
-        [MEDIA_DIR, LUTS_DIR].some((dir) => asset.uri.startsWith(`${dir}/`))
+        [MEDIA_DIR, LUTS_DIR, FONTS_DIR].some((dir) =>
+          asset.uri.startsWith(`${dir}/`)
+        )
       )
       .map((asset) => removeFile(asset.uri))
   )
