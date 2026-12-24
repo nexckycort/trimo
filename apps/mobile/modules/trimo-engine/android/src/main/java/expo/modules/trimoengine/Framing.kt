@@ -348,10 +348,6 @@ precision mediump float;
 #endif
 """
 
-private const val COMPOSITE_SHADER = PRECISION + COMPOSITE_BODY
-
-private const val MASKED_COMPOSITE_SHADER = PRECISION + "#define MASK\n" + MaskShader.GLSL + COMPOSITE_BODY
-
 private const val COMPOSITE_BODY = """
 uniform sampler2D uTexSampler;
 uniform sampler2D uBlur;
@@ -377,6 +373,10 @@ void main() {
   gl_FragColor = vec4(mix(background, foreground, coverage), 1.0);
 }
 """
+
+private const val COMPOSITE_SHADER = PRECISION + COMPOSITE_BODY
+
+private const val MASKED_COMPOSITE_SHADER = PRECISION + "#define MASK\n" + MaskShader.GLSL + COMPOSITE_BODY
 
 private const val DOWNSAMPLE_SHADER = PRECISION + """
 uniform sampler2D uTexSampler;
