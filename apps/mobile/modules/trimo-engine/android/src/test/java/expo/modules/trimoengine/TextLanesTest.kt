@@ -13,7 +13,7 @@ class TextLanesTest {
     y = 0f,
     size = 1f,
     color = 0,
-    background = false,
+    box = null,
     keyframes = Keyframes(LongArray(0), FloatArray(0), emptyArray(), 3),
     font = "",
     align = "center",

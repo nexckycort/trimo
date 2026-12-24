@@ -8,6 +8,10 @@ Font (`text.font` 150) lists the bundled fonts (`FONT_CATALOG` in `core`) and th
 
 On the web, imported files and their list (`fonts/library.json`) live in OPFS. A file is removed only when no project, checkpoint or template still names its font, and importing a project adds its fonts to My fonts. The engine (`packages/web-engine/src/text/fonts.ts`) loads a face only when a timeline uses it. Export waits for all of them before the first frame, and a missing one falls back to the system font.
 
+## Text background
+
+`background` turns a text's box on. Without `box` it is the classic one: black at 55 %, with corners of a quarter of the font size. `box` gives it a solid color, a corner radius (in font sizes) and `lines`, which draws one box per line instead of one around everything. The boxes of a text are filled as one shape, so they never show darker where they meet. The Style panel sets the color and `lines` on both apps; turning the background off forgets the box.
+
 ## Text templates
 
 Templates (`text.templates` 50) has three tabs: All (the built-in styles, `TEXT_TEMPLATES` in `core`), Favorites and My templates. Saving a text as a template keeps its font, color, background, stroke, shadow, alignment, size at the playhead, rotation and animations. It never keeps the words, timing, position, keyframes or word styles (they belong to specific letters). Applying one restyles the selected text, or every linked caption, in one undo step; on a text with keyframes the size is written at the playhead, like the Style panel does. A template whose imported font is gone applies the system font.

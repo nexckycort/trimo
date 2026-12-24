@@ -20,6 +20,8 @@ export const esText: TextStrings = {
     edit: 'Editar texto',
     contentLabel: 'Texto',
     background: 'Fondo',
+    boxColor: 'Color del fondo',
+    boxLines: 'Cada línea',
     delete: 'Eliminar texto',
     duplicate: 'Duplicar texto',
     resize: 'Girar y cambiar el tamaño del texto',

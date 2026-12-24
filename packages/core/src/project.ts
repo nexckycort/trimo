@@ -296,6 +296,13 @@ export type TextAlign = typeof TextAlign.Type
 export const TextStroke = Schema.Struct({ color: HexColor, width: Unit })
 export type TextStroke = typeof TextStroke.Type
 
+export const TextBox = Schema.Struct({
+  color: HexColor,
+  radius: Unit,
+  lines: Schema.Boolean,
+})
+export type TextBox = typeof TextBox.Type
+
 export const MIN_SPAN_SCALE = 0.5
 export const MAX_SPAN_SCALE = 2
 
@@ -333,9 +340,12 @@ export const TextOverlay = Schema.Struct({
   size: Unit,
   color: HexColor,
   background: Schema.Boolean,
+  box: Schema.optionalKey(TextBox),
   keyframes: Schema.Array(TextKeyframe).check(ascendingOffsets),
   group: Schema.optionalKey(Schema.Literal('captions')),
   unlinked: Schema.optionalKey(Schema.Boolean),
+  block: Schema.optionalKey(Schema.String),
+  sample: Schema.optionalKey(Schema.Boolean),
   font: Schema.String,
   align: TextAlign,
   stroke: Schema.NullOr(TextStroke),
@@ -468,7 +478,7 @@ export const Background = Schema.Union([
 ])
 export type Background = typeof Background.Type
 
-export const PROJECT_VERSION = 4
+export const PROJECT_VERSION = 5
 
 export const Project = Schema.Struct({
   version: Schema.Literal(PROJECT_VERSION),

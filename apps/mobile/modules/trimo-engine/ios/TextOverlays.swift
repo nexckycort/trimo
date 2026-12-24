@@ -92,6 +92,7 @@ enum TextOverlays {
     let size: Double
     let color: String
     let background: Bool
+    let box: TimelineTextBox?
     let font: String
     let align: String
     let strokeColor: String?
@@ -109,6 +110,7 @@ enum TextOverlays {
       self.size = size
       color = text.color
       background = text.background
+      box = text.box
       font = text.font
       align = text.align
       strokeColor = text.stroke?.color

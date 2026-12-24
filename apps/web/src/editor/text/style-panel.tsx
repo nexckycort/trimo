@@ -1,4 +1,5 @@
 import {
+  DEFAULT_TEXT_BOX,
   placeLinkedTexts,
   styleLinkedTexts,
   type TextAlign,
@@ -12,6 +13,7 @@ import FormatAlignLeftIcon from '~icons/material-symbols/format-align-left'
 import FormatAlignRightIcon from '~icons/material-symbols/format-align-right'
 import RectangleIcon from '~icons/material-symbols/rectangle-outline'
 import ShadowIcon from '~icons/material-symbols/shadow-outline'
+import ViewAgendaIcon from '~icons/material-symbols/view-agenda-outline'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
@@ -99,8 +101,18 @@ export function TextStylePanel() {
           label={strings.text.background}
           icon={RectangleIcon}
           pressed={text.background}
-          onPressedChange={(background) => restyle({ background })}
+          onPressedChange={(background) => restyle({ background, box: null })}
         />
+        {text.background ? (
+          <StyleToggle
+            label={strings.text.boxLines}
+            icon={ViewAgendaIcon}
+            pressed={text.box?.lines ?? false}
+            onPressedChange={(lines) =>
+              restyle({ box: { ...(text.box ?? DEFAULT_TEXT_BOX), lines } })
+            }
+          />
+        ) : null}
         <StyleToggle
           label={strings.textStyle.stroke}
           icon={BorderColorIcon}
@@ -120,6 +132,19 @@ export function TextStylePanel() {
           onPressedChange={(shadow) => restyle({ shadow })}
         />
       </div>
+      {text.background ? (
+        <PanelField label={strings.text.boxColor}>
+          <ColorSwatches
+            label={strings.text.boxColor}
+            value={text.box?.color}
+            change={(project, color) =>
+              styleLinkedTexts(project, text.id, {
+                box: { ...(text.box ?? DEFAULT_TEXT_BOX), color },
+              })
+            }
+          />
+        </PanelField>
+      ) : null}
       {text.stroke ? (
         <PanelField label={strings.webText.strokeColor}>
           <ColorSwatches

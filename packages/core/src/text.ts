@@ -5,6 +5,7 @@ import {
   type Project,
   type TextAnimation,
   type TextAnimationKind,
+  type TextBox,
   type TextLoop,
   type TextOverlay,
   type TextSpan,
@@ -41,6 +42,12 @@ export const DEFAULT_TEXT_ANIMATION: TextAnimation = {
   durationUs: 400_000,
 }
 
+export const DEFAULT_TEXT_BOX = {
+  color: '#000000',
+  radius: 0.25,
+  lines: false,
+} satisfies TextBox
+
 export const DEFAULT_TEXT_LOOP: TextLoop = { kind: 'none', speed: 1 }
 
 export const textLoopOf = (text: TextOverlay) =>
@@ -61,7 +68,7 @@ export type TextStyle = Partial<
     | 'stroke'
     | 'shadow'
   >
->
+> & { box?: TextBox | null }
 
 export type TextAnimationPhase = 'in' | 'out'
 
@@ -211,7 +218,7 @@ const withSpans = (text: TextOverlay, spans: readonly TextSpan[]) =>
 const restyle = (text: TextOverlay, style: TextStyle): TextOverlay => {
   const next = style.text?.trim() ? style.text : text.text
   return withSpans(
-    restyleBase(text, style, next),
+    withBox(restyleBase(text, style, next), style.box),
     remapSpans(text.text, next, text.spans ?? [])
   )
 }
@@ -234,6 +241,31 @@ const restyleBase = (
   stroke: style.stroke === undefined ? text.stroke : stroke(text, style.stroke),
   shadow: style.shadow ?? text.shadow,
 })
+
+const withBox = (
+  text: TextOverlay,
+  next: TextBox | null | undefined
+): TextOverlay => {
+  if (next === undefined) return text
+  if (next === null) {
+    const { box, ...plain } = text
+    return box ? plain : text
+  }
+  const current = text.box ?? DEFAULT_TEXT_BOX
+  const box = {
+    color: isHexColor(next.color) ? next.color : current.color,
+    radius: clamp(
+      Number.isFinite(next.radius) ? next.radius : current.radius,
+      0,
+      1
+    ),
+    lines: next.lines,
+  }
+  return text.box && sameBox(text.box, box) ? text : { ...text, box }
+}
+
+const sameBox = (a: TextBox, b: TextBox) =>
+  a.color === b.color && a.radius === b.radius && a.lines === b.lines
 
 const stroke = (text: TextOverlay, next: TextStroke | null) => {
   if (next === null) return null
@@ -360,6 +392,7 @@ const TEXT_FIELDS = [
   'size',
   'color',
   'background',
+  'box',
   'keyframes',
   'font',
   'align',
