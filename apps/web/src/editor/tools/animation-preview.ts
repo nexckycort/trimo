@@ -1,4 +1,10 @@
-import { pausePlayback, play, playheadUs, seekPlayback } from '../playback'
+import {
+  onPlayhead,
+  pausePlayback,
+  play,
+  seekPlayback,
+  transportGeneration,
+} from '../playback'
 
 const LEAD_US = 300_000
 const LOOP_US = 2_500_000
@@ -31,17 +37,19 @@ export const animationPreviewRange = (
   }
 }
 
-const timer = { id: undefined as ReturnType<typeof setTimeout> | undefined }
+const watching = { stop: () => {} }
 
 export const previewAnimation = (range: { fromUs: number; toUs: number }) => {
-  clearTimeout(timer.id)
-  pausePlayback()
+  watching.stop()
   seekPlayback(range.fromUs)
   play()
-  timer.id = setTimeout(
-    () => {
-      if (Math.abs(playheadUs() - range.toUs) < LEAD_US) pausePlayback()
-    },
-    (range.toUs - range.fromUs) / 1000
-  )
+  const generation = transportGeneration()
+  watching.stop = onPlayhead((timeUs) => {
+    const superseded = transportGeneration() !== generation
+    if (!superseded && timeUs < range.toUs) return
+    queueMicrotask(() => {
+      watching.stop()
+      if (transportGeneration() === generation) pausePlayback()
+    })
+  })
 }

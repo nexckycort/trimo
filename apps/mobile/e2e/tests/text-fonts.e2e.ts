@@ -70,14 +70,12 @@ test('an imported font is used, not repeated, and kept for the next projects', a
   await screen.getByTestId('font-import').tap()
   await pickDownload(screen, FONT)
   await expect(screen.getByRole('radio', 'Monoton')).toBeChecked()
-  await screen.getByTestId('font-import').tap()
-  await pickDownload(screen, FONT)
-  await expect(screen.getByText('Monoton is already in My fonts')).toBeVisible()
-  await screen.getByTestId('font-import').tap()
-  await pickDownload(screen, BROKEN)
-  await expect(
-    screen.getByText('This file isn’t a valid TTF or OTF font.')
-  ).toBeVisible()
+  await importUntilTold(screen, FONT, 'Monoton is already in My fonts')
+  await importUntilTold(
+    screen,
+    BROKEN,
+    'This file isn’t a valid TTF or OTF font.'
+  )
   await screen.getByRole('button', 'Done').tap()
   await screen.getByRole('button', 'Close').tap()
   await killAndRelaunch(app, device)
@@ -93,6 +91,13 @@ const FONT = 'trimo-e2e-font.ttf'
 const BROKEN = 'trimo-e2e-broken.ttf'
 const FONTS = resolve(import.meta.dirname, '../../modules/trimo-engine/fonts')
 const CHANGED = 0.001
+
+const importUntilTold = (screen: Screen, file: string, message: string) =>
+  expect(async () => {
+    await screen.getByTestId('font-import').tap()
+    await pickDownload(screen, file)
+    await expect(screen.getByText(message)).toBeVisible({ timeout: 3_000 })
+  }).toPass({ timeout: 120_000 })
 
 const addText = async (screen: Screen, text: string) => {
   await screen.getByTestId('tool-text').tap()

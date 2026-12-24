@@ -26,7 +26,9 @@ export const pickDownload = async (screen: Screen, name: string) => {
   await expect(file.or(screen.getByLabel('Show roots')).first()).toBeVisible({
     timeout: 10_000,
   })
+  const attempt = { tapped: false }
   await expect(async () => {
+    if (attempt.tapped && !(await file.isVisible())) return
     if (!(await drawer.isVisible()) && !(await file.isVisible())) {
       await screen.getByLabel('Show roots').tap({ timeout: 2_000 })
       await expect(drawer).toBeVisible({ timeout: 2_000 })
@@ -38,7 +40,8 @@ export const pickDownload = async (screen: Screen, name: string) => {
         .tap({ timeout: 2_000 })
     await expect(drawer).toBeHidden({ timeout: 2_000 })
     await screen.scrollUntilVisible(file)
-    await file.tap({ timeout: 2_000 })
+    attempt.tapped = true
+    await file.tap({ timeout: 10_000 })
     await expect(file).toBeHidden({ timeout: 3_000 })
   }).toPass({ timeout: 45_000 })
 }

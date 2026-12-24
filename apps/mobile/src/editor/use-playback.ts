@@ -10,6 +10,8 @@ import {
 import { type PreviewViewRef, TrimoEngine } from 'trimo-engine'
 import { backgroundJobs, thumbnailJobs } from '@/lib/job-queue'
 
+export type PlaybackRange = { fromUs: number; toUs: number; restUs?: number }
+
 const DRIFT_TOLERANCE_US = 60_000
 const STARTED_US = 10_000
 
@@ -31,6 +33,7 @@ export const usePlayback = (
   const pausing = useSharedValue(false)
   const [isPlaying, setIsPlaying] = useState(false)
   const startingFromUs = useRef<number | null>(null)
+  const range = useRef<PlaybackRange | null>(null)
 
   useEffect(() => {
     duration.set(durationUs)
@@ -59,7 +62,7 @@ export const usePlayback = (
     )
   }
 
-  const play = async () => {
+  const start = async () => {
     const toUs = duration.get()
     if (toUs === 0) return
     const fromUs = playheadUs.get() >= toUs ? 0 : playheadUs.get()
@@ -73,7 +76,13 @@ export const usePlayback = (
     TrimoEngine.traceEnd('play-tap')
   }
 
+  const play = () => {
+    range.current = null
+    return start()
+  }
+
   const pause = async () => {
+    range.current = null
     const wasPlaying = playing.get()
     pausing.set(true)
     playing.set(false)
@@ -91,12 +100,25 @@ export const usePlayback = (
     onRest()
   }
 
+  const playRange = async (next: PlaybackRange) => {
+    await pause()
+    playheadUs.set(next.fromUs)
+    range.current = next
+    await start()
+  }
+
+  const finishRange = async ({ restUs }: PlaybackRange) => {
+    await pause()
+    if (restUs !== undefined) playheadUs.set(restUs)
+  }
+
   const playback = {
     playheadUs,
     playing,
     shownUs,
     pausing,
     play,
+    playRange,
     pause,
     toggle: () => (playing.get() ? pause() : play()),
     seek: (timeUs: number) =>
@@ -108,6 +130,8 @@ export const usePlayback = (
     },
     onTimeUpdate: (timeUs: number) => {
       if (!playing.get()) return
+      if (range.current && timeUs >= range.current.toUs)
+        return void finishRange(range.current)
       const fromUs = startingFromUs.current
       if (fromUs !== null) {
         if (timeUs - fromUs < STARTED_US) return
@@ -118,11 +142,13 @@ export const usePlayback = (
         animateTo(timeUs)
     },
     onEnded: () => {
+      const restUs = range.current?.restUs
+      range.current = null
       void previewRef.current?.pause()
       playing.set(false)
       setIsPlaying(false)
       cancelAnimation(playheadUs)
-      playheadUs.set(duration.get())
+      playheadUs.set(restUs ?? duration.get())
       onRest()
     },
   }

@@ -51,6 +51,7 @@ export function TemplateEditorScreen({
         playing,
         previewRef,
         play: playback.play,
+        playRange: playback.playRange,
         pause: playback.pause,
         seek: playback.seek,
         edit,

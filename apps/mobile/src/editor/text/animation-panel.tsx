@@ -85,10 +85,10 @@ const useEditAnimation = (text: TextOverlay, tab: AnimationTab) => {
   const { edit } = useTool()
   const preview = usePreviewAnimation(text.id)
   return {
-    preview: () => void preview(tab),
+    preview: () => preview(tab),
     change: (change: (project: Project, id: string) => Project) => {
       edit((project) => editLinkedTexts(project, text.id, change))
-      void preview(tab)
+      preview(tab)
     },
   }
 }
