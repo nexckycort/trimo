@@ -132,19 +132,7 @@ export function Preview({
         ) : null}
         <StageInsetContext value={inset}>{children}</StageInsetContext>
         {lost ? (
-          <PreviewProblem
-            title={
-              Platform.OS === 'ios'
-                ? strings.editor.missingFromPhotos
-                : strings.editor.missingFromGallery
-            }
-            detail={
-              lost.scope === 'audio'
-                ? strings.editor.missingMedia(missingLabel(lost))
-                : strings.editor.replaceMissing(missingLabel(lost))
-            }
-            onPress={onReplaceMissing && (() => onReplaceMissing(lost))}
-          />
+          <MissingMediaProblem missing={lost} onReplace={onReplaceMissing} />
         ) : null}
         {!lost && problem.timeline === timeline ? (
           <PreviewProblem
@@ -162,6 +150,31 @@ export function Preview({
       </View>
       {chrome}
     </View>
+  )
+}
+
+function MissingMediaProblem({
+  missing,
+  onReplace,
+}: {
+  missing: MediaUser
+  onReplace: ((user: MediaUser) => void) | undefined
+}) {
+  const label = missingLabel(missing)
+  return (
+    <PreviewProblem
+      title={
+        Platform.OS === 'ios'
+          ? strings.editor.missingFromPhotos
+          : strings.editor.missingFromGallery
+      }
+      detail={
+        missing.scope === 'audio'
+          ? strings.editor.missingMedia(label)
+          : strings.editor.replaceMissing(label)
+      }
+      onPress={onReplace && (() => onReplace(missing))}
+    />
   )
 }
 
