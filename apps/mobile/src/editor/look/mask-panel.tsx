@@ -1,4 +1,10 @@
-import { DEFAULT_MASK, type Mask, MaskShape, setOverlayMask } from '@trimo/core'
+import {
+  chooseMaskShape,
+  DEFAULT_MASK,
+  type Mask,
+  MaskShape,
+  setMask,
+} from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { Text, View } from 'react-native'
 import { Switch } from '@/components/ui/switch'
@@ -20,8 +26,9 @@ export function MaskPanel() {
   const { edit } = useTool()
   if (!overlay) return null
   const mask = overlay.mask ?? null
+  const target = { kind: 'overlay', id: overlay.id } as const
   const update = (next: Mask | null) =>
-    edit((project) => setOverlayMask(project, overlay.id, next))
+    edit((project) => setMask(project, target, next))
   return (
     <View style={styles.panel}>
       <ToggleGroup
@@ -30,7 +37,7 @@ export function MaskPanel() {
         accessibilityLabel={strings.look.mask}
         onValueChange={(value) => {
           const shape = MaskShape.literals.find((literal) => literal === value)
-          update(shape ? { ...(mask ?? DEFAULT_MASK), shape } : null)
+          update(chooseMaskShape(mask, shape ?? null))
         }}
       >
         <ToggleGroupItem
@@ -55,9 +62,7 @@ export function MaskPanel() {
         range='unit'
         disabled={mask === null}
         change={(project, feather) =>
-          mask
-            ? setOverlayMask(project, overlay.id, { ...mask, feather })
-            : project
+          mask ? setMask(project, target, { ...mask, feather }) : project
         }
       />
       <View style={styles.row}>
@@ -83,6 +88,16 @@ const SHAPE_SYMBOLS = {
   rect: { ios: 'rectangle', android: 'crop_landscape', web: 'crop_landscape' },
   heart: { ios: 'heart', android: 'favorite', web: 'favorite' },
   star: { ios: 'star', android: 'star', web: 'star' },
+  linear: {
+    ios: 'rectangle.tophalf.inset.filled',
+    android: 'splitscreen_top',
+    web: 'splitscreen_top',
+  },
+  mirror: {
+    ios: 'rectangle.center.inset.filled',
+    android: 'view_day',
+    web: 'view_day',
+  },
 } as const
 
 const useStyles = createStyles((colors) => ({

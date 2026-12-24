@@ -94,12 +94,7 @@ private class LookShaderProgram(
       )
       program.setFloatUniform("uSpill", chroma.spill)
     }
-    next.mask?.let { mask ->
-      program.setFloatsUniform(
-        "uMask",
-        floatArrayOf(mask.shape.code.toFloat(), mask.feather, if (mask.invert) 1f else 0f),
-      )
-    }
+    next.mask?.let { MaskShader.apply(program, it) }
   }
 
   override fun configure(inputWidth: Int, inputHeight: Int): Size {
@@ -169,7 +164,6 @@ void main() {
 }
 """
 
-    // The shapes mirror LookMasks.swift so both platforms cut the same outline.
     const val FRAGMENT = """
 precision highp float;
 uniform sampler2D uTexSampler;
@@ -216,35 +210,7 @@ float matteAt(vec2 coord) {
 }
 #endif
 #ifdef MASK
-uniform vec3 uMask;
-float dot2(vec2 v) { return dot(v, v); }
-float heart(vec2 q) {
-  vec2 p = q * 1.25 + vec2(0.0, 0.6);
-  p.x = abs(p.x);
-  if (p.y + p.x > 1.0) return (sqrt(dot2(p - vec2(0.25, 0.75))) - 0.353553) / 1.25;
-  return sqrt(min(dot2(p - vec2(0.0, 1.0)), dot2(p - 0.5 * max(p.x + p.y, 0.0)))) * sign(p.x - p.y) / 1.25;
-}
-float star(vec2 q) {
-  vec2 k1 = vec2(0.809017, -0.587785);
-  vec2 k2 = vec2(-0.809017, -0.587785);
-  vec2 p = vec2(abs(q.x), q.y);
-  p -= 2.0 * max(dot(k1, p), 0.0) * k1;
-  p -= 2.0 * max(dot(k2, p), 0.0) * k2;
-  p.x = abs(p.x);
-  p.y -= 0.5;
-  vec2 ba = 0.45 * vec2(-k1.y, k1.x) - vec2(0.0, 1.0);
-  float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, 0.5);
-  return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y);
-}
-float shapeDistance(vec2 q, vec2 halfExtent) {
-  if (uMask.x < 1.5) return length(q) - 0.5;
-  if (uMask.x < 2.5) {
-    vec2 d = abs(q) - halfExtent * 0.8;
-    return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
-  }
-  if (uMask.x < 3.5) return heart(q);
-  return star(q);
-}
+${MaskShader.GLSL}
 #endif
 void main() {
   vec4 color = texture2D(uTexSampler, vTexSamplingCoord);
@@ -294,11 +260,7 @@ void main() {
   alpha *= clamp((matte / 9.0 - uCutout.z) * uCutout.w, 0.0, 1.0);
 #endif
 #ifdef MASK
-  float side = min(uSize.x, uSize.y);
-  vec2 q = (vTexSamplingCoord - 0.5) * uSize / side;
-  float edge = max(uMask.y * 0.25, 1.0 / side);
-  float inside = 1.0 - smoothstep(-edge, edge, shapeDistance(q, 0.5 * uSize / side));
-  alpha *= uMask.z > 0.5 ? 1.0 - inside : inside;
+  alpha *= maskCoverage(vec2(vTexSamplingCoord.x, 1.0 - vTexSamplingCoord.y), 1.0 / uSize.x);
 #endif
 #ifdef HDR
   rgb = pow(rgb, vec3(2.2));

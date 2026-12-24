@@ -5,12 +5,10 @@ import simd
 enum LookAssets {
   private static let luts = Cache<String, ColorCube>()
   private static let chromas = Cache<TimelineChroma, ColorCube>()
-  private static let masks = Cache<MaskKey, CIImage>()
   private static let chromaDimension = 32
   private static let maxFileDimension = 65
   private static let maxLutDimension = 64
   private static let resampledDimension = 33
-  private static let maxMaskSide: CGFloat = 1024
 
   static func lut(_ lut: TimelineLut) -> ColorCube? {
     luts.value(for: lut.uri) { parseCube(at: lut.uri).map(cube) }
@@ -19,10 +17,6 @@ enum LookAssets {
 
   static func chroma(_ chroma: TimelineChroma) -> ColorCube? {
     chromas.value(for: chroma) { keyCube(chroma) }
-  }
-
-  static func mask(_ mask: TimelineMask, size: CGSize) -> CIImage? {
-    masks.value(for: MaskKey(mask: mask, width: size.width, height: size.height)) { maskImage(mask, size: size) }
   }
 
   private final class Cache<Key: Hashable, Value> {
@@ -42,12 +36,6 @@ enum LookAssets {
       }
       return made
     }
-  }
-
-  private struct MaskKey: Hashable {
-    let mask: TimelineMask
-    let width: CGFloat
-    let height: CGFloat
   }
 
   private static func parseCube(at uri: String) -> (dimension: Int, rgb: [Float])? {
@@ -147,53 +135,5 @@ enum LookAssets {
   private static func rgb(hex: String) -> SIMD3<Double>? {
     guard hex.count == 7, hex.hasPrefix("#"), let value = UInt32(hex.dropFirst(), radix: 16) else { return nil }
     return SIMD3(Double(value >> 16 & 0xFF), Double(value >> 8 & 0xFF), Double(value & 0xFF)) / 255
-  }
-
-  private static func maskImage(_ mask: TimelineMask, size: CGSize) -> CIImage? {
-    guard size.width > 0, size.height > 0 else { return nil }
-    let scale = min(1, maxMaskSide / max(size.width, size.height))
-    let width = max(2, Int((size.width * scale).rounded()))
-    let height = max(2, Int((size.height * scale).rounded()))
-    let side = Double(min(width, height))
-    let halfExtent = SIMD2(Double(width), Double(height)) * 0.5 / side
-    let edge = max(mask.feather * 0.25, 1 / side)
-    var pixels = [UInt8](repeating: 0, count: width * height)
-    for row in 0..<height {
-      for column in 0..<width {
-        let q = SIMD2(
-          (Double(column) + 0.5 - Double(width) / 2) / side,
-          (Double(height) / 2 - Double(row) - 0.5) / side
-        )
-        let distance = LookMasks.distance(mask.shape, q, halfExtent: halfExtent)
-        let inside = 1 - smoothstep(-edge, edge, distance)
-        pixels[row * width + column] = UInt8(((mask.invert ? 1 - inside : inside) * 255).rounded())
-      }
-    }
-    guard
-      let space = CGColorSpace(name: CGColorSpace.linearGray),
-      let provider = CGDataProvider(data: Data(pixels) as CFData),
-      let image = CGImage(
-        width: width,
-        height: height,
-        bitsPerComponent: 8,
-        bitsPerPixel: 8,
-        bytesPerRow: width,
-        space: space,
-        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
-        provider: provider,
-        decode: nil,
-        shouldInterpolate: true,
-        intent: .defaultIntent
-      )
-    else { return nil }
-    return CIImage(cgImage: image).transformed(by: CGAffineTransform(
-      scaleX: size.width / CGFloat(width),
-      y: size.height / CGFloat(height)
-    ))
-  }
-
-  private static func smoothstep(_ low: Double, _ high: Double, _ value: Double) -> Double {
-    let t = min(max((value - low) / (high - low), 0), 1)
-    return t * t * (3 - 2 * t)
   }
 }

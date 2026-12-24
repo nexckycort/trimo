@@ -11,6 +11,7 @@ import type {
   Lut,
   Mask,
 } from './look-schema.ts'
+import { normalizeMask } from './mask.ts'
 import type { Clip, FilterKind, Overlay, Project } from './project.ts'
 
 export const NEUTRAL_ADJUSTMENTS: Adjustments = {
@@ -51,12 +52,6 @@ export const DEFAULT_CHROMA: Chroma = {
   similarity: 0.4,
   smoothness: 0.08,
   spill: 0.1,
-}
-
-export const DEFAULT_MASK: Mask = {
-  shape: 'circle',
-  feather: 0.1,
-  invert: false,
 }
 
 export const DEFAULT_LUT_INTENSITY = 1
@@ -198,14 +193,18 @@ export const setOverlayChroma = (
       : { ...overlay, chroma }
   )
 
-export const setOverlayMask = (
+export const setMask = (
   project: Project,
-  overlayId: string,
+  target: LookTarget,
   mask: Mask | null
-): Project =>
-  updateOverlay(project, overlayId, (overlay) =>
-    sameFields(overlay.mask ?? null, mask) ? overlay : { ...overlay, mask }
+): Project => {
+  const next = mask && normalizeMask(mask)
+  return updateLook(project, target, (item) =>
+    sameFields(item.mask ? normalizeMask(item.mask) : null, next)
+      ? item
+      : { ...item, mask: next }
   )
+}
 
 export const setOverlayBlend = (
   project: Project,
@@ -264,4 +263,4 @@ const sameFields = (
   a === b ||
   (a !== null &&
     b !== null &&
-    Object.entries(a).every(([key, value]) => b[key] === value))
+    Object.keys({ ...a, ...b }).every((key) => a[key] === b[key]))

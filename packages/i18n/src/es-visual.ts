@@ -299,6 +299,8 @@ export const esVisual: VisualStrings = {
       rect: 'Rectángulo',
       heart: 'Corazón',
       star: 'Estrella',
+      linear: 'Línea',
+      mirror: 'Espejo',
     },
     feather: 'Difuminado',
     invert: 'Invertir',

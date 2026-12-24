@@ -177,7 +177,7 @@ extension TimelineCompositionBuilder {
           startUs: overlay.startUs,
           transform: overlay.transform,
           keyframes: overlay.animation,
-          look: await Self.look(of: overlay, size: image.extent.size),
+          look: await Self.look(of: overlay),
           blend: overlay.blend,
           matte: matte
         ))
@@ -228,7 +228,7 @@ extension TimelineCompositionBuilder {
       startUs: overlay.startUs,
       transform: overlay.transform,
       keyframes: overlay.animation,
-      look: await Self.look(of: overlay, size: orientedSize),
+      look: await Self.look(of: overlay),
       blend: overlay.blend,
       matte: matte
     )
@@ -267,12 +267,12 @@ extension TimelineCompositionBuilder {
     return image
   }
 
-  private static func look(of overlay: TimelineOverlay, size: CGSize) async -> Look {
+  private static func look(of overlay: TimelineOverlay) async -> Look {
     Look(
       adjust: overlay.adjust,
       lut: nil,
       chroma: overlay.chroma.flatMap(LookAssets.chroma),
-      mask: overlay.mask.flatMap { LookAssets.mask($0, size: size) }
+      mask: overlay.mask
     )
   }
 

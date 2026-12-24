@@ -27,6 +27,7 @@ data class EngineSegment(
   val stabilize: EngineStabilize? = null,
   val noiseReduction: Float = 0f,
   val enhanceVoice: Boolean = false,
+  val mask: EngineMask? = null,
 ) {
   val durationUs: Long get() = ((outUs - inUs) / speed.toDouble()).roundToLong()
 }
@@ -171,7 +172,7 @@ data class EngineTimeline(
   )
 
   companion object {
-    const val SCHEMA_VERSION = 12
+    const val SCHEMA_VERSION = 13
 
     fun parse(json: String): EngineTimeline {
       val root = JSONObject(json)
@@ -199,7 +200,7 @@ data class EngineTimeline(
           fadeInUs = s.optDouble("fadeInUs", 0.0).toLong(),
           fadeOutUs = s.optDouble("fadeOutUs", 0.0).toLong(),
           speed = s.optDouble("speed", 1.0).toFloat().coerceIn(0.1f, 10f),
-          look = EngineLook.parse(s),
+          look = EngineLook.parse(s).copy(mask = null),
           framing = SegmentFraming.parse(s),
           transition = EngineTransition.parse(s.optJSONObject("transition")),
           effect = s.optJSONObject("effect")?.let {
@@ -208,6 +209,7 @@ data class EngineTimeline(
           stabilize = s.optJSONObject("stabilize")?.let { EngineStabilize(it.getString("uri")) },
           noiseReduction = s.optDouble("noiseReduction", 0.0).toFloat().coerceIn(0f, 1f),
           enhanceVoice = s.optBoolean("enhanceVoice", false),
+          mask = EngineMask.parse(s.optJSONObject("mask")),
         )
       }.filter { it.durationUs > 0 }
       TextFonts.register(root.optJSONObject("fonts"))

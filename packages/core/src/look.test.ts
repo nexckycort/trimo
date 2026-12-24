@@ -15,16 +15,16 @@ import {
   chooseClipLut,
   copyClipLookToAll,
   DEFAULT_CHROMA,
-  DEFAULT_MASK,
   NEUTRAL_ADJUSTMENTS,
   resetAdjustments,
   setAdjustment,
   setAdjustments,
   setClipLut,
+  setMask,
   setOverlayBlend,
   setOverlayChroma,
-  setOverlayMask,
 } from './look.ts'
+import { DEFAULT_MASK, engineMask } from './mask.ts'
 import { toProjectArchive } from './project-archive.ts'
 import { decodeProject, encodeProject } from './project-file.ts'
 import type { Project } from './project.ts'
@@ -294,10 +294,10 @@ describe('overlay keying, masks and blending', () => {
 
   test('sets a mask', () => {
     const mask = { ...DEFAULT_MASK, shape: 'heart', invert: true } as const
-    const masked = setOverlayMask(withOverlay(), 'o1', mask)
+    const masked = setMask(withOverlay(), overlay, mask)
 
     expect(masked.overlays[0]?.mask).toEqual(mask)
-    expect(setOverlayMask(masked, 'o1', { ...mask })).toBe(masked)
+    expect(setMask(masked, overlay, { ...mask })).toBe(masked)
   })
 
   test('normal is the default blend mode', () => {
@@ -343,9 +343,9 @@ describe('the engine timeline', () => {
 
   test('sends overlay keys, masks and blend modes', () => {
     const project = setOverlayBlend(
-      setOverlayMask(
+      setMask(
         setOverlayChroma(withOverlay(), 'o1', DEFAULT_CHROMA),
-        'o1',
+        overlay,
         DEFAULT_MASK
       ),
       'o1',
@@ -354,7 +354,7 @@ describe('the engine timeline', () => {
 
     expect(toEngineTimeline(project).overlays[0]).toMatchObject({
       chroma: DEFAULT_CHROMA,
-      mask: DEFAULT_MASK,
+      mask: engineMask(DEFAULT_MASK, { width: 1080, height: 1920 }),
       blend: 'multiply',
     })
   })
@@ -391,7 +391,7 @@ describe('project files with looks', () => {
     expect(decodeProject(json.replace('#00ff00', 'green'))._tag).toBe('Corrupt')
     expect(
       decodeProject(
-        encodeProject(setOverlayMask(looked(), 'o1', DEFAULT_MASK)).replace(
+        encodeProject(setMask(looked(), overlay, DEFAULT_MASK)).replace(
           '"circle"',
           '"blob"'
         )

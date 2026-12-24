@@ -49,7 +49,7 @@ describe('the version 3 migration', () => {
     expect(decoded._tag).toBe('Ok')
     if (decoded._tag !== 'Ok') return
     expect(decoded.migratedFrom).toBe(2)
-    expect(decoded.project.version).toBe(3)
+    expect(decoded.project.version).toBe(4)
     expect(decoded.project.audioTracks).toEqual([])
     expect(tracksOf(decoded.project)).toEqual({
       music: 0,

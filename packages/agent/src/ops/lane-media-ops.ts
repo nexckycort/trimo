@@ -7,7 +7,7 @@ import {
   setOverlayVolume,
   setOverlayBlend,
   setOverlayChroma,
-  setOverlayMask,
+  setMask,
   setAdjustments,
   resetAdjustments,
   setTransformAt,
@@ -199,7 +199,9 @@ const overlayLook = (
       ? adjusted
       : setOverlayChroma(adjusted, id, op.chroma)
   const mask =
-    op.mask === undefined ? chroma : setOverlayMask(chroma, id, op.mask)
+    op.mask === undefined
+      ? chroma
+      : setMask(chroma, { kind: 'overlay', id }, op.mask)
   return op.blend === undefined ? mask : setOverlayBlend(mask, id, op.blend)
 }
 const clean = (

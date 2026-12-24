@@ -609,6 +609,10 @@ export {
   Lut,
   Mask,
   MaskShape,
+  MAX_MASK_POSITION,
+  MAX_MASK_SIZE,
+  MIN_MASK_POSITION,
+  MIN_MASK_SIZE,
   MAX_LUT_SIZE,
 } from './look-schema.ts'
 export {
@@ -649,7 +653,6 @@ export {
   copyClipLookToAll,
   DEFAULT_CHROMA,
   DEFAULT_LUT_INTENSITY,
-  DEFAULT_MASK,
   isNeutral,
   type LookTarget,
   NEUTRAL_ADJUSTMENTS,
@@ -660,8 +663,19 @@ export {
   setClipLut,
   setOverlayBlend,
   setOverlayChroma,
-  setOverlayMask,
+  setMask,
 } from './look.ts'
+export {
+  chooseMaskShape,
+  DEFAULT_MASK,
+  type EngineMask,
+  engineMask,
+  flipMask,
+  MASK_PLACEMENT,
+  type MaskPlacement,
+  maskPlacement,
+  normalizeMask,
+} from './mask.ts'
 export {
   type CubeLut,
   formatCube,

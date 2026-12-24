@@ -64,7 +64,7 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
     val TIMED_FILTER = EngineFilterSegment(0L, 0L, "", 1f)
     val PLACED = EngineTransform(0f, 0f, 1f, 0f, 1f)
     val CHROMA = EngineChroma(Color.BLACK, 0f, 0f, 0f)
-    val MASK = EngineMask(MaskShape.CIRCLE, 0f, false)
+    val MASK = EngineMask(MaskShape.CIRCLE, false, MaskRow(0f, 0f, 0f), MaskRow(0f, 0f, 0f), 0f, 0f, 0f, 0f)
 
     fun skeleton(timeline: EngineTimeline) = timeline.copy(
       segments = timeline.segments.map {
@@ -74,6 +74,7 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
           stabilize = null,
           look = skeleton(it.look),
           framing = SegmentFraming.FIT,
+          mask = it.mask?.let { MASK },
         )
       },
       texts = emptyList(),

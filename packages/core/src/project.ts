@@ -209,6 +209,7 @@ export const Clip = Schema.Struct({
   adjust: Schema.optionalKey(Adjustments),
   lut: Schema.optionalKey(Schema.NullOr(ClipLut)),
   effect: Schema.optionalKey(Schema.NullOr(ClipEffect)),
+  mask: Schema.optionalKey(Schema.NullOr(Mask)),
   stabilize: Schema.optionalKey(Schema.NullOr(ClipStabilize)),
   noiseReduction: Schema.optionalKey(Unit),
   enhanceVoice: Schema.optionalKey(Schema.Boolean),
@@ -467,7 +468,7 @@ export const Background = Schema.Union([
 ])
 export type Background = typeof Background.Type
 
-export const PROJECT_VERSION = 3
+export const PROJECT_VERSION = 4
 
 export const Project = Schema.Struct({
   version: Schema.Literal(PROJECT_VERSION),

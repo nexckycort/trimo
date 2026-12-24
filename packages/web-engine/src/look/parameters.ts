@@ -7,7 +7,10 @@ import {
 import { adjustmentMatrix, composeColor, filterMatrix } from './color.ts'
 
 export type LayerLook =
-  | Pick<EngineSegment, 'adjust' | 'filter' | 'lut' | 'width' | 'height'>
+  | Pick<
+      EngineSegment,
+      'adjust' | 'filter' | 'lut' | 'mask' | 'width' | 'height'
+    >
   | Pick<EngineOverlay, 'adjust' | 'chroma' | 'mask' | 'width' | 'height'>
 
 const SHAPES: Record<MaskShape, number> = {
@@ -15,8 +18,10 @@ const SHAPES: Record<MaskShape, number> = {
   rect: 2,
   heart: 3,
   star: 4,
+  linear: 5,
+  mirror: 6,
 }
-export const LOOK_BYTES = 48 * Float32Array.BYTES_PER_ELEMENT
+export const LOOK_BYTES = 60 * Float32Array.BYTES_PER_ELEMENT
 
 export const lookParameters = (
   item: LayerLook | undefined,
@@ -24,7 +29,7 @@ export const lookParameters = (
 ) => {
   const values = new Float32Array(LOOK_BYTES / Float32Array.BYTES_PER_ELEMENT)
   const filter = item && 'filter' in item ? item.filter : null
-  const mask = item && 'mask' in item ? item.mask : null
+  const mask = item?.mask
   const chroma = item && 'chroma' in item ? item.chroma : null
   const intensity =
     lutReady && item && 'lut' in item ? (item.lut?.intensity ?? 0) : 0
@@ -82,9 +87,14 @@ export const lookParameters = (
       Math.max(item.width, 1),
       Math.max(item.height, 1),
       mask ? SHAPES[mask.shape] * (mask.invert ? -1 : 1) : 0,
-      mask?.feather ?? 0,
+      0,
     ],
     24
   )
+  if (mask) {
+    values.set([...mask.toMaskX, mask.inner], 48)
+    values.set([...mask.toMaskY, mask.outer], 52)
+    values.set([mask.extentX, mask.extentY], 56)
+  }
   return values
 }

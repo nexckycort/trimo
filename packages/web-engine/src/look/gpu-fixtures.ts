@@ -1,12 +1,14 @@
 import {
   createProject,
   DEFAULT_TRANSFORM,
+  engineMask,
   insertClips,
   NEUTRAL_ADJUSTMENTS,
   toEngineTimeline,
   type EngineFilterSegment,
   type EngineOverlay,
   type EngineSegment,
+  type Mask,
 } from '@trimo/core'
 import { createComposeFrame, overlaySlot } from '../compose/layers.ts'
 import { compose } from '../export/composition.ts'
@@ -15,6 +17,8 @@ import { createRenderer, type Layer } from '../renderer.ts'
 const SIDE = 16
 const INPUT = [112, 168, 80]
 const BACKGROUND = [16, 24, 48]
+const squareMask = (mask: Mask) =>
+  engineMask(mask, { width: SIDE, height: SIDE })
 const LUT = 'luts/swap.cube'
 
 export const SWAP_CUBE = new Blob([
@@ -206,7 +210,7 @@ export const compareLookGoldens = async () => {
         smoothness: 0.08,
         spill: 0.1,
       },
-      mask: { shape: 'circle', feather: 0.5, invert: true },
+      mask: squareMask({ shape: 'circle', feather: 0.5, invert: true }),
     }
     drawLook(keyedInput, overlay)
     check('inverted feathered circle over chroma', (x, y) => {
@@ -221,7 +225,7 @@ export const compareLookGoldens = async () => {
       drawLook(input, {
         ...overlay,
         chroma: null,
-        mask: { shape, feather: 0, invert: false },
+        mask: squareMask({ shape, feather: 0, invert: false }),
       })
       check(shape, (x, y) => {
         if (x === 8 && y === 8) return INPUT
@@ -230,6 +234,40 @@ export const compareLookGoldens = async () => {
         if (x === 12 && y === 12 && shape === 'heart') return BACKGROUND
         return undefined
       })
+    })
+    drawLook(input, {
+      ...clip,
+      mask: squareMask({ shape: 'linear', feather: 0, invert: false }),
+    })
+    check('a linear mask shows the background under a clip', (_, y) =>
+      y < 7 ? INPUT : y > 8 ? BACKGROUND : undefined
+    )
+    drawLook(input, {
+      ...clip,
+      mask: squareMask({ shape: 'linear', feather: 1, invert: false }),
+    })
+    check('a full feather dissolves half the frame', (_, y) => {
+      const t = Math.min(1, Math.max(0, (y + 0.5 - 4) / 8))
+      const kept = 1 - t * t * (3 - 2 * t)
+      return INPUT.map(
+        (channel, index) =>
+          BACKGROUND[index]! + (channel - BACKGROUND[index]!) * kept
+      )
+    })
+    const mirrored = { crop: clip.crop, flipX: true, flipY: false }
+    drawLook(input, {
+      ...clip,
+      ...mirrored,
+      transform: { ...clip.transform, scale: 0.5 },
+      mask: engineMask(
+        { shape: 'linear', feather: 0, invert: false, x: 0.25, rotation: 90 },
+        { width: SIDE, height: SIDE },
+        mirrored
+      ),
+    })
+    check('a mask follows the scale of a flipped clip', (x, y) => {
+      if (y < 4 || y > 11 || x < 5 || x > 11) return BACKGROUND
+      return x > 6 ? INPUT : undefined
     })
     for (const vignette of [-0.5, 0.5]) {
       drawLook(input, {
