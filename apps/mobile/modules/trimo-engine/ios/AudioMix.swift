@@ -166,7 +166,7 @@ enum AudioMix {
 
 enum AudioProbe {
   static func durationUs(uri: String) async throws -> Double {
-    let asset = AVURLAsset(url: resolveMediaURL(uri), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+    let asset = await AVURLAsset(url: openMediaURL(uri), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
     return try await asset.load(.duration).microseconds
   }
 }

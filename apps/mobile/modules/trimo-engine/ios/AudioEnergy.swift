@@ -8,7 +8,7 @@ enum AudioEnergy {
   private static let windowsPerSecond = 100.0
 
   static func measure(uri: String, startUs: Double, endUs: Double) async throws -> [String: Any] {
-    let asset = AVURLAsset(url: resolveMediaURL(uri), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+    let asset = await AVURLAsset(url: openMediaURL(uri), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
     guard let track = try await asset.loadTracks(withMediaType: .audio).first else {
       return ["hasAudio": false, "windowUs": 10_000.0, "energies": [Double]()]
     }

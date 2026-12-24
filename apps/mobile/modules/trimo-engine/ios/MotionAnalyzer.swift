@@ -36,7 +36,7 @@ final class MotionAnalyzer {
     outputUri: String,
     onProgress: @escaping @Sendable (Double) -> Void
   ) async throws {
-    let track = try await MotionEstimator.track(of: resolveMediaURL(uri), onProgress: onProgress)
+    let track = try await MotionEstimator.track(of: openMediaURL(uri), onProgress: onProgress)
     try Task.checkCancellation()
     let data = try JSONEncoder().encode(track)
     let target = resolveMediaURL(outputUri)

@@ -89,7 +89,7 @@ enum SpeechAudio {
     maxChunkSeconds: Double,
     onChunk: (SpeechChunk) async throws -> Void
   ) async throws {
-    let asset = AVURLAsset(url: resolveMediaURL(uri))
+    let asset = await AVURLAsset(url: openMediaURL(uri))
     guard let track = try await asset.loadTracks(withMediaType: .audio).first else { return }
     let reader = try AVAssetReader(asset: asset)
     reader.timeRange = CMTimeRange(start: cmTime(us: inUs), end: cmTime(us: outUs))

@@ -72,7 +72,7 @@ final class CutoutGenerator {
         size = try MatteSegmenter.photo(resolveMediaURL(uri), to: temporary)
       } else {
         size = try await MatteSegmenter.video(
-          resolveMediaURL(uri),
+          openMediaURL(uri),
           range: CMTimeRange(start: cmTime(us: inUs), end: cmTime(us: outUs)),
           to: temporary,
           onProgress: onProgress

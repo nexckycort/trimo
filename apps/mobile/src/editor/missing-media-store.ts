@@ -26,9 +26,9 @@ export const refreshMissingMedia = async (assets: Project['assets']) => {
   const uris =
     gallery.length === 0
       ? []
-      : ((await TrimoEngine.unreadableMedia?.(gallery).catch(
+      : await TrimoEngine.unreadableMedia(gallery).catch(
           reportAndReturn('missing-media', [])
-        )) ?? [])
+        )
   if (uris.join() !== useMissing.getState().uris.join())
     useMissing.setState({ uris })
   return uris

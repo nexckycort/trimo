@@ -22,6 +22,7 @@ final class ProjectArchive {
     name: String,
     onProgress: @escaping @Sendable (Double) -> Void
   ) async throws -> String {
+    await GalleryMedia.open(entries.map(\.uri))
     let items = entries.map { ArchiveItem(path: $0.path, uri: $0.uri) }
     return try await run { try ArchiveFiles.pack(items, name: name, onProgress: onProgress) }
   }
@@ -61,7 +62,7 @@ enum ArchiveFiles {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     let output = directory.appendingPathComponent("\(safeName(name)).trimo")
     let sources = try items.map { item -> (path: String, url: URL) in
-      guard isEntryName(item.path), let url = URL(string: item.uri), url.isFileURL else { throw ArchiveError.invalid }
+      guard isEntryName(item.path), case let url = resolveMediaURL(item.uri), url.isFileURL else { throw ArchiveError.invalid }
       return (item.path, url)
     }
     let total = sources.reduce(Int64(0)) { $0 + fileSize($1.url) }

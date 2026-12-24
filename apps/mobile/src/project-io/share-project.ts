@@ -29,10 +29,20 @@ export const prepareShare = async (
 ): Promise<PreparedShare | null> => {
   const loaded = await loadProject(id)
   if (loaded._tag !== 'Ok') return null
-  const archive = toProjectArchive(loaded.project, {
+  const packed = toProjectArchive(loaded.project, {
     appVersion: appVersion(Constants.expoConfig, Platform.OS) ?? '0.0.0',
     now: Date.now(),
   })
+  const files = await TrimoEngine.mediaFiles?.(
+    packed.media.map((entry) => entry.uri)
+  )
+  const archive = {
+    ...packed,
+    media: packed.media.map((entry, index) => ({
+      ...entry,
+      uri: files?.[index] ?? entry.uri,
+    })),
+  }
   return {
     name: loaded.project.name,
     project: loaded.project,

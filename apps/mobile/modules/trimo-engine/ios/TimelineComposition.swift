@@ -203,6 +203,9 @@ func evenDimension(_ value: CGFloat) -> CGFloat {
 }
 
 func resolveMediaURL(_ uri: String) -> URL {
+  if let url = GalleryMedia.url(for: uri) {
+    return url
+  }
   if let url = URL(string: uri), url.scheme != nil {
     return url
   }
@@ -226,6 +229,7 @@ actor TimelineCompositionBuilder {
     let stabilizationUris = Set(timeline.segments.compactMap(\.stabilize?.uri))
     stabilizations = stabilizations.filter { stabilizationUris.contains($0.key) }
     unreadable = []
+    await GalleryMedia.open(Array(usedUris))
 
     let composition = AVMutableComposition()
     let segments = timeline.segments.sorted { $0.startUs < $1.startUs }
@@ -397,11 +401,14 @@ actor TimelineCompositionBuilder {
     if let cached = assets[uri] {
       return cached
     }
+    let url = resolveMediaURL(uri)
     let asset = AVURLAsset(
-      url: resolveMediaURL(uri),
+      url: url,
       options: [AVURLAssetPreferPreciseDurationAndTimingKey: true]
     )
-    assets[uri] = asset
+    if url.isFileURL {
+      assets[uri] = asset
+    }
     return asset
   }
 

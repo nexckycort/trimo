@@ -1,7 +1,7 @@
 import { pendingStabilizations, usersOfMedia } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useRouter } from 'expo-router'
-import { Alert, View } from 'react-native'
+import { Alert, Platform, View } from 'react-native'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { refreshMissingMedia } from '@/editor/missing-media-store'
 import {
@@ -46,7 +46,9 @@ export function ExportHeaderActions() {
     if (missing.length > 0) {
       Alert.alert(
         strings.export.missingTitle,
-        strings.export.missingMessage(missing.length)
+        Platform.OS === 'ios'
+          ? strings.editor.missingFromPhotos
+          : strings.export.missingMessage(missing.length)
       )
       return
     }

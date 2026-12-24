@@ -45,9 +45,10 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
   traceBegin(name: TraceSection): void
   traceEnd(name: TraceSection): void
   reportFullyDrawn(): void
-  pickMedia?(options: PickMediaOptions): Promise<PickedMedia[]>
+  pickMedia(options: PickMediaOptions): Promise<PickedMedia[]>
   importMedia?(uris: string[], copyDirectory: string): Promise<PickedMedia[]>
-  unreadableMedia?(uris: string[]): Promise<string[]>
+  unreadableMedia(uris: string[]): Promise<string[]>
+  mediaFiles?(uris: string[]): Promise<string[]>
   keptMedia?(): Promise<string[]>
   releaseMedia?(uris: string[]): Promise<void>
   generateThumbnails(

@@ -211,10 +211,19 @@ export const archiveExtension = (uri: string) => {
 
 const GALLERY_EXTENSIONS = { video: '.mp4', image: '.jpg', audio: '.m4a' }
 
-export const isGalleryUri = (uri: string) => uri.startsWith('content://')
+const isPhotosUri = (uri: string) => uri.startsWith('ph://')
+
+export const isGalleryUri = (uri: string) =>
+  uri.startsWith('content://') || isPhotosUri(uri)
 
 export const archiveMediaName = (asset: Pick<Asset, 'id' | 'uri' | 'kind'>) =>
-  `${asset.id}${isGalleryUri(asset.uri) ? GALLERY_EXTENSIONS[asset.kind] : archiveExtension(asset.uri)}`
+  `${asset.id}${mediaExtension(asset)}`
+
+const mediaExtension = (asset: Pick<Asset, 'uri' | 'kind'>) => {
+  if (isPhotosUri(asset.uri)) return '.mov'
+  if (isGalleryUri(asset.uri)) return GALLERY_EXTENSIONS[asset.kind]
+  return archiveExtension(asset.uri)
+}
 
 const decodeManifest = Schema.decodeUnknownOption(
   Schema.fromJsonString(ArchiveManifest)

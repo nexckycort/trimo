@@ -50,6 +50,8 @@ export const esEditing: EditingStrings = {
       'No se pudo cargar parte del contenido y no aparece en la vista previa.',
     missingFromGallery:
       'Un video o foto de este proyecto se borró de tu galería. Reemplázalo para exportar.',
+    missingFromPhotos:
+      'Un video de este proyecto no está disponible en Fotos. Revisa tu conexión y el acceso de Trimo a Fotos, o reemplázalo para exportar.',
     missingMedia: (item) => `Falta: ${item}. Toca para seleccionar.`,
     replaceMissing: (item) => `Falta: ${item}. Toca para reemplazar.`,
     missingClip: (number) => `clip ${number}`,

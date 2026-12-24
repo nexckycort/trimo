@@ -30,7 +30,7 @@ enum ProxyGenerator {
 
     let temporary = directory.appendingPathComponent(".\(assetId)-\(UUID().uuidString).mp4")
     do {
-      try await transcode(from: resolveMediaURL(uri), to: temporary, onProgress: onProgress)
+      try await transcode(from: openMediaURL(uri), to: temporary, onProgress: onProgress)
       if FileManager.default.fileExists(atPath: target.path) {
         try FileManager.default.removeItem(at: target)
       }

@@ -38,7 +38,7 @@ enum ReverseGenerator {
     let temporary = directory.appendingPathComponent(".\(key)-\(UUID().uuidString).mp4")
     do {
       let range = CMTimeRange(start: cmTime(us: inUs), end: cmTime(us: outUs))
-      try await reverse(resolveMediaURL(uri), range: range, to: temporary, onProgress: onProgress)
+      try await reverse(openMediaURL(uri), range: range, to: temporary, onProgress: onProgress)
       if FileManager.default.fileExists(atPath: target.path) {
         try FileManager.default.removeItem(at: target)
       }
