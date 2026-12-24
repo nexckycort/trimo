@@ -48,4 +48,5 @@ const plainVideo = (part: EngineSegment) =>
   !part.fadeOutUs &&
   !part.effect &&
   !part.stabilize &&
+  !part.mask &&
   !part.keyframes.length
