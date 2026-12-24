@@ -19,7 +19,7 @@ import {
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { useEffect } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { Button, ButtonIcon } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -105,7 +105,7 @@ function PhaseControls({
   const patch = (next: Partial<TextAnimation>) =>
     change((project, id) => setTextAnimation(project, id, phase, next))
   return (
-    <View style={styles.body}>
+    <ScrollView contentContainerStyle={styles.body}>
       <AnimationKinds
         key={phase}
         testID={`text-animation-${phase}`}
@@ -132,7 +132,7 @@ function PhaseControls({
       {animation.kind === 'typewriter' ? (
         <TypingRow animation={animation} onChange={patch} />
       ) : null}
-    </View>
+    </ScrollView>
   )
 }
 
@@ -140,7 +140,7 @@ function LoopControls({ text }: { text: TextOverlay }) {
   const { change, preview } = useEditAnimation(text, 'loop')
   const loop = textLoopOf(text)
   return (
-    <View style={styles.body}>
+    <ScrollView contentContainerStyle={styles.body}>
       <AnimationKinds
         testID='text-animation-loop'
         kinds={LOOP_KINDS}
@@ -164,7 +164,7 @@ function LoopControls({ text }: { text: TextOverlay }) {
         }
         onPreview={preview}
       />
-    </View>
+    </ScrollView>
   )
 }
 
@@ -287,7 +287,7 @@ const PLAY = {
 } as const
 
 const styles = StyleSheet.create({
-  body: { gap: Spacing.sm, paddingTop: Spacing.sm, paddingBottom: Spacing.md },
+  body: { gap: Spacing.xs, paddingTop: Spacing.sm, paddingBottom: Spacing.md },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

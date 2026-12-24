@@ -1,13 +1,15 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { setTimeout } from 'node:timers/promises'
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Locator, type Screen } from 'e2e'
 import { PNG } from 'pngjs'
-import { createProject, freshApp, killAndRelaunch } from './support/app.ts'
+import { adb, density } from './support/adb.ts'
+import { box, createProject, freshApp, killAndRelaunch } from './support/app.ts'
 import { pullLatestExport } from './support/exports.ts'
 import { whiteShare } from './support/pixels.ts'
-import { openTool, scrubBy } from './support/timeline.ts'
+import { dragWithoutFling, openTool, scrubBy } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
@@ -62,6 +64,49 @@ test('playing an animation stops after it, even when its panel is closed', async
   )
 })
 
+test('every preview plays its own animation from the start to the end', async ({
+  device,
+  screen,
+}) => {
+  const preview = async (tab: 'In' | 'Loop', rest: RegExp) => {
+    await screen.getByRole('tab', tab).tap()
+    await screen.getByRole('button', 'Preview').tap()
+    await setTimeout(LOOP_PREVIEW_MS)
+    await expect(screen.getByRole('button', 'Play')).toBeVisible()
+    await expect(screen.getByTestId('timecode')).toHaveValue(rest)
+  }
+  await openTool(screen, device, screen.getByTestId('tool-text.animation'))
+  await chooseKind(screen, device, 'in', 'fade')
+  await screen.getByRole('tab', 'Loop').tap()
+  await chooseKind(screen, device, 'loop', 'pulse')
+  await preview('Loop', /^00:02 /)
+  await preview('Loop', /^00:02 /)
+  await preview('In', /^00:0[01] /)
+  await preview('Loop', /^00:02 /)
+})
+
+test('the typewriter options can be reached above the navigation bar', async ({
+  device,
+  screen,
+}) => {
+  await openTool(screen, device, screen.getByTestId('tool-text.animation'))
+  await chooseKind(screen, device, 'in', 'typewriter')
+  const duration = await box(screen.getByRole('button', 'Preview'))
+  const x = duration.x - 60 * density(device)
+  dragWithoutFling(
+    device,
+    { x: Math.round(x), y: Math.round(duration.y + duration.height) },
+    { x: Math.round(x), y: Math.round(duration.y - 2 * duration.height) }
+  )
+  const letter = await box(screen.getByRole('radio', 'Letter'))
+  const height = Number(
+    /(\d+)x(\d+)\s*$/.exec(adb(device, 'shell', 'wm', 'size'))?.[2]
+  )
+  expect(height - letter.y - letter.height).toBeGreaterThan(
+    GESTURE_CLEARANCE_DP * density(device)
+  )
+})
+
 test('a typewriter text is whole when it ends, and scrubbing back types it again', async ({
   device,
   screen,
@@ -100,6 +145,8 @@ test('an animated text looks the same in the export as in the preview', async ({
   expect(whole!).toBeGreaterThan(WHOLE)
 })
 
+const LOOP_PREVIEW_MS = 2_500
+const GESTURE_CLEARANCE_DP = 40
 const HIDDEN = 0.02
 const WHOLE = 0.1
 const BAND = { top: 0.77, height: 0.06 }

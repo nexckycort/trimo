@@ -14,6 +14,7 @@ export type PlaybackRange = { fromUs: number; toUs: number; restUs?: number }
 
 const DRIFT_TOLERANCE_US = 60_000
 const STARTED_US = 10_000
+const START_SLACK_US = 100_000
 
 export const usePlayback = (
   previewRef: RefObject<PreviewViewRef | null>,
@@ -32,7 +33,7 @@ export const usePlayback = (
   const shownUs = useSharedValue(-1)
   const pausing = useSharedValue(false)
   const [isPlaying, setIsPlaying] = useState(false)
-  const startingFromUs = useRef<number | null>(null)
+  const starting = useRef<{ fromUs: number; at: number } | null>(null)
   const range = useRef<PlaybackRange | null>(null)
 
   useEffect(() => {
@@ -62,23 +63,22 @@ export const usePlayback = (
     )
   }
 
-  const start = async () => {
-    const toUs = duration.get()
-    if (toUs === 0) return
-    const fromUs = playheadUs.get() >= toUs ? 0 : playheadUs.get()
+  const start = async (fromUs: number) => {
+    if (duration.get() === 0) return
     TrimoEngine.traceBegin('play-tap')
     await previewRef.current?.seek(fromUs)
     playing.set(true)
     setIsPlaying(true)
     playheadUs.set(fromUs)
-    startingFromUs.current = fromUs
+    starting.current = { fromUs, at: performance.now() }
     await previewRef.current?.play()
     TrimoEngine.traceEnd('play-tap')
   }
 
   const play = () => {
     range.current = null
-    return start()
+    const fromUs = playheadUs.get()
+    return start(fromUs >= duration.get() ? 0 : fromUs)
   }
 
   const pause = async () => {
@@ -102,9 +102,8 @@ export const usePlayback = (
 
   const playRange = async (next: PlaybackRange) => {
     await pause()
-    playheadUs.set(next.fromUs)
     range.current = next
-    await start()
+    await start(next.fromUs)
   }
 
   const finishRange = async ({ restUs }: PlaybackRange) => {
@@ -130,13 +129,17 @@ export const usePlayback = (
     },
     onTimeUpdate: (timeUs: number) => {
       if (!playing.get()) return
-      if (range.current && timeUs >= range.current.toUs)
-        return void finishRange(range.current)
-      const fromUs = startingFromUs.current
-      if (fromUs !== null) {
-        if (timeUs - fromUs < STARTED_US) return
-        startingFromUs.current = null
-        return animateTo(timeUs)
+      if (starting.current) {
+        const playedUs = timeUs - starting.current.fromUs
+        const elapsedUs = (performance.now() - starting.current.at) * 1000
+        if (playedUs < STARTED_US || playedUs > elapsedUs + START_SLACK_US)
+          return
+        starting.current = null
+        animateTo(timeUs)
+      }
+      if (range.current && timeUs >= range.current.toUs) {
+        void finishRange(range.current)
+        return
       }
       if (Math.abs(timeUs - playheadUs.get()) > DRIFT_TOLERANCE_US)
         animateTo(timeUs)
