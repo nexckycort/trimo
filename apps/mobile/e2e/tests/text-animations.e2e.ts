@@ -47,6 +47,21 @@ test('entrance, loop and exit combine, survive a restart and are removed without
   )
 })
 
+test('playing an animation stops after it, even when its panel is closed', async ({
+  device,
+  screen,
+}) => {
+  await openTool(screen, device, screen.getByTestId('tool-text.animation'))
+  await chooseKind(screen, device, 'in', 'typewriter')
+  await screen.getByRole('button', 'Done').tap()
+  await expect(screen.getByRole('button', 'Play')).toBeVisible({
+    timeout: 10_000,
+  })
+  expect(await screen.getByTestId('timecode').inputValue()).toMatch(
+    /^00:0[12] /
+  )
+})
+
 test('a typewriter text is whole when it ends, and scrubbing back types it again', async ({
   device,
   screen,
@@ -57,11 +72,12 @@ test('a typewriter text is whole when it ends, and scrubbing back types it again
   await screen.getByRole('button', 'Done').tap()
   await device.back()
   await expect(screen.getByRole('button', 'Delete text')).toBeHidden()
-  await scrubBy(screen, device, -2.5)
+  await expect(screen.getByRole('button', 'Play')).toBeVisible()
+  await scrubBy(screen, device, -4)
   await expect.poll(() => ink(preview, 'start')).toBeLessThan(HIDDEN)
   await scrubBy(screen, device, 2.5)
   await expect.poll(() => ink(preview, 'typed')).toBeGreaterThan(WHOLE)
-  await scrubBy(screen, device, -2.5)
+  await scrubBy(screen, device, -4)
   await expect.poll(() => ink(preview, 'again')).toBeLessThan(HIDDEN)
 })
 

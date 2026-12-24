@@ -4,6 +4,7 @@ import type { ComponentType, RefObject } from 'react'
 import type { SharedValue } from 'react-native-reanimated'
 import type { PreviewViewRef } from 'trimo-engine'
 import type { Selection, SelectionScope } from '../selection'
+import type { PlaybackRange } from '../use-playback'
 
 export type MenuScope = `menu:${string}`
 
@@ -16,6 +17,7 @@ export type ToolContextValue = {
   playing: SharedValue<boolean>
   previewRef: RefObject<PreviewViewRef | null>
   play: () => Promise<void>
+  playRange: (range: PlaybackRange) => Promise<void>
   pause: () => Promise<void>
   seek: (timeUs: number) => void
   edit: (change: (project: Project) => Project) => void

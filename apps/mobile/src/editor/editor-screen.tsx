@@ -54,7 +54,7 @@ export function EditorScreen({ view }: { view: EditorView }) {
     playing,
     onRest: saveSoon,
   })
-  const { play, pause, jump } = playback
+  const { play, playRange, pause, jump } = playback
   const edit = useEditor((state) => state.edit)
   const select = useEditor((state) => state.setSelection)
   const openPanel = useToolStore((state) => state.openPanel)
@@ -77,6 +77,7 @@ export function EditorScreen({ view }: { view: EditorView }) {
         playing,
         previewRef,
         play,
+        playRange,
         pause,
         seek: jump,
         edit,

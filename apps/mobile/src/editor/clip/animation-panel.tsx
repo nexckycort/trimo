@@ -13,7 +13,7 @@ import {
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { FlatList, StyleSheet, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { Button, ButtonIcon } from '@/components/ui/button'
@@ -138,7 +138,7 @@ function AnimationControls({
           size='icon'
           disabled={!animation}
           accessibilityLabel={strings.clipAnimation.preview}
-          onPress={() => void preview(clip.id, phase)}
+          onPress={() => preview(clip.id, phase)}
         >
           <ButtonIcon name={PLAY} />
         </Button>
@@ -150,12 +150,9 @@ function AnimationControls({
 const PREVIEW_LEAD_US = 300_000
 
 const usePreviewAnimation = () => {
-  const { play, pause, playheadUs } = useTool()
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const { playRange } = useTool()
 
-  useEffect(() => () => clearTimeout(timer.current), [])
-
-  return async (clipId: string, phase: ClipAnimationPhase) => {
+  return (clipId: string, phase: ClipAnimationPhase) => {
     const clip = layoutClips(useEditor.getState().history.present.clips).find(
       (candidate) => candidate.id === clipId
     )
@@ -169,16 +166,7 @@ const usePreviewAnimation = () => {
       phase === 'in'
         ? Math.min(clip.endUs, clip.startUs + windows.inUs + PREVIEW_LEAD_US)
         : clip.endUs
-    clearTimeout(timer.current)
-    await pause()
-    playheadUs.set(fromUs)
-    await play()
-    timer.current = setTimeout(
-      () => {
-        if (Math.abs(playheadUs.get() - toUs) < PREVIEW_LEAD_US) void pause()
-      },
-      (toUs - fromUs) / 1000
-    )
+    void playRange({ fromUs, toUs })
   }
 }
 

@@ -1,5 +1,4 @@
 import { type TextOverlay, textAnimationWindows, textLoopOf } from '@trimo/core'
-import { useEffect, useRef } from 'react'
 import { useEditor } from '../editor-store'
 import { useTool } from '../tools/tool-context'
 
@@ -34,29 +33,14 @@ const rangeOf = (text: TextOverlay, tab: AnimationTab) => {
 }
 
 export const usePreviewAnimation = (textId: string) => {
-  const { play, pause, playheadUs } = useTool()
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const { playRange } = useTool()
 
-  useEffect(() => () => clearTimeout(timer.current), [])
-
-  return async (tab: AnimationTab) => {
+  return (tab: AnimationTab) => {
     const text = useEditor
       .getState()
       .history.present.texts.find((candidate) => candidate.id === textId)
     if (!text || kindOf(text, tab) === 'none') return
-    const { fromUs, toUs } = rangeOf(text, tab)
-    clearTimeout(timer.current)
-    await pause()
-    playheadUs.set(fromUs)
-    await play()
-    timer.current = setTimeout(
-      () => {
-        if (Math.abs(playheadUs.get() - toUs) < LEAD_US)
-          void pause().then(() => {
-            if (tab === 'out') playheadUs.set(fromUs)
-          })
-      },
-      (toUs - fromUs) / 1000
-    )
+    const range = rangeOf(text, tab)
+    void playRange(tab === 'out' ? { ...range, restUs: range.fromUs } : range)
   }
 }
