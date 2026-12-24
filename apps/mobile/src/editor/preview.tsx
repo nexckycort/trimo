@@ -35,6 +35,7 @@ export function Preview({
   playback,
   isPlaying,
   onSelectMissing,
+  onReplaceMissing,
   style,
   chrome,
   children,
@@ -45,6 +46,7 @@ export function Preview({
   playback: Playback
   isPlaying: boolean
   onSelectMissing?: (user: MediaUser) => void
+  onReplaceMissing?: (user: MediaUser) => void
   style?: StyleProp<ViewStyle>
   chrome?: ReactNode
   children?: ReactNode
@@ -64,6 +66,7 @@ export function Preview({
   const [stage, setStage] = useState({ width: 0, height: 0 })
   const missingUris = useMissingMedia(project)
   const lost = usersOfMedia(project, missingUris).at(0)
+  const unloaded = usersOfMedia(project, problem.uris, adoptedUris).at(0)
   const styles = useStyles()
   if (!isPlaying && adoptedUris !== proxyUris) setAdoptedUris(proxyUris)
   if (!isPlaying && adoptedStabilization !== stabilizationUris)
@@ -130,17 +133,25 @@ export function Preview({
         {lost ? (
           <PreviewProblem
             title={strings.editor.missingFromGallery}
-            missing={lost}
-            detail=''
-            onSelect={onSelectMissing}
+            detail={
+              lost.scope === 'audio'
+                ? strings.editor.missingMedia(missingLabel(lost))
+                : strings.editor.replaceMissing(missingLabel(lost))
+            }
+            onPress={onReplaceMissing && (() => onReplaceMissing(lost))}
           />
         ) : null}
         {!lost && problem.timeline === timeline ? (
           <PreviewProblem
             title={strings.editor.previewProblem}
-            missing={usersOfMedia(project, problem.uris, adoptedUris).at(0)}
-            detail={problem.detail}
-            onSelect={onSelectMissing}
+            detail={
+              unloaded
+                ? strings.editor.missingMedia(missingLabel(unloaded))
+                : problem.detail
+            }
+            onPress={
+              unloaded && onSelectMissing && (() => onSelectMissing(unloaded))
+            }
           />
         ) : null}
       </View>
@@ -151,31 +162,27 @@ export function Preview({
 
 function PreviewProblem({
   title,
-  missing,
   detail,
-  onSelect,
+  onPress,
 }: {
   title: string
-  missing: MediaUser | undefined
   detail: string
-  onSelect: ((user: MediaUser) => void) | undefined
+  onPress: (() => void) | undefined
 }) {
   const styles = useStyles()
   const message = (
     <Text style={styles.problemText}>
       {title}
-      <Text style={styles.problemDetail}>
-        {`\n${missing ? strings.editor.missingMedia(missingLabel(missing)) : detail}`}
-      </Text>
+      <Text style={styles.problemDetail}>{`\n${detail}`}</Text>
     </Text>
   )
-  if (!missing || !onSelect)
+  if (!onPress)
     return <View style={[styles.problem, styles.passThrough]}>{message}</View>
   return (
     <Pressable
       style={styles.problem}
       accessibilityRole='button'
-      onPress={() => onSelect(missing)}
+      onPress={onPress}
     >
       {message}
     </Pressable>

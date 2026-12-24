@@ -49,6 +49,7 @@ export const enEditing = {
     missingFromGallery:
       'A video or photo in this project was deleted from your gallery. Replace it to export.',
     missingMedia: (item: string) => `Missing: ${item}. Tap to select it.`,
+    replaceMissing: (item: string) => `Missing: ${item}. Tap to replace it.`,
     missingClip: (number: number) => `clip ${number}`,
     missingOverlay: (number: number) => `overlay ${number}`,
     missingAudio: (number: number) => `audio ${number}`,
