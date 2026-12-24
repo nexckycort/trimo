@@ -40,12 +40,12 @@ const pickVideo = async (
   simctl(device, 'addmedia', join(FIXTURES, 'trimo-e2e-a.mp4'))
   simctl(device, 'privacy', access, 'photos', BUNDLE)
   await app.open()
-  await screen.getByRole('button', 'New project').tap({ timeout: 60_000 })
+  await screen.getByRole('button', /New project$/).tap({ timeout: 60_000 })
   await screen
     .getByLabel(/^Video/)
     .last()
     .tap({ timeout: 30_000 })
-  await screen.getByRole('button', /^(Add|Done)$/).tap()
+  await screen.getByRole('button', /^(Add|Done)\b/).tap()
   await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 60_000 })
 }
 
