@@ -53,6 +53,7 @@ export const esEditing: EditingStrings = {
     missingFromPhotos:
       'Un video de este proyecto no está disponible en Fotos. Revisa tu conexión y el acceso de Trimo a Fotos, o reemplázalo para exportar.',
     missingMedia: (item) => `Falta: ${item}. Toca para seleccionar.`,
+    replaceMissing: (item) => `Falta: ${item}. Toca para reemplazar.`,
     missingClip: (number) => `clip ${number}`,
     missingOverlay: (number) => `superposición ${number}`,
     missingAudio: (number) => `audio ${number}`,

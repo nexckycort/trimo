@@ -51,6 +51,7 @@ export const enEditing = {
     missingFromPhotos:
       "A video in this project is not available in Photos. Check your connection and Trimo's access to Photos, or replace it to export.",
     missingMedia: (item: string) => `Missing: ${item}. Tap to select it.`,
+    replaceMissing: (item: string) => `Missing: ${item}. Tap to replace it.`,
     missingClip: (number: number) => `clip ${number}`,
     missingOverlay: (number: number) => `overlay ${number}`,
     missingAudio: (number: number) => `audio ${number}`,

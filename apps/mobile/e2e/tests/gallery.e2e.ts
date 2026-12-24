@@ -1,7 +1,13 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { adb, appData } from './support/adb.ts'
-import { createProject, freshApp, killAndRelaunch } from './support/app.ts'
+import {
+  createProject,
+  freshApp,
+  killAndRelaunch,
+  pickSeeded,
+  SEEDED,
+} from './support/app.ts'
 
 const GALLERY = '/sdcard/Pictures/trimo-e2e'
 
@@ -37,6 +43,10 @@ test('a project points at the gallery and says when a video was deleted from it'
   await screen.getByRole('button', /^OK$/i).tap()
 
   await screen.getByText(/deleted from your gallery/).tap()
+  await pickSeeded(screen, SEEDED.a)
+  await expect(screen.getByText(/deleted from your gallery/)).toBeHidden({
+    timeout: 30_000,
+  })
   await expect(screen.getByTestId('tool-clip.split')).toBeVisible()
   await expect(screen.getByTestId('timecode')).toHaveValue(/^00:04 \//)
   expect(adb(device, 'shell', `ls ${GALLERY}`)).toContain('trimo-e2e-a.mp4')

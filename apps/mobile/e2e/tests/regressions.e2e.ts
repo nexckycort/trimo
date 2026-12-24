@@ -162,9 +162,9 @@ test('a clip fade in starts the clip from black in the preview', async ({
   screen,
 }) => {
   const preview = screen.getByTestId('preview')
-  expect(centerBrightness(await preview.screenshot('before'))).toBeGreaterThan(
-    LIT
-  )
+  await expect
+    .poll(async () => centerBrightness(await preview.screenshot('before')))
+    .toBeGreaterThan(LIT)
   await selectClipAt(screen, device, 0.5)
   await openTool(screen, device, screen.getByTestId('tool-clip.fade'))
   const fadeIn = screen.getByRole('slider', /^Fade in/)
