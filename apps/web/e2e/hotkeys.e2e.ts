@@ -53,7 +53,9 @@ flow('tools win over playback keys and each press runs once', async (page) => {
   await expectProject(page, (p) => p.clips.length === frozen, 'redo')
 
   for (let step = 0; step < 4; step++) await page.keyboard.press('Escape')
-  await tools.getByRole('button', { name: 'Back' }).waitFor({ state: 'hidden' })
+  await tools
+    .getByRole('button', { name: 'Back', exact: true })
+    .waitFor({ state: 'hidden' })
 
   const rate = () => page.evaluate(() => window.trimo.playbackRate())
   const stopped = await rate()
