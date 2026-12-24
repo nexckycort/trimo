@@ -22,18 +22,23 @@ export const pushDownload = (
 
 export const pickDownload = async (screen: Screen, name: string) => {
   const file = screen.getByText(name).first()
+  const drawer = screen.getByText(/^(Open from|Abrir desde)$/)
+  await expect(file.or(screen.getByLabel('Show roots')).first()).toBeVisible({
+    timeout: 10_000,
+  })
   await expect(async () => {
-    if (!(await file.isVisible())) {
+    if (!(await drawer.isVisible()) && !(await file.isVisible())) {
       await screen.getByLabel('Show roots').tap({ timeout: 2_000 })
+      await expect(drawer).toBeVisible({ timeout: 2_000 })
+    }
+    if (await drawer.isVisible())
       await screen
         .getByText(/^(Downloads|Descargas)$/)
         .first()
         .tap({ timeout: 2_000 })
-    }
+    await expect(drawer).toBeHidden({ timeout: 2_000 })
     await screen.scrollUntilVisible(file)
-  }).toPass({ timeout: 30_000 })
-  await expect(async () => {
-    if (await file.isVisible()) await file.tap({ timeout: 2_000 })
+    await file.tap({ timeout: 2_000 })
     await expect(file).toBeHidden({ timeout: 3_000 })
-  }).toPass({ timeout: 20_000 })
+  }).toPass({ timeout: 45_000 })
 }
