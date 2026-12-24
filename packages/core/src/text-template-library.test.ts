@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { projectWith, videoAsset } from './fixtures.test-support.ts'
 import { addProjectFont } from './font-library.ts'
-import { setTextPlacementAt } from './keyframes.ts'
 import type { Project } from './project.ts'
+import { setTextPlacementAt } from './text-placement.ts'
 import {
   applySavedTextTemplate,
   decodeTextTemplateLibrary,

@@ -1,4 +1,6 @@
 import {
+  decorationAspect,
+  decorationOf,
   evaluateTextPlacement,
   layoutClips,
   projectEndUs,
@@ -79,12 +81,17 @@ export function layoutDiagnostics(project: Project, range: TimeRange) {
         .map((t) => {
           const p = evaluateTextPlacement(t, timeUs)
           const lines = t.text.split('\n')
+          const decoration = decorationOf(t)
           return {
             id: t.id,
             x: p.x,
             y: p.y,
+            block: t.block,
             w:
-              (Math.max(...lines.map((l) => l.length)) * p.size * 0.55) /
+              ((decoration
+                ? decorationAspect(decoration)
+                : Math.max(...lines.map((l) => l.length)) * 0.55) *
+                p.size) /
               aspect,
             h: lines.length * p.size * 1.2,
             rotation: t.rotation ?? 0,
@@ -102,6 +109,7 @@ export function layoutDiagnostics(project: Project, range: TimeRange) {
           return [
             {
               id: t.id,
+              block: undefined,
               x: p.x,
               y: p.y,
               w: Math.min(1, ratio) * p.scale,
@@ -129,6 +137,7 @@ export function layoutDiagnostics(project: Project, range: TimeRange) {
         issues.push({ timeUs, code: 'possible_outside_canvas', ids: [b.id] })
       for (const a of boxes.slice(0, i))
         if (
+          (a.block === undefined || a.block !== b.block) &&
           a.left < b.right &&
           b.left < a.right &&
           a.top < b.bottom &&

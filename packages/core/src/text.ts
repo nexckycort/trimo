@@ -1,4 +1,5 @@
-import { normalizeRotation } from './overlays.ts'
+import { isDecoration } from './decorations.ts'
+import { finiteOr, normalizeRotation } from './overlays.ts'
 import {
   MAX_TEXT_LOOP_SPEED,
   MIN_TEXT_LOOP_SPEED,
@@ -13,6 +14,14 @@ import {
 } from './project.ts'
 import { isRevealing } from './text-animation.ts'
 import {
+  blockMembers,
+  insideCanvas,
+  isInTextBlock,
+  turnAround,
+  ungrouped,
+} from './text-block.ts'
+import { textSizeRange } from './text-size.ts'
+import {
   remapSpans,
   sameSpans,
   type SpanStyle,
@@ -23,8 +32,6 @@ import { clamp, projectEndUs, type TrimEdge } from './timeline.ts'
 
 export const TEXT_DEFAULT_US = 3_000_000
 export const MIN_TEXT_US = 500_000
-export const MIN_TEXT_SIZE = 0.02
-export const MAX_TEXT_SIZE = 0.2
 export const SYSTEM_FONT = 'system'
 export const MIN_STROKE_WIDTH = 0.02
 export const MAX_STROKE_WIDTH = 0.3
@@ -114,8 +121,10 @@ export const addText = (
 export const styleText = (
   project: Project,
   textId: string,
-  style: TextStyle
-): Project => updateText(project, textId, (text) => restyle(text, style))
+  style: TextStyle,
+  shownSize?: number
+): Project =>
+  updateText(project, textId, (text) => restyle(text, style, shownSize))
 
 export const setTextAnimation = (
   project: Project,
@@ -215,12 +224,56 @@ export const styleTextRange = (
 const withSpans = (text: TextOverlay, spans: readonly TextSpan[]) =>
   sameSpans(text.spans, spans) ? text : { ...text, spans }
 
-const restyle = (text: TextOverlay, style: TextStyle): TextOverlay => {
-  const next = style.text?.trim() ? style.text : text.text
+const restyle = (
+  text: TextOverlay,
+  style: TextStyle,
+  shownSize?: number
+): TextOverlay => {
+  const next =
+    style.text?.trim() && !isDecoration(text) ? style.text : text.text
   return withSpans(
-    withBox(restyleBase(text, style, next), style.box),
+    withBox(
+      restyleBase(
+        resized(written(text, next), style.size, shownSize),
+        style,
+        next
+      ),
+      style.box
+    ),
     remapSpans(text.text, next, text.spans ?? [])
   )
+}
+
+const written = (text: TextOverlay, next: string): TextOverlay => {
+  const { sample, ...own } = text
+  return sample === undefined || next === text.text ? text : own
+}
+
+const resized = (
+  text: TextOverlay,
+  wanted: number | undefined,
+  shownSize = text.keyframes[0]?.size ?? text.size
+): TextOverlay => {
+  if (wanted === undefined) return text
+  const range = textSizeRange(text)
+  const size = clamp(finiteOr(wanted, text.size), range.min, range.max)
+  if (!isInTextBlock(text) || text.keyframes.length === 0)
+    return { ...text, size }
+  const sizes = text.keyframes.map((keyframe) => keyframe.size)
+  const scale = clamp(
+    size / shownSize,
+    range.min / Math.min(...sizes),
+    range.max / Math.max(...sizes)
+  )
+  if (scale === 1) return { ...text, size }
+  return {
+    ...text,
+    size,
+    keyframes: text.keyframes.map((keyframe) => ({
+      ...keyframe,
+      size: keyframe.size * scale,
+    })),
+  }
 }
 
 const restyleBase = (
@@ -230,13 +283,9 @@ const restyleBase = (
 ): TextOverlay => ({
   ...text,
   text: next,
-  size:
-    style.size === undefined
-      ? text.size
-      : clamp(style.size, MIN_TEXT_SIZE, MAX_TEXT_SIZE),
   color: isHexColor(style.color) ? style.color : text.color,
   background: style.background ?? text.background,
-  font: style.font?.trim() ? style.font : text.font,
+  font: style.font?.trim() && !isDecoration(text) ? style.font : text.font,
   align: style.align ?? text.align,
   stroke: style.stroke === undefined ? text.stroke : stroke(text, style.stroke),
   shadow: style.shadow ?? text.shadow,
@@ -290,7 +339,7 @@ export const moveText = (
   textId: string,
   startUs: number
 ): Project =>
-  updateText(project, textId, (text) => {
+  updateTextBlock(project, textId, (text) => {
     const nextStartUs = Math.max(0, Math.round(startUs))
     return {
       ...text,
@@ -310,7 +359,7 @@ export const trimText = (
   edge: TrimEdge,
   deltaUs: number
 ): Project =>
-  updateText(project, textId, (text) => {
+  updateTextBlock(project, textId, (text) => {
     const range = textTrimRangeUs(text, edge)
     const appliedUs = clamp(Math.round(deltaUs), range.minUs, range.maxUs)
     if (appliedUs === 0) return text
@@ -325,26 +374,34 @@ export const trimText = (
     }
   })
 
-export const positionText = (
-  project: Project,
-  textId: string,
-  x: number,
-  y: number
-): Project =>
-  updateText(project, textId, (text) => ({
-    ...text,
-    x: clamp(x, 0, 1),
-    y: clamp(y, 0, 1),
-  }))
-
 export const textRotationOf = (text: TextOverlay) => text.rotation ?? 0
 
 export const rotateText = (
   project: Project,
   textId: string,
   degrees: number
-): Project =>
-  updateText(project, textId, (text) => textWithRotation(text, degrees))
+): Project => {
+  const pivot = project.texts.find((text) => text.id === textId)
+  if (!pivot || !Number.isFinite(degrees)) return project
+  const turn = normalizeRotation(degrees - textRotationOf(pivot))
+  if (turn === 0) return project
+  const aspect = project.canvas.width / project.canvas.height
+  const turned = insideCanvas(
+    blockMembers(project.texts, textId).map((text) => ({
+      ...textWithRotation(text, textRotationOf(text) + turn),
+      ...turnAround(text, pivot, turn, aspect),
+      keyframes: text.keyframes.map((keyframe, index) => ({
+        ...keyframe,
+        ...turnAround(keyframe, pivot.keyframes[index] ?? pivot, turn, aspect),
+      })),
+    }))
+  )
+  return updateTextBlock(
+    project,
+    textId,
+    (text) => turned.find((member) => member.id === text.id) ?? text
+  )
+}
 
 export const textWithRotation = (
   text: TextOverlay,
@@ -355,9 +412,12 @@ export const textWithRotation = (
 }
 
 export const deleteText = (project: Project, textId: string): Project => {
-  const texts = project.texts.filter((text) => text.id !== textId)
-  if (texts.length === project.texts.length) return project
-  return { ...project, texts }
+  const removed = blockMembers(project.texts, textId)
+  if (removed.length === 0) return project
+  return {
+    ...project,
+    texts: project.texts.filter((text) => !removed.includes(text)),
+  }
 }
 
 export const duplicateText = (
@@ -365,20 +425,76 @@ export const duplicateText = (
   textId: string,
   newTextId: string
 ): Project => {
-  const index = project.texts.findIndex((text) => text.id === textId)
-  const text = project.texts[index]
+  const text = project.texts.find((candidate) => candidate.id === textId)
   if (!text) return project
   const lengthUs = text.endUs - text.startUs
   const startUs = Math.max(
     0,
     Math.min(text.endUs, projectEndUs(project) - lengthUs)
   )
+  return withCopies(project, text, newTextId, (copy) => ({
+    ...copy,
+    startUs,
+    endUs: startUs + lengthUs,
+  }))
+}
+
+export const canSplitText = (
+  text: Pick<TextOverlay, 'startUs' | 'endUs'>,
+  atUs: number
+) => atUs - text.startUs >= MIN_TEXT_US && text.endUs - atUs >= MIN_TEXT_US
+
+export const splitText = (
+  project: Project,
+  textId: string,
+  atUs: number,
+  newTextId: string
+): Project => {
+  const text = project.texts.find((candidate) => candidate.id === textId)
+  const cutUs = Math.round(atUs)
+  if (!text || !canSplitText(text, cutUs)) return project
+  const copied = withCopies(project, text, newTextId, (copy) => ({
+    ...copy,
+    startUs: cutUs,
+    animIn: { ...copy.animIn, kind: 'none' },
+    keyframes: copy.keyframes.map((keyframe) => ({
+      ...keyframe,
+      offsetUs: keyframe.offsetUs - (cutUs - copy.startUs),
+    })),
+  }))
+  return updateTextBlock(copied, textId, (kept) => ({
+    ...kept,
+    endUs: cutUs,
+    animOut: { ...kept.animOut, kind: 'none' },
+  }))
+}
+
+export const ungroupText = (project: Project, textId: string): Project =>
+  updateTextBlock(project, textId, ungrouped)
+
+const withCopies = (
+  project: Project,
+  text: TextOverlay,
+  newTextId: string,
+  change: (copy: TextOverlay) => TextOverlay
+): Project => {
+  const members = blockMembers(project.texts, text.id)
+  const last = project.texts.indexOf(members.at(-1)!)
+  const taken = new Set(project.texts.map((other) => other.id))
+  const copies = members.map((member, index) => {
+    const id = member === text ? newTextId : `${newTextId}-${index}`
+    return change({
+      ...member,
+      id: taken.has(id) ? `${id}-copy` : id,
+      ...(member.block !== undefined && { block: newTextId }),
+    })
+  })
   return {
     ...project,
     texts: [
-      ...project.texts.slice(0, index + 1),
-      { ...text, id: newTextId, startUs, endUs: startUs + lengthUs },
-      ...project.texts.slice(index + 1),
+      ...project.texts.slice(0, last + 1),
+      ...copies,
+      ...project.texts.slice(last + 1),
     ],
   }
 }
@@ -404,6 +520,8 @@ const TEXT_FIELDS = [
   'rotation',
   'spans',
   'unlinked',
+  'block',
+  'sample',
 ] as const
 
 export const updateText = (
@@ -421,3 +539,13 @@ export const updateText = (
     texts: project.texts.map((text) => (text === target ? next : text)),
   }
 }
+
+export const updateTextBlock = (
+  project: Project,
+  textId: string,
+  change: (text: TextOverlay) => TextOverlay
+): Project =>
+  blockMembers(project.texts, textId).reduce(
+    (next, member) => updateText(next, member.id, change),
+    project
+  )

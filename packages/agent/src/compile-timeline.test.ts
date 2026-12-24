@@ -7,8 +7,11 @@ import {
   addOverlay,
   addText,
   createProject,
+  DECORATION_FONT,
+  decorationGlyph,
   NEUTRAL_ADJUSTMENTS,
   type Asset,
+  type Project,
 } from '@trimo/core'
 import { Schema } from 'effect'
 import { applyEdits } from './apply-edits.ts'
@@ -409,4 +412,77 @@ test('a clip mask is placed after its flip, so it stays where the spec puts it',
   if (outcome._tag !== 'Applied') throw new Error('not applied')
   expect(outcome.project.clips[0]).toMatchObject({ flipX: true, mask })
   expect(summarizeProject(outcome.project).clips[0]).toMatchObject({ mask })
+})
+
+const withTextBlock = (): Project => {
+  const base = ['star', 'top', 'low'].reduce(
+    (next, id) => addText(next, id, 0, id),
+    project
+  )
+  return {
+    ...base,
+    texts: base.texts.map((text, index) => ({
+      ...text,
+      y: 0.3 + index * 0.1,
+      block: 'b',
+      ...(text.id === 'star' && {
+        font: DECORATION_FONT,
+        text: decorationGlyph('star'),
+      }),
+    })),
+  }
+}
+
+const recompiled = (
+  from: Project,
+  texts: ReturnType<typeof summarizeProject>['texts']
+) => {
+  const outcome = applyEdits(
+    from,
+    compileTimeline(
+      from,
+      Schema.decodeUnknownSync(TimelineSpec)({
+        clips: from.clips.map((clip) => ({ id: clip.id })),
+        texts,
+      })
+    ),
+    { media: () => asset, newId: () => 'generated' }
+  )
+  if (outcome._tag !== 'Applied') throw new Error(outcome._tag)
+  return outcome.project
+}
+
+test('a text block survives a round trip', () => {
+  const block = withTextBlock()
+
+  expect(recompiled(block, summarizeProject(block).texts)).toEqual(block)
+})
+
+test('the lead of a text block places and times it', () => {
+  const block = withTextBlock()
+  const moved = recompiled(
+    block,
+    summarizeProject(block).texts.map((text) =>
+      text.id === 'top'
+        ? { ...text, y: 0.5, startUs: 1_000_000, endUs: text.endUs + 1_000_000 }
+        : text
+    )
+  )
+
+  expect(moved.texts.map((text) => Number(text.y.toFixed(3)))).toEqual([
+    0.4, 0.5, 0.6,
+  ])
+  expect(moved.texts.map((text) => text.startUs)).toEqual([
+    1_000_000, 1_000_000, 1_000_000,
+  ])
+})
+
+test('a text block stays while one of its texts is listed', () => {
+  const block = withTextBlock()
+  const listed = summarizeProject(block).texts.filter(
+    (text) => text.id === 'top'
+  )
+
+  expect(recompiled(block, listed).texts).toHaveLength(3)
+  expect(recompiled(block, []).texts).toEqual([])
 })

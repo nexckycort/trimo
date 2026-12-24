@@ -3,6 +3,7 @@ import { addAudioClip } from './audio.ts'
 import { audioAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
 import { decodeProject, encodeProject } from './project-file.ts'
 import { createProject, MAX_TEXT_LOOP_SPEED } from './project.ts'
+import { MAX_TEXT_SIZE, MIN_TEXT_SIZE } from './text-size.ts'
 import {
   addText,
   chooseTextAnimation,
@@ -11,13 +12,10 @@ import {
   duplicateText,
   MAX_STROKE_WIDTH,
   MAX_TEXT_ANIMATION_US,
-  MAX_TEXT_SIZE,
   MIN_STROKE_WIDTH,
   MIN_TEXT_ANIMATION_US,
-  MIN_TEXT_SIZE,
   MIN_TEXT_US,
   moveText,
-  positionText,
   rotateText,
   setTextAnimation,
   setTextLoop,
@@ -464,26 +462,6 @@ describe('trimText', () => {
 
     expect(trimText(project, 'title', 'start', -1_000_000)).toBe(project)
     expect(trimText(project, 'missing', 'end', 1_000_000)).toBe(project)
-  })
-})
-
-describe('positionText', () => {
-  test('moves the text center on the canvas', () => {
-    const text = title(positionText(withTitle(), 'title', 0.25, 0.1))
-
-    expect([text.x, text.y]).toEqual([0.25, 0.1])
-  })
-
-  test('keeps the center inside the canvas', () => {
-    const text = title(positionText(withTitle(), 'title', -1, 2))
-
-    expect([text.x, text.y]).toEqual([0, 1])
-  })
-
-  test('returns the same project when the position is unchanged', () => {
-    const project = withTitle()
-
-    expect(positionText(project, 'title', 0.5, 0.8)).toBe(project)
   })
 })
 

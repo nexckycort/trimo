@@ -1,3 +1,4 @@
+import { isDecoration } from './decorations.ts'
 import type {
   EngineAudio,
   EngineOverlay,
@@ -85,7 +86,8 @@ export const toFcpxml = (
       endUs: endOf(item),
     }))
   )
-  const titleLanes = lanesOf(timeline.texts)
+  const titles = timeline.texts.filter((text) => !isDecoration(text))
+  const titleLanes = lanesOf(titles)
   const audioLanes = lanesOf(
     timeline.audio.map((item) => ({
       startUs: item.startUs,
@@ -107,7 +109,7 @@ export const toFcpxml = (
         [...volumeOf(overlay.volume), ...opacityOf(overlay.transform.opacity)]
       ),
     ]),
-    ...timeline.texts.map((text, index): [number, Xml] => {
+    ...titles.map((text, index): [number, Xml] => {
       const id = `ts${++styleId}`
       return [
         text.startUs,
@@ -242,7 +244,7 @@ export const toFcpxml = (
               uid: CROSS_DISSOLVE_UID,
             },
           },
-          ...(timeline.texts.length > 0
+          ...(titles.length > 0
             ? [
                 {
                   tag: 'effect',

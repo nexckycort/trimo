@@ -13,7 +13,8 @@ import type {
   TextOverlay,
   Transform,
 } from './project.ts'
-import { MAX_TEXT_SIZE, MIN_TEXT_SIZE, updateText } from './text.ts'
+import { type SizeRange, textSizeRange } from './text-size.ts'
+import { updateTextBlock } from './text.ts'
 import { clamp, layoutClips, type PlacedClip } from './timeline.ts'
 
 export const KEYFRAME_SNAP_US = 50_000
@@ -143,7 +144,7 @@ export const addKeyframe = (
         }),
       }
     })
-  return updateText(project, target.id, (text) => {
+  return updateTextBlock(project, target.id, (text) => {
     if (!isInside(text.startUs, text.endUs, timeUs)) return text
     if (keyframeAt(text, timeUs)) return text
     return {
@@ -174,7 +175,7 @@ export const removeKeyframe = (
         keyframes: item.keyframes.filter((keyframe) => keyframe !== removed),
       }
     })
-  return updateText(project, target.id, (text) => {
+  return updateTextBlock(project, target.id, (text) => {
     const removed = keyframeAt(text, timeUs)
     if (!removed) return text
     const placement = text.keyframes.length === 1 ? removed : text
@@ -205,7 +206,7 @@ export const setKeyframeEasing = (
       ...item,
       keyframes: withEasing(item.keyframes, keyframeAt(item, timeUs)),
     }))
-  return updateText(project, target.id, (text) => ({
+  return updateTextBlock(project, target.id, (text) => ({
     ...text,
     keyframes: withEasing(text.keyframes, keyframeAt(text, timeUs)),
   }))
@@ -290,23 +291,13 @@ const animation = (item: Animated): Animated => ({
 export const clipTransformAt = (clip: PlacedClip, timeUs: number) =>
   transformAtOffset(clip, timeUs - clip.startUs)
 
-export const setTextPlacementAt = (
-  project: Project,
-  textId: string,
-  timeUs: number,
-  patch: Partial<TextPlacement>
-): Project =>
-  updateText(project, textId, (text) =>
-    textWithPlacementAt(text, timeUs, patch)
-  )
-
 export const textWithPlacementAt = (
   text: TextOverlay,
   timeUs: number,
   patch: Partial<TextPlacement>
 ): TextOverlay => {
   if (text.keyframes.length === 0) {
-    const next = patchPlacement(text, patch)
+    const next = patchPlacement(text, patch, textSizeRange(text))
     return PLACEMENT_FIELDS.every((field) => next[field] === text[field])
       ? text
       : { ...text, ...next }
@@ -316,7 +307,7 @@ export const textWithPlacementAt = (
   const base = existing ?? evaluateTextPlacement(text, atUs)
   const keyframe: TextKeyframe = {
     offsetUs: existing?.offsetUs ?? Math.round(atUs - text.startUs),
-    ...patchPlacement(base, patch),
+    ...patchPlacement(base, patch, textSizeRange(text)),
     easing: existing?.easing ?? 'linear',
   }
   if (PLACEMENT_FIELDS.every((field) => keyframe[field] === base[field]))
@@ -328,11 +319,12 @@ const PLACEMENT_FIELDS = ['x', 'y', 'size'] as const
 
 const patchPlacement = (
   current: TextPlacement,
-  patch: Partial<TextPlacement>
+  patch: Partial<TextPlacement>,
+  sizes: SizeRange
 ): TextPlacement => ({
   x: clamp(finiteOr(patch.x, current.x), 0, 1),
   y: clamp(finiteOr(patch.y, current.y), 0, 1),
-  size: clamp(finiteOr(patch.size, current.size), MIN_TEXT_SIZE, MAX_TEXT_SIZE),
+  size: clamp(finiteOr(patch.size, current.size), sizes.min, sizes.max),
 })
 
 const lerp = (from: number, to: number, t: number) => from + (to - from) * t

@@ -1,6 +1,7 @@
 import {
   audioClipDurationUs,
   canvasRatioOf,
+  decorationOf,
   layoutClips,
   projectEndUs,
   textTemplateOf,
@@ -63,7 +64,9 @@ export const summarizeProject = (project: Project) => ({
   })),
   texts: project.texts.map((item) => ({
     id: item.id,
-    text: item.text,
+    text: decorationOf(item) ? '' : item.text,
+    ...(item.block && { block: item.block }),
+    ...(decorationOf(item) && { decoration: decorationOf(item) }),
     startUs: item.startUs,
     endUs: item.endUs,
     x: item.x,
@@ -73,6 +76,7 @@ export const summarizeProject = (project: Project) => ({
     font: item.font,
     align: item.align,
     background: item.background,
+    ...(item.box && { box: item.box }),
     ...(item.stroke && { stroke: item.stroke }),
     ...(item.shadow && { shadow: item.shadow }),
     ...(item.rotation && { rotation: item.rotation }),

@@ -54,3 +54,18 @@ test('reports truncation when more than 512 times fall inside the range', () => 
   expect(layout.sampledTimes).toBe(512)
   expect(layout.truncated).toBe(true)
 })
+
+const codes = (texts: TextOverlay[]) =>
+  layoutDiagnostics(withTexts(texts), {
+    startUs: 0,
+    endUs: 1_000_000,
+  }).issues.map((issue) => issue.ids.join())
+
+test('layers of one text block may overlap each other', () => {
+  const block = [
+    { ...text('a', 0, 1_000_000), block: 'b' },
+    { ...text('c', 0, 1_000_000), block: 'b' },
+  ]
+  expect(codes(block)).toEqual([])
+  expect(codes([...block, text('d', 0, 1_000_000)])).toContain('a,d')
+})

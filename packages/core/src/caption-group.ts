@@ -1,6 +1,12 @@
 import { isCaption, isLinkedCaption } from './captions.ts'
-import { type TextPlacement, textWithPlacementAt } from './keyframes.ts'
+import {
+  evaluateTextPlacement,
+  type TextPlacement,
+  textWithPlacementAt,
+} from './keyframes.ts'
 import type { Project, TextOverlay } from './project.ts'
+import { isInTextBlock } from './text-block.ts'
+import { placeTextBlock } from './text-placement.ts'
 import {
   styleText,
   textLoopOf,
@@ -33,6 +39,8 @@ export const placeLinkedTexts = (
 ): Project => {
   const selected = project.texts.find((text) => text.id === textId)
   if (!selected) return project
+  if (isInTextBlock(selected))
+    return placeTextBlock(project, selected, timeUs, placement)
   const linked = isLinkedCaption(selected)
   const texts = project.texts.map((text) => {
     if (linked ? !isLinkedCaption(text) : text !== selected) return text
@@ -54,6 +62,24 @@ export const styleLinkedTexts = (
   editLinkedTexts(project, textId, (next, id) =>
     styleText(next, id, id === textId ? style : { ...style, text: '' })
   )
+
+export const resizeLinkedTexts = (
+  project: Project,
+  textId: string,
+  timeUs: number,
+  size: number
+): Project => {
+  const text = project.texts.find((candidate) => candidate.id === textId)
+  if (!text) return project
+  if (!isInTextBlock(text))
+    return placeLinkedTexts(project, textId, timeUs, { size })
+  return styleText(
+    project,
+    textId,
+    { size },
+    evaluateTextPlacement(text, timeUs).size
+  )
+}
 
 export const captionPlacementOf = (
   project: Project
