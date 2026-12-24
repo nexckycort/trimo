@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test'
 import {
   createProject,
+  DEFAULT_MASK,
   deleteClip,
   type EngineSegment,
+  engineMask,
   insertClips,
   splitClip,
   toEngineTimeline,
@@ -53,6 +55,7 @@ test('independent edits on either side restore separate preview segments', () =>
     { fadeInUs: 100_000 },
     { noiseReduction: 1 },
     { uri: 'file:///b.mp4' },
+    { mask: engineMask(DEFAULT_MASK, { width: 1920, height: 1080 }) },
     { transition: { kind: 'dissolve', durationUs: 200_000 } },
   ]
   for (const change of changes) {
