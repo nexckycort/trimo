@@ -18,7 +18,7 @@ import RotateIcon from '~icons/material-symbols/rotate-90-degrees-cw'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
 import { edit } from '../editor-store'
-import { formatPercent } from '../tools/format'
+import { formatDegrees, formatPercent } from '../tools/format'
 import { LiveSlider } from '../tools/live-slider'
 import { selectedClipStartUs } from '../tools/selected'
 import { useLiveSelectedClip, useLiveToolState } from '../tools/tool-hooks'
@@ -159,5 +159,3 @@ function PlacementSliders({ clip, startUs }: { clip: Clip; startUs: number }) {
     </div>
   ))
 }
-
-const formatDegrees = (degrees: number) => `${Math.round(degrees)}°`

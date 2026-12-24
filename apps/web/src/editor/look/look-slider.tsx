@@ -1,6 +1,32 @@
-import type { Project } from '@trimo/core'
-import { formatPercent, formatSigned } from '../tools/format'
+import {
+  MAX_MASK_POSITION,
+  MAX_MASK_SIZE,
+  MIN_MASK_POSITION,
+  MIN_MASK_SIZE,
+  type Project,
+} from '@trimo/core'
+import { formatDegrees, formatPercent, formatSigned } from '../tools/format'
 import { LiveSlider } from '../tools/live-slider'
+
+const POINT = { step: 0.01, nudge: 0.01 }
+
+const RANGES = {
+  signed: { ...POINT, min: -1, max: 1, format: formatSigned },
+  unit: { ...POINT, min: 0, max: 1, format: formatPercent },
+  position: {
+    ...POINT,
+    min: MIN_MASK_POSITION,
+    max: MAX_MASK_POSITION,
+    format: formatPercent,
+  },
+  size: {
+    ...POINT,
+    min: MIN_MASK_SIZE,
+    max: MAX_MASK_SIZE,
+    format: formatPercent,
+  },
+  degrees: { min: -180, max: 180, step: 1, nudge: 1, format: formatDegrees },
+}
 
 export function LookSlider({
   label,
@@ -11,7 +37,7 @@ export function LookSlider({
 }: {
   label: string
   value: number
-  range: 'signed' | 'unit'
+  range: keyof typeof RANGES
   disabled?: boolean
   change: (project: Project, value: number) => Project
 }) {
@@ -21,12 +47,8 @@ export function LookSlider({
       <LiveSlider
         label={label}
         value={value}
-        min={range === 'signed' ? -1 : 0}
-        max={1}
-        step={0.01}
-        nudge={0.01}
+        {...RANGES[range]}
         disabled={disabled}
-        format={range === 'signed' ? formatSigned : formatPercent}
         change={change}
       />
     </div>

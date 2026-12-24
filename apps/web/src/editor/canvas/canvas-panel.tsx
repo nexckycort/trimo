@@ -70,7 +70,7 @@ function RatioPicker() {
   )
 }
 
-function BackgroundPicker() {
+export function BackgroundPicker() {
   const background = useLiveToolState((state) => state.project.background)
   const amount = background.kind === 'blur' ? background.amount : 0.5
   const color = background.kind === 'color' ? background.color : null

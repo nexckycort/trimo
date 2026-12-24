@@ -48,7 +48,9 @@ export const showUncropped = (
     ? project
     : {
         ...project,
-        clips: project.clips.map((clip) =>
-          clip.id === clipId ? { ...clip, ...CLIP_FRAMING } : clip
-        ),
+        clips: project.clips.map((clip) => {
+          if (clip.id !== clipId) return clip
+          const { mask: _, ...unmasked } = clip
+          return { ...unmasked, ...CLIP_FRAMING }
+        }),
       }
