@@ -25,7 +25,7 @@ test('a mask on a clip shows the background and follows the finger over the prev
   const undo = screen.getByRole('button', 'Undo')
   await device.back()
   await openTool(screen, device, screen.getByTestId('tool-background'))
-  await screen.getByRole('button', 'Pink').tap()
+  await screen.getByRole('button', 'White').tap()
   await screen.getByRole('button', 'Done').tap()
   await selectClipAt(screen, device, 0.5)
   await openTool(screen, device, screen.getByTestId('tool-clip.mask'))
