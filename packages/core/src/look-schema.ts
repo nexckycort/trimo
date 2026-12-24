@@ -47,13 +47,39 @@ export const Chroma = Schema.Struct({
 })
 export type Chroma = typeof Chroma.Type
 
-export const MaskShape = Schema.Literals(['circle', 'rect', 'heart', 'star'])
+export const MaskShape = Schema.Literals([
+  'circle',
+  'rect',
+  'heart',
+  'star',
+  'linear',
+  'mirror',
+])
 export type MaskShape = typeof MaskShape.Type
+
+export const MIN_MASK_POSITION = -0.5
+export const MAX_MASK_POSITION = 1.5
+export const MIN_MASK_SIZE = 0.05
+export const MAX_MASK_SIZE = 4
+
+const MaskPosition = Schema.Finite.check(
+  Schema.isBetween({ minimum: MIN_MASK_POSITION, maximum: MAX_MASK_POSITION })
+)
+const MaskSize = Schema.Finite.check(
+  Schema.isBetween({ minimum: MIN_MASK_SIZE, maximum: MAX_MASK_SIZE })
+)
 
 export const Mask = Schema.Struct({
   shape: MaskShape,
   feather: Unit,
   invert: Schema.Boolean,
+  x: Schema.optionalKey(MaskPosition),
+  y: Schema.optionalKey(MaskPosition),
+  width: Schema.optionalKey(MaskSize),
+  height: Schema.optionalKey(MaskSize),
+  rotation: Schema.optionalKey(
+    Schema.Finite.check(Schema.isBetween({ minimum: -180, maximum: 180 }))
+  ),
 })
 export type Mask = typeof Mask.Type
 

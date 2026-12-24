@@ -22,6 +22,7 @@ struct ClipFraming {
   let crop: TimelineCrop
   let flipX: Bool
   let flipY: Bool
+  let mask: TimelineMask?
 
   init(_ segment: TimelineSegment) {
     startUs = segment.startUs
@@ -34,6 +35,7 @@ struct ClipFraming {
     crop = segment.crop
     flipX = segment.flipX
     flipY = segment.flipY
+    mask = segment.mask
   }
 
   func values(at timeUs: Double) -> SIMD8<Double> {

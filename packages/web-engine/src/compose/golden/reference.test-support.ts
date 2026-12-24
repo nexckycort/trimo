@@ -7,6 +7,7 @@ import {
   transformAtOffset,
 } from '@trimo/core'
 import { GLITCH_SHIFT, GLITCH_SLICES, GLITCH_SPLIT } from '../transition.ts'
+import { maskReference } from './mask-reference.test-support.ts'
 import { type GoldenScene, type Pattern, PATTERNS } from './scenes.ts'
 
 type Rgb = [number, number, number]
@@ -196,6 +197,8 @@ const frame = (
     translate(values.x * scene.width, values.y * scene.height)
   )
   const inverse = invert(placement)
+  const mask = scene.masks[segment.clipId]
+  const kept = mask ? maskReference(mask, cropWidth, cropHeight) : () => 1
   return (x, y) => {
     const [sx, sy] = apply(inverse, x, y)
     const behind = backdrop(x, y, scene, pattern)
@@ -213,7 +216,12 @@ const frame = (
     return mix(
       behind,
       brighten(color, segment.adjust.brightness),
-      color[3] * values.opacity
+      color[3] *
+        values.opacity *
+        kept(
+          segment.flipX ? cropX + cropWidth - sx : sx - cropX,
+          segment.flipY ? cropY + cropHeight - sy : sy - cropY
+        )
     )
   }
 }

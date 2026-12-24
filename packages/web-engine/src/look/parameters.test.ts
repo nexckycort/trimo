@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { NEUTRAL_ADJUSTMENTS, parseCube } from '@trimo/core'
+import { engineMask, NEUTRAL_ADJUSTMENTS, parseCube } from '@trimo/core'
 import { createFilterLane } from './filter-lane.ts'
 import { cubeTexels } from './luts.ts'
 import { lookParameters } from './parameters.ts'
@@ -16,6 +16,7 @@ test('Android grading matrix folds preset, brightness, contrast and channel scal
         tint: 1,
       },
       lut: null,
+      mask: null,
       width: 1920,
       height: 1080,
     },
@@ -41,6 +42,7 @@ test('exposure scales and fade lifts the grading matrix, the tone controls ride 
         sharpen: 0.75,
       },
       lut: null,
+      mask: null,
       width: 1920,
       height: 1080,
     },
@@ -57,7 +59,10 @@ test('chroma maps hex to CbCr and inverted masks retain zero feather', () => {
     {
       adjust: NEUTRAL_ADJUSTMENTS,
       chroma: { color: '#ff0000', similarity: 0.1, smoothness: 0, spill: 0.2 },
-      mask: { shape: 'heart', invert: true, feather: 0 },
+      mask: engineMask(
+        { shape: 'heart', invert: true, feather: 0 },
+        { width: 1920, height: 1080 }
+      ),
       width: 1920,
       height: 1080,
     },
@@ -68,6 +73,8 @@ test('chroma maps hex to CbCr and inverted masks retain zero feather', () => {
   expect(parameters[19]).toBe(0)
   expect(parameters[22]).toBeCloseTo(0.2, 6)
   expect(Array.from(parameters.slice(24, 28))).toEqual([1920, 1080, -3, 0])
+  expect(parameters[51]).toBe(0)
+  expect(parameters[55]).toBe(0)
 })
 
 test('a preset keeps its own SDR output boundary before the look shader', () => {
@@ -76,6 +83,7 @@ test('a preset keeps its own SDR output boundary before the look shader', () => 
       filter: { kind: 'sepia', intensity: 1 },
       adjust: { ...NEUTRAL_ADJUSTMENTS, contrast: -1, vignette: 0.5 },
       lut: null,
+      mask: null,
       width: 1920,
       height: 1080,
     },

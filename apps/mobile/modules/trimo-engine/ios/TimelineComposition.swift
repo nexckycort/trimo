@@ -32,6 +32,7 @@ struct TimelineSegment: Decodable, Equatable {
   let crop: TimelineCrop
   let flipX: Bool
   let flipY: Bool
+  let mask: TimelineMask?
   let transition: TimelineTransition?
   let effect: TimelineEffect?
   let stabilize: TimelineStabilize?
@@ -110,7 +111,7 @@ struct Timeline: Decodable, Equatable {
   let fonts: [String: String]
   let hiddenTextId: String?
 
-  static let schemaVersion = 12
+  static let schemaVersion = 13
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)

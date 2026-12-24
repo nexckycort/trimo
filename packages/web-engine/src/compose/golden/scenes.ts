@@ -10,6 +10,7 @@ import {
   fillClip,
   flipClip,
   insertClips,
+  type Mask,
   type Project,
   requiredZoom,
   setBackground,
@@ -20,6 +21,7 @@ import {
   setClipEffectIntensity,
   setClipTransformAt,
   setKeyframeEasing,
+  setMask,
   setOverlayBlend,
   setTransformAt,
   setTransition,
@@ -72,6 +74,7 @@ export type GoldenScene = {
   width: number
   height: number
   stabilizations?: Record<string, Stabilization>
+  masks: Record<string, Mask>
 }
 
 const WIDTH = 108
@@ -102,7 +105,13 @@ const scene = (name: string, edited: Project, timeUs: number): GoldenScene => ({
   timeUs,
   width: WIDTH,
   height: HEIGHT,
+  masks: Object.fromEntries(
+    edited.clips.flatMap((clip) => (clip.mask ? [[clip.id, clip.mask]] : []))
+  ),
 })
+
+const masked = (edited: Project, mask: Mask) =>
+  setMask(edited, { kind: 'clip', id: 'clip0' }, mask)
 
 const framedProject = (key: string, transform: Partial<Transform>) =>
   setClipTransformAt(project(key), 'clip0', 0, transform)
@@ -266,6 +275,90 @@ const gradedOverlay = (): GoldenScene => {
   return golden
 }
 
+const maskScenes = () => [
+  scene(
+    'linear mask dissolving into the color',
+    masked(fillClip(project('a'), 'clip0', 0), {
+      shape: 'linear',
+      feather: 1,
+      invert: false,
+      y: 0.6,
+    }),
+    1_000_000
+  ),
+  scene(
+    'moved ellipse over blur',
+    masked(
+      setBackground(fillClip(project('a'), 'clip0', 0), {
+        kind: 'blur',
+        amount: 0.5,
+      }),
+      {
+        shape: 'circle',
+        feather: 0.6,
+        invert: false,
+        x: 0.45,
+        y: 0.4,
+        width: 0.5,
+        height: 0.9,
+        rotation: 25,
+      }
+    ),
+    1_000_000
+  ),
+  framed(
+    'mirror mask on a cropped, flipped and rotated clip',
+    'a',
+    { x: 0.45, y: 0.55, scale: 0.9, rotation: 35 },
+    (edited) =>
+      masked(
+        flipClip(
+          setClipCrop(edited, 'clip0', {
+            left: 0.2,
+            top: 0.05,
+            right: 0.1,
+            bottom: 0.3,
+          }),
+          'clip0',
+          'x'
+        ),
+        { shape: 'mirror', feather: 0.4, invert: false, x: 0.4, rotation: -50 }
+      )
+  ),
+  scene(
+    'inverted rectangle mask during a dissolve',
+    masked(
+      setTransition(project('a', 'b'), 'clip0', {
+        kind: 'dissolve',
+        durationUs: 1_000_000,
+      }),
+      {
+        shape: 'rect',
+        feather: 0.3,
+        invert: true,
+        width: 0.7,
+        height: 0.5,
+        rotation: 15,
+      }
+    ),
+    2_400_000
+  ),
+  scene(
+    'mask with an effect',
+    withEffect(
+      masked(framedProject('a', { scale: 0.9 }), {
+        shape: 'circle',
+        feather: 0.5,
+        invert: false,
+        width: 1.2,
+      }),
+      'mirror',
+      1
+    ),
+    1_150_000
+  ),
+]
+
 export const goldenScenes = (): GoldenScene[] => [
   scene('fit', project('a'), 1_000_000),
   scene('transparent main image', project('transparent'), 1_000_000),
@@ -350,6 +443,7 @@ export const goldenScenes = (): GoldenScene[] => [
   ),
   ...transitionScenes(),
   ...effectScenes(),
+  ...maskScenes(),
   scene(
     'clip grade before a dissolve',
     setAdjustment(

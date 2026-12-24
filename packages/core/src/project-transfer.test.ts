@@ -28,7 +28,7 @@ const manifest = toTransferManifest(archive, {
     height: 1080,
   }),
 })
-const compatible = { projectVersion: 3, archiveFormatVersion: 1, decoders: [] }
+const compatible = { projectVersion: 4, archiveFormatVersion: 1, decoders: [] }
 
 describe('project transfer manifests', () => {
   test('builds a manifest from a project archive and counts UTF-8 bytes', () => {
@@ -45,7 +45,7 @@ describe('project transfer manifests', () => {
       kind: 'project',
     })
     expect(result.files[1]?.path).toBe('media/clip.mp4')
-    expect(result.projectVersion).toBe(3)
+    expect(result.projectVersion).toBe(4)
     expect(result.archive.formatVersion).toBe(1)
   })
 
@@ -73,7 +73,7 @@ describe('project transfer manifests', () => {
 
   test('reports newer project and archive versions', () => {
     expect(
-      checkIncoming({ ...manifest, projectVersion: 4 }, compatible)
+      checkIncoming({ ...manifest, projectVersion: 5 }, compatible)
     ).toEqual({ _tag: 'FromNewerVersion' })
     expect(
       checkIncoming(

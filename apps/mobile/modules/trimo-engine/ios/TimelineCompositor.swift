@@ -13,6 +13,7 @@ struct VideoLayer {
   var still: CIImage? = nil
   let look: LookFilter?
   var stabilizer: ClipStabilizer? = nil
+  var mask: MaskFilter? = nil
   let opacity = CIFilter.colorMatrix()
 
   func image(
@@ -43,8 +44,9 @@ struct VideoLayer {
     let cropRect = framing.cropRect(in: size)
     let placement = framing.placement(of: cropRect, values: values, in: canvas.size)
     let positioned = filtered.cropped(to: cropRect).transformed(by: placement)
-    let placed = look?.apply(to: positioned) ?? positioned
-    if values[4] >= 1, placement.covers(canvas, inside: cropRect) {
+    let graded = look?.apply(to: positioned) ?? positioned
+    let placed = mask?.apply(to: graded, placement: placement) ?? graded
+    if mask == nil, values[4] >= 1, placement.covers(canvas, inside: cropRect) {
       return placed
     }
     let faded: CIImage

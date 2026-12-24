@@ -7,9 +7,12 @@ struct Look {
   adjust: mat4x4f,
   key: vec4f,
   effects: vec4f,
-  sizeAndMask: vec4f,
+  sizeAndShape: vec4f,
   preset: mat4x4f,
   tone: vec4f,
+  maskX: vec4f,
+  maskY: vec4f,
+  maskExtent: vec4f,
 }
 
 // Sharpen, shadows and highlights mirror LookEffects.kt and LookKernels in Look.swift.
@@ -52,16 +55,29 @@ fn star(q: vec2f) -> f32 {
   return length(p - edge * h) * sign(p.y * edge.x - p.x * edge.y);
 }
 
-fn shapeDistance(q: vec2f, halfExtent: vec2f, shape: f32) -> f32 {
+fn shapeDistance(q: vec2f, extent: vec2f, shape: f32) -> f32 {
   switch u32(shape) {
     case 2u: {
-      let d = abs(q) - halfExtent * 0.8;
+      let d = abs(q) - extent;
       return length(max(d, vec2f(0))) + min(max(d.x, d.y), 0);
     }
     case 3u: { return heart(q); }
     case 4u: { return star(q); }
+    case 5u: { return -q.y; }
+    case 6u: { return abs(q.y) - extent.y; }
     default: { return length(q) - 0.5; }
   }
+}
+
+fn maskCoverage(uv: vec2f, uvPerPixel: f32) -> f32 {
+  let shape = look.sizeAndShape.z;
+  if (shape == 0) { return 1; }
+  let point = vec3f(uv, 1);
+  let q = vec2f(dot(look.maskX.xyz, point), dot(look.maskY.xyz, point));
+  let pixel = uvPerPixel * length(vec2f(look.maskX.x, look.maskY.x));
+  let distance = shapeDistance(q, look.maskExtent.xy, abs(shape));
+  let inside = 1 - smoothstep(-max(look.maskX.w, pixel), max(look.maskY.w, pixel), distance);
+  return select(inside, 1 - inside, shape < 0);
 }
 
 fn applyLayerLook(color: vec4f, uv: vec2f) -> vec4f {
@@ -86,10 +102,9 @@ fn applyLayerLook(color: vec4f, uv: vec2f) -> vec4f {
   rgb = (look.adjust * vec4f(rgb, 1)).rgb;
   let intensity = look.effects.x;
   let vignette = look.effects.y;
-  let size = look.sizeAndMask.xy;
-  let shape = look.sizeAndMask.z;
+  let size = look.sizeAndShape.xy;
   let toned = look.tone.x != 0 || look.tone.y != 0;
-  if (intensity > 0 || vignette != 0 || look.effects.z >= 0 || shape != 0 || toned) {
+  if (intensity > 0 || vignette != 0 || look.effects.z >= 0 || toned) {
     rgb = clamp(rgb, vec3f(0), vec3f(1));
   }
   if (toned) {
@@ -103,15 +118,6 @@ fn applyLayerLook(color: vec4f, uv: vec2f) -> vec4f {
   if (vignette != 0) {
     let ramp = clamp((length((uv - 0.5) * size) / (0.5 * length(size)) - 0.4) / 0.6, 0, 1);
     rgb = mix(rgb, vec3f(select(1.0, 0.0, vignette > 0)), abs(vignette) * ramp);
-  }
-  if (shape != 0) {
-    let side = min(size.x, size.y);
-    let halfExtent = 0.5 * size / side;
-    let q = (vec2f(uv.x, 1 - uv.y) - 0.5) * size / side;
-    let feather = look.sizeAndMask.w;
-    let edge = max(feather * 0.25, 1 / side);
-    let inside = 1 - smoothstep(-edge, edge, shapeDistance(q, halfExtent, abs(shape)));
-    alpha *= select(inside, 1 - inside, shape < 0);
   }
   return vec4f(rgb, alpha);
 }

@@ -125,7 +125,8 @@ export const createCompositor = async (
     )
     const opaque =
       picture.kind === 'video' && picture.frame!.format?.endsWith('A') === false
-    const blurred = blurAmount >= 0 && (!covers || !opaque)
+    const blurred =
+      blurAmount >= 0 && (!covers || !opaque || segment.mask !== null)
     scratch[15] = picture.kind === 'video' ? picture.rotation : 0
     writeStabilization(
       scratch,
