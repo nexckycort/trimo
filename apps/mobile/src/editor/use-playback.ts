@@ -139,8 +139,10 @@ export const usePlayback = (
         starting.current = null
         animateTo(timeUs)
       }
-      if (range.current && timeUs >= range.current.toUs)
-        return void finishRange(range.current)
+      if (range.current && timeUs >= range.current.toUs) {
+        void finishRange(range.current)
+        return
+      }
       if (Math.abs(timeUs - playheadUs.get()) > DRIFT_TOLERANCE_US)
         animateTo(timeUs)
     },
