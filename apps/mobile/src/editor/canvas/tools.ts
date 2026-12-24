@@ -1,6 +1,6 @@
 import { strings } from '@/i18n/strings'
 import type { Tool } from '../tools/types'
-import { CanvasPanel } from './canvas-panel'
+import { BackgroundPicker, CanvasPanel } from './canvas-panel'
 
 export const canvasTools: Tool[] = [
   {
@@ -15,5 +15,18 @@ export const canvasTools: Tool[] = [
     order: 600,
     isEnabled: (state) => state.project.clips.length > 0,
     panel: CanvasPanel,
+  },
+  {
+    id: 'background',
+    label: strings.canvas.background,
+    symbol: {
+      ios: 'paintpalette',
+      android: 'format_color_fill',
+      web: 'format_color_fill',
+    },
+    scope: 'root',
+    order: 520,
+    isEnabled: (state) => state.project.clips.length > 0,
+    panel: BackgroundPicker,
   },
 ]

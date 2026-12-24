@@ -292,6 +292,10 @@ export const enVisual = {
     spill: 'Spill',
     mask: 'Mask',
     maskNone: 'None',
+    maskWidth: 'Width',
+    maskHeight: 'Height',
+    maskArea:
+      'Mask. Drag to move it, pinch to resize it and twist to rotate it.',
     shapes: {
       circle: 'Circle',
       rect: 'Rectangle',

@@ -3,14 +3,12 @@ import {
   fillClip,
   fitClip,
   flipClip,
-  layoutClips,
   NO_CROP,
   rotateClip,
   setClipCrop,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
-import { useEffect } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useShallow } from 'zustand/react/shallow'
 import { Button, ButtonText } from '@/components/ui/button'
@@ -33,6 +31,7 @@ import {
   lockCrop,
 } from './framing-math'
 import { TransformSliders } from './transform-sliders'
+import { useSeekIntoClip } from './use-placed-clip'
 
 export function TransformPanel() {
   const clip = useSelectedClip()
@@ -98,7 +97,7 @@ export function TransformPanel() {
 
 export function CropPanel() {
   const clip = useSelectedClip()
-  const { edit, playheadUs, seek } = useTool()
+  const { edit } = useTool()
   const ratio = useCropRatio(clip?.id)
   const source = useEditor(
     useShallow((state) => {
@@ -106,19 +105,7 @@ export function CropPanel() {
       return { width: asset?.width ?? 0, height: asset?.height ?? 0 }
     })
   )
-  const span = useEditor(
-    useShallow((state) => {
-      const placed = layoutClips(state.history.present.clips).find(
-        (candidate) => candidate.id === state.selectedClipId
-      )
-      return { startUs: placed?.startUs ?? 0, endUs: placed?.endUs ?? 0 }
-    })
-  )
-
-  useEffect(() => {
-    const timeUs = playheadUs.get()
-    if (timeUs < span.startUs || timeUs >= span.endUs) seek(span.startUs)
-  }, [playheadUs, seek, span])
+  useSeekIntoClip()
 
   if (!clip) return null
   const choose = (next: CropRatio) => {

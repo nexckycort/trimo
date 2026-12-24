@@ -86,7 +86,7 @@ function RatioPicker() {
   )
 }
 
-function BackgroundPicker() {
+export function BackgroundPicker() {
   const colors = useColors()
   const styles = useStyles()
   const background = useToolState((state) => state.project.background)

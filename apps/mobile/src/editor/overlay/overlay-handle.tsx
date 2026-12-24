@@ -12,6 +12,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
+import { useMasking } from '../look/mask-store'
 import { useReleasedId } from '../preview-sync'
 import { transformAt } from '../timeline/keyframes'
 import {
@@ -46,6 +47,7 @@ function OverlayBox({
     )
   )
   const selected = useEditor((state) => state.selectedOverlayId === overlayId)
+  const masking = useMasking()
   const asset = useEditor((state) =>
     overlay ? state.history.present.assets[overlay.assetId] : undefined
   )
@@ -83,7 +85,7 @@ function OverlayBox({
         }}
       >
         {asset ? <OverlayContent overlay={overlay} asset={asset} /> : null}
-        {selected ? <OverlayChrome overlayId={overlay.id} /> : null}
+        {selected && !masking ? <OverlayChrome overlayId={overlay.id} /> : null}
       </TransformBox>
     </View>
   )

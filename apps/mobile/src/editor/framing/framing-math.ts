@@ -1,4 +1,9 @@
-import { type Crop, MIN_CROP_SPAN } from '@trimo/core'
+import {
+  CLIP_FRAMING,
+  type Crop,
+  MIN_CROP_SPAN,
+  type Project,
+} from '@trimo/core'
 import { clamp } from '../timeline/geometry'
 
 type Size = { width: number; height: number }
@@ -219,3 +224,18 @@ export const setCropEdge = (
     aspect
   )
 }
+
+export const showUncropped = (
+  project: Project,
+  clipId: string | null
+): Project =>
+  clipId === null
+    ? project
+    : {
+        ...project,
+        clips: project.clips.map((clip) => {
+          if (clip.id !== clipId) return clip
+          const { mask: _, ...unmasked } = clip
+          return { ...unmasked, ...CLIP_FRAMING }
+        }),
+      }

@@ -21,13 +21,7 @@ import { useEditor } from '../editor-store'
 import { transformAt } from '../timeline/keyframes'
 import { useTool } from '../tools/tool-context'
 import { useLiveEdit } from '../tools/use-live-edit'
-import { formatDegrees } from '../transform-geometry'
-
-const formatOffset = (value: number) => {
-  'worklet'
-  const percent = Math.round((value - 0.5) * 100)
-  return percent > 0 ? `+${percent}` : `${percent}`
-}
+import { formatDegrees, formatOffset } from '../transform-geometry'
 
 const ROWS = [
   {

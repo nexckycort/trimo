@@ -1,4 +1,3 @@
-import { CLIP_FRAMING, type Project } from '@trimo/core'
 import { create } from 'zustand'
 import { useEditor } from '../editor-store'
 import { useToolStore } from '../tools/tool-store'
@@ -22,16 +21,3 @@ export const useCroppingClipId = () => {
   const clipId = useEditor((state) => state.selectedClipId)
   return cropping ? clipId : null
 }
-
-export const showUncropped = (
-  project: Project,
-  clipId: string | null
-): Project =>
-  clipId === null
-    ? project
-    : {
-        ...project,
-        clips: project.clips.map((clip) =>
-          clip.id === clipId ? { ...clip, ...CLIP_FRAMING } : clip
-        ),
-      }

@@ -1,15 +1,8 @@
 import { strings } from '@/i18n/strings'
-import type { Tool, ToolState } from '../tools/types'
+import type { Tool } from '../tools/types'
+import { clipHasSize } from './clip-has-size'
 import { CROP_TOOL_ID } from './crop-store'
 import { CropPanel, TransformPanel } from './framing-panels'
-
-const hasSize = (state: ToolState) => {
-  const clip = state.project.clips.find(
-    (candidate) => candidate.id === state.selection?.id
-  )
-  const asset = clip && state.project.assets[clip.assetId]
-  return asset !== undefined && asset.width > 0 && asset.height > 0
-}
 
 export const framingTools: Tool[] = [
   {
@@ -22,7 +15,7 @@ export const framingTools: Tool[] = [
     },
     scope: 'clip',
     order: 500,
-    isEnabled: hasSize,
+    isEnabled: clipHasSize,
     panel: TransformPanel,
   },
   {
@@ -31,7 +24,7 @@ export const framingTools: Tool[] = [
     symbol: { ios: 'crop', android: 'crop', web: 'crop' },
     scope: 'clip',
     order: 510,
-    isEnabled: hasSize,
+    isEnabled: clipHasSize,
     panel: CropPanel,
     snapPoints: [340],
   },

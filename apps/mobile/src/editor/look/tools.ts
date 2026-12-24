@@ -1,16 +1,22 @@
 import { Platform } from 'react-native'
 import { strings } from '@/i18n/strings'
+import { clipHasSize } from '../framing/clip-has-size'
 import type { Tool } from '../tools/types'
 import { ClipAdjustPanel, OverlayAdjustPanel } from './adjust-panel'
 import { BlendPanel } from './blend-panel'
 import { ChromaPanel } from './chroma-panel'
-import { MaskPanel } from './mask-panel'
+import { ClipMaskPanel, OverlayMaskPanel } from './mask-panel'
+import { CLIP_MASK_TOOL_ID, OVERLAY_MASK_TOOL_ID } from './mask-store'
 
 const ADJUST = {
   ios: 'slider.horizontal.3',
   android: 'tune',
   web: 'tune',
 } as const
+
+const MASK = { ios: 'theatermasks', android: 'masks', web: 'masks' } as const
+
+const MASK_SNAP_POINTS = [240, 440]
 
 const engineBlendsOverlays = Platform.OS === 'ios'
 
@@ -62,12 +68,23 @@ export const lookTools: Tool[] = [
     snapPoints: [250, 300],
   },
   {
-    id: 'overlay.mask',
+    id: CLIP_MASK_TOOL_ID,
     label: strings.look.mask,
-    symbol: { ios: 'theatermasks', android: 'masks', web: 'masks' },
+    symbol: MASK,
+    scope: 'clip',
+    order: 420,
+    isEnabled: clipHasSize,
+    panel: ClipMaskPanel,
+    snapPoints: MASK_SNAP_POINTS,
+  },
+  {
+    id: OVERLAY_MASK_TOOL_ID,
+    label: strings.look.mask,
+    symbol: MASK,
     scope: 'overlay',
     order: 430,
-    panel: MaskPanel,
+    panel: OverlayMaskPanel,
+    snapPoints: MASK_SNAP_POINTS,
   },
   ...blendTools,
 ]
