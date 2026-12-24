@@ -5,4 +5,6 @@ export const formatSigned = (value: number) => {
   return percent > 0 ? `+${percent}` : `${percent}`
 }
 
+export const formatDegrees = (degrees: number) => `${Math.round(degrees)}°`
+
 export const formatSeconds = (seconds: number) => `${seconds.toFixed(1)} s`

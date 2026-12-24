@@ -125,7 +125,7 @@ export const containedFrame = (canvas: Size, container: Size) => {
   }
 }
 
-const wrapDegrees = (degrees: number) => {
+export const wrapDegrees = (degrees: number) => {
   const wrapped = ((((degrees + 180) % 360) + 360) % 360) - 180
   return wrapped === -180 ? 180 : wrapped
 }

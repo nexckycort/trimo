@@ -12,6 +12,7 @@ import {
   startPreview,
 } from '../editor-store'
 import { croppingClipId } from '../framing/crop-store'
+import { maskingTarget } from '../look/mask-store'
 import { onPlayhead } from '../playback'
 import type { Selection } from '../selection'
 import { toolStore } from '../tools/tool-store'
@@ -79,7 +80,7 @@ export const mountTransformBox = (elements: Elements) => {
     drawn: {
       project: null as Project | null,
       selection: undefined as Selection | null | undefined,
-      cropping: null as string | null,
+      covered: false,
       timeUs: -1,
       width: -1,
       height: -1,
@@ -111,12 +112,13 @@ export const mountTransformBox = (elements: Elements) => {
     const project = liveProject(state)
     const selection = currentSelection(state)
     const timeUs = playheadUs()
-    const cropping = croppingClipId(state)
+    const covered =
+      croppingClipId(state) !== null || maskingTarget(state) !== null
     const drawn = view.drawn
     if (
       drawn.project === project &&
       drawn.selection === selection &&
-      drawn.cropping === cropping &&
+      drawn.covered === covered &&
       drawn.timeUs === timeUs &&
       drawn.width === view.container.width &&
       drawn.height === view.container.height
@@ -128,7 +130,7 @@ export const mountTransformBox = (elements: Elements) => {
       drawn.height !== view.container.height
     drawn.project = project
     drawn.selection = selection
-    drawn.cropping = cropping
+    drawn.covered = covered
     drawn.timeUs = timeUs
     drawn.width = view.container.width
     drawn.height = view.container.height
@@ -140,7 +142,7 @@ export const mountTransformBox = (elements: Elements) => {
         width: `${frame.width}px`,
         height: `${frame.height}px`,
       })
-    const target = cropping
+    const target = covered
       ? null
       : placementTargetAt(project, selection, timeUs, frame)
     drawn.target = target

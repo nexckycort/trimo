@@ -23,6 +23,7 @@ import type { OpenResult } from './editor-session'
 import { editorStore, useProject } from './editor-store'
 import { EditorTimeline } from './editor-timeline'
 import { CropBox } from './framing/crop-box'
+import { MaskBox } from './look/mask-box'
 import { Preview } from './preview'
 import { TransformBox } from './preview/transform-box'
 import { CameraRecorderDialog } from './record/camera-recorder'
@@ -124,6 +125,7 @@ function EditorLayout() {
               <Preview>
                 <TransformBox />
                 <CropBox />
+                <MaskBox />
                 <VoiceOverPrompter />
                 <FeedbackPanel />
               </Preview>
