@@ -219,3 +219,54 @@ flow('the preview goes full screen and back', async (page) => {
   await page.keyboard.press('f')
   await until(fullscreen, (label) => label === null, 'F exits')
 })
+
+flow('the full screen bar shows the progress and seeks', async (page) => {
+  await openEditor(page)
+  await chooseAdded(
+    page,
+    () => page.getByRole('button', { name: 'Add media' }).click(),
+    `${media}/trimo-e2e-a.mp4`
+  )
+  await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
+  const preview = page.getByRole('region', { name: 'Preview' })
+  const bar = preview.getByRole('slider', { name: 'Playback position' })
+  await expect(bar.count()).resolves.toBe(0)
+
+  await movePlayhead(page, 500_000)
+  await page.keyboard.press('f')
+  await bar.waitFor()
+  const position = async () => Number(await bar.inputValue())
+  await until(
+    position,
+    (us) => us === 500_000,
+    'the bar starts at the playhead'
+  )
+
+  const box = (await bar.boundingBox())!
+  const endUs = Number(await bar.getAttribute('max'))
+  await page.mouse.move(box.x + box.width / 4, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+    steps: 8,
+  })
+  await page.mouse.up()
+  await until(
+    position,
+    (us) => Math.abs(us - endUs / 2) < endUs * 0.03,
+    'dragging the bar seeks'
+  )
+  const dragged = await position()
+  await page.keyboard.press('ArrowRight')
+  await until(
+    position,
+    (us) => us - dragged > 1_000 && us - dragged < 100_000,
+    'an arrow key steps one frame'
+  )
+
+  const stepped = await position()
+  await page.keyboard.press('Space')
+  await until(position, (us) => us > stepped, 'the bar follows playback')
+
+  await preview.getByRole('button', { name: 'Exit full screen' }).click()
+  await bar.waitFor({ state: 'detached' })
+})
