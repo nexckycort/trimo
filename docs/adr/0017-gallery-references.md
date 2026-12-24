@@ -4,7 +4,7 @@
 
 On Android, a video or photo picked from the gallery is not copied. The asset's `uri` is the photo picker's `content://` address, and the app keeps read access to it with `takePersistableUriPermission`. No storage permission is requested.
 
-Media is still copied into `<documents>/media` when there is nothing stable to point at: items that live only in the cloud, pickers other than the system one, recordings, voice-overs, reversed clips, cutouts, stickers and imported `.trimo` files. Projects made before this change keep their copies.
+Media is still copied into `<documents>/media` when there is nothing stable to point at: items that live only in the cloud, pickers other than the system one, recordings, voice-overs, reversed clips, cutouts, stickers, imported `.trimo` files and media shared from another app, whose access ends with the activity that received it. Projects made before this change keep their copies.
 
 iOS still copies every pick.
 

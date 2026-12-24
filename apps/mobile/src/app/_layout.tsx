@@ -99,6 +99,10 @@ export default function RootLayout() {
                   />
                   <Stack.Screen name='record' options={CAMERA} />
                   <Stack.Screen name='import' options={sheet} />
+                  <Stack.Screen
+                    name='share'
+                    options={{ animation: 'slide_from_bottom' }}
+                  />
                   <Stack.Screen name='connect' />
                   <Stack.Screen name='settings' />
                   <Stack.Screen

@@ -39,6 +39,13 @@ export const esHome: HomeStrings = {
       duration: 'Duración',
     },
   },
+  sharedMedia: {
+    title: 'Añadir a…',
+    count: (count) => (count === 1 ? '1 archivo' : `${count} archivos`),
+    existing: 'Tus proyectos',
+    addHint: 'Lo añade al final del proyecto.',
+    failed: 'No se pudo añadir el archivo compartido.',
+  },
   editedDate: {
     justNow: 'Editado ahora',
     minutesAgo: (minutes) => `Editado hace ${minutes} min`,

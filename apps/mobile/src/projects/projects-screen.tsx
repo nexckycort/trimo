@@ -1,11 +1,4 @@
-import {
-  type Asset,
-  createProject,
-  insertClips,
-  type ProjectSort,
-  uniqueName,
-  visibleProjects,
-} from '@trimo/core'
+import { type Asset, type ProjectSort, visibleProjects } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
@@ -25,7 +18,6 @@ import {
   duplicateProject,
   listProjects,
   renameProject,
-  saveProject,
 } from '@/lib/project-storage'
 import { flushSave } from '@/lib/save-queue'
 import { isFromTemplate } from '@/lib/template-storage'
@@ -39,6 +31,7 @@ import { DeleteDialog } from './delete-dialog'
 import { EmptyState } from './empty-state'
 import { HomeHeader } from './home-header'
 import { HomeHero } from './home-hero'
+import { saveNewProject } from './new-project'
 import { NewProjectButton, RecordVideoButton } from './new-project-button'
 import { ProjectGrid } from './project-grid'
 import {
@@ -112,22 +105,12 @@ export function ProjectsScreen() {
 
   const createProjectWith = async (assets: Asset[]) => {
     if (assets.length === 0) return
-    const now = Date.now()
-    const project = insertClips(
-      createProject({
-        id: randomUUID(),
-        name: uniqueName(
-          new Date(now).toLocaleDateString(locale),
-          (projects ?? []).map((row) => row.name)
-        ),
-        now,
-      }),
-      assets.map((asset) => ({ clipId: randomUUID(), asset })),
-      0
+    const id = await saveNewProject(
+      assets,
+      (projects ?? []).map((row) => row.name)
     )
-    await saveProject(project)
     busyUntilEditorOpens()
-    openProject(project.id)
+    openProject(id)
   }
 
   const rename = (id: string, name: string) => {

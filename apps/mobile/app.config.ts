@@ -55,6 +55,21 @@ const config: ExpoConfig = {
           LSHandlerRank: 'Owner',
           LSItemContentTypes: [PROJECT_FILE_UTI],
         },
+        {
+          CFBundleTypeName: 'Video or photo',
+          CFBundleTypeRole: 'Viewer',
+          LSHandlerRank: 'Alternate',
+          LSItemContentTypes: [
+            'public.mpeg-4',
+            'com.apple.quicktime-movie',
+            'com.apple.m4v-video',
+            'public.3gpp',
+            'public.jpeg',
+            'public.png',
+            'public.heic',
+            'public.heif',
+          ],
+        },
       ],
       UTExportedTypeDeclarations: [
         {
@@ -110,7 +125,19 @@ const config: ExpoConfig = {
   locales: { es: './locales/es.json' },
   plugins: [
     './plugins/withAndroidStartup.cjs',
+    './plugins/withFreshLaunchIntent.cjs',
     'expo-router',
+    [
+      'expo-sharing',
+      {
+        ios: { enabled: false },
+        android: {
+          enabled: true,
+          singleShareMimeTypes: ['video/*', 'image/*'],
+          multipleShareMimeTypes: ['video/*', 'image/*'],
+        },
+      },
+    ],
     [
       'expo-font',
       {

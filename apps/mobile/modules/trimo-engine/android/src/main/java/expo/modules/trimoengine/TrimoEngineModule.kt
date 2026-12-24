@@ -103,6 +103,10 @@ class TrimoEngineModule : Module() {
       }
     }
 
+    AsyncFunction("importMedia") Coroutine { uris: List<String>, copyDirectory: String ->
+      withContext(Dispatchers.IO) { uris.map { gallery.import(it, copyDirectory) } }
+    }
+
     AsyncFunction("unreadableMedia") { uris: List<String> -> gallery.unreadable(uris) }
 
     AsyncFunction("keptMedia") { gallery.kept() }

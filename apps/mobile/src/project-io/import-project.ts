@@ -11,6 +11,7 @@ import { TrimoEngine } from 'trimo-engine'
 import { adoptFonts } from '@/editor/text/my-fonts-store'
 import { busyWhile } from '@/lib/busy'
 import { projectExists, saveProject } from '@/lib/project-storage'
+import { deleteReceivedCopy } from '@/lib/received-files'
 import { type ArchiveFailure, archiveFailure } from './archive-errors'
 
 export type ImportResult =
@@ -93,12 +94,4 @@ const documentDir = (name: string) => {
   const dir = new Directory(Paths.document, name)
   if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
   return dir
-}
-
-const deleteReceivedCopy = (uri: string) => {
-  const iosInbox = new Directory(Paths.document, 'Inbox').uri
-  const pickerCache = Paths.cache.uri
-  if (![iosInbox, pickerCache].some((dir) => uri.startsWith(dir))) return
-  const file = new File(uri)
-  if (file.exists) file.delete()
 }
