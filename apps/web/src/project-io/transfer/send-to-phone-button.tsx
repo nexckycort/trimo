@@ -1,4 +1,4 @@
-import type { TransferFile, TransferInfo } from '@trimo/core'
+import type { Project, TransferFile, TransferInfo } from '@trimo/core'
 import { useEffect, useReducer, useState } from 'react'
 import ArrowUpwardIcon from '~icons/material-symbols/arrow-upward'
 import { Button } from '@/components/ui/button'
@@ -57,7 +57,11 @@ type SendAction =
 
 const initialPhase: SendPhase = { tag: 'Code', code: '' }
 
-export function SendToPhoneButton({ projectId }: { projectId: string }) {
+export function SendToPhoneButton({
+  readProject,
+}: {
+  readProject: () => Promise<Project | null>
+}) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -66,7 +70,7 @@ export function SendToPhoneButton({ projectId }: { projectId: string }) {
         {strings.transfer.send}
       </Button>
       <SendToPhoneDialog
-        projectId={projectId}
+        readProject={readProject}
         open={open}
         onOpenChange={setOpen}
       />
@@ -75,11 +79,11 @@ export function SendToPhoneButton({ projectId }: { projectId: string }) {
 }
 
 export function SendToPhoneDialog({
-  projectId,
+  readProject,
   open,
   onOpenChange,
 }: {
-  projectId: string
+  readProject: () => Promise<Project | null>
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
@@ -140,7 +144,7 @@ export function SendToPhoneDialog({
     })
     const planned = await planSend(
       modules,
-      projectId,
+      readProject,
       code,
       connected.phone,
       connected.info
@@ -243,13 +247,15 @@ function SendStep({
 
 const planSend = async (
   modules: SendModules,
-  projectId: string,
+  readProject: () => Promise<Project | null>,
   code: string,
   phone: Phone,
   info: TransferInfo
 ): Promise<SendPhase | { tag: 'Send'; prepared: PreparedSend }> => {
-  const prepared = await modules.send
-    .prepareSend(projectId)
+  const prepared = await readProject()
+    .then((project): PrepareSendResult | Promise<PrepareSendResult> =>
+      project ? modules.send.prepareSend(project) : { _tag: 'Failed' }
+    )
     .catch((): PrepareSendResult => ({ _tag: 'Failed' }))
   if (prepared._tag !== 'Ok')
     return { tag: 'Result', code, result: { _tag: 'Failed' } }

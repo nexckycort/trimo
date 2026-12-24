@@ -28,7 +28,7 @@ import {
   templatesStore,
 } from '@/templates/templates-store'
 import { useProjectDialogs } from './project-dialogs'
-import { duplicateProject } from './project-storage'
+import { duplicateProject, loadProject } from './project-storage'
 import type { IndexEntry } from './projects-index'
 import { relativeTime } from './relative-time'
 
@@ -169,10 +169,15 @@ function ProjectMenu({
         </DropdownMenuContent>
       </DropdownMenu>
       <SendToPhoneDialog
-        projectId={project.id}
+        readProject={() => readStoredProject(project.id)}
         open={sendOpen}
         onOpenChange={setSendOpen}
       />
     </>
   )
+}
+
+const readStoredProject = async (id: string) => {
+  const loaded = await loadProject(id)
+  return loaded._tag === 'Ok' ? loaded.project : null
 }

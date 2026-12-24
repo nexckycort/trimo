@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { PROJECT_VERSION } from '@trimo/core'
+import { decodeProject, PROJECT_VERSION } from '@trimo/core'
 import type { Page } from 'playwright'
 import {
   chooseAdded,
@@ -171,6 +171,34 @@ transferFlow(
     }
   }
 )
+
+transferFlow('an edit made just before sending is sent', async (page) => {
+  await openEditor(page)
+  await addClip(page)
+  const phone = await startFakePhone({ origin: new URL(page.url()).origin })
+  try {
+    await page.getByRole('button', { name: 'Send to phone' }).click()
+    await page.getByRole('textbox', { name: 'Phone code' }).fill(phone.code)
+    await page.evaluate(() =>
+      window.trimo.edit((current) => ({ ...current, name: 'Last edit' }))
+    )
+    await page.getByRole('button', { name: 'Connect', exact: true }).click()
+    await page.getByRole('button', { name: 'Send anyway' }).click()
+    await page
+      .getByRole('status')
+      .getByText(/project is on your phone/i)
+      .waitFor()
+    const sent = decodeProject(
+      String(await phone.uploadedBytes('project.json'))
+    )
+    expect(sent).toMatchObject({
+      _tag: 'Ok',
+      project: { name: 'Last edit', clips: (await project(page)).clips },
+    })
+  } finally {
+    await phone.stop()
+  }
+})
 
 transferFlow('incorrect phone codes show the lockout message', async (page) => {
   await page.goto('/')
