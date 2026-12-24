@@ -1,4 +1,4 @@
-import type { TextTemplateLayer } from '@trimo/core'
+import type { PlainTextLayer } from '@trimo/core'
 import { media, Spacing } from '@trimo/theme'
 import type { ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
@@ -6,7 +6,7 @@ import { createStyles } from '@/theme/use-theme'
 import { FontText } from './font-text'
 
 type Look = Pick<
-  TextTemplateLayer,
+  PlainTextLayer,
   'font' | 'color' | 'background' | 'stroke' | 'shadow'
 >
 

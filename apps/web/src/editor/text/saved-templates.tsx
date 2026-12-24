@@ -1,10 +1,11 @@
 import {
   applySavedTextTemplate,
   isSavedTextTemplateApplied,
+  mainLayerOf,
   MAX_PRESET_NAME,
   type SavedTextTemplate,
   type TextOverlay,
-  textTemplateLayerOf,
+  templateLayersOf,
 } from '@trimo/core'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -42,7 +43,7 @@ import { Input } from '@/components/ui/input'
 import { strings } from '@/i18n/strings'
 import { fontLibraryStore } from '@/projects/font-library-storage'
 import { rememberCaptionPlacement } from '../captions/captions-store'
-import { edit } from '../editor-store'
+import { edit, useProject } from '../editor-store'
 import { playheadUs } from '../transport'
 import { loadMyFonts, useTextFonts } from './my-fonts-store'
 import { OptionTile, OptionTiles } from './option-tiles'
@@ -65,15 +66,18 @@ export function SavedTemplates({
   useTextFonts()
   const [naming, setNaming] = useState<Naming | null>(null)
   const [deleting, setDeleting] = useState<SavedTextTemplate | null>(null)
+  const project = useProject()
   const save = async (name: string) => {
+    const layers = templateLayersOf(project, text.id, playheadUs())
     if (naming?.mode === 'rename') void renameTemplate(naming.template.id, name)
     if (
       naming?.mode === 'save' &&
+      layers &&
       (await saveTemplate({
         id: crypto.randomUUID(),
         name,
         createdAt: Date.now(),
-        layers: [textTemplateLayerOf(text, playheadUs())],
+        layers,
       }))
     )
       toast(strings.textTemplates.saved)
@@ -91,7 +95,7 @@ export function SavedTemplates({
           label={strings.textTemplates.mine}
           value={
             templates.find((template) =>
-              isSavedTextTemplateApplied(text, template)
+              isSavedTextTemplateApplied(project.texts, text.id, template)
             )?.id ?? ''
           }
           onValueChange={(id) => {
@@ -176,13 +180,11 @@ const apply = async (textId: string, template: SavedTextTemplate) => {
   const timeUs = playheadUs()
   await loadMyFonts()
   edit((project) =>
-    applySavedTextTemplate(
-      project,
-      textId,
-      template,
+    applySavedTextTemplate(project, textId, template, {
       timeUs,
-      fontLibraryStore.state
-    )
+      placeholder: strings.text.placeholder,
+      fonts: fontLibraryStore.state,
+    })
   )
   rememberCaptionPlacement(textId)
 }
@@ -198,10 +200,11 @@ function SavedTile({
   onRename: () => void
   onDelete: () => void
 }) {
+  const look = mainLayerOf(template.layers)
   return (
     <div className='group relative flex min-w-0 flex-col'>
       <OptionTile value={template.id} label={template.name}>
-        <TemplateSample look={template.layers[0]} words={words} />
+        {look ? <TemplateSample look={look} words={words} /> : null}
       </OptionTile>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

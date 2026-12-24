@@ -1,8 +1,8 @@
-import type { TextTemplateLayer } from '@trimo/core'
+import type { PlainTextLayer } from '@trimo/core'
 import { textBoxStyle, textLookStyle, textTileStyle } from './text-look'
 
 type Look = Pick<
-  TextTemplateLayer,
+  PlainTextLayer,
   'font' | 'color' | 'background' | 'stroke' | 'shadow'
 >
 

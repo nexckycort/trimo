@@ -16,6 +16,18 @@ On the web, imported files and their list (`fonts/library.json`) live in OPFS. A
 
 Templates (`text.templates` 50) has three tabs: All (the built-in styles, `TEXT_TEMPLATES` in `core`), Favorites and My templates. Saving a text as a template keeps its font, color, background, stroke, shadow, alignment, size at the playhead, rotation and animations. It never keeps the words, timing, position, keyframes or word styles (they belong to specific letters). Applying one restyles the selected text, or every linked caption, in one undo step; on a text with keyframes the size is written at the playhead, like the Style panel does. A template whose imported font is gone applies the system font.
 
+### Text designs
+
+A design is a built-in template of two or three texts and up to three decorations that becomes one block ([ADR 19](adr/0019-text-blocks.md)). They live in `packages/core/src/text-designs/`, one file per category, bundled with the app and drawn only with bundled fonts and our own decoration font. Names and sample words are in `packages/i18n/src/{en,es}-text-designs.ts`, one list of words per design in the order of its texts.
+
+- Positions and sizes are fractions of the canvas height, measured from the center of the design, so a design keeps its proportions on any canvas. It is shrunk on a canvas too narrow for it.
+- Applying one (`applyTextBlock`) keeps the time, the motion and the place of what was selected. The words the user wrote go to the slot with the same number; words without a slot go to a slot that still has sample words, or join the last one on a new line. Nothing is dropped. Captions are left alone.
+- A design has at most five layers. A test checks that, the fonts and that it fits a portrait video.
+
+To add one, append it to its category, add its name and words in both languages, and look at it on light and dark footage.
+
+`text-templates.json` is at version 2. A saved template holds either one `text` layer (a style, as in version 1) or the `blockText` and `decoration` layers of a block, with their words, places and boxes. Saving a block keeps its words as sample words.
+
 Saved templates and favorites live on the device in `text-templates.json`, outside projects (`text-template-library.ts` in `core`). A template is a list of layers tagged by `kind`; today it is always one `text` layer. Adding a kind means bumping `TEXT_TEMPLATE_LIBRARY_VERSION` and migrating the older version. A file from a newer version is reported and never written. A damaged one is left alone until the user starts over, which renames it to `text-templates-<time>.damaged`.
 
 On the web the file is in OPFS, and tabs take turns writing it with a lock. The Edit panel shows the same three tabs.

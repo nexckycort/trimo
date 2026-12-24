@@ -135,7 +135,7 @@ flow('text templates are starred and listed under Favorites', async (page) => {
 flow('a newer or damaged templates file is kept', async (page) => {
   await addText(page)
   const { inspector } = areas(page)
-  const newer = '{"version":2}'
+  const newer = '{"version":3}'
   await store(page, newer)
   await page.reload()
   await page.waitForFunction(() => 'trimo' in window)
