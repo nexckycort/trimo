@@ -169,7 +169,7 @@ describe('project files', () => {
       )._tag
     ).toBe('Ok')
     expect(
-      decodeProject(encode({ animIn: { kind: 'spin', durationUs: 1 } }))._tag
+      decodeProject(encode({ animIn: { kind: 'twirl', durationUs: 1 } }))._tag
     ).toBe('Corrupt')
     expect(
       decodeProject(encode({ stroke: { color: 'black', width: 0.1 } }))._tag

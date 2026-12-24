@@ -71,7 +71,7 @@ A selection scope has no Back button: tapping outside the selection or the syste
 
 The mobile Transcript tool (`apps/mobile/src/editor/transcript/`, `clip.transcript` 245) uses the on-device speech recognizer (the same one as auto-captions) to cut selected words from a video clip. It needs Android 14+ for word timings. iOS reports exact word ends; on Android the end of a word is the start of the next one, and the last word of each recognizer result has no reliable end, so it stays visible but cannot be selected. Tap words to select them and touch and hold one to select the range from the last word tapped. English and Spanish filler suggestions follow the chosen language. The panel previews the duration from `planTranscriptCut` and applies `cutTranscript` in one undo step. Captions spanning the cut shorten. Audio clips and overlays starting inside a cut block it.
 
-The font library is described in [Fonts](text-and-sound-libraries.md).
+Font and Animations are described in [Fonts and text animations](text-and-sound-libraries.md).
 
 Suggested: clip timing 150–290 (speed, reverse, freeze, duplicate, replace), look 410–490 (adjust, chroma key, mask, blend), audio extras 310–390 (fades, extract audio), captions in `menu:text` 200, voice-over in `menu:audio` 200, canvas/transform at `root` 600, camera at `root` 850.
 

@@ -242,14 +242,52 @@ export const TextAnimationKind = Schema.Literals([
   'pop',
   'typewriter',
   'bounce',
+  'slideLeft',
+  'slideRight',
+  'zoom',
+  'blur',
+  'spin',
+  'glow',
+  'words',
 ])
 export type TextAnimationKind = typeof TextAnimationKind.Type
+
+export const TextAnimationUnit = Schema.Literals(['letter', 'word'])
+export type TextAnimationUnit = typeof TextAnimationUnit.Type
 
 export const TextAnimation = Schema.Struct({
   kind: TextAnimationKind,
   durationUs: NonNegativeInt,
+  unit: Schema.optionalKey(TextAnimationUnit),
+  cursor: Schema.optionalKey(Schema.Boolean),
 })
 export type TextAnimation = typeof TextAnimation.Type
+
+export const TextLoopKind = Schema.Literals([
+  'none',
+  'pulse',
+  'float',
+  'blink',
+  'shake',
+  'bounce',
+  'wave',
+  'glow',
+])
+export type TextLoopKind = typeof TextLoopKind.Type
+
+export const MIN_TEXT_LOOP_SPEED = 0.25
+export const MAX_TEXT_LOOP_SPEED = 3
+
+export const TextLoop = Schema.Struct({
+  kind: TextLoopKind,
+  speed: Schema.Finite.check(
+    Schema.isBetween({
+      minimum: MIN_TEXT_LOOP_SPEED,
+      maximum: MAX_TEXT_LOOP_SPEED,
+    })
+  ),
+})
+export type TextLoop = typeof TextLoop.Type
 
 export const TextAlign = Schema.Literals(['left', 'center', 'right'])
 export type TextAlign = typeof TextAlign.Type
@@ -303,6 +341,7 @@ export const TextOverlay = Schema.Struct({
   shadow: Schema.Boolean,
   animIn: TextAnimation,
   animOut: TextAnimation,
+  animLoop: Schema.optionalKey(TextLoop),
   rotation: Schema.optionalKey(
     Schema.Finite.check(Schema.isBetween({ minimum: -180, maximum: 180 }))
   ),

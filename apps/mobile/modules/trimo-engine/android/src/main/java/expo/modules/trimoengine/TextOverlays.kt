@@ -1,9 +1,6 @@
 package expo.modules.trimoengine
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
 import androidx.media3.common.OverlaySettings
@@ -36,6 +33,7 @@ object TextOverlays {
 
 @OptIn(UnstableApi::class)
 class TextEntry(val text: EngineText, fps: Int) {
+  @Volatile var hidden = false
   val settings = if (text.isAnimated) animatedTrack(fps) else staticTrack(fps)
   private var renderedSize = Size(0, 0)
   private var rendered = RenderedText.EMPTY
@@ -54,7 +52,7 @@ class TextEntry(val text: EngineText, fps: Int) {
     text.keyframes,
     fps,
     floatArrayOf(text.x, text.y, text.size),
-  ) { values -> settings(values[0].toDouble(), values[1].toDouble(), (values[2] / text.maxSize).toDouble(), 1.0) }
+  ) { values -> settings(values[0].toDouble(), values[1].toDouble(), (values[2] / text.maxSize).toDouble(), 1.0, 0.0) }
 
   private fun animatedTrack(fps: Int): SettingsTrack {
     val placement = FloatArray(3)
@@ -62,6 +60,8 @@ class TextEntry(val text: EngineText, fps: Int) {
     val windows = listOfNotNull(
       text.startUs..(text.startUs + ceil(text.animInWindowUs).toLong()),
       (text.endUs - text.animOutWindowUs.toLong())..text.endUs,
+      if (!text.animLoop.moves) null
+      else (text.startUs + text.animInWindowUs.toLong())..(text.endUs - text.animOutWindowUs.toLong()),
       if (text.keyframes.isEmpty) null else text.keyframes.windowUs(text.startUs),
     )
     return SettingsTrack.sample(text.startUs, text.endUs, fps, windows) { timeUs ->
@@ -72,15 +72,16 @@ class TextEntry(val text: EngineText, fps: Int) {
         placement[1] + animation.dy,
         placement[2] / text.maxSize * animation.scale,
         animation.opacity,
+        animation.rotation,
       )
     }
   }
 
-  private fun settings(x: Double, y: Double, scale: Double, opacity: Double): OverlaySettings =
+  private fun settings(x: Double, y: Double, scale: Double, opacity: Double, turn: Double): OverlaySettings =
     StaticOverlaySettings.Builder()
       .setBackgroundFrameAnchor((x * 2 - 1).toFloat(), (1 - y * 2).toFloat())
       .setScale(scale.toFloat(), scale.toFloat())
-      .setRotationDegrees(-text.rotation)
+      .setRotationDegrees(-text.rotation - turn.toFloat())
       .setAlphaScale(opacity.toFloat().coerceIn(0f, 1f))
       .build()
 }
@@ -90,12 +91,7 @@ class TextSlot(entries: List<TextEntry>) : BitmapOverlay() {
   @Volatile var entries: List<TextEntry> = entries
 
   private var size = Size(0, 0)
-  private var revealed = EMPTY
-  private var revealCanvas = Canvas()
-  private var revealedEntry: TextEntry? = null
-  private var drawnCount = -1
-  private val state = TextAnimationState()
-  private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+  private val stage = TextStage()
 
   override fun configure(videoSize: Size) {
     size = videoSize
@@ -103,23 +99,7 @@ class TextSlot(entries: List<TextEntry>) : BitmapOverlay() {
 
   override fun getBitmap(presentationTimeUs: Long): Bitmap {
     val entry = activeAt(presentationTimeUs) ?: return EMPTY
-    val rendered = entry.rendered(size)
-    if (rendered.characters == 0) return rendered.bitmap
-    state.evaluate(entry.text, presentationTimeUs)
-    val count = TextAnimationState.revealedCharacters(state.revealFraction, rendered.characters)
-    if (count == rendered.characters) return rendered.bitmap
-    if (entry !== revealedEntry || revealed.width != rendered.bitmap.width || revealed.height != rendered.bitmap.height) {
-      revealed = Bitmap.createBitmap(rendered.bitmap.width, rendered.bitmap.height, Bitmap.Config.ARGB_8888)
-      revealCanvas = Canvas(revealed)
-      revealedEntry = entry
-      drawnCount = -1
-    }
-    if (count != drawnCount) {
-      drawnCount = count
-      revealed.eraseColor(Color.TRANSPARENT)
-      rendered.drawRevealed(revealCanvas, count, paint)
-    }
-    return revealed
+    return stage.draw(entry.text, entry.rendered(size), presentationTimeUs)
   }
 
   override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings =
@@ -129,7 +109,7 @@ class TextSlot(entries: List<TextEntry>) : BitmapOverlay() {
     val current = entries
     for (index in current.indices) {
       val entry = current[index]
-      if (timeUs >= entry.text.startUs && timeUs < entry.text.endUs) return entry
+      if (timeUs >= entry.text.startUs && timeUs < entry.text.endUs) return if (entry.hidden) null else entry
     }
     return null
   }

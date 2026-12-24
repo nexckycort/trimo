@@ -3,6 +3,7 @@ import { type TextPlacement, textWithPlacementAt } from './keyframes.ts'
 import type { Project, TextOverlay } from './project.ts'
 import {
   styleText,
+  textLoopOf,
   type TextStyle,
   textRotationOf,
   textWithRotation,
@@ -106,4 +107,5 @@ const lookOf = (text: TextOverlay) => ({
   shadow: text.shadow,
   animIn: text.animIn,
   animOut: text.animOut,
+  animLoop: textLoopOf(text),
 })

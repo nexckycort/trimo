@@ -96,7 +96,7 @@ test('the caption panel keeps text, style and animation in their own tabs', asyn
   await expect(screen.getByRole('switch', 'Background')).toBeVisible()
   await expect(line).toBeHidden()
 
-  await screen.getByRole('tab', 'Animation').tap()
+  await screen.getByRole('tab', 'Animations').tap()
   await expect(screen.getByRole('tab', 'In')).toBeVisible()
   await expect(screen.getByRole('switch', 'Background')).toBeHidden()
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { TextAnimation } from './project.ts'
+import type { TextAnimation, TextLoop } from './project.ts'
 import {
   revealedCharacters,
   textAnimationState,
@@ -13,6 +13,7 @@ type Case = {
   endUs: number
   animIn: TextAnimation
   animOut: TextAnimation
+  animLoop?: TextLoop
   samples: { timeUs: number; expected: TextAnimationState }[]
 }
 
@@ -20,7 +21,18 @@ const cases: Case[] = await Bun.file(
   new URL('../fixtures/text-animation/cases.json', import.meta.url)
 ).json()
 
-const FIELDS = ['opacity', 'dx', 'dy', 'scale', 'revealFraction'] as const
+const FIELDS = [
+  'opacity',
+  'dx',
+  'dy',
+  'scale',
+  'rotation',
+  'blur',
+  'glow',
+  'wave',
+  'wavePhase',
+  'revealFraction',
+] as const
 
 describe('textAnimationState matches the shared fixture', () => {
   test.each(cases.map((fixture) => [fixture.name, fixture] as const))(
@@ -31,6 +43,8 @@ describe('textAnimationState matches the shared fixture', () => {
         FIELDS.forEach((field) =>
           expect(state[field]).toBeCloseTo(sample.expected[field], 6)
         )
+        expect(state.revealBy).toBe(sample.expected.revealBy)
+        expect(state.cursor).toBe(sample.expected.cursor)
       })
     }
   )

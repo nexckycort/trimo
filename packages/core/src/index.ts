@@ -36,7 +36,12 @@ export {
   ReversedMedia,
   TextAlign,
   type ImportedFont,
+  MAX_TEXT_LOOP_SPEED,
+  MIN_TEXT_LOOP_SPEED,
   TextAnimation,
+  TextAnimationUnit,
+  TextLoop,
+  TextLoopKind,
   TextAnimationKind,
   TextKeyframe,
   TextOverlay,
@@ -787,6 +792,12 @@ export {
   duplicateText,
   MAX_STROKE_WIDTH,
   MAX_TEXT_ANIMATION_US,
+  MAX_TEXT_REVEAL_US,
+  DEFAULT_TEXT_LOOP,
+  maxTextAnimationUs,
+  chooseTextAnimation,
+  setTextLoop,
+  textLoopOf,
   MAX_TEXT_SIZE,
   MIN_STROKE_WIDTH,
   MIN_TEXT_ANIMATION_US,
@@ -823,14 +834,9 @@ export {
   type WordRange,
   wordRanges,
 } from './text-spans.ts'
-export {
-  revealedCharacters,
-  TEXT_BOUNCE_HEIGHT,
-  TEXT_SLIDE_DISTANCE,
-  textAnimationState,
-  type TextAnimationState,
-  textAnimationWindows,
-} from './text-animation.ts'
+export * from './text-animation.ts'
+export * from './text-loop.ts'
+export * from './text-reveal.ts'
 export {
   animatedClipTransform,
   CLIP_SPIN_DEGREES,

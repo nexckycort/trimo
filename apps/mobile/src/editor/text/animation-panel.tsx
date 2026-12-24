@@ -1,22 +1,30 @@
 import {
+  chooseTextAnimation,
   editLinkedTexts,
-  MAX_TEXT_ANIMATION_US,
+  isRevealing,
+  MAX_TEXT_LOOP_SPEED,
+  maxTextAnimationUs,
   MIN_TEXT_ANIMATION_US,
+  MIN_TEXT_LOOP_SPEED,
+  type Project,
   setTextAnimation,
-  type TextAnimationKind,
+  setTextLoop,
+  type TextAnimation,
   type TextAnimationPhase,
-  textAnimationWindows,
+  type TextAnimationUnit,
+  textLoopOf,
   type TextOverlay,
   US_PER_SECOND,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
-import { SymbolView } from 'expo-symbols'
-import { useEffect, useRef } from 'react'
-import { FlatList, StyleSheet, View } from 'react-native'
+import { useEffect } from 'react'
+import { StyleSheet, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { Button, ButtonIcon } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import { Slider, SliderValue } from '@/components/ui/slider'
+import { Switch } from '@/components/ui/switch'
 import {
   Tabs,
   TabsContent,
@@ -24,10 +32,18 @@ import {
   TabsTrigger,
   TabsTriggerText,
 } from '@/components/ui/tabs'
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+  ToggleGroupItemText,
+} from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
-import { useColors } from '@/theme/use-theme'
-import { FilterOption } from '../filters/filter-option'
 import { useSelectedText, useTool } from '../tools/tool-context'
+import { AnimationKinds } from './animation-kinds'
+import { IN_KINDS, kindLabel, LOOP_KINDS, OUT_KINDS } from './animation-labels'
+import { loopSample, phaseSample } from './animation-samples'
+import { useShowAnimatedText } from './engine-text-store'
+import { type AnimationTab, usePreviewAnimation } from './use-preview-animation'
 
 export function TextAnimationPanel() {
   const text = useSelectedText()
@@ -35,188 +51,234 @@ export function TextAnimationPanel() {
   return <TextAnimationControls text={text} />
 }
 
+const TABS = [
+  { id: 'in', label: strings.textStyle.animationIn },
+  { id: 'out', label: strings.textStyle.animationOut },
+  { id: 'loop', label: strings.textStyle.animationLoop },
+] as const
+
 export function TextAnimationControls({ text }: { text: TextOverlay }) {
+  useShowAnimatedText()
   return (
     <Tabs defaultValue='in'>
       <TabsList>
-        <TabsTrigger value='in'>
-          <TabsTriggerText>{strings.textStyle.animationIn}</TabsTriggerText>
-        </TabsTrigger>
-        <TabsTrigger value='out'>
-          <TabsTriggerText>{strings.textStyle.animationOut}</TabsTriggerText>
-        </TabsTrigger>
+        {TABS.map((tab) => (
+          <TabsTrigger key={tab.id} value={tab.id}>
+            <TabsTriggerText>{tab.label}</TabsTriggerText>
+          </TabsTrigger>
+        ))}
       </TabsList>
       <TabsContent value='in'>
-        <AnimationControls text={text} phase='in' />
+        <PhaseControls text={text} phase='in' />
       </TabsContent>
       <TabsContent value='out'>
-        <AnimationControls text={text} phase='out' />
+        <PhaseControls text={text} phase='out' />
+      </TabsContent>
+      <TabsContent value='loop'>
+        <LoopControls text={text} />
       </TabsContent>
     </Tabs>
   )
 }
 
-function AnimationControls({
+const useEditAnimation = (text: TextOverlay, tab: AnimationTab) => {
+  const { edit } = useTool()
+  const preview = usePreviewAnimation(text.id)
+  return {
+    preview: () => void preview(tab),
+    change: (change: (project: Project, id: string) => Project) => {
+      edit((project) => editLinkedTexts(project, text.id, change))
+      void preview(tab)
+    },
+  }
+}
+
+function PhaseControls({
   text,
   phase,
 }: {
   text: TextOverlay
   phase: TextAnimationPhase
 }) {
-  const colors = useColors()
-  const { edit } = useTool()
-  const preview = usePreviewAnimation()
+  const { change, preview } = useEditAnimation(text, phase)
   const animation = phase === 'in' ? text.animIn : text.animOut
-  const durationS = animation.durationUs / US_PER_SECOND
-  const seconds = useSharedValue(durationS)
-  const inactive = animation.kind === 'none'
-
-  useEffect(() => {
-    seconds.set(durationS)
-  }, [durationS, seconds])
-
-  const choose = (kind: TextAnimationKind) => {
-    void Haptics.selectionAsync()
-    edit((project) =>
-      editLinkedTexts(project, text.id, (next, id) =>
-        setTextAnimation(next, id, phase, { kind })
-      )
-    )
-  }
-
+  const patch = (next: Partial<TextAnimation>) =>
+    change((project, id) => setTextAnimation(project, id, phase, next))
   return (
     <View style={styles.body}>
-      <FlatList
-        horizontal
-        data={KINDS}
-        extraData={animation.kind}
-        keyExtractor={kindKey}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.options}
-        renderItem={({ item }) => (
-          <FilterOption
-            label={strings.textStyle.kinds[item]}
-            selected={animation.kind === item}
-            onPress={() => choose(item)}
-          >
-            <SymbolView
-              name={KIND_SYMBOLS[item]}
-              size={18}
-              tintColor={colors.foreground}
-            />
-          </FilterOption>
-        )}
+      <AnimationKinds
+        key={phase}
+        testID={`text-animation-${phase}`}
+        kinds={phase === 'in' ? IN_KINDS : OUT_KINDS}
+        selected={animation.kind}
+        font={text.font}
+        labelOf={(kind) => kindLabel(phase, kind)}
+        sampleOf={(kind) => phaseSample(phase, kind)}
+        onChoose={(kind) =>
+          change((project, id) => chooseTextAnimation(project, id, phase, kind))
+        }
       />
-      <View style={styles.row}>
-        <View style={styles.slider}>
-          <Slider
-            value={durationS}
-            min={MIN_TEXT_ANIMATION_US / US_PER_SECOND}
-            max={MAX_TEXT_ANIMATION_US / US_PER_SECOND}
-            step={0.1}
-            liveValue={seconds}
-            disabled={inactive}
-            accessibilityLabel={strings.textStyle.duration}
-            accessibilityValueText={formatSeconds(durationS)}
-            onValueCommit={(value) =>
-              edit((project) =>
-                editLinkedTexts(project, text.id, (next, id) =>
-                  setTextAnimation(next, id, phase, {
-                    durationUs: value * US_PER_SECOND,
-                  })
-                )
-              )
-            }
-          />
-        </View>
-        <SliderValue value={seconds} format={formatSeconds} />
-        <Button
-          variant='outline'
-          size='icon'
-          disabled={inactive}
-          accessibilityLabel={strings.textStyle.preview}
-          onPress={() => void preview(text, phase)}
-        >
-          <ButtonIcon name={PLAY} />
-        </Button>
-      </View>
+      <AmountRow
+        key={String(isRevealing(animation.kind))}
+        label={strings.textStyle.duration}
+        value={animation.durationUs / US_PER_SECOND}
+        min={MIN_TEXT_ANIMATION_US / US_PER_SECOND}
+        max={maxTextAnimationUs(animation.kind) / US_PER_SECOND}
+        format={formatSeconds}
+        disabled={animation.kind === 'none'}
+        onCommit={(value) => patch({ durationUs: value * US_PER_SECOND })}
+        onPreview={preview}
+      />
+      {animation.kind === 'typewriter' ? (
+        <TypingRow animation={animation} onChange={patch} />
+      ) : null}
     </View>
   )
 }
 
-const PREVIEW_LEAD_US = 300_000
-
-const usePreviewAnimation = () => {
-  const { play, pause, playheadUs } = useTool()
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-
-  useEffect(() => () => clearTimeout(timer.current), [])
-
-  return async (text: TextOverlay, phase: TextAnimationPhase) => {
-    const windows = textAnimationWindows(text)
-    const fromUs =
-      phase === 'in'
-        ? text.startUs
-        : Math.max(text.startUs, text.endUs - windows.outUs - PREVIEW_LEAD_US)
-    const toUs =
-      phase === 'in'
-        ? Math.min(text.endUs, text.startUs + windows.inUs + PREVIEW_LEAD_US)
-        : text.endUs
-    clearTimeout(timer.current)
-    await pause()
-    playheadUs.set(fromUs)
-    await play()
-    timer.current = setTimeout(
-      () => {
-        if (Math.abs(playheadUs.get() - toUs) < PREVIEW_LEAD_US) void pause()
-      },
-      (toUs - fromUs) / 1000
-    )
-  }
+function LoopControls({ text }: { text: TextOverlay }) {
+  const { change, preview } = useEditAnimation(text, 'loop')
+  const loop = textLoopOf(text)
+  return (
+    <View style={styles.body}>
+      <AnimationKinds
+        testID='text-animation-loop'
+        kinds={LOOP_KINDS}
+        selected={loop.kind}
+        font={text.font}
+        labelOf={(kind) => strings.textStyle.loopKinds[kind]}
+        sampleOf={loopSample}
+        onChoose={(kind) =>
+          change((project, id) => setTextLoop(project, id, { kind }))
+        }
+      />
+      <AmountRow
+        label={strings.textStyle.speed}
+        value={loop.speed}
+        min={MIN_TEXT_LOOP_SPEED}
+        max={MAX_TEXT_LOOP_SPEED}
+        format={formatSpeed}
+        disabled={loop.kind === 'none'}
+        onCommit={(speed) =>
+          change((project, id) => setTextLoop(project, id, { speed }))
+        }
+        onPreview={preview}
+      />
+    </View>
+  )
 }
+
+function TypingRow({
+  animation,
+  onChange,
+}: {
+  animation: TextAnimation
+  onChange: (patch: Partial<TextAnimation>) => void
+}) {
+  return (
+    <View style={styles.row}>
+      <ToggleGroup
+        type='single'
+        value={animation.unit ?? 'letter'}
+        accessibilityLabel={strings.textStyle.unit}
+        onValueChange={(value) => {
+          const unit = UNITS.find((option) => option === value)
+          if (unit) onChange({ unit })
+        }}
+      >
+        {UNITS.map((unit) => (
+          <ToggleGroupItem
+            key={unit}
+            value={unit}
+            accessibilityLabel={strings.textStyle.units[unit]}
+          >
+            <ToggleGroupItemText>
+              {strings.textStyle.units[unit]}
+            </ToggleGroupItemText>
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <View style={styles.cursor}>
+        <Label>{strings.textStyle.cursor}</Label>
+      </View>
+      <Switch
+        checked={animation.cursor ?? false}
+        accessibilityLabel={strings.textStyle.cursor}
+        onCheckedChange={(cursor) => onChange({ cursor })}
+      />
+    </View>
+  )
+}
+
+function AmountRow({
+  label,
+  value,
+  min,
+  max,
+  format,
+  disabled,
+  onCommit,
+  onPreview,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  format: (value: number) => string
+  disabled: boolean
+  onCommit: (value: number) => void
+  onPreview: () => void
+}) {
+  const live = useSharedValue(value)
+
+  useEffect(() => {
+    live.set(value)
+  }, [value, live])
+
+  return (
+    <View style={styles.row}>
+      <Label>{label}</Label>
+      <View style={styles.slider}>
+        <Slider
+          value={value}
+          min={min}
+          max={max}
+          step={0.05}
+          liveValue={live}
+          disabled={disabled}
+          accessibilityLabel={label}
+          accessibilityValueText={format(value)}
+          onValueCommit={onCommit}
+        />
+      </View>
+      <SliderValue value={live} format={format} />
+      <Button
+        variant='outline'
+        size='icon'
+        disabled={disabled}
+        accessibilityLabel={strings.textStyle.preview}
+        onPress={() => {
+          void Haptics.selectionAsync()
+          onPreview()
+        }}
+      >
+        <ButtonIcon name={PLAY} />
+      </Button>
+    </View>
+  )
+}
+
+const UNITS: readonly TextAnimationUnit[] = ['letter', 'word']
 
 const formatSeconds = (value: number) => {
   'worklet'
   return `${value.toFixed(1)} s`
 }
 
-const KINDS: readonly TextAnimationKind[] = [
-  'none',
-  'fade',
-  'slideUp',
-  'slideDown',
-  'pop',
-  'typewriter',
-  'bounce',
-]
-
-const kindKey = (kind: TextAnimationKind) => kind
-
-const KIND_SYMBOLS = {
-  none: { ios: 'circle.slash', android: 'block', web: 'block' },
-  fade: {
-    ios: 'circle.lefthalf.filled',
-    android: 'gradient',
-    web: 'gradient',
-  },
-  slideUp: { ios: 'arrow.up', android: 'arrow_upward', web: 'arrow_upward' },
-  slideDown: {
-    ios: 'arrow.down',
-    android: 'arrow_downward',
-    web: 'arrow_downward',
-  },
-  pop: {
-    ios: 'arrow.up.left.and.arrow.down.right',
-    android: 'open_in_full',
-    web: 'open_in_full',
-  },
-  typewriter: { ios: 'keyboard', android: 'keyboard', web: 'keyboard' },
-  bounce: {
-    ios: 'basketball',
-    android: 'sports_basketball',
-    web: 'sports_basketball',
-  },
-} as const
+const formatSpeed = (value: number) => {
+  'worklet'
+  return `${value.toFixed(2)}×`
+}
 
 const PLAY = {
   ios: 'play.fill',
@@ -226,7 +288,6 @@ const PLAY = {
 
 const styles = StyleSheet.create({
   body: { gap: Spacing.sm, paddingTop: Spacing.sm, paddingBottom: Spacing.md },
-  options: { gap: Spacing.xs, paddingHorizontal: Spacing.lg },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -234,4 +295,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
   },
   slider: { flex: 1 },
+  cursor: { flex: 1, alignItems: 'flex-end' },
 })

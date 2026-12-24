@@ -19,7 +19,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -29,7 +36,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -39,7 +53,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       }
     ]
@@ -64,7 +85,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -74,7 +102,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -84,7 +119,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -94,7 +136,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -104,7 +153,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -114,7 +170,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -124,7 +187,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       }
     ]
@@ -149,7 +219,14 @@
           "dx": 0,
           "dy": 0.1,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -159,7 +236,14 @@
           "dx": 0,
           "dy": 0.0125,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -169,7 +253,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -179,7 +270,14 @@
           "dx": 0,
           "dy": -0.0125,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -189,7 +287,14 @@
           "dx": 0,
           "dy": -0.1,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       }
     ]
@@ -214,7 +319,14 @@
           "dx": 0,
           "dy": -0.1,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -224,7 +336,14 @@
           "dx": 0,
           "dy": -0.0125,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -234,7 +353,14 @@
           "dx": 0,
           "dy": 0.0125,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       }
     ]
@@ -259,7 +385,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 0.01,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -269,7 +402,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 0.817409688,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -279,7 +419,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1.064136563,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -289,7 +436,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -299,7 +453,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 0.817409688,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       }
     ]
@@ -324,7 +485,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 0
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -334,7 +502,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 0.25
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0.25,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -344,7 +519,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -354,7 +536,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 0.5
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0.5,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -364,7 +553,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 0
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0,
+          "revealBy": "letter",
+          "cursor": false
         }
       }
     ]
@@ -389,7 +585,14 @@
           "dx": 0,
           "dy": -0.15,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -397,9 +600,16 @@
         "expected": {
           "opacity": 1,
           "dx": 0,
-          "dy": -0.079101562,
+          "dy": -0.079101563,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -409,7 +619,14 @@
           "dx": 0,
           "dy": -0.03515625,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -417,9 +634,16 @@
         "expected": {
           "opacity": 1,
           "dx": 0,
-          "dy": -0.004101562,
+          "dy": -0.004101563,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -429,7 +653,14 @@
           "dx": 0,
           "dy": -0.00201416,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -439,7 +670,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -449,7 +687,14 @@
           "dx": 0,
           "dy": -0.03515625,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       }
     ]
@@ -474,7 +719,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -484,7 +736,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -494,7 +753,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -504,7 +770,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 0.5
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0.5,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -514,7 +787,14 @@
           "dx": 0,
           "dy": 0,
           "scale": 1,
-          "revealFraction": 0
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0,
+          "revealBy": "letter",
+          "cursor": false
         }
       }
     ]
@@ -539,7 +819,14 @@
           "dx": 0,
           "dy": 0.1,
           "scale": 1,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
         }
       },
       {
@@ -549,7 +836,1902 @@
           "dx": 0,
           "dy": 0,
           "scale": 0.01,
-          "revealFraction": 1
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "slideLeft in and out",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "slideLeft",
+      "durationUs": 500000
+    },
+    "animOut": {
+      "kind": "slideLeft",
+      "durationUs": 500000
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 0,
+          "dx": 0.1,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1125000,
+        "expected": {
+          "opacity": 0.578125,
+          "dx": 0.0421875,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1300000,
+        "expected": {
+          "opacity": 0.936,
+          "dx": 0.0064,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1500000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3700000,
+        "expected": {
+          "opacity": 0.936,
+          "dx": -0.0064,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3900000,
+        "expected": {
+          "opacity": 0.488,
+          "dx": -0.0512,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "slideRight in and out",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "slideRight",
+      "durationUs": 500000
+    },
+    "animOut": {
+      "kind": "slideRight",
+      "durationUs": 500000
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 0,
+          "dx": -0.1,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1125000,
+        "expected": {
+          "opacity": 0.578125,
+          "dx": -0.0421875,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1300000,
+        "expected": {
+          "opacity": 0.936,
+          "dx": -0.0064,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1500000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3700000,
+        "expected": {
+          "opacity": 0.936,
+          "dx": 0.0064,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3900000,
+        "expected": {
+          "opacity": 0.488,
+          "dx": 0.0512,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "zoom in and out",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "zoom",
+      "durationUs": 500000
+    },
+    "animOut": {
+      "kind": "zoom",
+      "durationUs": 500000
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 0,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.3,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1125000,
+        "expected": {
+          "opacity": 0.5,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.7046875,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1300000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.9552,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1500000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3700000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.9552,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3900000,
+        "expected": {
+          "opacity": 0.4,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.6416,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "blur in and out",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "blur",
+      "durationUs": 500000
+    },
+    "animOut": {
+      "kind": "blur",
+      "durationUs": 500000
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 0,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0.5,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1125000,
+        "expected": {
+          "opacity": 0.25,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0.375,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1300000,
+        "expected": {
+          "opacity": 0.6,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0.2,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1500000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3700000,
+        "expected": {
+          "opacity": 0.6,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0.2,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3900000,
+        "expected": {
+          "opacity": 0.2,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0.4,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "spin in and out",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "spin",
+      "durationUs": 500000
+    },
+    "animOut": {
+      "kind": "spin",
+      "durationUs": 500000
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 0,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.5,
+          "rotation": -180,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1125000,
+        "expected": {
+          "opacity": 0.5,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.7890625,
+          "rotation": -75.9375,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1300000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.968,
+          "rotation": -11.52,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1500000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3700000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.968,
+          "rotation": 11.52,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3900000,
+        "expected": {
+          "opacity": 0.4,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.744,
+          "rotation": 92.16,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "glow in and out",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "glow",
+      "durationUs": 500000
+    },
+    "animOut": {
+      "kind": "glow",
+      "durationUs": 500000
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 0,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 1,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1125000,
+        "expected": {
+          "opacity": 0.5,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0.75,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1300000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0.4,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1500000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3700000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0.4,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3900000,
+        "expected": {
+          "opacity": 0.4,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0.8,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "words in and out",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "words",
+      "durationUs": 500000
+    },
+    "animOut": {
+      "kind": "words",
+      "durationUs": 500000
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0,
+          "revealBy": "wordFade",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1125000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0.25,
+          "revealBy": "wordFade",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1300000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0.6,
+          "revealBy": "wordFade",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1500000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3700000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0.6,
+          "revealBy": "wordFade",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3900000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0.2,
+          "revealBy": "wordFade",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "loop pulse",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animOut": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animLoop": {
+      "kind": "pulse",
+      "speed": 1.5
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1100000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1.028284271,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1450000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.969385325,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 2370000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.922210406,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3950000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.981522409,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "loop float",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animOut": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animLoop": {
+      "kind": "float",
+      "speed": 1.5
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1100000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0.001854102,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1450000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0.01185226,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 2370000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": -0.011013056,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3950000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0.000469303,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "loop blink",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animOut": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animLoop": {
+      "kind": "blink",
+      "speed": 1.5
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1100000,
+        "expected": {
+          "opacity": 0.912404366,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1450000,
+        "expected": {
+          "opacity": 0.382054038,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 2370000,
+        "expected": {
+          "opacity": 0.974874327,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3950000,
+        "expected": {
+          "opacity": 0.799080557,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "loop shake",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animOut": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animLoop": {
+      "kind": "shake",
+      "speed": 1.5
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1100000,
+        "expected": {
+          "opacity": 1,
+          "dx": -0.000765367,
+          "dy": 0.001465149,
+          "scale": 1,
+          "rotation": -0.647050789,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1450000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0.003923141,
+          "dy": -0.00294796,
+          "scale": 1,
+          "rotation": -0.04417226,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 2370000,
+        "expected": {
+          "opacity": 1,
+          "dx": -0.003325878,
+          "dy": -0.001700837,
+          "scale": 1,
+          "rotation": 1.020361912,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3950000,
+        "expected": {
+          "opacity": 1,
+          "dx": -0.00083147,
+          "dy": -0.000481464,
+          "scale": 1,
+          "rotation": -0.282747556,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "loop bounce",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animOut": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animLoop": {
+      "kind": "bounce",
+      "speed": 1.5
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1100000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": -0.011111405,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1450000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": -0.018855869,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 2370000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": -0.039070635,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3950000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": -0.009951847,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "loop wave",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animOut": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animLoop": {
+      "kind": "wave",
+      "speed": 1.5
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1100000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0.5,
+          "wavePhase": 0.589048623,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1450000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 1,
+          "wavePhase": 2.650718801,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 2370000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 1,
+          "wavePhase": 8.069966129,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3950000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0.25,
+          "wavePhase": 17.376934365,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "loop glow",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animOut": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animLoop": {
+      "kind": "glow",
+      "speed": 1.5
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1100000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0.047745751,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1450000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0.975528258,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 2370000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0.842273553,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3950000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0.006117935,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "a loop runs only between the entrance and the exit",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "fade",
+      "durationUs": 500000
+    },
+    "animOut": {
+      "kind": "blur",
+      "durationUs": 500000
+    },
+    "animLoop": {
+      "kind": "pulse",
+      "speed": 1
+    },
+    "samples": [
+      {
+        "timeUs": 1250000,
+        "expected": {
+          "opacity": 0.5,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1500000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 1900000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1.069282032,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3499999,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 0.999999654,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3500000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3750000,
+        "expected": {
+          "opacity": 0.5,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0.25,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "typing with a cursor by word",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "typewriter",
+      "durationUs": 1000000,
+      "unit": "word",
+      "cursor": true
+    },
+    "animOut": {
+      "kind": "fade",
+      "durationUs": 500000
+    },
+    "samples": [
+      {
+        "timeUs": 1000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0,
+          "revealBy": "word",
+          "cursor": true
+        }
+      },
+      {
+        "timeUs": 1500000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0.5,
+          "revealBy": "word",
+          "cursor": true
+        }
+      },
+      {
+        "timeUs": 1999999,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0.999999,
+          "revealBy": "word",
+          "cursor": true
+        }
+      },
+      {
+        "timeUs": 2100000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 2600000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": true
+        }
+      },
+      {
+        "timeUs": 3100000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3600000,
+        "expected": {
+          "opacity": 0.8,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "erasing letter by letter with a cursor",
+    "startUs": 1000000,
+    "endUs": 4000000,
+    "animIn": {
+      "kind": "none",
+      "durationUs": 400000
+    },
+    "animOut": {
+      "kind": "typewriter",
+      "durationUs": 1000000,
+      "cursor": true
+    },
+    "samples": [
+      {
+        "timeUs": 2000000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 1,
+          "revealBy": "letter",
+          "cursor": false
+        }
+      },
+      {
+        "timeUs": 3000001,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0.999999,
+          "revealBy": "letter",
+          "cursor": true
+        }
+      },
+      {
+        "timeUs": 3500000,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0.5,
+          "revealBy": "letter",
+          "cursor": true
+        }
+      },
+      {
+        "timeUs": 3999999,
+        "expected": {
+          "opacity": 1,
+          "dx": 0,
+          "dy": 0,
+          "scale": 1,
+          "rotation": 0,
+          "blur": 0,
+          "glow": 0,
+          "wave": 0,
+          "wavePhase": 0,
+          "revealFraction": 0.000001,
+          "revealBy": "letter",
+          "cursor": true
         }
       }
     ]

@@ -2,7 +2,6 @@ import CoreGraphics
 import CoreImage
 import CoreImage.CIFilterBuiltins
 import CoreMedia
-import CoreText
 import Foundation
 
 struct TextLayer {
@@ -12,7 +11,7 @@ struct TextLayer {
   let text: TimelineText
   let maxSize: Double
   let keyframes: Keyframes
-  let reveal: TextReveal?
+  let effects: TextEffects
   let timeRange: CMTimeRange
   let opacity = CIFilter.colorMatrix()
 
@@ -25,13 +24,12 @@ struct TextLayer {
     let animation = text.isAnimated ? TextAnimationState(text: text, timeUs: timeUs) : TextAnimationState()
     guard animation.opacity > 0 else { return .empty() }
     let scale = CGFloat(values[2] / maxSize * animation.scale)
-    let source = reveal?.image(of: rendered, revealFraction: animation.revealFraction) ?? rendered
-    let moved = source.transformed(by: CGAffineTransform(
+    let moved = effects.image(animation).transformed(by: CGAffineTransform(
       translationX: -rendered.extent.width / 2,
       y: -rendered.extent.height / 2
     )
     .concatenating(CGAffineTransform(scaleX: scale, y: scale))
-    .concatenating(text.turn)
+    .concatenating(text.turn(adding: animation.rotation))
     .concatenating(CGAffineTransform(
       translationX: CGFloat(values[0] + animation.dx) * canvas.width,
       y: (1 - CGFloat(values[1] + animation.dy)) * canvas.height
@@ -39,33 +37,6 @@ struct TextLayer {
     guard animation.opacity < 1 else { return moved }
     opacity.aVector = CIVector(x: 0, y: 0, z: 0, w: CGFloat(animation.opacity))
     return moved.filtered(by: opacity)
-  }
-}
-
-struct TextReveal {
-  let count: Int
-  let lineOf: [Int]
-  let rightOf: [CGFloat]
-  let lineLows: [CGFloat]
-  let lineHighs: [CGFloat]
-
-  func image(of rendered: CIImage, revealFraction: Double) -> CIImage? {
-    let revealed = TextAnimationState.revealedCharacters(revealFraction, count: count)
-    guard revealed < count else { return nil }
-    guard revealed > 0 else { return .empty() }
-    let last = revealed - 1
-    let line = lineOf[last]
-    let size = rendered.extent.size
-    let partial = rendered.cropped(to: CGRect(
-      x: 0,
-      y: lineLows[line],
-      width: rightOf[last],
-      height: lineHighs[line] - lineLows[line]
-    ))
-    guard lineHighs[line] < size.height else { return partial }
-    return rendered
-      .cropped(to: CGRect(x: 0, y: lineHighs[line], width: size.width, height: size.height - lineHighs[line]))
-      .composited(over: partial)
   }
 }
 
@@ -90,7 +61,7 @@ enum TextOverlays {
       let placed = (text.rotation ?? 0) == 0
         ? image.transformed(by: CGAffineTransform(translationX: originX, y: originY))
         : image.transformed(by: CGAffineTransform(translationX: -image.extent.width / 2, y: -image.extent.height / 2)
-          .concatenating(text.turn)
+          .concatenating(text.turn())
           .concatenating(CGAffineTransform(
             translationX: CGFloat(text.x) * canvas.width,
             y: (1 - CGFloat(text.y)) * canvas.height
@@ -102,7 +73,13 @@ enum TextOverlays {
         text: text,
         maxSize: maxSize,
         keyframes: keyframes,
-        reveal: bitmap.reveal,
+        effects: TextEffects(
+          rendered: image,
+          fontSize: bitmap.fontSize,
+          halo: bitmap.halo,
+          reveal: bitmap.reveal,
+          color: CIColor(cgColor: TextRenderer.color(hex: text.color))
+        ),
         timeRange: CMTimeRange(start: cmTime(us: text.startUs), end: cmTime(us: text.endUs))
       )
     }
@@ -120,7 +97,9 @@ enum TextOverlays {
     let strokeColor: String?
     let strokeWidth: Double?
     let shadow: Bool
-    let typewriter: Bool
+    let revealed: Bool
+    let glowing: Bool
+    let margin: CGFloat
     let spans: [TimelineTextSpan]
     let width: CGFloat
     let height: CGFloat
@@ -135,7 +114,9 @@ enum TextOverlays {
       strokeColor = text.stroke?.color
       strokeWidth = text.stroke?.width
       shadow = text.shadow
-      typewriter = text.isTypewriter
+      revealed = text.isRevealed
+      glowing = text.isGlowing
+      margin = text.effectMargin
       spans = text.spans
       width = canvas.width
       height = canvas.height
@@ -145,8 +126,8 @@ enum TextOverlays {
 
 extension TimelineText {
   // Clockwise on screen, which is a negative angle in Core Image's y-up space.
-  var turn: CGAffineTransform {
-    CGAffineTransform(rotationAngle: -CGFloat(rotation ?? 0) * .pi / 180)
+  func turn(adding degrees: Double = 0) -> CGAffineTransform {
+    CGAffineTransform(rotationAngle: -CGFloat((rotation ?? 0) + degrees) * .pi / 180)
   }
 
   var maxSize: Double { animation.max(2) ?? size }

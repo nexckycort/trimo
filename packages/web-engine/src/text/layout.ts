@@ -1,4 +1,5 @@
-import { type EngineText, textRuns } from '@trimo/core'
+import { type EngineText, revealWordEnds, textRuns } from '@trimo/core'
+import { effectMargin } from './effects.ts'
 
 export type Metrics = { width: number; ascent: number; descent: number }
 export type Measure = (text: string, family: string, size: number) => Metrics
@@ -30,6 +31,10 @@ export type Reveal = {
   rights: Float32Array
   tops: Float32Array
   bottoms: Float32Array
+  wordEnds: Uint16Array
+  firstLeft: number
+  cursorTops: Float32Array
+  cursorBottoms: Float32Array
 }
 
 export type TextLayout = {
@@ -41,6 +46,7 @@ export type TextLayout = {
   strokeWidth: number
   shadowRadius: number
   shadowDy: number
+  margin: number
   lines: Line[]
   reveal: Reveal | null
 }
@@ -86,8 +92,9 @@ export const layoutText = (
   const shadowRadius = text.shadow ? fontSize * 0.08 : 0
   const shadowDy = text.shadow ? fontSize * 0.04 : 0
   const bleed = strokeWidth / 2 + shadowRadius
-  const paddingX = fontSize * 0.4 + bleed
-  const paddingY = fontSize * 0.2 + bleed
+  const margin = fontSize * effectMargin(text)
+  const paddingX = fontSize * 0.4 + bleed + margin
+  const paddingY = fontSize * 0.2 + bleed + margin
   const layoutHeight = lines.at(-1)!.bottom
   const width = Math.max(1, Math.ceil(contentWidth + paddingX * 2))
   const height = Math.max(1, Math.ceil(layoutHeight + paddingY * 2 + shadowDy))
@@ -101,9 +108,10 @@ export const layoutText = (
     strokeWidth,
     shadowRadius,
     shadowDy,
+    margin,
     lines,
     reveal: typewriter
-      ? revealOf(lines, measure, originX, paddingY, height)
+      ? revealOf(text.text, lines, measure, originX, paddingY, height)
       : null,
   }
 }
@@ -228,6 +236,7 @@ const alignLines = (
   }))
 
 const revealOf = (
+  content: string,
   lines: readonly Line[],
   measure: Measure,
   originX: number,
@@ -262,5 +271,9 @@ const revealOf = (
     bottoms: Float32Array.from(lines, (line, index) =>
       index === last ? height : originY + line.bottom
     ),
+    wordEnds: Uint16Array.from(revealWordEnds(content)),
+    firstLeft: originX + lines[0]!.left,
+    cursorTops: Float32Array.from(lines, (line) => originY + line.top),
+    cursorBottoms: Float32Array.from(lines, (line) => originY + line.bottom),
   }
 }

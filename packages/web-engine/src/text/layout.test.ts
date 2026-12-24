@@ -25,6 +25,7 @@ const text = (overrides: Partial<EngineText> = {}): EngineText => ({
   shadow: false,
   animIn: { kind: 'none', durationUs: 400_000 },
   animOut: { kind: 'none', durationUs: 400_000 },
+  animLoop: { kind: 'none', speed: 1 },
   spans: [],
   ...overrides,
 })

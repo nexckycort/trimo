@@ -19,6 +19,13 @@ describe('animationPreviewRange', () => {
     })
   })
 
+  test('a loop plays between the windows for a couple of seconds', () => {
+    expect(animationPreviewRange(span, windows, 'loop')).toEqual({
+      fromUs: 2_500_000,
+      toUs: 5_000_000,
+    })
+  })
+
   test('a short clip never plays outside its span', () => {
     const short = { startUs: 0, endUs: 400_000 }
     expect(animationPreviewRange(short, windows, 'in').toUs).toBe(400_000)

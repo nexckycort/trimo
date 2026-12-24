@@ -3,6 +3,8 @@ import Foundation
 struct TimelineTextAnimation: Decodable, Equatable {
   let kind: String
   let durationUs: Double
+  let unit: String?
+  let cursor: Bool?
 
   var activeUs: Double { kind == "none" ? 0 : durationUs }
 }
@@ -23,43 +25,72 @@ struct TimelineTextSpan: Decodable, Hashable {
 struct TextAnimationState {
   private static let slideDistance = 0.1
   private static let bounceHeight = 0.15
+  private static let zoomFrom = 0.3
+  private static let spinDegrees = 180.0
+  private static let blurRadius = 0.5
 
   var opacity = 1.0
   var dx = 0.0
   var dy = 0.0
   var scale = 1.0
+  var rotation = 0.0
+  var blur = 0.0
+  var glow = 0.0
+  var wave = 0.0
+  var wavePhase = 0.0
   var revealFraction = 1.0
+  var revealBy = "letter"
+  var cursor = false
 
   init() {}
 
   init(text: TimelineText, timeUs: Double) {
     let windows = text.animationWindows
-    apply(text.animIn.kind, Self.progress(timeUs - text.startUs, windows.inUs), direction: 1)
-    apply(text.animOut.kind, Self.progress(text.endUs - timeUs, windows.outUs), direction: -1)
+    apply(text.animIn, Self.progress(timeUs - text.startUs, windows.inUs), direction: 1)
+    apply(text.animOut, Self.progress(text.endUs - timeUs, windows.outUs), direction: -1)
+    text.animLoop.apply(to: &self, timeUs: timeUs, fromUs: text.startUs + windows.inUs, toUs: text.endUs - windows.outUs)
+    cursor = text.showsCursor(at: timeUs, inUs: windows.inUs, outUs: windows.outUs)
   }
 
-  static func revealedCharacters(_ revealFraction: Double, count: Int) -> Int {
-    min(count, max(0, Int(floor(revealFraction * Double(count)))))
-  }
-
-  private mutating func apply(_ kind: String, _ p: Double, direction: Double) {
-    switch kind {
+  private mutating func apply(_ animation: TimelineTextAnimation, _ p: Double, direction: Double) {
+    guard p < 1 else { return }
+    let eased = 1 - (1 - p) * (1 - p) * (1 - p)
+    let away = (1 - eased) * Self.slideDistance * direction
+    switch animation.kind {
     case "fade":
       opacity *= p
     case "slideUp", "slideDown":
-      let eased = 1 - (1 - p) * (1 - p) * (1 - p)
-      let sign = kind == "slideUp" ? direction : -direction
       opacity *= eased
-      dy += sign * (1 - eased) * Self.slideDistance
+      dy += animation.kind == "slideUp" ? away : -away
+    case "slideLeft", "slideRight":
+      opacity *= eased
+      dx += animation.kind == "slideLeft" ? away : -away
     case "pop":
       let q = p - 1
       opacity *= min(1, p * 3)
       scale *= max(0.01, 1 + 2.70158 * q * q * q + 1.70158 * q * q)
-    case "typewriter":
-      revealFraction = min(revealFraction, p)
+    case "zoom":
+      opacity *= min(1, p * 2)
+      scale *= Self.zoomFrom + (1 - Self.zoomFrom) * eased
     case "bounce":
       opacity *= min(1, p * 4)
-      dy += -(1 - Self.bounceOut(p)) * Self.bounceHeight
+      dy -= (1 - Self.bounceOut(p)) * Self.bounceHeight
+    case "blur":
+      opacity *= p
+      blur = (1 - p) * Self.blurRadius
+    case "spin":
+      opacity *= min(1, p * 2)
+      rotation -= direction * (1 - eased) * Self.spinDegrees
+      scale *= 0.5 + 0.5 * eased
+    case "glow":
+      opacity *= min(1, p * 2)
+      glow = 1 - p
+    case "typewriter":
+      revealFraction = p
+      revealBy = animation.unit == "word" ? "word" : "letter"
+    case "words":
+      revealFraction = p
+      revealBy = "wordFade"
     default:
       break
     }
@@ -85,7 +116,16 @@ extension TimelineText {
     return (animIn.activeUs * fit, animOut.activeUs * fit)
   }
 
-  var isAnimated: Bool { animIn.activeUs > 0 || animOut.activeUs > 0 }
+  var isAnimated: Bool { animIn.activeUs > 0 || animOut.activeUs > 0 || animLoop.kind != "none" }
 
-  var isTypewriter: Bool { animIn.kind == "typewriter" || animOut.kind == "typewriter" }
+  var isRevealed: Bool { has("typewriter") || has("words") }
+
+  var isGlowing: Bool { has("glow") || animLoop.kind == "glow" }
+
+  var effectMargin: CGFloat {
+    if isGlowing || has("blur") { return 0.6 }
+    return animLoop.kind == "wave" ? 0.2 : 0
+  }
+
+  private func has(_ kind: String) -> Bool { animIn.kind == kind || animOut.kind == kind }
 }

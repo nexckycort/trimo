@@ -4,6 +4,7 @@ import {
   textAnimationState,
   type TextAnimationState,
   textAnimationWindows,
+  type TextLoop,
 } from '@trimo/core'
 import { animationWindowsUs, textAnimationAt } from './text-animation'
 
@@ -13,6 +14,7 @@ type Case = {
   endUs: number
   animIn: TextAnimation
   animOut: TextAnimation
+  animLoop?: TextLoop
   samples: { timeUs: number; expected: TextAnimationState }[]
 }
 
@@ -23,7 +25,18 @@ const cases: Case[] = await Bun.file(
   )
 ).json()
 
-const FIELDS = ['opacity', 'dx', 'dy', 'scale', 'revealFraction'] as const
+const FIELDS = [
+  'opacity',
+  'dx',
+  'dy',
+  'scale',
+  'rotation',
+  'blur',
+  'glow',
+  'wave',
+  'wavePhase',
+  'revealFraction',
+] as const
 
 describe('the text animation worklet matches the shared fixture', () => {
   test.each(cases.map((fixture) => [fixture.name, fixture] as const))(
@@ -34,6 +47,8 @@ describe('the text animation worklet matches the shared fixture', () => {
         FIELDS.forEach((field) =>
           expect(state[field]).toBeCloseTo(sample.expected[field], 6)
         )
+        expect(state.revealBy).toBe(sample.expected.revealBy)
+        expect(state.cursor).toBe(sample.expected.cursor)
       })
     }
   )

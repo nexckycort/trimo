@@ -21,6 +21,7 @@ class TextLanesTest {
     shadow = false,
     animIn = EngineTextAnimation("none", 0),
     animOut = EngineTextAnimation("none", 0),
+    animLoop = EngineTextLoop.NONE,
     rotation = 0f,
     spans = emptyList(),
   )

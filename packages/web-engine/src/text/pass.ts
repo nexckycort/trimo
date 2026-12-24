@@ -5,12 +5,20 @@ struct Quad {
   turn: vec2f,
   frame: vec2f,
   reveal: vec4f,
+  cursor: vec4f,
+  cursorColor: vec4f,
   opacity: f32,
+  nextOpacity: f32,
+  glow: f32,
+  waveHeight: f32,
+  wavePhase: f32,
+  waveTurns: f32,
 }
 
 @group(0) @binding(0) var source: texture_2d<f32>;
 @group(0) @binding(1) var linearSampler: sampler;
 @group(0) @binding(2) var<uniform> quad: Quad;
+@group(0) @binding(3) var halo: texture_2d<f32>;
 
 struct Vertex {
   @builtin(position) position: vec4f,
@@ -29,22 +37,35 @@ struct Vertex {
 }
 
 @fragment fn fragment(input: Vertex) -> @location(0) vec4f {
-  let color = textureSample(source, linearSampler, input.uv);
-  let shown = input.uv.y < quad.reveal.x ||
-    (input.uv.y < quad.reveal.y && input.uv.x < quad.reveal.z);
-  return select(vec4f(0), color * quad.opacity, shown);
+  let sway = quad.waveHeight * sin(quad.wavePhase - quad.waveTurns * input.uv.x);
+  let uv = vec2f(input.uv.x, input.uv.y - sway);
+  let base = textureSample(source, linearSampler, uv);
+  let light = textureSample(halo, linearSampler, uv) * quad.glow;
+  let inLine = uv.y >= quad.reveal.x && uv.y < quad.reveal.y;
+  var shown = 0.0;
+  if (uv.y < quad.reveal.x || (inLine && uv.x < quad.reveal.z)) {
+    shown = 1.0;
+  } else if (inLine && uv.x < quad.reveal.w) {
+    shown = quad.nextOpacity;
+  }
+  var color = (base + light - base * light) * shown;
+  if (all(uv >= quad.cursor.xy) && all(uv < quad.cursor.zw)) {
+    color = quad.cursorColor;
+  }
+  return color * quad.opacity;
 }
 `
 
 const STRIDE = 256
 const FLOATS = STRIDE / 4
-const QUAD_BYTES = 64
+const QUAD_BYTES = 112
 
 export type TextTexture = {
   texture: GPUTexture
   width: number
   height: number
   frameHeight: number
+  halo?: GPUTexture
 }
 
 export type TextQuad = {
@@ -57,6 +78,17 @@ export type TextQuad = {
   revealTop: number
   revealBottom: number
   revealRight: number
+  revealNext: number
+  nextOpacity: number
+  glow: number
+  waveHeight: number
+  wavePhase: number
+  waveTurns: number
+  cursorLeft: number
+  cursorTop: number
+  cursorRight: number
+  cursorBottom: number
+  color: readonly [number, number, number]
 }
 
 export type FrameRect = { x: number; y: number; width: number; height: number }
@@ -73,6 +105,7 @@ export const createTextPass = (device: GPUDevice, format: GPUTextureFormat) => {
         visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
         buffer: { hasDynamicOffset: true, minBindingSize: QUAD_BYTES },
       },
+      { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: {} },
     ],
   })
   const module = device.createShaderModule({ code: shader })
@@ -93,6 +126,11 @@ export const createTextPass = (device: GPUDevice, format: GPUTextureFormat) => {
   const sampler = device.createSampler({
     magFilter: 'linear',
     minFilter: 'linear',
+  })
+  const dark = device.createTexture({
+    size: [1, 1],
+    format: 'rgba8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING,
   })
   let capacity = 0
   let generation = 0
@@ -125,6 +163,7 @@ export const createTextPass = (device: GPUDevice, format: GPUTextureFormat) => {
         { binding: 0, resource: texture.texture.createView() },
         { binding: 1, resource: sampler },
         { binding: 2, resource: { buffer: buffer!, size: QUAD_BYTES } },
+        { binding: 3, resource: (texture.halo ?? dark).createView() },
       ],
     })
     groups.set(texture, { group, generation })
@@ -132,7 +171,7 @@ export const createTextPass = (device: GPUDevice, format: GPUTextureFormat) => {
   }
 
   return {
-    upload(source: OffscreenCanvas, frameHeight: number): TextTexture {
+    upload(source: OffscreenCanvas) {
       const size = [source.width, source.height]
       const texture = device.createTexture({
         size,
@@ -147,12 +186,7 @@ export const createTextPass = (device: GPUDevice, format: GPUTextureFormat) => {
         { texture, premultipliedAlpha: true },
         size
       )
-      return {
-        texture,
-        width: source.width,
-        height: source.height,
-        frameHeight,
-      }
+      return texture
     },
     encode(
       pass: GPURenderPassEncoder,
@@ -178,7 +212,21 @@ export const createTextPass = (device: GPUDevice, format: GPUTextureFormat) => {
         data[base + 8] = quad.revealTop
         data[base + 9] = quad.revealBottom
         data[base + 10] = quad.revealRight
-        data[base + 12] = quad.opacity
+        data[base + 11] = quad.revealNext
+        data[base + 12] = quad.cursorLeft
+        data[base + 13] = quad.cursorTop
+        data[base + 14] = quad.cursorRight
+        data[base + 15] = quad.cursorBottom
+        data[base + 16] = quad.color[0]
+        data[base + 17] = quad.color[1]
+        data[base + 18] = quad.color[2]
+        data[base + 19] = 1
+        data[base + 20] = quad.opacity
+        data[base + 21] = quad.nextOpacity
+        data[base + 22] = quad.glow
+        data[base + 23] = quad.waveHeight
+        data[base + 24] = quad.wavePhase
+        data[base + 25] = quad.waveTurns
       }
       device.queue.writeBuffer(buffer!, 0, data, 0, count * FLOATS)
       pass.setViewport(frame.x, frame.y, frame.width, frame.height, 0, 1)
@@ -191,6 +239,7 @@ export const createTextPass = (device: GPUDevice, format: GPUTextureFormat) => {
     },
     dispose() {
       buffer?.destroy()
+      dark.destroy()
     },
   }
 }

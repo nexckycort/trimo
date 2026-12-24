@@ -89,9 +89,9 @@ flow('previewing a text animation plays its window', async (page) => {
   const text = (await project(page)).texts[0]
   if (!text) throw new Error('there is no text')
   await inspector.getByRole('textbox', { name: 'Text' }).press('Escape')
-  await tools.getByRole('button', { name: 'Animation', exact: true }).click()
+  await tools.getByRole('button', { name: 'Animations', exact: true }).click()
   await inspector
-    .getByRole('radiogroup', { name: 'Animation: In' })
+    .getByRole('radiogroup', { name: 'Animations: In' })
     .getByRole('radio', { name: 'Fade' })
     .click()
   await expectProject(

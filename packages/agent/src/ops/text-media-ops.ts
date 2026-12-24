@@ -4,8 +4,10 @@ import {
   applyTextTemplate,
   rotateText,
   setTextAnimation,
+  setTextLoop,
   setTextPlacementAt,
-  TextAnimationKind,
+  TextAnimation,
+  TextLoop,
   TextStroke,
   TEXT_TEMPLATES,
   removeCaptions,
@@ -58,12 +60,9 @@ export const AddText = Schema.Struct({
   stroke: Schema.optionalKey(Schema.Union([TextStroke, Schema.Null])),
   shadow: Schema.optionalKey(Schema.Boolean),
   rotation: Schema.optionalKey(Schema.Number),
-  animIn: Schema.optionalKey(
-    Schema.Struct({ kind: TextAnimationKind, durationUs: TimeUs })
-  ),
-  animOut: Schema.optionalKey(
-    Schema.Struct({ kind: TextAnimationKind, durationUs: TimeUs })
-  ),
+  animIn: Schema.optionalKey(TextAnimation),
+  animOut: Schema.optionalKey(TextAnimation),
+  animLoop: Schema.optionalKey(TextLoop),
 })
 export const UpdateText = Schema.Struct({
   op: Schema.Literal('update_text'),
@@ -86,12 +85,9 @@ export const UpdateText = Schema.Struct({
   y: Schema.optionalKey(Schema.Number),
   size: Schema.optionalKey(Schema.Number),
   rotation: Schema.optionalKey(Schema.Number),
-  animIn: Schema.optionalKey(
-    Schema.Struct({ kind: TextAnimationKind, durationUs: TimeUs })
-  ),
-  animOut: Schema.optionalKey(
-    Schema.Struct({ kind: TextAnimationKind, durationUs: TimeUs })
-  ),
+  animIn: Schema.optionalKey(TextAnimation),
+  animOut: Schema.optionalKey(TextAnimation),
+  animLoop: Schema.optionalKey(TextLoop),
 })
 export const StyleTextRange = Schema.Struct({
   op: Schema.Literal('style_text_range'),
@@ -165,9 +161,12 @@ export const handleTextMedia = (
     const animatedIn = op.animIn
       ? setTextAnimation(rotated, id, 'in', op.animIn)
       : rotated
-    const animated = op.animOut
+    const animatedOut = op.animOut
       ? setTextAnimation(animatedIn, id, 'out', op.animOut)
       : animatedIn
+    const animated = op.animLoop
+      ? setTextLoop(animatedOut, id, op.animLoop)
+      : animatedOut
     const text = animated.texts.at(-1)
     return op.endUs !== undefined && text
       ? trimText(animated, text.id, 'end', op.endUs - text.endUs)
@@ -220,9 +219,12 @@ export const handleTextMedia = (
     const animatedIn = op.animIn
       ? setTextAnimation(rotated, op.textId, 'in', op.animIn)
       : rotated
-    const animated = op.animOut
+    const animatedOut = op.animOut
       ? setTextAnimation(animatedIn, op.textId, 'out', op.animOut)
       : animatedIn
+    const animated = op.animLoop
+      ? setTextLoop(animatedOut, op.textId, op.animLoop)
+      : animatedOut
     const moved =
       op.startUs === undefined
         ? animated

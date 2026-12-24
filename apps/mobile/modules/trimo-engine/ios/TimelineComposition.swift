@@ -60,6 +60,7 @@ struct TimelineText: Decodable, Equatable {
   let shadow: Bool
   let animIn: TimelineTextAnimation
   let animOut: TimelineTextAnimation
+  let animLoop: TimelineTextLoop
   let rotation: Double?
   let spans: [TimelineTextSpan]
 }
@@ -107,8 +108,9 @@ struct Timeline: Decodable, Equatable {
   let overlays: [TimelineOverlay]
   let filters: [TimelineFilterSegment]
   let fonts: [String: String]
+  let hiddenTextId: String?
 
-  static let schemaVersion = 11
+  static let schemaVersion = 12
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)
@@ -364,7 +366,7 @@ actor TimelineCompositionBuilder {
       canvasSize: canvasSize,
       frameDuration: Self.frameDuration(fps: timeline.canvas.fps),
       audioMix: audioMix,
-      texts: timeline.texts,
+      texts: timeline.texts.filter { $0.id != timeline.hiddenTextId },
       overlays: builtOverlays.sources,
       filters: timeline.filters,
       background: timeline.background,

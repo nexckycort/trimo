@@ -265,6 +265,7 @@ export const compileTimeline = (
           ...(item.shadow !== undefined && { shadow: item.shadow }),
           ...(item.animIn !== undefined && { animIn: item.animIn }),
           ...(item.animOut !== undefined && { animOut: item.animOut }),
+          ...(item.animLoop !== undefined && { animLoop: item.animLoop }),
         })
       else
         ops.push({
@@ -297,6 +298,7 @@ export const compileTimeline = (
           ...(item.rotation !== undefined && { rotation: item.rotation }),
           ...(item.animIn !== undefined && { animIn: item.animIn }),
           ...(item.animOut !== undefined && { animOut: item.animOut }),
+          ...(item.animLoop !== undefined && { animLoop: item.animLoop }),
         })
     })
   }

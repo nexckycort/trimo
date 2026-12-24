@@ -1,10 +1,12 @@
-import type { Project, TextOverlay } from '@trimo/core'
+import { DEFAULT_TEXT_LOOP, type TextOverlay } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import { File, Paths } from 'expo-file-system'
 import { useEffect, useState } from 'react'
 import { PixelRatio } from 'react-native'
 import { type TextImage, TrimoEngine } from 'trimo-engine'
 import { useEditor } from '../editor-store'
+
+const STILL = { kind: 'none', durationUs: 0 } as const
 
 export type ShownTextImage = TextImage & { scale: number }
 
@@ -27,6 +29,9 @@ export const useTextImage = (
     keyframes: [],
     size: maxTextSize(text),
     spans: text.spans ?? [],
+    animIn: STILL,
+    animOut: STILL,
+    animLoop: DEFAULT_TEXT_LOOP,
     fonts: Object.fromEntries(
       Object.values(fonts ?? {}).map((font) => [font.id, font.uri])
     ),
@@ -55,8 +60,3 @@ export const maxTextSize = (text: TextOverlay) =>
   text.keyframes.length === 0
     ? text.size
     : Math.max(...text.keyframes.map((key) => key.size))
-
-export const withoutText = (project: Project, textId: string | null) =>
-  textId === null
-    ? project
-    : { ...project, texts: project.texts.filter((text) => text.id !== textId) }
