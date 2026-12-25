@@ -1,13 +1,11 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Locator, type Screen } from 'e2e'
-import { freshApp } from './support/app.ts'
 import { colorShare } from './support/pixels.ts'
-import { openFixtureProject } from './support/project.ts'
+import { openSavedFixture } from './support/saved-project.ts'
 import { dragWithoutFling, openTool, scrubBy } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await openFixtureProject(device, screen, 'captions')
+  await openSavedFixture({ app, device, screen }, 'captions')
 })
 
 test('captions move together, an unlinked one stays put, and linking snaps it back', async ({
@@ -57,12 +55,7 @@ test('tapping a caption line moves the playhead to it', async ({
   device,
   screen,
 }) => {
-  await openTool(
-    screen,
-    device,
-    screen.getByTestId('tool-text'),
-    screen.getByTestId('tool-media')
-  )
+  await openTool(screen, device, screen.getByTestId('tool-text'))
   await openTool(screen, device, screen.getByTestId('tool-text.captionLines'))
   const line = screen.getByRole('button', /^Caption at 00:03/)
   await screen.scrollUntilVisible(line)
@@ -74,12 +67,7 @@ test('the caption panel keeps text, style and animation in their own tabs', asyn
   device,
   screen,
 }) => {
-  await openTool(
-    screen,
-    device,
-    screen.getByTestId('tool-text'),
-    screen.getByTestId('tool-media')
-  )
+  await openTool(screen, device, screen.getByTestId('tool-text'))
   await openTool(screen, device, screen.getByTestId('tool-text.captionLines'))
   const textTab = screen.getByRole('tab', 'Text')
   await expect

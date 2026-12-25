@@ -1,15 +1,14 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { density } from './support/adb.ts'
-import { createProject, freshApp } from './support/app.ts'
 import { inkInBand } from './support/pixels.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import { dragBy, pinchTimeline } from './support/timeline.ts'
 
 const RULER_DP = 22
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
 })
 
 test('the timeline has a time ruler above the clips', async ({

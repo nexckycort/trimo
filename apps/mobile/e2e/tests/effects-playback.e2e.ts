@@ -1,8 +1,9 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
-import { box, freshApp } from './support/app.ts'
+import { box } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
 import { openFixtureProject } from './support/project.ts'
+import { openSavedFixture } from './support/saved-project.ts'
 import {
   dragWithoutFling,
   openTool,
@@ -43,8 +44,9 @@ for (const scenario of [
       throw new Error(
         'Set TRIMO_E2E_PRESERVE_DATA=1 to test effects on a phone without clearing its projects'
       )
-    if (!preserveData) await freshApp({ app, device, screen })
-    await openFixtureProject(device, screen, 'effects')
+    if (preserveData) await openFixtureProject(device, screen, 'effects')
+    if (!preserveData)
+      await openSavedFixture({ app, device, screen }, 'effects')
     if (scenario.scrub) {
       await scrubBy(screen, device, scenario.scrub)
       await scrubBy(screen, device, scenario.scrub)

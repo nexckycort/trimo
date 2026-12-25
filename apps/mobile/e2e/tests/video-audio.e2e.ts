@@ -1,13 +1,13 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
-import { createProject, freshApp, pickSeeded, SEEDED } from './support/app.ts'
+import { pickSeeded, SEEDED } from './support/app.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import { scrubBy, tapTimeline } from './support/timeline.ts'
 
 const AUDIO_LANE = 140
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
 })
 
 test('the sound of another video is added as an audio clip at the playhead', async ({
@@ -66,8 +66,10 @@ test('a video without sound adds nothing and says so', async ({ screen }) => {
 })
 
 const addSoundOf = async (screen: Screen, item: RegExp) => {
-  await screen.getByTestId('tool-audio').tap()
-  await screen.getByTestId('tool-audio.fromVideo').tap()
+  const fromVideo = screen.getByTestId('tool-audio.fromVideo')
+  if (!(await fromVideo.isVisible()))
+    await screen.getByTestId('tool-audio').tap()
+  await fromVideo.tap()
   await pickSeeded(screen, item)
 }
 

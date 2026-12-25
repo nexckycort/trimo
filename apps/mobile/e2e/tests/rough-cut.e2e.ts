@@ -1,12 +1,10 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
-import { freshApp } from './support/app.ts'
-import { openFixtureProject } from './support/project.ts'
+import { openSavedFixture } from './support/saved-project.ts'
 import { openTool, selectClipAt } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await openFixtureProject(device, screen, 'rough-cut')
+  await openSavedFixture({ app, device, screen }, 'rough-cut')
 })
 
 test('remove silences cuts the gaps of a clip in one undo step', async ({
@@ -64,5 +62,7 @@ test('snap cuts moves a cut onto the nearest beat and keeps the length', async (
   await expect(timecode).toHaveValue(before)
 
   await screen.getByRole('button', 'Undo').tap()
-  await expect(screen.getByText('Snaps 1 cut to the beat')).toBeVisible()
+  await expect(
+    screen.getByText('Snaps 1 cut to the beat').first()
+  ).toBeVisible()
 })

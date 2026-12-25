@@ -8,6 +8,7 @@ import {
   pickSeeded,
   SEEDED,
 } from './support/app.ts'
+import { forgetSavedProjects } from './support/saved-project.ts'
 
 const GALLERY = '/sdcard/Pictures/trimo-e2e'
 
@@ -26,6 +27,7 @@ test('a project points at the gallery and says when a video was deleted from it'
   })
   await expect(screen.getByText(/deleted from your gallery/)).toBeHidden()
 
+  forgetSavedProjects(device)
   adb(device, 'shell', 'input', 'keyevent', 'KEYCODE_HOME')
   adb(
     device,

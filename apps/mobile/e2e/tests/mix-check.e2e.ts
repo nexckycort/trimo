@@ -2,14 +2,14 @@ import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { freshApp } from './support/app.ts'
 import { openFixtureProject } from './support/project.ts'
+import { openSavedFixture } from './support/saved-project.ts'
 import { openTool, scrubBy } from './support/timeline.ts'
 
 const MEASURE_TIMEOUT = 120_000
 
 test.describe('with a short project', () => {
   test.beforeEach(async ({ app, device, screen }) => {
-    await freshApp({ app, device, screen })
-    await openFixtureProject(device, screen, 'audio-tracks')
+    await openSavedFixture({ app, device, screen }, 'audio-tracks')
   })
 
   test('the mix check measures the whole project and a loud moment moves the playhead', async ({
@@ -71,13 +71,8 @@ test.describe('with a short project', () => {
 const openMixCheck = async (screen: Screen, device: Device) => {
   const mix = screen.getByTestId('tool-audio.mixCheck')
   if (!(await mix.isVisible()))
-    await openTool(
-      screen,
-      device,
-      screen.getByTestId('tool-audio'),
-      screen.getByTestId('tool-media')
-    )
-  await mix.tap()
+    await openTool(screen, device, screen.getByTestId('tool-audio'))
+  await openTool(screen, device, mix)
   await expect(screen.getByRole('button', 'Analyze mix')).toBeVisible()
 }
 

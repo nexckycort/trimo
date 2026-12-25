@@ -1,11 +1,10 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
-import { createProject, freshApp } from './support/app.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import { scrubBy, selectClipAt } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
 })
 
 test('the bar follows the selection and the system back returns to the project tools', async ({

@@ -39,8 +39,9 @@ export const dragWithoutFling = (
   device: Device,
   from: Point,
   to: Point,
-  holdSeconds = 0.4
-) => adb(device, 'shell', dragScript(from, to, holdSeconds))
+  holdSeconds = 0.4,
+  steps = STEPS
+) => adb(device, 'shell', dragScript(from, to, holdSeconds, steps))
 
 export const holdDrag = (
   device: Device,
@@ -64,11 +65,16 @@ export const holdDrag = (
   return { isHeld: () => state.held, released }
 }
 
-const dragScript = (from: Point, to: Point, holdSeconds: number) =>
+const dragScript = (
+  from: Point,
+  to: Point,
+  holdSeconds: number,
+  steps = STEPS
+) =>
   [
     `input motionevent DOWN ${from.x} ${from.y}`,
-    ...Array.from({ length: STEPS }, (_, index) => {
-      const t = (index + 1) / STEPS
+    ...Array.from({ length: steps }, (_, index) => {
+      const t = (index + 1) / steps
       return `input motionevent MOVE ${Math.round(from.x + (to.x - from.x) * t)} ${Math.round(from.y + (to.y - from.y) * t)}`
     }),
     `sleep ${holdSeconds}`,
@@ -221,19 +227,27 @@ export const openTool = async (
   screen: Screen,
   device: Device,
   tool: Locator,
-  anchor: Locator = screen.getByTestId('tool-bar')
+  row: Locator = screen.getByTestId('tool-bar')
 ) => {
-  const bar = await box(anchor)
   const width = (await box(screen.getByTestId('timeline'))).width
-  const y = Math.round(bar.y + bar.height / 2)
+  const swipe = { y: 0, tries: 0 }
   await expect(async () => {
-    if (!(await tool.isVisible()))
+    if (!(await tool.isVisible())) {
+      if (await row.isVisible()) {
+        const area = await box(row)
+        swipe.y = Math.round(area.y + area.height / 2)
+      }
+      const quick = swipe.tries === 0
+      swipe.tries += 1
       dragWithoutFling(
         device,
-        { x: Math.round(width * 0.8), y },
-        { x: Math.round(width * 0.25), y }
+        { x: Math.round(width * (quick ? 0.9 : 0.8)), y: swipe.y },
+        { x: Math.round(width * (quick ? 0.2 : 0.25)), y: swipe.y },
+        quick ? 0.15 : 0.4,
+        quick ? 3 : STEPS
       )
-    await expect(tool).toBeVisible({ timeout: 2_000 })
+    }
+    await expect(tool).toBeVisible({ timeout: 1_000 })
     expect((await box(tool)).x).toBe((await box(tool)).x)
   }).toPass({ timeout: 40_000 })
   await tool.tap()

@@ -10,21 +10,23 @@ import { mediaOptimized } from './app.ts'
 const FIXTURES = resolve(import.meta.dirname, '../../fixtures')
 const MIME = 'application/vnd.trimo.project'
 
+export type Fixture =
+  | 'captions'
+  | 'captions-short'
+  | 'audio-tracks'
+  | 'rough-cut'
+  | 'effects'
+  | 'mix-long'
+  | 'trimmed-cuts'
+  | 'short-transitions'
+  | 'many-cuts'
+  | 'text-animations'
+  | 'colored-background'
+
 export const openFixtureProject = async (
   device: Device,
   screen: Screen,
-  fixture:
-    | 'captions'
-    | 'captions-short'
-    | 'audio-tracks'
-    | 'rough-cut'
-    | 'effects'
-    | 'mix-long'
-    | 'trimmed-cuts'
-    | 'short-transitions'
-    | 'many-cuts'
-    | 'text-animations'
-    | 'colored-background'
+  fixture: Fixture
 ) => {
   const generate = GENERATED[fixture]
   const archive = `trimo-e2e-${fixture}.trimo`

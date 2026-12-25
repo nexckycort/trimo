@@ -1,15 +1,13 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { adb } from './support/adb.ts'
-import { createProject, freshApp } from './support/app.ts'
-import { openFixtureProject } from './support/project.ts'
+import { openSeededProject, openSavedFixture } from './support/saved-project.ts'
 
 const EXPORT_TIMEOUT = 120_000
 
 test.describe('without captions', () => {
   test.beforeEach(async ({ app, device, screen }) => {
-    await freshApp({ app, device, screen })
-    await createProject(screen)
+    await openSeededProject({ app, device, screen })
     await screen.getByTestId('export-settings').tap()
   })
 
@@ -87,8 +85,7 @@ test.describe('without captions', () => {
 
 test.describe('with captions', () => {
   test.beforeEach(async ({ app, device, screen }) => {
-    await freshApp({ app, device, screen })
-    await openFixtureProject(device, screen, 'captions')
+    await openSavedFixture({ app, device, screen }, 'captions')
     await screen.getByTestId('export-settings').tap()
   })
 

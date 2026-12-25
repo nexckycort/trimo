@@ -1,9 +1,9 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { density } from './support/adb.ts'
-import { box, freshApp } from './support/app.ts'
+import { box } from './support/app.ts'
 import { shadedShare } from './support/pixels.ts'
-import { openFixtureProject } from './support/project.ts'
+import { openSavedFixture } from './support/saved-project.ts'
 import { openTool, selectClipAt, timelinePoint } from './support/timeline.ts'
 
 const AUDIO_LANE = 140
@@ -11,8 +11,7 @@ const LANE_INSIDE_DP = 20
 const PX_PER_SECOND = 60
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await openFixtureProject(device, screen, 'rough-cut')
+  await openSavedFixture({ app, device, screen }, 'rough-cut')
 })
 
 test('the audio lane draws the sound of its clip, flat where it is silent', async ({

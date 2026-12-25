@@ -1,12 +1,12 @@
 import { test } from '@e2e-dev/mobile'
 import { expect, type Locator, type Screen } from 'e2e'
-import { box, createProject, freshApp, killAndRelaunch } from './support/app.ts'
+import { box, killAndRelaunch } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import { openTool, selectClipAt } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
   await selectClipAt(screen, device, 0.5)
 })
 

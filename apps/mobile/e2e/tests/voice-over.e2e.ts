@@ -1,8 +1,10 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Locator, type Screen } from 'e2e'
 import { adb, density, PACKAGE } from './support/adb.ts'
-import { box, createProject, freshApp } from './support/app.ts'
+import { box } from './support/app.ts'
 import { pixelDifference, whiteShare } from './support/pixels.ts'
+import { openSeededProject } from './support/saved-project.ts'
+import { captureArea } from './support/screen-capture.ts'
 
 const SCRIPT = 'read these words aloud while the video plays behind them'
 const LONG_SCRIPT = Array.from({ length: 5 }, () => SCRIPT).join(' ')
@@ -10,7 +12,7 @@ const GESTURE_CLEARANCE_DP = 40
 const VIDEO_MOVED = 0.01
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
+  await openSeededProject({ app, device, screen })
   adb(
     device,
     'shell',
@@ -19,7 +21,6 @@ test.beforeEach(async ({ app, device, screen }) => {
     PACKAGE,
     'android.permission.RECORD_AUDIO'
   )
-  await createProject(screen)
   await screen.getByTestId('tool-audio').tap()
   await screen.getByTestId('tool-audio.voiceOver').tap()
   await expect(screen.getByRole('button', 'Record')).toBeVisible()
@@ -32,11 +33,14 @@ test('the teleprompter scrolls over the moving video until the voice-over ends w
   const prompter = screen.getByTestId('voice-over-prompter')
   await writeScript({ device, screen, text: SCRIPT })
   const area = await areaOf(prompter)
-  const waiting = await prompter.screenshot('waiting')
+  const whole = { ...area, x: 0, y: 0 }
+  const waiting = captureArea(device, area, 'waiting')
   await screen.getByRole('button', 'Record').tap()
   await expect(screen.getByTestId('timecode')).toHaveValue(/^00:0[4-7] \/ /)
-  const scrolled = await prompter.screenshot('scrolled')
-  expect(whiteShare(scrolled, area)).toBeLessThan(whiteShare(waiting, area) / 2)
+  const scrolled = captureArea(device, area, 'scrolled')
+  expect(whiteShare(scrolled, whole)).toBeLessThan(
+    whiteShare(waiting, whole) / 2
+  )
   expect(pixelDifference(waiting, scrolled)).toBeGreaterThan(VIDEO_MOVED)
 
   await expect(screen.getByTestId('tool-audio.split')).toBeVisible({
@@ -52,12 +56,13 @@ test('a script longer than the teleprompter keeps showing text as it scrolls', a
   const prompter = screen.getByTestId('voice-over-prompter')
   await writeScript({ device, screen, text: LONG_SCRIPT })
   const area = await areaOf(prompter)
-  const waiting = await prompter.screenshot('long-waiting')
+  const whole = { ...area, x: 0, y: 0 }
+  const waiting = captureArea(device, area, 'long-waiting')
   await screen.getByRole('button', 'Record').tap()
   await expect(screen.getByTestId('timecode')).toHaveValue(/^00:0[4-7] \/ /)
-  const scrolled = await prompter.screenshot('long-scrolled')
-  expect(whiteShare(scrolled, area)).toBeGreaterThan(
-    whiteShare(waiting, area) * 0.6
+  const scrolled = captureArea(device, area, 'long-scrolled')
+  expect(whiteShare(scrolled, whole)).toBeGreaterThan(
+    whiteShare(waiting, whole) * 0.6
   )
 })
 
@@ -86,7 +91,7 @@ const writeScript = async ({
   const script = screen.getByRole('textbox', 'Script')
   await screen.getByRole('button', 'Show the teleprompter').tap()
   await script.tap()
-  adb(device, 'shell', 'input', 'text', text.replaceAll(' ', '%s'))
+  await script.fill(text)
   await expect(script).toHaveValue(text)
   await expect(async () => {
     if (await script.isVisible()) await device.back()
@@ -96,6 +101,11 @@ const writeScript = async ({
 }
 
 const areaOf = async (prompter: Locator) => {
-  const { width, height } = await box(prompter)
-  return { x: 0, y: 0, width: Math.floor(width), height: Math.floor(height) }
+  const { x, y, width, height } = await box(prompter)
+  return {
+    x: Math.ceil(x),
+    y: Math.ceil(y),
+    width: Math.floor(width) - 1,
+    height: Math.floor(height) - 1,
+  }
 }

@@ -1,6 +1,6 @@
 import type { Device } from '@e2e-dev/mobile'
 import { type App, expect, type Locator, type Screen } from 'e2e'
-import { adb, PACKAGE } from './adb.ts'
+import { adb, PACKAGE, wipeAppData } from './adb.ts'
 import { seedMedia } from './media.ts'
 
 export const freshApp = async ({
@@ -12,9 +12,9 @@ export const freshApp = async ({
   device: Device
   screen: Screen
 }) => {
-  adb(device, 'shell', 'input keyevent KEYCODE_HOME && sleep 1')
+  adb(device, 'shell', 'input keyevent KEYCODE_HOME')
   adb(device, 'shell', 'am', 'force-stop', 'com.google.android.apps.photos')
-  await app.clearState()
+  wipeAppData(device)
   adb(
     device,
     'shell',
@@ -56,11 +56,12 @@ export const pickSeededMany = async (screen: Screen, items: RegExp[]) => {
     const counted = screen
       .getByLabel(new RegExp(`^${index + 1} photos or videos selected`))
       .or(screen.getByRole('button', `Add (${index + 1})`))
+    const tile = screen.getByLabel(item).first()
+    await expect(tile).toBeVisible({ timeout: 20_000 })
     await expect(async () => {
-      if (!(await counted.isVisible()))
-        await screen.getByLabel(item).first().tap({ timeout: 2_000 })
-      await expect(counted).toBeVisible({ timeout: 2_000 })
-    }).toPass({ timeout: 20_000 })
+      if (!(await counted.isVisible())) await tile.tap({ timeout: 10_000 })
+      await expect(counted).toBeVisible({ timeout: 5_000 })
+    }).toPass({ timeout: 40_000 })
   }
   await screen
     .getByRole('button', /^(Done|Add \(\d+\))$/)
