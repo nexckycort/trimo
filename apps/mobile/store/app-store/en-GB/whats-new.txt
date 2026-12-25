@@ -1,5 +1,4 @@
-• Animate your text: entrances, exits, loops and a typewriter effect with a cursor.
-• Over 30 fonts with search and favourites, or import your own.
-• Sound effects ready to add to the timeline.
-• Share photos and videos from other apps straight into a project.
-• Projects take less space: they use your gallery videos without copying them.
+• Masks for your main video: circle, line, rectangle, heart and more, with handles to move and resize them.
+• Feather the edge to fade your video into a colour or blurred background.
+• Save your text styles as templates and reuse them in any project.
+• Star your favourite text templates to find them faster.
