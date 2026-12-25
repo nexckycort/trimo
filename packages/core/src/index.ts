@@ -497,6 +497,11 @@ export {
   type StoredProxy,
 } from './proxy-budget.ts'
 export {
+  isBuildingProxies,
+  proxyPercent,
+  type ProxyProgress,
+} from './proxy-progress.ts'
+export {
   emptyHslRecipe,
   gradeHsl,
   HSL_BANDS,

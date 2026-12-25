@@ -1,7 +1,13 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { clearLog, motionAnalyses } from './support/adb.ts'
-import { createProject, freshApp, pickSeeded, SEEDED } from './support/app.ts'
+import {
+  createProject,
+  freshApp,
+  mediaOptimized,
+  pickSeeded,
+  SEEDED,
+} from './support/app.ts'
 import { openTool, selectClipAt } from './support/timeline.ts'
 
 const HINT = 'Crops the picture a little to steady it.'
@@ -61,6 +67,7 @@ test('a stabilized clip is not analyzed again on open, exports, and replacing it
   await selectClipAt(screen, device, 0.5)
   await openTool(screen, device, screen.getByTestId('tool-clip.replace'))
   await pickSeeded(screen, SEEDED.b)
+  await mediaOptimized(screen)
   await selectClipAt(screen, device, 0.5)
   await openTool(screen, device, screen.getByTestId('tool-clip.stabilize'))
   await expect(screen.getByText(HINT)).toBeVisible({ timeout: 15_000 })

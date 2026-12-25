@@ -5,6 +5,7 @@ import { crc32 } from 'node:zlib'
 import type { Device } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { adb, PACKAGE } from './adb.ts'
+import { mediaOptimized } from './app.ts'
 
 const FIXTURES = resolve(import.meta.dirname, '../../fixtures')
 const MIME = 'application/vnd.trimo.project'
@@ -83,6 +84,7 @@ export const openFixtureProject = async (
     `am start -a android.intent.action.VIEW -d content://media/external/file/${id} -t ${MIME} --grant-read-uri-permission ${PACKAGE}`
   )
   await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 60_000 })
+  await mediaOptimized(screen)
 }
 
 type Entry = { name: Buffer; data: Buffer }

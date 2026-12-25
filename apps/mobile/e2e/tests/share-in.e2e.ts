@@ -1,7 +1,12 @@
 import { test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { adb, PACKAGE } from './support/adb.ts'
-import { createProject, freshApp, SEEDED } from './support/app.ts'
+import {
+  createProject,
+  freshApp,
+  mediaOptimized,
+  SEEDED,
+} from './support/app.ts'
 import { shareIntoApp } from './support/share.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
@@ -34,6 +39,7 @@ test('a video shared with Trimo goes to the end of the project you pick', async 
   await choose(screen, DATED)
   const timecode = screen.getByTestId('timecode')
   await expect(timecode).toHaveValue(/^00:04 \/ 00:08$/, { timeout: 30_000 })
+  await mediaOptimized(screen)
 
   await screen.getByRole('button', 'Undo').tap()
   await expect(timecode).toHaveValue(/ \/ 00:04$/)
