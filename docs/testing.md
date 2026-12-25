@@ -28,7 +28,7 @@ CI (`.github/workflows/quality.yml`) runs `bun run test:coverage` in each projec
 
 ## End-to-end tests
 
-The suite drives the release build on an Android emulator: it taps, types and reads the accessibility tree, with no model calls. Every test starts from a cleared app, English, and three seeded gallery files.
+The suite drives the release build on an Android emulator: it taps, types and reads the accessibility tree, with no model calls. Every test starts from an app with no data or from a saved project, in English, with three seeded gallery files.
 
 ```sh
 cd apps/mobile/android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64   # after `expo prebuild`
@@ -62,8 +62,11 @@ The effects flow refuses a physical device unless `TRIMO_E2E_PRESERVE_DATA=1` is
 
 - Find controls by role and accessible label (`getByRole('button', 'Undo')`) or by `testID` (`getByTestId('tool-text.add')`); every editor tool has `tool-<id>`.
 - The timeline and the preview are drawn with Skia and the native engine, so they have no nodes. `pinchTimeline` sends a two-finger gesture straight to the emulator's touch device with `sendevent` as root (the emulator image must be `google_apis`, not a Play Store one), because `adb shell input` has one pointer. `tests/support/timeline.ts` turns timeline seconds into screen points and drags without a fling; assert through what the UI exposes: the `timecode` text, button states, the bounds of the transform handles.
+- Importing the seeded videos takes about half a minute, so a flow about editing starts from `openSeededProject(…)` in `tests/support/saved-project.ts`. The first test on a device builds the project through the UI and saves the app's data; the rest restore it in seconds. Use `openSavedFixture(…, 'captions')` for a project from `fixtures/projects/`, and `freshApp` only when the flow is about the first launch, the picker or importing. A new APK or a lost picker permission makes the project be built again.
+- Never wait for a fixed time. Wait for the UI with `expect`, and reach a toolbar button that may be off-screen with `openTool`.
+- Aim for under a minute per test. Add each new file to a shard in `.github/workflows/e2e.yml`, or it never runs in CI; put files that use the same saved project together.
 - When only the picture can show a change, compare two `preview` screenshots from the same run with `pixelDifference`. Stored baselines would differ between a desktop GPU and CI's software renderer.
-- A flow that needs a project the UI can't build on an emulator (captions need speech recognition) opens one from `fixtures/projects/`: `openCaptionedProject` in `tests/support/project.ts` packs it into a `.trimo` archive and imports it through the same intent a shared file uses.
+- A flow that needs a project the UI can't build on an emulator (captions need speech recognition) opens one from `fixtures/projects/`: `openFixtureProject` in `tests/support/project.ts` packs it into a `.trimo` archive and imports it through the same intent a shared file uses.
 - `tests/wifi-transfer.e2e.ts` uses the host as the PC through `adb forward`; it needs no second device or browser. It pairs with the phone, sends and downloads project files, and checks the fallback page and pairing lock.
 - Run a flow on the emulator once, read `screen.tree()` or the failure trace, then write its locators.
 

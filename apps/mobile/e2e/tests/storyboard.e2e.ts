@@ -13,12 +13,11 @@ test.beforeEach(async ({ app, device, screen }) => {
   await expect(screen.getByRole('button', 'Undo')).toBeVisible()
 })
 
-test('a plan is reordered, jumps to its cues, copies them once and survives a relaunch', async ({
+test('a plan is reordered, jumps to its cues and survives a relaunch', async ({
   app,
   device,
   screen,
 }) => {
-  test.setTimeout(300_000)
   await screen.getByRole('button', 'Done').tap()
   await scrubBy(screen, device, 1.5)
   await openStoryboard(screen, device)
@@ -38,18 +37,6 @@ test('a plan is reordered, jumps to its cues, copies them once and survives a re
     /^00:03 \/ 00:0[89]$/
   )
 
-  const copy = await header(screen, 'button', 'Copy cues to timeline')
-  await copy.tap()
-  await expect(screen.getByText('Added 3 markers.')).toBeVisible()
-  await copy.tap()
-  await expect(
-    screen.getByText('There are already markers at these times.')
-  ).toBeVisible()
-  await expect(screen.getByRole('button', 'Undo')).toBeEnabled()
-  await screen.getByRole('button', 'Undo').tap()
-  await copy.tap()
-  await expect(screen.getByText('Added 3 markers.')).toBeVisible()
-
   await expect
     .poll(() => stored(device))
     .toMatch(/Intro[\s\S]*Outro[\s\S]*Beach/)
@@ -60,6 +47,24 @@ test('a plan is reordered, jumps to its cues, copies them once and survives a re
   await expect(await row(screen, 'Move up: Intro')).toBeDisabled()
   await expect(await row(screen, 'Move up: Outro')).toBeEnabled()
   await expect(await row(screen, 'Move down: Beach')).toBeDisabled()
+})
+
+test('copying the cues to the timeline adds each marker once', async ({
+  screen,
+}) => {
+  await addShot(screen, 'Beach', { cue: '3' })
+  await addShot(screen, 'Outro', { cue: '5' })
+  const copy = await header(screen, 'button', 'Copy cues to timeline')
+  await copy.tap()
+  await expect(screen.getByText('Added 2 markers.')).toBeVisible()
+  await copy.tap()
+  await expect(
+    screen.getByText('There are already markers at these times.')
+  ).toBeVisible()
+  await expect(screen.getByRole('button', 'Undo')).toBeEnabled()
+  await screen.getByRole('button', 'Undo').tap()
+  await copy.tap()
+  await expect(screen.getByText('Added 2 markers.')).toBeVisible()
 })
 
 test('moving a shot under a filter skips the shots that are hidden', async ({

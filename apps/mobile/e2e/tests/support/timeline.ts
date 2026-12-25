@@ -229,11 +229,11 @@ export const openTool = async (
   tool: Locator,
   anchor: Locator = screen.getByTestId('tool-bar')
 ) => {
-  const bar = await box(anchor)
   const width = (await box(screen.getByTestId('timeline'))).width
-  const y = Math.round(bar.y + bar.height / 2)
   await expect(async () => {
-    if (!(await tool.isVisible()))
+    if (!(await tool.isVisible())) {
+      const bar = await box(anchor)
+      const y = Math.round(bar.y + bar.height / 2)
       dragWithoutFling(
         device,
         { x: Math.round(width * 0.9), y },
@@ -241,6 +241,7 @@ export const openTool = async (
         0.15,
         3
       )
+    }
     expect(await tool.isVisible()).toBe(true)
     expect((await box(tool)).x).toBe((await box(tool)).x)
   }).toPass({ timeout: 40_000 })

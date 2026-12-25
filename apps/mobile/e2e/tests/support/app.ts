@@ -59,9 +59,9 @@ export const pickSeededMany = async (screen: Screen, items: RegExp[]) => {
     const tile = screen.getByLabel(item).first()
     await expect(tile).toBeVisible({ timeout: 20_000 })
     await expect(async () => {
-      if (!(await counted.isVisible())) await tile.tap({ timeout: 2_000 })
-      await expect(counted).toBeVisible({ timeout: 2_000 })
-    }).toPass({ timeout: 20_000 })
+      if (!(await counted.isVisible())) await tile.tap({ timeout: 10_000 })
+      await expect(counted).toBeVisible({ timeout: 5_000 })
+    }).toPass({ timeout: 40_000 })
   }
   await screen
     .getByRole('button', /^(Done|Add \(\d+\))$/)
