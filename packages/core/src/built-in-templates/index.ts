@@ -2,7 +2,7 @@ import { setClipCrop } from '../framing.ts'
 import { type Asset, type Crop, NO_CROP, type Project } from '../project.ts'
 import type { Picks } from '../template-picks.ts'
 import { setSlotStart, slotFit, slotStartRange } from '../template.ts'
-import { YEAR_END_ID } from './year-end.ts'
+import { YEAR_END_FIREWORKS_ID, YEAR_END_ID } from './year-end.ts'
 
 export * from './year-end.ts'
 export type { YearEndWords } from './year-end-texts.ts'
@@ -10,10 +10,15 @@ export type { YearEndWords } from './year-end-texts.ts'
 export const isBuiltInTemplate = (templateId: string) =>
   templateId === YEAR_END_ID
 
+export const isTemplateScene = (assetId: string) =>
+  assetId === YEAR_END_FIREWORKS_ID
+
 export const spreadPicks = (project: Project, picks: Picks): Picks => {
   const media = picks.filter((pick) => pick !== undefined)
   return project.clips.reduce<{ next: number; slots: (Asset | undefined)[] }>(
     (spread, clip) => {
+      if (isTemplateScene(clip.assetId))
+        return { next: spread.next, slots: [...spread.slots, undefined] }
       const turn = media.findIndex(
         (_, step) =>
           slotFit(
@@ -40,6 +45,7 @@ export const coverSlot = (project: Project, clipId: string): Project => {
 
 export const arrangePicks = (project: Project): Project =>
   project.clips.reduce((current, clip) => {
+    if (isTemplateScene(clip.assetId)) return current
     const covered = coverSlot(current, clip.id)
     const range = slotStartRange(covered, clip.id)
     if (!range) return covered

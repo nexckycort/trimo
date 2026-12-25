@@ -32,10 +32,12 @@ const template = yearEndTemplate({
     remember: 'remember?',
     verbs: ['LAUGHED', 'TRAVELED', 'DANCED', 'LOVED'],
     thanks: 'thank you',
-    happy: 'Happy',
+    hopes: ['MORE FUN', 'MORE TRIPS', 'MORE LOVE'],
+    happy: 'Happy new year',
     wish: 'see you there',
   },
   poster: { uri: 'file:///poster.jpg', width: 1080, height: 1920 },
+  fireworksUri: 'file:///fireworks.mp4',
   musicUri: 'file:///music.m4a',
 })
 const project = template.project
@@ -54,7 +56,7 @@ describe('yearEndTemplate', () => {
   test('is a valid project that ends with its music', () => {
     expect(Schema.is(Project)(project)).toBe(true)
     expect(isBuiltInTemplate(template.id)).toBe(true)
-    expect(project.clips).toHaveLength(YEAR_END_SLOTS)
+    expect(project.clips).toHaveLength(YEAR_END_SLOTS + 1)
     expect(projectEndUs(project)).toBe(YEAR_END_DURATION_US)
   })
 
@@ -108,7 +110,7 @@ describe('spreadPicks', () => {
     const picks = [imageAsset('a'), imageAsset('b'), imageAsset('c')]
     const slots = spreadPicks(project, picks)
 
-    expect(slots).toHaveLength(YEAR_END_SLOTS)
+    expect(slots.filter(Boolean)).toHaveLength(YEAR_END_SLOTS)
     expect(slots.slice(0, 5).map((asset) => asset?.id)).toEqual([
       'a',
       'b',
@@ -126,7 +128,7 @@ describe('spreadPicks', () => {
 
     expect(slots[0]?.id).toBe('photo')
     expect(slots.some((asset) => asset?.id === 'short')).toBe(true)
-    expect(slots.every((asset) => asset !== undefined)).toBe(true)
+    expect(slots.filter(Boolean)).toHaveLength(YEAR_END_SLOTS)
   })
 
   test('leaves the slots empty without picks', () => {
@@ -149,9 +151,18 @@ describe('arrangePicks', () => {
     })
   })
 
+  test('keeps the fireworks scene whole and in its place', () => {
+    const scene = project.clips.find((clip) => clip.id === 'fireworks')
+    const result = made([videoAsset('only', 60_000_000)])
+
+    expect(result.clips.find((clip) => clip.id === 'fireworks')).toEqual(scene)
+  })
+
   test('a repeated video shows a different moment each time', () => {
     const result = made([videoAsset('only', 60_000_000)])
-    const starts = result.clips.map((clip) => clip.inUs)
+    const starts = result.clips
+      .filter((clip) => clip.assetId === 'only')
+      .map((clip) => clip.inUs)
 
     expect(new Set(starts).size).toBe(starts.length)
     result.clips.forEach((clip) => {
@@ -160,13 +171,13 @@ describe('arrangePicks', () => {
     })
   })
 
-  test('drops the poster and keeps the music', () => {
+  test('drops the poster and keeps the fireworks and the music', () => {
     const result = made([imageAsset('a')])
 
     expect(Object.values(result.assets).map((asset) => asset.kind)).toEqual(
-      expect.arrayContaining(['image', 'audio'])
+      expect.arrayContaining(['image', 'video', 'audio'])
     )
-    expect(Object.keys(result.assets)).toHaveLength(2)
+    expect(Object.keys(result.assets)).toHaveLength(3)
   })
 })
 
