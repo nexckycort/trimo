@@ -28,10 +28,7 @@ export const play = (
   voice: Voice
 ) => {
   const first = Math.round(startS * RATE)
-  const count = Math.min(
-    Math.round(lengthS * RATE),
-    bus.left.length - first
-  )
+  const count = Math.min(Math.round(lengthS * RATE), bus.left.length - first)
   const angle = ((pan + 1) * Math.PI) / 4
   const leftGain = gain * Math.cos(angle)
   const rightGain = gain * Math.sin(angle)
@@ -66,10 +63,7 @@ export const mix = (target: Bus, source: Bus, gain: number) => {
 export const duck = (bus: Bus, hitsS: readonly number[], depth: number) =>
   hitsS.forEach((hitS) => {
     const first = Math.round(hitS * RATE)
-    const count = Math.min(
-      Math.round(0.34 * RATE),
-      bus.left.length - first
-    )
+    const count = Math.min(Math.round(0.34 * RATE), bus.left.length - first)
     for (let index = 0; index < count; index++) {
       const gain = 1 - depth * (1 - index / count) ** 2
       bus.left[first + index]! *= gain

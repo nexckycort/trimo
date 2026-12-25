@@ -56,7 +56,12 @@ export const enTemplates = {
           string,
         ],
         thanks: 'thank you\nfor being here',
-        happy: 'Happy',
+        hopes: ['MORE FUN', 'MORE TRIPS', 'MORE LOVE'] as [
+          string,
+          string,
+          string,
+        ],
+        happy: 'Happy\nnew year',
         wish: 'the best is yet to come',
       },
     },
