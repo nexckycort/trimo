@@ -890,6 +890,7 @@ export * from './text-template-library.ts'
 export * from './text-template-layers.ts'
 export * from './text-block-template.ts'
 export * from './text-designs/index.ts'
+export * from './built-in-templates/index.ts'
 export {
   animatedClipTransform,
   CLIP_SPIN_DEGREES,

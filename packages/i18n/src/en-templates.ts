@@ -41,6 +41,25 @@ export const enTemplates = {
     corrupt: 'This template file is damaged.',
     fromNewerVersion:
       'This template was made with a newer version of Trimo. Update the app to use it.',
+    mine: 'Your templates',
+    yearEnd: {
+      name: 'My 2026 rewind',
+      tagline: 'Your year, cut to the beat',
+      hint: 'Pick photos and videos: they repeat until every slot is full. Tap one to change it.',
+      words: {
+        rewind: 'rewinding 2026…',
+        remember: 'remember this?',
+        verbs: ['LAUGHED', 'TRAVELED', 'DANCED', 'LOVED'] as [
+          string,
+          string,
+          string,
+          string,
+        ],
+        thanks: 'thank you\nfor being here',
+        happy: 'Happy',
+        wish: 'the best is yet to come',
+      },
+    },
   },
 }
 

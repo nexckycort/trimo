@@ -164,6 +164,12 @@ const scallop = (count: number, outer: number, inner: number) => [
   ),
 ]
 
+const spark = (from: number, to: number, degrees: number): Outline =>
+  stroke(
+    [from, (from + to) / 2, to].map((radius) => polar(MIDDLE, radius, degrees)),
+    (t) => 0.008 + t * 0.022
+  )
+
 const quoteMark = (x: number): Outline => [
   { x: x + 0.42, y: 0.1, curve: false },
   { x: x + 0.02, y: 0.24, curve: true },
@@ -502,4 +508,14 @@ export const DECORATION_GLYPHS: Record<Decoration, Glyph> = {
   },
   card: { solid: [rect(0, 0, 1.6, 1, 0.09)] },
   scallop: { solid: scallop(14, 0.5, 0.42) },
+  firework: {
+    solid: [
+      ...around(16, (degrees) => spark(0.17, 0.42, degrees)),
+      ...around(16, (degrees) => ellipse(polar(MIDDLE, 0.47, degrees), 0.022)),
+      ...around(16, (degrees) => spark(0.1, 0.27, degrees + 11.25)),
+      ...around(16, (degrees) =>
+        ellipse(polar(MIDDLE, 0.32, degrees + 11.25), 0.014)
+      ),
+    ],
+  },
 }

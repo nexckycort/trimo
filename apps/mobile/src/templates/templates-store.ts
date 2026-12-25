@@ -17,7 +17,9 @@ export const useTemplates = create<{
   picked: { templateId: string; picks: Picks }
 }>()(() => ({ rows: [], picked: { templateId: '', picks: [] } }))
 
-export const pickForTemplate = async (row: TemplateRow) => {
+export const pickForTemplate = async (
+  row: Pick<TemplateRow, 'id' | 'clipCount'>
+) => {
   const picks = await pickMedia(row.clipCount)
   useTemplates.setState({ picked: { templateId: row.id, picks } })
 }

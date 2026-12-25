@@ -45,5 +45,19 @@ export const esTemplates: TemplateStrings = {
     corrupt: 'El archivo de esta plantilla está dañado.',
     fromNewerVersion:
       'Esta plantilla se hizo con una versión más nueva de Trimo. Actualiza la app para usarla.',
+    mine: 'Tus plantillas',
+    yearEnd: {
+      name: 'Así fue mi 2026',
+      tagline: 'Tu año, al ritmo de la música',
+      hint: 'Elige fotos y videos: se repiten hasta llenar todos los espacios. Toca uno para cambiarlo.',
+      words: {
+        rewind: 'rebobinando 2026…',
+        remember: '¿te acuerdas?',
+        verbs: ['REÍMOS', 'VIAJAMOS', 'BAILAMOS', 'AMAMOS'],
+        thanks: 'gracias por\nestar aquí',
+        happy: 'Feliz',
+        wish: 'que lo mejor esté por venir',
+      },
+    },
   },
 }
