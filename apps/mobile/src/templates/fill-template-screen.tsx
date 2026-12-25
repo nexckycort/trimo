@@ -1,9 +1,12 @@
 import {
+  arrangePicks,
   droppedPicks,
   formatSlotDuration,
+  isBuiltInTemplate,
   type Picks,
   pickFits,
   projectFromTemplate,
+  spreadPicks,
   type Template,
   type TemplateSlot,
   templateSlots,
@@ -31,7 +34,12 @@ export function FillTemplateScreen({ template }: { template: Template }) {
   const { back, replace } = useRouter()
   const source = template.project
   const slots = templateSlots(source)
-  const [picks, setPicks] = useState(() => pendingPicks(template.id))
+  const builtIn = isBuiltInTemplate(template.id)
+  const assign = (assets: Picks) =>
+    builtIn
+      ? spreadPicks(source, assets)
+      : slots.map((_, index) => assets[index])
+  const [picks, setPicks] = useState(() => assign(pendingPicks(template.id)))
   const kept = useRef({ picks, committed: false })
   const [selected, setSelected] = useState(0)
 
@@ -55,7 +63,7 @@ export function FillTemplateScreen({ template }: { template: Template }) {
   const selectAll = async () => {
     const assets = await pickMedia(slots.length)
     if (assets.length === 0) return
-    replacePicks(slots.map((_, index) => assets[index]))
+    replacePicks(assign(assets))
     setSelected(0)
   }
 
@@ -75,7 +83,7 @@ export function FillTemplateScreen({ template }: { template: Template }) {
     if (!project) return
     kept.current.committed = true
     await busyWhile(async () => {
-      await saveProject(project)
+      await saveProject(builtIn ? arrangePicks(project) : project)
       await markFromTemplate(project.id, template.id)
     })
     busyUntilEditorOpens()
@@ -131,7 +139,9 @@ export function FillTemplateScreen({ template }: { template: Template }) {
       <Text style={[styles.hint, tooShort ? styles.error : null]}>
         {tooShort
           ? strings.templates.tooShort(formatSlotDuration(tooShort.durationUs))
-          : strings.templates.pickHint}
+          : builtIn
+            ? strings.templates.yearEnd.hint
+            : strings.templates.pickHint}
       </Text>
       <FlatList
         horizontal

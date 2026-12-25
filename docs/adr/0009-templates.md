@@ -16,6 +16,16 @@ A template is a finished project the user can reuse by swapping its media. The t
 - Templates are local to the device in v1: no sharing or import.
 - The web editor supports templates too, with the same file format and the same rules: `templates/<id>.json` and the `projects/<id>.template` sidecar live in the browser's origin-private file system (OPFS) next to the projects, and media is referenced the same way projects reference it. The shared logic (slots, fitting picks, filling) lives in `core`, so a template behaves the same on both platforms.
 
+### Built-in templates
+
+The mobile app also ships templates of its own, in `packages/core/src/built-in-templates/`. The first one is the year-end recap (`yearEndTemplate`): 26 slots in 26 seconds, cut to a 120 BPM track.
+
+- A built-in template is an ordinary `Template` built in memory from the app's language, never a file in `templates/`, so it can't be renamed or deleted. Its poster and its music are copied to `media/` when it is opened. `loadTemplate` resolves its id like any other, so the sidecar and restoring the original music work unchanged.
+- The user may pick fewer items than slots: `spreadPicks` repeats them in order, and `arrangePicks` starts a repeated video at a different moment each time.
+- Every pick is cropped to the canvas (`coverSlot`), and a test checks that no camera move uncovers an edge.
+- It uses keyframes, clip effects and texts, never overlays or transitions: on Android those two switch the preview to the layered composition, which low-end phones play with fewer frames to spare. At most seven texts show at once, what one `OverlayEffect` draws in a pass. A test checks both.
+- The words are editable like in any template. There is no Trimo mark on the video: the app promises none.
+
 ## Why
 
 - A separate file avoids a `PROJECT_VERSION` bump and a migration: nothing in `Project` changes, and the template's project reuses the project decoder, so it can never drift from it.
@@ -26,4 +36,4 @@ A template is a finished project the user can reuse by swapping its media. The t
 
 - Media is shared by reference between projects and templates. Before deleting a media file (deleting a project or a template, or pruning a project's unused assets), the app checks every project and template file for its id (`lib/library.ts` on mobile, `projects/project-storage.ts` on the web), so a template keeps its media after its source project is deleted, and the other way round.
 - A template is as large on disk as the media it references; deleting the template frees what no project uses.
-- Templates show on mobile and on the web. Because the file format is identical, a template file moves between platforms unchanged once sharing exists.
+- Templates show on mobile and on the web; the built-in ones only on mobile for now. Because the file format is identical, a template file moves between platforms unchanged once sharing exists.

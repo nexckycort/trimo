@@ -40,6 +40,7 @@ const ASPECTS = {
   plus: 1,
   card: 1.6,
   scallop: 1,
+  firework: 1,
 } satisfies Record<string, number>
 
 export type Decoration = keyof typeof ASPECTS

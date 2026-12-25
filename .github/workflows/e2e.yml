@@ -114,7 +114,7 @@ jobs:
           - shard: 12
             tests: >-
               tests/optimizing.e2e.ts tests/trimmed-cuts.e2e.ts tests/hsl.e2e.ts
-              tests/resume.e2e.ts
+              tests/resume.e2e.ts tests/year-end-template.e2e.ts
           - shard: 13
             tests: >-
               tests/captions.e2e.ts tests/export-formats.e2e.ts
