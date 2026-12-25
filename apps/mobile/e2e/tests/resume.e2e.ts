@@ -1,7 +1,8 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { adb } from './support/adb.ts'
-import { createProject, freshApp, killAndRelaunch } from './support/app.ts'
+import { killAndRelaunch } from './support/app.ts'
+import { openSeededProject } from './support/seeded-project.ts'
 import {
   cutOutMiddle,
   scrubBy,
@@ -12,8 +13,7 @@ import {
 const TRIM_HANDLE = 7 / 60
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
 })
 
 test('reopening a project puts you back where you left it', async ({

@@ -2,8 +2,9 @@ import { setTimeout } from 'node:timers/promises'
 import { test } from '@e2e-dev/mobile'
 import { expect, type Locator } from 'e2e'
 import { adb, clearLog, density, playbackErrors } from './support/adb.ts'
-import { createProject, freshApp, SEEDED } from './support/app.ts'
+import { SEEDED } from './support/app.ts'
 import { pictureDifference, pixelDifference } from './support/pixels.ts'
+import { openSeededProject } from './support/seeded-project.ts'
 import {
   dragWithoutFling,
   openTool,
@@ -12,8 +13,7 @@ import {
 } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
   await scrubBy(screen, device, 1.5)
   await expect(screen.getByTestId('timecode')).toHaveValue('00:01 / 00:08')
   clearLog(device)

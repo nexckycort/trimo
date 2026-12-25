@@ -1,8 +1,8 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { latestExportMs } from './support/adb.ts'
-import { createProject, freshApp } from './support/app.ts'
 import { centerBrightness } from './support/pixels.ts'
+import { openSeededProject } from './support/seeded-project.ts'
 import {
   openTool,
   scrubBy,
@@ -13,8 +13,7 @@ import {
 const AUDIO_LANE = 140
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
 })
 
 test('an added audio clip splits at the playhead into two clips', async ({

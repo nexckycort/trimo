@@ -1,14 +1,7 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { adb, density, PACKAGE } from './support/adb.ts'
-import {
-  box,
-  createProject,
-  freshApp,
-  killAndRelaunch,
-  pickSeeded,
-  SEEDED,
-} from './support/app.ts'
+import { box, killAndRelaunch, pickSeeded, SEEDED } from './support/app.ts'
 import {
   centerBrightness,
   colorShare,
@@ -16,6 +9,7 @@ import {
   pixelDifference,
   whiteShare,
 } from './support/pixels.ts'
+import { openSeededProject } from './support/seeded-project.ts'
 import {
   dragWithoutFling,
   openTool,
@@ -25,8 +19,7 @@ import {
 } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
 })
 
 test.afterEach(({ device }) => {

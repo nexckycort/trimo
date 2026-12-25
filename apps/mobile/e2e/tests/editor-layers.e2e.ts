@@ -1,18 +1,12 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { clearLog, playbackErrors } from './support/adb.ts'
-import {
-  createProject,
-  freshApp,
-  pickSeeded,
-  SEEDED,
-  tapOnceSettled,
-} from './support/app.ts'
+import { pickSeeded, SEEDED, tapOnceSettled } from './support/app.ts'
+import { openSeededProject } from './support/seeded-project.ts'
 import { scrubBy, selectClipAt, tapTimeline } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
 })
 
 test('a text gets a template and new words', async ({ screen }) => {

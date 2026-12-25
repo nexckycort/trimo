@@ -1,13 +1,13 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
-import { createProject, freshApp, pickSeeded, SEEDED } from './support/app.ts'
+import { pickSeeded, SEEDED } from './support/app.ts'
+import { openSeededProject } from './support/seeded-project.ts'
 import { scrubBy, tapTimeline } from './support/timeline.ts'
 
 const AUDIO_LANE = 140
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
 })
 
 test('the sound of another video is added as an audio clip at the playhead', async ({

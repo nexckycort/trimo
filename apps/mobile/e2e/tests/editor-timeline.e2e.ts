@@ -1,8 +1,8 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { density } from './support/adb.ts'
-import { createProject, freshApp } from './support/app.ts'
 import { centerBrightness } from './support/pixels.ts'
+import { openSeededProject } from './support/seeded-project.ts'
 import {
   cutOutMiddle,
   dragTimeline,
@@ -22,8 +22,7 @@ const PAST_THE_VIDEO = /^00:(09|[1-5]\d) \/ 00:(09|[1-5]\d)$/
 const BLACK = 12
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
 })
 
 test('plays and pauses the video', async ({ screen }) => {

@@ -6,14 +6,14 @@ import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Locator, type Screen } from 'e2e'
 import { PNG } from 'pngjs'
 import { adb, density } from './support/adb.ts'
-import { box, createProject, freshApp, killAndRelaunch } from './support/app.ts'
+import { box, killAndRelaunch } from './support/app.ts'
 import { pullLatestExport } from './support/exports.ts'
 import { whiteShare } from './support/pixels.ts'
+import { openSeededProject } from './support/seeded-project.ts'
 import { dragWithoutFling, openTool, scrubBy } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
   await screen.getByTestId('tool-text').tap()
   await screen.getByTestId('tool-text.add').tap()
   await screen.getByRole('textbox', 'Text').fill('MMMM MMMM MMMM')

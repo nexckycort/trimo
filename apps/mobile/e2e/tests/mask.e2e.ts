@@ -1,7 +1,8 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
-import { box, createProject, freshApp } from './support/app.ts'
+import { box } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
+import { openSeededProject } from './support/seeded-project.ts'
 import {
   dragWithoutFling,
   holdDrag,
@@ -11,8 +12,7 @@ import {
 } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
   await selectClipAt(screen, device, 0.5)
   await scrubBy(screen, device, 1)
 })

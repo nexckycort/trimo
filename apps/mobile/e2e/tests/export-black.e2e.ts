@@ -2,8 +2,9 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { test, type Device } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { seed4kVideo } from './support/4k-media.ts'
-import { createProject, freshApp, SEEDED } from './support/app.ts'
+import { createProject, SEEDED } from './support/app.ts'
 import { pullLatestExport } from './support/exports.ts'
+import { openSeededProject } from './support/seeded-project.ts'
 import {
   cutOutMiddle,
   scrubBy,
@@ -12,8 +13,7 @@ import {
 } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
 })
 
 test('deleting the middle of a split exports both remaining clips without black gaps', async ({

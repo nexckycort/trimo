@@ -1,22 +1,16 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { clearLog, motionAnalyses } from './support/adb.ts'
-import {
-  createProject,
-  freshApp,
-  mediaOptimized,
-  pickSeeded,
-  SEEDED,
-} from './support/app.ts'
+import { mediaOptimized, pickSeeded, SEEDED } from './support/app.ts'
+import { openSeededProject } from './support/seeded-project.ts'
 import { openTool, selectClipAt } from './support/timeline.ts'
 
 const HINT = 'Crops the picture a little to steady it.'
 const ANALYZING = 'Analyzing motion…'
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
+  await openSeededProject({ app, device, screen })
   clearLog(device)
-  await createProject(screen)
 })
 
 test('stabilizing a clip analyzes it once and turning it off keeps the analysis', async ({

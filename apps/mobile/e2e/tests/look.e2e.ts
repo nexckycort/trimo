@@ -1,8 +1,9 @@
 import { test } from '@e2e-dev/mobile'
 import { expect, type Locator } from 'e2e'
 import { adb, PACKAGE } from './support/adb.ts'
-import { box, createProject, freshApp, killAndRelaunch } from './support/app.ts'
+import { box, killAndRelaunch } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
+import { openSeededProject } from './support/seeded-project.ts'
 import {
   dragWithoutFling,
   holdDrag,
@@ -12,8 +13,7 @@ import {
 } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
   await scrubBy(screen, device, 1.5)
   await screen.getByTestId('tool-filters').tap()
   await screen.getByTestId('tool-filters.clip').tap()

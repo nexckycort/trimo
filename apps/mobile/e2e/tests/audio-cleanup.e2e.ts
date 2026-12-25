@@ -1,11 +1,10 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
-import { createProject, freshApp } from './support/app.ts'
+import { openSeededProject } from './support/seeded-project.ts'
 import { openTool, selectClipAt } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await createProject(screen)
+  await openSeededProject({ app, device, screen })
 })
 
 test('a clip can enhance its voice and reduce its noise', async ({
