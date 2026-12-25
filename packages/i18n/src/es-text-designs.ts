@@ -2,7 +2,7 @@ import type { TextDesignStrings } from './en-text-designs.ts'
 
 export const esTextDesigns: TextDesignStrings = {
   textDesigns: {
-    all: 'Todos los diseños',
+    title: 'Diseño de texto',
     category: 'Categoría',
     categories: {
       styles: 'Estilos',
@@ -13,8 +13,6 @@ export const esTextDesigns: TextDesignStrings = {
       minimal: 'Minimalistas',
     },
     ungroup: 'Desagrupar',
-    split: 'Dividir',
-    decoration: 'Adorno',
     names: {
       stackedTags: 'Etiquetas',
       comicBurst: 'Cómic',

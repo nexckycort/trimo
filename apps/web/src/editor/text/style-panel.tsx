@@ -1,6 +1,8 @@
 import {
   DEFAULT_TEXT_BOX,
-  placeLinkedTexts,
+  isDecoration,
+  resizeLinkedTexts,
+  steadyTextSize,
   styleLinkedTexts,
   type TextAlign,
   type TextOverlay,
@@ -44,7 +46,9 @@ export function TextStylePanel() {
   if (!text) return null
   const restyle = (style: TextStyle) =>
     edit((project) => styleLinkedTexts(project, text.id, style))
-  const size = SIZES.find((candidate) => candidate.value === text.size)
+  const shown = steadyTextSize(text)
+  const size = SIZES.find((candidate) => candidate.value === shown)
+  const hasWords = !isDecoration(text)
   return (
     <div className='flex flex-col gap-4'>
       <PanelField label={strings.webText.color}>
@@ -56,53 +60,57 @@ export function TextStylePanel() {
           }
         />
       </PanelField>
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <ToggleGroup
-          type='single'
-          aria-label={strings.text.size}
-          value={size?.key ?? ''}
-          onValueChange={(key) => {
-            const next = SIZES.find((candidate) => candidate.key === key)
-            if (next) resize(text, next.value)
-          }}
-        >
-          {SIZES.map((option) => (
-            <ToggleGroupItem
-              key={option.key}
-              value={option.key}
-              aria-label={strings.text.sizes[option.key].label}
-            >
-              {strings.text.sizes[option.key].short}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        <ToggleGroup
-          type='single'
-          aria-label={strings.textStyle.align}
-          value={text.align}
-          onValueChange={(key) => {
-            const align = ALIGNS.find((option) => option.key === key)?.key
-            if (align) restyle({ align })
-          }}
-        >
-          {ALIGNS.map((option) => (
-            <ToggleGroupItem
-              key={option.key}
-              value={option.key}
-              aria-label={strings.textStyle.aligns[option.key]}
-            >
-              <option.icon aria-hidden />
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </div>
+      {hasWords ? (
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <ToggleGroup
+            type='single'
+            aria-label={strings.text.size}
+            value={size?.key ?? ''}
+            onValueChange={(key) => {
+              const next = SIZES.find((candidate) => candidate.key === key)
+              if (next) resize(text, next.value)
+            }}
+          >
+            {SIZES.map((option) => (
+              <ToggleGroupItem
+                key={option.key}
+                value={option.key}
+                aria-label={strings.text.sizes[option.key].label}
+              >
+                {strings.text.sizes[option.key].short}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <ToggleGroup
+            type='single'
+            aria-label={strings.textStyle.align}
+            value={text.align}
+            onValueChange={(key) => {
+              const align = ALIGNS.find((option) => option.key === key)?.key
+              if (align) restyle({ align })
+            }}
+          >
+            {ALIGNS.map((option) => (
+              <ToggleGroupItem
+                key={option.key}
+                value={option.key}
+                aria-label={strings.textStyle.aligns[option.key]}
+              >
+                <option.icon aria-hidden />
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
+      ) : null}
       <div className='flex flex-wrap gap-2'>
-        <StyleToggle
-          label={strings.text.background}
-          icon={RectangleIcon}
-          pressed={text.background}
-          onPressedChange={(background) => restyle({ background, box: null })}
-        />
+        {hasWords ? (
+          <StyleToggle
+            label={strings.text.background}
+            icon={RectangleIcon}
+            pressed={text.background}
+            onPressedChange={(background) => restyle({ background, box: null })}
+          />
+        ) : null}
         {text.background ? (
           <StyleToggle
             label={strings.text.boxLines}
@@ -164,7 +172,7 @@ export function TextStylePanel() {
 
 const resize = (text: TextOverlay, size: number) => {
   const timeUs = playheadUs()
-  edit((project) => placeLinkedTexts(project, text.id, timeUs, { size }))
+  edit((project) => resizeLinkedTexts(project, text.id, timeUs, size))
   rememberCaptionPlacement(text.id)
 }
 

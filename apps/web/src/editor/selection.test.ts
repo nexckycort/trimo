@@ -25,16 +25,33 @@ describe('selection', () => {
     expect(isSelectable(project, { scope: 'transition', id: 'c' })).toBe(false)
   })
 
+  test('selects a text block on the timeline through its first text', () => {
+    const texts = project.texts.flatMap((text) => [
+      { ...text, block: 'b' },
+      { ...text, id: 'second', block: 'b' },
+    ])
+    expect(
+      toTimelineSelection(
+        { ...project, texts },
+        { scope: 'text', id: 'second' }
+      )
+    ).toEqual({ lane: 'text', id: 'title' })
+  })
+
   test('converts to and from the timeline selection', () => {
     expect(fromTimelineSelection({ lane: 'clip', id: 'a' })).toEqual({
       scope: 'clip',
       id: 'a',
     })
-    expect(toTimelineSelection({ scope: 'audio', id: 'music' })).toEqual({
+    expect(
+      toTimelineSelection(project, { scope: 'audio', id: 'music' })
+    ).toEqual({
       lane: 'audio',
       id: 'music',
     })
-    expect(toTimelineSelection({ scope: 'transition', id: 'a' })).toEqual({
+    expect(
+      toTimelineSelection(project, { scope: 'transition', id: 'a' })
+    ).toEqual({
       lane: 'transition',
       id: 'a',
     })

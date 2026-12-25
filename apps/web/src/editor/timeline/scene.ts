@@ -9,6 +9,7 @@ import {
   type PlacedClip,
   type Project,
   projectEndUs,
+  timelineTexts,
 } from '@trimo/core'
 import { LANES } from './metrics'
 
@@ -114,16 +115,16 @@ export const buildScene = (project: Project, labels: FilterLabels): Scene => {
       fadeInUs: 0,
       fadeOutUs: 0,
     })),
-    ...project.texts.map((text, index) => ({
+    ...timelineTexts(project.texts).map((text) => ({
       lane: 'text' as const,
       id: text.id,
-      index,
+      index: project.texts.indexOf(text),
       assetId: null,
       inUs: 0,
       speed: 1,
       startUs: text.startUs,
       endUs: text.endUs,
-      top: textTop(index),
+      top: textTop(project.texts.indexOf(text)),
       height: LANES.textHeight,
       label: text.text,
       keyframes: text.keyframes,

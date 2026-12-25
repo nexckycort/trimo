@@ -2,11 +2,14 @@ import { describe, expect, test } from 'bun:test'
 import {
   addOverlay,
   addText,
+  applyTextBlock,
   applyTextTemplate,
   createProject,
+  designLayers,
   insertClips,
   rotateText,
   setTransformAt,
+  TEXT_DESIGNS,
 } from '@trimo/core'
 import { previewHitAt, previewTargets } from './preview-hit'
 
@@ -121,6 +124,62 @@ describe('previewHitAt', () => {
     expect(hitAt(140, 640, 1_000_000, null, turned)).toEqual({
       scope: 'clip',
       id: 'clip-1',
+    })
+  })
+})
+
+const found = <T>(item: T | undefined): T => {
+  if (item === undefined) throw new Error('The project has no such text')
+  return item
+}
+
+describe('a text block', () => {
+  const block = applyTextBlock(
+    addText(withClip, 't', 0, 'Your text'),
+    't',
+    designLayers(
+      found(TEXT_DESIGNS.find((design) => design.id === 'comicBurst')),
+      ['small', 'BIG']
+    ),
+    { timeUs: 0, placeholder: 'Your text' }
+  )
+  const targets = previewTargets(block)
+  const big = found(block.texts.find((text) => text.text === 'BIG'))
+  const burst = found(block.texts.at(0))
+  const at = (text: typeof big, dx = 0, dy = 0) => ({
+    x: text.x * FRAME.width + dx,
+    y: text.y * FRAME.height + dy,
+  })
+
+  test('picks its words before the decoration behind them', () => {
+    expect(previewHitAt(targets, at(big), FRAME, 1_000_000, null)).toEqual({
+      scope: 'text',
+      id: big.id,
+    })
+  })
+
+  test('picks the decoration away from the words', () => {
+    expect(
+      previewHitAt(targets, at(burst, 0, 110), FRAME, 1_000_000, null)
+    ).toEqual({ scope: 'text', id: burst.id })
+  })
+
+  test('changes the selected member with a click and stays selected around it', () => {
+    const selected = { scope: 'text', id: burst.id } as const
+    expect(previewHitAt(targets, at(big), FRAME, 1_000_000, selected)).toEqual({
+      scope: 'text',
+      id: big.id,
+    })
+    expect(
+      previewHitAt(targets, at(burst, 160, 0), FRAME, 1_000_000, selected)
+    ).toEqual(selected)
+  })
+
+  test('is hit where it is drawn while its entrance starts', () => {
+    const selected = { scope: 'text', id: burst.id } as const
+    expect(previewHitAt(targets, at(big), FRAME, 0, selected)).toEqual({
+      scope: 'text',
+      id: big.id,
     })
   })
 })

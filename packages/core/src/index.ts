@@ -839,13 +839,11 @@ export {
   blockLead,
   blockMembers,
   isInTextBlock,
+  timelineTextId,
   timelineTexts,
 } from './text-block.ts'
-export {
-  type BlockRange,
-  blockRange,
-  setTextPlacementAt,
-} from './text-placement.ts'
+export * from './text-block-frame.ts'
+export { setTextPlacementAt } from './text-placement.ts'
 export {
   MAX_TEXT_SIZE,
   MIN_TEXT_SIZE,

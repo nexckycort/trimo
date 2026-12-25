@@ -30,6 +30,9 @@ export const timelineTexts = <T extends Member>(
       )
     : texts
 
+export const timelineTextId = (texts: readonly Member[], textId: string) =>
+  blockLead(blockMembers(texts, textId))?.id ?? textId
+
 export const ungrouped = (text: TextOverlay): TextOverlay => {
   const { block, sample, ...plain } = text
   return block === undefined && sample === undefined ? text : plain

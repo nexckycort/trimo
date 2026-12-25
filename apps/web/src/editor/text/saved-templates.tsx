@@ -1,6 +1,8 @@
 import {
   applySavedTextTemplate,
   isSavedTextTemplateApplied,
+  blockLayersOf,
+  isCaption,
   mainLayerOf,
   MAX_PRESET_NAME,
   type SavedTextTemplate,
@@ -43,8 +45,9 @@ import { Input } from '@/components/ui/input'
 import { strings } from '@/i18n/strings'
 import { fontLibraryStore } from '@/projects/font-library-storage'
 import { rememberCaptionPlacement } from '../captions/captions-store'
-import { edit, useProject } from '../editor-store'
+import { edit, select, useProject } from '../editor-store'
 import { playheadUs } from '../transport'
+import { BlockSample } from './block-sample'
 import { loadMyFonts, useTextFonts } from './my-fonts-store'
 import { OptionTile, OptionTiles } from './option-tiles'
 import { TemplateSample } from './template-sample'
@@ -58,12 +61,15 @@ type Naming = { mode: 'save' } | { mode: 'rename'; template: SavedTextTemplate }
 
 export function SavedTemplates({
   text,
-  templates,
+  templates: saved,
 }: {
   text: TextOverlay
   templates: readonly SavedTextTemplate[]
 }) {
   useTextFonts()
+  const templates = isCaption(text)
+    ? saved.filter((template) => blockLayersOf(template.layers).length === 0)
+    : saved
   const [naming, setNaming] = useState<Naming | null>(null)
   const [deleting, setDeleting] = useState<SavedTextTemplate | null>(null)
   const project = useProject()
@@ -179,6 +185,7 @@ export function SavedTemplates({
 const apply = async (textId: string, template: SavedTextTemplate) => {
   const timeUs = playheadUs()
   await loadMyFonts()
+  select({ scope: 'text', id: textId })
   edit((project) =>
     applySavedTextTemplate(project, textId, template, {
       timeUs,
@@ -201,10 +208,15 @@ function SavedTile({
   onDelete: () => void
 }) {
   const look = mainLayerOf(template.layers)
+  const block = blockLayersOf(template.layers)
   return (
     <div className='group relative flex min-w-0 flex-col'>
       <OptionTile value={template.id} label={template.name}>
-        {look ? <TemplateSample look={look} words={words} /> : null}
+        {block.length > 0 ? (
+          <BlockSample layers={block} />
+        ) : look ? (
+          <TemplateSample look={look} words={words} />
+        ) : null}
       </OptionTile>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
