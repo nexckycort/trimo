@@ -62,5 +62,7 @@ test('snap cuts moves a cut onto the nearest beat and keeps the length', async (
   await expect(timecode).toHaveValue(before)
 
   await screen.getByRole('button', 'Undo').tap()
-  await expect(screen.getByText('Snaps 1 cut to the beat')).toBeVisible()
+  await expect(
+    screen.getByText('Snaps 1 cut to the beat').first()
+  ).toBeVisible()
 })
