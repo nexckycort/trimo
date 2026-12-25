@@ -25,7 +25,7 @@ export const roughCutTools: Tool[] = [
     order: 240,
     isEnabled: isVideoSelected,
     panel: SilencesPanel,
-    snapPoints: [380],
+    snapPoints: [240, 380],
   },
   {
     id: 'clip.snap-cuts',

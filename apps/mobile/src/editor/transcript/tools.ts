@@ -16,6 +16,6 @@ export const transcriptTools: Tool[] = [
     isEnabled: isVideoSelected,
     panel: TranscriptPanel,
     host: TranscriptHost,
-    snapPoints: [320, 520],
+    snapPoints: [240, 520],
   },
 ]

@@ -210,7 +210,7 @@ export const textTools: Tool[] = [
     order: 150,
     isVisible: hasWords,
     panel: FontPanel,
-    snapPoints: [300, 520],
+    snapPoints: [340, 560],
   },
   {
     id: 'text.style',

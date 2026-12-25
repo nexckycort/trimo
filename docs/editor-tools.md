@@ -99,7 +99,7 @@ Selector hooks in `tools/tool-context.tsx` re-render only when what they return 
 
 ## Panel rules
 
-- **Non-modal**: the preview and the main track stay visible and interactive while a panel is open; the user scrubs and the panel follows the playhead. Keep a panel short (about 170 dp with its header, so the main track stays uncovered); taller content goes behind `snapPoints` in a `ScrollView`.
+- **Non-modal**: the preview and the main track stay visible and interactive while a panel is open; the user scrubs and the panel follows the playhead. Keep a panel short (about 170 dp with its header, so the main track stays uncovered); taller content goes behind `snapPoints` in a `ScrollView`. Above 240 a sheet covers Undo and Play.
 - **Commit once per gesture**: call `edit()` on release (`Slider`'s `onValueCommit`, a button press), never on every move. Undo must step over a whole drag.
 - **Live values through shared values**: while dragging, write a `SharedValue` (`Slider`'s `liveValue`, shown with `SliderValue`) instead of React state. No React render may happen per frame.
 - **Preview while dragging**: a slider that changes the picture spreads `useLiveEdit(change)` onto `Slider`, with `change` a pure `(project, value) => project`. During the drag it writes a draft with `previewEdit`; only the preview re-renders to send it, and the next draft waits until the engine has drawn the last one, so a slow phone gets fewer updates instead of a queue. Release commits it as one step, a cancelled gesture drops it.

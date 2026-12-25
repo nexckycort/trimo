@@ -17,6 +17,6 @@ export const chapterTools: Tool[] = [
     isEnabled: (state) => state.project.clips.length > 0,
     panel: ChaptersPanel,
     host: ChaptersHost,
-    snapPoints: [270, 430],
+    snapPoints: [240, 430],
   },
 ]

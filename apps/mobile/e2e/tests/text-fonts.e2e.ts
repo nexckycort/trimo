@@ -7,7 +7,7 @@ import { box, createProject, killAndRelaunch } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
 import { openSeededProject } from './support/saved-project.ts'
 import { pickDownload, pushDownload } from './support/subtitles.ts'
-import { openTool } from './support/timeline.ts'
+import { dragWithoutFling, openTool } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await openSeededProject({ app, device, screen })
@@ -33,6 +33,35 @@ test('fonts are searched by name, kept as favorites and change the text on scree
   await screen.getByTestId('font-tab-favorites').tap()
   await expect(screen.getByTestId('font-Monoton-Regular')).toBeVisible()
   await expect(screen.getByTestId('font-Anton-Regular')).toBeHidden()
+})
+
+test('the font list can be raised to show more fonts', async ({
+  device,
+  screen,
+}) => {
+  await openTool(screen, device, screen.getByTestId('tool-text.font'))
+  const title = screen.getByRole('heading', 'Font')
+  const resting = await box(title)
+  const x = Math.round(resting.x + resting.width / 2)
+  const y = Math.round(resting.y + resting.height / 2)
+  dragWithoutFling(device, { x, y }, { x, y: y - 4 * resting.height })
+  await expect
+    .poll(async () => resting.y - (await box(title)).y)
+    .toBeGreaterThan(2 * resting.height)
+  await expect(title).toBeVisible()
+})
+
+test('the style panel shows its last row whole', async ({ device, screen }) => {
+  await openTool(screen, device, screen.getByTestId('tool-text.style'))
+  const outline = await box(screen.getByRole('switch', 'Outline'))
+  await expect
+    .poll(async () =>
+      Math.abs(
+        (await box(screen.getByRole('switch', 'Shadow'))).height -
+          outline.height
+      )
+    )
+    .toBeLessThan(2)
 })
 
 test('the search field stays above the keyboard', async ({

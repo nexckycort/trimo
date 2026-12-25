@@ -105,7 +105,7 @@ export const audioTools: Tool[] = [
     isEnabled: (state) =>
       projectEndUs(state.project) > 0 || state.project.audioClips.length > 0,
     panel: AudioMixPanel,
-    snapPoints: [270, 430],
+    snapPoints: [240, 430],
   },
   {
     id: 'clip.volume',
@@ -158,7 +158,7 @@ export const audioTools: Tool[] = [
     order: 330,
     isEnabled: isVideoClipSelected,
     panel: ClipCleanupPanel,
-    snapPoints: [260],
+    snapPoints: [240],
   },
   {
     id: 'audio.volume',
@@ -224,7 +224,7 @@ export const audioTools: Tool[] = [
     scope: 'audio',
     order: 320,
     panel: AudioCleanupPanel,
-    snapPoints: [420],
+    snapPoints: [240, 420],
   },
   {
     id: 'audio.delete',
