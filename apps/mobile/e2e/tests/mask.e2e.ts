@@ -102,6 +102,25 @@ test('a line mask softens with its slider and resets its place', async ({
   await expect(feather).toHaveAccessibleName('Feather, 100%')
 })
 
+test('any color can fill the background', async ({ device, screen }) => {
+  await device.back()
+  await openTool(screen, device, screen.getByTestId('tool-background'))
+  const custom = screen.getByTestId('background-custom')
+  await custom.tap()
+  await screen.getByRole('textbox', 'Hex').fill('12AB9F')
+  await screen.getByRole('button', 'Apply').tap()
+  await expect(custom).toBeSelected()
+  await expect(screen.getByRole('radio', 'Recent color #12AB9F')).toBeChecked()
+
+  await custom.tap()
+  await expect(screen.getByRole('textbox', 'Hex')).toHaveValue('#12AB9F')
+  await screen.getByRole('button', 'Cancel').tap()
+  await screen.getByRole('button', 'White').tap()
+  await expect(custom).not.toBeSelected()
+  await screen.getByRole('button', 'Undo').tap()
+  await expect(custom).toBeSelected()
+})
+
 const MASKED = 0.05
 const MOVED = 0.03
 const HOLD_SECONDS = 10

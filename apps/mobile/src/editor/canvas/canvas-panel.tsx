@@ -9,9 +9,10 @@ import {
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { FlatList, StyleSheet, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
+import { CustomColorDialog } from '@/brand/custom-color-dialog'
 import { SwatchRow } from '@/brand/swatch-row'
 import { Slider, SliderValue } from '@/components/ui/slider'
 import { formatPercent } from '@/components/ui/slider-math'
@@ -93,6 +94,9 @@ export function BackgroundPicker() {
   const { edit } = useTool()
   const blurAmount = background.kind === 'blur' ? background.amount : 0.5
   const level = useSharedValue(blurAmount)
+  const [picking, setPicking] = useState(false)
+  const color = background.kind === 'color' ? background.color : null
+  const custom = isPreset(color) ? null : color
 
   useEffect(() => {
     level.set(blurAmount)
@@ -106,8 +110,8 @@ export function BackgroundPicker() {
     <View>
       <View style={styles.brand}>
         <SwatchRow
-          value={background.kind === 'color' ? background.color : null}
-          onChange={(color) => choose({ kind: 'color', color })}
+          value={color}
+          onChange={(next) => choose({ kind: 'color', color: next })}
         />
       </View>
       <FlatList
@@ -117,6 +121,30 @@ export function BackgroundPicker() {
         keyExtractor={optionKey}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.options}
+        ListHeaderComponent={
+          <FilterOption
+            label={strings.canvas.custom}
+            selected={custom !== null}
+            testID='background-custom'
+            onPress={() => setPicking(true)}
+          >
+            {custom ? (
+              <View
+                style={[StyleSheet.absoluteFill, { backgroundColor: custom }]}
+              />
+            ) : (
+              <SymbolView
+                name={{
+                  ios: 'paintpalette',
+                  android: 'palette',
+                  web: 'palette',
+                }}
+                size={18}
+                tintColor={colors.mutedForeground}
+              />
+            )}
+          </FilterOption>
+        }
         renderItem={({ item: option }) =>
           option.name === 'blur' ? (
             <FilterOption
@@ -137,10 +165,7 @@ export function BackgroundPicker() {
           ) : (
             <FilterOption
               label={strings.canvas.colors[option.name]}
-              selected={
-                background.kind === 'color' &&
-                background.color.toLowerCase() === option.color
-              }
+              selected={color?.toLowerCase() === option.color}
               onPress={() => choose({ kind: 'color', color: option.color })}
             >
               <View style={fills[option.name]} />
@@ -160,6 +185,12 @@ export function BackgroundPicker() {
           <SliderValue value={level} format={formatPercent} />
         </View>
       ) : null}
+      <CustomColorDialog
+        open={picking}
+        initial={color ?? '#ffffff'}
+        onOpenChange={setPicking}
+        onApply={(next) => choose({ kind: 'color', color: next })}
+      />
     </View>
   )
 }
@@ -172,6 +203,11 @@ const BACKGROUND_OPTIONS = [
   { name: 'blue', color: '#5b8cff' },
   { name: 'pink', color: '#ff3b5c' },
 ] as const
+
+const isPreset = (color: string | null) =>
+  BACKGROUND_OPTIONS.some(
+    (option) => 'color' in option && option.color === color?.toLowerCase()
+  )
 
 const fill = (backgroundColor: string) => ({
   ...StyleSheet.absoluteFill,

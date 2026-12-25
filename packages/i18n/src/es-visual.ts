@@ -84,6 +84,7 @@ export const esVisual: VisualStrings = {
     background: 'Fondo',
     original: 'Original',
     blur: 'Desenfoque',
+    custom: 'Otro color',
     blurStrength: 'Intensidad del desenfoque',
     colors: {
       black: 'Negro',

@@ -82,6 +82,7 @@ export const enVisual = {
     background: 'Background',
     original: 'Original',
     blur: 'Blur',
+    custom: 'Any color',
     blurStrength: 'Blur strength',
     colors: {
       black: 'Black',
