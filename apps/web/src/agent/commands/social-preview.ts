@@ -1,7 +1,7 @@
 import { AgentError } from '@trimo/agent'
 import type { Project } from '@trimo/core'
 import { media } from '@trimo/theme'
-import { textBoxAt } from '@/editor/preview/preview-hit'
+import { textBoxAt, textTarget } from '@/editor/preview/preview-hit'
 import {
   socialGeometry,
   type SocialLayout,
@@ -51,11 +51,7 @@ export const socialPreview = (
   ]
   const warnings = project.texts.flatMap((text) => {
     if (timeUs < text.startUs || timeUs >= text.endUs) return []
-    const target = {
-      text,
-      lines: text.text.split('\n').map((line) => line.length),
-    }
-    const box = textBoxAt(target, timeUs, canvas)
+    const box = textBoxAt(textTarget(text), timeUs, canvas)
     if (box.opacity <= 0.05) return []
     const radians = (box.rotation * Math.PI) / 180
     const width =

@@ -1,4 +1,6 @@
 import { useSelector } from '@tanstack/react-store'
+import { timelineTextId } from '@trimo/core'
+import { useMemo } from 'react'
 import { strings } from '@/i18n/strings'
 import { addFromBin } from '@/media/bin'
 import { MediaBin } from '@/media/media-bin'
@@ -36,10 +38,14 @@ const dropAsset = (timeUs: number, assetId: string) =>
 
 export function EditorTimeline() {
   const project = useLiveProject()
-  const selection = toTimelineSelection(useSelection())
+  const selection = toTimelineSelection(project, useSelection())
   const agentTouchedIds = useSelector(
     editorStore,
     (state) => state.agentTouchedIds
+  )
+  const touchedIds = useMemo(
+    () => agentTouchedIds.map((id) => timelineTextId(project.texts, id)),
+    [agentTouchedIds, project.texts]
   )
   return (
     <section
@@ -51,7 +57,7 @@ export function EditorTimeline() {
         <Timeline
           project={project}
           selection={selection}
-          agentTouchedIds={agentTouchedIds}
+          agentTouchedIds={touchedIds}
           playhead={playhead}
           media={editorMedia}
           initialView={initialView()}

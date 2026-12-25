@@ -1,32 +1,49 @@
 import {
   addText,
   addMotionTitles,
+  canSplitText,
   deleteText,
   duplicateText,
+  isCaption,
+  isDecoration,
+  isInTextBlock,
   MIN_TEXT_US,
   projectDurationUs,
+  splitText,
+  ungroupText,
 } from '@trimo/core'
 import AnimationIcon from '~icons/material-symbols/animation'
 import ContentCopyIcon from '~icons/material-symbols/content-copy'
+import ContentCutIcon from '~icons/material-symbols/content-cut'
 import DashboardIcon from '~icons/material-symbols/dashboard-outline'
 import DeleteIcon from '~icons/material-symbols/delete-outline'
 import EditIcon from '~icons/material-symbols/edit-outline'
 import FontDownloadIcon from '~icons/material-symbols/font-download-outline'
 import PaletteIcon from '~icons/material-symbols/palette-outline'
+import StyleIcon from '~icons/material-symbols/style-outline'
 import TextFieldsIcon from '~icons/material-symbols/text-fields'
 import TitleIcon from '~icons/material-symbols/title'
+import UngroupIcon from '~icons/material-symbols/ungroup'
 import { strings } from '@/i18n/strings'
 import { editorStore } from '../editor-store'
 import { writePlayheadUs } from '../timeline/playhead'
-import type { Tool } from '../tools/types'
+import type { Tool, ToolState } from '../tools/types'
 import { transport } from '../transport'
 import { TextAnimationPanel } from './animation-panel'
+import { applyDesign, FIRST_DESIGN } from './designs'
 import { TextEditPanel } from './edit-panel'
 import { FontPanel } from './font-panel'
+import { selectedTextOf } from './selected-text'
 import { TextStylePanel } from './style-panel'
 import { TextTemplatesPanel } from './templates-panel'
 
 export const TEXT_EDIT_TOOL = 'text.edit'
+const TEXT_TEMPLATES_TOOL = 'text.templates'
+
+const hasWords = (state: ToolState) => {
+  const text = selectedTextOf(state)
+  return text !== undefined && !isDecoration(text)
+}
 
 export const textTools: Tool[] = [
   {
@@ -59,6 +76,39 @@ export const textTools: Tool[] = [
         writePlayheadUs(transport.playhead, added.startUs)
       context.select({ scope: 'text', id: textId })
       context.openPanel(TEXT_EDIT_TOOL)
+    },
+  },
+  {
+    id: 'text.design',
+    label: strings.textDesigns.title,
+    icon: StyleIcon,
+    scope: 'menu:text',
+    order: 150,
+    shortcut: ['Shift+T'],
+    isEnabled: (state) => projectDurationUs(state.project) >= MIN_TEXT_US,
+    onPress: (context) => {
+      const textId = crypto.randomUUID()
+      context.edit((current) =>
+        applyDesign(
+          addText(
+            current,
+            textId,
+            context.playheadUs,
+            strings.text.placeholder
+          ),
+          textId,
+          FIRST_DESIGN,
+          context.playheadUs
+        )
+      )
+      const added = editorStore.state.history.present.texts.find(
+        (text) => text.id === textId
+      )
+      if (!added) return
+      if (context.playheadUs >= added.endUs)
+        writePlayheadUs(transport.playhead, added.startUs)
+      context.select({ scope: 'text', id: textId })
+      context.openPanel(TEXT_TEMPLATES_TOOL)
     },
   },
   ...(['title', 'lowerThird', 'credits', 'telemetry'] as const).map(
@@ -103,12 +153,16 @@ export const textTools: Tool[] = [
     })
   ),
   {
-    id: 'text.templates',
+    id: TEXT_TEMPLATES_TOOL,
     label: strings.textTemplates.title,
     icon: DashboardIcon,
     scope: 'text',
     order: 50,
     shortcut: ['Shift+T'],
+    isVisible: (state) => {
+      const text = selectedTextOf(state)
+      return text !== undefined && (hasWords(state) || isInTextBlock(text))
+    },
     panel: TextTemplatesPanel,
   },
   {
@@ -118,6 +172,7 @@ export const textTools: Tool[] = [
     scope: 'text',
     order: 100,
     shortcut: ['Enter', 'E'],
+    isVisible: hasWords,
     panel: TextEditPanel,
   },
   {
@@ -141,12 +196,50 @@ export const textTools: Tool[] = [
     },
   },
   {
+    id: 'text.split',
+    label: strings.editor.split,
+    icon: ContentCutIcon,
+    scope: 'text',
+    order: 105,
+    shortcut: ['S'],
+    isVisible: (state) => {
+      const text = selectedTextOf(state)
+      return text !== undefined && !isCaption(text)
+    },
+    onPress: (context) => {
+      const text = selectedTextOf(context)
+      if (!text || !canSplitText(text, context.playheadUs)) return
+      const nextId = crypto.randomUUID()
+      context.edit((current) =>
+        splitText(current, text.id, context.playheadUs, nextId)
+      )
+      context.select({ scope: 'text', id: nextId })
+    },
+  },
+  {
+    id: 'text.ungroup',
+    label: strings.textDesigns.ungroup,
+    icon: UngroupIcon,
+    scope: 'text',
+    order: 115,
+    shortcut: ['Shift+G'],
+    isVisible: (state) => {
+      const text = selectedTextOf(state)
+      return text !== undefined && isInTextBlock(text)
+    },
+    onPress: (context) => {
+      const id = context.selection?.id
+      if (id) context.edit((current) => ungroupText(current, id))
+    },
+  },
+  {
     id: 'text.font',
     label: strings.textStyle.font,
     icon: FontDownloadIcon,
     scope: 'text',
     order: 150,
     shortcut: ['F'],
+    isVisible: hasWords,
     panel: FontPanel,
   },
   {

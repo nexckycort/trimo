@@ -24,6 +24,8 @@ A design is a built-in template of two or three texts and up to three decoration
 - Applying one (`applyTextBlock`) keeps the time, the motion and the place of what was selected. The words the user wrote go to the slot with the same number; words without a slot go to a slot that still has sample words, or join the last one on a new line. Nothing is dropped. Captions are left alone.
 - A design has at most five layers. A test checks that, the fonts and that it fits a portrait video.
 
+In the panel, All starts with a row of chips: the single-text styles and one per category. Favorites holds both kinds, and My templates also saves whole blocks. A style applied to a block changes only the selected text. The tiles are static text drawn by the system at a small size (`block-sample.tsx`), so opening the panel decodes and animates nothing.
+
 To add one, append it to its category, add its name and words in both languages, and look at it on light and dark footage.
 
 `text-templates.json` is at version 2. A saved template holds either one `text` layer (a style, as in version 1) or the `blockText` and `decoration` layers of a block, with their words, places and boxes. Saving a block keeps its words as sample words.

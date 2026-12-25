@@ -13,6 +13,7 @@ Composite templates combine two or three texts, boxes and small decorations into
 - **In core, not in the apps.** The operations are block-aware, so the agent, mobile and web share them, and each one is a single undo step. `ungroupText` removes the id; a layer keeps the size it had, even one a loose text could not reach (`textSizeRange`).
 - **Decorations are glyphs.** Stars, tape, notes, brackets and underlines are characters of a small font we draw ourselves (`TrimoDecorations-Regular`, 11 KB, private use codepoints). A decoration is a `TextOverlay` in that font, so it takes a color, stroke, shadow and animation, is drawn at its final size by the text path of each engine, and needs no decoder, bitmap or engine change. The outlines are code (`packages/core/src/decoration-font`) and a test checks that the font in the repository is the one they build. Glyph order is part of the project format: new ones go at the end.
 - **Sample words.** `sample` marks words that came with a template. Editing them removes the mark, which is how applying another template tells the user's words from its own.
+- **On the preview.** A block has one box around all its layers (`textBlockFrame`, measured from font averages in `text-metrics.ts`) with the rotation of the selected text, and a dashed one around that text. A click inside picks the text under it before the decoration, so words stay reachable.
 - **Timeline.** A block takes one row and shows one item, led by its first text (`timelineTexts`).
 
 ## Alternatives

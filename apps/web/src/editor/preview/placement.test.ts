@@ -3,9 +3,14 @@ import {
   addCaptionCues,
   addKeyframe,
   addOverlay,
+  addText,
+  applyTextBlock,
   type Asset,
+  designLayers,
   setCaptionLinked,
+  TEXT_DESIGNS,
   textRotationOf,
+  ungroupText,
 } from '@trimo/core'
 import { threeClips } from '../timeline/fixtures.test-support'
 import { applyPlacement, placementTargetAt } from './placement'
@@ -120,4 +125,67 @@ describe('placement on the preview', () => {
       })
     ).toBe(project)
   })
+})
+
+const [design] = TEXT_DESIGNS
+if (!design) throw new Error('There are no text designs')
+const block = applyTextBlock(
+  addText(threeClips(), 't', 0, 'Your text'),
+  't',
+  designLayers(design, ['one', 'two', 'three']),
+  { timeUs: 0, placeholder: 'Your text' }
+)
+
+test('moving a layer after ungrouping keeps its size', () => {
+  const sizes = { small: 0.01, large: 0.45 }
+  const loose = ungroupText(
+    {
+      ...block,
+      texts: block.texts.map((text) => ({
+        ...text,
+        size: text.id === 't' ? sizes.small : sizes.large,
+      })),
+    },
+    't'
+  )
+  block.texts.forEach(({ id }) => {
+    const selection = { scope: 'text', id } as const
+    const target = placementTargetAt(loose, selection, 0, frame)!
+    const scale = id === 't' ? sizes.small : sizes.large
+    expect(target.limits.minScale).toBeLessThanOrEqual(scale)
+    expect(target.limits.maxScale).toBeGreaterThanOrEqual(scale)
+    const moved = applyPlacement(loose, selection, 0, {
+      ...target.placement,
+      x: 0.3,
+    })
+    expect(moved.texts.find((text) => text.id === id)).toMatchObject({
+      x: 0.3,
+      size: scale,
+    })
+  })
+})
+
+test('a text block has one box and moves, scales and turns as one', () => {
+  const selection = { scope: 'text', id: 't' } as const
+  const target = placementTargetAt(block, selection, 0, frame)!
+  expect(target.member?.base.height).toBeGreaterThan(0)
+  expect(target.placement.y).not.toBeCloseTo(target.member!.placement.y)
+
+  const wanted = {
+    ...target.placement,
+    x: 0.4,
+    y: 0.5,
+    scale: target.placement.scale * 1.5,
+    rotation: 45,
+  }
+  const next = placementTargetAt(
+    applyPlacement(block, selection, 0, wanted),
+    selection,
+    0,
+    frame
+  )!
+  expect(next.placement.x).toBeCloseTo(0.4)
+  expect(next.placement.y).toBeCloseTo(0.5)
+  expect(next.placement.scale).toBeCloseTo(wanted.scale)
+  expect(next.placement.rotation).toBeCloseTo(45)
 })

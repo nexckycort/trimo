@@ -105,11 +105,14 @@ export const favoriteTextTemplates = (
     (id) => TEXT_TEMPLATES.find((template) => template.id === id) ?? []
   )
 
-export const favoriteTextDesigns = (
+export const favoriteTextLooks = (
   favorites: readonly string[]
-): TextDesign[] =>
+): (TextTemplate | TextDesign)[] =>
   favorites.flatMap(
-    (id) => TEXT_DESIGNS.find((design) => design.id === id) ?? []
+    (id) =>
+      TEXT_TEMPLATES.find((template) => template.id === id) ??
+      TEXT_DESIGNS.find((design) => design.id === id) ??
+      []
   )
 
 export const saveTextTemplate = (

@@ -1,6 +1,6 @@
 export const enTextDesigns = {
   textDesigns: {
-    all: 'All designs',
+    title: 'Text design',
     category: 'Category',
     categories: {
       styles: 'Styles',
@@ -11,8 +11,6 @@ export const enTextDesigns = {
       minimal: 'Minimal',
     },
     ungroup: 'Ungroup',
-    split: 'Split',
-    decoration: 'Decoration',
     names: {
       stackedTags: 'Stacked tags',
       comicBurst: 'Comic burst',

@@ -1,4 +1,4 @@
-import { filterSegmentsOf, type Project } from '@trimo/core'
+import { filterSegmentsOf, type Project, timelineTextId } from '@trimo/core'
 import type { SelectionLane, TimelineSelection } from './timeline/scene'
 
 export type SelectionScope = SelectionLane
@@ -18,8 +18,16 @@ const ITEMS = {
 }
 
 export const toTimelineSelection = (
+  project: Project,
   selection: Selection | null
-): TimelineSelection => selection && { lane: selection.scope, id: selection.id }
+): TimelineSelection =>
+  selection && {
+    lane: selection.scope,
+    id:
+      selection.scope === 'text'
+        ? timelineTextId(project.texts, selection.id)
+        : selection.id,
+  }
 
 export const fromTimelineSelection = (
   selection: TimelineSelection

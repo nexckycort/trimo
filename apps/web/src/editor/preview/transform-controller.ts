@@ -32,6 +32,7 @@ import {
   moved,
   NO_GUIDES,
   outsideSafeArea,
+  type PlacedBox,
   type Placement,
   placedBox,
   type Point,
@@ -42,6 +43,7 @@ type Elements = {
   root: HTMLElement
   frame: HTMLElement
   box: HTMLElement
+  member: HTMLElement
   guideX: HTMLElement
   guideY: HTMLElement
   safeArea: HTMLElement
@@ -71,6 +73,13 @@ const ARROWS: Partial<Record<string, Point>> = {
   ArrowUp: { x: 0, y: -1 },
   ArrowDown: { x: 0, y: 1 },
 }
+
+const placeBox = (element: HTMLElement, box: PlacedBox) =>
+  Object.assign(element.style, {
+    width: `${box.size.width}px`,
+    height: `${box.size.height}px`,
+    transform: `translate(${box.center.x - box.size.width / 2}px, ${box.center.y - box.size.height / 2}px) rotate(${box.rotation}deg)`,
+  })
 
 export const mountTransformBox = (elements: Elements) => {
   const view = {
@@ -155,15 +164,17 @@ export const mountTransformBox = (elements: Elements) => {
       outsideSafeArea(box, frame)
         ? '1'
         : '0'
+    elements.member.hidden = !target?.member
     if (!target || !box) return
+    if (target.member)
+      placeBox(
+        elements.member,
+        placedBox(target.member.placement, target.member.base, frame)
+      )
     const inside = timeUs >= target.startUs && timeUs < target.endUs
     drawn.inside = inside
-    Object.assign(elements.box.style, {
-      width: `${box.size.width}px`,
-      height: `${box.size.height}px`,
-      opacity: inside || view.drag ? '1' : OUTSIDE_OPACITY,
-      transform: `translate(${box.center.x - box.size.width / 2}px, ${box.center.y - box.size.height / 2}px) rotate(${box.rotation}deg)`,
-    })
+    placeBox(elements.box, box)
+    elements.box.style.opacity = inside || view.drag ? '1' : OUTSIDE_OPACITY
   }
 
   const schedule = () => {
