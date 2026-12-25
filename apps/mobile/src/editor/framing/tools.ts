@@ -26,6 +26,6 @@ export const framingTools: Tool[] = [
     order: 510,
     isEnabled: clipHasSize,
     panel: CropPanel,
-    snapPoints: [240, 340],
+    snapPoints: [340],
   },
 ]

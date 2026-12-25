@@ -10,6 +10,6 @@ export const hslTools: Tool[] = [
     scope: 'clip',
     order: 415,
     panel: ClipHslPanel,
-    snapPoints: [240, 470],
+    snapPoints: [300, 470],
   },
 ]

@@ -83,10 +83,12 @@ const SheetDragContext = createContext<SheetDragValue | null>(null)
 
 export function SheetContent({
   snapPoints,
+  maxHeight,
   children,
 }: {
   side?: 'bottom'
   snapPoints?: readonly number[]
+  maxHeight?: number
   children: ReactNode
 }) {
   const styles = useStyles()
@@ -114,6 +116,7 @@ export function SheetContent({
       open={open}
       presence={presence}
       snapPoints={snapPoints}
+      maxHeight={maxHeight}
       onDismiss={close}
     >
       {children}
@@ -140,16 +143,30 @@ export function SheetContent({
   )
 }
 
+export function useSheetClearance() {
+  const insets = useSafeAreaInsets()
+  const window = useWindowDimensions()
+  if (insets.bottom === 0) return 0
+  return Math.max(
+    insets.bottom,
+    window.height < SHORT_WINDOW_HEIGHT
+      ? SHORT_WINDOW_CLEARANCE
+      : GESTURE_CLEARANCE
+  )
+}
+
 function SheetPanel({
   open,
   presence,
   snapPoints,
+  maxHeight,
   onDismiss,
   children,
 }: {
   open: boolean
   presence: Presence
   snapPoints: readonly number[] | undefined
+  maxHeight: number | undefined
   onDismiss: () => void
   children: ReactNode
 }) {
@@ -163,11 +180,7 @@ function SheetPanel({
   const [rest, setRest] = useState(0)
   const lift = useKeyboardLift(ref)
   const window = useWindowDimensions()
-  const clearance =
-    window.height < SHORT_WINDOW_HEIGHT
-      ? SHORT_WINDOW_CLEARANCE
-      : GESTURE_CLEARANCE
-  const bottom = insets.bottom === 0 ? 0 : Math.max(insets.bottom, clearance)
+  const bottom = useSheetClearance()
   const highest = window.height - insets.top
 
   useEffect(() => {
@@ -211,7 +224,9 @@ function SheetPanel({
           animatedStyle,
         ]}
       >
-        <View style={[styles.content, { height: snapPoints?.[rest] }]}>
+        <View
+          style={[styles.content, { height: snapPoints?.[rest], maxHeight }]}
+        >
           <SheetGrabber />
           {children}
         </View>

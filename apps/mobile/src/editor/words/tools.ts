@@ -19,6 +19,6 @@ export const wordTools: Tool[] = [
         (text) => text.id === state.selection?.id && !isDecoration(text)
       ),
     panel: WordsPanel,
-    snapPoints: [240, 460],
+    snapPoints: [300, 460],
   },
 ]

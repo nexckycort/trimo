@@ -3,6 +3,16 @@ export const DISMISS = -1
 const PROJECTION_S = 0.2
 const DISMISS_VELOCITY = 1200
 
+const MIN_STEP = 40
+
+export const restingSnapPoints = (
+  snapPoints: readonly number[],
+  resting: number
+) =>
+  (snapPoints[0] ?? 0) <= resting
+    ? snapPoints
+    : [resting, ...snapPoints.filter((point) => point >= resting + MIN_STEP)]
+
 export const sheetSnapIndex = (
   visible: number,
   velocityY: number,

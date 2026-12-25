@@ -211,6 +211,7 @@ export const textTools: Tool[] = [
     isVisible: hasWords,
     panel: FontPanel,
     snapPoints: [340, 560],
+    coversTransport: true,
   },
   {
     id: 'text.style',
@@ -223,6 +224,7 @@ export const textTools: Tool[] = [
     scope: 'text',
     order: 200,
     panel: TextStylePanel,
+    coversTransport: true,
   },
   {
     id: 'text.animation',

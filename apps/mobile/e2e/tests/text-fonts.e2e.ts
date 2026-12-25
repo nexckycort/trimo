@@ -41,13 +41,16 @@ test('the font list can be raised to show more fonts', async ({
 }) => {
   await openTool(screen, device, screen.getByTestId('tool-text.font'))
   const title = screen.getByRole('heading', 'Font')
+  await expect
+    .poll(async () => (await box(title)).y - (await box(title)).y)
+    .toBe(0)
   const resting = await box(title)
   const x = Math.round(resting.x + resting.width / 2)
   const y = Math.round(resting.y + resting.height / 2)
-  dragWithoutFling(device, { x, y }, { x, y: y - 4 * resting.height })
+  dragWithoutFling(device, { x, y }, { x, y: y - 8 * resting.height })
   await expect
     .poll(async () => resting.y - (await box(title)).y)
-    .toBeGreaterThan(2 * resting.height)
+    .toBeGreaterThan(4 * resting.height)
   await expect(title).toBeVisible()
 })
 
