@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/mobile'
 import { decodeProject, parseTransferCode } from '@trimo/core'
 import { expect } from 'e2e'
-import { freshApp } from './support/app.ts'
+import { freshApp, mediaOptimized } from './support/app.ts'
 import { openFixtureProject } from './support/project.ts'
 import {
   captionProject,
@@ -82,6 +82,7 @@ test('a project sent from a PC arrives on the phone and opens', async ({
     await expect(screen.getByTestId('timecode')).toBeVisible({
       timeout: 60_000,
     })
+    await mediaOptimized(screen)
     await screen.getByRole('button', 'Close').tap()
     await expect(screen.getByRole('button', 'From PC')).toBeVisible()
   } finally {

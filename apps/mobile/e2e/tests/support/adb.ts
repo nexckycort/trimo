@@ -41,3 +41,8 @@ export const appData = (device: Device, command: string) =>
     'shell',
     `su 0 sh -c 'cd /data/data/${PACKAGE} && ${command}'`
   ).trim()
+
+export const wipeAppData = (device: Device) => {
+  adb(device, 'shell', 'am', 'force-stop', PACKAGE)
+  appData(device, 'find . -mindepth 1 -delete')
+}

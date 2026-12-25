@@ -236,12 +236,12 @@ export const openTool = async (
     if (!(await tool.isVisible()))
       dragWithoutFling(
         device,
-        { x: Math.round(width * 0.8), y },
-        { x: Math.round(width * 0.25), y },
+        { x: Math.round(width * 0.9), y },
+        { x: Math.round(width * 0.2), y },
         0.15,
         3
       )
-    await expect(tool).toBeVisible({ timeout: 300 })
+    expect(await tool.isVisible()).toBe(true)
     expect((await box(tool)).x).toBe((await box(tool)).x)
   }).toPass({ timeout: 40_000 })
   await tool.tap()

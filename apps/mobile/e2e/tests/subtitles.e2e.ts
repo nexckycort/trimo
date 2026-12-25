@@ -1,7 +1,6 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
-import { freshApp } from './support/app.ts'
-import { openFixtureProject } from './support/project.ts'
+import { openSavedFixture } from './support/saved-project.ts'
 import { pickDownload, pushDownload } from './support/subtitles.ts'
 
 const SRT = [
@@ -16,10 +15,9 @@ const SRT = [
 ].join('\n')
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
   pushDownload(device, 'trimo-e2e-subtitles.srt', SRT)
   pushDownload(device, 'trimo-e2e-empty.srt', 'not a subtitle file\n')
-  await openFixtureProject(device, screen, 'captions')
+  await openSavedFixture({ app, device, screen }, 'captions')
   await screen.getByTestId('tool-text').tap()
   await screen.getByTestId('tool-text.captions').tap()
 })

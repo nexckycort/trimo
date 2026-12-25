@@ -1,13 +1,11 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Locator, type Screen } from 'e2e'
-import { freshApp } from './support/app.ts'
 import { colorShare } from './support/pixels.ts'
-import { openFixtureProject } from './support/project.ts'
+import { openSavedFixture } from './support/saved-project.ts'
 import { dragWithoutFling, openTool, scrubBy } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await openFixtureProject(device, screen, 'captions')
+  await openSavedFixture({ app, device, screen }, 'captions')
 })
 
 test('captions move together, an unlinked one stays put, and linking snaps it back', async ({

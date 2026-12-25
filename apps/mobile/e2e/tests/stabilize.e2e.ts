@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { clearLog, motionAnalyses } from './support/adb.ts'
 import { mediaOptimized, pickSeeded, SEEDED } from './support/app.ts'
-import { openSeededProject } from './support/seeded-project.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import { openTool, selectClipAt } from './support/timeline.ts'
 
 const HINT = 'Crops the picture a little to steady it.'

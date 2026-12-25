@@ -1,9 +1,7 @@
 import type { Device } from '@e2e-dev/mobile'
 import { type App, expect, type Locator, type Screen } from 'e2e'
-import { adb, PACKAGE } from './adb.ts'
+import { adb, PACKAGE, wipeAppData } from './adb.ts'
 import { seedMedia } from './media.ts'
-
-export const SAVED_PROJECT = '/data/local/tmp/trimo-e2e-project.tar'
 
 export const freshApp = async ({
   app,
@@ -14,10 +12,9 @@ export const freshApp = async ({
   device: Device
   screen: Screen
 }) => {
-  adb(device, 'shell', 'input keyevent KEYCODE_HOME && sleep 1')
+  adb(device, 'shell', 'input keyevent KEYCODE_HOME')
   adb(device, 'shell', 'am', 'force-stop', 'com.google.android.apps.photos')
-  await app.clearState()
-  adb(device, 'shell', `su 0 rm -f ${SAVED_PROJECT}`)
+  wipeAppData(device)
   adb(
     device,
     'shell',

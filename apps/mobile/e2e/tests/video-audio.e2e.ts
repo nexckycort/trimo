@@ -1,7 +1,7 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { pickSeeded, SEEDED } from './support/app.ts'
-import { openSeededProject } from './support/seeded-project.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import { scrubBy, tapTimeline } from './support/timeline.ts'
 
 const AUDIO_LANE = 140

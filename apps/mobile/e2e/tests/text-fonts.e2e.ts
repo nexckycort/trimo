@@ -5,7 +5,7 @@ import { expect, type Screen } from 'e2e'
 import { adb } from './support/adb.ts'
 import { box, createProject, killAndRelaunch } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
-import { openSeededProject } from './support/seeded-project.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import { pickDownload, pushDownload } from './support/subtitles.ts'
 import { openTool } from './support/timeline.ts'
 

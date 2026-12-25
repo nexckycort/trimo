@@ -4,7 +4,7 @@ import { expect, type Screen } from 'e2e'
 import { seed4kVideo } from './support/4k-media.ts'
 import { createProject, SEEDED } from './support/app.ts'
 import { pullLatestExport } from './support/exports.ts'
-import { openSeededProject } from './support/seeded-project.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import {
   cutOutMiddle,
   scrubBy,

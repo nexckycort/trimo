@@ -4,7 +4,7 @@ import { expect, type Locator } from 'e2e'
 import { adb, clearLog, density, playbackErrors } from './support/adb.ts'
 import { SEEDED } from './support/app.ts'
 import { pictureDifference, pixelDifference } from './support/pixels.ts'
-import { openSeededProject } from './support/seeded-project.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import {
   dragWithoutFling,
   openTool,

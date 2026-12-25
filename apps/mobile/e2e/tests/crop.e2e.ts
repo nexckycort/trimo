@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { box } from './support/app.ts'
-import { openSeededProject } from './support/seeded-project.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import { dragWithoutFling, openTool, selectClipAt } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {

@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { clearLog, playbackErrors } from './support/adb.ts'
 import { pickSeeded, SEEDED, tapOnceSettled } from './support/app.ts'
-import { openSeededProject } from './support/seeded-project.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import { scrubBy, selectClipAt, tapTimeline } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {

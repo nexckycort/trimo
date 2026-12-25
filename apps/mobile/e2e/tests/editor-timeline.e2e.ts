@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { density } from './support/adb.ts'
 import { centerBrightness } from './support/pixels.ts'
-import { openSeededProject } from './support/seeded-project.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import {
   cutOutMiddle,
   dragTimeline,

@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { adb } from './support/adb.ts'
 import { killAndRelaunch } from './support/app.ts'
-import { openSeededProject } from './support/seeded-project.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import {
   cutOutMiddle,
   scrubBy,

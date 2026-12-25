@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { density } from './support/adb.ts'
 import { inkInBand } from './support/pixels.ts'
-import { openSeededProject } from './support/seeded-project.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import { dragBy, pinchTimeline } from './support/timeline.ts'
 
 const RULER_DP = 22

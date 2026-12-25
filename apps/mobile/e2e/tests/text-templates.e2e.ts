@@ -2,7 +2,7 @@ import { type Device, test } from '@e2e-dev/mobile'
 import { type App, expect, type Screen } from 'e2e'
 import { appData } from './support/adb.ts'
 import { createProject, killAndRelaunch } from './support/app.ts'
-import { openSeededProject } from './support/seeded-project.ts'
+import { openSeededProject } from './support/saved-project.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await openSeededProject({ app, device, screen })

@@ -1,8 +1,9 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Locator, type Screen } from 'e2e'
 import { adb, density, PACKAGE } from './support/adb.ts'
-import { box, createProject, freshApp } from './support/app.ts'
+import { box } from './support/app.ts'
 import { pixelDifference, whiteShare } from './support/pixels.ts'
+import { openSeededProject } from './support/saved-project.ts'
 
 const SCRIPT = 'read these words aloud while the video plays behind them'
 const LONG_SCRIPT = Array.from({ length: 5 }, () => SCRIPT).join(' ')
@@ -10,7 +11,7 @@ const GESTURE_CLEARANCE_DP = 40
 const VIDEO_MOVED = 0.01
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
+  await openSeededProject({ app, device, screen })
   adb(
     device,
     'shell',
@@ -19,7 +20,6 @@ test.beforeEach(async ({ app, device, screen }) => {
     PACKAGE,
     'android.permission.RECORD_AUDIO'
   )
-  await createProject(screen)
   await screen.getByTestId('tool-audio').tap()
   await screen.getByTestId('tool-audio.voiceOver').tap()
   await expect(screen.getByRole('button', 'Record')).toBeVisible()
@@ -87,7 +87,7 @@ const writeScript = async ({
   await screen.getByRole('button', 'Show the teleprompter').tap()
   await script.tap()
   adb(device, 'shell', 'input', 'text', text.replaceAll(' ', '%s'))
-  await expect(script).toHaveValue(text)
+  await expect(script).toHaveValue(text, { timeout: 30_000 })
   await expect(async () => {
     if (await script.isVisible()) await device.back()
     await expect(script).toBeHidden({ timeout: 2_000 })

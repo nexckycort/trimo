@@ -2,7 +2,7 @@ import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { latestExportMs } from './support/adb.ts'
 import { centerBrightness } from './support/pixels.ts'
-import { openSeededProject } from './support/seeded-project.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import {
   openTool,
   scrubBy,

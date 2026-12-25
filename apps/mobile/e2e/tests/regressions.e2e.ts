@@ -9,7 +9,7 @@ import {
   pixelDifference,
   whiteShare,
 } from './support/pixels.ts'
-import { openSeededProject } from './support/seeded-project.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import {
   dragWithoutFling,
   openTool,

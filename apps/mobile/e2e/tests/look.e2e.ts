@@ -3,7 +3,7 @@ import { expect, type Locator } from 'e2e'
 import { adb, PACKAGE } from './support/adb.ts'
 import { box, killAndRelaunch } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
-import { openSeededProject } from './support/seeded-project.ts'
+import { openSeededProject } from './support/saved-project.ts'
 import {
   dragWithoutFling,
   holdDrag,

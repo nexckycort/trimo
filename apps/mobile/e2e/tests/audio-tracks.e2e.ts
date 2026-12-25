@@ -1,11 +1,9 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
-import { freshApp } from './support/app.ts'
-import { openFixtureProject } from './support/project.ts'
+import { openSavedFixture } from './support/saved-project.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
-  await freshApp({ app, device, screen })
-  await openFixtureProject(device, screen, 'audio-tracks')
+  await openSavedFixture({ app, device, screen }, 'audio-tracks')
 })
 
 test('an older project keeps its overlapping audio on two tracks, and each track mutes on its own', async ({
