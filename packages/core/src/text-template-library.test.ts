@@ -10,7 +10,7 @@ import {
   deleteTextTemplate,
   EMPTY_TEXT_TEMPLATE_LIBRARY,
   encodeTextTemplateLibrary,
-  favoriteTextTemplates,
+  favoriteTextLooks,
   isSavedTextTemplateApplied,
   renameTextTemplate,
   type SavedTextTemplate,
@@ -272,17 +272,17 @@ describe('the library', () => {
   })
 
   test('keeps favorites in the order they were added', () => {
-    const favorites = ['retro', 'impact', 'unknown'].reduce(
+    const favorites = ['retro', 'stackedTags', 'unknown'].reduce(
       toggleFavoriteTextTemplate,
       library
     ).favorites
-    expect(favoriteTextTemplates(favorites).map((item) => item.id)).toEqual([
+    expect(favoriteTextLooks(favorites).map((item) => item.id)).toEqual([
       'retro',
-      'impact',
+      'stackedTags',
     ])
     expect(
       toggleFavoriteTextTemplate({ ...library, favorites }, 'retro').favorites
-    ).toEqual(['impact', 'unknown'])
+    ).toEqual(['stackedTags', 'unknown'])
   })
 })
 

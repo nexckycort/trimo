@@ -14,11 +14,14 @@ type TileProps = {
   label: string
   selected?: boolean
   testID: string
+  width?: number
   onPress: () => void
   onLongPress?: () => void
 }
 
-export const TEMPLATE_HEIGHT = 76
+const TILE_WIDTH = 92
+export const TILE_HEIGHT = 64
+export const TEMPLATE_HEIGHT = TILE_HEIGHT + 20
 
 export function TemplateTile({
   look,
@@ -48,6 +51,7 @@ export function TileFrame({
   label,
   selected = false,
   testID,
+  width = TILE_WIDTH,
   onPress,
   onLongPress,
   children,
@@ -61,9 +65,11 @@ export function TileFrame({
       testID={testID}
       onPress={onPress}
       onLongPress={onLongPress}
-      style={styles.option}
+      style={[styles.option, { width }]}
     >
-      <View style={[styles.tile, selected && styles.selected]}>{children}</View>
+      <View style={[styles.tile, { width }, selected && styles.selected]}>
+        {children}
+      </View>
       <Text
         style={[styles.label, selected && styles.selectedLabel]}
         numberOfLines={1}
@@ -82,10 +88,9 @@ const lookStyle = (look: Look) => ({
 })
 
 const useStyles = createStyles((colors) => ({
-  option: { alignItems: 'center', gap: Spacing.xs, width: 92 },
+  option: { alignItems: 'center', gap: Spacing.xs },
   tile: {
-    width: 92,
-    height: 56,
+    height: TILE_HEIGHT,
     borderRadius: 10,
     borderCurve: 'continuous',
     borderWidth: 2,

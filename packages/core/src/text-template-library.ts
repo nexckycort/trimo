@@ -98,13 +98,6 @@ export const toggleFavoriteTextTemplate = (
   favorites: toggleInFavorites(library.favorites, templateId),
 })
 
-export const favoriteTextTemplates = (
-  favorites: readonly string[]
-): TextTemplate[] =>
-  favorites.flatMap(
-    (id) => TEXT_TEMPLATES.find((template) => template.id === id) ?? []
-  )
-
 export const favoriteTextLooks = (
   favorites: readonly string[]
 ): (TextTemplate | TextDesign)[] =>

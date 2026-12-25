@@ -1,4 +1,4 @@
-import { styleText, type TextOverlay } from '@trimo/core'
+import { isDecoration, styleText, type TextOverlay } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { SymbolView } from 'expo-symbols'
 import { useState } from 'react'
@@ -13,7 +13,7 @@ export function TextTab() {
   const styles = useStyles()
   const colors = useColors()
   const { edit, seek } = useTool()
-  const texts = useProject().texts
+  const texts = useProject().texts.filter((text) => !isDecoration(text))
   const [editingId, setEditingId] = useState<string | null>(null)
   const editing = texts.find((text) => text.id === editingId)
 

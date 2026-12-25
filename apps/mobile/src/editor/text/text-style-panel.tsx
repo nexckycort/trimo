@@ -1,6 +1,8 @@
 import {
   DEFAULT_TEXT_BOX,
-  placeLinkedTexts,
+  isDecoration,
+  resizeLinkedTexts,
+  steadyTextSize,
   styleLinkedTexts,
   type TextOverlay,
   type TextStyle,
@@ -65,7 +67,7 @@ export const useRestyleText = () => {
     edit((current) =>
       style.size === undefined
         ? styleLinkedTexts(current, text.id, style)
-        : placeLinkedTexts(current, text.id, timeUs, { size: style.size })
+        : resizeLinkedTexts(current, text.id, timeUs, style.size)
     )
     if (style.size !== undefined) rememberCaptionPlacement(text)
   }
@@ -80,7 +82,9 @@ export function TextStylePanel() {
 export function TextStyleControls({ text }: { text: TextOverlay }) {
   const styles = useStyles()
   const restyle = useRestyleText()
-  const size = SIZES.find((candidate) => candidate.value === text.size)
+  const shown = steadyTextSize(text)
+  const size = SIZES.find((candidate) => candidate.value === shown)
+  const hasWords = !isDecoration(text)
   return (
     <View style={styles.panel}>
       <SwatchRow
@@ -107,57 +111,61 @@ export function TextStyleControls({ text }: { text: TextOverlay }) {
           />
         ))}
       </View>
-      <View style={styles.row}>
-        <ToggleGroup
-          type='single'
-          value={size?.key ?? ''}
-          accessibilityLabel={strings.text.size}
-          onValueChange={(key) => {
-            const next = SIZES.find((candidate) => candidate.key === key)
-            if (next) restyle(text, { size: next.value })
-          }}
-        >
-          {SIZES.map((option) => (
-            <ToggleGroupItem
-              key={option.key}
-              value={option.key}
-              accessibilityLabel={strings.text.sizes[option.key].label}
-            >
-              <ToggleGroupItemText>
-                {strings.text.sizes[option.key].short}
-              </ToggleGroupItemText>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        <ToggleGroup
-          type='single'
-          value={text.align}
-          accessibilityLabel={strings.textStyle.align}
-          onValueChange={(key) => {
-            const align = ALIGNS.find((option) => option.key === key)?.key
-            if (align) restyle(text, { align })
-          }}
-        >
-          {ALIGNS.map((option) => (
-            <ToggleGroupItem
-              key={option.key}
-              value={option.key}
-              accessibilityLabel={strings.textStyle.aligns[option.key]}
-            >
-              <ToggleGroupItemIcon name={option.symbol} />
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </View>
+      {hasWords ? (
+        <View style={styles.row}>
+          <ToggleGroup
+            type='single'
+            value={size?.key ?? ''}
+            accessibilityLabel={strings.text.size}
+            onValueChange={(key) => {
+              const next = SIZES.find((candidate) => candidate.key === key)
+              if (next) restyle(text, { size: next.value })
+            }}
+          >
+            {SIZES.map((option) => (
+              <ToggleGroupItem
+                key={option.key}
+                value={option.key}
+                accessibilityLabel={strings.text.sizes[option.key].label}
+              >
+                <ToggleGroupItemText>
+                  {strings.text.sizes[option.key].short}
+                </ToggleGroupItemText>
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <ToggleGroup
+            type='single'
+            value={text.align}
+            accessibilityLabel={strings.textStyle.align}
+            onValueChange={(key) => {
+              const align = ALIGNS.find((option) => option.key === key)?.key
+              if (align) restyle(text, { align })
+            }}
+          >
+            {ALIGNS.map((option) => (
+              <ToggleGroupItem
+                key={option.key}
+                value={option.key}
+                accessibilityLabel={strings.textStyle.aligns[option.key]}
+              >
+                <ToggleGroupItemIcon name={option.symbol} />
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </View>
+      ) : null}
       <View style={styles.toggles}>
-        <StyleToggle
-          label={strings.text.background}
-          symbol={BACKGROUND}
-          checked={text.background}
-          onCheckedChange={(background) =>
-            restyle(text, { background, box: null })
-          }
-        />
+        {hasWords ? (
+          <StyleToggle
+            label={strings.text.background}
+            symbol={BACKGROUND}
+            checked={text.background}
+            onCheckedChange={(background) =>
+              restyle(text, { background, box: null })
+            }
+          />
+        ) : null}
         {text.background ? (
           <StyleToggle
             label={strings.text.boxLines}

@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { create } from 'zustand'
 import { useEditor } from '../editor-store'
 import { isAnimatedText } from '../timeline/text-animation'
+import { useBlockMembers } from './use-block-members'
 
 type EngineTextState = { animating: boolean; held: boolean }
 
@@ -20,18 +21,18 @@ export const useShowAnimatedText = () =>
 export const holdText = (held: boolean) => useEngineText.setState({ held })
 
 export const useEngineDraws = (
-  text: TextOverlay | undefined,
+  texts: readonly TextOverlay[],
   isPlaying: boolean
 ) => {
   const moving = useEngineText(
     (state) => (isPlaying || state.animating) && !state.held
   )
-  return moving && text !== undefined && isAnimatedText(text)
+  return moving && texts.some(isAnimatedText)
 }
 
 export const useHiddenTextIds = (isPlaying: boolean): readonly string[] => {
-  const selected = useEditor((state) =>
-    state.history.present.texts.find((text) => text.id === state.selectedTextId)
-  )
-  return useEngineDraws(selected, isPlaying) || !selected ? [] : [selected.id]
+  const selected = useBlockMembers(useEditor((state) => state.selectedTextId))
+  return useEngineDraws(selected, isPlaying)
+    ? []
+    : selected.map((text) => text.id)
 }
