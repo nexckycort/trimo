@@ -42,6 +42,7 @@ export const enTemplates = {
     fromNewerVersion:
       'This template was made with a newer version of Trimo. Update the app to use it.',
     mine: 'Your templates',
+    drafts: 'Pick up where you left off',
     yearEnd: {
       name: 'My 2026 rewind',
       tagline: 'Your year, cut to the beat',

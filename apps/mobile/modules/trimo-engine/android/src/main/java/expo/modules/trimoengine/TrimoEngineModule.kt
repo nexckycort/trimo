@@ -12,6 +12,8 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -99,7 +101,9 @@ class TrimoEngineModule : Module() {
 
     AsyncFunction("pickMedia") Coroutine { options: PickMediaOptions ->
       withContext(Dispatchers.IO) {
-        galleryLauncher.launch(options).map { gallery.describe(it, options) }
+        galleryLauncher.launch(options).chunked(PARALLEL_READS).flatMap { picked ->
+          picked.map { async { gallery.describe(it, options) } }.awaitAll()
+        }
       }
     }
 
@@ -303,5 +307,9 @@ class TrimoEngineModule : Module() {
         view.release()
       }
     }
+  }
+
+  private companion object {
+    const val PARALLEL_READS = 4
   }
 }

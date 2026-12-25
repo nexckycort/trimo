@@ -1,9 +1,9 @@
-import type { Template } from '@trimo/core'
+import type { Picks, Template } from '@trimo/core'
 import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { strings } from '@/i18n/strings'
-import { loadTemplate } from '@/lib/template-storage'
+import { loadPicks, loadTemplate } from '@/lib/template-storage'
 import { FillTemplateScreen } from '@/templates/fill-template-screen'
 import { createStyles, useColors } from '@/theme/use-theme'
 
@@ -13,21 +13,24 @@ export default function TemplateRoute() {
   const params = useLocalSearchParams<{ id: string }>()
   const [opened, setOpened] = useState<
     | { status: 'Loading' | 'Missing' | 'Corrupt' | 'FromNewerVersion' }
-    | { status: 'Ok'; template: Template }
+    | { status: 'Ok'; template: Template; picks: Picks }
   >({ status: 'Loading' })
 
   useEffect(() => {
-    void loadTemplate(params.id).then((result) =>
-      setOpened(
-        result._tag === 'Ok'
-          ? { status: 'Ok', template: result.template }
-          : { status: result._tag }
-      )
+    void Promise.all([loadTemplate(params.id), loadPicks(params.id)]).then(
+      ([result, picks]) =>
+        setOpened(
+          result._tag === 'Ok'
+            ? { status: 'Ok', template: result.template, picks }
+            : { status: result._tag }
+        )
     )
   }, [params.id])
 
   if (opened.status === 'Ok')
-    return <FillTemplateScreen template={opened.template} />
+    return (
+      <FillTemplateScreen template={opened.template} saved={opened.picks} />
+    )
   return (
     <View style={styles.center}>
       {opened.status === 'Loading' ? (

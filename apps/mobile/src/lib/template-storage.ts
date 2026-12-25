@@ -1,9 +1,12 @@
 import {
   createTemplate,
   type DecodedTemplate,
+  decodePicks,
   decodeTemplate,
+  encodePicks,
   encodeTemplate,
   isBuiltInTemplate,
+  type Picks,
   type Project,
   type Template,
   uniqueName,
@@ -20,6 +23,23 @@ import {
 } from './library'
 
 const templateFile = (id: string) => new File(templatesDir(), `${id}.json`)
+
+const picksFile = (id: string) => new File(templatesDir(), `${id}.picks`)
+
+export const hasPicks = (templateId: string) => picksFile(templateId).exists
+
+export const loadPicks = async (templateId: string): Promise<Picks> =>
+  hasPicks(templateId)
+    ? decodePicks(await readLibraryFile(picksFile(templateId)))
+    : []
+
+export const savePicks = (templateId: string, picks: Picks) =>
+  picksFile(templateId).write(encodePicks(picks))
+
+export const forgetPicks = (templateId: string) => {
+  const file = picksFile(templateId)
+  if (file.exists) file.delete()
+}
 
 const sourceFile = (projectId: string) =>
   new File(projectsDir(), `${projectId}.template`)
@@ -74,10 +94,13 @@ export const renameTemplate = async (id: string, name: string) => {
 export const deleteTemplate = async (id: string) => {
   const decoded = await loadTemplate(id)
   if (decoded._tag !== 'Ok') return
+  const picks = await loadPicks(id)
   const file = templateFile(id)
   file.delete()
+  forgetPicks(id)
   await deleteUnreferencedMedia(
     [
+      ...picks.filter((pick) => pick !== undefined),
       ...Object.values(decoded.template.project.assets),
       ...Object.values(decoded.template.project.luts ?? {}),
       ...Object.values(decoded.template.project.fonts ?? {}),

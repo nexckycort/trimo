@@ -1,7 +1,12 @@
 import { setClipCrop } from '../framing.ts'
 import { type Asset, type Crop, NO_CROP, type Project } from '../project.ts'
 import type { Picks } from '../template-picks.ts'
-import { setSlotStart, slotFit, slotStartRange } from '../template.ts'
+import {
+  setSlotStart,
+  slotFit,
+  slotStartRange,
+  type Template,
+} from '../template.ts'
 import { YEAR_END_ID } from './year-end.ts'
 
 export * from './year-end.ts'
@@ -9,6 +14,11 @@ export type { YearEndWords } from './year-end-texts.ts'
 
 export const isBuiltInTemplate = (templateId: string) =>
   templateId === YEAR_END_ID
+
+export const assignPicks = (template: Template, picks: Picks): Picks =>
+  isBuiltInTemplate(template.id)
+    ? spreadPicks(template.project, picks)
+    : template.project.clips.map((_, index) => picks[index])
 
 export const spreadPicks = (project: Project, picks: Picks): Picks => {
   const media = picks.filter((pick) => pick !== undefined)

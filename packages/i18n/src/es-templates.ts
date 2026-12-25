@@ -46,6 +46,7 @@ export const esTemplates: TemplateStrings = {
     fromNewerVersion:
       'Esta plantilla se hizo con una versión más nueva de Trimo. Actualiza la app para usarla.',
     mine: 'Tus plantillas',
+    drafts: 'Sigue donde quedaste',
     yearEnd: {
       name: 'Así fue mi 2026',
       tagline: 'Tu año, al ritmo de la música',
