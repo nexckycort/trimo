@@ -1,4 +1,5 @@
-import type { Project } from '@trimo/core'
+import { blockLead, blockMembers, type Project } from '@trimo/core'
+import { Struct } from 'effect'
 import { AgentError } from './errors.ts'
 import type { EditOp } from './ops/index.ts'
 import type { TimelineSpec } from './timeline-spec.ts'
@@ -219,11 +220,22 @@ export const compileTimeline = (
       spec.texts.flatMap((item) => (item.id ? [item.id] : []))
     )
     project.texts
-      .filter((item) => !textIds.has(item.id))
+      .filter((item) => {
+        const members = blockMembers(project.texts, item.id)
+        return (
+          members[0] === item && !members.some((text) => textIds.has(text.id))
+        )
+      })
       .forEach((item) =>
         ops.push({ op: 'delete_item', kind: 'text', id: item.id })
       )
-    spec.texts.forEach((item) => {
+    const followsItsBlock = (id: string | undefined) =>
+      id !== undefined &&
+      (blockLead(
+        blockMembers(project.texts, id).filter((text) => textIds.has(text.id))
+      )?.id ?? id) !== id
+    spec.texts.forEach((listed) => {
+      const item = followsItsBlock(listed.id) ? contentOf(listed) : listed
       const existing =
         item.id && project.texts.some((current) => current.id === item.id)
       const id =
@@ -250,7 +262,7 @@ export const compileTimeline = (
           op: 'add_text',
           id,
           text: item.text,
-          startUs: item.startUs,
+          startUs: listed.startUs,
           ...(item.endUs !== undefined && { endUs: item.endUs }),
           ...(item.background !== undefined && {
             background: item.background,
@@ -263,6 +275,7 @@ export const compileTimeline = (
           ...(item.font && { font: item.font }),
           ...(item.align && { align: item.align }),
           ...(item.rotation !== undefined && { rotation: item.rotation }),
+          ...(item.box !== undefined && { box: item.box }),
           ...(item.stroke !== undefined && { stroke: item.stroke }),
           ...(item.shadow !== undefined && { shadow: item.shadow }),
           ...(item.animIn !== undefined && { animIn: item.animIn }),
@@ -279,6 +292,7 @@ export const compileTimeline = (
             item.font ||
             item.align ||
             item.background !== undefined ||
+            item.box !== undefined ||
             item.stroke !== undefined ||
             item.shadow !== undefined) && {
             style: {
@@ -288,6 +302,7 @@ export const compileTimeline = (
               ...(item.background !== undefined && {
                 background: item.background,
               }),
+              ...(item.box !== undefined && { box: item.box }),
               ...(item.stroke !== undefined && { stroke: item.stroke }),
               ...(item.shadow !== undefined && { shadow: item.shadow }),
             },
@@ -399,6 +414,22 @@ export const compileTimeline = (
   }
   return ops
 }
+
+type TextSpec = NonNullable<TimelineSpec['texts']>[number]
+
+const PLACED_BY_THE_LEAD = [
+  'startUs',
+  'endUs',
+  'x',
+  'y',
+  'size',
+  'rotation',
+] as const
+
+const contentOf = (
+  text: TextSpec
+): Omit<TextSpec, 'startUs'> & Partial<TextSpec> =>
+  Struct.omit(text, PLACED_BY_THE_LEAD)
 
 const nextUniqueId = (used: Set<string>, next: () => string): string => {
   const id = next()

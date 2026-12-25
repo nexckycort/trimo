@@ -1,15 +1,18 @@
 import { describe, expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { FONT_CATALOG, SYSTEM_FONT } from '@trimo/core'
+import { DECORATION_FONT, FONT_CATALOG, SYSTEM_FONT } from '@trimo/core'
 import { catalogFontFiles, timelineFontIds } from './fonts.ts'
 import { fontUrisOf, isStoredFont } from './stored.ts'
 
-test('every catalog font has a file to load', () => {
-  const missing = FONT_CATALOG.filter(
-    (font) =>
-      font.id !== SYSTEM_FONT &&
-      !existsSync(fileURLToPath(catalogFontFiles(font.id)[0]!.url))
+test('every bundled font has a file to load', () => {
+  const missing = [
+    ...FONT_CATALOG.map((font) => font.id),
+    DECORATION_FONT,
+  ].filter(
+    (id) =>
+      id !== SYSTEM_FONT &&
+      !existsSync(fileURLToPath(catalogFontFiles(id)[0]!.url))
   )
   expect(missing).toEqual([])
 })

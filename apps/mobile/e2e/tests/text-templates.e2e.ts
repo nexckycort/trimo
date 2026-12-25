@@ -99,7 +99,7 @@ test('a newer or damaged templates file is reported and kept', async ({
 })
 
 const LIBRARY = 'files/text-templates.json'
-const NEWER = '{"version":2}'
+const NEWER = '{"version":3}'
 const DAMAGED = '{"version":1'
 
 const replaceLibrary = (device: Device, json: string) =>

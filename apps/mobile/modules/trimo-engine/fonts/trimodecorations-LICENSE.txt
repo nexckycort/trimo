@@ -1,0 +1,3 @@
+Trimo Decorations was drawn for Trimo and is covered by the MIT License at the
+root of this repository. Its outlines live in
+packages/core/src/decoration-font/shapes.ts.

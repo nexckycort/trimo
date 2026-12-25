@@ -1,20 +1,20 @@
 import { describe, expect, test } from 'bun:test'
 import { projectWith, videoAsset } from './fixtures.test-support.ts'
 import { addProjectFont } from './font-library.ts'
-import { setTextPlacementAt } from './keyframes.ts'
 import type { Project } from './project.ts'
+import { setTextPlacementAt } from './text-placement.ts'
+import { textTemplateLayerOf } from './text-template-layers.ts'
 import {
   applySavedTextTemplate,
   decodeTextTemplateLibrary,
   deleteTextTemplate,
   EMPTY_TEXT_TEMPLATE_LIBRARY,
   encodeTextTemplateLibrary,
-  favoriteTextTemplates,
+  favoriteTextLooks,
   isSavedTextTemplateApplied,
   renameTextTemplate,
   type SavedTextTemplate,
   saveTextTemplate,
-  textTemplateLayerOf,
   toggleFavoriteTextTemplate,
 } from './text-template-library.ts'
 import {
@@ -98,13 +98,10 @@ describe('applySavedTextTemplate', () => {
     const project = styled()
     const before = textOf(project, 'target')
     const source = textOf(project, 'source')
-    const applied = applySavedTextTemplate(
-      project,
-      'target',
-      saved(project),
-      5_000_000,
-      []
-    )
+    const applied = applySavedTextTemplate(project, 'target', saved(project), {
+      timeUs: 5_000_000,
+      fonts: [],
+    })
     expect(textOf(applied, 'target')).toEqual({
       ...before,
       ...Object.fromEntries(LOOK.map((field) => [field, source[field]])),
@@ -114,29 +111,35 @@ describe('applySavedTextTemplate', () => {
 
   test('returns the same project when the look is already applied', () => {
     const project = styled()
-    const once = applySavedTextTemplate(
-      project,
-      'target',
-      saved(project),
-      0,
-      []
-    )
-    expect(applySavedTextTemplate(once, 'target', saved(project), 0, [])).toBe(
-      once
-    )
+    const once = applySavedTextTemplate(project, 'target', saved(project), {
+      timeUs: 0,
+      fonts: [],
+    })
+    expect(
+      applySavedTextTemplate(once, 'target', saved(project), {
+        timeUs: 0,
+        fonts: [],
+      })
+    ).toBe(once)
   })
 
   test('returns the same project for a missing text', () => {
     const project = styled()
     expect(
-      applySavedTextTemplate(project, 'missing', saved(project), 0, [FONT])
+      applySavedTextTemplate(project, 'missing', saved(project), {
+        timeUs: 0,
+        fonts: [FONT],
+      })
     ).toBe(project)
   })
 
   test('replaces the loop and the options of an animation', () => {
     const plain = saved(withTexts())
     const applied = textOf(
-      applySavedTextTemplate(styled(), 'source', plain, 0, []),
+      applySavedTextTemplate(styled(), 'source', plain, {
+        timeUs: 0,
+        fonts: [],
+      }),
       'source'
     )
     expect(applied.animIn).toEqual({ kind: 'none', durationUs: 400_000 })
@@ -148,13 +151,10 @@ describe('applySavedTextTemplate', () => {
     const project = styleTextRange(styled(), 'target', 0, 5, {
       color: '#ff453a',
     })
-    const applied = applySavedTextTemplate(
-      project,
-      'target',
-      saved(project),
-      0,
-      []
-    )
+    const applied = applySavedTextTemplate(project, 'target', saved(project), {
+      timeUs: 0,
+      fonts: [],
+    })
     expect(textOf(applied, 'target').spans).toEqual(
       textOf(project, 'target').spans
     )
@@ -166,8 +166,7 @@ describe('applySavedTextTemplate', () => {
       { ...captioned, texts: captioned.texts.map(asCaption) },
       'target',
       saved(styled()),
-      0,
-      []
+      { timeUs: 0, fonts: [] }
     )
     expect(applied.texts.map((text) => [text.font, text.size])).toEqual([
       ['Anton-Regular', 0.09],
@@ -181,8 +180,7 @@ describe('applySavedTextTemplate', () => {
       withTexts(),
       'target',
       saved(project),
-      0,
-      [FONT]
+      { timeUs: 0, fonts: [FONT] }
     )
     expect(textOf(applied, 'target').font).toBe(FONT.id)
     expect(applied.fonts).toEqual({ [FONT.id]: FONT })
@@ -193,13 +191,10 @@ describe('applySavedTextTemplate', () => {
       styleText(withTexts(), 'source', { font: FONT.id }),
       FONT
     )
-    const applied = applySavedTextTemplate(
-      project,
-      'target',
-      saved(project),
-      0,
-      []
-    )
+    const applied = applySavedTextTemplate(project, 'target', saved(project), {
+      timeUs: 0,
+      fonts: [],
+    })
     expect(textOf(applied, 'target').font).toBe(FONT.id)
   })
 
@@ -209,8 +204,7 @@ describe('applySavedTextTemplate', () => {
       withTexts(),
       'target',
       saved(project),
-      0,
-      []
+      { timeUs: 0, fonts: [] }
     )
     expect(textOf(applied, 'target').font).toBe(SYSTEM_FONT)
     expect(applied.fonts).toBeUndefined()
@@ -240,12 +234,13 @@ describe('isSavedTextTemplateApplied', () => {
   test('matches until the text is restyled', () => {
     const project = styled()
     const template = saved(project)
-    expect(
-      isSavedTextTemplateApplied(textOf(project, 'source'), template)
-    ).toBe(true)
+    expect(isSavedTextTemplateApplied(project.texts, 'source', template)).toBe(
+      true
+    )
     expect(
       isSavedTextTemplateApplied(
-        textOf(styleText(project, 'source', { size: 0.05 }), 'source'),
+        styleText(project, 'source', { size: 0.05 }).texts,
+        'source',
         template
       )
     ).toBe(false)
@@ -277,17 +272,17 @@ describe('the library', () => {
   })
 
   test('keeps favorites in the order they were added', () => {
-    const favorites = ['retro', 'impact', 'unknown'].reduce(
+    const favorites = ['retro', 'stackedTags', 'unknown'].reduce(
       toggleFavoriteTextTemplate,
       library
     ).favorites
-    expect(favoriteTextTemplates(favorites).map((item) => item.id)).toEqual([
+    expect(favoriteTextLooks(favorites).map((item) => item.id)).toEqual([
       'retro',
-      'impact',
+      'stackedTags',
     ])
     expect(
       toggleFavoriteTextTemplate({ ...library, favorites }, 'retro').favorites
-    ).toEqual(['impact', 'unknown'])
+    ).toEqual(['stackedTags', 'unknown'])
   })
 })
 
@@ -298,9 +293,20 @@ describe('decodeTextTemplateLibrary', () => {
     ).toEqual({ _tag: 'Ok', library })
   })
 
+  test('migrates a file saved by version 1', async () => {
+    const old = Bun.file(
+      new URL('../fixtures/text-templates/v1.json', import.meta.url)
+    )
+
+    expect(decodeTextTemplateLibrary(await old.text())).toEqual({
+      _tag: 'Ok',
+      library: { ...(await old.json()), version: 2 },
+    })
+  })
+
   test('tells a newer file from a damaged one', () => {
     expect(
-      decodeTextTemplateLibrary('{"version":2,"templates":"changed"}')
+      decodeTextTemplateLibrary('{"version":3,"templates":"changed"}')
     ).toEqual({ _tag: 'FromNewerVersion' })
     expect(
       [

@@ -3,6 +3,8 @@ import {
   moveText,
   overlayEndUs,
   textTrimRangeUs,
+  timelineTextId,
+  timelineTexts,
   trimText,
 } from '@trimo/core'
 import { useEffect } from 'react'
@@ -35,9 +37,15 @@ export const useTextLane = ({
   markersUs,
 }: TextLaneInput) => {
   const project = useProject()
-  const texts = project.texts
-  const rows = layout.textRows
-  const selectedId = useEditor((state) => state.selectedTextId)
+  const texts = timelineTexts(project.texts)
+  const rows = texts.map(
+    (text) => layout.textRows[project.texts.indexOf(text)] ?? 0
+  )
+  const selectedId = useEditor(
+    (state) =>
+      state.selectedTextId &&
+      timelineTextId(state.history.present.texts, state.selectedTextId)
+  )
   const selectText = useEditor((state) => state.selectText)
   const edit = useEditor((state) => state.edit)
   const drawn = useSharedValue(texts)

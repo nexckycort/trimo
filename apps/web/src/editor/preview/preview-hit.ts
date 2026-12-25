@@ -1,14 +1,19 @@
 import {
   clipDurationUs,
+  estimateTextSize,
   type Crop,
   evaluateTextPlacement,
   fitSize,
+  isDecoration,
+  isInTextBlock,
   type Keyframe,
   layoutClips,
   overlayEndUs,
   type Project,
   settledTextState,
+  textBlockFrame,
   type TextOverlay,
+  type TextAnimationState,
   textAnimationState,
   type Transform,
   transformAtOffset,
@@ -26,7 +31,11 @@ type Box = {
   opacity: number
 }
 
-type TextTarget = { text: TextOverlay; lines: number[] }
+type TextTarget = {
+  text: TextOverlay
+  lines: number[]
+  measured: Size | null
+}
 type OverlayTarget = {
   id: string
   startUs: number
@@ -38,6 +47,7 @@ type OverlayTarget = {
 type ClipTarget = OverlayTarget & { source: Size; crop: Crop }
 
 export type PreviewTargets = {
+  project: Project
   texts: TextTarget[]
   overlays: OverlayTarget[]
   clips: ClipTarget[]
@@ -51,11 +61,18 @@ const LINE_HEIGHT = 1.2
 const WRAP_WIDTH = 0.9
 const SETTLED = settledTextState()
 
+export const textTarget = (text: TextOverlay): TextTarget => ({
+  text,
+  lines: text.text.split('\n').map((line) => line.length),
+  measured:
+    isInTextBlock(text) || isDecoration(text)
+      ? estimateTextSize({ ...text, size: 1 })
+      : null,
+})
+
 export const previewTargets = (project: Project): PreviewTargets => ({
-  texts: project.texts.map((text) => ({
-    text,
-    lines: text.text.split('\n').map((line) => line.length),
-  })),
+  project,
+  texts: project.texts.map(textTarget),
   overlays: project.overlays.flatMap((overlay) => {
     const asset = project.assets[overlay.assetId]
     if (!asset || asset.width <= 0) return []
@@ -100,12 +117,17 @@ const contains = (box: Box, point: Point, slop: number) => {
 }
 
 export const textSize = (
-  lines: readonly number[],
+  target: Pick<TextTarget, 'lines' | 'measured'>,
   fontSize: number,
   frame: Size
 ): Size => {
+  if (target.measured)
+    return {
+      width: target.measured.width * fontSize,
+      height: target.measured.height * fontSize,
+    }
   const wrapWidth = frame.width * WRAP_WIDTH
-  const widths = lines.map((chars) => chars * CHAR_WIDTH * fontSize)
+  const widths = target.lines.map((chars) => chars * CHAR_WIDTH * fontSize)
   const rows = widths.reduce(
     (count, width) => count + Math.max(1, Math.ceil(width / wrapWidth)),
     0
@@ -124,7 +146,7 @@ export const textBoxAt = (
   motion = textAnimationState(target.text, timeUs)
 ): Box => {
   const placement = evaluateTextPlacement(target.text, timeUs)
-  const size = textSize(target.lines, placement.size * frame.height, frame)
+  const size = textSize(target, placement.size * frame.height, frame)
   return {
     x: (placement.x + motion.dx) * frame.width,
     y: (placement.y + motion.dy) * frame.height,
@@ -184,6 +206,16 @@ const selectedBox = (
 ) => {
   if (!selected) return null
   if (selected.scope === 'text') {
+    const block = textBlockFrame(targets.project, selected.id, timeUs)
+    if (block)
+      return {
+        x: block.x * frame.width,
+        y: block.y * frame.height,
+        width: block.width * frame.height,
+        height: block.height * frame.height,
+        rotation: block.rotation,
+        opacity: 1,
+      }
     const text = targets.texts.find((target) => target.text.id === selected.id)
     return text ? textBoxAt(text, timeUs, frame, SETTLED) : null
   }
@@ -198,6 +230,15 @@ const selectedBox = (
   return null
 }
 
+const blockOf = (targets: PreviewTargets, selected: Selection) => {
+  if (selected.scope !== 'text') return undefined
+  const block = targets.texts.find((target) => target.text.id === selected.id)
+    ?.text.block
+  return block === undefined
+    ? undefined
+    : targets.texts.filter((target) => target.text.block === block)
+}
+
 export const previewHitAt = (
   targets: PreviewTargets,
   point: Point,
@@ -205,15 +246,26 @@ export const previewHitAt = (
   timeUs: number,
   selected: Selection | null
 ): Selection | null => {
+  const textAt = (
+    targetTexts: readonly TextTarget[],
+    motion?: TextAnimationState
+  ) => {
+    const under = targetTexts.filter(
+      (target) =>
+        during(target.text, timeUs) &&
+        hits(textBoxAt(target, timeUs, frame, motion), point)
+    )
+    return (
+      under.findLast((target) => !isDecoration(target.text)) ?? under.at(-1)
+    )
+  }
   const kept = selectedBox(targets, selected, timeUs, frame)
-  if (selected && kept && contains(kept, point, SELECTED_SLOP)) return selected
-  const text = targets.texts.findLast(
-    (target) =>
-      during(
-        { startUs: target.text.startUs, endUs: target.text.endUs },
-        timeUs
-      ) && hits(textBoxAt(target, timeUs, frame), point)
-  )
+  if (selected && kept && contains(kept, point, SELECTED_SLOP)) {
+    const block = blockOf(targets, selected)
+    const member = block && textAt(block, SETTLED)
+    return member ? { scope: 'text', id: member.text.id } : selected
+  }
+  const text = textAt(targets.texts)
   if (text) return { scope: 'text', id: text.text.id }
   const overlay = targets.overlays.findLast(
     (target) =>

@@ -48,6 +48,7 @@ export {
   TextSpan,
   MIN_SPAN_SCALE,
   MAX_SPAN_SCALE,
+  TextBox,
   TextStroke,
   Transform,
   MAX_TRANSITION_US,
@@ -409,7 +410,6 @@ export {
   removeKeyframe,
   setClipTransformAt,
   setKeyframeEasing,
-  setTextPlacementAt,
   setTransformAt,
   type TextPlacement,
   transformAtOffset,
@@ -432,6 +432,7 @@ export {
   placeCaptions,
   placeLinkedTexts,
   setCaptionLinked,
+  resizeLinkedTexts,
   styleLinkedTexts,
 } from './caption-group.ts'
 export {
@@ -651,6 +652,7 @@ export {
   chooseClipFilter,
   chooseClipLut,
   copyClipLookToAll,
+  copyClipMaskToAll,
   DEFAULT_CHROMA,
   DEFAULT_LUT_INTENSITY,
   isNeutral,
@@ -802,26 +804,26 @@ export {
 } from './time.ts'
 export {
   addText,
+  canSplitText,
   DEFAULT_TEXT_ANIMATION,
   deleteText,
   duplicateText,
   MAX_STROKE_WIDTH,
   MAX_TEXT_ANIMATION_US,
   MAX_TEXT_REVEAL_US,
+  DEFAULT_TEXT_BOX,
   DEFAULT_TEXT_LOOP,
   maxTextAnimationUs,
   chooseTextAnimation,
   setTextLoop,
   textLoopOf,
-  MAX_TEXT_SIZE,
   MIN_STROKE_WIDTH,
   MIN_TEXT_ANIMATION_US,
-  MIN_TEXT_SIZE,
   MIN_TEXT_US,
   moveText,
-  positionText,
   rotateText,
   setTextAnimation,
+  splitText,
   styleText,
   styleTextRange,
   SYSTEM_FONT,
@@ -832,7 +834,34 @@ export {
   textRotationOf,
   textTrimRangeUs,
   trimText,
+  ungroupText,
 } from './text.ts'
+export {
+  blockLead,
+  blockMembers,
+  isInTextBlock,
+  timelineTextId,
+  timelineTexts,
+} from './text-block.ts'
+export * from './text-block-frame.ts'
+export { setTextPlacementAt } from './text-placement.ts'
+export {
+  MAX_TEXT_SIZE,
+  MIN_TEXT_SIZE,
+  type SizeRange,
+  steadyTextSize,
+  textSizeRange,
+} from './text-size.ts'
+export { estimateTextSize } from './text-metrics.ts'
+export {
+  DECORATION_FONT,
+  type Decoration,
+  DECORATIONS,
+  decorationAspect,
+  decorationGlyph,
+  decorationOf,
+  isDecoration,
+} from './decorations.ts'
 export {
   applyTextTemplate,
   TEXT_TEMPLATES,
@@ -853,6 +882,9 @@ export * from './text-animation.ts'
 export * from './text-loop.ts'
 export * from './text-reveal.ts'
 export * from './text-template-library.ts'
+export * from './text-template-layers.ts'
+export * from './text-block-template.ts'
+export * from './text-designs/index.ts'
 export {
   animatedClipTransform,
   CLIP_SPIN_DEGREES,

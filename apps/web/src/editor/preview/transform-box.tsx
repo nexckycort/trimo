@@ -14,6 +14,7 @@ export function TransformBox() {
   const root = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
+  const member = useRef<HTMLDivElement>(null)
   const guideX = useRef<HTMLDivElement>(null)
   const guideY = useRef<HTMLDivElement>(null)
   const safeArea = useRef<HTMLDivElement>(null)
@@ -23,6 +24,7 @@ export function TransformBox() {
       !root.current ||
       !frame.current ||
       !box.current ||
+      !member.current ||
       !guideX.current ||
       !guideY.current ||
       !safeArea.current
@@ -32,6 +34,7 @@ export function TransformBox() {
       root: root.current,
       frame: frame.current,
       box: box.current,
+      member: member.current,
       guideX: guideX.current,
       guideY: guideY.current,
       safeArea: safeArea.current,
@@ -62,6 +65,12 @@ export function TransformBox() {
         <div
           ref={guideY}
           className='absolute inset-x-0 top-1/2 h-px bg-media-guide opacity-0'
+        />
+        <div
+          ref={member}
+          hidden
+          data-testid='text-member-box'
+          className='absolute top-0 left-0 border border-dashed border-media-foreground/80'
         />
         <div
           ref={box}

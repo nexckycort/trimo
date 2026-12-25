@@ -1,6 +1,7 @@
 import robotoLatin from '@fontsource/roboto/files/roboto-latin-700-normal.woff2?url'
 import robotoLatinExt from '@fontsource/roboto/files/roboto-latin-ext-700-normal.woff2?url'
 import {
+  DECORATION_FONT,
   type EngineText,
   type EngineTimeline,
   FONT_CATALOG,
@@ -28,7 +29,10 @@ const SYSTEM_FILES: readonly FontFile[] = [
   },
 ]
 
-const CATALOG = new Set(FONT_CATALOG.map((font) => font.id))
+const BUNDLED = new Set([
+  ...FONT_CATALOG.map((font) => font.id),
+  DECORATION_FONT,
+])
 
 export const catalogFontFiles = (id: string): readonly FontFile[] =>
   id === SYSTEM_FONT
@@ -83,7 +87,7 @@ export const createFontStore = (fonts: FontFaceSet) => {
     ) {
       const needed = [...timelineFontIds(timeline)].flatMap((id) => {
         if (loaded.has(id)) return []
-        if (CATALOG.has(id)) return [add(id, () => catalogFaces(id))]
+        if (BUNDLED.has(id)) return [add(id, () => catalogFaces(id))]
         const uri = timeline.fonts[id]
         return uri ? [add(id, () => importedFace(id, resolve(uri) ?? uri))] : []
       })

@@ -70,6 +70,31 @@ test('a mask on a clip shows the background and follows the finger over the prev
   await expect(screen.getByTestId('mask-area')).toBeHidden()
 })
 
+test('Apply to all gives the other clip the same mask', async ({
+  device,
+  screen,
+}) => {
+  const mask = screen.getByTestId('tool-clip.mask')
+  await screen.getByTestId('tool-clip.split').tap()
+  await device.back()
+  await expect(screen.getByTestId('tool-media')).toBeVisible()
+  await selectClipAt(screen, device, -0.5)
+  await openTool(screen, device, mask)
+  await screen.getByLabel('Line', { exact: true }).tap()
+  await screen.getByTestId('mask-apply-all').tap()
+  await expect(screen.getByText('Mask applied to every clip')).toBeVisible()
+  await screen.getByRole('button', 'Done').tap()
+
+  await device.back()
+  await expect(screen.getByTestId('tool-media')).toBeVisible()
+  await selectClipAt(screen, device, 2.75)
+  await openTool(screen, device, mask)
+  await expect(screen.getByTestId('mask-area')).toBeVisible()
+  await expect(screen.getByRole('slider', /^Feather/)).toHaveAccessibleName(
+    'Feather, 50%'
+  )
+})
+
 test('a line mask softens with its slider and resets its place', async ({
   device,
   screen,
@@ -100,6 +125,25 @@ test('a line mask softens with its slider and resets its place', async ({
   await reset.tap()
   await expect(reset).toBeDisabled()
   await expect(feather).toHaveAccessibleName('Feather, 100%')
+})
+
+test('any color can fill the background', async ({ device, screen }) => {
+  await device.back()
+  await openTool(screen, device, screen.getByTestId('tool-background'))
+  const custom = screen.getByTestId('background-custom')
+  await custom.tap()
+  await screen.getByRole('textbox', 'Hex').fill('12AB9F')
+  await screen.getByRole('button', 'Apply').tap()
+  await expect(custom).toBeSelected()
+  await expect(screen.getByRole('radio', 'Recent color #12AB9F')).toBeChecked()
+
+  await custom.tap()
+  await expect(screen.getByRole('textbox', 'Hex')).toHaveValue('#12AB9F')
+  await screen.getByRole('button', 'Cancel').tap()
+  await screen.getByRole('button', 'White').tap()
+  await expect(custom).not.toBeSelected()
+  await screen.getByRole('button', 'Undo').tap()
+  await expect(custom).toBeSelected()
 })
 
 const MASKED = 0.05

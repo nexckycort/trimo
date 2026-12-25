@@ -82,6 +82,7 @@ export const enVisual = {
     background: 'Background',
     original: 'Original',
     blur: 'Blur',
+    custom: 'Any color',
     blurStrength: 'Blur strength',
     colors: {
       black: 'Black',
@@ -292,6 +293,8 @@ export const enVisual = {
     spill: 'Spill',
     mask: 'Mask',
     maskNone: 'None',
+    maskCopied: 'Mask applied to every clip',
+    maskCleared: 'Mask removed from every clip',
     maskWidth: 'Width',
     maskHeight: 'Height',
     maskArea:

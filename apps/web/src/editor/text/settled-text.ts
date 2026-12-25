@@ -1,4 +1,9 @@
-import { type Project, setTextAnimation, setTextLoop } from '@trimo/core'
+import {
+  blockMembers,
+  type Project,
+  setTextAnimation,
+  setTextLoop,
+} from '@trimo/core'
 import type { Selection } from '../selection'
 
 export const animatedTextId = (
@@ -10,15 +15,17 @@ export const animatedTextId = (
     : null
 
 export const settledText = (project: Project, textId: string | null) =>
-  textId === null
-    ? project
-    : setTextLoop(
+  blockMembers(project.texts, textId).reduce(
+    (next, member) =>
+      setTextLoop(
         setTextAnimation(
-          setTextAnimation(project, textId, 'in', { kind: 'none' }),
-          textId,
+          setTextAnimation(next, member.id, 'in', { kind: 'none' }),
+          member.id,
           'out',
           { kind: 'none' }
         ),
-        textId,
+        member.id,
         { kind: 'none' }
-      )
+      ),
+    project
+  )

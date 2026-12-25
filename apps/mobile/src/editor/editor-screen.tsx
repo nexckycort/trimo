@@ -34,7 +34,7 @@ import type { EditorView } from './session/session'
 import { useSession } from './session/use-session'
 import { SocialPreviewOverlay } from './social/social-preview-overlay'
 import { cancelMotionAnalyses } from './stabilize/stabilize-store'
-import { useHiddenTextId } from './text/engine-text-store'
+import { useHiddenTextIds } from './text/engine-text-store'
 import { TextHandle } from './text/text-handle'
 import { ToolBar } from './tools/tool-bar'
 import { ToolProvider, useTool } from './tools/tool-context'
@@ -158,7 +158,7 @@ function EditorStage({
   const tool = useTool()
   const project = useShownProject()
   const croppingClipId = useCroppingClipId()
-  const hiddenTextId = useHiddenTextId(isPlaying)
+  const hiddenTextIds = useHiddenTextIds(isPlaying)
   const selectedOverlayId = useEditor((state) => state.selectedOverlayId)
   const liftedOverlayId = useLiftedOverlayId()
   const fullscreen = usePreviewFullscreen()
@@ -180,7 +180,7 @@ function EditorStage({
         showUncropped(project, croppingClipId),
         liftedOverlayId === selectedOverlayId ? liftedOverlayId : null
       )}
-      hiddenTextId={hiddenTextId}
+      hiddenTextIds={hiddenTextIds}
       previewRef={previewRef}
       playback={playback}
       isPlaying={isPlaying}

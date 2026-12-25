@@ -1,9 +1,12 @@
 import {
   applySavedTextTemplate,
+  blockLayersOf,
+  isCaption,
   isSavedTextTemplateApplied,
+  mainLayerOf,
   type SavedTextTemplate,
   type TextOverlay,
-  textTemplateLayerOf,
+  templateLayersOf,
 } from '@trimo/core'
 import { media, Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
@@ -35,7 +38,9 @@ import { toast } from '@/components/ui/toast-store'
 import { strings } from '@/i18n/strings'
 import { useColors } from '@/theme/use-theme'
 import { rememberCaptionPlacement } from '../captions/captions-store'
-import { useTool } from '../tools/tool-context'
+import { useEditor } from '../editor-store'
+import { useTool, useToolState } from '../tools/tool-context'
+import { BlockTile } from './block-tile'
 import { useMyFonts } from './my-fonts-store'
 import { templateBadge } from './template-badge'
 import { TemplateNotice } from './template-notice'
@@ -50,26 +55,29 @@ type Naming = { mode: 'save' } | { mode: 'rename'; template: SavedTextTemplate }
 
 export function SavedTemplates({
   text,
-  templates,
+  templates: saved,
 }: {
   text: TextOverlay
   templates: readonly SavedTextTemplate[]
 }) {
+  const templates = isCaption(text)
+    ? saved.filter((template) => blockLayersOf(template.layers).length === 0)
+    : saved
   const colors = useColors()
-  const { edit, playheadUs } = useTool()
+  const { edit, playheadUs, select } = useTool()
+  const texts = useToolState((state) => state.project.texts)
   const [naming, setNaming] = useState<Naming | null>(null)
   const [deleting, setDeleting] = useState<SavedTextTemplate | null>(null)
   const apply = (template: SavedTextTemplate) => {
     void Haptics.selectionAsync()
     const timeUs = playheadUs.get()
+    select({ scope: 'text', id: text.id })
     edit((project) =>
-      applySavedTextTemplate(
-        project,
-        text.id,
-        template,
+      applySavedTextTemplate(project, text.id, template, {
         timeUs,
-        useMyFonts.getState().fonts
-      )
+        placeholder: strings.text.placeholder,
+        fonts: useMyFonts.getState().fonts,
+      })
     )
     rememberCaptionPlacement(text)
   }
@@ -77,12 +85,17 @@ export function SavedTemplates({
     setNaming({ mode: 'rename', template })
   const save = (name: string) => {
     if (naming?.mode === 'rename') renameTemplate(naming.template.id, name)
-    if (naming?.mode === 'save') {
+    const layers = templateLayersOf(
+      useEditor.getState().history.present,
+      text.id,
+      playheadUs.get()
+    )
+    if (naming?.mode === 'save' && layers) {
       saveTemplate({
         id: randomUUID(),
         name,
         createdAt: Date.now(),
-        layers: [textTemplateLayerOf(text, playheadUs.get())],
+        layers,
       })
       toast(strings.textTemplates.saved)
     }
@@ -126,7 +139,7 @@ export function SavedTemplates({
             <SavedTemplate
               template={item}
               sample={text.text}
-              selected={isSavedTextTemplateApplied(text, item)}
+              selected={isSavedTextTemplateApplied(texts, text.id, item)}
               onApply={apply}
               onRename={rename}
               onDelete={setDeleting}
@@ -200,18 +213,24 @@ const SavedTemplate = memo(function SavedTemplate({
   onDelete: (template: SavedTextTemplate) => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const look = mainLayerOf(template.layers)
+  const block = blockLayersOf(template.layers)
+  if (!look) return null
+  const tile = {
+    label: template.name,
+    selected,
+    testID: `saved-text-template-${template.name}`,
+    onPress: () => onApply(template),
+    onLongPress: () => setMenuOpen(true),
+  }
   return (
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <View>
-        <TemplateTile
-          look={template.layers[0]}
-          sample={sample}
-          label={template.name}
-          selected={selected}
-          testID={`saved-text-template-${template.name}`}
-          onPress={() => onApply(template)}
-          onLongPress={() => setMenuOpen(true)}
-        />
+        {block.length > 0 ? (
+          <BlockTile layers={block} {...tile} />
+        ) : (
+          <TemplateTile look={look} sample={sample} {...tile} />
+        )}
         <DropdownMenuTrigger
           accessibilityLabel={strings.textTemplates.actions(template.name)}
           hitSlop={8}

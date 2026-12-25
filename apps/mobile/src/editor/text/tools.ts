@@ -1,20 +1,42 @@
 import {
   addText,
   addMotionTitles,
+  canSplitText,
   deleteText,
+  isCaption,
+  isDecoration,
+  isInTextBlock,
   MIN_TEXT_US,
   projectDurationUs,
+  splitText,
+  ungroupText,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
-import type { Tool } from '../tools/types'
+import type { Tool, ToolState } from '../tools/types'
 import { TextAnimationPanel } from './animation-panel'
+import { applyDesign, FIRST_DESIGN } from './designs'
 import { FontPanel } from './font-panel'
 import { revealAddedText } from './reveal-added-text'
 import { TextTemplatesPanel } from './templates-panel'
 import { TextEditHost } from './text-dialog'
 import { TextStylePanel } from './text-style-panel'
+
+const selectedText = (state: ToolState) =>
+  state.selection?.scope === 'text'
+    ? state.project.texts.find((text) => text.id === state.selection?.id)
+    : undefined
+
+const hasWords = (state: ToolState) => {
+  const text = selectedText(state)
+  return text !== undefined && !isDecoration(text)
+}
+
+const isGrouped = (state: ToolState) => {
+  const text = selectedText(state)
+  return text !== undefined && isInTextBlock(text)
+}
 
 export const textTools: Tool[] = [
   {
@@ -49,6 +71,29 @@ export const textTools: Tool[] = [
       revealAddedText(textId, context.playheadUs)
       context.select({ scope: 'text', id: textId })
       useEditor.getState().setEditingText(true)
+    },
+  },
+  {
+    id: 'text.design',
+    label: strings.textDesigns.title,
+    symbol: { ios: 'textformat.size', android: 'style', web: 'style' },
+    scope: 'menu:text',
+    order: 150,
+    isEnabled: (state) => projectDurationUs(state.project) >= MIN_TEXT_US,
+    onPress: (context) => {
+      const textId = randomUUID()
+      const timeUs = context.playheadUs.get()
+      context.edit((current) =>
+        applyDesign(
+          addText(current, textId, timeUs, strings.text.placeholder),
+          textId,
+          FIRST_DESIGN,
+          timeUs
+        )
+      )
+      revealAddedText(textId, context.playheadUs)
+      context.select({ scope: 'text', id: textId })
+      context.openPanel('text.templates')
     },
   },
   ...(['title', 'lowerThird', 'credits', 'telemetry'] as const).map(
@@ -101,6 +146,7 @@ export const textTools: Tool[] = [
     },
     scope: 'text',
     order: 50,
+    isVisible: (state) => hasWords(state) || isGrouped(state),
     panel: TextTemplatesPanel,
   },
   {
@@ -109,8 +155,48 @@ export const textTools: Tool[] = [
     symbol: { ios: 'pencil', android: 'edit', web: 'edit' },
     scope: 'text',
     order: 100,
+    isVisible: hasWords,
     onPress: () => useEditor.getState().setEditingText(true),
     host: TextEditHost,
+  },
+  {
+    id: 'text.split',
+    label: strings.editor.split,
+    symbol: { ios: 'scissors', android: 'content_cut', web: 'content_cut' },
+    scope: 'text',
+    order: 105,
+    isVisible: (state) => {
+      const text = selectedText(state)
+      return text !== undefined && !isCaption(text)
+    },
+    playheadRanges: (state) => {
+      const text = selectedText(state)
+      return text ? [text.startUs + MIN_TEXT_US, text.endUs - MIN_TEXT_US] : []
+    },
+    onPress: (context) => {
+      const text = selectedText(context)
+      const timeUs = context.playheadUs.get()
+      if (!text || !canSplitText(text, timeUs)) return
+      const nextId = randomUUID()
+      context.edit((current) => splitText(current, text.id, timeUs, nextId))
+      context.select({ scope: 'text', id: nextId })
+    },
+  },
+  {
+    id: 'text.ungroup',
+    label: strings.textDesigns.ungroup,
+    symbol: {
+      ios: 'rectangle.3.group',
+      android: 'ungroup',
+      web: 'ungroup',
+    },
+    scope: 'text',
+    order: 115,
+    isVisible: isGrouped,
+    onPress: (context) => {
+      const id = context.selection?.id
+      if (id) context.edit((current) => ungroupText(current, id))
+    },
   },
   {
     id: 'text.font',
@@ -122,6 +208,7 @@ export const textTools: Tool[] = [
     },
     scope: 'text',
     order: 150,
+    isVisible: hasWords,
     panel: FontPanel,
     snapPoints: [300, 520],
   },

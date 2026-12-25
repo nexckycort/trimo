@@ -1,5 +1,6 @@
 import {
   chooseMaskShape,
+  copyClipMaskToAll,
   DEFAULT_MASK,
   type LookTarget,
   MASK_PLACEMENT,
@@ -12,6 +13,7 @@ import { Spacing } from '@trimo/theme'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
+import { toast } from '@/components/ui/toast-store'
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -33,9 +35,22 @@ const NONE = 'none'
 
 export function ClipMaskPanel() {
   const clip = useSelectedClip()
+  const { edit } = useTool()
   useSeekIntoClip()
   return clip ? (
-    <MaskControls target={{ kind: 'clip', id: clip.id }} mask={clip.mask} />
+    <MaskControls target={{ kind: 'clip', id: clip.id }} mask={clip.mask}>
+      <Button
+        variant='outline'
+        size='sm'
+        testID='mask-apply-all'
+        onPress={() => {
+          edit((project) => copyClipMaskToAll(project, clip.id))
+          toast(clip.mask ? strings.look.maskCopied : strings.look.maskCleared)
+        }}
+      >
+        <ButtonText>{strings.filters.applyToAll}</ButtonText>
+      </Button>
+    </MaskControls>
   ) : null
 }
 
@@ -52,9 +67,11 @@ export function OverlayMaskPanel() {
 function MaskControls({
   target,
   mask = null,
+  children,
 }: {
   target: LookTarget
   mask?: Mask | null
+  children?: React.ReactNode
 }) {
   const styles = useStyles()
   const { edit } = useTool()
@@ -96,6 +113,7 @@ function MaskControls({
         disabled={mask === null}
         change={(project, feather) => placeMask(project, target, { feather })}
       />
+      {children}
       <View style={styles.row}>
         <Text style={styles.label} maxFontSizeMultiplier={1.5}>
           {strings.look.invert}

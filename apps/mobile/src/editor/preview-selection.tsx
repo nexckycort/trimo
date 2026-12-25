@@ -6,8 +6,13 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { currentSelection, useEditor, useProject } from './editor-store'
 import { useCroppingClipId } from './framing/crop-store'
 import { useMasking } from './look/mask-store'
-import { previewHitAt, previewTargets } from './preview-hit'
-import { StageInsetContext, stageHitSlop } from './preview-stage'
+import {
+  grabsBlockCorner,
+  grabsBlockWords,
+  previewHitAt,
+  previewTargets,
+} from './preview-hit'
+import { StageInsetContext, stageHitSlop, stageInset } from './preview-stage'
 import { usePreviewFrame } from './use-preview-frame'
 
 export function PreviewSelection({
@@ -20,6 +25,7 @@ export function PreviewSelection({
   const targets = previewTargets(useProject())
   const selected = useEditor(currentSelection)
   const setSelection = useEditor((state) => state.setSelection)
+  const setEditingText = useEditor((state) => state.setEditingText)
   const cropping = useCroppingClipId() !== null
   const masking = useMasking()
   const { ref, frameSize, onLayout } = usePreviewFrame()
@@ -30,14 +36,18 @@ export function PreviewSelection({
     cancelsJSResponder: false,
     hitSlop,
     onActivate: (event) => {
-      const hit = previewHitAt(
-        targets,
-        { x: event.x, y: event.y },
-        frameSize.get(),
-        playheadUs.get(),
-        selected
-      )
-      if (hit?.scope === selected?.scope && hit?.id === selected?.id) return
+      const point = { x: event.x, y: event.y }
+      const frame = frameSize.get()
+      const timeUs = playheadUs.get()
+      const inset = stageInset.get()
+      if (grabsBlockCorner(targets, point, frame, timeUs, selected, inset))
+        return
+      const hit = previewHitAt(targets, point, frame, timeUs, selected)
+      if (hit?.scope === selected?.scope && hit?.id === selected?.id) {
+        if (grabsBlockWords(targets, point, frame, timeUs, selected))
+          scheduleOnRN(setEditingText, true)
+        return
+      }
       scheduleOnRN(setSelection, hit)
     },
   })

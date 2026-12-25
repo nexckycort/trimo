@@ -61,6 +61,7 @@ flow(
     await custom.dispatchEvent('change')
     await inspector
       .getByRole('radio', { name: `Recent color ${hex.toUpperCase()}` })
+      .first()
       .waitFor()
     await inspector
       .getByRole('button', { name: 'Save this color to your brand kit' })

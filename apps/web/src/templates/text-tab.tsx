@@ -1,4 +1,4 @@
-import { styleText, type TextOverlay } from '@trimo/core'
+import { isDecoration, styleText, type TextOverlay } from '@trimo/core'
 import { useState } from 'react'
 import EditIcon from '~icons/material-symbols/edit-outline'
 import { Button } from '@/components/ui/button'
@@ -15,7 +15,7 @@ import { seekPlayback } from '@/editor/playback'
 import { strings } from '@/i18n/strings'
 
 export function TextTab() {
-  const texts = useProject().texts
+  const texts = useProject().texts.filter((text) => !isDecoration(text))
   const [editing, setEditing] = useState<TextOverlay | null>(null)
 
   if (texts.length === 0)

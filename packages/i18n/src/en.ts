@@ -8,6 +8,7 @@ import { enHome } from './en-home.ts'
 import { enRecorder } from './en-recorder.ts'
 import { enStoryboard } from './en-storyboard.ts'
 import { enTemplates } from './en-templates.ts'
+import { enTextDesigns } from './en-text-designs.ts'
 import { enText } from './en-text.ts'
 import { enTranscript } from './en-transcript.ts'
 import { enTransfer } from './en-transfer.ts'
@@ -19,6 +20,7 @@ export const en = {
   ...enBrand,
   ...enEditing,
   ...enText,
+  ...enTextDesigns,
   ...enVisual,
   ...enStoryboard,
   projectFile: {

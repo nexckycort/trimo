@@ -10,9 +10,9 @@ import {
   usedFonts,
 } from '@trimo/core'
 import { useEffect } from 'react'
-import { StyleSheet } from 'react-native'
 import { strings } from '@/i18n/strings'
 import { useToolState } from '../tools/tool-context'
+import { fontFace } from './font-face'
 import { loadImportedFont, useMyFonts } from './my-fonts-store'
 
 export type TextFont = {
@@ -26,19 +26,6 @@ export const TEXT_FONTS: readonly TextFont[] = FONT_CATALOG.map((font) =>
     ? { ...font, label: strings.textStyle.systemFont }
     : font
 )
-
-const systemFont = StyleSheet.create({ face: { fontWeight: '700' } }).face
-
-const bundledFonts = StyleSheet.create(
-  Object.fromEntries(
-    TEXT_FONTS.filter((font) => font.id !== SYSTEM_FONT).map((font) => [
-      font.id,
-      { fontFamily: font.id },
-    ])
-  )
-)
-
-export const fontFace = (id: string) => bundledFonts[id] ?? systemFont
 
 export const useFontFace = (id: string) => {
   const loaded = useMyFonts((state) => state.loaded.includes(id))

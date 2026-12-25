@@ -1,6 +1,6 @@
-import type { EngineText } from '@trimo/core'
+import { DEFAULT_TEXT_BOX, type EngineText } from '@trimo/core'
 import { haloColor } from './effects.ts'
-import type { Measure, TextLayout } from './layout.ts'
+import { type Measure, textBoxes, type TextLayout } from './layout.ts'
 
 const BOX_COLOR = 'rgba(0, 0, 0, 0.55)'
 const SHADOW_COLOR = `rgba(0, 0, 0, ${160 / 255})`
@@ -39,19 +39,17 @@ export const rasterize = (
   canvas.width = layout.width
   canvas.height = layout.height
   if (text.background) {
-    const radius = Math.min(
-      layout.fontSize * 0.25,
-      layout.width / 2 - layout.margin,
-      layout.height / 2 - layout.margin
-    )
-    context.fillStyle = BOX_COLOR
+    const radius = (text.box ?? DEFAULT_TEXT_BOX).radius * layout.fontSize
+    context.fillStyle = text.box?.color ?? BOX_COLOR
     context.beginPath()
-    context.roundRect(
-      layout.margin,
-      layout.margin,
-      layout.width - layout.margin * 2,
-      layout.height - layout.margin * 2,
-      radius
+    textBoxes(layout, text.box?.lines ?? false).forEach((box) =>
+      context.roundRect(
+        box.x,
+        box.y,
+        box.width,
+        box.height,
+        Math.min(radius, box.width / 2, box.height / 2)
+      )
     )
     context.fill()
   }

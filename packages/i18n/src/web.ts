@@ -8,6 +8,7 @@ import { enHome } from './en-home.ts'
 import { enRecorder } from './en-recorder.ts'
 import { enStoryboard } from './en-storyboard.ts'
 import { enTemplates } from './en-templates.ts'
+import { enTextDesigns } from './en-text-designs.ts'
 import { enText } from './en-text.ts'
 import { enTranscript } from './en-transcript.ts'
 import { enVisual } from './en-visual.ts'
@@ -32,6 +33,7 @@ import { esHome } from './es-home.ts'
 import { esRecorder } from './es-recorder.ts'
 import { esStoryboard } from './es-storyboard.ts'
 import { esTemplates } from './es-templates.ts'
+import { esTextDesigns } from './es-text-designs.ts'
 import { esText } from './es-text.ts'
 import { esTranscript } from './es-transcript.ts'
 import { esVisual } from './es-visual.ts'
@@ -53,6 +55,7 @@ export const en = {
   ...enHome,
   ...enEditing,
   ...enText,
+  ...enTextDesigns,
   ...enVisual,
   ...enBrand,
   ...enCompress,
@@ -79,6 +82,7 @@ export const es: typeof en = {
   ...esHome,
   ...esEditing,
   ...esText,
+  ...esTextDesigns,
   ...esVisual,
   ...esBrand,
   ...esCompress,

@@ -2,13 +2,21 @@ import { describe, expect, test } from 'bun:test'
 import {
   addOverlay,
   addText,
+  applyTextBlock,
   applyTextTemplate,
   createProject,
+  designLayers,
   insertClips,
   rotateText,
   setTransformAt,
+  TEXT_DESIGNS,
 } from '@trimo/core'
-import { previewHitAt, previewTargets } from './preview-hit'
+import {
+  grabsBlockCorner,
+  grabsBlockWords,
+  previewHitAt,
+  previewTargets,
+} from './preview-hit'
 
 const FRAME = { width: 400, height: 800 }
 
@@ -121,6 +129,99 @@ describe('previewHitAt', () => {
     expect(hitAt(140, 640, 1_000_000, null, turned)).toEqual({
       scope: 'clip',
       id: 'clip-1',
+    })
+  })
+})
+
+const found = <T>(item: T | undefined): T => {
+  if (item === undefined) throw new Error('The project has no such text')
+  return item
+}
+
+describe('a text block', () => {
+  const block = applyTextBlock(
+    addText(withClip, 't', 0, 'Your text'),
+    't',
+    designLayers(
+      found(TEXT_DESIGNS.find((design) => design.id === 'comicBurst')),
+      ['small', 'BIG']
+    ),
+    { timeUs: 0, placeholder: 'Your text' }
+  )
+  const targets = previewTargets(block)
+  const big = found(block.texts.find((text) => text.text === 'BIG'))
+  const burst = found(block.texts.at(0))
+  const at = (text: typeof big, dx = 0, dy = 0) => ({
+    x: text.x * FRAME.width + dx,
+    y: text.y * FRAME.height + dy,
+  })
+  const select = (text: typeof big) => ({ scope: 'text', id: text.id }) as const
+  const TIME = 1_000_000
+
+  test('picks its words before the decoration behind them', () => {
+    expect(previewHitAt(targets, at(big), FRAME, TIME, null)).toEqual(
+      select(big)
+    )
+    expect(previewHitAt(targets, at(burst, 0, 110), FRAME, TIME, null)).toEqual(
+      select(burst)
+    )
+  })
+
+  test('a tap on another layer selects it and a tap beside them changes nothing', () => {
+    expect(previewHitAt(targets, at(big), FRAME, TIME, select(burst))).toEqual(
+      select(big)
+    )
+    expect(
+      previewHitAt(targets, at(burst, 160, 0), FRAME, TIME, select(burst))
+    ).toEqual(select(burst))
+  })
+
+  test('only a tap on the selected words edits them', () => {
+    const edits = (point: { x: number; y: number }, text: typeof big) =>
+      grabsBlockWords(targets, point, FRAME, TIME, select(text))
+    expect(edits(at(big), big)).toBe(true)
+    expect(edits(at(big), burst)).toBe(false)
+    expect(edits(at(burst, 0, 110), burst)).toBe(false)
+    expect(
+      grabsBlockWords(
+        previewTargets(project),
+        { x: 200, y: 640 },
+        FRAME,
+        TIME,
+        {
+          scope: 'text',
+          id: 'text-1',
+        }
+      )
+    ).toBe(false)
+  })
+
+  test('its corner buttons are not taps on its layers', () => {
+    const corner = (point: { x: number; y: number }) =>
+      grabsBlockCorner(targets, point, FRAME, TIME, select(big), { x: 0, y: 0 })
+    const target = found(
+      targets.texts.find((candidate) => candidate.text.id === big.id)
+    )
+    const box = target.block
+    if (!box) throw new Error('The text has no block box')
+    const em = big.size * FRAME.height
+    const center = at(big, box.dx * big.size * FRAME.width, box.dy * em)
+    const turn = ((big.rotation ?? 0) * Math.PI) / 180
+    const right = (box.width * em) / 2
+    const top = (-box.height * em) / 2
+    expect(corner(center)).toBe(false)
+    expect(
+      corner({
+        x: center.x + right * Math.cos(turn) - top * Math.sin(turn),
+        y: center.y + right * Math.sin(turn) + top * Math.cos(turn),
+      })
+    ).toBe(true)
+  })
+
+  test('is hit where it is drawn while its entrance starts', () => {
+    expect(previewHitAt(targets, at(big), FRAME, 0, select(burst))).toEqual({
+      scope: 'text',
+      id: big.id,
     })
   })
 })
