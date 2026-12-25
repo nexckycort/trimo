@@ -1,3 +1,4 @@
+• Long phrases in a text design no longer cover the words next to them.
 • Text designs: ready-made titles, labels and comic lettering that you can edit word by word.
 • Pick any background color for your video.
 • Apply a mask to all your clips with one tap.
