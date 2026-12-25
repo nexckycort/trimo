@@ -1,33 +1,50 @@
-import { type Picks, type Project } from '@trimo/core'
+import { assignPicks, type Project } from '@trimo/core'
 import { create } from 'zustand'
 import { strings } from '@/i18n/strings'
 import { pickMedia } from '@/lib/media-import'
-import { loadProject } from '@/lib/project-storage'
+import { listProjects, loadProject } from '@/lib/project-storage'
 import { flushSave } from '@/lib/save-queue'
 import {
   deleteTemplate,
+  hasPicks,
+  isFromTemplate,
   listTemplates,
+  loadTemplate,
   renameTemplate,
   saveAsTemplate,
+  savePicks,
 } from '@/lib/template-storage'
+import { type ProjectRow, toProjectRow } from '@/projects/project-list'
 import { type TemplateRow, toTemplateRow } from './template-row'
 
 export const useTemplates = create<{
   rows: TemplateRow[]
-  picked: { templateId: string; picks: Picks }
-}>()(() => ({ rows: [], picked: { templateId: '', picks: [] } }))
+  drafts: ProjectRow[]
+}>()(() => ({ rows: [], drafts: [] }))
 
 export const pickForTemplate = async (
   row: Pick<TemplateRow, 'id' | 'clipCount'>
 ) => {
+  if (hasPicks(row.id)) return
   const picks = await pickMedia(row.clipCount)
-  useTemplates.setState({ picked: { templateId: row.id, picks } })
+  if (picks.length === 0) return
+  const loaded = await loadTemplate(row.id)
+  if (loaded._tag === 'Ok')
+    await savePicks(row.id, assignPicks(loaded.template, picks))
 }
 
-export const pendingPicks = (templateId: string): Picks => {
-  const picked = useTemplates.getState().picked
-  return picked.templateId === templateId ? picked.picks : []
+export const refreshDrafts = async () => {
+  await flushSave()
+  const projects = await listProjects()
+  useTemplates.setState({
+    drafts: projects
+      .filter((project) => isFromTemplate(project.id))
+      .slice(0, MAX_DRAFTS)
+      .map(toProjectRow),
+  })
 }
+
+const MAX_DRAFTS = 10
 
 export const refreshTemplates = async () =>
   useTemplates.setState({ rows: (await listTemplates()).map(toTemplateRow) })

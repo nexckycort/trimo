@@ -14,6 +14,7 @@ A template is a finished project the user can reuse by swapping its media. The t
 - Using a template (`projectFromTemplate`) creates a new project, so the template stays reusable. Picks fill the slots in order; a slot the user leaves empty keeps the template's media (an intro's logo stays put). Every pick must fit its slot.
 - A project made from a template is marked by a sidecar, `projects/<id>.template`, holding the template's id. Home opens such a project in the template editor, which only offers Replace, Trim and Volume per slot, the music and the texts. Deleting the project deletes the sidecar with it, like `.session` and `.history`.
 - Templates are local to the device in v1: no sharing or import.
+- On mobile, what the user picked for a template is kept in `templates/<id>.picks` until the project is made, so leaving never loses it: opening the template again skips the picker. Projects made from templates are also listed at the top of Templates.
 - The web editor supports templates too, with the same file format and the same rules: `templates/<id>.json` and the `projects/<id>.template` sidecar live in the browser's origin-private file system (OPFS) next to the projects, and media is referenced the same way projects reference it. The shared logic (slots, fitting picks, filling) lives in `core`, so a template behaves the same on both platforms.
 
 ### Built-in templates

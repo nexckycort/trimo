@@ -95,7 +95,7 @@ jobs:
           - shard: 7
             tests: >-
               tests/brand.e2e.ts tests/export-error.e2e.ts tests/audio-tracks.e2e.ts
-              tests/editor-timeline.e2e.ts
+              tests/editor-timeline.e2e.ts tests/template-drafts.e2e.ts
           - shard: 8
             tests: >-
               tests/share-in.e2e.ts tests/audio-waveform.e2e.ts
