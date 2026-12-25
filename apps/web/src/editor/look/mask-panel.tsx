@@ -1,5 +1,6 @@
 import {
   chooseMaskShape,
+  copyClipMaskToAll,
   DEFAULT_MASK,
   type LookTarget,
   MASK_PLACEMENT,
@@ -8,6 +9,7 @@ import {
   maskPlacement,
   setMask,
 } from '@trimo/core'
+import { toast } from 'sonner'
 import BlockIcon from '~icons/material-symbols/block'
 import CircleIcon from '~icons/material-symbols/circle-outline'
 import CropLandscapeIcon from '~icons/material-symbols/crop-landscape-outline'
@@ -33,7 +35,18 @@ export function ClipMaskPanel() {
     <MaskControls
       target={{ kind: 'clip', id: clip.id }}
       mask={clip.mask ?? null}
-    />
+    >
+      <Button
+        variant='outline'
+        size='sm'
+        onClick={() => {
+          edit((project) => copyClipMaskToAll(project, clip.id))
+          toast(clip.mask ? strings.look.maskCopied : strings.look.maskCleared)
+        }}
+      >
+        {strings.filters.applyToAll}
+      </Button>
+    </MaskControls>
   ) : null
 }
 
@@ -50,9 +63,11 @@ export function OverlayMaskPanel() {
 function MaskControls({
   target,
   mask,
+  children,
 }: {
   target: LookTarget
   mask: Mask | null
+  children?: React.ReactNode
 }) {
   const update = (next: Mask | null) =>
     edit((project) => setMask(project, target, next))
@@ -126,6 +141,7 @@ function MaskControls({
       >
         {strings.look.reset}
       </Button>
+      {children}
     </div>
   )
 }

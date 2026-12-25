@@ -652,6 +652,7 @@ export {
   chooseClipFilter,
   chooseClipLut,
   copyClipLookToAll,
+  copyClipMaskToAll,
   DEFAULT_CHROMA,
   DEFAULT_LUT_INTENSITY,
   isNeutral,

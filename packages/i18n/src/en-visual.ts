@@ -293,6 +293,8 @@ export const enVisual = {
     spill: 'Spill',
     mask: 'Mask',
     maskNone: 'None',
+    maskCopied: 'Mask applied to every clip',
+    maskCleared: 'Mask removed from every clip',
     maskWidth: 'Width',
     maskHeight: 'Height',
     maskArea:

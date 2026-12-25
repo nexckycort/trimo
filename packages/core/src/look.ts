@@ -206,6 +206,19 @@ export const setMask = (
   )
 }
 
+export const copyClipMaskToAll = (
+  project: Project,
+  clipId: string
+): Project => {
+  const source = project.clips.find((clip) => clip.id === clipId)
+  if (!source) return project
+  return project.clips.reduce(
+    (current, clip) =>
+      setMask(current, { kind: 'clip', id: clip.id }, source.mask ?? null),
+    project
+  )
+}
+
 export const setOverlayBlend = (
   project: Project,
   overlayId: string,
