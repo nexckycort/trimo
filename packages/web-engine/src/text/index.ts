@@ -80,6 +80,7 @@ export const createTextLayers = (
       timing.maxSize,
       text.color,
       text.background,
+      text.box,
       text.font,
       text.align,
       text.stroke,

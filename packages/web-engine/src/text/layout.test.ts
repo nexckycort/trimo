@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { EngineText } from '@trimo/core'
-import { layoutText, type Measure } from './layout.ts'
+import { layoutText, type Measure, textBoxes } from './layout.ts'
 
 const measure: Measure = (text, family, size) => ({
   width: text.length * size * (family === 'wide' ? 1 : 0.5),
@@ -149,5 +149,30 @@ describe('layoutText', () => {
 
   test('skips the reveal map for other animations', () => {
     expect(layout(text()).reveal).toBeNull()
+  })
+})
+
+describe('textBoxes', () => {
+  test('one box covers the whole text inside the effect margin', () => {
+    const result = layout(text({ animLoop: { kind: 'glow', speed: 1 } }))
+
+    expect(result.margin).toBeGreaterThan(0)
+    expect(textBoxes(result, false)).toEqual([
+      {
+        x: result.margin,
+        y: result.margin,
+        width: result.width - result.margin * 2,
+        height: result.height - result.margin * 2,
+      },
+    ])
+  })
+
+  test('each line gets a box as wide as its words, and blank lines none', () => {
+    const boxes = textBoxes(layout(text({ text: 'Hi\n\nHello' })), true)
+
+    expect(boxes.map((box) => box.width)).toEqual([50 + 40, 125 + 40])
+    expect(boxes.map((box) => box.y)).toEqual([5, 105])
+    expect(boxes.map((box) => box.height)).toEqual([60, 60])
+    expect(boxes[0]!.x).toBe(37.5)
   })
 })

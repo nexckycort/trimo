@@ -1,4 +1,5 @@
 import {
+  DEFAULT_TEXT_BOX,
   placeLinkedTexts,
   styleLinkedTexts,
   type TextOverlay,
@@ -153,8 +154,22 @@ export function TextStyleControls({ text }: { text: TextOverlay }) {
           label={strings.text.background}
           symbol={BACKGROUND}
           checked={text.background}
-          onCheckedChange={(background) => restyle(text, { background })}
+          onCheckedChange={(background) =>
+            restyle(text, { background, box: null })
+          }
         />
+        {text.background ? (
+          <StyleToggle
+            label={strings.text.boxLines}
+            symbol={LINES}
+            checked={text.box?.lines ?? false}
+            onCheckedChange={(lines) =>
+              restyle(text, {
+                box: { ...(text.box ?? DEFAULT_TEXT_BOX), lines },
+              })
+            }
+          />
+        ) : null}
         <StyleToggle
           label={strings.textStyle.stroke}
           symbol={STROKE}
@@ -177,6 +192,17 @@ export function TextStyleControls({ text }: { text: TextOverlay }) {
           onCheckedChange={(shadow) => restyle(text, { shadow })}
         />
       </View>
+      {text.background ? (
+        <SwatchRow
+          label={strings.text.boxColor}
+          value={text.box?.color ?? null}
+          onChange={(color) =>
+            restyle(text, {
+              box: { ...(text.box ?? DEFAULT_TEXT_BOX), color },
+            })
+          }
+        />
+      ) : null}
       {text.stroke ? (
         <SwatchRow
           label={strings.textStyle.stroke}
@@ -226,6 +252,11 @@ const BACKGROUND = {
   ios: 'rectangle.fill',
   android: 'rectangle',
   web: 'rectangle',
+} as const
+const LINES = {
+  ios: 'rectangle.grid.1x2.fill',
+  android: 'view_agenda',
+  web: 'view_agenda',
 } as const
 const STROKE = {
   ios: 'pencil.and.outline',

@@ -116,6 +116,28 @@ export const layoutText = (
   }
 }
 
+export const textBoxes = (layout: TextLayout, perLine: boolean) => {
+  if (!perLine)
+    return [
+      {
+        x: layout.margin,
+        y: layout.margin,
+        width: layout.width - layout.margin * 2,
+        height: layout.height - layout.margin * 2,
+      },
+    ]
+  const paddingX = layout.fontSize * 0.4
+  const paddingY = layout.fontSize * 0.1
+  return layout.lines
+    .filter((line) => line.width > 0)
+    .map((line) => ({
+      x: layout.originX + line.left - paddingX,
+      y: layout.originY + line.top - paddingY,
+      width: line.width + paddingX * 2,
+      height: line.bottom - line.top + paddingY * 2,
+    }))
+}
+
 const items = (
   text: EngineText,
   fontSize: number,

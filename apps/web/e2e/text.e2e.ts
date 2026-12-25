@@ -17,6 +17,7 @@ const texts = (page: Page) =>
       text: text.text,
       color: text.color,
       font: text.font,
+      box: text.box ?? null,
       stroke: text.stroke?.color ?? null,
       spans: text.spans ?? [],
       group: text.group ?? null,
@@ -112,6 +113,29 @@ flow('text styles, word colors and .srt captions', async (page) => {
     (list) => list[0]?.color === NEON.color,
     'undo the previous color edit'
   )
+
+  await inspector.getByRole('button', { name: 'Background' }).click()
+  await inspector
+    .getByRole('radiogroup', { name: 'Background color' })
+    .getByRole('radio', { name: 'Red' })
+    .click()
+  await inspector.getByRole('button', { name: 'Each line' }).click()
+  await expectTexts(
+    page,
+    (list) => list[0]?.box?.color === RED && list[0]?.box?.lines === true,
+    'color the box of each line'
+  )
+  await inspector.getByRole('button', { name: 'Background' }).click()
+  await expectTexts(
+    page,
+    (list) => list[0]?.box === null,
+    'turning the background off forgets its box'
+  )
+  await styleTool.focus()
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
 
   await tools.getByRole('button', { name: 'Words' }).click()
   await inspector.getByRole('button', { name: 'brave' }).click()

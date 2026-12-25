@@ -38,6 +38,18 @@ data class EngineStabilize(val uri: String, val file: Stabilization? = null)
 
 data class EngineFilterSegment(val startUs: Long, val endUs: Long, val kind: String, val intensity: Float)
 
+data class EngineTextBox(val color: Int, val radius: Float, val lines: Boolean) {
+  companion object {
+    val CLASSIC = EngineTextBox(Color.argb(140, 0, 0, 0), 0.25f, false)
+
+    fun parse(b: JSONObject) = EngineTextBox(
+      color = Color.parseColor(b.getString("color")),
+      radius = b.getDouble("radius").toFloat(),
+      lines = b.getBoolean("lines"),
+    )
+  }
+}
+
 data class EngineText(
   val id: String,
   val text: String,
@@ -47,7 +59,7 @@ data class EngineText(
   val y: Float,
   val size: Float,
   val color: Int,
-  val background: Boolean,
+  val box: EngineTextBox?,
   val keyframes: Keyframes,
   val font: String,
   val align: String,
@@ -71,7 +83,7 @@ data class EngineText(
       y = t.getDouble("y").toFloat(),
       size = t.getDouble("size").toFloat(),
       color = Color.parseColor(t.getString("color")),
-      background = t.getBoolean("background"),
+      box = if (t.getBoolean("background")) t.optJSONObject("box")?.let(EngineTextBox::parse) ?: EngineTextBox.CLASSIC else null,
       keyframes = Keyframes.parse(t.getJSONArray("keyframes")) { k ->
         floatArrayOf(k.getDouble("x").toFloat(), k.getDouble("y").toFloat(), k.getDouble("size").toFloat())
       },
@@ -163,7 +175,7 @@ data class EngineTimeline(
   val overlays: List<EngineOverlay>,
   val background: EngineBackground = EngineBackground.BLACK,
   val filters: List<EngineFilterSegment> = emptyList(),
-  val hiddenTextId: String? = null,
+  val hiddenTextIds: Set<String> = emptySet(),
 ) {
   fun withRealtimeMattes() = copy(
     overlays = overlays.map { overlay ->
@@ -172,7 +184,7 @@ data class EngineTimeline(
   )
 
   companion object {
-    const val SCHEMA_VERSION = 13
+    const val SCHEMA_VERSION = 14
 
     fun parse(json: String): EngineTimeline {
       val root = JSONObject(json)
@@ -274,7 +286,7 @@ data class EngineTimeline(
         overlays,
         EngineBackground.parse(root.optJSONObject("background")),
         filters,
-        if (root.has("hiddenTextId")) root.getString("hiddenTextId") else null,
+        root.optJSONArray("hiddenTextIds")?.let { ids -> (0 until ids.length()).mapTo(HashSet()) { ids.getString(it) } } ?: emptySet(),
       )
     }
 

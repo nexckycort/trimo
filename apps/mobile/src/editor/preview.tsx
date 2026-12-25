@@ -31,7 +31,7 @@ import type { Playback } from './use-playback'
 
 export function Preview({
   project,
-  hiddenTextId = null,
+  hiddenTextIds = NONE,
   previewRef,
   playback,
   isPlaying,
@@ -42,7 +42,7 @@ export function Preview({
   children,
 }: {
   project: Project
-  hiddenTextId?: string | null
+  hiddenTextIds?: readonly string[]
   previewRef: RefObject<PreviewViewRef | null>
   playback: Playback
   isPlaying: boolean
@@ -76,7 +76,7 @@ export function Preview({
     ...previewTimeline(
       toEngineTimeline(project, adoptedUris, adoptedStabilization)
     ),
-    ...(hiddenTextId && { hiddenTextId }),
+    ...(hiddenTextIds.length > 0 && { hiddenTextIds }),
   })
   const revision = useTimelineRevision(timeline)
   const fitted = fit(stage, aspect(project.canvas))
@@ -213,6 +213,8 @@ const missingLabel = (user: MediaUser) => {
   if (user.scope === 'overlay') return strings.editor.missingOverlay(number)
   return strings.editor.missingAudio(number)
 }
+
+const NONE: readonly string[] = []
 
 const aspect = (canvas: Canvas) => canvas.width / canvas.height
 

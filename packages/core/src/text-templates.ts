@@ -182,6 +182,7 @@ export const applyTextTemplate = (
       font: template.font,
       color: template.color,
       background: template.background,
+      box: null,
       stroke: template.stroke,
       shadow: template.shadow,
       align: template.align,

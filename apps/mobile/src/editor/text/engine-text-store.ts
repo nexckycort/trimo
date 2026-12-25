@@ -29,9 +29,9 @@ export const useEngineDraws = (
   return moving && text !== undefined && isAnimatedText(text)
 }
 
-export const useHiddenTextId = (isPlaying: boolean) => {
+export const useHiddenTextIds = (isPlaying: boolean): readonly string[] => {
   const selected = useEditor((state) =>
     state.history.present.texts.find((text) => text.id === state.selectedTextId)
   )
-  return useEngineDraws(selected, isPlaying) ? null : (selected?.id ?? null)
+  return useEngineDraws(selected, isPlaying) || !selected ? [] : [selected.id]
 }

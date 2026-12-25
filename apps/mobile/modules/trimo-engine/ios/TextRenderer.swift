@@ -45,16 +45,20 @@ enum TextRenderer {
     let height = Int(ceil(textSize.height + paddingY * 2 + shadowDy))
     guard let context = makeContext(width: width, height: height) else { return nil }
 
+    let textRect = CGRect(origin: CGPoint(x: paddingX, y: paddingY + shadowDy), size: textSize)
+    let path = CGPath(rect: textRect, transform: nil)
+    let frame = CTFramesetterCreateFrame(framesetter, CFRange(location: 0, length: 0), path, nil)
     if text.background {
-      let box = CGRect(x: 0, y: 0, width: width, height: height).insetBy(dx: margin, dy: margin)
-      let radius = min(fontSize * 0.25, box.width / 2, box.height / 2)
-      context.addPath(CGPath(roundedRect: box, cornerWidth: radius, cornerHeight: radius, transform: nil))
-      context.setFillColor(CGColor(gray: 0, alpha: 0.55))
+      let whole = CGRect(x: 0, y: 0, width: width, height: height).insetBy(dx: margin, dy: margin)
+      let boxes = text.box?.lines == true ? lineBoxes(frame, origin: textRect.origin, fontSize: fontSize) : [whole]
+      for box in boxes {
+        let radius = min(fontSize * CGFloat(text.box?.radius ?? 0.25), box.width / 2, box.height / 2)
+        context.addPath(CGPath(roundedRect: box, cornerWidth: radius, cornerHeight: radius, transform: nil))
+      }
+      context.setFillColor(text.box.map { color(hex: $0.color) } ?? CGColor(gray: 0, alpha: 0.55))
       context.fillPath()
     }
     context.textMatrix = .identity
-    let textRect = CGRect(origin: CGPoint(x: paddingX, y: paddingY + shadowDy), size: textSize)
-    let path = CGPath(rect: textRect, transform: nil)
     if text.shadow {
       context.setShadow(offset: CGSize(width: 0, height: -shadowDy), blur: shadowRadius, color: CGColor(gray: 0, alpha: 0.63))
     }
@@ -64,12 +68,29 @@ enum TextRenderer {
       CTFrameDraw(CTFramesetterCreateFrame(outline, CFRange(location: 0, length: 0), path, nil), context)
       context.setShadow(offset: .zero, blur: 0, color: nil)
     }
-    let frame = CTFramesetterCreateFrame(framesetter, CFRange(location: 0, length: 0), path, nil)
     CTFrameDraw(frame, context)
     guard let image = context.makeImage() else { return nil }
     let reveal = text.isRevealed ? revealMap(text.text, frame: frame, origin: textRect.origin, height: CGFloat(height)) : nil
     let halo = text.isGlowing ? glowHalo(text, fontSize: fontSize, path: path, width: width, height: height) : nil
     return RenderedText(image: image, fontSize: fontSize, halo: halo, reveal: reveal)
+  }
+
+  private static func lineBoxes(_ frame: CTFrame, origin: CGPoint, fontSize: CGFloat) -> [CGRect] {
+    let lines = CTFrameGetLines(frame) as? [CTLine] ?? []
+    var origins = [CGPoint](repeating: .zero, count: lines.count)
+    CTFrameGetLineOrigins(frame, CFRange(location: 0, length: 0), &origins)
+    return zip(lines, origins).compactMap { line, start in
+      var ascent: CGFloat = 0
+      var descent: CGFloat = 0
+      let width = CTLineGetTypographicBounds(line, &ascent, &descent, nil) - CTLineGetTrailingWhitespaceWidth(line)
+      guard width > 0 else { return nil }
+      return CGRect(
+        x: origin.x + start.x,
+        y: origin.y + start.y - descent,
+        width: CGFloat(width),
+        height: ascent + descent
+      ).insetBy(dx: -fontSize * 0.4, dy: -fontSize * 0.1)
+    }
   }
 
   private static func makeContext(width: Int, height: Int) -> CGContext? {

@@ -6,7 +6,7 @@ import {
   type Asset,
 } from '@trimo/core'
 import { Schema } from 'effect'
-import { handleTextMedia, UpdateText } from './text-media-ops.ts'
+import { AddText, handleTextMedia, UpdateText } from './text-media-ops.ts'
 
 const asset: Asset = {
   id: 'a',
@@ -96,6 +96,38 @@ test('update_text applies stroke from the nested style object', () => {
     color: '#000000',
     width: 0.2,
   })
+})
+
+test('add_text and update_text color the box and take it off', () => {
+  const box = { color: '#ffd60a', radius: 0.5, lines: true }
+  const edit = (from: typeof project, op: unknown) =>
+    handleTextMedia(
+      from,
+      Schema.decodeUnknownSync(Schema.Union([AddText, UpdateText]))(op),
+      media,
+      newId
+    )
+  const added = edit(project, {
+    op: 'add_text',
+    text: 'A',
+    startUs: 0,
+    id: 'boxed',
+    box,
+  })
+  const recolored = edit(added, {
+    op: 'update_text',
+    textId: 'boxed',
+    style: { box: { ...box, color: '#112233' } },
+  })
+  const plain = edit(recolored, {
+    op: 'update_text',
+    textId: 'boxed',
+    box: null,
+  })
+
+  expect(added.texts[0]?.box).toEqual(box)
+  expect(recolored.texts[0]?.box).toEqual({ ...box, color: '#112233' })
+  expect(plain.texts[0]).not.toHaveProperty('box')
 })
 
 test('add_text explicit style overrides its template defaults', () => {

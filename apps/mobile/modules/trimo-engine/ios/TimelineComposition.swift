@@ -44,6 +44,12 @@ struct TimelineStabilize: Decodable, Equatable {
   let uri: String
 }
 
+struct TimelineTextBox: Decodable, Hashable {
+  let color: String
+  let radius: Double
+  let lines: Bool
+}
+
 struct TimelineText: Decodable, Equatable {
   let id: String
   let text: String
@@ -54,6 +60,7 @@ struct TimelineText: Decodable, Equatable {
   let size: Double
   let color: String
   let background: Bool
+  let box: TimelineTextBox?
   let keyframes: [TimelineTextKeyframe]
   let font: String
   let align: String
@@ -109,9 +116,9 @@ struct Timeline: Decodable, Equatable {
   let overlays: [TimelineOverlay]
   let filters: [TimelineFilterSegment]
   let fonts: [String: String]
-  let hiddenTextId: String?
+  let hiddenTextIds: Set<String>?
 
-  static let schemaVersion = 13
+  static let schemaVersion = 14
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)
@@ -371,7 +378,7 @@ actor TimelineCompositionBuilder {
       canvasSize: canvasSize,
       frameDuration: Self.frameDuration(fps: timeline.canvas.fps),
       audioMix: audioMix,
-      texts: timeline.texts.filter { $0.id != timeline.hiddenTextId },
+      texts: timeline.texts.filter { timeline.hiddenTextIds?.contains($0.id) != true },
       overlays: builtOverlays.sources,
       filters: timeline.filters,
       background: timeline.background,

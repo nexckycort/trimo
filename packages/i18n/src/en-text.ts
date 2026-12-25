@@ -18,6 +18,8 @@ export const enText = {
     edit: 'Edit text',
     contentLabel: 'Text',
     background: 'Background',
+    boxColor: 'Background color',
+    boxLines: 'Each line',
     delete: 'Delete text',
     duplicate: 'Duplicate text',
     resize: 'Rotate and resize text',

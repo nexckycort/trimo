@@ -55,7 +55,7 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
   }
 
   private fun showTexts() {
-    entries.forEach { it.hidden = it.text.id == timeline.hiddenTextId }
+    entries.forEach { it.hidden = it.text.id in timeline.hiddenTextIds }
     textLayers.forEach { it.show(entries) }
   }
 
@@ -78,7 +78,7 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
         )
       },
       texts = emptyList(),
-      hiddenTextId = null,
+      hiddenTextIds = emptySet(),
       overlays = timeline.overlays.map {
         it.copy(transform = PLACED, keyframes = SegmentFraming.FIT.keyframes, look = skeleton(it.look))
       },

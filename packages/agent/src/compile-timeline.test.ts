@@ -31,6 +31,22 @@ const project = addImported(
   () => 'clip'
 )
 
+test('a timeline sets the box of new and existing texts', () => {
+  const box = { color: '#ffd60a', radius: 0.5, lines: true }
+  const compiled = compileTimeline(addText(project, 't', 0, 'Old'), {
+    clips: [{ id: 'clip' }],
+    texts: [
+      { id: 't', text: 'Old', startUs: 0, box },
+      { text: 'New', startUs: 0, box },
+    ],
+  })
+
+  expect(compiled.filter((op) => op.op.endsWith('_text'))).toMatchObject([
+    { op: 'update_text', style: { box } },
+    { op: 'add_text', box },
+  ])
+})
+
 test('compiling a summarized timeline leaves the project unchanged', () => {
   const summary = summarizeProject(project)
   const ops = compileTimeline(project, {

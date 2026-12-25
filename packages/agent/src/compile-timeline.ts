@@ -263,6 +263,7 @@ export const compileTimeline = (
           ...(item.font && { font: item.font }),
           ...(item.align && { align: item.align }),
           ...(item.rotation !== undefined && { rotation: item.rotation }),
+          ...(item.box !== undefined && { box: item.box }),
           ...(item.stroke !== undefined && { stroke: item.stroke }),
           ...(item.shadow !== undefined && { shadow: item.shadow }),
           ...(item.animIn !== undefined && { animIn: item.animIn }),
@@ -279,6 +280,7 @@ export const compileTimeline = (
             item.font ||
             item.align ||
             item.background !== undefined ||
+            item.box !== undefined ||
             item.stroke !== undefined ||
             item.shadow !== undefined) && {
             style: {
@@ -288,6 +290,7 @@ export const compileTimeline = (
               ...(item.background !== undefined && {
                 background: item.background,
               }),
+              ...(item.box !== undefined && { box: item.box }),
               ...(item.stroke !== undefined && { stroke: item.stroke }),
               ...(item.shadow !== undefined && { shadow: item.shadow }),
             },

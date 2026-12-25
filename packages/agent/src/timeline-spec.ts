@@ -10,6 +10,7 @@ import {
   FilterKind,
   Mask,
   TextAnimation,
+  TextBox,
   TextLoop,
   TextStroke,
   TransitionKind,
@@ -109,6 +110,7 @@ export const TextSpec = Schema.Struct({
     Schema.Literals(TEXT_TEMPLATES.map((template) => template.id))
   ),
   rotation: Schema.optionalKey(Schema.Number),
+  box: Schema.optionalKey(Schema.NullOr(TextBox)),
   stroke: Schema.optionalKey(Schema.NullOr(TextStroke)),
   shadow: Schema.optionalKey(Schema.Boolean),
   animIn: Schema.optionalKey(TextAnimation),
