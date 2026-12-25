@@ -14,12 +14,7 @@ const openCaptionLines = async (
   fixture: 'captions' | 'captions-short'
 ) => {
   await openFixtureProject(device, screen, fixture)
-  await openTool(
-    screen,
-    device,
-    screen.getByTestId('tool-text'),
-    screen.getByTestId('tool-media')
-  )
+  await openTool(screen, device, screen.getByTestId('tool-text'))
   await openTool(screen, device, screen.getByTestId('tool-text.captionLines'))
   await expect(screen.getByTestId('caption-batch-replace')).toBeVisible()
 }

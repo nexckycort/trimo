@@ -55,12 +55,7 @@ test('tapping a caption line moves the playhead to it', async ({
   device,
   screen,
 }) => {
-  await openTool(
-    screen,
-    device,
-    screen.getByTestId('tool-text'),
-    screen.getByTestId('tool-media')
-  )
+  await openTool(screen, device, screen.getByTestId('tool-text'))
   await openTool(screen, device, screen.getByTestId('tool-text.captionLines'))
   const line = screen.getByRole('button', /^Caption at 00:03/)
   await screen.scrollUntilVisible(line)
@@ -72,12 +67,7 @@ test('the caption panel keeps text, style and animation in their own tabs', asyn
   device,
   screen,
 }) => {
-  await openTool(
-    screen,
-    device,
-    screen.getByTestId('tool-text'),
-    screen.getByTestId('tool-media')
-  )
+  await openTool(screen, device, screen.getByTestId('tool-text'))
   await openTool(screen, device, screen.getByTestId('tool-text.captionLines'))
   const textTab = screen.getByRole('tab', 'Text')
   await expect

@@ -7,12 +7,7 @@ import { openTool } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await openSavedFixture({ app, device, screen }, 'rough-cut')
-  await openTool(
-    screen,
-    device,
-    screen.getByTestId('tool-chapters'),
-    screen.getByTestId('tool-media')
-  )
+  await openTool(screen, device, screen.getByTestId('tool-chapters'))
   await screen.getByTestId('chapter-add').tap()
   await screen.getByRole('textbox', 'Chapter title').fill('First take')
   await screen.getByRole('textbox', 'Chapter time').fill('00:03.000')
@@ -57,11 +52,6 @@ test('duplicating a project keeps its chapters', async ({ device, screen }) => {
   await screen.getByRole('menuitem', 'Duplicate').tap()
   await screen.getByRole('button', 'Rough cut (copy)').tap()
   await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 30_000 })
-  await openTool(
-    screen,
-    device,
-    screen.getByTestId('tool-chapters'),
-    screen.getByTestId('tool-media')
-  )
+  await openTool(screen, device, screen.getByTestId('tool-chapters'))
   await expect(screen.getByRole('button', 'Go to First take')).toBeVisible()
 })

@@ -71,12 +71,7 @@ test.describe('with a short project', () => {
 const openMixCheck = async (screen: Screen, device: Device) => {
   const mix = screen.getByTestId('tool-audio.mixCheck')
   if (!(await mix.isVisible()))
-    await openTool(
-      screen,
-      device,
-      screen.getByTestId('tool-audio'),
-      screen.getByTestId('tool-media')
-    )
+    await openTool(screen, device, screen.getByTestId('tool-audio'))
   await openTool(screen, device, mix)
   await expect(screen.getByRole('button', 'Analyze mix')).toBeVisible()
 }
