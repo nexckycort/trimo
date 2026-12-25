@@ -131,6 +131,31 @@ describe('spreadPicks', () => {
     expect(slots.filter(Boolean)).toHaveLength(YEAR_END_SLOTS)
   })
 
+  test('closes with the videos when there are any', () => {
+    const slots = spreadPicks(project, [
+      videoAsset('v1', 60_000_000),
+      videoAsset('v2', 60_000_000),
+      imageAsset('photo'),
+    ])
+
+    expect(slots.slice(-4).map((asset) => asset?.id)).toEqual([
+      'v1',
+      'v2',
+      'v1',
+      'v2',
+    ])
+  })
+
+  test('shows every pick once when there is one per slot', () => {
+    const picks = Array.from({ length: YEAR_END_SLOTS }, (_, index) =>
+      index < 2 ? videoAsset(`v${index}`, 60_000_000) : imageAsset(`p${index}`)
+    )
+    const shown = spreadPicks(project, picks).filter(Boolean)
+
+    expect(new Set(shown).size).toBe(YEAR_END_SLOTS)
+    expect(shown.slice(-2).map((asset) => asset?.id)).toEqual(['v0', 'v1'])
+  })
+
   test('leaves the slots empty without picks', () => {
     expect(spreadPicks(project, []).every((asset) => !asset)).toBe(true)
   })

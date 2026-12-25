@@ -1,8 +1,18 @@
 import { setClipCrop } from '../framing.ts'
-import { type Asset, type Crop, NO_CROP, type Project } from '../project.ts'
+import {
+  type Asset,
+  type Clip,
+  type Crop,
+  NO_CROP,
+  type Project,
+} from '../project.ts'
 import type { Picks } from '../template-picks.ts'
 import { setSlotStart, slotFit, slotStartRange } from '../template.ts'
-import { YEAR_END_FIREWORKS_ID, YEAR_END_ID } from './year-end.ts'
+import {
+  YEAR_END_CLOSING_SLOTS,
+  YEAR_END_FIREWORKS_ID,
+  YEAR_END_ID,
+} from './year-end.ts'
 
 export * from './year-end.ts'
 export type { YearEndWords } from './year-end-texts.ts'
@@ -15,26 +25,50 @@ export const isTemplateScene = (assetId: string) =>
 
 export const spreadPicks = (project: Project, picks: Picks): Picks => {
   const media = picks.filter((pick) => pick !== undefined)
-  return project.clips.reduce<{ next: number; slots: (Asset | undefined)[] }>(
-    (spread, clip) => {
-      if (isTemplateScene(clip.assetId))
-        return { next: spread.next, slots: [...spread.slots, undefined] }
-      const turn = media.findIndex(
-        (_, step) =>
-          slotFit(
-            project,
-            clip.id,
-            media[(spread.next + step) % media.length]!
-          ) === 'fits'
-      )
-      const index = (spread.next + turn) % media.length
-      return turn === -1
-        ? { next: spread.next, slots: [...spread.slots, undefined] }
-        : { next: index + 1, slots: [...spread.slots, media[index]] }
+  const slots = project.clips.filter((clip) => !isTemplateScene(clip.assetId))
+  const closing = slots.slice(-YEAR_END_CLOSING_SLOTS)
+  const opening = slots.slice(0, -YEAR_END_CLOSING_SLOTS)
+  const videos = media
+    .filter(
+      (asset) =>
+        asset.kind === 'video' &&
+        closing.every((clip) => slotFit(project, clip.id, asset) === 'fits')
+    )
+    .slice(-YEAR_END_CLOSING_SLOTS)
+  const others = media.filter((asset) => !videos.includes(asset))
+  const enough = media.length > opening.length
+  const last = enough ? [...others.slice(opening.length), ...videos] : videos
+  const filled = new Map([
+    ...inTurns(project, opening, enough ? others : media, media),
+    ...inTurns(project, closing, last, media),
+  ])
+  return project.clips.map((clip) => filled.get(clip.id))
+}
+
+const inTurns = (
+  project: Project,
+  clips: readonly Clip[],
+  preferred: readonly Asset[],
+  media: readonly Asset[]
+) =>
+  clips.reduce<{ next: number; slots: [string, Asset | undefined][] }>(
+    (turns, clip) => {
+      const fits = (asset: Asset) => slotFit(project, clip.id, asset) === 'fits'
+      const pick =
+        [
+          ...preferred.slice(turns.next),
+          ...preferred.slice(0, turns.next),
+        ].find(fits) ?? media.find(fits)
+      return {
+        next:
+          pick && preferred.includes(pick)
+            ? (preferred.indexOf(pick) + 1) % preferred.length
+            : turns.next,
+        slots: [...turns.slots, [clip.id, pick]],
+      }
     },
     { next: 0, slots: [] }
   ).slots
-}
 
 export const coverSlot = (project: Project, clipId: string): Project => {
   const clip = project.clips.find((candidate) => candidate.id === clipId)

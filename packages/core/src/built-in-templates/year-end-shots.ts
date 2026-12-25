@@ -96,11 +96,15 @@ export const HOPES_SHOTS: readonly Shot[] = [
   { beats: 1, move: tilt(-1), filter: bright },
 ]
 
+const closing = {
+  beats: 2,
+  filter: golden,
+  effect: { kind: 'vignette', intensity: 0.75 },
+} as const
+
 export const FAREWELL_SHOTS: readonly Shot[] = [
-  {
-    beats: 8,
-    move: pull,
-    filter: golden,
-    effect: { kind: 'vignette', intensity: 0.75 },
-  },
+  { ...closing, move: drift },
+  { ...closing, move: pull },
+  { ...closing, move: drift },
+  { ...closing, move: pull },
 ]
