@@ -1,12 +1,18 @@
-# Fonts, text animations and sound effects
+# Fonts, text templates, text animations and sound effects
 
-How the three libraries behind the text and audio tools work. Read [Editor tools](editor-tools.md) first.
+How the libraries behind the text and audio tools work. Read [Editor tools](editor-tools.md) first.
 
 ## Fonts
 
 Font (`text.font` 150) lists the bundled fonts (`FONT_CATALOG` in `core`) and the ones the user imported, with their own text as the sample. A bundled font is a TTF in `apps/mobile/modules/trimo-engine/fonts/`, named after its PostScript name, with its license next to it. Imported fonts are files the user owns: they live in `fonts/`, the list of them in `my-fonts.json`, and a project that uses one keeps it in `project.fonts`, so it travels in `.trimo` archives and transfers. Removing one from My fonts keeps its file while any project still uses it. Favorites are the brand kit's fonts.
 
 On the web, imported files and their list (`fonts/library.json`) live in OPFS. A file is removed only when no project, checkpoint or template still names its font, and importing a project adds its fonts to My fonts. The engine (`packages/web-engine/src/text/fonts.ts`) loads a face only when a timeline uses it. Export waits for all of them before the first frame, and a missing one falls back to the system font.
+
+## Text templates
+
+Templates (`text.templates` 50) has three tabs: All (the built-in styles, `TEXT_TEMPLATES` in `core`), Favorites and My templates. Saving a text as a template keeps its font, color, background, stroke, shadow, alignment, size at the playhead, rotation and animations. It never keeps the words, timing, position, keyframes or word styles (they belong to specific letters). Applying one restyles the selected text, or every linked caption, in one undo step; on a text with keyframes the size is written at the playhead, like the Style panel does. A template whose imported font is gone applies the system font.
+
+Saved templates and favorites live on the device in `text-templates.json`, outside projects (`text-template-library.ts` in `core`). A template is a list of layers tagged by `kind`; today it is always one `text` layer. Adding a kind means bumping `TEXT_TEMPLATE_LIBRARY_VERSION` and migrating the older version. A file from a newer version is reported and never written. A damaged one is left alone until the user starts over, which renames it to `text-templates-<time>.damaged`.
 
 ## Text animations
 

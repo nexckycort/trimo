@@ -838,6 +838,7 @@ export {
 export * from './text-animation.ts'
 export * from './text-loop.ts'
 export * from './text-reveal.ts'
+export * from './text-template-library.ts'
 export {
   animatedClipTransform,
   CLIP_SPIN_DEGREES,

@@ -1,6 +1,7 @@
 import {
   applyTextTemplate,
   editLinkedTexts,
+  favoriteTextTemplates,
   TEXT_TEMPLATES,
   type TextOverlay,
   type TextTemplate,
@@ -9,54 +10,104 @@ import {
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
-import { memo, useCallback } from 'react'
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { memo, useState } from 'react'
+import { FlatList, StyleSheet, View } from 'react-native'
 import { strings } from '@/i18n/strings'
-import { createStyles } from '@/theme/use-theme'
+import { type LibraryTab, LibraryTabs } from '../library/library-tabs'
 import { useSelectedText, useTool } from '../tools/tool-context'
-import { fontFace } from './fonts'
+import { SavedTemplates } from './saved-templates'
+import { TemplateFavorite } from './template-favorite'
+import { TemplateNotice, TemplatesUnavailable } from './template-notice'
+import { TEMPLATE_HEIGHT, TemplateTile } from './template-tile'
+import { toggleFavorite, useTextTemplateLibrary } from './text-templates-store'
+
+type TemplateTab = 'all' | 'favorites' | 'mine'
 
 export function TextTemplatesPanel() {
   const text = useSelectedText()
   if (!text) return null
-  return <TemplateList text={text} />
+  return <TemplateLibrary text={text} />
 }
 
-function TemplateList({ text }: { text: TextOverlay }) {
-  const styles = useStyles()
-  const { edit } = useTool()
-  const textId = text.id
-  const choose = useCallback(
-    (templateId: TextTemplateId) => {
-      void Haptics.selectionAsync()
-      edit((project) =>
-        editLinkedTexts(project, textId, (next, id) =>
-          applyTextTemplate(next, id, templateId)
-        )
-      )
-    },
-    [edit, textId]
-  )
-  const selected = textTemplateOf(text)
+function TemplateLibrary({ text }: { text: TextOverlay }) {
+  const [tab, setTab] = useState<TemplateTab>('all')
   return (
     <View style={styles.panel}>
-      <FlatList
-        horizontal
-        data={TEXT_TEMPLATES}
-        extraData={`${selected}:${text.text}`}
-        keyExtractor={templateKey}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.options}
-        renderItem={({ item }) => (
-          <TemplateOption
-            template={item}
-            sample={text.text}
-            selected={item.id === selected}
-            onSelect={choose}
-          />
-        )}
+      <LibraryTabs
+        tab={tab}
+        tabs={TABS}
+        testID='text-template-tab'
+        onChange={setTab}
       />
+      <View style={styles.body}>
+        <TabTemplates tab={tab} text={text} />
+      </View>
     </View>
+  )
+}
+
+function TabTemplates({ tab, text }: { tab: TemplateTab; text: TextOverlay }) {
+  const file = useTextTemplateLibrary()
+  if (tab === 'all')
+    return (
+      <TemplateList
+        text={text}
+        templates={TEXT_TEMPLATES}
+        favorites={file._tag === 'Ok' ? file.library.favorites : null}
+      />
+    )
+  if (file._tag !== 'Ok') return <TemplatesUnavailable reason={file._tag} />
+  if (tab === 'mine')
+    return <SavedTemplates text={text} templates={file.library.templates} />
+  const favorites = favoriteTextTemplates(file.library.favorites)
+  if (favorites.length === 0)
+    return <TemplateNotice message={strings.textTemplates.noFavorites} />
+  return (
+    <TemplateList
+      text={text}
+      templates={favorites}
+      favorites={file.library.favorites}
+    />
+  )
+}
+
+function TemplateList({
+  text,
+  templates,
+  favorites,
+}: {
+  text: TextOverlay
+  templates: readonly TextTemplate[]
+  favorites: readonly string[] | null
+}) {
+  const { edit } = useTool()
+  const textId = text.id
+  const choose = (templateId: TextTemplateId) => {
+    void Haptics.selectionAsync()
+    edit((project) =>
+      editLinkedTexts(project, textId, (next, id) =>
+        applyTextTemplate(next, id, templateId)
+      )
+    )
+  }
+  const selected = textTemplateOf(text)
+  return (
+    <FlatList
+      horizontal
+      data={templates}
+      keyExtractor={templateKey}
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.options}
+      renderItem={({ item }) => (
+        <TemplateOption
+          template={item}
+          sample={text.text}
+          selected={item.id === selected}
+          favorite={favorites && favorites.includes(item.id)}
+          onSelect={choose}
+        />
+      )}
+    />
   )
 }
 
@@ -64,87 +115,48 @@ const TemplateOption = memo(function TemplateOption({
   template,
   sample,
   selected,
+  favorite,
   onSelect,
 }: {
   template: TextTemplate
   sample: string
   selected: boolean
+  favorite: boolean | null
   onSelect: (templateId: TextTemplateId) => void
 }) {
-  const styles = useStyles()
   const label = strings.textTemplates.names[template.id]
   return (
-    <Pressable
-      accessibilityRole='button'
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      onPress={() => onSelect(template.id)}
-      style={styles.option}
-    >
-      <View style={[styles.tile, selected && styles.selected]}>
-        <View style={template.background ? styles.box : null}>
-          <Text
-            style={[styles.sample, fontFace(template.font), looks[template.id]]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.5}
-            allowFontScaling={false}
-          >
-            {sample}
-          </Text>
-        </View>
-      </View>
-      <Text
-        style={[styles.label, selected && styles.selectedLabel]}
-        numberOfLines={1}
-      >
-        {label}
-      </Text>
-    </Pressable>
+    <View>
+      <TemplateTile
+        look={template}
+        sample={sample}
+        label={label}
+        selected={selected}
+        testID={`text-template-${template.id}`}
+        onPress={() => onSelect(template.id)}
+      />
+      {favorite === null ? null : (
+        <TemplateFavorite
+          label={label}
+          favorite={favorite}
+          testID={`text-template-${template.id}-favorite`}
+          onToggle={() => toggleFavorite(template.id)}
+        />
+      )}
+    </View>
   )
 })
 
 const templateKey = (template: TextTemplate) => template.id
 
-const looks = StyleSheet.create(
-  Object.fromEntries(
-    TEXT_TEMPLATES.map((template) => [
-      template.id,
-      {
-        color: template.color,
-        textShadowColor: template.stroke?.color ?? 'rgba(0,0,0,0.65)',
-        textShadowRadius: template.stroke || template.shadow ? 3 : 0,
-        textShadowOffset: { width: 0, height: template.stroke ? 0 : 1 },
-      },
-    ])
-  )
-)
+const TABS: readonly LibraryTab<TemplateTab>[] = [
+  { id: 'all', label: strings.textTemplates.all },
+  { id: 'favorites', label: strings.textTemplates.favorites },
+  { id: 'mine', label: strings.textTemplates.mine },
+]
 
-const useStyles = createStyles((colors) => ({
-  panel: { paddingBottom: Spacing.md },
+const styles = StyleSheet.create({
+  panel: { gap: Spacing.sm, paddingBottom: Spacing.md },
+  body: { minHeight: TEMPLATE_HEIGHT, justifyContent: 'center' },
   options: { gap: Spacing.sm, paddingHorizontal: Spacing.lg },
-  option: { alignItems: 'center', gap: Spacing.xs, width: 92 },
-  tile: {
-    width: 92,
-    height: 56,
-    borderRadius: 10,
-    borderCurve: 'continuous',
-    borderWidth: 2,
-    borderColor: 'transparent',
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.xs,
-    backgroundColor: colors.muted,
-  },
-  selected: { borderColor: colors.tint },
-  box: {
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  sample: { fontSize: 18 },
-  label: { color: colors.mutedForeground, fontSize: 11 },
-  selectedLabel: { color: colors.foreground },
-}))
+})

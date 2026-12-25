@@ -79,7 +79,7 @@ jobs:
             tests: >-
               tests/regressions.e2e.ts tests/editor-preview.e2e.ts tests/editor-timeline.e2e.ts
               tests/resume.e2e.ts tests/settings.e2e.ts tests/crop.e2e.ts tests/record.e2e.ts
-              tests/text-fonts.e2e.ts
+              tests/text-fonts.e2e.ts tests/text-templates.e2e.ts
           - shard: 3
             tests: >-
               tests/effects-playback.e2e.ts tests/look.e2e.ts tests/editor-layers.e2e.ts

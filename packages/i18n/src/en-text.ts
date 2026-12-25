@@ -134,6 +134,28 @@ export const enText = {
   },
   textTemplates: {
     title: 'Templates',
+    all: 'All',
+    favorites: 'Favorites',
+    mine: 'My templates',
+    addFavorite: (name: string) => `Add ${name} to favorites`,
+    removeFavorite: (name: string) => `Remove ${name} from favorites`,
+    noFavorites: 'Tap the star on a template to keep it here.',
+    noMine:
+      'Save the style and animations of this text to use them on any other.',
+    save: 'Save as template',
+    saved: 'Template saved',
+    saveFailed: 'Could not save your templates.',
+    name: 'Template name',
+    defaultName: (number: number) => `Template ${number}`,
+    actions: (name: string) => `${name} options`,
+    rename: 'Rename template',
+    delete: 'Delete template',
+    deleteConfirm: (name: string) => `Delete “${name}”?`,
+    corrupt:
+      'The file with your templates and favorites is damaged. Start over to use them again; a copy of the file is kept.',
+    startOver: 'Start over',
+    newerVersion:
+      'Your templates and favorites were saved by a newer version of Trimo. Update it to use them.',
     names: {
       title: 'Title',
       impact: 'Impact',
