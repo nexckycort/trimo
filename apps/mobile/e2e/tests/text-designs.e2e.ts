@@ -47,6 +47,27 @@ test('a text design keeps the edited words and moves as one block', async ({
     .toBeLessThan(TOLERANCE_PX)
 })
 
+test('a long phrase pushes the other words of the design away', async ({
+  screen,
+}) => {
+  await screen.getByRole('button', 'Done').tap()
+  const block = screen.getByLabel(/^Text position/)
+  const before = await box(block)
+  await screen.getByTestId('tool-text.edit').tap()
+  await screen
+    .getByRole('textbox', 'Text')
+    .fill('A long phrase that needs three lines or even more to fit')
+  await screen.getByRole('button', 'Save').tap()
+  await expect(screen.getByRole('heading', 'Edit text')).toBeHidden()
+  await expect
+    .poll(async () => (await box(block)).height)
+    .toBeGreaterThan(before.height * 1.1)
+  await screen.getByRole('button', 'Undo').tap()
+  await expect
+    .poll(async () => Math.abs((await box(block)).height - before.height))
+    .toBeLessThan(TOLERANCE_PX)
+})
+
 test('a tap picks a layer and a second tap edits its words', async ({
   device,
   screen,

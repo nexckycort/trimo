@@ -61,15 +61,42 @@ export const estimateTextSize = (look: Look) => {
       width: decorationAspect(decoration) * look.size,
       height: look.size,
     }
-  const [upper, lower, line] = FONT_METRICS[look.font] ?? SYSTEM_METRICS
   const lines = look.text.split('\n')
-  const widths = lines.map((words) => {
-    const capitals = words.match(/\p{Lu}/gu)?.length ?? 0
-    return capitals * upper + (words.length - capitals) * lower
-  })
   const padding = look.background ? 0.8 : 0
   return {
-    width: (Math.max(...widths) + padding) * look.size,
-    height: (lines.length * line + padding / 2) * look.size,
+    width:
+      (Math.max(...lines.map((words) => widthOf(look.font, words))) + padding) *
+      look.size,
+    height: (lines.length * lineHeightOf(look.font) + padding / 2) * look.size,
   }
+}
+
+const metricsOf = (font: string) => FONT_METRICS[font] ?? SYSTEM_METRICS
+
+export const lineHeightOf = (font: string) => metricsOf(font)[2]
+
+const widthOf = (font: string, words: string) => {
+  const [upper, lower] = metricsOf(font)
+  const capitals = words.match(/\p{Lu}/gu)?.length ?? 0
+  return capitals * upper + (words.length - capitals) * lower
+}
+
+export const estimateLineCount = (look: Look, wrapWidth: number) => {
+  const paragraphs = look.text
+    .split('\n')
+    .map((line) => line.split(/\s+/).map((word) => widthOf(look.font, word)))
+  const space = widthOf(look.font, ' ')
+  const limit = Math.max(wrapWidth / look.size, ...paragraphs.flat())
+  return paragraphs
+    .map(
+      (words) =>
+        words.reduce(
+          (line, word) =>
+            line.width + space + word > limit
+              ? { count: line.count + 1, width: word }
+              : { count: line.count, width: line.width + space + word },
+          { count: 1, width: -space }
+        ).count
+    )
+    .reduce((total, count) => total + count, 0)
 }
