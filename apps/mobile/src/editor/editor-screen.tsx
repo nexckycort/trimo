@@ -16,12 +16,14 @@ import { useEditor, useShownProject } from './editor-store'
 import { EditorTimeline } from './editor-timeline'
 import { ClipHandle } from './framing/clip-handle'
 import { CropHandle } from './framing/crop-handle'
-import { showUncropped, useCroppingClipId } from './framing/crop-store'
+import { useCroppingClipId } from './framing/crop-store'
+import { showUncropped } from './framing/framing-math'
 import { FullscreenControls } from './fullscreen/fullscreen-controls'
 import {
   setPreviewFullscreen,
   usePreviewFullscreen,
 } from './fullscreen/fullscreen-store'
+import { MaskHandle } from './look/mask-handle'
 import { replaceMissing, showMissing } from './missing-media-actions'
 import { withoutOverlay } from './overlay/lift'
 import { useLiftedOverlayId } from './overlay/lift-store'
@@ -114,6 +116,7 @@ export function EditorScreen({ view }: { view: EditorView }) {
                 <CropHandle />
                 <TextHandle playheadUs={playheadUs} isPlaying={isPlaying} />
                 <OverlayHandle playheadUs={playheadUs} />
+                <MaskHandle playheadUs={playheadUs} />
               </PreviewSelection>
               <VoiceOverPrompter />
             </EditorStage>

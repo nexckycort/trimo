@@ -5,6 +5,7 @@ import type { SharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { currentSelection, useEditor, useProject } from './editor-store'
 import { useCroppingClipId } from './framing/crop-store'
+import { useMasking } from './look/mask-store'
 import { previewHitAt, previewTargets } from './preview-hit'
 import { StageInsetContext, stageHitSlop } from './preview-stage'
 import { usePreviewFrame } from './use-preview-frame'
@@ -20,11 +21,12 @@ export function PreviewSelection({
   const selected = useEditor(currentSelection)
   const setSelection = useEditor((state) => state.setSelection)
   const cropping = useCroppingClipId() !== null
+  const masking = useMasking()
   const { ref, frameSize, onLayout } = usePreviewFrame()
   const hitSlop = stageHitSlop(use(StageInsetContext))
 
   const tap = useTapGesture({
-    enabled: !cropping,
+    enabled: !cropping && !masking,
     cancelsJSResponder: false,
     hitSlop,
     onActivate: (event) => {

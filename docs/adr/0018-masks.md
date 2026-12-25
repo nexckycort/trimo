@@ -17,3 +17,7 @@ A mask is a property of a main clip or an overlay: `mask: { shape, feather, inve
 - Turning a mask on or off rebuilds the Android composition, like any effect. Moving, resizing or feathering one does not.
 - `packages/core/fixtures/masks/cases.json` pins the outline of every shape. Core checks it is current, and CI runs the iOS kernels against it on macOS (`ios/Tests/main.swift`). The web golden frames compare the compositor with a separate reference.
 - Changing the crop keeps the mask at the same place of the visible frame, not of the picture.
+
+## Handles
+
+The Mask panel works on clips and overlays. While it is open on an item with a mask, `look/mask-box.tsx` replaces the transform box on mobile: dragging moves the mask, its handles set the width, height, feather and rotation, and a pinch or twist resizes or turns it. The drag runs on the UI thread, previews a draft and commits once on release. `mask-geometry.ts` turns the mask of `core` into preview points through the transform of the item.
