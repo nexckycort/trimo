@@ -71,6 +71,21 @@ test('deleting the second part of a split lands on the cut, and undo and redo sa
   await expect(toast).toHaveText('Redo: Delete')
 })
 
+test('selecting a clip ahead of the playhead moves the playhead to its start', async ({
+  device,
+  screen,
+}) => {
+  const timecode = screen.getByTestId('timecode')
+  await selectClipAt(screen, device, 0.5)
+  await scrubBy(screen, device, 2.5)
+  await screen.getByTestId('tool-clip.split').tap()
+  const cut = (await timecode.inputValue()).split(' / ')[0]!
+  await scrubBy(screen, device, -1.5)
+  await expect(timecode).not.toHaveValue(new RegExp(`^${cut} `))
+  await tapTimeline(screen, device, 2)
+  await expect(timecode).toHaveValue(new RegExp(`^${cut} `))
+})
+
 test('dragging the start handle trims the clip', async ({ device, screen }) => {
   const timecode = screen.getByTestId('timecode')
   await selectClipAt(screen, device, 0.5)

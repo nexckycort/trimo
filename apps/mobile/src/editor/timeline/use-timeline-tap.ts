@@ -66,6 +66,14 @@ export const useTimelineTap = (input: {
       const hit = input.drawnClips
         .get()
         .find((clip) => timeUs >= clip.startUs && timeUs < clip.endUs)
+      const playheadUs = input.playheadUs.get()
+      if (
+        hit &&
+        hit.id !== input.selectedClipId &&
+        !input.playing.get() &&
+        (playheadUs < hit.startUs || playheadUs >= hit.endUs)
+      )
+        input.playheadUs.set(hit.startUs)
       scheduleOnRN(
         input.onSelect,
         hit && hit.id !== input.selectedClipId ? hit.id : null
