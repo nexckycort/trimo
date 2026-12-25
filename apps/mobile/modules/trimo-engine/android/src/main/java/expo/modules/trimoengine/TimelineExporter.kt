@@ -308,7 +308,7 @@ class TimelineExporter(
     return Transformer.Builder(context)
       .setVideoMimeType(if (videoCodec == "hevc") MimeTypes.VIDEO_H265 else MimeTypes.VIDEO_H264)
       .setAudioMimeType(MimeTypes.AUDIO_AAC)
-      .setEncoderFactory(encoders)
+      .setEncoderFactory(TruthfulColorEncoderFactory(encoders))
       .setLooper(handler.looper)
       .build()
   }
