@@ -16,7 +16,7 @@ rootProject.allprojects {
   }
   configurations.configureEach {
     resolutionStrategy.dependencySubstitution {
-      [common: 2, exoplayer: 10, effect: 11, transformer: 5].each { name, revision ->
+      [common: 2, exoplayer: 10, effect: 12, transformer: 5].each { name, revision ->
         substitute module("androidx.media3:media3-${name}") using module("androidx.media3:media3-${name}:${media3Version}-trimo.${revision}")
       }
     }
