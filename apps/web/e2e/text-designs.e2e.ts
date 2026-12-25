@@ -155,6 +155,58 @@ flow('a long phrase leaves the other words in sight', async (page) => {
     throw new Error('A short phrase must give the space back')
 })
 
+flow('a larger design opens room for a phrase that wraps', async (page) => {
+  await addDesign(page)
+  const { tools, inspector } = areas(page)
+  await tools.getByRole('button', { name: 'Edit', exact: true }).click()
+  const field = inspector.getByRole('textbox', { name: 'Text' })
+  const phrase = 'one slow and very long morning at the beach'
+  await field.fill(phrase)
+  await field.press('Control+Enter')
+  await expectProject(
+    page,
+    (project) => wordsOf(project).startsWith(phrase),
+    'keep the phrase'
+  )
+  const shape = () =>
+    page.evaluate((words) => {
+      const { texts } = window.trimo.editorStore.state.history.present
+      const long = texts.find((text) => text.text === words)!
+      const last = texts.find((text) => text.text === 'at home')!
+      return { size: long.size, gap: (last.y - long.y) / long.size }
+    }, phrase)
+  const before = await shape()
+
+  const box = (await page.getByTestId('transform-box').boundingBox())!
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  await oneStep(page, 'Resizing the block', async () => {
+    await page.mouse.move(box.x + box.width, box.y + box.height)
+    await page.mouse.down()
+    await page.mouse.move(
+      middle.x + (box.width / 2) * GROWTH,
+      middle.y + (box.height / 2) * GROWTH,
+      { steps: 8 }
+    )
+    await page.mouse.up()
+  })
+  const after = await shape()
+  if (after.size < before.size * 1.5)
+    throw new Error('Dragging the corner must resize the block')
+  if (after.gap < before.gap + 0.2)
+    throw new Error('A phrase that wraps must push the other words away')
+
+  await page.keyboard.press('Control+z')
+  await expectProject(
+    page,
+    (project) => project.texts.length === 4,
+    'undo the resize'
+  )
+  if (Math.abs((await shape()).gap - before.gap) > 1e-6)
+    throw new Error('Undo must give the space back')
+})
+
+const GROWTH = 1.8
+
 flow('a block is saved as a template and ungrouped', async (page) => {
   await addDesign(page)
   const { tools, inspector } = areas(page)

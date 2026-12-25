@@ -10,27 +10,45 @@ import {
 const WRAP_WIDTH = 0.9
 const CLEAR = 0.5
 
-type Item = Pick<
-  TextOverlay,
-  'x' | 'y' | 'size' | 'font' | 'text' | 'background'
-> & { rotation?: number | undefined }
+type Words = Pick<TextOverlay, 'text' | 'font' | 'size' | 'background'>
 
-type Shift = { x: number; y: number }
+type Item = Words &
+  Pick<TextOverlay, 'x' | 'y'> & { rotation?: number | undefined }
+
+export type LineRoom = { before: number; after: number }
 
 export const wrapWidthOf = (aspect: number) => WRAP_WIDTH * aspect
 
-export const shiftsForWords = (
-  items: readonly Item[],
+export const roomForLines = (words: Words, wrapWidth: number) =>
+  isDecoration(words)
+    ? 0
+    : (estimateLineCount(words, wrapWidth) - 1) * lineHeightOf(words.font)
+
+export const withRoomForLines = <T extends Item>(
+  items: readonly T[],
+  rooms: readonly LineRoom[]
+): readonly T[] => {
+  const order = rooms.flatMap((room, index) =>
+    room.before === room.after ? [] : [index]
+  )
+  const grows = order.filter((index) => isGrowing(rooms[index]!))
+  const shrinks = order.filter((index) => !isGrowing(rooms[index]!)).reverse()
+  return [...shrinks, ...grows].reduce(
+    (current, index) => pushedApart(current, index, rooms[index]!),
+    items
+  )
+}
+
+const isGrowing = (room: LineRoom) => room.after > room.before
+
+const pushedApart = <T extends Item>(
+  items: readonly T[],
   index: number,
-  words: string,
-  wrapWidth: number
-): readonly Shift[] | undefined => {
-  const item = items[index]
-  if (!item) return undefined
-  const lines = estimateLineCount(item, wrapWidth)
-  const added = estimateLineCount({ ...item, text: words }, wrapWidth) - lines
-  if (added === 0) return undefined
-  const line = lineHeightOf(item.font) * item.size
+  room: LineRoom
+): readonly T[] => {
+  const item = items[index]!
+  const added = (room.after - room.before) * item.size
+  const height = (lineHeightOf(item.font) + room.before) * item.size
   const angle = ((item.rotation ?? 0) * Math.PI) / 180
   const across = { x: Math.cos(angle), y: Math.sin(angle) }
   const down = { x: -across.y, y: across.x }
@@ -51,10 +69,12 @@ export const shiftsForWords = (
   const stays = (box: (typeof boxes)[number]) =>
     box.isDecoration
       ? backdrops.some((backdrop) => overlap(box, backdrop))
-      : Math.abs(box.y) < CLEAR * ((lines * line) / 2 + box.halfHeight)
-  return boxes.map((box) => {
-    const push = stays(box) ? 0 : (Math.sign(box.y) * added * line) / 2
-    return { x: down.x * push, y: down.y * push }
+      : Math.abs(box.y) < CLEAR * (height / 2 + box.halfHeight)
+  return items.map((other, at) => {
+    const box = boxes[at]!
+    if (stays(box)) return other
+    const push = (Math.sign(box.y) * added) / 2
+    return { ...other, x: other.x + down.x * push, y: other.y + down.y * push }
   })
 }
 
@@ -64,58 +84,65 @@ const overlap = (a: Box, b: Box) =>
   Math.abs(a.x - b.x) < a.halfWidth + b.halfWidth &&
   Math.abs(a.y - b.y) < a.halfHeight + b.halfHeight
 
-export const withRoomForWords = (
+export const withRoomForStyle = (
   before: Project,
   after: Project,
   textId: string
+): Project =>
+  withBlockRoom(before, after, textId, (was, is) => largest(was) / largest(is))
+
+export const withRoomForSize = (
+  before: Project,
+  after: Project,
+  textId: string
+): Project => withBlockRoom(before, after, textId, () => 1)
+
+const withBlockRoom = (
+  before: Project,
+  after: Project,
+  textId: string,
+  scaleOf: (was: TextOverlay, is: TextOverlay) => number
 ): Project => {
-  const members = blockMembers(before.texts, textId)
-  const index = members.findIndex((member) => member.id === textId)
-  const member = members[index]
-  const words = after.texts.find((text) => text.id === textId)?.text
-  if (!member || !isInTextBlock(member) || words === undefined) return after
-  if (words === member.text) return after
-  const aspect = before.canvas.width / before.canvas.height
-  const largest =
-    member.keyframes.length === 0
-      ? member.size
-      : Math.max(...member.keyframes.map((keyframe) => keyframe.size))
-  const shiftsAt = (spots: readonly (Placed | undefined)[]) =>
-    shiftsForWords(
-      members.map((other, at) => {
-        const spot = spots[at] ?? other
-        return { ...other, x: spot.x * aspect, y: spot.y, size: spot.size }
+  const members = blockMembers(after.texts, textId)
+  if (before === after || !members.some(isInTextBlock)) return after
+  const aspect = after.canvas.width / after.canvas.height
+  const roomOf = (text: TextOverlay) =>
+    roomForLines({ ...text, size: largest(text) }, wrapWidthOf(aspect))
+  const previous = blockMembers(before.texts, textId)
+  const rooms = members.map((member, index) => {
+    const was = previous[index] ?? member
+    return { before: roomOf(was) * scaleOf(was, member), after: roomOf(member) }
+  })
+  if (rooms.every((room) => room.before === room.after)) return after
+  const roomyAt = (key?: number) =>
+    withRoomForLines(
+      members.map((member) => {
+        const spot = key === undefined ? member : member.keyframes[key]!
+        return { ...member, x: spot.x * aspect, y: spot.y, size: spot.size }
       }),
-      index,
-      words,
-      (wrapWidthOf(aspect) * (spots[index] ?? member).size) / largest
-    )
-  const base = shiftsAt(members)
-  if (!base) return after
-  const keyed = member.keyframes.map((_, at) =>
-    shiftsAt(members.map((other) => other.keyframes[at]))
-  )
+      rooms
+    ).map(({ x, y }) => ({ x: x / aspect, y }))
+  const base = roomyAt()
+  const keyed = members[0]!.keyframes.map((_, key) => roomyAt(key))
   const moved = insideCanvas(
-    blockMembers(after.texts, textId).map((other, at) => ({
-      ...other,
-      ...shifted(other, base[at], aspect),
-      keyframes: other.keyframes.map((keyframe, key) => ({
+    members.map((member, at) => ({
+      ...member,
+      ...base[at],
+      keyframes: member.keyframes.map((keyframe, key) => ({
         ...keyframe,
-        ...shifted(keyframe, keyed[key]?.[at], aspect),
+        ...keyed[key]?.[at],
       })),
     }))
   )
   return {
     ...after,
     texts: after.texts.map(
-      (text) => moved.find((other) => other.id === text.id) ?? text
+      (text) => moved.find((member) => member.id === text.id) ?? text
     ),
   }
 }
 
-type Placed = Shift & { size: number }
-
-const shifted = (spot: Shift, shift: Shift | undefined, aspect: number) => ({
-  x: spot.x + (shift?.x ?? 0) / aspect,
-  y: spot.y + (shift?.y ?? 0),
-})
+const largest = (text: TextOverlay) =>
+  text.keyframes.length === 0
+    ? text.size
+    : Math.max(...text.keyframes.map((keyframe) => keyframe.size))

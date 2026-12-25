@@ -191,3 +191,126 @@ describe('a design on words that are already long', () => {
     }
   })
 })
+
+const wordsOf = (value: Project) =>
+  value.texts.filter((item) => !isDecoration(item))
+const resized = (value: Project, size: number) =>
+  setTextPlacementAt(value, 't', options.timeUs, { size })
+const sizeOf = (value: Project) =>
+  value.texts.find((text) => text.id === 't')!.size
+const coveredBy = (value: Project) => {
+  const size = sizeOf(value)
+  const words = wordsOf(value)
+  const halfOf = (text: (typeof words)[number]) =>
+    (estimateLineCount(text, NARROW) * lineHeightOf(text.font) * text.size) / 2
+  return words.flatMap((a, index) =>
+    words.slice(index + 1).map((b) => {
+      const angle = ((a.rotation ?? 0) * Math.PI) / 180
+      const away =
+        (a.x - b.x) * ASPECT * Math.sin(angle) + (b.y - a.y) * Math.cos(angle)
+      return Math.max(0, halfOf(a) + halfOf(b) - Math.abs(away)) / size
+    })
+  )
+}
+
+const gapAt = (value: Project, key: number) => {
+  const [first, last] = [wordsOf(value).at(0)!, wordsOf(value).at(-1)!]
+  return (
+    (at(last.keyframes, key).y - at(first.keyframes, key).y) /
+    at(first.keyframes, key).size
+  )
+}
+const gap = (value: Project) =>
+  wordsOf(value).at(-1)!.y - wordsOf(value).at(0)!.y
+
+describe('a design made larger', () => {
+  const PHRASE = 'Super genial de verdad'
+  const SCALES = [1.25, 1.5, 2.2, 9]
+
+  test('covers no more words than before when a phrase wraps', () => {
+    const wrapped = TEXT_DESIGNS.flatMap(({ id }) => {
+      const before = applied(id, PHRASE)
+      const covered = coveredBy(before)
+      return SCALES.map((scale) => {
+        const after = resized(before, sizeOf(before) * scale)
+        coveredBy(after).forEach((value, index) =>
+          expect(value).toBeLessThan(at(covered, index) + 0.02)
+        )
+        return linesOf(after, PHRASE) > linesOf(before, PHRASE)
+      })
+    })
+    expect(wrapped.filter(Boolean).length).toBeGreaterThan(20)
+  })
+
+  test('goes back to its shape when it is small again', () => {
+    for (const { id } of TEXT_DESIGNS) {
+      const before = applied(id, PHRASE)
+      const stepped = [...SCALES, 3, 1.6, 1].reduce(
+        (next, scale) => resized(next, sizeOf(before) * scale),
+        before
+      )
+      const shape = (value: Project) =>
+        value.texts.flatMap((text) => [
+          text.x - at(value.texts, 0).x,
+          text.y - at(value.texts, 0).y,
+          text.size,
+        ])
+      shape(stepped).forEach((value, index) =>
+        expect(value).toBeCloseTo(at(shape(before), index), 9)
+      )
+    }
+  })
+
+  test('is still the chosen design', () => {
+    for (const { id } of TEXT_DESIGNS) {
+      const larger = resized(applied(id, PHRASE), 0.12)
+      expect(applyTextBlock(larger, 't', layers(id), options)).toBe(larger)
+    }
+  })
+
+  test('keeps its shape when no line changes', () => {
+    const before = applied('comicBurst')
+    const after = resized(before, sizeOf(before) * 1.2)
+    offsets(after).forEach((offset, index) =>
+      expect(offset).toBeCloseTo(at(offsets(before), index) * 1.2, 9)
+    )
+  })
+
+  test('makes room at every keyframe when one of them grows', () => {
+    const small = applied('stackedTags', PHRASE)
+    const keyed = [0, 2_000_000].reduce(
+      (next, timeUs) => addKeyframe(next, { kind: 'text', id: 't' }, timeUs),
+      small
+    )
+    const after = setTextPlacementAt(keyed, 't', 2_000_000, {
+      size: sizeOf(small) * 2,
+    })
+    expect(gapAt(after, 0)).toBeGreaterThan(gapAt(keyed, 0) + 0.1)
+    expect(gapAt(after, 1)).toBeCloseTo(gapAt(after, 0), 9)
+  })
+
+  test('settles when the time is beside a keyframe that does not fit', () => {
+    for (const { id } of TEXT_DESIGNS) {
+      const keyed = [0, 2_000_000].reduce(
+        (next, timeUs) => addKeyframe(next, { kind: 'text', id: 't' }, timeUs),
+        applied(id, PHRASE)
+      )
+      const placed = setTextPlacementAt(keyed, 't', 1_970_000, { size: 9 })
+      expect(byText(placed, PHRASE).keyframes).toHaveLength(2)
+      for (const { x, y } of placed.texts.flatMap((text) => text.keyframes))
+        expect(Math.min(x, y, 1 - x, 1 - y)).toBeGreaterThanOrEqual(-1e-9)
+    }
+  })
+
+  test('also makes room for one phrase with a larger size or another font', () => {
+    const before = applied('stackedTags', PHRASE)
+    const large = styleText(before, 't', { size: sizeOf(before) * 2.5 })
+    expect(gap(large)).toBeGreaterThan(gap(before) + 0.02)
+    expectSameSpots(styleText(large, 't', { size: sizeOf(before) }), before)
+
+    const wide = styleText(before, 't', { font: 'PressStart2P-Regular' })
+    expect(gap(wide)).toBeGreaterThan(gap(before) + 0.01)
+    const { font } = byText(before, PHRASE)
+    expectSameSpots(styleText(wide, 't', { font }), before)
+  })
+})

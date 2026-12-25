@@ -1,10 +1,12 @@
 import {
   evaluateTextPlacement,
+  keyframeAt,
   type TextPlacement,
   textWithPlacementAt,
 } from './keyframes.ts'
 import { finiteOr } from './overlays.ts'
 import type { Project, TextOverlay } from './project.ts'
+import { withRoomForSize } from './text-block-reflow.ts'
 import { blockMembers, isInTextBlock } from './text-block.ts'
 import { type SizeRange, textSizeRange } from './text-size.ts'
 import { rotateText, textRotationOf, updateText } from './text.ts'
@@ -96,7 +98,7 @@ export const placeTextBlock = (
     Math.abs(y - anchor.y) < STILL
   )
     return turned
-  return members.reduce(
+  const placed = members.reduce(
     (next, member) =>
       updateText(next, member.id, (current) =>
         textWithPlacementAt(current, timeUs, {
@@ -107,6 +109,17 @@ export const placeTextBlock = (
       ),
     turned
   )
+  const roomy = withRoomForSize(turned, placed, text.id)
+  const fitted = writtenSize(roomy, text.id, timeUs)
+  return fitted < size - STILL && fitted > range.size.min
+    ? placeTextBlock(project, text, timeUs, { ...patch, size: fitted })
+    : roomy
+}
+
+const writtenSize = (project: Project, textId: string, timeUs: number) => {
+  const text = project.texts.find((candidate) => candidate.id === textId)!
+  const atUs = clamp(timeUs, text.startUs, text.endUs)
+  return (keyframeAt(text, atUs) ?? text).size
 }
 
 const within = (

@@ -13,7 +13,7 @@ import {
   type TextStroke,
 } from './project.ts'
 import { isRevealing } from './text-animation.ts'
-import { withRoomForWords } from './text-block-reflow.ts'
+import { withRoomForStyle } from './text-block-reflow.ts'
 import {
   blockMembers,
   insideCanvas,
@@ -125,7 +125,7 @@ export const styleText = (
   style: TextStyle,
   shownSize?: number
 ): Project =>
-  withRoomForWords(
+  withRoomForStyle(
     project,
     updateText(project, textId, (text) => restyle(text, style, shownSize)),
     textId
