@@ -25,6 +25,7 @@ import {
 } from './fullscreen/fullscreen-store'
 import { MaskHandle } from './look/mask-handle'
 import { replaceMissing, showMissing } from './missing-media-actions'
+import { OptimizingDialog } from './optimizing-dialog'
 import { withoutOverlay } from './overlay/lift'
 import { useLiftedOverlayId } from './overlay/lift-store'
 import { OverlayHandle } from './overlay/overlay-handle'
@@ -136,6 +137,7 @@ export function EditorScreen({ view }: { view: EditorView }) {
           </View>
         </ExportSettingsProvider>
         <ToolHosts />
+        <OptimizingDialog />
         <Toaster />
       </SafeAreaView>
     </ToolProvider>

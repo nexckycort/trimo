@@ -25,7 +25,11 @@ export const followPreviews = (worker: Worker) => {
   }
 }
 
-export const createProxy = (assetId: string, source: Blob): Promise<File> => {
+export const createProxy = (
+  assetId: string,
+  source: Blob,
+  onProgress?: (progress: number) => void
+): Promise<File> => {
   if (!assetId || /[/\\]/.test(assetId))
     return Promise.reject(new Error('Invalid proxy asset ID'))
   return withMediaJob(
@@ -41,7 +45,8 @@ export const createProxy = (assetId: string, source: Blob): Promise<File> => {
         }
         worker.addEventListener(
           'message',
-          (event: MessageEvent<File | string>) => {
+          (event: MessageEvent<File | string | number>) => {
+            if (typeof event.data === 'number') return onProgress?.(event.data)
             finish()
             if (typeof event.data === 'string') reject(new Error(event.data))
             if (event.data instanceof File) resolve(event.data)

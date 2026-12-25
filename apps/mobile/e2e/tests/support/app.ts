@@ -76,6 +76,15 @@ export const createProject = async (
   await screen.getByRole('button', 'New project').tap()
   await pickSeededMany(screen, items)
   await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 30_000 })
+  await mediaOptimized(screen)
+}
+
+export const mediaOptimized = async (screen: Screen) => {
+  const skip = screen.getByRole('button', 'Skip')
+  await expect(skip)
+    .toBeVisible({ timeout: 3_000 })
+    .catch(() => undefined)
+  await expect(skip).toBeHidden({ timeout: 90_000 })
 }
 
 export const killAndRelaunch = async (app: App, device: Device) => {

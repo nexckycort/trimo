@@ -59,6 +59,12 @@ class Editor {
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
     scope.startActivityAndWait(intent)
     awaitEditor(IMPORT_MS)
+    skipOptimizing()
+  }
+
+  private fun skipOptimizing() {
+    val skip = SKIP.firstOrNull { device.wait(Until.hasObject(By.text(it)), SKIP_MS) } ?: return
+    tapText(skip)
   }
 
   fun awaitProjects(timeoutMs: Long = LAUNCH_MS) =
@@ -197,6 +203,8 @@ class Editor {
     const val PAUSE = "Pause"
     private const val PLAY_ES = "Reproducir"
     private const val PAUSE_ES = "Pausar"
+    private val SKIP = listOf("Skip", "Omitir")
+    private const val SKIP_MS = 1_500L
     private const val TRACK_CENTER_DP = 58
     private const val LAUNCH_MS = 30_000L
     private const val IMPORT_MS = 180_000L

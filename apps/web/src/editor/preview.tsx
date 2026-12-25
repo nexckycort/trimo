@@ -6,6 +6,7 @@ import { editorStore } from './editor-store'
 import { mountPreview } from './preview-surface'
 import { mountFullscreenStage } from './preview/fullscreen'
 import { MissingMediaNotice } from './preview/missing-media-notice'
+import { OptimizingNotice } from './preview/optimizing-notice'
 import { SocialPreviewOverlay } from './social/social-preview-overlay'
 import { SourceBar } from './source-bar'
 import { sourceStore } from './source-monitor'
@@ -37,6 +38,7 @@ export function Preview({ children }: { children?: ReactNode }) {
             <SocialPreviewOverlay />
             {children}
             <MissingMediaNotice />
+            <OptimizingNotice />
           </div>
           {source !== null && (
             <>

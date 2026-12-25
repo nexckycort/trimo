@@ -44,6 +44,8 @@ export const enEditing = {
       'This project was saved by a newer version of Trimo. Update the app to open it.',
     previewFailed:
       'The preview could not be shown. Update Trimo to the latest version.',
+    optimizingMedia: 'Optimizing media…',
+    skipOptimizing: 'Skip',
     previewProblem:
       'Some media could not be loaded and is left out of the preview.',
     missingFromGallery:

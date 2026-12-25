@@ -103,7 +103,9 @@ const transcode = async (
     target: new StreamTarget(stream, { chunked: true }),
   })
   output.addVideoTrack(video)
+  const durationSeconds = await track.computeDuration()
   const inFlight: Promise<VideoSample>[] = []
+  let percent = 0
   let index = 0
   const encodeNext = async () => {
     const scaled = await inFlight.shift()!
@@ -117,6 +119,11 @@ const transcode = async (
   try {
     await output.start()
     for await (const sample of decodeFrames(track)) {
+      const reached = Math.floor((100 * sample.timestamp) / durationSeconds)
+      if (reached > percent && reached < 100) {
+        percent = reached
+        self.postMessage(percent / 100, [])
+      }
       inFlight.push(surface.scale(sample).finally(() => sample.close()))
       // oxlint-disable-next-line eslint/no-await-in-loop -- frames reach the encoder in order, and fewer are in flight while the preview plays or scrubs.
       while (inFlight.length >= inFlightLimit()) await encodeNext()
