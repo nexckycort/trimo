@@ -79,6 +79,7 @@ jobs:
           - shard: 3
             tests: >-
               tests/chapters.e2e.ts tests/fullscreen.e2e.ts tests/look.e2e.ts
+              tests/template-trim.e2e.ts
           - shard: 4
             tests: >-
               tests/caption-batch.e2e.ts tests/audio.e2e.ts tests/editor-zoom.e2e.ts
