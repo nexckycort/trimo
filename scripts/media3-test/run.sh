@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the Media3 classes the app ships against a fake OpenGL that reuses deleted names, as drivers do.
-# It covers media3-patch/frame-dropping-shader-program.patch: on a device the failure is a race.
+# It covers media3-patch/frame-dropping-shader-program.patch and multiple-input-video-graph.patch: on a device both fail as races.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -36,4 +36,6 @@ done
 classpath="$classpath:$android_jar"
 
 find "$HERE" -name '*.java' -print0 | xargs -0 javac -nowarn -d "$WORK/out" -cp "$classpath"
-java -cp "$WORK/out$classpath" androidx.media3.effect.FrameDroppingLanesTest
+for test in FrameDroppingLanesTest LayeredGraphEndTest; do
+  java -cp "$WORK/out$classpath" "androidx.media3.effect.$test"
+done
