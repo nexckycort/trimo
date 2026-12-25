@@ -1,5 +1,4 @@
-• Anima tus textos: entradas, salidas, bucles y efecto máquina de escribir con cursor.
-• Más de 30 fuentes con buscador y favoritas, o importa las tuyas.
-• Efectos de sonido listos para añadir a la línea de tiempo.
-• Comparte fotos y videos desde otras apps directo a un proyecto.
-• Los proyectos ocupan menos: usan tus videos de la galería sin copiarlos.
+• Máscaras para tu video principal: círculo, línea, rectángulo, corazón y más, con controles para moverlas y ajustarlas.
+• Difumina el borde para fundir tu video con un fondo de color o borroso.
+• Guarda tus estilos de texto como plantillas y úsalos en cualquier proyecto.
+• Marca tus plantillas de texto favoritas para encontrarlas más rápido.
