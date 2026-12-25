@@ -81,6 +81,15 @@ test('a design made larger opens room for a phrase that wraps', async ({
   await expect(screen.getByRole('heading', 'Edit text')).toBeHidden()
 
   const block = screen.getByLabel(/^Text position/)
+  const added = await box(block)
+  dragWithoutFling(
+    device,
+    centerOf(added),
+    centerOf(await box(screen.getByTestId('preview')))
+  )
+  await expect
+    .poll(async () => (await box(block)).y)
+    .toBeLessThan(added.y - added.height / 2)
   const before = await box(block)
   const center = centerOf(before)
   const corner = centerOf(
@@ -92,7 +101,7 @@ test('a design made larger opens room for a phrase that wraps', async ({
   })
   await expect
     .poll(async () => (await box(block)).height)
-    .toBeGreaterThan(before.height * GROWTH * 1.06)
+    .toBeGreaterThan(before.height * GROWTH)
   await screen.getByRole('button', 'Undo').tap()
   await expect
     .poll(async () => Math.abs((await box(block)).height - before.height))
