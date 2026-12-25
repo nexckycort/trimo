@@ -48,6 +48,7 @@ export const ClipSpec = Schema.Struct({
   effect: Schema.optionalKey(Schema.Union([EffectKind, Schema.Null])),
   effectIntensity: Schema.optionalKey(Schema.Number),
   adjust: Schema.optionalKey(Adjustments),
+  mask: Schema.optionalKey(Schema.NullOr(Mask)),
   crop: Schema.optionalKey(Crop),
   flip: Schema.optionalKey(Schema.Literals(['x', 'y'])),
   rotate90: Schema.optionalKey(Schema.Boolean),

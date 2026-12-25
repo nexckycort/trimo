@@ -374,3 +374,23 @@ test('uses invalid agent errors when new overlays or audio omit media', () => {
   expect(() => compileTimeline(project, overlay)).toThrow(AgentError)
   expect(() => compileTimeline(project, audio)).toThrow(AgentError)
 })
+
+test('a clip mask is placed after its flip, so it stays where the spec puts it', () => {
+  const mask = {
+    shape: 'circle',
+    feather: 0.3,
+    invert: false,
+    x: 0.3,
+    width: 0.8,
+  } as const
+  const ops = compileTimeline(project, {
+    clips: [{ id: 'clip', flip: 'x', mask }],
+  })
+  const outcome = applyEdits(project, ops, {
+    media: () => asset,
+    newId: () => 'generated',
+  })
+  if (outcome._tag !== 'Applied') throw new Error('not applied')
+  expect(outcome.project.clips[0]).toMatchObject({ flipX: true, mask })
+  expect(summarizeProject(outcome.project).clips[0]).toMatchObject({ mask })
+})

@@ -136,6 +136,8 @@ export const compileTimeline = (
         ...(clip.fit && { fit: clip.fit }),
         ...(clip.transform && !hasKeyframes && { transform: clip.transform }),
       })
+    if (clip.mask !== undefined)
+      ops.push({ op: 'set_clip_look', clipId: id, mask: clip.mask })
     if (clip.animIn !== undefined)
       ops.push({
         op: 'set_clip_animation',
