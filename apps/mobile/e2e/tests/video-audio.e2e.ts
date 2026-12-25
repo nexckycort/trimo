@@ -66,8 +66,10 @@ test('a video without sound adds nothing and says so', async ({ screen }) => {
 })
 
 const addSoundOf = async (screen: Screen, item: RegExp) => {
-  await screen.getByTestId('tool-audio').tap()
-  await screen.getByTestId('tool-audio.fromVideo').tap()
+  const fromVideo = screen.getByTestId('tool-audio.fromVideo')
+  if (!(await fromVideo.isVisible()))
+    await screen.getByTestId('tool-audio').tap()
+  await fromVideo.tap()
   await pickSeeded(screen, item)
 }
 

@@ -132,7 +132,12 @@ jobs:
           cache: true
           install: false
       - name: Install export verification tools
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+        timeout-minutes: 8
+        run: |
+          for attempt in 1 2 3; do
+            sudo timeout 60 apt-get update && sudo timeout 90 apt-get install -y ffmpeg && break
+          done
+          ffmpeg -version
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --filter '@trimo/mobile...' --filter '@trimo/mobile-e2e'
       - uses: actions/download-artifact@v7
@@ -151,7 +156,6 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_7
-          cores: 4
           ram-size: 4096M
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
