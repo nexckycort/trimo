@@ -125,6 +125,20 @@ flow('a mask on a clip is placed with its handles', async (page) => {
     'a line turns with its slider'
   )
 
+  await tools.getByRole('button', { name: 'Split' }).click()
+  await expectProject(page, (p) => p.clips.length === 2, 'split the clip')
   await inspector.getByRole('radio', { name: 'None' }).click()
   await area.waitFor({ state: 'detached' })
+  await expectProject(
+    page,
+    (p) => p.clips.filter((clip) => clip.mask).length === 1,
+    'only the open clip loses its mask'
+  )
+  await inspector.getByRole('radio', { name: 'Heart' }).click()
+  await inspector.getByRole('button', { name: 'Apply to all' }).click()
+  await expectProject(
+    page,
+    (p) => p.clips.every((clip) => clip.mask?.shape === 'heart'),
+    'Apply to all copies the mask to every clip'
+  )
 })

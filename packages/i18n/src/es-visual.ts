@@ -294,6 +294,8 @@ export const esVisual: VisualStrings = {
     spill: 'Derrame',
     mask: 'Máscara',
     maskNone: 'Ninguna',
+    maskCopied: 'Máscara aplicada a todos los clips',
+    maskCleared: 'Máscara quitada de todos los clips',
     maskWidth: 'Ancho',
     maskHeight: 'Alto',
     maskArea:

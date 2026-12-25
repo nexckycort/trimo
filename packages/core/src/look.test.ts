@@ -14,6 +14,7 @@ import {
   chooseClipFilter,
   chooseClipLut,
   copyClipLookToAll,
+  copyClipMaskToAll,
   DEFAULT_CHROMA,
   NEUTRAL_ADJUSTMENTS,
   resetAdjustments,
@@ -280,6 +281,41 @@ describe('choosing a filter or a LUT', () => {
       ['vivid', 0.4],
     ])
     expect(copyClipLookToAll(project, 'clip-a')).toBe(project)
+  })
+})
+
+describe('copying a mask to every clip', () => {
+  const line = {
+    ...DEFAULT_MASK,
+    shape: 'linear',
+    y: 0.8,
+    rotation: -7,
+  } as const
+
+  test('gives every clip the mask with its place and leaves overlays alone', () => {
+    const masked = setMask(withOverlay(), clip, line)
+    const project = copyClipMaskToAll(masked, clip.id)
+
+    expect(project.clips.map((item) => item.mask)).toEqual([line, line])
+    expect(project.overlays).toBe(masked.overlays)
+    expect(copyClipMaskToAll(project, clip.id)).toBe(project)
+  })
+
+  test('a clip without a mask clears the others', () => {
+    const masked = copyClipMaskToAll(
+      setMask(withOverlay(), clip, line),
+      clip.id
+    )
+    const cleared = copyClipMaskToAll(setMask(masked, clip, null), clip.id)
+
+    expect(cleared.clips.map((item) => item.mask)).toEqual([null, null])
+  })
+
+  test('changes nothing for an unknown clip or when no clip has a mask', () => {
+    const project = withOverlay()
+
+    expect(copyClipMaskToAll(project, 'missing')).toBe(project)
+    expect(copyClipMaskToAll(project, clip.id)).toBe(project)
   })
 })
 
