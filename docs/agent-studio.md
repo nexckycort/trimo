@@ -127,6 +127,7 @@ Click **Feedback / Comentarios** above the preview. Pause, choose a layer if des
 
 Access grants and **Copy agent context** are the editor's own; see the [MCP README](../apps/mcp/README.md).
 
+- **Text blocks.** Texts with the same `block` in the project summary are one design. Moving, timing, rotating or deleting any of them does it to all; words and style belong to each. In a timeline spec only the first text of a block sets its time and place, and the block stays while one of its members is listed. Decorations report their `decoration` name and an empty `text`.
 - **Touched items.** After an agent batch commits, the timeline outlines the clips, texts and overlays it changed with the keyframe color. The outline stays until the user's next edit. `apply_edits` returns the ids as `touchedIds`.
 - **Revert one agent edit.** The agent edits menu (history icon in the editor header) lists the recent batches with a label and time. Reverting the latest history step undoes it. Reverting an older batch restores its snapshot only when no later step changed the same items; otherwise the entry is disabled and says why. Ctrl+Z still undoes a whole batch.
 

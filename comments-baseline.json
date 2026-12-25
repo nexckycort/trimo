@@ -14,5 +14,6 @@
   "apps/web/src/editor/timeline/timeline.worker.ts": 1,
   "apps/web/src/main.tsx": 1,
   "apps/web/src/support/unsupported-reason.ts": 1,
+  "packages/core/src/decorations.ts": 1,
   "packages/core/src/project-file.ts": 1
 }

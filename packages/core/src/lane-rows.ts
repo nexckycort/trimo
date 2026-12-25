@@ -2,6 +2,7 @@ import { overlayEndUs } from './overlays.ts'
 import type { AudioClip, Overlay } from './project.ts'
 
 type Span = { startUs: number; endUs: number }
+type TextSpan = Span & { block?: string | undefined }
 
 export const MAX_TEXT_ROWS = 3
 export const MAX_OVERLAY_ROWS = 4
@@ -48,8 +49,16 @@ const packedRows = (spans: readonly Span[], maxRows: number) => {
   return rows
 }
 
-export const textRows = (texts: readonly Span[]) =>
-  packedRows(texts, MAX_TEXT_ROWS)
+export const textRows = (texts: readonly TextSpan[]) => {
+  const spans = new Map(
+    texts.map((text) => [text.block ?? text, text] as const)
+  )
+  const rows = packedRows([...spans.values()], MAX_TEXT_ROWS)
+  const rowOf = new Map(
+    [...spans.keys()].map((key, index) => [key, rows[index]])
+  )
+  return texts.map((text) => rowOf.get(text.block ?? text) ?? 0)
+}
 
 export const overlayRows = (overlays: readonly Span[]) => {
   const rows: number[] = []
@@ -82,7 +91,7 @@ export const laneLayout = (
   project: {
     overlays: readonly Overlay[]
     audioClips: readonly AudioClip[]
-    texts: readonly Span[]
+    texts: readonly TextSpan[]
   },
   metrics: LaneMetrics
 ): LaneLayout => {

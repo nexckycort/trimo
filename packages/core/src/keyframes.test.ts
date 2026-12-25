@@ -15,7 +15,6 @@ import {
   keyframeAt,
   removeKeyframe,
   setKeyframeEasing,
-  setTextPlacementAt,
   setTransformAt,
   writeTransformAt,
 } from './keyframes.ts'
@@ -33,6 +32,7 @@ import {
   type Project,
   type Transform,
 } from './project.ts'
+import { setTextPlacementAt } from './text-placement.ts'
 import { moveText, trimText } from './text.ts'
 
 type Case = {

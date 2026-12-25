@@ -410,7 +410,6 @@ export {
   removeKeyframe,
   setClipTransformAt,
   setKeyframeEasing,
-  setTextPlacementAt,
   setTransformAt,
   type TextPlacement,
   transformAtOffset,
@@ -433,6 +432,7 @@ export {
   placeCaptions,
   placeLinkedTexts,
   setCaptionLinked,
+  resizeLinkedTexts,
   styleLinkedTexts,
 } from './caption-group.ts'
 export {
@@ -803,6 +803,7 @@ export {
 } from './time.ts'
 export {
   addText,
+  canSplitText,
   DEFAULT_TEXT_ANIMATION,
   deleteText,
   duplicateText,
@@ -815,15 +816,13 @@ export {
   chooseTextAnimation,
   setTextLoop,
   textLoopOf,
-  MAX_TEXT_SIZE,
   MIN_STROKE_WIDTH,
   MIN_TEXT_ANIMATION_US,
-  MIN_TEXT_SIZE,
   MIN_TEXT_US,
   moveText,
-  positionText,
   rotateText,
   setTextAnimation,
+  splitText,
   styleText,
   styleTextRange,
   SYSTEM_FONT,
@@ -834,7 +833,35 @@ export {
   textRotationOf,
   textTrimRangeUs,
   trimText,
+  ungroupText,
 } from './text.ts'
+export {
+  blockLead,
+  blockMembers,
+  isInTextBlock,
+  timelineTexts,
+} from './text-block.ts'
+export {
+  type BlockRange,
+  blockRange,
+  setTextPlacementAt,
+} from './text-placement.ts'
+export {
+  MAX_TEXT_SIZE,
+  MIN_TEXT_SIZE,
+  type SizeRange,
+  steadyTextSize,
+  textSizeRange,
+} from './text-size.ts'
+export {
+  DECORATION_FONT,
+  type Decoration,
+  DECORATIONS,
+  decorationAspect,
+  decorationGlyph,
+  decorationOf,
+  isDecoration,
+} from './decorations.ts'
 export {
   applyTextTemplate,
   TEXT_TEMPLATES,

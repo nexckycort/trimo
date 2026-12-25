@@ -1,6 +1,6 @@
-import { setTextPlacementAt } from './keyframes.ts'
 import { buildMotionScene, type MotionInput } from './motion-scenes.ts'
 import type { Project } from './project.ts'
+import { setTextPlacementAt } from './text-placement.ts'
 import { addText, setTextAnimation, trimText } from './text.ts'
 import { projectEndUs } from './timeline.ts'
 
