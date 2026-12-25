@@ -14,6 +14,7 @@ import {
   type TextOverlay,
   TextStroke,
 } from './project.ts'
+import { shiftsForWords, wrapWidthOf } from './text-block-reflow.ts'
 import { blockMembers, insideCanvas, turnAround } from './text-block.ts'
 import { estimateTextSize } from './text-metrics.ts'
 import { layerText, type TextBlockLayer } from './text-template-layers.ts'
@@ -34,27 +35,42 @@ export const applyTextBlock = (
   template: readonly TextBlockLayer[],
   options: TextBlockOptions
 ): Project => {
-  const layers = centered(template)
+  const original = centered(template)
   const selected = project.texts.find((text) => text.id === textId)
-  const slots = layers.filter((layer) => layer.kind === 'blockText')
+  const slots = original.flatMap((layer, index) =>
+    layer.kind === 'blockText' ? [index] : []
+  )
   if (!selected || isCaption(selected) || slots.length === 0) return project
   const members = blockMembers(project.texts, textId)
-  const fonts = fontsFor(project, layers, options.fonts ?? [])
+  const words = fillSlots(
+    slots.length,
+    members.map((member) => ownWords(member, options.placeholder))
+  )
   const aspect = project.canvas.width / project.canvas.height
+  const scale = fillScale(original, aspect)
+  const layers = withRoomFor(
+    original,
+    original.map((_, index) => words[slots.indexOf(index)]?.text),
+    wrapWidthOf(aspect) / (scale * largestZoom(selected, options.timeUs))
+  )
+  const fonts = fontsFor(project, layers, options.fonts ?? [])
   if (
     isTextBlockApplied(members, layers, fonts.idOf) &&
     hasSampleWords(members, layers, options.placeholder) &&
     hasLayout(members, layers, options.timeUs, aspect)
   )
     return fonts.project
-  const words = fillSlots(
-    slots.length,
-    members.map((member) => ownWords(member, options.placeholder))
-  )
   const ids = layerIds(project, members, selected, layers)
-  const place = placer(project, members, selected, layers, options.timeUs)
+  const place = placer(
+    project,
+    members,
+    selected,
+    layers,
+    options.timeUs,
+    scale
+  )
   const next = layers.map((layer, index): TextOverlay => {
-    const own = layer.kind === 'blockText' && words[slots.indexOf(layer)]
+    const own = words[slots.indexOf(index)]
     const look = layerText(layer)
     return {
       id: ids[index]!,
@@ -97,6 +113,48 @@ const centered = (layers: readonly TextBlockLayer[]) => {
     y: layer.y - center.y,
   }))
 }
+
+const largestZoom = (text: TextOverlay, timeUs: number) =>
+  text.keyframes.length === 0
+    ? 1
+    : Math.max(...text.keyframes.map((keyframe) => keyframe.size)) /
+      evaluateTextPlacement(text, timeUs).size
+
+const fillScale = (layers: readonly TextBlockLayer[], aspect: number) => {
+  const bounds = textBlockBounds(layers)
+  return Math.min(1, (FILLED_WIDTH * aspect) / (bounds.right - bounds.left))
+}
+
+const withRoomFor = (
+  layers: readonly TextBlockLayer[],
+  words: readonly (string | undefined)[],
+  wrapWidth: number
+) =>
+  centered(
+    words.reduce<readonly TextBlockLayer[]>((current, own, index) => {
+      if (own === undefined) return current
+      const written = words.slice(0, index)
+      const shifts = shiftsForWords(
+        current.map((layer, at) => withWords(layer, written[at])),
+        index,
+        own,
+        wrapWidth
+      )
+      return shifts
+        ? current.map((layer, at) => movedBy(layer, shifts[at]))
+        : current
+    }, layers)
+  )
+
+const withWords = (layer: TextBlockLayer, words: string | undefined) => {
+  const look = layerText(layer)
+  return { ...layer, ...look, text: words ?? look.text }
+}
+
+const movedBy = (
+  layer: TextBlockLayer,
+  shift: { x: number; y: number } | undefined
+) => (shift ? { ...layer, x: layer.x + shift.x, y: layer.y + shift.y } : layer)
 
 const centerOf = (bounds: TextBlockBounds) => ({
   x: (bounds.left + bounds.right) / 2,
@@ -220,14 +278,11 @@ const placer = (
   members: readonly TextOverlay[],
   selected: TextOverlay,
   layers: readonly TextBlockLayer[],
-  timeUs: number
+  timeUs: number,
+  scale: number
 ) => {
   const aspect = project.canvas.width / project.canvas.height
   const bounds = textBlockBounds(layers)
-  const scale = Math.min(
-    1,
-    (FILLED_WIDTH * aspect) / (bounds.right - bounds.left)
-  )
   const centerAt = (atUs: number) => {
     const center = centerOf(
       boundsOf(

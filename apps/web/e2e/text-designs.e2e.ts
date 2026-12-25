@@ -113,6 +113,48 @@ flow('a text design is one block with words to edit', async (page) => {
   )
 })
 
+flow('a long phrase leaves the other words in sight', async (page) => {
+  await addDesign(page)
+  const { tools, inspector } = areas(page)
+  await inspector.getByRole('radio', { name: 'Comic burst' }).click()
+  await expectProject(
+    page,
+    (project) => wordsOf(project) === 'you guys|So good',
+    'apply the comic design'
+  )
+  const gap = () =>
+    page.evaluate(() => {
+      const { texts } = window.trimo.editorStore.state.history.present
+      const small = texts.find((text) => text.font === 'Poppins-Bold')!
+      const big = texts.find((text) => text.font === 'LuckiestGuy-Regular')!
+      return big.y - small.y
+    })
+  const before = await gap()
+
+  await tools.getByRole('button', { name: 'Edit', exact: true }).click()
+  const field = inspector.getByRole('textbox', { name: 'Text' })
+  const phrase = Array.from({ length: 12 }, () => 'long words').join(' ')
+  await field.fill(phrase)
+  await field.press('Control+Enter')
+  await expectProject(
+    page,
+    (project) => wordsOf(project) === `${phrase}|So good`,
+    'keep the long phrase'
+  )
+  if ((await gap()) < before + 0.02)
+    throw new Error('The long phrase must push the big words away')
+
+  await field.fill('short')
+  await field.press('Control+Enter')
+  await expectProject(
+    page,
+    (project) => wordsOf(project) === 'short|So good',
+    'shorten the phrase'
+  )
+  if (Math.abs((await gap()) - before) > 1e-6)
+    throw new Error('A short phrase must give the space back')
+})
+
 flow('a block is saved as a template and ungrouped', async (page) => {
   await addDesign(page)
   const { tools, inspector } = areas(page)
