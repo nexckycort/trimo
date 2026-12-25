@@ -38,7 +38,8 @@ final class TimelineScene {
         framing: placement.framing,
         still: placement.still,
         look: placement.look.filter(in: extent),
-        stabilizer: placement.stabilizer
+        stabilizer: placement.stabilizer,
+        mask: placement.framing.mask.flatMap { MaskFilter($0, size: size) }
       )
     }
     self.videoLayers = videoLayers

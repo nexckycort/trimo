@@ -1,4 +1,4 @@
-import { NEUTRAL_ADJUSTMENTS } from '@trimo/core'
+import { engineMask, NEUTRAL_ADJUSTMENTS } from '@trimo/core'
 import { createCompositeLook } from './composite.ts'
 import { lookTimeline, SWAP_CUBE } from './gpu-fixtures.ts'
 import { createLayerLook } from './layer.ts'
@@ -25,7 +25,8 @@ struct Vertex {
 }
 
 @fragment fn fragment(input: Vertex) -> @location(0) vec4f {
-  return applyLayerLook(textureLoad(image, vec2i(input.position.xy), 0), input.uv);
+  let color = applyLayerLook(textureLoad(image, vec2i(input.position.xy), 0), input.uv);
+  return vec4f(color.rgb, color.a * maskCoverage(input.uv, 1 / look.sizeAndShape.x));
 }
 `
 
@@ -75,7 +76,10 @@ const timePasses = async (device: GPUDevice, timestamps: boolean) => {
       smoothness: 0.08,
       spill: 0.1,
     },
-    mask: { shape: 'star', feather: 0.2, invert: false },
+    mask: engineMask(
+      { shape: 'star', feather: 0.2, invert: false },
+      { width, height }
+    ),
   }
   const look = createLayerLook(device)
   await look.configure({ segments: [item], overlays: [] }, (uri) => ({

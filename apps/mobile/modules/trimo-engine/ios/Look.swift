@@ -63,12 +63,6 @@ struct TimelineChroma: Decodable, Equatable, Hashable {
   let spill: Double
 }
 
-struct TimelineMask: Decodable, Equatable, Hashable {
-  let shape: String
-  let feather: Double
-  let invert: Bool
-}
-
 struct ColorCube {
   let dimension: Int
   let data: Data
@@ -79,7 +73,7 @@ struct Look {
   let adjust: TimelineAdjust
   let lut: ColorCube?
   let chroma: ColorCube?
-  let mask: CIImage?
+  let mask: TimelineMask?
 
   var isNeutral: Bool {
     adjust.isColorNeutral && !adjust.isToned && adjust.sharpen == 0 && adjust.vignette == 0 && lut == nil && chroma == nil &&
@@ -104,7 +98,7 @@ final class LookFilter {
   private let lutMix: CIFilter?
   private let shaded: CIFilter?
   private let vignette: CIFilter?
-  private let masked: CIFilter?
+  private let mask: MaskFilter?
 
   init(look: Look, extent: CGRect) {
     let chroma = look.chroma.map(Self.cube)
@@ -129,12 +123,7 @@ final class LookFilter {
     vignette = ramp?.blend
     toGamma = grades ? CIFilter.linearToSRGBToneCurve() : nil
     toLinear = grades ? CIFilter.sRGBToneCurveToLinear() : nil
-    masked = look.mask.map { mask in
-      let filter = CIFilter.blendWithMask()
-      filter.backgroundImage = CIImage.empty()
-      filter.maskImage = mask
-      return filter
-    }
+    mask = look.mask.flatMap { MaskFilter($0, size: extent.size) }
   }
 
   func apply(to image: CIImage) -> CIImage {
@@ -157,7 +146,8 @@ final class LookFilter {
       vignette.setValue(nil, forKey: kCIInputImageKey)
       vignette.setValue(nil, forKey: kCIInputBackgroundImageKey)
     }
-    return graded.filtered(by: toLinear).filtered(by: masked)
+    let finished = graded.filtered(by: toLinear)
+    return mask?.apply(to: finished) ?? finished
   }
 
   private static func cube(_ cube: ColorCube) -> CIFilter {

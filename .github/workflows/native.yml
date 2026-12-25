@@ -6,6 +6,7 @@ on:
       - 'apps/mobile/modules/**'
       - 'apps/mobile/app.config.ts'
       - 'apps/mobile/package.json'
+      - 'packages/core/fixtures/masks/**'
       - 'packages/theme/src/index.ts'
       - '.github/workflows/native.yml'
   workflow_dispatch:
@@ -73,6 +74,13 @@ jobs:
           ios/TransferServerDownloads.swift ios/TransferServerUploads.swift
           ios/Tests/main.swift -o "$RUNNER_TEMP/transfer-tests" &&
           "$RUNNER_TEMP/transfer-tests"
+      - name: Test mask kernels
+        working-directory: apps/mobile/modules/trimo-engine
+        run: >
+          xcrun swiftc -O ios/LookMasks.swift ios/Tests/main.swift
+          -o "$RUNNER_TEMP/mask-tests" &&
+          "$RUNNER_TEMP/mask-tests"
+          "$GITHUB_WORKSPACE/packages/core/fixtures/masks/cases.json"
       - name: Prebuild
         run: pnpm exec expo prebuild --platform ios
       - name: Build

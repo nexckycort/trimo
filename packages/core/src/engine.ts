@@ -11,8 +11,9 @@ import { fitFades } from './fades.ts'
 import { filterSegmentsOf } from './filter-segments.ts'
 import { filterIntensityOf } from './filters.ts'
 import { usedFonts } from './font-library.ts'
-import type { Adjustments, BlendMode, Chroma, Mask } from './look-schema.ts'
+import type { Adjustments, BlendMode, Chroma } from './look-schema.ts'
 import { adjustmentsOf } from './look.ts'
+import { type EngineMask, engineMask } from './mask.ts'
 import type {
   Asset,
   Background,
@@ -67,6 +68,7 @@ export type EngineSegment = {
   crop: Crop
   flipX: boolean
   flipY: boolean
+  mask: EngineMask | null
   transition: EngineTransition | null
 }
 
@@ -118,7 +120,7 @@ export type EngineOverlay = {
   volume: number
   adjust: Adjustments
   chroma: Chroma | null
-  mask: Mask | null
+  mask: EngineMask | null
   blend: BlendMode
   cutout: EngineCutout | null
 }
@@ -130,7 +132,7 @@ export type EngineCutout = {
   feather: number
 }
 
-export const ENGINE_SCHEMA_VERSION = 12
+export const ENGINE_SCHEMA_VERSION = 13
 
 export type EngineTimeline = {
   schemaVersion: typeof ENGINE_SCHEMA_VERSION
@@ -193,6 +195,7 @@ export const toEngineTimeline = (
         crop: clip.crop,
         flipX: clip.flipX,
         flipY: clip.flipY,
+        mask: clip.mask ? engineMask(clip.mask, asset, clip) : null,
         transition:
           clip.transition && clip.transitionUs > 0
             ? { kind: clip.transition.kind, durationUs: clip.transitionUs }
@@ -267,7 +270,7 @@ export const toEngineTimeline = (
           volume: overlay.volume,
           adjust: adjustmentsOf(overlay),
           chroma: overlay.chroma ?? null,
-          mask: overlay.mask ?? null,
+          mask: overlay.mask ? engineMask(overlay.mask, asset) : null,
           blend: overlay.blend ?? 'normal',
           cutout: engineCutout(project, overlay),
         },

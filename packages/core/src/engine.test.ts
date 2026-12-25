@@ -17,7 +17,12 @@ import { addOverlay } from './overlays.ts'
 import { CLIP_FRAMING } from './project.ts'
 import { setClipStabilization } from './stabilize.ts'
 
-const segmentLook = { adjust: NEUTRAL_ADJUSTMENTS, lut: null, transition: null }
+const segmentLook = {
+  adjust: NEUTRAL_ADJUSTMENTS,
+  lut: null,
+  mask: null,
+  transition: null,
+}
 
 const overlayLook = {
   adjust: NEUTRAL_ADJUSTMENTS,
@@ -43,7 +48,7 @@ describe('toEngineTimeline', () => {
       projectWith(videoAsset('a', 1_000_000), videoAsset('b', 2_000_000))
     )
 
-    expect(timeline.schemaVersion).toBe(12)
+    expect(timeline.schemaVersion).toBe(13)
     expect(timeline.durationUs).toBe(3_000_000)
     expect(timeline.segments).toEqual([
       {

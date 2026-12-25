@@ -75,15 +75,6 @@ data class EngineLut(val uri: String, val intensity: Float)
 
 data class EngineChroma(val color: Int, val similarity: Float, val smoothness: Float, val spill: Float)
 
-enum class MaskShape(val code: Int) {
-  CIRCLE(1),
-  RECT(2),
-  HEART(3),
-  STAR(4),
-}
-
-data class EngineMask(val shape: MaskShape, val feather: Float, val invert: Boolean)
-
 data class EngineCutout(
   val uri: String,
   val isImage: Boolean,
@@ -117,11 +108,7 @@ data class EngineLook(
           spill = it.getDouble("spill").toFloat(),
         )
       },
-      mask = json.optJSONObject("mask")?.let { mask ->
-        MaskShape.entries.firstOrNull { it.name.equals(mask.getString("shape"), ignoreCase = true) }?.let {
-          EngineMask(it, mask.getDouble("feather").toFloat(), mask.getBoolean("invert"))
-        }
-      },
+      mask = EngineMask.parse(json.optJSONObject("mask")),
       cutout = json.optJSONObject("cutout")?.let {
         EngineCutout(
           uri = it.getString("uri"),

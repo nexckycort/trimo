@@ -103,7 +103,8 @@ private class FramingShaderProgram(
   useHdr: Boolean,
 ) : BaseGlShaderProgram(useHdr, 1) {
   private val startUs = segment().startUs
-  private val composite = program(COMPOSITE_SHADER)
+  private val masked = segment().mask != null
+  private val composite = program(if (masked) MASKED_COMPOSITE_SHADER else COMPOSITE_SHADER)
   private val blur = background().blurAmount?.let { BackgroundBlur(it, useHdr) }
   private var framed: EngineSegment? = null
   private var framing = SegmentFraming.FIT
@@ -145,6 +146,7 @@ private class FramingShaderProgram(
       cropRect[2] = 1 - framing.crop[2]
       cropRect[3] = 1 - framing.crop[1]
       StabilizationMatrix.identity(stabilize)
+      nextSegment.mask?.let { MaskShader.apply(composite, it) }
     }
     nextSegment.stabilize?.file?.let { stabilizeAt(it, nextSegment, presentationTimeUs) }
     val nextBackground = background()
@@ -155,7 +157,7 @@ private class FramingShaderProgram(
       backgroundColor[2] = Color.blue(nextBackground.color) / 255f
     }
     if (!framing.keyframes.isEmpty) framing.keyframes.evaluate(presentationTimeUs - startUs, values)
-    val coversCanvas = FramingMatrix.compute(
+    val fillsCanvas = FramingMatrix.compute(
       output.width.toFloat(),
       output.height.toFloat(),
       inputWidth.toFloat(),
@@ -165,6 +167,7 @@ private class FramingShaderProgram(
       toSource,
       edge,
     )
+    val coversCanvas = fillsCanvas && !masked
     val blurredTexId = if (blur != null && !coversCanvas) blur.render(inputTexId) else inputTexId
     backgroundColor[3] = if (blur != null && !coversCanvas) 1f else 0f
     composite.use()
@@ -345,7 +348,7 @@ precision mediump float;
 #endif
 """
 
-private const val COMPOSITE_SHADER = PRECISION + """
+private const val COMPOSITE_BODY = """
 uniform sampler2D uTexSampler;
 uniform sampler2D uBlur;
 uniform mat3 uToSource;
@@ -360,12 +363,20 @@ void main() {
   vec2 source = (uToSource * vec3(vTexSamplingCoord, 1.0)).xy;
   vec2 inside = min(source - uCropRect.xy, uCropRect.zw - source) / uEdge;
   float coverage = clamp(min(inside.x, inside.y) + 0.5, 0.0, 1.0) * uOpacity;
+#ifdef MASK
+  vec2 picture = clamp(source, uCropRect.xy, uCropRect.zw);
+  coverage *= maskCoverage(vec2(picture.x, 1.0 - picture.y), uEdge.x);
+#endif
   vec3 blurred = texture2D(uBlur, (uStabilize * vec3(vTexSamplingCoord * uFill.xy + uFill.zw, 1.0)).xy).rgb;
   vec3 background = mix(uBackground.rgb, blurred, uBackground.a);
   vec3 foreground = texture2D(uTexSampler, (uStabilize * vec3(clamp(source, uCropRect.xy, uCropRect.zw), 1.0)).xy).rgb;
   gl_FragColor = vec4(mix(background, foreground, coverage), 1.0);
 }
 """
+
+private const val COMPOSITE_SHADER = PRECISION + COMPOSITE_BODY
+
+private const val MASKED_COMPOSITE_SHADER = PRECISION + "#define MASK\n" + MaskShader.GLSL + COMPOSITE_BODY
 
 private const val DOWNSAMPLE_SHADER = PRECISION + """
 uniform sampler2D uTexSampler;

@@ -37,6 +37,7 @@ export const moveClipToOverlay = (
         })),
         volume: placed.volume,
         ...(placed.adjust ? { adjust: placed.adjust } : {}),
+        ...(placed.mask ? { mask: placed.mask } : {}),
       },
     ],
   }

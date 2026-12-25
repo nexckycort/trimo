@@ -1,4 +1,5 @@
 import { clipTransformAt, setClipTransformAt } from './keyframes.ts'
+import { flipMask } from './mask.ts'
 import type { Clip, Crop, Project } from './project.ts'
 import { clamp, layoutClips } from './timeline.ts'
 
@@ -67,11 +68,11 @@ export const flipClip = (
   clipId: string,
   axis: FlipAxis
 ): Project =>
-  updateFraming(project, clipId, (clip) =>
-    axis === 'x'
-      ? { ...clip, flipX: !clip.flipX }
-      : { ...clip, flipY: !clip.flipY }
-  )
+  updateFraming(project, clipId, (clip) => ({
+    ...clip,
+    ...(axis === 'x' ? { flipX: !clip.flipX } : { flipY: !clip.flipY }),
+    ...(clip.mask && { mask: flipMask(clip.mask, axis) }),
+  }))
 
 export const fitClip = (
   project: Project,

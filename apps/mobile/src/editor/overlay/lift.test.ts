@@ -7,7 +7,7 @@ import {
   insertClips,
   type Project,
   setOverlayBlend,
-  setOverlayMask,
+  setMask,
   toEngineTimeline,
 } from '@trimo/core'
 import { mirrorsExactly, overlaySourceUs, withoutOverlay } from './lift'
@@ -75,11 +75,15 @@ describe('mirrorsExactly', () => {
   })
 
   test('a mask or a blend mode cannot be mirrored', () => {
-    const masked = setOverlayMask(project, 'overlay-1', {
-      shape: 'circle',
-      feather: 0,
-      invert: false,
-    })
+    const masked = setMask(
+      project,
+      { kind: 'overlay', id: 'overlay-1' },
+      {
+        shape: 'circle',
+        feather: 0,
+        invert: false,
+      }
+    )
     const blended = setOverlayBlend(project, 'overlay-1', 'screen')
     expect(mirrorsExactly(masked, overlayOf(masked))).toBe(false)
     expect(mirrorsExactly(blended, overlayOf(blended))).toBe(false)

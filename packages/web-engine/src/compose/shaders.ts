@@ -116,11 +116,11 @@ ${lookedSource(kind)}
 @fragment fn fragment(input: Vertex) -> @location(0) vec4f {
   let point = vec3f(input.uv, 1);
   let at = vec2f(dot(framing.toSourceX.xyz, point), dot(framing.toSourceY.xyz, point));
+  let picture = clamp(at, framing.crop.xy, framing.crop.zw);
   let inside = min(at - framing.crop.xy, framing.crop.zw - at) / framing.edge.xy;
-  let coverage = clamp(min(inside.x, inside.y) + 0.5, 0, 1) * framing.edge.z;
+  let coverage = clamp(min(inside.x, inside.y) + 0.5, 0, 1) * framing.edge.z * maskCoverage(picture, framing.edge.x);
   let blur = textureSampleLevel(blurred, linearSampler, input.uv * framing.fill.xy + framing.fill.zw, 0).rgb;
   let background = mix(framing.background.rgb, blur, framing.background.a);
-  let picture = clamp(at, framing.crop.xy, framing.crop.zw);
   let foreground = sampleSourceAt(stabilized(picture, framing.stabilizeX, framing.stabilizeY), picture, framing.edge.w);
   return vec4f(background * (1 - foreground.a * coverage) + foreground.rgb * coverage, 1);
 }
@@ -298,7 +298,7 @@ fn blendWith(base: vec3f, top: vec3f, mode: u32) -> vec3f {
   let inside = min(input.local, 1 - input.local) * overlay.size.xy;
   let coverage = clamp(min(inside.x, inside.y) + 0.5, 0, 1) * overlay.size.z;
   let local = clamp(input.local, vec2f(0), vec2f(1));
-  let color = sampleSource(local, overlay.size.w)${cutout ? ' * cutoutAlpha(1.0, matte, linearSampler, local, overlay.blend.y)' : ''};
+  let color = sampleSource(local, overlay.size.w) * maskCoverage(local, 1 / look.sizeAndShape.x)${cutout ? ' * cutoutAlpha(1.0, matte, linearSampler, local, overlay.blend.y)' : ''};
   let alpha = color.a * coverage;
   ${
     blended

@@ -297,6 +297,8 @@ export const enVisual = {
       rect: 'Rectangle',
       heart: 'Heart',
       star: 'Star',
+      linear: 'Line',
+      mirror: 'Mirror',
     },
     feather: 'Feather',
     invert: 'Invert',
