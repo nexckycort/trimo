@@ -87,7 +87,7 @@ test('Apply to all gives the other clip the same mask', async ({
 
   await device.back()
   await expect(screen.getByTestId('tool-media')).toBeVisible()
-  await selectClipAt(screen, device, 1.5)
+  await selectClipAt(screen, device, 2.75)
   await openTool(screen, device, mask)
   await expect(screen.getByTestId('mask-area')).toBeVisible()
   await expect(screen.getByRole('slider', /^Feather/)).toHaveAccessibleName(
