@@ -23,6 +23,7 @@ export const openFixtureProject = async (
     | 'short-transitions'
     | 'many-cuts'
     | 'text-animations'
+    | 'colored-background'
 ) => {
   const generate = GENERATED[fixture]
   const archive = `trimo-e2e-${fixture}.trimo`
@@ -181,6 +182,22 @@ const textAnimationsProject = () => {
   })
 }
 
+export const COLORED_BACKGROUND = [255, 59, 92]
+
+const coloredBackgroundProject = () => {
+  const project = readProject('captions-short')
+  const [clip] = project.clips
+  return JSON.stringify({
+    ...project,
+    background: {
+      kind: 'color',
+      color: `#${Buffer.from(COLORED_BACKGROUND).toString('hex')}`,
+    },
+    clips: [{ ...clip, transform: { ...clip.transform, scale: 0.5 } }],
+    texts: [],
+  })
+}
+
 const ANIMATIONS = [
   'fade',
   'typewriter',
@@ -213,6 +230,10 @@ const GENERATED: Partial<
     project: shortTransitionsProject,
   },
   'text-animations': { from: 'captions-short', project: textAnimationsProject },
+  'colored-background': {
+    from: 'captions-short',
+    project: coloredBackgroundProject,
+  },
 }
 
 const zip = (entries: Entry[]) => {

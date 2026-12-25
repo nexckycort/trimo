@@ -67,7 +67,9 @@ class ProxyGenerator(
       .setVideoMimeType(MimeTypes.VIDEO_H264)
       .setAudioMimeType(MimeTypes.AUDIO_AAC)
       .setEncoderFactory(
-        DefaultEncoderFactory.Builder(context).setRequestedVideoEncoderSettings(videoSettings).build(),
+        TruthfulColorEncoderFactory(
+          DefaultEncoderFactory.Builder(context).setRequestedVideoEncoderSettings(videoSettings).build(),
+        ),
       )
       .setLooper(handler.looper)
       .addListener(listener)
