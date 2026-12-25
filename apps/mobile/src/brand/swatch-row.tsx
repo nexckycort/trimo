@@ -129,9 +129,9 @@ function RowButton({
 const swatchKey = (swatch: { key: string }) => swatch.key
 
 const CUSTOM = {
-  ios: 'eyedropper.halffull',
-  android: 'colorize',
-  web: 'colorize',
+  ios: 'paintpalette',
+  android: 'palette',
+  web: 'palette',
 } as const
 const SAVE = {
   ios: 'bookmark',
