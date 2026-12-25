@@ -5,19 +5,23 @@ import type { MenuScope, ToolScope, ToolState } from './types'
 type ToolUiState = {
   panelId: string | null
   menu: MenuScope | null
+  controlsHeight: number
   openPanel: (toolId: string) => void
   closePanel: () => void
   openMenu: (menu: MenuScope) => void
   closeMenu: () => void
+  setControlsHeight: (height: number) => void
 }
 
 export const useToolStore = create<ToolUiState>()((set) => ({
   panelId: null,
   menu: null,
+  controlsHeight: 0,
   openPanel: (panelId) => set({ panelId }),
   closePanel: () => set({ panelId: null }),
   openMenu: (menu) => set({ menu, panelId: null }),
   closeMenu: () => set({ menu: null, panelId: null }),
+  setControlsHeight: (controlsHeight) => set({ controlsHeight }),
 }))
 
 type EditorSnapshot = ReturnType<typeof useEditor.getState>
