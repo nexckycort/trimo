@@ -1,13 +1,14 @@
 import { setSlotStart, slotStartRange } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
-import { useEffect } from 'react'
 import { Text, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
-import { Slider, SliderValue } from '@/components/ui/slider'
-import { useEditor } from '@/editor/editor-store'
+import { SliderValue } from '@/components/ui/slider'
+import { useProject } from '@/editor/editor-store'
 import { useTool } from '@/editor/tools/tool-context'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
+import { TrimStrip } from './trim-strip'
+import { formatTrimTime } from './trim-window'
 
 export function SlotTrim({
   clipId,
@@ -18,52 +19,44 @@ export function SlotTrim({
 }) {
   const styles = useStyles()
   const { edit, seek } = useTool()
-  const inUs = useEditor(
-    (state) => slotStartRange(state.history.present, clipId)?.inUs ?? 0
-  )
-  const maxInUs = useEditor(
-    (state) => slotStartRange(state.history.present, clipId)?.maxInUs ?? 0
-  )
-  const live = useSharedValue(inUs / 1_000_000)
+  const project = useProject()
+  const clip = project.clips.find((candidate) => candidate.id === clipId)
+  const asset = clip && project.assets[clip.assetId]
+  const range = slotStartRange(project, clipId)
+  const live = useSharedValue(range?.inUs ?? 0)
 
-  useEffect(() => {
-    live.set(inUs / 1_000_000)
-  }, [live, inUs])
-
-  if (maxInUs === 0)
+  if (!asset || !range || range.maxInUs === 0)
     return <Text style={styles.note}>{strings.templates.trimPhoto}</Text>
   return (
-    <View style={styles.row}>
-      <Text style={styles.label}>{strings.templates.trimTitle}</Text>
-      <View style={styles.slider}>
-        <Slider
-          value={inUs / 1_000_000}
-          max={maxInUs / 1_000_000}
-          step={0.1}
-          liveValue={live}
-          accessibilityLabel={strings.templates.trimTitle}
-          onValueCommit={(seconds) => {
-            edit((current) =>
-              setSlotStart(current, clipId, Math.round(seconds * 1_000_000))
-            )
-            seek(startUs)
-          }}
-        />
-        <SliderValue value={live} format={formatSeconds} />
+    <View style={styles.panel}>
+      <View style={styles.header}>
+        <Text style={styles.label}>{strings.templates.trimTitle}</Text>
+        <SliderValue value={live} format={formatTrimTime} />
       </View>
+      <TrimStrip
+        asset={asset}
+        inUs={range.inUs}
+        lengthUs={range.lengthUs}
+        maxInUs={range.maxInUs}
+        live={live}
+        accessibilityLabel={strings.templates.trimTitle}
+        onCommit={(inUs) => {
+          edit((current) => setSlotStart(current, clipId, inUs))
+          seek(startUs)
+        }}
+      />
     </View>
   )
 }
 
-const formatSeconds = (seconds: number) => {
-  'worklet'
-  return `${seconds.toFixed(1)}s`
-}
-
 const useStyles = createStyles((colors) => ({
-  row: { gap: Spacing.xs, paddingHorizontal: Spacing.lg },
+  panel: { gap: Spacing.xs, paddingHorizontal: Spacing.lg },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   label: { color: colors.mutedForeground, fontSize: 13 },
-  slider: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   note: {
     color: colors.mutedForeground,
     fontSize: 13,
