@@ -9,6 +9,7 @@ import { esHome } from './es-home.ts'
 import { esRecorder } from './es-recorder.ts'
 import { esStoryboard } from './es-storyboard.ts'
 import { esTemplates } from './es-templates.ts'
+import { esTextDesigns } from './es-text-designs.ts'
 import { esText } from './es-text.ts'
 import { esTranscript } from './es-transcript.ts'
 import { esTransfer } from './es-transfer.ts'
@@ -20,6 +21,7 @@ export const es: Strings = {
   ...esBrand,
   ...esEditing,
   ...esText,
+  ...esTextDesigns,
   ...esVisual,
   ...esStoryboard,
   projectFile: {

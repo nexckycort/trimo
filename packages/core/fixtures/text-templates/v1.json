@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "favorites": ["impact", "retro"],
+  "templates": [
+    {
+      "id": "intro",
+      "name": "Intro",
+      "createdAt": 1766448000000,
+      "layers": [
+        {
+          "kind": "text",
+          "font": "Anton-Regular",
+          "color": "#ffd60a",
+          "background": false,
+          "stroke": {
+            "color": "#3a0ca3",
+            "width": 0.18
+          },
+          "shadow": true,
+          "align": "left",
+          "size": 0.09,
+          "rotation": 12,
+          "animIn": {
+            "kind": "typewriter",
+            "durationUs": 900000,
+            "unit": "word",
+            "cursor": true
+          },
+          "animOut": {
+            "kind": "fade",
+            "durationUs": 400000
+          },
+          "animLoop": {
+            "kind": "pulse",
+            "speed": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "plain",
+      "name": "Plain",
+      "createdAt": 1766361600000,
+      "layers": [
+        {
+          "kind": "text",
+          "font": "system",
+          "color": "#ffffff",
+          "background": true,
+          "stroke": null,
+          "shadow": false,
+          "align": "center",
+          "size": 0.06,
+          "rotation": 0,
+          "animIn": {
+            "kind": "none",
+            "durationUs": 400000
+          },
+          "animOut": {
+            "kind": "none",
+            "durationUs": 400000
+          },
+          "animLoop": {
+            "kind": "none",
+            "speed": 1
+          }
+        }
+      ]
+    }
+  ]
+}

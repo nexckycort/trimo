@@ -853,6 +853,7 @@ export {
   steadyTextSize,
   textSizeRange,
 } from './text-size.ts'
+export { estimateTextSize } from './text-metrics.ts'
 export {
   DECORATION_FONT,
   type Decoration,
@@ -882,6 +883,9 @@ export * from './text-animation.ts'
 export * from './text-loop.ts'
 export * from './text-reveal.ts'
 export * from './text-template-library.ts'
+export * from './text-template-layers.ts'
+export * from './text-block-template.ts'
+export * from './text-designs/index.ts'
 export {
   animatedClipTransform,
   CLIP_SPIN_DEGREES,
