@@ -6,6 +6,8 @@ export const esWebVisual: WebVisualStrings = {
     positionY: 'Posición Y',
     scale: 'Escala',
     rotation: 'Rotación',
+    maskArea:
+      'Máscara. Arrástrala para moverla, o usa sus controles y las flechas.',
     previewEditor:
       'Vista previa. Haz clic en un elemento para seleccionarlo, arrástralo para moverlo, arrastra su esquina para cambiar su tamaño y girarlo, y usa las flechas para desplazarlo.',
     customColor: 'Color personalizado',

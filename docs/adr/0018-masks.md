@@ -21,3 +21,5 @@ A mask is a property of a main clip or an overlay: `mask: { shape, feather, inve
 ## Handles
 
 The Mask panel works on clips and overlays. While it is open on an item with a mask, `look/mask-box.tsx` replaces the transform box on mobile: dragging moves the mask, its handles set the width, height, feather and rotation, and a pinch or twist resizes or turns it. The drag runs on the UI thread, previews a draft and commits once on release. `mask-geometry.ts` turns the mask of `core` into preview points through the transform of the item.
+
+The web has the same handles in `look/mask-box.tsx`, with the arrow keys to nudge the mask and Escape to drop a drag. Its geometry (`mask-box-math.ts`) is a second copy because the mobile one is made of worklets, which can't live in `core`.

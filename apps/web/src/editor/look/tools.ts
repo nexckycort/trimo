@@ -4,12 +4,14 @@ import MasksIcon from '~icons/material-symbols/masks'
 import PaletteIcon from '~icons/material-symbols/palette'
 import TuneIcon from '~icons/material-symbols/tune'
 import { strings } from '@/i18n/strings'
+import { hasVisualSize } from '../tools/selected'
 import type { Tool } from '../tools/types'
 import { ClipAdjustPanel, OverlayAdjustPanel } from './adjust-panel'
 import { BlendPanel } from './blend-panel'
 import { ChromaPanel } from './chroma-panel'
 import { ClipHslPanel } from './hsl-panel'
-import { MaskPanel } from './mask-panel'
+import { ClipMaskPanel, OverlayMaskPanel } from './mask-panel'
+import { CLIP_MASK_TOOL_ID, OVERLAY_MASK_TOOL_ID } from './mask-store'
 
 export const lookTools: Tool[] = [
   {
@@ -30,6 +32,16 @@ export const lookTools: Tool[] = [
     panel: ClipHslPanel,
   },
   {
+    id: CLIP_MASK_TOOL_ID,
+    label: strings.look.mask,
+    icon: MasksIcon,
+    scope: 'clip',
+    order: 420,
+    shortcut: ['M'],
+    isEnabled: hasVisualSize,
+    panel: ClipMaskPanel,
+  },
+  {
     id: 'overlay.adjust',
     label: strings.look.adjust,
     icon: TuneIcon,
@@ -48,13 +60,13 @@ export const lookTools: Tool[] = [
     panel: ChromaPanel,
   },
   {
-    id: 'overlay.mask',
+    id: OVERLAY_MASK_TOOL_ID,
     label: strings.look.mask,
     icon: MasksIcon,
     scope: 'overlay',
     order: 430,
     shortcut: ['M'],
-    panel: MaskPanel,
+    panel: OverlayMaskPanel,
   },
   {
     id: 'overlay.blend',
