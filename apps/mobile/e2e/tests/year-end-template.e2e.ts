@@ -19,7 +19,7 @@ test('the year-end template turns a few picks into a full video', async ({
   await pickSeededMany(screen, [SEEDED.a, SEEDED.logo])
   await screen.getByRole('button', 'Next').tap()
 
-  await expect(screen.getByTestId('timecode')).toHaveValue(/ \/ 00:26$/, {
+  await expect(screen.getByTestId('timecode')).toHaveValue(/ \/ 00:28$/, {
     timeout: 30_000,
   })
   await mediaOptimized(screen)

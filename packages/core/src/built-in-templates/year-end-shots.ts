@@ -19,7 +19,6 @@ export type Shot = {
 const memory = { kind: 'mono', intensity: 1 } as const
 const bright = { kind: 'vivid', intensity: 0.45 } as const
 const golden = { kind: 'goldenNight', intensity: 0.7 } as const
-const night = { kind: 'goodNight', intensity: 0.8 } as const
 
 export const REWIND_SHOTS: readonly Shot[] = [
   {
@@ -81,18 +80,9 @@ export const THANKS_SHOTS: readonly Shot[] = [
   },
 ]
 
-export const COUNTDOWN_SHOTS: readonly Shot[] = [
-  { beats: 2, move: surge, filter: night },
-  { beats: 2, move: surge, filter: night },
-  {
-    beats: 2,
-    move: surge,
-    filter: night,
-    effect: { kind: 'shake', intensity: 0.5 },
-  },
-]
+export const FIREWORKS_BEATS = 12
 
-export const MIDNIGHT_SHOTS: readonly Shot[] = [
+export const HOPES_SHOTS: readonly Shot[] = [
   {
     beats: 1,
     move: punch,
@@ -100,19 +90,21 @@ export const MIDNIGHT_SHOTS: readonly Shot[] = [
     effect: { kind: 'flash', intensity: 1 },
   },
   { beats: 1, move: whip(-1), filter: bright },
-  {
-    beats: 1,
-    move: punch,
-    filter: bright,
-    effect: { kind: 'flash', intensity: 0.6 },
-  },
+  { beats: 1, move: punch, filter: bright },
   { beats: 1, move: whip(1), filter: bright },
-  { beats: 2, move: tilt(1), filter: bright },
-  { beats: 2, move: tilt(-1), filter: bright },
-  {
-    beats: 8,
-    move: drift,
-    filter: bright,
-    effect: { kind: 'sparkle', intensity: 0.7 },
-  },
+  { beats: 1, move: tilt(1), filter: bright },
+  { beats: 1, move: tilt(-1), filter: bright },
+]
+
+const closing = {
+  beats: 2,
+  filter: golden,
+  effect: { kind: 'vignette', intensity: 0.75 },
+} as const
+
+export const FAREWELL_SHOTS: readonly Shot[] = [
+  { ...closing, move: drift },
+  { ...closing, move: pull },
+  { ...closing, move: drift },
+  { ...closing, move: pull },
 ]

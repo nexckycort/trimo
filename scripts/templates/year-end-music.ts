@@ -19,7 +19,8 @@ const DROP = 8
 const BREAK = 24
 const COUNTDOWN = 30
 const MIDNIGHT = 36
-const END = 52
+const FAREWELL = 48
+const END = 56
 
 const lengthS = END * BEAT_S
 const drums = createBus(lengthS)
@@ -100,14 +101,18 @@ const bass = (beat: number, beats: number, note: number, gain = 0.5) => {
   })
 }
 
-const bell = (beat: number, beats: number, note: number, gain: number, pan = 0) => {
+const bell = (
+  beat: number,
+  beats: number,
+  note: number,
+  gain: number,
+  pan = 0
+) => {
   const pitch = frequency(note)
   play(bells, beat * BEAT_S, beats * BEAT_S + 0.5, gain, pan, (time) => {
     const shine = Math.sin(2 * Math.PI * pitch * 3.5 * time)
     return (
-      Math.sin(
-        2 * Math.PI * pitch * time + shine * 1.8 * Math.exp(-time * 9)
-      ) *
+      Math.sin(2 * Math.PI * pitch * time + shine * 1.8 * Math.exp(-time * 9)) *
       Math.exp(-time * 3.2) *
       Math.min(1, time * 400)
     )
@@ -116,8 +121,14 @@ const bell = (beat: number, beats: number, note: number, gain: number, pan = 0) 
 
 const riser = (beat: number, beats: number, gain: number) => {
   const filter = createFilter()
-  play(effects, beat * BEAT_S, beats * BEAT_S, gain, 0, (_, progress) =>
-    filter(noise(), 300 + 5500 * progress ** 2, 0.35).band * progress ** 2
+  play(
+    effects,
+    beat * BEAT_S,
+    beats * BEAT_S,
+    gain,
+    0,
+    (_, progress) =>
+      filter(noise(), 300 + 5500 * progress ** 2, 0.35).band * progress ** 2
   )
 }
 
@@ -155,7 +166,8 @@ const firework = (beat: number, pan: number, gain: number) => {
 const rewind = (beat: number, beats: number, gain: number) => {
   const filter = createFilter()
   play(effects, beat * BEAT_S, beats * BEAT_S, gain, 0, (time, progress) => {
-    const flutter = 0.55 + 0.45 * Math.sin(2 * Math.PI * (9 + 14 * progress) * time)
+    const flutter =
+      0.55 + 0.45 * Math.sin(2 * Math.PI * (9 + 14 * progress) * time)
     const squeal = saw((420 + 900 * progress) * time * (1 + progress)) * 0.12
     return (
       filter(noise() * 0.5 + squeal, 900 + 2600 * progress, 0.5).band * flutter
@@ -168,8 +180,20 @@ const BB = [58, 62, 65, 69]
 const F = [60, 65, 69, 72]
 const C = [60, 64, 67, 72]
 
-chord(0, 4, DM.map((note) => note - 12), 0.3, (at) => 260 + 260 * at)
-chord(4, 4, BB.map((note) => note - 12), 0.34, (at) => 420 + 2400 * at ** 2)
+chord(
+  0,
+  4,
+  DM.map((note) => note - 12),
+  0.3,
+  (at) => 260 + 260 * at
+)
+chord(
+  4,
+  4,
+  BB.map((note) => note - 12),
+  0.34,
+  (at) => 420 + 2400 * at ** 2
+)
 range(0, 8, 1).forEach((beat) => tick(beat, 0.22, beat % 2 === 0 ? 1500 : 1900))
 play(effects, 0, 8 * BEAT_S, 0.018, 0, () => noise())
 rewind(0, 1.6, 0.4)
@@ -211,16 +235,49 @@ chord(BREAK + 3, 3, C, 0.38, (at) => 1100 + 900 * at)
   bell(BREAK + index, 1, note, 0.24, index % 2 ? 0.3 : -0.3)
 )
 
+const sizzle = (beat: number, beats: number, gain: number) => {
+  const filter = createFilter()
+  play(effects, beat * BEAT_S, beats * BEAT_S, gain, 0, (time, progress) => {
+    const crackle = noise() > 0.955 ? noise() * 2.2 : noise() * 0.22
+    return (
+      filter(crackle, 5200, 0.9).high *
+      Math.min(1, time * 14) *
+      (1 - progress) ** 0.6
+    )
+  })
+}
+
+const whoosh = (beat: number, beats: number, gain: number, side: 1 | -1) => {
+  const filter = createFilter()
+  play(
+    effects,
+    beat * BEAT_S,
+    beats * BEAT_S,
+    gain,
+    side * 0.4,
+    (_, at) =>
+      filter(noise(), 500 + 4200 * Math.sin(Math.PI * at), 0.4).band *
+      Math.sin(Math.PI * at) ** 2
+  )
+}
+
 range(COUNTDOWN, MIDNIGHT, 2).forEach((beat, index) => {
-  impact(beat, 0.4 + index * 0.08)
-  tick(beat + 1, 0.4, 1500)
-  chord(beat, 2, [48, 60, 64 + index * 3], 0.36, (at) => 700 + 1800 * at)
+  impact(beat, 0.62 + index * 0.12)
+  whoosh(beat - 0.35, 0.8, 0.55, index % 2 ? 1 : -1)
+  sizzle(beat, 1.9, 0.5)
+  chord(
+    beat,
+    1.9,
+    [38, 50, 57 + index, 62 + index * 2],
+    0.34,
+    (at) => 500 + 1500 * at
+  )
+  bell(beat, 1.5, 74 + index * 3, 0.3)
+  kick(beat + 1, 0.4)
+  kick(beat + 1.25, 0.28)
 })
-range(COUNTDOWN, 34, 0.5).forEach((beat) => hat(beat, 0.14))
-range(34, MIDNIGHT, 0.25).forEach((beat) =>
-  clap(beat, 0.14 + (beat - 34) * 0.13)
-)
-riser(COUNTDOWN, 6, 0.95)
+riser(33, 2.7, 1.05)
+range(34, 35.5, 0.25).forEach((beat) => clap(beat, 0.1 + (beat - 34) * 0.12))
 
 impact(MIDNIGHT, 1.05)
 const FINALE_BARS = [
@@ -235,9 +292,11 @@ FINALE_BARS.forEach(({ at, beats, notes, root }) => {
     bass(at + offset, 0.45, root + (offset % 1 === 0.5 ? 12 : 0))
   )
 })
-range(MIDNIGHT, 48, 1).forEach((beat) => kick(beat))
-range(MIDNIGHT + 1, 48, 2).forEach((beat) => clap(beat, 0.55))
-range(MIDNIGHT, 48, 0.5).forEach((beat) => hat(beat, beat % 1 ? 0.32 : 0.14))
+range(MIDNIGHT, FAREWELL, 1).forEach((beat) => kick(beat))
+range(MIDNIGHT + 1, FAREWELL, 2).forEach((beat) => clap(beat, 0.55))
+range(MIDNIGHT, FAREWELL, 0.5).forEach((beat) =>
+  hat(beat, beat % 1 ? 0.32 : 0.14)
+)
 
 const AULD_LANG_SYNE = [
   [35, 1, 72],
@@ -261,18 +320,32 @@ AULD_LANG_SYNE.forEach(([beat, beats, note]) => {
   chord(beat, beats, [note], 0.2, () => 3800)
 })
 
-impact(48, 0.85)
-kick(48)
-chord(48, 4, [53, ...F, 77], 0.6, (at) => 4800 * (1 - at) ** 2 + 300)
-bass(48, 3.6, 29, 0.42)
+impact(FAREWELL, 0.7)
+kick(FAREWELL, 0.8)
+chord(FAREWELL, 4, [53, ...F], 0.4, (at) => 2600 * (1 - at) + 700)
+chord(52, 2, BB, 0.3, () => 1000)
+chord(54, 2, [53, ...F], 0.3, (at) => 1000 * (1 - at) + 300)
+bass(FAREWELL, 3.6, 29, 0.36)
 ;[
-  36, 36.5, 37, 38, 38.5, 39.5, 40, 41, 42, 42.5, 44, 44.5, 45.5, 46, 47, 48,
-  48.5, 49.5, 50,
-].forEach(
-  (beat, index) => firework(beat, index % 2 ? 0.6 : -0.6, 0.42)
+  [50, 72],
+  [51, 74],
+  [52, 77],
+  [53, 81],
+  [54, 84],
+].forEach(([beat, note]) => bell(beat!, 2, note!, 0.22, 0.2))
+;[0.28, 0.68, 1, 1.5, 2, 2.5, 3, 3.24, 4, 4.24, 4.8].forEach((offset, index) =>
+  firework(MIDNIGHT + offset, index % 2 ? 0.6 : -0.6, 0.55)
 )
+whoosh(MIDNIGHT + 0.9, 1.5, 0.6, 1)
+sizzle(MIDNIGHT + 2, 4, 0.34)
 
-duck(synths, [...range(DROP, BREAK, 1), ...range(MIDNIGHT, 49, 1)].map((beat) => beat * BEAT_S), 0.72)
+duck(
+  synths,
+  [...range(DROP, BREAK, 1), ...range(MIDNIGHT, FAREWELL + 1, 1)].map(
+    (beat) => beat * BEAT_S
+  ),
+  0.72
+)
 echo(bells, BEAT_S * 0.75, 0.32)
 
 const output = createBus(lengthS)
@@ -285,7 +358,7 @@ mix(output, synths, 0.8)
 mix(output, bells, 0.85)
 mix(output, effects, 0.7)
 mix(output, reverb(sends), 0.5)
-master(output, 0.9, 1.2)
+master(output, 0.9, 2)
 
 const wav = `${process.env.TMPDIR ?? '/tmp'}/year-end.wav`
 await Bun.write(wav, toWav(output))
