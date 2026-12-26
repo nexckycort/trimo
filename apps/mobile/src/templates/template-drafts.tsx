@@ -1,24 +1,23 @@
-import { formatTimecode } from '@trimo/core'
-import { media, Spacing } from '@trimo/theme'
+import { Spacing } from '@trimo/theme'
 import { useRouter } from 'expo-router'
-import { memo } from 'react'
-import { FlatList, Pressable, Text, View } from 'react-native'
+import { FlatList, Text, View } from 'react-native'
 import { TrimoEngine } from 'trimo-engine'
 import { strings } from '@/i18n/strings'
-import { Cover, CoverPlaceholder } from '@/projects/project-card'
-import type { ProjectRow } from '@/projects/project-list'
 import { createStyles } from '@/theme/use-theme'
-import { useTemplates } from './templates-store'
+import { type Row, RowCard } from './row-card'
+import { RowDialogs, useRowDialogs } from './row-dialogs'
+import { deleteDraft, renameDraft, useTemplates } from './templates-store'
 
-export function TemplateDrafts() {
+export function TemplateDrafts({ cardWidth }: { cardWidth: number }) {
   const styles = useStyles()
   const { push } = useRouter()
   const drafts = useTemplates((state) => state.drafts)
+  const { request, close, askRename, askDelete } = useRowDialogs()
   if (drafts.length === 0) return null
 
-  const open = (id: string) => {
+  const open = (row: Row) => {
     TrimoEngine.traceBegin('open-project')
-    push({ pathname: '/template-editor/[id]', params: { id } })
+    push({ pathname: '/template-editor/[id]', params: { id: row.id } })
   }
 
   return (
@@ -34,87 +33,34 @@ export function TemplateDrafts() {
         style={styles.list}
         contentContainerStyle={styles.content}
         renderItem={({ item }) => (
-          <DraftCard
-            id={item.id}
-            name={item.name}
-            durationUs={item.durationUs}
-            coverUri={item.coverUri}
-            coverTimeUs={item.coverTimeUs}
+          <RowCard
+            testID='template-draft'
+            row={item}
+            width={cardWidth}
+            aspectRatio={DRAFT_ASPECT}
             onOpen={open}
+            onRename={askRename}
+            onDelete={askDelete}
           />
         )}
+      />
+      <RowDialogs
+        request={request}
+        onClose={close}
+        onRename={renameDraft}
+        onDelete={deleteDraft}
       />
     </View>
   )
 }
 
-const DraftCard = memo(function DraftCard({
-  id,
-  name,
-  durationUs,
-  coverUri,
-  coverTimeUs,
-  onOpen,
-}: Pick<
-  ProjectRow,
-  'id' | 'name' | 'durationUs' | 'coverUri' | 'coverTimeUs'
-> & {
-  onOpen: (id: string) => void
-}) {
-  const styles = useStyles()
-  return (
-    <Pressable
-      testID='template-draft'
-      accessibilityRole='button'
-      accessibilityLabel={name}
-      onPress={() => onOpen(id)}
-      style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
-    >
-      <View style={styles.cover}>
-        {coverUri ? (
-          <Cover uri={coverUri} timeUs={coverTimeUs} />
-        ) : (
-          <CoverPlaceholder />
-        )}
-        <Text style={styles.duration}>{formatTimecode(durationUs)}</Text>
-      </View>
-      <Text numberOfLines={1} style={styles.name}>
-        {name}
-      </Text>
-    </Pressable>
-  )
-})
+const draftKey = (draft: Row) => draft.id
 
-const draftKey = (draft: ProjectRow) => draft.id
+const DRAFT_ASPECT = 1.47
 
 const useStyles = createStyles((colors) => ({
-  section: { gap: Spacing.md, paddingBottom: Spacing.xl },
+  section: { gap: Spacing.md },
   heading: { color: colors.foreground, fontSize: 20, fontWeight: '700' },
   list: { marginHorizontal: -Spacing.lg },
   content: { gap: Spacing.md, paddingHorizontal: Spacing.lg },
-  card: { width: 104, gap: Spacing.xs },
-  pressed: { opacity: 0.7 },
-  cover: {
-    aspectRatio: 0.75,
-    borderRadius: 16,
-    borderCurve: 'continuous',
-    overflow: 'hidden',
-    backgroundColor: colors.muted,
-  },
-  duration: {
-    position: 'absolute',
-    left: Spacing.xs,
-    bottom: Spacing.xs,
-    paddingHorizontal: Spacing.xs,
-    paddingVertical: 2,
-    borderRadius: 8,
-    borderCurve: 'continuous',
-    overflow: 'hidden',
-    backgroundColor: media.scrim,
-    color: media.foreground,
-    fontSize: 12,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
-  name: { color: colors.foreground, fontSize: 14, fontWeight: '600' },
 }))

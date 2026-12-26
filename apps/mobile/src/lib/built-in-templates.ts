@@ -7,8 +7,10 @@ import {
 import { strings } from '@/i18n/strings'
 import { importBundled } from './bundled-media'
 
-export const YEAR_END_POSTER = require('../../assets/templates/year-end-poster.jpg')
-export const NESTED_PHOTOS_POSTER = require('../../assets/templates/nested-photos-poster.jpg')
+export const YEAR_END_COVER = require('../../assets/templates/year-end-cover.jpg')
+export const NESTED_PHOTOS_COVER = require('../../assets/templates/nested-photos-cover.jpg')
+const YEAR_END_POSTER = require('../../assets/templates/year-end-poster.jpg')
+const NESTED_PHOTOS_POSTER = require('../../assets/templates/nested-photos-poster.jpg')
 const MUSIC = require('../../assets/templates/year-end-music.m4a')
 
 export const loadBuiltInTemplate = (id: string) =>

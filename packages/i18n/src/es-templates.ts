@@ -51,8 +51,13 @@ export const esTemplates: TemplateStrings = {
     corrupt: 'El archivo de esta plantilla está dañado.',
     fromNewerVersion:
       'Esta plantilla se hizo con una versión más nueva de Trimo. Actualiza la app para usarla.',
-    mine: 'Tus plantillas',
-    drafts: 'Sigue donde quedaste',
+    explore: 'Explorar',
+    mine: 'Mis plantillas',
+    forYou: 'Para ti',
+    deleteText: (text) => `Eliminar “${text}”`,
+    fromFile: 'Archivo de audio',
+    fromVideo: 'Sacar de un video',
+    drafts: 'Continuar editando',
     nestedPhotos: {
       name: '2026, foto a foto',
       tagline: 'Cada foto termina dentro de la siguiente',

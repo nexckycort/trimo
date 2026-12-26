@@ -96,7 +96,7 @@ export const nestedPhotosFor = (
 }
 
 export const setTemplateMusic = (project: Project, asset: Asset): Project => {
-  if (asset.kind !== 'audio') return project
+  if (asset.kind === 'image') return project
   const outUs = Math.min(asset.durationUs, clipsDurationUs(project.clips))
   return {
     ...project,

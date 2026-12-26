@@ -1,4 +1,5 @@
 import {
+  type Asset,
   audioFits,
   type AudioSlot,
   audioSlots,
@@ -11,24 +12,22 @@ import {
 import { Spacing } from '@trimo/theme'
 import { FlatList, Text, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
+import { DropdownMenuButton } from '@/components/ui/dropdown-menu'
 import { toast } from '@/components/ui/toast-store'
 import { useEditor, useProject } from '@/editor/editor-store'
 import { useTool } from '@/editor/tools/tool-context'
 import { strings } from '@/i18n/strings'
 import { deleteMediaFiles } from '@/lib/media-cleanup'
-import { pickAudio } from '@/lib/media-import'
 import { createStyles } from '@/theme/use-theme'
+import { SoundMenu } from './sound-menu'
 
 export function AudioTab({ template }: { template: Template | null }) {
   const styles = useStyles()
-  const { edit, pause, seek } = useTool()
+  const { edit, seek } = useTool()
   const project = useProject()
   const slots = audioSlots(project)
 
-  const replace = async (slot: AudioSlot) => {
-    await pause()
-    const asset = await pickAudio()
-    if (!asset) return
+  const replace = (slot: AudioSlot, asset: Asset) => {
     if (
       !audioFits(useEditor.getState().history.present, slot.audioClipId, asset)
     ) {
@@ -68,9 +67,11 @@ export function AudioTab({ template }: { template: Template | null }) {
               <ButtonText>{strings.templates.original}</ButtonText>
             </Button>
           ) : null}
-          <Button variant='secondary' size='sm' onPress={() => replace(item)}>
-            <ButtonText>{strings.templates.replaceMusic}</ButtonText>
-          </Button>
+          <SoundMenu onPick={(asset) => replace(item, asset)}>
+            <DropdownMenuButton variant='secondary' size='sm'>
+              <ButtonText>{strings.templates.replaceMusic}</ButtonText>
+            </DropdownMenuButton>
+          </SoundMenu>
         </View>
       )}
     />

@@ -16,32 +16,46 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { strings } from '@/i18n/strings'
 import { Cover, CoverPlaceholder } from '@/projects/project-card'
+import type { ProjectRow } from '@/projects/project-list'
 import { createStyles } from '@/theme/use-theme'
-import type { TemplateRow } from './template-row'
 
-export const TemplateCard = memo(function TemplateCard({
-  template,
+export type Row = Pick<
+  ProjectRow,
+  'id' | 'name' | 'clipCount' | 'durationUs' | 'coverUri' | 'coverTimeUs'
+>
+
+export const RowCard = memo(function RowCard({
+  row,
   width,
-  onUse,
+  aspectRatio,
+  meta,
+  hint,
+  testID,
+  onOpen,
   onRename,
   onDelete,
 }: {
-  template: TemplateRow
+  row: Row
   width: number
-  onUse: (template: TemplateRow) => void
+  aspectRatio: number
+  meta?: string
+  hint?: string
+  testID?: string
+  onOpen: (row: Row) => void
   onRename: (id: string, name: string) => void
   onDelete: (id: string) => void
 }) {
   const styles = useStyles()
   const [menuOpen, setMenuOpen] = useState(false)
-  const name = template.name
+  const name = row.name
   return (
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <Pressable
+        testID={testID}
         accessibilityRole='button'
         accessibilityLabel={name}
-        accessibilityHint={strings.templates.openHint}
-        onPress={() => onUse(template)}
+        accessibilityHint={hint}
+        onPress={() => onOpen(row)}
         onLongPress={() => {
           void Haptics.selectionAsync()
           setMenuOpen(true)
@@ -52,15 +66,15 @@ export const TemplateCard = memo(function TemplateCard({
           pressed ? styles.pressed : null,
         ]}
       >
-        <View style={styles.cover}>
-          {template.coverUri ? (
-            <Cover uri={template.coverUri} timeUs={template.coverTimeUs} />
+        <View style={[styles.cover, { aspectRatio }]}>
+          {row.coverUri ? (
+            <Cover uri={row.coverUri} timeUs={row.coverTimeUs} />
           ) : (
             <CoverPlaceholder />
           )}
           <View style={styles.badge}>
             <Text style={styles.badgeText}>
-              {formatTimecode(template.durationUs)}
+              {formatTimecode(row.durationUs)}
             </Text>
           </View>
           <DropdownMenuTrigger
@@ -83,20 +97,22 @@ export const TemplateCard = memo(function TemplateCard({
         <Text numberOfLines={1} style={styles.title}>
           {name}
         </Text>
-        <Text numberOfLines={1} style={styles.meta}>
-          {strings.templates.slotCount(template.clipCount)}
-        </Text>
+        {meta ? (
+          <Text numberOfLines={1} style={styles.meta}>
+            {meta}
+          </Text>
+        ) : null}
       </Pressable>
       <DropdownMenuContent align='start'>
         <DropdownMenuLabel>{name}</DropdownMenuLabel>
-        <DropdownMenuItem onSelect={() => onRename(template.id, name)}>
+        <DropdownMenuItem onSelect={() => onRename(row.id, name)}>
           <DropdownMenuItemIcon name={RENAME_ICON} />
           <DropdownMenuItemText>{strings.projects.rename}</DropdownMenuItemText>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant='destructive'
-          onSelect={() => onDelete(template.id)}
+          onSelect={() => onDelete(row.id)}
         >
           <DropdownMenuItemIcon name={DELETE_ICON} />
           <DropdownMenuItemText>{strings.common.delete}</DropdownMenuItemText>
@@ -113,7 +129,6 @@ const useStyles = createStyles((colors) => ({
   card: { gap: Spacing.xs },
   pressed: { opacity: 0.7 },
   cover: {
-    aspectRatio: 0.75,
     borderRadius: 16,
     borderCurve: 'continuous',
     overflow: 'hidden',
@@ -148,6 +163,6 @@ const useStyles = createStyles((colors) => ({
     justifyContent: 'center',
     backgroundColor: media.softScrim,
   },
-  title: { color: colors.foreground, fontSize: 14, fontWeight: '600' },
+  title: { color: colors.foreground, fontSize: 15, fontWeight: '600' },
   meta: { color: colors.mutedForeground, fontSize: 12 },
 }))

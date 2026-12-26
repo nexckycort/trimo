@@ -46,8 +46,13 @@ export const enTemplates = {
     corrupt: 'This template file is damaged.',
     fromNewerVersion:
       'This template was made with a newer version of Trimo. Update the app to use it.',
-    mine: 'Your templates',
-    drafts: 'Pick up where you left off',
+    explore: 'Explore',
+    mine: 'My templates',
+    forYou: 'For you',
+    deleteText: (text: string) => `Delete “${text}”`,
+    fromFile: 'Audio file',
+    fromVideo: 'Extract from a video',
+    drafts: 'Continue editing',
     nestedPhotos: {
       name: '2026, photo by photo',
       tagline: 'Each photo ends up inside the next one',
