@@ -1,4 +1,9 @@
-import { projectDurationUs, type Template } from '@trimo/core'
+import {
+  type Project,
+  projectDurationUs,
+  syncNestedPhotos,
+  type Template,
+} from '@trimo/core'
 import { type RefObject, useEffect, useRef } from 'react'
 import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -42,7 +47,12 @@ export function TemplateEditorScreen({
     if (playing.get()) await playback.pause()
     playback.jump(timeUs)
   }
-  const edit = useEditor((state) => state.edit)
+  const commit = useEditor((state) => state.edit)
+  const edit = (change: (project: Project) => Project) =>
+    commit((project) => {
+      const next = change(project)
+      return next === project ? project : syncNestedPhotos(next)
+    })
   const select = useEditor((state) => state.setSelection)
   const openPanel = useToolStore((state) => state.openPanel)
   const closePanel = useToolStore((state) => state.closePanel)

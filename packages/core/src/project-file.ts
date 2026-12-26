@@ -52,6 +52,7 @@ const MIGRATIONS: readonly Migration[] = [
   }),
   (raw) => ({ ...raw, version: 4 }),
   (raw) => ({ ...raw, version: 5 }),
+  (raw) => ({ ...raw, version: 6 }),
 ]
 
 const decodeAudioSpan = Schema.decodeUnknownOption(

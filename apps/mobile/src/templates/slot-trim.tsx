@@ -7,6 +7,7 @@ import { useProject } from '@/editor/editor-store'
 import { useTool } from '@/editor/tools/tool-context'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
+import { Filmstrip } from './filmstrip'
 import { TrimStrip } from './trim-strip'
 import { formatTrimTime } from './trim-window'
 
@@ -34,7 +35,6 @@ export function SlotTrim({
         <SliderValue value={live} format={formatTrimTime} />
       </View>
       <TrimStrip
-        asset={asset}
         inUs={range.inUs}
         lengthUs={range.lengthUs}
         maxInUs={range.maxInUs}
@@ -44,7 +44,9 @@ export function SlotTrim({
           edit((current) => setSlotStart(current, clipId, inUs))
           seek(startUs)
         }}
-      />
+      >
+        <Filmstrip asset={asset} />
+      </TrimStrip>
     </View>
   )
 }

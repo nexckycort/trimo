@@ -1,0 +1,71 @@
+<body style="margin: 0; background: #000">
+  <svg
+    width="1440"
+    height="1080"
+    viewBox="0 0 1440 1080"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <defs>
+      <linearGradient id="a" x2="0" y2="1">
+        <stop stop-color="#23344f" />
+        <stop offset=".6" stop-color="#d9795d" />
+        <stop offset="1" stop-color="#ffd59a" />
+      </linearGradient>
+      <linearGradient id="b" x2="0" y2="1">
+        <stop stop-color="#8fc7e8" />
+        <stop offset="1" stop-color="#eaf4ee" />
+      </linearGradient>
+      <linearGradient id="c" x2="0" y2="1">
+        <stop stop-color="#0e1430" />
+        <stop offset="1" stop-color="#4a4f8a" />
+      </linearGradient>
+      <filter id="g">
+        <feTurbulence baseFrequency=".9" numOctaves="2" seed="4" />
+        <feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .22 0" />
+      </filter>
+      <g id="s1">
+        <rect width="1440" height="1080" fill="url(#a)" />
+        <circle cx="960" cy="640" r="120" fill="#fff0cf" />
+        <path
+          d="M0 760L300 520 560 740 800 560 1130 790 1440 620V1080H0Z"
+          fill="#5b3a4e"
+        />
+        <path d="M0 900Q400 760 760 880T1440 830V1080H0Z" fill="#2b2036" />
+      </g>
+      <g id="s2">
+        <rect width="1440" height="1080" fill="url(#b)" />
+        <rect y="600" width="1440" height="480" fill="#2f8fa6" />
+        <path d="M0 860Q500 760 1440 900V1080H0Z" fill="#f1ddb1" />
+        <path d="M930 600L1010 300 1100 600Z" fill="#fff" />
+        <path d="M880 600H1150L1110 660H920Z" fill="#c8553d" />
+      </g>
+      <g id="s3">
+        <rect width="1440" height="1080" fill="url(#c)" />
+        <circle cx="1120" cy="260" r="90" fill="#f4f0dc" />
+        <g fill="#141a35">
+          <rect x="80" y="480" width="220" height="600" />
+          <rect x="330" y="360" width="190" height="720" />
+          <rect x="560" y="560" width="260" height="520" />
+          <rect x="860" y="430" width="180" height="650" />
+          <rect x="1090" y="600" width="280" height="480" />
+        </g>
+        <g fill="#ffcf70">
+          <rect x="130" y="540" width="34" height="44" />
+          <rect x="210" y="640" width="34" height="44" />
+          <rect x="380" y="430" width="34" height="44" />
+          <rect x="440" y="560" width="34" height="44" />
+          <rect x="620" y="640" width="34" height="44" />
+          <rect x="720" y="720" width="34" height="44" />
+          <rect x="920" y="520" width="34" height="44" />
+          <rect x="1180" y="690" width="34" height="44" />
+        </g>
+      </g>
+    </defs>
+    <use href="#s1" />
+    <g transform="translate(150 150) scale(.47)">
+      <use href="#s2" />
+      <g transform="translate(860 610) scale(.34)"><use href="#s3" /></g>
+    </g>
+    <rect width="1440" height="1080" filter="url(#g)" />
+  </svg>
+</body>

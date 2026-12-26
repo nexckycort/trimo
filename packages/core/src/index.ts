@@ -112,6 +112,7 @@ export {
 } from './template.ts'
 export {
   decodePicks,
+  differentPicks,
   droppedPicks,
   encodePicks,
   formatSlotDuration,

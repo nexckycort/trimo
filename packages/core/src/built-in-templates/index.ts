@@ -14,18 +14,35 @@ import {
   swapSlots,
   type Template,
 } from '../template.ts'
+import { NESTED_PHOTOS_ID, nestedPhotosFor } from './nested-photos.ts'
 import { YEAR_END_CLOSING_SLOTS, YEAR_END_ID } from './year-end.ts'
 
+export * from './nested-photos.ts'
 export * from './year-end.ts'
 export type { YearEndWords } from './year-end-texts.ts'
 
 export const isBuiltInTemplate = (templateId: string) =>
-  templateId === YEAR_END_ID
+  templateId === YEAR_END_ID || isPhotoTemplate(templateId)
 
-export const assignPicks = (template: Template, picks: Picks): Picks =>
-  isBuiltInTemplate(template.id)
+export const isPhotoTemplate = (templateId: string) =>
+  templateId === NESTED_PHOTOS_ID
+
+export const templateForPicks = (template: Template, picks: Picks): Template =>
+  isPhotoTemplate(template.id)
+    ? nestedPhotosFor(template, picks.length)
+    : template
+
+export const assignPicks = (template: Template, picks: Picks): Picks => {
+  if (isPhotoTemplate(template.id)) {
+    const photos = picks.filter((pick) => pick !== undefined)
+    return templateForPicks(template, photos).project.clips.map((_, index) =>
+      photos.at(index % photos.length)
+    )
+  }
+  return isBuiltInTemplate(template.id)
     ? spreadPicks(template.project, picks)
     : template.project.clips.map((_, index) => picks[index])
+}
 
 export const spreadPicks = (project: Project, picks: Picks): Picks => {
   const media = picks.filter((pick) => pick !== undefined)
