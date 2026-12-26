@@ -5,7 +5,9 @@ import { useState } from 'react'
 import { type FlatList, StyleSheet, View } from 'react-native'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
 import Animated, {
+  type SharedValue,
   scrollTo,
+  useAnimatedReaction,
   useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -18,6 +20,7 @@ import { SlotChip } from './slot-chip'
 import {
   CHIP_HEIGHT,
   CHIP_WIDTH,
+  centerScroll,
   edgeScroll,
   slotAt,
   slotLeft,
@@ -40,6 +43,7 @@ export function SlotStrip({
   slots,
   covers,
   fits,
+  active,
   selected,
   onPress,
   onSwap,
@@ -47,6 +51,7 @@ export function SlotStrip({
   slots: readonly TemplateSlot[]
   covers: readonly SlotCover[]
   fits?: readonly boolean[]
+  active: SharedValue<number>
   selected: number
   onPress: (index: number) => void
   onSwap: (from: number, to: number) => void
@@ -60,10 +65,28 @@ export function SlotStrip({
   const fingerX = useSharedValue(0)
   const scrollX = useSharedValue(0)
   const width = useSharedValue(0)
+  const browsing = useSharedValue(false)
 
-  const onScroll = useAnimatedScrollHandler((event) => {
-    scrollX.set(event.contentOffset.x)
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollX.set(event.contentOffset.x)
+    },
+    onBeginDrag: () => {
+      browsing.set(true)
+    },
+    onEndDrag: () => {
+      browsing.set(false)
+    },
   })
+
+  useAnimatedReaction(
+    () => active.get(),
+    (index, previous) => {
+      if (previous === null || index === previous) return
+      if (browsing.get() || from.get() >= 0) return
+      scrollTo(list, centerScroll(index, width.get(), count), 0, true)
+    }
+  )
 
   const follow = () => {
     'worklet'
@@ -141,6 +164,7 @@ export function SlotStrip({
       durationUs={slots[index]?.durationUs ?? 0}
       uri={covers[index]?.uri}
       timeUs={covers[index]?.timeUs ?? 0}
+      active={active}
       selected={index === selected}
       invalid={fits?.[index] === false}
       onPress={press}

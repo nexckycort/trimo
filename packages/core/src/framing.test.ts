@@ -8,6 +8,7 @@ import {
   fitSize,
   flipClip,
   normalizeCrop,
+  panCrop,
   rotateClip,
   setClipCrop,
 } from './framing.ts'
@@ -136,5 +137,22 @@ describe('rotateClip', () => {
     const tilted = setClipTransformAt(portrait(), 'clip-a', 0, { rotation: 30 })
 
     expect(clip(rotateClip(tilted, 'clip-a', 0)).transform.rotation).toBe(90)
+  })
+})
+
+describe('panCrop', () => {
+  const wide = { left: 0.25, right: 0.25, top: 0, bottom: 0 }
+
+  test('follows the finger and keeps the size of the part that shows', () => {
+    expect(panCrop(wide, 0.2, 0)).toEqual({ ...wide, left: 0.15, right: 0.35 })
+  })
+
+  test('stops at the edges of the picture', () => {
+    expect(panCrop(wide, 5, 0)).toEqual({ ...wide, left: 0, right: 0.5 })
+    expect(panCrop(wide, -5, 0)).toEqual({ ...wide, left: 0.5, right: 0 })
+  })
+
+  test('does not move a picture along the side that already fits', () => {
+    expect(panCrop(wide, 0, 3)).toEqual(wide)
   })
 })

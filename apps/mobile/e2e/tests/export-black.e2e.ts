@@ -86,6 +86,22 @@ const expectExportWithoutBlack = async (device: Device, screen: Screen) => {
   expect(Math.round(duration * 30)).toBeGreaterThanOrEqual(
     (seconds[0]! * 60 + seconds[1]!) * 30 - 1
   )
+  const created = execFileSync(
+    'ffprobe',
+    [
+      '-v',
+      'error',
+      '-show_entries',
+      'format_tags=creation_time',
+      '-of',
+      'default=nw=1:nk=1',
+      file,
+    ],
+    { encoding: 'utf8' }
+  )
+  expect(Math.abs(Date.now() - Date.parse(created.trim()))).toBeLessThan(
+    MADE_NOW_MS
+  )
   const decoded = spawnSync(
     'ffmpeg',
     [
@@ -104,3 +120,5 @@ const expectExportWithoutBlack = async (device: Device, screen: Screen) => {
   expect(decoded.status).toBe(0)
   expect(decoded.stderr).not.toContain('black_start:')
 }
+
+const MADE_NOW_MS = 24 * 60 * 60 * 1000

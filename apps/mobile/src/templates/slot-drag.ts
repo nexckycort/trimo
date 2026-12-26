@@ -17,6 +17,23 @@ export const slotAt = (x: number, count: number) => {
   return Math.min(Math.max(index, 0), count - 1)
 }
 
+export const slotIndexAt = (starts: readonly number[], timeUs: number) => {
+  'worklet'
+  return Math.max(
+    starts.findLastIndex((startUs) => startUs <= timeUs),
+    0
+  )
+}
+
+export const centerScroll = (index: number, width: number, count: number) => {
+  'worklet'
+  const end = Math.max(0, slotLeft(count) - Spacing.sm + Spacing.lg - width)
+  return Math.min(
+    Math.max(slotLeft(index) + CHIP_WIDTH / 2 - width / 2, 0),
+    end
+  )
+}
+
 export const edgeScroll = (
   x: number,
   width: number,

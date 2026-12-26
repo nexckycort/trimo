@@ -51,6 +51,14 @@ export const normalizeCrop = (crop: Crop): Crop => {
   }
 }
 
+export const panCrop = (crop: Crop, moveX: number, moveY: number): Crop => {
+  const spareX = crop.left + crop.right
+  const spareY = crop.top + crop.bottom
+  const left = clamp(crop.left - moveX * (1 - spareX), 0, spareX)
+  const top = clamp(crop.top - moveY * (1 - spareY), 0, spareY)
+  return { left, top, right: spareX - left, bottom: spareY - top }
+}
+
 export const setClipCrop = (
   project: Project,
   clipId: string,

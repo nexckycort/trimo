@@ -309,6 +309,7 @@ class TimelineExporter(
       .setVideoMimeType(if (videoCodec == "hevc") MimeTypes.VIDEO_H265 else MimeTypes.VIDEO_H264)
       .setAudioMimeType(MimeTypes.AUDIO_AAC)
       .setEncoderFactory(TruthfulColorEncoderFactory(encoders))
+      .setMuxerFactory(exportMuxerFactory())
       .setLooper(handler.looper)
       .build()
   }

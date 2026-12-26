@@ -484,6 +484,7 @@ export {
   MIN_CROP_SPAN,
   normalizeCrop,
   rotateClip,
+  panCrop,
   setClipCrop,
 } from './framing.ts'
 export {

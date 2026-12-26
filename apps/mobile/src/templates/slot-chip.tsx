@@ -1,7 +1,11 @@
 import { formatSlotDuration } from '@trimo/core'
 import { media } from '@trimo/theme'
 import { memo } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import Animated, {
+  type SharedValue,
+  useAnimatedStyle,
+} from 'react-native-reanimated'
 import { strings } from '@/i18n/strings'
 import { Cover, CoverPlaceholder } from '@/projects/project-card'
 import { createStyles } from '@/theme/use-theme'
@@ -12,6 +16,7 @@ export const SlotChip = memo(function SlotChip({
   durationUs,
   uri,
   timeUs,
+  active,
   selected,
   invalid,
   onPress,
@@ -21,6 +26,7 @@ export const SlotChip = memo(function SlotChip({
   durationUs: number
   uri: string | undefined
   timeUs: number
+  active: SharedValue<number>
   selected: boolean
   invalid: boolean
   onPress: (index: number) => void
@@ -28,6 +34,9 @@ export const SlotChip = memo(function SlotChip({
 }) {
   const styles = useStyles()
   const duration = formatSlotDuration(durationUs)
+  const ring = useAnimatedStyle(() => ({
+    opacity: active.get() === index ? 1 : 0,
+  }))
   return (
     <Pressable
       accessibilityRole='button'
@@ -39,17 +48,14 @@ export const SlotChip = memo(function SlotChip({
         onMove(index, event.nativeEvent.actionName === 'next' ? 1 : -1)
       }
       onPress={() => onPress(index)}
-      style={[
-        styles.chip,
-        selected ? styles.selected : null,
-        invalid ? styles.invalid : null,
-      ]}
+      style={[styles.chip, invalid ? styles.invalid : null]}
     >
       {uri ? <Cover uri={uri} timeUs={timeUs} /> : <CoverPlaceholder />}
       <View style={styles.number}>
         <Text style={styles.label}>{index + 1}</Text>
       </View>
       <Text style={[styles.label, styles.duration]}>{duration}</Text>
+      <Animated.View style={[styles.ring, ring]} />
     </Pressable>
   )
 })
@@ -70,7 +76,14 @@ const useStyles = createStyles((colors) => ({
     borderColor: colors.border,
     backgroundColor: colors.muted,
   },
-  selected: { borderColor: colors.tint },
+  ring: {
+    ...StyleSheet.absoluteFill,
+    borderWidth: 3,
+    borderRadius: 8,
+    borderCurve: 'continuous',
+    borderColor: colors.tint,
+    pointerEvents: 'none',
+  },
   invalid: { borderColor: colors.destructive },
   number: {
     position: 'absolute',

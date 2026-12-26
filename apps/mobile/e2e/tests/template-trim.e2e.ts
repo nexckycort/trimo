@@ -17,14 +17,17 @@ test('dragging the window over the video chooses the part a slot plays', async (
 
   await screen.getByRole('button', 'Trim').tap()
   const strip = screen.getByTestId('trim-strip')
-  await expect(strip).not.toHaveAccessibleName(AT_START)
   const area = await box(strip)
   const y = Math.round(area.y + area.height / 2)
-  adb(
-    device,
-    'shell',
-    `input swipe ${Math.round(area.x + area.width / 2)} ${y} ${Math.round(area.x + 1)} ${y} 600`
-  )
+  const swipe = (from: number, to: number) =>
+    adb(
+      device,
+      'shell',
+      `input swipe ${Math.round(area.x + area.width * from)} ${y} ${Math.round(area.x + area.width * to)} ${y} 600`
+    )
+  swipe(0.25, 0.95)
+  await expect(strip).not.toHaveAccessibleName(AT_START)
+  swipe(0.75, 0.05)
   await expect(strip).toHaveAccessibleName(AT_START)
 })
 
