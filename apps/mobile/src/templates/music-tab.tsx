@@ -1,4 +1,5 @@
 import {
+  type Asset,
   audioSlots,
   formatSlotDuration,
   removeTemplateMusic,
@@ -7,23 +8,21 @@ import {
 import { Spacing } from '@trimo/theme'
 import { Text, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
+import { DropdownMenuButton } from '@/components/ui/dropdown-menu'
 import { useProject } from '@/editor/editor-store'
 import { useTool } from '@/editor/tools/tool-context'
 import { strings } from '@/i18n/strings'
-import { pickAudio } from '@/lib/media-import'
 import { createStyles } from '@/theme/use-theme'
 import { MusicPart } from './music-part'
+import { SoundMenu } from './sound-menu'
 
 export function MusicTab() {
   const styles = useStyles()
-  const { edit, pause, seek } = useTool()
+  const { edit, seek } = useTool()
   const music = audioSlots(useProject())[0]
   const words = strings.templates.nestedPhotos
 
-  const choose = async () => {
-    await pause()
-    const asset = await pickAudio()
-    if (!asset) return
+  const choose = (asset: Asset) => {
     edit((current) => setTemplateMusic(current, asset))
     seek(0)
   }
@@ -32,9 +31,11 @@ export function MusicTab() {
     return (
       <View style={styles.empty}>
         <Text style={styles.hint}>{words.music}</Text>
-        <Button onPress={choose}>
-          <ButtonText>{words.chooseMusic}</ButtonText>
-        </Button>
+        <SoundMenu onPick={choose}>
+          <DropdownMenuButton>
+            <ButtonText>{words.chooseMusic}</ButtonText>
+          </DropdownMenuButton>
+        </SoundMenu>
       </View>
     )
   return (
@@ -50,9 +51,11 @@ export function MusicTab() {
         >
           <ButtonText>{words.removeMusic}</ButtonText>
         </Button>
-        <Button variant='secondary' size='sm' onPress={choose}>
-          <ButtonText>{words.changeMusic}</ButtonText>
-        </Button>
+        <SoundMenu onPick={choose}>
+          <DropdownMenuButton variant='secondary' size='sm'>
+            <ButtonText>{words.changeMusic}</ButtonText>
+          </DropdownMenuButton>
+        </SoundMenu>
       </View>
       <MusicPart />
     </View>

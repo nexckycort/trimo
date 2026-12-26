@@ -25,4 +25,10 @@ test('leaving a template keeps the picks and the edited video', async ({
   await close.tap()
   await screen.getByTestId('template-draft').first().tap()
   await expect(timecode).toBeVisible({ timeout: 30_000 })
+
+  await close.tap()
+  await screen.getByRole('button', 'More options for My 2026 rewind').tap()
+  await screen.getByRole('menuitem', 'Delete').tap()
+  await screen.getByRole('button', 'Delete').tap()
+  await expect(screen.getByTestId('template-draft')).toBeHidden()
 })

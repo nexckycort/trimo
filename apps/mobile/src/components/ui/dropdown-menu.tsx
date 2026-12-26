@@ -1,5 +1,6 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import {
+  type ComponentProps,
   createContext,
   type ReactNode,
   type RefObject,
@@ -22,6 +23,7 @@ import {
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { createStyles, useColors } from '@/theme/use-theme'
+import { Button } from './button'
 import {
   type MenuAlign,
   menuPosition,
@@ -100,6 +102,15 @@ export function DropdownMenuTrigger({
     >
       {children}
     </Pressable>
+  )
+}
+
+export function DropdownMenuButton(
+  props: Omit<ComponentProps<typeof Button>, 'ref' | 'onPress'>
+) {
+  const { open, onOpenChange, triggerRef } = useDropdownMenu()
+  return (
+    <Button ref={triggerRef} onPress={() => onOpenChange(!open)} {...props} />
   )
 }
 

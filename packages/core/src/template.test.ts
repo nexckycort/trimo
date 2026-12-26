@@ -271,6 +271,18 @@ describe('replacing the music', () => {
     expect(fillAudioSlot(project, 'm1', short)).toBe(project)
   })
 
+  test('takes the sound of a video but not a photo', () => {
+    const song = audioAsset('other', 6_000_000)
+    const project = withMusic()
+    expect(
+      audioSlots(fillAudioSlot(project, 'm1', { ...song, kind: 'video' }))[0]
+        ?.assetId
+    ).toBe('other')
+    expect(fillAudioSlot(project, 'm1', { ...song, kind: 'image' })).toBe(
+      project
+    )
+  })
+
   test('the original comes back from the template', () => {
     const template = createTemplate(withMusic(), { id: 't', name: 'T', now: 0 })
     const replaced = fillAudioSlot(

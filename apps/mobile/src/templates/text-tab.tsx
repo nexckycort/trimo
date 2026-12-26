@@ -1,8 +1,14 @@
-import { isDecoration, styleText, type TextOverlay } from '@trimo/core'
+import {
+  deleteText,
+  isDecoration,
+  styleText,
+  type TextOverlay,
+} from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { SymbolView } from 'expo-symbols'
 import { useState } from 'react'
-import { FlatList, Pressable, Text } from 'react-native'
+import { FlatList, Pressable, Text, View } from 'react-native'
+import { MIN_TOUCH } from '@/components/ui/tokens'
 import { useProject } from '@/editor/editor-store'
 import { TextDialog } from '@/editor/text/text-dialog'
 import { useTool } from '@/editor/tools/tool-context'
@@ -26,27 +32,44 @@ export function TextTab() {
         keyExtractor={textKey}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole='button'
-            accessibilityHint={strings.text.edit}
-            onPress={() => {
-              seek(item.startUs)
-              setEditingId(item.id)
-            }}
-            style={({ pressed }) => [
-              styles.row,
-              pressed ? styles.pressed : null,
-            ]}
-          >
-            <Text style={styles.label} numberOfLines={1}>
-              {item.text}
-            </Text>
-            <SymbolView
-              name={EDIT}
-              size={18}
-              tintColor={colors.mutedForeground}
-            />
-          </Pressable>
+          <View style={styles.row}>
+            <Pressable
+              accessibilityRole='button'
+              accessibilityHint={strings.text.edit}
+              onPress={() => {
+                seek(item.startUs)
+                setEditingId(item.id)
+              }}
+              style={({ pressed }) => [
+                styles.open,
+                pressed ? styles.pressed : null,
+              ]}
+            >
+              <Text style={styles.label} numberOfLines={1}>
+                {item.text}
+              </Text>
+              <SymbolView
+                name={EDIT}
+                size={18}
+                tintColor={colors.mutedForeground}
+              />
+            </Pressable>
+            <Pressable
+              accessibilityRole='button'
+              accessibilityLabel={strings.templates.deleteText(item.text)}
+              onPress={() => edit((current) => deleteText(current, item.id))}
+              style={({ pressed }) => [
+                styles.delete,
+                pressed ? styles.pressed : null,
+              ]}
+            >
+              <SymbolView
+                name={DELETE}
+                size={18}
+                tintColor={colors.mutedForeground}
+              />
+            </Pressable>
+          </View>
         )}
       />
       <TextDialog
@@ -69,17 +92,29 @@ const textKey = (text: TextOverlay) => text.id
 
 const EDIT = { ios: 'pencil', android: 'edit', web: 'edit' } as const
 
+const DELETE = { ios: 'trash', android: 'delete', web: 'delete' } as const
+
 const useStyles = createStyles((colors) => ({
   list: { gap: Spacing.sm, paddingHorizontal: Spacing.lg },
   row: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
     borderRadius: 12,
     borderCurve: 'continuous',
     backgroundColor: colors.card,
+  },
+  open: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    minHeight: MIN_TOUCH,
+    paddingLeft: Spacing.md,
+  },
+  delete: {
+    width: MIN_TOUCH,
+    minHeight: MIN_TOUCH,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pressed: { opacity: 0.7 },
   label: { flex: 1, color: colors.foreground, fontSize: 15 },

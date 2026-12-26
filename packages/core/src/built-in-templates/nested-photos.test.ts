@@ -103,6 +103,9 @@ test('plays the chosen song for as long as it lasts, up to the end of the video'
   expect(short.audioClips).toHaveLength(1)
   expect(short.audioClips[0]).toMatchObject({ assetId: 'short', outUs: 5e6 })
   expect(Schema.is(Project)(short)).toBe(true)
+  const video: Asset = { ...audioAsset('clip', 9_000_000), kind: 'video' }
+  expect(setTemplateMusic(short, video).audioClips[0]?.assetId).toBe('clip')
+  expect(setTemplateMusic(short, photo('p', 4, 3))).toBe(short)
   expect(removeTemplateMusic(short).audioClips).toEqual([])
 })
 

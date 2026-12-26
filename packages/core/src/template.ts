@@ -201,7 +201,7 @@ export const audioFits = (
   )
   return (
     clip !== undefined &&
-    asset.kind === 'audio' &&
+    asset.kind !== 'image' &&
     asset.durationUs >= clip.outUs - clip.inUs
   )
 }

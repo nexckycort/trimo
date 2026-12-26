@@ -8,7 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { createStyles, useColors } from '@/theme/use-theme'
-import { font, motion, radius, space } from './tokens'
+import { font, MIN_TOUCH, motion, radius, space } from './tokens'
 
 type TriggerLayout = { x: number; width: number }
 
@@ -19,6 +19,10 @@ type TabsContextValue = {
 }
 
 const TabsContext = createContext<TabsContextValue | null>(null)
+
+type TabsVariant = 'pill' | 'underline'
+
+const TabsListContext = createContext<TabsVariant>('pill')
 
 const TabsTriggerContext = createContext({ selected: false })
 
@@ -53,8 +57,14 @@ function useTabs() {
   return tabs
 }
 
-export function TabsList({ children }: { children: ReactNode }) {
-  const styles = useStyles()
+export function TabsList({
+  variant = 'pill',
+  children,
+}: {
+  variant?: TabsVariant
+  children: ReactNode
+}) {
+  const styles = useVariantStyles(variant)
   const { value, layouts } = useTabs()
   const indicator = useAnimatedStyle(() => {
     const layout = layouts.get()[value]
@@ -68,7 +78,7 @@ export function TabsList({ children }: { children: ReactNode }) {
   return (
     <View accessibilityRole='tablist' style={styles.list}>
       <Animated.View style={[styles.indicator, indicator]} />
-      {children}
+      <TabsListContext value={variant}>{children}</TabsListContext>
     </View>
   )
 }
@@ -83,7 +93,7 @@ export function TabsTrigger({
   children: ReactNode
 }) {
   const colors = useColors()
-  const styles = useStyles()
+  const styles = useVariantStyles(use(TabsListContext))
   const tabs = useTabs()
   const { onValueChange, layouts } = tabs
   const selected = tabs.value === value
@@ -116,7 +126,7 @@ export function TabsTrigger({
 }
 
 export function TabsTriggerText({ children }: { children: ReactNode }) {
-  const styles = useStyles()
+  const styles = useVariantStyles(use(TabsListContext))
   const { selected } = use(TabsTriggerContext)
   return (
     <Text
@@ -147,7 +157,13 @@ const TIMING = {
   easing: Easing.out(Easing.cubic),
 }
 
-const useStyles = createStyles((colors) => ({
+const useVariantStyles = (variant: TabsVariant) => {
+  const pill = usePillStyles()
+  const underline = useUnderlineStyles()
+  return variant === 'underline' ? underline : pill
+}
+
+const usePillStyles = createStyles((colors) => ({
   list: {
     flexDirection: 'row',
     marginHorizontal: space.lg,
@@ -178,5 +194,31 @@ const useStyles = createStyles((colors) => ({
     borderRadius: radius.sm,
     borderCurve: 'continuous',
     backgroundColor: colors.primary,
+  },
+}))
+
+const useUnderlineStyles = createStyles((colors) => ({
+  list: {
+    flexDirection: 'row',
+    gap: space.xl,
+    marginHorizontal: space.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  trigger: {
+    minHeight: MIN_TOUCH,
+    justifyContent: 'center',
+  },
+  pressed: { opacity: 0.7 },
+  disabled: { opacity: 0.4 },
+  label: { ...font.label, fontSize: 16, color: colors.mutedForeground },
+  selected: { color: colors.foreground },
+  indicator: {
+    position: 'absolute',
+    left: 0,
+    bottom: -1,
+    height: 3,
+    borderRadius: radius.full,
+    backgroundColor: colors.tint,
   },
 }))

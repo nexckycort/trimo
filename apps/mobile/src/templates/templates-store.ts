@@ -1,7 +1,12 @@
 import { assignPicks, type Project } from '@trimo/core'
 import { create } from 'zustand'
 import { strings } from '@/i18n/strings'
-import { listProjects, loadProject } from '@/lib/project-storage'
+import {
+  deleteProject,
+  listProjects,
+  loadProject,
+  renameProject,
+} from '@/lib/project-storage'
 import { flushSave } from '@/lib/save-queue'
 import { pickForSlots } from '@/lib/template-media'
 import {
@@ -45,6 +50,22 @@ export const refreshDrafts = async () => {
 }
 
 const MAX_DRAFTS = 10
+
+export const renameDraft = (id: string, name: string) => {
+  useTemplates.setState((state) => ({
+    drafts: state.drafts.map((draft) =>
+      draft.id === id ? { ...draft, name } : draft
+    ),
+  }))
+  void renameProject(id, name)
+}
+
+export const deleteDraft = (id: string) => {
+  useTemplates.setState((state) => ({
+    drafts: state.drafts.filter((draft) => draft.id !== id),
+  }))
+  void deleteProject(id)
+}
 
 export const refreshTemplates = async () =>
   useTemplates.setState({ rows: (await listTemplates()).map(toTemplateRow) })

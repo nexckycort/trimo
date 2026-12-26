@@ -30,5 +30,8 @@ test('the year-end template turns a few picks into a full video', async ({
   expect(playbackErrors(device)).toBe(0)
 
   await screen.getByText('Text', { exact: true }).tap()
-  await expect(screen.getByText('rewinding 2026…')).toBeVisible()
+  const rewinding = screen.getByText('rewinding 2026…', { exact: true })
+  await expect(rewinding).toBeVisible()
+  await screen.getByRole('button', 'Delete “rewinding 2026…”').tap()
+  await expect(rewinding).toBeHidden()
 })
