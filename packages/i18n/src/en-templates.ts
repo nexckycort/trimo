@@ -68,6 +68,13 @@ export const enTemplates = {
       removeMusic: 'Remove',
       words: { left: 'my 2026', right: 'in pictures' },
     },
+    nestedVideos: {
+      name: '2026, clip by clip',
+      tagline: 'Each video keeps playing inside the next one',
+      hint: 'Pick 3 to 12 videos, of 2 seconds or more: the result grows with them.',
+      size: '3–12 videos',
+      choose: 'Choose videos',
+    },
     yearEnd: {
       name: 'My 2026 rewind',
       tagline: 'Your year, cut to the beat',

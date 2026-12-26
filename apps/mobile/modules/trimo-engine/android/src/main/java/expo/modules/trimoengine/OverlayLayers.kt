@@ -112,8 +112,9 @@ object OverlayLayers {
 @OptIn(UnstableApi::class)
 private class PlacedLayer(val startUs: Long, val endUs: Long, val settings: SettingsTrack) {
   companion object {
-    fun of(overlay: EngineOverlay, built: EngineOverlay, outputWidth: Int, fps: Int): PlacedLayer {
-      val sizeRatio = outputWidth.toFloat() / OverlayLayers.baseSize(built, outputWidth).width
+    fun of(overlay: EngineOverlay, built: EngineOverlay, outputSize: Size, fps: Int): PlacedLayer {
+      val base = OverlayLayers.baseSize(built, outputSize.width)
+      val sizeRatio = outputSize.width.toFloat() / base.width
       val settings = SettingsTrack.of(
         overlay.startUs,
         overlay.endUs,
@@ -122,8 +123,14 @@ private class PlacedLayer(val startUs: Long, val endUs: Long, val settings: Sett
         overlay.transform.values(),
       ) { values ->
         val scale = values[2] * sizeRatio
+        val x = values[0] * 2 - 1
+        val y = 1 - values[1] * 2
         StaticOverlaySettings.Builder()
-          .setBackgroundFrameAnchor((values[0] * 2 - 1).coerceIn(-1f, 1f), (1 - values[1] * 2).coerceIn(-1f, 1f))
+          .setBackgroundFrameAnchor(x.coerceIn(-1f, 1f), y.coerceIn(-1f, 1f))
+          .setOverlayFrameAnchor(
+            anchorPast(x, scale * base.width / outputSize.width),
+            anchorPast(y, scale * base.height / outputSize.height),
+          )
           .setScale(scale, scale)
           .setRotationDegrees(-values[3])
           .setAlphaScale(values[4].coerceIn(0f, 1f))
@@ -131,6 +138,9 @@ private class PlacedLayer(val startUs: Long, val endUs: Long, val settings: Sett
       }
       return PlacedLayer(overlay.startUs, overlay.endUs, settings)
     }
+
+    private fun anchorPast(center: Float, halfSize: Float): Float =
+      if (halfSize <= 0f) 0f else ((center.coerceIn(-1f, 1f) - center) / halfSize).coerceIn(-1f, 1f)
   }
 }
 
@@ -150,7 +160,7 @@ class LayerSettings(
   }
 
   private fun placed(timeline: EngineTimeline) = laneOverlays.map { lane ->
-    lane.map { PlacedLayer.of(timeline.overlays[it], built.overlays[it], outputSize.width, fps) }
+    lane.map { PlacedLayer.of(timeline.overlays[it], built.overlays[it], outputSize, fps) }
   }
 
   override fun getOutputSize(inputSizes: List<Size>): Size = outputSize

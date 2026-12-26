@@ -14,29 +14,79 @@ import {
   swapSlots,
   type Template,
 } from '../template.ts'
-import { NESTED_PHOTOS_ID, nestedPhotosFor } from './nested-photos.ts'
+import { isNestedBy, nestLayers } from './nested-layers.ts'
+import {
+  MAX_NESTED_PHOTOS,
+  NESTED_PHOTOS_ID,
+  NESTED_PHOTOS_STYLE,
+  nestedPhotosFor,
+} from './nested-photos.ts'
+import {
+  MAX_NESTED_VIDEOS,
+  NESTED_VIDEOS_ID,
+  NESTED_VIDEOS_STYLE,
+  nestedVideosFor,
+} from './nested-videos.ts'
 import { YEAR_END_CLOSING_SLOTS, YEAR_END_ID } from './year-end.ts'
 
-export * from './nested-photos.ts'
+export {
+  MAX_NESTED_PHOTOS,
+  MIN_NESTED_PHOTOS,
+  NESTED_PHOTOS_ID,
+  type NestedPhotosWords,
+  nestedPhotosTemplate,
+} from './nested-photos.ts'
+export {
+  addStills,
+  MAX_NESTED_VIDEOS,
+  MIN_NESTED_VIDEOS,
+  NESTED_VIDEOS_ID,
+  nestedVideosTemplate,
+  videosWithoutStill,
+} from './nested-videos.ts'
+export * from './template-music.ts'
 export * from './year-end.ts'
 export type { YearEndWords } from './year-end-texts.ts'
 
 export const isBuiltInTemplate = (templateId: string) =>
-  templateId === YEAR_END_ID || isPhotoTemplate(templateId)
+  templateId === YEAR_END_ID || isNestedTemplate(templateId)
 
 export const isPhotoTemplate = (templateId: string) =>
   templateId === NESTED_PHOTOS_ID
 
-export const templateForPicks = (template: Template, picks: Picks): Template =>
-  isPhotoTemplate(template.id)
-    ? nestedPhotosFor(template, picks.length)
+export const isNestedTemplate = (templateId: string) =>
+  isPhotoTemplate(templateId) || templateId === NESTED_VIDEOS_ID
+
+export const maxPicksOf = (template: Template) => {
+  if (isPhotoTemplate(template.id)) return MAX_NESTED_PHOTOS
+  return template.id === NESTED_VIDEOS_ID
+    ? MAX_NESTED_VIDEOS
+    : template.project.clips.length
+}
+
+export const syncNestedLayers = (project: Project): Project => {
+  const style = [NESTED_VIDEOS_STYLE, NESTED_PHOTOS_STYLE].find((candidate) =>
+    isNestedBy(project, candidate)
+  )
+  return style ? nestLayers(project, style) : project
+}
+
+export const templateForPicks = (
+  template: Template,
+  picks: Picks
+): Template => {
+  if (isPhotoTemplate(template.id))
+    return nestedPhotosFor(template, picks.length)
+  return template.id === NESTED_VIDEOS_ID
+    ? nestedVideosFor(template, picks)
     : template
+}
 
 export const assignPicks = (template: Template, picks: Picks): Picks => {
-  if (isPhotoTemplate(template.id)) {
-    const photos = picks.filter((pick) => pick !== undefined)
-    return templateForPicks(template, photos).project.clips.map((_, index) =>
-      photos.at(index % photos.length)
+  if (isNestedTemplate(template.id)) {
+    const media = picks.filter((pick) => pick !== undefined)
+    return templateForPicks(template, media).project.clips.map((_, index) =>
+      media.at(index % media.length)
     )
   }
   return isBuiltInTemplate(template.id)

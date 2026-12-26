@@ -123,6 +123,7 @@ jobs:
               tests/captions.e2e.ts tests/export-formats.e2e.ts
               tests/text-designs.e2e.ts tests/voice-over.e2e.ts
               tests/nested-photos-template.e2e.ts
+              tests/nested-videos-template.e2e.ts
           - shard: 14
             tests: >-
               tests/export-clips.e2e.ts tests/perf.e2e.ts tests/audio-cleanup.e2e.ts

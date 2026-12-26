@@ -1,8 +1,10 @@
 import {
+  addStills,
   coverSlot,
   fillSlot,
   formatSlotDuration,
   isBuiltInTemplate,
+  type Project,
   setClipVolume,
   slotFit,
   swapCoveredSlots,
@@ -22,7 +24,7 @@ import { useEditor, useProject } from '@/editor/editor-store'
 import { useTool } from '@/editor/tools/tool-context'
 import { strings } from '@/i18n/strings'
 import { deleteMediaFiles } from '@/lib/media-cleanup'
-import { pickForSlot } from '@/lib/template-media'
+import { nestedStills, pickForSlot } from '@/lib/template-media'
 import { createStyles } from '@/theme/use-theme'
 import { slotIndexAt } from './slot-drag'
 import { SlotStrip } from './slot-strip'
@@ -88,12 +90,14 @@ export function VideoTab({ template }: { template: Template | null }) {
       toast(strings.templates.tooShort(formatSlotDuration(slot.durationUs)))
       return
     }
-    edit((next) => {
+    const fill = (next: Project) => {
       const filled = fillSlot(next, slot.clipId, asset)
       return template && isBuiltInTemplate(template.id)
         ? coverSlot(filled, slot.clipId)
         : filled
-    })
+    }
+    const stills = await nestedStills(fill(current))
+    edit((next) => addStills(fill(next), stills))
     seek(slot.startUs)
   }
 

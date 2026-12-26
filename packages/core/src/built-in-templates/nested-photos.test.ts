@@ -16,7 +16,7 @@ import {
   removeTemplateMusic,
   setMusicStart,
   setTemplateMusic,
-  syncNestedPhotos,
+  syncNestedLayers,
   templateForPicks,
 } from './index.ts'
 
@@ -43,7 +43,7 @@ const made = (picks: readonly Asset[]) => {
     }
   )
   if (!project) throw new Error('The picks do not fit')
-  return syncNestedPhotos(arrangePicks(project))
+  return syncNestedLayers(arrangePicks(project))
 }
 
 const photos = Array.from({ length: 14 }, (_, index) =>
@@ -190,12 +190,12 @@ describe('nested photos', () => {
   })
 
   test('follow the photos when two slots are swapped or reframed', () => {
-    const swapped = syncNestedPhotos(
+    const swapped = syncNestedLayers(
       arrangePicks(swapSlots(made(photos), 'photo-1', 'photo-2'))
     )
     expect(inner(swapped, 1).assetId).toBe('photo-1')
     const crop = { left: 0, right: 0.25, top: 0, bottom: 0 }
-    const reframed = syncNestedPhotos(
+    const reframed = syncNestedLayers(
       setClipCrop(made(photos), 'photo-1', crop)
     )
     expect(inner(reframed, 1).mask?.x).toBeCloseTo(0.375)
@@ -203,7 +203,7 @@ describe('nested photos', () => {
 
   test('leave other projects alone', () => {
     const project = { ...template.project, overlays: [] }
-    expect(syncNestedPhotos(project)).toBe(project)
+    expect(syncNestedLayers(project)).toBe(project)
   })
 })
 

@@ -1,7 +1,7 @@
 import {
   type Project,
   projectDurationUs,
-  syncNestedPhotos,
+  syncNestedLayers,
   type Template,
 } from '@trimo/core'
 import { type RefObject, useEffect, useRef } from 'react'
@@ -51,7 +51,7 @@ export function TemplateEditorScreen({
   const edit = (change: (project: Project) => Project) =>
     commit((project) => {
       const next = change(project)
-      return next === project ? project : syncNestedPhotos(next)
+      return next === project ? project : syncNestedLayers(next)
     })
   const select = useEditor((state) => state.setSelection)
   const openPanel = useToolStore((state) => state.openPanel)

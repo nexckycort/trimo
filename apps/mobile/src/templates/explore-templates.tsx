@@ -1,7 +1,9 @@
 import {
   formatTimecode,
   MAX_NESTED_PHOTOS,
+  MAX_NESTED_VIDEOS,
   NESTED_PHOTOS_ID,
+  NESTED_VIDEOS_ID,
   YEAR_END_DURATION_US,
   YEAR_END_ID,
   YEAR_END_SLOTS,
@@ -9,7 +11,11 @@ import {
 import { Spacing } from '@trimo/theme'
 import { ScrollView, Text, View } from 'react-native'
 import { strings } from '@/i18n/strings'
-import { NESTED_PHOTOS_COVER, YEAR_END_COVER } from '@/lib/built-in-templates'
+import {
+  NESTED_PHOTOS_COVER,
+  NESTED_VIDEOS_COVER,
+  YEAR_END_COVER,
+} from '@/lib/built-in-templates'
 import { useGrid } from '@/shell/use-grid'
 import { createStyles } from '@/theme/use-theme'
 import { BuiltInCard } from './built-in-card'
@@ -53,6 +59,15 @@ export function ExploreTemplates({
             texts={strings.templates.nestedPhotos}
             onPress={() => onUse(NESTED_PHOTOS)}
           />
+          <BuiltInCard
+            testID='template-nested-videos'
+            width={grid.cell}
+            cover={NESTED_VIDEOS_COVER}
+            symbol={FILM}
+            detail={strings.templates.nestedVideos.size}
+            texts={strings.templates.nestedVideos}
+            onPress={() => onUse(NESTED_VIDEOS)}
+          />
         </View>
       </View>
     </ScrollView>
@@ -60,9 +75,11 @@ export function ExploreTemplates({
 }
 
 const NESTED_PHOTOS = { id: NESTED_PHOTOS_ID, clipCount: MAX_NESTED_PHOTOS }
+const NESTED_VIDEOS = { id: NESTED_VIDEOS_ID, clipCount: MAX_NESTED_VIDEOS }
 const YEAR_END = { id: YEAR_END_ID, clipCount: YEAR_END_SLOTS }
 const CLOCK = { ios: 'clock', android: 'schedule', web: 'schedule' } as const
 const PHOTO = { ios: 'photo', android: 'image', web: 'image' } as const
+const FILM = { ios: 'film', android: 'movie', web: 'movie' } as const
 const GAP = Spacing.md
 const GRID = { columns: 2, minCell: 220, gap: GAP }
 
@@ -70,5 +87,10 @@ const useStyles = createStyles((colors) => ({
   content: { gap: Spacing.xl, padding: Spacing.lg },
   section: { gap: Spacing.md },
   heading: { color: colors.foreground, fontSize: 20, fontWeight: '700' },
-  cards: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
+  cards: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: GAP,
+    rowGap: Spacing.lg,
+  },
 }))

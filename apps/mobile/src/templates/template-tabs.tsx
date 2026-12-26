@@ -1,4 +1,4 @@
-import { isPhotoTemplate, type Template } from '@trimo/core'
+import { isNestedTemplate, type Template } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -24,7 +24,7 @@ export function TemplateTabs({ template }: { template: Template | null }) {
           <VideoTab template={template} />
         </TabsContent>
         <TabsContent value='audio'>
-          {template && isPhotoTemplate(template.id) ? (
+          {template && isNestedTemplate(template.id) ? (
             <MusicTab />
           ) : (
             <AudioTab template={template} />

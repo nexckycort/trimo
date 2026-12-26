@@ -5,13 +5,14 @@ import {
   droppedPicks,
   formatSlotDuration,
   isBuiltInTemplate,
-  isPhotoTemplate,
-  MAX_NESTED_PHOTOS,
+  isNestedTemplate,
+  maxPicksOf,
+  NESTED_VIDEOS_ID,
   type Picks,
   pickFits,
   projectFromTemplate,
   swapPicks,
-  syncNestedPhotos,
+  syncNestedLayers,
   type Template,
   templateForPicks,
   templateSlots,
@@ -28,7 +29,11 @@ import { strings } from '@/i18n/strings'
 import { busyUntilEditorOpens, busyWhile } from '@/lib/busy'
 import { deleteMediaFiles } from '@/lib/media-cleanup'
 import { saveProject } from '@/lib/project-storage'
-import { pickForSlot, pickForSlots } from '@/lib/template-media'
+import {
+  pickForSlot,
+  pickForSlots,
+  withNestedStills,
+} from '@/lib/template-media'
 import {
   forgetPicks,
   markFromTemplate,
@@ -47,7 +52,8 @@ export function FillTemplateScreen({
 }) {
   const styles = useStyles()
   const { back, replace } = useRouter()
-  const photosOnly = isPhotoTemplate(base.id)
+  const flexible = isNestedTemplate(base.id)
+  const maxPicks = maxPicksOf(base)
   const [picks, setPicks] = useState(() =>
     saved.length === templateForPicks(base, saved).project.clips.length
       ? saved
@@ -74,10 +80,7 @@ export function FillTemplateScreen({
   }
 
   const selectAll = async () => {
-    const assets = await pickForSlots(
-      template.id,
-      photosOnly ? MAX_NESTED_PHOTOS : slots.length
-    )
+    const assets = await pickForSlots(template.id, maxPicks)
     if (assets.length === 0) return
     select(0)
     await replacePicks(assignPicks(base, assets))
@@ -85,11 +88,8 @@ export function FillTemplateScreen({
 
   const chosen = differentPicks(picks)
 
-  const addPhotos = async () => {
-    const assets = await pickForSlots(
-      template.id,
-      MAX_NESTED_PHOTOS - chosen.length
-    )
+  const addPicks = async () => {
+    const assets = await pickForSlots(template.id, maxPicks - chosen.length)
     if (assets.length === 0) return
     await replacePicks(assignPicks(base, [...chosen, ...assets]))
   }
@@ -100,7 +100,7 @@ export function FillTemplateScreen({
     if (!asset) return
     const next = slots.map((_, at) => (at === index ? asset : picks[at]))
     await replacePicks(
-      photosOnly && chosen.length === 0 ? assignPicks(base, next) : next
+      flexible && chosen.length === 0 ? assignPicks(base, next) : next
     )
   }
 
@@ -114,7 +114,9 @@ export function FillTemplateScreen({
     if (!project) return
     await busyWhile(async () => {
       await saveProject(
-        builtIn ? syncNestedPhotos(arrangePicks(project)) : project
+        builtIn
+          ? syncNestedLayers(await withNestedStills(arrangePicks(project)))
+          : project
       )
       await markFromTemplate(project.id, template.id)
       forgetPicks(template.id)
@@ -188,17 +190,17 @@ export function FillTemplateScreen({
       <View style={styles.footer}>
         <Button variant='secondary' style={styles.grow} onPress={selectAll}>
           <ButtonText>
-            {photosOnly
-              ? strings.templates.nestedPhotos.choose
+            {flexible
+              ? wordsOf(template.id).choose
               : strings.templates.select(slots.length)}
           </ButtonText>
         </Button>
-        {photosOnly && chosen.length > 0 ? (
+        {flexible && chosen.length > 0 ? (
           <Button
             variant='secondary'
             style={styles.grow}
-            disabled={chosen.length >= MAX_NESTED_PHOTOS}
-            onPress={addPhotos}
+            disabled={chosen.length >= maxPicks}
+            onPress={addPicks}
           >
             <ButtonText>{strings.templates.nestedPhotos.add}</ButtonText>
           </Button>
@@ -222,8 +224,13 @@ const startedFrom = (template: Template, picks: Picks) =>
     now: Date.now(),
   })
 
+const wordsOf = (templateId: string) =>
+  templateId === NESTED_VIDEOS_ID
+    ? strings.templates.nestedVideos
+    : strings.templates.nestedPhotos
+
 const hintOf = (templateId: string) => {
-  if (isPhotoTemplate(templateId)) return strings.templates.nestedPhotos.hint
+  if (isNestedTemplate(templateId)) return wordsOf(templateId).hint
   return isBuiltInTemplate(templateId)
     ? strings.templates.yearEnd.hint
     : strings.templates.pickHint
