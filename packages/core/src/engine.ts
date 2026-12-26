@@ -6,6 +6,7 @@ import {
 } from './audio-cleanup.ts'
 import { audioClipEndUs, audioTrackOf } from './audio.ts'
 import { animatedClipTransform } from './clip-animation.ts'
+import { withoutCoveredClips } from './covered-clips.ts'
 import { cutoutFeatherOf } from './cutout.ts'
 import { fitFades } from './fades.ts'
 import { filterSegmentsOf } from './filter-segments.ts'
@@ -148,11 +149,12 @@ export type EngineTimeline = {
 }
 
 export const toEngineTimeline = (
-  project: Project,
+  edited: Project,
   previewUris: Readonly<Record<string, string>> = {},
   stabilizationUris: Readonly<Record<string, string>> = {},
   options: { allowAudioWithoutMain?: boolean } = {}
 ): EngineTimeline => {
+  const project = withoutCoveredClips(edited)
   const placed = layoutClips(project.clips)
   const segments = placed.flatMap((clip, index) => {
     const asset = project.assets[clip.assetId]

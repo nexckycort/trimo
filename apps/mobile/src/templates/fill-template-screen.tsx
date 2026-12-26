@@ -16,6 +16,7 @@ import {
   type Template,
   templateForPicks,
   templateSlots,
+  YEAR_TUNNEL_ID,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
@@ -224,10 +225,12 @@ const startedFrom = (template: Template, picks: Picks) =>
     now: Date.now(),
   })
 
-const wordsOf = (templateId: string) =>
-  templateId === NESTED_VIDEOS_ID
+const wordsOf = (templateId: string) => {
+  if (templateId === YEAR_TUNNEL_ID) return strings.templates.yearTunnel
+  return templateId === NESTED_VIDEOS_ID
     ? strings.templates.nestedVideos
     : strings.templates.nestedPhotos
+}
 
 const hintOf = (templateId: string) => {
   if (isNestedTemplate(templateId)) return wordsOf(templateId).hint

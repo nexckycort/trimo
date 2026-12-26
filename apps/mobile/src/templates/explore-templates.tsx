@@ -2,11 +2,13 @@ import {
   formatTimecode,
   MAX_NESTED_PHOTOS,
   MAX_NESTED_VIDEOS,
+  MAX_TUNNEL_PICKS,
   NESTED_PHOTOS_ID,
   NESTED_VIDEOS_ID,
   YEAR_END_DURATION_US,
   YEAR_END_ID,
   YEAR_END_SLOTS,
+  YEAR_TUNNEL_ID,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { ScrollView, Text, View } from 'react-native'
@@ -15,6 +17,7 @@ import {
   NESTED_PHOTOS_COVER,
   NESTED_VIDEOS_COVER,
   YEAR_END_COVER,
+  YEAR_TUNNEL_COVER,
 } from '@/lib/built-in-templates'
 import { useGrid } from '@/shell/use-grid'
 import { createStyles } from '@/theme/use-theme'
@@ -51,6 +54,15 @@ export function ExploreTemplates({
             onPress={() => onUse(YEAR_END)}
           />
           <BuiltInCard
+            testID='template-year-tunnel'
+            width={grid.cell}
+            cover={YEAR_TUNNEL_COVER}
+            symbol={FILM}
+            detail={strings.templates.yearTunnel.size}
+            texts={strings.templates.yearTunnel}
+            onPress={() => onUse(YEAR_TUNNEL)}
+          />
+          <BuiltInCard
             testID='template-nested-photos'
             width={grid.cell}
             cover={NESTED_PHOTOS_COVER}
@@ -76,6 +88,7 @@ export function ExploreTemplates({
 
 const NESTED_PHOTOS = { id: NESTED_PHOTOS_ID, clipCount: MAX_NESTED_PHOTOS }
 const NESTED_VIDEOS = { id: NESTED_VIDEOS_ID, clipCount: MAX_NESTED_VIDEOS }
+const YEAR_TUNNEL = { id: YEAR_TUNNEL_ID, clipCount: MAX_TUNNEL_PICKS }
 const YEAR_END = { id: YEAR_END_ID, clipCount: YEAR_END_SLOTS }
 const CLOCK = { ios: 'clock', android: 'schedule', web: 'schedule' } as const
 const PHOTO = { ios: 'photo', android: 'image', web: 'image' } as const

@@ -35,7 +35,9 @@ object OverlayLayers {
   ): Composition.Builder {
     val timeline = live.timeline
     val fps = live.fps
-    val lanes = lanes(timeline.overlays).asReversed().map { lane -> lane.map(timeline.overlays::indexOf) }
+    val cards = StillCards.indicesIn(timeline.overlays)
+    val lanes = lanes(timeline.overlays.take(timeline.overlays.size - cards.count())).asReversed()
+      .map { lane -> lane.map(timeline.overlays::indexOf) }
     val clock = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
       .addGap(timeline.durationUs)
       .build()
@@ -48,11 +50,16 @@ object OverlayLayers {
     return Composition.Builder(sequences)
       .setVideoCompositorSettings(settings)
       .setEffects(
-        Effects(mixProcessors, FilterEffects.forTimeline { live.timeline.filters } + live.textLayers.single().effects),
+        Effects(
+          mixProcessors,
+          StillCards.effects(live, cards, outputSize) +
+            FilterEffects.forTimeline { live.timeline.filters } +
+            live.textLayers.single().effects,
+        ),
       )
   }
 
-  private fun lanes(overlays: List<EngineOverlay>): List<List<EngineOverlay>> =
+  fun lanes(overlays: List<EngineOverlay>): List<List<EngineOverlay>> =
     overlays.fold(emptyList<List<EngineOverlay>>()) { stacked, overlay ->
       val target = stacked.indexOfLast { items -> items.any { it.overlaps(overlay) } } + 1
       if (target == stacked.size) stacked + listOf(listOf(overlay))

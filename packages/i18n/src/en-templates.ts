@@ -75,6 +75,14 @@ export const enTemplates = {
       size: '3–12 videos',
       choose: 'Choose videos',
     },
+    yearTunnel: {
+      name: 'Tunnel of memories',
+      tagline: 'Your year flies past you all the way to 2027',
+      hint: 'Pick 6 to 20 photos and videos: with fewer, they repeat.',
+      size: '6–20 photos or videos',
+      choose: 'Choose photos and videos',
+      note: 'the best is yet to come',
+    },
     yearEnd: {
       name: 'My 2026 rewind',
       tagline: 'Your year, cut to the beat',

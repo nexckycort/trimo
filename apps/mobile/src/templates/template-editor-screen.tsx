@@ -1,4 +1,5 @@
 import {
+  isTunnel,
   type Project,
   projectDurationUs,
   syncNestedLayers,
@@ -118,7 +119,7 @@ function TemplateStage({
       playback={playback}
       isPlaying={isPlaying}
     >
-      <SlotReframe />
+      {isTunnel(project) ? null : <SlotReframe />}
     </Preview>
   )
 }

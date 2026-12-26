@@ -26,8 +26,16 @@ import {
   NESTED_VIDEOS_ID,
   NESTED_VIDEOS_STYLE,
   nestedVideosFor,
+  nestedVideoStills,
 } from './nested-videos.ts'
+import { isTunnel, tunnelLayers } from './tunnel-layers.ts'
 import { YEAR_END_CLOSING_SLOTS, YEAR_END_ID } from './year-end.ts'
+import {
+  MAX_TUNNEL_PICKS,
+  tunnelStills,
+  YEAR_TUNNEL_ID,
+  yearTunnelFor,
+} from './year-tunnel.ts'
 
 export {
   MAX_NESTED_PHOTOS,
@@ -42,11 +50,19 @@ export {
   MIN_NESTED_VIDEOS,
   NESTED_VIDEOS_ID,
   nestedVideosTemplate,
-  videosWithoutStill,
 } from './nested-videos.ts'
 export * from './template-music.ts'
 export * from './year-end.ts'
 export type { YearEndWords } from './year-end-texts.ts'
+export { isTunnel } from './tunnel-layers.ts'
+export {
+  MAX_TUNNEL_PICKS,
+  MIN_TUNNEL_PICKS,
+  type TunnelWhites,
+  tunnelWhites,
+  YEAR_TUNNEL_ID,
+  yearTunnelTemplate,
+} from './year-tunnel.ts'
 
 export const isBuiltInTemplate = (templateId: string) =>
   templateId === YEAR_END_ID || isNestedTemplate(templateId)
@@ -55,16 +71,25 @@ export const isPhotoTemplate = (templateId: string) =>
   templateId === NESTED_PHOTOS_ID
 
 export const isNestedTemplate = (templateId: string) =>
-  isPhotoTemplate(templateId) || templateId === NESTED_VIDEOS_ID
+  isPhotoTemplate(templateId) ||
+  templateId === NESTED_VIDEOS_ID ||
+  templateId === YEAR_TUNNEL_ID
 
 export const maxPicksOf = (template: Template) => {
   if (isPhotoTemplate(template.id)) return MAX_NESTED_PHOTOS
+  if (template.id === YEAR_TUNNEL_ID) return MAX_TUNNEL_PICKS
   return template.id === NESTED_VIDEOS_ID
     ? MAX_NESTED_VIDEOS
     : template.project.clips.length
 }
 
+export const missingStills = (project: Project) => [
+  ...nestedVideoStills(project),
+  ...tunnelStills(project),
+]
+
 export const syncNestedLayers = (project: Project): Project => {
+  if (isTunnel(project)) return tunnelLayers(project)
   const style = [NESTED_VIDEOS_STYLE, NESTED_PHOTOS_STYLE].find((candidate) =>
     isNestedBy(project, candidate)
   )
@@ -77,6 +102,8 @@ export const templateForPicks = (
 ): Template => {
   if (isPhotoTemplate(template.id))
     return nestedPhotosFor(template, picks.length)
+  if (template.id === YEAR_TUNNEL_ID)
+    return yearTunnelFor(template, picks.length)
   return template.id === NESTED_VIDEOS_ID
     ? nestedVideosFor(template, picks)
     : template

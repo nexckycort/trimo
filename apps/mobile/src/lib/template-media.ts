@@ -2,20 +2,21 @@ import {
   addStills,
   type Asset,
   isPhotoTemplate,
+  isTunnel,
+  missingStills,
   type Project,
-  videosWithoutStill,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import { Directory, File, Paths } from 'expo-file-system'
 import { Image } from 'react-native'
 import { TrimoEngine } from 'trimo-engine'
+import { loadTunnelWhites } from './built-in-templates'
 import { busyWhile } from './busy'
 import { deleteMediaFiles } from './media-cleanup'
 import { pickMedia, pickOneMedia } from './media-import'
 import { reportAndReturn } from './nexo'
 
 const STILL_LONG_SIDE = 1920
-const SMALL_STILL_LONG_SIDE = 480
 
 export const pickForSlots = async (templateId: string, count: number) => {
   const assets = await pickMedia(count)
@@ -43,20 +44,22 @@ const stillsInTurn = async ([first, ...rest]: readonly Asset[]): Promise<
   return [...(still ? [still] : []), ...(await stillsInTurn(rest))]
 }
 
-export const nestedStills = (project: Project) =>
-  smallStillsInTurn(videosWithoutStill(project))
+export const nestedStills = async (project: Project) => [
+  ...(isTunnel(project) ? await loadTunnelWhites() : []),
+  ...(await smallStillsInTurn(missingStills(project))),
+]
 
 export const withNestedStills = async (project: Project) =>
   addStills(project, await nestedStills(project))
 
 const smallStillsInTurn = async ([first, ...rest]: ReturnType<
-  typeof videosWithoutStill
+  typeof missingStills
 >): Promise<Asset[]> => {
   if (!first) return []
   const still = await stillAt(first.asset, {
     id: first.stillId,
-    timeUs: Math.min(first.atUs, first.asset.durationUs - 1),
-    longSide: SMALL_STILL_LONG_SIDE,
+    timeUs: Math.max(0, Math.min(first.atUs, first.asset.durationUs - 1)),
+    longSide: first.longSide,
   })
   return [...(still ? [still] : []), ...(await smallStillsInTurn(rest))]
 }
