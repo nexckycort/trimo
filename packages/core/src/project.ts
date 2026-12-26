@@ -88,9 +88,19 @@ export const EASINGS = [
 export const Easing = Schema.Literals(EASINGS)
 export type Easing = typeof Easing.Type
 
+export const MIN_TRANSFORM_POSITION = -4
+export const MAX_TRANSFORM_POSITION = 5
+
+const TransformPosition = Schema.Finite.check(
+  Schema.isBetween({
+    minimum: MIN_TRANSFORM_POSITION,
+    maximum: MAX_TRANSFORM_POSITION,
+  })
+)
+
 export const Transform = Schema.Struct({
-  x: Unit,
-  y: Unit,
+  x: TransformPosition,
+  y: TransformPosition,
   scale: Schema.Finite.check(Schema.isBetween({ minimum: 0.05, maximum: 4 })),
   rotation: Schema.Finite.check(
     Schema.isBetween({ minimum: -180, maximum: 180 })
@@ -478,7 +488,7 @@ export const Background = Schema.Union([
 ])
 export type Background = typeof Background.Type
 
-export const PROJECT_VERSION = 5
+export const PROJECT_VERSION = 6
 
 export const Project = Schema.Struct({
   version: Schema.Literal(PROJECT_VERSION),

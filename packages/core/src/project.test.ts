@@ -61,7 +61,7 @@ describe('project files', () => {
     expect(decoded._tag).toBe('Ok')
     if (decoded._tag !== 'Ok') return
     expect(decoded.migratedFrom).toBe(1)
-    expect(decoded.project.version).toBe(5)
+    expect(decoded.project.version).toBe(6)
     expect(decoded.project.texts).toEqual([])
     expect(decoded.project.audioClips).toEqual([])
     expect(decoded.project.overlays).toEqual([])

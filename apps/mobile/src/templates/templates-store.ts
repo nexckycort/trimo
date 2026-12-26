@@ -1,9 +1,9 @@
 import { assignPicks, type Project } from '@trimo/core'
 import { create } from 'zustand'
 import { strings } from '@/i18n/strings'
-import { pickMedia } from '@/lib/media-import'
 import { listProjects, loadProject } from '@/lib/project-storage'
 import { flushSave } from '@/lib/save-queue'
+import { pickForSlots } from '@/lib/template-media'
 import {
   deleteTemplate,
   hasPicks,
@@ -26,7 +26,7 @@ export const pickForTemplate = async (
   row: Pick<TemplateRow, 'id' | 'clipCount'>
 ) => {
   if (hasPicks(row.id)) return
-  const picks = await pickMedia(row.clipCount)
+  const picks = await pickForSlots(row.id, row.clipCount)
   if (picks.length === 0) return
   const loaded = await loadTemplate(row.id)
   if (loaded._tag === 'Ok')

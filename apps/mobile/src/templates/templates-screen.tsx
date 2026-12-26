@@ -1,15 +1,24 @@
-import { YEAR_END_ID, YEAR_END_SLOTS } from '@trimo/core'
+import {
+  NESTED_PHOTOS_DURATION_US,
+  NESTED_PHOTOS_ID,
+  NESTED_PHOTOS_SLOTS,
+  YEAR_END_DURATION_US,
+  YEAR_END_ID,
+  YEAR_END_SLOTS,
+} from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { FlatList, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { strings } from '@/i18n/strings'
+import { NESTED_PHOTOS_POSTER, YEAR_END_POSTER } from '@/lib/built-in-templates'
 import { DeleteDialog } from '@/projects/delete-dialog'
 import { RenameDialog } from '@/projects/rename-dialog'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
 import { useGrid } from '@/shell/use-grid'
 import { createStyles } from '@/theme/use-theme'
+import { BuiltInCard } from './built-in-card'
 import { TemplateCard } from './template-card'
 import { TemplateDrafts } from './template-drafts'
 import type { TemplateRow } from './template-row'
@@ -21,7 +30,6 @@ import {
   renameTemplateRow,
   useTemplates,
 } from './templates-store'
-import { YearEndCard } from './year-end-card'
 
 export function TemplatesScreen() {
   const styles = useStyles()
@@ -60,7 +68,22 @@ export function TemplatesScreen() {
               {strings.templates.title}
             </Text>
             <TemplateDrafts />
-            <YearEndCard onPress={() => openTemplate(YEAR_END)} />
+            <View style={styles.builtIn}>
+              <BuiltInCard
+                testID='template-year-end'
+                poster={YEAR_END_POSTER}
+                durationUs={YEAR_END_DURATION_US}
+                texts={strings.templates.yearEnd}
+                onPress={() => openTemplate(YEAR_END)}
+              />
+              <BuiltInCard
+                testID='template-nested-photos'
+                poster={NESTED_PHOTOS_POSTER}
+                durationUs={NESTED_PHOTOS_DURATION_US}
+                texts={strings.templates.nestedPhotos}
+                onPress={() => openTemplate(NESTED_PHOTOS)}
+              />
+            </View>
             {rows.length > 0 ? (
               <Text style={styles.section} accessibilityRole='header'>
                 {strings.templates.mine}
@@ -118,6 +141,7 @@ export function TemplatesScreen() {
 
 const templateKey = (row: TemplateRow) => row.id
 
+const NESTED_PHOTOS = { id: NESTED_PHOTOS_ID, clipCount: NESTED_PHOTOS_SLOTS }
 const YEAR_END = { id: YEAR_END_ID, clipCount: YEAR_END_SLOTS }
 const GAP = Spacing.md
 const GRID = { columns: 3, minCell: 150, gap: GAP }
@@ -138,6 +162,7 @@ const useStyles = createStyles((colors) => ({
     fontWeight: '700',
     paddingTop: Spacing.xl,
   },
+  builtIn: { gap: Spacing.lg },
   list: { gap: GAP, paddingHorizontal: Spacing.lg },
   row: { gap: GAP },
   empty: { gap: Spacing.sm, paddingTop: Spacing.xl, alignItems: 'center' },

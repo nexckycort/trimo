@@ -4,10 +4,12 @@ import {
   droppedPicks,
   formatSlotDuration,
   isBuiltInTemplate,
+  isPhotoTemplate,
   type Picks,
   pickFits,
   projectFromTemplate,
   swapPicks,
+  syncNestedPhotos,
   type Template,
   templateSlots,
 } from '@trimo/core'
@@ -22,8 +24,8 @@ import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
 import { busyUntilEditorOpens, busyWhile } from '@/lib/busy'
 import { deleteMediaFiles } from '@/lib/media-cleanup'
-import { pickMedia, pickOneMedia } from '@/lib/media-import'
 import { saveProject } from '@/lib/project-storage'
+import { pickForSlot, pickForSlots } from '@/lib/template-media'
 import {
   forgetPicks,
   markFromTemplate,
@@ -65,7 +67,7 @@ export function FillTemplateScreen({
   }
 
   const selectAll = async () => {
-    const assets = await pickMedia(slots.length)
+    const assets = await pickForSlots(template.id, slots.length)
     if (assets.length === 0) return
     select(0)
     await replacePicks(assignPicks(template, assets))
@@ -73,7 +75,7 @@ export function FillTemplateScreen({
 
   const pickSlot = async (index: number) => {
     select(index)
-    const asset = await pickOneMedia()
+    const asset = await pickForSlot(template.id)
     if (!asset) return
     await replacePicks(slots.map((_, at) => (at === index ? asset : picks[at])))
   }
@@ -91,7 +93,9 @@ export function FillTemplateScreen({
     })
     if (!project) return
     await busyWhile(async () => {
-      await saveProject(builtIn ? arrangePicks(project) : project)
+      await saveProject(
+        builtIn ? syncNestedPhotos(arrangePicks(project)) : project
+      )
       await markFromTemplate(project.id, template.id)
       forgetPicks(template.id)
     })
@@ -148,9 +152,7 @@ export function FillTemplateScreen({
       <Text style={[styles.hint, tooShort ? styles.error : null]}>
         {tooShort
           ? strings.templates.tooShort(formatSlotDuration(tooShort.durationUs))
-          : builtIn
-            ? strings.templates.yearEnd.hint
-            : strings.templates.pickHint}
+          : hintOf(template.id)}
       </Text>
       <View style={styles.strip}>
         <SlotStrip
@@ -177,6 +179,13 @@ export function FillTemplateScreen({
       </View>
     </SafeAreaView>
   )
+}
+
+const hintOf = (templateId: string) => {
+  if (isPhotoTemplate(templateId)) return strings.templates.nestedPhotos.hint
+  return isBuiltInTemplate(templateId)
+    ? strings.templates.yearEnd.hint
+    : strings.templates.pickHint
 }
 
 const CLOSE = { ios: 'xmark', android: 'close', web: 'close' } as const

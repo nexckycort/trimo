@@ -13,7 +13,7 @@ import {
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import { File } from 'expo-file-system'
-import { loadYearEndTemplate } from './built-in-templates'
+import { loadBuiltInTemplate } from './built-in-templates'
 import {
   deleteUnreferencedMedia,
   filesIn,
@@ -79,7 +79,7 @@ export const loadTemplate = async (
   id: string
 ): Promise<DecodedTemplate | { _tag: 'Missing' }> => {
   if (isBuiltInTemplate(id))
-    return { _tag: 'Ok', template: await loadYearEndTemplate() }
+    return { _tag: 'Ok', template: await loadBuiltInTemplate(id) }
   const file = templateFile(id)
   if (!file.exists) return { _tag: 'Missing' }
   return decodeTemplate(await readLibraryFile(file))

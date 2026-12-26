@@ -1,41 +1,52 @@
-import { formatTimecode, YEAR_END_DURATION_US } from '@trimo/core'
+import { formatTimecode } from '@trimo/core'
 import { media, Spacing } from '@trimo/theme'
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import {
+  Image,
+  type ImageSourcePropType,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
 import { strings } from '@/i18n/strings'
-import { YEAR_END_POSTER } from '@/lib/built-in-templates'
 import { fontFamily } from '@/theme/fonts'
 import { createStyles } from '@/theme/use-theme'
 
-export function YearEndCard({ onPress }: { onPress: () => void }) {
+export function BuiltInCard({
+  testID,
+  poster,
+  durationUs,
+  texts,
+  onPress,
+}: {
+  testID: string
+  poster: ImageSourcePropType
+  durationUs: number
+  texts: { name: string; tagline: string; hint: string }
+  onPress: () => void
+}) {
   const styles = useStyles()
-  const { name, tagline } = strings.templates.yearEnd
   return (
     <Pressable
-      testID='template-year-end'
+      testID={testID}
       accessibilityRole='button'
-      accessibilityLabel={`${name}. ${tagline}`}
-      accessibilityHint={strings.templates.yearEnd.hint}
+      accessibilityLabel={`${texts.name}. ${texts.tagline}`}
+      accessibilityHint={texts.hint}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
     >
-      <Image
-        source={YEAR_END_POSTER}
-        resizeMode='cover'
-        style={styles.poster}
-      />
+      <Image source={poster} resizeMode='cover' style={styles.poster} />
       <View style={styles.shade} />
       <View style={styles.badge}>
-        <Text style={styles.badgeText}>
-          {formatTimecode(YEAR_END_DURATION_US)}
-        </Text>
+        <Text style={styles.badgeText}>{formatTimecode(durationUs)}</Text>
       </View>
       <View style={styles.caption}>
         <View style={styles.texts}>
           <Text numberOfLines={1} adjustsFontSizeToFit style={styles.title}>
-            {name}
+            {texts.name}
           </Text>
           <Text numberOfLines={2} style={styles.tagline}>
-            {tagline}
+            {texts.tagline}
           </Text>
         </View>
         <View style={styles.use}>

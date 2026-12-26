@@ -22,7 +22,7 @@ import { useEditor, useProject } from '@/editor/editor-store'
 import { useTool } from '@/editor/tools/tool-context'
 import { strings } from '@/i18n/strings'
 import { deleteMediaFiles } from '@/lib/media-cleanup'
-import { pickOneMedia } from '@/lib/media-import'
+import { pickForSlot } from '@/lib/template-media'
 import { createStyles } from '@/theme/use-theme'
 import { slotIndexAt } from './slot-drag'
 import { SlotStrip } from './slot-strip'
@@ -80,7 +80,7 @@ export function VideoTab({ template }: { template: Template | null }) {
   const replace = async () => {
     if (!slot) return
     await pause()
-    const asset = await pickOneMedia()
+    const asset = await pickForSlot(template?.id)
     if (!asset) return
     const current = useEditor.getState().history.present
     if (slotFit(current, slot.clipId, asset) !== 'fits') {

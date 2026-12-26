@@ -48,6 +48,12 @@ export const enTemplates = {
       'This template was made with a newer version of Trimo. Update the app to use it.',
     mine: 'Your templates',
     drafts: 'Pick up where you left off',
+    nestedPhotos: {
+      name: '2026, photo by photo',
+      tagline: 'Each photo ends up inside the next one',
+      hint: 'Pick up to 10 photos: they repeat until every slot is full. A video is used as a still picture.',
+      words: { left: 'my 2026', right: 'in pictures' },
+    },
     yearEnd: {
       name: 'My 2026 rewind',
       tagline: 'Your year, cut to the beat',

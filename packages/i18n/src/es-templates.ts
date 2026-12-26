@@ -53,6 +53,12 @@ export const esTemplates: TemplateStrings = {
       'Esta plantilla se hizo con una versión más nueva de Trimo. Actualiza la app para usarla.',
     mine: 'Tus plantillas',
     drafts: 'Sigue donde quedaste',
+    nestedPhotos: {
+      name: '2026, foto a foto',
+      tagline: 'Cada foto termina dentro de la siguiente',
+      hint: 'Elige hasta 10 fotos: se repiten hasta llenar todos los espacios. De un video se usa una imagen fija.',
+      words: { left: 'mi 2026', right: 'en fotos' },
+    },
     yearEnd: {
       name: 'Así fue mi 2026',
       tagline: 'Tu año, al ritmo de la música',
