@@ -129,7 +129,8 @@ jobs:
         run: bun run build
 
       - name: Test
-        if: matrix.project.test != false
+        # A project without the key reads as null, and null equals false.
+        if: toJSON(matrix.project.test) != 'false'
         shell: bash # -o pipefail: fail when the tests fail, despite `tee`
         run: bun run test:coverage 2>&1 | tee coverage.txt
 

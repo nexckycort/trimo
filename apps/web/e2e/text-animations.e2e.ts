@@ -99,7 +99,7 @@ flow('text entrances, exits and loops are chosen and saved', async (page) => {
   )
 })
 
-void gpuFlow('an entrance fades the text in on the canvas', async (page) => {
+await gpuFlow('an entrance fades the text in on the canvas', async (page) => {
   const inspector = await addText(page)
   await inspector
     .getByRole('radiogroup', { name: 'Animations: In' })
