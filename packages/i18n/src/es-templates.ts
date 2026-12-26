@@ -108,7 +108,7 @@ export const esTemplates: TemplateStrings = {
     yearTunnel: {
       name: 'Túnel de recuerdos',
       tagline: 'Tu año vuela hacia ti hasta llegar a 2027',
-      hint: 'Elige de 7 a 20 fotos y videos: el primero es el fondo y los demás vuelan hacia ti. Con menos, se repiten.',
+      hint: 'Elige de 7 a 20 fotos y videos: el primero es el fondo y los demás vuelan hacia ti en movimiento. Con menos, se repiten.',
       size: '7–20 fotos o videos',
       choose: 'Elegir fotos y videos',
       note: 'lo mejor está por venir',

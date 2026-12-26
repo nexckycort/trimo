@@ -118,7 +118,7 @@ struct Timeline: Decodable, Equatable {
   let fonts: [String: String]
   let hiddenTextIds: Set<String>?
 
-  static let schemaVersion = 14
+  static let schemaVersion = 15
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)
@@ -231,7 +231,7 @@ actor TimelineCompositionBuilder {
   var unreadable: Set<String> = []
 
   func build(_ timeline: Timeline) async throws -> BuiltTimeline {
-    let usedUris = Set(timeline.segments.map(\.uri) + timeline.audio.map(\.uri) + timeline.overlays.map(\.uri))
+    let usedUris = Set(timeline.segments.map(\.uri) + timeline.audio.map(\.uri) + timeline.overlays.flatMap(\.pictures))
     assets = assets.filter { usedUris.contains($0.key) }
     stills = stills.filter { usedUris.contains($0.key) }
     let stabilizationUris = Set(timeline.segments.compactMap(\.stabilize?.uri))

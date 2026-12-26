@@ -8,12 +8,16 @@ import {
   type Project,
 } from '../project.ts'
 import { clamp, layoutClips } from '../timeline.ts'
-import { stillIdOf } from './nested-layers.ts'
 
 type Backdrop = {
   id: string
   lengthUs: number
   keyframes: (fromUs: number, toUs: number) => readonly Keyframe[]
+}
+
+export type Scene = {
+  project: Project
+  runs: ReadonlyMap<string, readonly string[]>
 }
 
 export type Picture = Pick<Asset, 'uri' | 'width' | 'height'>
@@ -30,16 +34,48 @@ export const picture = (id: string, source: Picture): Asset => ({
 export const backdropMark = (
   backdrop: Pick<Backdrop, 'id' | 'lengthUs'>,
   assetId: string
+): Overlay => whole(backdrop.id, assetId, 0, backdrop.lengthUs)
+
+export const whole = (
+  id: string,
+  assetId: string,
+  startUs: number,
+  endUs: number
 ): Overlay => ({
-  id: backdrop.id,
+  id,
   assetId,
-  startUs: 0,
+  startUs,
   inUs: 0,
-  outUs: backdrop.lengthUs,
+  outUs: endUs - startUs,
   transform: CLIP_TRANSFORM,
   keyframes: [],
   volume: 0,
 })
+
+export const keepingAssets = (
+  project: Project,
+  backdrop: Pick<Backdrop, 'id' | 'lengthUs'> & { prefix: string },
+  assetIds: readonly string[]
+): Project => {
+  const first = project.clips[0]
+  if (!first || !isMarked(project, backdrop.id)) return project
+  const kept = new Set(assetIds.filter((id) => project.assets[id]))
+  return {
+    ...project,
+    overlays: [
+      backdropMark(backdrop, first.assetId),
+      ...[...kept].map((assetId, index) =>
+        whole(
+          `${backdrop.prefix}kept-${index + 1}`,
+          assetId,
+          0,
+          backdrop.lengthUs
+        )
+      ),
+      ...project.overlays.filter(({ id }) => !id.startsWith(backdrop.prefix)),
+    ],
+  }
+}
 
 export const isMarked = (project: Project, id: string) =>
   project.overlays.some((overlay) => overlay.id === id)
@@ -118,14 +154,3 @@ export const backdropPicks = (media: readonly Asset[], count: number) => {
     index === 0 ? media[0] : cards[(index - 1) % cards.length]
   )
 }
-
-export const cardStills = (project: Project, longSide: number) =>
-  project.clips.flatMap((clip, index) => {
-    const asset = project.assets[clip.assetId]
-    const stillId = stillIdOf(clip.assetId)
-    const repeated =
-      project.clips.findIndex((other) => other.assetId === clip.assetId) < index
-    return asset && !repeated && !project.assets[stillId]
-      ? [{ asset, atUs: clip.inUs, stillId, longSide }]
-      : []
-  })

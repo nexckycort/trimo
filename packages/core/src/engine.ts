@@ -5,10 +5,13 @@ import {
   noiseReductionOf,
 } from './audio-cleanup.ts'
 import { audioClipEndUs, audioTrackOf } from './audio.ts'
-import { withBurst } from './built-in-templates/burst-layers.ts'
-import { withTunnelBackdrop } from './built-in-templates/tunnel-layers.ts'
+import type { Scene } from './built-in-templates/backdrop.ts'
+import { burstScene, isBurst } from './built-in-templates/burst-layers.ts'
+import { FRAME_US } from './built-in-templates/slot-shots.ts'
+import { isTunnel, tunnelScene } from './built-in-templates/tunnel-layers.ts'
 import { animatedClipTransform } from './clip-animation.ts'
 import { cutoutFeatherOf } from './cutout.ts'
+import type { EngineRun } from './engine-runs.ts'
 import { fitFades } from './fades.ts'
 import { filterSegmentsOf } from './filter-segments.ts'
 import { filterIntensityOf } from './filters.ts'
@@ -125,6 +128,7 @@ export type EngineOverlay = {
   mask: EngineMask | null
   blend: BlendMode
   cutout: EngineCutout | null
+  run: EngineRun | null
 }
 
 export type EngineCutout = {
@@ -134,7 +138,7 @@ export type EngineCutout = {
   feather: number
 }
 
-export const ENGINE_SCHEMA_VERSION = 14
+export const ENGINE_SCHEMA_VERSION = 15
 
 export type EngineTimeline = {
   schemaVersion: typeof ENGINE_SCHEMA_VERSION
@@ -155,7 +159,7 @@ export const toEngineTimeline = (
   stabilizationUris: Readonly<Record<string, string>> = {},
   options: { allowAudioWithoutMain?: boolean } = {}
 ): EngineTimeline => {
-  const project = withBurst(withTunnelBackdrop(edited))
+  const { project, runs } = sceneOf(edited)
   const placed = layoutClips(project.clips)
   const segments = placed.flatMap((clip, index) => {
     const asset = project.assets[clip.assetId]
@@ -276,6 +280,7 @@ export const toEngineTimeline = (
           mask: overlay.mask ? engineMask(overlay.mask, asset) : null,
           blend: overlay.blend ?? 'normal',
           cutout: engineCutout(project, overlay),
+          run: engineRun(project, runs.get(overlay.id)),
         },
       ]
     }),
@@ -292,6 +297,22 @@ export const toEngineTimeline = (
     ),
   }
 }
+
+const sceneOf = (project: Project): Scene => {
+  if (isTunnel(project)) return tunnelScene(project)
+  return isBurst(project) ? burstScene(project) : { project, runs: new Map() }
+}
+
+const engineRun = (
+  project: Project,
+  assetIds: readonly string[] = []
+): EngineRun | null =>
+  assetIds.length > 1
+    ? {
+        uris: assetIds.flatMap((id) => project.assets[id]?.uri ?? []),
+        everyUs: FRAME_US,
+      }
+    : null
 
 export const standaloneAudioEndUs = (project: Project) =>
   project.overlays.reduce(

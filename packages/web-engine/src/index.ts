@@ -1,4 +1,4 @@
-import type { EngineTimeline } from '@trimo/core'
+import { type EngineTimeline, unrolled } from '@trimo/core'
 import { createAudioEngine, type AudioProbe } from '@trimo/web-audio'
 import {
   createTransport,
@@ -218,7 +218,8 @@ export const createEngine = (
   })
 
   return {
-    setTimeline(timeline: EngineTimeline, sources: PreviewSources = {}) {
+    setTimeline(rolled: EngineTimeline, sources: PreviewSources = {}) {
+      const timeline = unrolled(rolled)
       const resolved = resolveSources(timeline, sources, document.baseURI)
       durationUs = timeline.durationUs
       withAudio((engine) => engine.setTimeline(timeline, resolved.audio))

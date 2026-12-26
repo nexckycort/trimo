@@ -1003,3 +1003,4 @@ export {
   WATERMARK_SIDES,
   withBranding,
 } from './export-branding.ts'
+export { type EngineRun, unrolled } from './engine-runs.ts'

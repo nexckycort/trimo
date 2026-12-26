@@ -6,7 +6,7 @@ import org.junit.Test
 class StillCardsTest {
   private val plain = EngineLook(EngineAdjust(0f, 0f, 0f, 0f, 0f, 0f), null, null, null)
 
-  private fun overlay(id: Int, isImage: Boolean = true, startUs: Long = 0) = EngineOverlay(
+  private fun overlay(id: Int, isImage: Boolean = true, startUs: Long = 0, run: EngineRun? = null) = EngineOverlay(
     id = "$id",
     uri = "file:///$id",
     isImage = isImage,
@@ -20,6 +20,7 @@ class StillCardsTest {
     keyframes = Keyframes(LongArray(0), FloatArray(0), emptyArray(), 5),
     volume = 0f,
     look = plain,
+    run = run,
   )
 
   @Test
@@ -36,6 +37,12 @@ class StillCardsTest {
   @Test
   fun `pictures that follow each other are not a crowd`() {
     assertEquals(IntRange.EMPTY, StillCards.indicesIn(List(8) { overlay(it, startUs = it * 10L) }))
+  }
+
+  @Test
+  fun `a picture that moves is always drawn here`() {
+    val moving = overlay(0, run = EngineRun(listOf("file:///a", "file:///b"), 5))
+    assertEquals(0..0, StillCards.indicesIn(listOf(moving)))
   }
 
   @Test

@@ -7,12 +7,12 @@ The tunnel template shows up to twenty photos and videos flying past the camera 
 ## Decision
 
 - **Pictures.** When more than four lanes of plain pictures (local files without masks, adjustments or cutouts) sit on top of every video, `StillCards` draws them all as quads in one effect over the composed frame. Fewer pictures keep their own lanes. iOS and the web already draw every layer in one pass.
-- **Videos.** A card is a small still of its video (`<asset id>-still`) while it is far away, and plays only when it is close. At most two videos play at once, the background included: one card over a video, two over a photo.
-- **The background.** The template keeps one slot per pick in the main track, and the first one is the background. The other slots are only flown as cards, so `toEngineTimeline` sends the first one alone, zooming for the whole length and repeated when it is short. The timeline keeps its shape, so `ENGINE_SCHEMA_VERSION` stays.
-- **Layers.** Their ids start with `tunnel-`, and `syncNestedLayers` rebuilds them from the slots after every edit in the template editor.
-
-- **The burst.** The burst template keeps nineteen moving videos on screen and then cuts between them twelve times a second, which no phone can decode live. When the template is made, `extractShots` decodes each video once and saves short runs of eight framed pictures, 100 ms apart, plus the moments the cuts show. The cards play those runs, so only the background is a real video. The project stores the shots and `toEngineTimeline` places the cards (`withBurst`); changing the framing, the start or the video of a slot takes its shots again.
-- **Hundreds of pictures.** `StillCards` decodes them in the background in the order they appear and uploads each one the first time it is drawn. Wide pictures use textures half as tall, and crowds of more than 64 use 16-bit color: the burst's 190 pictures take about 110 MB.
+- **Videos.** A phone cannot decode every card, so when the template is made `extractShots` decodes each video once and saves short runs of small pictures, 100 ms apart. A far card plays its run back and forth, and becomes the real video when it is close. At most two videos play at once, the background included: one card over a video, two over a photo.
+- **Runs.** An overlay can carry `run`, the pictures it shows one after another and how long each one lasts, so a moving card is one layer instead of one per picture. This changed the timeline shape: `ENGINE_SCHEMA_VERSION` 15. The web engine unrolls runs into plain overlays (`unrolled`).
+- **The background.** The template keeps one slot per pick in the main track, and the first one is the background. The other slots are only flown as cards, so `toEngineTimeline` sends the first one alone, zooming for the whole length and repeated when it is short.
+- **Layers.** The project only stores a mark and the pictures the scene needs, with ids that start with `tunnel-` or `burst-`. `toEngineTimeline` places the cards (`tunnelScene`, `burstScene`). Changing the framing, the start or the video of a slot takes its shots again. Projects made before the runs keep showing the still of each video until then.
+- **The burst.** The burst template keeps nineteen moving videos on screen and then cuts between them twelve times a second. Its shots are framed runs of eight pictures plus the moments the cuts show, so only the background is a real video.
+- **Hundreds of pictures.** `StillCards` decodes them in the background in the order they appear and uploads each one shortly before it is drawn, at most two per frame. Wide pictures use textures half as tall, and crowds of more than 64 use 16-bit color: the burst's 190 pictures take about 110 MB.
 
 ## Consequences
 

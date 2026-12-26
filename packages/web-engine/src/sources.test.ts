@@ -88,6 +88,7 @@ test('a cutout matte resolves to its file and never plays as audio', () => {
         startUs: 0,
         chroma: null,
         mask: null,
+        run: null,
         blend: 'normal' as const,
         cutout: {
           uri: 'media/matte-a-0-2000000.mp4',
