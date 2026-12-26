@@ -3,6 +3,8 @@ import {
   type ExportPreference,
   LOUDNESS_TARGETS,
   SUBTITLE_FORMATS,
+  WATERMARK_EDGES,
+  WATERMARK_SIDES,
 } from '@trimo/core'
 import { Option, Schema } from 'effect'
 
@@ -22,6 +24,10 @@ const SavedPreference = Schema.Struct({
   ),
   gifWidth: Schema.optionalKey(Schema.Finite),
   gifFps: Schema.optionalKey(Schema.Finite),
+  watermark: Schema.optionalKey(Schema.Boolean),
+  watermarkSide: Schema.optionalKey(Schema.Literals(WATERMARK_SIDES)),
+  watermarkEdge: Schema.optionalKey(Schema.Literals(WATERMARK_EDGES)),
+  outro: Schema.optionalKey(Schema.Boolean),
 })
 
 const decode = Schema.decodeUnknownOption(

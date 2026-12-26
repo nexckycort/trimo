@@ -27,7 +27,7 @@ The mobile app also ships templates of its own, in `packages/core/src/built-in-t
 - Dragging the preview moves that crop (`panCrop`), so a horizontal video shows the part the user wants instead of its center. The crop travels with the video when two slots are swapped (`swapCoveredSlots`).
 - Every pick is cropped to the canvas (`coverSlot`), and a test checks that no camera move uncovers an edge.
 - It uses keyframes, clip effects and texts, never overlays or transitions: on Android those two switch the preview to the layered composition, which low-end phones play with fewer frames to spare. At most seven texts show at once, what one `OverlayEffect` draws in a pass. A test checks both.
-- The words are editable like in any template. There is no Trimo mark on the video: the app promises none.
+- The words are editable like in any template. There is no Trimo mark in the template: the watermark and the ending are export options, off by default.
 
 ## Why
 

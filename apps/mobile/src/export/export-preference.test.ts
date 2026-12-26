@@ -56,3 +56,15 @@ test('an unknown format or loudness falls back to no preference', () => {
   expect(decodeExportPreference('{"format":"mkv"}')).toBe(NO_PREFERENCE)
   expect(decodeExportPreference('{"loudness":"loud"}')).toBe(NO_PREFERENCE)
 })
+
+test('the watermark, its corner and the ending are kept', () => {
+  const preference = {
+    watermark: true,
+    watermarkSide: 'left',
+    watermarkEdge: 'top',
+    outro: true,
+  } as const
+  expect(decodeExportPreference(encodeExportPreference(preference))).toEqual(
+    preference
+  )
+})

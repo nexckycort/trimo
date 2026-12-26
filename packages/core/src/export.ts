@@ -3,6 +3,7 @@ import {
   standaloneAudioEndUs,
   toEngineTimeline,
 } from './engine.ts'
+import { OUTRO_US, type WatermarkPlace } from './export-branding.ts'
 import {
   DEFAULT_GIF,
   estimateGifBytes,
@@ -68,6 +69,9 @@ export type ExportSettings = {
   sizeLimitBytes: number | null
   subtitles: readonly SubtitleFormat[]
   gif: GifSettings
+  watermark: boolean
+  watermarkPlace: WatermarkPlace
+  outro: boolean
 }
 
 export type ExportOptions = {
@@ -165,6 +169,9 @@ export const defaultExportSettings = (project: Project): ExportSettings => ({
   sizeLimitBytes: null,
   subtitles: [],
   gif: DEFAULT_GIF,
+  watermark: false,
+  watermarkPlace: { side: 'right', edge: 'bottom' },
+  outro: false,
 })
 
 export type ExportPreference = {
@@ -179,6 +186,10 @@ export type ExportPreference = {
   readonly subtitles?: readonly SubtitleFormat[]
   readonly gifWidth?: number
   readonly gifFps?: number
+  readonly watermark?: boolean
+  readonly watermarkSide?: WatermarkPlace['side']
+  readonly watermarkEdge?: WatermarkPlace['edge']
+  readonly outro?: boolean
 }
 
 export const exportKind = (settings: ExportSettings): ExportFormat =>
@@ -219,6 +230,12 @@ export const preferredExportSettings = (
         GIF_FRAME_RATES.find((fps) => fps === preference.gifFps) ??
         defaults.gif.fps,
     },
+    watermark: preference.watermark ?? defaults.watermark,
+    watermarkPlace: {
+      side: preference.watermarkSide ?? defaults.watermarkPlace.side,
+      edge: preference.watermarkEdge ?? defaults.watermarkPlace.edge,
+    },
+    outro: preference.outro ?? defaults.outro,
   }
 }
 
@@ -324,9 +341,10 @@ export const estimateExportBytes = (
   rangeUs?: number
 ) => {
   const durationUs =
-    rangeUs ??
-    (projectEndUs(project) ||
-      (settings.audioOnly ? standaloneAudioEndUs(project) : 0))
+    (rangeUs ??
+      (projectEndUs(project) ||
+        (settings.audioOnly ? standaloneAudioEndUs(project) : 0))) +
+    (settings.outro ? OUTRO_US : 0)
   const kind = exportKind(settings)
   if (kind === 'gif')
     return estimateGifBytes(project.canvas, settings.gif, durationUs)

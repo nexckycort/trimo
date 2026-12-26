@@ -88,6 +88,7 @@ jobs:
             tests: >-
               tests/gallery.e2e.ts tests/text-animations.e2e.ts
               tests/text-fonts.e2e.ts tests/toolbar.e2e.ts
+              tests/export-branding.e2e.ts
           - shard: 6
             tests: >-
               tests/export-audio.e2e.ts tests/record.e2e.ts tests/settings.e2e.ts

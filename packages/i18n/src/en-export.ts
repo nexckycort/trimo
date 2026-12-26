@@ -96,6 +96,18 @@ export const enExport = {
     gifHint: 'Large GIFs grow quickly: pick a smaller width or frame rate',
     gifTooLong: (seconds: number) =>
       `A GIF this size can be at most ${seconds} seconds long. Shorten the project or pick a smaller size.`,
+    watermark: 'Trimo watermark',
+    watermarkHint: 'The name in a corner, small',
+    watermarkEdge: 'Watermark height',
+    watermarkSide: 'Watermark side',
+    watermarkPlaces: {
+      top: 'Top',
+      bottom: 'Bottom',
+      left: 'Left',
+      right: 'Right',
+    },
+    outro: 'Trimo ending',
+    outroHint: 'Two seconds with the logo after your video',
     subtitles: 'Also save subtitles',
     subtitlesHint: 'A separate file with the captions',
     subtitlesNone: 'This project has no captions',

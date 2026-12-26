@@ -995,3 +995,10 @@ export * from './font-catalog.ts'
 export * from './sound-catalog.ts'
 export * from './font-file.ts'
 export * from './font-library.ts'
+export {
+  type ExportBranding,
+  OUTRO_US,
+  WATERMARK_EDGES,
+  WATERMARK_SIDES,
+  withBranding,
+} from './export-branding.ts'
