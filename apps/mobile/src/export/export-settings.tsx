@@ -13,6 +13,7 @@ import {
   exportSizeBudget,
   gifMaxDurationUs,
   minimumSizeBytes,
+  OUTRO_US,
   preferredExportSettings,
   type Project,
   projectDurationUs,
@@ -81,16 +82,9 @@ export function ExportSettingsProvider({ children }: { children: ReactNode }) {
     frameRates
   )
   const kind = exportKind(preferred)
-  const hasSound = kind === 'video' || kind === 'audio'
   const subtitlesAvailable = subtitleCues(project).length > 0
-  const settings: ExportSettings = {
-    ...preferred,
-    codec: codecs.includes(preferred.codec) ? preferred.codec : 'h264',
-    loudness: hasSound ? preferred.loudness : 'off',
-    subtitles: hasSound && subtitlesAvailable ? preferred.subtitles : [],
-    sizeLimitBytes: kind === 'video' ? preferred.sizeLimitBytes : null,
-  }
-  const durationUs = projectEndUs(project)
+  const settings = settingsFor(kind, preferred, codecs, subtitlesAvailable)
+  const durationUs = projectEndUs(project) + (settings.outro ? OUTRO_US : 0)
   const gifLimitUs = gifMaxDurationUs(project.canvas, settings.gif)
   const gifTooLong = kind === 'gif' && durationUs > gifLimitUs
 
@@ -134,6 +128,24 @@ export function useExportSettings() {
       'Export options must be rendered inside ExportSettingsProvider'
     )
   return context
+}
+
+const settingsFor = (
+  kind: ExportFormat,
+  preferred: ExportSettings,
+  codecs: readonly ExportCodec[],
+  subtitlesAvailable: boolean
+): ExportSettings => {
+  const hasSound = kind === 'video' || kind === 'audio'
+  return {
+    ...preferred,
+    codec: codecs.includes(preferred.codec) ? preferred.codec : 'h264',
+    loudness: hasSound ? preferred.loudness : 'off',
+    subtitles: hasSound && subtitlesAvailable ? preferred.subtitles : [],
+    sizeLimitBytes: kind === 'video' ? preferred.sizeLimitBytes : null,
+    watermark: kind === 'video' && preferred.watermark,
+    outro: kind === 'video' && preferred.outro,
+  }
 }
 
 const preferenceFile = () => new File(Paths.document, 'export-settings.json')

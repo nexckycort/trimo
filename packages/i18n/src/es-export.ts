@@ -99,6 +99,10 @@ export const esExport: ExportStrings = {
       'Los GIF grandes crecen rápido: elige un ancho o unos fotogramas menores',
     gifTooLong: (seconds) =>
       `Un GIF de este tamaño puede durar como máximo ${seconds} segundos. Acorta el proyecto o elige un tamaño menor.`,
+    watermark: 'Marca de agua de Trimo',
+    watermarkHint: 'El nombre en una esquina, pequeño',
+    outro: 'Cierre de Trimo',
+    outroHint: 'Dos segundos con el logo después de tu video',
     subtitles: 'Guardar también los subtítulos',
     subtitlesHint: 'Un archivo aparte con los subtítulos',
     subtitlesNone: 'Este proyecto no tiene subtítulos',

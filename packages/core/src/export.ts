@@ -68,6 +68,8 @@ export type ExportSettings = {
   sizeLimitBytes: number | null
   subtitles: readonly SubtitleFormat[]
   gif: GifSettings
+  watermark: boolean
+  outro: boolean
 }
 
 export type ExportOptions = {
@@ -165,6 +167,8 @@ export const defaultExportSettings = (project: Project): ExportSettings => ({
   sizeLimitBytes: null,
   subtitles: [],
   gif: DEFAULT_GIF,
+  watermark: false,
+  outro: false,
 })
 
 export type ExportPreference = {
@@ -179,6 +183,8 @@ export type ExportPreference = {
   readonly subtitles?: readonly SubtitleFormat[]
   readonly gifWidth?: number
   readonly gifFps?: number
+  readonly watermark?: boolean
+  readonly outro?: boolean
 }
 
 export const exportKind = (settings: ExportSettings): ExportFormat =>
@@ -219,6 +225,8 @@ export const preferredExportSettings = (
         GIF_FRAME_RATES.find((fps) => fps === preference.gifFps) ??
         defaults.gif.fps,
     },
+    watermark: preference.watermark ?? defaults.watermark,
+    outro: preference.outro ?? defaults.outro,
   }
 }
 

@@ -3,6 +3,7 @@ import { ScrollView } from 'react-native'
 import { DropPanel } from '@/components/ui/drop-panel'
 import { createStyles } from '@/theme/use-theme'
 import { LoudnessOption, SubtitlesOption } from './export-audio-options'
+import { OutroOption, WatermarkOption } from './export-branding-options'
 import {
   AudioContainerOption,
   FcpxmlNote,
@@ -56,6 +57,10 @@ export function ExportSettingsPanel({
         <ForKind kinds={['video', 'audio']}>
           <LoudnessOption />
           <SubtitlesOption />
+        </ForKind>
+        <ForKind kinds={['video']}>
+          <WatermarkOption />
+          <OutroOption />
         </ForKind>
         <ForKind kinds={['fcpxml']}>
           <FcpxmlNote />

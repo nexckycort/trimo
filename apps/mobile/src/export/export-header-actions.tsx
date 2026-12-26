@@ -11,6 +11,7 @@ import {
 import { useTool } from '@/editor/tools/tool-context'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
+import { brandedProject } from './branding'
 import { useExportJob } from './export-job'
 import { useExportSettings } from './export-settings'
 
@@ -30,7 +31,7 @@ export function ExportHeaderActions() {
     if (playing.get()) await pause()
     useExportJob.setState({
       job: {
-        project: state.project,
+        project: await brandedProject(state.project, state.settings),
         settings: state.settings,
         waitForStabilization,
       },

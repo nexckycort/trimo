@@ -159,6 +159,8 @@ describe('defaultExportSettings', () => {
       sizeLimitBytes: null,
       subtitles: [],
       gif: { width: 480, fps: 15 },
+      watermark: false,
+      outro: false,
     })
   })
 })

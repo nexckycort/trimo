@@ -22,6 +22,8 @@ const SavedPreference = Schema.Struct({
   ),
   gifWidth: Schema.optionalKey(Schema.Finite),
   gifFps: Schema.optionalKey(Schema.Finite),
+  watermark: Schema.optionalKey(Schema.Boolean),
+  outro: Schema.optionalKey(Schema.Boolean),
 })
 
 const decode = Schema.decodeUnknownOption(
