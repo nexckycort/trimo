@@ -99,7 +99,7 @@ jobs:
 
       - uses: pnpm/setup@v3
         with:
-          cache: true
+          cache: false # unpacking the whole store takes longer than downloading one project's packages
           install: false
 
       - uses: oven-sh/setup-bun@v2
@@ -115,23 +115,35 @@ jobs:
         working-directory: .
         run: pnpm install --frozen-lockfile --filter .
 
-      - name: Lint
-        run: bun lint --max-warnings 0 # fail on warnings too
-
-      - name: Format
-        run: bun fmt --check
-
-      - name: Typecheck
-        run: bun run typecheck
-
-      - name: Build
-        if: matrix.project.build
-        run: bun run build
-
-      - name: Test
-        if: matrix.project.test != false
-        shell: bash # -o pipefail: fail when the tests fail, despite `tee`
-        run: bun run test:coverage 2>&1 | tee coverage.txt
+      # The checks only read the checkout, so they run at once, each with its own log.
+      - name: Check
+        shell: bash
+        env:
+          BUILD: ${{ matrix.project.build && 'bun run build' || '' }}
+          TEST: ${{ toJSON(matrix.project.test) != 'false' && 'bun run test:coverage' || '' }}
+        run: |
+          logs=$(mktemp -d)
+          names=() pids=()
+          start() {
+            names+=("$1")
+            (SECONDS=0; status=0; bash -c "$2" > "$logs/$1" 2>&1 || status=$?; echo "$SECONDS" > "$logs/$1.time"; exit "$status") &
+            pids+=($!)
+          }
+          start Lint 'bun lint --max-warnings 0' # fail on warnings too
+          start Format 'bun fmt --check'
+          start Typecheck 'bun run typecheck'
+          # Tests can read what the build writes.
+          [ -z "$BUILD$TEST" ] || start Test "${BUILD:-true} && ${TEST:-true}"
+          failed=()
+          for i in "${!pids[@]}"; do
+            name=${names[i]} result=passed
+            wait "${pids[i]}" || { result=failed; failed+=("$name"); }
+            echo "::group::$name $result in $(< "$logs/$name.time")s"
+            cat "$logs/$name"
+            echo '::endgroup::'
+          done
+          [ -z "$TEST" ] || cp "$logs/Test" coverage.txt
+          [ "${#failed[@]}" -eq 0 ] || { echo "::error::Failed: ${failed[*]}"; exit 1; }
 
       - name: Coverage summary
         if: always() && hashFiles(format('{0}/coverage.txt', matrix.project.dir)) != ''
