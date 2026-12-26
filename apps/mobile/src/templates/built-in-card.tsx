@@ -13,7 +13,7 @@ import { createStyles, useColors } from '@/theme/use-theme'
 export function BuiltInCard({
   testID,
   width,
-  poster,
+  cover,
   symbol,
   detail,
   texts,
@@ -21,7 +21,7 @@ export function BuiltInCard({
 }: {
   testID: string
   width: number
-  poster: ImageSourcePropType
+  cover: ImageSourcePropType
   symbol: SymbolViewProps['name']
   detail: string
   texts: { name: string; tagline: string; hint: string }
@@ -43,7 +43,7 @@ export function BuiltInCard({
       ]}
     >
       <View style={styles.cover}>
-        <Image source={poster} resizeMode='cover' style={styles.poster} />
+        <Image source={cover} resizeMode='cover' style={styles.image} />
         <View style={styles.play}>
           <SymbolView name={PLAY} size={18} tintColor={media.foreground} />
         </View>
@@ -90,7 +90,7 @@ const useStyles = createStyles((colors) => ({
     overflow: 'hidden',
     backgroundColor: colors.muted,
   },
-  poster: { width: '100%', height: '100%' },
+  image: { width: '100%', height: '100%' },
   play: {
     position: 'absolute',
     top: Spacing.sm,

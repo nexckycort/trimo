@@ -9,7 +9,7 @@ import {
 import { Spacing } from '@trimo/theme'
 import { ScrollView, Text, View } from 'react-native'
 import { strings } from '@/i18n/strings'
-import { NESTED_PHOTOS_POSTER, YEAR_END_POSTER } from '@/lib/built-in-templates'
+import { NESTED_PHOTOS_COVER, YEAR_END_COVER } from '@/lib/built-in-templates'
 import { useGrid } from '@/shell/use-grid'
 import { createStyles } from '@/theme/use-theme'
 import { BuiltInCard } from './built-in-card'
@@ -38,7 +38,7 @@ export function ExploreTemplates({
           <BuiltInCard
             testID='template-year-end'
             width={grid.cell}
-            poster={YEAR_END_POSTER}
+            cover={YEAR_END_COVER}
             symbol={CLOCK}
             detail={formatTimecode(YEAR_END_DURATION_US)}
             texts={strings.templates.yearEnd}
@@ -47,7 +47,7 @@ export function ExploreTemplates({
           <BuiltInCard
             testID='template-nested-photos'
             width={grid.cell}
-            poster={NESTED_PHOTOS_POSTER}
+            cover={NESTED_PHOTOS_COVER}
             symbol={PHOTO}
             detail={strings.templates.nestedPhotos.size}
             texts={strings.templates.nestedPhotos}
