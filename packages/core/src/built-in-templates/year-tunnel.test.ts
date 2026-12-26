@@ -69,15 +69,10 @@ const made = (picks: readonly Asset[]) => {
 const endOf = (overlay: Overlay) =>
   overlay.startUs + overlay.outUs - overlay.inUs
 const moments = Array.from({ length: 280 }, (_, index) => index * 50_000)
-const kindsAt = (project: Project, timeUs: number) =>
-  project.overlays
-    .filter((overlay) => overlay.startUs <= timeUs && timeUs < endOf(overlay))
-    .map((overlay) => project.assets[overlay.assetId]?.kind)
-
 describe('year tunnel', () => {
-  test.each([1, 6, 13, 20, 24])('lasts 14 seconds with %d picks', (count) => {
+  test.each([1, 7, 13, 20, 24])('lasts 14 seconds with %d picks', (count) => {
     const project = made(videos(count))
-    expect(project.clips).toHaveLength(Math.min(20, Math.max(6, count)))
+    expect(project.clips).toHaveLength(Math.min(20, Math.max(7, count)))
     expect(toEngineTimeline(project).durationUs).toBe(14_000_000)
     expect(Schema.is(Project)(project)).toBe(true)
   })
@@ -87,25 +82,48 @@ describe('year tunnel', () => {
     expect(Schema.is(Project)(template.project)).toBe(true)
   })
 
-  test('sends the room instead of the clips it hides', () => {
-    const timeline = toEngineTimeline(made(videos(12)))
-    expect(timeline.segments.map((segment) => segment.uri)).toEqual([
-      'file:///room.jpg',
-    ])
-    expect(timeline.overlays.some(({ id }) => id === 'tunnel-room')).toBe(false)
+  test('flies the cards over the first pick', () => {
+    const project = made(videos(12))
+    const timeline = toEngineTimeline(project)
+    expect(timeline.segments.map(({ uri }) => uri)).toEqual(
+      Array.from({ length: 2 }, () => videos(1)[0]?.uri ?? '')
+    )
+    expect(timeline.segments[1]?.startUs).toBe(9_000_000)
+    expect(timeline.segments[0]?.crop).toEqual(project.clips[0]?.crop)
+    expect(timeline.overlays.some(({ uri }) => uri === videos(1)[0]?.uri)).toBe(
+      false
+    )
   })
 
-  test('plays two videos at once at most', () => {
-    const project = made(videos(20))
+  test('keeps a clip added after the end', () => {
+    const project = made([photo, ...videos(8)])
+    const outro = project.clips[1]
+    if (!outro) throw new Error('No clip to repeat')
+    const longer = { ...project, clips: [...project.clips, outro] }
+    expect(toEngineTimeline(longer).segments).toHaveLength(2)
+  })
+
+  test.each([
+    ['one over a video', videos(20), 1],
+    ['two over a photo', [photo, ...videos(19)], 2],
+  ])('plays %s at most', (_, picks, most) => {
+    const project = made(picks)
     const playing = moments.map(
       (timeUs) =>
-        kindsAt(project, timeUs).filter((kind) => kind === 'video').length
+        project.overlays
+          .slice(1)
+          .filter(
+            (overlay) =>
+              overlay.startUs <= timeUs &&
+              timeUs < endOf(overlay) &&
+              project.assets[overlay.assetId]?.kind === 'video'
+          ).length
     )
-    expect(Math.max(...playing)).toBe(2)
+    expect(Math.max(...playing)).toBe(most)
   })
 
   test('keeps the videos in two lanes, below every picture', () => {
-    const { overlays, assets } = made(videos(20))
+    const { overlays, assets } = made([photo, ...videos(19)])
     const kinds = overlays.slice(1).map(({ assetId }) => assets[assetId]?.kind)
     expect(kinds.lastIndexOf('video')).toBeLessThan(kinds.indexOf('image'))
     const starts = overlays
@@ -119,9 +137,11 @@ describe('year tunnel', () => {
   test('shows every pick', () => {
     const project = made([...videos(19), photo])
     const shown = new Set(project.overlays.map(({ assetId }) => assetId))
-    project.clips.forEach(({ assetId }) =>
-      expect(shown.has(`${assetId}-still`)).toBe(true)
-    )
+    project.clips
+      .slice(1)
+      .forEach(({ assetId }) =>
+        expect(shown.has(`${assetId}-still`)).toBe(true)
+      )
   })
 
   test('flies every card out of the frame', () => {

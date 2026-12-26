@@ -15,13 +15,19 @@ import { MusicTab } from './music-tab'
 import { TextTab } from './text-tab'
 import { VideoTab } from './video-tab'
 
-export function TemplateTabs({ template }: { template: Template | null }) {
+export function TemplateTabs({
+  template,
+  onFrame,
+}: {
+  template: Template | null
+  onFrame: (clipId: string) => void
+}) {
   const [tab, setTab] = useState('video')
   return (
     <Tabs value={tab} onValueChange={setTab}>
       <View style={styles.content}>
         <TabsContent value='video'>
-          <VideoTab template={template} />
+          <VideoTab template={template} onFrame={onFrame} />
         </TabsContent>
         <TabsContent value='audio'>
           {template && isNestedTemplate(template.id) ? (
@@ -52,6 +58,6 @@ export function TemplateTabs({ template }: { template: Template | null }) {
 }
 
 const styles = StyleSheet.create({
-  content: { height: 200, paddingTop: Spacing.sm },
+  content: { height: 216, paddingTop: Spacing.sm },
   list: { paddingBottom: Spacing.sm },
 })

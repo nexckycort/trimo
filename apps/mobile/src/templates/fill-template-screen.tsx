@@ -186,6 +186,9 @@ export function FillTemplateScreen({
           selected={selected}
           onPress={pickSlot}
           onSwap={swap}
+          {...(template.id === YEAR_TUNNEL_ID && {
+            firstName: strings.templates.backdrop,
+          })}
         />
       </View>
       <View style={styles.footer}>

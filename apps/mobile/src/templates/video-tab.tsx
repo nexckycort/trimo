@@ -1,9 +1,11 @@
 import {
   addStills,
+  type Clip,
   coverSlot,
   fillSlot,
   formatSlotDuration,
   isBuiltInTemplate,
+  isTunnel,
   type Project,
   setClipVolume,
   slotFit,
@@ -15,9 +17,12 @@ import {
 import { Spacing } from '@trimo/theme'
 import { useEffect, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
-import { useAnimatedReaction, useDerivedValue } from 'react-native-reanimated'
+import {
+  type SharedValue,
+  useAnimatedReaction,
+  useDerivedValue,
+} from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
-import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { toast } from '@/components/ui/toast-store'
 import { VolumeControl } from '@/editor/audio/volume-control'
 import { useEditor, useProject } from '@/editor/editor-store'
@@ -26,39 +31,38 @@ import { strings } from '@/i18n/strings'
 import { deleteMediaFiles } from '@/lib/media-cleanup'
 import { nestedStills, pickForSlot } from '@/lib/template-media'
 import { createStyles } from '@/theme/use-theme'
+import { SlotActions, type SlotPanel } from './slot-actions'
 import { slotIndexAt } from './slot-drag'
 import { SlotStrip } from './slot-strip'
 import { SlotTrim } from './slot-trim'
 
-export function VideoTab({ template }: { template: Template | null }) {
+export function VideoTab({
+  template,
+  onFrame,
+}: {
+  template: Template | null
+  onFrame: (clipId: string) => void
+}) {
   const styles = useStyles()
   const { edit, seek, pause, playRange, playheadUs } = useTool()
   const project = useProject()
   const slots = templateSlots(project)
-  const starts = slots.map((shown) => shown.startUs)
-  const active = useDerivedValue(() => slotIndexAt(starts, playheadUs.get()))
-  const [selected, setSelected] = useState(() => active.get())
-  const [panel, setPanel] = useState<'trim' | 'volume' | null>(null)
+  const { active, selected, setSelected } = useSlotAtPlayhead(
+    slots.map((shown) => shown.startUs),
+    playheadUs
+  )
+  const [panel, setPanel] = useState<SlotPanel | null>(null)
   const slot = slots[selected] ?? slots[0]
   const clip = project.clips.find((candidate) => candidate.id === slot?.clipId)
+
+  const isVideo = slot?.kind === 'video'
+  const shownPanel = panel === 'trim' && !isVideo ? null : panel
+  const tunnel = isTunnel(project)
 
   const covers = project.clips.map((shown) => ({
     uri: project.assets[shown.assetId]?.uri,
     timeUs: shown.inUs,
   }))
-
-  const settling = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const settle = (index: number) => {
-    clearTimeout(settling.current)
-    settling.current = setTimeout(() => setSelected(index), SETTLE_MS)
-  }
-  useEffect(() => () => clearTimeout(settling.current), [])
-  useAnimatedReaction(
-    () => active.get(),
-    (index, previous) => {
-      if (previous !== null && index !== previous) scheduleOnRN(settle, index)
-    }
-  )
 
   const select = (index: number) => {
     setSelected(index)
@@ -68,7 +72,7 @@ export function VideoTab({ template }: { template: Template | null }) {
 
   const press = (index: number) => {
     const target = slots[index]
-    if (!target || panel === 'trim') {
+    if (!target || shownPanel === 'trim') {
       select(index)
       return
     }
@@ -123,7 +127,7 @@ export function VideoTab({ template }: { template: Template | null }) {
     select(to)
   }
 
-  const toggle = (next: 'trim' | 'volume') => {
+  const toggle = (next: SlotPanel) => {
     void pause()
     setPanel((current) => (current === next ? null : next))
   }
@@ -137,69 +141,86 @@ export function VideoTab({ template }: { template: Template | null }) {
         selected={selected}
         onPress={press}
         onSwap={swap}
+        {...(tunnel && { firstName: strings.templates.backdrop })}
       />
-      {panel === null ? (
-        <Text style={styles.hint}>
-          {`${strings.templates.reframeHint}\n${strings.templates.swapHint}`}
-        </Text>
-      ) : null}
-      {slot && clip && panel === 'trim' ? (
-        <SlotTrim key={clip.id} clipId={clip.id} startUs={slot.startUs} />
-      ) : null}
-      {slot && clip && panel === 'volume' ? (
-        <VolumeControl
-          label={strings.audio.clipVolume}
-          value={clip.volume}
-          onCommit={(volume) =>
-            edit((current) => setClipVolume(current, clip.id, volume))
-          }
-        />
-      ) : null}
-      <View style={styles.actions}>
-        <Button variant='ghost' size='sm' onPress={replace}>
-          <ButtonIcon name={REPLACE} />
-          <ButtonText>{strings.timing.replace}</ButtonText>
-        </Button>
-        <Button
-          variant={panel === 'trim' ? 'secondary' : 'ghost'}
-          size='sm'
-          accessibilityState={{ expanded: panel === 'trim' }}
-          onPress={() => toggle('trim')}
-        >
-          <ButtonIcon name={TRIM} />
-          <ButtonText>{strings.templates.trim}</ButtonText>
-        </Button>
-        <Button
-          variant={panel === 'volume' ? 'secondary' : 'ghost'}
-          size='sm'
-          accessibilityState={{ expanded: panel === 'volume' }}
-          onPress={() => toggle('volume')}
-        >
-          <ButtonIcon name={VOLUME} />
-          <ButtonText>{strings.audio.volume}</ButtonText>
-        </Button>
-      </View>
+      <SlotDetail
+        panel={shownPanel}
+        clip={clip}
+        startUs={slot?.startUs ?? 0}
+        isVideo={isVideo}
+      />
+      <SlotActions
+        panel={shownPanel}
+        canTrim={isVideo}
+        onToggle={toggle}
+        onReplace={replace}
+        onFrame={
+          clip && (!tunnel || selected === 0)
+            ? () => {
+                void pause()
+                onFrame(clip.id)
+              }
+            : undefined
+        }
+      />
     </View>
   )
 }
 
-const SETTLE_MS = 150
+function SlotDetail({
+  panel,
+  clip,
+  startUs,
+  isVideo,
+}: {
+  panel: SlotPanel | null
+  clip: Clip | undefined
+  startUs: number
+  isVideo: boolean
+}) {
+  const styles = useStyles()
+  const { edit } = useTool()
+  if (clip && panel === 'trim')
+    return <SlotTrim key={clip.id} clipId={clip.id} startUs={startUs} />
+  if (clip && panel === 'volume')
+    return (
+      <VolumeControl
+        label={strings.audio.clipVolume}
+        value={clip.volume}
+        onCommit={(volume) =>
+          edit((current) => setClipVolume(current, clip.id, volume))
+        }
+      />
+    )
+  return (
+    <Text style={styles.hint}>
+      {isVideo ? strings.templates.swapHint : strings.templates.trimPhoto}
+    </Text>
+  )
+}
 
-const REPLACE = {
-  ios: 'arrow.triangle.2.circlepath',
-  android: 'swap_horiz',
-  web: 'swap_horiz',
-} as const
-const TRIM = {
-  ios: 'scissors',
-  android: 'content_cut',
-  web: 'content_cut',
-} as const
-const VOLUME = {
-  ios: 'speaker.wave.2',
-  android: 'volume_up',
-  web: 'volume_up',
-} as const
+const useSlotAtPlayhead = (
+  starts: readonly number[],
+  playheadUs: SharedValue<number>
+) => {
+  const active = useDerivedValue(() => slotIndexAt(starts, playheadUs.get()))
+  const [selected, setSelected] = useState(() => active.get())
+  const settling = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const settle = (index: number) => {
+    clearTimeout(settling.current)
+    settling.current = setTimeout(() => setSelected(index), SETTLE_MS)
+  }
+  useEffect(() => () => clearTimeout(settling.current), [])
+  useAnimatedReaction(
+    () => active.get(),
+    (index, previous) => {
+      if (previous !== null && index !== previous) scheduleOnRN(settle, index)
+    }
+  )
+  return { active, selected, setSelected }
+}
+
+const SETTLE_MS = 150
 
 const useStyles = createStyles((colors) => ({
   tab: { flex: 1, justifyContent: 'space-between' },
@@ -207,11 +228,6 @@ const useStyles = createStyles((colors) => ({
     color: colors.mutedForeground,
     fontSize: 13,
     textAlign: 'center',
-    paddingHorizontal: Spacing.lg,
-  },
-  actions: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
     paddingHorizontal: Spacing.lg,
   },
 }))

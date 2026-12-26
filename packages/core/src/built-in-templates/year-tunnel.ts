@@ -2,7 +2,6 @@ import {
   type Asset,
   type Clip,
   CLIP_FRAMING,
-  CLIP_TRANSFORM,
   createProject,
   type Project,
   type TextOverlay,
@@ -11,11 +10,12 @@ import { type Template, TEMPLATE_VERSION } from '../template.ts'
 import { clamp } from '../timeline.ts'
 import { stillIdOf } from './nested-layers.ts'
 import {
+  backdropMark,
   isTunnel,
   roomPoint,
   roomScaleAt,
   roomTimes,
-  TUNNEL_ROOM,
+  TUNNEL_BACKDROP,
   TUNNEL_US,
   TUNNEL_WHITES,
   tunnelLayers,
@@ -23,10 +23,11 @@ import {
 } from './tunnel-layers.ts'
 
 export const YEAR_TUNNEL_ID = 'built-in-year-tunnel-2026'
-export const MIN_TUNNEL_PICKS = 6
+export const MIN_TUNNEL_PICKS = 7
 export const MAX_TUNNEL_PICKS = 20
 const SAMPLE_PICKS = 12
 const STILL_LONG_SIDE = 720
+const ROOM_ID = `${YEAR_TUNNEL_ID}-room`
 
 const YEAR = { x: 0.486, y: 0.327 }
 const YEAR_SIZE = 0.092
@@ -50,7 +51,7 @@ export const yearTunnelTemplate = (input: {
   room: Picture
   whites: TunnelWhites
 }): Template => {
-  const room = picture(TUNNEL_ROOM, input.room)
+  const room = picture(ROOM_ID, input.room)
   const project: Project = {
     ...createProject({ id: YEAR_TUNNEL_ID, name: input.name, now: 0 }),
     canvas: { width: 1920, height: 1080, fps: 30 },
@@ -58,18 +59,7 @@ export const yearTunnelTemplate = (input: {
       [room, ...tunnelWhites(input.whites)].map((asset) => [asset.id, asset])
     ),
     texts: yearTexts(input.note),
-    overlays: [
-      {
-        id: TUNNEL_ROOM,
-        assetId: room.id,
-        startUs: 0,
-        inUs: 0,
-        outUs: TUNNEL_US,
-        transform: CLIP_TRANSFORM,
-        keyframes: [],
-        volume: 0,
-      },
-    ],
+    overlays: [backdropMark(room.id)],
   }
   return {
     version: TEMPLATE_VERSION,
@@ -84,7 +74,9 @@ export const tunnelWhites = (whites: TunnelWhites): Asset[] =>
   TUNNEL_WHITES.map((shape) => picture(tunnelWhiteId(shape), whites[shape]))
 
 export const yearTunnelFor = (template: Template, count: number): Template => {
-  const room = template.project.overlays.find(({ id }) => id === TUNNEL_ROOM)
+  const room = template.project.overlays.find(
+    ({ id }) => id === TUNNEL_BACKDROP
+  )
   if (!room || count === 0) return template
   return {
     ...template,
@@ -109,6 +101,13 @@ export const tunnelStills = (project: Project) =>
           : []
       })
     : []
+
+export const tunnelPicks = (media: readonly Asset[], count: number) => {
+  const cards = media.length > 1 ? media.slice(1) : media
+  return Array.from({ length: count }, (_, index) =>
+    index === 0 ? media[0] : cards[(index - 1) % cards.length]
+  )
+}
 
 const withSlots = (project: Project, assetId: string, count: number) =>
   tunnelLayers({
@@ -181,12 +180,12 @@ const onWall = (
     text,
     startUs,
     endUs,
-    color: '#0b0b0c',
+    color: '#ffffff',
     background: false,
     font: 'ArchivoBlack-Regular',
     align: 'center',
     stroke: null,
-    shadow: false,
+    shadow: true,
     animIn: none,
     animOut: none,
     ...look,

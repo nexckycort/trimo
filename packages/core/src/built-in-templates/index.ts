@@ -14,7 +14,7 @@ import {
   swapSlots,
   type Template,
 } from '../template.ts'
-import { isNestedBy, nestLayers } from './nested-layers.ts'
+import { isNestedBy, nestLayers, spotOf } from './nested-layers.ts'
 import {
   MAX_NESTED_PHOTOS,
   NESTED_PHOTOS_ID,
@@ -32,6 +32,7 @@ import { isTunnel, tunnelLayers } from './tunnel-layers.ts'
 import { YEAR_END_CLOSING_SLOTS, YEAR_END_ID } from './year-end.ts'
 import {
   MAX_TUNNEL_PICKS,
+  tunnelPicks,
   tunnelStills,
   YEAR_TUNNEL_ID,
   yearTunnelFor,
@@ -88,11 +89,29 @@ export const missingStills = (project: Project) => [
   ...tunnelStills(project),
 ]
 
-export const syncNestedLayers = (project: Project): Project => {
-  if (isTunnel(project)) return tunnelLayers(project)
-  const style = [NESTED_VIDEOS_STYLE, NESTED_PHOTOS_STYLE].find((candidate) =>
+export const nestedInside = (project: Project, clipId: string) => {
+  const style = nestedStyleOf(project)
+  const index = project.clips.findIndex((clip) => clip.id === clipId)
+  const clip = project.clips[index - 1]
+  const asset = clip && project.assets[clip.assetId]
+  return style && asset
+    ? {
+        asset,
+        clip,
+        ...spotOf(style, index),
+        scale: style.restingScale,
+      }
+    : null
+}
+
+const nestedStyleOf = (project: Project) =>
+  [NESTED_VIDEOS_STYLE, NESTED_PHOTOS_STYLE].find((candidate) =>
     isNestedBy(project, candidate)
   )
+
+export const syncNestedLayers = (project: Project): Project => {
+  if (isTunnel(project)) return tunnelLayers(project)
+  const style = nestedStyleOf(project)
   return style ? nestLayers(project, style) : project
 }
 
@@ -112,9 +131,9 @@ export const templateForPicks = (
 export const assignPicks = (template: Template, picks: Picks): Picks => {
   if (isNestedTemplate(template.id)) {
     const media = picks.filter((pick) => pick !== undefined)
-    return templateForPicks(template, media).project.clips.map((_, index) =>
-      media.at(index % media.length)
-    )
+    const slots = templateForPicks(template, media).project.clips
+    if (template.id === YEAR_TUNNEL_ID) return tunnelPicks(media, slots.length)
+    return slots.map((_, index) => media.at(index % media.length))
   }
   return isBuiltInTemplate(template.id)
     ? spreadPicks(template.project, picks)

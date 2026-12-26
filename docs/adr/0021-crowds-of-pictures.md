@@ -7,8 +7,8 @@ The tunnel template shows up to twenty photos and videos flying past the camera 
 ## Decision
 
 - **Pictures.** When more than four lanes of plain pictures (local files without masks, adjustments or cutouts) sit on top of every video, `StillCards` draws them all as quads in one effect over the composed frame. Fewer pictures keep their own lanes. iOS and the web already draw every layer in one pass.
-- **Videos.** A card is a small still of its video (`<asset id>-still`) while it is far away, and plays only when it is close. The layers are laid out so at most two videos play at once.
-- **The covered main track.** The template keeps one slot per pick in the main track, hidden behind the picture of the room. `toEngineTimeline` sends that picture instead of the silent clips it fully covers, so nothing decodes a video nobody sees. This holds for any project, and the timeline keeps its shape, so `ENGINE_SCHEMA_VERSION` stays.
+- **Videos.** A card is a small still of its video (`<asset id>-still`) while it is far away, and plays only when it is close. At most two videos play at once, the background included: one card over a video, two over a photo.
+- **The background.** The template keeps one slot per pick in the main track, and the first one is the background. The other slots are only flown as cards, so `toEngineTimeline` sends the first one alone, zooming for the whole length and repeated when it is short. The timeline keeps its shape, so `ENGINE_SCHEMA_VERSION` stays.
 - **Layers.** Their ids start with `tunnel-`, and `syncNestedLayers` rebuilds them from the slots after every edit in the template editor.
 
 ## Consequences
