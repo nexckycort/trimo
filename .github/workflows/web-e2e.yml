@@ -60,7 +60,7 @@ jobs:
 
       - uses: pnpm/setup@v3
         with:
-          cache: true
+          cache: false # unpacking the whole store takes longer than downloading these packages
           install: false
 
       - uses: oven-sh/setup-bun@v2
