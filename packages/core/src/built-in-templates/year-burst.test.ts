@@ -4,7 +4,7 @@ import { toEngineTimeline } from '../engine.ts'
 import { videoAsset } from '../fixtures.test-support.ts'
 import { type Asset, type Overlay, Project } from '../project.ts'
 import { projectFromTemplate } from '../template.ts'
-import { pruneAssets } from '../timeline.ts'
+import { projectEndUs, pruneAssets } from '../timeline.ts'
 import { burstScene } from './burst-layers.ts'
 import {
   addStills,
@@ -15,6 +15,7 @@ import {
   missingShots,
   syncNestedLayers,
   templateForPicks,
+  templateSong,
   yearBurstTemplate,
 } from './index.ts'
 
@@ -39,6 +40,7 @@ const template = yearBurstTemplate({
   shade: picture(480, 270),
   vignette: picture(480, 270),
   shadow: picture(160, 90),
+  song: { uri: 'file:///song.m4a', durationUs: 14_000_000 },
 })
 
 const videos = (count: number) =>
@@ -163,5 +165,16 @@ describe('year burst', () => {
       project.clips[1]?.assetId ?? '',
     ])
     expect(missing[0]?.shots[0]?.crop.left).toBe(0.5)
+  })
+})
+
+test('comes with its song, up to the end of the video', () => {
+  const project = made(videos(20))
+  const song = templateSong(template)!
+  expect(project.assets[song.id]).toEqual(song)
+  expect(project.audioClips).toHaveLength(1)
+  expect(project.audioClips[0]).toMatchObject({
+    assetId: song.id,
+    outUs: projectEndUs(project),
   })
 })

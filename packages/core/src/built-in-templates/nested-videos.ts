@@ -16,6 +16,12 @@ import {
   nestLayers,
   stillIdOf,
 } from './nested-layers.ts'
+import {
+  refitTemplateMusic,
+  setTemplateMusic,
+  type Song,
+  songAsset,
+} from './template-music.ts'
 
 export const NESTED_VIDEOS_ID = 'built-in-nested-videos-2026'
 
@@ -62,6 +68,7 @@ export const nestedVideosTemplate = (input: {
   name: string
   poster: Picture
   dust: Picture
+  song: Song
 }): Template => {
   const poster = picture(`${NESTED_VIDEOS_ID}-poster`, input.poster)
   const dust = picture(`${NESTED_VIDEOS_ID}-dust`, input.dust)
@@ -70,16 +77,19 @@ export const nestedVideosTemplate = (input: {
     id: NESTED_VIDEOS_ID,
     name: input.name,
     createdAt: 0,
-    project: withVideoCount(
-      {
-        ...createProject({ id: NESTED_VIDEOS_ID, name: input.name, now: 0 }),
-        canvas: { width: 1920, height: 1080, fps: 30 },
-        assets: { [poster.id]: poster, [dust.id]: dust },
-        overlays: [dustLayer(dust.id, 0)],
-      },
-      poster.id,
-      SAMPLE_VIDEOS,
-      CLOSING_US
+    project: setTemplateMusic(
+      withVideoCount(
+        {
+          ...createProject({ id: NESTED_VIDEOS_ID, name: input.name, now: 0 }),
+          canvas: { width: 1920, height: 1080, fps: 30 },
+          assets: { [poster.id]: poster, [dust.id]: dust },
+          overlays: [dustLayer(dust.id, 0)],
+        },
+        poster.id,
+        SAMPLE_VIDEOS,
+        CLOSING_US
+      ),
+      songAsset(`${NESTED_VIDEOS_ID}-music-1`, input.song)
     ),
   }
 }
@@ -91,13 +101,15 @@ export const nestedVideosFor = (template: Template, picks: Picks): Template => {
   const last = picks[(count - 1) % picks.length]
   return {
     ...template,
-    project: withVideoCount(
-      template.project,
-      poster.assetId,
-      count,
-      last?.kind === 'video'
-        ? clamp(last.durationUs, TURN_US, CLOSING_US)
-        : CLOSING_US
+    project: refitTemplateMusic(
+      withVideoCount(
+        template.project,
+        poster.assetId,
+        count,
+        last?.kind === 'video'
+          ? clamp(last.durationUs, TURN_US, CLOSING_US)
+          : CLOSING_US
+      )
     ),
   }
 }

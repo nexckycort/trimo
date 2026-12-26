@@ -1,8 +1,25 @@
 import type { Asset, Project } from '../project.ts'
+import type { Template } from '../template.ts'
 import { clamp } from '../timeline.ts'
 import { clipsDurationUs } from './nested-layers.ts'
 
+export type Song = Pick<Asset, 'uri' | 'durationUs'>
+
 const MUSIC_FADE_US = 1_000_000
+
+export const songAsset = (id: string, song: Song): Asset => ({
+  id,
+  uri: song.uri,
+  kind: 'audio',
+  durationUs: song.durationUs,
+  width: 0,
+  height: 0,
+})
+
+export const templateSong = (template: Template) => {
+  const music = template.project.audioClips[0]
+  return music ? template.project.assets[music.assetId] : undefined
+}
 
 export const setTemplateMusic = (project: Project, asset: Asset): Project => {
   if (asset.kind === 'image') return project
@@ -24,6 +41,12 @@ export const setTemplateMusic = (project: Project, asset: Asset): Project => {
       },
     ],
   }
+}
+
+export const refitTemplateMusic = (project: Project): Project => {
+  const music = project.audioClips[0]
+  const asset = music && project.assets[music.assetId]
+  return asset ? setTemplateMusic(project, asset) : project
 }
 
 export const musicStartRange = (project: Project) => {

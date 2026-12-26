@@ -31,10 +31,14 @@ test('the nested photos template plays each photo inside the next one', async ({
   expect(playbackErrors(device)).toBe(0)
 
   await screen.getByText('Audio', { exact: true }).tap()
+  await expect(screen.getByText(/^Template music · /)).toBeVisible()
+  await screen.getByRole('button', 'Remove').tap()
   await screen.getByRole('button', 'Choose music').tap()
   await screen.getByText('Extract from a video', { exact: true }).tap()
   await pickSeeded(screen, SEEDED.a)
   await expect(screen.getByText(/^Your song · /)).toBeVisible({
     timeout: 20_000,
   })
+  await screen.getByRole('button', 'Use the template music').tap()
+  await expect(screen.getByText(/^Template music · /)).toBeVisible()
 })

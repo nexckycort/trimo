@@ -1,200 +1,59 @@
-import { $ } from 'bun'
-import {
-  createBus,
-  createFilter,
-  createNoise,
-  duck,
-  echo,
-  frequency,
-  master,
-  mix,
-  play,
-  reverb,
-  saw,
-  toWav,
-} from './synth.ts'
+import { createBand, range } from './band.ts'
 
-const BEAT_S = 0.5
 const DROP = 8
 const BREAK = 24
 const FINALE = 30
 const FAREWELL = 54
 const END = 62
 
-const lengthS = END * BEAT_S
-const drums = createBus(lengthS)
-const synths = createBus(lengthS)
-const bells = createBus(lengthS)
-const effects = createBus(lengthS)
-const noise = createNoise(2026)
+const {
+  bass,
+  bell,
+  chord,
+  clap,
+  hat,
+  hiss,
+  impact,
+  kick,
+  pump,
+  rewind,
+  riser,
+  save,
+  sub,
+  tick,
+} = createBand({ beatS: 0.5, lengthS: END * 0.5, seed: 2026 })
 
-const range = (from: number, to: number, step: number) =>
-  Array.from(
-    { length: Math.ceil((to - from) / step) },
-    (_, index) => from + index * step
-  )
-
-const kick = (beat: number, gain = 0.95) =>
-  play(drums, beat * BEAT_S, 0.32, gain, 0, (time) => {
-    const phase = 46 * time + (120 / 32) * (1 - Math.exp(-32 * time))
-    return (
-      Math.sin(2 * Math.PI * phase) * Math.exp(-time * 9) +
-      noise() * 0.3 * Math.exp(-time * 400)
-    )
-  })
-
-const clap = (beat: number, gain = 0.5) => {
-  const filter = createFilter()
-  play(drums, beat * BEAT_S, 0.25, gain, 0.05, (time) => {
-    const burst = time < 0.03 ? 1 - (time % 0.01) * 70 : Math.exp(-time * 18)
-    return filter(noise(), 1700, 0.7).band * burst * 1.6
-  })
-}
-
-const hat = (beat: number, gain: number, decay = 55) => {
-  const filter = createFilter()
-  play(
-    drums,
-    beat * BEAT_S,
-    0.16,
-    gain,
-    beat % 1 === 0.5 ? 0.25 : -0.25,
-    (time) => filter(noise(), 6200, 1).high * Math.exp(-time * decay)
-  )
-}
-
-const chord = (
-  beat: number,
-  beats: number,
-  notes: readonly number[],
-  gain: number,
-  cutoff: (progress: number) => number
-) =>
-  notes.forEach((note) =>
-    [-1, 0, 1].forEach((side) => {
-      const filter = createFilter()
-      const pitch = frequency(note) * (1 + side * 0.006)
-      const offset = Math.abs(noise())
-      play(
-        synths,
-        beat * BEAT_S,
-        beats * BEAT_S,
-        gain / notes.length,
-        side * 0.75,
-        (time, progress) =>
-          filter(saw(pitch * time + offset), cutoff(progress), 0.9).low *
-          Math.min(1, time * 80)
-      )
-    })
-  )
-
-const bass = (beat: number, beats: number, note: number, gain = 0.5) => {
-  const filter = createFilter()
-  const pitch = frequency(note)
-  play(synths, beat * BEAT_S, beats * BEAT_S, gain, 0, (time) => {
-    const body = Math.sin(2 * Math.PI * pitch * time) * 0.8
-    return (
-      body +
-      filter(saw(pitch * time), 260 + 900 * Math.exp(-time * 14), 0.6).low * 0.7
-    )
-  })
-}
-
-const bell = (
-  beat: number,
-  beats: number,
-  note: number,
-  gain: number,
-  pan = 0
-) => {
-  const pitch = frequency(note)
-  play(bells, beat * BEAT_S, beats * BEAT_S + 0.5, gain, pan, (time) => {
-    const shine = Math.sin(2 * Math.PI * pitch * 3.5 * time)
-    return (
-      Math.sin(2 * Math.PI * pitch * time + shine * 1.8 * Math.exp(-time * 9)) *
-      Math.exp(-time * 3.2) *
-      Math.min(1, time * 400)
-    )
-  })
-}
-
-const riser = (beat: number, beats: number, gain: number) => {
-  const filter = createFilter()
-  play(
-    effects,
-    beat * BEAT_S,
-    beats * BEAT_S,
-    gain,
-    0,
-    (_, progress) =>
-      filter(noise(), 300 + 5500 * progress ** 2, 0.35).band * progress ** 2
-  )
-}
-
-const impact = (beat: number, gain: number) => {
-  const filter = createFilter()
-  play(effects, beat * BEAT_S, 2.4, gain, 0, (time) => {
-    const boom = Math.sin(
-      2 * Math.PI * (34 * time + (60 / 9) * (1 - Math.exp(-9 * time)))
-    )
-    const crash = filter(noise(), 5200, 1.1).high
-    return boom * Math.exp(-time * 2.6) + crash * 0.32 * Math.exp(-time * 2.4)
-  })
-}
-
-const tick = (beat: number, gain: number, pitch = 1900) =>
-  play(
-    effects,
-    beat * BEAT_S,
-    0.06,
-    gain,
-    0,
-    (time) => Math.sin(2 * Math.PI * pitch * time) * Math.exp(-time * 90)
-  )
-
-const rewind = (beat: number, beats: number, gain: number) => {
-  const filter = createFilter()
-  play(effects, beat * BEAT_S, beats * BEAT_S, gain, 0, (time, progress) => {
-    const flutter =
-      0.55 + 0.45 * Math.sin(2 * Math.PI * (9 + 14 * progress) * time)
-    const squeal = saw((420 + 900 * progress) * time * (1 + progress)) * 0.12
-    return (
-      filter(noise() * 0.5 + squeal, 900 + 2600 * progress, 0.5).band * flutter
-    )
-  })
-}
-
-const DM = [62, 65, 69, 72]
-const BB = [58, 62, 65, 69]
-const F = [60, 65, 69, 72]
-const C = [60, 64, 67, 72]
+const B_MINOR = [59, 62, 66, 69]
+const G = [55, 59, 62, 66]
+const D = [57, 62, 66, 69]
+const A = [57, 61, 64, 69]
 
 chord(
   0,
   4,
-  DM.map((note) => note - 12),
+  B_MINOR.map((note) => note - 12),
   0.3,
   (at) => 260 + 260 * at
 )
 chord(
   4,
   4,
-  BB.map((note) => note - 12),
+  G.map((note) => note - 12),
   0.34,
   (at) => 420 + 2400 * at ** 2
 )
 range(0, 8, 1).forEach((beat) => tick(beat, 0.22, beat % 2 === 0 ? 1500 : 1900))
-play(effects, 0, 8 * BEAT_S, 0.018, 0, () => noise())
+hiss(8, 0.018)
 rewind(0, 1.6, 0.4)
 rewind(6.4, 1.6, 0.6)
 riser(4, 4, 0.75)
 
 impact(DROP, 0.8)
 const DROP_BARS = [
-  { at: 8, notes: DM, root: 38 },
-  { at: 12, notes: BB, root: 34 },
-  { at: 16, notes: F, root: 41 },
-  { at: 20, notes: C, root: 36 },
+  { at: 8, notes: B_MINOR, root: 35 },
+  { at: 12, notes: G, root: 31 },
+  { at: 16, notes: D, root: 38 },
+  { at: 20, notes: A, root: 33 },
 ]
 DROP_BARS.forEach(({ at, notes, root }) => {
   ;[0, 1.5, 3].forEach((offset, index) =>
@@ -218,9 +77,9 @@ range(DROP + 1, BREAK, 2).forEach((beat) => clap(beat))
 range(DROP, BREAK, 0.5).forEach((beat) => hat(beat, beat % 1 ? 0.3 : 0.12))
 range(BREAK - 1, BREAK, 0.25).forEach((beat) => clap(beat, 0.28))
 
-chord(BREAK, 3, BB, 0.36, () => 1100)
-chord(BREAK + 3, 3, C, 0.38, (at) => 1100 + 900 * at)
-;[77, 74, 70, 76, 72, 79].forEach((note, index) =>
+chord(BREAK, 3, G, 0.36, () => 1100)
+chord(BREAK + 3, 3, A, 0.38, (at) => 1100 + 900 * at)
+;[74, 71, 67, 73, 69, 76].forEach((note, index) =>
   bell(BREAK + index, 1, note, 0.24, index % 2 ? 0.3 : -0.3)
 )
 
@@ -231,13 +90,13 @@ range(FINALE - 2, FINALE, 0.25).forEach((beat) =>
 
 impact(FINALE, 1.05)
 const FINALE_BARS = [
-  { at: 30, beats: 4, notes: F, root: 41 },
-  { at: 34, beats: 4, notes: C, root: 36 },
-  { at: 38, beats: 4, notes: DM, root: 38 },
-  { at: 42, beats: 4, notes: BB, root: 34 },
-  { at: 46, beats: 4, notes: F, root: 41 },
-  { at: 50, beats: 2, notes: BB, root: 34 },
-  { at: 52, beats: 2, notes: C, root: 36 },
+  { at: 30, beats: 4, notes: D, root: 38 },
+  { at: 34, beats: 4, notes: A, root: 33 },
+  { at: 38, beats: 4, notes: B_MINOR, root: 35 },
+  { at: 42, beats: 4, notes: G, root: 31 },
+  { at: 46, beats: 4, notes: D, root: 38 },
+  { at: 50, beats: 2, notes: G, root: 31 },
+  { at: 52, beats: 2, notes: A, root: 33 },
 ]
 FINALE_BARS.forEach(({ at, beats, notes, root }) => {
   chord(at, beats, notes, 0.66, (progress) => 5600 - 2600 * progress)
@@ -252,27 +111,27 @@ range(FINALE, FAREWELL, 0.5).forEach((beat) =>
 )
 
 const MELODY = [
-  [29, 1, 72],
-  [30, 1.5, 81],
-  [31.5, 0.5, 79],
-  [32, 2, 77],
-  [34, 1.5, 79],
-  [35.5, 0.5, 76],
-  [36, 2, 72],
-  [38, 1.5, 77],
-  [39.5, 0.5, 76],
-  [40, 2, 74],
-  [42, 1.5, 77],
-  [43.5, 0.5, 79],
-  [44, 2, 82],
-  [46, 1.5, 84],
-  [47.5, 0.5, 81],
-  [48, 2, 77],
-  [50, 1, 82],
-  [51, 1, 81],
-  [52, 1, 79],
-  [53, 1, 76],
-  [54, 4, 77],
+  [29, 1, 69],
+  [30, 1.5, 78],
+  [31.5, 0.5, 76],
+  [32, 2, 74],
+  [34, 1.5, 76],
+  [35.5, 0.5, 73],
+  [36, 2, 69],
+  [38, 1.5, 74],
+  [39.5, 0.5, 73],
+  [40, 2, 71],
+  [42, 1.5, 74],
+  [43.5, 0.5, 76],
+  [44, 2, 79],
+  [46, 1.5, 81],
+  [47.5, 0.5, 78],
+  [48, 2, 74],
+  [50, 1, 79],
+  [51, 1, 78],
+  [52, 1, 76],
+  [53, 1, 73],
+  [54, 4, 74],
 ] as const
 MELODY.forEach(([beat, beats, note]) => {
   bell(beat, beats, note, 0.42, -0.1)
@@ -282,39 +141,23 @@ MELODY.forEach(([beat, beats, note]) => {
 
 impact(FAREWELL, 0.7)
 kick(FAREWELL, 0.8)
-chord(FAREWELL, 4, [53, ...F], 0.4, (at) => 2600 * (1 - at) + 700)
-chord(58, 2, BB, 0.3, () => 1000)
-chord(60, 2, [53, ...F], 0.3, (at) => 1000 * (1 - at) + 300)
-bass(FAREWELL, 3.6, 29, 0.36)
+chord(FAREWELL, 4, [50, ...D], 0.4, (at) => 2600 * (1 - at) + 700)
+chord(58, 2, G, 0.3, () => 1000)
+chord(60, 2, [50, ...D], 0.3, (at) => 1000 * (1 - at) + 300)
+bass(FAREWELL, 3.6, 26, 0.36)
 ;[
-  [56, 72],
-  [57, 74],
-  [58, 77],
-  [59, 81],
-  [60, 84],
+  [56, 69],
+  [57, 71],
+  [58, 74],
+  [59, 78],
+  [60, 81],
 ].forEach(([beat, note]) => bell(beat!, 2, note!, 0.22, 0.2))
 
-duck(
-  synths,
-  [...range(DROP, BREAK, 1), ...range(FINALE, FAREWELL + 1, 1)].map(
-    (beat) => beat * BEAT_S
-  ),
-  0.72
+range(4, DROP, 0.5).forEach((beat) => clap(beat, 0.08 + (beat - 4) * 0.05))
+;[...DROP_BARS, ...FINALE_BARS].forEach((bar) =>
+  sub(bar.at, 'beats' in bar ? bar.beats : 4, bar.root + 12, 0.3)
 )
-echo(bells, BEAT_S * 0.75, 0.32)
 
-const output = createBus(lengthS)
-const sends = createBus(lengthS)
-mix(sends, bells, 0.5)
-mix(sends, synths, 0.16)
-mix(sends, effects, 0.3)
-mix(output, drums, 0.85)
-mix(output, synths, 0.8)
-mix(output, bells, 0.85)
-mix(output, effects, 0.7)
-mix(output, reverb(sends), 0.5)
-master(output, 0.9, 2)
+pump([...range(DROP, BREAK, 1), ...range(FINALE, FAREWELL + 1, 1)], 0.82)
 
-const wav = `${process.env.TMPDIR ?? '/tmp'}/year-end.wav`
-await Bun.write(wav, toWav(output))
-await $`ffmpeg -loglevel error -y -i ${wav} -c:a aac -b:a 160k -movflags +faststart ${new URL('../../apps/mobile/assets/templates/year-end-music.m4a', import.meta.url).pathname}`
+await save('year-end', { drive: 0.74, fadeS: 2, echoBeats: 0.75, room: 0.5 })

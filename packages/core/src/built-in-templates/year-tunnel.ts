@@ -7,6 +7,7 @@ import {
 import { type Template, TEMPLATE_VERSION } from '../template.ts'
 import { clamp } from '../timeline.ts'
 import { backdropMark, evenSlots, type Picture, picture } from './backdrop.ts'
+import { setTemplateMusic, type Song, songAsset } from './template-music.ts'
 import {
   roomPoint,
   roomScaleAt,
@@ -44,6 +45,7 @@ export const yearTunnelTemplate = (input: {
   note: string
   room: Picture
   whites: TunnelWhites
+  song: Song
 }): Template => {
   const room = picture(ROOM_ID, input.room)
   const project: Project = {
@@ -60,7 +62,10 @@ export const yearTunnelTemplate = (input: {
     id: YEAR_TUNNEL_ID,
     name: input.name,
     createdAt: 0,
-    project: withSlots(project, room.id, SAMPLE_PICKS),
+    project: setTemplateMusic(
+      withSlots(project, room.id, SAMPLE_PICKS),
+      songAsset(`${YEAR_TUNNEL_ID}-music-1`, input.song)
+    ),
   }
 }
 

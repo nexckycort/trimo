@@ -15,6 +15,7 @@ import {
   nestedVideosTemplate,
   syncNestedLayers,
   templateForPicks,
+  templateSong,
 } from './index.ts'
 
 const image = { uri: 'file:///poster.jpg', width: 1280, height: 720 }
@@ -22,6 +23,7 @@ const template = nestedVideosTemplate({
   name: 'Nested',
   poster: image,
   dust: image,
+  song: { uri: 'file:///song.m4a', durationUs: 22_950_000 },
 })
 
 const video = (id: string, durationUs = 20_000_000): Asset => ({
@@ -169,5 +171,16 @@ describe('nested videos', () => {
         expect(Math.abs(center - 0.5)).toBeLessThanOrEqual((scale - 1) / 2)
       })
     )
+  })
+})
+
+test('comes with its song, up to the end of the video', () => {
+  const project = made(videos(MAX_NESTED_VIDEOS))
+  const song = templateSong(template)!
+  expect(project.assets[song.id]).toEqual(song)
+  expect(project.audioClips).toHaveLength(1)
+  expect(project.audioClips[0]).toMatchObject({
+    assetId: song.id,
+    outUs: projectEndUs(project),
   })
 })

@@ -12,6 +12,12 @@ import {
   type NestedStyle,
   nestLayers,
 } from './nested-layers.ts'
+import {
+  refitTemplateMusic,
+  setTemplateMusic,
+  type Song,
+  songAsset,
+} from './template-music.ts'
 
 export const NESTED_PHOTOS_ID = 'built-in-nested-photos-2026'
 
@@ -46,6 +52,7 @@ export const nestedPhotosTemplate = (input: {
   name: string
   words: NestedPhotosWords
   poster: Pick<Asset, 'uri' | 'width' | 'height'>
+  song: Song
 }): Template => {
   const poster: Asset = {
     ...input.poster,
@@ -58,18 +65,21 @@ export const nestedPhotosTemplate = (input: {
     id: NESTED_PHOTOS_ID,
     name: input.name,
     createdAt: 0,
-    project: withPhotoCount(
-      {
-        ...createProject({ id: NESTED_PHOTOS_ID, name: input.name, now: 0 }),
-        canvas: { width: 1440, height: 1080, fps: 30 },
-        assets: { [poster.id]: poster },
-        texts: [
-          caption('left', input.words.left, 0.135),
-          caption('right', input.words.right, 0.85),
-        ],
-      },
-      poster.id,
-      SAMPLE_PHOTOS
+    project: setTemplateMusic(
+      withPhotoCount(
+        {
+          ...createProject({ id: NESTED_PHOTOS_ID, name: input.name, now: 0 }),
+          canvas: { width: 1440, height: 1080, fps: 30 },
+          assets: { [poster.id]: poster },
+          texts: [
+            caption('left', input.words.left, 0.135),
+            caption('right', input.words.right, 0.85),
+          ],
+        },
+        poster.id,
+        SAMPLE_PHOTOS
+      ),
+      songAsset(`${NESTED_PHOTOS_ID}-music-1`, input.song)
     ),
   }
 }
@@ -82,10 +92,12 @@ export const nestedPhotosFor = (
   if (!poster || photoCount === 0) return template
   return {
     ...template,
-    project: withPhotoCount(
-      template.project,
-      poster.assetId,
-      clamp(photoCount, MIN_NESTED_PHOTOS, MAX_NESTED_PHOTOS)
+    project: refitTemplateMusic(
+      withPhotoCount(
+        template.project,
+        poster.assetId,
+        clamp(photoCount, MIN_NESTED_PHOTOS, MAX_NESTED_PHOTOS)
+      )
     ),
   }
 }

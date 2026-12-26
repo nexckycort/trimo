@@ -6,6 +6,7 @@ import {
   type Project,
 } from '../project.ts'
 import { type Template, TEMPLATE_VERSION } from '../template.ts'
+import { songAsset } from './template-music.ts'
 import {
   DROP_SHOTS,
   FAREWELL_SHOTS,
@@ -39,14 +40,10 @@ export const yearEndTemplate = (input: {
     kind: 'image',
     durationUs: 0,
   }
-  const music: Asset = {
-    id: `${YEAR_END_ID}-music-4`,
+  const music = songAsset(`${YEAR_END_ID}-music-5`, {
     uri: input.musicUri,
-    kind: 'audio',
     durationUs: YEAR_END_DURATION_US,
-    width: 0,
-    height: 0,
-  }
+  })
   const project: Project = {
     ...createProject({ id: YEAR_END_ID, name: input.name, now: 0 }),
     assets: {

@@ -13,6 +13,7 @@ import {
   frameUs,
   isBurst,
 } from './burst-layers.ts'
+import { setTemplateMusic, type Song, songAsset } from './template-music.ts'
 
 export const YEAR_BURST_ID = 'built-in-year-burst-2026'
 export const MIN_BURST_PICKS = 7
@@ -38,6 +39,7 @@ export const yearBurstTemplate = (input: {
   shade: Picture
   vignette: Picture
   shadow: Picture
+  song: Song
 }): Template => {
   const sample = picture(SAMPLE_ID, input.sample)
   const assets = [
@@ -58,7 +60,10 @@ export const yearBurstTemplate = (input: {
     id: YEAR_BURST_ID,
     name: input.name,
     createdAt: 0,
-    project: withSlots(project, sample.id, SAMPLE_PICKS),
+    project: setTemplateMusic(
+      withSlots(project, sample.id, SAMPLE_PICKS),
+      songAsset(`${YEAR_BURST_ID}-music-1`, input.song)
+    ),
   }
 }
 

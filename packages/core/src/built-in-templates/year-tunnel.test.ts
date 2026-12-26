@@ -4,6 +4,7 @@ import { toEngineTimeline } from '../engine.ts'
 import { videoAsset } from '../fixtures.test-support.ts'
 import { type Asset, type Overlay, Project } from '../project.ts'
 import { projectFromTemplate, setSlotStart } from '../template.ts'
+import { projectEndUs } from '../timeline.ts'
 import {
   addStills,
   arrangePicks,
@@ -13,6 +14,7 @@ import {
   missingShots,
   syncNestedLayers,
   templateForPicks,
+  templateSong,
   yearTunnelTemplate,
 } from './index.ts'
 import { tunnelScene } from './tunnel-layers.ts'
@@ -27,6 +29,7 @@ const template = yearTunnelTemplate({
   note: 'next',
   room: { uri: 'file:///room.jpg', width: 2560, height: 1440 },
   whites: { wide: white(64, 36), tall: white(36, 64), square: white(64, 64) },
+  song: { uri: 'file:///song.m4a', durationUs: 14_000_000 },
 })
 
 const videos = (count: number, durationUs = 9_000_000) =>
@@ -232,5 +235,16 @@ describe('year tunnel', () => {
       .overlays.filter(({ id }) => id.startsWith('tunnel-video'))
       .forEach(({ outUs }) => expect(outUs).toBeLessThanOrEqual(800_000))
     expect(Schema.is(Project)(project)).toBe(true)
+  })
+})
+
+test('comes with its song, up to the end of the video', () => {
+  const project = made(videos(20))
+  const song = templateSong(template)!
+  expect(project.assets[song.id]).toEqual(song)
+  expect(project.audioClips).toHaveLength(1)
+  expect(project.audioClips[0]).toMatchObject({
+    assetId: song.id,
+    outUs: projectEndUs(project),
   })
 })

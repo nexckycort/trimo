@@ -18,12 +18,14 @@ import {
   setTemplateMusic,
   syncNestedLayers,
   templateForPicks,
+  templateSong,
 } from './index.ts'
 
 const template = nestedPhotosTemplate({
   name: 'Nested',
   words: { left: 'my 2026', right: 'in pictures' },
   poster: { uri: 'file:///poster.jpg', width: 1440, height: 1080 },
+  song: { uri: 'file:///song.m4a', durationUs: 26_900_000 },
 })
 
 const photo = (id: string, width: number, height: number): Asset => ({
@@ -95,6 +97,23 @@ test('has one slot for each photo, and repeats them when there are too few', () 
   expect(ids(0)).toEqual(Array.from({ length: 10 }, () => undefined))
 })
 
+test('comes with its song, as long as the video', () => {
+  const song = templateSong(template)!
+  ;[3, 10, MAX_NESTED_PHOTOS].forEach((count) => {
+    const project = made(
+      Array.from({ length: count }, (_, index) => photo(`p-${index}`, 4, 3))
+    )
+    expect(project.assets[song.id]).toEqual(song)
+    expect(project.audioClips).toHaveLength(1)
+    expect(project.audioClips[0]).toMatchObject({
+      assetId: song.id,
+      startUs: 0,
+      inUs: 0,
+      outUs: projectEndUs(project),
+    })
+  })
+})
+
 test('plays the chosen song for as long as it lasts, up to the end of the video', () => {
   const project = made(photos)
   const long = setTemplateMusic(project, audioAsset('long', 200_000_000))
@@ -110,7 +129,7 @@ test('plays the chosen song for as long as it lasts, up to the end of the video'
 })
 
 test('plays the part of the song that was chosen', () => {
-  const project = made(photos)
+  const project = removeTemplateMusic(made(photos))
   const lengthUs = projectEndUs(project)
   const song = setTemplateMusic(project, audioAsset('long', 200_000_000))
   expect(musicStartRange(project)).toBeNull()

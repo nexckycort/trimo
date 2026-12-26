@@ -4,6 +4,8 @@ import {
   formatSlotDuration,
   removeTemplateMusic,
   setTemplateMusic,
+  type Template,
+  templateSong,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { Text, View } from 'react-native'
@@ -16,16 +18,24 @@ import { createStyles } from '@/theme/use-theme'
 import { MusicPart } from './music-part'
 import { SoundMenu } from './sound-menu'
 
-export function MusicTab() {
+export function MusicTab({ template }: { template: Template }) {
   const styles = useStyles()
   const { edit, seek } = useTool()
   const music = audioSlots(useProject())[0]
+  const original = templateSong(template)
   const words = strings.templates.nestedPhotos
 
   const choose = (asset: Asset) => {
     edit((current) => setTemplateMusic(current, asset))
     seek(0)
   }
+
+  const restoreButton = original ? (
+    <Button variant='ghost' size='sm' onPress={() => choose(original)}>
+      <ButtonText>{words.templateMusic}</ButtonText>
+    </Button>
+  ) : null
+  const isOriginal = music?.assetId === original?.id
 
   if (!music)
     return (
@@ -36,13 +46,16 @@ export function MusicTab() {
             <ButtonText>{words.chooseMusic}</ButtonText>
           </DropdownMenuButton>
         </SoundMenu>
+        {restoreButton}
       </View>
     )
   return (
     <View style={styles.panel}>
       <View style={styles.row}>
         <Text style={styles.label} numberOfLines={1}>
-          {words.musicLength(formatSlotDuration(music.durationUs))}
+          {(isOriginal ? words.templateMusicLength : words.musicLength)(
+            formatSlotDuration(music.durationUs)
+          )}
         </Text>
         <Button
           variant='ghost'
@@ -58,6 +71,7 @@ export function MusicTab() {
         </SoundMenu>
       </View>
       <MusicPart />
+      {isOriginal ? null : restoreButton}
     </View>
   )
 }

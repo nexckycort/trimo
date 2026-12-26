@@ -75,6 +75,8 @@ export const esTemplates: TemplateStrings = {
       add: 'Agregar',
       music: 'Elige la canción de tu video.',
       musicLength: (duration) => `Tu canción · ${duration}`,
+      templateMusicLength: (duration) => `Música de la plantilla · ${duration}`,
+      templateMusic: 'Usar la música de la plantilla',
       musicPart: 'Arrastra para elegir la parte que suena',
       chooseMusic: 'Elegir música',
       changeMusic: 'Cambiar',

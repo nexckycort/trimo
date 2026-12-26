@@ -31,7 +31,7 @@ export function TemplateTabs({
         </TabsContent>
         <TabsContent value='audio'>
           {template && isNestedTemplate(template.id) ? (
-            <MusicTab />
+            <MusicTab template={template} />
           ) : (
             <AudioTab template={template} />
           )}
