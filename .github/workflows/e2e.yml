@@ -100,6 +100,7 @@ jobs:
             tests: >-
               tests/share-in.e2e.ts tests/audio-waveform.e2e.ts
               tests/export-black.e2e.ts tests/template-swap.e2e.ts
+              tests/template-playback.e2e.ts
           - shard: 9
             tests: >-
               tests/mix-check.e2e.ts tests/crop.e2e.ts tests/regressions.e2e.ts
