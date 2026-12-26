@@ -7,8 +7,8 @@ const MUSIC = require('../../assets/templates/year-end-music.m4a')
 
 export const loadYearEndTemplate = async () => {
   const [posterUri, musicUri] = await Promise.all([
-    importBundled(YEAR_END_POSTER, `${YEAR_END_ID}-poster.jpg`),
-    importBundled(MUSIC, `${YEAR_END_ID}-music-3.m4a`),
+    importBundled(YEAR_END_POSTER, `${YEAR_END_ID}-poster-2.jpg`),
+    importBundled(MUSIC, `${YEAR_END_ID}-music-4.m4a`),
   ])
   return yearEndTemplate({
     name: strings.templates.yearEnd.name,

@@ -20,7 +20,7 @@ A template is a finished project the user can reuse by swapping its media. The t
 
 ### Built-in templates
 
-The mobile app also ships templates of its own, in `packages/core/src/built-in-templates/`. The first one is the year-end recap (`yearEndTemplate`): 26 slots in 25 seconds, cut to a 120 BPM track.
+The mobile app also ships templates of its own, in `packages/core/src/built-in-templates/`. The first one is the year-end recap (`yearEndTemplate`): 34 slots in 31 seconds, cut to a 120 BPM track.
 
 - A built-in template is an ordinary `Template` built in memory from the app's language, never a file in `templates/`, so it can't be renamed or deleted. Its poster and its music are copied to `media/` when it is opened. `loadTemplate` resolves its id like any other, so the sidecar and restoring the original music work unchanged.
 - The user may pick fewer items than slots: `spreadPicks` repeats them in order and closes with the videos when there are any, and `arrangePicks` starts a repeated video at a different moment each time.

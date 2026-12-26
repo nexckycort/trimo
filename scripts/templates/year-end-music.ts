@@ -18,8 +18,8 @@ const BEAT_S = 0.5
 const DROP = 8
 const BREAK = 24
 const FINALE = 30
-const FAREWELL = 42
-const END = 50
+const FAREWELL = 54
+const END = 62
 
 const lengthS = END * BEAT_S
 const drums = createBus(lengthS)
@@ -233,8 +233,11 @@ impact(FINALE, 1.05)
 const FINALE_BARS = [
   { at: 30, beats: 4, notes: F, root: 41 },
   { at: 34, beats: 4, notes: C, root: 36 },
-  { at: 38, beats: 2, notes: BB, root: 34 },
-  { at: 40, beats: 2, notes: C, root: 36 },
+  { at: 38, beats: 4, notes: DM, root: 38 },
+  { at: 42, beats: 4, notes: BB, root: 34 },
+  { at: 46, beats: 4, notes: F, root: 41 },
+  { at: 50, beats: 2, notes: BB, root: 34 },
+  { at: 52, beats: 2, notes: C, root: 36 },
 ]
 FINALE_BARS.forEach(({ at, beats, notes, root }) => {
   chord(at, beats, notes, 0.66, (progress) => 5600 - 2600 * progress)
@@ -248,23 +251,30 @@ range(FINALE, FAREWELL, 0.5).forEach((beat) =>
   hat(beat, beat % 1 ? 0.32 : 0.14)
 )
 
-const AULD_LANG_SYNE = [
+const MELODY = [
   [29, 1, 72],
-  [30, 1.5, 77],
-  [31.5, 0.5, 77],
-  [32, 1, 77],
-  [33, 1, 81],
+  [30, 1.5, 81],
+  [31.5, 0.5, 79],
+  [32, 2, 77],
   [34, 1.5, 79],
-  [35.5, 0.5, 77],
-  [36, 1, 79],
-  [37, 1, 81],
+  [35.5, 0.5, 76],
+  [36, 2, 72],
   [38, 1.5, 77],
-  [39.5, 0.5, 74],
-  [40, 1, 74],
-  [41, 1, 72],
-  [42, 4, 77],
+  [39.5, 0.5, 76],
+  [40, 2, 74],
+  [42, 1.5, 77],
+  [43.5, 0.5, 79],
+  [44, 2, 82],
+  [46, 1.5, 84],
+  [47.5, 0.5, 81],
+  [48, 2, 77],
+  [50, 1, 82],
+  [51, 1, 81],
+  [52, 1, 79],
+  [53, 1, 76],
+  [54, 4, 77],
 ] as const
-AULD_LANG_SYNE.forEach(([beat, beats, note]) => {
+MELODY.forEach(([beat, beats, note]) => {
   bell(beat, beats, note, 0.42, -0.1)
   bell(beat, beats, note + 12, 0.15, 0.3)
   chord(beat, beats, [note], 0.2, () => 3800)
@@ -273,15 +283,15 @@ AULD_LANG_SYNE.forEach(([beat, beats, note]) => {
 impact(FAREWELL, 0.7)
 kick(FAREWELL, 0.8)
 chord(FAREWELL, 4, [53, ...F], 0.4, (at) => 2600 * (1 - at) + 700)
-chord(46, 2, BB, 0.3, () => 1000)
-chord(48, 2, [53, ...F], 0.3, (at) => 1000 * (1 - at) + 300)
+chord(58, 2, BB, 0.3, () => 1000)
+chord(60, 2, [53, ...F], 0.3, (at) => 1000 * (1 - at) + 300)
 bass(FAREWELL, 3.6, 29, 0.36)
 ;[
-  [44, 72],
-  [45, 74],
-  [46, 77],
-  [47, 81],
-  [48, 84],
+  [56, 72],
+  [57, 74],
+  [58, 77],
+  [59, 81],
+  [60, 84],
 ].forEach(([beat, note]) => bell(beat!, 2, note!, 0.22, 0.2))
 
 duck(

@@ -32,7 +32,6 @@ const template = yearEndTemplate({
     remember: 'remember?',
     verbs: ['LAUGHED', 'TRAVELED', 'DANCED', 'LOVED'],
     thanks: 'thank you',
-    happy: 'Happy new year',
   },
   poster: { uri: 'file:///poster.jpg', width: 1080, height: 1920 },
   musicUri: 'file:///music.m4a',

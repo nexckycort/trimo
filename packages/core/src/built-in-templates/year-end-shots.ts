@@ -88,10 +88,28 @@ export const FINALE_SHOTS: readonly Shot[] = [
     effect: { kind: 'flash', intensity: 1 },
   },
   { beats: 2, move: whip(1), filter: bright },
+  { beats: 1, move: punch, filter: bright },
+  { beats: 1, move: whip(-1), filter: bright },
   { beats: 2, move: pull, filter: bright },
-  { beats: 2, move: whip(-1), filter: bright },
+  {
+    beats: 2,
+    move: punch,
+    filter: bright,
+    effect: { kind: 'flash', intensity: 0.7 },
+  },
   { beats: 2, move: tilt(1), filter: bright },
-  { beats: 2, move: punch, filter: bright },
+  { beats: 1, move: punch, filter: bright },
+  { beats: 1, move: whip(1), filter: bright },
+  { beats: 2, move: pull, filter: bright },
+  {
+    beats: 2,
+    move: punch,
+    filter: bright,
+    effect: { kind: 'flash', intensity: 0.7 },
+  },
+  { beats: 2, move: whip(-1), filter: bright },
+  { beats: 2, move: tilt(-1), filter: bright },
+  { beats: 2, move: pull, filter: bright },
 ]
 
 const closing = {

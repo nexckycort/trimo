@@ -60,7 +60,6 @@ export const enTemplates = {
           string,
         ],
         thanks: 'thank you\nfor being here',
-        happy: 'Happy\nnew year',
       },
     },
   },

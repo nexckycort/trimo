@@ -40,7 +40,7 @@ export const yearEndTemplate = (input: {
     durationUs: 0,
   }
   const music: Asset = {
-    id: `${YEAR_END_ID}-music-3`,
+    id: `${YEAR_END_ID}-music-4`,
     uri: input.musicUri,
     kind: 'audio',
     durationUs: YEAR_END_DURATION_US,
