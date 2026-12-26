@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native'
 import { strings } from '@/i18n/strings'
 import { Cover, CoverPlaceholder } from '@/projects/project-card'
 import { createStyles } from '@/theme/use-theme'
+import { CHIP_HEIGHT, CHIP_WIDTH } from './slot-drag'
 
 export const SlotChip = memo(function SlotChip({
   index,
@@ -14,6 +15,7 @@ export const SlotChip = memo(function SlotChip({
   selected,
   invalid,
   onPress,
+  onMove,
 }: {
   index: number
   durationUs: number
@@ -22,6 +24,7 @@ export const SlotChip = memo(function SlotChip({
   selected: boolean
   invalid: boolean
   onPress: (index: number) => void
+  onMove: (index: number, step: 1 | -1) => void
 }) {
   const styles = useStyles()
   const duration = formatSlotDuration(durationUs)
@@ -30,6 +33,11 @@ export const SlotChip = memo(function SlotChip({
       accessibilityRole='button'
       accessibilityLabel={strings.templates.slot(index + 1, duration)}
       accessibilityState={{ selected }}
+      accessibilityHint={strings.templates.swapHint}
+      accessibilityActions={ACTIONS}
+      onAccessibilityAction={(event) =>
+        onMove(index, event.nativeEvent.actionName === 'next' ? 1 : -1)
+      }
       onPress={() => onPress(index)}
       style={[
         styles.chip,
@@ -46,10 +54,15 @@ export const SlotChip = memo(function SlotChip({
   )
 })
 
+const ACTIONS = [
+  { name: 'previous', label: strings.templates.moveBack },
+  { name: 'next', label: strings.templates.moveForward },
+]
+
 const useStyles = createStyles((colors) => ({
   chip: {
-    width: 60,
-    height: 76,
+    width: CHIP_WIDTH,
+    height: CHIP_HEIGHT,
     borderRadius: 10,
     borderCurve: 'continuous',
     overflow: 'hidden',

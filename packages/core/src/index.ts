@@ -103,6 +103,7 @@ export {
   type SlotFit,
   slotFit,
   slotStartRange,
+  swapSlots,
   type Template,
   TEMPLATE_VERSION,
   type TemplateSlot,
@@ -116,6 +117,7 @@ export {
   formatSlotDuration,
   pickFits,
   type Picks,
+  swapPicks,
 } from './template-picks.ts'
 export {
   type DecodedTemplate,

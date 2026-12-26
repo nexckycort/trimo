@@ -139,6 +139,28 @@ export const setSlotStart = (
   return fillSlot(project, clipId, asset, inUs)
 }
 
+export const swapSlots = (
+  project: Project,
+  clipId: string,
+  otherId: string
+): Project => {
+  const clip = project.clips.find((candidate) => candidate.id === clipId)
+  const other = project.clips.find((candidate) => candidate.id === otherId)
+  const asset = clip && project.assets[clip.assetId]
+  const otherAsset = other && project.assets[other.assetId]
+  if (!asset || !otherAsset || clip === other) return project
+  const fit =
+    slotFit(project, clip.id, otherAsset) === 'fits' &&
+    slotFit(project, other.id, asset) === 'fits'
+  if (!fit) return project
+  return fillSlot(
+    fillSlot(project, clip.id, otherAsset, other.inUs),
+    other.id,
+    asset,
+    clip.inUs
+  )
+}
+
 export const fillSlots = (
   project: Project,
   picks: readonly (Asset | undefined)[]

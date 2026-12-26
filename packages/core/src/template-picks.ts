@@ -27,5 +27,11 @@ export const droppedPicks = (previous: Picks, next: Picks) =>
       asset !== undefined && !next.some((kept) => kept?.id === asset.id)
   )
 
+export const swapPicks = (picks: Picks, from: number, to: number): Picks =>
+  picks.map((pick, index) => {
+    if (index === from) return picks[to]
+    return index === to ? picks[from] : pick
+  })
+
 export const formatSlotDuration = (durationUs: number) =>
   `${(durationUs / 1_000_000).toFixed(1)}s`
