@@ -12,6 +12,7 @@ import { useTool } from '@/editor/tools/tool-context'
 import { strings } from '@/i18n/strings'
 import { pickAudio } from '@/lib/media-import'
 import { createStyles } from '@/theme/use-theme'
+import { MusicPart } from './music-part'
 
 export function MusicTab() {
   const styles = useStyles()
@@ -37,20 +38,23 @@ export function MusicTab() {
       </View>
     )
   return (
-    <View style={styles.row}>
-      <Text style={styles.label} numberOfLines={1}>
-        {words.musicLength(formatSlotDuration(music.durationUs))}
-      </Text>
-      <Button
-        variant='ghost'
-        size='sm'
-        onPress={() => edit(removeTemplateMusic)}
-      >
-        <ButtonText>{words.removeMusic}</ButtonText>
-      </Button>
-      <Button variant='secondary' size='sm' onPress={choose}>
-        <ButtonText>{words.changeMusic}</ButtonText>
-      </Button>
+    <View style={styles.panel}>
+      <View style={styles.row}>
+        <Text style={styles.label} numberOfLines={1}>
+          {words.musicLength(formatSlotDuration(music.durationUs))}
+        </Text>
+        <Button
+          variant='ghost'
+          size='sm'
+          onPress={() => edit(removeTemplateMusic)}
+        >
+          <ButtonText>{words.removeMusic}</ButtonText>
+        </Button>
+        <Button variant='secondary' size='sm' onPress={choose}>
+          <ButtonText>{words.changeMusic}</ButtonText>
+        </Button>
+      </View>
+      <MusicPart />
     </View>
   )
 }
@@ -61,6 +65,7 @@ const useStyles = createStyles((colors) => ({
     gap: Spacing.md,
     padding: Spacing.lg,
   },
+  panel: { gap: Spacing.md },
   hint: { color: colors.mutedForeground, fontSize: 14, textAlign: 'center' },
   row: {
     flexDirection: 'row',

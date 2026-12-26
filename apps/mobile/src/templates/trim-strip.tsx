@@ -1,13 +1,7 @@
-import type { Asset } from '@trimo/core'
 import { media } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
-import { memo, useEffect, useState } from 'react'
-import {
-  type AccessibilityActionEvent,
-  Image,
-  StyleSheet,
-  View,
-} from 'react-native'
+import { type ReactNode, useEffect, useState } from 'react'
+import { type AccessibilityActionEvent, StyleSheet, View } from 'react-native'
 import {
   GestureDetector,
   useCompetingGestures,
@@ -24,28 +18,27 @@ import { accessibilityStep } from '@/components/ui/slider-math'
 import { MIN_TOUCH, radius } from '@/components/ui/tokens'
 import { createStyles } from '@/theme/use-theme'
 import { formatTrimTime, startAt, windowLeft, windowSize } from './trim-window'
-import { FILM_FRAMES, useFilmstrip } from './use-filmstrip'
 
 const grab = () => {
   void Haptics.selectionAsync()
 }
 
 export function TrimStrip({
-  asset,
   inUs,
   lengthUs,
   maxInUs,
   live,
   accessibilityLabel,
   onCommit,
+  children,
 }: {
-  asset: Asset
   inUs: number
   lengthUs: number
   maxInUs: number
   live: SharedValue<number>
   accessibilityLabel: string
   onCommit: (inUs: number) => void
+  children: ReactNode
 }) {
   const styles = useStyles()
   const [width, setWidth] = useState(0)
@@ -119,7 +112,7 @@ export function TrimStrip({
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
         style={styles.strip}
       >
-        <Film asset={asset} />
+        {children}
         <Animated.View style={[styles.dim, before]} />
         <Animated.View style={[styles.dim, after]} />
         <Animated.View style={[styles.window, { width: size }, frame]} />
@@ -128,34 +121,7 @@ export function TrimStrip({
   )
 }
 
-const Film = memo(function Film({ asset }: { asset: Asset }) {
-  const frames = useFilmstrip(asset)
-  return (
-    <View style={film.row}>
-      {SLOTS.map((slot) => (
-        <View key={slot} style={film.cell}>
-          {frames[slot] ? (
-            <Image
-              source={{ uri: frames[slot] }}
-              resizeMode='cover'
-              fadeDuration={150}
-              style={StyleSheet.absoluteFill}
-            />
-          ) : null}
-        </View>
-      ))}
-    </View>
-  )
-})
-
-const SLOTS = Array.from({ length: FILM_FRAMES }, (_, index) => index)
-
 const ACTIONS = [{ name: 'increment' }, { name: 'decrement' }]
-
-const film = StyleSheet.create({
-  row: { ...StyleSheet.absoluteFill, flexDirection: 'row' },
-  cell: { flex: 1, overflow: 'hidden' },
-})
 
 const useStyles = createStyles((colors) => ({
   strip: {

@@ -117,6 +117,34 @@ export const setTemplateMusic = (project: Project, asset: Asset): Project => {
   }
 }
 
+export const musicStartRange = (project: Project) => {
+  const music = project.audioClips[0]
+  const asset = music && project.assets[music.assetId]
+  if (!asset) return null
+  const lengthUs = music.outUs - music.inUs
+  return {
+    asset,
+    inUs: music.inUs,
+    lengthUs,
+    maxInUs: Math.max(0, asset.durationUs - lengthUs),
+  }
+}
+
+export const setMusicStart = (project: Project, inUs: number): Project => {
+  const range = musicStartRange(project)
+  if (!range) return project
+  const startUs = Math.round(clamp(inUs, 0, range.maxInUs))
+  if (startUs === range.inUs) return project
+  return {
+    ...project,
+    audioClips: project.audioClips.map((clip, index) =>
+      index === 0
+        ? { ...clip, inUs: startUs, outUs: startUs + range.lengthUs }
+        : clip
+    ),
+  }
+}
+
 export const removeTemplateMusic = (project: Project): Project =>
   project.audioClips.length === 0 ? project : { ...project, audioClips: [] }
 

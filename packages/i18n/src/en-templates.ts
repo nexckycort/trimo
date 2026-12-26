@@ -57,6 +57,7 @@ export const enTemplates = {
       add: 'Add',
       music: 'Choose the song for your video.',
       musicLength: (duration: string) => `Your song · ${duration}`,
+      musicPart: 'Drag to choose the part that plays',
       chooseMusic: 'Choose music',
       changeMusic: 'Change',
       removeMusic: 'Remove',

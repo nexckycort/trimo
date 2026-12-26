@@ -12,7 +12,9 @@ import {
   assignPicks,
   MAX_NESTED_PHOTOS,
   nestedPhotosTemplate,
+  musicStartRange,
   removeTemplateMusic,
+  setMusicStart,
   setTemplateMusic,
   syncNestedPhotos,
   templateForPicks,
@@ -102,6 +104,32 @@ test('plays the chosen song for as long as it lasts, up to the end of the video'
   expect(short.audioClips[0]).toMatchObject({ assetId: 'short', outUs: 5e6 })
   expect(Schema.is(Project)(short)).toBe(true)
   expect(removeTemplateMusic(short).audioClips).toEqual([])
+})
+
+test('plays the part of the song that was chosen', () => {
+  const project = made(photos)
+  const lengthUs = projectEndUs(project)
+  const song = setTemplateMusic(project, audioAsset('long', 200_000_000))
+  expect(musicStartRange(project)).toBeNull()
+  expect(musicStartRange(song)).toMatchObject({
+    inUs: 0,
+    lengthUs,
+    maxInUs: 200_000_000 - lengthUs,
+  })
+  const chorus = setMusicStart(song, 60_000_000.4)
+  expect(chorus.audioClips[0]).toMatchObject({
+    startUs: 0,
+    inUs: 60_000_000,
+    outUs: 60_000_000 + lengthUs,
+  })
+  expect(projectEndUs(chorus)).toBe(lengthUs)
+  expect(setMusicStart(chorus, 60_000_000)).toBe(chorus)
+  expect(setMusicStart(song, 999_000_000).audioClips[0]?.outUs).toBe(2e8)
+  expect(setMusicStart(chorus, -5).audioClips[0]?.inUs).toBe(0)
+  const short = setTemplateMusic(project, audioAsset('short', 5_000_000))
+  expect(musicStartRange(short)?.maxInUs).toBe(0)
+  expect(setMusicStart(short, 3_000_000)).toBe(short)
+  expect(setMusicStart(project, 3_000_000)).toBe(project)
 })
 
 describe('nested photos', () => {
