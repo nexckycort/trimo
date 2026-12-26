@@ -3,6 +3,7 @@ import { Spacing } from '@trimo/theme'
 import { useEffect, useState } from 'react'
 import { BackHandler, StyleSheet, Text, View } from 'react-native'
 import { useAnimatedReaction, useSharedValue } from 'react-native-reanimated'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { Slider, SliderValue } from '@/components/ui/slider'
 import { strings } from '@/i18n/strings'
@@ -61,7 +62,7 @@ export function FrameScreen({
   }
 
   return (
-    <View style={styles.screen} accessibilityViewIsModal>
+    <SafeAreaView style={styles.screen} accessibilityViewIsModal>
       <View style={styles.header}>
         <View style={styles.side}>
           <Button variant='ghost' onPress={onCancel}>
@@ -127,7 +128,7 @@ export function FrameScreen({
           <ButtonText>{strings.templates.resetFrame}</ButtonText>
         </Button>
       </View>
-    </View>
+    </SafeAreaView>
   )
 }
 
