@@ -1,7 +1,7 @@
 import { projectEndUs } from '@trimo/core'
 import { media } from '@trimo/theme'
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { type PreviewViewRef, TrimoEngine } from 'trimo-engine'
 import { Toaster } from '@/components/ui/toast'
@@ -63,6 +63,7 @@ export function EditorScreen({ view }: { view: EditorView }) {
   const select = useEditor((state) => state.setSelection)
   const openPanel = useToolStore((state) => state.openPanel)
   const closePanel = useToolStore((state) => state.closePanel)
+  const setControlsHeight = useToolStore((state) => state.setControlsHeight)
   const fullscreen = usePreviewFullscreen()
   useToolBackHandler()
   useEffect(() => {
@@ -128,9 +129,17 @@ export function EditorScreen({ view }: { view: EditorView }) {
                 durationUs={durationUs}
               />
             </View>
-            <View style={fullscreen ? styles.hidden : null}>
+            <View
+              style={fullscreen ? styles.hidden : null}
+              onLayout={(event) => {
+                if (!fullscreen)
+                  setControlsHeight(event.nativeEvent.layout.height)
+              }}
+            >
               <EditorTimeline playback={playback} pxPerSecond={pxPerSecond} />
               <ToolBar />
+            </View>
+            <View style={fullscreen ? styles.hidden : styles.sheet}>
               <ToolSheet />
             </View>
             <ExportSettingsPanel bottomInset={insets.bottom} />
@@ -201,5 +210,6 @@ const useStyles = createStyles((colors) => ({
   dark: { backgroundColor: media.frame },
   body: { flex: 1 },
   hidden: { display: 'none' },
+  sheet: { ...StyleSheet.absoluteFill, pointerEvents: 'box-none' },
   fullscreen: { backgroundColor: media.frame },
 }))

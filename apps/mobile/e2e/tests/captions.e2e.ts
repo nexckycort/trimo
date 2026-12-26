@@ -81,7 +81,7 @@ test('the caption panel keeps text, style and animation in their own tabs', asyn
   await expect
     .poll(async () => colorShare(await styleTab.screenshot('selected-style')))
     .toBeGreaterThan(0.5)
-  await expect(screen.getByRole('switch', 'Background')).toBeVisible()
+  await screen.scrollUntilVisible(screen.getByRole('switch', 'Background'))
   await expect(line).toBeHidden()
 
   await screen.getByRole('tab', 'Animations').tap()
