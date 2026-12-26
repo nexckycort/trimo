@@ -7,8 +7,21 @@ import {
   type Project,
   type Transform,
 } from '../project.ts'
-import { backdropMark, isMarked, playsOf, withBackdrop } from './backdrop.ts'
+import {
+  isMarked,
+  keepingAssets,
+  playsOf,
+  type Scene,
+  withBackdrop,
+} from './backdrop.ts'
 import { stillIdOf } from './nested-layers.ts'
+import {
+  FRAME_US,
+  shotIds,
+  type ShotPlan,
+  type SlotShots,
+  takenShots,
+} from './slot-shots.ts'
 
 type Side = 'left' | 'right' | 'top' | 'bottom'
 type Card = { side: Side; along: number }
@@ -23,7 +36,15 @@ export const TUNNEL_PREFIX = 'tunnel-'
 export const TUNNEL_US = 14_000_000
 export const TUNNEL_BACKDROP = {
   id: `${TUNNEL_PREFIX}backdrop`,
+  prefix: TUNNEL_PREFIX,
   lengthUs: TUNNEL_US,
+}
+const MOST_FRAMES = 228
+export const TUNNEL_SHOTS: ShotPlan = {
+  frames: (slots) => Math.min(24, Math.floor(MOST_FRAMES / slots)),
+  runs: 1,
+  flashes: 0,
+  framed: false,
 }
 export const TUNNEL_WHITES = ['wide', 'tall', 'square'] as const
 export const tunnelWhiteId = (shape: (typeof TUNNEL_WHITES)[number]) =>
@@ -85,39 +106,50 @@ const CARDS: readonly Card[] = [
 export const isTunnel = (project: Project) =>
   isMarked(project, TUNNEL_BACKDROP.id)
 
-export const tunnelLayers = (project: Project): Project => {
+export const tunnelLayers = (project: Project) =>
+  keepingAssets(project, TUNNEL_BACKDROP, [
+    ...TUNNEL_WHITES.map(tunnelWhiteId),
+    ...project.clips.slice(1).map(({ assetId }) => stillIdOf(assetId)),
+    ...shotIds(takenShots(project, TUNNEL_SHOTS)),
+  ])
+
+export const tunnelScene = (project: Project): Scene => {
   const backdrop = project.clips[0]
-  if (!backdrop || !isTunnel(project)) return project
   const flights = flightsOf(project.clips.length - 1)
   const lanes =
-    project.assets[backdrop.assetId]?.kind === 'video' ? [0] : [0, 1]
+    backdrop && project.assets[backdrop.assetId]?.kind === 'video'
+      ? [0]
+      : [0, 1]
   const lives = livesOf(project, flights, lanes)
+  const slots = takenShots(project, TUNNEL_SHOTS)
+  const cards = [...flights]
+    .reverse()
+    .flatMap((flight) =>
+      cardLayers(
+        project,
+        slots,
+        flight,
+        lives.find((live) => live.flight === flight)?.startUs ?? flight.exitUs
+      )
+    )
   return {
-    ...project,
-    overlays: [
-      backdropMark(TUNNEL_BACKDROP, backdrop.assetId),
-      ...lanes.flatMap((lane) =>
-        lives.filter((live) => live.lane === lane).flatMap(videoLayers)
-      ),
-      ...[...flights]
-        .reverse()
-        .flatMap((flight) =>
-          stillLayers(
-            project,
-            flight,
-            lives.find((live) => live.flight === flight)?.startUs ??
-              flight.exitUs
-          )
-        ),
-      ...project.overlays.filter(
-        (overlay) => !overlay.id.startsWith(TUNNEL_PREFIX)
-      ),
-    ],
+    project: withBackdrop(
+      {
+        ...project,
+        overlays: [
+          ...project.overlays.filter(({ id }) => id === TUNNEL_BACKDROP.id),
+          ...lanes.flatMap((lane) =>
+            lives.filter((live) => live.lane === lane).flatMap(videoLayers)
+          ),
+          ...cards.map(({ layer }) => layer),
+          ...project.overlays.filter(({ id }) => !id.startsWith(TUNNEL_PREFIX)),
+        ],
+      },
+      { ...TUNNEL_BACKDROP, keyframes: roomKeyframes }
+    ),
+    runs: new Map(cards.map(({ layer, run }) => [layer.id, run])),
   }
 }
-
-export const withTunnelBackdrop = (project: Project) =>
-  withBackdrop(project, { ...TUNNEL_BACKDROP, keyframes: roomKeyframes })
 
 export const roomScaleAt = (timeUs: number) => {
   if (timeUs <= ROOM_SETTLES_US) return approachAt(timeUs)
@@ -218,43 +250,82 @@ const videoLayers = ({ flight, clip, asset, startUs }: Live): Overlay[] =>
     volume: clip.volume,
   }))
 
-const stillLayers = (
+const cardLayers = (
   project: Project,
+  slots: readonly SlotShots[],
   flight: Flight,
   endUs: number
-): Overlay[] => {
-  const own = stillOf(project, flight.slot)
+) => {
+  const own = pictureOf(project, slots, flight.slot)
   if (!own) return []
   const lifeUs = flight.exitUs - flight.appearUs
   const cards = project.clips.length - 1
   const other =
     lifeUs > SWAPPING_US
-      ? stillOf(project, 1 + ((flight.slot - 1 + Math.ceil(cards / 2)) % cards))
+      ? pictureOf(
+          project,
+          slots,
+          1 + ((flight.slot - 1 + Math.ceil(cards / 2)) % cards)
+        )
       : undefined
   const first = other ?? own
   const shownUs = flight.appearUs + WHITE_US
   const swapUs = other ? flight.appearUs + Math.round(lifeUs * SWAP_AT) : endUs
-  const white = project.assets[tunnelWhiteId(shapeOf(first))]
-  const layer = (name: string, asset: Asset, fromUs: number, toUs: number) => ({
-    ...flying(flight, asset, fromUs, toUs),
-    id: `${TUNNEL_PREFIX}${name}-${flight.exitUs}`,
+  const white = project.assets[tunnelWhiteId(shapeOf(first.asset))]
+  const card = (name: string, shown: Shown, fromUs: number, toUs: number) => ({
+    layer: {
+      ...flying(flight, shown.asset, fromUs, toUs),
+      id: `${TUNNEL_PREFIX}${name}-${flight.exitUs}`,
+    },
+    run: backAndForth(shown.run, toUs - fromUs),
   })
-  const revealed = layer('still', first, shownUs, swapUs)
+  const revealed = card('still', first, shownUs, swapUs)
   return [
     ...(white
-      ? [layer('white', white, flight.appearUs, shownUs + REVEAL_US)]
+      ? [
+          card(
+            'white',
+            { asset: white, run: [] },
+            flight.appearUs,
+            shownUs + REVEAL_US
+          ),
+        ]
       : []),
-    { ...revealed, keyframes: fadingIn(flight, first, revealed) },
-    ...(other ? [layer('swap', own, swapUs, endUs)] : []),
+    {
+      ...revealed,
+      layer: {
+        ...revealed.layer,
+        keyframes: fadingIn(flight, first.asset, revealed.layer),
+      },
+    },
+    ...(other ? [card('swap', own, swapUs, endUs)] : []),
   ]
 }
 
-const stillOf = (project: Project, slot: number) => {
+const backAndForth = (run: readonly string[], lengthUs: number) => {
+  if (run.length < 2) return run
+  const cycle = [...run, ...run.slice(1, -1).reverse()]
+  const count = Math.ceil(lengthUs / FRAME_US)
+  return Array.from({ length: count }, (_, index) =>
+    cycle.slice((count - 1 - index) % cycle.length).slice(0, 1)
+  ).flat()
+}
+
+type Shown = { asset: Asset; run: readonly string[] }
+
+const pictureOf = (
+  project: Project,
+  slots: readonly SlotShots[],
+  slot: number
+): Shown | undefined => {
   const clip = project.clips[slot]
-  return (
+  const run = (slots[slot - 1]?.runs[0] ?? []).map(({ id }) => id)
+  const asset =
     clip &&
-    (project.assets[stillIdOf(clip.assetId)] ?? project.assets[clip.assetId])
-  )
+    [run[0] ?? '', stillIdOf(clip.assetId), clip.assetId]
+      .map((id) => project.assets[id])
+      .find((candidate) => candidate?.kind === 'image')
+  return asset && { asset, run }
 }
 
 const shapeOf = (asset: Asset) => {

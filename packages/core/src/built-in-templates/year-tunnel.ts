@@ -22,7 +22,6 @@ export const YEAR_TUNNEL_ID = 'built-in-year-tunnel-2026'
 export const MIN_TUNNEL_PICKS = 7
 export const MAX_TUNNEL_PICKS = 20
 const SAMPLE_PICKS = 12
-export const TUNNEL_STILL_LONG_SIDE = 720
 const ROOM_ID = `${YEAR_TUNNEL_ID}-room`
 
 const YEAR = { x: 0.486, y: 0.327 }

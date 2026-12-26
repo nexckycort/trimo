@@ -11,6 +11,11 @@ struct TimelineTransform: Decodable, Equatable {
   let opacity: Double
 }
 
+struct TimelineRun: Decodable, Equatable {
+  let uris: [String]
+  let everyUs: Double
+}
+
 struct TimelineOverlay: Decodable, Equatable {
   let id: String
   let uri: String
@@ -26,11 +31,15 @@ struct TimelineOverlay: Decodable, Equatable {
   let mask: TimelineMask?
   let blend: String
   let cutout: TimelineCutout?
+  let run: TimelineRun?
+
+  var pictures: [String] { run?.uris ?? [uri] }
 }
 
 enum OverlayContent {
   case video(trackID: CMPersistentTrackID, upright: CGAffineTransform)
   case still(CIImage)
+  case run([CIImage], everyUs: Double)
 }
 
 struct OverlaySource {
@@ -84,6 +93,9 @@ struct OverlayLayer {
       placed = looked(cutOut(oriented, frames: frames)).transformed(by: placement(values))
     case let .still(image):
       placed = looked(cutOut(image, frames: frames)).transformed(by: placement(values))
+    case let .run(images, everyUs):
+      let step = Int((time.microseconds - source.startUs) / everyUs)
+      placed = looked(cutOut(images[min(max(step, 0), images.count - 1)], frames: frames)).transformed(by: placement(values))
     }
     guard values[4] < 1 else { return placed }
     opacity.aVector = CIVector(x: 0, y: 0, z: 0, w: CGFloat(max(values[4], 0)))
@@ -164,6 +176,7 @@ extension TimelineCompositionBuilder {
           unreadable.insert(overlay.uri)
           continue
         }
+        let content = await stillContent(of: overlay, first: image, longSide: longSide)
         var matte: OverlayMatte?
         if let cutout = overlay.cutout {
           let whole = CMTimeRange(start: .zero, duration: duration)
@@ -171,7 +184,7 @@ extension TimelineCompositionBuilder {
         }
         let timeRange = CMTimeRange(start: start, duration: duration)
         sources.append(OverlaySource(
-          content: .still(image),
+          content: content,
           size: image.extent.size,
           timeRange: matte?.clamping(timeRange) ?? timeRange,
           startUs: overlay.startUs,
@@ -255,6 +268,15 @@ extension TimelineCompositionBuilder {
     let parameters = AVMutableAudioMixInputParameters(track: track)
     parameters.setVolume(Float(volume), at: .zero)
     return parameters
+  }
+
+  private func stillContent(of overlay: TimelineOverlay, first: CIImage, longSide: CGFloat) async -> OverlayContent {
+    guard let run = overlay.run, run.everyUs > 0 else { return .still(first) }
+    var images: [CIImage] = []
+    for uri in run.uris {
+      images.append(await still(for: uri, longSide: longSide) ?? images.last ?? first)
+    }
+    return .run(images, everyUs: run.everyUs)
   }
 
   func still(for uri: String, longSide: CGFloat) async -> CIImage? {

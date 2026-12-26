@@ -90,8 +90,8 @@ const shotsInTurn = async ([first, ...rest]: ReturnType<
       uri,
       kind: 'image',
       durationUs: 0,
-      width: shot.maxSize,
-      height: Math.round((shot.maxSize * 9) / 16),
+      width: shot.width,
+      height: shot.height,
     }))
   return [...stills, ...(await shotsInTurn(rest))]
 }

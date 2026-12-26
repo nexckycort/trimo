@@ -29,7 +29,7 @@ object StillCards {
   fun indicesIn(overlays: List<EngineOverlay>): IntRange {
     val first = overlays.indexOfLast { !isPlainPicture(it) } + 1
     val top = overlays.drop(first)
-    return if (OverlayLayers.lanes(top).size > MAX_COMPOSITOR_LANES) first..overlays.lastIndex else IntRange.EMPTY
+    return if (top.any { it.run != null } || OverlayLayers.lanes(top).size > MAX_COMPOSITOR_LANES) first..overlays.lastIndex else IntRange.EMPTY
   }
 
   fun effects(live: LiveTimeline, indices: IntRange, outputSize: Size): List<Effect> =
@@ -37,7 +37,7 @@ object StillCards {
 
   private fun isPlainPicture(overlay: EngineOverlay) =
     overlay.isImage &&
-      overlay.uri.startsWith("file:") &&
+      overlay.pictures.all { it.startsWith("file:") } &&
       !overlay.look.needsShader &&
       overlay.look.adjust.isColorNeutral
 }
@@ -56,16 +56,18 @@ private class StillCardsEffect(
 @OptIn(UnstableApi::class)
 private class CardPictures(cards: List<EngineOverlay>, outputSize: Size) {
   private val loader = Executors.newFixedThreadPool(LOADERS)
-  private val uses = cards.groupBy { it.uri }
+  private val uses = cards.flatMap { card -> card.pictures.distinct().map { it to card } }.groupBy({ it.first }, { it.second })
   private val compact = uses.size > MANY
   private val loading = uses.mapValues { (uri, used) ->
     FutureTask { picture(uri, textureSize(used.first(), used.maxOf { it.maxScale } * outputSize.width)) }
   }
-  val uris = uses.keys.toList()
+  val uris = uses.entries.sortedBy { (_, used) -> used.minOf { it.startUs } }.map { it.key }
 
   init {
-    uses.entries.sortedBy { (_, used) -> used.minOf { it.startUs } }.forEach { (uri) -> loader.execute(loading.getValue(uri)) }
+    uris.forEach { loader.execute(loading.getValue(it)) }
   }
+
+  fun isReady(uri: String) = loading.getValue(uri).isDone
 
   fun take(uri: String): Bitmap? {
     val task = loading.getValue(uri)
@@ -79,7 +81,7 @@ private class CardPictures(cards: List<EngineOverlay>, outputSize: Size) {
 
   // GLES 2.0 only mipmaps textures whose sides are powers of two, so the picture is stretched to one and drawn back at its own shape.
   private fun textureSize(card: EngineOverlay, shownWidth: Float): Size {
-    val side = if (shownWidth > SHARP_WIDTH) LARGE_SIDE else SMALL_SIDE
+    val side = if (shownWidth > SHARP_WIDTH && max(card.width, card.height) > SMALL_SIDE) LARGE_SIDE else SMALL_SIDE
     if (side == SMALL_SIDE && !compact) return Size(side, side)
     val aspect = if (card.width > 0 && card.height > 0) card.width.toFloat() / card.height else 1f
     return when {
@@ -133,7 +135,13 @@ private class StillCardsProgram(
 ) : BaseGlShaderProgram(useHdr, 1) {
   private val program = GlPrograms.acquire(StillCardsShaders.VERTEX, StillCardsShaders.FRAGMENT)
   private val pictureOf = pictures.uris.withIndex().associate { (index, uri) -> uri to index }
-    .let { known -> IntArray(indices.count()) { known.getValue(live.timeline.overlays[indices.first + it].uri) } }
+    .let { known ->
+      Array(indices.count()) { card ->
+        val shown = live.timeline.overlays[indices.first + card].pictures
+        IntArray(shown.size) { known.getValue(shown[it]) }
+      }
+    }
+  private var uploaded = 0
   private val textures = IntArray(pictures.uris.size) { UNLOADED }
   private val place = FloatArray(5)
   private val axes = FloatArray(4)
@@ -154,12 +162,15 @@ private class StillCardsProgram(
     for (index in indices) {
       val overlay = overlays[index]
       if (presentationTimeUs < overlay.startUs || presentationTimeUs >= overlay.endUs) continue
-      val texture = textureOf(pictureOf[index - indices.first])
+      val shown = pictureOf[index - indices.first]
+      val step = overlay.run?.let { ((presentationTimeUs - overlay.startUs) / it.everyUs).toInt() } ?: 0
+      val texture = textureOf(shown[step.coerceIn(0, shown.lastIndex)])
       if (texture == UNREADABLE) continue
       put(overlay, presentationTimeUs)
       draw(texture, GLES20.GL_LINEAR_MIPMAP_LINEAR)
     }
     GLES20.glDisable(GLES20.GL_BLEND)
+    uploadAhead()
     GlUtil.checkGlError()
   }
 
@@ -168,6 +179,13 @@ private class StillCardsProgram(
     pictures.release()
     textures.filter { it > UNREADABLE }.forEach(GlUtil::deleteTexture)
     GlPrograms.recycle(program)
+  }
+
+  private fun uploadAhead() {
+    repeat(UPLOADS_PER_FRAME) {
+      if (uploaded > textures.lastIndex || !pictures.isReady(pictures.uris[uploaded])) return
+      textureOf(uploaded++)
+    }
   }
 
   private fun textureOf(picture: Int): Int {
@@ -235,6 +253,7 @@ private class StillCardsProgram(
   private companion object {
     const val UNLOADED = -1
     const val UNREADABLE = 0
+    const val UPLOADS_PER_FRAME = 2
   }
 }
 

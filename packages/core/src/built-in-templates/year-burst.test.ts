@@ -5,7 +5,7 @@ import { videoAsset } from '../fixtures.test-support.ts'
 import { type Asset, type Overlay, Project } from '../project.ts'
 import { projectFromTemplate } from '../template.ts'
 import { pruneAssets } from '../timeline.ts'
-import { withBurst } from './burst-layers.ts'
+import { burstScene } from './burst-layers.ts'
 import {
   addStills,
   arrangePicks,
@@ -74,7 +74,7 @@ const made = (picks: readonly Asset[]) => {
 }
 
 const layersOf = (project: Project, kind: string) =>
-  withBurst(project).overlays.filter(({ id }) =>
+  burstScene(project).project.overlays.filter(({ id }) =>
     id.startsWith(`burst-${kind}-`)
   )
 const endOf = (overlay: Overlay) =>
@@ -120,18 +120,17 @@ describe('year burst', () => {
   })
 
   test('moves the video inside every card', () => {
-    const cards = Map.groupBy(layersOf(made(videos(12)), 'card'), ({ id }) =>
-      id.split('-').slice(0, 4).join('-')
+    const { project, runs } = burstScene(made(videos(12)))
+    const cards = project.overlays.filter(({ id }) =>
+      id.startsWith('burst-card-')
     )
-    cards.forEach((layers) => {
-      expect(new Set(layers.map(({ assetId }) => assetId)).size).toBe(
-        layers.length
+    expect(cards.length).toBeGreaterThan(100)
+    cards.forEach((card) => {
+      const run = runs.get(card.id) ?? []
+      expect(new Set(run).size).toBe(run.length)
+      expect(run.length * 100_000).toBeGreaterThanOrEqual(
+        Math.floor((endOf(card) - card.startUs) / 100_000) * 100_000
       )
-      layers
-        .slice(1)
-        .forEach((layer, index) =>
-          expect(layer.startUs).toBe(endOf(layers[index] ?? layer))
-        )
     })
   })
 
@@ -140,7 +139,7 @@ describe('year burst', () => {
       const project = made(videos(count))
       expect(missingShots(project)).toEqual([])
       expect(Object.keys(project.assets).length).toBeLessThan(230)
-      expect(toEngineTimeline(project).overlays.length).toBeLessThan(1_200)
+      expect(toEngineTimeline(project).overlays.length).toBeLessThan(400)
     })
   })
 

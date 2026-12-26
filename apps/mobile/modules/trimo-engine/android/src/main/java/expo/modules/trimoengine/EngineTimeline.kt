@@ -142,6 +142,8 @@ data class EngineTransform(
   }
 }
 
+data class EngineRun(val uris: List<String>, val everyUs: Long)
+
 data class EngineOverlay(
   val id: String,
   val uri: String,
@@ -156,8 +158,10 @@ data class EngineOverlay(
   val keyframes: Keyframes,
   val volume: Float,
   val look: EngineLook,
+  val run: EngineRun? = null,
 ) {
   val durationUs: Long get() = outUs - inUs
+  val pictures: List<String> get() = run?.uris ?: listOf(uri)
   val endUs: Long get() = startUs + durationUs
   val maxScale: Float = if (keyframes.isEmpty) transform.scale else keyframes.max(2)
   val bakedScale: Float get() = maxScale.coerceAtMost(1f)
@@ -184,7 +188,7 @@ data class EngineTimeline(
   )
 
   companion object {
-    const val SCHEMA_VERSION = 14
+    const val SCHEMA_VERSION = 15
 
     fun parse(json: String): EngineTimeline {
       val root = JSONObject(json)
@@ -267,6 +271,10 @@ data class EngineTimeline(
           keyframes = Keyframes.parse(o.getJSONArray("keyframes")) { it.getJSONObject("transform").transformValues() },
           volume = o.getDouble("volume").toFloat(),
           look = EngineLook.parse(o),
+          run = o.optJSONObject("run")?.let { run ->
+            val uris = run.getJSONArray("uris")
+            EngineRun(List(uris.length()) { uris.getString(it) }, run.getDouble("everyUs").toLong().coerceAtLeast(1))
+          },
         )
       }.filter { it.durationUs > 0 }
       val filters = root.getJSONArray("filters").objects().map { f ->

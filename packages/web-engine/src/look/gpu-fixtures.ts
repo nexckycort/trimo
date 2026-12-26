@@ -201,6 +201,7 @@ export const compareLookGoldens = async () => {
       transform: { ...DEFAULT_TRANSFORM, scale: 1 },
       blend: 'normal',
       cutout: null,
+      run: null,
       width: SIDE,
       height: SIDE,
       adjust: NEUTRAL_ADJUSTMENTS,

@@ -1,4 +1,4 @@
-import type { EngineTimeline, ExportOptions } from '@trimo/core'
+import { type EngineTimeline, type ExportOptions, unrolled } from '@trimo/core'
 import { registerHevc } from '../hevc.ts'
 import { isStoredLut, lutUrisOf } from '../look/sources.ts'
 import { fontUrisOf, isStoredFont } from '../text/stored.ts'
@@ -21,12 +21,13 @@ type ExportCallbacks = {
 }
 
 export async function exportVideo(
-  timeline: EngineTimeline,
+  rolled: EngineTimeline,
   sources: ExportSources,
   options: ExportOptions,
   callbacks: ExportCallbacks = {}
 ): Promise<File> {
   callbacks.signal?.throwIfAborted()
+  const timeline = unrolled(rolled)
   const range = resolveRange(timeline.durationUs, callbacks.range)
   if (!callbacks.platformCodecsOnly) await registerHevc()
   const lutUris = lutUrisOf(timeline)
