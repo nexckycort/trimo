@@ -1,7 +1,27 @@
 import { describe, expect, test } from 'bun:test'
-import { DISMISS, sheetDragOffset, sheetSnapIndex } from './sheet-snap'
+import {
+  DISMISS,
+  restingSnapPoints,
+  sheetDragOffset,
+  sheetSnapIndex,
+} from './sheet-snap'
 
 const SNAPS = [200, 400]
+
+describe('restingSnapPoints', () => {
+  test('keeps the points of a sheet that already rests low enough', () => {
+    expect(restingSnapPoints([240, 440], 257)).toEqual([240, 440])
+  })
+
+  test('rests a taller sheet lower and still lets it rise', () => {
+    expect(restingSnapPoints([480], 257)).toEqual([257, 480])
+    expect(restingSnapPoints([300, 520], 257)).toEqual([257, 300, 520])
+  })
+
+  test('drops a point too close to the resting one', () => {
+    expect(restingSnapPoints([270, 430], 257)).toEqual([257, 430])
+  })
+})
 
 describe('sheetSnapIndex', () => {
   test('settles on the nearest snap point when released slowly', () => {

@@ -81,7 +81,18 @@
    private MultipleInputVideoGraph(
        Context context,
        VideoFrameProcessor.Factory videoFrameProcessorFactory,
-@@ -351,5 +357,14 @@
+@@ -291,7 +297,9 @@
+                 outputColorInfo,
+                 // Pre-processors render frames as soon as available, to VideoCompositor.
+                 /* renderFramesAutomatically= */ true,
+-                listenerExecutor,
++                // Trimo patch: upstream ends an input on the player's thread, where it races with the
++                // compositor and an end from before a flush arrives after it.
++                /* listenerExecutor= */ sharedExecutorService,
+                 new VideoFrameProcessor.Listener() {
+                   // All of this listener's methods are called on the sharedExecutorService.
+                   @Override
+@@ -351,5 +359,14 @@
        Format format,
        List<Effect> effects,
        long offsetToAddUs) {
@@ -96,7 +107,7 @@
 +    }
      getProcessor(inputIndex).registerInputStream(inputType, format, effects, offsetToAddUs);
    }
-@@ -396,6 +411,56 @@
+@@ -396,6 +413,56 @@
    }
  
    @Override
@@ -153,7 +164,7 @@
    public void signalEndOfInput(int inputIndex) {
      getProcessor(inputIndex).signalEndOfInput();
    }
-@@ -453,6 +518,9 @@
+@@ -453,6 +520,9 @@
        GlTextureProducer textureProducer,
        GlTextureInfo texture,
        long presentationTimeUs) {
@@ -163,7 +174,7 @@
      DebugTraceUtil.logEvent(COMPONENT_VFP, EVENT_OUTPUT_TEXTURE_RENDERED, presentationTimeUs);
      checkNotNull(videoCompositor)
          .queueInputTexture(
-@@ -470,6 +538,9 @@
+@@ -470,6 +540,9 @@
        GlTextureInfo outputTexture,
        long presentationTimeUs,
        long syncObject) {
@@ -173,7 +184,7 @@
      checkState(!compositorEnded);
      DebugTraceUtil.logEvent(
          COMPONENT_COMPOSITOR, EVENT_OUTPUT_TEXTURE_RENDERED, presentationTimeUs);
-@@ -484,7 +555,9 @@
+@@ -484,7 +557,9 @@
    // This method is called on the sharedExecutorService.
    private void onCompositionVideoFrameProcessorInputFrameProcessed(int textureId, long syncObject) {
      // CompositionVideoFrameProcessor's input is VideoCompositor's output.
@@ -184,7 +195,7 @@
      compositorOutputTextureReleases.get(textureId).release();
      compositorOutputTextureReleases.remove(textureId);
      queueCompositionOutputInternal();
-@@ -492,11 +565,17 @@
+@@ -492,11 +567,18 @@
  
    // This method is called on the sharedExecutorService.
    private void onPreProcessingVideoFrameProcessorEnded(int videoCompositorInputId) {
@@ -196,7 +207,8 @@
  
    // This method is called on the sharedExecutorService.
    private void onVideoCompositorEnded() {
-+    if (flushingOutput) {
++    // Trimo patch: a lane flushed after the composition ended ends again.
++    if (flushingOutput || compositorEnded) {
 +      return;
 +    }
      compositorEnded = true;

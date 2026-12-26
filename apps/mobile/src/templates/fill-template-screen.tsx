@@ -1,6 +1,10 @@
 import {
+  arrangePicks,
+  assignPicks,
   droppedPicks,
   formatSlotDuration,
+  isBuiltInTemplate,
+  isTemplateScene,
   type Picks,
   pickFits,
   projectFromTemplate,
@@ -11,7 +15,7 @@ import {
 import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import { useRouter } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { FlatList, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
@@ -20,50 +24,54 @@ import { busyUntilEditorOpens, busyWhile } from '@/lib/busy'
 import { deleteMediaFiles } from '@/lib/media-cleanup'
 import { pickMedia, pickOneMedia } from '@/lib/media-import'
 import { saveProject } from '@/lib/project-storage'
-import { markFromTemplate } from '@/lib/template-storage'
+import {
+  forgetPicks,
+  markFromTemplate,
+  savePicks,
+} from '@/lib/template-storage'
 import { Cover, CoverPlaceholder } from '@/projects/project-card'
 import { createStyles } from '@/theme/use-theme'
 import { SlotChip } from './slot-chip'
-import { pendingPicks } from './templates-store'
 
-export function FillTemplateScreen({ template }: { template: Template }) {
+export function FillTemplateScreen({
+  template,
+  saved,
+}: {
+  template: Template
+  saved: Picks
+}) {
   const styles = useStyles()
   const { back, replace } = useRouter()
   const source = template.project
   const slots = templateSlots(source)
-  const [picks, setPicks] = useState(() => pendingPicks(template.id))
-  const kept = useRef({ picks, committed: false })
-  const [selected, setSelected] = useState(0)
-
-  useEffect(
-    () => () => {
-      if (!kept.current.committed)
-        deleteMediaFiles(droppedPicks(kept.current.picks, []))
-    },
-    []
+  const fillable = slots.filter((slot) => !isTemplateScene(slot.assetId)).length
+  const builtIn = isBuiltInTemplate(template.id)
+  const [picks, setPicks] = useState(() =>
+    saved.length === slots.length ? saved : assignPicks(template, saved)
   )
+  const [selected, setSelected] = useState(0)
 
   const fits = pickFits(source, picks)
   const firstTooShort = fits.indexOf(false)
 
-  const replacePicks = (next: Picks) => {
-    deleteMediaFiles(droppedPicks(kept.current.picks, next))
-    kept.current.picks = next
+  const replacePicks = async (next: Picks) => {
     setPicks(next)
+    await savePicks(template.id, next)
+    deleteMediaFiles(droppedPicks(picks, next))
   }
 
   const selectAll = async () => {
-    const assets = await pickMedia(slots.length)
+    const assets = await pickMedia(fillable)
     if (assets.length === 0) return
-    replacePicks(slots.map((_, index) => assets[index]))
     setSelected(0)
+    await replacePicks(assignPicks(template, assets))
   }
 
   const pickSlot = async (index: number) => {
     setSelected(index)
     const asset = await pickOneMedia()
     if (!asset) return
-    replacePicks(slots.map((_, at) => (at === index ? asset : picks[at])))
+    await replacePicks(slots.map((_, at) => (at === index ? asset : picks[at])))
   }
 
   const start = async () => {
@@ -73,10 +81,10 @@ export function FillTemplateScreen({ template }: { template: Template }) {
       now: Date.now(),
     })
     if (!project) return
-    kept.current.committed = true
     await busyWhile(async () => {
-      await saveProject(project)
+      await saveProject(builtIn ? arrangePicks(project) : project)
       await markFromTemplate(project.id, template.id)
+      forgetPicks(template.id)
     })
     busyUntilEditorOpens()
     replace({
@@ -131,7 +139,9 @@ export function FillTemplateScreen({ template }: { template: Template }) {
       <Text style={[styles.hint, tooShort ? styles.error : null]}>
         {tooShort
           ? strings.templates.tooShort(formatSlotDuration(tooShort.durationUs))
-          : strings.templates.pickHint}
+          : builtIn
+            ? strings.templates.yearEnd.hint
+            : strings.templates.pickHint}
       </Text>
       <FlatList
         horizontal
@@ -154,7 +164,7 @@ export function FillTemplateScreen({ template }: { template: Template }) {
       />
       <View style={styles.footer}>
         <Button variant='secondary' style={styles.grow} onPress={selectAll}>
-          <ButtonText>{strings.templates.select(slots.length)}</ButtonText>
+          <ButtonText>{strings.templates.select(fillable)}</ButtonText>
         </Button>
         <Button
           style={styles.grow}

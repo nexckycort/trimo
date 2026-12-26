@@ -1,3 +1,4 @@
+import { YEAR_END_ID, YEAR_END_SLOTS } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
@@ -10,14 +11,17 @@ import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
 import { useGrid } from '@/shell/use-grid'
 import { createStyles } from '@/theme/use-theme'
 import { TemplateCard } from './template-card'
+import { TemplateDrafts } from './template-drafts'
 import type { TemplateRow } from './template-row'
 import {
   deleteTemplateRow,
   pickForTemplate,
+  refreshDrafts,
   refreshTemplates,
   renameTemplateRow,
   useTemplates,
 } from './templates-store'
+import { YearEndCard } from './year-end-card'
 
 export function TemplatesScreen() {
   const styles = useStyles()
@@ -31,10 +35,11 @@ export function TemplatesScreen() {
   useFocusEffect(
     useCallback(() => {
       void refreshTemplates()
+      void refreshDrafts()
     }, [])
   )
 
-  const openTemplate = async (row: TemplateRow) => {
+  const openTemplate = async (row: Pick<TemplateRow, 'id' | 'clipCount'>) => {
     await pickForTemplate(row)
     push({ pathname: '/template/[id]', params: { id: row.id } })
   }
@@ -50,9 +55,18 @@ export function TemplatesScreen() {
         numColumns={grid.columns}
         keyExtractor={templateKey}
         ListHeaderComponent={
-          <Text style={styles.title} accessibilityRole='header'>
-            {strings.templates.title}
-          </Text>
+          <View>
+            <Text style={styles.title} accessibilityRole='header'>
+              {strings.templates.title}
+            </Text>
+            <TemplateDrafts />
+            <YearEndCard onPress={() => openTemplate(YEAR_END)} />
+            {rows.length > 0 ? (
+              <Text style={styles.section} accessibilityRole='header'>
+                {strings.templates.mine}
+              </Text>
+            ) : null}
+          </View>
         }
         ListEmptyComponent={
           <View style={styles.empty}>
@@ -104,6 +118,7 @@ export function TemplatesScreen() {
 
 const templateKey = (row: TemplateRow) => row.id
 
+const YEAR_END = { id: YEAR_END_ID, clipCount: YEAR_END_SLOTS }
 const GAP = Spacing.md
 const GRID = { columns: 3, minCell: 150, gap: GAP }
 const EDGES = ['top'] as const
@@ -116,6 +131,12 @@ const useStyles = createStyles((colors) => ({
     fontWeight: '700',
     paddingTop: Spacing.md,
     paddingBottom: Spacing.lg,
+  },
+  section: {
+    color: colors.foreground,
+    fontSize: 20,
+    fontWeight: '700',
+    paddingTop: Spacing.xl,
   },
   list: { gap: GAP, paddingHorizontal: Spacing.lg },
   row: { gap: GAP },

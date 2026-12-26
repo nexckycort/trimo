@@ -1,8 +1,11 @@
 import {
+  coverSlot,
   fillSlot,
   formatSlotDuration,
+  isBuiltInTemplate,
   setClipVolume,
   slotFit,
+  type Template,
   type TemplateSlot,
   templateSlots,
 } from '@trimo/core'
@@ -20,7 +23,7 @@ import { pickOneMedia } from '@/lib/media-import'
 import { SlotChip } from './slot-chip'
 import { SlotTrim } from './slot-trim'
 
-export function VideoTab() {
+export function VideoTab({ template }: { template: Template | null }) {
   const { edit, seek, pause } = useTool()
   const project = useProject()
   const slots = templateSlots(project)
@@ -46,7 +49,12 @@ export function VideoTab() {
       toast(strings.templates.tooShort(formatSlotDuration(slot.durationUs)))
       return
     }
-    edit((next) => fillSlot(next, slot.clipId, asset))
+    edit((next) => {
+      const filled = fillSlot(next, slot.clipId, asset)
+      return template && isBuiltInTemplate(template.id)
+        ? coverSlot(filled, slot.clipId)
+        : filled
+    })
     seek(slot.startUs)
   }
 

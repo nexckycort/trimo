@@ -6,6 +6,7 @@ import {
   useEffect,
   useEffectEvent,
   useRef,
+  useState,
 } from 'react'
 import {
   AccessibilityInfo,
@@ -74,6 +75,7 @@ type SheetDragValue = {
   snap: SharedValue<number>
   drag: SharedValue<number>
   snapPoints: readonly number[] | undefined
+  onRest: (index: number) => void
   onDismiss: () => void
 }
 
@@ -81,10 +83,12 @@ const SheetDragContext = createContext<SheetDragValue | null>(null)
 
 export function SheetContent({
   snapPoints,
+  maxHeight,
   children,
 }: {
   side?: 'bottom'
   snapPoints?: readonly number[]
+  maxHeight?: number
   children: ReactNode
 }) {
   const styles = useStyles()
@@ -112,6 +116,7 @@ export function SheetContent({
       open={open}
       presence={presence}
       snapPoints={snapPoints}
+      maxHeight={maxHeight}
       onDismiss={close}
     >
       {children}
@@ -138,16 +143,30 @@ export function SheetContent({
   )
 }
 
+export function useSheetClearance() {
+  const insets = useSafeAreaInsets()
+  const window = useWindowDimensions()
+  if (insets.bottom === 0) return 0
+  return Math.max(
+    insets.bottom,
+    window.height < SHORT_WINDOW_HEIGHT
+      ? SHORT_WINDOW_CLEARANCE
+      : GESTURE_CLEARANCE
+  )
+}
+
 function SheetPanel({
   open,
   presence,
   snapPoints,
+  maxHeight,
   onDismiss,
   children,
 }: {
   open: boolean
   presence: Presence
   snapPoints: readonly number[] | undefined
+  maxHeight: number | undefined
   onDismiss: () => void
   children: ReactNode
 }) {
@@ -158,13 +177,10 @@ function SheetPanel({
   const height = useSharedValue(0)
   const snap = useSharedValue(snapPoints?.[0] ?? 0)
   const drag = useSharedValue(0)
+  const [rest, setRest] = useState(0)
   const lift = useKeyboardLift(ref)
   const window = useWindowDimensions()
-  const clearance =
-    window.height < SHORT_WINDOW_HEIGHT
-      ? SHORT_WINDOW_CLEARANCE
-      : GESTURE_CLEARANCE
-  const bottom = insets.bottom === 0 ? 0 : Math.max(insets.bottom, clearance)
+  const bottom = useSheetClearance()
   const highest = window.height - insets.top
 
   useEffect(() => {
@@ -190,7 +206,9 @@ function SheetPanel({
   })
 
   return (
-    <SheetDragContext value={{ snap, drag, snapPoints, onDismiss }}>
+    <SheetDragContext
+      value={{ snap, drag, snapPoints, onRest: setRest, onDismiss }}
+    >
       <Animated.View
         ref={ref}
         onAccessibilityEscape={onDismiss}
@@ -206,8 +224,12 @@ function SheetPanel({
           animatedStyle,
         ]}
       >
-        <SheetGrabber />
-        {children}
+        <View
+          style={[styles.content, { height: snapPoints?.[rest], maxHeight }]}
+        >
+          <SheetGrabber />
+          {children}
+        </View>
       </Animated.View>
     </SheetDragContext>
   )
@@ -217,10 +239,13 @@ function useSheetDrag() {
   const sheetDrag = use(SheetDragContext)
   if (!sheetDrag)
     throw new Error('Sheet parts must be rendered inside SheetContent')
-  const { snap, drag, snapPoints, onDismiss } = sheetDrag
+  const { snap, drag, snapPoints, onRest, onDismiss } = sheetDrag
   return usePanGesture({
     activeOffsetY: [-6, 6],
     failOffsetX: [-16, 16],
+    onActivate: () => {
+      if (snapPoints) scheduleOnRN(onRest, snapPoints.length - 1)
+    },
     onUpdate: (event) => {
       const points = snapPoints ?? [snap.get()]
       drag.set(
@@ -242,10 +267,13 @@ function useSheetDrag() {
       snap.set(visible)
       drag.set(0)
       snap.set(
-        withTiming(points[index] ?? visible, {
-          duration: motion.enterMs,
-          easing: Easing.out(Easing.cubic),
-        })
+        withTiming(
+          points[index] ?? visible,
+          { duration: motion.enterMs, easing: Easing.out(Easing.cubic) },
+          (finished) => {
+            if (finished) scheduleOnRN(onRest, index)
+          }
+        )
       )
     },
   })
@@ -333,6 +361,7 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.card,
     overflow: 'hidden',
   },
+  content: { flexShrink: 1 },
   grabberArea: {
     alignItems: 'center',
     justifyContent: 'center',

@@ -1,7 +1,7 @@
 import { captionsInOrder } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useState } from 'react'
-import { Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import {
   Tabs,
   TabsContent,
@@ -35,7 +35,13 @@ export function CaptionLinesPanel() {
           />
         </TabsContent>
         <TabsContent value='style'>
-          {active ? <TextStyleControls text={active} /> : <NoLines />}
+          {active ? (
+            <ScrollView>
+              <TextStyleControls text={active} />
+            </ScrollView>
+          ) : (
+            <NoLines />
+          )}
         </TabsContent>
         <TabsContent value='animation'>
           {active ? <TextAnimationControls text={active} /> : <NoLines />}

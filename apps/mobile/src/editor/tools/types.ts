@@ -48,6 +48,7 @@ export type ActionTool = ToolBase & {
 export type PanelTool = ToolBase & {
   panel: ComponentType
   snapPoints?: readonly number[]
+  coversTransport?: boolean
 }
 
 export type MenuTool = ToolBase & { menu: MenuScope }

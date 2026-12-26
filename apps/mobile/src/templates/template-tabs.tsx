@@ -20,7 +20,7 @@ export function TemplateTabs({ template }: { template: Template | null }) {
     <Tabs value={tab} onValueChange={setTab}>
       <View style={styles.content}>
         <TabsContent value='video'>
-          <VideoTab />
+          <VideoTab template={template} />
         </TabsContent>
         <TabsContent value='audio'>
           <AudioTab template={template} />

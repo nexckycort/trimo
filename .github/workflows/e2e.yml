@@ -79,6 +79,7 @@ jobs:
           - shard: 3
             tests: >-
               tests/chapters.e2e.ts tests/fullscreen.e2e.ts tests/look.e2e.ts
+              tests/template-trim.e2e.ts
           - shard: 4
             tests: >-
               tests/caption-batch.e2e.ts tests/audio.e2e.ts tests/editor-zoom.e2e.ts
@@ -94,7 +95,7 @@ jobs:
           - shard: 7
             tests: >-
               tests/brand.e2e.ts tests/export-error.e2e.ts tests/audio-tracks.e2e.ts
-              tests/editor-timeline.e2e.ts
+              tests/editor-timeline.e2e.ts tests/template-drafts.e2e.ts
           - shard: 8
             tests: >-
               tests/share-in.e2e.ts tests/audio-waveform.e2e.ts
@@ -114,7 +115,7 @@ jobs:
           - shard: 12
             tests: >-
               tests/optimizing.e2e.ts tests/trimmed-cuts.e2e.ts tests/hsl.e2e.ts
-              tests/resume.e2e.ts
+              tests/resume.e2e.ts tests/year-end-template.e2e.ts
           - shard: 13
             tests: >-
               tests/captions.e2e.ts tests/export-formats.e2e.ts

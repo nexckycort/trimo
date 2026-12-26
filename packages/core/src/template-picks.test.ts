@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { imageAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
-import { droppedPicks, formatSlotDuration, pickFits } from './template-picks.ts'
+import {
+  decodePicks,
+  droppedPicks,
+  encodePicks,
+  formatSlotDuration,
+  pickFits,
+} from './template-picks.ts'
 
 describe('pickFits', () => {
   test('marks the picks shorter than their slot, and empty slots fit', () => {
@@ -13,6 +19,19 @@ describe('pickFits', () => {
     expect(
       pickFits(project, [videoAsset('long', 3_000_000), imageAsset('c')])
     ).toEqual([true, true])
+  })
+})
+
+describe('decodePicks', () => {
+  test('restores the picks with their empty slots', () => {
+    const picks = [videoAsset('a', 1_000_000), undefined, imageAsset('b')]
+
+    expect(decodePicks(encodePicks(picks))).toEqual(picks)
+  })
+
+  test('is empty when the file is damaged', () => {
+    expect(decodePicks('[{"id":1}]')).toEqual([])
+    expect(decodePicks('[')).toEqual([])
   })
 })
 
