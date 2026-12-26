@@ -7,15 +7,15 @@ import {
   type Picks,
   pickFits,
   projectFromTemplate,
+  swapPicks,
   type Template,
-  type TemplateSlot,
   templateSlots,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { FlatList, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
@@ -30,7 +30,7 @@ import {
 } from '@/lib/template-storage'
 import { Cover, CoverPlaceholder } from '@/projects/project-card'
 import { createStyles } from '@/theme/use-theme'
-import { SlotChip } from './slot-chip'
+import { SlotStrip } from './slot-strip'
 
 export function FillTemplateScreen({
   template,
@@ -70,6 +70,11 @@ export function FillTemplateScreen({
     const asset = await pickOneMedia()
     if (!asset) return
     await replacePicks(slots.map((_, at) => (at === index ? asset : picks[at])))
+  }
+
+  const swap = (from: number, to: number) => {
+    setSelected(to)
+    void replacePicks(swapPicks(picks, from, to))
   }
 
   const start = async () => {
@@ -141,25 +146,16 @@ export function FillTemplateScreen({
             ? strings.templates.yearEnd.hint
             : strings.templates.pickHint}
       </Text>
-      <FlatList
-        horizontal
-        data={slots}
-        keyExtractor={slotKey}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.stripContent}
-        style={styles.strip}
-        renderItem={({ item, index }) => (
-          <SlotChip
-            index={index}
-            durationUs={item.durationUs}
-            uri={covers[index]?.uri}
-            timeUs={covers[index]?.timeUs ?? 0}
-            selected={index === selected}
-            invalid={!fits[index]}
-            onPress={pickSlot}
-          />
-        )}
-      />
+      <View style={styles.strip}>
+        <SlotStrip
+          slots={slots}
+          covers={covers}
+          fits={fits}
+          selected={selected}
+          onPress={pickSlot}
+          onSwap={swap}
+        />
+      </View>
       <View style={styles.footer}>
         <Button variant='secondary' style={styles.grow} onPress={selectAll}>
           <ButtonText>{strings.templates.select(slots.length)}</ButtonText>
@@ -175,8 +171,6 @@ export function FillTemplateScreen({
     </SafeAreaView>
   )
 }
-
-const slotKey = (slot: TemplateSlot) => slot.clipId
 
 const CLOSE = { ios: 'xmark', android: 'close', web: 'close' } as const
 
@@ -215,8 +209,7 @@ const useStyles = createStyles((colors) => ({
     paddingHorizontal: Spacing.lg,
   },
   error: { color: colors.destructive },
-  strip: { flexGrow: 0, paddingVertical: Spacing.md },
-  stripContent: { gap: Spacing.sm, paddingHorizontal: Spacing.lg },
+  strip: { paddingVertical: Spacing.md },
   footer: {
     flexDirection: 'row',
     gap: Spacing.md,

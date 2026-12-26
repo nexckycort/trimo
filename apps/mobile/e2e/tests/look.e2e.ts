@@ -210,6 +210,7 @@ test('a tap beside the thumb steps Brightness by one point and Apply to all copi
   ).toBeVisible()
   await screen.getByRole('button', 'Done').tap()
 
+  await scrubBy(screen, device, 2.5)
   await tapTimeline(screen, device, SECOND_CLIP_S)
   await openTool(screen, device, adjust)
   await expect(brightness).toHaveAccessibleName('Brightness, +1')

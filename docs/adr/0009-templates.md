@@ -9,6 +9,7 @@ A template is a finished project the user can reuse by swapping its media. The t
 - The slots are the main-track clips in order (`templateSlots`). A slot keeps its timeline duration, position, speed, effects and transition; only its media and in point change.
   - `fillSlot` puts a photo (always fits, played at speed 1) or a video at least as long as the slot reads from the source (`slotFit` says `tooShort` otherwise). Looping or freezing short media is out of scope.
   - `setSlotStart` moves the in point and keeps the length (the Trim action).
+  - `swapSlots` trades the media of two slots, with the part each one plays; the slots stay where they are, as long as they were. Holding a slot and dragging it onto another does this, before and after making the project.
   - A reversed clip loses its reversal when its media is replaced: the reversed file belongs to the old media.
 - Music slots are the audio clips (`audioSlots`). `fillAudioSlot` keeps the start and length and needs a song at least that long; `restoreAudioSlot` brings back the template's original. Texts change only their content (`styleText` with `text`).
 - Using a template (`projectFromTemplate`) creates a new project, so the template stays reusable. Picks fill the slots in order; a slot the user leaves empty keeps the template's media (an intro's logo stays put). Every pick must fit its slot.

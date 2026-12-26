@@ -30,6 +30,9 @@ export const enTemplates = {
     trim: 'Trim',
     trimTitle: 'Choose the part that plays',
     trimPhoto: 'A photo fills the whole slot.',
+    swapHint: 'Hold a slot and drag it onto another to swap them.',
+    moveBack: 'Move to the previous slot',
+    moveForward: 'Move to the next slot',
     original: 'Original',
     replaceMusic: 'Replace',
     musicTooShort: (duration: string) =>

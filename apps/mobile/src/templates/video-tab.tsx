@@ -5,13 +5,13 @@ import {
   isBuiltInTemplate,
   setClipVolume,
   slotFit,
+  swapSlots,
   type Template,
-  type TemplateSlot,
   templateSlots,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useState } from 'react'
-import { FlatList, StyleSheet, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { toast } from '@/components/ui/toast-store'
 import { VolumeControl } from '@/editor/audio/volume-control'
@@ -20,10 +20,12 @@ import { useTool } from '@/editor/tools/tool-context'
 import { strings } from '@/i18n/strings'
 import { deleteMediaFiles } from '@/lib/media-cleanup'
 import { pickOneMedia } from '@/lib/media-import'
-import { SlotChip } from './slot-chip'
+import { createStyles } from '@/theme/use-theme'
+import { SlotStrip } from './slot-strip'
 import { SlotTrim } from './slot-trim'
 
 export function VideoTab({ template }: { template: Template | null }) {
+  const styles = useStyles()
   const { edit, seek, pause } = useTool()
   const project = useProject()
   const slots = templateSlots(project)
@@ -31,6 +33,11 @@ export function VideoTab({ template }: { template: Template | null }) {
   const [panel, setPanel] = useState<'trim' | 'volume' | null>(null)
   const slot = slots[selected] ?? slots[0]
   const clip = project.clips.find((candidate) => candidate.id === slot?.clipId)
+
+  const covers = project.clips.map((shown) => ({
+    uri: project.assets[shown.assetId]?.uri,
+    timeUs: shown.inUs,
+  }))
 
   const select = (index: number) => {
     setSelected(index)
@@ -58,30 +65,46 @@ export function VideoTab({ template }: { template: Template | null }) {
     seek(slot.startUs)
   }
 
+  const swap = (from: number, to: number) => {
+    const [first, second] = [slots[from], slots[to]]
+    if (!first || !second) return
+    const short = [
+      { slot: first, asset: project.assets[second.assetId] },
+      { slot: second, asset: project.assets[first.assetId] },
+    ].find(
+      ({ slot: into, asset }) =>
+        asset && slotFit(project, into.clipId, asset) === 'tooShort'
+    )
+    if (short) {
+      toast(
+        strings.templates.tooShort(formatSlotDuration(short.slot.durationUs))
+      )
+      return
+    }
+    edit((current) => {
+      const swapped = swapSlots(current, first.clipId, second.clipId)
+      return template && isBuiltInTemplate(template.id)
+        ? coverSlot(coverSlot(swapped, first.clipId), second.clipId)
+        : swapped
+    })
+    select(to)
+  }
+
   const toggle = (next: 'trim' | 'volume') =>
     setPanel((current) => (current === next ? null : next))
 
   return (
     <View style={styles.tab}>
-      <FlatList
-        horizontal
-        data={slots}
-        keyExtractor={slotKey}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.strip}
-        style={styles.stripList}
-        renderItem={({ item, index }) => (
-          <SlotChip
-            index={index}
-            durationUs={item.durationUs}
-            uri={project.assets[item.assetId]?.uri}
-            timeUs={project.clips[index]?.inUs ?? 0}
-            selected={index === selected}
-            invalid={false}
-            onPress={select}
-          />
-        )}
+      <SlotStrip
+        slots={slots}
+        covers={covers}
+        selected={selected}
+        onPress={select}
+        onSwap={swap}
       />
+      {panel === null ? (
+        <Text style={styles.hint}>{strings.templates.swapHint}</Text>
+      ) : null}
       {slot && clip && panel === 'trim' ? (
         <SlotTrim key={clip.id} clipId={clip.id} startUs={slot.startUs} />
       ) : null}
@@ -122,8 +145,6 @@ export function VideoTab({ template }: { template: Template | null }) {
   )
 }
 
-const slotKey = (slot: TemplateSlot) => slot.clipId
-
 const REPLACE = {
   ios: 'arrow.triangle.2.circlepath',
   android: 'swap_horiz',
@@ -140,13 +161,17 @@ const VOLUME = {
   web: 'volume_up',
 } as const
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   tab: { flex: 1, justifyContent: 'space-between' },
-  stripList: { flexGrow: 0 },
-  strip: { gap: Spacing.sm, paddingHorizontal: Spacing.lg },
+  hint: {
+    color: colors.mutedForeground,
+    fontSize: 13,
+    textAlign: 'center',
+    paddingHorizontal: Spacing.lg,
+  },
   actions: {
     flexDirection: 'row',
     justifyContent: 'space-around',
     paddingHorizontal: Spacing.lg,
   },
-})
+}))

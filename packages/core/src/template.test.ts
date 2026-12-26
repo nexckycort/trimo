@@ -20,6 +20,7 @@ import {
   setSlotStart,
   slotFit,
   slotStartRange,
+  swapSlots,
   templateSlots,
   uniqueName,
 } from './template.ts'
@@ -34,6 +35,8 @@ const intro = () =>
   )
 
 const filled = () => fillSlot(intro(), 'clip-a', videoAsset('long', 9_000_000))
+const both = () =>
+  fillSlot(filled(), 'clip-b', videoAsset('other', 9_000_000), 3_000_000)
 
 const withMusic = () =>
   addAudioClip(intro(), audioAsset('song', 4_000_000), 'm1', 1_000_000)
@@ -172,6 +175,35 @@ describe('choosing the part of a video that fills a slot', () => {
 
   test('photos have no range to choose from', () => {
     expect(slotStartRange(intro(), 'clip-b')).toBeNull()
+  })
+})
+
+describe('swapSlots', () => {
+  test('trades the videos and keeps each slot as long as it was', () => {
+    const before = setSlotStart(both(), 'clip-a', 4_000_000)
+    const after = swapSlots(before, 'clip-a', 'clip-b')
+
+    expect(after.clips.map((clip) => clip.assetId)).toEqual(
+      before.clips.map((clip) => clip.assetId).reverse()
+    )
+    expect(after.clips.map((clip) => clip.inUs)).toEqual([3_000_000, 4_000_000])
+    expect(templateSlots(after).map((slot) => slot.durationUs)).toEqual(
+      templateSlots(before).map((slot) => slot.durationUs)
+    )
+    expect(after.clips.map((clip) => clip.id)).toEqual(['clip-a', 'clip-b'])
+  })
+
+  test('changes nothing when a video is too short for its new slot', () => {
+    const short = fillSlot(intro(), 'clip-a', videoAsset('mine', 2_000_000))
+    const long = {
+      ...short,
+      clips: short.clips.map((clip) =>
+        clip.id === 'clip-b' ? { ...clip, outUs: 5_000_000 } : clip
+      ),
+    }
+
+    expect(swapSlots(long, 'clip-a', 'clip-b')).toBe(long)
+    expect(swapSlots(long, 'clip-a', 'clip-a')).toBe(long)
   })
 })
 
