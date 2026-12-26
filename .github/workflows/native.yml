@@ -61,7 +61,7 @@ jobs:
           persist-credentials: false
       - uses: pnpm/setup@v3
         with:
-          cache: true
+          cache: false # unpacking the whole store takes longer than downloading these packages
           install: false
       - name: Install dependencies
         working-directory: .
