@@ -41,11 +41,15 @@ jobs:
           PATHS: '^(apps/web/|apps/mcp/|packages/|apps/mobile/e2e/fixtures/media/|package\.json$|pnpm-workspace\.yaml$|\.github/workflows/web-e2e\.yml$)'
 
   e2e:
-    name: web-e2e
+    name: web-e2e-${{ matrix.shard }}
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     defaults:
       run:
         working-directory: apps/web
@@ -56,7 +60,7 @@ jobs:
 
       - uses: pnpm/setup@v3
         with:
-          cache: true
+          cache: false # unpacking the whole store takes longer than downloading these packages
           install: false
 
       - uses: oven-sh/setup-bun@v2
@@ -67,21 +71,18 @@ jobs:
         working-directory: .
         run: pnpm install --frozen-lockfile --filter '@trimo/web...'
 
-      # Google Chrome, not Playwright's Chromium: only Chrome decodes H.264.
-      - name: Install Google Chrome stable
-        run: |
-          curl -fsSLo "$RUNNER_TEMP/chrome.deb" https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-          sudo apt-get install -y "$RUNNER_TEMP/chrome.deb"
-          google-chrome --version
+      # Google Chrome, not Playwright's Chromium: only Chrome decodes H.264. The runner image ships it.
+      - name: Show the Chrome version
+        run: google-chrome --version
 
       - name: End-to-end tests
-        run: bun run e2e
+        run: bun run e2e --shard=${{ matrix.shard }}/6 --timings=e2e/timings.json
 
       - name: Upload traces and screenshots
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: web-e2e-results
+          name: web-e2e-results-${{ matrix.shard }}
           path: apps/web/e2e/results
           if-no-files-found: ignore
 
