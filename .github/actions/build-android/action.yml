@@ -1,0 +1,71 @@
+name: Build Android
+description: >
+  Prebuilds the app and runs Gradle with the compiled C++, the Gradle build cache and the downloaded
+  dependencies of the last build that saved them. Pull requests only read that cache: a copy saved by one
+  is invisible to the others and evicts the shared ones.
+
+inputs:
+  variant:
+    description: Names the cache. Builds with different tasks or ABIs need their own.
+    required: true
+  tasks:
+    description: Gradle tasks and flags
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 17
+
+    - name: Configure the build cache
+      shell: bash
+      run: |
+        cache="$RUNNER_TEMP/android-build-cache"
+        {
+          echo "ANDROID_BUILD_CACHE=$cache"
+          echo "GRADLE_USER_HOME=$cache/gradle"
+          echo "CCACHE_DIR=$cache/ccache"
+          echo "CCACHE_MAXSIZE=1G"
+          echo "CCACHE_COMPILERCHECK=%compiler% -v"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+          echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
+          echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+        } >> "$GITHUB_ENV"
+        sudo apt-get update -qq && sudo apt-get install -y -qq ccache
+
+    - id: cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ env.ANDROID_BUILD_CACHE }}
+        key: android-${{ inputs.variant }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/package.json', '.github/actions/build-android/action.yml') }}
+        restore-keys: android-${{ inputs.variant }}-
+
+    # On main the build only fills the cache.
+    - name: Prebuild
+      if: steps.cache.outputs.cache-hit != 'true' || (github.event_name != 'push' && github.event_name != 'schedule')
+      shell: bash
+      working-directory: apps/mobile
+      run: pnpm exec expo prebuild --platform android --no-install
+
+    - name: Build
+      if: steps.cache.outputs.cache-hit != 'true' || (github.event_name != 'push' && github.event_name != 'schedule')
+      shell: bash
+      working-directory: apps/mobile/android
+      env:
+        GRADLE_OPTS: -Dorg.gradle.caching=true -Dorg.gradle.workers.max=4 -Dtrimo.cmakeJobs=2
+        TASKS: ${{ inputs.tasks }}
+      run: |
+        mkdir -p "$GRADLE_USER_HOME" "$CCACHE_DIR"
+        ccache --zero-stats
+        ./gradlew $TASKS --no-daemon --profile
+        ccache --show-stats | tee -a "$GITHUB_STEP_SUMMARY"
+        du -sh "$CCACHE_DIR" "$GRADLE_USER_HOME"/caches/* | sort -h | tail
+
+    - uses: actions/cache/save@v4
+      if: github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+      with:
+        path: ${{ env.ANDROID_BUILD_CACHE }}
+        key: ${{ steps.cache.outputs.cache-primary-key }}
