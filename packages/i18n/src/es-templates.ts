@@ -34,6 +34,8 @@ export const esTemplates: TemplateStrings = {
     trim: 'Recortar',
     trimTitle: 'Elige la parte que se ve',
     trimPhoto: 'Una foto llena todo el espacio.',
+    reframeHint: 'Arrastra la imagen para elegir qué parte se ve.',
+    reframe: 'Posición de la imagen',
     swapHint:
       'Mantén presionado un espacio y arrástralo a otro para intercambiarlos.',
     moveBack: 'Mover al espacio anterior',

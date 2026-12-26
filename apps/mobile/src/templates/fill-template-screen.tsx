@@ -16,6 +16,7 @@ import { randomUUID } from 'expo-crypto'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
+import { useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
@@ -48,6 +49,11 @@ export function FillTemplateScreen({
     saved.length === slots.length ? saved : assignPicks(template, saved)
   )
   const [selected, setSelected] = useState(0)
+  const active = useSharedValue(0)
+  const select = (index: number) => {
+    active.set(index)
+    setSelected(index)
+  }
 
   const fits = pickFits(source, picks)
   const firstTooShort = fits.indexOf(false)
@@ -61,19 +67,19 @@ export function FillTemplateScreen({
   const selectAll = async () => {
     const assets = await pickMedia(slots.length)
     if (assets.length === 0) return
-    setSelected(0)
+    select(0)
     await replacePicks(assignPicks(template, assets))
   }
 
   const pickSlot = async (index: number) => {
-    setSelected(index)
+    select(index)
     const asset = await pickOneMedia()
     if (!asset) return
     await replacePicks(slots.map((_, at) => (at === index ? asset : picks[at])))
   }
 
   const swap = (from: number, to: number) => {
-    setSelected(to)
+    select(to)
     void replacePicks(swapPicks(picks, from, to))
   }
 
@@ -151,6 +157,7 @@ export function FillTemplateScreen({
           slots={slots}
           covers={covers}
           fits={fits}
+          active={active}
           selected={selected}
           onPress={pickSlot}
           onSwap={swap}

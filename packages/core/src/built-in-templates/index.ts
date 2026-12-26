@@ -11,6 +11,7 @@ import {
   setSlotStart,
   slotFit,
   slotStartRange,
+  swapSlots,
   type Template,
 } from '../template.ts'
 import { YEAR_END_CLOSING_SLOTS, YEAR_END_ID } from './year-end.ts'
@@ -77,6 +78,18 @@ export const coverSlot = (project: Project, clipId: string): Project => {
   const asset = clip && project.assets[clip.assetId]
   if (!asset) return project
   return setClipCrop(project, clipId, coverCrop(asset, project.canvas))
+}
+
+export const swapCoveredSlots = (
+  project: Project,
+  clipId: string,
+  otherId: string
+): Project => {
+  const crop = project.clips.find((clip) => clip.id === clipId)?.crop
+  const otherCrop = project.clips.find((clip) => clip.id === otherId)?.crop
+  const swapped = swapSlots(project, clipId, otherId)
+  if (swapped === project || !crop || !otherCrop) return project
+  return setClipCrop(setClipCrop(swapped, clipId, otherCrop), otherId, crop)
 }
 
 export const arrangePicks = (project: Project): Project =>
