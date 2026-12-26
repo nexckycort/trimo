@@ -1,91 +1,60 @@
 import type { Crop } from '@trimo/core'
-import type { SnapGuides } from '@/editor/transform-geometry'
 
-const SNAP_PX = 4
+export type Spans = { x: number; y: number }
+
+const MOST_ZOOM = 3
+const SMALLEST_SPAN = 0.11
 const EPSILON = 1e-4
 
-export type HeldFrame = {
-  clipId: string
-  startUs: number
-  crop: Crop
-  flipX: boolean
-  flipY: boolean
-  width: number
-  height: number
+export const widestSpans = (crop: Crop): Spans => {
+  const x = 1 - crop.left - crop.right
+  const y = 1 - crop.top - crop.bottom
+  const widest = Math.max(x, y)
+  return { x: x / widest, y: y / widest }
 }
 
-const slide = (start: number, end: number, move: number, length: number) => {
+export const maxZoomOf = (widest: Spans) =>
+  Math.max(1, Math.min(MOST_ZOOM, Math.min(widest.x, widest.y) / SMALLEST_SPAN))
+
+export const zoomOf = (crop: Crop, widest: Spans) => {
   'worklet'
-  const spare = start + end
-  if (spare < EPSILON) return { start, end }
-  const perPx = (1 - spare) / length
-  const moved = start - move * perPx
-  const center = spare / 2
-  const next =
-    Math.abs(moved - center) < SNAP_PX * perPx
-      ? center
-      : Math.min(Math.max(moved, 0), spare)
-  return { start: next, end: spare - next }
+  return widest.x / (1 - crop.left - crop.right)
 }
 
-export const reframed = (held: HeldFrame, moveX: number, moveY: number) => {
+export const centeredCrop = (widest: Spans): Crop => ({
+  left: (1 - widest.x) / 2,
+  right: (1 - widest.x) / 2,
+  top: (1 - widest.y) / 2,
+  bottom: (1 - widest.y) / 2,
+})
+
+const within = (start: number, spare: number) => {
   'worklet'
-  const { crop } = held
-  const x = slide(
-    crop.left,
-    crop.right,
-    held.flipX ? -moveX : moveX,
-    held.width
-  )
-  const y = slide(
-    crop.top,
-    crop.bottom,
-    held.flipY ? -moveY : moveY,
-    held.height
-  )
-  return { left: x.start, right: x.end, top: y.start, bottom: y.end }
+  return Math.min(Math.max(start, 0), Math.max(spare, 0))
 }
 
-export const sameCrop = (a: Crop, b: Crop) => {
+export const pannedCrop = (crop: Crop, moveX: number, moveY: number): Crop => {
   'worklet'
-  return (
-    a.left === b.left &&
-    a.right === b.right &&
-    a.top === b.top &&
-    a.bottom === b.bottom
-  )
+  const spareX = crop.left + crop.right
+  const spareY = crop.top + crop.bottom
+  const left = within(crop.left - moveX * (1 - spareX), spareX)
+  const top = within(crop.top - moveY * (1 - spareY), spareY)
+  return { left, right: spareX - left, top, bottom: spareY - top }
 }
 
-export const shownCrop = (crop: Crop, flipX: boolean, flipY: boolean) => {
+export const zoomedCrop = (
+  crop: Crop,
+  widest: Spans,
+  zoom: number,
+  focus: Spans
+): Crop => {
   'worklet'
-  return {
-    left: flipX ? crop.right : crop.left,
-    right: flipX ? crop.left : crop.right,
-    top: flipY ? crop.bottom : crop.top,
-    bottom: flipY ? crop.top : crop.bottom,
-  }
-}
-
-export const reframeGuides = (shown: Crop): SnapGuides => {
-  'worklet'
-  const movesX = shown.left + shown.right >= EPSILON
-  const movesY = shown.top + shown.bottom >= EPSILON
-  return {
-    centerX: movesX && Math.abs(shown.left - shown.right) < EPSILON,
-    centerY: movesY && Math.abs(shown.top - shown.bottom) < EPSILON,
-    left: movesX && shown.left < EPSILON,
-    right: movesX && shown.right < EPSILON,
-    top: movesY && shown.top < EPSILON,
-    bottom: movesY && shown.bottom < EPSILON,
-  }
-}
-
-export const frameBar = (before: number, after: number, length: number) => {
-  'worklet'
-  const spare = before + after
-  return {
-    visible: spare >= EPSILON,
-    offset: before * length,
-    size: (1 - spare) * length,
-  }
+  if (Math.abs(zoomOf(crop, widest) - zoom) < EPSILON) return crop
+  const spareX = 1 - widest.x / zoom
+  const spareY = 1 - widest.y / zoom
+  const heldX = crop.left + focus.x * (1 - crop.left - crop.right)
+  const heldY = crop.top + focus.y * (1 - crop.top - crop.bottom)
+  const left = within(heldX - (focus.x * widest.x) / zoom, spareX)
+  const top = within(heldY - (focus.y * widest.y) / zoom, spareY)
+  return { left, right: spareX - left, top, bottom: spareY - top }
 }

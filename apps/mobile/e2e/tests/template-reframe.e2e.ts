@@ -4,7 +4,7 @@ import { box, freshApp, pickSeededMany, SEEDED } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
 import { holdDrag } from './support/timeline.ts'
 
-test('dragging the picture chooses which part of a wide photo shows, and undo brings it back', async ({
+test('the frame screen moves and zooms a photo, and undo brings it back', async ({
   app,
   device,
   screen,
@@ -15,14 +15,19 @@ test('dragging the picture chooses which part of a wide photo shows, and undo br
   await pickSeededMany(screen, [SEEDED.logo])
   await screen.getByRole('button', 'Next').tap()
   await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 30_000 })
-  await screen.getByRole('button', 'Trim').tap()
   await screen.getByRole('button', /^Slot 5, /).tap()
-  await expect(screen.getByTestId('timecode')).toHaveValue(/^00:04 \//)
+  await screen.getByRole('button', 'Frame').tap()
 
-  const preview = screen.getByTestId('preview')
-  await expect(preview).toBeVisible()
-  const before = await preview.screenshot('centered')
-  const area = await box(preview)
+  const stage = screen.getByTestId('frame-stage')
+  await expect(stage).toBeVisible()
+  await expect
+    .poll(async () => {
+      const first = await stage.screenshot('loading')
+      return pixelDifference(first, await stage.screenshot('loaded'))
+    })
+    .toBeLessThan(SAME)
+  const before = await stage.screenshot('centered')
+  const area = await box(stage)
   const y = Math.round(area.y + area.height * 0.4)
   const drag = holdDrag(
     device,
@@ -31,24 +36,24 @@ test('dragging the picture chooses which part of a wide photo shows, and undo br
     HOLD_SECONDS
   )
   await expect
-    .poll(async () => pixelDifference(before, await preview.screenshot('held')))
+    .poll(async () => pixelDifference(before, await stage.screenshot('held')))
     .toBeGreaterThan(MOVED)
   expect(drag.isHeld()).toBe(true)
   await drag.released
+  await screen.getByRole('button', 'Reset').tap()
   await expect
-    .poll(async () =>
-      pixelDifference(before, await preview.screenshot('moved'))
-    )
-    .toBeGreaterThan(MOVED)
-
-  await screen.getByRole('button', 'Undo').tap()
-  await expect
-    .poll(async () =>
-      pixelDifference(before, await preview.screenshot('undone'))
-    )
+    .poll(async () => pixelDifference(before, await stage.screenshot('reset')))
     .toBeLessThan(SAME)
+
+  await screen.getByRole('button', 'Zoom in').tap()
+  await screen.getByRole('button', 'Done').tap()
+  await expect(stage).toBeHidden()
+  const undo = screen.getByRole('button', 'Undo')
+  await expect(undo).toBeEnabled()
+  await undo.tap()
+  await expect(undo).toBeDisabled()
 })
 
-const HOLD_SECONDS = 8
+const HOLD_SECONDS = 6
 const MOVED = 0.04
 const SAME = 0.01

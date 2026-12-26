@@ -204,7 +204,7 @@ const maskSpan = (before: number, after: number) => {
       }
 }
 
-const spotOf = (style: NestedStyle, index: number): Point =>
+export const spotOf = (style: NestedStyle, index: number): Point =>
   style.spots[(index - 1) % style.spots.length] ?? { x: 0.5, y: 0.5 }
 
 const stepped = (

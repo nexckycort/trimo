@@ -5,6 +5,7 @@ import {
   noiseReductionOf,
 } from './audio-cleanup.ts'
 import { audioClipEndUs, audioTrackOf } from './audio.ts'
+import { withTunnelBackdrop } from './built-in-templates/tunnel-layers.ts'
 import { animatedClipTransform } from './clip-animation.ts'
 import { cutoutFeatherOf } from './cutout.ts'
 import { fitFades } from './fades.ts'
@@ -148,11 +149,12 @@ export type EngineTimeline = {
 }
 
 export const toEngineTimeline = (
-  project: Project,
+  edited: Project,
   previewUris: Readonly<Record<string, string>> = {},
   stabilizationUris: Readonly<Record<string, string>> = {},
   options: { allowAudioWithoutMain?: boolean } = {}
 ): EngineTimeline => {
+  const project = withTunnelBackdrop(edited)
   const placed = layoutClips(project.clips)
   const segments = placed.flatMap((clip, index) => {
     const asset = project.assets[clip.assetId]

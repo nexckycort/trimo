@@ -1,10 +1,11 @@
 import {
   type Project,
   projectDurationUs,
+  setClipCrop,
   syncNestedLayers,
   type Template,
 } from '@trimo/core'
-import { type RefObject, useEffect, useRef } from 'react'
+import { type RefObject, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { type PreviewViewRef, TrimoEngine } from 'trimo-engine'
@@ -21,7 +22,7 @@ import { ExportSettingsProvider } from '@/export/export-settings'
 import { ExportSettingsPanel } from '@/export/export-settings-panel'
 import { editorOpened } from '@/lib/busy'
 import { createStyles } from '@/theme/use-theme'
-import { SlotReframe } from './slot-reframe'
+import { FrameScreen } from './frame-screen'
 import { TemplateEditorHeader } from './template-editor-header'
 import { TemplateTabs } from './template-tabs'
 import { TemplateTransport } from './template-transport'
@@ -53,6 +54,9 @@ export function TemplateEditorScreen({
       const next = change(project)
       return next === project ? project : syncNestedLayers(next)
     })
+  const [framedId, setFramedId] = useState<string | null>(null)
+  const project = useEditor((state) => state.history.present)
+  const framed = project.clips.find((clip) => clip.id === framedId)
   const select = useEditor((state) => state.setSelection)
   const openPanel = useToolStore((state) => state.openPanel)
   const closePanel = useToolStore((state) => state.closePanel)
@@ -79,8 +83,12 @@ export function TemplateEditorScreen({
     >
       <SafeAreaView style={styles.screen} edges={EDGES}>
         <ExportSettingsProvider>
-          <TemplateEditorHeader />
-          <View style={styles.body}>
+          <View
+            style={styles.body}
+            accessibilityElementsHidden={framed !== undefined}
+            importantForAccessibility={framed ? 'no-hide-descendants' : 'auto'}
+          >
+            <TemplateEditorHeader />
             <TemplateStage
               previewRef={previewRef}
               playback={playback}
@@ -91,10 +99,22 @@ export function TemplateEditorScreen({
               isPlaying={isPlaying}
               durationUs={durationUs}
             />
-            <TemplateTabs template={template} />
+            <TemplateTabs template={template} onFrame={setFramedId} />
             <ExportSettingsPanel />
           </View>
         </ExportSettingsProvider>
+        {framed ? (
+          <FrameScreen
+            key={framed.id}
+            project={project}
+            clip={framed}
+            onCancel={() => setFramedId(null)}
+            onDone={(crop) => {
+              edit((current) => setClipCrop(current, framed.id, crop))
+              setFramedId(null)
+            }}
+          />
+        ) : null}
         <Toaster />
       </SafeAreaView>
     </ToolProvider>
@@ -117,9 +137,7 @@ function TemplateStage({
       previewRef={previewRef}
       playback={playback}
       isPlaying={isPlaying}
-    >
-      <SlotReframe />
-    </Preview>
+    />
   )
 }
 

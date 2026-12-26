@@ -43,6 +43,7 @@ export function SlotStrip({
   slots,
   covers,
   fits,
+  firstName,
   active,
   selected,
   onPress,
@@ -51,6 +52,7 @@ export function SlotStrip({
   slots: readonly TemplateSlot[]
   covers: readonly SlotCover[]
   fits?: readonly boolean[]
+  firstName?: string
   active: SharedValue<number>
   selected: number
   onPress: (index: number) => void
@@ -166,6 +168,7 @@ export function SlotStrip({
       timeUs={covers[index]?.timeUs ?? 0}
       active={active}
       selected={index === selected}
+      {...(index === 0 && firstName !== undefined && { name: firstName })}
       invalid={fits?.[index] === false}
       onPress={press}
       onMove={move}

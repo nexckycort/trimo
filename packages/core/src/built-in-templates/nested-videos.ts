@@ -26,6 +26,7 @@ const CLOSING_US = 3_070_000
 export const MIN_NESTED_VIDEOS = 3
 export const MAX_NESTED_VIDEOS = 12
 const SAMPLE_VIDEOS = 8
+const STILL_LONG_SIDE = 480
 
 export const NESTED_VIDEOS_STYLE: NestedStyle = {
   prefix: 'video-nested-',
@@ -101,7 +102,7 @@ export const nestedVideosFor = (template: Template, picks: Picks): Template => {
   }
 }
 
-export const videosWithoutStill = (project: Project) =>
+export const nestedVideoStills = (project: Project) =>
   isNestedBy(project, NESTED_VIDEOS_STYLE)
     ? project.clips.flatMap((clip, index) => {
         const asset = project.assets[clip.assetId]
@@ -110,7 +111,14 @@ export const videosWithoutStill = (project: Project) =>
           project.clips.findIndex((other) => other.assetId === clip.assetId) <
             index
         return asset?.kind === 'video' && !known
-          ? [{ asset, atUs: clip.outUs, stillId: stillIdOf(asset.id) }]
+          ? [
+              {
+                asset,
+                atUs: clip.outUs,
+                stillId: stillIdOf(asset.id),
+                longSide: STILL_LONG_SIDE,
+              },
+            ]
           : []
       })
     : []

@@ -11,10 +11,10 @@ import {
   assignPicks,
   MAX_NESTED_VIDEOS,
   maxPicksOf,
+  missingStills,
   nestedVideosTemplate,
   syncNestedLayers,
   templateForPicks,
-  videosWithoutStill,
 } from './index.ts'
 
 const image = { uri: 'file:///poster.jpg', width: 1280, height: 720 }
@@ -45,7 +45,7 @@ const made = (picks: readonly Asset[]) => {
   return syncNestedLayers(
     addStills(
       arranged,
-      videosWithoutStill(arranged).map(({ stillId }) => ({
+      missingStills(arranged).map(({ stillId }) => ({
         ...image,
         id: stillId,
         kind: 'image',

@@ -6,4 +6,5 @@ Made for Trimo and released under the repository's license.
 - `year-end-poster.jpg`: drawn with the bundled fonts.
 - `nested-photos-poster.jpg`: drawn from `scripts/templates/nested-photos-poster.html`.
 - `film-dust.png`: drawn from `scripts/templates/film-dust.html`.
-- `year-end-cover.jpg`, `nested-photos-cover.jpg`, `nested-videos-cover.jpg` and `nested-videos-poster.jpg`: generated with an AI image model.
+- `year-end-cover.jpg`, `nested-photos-cover.jpg`, `nested-videos-cover.jpg`, `nested-videos-poster.jpg`, `year-tunnel-cover.jpg` and `year-tunnel-room.jpg`: generated with an AI image model.
+- `white-wide.png`, `white-tall.png` and `white-square.png`: plain white.

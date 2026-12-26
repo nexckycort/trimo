@@ -13,6 +13,7 @@ import { CHIP_HEIGHT, CHIP_WIDTH } from './slot-drag'
 
 export const SlotChip = memo(function SlotChip({
   index,
+  name,
   durationUs,
   uri,
   timeUs,
@@ -23,6 +24,7 @@ export const SlotChip = memo(function SlotChip({
   onMove,
 }: {
   index: number
+  name?: string
   durationUs: number
   uri: string | undefined
   timeUs: number
@@ -40,7 +42,7 @@ export const SlotChip = memo(function SlotChip({
   return (
     <Pressable
       accessibilityRole='button'
-      accessibilityLabel={strings.templates.slot(index + 1, duration)}
+      accessibilityLabel={strings.templates.slot(index + 1, name ?? duration)}
       accessibilityState={{ selected }}
       accessibilityHint={strings.templates.swapHint}
       accessibilityActions={ACTIONS}
@@ -54,7 +56,7 @@ export const SlotChip = memo(function SlotChip({
       <View style={styles.number}>
         <Text style={styles.label}>{index + 1}</Text>
       </View>
-      <Text style={[styles.label, styles.duration]}>{duration}</Text>
+      <Text style={[styles.label, styles.duration]}>{name ?? duration}</Text>
       <Animated.View style={[styles.ring, ring]} />
     </Pressable>
   )
