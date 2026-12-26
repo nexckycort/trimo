@@ -10,9 +10,7 @@ export type YearEndWords = {
   remember: string
   verbs: readonly [string, string, string, string]
   thanks: string
-  hopes: readonly [string, string, string]
   happy: string
-  wish: string
 }
 
 const GOLD = '#ffd166'
@@ -69,19 +67,6 @@ export const yearEndTexts = (
       animIn: slam,
       ...look,
     })
-  const hope = (
-    index: 0 | 1 | 2,
-    from: number,
-    look: Pick<Look, 'y' | 'color'>
-  ) =>
-    text(`hope-${index + 1}`, { from, beats: 2 }, words.hopes[index], {
-      font: 'Anton-Regular',
-      x: 0.5,
-      size: 0.1,
-      shadow: true,
-      animIn: slam,
-      ...look,
-    })
 
   return [
     text('rewind', { from: 0, beats: 4 }, words.rewind, {
@@ -134,33 +119,14 @@ export const yearEndTexts = (
       animIn: rise,
       animOut: soft,
     }),
-    hope(0, 42, { y: 0.7, color: GOLD }),
-    hope(1, 44, { y: 0.32, color: SKY }),
-    hope(2, 46, { y: 0.7, color: CORAL }),
-    text('happy', { from: 48, beats: 8 }, words.happy, {
+    text('happy', { from: 42, beats: 8 }, words.happy, {
       font: 'PlayfairDisplaySC-Bold',
       x: 0.5,
-      y: 0.68,
+      y: 0.7,
       size: 0.07,
       color: WHITE,
       shadow: true,
       animIn: { kind: 'blur', durationUs: 900_000 },
-    }),
-    drawn('happy-line', { from: 49, beats: 7 }, 'line', {
-      x: 0.5,
-      y: 0.785,
-      size: 0.012,
-      color: GOLD,
-      animIn: soft,
-    }),
-    text('wish', { from: 50, beats: 6 }, words.wish, {
-      font: 'Poppins-Bold',
-      x: 0.5,
-      y: 0.825,
-      size: 0.026,
-      color: GOLD,
-      shadow: true,
-      animIn: rise,
     }),
   ]
 }

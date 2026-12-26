@@ -32,12 +32,9 @@ const template = yearEndTemplate({
     remember: 'remember?',
     verbs: ['LAUGHED', 'TRAVELED', 'DANCED', 'LOVED'],
     thanks: 'thank you',
-    hopes: ['MORE FUN', 'MORE TRIPS', 'MORE LOVE'],
     happy: 'Happy new year',
-    wish: 'see you there',
   },
   poster: { uri: 'file:///poster.jpg', width: 1080, height: 1920 },
-  fireworksUri: 'file:///fireworks.mp4',
   musicUri: 'file:///music.m4a',
 })
 const project = template.project
@@ -56,7 +53,7 @@ describe('yearEndTemplate', () => {
   test('is a valid project that ends with its music', () => {
     expect(Schema.is(Project)(project)).toBe(true)
     expect(isBuiltInTemplate(template.id)).toBe(true)
-    expect(project.clips).toHaveLength(YEAR_END_SLOTS + 1)
+    expect(project.clips).toHaveLength(YEAR_END_SLOTS)
     expect(projectEndUs(project)).toBe(YEAR_END_DURATION_US)
   })
 
@@ -176,13 +173,6 @@ describe('arrangePicks', () => {
     })
   })
 
-  test('keeps the fireworks scene whole and in its place', () => {
-    const scene = project.clips.find((clip) => clip.id === 'fireworks')
-    const result = made([videoAsset('only', 60_000_000)])
-
-    expect(result.clips.find((clip) => clip.id === 'fireworks')).toEqual(scene)
-  })
-
   test('a repeated video shows a different moment each time', () => {
     const result = made([videoAsset('only', 60_000_000)])
     const starts = result.clips
@@ -196,13 +186,13 @@ describe('arrangePicks', () => {
     })
   })
 
-  test('drops the poster and keeps the fireworks and the music', () => {
+  test('drops the poster and keeps the music', () => {
     const result = made([imageAsset('a')])
 
     expect(Object.values(result.assets).map((asset) => asset.kind)).toEqual(
-      expect.arrayContaining(['image', 'video', 'audio'])
+      expect.arrayContaining(['image', 'audio'])
     )
-    expect(Object.keys(result.assets)).toHaveLength(3)
+    expect(Object.keys(result.assets)).toHaveLength(2)
   })
 })
 

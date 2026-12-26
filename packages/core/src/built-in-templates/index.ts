@@ -13,20 +13,13 @@ import {
   slotStartRange,
   type Template,
 } from '../template.ts'
-import {
-  YEAR_END_CLOSING_SLOTS,
-  YEAR_END_FIREWORKS_ID,
-  YEAR_END_ID,
-} from './year-end.ts'
+import { YEAR_END_CLOSING_SLOTS, YEAR_END_ID } from './year-end.ts'
 
 export * from './year-end.ts'
 export type { YearEndWords } from './year-end-texts.ts'
 
 export const isBuiltInTemplate = (templateId: string) =>
   templateId === YEAR_END_ID
-
-export const isTemplateScene = (assetId: string) =>
-  assetId === YEAR_END_FIREWORKS_ID
 
 export const assignPicks = (template: Template, picks: Picks): Picks =>
   isBuiltInTemplate(template.id)
@@ -35,9 +28,8 @@ export const assignPicks = (template: Template, picks: Picks): Picks =>
 
 export const spreadPicks = (project: Project, picks: Picks): Picks => {
   const media = picks.filter((pick) => pick !== undefined)
-  const slots = project.clips.filter((clip) => !isTemplateScene(clip.assetId))
-  const closing = slots.slice(-YEAR_END_CLOSING_SLOTS)
-  const opening = slots.slice(0, -YEAR_END_CLOSING_SLOTS)
+  const closing = project.clips.slice(-YEAR_END_CLOSING_SLOTS)
+  const opening = project.clips.slice(0, -YEAR_END_CLOSING_SLOTS)
   const videos = media
     .filter(
       (asset) =>
@@ -89,7 +81,6 @@ export const coverSlot = (project: Project, clipId: string): Project => {
 
 export const arrangePicks = (project: Project): Project =>
   project.clips.reduce((current, clip) => {
-    if (isTemplateScene(clip.assetId)) return current
     const covered = coverSlot(current, clip.id)
     const range = slotStartRange(covered, clip.id)
     if (!range) return covered
