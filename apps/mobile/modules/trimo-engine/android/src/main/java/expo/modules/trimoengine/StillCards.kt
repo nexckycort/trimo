@@ -131,7 +131,7 @@ private class StillCardsProgram(
   private val pictures: CardPictures,
   useHdr: Boolean,
 ) : BaseGlShaderProgram(useHdr, 1) {
-  private val program = GlPrograms.acquire(VERTEX_SHADER, FRAGMENT_SHADER)
+  private val program = GlPrograms.acquire(StillCardsShaders.VERTEX, StillCardsShaders.FRAGMENT)
   private val pictureOf = pictures.uris.withIndex().associate { (index, uri) -> uri to index }
     .let { known -> IntArray(indices.count()) { known.getValue(live.timeline.overlays[indices.first + it].uri) } }
   private val textures = IntArray(pictures.uris.size) { UNLOADED }
@@ -238,24 +238,28 @@ private class StillCardsProgram(
   }
 }
 
-// uCenter: x and y in clip space, 1 for a frame or -1 for a bitmap (its first row is the top one), opacity.
-private const val VERTEX_SHADER = """#version 100
+internal object StillCardsShaders {
+  // uCenter: x and y in clip space, 1 for a frame or -1 for a bitmap (its first row is the top one), opacity.
+  const val VERTEX = """#version 100
 attribute vec4 aFramePosition;
 uniform vec4 uAxes;
 uniform vec4 uCenter;
 varying vec2 vTexSamplingCoord;
+varying float vOpacity;
 void main() {
+  vOpacity = uCenter.w;
   gl_Position = vec4(uCenter.xy + aFramePosition.x * uAxes.xy + aFramePosition.y * uAxes.zw, 0.0, 1.0);
   vTexSamplingCoord = vec2(aFramePosition.x, aFramePosition.y * uCenter.z) * 0.5 + 0.5;
 }
 """
 
-private const val FRAGMENT_SHADER = """#version 100
+  const val FRAGMENT = """#version 100
 precision mediump float;
 uniform sampler2D uTexSampler;
-uniform vec4 uCenter;
 varying vec2 vTexSamplingCoord;
+varying float vOpacity;
 void main() {
-  gl_FragColor = texture2D(uTexSampler, vTexSamplingCoord) * uCenter.w;
+  gl_FragColor = texture2D(uTexSampler, vTexSamplingCoord) * vOpacity;
 }
 """
+}
