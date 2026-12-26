@@ -38,6 +38,22 @@ describe('textBlockFrame', () => {
     expect(frameOf(project, 'low').rotation).toBe(12)
   })
 
+  test('grows with the lines a phrase wraps into', () => {
+    const words = (text: string): Project => ({
+      ...project,
+      texts: project.texts.map((item) =>
+        item.id === 'top' ? { ...item, text } : item
+      ),
+    })
+    const long = 'one slow and very long morning at the beach'.repeat(3)
+    const frame = frameOf(words(long))
+
+    expect(frame.height).toBeGreaterThan(
+      frameOf(words('one slow')).height + frame.size
+    )
+    expect(frame.y - frame.height / 2).toBeLessThan(0.4 - frame.size)
+  })
+
   test('a text of its own has none', () => {
     expect(textBlockFrame(project, 'loose', 0)).toBeUndefined()
   })

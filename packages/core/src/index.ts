@@ -859,7 +859,7 @@ export {
   steadyTextSize,
   textSizeRange,
 } from './text-size.ts'
-export { estimateTextSize } from './text-metrics.ts'
+export { textShape } from './text-block-reflow.ts'
 export {
   DECORATION_FONT,
   type Decoration,

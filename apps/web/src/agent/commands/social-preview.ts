@@ -51,7 +51,7 @@ export const socialPreview = (
   ]
   const warnings = project.texts.flatMap((text) => {
     if (timeUs < text.startUs || timeUs >= text.endUs) return []
-    const box = textBoxAt(textTarget(text), timeUs, canvas)
+    const box = textBoxAt(textTarget(text, canvas), timeUs, canvas)
     if (box.opacity <= 0.05) return []
     const radians = (box.rotation * Math.PI) / 180
     const width =

@@ -1,13 +1,11 @@
 import { evaluateTextPlacement } from './keyframes.ts'
 import type { Project, TextOverlay } from './project.ts'
+import { textShape } from './text-block-reflow.ts'
 import { blockMembers, isInTextBlock, turnAround } from './text-block.ts'
-import { estimateTextSize } from './text-metrics.ts'
 import { blockRange, placeTextBlock } from './text-placement.ts'
 import type { SizeRange } from './text-size.ts'
 import { textRotationOf } from './text.ts'
 import { clamp } from './timeline.ts'
-
-const WRAP_WIDTH = 0.9
 
 export type TextFramePlacement = {
   x: number
@@ -61,14 +59,15 @@ export const textBlockFrame = (
 }
 
 const reachOf = (member: TextOverlay, degrees: number, aspect: number) => {
-  const size = estimateTextSize(member)
-  const width = Math.min(size.width, (WRAP_WIDTH + member.size) * aspect)
+  const shape = textShape(member, aspect)
+  const width = shape.width * member.size
+  const height = shape.height * member.size
   const angle = (degrees * Math.PI) / 180
   const cos = Math.abs(Math.cos(angle))
   const sin = Math.abs(Math.sin(angle))
   return {
-    halfWidth: (width * cos + size.height * sin) / 2,
-    halfHeight: (size.height * cos + width * sin) / 2,
+    halfWidth: (width * cos + height * sin) / 2,
+    halfHeight: (height * cos + width * sin) / 2,
   }
 }
 

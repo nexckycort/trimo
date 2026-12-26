@@ -100,7 +100,11 @@ const textTargetAt = (
 ): PlacementTarget => {
   const placement = evaluateTextPlacement(text, timeUs)
   const sizes = textSizeRange(text)
-  const box = textSize(textTarget(text), placement.size * frame.height, frame)
+  const box = textSize(
+    textTarget(text, frame),
+    placement.size * frame.height,
+    frame
+  )
   return {
     placement: {
       x: placement.x,

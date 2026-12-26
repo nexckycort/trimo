@@ -24,6 +24,20 @@ export const roomForLines = (words: Words, wrapWidth: number) =>
     ? 0
     : (estimateLineCount(words, wrapWidth) - 1) * lineHeightOf(words.font)
 
+export const textShape = (text: TextOverlay, aspect: number) => {
+  const flat = estimateTextSize({
+    ...text,
+    text: isDecoration(text) ? text.text : text.text.replaceAll('\n', ' '),
+    size: 1,
+  })
+  const written = estimateTextSize({ ...text, size: 1 })
+  const size = largest(text)
+  return {
+    width: Math.min(written.width, ((WRAP_WIDTH + size) * aspect) / size),
+    height: flat.height + roomForLines({ ...text, size }, wrapWidthOf(aspect)),
+  }
+}
+
 export const withRoomForLines = <T extends Item>(
   items: readonly T[],
   rooms: readonly LineRoom[]
