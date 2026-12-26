@@ -68,4 +68,4 @@ Benchmarks run a production build in a browser and report frame times: `bun run 
 
 ## Deploy
 
-Every merge to `main` that touches `apps/web` or `packages/` builds and deploys to Cloudflare Pages ([`deploy-web.yml`](../../.github/workflows/deploy-web.yml)). `bun run deploy` deploys by hand with Wrangler.
+Every merge to `main` that touches `apps/web`, `packages/web-engine` or `packages/web-audio` builds and deploys to Cloudflare Pages ([`deploy-web.yml`](../../.github/workflows/deploy-web.yml)). A change in a shared package such as `core` reaches the site with the next deploy, or right away by running the workflow by hand. `bun run deploy` deploys by hand with Wrangler.
