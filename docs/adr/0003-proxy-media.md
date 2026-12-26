@@ -4,7 +4,7 @@
 
 Every imported video gets a proxy: H.264, long side at most 1280 px, a keyframe every 8 frames and no B-frames, stored at `<documents>/proxies/<assetId>.mp4`. Preview, scrubbing and thumbnails play the proxy when it exists; export always reads the original.
 
-Proxies are a cache, not project data: they are not in the project file and can be deleted and regenerated at any time. They're built one at a time, in the background, by the native engine (`createProxy`).
+Proxies are a cache, not project data: they are not in the project file and can be deleted and regenerated at any time. They're built in the background by the native engine (`createProxy`), one at a time so they never compete with playback. While the phone editor waits for them in its dialog nothing plays, so it builds two at once, except two videos above 1080p. One that fails next to another is tried again alone.
 
 ## Why
 
