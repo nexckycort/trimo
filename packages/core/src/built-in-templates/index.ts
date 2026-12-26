@@ -16,6 +16,7 @@ import {
 } from '../template.ts'
 import { backdropPicks, cardStills } from './backdrop.ts'
 import { burstLayers, isBurst } from './burst-layers.ts'
+import { missingBurstShots } from './burst-shots.ts'
 import { isNestedBy, nestLayers, spotOf } from './nested-layers.ts'
 import {
   MAX_NESTED_PHOTOS,
@@ -31,12 +32,7 @@ import {
   nestedVideoStills,
 } from './nested-videos.ts'
 import { isTunnel, tunnelLayers } from './tunnel-layers.ts'
-import {
-  BURST_STILL_LONG_SIDE,
-  MAX_BURST_PICKS,
-  YEAR_BURST_ID,
-  yearBurstFor,
-} from './year-burst.ts'
+import { MAX_BURST_PICKS, YEAR_BURST_ID, yearBurstFor } from './year-burst.ts'
 import { YEAR_END_CLOSING_SLOTS, YEAR_END_ID } from './year-end.ts'
 import {
   MAX_TUNNEL_PICKS,
@@ -108,8 +104,10 @@ export const maxPicksOf = (template: Template) => {
 export const missingStills = (project: Project) => [
   ...nestedVideoStills(project),
   ...(isTunnel(project) ? cardStills(project, TUNNEL_STILL_LONG_SIDE) : []),
-  ...(isBurst(project) ? cardStills(project, BURST_STILL_LONG_SIDE) : []),
 ]
+
+export const missingShots = (project: Project) =>
+  isBurst(project) ? missingBurstShots(project) : []
 
 export const nestedInside = (project: Project, clipId: string) => {
   const style = nestedStyleOf(project)

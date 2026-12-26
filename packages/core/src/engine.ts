@@ -5,7 +5,7 @@ import {
   noiseReductionOf,
 } from './audio-cleanup.ts'
 import { audioClipEndUs, audioTrackOf } from './audio.ts'
-import { withBurstBackdrop } from './built-in-templates/burst-layers.ts'
+import { withBurst } from './built-in-templates/burst-layers.ts'
 import { withTunnelBackdrop } from './built-in-templates/tunnel-layers.ts'
 import { animatedClipTransform } from './clip-animation.ts'
 import { cutoutFeatherOf } from './cutout.ts'
@@ -155,7 +155,7 @@ export const toEngineTimeline = (
   stabilizationUris: Readonly<Record<string, string>> = {},
   options: { allowAudioWithoutMain?: boolean } = {}
 ): EngineTimeline => {
-  const project = withBurstBackdrop(withTunnelBackdrop(edited))
+  const project = withBurst(withTunnelBackdrop(edited))
   const placed = layoutClips(project.clips)
   const segments = placed.flatMap((clip, index) => {
     const asset = project.assets[clip.assetId]

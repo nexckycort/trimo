@@ -53,6 +53,16 @@ export type SourceFormat = {
   hdr: boolean
 }
 
+export type VideoShot = {
+  timeUs: number
+  left: number
+  top: number
+  right: number
+  bottom: number
+  maxSize: number
+  outputUri: string
+}
+
 export type TextImage = { uri: string; width: number; height: number }
 
 export type ArchiveProgressEvent = { progress: number }

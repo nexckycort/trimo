@@ -21,6 +21,7 @@ export const YEAR_TUNNEL_COVER = require('../../assets/templates/year-tunnel-cov
 export const YEAR_BURST_COVER = require('../../assets/templates/year-burst-cover.jpg')
 const BURST_SHADE = require('../../assets/templates/burst-shade.png')
 const BURST_VIGNETTE = require('../../assets/templates/burst-vignette.png')
+const BURST_SHADOW = require('../../assets/templates/burst-shadow.png')
 const YEAR_TUNNEL_ROOM = require('../../assets/templates/year-tunnel-room.jpg')
 const WHITE_WIDE = require('../../assets/templates/white-wide.png')
 const WHITE_TALL = require('../../assets/templates/white-tall.png')
@@ -69,10 +70,11 @@ const loadYearTunnelTemplate = async () => {
 }
 
 const loadYearBurstTemplate = async () => {
-  const [sampleUri, shadeUri, vignetteUri] = await Promise.all([
+  const [sampleUri, shadeUri, vignetteUri, shadowUri] = await Promise.all([
     importBundled(YEAR_TUNNEL_ROOM, `${YEAR_BURST_ID}-sample.jpg`),
     importBundled(BURST_SHADE, `${YEAR_BURST_ID}-shade.png`),
     importBundled(BURST_VIGNETTE, `${YEAR_BURST_ID}-vignette.png`),
+    importBundled(BURST_SHADOW, `${YEAR_BURST_ID}-shadow.png`),
   ])
   return yearBurstTemplate({
     name: strings.templates.yearBurst.name,
@@ -80,6 +82,7 @@ const loadYearBurstTemplate = async () => {
     sample: { uri: sampleUri, width: 2560, height: 1440 },
     shade: { uri: shadeUri, width: 480, height: 270 },
     vignette: { uri: vignetteUri, width: 480, height: 270 },
+    shadow: { uri: shadowUri, width: 256, height: 144 },
   })
 }
 

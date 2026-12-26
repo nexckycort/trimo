@@ -74,6 +74,14 @@ public final class TrimoEngineModule: Module {
       }
     }
 
+    AsyncFunction("extractShots") { (uri: String, shots: [VideoShot]) async throws -> Void in
+      do {
+        try await ShotExtractor.extract(uri: uri, shots: shots)
+      } catch {
+        throw ThumbnailFailedException(uri).causedBy(error)
+      }
+    }
+
     AsyncFunction("renderTextImage") { (textJson: String, frameWidth: Int, frameHeight: Int, outputUri: String) throws -> [String: Any] in
       let json = Data(textJson.utf8)
       TextFonts.register(try? JSONDecoder().decode(TextImageFonts.self, from: json).fonts)

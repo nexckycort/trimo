@@ -4,13 +4,15 @@ import { toEngineTimeline } from '../engine.ts'
 import { videoAsset } from '../fixtures.test-support.ts'
 import { type Asset, type Overlay, Project } from '../project.ts'
 import { projectFromTemplate } from '../template.ts'
+import { pruneAssets } from '../timeline.ts'
+import { withBurst } from './burst-layers.ts'
 import {
   addStills,
   arrangePicks,
   assignPicks,
   hasBackdrop,
   maxPicksOf,
-  missingStills,
+  missingShots,
   syncNestedLayers,
   templateForPicks,
   yearBurstTemplate,
@@ -36,6 +38,7 @@ const template = yearBurstTemplate({
   sample: picture(2560, 1440),
   shade: picture(480, 270),
   vignette: picture(480, 270),
+  shadow: picture(160, 90),
 })
 
 const videos = (count: number) =>
@@ -57,18 +60,23 @@ const made = (picks: readonly Asset[]) => {
   return syncNestedLayers(
     addStills(
       arranged,
-      missingStills(arranged).map(({ asset, stillId }) => ({
-        ...asset,
-        id: stillId,
-        kind: 'image',
-        durationUs: 0,
-      }))
+      missingShots(arranged).flatMap(({ shots }) =>
+        shots.map(({ id }) => ({
+          ...videoAsset(id, 0),
+          uri: `file:///${id}.jpg`,
+          kind: 'image' as const,
+          width: 512,
+          height: 288,
+        }))
+      )
     )
   )
 }
 
 const layersOf = (project: Project, kind: string) =>
-  project.overlays.filter(({ id }) => id.startsWith(`burst-${kind}-`))
+  withBurst(project).overlays.filter(({ id }) =>
+    id.startsWith(`burst-${kind}-`)
+  )
 const endOf = (overlay: Overlay) =>
   overlay.startUs + overlay.outUs - overlay.inUs
 
@@ -104,29 +112,57 @@ describe('year burst', () => {
   })
 
   test.each([7, 20])('never flashes a pick twice in a row with %d', (count) => {
-    const flashes = layersOf(made(videos(count)), 'flash')
-    flashes
-      .slice(1)
-      .forEach(({ assetId }, index) =>
-        expect(assetId).not.toBe(flashes[index]?.assetId ?? '')
-      )
-    expect(new Set(flashes.map(({ assetId }) => assetId)).size).toBe(count - 1)
+    const picks = layersOf(made(videos(count)), 'flash').map(
+      ({ assetId }) => assetId.split('-shot-')[0]
+    )
+    picks.slice(1).forEach((pick, index) => expect(pick).not.toBe(picks[index]))
+    expect(new Set(picks).size).toBe(count - 1)
   })
 
-  test('fills the frame with the part of the picture the user framed', () => {
+  test('moves the video inside every card', () => {
+    const cards = Map.groupBy(layersOf(made(videos(12)), 'card'), ({ id }) =>
+      id.split('-').slice(0, 4).join('-')
+    )
+    cards.forEach((layers) => {
+      expect(new Set(layers.map(({ assetId }) => assetId)).size).toBe(
+        layers.length
+      )
+      layers
+        .slice(1)
+        .forEach((layer, index) =>
+          expect(layer.startUs).toBe(endOf(layers[index] ?? layer))
+        )
+    })
+  })
+
+  test('keeps few enough pictures for a cheap phone', () => {
+    ;[7, 13, 20].forEach((count) => {
+      const project = made(videos(count))
+      expect(missingShots(project)).toEqual([])
+      expect(Object.keys(project.assets).length).toBeLessThan(230)
+      expect(toEngineTimeline(project).overlays.length).toBeLessThan(1_200)
+    })
+  })
+
+  test('keeps its shots when the unused media is dropped', () => {
+    const project = made(videos(12))
+    expect(missingShots(pruneAssets(project))).toEqual([])
+  })
+
+  test('takes new shots of the one slot whose framing changes', () => {
     const project = made(videos(8))
-    const framed = syncNestedLayers({
+    const framed = {
       ...project,
       clips: project.clips.map((clip, index) =>
         index === 1
           ? { ...clip, crop: { left: 0.5, top: 0, right: 0, bottom: 0.5 } }
           : clip
       ),
-    })
-    expect(layersOf(framed, 'flash')[0]?.transform).toMatchObject({
-      x: 0,
-      y: 1,
-      scale: 2,
-    })
+    }
+    const missing = missingShots(framed)
+    expect(missing.map(({ asset }) => asset.id)).toEqual([
+      project.clips[1]?.assetId ?? '',
+    ])
+    expect(missing[0]?.shots[0]?.crop.left).toBe(0.5)
   })
 })

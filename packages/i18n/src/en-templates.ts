@@ -86,7 +86,7 @@ export const enTemplates = {
     yearBurst: {
       name: 'Burst of the year',
       tagline: 'Your whole 2026 in a burst of memories',
-      hint: 'Pick 7 to 20 photos and videos: the first one is the background and the rest go by in a very fast, flashing burst. Videos are shown as a picture.',
+      hint: 'Pick 7 to 20 photos and videos: the first one is the background and the rest go by in a very fast, flashing burst.',
       size: '7–20 photos or videos',
       choose: 'Choose photos and videos',
       words: {

@@ -75,7 +75,7 @@ enum ThumbnailGenerator {
     try writeJPEG(image, to: target)
   }
 
-  private static func isImage(_ url: URL) -> Bool {
+  static func isImage(_ url: URL) -> Bool {
     guard let type = UTType(filenameExtension: url.pathExtension.lowercased()) else {
       return false
     }
@@ -98,7 +98,7 @@ enum ThumbnailGenerator {
       .joined()
   }
 
-  private static func downscaledImage(at url: URL, maxPixelSize: Int) throws -> CGImage {
+  static func downscaledImage(at url: URL, maxPixelSize: Int) throws -> CGImage {
     let options: [CFString: Any] = [
       kCGImageSourceCreateThumbnailFromImageAlways: true,
       kCGImageSourceCreateThumbnailWithTransform: true,
@@ -115,7 +115,7 @@ enum ThumbnailGenerator {
   }
 
   // Encoded to a temp file first so a partially written JPEG never becomes a cache hit.
-  private static func writeJPEG(_ image: CGImage, to target: URL) throws {
+  static func writeJPEG(_ image: CGImage, to target: URL) throws {
     let temporary = target.deletingLastPathComponent()
       .appendingPathComponent(".\(UUID().uuidString).jpg")
     guard let destination = CGImageDestinationCreateWithURL(

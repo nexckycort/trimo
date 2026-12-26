@@ -26,6 +26,7 @@ import type {
   ReverseProgressEvent,
   SpeechLocales,
   TranscribeOptions,
+  VideoShot,
 } from './trimo-engine.types'
 
 type TraceSection = 'open-project' | 'edit' | 'import' | 'play-tap'
@@ -63,6 +64,7 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
     maxSize: number,
     outputUri: string
   ): Promise<string>
+  extractShots(uri: string, shots: readonly VideoShot[]): Promise<void>
   renderTextImage(
     textJson: string,
     frameWidth: number,

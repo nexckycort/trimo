@@ -2,14 +2,12 @@ package expo.modules.trimoengine
 
 import android.content.Context
 import android.media.MediaCodec
-import android.media.MediaCodecList
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
-import android.view.Surface
 import expo.modules.kotlin.Promise
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -73,7 +71,7 @@ class MotionAnalyzer(
         Analysis(job, extractor, frames, format).use { analysis ->
           while (true) {
             if (!awaitExport(job)) return null
-            val codec = openDecoder(fastest, format, frames.surface)
+            val codec = VideoDecoders.open(fastest, format, frames.surface)
             val stop = try {
               analysis.decode(codec)
             } finally {
@@ -154,30 +152,6 @@ class MotionAnalyzer(
     }
 
     override fun close() = NativeMotionEstimator.release(estimator)
-  }
-
-  private fun openDecoder(fastest: MediaFormat, format: MediaFormat, surface: Surface): MediaCodec {
-    val mime = requireNotNull(format.getString(MediaFormat.KEY_MIME))
-    return runCatching { started(MediaCodec.createDecoderByType(mime), fastest, surface) }
-      .recoverCatching { started(MediaCodec.createDecoderByType(mime), format, surface) }
-      .getOrElse { error ->
-        val software = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.firstOrNull { info ->
-          !info.isEncoder && info.supportedTypes.any { it.equals(mime, ignoreCase = true) } &&
-            (info.name.startsWith("c2.android.") || info.name.startsWith("OMX.google."))
-        } ?: throw error
-        started(MediaCodec.createByCodecName(software.name), format, surface)
-      }
-  }
-
-  private fun started(codec: MediaCodec, format: MediaFormat, surface: Surface): MediaCodec {
-    try {
-      codec.configure(format, surface, null, 0)
-      codec.start()
-      return codec
-    } catch (error: Exception) {
-      codec.release()
-      throw error
-    }
   }
 
   private class Feeder(private val extractor: MediaExtractor, private val codec: MediaCodec) : Thread("TrimoMotionFeed") {

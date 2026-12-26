@@ -1,14 +1,12 @@
 import {
-  type Asset,
   CLIP_TRANSFORM,
   type Keyframe,
   type Overlay,
   type Project,
   type Transform,
 } from '../project.ts'
-import { clamp } from '../timeline.ts'
 import { backdropMark, isMarked, withBackdrop } from './backdrop.ts'
-import { stillIdOf } from './nested-layers.ts'
+import { FRAME_US, type SlotShots, takenShots } from './burst-shots.ts'
 
 type Side = 'left' | 'right' | 'top' | 'bottom'
 type Card = {
@@ -24,6 +22,7 @@ export const BURST_US = 14_000_000
 export const BURST_BACKDROP = { id: `${PREFIX}backdrop`, lengthUs: BURST_US }
 export const BURST_SHADE = `${PREFIX}shade`
 export const BURST_VIGNETTE = `${PREFIX}vignette`
+export const BURST_SHADOW = `${PREFIX}shadow`
 
 const FPS = 30
 const FRAME_LEAD = 0.3
@@ -48,19 +47,19 @@ const CUTS: readonly number[] = [
 ]
 
 const CENTER = { x: 0.5, y: 0.5 }
-const WIDE = 16 / 9
 const PACE_US = 670_000
-const EXIT_EVERY_US = 560_000
-const FIRST_EXIT_US = 260_000
+const EXIT_EVERY_US = 5 * FRAME_US
+const FIRST_EXIT_US = 3 * FRAME_US
 const LIFE_US = 9_500_000
-const SWAP_EVERY_US = 780_000
+const SWAP_EVERY_US = 8 * FRAME_US
 const APPEAR_US = 600_000
 const BRIGHT_AFTER_US = 4_500_000
 const FAR_OPACITY = 0.35
 const SMALLEST = 0.05
-const LARGEST = 4
-const SAMPLE_US = 400_000
-const SLOT_STRIDE = 7
+const SMALL = 0.14
+const SHADOW_SIZE = 1.2
+const SHADOW_DROP = 0.03
+const SLOT_STRIDE = 5
 const BACKDROP_ZOOM = 1.35
 
 const CARDS: readonly Card[] = [
@@ -104,22 +103,47 @@ export const isBurst = (project: Project) =>
 export const burstLayers = (project: Project): Project => {
   const backdrop = project.clips[0]
   if (!backdrop || !isBurst(project)) return project
+  const taken = takenShots(project).flatMap((slot) => [
+    ...slot.runs.flat(),
+    ...slot.flashes,
+  ])
+  const kept = new Set([
+    ...[BURST_SHADE, BURST_VIGNETTE, BURST_SHADOW].filter(
+      (id) => project.assets[id]
+    ),
+    ...taken.map(({ id }) => id),
+  ])
   return {
     ...project,
     overlays: [
       backdropMark(BURST_BACKDROP, backdrop.assetId),
-      ...tint(project, BURST_SHADE, 0, FLASHES_AT),
-      ...FAR_TO_NEAR.flatMap((flight) => cardLayers(project, flight)),
-      ...CUTS.slice(0, -1).flatMap((cut, index) =>
-        flash(project, index, frameUs(cut), frameUs(CUTS[index + 1] ?? cut))
+      ...[...kept].map((assetId, index) =>
+        whole(`${PREFIX}kept-${index + 1}`, assetId, 0, BURST_US)
       ),
-      ...tint(project, BURST_VIGNETTE, FLASHES_AT, BURST_US),
       ...project.overlays.filter((overlay) => !overlay.id.startsWith(PREFIX)),
     ],
   }
 }
 
-export const withBurstBackdrop = (project: Project) =>
+export const withBurst = (project: Project): Project => {
+  if (!isBurst(project)) return project
+  const slots = takenShots(project).filter(({ runs }) => runs.length > 0)
+  return withBurstBackdrop({
+    ...project,
+    overlays: [
+      ...project.overlays.filter(({ id }) => id === BURST_BACKDROP.id),
+      ...tint(project, BURST_SHADE, 0, FLASHES_AT),
+      ...FAR_TO_NEAR.flatMap((flight) => cardLayers(project, slots, flight)),
+      ...CUTS.slice(0, -1).flatMap((cut, index) =>
+        flash(slots, index, frameUs(cut), frameUs(CUTS[index + 1] ?? cut))
+      ),
+      ...tint(project, BURST_VIGNETTE, FLASHES_AT, BURST_US),
+      ...project.overlays.filter(({ id }) => !id.startsWith(PREFIX)),
+    ],
+  })
+}
+
+const withBurstBackdrop = (project: Project) =>
   withBackdrop(project, {
     ...BURST_BACKDROP,
     keyframes: (fromUs, toUs) =>
@@ -137,130 +161,153 @@ export const withBurstBackdrop = (project: Project) =>
       })),
   })
 
+const whole = (
+  id: string,
+  assetId: string,
+  startUs: number,
+  endUs: number
+): Overlay => ({
+  id,
+  assetId,
+  startUs,
+  inUs: 0,
+  outUs: endUs - startUs,
+  transform: CLIP_TRANSFORM,
+  keyframes: [],
+  volume: 0,
+})
+
 const tint = (
   project: Project,
   assetId: string,
   startUs: number,
   endUs: number
-): Overlay[] =>
-  project.assets[assetId]
-    ? [
-        {
-          id: assetId,
-          assetId,
-          startUs,
-          inUs: 0,
-          outUs: endUs - startUs,
-          transform: CLIP_TRANSFORM,
-          keyframes: [],
-          volume: 0,
-        },
-      ]
-    : []
-
-const stillOf = (project: Project, index: number) => {
-  const clip = project.clips[1 + (index % (project.clips.length - 1))]
-  const asset =
-    clip &&
-    (project.assets[stillIdOf(clip.assetId)] ?? project.assets[clip.assetId])
-  return clip && asset ? { clip, asset } : undefined
-}
+) => (project.assets[assetId] ? [whole(assetId, assetId, startUs, endUs)] : [])
 
 const flash = (
-  project: Project,
+  slots: readonly SlotShots[],
   index: number,
   startUs: number,
   endUs: number
-): Overlay[] => {
-  const shown = stillOf(project, index)
-  if (!shown) return []
-  const { left, top, right, bottom } = shown.clip.crop
-  const width = 1 - left - right
-  const height = 1 - top - bottom
-  return [
-    {
-      id: `${PREFIX}flash-${index + 1}`,
-      assetId: shown.asset.id,
-      startUs,
-      inUs: 0,
-      outUs: endUs - startUs,
-      transform: {
-        ...CLIP_TRANSFORM,
-        x: 0.5 + (0.5 - left - width / 2) / width,
-        y: 0.5 + (0.5 - top - height / 2) / height,
-        scale: clamp(1 / width, SMALLEST, LARGEST),
-      },
-      keyframes: [],
-      volume: 0,
-    },
-  ]
+) => {
+  const flashes = slots[index % slots.length]?.flashes ?? []
+  const shot = flashes[Math.floor(index / slots.length) % flashes.length]
+  return shot
+    ? [whole(`${PREFIX}flash-${index + 1}`, shot.id, startUs, endUs)]
+    : []
 }
 
-const cardLayers = (project: Project, flight: Flight): Overlay[] => {
-  const bornUs = flight.exitUs - LIFE_US
-  return Array.from(
-    { length: Math.ceil(LIFE_US / SWAP_EVERY_US) },
-    (_, index) => {
-      const endUs = Math.min(flight.exitUs - index * SWAP_EVERY_US, FLASHES_AT)
-      const startUs = Math.max(
-        flight.exitUs - (index + 1) * SWAP_EVERY_US,
-        bornUs,
-        0
+const cardLayers = (
+  project: Project,
+  slots: readonly SlotShots[],
+  flight: Flight
+): Overlay[] =>
+  Array.from({ length: Math.ceil(LIFE_US / SWAP_EVERY_US) }, (_, index) => {
+    const shownUs = flight.exitUs - (index + 1) * SWAP_EVERY_US
+    const startUs = Math.max(shownUs, flight.exitUs - LIFE_US, 0)
+    const endUs = Math.min(shownUs + SWAP_EVERY_US, FLASHES_AT)
+    const turn = flight.index * SLOT_STRIDE + index
+    const runs = slots[turn % slots.length]?.runs ?? []
+    const run = runs[Math.floor(turn / slots.length) % runs.length]
+    if (!run || endUs <= startUs) return []
+    const id = `${flight.index + 1}-${index + 1}`
+    const large = placeAt(flight, startUs).scale > SMALL
+    return [
+      ...(large && project.assets[BURST_SHADOW]
+        ? [shadow(flight, id, startUs, endUs)]
+        : []),
+      ...frames(startUs, endUs, run.length === 1 ? 0 : large ? 1 : 2).map(
+        ([fromUs, toUs]) =>
+          flying(
+            flight,
+            `card-${id}-${fromUs}`,
+            run[
+              Math.min(
+                Math.round((fromUs - shownUs) / FRAME_US),
+                run.length - 1
+              )
+            ]?.id ?? '',
+            fromUs,
+            toUs
+          )
+      ),
+    ]
+  }).flat()
+
+const frames = (
+  startUs: number,
+  endUs: number,
+  step: number
+): (readonly [number, number])[] =>
+  step === 0
+    ? [[startUs, endUs]]
+    : Array.from(
+        { length: Math.ceil((endUs - startUs) / (step * FRAME_US)) },
+        (_, index) => {
+          const fromUs = startUs + index * step * FRAME_US
+          return [fromUs, Math.min(fromUs + step * FRAME_US, endUs)]
+        }
       )
-      const shown = stillOf(project, flight.index * SLOT_STRIDE + index)
-      return shown && endUs > startUs
-        ? [flying(flight, shown.asset, index, startUs, endUs)]
-        : []
-    }
-  ).flat()
-}
 
-const flying = (
+const shadow = (
   flight: Flight,
-  asset: Asset,
-  index: number,
+  id: string,
   startUs: number,
   endUs: number
 ): Overlay => {
-  const steps = Math.ceil((endUs - startUs) / SAMPLE_US)
+  const layer = flying(flight, `shadow-${id}`, BURST_SHADOW, startUs, endUs)
+  return {
+    ...layer,
+    transform: under(layer.transform),
+    keyframes: layer.keyframes.map((keyframe) => ({
+      ...keyframe,
+      transform: under(keyframe.transform),
+    })),
+  }
+}
+
+const under = (transform: Transform) => ({
+  ...transform,
+  y: transform.y + transform.scale * SHADOW_DROP,
+  scale: transform.scale * SHADOW_SIZE,
+})
+
+const flying = (
+  flight: Flight,
+  id: string,
+  assetId: string,
+  startUs: number,
+  endUs: number
+): Overlay => {
+  const steps = Math.ceil((endUs - startUs) / (4 * FRAME_US))
   const keyframes = Array.from({ length: steps + 1 }, (_, step): Keyframe => {
     const offsetUs = Math.round(((endUs - startUs) * step) / steps)
     return {
       offsetUs,
       easing: 'linear',
-      transform: placeAt(flight, asset, startUs + offsetUs),
+      transform: placeAt(flight, startUs + offsetUs),
     }
   })
   return {
-    id: `${PREFIX}card-${flight.index + 1}-${index + 1}`,
-    assetId: asset.id,
-    startUs,
-    inUs: 0,
-    outUs: endUs - startUs,
+    ...whole(`${PREFIX}${id}`, assetId, startUs, endUs),
     transform: keyframes[0]?.transform ?? CLIP_TRANSFORM,
     keyframes,
-    volume: 0,
   }
 }
 
-const placeAt = (
-  { card, exitUs }: Flight,
-  asset: Asset,
-  timeUs: number
-): Transform => {
+const placeAt = ({ card, exitUs }: Flight, timeUs: number): Transform => {
   const depth = 1 + (exitUs - timeUs) / (PACE_US / card.near)
-  const aspect =
-    asset.width > 0 && asset.height > 0 ? asset.width / asset.height : WIDE
-  const width = card.near * Math.sqrt(aspect / WIDE)
-  const past = exitOf(card, width, (width / aspect) * WIDE)
+  const past = exitOf(card)
   return {
-    x: CENTER.x + past.x / depth,
-    y: CENTER.y + past.y / depth,
-    scale: Math.max(width / depth, SMALLEST),
+    x: rounded(CENTER.x + past.x / depth),
+    y: rounded(CENTER.y + past.y / depth),
+    scale: rounded(Math.max(card.near / depth, SMALLEST)),
     rotation: card.tilt,
-    opacity: glowAt(timeUs - exitUs + LIFE_US),
+    opacity: rounded(glowAt(timeUs - exitUs + LIFE_US)),
   }
 }
+
+const rounded = (value: number) => Math.round(value * 10_000) / 10_000
 
 const glowAt = (ageUs: number) =>
   ageUs < APPEAR_US
@@ -272,10 +319,10 @@ const glowAt = (ageUs: number) =>
             (BRIGHT_AFTER_US - APPEAR_US)
       )
 
-const exitOf = ({ side, along }: Card, width: number, height: number) =>
+const exitOf = ({ side, along, near }: Card) =>
   ({
-    left: { x: -CENTER.x - width / 2, y: along },
-    right: { x: CENTER.x + width / 2, y: along },
-    top: { x: along, y: -CENTER.y - height / 2 },
-    bottom: { x: along, y: CENTER.y + height / 2 },
+    left: { x: -CENTER.x - near / 2, y: along },
+    right: { x: CENTER.x + near / 2, y: along },
+    top: { x: along, y: -CENTER.y - near / 2 },
+    bottom: { x: along, y: CENTER.y + near / 2 },
   })[side]

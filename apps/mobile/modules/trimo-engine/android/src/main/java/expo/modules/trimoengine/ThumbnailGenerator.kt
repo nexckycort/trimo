@@ -32,19 +32,22 @@ class ThumbnailGenerator(private val context: Context) {
   }
 
   fun frame(uri: String, timeUs: Long, maxSize: Int, output: File) {
+    output.parentFile?.mkdirs()
+    writeJpeg(bitmap(uri, timeUs, maxSize), output)
+  }
+
+  fun bitmap(uri: String, timeUs: Long, maxSize: Int): Bitmap {
     val parsed = Uri.parse(uri)
     val size = maxSize.coerceAtLeast(16)
-    output.parentFile?.mkdirs()
-    if (isImage(parsed)) return writeJpeg(decodeImage(parsed, size), output)
+    if (isImage(parsed)) return decodeImage(parsed, size)
     val retriever = MediaMetadataRetriever()
     try {
       setDataSource(retriever, parsed)
       val (w, h) = videoTargetSize(retriever, size)
       val atUs = timeUs.coerceAtLeast(0L)
-      val frame = frameAt(retriever, atUs, w, h, MediaMetadataRetriever.OPTION_CLOSEST)
+      return frameAt(retriever, atUs, w, h, MediaMetadataRetriever.OPTION_CLOSEST)
         ?: frameAt(retriever, atUs, w, h, MediaMetadataRetriever.OPTION_PREVIOUS_SYNC)
         ?: throw IllegalStateException("No frame at $atUs in $uri")
-      writeJpeg(frame, output)
     } finally {
       retriever.release()
     }
@@ -130,7 +133,7 @@ class ThumbnailGenerator(private val context: Context) {
         ?: throw IllegalStateException("Cannot open $uri")
     }
 
-  private fun isImage(uri: Uri): Boolean {
+  fun isImage(uri: Uri): Boolean {
     val mime = if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
       context.contentResolver.getType(uri)
     } else {
@@ -141,7 +144,7 @@ class ThumbnailGenerator(private val context: Context) {
     return mime?.startsWith("image/") == true
   }
 
-  private fun writeJpeg(bitmap: Bitmap, file: File) {
+  fun writeJpeg(bitmap: Bitmap, file: File) {
     val tmp = File(file.parentFile, "${file.name}.tmp")
     val written = FileOutputStream(tmp).use { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
     bitmap.recycle()

@@ -7,5 +7,5 @@ Made for Trimo and released under the repository's license.
 - `nested-photos-poster.jpg`: drawn from `scripts/templates/nested-photos-poster.html`.
 - `film-dust.png`: drawn from `scripts/templates/film-dust.html`.
 - `year-end-cover.jpg`, `nested-photos-cover.jpg`, `nested-videos-cover.jpg`, `nested-videos-poster.jpg`, `year-tunnel-cover.jpg`, `year-burst-cover.jpg` and `year-tunnel-room.jpg`: generated with an AI image model.
-- `burst-shade.png` and `burst-vignette.png`: computed gradients.
+- `burst-shade.png`, `burst-vignette.png` and `burst-shadow.png`: computed gradients.
 - `white-wide.png`, `white-tall.png` and `white-square.png`: plain white.

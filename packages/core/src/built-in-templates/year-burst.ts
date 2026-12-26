@@ -5,6 +5,7 @@ import { backdropMark, evenSlots, type Picture, picture } from './backdrop.ts'
 import {
   BURST_BACKDROP,
   BURST_SHADE,
+  BURST_SHADOW,
   BURST_US,
   BURST_VIGNETTE,
   burstLayers,
@@ -16,7 +17,6 @@ import {
 export const YEAR_BURST_ID = 'built-in-year-burst-2026'
 export const MIN_BURST_PICKS = 7
 export const MAX_BURST_PICKS = 20
-export const BURST_STILL_LONG_SIDE = 1280
 const SAMPLE_PICKS = 12
 const SAMPLE_ID = `${YEAR_BURST_ID}-sample`
 
@@ -37,12 +37,14 @@ export const yearBurstTemplate = (input: {
   sample: Picture
   shade: Picture
   vignette: Picture
+  shadow: Picture
 }): Template => {
   const sample = picture(SAMPLE_ID, input.sample)
   const assets = [
     sample,
     picture(BURST_SHADE, input.shade),
     picture(BURST_VIGNETTE, input.vignette),
+    picture(BURST_SHADOW, input.shadow),
   ]
   const project: Project = {
     ...createProject({ id: YEAR_BURST_ID, name: input.name, now: 0 }),
