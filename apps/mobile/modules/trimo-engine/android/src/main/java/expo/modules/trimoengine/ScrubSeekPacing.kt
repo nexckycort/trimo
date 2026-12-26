@@ -3,7 +3,11 @@ package expo.modules.trimoengine
 import android.os.Handler
 import android.os.SystemClock
 
-internal class ScrubSeekPacing(private val handler: Handler, seek: () -> Unit) {
+internal class ScrubSeekPacing(
+  private val handler: Handler,
+  private val intervalMs: Long = SCRUB_INTERVAL_MS,
+  seek: () -> Unit,
+) {
   private var nextSeekMs = 0L
   private var scheduled = false
   private val resume = Runnable {
@@ -14,7 +18,7 @@ internal class ScrubSeekPacing(private val handler: Handler, seek: () -> Unit) {
   fun defer(): Boolean {
     val now = SystemClock.uptimeMillis()
     if (now >= nextSeekMs) {
-      nextSeekMs = now + INTERVAL_MS
+      nextSeekMs = now + intervalMs
       return false
     }
     if (!scheduled) scheduled = handler.postAtTime(resume, nextSeekMs)
@@ -28,6 +32,6 @@ internal class ScrubSeekPacing(private val handler: Handler, seek: () -> Unit) {
   }
 
   private companion object {
-    const val INTERVAL_MS = 120L
+    const val SCRUB_INTERVAL_MS = 120L
   }
 }

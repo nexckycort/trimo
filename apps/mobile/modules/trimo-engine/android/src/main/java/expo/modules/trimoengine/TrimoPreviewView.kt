@@ -90,6 +90,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private val scrubPacing = ScrubSeekPacing(handler) { if (!seekInFlight) flushSeek() }
 
+  internal val liveCrop = LiveCrop(handler, { live.takeUnless { building || timelineDirty } }, ::redraw)
+
   private val frameShown = Runnable { markApplied() }
 
   private val resize = Runnable { applyTimeline() }
@@ -279,6 +281,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     TRACED.forEach(EngineTrace::end)
     EngineActivity.previewPlaying = false
     scrubPacing.reset()
+    liveCrop.reset()
     handler.removeCallbacksAndMessages(null)
     buildGeneration++
     val p = player ?: return
@@ -553,18 +556,12 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     onTimelineApplied(mapOf("revision" to timelineRevision))
   }
 
-  private fun trace(stage: String) {
-    if (Log.isLoggable(TAG, Log.DEBUG)) {
-      Log.d(TAG, "trace $stage +${SystemClock.uptimeMillis() - traceStartMs}ms up ${SystemClock.uptimeMillis()} at ${System.currentTimeMillis()}")
-    }
-  }
+  private fun trace(stage: String) = tracePreview(stage, traceStartMs)
 
   private fun reportError(error: Exception) {
     awaitingFirstFrame = false
     handler.post(heldFrame.drop)
-    val code = (error as? PlaybackException)?.errorCodeName ?: "COMPOSITION"
-    val cause = generateSequence<Throwable>(error) { it.cause }.last()
-    onError(mapOf("message" to "$code: ${cause.message ?: cause}", "uris" to emptyList<String>()))
+    onError(mapOf("message" to previewErrorMessage(error), "uris" to emptyList<String>()))
   }
 
   private fun emitTime(positionMs: Long) {
@@ -574,7 +571,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   private companion object {
-    const val TAG = "TrimoPreviewView"
+    const val TAG = PREVIEW_TAG
     const val SEEK_TIMEOUT_MS = 500L
     const val RESIZE_THRESHOLD = 0.1f
     const val RESIZE_DEBOUNCE_MS = 250L

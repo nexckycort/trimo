@@ -100,6 +100,13 @@ export type PreviewViewRef = {
   seek: (timeUs: number) => Promise<void>
   setScrubbing: (enabled: boolean) => Promise<void>
   setMuted: (muted: boolean) => Promise<void>
+  setCrop: (
+    atUs: number,
+    left: number,
+    top: number,
+    right: number,
+    bottom: number
+  ) => Promise<void>
   getCurrentTime: () => Promise<number>
 }
 

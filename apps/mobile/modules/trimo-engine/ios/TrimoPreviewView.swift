@@ -46,6 +46,7 @@ final class TrimoPreviewView: ExpoView {
   private var isScrubbing = false
   private var isMuted = false
   private var needsExactSeek = false
+  private var needsCropRedraw = false
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
@@ -208,6 +209,22 @@ final class TrimoPreviewView: ExpoView {
   func setMuted(_ muted: Bool) {
     isMuted = muted
     player.isMuted = muted || isScrubbing
+  }
+
+  func setCrop(_ crop: TimelineCrop, atUs: Double) {
+    guard let store = player.currentItem?.videoComposition?.sceneStore else { return }
+    store.crop(crop, atUs: atUs)
+    needsCropRedraw = player.rate == 0
+    redrawCrop()
+  }
+
+  private func redrawCrop() {
+    guard needsCropRedraw, !isSeekInProgress, let item = player.currentItem, let composition = item.videoComposition else { return }
+    needsCropRedraw = false
+    item.videoComposition = composition.mutableCopy() as? AVVideoComposition
+    chaseTime = currentPlayheadTime()
+    hasPendingSeek = true
+    trySeekToChaseTime()
   }
 
   func currentTimeUs() -> Double {
@@ -378,6 +395,10 @@ final class TrimoPreviewView: ExpoView {
     isSeekInProgress = false
     if hasPendingSeek {
       trySeekToChaseTime()
+      return
+    }
+    if needsCropRedraw {
+      redrawCrop()
       return
     }
     markApplied()
