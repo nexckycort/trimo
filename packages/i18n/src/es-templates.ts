@@ -73,6 +73,13 @@ export const esTemplates: TemplateStrings = {
       removeMusic: 'Quitar',
       words: { left: 'mi 2026', right: 'en fotos' },
     },
+    nestedVideos: {
+      name: '2026, video a video',
+      tagline: 'Cada video sigue dentro del siguiente',
+      hint: 'Elige de 3 a 12 videos, de 2 segundos o más: el resultado se alarga con ellos.',
+      size: '3–12 videos',
+      choose: 'Elegir videos',
+    },
     yearEnd: {
       name: 'Así fue mi 2026',
       tagline: 'Tu año, al ritmo de la música',
