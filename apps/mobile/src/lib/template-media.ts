@@ -3,6 +3,7 @@ import {
   type Asset,
   isPhotoTemplate,
   isTunnel,
+  missingShots,
   missingStills,
   type Project,
 } from '@trimo/core'
@@ -47,10 +48,59 @@ const stillsInTurn = async ([first, ...rest]: readonly Asset[]): Promise<
 export const nestedStills = async (project: Project) => [
   ...(isTunnel(project) ? await loadTunnelWhites() : []),
   ...(await smallStillsInTurn(missingStills(project))),
+  ...(await shotsTwoAtATime(missingShots(project))),
 ]
 
 export const withNestedStills = async (project: Project) =>
   addStills(project, await nestedStills(project))
+
+const shotsTwoAtATime = async (
+  slots: ReturnType<typeof missingShots>
+): Promise<Asset[]> => {
+  const lanes = [0, 1].map((lane) =>
+    shotsInTurn(slots.filter((_, index) => index % 2 === lane))
+  )
+  return (await Promise.all(lanes)).flat()
+}
+
+const shotsInTurn = async ([first, ...rest]: ReturnType<
+  typeof missingShots
+>): Promise<Asset[]> => {
+  if (!first) return []
+  const library = mediaLibrary()
+  const files = first.shots.map((shot) => ({
+    shot,
+    uri: new File(library, `${shot.id}.jpg`).uri,
+  }))
+  const taken = await TrimoEngine.extractShots(
+    first.asset.uri,
+    files.map(({ shot, uri }) => ({
+      ...shot.crop,
+      timeUs: shot.timeUs,
+      maxSize: shot.maxSize,
+      outputUri: uri,
+    }))
+  )
+    .then(() => true)
+    .catch(reportAndReturn('template-shots', false))
+  const stills = files
+    .filter(({ uri }) => taken || new File(uri).exists)
+    .map(({ shot, uri }): Asset => ({
+      id: shot.id,
+      uri,
+      kind: 'image',
+      durationUs: 0,
+      width: shot.maxSize,
+      height: Math.round((shot.maxSize * 9) / 16),
+    }))
+  return [...stills, ...(await shotsInTurn(rest))]
+}
+
+const mediaLibrary = () => {
+  const library = new Directory(Paths.document, 'media')
+  if (!library.exists) library.create({ intermediates: true, idempotent: true })
+  return library
+}
 
 const smallStillsInTurn = async ([first, ...rest]: ReturnType<
   typeof missingStills
@@ -75,8 +125,7 @@ const stillAt = async (
   video: Asset,
   { id, timeUs, longSide }: { id: string; timeUs: number; longSide: number }
 ): Promise<Asset | null> => {
-  const library = new Directory(Paths.document, 'media')
-  if (!library.exists) library.create({ intermediates: true, idempotent: true })
+  const library = mediaLibrary()
   const uri = await TrimoEngine.extractFrame(
     video.uri,
     timeUs,

@@ -1,14 +1,13 @@
 import {
   type Asset,
   type Clip,
-  CLIP_FRAMING,
   CLIP_TRANSFORM,
   type Keyframe,
   type Overlay,
   type Project,
   type Transform,
 } from '../project.ts'
-import { clamp, layoutClips } from '../timeline.ts'
+import { backdropMark, isMarked, playsOf, withBackdrop } from './backdrop.ts'
 import { stillIdOf } from './nested-layers.ts'
 
 type Side = 'left' | 'right' | 'top' | 'bottom'
@@ -21,8 +20,11 @@ type Flight = {
 }
 
 export const TUNNEL_PREFIX = 'tunnel-'
-export const TUNNEL_BACKDROP = `${TUNNEL_PREFIX}backdrop`
 export const TUNNEL_US = 14_000_000
+export const TUNNEL_BACKDROP = {
+  id: `${TUNNEL_PREFIX}backdrop`,
+  lengthUs: TUNNEL_US,
+}
 export const TUNNEL_WHITES = ['wide', 'tall', 'square'] as const
 export const tunnelWhiteId = (shape: (typeof TUNNEL_WHITES)[number]) =>
   `${TUNNEL_PREFIX}white-${shape}`
@@ -81,7 +83,7 @@ const CARDS: readonly Card[] = [
 ]
 
 export const isTunnel = (project: Project) =>
-  project.overlays.some((overlay) => overlay.id === TUNNEL_BACKDROP)
+  isMarked(project, TUNNEL_BACKDROP.id)
 
 export const tunnelLayers = (project: Project): Project => {
   const backdrop = project.clips[0]
@@ -93,7 +95,7 @@ export const tunnelLayers = (project: Project): Project => {
   return {
     ...project,
     overlays: [
-      backdropMark(backdrop.assetId),
+      backdropMark(TUNNEL_BACKDROP, backdrop.assetId),
       ...lanes.flatMap((lane) =>
         lives.filter((live) => live.lane === lane).flatMap(videoLayers)
       ),
@@ -114,56 +116,8 @@ export const tunnelLayers = (project: Project): Project => {
   }
 }
 
-export const backdropMark = (assetId: string): Overlay => ({
-  id: TUNNEL_BACKDROP,
-  assetId,
-  startUs: 0,
-  inUs: 0,
-  outUs: TUNNEL_US,
-  transform: CLIP_TRANSFORM,
-  keyframes: [],
-  volume: 0,
-})
-
-export const withTunnelBackdrop = (project: Project): Project => {
-  const backdrop = project.clips[0]
-  const asset = backdrop && project.assets[backdrop.assetId]
-  if (!asset || !isTunnel(project)) return project
-  return {
-    ...project,
-    overlays: project.overlays.filter(({ id }) => id !== TUNNEL_BACKDROP),
-    clips: [
-      ...playsOf(asset, backdrop.inUs, 0, TUNNEL_US).map(
-        (play, index): Clip => ({
-          ...backdrop,
-          ...CLIP_FRAMING,
-          id: index === 0 ? backdrop.id : `${backdrop.id}-${index + 1}`,
-          inUs: play.inUs,
-          outUs: play.inUs + play.toUs - play.fromUs,
-          crop: backdrop.crop,
-          flipX: backdrop.flipX,
-          flipY: backdrop.flipY,
-          keyframes: roomKeyframes(play.fromUs, play.toUs),
-        })
-      ),
-      ...layoutClips(project.clips).flatMap((placed, index) =>
-        placed.startUs >= TUNNEL_US ? project.clips.slice(index, index + 1) : []
-      ),
-    ],
-  }
-}
-
-const playsOf = (asset: Asset, start: number, fromUs: number, toUs: number) => {
-  const lengthUs = toUs - fromUs
-  if (asset.kind === 'image') return [{ inUs: 0, fromUs, toUs }]
-  const inUs = clamp(start, 0, Math.max(0, asset.durationUs - lengthUs))
-  const loopUs = Math.min(lengthUs, asset.durationUs)
-  return Array.from({ length: Math.ceil(lengthUs / loopUs) }, (_, index) => ({
-    inUs,
-    fromUs: fromUs + index * loopUs,
-    toUs: Math.min(fromUs + (index + 1) * loopUs, toUs),
-  }))
-}
+export const withTunnelBackdrop = (project: Project) =>
+  withBackdrop(project, { ...TUNNEL_BACKDROP, keyframes: roomKeyframes })
 
 export const roomScaleAt = (timeUs: number) => {
   if (timeUs <= ROOM_SETTLES_US) return approachAt(timeUs)

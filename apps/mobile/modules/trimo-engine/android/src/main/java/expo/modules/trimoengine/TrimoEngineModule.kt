@@ -158,6 +158,10 @@ class TrimoEngineModule : Module() {
       }
     }
 
+    AsyncFunction("extractShots") Coroutine { uri: String, shots: List<VideoShot> ->
+      withContext(Dispatchers.IO) { ShotExtractor(context.applicationContext, thumbnails).extract(uri, shots) }
+    }
+
     AsyncFunction("renderTextImage") { textJson: String, frameWidth: Int, frameHeight: Int, outputUri: String, promise: Promise ->
       val output = MediaSize.fileOf(outputUri)
       thumbnailQueue.value.execute {

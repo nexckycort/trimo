@@ -4,8 +4,10 @@ import {
   nestedPhotosTemplate,
   nestedVideosTemplate,
   tunnelWhites,
+  YEAR_BURST_ID,
   YEAR_END_ID,
   YEAR_TUNNEL_ID,
+  yearBurstTemplate,
   yearEndTemplate,
   yearTunnelTemplate,
 } from '@trimo/core'
@@ -16,6 +18,10 @@ export const YEAR_END_COVER = require('../../assets/templates/year-end-cover.jpg
 export const NESTED_PHOTOS_COVER = require('../../assets/templates/nested-photos-cover.jpg')
 export const NESTED_VIDEOS_COVER = require('../../assets/templates/nested-videos-cover.jpg')
 export const YEAR_TUNNEL_COVER = require('../../assets/templates/year-tunnel-cover.jpg')
+export const YEAR_BURST_COVER = require('../../assets/templates/year-burst-cover.jpg')
+const BURST_SHADE = require('../../assets/templates/burst-shade.png')
+const BURST_VIGNETTE = require('../../assets/templates/burst-vignette.png')
+const BURST_SHADOW = require('../../assets/templates/burst-shadow.png')
 const YEAR_TUNNEL_ROOM = require('../../assets/templates/year-tunnel-room.jpg')
 const WHITE_WIDE = require('../../assets/templates/white-wide.png')
 const WHITE_TALL = require('../../assets/templates/white-tall.png')
@@ -29,6 +35,7 @@ const MUSIC = require('../../assets/templates/year-end-music.m4a')
 export const loadBuiltInTemplate = (id: string) => {
   if (id === NESTED_PHOTOS_ID) return loadNestedPhotosTemplate()
   if (id === YEAR_TUNNEL_ID) return loadYearTunnelTemplate()
+  if (id === YEAR_BURST_ID) return loadYearBurstTemplate()
   return id === NESTED_VIDEOS_ID
     ? loadNestedVideosTemplate()
     : loadYearEndTemplate()
@@ -59,6 +66,23 @@ const loadYearTunnelTemplate = async () => {
     note: strings.templates.yearTunnel.note,
     room: { uri: roomUri, width: 2560, height: 1440 },
     whites,
+  })
+}
+
+const loadYearBurstTemplate = async () => {
+  const [sampleUri, shadeUri, vignetteUri, shadowUri] = await Promise.all([
+    importBundled(YEAR_TUNNEL_ROOM, `${YEAR_BURST_ID}-sample.jpg`),
+    importBundled(BURST_SHADE, `${YEAR_BURST_ID}-shade.png`),
+    importBundled(BURST_VIGNETTE, `${YEAR_BURST_ID}-vignette.png`),
+    importBundled(BURST_SHADOW, `${YEAR_BURST_ID}-shadow.png`),
+  ])
+  return yearBurstTemplate({
+    name: strings.templates.yearBurst.name,
+    words: strings.templates.yearBurst.words,
+    sample: { uri: sampleUri, width: 2560, height: 1440 },
+    shade: { uri: shadeUri, width: 480, height: 270 },
+    vignette: { uri: vignetteUri, width: 480, height: 270 },
+    shadow: { uri: shadowUri, width: 256, height: 144 },
   })
 }
 

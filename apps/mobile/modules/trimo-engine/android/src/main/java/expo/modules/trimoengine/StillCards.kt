@@ -15,6 +15,8 @@ import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.FutureTask
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
@@ -44,45 +46,81 @@ object StillCards {
 private class StillCardsEffect(
   private val live: LiveTimeline,
   private val indices: IntRange,
-  outputSize: Size,
+  private val outputSize: Size,
 ) : GlEffect {
-  private val pictures: Map<String, Bitmap> = live.timeline.overlays.slice(indices)
-    .groupBy { it.uri }
-    .mapNotNull { (uri, cards) ->
-      picture(uri, cards.maxOf { it.maxScale } * outputSize.width)?.let { uri to it }
-    }
-    .toMap()
-
   override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
-    StillCardsProgram(live, indices, pictures, useHdr)
+    StillCardsProgram(live, indices, CardPictures(live.timeline.overlays.slice(indices), outputSize), useHdr)
+}
+
+// Decoded ahead in the order they appear, and by whoever needs one first: a crowd of hundreds would block the caller for seconds.
+@OptIn(UnstableApi::class)
+private class CardPictures(cards: List<EngineOverlay>, outputSize: Size) {
+  private val loader = Executors.newFixedThreadPool(LOADERS)
+  private val uses = cards.groupBy { it.uri }
+  private val compact = uses.size > MANY
+  private val loading = uses.mapValues { (uri, used) ->
+    FutureTask { picture(uri, textureSize(used.first(), used.maxOf { it.maxScale } * outputSize.width)) }
+  }
+  val uris = uses.keys.toList()
+
+  init {
+    uses.entries.sortedBy { (_, used) -> used.minOf { it.startUs } }.forEach { (uri) -> loader.execute(loading.getValue(uri)) }
+  }
+
+  fun take(uri: String): Bitmap? {
+    val task = loading.getValue(uri)
+    task.run()
+    return task.get()
+  }
+
+  fun release() {
+    loader.shutdownNow()
+  }
 
   // GLES 2.0 only mipmaps textures whose sides are powers of two, so the picture is stretched to one and drawn back at its own shape.
-  private fun picture(uri: String, shownWidth: Float): Bitmap? {
-    val file = MediaSize.fileOf(uri)
+  private fun textureSize(card: EngineOverlay, shownWidth: Float): Size {
     val side = if (shownWidth > SHARP_WIDTH) LARGE_SIDE else SMALL_SIDE
+    if (side == SMALL_SIDE && !compact) return Size(side, side)
+    val aspect = if (card.width > 0 && card.height > 0) card.width.toFloat() / card.height else 1f
+    return when {
+      aspect > ELONGATED -> Size(side, side / 2)
+      aspect < 1 / ELONGATED -> Size(side / 2, side)
+      else -> Size(side, side)
+    }
+  }
+
+  private fun picture(uri: String, size: Size): Bitmap? {
+    val file = MediaSize.fileOf(uri)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
       return runCatching {
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, _, _ ->
-          decoder.setTargetSize(side, side)
+          decoder.setTargetSize(size.width, size.height)
           decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+          if (compact) decoder.memorySizePolicy = ImageDecoder.MEMORY_POLICY_LOW_RAM
         }
       }.getOrNull()
     }
-    val decoded = sampled(file, side) ?: return null
-    return Bitmap.createScaledBitmap(decoded, side, side, true)
+    val decoded = sampled(file, max(size.width, size.height)) ?: return null
+    return Bitmap.createScaledBitmap(decoded, size.width, size.height, true)
   }
 
   private fun sampled(file: File, side: Int): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.path, bounds)
     val sample = Integer.highestOneBit((max(bounds.outWidth, bounds.outHeight) / side).coerceAtLeast(1))
-    return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+    return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply {
+      inSampleSize = sample
+      if (compact) inPreferredConfig = Bitmap.Config.RGB_565
+    })
   }
 
   private companion object {
     const val SMALL_SIDE = 512
     const val LARGE_SIDE = 1024
     const val SHARP_WIDTH = 640f
+    const val ELONGATED = 1.5f
+    const val LOADERS = 2
+    const val MANY = 64
   }
 }
 
@@ -90,12 +128,13 @@ private class StillCardsEffect(
 private class StillCardsProgram(
   private val live: LiveTimeline,
   private val indices: IntRange,
-  pictures: Map<String, Bitmap>,
+  private val pictures: CardPictures,
   useHdr: Boolean,
 ) : BaseGlShaderProgram(useHdr, 1) {
-  private val program = GlPrograms.acquire(VERTEX_SHADER, FRAGMENT_SHADER)
-  private val textures = pictures.mapValues { (_, bitmap) -> mipmapped(bitmap) }
-  private val textureOf = IntArray(indices.count()) { textures[live.timeline.overlays[indices.first + it].uri] ?: 0 }
+  private val program = GlPrograms.acquire(StillCardsShaders.VERTEX, StillCardsShaders.FRAGMENT)
+  private val pictureOf = pictures.uris.withIndex().associate { (index, uri) -> uri to index }
+    .let { known -> IntArray(indices.count()) { known.getValue(live.timeline.overlays[indices.first + it].uri) } }
+  private val textures = IntArray(pictures.uris.size) { UNLOADED }
   private val place = FloatArray(5)
   private val axes = FloatArray(4)
   private val center = FloatArray(4)
@@ -114,8 +153,9 @@ private class StillCardsProgram(
     val overlays = live.timeline.overlays
     for (index in indices) {
       val overlay = overlays[index]
-      val texture = textureOf[index - indices.first]
-      if (texture == 0 || presentationTimeUs < overlay.startUs || presentationTimeUs >= overlay.endUs) continue
+      if (presentationTimeUs < overlay.startUs || presentationTimeUs >= overlay.endUs) continue
+      val texture = textureOf(pictureOf[index - indices.first])
+      if (texture == UNREADABLE) continue
       put(overlay, presentationTimeUs)
       draw(texture, GLES20.GL_LINEAR_MIPMAP_LINEAR)
     }
@@ -125,8 +165,16 @@ private class StillCardsProgram(
 
   override fun release() {
     super.release()
-    textures.values.forEach(GlUtil::deleteTexture)
+    pictures.release()
+    textures.filter { it > UNREADABLE }.forEach(GlUtil::deleteTexture)
     GlPrograms.recycle(program)
+  }
+
+  private fun textureOf(picture: Int): Int {
+    if (textures[picture] == UNLOADED) {
+      textures[picture] = pictures.take(pictures.uris[picture])?.let(::mipmapped) ?: UNREADABLE
+    }
+    return textures[picture]
   }
 
   private fun drawFrameBehind(inputTexId: Int) {
@@ -180,28 +228,38 @@ private class StillCardsProgram(
     val texture = GlUtil.createTexture(bitmap)
     GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture)
     GLES20.glGenerateMipmap(GLES20.GL_TEXTURE_2D)
+    bitmap.recycle()
     return texture
+  }
+
+  private companion object {
+    const val UNLOADED = -1
+    const val UNREADABLE = 0
   }
 }
 
-// uCenter: x and y in clip space, 1 for a frame or -1 for a bitmap (its first row is the top one), opacity.
-private const val VERTEX_SHADER = """#version 100
+internal object StillCardsShaders {
+  // uCenter: x and y in clip space, 1 for a frame or -1 for a bitmap (its first row is the top one), opacity.
+  const val VERTEX = """#version 100
 attribute vec4 aFramePosition;
 uniform vec4 uAxes;
 uniform vec4 uCenter;
 varying vec2 vTexSamplingCoord;
+varying float vOpacity;
 void main() {
+  vOpacity = uCenter.w;
   gl_Position = vec4(uCenter.xy + aFramePosition.x * uAxes.xy + aFramePosition.y * uAxes.zw, 0.0, 1.0);
   vTexSamplingCoord = vec2(aFramePosition.x, aFramePosition.y * uCenter.z) * 0.5 + 0.5;
 }
 """
 
-private const val FRAGMENT_SHADER = """#version 100
+  const val FRAGMENT = """#version 100
 precision mediump float;
 uniform sampler2D uTexSampler;
-uniform vec4 uCenter;
 varying vec2 vTexSamplingCoord;
+varying float vOpacity;
 void main() {
-  gl_FragColor = texture2D(uTexSampler, vTexSamplingCoord) * uCenter.w;
+  gl_FragColor = texture2D(uTexSampler, vTexSamplingCoord) * vOpacity;
 }
 """
+}

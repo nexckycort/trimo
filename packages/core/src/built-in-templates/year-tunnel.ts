@@ -1,17 +1,13 @@
 import {
   type Asset,
-  type Clip,
-  CLIP_FRAMING,
   createProject,
   type Project,
   type TextOverlay,
 } from '../project.ts'
 import { type Template, TEMPLATE_VERSION } from '../template.ts'
 import { clamp } from '../timeline.ts'
-import { stillIdOf } from './nested-layers.ts'
+import { backdropMark, evenSlots, type Picture, picture } from './backdrop.ts'
 import {
-  backdropMark,
-  isTunnel,
   roomPoint,
   roomScaleAt,
   roomTimes,
@@ -26,7 +22,7 @@ export const YEAR_TUNNEL_ID = 'built-in-year-tunnel-2026'
 export const MIN_TUNNEL_PICKS = 7
 export const MAX_TUNNEL_PICKS = 20
 const SAMPLE_PICKS = 12
-const STILL_LONG_SIDE = 720
+export const TUNNEL_STILL_LONG_SIDE = 720
 const ROOM_ID = `${YEAR_TUNNEL_ID}-room`
 
 const YEAR = { x: 0.486, y: 0.327 }
@@ -42,7 +38,6 @@ const NOTE_DROP = 0.062
 const NOTE_SIZE = 0.03
 const FADE_US = 300_000
 
-type Picture = Pick<Asset, 'uri' | 'width' | 'height'>
 export type TunnelWhites = Record<(typeof TUNNEL_WHITES)[number], Picture>
 
 export const yearTunnelTemplate = (input: {
@@ -59,7 +54,7 @@ export const yearTunnelTemplate = (input: {
       [room, ...tunnelWhites(input.whites)].map((asset) => [asset.id, asset])
     ),
     texts: yearTexts(input.note),
-    overlays: [backdropMark(room.id)],
+    overlays: [backdropMark(TUNNEL_BACKDROP, room.id)],
   }
   return {
     version: TEMPLATE_VERSION,
@@ -75,7 +70,7 @@ export const tunnelWhites = (whites: TunnelWhites): Asset[] =>
 
 export const yearTunnelFor = (template: Template, count: number): Template => {
   const room = template.project.overlays.find(
-    ({ id }) => id === TUNNEL_BACKDROP
+    ({ id }) => id === TUNNEL_BACKDROP.id
   )
   if (!room || count === 0) return template
   return {
@@ -88,53 +83,8 @@ export const yearTunnelFor = (template: Template, count: number): Template => {
   }
 }
 
-export const tunnelStills = (project: Project) =>
-  isTunnel(project)
-    ? project.clips.flatMap((clip, index) => {
-        const asset = project.assets[clip.assetId]
-        const stillId = stillIdOf(clip.assetId)
-        const repeated =
-          project.clips.findIndex((other) => other.assetId === clip.assetId) <
-          index
-        return asset && !repeated && !project.assets[stillId]
-          ? [{ asset, atUs: clip.inUs, stillId, longSide: STILL_LONG_SIDE }]
-          : []
-      })
-    : []
-
-export const tunnelPicks = (media: readonly Asset[], count: number) => {
-  const cards = media.length > 1 ? media.slice(1) : media
-  return Array.from({ length: count }, (_, index) =>
-    index === 0 ? media[0] : cards[(index - 1) % cards.length]
-  )
-}
-
 const withSlots = (project: Project, assetId: string, count: number) =>
-  tunnelLayers({
-    ...project,
-    clips: Array.from({ length: count }, (_, index) =>
-      slot(
-        `photo-${index + 1}`,
-        assetId,
-        Math.round(((index + 1) * TUNNEL_US) / count) -
-          Math.round((index * TUNNEL_US) / count)
-      )
-    ),
-  })
-
-const slot = (id: string, assetId: string, lengthUs: number): Clip => ({
-  id,
-  assetId,
-  inUs: 0,
-  outUs: lengthUs,
-  volume: 0,
-  filter: null,
-  fadeInUs: 0,
-  fadeOutUs: 0,
-  speed: 1,
-  reversed: null,
-  ...CLIP_FRAMING,
-})
+  tunnelLayers({ ...project, clips: evenSlots(assetId, count, TUNNEL_US) })
 
 const none = { kind: 'none', durationUs: 400_000 } as const
 const fade = { kind: 'fade', durationUs: FADE_US } as const
@@ -199,12 +149,3 @@ const onWall = (
     })),
   }
 }
-
-const picture = (id: string, source: Picture): Asset => ({
-  id,
-  uri: source.uri,
-  width: source.width,
-  height: source.height,
-  kind: 'image',
-  durationUs: 0,
-})

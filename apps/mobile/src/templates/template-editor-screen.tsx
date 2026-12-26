@@ -1,4 +1,7 @@
 import {
+  addStills,
+  type Asset,
+  missingShots,
   type Project,
   projectDurationUs,
   setClipCrop,
@@ -20,7 +23,8 @@ import { useToolStore } from '@/editor/tools/tool-store'
 import { type Playback, usePlayback } from '@/editor/use-playback'
 import { ExportSettingsProvider } from '@/export/export-settings'
 import { ExportSettingsPanel } from '@/export/export-settings-panel'
-import { editorOpened } from '@/lib/busy'
+import { busyWhile, editorOpened } from '@/lib/busy'
+import { nestedStills } from '@/lib/template-media'
 import { createStyles } from '@/theme/use-theme'
 import { FrameScreen } from './frame-screen'
 import { TemplateEditorHeader } from './template-editor-header'
@@ -50,10 +54,7 @@ export function TemplateEditorScreen({
   }
   const commit = useEditor((state) => state.edit)
   const edit = (change: (project: Project) => Project) =>
-    commit((project) => {
-      const next = change(project)
-      return next === project ? project : syncNestedLayers(next)
-    })
+    commitWithShots(commit, change)
   const [framedId, setFramedId] = useState<string | null>(null)
   const project = useEditor((state) => state.history.present)
   const framed = project.clips.find((clip) => clip.id === framedId)
@@ -119,6 +120,25 @@ export function TemplateEditorScreen({
       </SafeAreaView>
     </ToolProvider>
   )
+}
+
+const commitWithShots = (
+  commit: (change: (project: Project) => Project) => void,
+  change: (project: Project) => Project
+) => {
+  const apply = (stills: readonly Asset[]) =>
+    commit((project) => {
+      const next = change(project)
+      return next === project
+        ? project
+        : syncNestedLayers(addStills(next, stills))
+    })
+  const changed = change(useEditor.getState().history.present)
+  if (missingShots(changed).length === 0) {
+    apply([])
+    return
+  }
+  void busyWhile(async () => apply(await nestedStills(changed)))
 }
 
 function TemplateStage({

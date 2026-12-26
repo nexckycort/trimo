@@ -88,6 +88,23 @@ export const esTemplates: TemplateStrings = {
       size: '3–12 videos',
       choose: 'Elegir videos',
     },
+    yearBurst: {
+      name: 'Ráfaga del año',
+      tagline: 'Todo tu 2026 en una ráfaga de recuerdos',
+      hint: 'Elige de 7 a 20 fotos y videos: el primero es el fondo y los demás pasan en ráfaga, muy rápido y con destellos.',
+      size: '7–20 fotos o videos',
+      choose: 'Elegir fotos y videos',
+      words: {
+        season: 'ALGÚN DÍA\nDE INVIERNO',
+        hours: 'LAS MEJORES 2 HORAS DE MI DÍA',
+        home: ['DÍAS EN', 'CASA', 'GRABADO CON EL CELULAR'],
+        document: 'DOCUMENTA\nTODO',
+        night: ['PASEOS', 'DE NOCHE', 'CON AMIGOS'],
+        summit: 'HASTA LA CIMA',
+        beauty: ['LA BELLEZA DE', 'documentar'],
+        family: ['DÍAS EN', 'FAMILIA'],
+      },
+    },
     yearTunnel: {
       name: 'Túnel de recuerdos',
       tagline: 'Tu año vuela hacia ti hasta llegar a 2027',

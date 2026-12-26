@@ -4,6 +4,7 @@ import {
   differentPicks,
   droppedPicks,
   formatSlotDuration,
+  hasBackdrop,
   isBuiltInTemplate,
   isNestedTemplate,
   maxPicksOf,
@@ -16,6 +17,7 @@ import {
   type Template,
   templateForPicks,
   templateSlots,
+  YEAR_BURST_ID,
   YEAR_TUNNEL_ID,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
@@ -186,7 +188,7 @@ export function FillTemplateScreen({
           selected={selected}
           onPress={pickSlot}
           onSwap={swap}
-          {...(template.id === YEAR_TUNNEL_ID && {
+          {...(hasBackdrop(template.project) && {
             firstName: strings.templates.backdrop,
           })}
         />
@@ -230,6 +232,7 @@ const startedFrom = (template: Template, picks: Picks) =>
 
 const wordsOf = (templateId: string) => {
   if (templateId === YEAR_TUNNEL_ID) return strings.templates.yearTunnel
+  if (templateId === YEAR_BURST_ID) return strings.templates.yearBurst
   return templateId === NESTED_VIDEOS_ID
     ? strings.templates.nestedVideos
     : strings.templates.nestedPhotos
