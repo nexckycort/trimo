@@ -9,6 +9,17 @@ on:
       - 'packages/core/fixtures/masks/**'
       - 'packages/theme/src/index.ts'
       - '.github/workflows/native.yml'
+      - '.github/actions/build-android/**'
+  # Pull requests can only read caches saved from main, so main saves one when its inputs change, and daily in case GitHub evicted it.
+  push:
+    branches: [main]
+    paths:
+      - 'pnpm-lock.yaml'
+      - 'apps/mobile/app.config.ts'
+      - 'apps/mobile/package.json'
+      - '.github/actions/build-android/**'
+  schedule:
+    - cron: '0 9 * * *'
   workflow_dispatch:
 
 permissions:
@@ -61,7 +72,7 @@ jobs:
           persist-credentials: false
       - uses: pnpm/setup@v3
         with:
-          cache: true
+          cache: false # unpacking the whole store takes longer than downloading these packages
           install: false
       - name: Install dependencies
         working-directory: .
@@ -81,11 +92,27 @@ jobs:
           -o "$RUNNER_TEMP/mask-tests" &&
           "$RUNNER_TEMP/mask-tests"
           "$GITHUB_WORKSPACE/packages/core/fixtures/masks/cases.json"
+      - id: compiled
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/xcode-cas
+          key: ios-compiled-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/package.json') }}
+          restore-keys: ios-compiled-
+      # On main the build only fills the cache.
       - name: Prebuild
+        if: steps.compiled.outputs.cache-hit != 'true' || (github.event_name != 'push' && github.event_name != 'schedule')
         run: pnpm exec expo prebuild --platform ios
       - name: Build
+        if: steps.compiled.outputs.cache-hit != 'true' || (github.event_name != 'push' && github.event_name != 'schedule')
         run: >
           xcodebuild -workspace ios/Trimo.xcworkspace -scheme Trimo
           -configuration Debug -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator'
+          ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO
+          COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$RUNNER_TEMP/xcode-cas"
           CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/cache/save@v4
+        if: github.event_name != 'pull_request' && steps.compiled.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/xcode-cas
+          key: ${{ steps.compiled.outputs.cache-primary-key }}
