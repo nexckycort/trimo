@@ -136,7 +136,7 @@ jobs:
           persist-credentials: false
       - uses: pnpm/setup@v3
         with:
-          cache: true
+          cache: false # unpacking the whole store takes longer than downloading these packages
           install: false
       - name: Install export verification tools
         timeout-minutes: 8
@@ -146,7 +146,7 @@ jobs:
           done
           ffmpeg -version
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --filter '@trimo/mobile...' --filter '@trimo/mobile-e2e'
+        run: pnpm install --frozen-lockfile --filter '@trimo/mobile-e2e...'
       - uses: actions/download-artifact@v7
         with:
           name: android-release-apk
