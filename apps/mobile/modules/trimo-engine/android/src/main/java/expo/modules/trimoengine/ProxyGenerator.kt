@@ -8,10 +8,13 @@ import androidx.annotation.OptIn
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.Clock
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
+import androidx.media3.transformer.DefaultAssetLoaderFactory
+import androidx.media3.transformer.DefaultDecoderFactory
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.Effects
@@ -30,61 +33,30 @@ class ProxyGenerator(
 ) {
   private val handler = Handler(Looper.getMainLooper())
   private val dir = File(context.filesDir, "proxies")
-  private val queue = ArrayDeque<ProxyJob>()
+  private val running = LinkedHashMap<String, ProxyJob>()
   private val progressHolder = ProgressHolder()
-  private var current: ProxyJob? = null
 
-  private val listener = object : Transformer.Listener {
-    override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-      val job = finishCurrent() ?: return
-      if (!tempFile(job).renameTo(job.output)) {
-        tempFile(job).delete()
-        job.reject(IllegalStateException("Cannot move the proxy for ${job.assetId}"))
-        return
-      }
-      onProgress(job.assetId, 1.0)
-      job.resolve()
-    }
-
-    override fun onError(
-      composition: Composition,
-      exportResult: ExportResult,
-      exportException: ExportException,
-    ) {
-      val job = finishCurrent() ?: return
-      tempFile(job).delete()
-      job.reject(exportException)
-    }
-  }
-
-  private val transformer by lazy {
+  private val encoders by lazy {
     val videoSettings = VideoEncoderSettings.Builder()
       .setBitrate(VIDEO_BITRATE)
       .setMaxBFrames(0)
       .setiFrameIntervalSeconds(I_FRAME_INTERVAL_SECONDS)
       .build()
-    Transformer.Builder(context)
-      .setVideoMimeType(MimeTypes.VIDEO_H264)
-      .setAudioMimeType(MimeTypes.AUDIO_AAC)
-      .setEncoderFactory(
-        TruthfulColorEncoderFactory(
-          DefaultEncoderFactory.Builder(context).setRequestedVideoEncoderSettings(videoSettings).build(),
-        ),
-      )
-      .setLooper(handler.looper)
-      .addListener(listener)
-      .build()
+    TruthfulColorEncoderFactory(
+      DefaultEncoderFactory.Builder(context).setRequestedVideoEncoderSettings(videoSettings).build(),
+    )
   }
 
   private val poll = object : Runnable {
     override fun run() {
-      val job = current ?: return
-      val state = transformer.getProgress(progressHolder)
-      if (state == Transformer.PROGRESS_STATE_AVAILABLE && progressHolder.progress != job.lastProgress) {
-        job.lastProgress = progressHolder.progress
-        onProgress(job.assetId, progressHolder.progress / 100.0)
+      running.values.forEach { job ->
+        val state = job.transformer?.getProgress(progressHolder)
+        if (state == Transformer.PROGRESS_STATE_AVAILABLE && progressHolder.progress != job.lastProgress) {
+          job.lastProgress = progressHolder.progress
+          onProgress(job.assetId, progressHolder.progress / 100.0)
+        }
       }
-      handler.postDelayed(this, POLL_MS)
+      if (running.isNotEmpty()) handler.postDelayed(this, POLL_MS)
     }
   }
 
@@ -99,34 +71,34 @@ class ProxyGenerator(
 
   fun release() {
     handler.post {
-      queue.clear()
-      val job = current ?: return@post
-      current = null
-      EngineTrace.end("proxy")
+      val jobs = running.values.toList()
+      running.clear()
       handler.removeCallbacks(poll)
-      transformer.cancel()
-      tempFile(job).delete()
+      jobs.forEach { job ->
+        job.transformer?.cancel()
+        tempFile(job).delete()
+      }
+      EngineTrace.end("proxy")
     }
   }
 
   private fun enqueue(job: ProxyJob) {
-    val existing = current?.takeIf { it.assetId == job.assetId }
-      ?: queue.firstOrNull { it.assetId == job.assetId }
+    val existing = running[job.assetId]
     if (existing != null) {
       existing.promises += job.promises
       return
     }
-    queue.addLast(job)
-    if (current == null) startNext()
+    if (job.output.length() > 0L) return job.resolve()
+    dir.mkdirs()
+    if (running.isEmpty()) {
+      EngineTrace.begin("proxy")
+      handler.postDelayed(poll, POLL_MS)
+    }
+    running[job.assetId] = job
+    start(job, fastest = true)
   }
 
-  private fun startNext() {
-    val job = queue.removeFirstOrNull() ?: return
-    if (job.output.length() > 0L) {
-      job.resolve()
-      return startNext()
-    }
-    dir.mkdirs()
+  private fun start(job: ProxyJob, fastest: Boolean) {
     val temp = tempFile(job).apply { delete() }
     val effects = listOfNotNull<Effect>(
       FrameDropEffect.createDefaultFrameDropEffect(MAX_FRAME_RATE),
@@ -135,26 +107,65 @@ class ProxyGenerator(
     val item = EditedMediaItem.Builder(MediaItem.fromUri(job.uri))
       .setEffects(Effects(emptyList(), effects))
       .build()
-    current = job
-    EngineTrace.begin("proxy")
+    val transformer = buildTransformer(job, fastest)
+    job.transformer = transformer
     transformer.start(item, temp.absolutePath)
-    handler.postDelayed(poll, POLL_MS)
   }
 
-  private fun finishCurrent(): ProxyJob? {
-    val job = current ?: return null
-    current = null
+  private fun buildTransformer(job: ProxyJob, fastest: Boolean): Transformer {
+    val decoders = DefaultDecoderFactory.Builder(context).setShouldConfigureOperatingRate(fastest).build()
+    return Transformer.Builder(context)
+      .setVideoMimeType(MimeTypes.VIDEO_H264)
+      .setAudioMimeType(MimeTypes.AUDIO_AAC)
+      .setAssetLoaderFactory(DefaultAssetLoaderFactory(context, decoders, Clock.DEFAULT, null))
+      .setEncoderFactory(encoders)
+      .setLooper(handler.looper)
+      .addListener(object : Transformer.Listener {
+        override fun onCompleted(composition: Composition, exportResult: ExportResult) = completed(job)
+
+        override fun onError(
+          composition: Composition,
+          exportResult: ExportResult,
+          exportException: ExportException,
+        ) {
+          if (running[job.assetId] !== job) return
+          // Some decoders reject the operating rate. Transformer clears its running export only after the listener returns.
+          if (fastest) {
+            handler.post { if (running[job.assetId] === job) start(job, fastest = false) }
+            return
+          }
+          finish(job)
+          tempFile(job).delete()
+          job.reject(exportException)
+        }
+      })
+      .build()
+  }
+
+  private fun completed(job: ProxyJob) {
+    if (running[job.assetId] !== job) return
+    finish(job)
+    if (!tempFile(job).renameTo(job.output)) {
+      tempFile(job).delete()
+      job.reject(IllegalStateException("Cannot move the proxy for ${job.assetId}"))
+      return
+    }
+    onProgress(job.assetId, 1.0)
+    job.resolve()
+  }
+
+  private fun finish(job: ProxyJob) {
+    running.remove(job.assetId)
+    if (running.isNotEmpty()) return
     EngineTrace.end("proxy")
     handler.removeCallbacks(poll)
-    // Transformer clears its running export only after the listener returns.
-    handler.post { startNext() }
-    return job
   }
 
   private fun tempFile(job: ProxyJob) = File(dir, "${job.assetId}.tmp.mp4")
 
   private class ProxyJob(val uri: String, val assetId: String, val shortSide: Int?, val output: File) {
     val promises = mutableListOf<Promise>()
+    var transformer: Transformer? = null
     var lastProgress = -1
 
     fun resolve() {

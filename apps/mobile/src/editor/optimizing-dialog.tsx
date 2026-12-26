@@ -1,4 +1,5 @@
 import { isBuildingProxies, proxyPercent } from '@trimo/core'
+import { useEffect } from 'react'
 import { Text, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
 import { DialogSurface } from '@/components/ui/dialog'
@@ -7,7 +8,7 @@ import { font, space } from '@/components/ui/tokens'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useEditor } from './editor-store'
-import { skipProxies, useProxies } from './proxy-store'
+import { hurryProxies, skipProxies, useProxies } from './proxy-store'
 
 export function OptimizingDialog() {
   const styles = useStyles()
@@ -15,6 +16,10 @@ export function OptimizingDialog() {
   const open = useProxies((state) =>
     isBuildingProxies(Object.values(assets), state.progress, state.skipped)
   )
+  useEffect(() => {
+    hurryProxies(open)
+    return () => hurryProxies(false)
+  }, [open])
   return (
     <DialogSurface open={open} onRequestClose={skipProxies}>
       <View style={styles.content}>

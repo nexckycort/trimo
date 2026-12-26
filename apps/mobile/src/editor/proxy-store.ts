@@ -4,12 +4,23 @@ import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { backgroundJobs } from '@/lib/job-queue'
 import { reportAndReturn } from '@/lib/nexo'
+import { createProxyLanes } from './proxy-lanes'
 
 export const useProxies = create<{
   uris: Record<string, string>
   progress: Record<string, number>
   skipped: readonly string[]
 }>()(() => ({ uris: {}, progress: {}, skipped: [] }))
+
+const FULL_HD = 1088
+
+const lanes = createProxyLanes<Asset>({
+  runAlone: (task) => backgroundJobs.run('proxy', task),
+  build: (asset) => TrimoEngine.createProxy(asset.uri, asset.id),
+  canPair: (asset) => Math.min(asset.width, asset.height) <= FULL_HD,
+})
+
+export const hurryProxies = lanes.pair
 
 const queued = new Map<string, Promise<string | null>>()
 const finished = new Map<string, string>()
@@ -60,9 +71,7 @@ export const ensureProxies = (assets: Iterable<Asset>) => {
     },
   }))
   missing.forEach((asset) => {
-    const job = backgroundJobs
-      .run('proxy', () => TrimoEngine.createProxy(asset.uri, asset.id))
-      .catch(reportAndReturn('engine-proxy', null))
+    const job = lanes.run(asset).catch(reportAndReturn('engine-proxy', null))
     queued.set(asset.id, job)
     void job.then((uri) => {
       queued.delete(asset.id)

@@ -88,7 +88,7 @@ enum ProxyGenerator {
 
     var lanes = try [Lane(
       reader: reader, writer: writer, output: videoOutput, input: videoInput,
-      label: "trimo.proxy.video", progress: (durationSeconds, onProgress)
+      label: "trimo.proxy.video", qos: .userInitiated, progress: (durationSeconds, onProgress)
     )]
 
     if let audioTrack {
@@ -111,7 +111,7 @@ enum ProxyGenerator {
       audioInput.expectsMediaDataInRealTime = false
       lanes.append(try Lane(
         reader: reader, writer: writer, output: audioOutput, input: audioInput,
-        label: "trimo.proxy.audio", progress: nil
+        label: "trimo.proxy.audio", qos: .userInitiated, progress: nil
       ))
     }
 
@@ -203,6 +203,7 @@ final class Lane: @unchecked Sendable {
     output: AVAssetReaderOutput,
     input: AVAssetWriterInput,
     label: String,
+    qos: DispatchQoS = .utility,
     progress: (durationSeconds: Double, report: @Sendable (Double) -> Void)?,
     transform: ((CMSampleBuffer) -> CMSampleBuffer?)? = nil
   ) throws {
@@ -213,7 +214,7 @@ final class Lane: @unchecked Sendable {
     self.reader = reader
     self.output = output
     self.input = input
-    self.queue = DispatchQueue(label: label, qos: .utility)
+    self.queue = DispatchQueue(label: label, qos: qos)
     self.progress = progress
     self.transform = transform
   }
