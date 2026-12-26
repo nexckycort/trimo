@@ -43,4 +43,12 @@ class StillCardsTest {
     val overlays = List(6) { overlay(it) } + overlay(6, isImage = false)
     assertEquals(IntRange.EMPTY, StillCards.indicesIn(overlays))
   }
+
+  @Test
+  fun `no uniform is shared by both shaders, whose precisions differ`() {
+    val uniform = Regex("uniform \\w+ (\\w+);")
+    val (vertex, fragment) = listOf(StillCardsShaders.VERTEX, StillCardsShaders.FRAGMENT)
+      .map { shader -> uniform.findAll(shader).map { it.groupValues[1] }.toSet() }
+    assertEquals(emptySet<String>(), vertex intersect fragment)
+  }
 }
