@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { Schema } from 'effect'
 import { toEngineTimeline } from '../engine.ts'
-import { imageAsset } from '../fixtures.test-support.ts'
+import { audioAsset, imageAsset } from '../fixtures.test-support.ts'
 import { setClipCrop } from '../framing.ts'
 import { decodeProject } from '../project-file.ts'
 import { type Asset, type Overlay, Project } from '../project.ts'
@@ -10,17 +10,18 @@ import { projectEndUs } from '../timeline.ts'
 import {
   arrangePicks,
   assignPicks,
-  NESTED_PHOTOS_DURATION_US,
-  NESTED_PHOTOS_SLOTS,
+  MAX_NESTED_PHOTOS,
   nestedPhotosTemplate,
+  removeTemplateMusic,
+  setTemplateMusic,
   syncNestedPhotos,
+  templateForPicks,
 } from './index.ts'
 
 const template = nestedPhotosTemplate({
   name: 'Nested',
   words: { left: 'my 2026', right: 'in pictures' },
   poster: { uri: 'file:///poster.jpg', width: 1440, height: 1080 },
-  musicUri: 'file:///music.m4a',
 })
 
 const photo = (id: string, width: number, height: number): Asset => ({
@@ -30,16 +31,20 @@ const photo = (id: string, width: number, height: number): Asset => ({
 })
 
 const made = (picks: readonly Asset[]) => {
-  const project = projectFromTemplate(template, assignPicks(template, picks), {
-    id: 'p1',
-    name: 'Mine',
-    now: 1,
-  })
+  const project = projectFromTemplate(
+    templateForPicks(template, picks),
+    assignPicks(template, picks),
+    {
+      id: 'p1',
+      name: 'Mine',
+      now: 1,
+    }
+  )
   if (!project) throw new Error('The picks do not fit')
   return syncNestedPhotos(arrangePicks(project))
 }
 
-const photos = Array.from({ length: NESTED_PHOTOS_SLOTS }, (_, index) =>
+const photos = Array.from({ length: 14 }, (_, index) =>
   photo(`photo-${index}`, index % 2 ? 1080 : 1920, index % 2 ? 1920 : 1080)
 )
 
@@ -65,22 +70,38 @@ const shownFrame = (project: Project, overlay: Overlay, step: number) => {
 const inner = (project: Project, index: number) =>
   project.overlays.find((overlay) => overlay.id === `nested-inner-${index}`)!
 
-test('is a valid project that ends with its music', () => {
+test('is a valid project of any length', () => {
   expect(Schema.is(Project)(template.project)).toBe(true)
-  expect(projectEndUs(template.project)).toBe(NESTED_PHOTOS_DURATION_US)
-  expect(toEngineTimeline(template.project).durationUs).toBe(
-    NESTED_PHOTOS_DURATION_US
+  const long = made(
+    Array.from({ length: MAX_NESTED_PHOTOS }, (_, index) =>
+      photo(`photo-${index}`, 1200, 1600)
+    )
+  )
+  expect(Schema.is(Project)(long)).toBe(true)
+  expect(projectEndUs(long)).toBe(300_000 + 19 * 1_400_000)
+  expect(toEngineTimeline(long).durationUs).toBe(projectEndUs(long))
+  expect(long.texts.every((text) => text.endUs === projectEndUs(long))).toBe(
+    true
   )
 })
 
-test('repeats a few photos until every slot is full', () => {
-  const picks = assignPicks(template, photos.slice(0, 3))
-  expect(picks.map((pick) => pick?.id)).toEqual(
-    Array.from({ length: 10 }, (_, index) => `photo-${index % 3}`)
-  )
-  expect(assignPicks(template, [])).toEqual(
-    Array.from({ length: 10 }, () => undefined)
-  )
+test('has one slot for each photo, and repeats them when there are too few', () => {
+  const ids = (count: number) =>
+    assignPicks(template, photos.slice(0, count)).map((pick) => pick?.id)
+  expect(ids(14)).toEqual(photos.map((asset) => asset.id))
+  expect(ids(2)).toEqual(['photo-0', 'photo-1', 'photo-0'])
+  expect(ids(0)).toEqual(Array.from({ length: 10 }, () => undefined))
+})
+
+test('plays the chosen song for as long as it lasts, up to the end of the video', () => {
+  const project = made(photos)
+  const long = setTemplateMusic(project, audioAsset('long', 200_000_000))
+  expect(projectEndUs(long)).toBe(projectEndUs(project))
+  const short = setTemplateMusic(long, audioAsset('short', 5_000_000))
+  expect(short.audioClips).toHaveLength(1)
+  expect(short.audioClips[0]).toMatchObject({ assetId: 'short', outUs: 5e6 })
+  expect(Schema.is(Project)(short)).toBe(true)
+  expect(removeTemplateMusic(short).audioClips).toEqual([])
 })
 
 describe('nested photos', () => {

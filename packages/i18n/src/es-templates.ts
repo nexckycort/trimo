@@ -56,7 +56,15 @@ export const esTemplates: TemplateStrings = {
     nestedPhotos: {
       name: '2026, foto a foto',
       tagline: 'Cada foto termina dentro de la siguiente',
-      hint: 'Elige hasta 10 fotos: se repiten hasta llenar todos los espacios. De un video se usa una imagen fija.',
+      hint: 'Elige de 3 a 20 fotos: el video se alarga con ellas. De un video se usa una imagen fija.',
+      size: '3–20 fotos',
+      choose: 'Elegir fotos',
+      add: 'Agregar',
+      music: 'Elige la canción de tu video.',
+      musicLength: (duration) => `Tu canción · ${duration}`,
+      chooseMusic: 'Elegir música',
+      changeMusic: 'Cambiar',
+      removeMusic: 'Quitar',
       words: { left: 'mi 2026', right: 'en fotos' },
     },
     yearEnd: {

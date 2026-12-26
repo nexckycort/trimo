@@ -1,4 +1,3 @@
-import { formatTimecode } from '@trimo/core'
 import { media, Spacing } from '@trimo/theme'
 import {
   Image,
@@ -15,13 +14,13 @@ import { createStyles } from '@/theme/use-theme'
 export function BuiltInCard({
   testID,
   poster,
-  durationUs,
+  badge,
   texts,
   onPress,
 }: {
   testID: string
   poster: ImageSourcePropType
-  durationUs: number
+  badge: string
   texts: { name: string; tagline: string; hint: string }
   onPress: () => void
 }) {
@@ -38,7 +37,7 @@ export function BuiltInCard({
       <Image source={poster} resizeMode='cover' style={styles.poster} />
       <View style={styles.shade} />
       <View style={styles.badge}>
-        <Text style={styles.badgeText}>{formatTimecode(durationUs)}</Text>
+        <Text style={styles.badgeText}>{badge}</Text>
       </View>
       <View style={styles.caption}>
         <View style={styles.texts}>

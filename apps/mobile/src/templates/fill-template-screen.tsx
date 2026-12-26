@@ -1,16 +1,19 @@
 import {
   arrangePicks,
   assignPicks,
+  differentPicks,
   droppedPicks,
   formatSlotDuration,
   isBuiltInTemplate,
   isPhotoTemplate,
+  MAX_NESTED_PHOTOS,
   type Picks,
   pickFits,
   projectFromTemplate,
   swapPicks,
   syncNestedPhotos,
   type Template,
+  templateForPicks,
   templateSlots,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
@@ -36,7 +39,7 @@ import { createStyles } from '@/theme/use-theme'
 import { SlotStrip } from './slot-strip'
 
 export function FillTemplateScreen({
-  template,
+  template: base,
   saved,
 }: {
   template: Template
@@ -44,12 +47,16 @@ export function FillTemplateScreen({
 }) {
   const styles = useStyles()
   const { back, replace } = useRouter()
+  const photosOnly = isPhotoTemplate(base.id)
+  const [picks, setPicks] = useState(() =>
+    saved.length === templateForPicks(base, saved).project.clips.length
+      ? saved
+      : assignPicks(base, saved)
+  )
+  const template = templateForPicks(base, picks)
   const source = template.project
   const slots = templateSlots(source)
   const builtIn = isBuiltInTemplate(template.id)
-  const [picks, setPicks] = useState(() =>
-    saved.length === slots.length ? saved : assignPicks(template, saved)
-  )
   const [selected, setSelected] = useState(0)
   const active = useSharedValue(0)
   const select = (index: number) => {
@@ -67,17 +74,34 @@ export function FillTemplateScreen({
   }
 
   const selectAll = async () => {
-    const assets = await pickForSlots(template.id, slots.length)
+    const assets = await pickForSlots(
+      template.id,
+      photosOnly ? MAX_NESTED_PHOTOS : slots.length
+    )
     if (assets.length === 0) return
     select(0)
-    await replacePicks(assignPicks(template, assets))
+    await replacePicks(assignPicks(base, assets))
+  }
+
+  const chosen = differentPicks(picks)
+
+  const addPhotos = async () => {
+    const assets = await pickForSlots(
+      template.id,
+      MAX_NESTED_PHOTOS - chosen.length
+    )
+    if (assets.length === 0) return
+    await replacePicks(assignPicks(base, [...chosen, ...assets]))
   }
 
   const pickSlot = async (index: number) => {
     select(index)
     const asset = await pickForSlot(template.id)
     if (!asset) return
-    await replacePicks(slots.map((_, at) => (at === index ? asset : picks[at])))
+    const next = slots.map((_, at) => (at === index ? asset : picks[at]))
+    await replacePicks(
+      photosOnly && chosen.length === 0 ? assignPicks(base, next) : next
+    )
   }
 
   const swap = (from: number, to: number) => {
@@ -86,11 +110,7 @@ export function FillTemplateScreen({
   }
 
   const start = async () => {
-    const project = projectFromTemplate(template, picks, {
-      id: randomUUID(),
-      name: template.name,
-      now: Date.now(),
-    })
+    const project = startedFrom(template, picks)
     if (!project) return
     await busyWhile(async () => {
       await saveProject(
@@ -167,8 +187,22 @@ export function FillTemplateScreen({
       </View>
       <View style={styles.footer}>
         <Button variant='secondary' style={styles.grow} onPress={selectAll}>
-          <ButtonText>{strings.templates.select(slots.length)}</ButtonText>
+          <ButtonText>
+            {photosOnly
+              ? strings.templates.nestedPhotos.choose
+              : strings.templates.select(slots.length)}
+          </ButtonText>
         </Button>
+        {photosOnly && chosen.length > 0 ? (
+          <Button
+            variant='secondary'
+            style={styles.grow}
+            disabled={chosen.length >= MAX_NESTED_PHOTOS}
+            onPress={addPhotos}
+          >
+            <ButtonText>{strings.templates.nestedPhotos.add}</ButtonText>
+          </Button>
+        ) : null}
         <Button
           style={styles.grow}
           disabled={firstTooShort !== -1}
@@ -180,6 +214,13 @@ export function FillTemplateScreen({
     </SafeAreaView>
   )
 }
+
+const startedFrom = (template: Template, picks: Picks) =>
+  projectFromTemplate(template, picks, {
+    id: randomUUID(),
+    name: template.name,
+    now: Date.now(),
+  })
 
 const hintOf = (templateId: string) => {
   if (isPhotoTemplate(templateId)) return strings.templates.nestedPhotos.hint

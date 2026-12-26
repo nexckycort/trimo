@@ -1,4 +1,4 @@
-import type { Template } from '@trimo/core'
+import { isPhotoTemplate, type Template } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/tabs'
 import { strings } from '@/i18n/strings'
 import { AudioTab } from './audio-tab'
+import { MusicTab } from './music-tab'
 import { TextTab } from './text-tab'
 import { VideoTab } from './video-tab'
 
@@ -23,7 +24,11 @@ export function TemplateTabs({ template }: { template: Template | null }) {
           <VideoTab template={template} />
         </TabsContent>
         <TabsContent value='audio'>
-          <AudioTab template={template} />
+          {template && isPhotoTemplate(template.id) ? (
+            <MusicTab />
+          ) : (
+            <AudioTab template={template} />
+          )}
         </TabsContent>
         <TabsContent value='text'>
           <TextTab />

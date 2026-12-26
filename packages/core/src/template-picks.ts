@@ -27,6 +27,12 @@ export const droppedPicks = (previous: Picks, next: Picks) =>
       asset !== undefined && !next.some((kept) => kept?.id === asset.id)
   )
 
+export const differentPicks = (picks: Picks): Asset[] => [
+  ...new Map(
+    picks.flatMap((pick) => (pick ? [[pick.id, pick] as const] : []))
+  ).values(),
+]
+
 export const swapPicks = (picks: Picks, from: number, to: number): Picks =>
   picks.map((pick, index) => {
     if (index === from) return picks[to]

@@ -40,8 +40,10 @@ const SPOTS: readonly Point[] = [
   { x: 0.76, y: 0.2 },
 ]
 
-export const NESTED_PHOTOS_SLOTS = SPOTS.length + 1
-export const NESTED_PHOTOS_DURATION_US = OPENING_US + SPOTS.length * TURN_US
+export const MIN_NESTED_PHOTOS = 3
+export const MAX_NESTED_PHOTOS = 20
+const SAMPLE_PHOTOS = 10
+const MUSIC_FADE_US = 1_000_000
 
 export type NestedPhotosWords = { left: string; right: string }
 
@@ -49,7 +51,6 @@ export const nestedPhotosTemplate = (input: {
   name: string
   words: NestedPhotosWords
   poster: Pick<Asset, 'uri' | 'width' | 'height'>
-  musicUri: string
 }): Template => {
   const poster: Asset = {
     ...input.poster,
@@ -57,56 +58,96 @@ export const nestedPhotosTemplate = (input: {
     kind: 'image',
     durationUs: 0,
   }
-  const music: Asset = {
-    id: `${NESTED_PHOTOS_ID}-music`,
-    uri: input.musicUri,
-    kind: 'audio',
-    durationUs: NESTED_PHOTOS_DURATION_US,
-    width: 0,
-    height: 0,
-  }
-  const project: Project = {
-    ...createProject({ id: NESTED_PHOTOS_ID, name: input.name, now: 0 }),
-    canvas: { width: 1440, height: 1080, fps: 30 },
-    assets: { [poster.id]: poster, [music.id]: music },
-    clips: [
-      photoClip('photo-1', poster.id, OPENING_US, []),
-      ...SPOTS.map((spot, index) =>
-        photoClip(
-          `photo-${index + 2}`,
-          poster.id,
-          TURN_US,
-          stepped((scale) => zoomedOut(spot, scale))
-        )
-      ),
-    ],
-    texts: [
-      caption('left', input.words.left, 0.135),
-      caption('right', input.words.right, 0.85),
-    ],
-    audioClips: [
-      {
-        id: 'music',
-        assetId: music.id,
-        startUs: 0,
-        inUs: 0,
-        outUs: NESTED_PHOTOS_DURATION_US,
-        volume: 1,
-        fadeInUs: 0,
-        fadeOutUs: 0,
-        track: 0,
-      },
-    ],
-    audioTracks: [{ muted: false }],
-  }
   return {
     version: TEMPLATE_VERSION,
     id: NESTED_PHOTOS_ID,
     name: input.name,
     createdAt: 0,
-    project: nestPhotos(project),
+    project: withPhotoCount(
+      {
+        ...createProject({ id: NESTED_PHOTOS_ID, name: input.name, now: 0 }),
+        canvas: { width: 1440, height: 1080, fps: 30 },
+        assets: { [poster.id]: poster },
+        texts: [
+          caption('left', input.words.left, 0.135),
+          caption('right', input.words.right, 0.85),
+        ],
+      },
+      poster.id,
+      SAMPLE_PHOTOS
+    ),
   }
 }
+
+export const nestedPhotosFor = (
+  template: Template,
+  photoCount: number
+): Template => {
+  const poster = template.project.clips[0]
+  if (!poster || photoCount === 0) return template
+  return {
+    ...template,
+    project: withPhotoCount(
+      template.project,
+      poster.assetId,
+      clamp(photoCount, MIN_NESTED_PHOTOS, MAX_NESTED_PHOTOS)
+    ),
+  }
+}
+
+export const setTemplateMusic = (project: Project, asset: Asset): Project => {
+  if (asset.kind !== 'audio') return project
+  const outUs = Math.min(asset.durationUs, clipsDurationUs(project.clips))
+  return {
+    ...project,
+    assets: { ...project.assets, [asset.id]: asset },
+    audioClips: [
+      {
+        id: 'music',
+        assetId: asset.id,
+        startUs: 0,
+        inUs: 0,
+        outUs,
+        volume: 1,
+        fadeInUs: 0,
+        fadeOutUs: Math.min(MUSIC_FADE_US, Math.floor(outUs / 2)),
+        track: 0,
+      },
+    ],
+  }
+}
+
+export const removeTemplateMusic = (project: Project): Project =>
+  project.audioClips.length === 0 ? project : { ...project, audioClips: [] }
+
+const clipsDurationUs = (clips: readonly Clip[]) =>
+  layoutClips(clips).at(-1)?.endUs ?? 0
+
+const withPhotoCount = (
+  project: Project,
+  assetId: string,
+  count: number
+): Project => {
+  const clips = Array.from({ length: count }, (_, index) =>
+    index === 0
+      ? photoClip('photo-1', assetId, OPENING_US, [])
+      : photoClip(
+          `photo-${index + 1}`,
+          assetId,
+          TURN_US,
+          stepped((scale) => zoomedOut(spotOf(index), scale))
+        )
+  )
+  const endUs = clipsDurationUs(clips)
+  return nestPhotos({
+    ...project,
+    clips,
+    texts: project.texts.map((text) => ({ ...text, endUs })),
+  })
+}
+
+const spotOf = (index: number): Point =>
+  SPOTS[(index - 1) % SPOTS.length] ?? { x: 0.5, y: 0.5 }
 
 export const syncNestedPhotos = (project: Project): Project =>
   project.overlays.some((overlay) => overlay.id.startsWith(OVERLAY_PREFIX))
@@ -116,9 +157,9 @@ export const syncNestedPhotos = (project: Project): Project =>
 const nestPhotos = (project: Project): Project => {
   const placed = layoutClips(project.clips)
   const inner = placed.slice(1).flatMap((clip, index) => {
-    const spot = SPOTS[index]
+    const spot = spotOf(index + 1)
     const photo = placed[index]
-    if (!spot || !photo) return []
+    if (!photo) return []
     return nested(
       project,
       `inner-${index + 1}`,
@@ -128,10 +169,10 @@ const nestPhotos = (project: Project): Project => {
     )
   })
   const innermost = placed.slice(2).flatMap((clip, index) => {
-    const spot = SPOTS[index + 1]
-    const innerSpot = SPOTS[index]
+    const spot = spotOf(index + 2)
+    const innerSpot = spotOf(index + 1)
     const photo = placed[index]
-    if (!spot || !innerSpot || !photo) return []
+    if (!photo) return []
     return nested(
       project,
       `innermost-${index + 1}`,
@@ -274,7 +315,7 @@ const caption = (id: string, text: string, x: number): TextOverlay => ({
   id,
   text,
   startUs: 0,
-  endUs: NESTED_PHOTOS_DURATION_US,
+  endUs: 0,
   x,
   y: 0.5,
   size: 0.044,

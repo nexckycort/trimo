@@ -51,7 +51,15 @@ export const enTemplates = {
     nestedPhotos: {
       name: '2026, photo by photo',
       tagline: 'Each photo ends up inside the next one',
-      hint: 'Pick up to 10 photos: they repeat until every slot is full. A video is used as a still picture.',
+      hint: 'Pick 3 to 20 photos: the video grows with them. A video is used as a still picture.',
+      size: '3–20 photos',
+      choose: 'Choose photos',
+      add: 'Add',
+      music: 'Choose the song for your video.',
+      musicLength: (duration: string) => `Your song · ${duration}`,
+      chooseMusic: 'Choose music',
+      changeMusic: 'Change',
+      removeMusic: 'Remove',
       words: { left: 'my 2026', right: 'in pictures' },
     },
     yearEnd: {

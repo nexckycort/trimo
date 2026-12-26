@@ -1,7 +1,7 @@
 import {
-  NESTED_PHOTOS_DURATION_US,
+  formatTimecode,
+  MAX_NESTED_PHOTOS,
   NESTED_PHOTOS_ID,
-  NESTED_PHOTOS_SLOTS,
   YEAR_END_DURATION_US,
   YEAR_END_ID,
   YEAR_END_SLOTS,
@@ -72,14 +72,14 @@ export function TemplatesScreen() {
               <BuiltInCard
                 testID='template-year-end'
                 poster={YEAR_END_POSTER}
-                durationUs={YEAR_END_DURATION_US}
+                badge={formatTimecode(YEAR_END_DURATION_US)}
                 texts={strings.templates.yearEnd}
                 onPress={() => openTemplate(YEAR_END)}
               />
               <BuiltInCard
                 testID='template-nested-photos'
                 poster={NESTED_PHOTOS_POSTER}
-                durationUs={NESTED_PHOTOS_DURATION_US}
+                badge={strings.templates.nestedPhotos.size}
                 texts={strings.templates.nestedPhotos}
                 onPress={() => openTemplate(NESTED_PHOTOS)}
               />
@@ -141,7 +141,7 @@ export function TemplatesScreen() {
 
 const templateKey = (row: TemplateRow) => row.id
 
-const NESTED_PHOTOS = { id: NESTED_PHOTOS_ID, clipCount: NESTED_PHOTOS_SLOTS }
+const NESTED_PHOTOS = { id: NESTED_PHOTOS_ID, clipCount: MAX_NESTED_PHOTOS }
 const YEAR_END = { id: YEAR_END_ID, clipCount: YEAR_END_SLOTS }
 const GAP = Spacing.md
 const GRID = { columns: 3, minCell: 150, gap: GAP }

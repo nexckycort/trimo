@@ -9,24 +9,24 @@ import { importBundled } from './bundled-media'
 
 export const YEAR_END_POSTER = require('../../assets/templates/year-end-poster.jpg')
 export const NESTED_PHOTOS_POSTER = require('../../assets/templates/nested-photos-poster.jpg')
-const NESTED_PHOTOS_MUSIC = require('../../assets/templates/nested-photos-music.m4a')
 const MUSIC = require('../../assets/templates/year-end-music.m4a')
 
 export const loadBuiltInTemplate = (id: string) =>
   id === NESTED_PHOTOS_ID ? loadNestedPhotosTemplate() : loadYearEndTemplate()
 
-const loadNestedPhotosTemplate = async () => {
-  const [posterUri, musicUri] = await Promise.all([
-    importBundled(NESTED_PHOTOS_POSTER, `${NESTED_PHOTOS_ID}-poster.jpg`),
-    importBundled(NESTED_PHOTOS_MUSIC, `${NESTED_PHOTOS_ID}-music.m4a`),
-  ])
-  return nestedPhotosTemplate({
+const loadNestedPhotosTemplate = async () =>
+  nestedPhotosTemplate({
     name: strings.templates.nestedPhotos.name,
     words: strings.templates.nestedPhotos.words,
-    poster: { uri: posterUri, width: 1440, height: 1080 },
-    musicUri,
+    poster: {
+      uri: await importBundled(
+        NESTED_PHOTOS_POSTER,
+        `${NESTED_PHOTOS_ID}-poster.jpg`
+      ),
+      width: 1440,
+      height: 1080,
+    },
   })
-}
 
 const loadYearEndTemplate = async () => {
   const [posterUri, musicUri] = await Promise.all([

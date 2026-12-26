@@ -14,7 +14,7 @@ import {
   swapSlots,
   type Template,
 } from '../template.ts'
-import { NESTED_PHOTOS_ID } from './nested-photos.ts'
+import { NESTED_PHOTOS_ID, nestedPhotosFor } from './nested-photos.ts'
 import { YEAR_END_CLOSING_SLOTS, YEAR_END_ID } from './year-end.ts'
 
 export * from './nested-photos.ts'
@@ -27,10 +27,15 @@ export const isBuiltInTemplate = (templateId: string) =>
 export const isPhotoTemplate = (templateId: string) =>
   templateId === NESTED_PHOTOS_ID
 
+export const templateForPicks = (template: Template, picks: Picks): Template =>
+  isPhotoTemplate(template.id)
+    ? nestedPhotosFor(template, picks.length)
+    : template
+
 export const assignPicks = (template: Template, picks: Picks): Picks => {
   if (isPhotoTemplate(template.id)) {
     const photos = picks.filter((pick) => pick !== undefined)
-    return template.project.clips.map((_, index) =>
+    return templateForPicks(template, photos).project.clips.map((_, index) =>
       photos.at(index % photos.length)
     )
   }
