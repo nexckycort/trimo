@@ -3,6 +3,7 @@ import {
   standaloneAudioEndUs,
   toEngineTimeline,
 } from './engine.ts'
+import { OUTRO_US } from './export-branding.ts'
 import {
   DEFAULT_GIF,
   estimateGifBytes,
@@ -332,9 +333,10 @@ export const estimateExportBytes = (
   rangeUs?: number
 ) => {
   const durationUs =
-    rangeUs ??
-    (projectEndUs(project) ||
-      (settings.audioOnly ? standaloneAudioEndUs(project) : 0))
+    (rangeUs ??
+      (projectEndUs(project) ||
+        (settings.audioOnly ? standaloneAudioEndUs(project) : 0))) +
+    (settings.outro ? OUTRO_US : 0)
   const kind = exportKind(settings)
   if (kind === 'gif')
     return estimateGifBytes(project.canvas, settings.gif, durationUs)

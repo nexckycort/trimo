@@ -3,6 +3,7 @@ import { Schema } from 'effect'
 import { setCanvasRatio } from './canvas.ts'
 import { toEngineTimeline } from './engine.ts'
 import { OUTRO_US, withBranding } from './export-branding.ts'
+import { defaultExportSettings, estimateExportBytes } from './export.ts'
 import { projectWith, videoAsset } from './fixtures.test-support.ts'
 import { createProject, Project } from './project.ts'
 import { projectEndUs } from './timeline.ts'
@@ -36,5 +37,14 @@ describe('withBranding', () => {
   test('has nothing to sign in an empty project', () => {
     const empty = createProject({ id: 'e', name: 'E', now: 0 })
     expect(withBranding(empty, { watermark: true, outro })).toBe(empty)
+  })
+
+  test('counts the ending in the estimated size', () => {
+    const settings = defaultExportSettings(project)
+    const plain = estimateExportBytes(project, settings)
+
+    expect(estimateExportBytes(project, { ...settings, outro: true })).toBe(
+      plain * 1.5
+    )
   })
 })

@@ -98,7 +98,7 @@ const useStyles = createStyles((colors) => ({
   closing: { pointerEvents: 'none' },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   panel: {
-    maxHeight: '100%',
+    maxHeight: '88%',
     overflow: 'hidden',
     borderBottomLeftRadius: radius.lg,
     borderBottomRightRadius: radius.lg,

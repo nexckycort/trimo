@@ -1,5 +1,5 @@
 import { Spacing } from '@trimo/theme'
-import { ScrollView } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { DropPanel } from '@/components/ui/drop-panel'
 import { createStyles } from '@/theme/use-theme'
 import { LoudnessOption, SubtitlesOption } from './export-audio-options'
@@ -21,11 +21,7 @@ import {
 import { useExportSettings } from './export-settings'
 import { SizeLimitOption } from './export-size-option'
 
-export function ExportSettingsPanel({
-  bottomInset = 0,
-}: {
-  bottomInset?: number
-}) {
+export function ExportSettingsPanel() {
   const styles = useStyles()
   const { state, actions } = useExportSettings()
   return (
@@ -34,10 +30,8 @@ export function ExportSettingsPanel({
         testID='export-settings-panel'
         bounces={false}
         keyboardShouldPersistTaps='handled'
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: Spacing.lg + bottomInset },
-        ]}
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
       >
         <FormatOption />
         <ForKind kinds={['video']}>
@@ -65,16 +59,20 @@ export function ExportSettingsPanel({
         <ForKind kinds={['fcpxml']}>
           <FcpxmlNote />
         </ForKind>
-        <ExportSummary />
       </ScrollView>
+      <View style={styles.summary}>
+        <ExportSummary />
+      </View>
     </DropPanel>
   )
 }
 
 const useStyles = createStyles(() => ({
+  scroll: { flexShrink: 1 },
   content: {
     paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
+    paddingVertical: Spacing.md,
     gap: Spacing.md,
   },
+  summary: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.md },
 }))
