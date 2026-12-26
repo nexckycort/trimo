@@ -6,6 +6,7 @@ import Animated, {
   type SharedValue,
   useAnimatedStyle,
 } from 'react-native-reanimated'
+import { useIsMissing } from '@/editor/missing-media-store'
 import { strings } from '@/i18n/strings'
 import { Cover, CoverPlaceholder } from '@/projects/project-card'
 import { createStyles } from '@/theme/use-theme'
@@ -35,6 +36,7 @@ export const SlotChip = memo(function SlotChip({
   onMove: (index: number, step: 1 | -1) => void
 }) {
   const styles = useStyles()
+  const missing = useIsMissing(uri)
   const duration = formatSlotDuration(durationUs)
   const ring = useAnimatedStyle(() => ({
     opacity: active.get() === index ? 1 : 0,
@@ -52,7 +54,11 @@ export const SlotChip = memo(function SlotChip({
       onPress={() => onPress(index)}
       style={[styles.chip, invalid ? styles.invalid : null]}
     >
-      {uri ? <Cover uri={uri} timeUs={timeUs} /> : <CoverPlaceholder />}
+      {uri && !missing ? (
+        <Cover uri={uri} timeUs={timeUs} />
+      ) : (
+        <CoverPlaceholder missing={missing} />
+      )}
       <View style={styles.number}>
         <Text style={styles.label}>{index + 1}</Text>
       </View>

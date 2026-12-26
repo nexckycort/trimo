@@ -113,7 +113,7 @@ export function Cover({
   size?: number
 }) {
   const cover = useCover(uri, timeUs, size)
-  if (!cover) return <CoverPlaceholder />
+  if (!cover) return <CoverPlaceholder missing={cover === null} />
   return (
     <Image
       source={{ uri: cover }}
@@ -124,13 +124,13 @@ export function Cover({
   )
 }
 
-export function CoverPlaceholder() {
+export function CoverPlaceholder({ missing = false }: { missing?: boolean }) {
   const colors = useColors()
   const styles = useStyles()
   return (
     <View style={styles.placeholder}>
       <SymbolView
-        name={{ ios: 'film', android: 'movie', web: 'movie' }}
+        name={missing ? MISSING : FILM}
         size={28}
         tintColor={colors.mutedForeground}
       />
@@ -138,6 +138,12 @@ export function CoverPlaceholder() {
   )
 }
 
+const FILM = { ios: 'film', android: 'movie', web: 'movie' } as const
+const MISSING = {
+  ios: 'video.slash',
+  android: 'videocam_off',
+  web: 'videocam_off',
+} as const
 const MORE_SIZE = 32
 
 const COVER_ASPECT = 1.9

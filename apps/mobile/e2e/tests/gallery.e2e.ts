@@ -1,15 +1,18 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
-import { adb, appData } from './support/adb.ts'
+import { adb, appData, PACKAGE } from './support/adb.ts'
 import {
   createProject,
   freshApp,
   killAndRelaunch,
+  mediaOptimized,
   pickSeeded,
   SEEDED,
 } from './support/app.ts'
+import { centerBrightness } from './support/pixels.ts'
 import { forgetSavedProjects } from './support/saved-project.ts'
 
+const BLACK = 12
 const GALLERY = '/sdcard/Pictures/trimo-e2e'
 
 test('a project points at the gallery and says when a video was deleted from it', async ({
@@ -38,6 +41,27 @@ test('a project points at the gallery and says when a video was deleted from it'
   await expect(screen.getByText(/deleted from your gallery/)).toBeVisible({
     timeout: 30_000,
   })
+  adb(device, 'shell', 'am', 'force-stop', PACKAGE)
+  appData(device, 'rm -rf files/proxies')
+  await app.open()
+  await mediaOptimized(screen)
+  await expect(screen.getByText(/deleted from your gallery/)).toBeVisible({
+    timeout: 30_000,
+  })
+  const preview = screen.getByTestId('preview')
+  await expect
+    .poll(async () => centerBrightness(await preview.screenshot('kept-clip')), {
+      timeout: 30_000,
+    })
+    .toBeGreaterThan(BLACK)
+  await screen.getByRole('button', 'Play').tap()
+  await expect(screen.getByTestId('timecode')).toHaveValue(/^00:08 \//, {
+    timeout: 30_000,
+  })
+  expect(
+    centerBrightness(await preview.screenshot('missing-clip'))
+  ).toBeLessThan(BLACK)
+
   await screen.getByTestId('export-start').tap()
   await expect(
     screen.getByText('Media missing from your gallery')

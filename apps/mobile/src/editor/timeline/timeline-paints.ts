@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { Platform } from 'react-native'
 import { useColors } from '@/theme/use-theme'
 import { makeTransitionPaints } from '../transitions/draw-transitions'
+import { makeUnavailablePaints } from './draw-unavailable'
 
 export type TimelinePaints = ReturnType<typeof makePaints>
 
@@ -83,6 +84,10 @@ const makePaints = (colors: Palette) => {
   textAnimation.setColor(Skia.Color(colors.laneAccent))
   textAnimation.setStrokeWidth(TEXT_ANIMATION_BAR)
   const rect = Skia.XYWHRect(0, 0, 0, 0)
+  const labelFont = matchFont({
+    fontFamily: Platform.select({ ios: 'Helvetica', default: 'sans-serif' }),
+    fontSize: LABEL_SIZE,
+  })
   return {
     background: Skia.Color(colors.background),
     clip,
@@ -99,10 +104,7 @@ const makePaints = (colors: Palette) => {
     label,
     durationShade,
     durationLabel,
-    labelFont: matchFont({
-      fontFamily: Platform.select({ ios: 'Helvetica', default: 'sans-serif' }),
-      fontSize: LABEL_SIZE,
-    }),
+    labelFont,
     ruler,
     rulerFont: matchFont({
       fontFamily: Platform.select({ ios: 'Helvetica', default: 'sans-serif' }),
@@ -120,6 +122,7 @@ const makePaints = (colors: Palette) => {
     reverseBar,
     textAnimation,
     transition: makeTransitionPaints(colors),
+    unavailable: makeUnavailablePaints(colors, labelFont),
     image: Skia.Paint(),
     recorder: Skia.PictureRecorder(),
     bounds: Skia.XYWHRect(0, 0, 0, 0),

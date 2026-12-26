@@ -28,6 +28,7 @@ import { previewTimeline } from './preview-timeline'
 import { useProxies } from './proxy-store'
 import { useStabilization } from './stabilize/stabilize-store'
 import type { Playback } from './use-playback'
+import { withoutMissing } from './without-missing'
 
 export function Preview({
   project,
@@ -65,8 +66,8 @@ export function Preview({
     uris: readonly string[]
   }>({ timeline: '', detail: '', uris: [] })
   const [stage, setStage] = useState({ width: 0, height: 0 })
-  const missingUris = useMissingMedia(project)
-  const lost = usersOfMedia(project, missingUris).at(0)
+  const missing = useMissingMedia(project)
+  const lost = usersOfMedia(project, missing.uris).at(0)
   const unloaded = usersOfMedia(project, problem.uris, adoptedUris).at(0)
   const styles = useStyles()
   if (!isPlaying && adoptedUris !== proxyUris) setAdoptedUris(proxyUris)
@@ -74,7 +75,10 @@ export function Preview({
     setAdoptedStabilization(stabilizationUris)
   const timeline = JSON.stringify({
     ...previewTimeline(
-      toEngineTimeline(project, adoptedUris, adoptedStabilization)
+      withoutMissing(
+        toEngineTimeline(project, adoptedUris, adoptedStabilization),
+        missing
+      )
     ),
     ...(hiddenTextIds.length > 0 && { hiddenTextIds }),
   })

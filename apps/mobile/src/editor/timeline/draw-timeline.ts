@@ -27,6 +27,7 @@ import { sourcePlacement } from '../waveform/bars'
 import { drawWaveform } from '../waveform/draw-waveform'
 import { drawClipDuration } from './draw-clip-duration'
 import { drawRuler } from './draw-ruler'
+import { drawUnavailable } from './draw-unavailable'
 import {
   AUDIO_HEIGHT,
   type SpanDrag,
@@ -72,6 +73,7 @@ export type TimelineFrame = {
   clips: PlacedClip[]
   thumbnails: Record<string, AssetThumbnails>
   detail: Record<string, ThumbnailDetail>
+  unavailable: Readonly<Record<string, true>>
   selectedIndex: number
   selectedCutIndex: number
   trim: TrimShift
@@ -245,6 +247,7 @@ const drawOverlays = (
   const scale = frame.pxPerSecond
   const side = OVERLAY_HEIGHT - 2 * THUMB_INSET
   frame.overlays.forEach((overlay, index) => {
+    const gone = frame.unavailable[overlay.assetId]
     const left =
       originX + usToPx(rangeStartUs(overlay, frame.overlayDrag), scale)
     const right =
@@ -261,7 +264,7 @@ const drawOverlays = (
       right,
       top,
       OVERLAY_HEIGHT,
-      frame.paints.overlay,
+      gone ? frame.paints.unavailable.fill : frame.paints.overlay,
       index === frame.selectedOverlayIndex
     )
     if (index === frame.selectedOverlayIndex)
@@ -276,6 +279,16 @@ const drawOverlays = (
         overlay.keyframes
       )
     if (right < 0 || left > frame.width) return
+    if (gone) {
+      frame.paints.rect.setXYWH(left, top, right - left, OVERLAY_HEIGHT)
+      drawUnavailable(
+        canvas,
+        frame.paints.rect,
+        frame.width,
+        frame.paints.unavailable
+      )
+      return
+    }
     const thumbs = frame.thumbnails[overlay.assetId]
     const thumb =
       thumbs && right - left >= OVERLAY_HEIGHT
@@ -342,6 +355,7 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
   'worklet'
   const scale = frame.pxPerSecond
   frame.audioClips.forEach((clip, index) => {
+    const gone = frame.unavailable[clip.assetId]
     const left = originX + usToPx(spanStartUs(clip, frame.audioDrag), scale)
     const right = originX + usToPx(spanEndUs(clip, frame.audioDrag), scale)
     const top = rowTop(
@@ -356,10 +370,20 @@ const drawLanes = (canvas: SkCanvas, frame: TimelineFrame, originX: number) => {
       right,
       top,
       AUDIO_HEIGHT,
-      frame.paints.audio,
+      gone ? frame.paints.unavailable.fill : frame.paints.audio,
       index === frame.selectedAudioIndex
     )
     if (right < 0 || left > frame.width) return
+    if (gone) {
+      frame.paints.rect.setXYWH(left, top, right - left, AUDIO_HEIGHT)
+      drawUnavailable(
+        canvas,
+        frame.paints.rect,
+        frame.width,
+        frame.paints.unavailable
+      )
+      return
+    }
     drawWaveform(
       canvas,
       frame.waveforms[clip.assetId],
@@ -494,9 +518,17 @@ const drawClip = (
   canvas.save()
   canvas.clipRRect(frame.paints.clipShape, ClipOp.Intersect, true)
   canvas.drawRRect(frame.paints.clipShape, frame.paints.clip)
+  const gone = frame.unavailable[clip.assetId]
+  if (gone)
+    drawUnavailable(
+      canvas,
+      frame.paints.rect,
+      frame.width,
+      frame.paints.unavailable
+    )
   const thumbs = frame.thumbnails[clip.assetId]
   const detail = frame.detail[clip.assetId]
-  if (thumbs && thumbs.images.length > 0) {
+  if (!gone && thumbs && thumbs.images.length > 0) {
     const startShiftUs =
       index === frame.trim.index ? trimShiftUs(frame.trim, index, 'start') : 0
     const tileUs = (TRACK_HEIGHT * 1_000_000) / frame.pxPerSecond
