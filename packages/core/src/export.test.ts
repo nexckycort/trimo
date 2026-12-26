@@ -160,6 +160,7 @@ describe('defaultExportSettings', () => {
       subtitles: [],
       gif: { width: 480, fps: 15 },
       watermark: false,
+      watermarkPlace: { side: 'right', edge: 'bottom' },
       outro: false,
     })
   })

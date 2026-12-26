@@ -13,8 +13,16 @@ export const OUTRO_US = 2_000_000
 const OUTRO_ID = 'trimo-outro'
 const SETTLE_US = 600_000
 
+export const WATERMARK_SIDES = ['left', 'right'] as const
+export const WATERMARK_EDGES = ['top', 'bottom'] as const
+
+export type WatermarkPlace = {
+  side: (typeof WATERMARK_SIDES)[number]
+  edge: (typeof WATERMARK_EDGES)[number]
+}
+
 export type ExportBranding = {
-  watermark: boolean
+  watermark: WatermarkPlace | null
   outro: Pick<Asset, 'uri' | 'width' | 'height'> | null
 }
 
@@ -25,7 +33,10 @@ export const withBranding = (
   const endUs = projectEndUs(project)
   if (endUs === 0) return project
   const marked = branding.watermark
-    ? { ...project, texts: [...project.texts, watermark(endUs)] }
+    ? {
+        ...project,
+        texts: [...project.texts, watermark(branding.watermark, endUs)],
+      }
     : project
   if (!branding.outro) return marked
   const card: Asset = {
@@ -43,13 +54,13 @@ export const withBranding = (
 
 const none = { kind: 'none', durationUs: 400_000 } as const
 
-const watermark = (endUs: number): TextOverlay => ({
+const watermark = (place: WatermarkPlace, endUs: number): TextOverlay => ({
   id: 'trimo-watermark',
   text: 'TRIMO',
   startUs: 0,
   endUs,
-  x: 0.89,
-  y: 0.95,
+  x: place.side === 'left' ? 0.11 : 0.89,
+  y: place.edge === 'top' ? 0.05 : 0.95,
   size: 0.045,
   color: '#ffffff',
   background: false,

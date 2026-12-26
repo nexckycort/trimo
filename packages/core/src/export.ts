@@ -3,7 +3,7 @@ import {
   standaloneAudioEndUs,
   toEngineTimeline,
 } from './engine.ts'
-import { OUTRO_US } from './export-branding.ts'
+import { OUTRO_US, type WatermarkPlace } from './export-branding.ts'
 import {
   DEFAULT_GIF,
   estimateGifBytes,
@@ -70,6 +70,7 @@ export type ExportSettings = {
   subtitles: readonly SubtitleFormat[]
   gif: GifSettings
   watermark: boolean
+  watermarkPlace: WatermarkPlace
   outro: boolean
 }
 
@@ -169,6 +170,7 @@ export const defaultExportSettings = (project: Project): ExportSettings => ({
   subtitles: [],
   gif: DEFAULT_GIF,
   watermark: false,
+  watermarkPlace: { side: 'right', edge: 'bottom' },
   outro: false,
 })
 
@@ -185,6 +187,8 @@ export type ExportPreference = {
   readonly gifWidth?: number
   readonly gifFps?: number
   readonly watermark?: boolean
+  readonly watermarkSide?: WatermarkPlace['side']
+  readonly watermarkEdge?: WatermarkPlace['edge']
   readonly outro?: boolean
 }
 
@@ -227,6 +231,10 @@ export const preferredExportSettings = (
         defaults.gif.fps,
     },
     watermark: preference.watermark ?? defaults.watermark,
+    watermarkPlace: {
+      side: preference.watermarkSide ?? defaults.watermarkPlace.side,
+      edge: preference.watermarkEdge ?? defaults.watermarkPlace.edge,
+    },
     outro: preference.outro ?? defaults.outro,
   }
 }

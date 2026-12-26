@@ -997,5 +997,7 @@ export * from './font-library.ts'
 export {
   type ExportBranding,
   OUTRO_US,
+  WATERMARK_EDGES,
+  WATERMARK_SIDES,
   withBranding,
 } from './export-branding.ts'

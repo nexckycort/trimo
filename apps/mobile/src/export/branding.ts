@@ -6,10 +6,10 @@ const OUTRO_SIZE = 1440
 
 export const brandedProject = async (
   project: Project,
-  settings: Pick<ExportSettings, 'watermark' | 'outro'>
+  settings: Pick<ExportSettings, 'watermark' | 'watermarkPlace' | 'outro'>
 ) =>
   withBranding(project, {
-    watermark: settings.watermark,
+    watermark: settings.watermark ? settings.watermarkPlace : null,
     outro: settings.outro
       ? {
           uri: await importBundled(OUTRO, 'trimo-outro.png'),
