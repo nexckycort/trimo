@@ -4,7 +4,7 @@ import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { type PreviewViewRef, TrimoEngine } from 'trimo-engine'
 import { Toaster } from '@/components/ui/toast'
-import { useEditor, useProject } from '@/editor/editor-store'
+import { useEditor, useShownProject } from '@/editor/editor-store'
 import { Preview } from '@/editor/preview'
 import { FRESH_VIEW } from '@/editor/session/session'
 import { useSession } from '@/editor/session/use-session'
@@ -16,6 +16,7 @@ import { ExportSettingsProvider } from '@/export/export-settings'
 import { ExportSettingsPanel } from '@/export/export-settings-panel'
 import { editorOpened } from '@/lib/busy'
 import { createStyles } from '@/theme/use-theme'
+import { SlotReframe } from './slot-reframe'
 import { TemplateEditorHeader } from './template-editor-header'
 import { TemplateTabs } from './template-tabs'
 import { TemplateTransport } from './template-transport'
@@ -99,14 +100,16 @@ function TemplateStage({
   playback: Playback
   isPlaying: boolean
 }) {
-  const project = useProject()
+  const project = useShownProject()
   return (
     <Preview
       project={project}
       previewRef={previewRef}
       playback={playback}
       isPlaying={isPlaying}
-    />
+    >
+      <SlotReframe />
+    </Preview>
   )
 }
 

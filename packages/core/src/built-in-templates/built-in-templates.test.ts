@@ -4,7 +4,7 @@ import { isDecoration } from '../decorations.ts'
 import { toEngineTimeline } from '../engine.ts'
 import { imageAsset, videoAsset } from '../fixtures.test-support.ts'
 import { FONT_CATALOG } from '../font-catalog.ts'
-import { fillScale, fitSize } from '../framing.ts'
+import { fillScale, fitSize, setClipCrop } from '../framing.ts'
 import { transformAtOffset } from '../keyframes.ts'
 import { NO_CROP, Project } from '../project.ts'
 import {
@@ -19,6 +19,7 @@ import {
   coverSlot,
   isBuiltInTemplate,
   spreadPicks,
+  swapCoveredSlots,
   YEAR_END_BEAT_US,
   YEAR_END_DURATION_US,
   YEAR_END_SLOTS,
@@ -204,5 +205,18 @@ describe('coverSlot', () => {
     expect(filled.clips[0]?.crop.left).toBeCloseTo((1 - (9 / 16) ** 2) / 2, 6)
     expect(filled.clips[0]?.crop.top).toBe(0)
     expect(coverSlot(filled, 'missing')).toBe(filled)
+  })
+})
+
+describe('swapCoveredSlots', () => {
+  test('takes the part of the picture the user chose along with the video', () => {
+    const base = made([videoAsset('wide', 60_000_000), imageAsset('tall')])
+    const crop = { left: 0.1, right: 0.5, top: 0, bottom: 0 }
+    const reframed = setClipCrop(base, 'shot-1', crop)
+    const swapped = swapCoveredSlots(reframed, 'shot-1', 'shot-2')
+
+    expect(swapped.clips[1]).toMatchObject({ assetId: 'wide', crop })
+    expect(swapped.clips[0]?.crop).toEqual(reframed.clips[1]?.crop)
+    expect(swapCoveredSlots(reframed, 'shot-1', 'shot-1')).toBe(reframed)
   })
 })

@@ -24,6 +24,7 @@ The mobile app also ships templates of its own, in `packages/core/src/built-in-t
 
 - A built-in template is an ordinary `Template` built in memory from the app's language, never a file in `templates/`, so it can't be renamed or deleted. Its poster and its music are copied to `media/` when it is opened. `loadTemplate` resolves its id like any other, so the sidecar and restoring the original music work unchanged.
 - The user may pick fewer items than slots: `spreadPicks` repeats them in order and closes with the videos when there are any, and `arrangePicks` starts a repeated video at a different moment each time.
+- Dragging the preview moves that crop (`panCrop`), so a horizontal video shows the part the user wants instead of its center. The crop travels with the video when two slots are swapped (`swapCoveredSlots`).
 - Every pick is cropped to the canvas (`coverSlot`), and a test checks that no camera move uncovers an edge.
 - It uses keyframes, clip effects and texts, never overlays or transitions: on Android those two switch the preview to the layered composition, which low-end phones play with fewer frames to spare. At most seven texts show at once, what one `OverlayEffect` draws in a pass. A test checks both.
 - The words are editable like in any template. There is no Trimo mark on the video: the app promises none.

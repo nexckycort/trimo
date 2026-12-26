@@ -30,6 +30,8 @@ export const enTemplates = {
     trim: 'Trim',
     trimTitle: 'Choose the part that plays',
     trimPhoto: 'A photo fills the whole slot.',
+    reframeHint: 'Drag the picture to choose what shows.',
+    reframe: 'Position of the picture',
     swapHint: 'Hold a slot and drag it onto another to swap them.',
     moveBack: 'Move to the previous slot',
     moveForward: 'Move to the next slot',
