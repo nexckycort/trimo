@@ -4,7 +4,6 @@ import {
   droppedPicks,
   formatSlotDuration,
   isBuiltInTemplate,
-  isTemplateScene,
   type Picks,
   pickFits,
   projectFromTemplate,
@@ -44,7 +43,6 @@ export function FillTemplateScreen({
   const { back, replace } = useRouter()
   const source = template.project
   const slots = templateSlots(source)
-  const fillable = slots.filter((slot) => !isTemplateScene(slot.assetId)).length
   const builtIn = isBuiltInTemplate(template.id)
   const [picks, setPicks] = useState(() =>
     saved.length === slots.length ? saved : assignPicks(template, saved)
@@ -61,7 +59,7 @@ export function FillTemplateScreen({
   }
 
   const selectAll = async () => {
-    const assets = await pickMedia(fillable)
+    const assets = await pickMedia(slots.length)
     if (assets.length === 0) return
     setSelected(0)
     await replacePicks(assignPicks(template, assets))
@@ -164,7 +162,7 @@ export function FillTemplateScreen({
       />
       <View style={styles.footer}>
         <Button variant='secondary' style={styles.grow} onPress={selectAll}>
-          <ButtonText>{strings.templates.select(fillable)}</ButtonText>
+          <ButtonText>{strings.templates.select(slots.length)}</ButtonText>
         </Button>
         <Button
           style={styles.grow}

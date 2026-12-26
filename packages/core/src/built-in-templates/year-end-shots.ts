@@ -80,20 +80,18 @@ export const THANKS_SHOTS: readonly Shot[] = [
   },
 ]
 
-export const FIREWORKS_BEATS = 12
-
-export const HOPES_SHOTS: readonly Shot[] = [
+export const FINALE_SHOTS: readonly Shot[] = [
   {
-    beats: 1,
+    beats: 2,
     move: punch,
     filter: bright,
     effect: { kind: 'flash', intensity: 1 },
   },
-  { beats: 1, move: whip(-1), filter: bright },
-  { beats: 1, move: punch, filter: bright },
-  { beats: 1, move: whip(1), filter: bright },
-  { beats: 1, move: tilt(1), filter: bright },
-  { beats: 1, move: tilt(-1), filter: bright },
+  { beats: 2, move: whip(1), filter: bright },
+  { beats: 2, move: pull, filter: bright },
+  { beats: 2, move: whip(-1), filter: bright },
+  { beats: 2, move: tilt(1), filter: bright },
+  { beats: 2, move: punch, filter: bright },
 ]
 
 const closing = {
