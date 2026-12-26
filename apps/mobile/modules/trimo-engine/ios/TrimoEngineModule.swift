@@ -313,6 +313,13 @@ public final class TrimoEngineModule: Module {
       }
       .runOnQueue(.main)
 
+      AsyncFunction("setCrop") { (view: TrimoPreviewView, atUs: Double, left: Double, top: Double, right: Double, bottom: Double) in
+        MainActor.assumeIsolated {
+          view.setCrop(TimelineCrop(left: left, top: top, right: right, bottom: bottom), atUs: atUs)
+        }
+      }
+      .runOnQueue(.main)
+
       AsyncFunction("getCurrentTime") { (view: TrimoPreviewView) -> Double in
         MainActor.assumeIsolated { view.currentTimeUs() }
       }

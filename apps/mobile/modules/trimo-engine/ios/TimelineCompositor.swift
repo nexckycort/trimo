@@ -9,7 +9,7 @@ struct VideoLayer {
   let size: CGSize
   let filter: ClipFilter?
   let effect: ClipEffect?
-  let framing: ClipFraming
+  var framing: ClipFraming
   var still: CIImage? = nil
   let look: LookFilter?
   var stabilizer: ClipStabilizer? = nil

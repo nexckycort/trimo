@@ -299,6 +299,10 @@ class TrimoEngineModule : Module() {
         view.setMuted(muted)
       }.runOnQueue(Queues.MAIN)
 
+      AsyncFunction("setCrop") { view: TrimoPreviewView, atUs: Double, left: Float, top: Float, right: Float, bottom: Float ->
+        view.liveCrop.set(atUs.toLong(), floatArrayOf(left, top, right, bottom))
+      }.runOnQueue(Queues.MAIN)
+
       AsyncFunction("getCurrentTime") { view: TrimoPreviewView ->
         view.getCurrentTimeUs()
       }.runOnQueue(Queues.MAIN)

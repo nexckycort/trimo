@@ -16,7 +16,7 @@ struct TransitionSlots: Equatable {
 }
 
 final class TimelineScene {
-  private let videoLayers: [VideoLayer]
+  private var videoLayers: [VideoLayer]
   private let transitions: [Int: TransitionLayer]
   private let overlays: [OverlayLayer]
   private let texts: [TextLayer]
@@ -27,7 +27,7 @@ final class TimelineScene {
 
   init(_ built: BuiltTimeline, canvas: CGSize) {
     let extent = CGRect(origin: .zero, size: canvas)
-    let videoLayers = built.placements.map { placement in
+    videoLayers = built.placements.map { placement in
       let (upright, size) = uprightTransform(naturalSize: placement.naturalSize, preferredTransform: placement.preferredTransform)
       return VideoLayer(
         trackID: placement.trackID,
@@ -42,12 +42,9 @@ final class TimelineScene {
         mask: placement.framing.mask.flatMap { MaskFilter($0, size: size) }
       )
     }
-    self.videoLayers = videoLayers
     transitions = built.plan.compactMap(\.transition).reduce(into: [Int: TransitionLayer]()) { layers, slots in
       guard layers[slots.outgoing] == nil, let leading = built.placements[slots.outgoing].transition else { return }
       layers[slots.outgoing] = TransitionLayer(
-        outgoing: videoLayers[slots.outgoing],
-        incoming: videoLayers[slots.incoming],
         kind: leading.kind,
         window: slots.window
       )
@@ -69,8 +66,8 @@ final class TimelineScene {
     let video = plan.transition.flatMap { slots in
       transitions[slots.outgoing].map { transition in
         transition.blend(
-          from: clip(transition.outgoing, at: time, source: source),
-          to: clip(transition.incoming, at: time, source: source),
+          from: clip(videoLayers[slots.outgoing], at: time, source: source),
+          to: clip(videoLayers[slots.incoming], at: time, source: source),
           at: time,
           canvas: background.extent,
           black: black
@@ -93,6 +90,11 @@ final class TimelineScene {
     return frame.cropped(to: background.extent)
   }
 
+  func crop(_ crop: TimelineCrop, atUs: Double) {
+    guard let shown = videoLayers.lastIndex(where: { $0.framing.startUs <= atUs }) else { return }
+    videoLayers[shown].framing.crop = crop
+  }
+
   private func clip(_ layer: VideoLayer, at time: CMTime, source: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage {
     let image = layer.image(at: time, canvas: background.extent, backdrop: backdrop, fallback: background, source: source)
     return (image ?? background).cropped(to: background.extent)
@@ -112,6 +114,10 @@ final class SceneStore: @unchecked Sendable {
 
   func replace(with next: TimelineScene) {
     lock.withLock { scene = next }
+  }
+
+  func crop(_ crop: TimelineCrop, atUs: Double) {
+    lock.withLock { scene.crop(crop, atUs: atUs) }
   }
 
   func render(_ plan: FramePlan, at time: CMTime, source: (CMPersistentTrackID) -> CVPixelBuffer?) -> CIImage {

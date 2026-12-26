@@ -25,6 +25,8 @@ class SegmentFraming(
   val flipX: Boolean,
   val flipY: Boolean,
 ) {
+  fun cropped(crop: FloatArray) = SegmentFraming(transform, keyframes, crop, flipX, flipY)
+
   override fun equals(other: Any?) =
     other is SegmentFraming &&
       transform == other.transform &&

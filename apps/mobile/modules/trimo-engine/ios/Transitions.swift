@@ -16,8 +16,6 @@ extension Array where Element == TimelineSegment {
 }
 
 final class TransitionLayer {
-  let outgoing: VideoLayer
-  let incoming: VideoLayer
   let kind: String
   let window: CMTimeRange
   private let crossfade = CIFilter.dissolveTransition()
@@ -37,9 +35,7 @@ final class TransitionLayer {
   private static let glitchSplit: CGFloat = 0.02
   private static let glitchSteps: CGFloat = 10
 
-  init(outgoing: VideoLayer, incoming: VideoLayer, kind: String, window: CMTimeRange) {
-    self.outgoing = outgoing
-    self.incoming = incoming
+  init(kind: String, window: CMTimeRange) {
     self.kind = kind
     self.window = window
     wipeMask.color0 = CIColor.white

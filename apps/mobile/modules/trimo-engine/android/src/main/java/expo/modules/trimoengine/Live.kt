@@ -54,6 +54,17 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
     return !layered
   }
 
+  fun crop(atUs: Long, crop: FloatArray): Boolean {
+    val shown = timeline.segments.indexOfLast { it.startUs <= atUs }
+    return update(
+      timeline.copy(
+        segments = timeline.segments.mapIndexed { index, segment ->
+          if (index == shown) segment.copy(framing = segment.framing.cropped(crop)) else segment
+        },
+      ),
+    )
+  }
+
   private fun showTexts() {
     entries.forEach { it.hidden = it.text.id in timeline.hiddenTextIds }
     textLayers.forEach { it.show(entries) }

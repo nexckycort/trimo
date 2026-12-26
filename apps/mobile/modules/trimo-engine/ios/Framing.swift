@@ -19,7 +19,7 @@ struct ClipFraming {
   let startUs: Double
   let transform: SIMD8<Double>
   let keyframes: Keyframes
-  let crop: TimelineCrop
+  var crop: TimelineCrop
   let flipX: Bool
   let flipY: Bool
   let mask: TimelineMask?
