@@ -1,4 +1,4 @@
-import { type Clip, type Crop, isTunnel, type Project } from '@trimo/core'
+import { type Clip, type Crop, hasBackdrop, type Project } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useEffect, useState } from 'react'
 import { BackHandler, StyleSheet, Text, View } from 'react-native'
@@ -133,7 +133,7 @@ export function FrameScreen({
 
 const titleOf = (project: Project, clip: Clip) => {
   const index = project.clips.findIndex((other) => other.id === clip.id)
-  if (index === 0 && isTunnel(project)) return strings.templates.backdrop
+  if (index === 0 && hasBackdrop(project)) return strings.templates.backdrop
   return project.assets[clip.assetId]?.kind === 'image'
     ? strings.templates.photoNumber(index + 1)
     : strings.templates.videoNumber(index + 1)

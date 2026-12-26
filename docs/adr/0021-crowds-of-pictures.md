@@ -11,6 +11,8 @@ The tunnel template shows up to twenty photos and videos flying past the camera 
 - **The background.** The template keeps one slot per pick in the main track, and the first one is the background. The other slots are only flown as cards, so `toEngineTimeline` sends the first one alone, zooming for the whole length and repeated when it is short. The timeline keeps its shape, so `ENGINE_SCHEMA_VERSION` stays.
 - **Layers.** Their ids start with `tunnel-`, and `syncNestedLayers` rebuilds them from the slots after every edit in the template editor.
 
+- **The burst.** The burst template reuses the background and the cards, then cuts between full-screen pictures about twelve times a second. Seeking a decoder that often is impossible, so every pick is shown as a still, and no card plays. Layers start with `burst-`. Their textures are 1024×512 for wide pictures, so twenty of them take about 55 MB instead of 110 MB.
+
 ## Consequences
 
 - Where a far picture crosses a near video, the picture is on top.

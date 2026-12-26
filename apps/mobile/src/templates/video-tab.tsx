@@ -4,6 +4,7 @@ import {
   coverSlot,
   fillSlot,
   formatSlotDuration,
+  hasBackdrop,
   isBuiltInTemplate,
   isTunnel,
   type Project,
@@ -141,7 +142,7 @@ export function VideoTab({
         selected={selected}
         onPress={press}
         onSwap={swap}
-        {...(tunnel && { firstName: strings.templates.backdrop })}
+        {...(hasBackdrop(project) && { firstName: strings.templates.backdrop })}
       />
       <SlotDetail
         panel={shownPanel}

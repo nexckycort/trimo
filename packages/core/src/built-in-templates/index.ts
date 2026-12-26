@@ -14,6 +14,8 @@ import {
   swapSlots,
   type Template,
 } from '../template.ts'
+import { backdropPicks, cardStills } from './backdrop.ts'
+import { burstLayers, isBurst } from './burst-layers.ts'
 import { isNestedBy, nestLayers, spotOf } from './nested-layers.ts'
 import {
   MAX_NESTED_PHOTOS,
@@ -29,11 +31,16 @@ import {
   nestedVideoStills,
 } from './nested-videos.ts'
 import { isTunnel, tunnelLayers } from './tunnel-layers.ts'
+import {
+  BURST_STILL_LONG_SIDE,
+  MAX_BURST_PICKS,
+  YEAR_BURST_ID,
+  yearBurstFor,
+} from './year-burst.ts'
 import { YEAR_END_CLOSING_SLOTS, YEAR_END_ID } from './year-end.ts'
 import {
   MAX_TUNNEL_PICKS,
-  tunnelPicks,
-  tunnelStills,
+  TUNNEL_STILL_LONG_SIDE,
   YEAR_TUNNEL_ID,
   yearTunnelFor,
 } from './year-tunnel.ts'
@@ -57,6 +64,13 @@ export * from './year-end.ts'
 export type { YearEndWords } from './year-end-texts.ts'
 export { isTunnel } from './tunnel-layers.ts'
 export {
+  MAX_BURST_PICKS,
+  MIN_BURST_PICKS,
+  YEAR_BURST_ID,
+  type YearBurstWords,
+  yearBurstTemplate,
+} from './year-burst.ts'
+export {
   MAX_TUNNEL_PICKS,
   MIN_TUNNEL_PICKS,
   type TunnelWhites,
@@ -74,11 +88,18 @@ export const isPhotoTemplate = (templateId: string) =>
 export const isNestedTemplate = (templateId: string) =>
   isPhotoTemplate(templateId) ||
   templateId === NESTED_VIDEOS_ID ||
-  templateId === YEAR_TUNNEL_ID
+  hasBackdropSlot(templateId)
+
+const hasBackdropSlot = (templateId: string) =>
+  templateId === YEAR_TUNNEL_ID || templateId === YEAR_BURST_ID
+
+export const hasBackdrop = (project: Project) =>
+  isTunnel(project) || isBurst(project)
 
 export const maxPicksOf = (template: Template) => {
   if (isPhotoTemplate(template.id)) return MAX_NESTED_PHOTOS
   if (template.id === YEAR_TUNNEL_ID) return MAX_TUNNEL_PICKS
+  if (template.id === YEAR_BURST_ID) return MAX_BURST_PICKS
   return template.id === NESTED_VIDEOS_ID
     ? MAX_NESTED_VIDEOS
     : template.project.clips.length
@@ -86,7 +107,8 @@ export const maxPicksOf = (template: Template) => {
 
 export const missingStills = (project: Project) => [
   ...nestedVideoStills(project),
-  ...tunnelStills(project),
+  ...(isTunnel(project) ? cardStills(project, TUNNEL_STILL_LONG_SIDE) : []),
+  ...(isBurst(project) ? cardStills(project, BURST_STILL_LONG_SIDE) : []),
 ]
 
 export const nestedInside = (project: Project, clipId: string) => {
@@ -111,6 +133,7 @@ const nestedStyleOf = (project: Project) =>
 
 export const syncNestedLayers = (project: Project): Project => {
   if (isTunnel(project)) return tunnelLayers(project)
+  if (isBurst(project)) return burstLayers(project)
   const style = nestedStyleOf(project)
   return style ? nestLayers(project, style) : project
 }
@@ -123,6 +146,7 @@ export const templateForPicks = (
     return nestedPhotosFor(template, picks.length)
   if (template.id === YEAR_TUNNEL_ID)
     return yearTunnelFor(template, picks.length)
+  if (template.id === YEAR_BURST_ID) return yearBurstFor(template, picks.length)
   return template.id === NESTED_VIDEOS_ID
     ? nestedVideosFor(template, picks)
     : template
@@ -132,7 +156,7 @@ export const assignPicks = (template: Template, picks: Picks): Picks => {
   if (isNestedTemplate(template.id)) {
     const media = picks.filter((pick) => pick !== undefined)
     const slots = templateForPicks(template, media).project.clips
-    if (template.id === YEAR_TUNNEL_ID) return tunnelPicks(media, slots.length)
+    if (hasBackdropSlot(template.id)) return backdropPicks(media, slots.length)
     return slots.map((_, index) => media.at(index % media.length))
   }
   return isBuiltInTemplate(template.id)

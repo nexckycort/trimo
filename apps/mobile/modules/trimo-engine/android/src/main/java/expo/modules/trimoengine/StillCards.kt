@@ -49,7 +49,7 @@ private class StillCardsEffect(
   private val pictures: Map<String, Bitmap> = live.timeline.overlays.slice(indices)
     .groupBy { it.uri }
     .mapNotNull { (uri, cards) ->
-      picture(uri, cards.maxOf { it.maxScale } * outputSize.width)?.let { uri to it }
+      picture(uri, textureSize(cards.first(), cards.maxOf { it.maxScale } * outputSize.width))?.let { uri to it }
     }
     .toMap()
 
@@ -57,19 +57,28 @@ private class StillCardsEffect(
     StillCardsProgram(live, indices, pictures, useHdr)
 
   // GLES 2.0 only mipmaps textures whose sides are powers of two, so the picture is stretched to one and drawn back at its own shape.
-  private fun picture(uri: String, shownWidth: Float): Bitmap? {
+  private fun textureSize(card: EngineOverlay, shownWidth: Float): Size {
+    if (shownWidth <= SHARP_WIDTH) return Size(SMALL_SIDE, SMALL_SIDE)
+    val aspect = if (card.width > 0 && card.height > 0) card.width.toFloat() / card.height else 1f
+    return when {
+      aspect > ELONGATED -> Size(LARGE_SIDE, SMALL_SIDE)
+      aspect < 1 / ELONGATED -> Size(SMALL_SIDE, LARGE_SIDE)
+      else -> Size(LARGE_SIDE, LARGE_SIDE)
+    }
+  }
+
+  private fun picture(uri: String, size: Size): Bitmap? {
     val file = MediaSize.fileOf(uri)
-    val side = if (shownWidth > SHARP_WIDTH) LARGE_SIDE else SMALL_SIDE
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
       return runCatching {
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, _, _ ->
-          decoder.setTargetSize(side, side)
+          decoder.setTargetSize(size.width, size.height)
           decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
       }.getOrNull()
     }
-    val decoded = sampled(file, side) ?: return null
-    return Bitmap.createScaledBitmap(decoded, side, side, true)
+    val decoded = sampled(file, max(size.width, size.height)) ?: return null
+    return Bitmap.createScaledBitmap(decoded, size.width, size.height, true)
   }
 
   private fun sampled(file: File, side: Int): Bitmap? {
@@ -83,6 +92,7 @@ private class StillCardsEffect(
     const val SMALL_SIDE = 512
     const val LARGE_SIDE = 1024
     const val SHARP_WIDTH = 640f
+    const val ELONGATED = 1.5f
   }
 }
 

@@ -83,6 +83,27 @@ export const enTemplates = {
       size: '3–12 videos',
       choose: 'Choose videos',
     },
+    yearBurst: {
+      name: 'Burst of the year',
+      tagline: 'Your whole 2026 in a burst of memories',
+      hint: 'Pick 7 to 20 photos and videos: the first one is the background and the rest go by in a very fast, flashing burst. Videos are shown as a picture.',
+      size: '7–20 photos or videos',
+      choose: 'Choose photos and videos',
+      words: {
+        season: 'SOMETIME\nIN WINTER',
+        hours: 'BEST 2 HOURS OF MY DAY',
+        home: ['DAYS AT', 'HOME', 'SHOT ON MY PHONE'] as [
+          string,
+          string,
+          string,
+        ],
+        document: 'DOCUMENT\nEVERYTHING',
+        night: ['NIGHT', 'WALKS', 'WITH FRIENDS'] as [string, string, string],
+        summit: 'TO THE TOP',
+        beauty: ['BEAUTY IN', 'documenting'] as [string, string],
+        family: ['DAYS WITH', 'FAMILY'] as [string, string],
+      },
+    },
     yearTunnel: {
       name: 'Tunnel of memories',
       tagline: 'Your year flies past you all the way to 2027',

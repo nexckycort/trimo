@@ -1,10 +1,12 @@
 import {
   formatTimecode,
+  MAX_BURST_PICKS,
   MAX_NESTED_PHOTOS,
   MAX_NESTED_VIDEOS,
   MAX_TUNNEL_PICKS,
   NESTED_PHOTOS_ID,
   NESTED_VIDEOS_ID,
+  YEAR_BURST_ID,
   YEAR_END_DURATION_US,
   YEAR_END_ID,
   YEAR_END_SLOTS,
@@ -16,6 +18,7 @@ import { strings } from '@/i18n/strings'
 import {
   NESTED_PHOTOS_COVER,
   NESTED_VIDEOS_COVER,
+  YEAR_BURST_COVER,
   YEAR_END_COVER,
   YEAR_TUNNEL_COVER,
 } from '@/lib/built-in-templates'
@@ -54,6 +57,15 @@ export function ExploreTemplates({
             onPress={() => onUse(YEAR_END)}
           />
           <BuiltInCard
+            testID='template-year-burst'
+            width={grid.cell}
+            cover={YEAR_BURST_COVER}
+            symbol={PHOTO}
+            detail={strings.templates.yearBurst.size}
+            texts={strings.templates.yearBurst}
+            onPress={() => onUse(YEAR_BURST)}
+          />
+          <BuiltInCard
             testID='template-year-tunnel'
             width={grid.cell}
             cover={YEAR_TUNNEL_COVER}
@@ -88,6 +100,7 @@ export function ExploreTemplates({
 
 const NESTED_PHOTOS = { id: NESTED_PHOTOS_ID, clipCount: MAX_NESTED_PHOTOS }
 const NESTED_VIDEOS = { id: NESTED_VIDEOS_ID, clipCount: MAX_NESTED_VIDEOS }
+const YEAR_BURST = { id: YEAR_BURST_ID, clipCount: MAX_BURST_PICKS }
 const YEAR_TUNNEL = { id: YEAR_TUNNEL_ID, clipCount: MAX_TUNNEL_PICKS }
 const YEAR_END = { id: YEAR_END_ID, clipCount: YEAR_END_SLOTS }
 const CLOCK = { ios: 'clock', android: 'schedule', web: 'schedule' } as const
