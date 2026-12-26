@@ -5,12 +5,8 @@ on:
     branches: [main]
     paths:
       - "apps/web/**"
-      - "packages/**"
-      - "apps/mobile/modules/trimo-engine/fonts/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - ".github/workflows/deploy-web.yml"
+      - "packages/web-audio/**"
+      - "packages/web-engine/**"
   workflow_dispatch:
 
 permissions:

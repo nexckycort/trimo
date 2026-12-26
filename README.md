@@ -90,8 +90,8 @@ Tests use `bun:test` and sit next to the code they test; see [`docs/testing.md`]
 
 ## Deploys
 
-- **Web editor:** every merge to `main` that touches `apps/web` or `packages/` deploys it to Cloudflare Pages ([`deploy-web.yml`](.github/workflows/deploy-web.yml)).
-- **Website:** deployed to Cloudflare Pages automatically after merges to `main` ([`deploy-landing.yml`](.github/workflows/deploy-landing.yml)).
+- **Web editor:** every merge to `main` that touches `apps/web`, `packages/web-engine` or `packages/web-audio` deploys it to Cloudflare Pages ([`deploy-web.yml`](.github/workflows/deploy-web.yml)).
+- **Website:** every merge to `main` that touches `apps/landing` deploys it to Cloudflare Pages ([`deploy-landing.yml`](.github/workflows/deploy-landing.yml)).
 - **Mobile app:** every merge that touches the app ships an OTA update or a store build ([`docs/releases.md`](docs/releases.md)).
 
 ## Contributing

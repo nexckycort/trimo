@@ -26,4 +26,4 @@ Copy describes Trimo as a phone app for Android and iOS, plus the web editor.
 
 ## Deploy
 
-The site deploys to Cloudflare Pages automatically after merges to `main` ([`deploy-landing.yml`](../../.github/workflows/deploy-landing.yml)). `bun run deploy` (Wrangler) deploys it by hand.
+The site deploys to Cloudflare Pages automatically after merges to `main` that touch `apps/landing` ([`deploy-landing.yml`](../../.github/workflows/deploy-landing.yml)). `bun run deploy` (Wrangler) deploys it by hand.
