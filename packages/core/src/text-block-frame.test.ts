@@ -28,6 +28,13 @@ const frameOf = (value: Project, id = 'top') => {
   return frame
 }
 
+const withTopWords = (text: string): Project => ({
+  ...project,
+  texts: project.texts.map((item) =>
+    item.id === 'top' ? { ...item, text } : item
+  ),
+})
+
 describe('textBlockFrame', () => {
   test('surrounds every text of the block', () => {
     const frame = frameOf(project)
@@ -39,17 +46,11 @@ describe('textBlockFrame', () => {
   })
 
   test('grows with the lines a phrase wraps into', () => {
-    const words = (text: string): Project => ({
-      ...project,
-      texts: project.texts.map((item) =>
-        item.id === 'top' ? { ...item, text } : item
-      ),
-    })
     const long = 'one slow and very long morning at the beach'.repeat(3)
-    const frame = frameOf(words(long))
+    const frame = frameOf(withTopWords(long))
 
     expect(frame.height).toBeGreaterThan(
-      frameOf(words('one slow')).height + frame.size
+      frameOf(withTopWords('one slow')).height + frame.size
     )
     expect(frame.y - frame.height / 2).toBeLessThan(0.4 - frame.size)
   })
