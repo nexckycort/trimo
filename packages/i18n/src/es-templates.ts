@@ -60,7 +60,6 @@ export const esTemplates: TemplateStrings = {
         remember: '¿te acuerdas?',
         verbs: ['REÍMOS', 'VIAJAMOS', 'BAILAMOS', 'AMAMOS'],
         thanks: 'gracias por\nestar aquí',
-        happy: 'Feliz\naño nuevo',
       },
     },
   },

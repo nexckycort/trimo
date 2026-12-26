@@ -10,7 +10,6 @@ export type YearEndWords = {
   remember: string
   verbs: readonly [string, string, string, string]
   thanks: string
-  happy: string
 }
 
 const GOLD = '#ffd166'
@@ -118,15 +117,6 @@ export const yearEndTexts = (
       shadow: true,
       animIn: rise,
       animOut: soft,
-    }),
-    text('happy', { from: 42, beats: 8 }, words.happy, {
-      font: 'PlayfairDisplaySC-Bold',
-      x: 0.5,
-      y: 0.7,
-      size: 0.07,
-      color: WHITE,
-      shadow: true,
-      animIn: { kind: 'blur', durationUs: 900_000 },
     }),
   ]
 }
