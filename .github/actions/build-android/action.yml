@@ -60,9 +60,16 @@ runs:
       run: |
         mkdir -p "$GRADLE_USER_HOME" "$CCACHE_DIR"
         ccache --zero-stats
-        ./gradlew $TASKS --no-daemon --profile
+        ./gradlew $TASKS --no-daemon
         ccache --show-stats | tee -a "$GITHUB_STEP_SUMMARY"
-        du -sh "$CCACHE_DIR" "$GRADLE_USER_HOME"/caches/* | sort -h | tail
+
+    # The unpacked libraries are most of the size and Gradle unpacks them again in seconds.
+    - name: Trim the build cache
+      if: github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        rm -rf "$GRADLE_USER_HOME"/caches/*/transforms "$GRADLE_USER_HOME/daemon"
+        du -sh "$ANDROID_BUILD_CACHE"
 
     - uses: actions/cache/save@v4
       if: github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
