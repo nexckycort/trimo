@@ -71,72 +71,72 @@ jobs:
         include:
           - shard: 1
             tests: >-
-              tests/rough-cut.e2e.ts tests/storyboard.e2e.ts tests/transcript.e2e.ts
+              tests/effects-playback.e2e.ts tests/optimizing.e2e.ts
+              tests/template-playback.e2e.ts
           - shard: 2
             tests: >-
-              tests/compress.e2e.ts tests/export-colors.e2e.ts tests/home.e2e.ts
-              tests/subtitles.e2e.ts
+              tests/storyboard.e2e.ts tests/gallery.e2e.ts
+              tests/year-end-template.e2e.ts tests/template-trim.e2e.ts
           - shard: 3
             tests: >-
-              tests/chapters.e2e.ts tests/fullscreen.e2e.ts tests/look.e2e.ts
-              tests/template-trim.e2e.ts
+              tests/hsl.e2e.ts tests/export-audio.e2e.ts tests/audio-tracks.e2e.ts
+              tests/perf.e2e.ts tests/export-error.e2e.ts
           - shard: 4
             tests: >-
-              tests/caption-batch.e2e.ts tests/audio.e2e.ts tests/editor-zoom.e2e.ts
-              tests/video-audio.e2e.ts
+              tests/text-animations.e2e.ts tests/audio-waveform.e2e.ts
+              tests/voice-over.e2e.ts tests/storage.e2e.ts tests/toolbar.e2e.ts
           - shard: 5
             tests: >-
-              tests/gallery.e2e.ts tests/text-animations.e2e.ts
-              tests/text-fonts.e2e.ts tests/toolbar.e2e.ts
-              tests/export-branding.e2e.ts
+              tests/editor-preview.e2e.ts tests/text-templates.e2e.ts
+              tests/trimmed-cuts.e2e.ts tests/wifi-transfer.e2e.ts
+              tests/record.e2e.ts
           - shard: 6
             tests: >-
-              tests/export-audio.e2e.ts tests/record.e2e.ts tests/settings.e2e.ts
-              tests/effects-playback.e2e.ts
+              tests/audio.e2e.ts tests/text-designs.e2e.ts
+              tests/sound-effects.e2e.ts tests/subtitles.e2e.ts
           - shard: 7
             tests: >-
-              tests/brand.e2e.ts tests/export-error.e2e.ts tests/audio-tracks.e2e.ts
-              tests/editor-timeline.e2e.ts tests/template-drafts.e2e.ts
+              tests/mask.e2e.ts tests/crop.e2e.ts tests/compress.e2e.ts
+              tests/brand.e2e.ts
           - shard: 8
             tests: >-
-              tests/share-in.e2e.ts tests/audio-waveform.e2e.ts
-              tests/export-black.e2e.ts tests/template-swap.e2e.ts
-              tests/template-playback.e2e.ts tests/template-reframe.e2e.ts
+              tests/export-black.e2e.ts tests/share-in.e2e.ts tests/mix-check.e2e.ts
+              tests/nested-videos-template.e2e.ts tests/template-drafts.e2e.ts
           - shard: 9
             tests: >-
-              tests/mix-check.e2e.ts tests/crop.e2e.ts tests/regressions.e2e.ts
-              tests/stabilize.e2e.ts
+              tests/home.e2e.ts tests/editor-timeline.e2e.ts
+              tests/text-animations-export.e2e.ts tests/template-reframe.e2e.ts
           - shard: 10
             tests: >-
-              tests/storage.e2e.ts tests/text-animations-export.e2e.ts
-              tests/mask.e2e.ts tests/text-templates.e2e.ts
+              tests/regressions.e2e.ts tests/chapters.e2e.ts
+              tests/editor-layers.e2e.ts tests/settings.e2e.ts
+              tests/editor-zoom.e2e.ts
           - shard: 11
             tests: >-
-              tests/sound-effects.e2e.ts tests/wifi-transfer.e2e.ts
-              tests/editor-preview.e2e.ts tests/export.e2e.ts
+              tests/look.e2e.ts tests/captions.e2e.ts
+              tests/year-burst-template.e2e.ts tests/video-audio.e2e.ts
+              tests/template-swap.e2e.ts
           - shard: 12
             tests: >-
-              tests/optimizing.e2e.ts tests/trimmed-cuts.e2e.ts tests/hsl.e2e.ts
-              tests/resume.e2e.ts tests/year-end-template.e2e.ts
+              tests/export-formats.e2e.ts tests/export-branding.e2e.ts
+              tests/export-clips.e2e.ts tests/year-tunnel-template.e2e.ts
+              tests/export-colors.e2e.ts
           - shard: 13
             tests: >-
-              tests/captions.e2e.ts tests/export-formats.e2e.ts
-              tests/text-designs.e2e.ts tests/voice-over.e2e.ts
-              tests/nested-photos-template.e2e.ts
-              tests/nested-videos-template.e2e.ts
-              tests/year-tunnel-template.e2e.ts
-              tests/year-burst-template.e2e.ts
+              tests/rough-cut.e2e.ts tests/audio-cleanup.e2e.ts
+              tests/caption-batch.e2e.ts tests/fullscreen.e2e.ts
+              tests/transcript.e2e.ts
           - shard: 14
             tests: >-
-              tests/export-clips.e2e.ts tests/perf.e2e.ts tests/audio-cleanup.e2e.ts
-              tests/editor-layers.e2e.ts
+              tests/text-fonts.e2e.ts tests/stabilize.e2e.ts tests/resume.e2e.ts
+              tests/export.e2e.ts tests/nested-photos-template.e2e.ts
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: pnpm/setup@v3
         with:
-          cache: true
+          cache: false # unpacking the whole store takes longer than downloading these packages
           install: false
       - name: Install export verification tools
         timeout-minutes: 8
@@ -146,7 +146,7 @@ jobs:
           done
           ffmpeg -version
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --filter '@trimo/mobile...' --filter '@trimo/mobile-e2e'
+        run: pnpm install --frozen-lockfile --filter '@trimo/mobile-e2e...'
       - uses: actions/download-artifact@v7
         with:
           name: android-release-apk
@@ -164,6 +164,7 @@ jobs:
           target: google_apis
           profile: pixel_7
           ram-size: 4096M
+          cores: 4
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
