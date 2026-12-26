@@ -1,6 +1,5 @@
 import {
   clipDurationUs,
-  estimateTextSize,
   type Crop,
   evaluateTextPlacement,
   fitSize,
@@ -12,6 +11,7 @@ import {
   type Project,
   settledTextState,
   textBlockFrame,
+  textShape,
   type TextOverlay,
   type TextAnimationState,
   textAnimationState,
@@ -61,18 +61,18 @@ const LINE_HEIGHT = 1.2
 const WRAP_WIDTH = 0.9
 const SETTLED = settledTextState()
 
-export const textTarget = (text: TextOverlay): TextTarget => ({
+export const textTarget = (text: TextOverlay, frame: Size): TextTarget => ({
   text,
   lines: text.text.split('\n').map((line) => line.length),
   measured:
     isInTextBlock(text) || isDecoration(text)
-      ? estimateTextSize({ ...text, size: 1 })
+      ? textShape(text, frame.width / frame.height)
       : null,
 })
 
 export const previewTargets = (project: Project): PreviewTargets => ({
   project,
-  texts: project.texts.map(textTarget),
+  texts: project.texts.map((text) => textTarget(text, project.canvas)),
   overlays: project.overlays.flatMap((overlay) => {
     const asset = project.assets[overlay.assetId]
     if (!asset || asset.width <= 0) return []

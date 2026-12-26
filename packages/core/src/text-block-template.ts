@@ -14,7 +14,11 @@ import {
   type TextOverlay,
   TextStroke,
 } from './project.ts'
-import { shiftsForWords, wrapWidthOf } from './text-block-reflow.ts'
+import {
+  roomForLines,
+  withRoomForLines,
+  wrapWidthOf,
+} from './text-block-reflow.ts'
 import { blockMembers, insideCanvas, turnAround } from './text-block.ts'
 import { estimateTextSize } from './text-metrics.ts'
 import { layerText, type TextBlockLayer } from './text-template-layers.ts'
@@ -48,16 +52,20 @@ export const applyTextBlock = (
   )
   const aspect = project.canvas.width / project.canvas.height
   const scale = fillScale(original, aspect)
-  const layers = withRoomFor(
-    original,
-    original.map((_, index) => words[slots.indexOf(index)]?.text),
-    wrapWidthOf(aspect) / (scale * largestZoom(selected, options.timeUs))
-  )
+  const zoom = largestZoom(selected, options.timeUs)
+  const layoutAt = (size: number) =>
+    withRoomFor(
+      original,
+      original.map((_, index) => words[slots.indexOf(index)]?.text),
+      wrapWidthOf(aspect) / scale,
+      wrapWidthOf(aspect) / (size * zoom)
+    )
+  const layers = layoutAt(scale)
   const fonts = fontsFor(project, layers, options.fonts ?? [])
   if (
     isTextBlockApplied(members, layers, fonts.idOf) &&
     hasSampleWords(members, layers, options.placeholder) &&
-    hasLayout(members, layers, options.timeUs, aspect)
+    hasLayout(members, layoutAt, options.timeUs, aspect)
   )
     return fonts.project
   const ids = layerIds(project, members, selected, layers)
@@ -128,33 +136,28 @@ const fillScale = (layers: readonly TextBlockLayer[], aspect: number) => {
 const withRoomFor = (
   layers: readonly TextBlockLayer[],
   words: readonly (string | undefined)[],
+  sampleWidth: number,
   wrapWidth: number
-) =>
-  centered(
-    words.reduce<readonly TextBlockLayer[]>((current, own, index) => {
-      if (own === undefined) return current
-      const written = words.slice(0, index)
-      const shifts = shiftsForWords(
-        current.map((layer, at) => withWords(layer, written[at])),
-        index,
-        own,
-        wrapWidth
-      )
-      return shifts
-        ? current.map((layer, at) => movedBy(layer, shifts[at]))
-        : current
-    }, layers)
+) => {
+  const items = layers.map((layer, index) => {
+    const look = layerText(layer)
+    return { ...layer, ...look, text: words[index] ?? look.text }
+  })
+  const roomy = withRoomForLines(
+    items,
+    layers.map((layer, index) => ({
+      before: roomForLines({ ...layer, ...layerText(layer) }, sampleWidth),
+      after: roomForLines(items[index]!, wrapWidth),
+    }))
   )
-
-const withWords = (layer: TextBlockLayer, words: string | undefined) => {
-  const look = layerText(layer)
-  return { ...layer, ...look, text: words ?? look.text }
+  return centered(
+    layers.map((layer, index) => ({
+      ...layer,
+      x: roomy[index]!.x,
+      y: roomy[index]!.y,
+    }))
+  )
 }
-
-const movedBy = (
-  layer: TextBlockLayer,
-  shift: { x: number; y: number } | undefined
-) => (shift ? { ...layer, x: layer.x + shift.x, y: layer.y + shift.y } : layer)
 
 const centerOf = (bounds: TextBlockBounds) => ({
   x: (bounds.left + bounds.right) / 2,
@@ -180,7 +183,7 @@ const SAME_PLACE = 1e-4
 
 const hasLayout = (
   members: readonly TextOverlay[],
-  layers: readonly TextBlockLayer[],
+  layoutAt: (size: number) => readonly TextBlockLayer[],
   timeUs: number,
   aspect: number
 ) => {
@@ -189,9 +192,11 @@ const hasLayout = (
     rotation: textRotationOf(member),
   }))
   const [lead] = placed
-  const [first] = layers
-  if (!lead || !first) return false
-  const scale = lead.size / first.size
+  const size = layoutAt(1)[0]?.size
+  if (!lead || !size) return false
+  const scale = lead.size / size
+  const layers = layoutAt(scale)
+  const first = layers[0]!
   const turn = lead.rotation - first.rotation
   return layers.every((layer, index) => {
     const member = placed[index]

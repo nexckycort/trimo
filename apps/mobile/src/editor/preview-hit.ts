@@ -1,7 +1,6 @@
 import {
   clipDurationUs,
   type Crop,
-  estimateTextSize,
   isDecoration,
   isInTextBlock,
   type Keyframe,
@@ -12,6 +11,7 @@ import {
   type TextAnimationState,
   type TextOverlay,
   type Transform,
+  textShape,
 } from '@trimo/core'
 import { fitBox } from './framing/framing-math'
 import type { Selection } from './selection'
@@ -76,7 +76,7 @@ export const previewTargets = (project: Project): PreviewTargets => ({
     decoration: isDecoration(text),
     measured:
       isInTextBlock(text) || isDecoration(text)
-        ? estimateTextSize({ ...text, size: 1 })
+        ? textShape(text, project.canvas.width / project.canvas.height)
         : null,
     block: blockBoxOf(project, text),
   })),

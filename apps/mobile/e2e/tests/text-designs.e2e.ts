@@ -68,6 +68,46 @@ test('a long phrase pushes the other words of the design away', async ({
     .toBeLessThan(TOLERANCE_PX)
 })
 
+test('a design made larger opens room for a phrase that wraps', async ({
+  device,
+  screen,
+}) => {
+  await screen.getByRole('button', 'Done').tap()
+  await screen.getByTestId('tool-text.edit').tap()
+  await screen
+    .getByRole('textbox', 'Text')
+    .fill('one slow and very long morning at the beach')
+  await screen.getByRole('button', 'Save').tap()
+  await expect(screen.getByRole('heading', 'Edit text')).toBeHidden()
+
+  const block = screen.getByLabel(/^Text position/)
+  const added = await box(block)
+  dragWithoutFling(
+    device,
+    centerOf(added),
+    centerOf(await box(screen.getByTestId('preview')))
+  )
+  await expect
+    .poll(async () => (await box(block)).y)
+    .toBeLessThan(added.y - added.height / 2)
+  const before = await box(block)
+  const center = centerOf(before)
+  const corner = centerOf(
+    await box(screen.getByLabel('Rotate and resize text'))
+  )
+  dragWithoutFling(device, corner, {
+    x: Math.round(center.x + (corner.x - center.x) * GROWTH),
+    y: Math.round(center.y + (corner.y - center.y) * GROWTH),
+  })
+  await expect
+    .poll(async () => (await box(block)).height)
+    .toBeGreaterThan(before.height * GROWTH)
+  await screen.getByRole('button', 'Undo').tap()
+  await expect
+    .poll(async () => Math.abs((await box(block)).height - before.height))
+    .toBeLessThan(TOLERANCE_PX)
+})
+
 test('a tap picks a layer and a second tap edits its words', async ({
   device,
   screen,
@@ -118,6 +158,7 @@ test('a block is saved as a template and turns a plain text into it', async ({
 })
 
 const TOLERANCE_PX = 4
+const GROWTH = 1.7
 
 const centerOf = (area: Awaited<ReturnType<typeof box>>) => ({
   x: Math.round(area.x + area.width / 2),
