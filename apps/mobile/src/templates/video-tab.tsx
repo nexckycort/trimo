@@ -26,7 +26,7 @@ import { SlotTrim } from './slot-trim'
 
 export function VideoTab({ template }: { template: Template | null }) {
   const styles = useStyles()
-  const { edit, seek, pause } = useTool()
+  const { edit, seek, pause, playRange } = useTool()
   const project = useProject()
   const slots = templateSlots(project)
   const [selected, setSelected] = useState(0)
@@ -43,6 +43,19 @@ export function VideoTab({ template }: { template: Template | null }) {
     setSelected(index)
     const target = slots[index]
     if (target) seek(target.startUs)
+  }
+
+  const press = (index: number) => {
+    const target = slots[index]
+    if (!target || panel === 'trim') {
+      select(index)
+      return
+    }
+    setSelected(index)
+    void playRange({
+      fromUs: target.startUs,
+      toUs: Number.POSITIVE_INFINITY,
+    })
   }
 
   const replace = async () => {
@@ -90,8 +103,10 @@ export function VideoTab({ template }: { template: Template | null }) {
     select(to)
   }
 
-  const toggle = (next: 'trim' | 'volume') =>
+  const toggle = (next: 'trim' | 'volume') => {
+    if (next === 'trim') void pause()
     setPanel((current) => (current === next ? null : next))
+  }
 
   return (
     <View style={styles.tab}>
@@ -99,7 +114,7 @@ export function VideoTab({ template }: { template: Template | null }) {
         slots={slots}
         covers={covers}
         selected={selected}
-        onPress={select}
+        onPress={press}
         onSwap={swap}
       />
       {panel === null ? (

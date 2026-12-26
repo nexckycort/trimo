@@ -23,9 +23,15 @@ const STEP_US = 1_000_000
 export function ScrubBar({
   playback,
   durationUs,
+  color = media.foreground,
+  railColor = media.line,
+  testID = 'fullscreen-scrub',
 }: {
   playback: Playback
   durationUs: number
+  color?: string
+  railColor?: string
+  testID?: string
 }) {
   const { playheadUs, playing, pause, setScrubbing } = playback
   const width = useSharedValue(0)
@@ -93,7 +99,7 @@ export function ScrubBar({
   return (
     <GestureDetector gesture={gesture}>
       <View
-        testID='fullscreen-scrub'
+        testID={testID}
         accessible
         accessibilityRole='adjustable'
         accessibilityLabel={strings.editor.playbackPosition}
@@ -102,10 +108,14 @@ export function ScrubBar({
         onLayout={(event) => width.set(event.nativeEvent.layout.width)}
         style={styles.track}
       >
-        <View style={styles.rail}>
-          <Animated.View style={[styles.fill, fill]} />
+        <View style={[styles.rail, { backgroundColor: railColor }]}>
+          <Animated.View
+            style={[styles.fill, { backgroundColor: color }, fill]}
+          />
         </View>
-        <Animated.View style={[styles.thumb, thumb]} />
+        <Animated.View
+          style={[styles.thumb, { backgroundColor: color }, thumb]}
+        />
       </View>
     </GestureDetector>
   )
@@ -119,12 +129,10 @@ const styles = StyleSheet.create({
     height: 3,
     borderRadius: radius.full,
     overflow: 'hidden',
-    backgroundColor: media.line,
   },
   fill: {
     flex: 1,
     transformOrigin: 'left',
-    backgroundColor: media.foreground,
   },
   thumb: {
     position: 'absolute',
@@ -132,6 +140,5 @@ const styles = StyleSheet.create({
     width: THUMB,
     height: THUMB,
     borderRadius: radius.full,
-    backgroundColor: media.foreground,
   },
 })

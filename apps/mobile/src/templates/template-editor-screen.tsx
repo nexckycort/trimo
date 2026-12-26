@@ -8,6 +8,7 @@ import { useEditor, useProject } from '@/editor/editor-store'
 import { Preview } from '@/editor/preview'
 import { FRESH_VIEW } from '@/editor/session/session'
 import { useSession } from '@/editor/session/use-session'
+import { useScrubSeek } from '@/editor/timeline/use-scrub-seek'
 import { ToolProvider } from '@/editor/tools/tool-context'
 import { useToolStore } from '@/editor/tools/tool-store'
 import { type Playback, usePlayback } from '@/editor/use-playback'
@@ -35,6 +36,11 @@ export function TemplateEditorScreen({
     playing,
     onRest: saveSoon,
   })
+  useScrubSeek(playback)
+  const show = async (timeUs: number) => {
+    if (playing.get()) await playback.pause()
+    playback.jump(timeUs)
+  }
   const edit = useEditor((state) => state.edit)
   const select = useEditor((state) => state.setSelection)
   const openPanel = useToolStore((state) => state.openPanel)
@@ -53,7 +59,7 @@ export function TemplateEditorScreen({
         play: playback.play,
         playRange: playback.playRange,
         pause: playback.pause,
-        seek: playback.seek,
+        seek: show,
         edit,
         select,
         openPanel,
