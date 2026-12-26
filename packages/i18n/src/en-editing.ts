@@ -52,6 +52,7 @@ export const enEditing = {
       'A video or photo in this project was deleted from your gallery. Replace it to export.',
     missingFromPhotos:
       "A video in this project is not available in Photos. Check your connection and Trimo's access to Photos, or replace it to export.",
+    unavailable: 'Not available',
     missingMedia: (item: string) => `Missing: ${item}. Tap to select it.`,
     replaceMissing: (item: string) => `Missing: ${item}. Tap to replace it.`,
     missingClip: (number: number) => `clip ${number}`,

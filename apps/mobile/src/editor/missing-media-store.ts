@@ -1,11 +1,19 @@
 import { isGalleryUri, type Project } from '@trimo/core'
+import { Asset } from 'expo-asset'
 import { useEffect } from 'react'
 import { AppState } from 'react-native'
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { reportAndReturn } from '@/lib/nexo'
+import { useProxies } from './proxy-store'
+import { unavailableAssets } from './without-missing'
 
-const useMissing = create<{ uris: readonly string[] }>()(() => ({ uris: [] }))
+const BLANK = require('../../assets/images/missing-media.png')
+
+const useMissing = create<{
+  uris: readonly string[]
+  blankUri: string
+}>()(() => ({ uris: [], blankUri: '' }))
 
 export const useMissingMedia = (project: Project) => {
   const assets = project.assets
@@ -16,8 +24,18 @@ export const useMissingMedia = (project: Project) => {
     })
     return () => subscription.remove()
   }, [assets])
-  return useMissing((state) => state.uris)
+  return useMissing()
 }
+
+export const useUnavailableAssets = (assets: Project['assets']) =>
+  unavailableAssets(
+    assets,
+    useMissing((state) => state.uris),
+    useProxies((state) => state.uris)
+  )
+
+export const useIsMissing = (uri: string | undefined) =>
+  useMissing((state) => uri !== undefined && state.uris.includes(uri))
 
 export const refreshMissingMedia = async (assets: Project['assets']) => {
   const gallery = Object.values(assets)
@@ -30,6 +48,15 @@ export const refreshMissingMedia = async (assets: Project['assets']) => {
           reportAndReturn('missing-media', [])
         )
   if (uris.join() !== useMissing.getState().uris.join())
-    useMissing.setState({ uris })
+    useMissing.setState({
+      uris,
+      blankUri: uris.length > 0 ? await loadBlank() : '',
+    })
   return uris
 }
+
+const loadBlank = () =>
+  Asset.fromModule(BLANK)
+    .downloadAsync()
+    .then((asset) => asset.localUri ?? '')
+    .catch(reportAndReturn('missing-media', ''))

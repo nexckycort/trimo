@@ -25,6 +25,7 @@ import { useAudioLane } from '../audio/use-audio-lane'
 import { useMarkerSnap } from '../beats/use-marker-snap'
 import { useFilterLane } from '../filters/use-filter-lane'
 import { usePreviewFullscreen } from '../fullscreen/fullscreen-store'
+import { useUnavailableAssets } from '../missing-media-store'
 import { useOverlayLane } from '../overlay/use-overlay-lane'
 import { useTextLane } from '../text/use-text-lane'
 import { useReverseProgress } from '../timing/reverse-store'
@@ -326,6 +327,7 @@ export function Timeline({
     drawnClips,
     thumbnails,
     detail,
+    unavailable: useUnavailableAssets(project.assets),
     reorder: reorder.reorder,
     reversing,
     overlay,
