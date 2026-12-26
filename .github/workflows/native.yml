@@ -88,4 +88,5 @@ jobs:
           xcodebuild -workspace ios/Trimo.xcworkspace -scheme Trimo
           -configuration Debug -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator'
+          ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO
           CODE_SIGNING_ALLOWED=NO build
