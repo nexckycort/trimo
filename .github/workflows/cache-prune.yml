@@ -1,0 +1,37 @@
+name: Cache prune
+
+# GitHub keeps 10 GB of caches and every store build saves another 2.5 GB, so the old copies push out the ones
+# pull requests read. Only the newest of each is ever restored: this deletes the rest.
+on:
+  workflow_run:
+    workflows: [Mobile release, Native, E2E]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: cache-prune
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    name: Delete the superseded build caches
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Keep the newest of each
+        run: |
+          for prefix in mobile-android-build- android-debug- android-release-x86_64-; do
+            gh cache list --ref refs/heads/main --key "$prefix" --sort created_at --order desc --limit 100 --json id,key \
+              --jq '.[1:][] | "\(.id) \(.key)"' | while read -r id key; do
+              echo "Deleting $key"
+              gh cache delete "$id"
+            done
+          done
