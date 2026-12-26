@@ -7,7 +7,12 @@ import {
   type Project,
 } from '../project.ts'
 import type { Picks } from '../template-picks.ts'
-import { setSlotStart, slotFit, slotStartRange } from '../template.ts'
+import {
+  setSlotStart,
+  slotFit,
+  slotStartRange,
+  type Template,
+} from '../template.ts'
 import {
   YEAR_END_CLOSING_SLOTS,
   YEAR_END_FIREWORKS_ID,
@@ -22,6 +27,11 @@ export const isBuiltInTemplate = (templateId: string) =>
 
 export const isTemplateScene = (assetId: string) =>
   assetId === YEAR_END_FIREWORKS_ID
+
+export const assignPicks = (template: Template, picks: Picks): Picks =>
+  isBuiltInTemplate(template.id)
+    ? spreadPicks(template.project, picks)
+    : template.project.clips.map((_, index) => picks[index])
 
 export const spreadPicks = (project: Project, picks: Picks): Picks => {
   const media = picks.filter((pick) => pick !== undefined)

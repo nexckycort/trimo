@@ -11,10 +11,12 @@ import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
 import { useGrid } from '@/shell/use-grid'
 import { createStyles } from '@/theme/use-theme'
 import { TemplateCard } from './template-card'
+import { TemplateDrafts } from './template-drafts'
 import type { TemplateRow } from './template-row'
 import {
   deleteTemplateRow,
   pickForTemplate,
+  refreshDrafts,
   refreshTemplates,
   renameTemplateRow,
   useTemplates,
@@ -33,6 +35,7 @@ export function TemplatesScreen() {
   useFocusEffect(
     useCallback(() => {
       void refreshTemplates()
+      void refreshDrafts()
     }, [])
   )
 
@@ -56,6 +59,7 @@ export function TemplatesScreen() {
             <Text style={styles.title} accessibilityRole='header'>
               {strings.templates.title}
             </Text>
+            <TemplateDrafts />
             <YearEndCard onPress={() => openTemplate(YEAR_END)} />
             {rows.length > 0 ? (
               <Text style={styles.section} accessibilityRole='header'>
