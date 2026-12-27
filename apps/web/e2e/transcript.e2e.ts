@@ -1,5 +1,5 @@
 import { expect } from 'bun:test'
-import { projectDurationUs } from '@trimo/core'
+import { isCaption, projectDurationUs, speechFileName } from '@trimo/core'
 import { en } from '@trimo/i18n/web'
 import type { Page } from 'playwright'
 import {
@@ -10,11 +10,58 @@ import {
   history,
   movePlayhead,
   project,
+  savedProject,
   toolsHome,
+  until,
 } from './support/app'
 import { clicksWav } from './support/clicks-wav'
 
 const labels = en.transcript
+
+const countSpeechRuns = async (page: Page) => {
+  const runs = { count: 0 }
+  await page.exposeFunction('speechRun', () => {
+    runs.count++
+  })
+  await page.addInitScript(() => {
+    new BroadcastChannel('speech').addEventListener('message', () =>
+      Reflect.get(window, 'speechRun')()
+    )
+  })
+  return runs
+}
+
+const makeCaptions = async (page: Page, words: string) => {
+  await page.evaluate(() => {
+    window.trimo.select(null)
+    window.trimo.edit((current) => ({
+      ...current,
+      texts: current.texts.filter((text) => text.group !== 'captions'),
+    }))
+  })
+  await toolsHome(page)
+  await page
+    .getByRole('region', { name: 'Tools' })
+    .getByRole('button', { name: 'Text', exact: true })
+    .click()
+  await page
+    .getByRole('region', { name: 'Tools' })
+    .getByRole('button', { name: 'Captions' })
+    .click()
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('auto')
+  await page
+    .getByRole('button', { name: en.captions.generate, exact: true })
+    .click()
+  await expectProject(
+    page,
+    (p) =>
+      p.texts
+        .filter(isCaption)
+        .map((text) => text.text)
+        .join(' ') === words,
+    `captions say "${words}"`
+  )
+}
 
 const openSpeech = async (page: Page) => {
   await page.route(/\/assets\/whisper\.worker-[\w-]+\.js$/, (route) =>
@@ -24,7 +71,8 @@ const openSpeech = async (page: Page) => {
       body: `
         self.onmessage = ({ data }) => {
           if (data.type === "check") postMessage({ type: "checked", cached: true })
-          if (data.type === "transcribe" && data.exactWordEnds) {
+          if (data.type === "transcribe") {
+            new BroadcastChannel("speech").postMessage("heard")
             const words = [
               { text: "Hi", startUs: 200000, endUs: 480000 },
               { text: "so", startUs: 500000, endUs: 500000 },
@@ -199,5 +247,68 @@ flow(
     await filler.click()
     await inspector.getByText(labels.layers).waitFor()
     expect(await review.isDisabled()).toBe(true)
+  }
+)
+
+flow(
+  'captions reuse the words already recognized until the user asks again',
+  async (page) => {
+    const runs = await countSpeechRuns(page)
+    await openSpeech(page)
+    const inspector = await transcribe(page)
+    await inspector
+      .getByRole('button', { name: 'Select filler suggestions (2)' })
+      .waitFor()
+    await makeCaptions(page, 'Hi so um there uh friend')
+    expect(runs.count).toBe(1)
+
+    await transcribe(page)
+    await inspector
+      .getByRole('button', { name: 'Select filler suggestions (2)' })
+      .click()
+    await inspector.getByRole('button', { name: labels.review }).click()
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: labels.remove })
+      .click()
+    await expectProject(page, (p) => p.clips.length === 3, 'the words are cut')
+    await makeCaptions(page, 'Hi so there friend')
+    expect(runs.count).toBe(1)
+
+    const saved = await until(
+      () => savedProject(page),
+      (p) => p?.clips.length === 3,
+      'the cut project is saved'
+    )
+    await page.reload()
+    await page.waitForFunction(() => 'trimo' in window)
+    await makeCaptions(page, 'Hi so there friend')
+    expect(runs.count).toBe(1)
+
+    await page.evaluate(async (name) => {
+      const root = await navigator.storage.getDirectory()
+      const file = await (
+        await root.getDirectoryHandle('proxies')
+      ).getFileHandle(name)
+      const writable = await file.createWritable({ keepExistingData: true })
+      await writable.truncate(40)
+      await writable.close()
+    }, speechFileName(saved!.clips[0]!.assetId))
+    await page.evaluate(() =>
+      window.trimo.edit((current) => ({
+        ...current,
+        clips: [{ ...current.clips[0]!, inUs: 0, outUs: 5_000_000 }],
+      }))
+    )
+    await makeCaptions(page, 'Hi so um there uh friend')
+    expect(runs.count).toBe(2)
+
+    await transcribe(page)
+    await inspector.getByRole('button', { name: labels.again }).click()
+    await until(
+      async () => runs.count,
+      (count) => count === 3,
+      'asking again recognizes the clip again'
+    )
   }
 )

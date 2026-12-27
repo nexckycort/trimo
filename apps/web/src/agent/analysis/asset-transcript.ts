@@ -48,5 +48,16 @@ export const analyzeTranscript = async (
   })
   if (reply.type !== 'transcribed')
     throw new AgentError('job_failed', 'Local transcription failed')
-  return { status: 'complete' as const, language, segments: reply.segments }
+  return {
+    status: 'complete' as const,
+    language,
+    segments: reply.segments.map((segment) => ({
+      ...segment,
+      words: segment.words.map((word) => ({
+        text: word.text,
+        startUs: word.startUs,
+        endUs: word.endUs,
+      })),
+    })),
+  }
 }

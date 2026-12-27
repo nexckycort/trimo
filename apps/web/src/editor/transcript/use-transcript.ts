@@ -1,6 +1,12 @@
-import { fillerWord, timedTranscript, type TranscriptWord } from '@trimo/core'
+import {
+  fillerWord,
+  sameTranscriptSource,
+  timedTranscript,
+  type TranscriptWord,
+} from '@trimo/core'
 import { useEffect, useRef, useState } from 'react'
 import { readFile } from '@/storage/opfs'
+import { recognizeStoredSpeech } from '../captions/speech-store'
 import { runWhisper, type WhisperJob } from '../captions/whisper-client'
 import type {
   CaptionLanguage,
@@ -54,33 +60,40 @@ export const useTranscript = () => {
         setAnalysis({ status: 'failed' })
         return
       }
-      current.job = runWhisper(
-        {
-          type: 'transcribe',
-          device,
-          language,
-          sources: [
-            {
-              file,
-              inUs: source.inUs,
-              outUs: source.outUs,
-              offsetUs: source.offsetUs,
-            },
-          ],
-          exactWordEnds: true,
+      const segments = await recognizeStoredSpeech({
+        sources: [
+          {
+            file,
+            uri: source.uri,
+            inUs: source.inUs,
+            outUs: source.outUs,
+            offsetUs: source.offsetUs,
+          },
+        ],
+        device,
+        language,
+        fresh:
+          analysis.status === 'ready' &&
+          sameTranscriptSource(analysis.source, source),
+        listen: async (sources) => {
+          if (controller.signal.aborted) return null
+          current.job = runWhisper(
+            { type: 'transcribe', device, language, sources },
+            (progress) => {
+              if (!controller.signal.aborted)
+                setAnalysis({ status: 'working', progress })
+            }
+          )
+          const reply = await current.job.result
+          return reply.type === 'transcribed' ? reply.segments : null
         },
-        (progress) => {
-          if (!controller.signal.aborted)
-            setAnalysis({ status: 'working', progress })
-        }
-      )
-      const reply = await current.job.result
+      })
       if (controller.signal.aborted) return
-      if (reply.type !== 'transcribed') {
+      if (!segments) {
         setAnalysis({ status: 'failed' })
         return
       }
-      const words = timedTranscript(reply.segments, source)
+      const words = timedTranscript(segments, source)
       if (!words.some((word) => word.timed)) {
         setAnalysis({ status: 'empty' })
         return

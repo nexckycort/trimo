@@ -72,6 +72,10 @@ export const timedTranscript = (
   const endUs = source.offsetUs + source.outUs - source.inUs
   return segments
     .flatMap((segment) => segment.words)
+    .map(({ exactEndUs, ...word }) => ({
+      ...word,
+      endUs: exactEndUs ?? word.endUs,
+    }))
     .filter(
       (word) =>
         word.text.trim() !== '' &&

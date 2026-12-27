@@ -11,8 +11,7 @@ export type WhisperChunk = {
 
 export const toCaptionSegment = (
   chunks: readonly WhisperChunk[],
-  source: Pick<CaptionSource, 'inUs' | 'outUs' | 'offsetUs'>,
-  exactWordEnds = false
+  source: Pick<CaptionSource, 'inUs' | 'outUs' | 'offsetUs'>
 ): CaptionSegment | null => {
   const endUs = source.offsetUs + source.outUs - source.inUs
   const at = (seconds: number) =>
@@ -25,12 +24,17 @@ export const toCaptionSegment = (
     if (text === '') return []
     const start = at(chunk.timestamp[0])
     if (start >= endUs) return []
-    if (exactWordEnds && chunk.timestamp[1] === null)
-      return [{ text, startUs: start, endUs: start }]
     const end = at(
       chunk.timestamp[1] ?? chunks[index + 1]?.timestamp[0] ?? Infinity
     )
-    return [{ text, startUs: start, endUs: end }]
+    return [
+      {
+        text,
+        startUs: start,
+        endUs: end,
+        ...(chunk.timestamp[1] === null && { exactEndUs: start }),
+      },
+    ]
   })
   const first = words[0]
   const last = words.at(-1)

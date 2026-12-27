@@ -24,6 +24,7 @@ import {
   decodeCaptionSettings,
   defaultCaptionSettings,
 } from './caption-settings'
+import { recognizeStoredSpeech } from './speech-store'
 import {
   detectWhisperDevice,
   runWhisper,
@@ -163,24 +164,32 @@ const transcribeProject = async (
     toast.error(strings.webCaptions.noSources)
     return
   }
-  const reply = await track(
-    runWhisper(
-      {
-        type: 'transcribe',
-        device,
-        language: state.language,
-        sources,
-      },
-      (progress) => update({ progress })
-    )
-  )
-  if (signal.aborted) return
-  if (reply.type === 'failed')
-    toast.error(strings.captions.problems.failed.title, {
-      description: strings.captions.problems.failed.description,
-    })
-  if (reply.type !== 'transcribed') return
-  if (reply.segments.length === 0) {
+  const segments = await recognizeStoredSpeech({
+    sources,
+    device,
+    language: state.language,
+    listen: async (missing) => {
+      if (signal.aborted) return null
+      const reply = await track(
+        runWhisper(
+          {
+            type: 'transcribe',
+            device,
+            language: state.language,
+            sources: missing,
+          },
+          (progress) => update({ progress })
+        )
+      )
+      if (reply.type === 'failed' && !signal.aborted)
+        toast.error(strings.captions.problems.failed.title, {
+          description: strings.captions.problems.failed.description,
+        })
+      return reply.type === 'transcribed' ? reply.segments : null
+    },
+  })
+  if (signal.aborted || !segments) return
+  if (segments.length === 0) {
     toast(strings.captions.problems.noSpeech.title, {
       description: strings.captions.problems.noSpeech.description,
     })
@@ -195,7 +204,7 @@ const transcribeProject = async (
   insertCaptions(project.id, (current) =>
     addCaptions(
       current,
-      reply.segments,
+      segments,
       state.style,
       (index) => `${prefix}-${index}`,
       CAPTION_LAYOUTS[state.layout]

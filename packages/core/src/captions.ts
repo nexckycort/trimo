@@ -11,7 +11,12 @@ import {
 import { layoutClips, projectEndUs } from './timeline.ts'
 import { canHighlightWords } from './word-highlight.ts'
 
-export type CaptionWord = { text: string; startUs: number; endUs: number }
+export type CaptionWord = {
+  text: string
+  startUs: number
+  endUs: number
+  exactEndUs?: number
+}
 
 export type CaptionSegment = {
   text: string

@@ -4,6 +4,7 @@ import {
   CAPTION_LAYOUTS,
   createProject,
   insertClips,
+  timedTranscript,
 } from '@trimo/core'
 import { video } from '../timeline/fixtures.test-support'
 import { toCaptionSegment, whisperChunkCount } from './whisper-words'
@@ -40,8 +41,18 @@ describe('toCaptionSegment', () => {
       source
     )
     expect(segment?.words).toEqual([
-      { text: 'a', startUs: 6_000_000, endUs: 7_000_000 },
-      { text: 'b', startUs: 7_000_000, endUs: 15_000_000 },
+      {
+        text: 'a',
+        startUs: 6_000_000,
+        endUs: 7_000_000,
+        exactEndUs: 6_000_000,
+      },
+      {
+        text: 'b',
+        startUs: 7_000_000,
+        endUs: 15_000_000,
+        exactEndUs: 7_000_000,
+      },
     ])
   })
 
@@ -100,12 +111,20 @@ test('destructive transcript editing does not extrapolate an unknown word end', 
     { text: 'Hi', timestamp: [0, 0.25] },
     { text: 'again', timestamp: [0.5, null] },
   ] as const
-  const windowSource = { offsetUs: 1_000_000, inUs: 0, outUs: 4_000_000 }
-  expect(
-    toCaptionSegment(chunks, windowSource)?.words.map((word) => word.text)
-  ).toEqual(['Hi', 'again'])
-  expect(toCaptionSegment(chunks, windowSource, true)?.words).toEqual([
-    { text: 'Hi', startUs: 1_000_000, endUs: 1_250_000 },
-    { text: 'again', startUs: 1_500_000, endUs: 1_500_000 },
+  const windowSource = {
+    projectId: 'p',
+    clipId: 'c',
+    uri: 'media/v.mp4',
+    offsetUs: 1_000_000,
+    inUs: 0,
+    outUs: 4_000_000,
+  }
+  const segment = toCaptionSegment(chunks, windowSource)
+  expect(segment?.words.map((word) => word.endUs)).toEqual([
+    1_250_000, 5_000_000,
+  ])
+  expect(timedTranscript(segment ? [segment] : [], windowSource)).toEqual([
+    { text: 'Hi', startUs: 1_000_000, endUs: 1_250_000, timed: true },
+    { text: 'again', startUs: 1_500_000, endUs: 1_500_000, timed: false },
   ])
 })

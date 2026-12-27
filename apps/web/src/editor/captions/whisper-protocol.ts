@@ -32,7 +32,6 @@ export type WhisperRequest =
       device: WhisperDevice
       language: CaptionLanguage
       sources: WhisperSource[]
-      exactWordEnds?: boolean
     }
 
 export type WhisperReply =
