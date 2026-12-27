@@ -50,6 +50,7 @@ export const createTransferDependencies = (
       staging: stagingDirectory(id),
       files: manifest.files.map((file) => file.path),
       manifest: JSON.stringify(manifest.archive),
+      described: manifest.files,
     }),
   importArchive: importProjectOnce,
   onEvent,

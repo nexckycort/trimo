@@ -2,6 +2,8 @@ import {
   ARCHIVE_MANIFEST,
   ARCHIVE_PROJECT,
   fromProjectArchive,
+  planArchiveMedia,
+  type TransferFile,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import * as DocumentPicker from 'expo-document-picker'
@@ -14,6 +16,7 @@ import { fontsDir, mediaDir, lutsDir } from '@/lib/library'
 import { projectExists, saveProject } from '@/lib/project-storage'
 import { deleteReceivedCopy } from '@/lib/received-files'
 import { type ArchiveFailure, archiveFailure } from './archive-errors'
+import { storedTag } from './media-tag'
 
 export type ImportResult =
   | { _tag: 'Ok'; id: string }
@@ -63,6 +66,7 @@ export const importProjectFromStaging = async (input: {
   staging: Directory
   files: readonly string[]
   manifest?: string
+  described?: readonly TransferFile[]
 }): Promise<ImportResult> => {
   const read = (name: string) =>
     input.files.includes(name) ? new File(input.staging, name).text() : null
@@ -77,18 +81,37 @@ export const importProjectFromStaging = async (input: {
     newId: randomUUID,
     now: Date.now(),
   })
-  if (imported._tag === 'Ok') {
-    await Promise.all(
-      imported.media
-        .filter((entry) => !new File(entry.uri).exists)
-        .map((entry) =>
-          new File(input.staging, entry.path).move(new File(entry.uri))
-        )
+  if (imported._tag !== 'Ok') return imported
+  const described = new Map(input.described?.map((file) => [file.path, file]))
+  const sizes = new Map(
+    imported.media.map((entry) => [
+      entry.path,
+      described.get(entry.path)?.bytes ??
+        new File(input.staging, entry.path).size,
+    ])
+  )
+  const { project, media, missing } = await planArchiveMedia(imported, {
+    incoming: async (path) => {
+      const staged = new File(input.staging, path)
+      return staged.exists && staged.size === sizes.get(path)
+        ? storedTag(staged.uri)
+        : (described.get(path)?.tag ?? null)
+    },
+    stored: storedTag,
+  })
+  await Promise.all(
+    missing.map((entry) =>
+      new File(input.staging, entry.path).move(new File(entry.uri))
     )
-    await saveProject(imported.project)
-    await adoptFonts(imported.project)
-  }
-  return imported._tag === 'Ok'
-    ? { _tag: 'Ok', id: imported.project.id }
-    : imported
+  )
+  if (
+    media.some((entry) => {
+      const file = new File(entry.uri)
+      return !file.exists || file.size !== sizes.get(entry.path)
+    })
+  )
+    throw new Error('Imported media is incomplete')
+  await saveProject(project)
+  await adoptFonts(project)
+  return { _tag: 'Ok', id: project.id }
 }

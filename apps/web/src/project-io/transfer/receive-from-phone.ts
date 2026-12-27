@@ -6,6 +6,7 @@ import {
   writeResumableStream,
 } from '@/storage/opfs'
 import { importProjectContents, type ImportResult } from '../import-project'
+import { storedTag } from '../media-tag'
 import type { Phone } from './phone-client'
 import { canResumeAt, retrying, sequential, stagingName } from './transfer-plan'
 
@@ -62,7 +63,11 @@ export const receiveFromPhone = async (
   const result = await importProjectContents({
     manifest: JSON.stringify(offer.archive),
     project: await project.text(),
-    files: offer.files.map((file) => file.path),
+    sizes: new Map(offer.files.map((file) => [file.path, file.bytes])),
+    tags: {
+      incoming: (path) => storedTag(`${stage}/${path}`),
+      stored: storedTag,
+    },
     signal,
     place: async (media) => {
       return moveFile(`${stage}/${media.path}`, media.uri).then(

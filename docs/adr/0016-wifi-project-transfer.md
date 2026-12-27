@@ -32,6 +32,7 @@ The fallback page on the phone's own origin downloads or uploads a `.trimo` with
 - The fallback page is limited to archive import and export; the full editor uses the authenticated RPC and file endpoints.
 - File keys identify temporary registrations owned by the open Connect screen and are not project identifiers.
 - A disconnected transfer resumes by checking each file's persisted length before sending more bytes.
+- An import never overwrites a library file. When one has the same name but other content, the incoming file is stored as `<id>-<tag>.<ext>` and only the imported project points to it. Every file's size is checked again just before the project is saved; the import fails if one is missing or cut short. A `.trimo` opened in the browser compares sizes only.
 - The five-attempt counter and issued tokens are cleared when the Connect screen closes.
 - The app hands the origin allowlist to the native server when it starts, so the list exists once, in `core`, shared with the agent bridge ([ADR 12](0012-agent-bridge.md)).
 - Changing the wire contract requires bumping `TRANSFER_PROTOCOL`.

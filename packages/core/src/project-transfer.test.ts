@@ -150,6 +150,22 @@ describe('project transfer manifests', () => {
     ).toBe(120)
   })
 
+  test('content tags are optional, checked, and unknown fields are ignored', () => {
+    const decode = (extra: object) =>
+      Option.getOrNull(
+        decodeTransferManifest({
+          ...manifest,
+          files: manifest.files.map((file) => ({ ...file, ...extra })),
+        })
+      )
+    expect(decode({})).toEqual(manifest)
+    expect(decode({ futureField: 1 })).toEqual(manifest)
+    expect(decode({ tag: '120-0123456789abcdef' })?.files[1]?.tag).toBe(
+      '120-0123456789abcdef'
+    )
+    expect(decode({ tag: '../../120-0123456789abcdef' })).toBeNull()
+  })
+
   test('rejects manifests without project files, with duplicate paths or invalid payloads', () => {
     expect(
       Option.isNone(

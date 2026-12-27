@@ -51,6 +51,10 @@ const TransferKind = Schema.Literals([
   'font',
 ])
 
+const ContentTag = Schema.String.check(
+  Schema.isPattern(/^[0-9]+-[0-9a-f]{16}$/)
+)
+
 export const TransferFile = Schema.Struct({
   path: Schema.String,
   bytes: NonNegativeInt,
@@ -58,6 +62,7 @@ export const TransferFile = Schema.Struct({
   codec: Schema.optional(Schema.String),
   width: Schema.optional(PositiveInt),
   height: Schema.optional(PositiveInt),
+  tag: Schema.optional(ContentTag),
 })
 export type TransferFile = typeof TransferFile.Type
 
