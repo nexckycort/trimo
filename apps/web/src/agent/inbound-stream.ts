@@ -27,7 +27,6 @@ type UploadState = {
   received: number
   resolve: (upload: StoredUpload) => void
   reject: (error: Error) => void
-  complete: Promise<StoredUpload>
   signal?: AbortSignal
   cancel?: () => void
 }
@@ -61,7 +60,6 @@ export const createInboundStreams = (
           received: 0,
           resolve,
           reject,
-          complete,
           ...(signal && { signal }),
         }
         state.cancel = () => fail(state, new Error('Upload cancelled'))

@@ -1,35 +1,26 @@
-export const DEFAULT_SILENCE_DBFS = -45
-export const DEFAULT_MIN_SILENCE_US = 250_000
+import { quietTracker } from '@trimo/core'
+
 const WINDOWS_PER_SECOND = 50
 
 const dbfs = (power: number) =>
   power > 0 ? Math.round(1_000 * Math.log10(power)) / 100 : null
 
 export const createSignalStats = (
-  thresholdDbfs = DEFAULT_SILENCE_DBFS,
-  minSilenceUs = DEFAULT_MIN_SILENCE_US
+  thresholdDbfs = -45,
+  minSilenceUs = 250_000
 ) => {
-  const silencePower = 10 ** (thresholdDbfs / 10)
-  const silence: { startUs: number; endUs: number }[] = []
+  const tracker = quietTracker({ thresholdDbfs, minDurationUs: minSilenceUs })
   let sum = 0
   let peak = 0
   let samples = 0
   let windowFrames = 0
   let energy = 0
   let windowStartUs = 0
-  let silenceStartUs: number | null = null
   let lastEndUs = 0
-
-  const closeSilence = (endUs: number) => {
-    if (silenceStartUs !== null && endUs - silenceStartUs >= minSilenceUs)
-      silence.push({ startUs: silenceStartUs, endUs })
-    silenceStartUs = null
-  }
 
   const finishWindow = () => {
     if (windowFrames === 0) return
-    if (energy / windowFrames >= silencePower) closeSilence(windowStartUs)
-    else silenceStartUs ??= windowStartUs
+    tracker.window(windowStartUs, energy / windowFrames)
     energy = 0
     windowFrames = 0
   }
@@ -38,7 +29,7 @@ export const createSignalStats = (
     add(pcm: Float32Array, channels: number, rate: number, startUs: number) {
       if (startUs - lastEndUs > (2 * 1_000_000) / rate) {
         finishWindow()
-        closeSilence(lastEndUs)
+        tracker.finish(lastEndUs)
       }
       const frames = pcm.length / channels
       const perWindow = Math.ceil(rate / WINDOWS_PER_SECOND)
@@ -61,14 +52,13 @@ export const createSignalStats = (
     },
     finish() {
       finishWindow()
-      closeSilence(lastEndUs)
       return {
         samples,
         rmsDbfs: dbfs(samples ? sum / samples : 0),
         samplePeakDbfs: dbfs(peak ** 2),
         silenceThresholdDbfs: thresholdDbfs,
         minSilenceUs,
-        silence,
+        silence: tracker.finish(lastEndUs),
       }
     },
   }

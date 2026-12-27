@@ -257,3 +257,192 @@ test('a dry run reports the revision it evaluated', async () => {
     editorStore.setState(() => original)
   }
 })
+
+test('rejects a project change while inspection waits for media', async () => {
+  const { edit, editorStore } = await import('@/editor/editor-store')
+  const { sampleFrames } = await import('../iteration/frames')
+  const original = editorStore.state
+  try {
+    edit((project) => ({ ...project, id: 'first' }))
+    const pending = sampleFrames(
+      { startUs: 0, endUs: 1_000_000 },
+      {
+        requestId: 'inspection',
+        signal: new AbortController().signal,
+        progress: () => undefined,
+      }
+    )
+    edit((project) => ({ ...project, id: 'second' }))
+    await expect(pending).rejects.toMatchObject({ code: 'stale_state' })
+  } finally {
+    editorStore.setState(() => original)
+  }
+})
+
+test('detects a mixed stereo beat even when the two channels cancel in mono', async () => {
+  const engine = await import('@trimo/web-engine')
+  const { inspectAudio } = await import('../iteration/audio')
+  const { createProject } = await import('@trimo/core')
+  const mix = spyOn(engine, 'createOfflineMix').mockReturnValue({
+    read: async (pos, left, right) => {
+      for (let i = 0; i < left.length; i++) {
+        left[i] = pos + i >= 33_600 && pos + i < 34_560 ? 0.5 : 0
+        right[i] = -left[i]!
+      }
+    },
+    close: () => undefined,
+  })
+  try {
+    const report = await inspectAudio(
+      createProject({ id: 'p', name: 'test', now: 0 }),
+      { startUs: 0, endUs: 1_000_000 },
+      {
+        requestId: 'audio',
+        signal: new AbortController().signal,
+        progress: () => undefined,
+      }
+    )
+    expect(report.beatsUs).toEqual([700_000])
+  } finally {
+    mix.mockRestore()
+  }
+})
+
+test('keeps the visualizer for redo when undo runs during source cleanup', async () => {
+  const { media } = await import('@trimo/theme')
+  const { edit, editorStore, redoEdit, undoEdit } =
+    await import('@/editor/editor-store')
+  const engine = await import('@trimo/web-engine')
+  const uploads = await import('./media')
+  const opfs = await import('@/storage/opfs')
+  const asset = {
+    id: 'rendered',
+    uri: 'media/rendered.mp4',
+    kind: 'video' as const,
+    durationUs: 1_000_000,
+    width: 640,
+    height: 360,
+  }
+  const render = spyOn(engine, 'createAudioVisualizer').mockResolvedValue(asset)
+  const receive = spyOn(uploads, 'receiveSource').mockResolvedValue({
+    id: crypto.randomUUID(),
+    file: new File([], 'source.wav'),
+    remove: async () => {
+      undoEdit()
+    },
+  })
+  const remove = spyOn(opfs, 'removeFile').mockResolvedValue(undefined)
+  const original = editorStore.state
+  try {
+    const { threeClips } =
+      await import('@/editor/timeline/fixtures.test-support')
+    edit(threeClips)
+    await commandHandlers['jobs.visualizer'](
+      {
+        uploads: [
+          { stream: 1, name: 'source.wav', mime: 'audio/wav', size: 1 },
+        ],
+        options: {
+          startUs: 0,
+          sourceStartUs: 0,
+          durationUs: asset.durationUs,
+          mode: 'waveform',
+          color: media.foreground,
+          fps: 30,
+          x: 0.5,
+          y: 0.5,
+          scale: 1,
+        },
+      },
+      {
+        requestId: 'visualizer',
+        signal: new AbortController().signal,
+        progress: () => undefined,
+      }
+    )
+    expect(editorStore.state.history.present.assets.rendered).toBeUndefined()
+    redoEdit()
+    expect(editorStore.state.history.present.assets.rendered).toEqual(asset)
+    expect(remove).not.toHaveBeenCalled()
+  } finally {
+    render.mockRestore()
+    receive.mockRestore()
+    remove.mockRestore()
+    editorStore.setState(() => original)
+  }
+})
+
+test('a freeze job rejects a different project even when it contains new clips', async () => {
+  const { edit, editorStore } = await import('@/editor/editor-store')
+  const { threeClips } = await import('@/editor/timeline/fixtures.test-support')
+  const playback = await import('@/editor/playback')
+  const seek = spyOn(playback, 'seekPlayback').mockReturnValue(undefined)
+  const original = editorStore.state
+  const freezeFrame = mock(async () => {
+    edit(threeClips)
+    return undefined
+  })
+  mock.module('@/editor/timing/tools', () => ({ freezeFrame }))
+  try {
+    edit((project) => ({ ...project, id: 'first' }))
+    await expect(
+      Promise.resolve(
+        commandHandlers['jobs.freeze'](
+          { atUs: 0 },
+          {
+            requestId: 'freeze',
+            signal: new AbortController().signal,
+            progress: () => undefined,
+          }
+        )
+      )
+    ).rejects.toMatchObject({ code: 'project_changed' })
+    expect(freezeFrame).toHaveBeenCalledTimes(1)
+  } finally {
+    seek.mockRestore()
+    editorStore.setState(() => original)
+  }
+})
+
+test('ending an inspection preserves a manual seek during capture', async () => {
+  const { editorStore, openInEditor } = await import('@/editor/editor-store')
+  const { createProject } = await import('@trimo/core')
+  const { NO_SAVED_STEPS } = await import('@trimo/core/undo-history')
+  const previous = editorStore.state
+  const playback = await import('@/editor/playback')
+  const frame = await import('./frame')
+  const { sampleFrames } = await import('../iteration/frames')
+  const { previewCanvas } = await import('@/editor/preview-surface')
+  const original = previewCanvas.current
+  Reflect.set(previewCanvas, 'current', { width: 640, height: 360 })
+  const pause = spyOn(playback, 'pausePlayback').mockReturnValue(undefined)
+  const seek = spyOn(playback, 'seekPlayback').mockReturnValue(undefined)
+  const capture = spyOn(frame, 'captureFrame').mockImplementation(async () => {
+    playback.seekPlayback(900_000)
+    throw new Error('interrupted')
+  })
+  try {
+    openInEditor(
+      createProject({ id: 'inspection', name: 'Test', now: 0 }),
+      NO_SAVED_STEPS
+    )
+    await expect(
+      sampleFrames(
+        { startUs: 0, endUs: 1_000_000 },
+        {
+          requestId: 'inspection',
+          signal: new AbortController().signal,
+          progress: () => undefined,
+        }
+      )
+    ).rejects.toThrow('interrupted')
+    expect(seek).toHaveBeenCalledTimes(1)
+    expect(seek).toHaveBeenLastCalledWith(900_000)
+  } finally {
+    editorStore.setState(() => previous)
+    capture.mockRestore()
+    pause.mockRestore()
+    seek.mockRestore()
+    previewCanvas.current = original
+  }
+})

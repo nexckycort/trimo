@@ -1,6 +1,8 @@
 import { AgentError } from '@trimo/agent'
 import { originalFile } from '@/editor/derived-jobs'
 import { editorStore } from '@/editor/editor-store'
+import { openProject } from '../revision'
+import { runWorker } from '../run-worker'
 import { sampleTimesUs } from './contact-sheet-model'
 import type {
   ContactSheetRequest,
@@ -20,8 +22,7 @@ export const sourceContactSheet = async (
   },
   signal: AbortSignal
 ) => {
-  const project = editorStore.state.history.present
-  if (!project.id) throw new AgentError('no_project', 'Open a project first')
+  const project = openProject()
   const asset = project.assets[assetId]
   if (!asset)
     throw new AgentError('not_found', 'The source asset was not found')
@@ -78,43 +79,15 @@ export const sourceContactSheet = async (
 }
 
 const capture = (request: ContactSheetRequest, signal: AbortSignal) =>
-  new Promise<ContactSheetResult>((resolve, reject) => {
-    const worker = new Worker(
-      new URL('./contact-sheet.worker.ts', import.meta.url),
-      { type: 'module' }
-    )
-    const close = () => {
-      worker.terminate()
-      signal.removeEventListener('abort', abort)
+  runWorker<ContactSheetResult>(
+    new Worker(new URL('./contact-sheet.worker.ts', import.meta.url), {
+      type: 'module',
+    }),
+    request,
+    signal,
+    {
+      task: 'contact sheet',
+      result: 'preview_unavailable',
+      worker: 'preview_unavailable',
     }
-    const abort = () => {
-      close()
-      reject(new AgentError('cancelled', 'The contact sheet was cancelled'))
-    }
-    signal.addEventListener('abort', abort, { once: true })
-    worker.addEventListener(
-      'message',
-      ({
-        data,
-      }: MessageEvent<{ result: ContactSheetResult } | { error: string }>) => {
-        close()
-        if ('result' in data) resolve(data.result)
-        else reject(new AgentError('preview_unavailable', data.error))
-      },
-      { once: true }
-    )
-    worker.addEventListener(
-      'error',
-      () => {
-        close()
-        reject(
-          new AgentError(
-            'preview_unavailable',
-            'The contact sheet worker failed'
-          )
-        )
-      },
-      { once: true }
-    )
-    worker.postMessage(request, [])
-  })
+  )

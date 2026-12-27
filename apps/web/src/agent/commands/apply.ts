@@ -17,6 +17,7 @@ import {
 } from '@/editor/stickers/stickers'
 import { mediaSettled, mediaStore } from '@/media/media-store'
 import { removeFile } from '@/storage/opfs'
+import { decodeParams } from '../decode-params'
 import type { AgentCommandHandler } from '../dispatch'
 import { checkRevision, currentRevision } from '../revision'
 import { withHeartbeat } from './heartbeat'
@@ -40,28 +41,22 @@ const ApplyParams = Schema.Struct({
 })
 
 export const apply: AgentCommandHandler = async (params, context) => {
-  const decoded = Schema.decodeUnknownResult(ApplyParams)(params)
-  if (decoded._tag === 'Failure')
-    throw new AgentError(
-      'bad_request',
-      'Invalid edit request',
-      String(decoded.failure)
-    )
-  const ops = decoded.success.ops
+  const input = decodeParams(ApplyParams, params, 'Invalid edit request')
+  const ops = input.ops
   const before = editorStore.state.history.present
   if (!before.id)
     throw new AgentError('no_project', 'Open a project before editing')
-  checkRevision(decoded.success.ifRevision)
+  checkRevision(input.ifRevision)
   const targetError = checkTargets(before, ops)[0]
   if (targetError)
     throw new AgentError(
       targetError.code,
       `${targetError.message} at edit ${targetError.index}`
     )
-  const uploaded = await importUploads(decoded.success, ops, context.signal)
+  const uploaded = await importUploads(input, ops, context.signal)
   const committed = await commitWithMedia(
     before,
-    decoded.success,
+    input,
     uploaded,
     context
   ).catch(async (error: unknown) => {
@@ -71,11 +66,10 @@ export const apply: AgentCommandHandler = async (params, context) => {
   await removeUploads(
     uploaded.filter(
       (asset) =>
-        decoded.success.dryRun ||
-        committed.after.assets[asset.id]?.uri !== asset.uri
+        input.dryRun || committed.after.assets[asset.id]?.uri !== asset.uri
     )
   )
-  return report(committed, decoded.success, uploaded, context)
+  return report(committed, input, uploaded, context)
 }
 
 const removeUploads = (uploaded: readonly Asset[]) =>
@@ -122,11 +116,6 @@ export const commitWithMedia = async (
     throw new AgentError(
       outcome.code,
       `${outcome.message} at edit ${outcome.index}`
-    )
-  if (editorStore.state.history.present.id !== base.id)
-    throw new AgentError(
-      'project_changed',
-      'The open project changed during the edit'
     )
   const batch = options.dryRun
     ? null

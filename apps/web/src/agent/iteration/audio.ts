@@ -27,7 +27,9 @@ export async function inspectAudio(
     end = engine.framesAt(range.endUs, RATE)
   const onset = createOnsetDetector(),
     left = new Float32Array(engine.BLOCK_FRAMES),
-    right = new Float32Array(engine.BLOCK_FRAMES)
+    right = new Float32Array(engine.BLOCK_FRAMES),
+    stereo = new Float32Array(engine.BLOCK_FRAMES * 2),
+    mono = new Float32Array(engine.BLOCK_FRAMES)
   const bins: { startUs: number; endUs: number; peak: number; rms: number }[] =
     []
   let peak = 0,
@@ -56,12 +58,13 @@ export async function inspectAudio(
         r = right.subarray(0, n)
       // oxlint-disable-next-line eslint/no-await-in-loop -- the mixer reads one block at a time to keep memory flat.
       await mix.read(pos, l, r)
-      const mono = new Float32Array(n)
       for (let i = 0; i < n; i++) {
         const a = l[i]!,
           b = r[i]!,
           p = Math.max(Math.abs(a), Math.abs(b)),
           e = (a * a + b * b) / 2
+        stereo[2 * i] = a
+        stereo[2 * i + 1] = b
         mono[i] = (a + b) / 2
         peak = Math.max(peak, p)
         energy += e
@@ -83,7 +86,7 @@ export async function inspectAudio(
           binCount = 0
         }
       }
-      onset.add(mono, 1, RATE, time(pos))
+      onset.add(stereo.subarray(0, n * 2), 2, RATE, time(pos))
       if (
         n >= 256 &&
         Math.floor((pos - start) / engine.BLOCK_FRAMES) % 5 === 0

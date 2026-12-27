@@ -13,6 +13,7 @@ import SpeedIcon from '~icons/material-symbols/speed'
 import SwapHorizIcon from '~icons/material-symbols/swap-horiz'
 import { strings } from '@/i18n/strings'
 import { copyMedia, pickFiles } from '@/media/import-media'
+import { reportError } from '@/nexo/nexo'
 import { removeFile } from '@/storage/opfs'
 import { editorStore } from '../editor-store'
 import { isVideoSelected } from '../tools/selected'
@@ -50,7 +51,9 @@ export const timingTools: Tool[] = [
     order: 190,
     shortcut: ['F'],
     isEnabled: (state) => projectDurationUs(state.project) > 0,
-    onPress: (context) => freezeFrame(context),
+    onPress: async (context) => {
+      await freezeFrame(context)
+    },
   },
   {
     id: 'clip.duplicate',
@@ -85,17 +88,20 @@ export const freezeFrame = async (
   cancel?.throwIfAborted()
   context.pause()
   const clip = clipAtTime(context.project, context.playheadUs)
-  if (!clip) return
+  if (!clip) return undefined
   const progress = toast.loading(strings.webTools.freezing)
   const still = await freezeFrameAt(
     context.project,
     clip,
     context.playheadUs
-  ).catch(() => null)
+  ).catch((error: unknown) => {
+    if (!cancel?.aborted) reportError(error, { area: 'freeze-frame' })
+    return null
+  })
   toast.dismiss(progress)
   if (!still) {
     toast.error(strings.timing.freezeFailed)
-    return
+    return undefined
   }
   const present = editorStore.state.history.present
   if (
@@ -104,14 +110,20 @@ export const freezeFrame = async (
     clipAtTime(present, context.playheadUs)?.id !== clip.id
   ) {
     if (still.id !== clip.assetId) await removeFile(still.uri)
-    return
+    return undefined
   }
+  const clipId = crypto.randomUUID()
   context.edit((current) =>
     insertFreezeFrame(current, context.playheadUs, still, {
-      clipId: crypto.randomUUID(),
+      clipId,
       splitId: crypto.randomUUID(),
     })
   )
+  return editorStore.state.history.present.clips.some(
+    (item) => item.id === clipId
+  )
+    ? clipId
+    : undefined
 }
 
 const replaceMedia = async (context: ToolPressContext) => {

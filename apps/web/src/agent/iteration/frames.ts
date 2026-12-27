@@ -2,21 +2,17 @@ import { AgentError } from '@trimo/agent'
 import { Schema } from 'effect'
 import { editorStore } from '@/editor/editor-store'
 import { croppingClipId } from '@/editor/framing/crop-store'
-import {
-  pausePlayback,
-  playbackStore,
-  playheadUs,
-  seekPlayback,
-} from '@/editor/playback'
+import { pausePlayback } from '@/editor/playback'
 import { previewCanvas } from '@/editor/preview-surface'
 import { stabilizationStore } from '@/editor/stabilize/stabilize-store'
 import { isExporting } from '@/export/export-status'
 import { mediaSettled, mediaStore } from '@/media/media-store'
 import { mediaLoading } from '@/media/preview-sources'
 import { currentPalette } from '@/theme/current-palette'
-import { captureFrame } from '../commands/frame'
+import { base64, captureFrame } from '../commands/frame'
 import { settlesWithin } from '../commands/model'
 import type { AgentCommandContext } from '../dispatch'
+import { pixelChange } from '../pixel-change'
 import { frameDependencies } from './diagnostics'
 import {
   createBoundedCache,
@@ -33,13 +29,7 @@ const FrameImage = Schema.Struct({
   timeUs: Schema.Number,
 })
 
-export type ImageResult = {
-  mime: string
-  data: string
-  width: number
-  height: number
-  timeUs: number
-}
+export type ImageResult = typeof FrameImage.Type
 type SampleOptions = TimeRange & {
   frames?: number
   maxSize?: number
@@ -52,7 +42,6 @@ let sourceState: unknown,
   canvasSize = '',
   projectId = ''
 let busy = false
-export const inspectionBusy = () => busy
 export const assertInspectionIdle = () => {
   if (busy) throw new AgentError('busy', 'Frame inspection is running')
 }
@@ -62,14 +51,20 @@ export async function sampleFrames(
   context: AgentCommandContext,
   includeSheet = true
 ) {
+  const project = editorStore.state.history.present
   if (
     !(await settlesWithin(
-      mediaSettled(Object.keys(editorStore.state.history.present.assets)),
+      mediaSettled(Object.keys(project.assets)),
       120_000,
       context.signal
     ))
   )
     throw new AgentError('busy', 'Wait for media to load')
+  if (editorStore.state.history.present !== project)
+    throw new AgentError(
+      'stale_state',
+      'The project changed while loading media'
+    )
   assertInspectionIdle()
   if (isExporting()) throw new AgentError('busy', 'An export is running')
   if (editorStore.state.draft || croppingClipId())
@@ -77,7 +72,6 @@ export async function sampleFrames(
       'busy',
       'Finish the active edit or crop before inspecting'
     )
-  const project = editorStore.state.history.present
   const media = mediaStore.state
   const stabilization = stabilizationStore.state.uris
   const canvas = previewCanvas.current
@@ -103,7 +97,6 @@ export async function sampleFrames(
     projectId = project.id
   }
   const times = sampleTimes(options, options.frames ?? 8)
-  const oldTime = playheadUs()
   const maxSize = options.maxSize ?? 320
   const samples: {
     requestedUs: number
@@ -135,8 +128,8 @@ export async function sampleFrames(
       )
   }
   busy = true
-  pausePlayback()
   try {
+    pausePlayback()
     for (const [index, timeUs] of times.entries()) {
       check()
       const key = `${timeUs}:${maxSize}:${frameDependencies(project, timeUs, stabilization)}`
@@ -193,20 +186,12 @@ export async function sampleFrames(
         ctx.drawImage(bitmap, 0, 0, 64, 64)
         const rgba = ctx.getImageData(0, 0, 64, 64).data
         const stats = pixelStats(rgba, options.threshold)
-        let difference = 0
-        if (previous)
-          for (let i = 0; i < rgba.length; i += 4)
-            difference +=
-              (Math.abs(rgba[i]! - previous[i]!) +
-                Math.abs(rgba[i + 1]! - previous[i + 1]!) +
-                Math.abs(rgba[i + 2]! - previous[i + 2]!)) /
-              (3 * 255 * 4096)
         samples.push({
           requestedUs: timeUs,
           timeUs: frame.timeUs,
           cached,
           ...stats,
-          motionDifference: previous ? difference : null,
+          motionDifference: previous ? pixelChange(previous, rgba) : null,
         })
         previous = rgba
       } finally {
@@ -217,17 +202,13 @@ export async function sampleFrames(
     check()
     let image: ImageResult | undefined
     if (sheet) {
-      const bytes = new Uint8Array(
-        await (
-          await sheet.convertToBlob({ type: 'image/jpeg', quality: 0.86 })
-        ).arrayBuffer()
-      )
-      const chunks = []
-      for (let i = 0; i < bytes.length; i += 32768)
-        chunks.push(String.fromCharCode(...bytes.subarray(i, i + 32768)))
+      const blob = await sheet.convertToBlob({
+        type: 'image/jpeg',
+        quality: 0.86,
+      })
       image = {
         mime: 'image/jpeg',
-        data: btoa(chunks.join('')),
+        data: await base64(blob),
         width: sheet.width,
         height: sheet.height,
         timeUs: options.startUs,
@@ -243,10 +224,5 @@ export async function sampleFrames(
     }
   } finally {
     busy = false
-    if (
-      editorStore.state.history.present === project &&
-      !playbackStore.state.playing
-    )
-      seekPlayback(oldTime)
   }
 }

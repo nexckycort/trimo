@@ -40,3 +40,13 @@ test('a custom threshold and minimum duration decide what counts as silence', ()
     silence: [{ startUs: 0, endUs: 160_000 }],
   })
 })
+
+test('retains both quiet ranges across a gap', () => {
+  const stats = createSignalStats()
+  stats.add(new Float32Array(255), 1, 1000, 0)
+  stats.add(new Float32Array(250), 1, 1000, 500_000)
+  expect(stats.finish().silence).toEqual([
+    { startUs: 0, endUs: 255_000 },
+    { startUs: 500_000, endUs: 750_000 },
+  ])
+})

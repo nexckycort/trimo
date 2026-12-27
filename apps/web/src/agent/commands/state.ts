@@ -1,4 +1,3 @@
-import { AgentError } from '@trimo/agent'
 import { Schema } from 'effect'
 import {
   canRedo,
@@ -11,6 +10,7 @@ import { isExporting } from '@/export/export-status'
 import { pendingCount } from '@/export/stabilization-wait'
 import { mediaStore } from '@/media/media-store'
 import { pendingProxy } from '@/media/proxy-queue'
+import { decodeParams } from '../decode-params'
 import type { AgentCommandHandler } from '../dispatch'
 import { currentRevision } from '../revision'
 import { hasGpuAdapter } from './capabilities'
@@ -21,48 +21,36 @@ const StateParams = Schema.Struct({
 })
 
 export const getState: AgentCommandHandler = (params) => {
-  const decoded = Schema.decodeUnknownResult(StateParams)(params)
-  if (decoded._tag === 'Failure')
-    throw new AgentError(
-      'bad_request',
-      'Invalid state request',
-      String(decoded.failure)
-    )
+  const input = decodeParams(StateParams, params, 'Invalid state request')
   const state = editorStore.state
-  return currentState(decoded.success.detail ?? 'summary', state)
+  return currentState(input.detail ?? 'summary', state)
 }
 
 export const currentState = async (
   detail: 'summary' | 'full' = 'summary',
-  state = editorStore.state,
-  gpu: { requestAdapter: () => Promise<unknown> } | undefined = navigator.gpu
+  state = editorStore.state
 ) => {
   const project = state.history.present.id ? state.history.present : null
   const mediaFiles = mediaStore.state
-  const proxiesPending = project
-    ? Object.values(project.assets).filter((asset) => pendingProxy(asset.id))
-        .length
-    : 0
+  const pendingProxies = new Set(
+    project ? Object.keys(project.assets).filter((id) => pendingProxy(id)) : []
+  )
   return createStateSnapshot({
     project,
     mediaFiles,
-    pendingProxies: new Set(
-      project
-        ? Object.keys(project.assets).filter((id) => pendingProxy(id))
-        : []
-    ),
+    pendingProxies,
     revision: currentRevision(),
     playheadUs: playheadUs(),
     playing: playbackStore.state.playing,
     selection: currentSelection(state),
     canUndo: canUndo(state),
     canRedo: canRedo(state),
-    proxiesPending,
+    proxiesPending: pendingProxies.size,
     stabilizationPending: project ? pendingCount(project) : 0,
     exporting: isExporting(),
     route: routeForPath(location.pathname),
     tabVisible: document.visibilityState === 'visible',
-    gpu: await hasGpuAdapter(gpu),
+    gpu: await hasGpuAdapter(navigator.gpu),
     detail,
   })
 }

@@ -1,21 +1,8 @@
 import { CanvasSink, type InputVideoTrack } from 'mediabunny'
+import { pixelChange } from '../pixel-change'
 
 const STEP_US = 250_000
 const MIN_CHANGE = 0.24
-
-export const pixelChange = (
-  before: Uint8ClampedArray,
-  after: Uint8ClampedArray
-) => {
-  let sum = 0
-  for (let i = 0; i < before.length; i += 4) {
-    sum +=
-      Math.abs((before[i] ?? 0) - (after[i] ?? 0)) +
-      Math.abs((before[i + 1] ?? 0) - (after[i + 1] ?? 0)) +
-      Math.abs((before[i + 2] ?? 0) - (after[i + 2] ?? 0))
-  }
-  return sum / ((before.length / 4) * 3 * 255)
-}
 
 export const analyzeShots = async (
   track: InputVideoTrack,

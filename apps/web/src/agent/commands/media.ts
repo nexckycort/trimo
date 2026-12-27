@@ -9,6 +9,7 @@ import {
   requestPersistence,
   readFile,
 } from '@/storage/opfs'
+import { decodeParams } from '../decode-params'
 import { dryRunDirectory } from '../dry-run-uploads'
 import { createInboundStreams, type InboundUpload } from '../inbound-stream'
 
@@ -58,17 +59,11 @@ export const importUploads = async (
   ops: readonly (typeof EditOp.Type)[],
   signal: AbortSignal
 ): Promise<Asset[]> => {
-  const decoded = Schema.decodeUnknownResult(UploadParams)(input)
-  if (decoded._tag === 'Failure')
-    throw new AgentError(
-      'bad_request',
-      'Invalid media uploads',
-      String(decoded.failure)
-    )
-  const uploads = decoded.success.uploads ?? []
+  const request = decodeParams(UploadParams, input, 'Invalid media uploads')
+  const uploads = request.uploads ?? []
   validateUploadReferences(ops, uploads.length)
   if (uploads.length === 0) return []
-  const staging = decoded.success.dryRun ? dryRunDirectory : null
+  const staging = request.dryRun ? dryRunDirectory : null
   if (!staging) void requestPersistence()
   const pending = uploads.map((upload) => {
     const assetId = crypto.randomUUID()
@@ -79,10 +74,9 @@ export const importUploads = async (
       path: staging ? path.replace('media/', `${staging}/`) : path,
     }
   }) satisfies InboundUpload[]
-  let stored
   try {
-    stored = await inboundStreams.register(pending, signal)
-    const assets = await Promise.all(
+    const stored = await inboundStreams.register(pending, signal)
+    return await Promise.all(
       stored.map(async (upload) => {
         const file = await readFile(upload.path)
         if (!file)
@@ -104,7 +98,6 @@ export const importUploads = async (
         return asset
       })
     )
-    return assets
   } catch (error) {
     pending.forEach((upload) =>
       inboundStreams.abort(upload.stream, 'Upload could not be imported')

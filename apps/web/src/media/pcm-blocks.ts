@@ -48,3 +48,48 @@ export const readPcmBlocks = async (
   }
   pad(Math.round((endS - cursorS) * sampleRate))
 }
+
+export const forEachPcmBlock = async (
+  track: InputAudioTrack,
+  startUs: number,
+  endUs: number,
+  use: (
+    block: Float32Array,
+    channels: number,
+    sampleRate: number,
+    atUs: number
+  ) => void
+) => {
+  let pcm = new Float32Array(0)
+  for await (const sample of new AudioSampleSink(track).samples(
+    startUs / 1e6,
+    endUs / 1e6
+  )) {
+    using audio = sample
+    const sampleUs = audio.microsecondTimestamp
+    const first = Math.max(
+      0,
+      Math.ceil(((startUs - sampleUs) * audio.sampleRate) / 1e6)
+    )
+    const end = Math.min(
+      audio.numberOfFrames,
+      Math.ceil(((endUs - sampleUs) * audio.sampleRate) / 1e6)
+    )
+    if (first >= end) continue
+    const count = (end - first) * audio.numberOfChannels
+    if (pcm.length < count) pcm = new Float32Array(count)
+    const block = pcm.subarray(0, count)
+    audio.copyTo(block, {
+      format: 'f32',
+      planeIndex: 0,
+      frameOffset: first,
+      frameCount: end - first,
+    })
+    use(
+      block,
+      audio.numberOfChannels,
+      audio.sampleRate,
+      sampleUs + (first * 1e6) / audio.sampleRate
+    )
+  }
+}

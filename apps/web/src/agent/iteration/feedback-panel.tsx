@@ -50,8 +50,8 @@ export function FeedbackPanel() {
     [error, setError] = useState(''),
     [items, setItems] = useState<Feedback[]>([]),
     [anchor, setAnchor] = useState<Anchor | null>(null),
-    [rect, setRect] = useState<Region | null>(null),
     [saving, setSaving] = useState(false)
+  const rect = anchor?.region
   const drag = useRef<{ x: number; y: number } | null>(null)
   useEffect(() => {
     if (!open) return undefined
@@ -85,7 +85,6 @@ export function FeedbackPanel() {
       width: w,
       height: h,
     }
-    setRect(region)
     setAnchor({ ...anchorNow(), region })
     drag.current = null
     setPin(false)
@@ -99,7 +98,6 @@ export function FeedbackPanel() {
       const { revision, ...at } = a
       await addFeedback(project, revision, { text: text.trim(), ...at })
       setText('')
-      setRect(null)
       setAnchor(anchorNow())
     } catch (e) {
       setError(String(e))
@@ -115,7 +113,6 @@ export function FeedbackPanel() {
     }
     setOpen(!open)
     setPin(false)
-    setRect(null)
     drag.current = null
   }
   const act = async (action: () => Promise<unknown>) => {
@@ -203,7 +200,6 @@ export function FeedbackPanel() {
               onClick={() => {
                 pausePlayback()
                 setAnchor(anchorNow())
-                setRect(null)
               }}
             >
               {copy.currentTime}
@@ -275,7 +271,6 @@ export function FeedbackPanel() {
                       ...(item.layerId && { layerId: item.layerId }),
                       ...(item.region && { region: item.region }),
                     })
-                    setRect(item.region ?? null)
                   }}
                 >
                   {(item.timeUs / 1e6).toFixed(3)} s

@@ -14,6 +14,7 @@ import { runExport } from '@/export/export-job'
 import { beginExport, isExporting } from '@/export/export-status'
 import { resolveExportSettings } from '@/export/resolve-export-settings'
 import { pendingCount, waitForStabilization } from '@/export/stabilization-wait'
+import { decodeParams } from '../decode-params'
 import type { AgentCommandHandler } from '../dispatch'
 import { sendOutboundFile } from '../outbound-stream'
 import { exportFailure } from './export-error'
@@ -27,30 +28,24 @@ const ExportParams = Schema.Struct({
 })
 
 export const exportProject: AgentCommandHandler = async (params, context) => {
-  const decoded = Schema.decodeUnknownResult(ExportParams)(params)
-  if (decoded._tag === 'Failure')
-    throw new AgentError(
-      'bad_request',
-      'Invalid export request',
-      String(decoded.failure)
-    )
+  const input = decodeParams(ExportParams, params, 'Invalid export request')
   const project = editorStore.state.history.present
   if (!project.id)
     throw new AgentError('no_project', 'Open a project before exporting')
   if (
     projectDurationUs(project) === 0 &&
     !(
-      (decoded.success.audioOnly || decoded.success.format === 'audio') &&
+      (input.audioOnly || input.format === 'audio') &&
       canExportAudioOnly(project)
     )
   )
     throw new AgentError('invalid', 'The project has no media to export')
-  const range = exportRange(project, decoded.success)
+  const range = exportRange(project, input)
   if (isExporting())
     throw new AgentError('busy', 'An export is already running')
   const finishExport = beginExport()
   try {
-    const settings = await resolveExportSettings(project, decoded.success)
+    const settings = await resolveExportSettings(project, input)
     const kind = exportKind(settings)
     if (kind === 'fcpxml' && range)
       throw new AgentError(
@@ -66,7 +61,7 @@ export const exportProject: AgentCommandHandler = async (params, context) => {
         'The project has no captions to export as subtitles'
       )
     if (
-      decoded.success.waitForStabilization !== false &&
+      input.waitForStabilization !== false &&
       kind !== 'audio' &&
       kind !== 'fcpxml' &&
       pendingCount(project) > 0

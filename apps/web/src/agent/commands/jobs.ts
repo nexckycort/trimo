@@ -4,10 +4,10 @@ import { editorStore, select } from '@/editor/editor-store'
 import { seekPlayback } from '@/editor/playback'
 import { toggleReverse } from '@/editor/timing/reverse'
 import { pressContext } from '@/editor/tools/tool-store'
+import { decodeParams } from '../decode-params'
 import type { AgentCommandHandler } from '../dispatch'
-import { checkRevision, currentRevision } from '../revision'
+import { checkRevision, currentRevision, openProject } from '../revision'
 import { withHeartbeat } from './heartbeat'
-import { addedClipId, reverseChanged } from './jobs-model'
 
 const ReverseParams = Schema.Struct({ clipId: Schema.String })
 const FreezeParams = Schema.Struct({
@@ -16,16 +16,9 @@ const FreezeParams = Schema.Struct({
 })
 
 export const reverse: AgentCommandHandler = async (params, context) => {
-  const decoded = Schema.decodeUnknownResult(ReverseParams)(params)
-  if (decoded._tag === 'Failure')
-    throw new AgentError(
-      'bad_request',
-      'Invalid reverse request',
-      String(decoded.failure)
-    )
-  const before = editorStore.state.history.present
-  const clip = before.clips.find((item) => item.id === decoded.success.clipId)
-  if (!before.id) throw new AgentError('no_project', 'Open a project first')
+  const input = decodeParams(ReverseParams, params, 'Invalid reverse request')
+  const before = openProject()
+  const clip = before.clips.find((item) => item.id === input.clipId)
   if (!clip) throw new AgentError('not_found', 'The clip was not found')
   select({ scope: 'clip', id: clip.id })
   await withHeartbeat(
@@ -41,34 +34,32 @@ export const reverse: AgentCommandHandler = async (params, context) => {
   const updated = editorStore.state.history.present.clips.find(
     (item) => item.id === clip.id
   )
-  if (
-    !updated ||
-    !reverseChanged(Boolean(clip.reversed), Boolean(updated.reversed))
-  )
+  if (!updated || Boolean(clip.reversed) === Boolean(updated.reversed))
     throw new AgentError('job_failed', 'The clip could not be reversed')
   return { revision: currentRevision(), reversed: Boolean(updated.reversed) }
 }
 
 export const freeze: AgentCommandHandler = async (params, context) => {
-  const decoded = Schema.decodeUnknownResult(FreezeParams)(params)
-  if (decoded._tag === 'Failure')
-    throw new AgentError(
-      'bad_request',
-      'Invalid freeze frame request',
-      String(decoded.failure)
-    )
-  const before = editorStore.state.history.present
-  if (!before.id) throw new AgentError('no_project', 'Open a project first')
-  checkRevision(decoded.success.ifRevision)
-  seekPlayback(decoded.success.atUs)
+  const input = decodeParams(
+    FreezeParams,
+    params,
+    'Invalid freeze frame request'
+  )
+  const before = openProject()
+  checkRevision(input.ifRevision)
+  seekPlayback(input.atUs)
   const { freezeFrame } = await import('@/editor/timing/tools')
-  await freezeFrame(
-    { ...pressContext(), playheadUs: decoded.success.atUs },
+  if (editorStore.state.history.present.id !== before.id)
+    throw new AgentError('project_changed', 'The open project changed')
+  checkRevision(input.ifRevision)
+  const clipId = await freezeFrame(
+    { ...pressContext(), playheadUs: input.atUs },
     context.signal
   )
   context.signal.throwIfAborted()
   const after = editorStore.state.history.present
-  const clipId = addedClipId(before.clips, after.clips)
+  if (after.id !== before.id)
+    throw new AgentError('project_changed', 'The open project changed')
   if (!clipId)
     throw new AgentError('job_failed', 'A freeze frame could not be created')
   return { revision: currentRevision(), clipId }

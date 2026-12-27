@@ -2,6 +2,7 @@ import { AgentError, VisualizerParams } from '@trimo/agent'
 import { Schema } from 'effect'
 import { editorStore } from '@/editor/editor-store'
 import { removeFile } from '@/storage/opfs'
+import { decodeParams } from '../decode-params'
 import type { AgentCommandHandler } from '../dispatch'
 import { commitWithMedia } from './apply'
 import { withHeartbeat } from './heartbeat'
@@ -16,14 +17,8 @@ const Params = Schema.Struct({
 })
 
 export const addVisualizer: AgentCommandHandler = async (params, context) => {
-  const decoded = Schema.decodeUnknownResult(Params)(params)
-  if (decoded._tag === 'Failure')
-    throw new AgentError(
-      'bad_request',
-      'Invalid audio visualizer request',
-      String(decoded.failure)
-    )
-  const { options, uploads } = decoded.success
+  const input = decodeParams(Params, params, 'Invalid audio visualizer request')
+  const { options, uploads } = input
   const before = editorStore.state.history.present
   if (!before.id)
     throw new AgentError('no_project', 'Open a project before editing')
@@ -31,6 +26,7 @@ export const addVisualizer: AgentCommandHandler = async (params, context) => {
     import('@trimo/web-engine'),
     receiveSource(uploads[0]!, context.signal),
   ])
+  let kept = false
   let created: Awaited<ReturnType<typeof createAudioVisualizer>> | undefined
   try {
     created = await withHeartbeat(
@@ -59,7 +55,7 @@ export const addVisualizer: AgentCommandHandler = async (params, context) => {
         'project_changed',
         'The open project changed while rendering'
       )
-    return await commitWithMedia(
+    const committed = await commitWithMedia(
       editorStore.state.history.present,
       {
         ops: [
@@ -92,12 +88,10 @@ export const addVisualizer: AgentCommandHandler = async (params, context) => {
       [created],
       context
     )
+    kept = committed.after.assets[created.id]?.uri === created.uri
+    return committed
   } finally {
     await source.remove()
-    const kept = created
-      ? editorStore.state.history.present.assets[created.id]?.uri ===
-        created.uri
-      : true
     if (created && !kept) await removeFile(created.uri)
   }
 }

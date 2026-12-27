@@ -21,7 +21,12 @@ describe('inbound media streams', () => {
       }),
       async () => undefined
     )
-    expect(Object.keys(streams)).toEqual(['register', 'write', 'end', 'abort'])
+    expect(Object.keys(streams).sort()).toEqual([
+      'abort',
+      'end',
+      'register',
+      'write',
+    ])
   })
 
   it('acknowledges bytes only after the sink writes them', async () => {
@@ -50,8 +55,13 @@ describe('inbound media streams', () => {
     const writing = streams.write(
       encodeFrame(upload.stream, new Uint8Array([1, 2, 3, 4]))
     )
+    let acknowledged = false
+    void writing.then(() => {
+      acknowledged = true
+    })
     await writeStarted
-    expect(releaseWrite).toBeDefined()
+    await Promise.resolve()
+    expect(acknowledged).toBe(false)
     releaseWrite()
     await expect(writing).resolves.toEqual({ stream: 4, bytes: 4 })
     await streams.end(upload.stream)

@@ -1,4 +1,3 @@
-import { AgentError } from '@trimo/agent'
 import { Schema } from 'effect'
 import {
   pausePlayback,
@@ -7,6 +6,7 @@ import {
   seekPlayback,
   playbackStore,
 } from '@/editor/playback'
+import { decodeParams } from '../decode-params'
 import type { AgentCommandHandler } from '../dispatch'
 import { transportResult } from './model'
 
@@ -20,14 +20,11 @@ const TransportParams = Schema.Union([
 ])
 
 export const transport: AgentCommandHandler = (params) => {
-  const decoded = Schema.decodeUnknownResult(TransportParams)(params)
-  if (decoded._tag !== 'Success')
-    throw new AgentError(
-      'bad_request',
-      'Invalid transport request',
-      String(decoded.failure)
-    )
-  const command = decoded.success
+  const command = decodeParams(
+    TransportParams,
+    params,
+    'Invalid transport request'
+  )
   if (command.action === 'seek') seekPlayback(command.timeUs)
   if (command.action === 'play') play()
   if (command.action === 'pause') pausePlayback()

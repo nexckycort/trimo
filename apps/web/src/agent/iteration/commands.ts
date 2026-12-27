@@ -8,21 +8,16 @@ import {
   validateProject,
 } from '@trimo/agent'
 import { projectEndUs, type Project } from '@trimo/core'
-import { Schema } from 'effect'
-import { editorStore } from '@/editor/editor-store'
+import type { Schema } from 'effect'
 import { mediaStore } from '@/media/media-store'
 import { loadCheckpoint } from '@/projects/project-checkpoints'
+import { decodeParams } from '../decode-params'
 import type { AgentCommandHandler } from '../dispatch'
-import { currentRevision } from '../revision'
+import { currentRevision, openProject } from '../revision'
 import { inspectAudio } from './audio'
 import { sampleFrames } from './frames'
 import { addFeedback, readReview, setFeedbackResolved } from './review-store'
 
-const projectNow = () => {
-  const p = editorStore.state.history.present
-  if (!p.id) throw new AgentError('no_project', 'Open a project first')
-  return p
-}
 const checkpointNamed = async (project: Project, name: string) => {
   const checkpoint = await loadCheckpoint(project.id, name)
   if (!checkpoint)
@@ -38,14 +33,8 @@ function handler<A>(
   ) => unknown
 ): AgentCommandHandler {
   return (params, context) => {
-    const decoded = Schema.decodeUnknownResult(schema)(params)
-    if (decoded._tag === 'Failure')
-      throw new AgentError(
-        'bad_request',
-        'Invalid iteration request',
-        String(decoded.failure)
-      )
-    return run(decoded.success, context, projectNow())
+    const input = decodeParams(schema, params, 'Invalid iteration request')
+    return run(input, context, openProject())
   }
 }
 export const iterationHandlers = {

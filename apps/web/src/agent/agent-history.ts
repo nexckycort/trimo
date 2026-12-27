@@ -10,6 +10,7 @@ export const changedEntities = (before: Project, after: Project) => {
     .flatMap((key): ChangedEntity[] => {
       const previous = left[key]
       const next = right[key]
+      if (previous === next) return []
       if (Array.isArray(previous) && Array.isArray(next))
         return changedArray(key, previous, next)
       if (isRecord(previous) && isRecord(next))
@@ -57,11 +58,27 @@ const changedArray = (
 ) => {
   const left = new Map(before.flatMap((item) => entityId(item)))
   const right = new Map(after.flatMap((item) => entityId(item)))
-  return [...new Set([...left.keys(), ...right.keys()])].flatMap((id) =>
-    JSON.stringify(left.get(id)) === JSON.stringify(right.get(id))
-      ? []
-      : [{ key: `${kind}:${id}`, id, kind }]
+  const positions = new Map(
+    [...right.keys()]
+      .filter((id) => left.has(id))
+      .map((id, index) => [id, index])
   )
+  let index = 0
+  let furthest = -1
+  return [...new Set([...left.keys(), ...right.keys()])].flatMap((id) => {
+    const position = positions.get(id)
+    if (position !== undefined) {
+      furthest = Math.max(furthest, position)
+      const moved = position !== index || furthest > index
+      index++
+      if (
+        !moved &&
+        JSON.stringify(left.get(id)) === JSON.stringify(right.get(id))
+      )
+        return []
+    }
+    return [{ key: `${kind}:${id}`, id, kind }]
+  })
 }
 
 const changedRecord = (
@@ -90,11 +107,30 @@ const restoreArray = (
   current: readonly unknown[],
   ids: Set<string>
 ) => {
-  const result = current.filter((item) => !ids.has(entityIdOf(item)))
-  before.forEach((item, originalIndex) => {
-    if (ids.has(entityIdOf(item)))
-      result.splice(Math.min(originalIndex, result.length), 0, item)
+  const present = new Set(current.map(entityIdOf))
+  const original = new Set(before.map(entityIdOf))
+  const replacements = before.filter((item) => {
+    const id = entityIdOf(item)
+    return ids.has(id) && present.has(id)
   })
+  let next = 0
+  const result = current.flatMap((item) => {
+    const id = entityIdOf(item)
+    if (!ids.has(id)) return [item]
+    return original.has(id) ? [replacements[next++]] : []
+  })
+  if (replacements.length === ids.size) return result
+  const positions = new Map(
+    result.map((item, index) => [entityIdOf(item), index])
+  )
+  let anchor = result.length
+  for (let i = before.length - 1; i >= 0; i--) {
+    const item = before[i]
+    const id = entityIdOf(item)
+    const position = positions.get(id)
+    if (position !== undefined) anchor = position
+    else if (ids.has(id)) result.splice(anchor, 0, item)
+  }
   return result
 }
 

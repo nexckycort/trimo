@@ -205,7 +205,6 @@ const useEffectNavigation = (router: ReturnType<typeof useRouter>) => {
             to: '/editor/$projectId',
             params: { projectId },
           }),
-        openHome: () => router.navigate({ to: '/' }),
       }),
     [router]
   )

@@ -6,11 +6,13 @@ import {
   MAX_ANALYSIS_US,
   MAX_AUDIO_ANALYSIS_US,
 } from '@trimo/agent'
-import { Schema } from 'effect'
 import { originalFile } from '@/editor/derived-jobs'
 import { editorStore } from '@/editor/editor-store'
 import { withHeartbeat } from '../commands/heartbeat'
+import { decodeParams } from '../decode-params'
 import type { AgentCommandHandler } from '../dispatch'
+import { openProject } from '../revision'
+import { runWorker } from '../run-worker'
 import { analyzeTranscript } from './asset-transcript'
 import type {
   MediaAnalysisRequest,
@@ -26,16 +28,12 @@ const transcripts = new Map<
 let analyzing = false
 
 export const analyzeMedia: AgentCommandHandler = async (params, context) => {
-  const decoded = Schema.decodeUnknownResult(AnalyzeMedia)(params)
-  if (decoded._tag === 'Failure')
-    throw new AgentError(
-      'bad_request',
-      'Invalid media analysis request',
-      String(decoded.failure)
-    )
-  const options = decoded.success
-  const project = editorStore.state.history.present
-  if (!project.id) throw new AgentError('no_project', 'Open a project first')
+  const options = decodeParams(
+    AnalyzeMedia,
+    params,
+    'Invalid media analysis request'
+  )
+  const project = openProject()
   const asset = project.assets[options.assetId]
   if (!asset)
     throw new AgentError('not_found', 'The source asset was not found')
@@ -188,38 +186,15 @@ export const runAnalysis = (
   request: MediaAnalysisRequest,
   signal: AbortSignal
 ) =>
-  new Promise<MediaAnalysisResult>((resolve, reject) => {
-    const worker = new Worker(
-      new URL('./media-analysis.worker.ts', import.meta.url),
-      { type: 'module' }
-    )
-    const finish = () => {
-      worker.terminate()
-      signal.removeEventListener('abort', abort)
+  runWorker<MediaAnalysisResult>(
+    new Worker(new URL('./media-analysis.worker.ts', import.meta.url), {
+      type: 'module',
+    }),
+    request,
+    signal,
+    {
+      task: 'media analysis',
+      result: 'unsupported_media',
+      worker: 'job_failed',
     }
-    const abort = () => {
-      finish()
-      reject(new AgentError('cancelled', 'The media analysis was cancelled'))
-    }
-    signal.addEventListener('abort', abort, { once: true })
-    worker.addEventListener(
-      'message',
-      ({
-        data,
-      }: MessageEvent<{ result: MediaAnalysisResult } | { error: string }>) => {
-        finish()
-        if ('result' in data) resolve(data.result)
-        else reject(new AgentError('unsupported_media', data.error))
-      },
-      { once: true }
-    )
-    worker.addEventListener(
-      'error',
-      () => {
-        finish()
-        reject(new AgentError('job_failed', 'The media analysis worker failed'))
-      },
-      { once: true }
-    )
-    worker.postMessage(request, [])
-  })
+  )

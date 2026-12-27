@@ -5,6 +5,7 @@ import { editorStore } from '@/editor/editor-store'
 import { pendingCount, waitForStabilization } from '@/export/stabilization-wait'
 import { mediaSettled, mediaStore } from '@/media/media-store'
 import { pendingProxy } from '@/media/proxy-queue'
+import { decodeParams } from '../decode-params'
 import type { AgentCommandHandler } from '../dispatch'
 import { withHeartbeat } from './heartbeat'
 import { settlesWithin } from './model'
@@ -34,21 +35,15 @@ export const pendingWork = (
 })
 
 export const waitUntilReady: AgentCommandHandler = async (params, context) => {
-  const decoded = Schema.decodeUnknownResult(ReadyParams)(params)
-  if (decoded._tag === 'Failure')
-    throw new AgentError(
-      'bad_request',
-      'Invalid readiness request',
-      String(decoded.failure)
-    )
+  const input = decodeParams(ReadyParams, params, 'Invalid readiness request')
   const project = editorStore.state.history.present
   if (!project.id)
     throw new AgentError(
       'no_project',
       'Open a project before waiting for media'
     )
-  const media = decoded.success.media !== false
-  const stabilization = decoded.success.stabilization === true
+  const media = input.media !== false
+  const stabilization = input.stabilization === true
   const tasks: Promise<unknown>[] = []
   if (media) tasks.push(mediaSettled(Object.keys(project.assets)))
   let stopWaiting: (() => void) | undefined
@@ -63,7 +58,7 @@ export const waitUntilReady: AgentCommandHandler = async (params, context) => {
     const ready = await withHeartbeat(
       settlesWithin(
         Promise.all(tasks),
-        decoded.success.timeoutMs ?? 120_000,
+        input.timeoutMs ?? 120_000,
         context.signal
       ),
       () => context.progress(0, 'Still waiting for media and stabilization')

@@ -1,6 +1,6 @@
-import { AgentError } from '@trimo/agent'
+import { AgentError, CheckpointRequest } from '@trimo/agent'
 import { Schema } from 'effect'
-import { edit, editorStore } from '@/editor/editor-store'
+import { edit } from '@/editor/editor-store'
 import {
   deleteCheckpoint,
   listCheckpointMetadata,
@@ -8,32 +8,13 @@ import {
   saveCheckpoint,
 } from '@/projects/project-checkpoints'
 import type { AgentCommandHandler } from '../dispatch'
-import { currentRevision } from '../revision'
-
-const Named = Schema.Struct({
-  name: Schema.Trimmed.check(Schema.isMinLength(1), Schema.isMaxLength(80)),
-  ifRevision: Schema.optionalKey(Schema.Int),
-})
-
-const projectForCheckpoint = () => {
-  const project = editorStore.state.history.present
-  if (!project.id) throw new AgentError('no_project', 'Open a project first')
-  return project
-}
+import { checkRevision, currentRevision, openProject } from '../revision'
 
 const namedCheckpoint = (params: unknown) => {
-  const decoded = Schema.decodeUnknownResult(Named)(params)
+  const decoded = Schema.decodeUnknownResult(CheckpointRequest)(params)
   if (decoded._tag === 'Failure')
     throw new AgentError('bad_request', 'Invalid checkpoint name or revision')
   return decoded.success
-}
-
-const validateRevision = (expected?: number) => {
-  if (expected !== undefined && currentRevision() !== expected)
-    throw new AgentError(
-      'stale_state',
-      'The project changed since the agent last read it'
-    )
 }
 
 export const saveNamedCheckpoint: AgentCommandHandler = async (
@@ -41,8 +22,8 @@ export const saveNamedCheckpoint: AgentCommandHandler = async (
   context
 ) => {
   const request = namedCheckpoint(params)
-  const project = projectForCheckpoint()
-  validateRevision(request.ifRevision)
+  const project = openProject()
+  checkRevision(request.ifRevision)
   const saved = await saveCheckpoint(
     project,
     request.name,
@@ -65,7 +46,7 @@ export const saveNamedCheckpoint: AgentCommandHandler = async (
 }
 
 export const listCheckpoints: AgentCommandHandler = async () => {
-  const project = projectForCheckpoint()
+  const project = openProject()
   return {
     projectId: project.id,
     checkpoints: await listCheckpointMetadata(project.id),
@@ -77,7 +58,7 @@ export const deleteNamedCheckpoint: AgentCommandHandler = async (
   context
 ) => {
   const request = namedCheckpoint(params)
-  const project = projectForCheckpoint()
+  const project = openProject()
   if (!(await deleteCheckpoint(project.id, request.name, context.signal)))
     throw new AgentError(
       'not_found',
@@ -91,12 +72,12 @@ export const restoreCheckpoint: AgentCommandHandler = async (
   context
 ) => {
   const request = namedCheckpoint(params)
-  const project = projectForCheckpoint()
+  const project = openProject()
   const revision = currentRevision()
-  validateRevision(request.ifRevision)
+  checkRevision(request.ifRevision)
   const checkpoint = await loadCheckpoint(project.id, request.name)
   context.signal.throwIfAborted()
-  validateRevision(revision)
+  checkRevision(revision)
   if (!checkpoint)
     throw new AgentError(
       'not_found',

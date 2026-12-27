@@ -1,6 +1,7 @@
 import { canReverse, reverseClip, unreverseClip } from '@trimo/core'
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
+import { reportError } from '@/nexo/nexo'
 import {
   cancelDerivedJob,
   derivedJobs,
@@ -54,7 +55,11 @@ export const toggleReverse = async (
       signal: cancel ? AbortSignal.any([signal, cancel]) : signal,
       onProgress,
     })
-  }).catch((error: unknown) => (isCancelled(error) ? null : undefined))
+  }).catch((error: unknown) => {
+    if (isCancelled(error) || cancel?.aborted) return null
+    reportError(error, { area: 'reverse' })
+    return undefined
+  })
   shown.unsubscribe()
   if (reversed === null) {
     toast.dismiss(toastId)

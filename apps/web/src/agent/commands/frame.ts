@@ -10,6 +10,7 @@ import {
   transportGeneration,
 } from '@/editor/playback'
 import { previewCanvas } from '@/editor/preview-surface'
+import { decodeParams } from '../decode-params'
 import type { AgentCommandHandler } from '../dispatch'
 import { sourceContactSheet } from './contact-sheet'
 import { borrowPlayhead, scaledFrameSize } from './frame-model'
@@ -30,14 +31,11 @@ export const captureFrame: AgentCommandHandler = async (
   params,
   agentContext
 ) => {
-  const decoded = Schema.decodeUnknownResult(FrameParams)(params)
-  if (decoded._tag === 'Failure')
-    throw new AgentError(
-      'bad_request',
-      'Invalid frame capture request',
-      String(decoded.failure)
-    )
-  const options = decoded.success
+  const options = decodeParams(
+    FrameParams,
+    params,
+    'Invalid frame capture request'
+  )
   const sampling =
     Number(options.timesUs !== undefined) +
     Number(options.timeUs !== undefined) +
@@ -141,7 +139,7 @@ const captureCanvas = async (
 const nextPaint = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
-const base64 = async (blob: Blob) => {
+export const base64 = async (blob: Blob) => {
   const bytes = new Uint8Array(await blob.arrayBuffer())
   const chunks = Array.from(
     { length: Math.ceil(bytes.length / 32_768) },

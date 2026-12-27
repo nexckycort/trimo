@@ -44,19 +44,6 @@ const fakePlayback = (timeUs: number, rate: number) => {
 }
 
 describe('playhead after a frame capture', () => {
-  it('puts the playhead back and resumes playback', async () => {
-    const fake = fakePlayback(3_000_000, 1)
-    await borrowPlayhead(
-      fake.playback,
-      async () => {
-        fake.playback.seek(1_000_000)
-        return 1_000_000
-      },
-      async (frameUs) => frameUs
-    )
-    expect(fake.state).toEqual({ timeUs: 3_000_000, rate: 1 })
-  })
-
   it('resumes playback after capturing the frame at the playhead', async () => {
     const fake = fakePlayback(3_000_000, 1)
     await borrowPlayhead(
@@ -70,7 +57,7 @@ describe('playhead after a frame capture', () => {
     expect(fake.state).toEqual({ timeUs: 3_000_000, rate: 1 })
   })
 
-  it.each([2, -4])('restores shuttle playback at %sx', async (rate) => {
+  it.each([1, 2, -4])('restores playback at %sx', async (rate) => {
     const fake = fakePlayback(3_000_000, rate)
     await borrowPlayhead(
       fake.playback,

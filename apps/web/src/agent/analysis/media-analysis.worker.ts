@@ -1,8 +1,9 @@
 import type { ANALYSIS_KINDS } from '@trimo/agent'
 import { createLoudnessMeter } from '@trimo/core'
 import { registerHevc } from '@trimo/web-engine'
-import { ALL_FORMATS, AudioSampleSink, BlobSource, Input } from 'mediabunny'
+import { ALL_FORMATS, BlobSource, Input } from 'mediabunny'
 import { createOnsetDetector } from '@/editor/beats/onset'
+import { forEachPcmBlock } from '@/media/pcm-blocks'
 import { analyzeShots } from './shot-analysis'
 import { createSignalStats } from './signal-stats'
 
@@ -45,41 +46,16 @@ const analyze = async (request: MediaAnalysisRequest) => {
       ? createLoudnessMeter(track.numberOfChannels, track.sampleRate)
       : null
     const onset = wants.has('beats') ? createOnsetDetector() : null
-    let pcm = new Float32Array(0)
-    for await (const sample of new AudioSampleSink(track).samples(
-      request.startUs / 1e6,
-      request.endUs / 1e6
-    )) {
-      using audio = sample
-      const first = Math.max(
-        0,
-        Math.ceil(
-          ((request.startUs - audio.microsecondTimestamp) * audio.sampleRate) /
-            1e6
-        )
-      )
-      const end = Math.min(
-        audio.numberOfFrames,
-        Math.ceil(
-          ((request.endUs - audio.microsecondTimestamp) * audio.sampleRate) /
-            1e6
-        )
-      )
-      if (first >= end) continue
-      const length = (end - first) * audio.numberOfChannels
-      if (pcm.length < length) pcm = new Float32Array(length)
-      const block = pcm.subarray(0, length)
-      audio.copyTo(block, {
-        format: 'f32',
-        planeIndex: 0,
-        frameOffset: first,
-        frameCount: end - first,
-      })
-      const atUs = audio.microsecondTimestamp + (first * 1e6) / audio.sampleRate
-      stats.add(block, audio.numberOfChannels, audio.sampleRate, atUs)
-      loudness?.add(block, atUs)
-      onset?.add(block, audio.numberOfChannels, audio.sampleRate, atUs)
-    }
+    await forEachPcmBlock(
+      track,
+      request.startUs,
+      request.endUs,
+      (block, channels, sampleRate, atUs) => {
+        stats.add(block, channels, sampleRate, atUs)
+        loudness?.add(block, atUs)
+        onset?.add(block, channels, sampleRate, atUs)
+      }
+    )
     const measured = stats.finish()
     const reading = loudness?.finish()
     return {

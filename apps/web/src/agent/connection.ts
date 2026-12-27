@@ -76,7 +76,7 @@ export const connect = async (
   if (!connectGate.isCurrent(attempt)) return false
   setAgentCommandHandlers(commandHandlers)
   stopped = true
-  stopSocket(false)
+  stopSocket()
   stopped = false
   finalStatus = undefined
   retryCount = 0
@@ -257,7 +257,7 @@ const scheduleReconnect = (currentPairing: Pairing) => {
   }, delay)
 }
 
-const stopSocket = (removePairing: boolean) => {
+const stopSocket = () => {
   clearTimeout(retryTimer)
   dispatcher?.close()
   dispatcher = undefined
@@ -266,7 +266,6 @@ const stopSocket = (removePairing: boolean) => {
   socketCloseHandler = undefined
   socket?.close()
   socket = undefined
-  if (removePairing) removeSavedPairing()
 }
 
 const sendUnload = () => {

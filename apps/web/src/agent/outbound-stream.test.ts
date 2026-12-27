@@ -11,7 +11,9 @@ describe('outbound media streams', () => {
       if (typeof data === 'string') controls.push(JSON.parse(data))
       else frames.push(data)
     }, CHUNK_BYTES)
-    const bytes = new Uint8Array(5 * CHUNK_BYTES).fill(7)
+    const bytes = new Uint8Array(5 * CHUNK_BYTES)
+    for (let i = 0; i < 5; i++)
+      bytes.fill(i + 1, i * CHUNK_BYTES, (i + 1) * CHUNK_BYTES)
     const controller = new AbortController()
     const sending = streams.sendFile(
       'request-a',

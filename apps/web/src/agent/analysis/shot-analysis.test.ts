@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { pixelChange } from './shot-analysis'
+import { pixelChange } from '../pixel-change'
 
 test('detects a changed pixel even when both frames have the same color histogram', () => {
   const darkThenLight = new Uint8ClampedArray([

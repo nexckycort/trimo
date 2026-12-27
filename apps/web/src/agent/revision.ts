@@ -31,3 +31,9 @@ export const checkRevision = (expected: number | undefined) => {
       'The project changed since the agent last read it'
     )
 }
+
+export const openProject = () => {
+  const project = editorStore.state.history.present
+  if (!project.id) throw new AgentError('no_project', 'Open a project first')
+  return project
+}
