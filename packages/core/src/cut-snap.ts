@@ -1,4 +1,4 @@
-import type { Project } from './project.ts'
+import type { Marker, Project } from './project.ts'
 import { layoutClips, trimClip, trimRangeUs } from './timeline.ts'
 
 export const DEFAULT_CUT_SNAP_TOLERANCE_US = 200_000
@@ -14,41 +14,76 @@ export const snapCutsToBeats = (
   toleranceUs: number
 ): Project => snapAll(project, toleranceUs).project
 
-const snapAll = (project: Project, toleranceUs: number) =>
-  project.clips.slice(1).reduce<{ project: Project; snaps: CutSnap[] }>(
-    (state, { id }) => {
-      const next = snapCut(state.project, id, toleranceUs, state.snaps)
-      return next
-        ? { project: next.project, snaps: [...state.snaps, next.snap] }
-        : state
+const snapAll = (project: Project, toleranceUs: number) => {
+  const clips = [...project.clips]
+  const starts = [0]
+  const beats = unclaimedBeats(project.markers)
+  const snaps = project.clips.slice(1).flatMap((_, before): CutSnap[] => {
+    const from = Math.max(0, before - 1)
+    const around = { ...project, clips: clips.slice(from, before + 3) }
+    const originUs = starts[from]!
+    const next = snapCut(around, before - from, originUs, toleranceUs, beats)
+    const rolled = next?.clips ?? around.clips
+    starts[before] = originUs + layoutClips(rolled)[before - from]!.startUs
+    if (!next) return []
+    rolled.forEach((clip, at) => {
+      clips[from + at] = clip
+    })
+    beats.claim(next.snap.toUs)
+    return [next.snap]
+  })
+  return {
+    project: snaps.length === 0 ? project : { ...project, clips },
+    snaps,
+  }
+}
+
+const unclaimedBeats = (markers: readonly Marker[]) => {
+  const times = markers.map((marker) => marker.timeUs).sort((a, b) => a - b)
+  const claimed = new Set<number>()
+  const unclaimed = (from: number, step: 1 | -1) => {
+    let at = from
+    while (claimed.has(times[at]!)) at += step
+    return times[at]
+  }
+  return {
+    claim: (timeUs: number) => claimed.add(timeUs),
+    nearest: (timeUs: number) => {
+      let low = 0
+      let high = times.length
+      while (low < high) {
+        const middle = (low + high) >>> 1
+        if (times[middle]! < timeUs) low = middle + 1
+        else high = middle
+      }
+      const earlier = unclaimed(low - 1, -1)
+      const later = unclaimed(low, 1)
+      if (earlier === undefined || later === undefined) return earlier ?? later
+      if (timeUs - earlier === later - timeUs)
+        return markers.find(
+          (marker) => marker.timeUs === earlier || marker.timeUs === later
+        )?.timeUs
+      return timeUs - earlier < later - timeUs ? earlier : later
     },
-    { project, snaps: [] }
-  )
+  }
+}
 
 const snapCut = (
   project: Project,
-  clipId: string,
+  beforeIndex: number,
+  originUs: number,
   toleranceUs: number,
-  done: readonly CutSnap[]
+  beats: ReturnType<typeof unclaimedBeats>
 ) => {
   const placed = layoutClips(project.clips)
-  const index = placed.findIndex((clip) => clip.id === clipId)
-  const before = placed[index - 1]
+  const index = beforeIndex + 1
+  const before = placed[beforeIndex]
   const after = placed[index]
   if (!before || !after || before.transitionUs > 0) return null
-  const claimed = new Set(done.map((snap) => snap.toUs))
-  const target = project.markers
-    .filter((marker) => !claimed.has(marker.timeUs))
-    .reduce<number | null>(
-      (best, marker) =>
-        best === null ||
-        Math.abs(marker.timeUs - after.startUs) < Math.abs(best - after.startUs)
-          ? marker.timeUs
-          : best,
-      null
-    )
-  if (target === null) return null
-  const deltaUs = target - after.startUs
+  const fromUs = originUs + after.startUs
+  const target = beats.nearest(fromUs)
+  if (target === undefined) return null
+  const deltaUs = target - fromUs
   if (deltaUs === 0 || Math.abs(deltaUs) > toleranceUs) return null
   const tail = trimRangeUs(before, project.assets[before.assetId], 'end')
   const head = trimRangeUs(after, project.assets[after.assetId], 'start')
@@ -64,18 +99,17 @@ const snapCut = (
     deltaUs
   )
   const moved = layoutClips(rolled.clips)
-  const cutUs = moved[index]!.startUs
-  if (cutUs === after.startUs || Math.abs(cutUs - target) > DRIFT_US)
-    return null
+  const cutUs = originUs + moved[index]!.startUs
+  if (cutUs === fromUs || Math.abs(cutUs - target) > DRIFT_US) return null
   const holds = placed.every(
     (clip, at) =>
-      at === index - 1 ||
+      at === beforeIndex ||
       at === index ||
       Math.abs((moved[at]?.startUs ?? NaN) - clip.startUs) <= DRIFT_US
   )
   if (!holds) return null
   return {
-    project: rolled,
-    snap: { clipId, fromUs: after.startUs, toUs: target },
+    clips: rolled.clips,
+    snap: { clipId: after.id, fromUs, toUs: target },
   }
 }
