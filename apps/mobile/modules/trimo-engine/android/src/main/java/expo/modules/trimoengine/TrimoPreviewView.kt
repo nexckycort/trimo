@@ -135,6 +135,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       awaitingFirstFrame = false
       redrawDeadlineMs = 0L
       heldFrame.dropAfter(REDRAW_FRAME_MS)
+      if (seekInFlight && !redrawPending && scrubTargetMs == seekTargetMs) scrubTargetMs = C.TIME_UNSET
       if (seekInFlight) onSeekSettled()
       if (!seekInFlight) flushSeek()
       if (surfaceRedrawPending) onSurfaceRedrawn()
