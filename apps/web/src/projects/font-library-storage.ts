@@ -1,6 +1,6 @@
 import { createStore } from '@tanstack/react-store'
 import {
-  decodeFontLibrary,
+  readFontLibrary,
   encodeFontLibrary,
   type ImportedFont,
   mergeFonts,
@@ -17,7 +17,9 @@ export const withFontLibrary = <T>(
   run: (fonts: readonly ImportedFont[]) => Promise<T>
 ) =>
   navigator.locks.request(FONT_LIBRARY_PATH, async () => {
-    const fonts = decodeFontLibrary((await readText(FONT_LIBRARY_PATH)) ?? '')
+    const content = await readText(FONT_LIBRARY_PATH)
+    const fonts = content === null ? [] : readFontLibrary(content)
+    if (!fonts) throw new Error('Unreadable font library')
     fontLibraryStore.setState(() => fonts)
     return run(fonts)
   })

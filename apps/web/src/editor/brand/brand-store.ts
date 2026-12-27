@@ -4,14 +4,13 @@ import {
   addBrandColor,
   type BrandKit,
   type BrandLibrary,
-  decodeBrandLibrary,
+  readBrandLibrary,
   defaultBrandLibrary,
   encodeBrandLibrary,
   rememberColor,
   unusedMediaFiles,
   updateActiveKit,
 } from '@trimo/core'
-import { Option } from 'effect'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
@@ -24,11 +23,18 @@ const initial = defaultBrandLibrary(
 )
 const store = createStore(initial)
 
-const readLibrary = async () =>
-  Option.getOrElse(
-    decodeBrandLibrary((await readText(PATH)) ?? ''),
-    () => initial
+const readLibrary = async () => {
+  const json = await readText(PATH)
+  if (json === null) return initial
+  const decoded = readBrandLibrary(json)
+  if (decoded._tag === 'Ok') return decoded.library
+  toast.error(
+    decoded._tag === 'FromNewerVersion'
+      ? strings.brand.fromNewerVersion
+      : strings.brand.corrupt
   )
+  return null
+}
 
 export const brandMediaPath = (file: string) => `brand/${file}`
 
@@ -39,7 +45,7 @@ export function useBrandLibrary<T>(select: (library: BrandLibrary) => T) {
     loaded ??= navigator.locks
       .request(PATH, async () => {
         const library = await readLibrary()
-        store.setState(() => library)
+        if (library) store.setState(() => library)
       })
       .catch(() => {
         loaded = undefined
@@ -64,6 +70,7 @@ export const updateBrandLibrary = (
   navigator.locks
     .request(PATH, async () => {
       const library = await readLibrary()
+      if (!library) return false
       const next = await change(library)
       if (next !== library) await writeText(PATH, encodeBrandLibrary(next))
       store.setState(() => next)
@@ -72,14 +79,12 @@ export const updateBrandLibrary = (
           removeFile(brandMediaPath(file))
         )
       )
+      return true
     })
-    .then(
-      () => true,
-      () => {
-        toast.error(strings.webBrand.failed)
-        return false
-      }
-    )
+    .catch(() => {
+      toast.error(strings.webBrand.failed)
+      return false
+    })
 
 export const updateBrandKit = (change: (kit: BrandKit) => BrandKit) =>
   updateBrandLibrary((library) => updateActiveKit(library, change))

@@ -619,7 +619,7 @@ export {
   applyClipLook,
   ClipLook,
   clipLookOf,
-  decodeLookPresets,
+  readLookPresets,
   deleteLookPreset,
   encodeLookPresets,
   LookPreset,

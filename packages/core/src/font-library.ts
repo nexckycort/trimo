@@ -17,9 +17,9 @@ export type FontImport =
   | { _tag: 'Duplicate'; font: ImportedFont }
   | { _tag: 'New'; font: ImportedFont; fileName: string }
 
-export const decodeFontLibrary = (json: string): readonly ImportedFont[] =>
+export const readFontLibrary = (json: string) =>
   Option.match(decode(json), {
-    onNone: () => [],
+    onNone: () => null,
     onSome: (library) => library.fonts,
   })
 

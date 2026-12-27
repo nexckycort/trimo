@@ -248,6 +248,8 @@ export function ProjectsScreen() {
       />
       <ShareProjectDialogs sharing={sharing} />
       <DeleteDialog
+        title={strings.projects.deleteTitle}
+        message={strings.projects.deleteMessage}
         open={deleting.open}
         onOpenChange={(open) =>
           setDeleting((current) => ({ ...current, open }))

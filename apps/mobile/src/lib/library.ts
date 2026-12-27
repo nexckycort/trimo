@@ -1,8 +1,7 @@
-import type { Asset } from '@trimo/core'
+import { type Asset, orphanedAssets } from '@trimo/core'
 import { Directory, File, Paths } from 'expo-file-system'
 import { rebaseDocumentUris } from './document-uris'
 import { deleteMediaFiles } from './media-cleanup'
-import { orphanedAssets } from './orphaned-assets'
 
 export const projectsDir = () => libraryDir('projects')
 
@@ -43,7 +42,11 @@ export const deleteUnreferencedMedia = async (
   deleteMediaFiles(orphanedAssets(assets, others))
 }
 
-const libraryDir = (name: string) => {
+export const mediaDir = () => libraryDir('media')
+export const proxiesDir = () => libraryDir('proxies')
+export const lutsDir = () => libraryDir('luts')
+
+export const libraryDir = (name: string) => {
   const dir = new Directory(Paths.document, name)
   if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
   return dir

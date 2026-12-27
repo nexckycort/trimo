@@ -13,13 +13,15 @@ import { strings } from '@/i18n/strings'
 
 export function DeleteDialog({
   open,
-  title = strings.projects.deleteTitle,
-  message = strings.projects.deleteMessage,
+  title,
+  message,
+  actionLabel = strings.common.delete,
   onOpenChange,
   onDelete,
 }: {
   open: boolean
-  title?: string
+  title: string
+  actionLabel?: string
   message?: string
   onOpenChange: (open: boolean) => void
   onDelete: () => void
@@ -29,14 +31,16 @@ export function DeleteDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{message}</AlertDialogDescription>
+          {message ? (
+            <AlertDialogDescription>{message}</AlertDialogDescription>
+          ) : null}
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>
             <ButtonText>{strings.common.cancel}</ButtonText>
           </AlertDialogCancel>
           <AlertDialogAction variant='destructive' onPress={onDelete}>
-            <ButtonText>{strings.common.delete}</ButtonText>
+            <ButtonText>{actionLabel}</ButtonText>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

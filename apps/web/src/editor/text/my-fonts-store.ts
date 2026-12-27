@@ -7,12 +7,15 @@ import {
   mergeFonts,
   planFontImport,
   type Project,
-  toggleBrandFont,
+  forgetBrandFont,
   usedFonts,
 } from '@trimo/core'
 import { useEffect, useMemo } from 'react'
+import { toast } from 'sonner'
+import { strings } from '@/i18n/strings'
+import { reportError } from '@/nexo/nexo'
 import {
-  fontLibraryStore as store,
+  fontLibraryStore,
   FONTS_DIR,
   saveFontLibrary,
   withFontLibrary,
@@ -26,11 +29,14 @@ import { TEXT_FONTS, type TextFont } from './fonts'
 
 const faces = new Set<string>()
 
-let loaded: Promise<unknown> | undefined
+let loaded: Promise<boolean> | undefined
 
 export const loadMyFonts = () => {
-  loaded ??= withFontLibrary(async () => {}).catch(() => {
+  loaded ??= withFontLibrary(async () => true).catch((error: unknown) => {
     loaded = undefined
+    reportError(error, { area: 'font-load' })
+    toast.error(strings.fonts.readFailed)
+    return false
   })
   return loaded
 }
@@ -39,7 +45,7 @@ export const useMyFonts = () => {
   useEffect(() => {
     void loadMyFonts()
   }, [])
-  return useSelector(store, (fonts) => fonts)
+  return useSelector(fontLibraryStore, (fonts) => fonts)
 }
 
 const registerFace = (font: ImportedFont) => {
@@ -84,7 +90,7 @@ export const useTextFonts = (): readonly TextFont[] => {
 }
 
 export const withFont = (project: Project, id: string) => {
-  const font = store.state.find((mine) => mine.id === id)
+  const font = fontLibraryStore.state.find((mine) => mine.id === id)
   return font ? addProjectFont(project, font) : project
 }
 
@@ -122,12 +128,7 @@ export const removeFont = async (id: string) => {
     return found
   })
   if (!font) return
-  await updateBrandLibrary((library) => ({
-    ...library,
-    kits: library.kits.map((kit) =>
-      kit.fonts.includes(id) ? toggleBrandFont(kit, id) : kit
-    ),
-  }))
+  await updateBrandLibrary((library) => forgetBrandFont(library, id))
   if (editorStore.state.history.present.fonts?.[id]) return
   await deleteUnreferencedMedia([font])
 }

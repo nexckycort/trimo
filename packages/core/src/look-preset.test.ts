@@ -5,7 +5,7 @@ import {
   addLookPreset,
   applyClipLook,
   clipLookOf,
-  decodeLookPresets,
+  readLookPresets,
   deleteLookPreset,
   encodeLookPresets,
   type LookPreset,
@@ -162,19 +162,19 @@ describe('saved presets', () => {
   test('survive a save', () => {
     const presets = [preset('a', 'A'), preset('b', 'B')]
 
-    expect(decodeLookPresets(encodeLookPresets(presets))).toEqual(presets)
+    expect(readLookPresets(encodeLookPresets(presets))).toEqual(presets)
   })
 
-  test('a damaged file has no presets', () => {
-    expect(decodeLookPresets('{"presets":[')).toEqual([])
+  test('a damaged file is rejected', () => {
+    expect(readLookPresets('{"presets":[')).toBeNull()
   })
 
-  test('a preset this version cannot read is dropped, the rest are kept', () => {
+  test('rejects an incomplete library to prevent overwriting unreadable presets', () => {
     const json = encodeLookPresets([preset('a', 'A'), preset('b', 'B')])
 
     expect(
-      decodeLookPresets(json.replace('"filter":"mono"', '"filter":"neon"'))
-    ).toEqual([preset('b', 'B')])
+      readLookPresets(json.replace('"filter":"mono"', '"filter":"neon"'))
+    ).toBeNull()
   })
 
   test('presets saved before the newer adjustments open with them at zero', () => {
@@ -194,7 +194,7 @@ describe('saved presets', () => {
       ],
     })
 
-    expect(decodeLookPresets(json).at(0)?.adjust).toEqual({
+    expect(readLookPresets(json)?.at(0)?.adjust).toEqual({
       ...NEUTRAL_ADJUSTMENTS,
       contrast: 0.2,
     })

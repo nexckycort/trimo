@@ -13,16 +13,7 @@ import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { memo, useState } from 'react'
 import { FlatList, Share, Text, useWindowDimensions, View } from 'react-native'
-import { BrandNameDialog } from '@/brand/brand-name-dialog'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { NameDialog } from '@/components/name-dialog'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -35,6 +26,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { toast } from '@/components/ui/toast-store'
 import { strings } from '@/i18n/strings'
+import { DeleteDialog } from '@/projects/delete-dialog'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { useTool, useToolState } from '../tools/tool-context'
 import { FilterCard } from './filter-card'
@@ -64,10 +56,21 @@ export function LookPresets({ clip }: { clip: Clip }) {
     void Haptics.selectionAsync()
     edit((project) => applyClipLook(project, clip.id, preset))
   }
-  const save = (name: string) => {
-    if (naming?.mode === 'rename') renamePreset(naming.preset.id, name)
+  const save = async (name: string) => {
+    if (
+      naming?.mode === 'rename' &&
+      !(await renamePreset(naming.preset.id, name))
+    )
+      return
     if (naming?.mode === 'save') {
-      saveLookPreset({ id: randomUUID(), name, ...clipLookOf(clip, luts) })
+      if (
+        !(await saveLookPreset({
+          id: randomUUID(),
+          name,
+          ...clipLookOf(clip, luts),
+        }))
+      )
+        return
       toast(strings.filters.presetSaved)
     }
     setNaming(null)
@@ -129,7 +132,7 @@ export function LookPresets({ clip }: { clip: Clip }) {
           }
         />
       )}
-      <BrandNameDialog
+      <NameDialog
         open={naming !== null}
         title={
           naming?.mode === 'rename'
@@ -142,39 +145,23 @@ export function LookPresets({ clip }: { clip: Clip }) {
             ? naming.preset.name
             : strings.filters.defaultPresetName(presets.length + 1)
         }
+        maxLength={40}
         required
         onOpenChange={(open) => {
           if (!open) setNaming(null)
         }}
         onSave={save}
       />
-      <AlertDialog
+      <DeleteDialog
         open={deleting !== null}
+        title={strings.filters.deletePresetConfirm(deleting?.name ?? '')}
         onOpenChange={(open) => {
           if (!open) setDeleting(null)
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {strings.filters.deletePresetConfirm(deleting?.name ?? '')}
-            </AlertDialogTitle>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <ButtonText>{strings.common.cancel}</ButtonText>
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant='destructive'
-              onPress={() => {
-                if (deleting) deletePreset(deleting.id)
-              }}
-            >
-              <ButtonText>{strings.common.delete}</ButtonText>
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onDelete={() => {
+          if (deleting) void deletePreset(deleting.id)
+        }}
+      />
     </View>
   )
 }

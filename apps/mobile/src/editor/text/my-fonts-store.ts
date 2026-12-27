@@ -1,5 +1,5 @@
 import {
-  decodeFontLibrary,
+  readFontLibrary,
   encodeFontLibrary,
   type FontImport,
   type ImportedFont,
@@ -13,7 +13,7 @@ import * as DocumentPicker from 'expo-document-picker'
 import { File, Paths } from 'expo-file-system'
 import { loadAsync } from 'expo-font'
 import { create } from 'zustand'
-import { forgetBrandFont } from '@/brand/brand-store'
+import { removeBrandFont } from '@/brand/brand-store'
 import { busyWhile } from '@/lib/busy'
 import { rebaseDocumentUris } from '@/lib/document-uris'
 import {
@@ -27,18 +27,21 @@ import { useEditor } from '../editor-store'
 const savedFonts = () => {
   const file = fontLibraryFile()
   return file.exists
-    ? decodeFontLibrary(rebaseDocumentUris(file.textSync(), Paths.document.uri))
+    ? readFontLibrary(rebaseDocumentUris(file.textSync(), Paths.document.uri))
     : []
 }
+
+const initial = savedFonts()
 
 export const useMyFonts = create<{
   fonts: readonly ImportedFont[]
   loaded: readonly string[]
-}>()(() => ({ fonts: savedFonts(), loaded: [] }))
+}>()(() => ({ fonts: initial ?? [], loaded: [] }))
 
-const saveFonts = (fonts: readonly ImportedFont[]) => {
+const saveFonts = async (fonts: readonly ImportedFont[]) => {
+  if (!initial) throw new Error('Unreadable font library')
+  await fontLibraryFile().write(encodeFontLibrary(fonts))
   useMyFonts.setState({ fonts })
-  return fontLibraryFile().write(encodeFontLibrary(fonts))
 }
 
 const loading = new Set<string>()
@@ -62,6 +65,7 @@ export const loadImportedFont = (id: string) => {
 export const importFont = () => busyWhile(pickFont)
 
 const pickFont = async (): Promise<FontImport | null> => {
+  if (!initial) return { _tag: 'Invalid' }
   const result = await DocumentPicker.getDocumentAsync({
     type: '*/*',
     copyToCacheDirectory: true,
@@ -105,7 +109,7 @@ export const removeFont = async (id: string) => {
   const font = fonts.find((mine) => mine.id === id)
   if (!font) return
   await saveFonts(fonts.filter((mine) => mine.id !== id))
-  forgetBrandFont(id)
+  removeBrandFont(id)
   if (useEditor.getState().history.present.fonts?.[id]) return
   await deleteUnreferencedMedia([font], [])
 }

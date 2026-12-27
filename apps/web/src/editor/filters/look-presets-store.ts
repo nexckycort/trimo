@@ -1,7 +1,7 @@
 import { createStore, useSelector } from '@tanstack/react-store'
 import {
   addLookPreset,
-  decodeLookPresets,
+  readLookPresets,
   deleteLookPreset,
   encodeLookPresets,
   type LookPreset,
@@ -16,8 +16,12 @@ import { readText, requestPersistence, writeText } from '@/storage/opfs'
 
 const store = createStore<LookPreset[]>([])
 
-const readPresets = async () =>
-  decodeLookPresets((await readText(LOOK_PRESETS_PATH)) ?? '')
+const readPresets = async () => {
+  const content = await readText(LOOK_PRESETS_PATH)
+  const presets = content === null ? [] : readLookPresets(content)
+  if (!presets) throw new Error('Unreadable look presets')
+  return presets
+}
 
 let loaded: Promise<unknown> | undefined
 

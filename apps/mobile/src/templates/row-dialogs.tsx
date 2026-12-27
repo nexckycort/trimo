@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { NameDialog } from '@/components/name-dialog'
+import { strings } from '@/i18n/strings'
 import { DeleteDialog } from '@/projects/delete-dialog'
-import { RenameDialog } from '@/projects/rename-dialog'
 
 type Request = { open: 'rename' | 'delete' | null; id: string; name: string }
 
@@ -17,7 +18,7 @@ export const useRowDialogs = () => {
 
 export function RowDialogs({
   request,
-  words,
+  words = strings.projects,
   onClose,
   onRename,
   onDelete,
@@ -33,20 +34,22 @@ export function RowDialogs({
   }
   return (
     <>
-      <RenameDialog
+      <NameDialog
+        required
+        label={strings.projects.nameLabel}
         open={request.open === 'rename'}
         name={request.name}
-        title={words?.renameTitle}
+        title={words.renameTitle}
         onOpenChange={onOpenChange}
-        onRename={(name) => {
+        onSave={(name) => {
           onClose()
           onRename(request.id, name)
         }}
       />
       <DeleteDialog
         open={request.open === 'delete'}
-        title={words?.deleteTitle}
-        message={words?.deleteMessage}
+        title={words.deleteTitle}
+        message={words.deleteMessage}
         onOpenChange={onOpenChange}
         onDelete={() => onDelete(request.id)}
       />

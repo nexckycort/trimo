@@ -85,17 +85,13 @@ export const deleteLookPreset = (
 ): LookPreset[] => presets.filter((preset) => preset.id !== id)
 
 const decodeSaved = Schema.decodeUnknownOption(
-  Schema.fromJsonString(
-    Schema.Struct({ presets: Schema.Array(Schema.Unknown) })
-  )
+  Schema.fromJsonString(Schema.Struct({ presets: Schema.Array(LookPreset) }))
 )
-const decodePreset = Schema.decodeUnknownOption(LookPreset)
 
-export const decodeLookPresets = (json: string): LookPreset[] =>
+export const readLookPresets = (json: string) =>
   Option.match(decodeSaved(json), {
-    onNone: () => [],
-    onSome: (saved) =>
-      saved.presets.flatMap((entry) => Option.toArray(decodePreset(entry))),
+    onNone: () => null,
+    onSome: (saved) => [...saved.presets],
   })
 
 export const encodeLookPresets = (presets: readonly LookPreset[]) =>

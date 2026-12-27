@@ -5,7 +5,7 @@ import { FONT_CATALOG, FONT_CATEGORIES, matchesSearch } from './font-catalog.ts'
 import { parseFont } from './font-file.ts'
 import {
   addProjectFont,
-  decodeFontLibrary,
+  readFontLibrary,
   encodeFontLibrary,
   mergeFonts,
   planFontImport,
@@ -42,7 +42,7 @@ const withText = (): Project =>
   addText(projectWith(videoAsset('video', 5_000_000)), 'text', 0, 'Hello')
 
 describe('FONT_CATALOG', () => {
-  test('has at least 30 families in every category, without repeats', () => {
+  test('has at least 30 distinct families and covers every category', () => {
     const families = FONT_CATALOG.filter((font) => font.id !== SYSTEM_FONT)
     expect(families.length).toBeGreaterThanOrEqual(30)
     expect(new Set(families.map((font) => font.id)).size).toBe(families.length)
@@ -118,9 +118,9 @@ describe('planFontImport', () => {
   })
 })
 
-test('the library survives a round trip and a damaged file opens empty', () => {
-  expect(decodeFontLibrary(encodeFontLibrary([brand]))).toEqual([brand])
-  expect(decodeFontLibrary('{')).toEqual([])
+test('the library survives a round trip and a damaged file is rejected', () => {
+  expect(readFontLibrary(encodeFontLibrary([brand]))).toEqual([brand])
+  expect(readFontLibrary('{')).toBeNull()
 })
 
 describe('project fonts', () => {

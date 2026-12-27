@@ -76,8 +76,11 @@ export function SharedPresetScreen() {
               testID='shared-preset-add'
               onPress={() => {
                 const name = uniquePresetName(presets, preset.name)
-                saveLookPreset({ ...preset, id: randomUUID(), name })
-                setAdded(name)
+                void saveLookPreset({ ...preset, id: randomUUID(), name }).then(
+                  (saved) => {
+                    if (saved) setAdded(name)
+                  }
+                )
               }}
             >
               <ButtonText>{strings.filters.importPreset}</ButtonText>
