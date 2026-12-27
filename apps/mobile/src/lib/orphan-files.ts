@@ -1,16 +1,13 @@
-import { isGalleryUri } from '@trimo/core'
+import { isGalleryUri, type KeepGoing, unreferenced } from '@trimo/core'
 
 export const unreferencedFiles = async (
   names: readonly string[],
-  readers: readonly (() => Promise<string>)[]
-): Promise<readonly string[]> => {
-  const [read, ...rest] = readers
-  if (!read || names.length === 0) return names
-  const text = await read()
-  return unreferencedFiles(
-    names.filter((name) => !text.includes(referenceOf(name))),
-    rest
-  )
+  readers: readonly (() => Promise<string>)[],
+  keepGoing: KeepGoing
+) => {
+  const refs = names.map(referenceOf)
+  const orphaned = await unreferenced(refs, readers, keepGoing)
+  return orphaned && names.filter((_, index) => orphaned.has(refs[index]!))
 }
 
 export const referenceOf = (path: string) => {

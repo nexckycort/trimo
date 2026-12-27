@@ -5,6 +5,8 @@ import {
   unreferencedFiles,
 } from './orphan-files'
 
+const always = async () => true
+
 describe('unreferencedFiles', () => {
   test('keeps files any text mentions by id, whatever the extension', async () => {
     expect(
@@ -15,7 +17,8 @@ describe('unreferencedFiles', () => {
           'media/b2.jpg',
           'luts/c3.cube',
         ],
-        [async () => '{"id":"a1"}', async () => '{"past":["\\"c3\\""]}']
+        [async () => '{"id":"a1"}', async () => '{"past":["\\"c3\\""]}'],
+        always
       )
     ).toEqual(['media/b2.jpg'])
   })
@@ -26,7 +29,11 @@ describe('unreferencedFiles', () => {
       reads.push(text)
       return text
     }
-    await unreferencedFiles(['media/a1.mp4'], [reader('a1'), reader('history')])
+    await unreferencedFiles(
+      ['media/a1.mp4'],
+      [reader('a1'), reader('history')],
+      always
+    )
     expect(reads).toEqual(['a1'])
   })
 
@@ -34,9 +41,25 @@ describe('unreferencedFiles', () => {
     expect(
       unreferencedFiles(
         ['media/a1.mp4'],
-        [() => Promise.reject(new Error('unreadable'))]
+        [() => Promise.reject(new Error('unreadable'))],
+        always
       )
     ).rejects.toThrow('unreadable')
+  })
+
+  test('reports nothing when it is interrupted before the last text', async () => {
+    const visit = { active: true }
+    const leave = async () => {
+      visit.active = false
+      return ''
+    }
+    expect(
+      await unreferencedFiles(
+        ['media/a1.mp4', 'media/b2.jpg'],
+        [leave, async () => 'a1'],
+        async () => visit.active
+      )
+    ).toBeNull()
   })
 })
 

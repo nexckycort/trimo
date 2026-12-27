@@ -1,7 +1,8 @@
-import { type Asset, orphanedAssets } from '@trimo/core'
+import { type Asset, readAhead, unreferenced } from '@trimo/core'
 import { Directory, File, Paths } from 'expo-file-system'
 import { rebaseDocumentUris } from './document-uris'
-import { deleteMediaFiles } from './media-cleanup'
+import { deleteMediaInSlices } from './media-cleanup'
+import { timeSlices } from './time-slices'
 
 export const projectsDir = () => libraryDir('projects')
 
@@ -29,17 +30,24 @@ export const deleteUnreferencedMedia = async (
 ) => {
   if (assets.length === 0) return
   const own = new Set(ownFiles.map((file) => file.uri))
-  const others = await Promise.all(
-    [
-      ...filesIn(projectsDir()),
-      ...filesIn(templatesDir()),
-      lookPresetsFile(),
-      fontLibraryFile(),
-    ]
-      .filter((file) => file.exists && !own.has(file.uri))
-      .map((file) => file.text())
+  const keepGoing = timeSlices()
+  const orphaned = await unreferenced(
+    assets.map((asset) => asset.id),
+    readAhead(
+      [
+        ...filesIn(projectsDir()),
+        ...filesIn(templatesDir()),
+        ...[lookPresetsFile(), fontLibraryFile()].filter((file) => file.exists),
+      ]
+        .filter((file) => !own.has(file.uri))
+        .map((file) => () => file.text())
+    ),
+    keepGoing
   )
-  deleteMediaFiles(orphanedAssets(assets, others))
+  await deleteMediaInSlices(
+    assets.filter((asset) => orphaned?.has(asset.id)),
+    keepGoing
+  )
 }
 
 export const mediaDir = () => libraryDir('media')
