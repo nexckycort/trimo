@@ -129,7 +129,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     }
 
     override fun onRenderedFirstFrame() {
-      EngineActivity.proxyWindow.rendered()
+      EngineActivity.proxyWindow.rendered(SystemClock.uptimeMillis())
       trace("frame")
       // Not on READY: seeking while the previous frame is still in flight can hang Media3's flush.
       awaitingFirstFrame = false
@@ -201,10 +201,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     timeline = parsed
     if (canvasChanged) requestLayout()
     val layered = OverlayLayers.isLayered(parsed)
-    if (!hasComposition) {
-      EngineActivity.proxyWindow.opening(SystemClock.uptimeMillis(), layered)
-      return applyTimeline()
-    }
+    EngineActivity.proxyWindow.timeline(SystemClock.uptimeMillis(), layered, !hasComposition)
+    if (!hasComposition) return applyTimeline()
     val shown = live
     val next = parsed.withRealtimeMattes()
     if (shown != null && !timelineDirty && !building && shown.accepts(next)) {
@@ -259,7 +257,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (enabled == scrubbing) return
     scrubbing = enabled
     scrubPacing.reset()
-    EngineActivity.proxyWindow.scrub(SystemClock.uptimeMillis())
+    EngineActivity.proxyWindow.scrub(SystemClock.uptimeMillis(), enabled)
     if (enabled) {
       scrubTarget.positionMs = C.TIME_UNSET
       player?.volume = 0f
