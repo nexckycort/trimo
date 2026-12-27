@@ -1,3 +1,5 @@
+import { appendFileSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
@@ -19,6 +21,26 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
     icons({ compiler: 'jsx', jsx: 'react' }),
+    {
+      name: 'pages-asset-headers',
+      apply: 'build',
+      writeBundle(options, bundle) {
+        if (!options.dir) return
+        const headers = join(options.dir, '_headers')
+        const existing = readFileSync(headers, 'utf8').match(/^\S/gm) ?? []
+        const rules = Object.keys(bundle)
+          .filter((file) =>
+            /^assets\/[\w.-]+-[\w-]{8}\.(js|css|wasm)$/.test(file)
+          )
+          .sort()
+          .slice(0, Math.max(0, 100 - existing.length))
+          .map(
+            (file) =>
+              `\n/${file}\n  Cache-Control: public, max-age=31536000, immutable\n`
+          )
+        appendFileSync(headers, rules.join(''))
+      },
+    },
   ],
   define: {
     'import.meta.env.VITE_TRIMO_VERSION': JSON.stringify(packageJson.version),
