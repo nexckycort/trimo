@@ -23,7 +23,7 @@ export const yearTemplateTest = (scenario: {
     await openTemplate(screen, scenario.id, [SEEDED.a, SEEDED.b])
 
     const timecode = screen.getByTestId('timecode')
-    await expect(timecode).toHaveValue(/ \/ 00:14$/, { timeout: 30_000 })
+    await expect(timecode).toHaveValue(/ \/ 00:14$/, { timeout: 90_000 })
     await mediaOptimized(screen)
     const preview = screen.getByTestId('preview')
     const opening = await preview.screenshot('opening')

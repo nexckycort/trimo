@@ -277,7 +277,7 @@ export const startFakePhone = async (options: {
     uploadOffsets,
     wrongCode,
     stop: async () => {
-      server.stop(true)
+      await server.stop()
       await rm(work, { recursive: true, force: true })
     },
   }

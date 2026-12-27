@@ -38,7 +38,11 @@ flow(
     const steps = (await history(page)).steps
     await recorder.getByRole('button', { name: 'Start recording' }).click()
     const timer = recorder.getByRole('timer', { name: 'Recording time' })
-    await timer.waitFor()
+    await until(
+      () => timer.textContent(),
+      (text) => (text ?? '').endsWith('00:01'),
+      'the recording is under way'
+    )
     await recorder.getByRole('button', { name: 'Pause recording' }).click()
     await recorder.getByRole('button', { name: 'Resume recording' }).click()
     await until(

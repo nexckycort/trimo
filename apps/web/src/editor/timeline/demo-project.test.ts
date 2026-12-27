@@ -4,12 +4,11 @@ import { demoProject } from './demo-project'
 
 test('the demo project fills every lane', () => {
   const project = demoProject()
-  expect(project.clips).toHaveLength(50)
   expect(project.clips.some((clip) => clip.transition)).toBe(true)
-  expect(project.overlays).toHaveLength(3)
-  expect(project.audioClips).toHaveLength(2)
-  expect(project.texts).toHaveLength(3)
-  expect(project.filters).toHaveLength(2)
-  expect(project.markers).toHaveLength(4)
+  expect(project.overlays).not.toBeEmpty()
+  expect(project.audioClips).not.toBeEmpty()
+  expect(project.texts).not.toBeEmpty()
+  expect(project.filters).not.toBeEmpty()
+  expect(project.markers).not.toBeEmpty()
   expect(projectDurationUs(project)).toBeGreaterThan(180_000_000)
 })

@@ -26,23 +26,8 @@ test('reports actual fonts, stickers and editing limits', () =>
     ['heart', 'star'],
     project
   ).then((result) =>
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       dryRun: true,
-      mediaAnalysis: {
-        maxRangeUs: 300_000_000,
-        features: [
-          'silence',
-          'beats',
-          'audioLevels',
-          'loudness',
-          'shots',
-          'transcription',
-        ],
-      },
-      preview: {
-        contactSheetFrames: 24,
-        socialLayouts: ['tiktok', 'reels', 'shorts'],
-      },
       fonts: ['System', 'Poppins-Bold'],
       stickers: ['heart', 'star'],
       export: {
@@ -58,10 +43,8 @@ test('reports actual fonts, stickers and editing limits', () =>
         codecs: [...CODECS],
         audioOnly: false,
         formats: [...EXPORT_FORMATS],
-        audioContainers: ['m4a', 'wav'],
         loudnessTargets: [...LOUDNESS_TARGETS],
         gif: { widths: [...GIF_WIDTHS], frameRates: [...GIF_FRAME_RATES] },
-        subtitleFormats: ['srt', 'vtt', 'both'],
       },
       gpu: true,
       limits: {

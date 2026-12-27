@@ -21,7 +21,7 @@ for module in common effect; do
   aar="$ENGINE/maven/androidx/media3/media3-$module/$version-trimo.$revision/media3-$module-$version-trimo.$revision.aar"
   if [ -z "$revision" ]; then
     aar="$WORK/$module.aar"
-    curl -fsSL "$google/androidx/media3/media3-$module/$version/media3-$module-$version.aar" -o "$aar"
+    curl -fsSL --retry 5 --retry-all-errors "$google/androidx/media3/media3-$module/$version/media3-$module-$version.aar" -o "$aar"
   fi
   echo "media3-$module $version${revision:+-trimo.$revision}"
   unzip -qp "$aar" classes.jar > "$WORK/$module.jar"
@@ -30,7 +30,7 @@ done
 for jar in "$central/com/google/guava/guava/33.4.8-android/guava-33.4.8-android.jar" \
   "$central/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar" \
   "$google/androidx/annotation/annotation-jvm/1.9.1/annotation-jvm-1.9.1.jar"; do
-  curl -fsSL "$jar" -o "$WORK/$(basename "$jar")"
+  curl -fsSL --retry 5 --retry-all-errors "$jar" -o "$WORK/$(basename "$jar")"
   classpath="$classpath:$WORK/$(basename "$jar")"
 done
 classpath="$classpath:$android_jar"

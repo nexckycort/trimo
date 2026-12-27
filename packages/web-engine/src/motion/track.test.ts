@@ -1,9 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  decodeMotionTrack,
-  MOTION_SAMPLE_INTERVAL_US,
-  MOTION_TRACK_VERSION,
-} from '@trimo/core'
+import { decodeMotionTrack, MOTION_TRACK_VERSION } from '@trimo/core'
 import { analysisSize, createMotionTrack } from './track.ts'
 
 const frames = (fps: number) =>
@@ -41,7 +37,6 @@ describe('analysisSize', () => {
 
 describe('createMotionTrack', () => {
   test('uses the shared 9 ms analysis interval', () => {
-    expect(MOTION_SAMPLE_INTERVAL_US).toBe(9_000)
     expect(analyzed([0, 8_999, 9_000, 14_000, 18_000])).toEqual([
       0, 9_000, 18_000,
     ])

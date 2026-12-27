@@ -75,12 +75,14 @@ for (const scenario of [
     await expect(timecode).toHaveValue(/^00:1[89] \/ /, { timeout: 60_000 })
     const before = await screen.getByTestId('preview').screenshot('after-cut')
     await expect(timecode).toHaveValue(/^00:2[01] \/ /)
-    expect(
-      pixelDifference(
-        before,
-        await screen.getByTestId('preview').screenshot('moving')
+    await expect
+      .poll(async () =>
+        pixelDifference(
+          before,
+          await screen.getByTestId('preview').screenshot('moving')
+        )
       )
-    ).toBeGreaterThan(0.005)
+      .toBeGreaterThan(0.005)
     await expect(screen.getByRole('button', 'Play')).toBeVisible({
       timeout: 10_000,
     })

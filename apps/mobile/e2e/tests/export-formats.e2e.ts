@@ -98,7 +98,7 @@ test.describe('with captions', () => {
   }) => {
     const subtitles = screen.getByRole('switch', 'Also save subtitles')
     await subtitles.tap()
-    const vtt = screen.getByLabel(/^VTT$/)
+    const vtt = screen.getByRole('radio', 'VTT')
     await vtt.tap()
     const settings = screen.getByTestId('export-settings')
     await settings.tap()

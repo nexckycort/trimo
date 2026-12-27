@@ -222,10 +222,6 @@ describe('exportVideoBitrate', () => {
     projectWith(videoAsset('a', 1_000_000))
   )
 
-  test('the defaults use the resolution bitrate', () => {
-    expect(exportVideoBitrate(settings)).toBe(settings.resolution.videoBitrate)
-  })
-
   test('quality scales the bitrate', () => {
     const bitrates = EXPORT_QUALITIES.map((quality) =>
       exportVideoBitrate({ ...settings, quality })

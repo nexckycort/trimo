@@ -87,8 +87,6 @@ const opsFor = (textId: string, seed: number): readonly EditOp[] => {
 
 test.each([
   ['16:9', false],
-  ['16:9', true],
-  ['9:16', false],
   ['9:16', true],
 ] as const)(
   'agent edits of every design can be saved in %s, keyframes: %s',

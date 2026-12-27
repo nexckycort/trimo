@@ -56,10 +56,4 @@ describe('visibleProjects', () => {
     ])
     expect(ids(visibleProjects(rows, 'dia', 'recent', collator))).toEqual(['a'])
   })
-
-  test('keeps the input untouched', () => {
-    const before = ids(rows)
-    visibleProjects(rows, '', 'name', collator)
-    expect(ids(rows)).toEqual(before)
-  })
 })

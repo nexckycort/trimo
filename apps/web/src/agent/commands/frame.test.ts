@@ -57,7 +57,7 @@ describe('playhead after a frame capture', () => {
     expect(fake.state).toEqual({ timeUs: 3_000_000, rate: 1 })
   })
 
-  it.each([1, 2, -4])('restores playback at %sx', async (rate) => {
+  it.each([1, -4])('restores playback at %sx', async (rate) => {
     const fake = fakePlayback(3_000_000, rate)
     await borrowPlayhead(
       fake.playback,

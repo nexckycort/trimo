@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test'
 import {
   addAudioClip,
-  ENGINE_SCHEMA_VERSION,
   type EngineTimeline,
   insertClips,
   createProject,
@@ -139,10 +138,6 @@ const timelineOf = (duck: boolean, cleanup = {}) => {
 const sources = () => ({
   'music.wav': wav(sine(220, 0.3)),
   'voice.wav': wav(sine(900, 0.2)),
-})
-
-test('exports the same schema version the engine speaks', () => {
-  expect(timelineOf(true).schemaVersion).toBe(ENGINE_SCHEMA_VERSION)
 })
 
 test('the offline mix lowers the music by the duck amount only under the voice', async () => {

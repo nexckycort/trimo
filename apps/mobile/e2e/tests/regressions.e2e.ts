@@ -202,7 +202,7 @@ test('thumbnails a power cut left empty are drawn again', async ({
     .poll(() => adb(device, 'shell', `su 0 ls ${DATA}/files/proxies`), {
       timeout: 60_000,
     })
-    .toMatch(/^(?![\s\S]*tmp)(\S+\.mp4\s+){2}$/)
+    .toMatch(/^(?![\s\S]*tmp)(\S+\.mp4\s+\S+\.probe\s+){2}$/)
   await killAndRelaunch(app, device)
   await drawn('from-proxies')
   adb(device, 'shell', 'am', 'force-stop', PACKAGE)

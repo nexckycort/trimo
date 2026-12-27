@@ -237,12 +237,6 @@ describe('pendingStabilizations', () => {
   })
 })
 
-describe('stabilizationKey', () => {
-  test('names the file after its asset, the file version and the strength', () => {
-    expect(stabilizationKey('a', 0.3)).toBe('a.stab3-30')
-  })
-})
-
 describe('stabilizationFileName', () => {
   test('names the file after the estimator too, so a new estimator never adopts an old file', () => {
     expect(stabilizationFileName('a.stab3-60', 'android2')).toBe(

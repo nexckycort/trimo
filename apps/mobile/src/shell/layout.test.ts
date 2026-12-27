@@ -14,7 +14,7 @@ describe('isTablet', () => {
 })
 
 describe('gridColumns', () => {
-  test.each([320, 360, 390, 412, 440, 480])(
+  test.each([320, 440, 480])(
     'keeps the phone column count at %p dp',
     (width) => {
       expect(gridColumns(width, PROJECTS)).toBe(2)

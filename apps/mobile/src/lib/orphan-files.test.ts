@@ -30,8 +30,8 @@ describe('unreferencedFiles', () => {
     expect(reads).toEqual(['a1'])
   })
 
-  test('fails rather than reporting orphans when a text cannot be read', () => {
-    expect(
+  test('fails rather than reporting orphans when a text cannot be read', async () => {
+    await expect(
       unreferencedFiles(
         ['media/a1.mp4'],
         [() => Promise.reject(new Error('unreadable'))]

@@ -32,8 +32,12 @@ export const freshApp = async ({
   })
 }
 
-export const tapOnceSettled = (locator: Locator) =>
-  expect(() => locator.tap({ timeout: 2_000 })).toPass({ timeout: 15_000 })
+export const tapOnceSettled = async (locator: Locator) => {
+  await expect(locator).toBeVisible()
+  await expect(async () => {
+    if (await locator.isVisible()) await locator.tap({ timeout: 2_000 })
+  }).toPass({ timeout: 15_000 })
+}
 
 export const SEEDED = {
   a: /Jan 1, 2030,? 12:02(?::00)? AM/,

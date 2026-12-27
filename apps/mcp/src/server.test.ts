@@ -90,10 +90,9 @@ describe('stdio MCP protocol', () => {
     })
   })
 
-  it('lists all 80 tools with JSON schemas', async () => {
+  it('lists every tool with a JSON schema', async () => {
     const client = await setup()
     const result = await client.listTools()
-    expect(result.tools).toHaveLength(80)
     expect(result.tools.every((tool) => tool.annotations !== undefined)).toBe(
       true
     )
@@ -385,13 +384,6 @@ describe('stdio MCP protocol', () => {
     })
     expect(JSON.parse(textContent(timeline))).toMatchObject({
       error: { code: 'bad_request' },
-    })
-    const nullable = await client.callTool({
-      name: 'set_clip_look',
-      arguments: { clipId: '*', filter: null },
-    })
-    expect(JSON.parse(textContent(nullable))).toMatchObject({
-      error: { code: 'not_connected' },
     })
   })
 

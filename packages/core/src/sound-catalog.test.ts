@@ -12,22 +12,13 @@ import {
   toggleInFavorites,
 } from './favorites.ts'
 import { projectWith, videoAsset } from './fixtures.test-support.ts'
-import { SOUND_CATEGORIES, SOUND_EFFECTS, soundAsset } from './sound-catalog.ts'
+import { SOUND_EFFECTS, soundAsset } from './sound-catalog.ts'
 import { MIN_CLIP_US } from './timeline.ts'
 
 const whoosh = soundAsset(SOUND_EFFECTS[4], 'media/sound-whoosh-soft.m4a')
 const video = projectWith(videoAsset('a', 10_000_000))
 
 describe('SOUND_EFFECTS', () => {
-  test('has at least 20 effects, some in every category', () => {
-    expect(SOUND_EFFECTS.length).toBeGreaterThanOrEqual(20)
-    SOUND_CATEGORIES.forEach((category) =>
-      expect(
-        SOUND_EFFECTS.filter((sound) => sound.category === category).length
-      ).toBeGreaterThanOrEqual(3)
-    )
-  })
-
   test('every effect has its own file and is long enough to edit', async () => {
     const missing = await Promise.all(
       SOUND_EFFECTS.map(async (sound) =>

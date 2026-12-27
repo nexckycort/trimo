@@ -76,7 +76,7 @@ jobs:
         run: google-chrome --version
 
       - name: End-to-end tests
-        run: bun run e2e --shard=${{ matrix.shard }}/6 --timings=e2e/timings.json
+        run: bun run e2e --shard=${{ matrix.shard }}/6 --parallel=2 --no-isolate --timings=e2e/timings.json
 
       - name: Upload traces and screenshots
         if: failure()

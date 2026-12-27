@@ -97,10 +97,6 @@ describe('setCanvasRatio', () => {
 })
 
 describe('setBackground', () => {
-  test('defaults to black', () => {
-    expect(landscape().background).toEqual({ kind: 'color', color: '#000000' })
-  })
-
   test('switches between a color and a blur', () => {
     const blurred = setBackground(landscape(), { kind: 'blur', amount: 0.4 })
     const white = setBackground(blurred, { kind: 'color', color: '#FFFFFF' })

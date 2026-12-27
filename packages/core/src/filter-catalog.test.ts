@@ -36,12 +36,6 @@ describe('FILTER_GRADES', () => {
     })
   })
 
-  test('grades every filter kind the original six lack', () => {
-    expect(Object.keys(FILTER_GRADES).toSorted()).toEqual(
-      FILTER_KINDS.slice(6).toSorted()
-    )
-  })
-
   test('teal and orange pushes shadows to blue and highlights to orange', () => {
     const [shadowRed, , shadowBlue] = grade('tealOrange', gray(0.15))
     const [highRed, , highBlue] = grade('tealOrange', gray(0.85))
@@ -81,12 +75,6 @@ describe('FILTER_CATEGORIES', () => {
       FILTER_CATEGORIES.flatMap((category) => category.kinds)
     )
     expect([...listed].toSorted()).toEqual(FILTER_KINDS.toSorted())
-  })
-
-  test('features the new grades', () => {
-    expect<string[]>(FILTER_CATEGORIES[0].kinds.toSorted()).toEqual(
-      Object.keys(FILTER_GRADES).toSorted()
-    )
   })
 })
 

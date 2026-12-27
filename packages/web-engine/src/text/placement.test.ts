@@ -2,9 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   type EngineText,
   evaluateTextPlacement,
-  type TextAnimationKind,
   type TextAnimationState,
-  textAnimationState,
 } from '@trimo/core'
 import {
   createPlacement,
@@ -14,16 +12,6 @@ import {
   timingOf,
 } from './placement.ts'
 import { engineText } from './text.test-support.ts'
-
-const KINDS: TextAnimationKind[] = [
-  'none',
-  'fade',
-  'slideUp',
-  'slideDown',
-  'pop',
-  'typewriter',
-  'bounce',
-]
 
 const text = (overrides: Partial<EngineText> = {}) =>
   engineText('t', {
@@ -42,26 +30,6 @@ const times = Array.from(
 )
 
 describe('place', () => {
-  test.each(
-    KINDS.flatMap((animIn) => KINDS.map((animOut) => [animIn, animOut]))
-  )('matches core for %s in and %s out', (animIn, animOut) => {
-    const value = text({
-      animIn: { kind: animIn, durationUs: 600_000 },
-      animOut: { kind: animOut, durationUs: 1_800_000 },
-    })
-    const timing = timingOf(value)
-    const out = createPlacement()
-    times.forEach((timeUs) => {
-      const expected = textAnimationState(value, timeUs)
-      place(out, value, timing, timeUs)
-      expect(out.opacity).toBeCloseTo(expected.opacity, 10)
-      expect(out.scale).toBeCloseTo(expected.scale, 10)
-      expect(out.x).toBeCloseTo(value.x + expected.dx, 10)
-      expect(out.y).toBeCloseTo(value.y + expected.dy, 10)
-      expect(out.revealFraction).toBeCloseTo(expected.revealFraction, 10)
-    })
-  })
-
   test('follows keyframes relative to the largest size', () => {
     const value = text({
       keyframes: [

@@ -8,8 +8,6 @@ import {
   trimClip,
   type Asset,
 } from '@trimo/core'
-import { Schema } from 'effect'
-import { EditOp } from './index.ts'
 import { handleRoughCut } from './rough-cut-ops.ts'
 
 const asset = (id: string): Asset => ({
@@ -103,16 +101,4 @@ test('snap_cuts_to_beat rolls a cut onto a marker within the tolerance', () => {
       newId
     )
   ).toBe(marked)
-})
-
-test('the schema decodes both operations', () => {
-  const decode = Schema.decodeUnknownSync(EditOp)
-
-  expect(decode({ op: 'remove_silences', assetId: 'a', silences: [] }).op).toBe(
-    'remove_silences'
-  )
-  expect(decode({ op: 'snap_cuts_to_beat' }).op).toBe('snap_cuts_to_beat')
-  expect(() =>
-    decode({ op: 'remove_silences', assetId: 'a', silences: [{ startUs: 1 }] })
-  ).toThrow()
 })

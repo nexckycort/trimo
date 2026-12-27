@@ -79,9 +79,11 @@ test('a transition is added on the cut between two clips and playback runs throu
     /^00:0[3-7] \/ 00:07$/,
     { timeout: 30_000 }
   )
-  expect(
-    pixelDifference(before, await preview.screenshot('past-fade'))
-  ).toBeGreaterThan(0.005)
+  await expect
+    .poll(async () =>
+      pixelDifference(before, await preview.screenshot('past-fade'))
+    )
+    .toBeGreaterThan(0.005)
   await expect(screen.getByTestId('timecode')).toHaveValue('00:07 / 00:07', {
     timeout: 15_000,
   })

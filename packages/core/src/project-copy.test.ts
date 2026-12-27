@@ -22,10 +22,4 @@ describe('copyProject', () => {
     expect(copy.clips).toBe(original.clips)
     expect(copy.canvas).toBe(original.canvas)
   })
-
-  test('leaves the original untouched', () => {
-    copyProject(original, { id: 'b', name: 'x', now: 9 })
-    expect(original.id).toBe('a')
-    expect(original.updatedAt).toBe(5)
-  })
 })

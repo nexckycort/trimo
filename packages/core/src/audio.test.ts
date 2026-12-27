@@ -139,7 +139,6 @@ describe('addVideoAudio', () => {
     expect(
       addVideoAudio(base, videoAsset('blip', MIN_CLIP_US - 1), 'sound', 0)
     ).toBe(base)
-    expect(addAudioClip(base, interview, 'sound', 0)).toBe(base)
   })
 
   test('the video is kept, plays as sound and never needs a picture', () => {

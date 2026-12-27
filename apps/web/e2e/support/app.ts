@@ -10,18 +10,16 @@ import {
   type Page,
 } from 'playwright'
 import type { e2eHandle } from '../../src/e2e-handle'
+import { results, webDist } from './paths'
 import { serve } from './server'
+
+export { media, root, webDist } from './paths'
 
 declare global {
   interface Window {
     trimo: typeof e2eHandle
   }
 }
-
-export const root = `${import.meta.dir}/../..`
-export const webDist = `${root}/node_modules/.trimo-e2e/dist`
-const results = `${root}/e2e/results`
-export const media = `${root}/../mobile/e2e/fixtures/media`
 
 const app = {
   browser: null as Browser | null,
@@ -31,7 +29,11 @@ const app = {
   work: '',
 }
 
-const launch = (args: string[]) => {
+const launch = async (args: string[]) => {
+  if (!app.work) {
+    app.work = await mkdtemp(`${homedir()}/.cache/trimo-e2e-`)
+    process.env.TMPDIR = app.work
+  }
   const executablePath = process.env.TRIMO_CHROMIUM_PATH
   return chromium.launch({
     ...(executablePath ? { executablePath } : { channel: 'chrome' }),
@@ -42,12 +44,6 @@ const launch = (args: string[]) => {
 }
 
 export const startApp = async () => {
-  await rm(results, { recursive: true, force: true })
-  app.work = await mkdtemp(`${homedir()}/.cache/trimo-e2e-`)
-  process.env.TMPDIR = app.work
-  await Bun.$`bun run build --outDir ${webDist} --emptyOutDir --logLevel warn`
-    .cwd(root)
-    .env({ ...process.env, VITE_E2E: 'true' })
   const server = await serve(webDist)
   app.origin = server.url.href
   app.stopServer = () => server.stop(true)
@@ -63,6 +59,10 @@ export const stopApp = async () => {
   await app.gpuBrowser?.close()
   await app.stopServer()
   if (app.work) await rm(app.work, { recursive: true, force: true })
+  app.browser = null
+  app.gpuBrowser = null
+  app.work = ''
+  gpu.missing = null
 }
 
 type FlowOptions = {
@@ -284,14 +284,19 @@ export const until = async <T>(
 ) => {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
-    const value = await read()
-    if (check(value)) {
+    const settled = await read().then((value) => ({ value }), whileReplaced)
+    if (settled && check(settled.value)) {
       console.log(`ok: ${what}`)
-      return value
+      return settled.value
     }
     await Bun.sleep(50)
   }
   throw new Error(`${what}: ${JSON.stringify(await read())}`)
+}
+
+const whileReplaced = (error: unknown) => {
+  if (/NotFoundError|NotReadableError/.test(String(error))) return null
+  throw error
 }
 
 export const expectProject = (

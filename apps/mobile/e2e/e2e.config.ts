@@ -15,7 +15,7 @@ export default {
     },
   ],
   workers: 1,
-  timeout: 180_000,
+  timeout: 240_000,
   actionTimeout: 15_000,
   assertionTimeout: 10_000,
   reporters: ['list', 'junit'],

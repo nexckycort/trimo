@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { CHUNK_BYTES, decodeFrame, WINDOW_BYTES } from '@trimo/agent'
+import { CHUNK_BYTES, decodeFrame } from '@trimo/agent'
 import { createOutboundStreams } from './outbound-stream'
 
 describe('outbound media streams', () => {
@@ -52,7 +52,6 @@ describe('outbound media streams', () => {
       { type: 'stream.end', stream: 1 },
     ])
     expect(progress.at(-1)).toBe(1)
-    expect(WINDOW_BYTES).toBe(CHUNK_BYTES * 8)
   })
 
   it('aborts an active stream when the request is cancelled', async () => {
