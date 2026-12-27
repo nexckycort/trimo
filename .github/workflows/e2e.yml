@@ -2,7 +2,8 @@ name: E2E
 
 on:
   pull_request:
-    types: [labeled, synchronize, reopened]
+    # `closed` starts a run with no jobs whose concurrency group cancels the suite still running for that pull request.
+    types: [labeled, synchronize, reopened, closed]
     paths:
       - 'apps/mobile/**'
       - 'packages/core/**'
@@ -36,7 +37,7 @@ env:
 jobs:
   build-android:
     name: build-android
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e')
+    if: github.event_name != 'pull_request' || (github.event.action != 'closed' && contains(github.event.pull_request.labels.*.name, 'e2e'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -190,7 +191,7 @@ jobs:
 
   e2e-ok:
     name: e2e-ok
-    if: always() && (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'e2e'))
+    if: always() && github.event.action != 'closed' && (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'e2e'))
     needs: [android]
     runs-on: ubuntu-latest
     steps:
