@@ -5,6 +5,7 @@ import {
   transferBytes,
   transferSecret,
   transferToken,
+  unfinishedFiles,
 } from '@trimo/core'
 import { themes } from '@trimo/theme'
 import { getRandomBytesAsync } from 'expo-crypto'
@@ -85,15 +86,18 @@ export const useTransferServer = (projectId?: string) => {
           name: event.manifest.name,
           manifest: JSON.stringify(event.manifest),
         })
+        const files = unfinishedFiles(event.manifest, event.received)
         progress.begin(
           `incoming/${event.id}`,
           {
             direction: 'upload',
             name: event.manifest.name,
             bytes: 0,
-            total: transferBytes(event.manifest),
+            total: transferBytes({ files }),
           },
-          event.received
+          Object.fromEntries(
+            files.map((file) => [file.path, event.received[file.path] ?? 0])
+          )
         )
       }
       if (event._tag === 'UploadAccepted') {

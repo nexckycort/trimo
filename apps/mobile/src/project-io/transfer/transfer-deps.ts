@@ -1,8 +1,10 @@
+import { locateMedia } from '@trimo/core'
 import Constants from 'expo-constants'
 import { Paths, Directory, File } from 'expo-file-system'
 import { Platform } from 'react-native'
 import { TrimoTransfer } from 'trimo-transfer'
 import { importProjectFromStaging, importProjectOnce } from '../import-project'
+import { storedTag } from '../media-tag'
 import { packProject, prepareShare } from '../share-project'
 import type { TransferHostDependencies } from './transfer-host'
 
@@ -20,6 +22,17 @@ export const createTransferDependencies = (
   fileSize: (uri) => {
     const file = new File(uri)
     return file.exists ? file.size : 0
+  },
+  storedTag,
+  isInLibrary: async (file) => {
+    const found = await locateMedia(
+      {
+        path: file.path,
+        uri: new File(Paths.document, ...file.path.split('/')).uri,
+      },
+      { incoming: async () => file.tag ?? null, stored: storedTag }
+    )
+    return found !== null && !found.missing
   },
   deleteFile: (uri) => {
     const file = new File(uri)

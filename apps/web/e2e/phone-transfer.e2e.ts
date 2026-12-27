@@ -10,18 +10,20 @@ import {
   openEditor,
   project,
 } from './support/app'
-import { privateAddress, startFakePhone } from './support/fake-phone'
+import { fileTag, privateAddress, startFakePhone } from './support/fake-phone'
 
 const transferFlow = (name: string, run: (page: Page) => Promise<void>) =>
   privateAddress
     ? flow(name, run)
     : test.skip(`${name} (no private IPv4 address for the fake phone)`, () => {})
 
-const addClip = async (page: Page) => {
+const LONGER_THAN_ITS_SAMPLES = 'trimo-e2e-gaps.mp4'
+
+const addClip = async (page: Page, file = 'trimo-e2e-a.mp4') => {
   await chooseAdded(
     page,
     () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
+    `${media}/${file}`
   )
   await expectProject(
     page,
@@ -156,6 +158,60 @@ transferFlow(
       expect(await hashProjectMedia(page)).toEqual(hashes)
     } finally {
       await phone.stop()
+    }
+  }
+)
+
+const fixtureBytes = async () =>
+  new Uint8Array(
+    await Bun.file(`${media}/${LONGER_THAN_ITS_SAMPLES}`).arrayBuffer()
+  )
+
+const assetUri = async (page: Page) =>
+  Object.values((await project(page)).assets)[0]?.uri ?? ''
+
+const sendOpenProject = async (page: Page, code: string) => {
+  await page.getByRole('button', { name: 'Send to phone' }).click()
+  await submitCode(page, code)
+  await page.getByRole('button', { name: 'Send anyway' }).click()
+  await page
+    .getByRole('status')
+    .getByText(/project is on your phone/i)
+    .waitFor()
+  await page.getByRole('button', { name: 'Close' }).click()
+}
+
+transferFlow(
+  'media the phone already has is uploaded only when it disappears',
+  async (page) => {
+    await openEditor(page)
+    await addClip(page, LONGER_THAN_ITS_SAMPLES)
+    const uri = await assetUri(page)
+    const source = await fixtureBytes()
+    const tag = await fileTag(source)
+    const origin = new URL(page.url()).origin
+    const keeps = await startFakePhone({
+      origin,
+      library: new Map([[uri, tag]]),
+    })
+    try {
+      await sendOpenProject(page, keeps.code)
+      expect(new Set(keeps.uploads)).toEqual(new Set(['project.json']))
+      expect(keeps.commitCalls()).toBe(1)
+    } finally {
+      await keeps.stop()
+    }
+    const loses = await startFakePhone({
+      origin,
+      library: new Map([[uri, tag]]),
+      loseLibraryOnCommit: true,
+    })
+    try {
+      await sendOpenProject(page, loses.code)
+      expect(new Set(loses.uploads)).toEqual(new Set(['project.json', uri]))
+      expect(loses.commitCalls()).toBe(2)
+    } finally {
+      await loses.stop()
     }
   }
 )

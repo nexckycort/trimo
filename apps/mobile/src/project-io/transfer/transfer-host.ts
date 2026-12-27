@@ -1,13 +1,17 @@
 import {
   ARCHIVE_FORMAT_VERSION,
   ARCHIVE_MIME_TYPE,
+  ARCHIVE_PROJECT,
   PROJECT_VERSION,
   TRANSFER_PROTOCOL,
   archiveMediaName,
   decodeCommitRequest,
+  decodeTagsRequest,
   decodeTransferManifest,
   decodeUploadRequest,
   incomingKey,
+  MEDIA_CHECKS_AT_ONCE,
+  mapLimited,
   offerKey,
   remainingBytes,
   toTransferManifest,
@@ -16,6 +20,7 @@ import {
   type IncomingReply,
   type IncomingStatus,
   transferBytes,
+  type TransferFile,
   type TransferInfo,
   type TransferManifest,
   type UploadReply,
@@ -28,6 +33,7 @@ import type { PreparedShare } from '../share-project'
 export type TransferHostEvent =
   | { _tag: 'Contacted' }
   | { _tag: 'OfferReady'; manifest: TransferManifest }
+  | { _tag: 'OfferReceived' }
   | {
       _tag: 'IncomingAccepted'
       id: string
@@ -49,6 +55,8 @@ export type TransferHostDependencies = {
   videoDecoders: () => Promise<VideoDecoder[]>
   freeBytes: () => number
   fileSize: (uri: string) => number
+  storedTag: (uri: string) => Promise<string | null>
+  isInLibrary: (file: TransferFile) => Promise<boolean>
   deleteFile: (uri: string) => void
   writeText: (uri: string, text: string) => Promise<void>
   stagingUri: (id: string, path: string) => string
@@ -117,9 +125,16 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
 
   const handle = async (name: string, body: string) => {
     if (
-      !['info', 'incoming', 'commit', 'status', 'archive', 'upload'].includes(
-        name
-      )
+      ![
+        'info',
+        'incoming',
+        'commit',
+        'status',
+        'archive',
+        'upload',
+        'finish',
+        'tags',
+      ].includes(name)
     )
       return jsonResponse(404, { error: 'not_found' })
     const parsed = parseJSON(body)
@@ -139,11 +154,23 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
         offer: offer?.manifest ?? null,
       } satisfies TransferInfo)
     }
+    if (name === 'finish') {
+      if (Option.isNone(EMPTY_REQUEST(request)))
+        return jsonResponse(400, { error: 'bad_request' })
+      if (offer) deps.onEvent({ _tag: 'OfferReceived' })
+      return jsonResponse(200, {})
+    }
+    if (name === 'tags') {
+      const decoded = decodeTagsRequest(request)
+      if (Option.isNone(decoded))
+        return jsonResponse(400, { error: 'bad_request' })
+      return jsonResponse(200, { tags: await offeredTags(decoded.value.paths) })
+    }
     if (name === 'incoming') {
       const decoded = decodeTransferManifest(request)
       if (Option.isNone(decoded))
         return jsonResponse(400, { error: 'bad_request' })
-      return jsonResponse(200, incoming(decoded.value))
+      return jsonResponse(200, await incoming(decoded.value))
     }
     if (name === 'upload') {
       const decoded = decodeUploadRequest(request)
@@ -162,7 +189,8 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
     const decoded = decodeCommitRequest(request)
     if (Option.isNone(decoded))
       return jsonResponse(400, { error: 'bad_request' })
-    if (name === 'status') return jsonResponse(200, status(decoded.value.id))
+    if (name === 'status')
+      return jsonResponse(200, await status(decoded.value.id))
     return jsonResponse(200, await commit(decoded.value.id))
   }
 
@@ -213,13 +241,30 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
     return manifest
   }
 
-  const incoming = (manifest: TransferManifest): IncomingReply => {
+  const offeredTags = async (paths: readonly string[]) => {
+    const asked = new Set(paths)
+    const tags = await mapLimited(
+      offer?.source.archive.media.filter((entry) => asked.has(entry.path)) ??
+        [],
+      MEDIA_CHECKS_AT_ONCE,
+      async (entry) => {
+        const tag = await deps.storedTag(entry.uri).catch(() => null)
+        return tag ? [[entry.path, tag] as const] : []
+      }
+    )
+    return Object.fromEntries(tags.flat())
+  }
+
+  const incoming = async (
+    manifest: TransferManifest
+  ): Promise<IncomingReply> => {
     if (
       manifest.projectVersion > PROJECT_VERSION ||
       manifest.archive.formatVersion > ARCHIVE_FORMAT_VERSION
     )
       return { _tag: 'FromNewerVersion' }
     const id = transferId(manifest)
+    const received = await incomingReceived(id, manifest)
     if (isImportingOther(id)) return { _tag: 'Busy' }
     const existing = sessions.get(id)
     if (existing?.status === 'importing' || existing?.result === 'Ok')
@@ -230,7 +275,6 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
           manifest.files.map((file) => [file.path, file.bytes])
         ),
       }
-    const received = incomingReceived(id, manifest)
     const freeBytes = deps.freeBytes()
     if (remainingBytes(manifest, received) + SPACE_MARGIN > freeBytes)
       return { _tag: 'NoSpace', freeBytes }
@@ -284,19 +328,20 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
     return { _tag: 'Accepted', id, key }
   }
 
-  const status = (id: string): IncomingStatus => {
+  const status = async (id: string): Promise<IncomingStatus> => {
     const session = sessions.get(id)
     if (!session) return { _tag: 'Done', result: 'Failed' }
     if (session.status === 'importing') return { _tag: 'Importing' }
     if (session.status === 'done')
       return { _tag: 'Done', result: session.result ?? 'Failed' }
-    return { _tag: 'Receiving', received: receivedForSession(session) }
+    return { _tag: 'Receiving', received: await receivedForSession(session) }
   }
 
   const commit = async (id: string): Promise<IncomingStatus> => {
     const session = sessions.get(id)
     if (session?.status !== 'receiving') return status(id)
-    const received = receivedForSession(session)
+    const received = await receivedForSession(session)
+    if (!isReceiving(session)) return status(id)
     if (
       Object.values(received).reduce((sum, bytes) => sum + bytes, 0) <
       session.bytes
@@ -357,15 +402,27 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
     })
   }
 
-  const incomingReceived = (id: string, manifest: TransferManifest) =>
+  const incomingReceived = async (id: string, manifest: TransferManifest) =>
     Object.fromEntries(
-      manifest.files.map((file) => [
+      await mapLimited(manifest.files, MEDIA_CHECKS_AT_ONCE, async (file) => [
         file.path,
-        stagedSize(deps.stagingUri(id, file.path), file.bytes),
+        await receivedBytes(id, file),
       ])
     )
 
-  const receivedForSession = (session: Session) => {
+  const receivedBytes = async (id: string, file: TransferFile) => {
+    const staged = stagedSize(deps.stagingUri(id, file.path), file.bytes)
+    return staged < file.bytes &&
+      file.path !== ARCHIVE_PROJECT &&
+      file.tag !== undefined &&
+      (await deps.isInLibrary(file))
+      ? file.bytes
+      : staged
+  }
+
+  const receivedForSession = async (
+    session: Session
+  ): Promise<Record<string, number>> => {
     if (session.kind === 'upload') {
       const size = stagedSize(session.uri, session.bytes)
       return { archive: size }
@@ -387,6 +444,8 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
 
   return { handle, prepareOffer }
 }
+
+const isReceiving = (session: Session) => session.status === 'receiving'
 
 const ownedKind = (path: string) => {
   if (path.startsWith('luts/')) return 'lut'

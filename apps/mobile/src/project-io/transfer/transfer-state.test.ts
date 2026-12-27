@@ -157,3 +157,23 @@ test('a repeated offer starts with only the first file downloaded', () => {
   expect(receive('clip.mp4', 80)).toBe(100)
   expect(receive('project.json', 20)).toBe(20)
 })
+
+test('a finished offer shows as sent even when files were skipped', () => {
+  const ready = reduceTransferState(initialTransferState, {
+    _tag: 'Ready',
+    code: 'ABCD-EFGH-JKLM-NPQR',
+    url: 'http://192.168.1.2:4567',
+  })
+  const sending = reduceTransferState(ready, {
+    _tag: 'TransferStarted',
+    id: 'offer',
+    direction: 'download',
+    name: 'Cut',
+  })
+  expect(
+    reduceTransferState(sending, {
+      _tag: 'Host',
+      event: { _tag: 'OfferReceived' },
+    })
+  ).toMatchObject({ _tag: 'Ready', activity: { _tag: 'Sent' } })
+})

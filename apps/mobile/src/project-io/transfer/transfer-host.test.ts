@@ -6,6 +6,7 @@ import {
   decodeArchiveReply,
   decodeIncomingReply,
   decodeIncomingStatus,
+  decodeTagsReply,
   decodeTransferInfo,
   decodeUploadReply,
   toProjectArchive,
@@ -51,6 +52,7 @@ const makeOffer = () => {
 
 const fakeDeps = (overrides: Partial<TransferHostDependencies> = {}) => {
   const files = new Map<string, number>()
+  const library = new Map<string, string>()
   const accepts: { key: string; uri: string; bytes: number }[] = []
   const serves: {
     key: string
@@ -71,6 +73,8 @@ const fakeDeps = (overrides: Partial<TransferHostDependencies> = {}) => {
     },
     freeBytes: () => 1_000_000_000,
     fileSize: (uri) => files.get(uri) ?? 0,
+    storedTag: async (uri) => library.get(uri) ?? null,
+    isInLibrary: async (file) => library.get(file.path) === file.tag,
     deleteFile: (uri) => {
       deleted.push(uri)
       files.delete(uri)
@@ -101,6 +105,7 @@ const fakeDeps = (overrides: Partial<TransferHostDependencies> = {}) => {
   return {
     deps,
     files,
+    library,
     accepts,
     serves,
     deleted,
@@ -433,4 +438,126 @@ test('a failed archive upload can be attempted again with the same name and size
     await request(host, 'status', { id: reply.id }, decodeIncomingStatus)
   ).toEqual({ _tag: 'Receiving', received: { archive: 0 } })
   expect(fake.accepts).toHaveLength(2)
+})
+
+const TAG = '20-0123456789abcdef'
+
+const tagged = () =>
+  manifest({
+    files: manifest().files.map((file) =>
+      file.path === 'media/asset.mp4' ? { ...file, tag: TAG } : file
+    ),
+  })
+
+test('library media counts as received and needs no space', async () => {
+  const fake = fakeDeps({ freeBytes: () => 50 * 1024 * 1024 + 12 })
+  fake.library.set('media/asset.mp4', TAG)
+  const host = createTransferHost(fake.deps)
+  const input = tagged()
+  const id = transferId(input)
+  expect(await request(host, 'incoming', input, decodeIncomingReply)).toEqual({
+    _tag: 'Accepted',
+    id,
+    received: { 'project.json': 0, 'media/asset.mp4': 20 },
+  })
+  fake.files.set(fake.deps.stagingUri(id, 'project.json'), 12)
+  expect(await request(host, 'commit', { id }, decodeIncomingStatus)).toEqual({
+    _tag: 'Importing',
+  })
+})
+
+test('library media of the same size with other content is asked for again', async () => {
+  const fake = fakeDeps()
+  fake.library.set('media/asset.mp4', '20-ffffffffffffffff')
+  const host = createTransferHost(fake.deps)
+  expect(
+    await request(host, 'incoming', tagged(), decodeIncomingReply)
+  ).toMatchObject({ received: { 'media/asset.mp4': 0 } })
+})
+
+test('an older PC that sends no content tag uploads everything', async () => {
+  const fake = fakeDeps({ isInLibrary: async () => true })
+  const host = createTransferHost(fake.deps)
+  expect(
+    await request(host, 'incoming', manifest(), decodeIncomingReply)
+  ).toMatchObject({ received: { 'project.json': 0, 'media/asset.mp4': 0 } })
+})
+
+test('library media deleted before the commit is asked for again', async () => {
+  const fake = fakeDeps()
+  fake.library.set('media/asset.mp4', TAG)
+  const host = createTransferHost(fake.deps)
+  const input = tagged()
+  const id = transferId(input)
+  await request(host, 'incoming', input, decodeIncomingReply)
+  fake.files.set(fake.deps.stagingUri(id, 'project.json'), 12)
+  fake.library.clear()
+  expect(await request(host, 'commit', { id }, decodeIncomingStatus)).toEqual({
+    _tag: 'Receiving',
+    received: { 'project.json': 12, 'media/asset.mp4': 0 },
+  })
+  expect(fake.accepts.map((accepted) => accepted.key)).toContain(
+    `incoming/${id}/media/asset.mp4`
+  )
+  fake.files.set(fake.deps.stagingUri(id, 'media/asset.mp4'), 20)
+  expect(await request(host, 'commit', { id }, decodeIncomingStatus)).toEqual({
+    _tag: 'Importing',
+  })
+})
+
+test('two commits at once import the project once', async () => {
+  const imports: string[] = []
+  const fake = fakeDeps({
+    importStaged: async (id) => {
+      imports.push(id)
+      return { _tag: 'Ok', id: 'project-id' }
+    },
+  })
+  const host = createTransferHost(fake.deps)
+  const input = manifest()
+  const id = transferId(input)
+  await request(host, 'incoming', input, decodeIncomingReply)
+  fake.files.set(fake.deps.stagingUri(id, 'project.json'), 12)
+  fake.files.set(fake.deps.stagingUri(id, 'media/asset.mp4'), 20)
+  await Promise.all([
+    request(host, 'commit', { id }, decodeIncomingStatus),
+    request(host, 'commit', { id }, decodeIncomingStatus),
+  ])
+  expect(imports).toEqual([id])
+})
+
+test('finish reports the offered project as received', async () => {
+  const fake = fakeDeps()
+  const host = createTransferHost(fake.deps)
+  await host.handle('finish', '{}')
+  expect(fake.events).toEqual([])
+  await host.prepareOffer('project-1')
+  expect(await host.handle('finish', '{}')).toEqual({ status: 200, body: '{}' })
+  expect(fake.events.at(-1)).toEqual({ _tag: 'OfferReceived' })
+})
+
+test('tags identify only offered media that can be read', async () => {
+  const media = ['a', 'b', 'c'].map((id) => ({
+    path: `media/${id}.mp4`,
+    uri: `library/${id}.mp4`,
+  }))
+  const fake = fakeDeps({
+    storedTag: async (uri) => {
+      if (uri === 'library/b.mp4') throw new Error('unreadable')
+      return '20-0123456789abcdef'
+    },
+    prepareShare: async () => {
+      const prepared = makeOffer()
+      return { ...prepared, archive: { ...prepared.archive, media } }
+    },
+  })
+  const host = createTransferHost(fake.deps)
+  const paths = ['media/a.mp4', 'media/b.mp4', 'media/other.mp4']
+  const ask = () => request(host, 'tags', { paths }, decodeTagsReply)
+  expect(await ask()).toEqual({ tags: {} })
+  await host.prepareOffer('project-1')
+  expect(await ask()).toEqual({
+    tags: { 'media/a.mp4': '20-0123456789abcdef' },
+  })
+  expect((await host.handle('tags', '{"paths":1}')).status).toBe(400)
 })

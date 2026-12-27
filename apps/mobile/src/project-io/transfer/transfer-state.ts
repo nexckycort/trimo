@@ -130,6 +130,8 @@ export const reduceTransferState = (
   const host = event.event
   if (host._tag === 'Contacted')
     return reduceTransferState(state, { _tag: 'Contacted' })
+  if (host._tag === 'OfferReceived')
+    return reduceTransferState(state, { _tag: 'TransferFinished' })
   if (host._tag === 'OfferReady') return { ...state, offer: host.manifest.name }
   if (host._tag === 'IncomingAccepted')
     return {

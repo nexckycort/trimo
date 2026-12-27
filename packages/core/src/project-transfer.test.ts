@@ -5,6 +5,7 @@ import { toProjectArchive } from './project-archive.ts'
 import {
   checkIncoming,
   decodeIncomingReply,
+  decodeTagsReply,
   decodeTransferManifest,
   isTransferPath,
   remainingBytes,
@@ -12,6 +13,7 @@ import {
   transferBytes,
   transferFileKey,
   transferFilePath,
+  unfinishedFiles,
 } from './project-transfer.ts'
 
 const archive = toProjectArchive(projectWith(videoAsset('clip', 1_000_000)), {
@@ -150,6 +152,16 @@ describe('project transfer manifests', () => {
     ).toBe(120)
   })
 
+  test('unfinished files leave out the ones the receiver has in full', () => {
+    const [projectFile, media] = manifest.files
+    if (!projectFile || !media) throw new Error('missing files')
+    expect(unfinishedFiles(manifest, {})).toEqual([projectFile, media])
+    expect(unfinishedFiles(manifest, { [media.path]: 119 })).toContain(media)
+    expect(unfinishedFiles(manifest, { [media.path]: 120 })).toEqual([
+      projectFile,
+    ])
+  })
+
   test('content tags are optional, checked, and unknown fields are ignored', () => {
     const decode = (extra: object) =>
       Option.getOrNull(
@@ -164,6 +176,17 @@ describe('project transfer manifests', () => {
       '120-0123456789abcdef'
     )
     expect(decode({ tag: '../../120-0123456789abcdef' })).toBeNull()
+  })
+
+  test('a tags reply holds only content tags', () => {
+    expect(
+      Option.getOrNull(
+        decodeTagsReply({ tags: { 'media/a.mp4': '120-0123456789abcdef' } })
+      )
+    ).toEqual({ tags: { 'media/a.mp4': '120-0123456789abcdef' } })
+    expect(
+      Option.isNone(decodeTagsReply({ tags: { 'media/a.mp4': '../a' } }))
+    ).toBe(true)
   })
 
   test('rejects manifests without project files, with duplicate paths or invalid payloads', () => {

@@ -9,10 +9,12 @@ import {
   type Project,
   type TransferManifest,
   type TransferFile,
+  unfinishedFiles,
 } from '@trimo/core'
 import { probeMedia } from '@/media/probe'
 import { readFile } from '@/storage/opfs'
 import { version } from '../../../package.json'
+import { mediaTag } from '../media-tag'
 import type { Phone } from './phone-client'
 import {
   mapIncomingReply,
@@ -59,7 +61,10 @@ export const prepareSend = async (
   )
   mediaFiles.forEach((entry) => blobs.set(entry.path, entry.file))
   const described = await Promise.all(
-    mediaFiles.map(async (entry) => describeMedia(entry, project.assets))
+    mediaFiles.map(async (entry) => {
+      const file = await describeMedia(entry, project.assets)
+      return file && { ...file, tag: await mediaTag(entry.file) }
+    })
   )
   if (described.some((file) => file === null)) return { _tag: 'Failed' }
   const descriptions = new Map(
@@ -89,29 +94,38 @@ export const sendToPhone = async (
     await phone.rpc('incoming', prepared.manifest).catch(() => null)
   )
   if (incoming._tag !== 'Accepted') return incoming
-  const total = transferBytes(prepared.manifest)
-  let received = incoming.received
+  return sendFiles(
+    phone,
+    incoming.id,
+    prepared,
+    incoming.received,
+    onProgress,
+    signal
+  )
+}
+
+const sendFiles = async (
+  phone: Phone,
+  id: string,
+  prepared: PreparedSend,
+  alreadyReceived: Record<string, number>,
+  onProgress: (progress: { bytes: number; total: number }) => void,
+  signal: AbortSignal,
+  recoveries = 0
+): Promise<SendToPhoneResult> => {
+  const wanted = { files: unfinishedFiles(prepared.manifest, alreadyReceived) }
+  const total = transferBytes(wanted)
+  let received = alreadyReceived
   const progress = () =>
-    onProgress({
-      bytes: total - remainingBytes(prepared.manifest, received),
-      total,
-    })
+    onProgress({ bytes: total - remainingBytes(wanted, received), total })
   progress()
   const sent = await sequential(
     prepared.manifest.files.map(
       (file) => () =>
-        uploadFile(
-          phone,
-          incoming.id,
-          file,
-          prepared,
-          received,
-          signal,
-          (next) => {
-            received = next
-            progress()
-          }
-        ).then((next) => {
+        uploadFile(phone, id, file, prepared, received, signal, (next) => {
+          received = next
+          progress()
+        }).then((next) => {
           if (!next) return false
           received = next
           progress()
@@ -120,12 +134,22 @@ export const sendToPhone = async (
     )
   )
   if (!sent || signal.aborted) return { _tag: 'Interrupted' }
-  const committed = await phone.rpc('commit', { id: incoming.id }).then(
-    () => true,
-    () => false
-  )
+  const committed = await phone
+    .rpc('commit', { id })
+    .then(decodeIncomingStatus, () => null)
   if (!committed) return { _tag: 'Interrupted' }
-  return pollImport(phone, incoming.id, signal)
+  if (committed._tag === 'None' || committed.value._tag !== 'Receiving')
+    return pollImport(phone, id, signal)
+  if (recoveries >= 2) return { _tag: 'Interrupted' }
+  return sendFiles(
+    phone,
+    id,
+    prepared,
+    committed.value.received,
+    onProgress,
+    signal,
+    recoveries + 1
+  )
 }
 
 const uploadFile = (

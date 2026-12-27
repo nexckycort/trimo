@@ -1,13 +1,17 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Device } from '@e2e-dev/mobile'
 import {
+  contentTag,
   decodeIncomingReply,
   decodeIncomingStatus,
   decodePairReply,
   decodeProject,
+  decodeTagsReply,
   decodeTransferInfo,
   parseTransferCode,
+  sampleRanges,
   type TransferRpc,
   toProjectArchive,
   toTransferManifest,
@@ -58,7 +62,29 @@ export const forwardPhone = (device: Device, code: string) => {
   return { address, baseUrl, close, pair }
 }
 
-export const captionProject = (name = 'From PC') => {
+const readMedia = () => readFileSync(resolve(FIXTURES, 'media/trimo-e2e-a.mp4'))
+
+export const mediaWithNote = (note: string) =>
+  Buffer.concat([
+    readMedia(),
+    Buffer.from('\0\x01\0\0free', 'latin1'),
+    Buffer.alloc(65_536 - 8, note),
+  ])
+
+export const fileTag = (bytes: Buffer) =>
+  contentTag(
+    bytes.length,
+    Uint8Array.from(
+      sampleRanges(bytes.length)
+        .reduce(
+          (hash, range) => hash.update(bytes.subarray(range.start, range.end)),
+          createHash('sha256')
+        )
+        .digest()
+    ).buffer
+  )
+
+export const captionProject = (name = 'From PC', media = readMedia()) => {
   const decoded = decodeProject(
     readFileSync(resolve(FIXTURES, 'projects/captions/project.json'), 'utf8')
   )
@@ -70,12 +96,12 @@ export const captionProject = (name = 'From PC') => {
       now: 1_800_000_000_000,
     }
   )
-  const media = readFileSync(resolve(FIXTURES, 'media/trimo-e2e-a.mp4'))
   const manifest = toTransferManifest(archive, {
     name,
     describe: (entry) => ({
       bytes: media.length,
       kind: entry.path.startsWith('luts/') ? 'lut' : 'video',
+      tag: fileTag(media),
     }),
   })
   return {
@@ -110,6 +136,9 @@ const createClient = (baseUrl: string, token: string) => {
     incoming: (manifest: TransferManifest) =>
       rpc('incoming', manifest, decodeIncomingReply),
     status: (id: string) => rpc('status', { id }, decodeIncomingStatus),
+    finish: () =>
+      rpc('finish', {}, (value) => ({ _tag: 'Some' as const, value })),
+    tags: (paths: string[]) => rpc('tags', { paths }, decodeTagsReply),
     commit: (id: string) => rpc('commit', { id }, decodeIncomingStatus),
     upload: async (key: string, bytes: Uint8Array, offset: number) =>
       fetch(`${baseUrl}${transferFilePath(key)}?offset=${offset}`, {

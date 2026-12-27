@@ -39,6 +39,8 @@ export type TransferRpc =
   | 'status'
   | 'archive'
   | 'upload'
+  | 'finish'
+  | 'tags'
 
 const NonNegativeInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 const PositiveInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))
@@ -171,6 +173,10 @@ export const PairReply = Schema.Struct({
 export type PairReply = typeof PairReply.Type
 export const CommitRequest = Schema.Struct({ id: Schema.String })
 export type CommitRequest = typeof CommitRequest.Type
+const TagsRequest = Schema.Struct({ paths: Schema.Array(Schema.String) })
+const TagsReply = Schema.Struct({
+  tags: Schema.Record(Schema.String, ContentTag),
+})
 
 export const isTransferPath = (path: string) => {
   if (path === 'project.json') return true
@@ -206,6 +212,7 @@ export const toTransferManifest = (
       codec?: string
       width?: number
       height?: number
+      tag?: string
     }
   }
 ): TransferManifest => ({
@@ -258,10 +265,15 @@ export const checkIncoming = (
   } as const
 }
 
-export const transferBytes = (manifest: TransferManifest) =>
+type TransferFiles = Pick<TransferManifest, 'files'>
+export const transferBytes = (manifest: TransferFiles) =>
   manifest.files.reduce((total, file) => total + file.bytes, 0)
+export const unfinishedFiles = (
+  manifest: TransferFiles,
+  received: Record<string, number>
+) => manifest.files.filter((file) => (received[file.path] ?? 0) < file.bytes)
 export const remainingBytes = (
-  manifest: TransferManifest,
+  manifest: TransferFiles,
   received: Record<string, number>
 ) =>
   manifest.files.reduce(
@@ -281,6 +293,8 @@ export const decodeUploadReply = Schema.decodeUnknownOption(UploadReply)
 export const decodePairRequest = Schema.decodeUnknownOption(PairRequest)
 export const decodePairReply = Schema.decodeUnknownOption(PairReply)
 export const decodeCommitRequest = Schema.decodeUnknownOption(CommitRequest)
+export const decodeTagsRequest = Schema.decodeUnknownOption(TagsRequest)
+export const decodeTagsReply = Schema.decodeUnknownOption(TagsReply)
 
 const decodeArchiveManifest = Schema.decodeUnknownSync(
   Schema.fromJsonString(ArchiveManifest)

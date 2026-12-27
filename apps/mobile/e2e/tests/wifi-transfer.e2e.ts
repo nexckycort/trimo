@@ -6,7 +6,9 @@ import { openFixtureProject } from './support/project.ts'
 import {
   captionProject,
   connectPhone,
+  fileTag,
   forwardPhone,
+  mediaWithNote,
 } from './support/transfer.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
@@ -136,6 +138,101 @@ test('a project on the phone can be pulled by a PC', async ({
     )
   } finally {
     phone.close()
+  }
+})
+
+test('media the other side already has is not sent again', async ({
+  device,
+  screen,
+}) => {
+  await screen.getByTestId('home-more').tap()
+  await screen.getByTestId('connect-pc').tap()
+  const receiving = screen.getByTestId('transfer-code')
+  await expect(receiving).toBeVisible()
+  const phone = await connectPhone(device, await codeText(receiving))
+  const send = async (project: ReturnType<typeof captionProject>) => {
+    const reply = await phone.client.incoming(project.manifest)
+    if (reply._tag !== 'Accepted')
+      throw new Error('The project was not accepted')
+    const uploaded = project.manifest.files.filter(
+      (file) => reply.received[file.path] === 0
+    )
+    for (const file of uploaded) {
+      const bytes =
+        file.path === 'project.json'
+          ? project.files['project.json']
+          : project.files['media/a.mp4']
+      const result = await phone.client.upload(
+        incomingKey(reply.id, file.path),
+        bytes,
+        0
+      )
+      expect(result.status).toBe(200)
+    }
+    await phone.client.commit(reply.id)
+    await expect
+      .poll(() => phone.client.status(reply.id), { timeout: 120_000 })
+      .toMatchObject({ _tag: 'Done', result: 'Ok' })
+    return uploaded.map((file) => file.path)
+  }
+  try {
+    const both = ['project.json', 'media/a.mp4']
+    expect(await send(captionProject('First'))).toEqual(both)
+    expect(await send(captionProject('Second'))).toEqual(['project.json'])
+    const untagged = captionProject('Old PC')
+    expect(
+      await send({
+        ...untagged,
+        manifest: {
+          ...untagged.manifest,
+          files: untagged.manifest.files.map((file) => ({
+            ...file,
+            tag: undefined,
+          })),
+        },
+      })
+    ).toEqual(both)
+    const first = mediaWithNote('first')
+    const other = mediaWithNote('other')
+    expect(other.length).toBe(first.length)
+    expect(await send(captionProject('Third', first))).toEqual(both)
+    expect(await send(captionProject('Fourth', other))).toEqual(both)
+    expect(await send(captionProject('Fifth', first))).toEqual(['project.json'])
+    expect(await send(captionProject('Longest', other))).toEqual([
+      'project.json',
+    ])
+    await screen.getByTestId('transfer-open-project').tap()
+    await expect(screen.getByTestId('timecode')).toBeVisible({
+      timeout: 60_000,
+    })
+    await mediaOptimized(screen)
+    await screen.getByRole('button', 'Close').tap()
+  } finally {
+    phone.close()
+  }
+
+  await screen.getByRole('button', 'More options for Longest').tap()
+  await screen.getByRole('menuitem', 'Send to PC').tap()
+  const sending = screen.getByTestId('transfer-code')
+  await expect(sending).toBeVisible()
+  const sender = await connectPhone(device, await codeText(sending))
+  try {
+    const offer = (await sender.client.info()).offer
+    expect(
+      offer?.files.find((file) => file.path === 'media/a.mp4')?.bytes
+    ).toBe(mediaWithNote('other').length)
+    expect(await sender.client.tags(['media/a.mp4', 'media/none.mp4'])).toEqual(
+      { tags: { 'media/a.mp4': fileTag(mediaWithNote('other')) } }
+    )
+    const sent = await sender.client.download('offer/media/a.mp4')
+    expect(Buffer.from(sent.bytes).equals(mediaWithNote('other'))).toBe(true)
+    await sender.client.download('offer/project.json')
+    await sender.client.finish()
+    await expect(screen.getByTestId('transfer-status')).toHaveText(
+      'Project sent.'
+    )
+  } finally {
+    sender.close()
   }
 })
 

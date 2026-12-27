@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { networkInterfaces } from 'node:os'
 import { join } from 'node:path'
 import {
+  contentTag,
   decodePairRequest,
   decodeTransferManifest,
   ARCHIVE_FORMAT_VERSION,
@@ -9,6 +10,7 @@ import {
   isPrivateIpv4,
   isTransferOrigin,
   PROJECT_VERSION,
+  sampleRanges,
   transferFileKey,
   transferToken,
   type TransferInfo,
@@ -36,10 +38,25 @@ const responseHeaders = (origin: string) => ({
 const output = (origin: string, body: unknown, status = 200) =>
   Response.json(body, { status, headers: responseHeaders(origin) })
 
+export const fileTag = async (bytes: Uint8Array) =>
+  contentTag(
+    bytes.length,
+    await crypto.subtle.digest(
+      'SHA-256',
+      Buffer.concat(
+        sampleRanges(bytes.length).map((range) =>
+          bytes.subarray(range.start, range.end)
+        )
+      )
+    )
+  )
+
 export const startFakePhone = async (options: {
   decoders?: VideoDecoder[]
   dropDownloadOnceAfterBytes?: number
   dropUploadOnceAfterBytes?: number
+  library?: Map<string, string>
+  loseLibraryOnCommit?: boolean
   origin: string
   projectVersion?: number
 }) => {
@@ -60,6 +77,7 @@ export const startFakePhone = async (options: {
   let droppedUpload = false
   const uploadOffsets: number[] = []
   const downloadRanges: number[] = []
+  const uploads: string[] = []
   const pathFor = (id: string, path: string) =>
     join(work, 'incoming', id, ...path.split('/'))
   const currentReceived = async (manifest: TransferManifest, id: string) =>
@@ -67,10 +85,12 @@ export const startFakePhone = async (options: {
       await Promise.all(
         manifest.files.map(async (file) => [
           file.path,
-          await readFile(pathFor(id, file.path)).then(
-            (bytes) => bytes.byteLength,
-            () => 0
-          ),
+          file.tag && options.library?.get(file.path) === file.tag
+            ? file.bytes
+            : await readFile(pathFor(id, file.path)).then(
+                (bytes) => bytes.byteLength,
+                () => 0
+              ),
         ])
       )
     )
@@ -133,8 +153,16 @@ export const startFakePhone = async (options: {
           })
         }
         if (name === 'commit' && isRecord(body) && body.id === incomingId) {
-          committed = true
           commitCalls += 1
+          if (options.loseLibraryOnCommit) options.library?.clear()
+          const received = incoming
+            ? await currentReceived(incoming, incomingId)
+            : {}
+          if (
+            incoming?.files.some((file) => received[file.path] !== file.bytes)
+          )
+            return output(origin, { _tag: 'Receiving', received })
+          committed = true
           return output(origin, { accepted: true })
         }
         return output(origin, {}, 404)
@@ -195,6 +223,7 @@ export const startFakePhone = async (options: {
         if (!Number.isInteger(offset) || offset < 0)
           return output(origin, {}, 400)
         uploadOffsets.push(offset)
+        uploads.push(path)
         const target = pathFor(incomingId, path)
         const existing = await readFile(target).catch(() => new Uint8Array())
         if (offset !== existing.byteLength)
@@ -253,6 +282,7 @@ export const startFakePhone = async (options: {
     code,
     commitCalls: () => commitCalls,
     downloadRanges,
+    uploads,
     setOfferFromReceived: () => {
       if (!incoming) throw new Error('No incoming project to offer')
       offer = incoming
