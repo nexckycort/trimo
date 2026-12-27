@@ -66,6 +66,15 @@ export const openFixtureProject = async (
         : []),
     ])
   )
+  await openProjectArchive(device, screen, local, archive)
+}
+
+export const openProjectArchive = async (
+  device: Device,
+  screen: Screen,
+  local: string,
+  archive: string
+) => {
   adb(device, 'push', local, `/sdcard/Download/${archive}`)
   adb(
     device,

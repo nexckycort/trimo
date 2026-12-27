@@ -84,7 +84,8 @@ const dragScript = (
 export const scrubBy = async (
   screen: Screen,
   device: Device,
-  seconds: number
+  seconds: number,
+  holdSeconds?: number
 ) => {
   const frame = await box(screen.getByTestId('timeline'))
   const distance = Math.round(seconds * PX_PER_SECOND * density(device))
@@ -97,7 +98,8 @@ export const scrubBy = async (
       dragWithoutFling(
         device,
         { x: x + distance / 2, y },
-        { x: x - distance / 2, y }
+        { x: x - distance / 2, y },
+        holdSeconds
       )
     await expect(timecode).not.toHaveValue(before, { timeout: 2_000 })
   }).toPass({ timeout: 20_000 })

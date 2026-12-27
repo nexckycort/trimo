@@ -2,6 +2,7 @@ import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { adb } from './support/adb.ts'
 import { killAndRelaunch } from './support/app.ts'
+import { pixelDifference } from './support/pixels.ts'
 import { openSeededProject } from './support/saved-project.ts'
 import {
   cutOutMiddle,
@@ -14,6 +15,34 @@ const TRIM_HANDLE = 7 / 60
 
 test.beforeEach(async ({ app, device, screen }) => {
   await openSeededProject({ app, device, screen })
+})
+
+test('a saved preview survives a process restart and still seeks', async ({
+  app,
+  device,
+  screen,
+}) => {
+  const preview = screen.getByTestId('preview')
+  await scrubBy(screen, device, 1.5)
+  const timecode = screen.getByTestId('timecode')
+  await expect(timecode).toHaveValue('00:01 / 00:08')
+  const reference = await preview.screenshot('reference')
+  await screen.getByRole('button', 'Close').tap()
+  await expect(screen.getByRole('heading', 'My videos')).toBeVisible()
+  await killAndRelaunch(app, device)
+  await screen.getByRole('button', /^\d+\/\d+\/\d+$/).tap({ timeout: 30_000 })
+  await expect(timecode).toHaveValue('00:01 / 00:08')
+  await expect
+    .poll(async () =>
+      pixelDifference(reference, await preview.screenshot('restored'))
+    )
+    .toBeLessThan(0.02)
+  await scrubBy(screen, device, 2)
+  await expect
+    .poll(async () =>
+      pixelDifference(reference, await preview.screenshot('moved'))
+    )
+    .toBeGreaterThan(0.02)
 })
 
 test('reopening a project puts you back where you left it', async ({

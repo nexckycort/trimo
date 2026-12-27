@@ -2,6 +2,7 @@ import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { clearLog, playbackErrors } from './support/adb.ts'
 import { pickSeeded, SEEDED, tapOnceSettled } from './support/app.ts'
+import { pixelDifference } from './support/pixels.ts'
 import { openSeededProject } from './support/saved-project.ts'
 import { scrubBy, selectClipAt, tapTimeline } from './support/timeline.ts'
 
@@ -79,11 +80,20 @@ test('a transition is added on the cut between two clips and playback runs throu
   await expect(screen.getByRole('button', 'Fade')).toBeSelected()
   await device.back()
   await scrubBy(screen, device, -1)
+  const preview = screen.getByTestId('preview')
+  const before = await preview.screenshot('before-fade')
   clearLog(device)
   await screen.getByRole('button', 'Play').tap()
   await expect(screen.getByTestId('timecode')).toHaveValue(
     /^00:0[3-7] \/ 00:07$/,
     { timeout: 30_000 }
   )
+  expect(
+    pixelDifference(before, await preview.screenshot('past-fade'))
+  ).toBeGreaterThan(0.005)
+  await expect(screen.getByTestId('timecode')).toHaveValue('00:07 / 00:07', {
+    timeout: 15_000,
+  })
+  await expect(screen.getByRole('button', 'Play')).toBeVisible()
   expect(playbackErrors(device)).toBe(0)
 })
