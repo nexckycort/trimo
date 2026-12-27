@@ -15,10 +15,10 @@ import {
 const CLIP_SECONDS = 4
 const CLIPS = 10
 const mediaDir = path.join(import.meta.dir, 'fixtures', 'project')
-const assetsDir = path.join(
-  import.meta.dir,
-  '../../apps/mobile/benchmark/src/main/assets'
-)
+const matrix = Bun.argv.includes('--layers')
+const assetsDir = matrix
+  ? path.join(import.meta.dir, 'fixtures', 'layers')
+  : path.join(import.meta.dir, '../../apps/mobile/benchmark/src/main/assets')
 
 const clipFile = (index: number) =>
   path.join(mediaDir, `bench-${String(index + 1).padStart(2, '0')}.mp4`)
@@ -185,5 +185,36 @@ await Array.from({ length: CLIPS }, (_, index) => index).reduce(
   (done, index) => done.then(() => encodeClip(index)),
   Promise.resolve()
 )
-await writeArchive(projectOf('bench-simple', 'Bench simple', CLIPS))
-await writeArchive(layered(projectOf('bench-layered', 'Bench layered', 5)))
+if (matrix) {
+  const plain = projectOf('bench-plain', 'Bench plain', 5)
+  const both = layered(plain)
+  const cuts = { ...plain, clips: both.clips, texts: both.texts }
+  await writeArchive({ ...plain, texts: both.texts })
+  await writeArchive({ ...cuts, id: 'bench-cuts', name: 'Bench cuts' })
+  await writeArchive({
+    ...both,
+    clips: plain.clips,
+    id: 'bench-overlay',
+    name: 'Bench overlay',
+  })
+  await writeArchive({ ...both, id: 'bench-both', name: 'Bench both' })
+  const uri = path.join(mediaDir, 'bench-06.jpg')
+  if (!(await Bun.file(uri).exists()))
+    await $`ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=4000x3000:rate=1 -frames:v 1 -q:v 2 ${uri}`
+  const photo: Asset = {
+    ...asset(5),
+    uri,
+    kind: 'image',
+    width: 4000,
+    height: 3000,
+  }
+  await writeArchive({
+    ...both,
+    id: 'bench-photo',
+    name: 'Bench photo',
+    assets: { ...both.assets, [photo.id]: photo },
+  })
+} else {
+  await writeArchive(projectOf('bench-simple', 'Bench simple', CLIPS))
+  await writeArchive(layered(projectOf('bench-layered', 'Bench layered', 5)))
+}
