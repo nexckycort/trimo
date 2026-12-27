@@ -2,9 +2,11 @@ package expo.modules.trimoengine
 
 internal class ProxyWindow {
   private var openingUntil = 0L
+  private var layered = false
   private var seekingUntil = 0L
 
-  fun opening(nowMs: Long) {
+  fun opening(nowMs: Long, layered: Boolean = true) {
+    this.layered = layered
     openingUntil = nowMs + 900
   }
 
@@ -16,7 +18,10 @@ internal class ProxyWindow {
     seekingUntil = nowMs + 1_200
   }
 
-  fun remaining(nowMs: Long) = (maxOf(openingUntil, seekingUntil) - nowMs).coerceAtLeast(0)
+  fun remaining(nowMs: Long, downscaling: Boolean = false): Long {
+    val waitForFrame = layered || !downscaling
+    return (maxOf(if (waitForFrame) openingUntil else 0L, seekingUntil) - nowMs).coerceAtLeast(0)
+  }
 
   fun reset() {
     openingUntil = 0

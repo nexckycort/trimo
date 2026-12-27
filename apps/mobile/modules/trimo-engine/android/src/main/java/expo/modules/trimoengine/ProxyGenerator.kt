@@ -90,7 +90,7 @@ class ProxyGenerator(
       return
     }
     if (job.output.length() > 0L) return job.resolve()
-    val waitMs = EngineActivity.proxyWindow.remaining(SystemClock.uptimeMillis())
+    val waitMs = EngineActivity.proxyWindow.remaining(SystemClock.uptimeMillis(), downscaling = job.shortSide != null)
     if (waitMs > 0) {
       handler.postDelayed({ enqueue(job) }, minOf(100L, waitMs))
       return

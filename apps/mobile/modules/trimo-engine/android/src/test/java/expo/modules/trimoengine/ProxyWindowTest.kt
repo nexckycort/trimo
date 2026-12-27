@@ -7,6 +7,23 @@ class ProxyWindowTest {
   private val window = ProxyWindow()
 
   @Test
+  fun `a simple opening yields to the first frame except when downscaling a large source`() {
+    window.opening(100, layered = false)
+    assertEquals(800L, window.remaining(200))
+    assertEquals(0L, window.remaining(200, downscaling = true))
+    window.scrub(250)
+    assertEquals(1100L, window.remaining(350, downscaling = true))
+  }
+
+  @Test
+  fun `a layered preview keeps priority even with large sources`() {
+    window.opening(100, layered = true)
+    assertEquals(800L, window.remaining(200, downscaling = true))
+    window.rendered()
+    assertEquals(0L, window.remaining(300, downscaling = true))
+  }
+
+  @Test
   fun `the first frame lets pending proxies start immediately`() {
     assertEquals(0L, window.remaining(10))
     window.opening(10)

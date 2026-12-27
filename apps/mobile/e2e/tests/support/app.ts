@@ -81,11 +81,11 @@ export const createProject = async (
 }
 
 export const mediaOptimized = async (screen: Screen) => {
-  const skip = screen.getByRole('button', 'Skip')
-  await expect(skip)
+  const progress = screen.getByRole('progressbar', 'Optimizing media…')
+  await expect(progress)
     .toBeVisible({ timeout: 3_000 })
     .catch(() => undefined)
-  await expect(skip).toBeHidden({ timeout: 90_000 })
+  await expect(progress).toBeHidden({ timeout: 90_000 })
 }
 
 export const killAndRelaunch = async (app: App, device: Device) => {

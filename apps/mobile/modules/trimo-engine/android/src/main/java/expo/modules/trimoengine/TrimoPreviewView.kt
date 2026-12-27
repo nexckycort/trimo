@@ -201,7 +201,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (canvasChanged) requestLayout()
     val layered = OverlayLayers.isLayered(parsed)
     if (!hasComposition) {
-      if (layered) EngineActivity.proxyWindow.opening(SystemClock.uptimeMillis())
+      EngineActivity.proxyWindow.opening(SystemClock.uptimeMillis(), layered)
       return applyTimeline()
     }
     val shown = live

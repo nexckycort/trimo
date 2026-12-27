@@ -5,6 +5,11 @@ import { create } from 'zustand'
 import { backgroundJobs } from '@/lib/job-queue'
 import { deleteMediaFiles } from '@/lib/media-cleanup'
 import { reportAndReturn } from '@/lib/nexo'
+import {
+  canPairProxy,
+  prioritizeBlocking,
+  takeReadyProxies,
+} from './proxy-gate'
 import { createProxyLanes } from './proxy-lanes'
 import { proxyOrder } from './proxy-order'
 import { createProxyWarmup } from './proxy-warmup'
@@ -15,12 +20,10 @@ export const useProxies = create<{
   skipped: readonly string[]
 }>()(() => ({ uris: {}, progress: {}, skipped: [] }))
 
-const FULL_HD = 1088
-
 const lanes = createProxyLanes<Asset>({
   runAlone: (task) => backgroundJobs.run('proxy', task),
   build: (asset) => TrimoEngine.createProxy(asset.uri, asset.id),
-  canPair: (asset) => Math.min(asset.width, asset.height) <= FULL_HD,
+  canPair: canPairProxy,
 })
 
 export const hurryProxies = lanes.pair
@@ -59,7 +62,7 @@ export const ensureProxies = (project: Project) => {
   const progress = { ...state.progress }
   let scheduled = false
   let stale = false
-  order.videos.forEach((asset) => {
+  prioritizeBlocking(order.videos).forEach((asset) => {
     const identity = sourceIdentity(asset)
     if (sources.get(asset.id) === identity) return
     sources.set(asset.id, identity)
@@ -88,21 +91,22 @@ export const ensureProxies = (project: Project) => {
       if (queued.get(asset.id) !== job) return
       queued.delete(asset.id)
       if (uri) finished.set(asset.id, uri)
-      if (!uri) {
-        sources.delete(asset.id)
-        useProxies.setState((current) => ({
-          skipped: [...current.skipped, asset.id],
-        }))
-      }
-      if (queued.size > 0 && !early) return setProgress(asset.id, 1)
-      // Published together: each change rebuilds the preview, and one made as the next proxy starts stalls the player's release.
-      const ready = Object.fromEntries(finished)
-      finished.clear()
+      if (!uri) sources.delete(asset.id)
+      // Publish together when possible: each change rebuilds the preview and can stall player release.
+      const ready = takeReadyProxies(
+        finished,
+        queued,
+        order.videos,
+        asset,
+        early
+      )
       useProxies.setState((current) => ({
+        ...(!uri && { skipped: [...current.skipped, asset.id] }),
         progress: queued.size > 0 ? { ...current.progress, [asset.id]: 1 } : {},
-        ...(Object.keys(ready).length > 0 && {
-          uris: { ...current.uris, ...ready },
-        }),
+        ...(ready &&
+          Object.keys(ready).length > 0 && {
+            uris: { ...current.uris, ...ready },
+          }),
       }))
     })
   })

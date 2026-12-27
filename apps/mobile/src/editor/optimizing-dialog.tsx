@@ -1,5 +1,4 @@
-import { isBuildingProxies, proxyPercent } from '@trimo/core'
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Text, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
 import { DialogSurface } from '@/components/ui/dialog'
@@ -8,13 +7,20 @@ import { font, space } from '@/components/ui/tokens'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useEditor } from './editor-store'
+import { usePreviewFullscreen } from './fullscreen/fullscreen-store'
+import { blockingPercent, needsDialog, quietPercent } from './proxy-gate'
 import { hurryProxies, skipProxies, useProxies } from './proxy-store'
+
+const useProxyAssets = () => {
+  const assets = useEditor((state) => state.history.present.assets)
+  return useMemo(() => Object.values(assets), [assets])
+}
 
 export function OptimizingDialog() {
   const styles = useStyles()
-  const assets = useEditor((state) => state.history.present.assets)
+  const assets = useProxyAssets()
   const open = useProxies((state) =>
-    isBuildingProxies(Object.values(assets), state.progress, state.skipped)
+    needsDialog(assets, state.progress, state.skipped)
   )
   useEffect(() => {
     hurryProxies(open)
@@ -34,9 +40,9 @@ export function OptimizingDialog() {
 
 function OptimizingProgress() {
   const styles = useStyles()
-  const assets = useEditor((state) => state.history.present.assets)
-  const percent = useProxies((state) =>
-    proxyPercent(Object.values(assets), state.progress)
+  const assets = useProxyAssets()
+  const percent = useProxies(
+    (state) => blockingPercent(assets, state.progress, state.skipped) ?? 100
   )
   return (
     <View
@@ -52,8 +58,43 @@ function OptimizingProgress() {
   )
 }
 
+export function OptimizingIndicator() {
+  const styles = useStyles()
+  const assets = useProxyAssets()
+  const percent = useProxies((state) =>
+    quietPercent(assets, state.progress, state.skipped)
+  )
+  const fullscreen = usePreviewFullscreen()
+  if (percent === null || fullscreen) return null
+  return (
+    <View
+      accessible
+      accessibilityRole='progressbar'
+      accessibilityLabel={strings.editor.optimizingMedia}
+      accessibilityValue={{ min: 0, max: 100, now: percent }}
+      style={styles.track}
+    >
+      <View style={[styles.fill, { transform: [{ scaleX: percent / 100 }] }]} />
+    </View>
+  )
+}
+
 const useStyles = createStyles((colors) => ({
   content: { gap: space.lg },
   progress: { alignItems: 'center', gap: space.lg },
   label: { ...font.button, color: colors.foreground, textAlign: 'center' },
+  track: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 2,
+    backgroundColor: colors.border,
+    pointerEvents: 'none',
+  },
+  fill: {
+    height: '100%',
+    backgroundColor: colors.tint,
+    transformOrigin: 'left',
+  },
 }))
