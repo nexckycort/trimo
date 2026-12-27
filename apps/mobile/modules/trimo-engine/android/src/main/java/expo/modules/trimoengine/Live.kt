@@ -26,9 +26,13 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
 
   private val layered = OverlayLayers.isLayered(built)
 
+  private val bitmaps = TextBitmaps(TEXT_BITMAP_BYTES, TextEntry::text, RenderedText::bytes) { text, size ->
+    renderText(text, size.width, size.height)
+  }
+
   val textLayers: List<TextLayer> =
-    if (layered) listOf(TextLayer(built.texts))
-    else built.segments.map { TextLayer(built.texts, it.startUs, it.startUs + it.durationUs) }
+    if (layered) listOf(TextLayer(built.texts, bitmaps))
+    else built.segments.map { TextLayer(built.texts, bitmaps, it.startUs, it.startUs + it.durationUs) }
 
   var layers: LayerSettings? = null
 
@@ -50,6 +54,7 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
     entries = next.texts.map { known[it] ?: TextEntry(it, fps) }
     timeline = next
     showTexts()
+    bitmaps.retain(entries.toSet())
     layers?.place(next)
     return !layered
   }
@@ -71,6 +76,7 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
   }
 
   private companion object {
+    const val TEXT_BITMAP_BYTES = 32L * 1024 * 1024
     val FILTER = EngineFilter("", 1f)
     val TIMED_FILTER = EngineFilterSegment(0L, 0L, "", 1f)
     val PLACED = EngineTransform(0f, 0f, 1f, 0f, 1f)

@@ -19,6 +19,7 @@ class RenderedText(
   val reveal: TextReveal?,
   private val halo: Bitmap?,
 ) {
+  val bytes = bitmap.allocationByteCount.toLong() + (halo?.allocationByteCount ?: 0)
   private val bounds = RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
   private val pyramid by lazy(LazyThreadSafetyMode.NONE) { BlurPyramid(bitmap) }
   private val columns = ceil(bitmap.width / max(1f, fontSize * WAVE_COLUMN)).toInt().coerceIn(1, MAX_COLUMNS)
@@ -58,7 +59,6 @@ class RenderedText(
     private const val WAVE_LENGTH = 6.0
     private const val MAX_COLUMNS = 200
     private val SCREEN = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
-    val EMPTY = RenderedText(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888), 1f, null, null)
   }
 }
 

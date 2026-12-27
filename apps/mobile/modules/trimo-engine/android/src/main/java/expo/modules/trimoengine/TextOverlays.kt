@@ -33,16 +33,6 @@ object TextOverlays {
 class TextEntry(val text: EngineText, fps: Int) {
   @Volatile var hidden = false
   val settings = if (text.isAnimated) animatedTrack(fps) else staticTrack(fps)
-  private var renderedSize = Size(0, 0)
-  private var rendered = RenderedText.EMPTY
-
-  @Synchronized
-  fun rendered(size: Size): RenderedText {
-    if (size == renderedSize) return rendered
-    renderedSize = size
-    rendered = renderText(text, size.width, size.height)
-    return rendered
-  }
 
   private fun staticTrack(fps: Int) = SettingsTrack.of(
     text.startUs,
@@ -85,7 +75,7 @@ class TextEntry(val text: EngineText, fps: Int) {
 }
 
 @OptIn(UnstableApi::class)
-class TextSlot(entries: List<TextEntry>) : BitmapOverlay() {
+class TextSlot(entries: List<TextEntry>, private val bitmaps: TextBitmaps<TextEntry, RenderedText>) : BitmapOverlay() {
   @Volatile var entries: List<TextEntry> = entries
 
   private var size = Size(0, 0)
@@ -97,7 +87,7 @@ class TextSlot(entries: List<TextEntry>) : BitmapOverlay() {
 
   override fun getBitmap(presentationTimeUs: Long): Bitmap {
     val entry = activeAt(presentationTimeUs) ?: return EMPTY
-    return stage.draw(entry.text, entry.rendered(size), presentationTimeUs)
+    return stage.draw(entry.text, bitmaps.of(entry, size), presentationTimeUs)
   }
 
   override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings =
@@ -119,8 +109,13 @@ class TextSlot(entries: List<TextEntry>) : BitmapOverlay() {
 
 // Effects are fixed once a composition is built, so its slots stay and only the texts they show change.
 @OptIn(UnstableApi::class)
-class TextLayer(texts: List<EngineText>, private val startUs: Long = 0L, private val endUs: Long = Long.MAX_VALUE) {
-  private val slots = List(laneCount(texts)) { TextSlot(emptyList()) }
+class TextLayer(
+  texts: List<EngineText>,
+  bitmaps: TextBitmaps<TextEntry, RenderedText>,
+  private val startUs: Long = 0L,
+  private val endUs: Long = Long.MAX_VALUE,
+) {
+  private val slots = List(laneCount(texts)) { TextSlot(emptyList(), bitmaps) }
   val effects: List<Effect> = TextOverlays.effects(slots)
 
   fun fits(texts: List<EngineText>) = laneCount(texts) <= slots.size
