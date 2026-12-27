@@ -14,15 +14,14 @@ import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { strings } from '@/i18n/strings'
 import { cn } from '@/lib/utils'
-import { saveProject } from '@/projects/project-storage'
 import {
   fillStore,
-  keepPicks,
+  reservePicks,
   pickVisualMedia,
   replacePicks,
 } from './fill-store'
 import { SlotFrame } from './slot-frame'
-import { markFromTemplate } from './template-storage'
+import { saveFromTemplate } from './template-storage'
 import { markProjectFromTemplate } from './templates-store'
 
 const route = getRouteApi('/template/$templateId')
@@ -84,7 +83,7 @@ function FillTemplate({ template }: { template: Template }) {
   const shown = frameOf(selected)
 
   const selectAll = async () => {
-    const assets = await pickVisualMedia(slots.length > 1)
+    const assets = await pickVisualMedia(slots.length)
     if (assets.length === 0) return
     replacePicks(slots.map((_, index) => assets[index]))
     setSelected(0)
@@ -92,7 +91,7 @@ function FillTemplate({ template }: { template: Template }) {
 
   const pickSlot = async (index: number) => {
     setSelected(index)
-    const [asset] = await pickVisualMedia(false)
+    const [asset] = await pickVisualMedia(1)
     if (!asset) return
     const current = fillStore.state.picks
     replacePicks(slots.map((_, at) => (at === index ? asset : current[at])))
@@ -106,20 +105,19 @@ function FillTemplate({ template }: { template: Template }) {
     })
     if (!project) return
     setCreating(true)
-    const saved = await Promise.all([
-      saveProject(project),
-      markFromTemplate(project.id, template.id),
-    ]).then(
+    const finish = reservePicks()
+    const saved = await saveFromTemplate(project, template.id).then(
       () => true,
       () => false
     )
+    const current = finish(saved)
     if (!saved) {
       setCreating(false)
       toast.error(strings.webTemplates.createFailed)
       return
     }
-    keepPicks()
     markProjectFromTemplate(project.id)
+    if (!current) return
     await navigate({
       to: '/template-editor/$projectId',
       params: { projectId: project.id },
@@ -131,7 +129,11 @@ function FillTemplate({ template }: { template: Template }) {
       <FillHeader>
         <h1 className='truncate text-sm font-medium'>{template.name}</h1>
         <div className='ml-auto flex items-center gap-2 pr-2'>
-          <Button variant='secondary' onClick={() => void selectAll()}>
+          <Button
+            variant='secondary'
+            disabled={creating}
+            onClick={() => void selectAll()}
+          >
             {strings.templates.select(slots.length)}
           </Button>
           <Button
@@ -166,6 +168,7 @@ function FillTemplate({ template }: { template: Template }) {
               <li key={slot.clipId}>
                 <button
                   type='button'
+                  disabled={creating}
                   aria-label={strings.webTemplates.pickSlot(
                     index + 1,
                     formatSlotDuration(slot.durationUs)

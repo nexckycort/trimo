@@ -51,7 +51,9 @@ export function CompressPage() {
           </p>
         ) : null}
         {sources.length > 0 ? (
-          <Activity mode={batch.running ? 'hidden' : 'visible'}>
+          <Activity
+            mode={batch.running || selection.loading ? 'hidden' : 'visible'}
+          >
             <CompressOptions
               key={sources.map(sourceKey).join('|')}
               sources={sources}

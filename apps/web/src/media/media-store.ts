@@ -2,7 +2,7 @@ import { createStore } from '@tanstack/react-store'
 import type { Asset } from '@trimo/core'
 import { proxyPath } from '@/projects/project-storage'
 import { readFile } from '@/storage/opfs'
-import type { MediaFiles } from './preview-sources'
+import { type MediaFiles, withOriginal } from './preview-sources'
 import { queueProxy } from './proxy-queue'
 import { settleMediaLoads } from './settle-media-loads'
 
@@ -43,15 +43,13 @@ const loadMedia = async (asset: Asset, proxied: boolean) => {
     wantsProxy ? readFile(proxyPath(asset.id)) : null,
   ])
   if (!original) throw new Error(`Missing media ${asset.uri}`)
-  set('originals', asset.id, original)
+  mediaStore.setState((state) => withOriginal(state, asset.id, original))
   if (!wantsProxy) return
   const proxy =
     saved && saved.size > 0 ? saved : await queueProxy(asset.id, original)
-  if (proxy) set('proxies', asset.id, proxy)
+  if (proxy)
+    mediaStore.setState((state) => ({
+      ...state,
+      proxies: { ...state.proxies, [asset.id]: proxy },
+    }))
 }
-
-const set = (kind: 'originals' | 'proxies', assetId: string, file: File) =>
-  mediaStore.setState((state) => ({
-    ...state,
-    [kind]: { ...state[kind], [assetId]: file },
-  }))

@@ -1,6 +1,6 @@
 import type { Asset } from '@trimo/core'
-import { registerHevc } from '@trimo/web-engine'
 import { readFile } from '@/storage/opfs'
+import { videoFrame } from './video-frame'
 
 const WIDTH = 96
 const HEIGHT = 54
@@ -32,23 +32,8 @@ const imageThumbnail = async (source: Blob) => {
 }
 
 const videoThumbnail = async (source: Blob) => {
-  const { ALL_FORMATS, BlobSource, CanvasSink, Input } =
-    await import('mediabunny')
-  await registerHevc()
-  const input = new Input({
-    formats: ALL_FORMATS,
-    source: new BlobSource(source),
-  })
-  try {
-    const track = await input.getPrimaryVideoTrack()
-    if (!track) return null
-    const sink = new CanvasSink(track, { width: WIDTH, poolSize: 1 })
-    const first = await track.getFirstTimestamp()
-    const frame = await sink.getCanvas(Math.max(first, 0))
-    return frame ? await draw(frame.canvas, WIDTH, frame.canvas.height) : null
-  } finally {
-    input.dispose()
-  }
+  const frame = await videoFrame(source, 0, WIDTH)
+  return frame ? draw(frame, frame.width, frame.height) : null
 }
 
 const draw = async (

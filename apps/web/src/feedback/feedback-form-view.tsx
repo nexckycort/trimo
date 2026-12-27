@@ -4,6 +4,7 @@ import {
   useBugReport,
   useFeatureRequest,
 } from '@nexckycort/nexo/react'
+import { emailLooksValid, feedbackPayload } from '@trimo/core'
 import { type FormEvent, useId, useState } from 'react'
 import CheckIcon from '~icons/material-symbols/check-circle'
 import { Button } from '@/components/ui/button'
@@ -15,7 +16,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { strings } from '@/i18n/strings'
-import { emailLooksValid, feedbackPayload } from './feedback-form'
 
 const copy = strings.feedback
 

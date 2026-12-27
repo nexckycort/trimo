@@ -187,15 +187,15 @@ export function ExportButton() {
       <Dialog
         open={phase?.tag === 'settings'}
         onOpenChange={(open) => {
-          if (!open) setPhase(undefined)
-          if (open && !job.current) setPhase({ tag: 'settings' })
+          if (!open && phase?.tag === 'settings') setPhase(undefined)
+          if (open && !phase && !job.current) setPhase({ tag: 'settings' })
         }}
       >
         <DialogTrigger asChild>
           <Button
             size='sm'
             className='aria-disabled:opacity-50'
-            disabled={!canExport && !phase}
+            disabled={(!canExport && !phase) || phase?.tag === 'waiting'}
             onPointerEnter={() => void supportedAudio()}
             aria-disabled={
               phase?.tag === 'running' ||

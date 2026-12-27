@@ -23,9 +23,6 @@ export const receiveFromPhone = async (
   const offer = info.offer
   if (!offer) return { _tag: 'NothingOffered' }
   const total = transferBytes(offer)
-  const estimate = await navigator.storage.estimate()
-  if ((estimate.quota ?? Infinity) - (estimate.usage ?? 0) < total)
-    return { _tag: 'NoSpace' }
   const stage = stagingName(offer)
   const progress = {
     bytes: (
@@ -39,13 +36,19 @@ export const receiveFromPhone = async (
       )
     ).reduce((sum, size) => sum + size, 0),
   }
+  const estimate = await navigator.storage.estimate()
+  if (
+    (estimate.quota ?? Infinity) - (estimate.usage ?? 0) <
+    total - progress.bytes
+  )
+    return { _tag: 'NoSpace' }
   let scheduled = false
   const report = () => {
     if (scheduled) return
     scheduled = true
     requestAnimationFrame(() => {
       scheduled = false
-      onProgress({ bytes: progress.bytes, total })
+      if (!signal.aborted) onProgress({ bytes: progress.bytes, total })
     })
   }
   const downloaded = await sequential(
@@ -53,17 +56,14 @@ export const receiveFromPhone = async (
       (file) => () => downloadFile(phone, file, stage, signal, progress, report)
     )
   )
-  if (!downloaded) return { _tag: 'Interrupted' }
+  if (!downloaded || signal.aborted) return { _tag: 'Interrupted' }
   const project = await readFile(`${stage}/project.json`)
   if (!project || project.size > 64 * 1024 * 1024) return { _tag: 'Corrupt' }
-  const sizes = Object.fromEntries(
-    offer.files.map((file) => [file.path, file.bytes])
-  )
   const result = await importProjectContents({
     manifest: JSON.stringify(offer.archive),
     project: await project.text(),
     files: offer.files.map((file) => file.path),
-    sizes,
+    signal,
     place: async (media) => {
       return moveFile(`${stage}/${media.path}`, media.uri).then(
         () => true,

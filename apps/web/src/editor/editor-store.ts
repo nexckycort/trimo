@@ -4,8 +4,15 @@ import {
   createHistory,
   createProject,
   type History,
+  HISTORY_LIMIT,
   type Project,
 } from '@trimo/core'
+import {
+  NO_SAVED_STEPS,
+  redoStep,
+  type SavedSteps,
+  undoStep,
+} from '@trimo/core/undo-history'
 import {
   changedEntities,
   restoreEntities,
@@ -13,12 +20,6 @@ import {
   type ChangedEntity,
 } from '@/agent/agent-history'
 import { isSelectable, type Selection } from './selection'
-import {
-  NO_SAVED_STEPS,
-  redoStep,
-  type SavedSteps,
-  undoStep,
-} from './session/undo-history'
 
 export type EditorState = {
   history: History<Project>
@@ -44,7 +45,6 @@ export type AgentBatch = {
 
 export type ChangedStep = {
   sequence: number
-  batchId: string | null
   entities: readonly ChangedEntity[]
 }
 
@@ -99,10 +99,7 @@ export const editAsAgent = (
     ...state,
     agentTouchedIds: batch.touchedIds,
     agentBatches: [batch, ...state.agentBatches].slice(0, 20),
-    changedSteps: [
-      ...state.changedSteps,
-      { sequence, batchId: batch.id, entities },
-    ].slice(-100),
+    changedSteps: [...state.changedSteps, { sequence, entities }].slice(-100),
   }))
   return batch
 }
@@ -119,7 +116,6 @@ const commitChange = (
       ? null
       : {
           sequence: ++changeSequence,
-          batchId: null,
           entities: changedEntities(state.history.present, next),
         }
     return {
@@ -131,16 +127,16 @@ const commitChange = (
         ? [...state.changedSteps, step].slice(-100)
         : state.changedSteps,
       savedSteps:
-        state.savedSteps.future.length === 0
-          ? state.savedSteps
-          : { ...state.savedSteps, future: [] },
+        state.history.past.length >= HISTORY_LIMIT
+          ? NO_SAVED_STEPS
+          : state.savedSteps.future.length === 0
+            ? state.savedSteps
+            : { ...state.savedSteps, future: [] },
     }
   })
 
-export const canRevertAgentBatch = (
-  batch: AgentBatch,
-  state = editorStore.state
-) => {
+export const canRevertAgentBatch = (batch: AgentBatch) => {
+  const state = editorStore.state
   if (batch.reverted) return { allowed: false, latest: false }
   if (state.history.present === batch.after)
     return { allowed: true, latest: true }
@@ -163,6 +159,11 @@ export const canRevertAgentBatch = (
     }
     return { allowed: true, latest: false }
   }
+  if (
+    state.changedSteps[0] &&
+    state.changedSteps[0].sequence > batch.sequence + 1
+  )
+    return { allowed: false, latest: false }
   const ids = new Set(batch.entities.map(({ key }) => key))
   const conflict = state.changedSteps.some(
     (step) =>
@@ -262,9 +263,6 @@ export const canUndo = (state: EditorState) =>
 
 export const canRedo = (state: EditorState) =>
   state.history.future.length > 0 || state.savedSteps.future.length > 0
-
-export const clearAgentHighlights = () =>
-  editorStore.setState((state) => ({ ...state, agentTouchedIds: [] }))
 
 export const currentSelection = (state: EditorState) =>
   state.selection && isSelectable(state.history.present, state.selection)

@@ -1,5 +1,4 @@
 import {
-  clipDurationUs,
   type Easing,
   KEYFRAME_SNAP_US,
   keyframeAt,
@@ -43,11 +42,7 @@ export const keyframeSubjectOf = (state: ToolState): KeyframeSubject | null => {
   return clip
     ? {
         target: { kind: 'clip', id: clip.id },
-        item: {
-          startUs: clip.startUs,
-          endUs: clip.startUs + clipDurationUs(clip),
-          keyframes: clip.keyframes,
-        },
+        item: clip,
       }
     : null
 }

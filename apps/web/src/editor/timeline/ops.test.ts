@@ -95,9 +95,8 @@ describe('applyTimelineOp', () => {
 
   test('deleting a text removes only that text', () => {
     const next = applyTimelineOp(threeClips(), {
-      type: 'delete',
-      lane: 'text',
-      id: 'title',
+      type: 'deleteMany',
+      targets: [{ lane: 'text', id: 'title' }],
     })
     expect(next.texts).toHaveLength(0)
     expect(next.clips).toHaveLength(3)

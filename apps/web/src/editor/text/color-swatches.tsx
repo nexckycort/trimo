@@ -11,7 +11,7 @@ import {
   useBrandLibrary,
 } from '../brand/brand-store'
 import { edit, editorStore, previewEdit, startPreview } from '../editor-store'
-import { TEXT_COLORS } from './text-colors'
+import { TEXT_COLORS, uniqueSwatches } from './text-colors'
 
 export function ColorSwatches({
   label,
@@ -32,7 +32,7 @@ export function ColorSwatches({
     void rememberCustomColor(color)
   })
   const current = value?.toLowerCase()
-  const swatches = [
+  const swatches = uniqueSwatches([
     ...TEXT_COLORS.map((color) => ({
       key: color.key,
       hex: color.hex,
@@ -43,14 +43,12 @@ export function ColorSwatches({
       hex: color.hex,
       label: strings.brand.brandColor(color.name || color.hex.toUpperCase()),
     })),
-    ...recent
-      .filter((hex) => !hasBrandColor(brand, hex))
-      .map((hex) => ({
-        key: hex,
-        hex,
-        label: strings.brand.recentColor(hex.toUpperCase()),
-      })),
-  ]
+    ...recent.map((hex) => ({
+      key: hex,
+      hex,
+      label: strings.brand.recentColor(hex.toUpperCase()),
+    })),
+  ])
   const unsaved =
     current !== undefined &&
     brand.length < MAX_BRAND_COLORS &&

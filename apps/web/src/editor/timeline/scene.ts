@@ -148,9 +148,3 @@ export const buildScene = (project: Project, labels: FilterLabels): Scene => {
     fps: project.canvas.fps,
   }
 }
-
-export const isSelected = (
-  selection: TimelineSelection,
-  lane: SelectionLane,
-  id: string
-) => selection !== null && selection.lane === lane && selection.id === id

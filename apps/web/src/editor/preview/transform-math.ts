@@ -30,13 +30,19 @@ export const placedBox = (
   rotation: placement.rotation,
 })
 
-export const outsideSafeArea = (box: PlacedBox, frame: Size) =>
-  box.center.x - box.size.width / 2 < TEXT_SAFE_AREA.left * frame.width ||
-  box.center.x + box.size.width / 2 >
-    (1 - TEXT_SAFE_AREA.right) * frame.width ||
-  box.center.y - box.size.height / 2 < TEXT_SAFE_AREA.top * frame.height ||
-  box.center.y + box.size.height / 2 >
-    (1 - TEXT_SAFE_AREA.bottom) * frame.height
+export const outsideSafeArea = (box: PlacedBox, frame: Size) => {
+  const radians = (box.rotation * Math.PI) / 180
+  const cos = Math.abs(Math.cos(radians))
+  const sin = Math.abs(Math.sin(radians))
+  const halfWidth = (box.size.width * cos + box.size.height * sin) / 2
+  const halfHeight = (box.size.height * cos + box.size.width * sin) / 2
+  return (
+    box.center.x - halfWidth < TEXT_SAFE_AREA.left * frame.width ||
+    box.center.x + halfWidth > (1 - TEXT_SAFE_AREA.right) * frame.width ||
+    box.center.y - halfHeight < TEXT_SAFE_AREA.top * frame.height ||
+    box.center.y + halfHeight > (1 - TEXT_SAFE_AREA.bottom) * frame.height
+  )
+}
 
 export const cornerOf = (box: PlacedBox): Point => {
   const turned = rotate(

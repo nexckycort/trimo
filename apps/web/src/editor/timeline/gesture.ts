@@ -111,7 +111,7 @@ export const beginGesture = (
       edge: hit.zone,
       startUs: span.startUs,
       endUs: span.endUs,
-      ...minMax(trimRange(scene, hit.lane, hit.index, hit.zone)),
+      ...trimRange(scene, hit.lane, hit.index, hit.zone),
       targetsUs: snapTargets(scene, playheadUs, hit),
       deltaUs: 0,
       guideUs: null,
@@ -350,11 +350,6 @@ const dropTrack = (
     ) ?? gesture.baseTrack
   )
 }
-
-const minMax = (range: { minUs: number; maxUs: number }) => ({
-  minUs: range.minUs,
-  maxUs: range.maxUs,
-})
 
 const spanOf = (scene: Scene, lane: LaneKind, index: number) =>
   lane === 'clip'

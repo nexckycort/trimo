@@ -24,14 +24,13 @@ export type ImportResult =
   | { _tag: 'NoSpace' }
   | { _tag: 'Failed' }
 
-export const importProjectArchive = (archive: File): Promise<ImportResult> =>
-  importArchive(archive)
-
 let importing: Promise<unknown> = Promise.resolve()
 
 const MAX_JSON_BYTES = 64 * 1024 * 1024
 
-const importArchive = async (archive: File): Promise<ImportResult> => {
+export const importProjectArchive = async (
+  archive: File
+): Promise<ImportResult> => {
   const entries = await readZipEntries(archive).catch(() => null)
   if (!entries) return { _tag: 'NotAProject' }
   const byName = new Map(entries.map((entry) => [entry.name, entry]))
@@ -65,7 +64,8 @@ export const importProjectContents = (input: {
   manifest: string | null
   project: string | null
   files: readonly string[]
-  sizes: Record<string, number>
+  sizes?: Record<string, number>
+  signal?: AbortSignal
   place: (media: { path: string; uri: string }) => Promise<boolean>
 }): Promise<ImportResult> => {
   const imported = importing.then(() => importContents(input))
@@ -97,13 +97,17 @@ const importContents = async (
       )
     )
   ).flat()
-  const needed = missing.reduce(
-    (total, media) => total + (input.sizes[media.path] ?? 0),
-    0
-  )
-  const estimate = await navigator.storage.estimate()
-  if ((estimate.quota ?? Infinity) - (estimate.usage ?? 0) < needed)
-    return { _tag: 'NoSpace' }
+  const sizes = input.sizes
+  if (sizes) {
+    const needed = missing.reduce(
+      (total, media) => total + (sizes[media.path] ?? 0),
+      0
+    )
+    const estimate = await navigator.storage.estimate()
+    if ((estimate.quota ?? Infinity) - (estimate.usage ?? 0) < needed)
+      return { _tag: 'NoSpace' }
+  }
+  input.signal?.throwIfAborted()
   void requestPersistence()
   const copied = await Promise.all(missing.map((media) => input.place(media)))
   if (copied.includes(false)) {

@@ -68,6 +68,18 @@ describe('index entries', () => {
     expect(needsThumbnail(next)).toBe(false)
   })
 
+  test('removing the last clip clears both thumbnail fields', () => {
+    const previous = {
+      ...indexEntry(project('a', 900, [video('v1', 1_000_000)])),
+      thumbnail: 'thumbnails/a.webp',
+      thumbnailOf: 'v1@0',
+    }
+    expect(indexEntry(project('a', 1000), previous)).toMatchObject({
+      cover: null,
+      thumbnail: null,
+      thumbnailOf: null,
+    })
+  })
   test('need a new thumbnail when the first clip changes', () => {
     const previous = {
       ...entry('a', 900),

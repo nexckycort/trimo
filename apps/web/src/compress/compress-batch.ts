@@ -18,8 +18,12 @@ export const batchFraction = (items: readonly BatchItem<unknown>[]) =>
         0
       ) / items.length
 
-export const batchPosition = (items: readonly BatchItem<unknown>[]) =>
-  Math.min(items.filter(isSettled).length + 1, items.length)
+export const batchPosition = (items: readonly BatchItem<unknown>[]) => {
+  const active = items.findIndex((item) => item.tag === 'running')
+  if (active >= 0) return active + 1
+  const next = items.findIndex((item) => item.tag === 'waiting')
+  return next < 0 ? items.length : next + 1
+}
 
 export const batchBytes = (items: readonly BatchItem<unknown>[]) =>
   items.reduce(

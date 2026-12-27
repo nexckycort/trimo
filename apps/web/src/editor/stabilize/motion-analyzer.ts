@@ -1,8 +1,6 @@
 import type { MotionAnalysisOptions } from '@trimo/web-engine'
 
-export type MotionAnalyzer = (options: MotionAnalysisOptions) => Promise<void>
-
-export const motionAnalyzer: MotionAnalyzer | null = async (options) => {
+export const motionAnalyzer = async (options: MotionAnalysisOptions) => {
   const { analyzeMotion } = await import('@trimo/web-engine')
   return analyzeMotion(options)
 }

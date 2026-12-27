@@ -7,6 +7,7 @@ import {
 import type { ExportFormat as EngineFormat } from '@trimo/web-engine'
 import { stabilizationStore } from '@/editor/stabilize/stabilize-store'
 import { strings } from '@/i18n/strings'
+import { downloadBlob, pick } from '@/project-io/download'
 import { listFiles, removeFile } from '@/storage/opfs'
 import {
   containerMime,
@@ -126,13 +127,6 @@ export async function saveExport(result: ExportResult) {
   return 'saved'
 }
 
-const pick = <T>(open: () => Promise<T>) =>
-  open().catch((error: unknown) => {
-    if (error instanceof DOMException && error.name === 'AbortError')
-      return null
-    throw error
-  })
-
 async function saveToFolder(result: ExportResult) {
   const folder = await pick(() =>
     window.showDirectoryPicker!({ mode: 'readwrite' })
@@ -148,14 +142,7 @@ async function saveToFolder(result: ExportResult) {
 }
 
 const download = (result: ExportResult) => {
-  outputs(result).forEach((output) => {
-    const url = URL.createObjectURL(output.file)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = output.name
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
-  })
+  outputs(result).forEach((output) => downloadBlob(output.file, output.name))
   setTimeout(() => void result.release().catch(() => undefined), 60_000)
   return 'downloaded'
 }

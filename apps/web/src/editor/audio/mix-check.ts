@@ -1,10 +1,10 @@
+import { MIX_LIMIT_US, type MixCheck } from '@trimo/core'
 import { readFile } from '@/storage/opfs'
-import { MIX_LIMIT_US, type MixCheck } from './mix-measure'
 import type { mixPlan } from './mix-source-plan'
 import type { MixRequest, MixResponse } from './mix-worker'
 
 export class MixInputError extends Error {
-  readonly reason: 'missing' | 'tooLong' | 'unavailable'
+  readonly reason: 'missing' | 'tooLong'
 
   constructor(reason: MixInputError['reason']) {
     super(reason)
@@ -27,7 +27,6 @@ export async function checkProjectMix(
   if (plan.timeline.durationUs > MIX_LIMIT_US)
     throw new MixInputError('tooLong')
   if (plan.uris.length === 0) return emptyMix
-  if (!crossOriginIsolated) throw new MixInputError('unavailable')
   const sources = Object.fromEntries(
     await Promise.all(
       plan.uris.map(async (uri) => {

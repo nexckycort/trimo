@@ -1,8 +1,7 @@
 import {
   applyHslLut,
   type Clip,
-  HSL_BANDS,
-  hslBandChanged,
+  hslLutName,
   type HslRecipe,
   readHslRecipe,
   STORED_LUT_SIZE,
@@ -44,12 +43,10 @@ export const useColor = (
     const receive = ({ data }: MessageEvent<{ id: number; file: Blob }>) => {
       if (data.id !== request) return
       const id = crypto.randomUUID()
-      const colors = HSL_BANDS.filter((band) => hslBandChanged(recipe[band.id]))
-      const name = colors.map((band) => strings.hsl.bands[band.id]).join(' + ')
       const lut = {
         id,
         uri: `${LUTS_DIR}/${id}.cube`,
-        name: `HSL · ${name}`.slice(0, 40),
+        name: hslLutName(recipe, strings.hsl.bands),
         size: STORED_LUT_SIZE,
       }
       setResult({

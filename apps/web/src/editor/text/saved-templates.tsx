@@ -15,6 +15,7 @@ import BookmarkAddIcon from '~icons/material-symbols/bookmark-add'
 import DeleteIcon from '~icons/material-symbols/delete-outline'
 import EditIcon from '~icons/material-symbols/edit'
 import MoreHorizIcon from '~icons/material-symbols/more-horiz'
+import { NameForm } from '@/components/name-form'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,14 +26,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,7 +35,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Empty, EmptyDescription, EmptyHeader } from '@/components/ui/empty'
-import { Input } from '@/components/ui/input'
 import { strings } from '@/i18n/strings'
 import { fontLibraryStore } from '@/projects/font-library-storage'
 import { rememberCaptionPlacement } from '../captions/captions-store'
@@ -137,6 +130,9 @@ export function SavedTemplates({
       >
         {naming ? (
           <NameForm
+            required
+            maxLength={MAX_PRESET_NAME}
+            label={strings.textTemplates.name}
             title={
               naming.mode === 'rename'
                 ? strings.textTemplates.rename
@@ -184,7 +180,7 @@ export function SavedTemplates({
 
 const apply = async (textId: string, template: SavedTextTemplate) => {
   const timeUs = playheadUs()
-  await loadMyFonts()
+  if (!(await loadMyFonts())) return
   select({ scope: 'text', id: textId })
   edit((project) =>
     applySavedTextTemplate(project, textId, template, {
@@ -242,50 +238,5 @@ function SavedTile({
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  )
-}
-
-function NameForm({
-  title,
-  name,
-  onSave,
-}: {
-  title: string
-  name: string
-  onSave: (name: string) => void
-}) {
-  return (
-    <DialogContent aria-describedby={undefined}>
-      <form
-        className='grid gap-4'
-        onSubmit={(event) => {
-          event.preventDefault()
-          const value = new FormData(event.currentTarget).get('name')
-          const typed = typeof value === 'string' ? value.trim() : ''
-          if (typed) onSave(typed)
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-        <Input
-          name='name'
-          aria-label={strings.textTemplates.name}
-          defaultValue={name}
-          maxLength={MAX_PRESET_NAME}
-          required
-          autoFocus
-          onFocus={(event) => event.currentTarget.select()}
-        />
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type='button' variant='outline'>
-              {strings.common.cancel}
-            </Button>
-          </DialogClose>
-          <Button type='submit'>{strings.common.save}</Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
   )
 }

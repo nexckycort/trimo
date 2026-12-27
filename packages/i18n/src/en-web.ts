@@ -12,8 +12,6 @@ export const enWeb = {
     unsupported: 'Your browser cannot encode with these settings.',
     opusWarning:
       'This browser exports Opus audio because it cannot encode AAC. The file may not play on some phones or apps.',
-    audioSummary: (format: string, estimate: string) =>
-      `${format} · Estimated file size: ${estimate}`,
     format: 'Format',
     formats: {
       video: 'Video (MP4)',
@@ -126,20 +124,6 @@ export const enWeb = {
     spectrum: 'Audio spectrum',
     fullscreen: 'Full screen',
     exitFullscreen: 'Exit full screen',
-    filterKinds: {
-      mono: 'B&W',
-      sepia: 'Sepia',
-      vivid: 'Vivid',
-      warm: 'Warm',
-      cool: 'Cool',
-      fade: 'Fade',
-      goldenNight: 'Golden night',
-      highSaturation: 'High saturation',
-      tealOrange: 'Teal & orange',
-      lasVegas: 'Las Vegas',
-      orangeGreen: 'Orange & green',
-      goodNight: 'Good night',
-    },
   },
 }
 

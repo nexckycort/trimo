@@ -41,7 +41,6 @@ export type TimelineOp =
   | { type: 'reorder'; id: string; toIndex: number }
   | { type: 'split'; atUs: number; newClipId: string }
   | { type: 'splitDelete'; side: TrimEdge; atUs: number; newClipId: string }
-  | { type: 'delete'; lane: SelectionLane; id: string }
   | {
       type: 'deleteMany'
       targets: readonly { lane: SelectionLane; id: string }[]
@@ -64,9 +63,7 @@ export const applyTimelineOp = (project: Project, op: TimelineOp): Project => {
       (current, target) => DELETES[target.lane](current, target.id),
       project
     )
-  if (op.type === 'duplicate')
-    return duplicateClips(project, op.clips, op.newIds)
-  return DELETES[op.lane](project, op.id)
+  return duplicateClips(project, op.clips, op.newIds)
 }
 
 const splitAndDelete = (

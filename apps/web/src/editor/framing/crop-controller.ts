@@ -1,4 +1,9 @@
-import { type Crop, type Project, setClipCrop } from '@trimo/core'
+import {
+  type Crop,
+  type Project,
+  setClipCrop,
+  type CropGrab,
+} from '@trimo/core'
 import {
   cancelPreview,
   commitPreview,
@@ -11,7 +16,7 @@ import { containedFrame } from '../preview/transform-math'
 import { transport } from '../transport'
 import { cropWindow, GRAB_CURSORS, uncroppedRect } from './crop-box-math'
 import { croppingClipId, cropRatioOf } from './crop-store'
-import { type CropGrab, cropAspect, cropGrabAt, dragCrop } from './framing-math'
+import { cropAspect, cropGrabAt, dragCrop } from './framing-math'
 
 type Drag = {
   pointerId: number

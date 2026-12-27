@@ -24,6 +24,23 @@ describe('compress batch', () => {
     expect(batchPosition(items.slice(0, 2))).toBe(2)
   })
 
+  test('cancelling a later item does not advance the active video', () => {
+    expect(
+      batchPosition([
+        { tag: 'running', fraction: 0.1 },
+        { tag: 'waiting' },
+        { tag: 'cancelled' },
+      ])
+    ).toBe(1)
+    expect(
+      batchPosition([
+        { tag: 'cancelled' },
+        { tag: 'waiting' },
+        { tag: 'cancelled' },
+      ])
+    ).toBe(2)
+    expect(batchPosition([])).toBe(0)
+  })
   test('the sizes add up only the compressed videos', () => {
     expect(batchBytes(items)).toEqual({ before: 10, after: 4 })
   })

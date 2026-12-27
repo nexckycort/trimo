@@ -1,18 +1,11 @@
 import { DEFAULT_CHROMA, setOverlayChroma } from '@trimo/core'
+import { KEY_COLORS } from '@trimo/theme'
 import BlockIcon from '~icons/material-symbols/block'
 import { OptionGrid, OptionTile } from '@/components/ui/option-grid'
 import { strings } from '@/i18n/strings'
 import { edit } from '../editor-store'
 import { useLiveSelectedOverlay } from '../tools/tool-hooks'
 import { LookSlider } from './look-slider'
-
-const KEY_COLORS = [
-  { key: 'green', hex: '#00ff00' },
-  { key: 'screenGreen', hex: '#00b140' },
-  { key: 'blue', hex: '#0000ff' },
-  { key: 'screenBlue', hex: '#0047bb' },
-  { key: 'magenta', hex: '#ff00ff' },
-] as const
 
 export function ChromaPanel() {
   const overlay = useLiveSelectedOverlay()

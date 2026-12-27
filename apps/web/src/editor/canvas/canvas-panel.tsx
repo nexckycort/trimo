@@ -5,6 +5,7 @@ import {
   setBackground,
   setCanvasRatio,
 } from '@trimo/core'
+import { BACKGROUND_OPTIONS } from '@trimo/theme'
 import type { ReactNode } from 'react'
 import BlurOnIcon from '~icons/material-symbols/blur-on'
 import ImageIcon from '~icons/material-symbols/image-outline'
@@ -76,7 +77,9 @@ export function BackgroundPicker() {
   const color = background.kind === 'color' ? background.color : null
   const brand = useBrandColors().filter(
     (option) =>
-      !COLORS.some((preset) => preset.color === option.hex.toLowerCase())
+      !BACKGROUND_OPTIONS.some(
+        (preset) => preset.color === option.hex.toLowerCase()
+      )
   )
   return (
     <div className='flex flex-col gap-3'>
@@ -97,7 +100,7 @@ export function BackgroundPicker() {
         <OptionTile value={BLUR} label={strings.canvas.blur}>
           <BlurOnIcon className='text-muted-foreground' />
         </OptionTile>
-        {COLORS.map((option) => (
+        {BACKGROUND_OPTIONS.map((option) => (
           <OptionTile
             key={option.name}
             value={option.color}
@@ -143,14 +146,6 @@ export function BackgroundPicker() {
 }
 
 const BLUR = 'blur'
-
-const COLORS = [
-  { name: 'black', color: '#000000' },
-  { name: 'white', color: '#ffffff' },
-  { name: 'gray', color: '#808080' },
-  { name: 'blue', color: '#5b8cff' },
-  { name: 'pink', color: '#ff3b5c' },
-] as const
 
 const ratioShape = (ratio: Exclude<CanvasRatio, 'original'>) => {
   const [width = 1, height = 1] = ratio.split(':').map(Number)

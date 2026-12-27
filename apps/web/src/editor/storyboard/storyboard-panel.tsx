@@ -29,6 +29,7 @@ import { strings } from '@/i18n/strings'
 import { readStoryboard, writeStoryboard } from '@/projects/project-storage'
 import { edit, editorStore } from '../editor-store'
 import { seekPlayback } from '../playback'
+import { ReadFailure } from '../read-failure'
 import { useToolState } from '../tools/tool-hooks'
 import { ShotForm } from './shot-form'
 
@@ -42,9 +43,8 @@ export function StoryboardPanel() {
 
 function ProjectBoard({ projectId }: { projectId: string }) {
   const durationUs = useToolState((state) => projectDurationUs(state.project))
-  const [board, setBoard] = useState<'loading' | Board>('loading')
+  const [board, setBoard] = useState<'loading' | 'failed' | Board>('loading')
   const writes = useRef<Promise<Board> | null>(null)
-  const [resetting, setResetting] = useState(false)
   const [selection, setSelection] = useState<'new' | Shot | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Shot | null>(null)
   const [filter, setFilter] = useState<'all' | ShotStatus>('all')
@@ -52,15 +52,27 @@ function ProjectBoard({ projectId }: { projectId: string }) {
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
-    const read = readStoryboard(projectId)
-      .then(decodeStoryboard)
-      .catch(() => ({ _tag: 'Corrupt' as const }))
+    if (board !== 'loading') return
+    const read = readStoryboard(projectId).then(decodeStoryboard)
     writes.current = read
-    void read.then(setBoard)
-  }, [projectId])
+    void read.then(
+      (value) => {
+        if (writes.current === read) setBoard(value)
+      },
+      () => {
+        if (writes.current === read) setBoard('failed')
+      }
+    )
+  }, [projectId, board])
 
   if (board === 'loading') return null
-
+  if (board === 'failed')
+    return (
+      <ReadFailure
+        message={copy.readFailed}
+        retry={() => setBoard('loading')}
+      />
+    )
   function commit(next: readonly Shot[]) {
     if (!writes.current) return
     const updated: Board = { _tag: 'Ok', shots: next }
@@ -88,28 +100,7 @@ function ProjectBoard({ projectId }: { projectId: string }) {
   }
 
   if (board._tag === 'Corrupt')
-    return (
-      <div className='flex flex-col gap-3'>
-        <p role='alert' className='text-sm text-destructive'>
-          {error || copy.invalidSaved}
-        </p>
-        <Button size='sm' onClick={() => setResetting(true)}>
-          {copy.reset}
-        </Button>
-        <AlertDialog open={resetting} onOpenChange={setResetting}>
-          <AlertDialogContent>
-            <AlertDialogTitle>{copy.resetTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{copy.resetBody}</AlertDialogDescription>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{strings.common.cancel}</AlertDialogCancel>
-              <AlertDialogAction onClick={() => commit([])}>
-                {copy.reset}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
-    )
+    return <CorruptBoard error={error} reset={() => commit([])} />
 
   const shots = board.shots
 
@@ -346,4 +337,28 @@ function cueLabel(us: number) {
       : copy.decimalSeparator +
         String(micros).padStart(6, '0').replace(/0+$/, '')
   return formatTimecode(us) + decimal
+}
+
+function CorruptBoard({ error, reset }: { error: string; reset: () => void }) {
+  const [resetting, setResetting] = useState(false)
+  return (
+    <div className='flex flex-col gap-3'>
+      <p role='alert' className='text-sm text-destructive'>
+        {error || copy.invalidSaved}
+      </p>
+      <Button size='sm' onClick={() => setResetting(true)}>
+        {copy.reset}
+      </Button>
+      <AlertDialog open={resetting} onOpenChange={setResetting}>
+        <AlertDialogContent>
+          <AlertDialogTitle>{copy.resetTitle}</AlertDialogTitle>
+          <AlertDialogDescription>{copy.resetBody}</AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{strings.common.cancel}</AlertDialogCancel>
+            <AlertDialogAction onClick={reset}>{copy.reset}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
 }

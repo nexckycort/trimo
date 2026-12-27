@@ -1,10 +1,11 @@
 import {
-  type MaskPlacement,
+  type LiveMask,
   type MaskShape,
   MAX_MASK_POSITION,
   MAX_MASK_SIZE,
   MIN_MASK_POSITION,
   MIN_MASK_SIZE,
+  MASK_OUTLINES,
 } from '@trimo/core'
 import {
   type Placement,
@@ -14,11 +15,8 @@ import {
   wrapDegrees,
 } from '../preview/transform-math'
 import { clamp } from '../timeline/view'
-import { MASK_OUTLINES } from './mask-outlines'
 
 type Rect = Point & Size
-
-export type LiveMask = MaskPlacement & { feather: number }
 
 export type MaskGrab = 'move' | 'width' | 'height' | 'feather' | 'rotate'
 

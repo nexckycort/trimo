@@ -109,3 +109,26 @@ describe('phone client', () => {
     server.stop(true)
   })
 })
+
+it('closing the dialog cancels the pending pairing request before reading info', async () => {
+  const controller = new AbortController()
+  const code = formatTransferCode({
+    host: '192.168.1.2',
+    port: 45671,
+    secret: '123456',
+  })
+  const paths: string[] = []
+  const result = await connectPhone(
+    code,
+    async (url, init) => {
+      paths.push(new URL(url).pathname)
+      controller.abort()
+      init?.signal?.throwIfAborted()
+      return Response.json({ token: 'a'.repeat(43) })
+    },
+    'http://localhost',
+    controller.signal
+  )
+  expect(paths).toEqual(['/v1/pair'])
+  expect(result._tag).toBe('Unreachable')
+})

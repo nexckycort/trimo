@@ -39,7 +39,8 @@ export const readLocalNetworkPermission = async (
 export const connectPhone = async (
   code: string,
   request: Fetch = fetch,
-  origin = location.origin
+  origin = location.origin,
+  signal?: AbortSignal
 ): Promise<PhoneConnectResult> => {
   const parsed = parseTransferCode(code)
   if (!parsed) return { _tag: 'BadCode' }
@@ -47,16 +48,16 @@ export const connectPhone = async (
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Chrome exposes this permission before DOM typings do.
     navigator.permissions.query({ name: name as PermissionName })
   )
+  if (signal?.aborted) return { _tag: 'Unreachable' }
   if (permission === 'denied') return { _tag: 'PermissionDenied' }
   const base = `http://${parsed.host}:${parsed.port}`
-  const init = withLocalAddressSpace
   const paired = await request(
     `${base}${TRANSFER_PAIR_PATH}`,
-    init({
+    withLocalAddressSpace({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ secret: parsed.secret }),
-      signal: AbortSignal.timeout(10_000),
+      signal: requestSignal(signal),
     })
   ).catch(() => null)
   if (!paired) return { _tag: 'Unreachable' }
@@ -66,7 +67,7 @@ export const connectPhone = async (
   const pairBody = await paired.json().catch(() => null)
   const decodedPair = decodePairReply(pairBody)
   if (decodedPair._tag === 'None') return { _tag: 'Incompatible' }
-  const phone = createPhone(base, decodedPair.value.token, request, init)
+  const phone = createPhone(base, decodedPair.value.token, request, signal)
   return phone.info().then(
     (info) =>
       info
@@ -76,6 +77,11 @@ export const connectPhone = async (
   )
 }
 
+const requestSignal = (signal?: AbortSignal) => {
+  const timeout = AbortSignal.timeout(10_000)
+  return signal ? AbortSignal.any([signal, timeout]) : timeout
+}
+
 const withLocalAddressSpace = (options: RequestInit): RequestInit =>
   Object.assign(options, { targetAddressSpace: 'local' })
 
@@ -83,19 +89,19 @@ const createPhone = (
   base: string,
   token: string,
   request: Fetch,
-  init: (options: RequestInit) => RequestInit
+  connection?: AbortSignal
 ) => {
   const rpc = async (name: TransferRpc, body: unknown): Promise<unknown> => {
     const response = await request(
       `${base}${transferRpcPath(name)}`,
-      init({
+      withLocalAddressSpace({
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(10_000),
+        signal: requestSignal(connection),
       })
     )
     if (!response.ok) throw new TypeError('phone request failed')
@@ -113,7 +119,7 @@ const createPhone = (
     download: (key: string, offset: number, signal?: AbortSignal) =>
       request(
         `${base}${transferFilePath(key)}`,
-        init({
+        withLocalAddressSpace({
           headers: {
             Authorization: `Bearer ${token}`,
             ...(offset > 0 && { Range: `bytes=${offset}-` }),
@@ -129,7 +135,7 @@ const createPhone = (
     ) => {
       const response = await request(
         `${base}${transferFilePath(key)}?offset=${offset}`,
-        init({
+        withLocalAddressSpace({
           method: 'PUT',
           headers: { Authorization: `Bearer ${token}` },
           body: blob,

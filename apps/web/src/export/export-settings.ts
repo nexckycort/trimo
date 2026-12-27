@@ -2,10 +2,14 @@ import {
   AUDIO_BITRATE,
   type EngineTimeline,
   type ExportCodec,
-  EXPORT_FORMATS,
-  LOUDNESS_TARGETS,
-  SUBTITLE_FORMATS,
+  ExportPreferenceSchema,
 } from '@trimo/core'
+import {
+  fontUrisOf,
+  isStoredFont,
+  isStoredLut,
+  lutUrisOf,
+} from '@trimo/web-engine'
 import { Option, Schema } from 'effect'
 import { readPreference, writePreference } from '@/settings/preferences-storage'
 import { readFile } from '@/storage/opfs'
@@ -15,22 +19,8 @@ export const CODECS: readonly ExportCodec[] = ['h264', 'hevc']
 
 const PREFERENCE_KEY = 'trimo.export.v1'
 const Preference = Schema.Struct({
-  shortSide: Schema.optionalKey(Schema.Finite),
-  fps: Schema.optionalKey(Schema.Finite),
-  codec: Schema.optionalKey(Schema.Literals(CODECS)),
-  quality: Schema.optionalKey(
-    Schema.Literals(['smaller', 'recommended', 'higher'])
-  ),
+  ...ExportPreferenceSchema.fields,
   audioOnly: Schema.optionalKey(Schema.Boolean),
-  format: Schema.optionalKey(Schema.Literals(EXPORT_FORMATS)),
-  audioContainer: Schema.optionalKey(Schema.Literals(['m4a', 'wav'])),
-  loudness: Schema.optionalKey(Schema.Literals(LOUDNESS_TARGETS)),
-  sizeLimitMegabytes: Schema.optionalKey(Schema.NullOr(Schema.Finite)),
-  subtitles: Schema.optionalKey(
-    Schema.Array(Schema.Literals(SUBTITLE_FORMATS))
-  ),
-  gifWidth: Schema.optionalKey(Schema.Finite),
-  gifFps: Schema.optionalKey(Schema.Finite),
 })
 const decode = Schema.decodeUnknownOption(Schema.fromJsonString(Preference))
 
@@ -46,6 +36,8 @@ export async function originalSources(timeline: EngineTimeline) {
       (item) => item.uri
     ),
     ...timeline.overlays.flatMap((overlay) => overlay.cutout?.uri ?? []),
+    ...Array.from(lutUrisOf(timeline)).filter(isStoredLut),
+    ...Array.from(fontUrisOf(timeline)).filter(isStoredFont),
   ])
   return Object.fromEntries(
     await Promise.all(
@@ -105,7 +97,6 @@ export async function supportsVideo(
   framerate: number,
   bitrate: number
 ) {
-  if (typeof VideoEncoder === 'undefined') return false
   const large = width * height > 1920 * 1088
   const config = {
     codec:
@@ -130,7 +121,6 @@ export async function supportsVideo(
 }
 
 export async function supportedAudio() {
-  if (typeof AudioEncoder === 'undefined') return null
   const config = {
     sampleRate: 48_000,
     numberOfChannels: 2,

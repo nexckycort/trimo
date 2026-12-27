@@ -37,11 +37,12 @@ export function StickerPanel() {
 const place = async (sticker: Sticker) => {
   const atUs = playheadUs()
   const projectId = editorStore.state.history.present.id
-  const asset = await stickerMedia(sticker).catch(() => {
-    toast.error(strings.webProjects.saveFailed, { id: 'save-failed' })
-    return null
-  })
-  if (!asset || editorStore.state.history.present.id !== projectId) return
+  const asset = await stickerMedia(sticker).catch(() => null)
+  if (editorStore.state.history.present.id !== projectId) return
+  if (!asset) {
+    toast.error(strings.stickers.failed)
+    return
+  }
   const overlayId = crypto.randomUUID()
   edit((project) => addOverlay(project, asset, overlayId, atUs))
   closePanel()

@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, use, useState } from 'react'
 import { toast } from 'sonner'
+import { NameForm } from '@/components/name-form'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,16 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+import { Dialog } from '@/components/ui/dialog'
 import { strings } from '@/i18n/strings'
 import { deleteProject, renameProject } from './project-storage'
 import type { IndexEntry } from './projects-index'
@@ -31,6 +23,7 @@ const ProjectDialogsContext = createContext<(asking: Asking) => void>(() => {})
 export const useProjectDialogs = () => {
   const setAsking = use(ProjectDialogsContext)
   return {
+    settle: settleProjectChange,
     ask: (action: 'rename' | 'delete', project: IndexEntry) =>
       setAsking({ action, project }),
   }
@@ -47,7 +40,16 @@ export function ProjectDialogsProvider({ children }: { children: ReactNode }) {
         onOpenChange={(open) => !open && close()}
       >
         {asking?.action === 'rename' && (
-          <RenameForm project={asking.project} onDone={close} />
+          <NameForm
+            title={strings.projects.renameTitle}
+            label={strings.projects.nameLabel}
+            name={asking.project.name}
+            onSave={(name) => {
+              if (name && name !== asking.project.name)
+                void settleProjectChange(renameProject(asking.project.id, name))
+              close()
+            }}
+          />
         )}
       </Dialog>
       <AlertDialog
@@ -65,7 +67,8 @@ export function ProjectDialogsProvider({ children }: { children: ReactNode }) {
             <AlertDialogCancel>{strings.webProjects.cancel}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
-                if (asking) void settle(deleteProject(asking.project.id))
+                if (asking)
+                  void settleProjectChange(deleteProject(asking.project.id))
               }}
             >
               {strings.webProjects.delete}
@@ -77,49 +80,6 @@ export function ProjectDialogsProvider({ children }: { children: ReactNode }) {
   )
 }
 
-function RenameForm({
-  project,
-  onDone,
-}: {
-  project: IndexEntry
-  onDone: () => void
-}) {
-  return (
-    <DialogContent aria-describedby={undefined}>
-      <form
-        className='grid gap-4'
-        onSubmit={(event) => {
-          event.preventDefault()
-          const value = new FormData(event.currentTarget).get('name')
-          const name = typeof value === 'string' ? value.trim() : ''
-          if (name && name !== project.name)
-            void settle(renameProject(project.id, name))
-          onDone()
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>{strings.projects.renameTitle}</DialogTitle>
-        </DialogHeader>
-        <Input
-          name='name'
-          aria-label={strings.projects.nameLabel}
-          defaultValue={project.name}
-          autoFocus
-          onFocus={(event) => event.currentTarget.select()}
-        />
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type='button' variant='outline'>
-              {strings.webProjects.cancel}
-            </Button>
-          </DialogClose>
-          <Button type='submit'>{strings.webProjects.save}</Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
-  )
-}
-
 const REFUSALS = {
   Missing: strings.webProjects.projectMissing,
   Corrupt: strings.webProjects.projectCorrupt,
@@ -127,7 +87,7 @@ const REFUSALS = {
   OpenElsewhere: strings.webProjects.openElsewhere,
 }
 
-const settle = (change: Promise<keyof typeof REFUSALS | 'Ok'>) =>
+const settleProjectChange = (change: Promise<keyof typeof REFUSALS | 'Ok'>) =>
   change
     .then((result) => {
       if (result !== 'Ok') toast.error(REFUSALS[result])

@@ -18,6 +18,7 @@ import LinkIcon from '~icons/material-symbols/link'
 import MoreHorizIcon from '~icons/material-symbols/more-horiz'
 import ShareIcon from '~icons/material-symbols/share'
 import TuneIcon from '~icons/material-symbols/tune'
+import { NameForm } from '@/components/name-form'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -157,6 +158,9 @@ export function LookPresets({ clip }: { clip: Clip }) {
         ) : null}
         {naming && naming.mode !== 'link' ? (
           <NameForm
+            required
+            maxLength={MAX_PRESET_NAME}
+            label={strings.filters.presetName}
             title={
               naming.mode === 'rename'
                 ? strings.filters.renamePreset
@@ -268,51 +272,6 @@ function PresetTile({
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  )
-}
-
-function NameForm({
-  title,
-  name,
-  onSave,
-}: {
-  title: string
-  name: string
-  onSave: (name: string) => void
-}) {
-  return (
-    <DialogContent aria-describedby={undefined}>
-      <form
-        className='grid gap-4'
-        onSubmit={(event) => {
-          event.preventDefault()
-          const value = new FormData(event.currentTarget).get('name')
-          const typed = typeof value === 'string' ? value.trim() : ''
-          if (typed) onSave(typed)
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-        <Input
-          name='name'
-          aria-label={strings.filters.presetName}
-          defaultValue={name}
-          maxLength={MAX_PRESET_NAME}
-          required
-          autoFocus
-          onFocus={(event) => event.currentTarget.select()}
-        />
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type='button' variant='outline'>
-              {strings.common.cancel}
-            </Button>
-          </DialogClose>
-          <Button type='submit'>{strings.common.save}</Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
   )
 }
 

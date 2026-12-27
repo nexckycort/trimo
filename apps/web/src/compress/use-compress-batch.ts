@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { type ExportResult, saveExport } from '@/export/export-job'
 import { strings } from '@/i18n/strings'
+import { reportError } from '@/nexo/nexo'
 import { type BatchItem, isSettled } from './compress-batch'
 import { compressVideo, type SourceVideo } from './compress-job'
 
@@ -44,7 +45,10 @@ export const useCompressBatch = () => {
     const result = await compressVideo(source, target, signal, (fraction) => {
       if (current.active && !signal.aborted)
         update(index, { tag: 'running', fraction })
-    }).catch(() => null)
+    }).catch((error: unknown) => {
+      if (!signal.aborted) reportError(error, { area: 'compress' })
+      return null
+    })
     if (!current.active || signal.aborted) {
       if (result) await result.release().catch(() => undefined)
       if (current.active) update(index, { tag: 'cancelled' })
@@ -103,6 +107,7 @@ export const useCompressBatch = () => {
   }
 
   const clear = () => {
+    job.current.controllers.forEach((controller) => controller.abort())
     releaseResults(job.current)
     setItems(null)
   }

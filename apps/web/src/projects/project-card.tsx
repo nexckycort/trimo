@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { formatTimecode } from '@trimo/core'
 import { useState, type KeyboardEvent } from 'react'
-import { toast } from 'sonner'
 import ContentCopyIcon from '~icons/material-symbols/content-copy-outline'
 import DashboardCustomizeIcon from '~icons/material-symbols/dashboard-customize-outline'
 import DeleteIcon from '~icons/material-symbols/delete-outline'
@@ -133,12 +132,13 @@ function ProjectMenu({
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => {
-              const now = Date.now()
-              void duplicateProject(project.id, {
-                id: crypto.randomUUID(),
-                name: strings.webProjects.copyName(project.name),
-                now,
-              }).catch(() => toast.error(strings.webProjects.saveFailed))
+              void dialogs.settle(
+                duplicateProject(project.id, {
+                  id: crypto.randomUUID(),
+                  name: strings.webProjects.copyName(project.name),
+                  now: Date.now(),
+                })
+              )
             }}
           >
             <ContentCopyIcon />

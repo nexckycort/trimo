@@ -6,7 +6,7 @@ import {
   MIN_SIZE_LIMIT_MEGABYTES,
   type SubtitleFormat,
 } from '@trimo/core'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { strings } from '@/i18n/strings'
 import { Setting } from './export-fields'
 import type { useExportSettings } from './use-export-settings'
@@ -31,16 +31,6 @@ export function LoudnessField({ state }: { state: State }) {
   )
 }
 
-type SizeChoice = 'none' | 'under10' | 'custom'
-
-const validSize = (megabytes: number) =>
-  megabytes >= MIN_SIZE_LIMIT_MEGABYTES && megabytes <= MAX_SIZE_LIMIT_MEGABYTES
-
-const sizeChoice = (megabytes: number | null, custom: boolean): SizeChoice => {
-  if (megabytes === null) return custom ? 'custom' : 'none'
-  return !custom && megabytes === 10 ? 'under10' : 'custom'
-}
-
 const sizeHint = (state: State) => {
   if (state.sizeTooSmall) return copy.sizeLimitTooSmall(state.minimumSize)
   return state.settings.sizeLimitBytes === null
@@ -48,14 +38,13 @@ const sizeHint = (state: State) => {
     : copy.sizeLimitHint
 }
 
-const parsedSize = (text: string) => (text ? Number(text) : Number.NaN)
-
 export function SizeLimitField({ state }: { state: State }) {
-  const limit = state.settings.sizeLimitBytes
-  const megabytes = limit === null ? null : limit / 1_000_000
-  const [custom, setCustom] = useState(false)
-  const choice = sizeChoice(megabytes, custom)
-  const [text, setText] = useState(String(megabytes ?? 25))
+  const choice =
+    state.customSize !== null
+      ? 'custom'
+      : state.settings.sizeLimitBytes === null
+        ? 'none'
+        : 'under10'
   return (
     <div className='grid content-start gap-1.5'>
       <Setting
@@ -65,24 +54,13 @@ export function SizeLimitField({ state }: { state: State }) {
           value,
           label: copy.sizeLimitOptions[value],
         }))}
-        select={(value) => {
-          setCustom(value === 'custom')
-          const sizes = {
-            none: null,
-            under10: 10,
-            custom: parsedSize(text) || 25,
-          }
-          state.prefer({ sizeLimitMegabytes: sizes[value] })
-        }}
+        select={state.selectSize}
       />
-      {choice === 'custom' ? (
+      {state.customSize !== null ? (
         <CustomSize
-          text={text}
-          onChange={(value) => {
-            setText(value)
-            if (validSize(parsedSize(value)))
-              state.prefer({ sizeLimitMegabytes: parsedSize(value) })
-          }}
+          text={state.customSize}
+          invalid={state.invalidSize}
+          onChange={state.setSize}
         />
       ) : null}
       <span
@@ -99,12 +77,16 @@ export function SizeLimitField({ state }: { state: State }) {
   )
 }
 
-function CustomSize(props: { text: string; onChange: (text: string) => void }) {
+function CustomSize(props: {
+  text: string
+  invalid: boolean
+  onChange: (text: string) => void
+}) {
   return (
     <label className='grid gap-1 text-xs font-medium'>
       {copy.sizeLimitCustom}
       <input
-        aria-invalid={!validSize(parsedSize(props.text))}
+        aria-invalid={props.invalid}
         className='rounded-md border bg-background px-2 py-1.5 text-sm text-foreground'
         type='number'
         inputMode='decimal'
@@ -155,7 +137,8 @@ const choiceOf = (formats: readonly SubtitleFormat[]) =>
 export function SubtitlesField({ state }: { state: State }) {
   const formats = state.settings.subtitles
   const enabled = formats.length > 0
-  const remembered = useRef<'srt' | 'vtt' | 'both'>('srt')
+  const choice = choiceOf(formats)
+  const remembered = useRef<keyof typeof SUBTITLE_CHOICES>(choice)
   return (
     <div className='grid gap-2'>
       <label className='flex items-start gap-2 text-sm'>
@@ -182,7 +165,7 @@ export function SubtitlesField({ state }: { state: State }) {
       {enabled ? (
         <Setting
           label={copy.subtitleFormat}
-          value={choiceOf(formats)}
+          value={choice}
           options={(['srt', 'vtt', 'both'] as const).map((value) => ({
             value,
             label: copy.subtitleFormats[value],

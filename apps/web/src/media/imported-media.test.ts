@@ -6,7 +6,6 @@ const video: MediaProbe = {
   durationUs: 4_000_000.4,
   width: 1080,
   height: 1920,
-  rotation: 90,
   codec: 'avc',
   canDecode: true,
   hasAudio: true,

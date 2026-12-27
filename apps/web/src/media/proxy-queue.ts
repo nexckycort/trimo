@@ -1,5 +1,6 @@
 import { createStore } from '@tanstack/react-store'
 import type { ProxyProgress } from '@trimo/core'
+import { reportError } from '@/nexo/nexo'
 
 const state: {
   tail: Promise<unknown>
@@ -40,7 +41,11 @@ export const queueProxy = (assetId: string, source: Blob) => {
           setProgress(assetId, progress)
         )
       )
-      .catch(() => null)
+      .catch((error: unknown) => {
+        if (!(error instanceof Error && error.name === 'AbortError'))
+          reportError(error, { area: 'proxy' })
+        return null
+      })
     state.running = { assetId, done }
     return done.finally(() => {
       state.running = null

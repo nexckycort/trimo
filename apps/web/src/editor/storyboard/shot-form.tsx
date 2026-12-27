@@ -4,6 +4,7 @@ import {
   SHOT_STATUSES,
   type ShotDraft,
   type ShotStatus,
+  parseCue,
 } from '@trimo/core'
 import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -38,19 +39,12 @@ export function ShotForm({ shot, canCapture, save, cancel }: Props) {
       className='flex flex-col gap-3 rounded-lg border bg-background p-3'
       onSubmit={(event) => {
         event.preventDefault()
-        const cueUs =
-          cue.trim() === ''
-            ? null
-            : Math.round(Number(cue.trim().replace(',', '.')) * 1_000_000)
+        const cueUs = parseCue(cue)
         if (!title.trim()) {
           setMessage(copy.emptyTitle)
           return
         }
-        if (
-          cueUs !== null &&
-          (!/^\d+(?:[.,]\d{1,6})?$/.test(cue.trim()) ||
-            !Number.isSafeInteger(cueUs))
-        ) {
+        if (cueUs === 'invalid') {
           setMessage(copy.cueInvalid)
           return
         }

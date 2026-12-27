@@ -19,9 +19,8 @@ const INDEX_PATH = 'projects-index.json'
 export const projectPath = (id: string) => `${PROJECTS_DIR}/${id}.json`
 
 export const projectsStore = createStore<{
-  loaded: boolean
   projects: readonly IndexEntry[]
-}>({ loaded: false, projects: [] })
+}>({ projects: [] })
 
 const indexWriter = createSaveQueue(
   (projects: readonly IndexEntry[]) =>
@@ -32,9 +31,15 @@ const indexWriter = createSaveQueue(
 let loading: Promise<void> | null = null
 
 export const loadProjects = () => {
-  loading ??= readIndex().then((projects) => {
-    projectsStore.setState(() => ({ loaded: true, projects }))
-  })
+  loading ??= readIndex().then(
+    (projects) => {
+      projectsStore.setState(() => ({ projects }))
+    },
+    (error: unknown) => {
+      loading = null
+      throw error
+    }
+  )
   return loading
 }
 

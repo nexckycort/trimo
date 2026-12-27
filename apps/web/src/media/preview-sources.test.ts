@@ -4,6 +4,7 @@ import {
   mediaLoading,
   previewSources,
   timelineSources,
+  withOriginal,
 } from './preview-sources'
 
 const asset = (id: string): Asset => ({
@@ -19,6 +20,17 @@ const files = () => ({
   original: new File(['o'], 'a.mp4'),
   proxy: new File(['p'], 'a-proxy.mp4'),
   other: new File(['b'], 'b.mp4'),
+})
+
+test('a recovered original reappears on the timeline without clearing other missing files', () => {
+  const original = files().original
+  const media = withOriginal(
+    { originals: {}, proxies: {}, missing: { a: true, b: true } },
+    'a',
+    original
+  )
+  expect(media.missing).toEqual({ b: true })
+  expect(timelineSources({ a: asset('a') }, media).a?.visual).toBe(original)
 })
 
 test('preview video plays the proxy once it is ready and audio always plays the original', () => {

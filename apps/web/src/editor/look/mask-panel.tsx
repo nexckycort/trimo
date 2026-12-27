@@ -8,6 +8,8 @@ import {
   MaskShape,
   maskPlacement,
   setMask,
+  liveMask,
+  placeMask,
 } from '@trimo/core'
 import { toast } from 'sonner'
 import BlockIcon from '~icons/material-symbols/block'
@@ -27,7 +29,6 @@ import {
 } from '../tools/tool-hooks'
 import { LookSlider } from './look-slider'
 import { hasHandle } from './mask-box-math'
-import { liveMask, placeMask } from './placed-mask'
 
 export function ClipMaskPanel() {
   const clip = useLiveSelectedClip()

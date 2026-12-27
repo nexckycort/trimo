@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button'
 import { OptionGrid, OptionTile } from '@/components/ui/option-grid'
 import { strings } from '@/i18n/strings'
 import { edit } from '../editor-store'
+import { ReadFailure } from '../read-failure'
 import { ParamSlider } from '../rough-cut/param-slider'
 import { useSelectedClip, useToolState } from '../tools/tool-hooks'
 import { readColor, saveColor, useColor } from './hsl-files'
@@ -62,22 +63,29 @@ function ColorSource({
   uri,
   ...props
 }: ColorProps & { uri: string | undefined | null }) {
-  const [source, setSource] = useState<HslRecipe | null | undefined>(
+  const [source, setSource] = useState<HslRecipe | null | undefined | 'failed'>(
     uri ? undefined : null
   )
   useEffect(() => {
-    if (!uri) return undefined
+    if (!uri || source !== undefined) return undefined
     let active = true
     void readColor(uri)
-      .catch(() => null)
+      .catch(() => 'failed' as const)
       .then((value) => {
         if (active) setSource(value)
       })
     return () => {
       active = false
     }
-  }, [uri])
+  }, [uri, source])
   if (source === undefined) return <p role='status'>{labels.loading}</p>
+  if (source === 'failed')
+    return (
+      <ReadFailure
+        message={labels.readFailed}
+        retry={() => setSource(undefined)}
+      />
+    )
   return <ColorControls {...props} source={source} />
 }
 

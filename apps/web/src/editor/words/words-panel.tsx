@@ -4,7 +4,7 @@ import {
   spanStyleAt,
   styleTextRange,
   type TextOverlay,
-  type WordRange,
+  sharedWordStyle,
   wordRanges,
 } from '@trimo/core'
 import { useState } from 'react'
@@ -164,24 +164,4 @@ function WordChip({
       />
     </button>
   )
-}
-
-const sharedWordStyle = (text: TextOverlay, words: readonly WordRange[]) => {
-  const found = words.map((word) =>
-    spanStyleAt(text.spans ?? [], word.start, word.end)
-  )
-  const first = found[0]
-  const font = first?.font ?? SAME_FONT
-  const sizeScale = first?.sizeScale ?? 1
-  return {
-    font: found.every((style) => (style.font ?? SAME_FONT) === font)
-      ? font
-      : '',
-    color: found.every((style) => style.color === first?.color)
-      ? first?.color
-      : undefined,
-    sizeScale: found.every((style) => (style.sizeScale ?? 1) === sizeScale)
-      ? sizeScale
-      : null,
-  }
 }

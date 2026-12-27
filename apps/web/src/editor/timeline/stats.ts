@@ -36,7 +36,21 @@ export const createFrameStats = () => {
   const times = new Float64Array(CAPACITY)
   const draws = new Float64Array(CAPACITY)
   const count = { times: 0, draws: 0, firstDrawAt: 0 }
+  const read = () => {
+    const start = Math.max(0, count.times - CAPACITY)
+    const ordered = Array.from(
+      { length: count.times - start },
+      (_, i) => times[(start + i) % CAPACITY]!
+    )
+    return {
+      ...summarizeFrames(ordered, [
+        ...draws.subarray(0, Math.min(count.draws, CAPACITY)),
+      ]),
+      firstDrawAt: count.firstDrawAt,
+    }
+  }
   return {
+    read,
     frame: (nowMs: number) => {
       times[count.times % CAPACITY] = nowMs
       count.times++
@@ -56,15 +70,8 @@ export const createFrameStats = () => {
             count.draws = 0
             return
           }
-          const summary = {
-            ...summarizeFrames(
-              [...times.subarray(0, Math.min(count.times, CAPACITY))],
-              [...draws.subarray(0, Math.min(count.draws, CAPACITY))]
-            ),
-            firstDrawAt: count.firstDrawAt,
-          }
           // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a BroadcastChannel has no target origin
-          channel.postMessage(summary)
+          channel.postMessage(read())
         }
       )
     },

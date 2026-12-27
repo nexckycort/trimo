@@ -15,15 +15,13 @@ import {
   TransferProgressStep,
 } from './transfer-dialog'
 import { groupTransferCode } from './transfer-plan'
+import { connectionError, useTransferModules } from './use-transfer-modules'
 
 type ReceivePhase =
   | { tag: 'Code'; code: string; error?: string }
   | { tag: 'Connecting'; code: string }
   | {
       tag: 'Receiving'
-      code: string
-      phone: Phone
-      info: TransferInfo
       controller: AbortController
       bytes: number
       total: number
@@ -31,8 +29,8 @@ type ReceivePhase =
   | {
       tag: 'Result'
       code: string
-      phone?: Phone
-      info?: TransferInfo
+      phone: Phone
+      info: TransferInfo
       result: ReceiveResult
     }
 
@@ -47,28 +45,24 @@ const initialPhase: ReceivePhase = { tag: 'Code', code: '' }
 export function ReceiveFromPhoneButton() {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const [modules, setModules] = useState<Awaited<
-    ReturnType<typeof loadModules>
-  > | null>(null)
+  const session = useTransferModules(open, loadModules)
+  const modules = session.modules
   const [phase, dispatch] = useReducer(receiveReducer, initialPhase)
   const updateOpen = (next: boolean) => {
     setOpen(next)
-    if (next) void loadModules().then(setModules)
     if (!next) {
-      if (phase.tag === 'Receiving') phase.controller.abort()
+      session.close()
       dispatch({ tag: 'Set', phase: initialPhase })
     }
   }
   const runReceive = async (phone: Phone, info: TransferInfo, code: string) => {
-    if (!modules) return
+    if (!modules || !session.signal || session.signal.aborted) return
     const controller = new AbortController()
+    const signal = AbortSignal.any([controller.signal, session.signal])
     dispatch({
       tag: 'Set',
       phase: {
         tag: 'Receiving',
-        phone,
-        info,
-        code,
         controller,
         bytes: 0,
         total: 0,
@@ -78,10 +72,13 @@ export function ReceiveFromPhoneButton() {
       .receiveFromPhone(
         phone,
         info,
-        (progress) => dispatch({ tag: 'Progress', ...progress }),
-        controller.signal
+        (progress) => {
+          if (!signal.aborted) dispatch({ tag: 'Progress', ...progress })
+        },
+        signal
       )
       .catch((): ReceiveResult => ({ _tag: 'Interrupted' }))
+    if (session.signal.aborted) return
     if (result._tag === 'Ok') {
       updateOpen(false)
       void navigate({
@@ -96,9 +93,15 @@ export function ReceiveFromPhoneButton() {
     })
   }
   const connectCode = async (code: string) => {
-    if (!modules) return
+    if (!modules || !session.signal || session.signal.aborted) return
     dispatch({ tag: 'Set', phase: { tag: 'Connecting', code } })
-    const connected = await modules.client.connectPhone(code)
+    const connected = await modules.client.connectPhone(
+      code,
+      fetch,
+      location.origin,
+      session.signal
+    )
+    if (session.signal.aborted) return
     if (connected._tag !== 'Ok') {
       dispatch({ tag: 'Error', message: connectionError(connected._tag) })
       return
@@ -110,11 +113,7 @@ export function ReceiveFromPhoneButton() {
   }
   const retry = () => {
     if (phase.tag !== 'Result') return
-    if (phase.phone && phase.info) {
-      void runReceive(phase.phone, phase.info, phase.code)
-      return
-    }
-    void connectCode(phase.code)
+    void runReceive(phase.phone, phase.info, phase.code)
   }
   const title = strings.transfer.receive
   return (
@@ -128,9 +127,13 @@ export function ReceiveFromPhoneButton() {
           title={title}
           description={strings.transfer.receiveHint}
         >
-          {phase.tag === 'Code' ? (
+          {session.failed ? (
+            <TransferFailureStep
+              message={strings.archive.importFailed}
+              onClose={() => updateOpen(false)}
+            />
+          ) : phase.tag === 'Code' ? (
             <CodeEntryStep
-              hint={strings.transfer.receiveHint}
               value={phase.code}
               {...(phase.error && { error: phase.error })}
               disabled={!modules}
@@ -174,15 +177,6 @@ const receiveReducer = (
   if (action.tag === 'Progress' && state.tag === 'Receiving')
     return { ...state, bytes: action.bytes, total: action.total }
   return state
-}
-
-const connectionError = (tag: string) => {
-  if (tag === 'BadCode') return strings.transfer.badCode
-  if (tag === 'WrongCode') return strings.transfer.wrongCode
-  if (tag === 'Locked') return strings.transfer.locked
-  if (tag === 'PermissionDenied') return strings.transfer.permissionDenied
-  if (tag === 'Incompatible') return strings.transfer.tooOld
-  return strings.transfer.unreachable
 }
 
 const receiveError = (result: ReceiveResult) => {

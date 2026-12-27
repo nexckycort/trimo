@@ -3,6 +3,7 @@ import {
   type Asset,
   toEngineTimeline,
   type Project,
+  showUncropped,
 } from '@trimo/core'
 import type { createEngine } from '@trimo/web-engine'
 import { toast } from 'sonner'
@@ -17,7 +18,6 @@ import {
   editorStore,
   liveProject,
 } from './editor-store'
-import { showUncropped } from './framing/crop-box-math'
 import { croppingClipId } from './framing/crop-store'
 import { colorPreview } from './look/hsl-preview'
 import {

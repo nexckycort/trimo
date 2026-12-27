@@ -55,7 +55,6 @@ export const pressContext = (): ToolPressContext => ({
   edit,
   select,
   openPanel,
-  closePanel,
   pause: transport.pause,
 })
 

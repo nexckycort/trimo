@@ -6,7 +6,6 @@ export type MediaProbe =
       durationUs: number
       width: number
       height: number
-      rotation: number
       codec: string | null
       canDecode: boolean
       hasAudio: boolean

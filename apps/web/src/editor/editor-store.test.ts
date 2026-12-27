@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { setClipSpeed } from '@trimo/core'
+import { HISTORY_LIMIT, encodeProject, setClipSpeed } from '@trimo/core'
+import { NO_SAVED_STEPS } from '@trimo/core/undo-history'
 import {
   canRevertAgentBatch,
   cancelPreview,
@@ -17,7 +18,6 @@ import {
   startPreview,
   undoEdit,
 } from './editor-store'
-import { NO_SAVED_STEPS } from './session/undo-history'
 import { threeClips } from './timeline/fixtures.test-support'
 
 const speedOfA = () =>
@@ -116,5 +116,25 @@ describe('editor store', () => {
     expect(canRevertAgentBatch(batch).allowed).toBe(true)
     revertAgentBatch(batch.id)
     expect(speedOfA()).toBe(1)
+    expect(editorStore.state.history.present.clips[1]?.speed).toBe(2)
+  })
+
+  test('blocks a revert after a conflicting edit leaves the change log', () => {
+    const batch = editAsAgent((project) => setClipSpeed(project, 'a', 2), 1)!
+    edit((project) => setClipSpeed(project, 'a', 3))
+    for (let i = 0; i < 100; i++)
+      edit((project) => setClipSpeed(project, 'b', 2 + (i % 2)))
+    expect(revertAgentBatch(batch.id).allowed).toBe(false)
+    expect(speedOfA()).toBe(3)
+  })
+
+  test('drops older saved steps only when their connecting snapshot expires', () => {
+    const past = [encodeProject(threeClips())]
+    openInEditor(setClipSpeed(threeClips(), 'a', 2), { past, future: [] })
+    for (let i = 0; i < HISTORY_LIMIT; i++)
+      edit((project) => setClipSpeed(project, 'b', 2 + (i % 2)))
+    expect(editorStore.state.savedSteps.past).toEqual(past)
+    edit((project) => setClipSpeed(project, 'a', 3))
+    expect(editorStore.state.savedSteps.past).toHaveLength(0)
   })
 })

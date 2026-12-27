@@ -6,6 +6,7 @@ import {
   type Project,
   replaceCaptionText,
   shiftCaptions,
+  shiftPreview,
 } from '@trimo/core'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -13,7 +14,6 @@ import { Input } from '@/components/ui/input'
 import { language, strings } from '@/i18n/strings'
 import { edit } from '../editor-store'
 import { writePlayheadUs } from '../timeline/playhead'
-import { clamp } from '../timeline/view'
 import { transport } from '../transport'
 
 const copy = strings.captions.batch
@@ -159,11 +159,7 @@ function ShiftForm({ project }: { project: Project }) {
   )
   const range = useMemo(() => captionShiftRangeUs(project), [project])
   if (!range) return null
-  const parsedUs = Math.round(Number(milliseconds) * 1000)
-  const offsetUs =
-    milliseconds.trim() === '' || !Number.isFinite(parsedUs) ? null : parsedUs
-  const appliedUs =
-    offsetUs === null ? 0 : clamp(offsetUs, range.minUs, range.maxUs)
+  const { offsetUs, appliedUs } = shiftPreview(range, milliseconds)
   const firstUs = -range.minUs
   return (
     <form

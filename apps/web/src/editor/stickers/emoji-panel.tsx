@@ -5,17 +5,15 @@ import { strings } from '@/i18n/strings'
 import { edit, select } from '../editor-store'
 import { closePanel } from '../tools/tool-store'
 import { playheadUs } from '../transport'
-import { EMOJI_CATEGORIES } from './emoji'
+import { categories } from './emoji'
 
 const EMOJI_SIZE = 0.15
 
 export function EmojiPanel() {
-  const [categoryKey, setCategoryKey] = useState<string>(
-    EMOJI_CATEGORIES[0].key
-  )
+  const [categoryKey, setCategoryKey] = useState<string>(categories[0]!.key)
   const category =
-    EMOJI_CATEGORIES.find((candidate) => candidate.key === categoryKey) ??
-    EMOJI_CATEGORIES[0]
+    categories.find((candidate) => candidate.key === categoryKey) ??
+    categories[0]!
   return (
     <div className='flex flex-col gap-3'>
       <ToggleGroup
@@ -27,7 +25,7 @@ export function EmojiPanel() {
         }}
         className='w-full'
       >
-        {EMOJI_CATEGORIES.map((option) => (
+        {categories.map((option) => (
           <ToggleGroupItem
             key={option.key}
             value={option.key}

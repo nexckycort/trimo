@@ -1,4 +1,9 @@
-import { removeSilences } from '@trimo/core'
+import {
+  removeSilences,
+  DEFAULT_SILENCE_PARAMS,
+  type SilenceScope,
+  type SilenceParams,
+} from '@trimo/core'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -7,20 +12,15 @@ import { strings } from '@/i18n/strings'
 import { edit } from '../editor-store'
 import { useSelectedClip, useToolState } from '../tools/tool-hooks'
 import { ParamSlider } from './param-slider'
-import {
-  DEFAULT_PARAMS,
-  type Params,
-  type Scope,
-  useSilencePlan,
-} from './use-silence-plan'
+import { useSilencePlan } from './use-silence-plan'
 
 export function SilencesPanel() {
   const project = useToolState((state) => state.project)
   const selected = useSelectedClip()
-  const [scope, setScope] = useState<Scope>('clip')
-  const [params, setParams] = useState<Params>(DEFAULT_PARAMS)
+  const [scope, setScope] = useState<SilenceScope>('clip')
+  const [params, setParams] = useState<SilenceParams>(DEFAULT_SILENCE_PARAMS)
   const state = useSilencePlan(project, scope, selected, params)
-  const set = (change: Partial<Params>) =>
+  const set = (change: Partial<SilenceParams>) =>
     setParams((current) => ({ ...current, ...change }))
   const message =
     state.status === 'failed'

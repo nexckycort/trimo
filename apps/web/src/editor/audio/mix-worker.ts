@@ -1,6 +1,10 @@
-import { createLoudRegions, type EngineTimeline } from '@trimo/core'
+import {
+  createLoudRegions,
+  type EngineTimeline,
+  type MixCheck,
+  MIX_RATE,
+} from '@trimo/core'
 import { meterMix, createOfflineMix, framesAt } from '@trimo/web-engine/audio'
-import { type MixCheck, MIX_RATE } from './mix-measure'
 
 export type MixRequest = {
   timeline: EngineTimeline

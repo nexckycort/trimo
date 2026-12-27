@@ -32,29 +32,27 @@ export function TransferDialogFrame({
 }
 
 export function CodeEntryStep({
-  hint,
   value,
   error,
   disabled,
   onChange,
   onSubmit,
 }: {
-  hint: string
   value: string
   error?: string
   disabled: boolean
   onChange: (value: string) => void
   onSubmit: () => void
 }) {
+  const incomplete = disabled || value.length !== 19
   return (
     <form
       className='flex flex-col gap-4'
       onSubmit={(event) => {
         event.preventDefault()
-        onSubmit()
+        if (!incomplete) onSubmit()
       }}
     >
-      <p className='text-sm'>{hint}</p>
       <Input
         autoComplete='off'
         autoFocus
@@ -78,7 +76,7 @@ export function CodeEntryStep({
         </p>
       ) : null}
       <DialogFooter>
-        <Button type='submit' disabled={disabled || value.length < 16}>
+        <Button type='submit' disabled={incomplete}>
           {strings.transfer.connect}
         </Button>
       </DialogFooter>

@@ -59,22 +59,31 @@ export const saveProjectAsTemplate = async (projectId: string) => {
   return undefined
 }
 
-export const renameTemplateEntry = (id: string, name: string) => {
-  templatesStore.setState((state) => ({
-    ...state,
-    templates: state.templates.map((entry) =>
-      entry.id === id ? { ...entry, name } : entry
-    ),
-  }))
-  void renameTemplate(id, name)
-}
+export const renameTemplateEntry = (id: string, name: string) =>
+  changeTemplate(renameTemplate(id, name), strings.templates.saveFailed)
 
-export const deleteTemplateEntry = (id: string) => {
-  templatesStore.setState((state) => ({
-    ...state,
-    templates: state.templates.filter((entry) => entry.id !== id),
-  }))
-  void deleteTemplate(id)
+export const deleteTemplateEntry = (id: string) =>
+  changeTemplate(deleteTemplate(id), strings.templates.deleteFailed)
+
+const changeTemplate = async (
+  change: ReturnType<typeof deleteTemplate>,
+  failure: string
+) => {
+  const result = await change.catch(() => null)
+  if (result !== 'Ok') {
+    toast.error(
+      result === null
+        ? failure
+        : {
+            Missing: strings.templates.missing,
+            Corrupt: strings.templates.corrupt,
+            FromNewerVersion: strings.templates.fromNewerVersion,
+          }[result]
+    )
+  }
+  await loadTemplates().catch(() => {
+    if (result === 'Ok') toast.error(failure)
+  })
 }
 
 export const markProjectFromTemplate = (projectId: string) =>

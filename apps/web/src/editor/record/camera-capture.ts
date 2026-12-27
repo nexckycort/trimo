@@ -22,16 +22,15 @@ export const openCamera = async (
     .catch(() => navigator.mediaDevices.getUserMedia({ video: sized }))
     .catch(() => navigator.mediaDevices.getUserMedia({ video: target }))
   const settings = stream.getVideoTracks()[0]?.getSettings() ?? {}
-  const cameras = (await navigator.mediaDevices.enumerateDevices()).filter(
-    (device) => device.kind === 'videoinput'
-  )
+  const cameras = (
+    await navigator.mediaDevices.enumerateDevices().catch(() => [])
+  ).filter((device) => device.kind === 'videoinput')
   return {
     stream,
     cameras,
     deviceId: settings.deviceId ?? '',
     mirrored: settings.facingMode !== 'environment',
     muted: stream.getAudioTracks().length === 0,
-    requested: quality,
     shortfall: qualityShortfall(quality, settings),
   }
 }
@@ -70,6 +69,9 @@ export async function startCameraRecording(
       : null,
   ])
   if (!videoCodec) throw new Error('No video encoder for this camera')
+
+  if (audioTrack && !audioCodec)
+    throw new Error('No audio encoder for this microphone')
 
   void requestPersistence().catch(() => undefined)
   const id = crypto.randomUUID()
@@ -127,7 +129,7 @@ export async function startCameraRecording(
       audio?.resume()
     },
     cancel: discard,
-    async stop(): Promise<Asset | null> {
+    async stop(): Promise<Asset> {
       session.done = true
       await output.finalize().catch(async (error: unknown) => {
         await removeFile(uri).catch(() => undefined)
@@ -137,7 +139,10 @@ export async function startCameraRecording(
       const asset = recorded
         ? toAsset(await probeMedia(recorded), id, uri)
         : null
-      if (!asset) await removeFile(uri)
+      if (!asset) {
+        await removeFile(uri)
+        throw new Error('Could not read the camera recording')
+      }
       return asset
     },
   }

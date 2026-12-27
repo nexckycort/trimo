@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { DEFAULT_MASK, engineMask, MaskShape } from '@trimo/core'
+import { DEFAULT_MASK, engineMask, MaskShape, liveMask } from '@trimo/core'
 import {
   dragMask,
   handlePoint,
@@ -9,7 +9,6 @@ import {
   maskPath,
   maskView,
 } from './mask-box-math'
-import { liveMask } from './placed-mask'
 
 const frame = { width: 360, height: 640 }
 const stage = { x: 0, y: 0, ...frame }

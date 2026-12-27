@@ -1,12 +1,13 @@
 import {
   addMarkers,
-  audioClipEndUs,
-  beatTimesOnTimeline,
+  audioClipToAnalyze,
+  addBeatMarkers,
   clearMarkers,
 } from '@trimo/core'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
+import { reportError } from '@/nexo/nexo'
 import { readFile } from '@/storage/opfs'
 import { edit, editorStore } from '../editor-store'
 import { useToolState } from '../tools/tool-hooks'
@@ -22,11 +23,7 @@ export function BeatsPanel() {
 
   const detect = async () => {
     const project = editorStore.state.history.present
-    const atUs = playheadUs()
-    const clip =
-      project.audioClips.findLast(
-        (item) => atUs >= item.startUs && atUs < audioClipEndUs(item)
-      ) ?? project.audioClips[0]
+    const clip = audioClipToAnalyze(project, playheadUs())
     const asset = clip && project.assets[clip.assetId]
     if (!asset || job.current) return
     const controller = new AbortController()
@@ -37,23 +34,19 @@ export function BeatsPanel() {
       clip.inUs,
       clip.outUs,
       controller.signal
-    ).catch(() => null)
+    ).catch((error: unknown) => {
+      if (!controller.signal.aborted) reportError(error, { area: 'beats' })
+      return null
+    })
     job.current = null
     if (controller.signal.aborted) return
     setStatus(beatsUs ? 'idle' : 'failed')
     if (!beatsUs) return
     edit((current) => {
       if (current.id !== project.id) return current
-      const latest = current.audioClips.find((item) => item.id === clip.id)
-      return latest
-        ? addMarkers(
-            current,
-            beatTimesOnTimeline(latest, beatsUs).map((timeUs) => ({
-              id: crypto.randomUUID(),
-              timeUs,
-            }))
-          )
-        : current
+      return addBeatMarkers(current, clip.id, beatsUs, () =>
+        crypto.randomUUID()
+      )
     })
   }
 

@@ -3,7 +3,6 @@ import {
   audioClipEndUs,
   insertClips,
   type Project,
-  removeAssets,
   usedAssetIds,
 } from '@trimo/core'
 
@@ -29,9 +28,6 @@ export const addFromBin = (
     )
   return insertClips(project, [{ clipId: newClipId, asset }], atUs)
 }
-
-export const removeFromBin = (project: Project, assetIds: readonly string[]) =>
-  removeAssets(project, assetIds)
 
 const audioEndUs = (project: Project) =>
   project.audioClips.reduce(

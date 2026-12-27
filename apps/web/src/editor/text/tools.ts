@@ -11,6 +11,7 @@ import {
   projectDurationUs,
   splitText,
   ungroupText,
+  FIRST_DESIGN,
 } from '@trimo/core'
 import AnimationIcon from '~icons/material-symbols/animation'
 import ContentCopyIcon from '~icons/material-symbols/content-copy'
@@ -27,10 +28,10 @@ import UngroupIcon from '~icons/material-symbols/ungroup'
 import { strings } from '@/i18n/strings'
 import { editorStore } from '../editor-store'
 import { writePlayheadUs } from '../timeline/playhead'
-import type { Tool, ToolState } from '../tools/types'
+import type { Tool, ToolPressContext, ToolState } from '../tools/types'
 import { transport } from '../transport'
 import { TextAnimationPanel } from './animation-panel'
-import { applyDesign, FIRST_DESIGN } from './designs'
+import { applyDesign } from './designs'
 import { TextEditPanel } from './edit-panel'
 import { FontPanel } from './font-panel'
 import { selectedTextOf } from './selected-text'
@@ -43,6 +44,17 @@ const TEXT_TEMPLATES_TOOL = 'text.templates'
 const hasWords = (state: ToolState) => {
   const text = selectedTextOf(state)
   return text !== undefined && !isDecoration(text)
+}
+
+const selectAdded = (context: ToolPressContext, id: string) => {
+  const added = editorStore.state.history.present.texts.find(
+    (text) => text.id === id
+  )
+  if (!added) return false
+  if (context.playheadUs >= added.endUs)
+    writePlayheadUs(transport.playhead, added.startUs)
+  context.select({ scope: 'text', id })
+  return true
 }
 
 export const textTools: Tool[] = [
@@ -68,14 +80,7 @@ export const textTools: Tool[] = [
       context.edit((current) =>
         addText(current, textId, context.playheadUs, strings.text.placeholder)
       )
-      const added = editorStore.state.history.present.texts.find(
-        (text) => text.id === textId
-      )
-      if (!added) return
-      if (context.playheadUs >= added.endUs)
-        writePlayheadUs(transport.playhead, added.startUs)
-      context.select({ scope: 'text', id: textId })
-      context.openPanel(TEXT_EDIT_TOOL)
+      if (selectAdded(context, textId)) context.openPanel(TEXT_EDIT_TOOL)
     },
   },
   {
@@ -101,14 +106,7 @@ export const textTools: Tool[] = [
           context.playheadUs
         )
       )
-      const added = editorStore.state.history.present.texts.find(
-        (text) => text.id === textId
-      )
-      if (!added) return
-      if (context.playheadUs >= added.endUs)
-        writePlayheadUs(transport.playhead, added.startUs)
-      context.select({ scope: 'text', id: textId })
-      context.openPanel(TEXT_TEMPLATES_TOOL)
+      if (selectAdded(context, textId)) context.openPanel(TEXT_TEMPLATES_TOOL)
     },
   },
   ...(['title', 'lowerThird', 'credits', 'telemetry'] as const).map(
@@ -142,13 +140,7 @@ export const textTools: Tool[] = [
             () => queue.shift() ?? crypto.randomUUID()
           )
         })
-        const added = editorStore.state.history.present.texts.find(
-          (text) => text.id === id
-        )
-        if (!added) return
-        if (context.playheadUs >= added.endUs)
-          writePlayheadUs(transport.playhead, added.startUs)
-        context.select({ scope: 'text', id })
+        selectAdded(context, id)
       },
     })
   ),

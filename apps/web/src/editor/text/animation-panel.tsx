@@ -16,6 +16,10 @@ import {
   textLoopOf,
   type TextOverlay,
   US_PER_SECOND,
+  IN_KINDS,
+  OUT_KINDS,
+  LOOP_KINDS,
+  animationPreviewRange,
 } from '@trimo/core'
 import { useState } from 'react'
 import PlayIcon from '~icons/material-symbols/play-arrow'
@@ -24,10 +28,7 @@ import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
 import { edit, editorStore } from '../editor-store'
-import {
-  animationPreviewRange,
-  previewAnimation,
-} from '../tools/animation-preview'
+import { previewAnimation } from '../tools/animation-preview'
 import { formatSeconds } from '../tools/format'
 import { LiveSlider } from '../tools/live-slider'
 import { type AnimationTab, AnimationTiles } from './animation-tiles'
@@ -89,7 +90,7 @@ function PhaseControls({
       <AnimationTiles
         tab={phase}
         label={`${strings.textStyle.animation}: ${label}`}
-        kinds={phase === 'in' ? IN_KINDS : outKinds(animation.kind)}
+        kinds={phase === 'in' ? IN_KINDS : OUT_KINDS}
         value={animation.kind}
         font={text.font}
         labelOf={(kind) => kindLabel(phase, kind)}
@@ -259,51 +260,5 @@ const TABS = [
   { id: 'out', label: strings.textStyle.animationOut },
   { id: 'loop', label: strings.textStyle.animationLoop },
 ] as const
-
-const IN_KINDS: readonly TextAnimationKind[] = [
-  'none',
-  'fade',
-  'typewriter',
-  'words',
-  'pop',
-  'zoom',
-  'bounce',
-  'slideUp',
-  'slideDown',
-  'slideLeft',
-  'slideRight',
-  'blur',
-  'spin',
-  'glow',
-]
-
-const OUT_KINDS: readonly TextAnimationKind[] = [
-  'none',
-  'fade',
-  'zoom',
-  'slideUp',
-  'slideDown',
-  'slideLeft',
-  'slideRight',
-  'blur',
-  'spin',
-  'typewriter',
-]
-
-const outKinds = (current: TextAnimationKind) =>
-  current === 'pop' || current === 'bounce'
-    ? [...OUT_KINDS, current]
-    : OUT_KINDS
-
-const LOOP_KINDS: readonly TextLoopKind[] = [
-  'none',
-  'pulse',
-  'float',
-  'blink',
-  'shake',
-  'bounce',
-  'wave',
-  'glow',
-]
 
 const UNITS = ['letter', 'word'] as const

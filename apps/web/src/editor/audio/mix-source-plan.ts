@@ -1,6 +1,5 @@
-import { type Project, toEngineTimeline } from '@trimo/core'
+import { type Project, toEngineTimeline, MIX_RATE } from '@trimo/core'
 import { audioSchedule } from '@trimo/web-engine/audio'
-import { MIX_RATE } from './mix-measure'
 
 export function mixPlan(project: Project) {
   const timeline = toEngineTimeline(

@@ -42,8 +42,8 @@ export const indexEntry = (
   updatedAt: project.updatedAt,
   openedAt: previous?.openedAt ?? project.updatedAt,
   cover: coverOf(project),
-  thumbnail: previous?.thumbnail ?? null,
-  thumbnailOf: previous?.thumbnailOf ?? null,
+  thumbnail: project.clips.length ? (previous?.thumbnail ?? null) : null,
+  thumbnailOf: project.clips.length ? (previous?.thumbnailOf ?? null) : null,
 })
 
 export const coverOf = (project: Pick<ProjectSummary, 'clips'>) => {

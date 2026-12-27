@@ -1,12 +1,11 @@
 import { useSelector } from '@tanstack/react-store'
-import type { LookTarget } from '@trimo/core'
+import { type LookTarget, maskOf } from '@trimo/core'
 import {
   currentSelection,
   editorStore,
   type EditorState,
 } from '../editor-store'
 import { toolStore } from '../tools/tool-store'
-import { maskOf } from './placed-mask'
 
 export const CLIP_MASK_TOOL_ID = 'clip.mask'
 export const OVERLAY_MASK_TOOL_ID = 'overlay.mask'

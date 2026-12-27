@@ -49,7 +49,7 @@ export function useCameraTake(onSaved: (asset: Asset) => void) {
       .then(
         (asset) => {
           setTake(null)
-          if (asset) onSaved(asset)
+          onSaved(asset)
         },
         () => {
           setTake(null)

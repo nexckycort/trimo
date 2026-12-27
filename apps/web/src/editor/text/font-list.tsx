@@ -211,8 +211,10 @@ function ImportButton({ onImported }: { onImported: (id: string) => void }) {
 const pick = async (file: File, onImported: (id: string) => void) => {
   const result = await importFont(file).catch((error: unknown) => {
     reportError(error, { area: 'font-import' })
-    return { _tag: 'Invalid' as const }
+    toast.error(strings.fonts.saveFailed)
+    return null
   })
+  if (!result) return
   if (result._tag === 'Invalid') {
     toast.error(strings.fonts.invalid)
     return

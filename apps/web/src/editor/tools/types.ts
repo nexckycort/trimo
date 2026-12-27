@@ -14,7 +14,6 @@ export type ToolPressContext = ToolState & {
   edit: (change: (project: Project) => Project) => void
   select: (selection: Selection | null) => void
   openPanel: (toolId: string) => void
-  closePanel: () => void
   pause: () => void
 }
 

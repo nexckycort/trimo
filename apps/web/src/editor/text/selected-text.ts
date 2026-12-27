@@ -1,6 +1,4 @@
-import { useSelector } from '@tanstack/react-store'
-import { currentSelection, editorStore, liveProject } from '../editor-store'
-import { useToolState } from '../tools/tool-hooks'
+import { useLiveToolState, useToolState } from '../tools/tool-hooks'
 import type { ToolState } from '../tools/types'
 
 export const selectedTextOf = (state: ToolState) =>
@@ -10,10 +8,4 @@ export const selectedTextOf = (state: ToolState) =>
 
 export const useSelectedText = () => useToolState(selectedTextOf)
 
-export const useLiveSelectedText = () =>
-  useSelector(editorStore, (state) =>
-    selectedTextOf({
-      project: liveProject(state),
-      selection: currentSelection(state),
-    })
-  )
+export const useLiveSelectedText = () => useLiveToolState(selectedTextOf)

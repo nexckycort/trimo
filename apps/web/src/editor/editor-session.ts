@@ -4,11 +4,12 @@ import {
   type Project,
   soundOnlyAssetIds,
 } from '@trimo/core'
+import { decodeHistory, encodeHistory } from '@trimo/core/undo-history'
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
 import { ensureMedia } from '@/media/media-store'
 import { reportError } from '@/nexo/nexo'
-import { holdProject } from '@/projects/project-lock'
+import { holdProject, waitForProjectCleanup } from '@/projects/project-lock'
 import {
   loadProject,
   markOpened,
@@ -28,7 +29,6 @@ import {
 } from './editor-store'
 import { onSettle, restorePlayhead } from './playback'
 import { restoreUi } from './session/restore-ui'
-import { decodeHistory, encodeHistory } from './session/undo-history'
 import {
   decodeViewSession,
   encodeViewSession,
@@ -49,12 +49,16 @@ export type OpenResult =
 
 export const openProject = async (id: string): Promise<OpenResult> => {
   await closeProject()
+  await waitForProjectCleanup(id)?.catch(() => undefined)
   const release = await holdProject(id)
   if (!release) return 'OpenElsewhere'
   const [loaded, savedSession] = await Promise.all([
     loadProject(id),
     readSession(id).catch(() => null),
-  ])
+  ]).catch((error: unknown) => {
+    release()
+    throw error
+  })
   if (loaded._tag === 'Corrupt' || loaded._tag === 'FromNewerVersion')
     reportError(new Error(`Project ${loaded._tag}`), { area: 'project-load' })
   if (loaded._tag !== 'Ok') {
@@ -64,7 +68,7 @@ export const openProject = async (id: string): Promise<OpenResult> => {
   held.release = release
   openInEditor(
     loaded.project,
-    decodeHistory(await readHistory(id), loaded.project)
+    decodeHistory(await readHistory(id).catch(() => null), loaded.project)
   )
   written.history = editorStore.state.history
   const saved = decodeViewSession(savedSession)

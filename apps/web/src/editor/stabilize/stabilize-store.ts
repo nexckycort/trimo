@@ -114,7 +114,7 @@ const settle = (target: StabilizationTarget, outcome: Outcome) => {
   if (!session.wanted.has(assetId) || !session.project) return
   if (
     outcome === 'cancelled' ||
-    (outcome === 'missing' && motionAnalyzer && session.requested.has(assetId))
+    (outcome === 'missing' && session.requested.has(assetId))
   ) {
     ensureStabilization(session.project)
     return
@@ -180,7 +180,7 @@ const loadTrack = async (asset: Asset): Promise<TrackResult> => {
   const path = `${PROXIES_DIR}/${key}.json`
   const saved = decodeMotionTrack((await readText(path)) ?? '')
   if (saved) return saved
-  if (!motionAnalyzer || !session.requested.has(asset.id)) return 'missing'
+  if (!session.requested.has(asset.id)) return 'missing'
   const analyzed = await analyze(asset, key)
   if (!analyzed) return 'cancelled'
   const track = decodeMotionTrack((await readText(path)) ?? '')
@@ -189,7 +189,7 @@ const loadTrack = async (asset: Asset): Promise<TrackResult> => {
 }
 
 const analyze = async (asset: Asset, key: string) => {
-  if (!motionAnalyzer || !session.wanted.has(asset.id)) return false
+  if (!session.wanted.has(asset.id)) return false
   const controller = new AbortController()
   analyses.set(asset.id, controller)
   const source =

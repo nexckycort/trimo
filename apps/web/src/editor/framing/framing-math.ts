@@ -1,24 +1,15 @@
-import { type Crop, MIN_CROP_SPAN } from '@trimo/core'
+import {
+  type Crop,
+  MIN_CROP_SPAN,
+  type CropGrab,
+  type CropRatio,
+  type CropEdge,
+} from '@trimo/core'
 import { clamp } from '../timeline/view'
 
 type Size = { width: number; height: number }
 
 type Rect = { x0: number; y0: number; x1: number; y1: number }
-
-export type CropGrab =
-  | 'move'
-  | 'left'
-  | 'right'
-  | 'top'
-  | 'bottom'
-  | 'topLeft'
-  | 'topRight'
-  | 'bottomLeft'
-  | 'bottomRight'
-
-export type CropRatio = 'free' | '1:1' | '9:16' | '16:9'
-
-export const CROP_RATIOS: readonly CropRatio[] = ['free', '1:1', '9:16', '16:9']
 
 const RATIO_VALUES = { '1:1': 1, '9:16': 9 / 16, '16:9': 16 / 9 } as const
 
@@ -84,7 +75,11 @@ const keepAspect = (
     : edges.bottom
       ? 1 - anchorY
       : 2 * Math.min(anchorY, 1 - anchorY)
-  const fit = Math.min(1, roomX / grown.width, roomY / grown.height)
+  const fit = Math.min(
+    Math.max(1, MIN_CROP_SPAN / grown.width, MIN_CROP_SPAN / grown.height),
+    roomX / grown.width,
+    roomY / grown.height
+  )
   const width = grown.width * fit
   const height = grown.height * fit
   const x0 = edges.left
@@ -163,10 +158,18 @@ export const dragCrop = (
 export const lockCrop = (crop: Crop, aspect: number | null): Crop => {
   if (aspect === null) return crop
   const rect = toRect(crop)
-  const width = Math.min(rect.x1 - rect.x0, (rect.y1 - rect.y0) * aspect)
+  const width = Math.min(
+    1,
+    aspect,
+    Math.max(
+      MIN_CROP_SPAN,
+      MIN_CROP_SPAN * aspect,
+      Math.min(rect.x1 - rect.x0, (rect.y1 - rect.y0) * aspect)
+    )
+  )
   const height = width / aspect
-  const centerX = (rect.x0 + rect.x1) / 2
-  const centerY = (rect.y0 + rect.y1) / 2
+  const centerX = clamp((rect.x0 + rect.x1) / 2, width / 2, 1 - width / 2)
+  const centerY = clamp((rect.y0 + rect.y1) / 2, height / 2, 1 - height / 2)
   return toCrop({
     x0: centerX - width / 2,
     y0: centerY - height / 2,
@@ -174,15 +177,6 @@ export const lockCrop = (crop: Crop, aspect: number | null): Crop => {
     y1: centerY + height / 2,
   })
 }
-
-export type CropEdge = 'left' | 'right' | 'top' | 'bottom'
-
-export const CROP_EDGES: readonly CropEdge[] = [
-  'left',
-  'right',
-  'top',
-  'bottom',
-]
 
 const EDGE_SIGN = { left: 1, right: -1, top: 1, bottom: -1 } as const
 

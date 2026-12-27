@@ -3,12 +3,6 @@ import { decodeIncomingReply, type TransferInfo } from '@trimo/core'
 export const mapIncomingReply = (reply: unknown) => {
   const decoded = decodeIncomingReply(reply)
   if (decoded._tag === 'None') return { _tag: 'Interrupted' } as const
-  if (decoded.value._tag === 'Accepted')
-    return {
-      _tag: 'Accepted',
-      id: decoded.value.id,
-      received: decoded.value.received,
-    } as const
   return decoded.value
 }
 

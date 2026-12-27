@@ -14,8 +14,6 @@ export const esWeb: WebStrings = {
     unsupported: 'Tu navegador no puede codificar con estos ajustes.',
     opusWarning:
       'Este navegador exporta audio Opus porque no puede codificar AAC. Es posible que algunos celulares o aplicaciones no reproduzcan el archivo.',
-    audioSummary: (format, estimate) =>
-      `${format} · Tamaño estimado del archivo: ${estimate}`,
     format: 'Formato',
     formats: {
       video: 'Video (MP4)',
@@ -129,19 +127,5 @@ export const esWeb: WebStrings = {
     spectrum: 'Espectro de audio',
     fullscreen: 'Pantalla completa',
     exitFullscreen: 'Salir de pantalla completa',
-    filterKinds: {
-      mono: 'B/N',
-      sepia: 'Sepia',
-      vivid: 'Vívido',
-      warm: 'Cálido',
-      cool: 'Frío',
-      fade: 'Desvanecido',
-      goldenNight: 'Dorado de noche',
-      highSaturation: 'Saturación alta',
-      tealOrange: 'Azul anaranjado',
-      lasVegas: 'Las Vegas',
-      orangeGreen: 'Naranja verde',
-      goodNight: 'Buenas noches',
-    },
   },
 }

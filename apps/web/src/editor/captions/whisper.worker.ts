@@ -141,7 +141,8 @@ const decodeMono = async (source: WhisperSource) => {
   })
   try {
     const track = await input.getPrimaryAudioTrack()
-    if (!track || !(await track.canDecode())) return new Float32Array()
+    if (!track) return new Float32Array()
+    if (!(await track.canDecode())) throw new Error('Unsupported audio codec')
     const startS = source.inUs / US_PER_SECOND
     const endS = source.outUs / US_PER_SECOND
     const resampler = createMonoResampler(track.sampleRate, WHISPER_RATE)

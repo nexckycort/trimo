@@ -1,11 +1,4 @@
-import {
-  CLIP_FRAMING,
-  type Crop,
-  fitSize,
-  NO_CROP,
-  type Project,
-} from '@trimo/core'
-import type { CropGrab } from './framing-math'
+import { type Crop, fitSize, NO_CROP, type CropGrab } from '@trimo/core'
 
 type Size = { width: number; height: number }
 
@@ -39,18 +32,3 @@ export const GRAB_CURSORS: Record<CropGrab, string> = {
   topRight: 'nesw-resize',
   bottomLeft: 'nesw-resize',
 }
-
-export const showUncropped = (
-  project: Project,
-  clipId: string | null
-): Project =>
-  clipId === null
-    ? project
-    : {
-        ...project,
-        clips: project.clips.map((clip) => {
-          if (clip.id !== clipId) return clip
-          const { mask: _, ...unmasked } = clip
-          return { ...unmasked, ...CLIP_FRAMING }
-        }),
-      }

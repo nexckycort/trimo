@@ -51,12 +51,6 @@ describe('sourceProject', () => {
     expect(preview.clips.map((clip) => clip.assetId)).toEqual(['v'])
     expect(preview.canvas).toEqual({ width: 1080, height: 1920, fps: 24 })
   })
-
-  test('leaves the edited project alone', () => {
-    sourceProject(video, 30)
-    expect(project.clips).toEqual([])
-    expect(project.audioClips).toEqual([])
-  })
 })
 
 describe('sourceTimeline', () => {

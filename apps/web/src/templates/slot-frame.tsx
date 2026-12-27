@@ -59,8 +59,14 @@ const frameBlob = (
   const cached = frames.get(key)
   if (cached) return cached
   const blob = renderFrame(asset, atUs, size).catch(() => null)
+  const oldest = frames.keys().next()
+  if (frames.size >= MAX_FRAMES && !oldest.done) frames.delete(oldest.value)
+  void blob.then((frame) => {
+    if (!frame && frames.get(key) === blob) frames.delete(key)
+  })
   frames.set(key, blob)
   return blob
 }
 
+const MAX_FRAMES = 48
 const frames = new Map<string, Promise<Blob | null>>()

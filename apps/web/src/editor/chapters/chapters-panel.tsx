@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
+import { downloadBlob } from '@/project-io/download'
 import { pausePlayback, playheadUs } from '../playback'
 import { useToolState } from '../tools/tool-hooks'
 import { ChapterDialog } from './chapter-dialog'
@@ -71,12 +72,7 @@ export function ChaptersPanel() {
     const file = new Blob([chaptersText(chapters, 'ms') + '\n'], {
       type: 'text/plain;charset=utf-8',
     })
-    const url = URL.createObjectURL(file)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `${name}-chapters.txt`
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    downloadBlob(file, `${name}-chapters.txt`)
   }
 
   const copy = () => {

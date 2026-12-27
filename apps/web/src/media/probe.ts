@@ -44,7 +44,6 @@ const probeAv = async (
         durationUs: (await video.computeDuration()) * 1_000_000,
         width: video.displayWidth,
         height: video.displayHeight,
-        rotation: video.rotation,
         codec: video.codec,
         canDecode: await video.canDecode(),
         hasAudio: audio !== null && (await audio.canDecode()),

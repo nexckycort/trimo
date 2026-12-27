@@ -131,3 +131,13 @@ describe('outsideSafeArea', () => {
     expect(outsideSafeArea(textBox(500, 791), square)).toBe(true)
   })
 })
+
+test('rotation can move the top edge across the safe margin', () => {
+  const canvas = { width: 1000, height: 1000 }
+  expect(outsideSafeArea({ ...textBox(500, 130), rotation: 90 }, canvas)).toBe(
+    true
+  )
+  expect(outsideSafeArea({ ...textBox(150, 500), rotation: -90 }, canvas)).toBe(
+    false
+  )
+})

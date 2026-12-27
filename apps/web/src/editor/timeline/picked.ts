@@ -67,13 +67,24 @@ export const applyMarquee = (scene: Scene, band: MarqueeBand, add: boolean) => {
 }
 
 export const copyClips = (scene: Scene, targets: readonly Picked[]) => {
-  const wanted = new Set(targets.map((target) => target.id))
+  const wanted = new Set(
+    targets
+      .filter((target) => target.lane === 'clip')
+      .map((target) => target.id)
+  )
   clipboard = scene.project.clips.filter((clip) => wanted.has(clip.id))
+  return clipboard.map((clip) => ({ lane: 'clip' as const, id: clip.id }))
 }
 
 export const pastedClips = () => ({
   clips: clipboard,
   newIds: clipboard.map(() => crypto.randomUUID()),
 })
+
+export const selectPastedClips = (newIds: readonly string[]) => {
+  clearPicked()
+  newIds.forEach((id) => pick('clip', id))
+  return { lane: 'clip' as const, id: newIds.at(-1)! }
+}
 
 export const hasClipboard = () => clipboard.length > 0

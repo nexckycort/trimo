@@ -6,9 +6,11 @@ import {
   toProjectArchive,
 } from '@trimo/core'
 import { writeZip, type ZipInput } from '@trimo/core/project-zip'
+import { exportBaseName } from '@/export/export-files'
 import { loadProject } from '@/projects/project-storage'
 import { directory, readFile } from '@/storage/opfs'
 import { version } from '../../package.json'
+import { downloadBlob, pick } from './download'
 
 export type ExportResult = 'Ok' | 'Cancelled' | 'Failed'
 
@@ -37,29 +39,29 @@ export const exportProject = async (
     ...media.filter((entry) => entry !== null),
   ]
   if (inputs.length !== archive.media.length + 2) return 'Failed'
-  const name = `${safeName(loaded.project.name)}.${ARCHIVE_EXTENSION}`
+  const name = `${exportBaseName(loaded.project.name, 'Trimo')}.${ARCHIVE_EXTENSION}`
   const target = await saveTarget(name)
   if (!target) return 'Cancelled'
   const total = inputs.reduce((sum, input) => sum + input.blob.size, 0)
   const writable = await target.handle.createWritable()
-  const written = await writeZip(
+  await writeZip(
     (position, data) => writable.write({ type: 'write', position, data }),
     inputs,
     now,
     (bytes) => onProgress(bytes / Math.max(total, 1))
-  ).then(
-    () => writable.close().then(() => true),
-    () => writable.abort().then(() => false)
-  )
-  if (!written) return 'Failed'
-  if (target.download) await download(target.handle, name)
+  ).catch(async (error: unknown) => {
+    await writable.abort().catch(() => undefined)
+    throw error
+  })
+  await writable.close()
+  if (target.download) downloadBlob(await target.handle.getFile(), name)
   return 'Ok'
 }
 
 const saveTarget = async (name: string) => {
   if ('showSaveFilePicker' in window) {
-    const handle = await window
-      .showSaveFilePicker({
+    const handle = await pick(() =>
+      window.showSaveFilePicker!({
         suggestedName: name,
         types: [
           {
@@ -68,11 +70,7 @@ const saveTarget = async (name: string) => {
           },
         ],
       })
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === 'AbortError')
-          return null
-        throw error
-      })
+    )
     return handle && { handle, download: false }
   }
   await (
@@ -85,15 +83,3 @@ const saveTarget = async (name: string) => {
   ).getFileHandle(name, { create: true })
   return { handle, download: true }
 }
-
-const download = async (handle: FileSystemFileHandle, name: string) => {
-  const url = URL.createObjectURL(await handle.getFile())
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
-}
-
-const safeName = (name: string) =>
-  name.replace(/[\\/:*?"<>|\p{Cc}]+/gu, '-').trim() || 'Trimo'

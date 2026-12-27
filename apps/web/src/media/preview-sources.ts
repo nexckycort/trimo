@@ -7,6 +7,16 @@ export type MediaFiles = {
   missing: Readonly<Record<string, true>>
 }
 
+export const withOriginal = (
+  media: MediaFiles,
+  id: string,
+  file: File
+): MediaFiles => {
+  const missing = { ...media.missing }
+  delete missing[id]
+  return { ...media, originals: { ...media.originals, [id]: file }, missing }
+}
+
 const MISSING = new Blob()
 
 export const mediaLoading = (

@@ -4,9 +4,10 @@ import {
   setClipCrop,
   setClipTransformAt,
   setMask,
+  showUncropped,
 } from '@trimo/core'
 import { threeClips } from '../timeline/fixtures.test-support'
-import { cropWindow, showUncropped, uncroppedRect } from './crop-box-math'
+import { cropWindow, uncroppedRect } from './crop-box-math'
 
 describe('crop box', () => {
   test('the uncropped source is centered in the preview frame', () => {

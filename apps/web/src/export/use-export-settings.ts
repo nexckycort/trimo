@@ -30,6 +30,7 @@ import {
   supportsVideo,
 } from './export-settings'
 import { formatBytes } from './format-bytes'
+import { parseSizeLimit } from './size-limit'
 
 const labels = strings.export
 
@@ -61,6 +62,17 @@ export function useExportSettings() {
     subtitles: subtitlesAvailable ? preferred.subtitles : [],
     sizeLimitBytes: kind === 'video' ? preferred.sizeLimitBytes : null,
   }
+  const [sizeText, setSizeText] = useState(
+    String((preferred.sizeLimitBytes ?? 25_000_000) / 1_000_000)
+  )
+  const [custom, setCustom] = useState(
+    preferred.sizeLimitBytes !== null && preferred.sizeLimitBytes !== 10_000_000
+  )
+  const customSize = custom ? sizeText : null
+  const invalidSize =
+    kind === 'video' &&
+    customSize !== null &&
+    parseSizeLimit(customSize) === null
   const durationUs = projectEndUs(project)
   const budget = exportSizeBudget(settings, durationUs)
   const gifLimitUs = gifMaxDurationUs(project.canvas, settings.gif)
@@ -85,7 +97,21 @@ export function useExportSettings() {
     minimumSize: formatBytes(minimumSizeBytes(durationUs, settings.fps)),
     prefer,
     rates,
-    ready: support.ready && !gifTooLong,
+    customSize,
+    invalidSize,
+    selectSize: (choice: 'none' | 'under10' | 'custom') => {
+      setCustom(choice === 'custom')
+      if (choice !== 'custom')
+        return prefer({ sizeLimitMegabytes: choice === 'under10' ? 10 : null })
+      const value = parseSizeLimit(sizeText)
+      if (value !== null) prefer({ sizeLimitMegabytes: value })
+    },
+    setSize: (text: string) => {
+      setSizeText(text)
+      const value = parseSizeLimit(text)
+      if (value !== null) prefer({ sizeLimitMegabytes: value })
+    },
+    ready: support.ready && !gifTooLong && !invalidSize,
     resolutions,
     settings,
     sizeTooSmall: kind === 'video' && !budget.fits,

@@ -1,5 +1,5 @@
 import {
-  checkIncoming,
+  transferBytes,
   decodeIncomingStatus,
   incomingKey,
   remainingBytes,
@@ -7,7 +7,6 @@ import {
   toTransferManifest,
   type IncomingStatus,
   type Project,
-  type TransferInfo,
   type TransferManifest,
   type TransferFile,
 } from '@trimo/core'
@@ -77,8 +76,7 @@ export const prepareSend = async (
   return { _tag: 'Ok', prepared: { manifest: finalManifest, blobs } }
 }
 
-export const checkSend = (manifest: TransferManifest, info: TransferInfo) =>
-  checkIncoming(manifest, info)
+export { checkIncoming } from '@trimo/core'
 
 export const sendToPhone = async (
   phone: Phone,
@@ -86,18 +84,12 @@ export const sendToPhone = async (
   onProgress: (progress: { bytes: number; total: number }) => void,
   signal: AbortSignal
 ): Promise<SendToPhoneResult> => {
+  if (signal.aborted) return { _tag: 'Interrupted' }
   const incoming = mapIncomingReply(
     await phone.rpc('incoming', prepared.manifest).catch(() => null)
   )
-  if (incoming._tag === 'Interrupted') return incoming
-  if (incoming._tag === 'NoSpace')
-    return { _tag: 'NoSpace', freeBytes: incoming.freeBytes }
-  if (incoming._tag === 'FromNewerVersion' || incoming._tag === 'Busy')
-    return incoming
-  const total = prepared.manifest.files.reduce(
-    (sum, file) => sum + file.bytes,
-    0
-  )
+  if (incoming._tag !== 'Accepted') return incoming
+  const total = transferBytes(prepared.manifest)
   let received = incoming.received
   const progress = () =>
     onProgress({

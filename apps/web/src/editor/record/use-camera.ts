@@ -13,7 +13,6 @@ export type CameraState =
 export function useCamera(quality: RecorderQuality) {
   const [request, setRequest] = useState({
     deviceId: null as string | null,
-    attempt: 0,
   })
   const [state, setState] = useState<CameraState>({ tag: 'opening' })
   const [shownQuality, setShownQuality] = useState(quality)
@@ -54,7 +53,7 @@ export function useCamera(quality: RecorderQuality) {
 
   const reopen = (deviceId: string | null) => {
     setState({ tag: 'opening' })
-    setRequest((current) => ({ deviceId, attempt: current.attempt + 1 }))
+    setRequest({ deviceId })
   }
 
   return {

@@ -23,7 +23,8 @@ describe('transition previews', () => {
     const outgoing = previewTile('slideLeft', 0.25, false)
     const incoming = previewTile('slideLeft', 0.25, true)
 
-    expect(incoming.x - outgoing.x).toBe(1)
+    expect(outgoing.x).toBe(-0.25)
+    expect(incoming.x).toBe(0.75)
   })
 
   test('a wipe reveals the incoming clip from the left', () => {

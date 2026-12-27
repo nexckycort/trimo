@@ -90,12 +90,15 @@ describe('cut buttons', () => {
     })
   })
 
-  test('above and below the button the edges still trim', () => {
-    expect(hitTest(scene, VIEW, 0, 202, trackY)).toMatchObject({
-      id: 'b',
-      zone: 'start',
-    })
-  })
+  test.each([trackY, TRACK_TOP + TRACK_HEIGHT - 10])(
+    'the edges still trim at y=%i',
+    (y) => {
+      expect(hitTest(scene, VIEW, 0, 202, y)).toMatchObject({
+        id: 'b',
+        zone: 'start',
+      })
+    }
+  )
 
   test('a cut next to the selected clip leaves its handles free', () => {
     expect(hitTest(scene, VIEW, 0, 202, middle, 1)).toMatchObject({

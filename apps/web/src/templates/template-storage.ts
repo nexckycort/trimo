@@ -4,14 +4,16 @@ import {
   decodeTemplate,
   encodeTemplate,
   type Project,
+  storedFiles,
   type Template,
   uniqueName,
 } from '@trimo/core'
 import {
   deleteUnreferencedMedia,
+  saveProject,
   TEMPLATES_DIR,
 } from '@/projects/project-storage'
-import { PROJECTS_DIR } from '@/projects/projects-store'
+import { loadProjects, PROJECTS_DIR } from '@/projects/projects-store'
 import {
   listFiles,
   readText,
@@ -69,26 +71,34 @@ export const loadTemplate = async (
 
 export const renameTemplate = async (id: string, name: string) => {
   const decoded = await loadTemplate(id)
-  if (decoded._tag !== 'Ok') return
+  if (decoded._tag !== 'Ok') return decoded._tag
   await saveTemplate({ ...decoded.template, name })
+  return decoded._tag
 }
 
 export const deleteTemplate = async (id: string) => {
   const decoded = await loadTemplate(id)
-  if (decoded._tag !== 'Ok') return
+  if (decoded._tag !== 'Ok') return decoded._tag
   await Promise.all([
     removeFile(templatePath(id)),
     removeFile(templateCoverPath(id)),
   ])
-  await deleteUnreferencedMedia([
-    ...Object.values(decoded.template.project.assets),
-    ...Object.values(decoded.template.project.luts ?? {}),
-    ...Object.values(decoded.template.project.fonts ?? {}),
-  ])
+  await deleteUnreferencedMedia(storedFiles(decoded.template.project))
+  return decoded._tag
 }
 
-export const markFromTemplate = (projectId: string, templateId: string) =>
-  writeText(sourcePath(projectId), templateId)
+export const saveFromTemplate = async (
+  project: Project,
+  templateId: string
+) => {
+  await loadProjects()
+  await writeText(sourcePath(project.id), templateId)
+    .then(() => saveProject(project))
+    .catch(async (error: unknown) => {
+      await removeFile(sourcePath(project.id))
+      throw error
+    })
+}
 
 export const templateIdOf = async (projectId: string) =>
   (await readText(sourcePath(projectId)))?.trim() || null

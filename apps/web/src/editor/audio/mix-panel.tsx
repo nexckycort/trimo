@@ -1,4 +1,10 @@
-import { LOUDNESS_TARGETS, type LoudnessTarget } from '@trimo/core'
+import {
+  LOUDNESS_TARGETS,
+  type LoudnessTarget,
+  estimateMix,
+  type MixCheck,
+  mixFormatters,
+} from '@trimo/core'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,7 +15,6 @@ import { language, strings } from '@/i18n/strings'
 import { useProject } from '../editor-store'
 import { pausePlayback, playbackStore, seekPlayback } from '../playback'
 import { checkProjectMix, MixInputError } from './mix-check'
-import { estimateMix, type MixCheck } from './mix-measure'
 import { mixPlan } from './mix-source-plan'
 import { useVoiceStatus } from './use-voice-activity'
 
@@ -301,19 +306,4 @@ function Measurements({
   )
 }
 
-const numberOptions = { minimumFractionDigits: 1, maximumFractionDigits: 1 }
-const number = new Intl.NumberFormat(language, numberOptions)
-const signed = new Intl.NumberFormat(language, {
-  ...numberOptions,
-  signDisplay: 'exceptZero',
-})
-const level = (value: number | null, unit: string, sign = false) =>
-  value === null ? '—' : `${(sign ? signed : number).format(value)} ${unit}`
-
-const timecode = (us: number) => {
-  const centiseconds = Math.floor(us / 10_000)
-  const m = Math.floor(centiseconds / 6000)
-  const s = Math.floor(centiseconds / 100) % 60
-  const cs = centiseconds % 100
-  return `${m}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`
-}
+const { level, timecode } = mixFormatters(language)

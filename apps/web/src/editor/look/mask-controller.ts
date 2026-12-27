@@ -1,4 +1,11 @@
-import type { LookTarget, Project } from '@trimo/core'
+import {
+  type LookTarget,
+  type Project,
+  type LiveMask,
+  liveMask,
+  maskOf,
+  placeMask,
+} from '@trimo/core'
 import {
   cancelPreview,
   commitPreview,
@@ -17,7 +24,6 @@ import {
   dragMask,
   handlePoint,
   hasHandle,
-  type LiveMask,
   MASK_HANDLES,
   type MaskGrab,
   type MaskView,
@@ -26,7 +32,6 @@ import {
   maskView,
 } from './mask-box-math'
 import { maskingTarget } from './mask-store'
-import { liveMask, maskOf, placeMask } from './placed-mask'
 
 type Drag = {
   pointerId: number

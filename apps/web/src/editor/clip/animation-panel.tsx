@@ -8,6 +8,7 @@ import {
   MIN_CLIP_ANIMATION_US,
   setClipAnimation,
   US_PER_SECOND,
+  animationPreviewRange,
 } from '@trimo/core'
 import { useState } from 'react'
 import ArrowBackIcon from '~icons/material-symbols/arrow-back'
@@ -25,10 +26,7 @@ import { OptionGrid, OptionTile } from '@/components/ui/option-grid'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
 import { edit, editorStore } from '../editor-store'
-import {
-  animationPreviewRange,
-  previewAnimation,
-} from '../tools/animation-preview'
+import { previewAnimation } from '../tools/animation-preview'
 import { formatSeconds } from '../tools/format'
 import { LiveSlider } from '../tools/live-slider'
 import { useLiveSelectedClip } from '../tools/tool-hooks'

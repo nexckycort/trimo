@@ -53,7 +53,7 @@ export const drawOverlay = (
   else {
     clearColumn(context, overlay.hoverX, frame.height)
     clearColumn(context, overlay.guideX, frame.height)
-    clearBand(context, overlay.marquee, frame.view, frame.scrollY, frame.height)
+    clearBand(context, overlay.marquee, frame.view, frame.height)
   }
   overlay.stale = false
   overlay.hoverX = hoverX
@@ -82,7 +82,6 @@ const clearBand = (
   context: OffscreenCanvasRenderingContext2D,
   band: MarqueeBand | null,
   view: View,
-  scrollY: number,
   height: number
 ) => {
   if (!band) return

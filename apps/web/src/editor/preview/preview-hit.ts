@@ -1,13 +1,8 @@
 import {
-  clipDurationUs,
-  type Crop,
   evaluateTextPlacement,
   fitSize,
   isDecoration,
   isInTextBlock,
-  type Keyframe,
-  layoutClips,
-  overlayEndUs,
   type Project,
   settledTextState,
   textBlockFrame,
@@ -15,8 +10,10 @@ import {
   type TextOverlay,
   type TextAnimationState,
   textAnimationState,
-  type Transform,
   transformAtOffset,
+  previewMediaTargets,
+  type OverlayTarget,
+  type ClipTarget,
 } from '@trimo/core'
 import type { Selection } from '../selection'
 
@@ -36,15 +33,6 @@ type TextTarget = {
   lines: number[]
   measured: Size | null
 }
-type OverlayTarget = {
-  id: string
-  startUs: number
-  endUs: number
-  transform: Transform
-  keyframes: readonly Keyframe[]
-  aspect: number
-}
-type ClipTarget = OverlayTarget & { source: Size; crop: Crop }
 
 export type PreviewTargets = {
   project: Project
@@ -73,36 +61,7 @@ export const textTarget = (text: TextOverlay, frame: Size): TextTarget => ({
 export const previewTargets = (project: Project): PreviewTargets => ({
   project,
   texts: project.texts.map((text) => textTarget(text, project.canvas)),
-  overlays: project.overlays.flatMap((overlay) => {
-    const asset = project.assets[overlay.assetId]
-    if (!asset || asset.width <= 0) return []
-    return [
-      {
-        id: overlay.id,
-        startUs: overlay.startUs,
-        endUs: overlayEndUs(overlay),
-        transform: overlay.transform,
-        keyframes: overlay.keyframes,
-        aspect: asset.height / asset.width,
-      },
-    ]
-  }),
-  clips: layoutClips(project.clips).flatMap((clip) => {
-    const asset = project.assets[clip.assetId]
-    if (!asset || asset.width <= 0 || asset.height <= 0) return []
-    return [
-      {
-        id: clip.id,
-        startUs: clip.startUs,
-        endUs: clip.startUs + clipDurationUs(clip),
-        transform: clip.transform,
-        keyframes: clip.keyframes,
-        aspect: asset.height / asset.width,
-        source: { width: asset.width, height: asset.height },
-        crop: clip.crop,
-      },
-    ]
-  }),
+  ...previewMediaTargets(project),
 })
 
 const contains = (box: Box, point: Point, slop: number) => {

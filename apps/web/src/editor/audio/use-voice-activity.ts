@@ -3,34 +3,20 @@ import {
   missingVoiceWindows,
   setVoiceActivity,
   speechRanges,
+  windowKey,
+  voiceStatus,
 } from '@trimo/core'
 import { useEffect } from 'react'
 import { annotate, editorStore } from '../editor-store'
 import { measureEnergy } from '../rough-cut/measure'
 
-type Window = ReturnType<typeof missingVoiceWindows>[number]
-
 const failures = createStore<readonly string[]>([])
-
-const windowKey = (window: Window) =>
-  `${window.assetId}|${window.fromUs}|${window.toUs}`
 
 const pendingWindows = (failed: readonly string[]) => {
   const lost = new Set(failed)
   return missingVoiceWindows(editorStore.state.history.present).filter(
     (window) => !lost.has(windowKey(window))
   )
-}
-
-export const voiceStatus = (
-  windows: readonly Window[],
-  failed: readonly string[]
-) => {
-  if (!windows.length) return 'ready'
-  const lost = new Set(failed)
-  return windows.some((window) => !lost.has(windowKey(window)))
-    ? 'listening'
-    : 'failed'
 }
 
 export const useVoiceStatus = () => {

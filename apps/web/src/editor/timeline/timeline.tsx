@@ -77,7 +77,7 @@ export function Timeline({
       playhead,
       media,
       view: initial.initialView,
-      labels: strings.web.filterKinds,
+      labels: strings.filters.kinds,
       label: strings.web.timeline,
       scrollbar: scrollbarRef.current!,
       rows: rowsRef.current,

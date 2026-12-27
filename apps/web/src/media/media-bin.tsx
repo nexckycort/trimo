@@ -1,5 +1,5 @@
 import { useSelector } from '@tanstack/react-store'
-import type { Asset } from '@trimo/core'
+import { type Asset, removeAssets } from '@trimo/core'
 import { useEffect, useMemo, useState } from 'react'
 import AddIcon from '~icons/material-symbols/add'
 import CloseIcon from '~icons/material-symbols/close'
@@ -10,8 +10,10 @@ import { edit, useLiveProject } from '@/editor/editor-store'
 import { sourceStore, toggleSource } from '@/editor/source-monitor'
 import { strings } from '@/i18n/strings'
 import { cn } from '@/lib/utils'
-import { deleteAssetsMedia } from '@/projects/project-storage'
-import { addFromBin, binAssets, removeFromBin } from './bin'
+import { reportError } from '@/nexo/nexo'
+import { afterProjectClose } from '@/projects/project-lock'
+import { deleteUnreferencedMedia } from '@/projects/project-storage'
+import { addFromBin, binAssets } from './bin'
 import { binThumbnail } from './bin-thumbnail'
 
 const ASSET_DROP = 'application/trimo-asset'
@@ -132,8 +134,12 @@ const BinItem = ({ asset, projectId }: { asset: Asset; projectId: string }) => {
           aria-label={strings.media.removeFromBin}
           className='pointer-events-auto size-6 [&_svg]:size-4'
           onClick={() => {
-            edit((current) => removeFromBin(current, [asset.id]))
-            void deleteAssetsMedia(projectId, [asset])
+            edit((current) => removeAssets(current, [asset.id]))
+            void afterProjectClose(projectId, () =>
+              deleteUnreferencedMedia([asset])
+            ).catch((error: unknown) =>
+              reportError(error, { area: 'bin-cleanup' })
+            )
           }}
         >
           <CloseIcon />

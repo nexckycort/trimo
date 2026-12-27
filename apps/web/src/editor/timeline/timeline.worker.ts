@@ -25,6 +25,7 @@ import {
   pick,
   prunePicked,
   selectionTargets,
+  selectPastedClips,
   togglePick,
 } from './picked'
 import { readPlayheadUs, stepFrameUs, writePlayheadUs } from './playhead'
@@ -60,8 +61,7 @@ const VIEW_REPORT_MS = 300
 
 const stats = createFrameStats()
 
-const send = (event: TimelineEvent, transfer: Transferable[] = []) =>
-  postMessage(event, { transfer })
+const send = (event: TimelineEvent) => postMessage(event, { transfer: [] })
 
 const contentUs = () => state.scene?.contentUs ?? 0
 
@@ -89,6 +89,11 @@ const setScene = (scene: Scene) => {
     state.fitted = true
   }
   state.view.startUs = scrollBy(state.view, 0, scene.contentUs)
+  state.scrollY = clamp(
+    state.scrollY,
+    0,
+    Math.max(0, scene.height - state.height)
+  )
   prunePicked(scene)
   resolveSelection()
   state.dirty = true
@@ -342,8 +347,7 @@ const key = (action: KeyAction) => {
       newClipId: crypto.randomUUID(),
     })
   if (action === 'copy' || action === 'cut') {
-    const targets = selectionTargets(state.selection)
-    copyClips(scene, targets)
+    const targets = copyClips(scene, selectionTargets(state.selection))
     if (action === 'cut' && targets.length) {
       commit({ type: 'deleteMany', targets })
       clearSelection()
@@ -352,8 +356,7 @@ const key = (action: KeyAction) => {
   if (action === 'paste' && hasClipboard()) {
     const { clips, newIds } = pastedClips()
     commit({ type: 'duplicate', clips, newIds })
-    newIds.forEach((id) => pick('clip', id))
-    select({ lane: 'clip', id: newIds.at(-1)! })
+    select(selectPastedClips(newIds))
   }
   if (action === 'selectAll') {
     scene.clips.forEach((clip) => pick('clip', clip.id))

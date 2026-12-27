@@ -11,6 +11,7 @@ import {
   parseSubtitles,
   placeCaptions,
   type Project,
+  sameCaptionSources,
 } from '@trimo/core'
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
@@ -113,6 +114,7 @@ export const removeModel = async () => {
   const device = captionsStore.state.device
   if (running.job || !device) return
   const reply = await track(runWhisper({ type: 'remove', device }))
+  if (reply.type === 'failed') toast.error(strings.webCaptions.removeFailed)
   if (reply.type === 'removed') update({ model: 'missing' })
 }
 
@@ -153,6 +155,10 @@ const transcribeProject = async (
     )
   ).flat()
   if (signal.aborted) return
+  if (sources.length !== original.length) {
+    toast.error(strings.webCaptions.missingSource)
+    return
+  }
   if (sources.length === 0) {
     toast.error(strings.webCaptions.noSources)
     return
@@ -181,18 +187,7 @@ const transcribeProject = async (
     return
   }
   const latestSources = captionSources(editorStore.state.history.present)
-  if (
-    latestSources.length !== original.length ||
-    latestSources.some((source, index) => {
-      const before = original[index]!
-      return (
-        source.uri !== before.uri ||
-        source.inUs !== before.inUs ||
-        source.outUs !== before.outUs ||
-        source.offsetUs !== before.offsetUs
-      )
-    })
-  ) {
+  if (!sameCaptionSources(original, latestSources)) {
     toast.error(strings.webCaptions.timelineChanged)
     return
   }

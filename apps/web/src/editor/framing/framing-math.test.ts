@@ -130,3 +130,15 @@ describe('setCropEdge', () => {
     ).toBeCloseTo(1, 6)
   })
 })
+
+test('a locked square stops when its narrower source span reaches the minimum', () => {
+  const aspect = cropAspect('1:1', landscape)!
+  const start = lockCrop(NO_CROP, aspect)
+  const crop = spans(dragCrop(start, 'bottom', 0, -1, aspect))
+  expect(crop.width).toBeCloseTo(0.1)
+  expect(crop.width / crop.height).toBeCloseTo(aspect)
+  const tiny = lockCrop({ ...NO_CROP, left: 0.9, top: 0.9 }, 2)
+  expect(tiny.left).toBeCloseTo(0.8)
+  expect(tiny.right).toBeCloseTo(0)
+  expect(spans(tiny).height).toBeCloseTo(0.1)
+})

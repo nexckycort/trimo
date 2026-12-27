@@ -1,4 +1,3 @@
-import type { Asset } from '@trimo/core'
 import { type ReactNode, useEffect, useState } from 'react'
 import CameraSwitchIcon from '~icons/material-symbols/cameraswitch'
 import RecordIcon from '~icons/material-symbols/fiber-manual-record'
@@ -38,7 +37,7 @@ export function CameraRecorderDialog() {
 function CameraRecorder() {
   const settings = useRecorderSettings()
   const camera = useCamera(settings.quality)
-  const take = useCameraTake((asset: Asset) => finishRecording(asset))
+  const take = useCameraTake(finishRecording)
   const countdown = useCountdown(() => {
     if (camera.state.tag === 'ready') take.start(camera.state.stream)
   })
