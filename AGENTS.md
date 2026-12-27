@@ -75,6 +75,10 @@ A pre-commit hook (`.githooks/pre-commit`) rejects staged files over 5,000 token
 
 Files in `apps/mobile/src/components/ui/` and `apps/web/src/components/ui/` (the UI kits, one component per file like shadcn/ui) and in `.github/workflows/` are exempt too.
 
+## Worktrees
+
+Create worktrees and large outputs (builds, videos, traces) on disk, for example under `~/.cache/`, never in `/tmp`: on Linux it is often RAM, and a worktree with its dependencies and pnpm store takes several GB. Remove yours with `git worktree remove` when the work is merged.
+
 ## Commits and PR titles
 
 Use conventional commit-style messages and PR titles: `type(scope): summary`.

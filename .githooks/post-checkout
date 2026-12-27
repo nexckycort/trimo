@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Warns when a worktree is created on a RAM-backed file system such as /tmp: its node_modules, the pnpm
+# store pnpm creates next to it and its builds then take several GB of memory and swap.
+# git passes the null commit as the old HEAD only for a new clone or worktree.
+
+set -euo pipefail
+
+[[ $1 =~ ^0+$ && $(uname) == Linux ]] || exit 0
+[[ $(stat -f -c %T .) == tmpfs ]] || exit 0
+
+cat >&2 <<EOF
+warning: $PWD is in RAM (tmpfs).
+Installing dependencies or building here fills memory and swap. Remove it and create it on disk instead,
+for example under ~/.cache/trimo-worktrees/:
+  git worktree remove "$PWD"
+EOF
