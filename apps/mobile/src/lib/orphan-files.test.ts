@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   confirmedOrphans,
+  isPlainFileName,
   referenceOf,
   unreferencedFiles,
 } from './orphan-files'
@@ -70,6 +71,13 @@ test('an interrupted hidden file is matched by its whole name', () => {
 test('gallery media is matched by its whole address', () => {
   const uri = 'content://media/picker/0/provider/media/4.2'
   expect(referenceOf(uri)).toBe(uri)
+})
+
+test('a name is plain when a file address does not escape it and it cannot be a folder', () => {
+  const plain = ['a1-b2.mp4', '.a1-tmp.mp4', 'a1.motion2.json', 'a1.json.tmp']
+  const others = ['my clip.mp4', 'canción.mp4', 'a%20b.mp4', 'a1', 'a#1.mp4']
+  expect(plain.filter(isPlainFileName)).toEqual(plain)
+  expect(others.filter(isPlainFileName)).toEqual([])
 })
 
 test('only files already orphaned in the previous launch are confirmed', () => {

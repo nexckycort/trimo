@@ -146,7 +146,8 @@ const generateProxy = (asset: Asset) =>
 const warmup = createProxyWarmup(
   backgroundJobs,
   generateProxy,
-  deleteMediaFiles
+  (assets) =>
+    void deleteMediaFiles(assets).catch(reportAndReturn('discard-picks', null))
 )
 
 export const preparePickedVideo = (asset: Asset | undefined) =>

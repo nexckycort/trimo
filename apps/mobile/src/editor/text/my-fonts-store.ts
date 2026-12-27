@@ -111,7 +111,7 @@ export const removeFont = async (id: string) => {
   await saveFonts(fonts.filter((mine) => mine.id !== id))
   removeBrandFont(id)
   if (useEditor.getState().history.present.fonts?.[id]) return
-  await deleteUnreferencedMedia([font], [])
+  await deleteUnreferencedMedia([font])
 }
 
 export const adoptFonts = (project: Project) => {

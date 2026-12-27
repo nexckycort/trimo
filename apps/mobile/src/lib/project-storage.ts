@@ -1,5 +1,4 @@
 import {
-  type Asset,
   copyProject,
   type DecodedProject,
   decodeProject,
@@ -20,17 +19,15 @@ import {
 import { copyChapters } from './chapters-storage'
 import {
   deleteUnreferencedMedia,
-  filesIn,
   projectsDir,
   readLibraryFile,
 } from './library'
 import { createLibraryRows } from './library-rows'
 import { reportError } from './nexo'
+import { filesIn, storedFilesIn } from './stored-files'
 import { copyStoryboard } from './storyboard-storage'
 
 const projectFile = (id: string) => new File(projectsDir(), `${id}.json`)
-
-const files = () => filesIn(projectsDir())
 
 export const projectExists = (id: string) => projectFile(id).exists
 
@@ -101,7 +98,7 @@ export const loadProject = async (id: string) => {
     ),
   }
   await saveProject(project)
-  void deleteOrphanedMedia(id, orphaned)
+  void deleteUnreferencedMedia(orphaned, id)
   return { ...decoded, project }
 }
 
@@ -131,7 +128,9 @@ const rows = createLibraryRows(
 )
 
 export const listProjects = async () =>
-  (await rows.list(files())).sort((a, b) => b.updatedAt - a.updatedAt)
+  (await rows.list(filesIn(projectsDir()))).sort(
+    (a, b) => b.updatedAt - a.updatedAt
+  )
 
 export const renameProject = async (id: string, name: string) => {
   const decoded = await readProject(id)
@@ -155,18 +154,10 @@ export const duplicateProject = async (
 export const deleteProject = async (id: string) => {
   const decoded = decodeProject(await readLibraryFile(projectFile(id)))
   if (decoded._tag !== 'Ok') throw new Error(decoded._tag)
-  files()
-    .filter((file) => file.name.startsWith(`${id}.`))
-    .forEach((file) => file.delete())
+  const own = await storedFilesIn(projectsDir())
+  own
+    .filter(({ name }) => name.startsWith(`${id}.`))
+    .forEach((file) => file.open().delete())
   rows.invalidate(id)
-  await deleteOrphanedMedia(id, storedFiles(decoded.project))
+  await deleteUnreferencedMedia(storedFiles(decoded.project), id)
 }
-
-const deleteOrphanedMedia = (
-  projectId: string,
-  assets: readonly Pick<Asset, 'id' | 'uri'>[]
-) =>
-  deleteUnreferencedMedia(
-    assets,
-    files().filter((file) => file.name.startsWith(`${projectId}.`))
-  )

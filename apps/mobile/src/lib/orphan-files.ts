@@ -16,6 +16,9 @@ export const referenceOf = (path: string) => {
   return name.startsWith('.') ? name : (name.split('.')[0] ?? name)
 }
 
+export const isPlainFileName = (name: string) =>
+  /^[\w~-]*(\.[\w~-]+)+$/.test(name)
+
 export const confirmedOrphans = (
   orphans: readonly string[],
   seenLastLaunch: string

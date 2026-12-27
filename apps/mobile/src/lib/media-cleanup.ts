@@ -1,43 +1,26 @@
-import { type Asset, isGalleryUri, type KeepGoing } from '@trimo/core'
+import { type Asset, isGalleryUri } from '@trimo/core'
 import { Directory, File, Paths } from 'expo-file-system'
-import { mapInSlices } from './time-slices'
+import { type StoredFile, storedFilesIn } from './stored-files'
+import { mapInSlices, timeSlices } from './time-slices'
 
 type Media = Pick<Asset, 'id' | 'uri'>
 
-export const deleteMediaFiles = (assets: readonly Media[]) => {
+export const deleteMediaFiles = async (assets: readonly Media[]) => {
   if (assets.length === 0) return
-  const derived = derivedFiles().map(named)
-  assets.forEach((asset) => deleteFilesOf(asset, derived))
+  const derived = await storedFilesIn(new Directory(Paths.document, 'proxies'))
+  await mapInSlices(
+    assets,
+    (asset) => deleteFilesOf(asset, derived),
+    timeSlices()
+  )
 }
 
-export const deleteMediaInSlices = async (
-  assets: readonly Media[],
-  keepGoing: KeepGoing
-) => {
-  if (assets.length === 0) return
-  const derived = await mapInSlices(derivedFiles(), named, keepGoing)
-  if (!derived) return
-  await mapInSlices(assets, (asset) => deleteFilesOf(asset, derived), keepGoing)
-}
-
-const derivedFiles = () => {
-  const proxies = new Directory(Paths.document, 'proxies')
-  return proxies.exists
-    ? proxies.list().filter((entry): entry is File => entry instanceof File)
-    : []
-}
-
-export const named = (file: File) => ({ file, name: file.name })
-
-const deleteFilesOf = (
-  asset: Media,
-  derived: readonly ReturnType<typeof named>[]
-) =>
+const deleteFilesOf = (asset: Media, derived: readonly StoredFile[]) =>
   [
     ...(isGalleryUri(asset.uri) ? [] : [new File(asset.uri)]),
     ...derived
       .filter(({ name }) => name.startsWith(`${asset.id}.`))
-      .map(({ file }) => file),
+      .map((file) => file.open()),
   ]
     .filter((file) => file.exists)
     .forEach((file) => file.delete())

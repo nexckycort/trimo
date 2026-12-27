@@ -34,7 +34,7 @@ export const pickForSlot = async (templateId: string | undefined) => {
 const stillsOf = (assets: readonly Asset[]) =>
   busyWhile(async () => {
     const stills = await stillsInTurn(assets)
-    deleteMediaFiles(assets.filter((asset) => asset.kind === 'video'))
+    void deleteMediaFiles(assets.filter((asset) => asset.kind === 'video'))
     return stills
   })
 

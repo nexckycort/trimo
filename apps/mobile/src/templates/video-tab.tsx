@@ -91,7 +91,7 @@ export function VideoTab({
     if (!asset) return
     const current = useEditor.getState().history.present
     if (slotFit(current, slot.clipId, asset) !== 'fits') {
-      deleteMediaFiles([asset])
+      void deleteMediaFiles([asset])
       toast(strings.templates.tooShort(formatSlotDuration(slot.durationUs)))
       return
     }

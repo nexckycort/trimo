@@ -3,19 +3,20 @@ import {
   lastUses,
   PROXY_BUDGET_BYTES,
   proxiesToEvict,
+  readAhead,
 } from '@trimo/core'
 import { Directory, File, Paths } from 'expo-file-system'
 import { TrimoEngine } from 'trimo-engine'
 import { forgetProxies } from '@/editor/proxy-store'
 import { useBusy } from './busy'
-import { filesIn, projectsDir, templatesDir } from './library'
-import { named } from './media-cleanup'
+import { projectsDir, templatesDir } from './library'
 import {
   confirmedOrphans,
   referenceOf,
   unreferencedFiles,
 } from './orphan-files'
 import { flushSave } from './save-queue'
+import { filesIn, type StoredFile, storedFilesIn } from './stored-files'
 import { mapInSlices, timeSlices } from './time-slices'
 
 type Visit = { active: boolean }
@@ -31,23 +32,24 @@ export const tidyStorage = async (visit: Visit) => {
 
 const evictProxies = async (visit: Visit) => {
   const keepGoing = timeSlices(() => visit.active)
-  const derived = await mapInSlices(
-    filesOf(new Directory(Paths.document, 'proxies')),
-    named,
-    keepGoing
-  )
-  if (!derived) return
+  const derived = await storedFilesIn(new Directory(Paths.document, 'proxies'))
   const proxies = await mapInSlices(
     derived.filter(({ name }) => /^[^.]+\.mp4$/.test(name)),
-    ({ file, name }) => ({ file, name, bytes: file.size }),
+    ({ name, open }) => {
+      const file = open()
+      return { file, name, bytes: file.size }
+    },
     keepGoing
   )
   if (!proxies) return
   if (proxies.reduce((sum, { bytes }) => sum + bytes, 0) <= PROXY_BUDGET_BYTES)
     return
   const files = await mapInSlices(
-    filesIn(projectsDir()),
-    (file) => ({ ...named(file), usedAt: file.modificationTime ?? 0 }),
+    await storedFilesIn(projectsDir()),
+    ({ name, open }) => {
+      const file = open()
+      return { file, name, usedAt: file.modificationTime ?? 0 }
+    },
     keepGoing
   )
   if (!files) return
@@ -84,31 +86,40 @@ const evictProxies = async (visit: Visit) => {
 
 const sweepOrphans = async (visit: Visit) => {
   const keepGoing = timeSlices(() => visit.active)
-  const stored = await mapInSlices(
+  const stored = await Promise.all(
     [
       new Directory(Paths.document, 'media'),
       new Directory(Paths.document, 'luts'),
       new Directory(Paths.document, 'proxies'),
       new Directory(Paths.cache, 'ImagePicker'),
       new Directory(Paths.cache, 'DocumentPicker'),
-    ].flatMap((dir) => filesOf(dir).map((file) => ({ dir: dir.name, file }))),
-    ({ dir, file }) => [`${dir}/${file.name}`, file] as const,
-    keepGoing
+    ].map(async (dir) => ({ dir: dir.name, files: await storedFilesIn(dir) }))
   )
-  if (!stored) return
-  const candidates = new Map<string, File>(stored)
+  const candidates = new Map<string, StoredFile>(
+    stored.flatMap(({ dir, files }) =>
+      files.map((file) => [`${dir}/${file.name}`, file] as const)
+    )
+  )
   const kept = (await TrimoEngine.keptMedia?.()) ?? []
-  const projects = filesIn(projectsDir())
+  const [projects, templates] = await Promise.all([
+    storedFilesIn(projectsDir()),
+    storedFilesIn(templatesDir()),
+  ])
   const orphans = await unreferencedFiles(
     [...candidates.keys(), ...kept],
-    [
-      ...projects.filter((file) => file.name.endsWith('.json')),
-      ...projects.filter((file) => !file.name.endsWith('.json')),
-      ...filesIn(templatesDir()),
-      ...filesIn(new Directory(Paths.document)).filter((file) =>
-        file.name.endsWith('.json')
-      ),
-    ].map((file) => () => file.text()),
+    readAhead(
+      [
+        ...projects.filter(({ name }) => name.endsWith('.json')),
+        ...projects.filter(({ name }) => !name.endsWith('.json')),
+        ...templates,
+      ]
+        .map((file) => () => file.open().text())
+        .concat(
+          filesIn(new Directory(Paths.document))
+            .filter((file) => file.name.endsWith('.json'))
+            .map((file) => () => file.text())
+        )
+    ),
     keepGoing
   )
   if (!orphans || !visit.active) return
@@ -120,11 +131,9 @@ const sweepOrphans = async (visit: Visit) => {
     seen.exists ? seen.textSync() : ''
   )
   confirmed
-    .flatMap((name) => candidates.get(name) ?? [])
+    .flatMap((name) => candidates.get(name)?.open() ?? [])
     .filter((file) => file.exists)
     .forEach((file) => file.delete())
   await TrimoEngine.releaseMedia?.(confirmed.filter(isGalleryUri))
   await seen.write(orphans.join('\n'))
 }
-
-const filesOf = (dir: Directory) => (dir.exists ? filesIn(dir) : [])

@@ -1,7 +1,8 @@
 import { type Asset, readAhead, unreferenced } from '@trimo/core'
 import { Directory, File, Paths } from 'expo-file-system'
 import { rebaseDocumentUris } from './document-uris'
-import { deleteMediaInSlices } from './media-cleanup'
+import { deleteMediaFiles } from './media-cleanup'
+import { storedFilesIn } from './stored-files'
 import { timeSlices } from './time-slices'
 
 export const projectsDir = () => libraryDir('projects')
@@ -18,36 +19,34 @@ export const fontsDir = () => libraryDir('fonts')
 
 export const fontLibraryFile = () => new File(Paths.document, 'my-fonts.json')
 
-export const filesIn = (dir: Directory) =>
-  dir.list().filter((entry): entry is File => entry instanceof File)
-
 export const readLibraryFile = async (file: File) =>
   rebaseDocumentUris(await file.text(), Paths.document.uri)
 
 export const deleteUnreferencedMedia = async (
   assets: readonly Pick<Asset, 'id' | 'uri'>[],
-  ownFiles: readonly File[]
+  ownProjectId?: string
 ) => {
   if (assets.length === 0) return
-  const own = new Set(ownFiles.map((file) => file.uri))
-  const keepGoing = timeSlices()
+  const [projects, templates] = await Promise.all([
+    storedFilesIn(projectsDir()),
+    storedFilesIn(templatesDir()),
+  ])
   const orphaned = await unreferenced(
     assets.map((asset) => asset.id),
-    readAhead(
-      [
-        ...filesIn(projectsDir()),
-        ...filesIn(templatesDir()),
-        ...[lookPresetsFile(), fontLibraryFile()].filter((file) => file.exists),
-      ]
-        .filter((file) => !own.has(file.uri))
-        .map((file) => () => file.text())
-    ),
-    keepGoing
+    readAhead([
+      ...projects
+        .filter(
+          ({ name }) => !ownProjectId || !name.startsWith(`${ownProjectId}.`)
+        )
+        .map((file) => () => file.open().text()),
+      ...templates.map((file) => () => file.open().text()),
+      ...[lookPresetsFile(), fontLibraryFile()]
+        .filter((file) => file.exists)
+        .map((file) => () => file.text()),
+    ]),
+    timeSlices()
   )
-  await deleteMediaInSlices(
-    assets.filter((asset) => orphaned?.has(asset.id)),
-    keepGoing
-  )
+  await deleteMediaFiles(assets.filter((asset) => orphaned?.has(asset.id)))
 }
 
 export const mediaDir = () => libraryDir('media')

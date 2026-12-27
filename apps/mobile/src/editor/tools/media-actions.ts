@@ -32,7 +32,7 @@ export const replaceMedia =
     const asset = await pickOneMedia()
     if (!asset) return
     if (change(context.project, id, asset) === context.project) {
-      deleteMediaFiles([asset])
+      void deleteMediaFiles([asset])
       return
     }
     context.edit((current) => change(current, id, asset))

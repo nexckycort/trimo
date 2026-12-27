@@ -20,13 +20,13 @@ import { toTemplateRow } from '@/templates/template-row'
 import { loadBuiltInTemplate } from './built-in-templates'
 import {
   deleteUnreferencedMedia,
-  filesIn,
   projectsDir,
   readLibraryFile,
   templatesDir,
 } from './library'
 import { createLibraryRows } from './library-rows'
 import { reportError } from './nexo'
+import { filesIn } from './stored-files'
 
 const templateFile = (id: string) => new File(templatesDir(), `${id}.json`)
 
@@ -126,17 +126,13 @@ export const deleteTemplate = async (id: string) => {
   const decoded = await loadTemplate(id)
   if (decoded._tag !== 'Ok') return
   const picks = await loadPicks(id)
-  const file = templateFile(id)
-  file.delete()
+  templateFile(id).delete()
   forgetPicks(id)
   rows.invalidate(id)
-  await deleteUnreferencedMedia(
-    [
-      ...picks.filter((pick) => pick !== undefined),
-      ...storedFiles(decoded.template.project),
-    ],
-    [file]
-  )
+  await deleteUnreferencedMedia([
+    ...picks.filter((pick) => pick !== undefined),
+    ...storedFiles(decoded.template.project),
+  ])
 }
 
 export const markFromTemplate = (projectId: string, templateId: string) =>

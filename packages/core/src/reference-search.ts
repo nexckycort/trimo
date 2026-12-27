@@ -1,3 +1,5 @@
+import { readAhead } from './read-ahead.ts'
+
 export type KeepGoing = () => Promise<boolean>
 
 type ReadText = () => Promise<string>
@@ -25,10 +27,12 @@ export const lastUses = async (
   const uses = new Map<string, number>()
   const latest = { usedAt: 0 }
   const search = createSearch(refs, (ref) => uses.set(ref, latest.usedAt))
-  for (const project of [...projects].sort((a, b) => b.usedAt - a.usedAt)) {
-    latest.usedAt = project.usedAt
+  const newestFirst = [...projects].sort((a, b) => b.usedAt - a.usedAt)
+  const readers = readAhead(newestFirst.map((project) => project.read))
+  for (const [index, read] of readers.entries()) {
+    latest.usedAt = newestFirst[index]!.usedAt
     // oxlint-disable-next-line eslint/no-await-in-loop, react-doctor/async-await-in-loop -- one text in memory at a time
-    if (!(await searchText(project.read, search, keepGoing))) return null
+    if (!(await searchText(read, search, keepGoing))) return null
   }
   return uses
 }

@@ -31,7 +31,7 @@ export function AudioTab({ template }: { template: Template | null }) {
     if (
       !audioFits(useEditor.getState().history.present, slot.audioClipId, asset)
     ) {
-      deleteMediaFiles([asset])
+      void deleteMediaFiles([asset])
       toast(
         strings.templates.musicTooShort(formatSlotDuration(slot.durationUs))
       )
