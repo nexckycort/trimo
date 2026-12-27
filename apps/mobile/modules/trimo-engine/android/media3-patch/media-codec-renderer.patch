@@ -1,5 +1,14 @@
 --- libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java
 +++ libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java
+@@ -816,4 +816,8 @@
+     pendingOutputStreamChanges.clear();
+     if (!sampleStreamIsResetToKeyFrame) {
++      if (getTrackType() == C.TRACK_TYPE_VIDEO) {
++        TraceUtil.beginSection("trimo:video-retained");
++        TraceUtil.endSection();
++      }
+       // onPositionReset is not resetting the sample stream and so codec-related state will not
+       // be reset.
 @@ -980,7 +980,9 @@
          TraceUtil.beginSection("drainAndFeed");
          while (drainOutputBuffer(positionUs, elapsedRealtimeUs)
@@ -27,3 +36,12 @@
    private boolean shouldContinueRendering(long renderStartTimeMs) {
      return renderTimeLimitMs == C.TIME_UNSET
          || getClock().elapsedRealtime() - renderStartTimeMs < renderTimeLimitMs;
+@@ -2477,4 +2481,8 @@
+   }
+
++  protected boolean hasStableOutput() {
++    return pendingOutputStreamChanges.isEmpty();
++  }
++
+   /**
+    * Returns the presentation time of the last buffer in the stream.
