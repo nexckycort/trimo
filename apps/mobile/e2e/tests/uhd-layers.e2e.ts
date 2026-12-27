@@ -1,0 +1,99 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { resolve } from 'node:path'
+import { test } from '@e2e-dev/mobile'
+import {
+  addOverlay,
+  type Asset,
+  createProject,
+  insertClips,
+  toProjectArchive,
+} from '@trimo/core'
+import { expect } from 'e2e'
+import { adb, PACKAGE } from './support/adb.ts'
+import { freshApp, tapOnceSettled } from './support/app.ts'
+import { centerBrightness, pixelDifference } from './support/pixels.ts'
+import {
+  openArchiveBeforeOptimization,
+  openProjectArchive,
+  zip,
+} from './support/project.ts'
+import { scrubBy } from './support/timeline.ts'
+
+const clip = process.env.TRIMO_UHD_CLIP
+
+if (clip) {
+  const open =
+    process.env.TRIMO_WAIT_FOR_PROXIES === '1'
+      ? openProjectArchive
+      : openArchiveBeforeOptimization
+  for (const count of [1, 2, 3]) {
+    test(`UHD playback and seek with ${count} sources`, async ({
+      app,
+      device,
+      screen,
+    }) => {
+      await freshApp({ app, device, screen })
+      const name = `trimo-e2e-uhd-${count}.trimo`
+      const local = resolve(tmpdir(), name)
+      writeFileSync(local, archive(clip, count))
+      await open(device, screen, local, name)
+      expect(await screen.getByRole('button', 'Skip').isVisible()).toBe(false)
+      await tapOnceSettled(screen.getByRole('button', 'Play'))
+      await expect(screen.getByTestId('timecode')).toHaveValue(
+        /^00:0[1-9] \/ 00:12$/,
+        { timeout: 15000 }
+      )
+      await screen.getByRole('button', 'Pause').tap()
+      const preview = screen.getByTestId('preview')
+      const first = await preview.screenshot('start')
+      expect(centerBrightness(first)).toBeGreaterThan(12)
+      await scrubBy(screen, device, 1.4, 0.05)
+      await expect
+        .poll(async () =>
+          pixelDifference(first, await preview.screenshot('seek'))
+        )
+        .toBeGreaterThan(0.02)
+      const pid = adb(device, 'shell', 'pidof', PACKAGE).trim()
+      expect(
+        adb(device, 'logcat', '-d', `--pid=${pid}`, '-s', 'TrimoPreviewView:E')
+      ).not.toContain('Playback error')
+    })
+  }
+}
+
+const archive = (uri: string, count: number) => {
+  const asset: Asset = {
+    id: 'source',
+    uri,
+    kind: 'video',
+    width: 3840,
+    height: 2160,
+    durationUs: 12_000_000,
+  }
+  const main = insertClips(
+    createProject({ id: 'uhd', name: 'UHD layers', now: 0 }),
+    [{ clipId: 'main', asset }],
+    0
+  )
+  const project = Array.from(
+    { length: count - 1 },
+    (_, i) => `layer-${i}`
+  ).reduce((current, id) => addOverlay(current, { ...asset, id }, id, 0), main)
+  const files = toProjectArchive(
+    {
+      ...project,
+      overlays: project.overlays.map((layer, i) => ({
+        ...layer,
+        transform: { ...layer.transform, scale: 0.4, x: 0.25 + 0.5 * i },
+      })),
+    },
+    { appVersion: 'e2e', now: 0 }
+  )
+  const data = readFileSync(uri)
+  return zip([
+    { name: Buffer.from('manifest.json'), data: Buffer.from(files.manifest) },
+    { name: Buffer.from('project.json'), data: Buffer.from(files.project) },
+    ...files.media.map((file) => ({ name: Buffer.from(file.path), data })),
+  ])
+}

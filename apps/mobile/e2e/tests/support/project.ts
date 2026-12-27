@@ -75,6 +75,16 @@ export const openProjectArchive = async (
   local: string,
   archive: string
 ) => {
+  await openArchiveBeforeOptimization(device, screen, local, archive)
+  await mediaOptimized(screen)
+}
+
+export const openArchiveBeforeOptimization = (
+  device: Device,
+  screen: Screen,
+  local: string,
+  archive: string
+) => {
   adb(device, 'push', local, `/sdcard/Download/${archive}`)
   adb(
     device,
@@ -94,8 +104,7 @@ export const openProjectArchive = async (
     'shell',
     `am start -a android.intent.action.VIEW -d content://media/external/file/${id} -t ${MIME} --grant-read-uri-permission ${PACKAGE}`
   )
-  await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 60_000 })
-  await mediaOptimized(screen)
+  return expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 60_000 })
 }
 
 type Entry = { name: Buffer; data: Buffer }
@@ -249,7 +258,7 @@ const GENERATED: Partial<
   },
 }
 
-const zip = (entries: Entry[]) => {
+export const zip = (entries: Entry[]) => {
   const files = entries.map((file) => Buffer.concat([header(file), file.data]))
   const directory = entries.map((file, index) =>
     Buffer.concat([
