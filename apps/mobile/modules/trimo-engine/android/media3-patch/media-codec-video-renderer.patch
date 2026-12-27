@@ -53,12 +53,12 @@
 @@ -1132,4 +1157,39 @@
    }
 
-+  public void preparePreviewAdvance(long positionUs, long stepUs) {
++  public void preparePreviewAdvance(long positionUs, long stepUs, boolean fromStart) {
 +    Format input = getCodecInputFormat();
 +    if (input == null || Math.max(input.width, input.height) < 3840 || !isTrimoPreview()) return;
 +    long now = getClock().elapsedRealtime();
-+    if (stepUs >= 500_000 && stepUs <= 2_000_000 && now - previousSeekMs <= 1200
-+        && Math.abs(stepUs - previousStepUs) <= stepUs / 5) {
++    if (stepUs >= 500_000 && stepUs <= 2_000_000 && (fromStart
++        || (now - previousSeekMs <= 1200 && Math.abs(stepUs - previousStepUs) <= stepUs / 5))) {
 +      advanceUntilUs = positionUs + Math.min(1_000_000, stepUs * 4 / 5);
 +      advanceDeadlineMs = now + 750;
 +    }

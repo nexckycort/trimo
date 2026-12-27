@@ -110,7 +110,7 @@
 +          if (renderers[i].isRendererEnabled() && rendererCapabilities[i] instanceof MediaCodecVideoRenderer) {
 +            MediaCodecVideoRenderer video = (MediaCodecVideoRenderer) rendererCapabilities[i];
 +            if (video.getStream() == newPlayingPeriodHolder.sampleStreams[i]) {
-+              video.preparePreviewAdvance(rendererPositionUs, periodPositionUs - playbackInfo.positionUs);
++              video.preparePreviewAdvance(rendererPositionUs, periodPositionUs - playbackInfo.positionUs, playbackInfo.positionUs == 0);
 +            }
 +          }
 +        }
