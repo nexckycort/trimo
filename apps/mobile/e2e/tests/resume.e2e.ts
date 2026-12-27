@@ -28,7 +28,7 @@ test('a saved preview survives a process restart and still seeks', async ({
   await expect(timecode).toHaveValue('00:01 / 00:08')
   const reference = await preview.screenshot('reference')
   await screen.getByRole('button', 'Close').tap()
-  await expect(screen.getByRole('heading', 'My videos')).toBeVisible()
+  await expect(screen.getByTestId('home-hero')).toBeVisible()
   await killAndRelaunch(app, device)
   await screen.getByRole('button', /^\d+\/\d+\/\d+$/).tap({ timeout: 30_000 })
   await expect(timecode).toHaveValue('00:01 / 00:08')

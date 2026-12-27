@@ -34,6 +34,8 @@ export const esTemplates: TemplateStrings = {
     trim: 'Recortar',
     trimTitle: 'Elige la parte que se ve',
     trimPhoto: 'Una foto llena todo el espacio.',
+    trimExact:
+      'Este video dura lo mismo que el espacio. Elige uno más largo para recortarlo.',
     frame: 'Encuadrar',
     frameHint: 'Arrastra para mover · Pellizca para ampliar',
     zoom: 'Zoom',

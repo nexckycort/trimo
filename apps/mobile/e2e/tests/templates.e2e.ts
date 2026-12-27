@@ -14,7 +14,11 @@ test('a gallery project can be reused, replaced and undone in the template edito
   await screen.getByRole('button', 'Next').tap()
   await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 30_000 })
   await screen.getByRole('button', 'Trim').tap()
-  await expect(screen.getByTestId('trim-strip')).toBeVisible()
+  await expect(
+    screen.getByText(
+      'This video already fits the slot. Choose a longer video to trim it.'
+    )
+  ).toBeVisible()
   const second = screen.getByRole('button', /^Slot 2,/)
   await second.tap()
   await expect(second).toBeSelected()

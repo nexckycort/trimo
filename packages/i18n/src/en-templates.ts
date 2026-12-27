@@ -30,6 +30,8 @@ export const enTemplates = {
     trim: 'Trim',
     trimTitle: 'Choose the part that plays',
     trimPhoto: 'A photo fills the whole slot.',
+    trimExact:
+      'This video already fits the slot. Choose a longer video to trim it.',
     frame: 'Frame',
     frameHint: 'Drag to move · Pinch to zoom',
     zoom: 'Zoom',

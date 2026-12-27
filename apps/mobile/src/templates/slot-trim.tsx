@@ -26,8 +26,10 @@ export function SlotTrim({
   const range = slotStartRange(project, clipId)
   const live = useSharedValue(range?.inUs ?? 0)
 
-  if (!asset || !range || range.maxInUs === 0)
+  if (!asset || !range)
     return <Text style={styles.note}>{strings.templates.trimPhoto}</Text>
+  if (range.maxInUs === 0)
+    return <Text style={styles.note}>{strings.templates.trimExact}</Text>
   return (
     <View style={styles.panel}>
       <View style={styles.header}>
