@@ -6,6 +6,7 @@ import {
   type PlacedClip,
   shiftKeyframes,
   sourceTimeUs,
+  transitionDurationUs,
 } from './timeline.ts'
 
 export type TimeRange = { startUs: number; endUs: number }
@@ -52,43 +53,38 @@ export const removeRanges = (
   newId: () => string
 ): Project => {
   const index = project.clips.findIndex((clip) => clip.id === clipId)
-  const placed = layoutClips(project.clips)[index]
-  if (!placed) return project
-  const durationUs = clipDurationUs(placed)
-  const spans = keptSpans(
-    durationUs,
-    ranges.map((range) => ({
-      startUs: range.startUs - placed.startUs,
-      endUs: range.endUs - placed.startUs,
-    }))
+  return removeClipRanges(
+    project,
+    (_, at) => (at === index ? ranges : []),
+    newId
   )
-  const untouched = spans[0]?.fromUs === 0 && spans[0].toUs === durationUs
-  if (spans.length === 0 || untouched) return project
-  const clips = project.clips.flatMap((clip, at) =>
-    at === index
+}
+
+export const removeClipRanges = (
+  project: Project,
+  rangesOf: (clip: PlacedClip, index: number) => readonly TimeRange[],
+  newId: () => string
+): Project => {
+  const placed = layoutClips(project.clips)
+  const kept = placed.map((clip, at) => spansToKeep(clip, rangesOf(clip, at)))
+  if (kept.every((spans) => spans === null)) return project
+  const clips = project.clips.flatMap((clip, at) => {
+    const spans = kept[at]
+    return spans
       ? spans.map((span, j) => piece(clip, span, j, spans, newId))
       : [clip]
-  )
-  const placedAfter = layoutClips(clips)
-  const map = timeMap(
-    placed,
-    spans,
-    spans.map((_, j) => placedAfter[index + j]!.startUs),
-    placedAfter[index + spans.length - 1]!
-  )
+  })
+  const map = projectTimeMap(clipCuts(placed, kept, layoutClips(clips)))
   return {
     ...project,
     clips,
     texts: project.texts.flatMap((text) => {
-      const startUs = map.start(text.startUs)
-      const endUs = map.end(text.endUs)
-      if (endUs <= startUs) return []
+      const moved = map.span(text.startUs, text.endUs)
+      if (!moved) return []
       const wordStartsUs = text.wordStartsUs?.map(
-        (offsetUs) => map.start(text.startUs + offsetUs) - startUs
+        (offsetUs) => map.start(text.startUs + offsetUs) - moved.startUs
       )
-      return [
-        { ...text, startUs, endUs, ...(wordStartsUs && { wordStartsUs }) },
-      ]
+      return [{ ...text, ...moved, ...(wordStartsUs && { wordStartsUs }) }]
     }),
     audioClips: project.audioClips.map((clip) => ({
       ...clip,
@@ -105,12 +101,25 @@ export const removeRanges = (
     ),
     ...(project.filters && {
       filters: project.filters.flatMap((filter) => {
-        const startUs = map.start(filter.startUs)
-        const endUs = map.end(filter.endUs)
-        return endUs > startUs ? [{ ...filter, startUs, endUs }] : []
+        const moved = map.span(filter.startUs, filter.endUs)
+        return moved ? [{ ...filter, ...moved }] : []
       }),
     }),
   }
+}
+
+const spansToKeep = (clip: PlacedClip, ranges: readonly TimeRange[]) => {
+  if (ranges.length === 0) return null
+  const durationUs = clipDurationUs(clip)
+  const spans = keptSpans(
+    durationUs,
+    ranges.map((range) => ({
+      startUs: range.startUs - clip.startUs,
+      endUs: range.endUs - clip.startUs,
+    }))
+  )
+  const untouched = spans[0]?.fromUs === 0 && spans[0].toUs === durationUs
+  return spans.length === 0 || untouched ? null : spans
 }
 
 const piece = (
@@ -143,25 +152,104 @@ const piece = (
   }
 }
 
+const clipCuts = (
+  placed: readonly PlacedClip[],
+  kept: readonly (readonly Span[] | null)[],
+  placedAfter: readonly PlacedClip[]
+) => {
+  let firstPiece = 0
+  let shiftUs = 0
+  return placed.flatMap((clip, at) => {
+    const spans = kept[at]
+    const from = firstPiece
+    firstPiece += spans?.length ?? 1
+    if (!spans) return []
+    const pieces = placedAfter.slice(from, firstPiece)
+    const last = pieces.at(-1)!
+    const nextStartUs = last.endUs - transitionDurationUs(last, placed[at + 1])
+    const cut = {
+      ...timeMap(
+        clip.startUs + shiftUs,
+        clip.endUs + shiftUs,
+        spans,
+        pieces.map((moved) => moved.startUs),
+        nextStartUs - (clip.endUs + shiftUs - clip.transitionUs)
+      ),
+      originalEndUs: clip.endUs,
+      shiftUs,
+    }
+    shiftUs = nextStartUs - (clip.endUs - clip.transitionUs)
+    return [cut]
+  })
+}
+
+type ClipCut = ReturnType<typeof clipCuts>[number]
+
+const projectTimeMap = (cuts: readonly ClipCut[]) => {
+  const enter = (timeUs: number) => {
+    let low = 0
+    let high = cuts.length - 1
+    while (low < high) {
+      const middle = (low + high) >>> 1
+      if (cuts[middle]!.originalEndUs < timeUs) low = middle + 1
+      else high = middle
+    }
+    return { at: low, timeUs: timeUs + cuts[low]!.shiftUs }
+  }
+  const follow = (at: number, timeUs: number): number => {
+    const cut = cuts[at]
+    if (!cut || timeUs < cut.startUs) return timeUs
+    return follow(at + 1, cut.start(timeUs))
+  }
+  const removes = (at: number, timeUs: number): boolean => {
+    const cut = cuts[at]
+    if (!cut || timeUs < cut.startUs) return false
+    return cut.removes(timeUs) || removes(at + 1, cut.start(timeUs))
+  }
+  return {
+    start: (timeUs: number) => {
+      const entry = enter(timeUs)
+      return follow(entry.at, entry.timeUs)
+    },
+    span: (fromUs: number, toUs: number) => {
+      const entry = enter(fromUs)
+      let startUs = entry.timeUs
+      let endUs = toUs + cuts[entry.at]!.shiftUs
+      for (let at = entry.at; at < cuts.length; at++) {
+        const cut = cuts[at]!
+        if (endUs <= cut.startUs) break
+        startUs = cut.start(startUs)
+        endUs = cut.end(endUs)
+        if (endUs <= startUs) return null
+      }
+      return { startUs, endUs }
+    },
+    removes: (timeUs: number) => {
+      const entry = enter(timeUs)
+      return removes(entry.at, entry.timeUs)
+    },
+  }
+}
+
 const timeMap = (
-  placed: PlacedClip,
+  startUs: number,
+  endUs: number,
   spans: readonly Span[],
   newStarts: readonly number[],
-  newLast: PlacedClip
+  afterShift: number
 ) => {
   const segments = spans.map((span, at) => ({
-    from: placed.startUs + span.fromUs,
-    to: placed.startUs + span.toUs,
-    shift: newStarts[at]! - (placed.startUs + span.fromUs),
+    from: startUs + span.fromUs,
+    to: startUs + span.toUs,
+    shift: newStarts[at]! - (startUs + span.fromUs),
   }))
   const first = segments[0]!
   const last = segments.at(-1)!
-  const afterShift =
-    newLast.endUs - newLast.transitionUs - (placed.endUs - placed.transitionUs)
   return {
+    startUs,
     start: (timeUs: number) => {
-      if (timeUs < placed.startUs) return timeUs
-      if (timeUs >= placed.endUs) return timeUs + afterShift
+      if (timeUs < startUs) return timeUs
+      if (timeUs >= endUs) return timeUs + afterShift
       const hit = segments.find((s) => timeUs >= s.from && timeUs < s.to)
       if (hit) return timeUs + hit.shift
       const next = segments.find((s) => s.from > timeUs) ?? {
@@ -171,8 +259,8 @@ const timeMap = (
       return next.from + next.shift
     },
     end: (timeUs: number) => {
-      if (timeUs <= placed.startUs) return timeUs
-      if (timeUs > placed.endUs) return timeUs + afterShift
+      if (timeUs <= startUs) return timeUs
+      if (timeUs > endUs) return timeUs + afterShift
       const hit = segments.find((s) => timeUs > s.from && timeUs <= s.to)
       if (hit) return timeUs + hit.shift
       const before = segments.findLast((s) => s.to < timeUs) ?? {
@@ -182,8 +270,8 @@ const timeMap = (
       return before.to + before.shift
     },
     removes: (timeUs: number) =>
-      timeUs >= placed.startUs &&
-      timeUs <= placed.endUs &&
+      timeUs >= startUs &&
+      timeUs <= endUs &&
       !segments.some((s) => timeUs >= s.from && timeUs <= s.to),
   }
 }

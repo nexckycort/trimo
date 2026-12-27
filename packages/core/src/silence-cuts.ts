@@ -2,7 +2,7 @@ import type { Clip, Project } from './project.ts'
 import {
   keptSpans,
   removedSpans,
-  removeRanges,
+  removeClipRanges,
   type TimeRange,
 } from './remove-ranges.ts'
 import { clipDurationUs, layoutClips, type PlacedClip } from './timeline.ts'
@@ -67,23 +67,29 @@ export const removeSilences = (
   project: Project,
   input: SilenceCutInput,
   newId: () => string
-): Project =>
-  (input.clipIds ?? project.clips.map((clip) => clip.id)).reduce(
-    (current, clipId) => {
-      const placed = layoutClips(current.clips).find(
-        (clip) => clip.id === clipId
-      )
-      const silences = placed && input.silences[placed.assetId]
-      if (!placed || !silences) return current
-      return removeRanges(
+): Project => {
+  const clipIds = input.clipIds ?? project.clips.map((clip) => clip.id)
+  const positions = new Map(project.clips.map((clip, at) => [clip.id, at]))
+  const inOrder = clipIds.every(
+    (id, at) =>
+      at === 0 ||
+      (positions.get(id) ?? -1) > (positions.get(clipIds[at - 1]!) ?? Infinity)
+  )
+  return (inOrder ? [clipIds] : clipIds.map((id) => [id])).reduce(
+    (current, pass) => {
+      const targets = new Set(pass)
+      return removeClipRanges(
         current,
-        clipId,
-        silenceRanges(placed, silences, input.paddingUs),
+        (clip) => {
+          const silences = targets.has(clip.id) && input.silences[clip.assetId]
+          return silences ? silenceRanges(clip, silences, input.paddingUs) : []
+        },
         newId
       )
     },
     project
   )
+}
 
 export const silencePlan = (project: Project, input: SilenceCutInput) => {
   const targets = new Set(input.clipIds ?? project.clips.map((c) => c.id))
