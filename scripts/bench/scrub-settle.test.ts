@@ -66,3 +66,16 @@ test('standard traces still measure the release interval only', async () => {
   expect(result.exitCode).toBe(0)
   expect(result.stdout.toString()).toContain('within100: 5,')
 })
+
+test('burst traces require 30 seeks and releases before the first proxy finishes', async () => {
+  const events = Array.from({ length: 30 }, () => [
+    ...pair('seek'),
+    ...pair('scrub-settle'),
+  ]).flat()
+  const burst = (rows: string[]) => run([proxy, ...rows], '--uhd-burst')
+  expect((await burst(events)).exitCode).toBe(0)
+  expect((await burst(events.slice(2))).exitCode).not.toBe(0)
+  expect((await burst(events.slice(4))).exitCode).not.toBe(0)
+  expect((await burst([...pair('seek'), ...events])).exitCode).not.toBe(0)
+  expect((await burst(['F|7|trimo:proxy', ...events])).exitCode).not.toBe(0)
+})

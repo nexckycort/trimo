@@ -1,7 +1,9 @@
 import { basename } from 'node:path'
 
 const cached = Bun.argv[2] === '--cached-matrix'
-const uhd = Bun.argv[2] === '--uhd-long'
+const burst = Bun.argv[2] === '--uhd-burst'
+const uhd = burst || Bun.argv[2] === '--uhd-long'
+const expectedReleases = burst ? 30 : 5
 const files = Bun.argv.slice(cached || uhd ? 3 : 2)
 if (!files.length) throw new Error('Pass one or more Android atrace files')
 
@@ -73,7 +75,7 @@ const releases = async (path: string) => {
         if (!uhd) timeouts.delete(pid)
       }
       if (match[4] === 'seek-timeout') {
-        if (uhd && !settling && results.length < 5) earlyTimeouts += 1
+        if (uhd && !settling && results.length < expectedReleases) earlyTimeouts += 1
         timeouts.add(pid)
       }
       if (match[4] === 'seek' && !next.has(pid)) next.set(pid, time)
@@ -99,7 +101,8 @@ const releases = async (path: string) => {
     timeouts.delete(pid)
   }
   if (
-    (uhd && (results.length !== 5 || active.size !== 0)) ||
+    (uhd && (results.length !== expectedReleases || active.size !== 0)) ||
+    (burst && seeks.length !== expectedReleases) ||
     !results.length ||
     (cached && (results.length !== 3 || active.size !== 0)) ||
     [...active.keys()].some((key) => key.includes('scrub-settle'))
