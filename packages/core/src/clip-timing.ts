@@ -40,7 +40,8 @@ export const fitSpeed = (
   source: { inUs: number; outUs: number },
   speed: number
 ) => {
-  const fastestSpeed = (source.outUs - source.inUs) / MIN_CLIP_US
+  const fastestSpeed =
+    Math.floor(((source.outUs - source.inUs) * 100) / MIN_CLIP_US) / 100
   return (
     Math.round(
       clamp(

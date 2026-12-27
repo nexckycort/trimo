@@ -30,13 +30,8 @@ import {
 const twoClips = () =>
   projectWith(videoAsset('a', 4_000_000), videoAsset('b', 2_000_000))
 
-const reversedAsset = (id: string, durationUs: number) => ({
-  ...videoAsset(id, durationUs),
-  uri: `file:///media/${id}.mp4`,
-})
-
 const reversedA = (project: Project) =>
-  reverseClip(project, 'clip-a', reversedAsset('a-rev', 4_000_000), {
+  reverseClip(project, 'clip-a', videoAsset('a-rev', 4_000_000), {
     inUs: 0,
     outUs: 4_000_000,
   })
@@ -208,7 +203,7 @@ describe('reverseClip', () => {
     const project = twoClips()
 
     expect(
-      reverseClip(project, 'clip-a', reversedAsset('r', 1_000_000), {
+      reverseClip(project, 'clip-a', videoAsset('r', 1_000_000), {
         inUs: 0,
         outUs: 1_000_000,
       })

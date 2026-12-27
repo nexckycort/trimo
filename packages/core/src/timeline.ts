@@ -231,7 +231,10 @@ export const trimRangeUs = (
   asset: Asset | undefined,
   edge: TrimEdge
 ) => {
-  const spareUs = (clip.outUs - clip.inUs) / clip.speed - MIN_CLIP_US
+  const spareUs = Math.max(
+    0,
+    (clip.outUs - clip.inUs) / clip.speed - MIN_CLIP_US
+  )
   const lowestInUs = clip.reversed?.inUs ?? 0
   const highestOutUs = clip.reversed?.outUs ?? maxOutUs(asset)
   const growUs =

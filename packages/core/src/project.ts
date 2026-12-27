@@ -574,4 +574,4 @@ export const canvasFor = (asset: Asset, fps = DEFAULT_CANVAS.fps): Canvas => {
   }
 }
 
-const even = (value: number) => Math.round(value / 2) * 2
+const even = (value: number) => Math.max(2, Math.round(value / 2) * 2)
