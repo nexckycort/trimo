@@ -10,24 +10,17 @@ import {
   DECORATION_FONT,
   decorationGlyph,
   NEUTRAL_ADJUSTMENTS,
-  type Asset,
   type Project,
 } from '@trimo/core'
 import { Schema } from 'effect'
 import { applyEdits } from './apply-edits.ts'
 import { compileTimeline } from './compile-timeline.ts'
 import { AgentError } from './errors.ts'
+import { audioAsset, videoAsset } from './fixtures.test-support.ts'
 import { summarizeProject } from './summary.ts'
 import { TimelineSpec } from './timeline-spec.ts'
 
-const asset: Asset = {
-  id: 'a',
-  uri: 'media/a.mp4',
-  kind: 'video',
-  durationUs: 8_000_000,
-  width: 1920,
-  height: 1080,
-}
+const asset = videoAsset('a', 'media/a.mp4', 1920, 1080)
 const project = addImported(
   createProject({ id: 'p', name: 'P', now: 0 }),
   [asset],
@@ -94,7 +87,7 @@ test('round trips every declared lane', () => {
         0,
         'Hello'
       ),
-      { ...asset, id: 'audio', kind: 'audio', width: 0, height: 0 },
+      audioAsset('audio', asset.uri),
       'audio-clip',
       0
     ),
@@ -485,4 +478,46 @@ test('a text block stays while one of its texts is listed', () => {
 
   expect(recompiled(block, listed).texts).toHaveLength(3)
   expect(recompiled(block, []).texts).toEqual([])
+})
+
+test('rejects repeated item ids before replacing a timeline', () => {
+  const two = addImported(project, [videoAsset('b')], () => 'second')
+  expect(() =>
+    compileTimeline(two, { clips: [{ id: 'clip' }, { id: 'clip' }] })
+  ).toThrow('Id clip appears more than once')
+  expect(() =>
+    compileTimeline(two, {
+      clips: [{ id: 'clip' }],
+      texts: [{ id: 'clip', text: 'Title', startUs: 0 }],
+    })
+  ).toThrow('Id clip appears more than once')
+})
+
+test('generated ids avoid retained filters and explicit ids in later lanes', () => {
+  const context = { media: () => asset, newId: () => 'generated' }
+  const first = applyEdits(
+    project,
+    compileTimeline(project, {
+      clips: [{ id: 'clip' }],
+      filters: [{ kind: 'warm', startUs: 0 }],
+    }),
+    context
+  )
+  if (first._tag !== 'Applied') throw new Error(first.message)
+  expect(first.project.filters?.[0]?.id).toBe('timeline-1')
+  const next = compileTimeline(first.project, {
+    clips: [{ id: 'clip' }, { media: { assetId: 'a' } }],
+    texts: [
+      { text: 'First', startUs: 0 },
+      { id: 'timeline-2', text: 'Second', startUs: 0 },
+    ],
+  })
+  expect(applyEdits(first.project, next, context)).toMatchObject({
+    _tag: 'Applied',
+    project: {
+      clips: [{ id: 'clip' }, { id: 'timeline-3' }],
+      texts: [{ id: 'timeline-4' }, { id: 'timeline-2' }],
+      filters: [{ id: 'timeline-1' }],
+    },
+  })
 })

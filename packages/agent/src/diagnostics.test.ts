@@ -69,3 +69,15 @@ test('layers of one text block may overlap each other', () => {
   expect(codes(block)).toEqual([])
   expect(codes([...block, text('d', 0, 1_000_000)])).toContain('a,d')
 })
+
+test('counts only sampled times up to the issue limit', () => {
+  const layout = layoutDiagnostics(
+    withTexts(
+      Array.from({ length: 26 }, (_, i) => text(`t${i}`, 0, 1_000_000))
+    ),
+    { startUs: 0, endUs: 1_000_000 }
+  )
+  expect(layout.issues).toHaveLength(300)
+  expect(layout.truncated).toBe(true)
+  expect(layout.sampledTimes).toBe(1)
+})

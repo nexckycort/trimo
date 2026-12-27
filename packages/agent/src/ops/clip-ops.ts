@@ -3,11 +3,10 @@ import {
   moveClip,
   splitClip,
   trimClip,
-  type Asset,
   type Project,
 } from '@trimo/core'
 import { Schema } from 'effect'
-import { Id, MediaRef, TimeUs, type WireMediaRef } from './parts.ts'
+import { Id, MediaRef, TimeUs, type EditContext } from './parts.ts'
 
 export const AddClip = Schema.Struct({
   op: Schema.Literal('add_clip'),
@@ -44,10 +43,7 @@ export type ClipOp =
 export const handleClipOp = (
   project: Project,
   op: ClipOp,
-  context: {
-    media: (ref: WireMediaRef) => Asset | undefined
-    newId: () => string
-  }
+  context: EditContext
 ): Project => {
   if (op.op === 'add_clip') {
     const asset = context.media(op.media)

@@ -1,6 +1,7 @@
 import {
   AgentError,
   applyEdits,
+  CheckpointRequest,
   diffProjects,
   EditOp,
   editChanges,
@@ -38,10 +39,6 @@ const Apply = Schema.Struct({
 })
 const State = Schema.Struct({
   detail: Schema.optionalKey(Schema.Literals(['summary', 'full'])),
-})
-const CheckpointName = Schema.Struct({
-  name: Schema.Trimmed.check(Schema.isMinLength(1), Schema.isMaxLength(80)),
-  ifRevision: Schema.optionalKey(Schema.Int),
 })
 const playheadUs = 0
 const Steps = Schema.Struct({ steps: Schema.optionalKey(Schema.Int) })
@@ -269,7 +266,7 @@ const projectSession = (
           return validateProject(project, Object.fromEntries(missing.flat()))
         }
         case 'checkpoints.save': {
-          const options = Schema.decodeUnknownSync(CheckpointName)(request)
+          const options = Schema.decodeUnknownSync(CheckpointRequest)(request)
           assertRevision(options.ifRevision)
           return checkpoints.save(options.name, currentRevision(), project)
         }
@@ -277,10 +274,10 @@ const projectSession = (
           return checkpoints.list()
         case 'checkpoints.delete':
           return checkpoints.remove(
-            Schema.decodeUnknownSync(CheckpointName)(request).name
+            Schema.decodeUnknownSync(CheckpointRequest)(request).name
           )
         case 'checkpoints.restore': {
-          const options = Schema.decodeUnknownSync(CheckpointName)(request)
+          const options = Schema.decodeUnknownSync(CheckpointRequest)(request)
           assertRevision(options.ifRevision)
           const checkpoint = await checkpoints.load(options.name)
           const assets = [
@@ -300,7 +297,6 @@ const projectSession = (
               `Checkpoint media unavailable: ${missing}`
             )
           context?.signal?.throwIfAborted()
-          assertRevision(options.ifRevision)
           edit(checkpoint.project)
           return {
             name: checkpoint.name,

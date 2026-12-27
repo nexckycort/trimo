@@ -23,7 +23,11 @@ export const createTransportTools = (
     description: 'Move the playhead to a time in integer microseconds.',
     input: SeekInput,
     run: (input, context) =>
-      session.call('transport.set', withAction('seek', input), context),
+      session.call(
+        'transport.set',
+        { action: 'seek', ...Schema.decodeUnknownSync(SeekInput)(input) },
+        context
+      ),
   },
   {
     name: 'play',
@@ -56,10 +60,3 @@ export const createTransportTools = (
     run: (input, context) => session.call('edit.redo', input, context),
   },
 ]
-
-const withAction = (action: string, input: unknown) => {
-  const decoded = Schema.decodeUnknownResult(
-    Schema.Record(Schema.String, Schema.Unknown)
-  )(input)
-  return { action, ...(decoded._tag === 'Success' ? decoded.success : {}) }
-}

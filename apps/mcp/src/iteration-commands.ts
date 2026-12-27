@@ -22,26 +22,14 @@ const aliases: Record<string, string> = {
   colors: 'inspect_colors',
   'black-frames': 'detect_black_frames',
 }
+const commands = new Set([
+  'call',
+  'batch',
+  'shell',
+  ...Object.keys(aliases).map((key) => key.split(' ')[0]),
+])
 export const isIterationCLI = (args: readonly string[]) =>
-  [
-    'call',
-    'batch',
-    'shell',
-    'project',
-    'frame',
-    'analyze',
-    'motion',
-    'contact',
-    'audio',
-    'timeline',
-    'feedback',
-    'render-range',
-    'preview',
-    'diff',
-    'checkpoint',
-    'colors',
-    'black-frames',
-  ].includes(args[0] ?? '')
+  commands.has(args[0] ?? '')
 export function parseProjectCommand(args: readonly string[]) {
   const command: string[] = []
   let projectPath: string | undefined
@@ -98,8 +86,6 @@ export function parseInvocation(args: readonly string[]) {
     to: 'endUs',
     width: 'maxSize',
     output: 'outputPath',
-    'if-revision': 'ifRevision',
-    'image-dir': 'imageDir',
     asset: 'assetId',
   }
   while (argv.length) {
@@ -134,6 +120,10 @@ export function parseInvocation(args: readonly string[]) {
       input[key] = secondsOrExpression(value)
       continue
     }
+    if (key.endsWith('Us')) {
+      input[key] = /^-?\d+$/.test(value) ? Number(value) : value
+      continue
+    }
     if (
       [
         'frames',
@@ -141,12 +131,33 @@ export function parseInvocation(args: readonly string[]) {
         'fps',
         'resolution',
         'ifRevision',
-        'timeUs',
-        'atUs',
-        'startUs',
-        'endUs',
+        'steps',
+        'count',
+        'timeoutMs',
+        'maxSizeMb',
+        'gifFps',
+        'gifWidth',
+        'volume',
+        'scale',
+        'rotation',
+        'speed',
+        'noiseReduction',
+        'filterIntensity',
+        'effectIntensity',
+        'intensity',
+        'size',
+        'sizeScale',
+        'index',
+        'toIndex',
+        'start',
+        'end',
+        'order',
+        'threshold',
+        'x',
+        'y',
         'silenceThresholdDbfs',
-      ].includes(key)
+      ].includes(key) ||
+      (key === 'track' && value !== 'main')
     ) {
       const n = Number(value)
       if (!Number.isFinite(n)) throw new Error(`Invalid number: ${value}`)

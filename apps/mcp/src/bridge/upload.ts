@@ -21,8 +21,16 @@ type CreditWindow = {
   fail: (error: Error) => void
 }
 
-export const uploadStream = (path: string): ReadStream =>
-  createReadStream(path, { highWaterMark: CHUNK_BYTES })
+export const uploadStream = (path: string): UploadTransfer['source'] => {
+  let stream: ReadStream | undefined
+  return {
+    [Symbol.asyncIterator]() {
+      stream ??= createReadStream(path, { highWaterMark: CHUNK_BYTES })
+      return stream[Symbol.asyncIterator]()
+    },
+    destroy: (error) => stream?.destroy(error),
+  }
+}
 
 export const sendUpload = async (
   socket: UploadSocket,

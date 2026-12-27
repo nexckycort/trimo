@@ -35,12 +35,8 @@ export const createVisualizerTool = (
   run: async (input, context) => {
     const options = Schema.decodeUnknownSync(VisualizerInput)(input)
     const current = await state(session, options.ifRevision, context)
-    if (
-      options.startUs + options.durationUs > current.project.durationUs ||
-      (options.scale !== undefined &&
-        (options.scale < 0.05 || options.scale > 4))
-    )
-      throw new AgentError('bad_request', 'Invalid visualizer timing or scale')
+    if (options.startUs + options.durationUs > current.project.durationUs)
+      throw new AgentError('bad_request', 'Invalid visualizer timing')
     const decoded = Schema.decodeUnknownResult(VisualizerParams)({
       startUs: options.startUs,
       durationUs: options.durationUs,

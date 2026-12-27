@@ -1,7 +1,7 @@
 import { AgentError } from '@trimo/agent'
 import { Schema } from 'effect'
 import type { createSession } from '../bridge/session.js'
-import { nextUploadStream, prepareMediaRequest } from './media-tools.js'
+import { applyMediaEdit } from './edit-tools.js'
 import type { ToolContext } from './registry.js'
 
 export const time = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
@@ -19,26 +19,17 @@ const State = Schema.Struct({
   ),
 })
 
-export const apply = async (
+export const apply = (
   session: ReturnType<typeof createSession>,
   ops: unknown[],
   revision: number,
   context: ToolContext
-) => {
-  const prepared = await prepareMediaRequest(
+) =>
+  applyMediaEdit(
+    session,
     { ops, ifRevision: revision, wait: 'media' },
-    nextUploadStream
+    { ...context, idleMs: 60_000 }
   )
-  try {
-    return await session.call('edit.apply', prepared.params, {
-      ...context,
-      uploads: prepared.uploads,
-      idleMs: 60_000,
-    })
-  } finally {
-    prepared.uploads.forEach((upload) => upload.source.destroy?.())
-  }
-}
 export const state = async (
   session: ReturnType<typeof createSession>,
   revision: number | undefined,

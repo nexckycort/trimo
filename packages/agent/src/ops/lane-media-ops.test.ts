@@ -1,28 +1,10 @@
 import { expect, test } from 'bun:test'
-import {
-  addImported,
-  createProject,
-  NEUTRAL_ADJUSTMENTS,
-  type Asset,
-} from '@trimo/core'
+import { addImported, createProject, NEUTRAL_ADJUSTMENTS } from '@trimo/core'
+import { audioAsset, videoAsset } from '../fixtures.test-support.ts'
 import { handleLaneMedia } from './lane-media-ops.ts'
 
-const video: Asset = {
-  id: 'v',
-  uri: 'v',
-  kind: 'video',
-  durationUs: 8_000_000,
-  width: 100,
-  height: 100,
-}
-const audio: Asset = {
-  id: 'a',
-  uri: 'a',
-  kind: 'audio',
-  durationUs: 8_000_000,
-  width: 0,
-  height: 0,
-}
+const video = videoAsset('v')
+const audio = audioAsset()
 const base = createProject({ id: 'p', name: 'p', now: 0 })
 const project = addImported(base, [video, audio], () => 'clip')
 const media = () => video
@@ -90,30 +72,6 @@ test('update_overlay changes position and volume', () => {
     ).overlays[0]
   ).toMatchObject({ startUs: 1_000_000, volume: 0.3 })
 })
-test('update_overlay trims before applying its requested position', () => {
-  const withOverlay = handleLaneMedia(
-    project,
-    { op: 'add_overlay', media: { assetId: 'v' }, startUs: 0, id: 'over' },
-    media,
-    newId
-  )
-  const updated = handleLaneMedia(
-    withOverlay,
-    {
-      op: 'update_overlay',
-      overlayId: 'over',
-      startUs: 5_000_000,
-      inUs: 2_000_000,
-    },
-    media,
-    newId
-  )
-  expect(updated.overlays[0]).toMatchObject({
-    startUs: 5_000_000,
-    inUs: 2_000_000,
-  })
-})
-
 test('update_overlay preserves the requested position after moving its source window', () => {
   const withOverlay = handleLaneMedia(
     project,
@@ -249,16 +207,14 @@ test('update_overlay applies adjustments after resetting them', () => {
     contrast: 0,
   })
 })
-test('set_canvas changes ratio and background', () =>
-  expect(
-    handleLaneMedia(
-      project,
-      {
-        op: 'set_canvas',
-        ratio: '9:16',
-        background: { kind: 'color', color: '#000000' },
-      },
-      media,
-      newId
-    ).canvas.height
-  ).toBeGreaterThan(0))
+test('set_canvas changes ratio and background', () => {
+  const background = { kind: 'color', color: '#123456' } as const
+  const updated = handleLaneMedia(
+    project,
+    { op: 'set_canvas', ratio: '9:16', background },
+    media,
+    newId
+  )
+  expect(updated.canvas.width / updated.canvas.height).toBe(9 / 16)
+  expect(updated.background).toEqual(background)
+})

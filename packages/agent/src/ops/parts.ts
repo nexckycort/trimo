@@ -1,3 +1,4 @@
+import { TextBox, TextStroke, type Asset } from '@trimo/core'
 import { Schema } from 'effect'
 
 export const Id = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{1,64}$/))
@@ -13,18 +14,17 @@ export const MediaRef = Schema.Union([
 ]).annotate({ identifier: 'MediaRef' })
 export type WireMediaRef = typeof MediaRef.Type
 
-export const cleanTransform = (value: {
-  x?: number
-  y?: number
-  scale?: number
-  rotation?: number
-  opacity?: number
-}) => ({
-  ...(value.x !== undefined && { x: value.x }),
-  ...(value.y !== undefined && { y: value.y }),
-  ...(value.scale !== undefined && { scale: value.scale }),
-  ...(value.rotation !== undefined && { rotation: value.rotation }),
-  ...(value.opacity !== undefined && { opacity: value.opacity }),
+export type EditContext = {
+  media: (ref: WireMediaRef) => Asset | undefined
+  newId: () => string
+}
+
+export const TransformPatch = Schema.Struct({
+  x: Schema.optionalKey(Schema.Number),
+  y: Schema.optionalKey(Schema.Number),
+  scale: Schema.optionalKey(Schema.Number),
+  rotation: Schema.optionalKey(Schema.Number),
+  opacity: Schema.optionalKey(Schema.Number),
 })
 
 export const AudioCleanupFields = {
@@ -44,4 +44,15 @@ export const AudioClipCleanupFields = {
       })
     )
   ),
+}
+
+export const TextStyleFields = {
+  size: Schema.optionalKey(Schema.Number),
+  color: Schema.optionalKey(Schema.String),
+  background: Schema.optionalKey(Schema.Boolean),
+  box: Schema.optionalKey(Schema.NullOr(TextBox)),
+  font: Schema.optionalKey(Schema.String),
+  align: Schema.optionalKey(Schema.Literals(['left', 'center', 'right'])),
+  shadow: Schema.optionalKey(Schema.Boolean),
+  stroke: Schema.optionalKey(Schema.Union([TextStroke, Schema.Null])),
 }

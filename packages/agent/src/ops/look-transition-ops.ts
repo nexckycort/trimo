@@ -28,7 +28,7 @@ import {
   type Project,
 } from '@trimo/core'
 import { Schema } from 'effect'
-import { cleanTransform, Id } from './parts.ts'
+import { Id, TransformPatch } from './parts.ts'
 
 const Adjust = Schema.Struct(
   Object.fromEntries(
@@ -38,13 +38,6 @@ const Adjust = Schema.Struct(
 const intensity = Schema.Number.check(
   Schema.isBetween({ minimum: 0, maximum: 1 })
 )
-const transform = Schema.Struct({
-  x: Schema.optionalKey(Schema.Number),
-  y: Schema.optionalKey(Schema.Number),
-  scale: Schema.optionalKey(Schema.Number),
-  rotation: Schema.optionalKey(Schema.Number),
-  opacity: Schema.optionalKey(Schema.Number),
-})
 export const SetClipLook = Schema.Struct({
   op: Schema.Literal('set_clip_look'),
   clipId: Schema.Union([Id, Schema.Literal('*')]),
@@ -82,7 +75,7 @@ export const SetClipFraming = Schema.Struct({
   flip: Schema.optionalKey(Schema.Literals(['x', 'y'])),
   rotate90: Schema.optionalKey(Schema.Boolean),
   fit: Schema.optionalKey(Schema.Literals(['fit', 'fill'])),
-  transform: Schema.optionalKey(transform),
+  transform: Schema.optionalKey(TransformPatch),
 })
 export const SetClipAnimation = Schema.Struct({
   op: Schema.Literal('set_clip_animation'),
@@ -136,12 +129,7 @@ export const handleLookTransition = (
           ? fillClip(rotated, op.clipId, atUs)
           : rotated
     return op.transform
-      ? setClipTransformAt(
-          fitted,
-          op.clipId,
-          atUs,
-          cleanTransform(op.transform)
-        )
+      ? setClipTransformAt(fitted, op.clipId, atUs, op.transform)
       : fitted
   }
   const ids =

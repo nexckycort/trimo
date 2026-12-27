@@ -1,21 +1,10 @@
 import { expect, test } from 'bun:test'
-import {
-  addImported,
-  createProject,
-  TEXT_TEMPLATES,
-  type Asset,
-} from '@trimo/core'
+import { addImported, createProject, TEXT_TEMPLATES } from '@trimo/core'
 import { Schema } from 'effect'
+import { videoAsset } from '../fixtures.test-support.ts'
 import { AddText, handleTextMedia, UpdateText } from './text-media-ops.ts'
 
-const asset: Asset = {
-  id: 'a',
-  uri: 'a',
-  kind: 'video',
-  durationUs: 8_000_000,
-  width: 100,
-  height: 100,
-}
+const asset = videoAsset()
 const project = addImported(
   createProject({ id: 'p', name: 'p', now: 0 }),
   [asset],
@@ -31,12 +20,12 @@ test('replace_media replaces a clip asset', () =>
       {
         op: 'replace_media',
         target: { kind: 'clip', id: 'clip' },
-        media: { assetId: 'a' },
+        media: { assetId: 'b' },
       },
-      media,
+      () => videoAsset('b'),
       newId
     ).clips[0]?.assetId
-  ).toBe('a'))
+  ).toBe('b'))
 test('add_text adds a styled title', () =>
   expect(
     handleTextMedia(
@@ -90,9 +79,11 @@ test('update_text applies stroke from the nested style object', () => {
   const op = Schema.decodeUnknownSync(UpdateText)({
     op: 'update_text',
     textId: 'nested-style',
-    style: { stroke: { color: '#000000', width: 0.2 } },
+    style: { text: 'Nested', stroke: { color: '#000000', width: 0.2 } },
   })
-  expect(handleTextMedia(withText, op, media, newId).texts[0]?.stroke).toEqual({
+  const updated = handleTextMedia(withText, op, media, newId).texts[0]
+  expect(updated?.text).toBe('Nested')
+  expect(updated?.stroke).toEqual({
     color: '#000000',
     width: 0.2,
   })
@@ -149,22 +140,16 @@ test('add_text explicit style overrides its template defaults', () => {
 test('update_text changes text and position in time', () =>
   expect(
     handleTextMedia(
-      project,
-      { op: 'add_text', text: 'A', startUs: 0, id: 't' },
-      media,
-      newId
-    ) &&
       handleTextMedia(
-        handleTextMedia(
-          project,
-          { op: 'add_text', text: 'A', startUs: 0, id: 't' },
-          media,
-          newId
-        ),
-        { op: 'update_text', textId: 't', text: 'B', startUs: 500_000 },
+        project,
+        { op: 'add_text', text: 'A', startUs: 0, id: 't' },
         media,
         newId
-      ).texts[0]
+      ),
+      { op: 'update_text', textId: 't', text: 'B', startUs: 500_000 },
+      media,
+      newId
+    ).texts[0]
   ).toMatchObject({ text: 'B', startUs: 500_000 }))
 test('style_text_range applies span styling', () => {
   const withText = handleTextMedia(
@@ -185,8 +170,8 @@ test('style_text_range applies span styling', () => {
       },
       media,
       newId
-    ).texts[0]?.spans?.length
-  ).toBeGreaterThan(0)
+    ).texts[0]?.spans
+  ).toEqual([{ start: 0, end: 2, color: '#ff0000' }])
 })
 test('set_captions adds cues', () =>
   expect(
@@ -276,5 +261,55 @@ test('update_text supports placement and animation fields', () => {
     size: 0.08,
     rotation: 20,
     animOut: { kind: 'fade' },
+  })
+})
+
+test('a blank addition leaves the previous text and its duration alone', () => {
+  const added = handleTextMedia(
+    project,
+    { op: 'add_text', id: 'old', text: 'Old', startUs: 0, endUs: 3_000_000 },
+    media,
+    newId
+  )
+  expect(added.texts[0]?.endUs).toBe(3_000_000)
+  expect(
+    handleTextMedia(
+      added,
+      { op: 'add_text', text: ' ', startUs: 0, endUs: 1_000_000 },
+      media,
+      newId
+    )
+  ).toBe(added)
+})
+
+test('update_text applies flat fields over nested styles and template defaults', () => {
+  const added = handleTextMedia(
+    project,
+    { op: 'add_text', id: 'old', text: 'Old', startUs: 0 },
+    media,
+    newId
+  )
+  const updated = handleTextMedia(
+    added,
+    {
+      op: 'update_text',
+      textId: 'old',
+      template: TEXT_TEMPLATES[1].id,
+      style: {
+        text: 'Nested',
+        color: '#ff0000',
+        stroke: { color: '#000000', width: 0.2 },
+      },
+      text: 'Flat',
+      color: '#123456',
+      stroke: null,
+    },
+    media,
+    newId
+  )
+  expect(updated.texts[0]).toMatchObject({
+    text: 'Flat',
+    color: '#123456',
+    stroke: null,
   })
 })

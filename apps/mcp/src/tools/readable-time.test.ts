@@ -20,7 +20,12 @@ test('resolves anchors and frame rate from one snapshot and pins the edit revisi
   const commands: string[] = []
   const input = {
     edits: [
-      { startUs: 'playhead-250ms', endUs: 'cut:1', text: '2s' },
+      {
+        startUs: 'playhead-250ms',
+        endUs: 'cut:1',
+        sourceStartUs: '2.5s',
+        text: '2s',
+      },
       { startUs: 'beat:2', endUs: 'end', fadeInUs: '15f' },
       { op: 'set_markers', add: ['1.2s', 123] },
     ],
@@ -46,7 +51,12 @@ test('resolves anchors and frame rate from one snapshot and pins the edit revisi
   ).toEqual({
     ifRevision: 7,
     edits: [
-      { startUs: 750_000, endUs: 2_000_000, text: '2s' },
+      {
+        startUs: 750_000,
+        endUs: 2_000_000,
+        sourceStartUs: 2_500_000,
+        text: '2s',
+      },
       { startUs: 4_000_000, endUs: 5_000_000, fadeInUs: 500_000 },
       { op: 'set_markers', add: [1_200_000, 123] },
     ],

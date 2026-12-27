@@ -1,9 +1,10 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { link, mkdtemp, rename, rm, stat } from 'node:fs/promises'
+import { mkdtemp, rename, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, extname, join } from 'node:path'
 import type { ExportReport } from '@trimo/agent'
+import { publishExclusive } from '../publish.js'
 import { parseRenderConfig, renderHelp } from './config.js'
 import { startRenderServer } from './local-server.js'
 
@@ -26,7 +27,7 @@ export const runHeadlessRender = async (args: string[]) => {
     if ((await stat(staged)).size !== report.sizeBytes)
       throw new Error('The received export size differs from the render report')
     if (config.overwrite) await rename(staged, config.output)
-    else await link(staged, config.output)
+    else await publishExclusive(staged, config.output)
     process.stdout.write(`${JSON.stringify({ path: config.output, report })}\n`)
   } finally {
     await rm(work, { recursive: true, force: true })

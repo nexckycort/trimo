@@ -213,3 +213,17 @@ it('still freezes a frame on an older editor without a revision pin', async () =
   expect(result.isError).toBeFalsy()
   expect(editor.requests[0]?.params).toEqual({ atUs: 1_000_000 })
 })
+
+it.each(['save_checkpoint', 'restore_checkpoint', 'delete_checkpoint'])(
+  'rejects untrimmed names before sending %s',
+  async (name) => {
+    const editor = await connectedEditor({})
+    const result = await editor.client.callTool({
+      name,
+      arguments: { name: ' draft ' },
+    })
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('bad_request')
+    expect(editor.requests).toEqual([])
+  }
+)

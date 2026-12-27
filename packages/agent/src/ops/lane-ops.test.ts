@@ -1,15 +1,9 @@
 import { expect, test } from 'bun:test'
-import { addImported, createProject, type Asset } from '@trimo/core'
+import { addImported, createProject } from '@trimo/core'
+import { videoAsset } from '../fixtures.test-support.ts'
 import { handleLaneOp } from './lane-ops.ts'
 
-const asset: Asset = {
-  id: 'a',
-  uri: 'a',
-  kind: 'video',
-  durationUs: 8_000_000,
-  width: 1,
-  height: 1,
-}
+const asset = videoAsset('a', 'a', 1)
 const project = addImported(
   createProject({ id: 'p', name: 'p', now: 0 }),
   [asset],
@@ -82,6 +76,12 @@ test('sets main and audio track mute states', () => {
       newId
     ).mainTrackMuted
   ).toBe(true)
+  const muted = handleLaneOp(
+    project,
+    { op: 'set_track_muted', track: 1, muted: true },
+    newId
+  )
+  expect(muted.audioTracks.map((track) => track.muted)).toEqual([false, true])
 })
 
 test('clears and adds markers', () => {

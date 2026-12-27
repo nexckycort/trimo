@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import {
+  MEDIA_MIME_TYPES,
   MEDIA_TYPES,
   mediaKind,
   mediaMimeType,
@@ -11,8 +12,9 @@ test('classifies supported media extensions', () => {
   expect(mediaKind('png')).toBe('image')
   expect(mediaKind('wav')).toBe('audio')
   expect(mediaKind('exe')).toBeNull()
-  expect(Object.values(MEDIA_TYPES).flat().length).toBe(19)
+  const extensions = Object.values(MEDIA_TYPES).flat()
+  expect(Object.keys(MEDIA_MIME_TYPES).sort()).toEqual(extensions.toSorted())
   expect(mediaMimeType('.MP4')).toBe('video/mp4')
   expect(mediaMimeType('exe')).toBe('application/octet-stream')
-  expect(SUPPORTED_MEDIA_HINT.split(', ')).toHaveLength(19)
+  expect(SUPPORTED_MEDIA_HINT.split(', ')).toEqual(extensions)
 })

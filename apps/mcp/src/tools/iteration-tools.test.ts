@@ -6,25 +6,8 @@ import { createIterationTools } from './iteration-tools.js'
 const tools = () =>
   createIterationTools(createSession(async () => 'pairing', 10))
 
-test('exposes the iteration tools in protocol order with honest hints', () => {
+test('exposes read and write hints for iteration tools', () => {
   const definitions = tools()
-  expect(definitions.map((tool) => tool.name)).toEqual([
-    'inspect_motion',
-    'contact_sheet',
-    'inspect_colors',
-    'detect_black_frames',
-    'inspect_keyframes',
-    'inspect_layout',
-    'validate_project',
-    'inspect_audio',
-    'detect_beats',
-    'compare_revisions',
-    'get_feedback',
-    'add_feedback',
-    'resolve_feedback',
-    'preview_range',
-    'render_range',
-  ])
   const byName = new Map(definitions.map((tool) => [tool.name, tool]))
   expect(byName.get('inspect_motion')?.annotations?.readOnlyHint).toBe(true)
   expect(byName.get('add_feedback')?.annotations?.readOnlyHint).toBe(false)

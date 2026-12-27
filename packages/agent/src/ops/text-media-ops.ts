@@ -7,9 +7,7 @@ import {
   setTextLoop,
   setTextPlacementAt,
   TextAnimation,
-  TextBox,
   TextLoop,
-  TextStroke,
   TEXT_TEMPLATES,
   removeCaptions,
   restyleCaptions,
@@ -22,22 +20,22 @@ import {
   moveText,
   trimText,
   type Project,
-  type TextStyle,
 } from '@trimo/core'
-import { Schema } from 'effect'
-import { Id, MediaRef, TimeUs, type WireMediaRef } from './parts.ts'
+import { Schema, Struct } from 'effect'
+import {
+  Id,
+  MediaRef,
+  TextStyleFields,
+  TimeUs,
+  type WireMediaRef,
+} from './parts.ts'
 
 const TextStyleSchema = Schema.Struct({
   text: Schema.optionalKey(Schema.String),
-  size: Schema.optionalKey(Schema.Number),
-  color: Schema.optionalKey(Schema.String),
-  background: Schema.optionalKey(Schema.Boolean),
-  box: Schema.optionalKey(Schema.NullOr(TextBox)),
-  font: Schema.optionalKey(Schema.String),
-  align: Schema.optionalKey(Schema.Literals(['left', 'center', 'right'])),
-  shadow: Schema.optionalKey(Schema.Boolean),
-  stroke: Schema.optionalKey(Schema.Union([TextStroke, Schema.Null])),
+  ...TextStyleFields,
 })
+const styleKeys = Struct.keys(TextStyleSchema.fields)
+const flatStyleKeys = styleKeys.filter((key) => key !== 'size')
 export const ReplaceMedia = Schema.Struct({
   op: Schema.Literal('replace_media'),
   target: Schema.Struct({ kind: Schema.Literals(['clip', 'overlay']), id: Id }),
@@ -51,17 +49,10 @@ export const AddText = Schema.Struct({
   endUs: Schema.optionalKey(TimeUs),
   x: Schema.optionalKey(Schema.Number),
   y: Schema.optionalKey(Schema.Number),
-  size: Schema.optionalKey(Schema.Number),
-  color: Schema.optionalKey(Schema.String),
-  background: Schema.optionalKey(Schema.Boolean),
-  box: Schema.optionalKey(Schema.NullOr(TextBox)),
-  font: Schema.optionalKey(Schema.String),
-  align: Schema.optionalKey(Schema.Literals(['left', 'center', 'right'])),
+  ...TextStyleFields,
   template: Schema.optionalKey(
     Schema.Literals(TEXT_TEMPLATES.map((template) => template.id))
   ),
-  stroke: Schema.optionalKey(Schema.Union([TextStroke, Schema.Null])),
-  shadow: Schema.optionalKey(Schema.Boolean),
   rotation: Schema.optionalKey(Schema.Number),
   animIn: Schema.optionalKey(TextAnimation),
   animOut: Schema.optionalKey(TextAnimation),
@@ -74,20 +65,13 @@ export const UpdateText = Schema.Struct({
   startUs: Schema.optionalKey(TimeUs),
   endUs: Schema.optionalKey(TimeUs),
   atUs: Schema.optionalKey(TimeUs),
-  color: Schema.optionalKey(Schema.String),
-  font: Schema.optionalKey(Schema.String),
-  align: Schema.optionalKey(Schema.Literals(['left', 'center', 'right'])),
-  background: Schema.optionalKey(Schema.Boolean),
-  box: Schema.optionalKey(Schema.NullOr(TextBox)),
-  shadow: Schema.optionalKey(Schema.Boolean),
-  stroke: Schema.optionalKey(Schema.Union([TextStroke, Schema.Null])),
+  ...TextStyleFields,
   style: Schema.optionalKey(TextStyleSchema),
   template: Schema.optionalKey(
     Schema.Literals(TEXT_TEMPLATES.map((template) => template.id))
   ),
   x: Schema.optionalKey(Schema.Number),
   y: Schema.optionalKey(Schema.Number),
-  size: Schema.optionalKey(Schema.Number),
   rotation: Schema.optionalKey(Schema.Number),
   animIn: Schema.optionalKey(TextAnimation),
   animOut: Schema.optionalKey(TextAnimation),
@@ -134,25 +118,13 @@ export const handleTextMedia = (
       : replaceOverlayMedia(project, op.target.id, asset)
   }
   if (op.op === 'add_text') {
-    const style: TextStyle = {
-      text: op.text,
-      ...(op.size !== undefined && { size: op.size }),
-      ...(op.color !== undefined && { color: op.color }),
-      ...(op.background !== undefined && { background: op.background }),
-      ...(op.box !== undefined && { box: op.box }),
-      ...(op.font !== undefined && { font: op.font }),
-      ...(op.align !== undefined && { align: op.align }),
-      ...(op.stroke !== undefined && { stroke: op.stroke }),
-      ...(op.shadow !== undefined && { shadow: op.shadow }),
-    }
     const id = op.id ?? newId()
     const added = addText(project, id, op.startUs, op.text)
+    if (added === project) return project
     const templated = op.template
       ? applyTextTemplate(added, id, op.template)
       : added
-    const styled = Object.keys(style).length
-      ? styleText(templated, id, style)
-      : templated
+    const styled = styleText(templated, id, Struct.pick(op, styleKeys))
     const placed =
       op.x !== undefined || op.y !== undefined || op.size !== undefined
         ? setTextPlacementAt(styled, id, op.startUs, {
@@ -172,45 +144,27 @@ export const handleTextMedia = (
     const animated = op.animLoop
       ? setTextLoop(animatedOut, id, op.animLoop)
       : animatedOut
-    const text = animated.texts.at(-1)
-    return op.endUs !== undefined && text
-      ? trimText(animated, text.id, 'end', op.endUs - text.endUs)
+    if (op.endUs === undefined) return animated
+    const text = animated.texts.find((item) => item.id === id)
+    return text
+      ? trimText(animated, id, 'end', op.endUs - text.endUs)
       : animated
   }
   if (op.op === 'update_text') {
-    const style: TextStyle = {
-      ...(op.text !== undefined && { text: op.text }),
-      ...(op.style?.size !== undefined && { size: op.style.size }),
-      ...(op.style?.color !== undefined && { color: op.style.color }),
-      ...(op.style?.background !== undefined && {
-        background: op.style.background,
-      }),
-      ...(op.style?.box !== undefined && { box: op.style.box }),
-      ...(op.style?.font !== undefined && { font: op.style.font }),
-      ...(op.style?.align !== undefined && { align: op.style.align }),
-      ...(op.style?.shadow !== undefined && { shadow: op.style.shadow }),
-      ...(op.style?.stroke !== undefined && { stroke: op.style.stroke }),
-      ...(op.color !== undefined && { color: op.color }),
-      ...(op.font !== undefined && { font: op.font }),
-      ...(op.align !== undefined && { align: op.align }),
-      ...(op.background !== undefined && { background: op.background }),
-      ...(op.box !== undefined && { box: op.box }),
-      ...(op.shadow !== undefined && { shadow: op.shadow }),
-      ...(op.stroke !== undefined && { stroke: op.stroke }),
-    }
-    const styled = Object.keys(style).length
-      ? styleText(project, op.textId, style)
-      : project
+    const style = { ...op.style, ...Struct.pick(op, flatStyleKeys) }
     const templated = op.template
-      ? applyTextTemplate(styled, op.textId, op.template)
-      : styled
+      ? applyTextTemplate(project, op.textId, op.template)
+      : project
+    const styled = Object.keys(style).length
+      ? styleText(templated, op.textId, style)
+      : templated
     const placed =
       op.x !== undefined || op.y !== undefined || op.size !== undefined
         ? setTextPlacementAt(
-            templated,
+            styled,
             op.textId,
             op.atUs ??
-              templated.texts.find((item) => item.id === op.textId)?.startUs ??
+              styled.texts.find((item) => item.id === op.textId)?.startUs ??
               0,
             {
               ...(op.x !== undefined && { x: op.x }),
@@ -218,7 +172,7 @@ export const handleTextMedia = (
               ...(op.size !== undefined && { size: op.size }),
             }
           )
-        : templated
+        : styled
     const rotated =
       op.rotation === undefined
         ? placed

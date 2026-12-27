@@ -2,12 +2,12 @@ import { afterEach, expect, test } from 'bun:test'
 import WebSocket from 'ws'
 import { packageVersion } from '../package-version.js'
 import { startBridgeHost } from './host.ts'
+import { messageText } from './message.js'
 
 const hosts: ReturnType<typeof startBridgeHost>[] = []
-const host = (extraOrigins?: readonly string[]) => {
+const host = () => {
   const value = startBridgeHost({
     editorUrl: 'https://trimo-editor.evuo.cc',
-    ...(extraOrigins && { extraOrigins }),
   })
   hosts.push(value)
   return value
@@ -17,20 +17,8 @@ afterEach(async () => Promise.all(hosts.splice(0).map((item) => item.close())))
 
 test('authenticates a controller and returns a pairing URL', async () => {
   const bridge = host()
-  const port = await bridge.port
-  const websocket = new WebSocket(`ws://127.0.0.1:${port}/trimo`, {
-    origin: 'https://trimo-editor.evuo.cc',
-  })
-  await new Promise<void>((resolve) => websocket.once('open', resolve))
-  websocket.send(
-    JSON.stringify({
-      type: 'hello',
-      v: 1,
-      token: bridge.token,
-      app: { name: 'Trimo', tabId: 'tab' },
-      commands: [],
-    })
-  )
+  const { port, websocket } = await openEditor(bridge)
+  sendHello(websocket, bridge.token)
   const welcome = await new Promise<string>((resolve) =>
     websocket.once('message', (data) => resolve(messageText(data)))
   )
@@ -59,11 +47,7 @@ test('rejects an origin outside the allowlist', async () => {
 
 test('closes malformed first frames without crashing the bridge', async () => {
   const bridge = host()
-  const port = await bridge.port
-  const websocket = new WebSocket(`ws://127.0.0.1:${port}/trimo`, {
-    origin: 'https://trimo-editor.evuo.cc',
-  })
-  await new Promise<void>((resolve) => websocket.once('open', resolve))
+  const { websocket } = await openEditor(bridge)
   websocket.send('{not-json')
   await new Promise<void>((resolve) => websocket.once('close', resolve))
   expect(bridge.controller).toBeUndefined()
@@ -71,20 +55,8 @@ test('closes malformed first frames without crashing the bridge', async () => {
 
 test('accepts preview frames larger than four MiB', async () => {
   const bridge = host()
-  const port = await bridge.port
-  const websocket = new WebSocket(`ws://127.0.0.1:${port}/trimo`, {
-    origin: 'https://trimo-editor.evuo.cc',
-  })
-  await new Promise<void>((resolve) => websocket.once('open', resolve))
-  websocket.send(
-    JSON.stringify({
-      type: 'hello',
-      v: 1,
-      token: bridge.token,
-      app: { name: 'Trimo', tabId: 'tab' },
-      commands: [],
-    })
-  )
+  const { websocket } = await openEditor(bridge)
+  sendHello(websocket, bridge.token)
   await new Promise<void>((resolve) =>
     websocket.once('message', () => resolve())
   )
@@ -94,9 +66,29 @@ test('accepts preview frames larger than four MiB', async () => {
   websocket.close()
 })
 
-const messageText = (data: WebSocket.RawData) =>
-  Array.isArray(data)
-    ? Buffer.concat(data).toString()
-    : data instanceof ArrayBuffer
-      ? Buffer.from(new Uint8Array(data)).toString()
-      : data.toString()
+const openEditor = async (bridge: ReturnType<typeof startBridgeHost>) => {
+  const port = await bridge.port
+  const websocket = new WebSocket(`ws://127.0.0.1:${port}/trimo`, {
+    origin: 'https://trimo-editor.evuo.cc',
+  })
+  await new Promise<void>((resolve) => websocket.once('open', resolve))
+  return { port, websocket }
+}
+const sendHello = (websocket: WebSocket, token: string) =>
+  websocket.send(
+    JSON.stringify({
+      type: 'hello',
+      v: 1,
+      token,
+      app: { name: 'Trimo', tabId: 'tab' },
+      commands: [],
+    })
+  )
+
+test('aborts pairing before the controller timeout', async () => {
+  const bridge = host()
+  const controller = new AbortController()
+  const waiting = bridge.waitForController(60_000, controller.signal)
+  controller.abort(new Error('Interrupted'))
+  await expect(waiting).rejects.toThrow('Interrupted')
+})

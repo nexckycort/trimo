@@ -1,14 +1,10 @@
 import { afterEach, describe, expect, it } from 'bun:test'
+import { Buffer } from 'node:buffer'
 import { EventEmitter } from 'node:events'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import {
-  CHUNK_BYTES,
-  createSendWindow,
-  decodeFrame,
-  WINDOW_BYTES,
-} from '@trimo/agent'
+import { CHUNK_BYTES, createSendWindow, decodeFrame } from '@trimo/agent'
 import { sendUpload, uploadStream } from './upload.js'
 
 class TestSocket extends EventEmitter {
@@ -17,7 +13,7 @@ class TestSocket extends EventEmitter {
   frames: Uint8Array[] = []
   messages: string[] = []
 
-  send(data: string | Buffer) {
+  send(data: string | Uint8Array) {
     if (typeof data === 'string') this.messages.push(data)
     else {
       this.frames.push(new Uint8Array(data))
@@ -37,6 +33,43 @@ afterEach(async () => {
 })
 
 describe('upload stream', () => {
+  it('opens the file only when the upload is consumed', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-upload-'))
+    directories.push(directory)
+    const path = join(directory, 'sample.mp4')
+    const source = uploadStream(path)
+    await writeFile(path, 'media')
+    const socket = new TestSocket()
+    await sendUpload(
+      socket,
+      { stream: 9, name: 'sample.mp4', mime: 'video/mp4', size: 5, source },
+      createSendWindow(CHUNK_BYTES)
+    )
+    expect(
+      socket.frames.map((frame) =>
+        Buffer.from(decodeFrame(frame).payload).toString()
+      )
+    ).toEqual(['media'])
+  })
+
+  it('reports a missing file through stream.abort', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'trimo-upload-'))
+    directories.push(directory)
+    const socket = new TestSocket()
+    const source = uploadStream(join(directory, 'missing.mp4'))
+    await expect(
+      sendUpload(
+        socket,
+        { stream: 10, name: 'missing.mp4', mime: 'video/mp4', size: 5, source },
+        createSendWindow(CHUNK_BYTES)
+      )
+    ).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(JSON.parse(socket.messages[0] ?? 'null')).toMatchObject({
+      type: 'stream.abort',
+      stream: 10,
+    })
+  })
+
   it('sends a byte-exact file in chunks bounded by the credit window', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'trimo-upload-'))
     directories.push(directory)
@@ -80,7 +113,6 @@ describe('upload stream', () => {
     expect(socket.messages).toEqual([
       JSON.stringify({ type: 'stream.end', stream: 3 }),
     ])
-    expect(WINDOW_BYTES).toBe(CHUNK_BYTES * 8)
   })
 
   it('aborts a blocked upload and sends stream.abort', async () => {

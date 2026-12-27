@@ -4,26 +4,12 @@ import {
   addImported,
   createProject,
   trimAudioClip,
-  type Asset,
 } from '@trimo/core'
+import { audioAsset, videoAsset } from '../fixtures.test-support.ts'
 import { handleKeyAudio } from './key-audio-ops.ts'
 
-const video: Asset = {
-  id: 'v',
-  uri: 'v',
-  kind: 'video',
-  durationUs: 8_000_000,
-  width: 100,
-  height: 100,
-}
-const audio: Asset = {
-  id: 'a',
-  uri: 'a',
-  kind: 'audio',
-  durationUs: 8_000_000,
-  width: 0,
-  height: 0,
-}
+const video = videoAsset('v')
+const audio = audioAsset()
 const project = addImported(
   createProject({ id: 'p', name: 'p', now: 0 }),
   [video],
@@ -45,7 +31,7 @@ test('set_keyframe adds a transform keyframe', () =>
       media,
       newId
     ).clips[0]?.keyframes
-  ).toHaveLength(1))
+  ).toMatchObject([{ offsetUs: 1_000_000, transform: { x: 0.4 } }]))
 test('remove_keyframe removes a keyframe', () => {
   const keyed = handleKeyAudio(
     project,

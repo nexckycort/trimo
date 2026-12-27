@@ -1,23 +1,22 @@
 import { describe, expect, test } from 'bun:test'
-import { createProject, type Asset } from '@trimo/core'
+import { createProject } from '@trimo/core'
+import { videoAsset } from '../fixtures.test-support.ts'
 import { handleClipOp } from './clip-ops.ts'
 
-const asset: Asset = {
-  id: 'asset',
-  uri: 'media/a.mp4',
-  kind: 'video',
-  durationUs: 8_000_000,
-  width: 1920,
-  height: 1080,
-}
+const asset = videoAsset('asset', 'media/a.mp4', 1920, 1080)
 const project = createProject({ id: 'p', name: 'P', now: 0 })
 const context = { media: () => asset, newId: () => 'generated' }
 
 describe('clip operations', () => {
   test('adds a clip and honors range and index', () => {
     const added = handleClipOp(
-      project,
+      handleClipOp(
+        project,
+        { op: 'add_clip', media: { assetId: 'asset' }, id: 'existing' },
+        context
+      ),
       {
+        index: 0,
         op: 'add_clip',
         media: { assetId: 'asset' },
         id: 'clip',
@@ -28,6 +27,7 @@ describe('clip operations', () => {
     )
     expect(added.clips).toMatchObject([
       { id: 'clip', inUs: 1_000_000, outUs: 6_000_000 },
+      { id: 'existing' },
     ])
   })
 

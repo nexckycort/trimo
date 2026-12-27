@@ -28,15 +28,16 @@ describe('protocol', () => {
   })
 
   test('decodes editor identity metadata in hello messages', () => {
-    expect(
-      decodeEditorMessage({
-        type: 'hello',
-        v: 1,
-        token: 'x',
-        commands: [],
-        app: { name: 'Trimo', tabId: 'editor-tab' },
-      })._tag
-    ).toBe('Success')
+    const decoded = decodeEditorMessage({
+      type: 'hello',
+      v: 1,
+      token: 'x',
+      commands: [],
+      app: { name: 'Trimo', tabId: 'editor-tab' },
+    })
+    expect(decoded._tag === 'Success' && decoded.success).toMatchObject({
+      app: { name: 'Trimo', tabId: 'editor-tab' },
+    })
   })
 
   test('decodes the features an editor advertises in hello', () => {

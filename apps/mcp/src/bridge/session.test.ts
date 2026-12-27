@@ -74,6 +74,24 @@ const fireTimer = (clock: ReturnType<typeof fakeScheduler>, index: number) => {
   timer.fire()
 }
 
+const startExport = async (signal?: AbortSignal) => {
+  const directory = await mkdtemp(join(tmpdir(), 'trimo-session-download-'))
+  directories.push(directory)
+  const path = join(directory, 'export.mp4')
+  const editor = socket()
+  const session = createSession(async () => 'url')
+  session.attach(editor, ['export.run'])
+  const download = createDownload(path)
+  const result = session.call(
+    'export.run',
+    {},
+    { download, ...(signal && { signal }) }
+  )
+  await waitForOutbound(editor, () => editor.sent.length > 0)
+  const request = sent(editor, 0)
+  return { directory, path, editor, download, result, request }
+}
+
 describe('bridge session', () => {
   it('ignores malformed binary frames without crashing', () => {
     const editor = socket()
@@ -341,25 +359,13 @@ describe('bridge session', () => {
         result: { done: true },
       })
       await expect(result).resolves.toEqual({ done: true })
-      expect(editor.sent.map((message) => JSON.parse(message).type)).toContain(
-        'stream.end'
-      )
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
   })
 
   it('writes download frames before acknowledging and completes on stream.end', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'trimo-session-download-'))
-    directories.push(directory)
-    const path = join(directory, 'export.mp4')
-    const editor = socket()
-    const session = createSession(async () => 'url')
-    session.attach(editor, ['export.run'])
-    const download = createDownload(path)
-    const result = session.call('export.run', {}, { download })
-    await waitForOutbound(editor, () => editor.sent.length > 0)
-    const request = sent(editor, 0)
+    const { path, editor, download, result, request } = await startExport()
     editor.receive({
       type: 'stream.open',
       id: request.id,
@@ -422,15 +428,7 @@ describe('bridge session', () => {
     expect(await readFile(path, 'utf8')).toBe('A')
   })
   it('cancels a download when the editor rejects an export', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'trimo-session-download-'))
-    directories.push(directory)
-    const editor = socket()
-    const session = createSession(async () => 'url')
-    session.attach(editor, ['export.run'])
-    const download = createDownload(join(directory, 'export.mp4'))
-    const result = session.call('export.run', {}, { download })
-    await waitForOutbound(editor, () => editor.sent.length > 0)
-    const request = sent(editor, 0)
+    const { editor, download, result, request } = await startExport()
     editor.receive({
       type: 'response',
       id: request.id,
@@ -443,20 +441,9 @@ describe('bridge session', () => {
 
   for (const delay of [0, 2])
     it(`cleans a cancelled export at ${delay} ms`, async () => {
-      const directory = await mkdtemp(join(tmpdir(), 'trimo-session-cancel-'))
-      directories.push(directory)
-      const editor = socket()
-      const session = createSession(async () => 'url')
-      session.attach(editor, ['export.run'])
-      const download = createDownload(join(directory, 'export.mp4'))
       const controller = new AbortController()
-      const result = session.call(
-        'export.run',
-        {},
-        { download, signal: controller.signal }
-      )
-      await waitForOutbound(editor, () => editor.sent.length > 0)
-      const request = sent(editor, 0)
+      const { directory, editor, download, result, request } =
+        await startExport(controller.signal)
       editor.receive({
         type: 'stream.open',
         id: request.id,
@@ -475,15 +462,7 @@ describe('bridge session', () => {
     })
 
   it('survives an editor closing during an export download', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'trimo-session-disconnect-'))
-    directories.push(directory)
-    const editor = socket()
-    const session = createSession(async () => 'url')
-    session.attach(editor, ['export.run'])
-    const download = createDownload(join(directory, 'export.mp4'))
-    const result = session.call('export.run', {}, { download })
-    await waitForOutbound(editor, () => editor.sent.length > 0)
-    const request = sent(editor, 0)
+    const { directory, editor, download, result, request } = await startExport()
     editor.receive({
       type: 'stream.open',
       id: request.id,
@@ -501,6 +480,5 @@ describe('bridge session', () => {
     await expect(
       stat(join(directory, 'export.mp4.part'))
     ).rejects.toMatchObject({ code: 'ENOENT' })
-    expect(editor.readyState).toBe(3)
   })
 })

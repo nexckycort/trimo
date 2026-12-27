@@ -61,3 +61,31 @@ test('inspects and saves a one-shot edit without a pairing link', async () => {
     await rm(dir, { recursive: true, force: true })
   }
 })
+
+test('refuses unsupported dry runs before saving a one-shot edit', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'trimo-cli-preview-'))
+  try {
+    const path = join(dir, 'project.json')
+    const fixture = Bun.file(
+      new URL('../fixtures/projects/current.json', import.meta.url)
+    )
+    await Bun.write(path, fixture)
+    const edit = Bun.spawnSync([
+      process.execPath,
+      'src/cli.ts',
+      '--project',
+      path,
+      'call',
+      'update_clip',
+      '--json',
+      JSON.stringify({ clipId: 'original-clip', volume: 0.25, dryRun: true }),
+    ])
+    expect(edit.exitCode).toBe(1)
+    expect(edit.stderr.toString()).toContain(
+      'update_clip does not support dryRun'
+    )
+    expect(await Bun.file(path).text()).toBe(await fixture.text())
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})

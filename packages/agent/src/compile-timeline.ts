@@ -8,6 +8,36 @@ export const compileTimeline = (
   project: Project,
   spec: TimelineSpec
 ): EditOp[] => {
+  const reserved = new Set<string>()
+  const collectIds = (items: readonly { id?: string }[] = []) => {
+    const ids = new Set<string>()
+    for (const { id } of items) {
+      if (!id) continue
+      if (reserved.has(id))
+        throw new AgentError('duplicate_id', `Id ${id} appears more than once`)
+      reserved.add(id)
+      ids.add(id)
+    }
+    return ids
+  }
+  const clipIds = collectIds(spec.clips)
+  const overlayIds = collectIds(spec.overlays)
+  const textIds = collectIds(spec.texts)
+  const audioIds = collectIds(spec.audio)
+  const filterIds = collectIds(spec.filters)
+  for (const lane of [
+    project.clips,
+    project.overlays,
+    project.texts,
+    project.audioClips,
+    project.filters ?? [],
+  ])
+    for (const item of lane) reserved.add(item.id)
+  let nextId = 1
+  const generateId = () => {
+    while (reserved.has(`timeline-${nextId}`)) nextId++
+    return `timeline-${nextId++}`
+  }
   const ops: EditOp[] = []
   if (spec.canvas?.ratio)
     ops.push({ op: 'set_canvas', ratio: spec.canvas.ratio })
@@ -19,28 +49,16 @@ export const compileTimeline = (
       track: 'main',
       muted: spec.mainTrackMuted,
     })
-  const clipIds = new Set(
-    spec.clips.flatMap((clip) => (clip.id ? [clip.id] : []))
-  )
   project.clips
     .filter((clip) => !clipIds.has(clip.id))
     .forEach((clip) =>
       ops.push({ op: 'delete_item', kind: 'clip', id: clip.id })
     )
-  let nextId = 0
-  const availableIds = new Set([
-    ...project.clips.map((clip) => clip.id),
-    ...project.overlays.map((item) => item.id),
-    ...project.texts.map((item) => item.id),
-    ...project.audioClips.map((item) => item.id),
-  ])
   const ids = spec.clips.map((clip) => {
     if (clip.id && project.clips.some((current) => current.id === clip.id))
       return clip.id
     if (!clip.media) throw new AgentError('invalid', 'A new clip needs media')
-    const generatedId =
-      clip.id ?? nextUniqueId(availableIds, () => `timeline-${++nextId}`)
-    availableIds.add(generatedId)
+    const generatedId = clip.id ?? generateId()
     ops.push({
       op: 'add_clip',
       id: generatedId,
@@ -53,9 +71,8 @@ export const compileTimeline = (
   ids.forEach((id, index) => {
     ops.push({ op: 'move_clip', clipId: id, toIndex: index })
     const clip = spec.clips[index]!
-    const hasKeyframes =
-      (project.clips.find((item) => item.id === id)?.keyframes.length ?? 0) > 0
     const currentClip = project.clips.find((item) => item.id === id)
+    const hasKeyframes = !!currentClip?.keyframes.length
     if (
       hasKeyframes &&
       clip.transform &&
@@ -88,18 +105,16 @@ export const compileTimeline = (
       ops.push({
         op: 'update_clip',
         clipId: id,
-        ...(clip.noiseReduction !== undefined && {
-          noiseReduction: clip.noiseReduction,
-        }),
-        ...(clip.enhanceVoice !== undefined && {
-          enhanceVoice: clip.enhanceVoice,
-        }),
-        ...(clip.inUs !== undefined && { inUs: clip.inUs }),
-        ...(clip.outUs !== undefined && { outUs: clip.outUs }),
-        ...(clip.speed !== undefined && { speed: clip.speed }),
-        ...(clip.volume !== undefined && { volume: clip.volume }),
-        ...(clip.fadeInUs !== undefined && { fadeInUs: clip.fadeInUs }),
-        ...(clip.fadeOutUs !== undefined && { fadeOutUs: clip.fadeOutUs }),
+        ...Struct.pick(clip, [
+          'noiseReduction',
+          'enhanceVoice',
+          'inUs',
+          'outUs',
+          'speed',
+          'volume',
+          'fadeInUs',
+          'fadeOutUs',
+        ]),
       })
     if (
       clip.filter !== undefined ||
@@ -164,9 +179,6 @@ export const compileTimeline = (
       })
   })
   if (spec.overlays) {
-    const overlayIds = new Set(
-      spec.overlays.flatMap((item) => (item.id ? [item.id] : []))
-    )
     project.overlays
       .filter((item) => !overlayIds.has(item.id))
       .forEach((item) =>
@@ -175,8 +187,7 @@ export const compileTimeline = (
     spec.overlays.forEach((item) => {
       const existing =
         item.id && project.overlays.some((current) => current.id === item.id)
-      const id =
-        item.id ?? nextUniqueId(availableIds, () => `timeline-${++nextId}`)
+      const id = item.id ?? generateId()
       if (!existing) {
         if (!item.media)
           throw new AgentError('invalid', 'A new overlay needs media')
@@ -202,23 +213,22 @@ export const compileTimeline = (
         ops.push({
           op: 'update_overlay',
           overlayId: id,
-          ...(item.startUs !== undefined && { startUs: item.startUs }),
-          ...(item.inUs !== undefined && { inUs: item.inUs }),
-          ...(item.outUs !== undefined && { outUs: item.outUs }),
-          ...(item.transform && { transform: item.transform }),
-          ...(item.volume !== undefined && { volume: item.volume }),
-          ...(item.order !== undefined && { order: item.order }),
-          ...(item.blend !== undefined && { blend: item.blend }),
-          ...(item.chroma !== undefined && { chroma: item.chroma }),
-          ...(item.mask !== undefined && { mask: item.mask }),
-          ...(item.adjust !== undefined && { adjust: item.adjust }),
+          ...Struct.pick(item, [
+            'startUs',
+            'inUs',
+            'outUs',
+            'transform',
+            'volume',
+            'order',
+            'blend',
+            'chroma',
+            'mask',
+            'adjust',
+          ]),
         })
     })
   }
   if (spec.texts) {
-    const textIds = new Set(
-      spec.texts.flatMap((item) => (item.id ? [item.id] : []))
-    )
     project.texts
       .filter((item) => {
         const members = blockMembers(project.texts, item.id)
@@ -236,16 +246,11 @@ export const compileTimeline = (
       )?.id ?? id) !== id
     spec.texts.forEach((listed) => {
       const item = followsItsBlock(listed.id) ? contentOf(listed) : listed
-      const existing =
-        item.id && project.texts.some((current) => current.id === item.id)
-      const id =
-        item.id ?? nextUniqueId(availableIds, () => `timeline-${++nextId}`)
-      const hasKeyframes =
-        (project.texts.find((current) => current.id === item.id)?.keyframes
-          .length ?? 0) > 0
+      const id = item.id ?? generateId()
       const currentText = project.texts.find(
         (current) => current.id === item.id
       )
+      const hasKeyframes = !!currentText?.keyframes.length
       if (
         hasKeyframes &&
         currentText &&
@@ -257,7 +262,7 @@ export const compileTimeline = (
           'invalid',
           `Text ${id} has keyframes; update its placement with set_keyframe`
         )
-      if (!existing)
+      if (!currentText)
         ops.push({
           op: 'add_text',
           id,
@@ -320,9 +325,6 @@ export const compileTimeline = (
     })
   }
   if (spec.audio) {
-    const audioIds = new Set(
-      spec.audio.flatMap((item) => (item.id ? [item.id] : []))
-    )
     project.audioClips
       .filter((item) => !audioIds.has(item.id))
       .forEach((item) =>
@@ -331,8 +333,19 @@ export const compileTimeline = (
     spec.audio.forEach((item) => {
       const existing =
         item.id && project.audioClips.some((current) => current.id === item.id)
-      const id =
-        item.id ?? nextUniqueId(availableIds, () => `timeline-${++nextId}`)
+      const id = item.id ?? generateId()
+      const fields = Struct.pick(item, [
+        'track',
+        'inUs',
+        'outUs',
+        'volume',
+        'fadeInUs',
+        'fadeOutUs',
+        'noiseReduction',
+        'enhanceVoice',
+        'voice',
+        'duck',
+      ])
       if (!existing) {
         if (!item.media)
           throw new AgentError('invalid', 'A new audio item needs media')
@@ -341,47 +354,18 @@ export const compileTimeline = (
           id,
           media: item.media,
           startUs: item.startUs ?? 0,
-          ...(item.track !== undefined && { track: item.track }),
-          ...(item.inUs !== undefined && { inUs: item.inUs }),
-          ...(item.outUs !== undefined && { outUs: item.outUs }),
-          ...(item.volume !== undefined && { volume: item.volume }),
-          ...(item.fadeInUs !== undefined && { fadeInUs: item.fadeInUs }),
-          ...(item.fadeOutUs !== undefined && { fadeOutUs: item.fadeOutUs }),
-          ...(item.noiseReduction !== undefined && {
-            noiseReduction: item.noiseReduction,
-          }),
-          ...(item.enhanceVoice !== undefined && {
-            enhanceVoice: item.enhanceVoice,
-          }),
-          ...(item.voice !== undefined && { voice: item.voice }),
-          ...(item.duck !== undefined && { duck: item.duck }),
+          ...fields,
         })
       } else
         ops.push({
           op: 'update_audio',
           audioId: id,
           ...(item.startUs !== undefined && { startUs: item.startUs }),
-          ...(item.track !== undefined && { track: item.track }),
-          ...(item.inUs !== undefined && { inUs: item.inUs }),
-          ...(item.outUs !== undefined && { outUs: item.outUs }),
-          ...(item.volume !== undefined && { volume: item.volume }),
-          ...(item.fadeInUs !== undefined && { fadeInUs: item.fadeInUs }),
-          ...(item.fadeOutUs !== undefined && { fadeOutUs: item.fadeOutUs }),
-          ...(item.noiseReduction !== undefined && {
-            noiseReduction: item.noiseReduction,
-          }),
-          ...(item.enhanceVoice !== undefined && {
-            enhanceVoice: item.enhanceVoice,
-          }),
-          ...(item.voice !== undefined && { voice: item.voice }),
-          ...(item.duck !== undefined && { duck: item.duck }),
+          ...fields,
         })
     })
   }
   if (spec.filters) {
-    const filterIds = new Set(
-      spec.filters.flatMap((item) => (item.id ? [item.id] : []))
-    )
     ;(project.filters ?? [])
       .filter((item) => !filterIds.has(item.id))
       .forEach((item) =>
@@ -390,8 +374,7 @@ export const compileTimeline = (
     spec.filters.forEach((item) => {
       const existing =
         item.id && project.filters?.some((current) => current.id === item.id)
-      const id =
-        item.id ?? nextUniqueId(availableIds, () => `timeline-${++nextId}`)
+      const id = item.id ?? generateId()
       if (!existing)
         ops.push({
           op: 'add_filter_segment',
@@ -430,8 +413,3 @@ const contentOf = (
   text: TextSpec
 ): Omit<TextSpec, 'startUs'> & Partial<TextSpec> =>
   Struct.omit(text, PLACED_BY_THE_LEAD)
-
-const nextUniqueId = (used: Set<string>, next: () => string): string => {
-  const id = next()
-  return used.has(id) ? nextUniqueId(used, next) : id
-}

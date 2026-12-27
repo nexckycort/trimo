@@ -1,11 +1,7 @@
+import { CheckpointRequest } from '@trimo/agent'
 import { Schema } from 'effect'
 import type { createSession } from '../bridge/session.js'
 import type { ToolDefinition } from './registry.js'
-
-const Named = Schema.Struct({
-  name: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80)),
-  ifRevision: Schema.optionalKey(Schema.Int),
-})
 
 export const createCheckpointTools = (
   session: ReturnType<typeof createSession>
@@ -14,7 +10,7 @@ export const createCheckpointTools = (
     name: 'save_checkpoint',
     title: 'Save checkpoint',
     description: 'Save a named snapshot of the current project.',
-    input: Named,
+    input: CheckpointRequest,
     run: (input, context) => session.call('checkpoints.save', input, context),
   },
   {
@@ -30,7 +26,7 @@ export const createCheckpointTools = (
     title: 'Restore checkpoint',
     description:
       'Restore a named snapshot of the current project in one undo step.',
-    input: Named,
+    input: CheckpointRequest,
     annotations: { destructiveHint: true },
     run: (input, context) =>
       session.call('checkpoints.restore', input, context),
@@ -40,7 +36,7 @@ export const createCheckpointTools = (
     title: 'Delete checkpoint',
     description:
       'Delete a named snapshot to free its name and one of the 20 slots.',
-    input: Schema.Struct({ name: Named.fields.name }),
+    input: Schema.Struct({ name: CheckpointRequest.fields.name }),
     annotations: { destructiveHint: true },
     run: (input, context) => session.call('checkpoints.delete', input, context),
   },

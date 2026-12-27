@@ -7,6 +7,10 @@ const checkpointName = Schema.Trimmed.check(
   Schema.isMinLength(1),
   Schema.isMaxLength(80)
 )
+export const CheckpointRequest = Schema.Struct({
+  name: checkpointName,
+  ifRevision: Schema.optionalKey(Schema.Int),
+})
 const range = { startUs: time, endUs: time }
 const sampling = {
   ...range,

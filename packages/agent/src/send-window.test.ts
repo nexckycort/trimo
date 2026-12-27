@@ -22,3 +22,23 @@ test('fails blocked reservations', async () => {
   window.fail(new Error('closed'))
   await expect(pending).rejects.toThrow('closed')
 })
+
+test('drain waits for the final acknowledgement and propagates failures', async () => {
+  const window = createSendWindow(8)
+  await window.reserve(8)
+  let finished = false
+  const draining = window.drained().then(() => {
+    finished = true
+  })
+  window.ack(7)
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(finished).toBe(false)
+  window.ack(8)
+  await draining
+  expect(finished).toBe(true)
+  await window.reserve(1)
+  const interrupted = window.drained()
+  window.fail(new Error('disconnected'))
+  await expect(interrupted).rejects.toThrow('disconnected')
+})

@@ -13,8 +13,15 @@ export const createSendWindow = (windowBytes: number) => {
     await new Promise<void>((resolve) => waiters.push(resolve))
     return waitForSpace(bytes)
   }
+  const drained = async (): Promise<void> => {
+    if (failure) throw failure
+    if (acknowledged >= sent) return
+    await new Promise<void>((resolve) => waiters.push(resolve))
+    return drained()
+  }
   return {
     reserve: waitForSpace,
+    drained,
     ack(bytes: number) {
       acknowledged = Math.max(acknowledged, bytes)
       wake()

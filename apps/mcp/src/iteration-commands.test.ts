@@ -141,3 +141,30 @@ test('rejects missing and duplicate project paths and preserves flag values', ()
     ]).projectPath
   ).toBeUndefined()
 })
+
+test('parses integer microseconds and numeric options without changing aliases or asset IDs', () => {
+  expect(
+    parseInvocation([
+      'analyze',
+      '--min-silence-us',
+      '400000',
+      '--asset',
+      'false',
+    ]).input
+  ).toEqual({ minSilenceUs: 400000, assetId: 'false' })
+  expect(parseInvocation(['call', 'undo', '--steps', '2']).input).toEqual({
+    steps: 2,
+  })
+  expect(parseInvocation(['call', 'seek', '--time-us', '2.5s']).input).toEqual({
+    timeUs: '2.5s',
+  })
+})
+
+test('keeps the main track name and accepts numbered tracks', () => {
+  expect(
+    parseInvocation(['call', 'set_track_muted', '--track', 'main']).input
+  ).toEqual({ track: 'main' })
+  expect(
+    parseInvocation(['call', 'set_track_muted', '--track', '2']).input
+  ).toEqual({ track: 2 })
+})

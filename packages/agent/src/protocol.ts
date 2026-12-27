@@ -33,6 +33,20 @@ export const Hello = Schema.Struct({
     Schema.Struct({ name: Schema.String, tabId: Schema.String })
   ),
 })
+const streamControl = [
+  Schema.Struct({
+    type: Schema.Literal('stream.ack'),
+    stream: Stream,
+    bytes: Schema.Number,
+  }),
+  Schema.Struct({ type: Schema.Literal('stream.end'), stream: Stream }),
+  Schema.Struct({
+    type: Schema.Literal('stream.abort'),
+    stream: Stream,
+    message: Schema.String,
+  }),
+] as const
+
 export const EditorMessage = Schema.Union([
   Hello,
   Schema.Struct({
@@ -66,17 +80,7 @@ export const EditorMessage = Schema.Union([
     mime: Schema.String,
     size: Schema.Number,
   }),
-  Schema.Struct({
-    type: Schema.Literal('stream.ack'),
-    stream: Stream,
-    bytes: Schema.Number,
-  }),
-  Schema.Struct({ type: Schema.Literal('stream.end'), stream: Stream }),
-  Schema.Struct({
-    type: Schema.Literal('stream.abort'),
-    stream: Stream,
-    message: Schema.String,
-  }),
+  ...streamControl,
   Schema.Struct({ type: Schema.Literal('bye'), reason: ByeReason }),
 ])
 export const ServerMessage = Schema.Union([
@@ -92,17 +96,7 @@ export const ServerMessage = Schema.Union([
     params: Schema.Unknown,
   }),
   Schema.Struct({ type: Schema.Literal('cancel'), id: Id }),
-  Schema.Struct({
-    type: Schema.Literal('stream.ack'),
-    stream: Stream,
-    bytes: Schema.Number,
-  }),
-  Schema.Struct({ type: Schema.Literal('stream.end'), stream: Stream }),
-  Schema.Struct({
-    type: Schema.Literal('stream.abort'),
-    stream: Stream,
-    message: Schema.String,
-  }),
+  ...streamControl,
   Schema.Struct({
     type: Schema.Literal('bye'),
     reason: Schema.Literals(['replaced', 'shutdown', 'version']),

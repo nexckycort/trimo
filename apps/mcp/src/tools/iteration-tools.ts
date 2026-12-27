@@ -1,7 +1,7 @@
 import { iterationSchemas, type IterationTool } from '@trimo/agent'
-import { Schema } from 'effect'
+import { Record, Schema } from 'effect'
 import type { createSession } from '../bridge/session.js'
-import { createOutputTools, ExportOptionFields } from './output-tools.js'
+import { createOutputTools, ExportInput } from './output-tools.js'
 import type { ToolDefinition } from './registry.js'
 
 const descriptions: Record<IterationTool, string> = {
@@ -33,21 +33,9 @@ const descriptions: Record<IterationTool, string> = {
 const writes = new Set<IterationTool>(['add_feedback', 'resolve_feedback'])
 const time = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 const RangeExport = Schema.Struct({
-  ...ExportOptionFields,
-  outputPath: Schema.String.check(Schema.isMinLength(1)),
+  ...ExportInput.fields,
   startUs: time,
   endUs: time,
-  resolution: Schema.optionalKey(Schema.Literals([480, 720, 1080, 2160])),
-  fps: Schema.optionalKey(
-    Schema.Finite.check(Schema.isBetween({ minimum: 1, maximum: 120 }))
-  ),
-  codec: Schema.optionalKey(Schema.Literals(['h264', 'hevc'])),
-  quality: Schema.optionalKey(
-    Schema.Literals(['smaller', 'recommended', 'higher'])
-  ),
-  overwrite: Schema.optionalKey(Schema.Boolean),
-  audioOnly: Schema.optionalKey(Schema.Boolean),
-  waitForStabilization: Schema.optionalKey(Schema.Boolean),
 })
 export const createIterationTools = (
   session: ReturnType<typeof createSession>
@@ -55,21 +43,7 @@ export const createIterationTools = (
   const exportTool = createOutputTools(session).find(
     (t) => t.name === 'export_video'
   )!
-  const names: IterationTool[] = [
-    'inspect_motion',
-    'contact_sheet',
-    'inspect_colors',
-    'detect_black_frames',
-    'inspect_keyframes',
-    'inspect_layout',
-    'validate_project',
-    'inspect_audio',
-    'detect_beats',
-    'compare_revisions',
-    'get_feedback',
-    'add_feedback',
-    'resolve_feedback',
-  ]
+  const names = Record.keys(descriptions)
   const tools: ToolDefinition[] = names.map((name) => ({
     name,
     title: name.replaceAll('_', ' '),

@@ -10,9 +10,7 @@ import {
   FilterKind,
   Mask,
   TextAnimation,
-  TextBox,
   TextLoop,
-  TextStroke,
   TransitionKind,
   TEXT_TEMPLATES,
 } from '@trimo/core'
@@ -22,6 +20,7 @@ import {
   AudioClipCleanupFields,
   Id,
   MediaRef,
+  TextStyleFields,
   TimeUs,
 } from './ops/parts.ts'
 
@@ -35,6 +34,16 @@ const rangeFields = {
 const mediaOrId = Schema.makeFilter(
   (item: { id?: string | undefined; media?: unknown }) =>
     item.id !== undefined || item.media !== undefined
+)
+
+const clipAnimation = Schema.optionalKey(
+  Schema.Union([
+    Schema.Struct({
+      kind: ClipAnimationKind,
+      durationUs: Schema.optionalKey(TimeUs),
+    }),
+    Schema.Null,
+  ])
 )
 
 export const ClipSpec = Schema.Struct({
@@ -55,24 +64,8 @@ export const ClipSpec = Schema.Struct({
   rotate90: Schema.optionalKey(Schema.Boolean),
   fit: Schema.optionalKey(Schema.Literals(['fit', 'fill'])),
   transform: Schema.optionalKey(Schema.Record(Schema.String, Schema.Number)),
-  animIn: Schema.optionalKey(
-    Schema.Union([
-      Schema.Struct({
-        kind: ClipAnimationKind,
-        durationUs: Schema.optionalKey(TimeUs),
-      }),
-      Schema.Null,
-    ])
-  ),
-  animOut: Schema.optionalKey(
-    Schema.Union([
-      Schema.Struct({
-        kind: ClipAnimationKind,
-        durationUs: Schema.optionalKey(TimeUs),
-      }),
-      Schema.Null,
-    ])
-  ),
+  animIn: clipAnimation,
+  animOut: clipAnimation,
   transition: Schema.optionalKey(
     Schema.Union([
       Schema.Struct({
@@ -101,18 +94,11 @@ export const TextSpec = Schema.Struct({
   endUs: Schema.optionalKey(TimeUs),
   x: Schema.optionalKey(Schema.Number),
   y: Schema.optionalKey(Schema.Number),
-  size: Schema.optionalKey(Schema.Number),
-  color: Schema.optionalKey(Schema.String),
-  background: Schema.optionalKey(Schema.Boolean),
-  font: Schema.optionalKey(Schema.String),
-  align: Schema.optionalKey(Schema.Literals(['left', 'center', 'right'])),
+  ...TextStyleFields,
   template: Schema.optionalKey(
     Schema.Literals(TEXT_TEMPLATES.map((template) => template.id))
   ),
   rotation: Schema.optionalKey(Schema.Number),
-  box: Schema.optionalKey(Schema.NullOr(TextBox)),
-  stroke: Schema.optionalKey(Schema.NullOr(TextStroke)),
-  shadow: Schema.optionalKey(Schema.Boolean),
   animIn: Schema.optionalKey(TextAnimation),
   animOut: Schema.optionalKey(TextAnimation),
   animLoop: Schema.optionalKey(TextLoop),

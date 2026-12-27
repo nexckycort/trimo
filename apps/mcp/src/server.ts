@@ -7,7 +7,7 @@ import {
   ListToolsRequestSchema,
   McpError,
 } from '@modelcontextprotocol/sdk/types.js'
-import { AgentError, PreviewFrameResult, PublicMediaRef } from '@trimo/agent'
+import { AgentError, PreviewFrameResult } from '@trimo/agent'
 import { Schema } from 'effect'
 import type { startBridgeHost } from './bridge/host.js'
 import type { createSession } from './bridge/session.js'
@@ -33,6 +33,7 @@ import {
 } from './tools/readable-time.js'
 import type { ToolContext, ToolDefinition } from './tools/registry.js'
 import { createRemainingEditTools } from './tools/remaining-edit-tools.js'
+import { publicDefinitions } from './tools/schema.js'
 import { createSessionTools } from './tools/session-tools.js'
 import { createTransportTools } from './tools/transport-tools.js'
 
@@ -45,7 +46,8 @@ export const createTools = (
   session: ReturnType<typeof createSession>,
   bridge: ReturnType<typeof startBridgeHost> | undefined,
   open = true,
-  files = createFileSession()
+  files = createFileSession(),
+  launch?: (url: string) => void
 ) => {
   const localSession = {
     ...session,
@@ -72,7 +74,7 @@ export const createTools = (
       ...createEditTools(localSession),
       ...createRemainingEditTools(localSession),
       ...[
-        ...createSessionTools(localSession, bridge, open),
+        ...createSessionTools(localSession, bridge, open, launch),
         ...createCheckpointTools(localSession),
         ...createTransportTools(localSession),
         ...createIterationTools(localSession),
@@ -81,7 +83,7 @@ export const createTools = (
   )
   const fileTools = createFileTools(files)
   return [
-    ...createSessionTools(session, bridge, open),
+    ...createSessionTools(session, bridge, open, launch),
     ...fileTools,
     ...createCheckpointTools(session),
     ...createEditTools(session),
@@ -120,17 +122,15 @@ export const createMcpServer = async (
   session: ReturnType<typeof createSession>,
   bridge: ReturnType<typeof startBridgeHost>,
   transport: Transport = new StdioServerTransport(),
-  open = true
+  open = true,
+  launch?: (url: string) => void
 ) => {
   const files = createFileSession()
-  const tools = createTools(session, bridge, open, files)
+  const tools = createTools(session, bridge, open, files, launch)
   const timeline = {
     call: (...args: Parameters<typeof session.call>) =>
       files.active ? files.active.call(...args) : session.call(...args),
   }
-  const dryRunTools = new Set(
-    tools.filter((tool) => declaresDryRun(tool.input)).map((tool) => tool.name)
-  )
   const sourcePaths = new Map<string, string>()
   const server = new Server(
     { name: 'trimo-mcp', version: packageVersion },
@@ -143,7 +143,7 @@ export const createMcpServer = async (
       description: tool.description,
       annotations: tool.annotations ?? toolAnnotations[tool.name] ?? {},
       inputSchema: jsonSchema(tool.input, true),
-      outputSchema: jsonSchema(tool.output ?? ResultSchema),
+      outputSchema: jsonSchema(ResultSchema),
     })),
   }))
   server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
@@ -168,17 +168,8 @@ export const createMcpServer = async (
           }),
       }),
     }
-    if (
-      params.arguments?.dryRun !== undefined &&
-      params.arguments.dryRun !== false &&
-      !dryRunTools.has(tool.name)
-    )
-      return toolError(
-        'bad_request',
-        `${tool.name} does not support dryRun`,
-        'Use dryRun with apply_edits or set_timeline'
-      )
     try {
+      assertDryRun(tool, params.arguments?.dryRun)
       const input = await normalizeTimes(
         params.arguments ?? {},
         timeline,
@@ -236,6 +227,15 @@ const DryRunResult = Schema.StructWithRest(
   [Schema.Record(Schema.String, Schema.Unknown)]
 )
 
+export const assertDryRun = (tool: ToolDefinition, dryRun: unknown) => {
+  if (dryRun !== undefined && dryRun !== false && !declaresDryRun(tool.input))
+    throw new AgentError(
+      'bad_request',
+      `${tool.name} does not support dryRun`,
+      'Use dryRun with apply_edits or set_timeline'
+    )
+}
+
 const declaresDryRun = (schema: ToolDefinition['input']) => {
   const properties = Schema.decodeUnknownResult(
     Schema.Struct({ properties: Schema.Record(Schema.String, Schema.Unknown) })
@@ -260,19 +260,7 @@ const jsonSchema = (
       'properties' in body && {
         properties: withReadableTimeSchema(body.properties),
       }),
-    ...(Object.keys(document.definitions).length > 0 && {
-      $defs: {
-        ...Object.fromEntries(
-          Object.entries(document.definitions).map(([key, value]) => [
-            key,
-            readable ? withReadableTimeSchema(value) : value,
-          ])
-        ),
-        ...('MediaRef' in document.definitions && {
-          MediaRef: Schema.toJsonSchemaDocument(PublicMediaRef).schema,
-        }),
-      },
-    }),
+    ...publicDefinitions(document.definitions, readable),
   }
 }
 
@@ -284,7 +272,6 @@ const toolAnnotations: Record<
   get_capabilities: { readOnlyHint: true, idempotentHint: true },
   list_projects: { readOnlyHint: true, idempotentHint: true },
   connect: { idempotentHint: true, openWorldHint: true },
-  disconnect: { idempotentHint: true },
   undo: { destructiveHint: true },
   redo: { destructiveHint: true },
   apply_edits: { destructiveHint: true },

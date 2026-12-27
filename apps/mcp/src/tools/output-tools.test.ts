@@ -234,3 +234,15 @@ describe('export_video', () => {
     expect(() => decode({ outputPath: 'a', gifFps: 60 })).toThrow()
   })
 })
+
+it('rejects a leftover part before starting an overwrite', async () => {
+  const { directory, editor, tool } = await setup()
+  const outputPath = join(directory, 'clip.mp4')
+  const part = outputPath + '.part'
+  await writeFile(part, 'unfinished')
+  await expect(
+    tool.run({ outputPath, overwrite: true }, {})
+  ).rejects.toMatchObject({ code: 'file_exists' })
+  expect(editor.sent).toHaveLength(0)
+  expect(await readFile(part, 'utf8')).toBe('unfinished')
+})

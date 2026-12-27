@@ -164,10 +164,9 @@ export const prepareMediaRequest = async (
       String(decoded.failure)
     )
   }
-  const { uploads: _uploads, ...params } = request
   return {
     params: {
-      ...params,
+      ...request,
       ops: decoded.success,
       ...(prepared.descriptors.length > 0 && { uploads: prepared.descriptors }),
     },

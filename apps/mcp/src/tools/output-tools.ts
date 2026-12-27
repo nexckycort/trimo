@@ -3,6 +3,7 @@ import { dirname, extname, join, parse, resolve } from 'node:path'
 import {
   AgentError,
   AgentExportOptions,
+  AgentExportSettings,
   EDITOR_FEATURES,
   ExportReport,
   PreviewSource,
@@ -10,39 +11,17 @@ import {
   SocialPreviewLayout,
 } from '@trimo/agent'
 import { Schema } from 'effect'
-import { createDownload } from '../bridge/download.js'
+import { createDownload, hasActiveDownload } from '../bridge/download.js'
 import type { createSession } from '../bridge/session.js'
 import type { ToolDefinition } from './registry.js'
 
-export const ExportOptionFields = {
-  format: AgentExportOptions.fields.format,
-  audioContainer: AgentExportOptions.fields.audioContainer,
-  loudness: AgentExportOptions.fields.loudness,
-  maxSizeMb: AgentExportOptions.fields.maxSizeMb,
-  subtitles: AgentExportOptions.fields.subtitles,
-  gifWidth: AgentExportOptions.fields.gifWidth,
-  gifFps: AgentExportOptions.fields.gifFps,
-}
-
-const ExportInput = Schema.Struct({
-  ...ExportOptionFields,
+export const ExportInput = Schema.Struct({
+  ...AgentExportOptions.fields,
   outputPath: Schema.String.check(Schema.isMinLength(1)),
   startUs: Schema.optionalKey(
     Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
   ),
   endUs: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
-  resolution: Schema.optionalKey(Schema.Literals([480, 720, 1080, 2160])),
-  fps: Schema.optionalKey(
-    Schema.Finite.check(
-      Schema.isGreaterThanOrEqualTo(1),
-      Schema.isLessThanOrEqualTo(120)
-    )
-  ),
-  codec: Schema.optionalKey(Schema.Literals(['h264', 'hevc'])),
-  quality: Schema.optionalKey(
-    Schema.Literals(['smaller', 'recommended', 'higher'])
-  ),
-  audioOnly: Schema.optionalKey(Schema.Boolean),
   overwrite: Schema.optionalKey(Schema.Boolean),
   waitForStabilization: Schema.optionalKey(Schema.Boolean),
 })
@@ -103,13 +82,6 @@ const ExportResult = Schema.Struct({
     })
   ),
 })
-const EXTENSIONS = {
-  mp4: '.mp4',
-  m4a: '.m4a',
-  wav: '.wav',
-  gif: '.gif',
-  fcpxml: '.fcpxml',
-}
 const SUBTITLE_EXTENSIONS = {
   srt: ['.srt'],
   vtt: ['.vtt'],
@@ -134,7 +106,9 @@ export const createOutputTools = (
         ...(settings.startUs !== undefined || settings.endUs !== undefined
           ? [EDITOR_FEATURES.rangedExport]
           : []),
-        ...(Object.keys(ExportOptionFields).some((key) => key in settings)
+        ...(Object.keys(AgentExportOptions.fields).some(
+          (key) => !(key in AgentExportSettings.fields) && key in settings
+        )
           ? [EDITOR_FEATURES.exportFormats]
           : []),
       ]
@@ -147,7 +121,10 @@ export const createOutputTools = (
           'file_exists',
           `Output file already exists: ${outputPath}`
         )
-      if (!overwrite && (await exists(`${outputPath}.part`)))
+      if (
+        (!overwrite || !hasActiveDownload(outputPath)) &&
+        (await exists(`${outputPath}.part`))
+      )
         throw new AgentError(
           'file_exists',
           `Output part file already exists: ${outputPath}.part`
@@ -182,7 +159,6 @@ export const createOutputTools = (
           features,
         })
       )
-      const expectedExtension = EXTENSIONS[result.container]
       const subtitles = await Promise.all(
         result.sidecars.map(async (sidecar) => {
           const path = `${stem}${extname(sidecar.name)}`
@@ -211,7 +187,7 @@ export const createOutputTools = (
         settings: result.settings,
         subtitles,
         ...(result.report && { report: result.report }),
-        ...(extname(outputPath).toLowerCase() !== expectedExtension && {
+        ...(extname(outputPath).toLowerCase() !== `.${result.container}` && {
           note: `The file extension does not match the ${result.container} container.`,
         }),
       }
@@ -225,7 +201,7 @@ export const createOutputTools = (
     input: PreviewInput,
     run: async (input, context) => {
       const options = Schema.decodeUnknownSync(PreviewInput)(input)
-      const result = Schema.decodeUnknownSync(PreviewFrameResult)(
+      return Schema.decodeUnknownSync(PreviewFrameResult)(
         await session.call(
           'frame.capture',
           {
@@ -248,7 +224,6 @@ export const createOutputTools = (
           }
         )
       )
-      return result
     },
   },
   {

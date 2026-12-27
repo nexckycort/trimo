@@ -17,7 +17,7 @@ import { rasterizeShapes } from '../graphics/rasterize.js'
 import { createVisualizerTool } from './audio-visualizer.js'
 import { resolveMediaPath } from './media-tools.js'
 import { apply, color, state, time, unit } from './motion-session.js'
-import type { ToolDefinition } from './registry.js'
+import type { ToolContext, ToolDefinition } from './registry.js'
 
 const MotionInput = Schema.Struct({
   preset: Schema.Literals(MOTION_PRESETS),
@@ -67,8 +67,6 @@ export const motionOps = (
   paths: readonly string[],
   newId: () => string = randomUUID
 ): unknown[] => {
-  if (paths.length !== scene.graphics.length)
-    throw new Error('Missing graphic paths')
   return [
     ...scene.texts.map((layer) => ({
       op: 'add_text',
@@ -134,48 +132,12 @@ export const createMotionTools = (
       'Add titles, lower thirds, credits, telemetry, normalized route paths or a supplied audio waveform. Text and transform keyframes remain editable. Route and waveform graphics are rendered on this computer; nothing else needs to be installed.',
     input: MotionInput,
     annotations: { destructiveHint: true, openWorldHint: true },
-    run: async (input, context) => {
-      const options = Schema.decodeUnknownSync(MotionInput)(input)
-      const current = await state(session, options.ifRevision, context)
-      if (options.startUs + options.durationUs > current.project.durationUs)
-        throw new AgentError(
-          'bad_request',
-          'Motion graphic must fit the existing timeline'
-        )
-      let scene: MotionScene
-      try {
-        scene = buildMotionScene({
-          ...options,
-          aspect: current.project.canvas.width / current.project.canvas.height,
-        })
-      } catch (error) {
-        throw new AgentError(
-          'bad_request',
-          error instanceof Error ? error.message : 'Invalid motion scene'
-        )
-      }
-      const dir = await mkdtemp(join(tmpdir(), 'trimo-motion-'))
-      try {
-        const paths = await Promise.all(
-          scene.graphics.map((graphic) =>
-            rasterizeMotionGraphic(
-              graphic.shapes,
-              dir,
-              graphic.name,
-              context.signal
-            )
-          )
-        )
-        return await apply(
-          session,
-          motionOps(scene, paths),
-          current.revision,
-          context
-        )
-      } finally {
-        await rm(dir, { recursive: true, force: true })
-      }
-    },
+    run: (input, context) =>
+      applyScene(
+        session,
+        Schema.decodeUnknownSync(MotionInput)(input),
+        context
+      ),
   },
   {
     name: 'add_vector_scene',
@@ -184,51 +146,12 @@ export const createMotionTools = (
       'Compile up to 16 safe vector primitives into individually editable animated overlays. Each primitive is rasterized to a transparent PNG on this computer; nothing else needs to be installed.',
     input: VectorInput,
     annotations: { destructiveHint: true, openWorldHint: true },
-    run: async (input, context) => {
-      const options = Schema.decodeUnknownSync(VectorInput)(input)
-      const current = await state(session, options.ifRevision, context)
-      if (options.startUs + options.durationUs > current.project.durationUs)
-        throw new AgentError(
-          'bad_request',
-          'Vector scene must fit the timeline'
-        )
-      let scene: MotionScene
-      try {
-        scene = buildVectorScene(options)
-      } catch (error) {
-        throw new AgentError(
-          'bad_request',
-          error instanceof Error ? error.message : 'Invalid vector scene'
-        )
-      }
-      const dir = await mkdtemp(join(tmpdir(), 'trimo-vector-'))
-      try {
-        const rasterByShapes = new Map<string, Promise<string>>()
-        const paths = await Promise.all(
-          scene.graphics.map((graphic) => {
-            const key = JSON.stringify(graphic.shapes)
-            const known = rasterByShapes.get(key)
-            if (known) return known
-            const raster = rasterizeMotionGraphic(
-              graphic.shapes,
-              dir,
-              graphic.name,
-              context.signal
-            )
-            rasterByShapes.set(key, raster)
-            return raster
-          })
-        )
-        return await apply(
-          session,
-          motionOps(scene, paths),
-          current.revision,
-          context
-        )
-      } finally {
-        await rm(dir, { recursive: true, force: true })
-      }
-    },
+    run: (input, context) =>
+      applyScene(
+        session,
+        Schema.decodeUnknownSync(VectorInput)(input),
+        context
+      ),
   },
   createVisualizerTool(session),
   {
@@ -280,3 +203,66 @@ export const createMotionTools = (
     },
   },
 ]
+
+const applyScene = async (
+  session: ReturnType<typeof createSession>,
+  options: typeof MotionInput.Type | typeof VectorInput.Type,
+  context: ToolContext
+) => {
+  const vector = 'layers' in options
+  const current = await state(session, options.ifRevision, context)
+  if (options.startUs + options.durationUs > current.project.durationUs)
+    throw new AgentError(
+      'bad_request',
+      vector
+        ? 'Vector scene must fit the timeline'
+        : 'Motion graphic must fit the existing timeline'
+    )
+  let scene: MotionScene
+  try {
+    scene = vector
+      ? buildVectorScene(options)
+      : buildMotionScene({
+          ...options,
+          aspect: current.project.canvas.width / current.project.canvas.height,
+        })
+  } catch (error) {
+    throw new AgentError(
+      'bad_request',
+      error instanceof Error
+        ? error.message
+        : vector
+          ? 'Invalid vector scene'
+          : 'Invalid motion scene'
+    )
+  }
+  const dir = await mkdtemp(
+    join(tmpdir(), vector ? 'trimo-vector-' : 'trimo-motion-')
+  )
+  try {
+    const rasterByShapes = new Map<string, Promise<string>>()
+    const paths = await Promise.all(
+      scene.graphics.map((graphic) => {
+        const key = vector ? JSON.stringify(graphic.shapes) : undefined
+        const known = key && rasterByShapes.get(key)
+        if (known) return known
+        const raster = rasterizeMotionGraphic(
+          graphic.shapes,
+          dir,
+          graphic.name,
+          context.signal
+        )
+        if (key) rasterByShapes.set(key, raster)
+        return raster
+      })
+    )
+    return await apply(
+      session,
+      motionOps(scene, paths),
+      current.revision,
+      context
+    )
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}

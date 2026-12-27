@@ -10,8 +10,7 @@ import type { Config } from './config.js'
 import { createFileSession } from './headless/session.js'
 import { parseInvocation } from './iteration-commands.js'
 import { openBrowser } from './open-browser.js'
-import { packageVersion } from './package-version.js'
-import { createTools } from './server.js'
+import { assertDryRun, createTools } from './server.js'
 import { normalizeTimes } from './tools/readable-time.js'
 
 const CliImage = Schema.Struct({
@@ -45,9 +44,7 @@ export async function runIterationCLI(
     bridge = startBridgeHost({
       editorUrl: config.editorUrl,
       extraOrigins: config.allowOrigins,
-      version: packageVersion,
-      onController: (socket, commands, app, features, access) =>
-        session.attach(socket, commands, app, features, access),
+      onController: session.attach,
     })
   const abort = new AbortController(),
     cancel = () => abort.abort()
@@ -65,7 +62,7 @@ export async function runIterationCLI(
       const url = await bridge.pairingUrl()
       process.stderr.write(`Pair Trimo: ${url}\n`)
       if (config.open) openBrowser(url)
-      if (!(await bridge.waitForController(60_000)))
+      if (!(await bridge.waitForController(60_000, abort.signal)))
         throw new Error('No editor connected within 60 seconds')
     }
     const call = async (request: {
@@ -76,14 +73,12 @@ export async function runIterationCLI(
       abort.signal.throwIfAborted()
       const tool = tools.find((t) => t.name === request.name)
       if (!tool) throw new Error(`Unknown tool ${request.name}`)
+      const input = Schema.decodeUnknownSync(
+        Schema.Record(Schema.String, Schema.Unknown)
+      )(request.input ?? {})
+      assertDryRun(tool, input.dryRun)
       const value = Schema.decodeUnknownSync(tool.input)(
-        await normalizeTimes(
-          Schema.decodeUnknownSync(
-            Schema.Record(Schema.String, Schema.Unknown)
-          )(request.input ?? {}),
-          timeline,
-          abort.signal
-        )
+        await normalizeTimes(input, timeline, abort.signal)
       )
       const result = await tool.run(value, {
         signal: abort.signal,

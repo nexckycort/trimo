@@ -1,4 +1,4 @@
-import type { Asset, Project } from '@trimo/core'
+import type { Project } from '@trimo/core'
 import { Schema } from 'effect'
 import { clipOpSchemas, handleClipOp } from './clip-ops.ts'
 import { coreOpSchemas, handleCoreOp } from './core-ops.ts'
@@ -10,7 +10,7 @@ import {
   lookTransitionSchemas,
   handleLookTransition,
 } from './look-transition-ops.ts'
-import type { WireMediaRef } from './parts.ts'
+import type { EditContext } from './parts.ts'
 import { handleRoughCut, roughCutSchemas } from './rough-cut-ops.ts'
 import { textMediaSchemas, handleTextMedia } from './text-media-ops.ts'
 
@@ -26,14 +26,10 @@ export const EditOp = Schema.Union([
   ...roughCutSchemas,
 ])
 export type EditOp = typeof EditOp.Type
-export type HandlerContext = {
-  media: (ref: WireMediaRef) => Asset | undefined
-  newId: () => string
-}
 export const handleEditOp = (
   project: Project,
   op: EditOp,
-  context: HandlerContext
+  context: EditContext
 ): Project => {
   switch (op.op) {
     case 'add_clip':

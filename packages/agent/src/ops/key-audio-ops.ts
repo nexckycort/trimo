@@ -21,20 +21,13 @@ import {
 import { Schema } from 'effect'
 import {
   AudioClipCleanupFields,
-  cleanTransform,
+  TransformPatch,
   Id,
   MediaRef,
   TimeUs,
   type WireMediaRef,
 } from './parts.ts'
 
-const TransformPatch = Schema.Struct({
-  x: Schema.optionalKey(Schema.Number),
-  y: Schema.optionalKey(Schema.Number),
-  scale: Schema.optionalKey(Schema.Number),
-  rotation: Schema.optionalKey(Schema.Number),
-  opacity: Schema.optionalKey(Schema.Number),
-})
 const Placement = Schema.Struct({
   x: Schema.optionalKey(Schema.Number),
   y: Schema.optionalKey(Schema.Number),
@@ -57,34 +50,29 @@ export const RemoveKeyframe = Schema.Struct({
   target: Target,
   atUs: TimeUs,
 })
+const audioFields = {
+  track: Schema.optionalKey(
+    Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 }))
+  ),
+  inUs: Schema.optionalKey(TimeUs),
+  outUs: Schema.optionalKey(TimeUs),
+  volume: Schema.optionalKey(Schema.Number),
+  fadeInUs: Schema.optionalKey(TimeUs),
+  fadeOutUs: Schema.optionalKey(TimeUs),
+  ...AudioClipCleanupFields,
+}
 export const AddAudio = Schema.Struct({
   op: Schema.Literal('add_audio'),
   media: MediaRef,
   startUs: TimeUs,
   id: Schema.optionalKey(Id),
-  track: Schema.optionalKey(
-    Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 }))
-  ),
-  inUs: Schema.optionalKey(TimeUs),
-  outUs: Schema.optionalKey(TimeUs),
-  volume: Schema.optionalKey(Schema.Number),
-  fadeInUs: Schema.optionalKey(TimeUs),
-  fadeOutUs: Schema.optionalKey(TimeUs),
-  ...AudioClipCleanupFields,
+  ...audioFields,
 })
 export const UpdateAudio = Schema.Struct({
   op: Schema.Literal('update_audio'),
   audioId: Id,
   startUs: Schema.optionalKey(TimeUs),
-  track: Schema.optionalKey(
-    Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 }))
-  ),
-  inUs: Schema.optionalKey(TimeUs),
-  outUs: Schema.optionalKey(TimeUs),
-  volume: Schema.optionalKey(Schema.Number),
-  fadeInUs: Schema.optionalKey(TimeUs),
-  fadeOutUs: Schema.optionalKey(TimeUs),
-  ...AudioClipCleanupFields,
+  ...audioFields,
 })
 export const keyAudioSchemas = [
   SetKeyframe,
@@ -107,29 +95,14 @@ export const handleKeyAudio = (
     const transformed =
       op.op === 'set_keyframe' && op.transform
         ? op.target.kind === 'clip'
-          ? setClipTransformAt(
-              added,
-              op.target.id,
-              op.atUs,
-              cleanTransform(op.transform)
-            )
+          ? setClipTransformAt(added, op.target.id, op.atUs, op.transform)
           : op.target.kind === 'overlay'
-            ? setTransformAt(
-                added,
-                op.target.id,
-                op.atUs,
-                cleanTransform(op.transform)
-              )
+            ? setTransformAt(added, op.target.id, op.atUs, op.transform)
             : added
         : added
     const placed =
       op.op === 'set_keyframe' && op.placement && op.target.kind === 'text'
-        ? setTextPlacementAt(
-            transformed,
-            op.target.id,
-            op.atUs,
-            cleanPlacement(op.placement)
-          )
+        ? setTextPlacementAt(transformed, op.target.id, op.atUs, op.placement)
         : transformed
     const eased =
       op.op === 'set_keyframe' && op.easing
@@ -139,10 +112,6 @@ export const handleKeyAudio = (
       ? removeKeyframe(project, op.target, op.atUs)
       : eased
   }
-  const existing =
-    op.op === 'update_audio'
-      ? project.audioClips.find((clip) => clip.id === op.audioId)
-      : undefined
   const id = op.op === 'add_audio' ? (op.id ?? newId()) : op.audioId
   const asset = op.op === 'add_audio' ? media(op.media) : undefined
   const added =
@@ -154,7 +123,7 @@ export const handleKeyAudio = (
           op.startUs
         )
       : project
-  const clip = existing ?? added.audioClips.find((item) => item.id === id)
+  const clip = added.audioClips.find((item) => item.id === id)
   if (!clip) return added
   const inUs = op.inUs ?? clip.inUs
   const outUs = op.outUs ?? clip.outUs
@@ -209,11 +178,3 @@ const cleanUp = (
       : setAudioClipVoice(enhanced, id, op.voice)
   return op.duck === undefined ? voiced : setAudioClipDuck(voiced, id, op.duck)
 }
-
-const cleanPlacement = (
-  value: NonNullable<Extract<KeyAudioOp, { op: 'set_keyframe' }>['placement']>
-) => ({
-  ...(value.x !== undefined && { x: value.x }),
-  ...(value.y !== undefined && { y: value.y }),
-  ...(value.size !== undefined && { size: value.size }),
-})

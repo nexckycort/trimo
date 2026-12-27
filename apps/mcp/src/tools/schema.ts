@@ -36,14 +36,7 @@ const schemaDocument = (schema: Schema.Top) => {
   const document = Schema.toJsonSchemaDocument(schema)
   return {
     ...readable(document.schema),
-    ...(Object.keys(document.definitions).length > 0 && {
-      $defs: {
-        ...readable(document.definitions),
-        ...('MediaRef' in document.definitions && {
-          MediaRef: Schema.toJsonSchemaDocument(PublicMediaRef).schema,
-        }),
-      },
-    }),
+    ...publicDefinitions(document.definitions, true),
   }
 }
 
@@ -54,3 +47,18 @@ const readable = (document: object) =>
       withReadableTimeSchema(value),
     ])
   )
+
+export const publicDefinitions = (
+  definitions: object,
+  readableTimes: boolean
+) =>
+  Object.keys(definitions).length
+    ? {
+        $defs: {
+          ...(readableTimes ? readable(definitions) : definitions),
+          ...('MediaRef' in definitions && {
+            MediaRef: Schema.toJsonSchemaDocument(PublicMediaRef).schema,
+          }),
+        },
+      }
+    : {}

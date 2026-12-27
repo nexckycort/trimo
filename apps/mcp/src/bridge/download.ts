@@ -1,5 +1,6 @@
-import { link, open, rename, unlink, type FileHandle } from 'node:fs/promises'
+import { open, rename, unlink, type FileHandle } from 'node:fs/promises'
 import { AgentError, decodeFrame } from '@trimo/agent'
+import { publishExclusive } from '../publish.js'
 
 export type DownloadOpen = {
   id: string
@@ -11,6 +12,9 @@ export type DownloadOpen = {
 
 export type DownloadReceiver = ReturnType<typeof createDownload>
 const activeDownloads = new Set<DownloadReceiver>()
+
+export const hasActiveDownload = (path: string) =>
+  [...activeDownloads].some((download) => download.path === path)
 
 export const cleanupDownloads = async () => {
   await Promise.all(
@@ -102,7 +106,7 @@ export const createDownload = (
       await current.close()
       if (options.overwrite) await rename(partPath, path)
       else {
-        await link(partPath, path)
+        await publishExclusive(partPath, path)
         await unlink(partPath)
       }
       ownsPart = false
@@ -123,8 +127,6 @@ export const createDownload = (
     await fail(new Error(message))
   }
 
-  const cancel = async (error: Error) => fail(error)
-
   const fail = async (error: unknown) => {
     if (settled) return
     settled = true
@@ -144,16 +146,14 @@ export const createDownload = (
     write,
     end,
     abort,
-    cancel,
+    cancel: fail,
+    path,
     completed,
     get requestId() {
       return requestId
     },
     get stream() {
       return stream
-    },
-    get received() {
-      return received
     },
   }
   void completed.then(

@@ -92,7 +92,10 @@ test('previews a split with the clip ids it creates and the clips it shifts', as
     })
   ).toMatchObject({
     revision: 1,
-    changes: { groups: [{ group: 'clips', added: ['tail'] }] },
+    changes: {
+      groups: [{ group: 'clips', added: ['tail'] }],
+      shiftedClips: ['original-clip'],
+    },
   })
 })
 

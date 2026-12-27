@@ -54,25 +54,18 @@ export const createSessionTools = (
       const url = await bridge.pairingUrl()
       const pairingCode = url.split('#agent=')[1] ?? ''
       if (open && options.open !== false && !session.controller) launch(url)
-      if (options.wait === false)
-        return {
-          connected: Boolean(session.controller),
-          url,
-          pairingCode,
-          ...(session.app && { app: session.app }),
-          ...(session.access && { access: { read: true, ...session.access } }),
-        }
-      const controller = await bridge.waitForController(
-        options.timeoutMs ?? 60_000
-      )
-      if (!controller)
+      const controller =
+        options.wait === false
+          ? session.controller
+          : await bridge.waitForController(options.timeoutMs ?? 60_000)
+      if (!controller && options.wait !== false)
         throw new AgentError(
           'not_connected',
           'No editor is connected',
           `Open ${url} and call connect`
         )
       return {
-        connected: true,
+        connected: Boolean(controller),
         url,
         pairingCode,
         ...(session.app && { app: session.app }),

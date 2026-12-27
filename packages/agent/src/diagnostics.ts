@@ -74,7 +74,7 @@ export function layoutDiagnostics(project: Project, range: TimeRange) {
   ].sort((a, b) => a - b)
   const times = inRange.slice(0, 512)
   const aspect = project.canvas.width / project.canvas.height
-  for (const timeUs of times) {
+  for (const [index, timeUs] of times.entries()) {
     const boxes = [
       ...project.texts
         .filter((t) => timeUs >= t.startUs && timeUs < t.endUs)
@@ -147,7 +147,7 @@ export function layoutDiagnostics(project: Project, range: TimeRange) {
       if (issues.length >= 300)
         return {
           issues: issues.slice(0, 300),
-          sampledTimes: times.length,
+          sampledTimes: index + 1,
           approximate: true,
           truncated: true,
         }

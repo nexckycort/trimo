@@ -13,7 +13,6 @@ import { parseMessage } from './message.js'
 export const startBridgeHost = (options: {
   editorUrl: string
   extraOrigins?: readonly string[]
-  version?: string
   onController?: (
     socket: WebSocket,
     commands: readonly string[],
@@ -32,7 +31,7 @@ export const startBridgeHost = (options: {
     maxPayload: 64 * 1024 * 1024,
   })
   let controller: WebSocket | undefined
-  let connectWaiters: (() => void)[] = []
+  const connectWaiters = new Set<() => void>()
   server.on('upgrade', (request, socket, head) => {
     const address = server.address()
     const port = typeof address === 'object' && address ? address.port : 0
@@ -53,11 +52,8 @@ export const startBridgeHost = (options: {
   })
   sockets.on('connection', (websocket) => {
     websocket.on('error', () => undefined)
-    let authenticated = false
     let missedPongs = 0
-    const timeout = setTimeout(() => {
-      if (!authenticated) websocket.close(4401)
-    }, 5_000)
+    const timeout = setTimeout(() => websocket.close(4401), 5_000)
     websocket.once('message', (data, binary) => {
       const decoded = binary
         ? undefined
@@ -77,7 +73,6 @@ export const startBridgeHost = (options: {
         return
       }
       clearTimeout(timeout)
-      authenticated = true
       if (controller && controller !== websocket) {
         controller.send(JSON.stringify({ type: 'bye', reason: 'replaced' }))
         controller.close(4409)
@@ -96,11 +91,11 @@ export const startBridgeHost = (options: {
           v: PROTOCOL_VERSION,
           server: {
             name: 'trimo-mcp',
-            version: options.version ?? packageVersion,
+            version: packageVersion,
           },
         })
       )
-      connectWaiters.splice(0).forEach((resolve) => resolve())
+      connectWaiters.forEach((resolve) => resolve())
       websocket.on('close', () => {
         if (controller === websocket) controller = undefined
       })
@@ -121,16 +116,24 @@ export const startBridgeHost = (options: {
       resolve(address && typeof address === 'object' ? address.port : 0)
     })
   )
-  const waitForController = (timeoutMs = 5_000) =>
-    controller
-      ? Promise.resolve(controller)
-      : new Promise<WebSocket | undefined>((resolve) => {
-          const timeout = setTimeout(() => resolve(undefined), timeoutMs)
-          connectWaiters.push(() => {
-            clearTimeout(timeout)
-            resolve(controller)
-          })
-        })
+  const waitForController = (timeoutMs = 5_000, signal?: AbortSignal) =>
+    new Promise<WebSocket | undefined>((resolve, reject) => {
+      signal?.throwIfAborted()
+      if (controller) {
+        resolve(controller)
+        return
+      }
+      const finish = () => {
+        clearTimeout(timeout)
+        connectWaiters.delete(finish)
+        signal?.removeEventListener('abort', finish)
+        if (signal?.aborted) reject(signal.reason)
+        else resolve(controller)
+      }
+      const timeout = setTimeout(finish, timeoutMs)
+      connectWaiters.add(finish)
+      signal?.addEventListener('abort', finish)
+    })
   return {
     token,
     port: listening,

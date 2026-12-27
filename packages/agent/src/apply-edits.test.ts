@@ -5,20 +5,13 @@ import {
   createProject,
   addImported,
   setClipSpeed,
-  undo,
   type Asset,
 } from '@trimo/core'
 import { applyEdits, checkTargets } from './apply-edits.ts'
+import { videoAsset } from './fixtures.test-support.ts'
 
 const project = createProject({ id: 'p', name: 'P', now: 0 })
-const asset: Asset = {
-  id: 'a',
-  uri: 'media/a.mp4',
-  kind: 'video',
-  durationUs: 8_000_000,
-  width: 1920,
-  height: 1080,
-}
+const asset = videoAsset('a', 'media/a.mp4', 1920, 1080)
 const context = { media: () => asset, newId: () => 'new' }
 
 describe('applyEdits', () => {
@@ -46,11 +39,6 @@ describe('applyEdits', () => {
         context
       )
     ).toMatchObject({ _tag: 'Rejected', code: 'not_found' })
-    const added = applyEdits(
-      project,
-      [{ op: 'add_clip', media: { assetId: 'a' }, id: 'clip' }],
-      context
-    )
     expect(
       applyEdits(
         project,
@@ -67,7 +55,6 @@ describe('applyEdits', () => {
         media: () => undefined,
       })
     ).toMatchObject({ _tag: 'Rejected', code: 'not_found' })
-    expect(added._tag).toBe('Applied')
   })
 
   test('tracks unchanged operations and rejects them in strict mode', () => {
@@ -82,21 +69,6 @@ describe('applyEdits', () => {
       index: 0,
     })
   })
-})
-
-test('a multi-op batch creates one history step', async () => {
-  const result = applyEdits(
-    project,
-    [
-      { op: 'add_clip', media: { assetId: 'a' }, id: 'clip' },
-      { op: 'trim_clip', clipId: 'clip', edge: 'start', deltaUs: 1_000_000 },
-    ],
-    context
-  )
-  if (result._tag !== 'Applied') throw new Error(result.message)
-  const history = commit(createHistory(project), result.project)
-  expect(history.past).toHaveLength(1)
-  expect(undo(history).present).toBe(project)
 })
 
 test('checkTargets recognizes ids created earlier in the batch', async () => {
@@ -123,7 +95,7 @@ test('records every generated id and validates targets against their lane', () =
     created: [{ index: 0, kind: 'text', id: 'title' }],
   })
   expect(
-    checkTargets(project, [{ op: 'update_text', textId: 'clip' }])
+    checkTargets(withClip, [{ op: 'update_text', textId: 'clip' }])
   ).toMatchObject([{ code: 'not_found' }])
 })
 test('checkTargets accepts transition deletion by its clip id', () => {

@@ -1,19 +1,14 @@
 import { expect, test } from 'bun:test'
-import { addImported, createProject, type Asset } from '@trimo/core'
+import { addImported, createProject } from '@trimo/core'
+import { videoAsset } from '../fixtures.test-support.ts'
 import { handleLookTransition } from './look-transition-ops.ts'
 
-const asset: Asset = {
-  id: 'a',
-  uri: 'a',
-  kind: 'video',
-  durationUs: 8_000_000,
-  width: 100,
-  height: 100,
-}
+const asset = videoAsset()
+const ids = ['clip', 'second']
 const project = addImported(
   createProject({ id: 'p', name: 'p', now: 0 }),
   [asset, { ...asset, id: 'b' }],
-  () => 'clip'
+  () => ids.shift()!
 )
 
 test('set_clip_look applies a filter and effect', () => {
@@ -42,7 +37,7 @@ test('set_clip_look places a mask, keeps it through other edits and removes it',
     clipId: '*',
     mask,
   })
-  expect(masked.clips.map((clip) => clip.mask)).toEqual([mask])
+  expect(masked.clips.map((clip) => clip.mask)).toEqual([mask, mask])
   expect(
     handleLookTransition(masked, {
       op: 'set_clip_look',
@@ -56,6 +51,7 @@ test('set_clip_look places a mask, keeps it through other edits and removes it',
     mask: null,
   })
   expect(cleared.clips[0]?.mask ?? null).toBeNull()
+  expect(cleared.clips[1]?.mask).toEqual(mask)
 })
 
 test('set_transition applies to a clip and its neighbor', () => {

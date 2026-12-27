@@ -61,9 +61,7 @@ else if (
   bridge = startBridgeHost({
     editorUrl: config.editorUrl,
     extraOrigins: config.allowOrigins,
-    version: packageVersion,
-    onController: (socket, commands, app, features, access) =>
-      session.attach(socket, commands, app, features, access),
+    onController: session.attach,
   })
   process.stderr.write(`${await bridge.pairingUrl()}\n`)
   const shutdown = () =>

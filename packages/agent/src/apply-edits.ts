@@ -3,17 +3,11 @@ import {
   MAX_SPEED,
   MIN_CLIP_US,
   MIN_SPEED,
-  type Asset,
   type Project,
 } from '@trimo/core'
-import { Schema } from 'effect'
-import { EditOp, handleEditOp } from './ops/index.ts'
-import type { WireMediaRef } from './ops/parts.ts'
+import { type EditOp, handleEditOp } from './ops/index.ts'
+import type { EditContext } from './ops/parts.ts'
 
-export type EditContext = {
-  media: (ref: WireMediaRef) => Asset | undefined
-  newId: () => string
-}
 export type EditOutcome =
   | {
       _tag: 'Applied'
@@ -30,7 +24,7 @@ export type EditOutcome =
 
 export const applyEdits = (
   project: Project,
-  ops: readonly (typeof EditOp.Type)[],
+  ops: readonly EditOp[],
   context: EditContext,
   strict = false
 ): EditOutcome => {
@@ -59,21 +53,8 @@ export const applyEdits = (
   return { _tag: 'Applied', project: current, created, unchanged }
 }
 
-export const decodeEditOp = Schema.decodeUnknownResult(EditOp)
-
-export const checkTargets = (
-  project: Project,
-  ops: readonly (typeof EditOp.Type)[]
-) => {
-  const initial = new Set([
-    ...project.clips.map((item) => item.id),
-    ...project.overlays.map((item) => item.id),
-    ...project.texts.map((item) => item.id),
-    ...project.audioClips.map((item) => item.id),
-    ...(project.filters ?? []).map((item) => item.id),
-  ])
+export const checkTargets = (project: Project, ops: readonly EditOp[]) => {
   return ops.reduce<{
-    ids: Set<string>
     lanes: Map<string, string>
     errors: {
       index: number
@@ -118,7 +99,7 @@ export const checkTargets = (
       const exists =
         !target ||
         target.id === '*' ||
-        (state.ids.has(target.id) && state.lanes.get(target.id) === target.lane)
+        state.lanes.get(target.id) === target.lane
       const errors = exists
         ? state.errors
         : [
@@ -130,7 +111,6 @@ export const checkTargets = (
             },
           ]
       if (exists && op.op === 'delete_item' && op.kind !== 'transition') {
-        state.ids.delete(op.id)
         state.lanes.delete(op.id)
       }
       const newId =
@@ -153,20 +133,18 @@ export const checkTargets = (
                     : op.op === 'extract_audio'
                       ? op.audioId
                       : undefined
-      if (newId && state.ids.has(newId))
+      if (newId && state.lanes.has(newId))
         errors.push({
           index,
           code: 'duplicate_id',
           message: `Id ${newId} already exists`,
         })
       if (newId) {
-        state.ids.add(newId)
         state.lanes.set(newId, createdLane(op))
       }
-      return { ids: state.ids, lanes: state.lanes, errors }
+      return { lanes: state.lanes, errors }
     },
     {
-      ids: initial,
       lanes: new Map([
         ...project.clips.map((item) => [item.id, 'clip'] as const),
         ...project.overlays.map((item) => [item.id, 'overlay'] as const),
@@ -179,11 +157,7 @@ export const checkTargets = (
   ).errors
 }
 
-const validate = (
-  project: Project,
-  op: typeof EditOp.Type,
-  context: EditContext
-) => {
+const validate = (project: Project, op: EditOp, context: EditContext) => {
   const addedAsset =
     op.op === 'add_clip' || op.op === 'add_overlay' || op.op === 'add_audio'
       ? context.media(op.media)
@@ -315,7 +289,7 @@ const createdIds = (before: Project, after: Project, index: number) =>
       .map((item) => ({ index, kind, id: item.id }))
   )
 
-const createdLane = (op: typeof EditOp.Type) =>
+const createdLane = (op: EditOp) =>
   op.op === 'add_clip' || op.op === 'split_clip' || op.op === 'duplicate_clip'
     ? 'clip'
     : op.op === 'add_text' || op.op === 'duplicate_text'

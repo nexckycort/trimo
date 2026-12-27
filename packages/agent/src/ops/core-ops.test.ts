@@ -1,15 +1,9 @@
 import { expect, test } from 'bun:test'
-import { addImported, createProject, trimClip, type Asset } from '@trimo/core'
+import { addImported, createProject, trimClip } from '@trimo/core'
+import { videoAsset } from '../fixtures.test-support.ts'
 import { handleCoreOp } from './core-ops.ts'
 
-const asset: Asset = {
-  id: 'a',
-  uri: 'a',
-  kind: 'video',
-  durationUs: 8_000_000,
-  width: 100,
-  height: 100,
-}
+const asset = videoAsset()
 const project = createProject({ id: 'p', name: 'p', now: 0 })
 const media = () => asset
 const newId = () => 'new'

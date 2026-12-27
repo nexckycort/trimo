@@ -1,15 +1,9 @@
 import { expect, test } from 'bun:test'
-import { addText, createProject, insertClips, type Asset } from '@trimo/core'
+import { addText, createProject, insertClips } from '@trimo/core'
+import { videoAsset } from '../fixtures.test-support.ts'
 import { handleExtendedOp } from './extended-ops.ts'
 
-const asset: Asset = {
-  id: 'asset',
-  uri: 'media/a.mp4',
-  kind: 'video',
-  durationUs: 8_000_000,
-  width: 1920,
-  height: 1080,
-}
+const asset = videoAsset('asset', 'media/a.mp4', 1920, 1080)
 const project = createProject({ id: 'p', name: 'P', now: 0 })
 const withClip = insertClips(
   project,

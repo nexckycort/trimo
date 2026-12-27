@@ -198,10 +198,10 @@ export const createGranularEditTool = (
   }
 }
 
-const applyMediaEdit = async (
+export const applyMediaEdit = async (
   session: EditSession,
   request: Readonly<Record<string, unknown>>,
-  context: ToolContext
+  context: ToolContext & { idleMs?: number }
 ) => {
   if (session.headless) return session.call('edit.apply', request, context)
   const features = await readyToEdit(session, request.dryRun)
@@ -223,8 +223,8 @@ const readyToEdit = async (session: EditSession, dryRun: unknown) => {
   return features
 }
 
-export const granularSummary = (value: unknown) => {
-  const decoded = Schema.decodeUnknownSync(
+export const granularSummary = (value: unknown) =>
+  Schema.decodeUnknownSync(
     Schema.Struct({
       revision: Schema.Number,
       durationUs: Schema.Number,
@@ -232,14 +232,10 @@ export const granularSummary = (value: unknown) => {
       unchanged: Schema.Array(Schema.Number),
     })
   )(value)
-  return decoded
-}
 
 export const batchRequest = (input: unknown) => {
-  const decoded = Schema.decodeUnknownResult(
+  const { edits, ...options } = Schema.decodeUnknownSync(
     Schema.Record(Schema.String, Schema.Unknown)
   )(input)
-  if (decoded._tag === 'Failure') throw decoded.failure
-  const { edits, ...options } = decoded.success
   return { ops: edits, ...options }
 }

@@ -21,13 +21,19 @@ afterEach(async () => {
   await Promise.all(bridges.splice(0).map((bridge) => bridge.close()))
 })
 
-const setup = async (open = true) => {
+const setup = async (open = true, launch?: (url: string) => void) => {
   const bridge = startBridgeHost({ editorUrl: 'https://trimo-editor.evuo.cc' })
   bridges.push(bridge)
   const session = createSession(async () => bridge.pairingUrl(), 10)
   const [clientTransport, serverTransport] =
     InMemoryTransport.createLinkedPair()
-  const server = await createMcpServer(session, bridge, serverTransport, open)
+  const server = await createMcpServer(
+    session,
+    bridge,
+    serverTransport,
+    open,
+    launch
+  )
   servers.push(server)
   const client = new Client({ name: 'test-client', version: '1.0.0' })
   clients.push(client)
@@ -59,15 +65,22 @@ describe('stdio MCP protocol', () => {
     })
   })
 
-  it('respects the server no-open setting for connect', async () => {
-    const client = await setup(false)
-    const result = await client.callTool({
-      name: 'connect',
-      arguments: { wait: false },
-    })
-    expect(result.isError).not.toBe(true)
-    expect(result.content).toHaveLength(1)
-  })
+  it.each([false, true])(
+    'respects the server open=%s setting for connect',
+    async (open) => {
+      const launches: string[] = []
+      const client = await setup(open, (url) => {
+        launches.push(url)
+      })
+      const result = await client.callTool({
+        name: 'connect',
+        arguments: { wait: false },
+      })
+      expect(result.isError).not.toBe(true)
+      expect(result.content).toHaveLength(1)
+      expect(launches).toHaveLength(open ? 1 : 0)
+    }
+  )
 
   it('reports the package manifest version in MCP metadata', async () => {
     const client = await setup()

@@ -7,6 +7,7 @@ const timingFields = new Set([
   'timeUs',
   'timesUs',
   'startUs',
+  'sourceStartUs',
   'endUs',
   'inUs',
   'outUs',

@@ -13,4 +13,7 @@ test('reads editor URL and origin allowlist options', () => {
 })
 
 test('honors no-open and help flags', () =>
-  expect(parseConfig(['--no-open', '--help'], {}).open).toBe(false))
+  expect(parseConfig(['--no-open', '--help'], {})).toMatchObject({
+    open: false,
+    help: true,
+  }))

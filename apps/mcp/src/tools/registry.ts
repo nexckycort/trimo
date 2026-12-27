@@ -10,7 +10,6 @@ export type ToolDefinition = {
   title: string
   description: string
   input: Schema.ConstraintDecoder<unknown>
-  output?: Schema.ConstraintDecoder<unknown>
   annotations?: {
     readOnlyHint?: boolean
     destructiveHint?: boolean

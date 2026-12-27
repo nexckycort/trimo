@@ -1,4 +1,4 @@
-import { Buffer } from 'node:buffer'
+import type { Buffer } from 'node:buffer'
 import { randomUUID } from 'node:crypto'
 import {
   accessError,
@@ -13,7 +13,7 @@ import {
 } from '@trimo/agent'
 import type { RawData } from 'ws'
 import type { DownloadReceiver } from './download.js'
-import { parseMessage } from './message.js'
+import { parseMessage, rawBuffer } from './message.js'
 import { sendUpload, type UploadTransfer } from './upload.js'
 
 export type CallOptions = {
@@ -33,8 +33,6 @@ type Pending = {
   reject: (error: AgentError) => void
   reset: () => void
   clear: () => void
-  signal?: AbortSignal
-  abort?: () => void
   onProgress?: CallOptions['onProgress']
   cancelUploads?: () => void
   download?: DownloadReceiver
@@ -97,6 +95,13 @@ export const createSession = (
     finish(download.request)
     download.request.reject(downloadError(error))
   }
+  const rejectAll = (message: string) => {
+    pending.forEach((request) => {
+      finish(request)
+      request.reject(new AgentError('editor_disconnected', message))
+    })
+    pending.clear()
+  }
   const attach = (
     socket: SessionSocket,
     supportedCommands: readonly string[],
@@ -105,16 +110,7 @@ export const createSession = (
     editorAccess: AgentAccess = FULL_AGENT_ACCESS
   ) => {
     if (controller && controller !== socket) {
-      pending.forEach((request) => {
-        finish(request)
-        request.reject(
-          new AgentError(
-            'editor_disconnected',
-            'The editor connection was replaced'
-          )
-        )
-      })
-      pending.clear()
+      rejectAll('The editor connection was replaced')
     }
     controller = socket
     access = editorAccess
@@ -243,13 +239,7 @@ export const createSession = (
     socket.on('close', () => {
       if (controller !== socket) return
       controller = undefined
-      pending.forEach((request) => {
-        finish(request)
-        request.reject(
-          new AgentError('editor_disconnected', 'The editor disconnected')
-        )
-      })
-      pending.clear()
+      rejectAll('The editor disconnected')
     })
   }
   const waitForSocket = (timeoutMs: number) =>
@@ -309,52 +299,49 @@ export const createSession = (
       const reset = () => {
         cancelTimeout()
         cancelTimeout = schedule(
-          () => {
-            pending.delete(id)
-            finish(request)
-            if (socket.readyState === socket.OPEN)
-              socket.send(JSON.stringify({ type: 'cancel', id }))
-            reject(new AgentError('timeout', `Command ${command} timed out`))
-          },
+          () =>
+            cancelWith(
+              new AgentError('timeout', `Command ${command} timed out`)
+            ),
           options.idleMs ?? (options.uploads?.length ? 60_000 : 30_000)
         )
       }
-      const abort = () => {
+      const cancelWith = (error: AgentError) => {
         pending.delete(id)
         finish(request)
         if (socket.readyState === socket.OPEN)
           socket.send(JSON.stringify({ type: 'cancel', id }))
-        reject(new AgentError('cancelled', `Command ${command} was cancelled`))
+        reject(error)
       }
+      const abort = () =>
+        cancelWith(
+          new AgentError('cancelled', `Command ${command} was cancelled`)
+        )
       const request: Pending = {
         command,
         resolve,
         reject,
         reset,
         clear,
-        abort,
-        ...(options.signal && { signal: options.signal }),
         ...(options.onProgress && { onProgress: options.onProgress }),
         ...(options.download && { download: options.download }),
       }
       const uploadController = new AbortController()
       const windows = options.uploads?.map((upload) => ({
-        stream: upload.stream,
+        upload,
         window: createSendWindow(WINDOW_BYTES),
       }))
       request.cancelUploads = () => {
         uploadController.abort()
-        windows?.forEach(({ stream, window }) => {
-          streams.delete(stream)
+        windows?.forEach(({ upload, window }) => {
+          streams.delete(upload.stream)
           window.fail(new Error('Upload finished'))
-        })
-        options.uploads?.forEach((upload) =>
           upload.source.destroy?.(new Error('Upload finished'))
-        )
+        })
       }
       pending.set(id, request)
-      windows?.forEach(({ stream, window }) =>
-        streams.set(stream, { window, request })
+      windows?.forEach(({ upload, window }) =>
+        streams.set(upload.stream, { window, request })
       )
       reset()
       if (options.signal?.aborted) {
@@ -363,11 +350,7 @@ export const createSession = (
       }
       options.signal?.addEventListener('abort', abort, { once: true })
       socket.send(JSON.stringify({ type: 'request', id, command, params }))
-      options.uploads?.forEach((upload) => {
-        const window = windows?.find(
-          (entry) => entry.stream === upload.stream
-        )?.window
-        if (!window) return
+      windows?.forEach(({ upload, window }) => {
         void sendUpload(
           socket,
           upload,
@@ -376,11 +359,7 @@ export const createSession = (
           (fraction) => options.onProgress?.(fraction, `Sending ${upload.name}`)
         ).catch((error: unknown) => {
           if (!pending.has(id)) return
-          pending.delete(id)
-          finish(request)
-          if (socket.readyState === socket.OPEN)
-            socket.send(JSON.stringify({ type: 'cancel', id }))
-          reject(
+          cancelWith(
             error instanceof AgentError
               ? error
               : new AgentError(
@@ -432,12 +411,3 @@ const downloadError = (error: unknown) =>
         'export_failed',
         error instanceof Error ? error.message : 'The export download failed'
       )
-
-const rawBuffer = (data: RawData) =>
-  Array.isArray(data)
-    ? Buffer.concat(data)
-    : data instanceof ArrayBuffer
-      ? Buffer.from(data)
-      : ArrayBuffer.isView(data)
-        ? Buffer.from(data.buffer, data.byteOffset, data.byteLength)
-        : Buffer.from(data)
