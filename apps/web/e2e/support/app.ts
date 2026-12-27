@@ -88,6 +88,7 @@ export const flow = (
         baseURL: app.origin,
         ...options.context,
       })
+      if (!options.gpu) await context.addInitScript(retryMissingAdapter)
       await context.tracing.start({ screenshots: true, snapshots: true })
       const page = await context.newPage()
       if (process.env.TRIMO_DEBUG)
@@ -112,6 +113,21 @@ export const flow = (
     },
     options.timeoutMs ?? 90_000
   )
+
+const retryMissingAdapter = () => {
+  if (!('gpu' in navigator)) return
+  const request = navigator.gpu.requestAdapter.bind(navigator.gpu)
+  const attempt = async (
+    options: GPURequestAdapterOptions | undefined,
+    left: number
+  ): Promise<GPUAdapter | null> => {
+    const adapter = await request(options)
+    if (adapter || left === 0) return adapter
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    return attempt(options, left - 1)
+  }
+  navigator.gpu.requestAdapter = (options) => attempt(options, 10)
+}
 
 export const gpuFlow = async (
   name: string,

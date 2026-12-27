@@ -71,9 +71,17 @@ for (const scenario of [
     await screen.getByRole('button', 'Sparkle').tap()
     await expect(screen.getByRole('button', 'Sparkle')).toBeSelected()
     await screen.getByRole('button', 'Done').tap()
-    await screen.getByRole('button', 'Play').tap()
-    await expect(timecode).toHaveValue(/^00:1[89] \/ /, { timeout: 60_000 })
-    const before = await screen.getByTestId('preview').screenshot('after-cut')
+    const playPastLastCut = async () => {
+      await screen.getByRole('button', 'Play').tap()
+      await expect(timecode).toHaveValue(/^00:1[89] \/ /, { timeout: 60_000 })
+      const picture = await screen
+        .getByTestId('preview')
+        .screenshot('after-cut')
+      const ended = (await timecode.inputValue()).startsWith('00:21')
+      return ended ? null : picture
+    }
+    const before = (await playPastLastCut()) ?? (await playPastLastCut())
+    if (!before) throw new Error('Playback ended before each screenshot')
     await expect(timecode).toHaveValue(/^00:2[01] \/ /)
     await expect
       .poll(async () =>
