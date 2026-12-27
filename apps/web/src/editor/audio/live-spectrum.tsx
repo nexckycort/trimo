@@ -10,10 +10,14 @@ export function LiveSpectrum() {
     const canvas = ref.current
     const context = canvas?.getContext('2d')
     if (!canvas || !context) return undefined
+    if (!playing) {
+      context.clearRect(0, 0, canvas.width, canvas.height)
+      return undefined
+    }
     const bins = new Uint8Array(128)
     const draw = () => {
       context.clearRect(0, 0, canvas.width, canvas.height)
-      if (!playing || canvas.clientWidth === 0) return
+      if (canvas.clientWidth === 0) return
       readPlaybackSpectrum(bins)
       context.fillStyle = getComputedStyle(canvas).color
       for (let i = 0; i < 16; i++) {
@@ -24,10 +28,19 @@ export function LiveSpectrum() {
         context.fillRect(i * 5, canvas.height - height, 3, height)
       }
     }
-    draw()
-    if (!playing) return undefined
-    const timer = setInterval(draw, 67)
-    return () => clearInterval(timer)
+    let timer: number | undefined
+    const syncVisibility = () => {
+      window.clearInterval(timer)
+      if (document.hidden) return
+      draw()
+      timer = window.setInterval(draw, 67)
+    }
+    syncVisibility()
+    document.addEventListener('visibilitychange', syncVisibility)
+    return () => {
+      document.removeEventListener('visibilitychange', syncVisibility)
+      window.clearInterval(timer)
+    }
   }, [playing])
   return (
     <canvas
