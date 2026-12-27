@@ -57,19 +57,15 @@ extension TransferServer {
     }
     client.connection.send(content: data, completion: .contentProcessed { [weak self, weak client] error in
       guard let self, let client else { return }
-      self.queue.async { [weak self, weak client] in
-        guard let self, let client else { return }
-        guard error == nil else { self.close(client); return }
-        self.touch(client)
-        client.progress?.update(Int64(data.count))
-        self.sendDownloadChunk(client, remaining: remaining - Int64(data.count))
-      }
+      guard error == nil else { self.close(client); return }
+      self.touch(client)
+      client.progress?.update(Int64(data.count))
+      self.sendDownloadChunk(client, remaining: remaining - Int64(data.count))
     })
   }
 
   func fileKey(_ path: String) -> String? {
-    guard path.hasPrefix("/v1/files/") else { return nil }
-    return decodePath(String(path.dropFirst("/v1/files/".count)))
+    decodePath(String(path.dropFirst("/v1/files/".count)))
   }
 
   func decodePath(_ path: String) -> String? {

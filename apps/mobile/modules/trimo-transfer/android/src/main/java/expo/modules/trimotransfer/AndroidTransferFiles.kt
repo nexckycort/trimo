@@ -2,6 +2,7 @@ package expo.modules.trimotransfer
 
 import android.content.ContentResolver
 import android.content.Context
+import android.content.res.AssetFileDescriptor
 import android.net.Uri
 import android.provider.OpenableColumns
 import java.io.File
@@ -30,25 +31,15 @@ internal class AndroidTransferFiles(private val context: Context) : TransferFile
       }
     }
     return context.contentResolver.openAssetFileDescriptor(parsed, "r")?.use { it.length }
-      ?: AssetFileDescriptorUnknown
+      ?: AssetFileDescriptor.UNKNOWN_LENGTH
   }
 
   override fun openAppend(uri: String): AppendTarget {
     val parsed = Uri.parse(uri)
-    if (parsed.scheme == null || parsed.scheme == ContentResolver.SCHEME_FILE) {
-      val file = File(parsed.path ?: uri)
-      file.parentFile?.mkdirs()
-      val stream = FileOutputStream(file, true)
-      return AppendTarget(stream, file.length()) { stream.fd.sync() }
-    }
-    val currentLength = length(uri).coerceAtLeast(0)
-    val stream = context.contentResolver.openOutputStream(parsed, "wa") ?: throw FileNotFoundException(uri)
-    return AppendTarget(stream, currentLength) {
-      if (stream is FileOutputStream) stream.fd.sync()
-    }
-  }
-
-  companion object {
-    private const val AssetFileDescriptorUnknown = -1L
+    require(parsed.scheme == ContentResolver.SCHEME_FILE)
+    val file = File(requireNotNull(parsed.path))
+    file.parentFile?.mkdirs()
+    val stream = FileOutputStream(file, true)
+    return AppendTarget(stream, file.length()) { stream.fd.sync() }
   }
 }

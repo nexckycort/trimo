@@ -7,7 +7,6 @@ import expo.modules.kotlin.records.Record
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.net.Inet4Address
-import java.net.InetAddress
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -94,9 +93,8 @@ class TrimoTransferModule : Module() {
       ?.hostAddress
   }
 
-  private fun isPrivate(address: InetAddress): Boolean {
+  private fun isPrivate(address: Inet4Address): Boolean {
     val bytes = address.address.map { it.toInt() and 0xff }
-    if (bytes.size != 4) return false
     val value = bytes.fold(0L) { result, byte -> (result shl 8) or byte.toLong() }
     return value in 0x0a000000L..0x0affffffL ||
       value in 0xac100000L..0xac1fffffL ||

@@ -118,7 +118,7 @@ func header(_ name: String, _ response: TestResponse) -> String? {
   response.headers.first { String(describing: $0.key).caseInsensitiveCompare(name) == .orderedSame }.map { String(describing: $0.value) }
 }
 
-func rawHostRequest(_ port: UInt16) -> String {
+func rawRequest(_ port: UInt16, _ head: String, body: (() -> Data)? = nil) -> String {
   let connection = NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!, using: .tcp)
   let queue = DispatchQueue(label: "transfer.test.raw")
   let ready = DispatchSemaphore(value: 0)
@@ -129,8 +129,9 @@ func rawHostRequest(_ port: UInt16) -> String {
   connection.start(queue: queue)
   guard ready.wait(timeout: .now() + 3) == .success else { return output }
   let sent = DispatchSemaphore(value: 0)
-  connection.send(content: Data("GET / HTTP/1.1\r\nHost: evil.example\r\nConnection: close\r\n\r\n".utf8), completion: .contentProcessed { _ in sent.signal() })
+  connection.send(content: Data(head.utf8), completion: .contentProcessed { _ in sent.signal() })
   _ = sent.wait(timeout: .now() + 2)
+  if let body { connection.send(content: body(), completion: .idempotent) }
   let received = DispatchSemaphore(value: 0)
   connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { data, _, _, _ in
     output = String(decoding: data ?? Data(), as: UTF8.self)
@@ -150,6 +151,14 @@ run("fallback page is served without pairing") {
   check(page.status == 200 && String(decoding: page.body, as: UTF8.self) == "<html>fallback</html>", "fallback page")
 }
 
+run("oversized JSON is rejected before reading the body or checking the RPC name") {
+  let headers = "Host: 127.0.0.1:\(fixture.port)\r\nAuthorization: Bearer \(fixture.token)\r\n"
+  for (path, limit) in [("/v1/pair", TransferServer.pairBodyLimit), ("/v1/rpc/", TransferServer.rpcBodyLimit)] {
+    let head = "POST \(path) HTTP/1.1\r\n\(headers)Content-Length: \(limit + 1)\r\n\r\n"
+    check(rawRequest(fixture.port, head).hasPrefix("HTTP/1.1 413"), "body limit for \(path)")
+  }
+}
+
 run("pairing returns token and rejects a wrong secret") {
   let good = fixture.request("POST", "/v1/pair", body: Data("{\"secret\":\"ABC123\"}".utf8))
   check(good.status == 200 && json(good)?["token"] as? String == fixture.token, "pair succeeds")
@@ -167,12 +176,31 @@ run("pairing locks after configured misses and reports once") {
   check(first.status == 403 && second.status == 403 && locked.status == 429 && count == 1, "pair lock status and callback")
 }
 
+run("pairing stays locked when a pending body completes") {
+  let pending = try TransferFixture()
+  defer { pending.stop() }
+  let body = Data("{\"secret\":\"ABC123\"}".utf8)
+  let head = "POST /v1/pair HTTP/1.1\r\nHost: 127.0.0.1:\(pending.port)\r\nContent-Length: \(body.count)\r\n\r\n{"
+  let reply = rawRequest(pending.port, head) {
+    let deadline = Date().addingTimeInterval(2)
+    while !pending.server.queue.sync(execute: { pending.server.clients.values.contains { !$0.jsonBody.isEmpty } }) {
+      check(Date() < deadline, "server started reading the pending body")
+      usleep(1000)
+    }
+    for _ in 0..<3 {
+      check(pending.request("POST", "/v1/pair", body: Data("{}".utf8)).status == 403, "failed pairing")
+    }
+    return Data(body.dropFirst())
+  }
+  check(reply.hasPrefix("HTTP/1.1 429"), "pending pairing rejected")
+}
+
 run("auth, query token, and host checks") {
   let none = fixture.request("GET", "/v1/files/offer%2Fproject.json")
   let wrong = fixture.request("GET", "/v1/files/offer%2Fproject.json", headers: ["Authorization": "Bearer wrong"])
   let query = fixture.request("GET", "/v1/files/missing?t=\(fixture.token)")
   check(none.status == 401 && wrong.status == 401 && query.status == 404, "authorization statuses")
-  check(rawHostRequest(fixture.port).contains("403 Forbidden"), "host rejected")
+  check(rawRequest(fixture.port, "GET / HTTP/1.1\r\nHost: evil.example\r\nConnection: close\r\n\r\n").contains("403 Forbidden"), "host rejected")
 }
 
 run("CORS reflection and preflight") {
@@ -220,10 +248,9 @@ run("RPC responds and times out") {
 }
 
 run("stop closes listener") {
-  let oldPort = fixture.port
   fixture.stop()
   check(fixture.request("GET", "/").status == 0, "stopped listener rejects connections")
   let next = try TransferFixture()
-  check(next.port > 0 && oldPort > 0, "listener can restart")
+  check(next.request("GET", "/").status == 200, "replacement listener serves requests")
   next.stop()
 }

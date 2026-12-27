@@ -40,8 +40,6 @@ extension TransferServer {
         return
       }
       client.fileHandle = handle
-      client.uploadKey = key
-      client.uploadTotal = bytes
       client.uploadedBytes = offset
       client.uploadRemaining = request.contentLength
       client.progress = TransferProgressReporter(key: key, direction: "upload", total: bytes, initial: offset, report: onProgress)
@@ -82,18 +80,15 @@ extension TransferServer {
   func receiveUploadChunk(_ client: TransferClient, origin: String?) {
     let size = Int(min(Int64(Self.fileChunkBytes), client.uploadRemaining))
     client.connection.receive(minimumIncompleteLength: 1, maximumLength: size) { [weak self, weak client] data, _, complete, error in
-      guard let self, let client else { return }
-      self.queue.async { [weak self, weak client] in
-        guard let self, let client, self.clients[ObjectIdentifier(client.connection)] != nil else { return }
-        self.touch(client)
-        if error != nil { self.close(client); return }
-        if let data, !data.isEmpty {
-          self.consumeUploadData(client, data: data, origin: origin)
-          return
-        }
-        if complete { self.close(client); return }
-        self.receiveUploadChunk(client, origin: origin)
+      guard let self, let client, self.clients[ObjectIdentifier(client.connection)] != nil else { return }
+      self.touch(client)
+      if error != nil { self.close(client); return }
+      if let data, !data.isEmpty {
+        self.consumeUploadData(client, data: data, origin: origin)
+        return
       }
+      if complete { self.close(client); return }
+      self.receiveUploadChunk(client, origin: origin)
     }
   }
 
@@ -101,13 +96,8 @@ extension TransferServer {
     _ client: TransferClient,
     request: HttpRequestHead,
     prefix: Data,
-    limit: Int64,
     completion: @escaping (Data) -> Void
   ) {
-    guard request.contentLength <= limit else {
-      sendJSON(client, status: 413, body: "{\"error\":\"large\"}", origin: request.header("origin"))
-      return
-    }
     let initialCount = Int(min(Int64(prefix.count), request.contentLength))
     client.jsonBody = Data(prefix.prefix(initialCount))
     let remaining = request.contentLength - Int64(initialCount)
@@ -122,20 +112,17 @@ extension TransferServer {
       return
     }
     client.connection.receive(minimumIncompleteLength: 1, maximumLength: Int(min(Int64(Self.fileChunkBytes), remaining))) { [weak self, weak client] data, _, complete, error in
-      guard let self, let client else { return }
-      self.queue.async { [weak self, weak client] in
-        guard let self, let client, self.clients[ObjectIdentifier(client.connection)] != nil else { return }
-        self.touch(client)
-        if error != nil { self.close(client); return }
-        if let data, !data.isEmpty {
-          let count = Int(min(Int64(data.count), remaining))
-          client.jsonBody.append(contentsOf: data.prefix(count))
-          self.receiveFixedBody(client, remaining: remaining - Int64(count), completion: completion)
-          return
-        }
-        if complete { self.close(client); return }
-        self.receiveFixedBody(client, remaining: remaining, completion: completion)
+      guard let self, let client, self.clients[ObjectIdentifier(client.connection)] != nil else { return }
+      self.touch(client)
+      if error != nil { self.close(client); return }
+      if let data, !data.isEmpty {
+        let count = Int(min(Int64(data.count), remaining))
+        client.jsonBody.append(contentsOf: data.prefix(count))
+        self.receiveFixedBody(client, remaining: remaining - Int64(count), completion: completion)
+        return
       }
+      if complete { self.close(client); return }
+      self.receiveFixedBody(client, remaining: remaining, completion: completion)
     }
   }
 
@@ -143,10 +130,6 @@ extension TransferServer {
     let limit = min(request.contentLength, Self.rejectedBodyDrainLimit)
     let initialCount = Int(min(Int64(prefix.count), limit))
     let remaining = limit - Int64(initialCount)
-    if remaining == 0 {
-      completion()
-      return
-    }
     drain(client, remaining: remaining, completion: completion)
   }
 
@@ -156,19 +139,16 @@ extension TransferServer {
       return
     }
     client.connection.receive(minimumIncompleteLength: 1, maximumLength: Int(min(Int64(Self.fileChunkBytes), remaining))) { [weak self, weak client] data, _, complete, error in
-      guard let self, let client else { return }
-      self.queue.async { [weak self, weak client] in
-        guard let self, let client, self.clients[ObjectIdentifier(client.connection)] != nil else { return }
-        self.touch(client)
-        if error != nil { self.close(client); return }
-        if let data, !data.isEmpty {
-          let count = Int(min(Int64(data.count), remaining))
-          self.drain(client, remaining: remaining - Int64(count), completion: completion)
-          return
-        }
-        if complete { completion(); return }
-        self.drain(client, remaining: remaining, completion: completion)
+      guard let self, let client, self.clients[ObjectIdentifier(client.connection)] != nil else { return }
+      self.touch(client)
+      if error != nil { self.close(client); return }
+      if let data, !data.isEmpty {
+        let count = Int(min(Int64(data.count), remaining))
+        self.drain(client, remaining: remaining - Int64(count), completion: completion)
+        return
       }
+      if complete { completion(); return }
+      self.drain(client, remaining: remaining, completion: completion)
     }
   }
 

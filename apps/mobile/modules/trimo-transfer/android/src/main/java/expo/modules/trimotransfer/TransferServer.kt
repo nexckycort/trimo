@@ -3,6 +3,7 @@ package expo.modules.trimotransfer
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -50,7 +51,6 @@ internal class TransferServer(
   @Volatile private var accepting = false
 
   fun start(): Pair<String, Int> {
-    if (listener != null) throw IllegalStateException("Transfer server already started")
     val socket = ServerSocket(0, 8, InetAddress.getByName("0.0.0.0"))
     listener = socket
     accepting = true
@@ -198,35 +198,41 @@ internal class TransferServer(
     val key = fileKey(path) ?: return send(output, 404, "application/json", "{\"error\":\"not_found\"}", origin)
     val registration = registrations[key] as? TransferRegistration.Download
       ?: return send(output, 404, "application/json", "{\"error\":\"not_found\"}", origin)
-    val total = files.length(registration.uri)
-    if (total < 0) return send(output, 404, "application/json", "{\"error\":\"not_found\"}", origin)
-    val range = request.header("range")?.let { parseRange(it, total) }
-    if (request.header("range") != null && range == null) {
-      return send(output, 416, "application/json", "{\"error\":\"range\"}", origin, mapOf(
-        "Accept-Ranges" to "bytes",
-        "Content-Range" to "bytes */$total",
-      ))
+    val total: Long
+    val input = try {
+      total = files.length(registration.uri)
+      if (total < 0) return send(output, 404, "application/json", "{\"error\":\"not_found\"}", origin)
+      files.openInput(registration.uri)
+    } catch (_: FileNotFoundException) {
+      return send(output, 404, "application/json", "{\"error\":\"not_found\"}", origin)
     }
-    val start = range?.first ?: 0L
-    val end = range?.second ?: (total - 1)
-    val count = if (total == 0L) 0 else end - start + 1
-    val status = if (range == null) 200 else 206
-    val headers = linkedMapOf("Accept-Ranges" to "bytes")
-    if (range != null) headers["Content-Range"] = "bytes $start-$end/$total"
-    registration.downloadName?.let { headers["Content-Disposition"] = disposition(it) }
-    registration.contentType.takeIf(String::isNotBlank)?.let { headers["Content-Type"] = it.replace("\r", "").replace("\n", "") }
-    headers["Content-Length"] = count.toString()
-    val responseHeaders = responseHeaders(origin, headers)
-    HttpResponse.writeHead(output, status, responseHeaders)
-    val reporter = TransferProgressReporter(key, "download", count, onProgress)
-    try {
-      files.openInput(registration.uri).use { stream ->
-        skipFully(stream, start)
-        HttpResponse.readBody(stream, output, count) { copied -> reporter.update(copied.toLong()) }
+    input.use { stream ->
+      val range = request.header("range")?.let { parseRange(it, total) }
+      if (request.header("range") != null && range == null) {
+        return send(output, 416, "application/json", "{\"error\":\"range\"}", origin, mapOf(
+          "Accept-Ranges" to "bytes",
+          "Content-Range" to "bytes */$total",
+        ))
       }
-      output.flush()
-    } finally {
-      reporter.finish()
+      val start = range?.first ?: 0L
+      val end = range?.second ?: (total - 1)
+      val count = if (total == 0L) 0 else end - start + 1
+      val status = if (range == null) 200 else 206
+      val headers = linkedMapOf("Accept-Ranges" to "bytes")
+      if (range != null) headers["Content-Range"] = "bytes $start-$end/$total"
+      registration.downloadName?.let { headers["Content-Disposition"] = disposition(it) }
+      registration.contentType.takeIf(String::isNotBlank)?.let { headers["Content-Type"] = it.replace("\r", "").replace("\n", "") }
+      headers["Content-Length"] = count.toString()
+      val responseHeaders = responseHeaders(origin, headers)
+      skipFully(stream, start)
+      HttpResponse.writeHead(output, status, responseHeaders)
+      val reporter = TransferProgressReporter(key, "download", count, onProgress)
+      try {
+        HttpResponse.readBody(stream, output, count) { copied -> reporter.update(copied.toLong()) }
+        output.flush()
+      } finally {
+        reporter.finish()
+      }
     }
   }
 
@@ -316,11 +322,7 @@ internal class TransferServer(
     }
   }
 
-  private fun fileKey(path: String): String? {
-    val raw = path.removePrefix("/v1/files/")
-    if (raw.isEmpty() || raw.startsWith("/")) return null
-    return decodeSegments(raw)
-  }
+  private fun fileKey(path: String) = decodeSegments(path.removePrefix("/v1/files/"))
 
   private fun parseRange(header: String, total: Long): Pair<Long, Long>? {
     val match = RANGE.matchEntire(header) ?: return null

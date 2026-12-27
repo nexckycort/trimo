@@ -91,6 +91,15 @@ class TransferServerTest {
   }
 
   @Test
+  fun deletedDownloadIsNotAnEmptyFile() {
+    registerDownload("offer/empty", "")
+    assertEquals(200, authenticated("GET", "/v1/files/offer/empty").status)
+    assertTrue(File(directory, "offer/empty").delete())
+    assertEquals(404, authenticated("GET", "/v1/files/offer/empty").status)
+    assertEquals(404, authenticated("GET", "/v1/files/offer/empty", mapOf("Range" to "bytes=0-")).status)
+  }
+
+  @Test
   fun streamsWholeAndSingleRangeDownloads() {
     registerDownload("offer/video.mp4", "abcdefghijklmnopqrstuvwxyz")
     val full = authenticated("GET", "/v1/files/offer/video.mp4")

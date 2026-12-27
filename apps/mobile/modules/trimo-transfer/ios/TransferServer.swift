@@ -38,11 +38,6 @@ final class TransferServer {
   func start(completion: @escaping (Result<TransferAddress, Error>) -> Void) {
     queue.async { [weak self] in
       guard let self else { return }
-      guard self.listener == nil else {
-        completion(.failure(TransferServerError.alreadyStarted))
-        return
-      }
-      self.isStopped = false
       self.startCompletion = completion
       do {
         let listener = try NWListener(using: .tcp)
@@ -66,8 +61,7 @@ final class TransferServer {
   }
 
   func stop(completion: (() -> Void)? = nil) {
-    queue.async { [weak self] in
-      guard let self else { completion?(); return }
+    queue.async {
       self.isStopped = true
       self.listener?.cancel()
       self.listener = nil
@@ -159,13 +153,10 @@ final class TransferServer {
     clients[identity] = client
     connection.stateUpdateHandler = { [weak self, weak connection] state in
       guard let self, let connection else { return }
-      self.queue.async { [weak self, weak connection] in
-        guard let self, let connection else { return }
-        self.handleConnectionState(state, connection: connection)
-      }
+      self.handleConnectionState(state, connection: connection)
     }
     connection.start(queue: queue)
-    resetTimeout(client)
+    touch(client)
   }
 
   private func handleConnectionState(_ state: NWConnection.State, connection: NWConnection) {
@@ -183,35 +174,32 @@ final class TransferServer {
   private func receiveHead(_ client: TransferClient) {
     guard clients[ObjectIdentifier(client.connection)] != nil else { return }
     client.connection.receive(minimumIncompleteLength: 1, maximumLength: 16 * 1024) { [weak self, weak client] data, _, complete, error in
-      guard let self, let client else { return }
-      self.queue.async { [weak self, weak client] in
-        guard let self, let client, self.clients[ObjectIdentifier(client.connection)] != nil else { return }
-        self.touch(client)
-        if error != nil {
-          self.close(client)
-          return
-        }
-        if let data, !data.isEmpty {
-          do {
-            if let parsed = try client.parser.append(data) {
-              client.request = parsed.request
-              self.handleRequest(client, request: parsed.request, bodyPrefix: parsed.bodyPrefix)
-              return
-            }
-          } catch let error as HttpParseError {
-            self.sendParseError(client, error)
-            return
-          } catch {
-            self.sendResponse(client, status: 400, contentType: "text/plain; charset=utf-8", body: Data("Bad request".utf8), origin: nil)
+      guard let self, let client, self.clients[ObjectIdentifier(client.connection)] != nil else { return }
+      self.touch(client)
+      if error != nil {
+        self.close(client)
+        return
+      }
+      if let data, !data.isEmpty {
+        do {
+          if let parsed = try client.parser.append(data) {
+            client.request = parsed.request
+            self.handleRequest(client, request: parsed.request, bodyPrefix: parsed.bodyPrefix)
             return
           }
-        }
-        if complete {
-          self.close(client)
+        } catch let error as HttpParseError {
+          self.sendParseError(client, error)
+          return
+        } catch {
+          self.sendResponse(client, status: 400, contentType: "text/plain; charset=utf-8", body: Data("Bad request".utf8), origin: nil)
           return
         }
-        self.receiveHead(client)
       }
+      if complete {
+        self.close(client)
+        return
+      }
+      self.receiveHead(client)
     }
   }
 
@@ -281,22 +269,16 @@ final class TransferServer {
   func sendDirect(_ connection: NWConnection, _ data: Data) {
     connection.send(content: data, completion: .contentProcessed { [weak self, weak connection] _ in
       guard let self, let connection else { return }
-      self.queue.async { [weak self, weak connection] in
-        guard let self, let connection else { return }
-        self.overflowConnections.removeValue(forKey: ObjectIdentifier(connection))
-        connection.cancel()
-      }
+      self.overflowConnections.removeValue(forKey: ObjectIdentifier(connection))
+      connection.cancel()
     })
   }
 
   func send(_ connection: NWConnection, _ data: Data, completion: @escaping () -> Void) {
     connection.send(content: data, completion: .contentProcessed { [weak self, weak connection] error in
       guard let self, let connection else { return }
-      self.queue.async { [weak self, weak connection] in
-        guard let self, let connection else { return }
-        if error != nil, let client = self.clients[ObjectIdentifier(connection)] { self.close(client); return }
-        completion()
-      }
+      if error != nil, let client = self.clients[ObjectIdentifier(connection)] { self.close(client); return }
+      completion()
     })
   }
 
@@ -309,7 +291,7 @@ final class TransferServer {
     return data
   }
 
-  private func resetTimeout(_ client: TransferClient) {
+  func touch(_ client: TransferClient) {
     client.timeout?.cancel()
     let timeout = DispatchWorkItem { [weak self, weak connection = client.connection] in
       guard let self, let connection, let client = self.clients[ObjectIdentifier(connection)] else { return }
@@ -317,10 +299,6 @@ final class TransferServer {
     }
     client.timeout = timeout
     queue.asyncAfter(deadline: .now() + idleTimeout, execute: timeout)
-  }
-
-  func touch(_ client: TransferClient) {
-    resetTimeout(client)
   }
 
   func close(_ client: TransferClient) {
@@ -407,7 +385,6 @@ enum TransferRegistration {
 }
 
 private enum TransferServerError: Error {
-  case alreadyStarted
   case listenerFailed
 }
 
@@ -421,8 +398,6 @@ final class TransferClient {
   var jsonBody = Data()
   var fileHandle: FileHandle?
   var progress: TransferProgressReporter?
-  var uploadKey = ""
-  var uploadTotal: Int64 = 0
   var uploadedBytes: Int64 = 0
   var uploadRemaining: Int64 = 0
 

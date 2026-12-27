@@ -7,11 +7,7 @@ import type {
 } from './trimo-transfer.types'
 
 export type {
-  TransferAddress,
-  TransferEvents,
   TransferProgressEvent,
-  TransferRequestEvent,
-  TransferStartOptions,
   VideoDecoder,
 } from './trimo-transfer.types'
 
@@ -42,8 +38,7 @@ const nativeModule =
   requireOptionalNativeModule<TrimoTransferModule>('TrimoTransfer')
 
 const unsupportedModule = {
-  start: () =>
-    Promise.reject(Object.assign(unsupported(), { code: 'Unsupported' })),
+  start: () => Promise.reject(unsupported()),
   stop: async () => {},
   serveFile: () => {},
   acceptFile: () => {},

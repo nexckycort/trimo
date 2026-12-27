@@ -70,17 +70,7 @@ public final class TrimoTransferModule: Module {
 
     AsyncFunction("stop") { [weak self] (promise: Promise) in
       guard let self else { promise.resolve(nil); return }
-      self.queue.async { [weak self] in
-        guard let self else { promise.resolve(nil); return }
-        guard let server = self.server else {
-          promise.resolve(nil)
-          return
-        }
-        server.stop { [weak self] in
-          self?.server = nil
-          promise.resolve(nil)
-        }
-      }
+      self.stopServer { promise.resolve(nil) }
     }
 
     Function("serveFile") { [weak self] (key: String, uri: String, contentType: String, downloadName: String?) in
@@ -101,24 +91,15 @@ public final class TrimoTransferModule: Module {
 
     AsyncFunction("videoDecoders") { Self.videoDecoders() }
 
-    OnAppEntersBackground { [weak self] in
-      self?.queue.async { [weak self] in
-        guard let self else { return }
-        let server = self.server
-        server?.stop { [weak self, server] in
-          self?.server = nil
-        }
-      }
-    }
+    OnAppEntersBackground { [weak self] in self?.stopServer() }
+    OnDestroy { [weak self] in self?.stopServer() }
+  }
 
-    OnDestroy { [weak self] in
-      self?.queue.async { [weak self] in
-        guard let self else { return }
-        let server = self.server
-        server?.stop { [weak self, server] in
-          self?.server = nil
-        }
-      }
+  private func stopServer(completion: (() -> Void)? = nil) {
+    queue.async {
+      guard let server = self.server else { completion?(); return }
+      self.server = nil
+      server.stop(completion: completion)
     }
   }
 
