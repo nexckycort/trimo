@@ -3,12 +3,22 @@ import {
   canResumeAt,
   groupTransferCode,
   mapIncomingReply,
+  partialName,
   retrying,
   sequential,
-  stagingName,
+  stagedName,
   UPLOAD_CHUNK_BYTES,
   uploadChunkEnd,
 } from './transfer-plan'
+
+const offered = (createdAt: number) => ({
+  archive: {
+    format: 'trimo-project' as const,
+    formatVersion: 1,
+    appVersion: '1',
+    createdAt,
+  },
+})
 
 describe('transfer planning', () => {
   it('resumes only from valid staged lengths', () => {
@@ -17,21 +27,25 @@ describe('transfer planning', () => {
     expect(canResumeAt(101, 100)).toBe(0)
   })
 
-  it('uses a stable staging directory for the same offer', () => {
-    const offer = {
-      name: 'Travel',
-      archive: {
-        format: 'trimo-project' as const,
-        formatVersion: 1,
-        appVersion: '1',
-        createdAt: 42,
-      },
-      files: [{ path: 'project.json', bytes: 0, kind: 'project' as const }],
-      protocol: 1 as const,
-      projectVersion: 1,
-    }
-    expect(stagingName(offer)).toBe(stagingName(offer))
-    expect(stagingName(offer)).toMatch(/^transfers\/42-/)
+  it('names a partial file by its path and size', () => {
+    expect(stagedName({ path: 'media/a.mp4', bytes: 20 })).toBe(
+      '20-media-a.mp4'
+    )
+    expect(stagedName({ path: 'media/a.mp4', bytes: 21 })).not.toBe(
+      stagedName({ path: 'media/a.mp4', bytes: 20 })
+    )
+    expect(stagedName({ path: 'luts/a.cube', bytes: 20 })).toBe(
+      '20-luts-a.cube'
+    )
+  })
+
+  it('never shares a partial file between two offers', () => {
+    const file = { path: 'media/a.mp4', bytes: 20 }
+    expect(partialName(offered(1), file)).toBe(partialName(offered(1), file))
+    expect(partialName(offered(1), file)).not.toBe(
+      partialName(offered(2), file)
+    )
+    expect(partialName(offered(1), file)).not.toBe(stagedName(file))
   })
 
   it('maps validated incoming replies to explicit outcomes', () => {

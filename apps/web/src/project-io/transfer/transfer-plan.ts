@@ -1,4 +1,8 @@
-import { decodeIncomingReply, type TransferInfo } from '@trimo/core'
+import {
+  decodeIncomingReply,
+  type TransferFile,
+  type TransferManifest,
+} from '@trimo/core'
 
 export const mapIncomingReply = (reply: unknown) => {
   const decoded = decodeIncomingReply(reply)
@@ -6,14 +10,13 @@ export const mapIncomingReply = (reply: unknown) => {
   return decoded.value
 }
 
-export const stagingName = (offer: NonNullable<TransferInfo['offer']>) => {
-  const nameHash =
-    Array.from(offer.name).reduce(
-      (hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619),
-      2166136261
-    ) >>> 0
-  return `transfers/${offer.archive.createdAt}-${nameHash.toString(36)}`
-}
+export const stagedName = (file: Pick<TransferFile, 'path' | 'bytes'>) =>
+  `${file.bytes}-${file.path.replace('/', '-')}`
+
+export const partialName = (
+  offer: Pick<TransferManifest, 'archive'>,
+  file: Pick<TransferFile, 'path' | 'bytes'>
+) => `${offer.archive.createdAt}-${stagedName(file)}`
 
 export const canResumeAt = (size: number, expected: number) =>
   size > expected ? 0 : size

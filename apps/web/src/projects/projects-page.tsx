@@ -26,6 +26,7 @@ import {
 } from '@/project-io/archive-toasts'
 import { ImportProjectButton } from '@/project-io/import-project-button'
 import { ReceiveFromPhoneButton } from '@/project-io/transfer/receive-from-phone-button'
+import { sweepStaging } from '@/project-io/transfer/staging'
 import { AboutDialog } from '@/settings/about-dialog'
 import { LanguageMenu } from '@/settings/language-menu'
 import { ThemeMenu } from '@/settings/theme-menu'
@@ -52,8 +53,8 @@ export function ProjectsPage() {
   useEffect(() => {
     const idle = requestIdleCallback(
       () =>
-        void trimProxies().catch((error: unknown) =>
-          reportError(error, { area: 'storage-upkeep' })
+        void Promise.all([trimProxies(), sweepStaging()]).catch(
+          (error: unknown) => reportError(error, { area: 'storage-upkeep' })
         )
     )
     return () => cancelIdleCallback(idle)

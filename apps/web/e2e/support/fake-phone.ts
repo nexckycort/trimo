@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import {
   contentTag,
   decodePairRequest,
+  decodeTagsRequest,
   decodeTransferManifest,
   ARCHIVE_FORMAT_VERSION,
   formatTransferCode,
@@ -52,12 +53,14 @@ export const fileTag = async (bytes: Uint8Array) =>
   )
 
 export const startFakePhone = async (options: {
+  beforeDownload?: (path: string) => Promise<void>
   decoders?: VideoDecoder[]
   dropDownloadOnceAfterBytes?: number
   dropUploadOnceAfterBytes?: number
   library?: Map<string, string>
   loseLibraryOnCommit?: boolean
   origin: string
+  outdated?: boolean
   projectVersion?: number
 }) => {
   if (!privateAddress) throw new Error('No private IPv4 address is available')
@@ -77,6 +80,10 @@ export const startFakePhone = async (options: {
   let droppedUpload = false
   const uploadOffsets: number[] = []
   const downloadRanges: number[] = []
+  const downloads: string[] = []
+  const contentChecks: string[] = []
+  const tagRequests: string[][] = []
+  let infoCalls = 0
   const uploads: string[] = []
   const pathFor = (id: string, path: string) =>
     join(work, 'incoming', id, ...path.split('/'))
@@ -122,7 +129,28 @@ export const startFakePhone = async (options: {
       if (url.pathname.startsWith('/v1/rpc/')) {
         const name = decodeURIComponent(url.pathname.slice('/v1/rpc/'.length))
         const body = await request.json().catch(() => null)
-        if (name === 'info') return output(origin, info())
+        if (name === 'info') {
+          infoCalls += 1
+          return output(origin, info())
+        }
+        if (name === 'finish' && !options.outdated) return output(origin, {})
+        if (name === 'tags' && !options.outdated) {
+          const decoded = decodeTagsRequest(body)
+          if (decoded._tag === 'None' || !offerId)
+            return output(origin, {}, 400)
+          const id = offerId
+          tagRequests.push([...decoded.value.paths])
+          return output(origin, {
+            tags: Object.fromEntries(
+              await Promise.all(
+                decoded.value.paths.map(async (path) => [
+                  path,
+                  await fileTag(await readFile(pathFor(id, path))),
+                ])
+              )
+            ),
+          })
+        }
         if (name === 'incoming') {
           const decoded = decodeTransferManifest(body)
           if (decoded._tag === 'None') return output(origin, {}, 400)
@@ -178,15 +206,25 @@ export const startFakePhone = async (options: {
         const path = key.slice('offer/'.length)
         if (!offer.files.some((file) => file.path === path))
           return output(origin, {}, 404)
+        await options.beforeDownload?.(path)
         const bytes = await readFile(pathFor(offerId, path)).catch(() => null)
         if (!bytes) return output(origin, {}, 404)
-        const range = /^bytes=(\d+)-$/.exec(request.headers.get('range') ?? '')
+        const range = /^bytes=(\d+)-(\d*)$/.exec(
+          request.headers.get('range') ?? ''
+        )
         const offset = range ? Number(range[1]) : 0
-        downloadRanges.push(offset)
-        const remaining = bytes.byteLength - offset
+        const isCheck = Boolean(range?.[2])
+        const end = isCheck ? Number(range?.[2]) + 1 : bytes.byteLength
+        const remaining = end - offset
+        if (isCheck) contentChecks.push(path)
+        if (!isCheck) downloadRanges.push(offset)
+        if (!isCheck) downloads.push(path)
         const dropAt = options.dropDownloadOnceAfterBytes
         const shouldDrop =
-          !droppedDownload && dropAt !== undefined && remaining > dropAt
+          !isCheck &&
+          !droppedDownload &&
+          dropAt !== undefined &&
+          remaining > dropAt
         const body = new ReadableStream<Uint8Array>({
           pull(controller) {
             if (shouldDrop) {
@@ -195,7 +233,7 @@ export const startFakePhone = async (options: {
               controller.close()
               return
             }
-            controller.enqueue(bytes.subarray(offset))
+            controller.enqueue(bytes.subarray(offset, end))
             controller.close()
           },
         })
@@ -206,7 +244,7 @@ export const startFakePhone = async (options: {
             'Accept-Ranges': 'bytes',
             'Content-Length': `${shouldDrop ? (dropAt ?? 0) : remaining}`,
             ...(range && {
-              'Content-Range': `bytes ${offset}-${bytes.byteLength - 1}/${bytes.byteLength}`,
+              'Content-Range': `bytes ${offset}-${end - 1}/${bytes.byteLength}`,
             }),
           },
         })
@@ -282,6 +320,10 @@ export const startFakePhone = async (options: {
     code,
     commitCalls: () => commitCalls,
     downloadRanges,
+    contentChecks,
+    tagRequests,
+    downloads,
+    infoCalls: () => infoCalls,
     uploads,
     setOfferFromReceived: () => {
       if (!incoming) throw new Error('No incoming project to offer')

@@ -116,13 +116,20 @@ const createPhone = (
       return decoded._tag === 'None' ? null : decoded.value
     },
     rpc,
-    download: (key: string, offset: number, signal?: AbortSignal) =>
+    download: (
+      key: string,
+      offset: number,
+      signal?: AbortSignal,
+      end?: number
+    ) =>
       request(
         `${base}${transferFilePath(key)}`,
         withLocalAddressSpace({
           headers: {
             Authorization: `Bearer ${token}`,
-            ...(offset > 0 && { Range: `bytes=${offset}-` }),
+            ...((offset > 0 || end !== undefined) && {
+              Range: `bytes=${offset}-${end === undefined ? '' : end - 1}`,
+            }),
           },
           ...(signal && { signal }),
         })

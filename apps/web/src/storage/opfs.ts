@@ -80,6 +80,16 @@ export const removeDirectory = async (path: string) => {
     .catch(notFound)
 }
 
+export const removeAllExcept = async (
+  path: string,
+  kept: ReadonlySet<string>
+) => {
+  const folder = await directory(path)
+  for await (const name of folder.keys())
+    if (!kept.has(name))
+      await folder.removeEntry(name, { recursive: true }).catch(() => undefined)
+}
+
 export const listFiles = async (dirName: string) => {
   const files: FileSystemFileHandle[] = []
   for await (const handle of (await directory(dirName)).values())
