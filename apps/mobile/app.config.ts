@@ -25,7 +25,7 @@ const LINK_HOST = 'trimo.evuo.cc'
 const config: ExpoConfig = {
   name: 'Trimo',
   slug: 'trimo',
-  version: '1.26.1',
+  version: '1.27.0',
   orientation: 'default',
   icon: './assets/images/icon.png',
   scheme: 'trimo',
