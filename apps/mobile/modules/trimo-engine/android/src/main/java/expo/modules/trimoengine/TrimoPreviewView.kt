@@ -60,7 +60,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private val redrawStep = RedrawStep()
 
   @Volatile private var scrubbing = false
-  private var scrubTargetMs = C.TIME_UNSET
+  private val scrubTarget = ScrubTarget()
   private var muted = false
 
   private var renderWidth = 0
@@ -135,7 +135,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       awaitingFirstFrame = false
       redrawDeadlineMs = 0L
       heldFrame.dropAfter(REDRAW_FRAME_MS)
-      if (seekInFlight && !redrawPending && scrubTargetMs == seekTargetMs) scrubTargetMs = C.TIME_UNSET
+      if (seekInFlight) scrubTarget.rendered(seekTargetMs, redrawPending)
       if (seekInFlight) onSeekSettled()
       if (!seekInFlight) flushSeek()
       if (surfaceRedrawPending) onSurfaceRedrawn()
@@ -245,7 +245,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val targetMs = ceil(timeUs / 1000.0).toLong().coerceAtLeast(0L)
     if (scrubbing) {
       EngineActivity.proxyWindow.scrub(SystemClock.uptimeMillis())
-      scrubTargetMs = targetMs
+      scrubTarget.positionMs = targetMs
     }
     if (isShowing(targetMs)) {
       pendingSeekMs = C.TIME_UNSET
@@ -261,14 +261,13 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     scrubPacing.reset()
     EngineActivity.proxyWindow.scrub(SystemClock.uptimeMillis())
     if (enabled) {
-      scrubTargetMs = C.TIME_UNSET
+      scrubTarget.positionMs = C.TIME_UNSET
       player?.volume = 0f
       return
     }
     player?.volume = if (muted) 0f else 1f
     if (timelineDirty) handler.post(applyPending)
-    val targetMs = scrubTargetMs
-    scrubTargetMs = C.TIME_UNSET
+    val targetMs = scrubTarget.take()
     EngineTrace.begin("scrub-settle")
     if (targetMs == C.TIME_UNSET || isShowing(targetMs)) {
       if (targetMs != C.TIME_UNSET) pendingSeekMs = C.TIME_UNSET
