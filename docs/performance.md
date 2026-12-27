@@ -127,7 +127,7 @@ The analyzer must keep matching the export mixer exactly, so the readings stay i
 Collect it again after a dependency upgrade or a large change to startup, from a build without R8 (the profile must carry real names):
 
 ```sh
-cd apps/mobile/android && ./gradlew :app:assembleRelease :benchmark:assembleRelease -Ptrimo.benchmark -Pandroid.enableMinifyInReleaseBuilds=false
+scripts/android-build.sh :app:assembleRelease :benchmark:assembleRelease -Ptrimo.benchmark -Pandroid.enableMinifyInReleaseBuilds=false
 TRIMO_PERF_TESTS="class com.vornway.trimo.benchmark.BaselineProfileGenerator" TRIMO_PERF_DEVICES="MediumPhone.arm:34" TRIMO_PERF_APKS=<dir> scripts/bench/testlab.sh
 cp <results>/**/BaselineProfileGenerator_generate-startup-prof.txt apps/mobile/baseline-prof.txt
 ```

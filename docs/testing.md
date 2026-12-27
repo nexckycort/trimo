@@ -31,9 +31,9 @@ CI (`.github/workflows/quality.yml`) runs `bun run test:coverage` in each projec
 The suite drives the release build on an Android emulator: it taps, types and reads the accessibility tree, with no model calls. Every test starts from an app with no data or from a saved project, in English, with three seeded gallery files.
 
 ```sh
-cd apps/mobile/android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64   # after `expo prebuild`
-adb install -r app/build/outputs/apk/release/app-release.apk
-bun run e2e:android                                    # from the repo root, on every booted emulator
+scripts/android-build.sh assembleRelease -PreactNativeArchitectures=x86_64   # after `expo prebuild`, with no emulator running
+adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+bun run e2e:android                                    # on every booted emulator
 E2E_DEVICE=emulator-5560 bun run e2e:android           # on one emulator
 cd apps/mobile/e2e && pnpm exec e2e run --target android tests/home.e2e.ts --grep renamed
 ```

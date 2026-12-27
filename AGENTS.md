@@ -67,6 +67,7 @@ Tests use `bun:test` and sit next to the code they test. Read `docs/testing.md` 
 - `apps/mobile`: unit tests only for pure logic, plus `src/dependency-graph.test.ts`, which fails on import cycles.
 - `apps/web`: unit tests only for pure logic.
 - Run `bun run test` in the touched project before finishing a change.
+- Build Android locally only when CI can't do it, and always through `scripts/android-build.sh <gradle tasks>`, never `./gradlew` directly: it runs one build at a time and refuses to start next to an emulator or without free memory. Boot the emulator after the build ends.
 - To check a change on a device, run the end-to-end suite (`bun run e2e:android`, or the files that cover it) instead of driving the emulator by hand. Add a flow to `apps/mobile/e2e` when a fix or feature isn't covered yet. See [End-to-end tests](docs/testing.md#end-to-end-tests).
 
 ## File size limit

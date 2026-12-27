@@ -13,7 +13,7 @@ out=${TRIMO_PERF_OUT:-"$root/scripts/bench/results/$run"}
 if [[ -z $apks ]]; then
   bun "$root/scripts/bench/make-project.ts"
   (cd "$root/apps/mobile" && pnpm exec expo prebuild --platform android --no-install)
-  (cd "$root/apps/mobile/android" && ./gradlew :app:assembleRelease :benchmark:assembleRelease -Ptrimo.benchmark --no-daemon)
+  "$root/scripts/android-build.sh" :app:assembleRelease :benchmark:assembleRelease -Ptrimo.benchmark
   apks=$(mktemp -d)
   cp "$root/apps/mobile/android/app/build/outputs/apk/release/app-release.apk" \
     "$root/apps/mobile/benchmark/build/outputs/apk/release/benchmark-release.apk" "$apks"
