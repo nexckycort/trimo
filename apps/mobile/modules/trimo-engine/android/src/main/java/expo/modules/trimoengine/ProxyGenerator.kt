@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
@@ -73,7 +74,7 @@ class ProxyGenerator(
     handler.post {
       val jobs = running.values.toList()
       running.clear()
-      handler.removeCallbacks(poll)
+      handler.removeCallbacksAndMessages(null)
       jobs.forEach { job ->
         job.transformer?.cancel()
         tempFile(job).delete()
@@ -89,6 +90,11 @@ class ProxyGenerator(
       return
     }
     if (job.output.length() > 0L) return job.resolve()
+    val waitMs = EngineActivity.proxyWindow.remaining(SystemClock.uptimeMillis())
+    if (waitMs > 0) {
+      handler.postDelayed({ enqueue(job) }, minOf(100L, waitMs))
+      return
+    }
     dir.mkdirs()
     if (running.isEmpty()) {
       EngineTrace.begin("proxy")

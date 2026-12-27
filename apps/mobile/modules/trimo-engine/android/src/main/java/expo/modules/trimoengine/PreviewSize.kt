@@ -4,7 +4,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-private const val MAX_PREVIEW_LONG_SIDE = 1280
+internal const val MAX_PREVIEW_LONG_SIDE = 1280
 
 internal fun previewRenderWidth(canvas: EngineCanvas, surfaceWidth: Int, surfaceHeight: Int): Int? {
   if (canvas.width <= 0 || canvas.height <= 0 || surfaceWidth <= 0 || surfaceHeight <= 0) return null
@@ -27,3 +27,9 @@ internal fun fitToCanvas(canvas: EngineCanvas?, width: Int, height: Int): Pair<I
     width to (width / aspect).roundToInt()
   }
 }
+
+internal const val RESIZE_THRESHOLD = 0.1f
+internal const val RESIZE_DEBOUNCE_MS = 250L
+internal const val TIMELINE_DEBOUNCE_MS = 120L
+internal const val REDRAW_FRAME_MS = 40L
+internal const val SURFACE_REDRAW_MS = 2000L

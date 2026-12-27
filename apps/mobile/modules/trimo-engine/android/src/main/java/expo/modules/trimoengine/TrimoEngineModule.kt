@@ -1,6 +1,7 @@
 package expo.modules.trimoengine
 
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Process
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
@@ -9,6 +10,7 @@ import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +33,8 @@ class TrimoEngineModule : Module() {
       }, "TrimoThumbnails")
     }
   }
+
+  private val proxyMetadata by lazy { ProxyMetadata(File(context.filesDir, "proxies")) }
 
   private val proxies = lazy {
     ProxyGenerator(context.applicationContext) { assetId, progress ->
@@ -93,6 +97,7 @@ class TrimoEngineModule : Module() {
 
     Function("reportFullyDrawn") {
       appContext.currentActivity?.reportFullyDrawn()
+      PreviewStartup.warm(context.applicationContext, thumbnailQueue.value)
     }
 
     RegisterActivityContracts {
@@ -202,7 +207,16 @@ class TrimoEngineModule : Module() {
     }
 
     AsyncFunction("probeVideo") { uri: String ->
-      VideoProbe.probe(context.applicationContext, uri)
+      val probe = VideoProbe.probe(context.applicationContext, uri)
+      val parsed = Uri.parse(uri)
+      if (parsed.scheme == "file") parsed.path?.let {
+        proxyMetadata.remember(File(it), probe.getValue("durationUs").toLong())
+      }
+      probe
+    }
+
+    Function("cachedProxy") { id: String, durationUs: Double ->
+      proxyMetadata.cached(id, durationUs.toLong())?.let { Uri.fromFile(it).toString() }
     }
 
     AsyncFunction("createProxy") { uri: String, assetId: String, promise: Promise ->

@@ -57,6 +57,7 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
     timesUs: number[],
     maxSize: number
   ): Promise<string[]>
+  cachedProxy?(assetId: string, durationUs: number): string | null
   createProxy(uri: string, assetId: string): Promise<string>
   extractFrame(
     uri: string,

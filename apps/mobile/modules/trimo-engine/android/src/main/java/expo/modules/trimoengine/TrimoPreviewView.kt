@@ -15,15 +15,11 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.effect.MultipleInputVideoGraph
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
-import androidx.media3.transformer.PreviewPlayers
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
@@ -77,12 +73,17 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private var redrawDeadlineMs = 0L
   private var surfaceRedrawPending = false
 
+  private val builds = PreviewBuilds.pending()
+
   private val playback = PreviewPlayback(
     handler, { player }, { live?.timeline?.durationUs ?: 0L }, ::emitTime,
+    { if (!scrubbing && !seekInFlight) seek((it + 1) * 1000.0) },
     { onPlaybackEnded(emptyMap<String, Any>()) },
   )
 
   private val seekTimeout = Runnable {
+    EngineTrace.begin("seek-timeout")
+    EngineTrace.end("seek-timeout")
     val showsEdit = seekShowsEdit
     onSeekSettled()
     if (!showsEdit) markApplied()
@@ -128,6 +129,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     }
 
     override fun onRenderedFirstFrame() {
+      EngineActivity.proxyWindow.rendered()
       trace("frame")
       // Not on READY: seeking while the previous frame is still in flight can hang Media3's flush.
       awaitingFirstFrame = false
@@ -156,11 +158,15 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   init {
     setBackgroundColor(Color.BLACK)
     surfaceView.holder.addCallback(object : SurfaceHolder.Callback {
+      private var initial = true
+
       override fun surfaceCreated(holder: SurfaceHolder) = Unit
       // A changed surface is blank until the player redraws it; a player swap waits for that.
       override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         heldFrame.showIfHeld()
-        if (!hasComposition) return
+        val firstSize = initial
+        initial = false
+        if (!hasComposition || (firstSize && awaitingFirstFrame)) return
         surfaceRedrawPending = true
         redrawDeadlineMs = SystemClock.uptimeMillis() + SURFACE_REDRAW_MS
       }
@@ -193,7 +199,11 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val canvasChanged = parsed.canvas != timeline?.canvas
     timeline = parsed
     if (canvasChanged) requestLayout()
-    if (!hasComposition) return applyTimeline()
+    val layered = OverlayLayers.isLayered(parsed)
+    if (!hasComposition) {
+      if (layered) EngineActivity.proxyWindow.opening(SystemClock.uptimeMillis())
+      return applyTimeline()
+    }
     val shown = live
     val next = parsed.withRealtimeMattes()
     if (shown != null && !timelineDirty && !building && shown.accepts(next)) {
@@ -206,7 +216,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     timelineDirty = true
     handler.removeCallbacks(applyPending)
     if (scrubbing) return
-    if (shown != null && (shown.timeline.durationUs != next.durationUs || shown.timeline.segments.size != next.segments.size)) {
+    if ((layered && player?.playWhenReady != true) ||
+      shown != null && (shown.timeline.durationUs != next.durationUs || shown.timeline.segments.size != next.segments.size)) {
       handler.post(applyPending)
       return
     }
@@ -231,7 +242,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   fun seek(timeUs: Double) {
     val targetMs = ceil(timeUs / 1000.0).toLong().coerceAtLeast(0L)
-    if (scrubbing) scrubTargetMs = targetMs
+    if (scrubbing) {
+      EngineActivity.proxyWindow.scrub(SystemClock.uptimeMillis())
+      scrubTargetMs = targetMs
+    }
     if (isShowing(targetMs)) {
       pendingSeekMs = C.TIME_UNSET
       return emitTime(targetMs)
@@ -244,6 +258,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (enabled == scrubbing) return
     scrubbing = enabled
     scrubPacing.reset()
+    EngineActivity.proxyWindow.scrub(SystemClock.uptimeMillis())
     if (enabled) {
       scrubTargetMs = C.TIME_UNSET
       player?.volume = 0f
@@ -278,6 +293,13 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   fun release() {
+    EngineActivity.proxyWindow.reset()
+    EngineTrace.end("timeline")
+    builds.clear()
+    releasePlayer()
+  }
+
+  private fun releasePlayer() {
     TRACED.forEach(EngineTrace::end)
     EngineActivity.previewPlaying = false
     scrubPacing.reset()
@@ -349,7 +371,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private fun onSurfaceSized() {
     val canvas = timeline?.canvas ?: return
-    if (awaitingSurface) return applyTimeline()
+    if (awaitingSurface || (player == null && !isAttachedToWindow)) return applyTimeline()
     if (!hasComposition) return
     val targetWidth = previewRenderWidth(canvas, surfaceView.width, surfaceView.height) ?: return
     if (abs(targetWidth - renderWidth) <= renderWidth * RESIZE_THRESHOLD) return
@@ -360,11 +382,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private fun ensurePlayer(layered: Boolean): CompositionPlayer {
     player?.let { return it }
-    val builder = PreviewPlayers.builder(context) { scrubbing }
-      .experimentalSetEnableReplayableCache(true)
-      .setLoadControl(previewLoadControl())
-    if (layered) builder.setVideoGraphFactory(MultipleInputVideoGraph.Factory())
-    return builder.build().also {
+    return PreviewStartup.take(context, layered) { scrubbing }.also {
       it.addListener(listener)
       it.setVideoSurfaceView(surfaceView)
       if (muted || scrubbing) it.volume = 0f
@@ -374,7 +392,12 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private fun applyTimeline() {
     val current = timeline ?: return
-    if (!isAttachedToWindow && player == null) return
+    val key = PreviewBuildKey.of(current, surfaceView.width, surfaceView.height)
+    // The composition needs no window, so it is built while the screen is still being attached.
+    if (!isAttachedToWindow && player == null) {
+      key?.let(builds::start)
+      return
+    }
     handler.removeCallbacks(resize)
     handler.removeCallbacks(applyPending)
     // Hidden behind another activity, nothing could redraw the surface when it comes back.
@@ -395,38 +418,28 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       return
     }
     timelineDirty = false
-    val width = previewRenderWidth(current.canvas, surfaceView.width, surfaceView.height)
-    awaitingSurface = width == null
-    if (width == null) return
-    val height = evenSize(width.toFloat() * current.canvas.height / current.canvas.width)
+    awaitingSurface = key == null
+    if (key == null) return
     val layered = OverlayLayers.isLayered(current)
     val previous = player
     if (previous != null && !heldFrame.holding) {
+      building = true
+      builds.start(key)
       val generation = buildGeneration
       return heldFrame.hold { if (generation == buildGeneration) applyTimeline() }
     }
     // A player fails or stalls on a replaced composition, so each one gets a new player.
     if (previous != null) {
       playOnApply = playOnApply || previous.playWhenReady
-      release()
+      releasePlayer()
     }
-    val next = LiveTimeline(current.withRealtimeMattes(), current.canvas.fps)
     val generation = ++buildGeneration
     building = true
-    builder.execute {
-      val composition = try {
-        CompositionFactory.build(next, width, height)
-      } catch (e: Exception) {
-        Log.e(TAG, "Composition failed", e)
-        handler.post {
-          if (generation != buildGeneration) return@post
-          building = false
-          reportError(e)
-        }
-        return@execute
-      }
-      handler.post {
-        if (generation == buildGeneration) applyComposition(next, composition, width, layered)
+    builds.take(key) { built ->
+      if (generation != buildGeneration) return@take
+      built.onSuccess { applyComposition(it.live, it.composition, key.width, layered) }.onFailure {
+        building = false
+        reportError(it as Exception)
       }
     }
   }
@@ -462,6 +475,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     handler.removeCallbacks(seekTimeout)
     awaitingFirstFrame = true
     prepareDeadlineMs = SystemClock.uptimeMillis() + PREPARE_TIMEOUT_MS
+    playback.transitions = MainTrack.hasTransitions(current)
     p.setComposition(composition, startMs)
     trace("composition set")
     if (p.playbackState == Player.STATE_IDLE) p.prepare()
@@ -573,15 +587,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private companion object {
     const val TAG = PREVIEW_TAG
     const val SEEK_TIMEOUT_MS = 500L
-    const val RESIZE_THRESHOLD = 0.1f
-    const val RESIZE_DEBOUNCE_MS = 250L
-    const val TIMELINE_DEBOUNCE_MS = 120L
-    const val REDRAW_FRAME_MS = 40L
     const val MAX_RECOVERIES = 2
     const val PREPARE_TIMEOUT_MS = 5000L
-    const val SURFACE_REDRAW_MS = 2000L
-    val TRACED = listOf("timeline", "seek", "scrub-settle", "play")
-
-    val builder: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "TrimoComposition") }
+    val TRACED = listOf("seek", "scrub-settle", "play")
   }
 }

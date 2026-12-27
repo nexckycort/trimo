@@ -1,6 +1,8 @@
 package expo.modules.trimoengine
 
 import android.os.Handler
+import android.os.SystemClock
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.CompositionPlayer
@@ -11,14 +13,28 @@ internal class PreviewPlayback(
   private val player: () -> CompositionPlayer?,
   private val durationUs: () -> Long,
   private val emitTime: (Long) -> Unit,
+  private val onStall: (Long) -> Unit,
   private val onEnded: () -> Unit,
 ) {
+  private val progress = TransitionProgress()
+  var transitions = false
+    set(value) {
+      field = value
+      progress.reset()
+    }
+
   private val tick = object : Runnable {
     override fun run() {
       val p = player() ?: return
-      if (p.currentPosition * 1000 >= durationUs()) return ended()
-      emitTime(p.currentPosition)
-      if (p.isPlaying) handler.postDelayed(this, TICK_MS)
+      val position = p.currentPosition
+      if (position * 1000 >= durationUs()) return ended()
+      if (!p.isPlaying) return
+      emitTime(position)
+      handler.postDelayed(this, TICK_MS)
+      if (transitions && progress.stalled(position, SystemClock.uptimeMillis())) {
+        Log.w("TrimoPreviewView", "Transition stalled at $position ms, state ${p.playbackState}")
+        onStall(position)
+      }
     }
   }
 
@@ -30,7 +46,9 @@ internal class PreviewPlayback(
       handler.post(tick)
       return
     }
-    player()?.let { emitTime(it.currentPosition) }
+    val p = player() ?: return
+    emitTime(p.currentPosition)
+    if (!p.playWhenReady) progress.reset()
   }
 
   fun ended() {
