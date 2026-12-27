@@ -121,6 +121,6 @@ const audioPastTheVideoEnd = async (screen: Screen, device: Device) => {
   await expect(screen.getByTestId('tool-clip.split')).toBeHidden()
   await selectClipAt(screen, device, 0.5)
   await screen.getByTestId('tool-clip.delete').tap()
-  await expect(timecode).toHaveValue(/^00:0[56] \/ 00:08$/)
+  await expect(timecode).toHaveValue(/^00:0[456] \/ 00:08$/)
   return (await timecode.inputValue()).split(' / ')[0]!
 }

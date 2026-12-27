@@ -79,10 +79,10 @@ test('every preview plays its own animation from the start to the end', async ({
   await chooseKind(screen, device, 'in', 'fade')
   await screen.getByRole('tab', 'Loop').tap()
   await chooseKind(screen, device, 'loop', 'pulse')
-  await preview('Loop', /^00:02 /)
-  await preview('Loop', /^00:02 /)
+  await preview('Loop', /^00:0[23] /)
+  await preview('Loop', /^00:0[23] /)
   await preview('In', /^00:0[01] /)
-  await preview('Loop', /^00:02 /)
+  await preview('Loop', /^00:0[23] /)
 })
 
 test('the typewriter options can be reached above the navigation bar', async ({

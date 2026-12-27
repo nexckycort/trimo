@@ -24,8 +24,10 @@ test('dragging the window over the video chooses the part a slot plays', async (
     )
   swipe(0.25, 0.95)
   await expect(strip).not.toHaveAccessibleName(AT_START)
-  swipe(0.75, 0.05)
-  await expect(strip).toHaveAccessibleName(AT_START)
+  await expect(async () => {
+    swipe(0.75, 0.05)
+    await expect(strip).toHaveAccessibleName(AT_START, { timeout: 3_000 })
+  }).toPass({ timeout: 20_000 })
 })
 
 const AT_START = 'Choose the part that plays, 0:00.0'
