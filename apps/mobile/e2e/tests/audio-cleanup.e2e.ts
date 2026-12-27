@@ -22,7 +22,7 @@ test('a clip can enhance its voice and reduce its noise', async ({
   await expect(enhance).not.toBeChecked()
 })
 
-test('extracted audio can lower itself under voices and measures them once', async ({
+test('extracted audio can lower itself under voices and undo the change', async ({
   device,
   screen,
 }) => {
@@ -37,6 +37,9 @@ test('extracted audio can lower itself under voices and measures them once', asy
   await expect(screen.getByText('Listening to the voices…')).toBeHidden({
     timeout: 30_000,
   })
+  await expect(
+    screen.getByText('Could not read the audio of a voice.')
+  ).toBeHidden()
   await screen.getByRole('button', 'Undo').tap()
   await expect(duck).not.toBeChecked()
   await expect(screen.getByRole('slider', /^Amount/)).toBeHidden()

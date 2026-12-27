@@ -1,5 +1,5 @@
 import { test } from '@e2e-dev/mobile'
-import { decodeProject, parseTransferCode } from '@trimo/core'
+import { decodeProject, incomingKey, parseTransferCode } from '@trimo/core'
 import { expect } from 'e2e'
 import { freshApp, mediaOptimized } from './support/app.ts'
 import { openFixtureProject } from './support/project.ts'
@@ -7,7 +7,6 @@ import {
   captionProject,
   connectPhone,
   forwardPhone,
-  projectKey,
 } from './support/transfer.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
@@ -36,7 +35,7 @@ test('a project sent from a PC arrives on the phone and opens', async ({
       throw new Error('The project was not accepted')
     const { id } = reply
     const projectUpload = await phone.client.upload(
-      projectKey(id, 'project.json'),
+      incomingKey(id, 'project.json'),
       project.files['project.json'],
       0
     )
@@ -45,7 +44,7 @@ test('a project sent from a PC arrives on the phone and opens', async ({
     const media = project.files['media/a.mp4']
     const half = Math.floor(media.length / 2)
     const first = await phone.client.upload(
-      projectKey(id, 'media/a.mp4'),
+      incomingKey(id, 'media/a.mp4'),
       media.subarray(0, half),
       0
     )
@@ -58,14 +57,14 @@ test('a project sent from a PC arrives on the phone and opens', async ({
       })
 
     const wrongOffset = await phone.client.upload(
-      projectKey(id, 'media/a.mp4'),
+      incomingKey(id, 'media/a.mp4'),
       media.subarray(half, Math.min(half + 256 * 1024, media.length)),
       half + 1
     )
     expect(wrongOffset.status).toBe(409)
     expect(await wrongOffset.json()).toEqual({ received: half })
     const second = await phone.client.upload(
-      projectKey(id, 'media/a.mp4'),
+      incomingKey(id, 'media/a.mp4'),
       media.subarray(half),
       half
     )

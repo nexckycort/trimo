@@ -2,7 +2,8 @@ import type { Device } from '@e2e-dev/mobile'
 import { type App, expect, type Screen } from 'e2e'
 import { adb, appData, PACKAGE, wipeAppData } from './adb.ts'
 import { createProject, freshApp } from './app.ts'
-import { type Fixture, openFixtureProject } from './project.ts'
+import type { Fixture } from './fixture.ts'
+import { openFixtureProject } from './project.ts'
 
 type Session = { app: App; device: Device; screen: Screen }
 

@@ -1,14 +1,13 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Locator, type Screen } from 'e2e'
-import { adb, density, PACKAGE } from './support/adb.ts'
-import { box } from './support/app.ts'
+import { adb, PACKAGE } from './support/adb.ts'
+import { expectAboveGestureBar, box } from './support/app.ts'
 import { pixelDifference, whiteShare } from './support/pixels.ts'
 import { openSeededProject } from './support/saved-project.ts'
 import { captureArea } from './support/screen-capture.ts'
 
 const SCRIPT = 'read these words aloud while the video plays behind them'
 const LONG_SCRIPT = Array.from({ length: 5 }, () => SCRIPT).join(' ')
-const GESTURE_CLEARANCE_DP = 40
 const VIDEO_MOVED = 0.01
 
 test.beforeEach(async ({ app, device, screen }) => {
@@ -71,12 +70,7 @@ test('the voice-over controls stay clear of the system gesture bar', async ({
   screen,
 }) => {
   const mute = await box(screen.getByRole('switch', 'Mute video'))
-  const height = Number(
-    /(\d+)x(\d+)\s*$/.exec(adb(device, 'shell', 'wm', 'size'))?.[2]
-  )
-  expect(height - mute.y - mute.height).toBeGreaterThan(
-    GESTURE_CLEARANCE_DP * density(device)
-  )
+  expectAboveGestureBar(device, mute)
 })
 
 const writeScript = async ({

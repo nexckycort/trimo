@@ -1,16 +1,17 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { latestExportMs } from './support/adb.ts'
+import { exportToGallery } from './support/exports.ts'
 import { centerBrightness } from './support/pixels.ts'
 import { openSeededProject } from './support/saved-project.ts'
 import {
+  AUDIO_LANE,
+  selectAudioAt,
   openTool,
   scrubBy,
   selectClipAt,
   tapTimeline,
 } from './support/timeline.ts'
-
-const AUDIO_LANE = 140
 
 test.beforeEach(async ({ app, device, screen }) => {
   await openSeededProject({ app, device, screen })
@@ -76,10 +77,7 @@ test('the project lasts as long as its audio, with black after the video, and ex
   await expect
     .poll(async () => centerBrightness(await preview.screenshot('past')))
     .toBeLessThan(BLACK)
-  await screen.getByTestId('export-start').tap()
-  await expect(screen.getByText('Saved to gallery')).toBeVisible({
-    timeout: 90_000,
-  })
+  await exportToGallery(screen)
   await expect.poll(() => latestExportMs(device)).toBeGreaterThan(7_900)
   expect(latestExportMs(device)).toBeLessThan(8_100)
 })
@@ -98,10 +96,7 @@ test('a sped audio clip keeps its speed through a split and exports whole', asyn
   await screen.getByRole('button', 'Done').tap()
   await screen.getByTestId('tool-audio.split').tap()
   await expect(timecode).toHaveValue(/ \/ 00:12$/)
-  await screen.getByTestId('export-start').tap()
-  await expect(screen.getByText('Saved to gallery')).toBeVisible({
-    timeout: 90_000,
-  })
+  await exportToGallery(screen)
   await expect.poll(() => latestExportMs(device)).toBeGreaterThan(11_900)
   expect(latestExportMs(device)).toBeLessThan(12_100)
 })
@@ -128,17 +123,4 @@ const audioPastTheVideoEnd = async (screen: Screen, device: Device) => {
   await screen.getByTestId('tool-clip.delete').tap()
   await expect(timecode).toHaveValue(/^00:0[56] \/ 00:08$/)
   return (await timecode.inputValue()).split(' / ')[0]!
-}
-
-const selectAudioAt = async (
-  screen: Screen,
-  device: Device,
-  seconds: number
-) => {
-  const split = screen.getByTestId('tool-audio.split')
-  await expect(async () => {
-    if (!(await split.isVisible()))
-      await tapTimeline(screen, device, seconds, AUDIO_LANE)
-    await expect(split).toBeVisible({ timeout: 3_000 })
-  }).toPass({ timeout: 20_000 })
 }

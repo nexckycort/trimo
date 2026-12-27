@@ -1,6 +1,6 @@
 import type { Device } from '@e2e-dev/mobile'
 import { type App, expect, type Locator, type Screen } from 'e2e'
-import { adb, PACKAGE, wipeAppData } from './adb.ts'
+import { density, adb, PACKAGE, wipeAppData } from './adb.ts'
 import { seedMedia } from './media.ts'
 
 export const freshApp = async ({
@@ -97,4 +97,48 @@ export const box = async (locator: Locator) => {
   const value = await locator.boundingBox()
   if (!value) throw new Error('The element has no box')
   return value
+}
+
+type Frame = { x: number; y: number; width: number; height: number }
+
+export const center = (frame: Frame) => at(frame, 0.5, 0.5)
+
+export const at = (frame: Frame, x: number, y: number) => ({
+  x: Math.round(frame.x + frame.width * x),
+  y: Math.round(frame.y + frame.height * y),
+})
+
+export const addText = async (screen: Screen, text: string) => {
+  await screen.getByTestId('tool-text').tap()
+  await screen.getByTestId('tool-text.add').tap()
+  await screen.getByRole('textbox', 'Text').fill(text)
+  await screen.getByRole('button', 'Save').tap()
+  await expect(screen.getByRole('heading', 'Edit text')).toBeHidden()
+}
+
+const GESTURE_CLEARANCE_DP = 40
+
+export const expectAboveGestureBar = (
+  device: Device,
+  area: { y: number; height: number }
+) => {
+  const height = Number(
+    /(\d+)x(\d+)\s*$/.exec(adb(device, 'shell', 'wm', 'size'))?.[2]
+  )
+  expect(height - area.y - area.height).toBeGreaterThan(
+    GESTURE_CLEARANCE_DP * density(device)
+  )
+}
+
+export const openTemplate = async (
+  screen: Screen,
+  id: string,
+  items: RegExp[]
+) => {
+  await screen.getByText('Templates', { exact: true }).first().tap()
+  const card = screen.getByTestId(id)
+  await screen.scrollUntilVisible(card)
+  await card.tap()
+  await pickSeededMany(screen, items)
+  await screen.getByRole('button', 'Next').tap()
 }

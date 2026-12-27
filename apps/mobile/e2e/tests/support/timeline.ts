@@ -254,3 +254,31 @@ export const openTool = async (
   }).toPass({ timeout: 40_000 })
   await tool.tap()
 }
+
+export const selectAudioAt = async (
+  screen: Screen,
+  device: Device,
+  seconds: number
+) => {
+  const split = screen.getByTestId('tool-audio.split')
+  await expect(async () => {
+    if (!(await split.isVisible()))
+      await tapTimeline(screen, device, seconds, AUDIO_LANE)
+    await expect(split).toBeVisible({ timeout: 3_000 })
+  }).toPass({ timeout: 20_000 })
+}
+
+export const AUDIO_LANE = 140
+
+export const addFadeAtCut = async (screen: Screen, device: Device) => {
+  await scrubBy(screen, device, 2)
+  await selectClipAt(screen, device, 0.5)
+  await screen.getByTestId('tool-clip.split').tap()
+  await device.back()
+  await expect(screen.getByTestId('tool-media')).toBeVisible()
+  await tapTimeline(screen, device, 0)
+  await expect(screen.getByRole('heading', 'Transition')).toBeVisible()
+  await screen.getByRole('button', 'Fade').tap()
+  await expect(screen.getByRole('button', 'Fade')).toBeSelected()
+  await device.back()
+}

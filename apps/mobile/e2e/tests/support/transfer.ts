@@ -7,16 +7,12 @@ import {
   decodePairReply,
   decodeProject,
   decodeTransferInfo,
-  incomingKey,
   parseTransferCode,
   type TransferRpc,
   toProjectArchive,
   toTransferManifest,
   transferFilePath,
   transferRpcPath,
-  type IncomingReply,
-  type IncomingStatus,
-  type TransferInfo,
   type TransferManifest,
 } from '@trimo/core'
 import { adb } from './adb.ts'
@@ -96,7 +92,7 @@ const createClient = (baseUrl: string, token: string) => {
   const rpc = async <A>(
     name: TransferRpc,
     body: unknown,
-    decode: (value: unknown) => A
+    decode: (value: unknown) => { _tag: 'None' } | { _tag: 'Some'; value: A }
   ) => {
     const response = await fetch(`${baseUrl}${transferRpcPath(name)}`, {
       method: 'POST',
@@ -104,14 +100,17 @@ const createClient = (baseUrl: string, token: string) => {
       body: JSON.stringify(body),
     })
     if (!response.ok) throw new Error(`RPC ${name} returned ${response.status}`)
-    return decode(await response.json())
+    const decoded = decode(await response.json())
+    if (decoded._tag === 'None')
+      throw new Error(`RPC ${name} sent an invalid reply`)
+    return decoded.value
   }
   return {
-    info: () => rpc('info', {}, decodeInfo),
+    info: () => rpc('info', {}, decodeTransferInfo),
     incoming: (manifest: TransferManifest) =>
-      rpc('incoming', manifest, decodeIncoming),
-    status: (id: string) => rpc('status', { id }, decodeStatus),
-    commit: (id: string) => rpc('commit', { id }, decodeStatus),
+      rpc('incoming', manifest, decodeIncomingReply),
+    status: (id: string) => rpc('status', { id }, decodeIncomingStatus),
+    commit: (id: string) => rpc('commit', { id }, decodeIncomingStatus),
     upload: async (key: string, bytes: Uint8Array, offset: number) =>
       fetch(`${baseUrl}${transferFilePath(key)}?offset=${offset}`, {
         method: 'PUT',
@@ -126,24 +125,3 @@ const createClient = (baseUrl: string, token: string) => {
     },
   }
 }
-
-const decodeInfo = (value: unknown): TransferInfo => {
-  const decoded = decodeTransferInfo(value)
-  if (decoded._tag === 'None')
-    throw new Error('The phone info reply is invalid')
-  return decoded.value
-}
-
-const decodeIncoming = (value: unknown): IncomingReply => {
-  const decoded = decodeIncomingReply(value)
-  if (decoded._tag === 'None') throw new Error('The incoming reply is invalid')
-  return decoded.value
-}
-
-const decodeStatus = (value: unknown): IncomingStatus => {
-  const decoded = decodeIncomingStatus(value)
-  if (decoded._tag === 'None') throw new Error('The status reply is invalid')
-  return decoded.value
-}
-
-export const projectKey = (id: string, path: string) => incomingKey(id, path)

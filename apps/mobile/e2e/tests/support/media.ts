@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import type { Device } from '@e2e-dev/mobile'
-import { adb } from './adb.ts'
+import { scanMedia, adb } from './adb.ts'
 
 const FIXTURES = resolve(import.meta.dirname, '../../fixtures/media')
 const DIR = '/sdcard/Pictures/trimo-e2e'
@@ -35,9 +35,5 @@ export const seedMedia = (device: Device) => {
     adb(device, 'push', resolve(FIXTURES, entry.file), `${DIR}/${entry.file}`)
     adb(device, 'shell', 'touch', '-t', entry.touched, `${DIR}/${entry.file}`)
   })
-  adb(
-    device,
-    'shell',
-    'content call --uri content://media/ --method scan_volume --arg external_primary'
-  )
+  scanMedia(device)
 }

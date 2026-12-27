@@ -1,5 +1,6 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Locator, type Screen } from 'e2e'
+import { center, at } from './support/app.ts'
 import { colorShare } from './support/pixels.ts'
 import { openSavedFixture } from './support/saved-project.ts'
 import { dragWithoutFling, openTool, scrubBy } from './support/timeline.ts'
@@ -118,28 +119,9 @@ const dragCaption = async (device: Device, caption: Locator, to: Point) => {
 const distance = async (locator: Locator, point: Point) =>
   Math.abs(center(await box(locator)).y - point.y)
 
-const at = (
-  frame: { x: number; y: number; width: number; height: number },
-  x: number,
-  y: number
-) => ({
-  x: Math.round(frame.x + frame.width * x),
-  y: Math.round(frame.y + frame.height * y),
-})
-
 const box = async (locator: Locator) => {
   await expect(locator).toBeVisible()
   const value = await locator.boundingBox()
   if (!value) throw new Error('The element has no box')
   return value
 }
-
-const center = (value: {
-  x: number
-  y: number
-  width: number
-  height: number
-}) => ({
-  x: Math.round(value.x + value.width / 2),
-  y: Math.round(value.y + value.height / 2),
-})

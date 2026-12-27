@@ -46,3 +46,11 @@ export const wipeAppData = (device: Device) => {
   adb(device, 'shell', 'am', 'force-stop', PACKAGE)
   appData(device, 'find . -mindepth 1 -delete')
 }
+
+export const scanMedia = (device: Device) => {
+  adb(
+    device,
+    'shell',
+    'content call --uri content://media/ --method scan_volume --arg external_primary'
+  )
+}

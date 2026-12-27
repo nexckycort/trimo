@@ -1,16 +1,11 @@
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { test, type Device } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { seed4kVideo } from './support/4k-media.ts'
 import { createProject, SEEDED } from './support/app.ts'
-import { pullLatestExport } from './support/exports.ts'
+import { probe, exportToGallery, pullLatestExport } from './support/exports.ts'
 import { openSeededProject } from './support/saved-project.ts'
-import {
-  cutOutMiddle,
-  scrubBy,
-  selectClipAt,
-  tapTimeline,
-} from './support/timeline.ts'
+import { addFadeAtCut, cutOutMiddle } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await openSeededProject({ app, device, screen })
@@ -28,16 +23,7 @@ test('a split with a fade transition exports video beyond the cut', async ({
   device,
   screen,
 }) => {
-  await scrubBy(screen, device, 2)
-  await selectClipAt(screen, device, 0.5)
-  await screen.getByTestId('tool-clip.split').tap()
-  await device.back()
-  await expect(screen.getByTestId('tool-media')).toBeVisible()
-  await tapTimeline(screen, device, 0)
-  await expect(screen.getByRole('heading', 'Transition')).toBeVisible()
-  await screen.getByRole('button', 'Fade').tap()
-  await expect(screen.getByRole('button', 'Fade')).toBeSelected()
-  await device.back()
+  await addFadeAtCut(screen, device)
   await expectExportWithoutBlack(device, screen)
 })
 
@@ -61,47 +47,16 @@ const expectExportWithoutBlack = async (device: Device, screen: Screen) => {
     .split(' / ')[1]!
     .split(':')
     .map(Number)
-  await screen.getByTestId('export-start').tap()
-  await expect(screen.getByText('Saved to gallery')).toBeVisible({
-    timeout: 90_000,
-  })
+  await exportToGallery(screen)
   const file = pullLatestExport(device)
   const duration = Number(
-    execFileSync(
-      'ffprobe',
-      [
-        '-v',
-        'error',
-        '-select_streams',
-        'v:0',
-        '-show_entries',
-        'stream=duration',
-        '-of',
-        'default=nw=1:nk=1',
-        file,
-      ],
-      { encoding: 'utf8' }
-    )
+    probe(file, 'stream=duration', '-select_streams', 'v:0')
   )
   expect(Math.round(duration * 30)).toBeGreaterThanOrEqual(
     (seconds[0]! * 60 + seconds[1]!) * 30 - 1
   )
-  const created = execFileSync(
-    'ffprobe',
-    [
-      '-v',
-      'error',
-      '-show_entries',
-      'format_tags=creation_time',
-      '-of',
-      'default=nw=1:nk=1',
-      file,
-    ],
-    { encoding: 'utf8' }
-  )
-  expect(Math.abs(Date.now() - Date.parse(created.trim()))).toBeLessThan(
-    MADE_NOW_MS
-  )
+  const created = probe(file, 'format_tags=creation_time')
+  expect(Math.abs(Date.now() - Date.parse(created))).toBeLessThan(MADE_NOW_MS)
   const decoded = spawnSync(
     'ffmpeg',
     [

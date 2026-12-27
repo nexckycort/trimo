@@ -3,7 +3,7 @@ import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { createProject, freshApp } from './support/app.ts'
 import { seedStereoVideo } from './support/audio-media.ts'
-import { pullLatestExport } from './support/exports.ts'
+import { exportToGallery, pullLatestExport } from './support/exports.ts'
 
 const CLIPS = [
   {
@@ -32,10 +32,7 @@ for (const clip of CLIPS)
       clip.touched
     )
     await createProject(screen, [clip.item])
-    await screen.getByTestId('export-start').tap()
-    await expect(screen.getByText('Saved to gallery')).toBeVisible({
-      timeout: 90_000,
-    })
+    await exportToGallery(screen)
 
     const decoded = spawnSync(
       'ffmpeg',

@@ -4,7 +4,7 @@ import { clearLog, playbackErrors } from './support/adb.ts'
 import { pickSeeded, SEEDED, tapOnceSettled } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
 import { openSeededProject } from './support/saved-project.ts'
-import { scrubBy, selectClipAt, tapTimeline } from './support/timeline.ts'
+import { addFadeAtCut, scrubBy } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await openSeededProject({ app, device, screen })
@@ -69,16 +69,7 @@ test('a transition is added on the cut between two clips and playback runs throu
   device,
   screen,
 }) => {
-  await scrubBy(screen, device, 2)
-  await selectClipAt(screen, device, 0.5)
-  await screen.getByTestId('tool-clip.split').tap()
-  await device.back()
-  await expect(screen.getByTestId('tool-media')).toBeVisible()
-  await tapTimeline(screen, device, 0)
-  await expect(screen.getByRole('heading', 'Transition')).toBeVisible()
-  await screen.getByRole('button', 'Fade').tap()
-  await expect(screen.getByRole('button', 'Fade')).toBeSelected()
-  await device.back()
+  await addFadeAtCut(screen, device)
   await scrubBy(screen, device, -1)
   const preview = screen.getByTestId('preview')
   const before = await preview.screenshot('before-fade')

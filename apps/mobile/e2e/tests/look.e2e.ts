@@ -1,8 +1,8 @@
-import { test } from '@e2e-dev/mobile'
-import { expect, type Locator } from 'e2e'
+import { type Device, test } from '@e2e-dev/mobile'
+import { expect, type Locator, type Screen } from 'e2e'
 import { adb, PACKAGE } from './support/adb.ts'
 import { box, killAndRelaunch } from './support/app.ts'
-import { pixelDifference } from './support/pixels.ts'
+import { settled, pixelDifference } from './support/pixels.ts'
 import { openSeededProject } from './support/saved-project.ts'
 import {
   dragWithoutFling,
@@ -26,20 +26,7 @@ test('raising the exposure brightens the preview and Apply to all copies it', as
 }) => {
   const preview = screen.getByTestId('preview')
   await screen.getByRole('tab', 'Adjust').tap()
-  await screen.getByTestId('adjust-exposure').tap()
-  const before = await settled(preview, 'before')
-  const slider = await box(screen.getByRole('slider', /^Exposure/))
-  const y = Math.round(slider.y + slider.height / 2)
-  dragWithoutFling(
-    device,
-    { x: Math.round(slider.x + slider.width / 2), y },
-    { x: Math.round(slider.x + slider.width - 4), y }
-  )
-  await expect
-    .poll(async () =>
-      pixelDifference(before, await preview.screenshot('exposed'))
-    )
-    .toBeGreaterThan(CHANGED)
+  await raiseExposure(screen, device, preview)
 
   await screen.getByTestId('adjust-apply-all').tap()
   await expect(
@@ -58,7 +45,7 @@ test('a saved preset survives a restart and applies its look', async ({
   await screen.getByRole('tab', 'Filters').tap()
   await screen.getByTestId('filter-tab-classic').tap()
   await screen.getByRole('button', 'B&W').tap()
-  const graded = await settled(preview, 'graded')
+  const graded = await settled(preview, 'graded', SAME)
   await screen.getByRole('tab', 'Presets').tap()
   await screen.getByTestId('preset-save').tap()
   await screen.getByRole('button', 'Save').tap()
@@ -117,20 +104,7 @@ test('the Adjust tool copies the adjustments and pastes them back in one step', 
   await openTool(screen, device, screen.getByTestId('tool-clip.adjust'))
   await expect(screen.getByRole('button', 'Reset')).toBeVisible()
   await expect(screen.getByTestId('adjust-paste')).toBeDisabled()
-  await screen.getByTestId('adjust-exposure').tap()
-  const before = await settled(preview, 'neutral')
-  const slider = await box(screen.getByRole('slider', /^Exposure/))
-  const y = Math.round(slider.y + slider.height / 2)
-  dragWithoutFling(
-    device,
-    { x: Math.round(slider.x + slider.width / 2), y },
-    { x: Math.round(slider.x + slider.width - 4), y }
-  )
-  await expect
-    .poll(async () =>
-      pixelDifference(before, await preview.screenshot('exposed'))
-    )
-    .toBeGreaterThan(CHANGED)
+  const before = await raiseExposure(screen, device, preview)
 
   await screen.getByTestId('adjust-copy').tap()
   await expect(screen.getByText('Adjustments copied')).toBeVisible()
@@ -157,7 +131,7 @@ test('the preview follows the Brightness slider before it is released and one un
   await screen.getByRole('button', 'Done').tap()
   await openTool(screen, device, screen.getByTestId('tool-clip.adjust'))
   await screen.getByTestId('adjust-brightness').tap()
-  const before = await settled(preview, 'neutral')
+  const before = await settled(preview, 'neutral', SAME)
   const slider = await box(screen.getByRole('slider', BRIGHTNESS))
   const y = Math.round(slider.y + slider.height / 2)
   const drag = holdDrag(
@@ -224,14 +198,24 @@ const SECOND_CLIP_S = 2.8
 const CHANGED = 0.03
 const SAME = 0.004
 
-const settled = async (preview: Locator, name: string) => {
+const raiseExposure = async (
+  screen: Screen,
+  device: Device,
+  preview: Locator
+) => {
+  await screen.getByTestId('adjust-exposure').tap()
+  const before = await settled(preview, 'neutral', SAME)
+  const slider = await box(screen.getByRole('slider', /^Exposure/))
+  const y = Math.round(slider.y + slider.height / 2)
+  dragWithoutFling(
+    device,
+    { x: Math.round(slider.x + slider.width / 2), y },
+    { x: Math.round(slider.x + slider.width - 4), y }
+  )
   await expect
     .poll(async () =>
-      pixelDifference(
-        await preview.screenshot(`${name}-first`),
-        await preview.screenshot(`${name}-second`)
-      )
+      pixelDifference(before, await preview.screenshot('exposed'))
     )
-    .toBeLessThan(SAME)
-  return preview.screenshot(name)
+    .toBeGreaterThan(CHANGED)
+  return before
 }

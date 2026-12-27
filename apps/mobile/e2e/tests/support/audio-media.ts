@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Device } from '@e2e-dev/mobile'
-import { adb } from './adb.ts'
+import { scanMedia, adb } from './adb.ts'
 
 export const seedStereoVideo = (
   device: Device,
@@ -51,9 +51,5 @@ export const pushVideo = (
   const target = `/sdcard/Pictures/${name}.mp4`
   adb(device, 'push', file, target)
   adb(device, 'shell', 'touch', '-t', touched, target)
-  adb(
-    device,
-    'shell',
-    'content call --uri content://media/ --method scan_volume --arg external_primary'
-  )
+  scanMedia(device)
 }

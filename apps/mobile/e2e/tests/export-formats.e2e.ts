@@ -1,6 +1,7 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { adb } from './support/adb.ts'
+import { exportToGallery } from './support/exports.ts'
 import { openSeededProject, openSavedFixture } from './support/saved-project.ts'
 
 const EXPORT_TIMEOUT = 120_000
@@ -15,6 +16,7 @@ test.describe('without captions', () => {
     device,
     screen,
   }) => {
+    const previous = latestGif(device)
     await pickFormat(screen, 'GIF')
     await expect(screen.getByText('Width')).toBeVisible()
     await expect(screen.getByText('Resolution')).toBeHidden()
@@ -24,7 +26,9 @@ test.describe('without captions', () => {
       timeout: EXPORT_TIMEOUT,
     })
     await expect(screen.getByRole('button', 'Share')).toBeVisible()
-    expect(latestImage(device, 'image/gif')).toContain('.gif')
+    const saved = latestGif(device)
+    expect(saved).toBeDefined()
+    expect(saved).not.toBe(previous)
     await screen.getByRole('button', 'Done').tap()
     await expect(screen.getByTestId('timecode')).toBeVisible()
   })
@@ -54,12 +58,12 @@ test.describe('without captions', () => {
     await screen.getByLabel(/^10 MB$/).tap()
     await expect(screen.getByText('Lowers the quality to fit')).toBeVisible()
     await screen.getByLabel(/^Custom$/).tap()
-    await screen.getByTestId('export-size-custom').fill('8')
+    const custom = screen.getByTestId('export-size-custom')
+    await custom.fill('')
+    await expect(screen.getByTestId('export-start')).toBeDisabled()
+    await custom.fill('8')
     await screen.scrollUntilVisible(screen.getByText(/Estimated file size/))
-    await screen.getByTestId('export-start').tap()
-    await expect(screen.getByText('Saved to gallery')).toBeVisible({
-      timeout: EXPORT_TIMEOUT,
-    })
+    await exportToGallery(screen, EXPORT_TIMEOUT)
     expect(latestVideoBytes(device)).toBeLessThanOrEqual(8 * 1024 * 1024)
   })
 
@@ -92,12 +96,20 @@ test.describe('with captions', () => {
   test('the video export also hands over the subtitle files', async ({
     screen,
   }) => {
-    await screen.getByRole('switch', 'Also save subtitles').tap()
+    const subtitles = screen.getByRole('switch', 'Also save subtitles')
+    await subtitles.tap()
+    const vtt = screen.getByLabel(/^VTT$/)
+    await vtt.tap()
+    const settings = screen.getByTestId('export-settings')
+    await settings.tap()
+    await expect(vtt).toBeHidden()
+    await settings.tap()
+    await subtitles.tap()
+    await expect(vtt).toBeHidden()
+    await subtitles.tap()
+    await expect(vtt).toBeChecked()
     await screen.getByLabel(/^Both$/).tap()
-    await screen.getByTestId('export-start').tap()
-    await expect(screen.getByText('Saved to gallery')).toBeVisible({
-      timeout: EXPORT_TIMEOUT,
-    })
+    await exportToGallery(screen, EXPORT_TIMEOUT)
     await expect(screen.getByRole('button', 'Share .srt')).toBeVisible()
     await expect(screen.getByRole('button', 'Share .vtt')).toBeVisible()
     await expect(screen.getByRole('button', 'Share')).toBeVisible()
@@ -107,12 +119,14 @@ test.describe('with captions', () => {
 const pickFormat = (screen: Screen, label: 'GIF' | 'Audio' | 'FCPXML') =>
   screen.getByRole('radio', label).tap()
 
-const latestImage = (device: Device, mimeType: string) =>
-  adb(
-    device,
-    'shell',
-    `content query --uri content://media/external/images/media --projection _display_name --where "mime_type='${mimeType}'" --sort "date_added DESC"`
-  )
+const latestGif = (device: Device) =>
+  /^Row: 0 _id=(\d+), _display_name=.+\.gif$/im.exec(
+    adb(
+      device,
+      'shell',
+      `content query --uri content://media/external/images/media --projection _id:_display_name --where "mime_type='image/gif'" --sort "_id DESC"`
+    )
+  )?.[1]
 
 const latestDownload = (device: Device) =>
   adb(

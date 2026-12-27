@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/mobile'
-import { expect } from 'e2e'
 import { freshApp } from './support/app.ts'
+import { exportToGallery } from './support/exports.ts'
 import { openFixtureProject } from './support/project.ts'
 
 test('a project with many clips and transitions exports every time', async ({
@@ -10,8 +10,5 @@ test('a project with many clips and transitions exports every time', async ({
 }) => {
   await freshApp({ app, device, screen })
   await openFixtureProject(device, screen, 'many-cuts')
-  await screen.getByTestId('export-start').tap()
-  await expect(screen.getByText('Saved to gallery')).toBeVisible({
-    timeout: 120_000,
-  })
+  await exportToGallery(screen, 120_000)
 })

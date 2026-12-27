@@ -1,10 +1,13 @@
-import { type Device, test } from '@e2e-dev/mobile'
+import { test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { pickSeeded, SEEDED } from './support/app.ts'
 import { openSeededProject } from './support/saved-project.ts'
-import { scrubBy, tapTimeline } from './support/timeline.ts'
-
-const AUDIO_LANE = 140
+import {
+  AUDIO_LANE,
+  selectAudioAt,
+  scrubBy,
+  tapTimeline,
+} from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await openSeededProject({ app, device, screen })
@@ -17,9 +20,7 @@ test('the sound of another video is added as an audio clip at the playhead', asy
   const split = screen.getByTestId('tool-audio.split')
   const timecode = screen.getByTestId('timecode')
   await scrubBy(screen, device, 2)
-  await screen.getByTestId('tool-audio').tap()
-  await screen.getByTestId('tool-audio.fromVideo').tap()
-  await pickSeeded(screen, SEEDED.b)
+  await addSoundOf(screen, SEEDED.b)
   await expect(split).toBeVisible({ timeout: 30_000 })
   await expect(timecode).toHaveValue(/ \/ 00:08$/)
   await device.back()
@@ -54,9 +55,7 @@ test('a sound added where playback ended follows the last one on its track', asy
 })
 
 test('a video without sound adds nothing and says so', async ({ screen }) => {
-  await screen.getByTestId('tool-audio').tap()
-  await screen.getByTestId('tool-audio.fromVideo').tap()
-  await pickSeeded(screen, SEEDED.silent)
+  await addSoundOf(screen, SEEDED.silent)
   await expect(screen.getByTestId('toast')).toHaveText(
     'This video has no sound.',
     { timeout: 30_000 }
@@ -71,17 +70,4 @@ const addSoundOf = async (screen: Screen, item: RegExp) => {
     await screen.getByTestId('tool-audio').tap()
   await fromVideo.tap()
   await pickSeeded(screen, item)
-}
-
-const selectAudioAt = async (
-  screen: Screen,
-  device: Device,
-  seconds: number
-) => {
-  const split = screen.getByTestId('tool-audio.split')
-  await expect(async () => {
-    if (!(await split.isVisible()))
-      await tapTimeline(screen, device, seconds, AUDIO_LANE)
-    await expect(split).toBeVisible({ timeout: 3_000 })
-  }).toPass({ timeout: 20_000 })
 }

@@ -4,7 +4,7 @@ import { playbackErrors } from './support/adb.ts'
 import {
   freshApp,
   mediaOptimized,
-  pickSeededMany,
+  openTemplate,
   SEEDED,
 } from './support/app.ts'
 
@@ -14,10 +14,7 @@ test('the year-end template turns a few picks into a full video', async ({
   screen,
 }) => {
   await freshApp({ app, device, screen })
-  await screen.getByText('Templates', { exact: true }).first().tap()
-  await screen.getByTestId('template-year-end').tap()
-  await pickSeededMany(screen, [SEEDED.a, SEEDED.logo])
-  await screen.getByRole('button', 'Next').tap()
+  await openTemplate(screen, 'template-year-end', [SEEDED.a, SEEDED.logo])
 
   await expect(screen.getByTestId('timecode')).toHaveValue(/ \/ 00:31$/, {
     timeout: 30_000,

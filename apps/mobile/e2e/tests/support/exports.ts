@@ -3,6 +3,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Device } from '@e2e-dev/mobile'
+import { expect, type Screen } from 'e2e'
 import { adb } from './adb.ts'
 
 export const pullLatestExport = (device: Device) => {
@@ -31,3 +32,24 @@ export const exportedCornerColor = (file: string) => [
     '-',
   ]),
 ]
+
+export const exportToGallery = async (screen: Screen, timeout = 90_000) => {
+  await screen.getByTestId('export-start').tap()
+  await expect(screen.getByText('Saved to gallery')).toBeVisible({ timeout })
+}
+
+export const probe = (file: string, entries: string, ...select: string[]) =>
+  execFileSync(
+    'ffprobe',
+    [
+      '-v',
+      'error',
+      ...select,
+      '-show_entries',
+      entries,
+      '-of',
+      'default=nw=1:nk=1',
+      file,
+    ],
+    { encoding: 'utf8' }
+  ).trim()

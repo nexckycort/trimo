@@ -4,9 +4,13 @@ import { density } from './support/adb.ts'
 import { box } from './support/app.ts'
 import { shadedShare } from './support/pixels.ts'
 import { openSavedFixture } from './support/saved-project.ts'
-import { openTool, selectClipAt, timelinePoint } from './support/timeline.ts'
+import {
+  AUDIO_LANE,
+  openTool,
+  selectClipAt,
+  timelinePoint,
+} from './support/timeline.ts'
 
-const AUDIO_LANE = 140
 const LANE_INSIDE_DP = 20
 const PX_PER_SECOND = 60
 

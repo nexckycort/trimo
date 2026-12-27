@@ -4,7 +4,7 @@ import { playbackErrors } from './support/adb.ts'
 import {
   freshApp,
   mediaOptimized,
-  pickSeededMany,
+  openTemplate,
   SEEDED,
 } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
@@ -15,12 +15,7 @@ test('the nested videos template plays each video inside the next one', async ({
   screen,
 }) => {
   await freshApp({ app, device, screen })
-  await screen.getByText('Templates', { exact: true }).first().tap()
-  const card = screen.getByTestId('template-nested-videos')
-  await screen.scrollUntilVisible(card)
-  await card.tap()
-  await pickSeededMany(screen, [SEEDED.a, SEEDED.b])
-  await screen.getByRole('button', 'Next').tap()
+  await openTemplate(screen, 'template-nested-videos', [SEEDED.a, SEEDED.b])
 
   const timecode = screen.getByTestId('timecode')
   await expect(timecode).toHaveValue(/ \/ 00:0[45]$/, { timeout: 30_000 })

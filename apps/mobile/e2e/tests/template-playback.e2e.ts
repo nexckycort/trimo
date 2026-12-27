@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
-import { box, freshApp, pickSeededMany, SEEDED } from './support/app.ts'
+import { box, freshApp, openTemplate, SEEDED } from './support/app.ts'
 
 test('tapping a slot plays from it, and the bar moves the video to any moment', async ({
   app,
@@ -8,10 +8,7 @@ test('tapping a slot plays from it, and the bar moves the video to any moment', 
   screen,
 }) => {
   await freshApp({ app, device, screen })
-  await screen.getByText('Templates', { exact: true }).first().tap()
-  await screen.getByTestId('template-year-end').tap()
-  await pickSeededMany(screen, [SEEDED.a, SEEDED.logo])
-  await screen.getByRole('button', 'Next').tap()
+  await openTemplate(screen, 'template-year-end', [SEEDED.a, SEEDED.logo])
   const timecode = screen.getByTestId('timecode')
   await expect(timecode).toBeVisible({ timeout: 30_000 })
 

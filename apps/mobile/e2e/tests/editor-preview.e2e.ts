@@ -1,9 +1,13 @@
 import { setTimeout } from 'node:timers/promises'
 import { test } from '@e2e-dev/mobile'
 import { expect, type Locator } from 'e2e'
-import { adb, clearLog, density, playbackErrors } from './support/adb.ts'
-import { SEEDED } from './support/app.ts'
-import { pictureDifference, pixelDifference } from './support/pixels.ts'
+import { adb, clearLog, playbackErrors } from './support/adb.ts'
+import { expectAboveGestureBar, center, box, SEEDED } from './support/app.ts'
+import {
+  settled,
+  pictureDifference,
+  pixelDifference,
+} from './support/pixels.ts'
 import { openSeededProject } from './support/saved-project.ts'
 import {
   dragWithoutFling,
@@ -195,12 +199,7 @@ test('the first and last transform sliders drag, clear of the system gesture bar
   const rotation = screen.getByRole('slider', /^Rotation, /)
   await screen.scrollUntilVisible(rotation)
   const last = await box(rotation)
-  const height = Number(
-    /(\d+)x(\d+)\s*$/.exec(adb(device, 'shell', 'wm', 'size'))?.[2]
-  )
-  expect(height - last.y - last.height).toBeGreaterThan(
-    GESTURE_CLEARANCE_DP * density(device)
-  )
+  expectAboveGestureBar(device, last)
   for (const [untouched, direction] of [
     ['Position X, 0', 'up'],
     ['Rotation, 0°', 'down'],
@@ -213,7 +212,6 @@ test('the first and last transform sliders drag, clear of the system gesture bar
   }
 })
 
-const GESTURE_CLEARANCE_DP = 40
 const REPEATS = [0, 1, 2, 3]
 const SETTLE_MS = 3_000
 const SAME = 0.004
@@ -223,18 +221,6 @@ const SAMPLES = [0, 1, 2, 3, 4, 5]
 const SAMPLE_GAP_MS = 400
 
 const MOVING_GRADIENT_BAND = { top: 0.76, bottom: 0.86 }
-
-const settled = async (preview: Locator, name: string) => {
-  await expect
-    .poll(async () =>
-      pixelDifference(
-        await preview.screenshot(`${name}-first`),
-        await preview.screenshot(`${name}-second`)
-      )
-    )
-    .toBe(0)
-  return preview.screenshot(name)
-}
 
 const expectSameVideoFrame = async (
   reference: string,
@@ -252,19 +238,3 @@ const expectSameVideoFrame = async (
     await setTimeout(SAMPLE_GAP_MS)
   }
 }
-
-const box = async (locator: Locator) => {
-  const value = await locator.boundingBox()
-  if (!value) throw new Error('The element has no box')
-  return value
-}
-
-const center = (value: {
-  x: number
-  y: number
-  width: number
-  height: number
-}) => ({
-  x: Math.round(value.x + value.width / 2),
-  y: Math.round(value.y + value.height / 2),
-})

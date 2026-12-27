@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Device } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
-import { adb } from './adb.ts'
+import { scanMedia, adb } from './adb.ts'
 
 export const pushDownload = (
   device: Device,
@@ -13,11 +13,7 @@ export const pushDownload = (
   const local = join(mkdtempSync(join(tmpdir(), 'trimo-e2e-')), name)
   writeFileSync(local, content)
   adb(device, 'push', local, `/sdcard/Download/${name}`)
-  adb(
-    device,
-    'shell',
-    'content call --uri content://media/ --method scan_volume --arg external_primary'
-  )
+  scanMedia(device)
 }
 
 export const pickDownload = async (screen: Screen, name: string) => {

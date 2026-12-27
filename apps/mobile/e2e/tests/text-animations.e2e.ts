@@ -5,9 +5,9 @@ import { setTimeout } from 'node:timers/promises'
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Locator, type Screen } from 'e2e'
 import { PNG } from 'pngjs'
-import { adb, density } from './support/adb.ts'
-import { box, killAndRelaunch } from './support/app.ts'
-import { pullLatestExport } from './support/exports.ts'
+import { density } from './support/adb.ts'
+import { expectAboveGestureBar, box, killAndRelaunch } from './support/app.ts'
+import { exportToGallery, pullLatestExport } from './support/exports.ts'
 import { whiteShare } from './support/pixels.ts'
 import { openSeededProject } from './support/saved-project.ts'
 import { dragWithoutFling, openTool, scrubBy } from './support/timeline.ts'
@@ -99,12 +99,7 @@ test('the typewriter options can be reached above the navigation bar', async ({
     { x: Math.round(x), y: Math.round(duration.y - 2 * duration.height) }
   )
   const letter = await box(screen.getByRole('radio', 'Letter'))
-  const height = Number(
-    /(\d+)x(\d+)\s*$/.exec(adb(device, 'shell', 'wm', 'size'))?.[2]
-  )
-  expect(height - letter.y - letter.height).toBeGreaterThan(
-    GESTURE_CLEARANCE_DP * density(device)
-  )
+  expectAboveGestureBar(device, letter)
 })
 
 test('a typewriter text is whole when it ends, and scrubbing back types it again', async ({
@@ -133,10 +128,7 @@ test('an animated text looks the same in the export as in the preview', async ({
   await openTool(screen, device, screen.getByTestId('tool-text.animation'))
   await chooseKind(screen, device, 'in', 'typewriter')
   await screen.getByRole('button', 'Done').tap()
-  await screen.getByTestId('export-start').tap()
-  await expect(screen.getByText('Saved to gallery')).toBeVisible({
-    timeout: 90_000,
-  })
+  await exportToGallery(screen)
   const file = pullLatestExport(device)
   const [start, middle, whole] = [0, 0.4, 2].map((at) => exportedInk(file, at))
   expect(start!).toBeLessThan(HIDDEN)
@@ -146,7 +138,6 @@ test('an animated text looks the same in the export as in the preview', async ({
 })
 
 const LOOP_PREVIEW_MS = 2_500
-const GESTURE_CLEARANCE_DP = 40
 const HIDDEN = 0.02
 const WHOLE = 0.1
 const BAND = { top: 0.77, height: 0.06 }

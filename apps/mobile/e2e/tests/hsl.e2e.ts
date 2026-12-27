@@ -1,9 +1,9 @@
 import { test } from '@e2e-dev/mobile'
-import { expect, type Locator, type Screen } from 'e2e'
-import { box, killAndRelaunch } from './support/app.ts'
-import { pixelDifference } from './support/pixels.ts'
+import { expect, type Screen } from 'e2e'
+import { at, box, center, killAndRelaunch } from './support/app.ts'
+import { settled, pixelDifference } from './support/pixels.ts'
 import { openSeededProject } from './support/saved-project.ts'
-import { openTool, selectClipAt } from './support/timeline.ts'
+import { dragWithoutFling, openTool, selectClipAt } from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await openSeededProject({ app, device, screen })
@@ -17,7 +17,7 @@ test('grading a color range previews live, toggles before and after, and applies
   const preview = screen.getByTestId('preview')
   await openTool(screen, device, screen.getByTestId('tool-clip.hsl'))
   await expect(screen.getByRole('heading', 'HSL')).toBeVisible()
-  const original = await settled(preview, 'original')
+  const original = await settled(preview, 'original', SAME)
 
   await screen.getByRole('button', 'Red only').tap()
   await expect
@@ -25,7 +25,7 @@ test('grading a color range previews live, toggles before and after, and applies
       pixelDifference(original, await preview.screenshot('graded'))
     )
     .toBeGreaterThan(CHANGED)
-  const graded = await settled(preview, 'graded-settled')
+  const graded = await settled(preview, 'graded-settled', SAME)
 
   await screen.getByRole('button', 'Show before').tap()
   await expect
@@ -51,12 +51,12 @@ test('an applied grade survives a restart, shows its recipe and Remove restores 
 }) => {
   const preview = screen.getByTestId('preview')
   await openTool(screen, device, screen.getByTestId('tool-clip.hsl'))
-  const original = await settled(preview, 'original')
+  const original = await settled(preview, 'original', SAME)
   await screen.getByRole('button', 'Red only').tap()
   await tapApply(screen)
   await expect(screen.getByText('HSL applied')).toBeVisible()
   await expect(screen.getByText('HSL applied')).toBeHidden()
-  const graded = await settled(preview, 'graded')
+  const graded = await settled(preview, 'graded', SAME)
   expect(pixelDifference(original, graded)).toBeGreaterThan(CHANGED)
 
   await killAndRelaunch(app, device)
@@ -83,7 +83,7 @@ test('one undo after Apply restores the ungraded picture', async ({
 }) => {
   const preview = screen.getByTestId('preview')
   await openTool(screen, device, screen.getByTestId('tool-clip.hsl'))
-  const original = await settled(preview, 'original')
+  const original = await settled(preview, 'original', SAME)
   await screen.getByRole('button', 'Red only').tap()
   await tapApply(screen)
   await expect(screen.getByText('HSL applied')).toBeVisible()
@@ -110,15 +110,12 @@ test('the grade stays on the preview after an edit and after undoing it', async 
   await screen.getByTestId('adjust-brightness').tap()
   const brightness = screen.getByRole('slider', BRIGHTNESS)
   const slider = await box(brightness)
-  await screen.tapAt({
-    x: Math.round(slider.x + slider.width * 0.85),
-    y: Math.round(slider.y + slider.height / 2),
-  })
-  await expect(brightness).toHaveAccessibleName('Brightness, +1')
+  dragWithoutFling(device, center(slider), at(slider, 0.7, 0.5))
+  await expect(brightness).toHaveAccessibleName(/^Brightness, \+\d+$/)
   await screen.getByRole('button', 'Done').tap()
 
   await openTool(screen, device, screen.getByTestId('tool-clip.hsl'))
-  const original = await settled(preview, 'original')
+  const original = await settled(preview, 'original', SAME)
   await screen.getByRole('button', 'Red only').tap()
   await expect
     .poll(async () =>
@@ -126,20 +123,35 @@ test('the grade stays on the preview after an edit and after undoing it', async 
     )
     .toBeGreaterThan(CHANGED)
 
+  const graded = await settled(preview, 'before-undo', SAME)
   await screen.getByRole('button', 'Undo').tap()
   await expect(screen.getByRole('button', 'Redo')).toBeEnabled()
   await expect
     .poll(async () =>
-      pixelDifference(original, await preview.screenshot('after-undo'))
+      pixelDifference(graded, await preview.screenshot('undoing'))
     )
-    .toBeGreaterThan(CHANGED)
-
-  await screen.getByRole('button', 'Redo').tap()
+    .toBeGreaterThan(SAME)
+  const undone = await settled(preview, 'after-undo', SAME)
+  await screen.getByRole('button', 'Show before').tap()
   await expect
     .poll(async () =>
-      pixelDifference(original, await preview.screenshot('after-redo'))
+      pixelDifference(undone, await preview.screenshot('ungraded'))
     )
     .toBeGreaterThan(CHANGED)
+  await screen.getByRole('button', 'Show after').tap()
+  await expect
+    .poll(async () =>
+      pixelDifference(undone, await preview.screenshot('restored'))
+    )
+    .toBeLessThan(SAME)
+
+  await screen.getByRole('button', 'Redo').tap()
+  await expect(screen.getByRole('button', 'Redo')).toBeDisabled()
+  await expect
+    .poll(async () =>
+      pixelDifference(graded, await preview.screenshot('after-redo'))
+    )
+    .toBeLessThan(SAME)
 })
 
 const tapApply = async (screen: Screen) => {
@@ -151,15 +163,3 @@ const tapApply = async (screen: Screen) => {
 const BRIGHTNESS = /^Brightness, /
 const CHANGED = 0.03
 const SAME = 0.004
-
-const settled = async (preview: Locator, name: string) => {
-  await expect
-    .poll(async () =>
-      pixelDifference(
-        await preview.screenshot(`${name}-first`),
-        await preview.screenshot(`${name}-second`)
-      )
-    )
-    .toBeLessThan(SAME)
-  return preview.screenshot(name)
-}

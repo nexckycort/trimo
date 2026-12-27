@@ -1,9 +1,11 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { density } from './support/adb.ts'
+import { box } from './support/app.ts'
 import { centerBrightness } from './support/pixels.ts'
 import { openSeededProject } from './support/saved-project.ts'
 import {
+  AUDIO_LANE,
   cutOutMiddle,
   dragTimeline,
   dragWithoutFling,
@@ -17,7 +19,6 @@ import {
 const TRIM_HANDLE = 7 / 60
 const TEXT_LANE = 202
 const TEXT_SECONDS = 3
-const AUDIO_LANE = 140
 const PAST_THE_VIDEO = /^00:(09|[1-5]\d) \/ 00:(09|[1-5]\d)$/
 const BLACK = 12
 
@@ -107,8 +108,7 @@ test('holding a text handle at the screen edge scrolls and keeps lengthening it'
   await expect(screen.getByRole('heading', 'Edit text')).toBeHidden()
   await scrubBy(screen, device, 2)
   await expect(timecode).toHaveValue(/^00:0[12] /)
-  const box = await screen.getByTestId('timeline').boundingBox()
-  if (!box) throw new Error('The timeline is not on screen')
+  const frame = await box(screen.getByTestId('timeline'))
   const handle = await timelinePoint(
     screen,
     device,
@@ -118,7 +118,7 @@ test('holding a text handle at the screen edge scrolls and keeps lengthening it'
   dragWithoutFling(
     device,
     handle,
-    { x: Math.round(box.x + box.width - 4 * density(device)), y: handle.y },
+    { x: Math.round(frame.x + frame.width - 4 * density(device)), y: handle.y },
     3
   )
   await expect(timecode).toHaveValue(/^00:0[78] /)
@@ -142,12 +142,11 @@ test('an audio clip dragged past the end of the video stays there', async ({
   await selectClipAt(screen, device, 0.5)
   await openTool(screen, device, screen.getByTestId('tool-clip.extractAudio'))
   await expect(splitAudio).toBeVisible()
-  const box = await screen.getByTestId('timeline').boundingBox()
-  if (!box) throw new Error('The timeline is not on screen')
+  const frame = await box(screen.getByTestId('timeline'))
   const grab = await timelinePoint(screen, device, 2, AUDIO_LANE)
   const second = grab.x - (await timelinePoint(screen, device, 1)).x
   const drop = {
-    x: Math.round(box.x + box.width - 4 * density(device)),
+    x: Math.round(frame.x + frame.width - 4 * density(device)),
     y: grab.y,
   }
   dragWithoutFling(device, grab, drop, 3)

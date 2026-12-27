@@ -3,8 +3,6 @@ import { expect } from 'e2e'
 import { appData } from './support/adb.ts'
 import { createProject, freshApp, killAndRelaunch } from './support/app.ts'
 
-const byName = (a: string, b: string) => a.localeCompare(b)
-
 test('the home screen evicts old proxies and deletes orphans, never a project file', async ({
   app,
   device,
@@ -13,18 +11,14 @@ test('the home screen evicts old proxies and deletes orphans, never a project fi
   await freshApp({ app, device, screen })
   await createProject(screen)
   const list = (dir: string) =>
-    appData(device, `mkdir -p ${dir} && ls ${dir}`)
-      .split(/\s+/)
-      .filter(Boolean)
-      .sort(byName)
+    appData(device, `mkdir -p ${dir} && ls ${dir}`).split(/\s+/).filter(Boolean)
   await expect(async () =>
     expect(
       list('files/proxies').filter((name) => /^[^.]+\.mp4$/.test(name)).length
     ).toBe(2)
   ).toPass({ timeout: 60_000 })
-  const media = list('files/media')
   const proxies = list('files/proxies')
-  expect(media).toEqual([])
+  expect(list('files/media')).toEqual([])
 
   appData(
     device,
@@ -42,10 +36,10 @@ test('the home screen evicts old proxies and deletes orphans, never a project fi
       'media/orphan.mp4'
     )
   ).toPass({ timeout: 60_000 })
-  expect(list('files/media')).toEqual([...media, 'orphan.mp4'].sort(byName))
+  expect(list('files/media')).toEqual(['orphan.mp4'])
 
   await killAndRelaunch(app, device)
-  await expect(async () => expect(list('files/media')).toEqual(media)).toPass({
+  await expect(async () => expect(list('files/media')).toEqual([])).toPass({
     timeout: 60_000,
   })
   expect(list('files/proxies')).toEqual(proxies)

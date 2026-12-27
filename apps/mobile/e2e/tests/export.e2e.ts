@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
+import { exportToGallery } from './support/exports.ts'
 import { openSeededProject } from './support/saved-project.ts'
 import { cutOutMiddle } from './support/timeline.ts'
 
@@ -8,10 +9,7 @@ test.beforeEach(async ({ app, device, screen }) => {
 })
 
 test('the video exports to the gallery', async ({ screen }) => {
-  await screen.getByTestId('export-start').tap()
-  await expect(screen.getByText('Saved to gallery')).toBeVisible({
-    timeout: 90_000,
-  })
+  await exportToGallery(screen)
   await screen.getByRole('button', 'Done').tap()
   await expect(screen.getByTestId('timecode')).toBeVisible()
 })

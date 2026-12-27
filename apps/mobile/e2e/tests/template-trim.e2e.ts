@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { adb } from './support/adb.ts'
-import { box, freshApp, pickSeededMany, SEEDED } from './support/app.ts'
+import { box, freshApp, openTemplate, SEEDED } from './support/app.ts'
 
 test('dragging the window over the video chooses the part a slot plays', async ({
   app,
@@ -9,10 +9,7 @@ test('dragging the window over the video chooses the part a slot plays', async (
   screen,
 }) => {
   await freshApp({ app, device, screen })
-  await screen.getByText('Templates', { exact: true }).first().tap()
-  await screen.getByTestId('template-year-end').tap()
-  await pickSeededMany(screen, [SEEDED.a, SEEDED.logo])
-  await screen.getByRole('button', 'Next').tap()
+  await openTemplate(screen, 'template-year-end', [SEEDED.a, SEEDED.logo])
   await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByRole('button', 'Trim').tap()

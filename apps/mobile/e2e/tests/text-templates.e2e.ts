@@ -1,7 +1,7 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { type App, expect, type Screen } from 'e2e'
 import { appData } from './support/adb.ts'
-import { createProject, killAndRelaunch } from './support/app.ts'
+import { addText, createProject, killAndRelaunch } from './support/app.ts'
 import { openSeededProject } from './support/saved-project.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
@@ -109,12 +109,4 @@ const reopenMine = async (app: App, device: Device, screen: Screen) => {
   await killAndRelaunch(app, device)
   await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('text-template-tab-mine').tap()
-}
-
-const addText = async (screen: Screen, text: string) => {
-  await screen.getByTestId('tool-text').tap()
-  await screen.getByTestId('tool-text.add').tap()
-  await screen.getByRole('textbox', 'Text').fill(text)
-  await screen.getByRole('button', 'Save').tap()
-  await expect(screen.getByRole('heading', 'Edit text')).toBeHidden()
 }

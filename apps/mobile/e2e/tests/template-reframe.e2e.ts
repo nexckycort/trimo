@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
-import { box, freshApp, pickSeededMany, SEEDED } from './support/app.ts'
+import { box, freshApp, openTemplate, SEEDED } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
 import { holdDrag } from './support/timeline.ts'
 
@@ -10,10 +10,7 @@ test('the frame screen moves and zooms a photo, and undo brings it back', async 
   screen,
 }) => {
   await freshApp({ app, device, screen })
-  await screen.getByText('Templates', { exact: true }).first().tap()
-  await screen.getByTestId('template-year-end').tap()
-  await pickSeededMany(screen, [SEEDED.logo])
-  await screen.getByRole('button', 'Next').tap()
+  await openTemplate(screen, 'template-year-end', [SEEDED.logo])
   await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 30_000 })
   await screen.getByRole('button', /^Slot 5, /).tap()
   await screen.getByRole('button', 'Frame').tap()

@@ -1,5 +1,5 @@
 import { type Device, test } from '@e2e-dev/mobile'
-import { type App, expect, type Locator, type Screen } from 'e2e'
+import { expect, type Locator, type Screen } from 'e2e'
 import { adb, PACKAGE } from './support/adb.ts'
 import { killAndRelaunch } from './support/app.ts'
 import { openSavedFixture } from './support/saved-project.ts'
@@ -40,7 +40,8 @@ test('a plan is reordered, jumps to its cues and survives a relaunch', async ({
   await expect
     .poll(() => stored(device))
     .toMatch(/Intro[\s\S]*Outro[\s\S]*Beach/)
-  await relaunch(app, device)
+  adb(device, 'shell', 'input keyevent KEYCODE_HOME && sleep 1')
+  await killAndRelaunch(app, device)
   await expect(screen.getByRole('heading', 'Storyboard')).toBeVisible({
     timeout: 30_000,
   })
@@ -196,8 +197,3 @@ const row = async (screen: Screen, name: string | RegExp) => {
 
 const stored = (device: Device) =>
   adb(device, 'shell', `su 0 sh -c 'cat ${PROJECTS}/*.storyboard'`)
-
-const relaunch = async (app: App, device: Device) => {
-  adb(device, 'shell', 'input keyevent KEYCODE_HOME && sleep 1')
-  await killAndRelaunch(app, device)
-}

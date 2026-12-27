@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Device } from '@e2e-dev/mobile'
-import { adb } from './adb.ts'
+import { pushVideo } from './audio-media.ts'
 
 export const seed4kVideo = (device: Device) => {
   const dir = mkdtempSync(join(tmpdir(), 'trimo-4k-'))
@@ -47,12 +47,10 @@ export const seed4kVideo = (device: Device) => {
     'copy',
     join(dir, 'portrait.mp4'),
   ])
-  const target = '/sdcard/Pictures/trimo-e2e-4k.mp4'
-  adb(device, 'push', join(dir, 'portrait.mp4'), target)
-  adb(device, 'shell', 'touch', '-t', '203001010003.00', target)
-  adb(
+  pushVideo(
     device,
-    'shell',
-    'content call --uri content://media/ --method scan_volume --arg external_primary'
+    join(dir, 'portrait.mp4'),
+    'trimo-e2e-4k',
+    '203001010003.00'
   )
 }

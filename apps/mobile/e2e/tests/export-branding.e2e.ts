@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
-import { pullLatestExport } from './support/exports.ts'
+import { probe, exportToGallery, pullLatestExport } from './support/exports.ts'
 import { openSeededProject } from './support/saved-project.ts'
 
 test('the watermark and the Trimo ending are off until turned on, and the ending adds its card', async ({
@@ -32,27 +32,33 @@ test('the watermark and the Trimo ending are off until turned on, and the ending
   await expect(outro).toBeChecked()
   await screen.getByTestId('export-settings').tap()
 
-  await screen.getByTestId('export-start').tap()
-  await expect(screen.getByText('Saved to gallery')).toBeVisible({
-    timeout: 90_000,
-  })
+  await exportToGallery(screen)
   const file = pullLatestExport(device)
-  const duration = Number(
-    execFileSync(
-      'ffprobe',
-      [
-        '-v',
-        'error',
-        '-show_entries',
-        'format=duration',
-        '-of',
-        'default=nw=1:nk=1',
-        file,
-      ],
-      { encoding: 'utf8' }
-    )
-  )
+  const duration = Number(probe(file, 'format=duration'))
   expect(duration).toBeGreaterThan(minutes! * 60 + seconds! + OUTRO_S - 0.2)
+  const mark = execFileSync('ffmpeg', [
+    '-v',
+    'error',
+    '-ss',
+    '1',
+    '-i',
+    file,
+    '-frames:v',
+    '1',
+    '-vf',
+    'crop=iw*0.22:ih*0.1:0:0,scale=132:106,format=rgb24',
+    '-f',
+    'rawvideo',
+    '-',
+  ])
+  const white = mark.filter(
+    (value, index) =>
+      index % 3 === 0 &&
+      value > 220 &&
+      mark[index + 1]! > 220 &&
+      mark[index + 2]! > 220
+  )
+  expect(white.length).toBeGreaterThan(50)
   const corner = [
     ...execFileSync('ffmpeg', [
       '-v',

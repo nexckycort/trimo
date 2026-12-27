@@ -7,10 +7,13 @@ import {
   killAndRelaunch,
   SEEDED,
 } from './support/app.ts'
-import { pullLatestExport } from './support/exports.ts'
-import { openTool, scrubBy, tapTimeline } from './support/timeline.ts'
-
-const AUDIO_LANE = 140
+import { exportToGallery, pullLatestExport } from './support/exports.ts'
+import {
+  AUDIO_LANE,
+  openTool,
+  scrubBy,
+  tapTimeline,
+} from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await freshApp({ app, device, screen })
@@ -50,13 +53,11 @@ test('an effect lands at the playhead, is duplicated and is heard in the export'
   await tapTimeline(screen, device, 0.2, AUDIO_LANE)
   await expect(screen.getByTestId('tool-audio.volume')).toBeVisible()
   await openTool(screen, device, screen.getByTestId('tool-audio.duplicate'))
-  await screen.getByTestId('export-start').tap()
-  await expect(screen.getByText('Saved to gallery')).toBeVisible({
-    timeout: 90_000,
-  })
+  await exportToGallery(screen)
   const file = pullLatestExport(device)
   expect(loudness(file, 0, 1.5)).toBeLessThan(SILENT_DB)
   expect(loudness(file, 1.8, 1)).toBeGreaterThan(SILENT_DB)
+  expect(loudness(file, 4.8, 1)).toBeGreaterThan(SILENT_DB)
 })
 
 const SILENT_DB = -60
@@ -95,6 +96,7 @@ const loudness = (video: string, from: number, seconds: number) => {
       samples.byteOffset + samples.byteLength - (samples.byteLength % 4)
     )
   )
+  expect(values.length).toBeGreaterThan(0)
   return (
     10 *
     Math.log10(

@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { playbackErrors } from './support/adb.ts'
-import { freshApp, pickSeeded, pickSeededMany, SEEDED } from './support/app.ts'
+import { freshApp, pickSeeded, openTemplate, SEEDED } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
 
 test('the nested photos template plays each photo inside the next one', async ({
@@ -10,12 +10,7 @@ test('the nested photos template plays each photo inside the next one', async ({
   screen,
 }) => {
   await freshApp({ app, device, screen })
-  await screen.getByText('Templates', { exact: true }).first().tap()
-  const card = screen.getByTestId('template-nested-photos')
-  await screen.scrollUntilVisible(card)
-  await card.tap()
-  await pickSeededMany(screen, [SEEDED.a, SEEDED.logo])
-  await screen.getByRole('button', 'Next').tap()
+  await openTemplate(screen, 'template-nested-photos', [SEEDED.a, SEEDED.logo])
 
   const timecode = screen.getByTestId('timecode')
   await expect(timecode).toHaveValue(/ \/ 00:03$/, { timeout: 30_000 })

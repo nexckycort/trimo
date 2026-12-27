@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
 import { adb } from './support/adb.ts'
-import { box, createProject, killAndRelaunch } from './support/app.ts'
+import { addText, box, createProject, killAndRelaunch } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
 import { openSeededProject } from './support/saved-project.ts'
 import { pickDownload, pushDownload } from './support/subtitles.ts'
@@ -130,14 +130,6 @@ const importUntilTold = (screen: Screen, file: string, message: string) =>
     await pickDownload(screen, file)
     await expect(screen.getByText(message)).toBeVisible({ timeout: 3_000 })
   }).toPass({ timeout: 120_000 })
-
-const addText = async (screen: Screen, text: string) => {
-  await screen.getByTestId('tool-text').tap()
-  await screen.getByTestId('tool-text.add').tap()
-  await screen.getByRole('textbox', 'Text').fill(text)
-  await screen.getByRole('button', 'Save').tap()
-  await expect(screen.getByRole('heading', 'Edit text')).toBeHidden()
-}
 
 const showKeyboard = (device: Device) => {
   adb(

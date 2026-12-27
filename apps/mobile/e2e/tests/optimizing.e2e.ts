@@ -7,6 +7,7 @@ import {
   pickSeededMany,
   SEEDED,
 } from './support/app.ts'
+import { exportToGallery } from './support/exports.ts'
 import { shareIntoApp } from './support/share.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
@@ -39,10 +40,7 @@ test('skipping lets you edit a full HD export while its proxy is built', async (
   screen,
 }) => {
   await createProject(screen)
-  await screen.getByTestId('export-start').tap()
-  await expect(screen.getByText('Saved to gallery')).toBeVisible({
-    timeout: 90_000,
-  })
+  await exportToGallery(screen)
   await screen.getByRole('button', 'Done').tap()
   await screen.getByRole('button', 'Close').tap()
   const file = /_display_name=(Trimo-\d+\.mp4)/.exec(

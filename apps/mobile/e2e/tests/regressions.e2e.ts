@@ -1,7 +1,14 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { adb, density, PACKAGE } from './support/adb.ts'
-import { box, killAndRelaunch, pickSeeded, SEEDED } from './support/app.ts'
+import {
+  center,
+  at,
+  box,
+  killAndRelaunch,
+  pickSeeded,
+  SEEDED,
+} from './support/app.ts'
 import {
   centerBrightness,
   colorShare,
@@ -288,22 +295,3 @@ const MOVED = 0.005
 const SAME_PICTURE = 0.02
 const THUMBNAILS = 0.05
 const DATA = `/data/data/${PACKAGE}`
-
-const at = (
-  frame: { x: number; y: number; width: number; height: number },
-  x: number,
-  y: number
-) => ({
-  x: Math.round(frame.x + frame.width * x),
-  y: Math.round(frame.y + frame.height * y),
-})
-
-const center = (value: {
-  x: number
-  y: number
-  width: number
-  height: number
-}) => ({
-  x: Math.round(value.x + value.width / 2),
-  y: Math.round(value.y + value.height / 2),
-})

@@ -1,19 +1,15 @@
 import { readFileSync } from 'node:fs'
+import { expect, type Locator } from 'e2e'
 import { PNG } from 'pngjs'
 
-export const pixelDifference = (
-  first: string,
-  second: string,
-  band = { top: 0, bottom: 1 }
-) => {
+export const pixelDifference = (first: string, second: string) => {
   const a = PNG.sync.read(readFileSync(first))
   const b = PNG.sync.read(readFileSync(second))
   const width = Math.min(a.width, b.width)
-  const top = Math.round(Math.min(a.height, b.height) * band.top)
-  const height = Math.round(Math.min(a.height, b.height) * band.bottom) - top
+  const height = Math.min(a.height, b.height)
   const total = Array.from({ length: width * height }, (_, index) => {
     const x = index % width
-    const y = top + Math.floor(index / width)
+    const y = Math.floor(index / width)
     return [0, 1, 2].reduce(
       (sum, c) => sum + Math.abs(channel(a, x, y, c) - channel(b, x, y, c)),
       0
@@ -192,4 +188,21 @@ export const centerBrightness = (file: string) => {
     ).reduce((sum, value) => sum + value, 0) /
     (width * height * 3)
   )
+}
+
+export const settled = async (
+  preview: Locator,
+  name: string,
+  tolerance = 0
+) => {
+  const difference = expect.poll(async () =>
+    pixelDifference(
+      await preview.screenshot(`${name}-first`),
+      await preview.screenshot(`${name}-second`)
+    )
+  )
+  await (tolerance === 0
+    ? difference.toBe(0)
+    : difference.toBeLessThan(tolerance))
+  return preview.screenshot(name)
 }

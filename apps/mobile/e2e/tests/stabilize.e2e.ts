@@ -2,6 +2,7 @@ import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { clearLog, motionAnalyses } from './support/adb.ts'
 import { mediaOptimized, pickSeeded, SEEDED } from './support/app.ts'
+import { exportToGallery } from './support/exports.ts'
 import { openSeededProject } from './support/saved-project.ts'
 import { openTool, selectClipAt } from './support/timeline.ts'
 
@@ -49,10 +50,7 @@ test('a stabilized clip is not analyzed again on open, exports, and replacing it
   await expect(screen.getByText('Stabilized')).toBeVisible({ timeout: 30_000 })
   expect(motionAnalyses(device)).toBe(1)
 
-  await screen.getByTestId('export-start').tap()
-  await expect(screen.getByText('Saved to gallery')).toBeVisible({
-    timeout: 90_000,
-  })
+  await exportToGallery(screen)
   await screen.getByRole('button', 'Done').last().tap()
   await expect(screen.getByTestId('timecode')).toBeVisible()
 

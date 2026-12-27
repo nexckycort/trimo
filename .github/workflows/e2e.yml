@@ -15,7 +15,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'pnpm-lock.yaml'
+      - 'apps/mobile/pnpm-lock.yaml'
       - 'apps/mobile/app.config.ts'
       - 'apps/mobile/package.json'
       - '.github/actions/build-android/**'
@@ -108,6 +108,7 @@ jobs:
           - shard: 8
             tests: >-
               tests/export-black.e2e.ts tests/share-in.e2e.ts tests/mix-check.e2e.ts
+              tests/mix-stereo.e2e.ts
               tests/nested-videos-template.e2e.ts tests/template-drafts.e2e.ts
           - shard: 9
             tests: >-
@@ -149,7 +150,7 @@ jobs:
       - name: Install export verification tools
         timeout-minutes: 8
         run: |
-          for attempt in 1 2 3; do
+          for _ in 1 2 3; do
             sudo timeout 60 apt-get update && sudo timeout 90 apt-get install -y ffmpeg && break
           done
           ffmpeg -version

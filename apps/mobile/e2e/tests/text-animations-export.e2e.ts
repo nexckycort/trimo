@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { box, freshApp } from './support/app.ts'
-import { pullLatestExport } from './support/exports.ts'
+import { exportToGallery, pullLatestExport } from './support/exports.ts'
 import { pixelDifference } from './support/pixels.ts'
 import { openFixtureProject } from './support/project.ts'
 import { scrubBy } from './support/timeline.ts'
@@ -31,10 +31,7 @@ test('every text animation looks the same in the preview and in the export', asy
     shots.push(await preview.screenshot(`at-${shots.length}`))
   }
   const height = Math.round((await box(preview)).height)
-  await screen.getByTestId('export-start').tap()
-  await expect(screen.getByText('Saved to gallery')).toBeVisible({
-    timeout: 120_000,
-  })
+  await exportToGallery(screen, 120_000)
   const video = pullLatestExport(device)
   execFileSync('ffmpeg', [
     '-v',
