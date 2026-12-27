@@ -6,6 +6,9 @@ export const enHome = {
     settings: 'Settings',
   },
   projects: {
+    listFailed: 'Could not load your projects',
+    saveFailed: 'Could not save the project',
+    deleteFailed: 'Could not delete the project',
     title: 'My videos',
     recents: 'Recents',
     seeAll: 'See all',

@@ -39,6 +39,7 @@ export const enText = {
     },
   },
   captions: {
+    timelineChanged: 'The timeline changed. Generate captions again.',
     batch: {
       tools: 'Caption batch tools',
       replace: 'Find & replace',
@@ -189,6 +190,8 @@ export const enText = {
     },
   },
   fonts: {
+    saveFailed: 'Could not save your fonts.',
+    readFailed: 'Could not read your fonts.',
     search: 'Search fonts',
     all: 'All',
     favorites: 'Favorites',

@@ -19,7 +19,6 @@ export const enTransfer = {
     upload: 'Send project',
     uploading: 'Sending project…',
     uploadProgress: 'Upload progress',
-    importProgress: 'Import progress',
     noSpace: 'There is not enough free space on the phone.',
     busy: 'The phone is importing another project. Try again shortly.',
     failed: 'The transfer failed. Try again.',
@@ -44,7 +43,6 @@ export const enTransfer = {
     importing: 'Importing project…',
     received: 'Project received.',
     sent: 'Project sent.',
-    screenFailed: 'The transfer could not be completed.',
     screenLocked: 'The code was guessed incorrectly too many times.',
     noNetwork:
       'Connect your phone to Wi-Fi or turn on your phone’s hotspot, then retry.',

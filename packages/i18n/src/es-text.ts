@@ -41,6 +41,8 @@ export const esText: TextStrings = {
     },
   },
   captions: {
+    timelineChanged:
+      'Cambió la línea de tiempo. Vuelve a generar los subtítulos.',
     batch: {
       tools: 'Edición por lotes de subtítulos',
       replace: 'Buscar y reemplazar',
@@ -192,6 +194,8 @@ export const esText: TextStrings = {
     },
   },
   fonts: {
+    saveFailed: 'No se pudieron guardar tus fuentes.',
+    readFailed: 'No se pudieron leer tus fuentes.',
     search: 'Buscar fuentes',
     all: 'Todas',
     favorites: 'Favoritas',

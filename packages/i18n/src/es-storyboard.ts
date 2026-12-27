@@ -2,6 +2,7 @@ import type { StoryboardStrings } from './en-storyboard.ts'
 
 export const esStoryboard: StoryboardStrings = {
   storyboard: {
+    readFailed: 'No se pudo leer el guion gráfico. Inténtalo de nuevo.',
     title: 'Storyboard',
     local:
       'El plan se guarda con el proyecto en este dispositivo. Las marcas que copies a la línea de tiempo viajan con el proyecto.',

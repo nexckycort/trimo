@@ -1,5 +1,6 @@
 export const enTemplates = {
   templates: {
+    deleteFailed: 'Could not delete the template',
     title: 'Templates',
     emptyTitle: 'No templates yet',
     emptyHint:
@@ -22,8 +23,6 @@ export const enTemplates = {
     slot: (index: number, duration: string) => `Slot ${index}, ${duration}`,
     tooShort: (duration: string) =>
       `Too short: this slot needs a video of at least ${duration}, or a photo.`,
-    someTooShort:
-      'Some videos are shorter than their slot. Pick longer ones, or photos.',
     video: 'Video',
     audio: 'Audio',
     text: 'Text',

@@ -9,6 +9,9 @@ export const esWebText: WebTextStrings = {
     noWords: 'Escribe algún texto primero.',
   },
   webCaptions: {
+    missingSource:
+      'No se pudieron leer todos los archivos. Se conservaron los subtítulos anteriores.',
+    removeFailed: 'No se pudo eliminar el modelo.',
     autoLabel: 'Detectar el idioma automáticamente',
     model: 'Modelo de voz',
     modelInfo: (size) => `Whisper base · ${size}`,

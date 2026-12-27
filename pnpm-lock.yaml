@@ -176,9 +176,6 @@ catalogs:
     '@types/bun':
       specifier: latest
       version: 1.4.5
-    bun-types:
-      specifier: latest
-      version: 1.4.5
     tsrs:
       specifier: 7.1.0-beta.tsrs5
       version: 7.1.0-beta.tsrs5
@@ -193,9 +190,6 @@ importers:
       bun:
         specifier: runtime:^1.5
         version: runtime:1.5.0
-      bun-types:
-        specifier: 'catalog:'
-        version: 1.4.5
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0-beta.tsrs5

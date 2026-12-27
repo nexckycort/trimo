@@ -1,5 +1,10 @@
 export const enBrand = {
   brand: {
+    saveFailed: 'Could not save your brand kit',
+    corrupt: 'Could not read your brand kits. The original file is unchanged.',
+    fromNewerVersion: 'Update Trimo to open your brand kits',
+    importFailed: (count: number) =>
+      `Files that could not be imported · ${count}`,
     title: 'Brand kit',
     open: 'Brand kit',
     myKits: 'My brand kits',

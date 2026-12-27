@@ -1,5 +1,6 @@
 export const enEditing = {
   common: {
+    retry: 'Try again',
     cancel: 'Cancel',
     close: 'Close',
     delete: 'Delete',
@@ -9,6 +10,7 @@ export const enEditing = {
     loading: 'Loading…',
   },
   editor: {
+    audioImportFailed: 'Could not read the audio',
     export: 'Export',
     play: 'Play',
     pause: 'Pause',
@@ -85,7 +87,6 @@ export const enEditing = {
     unmuteMainTrack: 'Unmute clip audio',
     muteAudioTrack: (number: number) => `Mute audio track ${number}`,
     unmuteAudioTrack: (number: number) => `Unmute audio track ${number}`,
-    deleteMusic: 'Delete audio',
     fade: 'Fade',
     fadeIn: 'Fade in',
     fadeOut: 'Fade out',

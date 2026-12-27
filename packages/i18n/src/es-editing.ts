@@ -2,6 +2,7 @@ import type { EditingStrings } from './en-editing.ts'
 
 export const esEditing: EditingStrings = {
   common: {
+    retry: 'Reintentar',
     cancel: 'Cancelar',
     close: 'Cerrar',
     delete: 'Eliminar',
@@ -11,6 +12,7 @@ export const esEditing: EditingStrings = {
     loading: 'Cargando…',
   },
   editor: {
+    audioImportFailed: 'No se pudo leer el audio',
     export: 'Exportar',
     play: 'Reproducir',
     pause: 'Pausar',
@@ -87,7 +89,6 @@ export const esEditing: EditingStrings = {
     unmuteMainTrack: 'Activar el audio de los clips',
     muteAudioTrack: (number: number) => `Silenciar la pista de audio ${number}`,
     unmuteAudioTrack: (number: number) => `Activar la pista de audio ${number}`,
-    deleteMusic: 'Eliminar audio',
     fade: 'Fundido',
     fadeIn: 'Entrada',
     fadeOut: 'Salida',

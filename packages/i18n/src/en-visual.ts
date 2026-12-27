@@ -42,6 +42,7 @@ export const enVisual = {
     },
   },
   stickers: {
+    failed: 'Could not insert the sticker',
     emoji: 'Emoji',
     stickers: 'Stickers',
     categories: {
@@ -132,6 +133,7 @@ export const enVisual = {
     },
   },
   filters: {
+    saveFailed: 'Could not save your filters',
     title: 'Filters',
     none: 'None',
     applyToAll: 'Apply to all',
@@ -320,6 +322,7 @@ export const enVisual = {
     },
   },
   hsl: {
+    readFailed: 'Could not read the color settings.',
     title: 'HSL',
     band: 'Color range',
     hue: 'Hue',

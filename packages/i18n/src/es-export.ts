@@ -2,6 +2,7 @@ import type { ExportStrings } from './en-export.ts'
 
 export const esExport: ExportStrings = {
   export: {
+    sizeLimitInvalid: 'Ingresa un tamaño entre 0,25 y 4096 MB',
     title: 'Exportar',
     missingTitle: 'Falta contenido de tu galería',
     missingMessage: (count) =>

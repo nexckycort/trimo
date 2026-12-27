@@ -1,5 +1,6 @@
 export const enStoryboard = {
   storyboard: {
+    readFailed: 'Could not read the storyboard. Try again.',
     title: 'Storyboard',
     local:
       'Your plan is saved with the project on this device. Markers you copy to the timeline travel with the project.',

@@ -8,6 +8,9 @@ export const esHome: HomeStrings = {
     settings: 'Ajustes',
   },
   projects: {
+    listFailed: 'No se pudieron cargar tus proyectos',
+    saveFailed: 'No se pudo guardar el proyecto',
+    deleteFailed: 'No se pudo eliminar el proyecto',
     title: 'Mis videos',
     recents: 'Recientes',
     seeAll: 'Ver todo',

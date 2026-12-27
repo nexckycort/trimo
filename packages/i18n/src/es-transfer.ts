@@ -22,7 +22,6 @@ export const esTransfer: { transfer: TransferStrings } = {
     upload: 'Enviar proyecto',
     uploading: 'Enviando proyecto…',
     uploadProgress: 'Progreso de carga',
-    importProgress: 'Progreso de importación',
     noSpace: 'No hay suficiente espacio libre en el celular.',
     busy: 'El celular está importando otro proyecto. Inténtalo de nuevo pronto.',
     failed: 'La transferencia falló. Inténtalo de nuevo.',
@@ -47,7 +46,6 @@ export const esTransfer: { transfer: TransferStrings } = {
     importing: 'Importando el proyecto…',
     received: 'Proyecto recibido.',
     sent: 'Proyecto enviado.',
-    screenFailed: 'No se pudo completar la transferencia.',
     screenLocked: 'Se intentó adivinar el código demasiadas veces.',
     noNetwork:
       'Conecta el celular a Wi-Fi o activa su zona Wi-Fi y vuelve a intentarlo.',

@@ -2,6 +2,11 @@ import type { BrandStrings } from './en-brand.ts'
 
 export const esBrand: BrandStrings = {
   brand: {
+    saveFailed: 'No se pudo guardar tu kit de marca',
+    corrupt:
+      'No se pudieron leer tus kits de marca. El archivo original sigue intacto.',
+    fromNewerVersion: 'Actualiza Trimo para abrir tus kits de marca',
+    importFailed: (count) => `Archivos que no se pudieron importar · ${count}`,
     title: 'Kit de marca',
     open: 'Kit de marca',
     myKits: 'Mis kits de marca',

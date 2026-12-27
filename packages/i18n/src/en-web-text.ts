@@ -7,6 +7,9 @@ export const enWebText = {
     noWords: 'Type some text first.',
   },
   webCaptions: {
+    missingSource:
+      'Could not read all media. Your existing captions were kept.',
+    removeFailed: 'Could not remove the model.',
     autoLabel: 'Detect the language automatically',
     model: 'Speech model',
     modelInfo: (size: string) => `Whisper base · ${size}`,

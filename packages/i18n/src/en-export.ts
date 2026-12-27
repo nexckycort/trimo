@@ -1,5 +1,6 @@
 export const enExport = {
   export: {
+    sizeLimitInvalid: 'Enter a size between 0.25 and 4096 MB',
     title: 'Export',
     missingTitle: 'Media missing from your gallery',
     missingMessage: (count: number) =>

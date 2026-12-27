@@ -2,6 +2,7 @@ import type { TemplateStrings } from './en-templates.ts'
 
 export const esTemplates: TemplateStrings = {
   templates: {
+    deleteFailed: 'No se pudo eliminar la plantilla',
     title: 'Plantillas',
     emptyTitle: 'Todavía no tienes plantillas',
     emptyHint:
@@ -26,8 +27,6 @@ export const esTemplates: TemplateStrings = {
     slot: (index, duration) => `Espacio ${index}, ${duration}`,
     tooShort: (duration) =>
       `Muy corto: este espacio necesita un video de al menos ${duration}, o una foto.`,
-    someTooShort:
-      'Algunos videos son más cortos que su espacio. Elige otros más largos, o fotos.',
     video: 'Video',
     audio: 'Audio',
     text: 'Texto',

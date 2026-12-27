@@ -44,6 +44,7 @@ export const esVisual: VisualStrings = {
     },
   },
   stickers: {
+    failed: 'No se pudo agregar el sticker',
     emoji: 'Emoji',
     stickers: 'Stickers',
     categories: {
@@ -134,6 +135,7 @@ export const esVisual: VisualStrings = {
     },
   },
   filters: {
+    saveFailed: 'No se pudieron guardar tus filtros',
     title: 'Filtros',
     none: 'Ninguno',
     applyToAll: 'Aplicar a todos',
@@ -322,6 +324,7 @@ export const esVisual: VisualStrings = {
     },
   },
   hsl: {
+    readFailed: 'No se pudieron leer los ajustes de color.',
     title: 'HSL',
     band: 'Gama de color',
     hue: 'Tono',
