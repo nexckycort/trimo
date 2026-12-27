@@ -47,9 +47,19 @@ if (clip) {
       expect(await screen.getByRole('button', 'Skip').isVisible()).toBe(false)
       await scenario.run(screen, device)
       const pid = adb(device, 'shell', 'pidof', PACKAGE).trim()
-      expect(
-        adb(device, 'logcat', '-d', `--pid=${pid}`, '-s', 'TrimoPreviewView:E')
-      ).not.toContain('Playback error')
+      await tapOnceSettled(screen.getByRole('button', 'Close'))
+      await expect(screen.getByTestId('home-hero')).toBeVisible()
+      const errors = adb(
+        device,
+        'logcat',
+        '-d',
+        `--pid=${pid}`,
+        '-s',
+        'TrimoPreviewView:E',
+        'CompPlayerInternal:E'
+      )
+      expect(errors).not.toContain('Playback error')
+      expect(errors).not.toContain('error while releasing the player')
     })
   }
 }

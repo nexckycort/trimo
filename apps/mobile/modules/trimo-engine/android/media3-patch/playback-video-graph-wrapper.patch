@@ -36,6 +36,13 @@
      }
    }
  
+@@ -648,5 +641,5 @@
+   private void maybeSetOutputSurfaceInfo(@Nullable Surface surface, int width, int height) {
+-    if (videoGraph == null) {
++    if (videoGraph == null || state == STATE_RELEASED) {
+       return;
+     }
+     // Update the surface on the video graph and the default video sink together.
 @@ -666,12 +659,11 @@
    private void signalEndOfVideoGraphOutputStream() {
      // TODO: b/257464707 - Support extensively modified media.
