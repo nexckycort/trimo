@@ -73,9 +73,9 @@ extension TimelineTransform {
   var values: SIMD8<Double> { SIMD8(x, y, scale, rotation, opacity, 0, 0, 0) }
 }
 
-extension TimelineOverlay {
-  var animation: Keyframes {
-    Keyframes(
+extension Keyframes {
+  init(_ keyframes: [TimelineKeyframe]) {
+    self.init(
       offsetsUs: keyframes.map(\.offsetUs),
       values: keyframes.map(\.transform.values),
       easings: keyframes.map(\.easing)

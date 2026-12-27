@@ -49,7 +49,7 @@ final class TimelineScene {
         window: slots.window
       )
     }
-    overlays = built.overlays.map { $0.layer(in: canvas) }
+    overlays = built.overlays.map { OverlayLayer(source: $0, canvas: canvas) }
     texts = TextOverlays.render(built.texts, into: canvas)
     filters = built.filters.compactMap(FilterLayer.init)
     let backdrop = Backdrop(built.background, canvas: canvas)

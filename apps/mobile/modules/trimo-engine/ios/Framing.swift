@@ -27,11 +27,7 @@ struct ClipFraming {
   init(_ segment: TimelineSegment) {
     startUs = segment.startUs
     transform = segment.transform.values
-    keyframes = Keyframes(
-      offsetsUs: segment.keyframes.map(\.offsetUs),
-      values: segment.keyframes.map(\.transform.values),
-      easings: segment.keyframes.map(\.easing)
-    )
+    keyframes = Keyframes(segment.keyframes)
     crop = segment.crop
     flipX = segment.flipX
     flipY = segment.flipY
@@ -72,12 +68,7 @@ enum Backdrop {
       self = .blur(BackdropBlur(sigma: 1.5 + 4.5 * min(max(background.amount ?? 0.5, 0), 1)))
       return
     }
-    let value = UInt32((background.color ?? "#000000").dropFirst(), radix: 16) ?? 0
-    let color = CIColor(
-      red: CGFloat((value >> 16) & 0xFF) / 255,
-      green: CGFloat((value >> 8) & 0xFF) / 255,
-      blue: CGFloat(value & 0xFF) / 255
-    )
+    let color = CIColor(cgColor: TextRenderer.color(hex: background.color ?? "", fallback: 0))
     self = .color(CIImage(color: color).cropped(to: CGRect(origin: .zero, size: canvas)))
   }
 

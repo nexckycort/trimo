@@ -42,18 +42,7 @@ final class MotionAnalyzer {
     let target = resolveMediaURL(outputUri)
     let directory = target.deletingLastPathComponent()
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    let temporary = directory.appendingPathComponent("\(target.lastPathComponent).\(UUID().uuidString).tmp")
-    do {
-      try data.write(to: temporary)
-      if FileManager.default.fileExists(atPath: target.path) {
-        _ = try FileManager.default.replaceItemAt(target, withItemAt: temporary)
-      } else {
-        try FileManager.default.moveItem(at: temporary, to: target)
-      }
-    } catch {
-      try? FileManager.default.removeItem(at: temporary)
-      throw error
-    }
+    try data.write(to: target, options: .atomic)
     onProgress(1)
   }
 }
@@ -202,7 +191,7 @@ enum MotionEstimator {
           let buffer = CMSampleBufferGetImageBuffer(sample)
         else { continue }
         try autoreleasepool {
-          let frame = try pooled(motion.pool)
+          let frame = try pooledPixelBuffer(motion.pool, failure: MotionError.cannotRender)
           context.render(CIImage(cvPixelBuffer: buffer).transformed(by: motion.toFrame), to: frame, bounds: bounds, colorSpace: nil)
           file.append(timeUs: timeUs, previous.map { step(from: $0, to: frame, size: motion.size, handler: sequence) } ?? .identity)
           previous = frame
@@ -269,11 +258,11 @@ enum MotionEstimator {
     }
     return step
   }
+}
 
-  private static func pooled(_ pool: CVPixelBufferPool) throws -> CVPixelBuffer {
-    var buffer: CVPixelBuffer?
-    CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer)
-    guard let buffer else { throw MotionError.cannotRender }
-    return buffer
-  }
+func pooledPixelBuffer<E: Error>(_ pool: CVPixelBufferPool, failure: E) throws -> CVPixelBuffer {
+  var buffer: CVPixelBuffer?
+  CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer)
+  guard let buffer else { throw failure }
+  return buffer
 }

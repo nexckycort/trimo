@@ -24,6 +24,7 @@ enum TimelineExportError: Error {
   case photosDenied
   case cannotSave
   case noAudio
+  case unreadableMedia
 }
 
 @MainActor
@@ -69,6 +70,12 @@ final class TimelineExporter {
     return try await task.value
   }
 
+  private func buildForExport(_ timeline: Timeline) async throws -> BuiltTimeline {
+    let built = try await builder.build(timeline)
+    guard built.unreadable.isEmpty else { throw TimelineExportError.unreadableMedia }
+    return built
+  }
+
   private func run(
     timelineJson: String,
     options: ExportOptions,
@@ -82,7 +89,8 @@ final class TimelineExporter {
     let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
     guard status == .authorized || status == .limited else { throw TimelineExportError.photosDenied }
 
-    let built = try await builder.build(timeline)
+    try await builder.prepareVisualExport(timeline)
+    let built = try await buildForExport(timeline)
     let renderSize = CGSize(width: evenDimension(CGFloat(options.width)), height: evenDimension(CGFloat(options.height)))
     guard let videoComposition = built.videoComposition(renderSize: renderSize)?.mutableCopy() as? AVMutableVideoComposition else {
       throw TimelineExportError.empty
@@ -123,7 +131,7 @@ final class TimelineExporter {
     options: ExportOptions,
     onProgress: @escaping @Sendable (Double) -> Void
   ) async throws -> [String: String] {
-    let built = try await builder.build(try Timeline.decode(timelineJson))
+    let built = try await buildForExport(try Timeline.decode(timelineJson))
     let output = try Self.outputURL(fileExtension: options.audioContainer == "wav" ? "wav" : "m4a")
     onProgress(0)
     do {

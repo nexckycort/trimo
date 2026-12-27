@@ -37,7 +37,7 @@ final class CleanupTap {
     self.entries = entries
   }
 
-  static func attach(_ entries: [CleanupEntry], to parameters: AVMutableAudioMixInputParameters) {
+  static func attach(_ entries: [CleanupEntry], to parameters: AVMutableAudioMixInputParameters) throws {
     let live = entries.filter(\.isActive)
     guard !live.isEmpty else { return }
     let context = CleanupTap(live.sorted { $0.startUs < $1.startUs })
@@ -68,7 +68,7 @@ final class CleanupTap {
     )
     guard status == noErr, let tap else {
       Unmanaged.passUnretained(context).release()
-      return
+      throw TimelineCompositionError.cannotCreateAudioTap(status)
     }
     parameters.audioTapProcessor = tap
   }
@@ -81,6 +81,9 @@ final class CleanupTap {
       && format.mFormatFlags & kAudioFormatFlagIsFloat != 0
       && format.mBitsPerChannel == 32
       && (1...2).contains(channels)
+    if !supported {
+      NSLog("Trimo audio cleanup skipped for unsupported format %@", String(describing: format))
+    }
     active = -1
     chain = nil
     expectedFrame = .min

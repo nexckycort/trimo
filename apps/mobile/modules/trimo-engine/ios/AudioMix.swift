@@ -9,7 +9,7 @@ enum AudioMix {
     in composition: AVMutableComposition,
     asset: (String) -> AVURLAsset
   ) async throws -> AVAudioMix? {
-    var parameters = main.map { mainParameters($0.0, indices: $0.1, of: segments) }
+    var parameters = try main.map { try mainParameters($0.0, indices: $0.1, of: segments) }
     for lane in lanes(clips) {
       if let laneParameters = try await addLane(lane, to: composition, asset: asset) {
         parameters.append(laneParameters)
@@ -43,7 +43,7 @@ enum AudioMix {
     _ track: AVCompositionTrack,
     indices: [Int],
     of segments: [TimelineSegment]
-  ) -> AVAudioMixInputParameters {
+  ) throws -> AVAudioMixInputParameters {
     let parameters = AVMutableAudioMixInputParameters(track: track)
     for index in indices {
       let segment = segments[index]
@@ -57,7 +57,7 @@ enum AudioMix {
         to: parameters
       )
     }
-    CleanupTap.attach(
+    try CleanupTap.attach(
       indices.map { index in
         let segment = segments[index]
         let startUs = segment.startUs
@@ -142,7 +142,7 @@ enum AudioMix {
         )
       )
     }
-    CleanupTap.attach(entries, to: parameters)
+    try CleanupTap.attach(entries, to: parameters)
     if track.segments.allSatisfy(\.isEmpty) {
       composition.removeTrack(track)
       return nil

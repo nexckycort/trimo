@@ -63,31 +63,19 @@ final class CutoutGenerator {
       let size = try await existingSize(target, isImage: isImage)
       return CutoutMatteFile(uri: outputUri, width: Int(size.width), height: Int(size.height))
     }
-    let directory = target.deletingLastPathComponent()
-    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    let temporary = directory.appendingPathComponent(".\(key)-\(UUID().uuidString).\(target.pathExtension)")
-    do {
-      let size: CGSize
+    let size = try await ProxyGenerator.publish(to: target) { temporary in
       if isImage {
-        size = try MatteSegmenter.photo(resolveMediaURL(uri), to: temporary)
-      } else {
-        size = try await MatteSegmenter.video(
-          openMediaURL(uri),
-          range: CMTimeRange(start: cmTime(us: inUs), end: cmTime(us: outUs)),
-          to: temporary,
-          onProgress: onProgress
-        )
+        return try MatteSegmenter.photo(resolveMediaURL(uri), to: temporary)
       }
-      if FileManager.default.fileExists(atPath: target.path) {
-        try FileManager.default.removeItem(at: target)
-      }
-      try FileManager.default.moveItem(at: temporary, to: target)
-      onProgress(1)
-      return CutoutMatteFile(uri: outputUri, width: Int(size.width), height: Int(size.height))
-    } catch {
-      try? FileManager.default.removeItem(at: temporary)
-      throw error
+      return try await MatteSegmenter.video(
+        openMediaURL(uri),
+        range: CMTimeRange(start: cmTime(us: inUs), end: cmTime(us: outUs)),
+        to: temporary,
+        onProgress: onProgress
+      )
     }
+    onProgress(1)
+    return CutoutMatteFile(uri: outputUri, width: Int(size.width), height: Int(size.height))
   }
 
   private nonisolated static func existingSize(_ url: URL, isImage: Bool) async throws -> CGSize {
@@ -103,7 +91,7 @@ final class CutoutGenerator {
 
 enum MatteSegmenter {
   private static let maxLongSide: CGFloat = 360
-  private static let maxPhotoSide: CGFloat = 720
+  private static let maxPhotoSide = 720
   private static let keyFrameInterval = 8
   private static let bitRate = 800_000
   private static let minCoverage = 0.01
@@ -178,7 +166,7 @@ enum MatteSegmenter {
         try Task.checkCancellation()
         let time = CMSampleBufferGetPresentationTimeStamp(sample)
         guard time >= range.start, time < range.end, let buffer = CMSampleBufferGetImageBuffer(sample) else { continue }
-        let frame = try pooled(framePool)
+        let frame = try pooledPixelBuffer(framePool, failure: CutoutError.cannotWrite)
         let readScale = CGAffineTransform(scaleX: naturalSize.width / readSize.width, y: naturalSize.height / readSize.height)
         context.render(
           CIImage(cvPixelBuffer: buffer).transformed(by: readScale.concatenating(upright).concatenating(fit)),
@@ -189,7 +177,7 @@ enum MatteSegmenter {
         let (mask, coverage) = try segment(VNImageRequestHandler(cvPixelBuffer: frame, orientation: .up), request: request)
         maxCoverage = max(maxCoverage, coverage)
         guard let pool = adaptor.pixelBufferPool else { throw writer.error ?? CutoutError.cannotWrite }
-        let matte = try pooled(pool)
+        let matte = try pooledPixelBuffer(pool, failure: CutoutError.cannotWrite)
         context.render(fitted(mask, to: size), to: matte, bounds: bounds, colorSpace: nil)
         while !input.isReadyForMoreMediaData {
           guard writer.status == .writing else { throw writer.error ?? CutoutError.cannotWrite }
@@ -218,15 +206,9 @@ enum MatteSegmenter {
   }
 
   static func photo(_ source: URL, to destination: URL) throws -> CGSize {
-    let options: [CFString: Any] = [
-      kCGImageSourceCreateThumbnailFromImageAlways: true,
-      kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceThumbnailMaxPixelSize: maxPhotoSide,
-    ]
-    guard
-      let imageSource = CGImageSourceCreateWithURL(source as CFURL, nil),
-      let photo = CGImageSourceCreateThumbnailAtIndex(imageSource, 0, options as CFDictionary)
-    else { throw CutoutError.cannotRead }
+    guard let photo = try? ThumbnailGenerator.downscaledImage(
+      at: source, maxPixelSize: maxPhotoSide, cacheImmediately: false
+    ) else { throw CutoutError.cannotRead }
     let request = personRequest()
     request.qualityLevel = .accurate
     let (mask, coverage) = try segment(VNImageRequestHandler(cgImage: photo, orientation: .up), request: request)
@@ -281,12 +263,5 @@ enum MatteSegmenter {
 
   private static func fitted(_ mask: CIImage, to size: CGSize) -> CIImage {
     mask.transformed(by: CGAffineTransform(scaleX: size.width / mask.extent.width, y: size.height / mask.extent.height))
-  }
-
-  private static func pooled(_ pool: CVPixelBufferPool) throws -> CVPixelBuffer {
-    var buffer: CVPixelBuffer?
-    CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer)
-    guard let buffer else { throw CutoutError.cannotWrite }
-    return buffer
   }
 }

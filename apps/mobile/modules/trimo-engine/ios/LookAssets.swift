@@ -15,6 +15,11 @@ enum LookAssets {
       .map { ColorCube(dimension: $0.dimension, data: $0.data, intensity: lut.intensity) }
   }
 
+  static func prepareExport(_ uri: String) throws {
+    guard let parsed = parseCube(at: uri) else { throw TimelineExportError.unreadableMedia }
+    luts.insert(cube(parsed), for: uri)
+  }
+
   static func chroma(_ chroma: TimelineChroma) -> ColorCube? {
     chromas.value(for: chroma) { keyCube(chroma) }
   }
@@ -28,13 +33,17 @@ enum LookAssets {
         return hit
       }
       guard let made = make() else { return nil }
+      insert(made, for: key)
+      return made
+    }
+
+    func insert(_ value: Value, for key: Key) {
       lock.withLock {
         if values.count >= 8 {
           values.removeAll()
         }
-        values[key] = made
+        values[key] = value
       }
-      return made
     }
   }
 

@@ -186,9 +186,7 @@ final class TrimoPreviewView: ExpoView {
     chaseTime = cmTime(us: max(timeUs, 0))
     hasPendingSeek = true
     needsExactSeek = isScrubbing
-    if !isSeekInProgress {
-      trySeekToChaseTime()
-    }
+    trySeekToChaseTime()
   }
 
   func setScrubbing(_ enabled: Bool) {

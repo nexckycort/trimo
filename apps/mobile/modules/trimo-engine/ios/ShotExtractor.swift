@@ -33,12 +33,8 @@ enum ShotExtractor {
       }
       return
     }
-    let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
-    let generator = AVAssetImageGenerator(asset: asset)
-    generator.appliesPreferredTrackTransform = true
-    generator.requestedTimeToleranceBefore = frameTolerance
-    generator.requestedTimeToleranceAfter = frameTolerance
-    let lastFrameUs = try await max(0, asset.load(.duration).microseconds - 1_000_000 / 30)
+    let generator = ThumbnailGenerator.frameGenerator(for: url, tolerance: frameTolerance)
+    let lastFrameUs = try await max(0, generator.asset.load(.duration).microseconds - 1_000_000 / 30)
     for shot in missing {
       try Task.checkCancellation()
       generator.maximumSize = CGSize(width: Double(shot.maxSize) / shot.cropWidth, height: Double(shot.maxSize) / shot.cropHeight)

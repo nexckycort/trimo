@@ -224,8 +224,8 @@ enum TextRenderer {
     }
   }
 
-  static func color(hex: String) -> CGColor {
-    let value = UInt32(hex.dropFirst(), radix: 16) ?? 0xFFFFFF
+  static func color(hex: String, fallback: UInt32 = 0xFFFFFF) -> CGColor {
+    let value = UInt32(hex.dropFirst(), radix: 16) ?? fallback
     return CGColor(
       srgbRed: CGFloat((value >> 16) & 0xFF) / 255,
       green: CGFloat((value >> 8) & 0xFF) / 255,

@@ -14,7 +14,6 @@ enum TimelineSegmentKind: String, Decodable {
 }
 
 struct TimelineSegment: Decodable, Equatable {
-  let clipId: String
   let uri: String
   let kind: TimelineSegmentKind
   let startUs: Double
@@ -86,7 +85,6 @@ struct TimelineDuck: Decodable, Equatable {
 }
 
 struct TimelineAudio: Decodable, Equatable {
-  let id: String
   let uri: String
   let startUs: Double
   let inUs: Double
@@ -194,6 +192,7 @@ private struct LoadedVideo {
 
 enum TimelineCompositionError: Error {
   case cannotCreateTrack
+  case cannotCreateAudioTap(OSStatus)
 }
 
 func cmTime(us: Double) -> CMTime {
@@ -229,6 +228,14 @@ actor TimelineCompositionBuilder {
   var stills: [String: CIImage] = [:]
   var stabilizations: [String: Stabilization] = [:]
   var unreadable: Set<String> = []
+
+  func prepareVisualExport(_ timeline: Timeline) throws {
+    try TextFonts.prepareExport(timeline.fonts)
+    for uri in Set(timeline.segments.compactMap(\.lut?.uri)) {
+      try Task.checkCancellation()
+      try LookAssets.prepareExport(uri)
+    }
+  }
 
   func build(_ timeline: Timeline) async throws -> BuiltTimeline {
     let usedUris = Set(timeline.segments.map(\.uri) + timeline.audio.map(\.uri) + timeline.overlays.flatMap(\.pictures))
@@ -298,11 +305,7 @@ actor TimelineCompositionBuilder {
           Self.pad(audioTrack, to: end)
           continue
         }
-        let sourceVideo = loaded.track
-        let sourceRange = loaded.range
-        let preferredTransform = loaded.transform
-        let naturalSize = loaded.size
-        let range = CMTimeRange(start: cmTime(us: segment.inUs), duration: sourceDuration).intersection(sourceRange)
+        let range = CMTimeRange(start: cmTime(us: segment.inUs), duration: sourceDuration).intersection(loaded.range)
         guard range.duration > .zero else {
           Self.pad(videoTrack, to: end)
           Self.pad(audioTrack, to: end)
@@ -310,15 +313,15 @@ actor TimelineCompositionBuilder {
         }
 
         Self.pad(videoTrack, to: start)
-        try videoTrack.insertTimeRange(range, of: sourceVideo, at: start)
+        try videoTrack.insertTimeRange(range, of: loaded.track, at: start)
         ClipSpeed.scale(videoTrack, inserted: range.duration, at: start, speed: segment.speed)
         placements.append(VideoPlacement(
           trackID: videoTrack.trackID,
           time: start,
           end: end,
           transition: segment.transition,
-          naturalSize: naturalSize,
-          preferredTransform: preferredTransform,
+          naturalSize: loaded.size,
+          preferredTransform: loaded.transform,
           filter: segment.filter,
           effect: segment.effect,
           framing: ClipFraming(segment),
@@ -432,9 +435,6 @@ actor TimelineCompositionBuilder {
   }
 
   private static func frameDuration(fps: Double) -> CMTime {
-    guard fps.isFinite, fps > 0 else {
-      return CMTime(value: 1, timescale: 30)
-    }
-    return CMTime(value: 1000, timescale: CMTimeScale((fps * 1000).rounded()))
+    CMTime(value: 1000, timescale: CMTimeScale((fps * 1000).rounded()))
   }
 }

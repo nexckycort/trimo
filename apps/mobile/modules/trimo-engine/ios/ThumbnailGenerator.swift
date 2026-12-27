@@ -26,14 +26,10 @@ enum ThumbnailGenerator {
       return Array(repeating: target.absoluteString, count: timesUs.count)
     }
 
-    let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
-    let generator = AVAssetImageGenerator(asset: asset)
-    generator.appliesPreferredTrackTransform = true
-    generator.maximumSize = CGSize(width: size, height: size)
     let stepUs = zip(timesUs, timesUs.dropFirst()).map { abs($1 - $0) }.min() ?? 0
     let tolerance = max(frameTolerance, cmTime(us: stepUs / 2))
-    generator.requestedTimeToleranceBefore = tolerance
-    generator.requestedTimeToleranceAfter = tolerance
+    let generator = frameGenerator(for: url, tolerance: tolerance)
+    generator.maximumSize = CGSize(width: size, height: size)
 
     var lastFrameUs: Double?
     var results: [String] = []
@@ -44,7 +40,7 @@ enum ThumbnailGenerator {
       let target = directory.appendingPathComponent("\(key)-\(Int64(timeUs.rounded()))-\(size).jpg")
       if !FileManager.default.fileExists(atPath: target.path) {
         if lastFrameUs == nil {
-          let durationUs = try await asset.load(.duration).microseconds
+          let durationUs = try await generator.asset.load(.duration).microseconds
           lastFrameUs = max(0, durationUs - 1_000_000 / 30)
         }
         let clampedUs = min(max(timeUs, 0), lastFrameUs ?? 0)
@@ -64,15 +60,20 @@ enum ThumbnailGenerator {
       try writeJPEG(downscaledImage(at: url, maxPixelSize: size), to: target)
       return
     }
+    let generator = frameGenerator(for: url, tolerance: .zero)
+    generator.maximumSize = CGSize(width: size, height: size)
+    let lastFrameUs = try await max(0, generator.asset.load(.duration).microseconds - 1_000_000 / 30)
+    let (image, _) = try await generator.image(at: cmTime(us: min(max(timeUs, 0), lastFrameUs)))
+    try writeJPEG(image, to: target)
+  }
+
+  static func frameGenerator(for url: URL, tolerance: CMTime) -> AVAssetImageGenerator {
     let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
     let generator = AVAssetImageGenerator(asset: asset)
     generator.appliesPreferredTrackTransform = true
-    generator.maximumSize = CGSize(width: size, height: size)
-    generator.requestedTimeToleranceBefore = .zero
-    generator.requestedTimeToleranceAfter = .zero
-    let lastFrameUs = try await max(0, asset.load(.duration).microseconds - 1_000_000 / 30)
-    let (image, _) = try await generator.image(at: cmTime(us: min(max(timeUs, 0), lastFrameUs)))
-    try writeJPEG(image, to: target)
+    generator.requestedTimeToleranceBefore = tolerance
+    generator.requestedTimeToleranceAfter = tolerance
+    return generator
   }
 
   static func isImage(_ url: URL) -> Bool {
@@ -98,11 +99,11 @@ enum ThumbnailGenerator {
       .joined()
   }
 
-  static func downscaledImage(at url: URL, maxPixelSize: Int) throws -> CGImage {
+  static func downscaledImage(at url: URL, maxPixelSize: Int, cacheImmediately: Bool = true) throws -> CGImage {
     let options: [CFString: Any] = [
       kCGImageSourceCreateThumbnailFromImageAlways: true,
       kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceShouldCacheImmediately: true,
+      kCGImageSourceShouldCacheImmediately: cacheImmediately,
       kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
     ]
     guard

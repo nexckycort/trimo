@@ -28,19 +28,45 @@ enum ProxyGenerator {
       return target.absoluteString
     }
 
-    let temporary = directory.appendingPathComponent(".\(assetId)-\(UUID().uuidString).mp4")
-    do {
+    try await publish(to: target) { temporary in
       try await transcode(from: openMediaURL(uri), to: temporary, onProgress: onProgress)
+    }
+    onProgress(1)
+    return target.absoluteString
+  }
+
+  static func publish<T>(to target: URL, _ write: (URL) async throws -> T) async throws -> T {
+    let directory = target.deletingLastPathComponent()
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let temporary = directory.appendingPathComponent(".\(UUID().uuidString).\(target.pathExtension)")
+    do {
+      let result = try await write(temporary)
       if FileManager.default.fileExists(atPath: target.path) {
         try FileManager.default.removeItem(at: target)
       }
       try FileManager.default.moveItem(at: temporary, to: target)
+      return result
     } catch {
       try? FileManager.default.removeItem(at: temporary)
       throw error
     }
-    onProgress(1)
-    return target.absoluteString
+  }
+
+  static func h264Input(size: CGSize, bitRate: Int, frameRate: Float) -> AVAssetWriterInput {
+    let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: [
+      AVVideoCodecKey: AVVideoCodecType.h264,
+      AVVideoWidthKey: Int(size.width),
+      AVVideoHeightKey: Int(size.height),
+      AVVideoCompressionPropertiesKey: [
+        AVVideoAverageBitRateKey: bitRate,
+        AVVideoMaxKeyFrameIntervalKey: keyFrameInterval,
+        AVVideoAllowFrameReorderingKey: false,
+        AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
+        AVVideoExpectedSourceFrameRateKey: frameRate > 0 ? frameRate : 30,
+      ],
+    ])
+    videoInput.expectsMediaDataInRealTime = false
+    return videoInput
   }
 
   private static func transcode(
@@ -71,19 +97,7 @@ enum ProxyGenerator {
       kCVPixelBufferHeightKey as String: Int(size.height),
     ])
     videoOutput.alwaysCopiesSampleData = false
-    let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: [
-      AVVideoCodecKey: AVVideoCodecType.h264,
-      AVVideoWidthKey: Int(size.width),
-      AVVideoHeightKey: Int(size.height),
-      AVVideoCompressionPropertiesKey: [
-        AVVideoAverageBitRateKey: videoBitRate,
-        AVVideoMaxKeyFrameIntervalKey: keyFrameInterval,
-        AVVideoAllowFrameReorderingKey: false,
-        AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
-        AVVideoExpectedSourceFrameRateKey: frameRate > 0 ? frameRate : 30,
-      ],
-    ])
-    videoInput.expectsMediaDataInRealTime = false
+    let videoInput = h264Input(size: size, bitRate: videoBitRate, frameRate: frameRate)
     videoInput.transform = normalizedTransform(preferredTransform, size: size)
 
     var lanes = try [Lane(
@@ -92,15 +106,7 @@ enum ProxyGenerator {
     )]
 
     if let audioTrack {
-      let audioOutput = AVAssetReaderTrackOutput(track: audioTrack, outputSettings: [
-        AVFormatIDKey: kAudioFormatLinearPCM,
-        AVSampleRateKey: audioSampleRate,
-        AVNumberOfChannelsKey: audioChannels,
-        AVLinearPCMBitDepthKey: 16,
-        AVLinearPCMIsFloatKey: false,
-        AVLinearPCMIsBigEndianKey: false,
-        AVLinearPCMIsNonInterleaved: false,
-      ])
+      let audioOutput = AVAssetReaderTrackOutput(track: audioTrack, outputSettings: AudioLoudness.pcmSettings(rate: audioSampleRate))
       audioOutput.alwaysCopiesSampleData = false
       let audioInput = AVAssetWriterInput(mediaType: .audio, outputSettings: [
         AVFormatIDKey: kAudioFormatMPEG4AAC,

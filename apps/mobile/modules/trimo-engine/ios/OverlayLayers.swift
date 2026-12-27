@@ -1,7 +1,6 @@
 import AVFoundation
 import CoreImage
 import CoreImage.CIFilterBuiltins
-import ImageIO
 
 struct TimelineTransform: Decodable, Equatable {
   let x: Double
@@ -17,7 +16,6 @@ struct TimelineRun: Decodable, Equatable {
 }
 
 struct TimelineOverlay: Decodable, Equatable {
-  let id: String
   let uri: String
   let kind: TimelineSegmentKind
   let startUs: Double
@@ -56,10 +54,6 @@ struct OverlaySource {
   var trackIDs: [CMPersistentTrackID] {
     guard case let .video(trackID, _) = content else { return [matte?.trackID].compactMap { $0 } }
     return [trackID, matte?.trackID].compactMap { $0 }
-  }
-
-  func layer(in canvas: CGSize) -> OverlayLayer {
-    OverlayLayer(source: self, canvas: canvas)
   }
 }
 
@@ -189,7 +183,7 @@ extension TimelineCompositionBuilder {
           timeRange: matte?.clamping(timeRange) ?? timeRange,
           startUs: overlay.startUs,
           transform: overlay.transform,
-          keyframes: overlay.animation,
+          keyframes: Keyframes(overlay.keyframes),
           look: await Self.look(of: overlay),
           blend: overlay.blend,
           matte: matte
@@ -240,7 +234,7 @@ extension TimelineCompositionBuilder {
       timeRange: matte?.clamping(timeRange) ?? timeRange,
       startUs: overlay.startUs,
       transform: overlay.transform,
-      keyframes: overlay.animation,
+      keyframes: Keyframes(overlay.keyframes),
       look: await Self.look(of: overlay),
       blend: overlay.blend,
       matte: matte
@@ -299,13 +293,6 @@ extension TimelineCompositionBuilder {
   }
 
   private static func thumbnail(at url: URL, maxPixelSize: CGFloat) async -> CGImage? {
-    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-    let options: [CFString: Any] = [
-      kCGImageSourceCreateThumbnailFromImageAlways: true,
-      kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceShouldCacheImmediately: true,
-      kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
-    ]
-    return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    try? ThumbnailGenerator.downscaledImage(at: url, maxPixelSize: Int(maxPixelSize))
   }
 }

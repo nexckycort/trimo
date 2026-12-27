@@ -32,43 +32,16 @@ enum BeatDetector {
     endUs: Double,
     progress: (Double) -> Void
   ) throws -> [Double] {
-    let reader = try AVAssetReader(asset: asset)
-    reader.timeRange = CMTimeRange(start: cmTime(us: startUs), end: cmTime(us: endUs))
-    let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
-      AVFormatIDKey: kAudioFormatLinearPCM,
-      AVLinearPCMBitDepthKey: 16,
-      AVLinearPCMIsFloatKey: false,
-      AVLinearPCMIsBigEndianKey: false,
-      AVLinearPCMIsNonInterleaved: false,
-    ])
-    output.alwaysCopiesSampleData = false
-    guard reader.canAdd(output) else { throw BeatDetectorError.readFailed }
-    reader.add(output)
-    guard reader.startReading() else { throw reader.error ?? BeatDetectorError.readFailed }
-
     var detector = OnsetDetector()
-    var samples: [Int16] = []
     var reported = 0.0
     let spanUs = max(endUs - startUs, 1)
 
-    while let buffer = output.copyNextSampleBuffer() {
-      guard
-        let block = CMSampleBufferGetDataBuffer(buffer),
-        let format = CMSampleBufferGetFormatDescription(buffer),
-        let description = CMAudioFormatDescriptionGetStreamBasicDescription(format)?.pointee
-      else { continue }
-      let channels = max(Int(description.mChannelsPerFrame), 1)
-      let sampleRate = description.mSampleRate
-      let length = CMBlockBufferGetDataLength(block)
-      let count = length / MemoryLayout<Int16>.size
-      if samples.count < count {
-        samples = [Int16](repeating: 0, count: count)
-      }
-      let status = samples.withUnsafeMutableBytes { bytes in
-        CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: length, destination: bytes.baseAddress!)
-      }
-      guard status == kCMBlockBufferNoErr else { continue }
-      let bufferUs = CMSampleBufferGetPresentationTimeStamp(buffer).microseconds
+    try PCM16Reader.read(
+      asset: asset,
+      track: track,
+      range: CMTimeRange(start: cmTime(us: startUs), end: cmTime(us: endUs)),
+      failure: BeatDetectorError.readFailed
+    ) { samples, count, channels, sampleRate, bufferUs in
       for frame in 0..<(count / channels) {
         var sum: Float = 0
         for channel in 0..<channels {
@@ -82,7 +55,6 @@ enum BeatDetector {
         progress(done)
       }
     }
-    guard reader.status == .completed else { throw reader.error ?? BeatDetectorError.readFailed }
     return detector.beatsUs
   }
 }

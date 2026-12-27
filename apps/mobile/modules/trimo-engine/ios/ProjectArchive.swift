@@ -65,7 +65,7 @@ enum ArchiveFiles {
       guard isEntryName(item.path), case let url = resolveMediaURL(item.uri), url.isFileURL else { throw ArchiveError.invalid }
       return (item.path, url)
     }
-    let total = sources.reduce(Int64(0)) { $0 + fileSize($1.url) }
+    let total = sources.reduce(Int64(0)) { $0 + Int64(ProxyGenerator.fileSize($1.url)) }
     guard availableBytes(directory) >= total + spaceMargin else { throw ArchiveError.noSpace }
 
     let progress = ProgressReporter(total: total, report: onProgress)
@@ -152,10 +152,6 @@ enum ArchiveFiles {
     }
     let trimmed = String(kept).trimmingCharacters(in: .whitespaces)
     return trimmed.isEmpty ? "Trimo project" : String(trimmed.prefix(80))
-  }
-
-  private static func fileSize(_ url: URL) -> Int64 {
-    ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.int64Value ?? 0
   }
 
   private static func availableBytes(_ url: URL) -> Int64 {

@@ -22,13 +22,25 @@ enum TextFonts {
       ?? CTFontCreateWithName("Helvetica-Bold" as CFString, size, nil)
   }
 
+  static func prepareExport(_ fonts: [String: String]) throws {
+    for (id, uri) in fonts {
+      guard let found = descriptor(at: uri) else { throw TimelineExportError.unreadableMedia }
+      lock.withLock { descriptors[id] = found }
+    }
+  }
+
+  private static func descriptor(at uri: String) -> CTFontDescriptor? {
+    let found = CTFontManagerCreateFontDescriptorsFromURL(resolveMediaURL(uri) as CFURL) as? [CTFontDescriptor]
+    return found?.first
+  }
+
   private static func importedDescriptor(_ id: String) -> CTFontDescriptor? {
     lock.withLock {
       if let known = descriptors[id] { return known }
       guard let uri = imported[id] else { return nil }
-      let found = CTFontManagerCreateFontDescriptorsFromURL(resolveMediaURL(uri) as CFURL) as? [CTFontDescriptor]
-      descriptors[id] = found?.first
-      return found?.first
+      let found = descriptor(at: uri)
+      descriptors[id] = found
+      return found
     }
   }
 }

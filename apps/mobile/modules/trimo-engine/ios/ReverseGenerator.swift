@@ -10,7 +10,6 @@ enum ReverseError: Error {
 
 enum ReverseGenerator {
   private static let maxLongSide: CGFloat = 1920
-  private static let keyFrameInterval = 8
   private static let fullHDBitRate = 12_000_000.0
   private static let chunk = CMTime(value: 1, timescale: 2)
   private static let backpressure: UInt64 = 5_000_000
@@ -33,19 +32,9 @@ enum ReverseGenerator {
     if ProxyGenerator.fileSize(target) > 0 {
       return outputUri
     }
-    let directory = target.deletingLastPathComponent()
-    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    let temporary = directory.appendingPathComponent(".\(key)-\(UUID().uuidString).mp4")
-    do {
+    try await ProxyGenerator.publish(to: target) { temporary in
       let range = CMTimeRange(start: cmTime(us: inUs), end: cmTime(us: outUs))
       try await reverse(openMediaURL(uri), range: range, to: temporary, onProgress: onProgress)
-      if FileManager.default.fileExists(atPath: target.path) {
-        try FileManager.default.removeItem(at: target)
-      }
-      try FileManager.default.moveItem(at: temporary, to: target)
-    } catch {
-      try? FileManager.default.removeItem(at: temporary)
-      throw error
     }
     onProgress(1)
     return outputUri
@@ -70,19 +59,11 @@ enum ReverseGenerator {
     let scale = min(1, maxLongSide / max(naturalSize.width, naturalSize.height, 1))
     let size = CGSize(width: evenDimension(naturalSize.width * scale), height: evenDimension(naturalSize.height * scale))
     let writer = try AVAssetWriter(outputURL: destination, fileType: .mp4)
-    let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
-      AVVideoCodecKey: AVVideoCodecType.h264,
-      AVVideoWidthKey: Int(size.width),
-      AVVideoHeightKey: Int(size.height),
-      AVVideoCompressionPropertiesKey: [
-        AVVideoAverageBitRateKey: max(2_000_000, Int(fullHDBitRate * size.width * size.height / (1920 * 1080))),
-        AVVideoMaxKeyFrameIntervalKey: keyFrameInterval,
-        AVVideoAllowFrameReorderingKey: false,
-        AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
-        AVVideoExpectedSourceFrameRateKey: frameRate > 0 ? frameRate : 30,
-      ],
-    ])
-    input.expectsMediaDataInRealTime = false
+    let input = ProxyGenerator.h264Input(
+      size: size,
+      bitRate: max(2_000_000, Int(fullHDBitRate * size.width * size.height / (1920 * 1080))),
+      frameRate: frameRate
+    )
     input.transform = ProxyGenerator.normalizedTransform(preferredTransform, size: size)
     let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
     guard writer.canAdd(input) else { throw ReverseError.cannotWrite }
