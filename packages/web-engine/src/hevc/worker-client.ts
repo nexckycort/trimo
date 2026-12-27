@@ -156,6 +156,8 @@ export class HevcWorkerClient {
     if (this.#failure) return
     this.#failure = error
     this.#worker.terminate()
+    this.#discard?.(error)
+    this.#discard = null
     this.#flush?.reject(error)
     this.#flush = null
     for (const wake of this.#wake.splice(0)) wake()

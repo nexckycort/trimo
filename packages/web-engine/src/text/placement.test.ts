@@ -13,6 +13,7 @@ import {
   place,
   timingOf,
 } from './placement.ts'
+import { engineText } from './text.test-support.ts'
 
 const KINDS: TextAnimationKind[] = [
   'none',
@@ -24,27 +25,16 @@ const KINDS: TextAnimationKind[] = [
   'bounce',
 ]
 
-const text = (overrides: Partial<EngineText> = {}): EngineText => ({
-  id: 't',
-  text: 'Hello',
-  startUs: 1_000_000,
-  endUs: 3_000_000,
-  x: 0.3,
-  y: 0.7,
-  size: 0.06,
-  color: '#ffffff',
-  background: false,
-  keyframes: [],
-  font: 'system',
-  align: 'center',
-  stroke: null,
-  shadow: false,
-  animIn: { kind: 'none', durationUs: 400_000 },
-  animOut: { kind: 'none', durationUs: 400_000 },
-  animLoop: { kind: 'none', speed: 1 },
-  spans: [],
-  ...overrides,
-})
+const text = (overrides: Partial<EngineText> = {}) =>
+  engineText('t', {
+    text: 'Hello',
+    startUs: 1_000_000,
+    endUs: 3_000_000,
+    x: 0.3,
+    y: 0.7,
+    size: 0.06,
+    ...overrides,
+  })
 
 const times = Array.from(
   { length: 41 },

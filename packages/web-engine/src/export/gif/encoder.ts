@@ -11,15 +11,10 @@ const TRANSPARENT = 255
 const PALETTE_COLORS = 255
 const MIN_CODE_SIZE = 8
 
-export type GifEncoder = ReturnType<typeof createGifEncoder>
-
 export function createGifEncoder(width: number, height: number, fps: number) {
   const histogram = histogramOf()
   const frames: Uint16Array[] = []
   return {
-    get frameCount() {
-      return frames.length
-    },
     addFrame(rgba: Uint8Array | Uint8ClampedArray) {
       if (rgba.length !== width * height * 4)
         throw new RangeError('GIF frame does not match the picture size')

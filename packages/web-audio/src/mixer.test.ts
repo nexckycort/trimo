@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { gainAt, softLimit, tsMixer } from './mixer.ts'
+import { gainAt, tsMixer } from './mixer.ts'
 import { createRing, READ, writeRing } from './ring.ts'
 import type { AudioSpan } from './schedule.ts'
 
@@ -64,7 +64,7 @@ describe('TS mixer', () => {
     mixer.output(left, right)
     expect(left[0]).toBe(0)
     for (let i = 1; i < 8; i++) {
-      expect(left[i]).toBeCloseTo(softLimit(1.2), 6)
+      expect(left[i]).toBeCloseTo(0.9333333, 6)
       expect(right[i]).toBeCloseTo(-0.4, 6)
     }
   })

@@ -14,7 +14,6 @@ type HevcDecoderInstance = InstanceType<
 type CustomDecoder = {
   decoder: HevcDecoderInstance
   ready: Promise<void>
-  pending: EncodedPacket[]
   queue: number
   closed: boolean
 }
@@ -32,7 +31,6 @@ export class TrackDecoder {
     'unconfigured'
   #native: VideoDecoder | null = null
   #custom: CustomDecoder | null = null
-  #listeners: (() => void)[] = []
   #drainWaiters: { limit: number; resolve: () => void }[] = []
 
   #codec: VideoCodec
@@ -47,15 +45,6 @@ export class TrackDecoder {
     return this.#custom
       ? this.#custom.queue
       : (this.#native?.decodeQueueSize ?? 0)
-  }
-
-  addEventListener(type: 'dequeue', listener: () => void) {
-    if (type !== 'dequeue') return
-    this.#listeners.push(listener)
-    this.#native?.addEventListener('dequeue', () => {
-      listener()
-      this.#drained()
-    })
   }
 
   // Resolves once the decode queue has room for another packet; pump loops
@@ -73,23 +62,18 @@ export class TrackDecoder {
     if (hevcDecoderSupports(this.#codec, config)) {
       // Seeks feed the same wasm decoder again from a keyframe, so a live one
       // stays warm instead of paying its worker boot on every reconfiguration.
-      this.#custom?.pending.splice(0)
-      if (this.#custom) {
-        this.state = 'configured'
-        return
-      }
+      if (this.#custom) return
       this.#configureCustom(config)
       return
     }
     this.#disposeCustom()
-    this.#native ??= new VideoDecoder({
-      output: this.#sink.onFrame,
-      error: this.#sink.onError,
-    })
-    this.#native.addEventListener('dequeue', () => {
-      this.#listeners.forEach((listener) => listener())
-      this.#drained()
-    })
+    if (!this.#native) {
+      this.#native = new VideoDecoder({
+        output: this.#sink.onFrame,
+        error: this.#sink.onError,
+      })
+      this.#native.addEventListener('dequeue', () => this.#drained())
+    }
     if (this.#native.state === 'configured') this.#native.reset()
     this.#native.configure(config)
     this.state = 'configured'
@@ -109,8 +93,9 @@ export class TrackDecoder {
       await this.#native?.flush().catch(() => undefined)
       return
     }
-    await custom.ready
-    if (custom.closed || this.#custom !== custom) return
+    const ready = custom.ready
+    await ready
+    if (custom.closed || custom.ready !== ready) return
     // The remaining frames reach the sink during the custom decoder's flush.
     await custom.decoder.flush()
   }
@@ -125,18 +110,20 @@ export class TrackDecoder {
     }
     // The seeked-away span flushes without emitting, so its pending slots
     // cannot leak into the next seek's timestamps.
-    custom.pending.splice(0)
-    void custom.ready.then(() => {
-      if (custom.closed || this.#custom !== custom) return
-      void custom.decoder.discard()
-    })
+    custom.ready = custom.ready
+      .then(() => {
+        if (custom.closed) return undefined
+        return custom.decoder.discard()
+      })
+      .catch((error: unknown) => {
+        if (!custom.closed) this.#sink.onError(error)
+      })
   }
 
   close() {
     if (this.state === 'closed') return
     if (this.#native && this.#native.state !== 'closed') this.#native.close()
     this.#disposeCustom()
-    this.#listeners.length = 0
     this.#native = null
     this.state = 'closed'
   }
@@ -151,7 +138,6 @@ export class TrackDecoder {
     const custom: CustomDecoder = {
       decoder,
       ready: Promise.resolve(),
-      pending: [],
       queue: 0,
       closed: false,
     }
@@ -166,15 +152,11 @@ export class TrackDecoder {
     // and feed in order once init resolves.
     custom.ready = Promise.resolve(decoder.init()).then(
       () => {
-        if (custom.closed) return undefined
-        return Promise.all(
-          custom.pending
-            .splice(0)
-            .map((packet) => this.#feedCustom(custom, packet))
-        ).then(() => undefined)
+        if (this.#custom === custom) this.state = 'configured'
       },
       (error: unknown) => {
         if (this.#custom === custom) {
+          custom.closed = true
           this.#custom = null
           this.state = 'unconfigured'
         }
@@ -188,12 +170,12 @@ export class TrackDecoder {
     custom.queue++
     const done = () => {
       custom.queue--
-      if (custom.queue <= 0) this.#listeners.forEach((listener) => listener())
       this.#drained()
     }
-    return custom.ready
+    const ready = custom.ready
+    return ready
       .then(() => {
-        if (custom.closed) return undefined
+        if (custom.closed || custom.ready !== ready) return undefined
         return custom.decoder.decode(packet)
       })
       .then(done, (error: unknown) => {
@@ -205,6 +187,8 @@ export class TrackDecoder {
   }
 
   #drained() {
+    this.#sink.onWake()
+    if (!this.#drainWaiters.length) return
     this.#drainWaiters = this.#drainWaiters.filter((waiter) => {
       if (this.decodeQueueSize >= waiter.limit) return true
       waiter.resolve()

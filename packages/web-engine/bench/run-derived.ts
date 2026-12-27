@@ -1,7 +1,7 @@
 import { copyFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { chromium } from 'playwright'
 import { build, preview } from 'vite'
+import { launchChromium } from './browser.ts'
 import { derivedFixtures } from './derived-fixtures.ts'
 
 const bench = import.meta.dirname
@@ -29,20 +29,7 @@ const server = await preview({
   preview: { port: 0 },
 })
 try {
-  const useGl = process.argv.includes('--gl')
-  const executablePath = process.env.TRIMO_CHROMIUM_PATH
-  const browser = await chromium.launch({
-    ...(executablePath ? { executablePath } : { channel: 'chromium' }),
-    headless: !process.argv.includes('--headed'),
-    args: [
-      '--disable-dev-shm-usage',
-      '--enable-unsafe-webgpu',
-      `--enable-features=${useGl ? '' : 'Vulkan,'}AcceleratedVideoDecodeLinuxGL,AcceleratedVideoEncoder,VaapiIgnoreDriverChecks`,
-      ...(useGl
-        ? ['--use-gl=angle', '--use-angle=gl']
-        : ['--use-angle=vulkan']),
-    ],
-  })
+  const browser = await launchChromium(['--disable-dev-shm-usage'])
   try {
     const page = await browser.newPage()
     page.on('console', (message) => {

@@ -22,6 +22,12 @@ test('the header describes 16-bit stereo PCM and its data size', () => {
   expect(header.getUint32(40, true)).toBe(192_000)
 })
 
+test('the RIFF size includes the header when checking the 32-bit limit', () => {
+  const limit = Math.floor((0xffffffff - 36) / 4)
+  expect(wavHeader(limit, 48000, 2)).toHaveLength(44)
+  expect(() => wavHeader(limit + 1, 48000, 2)).toThrow(RangeError)
+})
+
 test('samples interleave left then right and clip to the 16-bit range', () => {
   const out = new Int16Array(8)
   interleavePcm16(

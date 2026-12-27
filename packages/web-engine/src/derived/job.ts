@@ -8,6 +8,7 @@ import type {
   MediaSize,
 } from './protocol.ts'
 import { withMediaJob } from './queue.ts'
+import { removeIfPresent } from './remove.ts'
 
 export type MediaJobOptions = MediaRange & {
   source: Blob
@@ -44,7 +45,6 @@ export const runMediaJob = (
     const temp = `.${crypto.randomUUID()}.part`
     const output = await media.getFileHandle(temp, { create: true })
     const request: MediaJobRequest = {
-      assetId: options.assetId,
       inUs: options.inUs,
       outUs: options.outUs,
       source: input,
@@ -70,10 +70,7 @@ export const runMediaJob = (
         ...size,
       }
     } finally {
-      await media.removeEntry(temp).catch((error: unknown) => {
-        if (!(error instanceof DOMException && error.name === 'NotFoundError'))
-          throw error
-      })
+      await removeIfPresent(media, temp)
     }
   }, options.signal)
 

@@ -112,7 +112,9 @@ export const createLutCache = (device: GPUDevice) => {
         entries.set(uri, entry)
         pending.push(entry.ready)
       })
-      return Promise.all(pending)
+      return Promise.all(pending).then(() =>
+        [...sources.keys()].find((uri) => !entries.get(uri)?.view)
+      )
     },
     get: (uri: string) => entries.get(uri),
     dispose() {

@@ -123,7 +123,6 @@ export class FrameStream {
       config: supported.supported
         ? hardware
         : { ...hardware, hardwareAcceleration: 'no-preference' as const },
-      codec: track.codec,
     }
   }
 
@@ -169,7 +168,11 @@ export class FrameStream {
     this.timeUs = timeUs
     this.seekTargetUs = timeUs
     this.probedAtUs = timeUs
-    if (this.decoder?.state === 'configured') this.decoder.reset()
+    if (
+      this.decoder?.state === 'configured' ||
+      this.decoder?.state === 'configuring'
+    )
+      this.decoder.reset()
     this.clearFrames()
     this.reading = false
     this.ended = false

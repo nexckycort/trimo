@@ -138,7 +138,8 @@ test('a stream decodes forward to a near target and seeks to a far or earlier on
 
 const headingTo = (seekUs: number, decodedUs: number) => ({
   startUs: decodedUs,
-  endUs: Math.max(decodedUs, seekUs),
+  endUs: decodedUs,
+  seekTargetUs: seekUs,
 })
 
 test('a stream still decoding from a keyframe toward its seek target is left alone', () => {

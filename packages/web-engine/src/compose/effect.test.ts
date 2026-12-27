@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { EffectKind } from '@trimo/core'
-import { EFFECT_FLOATS, effectShader, writeEffect } from './effect.ts'
-import { fullscreen } from './shaders.ts'
+import { EFFECT_FLOATS, animatedEffect, writeEffect } from './effect.ts'
 
 describe('writeEffect', () => {
   test('sends the canvas size, the clip time in seconds and the intensity', () => {
@@ -31,9 +29,17 @@ describe('writeEffect', () => {
   })
 })
 
-describe('effectShader', () => {
-  test('writes a body for every kind', () => {
-    for (const kind of EffectKind.literals)
-      expect(effectShader(kind, fullscreen)).toContain('color =')
-  })
+test('only effects that sample clip time keep stills animating', () => {
+  expect(animatedEffect(null)).toBe(false)
+  for (const kind of ['motionBlur', 'vignette', 'mirror'] as const)
+    expect(animatedEffect({ kind, intensity: 1 })).toBe(false)
+  for (const kind of [
+    'flash',
+    'shake',
+    'glitch',
+    'sparkle',
+    'vhs',
+    'zoomPulse',
+  ] as const)
+    expect(animatedEffect({ kind, intensity: 1 })).toBe(true)
 })

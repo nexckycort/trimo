@@ -27,7 +27,7 @@ export type ExportJob = {
   sources: ExportSources
   options: ExportOptions
   platformCodecsOnly?: boolean
-  range?: ExportRange
+  range: ExportRange
 }
 
 export type ExportEvent =

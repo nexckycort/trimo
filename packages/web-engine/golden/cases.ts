@@ -9,6 +9,7 @@ import {
   toEngineTimeline,
 } from '@trimo/core'
 import { asset, project } from '../src/compose/golden/scenes.ts'
+import { engineText } from '../src/text/text.test-support.ts'
 
 export type GoldenCase = {
   width: number
@@ -18,28 +19,6 @@ export type GoldenCase = {
   texts: EngineText[]
   scene?: Pick<EngineTimeline, 'segments' | 'overlays' | 'filters'>
 }
-
-const text = (id: string, overrides: Partial<EngineText>): EngineText => ({
-  id,
-  text: 'Trimo',
-  startUs: 0,
-  endUs: 4_000_000,
-  x: 0.5,
-  y: 0.5,
-  size: 0.05,
-  color: '#ffffff',
-  background: false,
-  keyframes: [],
-  font: 'system',
-  align: 'center',
-  stroke: null,
-  shadow: false,
-  animIn: { kind: 'none', durationUs: 400_000 },
-  animOut: { kind: 'none', durationUs: 400_000 },
-  animLoop: { kind: 'none', speed: 1 },
-  spans: [],
-  ...overrides,
-})
 
 const portrait = {
   width: 540,
@@ -90,7 +69,7 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
     ...portrait,
     timeUs: 2_000_000,
     texts: TEXT_TEMPLATES.map((template, index) =>
-      text(template.id, {
+      engineText(template.id, {
         text: `${template.id} Ñandú`,
         y: 0.06 + index * 0.08,
         size: 0.045,
@@ -107,20 +86,20 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
     ...portrait,
     timeUs: 1_000_000,
     texts: [
-      text('left', {
+      engineText('left', {
         text: PARAGRAPH,
         align: 'left',
         y: 0.15,
         background: true,
       }),
-      text('center', { text: PARAGRAPH, y: 0.4, font: 'Poppins-Bold' }),
-      text('right', {
+      engineText('center', { text: PARAGRAPH, y: 0.4, font: 'Poppins-Bold' }),
+      engineText('right', {
         text: PARAGRAPH,
         align: 'right',
         y: 0.65,
         font: 'Lobster-Regular',
       }),
-      text('breaks', {
+      engineText('breaks', {
         text: 'Uno\n\nTres líneas',
         y: 0.88,
         size: 0.035,
@@ -132,21 +111,21 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
     ...portrait,
     timeUs: 1_000_000,
     texts: [
-      text('stroke', {
+      engineText('stroke', {
         text: 'Contorno',
         y: 0.15,
         size: 0.08,
         font: 'Anton-Regular',
         stroke: { color: '#ff2bd6', width: 0.3 },
       }),
-      text('shadow', {
+      engineText('shadow', {
         text: 'Sombra',
         y: 0.35,
         size: 0.08,
         font: 'BebasNeue-Regular',
         shadow: true,
       }),
-      text('all', {
+      engineText('all', {
         text: 'Todo junto',
         y: 0.55,
         size: 0.07,
@@ -156,7 +135,7 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
         shadow: true,
         background: true,
       }),
-      text('turned', {
+      engineText('turned', {
         text: 'Girado',
         y: 0.78,
         size: 0.07,
@@ -164,7 +143,7 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
         rotation: -20,
         background: true,
       }),
-      text('turned-back', {
+      engineText('turned-back', {
         text: 'ok',
         x: 0.85,
         y: 0.92,
@@ -178,7 +157,7 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
     ...portrait,
     timeUs: 1_000_000,
     texts: [
-      text('colors', {
+      engineText('colors', {
         text: 'Cada palabra su color',
         y: 0.2,
         size: 0.06,
@@ -190,7 +169,7 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
           { start: 13, end: 16, color: '#0a84ff' },
         ],
       }),
-      text('sizes', {
+      engineText('sizes', {
         text: 'grande y chica',
         y: 0.45,
         size: 0.06,
@@ -199,7 +178,7 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
           { start: 9, end: 14, sizeScale: 0.5 },
         ],
       }),
-      text('fonts', {
+      engineText('fonts', {
         text: 'mezcla de fuentes en una línea larga',
         y: 0.72,
         size: 0.055,
@@ -216,21 +195,21 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
     ...portrait,
     timeUs: 1_200_000,
     texts: [
-      text('pop', {
+      engineText('pop', {
         text: 'Pop',
         y: 0.12,
         size: 0.07,
         startUs: 1_000_000,
         animIn: { kind: 'pop', durationUs: 400_000 },
       }),
-      text('slide', {
+      engineText('slide', {
         text: 'Sube',
         y: 0.28,
         size: 0.07,
         startUs: 1_080_000,
         animIn: { kind: 'slideUp', durationUs: 400_000 },
       }),
-      text('typewriter', {
+      engineText('typewriter', {
         text: 'Máquina de escribir en dos líneas',
         y: 0.48,
         size: 0.06,
@@ -239,21 +218,21 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
         startUs: 600_000,
         animIn: { kind: 'typewriter', durationUs: 1_200_000 },
       }),
-      text('bounce', {
+      engineText('bounce', {
         text: 'Rebota',
         y: 0.68,
         size: 0.07,
         startUs: 840_000,
         animIn: { kind: 'bounce', durationUs: 600_000 },
       }),
-      text('fade', {
+      engineText('fade', {
         text: 'Se va',
         y: 0.82,
         size: 0.06,
         endUs: 1_400_000,
         animOut: { kind: 'fade', durationUs: 400_000 },
       }),
-      text('keyframed', {
+      engineText('keyframed', {
         text: 'Ruta',
         size: 0.05,
         keyframes: [
@@ -273,35 +252,35 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
     ...portrait,
     timeUs: 750_000,
     texts: [
-      text('blur', {
+      engineText('blur', {
         text: 'Desenfoque',
         y: 0.12,
         size: 0.06,
         background: true,
         animIn: { kind: 'blur', durationUs: 2_000_000 },
       }),
-      text('glow', {
+      engineText('glow', {
         text: 'Brillo',
         y: 0.28,
         size: 0.08,
         color: '#ff2bd6',
         animLoop: { kind: 'glow', speed: 1 },
       }),
-      text('dark glow', {
+      engineText('dark glow', {
         text: 'Oscuro',
         y: 0.42,
         size: 0.08,
         color: '#101010',
         animLoop: { kind: 'glow', speed: 1 },
       }),
-      text('wave', {
+      engineText('wave', {
         text: 'Ondulando palabras',
         y: 0.56,
         size: 0.06,
         background: true,
         animLoop: { kind: 'wave', speed: 1 },
       }),
-      text('cursor', {
+      engineText('cursor', {
         text: 'Escribiendo\nen dos lineas',
         y: 0.72,
         animIn: {
@@ -311,7 +290,7 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
         },
         background: true,
       }),
-      text('words', {
+      engineText('words', {
         text: 'una palabra cada vez',
         y: 0.88,
         animIn: { kind: 'words', durationUs: 1_300_000 },
@@ -322,13 +301,17 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
     ...portrait,
     timeUs: 1_000_000,
     texts: [
-      text('missing', {
+      engineText('missing', {
         text: 'Fuente que no existe',
         y: 0.4,
         font: 'Nope-Regular',
         background: true,
       }),
-      text('system', { text: 'Fuente del sistema', y: 0.6, background: true }),
+      engineText('system', {
+        text: 'Fuente del sistema',
+        y: 0.6,
+        background: true,
+      }),
     ],
   },
   letterbox: {
@@ -337,14 +320,14 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
     project: { width: 1920, height: 1080 },
     timeUs: 1_000_000,
     texts: [
-      text('corner', {
+      engineText('corner', {
         text: 'Esquina',
         x: 0.1,
         y: 0.1,
         size: 0.08,
         background: true,
       }),
-      text('caption', {
+      engineText('caption', {
         text: 'Subtítulo de prueba',
         y: 0.85,
         size: 0.06,
@@ -358,14 +341,14 @@ export const GOLDEN_CASES: Record<string, GoldenCase> = {
     timeUs: 2_500_000,
     scene: blendedTransition(),
     texts: [
-      text('boxed', {
+      engineText('boxed', {
         text: 'Encima de todo',
         y: 0.5,
         size: 0.06,
         background: true,
         font: 'Poppins-Bold',
       }),
-      text('stroked', {
+      engineText('stroked', {
         text: 'Sin filtro',
         y: 0.35,
         size: 0.08,

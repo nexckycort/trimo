@@ -31,8 +31,6 @@ const BLEND_MODES: Record<BlendMode, number> = {
   darken: 5,
 }
 
-const FILLED: GPURenderPassColorAttachment['loadOp'] = 'clear'
-
 type Look = Pick<
   EngineTimeline,
   'background' | 'canvas' | 'segments' | 'overlays' | 'filters'
@@ -82,7 +80,7 @@ export const createCompositor = async (
   const canvasAttachment: GPURenderPassColorAttachment = {
     view: targets.dummyView,
     clearValue: background,
-    loadOp: FILLED,
+    loadOp: 'clear',
     storeOp: 'store',
   }
   const canvasPass = { colorAttachments: [canvasAttachment] }

@@ -2,6 +2,8 @@ export const WAV_HEADER_BYTES = 44
 
 export function wavHeader(frames: number, rate: number, channels: number) {
   const dataBytes = frames * channels * 2
+  if (36 + dataBytes > 0xffffffff)
+    throw new RangeError('WAV exceeds the RIFF size limit')
   const view = new DataView(new ArrayBuffer(WAV_HEADER_BYTES))
   const text = (at: number, value: string) =>
     Array.from(value, (char, i) => view.setUint8(at + i, char.charCodeAt(0)))

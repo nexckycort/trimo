@@ -1,9 +1,8 @@
-import { gifMaxDurationUs } from '@trimo/core'
+import { gifFrameCount, gifMaxDurationUs } from '@trimo/core'
 import { compose } from './composition.ts'
 import { createGifEncoder } from './gif/encoder.ts'
 import { i420ToRgba } from './gif/rgba.ts'
 import type { ExportJob } from './protocol.ts'
-import { resolveRange } from './range.ts'
 
 type GifPicture = { width: number; height: number; framerate: number }
 
@@ -14,7 +13,7 @@ export async function writeGif(
   signal: AbortSignal,
   progress: (timeUs: number, durationUs: number) => void
 ) {
-  const range = resolveRange(job.timeline.durationUs, job.range)
+  const range = job.range
   const duration = range.endUs - range.startUs
   if (
     duration >
@@ -43,7 +42,8 @@ export async function writeGif(
       encoder.addFrame(rgba)
       progress(frame.timestamp + (frame.duration ?? 0), duration)
     },
-    range
+    range,
+    gifFrameCount
   )
   signal.throwIfAborted()
   const access = await handle.createSyncAccessHandle()

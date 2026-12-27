@@ -77,13 +77,15 @@ export const inspectProxy = async (blob: Blob) => {
     if (!track) throw new Error('Generated proxy has no video track')
     const sink = new EncodedPacketSink(track)
     let frames = 0
-    let lastKey = -1
+    let lastKey = 0
     let maxGop = 0
     let ordered = true
     let lastTime = -Infinity
     for await (const packet of sink.packets(undefined, undefined, {
       metadataOnly: true,
     })) {
+      if (!frames && packet.type !== 'key')
+        throw new Error('Proxy must start with a keyframe')
       if (packet.type === 'key') {
         maxGop = Math.max(maxGop, frames - lastKey)
         lastKey = frames
@@ -92,6 +94,7 @@ export const inspectProxy = async (blob: Blob) => {
       lastTime = packet.timestamp
       frames++
     }
+    maxGop = Math.max(maxGop, frames - lastKey)
     const longSide = Math.max(track.displayWidth, track.displayHeight)
     if (
       track.codec !== 'avc' ||

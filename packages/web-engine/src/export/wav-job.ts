@@ -5,7 +5,6 @@ import {
   framesAt,
 } from '@trimo/web-audio/offline'
 import type { ExportJob } from './protocol.ts'
-import { resolveRange } from './range.ts'
 import { interleavePcm16, wavHeader } from './wav.ts'
 
 const RATE = 48_000
@@ -19,10 +18,11 @@ export async function writeWav(
   signal: AbortSignal,
   progress: (timeUs: number, durationUs: number) => void
 ) {
-  const range = resolveRange(job.timeline.durationUs, job.range)
+  const range = job.range
   const duration = range.endUs - range.startUs
   const first = framesAt(range.startUs, RATE)
   const frames = Math.max(1, framesAt(duration, RATE))
+  const header = wavHeader(frames, RATE, CHANNELS)
   const mix = createOfflineMix(job.timeline, job.sources, RATE, signal)
   const left = new Float32Array(BLOCK_FRAMES)
   const right = new Float32Array(BLOCK_FRAMES)
@@ -36,7 +36,7 @@ export async function writeWav(
         throw new Error('Could not write export to storage')
       at += bytes.length
     }
-    write(wavHeader(frames, RATE, CHANNELS))
+    write(header)
     for (let done = 0; done < frames; done += BLOCK_FRAMES) {
       signal.throwIfAborted()
       const count = Math.min(BLOCK_FRAMES, frames - done)

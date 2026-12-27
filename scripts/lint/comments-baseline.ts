@@ -3,12 +3,16 @@ import path from 'node:path'
 const root = path.resolve(import.meta.dir, '../..')
 const baselinePath = path.join(root, 'comments-baseline.json')
 const projects = [
+  'apps/mcp',
   'apps/mobile',
+  'apps/mobile/e2e',
   'apps/web',
+  'packages/agent',
   'packages/core',
   'packages/i18n',
   'packages/theme',
   'packages/web-audio',
+  'packages/web-engine',
 ]
 
 const counts = new Map<string, number>()
@@ -41,7 +45,7 @@ if (grown.length > 0) {
 }
 
 const next = Object.fromEntries(
-  [...counts].toSorted(([a], [b]) => a.localeCompare(b))
+  [...counts].sort(([a], [b]) => a.localeCompare(b))
 )
 await Bun.write(baselinePath, `${JSON.stringify(next, null, 2)}\n`)
 console.log(

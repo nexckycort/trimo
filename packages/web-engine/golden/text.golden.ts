@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { mkdir } from 'node:fs/promises'
-import { type Browser, chromium, type Page } from 'playwright'
+import { type Browser, type Page } from 'playwright'
 import { createServer, type ViteDevServer } from 'vite'
+import { gpuAdapter, launchGpuChromium } from '../src/gpu.test-support.ts'
 import { GOLDEN_CASES } from './cases.ts'
 
 const MAX_DIFFERING = 0.002
@@ -15,33 +16,24 @@ let page: Page
 
 beforeAll(async () => {
   server = await createServer({
-    configFile: `${import.meta.dir}/vite.config.ts`,
+    configFile: `${import.meta.dir}/../src/compose/golden/vite.config.ts`,
+    root: import.meta.dir,
     server: { port: 0 },
-    logLevel: 'error',
   })
   await server.listen()
-  const executablePath = process.env.TRIMO_CHROMIUM_PATH
-  browser = await chromium.launch({
-    ...(executablePath ? { executablePath } : { channel: 'chromium' }),
-    headless: process.env.TRIMO_GOLDEN_HEADED !== '1',
-    args: [
-      '--enable-unsafe-webgpu',
-      '--enable-features=Vulkan',
-      '--use-angle=vulkan',
-      '--force-device-scale-factor=1',
-      '--font-render-hinting=none',
-    ],
-  })
+  browser = await launchGpuChromium(process.env.TRIMO_GOLDEN_HEADED !== '1', [
+    '--force-device-scale-factor=1',
+    '--font-render-hinting=none',
+  ])
   page = await browser.newPage()
   page.on('pageerror', (error) => console.error(error.message))
   await page.goto(server.resolvedUrls!.local[0]!)
   await page.waitForFunction(
     () => typeof window.renderTextGolden === 'function'
   )
-  const fallback = await page.evaluate(
-    async () => (await navigator.gpu?.requestAdapter())?.info.isFallbackAdapter
-  )
-  if (process.env.TRIMO_GOLDEN_HEADED === '1') expect(fallback).toBe(false)
+  const adapter = await gpuAdapter(page)
+  if (process.env.TRIMO_GOLDEN_HEADED === '1')
+    expect(adapter.isFallbackAdapter).toBe(false)
 }, 60_000)
 
 afterAll(async () => {
@@ -53,8 +45,7 @@ test.each(Object.keys(GOLDEN_CASES))(
   '%s matches its golden',
   async (name) => {
     const file = Bun.file(snapshot(name))
-    const golden =
-      !update && (await file.exists()) ? (await file.bytes()).toBase64() : null
+    const golden = update ? null : (await file.bytes()).toBase64()
     const result = await page.evaluate(
       ([caseName, expected]) =>
         window.renderTextGolden(caseName, expected ?? null),
@@ -63,10 +54,12 @@ test.each(Object.keys(GOLDEN_CASES))(
     const png = Uint8Array.fromBase64(result.png)
     if (name === 'fallback') expect(result.missing).toEqual(['Nope-Regular'])
     else expect(result.missing).toEqual([])
-    if (result.differing === null) {
+    if (update) {
       await Bun.write(snapshot(name), png)
       return
     }
+    if (result.differing === null)
+      throw new Error('Missing reference comparison')
     if (result.differing > MAX_DIFFERING) {
       await mkdir(`${import.meta.dir}/output`, { recursive: true })
       await Bun.write(output(name), png)

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { chromium } from 'playwright'
 import { createServer } from 'vite'
+import { gpuAdapter, launchGpuChromium } from '../gpu.test-support.ts'
 
 test.skipIf(!process.env.TRIMO_LOOK_GPU)(
   'Chromium WebGPU look goldens',
@@ -8,7 +8,7 @@ test.skipIf(!process.env.TRIMO_LOOK_GPU)(
     const server = await createServer({
       configFile: false,
       root: import.meta.dir,
-      server: { host: '127.0.0.1', port: 0 },
+      server: { host: '127.0.0.1', port: 0, hmr: false },
       plugins: [
         {
           name: 'look-goldens',
@@ -25,16 +25,7 @@ test.skipIf(!process.env.TRIMO_LOOK_GPU)(
     })
     try {
       await server.listen()
-      const executablePath = process.env.TRIMO_CHROMIUM_PATH
-      const browser = await chromium.launch({
-        ...(executablePath ? { executablePath } : { channel: 'chromium' }),
-        headless: !process.env.TRIMO_LOOK_HEADED,
-        args: [
-          '--enable-unsafe-webgpu',
-          '--enable-features=Vulkan',
-          '--use-angle=vulkan',
-        ],
-      })
+      const browser = await launchGpuChromium(!process.env.TRIMO_LOOK_HEADED)
       try {
         const page = await browser.newPage()
         page.on('console', (message) => {
@@ -42,15 +33,7 @@ test.skipIf(!process.env.TRIMO_LOOK_GPU)(
             console.error(message.text())
         })
         await page.goto(new URL('/fixture', server.resolvedUrls!.local[0]).href)
-        const adapter = await page.evaluate(async () => {
-          const gpu = await navigator.gpu?.requestAdapter()
-          if (!gpu) throw new Error('No WebGPU adapter')
-          return {
-            vendor: gpu.info.vendor,
-            architecture: gpu.info.architecture,
-            isFallbackAdapter: gpu.info.isFallbackAdapter,
-          }
-        })
+        const adapter = await gpuAdapter(page)
         console.log(browser.version(), adapter)
         expect(adapter.isFallbackAdapter).toBe(false)
         expect(

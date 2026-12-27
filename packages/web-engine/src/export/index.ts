@@ -30,6 +30,7 @@ export async function exportVideo(
   const timeline = unrolled(rolled)
   const range = resolveRange(timeline.durationUs, callbacks.range)
   if (!callbacks.platformCodecsOnly) await registerHevc()
+  callbacks.signal?.throwIfAborted()
   const lutUris = lutUrisOf(timeline)
   const fontUris = fontUrisOf(timeline)
   const originals = Object.fromEntries(

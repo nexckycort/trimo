@@ -8,13 +8,7 @@ import { BLOCK_FRAMES } from './stretch.ts'
 
 export { audioSchedule, framesAt } from './schedule.ts'
 export { BLOCK_FRAMES } from './stretch.ts'
-export {
-  applyGain,
-  measureLoudness,
-  meterMix,
-  type MixReader,
-  normalizationGain,
-} from './normalize.ts'
+export { applyGain, meterMix, normalizationGain } from './normalize.ts'
 
 export function createOfflineMix(
   timeline: EngineTimeline,

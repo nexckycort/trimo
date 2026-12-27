@@ -230,11 +230,15 @@ describe('nextPlane', () => {
     const plane = (pixels: Uint8ClampedArray) => {
       const bytes = new Uint8Array(offset + stride * HEIGHT * factor).fill(255)
       for (let y = 0; y < HEIGHT * factor; y++)
-        for (let x = 0; x < WIDTH * factor; x++)
-          bytes[offset + y * stride + x] =
+        for (let x = 0; x < WIDTH * factor; x++) {
+          const pixel =
             pixels[
               4 * (Math.floor(y / factor) * WIDTH + Math.floor(x / factor))
             ]!
+          const delta = Math.min(pixel, 255 - pixel)
+          bytes[offset + y * stride + x] =
+            pixel + ((x + y) % 2 ? delta : -delta)
+        }
       return bytes
     }
     const fromPlane = createMotionEstimator(wasm, WIDTH, HEIGHT)

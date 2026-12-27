@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { EngineText } from '@trimo/core'
 import { layoutText, type Measure, textBoxes } from './layout.ts'
+import { engineText } from './text.test-support.ts'
 
 const measure: Measure = (text, family, size) => ({
   width: text.length * size * (family === 'wide' ? 1 : 0.5),
@@ -8,27 +9,12 @@ const measure: Measure = (text, family, size) => ({
   descent: size * 0.2,
 })
 
-const text = (overrides: Partial<EngineText> = {}): EngineText => ({
-  id: 't',
-  text: 'Hello world',
-  startUs: 0,
-  endUs: 3_000_000,
-  x: 0.5,
-  y: 0.5,
-  size: 0.05,
-  color: '#ffffff',
-  background: false,
-  keyframes: [],
-  font: 'system',
-  align: 'center',
-  stroke: null,
-  shadow: false,
-  animIn: { kind: 'none', durationUs: 400_000 },
-  animOut: { kind: 'none', durationUs: 400_000 },
-  animLoop: { kind: 'none', speed: 1 },
-  spans: [],
-  ...overrides,
-})
+const text = (overrides: Partial<EngineText> = {}) =>
+  engineText('t', {
+    text: 'Hello world',
+    endUs: 3_000_000,
+    ...overrides,
+  })
 
 const layout = (value: EngineText, typewriter = false) =>
   layoutText(value, value.size, 1000, 1000, measure, (font) => font, typewriter)

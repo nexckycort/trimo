@@ -121,12 +121,7 @@ const framed = (
   key: string,
   transform: Partial<Transform>,
   edit: (project: Project) => Project = (edited) => edited
-) =>
-  scene(
-    name,
-    edit(setClipTransformAt(project(key), 'clip0', 0, transform)),
-    1_000_000
-  )
+) => scene(name, edit(framedProject(key, transform)), 1_000_000)
 
 const withOverlay = (
   edited: Project,

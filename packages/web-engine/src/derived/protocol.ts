@@ -1,7 +1,7 @@
 import type { VisualizerStyle } from '../visualizer/style.ts'
 import type { MediaRange } from './plan.ts'
 
-export type MediaJobRequest = MediaRange & {
+export type MediaJobRequest = Omit<MediaRange, 'assetId'> & {
   source: Blob
   kind: 'image' | 'video'
   output: FileSystemFileHandle

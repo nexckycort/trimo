@@ -16,11 +16,6 @@ const shakeY = (t: number) =>
   40 * Math.sin(2 * Math.PI * 0.9 * t) +
   15 * Math.sin(2 * Math.PI * 5.3 * t)
 
-const percentile = (values: number[], share: number) =>
-  values.map(Math.abs).sort((a, b) => a - b)[
-    Math.floor(share * (values.length - 1))
-  ]!
-
 const bench = import.meta.dirname
 const fixtures = resolve(bench, '../../../scripts/bench/fixtures/motion')
 const outDir = resolve(fixtures, 'site')
@@ -80,6 +75,12 @@ try {
           (Math.round(shakeY(t)) - Math.round(shakeY(before))),
       }
     })
+    const sorted = errors
+      .flatMap((error) => [error.x, error.y])
+      .map(Math.abs)
+      .sort((a, b) => a - b)
+    const percentile = (share: number) =>
+      sorted[Math.floor(share * (sorted.length - 1))]!
     console.log(
       JSON.stringify(
         {
@@ -91,18 +92,9 @@ try {
           progressEvents: result.progressEvents,
           size: `${track.width}x${track.height}`,
           errorPx: {
-            p50: percentile(
-              errors.flatMap((error) => [error.x, error.y]),
-              0.5
-            ),
-            p95: percentile(
-              errors.flatMap((error) => [error.x, error.y]),
-              0.95
-            ),
-            max: percentile(
-              errors.flatMap((error) => [error.x, error.y]),
-              1
-            ),
+            p50: percentile(0.5),
+            p95: percentile(0.95),
+            max: percentile(1),
           },
           unconfident: track.confidence.filter(
             (confidence) => confidence < MIN_MOTION_CONFIDENCE

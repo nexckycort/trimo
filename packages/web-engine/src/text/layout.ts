@@ -6,7 +6,6 @@ export type Measure = (text: string, family: string, size: number) => Metrics
 
 export type Piece = {
   text: string
-  start: number
   x: number
   family: string
   size: number
@@ -152,7 +151,6 @@ const items = (
         const metrics = measure(match[0] === '\n' ? '' : match[0], family, size)
         const piece = {
           text: match[0],
-          start: run.start + match.index,
           x: 0,
           family,
           size,

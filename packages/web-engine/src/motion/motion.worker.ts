@@ -1,6 +1,7 @@
 import { type VideoSample, VideoSampleSink } from 'mediabunny'
 import { epochMs, type PreviewActivity, previewBusy } from '../activity.ts'
 import { openMedia } from '../derived/worker.ts'
+import { registerHevc } from '../hevc.ts'
 import {
   createMotionEstimator,
   motionModuleUrl,
@@ -40,6 +41,7 @@ self.addEventListener('message', (event: MessageEvent<MotionRequest>) => {
 })
 
 const analyze = async (source: Blob) => {
+  await registerHevc()
   using input = openMedia(source)
   const video = await input.getPrimaryVideoTrack()
   if (!video) throw new Error('Motion source has no video track')

@@ -8,7 +8,7 @@ import {
 } from '@trimo/core'
 import { BLOCK_FRAMES } from './stretch.ts'
 
-export type MixReader = (
+type MixReader = (
   start: number,
   left: Float32Array,
   right: Float32Array

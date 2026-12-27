@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { rejects } from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import type { Browser, Page } from 'playwright'
 import type { ViteDevServer } from 'vite'
+import { gpuAdapter, launchGpuChromium } from '../../gpu.test-support.ts'
 import { renderReference } from './reference.test-support.ts'
 import { goldenScenes } from './scenes.ts'
 
@@ -13,11 +15,8 @@ let server: ViteDevServer
 let browser: Browser
 let page: Page
 
-const encode = (pixels: Uint8ClampedArray) =>
-  btoa(Array.from(pixels, (value) => String.fromCharCode(value)).join(''))
-
-const decode = (base64: string) =>
-  Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+const encode = (pixels: Uint8ClampedArray) => new Uint8Array(pixels).toBase64()
+const decode = (base64: string) => Uint8Array.fromBase64(base64)
 
 const difference = (
   actual: Uint8Array,
@@ -82,40 +81,24 @@ const jitter = (positions: number[]) =>
   )
 
 const near = (actual: number[], expected: number[]) =>
+  actual.length === 3 &&
+  expected.length === 3 &&
   actual.every((value, index) => Math.abs(value - expected[index]!) <= 40)
 
 describe.skipIf(process.env.TRIMO_GOLDEN !== '1')('golden frames', () => {
   beforeAll(async () => {
     const { createServer } = await import('vite')
-    const { chromium } = await import('playwright')
     server = await createServer({
       configFile: `${import.meta.dir}/vite.config.ts`,
       server: { port: 0 },
     })
     await server.listen()
-    const executablePath = process.env.TRIMO_CHROMIUM_PATH
-    browser = await chromium.launch({
-      ...(executablePath ? { executablePath } : { channel: 'chromium' }),
-      headless: process.env.TRIMO_GOLDEN_HEADED !== '1',
-      args: [
-        '--enable-unsafe-webgpu',
-        '--enable-features=Vulkan',
-        '--use-angle=vulkan',
-      ],
-    })
+    browser = await launchGpuChromium(process.env.TRIMO_GOLDEN_HEADED !== '1')
     page = await browser.newPage()
     page.on('pageerror', (error) => console.error(error.message))
     await page.goto(server.resolvedUrls!.local[0]!)
     await page.waitForFunction(() => typeof window.renderGolden === 'function')
-    const adapter = await page.evaluate(async () => {
-      const gpu = await navigator.gpu?.requestAdapter()
-      if (!gpu) throw new Error('No WebGPU adapter')
-      return {
-        vendor: gpu.info.vendor,
-        architecture: gpu.info.architecture,
-        isFallbackAdapter: gpu.info.isFallbackAdapter,
-      }
-    })
+    const adapter = await gpuAdapter(page)
     console.log(browser.version(), adapter)
     if (process.env.TRIMO_GOLDEN_HEADED === '1')
       expect(adapter.isFallbackAdapter).toBe(false)
@@ -188,7 +171,58 @@ describe.skipIf(process.env.TRIMO_GOLDEN !== '1')('golden frames', () => {
     expect(steady).toBeLessThan(shaky * 0.1)
   })
 
+  test('GIF export rounds a short last interval to the nearest frame', async () => {
+    expect(await page.evaluate(() => window.exportStill('gif'))).toBe(30)
+  }, 30_000)
+
+  test('export rejects an invalid LUT instead of silently dropping it', async () => {
+    await rejects(
+      page.evaluate(() => window.exportStill('lut')),
+      /Could not load LUT: invalid/
+    )
+  }, 30_000)
+
+  test('export rejects a damaged font instead of substituting another', async () => {
+    await rejects(
+      page.evaluate(() => window.exportStill('font')),
+      /Could not load font: imported/
+    )
+  }, 30_000)
+
+  test('motion cancellation in the first progress callback stops startup', async () => {
+    await rejects(
+      page.evaluate(() => window.cancelMotion()),
+      /Stopped at initial progress/
+    )
+  }, 10_000)
+
+  test('flash redraws a still as playback advances', async () => {
+    await page.evaluate(() => window.renderStillPlayback('flash'))
+  }, 10_000)
+
+  test.each(['glitch', 'vhs', 'sparkle'] as const)(
+    '%s changes the pattern without flattening it',
+    async (kind) => {
+      const original = decode(
+        await page.evaluate(() => window.renderGolden('fit'))
+      )
+      const actual = decode(
+        await page.evaluate(
+          (effect) => window.renderGolden('fit', effect),
+          kind
+        )
+      )
+      expect(actual.length).toBe(original.length)
+      expect(
+        actual.some((value, i) => Math.abs(value - original[i]!) > 1)
+      ).toBe(true)
+      expect(
+        new Set(actual.filter((_, i) => i % 4 === 0)).size
+      ).toBeGreaterThan(10)
+    }
+  )
+
   test('playback redraws when adjacent overlays share an image', async () => {
-    await page.evaluate(() => window.renderAdjacentOverlays())
+    await page.evaluate(() => window.renderStillPlayback('overlays'))
   }, 10_000)
 })

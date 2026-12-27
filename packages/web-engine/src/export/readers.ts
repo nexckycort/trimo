@@ -8,6 +8,7 @@ import {
 } from 'mediabunny'
 import type { ImageLayer, VideoLayer } from '../compose/layers.ts'
 import { loadMatteImage } from '../cutout/effect.ts'
+import { fetchBlob } from '../images.ts'
 import type { Renderer } from '../renderer.ts'
 
 type Media = Blob | string
@@ -143,8 +144,5 @@ const videoReader = async (
 
 const openImage = async (source: Media, signal: AbortSignal) => {
   if (typeof source !== 'string') return createImageBitmap(source)
-  const response = await fetch(source, { signal })
-  if (!response.ok)
-    throw new Error(`Could not open image (HTTP ${response.status})`)
-  return createImageBitmap(await response.blob())
+  return createImageBitmap(await fetchBlob(source, signal))
 }

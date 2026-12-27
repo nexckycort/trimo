@@ -102,10 +102,7 @@ test('edges are one output pixel wide in source space', () => {
 test('an overlay is as wide as its scale of the canvas, centered and turned clockwise', () => {
   const out = new Float32Array(OVERLAY_FLOATS)
   writeOverlay(out, canvas, 2, { ...rest, x: 0.25, y: 0.75, scale: 0.5 })
-  const corner = (u: number, v: number) => [
-    out[0]! * u + out[1]! * v + out[2]!,
-    out[4]! * u + out[5]! * v + out[6]!,
-  ]
+  const corner = (u: number, v: number) => toSource(out, u, v)
   expect(corner(0, 0)[0]).toBeCloseTo(0, 5)
   expect(corner(1, 1)[0]).toBeCloseTo(0.5, 5)
   expect(corner(1, 1)[1]! - corner(0, 0)[1]!).toBeCloseTo(270 / 1920, 5)

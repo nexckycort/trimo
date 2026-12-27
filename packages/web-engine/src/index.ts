@@ -342,3 +342,5 @@ export {
   BLOCK_FRAMES,
   framesAt,
 } from '@trimo/web-audio/offline'
+export { isStoredLut, lutUrisOf } from './look/sources.ts'
+export { fontUrisOf, isStoredFont } from './text/stored.ts'

@@ -16,8 +16,6 @@ const encode = (
   return Uint8Array.from(chunks.flatMap((chunk) => [...chunk]))
 }
 
-const expand = (value: number) => (value << 3) | (value >> 2)
-
 const solid = (width: number, height: number, [r, g, b]: number[]) => {
   const rgba = new Uint8ClampedArray(width * height * 4)
   for (let i = 0; i < width * height; i++) rgba.set([r!, g!, b!, 255], i * 4)
@@ -61,9 +59,9 @@ describe('lzw', () => {
 describe('GIF encoder', () => {
   const width = 16
   const height = 12
-  const red = [expand(31), 0, 0]
-  const blue = [0, 0, expand(31)]
-  const white = [expand(31), expand(31), expand(31)]
+  const red = [255, 0, 0]
+  const blue = [0, 0, 255]
+  const white = [255, 255, 255]
   const background = solid(width, height, white)
   const moving = (x: number) =>
     block(background, width, { x, y: 3, w: 4, h: 4 }, red)
@@ -100,9 +98,19 @@ describe('GIF encoder', () => {
     const single = encode(width, height, 10, [background])
     expect(full.length - single.length).toBeLessThan(6 * 24)
     const gif = decodeGif(full)
+    expect(gif.frames).toHaveLength(6)
+    gif.frames
+      .slice(1)
+      .forEach((frame) => expect(frame.rect).toEqual([0, 0, 1, 1]))
     gif.frames.forEach((frame) =>
       expect([...frame.rgba]).toEqual([...background])
     )
+  })
+
+  test('rejects a truncated sub-block or a missing terminator', () => {
+    const single = encode(width, height, 10, [background])
+    for (const tail of [2, 3])
+      expect(() => decodeGif(single.slice(0, -tail))).toThrow('Truncated')
   })
 
   test('maps more than 255 colours onto a close palette', () => {

@@ -1,5 +1,3 @@
-const clamp = (value: number) => (value < 0 ? 0 : value > 255 ? 255 : value)
-
 export function i420ToRgba(
   planes: Uint8Array,
   width: number,
@@ -21,9 +19,9 @@ export function i420ToRgba(
       const b = luma + cb
       const g = (luma - 0.2126 * r - 0.0722 * b) / 0.7152
       const at = (y * width + x) * 4
-      out[at] = clamp(Math.round(r * 255))
-      out[at + 1] = clamp(Math.round(g * 255))
-      out[at + 2] = clamp(Math.round(b * 255))
+      out[at] = Math.round(r * 255)
+      out[at + 1] = Math.round(g * 255)
+      out[at + 2] = Math.round(b * 255)
       out[at + 3] = 255
     }
   }

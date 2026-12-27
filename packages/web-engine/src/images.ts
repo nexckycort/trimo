@@ -97,7 +97,7 @@ const load = async (source: MediaRef, signal: AbortSignal) => {
   }
 }
 
-const fetchBlob = async (uri: string, signal: AbortSignal) => {
+export const fetchBlob = async (uri: string, signal: AbortSignal) => {
   const response = await fetch(uri, { signal })
   if (!response.ok)
     throw new Error(`Could not open image (HTTP ${response.status})`)

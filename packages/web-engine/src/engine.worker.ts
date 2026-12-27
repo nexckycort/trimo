@@ -18,6 +18,7 @@ import {
   restartFollower,
   writeClock,
 } from './clock.ts'
+import { animatedEffect } from './compose/effect.ts'
 import {
   createComposeFrame,
   type ImageLayer,
@@ -245,8 +246,9 @@ const render = () => {
     )
     ready &&= picture !== undefined
     layer.picture = picture ?? undefined
-    layer.segment = segments[index]
-    animated ||= segments[index]!.keyframes.length > 0
+    layer.segment = segments[index]!
+    animated ||=
+      layer.segment.keyframes.length > 0 || animatedEffect(layer.segment.effect)
   }
   for (let slot = scene.mainCount; slot < mainVideo.length; slot++) {
     mainVideo[slot]!.frame = undefined

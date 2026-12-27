@@ -1,8 +1,5 @@
 import {
-  ALL_FORMATS,
-  BlobSource,
   EncodedPacketSink,
-  Input,
   type InputVideoTrack,
   Mp4OutputFormat,
   Output,
@@ -17,6 +14,8 @@ import {
   previewNeedsDecoder,
   proxyDecodeDelayMs,
 } from './activity.ts'
+import { fitMedia } from './derived/avc.ts'
+import { openMedia } from './derived/worker.ts'
 import { proxySurface } from './proxy-surface.ts'
 import { TrackDecoder } from './track-decoder.ts'
 
@@ -29,10 +28,7 @@ const DECODE_QUEUE = 8
 const PREVIEW_RETRY_MS = 25
 
 const createProxy = async (assetId: string, blob: Blob) => {
-  const input = new Input({
-    formats: ALL_FORMATS,
-    source: new BlobSource(blob),
-  })
+  using input = openMedia(blob)
   const root = await navigator.storage.getDirectory()
   const proxies = await root.getDirectoryHandle('proxies', { create: true })
   const name = `${assetId}.mp4`
@@ -40,14 +36,10 @@ const createProxy = async (assetId: string, blob: Blob) => {
   try {
     const track = await input.getPrimaryVideoTrack()
     if (!track) throw new Error('Proxy source has no video track')
-    const scale = Math.min(
-      1,
-      1280 / Math.max(track.displayWidth, track.displayHeight)
-    )
-    const width = Math.max(2, Math.floor((track.displayWidth * scale) / 2) * 2)
-    const height = Math.max(
-      2,
-      Math.floor((track.displayHeight * scale) / 2) * 2
+    const { width, height } = fitMedia(
+      track.displayWidth,
+      track.displayHeight,
+      1280
     )
     const hardware = await VideoEncoder.isConfigSupported({
       codec: PROXY_CODEC,
@@ -68,8 +60,6 @@ const createProxy = async (assetId: string, blob: Blob) => {
   } catch (error) {
     if ((await handle.getFile()).size === 0) await proxies.removeEntry(name)
     throw error
-  } finally {
-    input.dispose()
   }
 }
 

@@ -1,3 +1,4 @@
+import { fetchBlob } from '../images.ts'
 import type { KeyedMedia, MediaRef } from '../protocol.ts'
 
 type Entry = VideoFrame | AbortController | 'failed'
@@ -53,15 +54,7 @@ export const createMatteImages = (
 
 export const loadMatteImage = async (media: MediaRef, signal: AbortSignal) => {
   const blob =
-    typeof media === 'string'
-      ? await fetch(media, { signal }).then((response) => {
-          if (!response.ok)
-            throw new Error(
-              `Could not load the cutout matte: ${response.status}`
-            )
-          return response.blob()
-        })
-      : media
+    typeof media === 'string' ? await fetchBlob(media, signal) : media
   const bitmap = await createImageBitmap(blob, { colorSpaceConversion: 'none' })
   try {
     return new VideoFrame(bitmap, { timestamp: 0 })

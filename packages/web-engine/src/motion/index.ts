@@ -1,4 +1,5 @@
 import { withMediaJob } from '../derived/queue.ts'
+import { removeIfPresent } from '../derived/remove.ts'
 import { followPreviews } from '../proxy.ts'
 import type { MotionEvent, MotionRequest } from './protocol.ts'
 
@@ -49,14 +50,9 @@ const removeLeftovers = async (
   )
 }
 
-const removeIfPresent = (proxies: FileSystemDirectoryHandle, name: string) =>
-  proxies.removeEntry(name).catch((error: unknown) => {
-    if (!(error instanceof DOMException && error.name === 'NotFoundError'))
-      throw error
-  })
-
 const measure = (options: MotionAnalysisOptions) =>
   new Promise<string>((resolve, reject) => {
+    options.signal?.throwIfAborted()
     const worker = new Worker(new URL('./motion.worker.ts', import.meta.url), {
       type: 'module',
     })

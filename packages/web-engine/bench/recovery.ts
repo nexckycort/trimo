@@ -97,9 +97,9 @@ export const benchmarkRecovery = async () => {
       reachedEnd,
       stayedPausedAfterEnd,
       brokenClipFrames: inBrokenClip.length,
-      brokenClipShowsBackground: inBrokenClip.every(
-        (frame) => frame.sourceTimeUs === null
-      ),
+      brokenClipShowsBackground:
+        inBrokenClip.length > 0 &&
+        inBrokenClip.every((frame) => frame.sourceTimeUs === null),
       imageBytes: stats.imageBytes,
       ...crash,
     }

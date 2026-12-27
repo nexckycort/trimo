@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
-import { chromium } from 'playwright'
 import { build, createServer, preview } from 'vite'
+import { launchChromium } from './browser.ts'
 
 const exportOnly = process.argv.includes('--export')
 const flag = (name: string) =>
@@ -15,21 +15,10 @@ if (exportOnly) await build(config)
 const server = await (exportOnly ? preview(config) : createServer(config))
 if ('listen' in server) await server.listen()
 try {
-  const useGl = process.argv.includes('--gl')
-  const executablePath = process.env.TRIMO_CHROMIUM_PATH
-  const browser = await chromium.launch({
-    ...(executablePath ? { executablePath } : { channel: 'chromium' }),
-    headless: !process.argv.includes('--headed'),
-    args: [
-      '--enable-unsafe-webgpu',
-      `--enable-features=${useGl ? '' : 'Vulkan,'}AcceleratedVideoDecodeLinuxGL,AcceleratedVideoEncoder,VaapiIgnoreDriverChecks`,
-      ...(useGl
-        ? ['--use-gl=angle', '--use-angle=gl']
-        : ['--use-angle=vulkan']),
-      '--enable-blink-features=ForceEagerMeasureMemory',
-      '--autoplay-policy=no-user-gesture-required',
-    ],
-  })
+  const browser = await launchChromium([
+    '--enable-blink-features=ForceEagerMeasureMemory',
+    '--autoplay-policy=no-user-gesture-required',
+  ])
   try {
     const page = await browser.newPage({
       viewport: { width: 1100, height: 720 },

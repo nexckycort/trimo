@@ -24,7 +24,6 @@ import type {
   ExportJob,
   ExportLoudness,
 } from './protocol.ts'
-import { resolveRange } from './range.ts'
 import { exportProgress, frameCount, resolveOptions } from './timing.ts'
 import { writeWav } from './wav-job.ts'
 
@@ -168,7 +167,7 @@ async function normalization(
 ): Promise<{ gain: number; format: { loudness?: ExportLoudness } }> {
   const plan = job.options.loudness
   if (!plan) return { gain: 1, format: {} }
-  const range = resolveRange(job.timeline.durationUs, job.range)
+  const range = job.range
   const measured = await measureGain(
     job.timeline,
     job.sources,
@@ -205,7 +204,7 @@ async function transcode(
   const failed = new AbortController()
   const signal = AbortSignal.any([abort.signal, failed.signal])
   signal.throwIfAborted()
-  const range = resolveRange(job.timeline.durationUs, job.range)
+  const range = job.range
   const duration = range.endUs - range.startUs
   const firstAudioFrame = framesAt(range.startUs, RATE)
   const samples = Math.max(1, framesAt(duration, RATE))

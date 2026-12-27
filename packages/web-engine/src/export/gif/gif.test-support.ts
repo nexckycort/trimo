@@ -2,7 +2,7 @@ export type DecodedGif = {
   width: number
   height: number
   loops: number | null
-  frames: { rgba: Uint8ClampedArray; delayCs: number }[]
+  frames: { rgba: Uint8ClampedArray; delayCs: number; rect: number[] }[]
 }
 
 export function lzwDecode(
@@ -75,7 +75,9 @@ export function decodeGif(bytes: Uint8Array): DecodedGif {
   const subBlocks = () => {
     const parts: number[] = []
     while (bytes[position] !== 0) {
-      const length = bytes[position++]!
+      const length = bytes[position++]
+      if (length === undefined || position + length > bytes.length)
+        throw new Error('Truncated GIF sub-block')
       parts.push(...bytes.subarray(position, position + length))
       position += length
     }
@@ -139,7 +141,11 @@ export function decodeGif(bytes: Uint8Array): DecodedGif {
         canvas[at + 3] = 255
       }
     }
-    frames.push({ rgba: canvas.slice(), delayCs: control.delayCs })
+    frames.push({
+      rgba: canvas.slice(),
+      delayCs: control.delayCs,
+      rect: [left, top, frameWidth, frameHeight],
+    })
     control = { delayCs: 0, transparent: -1, disposal: 0 }
   }
   return { width, height, loops, frames }

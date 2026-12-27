@@ -93,8 +93,6 @@ export type TextQuad = {
 
 export type FrameRect = { x: number; y: number; width: number; height: number }
 
-export type TextPass = ReturnType<typeof createTextPass>
-
 export const createTextPass = (device: GPUDevice, format: GPUTextureFormat) => {
   const layout = device.createBindGroupLayout({
     entries: [

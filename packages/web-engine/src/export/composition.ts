@@ -14,7 +14,7 @@ import {
 import { matteTimeUs } from '../cutout/time.ts'
 import { createRenderer } from '../renderer.ts'
 import { planCuts, sourceTimeAt } from '../scheduling.ts'
-import { createFontStore } from '../text/fonts.ts'
+import { createFontStore, timelineFontIds } from '../text/fonts.ts'
 import type { ExportSources } from './protocol.ts'
 import { resolveRange, type ExportRange } from './range.ts'
 import { openMatteReader, openReader, type Reader } from './readers.ts'
@@ -29,7 +29,8 @@ export async function compose(
   config: VideoEncoderConfig,
   signal: AbortSignal,
   encode: (frame: VideoFrame, keyFrame: boolean) => Promise<void>,
-  requestedRange?: ExportRange
+  requestedRange?: ExportRange,
+  countFrames = frameCount
 ) {
   const fps = config.framerate!
   const gop = Math.max(1, Math.round(fps))
@@ -42,6 +43,10 @@ export async function compose(
   )
   await fonts.load(timeline, (uri) => sources[uri])
   signal.throwIfAborted()
+  if (timeline.texts.length) {
+    for (const id of timelineFontIds(timeline))
+      if (!fonts.loaded.has(id)) throw new Error(`Could not load font: ${id}`)
+  }
   const renderer = await createRenderer(canvas)
   const lost = new AbortController()
   const interrupted = AbortSignal.any([signal, lost.signal])
@@ -66,7 +71,7 @@ export async function compose(
   const pending: Promise<void>[] = []
   const range = resolveRange(timeline.durationUs, requestedRange)
   const duration = range.endUs - range.startUs
-  const count = frameCount(duration, fps)
+  const count = countFrames(duration, fps)
   const sourceFrameTime = (index: number) =>
     range.startUs + frameTimeUs(index, fps)
   const frameOf = (timeUs: number) =>
@@ -155,13 +160,15 @@ export async function compose(
 
   try {
     renderer.setTextFonts(fonts)
-    await renderer.configure(
+    const [missingLut] = await renderer.configure(
       timeline,
       (uri) => ({ key: uri, media: sources[uri] ?? uri }),
       undefined,
       interrupted
     )
     interrupted.throwIfAborted()
+    if (missingLut !== undefined)
+      throw new Error(`Could not load LUT: ${missingLut}`)
     for (let index = 0; index < count; index++) {
       interrupted.throwIfAborted()
       const timeUs = sourceFrameTime(index)

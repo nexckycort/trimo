@@ -2,8 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ESNext", "DOM", "DOM.Iterable", "WebWorker"],
-    "types": ["bun", "@webgpu/types"],
-    "skipLibCheck": true
+    "types": ["bun", "@webgpu/types"]
   },
   "include": ["src", "bench", "golden", "../web-audio/src/vite.d.ts"],
   "exclude": ["src/hevc/wasm"]

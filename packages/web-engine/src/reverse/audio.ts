@@ -12,7 +12,7 @@ const SEEK_PREROLL_SECONDS = 0.08
 
 export const reverseAudioInput = async (
   track: InputAudioTrack,
-  range: MediaRange,
+  range: Omit<MediaRange, 'assetId'>,
   signal: AbortSignal
 ) => {
   const sink = new AudioSampleSink(track)
@@ -50,7 +50,7 @@ const audioConfig = async (
 export async function reverseAudio(
   input: NonNullable<Awaited<ReturnType<typeof reverseAudioInput>>>,
   target: AudioSampleSource,
-  range: MediaRange,
+  range: Omit<MediaRange, 'assetId'>,
   signal: AbortSignal,
   report: (progress: number) => void
 ) {

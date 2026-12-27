@@ -3,6 +3,7 @@ import {
   createProject,
   type EngineTimeline,
   insertClips,
+  setClipEffect,
   setTransformAt,
   STABILIZATION_VERSION,
   trimOverlay,
@@ -28,17 +29,12 @@ import type { Command, WorkerEvent } from '../../protocol.ts'
 import { createRenderer } from '../../renderer.ts'
 import type { Layer } from '../layers.ts'
 import { composeFrameAt, patternMattes, uploadPatterns } from './frame.ts'
+import { exportStill, cancelMotion } from './jobs.ts'
 import { goldenScenes } from './scenes.ts'
 import { measureShake, writeOpfs } from './steady.ts'
 
-const encode = (pixels: Uint8ClampedArray) => {
-  const chunks: string[] = []
-  for (let offset = 0; offset < pixels.length; offset += 0x8000)
-    chunks.push(
-      String.fromCharCode(...pixels.subarray(offset, offset + 0x8000))
-    )
-  return btoa(chunks.join(''))
-}
+const encode = (pixels: Uint8ClampedArray) =>
+  new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength).toBase64()
 
 const draw = async (
   timeline: EngineTimeline,
@@ -55,7 +51,10 @@ const draw = async (
   try {
     await renderer.configure(timeline)
     const layers = await pictures(renderer)
+    renderer.device.pushErrorScope('validation')
     renderer.draw(composeFrameAt(timeline, timeUs, layers, mattes))
+    const error = await renderer.device.popErrorScope()
+    if (error) throw new Error(error.message)
     const output = new VideoFrame(canvas, { timestamp: 0 })
     const context = new OffscreenCanvas(width, height).getContext('2d')!
     context.drawImage(output, 0, 0)
@@ -67,7 +66,10 @@ const draw = async (
   }
 }
 
-const renderGolden = async (name: string) => {
+const renderGolden = async (
+  name: string,
+  effect?: 'glitch' | 'vhs' | 'sparkle'
+) => {
   const scene = goldenScenes().find((candidate) => candidate.name === name)
   if (!scene) throw new Error(`Unknown scene ${name}`)
   await Promise.all(
@@ -75,6 +77,8 @@ const renderGolden = async (name: string) => {
       writeOpfs(path, JSON.stringify(file))
     )
   )
+  if (effect)
+    scene.timeline.segments[0]!.effect = { kind: effect, intensity: 1 }
   return draw(
     scene.timeline,
     scene.timeUs,
@@ -189,16 +193,14 @@ const renderRotatedVideo = async (shiftRight = 0) => {
 }
 
 const encodePng = async (base64: string, width: number, height: number) => {
-  const pixels = Uint8ClampedArray.from(atob(base64), (char) =>
-    char.charCodeAt(0)
-  )
+  const pixels = new Uint8ClampedArray(Uint8Array.fromBase64(base64).buffer)
   const canvas = new OffscreenCanvas(width, height)
   canvas.getContext('2d')!.putImageData(new ImageData(pixels, width), 0, 0)
   const blob = await canvas.convertToBlob({ type: 'image/png' })
   return encode(new Uint8ClampedArray(await blob.arrayBuffer()))
 }
 
-const renderAdjacentOverlays = async () => {
+const renderStillPlayback = async (scenario: 'overlays' | 'flash') => {
   const asset = {
     id: 'still',
     uri: 'still',
@@ -224,15 +226,17 @@ const renderAdjacentOverlays = async () => {
     { x: 0.25, scale: 0.25 }
   )
   const timeline = toEngineTimeline(
-    setTransformAt(
-      addOverlay(first, asset, 'second', 1_000_000),
-      'second',
-      1_000_000,
-      {
-        x: 0.75,
-        scale: 0.25,
-      }
-    )
+    scenario === 'flash'
+      ? setClipEffect(original, 'main', 'flash')
+      : setTransformAt(
+          addOverlay(first, asset, 'second', 1_000_000),
+          'second',
+          1_000_000,
+          {
+            x: 0.75,
+            scale: 0.25,
+          }
+        )
   )
   const image = new OffscreenCanvas(16, 16)
   image.getContext('2d')!.fillRect(0, 0, 16, 16)
@@ -251,7 +255,7 @@ const renderAdjacentOverlays = async () => {
   try {
     await new Promise<void>((resolve, reject) => {
       const timeout = setTimeout(
-        () => reject(new Error('The adjacent overlay never drew')),
+        () => reject(new Error('Playback never redrew the still')),
         5_000
       )
       worker.addEventListener('error', () => {
@@ -300,10 +304,12 @@ const renderAdjacentOverlays = async () => {
 
 declare global {
   interface Window {
+    exportStill: typeof exportStill
+    cancelMotion: typeof cancelMotion
     renderGolden: typeof renderGolden
     renderRotatedVideo: typeof renderRotatedVideo
     encodePng: typeof encodePng
-    renderAdjacentOverlays: typeof renderAdjacentOverlays
+    renderStillPlayback: typeof renderStillPlayback
     measureShake: typeof measureShake
   }
 }
@@ -311,5 +317,8 @@ declare global {
 window.renderGolden = renderGolden
 window.renderRotatedVideo = renderRotatedVideo
 window.encodePng = encodePng
-window.renderAdjacentOverlays = renderAdjacentOverlays
+window.renderStillPlayback = renderStillPlayback
 window.measureShake = measureShake
+
+window.exportStill = exportStill
+window.cancelMotion = cancelMotion

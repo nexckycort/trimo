@@ -39,6 +39,7 @@ test('waveform columns follow the loudest sample and silence pads to zero', () =
 
 test('bars sit on even pixels inside the frame so 4:2:0 chroma stays pure', () => {
   const rects = barRects(new Float32Array([0, 0.5, 1]), 'spectrum', 640, 360)
+  expect(rects).toHaveLength(3)
   for (const bar of rects) {
     expect([bar.x, bar.y, bar.width, bar.height].map((n) => n % 2)).toEqual([
       0, 0, 0, 0,

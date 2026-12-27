@@ -60,6 +60,12 @@ const BODIES: Record<EffectKind, string> = {
   color = mix(tap(uv), tap(vec2f(0.5 - abs(uv.x - 0.5), uv.y)), k);`,
 }
 
+export const animatedEffect = (effect: EngineSegment['effect']) =>
+  effect !== null &&
+  effect.kind !== 'motionBlur' &&
+  effect.kind !== 'vignette' &&
+  effect.kind !== 'mirror'
+
 export const EFFECT_FLOATS = 4
 
 // Reads the framed clip (a canvas-sized texture) and draws it with the effect. effect: width and height in pixels, seconds since the clip starts, intensity.
