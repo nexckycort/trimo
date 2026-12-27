@@ -25,10 +25,6 @@ rootProject.allprojects {
 
 android {
   namespace "expo.modules.trimoengine"
-  defaultConfig {
-    versionCode 1
-    versionName "0.0.1"
-  }
   lintOptions {
     abortOnError false
   }

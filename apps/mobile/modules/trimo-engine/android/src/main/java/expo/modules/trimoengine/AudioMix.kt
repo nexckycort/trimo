@@ -1,9 +1,7 @@
 package expo.modules.trimoengine
 
-import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.GainProcessor
 import androidx.media3.common.util.UnstableApi
@@ -42,23 +40,14 @@ object AudioMix {
     }
 
   private fun buildAudio(clip: EngineAudio, fps: Int): EditedMediaItem {
-    val clipping = MediaItem.ClippingConfiguration.Builder()
-      .setStartPositionUs(clip.inUs)
-      .setEndPositionUs(clip.outUs)
-      .build()
-    val mediaItem = MediaItem.Builder()
-      .setUri(Uri.parse(clip.uri))
-      .setClippingConfiguration(clipping)
-      .build()
-    val item = EditedMediaItem.Builder(mediaItem)
-      .setDurationUs(maxOf(clip.sourceDurationUs, clip.outUs))
-      .setRemoveVideo(true)
-      .setEffects(Effects(
-        cleanup(clip.noiseReduction, clip.enhanceVoice) +
-          gain(clip.volume, clip.fadeInUs, clip.fadeOutUs, clip.durationUs, clip.duck, clip.startUs),
-        emptyList(),
-      ))
-      .build()
+    val effects = Effects(
+      cleanup(clip.noiseReduction, clip.enhanceVoice) +
+        gain(clip.volume, clip.fadeInUs, clip.fadeOutUs, clip.durationUs, clip.duck, clip.startUs),
+      emptyList(),
+    )
+    val item = CompositionFactory.clippedVideo(
+      clip.uri, clip.inUs, clip.outUs, clip.sourceDurationUs, effects, removeVideo = true,
+    )
     return ClipSpeed.apply(item, clip.speed, fps)
   }
 

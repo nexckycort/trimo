@@ -56,11 +56,8 @@ class MotionAnalyzer(
     val extractor = MediaExtractor()
     try {
       extractor.setDataSource(context, Uri.parse(job.uri), null)
-      val track = (0 until extractor.trackCount).first {
-        extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
-      }
+      val track = extractor.selectVideoTrack()
       val format = extractor.getTrackFormat(track)
-      extractor.selectTrack(track)
       val rotation = if (format.containsKey(MediaFormat.KEY_ROTATION)) Math.floorMod(format.getInteger(MediaFormat.KEY_ROTATION), 360) else 0
       format.setInteger(MediaFormat.KEY_ROTATION, 0)
       val fastest = extractor.getTrackFormat(track).apply {

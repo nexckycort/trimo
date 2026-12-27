@@ -19,6 +19,13 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+internal fun uprightMatrix(rotation: Int) = when (rotation) {
+  90 -> floatArrayOf(0f, 1f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
+  180 -> floatArrayOf(-1f, 0f, 0f, 0f, 1f, 0f, 1f, 0f, 1f)
+  270 -> floatArrayOf(0f, -1f, 0f, -1f, 0f, 0f, 1f, 1f, 1f)
+  else -> floatArrayOf(1f, 0f, 0f, 0f, -1f, 0f, 0f, 1f, 1f)
+}
+
 class LumaSize(codedWidth: Int, codedHeight: Int, rotation: Int, val rawLuma: Boolean) {
   private val sideways = rotation % 180 != 0
   private val uprightWidth = if (sideways) codedHeight else codedWidth
@@ -27,12 +34,7 @@ class LumaSize(codedWidth: Int, codedHeight: Int, rotation: Int, val rawLuma: Bo
   val width = max(1, (uprightWidth / factor).roundToInt())
   val height = max(1, (uprightHeight / factor).roundToInt())
   val taps = ceil(if (rawLuma) factor else factor / 2).toInt().coerceIn(1, MAX_TAPS)
-  val upright = when (rotation) {
-    90 -> floatArrayOf(0f, 1f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
-    180 -> floatArrayOf(-1f, 0f, 0f, 0f, 1f, 0f, 1f, 0f, 1f)
-    270 -> floatArrayOf(0f, -1f, 0f, -1f, 0f, 0f, 1f, 1f, 1f)
-    else -> floatArrayOf(1f, 0f, 0f, 0f, -1f, 0f, 0f, 1f, 1f)
-  }
+  val upright = uprightMatrix(rotation)
 
   companion object {
     const val MAX_SIDE = 320

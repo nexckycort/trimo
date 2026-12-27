@@ -215,7 +215,7 @@ private class MatteVideo private constructor(
         codec.flush()
         inputDone = false
       }
-      if (!inputDone) inputDone = queueInputs()
+      if (!inputDone) inputDone = queueInputs(extractor, codec)
       val index = codec.dequeueOutputBuffer(info, TIMEOUT_US)
       if (index < 0) continue
       val endOfStream = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
@@ -237,21 +237,6 @@ private class MatteVideo private constructor(
     val superseded = ready.size >= 2 && ready.elementAt(1).timeUs <= wantedUs
     if (superseded) free.add(ready.removeFirst())
     return !superseded
-  }
-
-  private fun queueInputs(): Boolean {
-    while (true) {
-      val index = codec.dequeueInputBuffer(0)
-      if (index < 0) return false
-      val buffer = codec.getInputBuffer(index) ?: return false
-      val size = extractor.readSampleData(buffer, 0)
-      if (size < 0) {
-        codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-        return true
-      }
-      codec.queueInputBuffer(index, 0, size, extractor.sampleTime, 0)
-      extractor.advance()
-    }
   }
 
   private fun copyLuma(image: android.media.Image, timeUs: Long): MatteFrame {
@@ -292,20 +277,10 @@ private class MatteVideo private constructor(
       val extractor = MediaExtractor()
       try {
         extractor.setDataSource(MediaSize.fileOf(uri).path)
-        val track = (0 until extractor.trackCount).first {
-          extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
-        }
+        val track = extractor.selectVideoTrack()
         val format = extractor.getTrackFormat(track)
-        extractor.selectTrack(track)
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
-        val codec = decoderFor(format)
-        try {
-          codec.configure(format, null, null, 0)
-          codec.start()
-        } catch (error: Exception) {
-          codec.release()
-          throw error
-        }
+        val codec = VideoDecoders.started(decoderFor(format), format, null)
         return MatteVideo(extractor, codec, realtime)
       } catch (error: Exception) {
         extractor.release()

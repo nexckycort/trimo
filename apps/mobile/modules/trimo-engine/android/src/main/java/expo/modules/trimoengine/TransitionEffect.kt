@@ -15,17 +15,16 @@ import kotlin.math.floor
 @OptIn(UnstableApi::class)
 class TransitionEffect private constructor(
   private val windows: Array<TransitionWindow>,
-  private val top: Boolean,
 ) : GlEffect {
   override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
-    TransitionShaderProgram(windows, top, useHdr)
+    TransitionShaderProgram(windows, useHdr)
 
   companion object {
     fun forSegment(segments: List<EngineSegment>, index: Int): List<TransitionEffect> {
       val top = MainTrack.laneOf(index) == MainTrack.TOP_LANE
       val windows = MainTrack.windowsOf(segments, index)
         .filter { it.transition.needsShader && (it.transition.kind != "wipe" || top) }
-      return if (windows.isEmpty()) emptyList() else listOf(TransitionEffect(windows.toTypedArray(), top))
+      return if (windows.isEmpty()) emptyList() else listOf(TransitionEffect(windows.toTypedArray()))
     }
   }
 }
@@ -33,7 +32,6 @@ class TransitionEffect private constructor(
 @OptIn(UnstableApi::class)
 private class TransitionShaderProgram(
   private val windows: Array<TransitionWindow>,
-  private val top: Boolean,
   useHdr: Boolean,
 ) : BaseGlShaderProgram(useHdr, 1) {
   private val program = GlPrograms.acquire(VERTEX_SHADER, FRAGMENT_SHADER)
@@ -68,7 +66,7 @@ private class TransitionShaderProgram(
           glitch[0] = 1 - abs(2 * progress - 1)
           glitch[1] = floor(progress * GLITCH_STEPS).coerceAtMost(GLITCH_STEPS - 1)
         }
-        "wipe" -> if (top) {
+        "wipe" -> {
           wipe[0] = -WIPE_EDGE + progress * (1 + 2 * WIPE_EDGE)
           wipe[1] = if (window.incoming) 1f else -1f
         }
@@ -97,15 +95,6 @@ private class TransitionShaderProgram(
     const val GLITCH_STEPS = 10f
   }
 }
-
-private const val VERTEX_SHADER = """#version 100
-attribute vec4 aFramePosition;
-varying vec2 vTexSamplingCoord;
-void main() {
-  gl_Position = aFramePosition;
-  vTexSamplingCoord = aFramePosition.xy * 0.5 + 0.5;
-}
-"""
 
 // A golden-angle disc of 16 taps: one pass, no extra framebuffers, only while a blur transition runs.
 // GL rows start at the bottom, so glitch bands count from 1 - y to match web and iOS, which count from the top.

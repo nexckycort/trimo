@@ -32,7 +32,7 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
 
   var layers: LayerSettings? = null
 
-  private var entries = TextOverlays.entries(built.texts, fps)
+  private var entries = built.texts.map { TextEntry(it, fps) }
 
   init {
     showTexts()

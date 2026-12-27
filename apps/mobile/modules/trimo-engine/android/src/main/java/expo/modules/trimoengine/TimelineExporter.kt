@@ -113,9 +113,10 @@ class TimelineExporter(
 
   private fun prepare(timelineJson: String, options: ExportOptions, permissions: Permissions?, promise: Promise) {
     if (current != null) return promise.reject("ERR_EXPORT_BUSY", "An export is already running", null)
-    val timeline = parse(timelineJson, promise) ?: return
     val kind = kindOf(options)
-    if (kind == Kind.VIDEO || kind == Kind.GIF) {
+    val visual = kind == Kind.VIDEO || kind == Kind.GIF
+    val timeline = parse(timelineJson, promise, visual) ?: return
+    if (visual) {
       require(options.width > 0 && options.height > 0) { "Invalid export size ${options.width}x${options.height}" }
     }
     cleanDirectory()
@@ -164,13 +165,9 @@ class TimelineExporter(
     }
   }
 
-  fun release() {
-    cancel()
-  }
-
-  private fun parse(timelineJson: String, promise: Promise): EngineTimeline? =
+  private fun parse(timelineJson: String, promise: Promise, visualExport: Boolean = false): EngineTimeline? =
     try {
-      EngineTimeline.parse(timelineJson)
+      EngineTimeline.parse(timelineJson, visualExport)
     } catch (error: UnsupportedTimelineException) {
       promise.reject("ERR_UNSUPPORTED_TIMELINE", error.message, error)
       null
@@ -229,12 +226,12 @@ class TimelineExporter(
     val encoded = job.files.first()
     when (job.kind) {
       Kind.VIDEO -> save(job, encoded) { GallerySaver.saveVideo(context, encoded) }
-      Kind.AUDIO -> save(job, encoded) { DownloadsSaver.saveAudio(context, encoded, DownloadsSaver.M4A_MIME_TYPE) }
+      Kind.AUDIO -> save(job, encoded) { GallerySaver.saveM4a(context, encoded) }
       Kind.WAV -> {
         job.wav?.close()
         val wav = job.files[1]
         encoded.delete()
-        save(job, wav) { DownloadsSaver.saveAudio(context, wav, DownloadsSaver.WAV_MIME_TYPE) }
+        save(job, wav) { GallerySaver.saveWav(context, wav) }
       }
       else -> encodeGif(job, options)
     }

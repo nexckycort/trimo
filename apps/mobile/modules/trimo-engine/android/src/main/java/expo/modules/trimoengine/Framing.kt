@@ -47,30 +47,20 @@ class SegmentFraming(
     )
 
     fun parse(segment: JSONObject): SegmentFraming {
-      val crop = segment.optJSONObject("crop")
+      val crop = segment.getJSONObject("crop")
       return SegmentFraming(
-        transform = segment.optJSONObject("transform")?.let { EngineTransform.of(it.transform()) } ?: FIT.transform,
-        keyframes = segment.optJSONArray("keyframes")
-          ?.let { array -> Keyframes.parse(array) { it.getJSONObject("transform").transform() } }
-          ?: FIT.keyframes,
+        transform = EngineTransform.of(segment.getJSONObject("transform").transformValues()),
+        keyframes = Keyframes.parse(segment.getJSONArray("keyframes")) { it.getJSONObject("transform").transformValues() },
         crop = floatArrayOf(
-          crop?.optDouble("left", 0.0)?.toFloat() ?: 0f,
-          crop?.optDouble("top", 0.0)?.toFloat() ?: 0f,
-          crop?.optDouble("right", 0.0)?.toFloat() ?: 0f,
-          crop?.optDouble("bottom", 0.0)?.toFloat() ?: 0f,
+          crop.getDouble("left").toFloat(),
+          crop.getDouble("top").toFloat(),
+          crop.getDouble("right").toFloat(),
+          crop.getDouble("bottom").toFloat(),
         ),
-        flipX = segment.optBoolean("flipX", false),
-        flipY = segment.optBoolean("flipY", false),
+        flipX = segment.getBoolean("flipX"),
+        flipY = segment.getBoolean("flipY"),
       )
     }
-
-    private fun JSONObject.transform() = floatArrayOf(
-      getDouble("x").toFloat(),
-      getDouble("y").toFloat(),
-      getDouble("scale").toFloat(),
-      getDouble("rotation").toFloat(),
-      getDouble("opacity").toFloat(),
-    )
   }
 }
 
@@ -78,10 +68,10 @@ data class EngineBackground(val color: Int, val blurAmount: Float?) {
   companion object {
     val BLACK = EngineBackground(Color.BLACK, null)
 
-    fun parse(json: JSONObject?): EngineBackground = when (json?.optString("kind")) {
-      "blur" -> EngineBackground(Color.BLACK, json.optDouble("amount", 0.5).toFloat().coerceIn(0f, 1f))
+    fun parse(json: JSONObject): EngineBackground = when (val kind = json.getString("kind")) {
+      "blur" -> EngineBackground(Color.BLACK, json.getDouble("amount").toFloat().coerceIn(0f, 1f))
       "color" -> EngineBackground(Color.parseColor(json.getString("color")), null)
-      else -> BLACK
+      else -> error("Unknown background kind: $kind")
     }
   }
 }
@@ -332,15 +322,6 @@ private const val BLUR_LONG_SIDE = 180f
 
 @OptIn(UnstableApi::class)
 private fun program(fragmentShader: String): GlProgram = GlPrograms.acquire(VERTEX_SHADER, fragmentShader)
-
-private const val VERTEX_SHADER = """#version 100
-attribute vec4 aFramePosition;
-varying vec2 vTexSamplingCoord;
-void main() {
-  gl_Position = aFramePosition;
-  vTexSamplingCoord = aFramePosition.xy * 0.5 + 0.5;
-}
-"""
 
 private const val PRECISION = """#version 100
 #ifdef GL_FRAGMENT_PRECISION_HIGH

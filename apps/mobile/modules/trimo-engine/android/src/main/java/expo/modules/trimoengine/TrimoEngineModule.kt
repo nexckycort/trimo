@@ -2,7 +2,6 @@ package expo.modules.trimoengine
 
 import android.graphics.Bitmap
 import android.net.Uri
-import android.os.Process
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
 import expo.modules.kotlin.exception.Exceptions
@@ -11,8 +10,6 @@ import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -25,14 +22,7 @@ class TrimoEngineModule : Module() {
 
   private val thumbnails by lazy { ThumbnailGenerator(context.applicationContext) }
 
-  private val thumbnailQueue = lazy<ExecutorService> {
-    Executors.newSingleThreadExecutor { task ->
-      Thread({
-        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
-        task.run()
-      }, "TrimoThumbnails")
-    }
-  }
+  private val thumbnailQueue = lazy { backgroundExecutor("TrimoThumbnails") }
 
   private val proxyMetadata by lazy { ProxyMetadata(File(context.filesDir, "proxies")) }
 
@@ -82,6 +72,14 @@ class TrimoEngineModule : Module() {
 
   private lateinit var galleryLauncher: AppContextActivityResultLauncher<PickMediaOptions, List<String>>
 
+  private fun <T> onThumbnailQueue(promise: Promise, code: String, work: () -> T) {
+    thumbnailQueue.value.execute {
+      runCatching(work)
+        .onSuccess { promise.resolve(it) }
+        .onFailure { promise.reject(code, it.withCauses(), it) }
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("TrimoEngine")
 
@@ -124,42 +122,33 @@ class TrimoEngineModule : Module() {
 
     AsyncFunction("generateThumbnails") { uri: String, timesUs: List<Double>, maxSize: Int, promise: Promise ->
       val generator = thumbnails
-      thumbnailQueue.value.execute {
-        runCatching { generator.generate(uri, timesUs, maxSize) }
-          .onSuccess { promise.resolve(it) }
-          .onFailure { promise.reject("ERR_THUMBNAILS", it.withCauses(), it) }
+      onThumbnailQueue(promise, "ERR_THUMBNAILS") {
+        generator.generate(uri, timesUs, maxSize)
       }
     }
 
     AsyncFunction("detectBeats") { uri: String, startUs: Double, endUs: Double, promise: Promise ->
       val applicationContext = context.applicationContext
-      thumbnailQueue.value.execute {
-        runCatching {
-          BeatDetector.detect(applicationContext, uri, startUs.toLong(), endUs.toLong()) { progress ->
-            sendEvent("onBeatProgress", mapOf("progress" to progress))
-          }
+      onThumbnailQueue(promise, "ERR_BEATS") {
+        BeatDetector.detect(applicationContext, uri, startUs.toLong(), endUs.toLong()) { progress ->
+          sendEvent("onBeatProgress", mapOf("progress" to progress))
         }
-          .onSuccess { promise.resolve(it) }
-          .onFailure { promise.reject("ERR_BEATS", it.withCauses(), it) }
       }
     }
 
     AsyncFunction("measureAudioEnergy") { uri: String, startUs: Double, endUs: Double, promise: Promise ->
       val applicationContext = context.applicationContext
-      thumbnailQueue.value.execute {
-        runCatching { AudioEnergy.measure(applicationContext, uri, startUs.toLong(), endUs.toLong()) }
-          .onSuccess { promise.resolve(it) }
-          .onFailure { promise.reject("ERR_AUDIO_ENERGY", it.withCauses(), it) }
+      onThumbnailQueue(promise, "ERR_AUDIO_ENERGY") {
+        AudioEnergy.measure(applicationContext, uri, startUs.toLong(), endUs.toLong())
       }
     }
 
     AsyncFunction("extractFrame") { uri: String, timeUs: Double, maxSize: Int, outputUri: String, promise: Promise ->
       val generator = thumbnails
       val output = MediaSize.fileOf(outputUri)
-      thumbnailQueue.value.execute {
-        runCatching { generator.frame(uri, timeUs.toLong(), maxSize, output) }
-          .onSuccess { promise.resolve(outputUri) }
-          .onFailure { promise.reject("ERR_FRAME", it.withCauses(), it) }
+      onThumbnailQueue(promise, "ERR_FRAME") {
+        generator.frame(uri, timeUs.toLong(), maxSize, output)
+        outputUri
       }
     }
 
@@ -169,16 +158,12 @@ class TrimoEngineModule : Module() {
 
     AsyncFunction("renderTextImage") { textJson: String, frameWidth: Int, frameHeight: Int, outputUri: String, promise: Promise ->
       val output = MediaSize.fileOf(outputUri)
-      thumbnailQueue.value.execute {
-        runCatching {
-          val json = JSONObject(textJson)
-          TextFonts.register(json.optJSONObject("fonts"))
-          val bitmap = renderText(EngineText.parse(json), frameWidth, frameHeight).bitmap
-          output.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-          mapOf("uri" to outputUri, "width" to bitmap.width, "height" to bitmap.height)
-        }
-          .onSuccess { promise.resolve(it) }
-          .onFailure { promise.reject("ERR_TEXT_IMAGE", it.withCauses(), it) }
+      onThumbnailQueue(promise, "ERR_TEXT_IMAGE") {
+        val json = JSONObject(textJson)
+        TextFonts.register(json.optJSONObject("fonts"))
+        val bitmap = renderText(EngineText.parse(json), frameWidth, frameHeight).bitmap
+        output.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        mapOf("uri" to outputUri, "width" to bitmap.width, "height" to bitmap.height)
       }
     }
 
@@ -277,10 +262,10 @@ class TrimoEngineModule : Module() {
 
     OnDestroy {
       if (captions.isInitialized()) captions.value.release()
-      if (exporter.isInitialized()) exporter.value.release()
+      if (exporter.isInitialized()) exporter.value.cancel()
       if (proxies.isInitialized()) proxies.value.release()
       if (reverser.isInitialized()) reverser.value.release()
-      if (cutouts.isInitialized()) cutouts.value.release()
+      if (cutouts.isInitialized()) cutouts.value.cancel()
       if (motion.isInitialized()) motion.value.release()
       if (archive.isInitialized()) archive.value.cancel()
       if (thumbnailQueue.isInitialized()) thumbnailQueue.value.shutdownNow()

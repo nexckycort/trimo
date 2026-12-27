@@ -76,15 +76,6 @@ private class EffectShaderProgram(
   }
 }
 
-private const val VERTEX_SHADER = """#version 100
-attribute vec4 aFramePosition;
-varying vec2 vTexSamplingCoord;
-void main() {
-  gl_Position = aFramePosition;
-  vTexSamplingCoord = aFramePosition.xy * 0.5 + 0.5;
-}
-"""
-
 // uParams: canvas width and height in pixels, seconds since the clip starts, intensity. Coordinates point down like the other engines'.
 private const val FRAGMENT_SHADER = """
 #ifdef GL_FRAGMENT_PRECISION_HIGH

@@ -59,7 +59,7 @@ object CompositionFactory {
     }
     val main = MainTrack.sequences(timeline, items)
     val builder = if (layered) {
-      OverlayLayers.compose(live, main, Size(renderWidth, renderHeight), mixProcessors)
+      OverlayLayers.compose(live, main, Size(renderWidth, renderHeight), mixProcessors, exporting = exportFps != null)
     } else {
       Composition.Builder(main + AudioMix.sequences(timeline)).withMixProcessors(mixProcessors)
     }

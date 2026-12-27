@@ -1,10 +1,8 @@
 package expo.modules.trimoengine
 
-import android.os.Process
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.Executors
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -136,12 +134,7 @@ object Stabilizations {
       .getOrNull()
   }
 
-  private val loader = Executors.newSingleThreadExecutor { task ->
-    Thread({
-      Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
-      task.run()
-    }, "TrimoStabilize")
-  }
+  private val loader = backgroundExecutor("TrimoStabilize")
 
   fun held(timeline: EngineTimeline) = files.held(urisOf(timeline))?.let { timeline.with(it) }
 

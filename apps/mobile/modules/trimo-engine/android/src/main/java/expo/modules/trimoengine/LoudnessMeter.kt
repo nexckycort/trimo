@@ -5,7 +5,6 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.log10
-import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
 
@@ -17,7 +16,10 @@ class LoudnessReading(
 )
 
 class LoudnessMeter(private val channels: Int, rate: Double) {
-  private val weights = WEIGHTS[channels]
+  init {
+    require(channels == 2)
+  }
+
   private val hopFrames = floor(rate / 10 + 0.5).toInt()
   private val shelves = Array(channels) { LoudnessFilter(SHELF_B, SHELF_A, rate) }
   private val highPasses = Array(channels) { LoudnessFilter(HIGH_PASS_B, HIGH_PASS_A, rate) }
@@ -36,10 +38,8 @@ class LoudnessMeter(private val channels: Int, rate: Double) {
       for (channel in 0 until channels) {
         val sample = samples[offset + channel]
         peaks[channel].add(sample)
-        if (weights != null) {
-          val filtered = highPasses[channel].process(shelves[channel].process(sample.toDouble()))
-          power += weights[channel] * filtered * filtered
-        }
+        val filtered = highPasses[channel].process(shelves[channel].process(sample.toDouble()))
+        power += filtered * filtered
       }
       offset += channels
       if (++frameCount < hopFrames) continue
@@ -103,12 +103,6 @@ class LoudnessMeter(private val channels: Int, rate: Double) {
     val SHELF_A = doubleArrayOf(1.0, -1.69065929318241, 0.73248077421585)
     val HIGH_PASS_B = doubleArrayOf(1.0, -2.0, 1.0)
     val HIGH_PASS_A = doubleArrayOf(1.0, -1.99004745483398, 0.99007225036621)
-    val WEIGHTS = mapOf(
-      1 to doubleArrayOf(1.0),
-      2 to doubleArrayOf(1.0, 1.0),
-      6 to doubleArrayOf(1.0, 1.0, 1.0, 0.0, 1.41, 1.41),
-      8 to doubleArrayOf(1.0, 1.0, 1.0, 0.0, 1.41, 1.41, 1.41, 1.41),
-    )
   }
 }
 

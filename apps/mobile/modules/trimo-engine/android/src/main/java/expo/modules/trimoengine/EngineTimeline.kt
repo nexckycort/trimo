@@ -190,7 +190,7 @@ data class EngineTimeline(
   companion object {
     const val SCHEMA_VERSION = 15
 
-    fun parse(json: String): EngineTimeline {
+    fun parse(json: String, visualExport: Boolean = false): EngineTimeline {
       val root = JSONObject(json)
       val schemaVersion = root.optInt("schemaVersion", 0)
       if (schemaVersion != SCHEMA_VERSION) throw UnsupportedTimelineException(schemaVersion)
@@ -198,7 +198,7 @@ data class EngineTimeline(
       val canvas = EngineCanvas(
         width = canvasJson.getInt("width"),
         height = canvasJson.getInt("height"),
-        fps = canvasJson.optInt("fps", 30).coerceAtLeast(1),
+        fps = canvasJson.getInt("fps").coerceAtLeast(1),
       )
       val segments = root.getJSONArray("segments").objects().map { s ->
         EngineSegment(
@@ -208,14 +208,14 @@ data class EngineTimeline(
           startUs = s.getDouble("startUs").toLong(),
           inUs = s.getDouble("inUs").toLong(),
           outUs = s.getDouble("outUs").toLong(),
-          sourceDurationUs = s.optDouble("sourceDurationUs", s.getDouble("outUs")).toLong(),
+          sourceDurationUs = s.getDouble("sourceDurationUs").toLong(),
           volume = s.getDouble("volume").toFloat(),
           filter = s.optJSONObject("filter")?.let {
             EngineFilter(it.getString("kind"), it.getDouble("intensity").toFloat().coerceIn(0f, 1f))
           },
-          fadeInUs = s.optDouble("fadeInUs", 0.0).toLong(),
-          fadeOutUs = s.optDouble("fadeOutUs", 0.0).toLong(),
-          speed = s.optDouble("speed", 1.0).toFloat().coerceIn(0.1f, 10f),
+          fadeInUs = s.getDouble("fadeInUs").toLong(),
+          fadeOutUs = s.getDouble("fadeOutUs").toLong(),
+          speed = s.getDouble("speed").toFloat().coerceIn(0.1f, 10f),
           look = EngineLook.parse(s).copy(mask = null),
           framing = SegmentFraming.parse(s),
           transition = EngineTransition.parse(s.optJSONObject("transition")),
@@ -223,12 +223,13 @@ data class EngineTimeline(
             EngineEffect(it.getString("kind"), it.getDouble("intensity").toFloat().coerceIn(0f, 1f))
           },
           stabilize = s.optJSONObject("stabilize")?.let { EngineStabilize(it.getString("uri")) },
-          noiseReduction = s.optDouble("noiseReduction", 0.0).toFloat().coerceIn(0f, 1f),
-          enhanceVoice = s.optBoolean("enhanceVoice", false),
+          noiseReduction = s.getDouble("noiseReduction").toFloat().coerceIn(0f, 1f),
+          enhanceVoice = s.getBoolean("enhanceVoice"),
           mask = EngineMask.parse(s.optJSONObject("mask")),
         )
       }.filter { it.durationUs > 0 }
-      TextFonts.register(root.optJSONObject("fonts"))
+      TextFonts.register(root.optJSONObject("fonts"), visualExport)
+      if (visualExport) segments.mapNotNull { it.look.lut?.uri }.distinct().forEach(CubeLuts::prepareExport)
       val texts = root.getJSONArray("texts").objects().map(EngineText::parse)
       val audio = root.getJSONArray("audio").objects().map { a ->
         EngineAudio(
@@ -239,11 +240,11 @@ data class EngineTimeline(
           outUs = a.getDouble("outUs").toLong(),
           sourceDurationUs = a.getDouble("sourceDurationUs").toLong(),
           volume = a.getDouble("volume").toFloat(),
-          fadeInUs = a.optDouble("fadeInUs", 0.0).toLong(),
-          fadeOutUs = a.optDouble("fadeOutUs", 0.0).toLong(),
-          speed = a.optDouble("speed", 1.0).toFloat().coerceIn(0.1f, 10f),
-          noiseReduction = a.optDouble("noiseReduction", 0.0).toFloat().coerceIn(0f, 1f),
-          enhanceVoice = a.optBoolean("enhanceVoice", false),
+          fadeInUs = a.getDouble("fadeInUs").toLong(),
+          fadeOutUs = a.getDouble("fadeOutUs").toLong(),
+          speed = a.getDouble("speed").toFloat().coerceIn(0.1f, 10f),
+          noiseReduction = a.getDouble("noiseReduction").toFloat().coerceIn(0f, 1f),
+          enhanceVoice = a.getBoolean("enhanceVoice"),
           duck = a.optJSONObject("duck")?.let { d ->
             val ranges = d.getJSONArray("ranges").objects()
             EngineDuck(
@@ -286,26 +287,26 @@ data class EngineTimeline(
         )
       }.filter { it.endUs > it.startUs && it.intensity > 0f }
       return EngineTimeline(
-        root.optDouble("durationUs", 0.0).toLong(),
+        root.getDouble("durationUs").toLong(),
         canvas,
         segments,
         texts,
         audio,
         overlays,
-        EngineBackground.parse(root.optJSONObject("background")),
+        EngineBackground.parse(root.getJSONObject("background")),
         filters,
         root.optJSONArray("hiddenTextIds")?.let { ids -> (0 until ids.length()).mapTo(HashSet()) { ids.getString(it) } } ?: emptySet(),
       )
     }
 
-    private fun JSONObject.transformValues() = floatArrayOf(
-      getDouble("x").toFloat(),
-      getDouble("y").toFloat(),
-      getDouble("scale").toFloat(),
-      getDouble("rotation").toFloat(),
-      getDouble("opacity").toFloat(),
-    )
-
     private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
   }
 }
+
+internal fun JSONObject.transformValues() = floatArrayOf(
+  getDouble("x").toFloat(),
+  getDouble("y").toFloat(),
+  getDouble("scale").toFloat(),
+  getDouble("rotation").toFloat(),
+  getDouble("opacity").toFloat(),
+)

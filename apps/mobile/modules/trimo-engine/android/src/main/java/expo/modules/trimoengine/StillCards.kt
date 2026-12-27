@@ -6,8 +6,10 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.opengl.GLES20
 import android.os.Build
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
+import androidx.media3.common.VideoFrameProcessingException
 import androidx.media3.common.util.GlUtil
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
@@ -15,6 +17,7 @@ import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import java.io.File
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.FutureTask
 import kotlin.math.cos
@@ -32,8 +35,8 @@ object StillCards {
     return if (top.any { it.run != null } || OverlayLayers.lanes(top).size > MAX_COMPOSITOR_LANES) first..overlays.lastIndex else IntRange.EMPTY
   }
 
-  fun effects(live: LiveTimeline, indices: IntRange, outputSize: Size): List<Effect> =
-    if (indices.isEmpty()) emptyList() else listOf(StillCardsEffect(live, indices, outputSize))
+  fun effects(live: LiveTimeline, indices: IntRange, outputSize: Size, exporting: Boolean): List<Effect> =
+    if (indices.isEmpty()) emptyList() else listOf(StillCardsEffect(live, indices, outputSize, exporting))
 
   private fun isPlainPicture(overlay: EngineOverlay) =
     overlay.isImage &&
@@ -47,14 +50,15 @@ private class StillCardsEffect(
   private val live: LiveTimeline,
   private val indices: IntRange,
   private val outputSize: Size,
+  private val exporting: Boolean,
 ) : GlEffect {
   override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
-    StillCardsProgram(live, indices, CardPictures(live.timeline.overlays.slice(indices), outputSize), useHdr)
+    StillCardsProgram(live, indices, CardPictures(live.timeline.overlays.slice(indices), outputSize, exporting), useHdr)
 }
 
 // Decoded ahead in the order they appear, and by whoever needs one first: a crowd of hundreds would block the caller for seconds.
 @OptIn(UnstableApi::class)
-private class CardPictures(cards: List<EngineOverlay>, outputSize: Size) {
+private class CardPictures(cards: List<EngineOverlay>, outputSize: Size, private val exporting: Boolean) {
   private val loader = Executors.newFixedThreadPool(LOADERS)
   private val uses = cards.flatMap { card -> card.pictures.distinct().map { it to card } }.groupBy({ it.first }, { it.second })
   private val compact = uses.size > MANY
@@ -72,7 +76,14 @@ private class CardPictures(cards: List<EngineOverlay>, outputSize: Size) {
   fun take(uri: String): Bitmap? {
     val task = loading.getValue(uri)
     task.run()
-    return task.get()
+    return try {
+      task.get()
+    } catch (error: ExecutionException) {
+      val cause = error.cause ?: error
+      if (exporting) throw VideoFrameProcessingException("Cannot decode $uri", cause)
+      Log.w("TrimoStillCards", "Cannot decode $uri", cause)
+      null
+    }
   }
 
   fun release() {
@@ -91,18 +102,16 @@ private class CardPictures(cards: List<EngineOverlay>, outputSize: Size) {
     }
   }
 
-  private fun picture(uri: String, size: Size): Bitmap? {
+  private fun picture(uri: String, size: Size): Bitmap {
     val file = MediaSize.fileOf(uri)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-      return runCatching {
-        ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, _, _ ->
-          decoder.setTargetSize(size.width, size.height)
-          decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-          if (compact) decoder.memorySizePolicy = ImageDecoder.MEMORY_POLICY_LOW_RAM
-        }
-      }.getOrNull()
+      return ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, _, _ ->
+        decoder.setTargetSize(size.width, size.height)
+        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        if (compact) decoder.memorySizePolicy = ImageDecoder.MEMORY_POLICY_LOW_RAM
+      }
     }
-    val decoded = sampled(file, max(size.width, size.height)) ?: return null
+    val decoded = sampled(file, max(size.width, size.height)) ?: error("Cannot decode $uri")
     return Bitmap.createScaledBitmap(decoded, size.width, size.height, true)
   }
 

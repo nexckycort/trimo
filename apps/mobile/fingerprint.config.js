@@ -1,6 +1,5 @@
 const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
-const { DEFAULT_SOURCE_SKIPS } = require('expo/fingerprint')
 
 const majorVersion = readFileSync(
   join(__dirname, 'app.config.ts'),
@@ -13,7 +12,6 @@ if (!majorVersion)
 
 /** @type {import('expo/fingerprint').Config} */
 module.exports = {
-  sourceSkips: DEFAULT_SOURCE_SKIPS,
   extraSources: [
     { type: 'contents', id: 'appMajorVersion', contents: majorVersion },
   ],

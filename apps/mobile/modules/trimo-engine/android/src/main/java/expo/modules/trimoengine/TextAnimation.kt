@@ -2,7 +2,6 @@ package expo.modules.trimoengine
 
 import android.graphics.Color
 import org.json.JSONObject
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 

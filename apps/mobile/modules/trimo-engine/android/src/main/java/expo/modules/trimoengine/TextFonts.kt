@@ -2,6 +2,7 @@ package expo.modules.trimoengine
 
 import android.content.res.AssetManager
 import android.graphics.Typeface
+import android.os.Build
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
@@ -16,8 +17,20 @@ object TextFonts {
     this.assets = assets
   }
 
-  fun register(fonts: JSONObject?) {
-    fonts?.keys()?.forEach { imported[it] = fonts.getString(it) }
+  fun register(fonts: JSONObject?, forExport: Boolean = false) {
+    fonts?.keys()?.forEach { id ->
+      val uri = fonts.getString(id)
+      if (forExport) {
+        require(fontId.matches(id) && id != "system") { "Invalid imported font ID" }
+        val file = MediaSize.fileOf(uri)
+        cache[id] = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          requireNotNull(Typeface.Builder(file).build()) { "Unreadable imported font" }
+        } else {
+          Typeface.createFromFile(file)
+        }
+      }
+      imported[id] = uri
+    }
   }
 
   fun typeface(id: String): Typeface {

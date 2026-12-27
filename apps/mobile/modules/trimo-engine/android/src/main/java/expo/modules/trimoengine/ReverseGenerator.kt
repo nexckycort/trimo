@@ -192,10 +192,7 @@ class ReverseGenerator(
     val extractor = MediaExtractor()
     try {
       extractor.setDataSource(input.absolutePath)
-      val track = (0 until extractor.trackCount).first {
-        extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
-      }
-      extractor.selectTrack(track)
+      val track = extractor.selectVideoTrack()
       val format = extractor.getTrackFormat(track)
       val times = generateSequence { extractor.sampleTime.takeIf { it >= 0 } }
         .onEach {

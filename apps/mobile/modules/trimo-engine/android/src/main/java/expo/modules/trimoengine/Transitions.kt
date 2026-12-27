@@ -11,6 +11,12 @@ import org.json.JSONObject
 import kotlin.math.PI
 import kotlin.math.sin
 
+@OptIn(UnstableApi::class)
+internal val HIDDEN: OverlaySettings = StaticOverlaySettings.Builder().setAlphaScale(0f).build()
+
+@OptIn(UnstableApi::class)
+internal val FULL_FRAME: OverlaySettings = StaticOverlaySettings.Builder().build()
+
 data class EngineTransition(val kind: String, val durationUs: Long) {
   val needsShader: Boolean get() = kind in SHADED
 
@@ -128,11 +134,6 @@ class MainLaneSettings(
       index += 2
     }
     return HIDDEN
-  }
-
-  private companion object {
-    val HIDDEN: OverlaySettings = StaticOverlaySettings.Builder().setAlphaScale(0f).build()
-    val FULL_FRAME: OverlaySettings = StaticOverlaySettings.Builder().build()
   }
 }
 

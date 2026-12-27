@@ -13,11 +13,7 @@ object MediaSize {
   fun scaledShortSide(context: Context, uri: Uri, maxLongSide: Int): Int? {
     val retriever = MediaMetadataRetriever()
     try {
-      if (uri.scheme == null || uri.scheme == ContentResolver.SCHEME_FILE) {
-        retriever.setDataSource(uri.path)
-      } else {
-        retriever.setDataSource(context, uri)
-      }
+      retriever.setDataSource(context, uri)
       val width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull()
       val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull()
       if (width == null || height == null) return null

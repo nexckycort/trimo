@@ -48,10 +48,7 @@ data class EngineAdjust(
   }
 
   companion object {
-    val NEUTRAL = EngineAdjust(0f, 0f, 0f, 0f, 0f, 0f)
-
-    fun parse(json: JSONObject?): EngineAdjust {
-      if (json == null) return NEUTRAL
+    fun parse(json: JSONObject): EngineAdjust {
       return EngineAdjust(
         brightness = json.unit("brightness"),
         contrast = json.unit("contrast"),
@@ -67,7 +64,7 @@ data class EngineAdjust(
       )
     }
 
-    private fun JSONObject.unit(key: String) = optDouble(key, 0.0).toFloat().coerceIn(-1f, 1f)
+    private fun JSONObject.unit(key: String) = getDouble(key).toFloat().coerceIn(-1f, 1f)
   }
 }
 
@@ -96,7 +93,7 @@ data class EngineLook(
 
   companion object {
     fun parse(json: JSONObject) = EngineLook(
-      adjust = EngineAdjust.parse(json.optJSONObject("adjust")),
+      adjust = EngineAdjust.parse(json.getJSONObject("adjust")),
       lut = json.optJSONObject("lut")?.let {
         EngineLut(it.getString("uri"), it.getDouble("intensity").toFloat().coerceIn(0f, 1f))
       },

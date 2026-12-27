@@ -11,6 +11,7 @@ import android.os.Build
 import android.webkit.MimeTypeMap
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.security.MessageDigest
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -42,7 +43,7 @@ class ThumbnailGenerator(private val context: Context) {
     if (isImage(parsed)) return decodeImage(parsed, size)
     val retriever = MediaMetadataRetriever()
     try {
-      setDataSource(retriever, parsed)
+      retriever.setDataSource(context, parsed)
       val (w, h) = videoTargetSize(retriever, size)
       val atUs = timeUs.coerceAtLeast(0L)
       return frameAt(retriever, atUs, w, h, MediaMetadataRetriever.OPTION_CLOSEST)
@@ -58,7 +59,7 @@ class ThumbnailGenerator(private val context: Context) {
     if (files.all { it.isWritten }) return files.map { Uri.fromFile(it).toString() }
     val retriever = MediaMetadataRetriever()
     try {
-      setDataSource(retriever, uri)
+      retriever.setDataSource(context, uri)
       val (w, h) = videoTargetSize(retriever, size)
       files.zip(timesUs).fold(null as File?) { previous, (file, timeUs) ->
         if (!file.isWritten) {
@@ -72,14 +73,6 @@ class ThumbnailGenerator(private val context: Context) {
       retriever.release()
     }
     return files.filter { it.isWritten }.map { Uri.fromFile(it).toString() }
-  }
-
-  private fun setDataSource(retriever: MediaMetadataRetriever, uri: Uri) {
-    if (uri.scheme == null || uri.scheme == ContentResolver.SCHEME_FILE) {
-      retriever.setDataSource(uri.path)
-    } else {
-      retriever.setDataSource(context, uri)
-    }
   }
 
   private fun videoTargetSize(retriever: MediaMetadataRetriever, size: Int): Pair<Int, Int> {
@@ -145,10 +138,11 @@ class ThumbnailGenerator(private val context: Context) {
   }
 
   fun writeJpeg(bitmap: Bitmap, file: File) {
-    val tmp = File(file.parentFile, "${file.name}.tmp")
-    val written = FileOutputStream(tmp).use { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-    bitmap.recycle()
-    if (written) tmp.renameTo(file) else tmp.delete()
+    try {
+      writeThumbnail(file) { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+    } finally {
+      bitmap.recycle()
+    }
   }
 
   // Not exists(): a power cut after the rename leaves the file empty, and it would be served forever.
@@ -169,5 +163,15 @@ class ThumbnailGenerator(private val context: Context) {
 
   private companion object {
     const val JPEG_QUALITY = 80
+  }
+}
+
+internal inline fun writeThumbnail(file: File, compress: (FileOutputStream) -> Boolean) {
+  val tmp = File(file.parentFile, "${file.name}.tmp")
+  try {
+    if (!FileOutputStream(tmp).use(compress) || !tmp.renameTo(file)) throw IOException("Cannot write JPEG to $file")
+  } catch (error: Exception) {
+    tmp.delete()
+    throw error
   }
 }

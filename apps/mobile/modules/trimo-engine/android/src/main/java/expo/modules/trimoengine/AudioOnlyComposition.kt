@@ -17,8 +17,7 @@ object AudioOnlyComposition {
     mixProcessors: List<AudioProcessor> = emptyList(),
     forceAudioTrack: Boolean = false,
   ): Composition? {
-    if (timeline.segments.isEmpty()) return null
-    val laneCount = if (MainTrack.hasTransitions(timeline)) 2 else 1
+    val laneCount = mainLaneCount(timeline)
     val main = (0 until laneCount).map { lane ->
       val builder = EditedMediaItemSequence.Builder(AUDIO)
       timeline.segments.indices.filter { it % laneCount == lane }.fold(0L) { cursorUs, index ->
@@ -61,9 +60,17 @@ object AudioOnlyComposition {
       )
       lane.build()
     }
-    return Composition.Builder(main + overlays + AudioMix.sequences(timeline))
+    val sequences = main + overlays + AudioMix.sequences(timeline)
+    if (sequences.isEmpty()) return null
+    return Composition.Builder(sequences)
       .withMixProcessors(mixProcessors)
       .experimentalSetForceAudioTrack(forceAudioTrack)
       .build()
+  }
+
+  internal fun mainLaneCount(timeline: EngineTimeline) = when {
+    timeline.segments.isEmpty() -> 0
+    MainTrack.hasTransitions(timeline) -> 2
+    else -> 1
   }
 }

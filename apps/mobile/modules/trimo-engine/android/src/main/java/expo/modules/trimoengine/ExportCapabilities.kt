@@ -1,6 +1,5 @@
 package expo.modules.trimoengine
 
-import android.content.ContentResolver
 import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -37,11 +36,7 @@ object ExportCapabilities {
     val extractor = MediaExtractor()
     return try {
       val parsed = Uri.parse(uri)
-      if (parsed.scheme == null || parsed.scheme == ContentResolver.SCHEME_FILE) {
-        extractor.setDataSource(parsed.path ?: uri)
-      } else {
-        extractor.setDataSource(context, parsed, null)
-      }
+      extractor.setDataSource(context, parsed, null)
       (0 until extractor.trackCount)
         .map { extractor.getTrackFormat(it) }
         .filter { it.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }

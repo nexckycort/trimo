@@ -16,8 +16,6 @@ object TextOverlays {
   // GLES 2.0 only guarantees 8 texture units, and the video frame takes one.
   private const val MAX_OVERLAYS_PER_EFFECT = 7
 
-  fun entries(texts: List<EngineText>, fps: Int): List<TextEntry> = texts.map { TextEntry(it, fps) }
-
   fun effects(slots: List<TextSlot>): List<Effect> = slots.chunked(MAX_OVERLAYS_PER_EFFECT).map { OverlayEffect(it) }
 
   fun <T> lanes(items: List<T>, textOf: (T) -> EngineText): List<List<T>> {
@@ -116,7 +114,6 @@ class TextSlot(entries: List<TextEntry>) : BitmapOverlay() {
 
   private companion object {
     val EMPTY: Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
-    val HIDDEN: OverlaySettings = StaticOverlaySettings.Builder().setAlphaScale(0f).build()
   }
 }
 

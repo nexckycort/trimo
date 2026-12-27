@@ -13,7 +13,6 @@ import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
-import kotlin.math.roundToInt
 
 @OptIn(UnstableApi::class)
 object OverlayLayers {
@@ -31,7 +30,8 @@ object OverlayLayers {
     live: LiveTimeline,
     main: List<EditedMediaItemSequence>,
     outputSize: Size,
-    mixProcessors: List<AudioProcessor> = emptyList(),
+    mixProcessors: List<AudioProcessor>,
+    exporting: Boolean,
   ): Composition.Builder {
     val timeline = live.timeline
     val fps = live.fps
@@ -52,7 +52,7 @@ object OverlayLayers {
       .setEffects(
         Effects(
           mixProcessors,
-          StillCards.effects(live, cards, outputSize) +
+          StillCards.effects(live, cards, outputSize, exporting) +
             FilterEffects.forTimeline { live.timeline.filters } +
             live.textLayers.single().effects,
         ),
@@ -109,11 +109,9 @@ object OverlayLayers {
   fun baseSize(overlay: EngineOverlay, outputWidth: Int): Size {
     val aspect =
       if (overlay.width > 0 && overlay.height > 0) overlay.height.toFloat() / overlay.width else 1f
-    val width = even(outputWidth * overlay.bakedScale)
-    return Size(width, even(width * aspect))
+    val width = evenSize(outputWidth * overlay.bakedScale)
+    return Size(width, evenSize(width * aspect))
   }
-
-  private fun even(value: Float) = ((value / 2).roundToInt() * 2).coerceAtLeast(2)
 }
 
 @OptIn(UnstableApi::class)
@@ -183,10 +181,5 @@ class LayerSettings(
       }
     }
     return HIDDEN
-  }
-
-  private companion object {
-    val HIDDEN: OverlaySettings = StaticOverlaySettings.Builder().setAlphaScale(0f).build()
-    val FULL_FRAME: OverlaySettings = StaticOverlaySettings.Builder().build()
   }
 }

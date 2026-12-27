@@ -74,8 +74,6 @@ class CutoutGenerator(
     }
   }
 
-  fun release() = cancel()
-
   private fun segmentVideo(job: CutoutJob, uri: String, inUs: Long, outUs: Long) {
     val source = Uri.parse(uri)
     thread(name = "TrimoCutoutProbe") {

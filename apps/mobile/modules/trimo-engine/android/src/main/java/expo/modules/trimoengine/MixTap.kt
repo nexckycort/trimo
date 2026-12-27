@@ -59,25 +59,25 @@ object MixChains {
 
   fun stereo48k() = listOf(stereo(), SonicAudioProcessor().apply { setOutputSampleRateHz(RATE) })
 
-  private fun matrix(count: Int) =
-    if (count == 1) ChannelMixingMatrix.createForConstantGain(count, CHANNELS)
-    else ChannelMixingMatrix.createForConstantPower(count, CHANNELS)
+  internal val matrices = (1..8).mapNotNull { count ->
+    runCatching {
+      if (count == 1) ChannelMixingMatrix.createForConstantGain(count, CHANNELS)
+      else ChannelMixingMatrix.createForConstantPower(count, CHANNELS)
+    }.getOrNull()
+  }
 
   private fun stereo() = ChannelMixingAudioProcessor().apply {
-    (1..8).filter { it != CHANNELS }.forEach { count ->
-      runCatching { matrix(count) }.onSuccess(::putChannelMixingMatrix)
-    }
+    matrices.forEach(::putChannelMixingMatrix)
   }
 }
 
 @OptIn(UnstableApi::class)
 class LoudnessSink : MixSink {
   private var meter: LoudnessMeter? = null
-  private var channels = 0
   private var floats = FloatArray(0)
 
   override fun onFormat(format: AudioFormat) {
-    channels = format.channelCount
+    if (format.channelCount != MixChains.CHANNELS) throw UnhandledAudioFormatException(format)
     if (meter == null) meter = LoudnessMeter(MixChains.CHANNELS, format.sampleRate.toDouble())
   }
 
@@ -85,51 +85,18 @@ class LoudnessSink : MixSink {
     val meter = meter ?: return
     val frames = samples.remaining() / format.bytesPerFrame
     if (frames == 0) return
-    if (floats.size < frames * MixChains.CHANNELS) floats = FloatArray(frames * MixChains.CHANNELS)
+    val count = frames * MixChains.CHANNELS
+    if (floats.size < count) floats = FloatArray(count)
     val source = samples.order(ByteOrder.nativeOrder())
     if (format.encoding == C.ENCODING_PCM_FLOAT) {
-      readFloat(source, frames)
+      for (i in 0 until count) floats[i] = source.getFloat()
     } else {
-      readShort(source, frames)
+      for (i in 0 until count) floats[i] = source.getShort() / SHORT_SCALE
     }
-    meter.add(floats, frames * MixChains.CHANNELS)
+    meter.add(floats, count)
   }
 
   fun reading() = meter?.finish() ?: LoudnessReading(null, null)
-
-  private fun readFloat(source: ByteBuffer, frames: Int) {
-    if (channels == 2) {
-      for (frame in 0 until frames) {
-        floats[frame * 2] = source.getFloat()
-        floats[frame * 2 + 1] = source.getFloat()
-      }
-      return
-    }
-    for (frame in 0 until frames) {
-      val left = source.getFloat()
-      val right = if (channels == 1) left else source.getFloat()
-      repeat(channels - 2) { source.getFloat() }
-      floats[frame * 2] = left
-      floats[frame * 2 + 1] = right
-    }
-  }
-
-  private fun readShort(source: ByteBuffer, frames: Int) {
-    if (channels == 2) {
-      for (frame in 0 until frames) {
-        floats[frame * 2] = source.getShort() / SHORT_SCALE
-        floats[frame * 2 + 1] = source.getShort() / SHORT_SCALE
-      }
-      return
-    }
-    for (frame in 0 until frames) {
-      val left = source.getShort() / SHORT_SCALE
-      val right = if (channels == 1) left else source.getShort() / SHORT_SCALE
-      repeat(channels - 2) { source.getShort() }
-      floats[frame * 2] = left
-      floats[frame * 2 + 1] = right
-    }
-  }
 
   private companion object {
     const val SHORT_SCALE = 32_768f

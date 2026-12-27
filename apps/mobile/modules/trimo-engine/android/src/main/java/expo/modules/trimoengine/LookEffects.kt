@@ -60,7 +60,7 @@ private class LookShaderProgram(
   private val lutTexture = look.lut?.let { source -> lut?.let { gl { GlPrograms.lutTexture(source.uri, it) } } } ?: 0
   private val matte = look.cutout?.let { gl { MatteLayer.open(it) } }
   private val program = releasingOnFailure({ matte?.release() }) {
-    gl { GlPrograms.acquire(VERTEX, defines(useHdr) + FRAGMENT) }
+    gl { GlPrograms.acquire(VERTEX_SHADER, defines(useHdr) + FRAGMENT) }
   }
 
   init {
@@ -155,15 +155,6 @@ private class LookShaderProgram(
   }
 
   private companion object {
-    const val VERTEX = """#version 100
-attribute vec4 aFramePosition;
-varying vec2 vTexSamplingCoord;
-void main() {
-  gl_Position = aFramePosition;
-  vTexSamplingCoord = aFramePosition.xy * 0.5 + 0.5;
-}
-"""
-
     const val FRAGMENT = """
 precision highp float;
 uniform sampler2D uTexSampler;

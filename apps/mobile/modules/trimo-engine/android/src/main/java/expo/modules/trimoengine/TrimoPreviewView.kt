@@ -37,7 +37,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private val surfaceView = SurfaceView(context)
   private val handler = Handler(Looper.getMainLooper())
-  private val heldFrame = HeldFrame(context, surfaceView, handler)
+  private val completions = Handler(Looper.getMainLooper())
+  private val heldFrame = HeldFrame(context, surfaceView, handler, completions)
 
   private var player: CompositionPlayer? = null
   private var playOnApply = false
@@ -192,7 +193,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     }
     trace("parsed")
     Stabilizations.held(parsed)?.let { return show(it) }
-    Stabilizations.holdThen(parsed) { held -> handler.post { if (timelineJson === json) show(held) } }
+    Stabilizations.holdThen(parsed) { held -> completions.post { if (timelineJson === json) show(held) } }
   }
 
   private fun show(parsed: EngineTimeline) {
@@ -380,8 +381,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     handler.postDelayed(resize, RESIZE_DEBOUNCE_MS)
   }
 
-  private fun ensurePlayer(layered: Boolean): CompositionPlayer {
-    player?.let { return it }
+  private fun createPlayer(layered: Boolean): CompositionPlayer {
     return PreviewStartup.take(context, layered) { scrubbing }.also {
       it.addListener(listener)
       it.setVideoSurfaceView(surfaceView)
@@ -449,30 +449,15 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     building = false
     live = next.takeIf { composition != null }
     if (composition == null) {
-      player?.let {
-        it.pause()
-        lastPositionMs = 0L
-      }
-      awaitingFirstFrame = false
       handler.post(heldFrame.drop)
       markApplied()
       return
     }
-    val p = ensurePlayer(layered)
-    val positionMs = when {
-      pendingSeekMs != C.TIME_UNSET -> pendingSeekMs
-      hasComposition -> p.currentPosition
-      else -> lastPositionMs
-    }
+    val p = createPlayer(layered)
+    val positionMs = if (pendingSeekMs != C.TIME_UNSET) pendingSeekMs else lastPositionMs
     val maxMs = (current.durationUs / 1000).coerceAtLeast(0L)
     val startMs = positionMs.coerceIn(0L, maxMs)
     pendingSeekMs = C.TIME_UNSET
-    seekInFlight = false
-    redrawPending = false
-    replayPending = false
-    seekShowsEdit = false
-    redrawStep.reset()
-    handler.removeCallbacks(seekTimeout)
     awaitingFirstFrame = true
     prepareDeadlineMs = SystemClock.uptimeMillis() + PREPARE_TIMEOUT_MS
     playback.transitions = MainTrack.hasTransitions(current)

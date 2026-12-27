@@ -10,7 +10,12 @@ import android.view.View
 import android.widget.ImageView
 
 // Nothing redraws a surface that changes between releasing a player and the next one's first frame, so a copy of the shown frame covers it.
-class HeldFrame(context: Context, private val surfaceView: SurfaceView, private val handler: Handler) {
+class HeldFrame(
+  context: Context,
+  private val surfaceView: SurfaceView,
+  private val handler: Handler,
+  private val completions: Handler,
+) {
   val view = ImageView(context).apply {
     scaleType = ImageView.ScaleType.FIT_XY
     visibility = View.GONE
@@ -51,7 +56,7 @@ class HeldFrame(context: Context, private val surfaceView: SurfaceView, private 
       if (result == PixelCopy.SUCCESS) view.setImageBitmap(target)
       holding = true
       onHeld()
-    }, handler)
+    }, completions)
   }
 
   // Only then: the copy's color conversion differs slightly from the surface's, and an unchanged surface still shows the frame.

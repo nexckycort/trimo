@@ -2,6 +2,7 @@ package expo.modules.trimoengine
 
 import android.media.MediaCodec
 import android.media.MediaCodecList
+import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.view.Surface
 
@@ -19,7 +20,7 @@ object VideoDecoders {
       }
   }
 
-  private fun started(codec: MediaCodec, format: MediaFormat, surface: Surface): MediaCodec {
+  internal fun started(codec: MediaCodec, format: MediaFormat, surface: Surface?): MediaCodec {
     try {
       codec.configure(format, surface, null, 0)
       codec.start()
@@ -28,5 +29,28 @@ object VideoDecoders {
       codec.release()
       throw error
     }
+  }
+}
+
+internal fun MediaExtractor.selectVideoTrack(): Int {
+  val track = (0 until trackCount).first {
+    getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
+  }
+  selectTrack(track)
+  return track
+}
+
+internal fun queueInputs(extractor: MediaExtractor, codec: MediaCodec): Boolean {
+  while (true) {
+    val index = codec.dequeueInputBuffer(0)
+    if (index < 0) return false
+    val buffer = codec.getInputBuffer(index) ?: return false
+    val size = extractor.readSampleData(buffer, 0)
+    if (size < 0) {
+      codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+      return true
+    }
+    codec.queueInputBuffer(index, 0, size, extractor.sampleTime, 0)
+    extractor.advance()
   }
 }

@@ -78,13 +78,6 @@ class ShotSurface(private val upright: Size, rotation: Int, shots: List<VideoSho
     GlUtil.destroyEglContext(display, context)
   }
 
-  private fun uprightMatrix(rotation: Int) = when (rotation) {
-    90 -> floatArrayOf(0f, 1f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
-    180 -> floatArrayOf(-1f, 0f, 0f, 0f, 1f, 0f, 1f, 0f, 1f)
-    270 -> floatArrayOf(0f, -1f, 0f, -1f, 0f, 0f, 1f, 1f, 1f)
-    else -> floatArrayOf(1f, 0f, 0f, 0f, -1f, 0f, 0f, 1f, 1f)
-  }
-
   private companion object {
     const val FRAME_TIMEOUT_MS = 2_500L
     const val MAX_TAPS = 6

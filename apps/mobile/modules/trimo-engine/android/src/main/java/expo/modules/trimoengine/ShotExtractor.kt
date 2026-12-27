@@ -73,10 +73,7 @@ class ShotExtractor(private val context: Context, private val thumbnails: Thumbn
     val extractor = MediaExtractor()
     try {
       extractor.setDataSource(context, source, null)
-      val track = (0 until extractor.trackCount).first {
-        extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
-      }
-      extractor.selectTrack(track)
+      val track = extractor.selectVideoTrack()
       val format = decodable(extractor.getTrackFormat(track))
       val fastest = decodable(extractor.getTrackFormat(track)).apply {
         setInteger(MediaFormat.KEY_OPERATING_RATE, Short.MAX_VALUE.toInt())
@@ -160,19 +157,7 @@ class ShotExtractor(private val context: Context, private val thumbnails: Thumbn
     }
 
     private fun feed() {
-      while (!fed) {
-        val index = codec.dequeueInputBuffer(0)
-        if (index < 0) return
-        val buffer = codec.getInputBuffer(index) ?: return
-        val size = extractor.readSampleData(buffer, 0)
-        if (size < 0) {
-          codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-          fed = true
-          return
-        }
-        codec.queueInputBuffer(index, 0, size, extractor.sampleTime, 0)
-        extractor.advance()
-      }
+      if (!fed) fed = queueInputs(extractor, codec)
     }
   }
 

@@ -52,7 +52,17 @@ class LoudnessMeterTest {
     val meter = LoudnessMeter(2, 48_000.0)
     val tone = FloatArray(48_000 * 2) { (0.1 * sin(2 * PI * 1000 * (it / 2) / 48_000)).toFloat() }
     meter.add(tone, tone.size / 2 + 3)
-    assertNotNull(meter.finish().truePeakDbtp)
+    assertEquals(-20.0, meter.finish().truePeakDbtp!!, 0.1)
+  }
+
+  @Test
+  fun `the final complete stereo frame contributes to the true peak`() {
+    val meter = LoudnessMeter(2, 48_000.0)
+    val samples = FloatArray(503)
+    samples[501] = 0.1f
+    samples[502] = 1f
+    meter.add(samples, samples.size)
+    assertEquals(-20.0, meter.finish().truePeakDbtp!!, 0.5)
   }
 
   private fun assertClose(name: String, expected: String, actual: Double?) {

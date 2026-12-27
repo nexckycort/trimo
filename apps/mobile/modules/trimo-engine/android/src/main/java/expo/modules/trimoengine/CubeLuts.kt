@@ -22,6 +22,11 @@ object CubeLuts {
   @Synchronized
   fun bitmap(uri: String): Bitmap? = cache[uri] ?: load(uri)?.also { cache[uri] = it }
 
+  fun prepareExport(uri: String) {
+    val bitmap = requireNotNull(load(uri)) { "Unreadable LUT" }
+    synchronized(this) { cache[uri] = bitmap }
+  }
+
   private fun load(uri: String): Bitmap? {
     val file = File(Uri.parse(uri).path ?: return null)
     if (!file.isFile) return null

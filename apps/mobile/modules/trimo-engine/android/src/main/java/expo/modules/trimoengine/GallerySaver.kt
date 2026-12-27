@@ -17,11 +17,17 @@ object GallerySaver {
   private enum class Media(val mimeType: String, val directory: String) {
     VIDEO("video/mp4", Environment.DIRECTORY_MOVIES),
     GIF("image/gif", Environment.DIRECTORY_PICTURES),
+    M4A("audio/mp4", Environment.DIRECTORY_DOWNLOADS),
+    WAV("audio/wav", Environment.DIRECTORY_DOWNLOADS),
   }
 
   fun saveVideo(context: Context, file: File): Uri = save(context, file, Media.VIDEO)
 
   fun saveGif(context: Context, file: File): Uri = save(context, file, Media.GIF)
+
+  fun saveM4a(context: Context, file: File): Uri = save(context, file, Media.M4A)
+
+  fun saveWav(context: Context, file: File): Uri = save(context, file, Media.WAV)
 
   private fun save(context: Context, file: File, media: Media): Uri =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -41,11 +47,12 @@ object GallerySaver {
     }
     val collection = when (media) {
       Media.VIDEO -> MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+      Media.M4A, Media.WAV -> MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
       Media.GIF -> MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
     }
-    val uri = resolver.insert(collection, values) ?: throw IOException("Cannot create a gallery entry")
+    val uri = resolver.insert(collection, values) ?: throw IOException("Cannot create a media entry")
     try {
-      val output = resolver.openOutputStream(uri) ?: throw IOException("Cannot open the gallery entry")
+      val output = resolver.openOutputStream(uri) ?: throw IOException("Cannot open the media entry")
       output.use { out -> file.inputStream().use { it.copyTo(out) } }
       resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
       return uri

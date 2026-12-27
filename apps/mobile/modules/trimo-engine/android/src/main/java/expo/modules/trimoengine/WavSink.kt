@@ -42,7 +42,6 @@ object WavHeader {
 @OptIn(UnstableApi::class)
 class WavSink(file: File) : MixSink, Closeable {
   private val output = RandomAccessFile(file, "rw")
-  private var rate = MixChains.RATE
   private var frames = 0L
   private var closed = false
 
@@ -55,7 +54,6 @@ class WavSink(file: File) : MixSink, Closeable {
     if (format.sampleRate != MixChains.RATE || format.channelCount != MixChains.CHANNELS) {
       throw UnhandledAudioFormatException(format)
     }
-    rate = format.sampleRate
   }
 
   override fun onOutput(samples: ByteBuffer, format: AudioFormat) {
@@ -68,7 +66,7 @@ class WavSink(file: File) : MixSink, Closeable {
     if (closed) return
     closed = true
     output.seek(0)
-    output.write(WavHeader.bytes(frames, rate, MixChains.CHANNELS))
+    output.write(WavHeader.bytes(frames, MixChains.RATE, MixChains.CHANNELS))
     output.close()
   }
 
