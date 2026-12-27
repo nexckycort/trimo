@@ -68,6 +68,14 @@ describe('blockingPercent', () => {
 })
 
 describe('quietPercent', () => {
+  test('tracks all sizes without a blocking dialog', () => {
+    const unknown = video('unknown', 0, 0)
+    const uhd = video('uhd', 2160, 3840)
+    expect(quietPercent([heavy], { heavy: 0.4 })).toBe(40)
+    expect(quietPercent([unknown, uhd], { unknown: 1, uhd: 0.5 })).toBe(75)
+    expect(quietPercent([heavy], { heavy: 1 })).toBeNull()
+  })
+
   test('follows light videos from the start', () => {
     expect(quietPercent([light], { light: 0.4 }, [])).toBe(40)
   })

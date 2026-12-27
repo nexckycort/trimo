@@ -20,7 +20,7 @@ test('small clips play while both proxies are built in the background', async ({
   await screen.getByRole('button', 'New project').tap()
   await pickSeededMany(screen, [SEEDED.a, SEEDED.b])
   await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByRole('button', 'Skip')).toBeHidden()
+  expect(await screen.getByRole('button', 'Skip').isVisible()).toBe(false)
   await screen.getByRole('button', 'Play').tap()
   await expect(screen.getByRole('button', 'Pause')).toBeVisible()
   await expect(screen.getByTestId('timecode')).toHaveValue(
@@ -34,7 +34,7 @@ test('small clips play while both proxies are built in the background', async ({
   ).toPass({ timeout: 60_000 })
 })
 
-test('skipping lets you edit a full HD export while its proxy is built', async ({
+test('a full HD export plays without waiting for its proxy', async ({
   device,
   screen,
 }) => {
@@ -55,10 +55,14 @@ test('skipping lets you edit a full HD export while its proxy is built', async (
   if (!file) throw new Error('The 1080p export is missing')
   shareIntoApp(device, file)
   await screen.getByTestId('share').getByRole('button', 'New project').tap()
-  await screen.getByRole('button', 'Skip').tap()
-  await expect(screen.getByRole('button', 'Skip')).toBeHidden()
+  await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 30_000 })
+  expect(await screen.getByRole('button', 'Skip').isVisible()).toBe(false)
   await screen.getByRole('button', 'Play').tap()
   await expect(screen.getByRole('button', 'Pause')).toBeVisible()
+  await expect(screen.getByTestId('timecode')).toHaveValue(
+    /^00:0[1-7] \/ 00:08$/
+  )
+  await screen.getByRole('button', 'Pause').tap()
   await expect(() =>
     expect(
       appData(device, 'ls files/proxies').match(/^[^.]+\.mp4$/gm)
