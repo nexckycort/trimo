@@ -84,8 +84,10 @@ import SiteHeader from './SiteHeader.astro'
   const MIN_PART = 0.08
   const STRIP_FRAMES = 16
 
-  const stamp = (seconds: number) =>
-    `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${(seconds % 60).toFixed(2).padStart(5, '0')}`
+  const stamp = (seconds: number) => {
+    const ticks = Math.round(seconds * 100)
+    return `${String(Math.floor(ticks / 6000)).padStart(2, '0')}:${((ticks % 6000) / 100).toFixed(2).padStart(5, '0')}`
+  }
 
   const once = (video: HTMLVideoElement, event: string) =>
     new Promise<void>((resolve, reject) => {

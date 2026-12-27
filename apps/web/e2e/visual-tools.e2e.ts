@@ -278,7 +278,7 @@ flow('overlay, look, transform and canvas tools', async (page) => {
   await expectProject(
     page,
     (p) =>
-      p.canvas.height > p.canvas.width &&
+      p.canvas.width * 16 === p.canvas.height * 9 &&
       p.background.kind === 'blur' &&
       p.background.amount === 1,
     'Canvas ratio and blurred background'

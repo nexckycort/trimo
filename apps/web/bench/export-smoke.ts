@@ -90,6 +90,7 @@ try {
       await page
         .locator('input[accept="video/*,image/*,audio/*"]')
         .setInputFiles(clip)
+      await page.getByRole('button', { name: 'Add all', exact: true }).click()
       const trigger = page.getByRole('button', { name: 'Export', exact: true })
       const dialog = page.getByRole('dialog')
       const submit = dialog.getByRole('button', { name: 'Export', exact: true })

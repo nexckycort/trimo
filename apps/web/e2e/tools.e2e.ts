@@ -1,13 +1,12 @@
 import { expect } from 'bun:test'
 import type { Page } from 'playwright'
 import {
+  openEditorWith,
   choose,
-  chooseAdded,
   flow,
   history,
   media,
   movePlayhead,
-  openEditor,
   until,
 } from './support/app'
 
@@ -33,12 +32,7 @@ const expectClips = (
 ) => until(() => clips(page), check, what)
 
 flow('clip tools edit, undo and keep shortcuts out of inputs', async (page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    fixture
-  )
+  await openEditorWith(page, fixture)
   await expectClips(page, (list) => list.length === 1, 'imported one clip')
 
   const tools = page.getByRole('region', { name: 'Tools' })

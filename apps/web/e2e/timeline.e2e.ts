@@ -2,35 +2,18 @@ import { expect } from 'bun:test'
 import { layoutClips } from '@trimo/core'
 import type { Page } from 'playwright'
 import {
-  chooseAdded,
+  openEditorWith,
   expectProject,
   flow,
   media,
   movePlayhead,
-  openEditor,
   project,
   until,
 } from './support/app'
+import { settledView, xOf } from './support/timeline'
 
 const TRACK_MIDDLE_Y = 68
 const CLIP_KEYFRAME_Y = 92
-
-const settledView = async (page: Page) => {
-  const read = () => page.evaluate(() => window.trimo.initialView())
-  await until(read, Boolean, 'the timeline reports its view')
-  let previous = await read()
-  for (;;) {
-    await Bun.sleep(400)
-    const current = await read()
-    if (JSON.stringify(current) === JSON.stringify(previous)) return current!
-    previous = current
-  }
-}
-
-const xOf = async (page: Page, timeUs: number) => {
-  const view = await settledView(page)
-  return ((timeUs - view.startUs) * view.pxPerSecond) / 1_000_000
-}
 
 const firstCut = async (page: Page) => {
   const clips = layoutClips((await project(page)).clips)
@@ -47,12 +30,10 @@ const selection = (page: Page) =>
   page.evaluate(() => window.trimo.editorStore.state.selection)
 
 flow('clicking a cut on the timeline opens its transition', async (page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`]
-  )
+  await openEditorWith(page, [
+    `${media}/trimo-e2e-a.mp4`,
+    `${media}/trimo-e2e-b.mp4`,
+  ])
   await expectProject(page, (p) => p.clips.length === 2, 'imported two clips')
   const first = (await project(page)).clips[0]
   if (!first) throw new Error('the import left no clip')
@@ -93,12 +74,10 @@ flow('clicking a cut on the timeline opens its transition', async (page) => {
 flow(
   'the scrollbar and shift+wheel scroll the timeline and its header mutes the clips',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`]
-    )
+    await openEditorWith(page, [
+      `${media}/trimo-e2e-a.mp4`,
+      `${media}/trimo-e2e-b.mp4`,
+    ])
     await expectProject(page, (p) => p.clips.length === 2, 'imported two clips')
     const timeline = page.locator('canvas[aria-label="Timeline"]')
     await timeline.focus()
@@ -147,12 +126,7 @@ flow(
 flow(
   'clicking a keyframe on the timeline moves the playhead to it',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
     await page.keyboard.press('e')
     await movePlayhead(page, 1_000_000)
@@ -202,12 +176,7 @@ const trackOf = (current: Awaited<ReturnType<typeof project>>, id: string) =>
 flow(
   'audio tracks keep their clips, mute from their header and take dragged clips',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
     await page.evaluate(() =>
       window.trimo.edit((current) => {
@@ -287,13 +256,15 @@ flow(
 flow(
   'a marquee drag selects many clips and Delete clears them all',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
+    await openEditorWith(page, [
+      `${media}/trimo-e2e-a.mp4`,
+      `${media}/trimo-e2e-b.mp4`,
+    ])
+    const original = await expectProject(
       page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`]
+      (p) => p.clips.length === 2,
+      'imported two clips'
     )
-    await expectProject(page, (p) => p.clips.length === 2, 'imported two clips')
     const box = (await page
       .locator('canvas[aria-label="Timeline"]')
       .boundingBox())!
@@ -309,18 +280,20 @@ flow(
     await expectProject(
       page,
       (p) => p.clips.length === 0,
-      'the marquee deleted both clips in one step'
+      'the marquee deleted both clips'
     )
+    await page.keyboard.press('Control+z')
+    const restored = await expectProject(
+      page,
+      (p) => p.clips.length === 2,
+      'undo restores both clips in one step'
+    )
+    expect(restored.clips).toEqual(original.clips)
   }
 )
 
 flow('copy and paste duplicate clips in one undo step each', async (page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
   const first = (await project(page)).clips[0]
   if (!first) throw new Error('the import left no clip')
@@ -367,12 +340,7 @@ flow('copy and paste duplicate clips in one undo step each', async (page) => {
 })
 
 flow('Shift+S splits and drops what is behind the playhead', async (page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
   await movePlayhead(page, 2_000_000)
   await page.keyboard.press('Shift+s')

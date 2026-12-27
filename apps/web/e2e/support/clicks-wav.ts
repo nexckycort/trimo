@@ -1,4 +1,4 @@
-const RATE = 48_000
+export const RATE = 48_000
 
 export const clicksWav = (seconds: number, everySeconds: number) =>
   wavOf(seconds, (frame) =>
@@ -8,7 +8,7 @@ export const clicksWav = (seconds: number, everySeconds: number) =>
 export const toneWav = (seconds: number, hertz: number) =>
   wavOf(seconds, (frame) => Math.sin((2 * Math.PI * hertz * frame) / RATE) / 2)
 
-const wavOf = (seconds: number, sampleAt: (frame: number) => number) => {
+export const wavOf = (seconds: number, sampleAt: (frame: number) => number) => {
   const frames = RATE * seconds
   const bytes = new DataView(new ArrayBuffer(44 + frames * 2))
   const text = (offset: number, value: string) =>

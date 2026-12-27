@@ -1,23 +1,19 @@
 import { expect } from 'bun:test'
 import type { Page } from 'playwright'
 import {
+  openEditorWith,
   choose,
-  chooseAdded,
   expectProject,
   flow,
   gpuFlow,
   holdMediaJobs,
   media,
-  openEditor,
 } from './support/app'
+import { exportedFile, withoutPickers } from './support/export'
+import { videoFrame, changedPixels } from './support/frames'
 
 const addLogoOverlay = async (page: Page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
   await choose(
     page,
@@ -64,9 +60,7 @@ flow(
 await gpuFlow(
   'a cut-out overlay is composited in the preview and exported',
   async (page) => {
-    await page.addInitScript(() =>
-      Reflect.deleteProperty(window, 'showSaveFilePicker')
-    )
+    await withoutPickers(page)
     await addLogoOverlay(page)
     const box = page.getByTestId('transform-box')
     await box.waitFor()
@@ -130,14 +124,21 @@ await gpuFlow(
     expect(after.right.equals(before.right)).toBe(false)
     console.log('ok: the matte keeps the left half and removes the right')
 
-    await page.getByRole('button', { name: 'Export', exact: true }).click()
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Export', exact: true })
-      .click()
-    const status = page.getByRole('region', { name: 'Export', exact: true })
-    await status.locator('progress[value="100"]').waitFor({ timeout: 60_000 })
+    const frame = async () =>
+      videoFrame(page, await (await exportedFile(page)).path(), 0.5)
+    const masked = await frame()
+    await page.keyboard.press('Control+z')
+    await expectProject(
+      page,
+      (p) => p.overlays.length === 1 && !p.overlays[0]?.cutout,
+      'undo removes only the matte'
+    )
+    const full = await frame()
+    const left = await changedPixels(page, full, masked, 'left')
+    const right = await changedPixels(page, full, masked, 'right')
+    expect(right).toBeGreaterThan(200)
+    expect(left).toBeLessThan(right / 10)
     console.log('ok: export reads the matte')
   },
-  { timeoutMs: 120_000 }
+  { timeoutMs: 180_000 }
 )

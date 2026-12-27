@@ -1,33 +1,23 @@
 import type { Page } from 'playwright'
 import {
-  chooseAdded,
+  savedProject,
+  openEditorWith,
   expectProject,
   flow,
   media,
   movePlayhead,
-  openEditor,
   until,
 } from './support/app'
 
 const saved = (page: Page) =>
   until(
-    () =>
-      page.evaluate(async () => {
-        const id = window.trimo.editorStore.state.history.present.id
-        const found = await window.trimo.loadProject(id)
-        return found._tag === 'Ok' ? found.project.audioClips : []
-      }),
+    async () => (await savedProject(page))?.audioClips ?? [],
     (clips) => clips.length === 2 && clips[1]!.fadeInUs > 0,
     'the sounds are saved'
   )
 
 flow('sound effects are searched, added and edited', async (page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   const tools = page.getByRole('region', { name: 'Tools' })
   const inspector = page.getByRole('complementary', { name: 'Inspector' })
   await tools.getByRole('button', { name: 'Edit', exact: true }).waitFor()

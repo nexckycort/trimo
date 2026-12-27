@@ -2,54 +2,28 @@ import { expect } from 'bun:test'
 import { addText } from '@trimo/core'
 import { en } from '@trimo/i18n/web'
 import {
+  openEditorWith,
   choose,
-  chooseAdded,
   flow,
   media,
-  openEditor,
   project,
   toolsHome,
   until,
 } from './support/app'
+import { RATE, wavOf } from './support/clicks-wav'
 
 const copy = { ...en.audioMix, ...en.webAudioMix }
-const rate = 48_000
-
-function testTone() {
-  const frames = 3 * rate
-  const bytes = Buffer.alloc(44 + 2 * frames)
-  bytes.write('RIFF', 0)
-  bytes.writeUInt32LE(bytes.length - 8, 4)
-  bytes.write('WAVEfmt ', 8)
-  bytes.writeUInt32LE(16, 16)
-  bytes.writeUInt16LE(1, 20)
-  bytes.writeUInt16LE(1, 22)
-  bytes.writeUInt32LE(rate, 24)
-  bytes.writeUInt32LE(rate * 2, 28)
-  bytes.writeUInt16LE(2, 32)
-  bytes.writeUInt16LE(16, 34)
-  bytes.write('data', 36)
-  bytes.writeUInt32LE(frames * 2, 40)
-  for (let i = 0; i < frames; i++) {
-    const at = i / rate
+const testTone = () =>
+  wavOf(3, (frame) => {
+    const at = frame / RATE
     const amplitude = at > 1.6 && at < 1.85 ? 0.6 : 0.08
-    bytes.writeInt16LE(
-      Math.round(32_767 * amplitude * Math.sin(2 * Math.PI * 440 * at)),
-      44 + i * 2
-    )
-  }
-  return bytes
-}
+    return amplitude * Math.sin(2 * Math.PI * 440 * at)
+  })
 
 flow(
   'mix check measures a real layered project, seeks to its loudest part and hands off normalization',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-logo.png`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-logo.png`)
     const tools = page.getByRole('region', { name: 'Tools' })
     await page.evaluate(() => window.trimo.select(null))
     await toolsHome(page)

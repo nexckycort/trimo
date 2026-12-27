@@ -6,15 +6,15 @@ import { ExportReport } from '@trimo/agent'
 import { Schema } from 'effect'
 import { BlobSource, Input, MP4 } from 'mediabunny'
 import {
-  chooseAdded,
+  openEditorWith,
   gpuFlow,
   media,
-  openEditor,
   project,
   root,
   webDist,
 } from './support/app'
 import { chromeExecutable } from './support/chrome'
+import { withoutPickers } from './support/export'
 
 const Result = Schema.fromJsonString(
   Schema.Struct({ path: Schema.String, report: ExportReport })
@@ -28,7 +28,7 @@ const render = async (output: string, args: string[]) => {
       `${root}/../mcp/src/cli.ts`,
       'render',
       '--browser',
-      chromeExecutable(),
+      chromeExecutable(process.env.TRIMO_CHROMIUM_PATH),
       '--web-dist',
       webDist,
       '--resolution',
@@ -54,15 +54,8 @@ await gpuFlow(
   async (page) => {
     const profile = await mkdtemp(join(tmpdir(), 'trimo-render-e2e-'))
     try {
-      await page.addInitScript(() =>
-        Reflect.deleteProperty(window, 'showSaveFilePicker')
-      )
-      await openEditor(page)
-      await chooseAdded(
-        page,
-        () => page.getByRole('button', { name: 'Add media' }).click(),
-        clips
-      )
+      await withoutPickers(page)
+      await openEditorWith(page, clips)
       const state = await project(page)
       await page.getByRole('link', { name: 'Back to my videos' }).click()
       await page

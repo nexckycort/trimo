@@ -3,16 +3,19 @@ import { layoutClips } from '@trimo/core'
 import type { Page } from 'playwright'
 import {
   choose,
+  deleteProjectFromHome,
   expectProject,
   flow,
   gpuFlow,
   history,
   media,
   openEditor,
+  openEditorWith,
   previewLuma,
   project,
   until,
 } from './support/app'
+import { xOf } from './support/timeline'
 
 const CLIP_LANE_Y = 68
 
@@ -66,30 +69,47 @@ flow('imported media waits in the bin until it is added', async (page) => {
 })
 
 flow('a bin item drops onto the timeline where it lands', async (page) => {
-  await openEditor(page)
+  await openEditorWith(page, [
+    `${media}/trimo-e2e-a.mp4`,
+    `${media}/trimo-e2e-b.mp4`,
+  ])
+  const original = await expectProject(
+    page,
+    (p) => p.clips.length === 2,
+    'two clips surround the drop target'
+  )
   await choose(
     page,
     () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
+    `${media}/trimo-e2e-logo.png`
   )
   await page.getByTestId('bin-item').waitFor()
+  const added = Object.keys((await project(page)).assets).find(
+    (id) => !original.assets[id]
+  )
+  if (!added) throw new Error('The image is missing from the bin')
+  const [first, second] = layoutClips(original.clips)
+  if (!first || !second) throw new Error('Missing the cut between clips')
   await page.dragAndDrop(
     '[data-testid="bin-item"]',
     'canvas[aria-label="Timeline"]',
-    { targetPosition: { x: 400, y: CLIP_LANE_Y } }
+    { targetPosition: { x: await xOf(page, first.endUs), y: CLIP_LANE_Y } }
   )
-  await expectProject(
+  const placed = await expectProject(
     page,
-    (p) => p.clips.length === 1,
+    (p) => p.clips.length === 3,
     'the drop adds the clip'
   )
-  const placed = await project(page)
-  expect(placed.clips[0]?.assetId).toBe(Object.keys(placed.assets)[0])
+  expect(placed.clips.map((clip) => clip.assetId)).toEqual([
+    first.assetId,
+    added,
+    second.assetId,
+  ])
   await page.getByTestId('bin-item').waitFor({ state: 'detached' })
 })
 
 flow(
-  'removing a bin item deletes its media and forgets the asset',
+  'undo restores a removed bin item with its original media',
   async (page) => {
     await openEditor(page)
     await choose(
@@ -98,6 +118,18 @@ flow(
       `${media}/trimo-e2e-a.mp4`
     )
     await page.getByTestId('bin-item').waitFor()
+    const imported = await project(page)
+    const uri = Object.values(imported.assets)[0]?.uri
+    if (!uri) throw new Error('Missing the imported file')
+    const stored = () =>
+      page.evaluate(async (path) => {
+        const root = await navigator.storage.getDirectory()
+        const folder = await root.getDirectoryHandle('media')
+        return (await Array.fromAsync(folder.keys())).some(
+          (name) => `media/${name}` === path
+        )
+      }, uri)
+    expect(await stored()).toBe(true)
     await page.getByTestId('bin-item').hover()
     await page.getByRole('button', { name: 'Remove from the bin' }).click()
     await expectProject(
@@ -106,6 +138,23 @@ flow(
       'the asset leaves the project'
     )
     await page.getByTestId('bin-item').waitFor({ state: 'detached' })
+    await page.getByRole('link', { name: 'Back to my videos' }).click()
+    await page.getByRole('link', { name: `Open ${imported.name}` }).click()
+    await page.waitForURL(/\/editor\//)
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expectProject(
+      page,
+      (p) => Object.values(p.assets).some((asset) => asset.uri === uri),
+      'undo restores the asset'
+    )
+    await page.getByTestId('bin-item').waitFor()
+    expect(await stored()).toBe(true)
+    await deleteProjectFromHome(page, imported.name)
+    await until(
+      stored,
+      (exists) => !exists,
+      'deleting the project removes its original from OPFS'
+    )
   }
 )
 

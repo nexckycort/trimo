@@ -1,22 +1,16 @@
 import type { Page } from 'playwright'
 import {
+  openEditorWith,
   choose,
-  chooseAdded,
   expectProject,
   flow,
   media,
-  openEditor,
 } from './support/app'
 
 const VIDEO_US = 4_000_000
 
 const openAudioMenu = async (page: Page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   const tools = page.getByRole('region', { name: 'Tools' })
   await tools.getByRole('button', { name: 'Edit' }).waitFor()
   await tools.getByRole('button', { name: 'Audio' }).click()

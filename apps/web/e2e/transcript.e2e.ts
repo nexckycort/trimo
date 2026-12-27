@@ -3,13 +3,12 @@ import { projectDurationUs } from '@trimo/core'
 import { en } from '@trimo/i18n/web'
 import type { Page } from 'playwright'
 import {
+  openEditorWith,
   choose,
-  chooseAdded,
   expectProject,
   flow,
   history,
   movePlayhead,
-  openEditor,
   project,
   toolsHome,
 } from './support/app'
@@ -43,10 +42,8 @@ const openSpeech = async (page: Page) => {
       `,
     })
   )
-  await openEditor(page)
-  await chooseAdded(
+  await openEditorWith(
     page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
     import.meta.dir + '/fixtures/transcript-video.webm'
   )
   await expectProject(

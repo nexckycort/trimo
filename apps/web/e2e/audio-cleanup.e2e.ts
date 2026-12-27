@@ -2,17 +2,17 @@ import { expect } from 'bun:test'
 import { en } from '@trimo/i18n/web'
 import type { Page } from 'playwright'
 import {
+  openEditorWith,
   choose,
-  chooseAdded,
   expectProject,
   flow,
   gpuFlow,
   media,
-  openEditor,
   project,
   toolsHome,
   until,
 } from './support/app'
+import { RATE, wavOf } from './support/clicks-wav'
 import {
   downloadsOf,
   startExport,
@@ -20,37 +20,10 @@ import {
   withoutPickers,
 } from './support/export'
 
-const RATE = 48_000
 const copy = en.audio
 
-const wav = (seconds: number, sample: (second: number) => number) => {
-  const frames = RATE * seconds
-  const bytes = new DataView(new ArrayBuffer(44 + frames * 2))
-  const text = (offset: number, value: string) =>
-    new TextEncoder()
-      .encode(value)
-      .forEach((byte, index) => bytes.setUint8(offset + index, byte))
-  text(0, 'RIFF')
-  bytes.setUint32(4, 36 + frames * 2, true)
-  text(8, 'WAVEfmt ')
-  bytes.setUint32(16, 16, true)
-  bytes.setUint16(20, 1, true)
-  bytes.setUint16(22, 1, true)
-  bytes.setUint32(24, RATE, true)
-  bytes.setUint32(28, RATE * 2, true)
-  bytes.setUint16(32, 2, true)
-  bytes.setUint16(34, 16, true)
-  text(36, 'data')
-  bytes.setUint32(40, frames * 2, true)
-  Array.from({ length: frames }, (_, frame) =>
-    bytes.setInt16(
-      44 + frame * 2,
-      Math.round(sample(frame / RATE) * 32_767),
-      true
-    )
-  )
-  return Buffer.from(bytes.buffer)
-}
+const wav = (seconds: number, sample: (second: number) => number) =>
+  wavOf(seconds, (frame) => sample(frame / RATE))
 
 const steadyMusic = wav(7, (t) => 0.3 * Math.sin(2 * Math.PI * 220 * t))
 
@@ -97,12 +70,7 @@ const openCleanup = async (page: Page) => {
 flow(
   'the clean up panel sets enhance voice, noise reduction and ducking',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     const music = await addMusic(page, 'music.wav', steadyMusic)
     await select(page, music)
     const inspector = await openCleanup(page)
@@ -170,12 +138,7 @@ await gpuFlow(
   'ducking lowers the music under a voice in the exported audio',
   async (page) => {
     await withoutPickers(page)
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     const tools = page.getByRole('region', { name: 'Tools' })
     await tools.getByRole('button', { name: 'Audio' }).click()
     await tools.getByRole('button', { name: en.audio.clipVolume }).click()

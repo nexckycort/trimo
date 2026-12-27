@@ -1,11 +1,10 @@
 import { layoutClips } from '@trimo/core'
 import type { Page } from 'playwright'
 import {
-  chooseAdded,
+  openEditorWith,
   expectProject,
   flow,
   media,
-  openEditor,
   project,
   until,
 } from './support/app'
@@ -18,12 +17,10 @@ const savedSession = (page: Page) =>
   )
 
 const importTwoClips = async (page: Page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`]
-  )
+  await openEditorWith(page, [
+    `${media}/trimo-e2e-a.mp4`,
+    `${media}/trimo-e2e-b.mp4`,
+  ])
   await expectProject(page, (p) => p.clips.length === 2, 'imported two clips')
 }
 
@@ -75,12 +72,13 @@ flow('reopening a project brings back the open tool menu', async (page) => {
   await tools.getByRole('button', { name: 'Audio', exact: true }).click()
   await until(
     () => savedSession(page),
-    (session) => session !== null && session.menu !== null,
+    (session) => session?.menu === 'menu:audio',
     'the open menu is saved'
   )
 
   await page.reload()
   await tools.getByRole('button', { name: 'Back', exact: true }).waitFor()
+  await tools.getByRole('button', { name: 'Music', exact: true }).waitFor()
 })
 
 flow('a deleted selection is not brought back', async (page) => {

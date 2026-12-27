@@ -1,6 +1,7 @@
 import { type Page, chromium } from 'playwright'
 import { build, preview } from 'vite'
-import { STATS_CHANNEL } from '../src/editor/timeline/stats'
+import { STATS_CHANNEL, summarizeFrames } from '../src/editor/timeline/stats'
+import { instrument } from './instrument'
 
 const root = `${import.meta.dir}/..`
 const outDir = `${root}/node_modules/.timeline-bench`
@@ -20,46 +21,6 @@ const server = await preview({
   build: { outDir },
   preview: { port: 0, strictPort: false },
 })
-
-const instrument = () => {
-  const state = {
-    commits: 0,
-    longTasks: [] as number[],
-    frames: [] as number[],
-  }
-  Object.assign(window, { trimoBench: state })
-  Object.assign(window, {
-    __REACT_DEVTOOLS_GLOBAL_HOOK__: {
-      supportsFiber: true,
-      isDisabled: false,
-      renderers: new Map(),
-      inject: () => 1,
-      checkDCE: () => {},
-      onScheduleFiberRoot: () => {},
-      onCommitFiberRoot: () => {
-        state.commits++
-      },
-      onCommitFiberUnmount: () => {},
-      onPostCommitFiberRoot: () => {},
-    },
-  })
-  new PerformanceObserver((list) =>
-    list.getEntries().forEach((entry) => state.longTasks.push(entry.duration))
-  ).observe({ type: 'longtask', buffered: true })
-  const record = (time: number) => {
-    state.frames.push(time)
-    requestAnimationFrame(record)
-  }
-  requestAnimationFrame(record)
-}
-
-type BenchState = { commits: number; longTasks: number[]; frames: number[] }
-
-declare global {
-  interface Window {
-    trimoBench: BenchState
-  }
-}
 
 const readMain = (page: Page) =>
   page.evaluate(() => {
@@ -93,22 +54,6 @@ const workerStats = (page: Page, message: 'reset' | 'read') =>
     { channel: STATS_CHANNEL, message }
   )
 
-const mainFrames = (times: number[]) => {
-  const gaps = times
-    .slice(1)
-    .map((time, index) => time - (times[index] ?? time))
-  const median =
-    [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)] ?? 0
-  return {
-    frames: times.length,
-    droppedFrames: gaps.reduce(
-      (dropped, gap) => dropped + Math.max(0, Math.round(gap / median) - 1),
-      0
-    ),
-    longestGapMs: Math.max(0, ...gaps),
-  }
-}
-
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const repeat = async (step: (elapsedMs: number) => Promise<void>) => {
@@ -136,7 +81,7 @@ const measure = async (
     readMain(page),
     workerStats(page, 'read'),
   ])
-  const frames = after.frames.slice(before.frames.length)
+  const stats = summarizeFrames(after.frames.slice(before.frames.length), [])
   return {
     name,
     reactCommits: after.commits - before.commits,
@@ -145,7 +90,11 @@ const measure = async (
       0,
       ...after.longTasks.slice(before.longTasks.length)
     ),
-    mainThread: mainFrames(frames),
+    mainThread: {
+      frames: stats.frames,
+      droppedFrames: stats.droppedFrames,
+      longestGapMs: stats.longestGapMs,
+    },
     renderWorker: worker,
   }
 }
@@ -168,7 +117,7 @@ try {
     const session = await page.context().newCDPSession(page)
     await session.send('Emulation.setCPUThrottlingRate', { rate: throttle })
   }
-  await page.addInitScript(instrument)
+  await page.addInitScript(instrument, 'timeline')
   await page.goto(server.resolvedUrls!.local[0])
   await page.getByRole('button', { name: 'New project' }).first().click()
   await page.waitForURL(/\/editor\//)

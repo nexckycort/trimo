@@ -48,7 +48,7 @@ Run from `apps/web` after `pnpm install --frozen-lockfile` at the repository roo
 
 ## What is measured
 
-Nothing is drawn by the app for the demo. A small init script counts `requestAnimationFrame` callbacks, draws the cursor and click ripple, and records the export start and completion; the recorder reads the counter and Chrome's process data from outside the page three times a second.
+Nothing is drawn by the app for the demo. A small init script counts `requestAnimationFrame` callbacks and draws the cursor and click ripple; the recorder reads the counter and Chrome's process data from outside the page three times a second.
 
 - **60 FPS · tiempo real** is the median of the page's `requestAnimationFrame` rate over the edit run, from the first cue to the final playback. The badge shows the measured median, rounded, and only says 60 when the median is at least 59.5. It doesn't measure the encoded clip's frame rate or preview presentation.
 - **Tiempo real, sin acelerar** marks shots that play at capture speed. Every editing shot does; cuts between shots skip time but nothing is sped up.

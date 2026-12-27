@@ -2,11 +2,10 @@ import { TEXT_TEMPLATES } from '@trimo/core'
 import type { Page } from 'playwright'
 import { TEXT_COLORS } from '../src/editor/text/text-colors'
 import {
+  openEditorWith,
   choose,
-  chooseAdded,
   flow,
   media,
-  openEditor,
   toolsHome,
   until,
 } from './support/app'
@@ -45,12 +44,7 @@ Hola a todos
 `
 
 flow('text styles, word colors and .srt captions', async (page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   const tools = page.getByRole('region', { name: 'Tools' })
   const inspector = page.getByRole('complementary', { name: 'Inspector' })
   await tools.getByRole('button', { name: 'Edit', exact: true }).waitFor()

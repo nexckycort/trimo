@@ -1,25 +1,19 @@
 import type { Page } from 'playwright'
 import {
+  reloadWithImportedFont,
+  openEditorWith,
   choose,
-  chooseAdded,
   expectProject,
   flow,
   media,
-  openEditor,
   root,
   toolsHome,
-  until,
 } from './support/app'
 
 const ANTON = `${root}/../mobile/modules/trimo-engine/fonts/Anton-Regular.ttf`
 
 const addText = async (page: Page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   const tools = page.getByRole('region', { name: 'Tools' })
   await tools.getByRole('button', { name: 'Edit', exact: true }).waitFor()
   await tools.getByRole('button', { name: 'Text', exact: true }).click()
@@ -31,9 +25,9 @@ const storedFonts = (page: Page) =>
     const folder = await (
       await navigator.storage.getDirectory()
     ).getDirectoryHandle('fonts', { create: true })
-    const names: string[] = []
-    for await (const name of folder.keys()) names.push(name)
-    return names.sort()
+    return (await Array.fromAsync(folder.keys())).sort((a, b) =>
+      a.localeCompare(b)
+    )
   })
 
 flow('fonts are searched, starred, imported and removed', async (page) => {
@@ -84,18 +78,7 @@ flow('fonts are searched, starred, imported and removed', async (page) => {
   if (imported.length !== 2)
     throw new Error(`Expected a font and its library: ${imported.join()}`)
 
-  await until(
-    () =>
-      page.evaluate(async () => {
-        const id = window.trimo.editorStore.state.history.present.id
-        const saved = await window.trimo.loadProject(id)
-        return saved._tag === 'Ok' ? saved.project.texts[0]?.font : null
-      }),
-    (font) => font?.startsWith('imported-'),
-    'the imported font is saved'
-  )
-  await page.reload()
-  await page.waitForFunction(() => 'trimo' in window)
+  await reloadWithImportedFont(page)
   await expectProject(
     page,
     (current) => current.texts[0]?.font.startsWith('imported-'),

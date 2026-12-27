@@ -2,36 +2,18 @@ import { mkdir } from 'node:fs/promises'
 import { type Locator, type Page, chromium } from 'playwright'
 import { build, preview } from 'vite'
 import type { e2eHandle } from '../src/e2e-handle'
+import { executablePath } from './chrome'
+import { benchClips, waitForProxies } from './fixtures'
 
 const root = `${import.meta.dir}/..`
 const outDir = `${root}/node_modules/.panels-bench/dist`
-const fixtures = `${root}/node_modules/.editor-bench/fixtures`
 const profiles = `${root}/node_modules/.panels-bench/profiles`
 const headed = process.argv.includes('--headed')
 const profile = process.argv.includes('--profile')
 const trace = process.argv.includes('--trace')
-const executablePath = process.env.TRIMO_CHROMIUM_PATH
-if (!executablePath)
-  throw new Error(
-    "Set TRIMO_CHROMIUM_PATH to a system Chrome: Playwright's Chromium can't decode H.264"
-  )
 
-const clips = ['testsrc2', 'smptebars', 'rgbtestsrc'].map((source, index) => ({
-  name: `clip${index + 1}.mp4`,
-  source,
-  tone: 220 * (index + 1),
-}))
-
-await mkdir(fixtures, { recursive: true })
+const clips = await benchClips()
 await mkdir(profiles, { recursive: true })
-await Promise.all(
-  clips.map(async (clip) => {
-    const path = `${fixtures}/${clip.name}`
-    if (await Bun.file(path).exists()) return
-    await Bun.$`ffmpeg -hide_banner -loglevel error -y -f lavfi -i ${`${clip.source}=s=1920x1080:r=30`} -f lavfi -i ${`sine=frequency=${clip.tone}:sample_rate=48000`} -t 5 -map 0:v -map 1:a -c:v libx264 -threads 2 -preset veryfast -pix_fmt yuv420p -g 60 -bf 2 -c:a aac -b:a 128k -shortest -movflags +faststart ${path}`
-  })
-)
-
 process.env.VITE_E2E = 'true'
 await build({
   root,
@@ -129,24 +111,9 @@ try {
   await page.goto(origin)
   await page.getByRole('button', exact('Nuevo proyecto')).first().click()
   await page.waitForURL(/\/editor\//)
-  await page
-    .locator('input[type=file][multiple]')
-    .setInputFiles(clips.map((clip) => `${fixtures}/${clip.name}`))
+  await page.locator('input[type=file][multiple]').setInputFiles(clips)
   await page.getByRole('button', exact('Agregar todo')).click()
-  await page.waitForFunction(
-    async () => {
-      const storage = await navigator.storage.getDirectory()
-      const proxies = await storage
-        .getDirectoryHandle('proxies')
-        .catch(() => null)
-      if (!proxies) return false
-      const names: string[] = []
-      for await (const name of proxies.keys()) names.push(name)
-      return names.length >= 3
-    },
-    null,
-    { timeout: 60_000, polling: 250 }
-  )
+  await waitForProxies(page)
   await page.waitForFunction(
     () => Object.keys(window.trimo.mediaStore.state.proxies).length >= 3,
     null,

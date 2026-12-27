@@ -1,13 +1,13 @@
 import { expect } from 'bun:test'
 import type { Page } from 'playwright'
 import {
-  chooseAdded,
+  savedProject,
+  openEditorWith,
   expectProject,
   flow,
   gpuFlow,
   media,
   movePlayhead,
-  openEditor,
   previewLuma,
   project,
   toolsHome,
@@ -15,12 +15,7 @@ import {
 } from './support/app'
 
 const addText = async (page: Page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   const tools = page.getByRole('region', { name: 'Tools' })
   await tools.getByRole('button', { name: 'Edit', exact: true }).waitFor()
   await tools.getByRole('button', { name: 'Text', exact: true }).click()
@@ -34,12 +29,7 @@ const addText = async (page: Page) => {
 
 const saved = (page: Page) =>
   until(
-    () =>
-      page.evaluate(async () => {
-        const id = window.trimo.editorStore.state.history.present.id
-        const found = await window.trimo.loadProject(id)
-        return found._tag === 'Ok' ? found.project.texts[0]?.animLoop : null
-      }),
+    async () => (await savedProject(page))?.texts[0]?.animLoop,
     (loop) => loop?.kind === 'wave',
     'the loop is saved'
   )

@@ -1,12 +1,11 @@
 import { isDecoration } from '@trimo/core'
 import type { Page } from 'playwright'
 import {
-  chooseAdded,
+  openEditorWith,
   expectProject,
   flow,
   history,
   media,
-  openEditor,
 } from './support/app'
 
 const areas = (page: Page) => ({
@@ -15,12 +14,7 @@ const areas = (page: Page) => ({
 })
 
 const addDesign = async (page: Page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   const { tools } = areas(page)
   await tools.getByRole('button', { name: 'Edit', exact: true }).waitFor()
   await tools.getByRole('button', { name: 'Text', exact: true }).click()
@@ -278,10 +272,14 @@ flow('a design is applied once and its texts resize', async (page) => {
   await expectProject(
     page,
     (project) =>
-      project.texts.filter((text) =>
-        text.keyframes.every(
-          (keyframe) => Math.abs(keyframe.size - 0.09) < 1e-6
-        )
+      project.texts.filter(
+        (text) =>
+          text.keyframes.length === 2 &&
+          text.keyframes.every(
+            (keyframe, index) =>
+              keyframe.offsetUs === index * 1_000_000 &&
+              Math.abs(keyframe.size - 0.09) < 1e-6
+          )
       ).length === 1,
     'resize the selected text at every keyframe'
   )

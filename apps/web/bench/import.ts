@@ -4,6 +4,7 @@ import { type Page, chromium } from 'playwright'
 import { build, preview } from 'vite'
 import type { edit } from '../src/editor/editor-store'
 import type { playbackStore } from '../src/editor/playback'
+import { executablePath } from './chrome'
 import { gapStats } from './import-stats'
 
 const root = `${import.meta.dir}/..`
@@ -19,11 +20,6 @@ const playback = process.argv.includes('--playback')
 const inUs = process.argv.includes('--trimmed') ? 700_000 : 0
 const passes = process.argv.includes('--sustained') ? 5 : 1
 const PLAYBACK_MS = 10_000
-const executablePath = process.env.TRIMO_CHROMIUM_PATH
-if (!executablePath)
-  throw new Error(
-    "Set TRIMO_CHROMIUM_PATH to a system Chrome: Playwright's Chromium can't decode H.264"
-  )
 
 const clips = Array.from(
   { length: CLIPS },

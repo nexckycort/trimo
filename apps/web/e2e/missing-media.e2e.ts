@@ -1,9 +1,9 @@
 import {
-  chooseAdded,
+  savedProject,
+  openEditorWith,
   expectProject,
   flow,
   media,
-  openEditor,
   project,
   until,
 } from './support/app'
@@ -11,25 +11,17 @@ import {
 flow(
   'the preview says which clip lost its file and selects it',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`]
-    )
+    await openEditorWith(page, [
+      `${media}/trimo-e2e-a.mp4`,
+      `${media}/trimo-e2e-b.mp4`,
+    ])
     await expectProject(page, (p) => p.clips.length === 2, 'imported two clips')
     const present = await project(page)
     const second = present.clips[1]
     const uri = second && present.assets[second.assetId]?.uri
     if (!second || !uri) throw new Error('there is no second clip')
     await until(
-      () =>
-        page.evaluate(async () => {
-          const saved = await window.trimo.loadProject(
-            window.trimo.editorStore.state.history.present.id
-          )
-          return saved._tag === 'Ok' && saved.project.clips.length === 2
-        }),
+      async () => (await savedProject(page))?.clips.length === 2,
       Boolean,
       'the project is saved'
     )

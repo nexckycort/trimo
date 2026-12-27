@@ -1,11 +1,10 @@
 import { expect } from 'bun:test'
 import {
+  openEditorWith,
   choose,
-  chooseAdded,
   expectProject,
   flow,
   media,
-  openEditor,
   until,
 } from './support/app'
 
@@ -21,12 +20,7 @@ Hola  mila.
 flow(
   'batch cleanup and timing of imported captions can be undone',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-logo.png`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-logo.png`)
     const tools = page.getByRole('region', { name: 'Tools' })
     const inspector = page.getByRole('complementary', { name: 'Inspector' })
     await tools.getByRole('button', { name: 'Text', exact: true }).click()

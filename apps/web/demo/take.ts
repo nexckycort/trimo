@@ -5,12 +5,10 @@ const metrics = Schema.decodeUnknownSync(
   Schema.Struct({
     captureStartEpochMs: Schema.optional(Schema.Number),
     take: Schema.optional(
-      Schema.NullOr(
-        Schema.Struct({
-          timelineSeconds: Schema.Number,
-          resolution: Schema.Literals(['4K', '1080p']),
-        })
-      )
+      Schema.Struct({
+        timelineSeconds: Schema.Number,
+        resolution: Schema.Literals(['4K', '1080p']),
+      })
     ),
     events: Schema.Array(
       Schema.Struct({ label: Schema.String, epochMs: Schema.Number })
@@ -33,9 +31,9 @@ const captureSeconds = (epochMs: number) => (epochMs - captureStart) / 1000
 
 export const take = metrics.take
 
-export const at = (label: string, nth = 0) => {
-  const event = metrics.events.filter((item) => item.label === label)[nth]
-  if (!event) throw new Error(`Missing marker: ${label} #${nth}`)
+export const at = (label: string) => {
+  const event = metrics.events.find((item) => item.label === label)
+  if (!event) throw new Error(`Missing marker: ${label}`)
   return captureSeconds(event.epochMs)
 }
 
@@ -52,8 +50,5 @@ export const fps = (from: string, to: string) => {
     .filter((sample) => sample.epochMs > start && sample.epochMs <= end)
     .flatMap((sample) => (sample.fps === null ? [] : [sample.fps]))
     .sort((a, b) => a - b)
-  return {
-    median: values[Math.floor(values.length / 2)] ?? 0,
-    low: values[Math.floor(values.length / 10)] ?? 0,
-  }
+  return values[Math.floor(values.length / 2)] ?? 0
 }

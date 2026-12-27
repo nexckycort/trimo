@@ -1,12 +1,11 @@
 import { expect } from 'bun:test'
 import type { Page } from 'playwright'
 import {
-  chooseAdded,
+  openEditorWith,
   expectProject,
   flow,
   media,
   openApp,
-  openEditor,
   project,
   until,
 } from './support/app'
@@ -15,20 +14,15 @@ const proxies = (page: Page) =>
   page.evaluate(async () => {
     const root = await navigator.storage.getDirectory()
     const dir = await root.getDirectoryHandle('proxies', { create: true })
-    const names: string[] = []
-    for await (const name of dir.keys()) names.push(name)
-    return names.sort()
+    return (await Array.fromAsync(dir.keys())).sort((a, b) =>
+      a.localeCompare(b)
+    )
   })
 
 flow(
   'proxies over the budget are evicted, except the last used project',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      [`${media}/trimo-e2e-a.mp4`]
-    )
+    await openEditorWith(page, [`${media}/trimo-e2e-a.mp4`])
     await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
     await until(
       () =>
@@ -61,7 +55,9 @@ flow(
     })
 
     await page.evaluate(() => window.trimo.trimProxies(1))
-    expect(await proxies(page)).toEqual([...own, 'stale.mp4'].sort())
+    expect(await proxies(page)).toEqual(
+      [...own, 'stale.mp4'].sort((a, b) => a.localeCompare(b))
+    )
 
     await openApp(page)
     await page.evaluate(() => window.trimo.trimProxies(1))

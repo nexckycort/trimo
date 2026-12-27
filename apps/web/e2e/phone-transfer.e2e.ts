@@ -3,6 +3,7 @@ import { decodeProject, PROJECT_VERSION } from '@trimo/core'
 import type { Page } from 'playwright'
 import {
   chooseAdded,
+  deleteProjectFromHome,
   expectProject,
   flow,
   media,
@@ -43,7 +44,7 @@ const hashProjectMedia = (page: Page) =>
   page.evaluate(async () => {
     const currentProject = window.trimo.editorStore.state.history.present
     const root = await navigator.storage.getDirectory()
-    const hashes = await Promise.all(
+    return Promise.all(
       Object.values(currentProject.assets).map(async (asset) => {
         const parts = asset.uri.split('/')
         const fileName = parts.pop()
@@ -63,21 +64,7 @@ const hashProjectMedia = (page: Page) =>
         return Array.from(new Uint8Array(digest)).join(',')
       })
     )
-    return hashes
   })
-
-const deleteProjectFromHome = async (page: Page, name: string) => {
-  await page.getByRole('link', { name: 'Back to my videos' }).click()
-  await page.getByRole('button', { name: `More options for ${name}` }).click()
-  await page.getByRole('menuitem', { name: 'Delete' }).click()
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: 'Delete' })
-    .click()
-  await page
-    .getByRole('link', { name: `Open ${name}` })
-    .waitFor({ state: 'detached' })
-}
 
 const openCardSend = async (page: Page, name: string, code: string) => {
   await page.getByRole('link', { name: 'Back to my videos' }).click()
@@ -134,6 +121,7 @@ transferFlow(
   async (page) => {
     await openEditor(page)
     await addClip(page)
+    const hashes = await hashProjectMedia(page)
     const sourceBytes = Buffer.from(
       await Bun.file(`${media}/trimo-e2e-a.mp4`).arrayBuffer()
     )
@@ -165,7 +153,7 @@ transferFlow(
       await openReceive(page, phone.code)
       await page.waitForURL(/\/editor\//)
       expect(phone.downloadRanges).toContain(20_000)
-      expect(await hashProjectMedia(page)).toBeTruthy()
+      expect(await hashProjectMedia(page)).toEqual(hashes)
     } finally {
       await phone.stop()
     }

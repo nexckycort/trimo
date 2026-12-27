@@ -1,12 +1,12 @@
 import { expect } from 'bun:test'
 import type { Page } from 'playwright'
 import {
-  chooseAdded,
+  savedProject,
+  openEditorWith,
   expectProject,
   flow,
   holdMediaJobs,
   media,
-  openEditor,
   until,
 } from './support/app'
 
@@ -26,12 +26,7 @@ const reversedFile = (page: Page) =>
 flow(
   'reverse makes a reversed file, cancels, undoes and reuses it',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
     const tools = page.getByRole('region', { name: 'Tools' })
     await tools.getByRole('button', { name: 'Edit' }).click()
@@ -93,14 +88,7 @@ flow(
     expect((await reversedFile(page))?.lastModified).toBe(made!.lastModified)
 
     await until(
-      () =>
-        page.evaluate(async () => {
-          const present = window.trimo.editorStore.state.history.present
-          const loaded = await window.trimo.loadProject(present.id)
-          return loaded._tag === 'Ok'
-            ? loaded.project.clips[0]?.reversed?.assetId
-            : null
-        }),
+      async () => (await savedProject(page))?.clips[0]?.reversed?.assetId,
       (saved) => saved === clip.reversed?.assetId,
       'the reversed clip is saved'
     )

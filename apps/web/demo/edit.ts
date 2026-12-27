@@ -30,6 +30,7 @@ export const prepare = async (page: Page) => {
   const picker = page.waitForEvent('filechooser')
   await page.getByRole('button', exact('Agregar medios')).click()
   await (await picker).setFiles(sources)
+  await page.getByRole('button', exact('Agregar todo')).click()
   await page.waitForFunction(
     (size) =>
       Object.keys(window.trimo.mediaStore.state.proxies).length === size,
@@ -41,7 +42,7 @@ export const prepare = async (page: Page) => {
   await hold(1500)
 }
 
-export const editTake = async (page: Page, mark: Mark, withExport = true) => {
+export const editTake = async (page: Page, mark: Mark) => {
   const tools = page.getByRole('region', exact('Herramientas'))
   const inspector = page.getByRole('complementary', exact('Inspector'))
   const timeline = page.locator('canvas[aria-label="Línea de tiempo"]')
@@ -280,7 +281,6 @@ export const editTake = async (page: Page, mark: Mark, withExport = true) => {
   await hold(5200)
   await key('k', 'K|Pausa')
 
-  if (!withExport) return null
   await mark('exportSettings')
   await press(page.getByRole('button', exact('Exportar')))
   const dialog = page.getByRole('dialog')

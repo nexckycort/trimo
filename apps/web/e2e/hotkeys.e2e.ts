@@ -1,11 +1,10 @@
 import { expect } from 'bun:test'
 import {
-  chooseAdded,
+  openEditorWith,
   expectProject,
   flow,
   media,
   movePlayhead,
-  openEditor,
   project,
   until,
 } from './support/app'
@@ -13,12 +12,7 @@ import {
 const fixture = `${media}/trimo-e2e-a.mp4`
 
 flow('tools win over playback keys and each press runs once', async (page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    fixture
-  )
+  await openEditorWith(page, fixture)
   await expectProject(page, (p) => p.clips.length === 1, 'imported one clip')
   const tools = page.getByRole('region', { name: 'Tools' })
   await tools.getByRole('button', { name: 'Edit' }).click()
@@ -31,14 +25,34 @@ flow('tools win over playback keys and each press runs once', async (page) => {
   await page.keyboard.up('d')
   await expectProject(page, (p) => p.clips.length === 2, 'holding D')
   await page.waitForTimeout(300)
-  expect((await project(page)).clips.length).toBe(2)
+  const original = (await project(page)).clips
+  expect(original).toHaveLength(2)
 
   await movePlayhead(page, 1_000_000)
   await page.keyboard.press('f')
-  await expectProject(page, (p) => p.clips.length > 2, 'F freezes the frame')
+  const result = await expectProject(
+    page,
+    (p) => p.clips.length === 4,
+    'F splits the clip and inserts a still'
+  )
+  const video = original[0]
+  const still = result.clips[1]
+  if (!video || !still) throw new Error('Missing the source or the still')
+  expect(result.clips[0]).toMatchObject({
+    assetId: video.assetId,
+    inUs: 0,
+    outUs: 1_000_000,
+  })
+  expect(result.assets[still.assetId]?.kind).toBe('image')
+  expect(result.clips[2]).toMatchObject({
+    assetId: video.assetId,
+    inUs: 1_000_000,
+    outUs: video.outUs,
+  })
+  expect(result.clips[3]).toEqual(original[1])
   expect(await page.evaluate(() => document.fullscreenElement)).toBeNull()
 
-  const frozen = (await project(page)).clips.length
+  const frozen = result.clips.length
   await page.evaluate(() => {
     const input = document.createElement('input')
     document.body.append(input)

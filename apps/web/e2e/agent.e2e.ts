@@ -10,6 +10,7 @@ import {
   history,
   media,
   movePlayhead,
+  savedProject,
   until,
 } from './support/app'
 import { pairAgent, startMcp } from './support/mcp'
@@ -197,10 +198,24 @@ flow('an agent imports clips and edits them as one undo step', async (page) => {
     expect(state.project.clips[0]?.inUs).toBe(second.inUs + 100_000)
     expect(state.project.clips[1]?.outUs).toBe(first.outUs - 100_000)
 
+    await until(
+      () => savedProject(page),
+      (saved) =>
+        saved?.clips.length === state.project.clips.length &&
+        state.project.clips.every((clip, index) => {
+          const stored = saved.clips[index]
+          return (
+            stored?.id === clip.id &&
+            stored.inUs === clip.inUs &&
+            stored.outUs === clip.outUs
+          )
+        }),
+      'the reordered clips and their trims are saved'
+    )
     await page.reload()
     await page.getByText('Agent connected', { exact: true }).waitFor()
     const reloaded = decodeState((await mcp.tool('get_state')).value)
-    expect(Array.isArray(reloaded.project.clips)).toBe(true)
+    expect(reloaded.project.clips).toEqual(state.project.clips)
 
     expect(
       (await mcp.tool('list_checkpoints')).value.checkpoints
@@ -266,23 +281,7 @@ await gpuFlow(
     const mcp = startMcp()
     const outputPath = join(tmpdir(), `trimo-agent-${crypto.randomUUID()}.mp4`)
     try {
-      await mcp.initialize()
-      const pairing = await mcp.tool('connect', {
-        open: false,
-        wait: false,
-      })
-      const code = Schema.decodeUnknownSync(
-        Schema.Struct({ pairingCode: Schema.String })
-      )(pairing.value).pairingCode
-      await page.goto(`/#agent=${code}`)
-      const consent = page.getByRole('alertdialog')
-      await consent.waitFor()
-      await consent.getByRole('checkbox', { name: 'Allow edits' }).check()
-      await consent.getByRole('checkbox', { name: 'Allow exports' }).check()
-      await consent
-        .getByRole('button', { name: 'Connect', exact: true })
-        .click()
-      await mcp.tool('connect', { open: false, timeoutMs: 20_000 })
+      await pairAgent(page, mcp, ['Allow exports'])
       await mcp.tool('create_project', { name: 'Agent GPU e2e' })
       await page.waitForURL(/\/editor\//)
       await mcp.tool('import_media', {

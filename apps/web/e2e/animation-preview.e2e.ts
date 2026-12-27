@@ -1,12 +1,11 @@
 import { expect } from 'bun:test'
 import { layoutClips } from '@trimo/core'
 import {
-  chooseAdded,
+  openEditorWith,
   expectProject,
   flow,
   media,
   movePlayhead,
-  openEditor,
   project,
   until,
 } from './support/app'
@@ -15,12 +14,10 @@ const playheadUs = (page: Parameters<typeof movePlayhead>[0]) =>
   page.evaluate(() => window.trimo.playheadUs())
 
 flow('previewing a clip animation plays its window', async (page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`]
-  )
+  await openEditorWith(page, [
+    `${media}/trimo-e2e-a.mp4`,
+    `${media}/trimo-e2e-b.mp4`,
+  ])
   await expectProject(page, (p) => p.clips.length === 2, 'imported two clips')
   const second = layoutClips((await project(page)).clips)[1]
   if (!second) throw new Error('there is no second clip')
@@ -74,12 +71,7 @@ flow('previewing a clip animation plays its window', async (page) => {
 })
 
 flow('previewing a text animation plays its window', async (page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   const tools = page.getByRole('region', { name: 'Tools' })
   const inspector = page.getByRole('complementary', { name: 'Inspector' })
   await tools.getByRole('button', { name: 'Text', exact: true }).click()

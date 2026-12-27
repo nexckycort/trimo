@@ -1,15 +1,16 @@
 import type { Page } from 'playwright'
 import {
+  reloadWithImportedFont,
+  openEditorWith,
   choose,
-  chooseAdded,
   expectProject,
   gpuFlow,
   media,
-  openEditor,
   root,
   until,
 } from './support/app'
 import { downloadsOf, startExport, withoutPickers } from './support/export'
+import { videoFrame, changedPixels } from './support/frames'
 
 const ANTON = `${root}/../mobile/modules/trimo-engine/fonts/Anton-Regular.ttf`
 
@@ -29,59 +30,14 @@ const exportedFrame = async (page: Page) => {
   await startExport(page.getByRole('dialog'))
   const [file] = await downloads
   if (!file) throw new Error('Nothing was exported')
-  const video = Buffer.from(await Bun.file(file.path).arrayBuffer())
-  return page.evaluate(async (base64) => {
-    const player = document.createElement('video')
-    player.muted = true
-    player.src = `data:video/mp4;base64,${base64}`
-    await new Promise((resolve) =>
-      player.addEventListener('loadeddata', resolve, { once: true })
-    )
-    player.currentTime = 0.5
-    await new Promise((resolve) =>
-      player.addEventListener('seeked', resolve, { once: true })
-    )
-    const canvas = document.createElement('canvas')
-    canvas.width = player.videoWidth
-    canvas.height = player.videoHeight
-    canvas.getContext('2d')!.drawImage(player, 0, 0)
-    return canvas.toDataURL('image/png').replace(/^[^,]*,/, '')
-  }, video.toString('base64'))
+  return videoFrame(page, file.path, 0.5)
 }
-
-const changedPixels = (page: Page, first: string, second: string) =>
-  page.evaluate(
-    async (shots) => {
-      const [a, b] = await Promise.all(
-        shots.map(async (base64) => {
-          const image = await createImageBitmap(
-            await (await fetch(`data:image/png;base64,${base64}`)).blob()
-          )
-          const canvas = new OffscreenCanvas(image.width, image.height)
-          const context = canvas.getContext('2d')!
-          context.drawImage(image, 0, 0)
-          return context.getImageData(0, 0, image.width, image.height).data
-        })
-      )
-      if (!a || !b) return 0
-      return a.filter(
-        (value, index) =>
-          index % 4 === 0 && Math.abs(value - (b[index] ?? 0)) > 40
-      ).length
-    },
-    [first, second]
-  )
 
 await gpuFlow(
   'an imported font is drawn in the preview, after a reload and in the export',
   async (page) => {
     await withoutPickers(page)
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     const tools = page.getByRole('region', { name: 'Tools' })
     await tools.getByRole('button', { name: 'Edit', exact: true }).waitFor()
     await tools.getByRole('button', { name: 'Text', exact: true }).click()
@@ -105,18 +61,7 @@ await gpuFlow(
     await Bun.sleep(1500)
     const imported = await previewShot(page)
 
-    await until(
-      () =>
-        page.evaluate(async () => {
-          const id = window.trimo.editorStore.state.history.present.id
-          const saved = await window.trimo.loadProject(id)
-          return saved._tag === 'Ok' ? saved.project.texts[0]?.font : null
-        }),
-      (font) => font?.startsWith('imported-'),
-      'the imported font is saved'
-    )
-    await page.reload()
-    await page.waitForFunction(() => 'trimo' in window)
+    await reloadWithImportedFont(page)
     await expectProject(
       page,
       (current) => current.texts.length === 1,

@@ -1,6 +1,6 @@
 import { createLoudnessMeter } from '@trimo/core'
-import type { Locator, Page } from 'playwright'
-import { chooseAdded, expectProject, media, openEditor } from './app'
+import type { Download, Locator, Page } from 'playwright'
+import { openEditorWith, expectProject, media } from './app'
 
 export const withoutPickers = (page: Page) =>
   page.addInitScript(() => {
@@ -9,10 +9,8 @@ export const withoutPickers = (page: Page) =>
   })
 
 export const openExportDialog = async (page: Page, clips = 2) => {
-  await openEditor(page)
-  await chooseAdded(
+  await openEditorWith(
     page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
     [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`].slice(0, clips)
   )
   await expectProject(
@@ -29,22 +27,37 @@ export const startExport = async (dialog: Locator) => {
 }
 
 export const downloadsOf = async (page: Page, count: number) => {
-  const downloads: { name: string; path: string }[] = []
-  page.on('download', (download) => {
-    void download
-      .path()
-      .then((path) =>
-        downloads.push({ name: download.suggestedFilename(), path })
-      )
-  })
   const status = page.getByRole('region', { name: 'Export', exact: true })
   await status.locator('progress[value="100"]').waitFor({ timeout: 90_000 })
+  const downloads: Download[] = []
+  const collect = (download: Download) => downloads.push(download)
+  page.on('download', collect)
+  try {
+    await status.getByRole('button', { name: 'Download', exact: true }).click()
+    const deadline = Date.now() + 15_000
+    while (downloads.length < count && Date.now() < deadline)
+      await Bun.sleep(50)
+    if (downloads.length < count)
+      throw new Error(`Expected ${count} downloads, got ${downloads.length}`)
+  } finally {
+    page.off('download', collect)
+  }
+  return Promise.all(
+    downloads.map(async (download) => ({
+      name: download.suggestedFilename(),
+      path: await download.path(),
+    }))
+  )
+}
+
+export const exportedFile = async (page: Page) => {
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
+  await startExport(page.getByRole('dialog'))
+  const status = page.getByRole('region', { name: 'Export', exact: true })
+  await status.locator('progress[value="100"]').waitFor({ timeout: 60_000 })
+  const download = page.waitForEvent('download')
   await status.getByRole('button', { name: 'Download', exact: true }).click()
-  const deadline = Date.now() + 15_000
-  while (downloads.length < count && Date.now() < deadline) await Bun.sleep(50)
-  if (downloads.length < count)
-    throw new Error(`Expected ${count} downloads, got ${downloads.length}`)
-  return downloads
+  return download
 }
 
 export const measureWav = async (path: string) => {

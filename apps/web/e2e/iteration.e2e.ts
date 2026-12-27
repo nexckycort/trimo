@@ -1,12 +1,12 @@
 import { expect } from 'bun:test'
 import type { Page } from 'playwright'
 import {
-  chooseAdded,
+  savedProject,
+  openEditorWith,
   expectProject,
   flow,
   gpuFlow,
   media,
-  openEditor,
   until,
 } from './support/app'
 
@@ -15,48 +15,44 @@ const spectrumInk = (page: Page) =>
     const canvas = document.querySelector<HTMLCanvasElement>(
       'canvas[aria-label="Audio spectrum"]'
     )
+    if (!canvas) throw new Error('Missing the spectrum')
     const pixels = canvas
-      ?.getContext('2d')
+      .getContext('2d')
       ?.getImageData(0, 0, canvas.width, canvas.height).data
-    return pixels
-      ? pixels.filter((alpha, index) => index % 4 === 3 && alpha > 0).length
-      : 0
+    return pixels?.some((alpha, index) => index % 4 === 3 && alpha > 0)
+      ? canvas.toDataURL()
+      : null
   })
 
 await gpuFlow(
   'the spectrum moves while the video plays and clears on pause',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
     const preview = page.getByRole('region', { name: 'Preview' })
-    expect(await spectrumInk(page)).toBe(0)
+    expect(await spectrumInk(page)).toBeNull()
     await preview.getByRole('button', { name: 'Play' }).click()
+    const first = await until(
+      () => spectrumInk(page),
+      Boolean,
+      'the spectrum lights up'
+    )
     await until(
       () => spectrumInk(page),
-      (ink) => ink > 0,
+      (ink) => ink !== null && ink !== first,
       'the bars move'
     )
     await preview.getByRole('button', { name: 'Pause' }).click()
     await until(
       () => spectrumInk(page),
-      (ink) => ink === 0,
+      (ink) => ink === null,
       'the bars clear'
     )
   }
 )
 
 flow('a comment marks a region and survives a reload', async (page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
   const preview = page.getByRole('region', { name: 'Preview' })
   await preview.getByRole('button', { name: 'Feedback' }).click()
@@ -83,12 +79,7 @@ flow('a comment marks a region and survives a reload', async (page) => {
   await panel.getByText('Make the title bigger').waitFor()
 
   await until(
-    () =>
-      page.evaluate(async () => {
-        const present = window.trimo.editorStore.state.history.present
-        const loaded = await window.trimo.loadProject(present.id)
-        return loaded._tag === 'Ok' ? loaded.project.clips.length : 0
-      }),
+    async () => (await savedProject(page))?.clips.length,
     (clips) => clips === 1,
     'the project is saved'
   )

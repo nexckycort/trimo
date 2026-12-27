@@ -1,12 +1,11 @@
 import { expect } from 'bun:test'
 import { parseCube } from '@trimo/core'
 import {
-  chooseAdded,
+  openEditorWith,
   expectProject,
   flow,
   history,
   media,
-  openEditor,
   project,
   toolsHome,
   until,
@@ -15,12 +14,7 @@ import {
 flow(
   'HSL previews a local mix, writes a reusable LUT and restores the recipe',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-logo.png`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-logo.png`)
     await expectProject(page, (p) => p.clips.length === 1, 'placed the image')
     const tools = page.getByRole('region', { name: 'Tools' })
     const inspector = page.getByRole('complementary', { name: 'Inspector' })

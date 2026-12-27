@@ -1,7 +1,7 @@
 import { expect } from 'bun:test'
 import {
+  openEditorWith,
   choose,
-  chooseAdded,
   expectProject,
   flow,
   gpuFlow,
@@ -15,12 +15,7 @@ import {
 } from './support/app'
 
 flow('the crop box crops on the preview in one undo step', async (page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
   await movePlayhead(page, 500_000)
   await page.keyboard.press('e')
@@ -63,12 +58,7 @@ flow('the crop box crops on the preview in one undo step', async (page) => {
 })
 
 flow('dragging text past the margins shows the safe area', async (page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
   const tools = page.getByRole('region', { name: 'Tools' })
   await tools.getByRole('button', { name: 'Text', exact: true }).click()
@@ -104,12 +94,7 @@ flow('dragging text past the margins shows the safe area', async (page) => {
 await gpuFlow(
   'a clip fade in darkens the start of the preview',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
     const tools = page.getByRole('region', { name: 'Tools' })
     await tools.getByRole('button', { name: 'Edit' }).click()
@@ -143,12 +128,7 @@ await gpuFlow(
 flow(
   'an overlay bigger than the canvas drags from outside it',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
     await choose(
       page,
@@ -221,12 +201,7 @@ flow('the preview goes full screen and back', async (page) => {
 })
 
 flow('the full screen bar shows the progress and seeks', async (page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
   const preview = page.getByRole('region', { name: 'Preview' })
   const bar = preview.getByRole('slider', { name: 'Playback position' })
@@ -255,11 +230,16 @@ flow('the full screen bar shows the progress and seeks', async (page) => {
     (us) => Math.abs(us - endUs / 2) < endUs * 0.03,
     'dragging the bar seeks'
   )
-  const dragged = await position()
+  await movePlayhead(page, 2_000_000)
+  await until(
+    position,
+    (us) => us === 2_000_000,
+    'the playhead starts at two seconds'
+  )
   await page.keyboard.press('ArrowRight')
   await until(
     position,
-    (us) => us - dragged > 1_000 && us - dragged < 100_000,
+    (us) => us === 2_033_333,
     'an arrow key steps one frame'
   )
 

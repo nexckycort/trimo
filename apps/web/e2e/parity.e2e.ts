@@ -1,23 +1,17 @@
 import { expect } from 'bun:test'
 import {
-  chooseAdded,
+  openEditorWith,
   expectProject,
   flow,
   media,
   movePlayhead,
-  openEditor,
   toolsHome,
 } from './support/app'
 
 flow(
   'undo buttons, text duplicate, brand colors and caption languages',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
     const tools = page.getByRole('region', { name: 'Tools' })
     const inspector = page.getByRole('complementary', { name: 'Inspector' })

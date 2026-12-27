@@ -169,6 +169,19 @@ export const openEditor = async (page: Page) => {
   await page.waitForURL(/\/editor\//)
 }
 
+export const deleteProjectFromHome = async (page: Page, name: string) => {
+  await page.getByRole('link', { name: 'Back to my videos' }).click()
+  await page.getByRole('button', { name: `More options for ${name}` }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Delete' })
+    .click()
+  await page
+    .getByRole('link', { name: `Open ${name}` })
+    .waitFor({ state: 'detached' })
+}
+
 export const toolsHome = (page: Page) => {
   const back = page
     .getByRole('region', { name: 'Tools' })
@@ -201,6 +214,36 @@ export const chooseAdded = async (
 ) => {
   await choose(page, open, files)
   await page.getByRole('button', { name: 'Add all' }).click()
+}
+
+export const openEditorWith = async (
+  page: Page,
+  files: Parameters<FileChooser['setFiles']>[0]
+) => {
+  await openEditor(page)
+  await chooseAdded(
+    page,
+    () => page.getByRole('button', { name: 'Add media' }).click(),
+    files
+  )
+}
+
+export const savedProject = (page: Page) =>
+  page.evaluate(async () => {
+    const saved = await window.trimo.loadProject(
+      window.trimo.editorStore.state.history.present.id
+    )
+    return saved._tag === 'Ok' ? saved.project : null
+  })
+
+export const reloadWithImportedFont = async (page: Page) => {
+  await until(
+    async () => (await savedProject(page))?.texts[0]?.font,
+    (font) => font?.startsWith('imported-'),
+    'the imported font is saved'
+  )
+  await page.reload()
+  await page.waitForFunction(() => 'trimo' in window)
 }
 
 export const project = (page: Page) =>
@@ -241,7 +284,11 @@ export const until = async <T>(
 ) => {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
-    if (check(await read())) return console.log(`ok: ${what}`)
+    const value = await read()
+    if (check(value)) {
+      console.log(`ok: ${what}`)
+      return value
+    }
     await Bun.sleep(50)
   }
   throw new Error(`${what}: ${JSON.stringify(await read())}`)

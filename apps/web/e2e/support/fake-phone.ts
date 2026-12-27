@@ -253,8 +253,6 @@ export const startFakePhone = async (options: {
     code,
     commitCalls: () => commitCalls,
     downloadRanges,
-    info,
-    pairAttempts: () => pairAttempts,
     setOfferFromReceived: () => {
       if (!incoming) throw new Error('No incoming project to offer')
       offer = incoming

@@ -3,20 +3,20 @@ import { audioClipEndUs, projectDurationUs } from '@trimo/core'
 import { ALL_FORMATS, BlobSource, Input } from 'mediabunny'
 import type { Page } from 'playwright'
 import {
+  openEditorWith,
   choose,
-  chooseAdded,
   expectProject,
   flow,
   gpuFlow,
   media,
   movePlayhead,
-  openEditor,
   previewLuma,
   project,
   toolsHome,
   until,
 } from './support/app'
 import { clicksWav, toneWav } from './support/clicks-wav'
+import { exportedFile, withoutPickers } from './support/export'
 
 const audio = (page: Page) =>
   page.evaluate(() => {
@@ -49,12 +49,7 @@ const SCROLLED_US = 5_000_000
 flow(
   'music dragged to the edge runs past the end of the video',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     const tools = page.getByRole('region', { name: 'Tools' })
     await tools.getByRole('button', { name: 'Edit' }).waitFor()
     await tools.getByRole('button', { name: 'Audio' }).click()
@@ -87,9 +82,11 @@ flow(
     await expectProject(
       page,
       (p) =>
+        p.audioClips.length === 1 &&
         p.audioClips.every(
           (clip) => audioClipEndUs(clip) > unscrolledReachUs + SCROLLED_US
-        ) && projectDurationUs(p) === VIDEO_US,
+        ) &&
+        projectDurationUs(p) === VIDEO_US,
       'the music keeps scrolling past the end of the video'
     )
   }
@@ -98,12 +95,7 @@ flow(
 flow(
   'music, fades, beats and voice-over',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     const tools = page.getByRole('region', { name: 'Tools' })
     const inspector = page.getByRole('complementary', { name: 'Inspector' })
     await tools.getByRole('button', { name: 'Edit' }).waitFor()
@@ -188,12 +180,7 @@ flow(
 flow(
   'a music clip changes speed and keeps it through a split',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     const tools = page.getByRole('region', { name: 'Tools' })
     const inspector = page.getByRole('complementary', { name: 'Inspector' })
     await tools.getByRole('button', { name: 'Edit' }).waitFor()
@@ -247,15 +234,8 @@ flow(
 await gpuFlow(
   'slowed music exports whole and at its own pitch',
   async (page) => {
-    await page.addInitScript(() =>
-      Reflect.deleteProperty(window, 'showSaveFilePicker')
-    )
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await withoutPickers(page)
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     const tools = page.getByRole('region', { name: 'Tools' })
     await tools.getByRole('button', { name: 'Edit' }).waitFor()
     await tools.getByRole('button', { name: 'Audio' }).click()
@@ -275,16 +255,8 @@ await gpuFlow(
       'the music is slowed down'
     )
 
-    await page.getByRole('button', { name: 'Export', exact: true }).click()
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Export', exact: true })
-      .click()
-    const status = page.getByRole('region', { name: 'Export', exact: true })
-    await status.locator('progress[value="100"]').waitFor({ timeout: 60_000 })
-    const download = page.waitForEvent('download')
-    await status.getByRole('button', { name: 'Download', exact: true }).click()
-    const file = Bun.file(await (await download).path())
+    const download = await exportedFile(page)
+    const file = Bun.file(await download.path())
     const sound = await page.evaluate(
       async (base64) => {
         const context = new OfflineAudioContext(1, 1, 48_000)
@@ -311,15 +283,8 @@ await gpuFlow(
 await gpuFlow(
   'music longer than the video plays over black to its end and exports whole',
   async (page) => {
-    await page.addInitScript(() =>
-      Reflect.deleteProperty(window, 'showSaveFilePicker')
-    )
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await withoutPickers(page)
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     const tools = page.getByRole('region', { name: 'Tools' })
     await tools.getByRole('button', { name: 'Edit' }).waitFor()
     await tools.getByRole('button', { name: 'Audio' }).click()
@@ -357,18 +322,10 @@ await gpuFlow(
       'after the video the preview is black'
     )
 
-    await page.getByRole('button', { name: 'Export', exact: true }).click()
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Export', exact: true })
-      .click()
-    const status = page.getByRole('region', { name: 'Export', exact: true })
-    await status.locator('progress[value="100"]').waitFor({ timeout: 60_000 })
-    const download = page.waitForEvent('download')
-    await status.getByRole('button', { name: 'Download', exact: true }).click()
+    const download = await exportedFile(page)
     const input = new Input({
       formats: ALL_FORMATS,
-      source: new BlobSource(Bun.file(await (await download).path())),
+      source: new BlobSource(Bun.file(await download.path())),
     })
     expect(Math.abs((await input.computeDuration()) - 7)).toBeLessThan(0.1)
     input.dispose()

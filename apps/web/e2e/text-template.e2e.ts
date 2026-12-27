@@ -1,15 +1,10 @@
 import type { Page } from 'playwright'
-import { chooseAdded, gpuFlow, media, openEditor, until } from './support/app'
+import { openEditorWith, gpuFlow, media, until } from './support/app'
 
 await gpuFlow(
   'a text template shows the selected text where its entrance starts',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     const tools = page.getByRole('region', { name: 'Tools' })
     const inspector = page.getByRole('complementary', { name: 'Inspector' })
     await tools.getByRole('button', { name: 'Text', exact: true }).click()

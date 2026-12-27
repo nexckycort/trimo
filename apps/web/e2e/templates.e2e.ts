@@ -1,23 +1,20 @@
 import { expect } from 'bun:test'
 import type { Page } from 'playwright'
 import {
+  openEditorWith,
   choose,
-  chooseAdded,
   expectProject,
   flow,
   media,
-  openEditor,
   project,
   until,
 } from './support/app'
 
 const editorWithClips = async (page: Page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-logo.png`]
-  )
+  await openEditorWith(page, [
+    `${media}/trimo-e2e-a.mp4`,
+    `${media}/trimo-e2e-logo.png`,
+  ])
   await expectProject(page, (p) => p.clips.length === 2, 'imported two clips')
   return project(page)
 }
@@ -31,12 +28,7 @@ const goHome = async (page: Page) => {
 }
 
 flow('templates: save a project as a template', async (page) => {
-  const source = await editorWithClips(page)
-  const name = `Template · ${source.name}`
-
-  await page.getByRole('button', { name: 'Save as template' }).click()
-  await page.getByText(`Saved as “${name}”`).waitFor()
-  await goHome(page)
+  const { source, name } = await saveTemplate(page)
   await templates(page).getByText(name, { exact: true }).waitFor()
   await templates(page).getByText('2 videos').waitFor()
 

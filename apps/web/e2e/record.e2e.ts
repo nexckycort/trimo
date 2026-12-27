@@ -1,6 +1,6 @@
 import { expect } from 'bun:test'
 import {
-  chooseAdded,
+  openEditorWith,
   expectProject,
   flow,
   history,
@@ -13,13 +13,14 @@ import {
 flow(
   'the camera records a clip into the project at the playhead',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
+    const imported = await expectProject(
       page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
+      (p) => p.clips.length === 1,
+      'imported a clip'
     )
-    await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
+    const original = imported.clips[0]
+    if (!original) throw new Error('Missing the original clip')
     await movePlayhead(page, 0)
     const tools = page.getByRole('region', { name: 'Tools' })
     await tools.getByRole('button', { name: 'Record', exact: true }).click()
@@ -54,6 +55,8 @@ flow(
         const asset = first ? p.assets[first.assetId] : undefined
         return (
           p.clips.length === 2 &&
+          p.clips[1]?.id === original.id &&
+          first?.assetId !== original.assetId &&
           asset?.kind === 'video' &&
           asset.uri.startsWith('media/') &&
           asset.durationUs > 1_500_000

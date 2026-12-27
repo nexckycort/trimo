@@ -8,12 +8,11 @@ import {
 import { Schema } from 'effect'
 import type { Locator, Page } from 'playwright'
 import {
-  chooseAdded,
+  openEditorWith,
   expectProject,
   flow,
   history,
   media,
-  openEditor,
   project,
   until,
 } from './support/app'
@@ -40,12 +39,7 @@ const shows = (locator: Locator, pattern: RegExp | string) =>
   )
 
 const addClips = async (page: Page, files: string[]) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    files
-  )
+  await openEditorWith(page, files)
   const tools = page.getByRole('region', { name: 'Tools' })
   await tools.getByRole('button', { name: 'Edit' }).click()
   return {

@@ -1,12 +1,11 @@
 import { textTemplateOf } from '@trimo/core'
 import type { Page } from 'playwright'
 import {
-  chooseAdded,
+  openEditorWith,
   expectProject,
   flow,
   history,
   media,
-  openEditor,
   until,
 } from './support/app'
 
@@ -18,12 +17,7 @@ const areas = (page: Page) => ({
 })
 
 const addText = async (page: Page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   const { tools } = areas(page)
   await tools.getByRole('button', { name: 'Edit', exact: true }).waitFor()
   await tools.getByRole('button', { name: 'Text', exact: true }).click()

@@ -21,6 +21,8 @@ import {
   root,
   until,
 } from './support/app'
+import { exportedFile, withoutPickers } from './support/export'
+import { videoFrame, changedPixels } from './support/frames'
 
 const SAMPLES = 120
 
@@ -319,9 +321,7 @@ flow(
 await gpuFlow(
   'the preview and the export show the stabilized picture',
   async (page) => {
-    await page.addInitScript(() =>
-      Reflect.deleteProperty(window, 'showSaveFilePicker')
-    )
+    await withoutPickers(page)
     const opened = await openStabilize(page)
     await writeProxy(
       page,
@@ -359,23 +359,28 @@ await gpuFlow(
     )
     await page.screenshot({ path: `${root}/e2e/results/stabilize-editor.png` })
 
-    await page.getByRole('button', { name: 'Export', exact: true }).click()
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Export', exact: true })
-      .click()
-    const status = page.getByRole('region', { name: 'Export', exact: true })
-    await status.locator('progress[value="100"]').waitFor({ timeout: 60_000 })
-    const download = page.waitForEvent('download')
-    await status.getByRole('button', { name: 'Download', exact: true }).click()
+    const download = await exportedFile(page)
     const input = new Input({
       formats: ALL_FORMATS,
-      source: new BlobSource(Bun.file(await (await download).path())),
+      source: new BlobSource(Bun.file(await download.path())),
     })
     expect((await input.getPrimaryVideoTrack())?.codec).toBe('avc')
     expect(Math.abs((await input.computeDuration()) - 4)).toBeLessThan(0.1)
     input.dispose()
+    const stabilized = await videoFrame(page, await download.path(), 2)
+    await page.keyboard.press('Control+z')
+    await expectProject(
+      page,
+      (p) => p.clips.length === 1 && !p.clips[0]?.stabilize,
+      'undo removes stabilization'
+    )
+    const original = await videoFrame(
+      page,
+      await (await exportedFile(page)).path(),
+      2
+    )
+    expect(await changedPixels(page, original, stabilized)).toBeGreaterThan(200)
     console.log('ok: exported the stabilized clip')
   },
-  { timeoutMs: 120_000 }
+  { timeoutMs: 180_000 }
 )

@@ -61,6 +61,7 @@ const rates = [0.5, 1, 1.5, 2]
       </fieldset>
       <label for='overlay-text'>Texto</label>
       <input id='overlay-text' data-text maxlength='24' placeholder='Escribe sobre el video' />
+      <p role='status' data-status></p>
     </div>
   </div>
 </section>
@@ -81,8 +82,19 @@ const rates = [0.5, 1, 1.5, 2]
     const overlay = section.querySelector('[data-overlay]') as HTMLElement
     const text = section.querySelector('[data-text]') as HTMLInputElement
 
+    const status = section.querySelector('[data-status]') as HTMLElement
+    const failed = () => {
+      status.textContent = 'No se pudo reproducir el video.'
+      showPlaying(play, false)
+    }
+    const start = () => video.play().catch((error) => {
+      if (error.name !== 'AbortError') failed()
+    })
+
+    video.addEventListener('error', failed)
+    video.addEventListener('playing', () => (status.textContent = ''))
     play.addEventListener('click', () =>
-      video.paused ? video.play().catch(() => undefined) : video.pause()
+      video.paused ? start() : video.pause()
     )
     video.addEventListener('play', () => showPlaying(play, true))
     video.addEventListener('pause', () => showPlaying(play, false))
@@ -105,7 +117,7 @@ const rates = [0.5, 1, 1.5, 2]
         button.addEventListener('click', () => {
           choose(button)
           video.playbackRate = Number(button.dataset.rate)
-          video.play().catch(() => undefined)
+          start()
         })
       )
 

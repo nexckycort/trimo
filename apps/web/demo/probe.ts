@@ -5,8 +5,6 @@ declare global {
     trimoDemo: {
       read: () => { frames: number; largestFrameMs: number; epochMs: number }
       readyMs: number | null
-      exportStartMs: number | null
-      exportDoneMs: number | null
     }
   }
 }
@@ -18,8 +16,6 @@ export const installProbe = (palette: Palette) => {
   const counter = { frames: 0, previous: 0, largest: 0 }
   const demo: Window['trimoDemo'] = {
     readyMs: null,
-    exportStartMs: null,
-    exportDoneMs: null,
     read() {
       const snapshot = {
         frames: counter.frames,
@@ -52,31 +48,6 @@ export const installProbe = (palette: Palette) => {
     requestAnimationFrame(startup)
   }
   requestAnimationFrame(startup)
-
-  const completion = new MutationObserver(() => {
-    const done = [...document.querySelectorAll('[role=status]')].some(
-      (node) => node.textContent === 'Exportación completa'
-    )
-    if (!done) return
-    demo.exportDoneMs = epoch()
-    completion.disconnect()
-  })
-  window.addEventListener(
-    'click',
-    (event) => {
-      if (demo.exportStartMs !== null || !(event.target instanceof Element))
-        return
-      const button = event.target.closest('[role=dialog] button')
-      if (button?.textContent?.trim() !== 'Exportar') return
-      demo.exportStartMs = epoch()
-      completion.observe(document.body, {
-        childList: true,
-        subtree: true,
-        characterData: true,
-      })
-    },
-    true
-  )
 
   const cursor = document.createElement('div')
   cursor.style.cssText =

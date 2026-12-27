@@ -1,20 +1,14 @@
 import {
-  chooseAdded,
+  openEditorWith,
   expectProject,
   flow,
   media,
   movePlayhead,
-  openEditor,
   until,
 } from './support/app'
 
 flow('undo and redo name the change in a toast', async (page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
   await page
     .getByRole('region', { name: 'Tools' })

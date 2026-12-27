@@ -146,7 +146,8 @@ const record = (value: unknown) =>
 
 export const pairAgent = async (
   page: Page,
-  mcp: ReturnType<typeof startMcp>
+  mcp: ReturnType<typeof startMcp>,
+  extraPermissions: readonly string[] = []
 ) => {
   await mcp.initialize()
   const pairing = await mcp.tool('connect', { open: false, wait: false })
@@ -157,6 +158,8 @@ export const pairAgent = async (
   const consent = page.getByRole('alertdialog')
   await consent.waitFor()
   await consent.getByRole('checkbox', { name: 'Allow edits' }).check()
+  for (const name of extraPermissions)
+    await consent.getByRole('checkbox', { name }).check()
   await consent.getByRole('button', { name: 'Connect', exact: true }).click()
   await mcp.tool('connect', { open: false, timeoutMs: 20_000 })
   await page.getByText('Agent connected', { exact: true }).waitFor()

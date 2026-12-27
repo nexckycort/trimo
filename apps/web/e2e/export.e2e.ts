@@ -4,13 +4,13 @@ import { en } from '@trimo/i18n/web'
 import { ALL_FORMATS, BlobSource, Input } from 'mediabunny'
 import type { Locator } from 'playwright'
 import {
-  chooseAdded,
+  openEditorWith,
   expectProject,
   flow,
   gpuFlow,
   media,
-  openEditor,
 } from './support/app'
+import { exportedFile, withoutPickers } from './support/export'
 
 const hintOf = async (select: Locator) =>
   select
@@ -19,12 +19,7 @@ const hintOf = async (select: Locator) =>
     .textContent()
 
 flow('the export settings explain each choice', async (page) => {
-  await openEditor(page)
-  await chooseAdded(
-    page,
-    () => page.getByRole('button', { name: 'Add media' }).click(),
-    `${media}/trimo-e2e-a.mp4`
-  )
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
   await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
   await page.getByRole('button', { name: 'Export', exact: true }).click()
   const dialog = page.getByRole('dialog')
@@ -59,12 +54,7 @@ flow('the export settings explain each choice', async (page) => {
 flow(
   'clips smaller than 1080p still export at 1080p by default',
   async (page) => {
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      `${media}/trimo-e2e-a.mp4`
-    )
+    await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
     await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
     await page.getByRole('button', { name: 'Export', exact: true }).click()
     const resolution = page
@@ -80,28 +70,16 @@ flow(
 await gpuFlow(
   'exporting renders an H.264 video of the timeline',
   async (page) => {
-    await page.addInitScript(() =>
-      Reflect.deleteProperty(window, 'showSaveFilePicker')
-    )
-    await openEditor(page)
-    await chooseAdded(
-      page,
-      () => page.getByRole('button', { name: 'Add media' }).click(),
-      [`${media}/trimo-e2e-a.mp4`, `${media}/trimo-e2e-b.mp4`]
-    )
+    await withoutPickers(page)
+    await openEditorWith(page, [
+      `${media}/trimo-e2e-a.mp4`,
+      `${media}/trimo-e2e-b.mp4`,
+    ])
     await expectProject(page, (p) => p.clips.length === 2, 'imported two clips')
-    await page.getByRole('button', { name: 'Export', exact: true }).click()
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Export', exact: true })
-      .click()
-    const status = page.getByRole('region', { name: 'Export', exact: true })
-    await status.locator('progress[value="100"]').waitFor({ timeout: 60_000 })
-    const download = page.waitForEvent('download')
-    await status.getByRole('button', { name: 'Download', exact: true }).click()
+    const download = await exportedFile(page)
     const input = new Input({
       formats: ALL_FORMATS,
-      source: new BlobSource(Bun.file(await (await download).path())),
+      source: new BlobSource(Bun.file(await download.path())),
     })
     const video = await input.getPrimaryVideoTrack()
     expect(video?.codec).toBe('avc')

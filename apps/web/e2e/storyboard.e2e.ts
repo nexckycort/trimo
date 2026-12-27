@@ -7,6 +7,7 @@ import {
   flow,
   history,
   media,
+  movePlayhead,
   openEditor,
   project,
   toolsHome,
@@ -116,7 +117,7 @@ flow(
     await toolsHome(page)
     await openBoard(page)
 
-    await page.evaluate(() => window.trimo.movePlayhead(1_500_000))
+    await movePlayhead(page, 1_500_000)
     await panel.getByRole('button', { name: 'New shot' }).click()
     await panel.getByLabel('Shot title').fill('Close-up')
     await panel.getByLabel('Status', { exact: true }).selectOption('filmed')
@@ -146,6 +147,8 @@ flow(
     await panel.getByRole('button', { name: 'Copy cues to timeline' }).click()
     expect((await history(page)).steps).toBe(before.steps + 1)
 
+    await movePlayhead(page, 0)
+    expect(await page.evaluate(() => window.trimo.playheadUs())).toBe(0)
     await panel.getByRole('button', { name: /Go to cue: Close-up/ }).click()
     await until(
       () => page.evaluate(() => window.trimo.playheadUs()),

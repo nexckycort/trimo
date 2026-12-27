@@ -7,6 +7,6 @@ const CHROME_PATHS = [
 ] as const
 
 export const chromeExecutable = (
-  override = process.env.TRIMO_CHROMIUM_PATH,
+  override: string | undefined,
   exists: (path: string) => boolean = existsSync
 ) => override ?? CHROME_PATHS.find(exists) ?? CHROME_PATHS[0]

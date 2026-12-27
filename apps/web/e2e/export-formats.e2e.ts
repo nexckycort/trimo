@@ -123,7 +123,7 @@ flow(
     expect(parsed.assets).toBe(2)
     expect(parsed.spine).toBe(2)
     expect(parsed.sources.every((src) => src?.startsWith('Media/'))).toBe(true)
-    expect(Number.parseInt(parsed.duration ?? '0')).toBeGreaterThanOrEqual(8)
+    expect(parsed.duration).toBe('8s')
     console.log('ok: exported a well-formed FCPXML with both clips')
   }
 )
@@ -140,7 +140,8 @@ await gpuFlow(
       .getByRole('combobox', { name: 'Audio format' })
       .selectOption({ label: copy.audioContainers.wav })
     await startExport(dialog)
-    const [plain] = await downloadsOf(page, 1)
+    const firstBatch = await downloadsOf(page, 1)
+    const [plain] = firstBatch
     const natural = await measureWav(plain?.path ?? '')
     expect(natural.riff).toBe('RIFF')
     expect(natural.wave).toBe('WAVE')
@@ -156,6 +157,7 @@ await gpuFlow(
       .selectOption({ label: copy.loudnessOptions.broadcast })
     await startExport(again)
     const [normalized] = await downloadsOf(page, 1)
+    expect(firstBatch).toHaveLength(1)
     const measured = await measureWav(normalized?.path ?? '')
     expect(Math.abs(measured.seconds - natural.seconds)).toBeLessThan(0.01)
     expect(measured.truePeakDbtp ?? -99).toBeLessThanOrEqual(-0.9)

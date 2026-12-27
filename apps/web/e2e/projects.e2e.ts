@@ -12,6 +12,7 @@ import {
   project,
   until,
 } from './support/app'
+import { withoutPickers } from './support/export'
 
 const importClips = async (page: Page) => {
   await chooseAdded(
@@ -174,9 +175,7 @@ flow(
 flow(
   'a .trimo export imports back as the same project',
   async (page) => {
-    await page.addInitScript(() =>
-      Reflect.deleteProperty(window, 'showSaveFilePicker')
-    )
+    await withoutPickers(page)
     await openEditor(page)
     await importClips(page)
     const tools = page.getByRole('region', { name: 'Tools' })
@@ -216,7 +215,9 @@ flow(
     expect(Object.keys(imported.assets)).toHaveLength(
       Object.keys(original.assets).length
     )
-    expect(imported.texts).toHaveLength(original.texts.length)
+    expect(imported.texts.map((text) => text.text)).toEqual(
+      original.texts.map((text) => text.text)
+    )
   },
   { timeoutMs: 120_000 }
 )

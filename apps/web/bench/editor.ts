@@ -1,38 +1,20 @@
-import { mkdir } from 'node:fs/promises'
 import { type Page, chromium } from 'playwright'
 import { build, preview } from 'vite'
 import { STATS_CHANNEL } from '../src/editor/timeline/stats'
+import { executablePath } from './chrome'
+import { benchClips, waitForProxies, fixtures } from './fixtures'
+import { instrument } from './instrument'
 
 const root = `${import.meta.dir}/..`
 const outDir = `${root}/node_modules/.editor-bench/dist`
-const fixtures = `${root}/node_modules/.editor-bench/fixtures`
 const GESTURES = 12
 const headed = process.argv.includes('--headed')
-const executablePath = process.env.TRIMO_CHROMIUM_PATH
-if (!executablePath)
-  throw new Error(
-    "Set TRIMO_CHROMIUM_PATH to a system Chrome: Playwright's Chromium can't decode H.264"
-  )
 
-const clips = [
-  { name: 'clip1.mp4', source: 'testsrc2', tone: 220 },
-  { name: 'clip2.mp4', source: 'smptebars', tone: 440 },
-  { name: 'clip3.mp4', source: 'rgbtestsrc', tone: 660 },
-]
-
+const clips = await benchClips()
 const tone = `${fixtures}/tone.m4a`
 
-await mkdir(fixtures, { recursive: true })
 if (!(await Bun.file(tone).exists()))
   await Bun.$`ffmpeg -hide_banner -loglevel error -y -f lavfi -i ${'sine=frequency=330:sample_rate=48000'} -af ${'volume=6*abs(sin(t*2)):eval=frame'} -t 8 -c:a aac -b:a 128k ${tone}`
-await Promise.all(
-  clips.map(async (clip) => {
-    const path = `${fixtures}/${clip.name}`
-    if (await Bun.file(path).exists()) return
-    await Bun.$`ffmpeg -hide_banner -loglevel error -y -f lavfi -i ${`${clip.source}=s=1920x1080:r=30`} -f lavfi -i ${`sine=frequency=${clip.tone}:sample_rate=48000`} -t 5 -map 0:v -map 1:a -c:v libx264 -threads 2 -preset veryfast -pix_fmt yuv420p -g 60 -bf 2 -c:a aac -b:a 128k -shortest -movflags +faststart ${path}`
-  })
-)
-
 process.env.VITE_EDITOR_BENCH = 'true'
 await build({ root, logLevel: 'warn', build: { outDir, emptyOutDir: true } })
 const server = await preview({
@@ -41,36 +23,6 @@ const server = await preview({
   preview: { port: 0, strictPort: false },
 })
 const origin = server.resolvedUrls!.local[0]
-
-const instrument = () => {
-  const state = { commits: 0, longTasks: [] as number[], lastMove: 0 }
-  Object.assign(window, { trimoBench: state })
-  Object.assign(window, {
-    __REACT_DEVTOOLS_GLOBAL_HOOK__: {
-      supportsFiber: true,
-      isDisabled: false,
-      renderers: new Map(),
-      inject: () => 1,
-      checkDCE: () => {},
-      onScheduleFiberRoot: () => {},
-      onCommitFiberRoot: () => {
-        state.commits++
-      },
-      onCommitFiberUnmount: () => {},
-      onPostCommitFiberRoot: () => {},
-    },
-  })
-  new PerformanceObserver((list) =>
-    list.getEntries().forEach((entry) => state.longTasks.push(entry.duration))
-  ).observe({ type: 'longtask', buffered: true })
-  addEventListener(
-    'pointermove',
-    (event) => {
-      state.lastMove = performance.timeOrigin + event.timeStamp
-    },
-    { capture: true }
-  )
-}
 
 type Frame = {
   requestId: number
@@ -81,7 +33,6 @@ type Frame = {
 
 declare global {
   interface Window {
-    trimoBench: { commits: number; longTasks: number[]; lastMove: number }
     trimoEngine: {
       onFrame: (listener: (frame: Frame) => void) => () => void
     }
@@ -178,28 +129,15 @@ try {
   page.on('console', (message) => {
     if (message.type() === 'error') console.error(message.text())
   })
-  await page.addInitScript(instrument)
+  await page.addInitScript(instrument, 'editor')
   await page.goto(origin)
   await page.getByRole('button', { name: 'New project' }).first().click()
   await page.waitForURL(/\/editor\//)
   await page
     .locator('input[type=file][multiple]')
-    .setInputFiles([...clips.map((clip) => `${fixtures}/${clip.name}`), tone])
+    .setInputFiles([...clips, tone])
   await page.getByRole('button', { name: 'Add all' }).click()
-  await page.waitForFunction(
-    async () => {
-      const storage = await navigator.storage.getDirectory()
-      const proxies = await storage
-        .getDirectoryHandle('proxies')
-        .catch(() => null)
-      if (!proxies) return false
-      const names: string[] = []
-      for await (const name of proxies.keys()) names.push(name)
-      return names.length >= 3
-    },
-    null,
-    { timeout: 60_000, polling: 250 }
-  )
+  await waitForProxies(page)
   await sleep(2500)
   const projectUrl = page.url()
 

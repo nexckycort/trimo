@@ -1,5 +1,4 @@
 import { mkdir } from 'node:fs/promises'
-import { basename } from 'node:path'
 import { themes } from '@trimo/theme'
 import { exportFile, output, work } from './config'
 import { type Format, type Overlay, subtitles } from './overlay'
@@ -22,9 +21,9 @@ const capture = `${work}/capture.mkv`
 const preview: Rect = [413, 64, 1056, 594]
 const fpsReading = fps('hook', 'final')
 const badge =
-  fpsReading.median >= 59.5
+  fpsReading >= 59.5
     ? '60 FPS · tiempo real'
-    : `${Math.round(fpsReading.median)} FPS · tiempo real`
+    : `${Math.round(fpsReading)} FPS · tiempo real`
 
 const clampX = (x: number, w: number) =>
   Math.round(Math.min(Math.max(x, 0), 1920 - w))
@@ -61,7 +60,6 @@ const views: Record<string, (view: string) => Pane[]> = {
     insp: [1440, 40, 480, 293],
     inspLow: [1440, 160, 480, 293],
     text: [1440, 48, 480, 293],
-    status: [1440, 787, 480, 293],
   }),
   'trimo-linkedin': stacked(262, 884, 1080 / 380, {
     hook: [1360, 48, 560, 197],
@@ -77,10 +75,8 @@ const views: Record<string, (view: string) => Pane[]> = {
       insp: [480, 0, 1440, 810],
       inspLow: [480, 40, 1440, 810],
       text: [480, 0, 1440, 810],
-      tools: [0, 0, 1520, 855],
       preview: [380, 30, 1140, 641],
       status: [1280, 720, 640, 360],
-      wide: [0, 0, 1920, 1080],
     }
     const rect =
       name === 'timeline'
@@ -325,7 +321,7 @@ for (const edit of selected) {
     await Bun.$`ffmpeg -hide_banner -v error -y -threads 4 -ss ${shot.start} -t ${span + 0.2} -i ${shot.source} -an -filter_complex_threads 3 -filter_complex ${`${graph(edit, shot)};[v]ass=shot-${index}.ass[out]`} -map [out] -frames:v ${Math.round(seconds * 60)} -r 60 -c:v libx264 -preset veryfast -crf 17 -threads 4 -pix_fmt yuv420p ${chunk}`.cwd(
       dir
     )
-    chunks.push(`file '${basename(chunk)}'`)
+    chunks.push(`file '${chunk}'`)
   }
   await Bun.write(`${dir}/shots.txt`, chunks.join('\n'))
   await Bun.write(`${dir}/score.wav`, score(sections(edit.shots)))
