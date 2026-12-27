@@ -61,7 +61,7 @@ patch_module() {
 
 patch_module common 2 "video-graph.patch" androidx/media3/common VideoGraph
 classpath="$WORK/out-common:$classpath"
-patch_module exoplayer 17 "preview-cursor.patch playback-video-graph-wrapper.patch media-codec-video-renderer.patch media-codec-renderer.patch exo-player-impl-internal.patch" androidx/media3/exoplayer video/PlaybackVideoGraphWrapper video/MediaCodecVideoRenderer mediacodec/MediaCodecRenderer ExoPlayerImplInternal MediaPeriodQueue source/SampleStream source/ProgressiveMediaPeriod source/ClippingMediaPeriod source/TimeOffsetMediaPeriod
+patch_module exoplayer 23 "preview-cursor.patch playback-video-graph-wrapper.patch media-codec-video-renderer.patch media-codec-renderer.patch exo-player-impl-internal.patch" androidx/media3/exoplayer video/PlaybackVideoGraphWrapper video/MediaCodecVideoRenderer mediacodec/MediaCodecRenderer ExoPlayerImplInternal MediaPeriodQueue source/SampleStream source/ProgressiveMediaPeriod source/ClippingMediaPeriod source/TimeOffsetMediaPeriod
 classpath="$WORK/out-exoplayer:$classpath"
 patch_module effect 12 "multiple-input-video-graph.patch external-texture-manager.patch frame-dropping-shader-program.patch" androidx/media3/effect DefaultVideoCompositor MultipleInputVideoGraph ExternalTextureManager DefaultFrameDroppingShaderProgram
 patch_module transformer 5 "audio-graph.patch audio-graph-input.patch sequence-renderers-factory.patch batch-audio-decode.patch" androidx/media3/transformer AudioGraph AudioGraphInput SequenceRenderersFactory ExoAssetLoaderBaseRenderer DefaultDecoderFactory
