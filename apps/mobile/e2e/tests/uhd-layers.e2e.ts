@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
-import { test } from '@e2e-dev/mobile'
+import { type Device, test } from '@e2e-dev/mobile'
 import {
   addOverlay,
   type Asset,
@@ -9,7 +9,7 @@ import {
   insertClips,
   toProjectArchive,
 } from '@trimo/core'
-import { expect } from 'e2e'
+import { expect, type Screen } from 'e2e'
 import { adb, PACKAGE } from './support/adb.ts'
 import { freshApp, tapOnceSettled } from './support/app.ts'
 import { centerBrightness, pixelDifference } from './support/pixels.ts'
@@ -27,8 +27,10 @@ if (clip) {
     process.env.TRIMO_WAIT_FOR_PROXIES === '1'
       ? openProjectArchive
       : openArchiveBeforeOptimization
+  const returning = process.env.TRIMO_UHD_RETURN === '1'
+  const exercise = returning ? checkReturn : checkRelease
   for (const count of [1, 2, 3]) {
-    test(`UHD playback and seek with ${count} sources`, async ({
+    test(`UHD ${returning ? 'return' : 'playback and seek'} with ${count} sources`, async ({
       app,
       device,
       screen,
@@ -39,27 +41,62 @@ if (clip) {
       writeFileSync(local, archive(clip, count))
       await open(device, screen, local, name)
       expect(await screen.getByRole('button', 'Skip').isVisible()).toBe(false)
-      await tapOnceSettled(screen.getByRole('button', 'Play'))
-      await expect(screen.getByTestId('timecode')).toHaveValue(
-        /^00:0[1-9] \/ 00:12$/,
-        { timeout: 15000 }
-      )
-      await screen.getByRole('button', 'Pause').tap()
-      const preview = screen.getByTestId('preview')
-      const first = await preview.screenshot('start')
-      expect(centerBrightness(first)).toBeGreaterThan(12)
-      await scrubBy(screen, device, 1.4, 0.05)
-      await expect
-        .poll(async () =>
-          pixelDifference(first, await preview.screenshot('seek'))
-        )
-        .toBeGreaterThan(0.02)
+      await exercise(screen, device)
       const pid = adb(device, 'shell', 'pidof', PACKAGE).trim()
       expect(
         adb(device, 'logcat', '-d', `--pid=${pid}`, '-s', 'TrimoPreviewView:E')
       ).not.toContain('Playback error')
     })
   }
+}
+
+async function checkReturn(screen: Screen, device: Device) {
+  const preview = screen.getByTestId('preview')
+  const timecode = screen.getByTestId('timecode')
+  const sample = async (name: string) => preview.screenshot(name)
+  await scrubBy(screen, device, 1.5, 0.05)
+  const originalTime = await timecode.inputValue()
+  await expect
+    .poll(async () => centerBrightness(await sample('visible')))
+    .toBeGreaterThan(10)
+  const first = await sample('first')
+  await scrubBy(screen, device, 2.5, 0.05)
+  const movedTime = await timecode.inputValue()
+  let forward = first
+  await expect
+    .poll(async () => {
+      forward = await sample('ahead')
+      return pixelDifference(first, forward)
+    })
+    .toBeGreaterThan(0.035)
+  await scrubBy(screen, device, -2.5, 0.05)
+  await expect(timecode).toHaveValue(originalTime)
+  await expect
+    .poll(async () => pixelDifference(first, await sample('return')))
+    .toBeLessThan(0.02)
+  await scrubBy(screen, device, 2.5, 0.05)
+  await expect(timecode).toHaveValue(movedTime)
+  await expect
+    .poll(async () => pixelDifference(forward, await sample('again')))
+    .toBeLessThan(0.02)
+  await tapOnceSettled(screen.getByRole('button', 'Play'))
+  await expect(timecode).toHaveValue(/^00:0[6-9] /, { timeout: 15_000 })
+}
+
+async function checkRelease(screen: Screen, device: Device) {
+  await tapOnceSettled(screen.getByRole('button', 'Play'))
+  await expect(screen.getByTestId('timecode')).toHaveValue(
+    /^00:0[1-9] \/ 00:12$/,
+    { timeout: 15000 }
+  )
+  await screen.getByRole('button', 'Pause').tap()
+  const preview = screen.getByTestId('preview')
+  const first = await preview.screenshot('start')
+  expect(centerBrightness(first)).toBeGreaterThan(12)
+  await scrubBy(screen, device, 1.4, 0.05)
+  await expect
+    .poll(async () => pixelDifference(first, await preview.screenshot('seek')))
+    .toBeGreaterThan(0.02)
 }
 
 const archive = (uri: string, count: number) => {
