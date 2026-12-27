@@ -176,13 +176,7 @@ impl Estimator {
         let cy = (height - 1.0) / 2.0;
         let border_x = BORDER_SHARE * width;
         let border_y = BORDER_SHARE * height;
-        let (a, b) = if earlier == 0 {
-            let (first, second) = self.pyramids.split_at(1);
-            (&first[0], &second[0])
-        } else {
-            let (first, second) = self.pyramids.split_at(1);
-            (&second[0], &first[0])
-        };
+        let (a, b) = (frames.previous, frames.current);
         let window = &mut self.window;
         let mut count = 0;
         for index in 0..candidates {

@@ -354,6 +354,17 @@ mod tests {
     }
 
     #[test]
+    fn polygon_traced_twice_has_an_empty_center() {
+        let square = [(4., 4.), (28., 4.), (28., 28.), (4., 28.)];
+        let paints = [Paint {
+            color: [1, 2, 3],
+            geometry: Geometry::Polygon(square.repeat(2)),
+        }];
+        let rgba = rasterize(32, 32, &paints).unwrap();
+        assert_eq!(pixel(&rgba, 32, 16, 16)[3], 0);
+    }
+
+    #[test]
     fn polyline_has_round_caps_and_joins() {
         let paints = [Paint {
             color: [1, 2, 3],

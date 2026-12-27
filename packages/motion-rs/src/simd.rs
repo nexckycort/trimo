@@ -68,14 +68,6 @@ impl F32x4 {
         Self(v128_and(f32x4_le(self.0, other.0), f32x4_splat(1.0)))
     }
     #[inline(always)]
-    pub(crate) fn plus(self, a: Self, b: Self) -> Self {
-        Self(f32x4_add(self.0, f32x4_mul(a.0, b.0)))
-    }
-    #[inline(always)]
-    pub(crate) fn minus(self, a: Self, b: Self) -> Self {
-        Self(f32x4_sub(self.0, f32x4_mul(a.0, b.0)))
-    }
-    #[inline(always)]
     pub(crate) fn sqrt(self) -> Self {
         Self(f32x4_sqrt(self.0))
     }
@@ -208,14 +200,6 @@ impl F32x4 {
         Self(unsafe { _mm_and_ps(_mm_cmple_ps(self.0, other.0), _mm_set1_ps(1.0)) })
     }
     #[inline(always)]
-    pub(crate) fn plus(self, a: Self, b: Self) -> Self {
-        self.add(a.mul(b))
-    }
-    #[inline(always)]
-    pub(crate) fn minus(self, a: Self, b: Self) -> Self {
-        self.sub(a.mul(b))
-    }
-    #[inline(always)]
     pub(crate) fn sqrt(self) -> Self {
         Self(unsafe { _mm_sqrt_ps(self.0) })
     }
@@ -298,14 +282,6 @@ impl F32x4 {
         }))
     }
     #[inline(always)]
-    pub(crate) fn plus(self, a: Self, b: Self) -> Self {
-        self.add(a.mul(b))
-    }
-    #[inline(always)]
-    pub(crate) fn minus(self, a: Self, b: Self) -> Self {
-        self.sub(a.mul(b))
-    }
-    #[inline(always)]
     pub(crate) fn sqrt(self) -> Self {
         Self(core::array::from_fn(|lane| {
             crate::math::sqrt(self.0[lane] as f64) as f32
@@ -314,6 +290,18 @@ impl F32x4 {
     #[inline(always)]
     pub(crate) fn lanes(self) -> [f32; 4] {
         self.0
+    }
+}
+
+#[cfg(not(target_arch = "aarch64"))]
+impl F32x4 {
+    #[inline(always)]
+    pub(crate) fn plus(self, a: Self, b: Self) -> Self {
+        self.add(a.mul(b))
+    }
+    #[inline(always)]
+    pub(crate) fn minus(self, a: Self, b: Self) -> Self {
+        self.sub(a.mul(b))
     }
 }
 

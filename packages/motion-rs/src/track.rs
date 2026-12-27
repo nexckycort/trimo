@@ -63,20 +63,11 @@ fn read_patch(level: &Level, x: f64, y: f64, reach: isize, out: &mut [f32]) {
     let w10 = fx * (1.0 - fy);
     let w01 = (1.0 - fx) * fy;
     let w11 = fx * fy;
-    let inside = x0 - reach >= 0 && y0 - reach >= 0 && x0 + reach + 1 < w && y0 + reach + 1 < h;
     for j in 0..side {
         for i in 0..side {
             let px = x0 + i - reach;
             let py = y0 + j - reach;
             let target = (j * side + i) as usize;
-            if inside {
-                let at = (py * w + px) as usize;
-                out[target] = (w00 * image[at] as f64
-                    + w10 * image[at + 1] as f64
-                    + w01 * image[at + w as usize] as f64
-                    + w11 * image[at + w as usize + 1] as f64) as f32;
-                continue;
-            }
             let left = px.max(0).min(w - 1);
             let right = (px + 1).max(0).min(w - 1);
             let top = py.max(0).min(h - 1) * w;

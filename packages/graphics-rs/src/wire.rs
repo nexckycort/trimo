@@ -105,14 +105,48 @@ mod tests {
     #[test]
     fn decodes_every_kind_in_order() {
         let values = [
-            RECT, 1., 2., 3., 4., 5., 6., 7., 2., ELLIPSE, 0., 0., 0., 8., 8., 4., 4., POLYLINE,
+            RECT, 1., 2., 3., 4., 5., 6., 7., 2., ELLIPSE, 0., 0., 0., 8., 8., 4., 4., RING, 1.,
+            2., 3., 6., 7., 8., 9., 2., POLYGON, 4., 5., 6., 3., 0., 0., 5., 0., 5., 5., POLYLINE,
             9., 9., 9., 3., 2., 0., 0., 5., 5.,
         ];
         let paints = decode(&values).unwrap();
-        assert_eq!(paints.len(), 3);
+        assert_eq!(paints.len(), 5);
         assert_eq!(paints[0].color, [1, 2, 3]);
         assert_eq!(
+            paints[0].geometry,
+            Geometry::Rect {
+                x: 4.,
+                y: 5.,
+                width: 6.,
+                height: 7.,
+                radius: 2.
+            }
+        );
+        assert_eq!(
+            paints[1].geometry,
+            Geometry::Ellipse {
+                cx: 8.,
+                cy: 8.,
+                rx: 4.,
+                ry: 4.
+            }
+        );
+        assert_eq!(
             paints[2].geometry,
+            Geometry::Ring {
+                cx: 6.,
+                cy: 7.,
+                rx: 8.,
+                ry: 9.,
+                width: 2.
+            }
+        );
+        assert_eq!(
+            paints[3].geometry,
+            Geometry::Polygon(vec![(0., 0.), (5., 0.), (5., 5.)])
+        );
+        assert_eq!(
+            paints[4].geometry,
             Geometry::Polyline {
                 points: vec![(0., 0.), (5., 5.)],
                 width: 3.
