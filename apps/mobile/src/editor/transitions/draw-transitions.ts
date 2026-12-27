@@ -51,6 +51,8 @@ export const makeTransitionPaints = (colors: Palette) => {
 export const drawTransitions = (
   canvas: SkCanvas,
   input: {
+    first: number
+    limit: number
     clips: readonly PlacedClip[]
     width: number
     selectedIndex: number
@@ -62,16 +64,16 @@ export const drawTransitions = (
   'worklet'
   const paints = input.paints
   const centerY = TRACK_TOP + TRACK_HEIGHT / 2
-  input.clips.forEach((clip, index) => {
-    if (index === input.clips.length - 1) return
+  for (let index = input.first; index + 1 < input.limit; index++) {
+    const clip = input.clips[index]!
     const left = input.edgePx(index + 1, 'start')
     const right = input.edgePx(index, 'end') + CLIP_GAP
-    if (right < 0 || left > input.width) return
+    if (right < 0 || left > input.width) continue
     if (right - left > CLIP_GAP) {
       paints.rect.setXYWH(left, TRACK_TOP, right - left, TRACK_HEIGHT)
       canvas.drawRect(paints.rect, paints.overlap)
     }
-    if (!showsCut(input.clips, index, input.selectedIndex)) return
+    if (!showsCut(input.clips, index, input.selectedIndex)) continue
     const centerX = (left + right) / 2
     paints.rect.setXYWH(
       centerX - TRANSITION_BUTTON / 2,
@@ -92,5 +94,5 @@ export const drawTransitions = (
       clip.transitionUs > 0 ? paints.appliedGlyph : paints.glyph
     )
     canvas.restore()
-  })
+  }
 }

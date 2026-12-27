@@ -1,6 +1,6 @@
 import type { PlacedClip } from '@trimo/core'
 import { clipSourceUs } from '../timing/timing-geometry'
-import { TRACK_HEIGHT } from './geometry'
+import { clipBound, TRACK_HEIGHT } from './geometry'
 
 const DETAIL_STEPS_US = [250_000, 500_000]
 const MAX_DETAIL_THUMBS = 48
@@ -19,8 +19,9 @@ export const detailRanges = (
   stepUs: number
 ): DetailRange[] => {
   const spans = clips
-    .filter(
-      (clip) => clip.endUs > viewUs - reachUs && clip.startUs < viewUs + reachUs
+    .slice(
+      clipBound(clips, Math.floor(viewUs - reachUs) + 1, 'endUs'),
+      clipBound(clips, viewUs + reachUs, 'startUs')
     )
     .map((clip) => {
       const ends = [

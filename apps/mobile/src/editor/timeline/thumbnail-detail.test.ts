@@ -51,3 +51,13 @@ test('detail is capped so a long visible stretch cannot start a decode storm', (
     )[0]?.count
   ).toBe(48)
 })
+
+test('detail excludes a clip touching the left boundary but keeps fractional overlaps', () => {
+  expect(detailRanges(clips, 11_000_000, 1_000_000, 500_000)).toEqual([
+    { assetId: 'b', startUs: 0, count: 4 },
+  ])
+  expect(detailRanges(clips, 11_000_000, 1_000_000.5, 500_000)).toEqual([
+    { assetId: 'a', startUs: 9_500_000, count: 1 },
+    { assetId: 'b', startUs: 0, count: 5 },
+  ])
+})

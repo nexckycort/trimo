@@ -35,6 +35,8 @@ import {
   spanEndUs,
   spanStartUs,
   CLIP_GAP,
+  clipBound,
+  pxToUs,
   FILTER_HEIGHT,
   HANDLE_WIDTH,
   OVERLAY_HEIGHT,
@@ -605,9 +607,17 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
   drawRuler(canvas, frame, originX)
 
   const lifted = liftedIndex(frame.reorder, frame.clips)
-  frame.clips.forEach((_, index) => {
+  const shifted = lifted >= 0 || frame.trim.deltaUs !== 0
+  const radiusUs = pxToUs(frame.width / 2 + 1, frame.pxPerSecond)
+  const first = shifted
+    ? 0
+    : clipBound(frame.clips, frame.viewUs - radiusUs, 'endUs')
+  const limit = shifted
+    ? frame.clips.length
+    : clipBound(frame.clips, frame.viewUs + radiusUs, 'startUs')
+  for (let index = first; index < limit; index++) {
     if (index !== lifted) drawClip(canvas, frame, originX, index)
-  })
+  }
 
   if (lifted >= 0) {
     canvas.save()
@@ -643,6 +653,8 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
 
   if (lifted < 0)
     drawTransitions(canvas, {
+      first,
+      limit,
       clips: frame.clips,
       width: frame.width,
       selectedIndex: frame.selectedIndex,

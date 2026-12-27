@@ -248,21 +248,39 @@ export const snapDeltaUs = (
   return Math.abs(shiftUs) <= thresholdUs ? deltaUs + shiftUs : deltaUs
 }
 
+export const clipBound = (
+  clips: readonly Pick<PlacedClip, 'startUs' | 'endUs'>[],
+  timeUs: number,
+  edge: 'startUs' | 'endUs'
+) => {
+  'worklet'
+  let low = 0
+  let high = clips.length
+  while (low < high) {
+    const mid = (low + high) >>> 1
+    if (clips[mid]![edge] < timeUs) low = mid + 1
+    else high = mid
+  }
+  return low
+}
+
 export const clipEdgeNearUs = (
   timeUs: number,
   clips: readonly { startUs: number; endUs: number }[],
   thresholdUs: number
 ) => {
   'worklet'
-  const edgeUs = clips.reduce((bestUs, clip) => {
+  const first = Math.max(0, clipBound(clips, timeUs, 'endUs') - 1)
+  let edgeUs = Infinity
+  for (let index = first; index < clips.length; index++) {
+    const clip = clips[index]!
     const nearUs =
       Math.abs(clip.startUs - timeUs) <= Math.abs(clip.endUs - timeUs)
         ? clip.startUs
         : clip.endUs
-    return Math.abs(nearUs - timeUs) < Math.abs(bestUs - timeUs)
-      ? nearUs
-      : bestUs
-  }, Infinity)
+    if (Math.abs(nearUs - timeUs) < Math.abs(edgeUs - timeUs)) edgeUs = nearUs
+    if (clip.startUs >= timeUs) break
+  }
   return Math.abs(edgeUs - timeUs) <= thresholdUs ? edgeUs : null
 }
 

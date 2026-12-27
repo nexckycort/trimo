@@ -1,6 +1,11 @@
-export type JobPriority = 'user' | 'preview' | 'proxy'
+export type JobPriority = 'user' | 'preview' | 'detail' | 'proxy'
 
-const RANKS: Record<JobPriority, number> = { user: 0, preview: 1, proxy: 2 }
+const RANKS: Record<JobPriority, number> = {
+  user: 0,
+  preview: 1,
+  detail: 2,
+  proxy: 3,
+}
 
 type Job = { rank: number; run: () => Promise<void> }
 

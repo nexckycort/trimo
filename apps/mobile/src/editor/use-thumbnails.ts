@@ -4,14 +4,12 @@ import { useEffect, useRef } from 'react'
 import { useSharedValue } from 'react-native-reanimated'
 import { scheduleOnUI } from 'react-native-worklets'
 import { TrimoEngine } from 'trimo-engine'
-import { thumbnailJobs } from '@/lib/job-queue'
 import { useProxies } from './proxy-store'
+import { loadThumbnailPasses } from './thumbnail-passes'
 
 export type AssetThumbnails = { images: SkImage[]; stepUs: number }
 
 export const THUMB_SIZE = 160
-const MAX_THUMBS = 60
-const FIRST_PASS_THUMBS = 8
 const DECODE_BATCH = 6
 const MAX_ATTEMPTS = 3
 const RETRY_DELAY_MS = 3000
@@ -32,10 +30,12 @@ export const useThumbnails = (assets: Record<string, Asset>) => {
   )
 
   useEffect(() => {
+    requested.current.forEach((id) => {
+      if (!(id in assets)) requested.current.delete(id)
+    })
     const gone = Object.keys(loaded.current).filter((id) => !(id in assets))
     if (gone.length > 0) {
       disposeLater(gone.map((id) => loaded.current[id]!))
-      gone.forEach((id) => requested.current.delete(id))
       loaded.current = Object.fromEntries(
         Object.entries(loaded.current).filter(([id]) => id in assets)
       )
@@ -50,17 +50,20 @@ export const useThumbnails = (assets: Record<string, Asset>) => {
       if (previous) disposeLater([previous])
     }
     const load = (asset: Asset, attempt: number) =>
-      thumbnailJobs
-        .run('preview', () =>
-          loadThumbnails(asset, (result) => show(asset, result))
+      loadThumbnailPasses(
+        asset,
+        () => wanted(asset),
+        async (timesUs, stepUs) => {
+          const uri = useProxies.getState().uris[asset.id] ?? asset.uri
+          show(asset, await thumbnailsAt(uri, timesUs, stepUs))
+        }
+      ).catch(() => {
+        if (attempt + 1 >= MAX_ATTEMPTS) return
+        setTimeout(
+          () => wanted(asset) && load(asset, attempt + 1),
+          RETRY_DELAY_MS * (attempt + 1)
         )
-        .catch(() => {
-          if (attempt + 1 >= MAX_ATTEMPTS) return
-          setTimeout(
-            () => wanted(asset) && load(asset, attempt + 1),
-            RETRY_DELAY_MS * (attempt + 1)
-          )
-        })
+      })
     Object.values(assets)
       .filter((asset) => asset.kind !== 'audio' && !wanted(asset))
       .forEach((asset) => {
@@ -70,31 +73,6 @@ export const useThumbnails = (assets: Record<string, Asset>) => {
   }, [assets, thumbnails])
 
   return thumbnails
-}
-
-const loadThumbnails = async (
-  asset: Asset,
-  show: (thumbnails: AssetThumbnails) => void
-) => {
-  const uri = useProxies.getState().uris[asset.id] ?? asset.uri
-  show(await thumbnailsAt(uri, [0], Number.POSITIVE_INFINITY))
-  if (asset.kind === 'image') return
-  const stepUs = Math.max(1_000_000, Math.ceil(asset.durationUs / MAX_THUMBS))
-  const timesUs = Array.from(
-    { length: Math.max(1, Math.ceil(asset.durationUs / stepUs)) },
-    (_, i) => i * stepUs
-  )
-  if (timesUs.length === 1) return
-  const stride = Math.ceil(timesUs.length / FIRST_PASS_THUMBS)
-  if (stride > 1)
-    show(
-      await thumbnailsAt(
-        uri,
-        timesUs.filter((_, i) => i % stride === 0),
-        stepUs * stride
-      )
-    )
-  show(await thumbnailsAt(uri, timesUs, stepUs))
 }
 
 const thumbnailsAt = async (

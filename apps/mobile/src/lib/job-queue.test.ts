@@ -53,6 +53,25 @@ describe('createJobQueue', () => {
     expect(started).toEqual(['user', 'preview', 'proxy'])
   })
 
+  test('timeline previews pass queued library covers in order', async () => {
+    const queue = createJobQueue()
+    const started: string[] = []
+    const add = (priority: 'detail' | 'preview', name: string) =>
+      queue.run(priority, async () => started.push(name))
+    await Promise.all([
+      add('detail', 'active cover'),
+      add('detail', 'next cover'),
+      add('preview', 'first clip'),
+      add('preview', 'second clip'),
+    ])
+    expect(started).toEqual([
+      'active cover',
+      'first clip',
+      'second clip',
+      'next cover',
+    ])
+  })
+
   test('holds background jobs but not user jobs', async () => {
     const queue = createJobQueue()
     const started: string[] = []
@@ -77,7 +96,9 @@ describe('createJobQueue', () => {
     const queue = createJobQueue()
     const failed = queue.run('preview', () => Promise.reject(new Error('no')))
 
-    await expect(failed).rejects.toThrow('no')
+    expect(await failed.catch((error: unknown) => error)).toEqual(
+      new Error('no')
+    )
     expect(await queue.run('preview', async () => 7)).toBe(7)
   })
 })

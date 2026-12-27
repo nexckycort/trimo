@@ -6,6 +6,7 @@ import {
   layoutClips,
 } from '@trimo/core'
 import {
+  clipBound,
   clipEdgeNearUs,
   EDGE_SCROLL_PX_PER_SECOND,
   EDGE_SCROLL_ZONE,
@@ -274,6 +275,22 @@ describe('clipEdgeNearUs', () => {
     expect(clipEdgeNearUs(30_000, edges, 100_000)).toBe(0)
   })
 
+  test('matches an ordered scan across overlaps, ties and both ends', () => {
+    const track = Array.from({ length: 50 }, (_, i) => ({
+      startUs: i * 1000,
+      endUs: (i + 1) * 1000 + (i % 3) * 100,
+    }))
+    const points = track.flatMap((clip) => [clip.startUs, clip.endUs])
+    for (let time = -1000; time <= 52000; time += 25) {
+      const expected = points.reduce((nearest, point) =>
+        Math.abs(time - point) < Math.abs(time - nearest) ? point : nearest
+      )
+      expect(clipEdgeNearUs(time, track, 500)).toBe(
+        Math.abs(time - expected) <= 500 ? expected : null
+      )
+    }
+  })
+
   test('leaves times away from every edge alone', () => {
     expect(clipEdgeNearUs(3_000_000, edges, 100_000)).toBeNull()
     expect(clipEdgeNearUs(1_000_000, [], 100_000)).toBeNull()
@@ -342,4 +359,20 @@ describe('playhead ranges', () => {
   test('a range too short to split never matches', () => {
     expect(insideRanges([500, 400], 450)).toBe(false)
   })
+})
+
+test('visible bounds include both sides of overlaps and cuts', () => {
+  const placed = Array.from({ length: 1000 }, (_, index) => ({
+    startUs: index * 1000,
+    endUs: (index + 1) * 1000 + (index % 2) * 300,
+  }))
+  for (const left of [-3000, 0, 999, 1000, 2000, 2299, 2300, 350123, 1002000]) {
+    const right = left + 1200
+    const first = clipBound(placed, left, 'endUs')
+    const limit = clipBound(placed, right, 'startUs')
+    expect(placed.slice(first, limit)).toEqual(
+      placed.filter((clip) => clip.endUs >= left && clip.startUs < right)
+    )
+  }
+  expect(clipBound([], 0, 'startUs')).toBe(0)
 })
