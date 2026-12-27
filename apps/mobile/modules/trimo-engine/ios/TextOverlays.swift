@@ -4,19 +4,39 @@ import CoreImage.CIFilterBuiltins
 import CoreMedia
 import Foundation
 
-struct TextLayer {
-  let rendered: CIImage
-  let placed: CIImage
-  let canvas: CGSize
-  let text: TimelineText
-  let maxSize: Double
-  let keyframes: Keyframes
-  let effects: TextEffects
+final class TextLayer {
   let timeRange: CMTimeRange
-  let opacity = CIFilter.colorMatrix()
+  private let text: TimelineText
+  private let canvas: CGSize
+  private let maxSize: Double
+  private let keyframes: Keyframes
+  private lazy var opacity = CIFilter.colorMatrix()
+  private var drawn: DrawnText?
+  private var prepared = false
+
+  init(_ text: TimelineText, canvas: CGSize) {
+    self.text = text
+    self.canvas = canvas
+    maxSize = text.maxSize
+    keyframes = text.animation
+    timeRange = CMTimeRange(start: cmTime(us: text.startUs), end: cmTime(us: text.endUs))
+  }
+
+  func hide() {
+    drawn = nil
+    prepared = false
+  }
+
+  func prepare() {
+    guard !prepared else { return }
+    prepared = true
+    TextBitmaps.prepare(text, size: maxSize, canvas: canvas)
+  }
 
   func image(at time: CMTime) -> CIImage {
-    guard !keyframes.isEmpty || text.isAnimated else { return placed }
+    drawn = drawn ?? DrawnText(text, maxSize: maxSize, canvas: canvas)
+    guard let drawn else { return .empty() }
+    guard !keyframes.isEmpty || text.isAnimated else { return drawn.placed }
     let timeUs = time.microseconds
     let values = keyframes.isEmpty
       ? SIMD8(text.x, text.y, text.size, 0, 0, 0, 0, 0)
@@ -24,9 +44,9 @@ struct TextLayer {
     let animation = text.isAnimated ? TextAnimationState(text: text, timeUs: timeUs) : TextAnimationState()
     guard animation.opacity > 0 else { return .empty() }
     let scale = CGFloat(values[2] / maxSize * animation.scale)
-    let moved = effects.image(animation).transformed(by: CGAffineTransform(
-      translationX: -rendered.extent.width / 2,
-      y: -rendered.extent.height / 2
+    let moved = drawn.effects.image(animation).transformed(by: CGAffineTransform(
+      translationX: -drawn.rendered.extent.width / 2,
+      y: -drawn.rendered.extent.height / 2
     )
     .concatenating(CGAffineTransform(scaleX: scale, y: scale))
     .concatenating(text.turn(adding: animation.rotation))
@@ -40,51 +60,67 @@ struct TextLayer {
   }
 }
 
-enum TextOverlays {
-  private static let lock = NSLock()
-  private static var bitmaps: [BitmapKey: RenderedText] = [:]
+private struct DrawnText {
+  let rendered: CIImage
+  let placed: CIImage
+  let effects: TextEffects
 
-  static func render(_ texts: [TimelineText], into canvas: CGSize) -> [TextLayer] {
-    let cached = lock.withLock { bitmaps }
-    var used: [BitmapKey: RenderedText] = [:]
-    let layers = texts.compactMap { text -> TextLayer? in
-      let keyframes = text.animation
-      let maxSize = text.maxSize
-      let key = BitmapKey(text, size: maxSize, canvas: canvas)
-      guard let bitmap = used[key] ?? cached[key] ?? TextRenderer.render(text, size: maxSize, canvas: canvas) else {
-        return nil
-      }
-      used[key] = bitmap
-      let image = CIImage(cgImage: bitmap.image)
-      let originX = (CGFloat(text.x) * canvas.width - image.extent.width / 2).rounded()
-      let originY = ((1 - CGFloat(text.y)) * canvas.height - image.extent.height / 2).rounded()
-      let placed = (text.rotation ?? 0) == 0
-        ? image.transformed(by: CGAffineTransform(translationX: originX, y: originY))
-        : image.transformed(by: CGAffineTransform(translationX: -image.extent.width / 2, y: -image.extent.height / 2)
-          .concatenating(text.turn())
-          .concatenating(CGAffineTransform(
-            translationX: CGFloat(text.x) * canvas.width,
-            y: (1 - CGFloat(text.y)) * canvas.height
-          )))
-      return TextLayer(
-        rendered: image,
-        placed: placed,
-        canvas: canvas,
-        text: text,
-        maxSize: maxSize,
-        keyframes: keyframes,
-        effects: TextEffects(
-          rendered: image,
-          fontSize: bitmap.fontSize,
-          halo: bitmap.halo,
-          reveal: bitmap.reveal,
-          color: CIColor(cgColor: TextRenderer.color(hex: text.color))
-        ),
-        timeRange: CMTimeRange(start: cmTime(us: text.startUs), end: cmTime(us: text.endUs))
-      )
+  init?(_ text: TimelineText, maxSize: Double, canvas: CGSize) {
+    guard let bitmap = TextBitmaps.bitmap(of: text, size: maxSize, canvas: canvas) else { return nil }
+    let image = CIImage(cgImage: bitmap.image)
+    let originX = (CGFloat(text.x) * canvas.width - image.extent.width / 2).rounded()
+    let originY = ((1 - CGFloat(text.y)) * canvas.height - image.extent.height / 2).rounded()
+    rendered = image
+    placed = (text.rotation ?? 0) == 0
+      ? image.transformed(by: CGAffineTransform(translationX: originX, y: originY))
+      : image.transformed(by: CGAffineTransform(translationX: -image.extent.width / 2, y: -image.extent.height / 2)
+        .concatenating(text.turn())
+        .concatenating(CGAffineTransform(
+          translationX: CGFloat(text.x) * canvas.width,
+          y: (1 - CGFloat(text.y)) * canvas.height
+        )))
+    effects = TextEffects(
+      rendered: image,
+      fontSize: bitmap.fontSize,
+      halo: bitmap.halo,
+      reveal: bitmap.reveal,
+      color: CIColor(cgColor: TextRenderer.color(hex: text.color))
+    )
+  }
+}
+
+enum TextBitmaps {
+  private static let budgetBytes = 32 * 1024 * 1024
+  private static let lock = NSLock()
+  private static let queue = DispatchQueue(label: "trimo.text-bitmaps", qos: .userInitiated)
+  private static var held: [BitmapKey: (rendered: RenderedText, usedAt: Int)] = [:]
+  private static var bytes = 0
+  private static var uses = 0
+
+  static func bitmap(of text: TimelineText, size: Double, canvas: CGSize) -> RenderedText? {
+    let key = BitmapKey(text, size: size, canvas: canvas)
+    if let known = lock.withLock({ use(key) }) { return known }
+    guard let rendered = TextRenderer.render(text, size: size, canvas: canvas) else { return nil }
+    lock.withLock { hold(rendered, for: key) }
+    return rendered
+  }
+
+  static func prepare(_ text: TimelineText, size: Double, canvas: CGSize) {
+    queue.async { _ = bitmap(of: text, size: size, canvas: canvas) }
+  }
+
+  private static func use(_ key: BitmapKey) -> RenderedText? {
+    uses += 1
+    held[key]?.usedAt = uses
+    return held[key]?.rendered
+  }
+
+  private static func hold(_ rendered: RenderedText, for key: BitmapKey) {
+    bytes += rendered.bytes - (held.updateValue((rendered, uses), forKey: key)?.rendered.bytes ?? 0)
+    while bytes > budgetBytes, held.count > 1, let oldest = held.min(by: { $0.value.usedAt < $1.value.usedAt }) {
+      held[oldest.key] = nil
+      bytes -= oldest.value.rendered.bytes
     }
-    lock.withLock { bitmaps = used }
-    return layers
   }
 
   private struct BitmapKey: Hashable {

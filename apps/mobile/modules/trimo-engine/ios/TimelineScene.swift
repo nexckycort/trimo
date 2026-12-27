@@ -19,6 +19,7 @@ final class TimelineScene {
   private var videoLayers: [VideoLayer]
   private let transitions: [Int: TransitionLayer]
   private let overlays: [OverlayLayer]
+  private static let textLead = CMTime(value: 1, timescale: 1)
   private let texts: [TextLayer]
   private let filters: [FilterLayer]
   private let backdrop: Backdrop
@@ -50,7 +51,7 @@ final class TimelineScene {
       )
     }
     overlays = built.overlays.map { OverlayLayer(source: $0, canvas: canvas) }
-    texts = TextOverlays.render(built.texts, into: canvas)
+    texts = built.texts.map { TextLayer($0, canvas: canvas) }
     filters = built.filters.compactMap(FilterLayer.init)
     let backdrop = Backdrop(built.background, canvas: canvas)
     self.backdrop = backdrop
@@ -85,7 +86,11 @@ final class TimelineScene {
       layer.timeRange.containsTime(time) ? layer.filter.apply(to: image) : image
     }
     let frame = texts.reduce(graded) { image, text in
-      text.timeRange.containsTime(time) ? text.image(at: time).composited(over: image) : image
+      guard text.timeRange.containsTime(time) else {
+        text.timeRange.containsTime(time + Self.textLead) ? text.prepare() : text.hide()
+        return image
+      }
+      return text.image(at: time).composited(over: image)
     }
     return frame.cropped(to: background.extent)
   }

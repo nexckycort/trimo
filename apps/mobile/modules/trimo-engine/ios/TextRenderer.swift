@@ -11,6 +11,8 @@ struct RenderedText {
   let fontSize: CGFloat
   let halo: CIImage?
   let reveal: TextReveal?
+
+  var bytes: Int { image.bytesPerRow * image.height * (halo == nil ? 1 : 2) }
 }
 
 enum TextRenderer {
