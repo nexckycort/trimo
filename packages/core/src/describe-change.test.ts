@@ -3,7 +3,8 @@ import { setClipVolume } from './audio.ts'
 import { setClipSpeed } from './clip-timing.ts'
 import { moveClipToOverlay } from './clip-to-overlay.ts'
 import { describeChange } from './describe-change.ts'
-import { setClipTransformAt } from './keyframes.ts'
+import { videoAsset } from './fixtures.test-support.ts'
+import { addKeyframe, setClipTransformAt } from './keyframes.ts'
 import { createProject } from './project.ts'
 import { addText } from './text.ts'
 import {
@@ -14,20 +15,11 @@ import {
   trimClip,
 } from './timeline.ts'
 
-const asset = (id: string) => ({
-  id,
-  uri: `file:///media/${id}.mp4`,
-  kind: 'video' as const,
-  durationUs: 4_000_000,
-  width: 1920,
-  height: 1080,
-})
-
 const project = insertClips(
   createProject({ id: 'p1', name: 'Test', now: 0 }),
   [
-    { clipId: 'clip-1', asset: asset('a1') },
-    { clipId: 'clip-2', asset: asset('a2') },
+    { clipId: 'clip-1', asset: videoAsset('a1', 4_000_000) },
+    { clipId: 'clip-2', asset: videoAsset('a2', 4_000_000) },
   ],
   0
 )
@@ -71,22 +63,26 @@ describe('describeChange', () => {
   })
 
   const keyframed = setClipTransformAt(
-    setClipTransformAt(project, 'clip-1', 0, { rotation: 8 }),
+    addKeyframe(project, { kind: 'clip', id: 'clip-1' }, 0),
     'clip-1',
     2_000_000,
     { rotation: 20 }
   )
 
   test('names a speed change that rescales keyframes', () => {
-    expect(
-      describeChange(keyframed, setClipSpeed(keyframed, 'clip-1', 2))
-    ).toBe('speed')
+    const sped = setClipSpeed(keyframed, 'clip-1', 2)
+    expect(sped.clips[0]?.keyframes.map((key) => key.offsetUs)).toEqual([
+      0, 1_000_000,
+    ])
+    expect(describeChange(keyframed, sped)).toBe('speed')
   })
 
   test('names a start trim that shifts keyframes', () => {
-    expect(
-      describeChange(keyframed, trimClip(keyframed, 'clip-1', 'start', 500_000))
-    ).toBe('trim')
+    const trimmed = trimClip(keyframed, 'clip-1', 'start', 500_000)
+    expect(trimmed.clips[0]?.keyframes.map((key) => key.offsetUs)).toEqual([
+      -500_000, 1_500_000,
+    ])
+    expect(describeChange(keyframed, trimmed)).toBe('trim')
   })
 
   test('names a clip moved to an overlay', () => {

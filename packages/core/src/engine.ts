@@ -157,7 +157,7 @@ export const toEngineTimeline = (
   edited: Project,
   previewUris: Readonly<Record<string, string>> = {},
   stabilizationUris: Readonly<Record<string, string>> = {},
-  options: { allowAudioWithoutMain?: boolean } = {}
+  options: { allowAudioWithoutMain?: boolean; staticTransforms?: boolean } = {}
 ): EngineTimeline => {
   const { project, runs } = sceneOf(edited)
   const placed = layoutClips(project.clips)
@@ -198,7 +198,9 @@ export const toEngineTimeline = (
         lut: engineLut(project, clip),
         width: asset.width,
         height: asset.height,
-        ...animatedClipTransform(clip, fades),
+        ...(options.staticTransforms
+          ? { transform: clip.transform, keyframes: [] }
+          : animatedClipTransform(clip, fades)),
         crop: clip.crop,
         flipX: clip.flipX,
         flipY: clip.flipY,

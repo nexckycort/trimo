@@ -6,7 +6,7 @@ export type CubeLut = {
   values: Float32Array
 }
 
-export type ParsedCube = { _tag: 'Ok'; lut: CubeLut } | { _tag: 'Invalid' }
+type ParsedCube = { _tag: 'Ok'; lut: CubeLut } | { _tag: 'Invalid' }
 
 export const STORED_LUT_SIZE = 33
 

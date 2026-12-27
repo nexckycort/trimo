@@ -168,7 +168,9 @@ describe('project transfer manifests', () => {
       Option.isNone(
         decodeTransferManifest({
           ...manifest,
-          files: [{ path: '../bad', bytes: 1, kind: 'video' }],
+          files: manifest.files.map((file) =>
+            file.kind === 'video' ? { ...file, path: '../bad' } : file
+          ),
         })
       )
     ).toBe(true)

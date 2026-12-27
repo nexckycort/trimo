@@ -22,7 +22,7 @@ const ids = () => {
 
 describe('addImported', () => {
   const project = createProject({ id: 'p', name: 'P', now: 0 })
-  const clipAsset = makeAsset('v', 'video', 4_000_000)
+  const clipAsset = makeAsset('v', 'video', 4_000_000, 1920, 1080)
   const photo = makeAsset('i', 'image', IMAGE_CLIP_US, 800, 600)
   const song = makeAsset('s', 'audio', 10_000_000, 0, 0)
   const voice = makeAsset('w', 'audio', 3_000_000, 0, 0)
@@ -39,8 +39,8 @@ describe('addImported', () => {
 
   test('the first clip sets the canvas to its shape', () => {
     expect(addImported(project, [clipAsset], ids()).canvas).toMatchObject({
-      width: 1080,
-      height: 1920,
+      width: 1920,
+      height: 1080,
     })
   })
 
@@ -86,7 +86,14 @@ describe('removeAssets', () => {
   ])
 
   test('removing an asset leaves the timeline alone', () => {
-    const next = removeAssets(project, ['v'])
+    const edited = addImported(
+      project,
+      [makeAsset('other', 'video', 1_000_000)],
+      ids()
+    )
+    const next = removeAssets(edited, ['v'])
+    expect(edited.clips).toHaveLength(1)
+    expect(next.clips).toEqual(edited.clips)
     expect(next.assets.v).toBeUndefined()
     expect(next.assets.w).toBeDefined()
   })

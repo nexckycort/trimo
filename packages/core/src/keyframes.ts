@@ -329,7 +329,7 @@ const patchPlacement = (
 
 const lerp = (from: number, to: number, t: number) => from + (to - from) * t
 
-const lerpDegrees = (from: number, to: number, t: number) =>
+export const lerpDegrees = (from: number, to: number, t: number) =>
   wrapDegrees(from + wrapDegrees(to - from) * t)
 
 const wrapDegrees = (degrees: number) => {

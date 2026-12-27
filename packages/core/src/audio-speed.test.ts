@@ -187,13 +187,16 @@ describe('a sped audio clip', () => {
   test('grows up to the next clip and no further', () => {
     const speeds = [0.3, 0.7, 1.1, 1.3, 3]
     speeds.forEach((speed) => {
+      const original = sped(speed)
+      const limitUs = audioClipEndUs(clipOf(original)) - 250_000
       const project = withNeighbors(
-        trimAudioClip(sped(speed), 'music', 'end', -500_000),
-        neighbor(40_000_001)
+        trimAudioClip(original, 'music', 'end', -500_000),
+        neighbor(limitUs)
       )
       const grown = trimAudioClip(project, 'music', 'end', 60_000_000)
-
-      expect(audioClipEndUs(clipOf(grown))).toBeLessThanOrEqual(40_000_001)
+      const endUs = audioClipEndUs(clipOf(grown))
+      expect(endUs).toBeLessThanOrEqual(limitUs)
+      expect(endUs).toBeGreaterThan(limitUs - Math.ceil(1 / speed))
     })
   })
 
@@ -258,20 +261,12 @@ describe('engine timeline', () => {
   })
 
   test('cuts a sped clip at the end of the project in source time', () => {
-    const project = setAudioClipSpeed(
-      withSong(8_000_000, 3_000_000),
+    const cut = setAudioClipSpeed(
+      withSong(8_000_001, 3_000_000, 1_000_000),
       'music',
       2
     )
-    const cut = {
-      ...project,
-      texts: [],
-      audioClips: project.audioClips.map((clip) => ({
-        ...clip,
-        startUs: 1_000_000,
-      })),
-    }
-
+    expect(clipOf(cut).outUs).toBe(8_000_001)
     expect(projectEndUs(cut)).toBe(5_000_000)
     expect(audioOf(cut)).toMatchObject({ outUs: 8_000_000, speed: 2 })
   })

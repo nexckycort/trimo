@@ -76,11 +76,7 @@ export const TransferManifest = TransferManifestBase.check(
       ) &&
       new Set(manifest.files.map((file) => file.path)).size ===
         manifest.files.length &&
-      manifest.files.every(
-        (file) =>
-          isTransferPath(file.path) &&
-          (file.path !== 'project.json' || file.kind === 'project')
-      )
+      manifest.files.every((file) => isTransferPath(file.path))
   )
 )
 export type TransferManifest = typeof TransferManifest.Type
@@ -184,10 +180,7 @@ export const isTransferPath = (path: string) => {
   if (directory === 'media') {
     const extension = archiveExtension(filename)
     const id = extension ? filename.slice(0, -extension.length) : filename
-    return (
-      isSafeArchiveId(id) &&
-      (!extension || /^\.[A-Za-z0-9]{1,8}$/.test(extension))
-    )
+    return isSafeArchiveId(id)
   }
   if (directory === 'fonts')
     return (

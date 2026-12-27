@@ -11,7 +11,7 @@ import {
 
 export const MAX_AUDIO_TRACKS = 3
 
-export const DEFAULT_AUDIO_TRACK: AudioTrack = { muted: false }
+const DEFAULT_AUDIO_TRACK: AudioTrack = { muted: false }
 
 export const audioClipEndUs = (clip: AudioClip) =>
   clip.startUs + audioClipDurationUs(clip)
@@ -248,8 +248,7 @@ export const duplicateAudioClip = (
     id: newClipId,
     startUs,
     track:
-      freeAudioTrack(project, span, clip.track) ??
-      placementTrack(project, span),
+      freeAudioTrack(project, span, clip.track) ?? soonestFreeTrack(project),
   }
   return {
     ...project,

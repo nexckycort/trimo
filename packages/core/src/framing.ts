@@ -1,4 +1,5 @@
 import { clipTransformAt, setClipTransformAt } from './keyframes.ts'
+import { updateClip } from './look.ts'
 import { flipMask } from './mask.ts'
 import type { Clip, Crop, Project } from './project.ts'
 import { clamp, layoutClips } from './timeline.ts'
@@ -64,7 +65,7 @@ export const setClipCrop = (
   clipId: string,
   crop: Crop
 ): Project =>
-  updateFraming(project, clipId, (clip) => {
+  updateClip(project, clipId, (clip) => {
     const next = normalizeCrop(crop)
     return CROP_EDGES.every((edge) => next[edge] === clip.crop[edge])
       ? clip
@@ -76,7 +77,7 @@ export const flipClip = (
   clipId: string,
   axis: FlipAxis
 ): Project =>
-  updateFraming(project, clipId, (clip) => ({
+  updateClip(project, clipId, (clip) => ({
     ...clip,
     ...(axis === 'x' ? { flipX: !clip.flipX } : { flipY: !clip.flipY }),
     ...(clip.mask && { mask: flipMask(clip.mask, axis) }),
@@ -126,18 +127,3 @@ export const clipSourceSize = (project: Project, clip: Clip) => {
 }
 
 const CROP_EDGES = ['left', 'top', 'right', 'bottom'] as const
-
-const updateFraming = (
-  project: Project,
-  clipId: string,
-  change: (clip: Clip) => Clip
-): Project => {
-  const target = project.clips.find((clip) => clip.id === clipId)
-  if (!target) return project
-  const next = change(target)
-  if (next === target) return project
-  return {
-    ...project,
-    clips: project.clips.map((clip) => (clip === target ? next : clip)),
-  }
-}

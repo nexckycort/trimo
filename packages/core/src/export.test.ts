@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { addAudioClip, setMainTrackMuted } from './audio.ts'
+import { reverseClip } from './clip-timing.ts'
 import {
   AUDIO_BITRATE,
   defaultExportResolution,
@@ -96,15 +97,17 @@ describe('exportResolutions', () => {
   })
 
   test('without sources the canvas sets the limit', () => {
-    expect(
-      exportResolutions(projectWith()).map((resolution) => resolution.label)
-    ).toEqual(['480p', '720p', '1080p'])
+    const empty = projectWith()
+    const canvas = { ...empty.canvas, width: 3840, height: 2160 }
+    expect(exportResolutions({ ...empty, canvas }).at(-1)?.label).toBe('4K')
   })
 
   test('images count as sources', () => {
-    expect(exportResolutions(projectWith(imageAsset('a'))).at(-1)?.label).toBe(
-      '1080p'
-    )
+    const project = projectWith(sized(imageAsset('a'), 3840, 2160))
+    expect(
+      exportResolutions({ ...project, canvas: projectWith().canvas }).at(-1)
+        ?.label
+    ).toBe('4K')
   })
 })
 
@@ -515,6 +518,13 @@ describe('canExportAudioOnly', () => {
 
     expect(canExportAudioOnly(project)).toBe(true)
     expect(canExportAudioOnly(fast)).toBe(false)
+    const reversed = reverseClip(
+      project,
+      'clip-a',
+      videoAsset('rev', 1_000_000),
+      { inUs: 0, outUs: 1_000_000 }
+    )
+    expect(canExportAudioOnly(reversed)).toBe(false)
     expect(canExportAudioOnly(projectWith(imageAsset('a')))).toBe(false)
   })
 })

@@ -9,6 +9,7 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./undo-history": "./src/undo-history.ts",
     "./project-zip": {
       "types": "./src/project-zip/index.ts",
       "default": "./src/project-zip/index.ts"

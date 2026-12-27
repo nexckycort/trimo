@@ -3,8 +3,7 @@ import {
   type Project,
   type SubtitleFormat,
   subtitleCues,
-  toEngineTimeline,
-  toFcpxml,
+  toFcpxmlProject,
 } from '@trimo/core'
 
 export type ExportContainer = 'mp4' | 'm4a' | 'wav' | 'gif' | 'fcpxml'
@@ -42,7 +41,7 @@ export const subtitleFiles = (
 }
 
 export const fcpxmlFile = (project: Project, base: string): ExportFile => {
-  const xml = toFcpxml(toEngineTimeline(project), {
+  const xml = toFcpxmlProject(project, {
     name: base,
     mediaName: (uri) => uri.slice(uri.lastIndexOf('/') + 1),
   })

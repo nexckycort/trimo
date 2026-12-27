@@ -1,9 +1,15 @@
+import { Schema } from 'effect'
 import {
   type EngineTimeline,
   standaloneAudioEndUs,
   toEngineTimeline,
 } from './engine.ts'
-import { OUTRO_US, type WatermarkPlace } from './export-branding.ts'
+import {
+  OUTRO_US,
+  WATERMARK_EDGES,
+  WATERMARK_SIDES,
+  type WatermarkPlace,
+} from './export-branding.ts'
 import {
   DEFAULT_GIF,
   estimateGifBytes,
@@ -20,12 +26,13 @@ import {
   wavBytes,
 } from './export-size.ts'
 import {
+  LOUDNESS_TARGETS,
   type LoudnessPlan,
   type LoudnessTarget,
   loudnessPlan,
 } from './loudness.ts'
 import type { Project } from './project.ts'
-import type { SubtitleFormat } from './subtitle-export.ts'
+import { SUBTITLE_FORMATS, type SubtitleFormat } from './subtitle-export.ts'
 import { projectEndUs } from './timeline.ts'
 
 export type ExportResolution = {
@@ -38,7 +45,7 @@ export type ExportResolution = {
 
 export type ExportCodec = 'h264' | 'hevc'
 
-export type ExportQuality = 'smaller' | 'recommended' | 'higher'
+type ExportQuality = 'smaller' | 'recommended' | 'higher'
 
 export const EXPORT_QUALITIES: readonly ExportQuality[] = [
   'smaller',
@@ -55,7 +62,7 @@ export const EXPORT_FORMATS: readonly ExportFormat[] = [
   'fcpxml',
 ]
 
-export type AudioContainer = 'm4a' | 'wav'
+type AudioContainer = 'm4a' | 'wav'
 
 export type ExportSettings = {
   resolution: ExportResolution
@@ -105,7 +112,7 @@ const PRESETS = [
 
 const DEFAULT_SHORT_SIDE = 1080
 
-export type ExportResolutions = [ExportResolution, ...ExportResolution[]]
+type ExportResolutions = [ExportResolution, ...ExportResolution[]]
 
 export const exportResolutions = (project: Project): ExportResolutions => {
   const sourceShortSide = Math.max(
@@ -174,23 +181,27 @@ export const defaultExportSettings = (project: Project): ExportSettings => ({
   outro: false,
 })
 
-export type ExportPreference = {
-  readonly shortSide?: number
-  readonly fps?: number
-  readonly codec?: ExportCodec
-  readonly quality?: ExportQuality
-  readonly format?: ExportFormat
-  readonly audioContainer?: AudioContainer
-  readonly loudness?: LoudnessTarget
-  readonly sizeLimitMegabytes?: number | null
-  readonly subtitles?: readonly SubtitleFormat[]
-  readonly gifWidth?: number
-  readonly gifFps?: number
-  readonly watermark?: boolean
-  readonly watermarkSide?: WatermarkPlace['side']
-  readonly watermarkEdge?: WatermarkPlace['edge']
-  readonly outro?: boolean
-}
+export const ExportPreferenceSchema = Schema.Struct({
+  shortSide: Schema.optionalKey(Schema.Finite),
+  fps: Schema.optionalKey(Schema.Finite),
+  codec: Schema.optionalKey(Schema.Literals(['h264', 'hevc'])),
+  quality: Schema.optionalKey(Schema.Literals(EXPORT_QUALITIES)),
+  format: Schema.optionalKey(Schema.Literals(EXPORT_FORMATS)),
+  audioContainer: Schema.optionalKey(Schema.Literals(['m4a', 'wav'])),
+  loudness: Schema.optionalKey(Schema.Literals(LOUDNESS_TARGETS)),
+  sizeLimitMegabytes: Schema.optionalKey(Schema.NullOr(Schema.Finite)),
+  subtitles: Schema.optionalKey(
+    Schema.Array(Schema.Literals(SUBTITLE_FORMATS))
+  ),
+  gifWidth: Schema.optionalKey(Schema.Finite),
+  gifFps: Schema.optionalKey(Schema.Finite),
+  watermark: Schema.optionalKey(Schema.Boolean),
+  watermarkSide: Schema.optionalKey(Schema.Literals(WATERMARK_SIDES)),
+  watermarkEdge: Schema.optionalKey(Schema.Literals(WATERMARK_EDGES)),
+  outro: Schema.optionalKey(Schema.Boolean),
+})
+
+export type ExportPreference = typeof ExportPreferenceSchema.Type
 
 export const exportKind = (settings: ExportSettings): ExportFormat =>
   settings.audioOnly ? 'audio' : settings.format

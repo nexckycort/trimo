@@ -106,12 +106,7 @@ const FLIGHTS: readonly Flight[] = Array.from(
     length: Math.floor((FLASHES_AT + LIFE_US - FIRST_EXIT_US) / EXIT_EVERY_US),
   },
   (_, index) => ({
-    card: CARDS[index % CARDS.length] ?? {
-      side: 'left',
-      along: 0,
-      near: 0.2,
-      tilt: 0,
-    },
+    card: CARDS[index % CARDS.length]!,
     index,
     exitUs: FIRST_EXIT_US + index * EXIT_EVERY_US,
   })

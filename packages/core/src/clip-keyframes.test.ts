@@ -137,10 +137,13 @@ describe('main clip keyframes', () => {
     const project = trimClip(animated(), 'clip-b', 'start', 500_000)
 
     expect(offsets(project)).toEqual([-500_000, 1_500_000])
-    expect(trimClip(animated(), 'clip-b', 'end', -500_000)).not.toBe(animated())
-    expect(offsets(trimClip(animated(), 'clip-b', 'end', -500_000))).toEqual([
-      0, 2_000_000,
-    ])
+  })
+
+  test('trimming the end shortens the clip without shifting keyframes', () => {
+    const original = animated()
+    const trimmed = trimClip(original, 'clip-b', 'end', -500_000)
+    expect(placed(trimmed).outUs).toBe(3_500_000)
+    expect(offsets(trimmed)).toEqual(offsets(original))
   })
 
   test('changing the speed keeps the keyframes on the same frames', () => {

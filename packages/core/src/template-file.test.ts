@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { projectWith, videoAsset } from './fixtures.test-support.ts'
+import { PROJECT_VERSION } from './project.ts'
 import { decodeTemplate, encodeTemplate } from './template-file.ts'
 import { createTemplate } from './template.ts'
 
@@ -48,7 +49,15 @@ describe('template files', () => {
 
     const decoded = decodeTemplate(JSON.stringify({ ...template, project: v1 }))
 
-    expect(decoded._tag).toBe('Ok')
+    if (decoded._tag !== 'Ok') throw new Error(decoded._tag)
+    expect(decoded.template.project.version).toBe(PROJECT_VERSION)
+    expect(
+      decoded.template.project.clips.map((clip) => [clip.id, clip.speed])
+    ).toEqual([
+      ['c1', 1],
+      ['c3', 1],
+      ['c2', 1],
+    ])
   })
 
   test('a damaged file is corrupt', () => {

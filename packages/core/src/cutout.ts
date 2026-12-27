@@ -4,7 +4,7 @@ import { clamp, soundOnlyAssetIds } from './timeline.ts'
 export const MAX_CUTOUT_US = 60_000_000
 export const DEFAULT_CUTOUT_FEATHER = 0.3
 
-export type CutoutRange = Omit<Cutout, 'matteAssetId'>
+type CutoutRange = Omit<Cutout, 'matteAssetId'>
 
 export const cutoutSource = (project: Project, overlay: Overlay) => {
   const asset = project.assets[overlay.assetId]

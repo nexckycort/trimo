@@ -14,8 +14,8 @@ import { clamp, type PlacedClip } from './timeline.ts'
 
 export const MIN_CLIP_ANIMATION_US = 100_000
 export const DEFAULT_CLIP_ANIMATION_US = 500_000
-export const CLIP_ZOOM_AMOUNT = 0.5
-export const CLIP_SPIN_DEGREES = 180
+const CLIP_ZOOM_AMOUNT = 0.5
+const CLIP_SPIN_DEGREES = 180
 
 export type ClipAnimationPhase = 'in' | 'out'
 

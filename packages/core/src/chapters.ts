@@ -103,11 +103,11 @@ export const parseChapterTime = (value: string): number => {
   if (!match) return -1
   const minutes = Number(match[2])
   if (minutes >= 60) return -1
-  const result =
+  return (
     (Number(match[1] ?? 0) * 3600 + minutes * 60 + Number(match[3])) *
       SECOND_US +
     Number((match[4] ?? '').padEnd(3, '0')) * 1000
-  return Number.isSafeInteger(result) ? result : -1
+  )
 }
 
 export const chapterTimeAt = (timeUs: number) =>

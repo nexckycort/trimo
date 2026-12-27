@@ -22,6 +22,8 @@ test('word ends count characters without the line breaks', () => {
 
 describe('writeRevealCut', () => {
   test('letters appear one at a time', () => {
+    expect(cut(-1, 'letter').shown).toBe(0)
+    expect(cut(2, 'letter').shown).toBe(7)
     expect(cut(0, 'letter').shown).toBe(0)
     expect(cut(0.5, 'letter').shown).toBe(3)
     expect(cut(0.999, 'letter').shown).toBe(6)

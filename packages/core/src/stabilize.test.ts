@@ -92,17 +92,30 @@ describe('setClipStabilization', () => {
     expect(overlay && 'stabilize' in overlay).toBe(false)
   })
 
-  test('survives a save and a load, and old files still open', () => {
+  test('round-trips both a stabilized clip and a clip without stabilization', () => {
     const decoded = decodeProject(encodeProject(stabilized()))
-    const old = decodeProject(encodeProject(twoClips()))
+    const plain = decodeProject(encodeProject(twoClips()))
 
     expect(
       decoded._tag === 'Ok' && decoded.project.clips[0]?.stabilize
     ).toEqual({ strength: 0.6 })
-    expect(old._tag === 'Ok' && 'stabilize' in firstClip(old.project)).toBe(
+    expect(plain._tag === 'Ok' && 'stabilize' in firstClip(plain.project)).toBe(
       false
     )
   })
+})
+
+test('a version 1 project opens with stabilization off', async () => {
+  const decoded = decodeProject(
+    await Bun.file(
+      new URL(
+        '../fixtures/projects/v1/two-clips-and-a-photo.json',
+        import.meta.url
+      )
+    ).text()
+  )
+  if (decoded._tag !== 'Ok') throw new Error(decoded._tag)
+  expect(stabilizeLevelOf(firstClip(decoded.project))).toBeNull()
 })
 
 describe('stabilizeLevelOf', () => {

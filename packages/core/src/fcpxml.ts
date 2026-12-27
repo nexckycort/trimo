@@ -1,11 +1,13 @@
 import { isDecoration } from './decorations.ts'
-import type {
-  EngineAudio,
-  EngineOverlay,
-  EngineSegment,
-  EngineText,
-  EngineTimeline,
+import {
+  toEngineTimeline,
+  type EngineAudio,
+  type EngineOverlay,
+  type EngineSegment,
+  type EngineText,
+  type EngineTimeline,
 } from './engine.ts'
+import type { Project } from './project.ts'
 import { audioClipDurationUs } from './timeline.ts'
 
 export type FcpxmlOptions = {
@@ -35,6 +37,12 @@ const US_PER_SECOND = 1_000_000
 const CROSS_DISSOLVE_UID = 'FxPlug:4731E73A-8DAC-4113-9A30-AE85B1761265'
 const BASIC_TITLE_UID =
   '.../Titles.localized/Bumper:Opener.localized/Basic Title.localized/Basic Title.moti'
+
+export const toFcpxmlProject = (project: Project, options: FcpxmlOptions) =>
+  toFcpxml(
+    toEngineTimeline(project, {}, {}, { staticTransforms: true }),
+    options
+  )
 
 export const toFcpxml = (
   timeline: EngineTimeline,

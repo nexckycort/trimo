@@ -21,9 +21,9 @@ export const DEFAULT_DUCK: AudioDuck = {
   releaseUs: 600_000,
 }
 
-export const VOICE_THRESHOLD_DBFS = -40
-export const VOICE_PAUSE_US = 400_000
-export const MIN_VOICE_US = 150_000
+const VOICE_THRESHOLD_DBFS = -40
+const VOICE_PAUSE_US = 400_000
+const MIN_VOICE_US = 150_000
 
 export type EngineDuck = AudioDuck & { ranges: TimeRange[] }
 
@@ -81,7 +81,7 @@ export const setAudioClipDuck = (
   })
 }
 
-export const fitDuck = (duck: AudioDuck): AudioDuck => ({
+const fitDuck = (duck: AudioDuck): AudioDuck => ({
   amountDb:
     Math.round(clamp(duck.amountDb, MIN_DUCK_DB, MAX_DUCK_DB) * 10) / 10,
   attackUs: Math.round(
@@ -166,7 +166,7 @@ export const voiceWindows = (project: Project) =>
       .values()
   )
 
-export const hasDucking = (project: Project) =>
+const hasDucking = (project: Project) =>
   project.audioClips.some((clip) => clip.duck !== undefined)
 
 export const missingVoiceWindows = (project: Project) => {

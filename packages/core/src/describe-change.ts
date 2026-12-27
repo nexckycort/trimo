@@ -65,7 +65,9 @@ const fieldChange = (from: Item, to: Item): Change => {
   )
   if (keys.length === 0) return 'edit'
   if (keys.includes('speed')) return 'speed'
-  if (keys.every((key) => key === 'startUs' || key === 'endUs'))
+  if (
+    keys.every((key) => key === 'startUs' || key === 'endUs' || key === 'track')
+  )
     return sameLength(before, after) ? 'move' : 'trim'
   if (keys.some((key) => TRIM_KEYS.has(key))) return 'trim'
   if (keys.some((key) => TRANSFORM_KEYS.has(key))) return 'transform'

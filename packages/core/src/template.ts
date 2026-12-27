@@ -1,3 +1,4 @@
+import { copyProject } from './project-copy.ts'
 import type { Asset, AudioClip, Clip, MediaKind, Project } from './project.ts'
 import {
   audioClipDurationUs,
@@ -213,13 +214,7 @@ export const projectFromTemplate = (
     (clip, index) => !picks[index] || clipFit(clip, picks[index]) === 'fits'
   )
   if (!fitting) return null
-  return pruneAssets({
-    ...fillSlots(source, picks),
-    id: input.id,
-    name: input.name,
-    createdAt: input.now,
-    updatedAt: input.now,
-  })
+  return pruneAssets(copyProject(fillSlots(source, picks), input))
 }
 
 export const audioFits = (

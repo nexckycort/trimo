@@ -12,6 +12,7 @@ import {
   type Transform,
 } from '../project.ts'
 import { clamp, clipDurationUs, layoutClips } from '../timeline.ts'
+import { playsOf } from './backdrop.ts'
 
 const MASK_RECT_SPAN = 0.8
 const MAX_ZOOM = 4
@@ -145,29 +146,19 @@ const nested = (
     }
   })
   const mask = frameMask(clip.crop)
-  return playedOn(clip, asset, span.lengthUs).map((part, index) => {
-    const keyframes = stepsFrom(steps, part.atUs)
+  return playsOf(asset, clip.outUs, 0, span.lengthUs).map((part, index) => {
+    const keyframes = stepsFrom(steps, part.fromUs)
     return {
       id: `${style.prefix}${id}${index === 0 ? '' : `-${index + 1}`}`,
       assetId: asset.id,
-      startUs: span.startUs + part.atUs,
+      startUs: span.startUs + part.fromUs,
       inUs: part.inUs,
-      outUs: part.outUs,
+      outUs: part.inUs + part.toUs - part.fromUs,
       transform: keyframes[0]?.transform ?? CLIP_TRANSFORM,
       keyframes,
       volume: 0,
       ...(mask && { mask }),
     }
-  })
-}
-
-const playedOn = (clip: Clip, asset: Asset, lengthUs: number) => {
-  if (asset.kind === 'image') return [{ atUs: 0, inUs: 0, outUs: lengthUs }]
-  const inUs = clamp(clip.outUs, 0, Math.max(0, asset.durationUs - lengthUs))
-  const loopUs = Math.min(lengthUs, asset.durationUs)
-  return Array.from({ length: Math.ceil(lengthUs / loopUs) }, (_, index) => {
-    const atUs = index * loopUs
-    return { atUs, inUs, outUs: inUs + Math.min(loopUs, lengthUs - atUs) }
   })
 }
 

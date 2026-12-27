@@ -7,7 +7,7 @@ import {
   type Project,
   type TextOverlay,
 } from './project.ts'
-import { projectEndUs } from './timeline.ts'
+import { projectDurationUs, projectEndUs } from './timeline.ts'
 
 export const OUTRO_US = 2_000_000
 const OUTRO_ID = 'trimo-outro'
@@ -21,7 +21,7 @@ export type WatermarkPlace = {
   edge: (typeof WATERMARK_EDGES)[number]
 }
 
-export type ExportBranding = {
+type ExportBranding = {
   watermark: WatermarkPlace | null
   outro: Pick<Asset, 'uri' | 'width' | 'height'> | null
 }
@@ -45,11 +45,22 @@ export const withBranding = (
     kind: 'image',
     durationUs: 0,
   }
-  return {
-    ...marked,
-    assets: { ...marked.assets, [card.id]: card },
-    clips: [...marked.clips, outroClip(card, project)],
+  const outro = outroClip(card, project)
+  const assets = { ...marked.assets, [card.id]: card }
+  if (endUs > projectDurationUs(project)) {
+    const overlay = {
+      id: outro.id,
+      assetId: outro.assetId,
+      startUs: endUs,
+      inUs: 0,
+      outUs: OUTRO_US,
+      volume: 0,
+      transform: outro.transform,
+      keyframes: outro.keyframes,
+    }
+    return { ...marked, assets, overlays: [...marked.overlays, overlay] }
   }
+  return { ...marked, assets, clips: [...marked.clips, outro] }
 }
 
 const none = { kind: 'none', durationUs: 400_000 } as const

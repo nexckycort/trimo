@@ -15,10 +15,10 @@ export const decodeFavorites = (json: string): readonly string[] =>
 export const encodeFavorites = (favorites: readonly string[]) =>
   JSON.stringify({ favorites })
 
-export const toggleInFavorites = (
-  favorites: readonly string[],
-  id: string
-): readonly string[] =>
+export const toggleInFavorites = <T extends string>(
+  favorites: readonly T[],
+  id: T
+): T[] =>
   favorites.includes(id)
     ? favorites.filter((favorite) => favorite !== id)
     : [...favorites, id]

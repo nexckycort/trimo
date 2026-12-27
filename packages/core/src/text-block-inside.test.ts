@@ -59,10 +59,16 @@ const find = (project: Project, id: string) => {
 
 const opens = (project: Project) => decodeProject(encodeProject(project))._tag
 
-const expectSameShape = (after: readonly number[], before: readonly number[]) =>
+const expectSameShape = (
+  after: readonly number[],
+  before: readonly number[]
+) => {
+  expect(before.length).toBeGreaterThan(0)
+  expect(after).toHaveLength(before.length)
   after.forEach((value, index) =>
     expect(Math.abs(value - (before[index] ?? NaN))).toBeLessThan(1e-6)
   )
+}
 
 describe('a block turned next to an edge', () => {
   test('stays rigid and inside at every keyframe', () => {

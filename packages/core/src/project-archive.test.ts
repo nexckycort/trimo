@@ -310,9 +310,13 @@ describe('imported fonts', () => {
   })
 
   test('an archive without the font file is corrupt', () => {
+    const archive = toProjectArchive(styled, INFO)
     expect(
-      importArchive(toProjectArchive(styled, INFO), {
-        files: ['manifest.json', 'project.json'],
+      importArchive(archive, {
+        files: archive.media
+          .map((entry) => entry.path)
+          .filter((path) => path !== 'fonts/imported-1.otf')
+          .concat('manifest.json', 'project.json'),
       })
     ).toEqual({ _tag: 'Corrupt' })
   })

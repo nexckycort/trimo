@@ -1,7 +1,7 @@
 import { Option, Schema } from 'effect'
 import { BrandKit, emptyBrandKit, HexColor } from './brand-kit.ts'
 
-export const BRAND_LIBRARY_VERSION = 2
+const BRAND_LIBRARY_VERSION = 2
 
 const BrandLibrary = Schema.Struct({
   version: Schema.Literal(BRAND_LIBRARY_VERSION),
@@ -152,4 +152,18 @@ export const unusedMediaFiles = (before: BrandLibrary, after: BrandLibrary) => {
       before.kits.flatMap((kit) => kit.media.map((media) => media.file))
     ),
   ].filter((file) => !kept.has(file))
+}
+
+const decodeVersion = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.Struct({ version: Schema.Int }))
+)
+
+export const readBrandLibrary = (json: string) => {
+  const decoded = decodeBrandLibrary(json)
+  if (Option.isSome(decoded))
+    return { _tag: 'Ok', library: decoded.value } as const
+  const version = decodeVersion(json)
+  return Option.isSome(version) && version.value.version > BRAND_LIBRARY_VERSION
+    ? ({ _tag: 'FromNewerVersion' } as const)
+    : ({ _tag: 'Corrupt' } as const)
 }

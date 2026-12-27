@@ -4,7 +4,7 @@ import { layoutClips, trimClip, trimRangeUs } from './timeline.ts'
 export const DEFAULT_CUT_SNAP_TOLERANCE_US = 200_000
 const DRIFT_US = 2
 
-export type CutSnap = { clipId: string; fromUs: number; toUs: number }
+type CutSnap = { clipId: string; fromUs: number; toUs: number }
 
 export const planCutSnaps = (project: Project, toleranceUs: number) =>
   snapAll(project, toleranceUs).snaps
@@ -64,6 +64,9 @@ const snapCut = (
     deltaUs
   )
   const moved = layoutClips(rolled.clips)
+  const cutUs = moved[index]!.startUs
+  if (cutUs === after.startUs || Math.abs(cutUs - target) > DRIFT_US)
+    return null
   const holds = placed.every(
     (clip, at) =>
       at === index - 1 ||

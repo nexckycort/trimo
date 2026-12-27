@@ -1,19 +1,6 @@
-import type { Clip, FilterKind, Project } from './project.ts'
+import { type Clip, FilterKind, type Project } from './project.ts'
 
-export const FILTER_KINDS: readonly FilterKind[] = [
-  'mono',
-  'sepia',
-  'vivid',
-  'warm',
-  'cool',
-  'fade',
-  'goldenNight',
-  'highSaturation',
-  'tealOrange',
-  'lasVegas',
-  'orangeGreen',
-  'goodNight',
-]
+export const FILTER_KINDS = FilterKind.literals
 
 export const DEFAULT_FILTER_INTENSITY = 1
 
@@ -49,21 +36,6 @@ export const setClipFilterIntensity = (
     ...project,
     clips: project.clips.map((clip) =>
       clip === target ? { ...clip, filterIntensity: next } : clip
-    ),
-  }
-}
-
-export const setFilterForAllClips = (
-  project: Project,
-  filter: FilterKind | null
-): Project => {
-  if (project.clips.every((clip) => clip.filter === filter)) return project
-  return {
-    ...project,
-    clips: project.clips.map((clip) =>
-      clip.filter === filter
-        ? clip
-        : { ...clip, filter, filterIntensity: DEFAULT_FILTER_INTENSITY }
     ),
   }
 }

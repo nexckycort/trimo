@@ -58,13 +58,16 @@ describe('snapCutsToBeats', () => {
   test('keeps captions in sync', () => {
     const project: Project = {
       ...marked(trimmedPair(), 4_100_000),
-      texts: [textOverlay('c', 5_000_000, 6_000_000)],
+      texts: [{ ...textOverlay('c', 5_000_000, 6_000_000), group: 'captions' }],
     }
 
     const result = snapCutsToBeats(project, 200_000)
 
     expect(result.texts).toEqual(project.texts)
-    expect(layoutClips(result.clips)[1]?.endUs).toBe(8_000_000)
+    expect(layoutClips(result.clips)[1]).toMatchObject({
+      startUs: 4_100_000,
+      endUs: 8_000_000,
+    })
   })
 
   test('ignores beats outside the tolerance', () => {

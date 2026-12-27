@@ -106,3 +106,34 @@ export const Spacing = {
 } as const
 
 export const Radius = { clip: 6, thumbnail: 12, sheet: 20, pill: 999 } as const
+
+export const KEY_COLORS = [
+  { key: 'green', hex: '#00ff00' },
+  { key: 'screenGreen', hex: '#00b140' },
+  { key: 'blue', hex: '#0000ff' },
+  { key: 'screenBlue', hex: '#0047bb' },
+  { key: 'magenta', hex: '#ff00ff' },
+] as const
+
+export const BACKGROUND_OPTIONS = [
+  { name: 'black', color: '#000000' },
+  { name: 'white', color: '#ffffff' },
+  { name: 'gray', color: '#808080' },
+  { name: 'blue', color: '#5b8cff' },
+  { name: 'pink', color: '#ff3b5c' },
+] as const
+
+export const FILTER_GRADIENTS = {
+  mono: ['#EDEDED', '#2E2E2E'],
+  sepia: ['#EAD6AE', '#5E4126'],
+  vivid: ['#FF3D7F', '#2F6BFF'],
+  warm: ['#FFD08A', '#D2502A'],
+  cool: ['#A6DCFF', '#2850C8'],
+  fade: ['#D8D2DE', '#7C7886'],
+  goldenNight: ['#F6C35B', '#2A1A0E'],
+  highSaturation: ['#FFB020', '#E0245E'],
+  tealOrange: ['#FFA552', '#0E6E7A'],
+  lasVegas: ['#FFD36B', '#22C3E6'],
+  orangeGreen: ['#F29A4A', '#2F5E4E'],
+  goodNight: ['#F0A050', '#101C3E'],
+} as const

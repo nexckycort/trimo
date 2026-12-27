@@ -241,10 +241,10 @@ describe('trimming on a track', () => {
   })
 
   test('clips on other tracks do not limit a trim', () => {
-    const project = withClips(0, 0)
-
+    const shorter = trimAudioClip(withClips(0, 0), 's1', 'end', -8_000_000)
+    const project = trimAudioClip(shorter, 's0', 'start', 4_000_000)
     expect(
       audioTrimRangeUs(project, clipOf(project, 's0'), 'start').minUs
-    ).toBe(-0)
+    ).toBe(-4_000_000)
   })
 })

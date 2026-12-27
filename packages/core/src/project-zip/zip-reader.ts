@@ -13,9 +13,13 @@ const MAX16 = 0xff_ff
 const MAX32 = 0xff_ff_ff_ff
 const END_RECORD = 22
 const MAX_COMMENT = 0xff_ff
+const ZIP64_LOCATOR = 20
 
 export const readZipEntries = async (zip: Blob): Promise<ZipEntry[]> => {
-  const tailStart = Math.max(0, zip.size - END_RECORD - MAX_COMMENT)
+  const tailStart = Math.max(
+    0,
+    zip.size - END_RECORD - MAX_COMMENT - ZIP64_LOCATOR
+  )
   const tail = await view(zip, tailStart, zip.size)
   const end = lastSignature(tail, 0x06_05_4b_50)
   if (end === null) throw new Error('No end of central directory')
@@ -84,7 +88,7 @@ const locateDirectory = async (
   const offset = tail.getUint32(end + 16, true)
   if (count !== MAX16 && size !== MAX32 && offset !== MAX32)
     return { count, size, offset }
-  const locator = end - 20
+  const locator = end - ZIP64_LOCATOR
   if (locator < 0 || tail.getUint32(locator, true) !== 0x07_06_4b_50)
     throw new Error('No zip64 locator')
   const recordOffset = Number(tail.getBigUint64(locator + 8, true))

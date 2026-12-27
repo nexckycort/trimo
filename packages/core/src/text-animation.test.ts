@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { TextAnimation, TextLoop } from './project.ts'
 import {
-  revealedCharacters,
   textAnimationState,
   type TextAnimationState,
   textAnimationWindows,
@@ -70,14 +69,5 @@ describe('textAnimationWindows', () => {
         { kind: 'fade', durationUs: 500_000 }
       )
     ).toEqual({ inUs: 750_000, outUs: 250_000 })
-  })
-})
-
-describe('revealedCharacters', () => {
-  test('counts whole characters and stays in range', () => {
-    expect(revealedCharacters(0.5, 5)).toBe(2)
-    expect(revealedCharacters(1, 5)).toBe(5)
-    expect(revealedCharacters(-1, 5)).toBe(0)
-    expect(revealedCharacters(2, 5)).toBe(5)
   })
 })

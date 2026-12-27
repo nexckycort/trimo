@@ -201,11 +201,15 @@ export const applyTextTemplate = (
 }
 
 const sameAnimation = (a: TextAnimation, b: TextAnimation) =>
-  a.kind === b.kind && a.durationUs === b.durationUs
+  a.kind === b.kind &&
+  a.durationUs === b.durationUs &&
+  a.unit === b.unit &&
+  a.cursor === b.cursor
 
 export const textTemplateOf = (text: TextOverlay) =>
   TEXT_TEMPLATES.find(
     (template: TemplateShape) =>
+      !text.box &&
       template.font === text.font &&
       template.color === text.color.toLowerCase() &&
       template.background === text.background &&

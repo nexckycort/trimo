@@ -72,14 +72,20 @@ describe('subtitle files', () => {
     )
   })
 
-  test('a range shifts the cues and a project without captions gives nothing', () => {
+  test('a range shifts the cues and a project without captions gives nothing', async () => {
     const project = captioned()
-    expect(
-      subtitleFiles(project, ['srt'], 'x', {
-        startUs: 2_000_000,
-        endUs: 4_000_000,
-      })
-    ).toHaveLength(1)
+    const [srt] = subtitleFiles(project, ['srt'], 'x', {
+      startUs: 2_000_000,
+      endUs: 4_000_000,
+    })
+    expect(parseSubtitles((await srt?.file.text()) ?? '')).toEqual([
+      { text: 'Hola mundo', startUs: 0, endUs: 500_000 },
+      {
+        text: 'Tom & Jerry\nsegunda línea',
+        startUs: 1_250_000,
+        endUs: 2_000_000,
+      },
+    ])
     expect(
       subtitleFiles({ ...project, texts: [] }, ['srt', 'vtt'], 'x')
     ).toEqual([])

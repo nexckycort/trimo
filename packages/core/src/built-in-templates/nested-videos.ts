@@ -8,6 +8,7 @@ import {
 import type { Picks } from '../template-picks.ts'
 import { type Template, TEMPLATE_VERSION } from '../template.ts'
 import { clamp } from '../timeline.ts'
+import { picture, type Picture } from './backdrop.ts'
 import {
   clipsDurationUs,
   isNestedBy,
@@ -61,8 +62,6 @@ const DUST_PLACES = [
   { x: 0.4, y: 0.44, rotation: 180 },
   { x: 0.73, y: 0.7, rotation: 0 },
 ] as const
-
-type Picture = Pick<Asset, 'uri' | 'width' | 'height'>
 
 export const nestedVideosTemplate = (input: {
   name: string
@@ -207,13 +206,4 @@ const dustLayer = (assetId: string, endUs: number): Overlay => ({
     })
   ),
   volume: 0,
-})
-
-const picture = (id: string, source: Picture): Asset => ({
-  id,
-  uri: source.uri,
-  width: source.width,
-  height: source.height,
-  kind: 'image',
-  durationUs: 0,
 })

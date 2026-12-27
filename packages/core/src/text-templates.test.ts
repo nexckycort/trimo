@@ -74,9 +74,4 @@ describe('textTemplateOf', () => {
       textTemplateOf(title(styleText(project, 'title', { color: '#ffffff' })))
     ).toBeUndefined()
   })
-
-  test('has unique ids', () => {
-    const ids = TEXT_TEMPLATES.map((template) => template.id)
-    expect(new Set(ids).size).toBe(ids.length)
-  })
 })

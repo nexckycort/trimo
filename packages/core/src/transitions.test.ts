@@ -131,9 +131,8 @@ describe('setTransition', () => {
     const project = setTransition(threeClips(), 'clip-a', dissolve)
 
     expect(setTransition(project, 'clip-a', dissolve)).toBe(project)
-    expect(setTransition(threeClips(), 'clip-a', null).clips).toEqual(
-      threeClips().clips
-    )
+    const plain = threeClips()
+    expect(setTransition(plain, 'clip-a', null)).toBe(plain)
   })
 
   test('none removes the transition', () => {

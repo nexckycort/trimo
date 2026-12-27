@@ -223,7 +223,6 @@ export {
   trimRangeUs,
 } from './timeline.ts'
 export {
-  type CutSnap,
   DEFAULT_CUT_SNAP_TOLERANCE_US,
   planCutSnaps,
   snapCutsToBeats,
@@ -231,7 +230,6 @@ export {
 export { removeRanges, type TimeRange } from './remove-ranges.ts'
 export {
   createEnergyMeter,
-  createSilenceDetector,
   type MeasuredEnergy,
   silencesFromEnergy,
   silencesInSource,
@@ -304,7 +302,6 @@ export {
   audioTrackCount,
   audioTrackOf,
   audioTrimRangeUs,
-  DEFAULT_AUDIO_TRACK,
   deleteAudioClip,
   duplicateAudioClip,
   freeAudioTrack,
@@ -330,9 +327,6 @@ export {
   type EngineDuck,
   engineDuck,
   enhanceVoiceOf,
-  fitDuck,
-  hasDucking,
-  MIN_VOICE_US,
   mergeRanges,
   missingVoiceWindows,
   noiseReductionOf,
@@ -344,8 +338,6 @@ export {
   setClipNoiseReduction,
   setVoiceActivity,
   speechRanges,
-  VOICE_PAUSE_US,
-  VOICE_THRESHOLD_DBFS,
   voiceRangesOf,
   voiceSources,
   voiceWindows,
@@ -355,7 +347,6 @@ export {
   beatTimesOnTimeline,
   clearMarkers,
   MARKER_MERGE_US,
-  removeMarkerNear,
 } from './markers.ts'
 export {
   addStoryboardMarkers,
@@ -375,7 +366,6 @@ export {
 export {
   applyCutout,
   canCutout,
-  type CutoutRange,
   cutoutFeatherOf,
   cutoutSource,
   DEFAULT_CUTOUT_FEATHER,
@@ -424,7 +414,6 @@ export {
 } from './keyframes.ts'
 export {
   captionReplacements,
-  type CaptionSearch,
   captionShiftRangeUs,
   replaceCaptionText,
   shiftCaptions,
@@ -450,7 +439,6 @@ export {
   CAPTION_STYLES,
   type CaptionCue,
   type CaptionLayout,
-  type CaptionOptions,
   type CaptionSegment,
   type CaptionSource,
   type CaptionStyle,
@@ -611,7 +599,6 @@ export {
   filterIntensityOf,
   setClipFilter,
   setClipFilterIntensity,
-  setFilterForAllClips,
 } from './filters.ts'
 export {
   Adjustments,
@@ -694,7 +681,6 @@ export {
   formatCube,
   MAX_CUBE_BYTES,
   parseCube,
-  type ParsedCube,
   resampleCube,
   STORED_LUT_SIZE,
 } from './cube-lut.ts'
@@ -715,7 +701,6 @@ export {
   toEngineTimeline,
 } from './engine.ts'
 export {
-  type AudioContainer,
   AUDIO_BITRATE,
   defaultExportResolution,
   defaultExportSettings,
@@ -729,11 +714,10 @@ export {
   frameRateHint,
   type ExportOptions,
   type ExportPreference,
+  ExportPreferenceSchema,
   EXPORT_QUALITIES,
-  type ExportQuality,
   type ExportRequest,
   type ExportResolution,
-  type ExportResolutions,
   exportResolutions,
   type ExportSettings,
   exportVideoBitrate,
@@ -764,9 +748,6 @@ export {
   minimumSizeBytes,
   SIZE_LIMIT_PRESETS_MEGABYTES,
   sizeBudget,
-  type SizeBudget,
-  WAV_CHANNELS,
-  WAV_SAMPLE_RATE,
   wavBytes,
 } from './export-size.ts'
 export {
@@ -798,7 +779,7 @@ export {
 export { createLoudRegions, type LoudRegion } from './loud-regions.ts'
 export { createLoudnessMeter, type LoudnessReading } from './loudness-meter.ts'
 export { createTruePeak } from './true-peak.ts'
-export { type FcpxmlOptions, toFcpxml } from './fcpxml.ts'
+export { type FcpxmlOptions, toFcpxmlProject } from './fcpxml.ts'
 export {
   formatSubtitles,
   SUBTITLE_FORMATS,
@@ -899,8 +880,6 @@ export * from './text-designs/index.ts'
 export * from './built-in-templates/index.ts'
 export {
   animatedClipTransform,
-  CLIP_SPIN_DEGREES,
-  CLIP_ZOOM_AMOUNT,
   type ClipAnimationPhase,
   clipAnimationWindows,
   DEFAULT_CLIP_ANIMATION_US,
@@ -933,10 +912,10 @@ export {
   brandFontsFirst,
 } from './brand-kit.ts'
 export {
-  BRAND_LIBRARY_VERSION,
   type BrandLibrary,
   defaultBrandLibrary,
   decodeBrandLibrary,
+  readBrandLibrary,
   migrateLegacyBrandKit,
   encodeBrandLibrary,
   activeKit,
@@ -954,7 +933,6 @@ export { addAssets, addImported, removeAssets } from './imported-media.ts'
 export {
   buildMotionScene,
   evaluateMotionGraphic,
-  motionEase,
   MOTION_PRESETS,
   type MotionFrame,
   type MotionInput,
@@ -997,10 +975,24 @@ export * from './sound-catalog.ts'
 export * from './font-file.ts'
 export * from './font-library.ts'
 export {
-  type ExportBranding,
   OUTRO_US,
   WATERMARK_EDGES,
   WATERMARK_SIDES,
   withBranding,
 } from './export-branding.ts'
 export { type EngineRun, unrolled } from './engine-runs.ts'
+export { quietTracker } from './silence-detection.ts'
+export * from './animation-preview.ts'
+export * from './cue.ts'
+export * from './editor-text.ts'
+export * from './mask-outlines.ts'
+export * from './silence-review.ts'
+export * from './voice-status.ts'
+export * from './feedback-form.ts'
+export * from './orphaned-assets.ts'
+export * from './caption-offset.ts'
+export * from './curve-paths.ts'
+export * from './editor-audio.ts'
+export * from './editor-look.ts'
+export * from './editor-preview.ts'
+export * from './emoji.ts'

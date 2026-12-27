@@ -47,7 +47,9 @@ describe('sizeBudget', () => {
   })
 
   test('a very short clip does not divide by zero', () => {
-    expect(budget(10, 0.001).fits).toBe(true)
+    const result = budget(10, 0.001)
+    expect(result.fits).toBe(true)
+    expect(Number.isFinite(result.videoBitrate)).toBe(true)
   })
 })
 

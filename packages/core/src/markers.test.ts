@@ -1,12 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { addAudioClip, trimAudioClip } from './audio.ts'
 import { audioAsset, projectWith, videoAsset } from './fixtures.test-support.ts'
-import {
-  addMarkers,
-  beatTimesOnTimeline,
-  clearMarkers,
-  removeMarkerNear,
-} from './markers.ts'
+import { addMarkers, beatTimesOnTimeline, clearMarkers } from './markers.ts'
 
 const empty = () => projectWith(videoAsset('a', 10_000_000))
 
@@ -43,18 +38,6 @@ describe('addMarkers', () => {
 })
 
 describe('removing markers', () => {
-  test('removes the marker near a time', () => {
-    const project = addMarkers(empty(), [
-      { id: 'a', timeUs: 1_000_000 },
-      { id: 'b', timeUs: 2_000_000 },
-    ])
-
-    expect(removeMarkerNear(project, 1_030_000).markers).toEqual([
-      { id: 'b', timeUs: 2_000_000 },
-    ])
-    expect(removeMarkerNear(project, 5_000_000)).toBe(project)
-  })
-
   test('clears every marker', () => {
     const project = addMarkers(empty(), [{ id: 'a', timeUs: 1_000_000 }])
 

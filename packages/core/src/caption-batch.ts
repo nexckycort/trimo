@@ -3,7 +3,7 @@ import type { Project } from './project.ts'
 import { remapSpans } from './text-spans.ts'
 import { clamp, projectEndUs } from './timeline.ts'
 
-export type CaptionSearch = {
+type CaptionSearch = {
   find: string
   replacement: string
   wholeWord: boolean

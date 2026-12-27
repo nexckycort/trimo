@@ -1,4 +1,5 @@
 import type { GraphicShape } from './graphic-shapes.ts'
+import { lerpDegrees } from './keyframes.ts'
 
 export const MOTION_PRESETS = [
   'title',
@@ -229,12 +230,6 @@ export function buildMotionScene(input: MotionInput): MotionScene {
   }
 }
 
-export const motionEase = (t: number) => {
-  const u = Math.max(0, Math.min(1, t))
-  return u * u * (3 - 2 * u)
-}
-const wrapDegrees = (degrees: number) =>
-  degrees > 180 ? degrees - 360 : degrees < -180 ? degrees + 360 : degrees
 export function evaluateMotionGraphic(
   graphic: MotionGraphic,
   offsetUs: number
@@ -249,9 +244,7 @@ export function evaluateMotionGraphic(
   if (offsetUs === b.offsetUs) return b
   const t = (offsetUs - a.offsetUs) / (b.offsetUs - a.offsetUs)
   const lerp = (x: number, y: number) => x + (y - x) * t
-  const rotation = wrapDegrees(
-    a.rotation + wrapDegrees(b.rotation - a.rotation) * t
-  )
+  const rotation = lerpDegrees(a.rotation, b.rotation, t)
   return {
     ...frame(
       offsetUs,

@@ -2,24 +2,6 @@ import type { TimeRange } from './remove-ranges.ts'
 
 type DetectionOptions = { thresholdDbfs: number; minDurationUs: number }
 
-export const createSilenceDetector = (
-  options: DetectionOptions & { sampleRate: number; channels: number }
-) => {
-  const meter = createEnergyMeter(options)
-  const tracker = quietTracker(options)
-  const time = (frame: number) => Math.round((frame * 1e6) / options.sampleRate)
-  return {
-    add: (samples: Float32Array) => meter.add(samples),
-    finish() {
-      const { energies, windowFrames, frames } = meter.finish()
-      energies.forEach((energy, index) =>
-        tracker.window(time(index * windowFrames), energy)
-      )
-      return tracker.finish(time(frames))
-    },
-  }
-}
-
 export const createEnergyMeter = (options: {
   sampleRate: number
   channels: number
@@ -45,9 +27,7 @@ export const createEnergyMeter = (options: {
       if (frames > windowStart) close()
       return {
         energies: Float32Array.from(energies),
-        windowFrames,
         windowUs: (windowFrames * 1e6) / options.sampleRate,
-        frames,
       }
     },
   }
@@ -86,7 +66,7 @@ export const silencesInSource = (
     endUs: range.endUs + measured.fromUs,
   }))
 
-const quietTracker = (options: DetectionOptions) => {
+export const quietTracker = (options: DetectionOptions) => {
   const threshold = 10 ** (options.thresholdDbfs / 10)
   const ranges: TimeRange[] = []
   let quietStart: number | undefined

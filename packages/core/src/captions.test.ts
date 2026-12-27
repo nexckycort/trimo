@@ -73,9 +73,10 @@ describe('splitCaptions', () => {
   })
 
   test('two lines are balanced instead of filling the first one', () => {
-    const cues = splitCaptions([
-      spoken('one two three four five six seven eight nine ten', 0, 100_000),
-    ])
+    const cues = splitCaptions(
+      [spoken('one two three four five six seven eight nine ten', 0, 100_000)],
+      CAPTION_LAYOUTS.multiLine
+    )
 
     expect(cues.map((cue) => cue.text)).toEqual([
       'one two three four five\nsix seven eight nine ten',
@@ -162,12 +163,14 @@ describe('splitCaptions', () => {
   })
 
   test('segments without word timings are spread by length', () => {
-    const cues = splitCaptions([
-      { text: 'ab cdef', startUs: 1_000_000, endUs: 1_800_000, words: [] },
-    ])
+    const cues = splitCaptions(
+      [{ text: 'ab cdef', startUs: 1_000_000, endUs: 1_800_000, words: [] }],
+      { ...CAPTION_OPTIONS, maxWords: 1, minGapUs: 0, minDurationUs: 0 }
+    )
 
     expect(cues).toEqual([
-      { text: 'ab cdef', startUs: 1_000_000, endUs: 1_800_000 },
+      { text: 'ab', startUs: 1_000_000, endUs: 1_300_000 },
+      { text: 'cdef', startUs: 1_300_000, endUs: 1_800_000 },
     ])
   })
 
@@ -200,16 +203,18 @@ describe('splitCaptions', () => {
   })
 
   test('a caption pushed by the previous one starts after the minimum gap', () => {
-    const cues = splitCaptions([
-      segment([
-        { text: 'Uno.', startUs: 0, endUs: 100_000 },
-        { text: 'Dos', startUs: 1_150_000, endUs: 1_300_000 },
-      ]),
-      segment([{ text: 'Tres', startUs: 1_400_000, endUs: 1_500_000 }]),
-    ])
+    const cues = splitCaptions(
+      [
+        segment([
+          { text: 'Uno.', startUs: 0, endUs: 100_000 },
+          { text: 'Dos', startUs: 400_000, endUs: 700_000 },
+        ]),
+      ],
+      { ...CAPTION_OPTIONS, maxWords: 1 }
+    )
 
     expect(cues[0]).toEqual({ text: 'Uno.', startUs: 0, endUs: 500_000 })
-    expect(cues[1]?.startUs).toBe(1_150_000)
+    expect(cues[1]?.startUs).toBe(580_000)
   })
 
   test('single-line options never wrap', () => {
@@ -253,10 +258,6 @@ describe('single-line captions', () => {
         (cue) => cue.text
       )
     ).toEqual(['hola', 'amigos'])
-  })
-
-  test('the multi-line layout keeps the classic behaviour', () => {
-    expect(CAPTION_LAYOUTS.multiLine).toBe(CAPTION_OPTIONS)
   })
 })
 

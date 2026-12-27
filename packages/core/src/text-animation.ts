@@ -98,9 +98,6 @@ export const writeTextAnimationState = (
   return out
 }
 
-export const revealedCharacters = (revealFraction: number, count: number) =>
-  Math.min(count, Math.max(0, Math.floor(revealFraction * count)))
-
 export const isRevealing = (kind: TextAnimationKind) =>
   kind === 'typewriter' || kind === 'words'
 

@@ -3,6 +3,7 @@ import { duplicateClip } from './clip-timing.ts'
 import { moveClipToOverlay } from './clip-to-overlay.ts'
 import { describeChange } from './describe-change.ts'
 import { toEngineTimeline } from './engine.ts'
+import { setClipFilter } from './filters.ts'
 import { projectWith, videoAsset } from './fixtures.test-support.ts'
 import { flipClip, setClipCrop } from './framing.ts'
 import { applyClipLook, clipLookOf } from './look-preset.ts'
@@ -118,13 +119,14 @@ describe('edits that keep the mask of a clip', () => {
   })
 
   test('copying a look onto it', () => {
-    const onto = copyClipLookToAll(masked(), 'clip-b')
-    const pasted = masked().clips.map((source) =>
-      applyClipLook(masked(), 'clip-a', clipLookOf(source, undefined))
-    )
-
-    expect(onto.clips[0]?.mask).toEqual(FACE)
-    pasted.forEach((project) => expect(project.clips[0]?.mask).toEqual(FACE))
+    const project = setClipFilter(masked(), 'clip-b', 'sepia')
+    const source = project.clips[1]
+    if (!source) throw new Error('Missing source clip')
+    const look = clipLookOf(source, undefined)
+    const onto = copyClipLookToAll(project, 'clip-b')
+    const pasted = applyClipLook(project, 'clip-a', look)
+    expect(onto.clips[0]).toMatchObject({ filter: 'sepia', mask: FACE })
+    expect(pasted.clips[0]).toMatchObject({ filter: 'sepia', mask: FACE })
   })
 
   test('moving it to an overlay', () => {

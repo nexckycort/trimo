@@ -39,6 +39,12 @@ export const extractClipAudio = (
         fadeOutUs: clip.fadeOutUs,
         track: placementTrack(project, clip),
         voice: true,
+        ...(clip.noiseReduction !== undefined && {
+          noiseReduction: clip.noiseReduction,
+        }),
+        ...(clip.enhanceVoice !== undefined && {
+          enhanceVoice: clip.enhanceVoice,
+        }),
         ...(clip.speed !== 1 && { speed: clip.speed }),
       },
     ],

@@ -106,7 +106,7 @@ export const applyTextBlock = (
   return {
     ...fonts.project,
     texts: [
-      ...others(project.texts.slice(0, at)),
+      ...project.texts.slice(0, at),
       ...insideCanvas(next),
       ...others(project.texts.slice(at)),
     ],
@@ -272,9 +272,10 @@ const layerIds = (
     taken.add(id)
     return id
   }
-  const reused = [...wordIds]
   return layers.map((layer, index) =>
-    layer.kind === 'blockText' ? (reused.shift() ?? fresh(index)) : fresh(index)
+    layer.kind === 'blockText'
+      ? (wordIds.shift() ?? fresh(index))
+      : fresh(index)
   )
 }
 

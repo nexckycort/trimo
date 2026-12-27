@@ -50,7 +50,9 @@ describe('parseCube', () => {
   })
 
   test('rejects sizes above 65, 1D LUTs and custom domains', () => {
-    expect(parseCube('LUT_3D_SIZE 66\n0 0 0')._tag).toBe('Invalid')
+    expect(parseCube('LUT_3D_SIZE 66\n' + '0 0 0\n'.repeat(66 ** 3))._tag).toBe(
+      'Invalid'
+    )
     expect(parseCube(cube(2, ['LUT_1D_SIZE 2']))._tag).toBe('Invalid')
     expect(parseCube(cube(2, ['DOMAIN_MAX 2 2 2']))._tag).toBe('Invalid')
     expect(parseCube('0 0 0')._tag).toBe('Invalid')
@@ -71,14 +73,17 @@ describe('parseCube', () => {
 })
 
 describe('resampleCube', () => {
-  test('keeps an identity LUT an identity at another size', () => {
-    const lut = resampleCube(parsed(cube(5)), 3)
+  test.each([2, 5])(
+    'keeps an identity LUT of size %i an identity at another size',
+    (size) => {
+      const lut = resampleCube(parsed(cube(size)), 3)
 
-    expect(lut.size).toBe(3)
-    expect(
-      Array.from(lut.values, (value) => Math.round(value * 1000) / 1000)
-    ).toEqual(Array.from(parsed(cube(3)).values))
-  })
+      expect(lut.size).toBe(3)
+      expect(
+        Array.from(lut.values, (value) => Math.round(value * 1000) / 1000)
+      ).toEqual(Array.from(parsed(cube(3)).values))
+    }
+  )
 
   test('returns the same LUT at its own size', () => {
     const lut = parsed(cube(2))

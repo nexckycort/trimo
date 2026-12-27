@@ -230,10 +230,24 @@ describe('year tunnel', () => {
   })
 
   test('repeats a video that is shorter than its flight', () => {
-    const project = made(videos(20, 800_000))
-    flown(project)
-      .overlays.filter(({ id }) => id.startsWith('tunnel-video'))
-      .forEach(({ outUs }) => expect(outUs).toBeLessThanOrEqual(800_000))
+    const project = flown(made(videos(20, 800_000)))
+    const videosInFlight = project.overlays.filter(({ id }) =>
+      id.startsWith('tunnel-video-')
+    )
+    const exit = videosInFlight[0]?.id.split('-')[2]
+    const flight = videosInFlight.filter(({ id }) =>
+      id.startsWith(`tunnel-video-${exit}-`)
+    )
+    expect(flight.length).toBeGreaterThan(1)
+    videosInFlight.forEach(({ outUs }) =>
+      expect(outUs).toBeLessThanOrEqual(800_000)
+    )
+    const last = flight.reduce((previous, piece) => {
+      expect(piece.assetId).toBe(previous.assetId)
+      expect(piece.startUs).toBe(endOf(previous))
+      return piece
+    })
+    expect(endOf(last)).toBe(Number(exit))
     expect(Schema.is(Project)(project)).toBe(true)
   })
 })

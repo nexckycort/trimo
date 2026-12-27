@@ -3,6 +3,7 @@ import { Schema } from 'effect'
 import { toEngineTimeline } from '../engine.ts'
 import { audioAsset, imageAsset } from '../fixtures.test-support.ts'
 import { setClipCrop } from '../framing.ts'
+import { overlayEndUs } from '../overlays.ts'
 import { decodeProject } from '../project-file.ts'
 import { type Asset, type Overlay, Project } from '../project.ts'
 import { projectFromTemplate, swapSlots } from '../template.ts'
@@ -203,7 +204,11 @@ describe('nested photos', () => {
     const { overlays } = made(photos)
     overlays.forEach((overlay) =>
       expect(
-        overlays.filter((other) => other.startUs === overlay.startUs).length
+        overlays.filter(
+          (other) =>
+            other.startUs <= overlay.startUs &&
+            overlay.startUs < overlayEndUs(other)
+        ).length
       ).toBeLessThanOrEqual(2)
     )
   })

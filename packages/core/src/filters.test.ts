@@ -3,27 +3,18 @@ import { duplicateClip } from './clip-timing.ts'
 import { toEngineTimeline } from './engine.ts'
 import {
   DEFAULT_FILTER_INTENSITY,
-  FILTER_KINDS,
   filterIntensityOf,
   setClipFilter,
   setClipFilterIntensity,
-  setFilterForAllClips,
 } from './filters.ts'
 import { projectWith, videoAsset } from './fixtures.test-support.ts'
 import { decodeProject, encodeProject } from './project-file.ts'
-import { FilterKind } from './project.ts'
 import { splitClip } from './timeline.ts'
 
 const twoClips = () =>
   projectWith(videoAsset('a', 1_000_000), videoAsset('b', 1_000_000))
 
 const sepia = () => setClipFilter(twoClips(), 'clip-a', 'sepia')
-
-describe('FILTER_KINDS', () => {
-  test('lists every filter kind once', () => {
-    expect(FILTER_KINDS.toSorted()).toEqual(FilterKind.literals.toSorted())
-  })
-})
 
 describe('setClipFilter', () => {
   test('sets the filter of one clip only', () => {
@@ -152,38 +143,5 @@ describe('setClipFilterIntensity', () => {
         json.replace('"filterIntensity":0.7', '"filterIntensity":2')
       )._tag
     ).toBe('Corrupt')
-  })
-})
-
-describe('setFilterForAllClips', () => {
-  test('sets the filter of every clip', () => {
-    const project = setFilterForAllClips(twoClips(), 'fade')
-
-    expect(project.clips.map((clip) => clip.filter)).toEqual(['fade', 'fade'])
-  })
-
-  test('resets the intensity of the clips it changes', () => {
-    const faded = setClipFilterIntensity(
-      setClipFilter(twoClips(), 'clip-a', 'warm'),
-      'clip-a',
-      0.2
-    )
-
-    expect(
-      setFilterForAllClips(faded, 'cool').clips.map(filterIntensityOf)
-    ).toEqual([1, 1])
-  })
-
-  test('keeps clips that already have the filter by reference', () => {
-    const before = setClipFilter(twoClips(), 'clip-b', 'mono')
-    const after = setFilterForAllClips(before, 'mono')
-
-    expect(after.clips[1]).toBe(before.clips[1])
-  })
-
-  test('returns the same project when every clip already has the filter', () => {
-    const project = setFilterForAllClips(twoClips(), 'warm')
-
-    expect(setFilterForAllClips(project, 'warm')).toBe(project)
   })
 })

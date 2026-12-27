@@ -1,3 +1,4 @@
+import { toggleInFavorites } from './favorites.ts'
 import type { FilterKind } from './project.ts'
 
 export type FilterGrade = Exclude<
@@ -60,13 +61,7 @@ export const FILTER_CATEGORIES = [
 
 export type FilterCategory = (typeof FILTER_CATEGORIES)[number]['id']
 
-export const toggleFavoriteFilter = (
-  favorites: readonly FilterKind[],
-  kind: FilterKind
-): FilterKind[] =>
-  favorites.includes(kind)
-    ? favorites.filter((favorite) => favorite !== kind)
-    : [...favorites, kind]
+export const toggleFavoriteFilter = toggleInFavorites<FilterKind>
 
 const folded = (text: string) =>
   text

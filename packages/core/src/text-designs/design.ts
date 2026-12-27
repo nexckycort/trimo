@@ -74,11 +74,9 @@ export const decoration = (
   ...look,
 })
 
-export const box = (
-  color: string,
-  radius = 0.12,
-  lines = false
-): { box: TextBox } => ({ box: { color, radius, lines } })
+export const box = (color: string, radius: number): { box: TextBox } => ({
+  box: { color, radius, lines: false },
+})
 
 export const designLayers = (
   design: Pick<TextDesignShape, 'layers'>,

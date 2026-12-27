@@ -37,12 +37,15 @@ export const isPrivateIpv4 = (host: string) => {
   )
 }
 
-export const normalizeTransferSecret = (text: string) => {
-  const value = text
+const normalizeCode = (text: string) =>
+  text
     .toUpperCase()
     .replace(/[\s-]/g, '')
     .replace(/O/g, '0')
     .replace(/[IL]/g, '1')
+
+export const normalizeTransferSecret = (text: string) => {
+  const value = normalizeCode(text)
   return value.length === 6 &&
     Array.from(value).every((char) => ALPHABET.includes(char))
     ? value
@@ -91,11 +94,7 @@ export const formatTransferCode = (input: {
 }
 
 export const parseTransferCode = (text: string) => {
-  const normalized = text
-    .toUpperCase()
-    .replace(/[\s-]/g, '')
-    .replace(/O/g, '0')
-    .replace(/[IL]/g, '1')
+  const normalized = normalizeCode(text)
   if (
     normalized.length !== 16 ||
     Array.from(normalized).some((char) => !ALPHABET.includes(char))

@@ -21,7 +21,7 @@ export type CaptionSource = {
   offsetUs: number
 }
 
-export type CaptionOptions = {
+type CaptionOptions = {
   maxCharsPerLine: number
   maxLines: 1 | 2
   maxDurationUs: number

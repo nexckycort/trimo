@@ -81,13 +81,22 @@ test('the integrated relative gate excludes quiet material', () => {
   expect(meter.finish().integratedLufs).toBeCloseTo(-23, 0)
 })
 
-test('a gap between blocks restarts the filters and the hop window', () => {
+test('a gap between short blocks prevents a combined loudness window', () => {
   const rate = 48000
   const meter = createLoudnessMeter(1, rate)
-  const pcm = tone(rate, 2, 0.1)
-  meter.add(pcm.subarray(0, rate), 0)
-  meter.add(pcm.subarray(rate), 5_000_000)
-  expect(meter.finish().integratedLufs).toBeCloseTo(-23, 1)
+  meter.add(tone(rate, 0.25, 0.9), 0)
+  meter.add(tone(rate, 0.25, 0.1), 5_000_000)
+  expect(meter.finish().integratedLufs).toBeNull()
+})
+
+test('filters after a gap start with no energy from earlier samples', () => {
+  const meter = createLoudnessMeter(1, 48000)
+  const fresh = createLoudnessMeter(1, 48000)
+  const quiet = tone(48000, 0.4, 0.01)
+  meter.add(tone(48000, 0.25, 0.9), 0)
+  meter.add(quiet, 5_000_000)
+  fresh.add(quiet)
+  expect(meter.finish().integratedLufs).toBe(fresh.finish().integratedLufs)
 })
 
 test('momentary loudness uses 400 ms windows every 100 ms and counts frames across gaps', () => {

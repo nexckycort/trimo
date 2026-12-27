@@ -237,7 +237,7 @@ const updateLook = (
     ? updateClip(project, target.id, change)
     : updateOverlay(project, target.id, change)
 
-const updateClip = (
+export const updateClip = (
   project: Project,
   clipId: string,
   change: (clip: Clip) => Clip

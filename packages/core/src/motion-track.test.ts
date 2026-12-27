@@ -1,9 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  decodeMotionTrack,
-  motionTrackKey,
-  MOTION_SAMPLE_INTERVAL_US,
-} from './motion-track.ts'
+import { decodeMotionTrack, motionTrackKey } from './motion-track.ts'
 
 const track = {
   version: 3 as const,
@@ -104,19 +100,5 @@ describe('decodeMotionTrack', () => {
 describe('motionTrackKey', () => {
   test('names the track after its asset, the format and the estimator', () => {
     expect(motionTrackKey('a1', 'vision1')).toBe('a1.motion3-vision1')
-  })
-})
-
-describe('MOTION_SAMPLE_INTERVAL_US', () => {
-  test('samples jittered 60 fps intervals', () => {
-    expect(MOTION_SAMPLE_INTERVAL_US).toBe(9_000)
-    expect(
-      [0, 14_000, 30_000].filter((time, index, times) => {
-        const previous = times[index - 1]
-        return (
-          previous === undefined || time >= previous + MOTION_SAMPLE_INTERVAL_US
-        )
-      })
-    ).toEqual([0, 14_000, 30_000])
   })
 })

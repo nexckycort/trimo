@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test'
 import {
   createEnergyMeter,
-  createSilenceDetector,
   silencesFromEnergy,
   silencesInSource,
 } from './silence-detection.ts'
@@ -9,8 +8,7 @@ import {
 const options = { thresholdDbfs: -40, minDurationUs: 15_000 }
 
 test('silence windows span PCM chunks and include a final partial window', () => {
-  const detector = createSilenceDetector({
-    ...options,
+  const detector = createEnergyMeter({
     sampleRate: 1000,
     channels: 2,
   })
@@ -19,24 +17,34 @@ test('silence windows span PCM chunks and include a final partial window', () =>
   for (let i = 50; i < 60; i++) pcm[2 * i + 1] = 0.2
   detector.add(pcm.subarray(0, 14))
   detector.add(pcm.subarray(14))
-  expect(detector.finish()).toEqual([{ startUs: 0, endUs: 20_000 }])
-  const trailing = createSilenceDetector({
-    ...options,
+  expect(
+    silencesFromEnergy(detector.finish().energies, {
+      ...options,
+      windowUs: 10_000,
+      endUs: 65_000,
+    })
+  ).toEqual([{ startUs: 0, endUs: 20_000 }])
+  const trailing = createEnergyMeter({
     sampleRate: 1000,
     channels: 1,
   })
   trailing.add(new Float32Array(15).fill(0.001))
-  expect(trailing.finish()).toEqual([{ startUs: 0, endUs: 15_000 }])
+  expect(
+    silencesFromEnergy(trailing.finish().energies, {
+      ...options,
+      windowUs: 10_000,
+      endUs: 15_000,
+    })
+  ).toEqual([{ startUs: 0, endUs: 15_000 }])
 })
 
-test('windowed energy gives the same silences as the streaming detector', () => {
+test('detects quiet stretches before and after speech', () => {
   const pcm = Float32Array.from({ length: 4800 }, (_, i) =>
     i >= 1000 && i < 2000 ? 0.3 : 0.0005
   )
   const config = { sampleRate: 1000, channels: 1 }
-  const detector = createSilenceDetector({ ...options, ...config })
+
   const meter = createEnergyMeter(config)
-  detector.add(pcm)
   meter.add(pcm)
   const measured = meter.finish()
 
@@ -46,7 +54,10 @@ test('windowed energy gives the same silences as the streaming detector', () => 
       windowUs: measured.windowUs,
       endUs: 4_800_000,
     })
-  ).toEqual(detector.finish())
+  ).toEqual([
+    { startUs: 0, endUs: 1_000_000 },
+    { startUs: 2_000_000, endUs: 4_800_000 },
+  ])
 })
 
 test('a range shorter than the minimum is dropped', () => {

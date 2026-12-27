@@ -13,7 +13,7 @@ const AUDIO_PACKETS_PER_SECOND = 47
 const LOW_AUDIO_BITRATE = 64_000
 const AUDIO_SHARE_LIMIT = 0.3
 
-export type SizeBudget = {
+type SizeBudget = {
   videoBitrate: number
   audioBitrate: number
   fits: boolean
@@ -62,8 +62,8 @@ export const minimumSizeBytes = (durationUs: number, fps: number) =>
 export const megabytesToBytes = (megabytes: number) =>
   Math.round(megabytes * BYTES_PER_MEGABYTE)
 
-export const WAV_SAMPLE_RATE = 48_000
-export const WAV_CHANNELS = 2
+const WAV_SAMPLE_RATE = 48_000
+const WAV_CHANNELS = 2
 const WAV_HEADER_BYTES = 44
 
 export const wavBytes = (durationUs: number) =>
