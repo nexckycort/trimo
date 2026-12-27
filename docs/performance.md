@@ -72,13 +72,13 @@ Budgets are measured on physical phones with the Macrobenchmark suite in `apps/m
 How to build it and run it on an emulator, a USB phone (including Xiaomi phones that refuse injected input), CI and Test Lab, and how to read its output, is in [`apps/mobile/benchmark/README.md`](../apps/mobile/benchmark/README.md). Device problems and their fixes are in its [troubleshooting guide](../apps/mobile/benchmark/TROUBLESHOOTING.md).
 
 ```sh
-scripts/bench/testlab.sh                                   # build both APKs, run on Test Lab, download and summarize
-TRIMO_PERF_DEVICES="a06:35" scripts/bench/testlab.sh       # one phone (model:API level)
+scripts/bench/testlab.sh                                   # build both APKs, run on a Galaxy A06, download and summarize
+TRIMO_PERF_DEVICES="a06:35 RE58C2:35 a35x:34" scripts/bench/testlab.sh   # all three phones (model:API level)
 TRIMO_PERF_APKS=<dir> scripts/bench/testlab.sh             # APKs already built, e.g. from CI
 TRIMO_PERF_TESTS="class com.vornway.trimo.benchmark.TrimoBenchmark#t03_coldStart" scripts/bench/testlab.sh
 ```
 
-- The phones come from [Firebase Test Lab](https://firebase.google.com/docs/test-lab) (project `trimo-perf`): by default the Galaxy A06 and the realme C53 as low devices and the Galaxy A35 as mid. `gcloud firebase test android models list --filter=form=PHYSICAL` lists the rest. The free plan allows a handful of physical-device runs a day, so a run covers every scenario at once.
+- The phones come from [Firebase Test Lab](https://firebase.google.com/docs/test-lab) (project `trimo-perf`): by default the Galaxy A06, a low device. Before a release or to record a baseline, add the realme C53 (low) and the Galaxy A35 (mid) with `TRIMO_PERF_DEVICES`; each phone spends one of the day's runs. `gcloud firebase test android models list --filter=form=PHYSICAL` lists the rest. The free plan allows a handful of physical-device runs a day, so a run covers every scenario at once.
 - Labelling a pull request `benchmark`, or pushing a `bench/**` branch, makes CI build its APKs (`.github/workflows/benchmark-apks.yml`); download them with `gh run download` and pass the folder as `TRIMO_PERF_APKS`.
 - Results land in `scripts/bench/results/<run>/`: `summary.md` (median, min and max per metric and phone), one `*-benchmarkData.json` per phone and a `.perfetto-trace` per iteration, which opens in [ui.perfetto.dev](https://ui.perfetto.dev).
 - Record a baseline in `docs/perf/` and compare a change against it on the same phone model.

@@ -5,7 +5,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 gcloud=${GCLOUD:-$(command -v gcloud || echo "$HOME/.local/opt/google-cloud-sdk/bin/gcloud")}
 project=${TRIMO_PERF_PROJECT:-trimo-perf}
-devices=${TRIMO_PERF_DEVICES:-"a06:35 RE58C2:35 a35x:34"}
+devices=${TRIMO_PERF_DEVICES:-"a06:35"}
 apks=${TRIMO_PERF_APKS:-}
 run=trimo-$(date +%Y%m%d-%H%M%S)
 out=${TRIMO_PERF_OUT:-"$root/scripts/bench/results/$run"}
@@ -36,6 +36,11 @@ mkdir -p "$out"
   --directories-to-pull /sdcard/Android/media/com.vornway.trimo.benchmark \
   --environment-variables '^;^androidx.benchmark.suppressErrors=EMULATOR,LOW-BATTERY;androidx.benchmark.dropShaders.enable=false;trimo.baselineProfile=true' \
   2>&1 | tee "$out/testlab.log" || true
+
+if grep -q TEST_QUOTA_EXCEEDED "$out/testlab.log"; then
+  echo >&2 "testlab: today's Test Lab quota is used up, so nothing ran. Try again tomorrow, or use a virtual device: TRIMO_PERF_DEVICES=\"MediumPhone.arm:34\""
+  exit 1
+fi
 
 bucket=$(grep -o 'test-lab-[a-z0-9-]*' "$out/testlab.log" | head -1)
 "$gcloud" storage cp --recursive --project "$project" "gs://$bucket/$run/*" "$out" >/dev/null

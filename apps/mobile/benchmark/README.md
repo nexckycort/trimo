@@ -169,12 +169,12 @@ A phone gives real decoder and GPU numbers. [PHONE.md](PHONE.md) has the full pr
 
 ```sh
 TRIMO_PERF_APKS=~/.cache/trimo-perf/my-experiment scripts/bench/testlab.sh   # APKs from CI
-TRIMO_PERF_DEVICES="a06:35" TRIMO_PERF_APKS=<dir> scripts/bench/testlab.sh  # one phone (model:API)
+TRIMO_PERF_DEVICES="a06:35 RE58C2:35 a35x:34" TRIMO_PERF_APKS=<dir> scripts/bench/testlab.sh  # three phones (model:API)
 TRIMO_PERF_TESTS="class com.vornway.trimo.benchmark.TrimoBenchmark#t03_coldStart" TRIMO_PERF_APKS=<dir> scripts/bench/testlab.sh
 ```
 
 - `TRIMO_PERF_APKS` (default: empty: build both APKs locally first): Folder with `app-release.apk` and `benchmark-release.apk`, searched recursively
-- `TRIMO_PERF_DEVICES` (default: `a06:35 RE58C2:35 a35x:34`): Galaxy A06 and realme C53 (low), Galaxy A35 (mid)
+- `TRIMO_PERF_DEVICES` (default: `a06:35`, the Galaxy A06): use `a06:35 RE58C2:35 a35x:34` to add the realme C53 (low) and the Galaxy A35 (mid)
 - `TRIMO_PERF_TESTS` (default: the whole `TrimoBenchmark` class): Test Lab `--test-targets`
 - `TRIMO_PERF_TIMEOUT` (default: `45m`): Per device
 - `TRIMO_PERF_OUT` (default: `scripts/bench/results/<run>/`): Where results land
