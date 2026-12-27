@@ -1,4 +1,4 @@
-import type { Asset } from '@trimo/core'
+import type { Asset, Project } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -17,7 +17,7 @@ import { flushSave } from '@/lib/save-queue'
 import { isFromTemplate } from '@/lib/template-storage'
 import { saveNewProject } from '@/projects/new-project'
 import { NewProjectButton } from '@/projects/new-project-button'
-import { type ProjectRow, toProjectRow } from '@/projects/project-list'
+import type { ProjectRow } from '@/projects/project-list'
 import { readable } from '@/shell/layout'
 import { createStyles } from '@/theme/use-theme'
 import { insertWhenOpened } from './pending-insertion'
@@ -37,9 +37,7 @@ export function ShareScreen({ media }: { media: string }) {
     void flushSave()
       .then(listProjects)
       .catch(reportAndReturn('shared-media', []))
-      .then((projects) =>
-        setLoaded({ projects: projects.map(toProjectRow), at: Date.now() })
-      )
+      .then((projects) => setLoaded({ projects, at: Date.now() }))
   }, [])
 
   useEffect(
@@ -47,12 +45,13 @@ export function ShareScreen({ media }: { media: string }) {
     [media]
   )
 
-  const addTo = (projectFor: (assets: Asset[]) => string | Promise<string>) =>
+  const addTo = (projectFor: (assets: Asset[]) => string | Promise<Project>) =>
     busyWhile(async () => {
       const assets = await importSharedMedia(sharedMediaUris(media))
       if (assets.length === 0) return toast(strings.sharedMedia.failed)
-      const id = await projectFor(assets)
-      busyUntilEditorOpens()
+      const target = await projectFor(assets)
+      const id = typeof target === 'string' ? target : target.id
+      busyUntilEditorOpens(typeof target === 'string' ? undefined : target)
       if (router.canDismiss()) router.dismissAll()
       router.push({ pathname: '/editor/[id]', params: { id } })
     }).catch((error: unknown) => {

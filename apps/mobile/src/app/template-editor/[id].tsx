@@ -7,6 +7,7 @@ import { sessionSaved } from '@/editor/session/session-writer'
 import { decodeHistory } from '@/editor/session/undo-history'
 import { useToolStore } from '@/editor/tools/tool-store'
 import { strings } from '@/i18n/strings'
+import { takeFreshProject } from '@/lib/busy'
 import { loadProject, readHistory } from '@/lib/project-storage'
 import { flushSave } from '@/lib/save-queue'
 import { startEditing, stopEditing } from '@/lib/session-storage'
@@ -24,25 +25,28 @@ export default function TemplateEditorRoute() {
   >({ status: 'Loading' })
 
   useEffect(() => {
+    let active = true
     void Promise.all([flushSave(), sessionSaved()])
-      .then(() =>
-        Promise.all([
-          loadProject(params.id),
-          readHistory(params.id),
-          templateIdOf(params.id).then((id) => (id ? loadTemplate(id) : null)),
+      .then(() => {
+        const fresh = takeFreshProject(params.id)
+        return Promise.all([
+          fresh ?? loadProject(params.id),
+          fresh ? null : readHistory(params.id).catch(() => null),
+          fresh?.template ?? readSourceTemplate(params.id),
         ])
-      )
+      })
       .then(([result, history, template]) => {
+        if (!active) return
         if (result._tag !== 'Ok') return setOpened({ status: result._tag })
         const editor = useEditor.getState()
         editor.open(result.project, decodeHistory(history, result.project))
         useToolStore.setState({ menu: null, panelId: null })
         startEditing(params.id)
-        setOpened({
-          status: 'Ok',
-          template: template?._tag === 'Ok' ? template.template : null,
-        })
+        setOpened({ status: 'Ok', template })
       })
+    return () => {
+      active = false
+    }
   }, [params.id])
 
   useEffect(() => stopEditing, [])
@@ -58,6 +62,13 @@ export default function TemplateEditorRoute() {
       )}
     </View>
   )
+}
+
+const readSourceTemplate = async (projectId: string) => {
+  const id = await templateIdOf(projectId)
+  if (!id) return null
+  const result = await loadTemplate(id)
+  return result._tag === 'Ok' ? result.template : null
 }
 
 const MESSAGES = {

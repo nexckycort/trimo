@@ -18,5 +18,5 @@ export const saveNewProject = async (
     0
   )
   await saveProject(project)
-  return project.id
+  return project
 }

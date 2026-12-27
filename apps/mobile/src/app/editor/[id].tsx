@@ -15,6 +15,7 @@ import { decodeHistory } from '@/editor/session/undo-history'
 import { TOOLS } from '@/editor/tools/registry'
 import { useToolStore } from '@/editor/tools/tool-store'
 import { strings } from '@/i18n/strings'
+import { takeFreshProject } from '@/lib/busy'
 import { loadProject, readHistory } from '@/lib/project-storage'
 import { flushSave } from '@/lib/save-queue'
 import { readSession, startEditing, stopEditing } from '@/lib/session-storage'
@@ -34,7 +35,7 @@ export default function EditorRoute() {
     void Promise.all([flushSave(), sessionSaved()])
       .then(() =>
         Promise.all([
-          loadProject(params.id),
+          takeFreshProject(params.id) ?? loadProject(params.id),
           readSession(params.id),
           readHistory(params.id),
         ])

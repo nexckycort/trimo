@@ -19,8 +19,8 @@ import {
   saveAsTemplate,
   savePicks,
 } from '@/lib/template-storage'
-import { type ProjectRow, toProjectRow } from '@/projects/project-list'
-import { type TemplateRow, toTemplateRow } from './template-row'
+import type { ProjectRow } from '@/projects/project-list'
+import type { TemplateRow } from './template-row'
 
 export const useTemplates = create<{
   rows: TemplateRow[]
@@ -44,8 +44,7 @@ export const refreshDrafts = async () => {
   useTemplates.setState({
     drafts: projects
       .filter((project) => isFromTemplate(project.id))
-      .slice(0, MAX_DRAFTS)
-      .map(toProjectRow),
+      .slice(0, MAX_DRAFTS),
   })
 }
 
@@ -67,8 +66,13 @@ export const deleteDraft = (id: string) => {
   void deleteProject(id)
 }
 
-export const refreshTemplates = async () =>
-  useTemplates.setState({ rows: (await listTemplates()).map(toTemplateRow) })
+let revision = 0
+
+export const refreshTemplates = async () => {
+  const requested = ++revision
+  const rows = await listTemplates()
+  if (requested === revision) useTemplates.setState({ rows })
+}
 
 export const saveTemplateFrom = async (project: Project) => {
   const template = await saveAsTemplate(project, strings.templates.defaultName)
@@ -83,6 +87,7 @@ export const saveProjectAsTemplate = async (projectId: string) => {
 }
 
 export const renameTemplateRow = (id: string, name: string) => {
+  revision++
   useTemplates.setState((state) => ({
     rows: state.rows.map((row) => (row.id === id ? { ...row, name } : row)),
   }))
@@ -90,6 +95,7 @@ export const renameTemplateRow = (id: string, name: string) => {
 }
 
 export const deleteTemplateRow = (id: string) => {
+  revision++
   useTemplates.setState((state) => ({
     rows: state.rows.filter((row) => row.id !== id),
   }))

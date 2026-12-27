@@ -9,6 +9,7 @@ import {
   pruneAssets,
 } from '@trimo/core'
 import { File } from 'expo-file-system'
+import { toProjectRow } from '@/projects/project-list'
 import { copyChapters } from './chapters-storage'
 import {
   deleteUnreferencedMedia,
@@ -16,6 +17,7 @@ import {
   projectsDir,
   readLibraryFile,
 } from './library'
+import { createLibraryRows } from './library-rows'
 import { reportError } from './nexo'
 import { orphanedAssets } from './orphaned-assets'
 import { copyStoryboard } from './storyboard-storage'
@@ -38,6 +40,7 @@ export const saveProject = async (project: Project) => {
   const temp = new File(projectsDir(), `${project.id}.json.tmp`)
   await temp.write(encodeProject(project))
   await temp.move(projectFile(project.id), { overwrite: true })
+  rows.invalidate(project.id)
 }
 
 export const loadProject = async (
@@ -60,6 +63,7 @@ export const loadProject = async (
     )
     return decoded
   }
+  if (decoded.project.id !== id) return { _tag: 'Corrupt' }
   if (decoded.migratedFrom !== null)
     await new File(
       projectsDir(),
@@ -88,16 +92,13 @@ export const loadProject = async (
   return { ...decoded, project }
 }
 
-export const listProjects = async () => {
-  const decoded = await Promise.all(
-    files()
-      .filter((file) => file.name.endsWith('.json'))
-      .map(async (file) => decodeProjectSummary(await readLibraryFile(file)))
-  )
-  return decoded
-    .flatMap((result) => (result._tag === 'Ok' ? [result.summary] : []))
-    .sort((a, b) => b.updatedAt - a.updatedAt)
-}
+const rows = createLibraryRows(async (file: File) => {
+  const result = decodeProjectSummary(await readLibraryFile(file))
+  return result._tag === 'Ok' ? toProjectRow(result.summary) : null
+})
+
+export const listProjects = async () =>
+  (await rows.list(files())).sort((a, b) => b.updatedAt - a.updatedAt)
 
 export const renameProject = async (id: string, name: string) => {
   const decoded = decodeProject(await readLibraryFile(projectFile(id)))
@@ -124,6 +125,7 @@ export const deleteProject = async (id: string) => {
   files()
     .filter((file) => file.name.startsWith(`${id}.`))
     .forEach((file) => file.delete())
+  rows.invalidate(id)
   await deleteOrphanedMedia(id, [
     ...Object.values(decoded.project.assets),
     ...Object.values(decoded.project.luts ?? {}),

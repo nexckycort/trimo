@@ -1,5 +1,12 @@
 import { expect, test } from 'bun:test'
-import { busyUntilEditorOpens, busyWhile, editorOpened, useBusy } from './busy'
+import { createProject, createTemplate } from '@trimo/core'
+import {
+  busyUntilEditorOpens,
+  busyWhile,
+  editorOpened,
+  takeFreshProject,
+  useBusy,
+} from './busy'
 
 test('the app is busy until the task settles', async () => {
   const gate = Promise.withResolvers<string>()
@@ -29,8 +36,32 @@ test('a failed task stops being busy and still rejects', async () => {
 })
 
 test('the app stays busy from the new project until its editor opens', () => {
-  busyUntilEditorOpens()
+  const project = createProject({ id: 'new', name: 'New', now: 0 })
+  busyUntilEditorOpens(project)
+  expect(takeFreshProject('existing')).toBeNull()
+  expect(takeFreshProject('new')?.project).toBe(project)
+  expect(takeFreshProject('new')).toBeNull()
   expect(useBusy.getState().openingEditor).toBe(true)
   editorOpened()
   expect(useBusy.getState().openingEditor).toBe(false)
+})
+
+test('opening the editor discards an unused handoff', () => {
+  busyUntilEditorOpens(createProject({ id: 'new', name: 'New', now: 0 }))
+  editorOpened()
+  expect(takeFreshProject('new')).toBeNull()
+})
+
+test('only the new project takes its source template, once', () => {
+  const project = createProject({ id: 'new', name: 'New', now: 0 })
+  const template = createTemplate(project, {
+    id: 'original',
+    name: 'Source',
+    now: 0,
+  })
+  busyUntilEditorOpens(project, template)
+  expect(takeFreshProject('original')).toBeNull()
+  expect(takeFreshProject('new')?.template).toBe(template)
+  expect(takeFreshProject('new')).toBeNull()
+  editorOpened()
 })

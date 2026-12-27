@@ -13,6 +13,7 @@ import {
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import { File } from 'expo-file-system'
+import { toTemplateRow } from '@/templates/template-row'
 import { loadBuiltInTemplate } from './built-in-templates'
 import {
   deleteUnreferencedMedia,
@@ -21,6 +22,7 @@ import {
   readLibraryFile,
   templatesDir,
 } from './library'
+import { createLibraryRows } from './library-rows'
 
 const templateFile = (id: string) => new File(templatesDir(), `${id}.json`)
 
@@ -48,6 +50,7 @@ export const saveTemplate = async (template: Template) => {
   const temp = new File(templatesDir(), `${template.id}.json.tmp`)
   await temp.write(encodeTemplate(template))
   await temp.move(templateFile(template.id), { overwrite: true })
+  rows.invalidate(template.id)
 }
 
 export const saveAsTemplate = async (
@@ -64,16 +67,20 @@ export const saveAsTemplate = async (
   return template
 }
 
-export const listTemplates = async () => {
-  const decoded = await Promise.all(
-    filesIn(templatesDir())
-      .filter((file) => file.name.endsWith('.json'))
-      .map(async (file) => decodeTemplate(await readLibraryFile(file)))
+const rows = createLibraryRows(async (file: File) => {
+  const result = decodeTemplate(await readLibraryFile(file))
+  return result._tag === 'Ok'
+    ? {
+        ...toTemplateRow(result.template),
+        createdAt: result.template.createdAt,
+      }
+    : null
+})
+
+export const listTemplates = async () =>
+  (await rows.list(filesIn(templatesDir()))).sort(
+    (a, b) => b.createdAt - a.createdAt
   )
-  return decoded
-    .flatMap((result) => (result._tag === 'Ok' ? [result.template] : []))
-    .sort((a, b) => b.createdAt - a.createdAt)
-}
 
 export const loadTemplate = async (
   id: string
@@ -98,6 +105,7 @@ export const deleteTemplate = async (id: string) => {
   const file = templateFile(id)
   file.delete()
   forgetPicks(id)
+  rows.invalidate(id)
   await deleteUnreferencedMedia(
     [
       ...picks.filter((pick) => pick !== undefined),

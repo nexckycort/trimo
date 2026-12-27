@@ -71,7 +71,7 @@ export function ProjectsScreen() {
         .then(listProjects)
         .then((loaded) => {
           setLoadedAt(Date.now())
-          setProjects(loaded.map(toProjectRow))
+          setProjects(loaded)
         })
         .catch(() => void SplashScreen.hideAsync())
     }, [])
@@ -105,12 +105,12 @@ export function ProjectsScreen() {
 
   const createProjectWith = async (assets: Asset[]) => {
     if (assets.length === 0) return
-    const id = await saveNewProject(
+    const project = await saveNewProject(
       assets,
       (projects ?? []).map((row) => row.name)
     )
-    busyUntilEditorOpens()
-    openProject(id)
+    busyUntilEditorOpens(project)
+    openProject(project.id)
   }
 
   const rename = (id: string, name: string) => {
