@@ -13,6 +13,7 @@ import {
   setVoiceActivity,
   speechRanges,
   voiceRangesOf,
+  voiceSources,
   voiceWindows,
 } from './audio-cleanup.ts'
 import { addAudioClip } from './audio.ts'
@@ -218,6 +219,17 @@ describe('voice activity on the timeline', () => {
     ).toEqual([])
   })
 
+  test('ducking excludes speech exactly outside the attack and release window', () => {
+    const project = spoken(ducked(base()))
+    const music = audioClip(project, 'music')
+    const duck = { ...DEFAULT_DUCK, releaseUs: 100_000, attackUs: 100_000 }
+    const clip = { ...music, inUs: 0, startUs: 2_600_000, duck }
+    expect(engineDuck(project, clip, 1_300_000)?.ranges).toEqual([])
+    expect(engineDuck(project, clip, 1_300_001)?.ranges).toEqual([
+      { startUs: 4_000_000, endUs: 4_500_000 },
+    ])
+  })
+
   test('mergeRanges joins ranges closer than the gap', () => {
     expect(
       mergeRanges(
@@ -229,6 +241,114 @@ describe('voice activity on the timeline', () => {
         1
       )
     ).toEqual([{ startUs: 0, endUs: 9 }])
+  })
+})
+
+const scanned = (project: Project, exceptId?: string) =>
+  mergeRanges(
+    voiceSources(project).flatMap((source) => {
+      const activity = project.voiceActivity?.[source.assetId]
+      if (!activity || (source.scope === 'audio' && source.id === exceptId))
+        return []
+      return activity.ranges.flatMap((range) => {
+        const fromUs = Math.max(range.startUs, activity.fromUs, source.inUs)
+        const toUs = Math.min(range.endUs, activity.toUs, source.outUs)
+        if (toUs <= fromUs) return []
+        return [
+          {
+            startUs:
+              source.startUs +
+              Math.round((fromUs - source.inUs) / source.speed),
+            endUs:
+              source.startUs + Math.round((toUs - source.inUs) / source.speed),
+          },
+        ]
+      })
+    }),
+    0
+  )
+
+const seeded = (seed: number) => {
+  const state = { value: seed }
+  return (limit: number) => {
+    state.value = (state.value * 1_664_525 + 1_013_904_223) % 4_294_967_296
+    return Math.floor((state.value / 4_294_967_296) * limit)
+  }
+}
+
+const shuffledActivity = (next: (limit: number) => number, toUs: number) => ({
+  fromUs: next(toUs / 4),
+  toUs: toUs - next(toUs / 4),
+  ranges: Array.from({ length: 40 }, () => {
+    const startUs = next(toUs / 50_000) * 50_000
+    return { startUs, endUs: startUs + (1 + next(12)) * 50_000 }
+  }),
+})
+
+const roughCut = (seed: number): Project => {
+  const next = seeded(seed)
+  const project = ducked(base())
+  return {
+    ...project,
+    clips: Array.from({ length: 30 }, (_, index) => index).flatMap((index) =>
+      project.clips.map((clip) => {
+        const inUs = next(100) * 50_000
+        return {
+          ...clip,
+          id: `cut-${index}`,
+          inUs,
+          outUs: inUs + (1 + next(20)) * 50_000,
+          speed: 0.5 * 2 ** next(3),
+        }
+      })
+    ),
+    audioClips: project.audioClips.map((clip) => ({
+      ...clip,
+      startUs: next(40) * 50_000,
+      inUs: next(20) * 50_000,
+    })),
+    voiceActivity: {
+      a: shuffledActivity(next, 6_000_000),
+      take: shuffledActivity(next, 4_000_000),
+    },
+  }
+}
+
+describe('voice activity at scale', () => {
+  test('unsorted, overlapping speech gives the ranges of a full scan', () => {
+    Array.from({ length: 25 }, (_, seed) => roughCut(seed + 1)).forEach(
+      (project) => {
+        expect(voiceRangesOf(project)).toEqual(scanned(project))
+        expect(voiceRangesOf(project, 'voice')).toEqual(
+          scanned(project, 'voice')
+        )
+        expect(voiceRangesOf(project, 'music')).toEqual(scanned(project))
+        expect(voiceRangesOf(project)).toEqual(scanned(project))
+      }
+    )
+  })
+
+  test('every ducked clip of a project reads the same ranges', () => {
+    const project = roughCut(7)
+    expect(voiceRangesOf(project)).toBe(voiceRangesOf(project, 'music'))
+    expect(voiceRangesOf({ ...project })).not.toBe(voiceRangesOf(project))
+  })
+
+  test('mergeRanges keeps its input and joins touching ranges', () => {
+    const ranges = [
+      { startUs: 4, endUs: 6 },
+      { startUs: 0, endUs: 4 },
+      { startUs: 8, endUs: 9 },
+    ]
+    expect(mergeRanges(ranges, 0)).toEqual([
+      { startUs: 0, endUs: 6 },
+      { startUs: 8, endUs: 9 },
+    ])
+    expect(ranges).toEqual([
+      { startUs: 4, endUs: 6 },
+      { startUs: 0, endUs: 4 },
+      { startUs: 8, endUs: 9 },
+    ])
   })
 })
 

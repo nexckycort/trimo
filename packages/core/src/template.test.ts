@@ -14,6 +14,7 @@ import {
   createTemplate,
   fillAudioSlot,
   fillSlot,
+  fillSlots,
   isOriginalAudio,
   projectFromTemplate,
   restoreAudioSlot,
@@ -59,6 +60,23 @@ describe('templates', () => {
   test('a generated name gets a number when it is taken', () => {
     expect(uniqueName('Intro', [])).toBe('Intro')
     expect(uniqueName('Intro', ['Intro', 'Intro (2)'])).toBe('Intro (3)')
+  })
+
+  test('slot lookups follow replacements, timing changes and undo', () => {
+    const project = intro()
+    const original = templateSlots(project)
+    const changed = fillSlot(project, 'clip-a', imageAsset('photo'))
+    expect(templateSlots(changed)[0]).toMatchObject({
+      assetId: 'photo',
+      kind: 'image',
+    })
+    const faster = setClipSpeed(project, 'clip-a', 2)
+    expect(templateSlots(faster)[1]?.startUs).toBe(500_000)
+    expect(templateSlots(project)).toBe(original)
+    expect(original[1]?.startUs).toBe(1_500_000)
+    expect(projectDurationUs(faster)).toBe(
+      projectDurationUs(project) - 1_000_000
+    )
   })
 
   test('every main clip is a numbered slot with its duration', () => {
@@ -150,6 +168,15 @@ describe('filling a slot', () => {
 })
 
 describe('choosing the part of a video that fills a slot', () => {
+  test('trimming keeps the media table and ignores an unchanged start', () => {
+    const project = filled()
+    const moved = setSlotStart(project, 'clip-a', 7_000_000)
+    expect(moved.assets).toBe(project.assets)
+    expect(moved.clips[1]).toBe(project.clips[1])
+    expect(setSlotStart(moved, 'clip-a', 9_000_000)).toBe(moved)
+    expect(setSlotStart(project, 'clip-b', 1)).toBe(project)
+  })
+
   test('moves only the in point', () => {
     const project = setSlotStart(filled(), 'clip-a', 4_000_000)
 
@@ -208,6 +235,20 @@ describe('swapSlots', () => {
 })
 
 describe('using a template', () => {
+  test('bulk changes match individual fills and skip invalid or excess picks', () => {
+    const source = intro()
+    const video = videoAsset('new', 9_000_000)
+    const photo = imageAsset('photo')
+    const short = videoAsset('short', 10)
+    expect(fillSlots(source, [short])).toBe(source)
+    expect(fillSlots(source, [short, photo, video])).toEqual(
+      fillSlot(source, 'clip-b', photo)
+    )
+    expect(fillSlots(source, [video, photo])).toEqual(
+      fillSlot(fillSlot(source, 'clip-a', video), 'clip-b', photo)
+    )
+  })
+
   test('fills the slots in order and keeps the rest as they were', () => {
     const template = createTemplate(intro(), { id: 't', name: 'T', now: 0 })
 

@@ -78,14 +78,24 @@ const placeClips = (clips: readonly Clip[]): PlacedClip[] => {
   })
 }
 
-export const projectDurationUs = (project: Pick<Project, 'clips'>) =>
-  project.clips.reduce(
-    (total, clip, index) =>
-      total +
-      clipDurationUs(clip) -
-      transitionDurationUs(clip, project.clips[index + 1]),
-    0
-  )
+const durations = new WeakMap<readonly Clip[], number>()
+
+export const projectDurationUs = (project: Pick<Project, 'clips'>) => {
+  const clips = project.clips
+  const cached = durations.get(clips)
+  if (cached !== undefined) return cached
+  const duration =
+    layouts.get(clips)?.at(-1)?.endUs ??
+    clips.reduce(
+      (total, clip, index) =>
+        total +
+        clipDurationUs(clip) -
+        transitionDurationUs(clip, clips[index + 1]),
+      0
+    )
+  durations.set(clips, duration)
+  return duration
+}
 
 type Span = AudioSource & { startUs: number }
 

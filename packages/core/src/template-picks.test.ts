@@ -36,6 +36,15 @@ describe('decodePicks', () => {
 })
 
 describe('droppedPicks', () => {
+  test('keeps files referenced by another slot even after reordering', () => {
+    const shared = imageAsset('shared')
+    const removed = imageAsset('removed')
+    expect(
+      droppedPicks([shared, removed, shared], [undefined, { ...shared }])
+    ).toEqual([removed])
+    expect(droppedPicks([undefined, shared], [])).toEqual([shared])
+  })
+
   test('are the picks a new selection no longer uses', () => {
     const a = videoAsset('a', 1_000_000)
     const b = videoAsset('b', 1_000_000)

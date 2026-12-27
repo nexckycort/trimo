@@ -124,6 +124,7 @@ type VoiceSource = {
   inUs: number
   outUs: number
   speed: number
+  scope: 'main' | 'audio'
 }
 
 export const voiceSources = (project: Project): VoiceSource[] => [
@@ -136,7 +137,7 @@ export const voiceSources = (project: Project): VoiceSource[] => [
             clip.reversed === null &&
             project.assets[clip.assetId]?.kind === 'video'
         )
-        .map((clip) => ({ ...clip, speed: clip.speed }))),
+        .map((clip) => ({ ...clip, scope: 'main' as const }))),
   ...project.audioClips
     .filter(
       (clip) =>
@@ -144,7 +145,11 @@ export const voiceSources = (project: Project): VoiceSource[] => [
         clip.volume > 0 &&
         !project.audioTracks[clip.track]?.muted
     )
-    .map((clip) => ({ ...clip, speed: clip.speed ?? 1 })),
+    .map((clip) => ({
+      ...clip,
+      speed: clip.speed ?? 1,
+      scope: 'audio' as const,
+    })),
 ]
 
 export const voiceWindows = (project: Project) =>
@@ -185,28 +190,92 @@ const NO_WINDOWS: readonly VoiceWindow[] = []
 
 const missing = new WeakMap<Project, readonly VoiceWindow[]>()
 
-export const voiceRangesOf = (project: Project, exceptId?: string) =>
+export const voiceRangesOf = (
+  project: Project,
+  exceptId?: string
+): readonly TimeRange[] => {
+  if (
+    exceptId !== undefined &&
+    project.audioClips.some(
+      (clip) => clip.id === exceptId && clip.voice === true
+    )
+  )
+    return timelineRanges(
+      project,
+      voiceSources(project).filter(
+        (source) => source.scope !== 'audio' || source.id !== exceptId
+      )
+    )
+  const known = voiced.get(project)
+  if (known) return known
+  const ranges = timelineRanges(project, voiceSources(project))
+  voiced.set(project, ranges)
+  return ranges
+}
+
+const voiced = new WeakMap<Project, readonly TimeRange[]>()
+
+const timelineRanges = (project: Project, sources: readonly VoiceSource[]) =>
   mergeRanges(
-    voiceSources(project).flatMap((source) => {
+    sources.flatMap((source) => {
       const activity = project.voiceActivity?.[source.assetId]
-      if (!activity || source.id === exceptId) return []
-      return activity.ranges.flatMap((range) => {
-        const fromUs = Math.max(range.startUs, source.inUs)
-        const toUs = Math.min(range.endUs, source.outUs)
-        if (toUs <= fromUs) return []
-        return [
-          {
-            startUs:
-              source.startUs +
-              Math.round((fromUs - source.inUs) / source.speed),
-            endUs:
-              source.startUs + Math.round((toUs - source.inUs) / source.speed),
-          },
-        ]
-      })
+      if (!activity) return []
+      const fromUs = Math.max(activity.fromUs, source.inUs)
+      const toUs = Math.min(activity.toUs, source.outUs)
+      if (toUs <= fromUs) return []
+      return overlappingRanges(speechOf(activity), fromUs, toUs).map(
+        (range) => ({
+          startUs:
+            source.startUs +
+            Math.round(
+              (Math.max(range.startUs, fromUs) - source.inUs) / source.speed
+            ),
+          endUs:
+            source.startUs +
+            Math.round(
+              (Math.min(range.endUs, toUs) - source.inUs) / source.speed
+            ),
+        })
+      )
     }),
     0
   )
+
+const speechOf = (activity: VoiceActivity) => {
+  const known = speech.get(activity)
+  if (known) return known
+  const ranges = mergeRanges(
+    activity.ranges.filter((range) => range.endUs > range.startUs),
+    0
+  )
+  speech.set(activity, ranges)
+  return ranges
+}
+
+const speech = new WeakMap<VoiceActivity, readonly TimeRange[]>()
+
+const overlappingRanges = (
+  ranges: readonly TimeRange[],
+  fromUs: number,
+  toUs: number
+) =>
+  ranges.slice(
+    firstRange(ranges, (range) => range.endUs > fromUs, 0, ranges.length),
+    firstRange(ranges, (range) => range.startUs >= toUs, 0, ranges.length)
+  )
+
+const firstRange = (
+  ranges: readonly TimeRange[],
+  matches: (range: TimeRange) => boolean,
+  low: number,
+  high: number
+): number => {
+  if (low >= high) return low
+  const middle = (low + high) >> 1
+  return matches(ranges[middle]!)
+    ? firstRange(ranges, matches, low, middle)
+    : firstRange(ranges, matches, middle + 1, high)
+}
 
 export const engineDuck = (
   project: Project,
@@ -219,8 +288,10 @@ export const engineDuck = (
     clip.startUs + audioClipDurationUs({ ...clip, outUs }) + clip.duck.attackUs
   return {
     ...clip.duck,
-    ranges: voiceRangesOf(project, clip.id).filter(
-      (range) => range.endUs > startUs && range.startUs < endUs
+    ranges: overlappingRanges(
+      voiceRangesOf(project, clip.voice ? clip.id : undefined),
+      startUs,
+      endUs
     ),
   }
 }
@@ -240,12 +311,12 @@ export const mergeRanges = (
     .sort((a, b) => a.startUs - b.startUs)
     .reduce<TimeRange[]>((merged, range) => {
       const last = merged.at(-1)
-      if (!last || range.startUs - last.endUs > gapUs)
-        return merged.concat({ ...range })
-      return merged.slice(0, -1).concat({
-        startUs: last.startUs,
-        endUs: Math.max(last.endUs, range.endUs),
-      })
+      if (last && range.startUs - last.endUs <= gapUs) {
+        last.endUs = Math.max(last.endUs, range.endUs)
+        return merged
+      }
+      merged.push({ ...range })
+      return merged
     }, [])
 
 const amountOf = (amount: number) => {

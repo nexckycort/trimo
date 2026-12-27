@@ -1,6 +1,6 @@
 import { Option, Schema } from 'effect'
 import { Asset, type Project } from './project.ts'
-import { slotFit } from './template.ts'
+import { clipFit } from './template.ts'
 
 export type Picks = readonly (Asset | undefined)[]
 
@@ -18,14 +18,15 @@ export const decodePicks = (json: string): Picks =>
 export const pickFits = (project: Project, picks: Picks) =>
   project.clips.map((clip, index) => {
     const pick = picks[index]
-    return pick ? slotFit(project, clip.id, pick) === 'fits' : true
+    return pick ? clipFit(clip, pick) === 'fits' : true
   })
 
-export const droppedPicks = (previous: Picks, next: Picks) =>
-  previous.filter(
-    (asset): asset is Asset =>
-      asset !== undefined && !next.some((kept) => kept?.id === asset.id)
+export const droppedPicks = (previous: Picks, next: Picks) => {
+  const kept = new Set(next.map((asset) => asset?.id))
+  return previous.filter(
+    (asset): asset is Asset => asset !== undefined && !kept.has(asset.id)
   )
+}
 
 export const differentPicks = (picks: Picks): Asset[] => [
   ...new Map(
