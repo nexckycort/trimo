@@ -20,14 +20,3 @@ export const proxiesToEvict = (
     })
     .map((proxy) => proxy.name)
 }
-
-export const lastUsedAt = (
-  assetId: string,
-  projects: readonly { json: string; usedAt: number }[]
-) =>
-  Math.max(
-    0,
-    ...projects
-      .filter((project) => project.json.includes(assetId))
-      .map((project) => project.usedAt)
-  )

@@ -5,10 +5,11 @@ import {
   decodeProject,
   encodeProject,
   createProject,
-  orphanedAssets,
+  readAhead,
   type Project,
   storedFiles,
   uniqueName,
+  unreferenced,
 } from '@trimo/core'
 import { copyChapters } from '@/editor/chapters/chapters-storage'
 import { language } from '@/i18n/strings'
@@ -22,6 +23,7 @@ import {
   writeFile,
   writeText,
 } from '@/storage/opfs'
+import { timeSlices } from '@/storage/time-slices'
 import { FONT_LIBRARY_PATH, FONTS_DIR } from './font-library-storage'
 import { historyAssets } from './history-assets'
 import { checkpointFiles, readCheckpoint } from './project-checkpoints'
@@ -171,17 +173,21 @@ export const deleteUnreferencedMedia = async (
   assets: readonly Pick<Asset, 'id' | 'uri'>[]
 ) => {
   if (assets.length === 0) return
-  const others = await Promise.all([
-    ...(await listFiles(PROJECTS_DIR)).map(async (handle) =>
-      (await handle.getFile()).text()
-    ),
-    ...(await listFiles(TEMPLATES_DIR)).map(async (handle) =>
-      (await handle.getFile()).text()
-    ),
-    readText(LOOK_PRESETS_PATH).then((json) => json ?? ''),
-    readText(FONT_LIBRARY_PATH).then((json) => json ?? ''),
-  ])
-  const orphaned = orphanedAssets(assets, others)
+  const files = [
+    ...(await listFiles(PROJECTS_DIR)),
+    ...(await listFiles(TEMPLATES_DIR)),
+  ]
+  const unused = await unreferenced(
+    assets.map((asset) => asset.id),
+    readAhead([
+      ...files.map((handle) => async () => (await handle.getFile()).text()),
+      ...[LOOK_PRESETS_PATH, FONT_LIBRARY_PATH].map(
+        (path) => async () => (await readText(path)) ?? ''
+      ),
+    ]),
+    timeSlices()
+  )
+  const orphaned = assets.filter((asset) => unused?.has(asset.id))
   await Promise.all(
     orphaned
       .filter((asset) =>

@@ -485,7 +485,6 @@ export {
   undo,
 } from './history.ts'
 export {
-  lastUsedAt,
   PROXY_BUDGET_BYTES,
   proxiesToEvict,
   type StoredProxy,

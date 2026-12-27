@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { lastUsedAt, proxiesToEvict } from './proxy-budget.ts'
+import { proxiesToEvict } from './proxy-budget.ts'
 
 const proxy = (name: string, bytes: number, usedAt: number) => ({
   name,
@@ -36,17 +36,5 @@ describe('proxiesToEvict', () => {
         100
       )
     ).toEqual(['c'])
-  })
-})
-
-describe('lastUsedAt', () => {
-  test('takes the latest project that uses the asset', () => {
-    const projects = [
-      { json: '{"a":1}', usedAt: 5 },
-      { json: '{"a":1,"b":1}', usedAt: 9 },
-      { json: '{"c":1}', usedAt: 12 },
-    ]
-    expect(lastUsedAt('"a"', projects)).toBe(9)
-    expect(lastUsedAt('"missing"', projects)).toBe(0)
   })
 })

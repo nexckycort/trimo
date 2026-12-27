@@ -1,4 +1,4 @@
-import { lastUsedAt, PROXY_BUDGET_BYTES, proxiesToEvict } from '@trimo/core'
+import { lastUses, PROXY_BUDGET_BYTES, proxiesToEvict } from '@trimo/core'
 import { anyProjectOpen } from '@/projects/project-lock'
 import { PROXIES_DIR } from '@/projects/project-storage'
 import {
@@ -7,6 +7,7 @@ import {
   projectsStore,
 } from '@/projects/projects-store'
 import { listFiles, readText, removeFile } from '@/storage/opfs'
+import { timeSlices } from '@/storage/time-slices'
 import { mediaStore } from './media-store'
 
 export const trimProxies = async (budget = PROXY_BUDGET_BYTES) => {
@@ -17,17 +18,20 @@ export const trimProxies = async (budget = PROXY_BUDGET_BYTES) => {
   )
   if (files.reduce((total, file) => total + file.size, 0) <= budget) return
   await loadProjects()
-  const projects = await Promise.all(
-    projectsStore.state.projects.map(async (entry) => ({
-      json: (await readText(projectPath(entry.id))) ?? '',
+  const uses = await lastUses(
+    files.map((file) => assetIdOf(file.name)),
+    projectsStore.state.projects.map((entry) => ({
+      read: async () => (await readText(projectPath(entry.id))) ?? '',
       usedAt: Math.max(entry.openedAt, entry.updatedAt),
-    }))
+    })),
+    timeSlices()
   )
+  if (!uses) return
   const evicted = proxiesToEvict(
     files.map((file) => ({
       name: file.name,
       bytes: file.size,
-      usedAt: lastUsedAt(assetIdOf(file.name), projects),
+      usedAt: uses.get(assetIdOf(file.name)) ?? 0,
     })),
     budget
   ).filter((name) => !(assetIdOf(name) in mediaStore.state.proxies))
