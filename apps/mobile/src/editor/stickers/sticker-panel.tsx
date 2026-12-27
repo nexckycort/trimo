@@ -2,6 +2,9 @@ import { addOverlay } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import { Image, Pressable, View } from 'react-native'
+import { toast } from '@/components/ui/toast-store'
+import { strings } from '@/i18n/strings'
+import { reportError } from '@/lib/nexo'
 import { createStyles } from '@/theme/use-theme'
 import { useTool } from '../tools/tool-context'
 import { type Sticker, STICKERS, stickerMedia } from './stickers'
@@ -12,7 +15,11 @@ export function StickerPanel() {
 
   const place = async (sticker: Sticker) => {
     const atUs = playheadUs.get()
-    const asset = await stickerMedia(sticker)
+    const asset = await stickerMedia(sticker).catch((error) => {
+      reportError(error, { area: 'sticker' })
+      toast(strings.stickers.failed)
+      return null
+    })
     if (!asset) return
     const overlayId = randomUUID()
     edit((project) => addOverlay(project, asset, overlayId, atUs))

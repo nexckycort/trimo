@@ -5,11 +5,12 @@ import {
   cutoutSource,
   type Project,
 } from '@trimo/core'
-import { Directory, File, Paths } from 'expo-file-system'
+import { File } from 'expo-file-system'
 import { makeMutable } from 'react-native-reanimated'
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { backgroundJobs } from '@/lib/job-queue'
+import { mediaDir } from '@/lib/library'
 import { useEditor } from '../editor-store'
 import { useProxies } from '../proxy-store'
 import { type CutoutProblem, cutoutProblemOf } from './cutout-problems'
@@ -73,8 +74,7 @@ const run = async (
   if (!useCutouts.getState().pending.includes(overlayId)) return
   running = { overlayId, key: source.key }
   const kind = source.asset.kind === 'image' ? 'image' : 'video'
-  const dir = new Directory(Paths.document, 'media')
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
+  const dir = mediaDir()
   const result = await TrimoEngine.createCutout(
     useProxies.getState().uris[source.asset.id] ?? source.asset.uri,
     kind,

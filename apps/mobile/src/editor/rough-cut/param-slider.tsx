@@ -1,5 +1,5 @@
 import { Spacing } from '@trimo/theme'
-import { useEffect } from 'react'
+import { type ComponentProps, useEffect } from 'react'
 import { Text, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { Slider, SliderValue } from '@/components/ui/slider'
@@ -8,19 +8,14 @@ import { createStyles } from '@/theme/use-theme'
 export function ParamSlider({
   label,
   value,
-  min,
-  max,
-  step,
   format,
-  onCommit,
-}: {
+  ...slider
+}: Omit<
+  ComponentProps<typeof Slider>,
+  'liveValue' | 'accessibilityLabel' | 'accessibilityValueText'
+> & {
   label: string
-  value: number
-  min: number
-  max: number
-  step: number
   format: (value: number) => string
-  onCommit: (value: number) => void
 }) {
   const styles = useStyles()
   const live = useSharedValue(value)
@@ -36,13 +31,10 @@ export function ParamSlider({
       </Text>
       <Slider
         value={value}
-        min={min}
-        max={max}
-        step={step}
+        {...slider}
         liveValue={live}
         accessibilityLabel={label}
         accessibilityValueText={format(value)}
-        onValueCommit={onCommit}
       />
       <SliderValue value={live} format={format} />
     </View>

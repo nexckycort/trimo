@@ -15,6 +15,8 @@ import { create } from 'zustand'
 import { errorSummary } from '@/lib/error-causes'
 import { holdBackgroundWork } from '@/lib/job-queue'
 import { discardPicked, type PickedVideo } from '@/lib/media-import'
+import { reportError } from '@/lib/nexo'
+import { compressBatch } from './compress-batch'
 
 export const useCompressQueue = create<{ videos: PickedVideo[] }>()(() => ({
   videos: [],
@@ -30,7 +32,12 @@ export type CompressPhase =
   | { tag: 'Idle' }
   | { tag: 'Compressing'; index: number }
   | { tag: 'Done'; results: CompressResult[] }
-  | { tag: 'Failed'; message: string }
+  | {
+      tag: 'Interrupted'
+      message: string | null
+      results: CompressResult[]
+      target: CompressTarget
+    }
 
 export const useCompress = () => {
   const [phase, setPhase] = useState<CompressPhase>({ tag: 'Idle' })
@@ -79,22 +86,23 @@ export const useCompress = () => {
         fileUri: result.fileUri,
       }
     }
-    const compressFrom = async (
-      index: number,
-      done: CompressResult[]
-    ): Promise<CompressResult[]> => {
-      const video = videos[index]
-      if (!video) return done
-      return compressFrom(index + 1, [...done, await compressOne(video, index)])
-    }
     holdBackgroundWork(true)
-    setPhase(
-      await compressFrom(0, []).then(
-        (results): CompressPhase => ({ tag: 'Done', results }),
-        failure
-      )
-    )
+    const completed = phase.tag === 'Interrupted' ? phase.results : []
+    const batch = await compressBatch(videos, completed, compressOne)
     holdBackgroundWork(false)
+    if (batch.tag === 'Done') return setPhase(batch)
+    const error = batch.error
+    const cancelled =
+      error instanceof CodedError && error.code === EXPORT_CANCELLED
+    if (cancelled && batch.results.length === 0)
+      return setPhase({ tag: 'Idle' })
+    if (!cancelled) reportError(error, { area: 'compress' })
+    setPhase({
+      tag: 'Interrupted',
+      target,
+      results: batch.results,
+      message: cancelled ? null : errorSummary(error),
+    })
   }
 
   return {
@@ -125,13 +133,4 @@ const singleClipProject = (video: PickedVideo) => {
     ],
     0
   )
-}
-
-const failure = (error: unknown): CompressPhase => {
-  if (error instanceof CodedError && error.code === EXPORT_CANCELLED)
-    return { tag: 'Idle' }
-  return {
-    tag: 'Failed',
-    message: errorSummary(error),
-  }
 }

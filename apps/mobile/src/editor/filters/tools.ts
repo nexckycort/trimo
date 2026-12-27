@@ -7,6 +7,7 @@ import {
 import { randomUUID } from 'expo-crypto'
 import { strings } from '@/i18n/strings'
 import { selectClipAtPlayhead } from '../clip/tools'
+import { deleteTool } from '../tools/media-actions'
 import type { Tool } from '../tools/types'
 import { FilterPanel } from './filter-panel'
 import { FilterSegmentPanel } from './filter-segment-panel'
@@ -74,18 +75,5 @@ export const filterTools: Tool[] = [
     order: 100,
     panel: FilterSegmentPanel,
   },
-  {
-    id: 'filter.delete',
-    label: strings.common.delete,
-    symbol: { ios: 'trash', android: 'delete', web: 'delete' },
-    scope: 'filter',
-    order: 1000,
-    tone: 'destructive',
-    onPress: (context) => {
-      const id = context.selection?.id
-      if (!id) return
-      context.edit((current) => deleteFilterSegment(current, id))
-      context.select(null)
-    },
-  },
+  deleteTool('filter', 1000, deleteFilterSegment),
 ]

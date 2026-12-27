@@ -1,4 +1,4 @@
-import { type Crop, NO_CROP, setClipCrop } from '@trimo/core'
+import { type Crop, type CropGrab, NO_CROP, setClipCrop } from '@trimo/core'
 import { media } from '@trimo/theme'
 import { useEffect } from 'react'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
@@ -10,19 +10,13 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
-import { useShallow } from 'zustand/react/shallow'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import { useSelectedClip } from '../tools/tool-context'
 import { usePreviewFrame } from '../use-preview-frame'
 import { useCropRatio, useCroppingClipId } from './crop-store'
-import {
-  type CropGrab,
-  cropAspect,
-  cropGrabAt,
-  dragCrop,
-  fitBox,
-} from './framing-math'
+import { cropAspect, cropGrabAt, dragCrop, fitBox } from './framing-math'
+import { useClipSource } from './use-placed-clip'
 
 type Size = { width: number; height: number }
 
@@ -135,12 +129,7 @@ const bottomRight = (window: Window) => {
 export function CropHandle() {
   const clip = useSelectedClip()
   const croppingClipId = useCroppingClipId()
-  const source = useEditor(
-    useShallow((state) => {
-      const asset = clip && state.history.present.assets[clip.assetId]
-      return { width: asset?.width ?? 0, height: asset?.height ?? 0 }
-    })
-  )
+  const source = useClipSource(clip)
   const ratio = useCropRatio(clip?.id)
   const edit = useEditor((state) => state.edit)
   const liveCrop = useEditor(

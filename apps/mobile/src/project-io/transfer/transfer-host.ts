@@ -15,8 +15,7 @@ import {
   type ArchiveReply,
   type IncomingReply,
   type IncomingStatus,
-  type Project,
-  type ProjectArchive,
+  transferBytes,
   type TransferInfo,
   type TransferManifest,
   type UploadReply,
@@ -24,13 +23,7 @@ import {
 } from '@trimo/core'
 import { Option, Schema } from 'effect'
 import type { ImportResult } from '../import-project'
-
-export type TransferOfferSource = {
-  name: string
-  project: Project
-  archive: ProjectArchive
-  bytes: number
-}
+import type { PreparedShare } from '../share-project'
 
 export type TransferHostEvent =
   | { _tag: 'Contacted' }
@@ -50,7 +43,6 @@ export type TransferHostEvent =
     }
   | { _tag: 'Importing'; id: string }
   | { _tag: 'Done'; id: string; result: TransferResult; projectId?: string }
-  | { _tag: 'ArchivePacking'; progress: number }
 
 export type TransferHostDependencies = {
   info: () => Pick<TransferInfo, 'platform' | 'appVersion'>
@@ -69,8 +61,8 @@ export type TransferHostDependencies = {
   ) => void
   acceptFile: (key: string, uri: string, bytes: number) => void
   removeFiles: (prefix: string) => void
-  prepareShare: (projectId: string) => Promise<TransferOfferSource | null>
-  packArchive: (offer: TransferOfferSource) => Promise<string>
+  prepareShare: (projectId: string) => Promise<PreparedShare | null>
+  packArchive: (offer: PreparedShare) => Promise<string>
   importStaged: (
     id: string,
     manifest: TransferManifest
@@ -84,10 +76,8 @@ type IncomingSession = {
   kind: 'incoming'
   status: 'receiving' | 'importing' | 'done'
   manifest: TransferManifest
-  name: string
   bytes: number
   result?: TransferResult
-  projectId?: string
 }
 
 type UploadSession = {
@@ -96,10 +86,8 @@ type UploadSession = {
   status: 'receiving' | 'importing' | 'done'
   uri: string
   key: string
-  name: string
   bytes: number
   result?: TransferResult
-  projectId?: string
 }
 
 type Session = IncomingSession | UploadSession
@@ -122,7 +110,7 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
   const sessions = new Map<string, Session>()
   let offer: {
     manifest: TransferManifest
-    source: TransferOfferSource
+    source: PreparedShare
   } | null = null
   let archiveJob: ArchiveJob | null = null
   let offerRevision = 0
@@ -234,7 +222,7 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
     const id = transferId(manifest)
     if (isImportingOther(id)) return { _tag: 'Busy' }
     const existing = sessions.get(id)
-    if (existing?.status === 'importing' || existing?.status === 'done')
+    if (existing?.status === 'importing' || existing?.result === 'Ok')
       return {
         _tag: 'Accepted',
         id,
@@ -258,8 +246,7 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
       kind: 'incoming',
       status: 'receiving',
       manifest,
-      name: manifest.name,
-      bytes: manifest.files.reduce((sum, file) => sum + file.bytes, 0),
+      bytes: transferBytes(manifest),
     })
     deps.onEvent({ _tag: 'IncomingAccepted', id, manifest, received })
     return { _tag: 'Accepted', id, received }
@@ -269,7 +256,7 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
     const id = uploadId(name, bytes)
     if (isImportingOther(id)) return { _tag: 'Busy' }
     const existing = sessions.get(id)
-    if (existing?.status === 'importing' || existing?.status === 'done')
+    if (existing?.status === 'importing' || existing?.result === 'Ok')
       return {
         _tag: 'Accepted',
         id,
@@ -291,7 +278,6 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
       status: 'receiving',
       uri,
       key,
-      name,
       bytes,
     })
     deps.onEvent({ _tag: 'UploadAccepted', id, name, bytes, received })
@@ -309,10 +295,7 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
 
   const commit = async (id: string): Promise<IncomingStatus> => {
     const session = sessions.get(id)
-    if (!session) return { _tag: 'Done', result: 'Failed' }
-    if (session.status === 'importing') return { _tag: 'Importing' }
-    if (session.status === 'done')
-      return { _tag: 'Done', result: session.result ?? 'Failed' }
+    if (session?.status !== 'receiving') return status(id)
     const received = receivedForSession(session)
     if (
       Object.values(received).reduce((sum, bytes) => sum + bytes, 0) <
@@ -328,12 +311,14 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
   const archive = async (): Promise<ArchiveReply> => {
     if (!offer) return { _tag: 'None' }
     if (archiveJob?._tag === 'Ready') return archiveJob
-    if (archiveJob?._tag === 'Failed') return archiveJob
+    if (archiveJob?._tag === 'Failed') {
+      archiveJob = null
+      return { _tag: 'Failed' }
+    }
     if (archiveJob?._tag === 'Packing') return { _tag: 'Packing', progress: 0 }
     const current = offer
     const revision = offerRevision
     archiveJob = { _tag: 'Packing' }
-    deps.onEvent({ _tag: 'ArchivePacking', progress: 0 })
     void deps
       .packArchive(current.source)
       .then((uri) => {
@@ -356,20 +341,19 @@ export const createTransferHost = (deps: TransferHostDependencies) => {
         ? deps.importStaged(session.id, session.manifest)
         : deps.importArchive(session.uri)
     ).catch(() => ({ _tag: 'Failed' as const }))
-    session.status = 'done'
-    session.result = importResult(result)
-    if (result._tag === 'Ok') session.projectId = result.id
     deps.removeFiles(
       session.kind === 'incoming'
         ? `incoming/${session.id}/`
         : `upload/${session.id}.trimo`
     )
     await deps.removeStaging(session.id).catch(() => undefined)
+    session.status = 'done'
+    session.result = importResult(result)
     deps.onEvent({
       _tag: 'Done',
       id: session.id,
       result: session.result,
-      ...(session.projectId && { projectId: session.projectId }),
+      ...(result._tag === 'Ok' && { projectId: result.id }),
     })
   }
 

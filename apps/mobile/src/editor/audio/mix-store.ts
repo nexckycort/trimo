@@ -1,4 +1,4 @@
-import type { EngineTimeline } from '@trimo/core'
+import { type EngineTimeline, MIX_LIMIT_US, type MixCheck } from '@trimo/core'
 import { CodedError } from 'expo'
 import type { SharedValue } from 'react-native-reanimated'
 import { EXPORT_CANCELLED, TrimoEngine } from 'trimo-engine'
@@ -6,12 +6,7 @@ import { create } from 'zustand'
 import { strings } from '@/i18n/strings'
 import { holdBackgroundWork } from '@/lib/job-queue'
 import { reportError } from '@/lib/nexo'
-import {
-  hasAudibleSource,
-  MIX_LIMIT_US,
-  type MixCheck,
-  toMixCheck,
-} from './mix-measure'
+import { hasAudibleSource, toMixCheck } from './mix-measure'
 
 type Check =
   | { phase: 'reading'; key: string }

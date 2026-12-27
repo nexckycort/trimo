@@ -1,9 +1,10 @@
 import {
   MAX_SHOT_NOTES,
   MAX_SHOT_TITLE,
+  parseCue,
   projectDurationUs,
-  SHOT_STATUSES,
   type Shot,
+  SHOT_STATUSES,
   type ShotStatus,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
@@ -29,7 +30,6 @@ import { font } from '@/components/ui/tokens'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useTool, useToolState } from '../tools/tool-context'
-import { parseCue } from './cue'
 import { commitShots, useStoryboard } from './storyboard-store'
 
 const labels = strings.storyboard

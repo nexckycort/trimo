@@ -11,8 +11,9 @@ import {
 import { strings } from '@/i18n/strings'
 import { fontFamily } from '@/theme/fonts'
 import { createStyles } from '@/theme/use-theme'
-import { Cover, CoverPlaceholder, ProjectMenu } from './project-card'
+import { Cover, CoverPlaceholder } from './project-card'
 import type { ProjectActions, ProjectRow } from './project-list'
+import { ProjectMenu } from './project-menu'
 import { MORE } from './symbols'
 import { HERO_COVER_SIZE } from './use-cover'
 
@@ -33,12 +34,16 @@ export function HomeHero({
           testID='home-hero'
           accessibilityRole='button'
           accessibilityLabel={name}
-          accessibilityHint={strings.projects.openHint}
+          accessibilityHint={project.unreadable ?? strings.projects.openHint}
           onPress={() => actions.open(project.id)}
-          onLongPress={() => {
-            void Haptics.selectionAsync()
-            setMenuOpen(true)
-          }}
+          onLongPress={
+            project.unreadable
+              ? undefined
+              : () => {
+                  void Haptics.selectionAsync()
+                  setMenuOpen(true)
+                }
+          }
           style={({ pressed }) => [
             styles.hero,
             pressed ? styles.pressed : null,
@@ -51,7 +56,7 @@ export function HomeHero({
               size={HERO_COVER_SIZE}
             />
           ) : (
-            <CoverPlaceholder />
+            <CoverPlaceholder missing={!!project.unreadable} />
           )}
           <View style={styles.shade} />
           <View style={styles.caption}>
@@ -60,7 +65,7 @@ export function HomeHero({
                 {name}
               </Text>
               <Text style={styles.duration}>
-                {formatTimecode(project.durationUs)}
+                {project.unreadable ?? formatTimecode(project.durationUs)}
               </Text>
             </View>
             <View style={styles.play}>
@@ -68,18 +73,20 @@ export function HomeHero({
             </View>
           </View>
         </Pressable>
-        <DropdownMenuTrigger
-          accessibilityLabel={strings.projects.moreOptions(name)}
-          hitSlop={Spacing.sm}
-          style={styles.more}
-        >
-          <SymbolView
-            name={MORE}
-            size={18}
-            weight='bold'
-            tintColor={media.foreground}
-          />
-        </DropdownMenuTrigger>
+        {project.unreadable ? null : (
+          <DropdownMenuTrigger
+            accessibilityLabel={strings.projects.moreOptions(name)}
+            hitSlop={Spacing.sm}
+            style={styles.more}
+          >
+            <SymbolView
+              name={MORE}
+              size={18}
+              weight='bold'
+              tintColor={media.foreground}
+            />
+          </DropdownMenuTrigger>
+        )}
       </View>
       <ProjectMenu project={project} actions={actions} />
     </DropdownMenu>

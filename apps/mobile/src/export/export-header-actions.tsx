@@ -88,8 +88,7 @@ export function ExportHeaderActions() {
         size='sm'
         testID='export-settings'
         accessibilityLabel={strings.export.settings(value)}
-        accessibilityState={{ disabled, expanded: state.open }}
-        disabled={disabled}
+        accessibilityState={{ expanded: state.open }}
         onPress={() => actions.setOpen(!state.open)}
       >
         <ButtonText>{value}</ButtonText>

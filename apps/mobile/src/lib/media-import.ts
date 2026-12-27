@@ -9,9 +9,12 @@ import * as DocumentPicker from 'expo-document-picker'
 import { Directory, File, Paths } from 'expo-file-system'
 import { Image } from 'react-native'
 import { type PickedMedia, TrimoEngine } from 'trimo-engine'
+import { toast } from '@/components/ui/toast-store'
+import { strings } from '@/i18n/strings'
 import { isVideoFile } from '@/lib/media-files'
 import { busyWhile } from './busy'
-import { reportAndReturn } from './nexo'
+import { libraryDir, mediaDir } from './library'
+import { reportAndReturn, reportError } from './nexo'
 
 export const pickMedia = (selectionLimit = 0) =>
   busyWhile(() => launchPicker(true, selectionLimit))
@@ -28,7 +31,7 @@ const launchPicker = async (
     multiple: allowsMultipleSelection,
     limit: selectionLimit,
     keepAccess: true,
-    copyDirectory: libraryDir().uri,
+    copyDirectory: mediaDir().uri,
   })
   return picked.map(fromGallery)
 }
@@ -46,7 +49,7 @@ export const importSharedMedia = async (
   uris: readonly string[]
 ): Promise<Asset[]> => {
   if (TrimoEngine.importMedia)
-    return (await TrimoEngine.importMedia([...uris], libraryDir().uri)).map(
+    return (await TrimoEngine.importMedia([...uris], mediaDir().uri)).map(
       fromGallery
     )
   const assets = await Promise.all(
@@ -86,9 +89,13 @@ export const pickVideoSound = () =>
       AUDIO_PROBE_US
     )
       .then((energy) => energy.hasAudio)
-      .catch(reportAndReturn('media-import', false))
+      .catch(reportAndReturn('media-import', null))
     if (!hasAudio) {
       discardPicked([video])
+      if (hasAudio === null) {
+        toast(strings.editor.audioImportFailed)
+        return null
+      }
       return 'silent'
     }
     const id = randomUUID()
@@ -135,11 +142,31 @@ const launchAudioPicker = async (): Promise<Asset | null> => {
   })
   const picked = result.assets?.[0]
   if (!picked) return null
-  const id = randomUUID()
-  const uri = await moveIntoLibrary(picked.uri, id)
-  const durationUs = Math.round(
-    await TrimoEngine.probeAudio(uri).catch(reportAndReturn('media-import', 0))
+  const asset = await importAudio(picked.uri, 'picker').catch(
+    reportAndReturn('media-import', null)
   )
+  if (!asset) toast(strings.editor.audioImportFailed)
+  return asset
+}
+
+export const importAudio = async (
+  source: string,
+  origin: 'recording' | 'picker' = 'recording'
+): Promise<Asset | null> => {
+  const id = randomUUID()
+  const uri = await moveIntoLibrary(source, id)
+  const duration = await TrimoEngine.probeAudio(uri).catch(
+    async (error: unknown) => {
+      reportError(error, { area: 'media-import' })
+      if (origin === 'recording') await keepRecording(new File(uri))
+      return null
+    }
+  )
+  if (duration === null) {
+    if (origin === 'picker') new File(uri).delete()
+    return null
+  }
+  const durationUs = Math.round(duration)
   if (durationUs < MIN_CLIP_US) {
     new File(uri).delete()
     return null
@@ -147,15 +174,22 @@ const launchAudioPicker = async (): Promise<Asset | null> => {
   return { id, uri, kind: 'audio', durationUs, width: 0, height: 0 }
 }
 
+const keepRecording = (file: File) =>
+  file.move(new File(libraryDir('recordings'), file.name))
+
 export const importRecording = async (uri: string): Promise<Asset | null> => {
   const id = randomUUID()
   const source = new File(uri)
-  const target = new File(libraryDir(), `${id}${source.extension}`)
+  const target = new File(mediaDir(), `${id}${source.extension}`)
   await source.move(target)
   const probe = await TrimoEngine.probeVideo(target.uri).catch(
-    reportAndReturn('media-import', null)
+    async (error: unknown) => {
+      reportError(error, { area: 'media-import' })
+      await keepRecording(target)
+      throw error
+    }
   )
-  if (!probe || probe.durationUs < MIN_CLIP_US) {
+  if (probe.durationUs < MIN_CLIP_US) {
     target.delete()
     return null
   }
@@ -172,13 +206,7 @@ export const importRecording = async (uri: string): Promise<Asset | null> => {
 // The picker hands out files in a cache folder the OS may purge.
 export const moveIntoLibrary = async (uri: string, id: string) => {
   const source = new File(uri)
-  const target = new File(libraryDir(), `${id}${source.extension}`)
+  const target = new File(mediaDir(), `${id}${source.extension}`)
   await source.move(target)
   return target.uri
-}
-
-const libraryDir = () => {
-  const dir = new Directory(Paths.document, 'media')
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
-  return dir
 }

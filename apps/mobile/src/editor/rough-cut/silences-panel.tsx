@@ -1,4 +1,9 @@
-import { removeSilences } from '@trimo/core'
+import {
+  removeSilences,
+  DEFAULT_SILENCE_PARAMS,
+  type SilenceParams,
+  type SilenceScope,
+} from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import { useState } from 'react'
 import { ScrollView } from 'react-native'
@@ -11,23 +16,14 @@ import {
 } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
 import { useSelectedClip, useTool, useToolState } from '../tools/tool-context'
+import { formatMicroseconds } from './format-microseconds'
 import { PanelMessage, usePanelStyles } from './panel'
 import { ParamSlider } from './param-slider'
-import {
-  DEFAULT_PARAMS,
-  type Params,
-  type Scope,
-  useSilencePlan,
-} from './use-silence-plan'
+import { useSilencePlan } from './use-silence-plan'
 
 const formatDecibels = (value: number) => {
   'worklet'
   return `${Math.round(value)} dB`
-}
-
-const formatSeconds = (value: number) => {
-  'worklet'
-  return `${(value / 1_000_000).toFixed(2)} s`
 }
 
 export function SilencesPanel() {
@@ -35,10 +31,10 @@ export function SilencesPanel() {
   const { edit } = useTool()
   const project = useToolState((state) => state.project)
   const selected = useSelectedClip()
-  const [scope, setScope] = useState<Scope>('clip')
-  const [params, setParams] = useState<Params>(DEFAULT_PARAMS)
+  const [scope, setScope] = useState<SilenceScope>('clip')
+  const [params, setParams] = useState<SilenceParams>(DEFAULT_SILENCE_PARAMS)
   const state = useSilencePlan(project, scope, selected, params)
-  const set = (change: Partial<Params>) =>
+  const set = (change: Partial<SilenceParams>) =>
     setParams((current) => ({ ...current, ...change }))
   const message =
     state.status === 'failed'
@@ -104,7 +100,7 @@ export function SilencesPanel() {
         max={-20}
         step={1}
         format={formatDecibels}
-        onCommit={(thresholdDbfs) => set({ thresholdDbfs })}
+        onValueCommit={(thresholdDbfs) => set({ thresholdDbfs })}
       />
       <ParamSlider
         label={strings.roughCut.minSilence}
@@ -112,8 +108,8 @@ export function SilencesPanel() {
         min={100_000}
         max={2_000_000}
         step={50_000}
-        format={formatSeconds}
-        onCommit={(minDurationUs) => set({ minDurationUs })}
+        format={formatMicroseconds}
+        onValueCommit={(minDurationUs) => set({ minDurationUs })}
       />
       <ParamSlider
         label={strings.roughCut.padding}
@@ -121,8 +117,8 @@ export function SilencesPanel() {
         min={0}
         max={500_000}
         step={10_000}
-        format={formatSeconds}
-        onCommit={(paddingUs) => set({ paddingUs })}
+        format={formatMicroseconds}
+        onValueCommit={(paddingUs) => set({ paddingUs })}
       />
     </ScrollView>
   )

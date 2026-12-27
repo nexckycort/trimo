@@ -45,16 +45,14 @@ const DropdownMenuContext = createContext<DropdownMenuContextValue | null>(null)
 
 export function DropdownMenu({
   open: openProp,
-  defaultOpen = false,
   onOpenChange,
   children,
 }: {
   open?: boolean
-  defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
   children: ReactNode
 }) {
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen)
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
   const [anchor, setAnchor] = useState<Rect | null>(null)
   const triggerRef = useRef<HostInstance>(null)
   const open = openProp ?? uncontrolledOpen
@@ -116,11 +114,9 @@ export function DropdownMenuButton(
 
 export function DropdownMenuContent({
   align = 'start',
-  sideOffset = space.xs,
   children,
 }: {
   align?: MenuAlign
-  sideOffset?: number
   children: ReactNode
 }) {
   const menu = useDropdownMenu()
@@ -137,12 +133,7 @@ export function DropdownMenuContent({
       onBackdropPress={close}
     >
       <DropdownMenuContext value={menu}>
-        <MenuSurface
-          anchor={anchor}
-          align={align}
-          sideOffset={sideOffset}
-          presence={presence}
-        >
+        <MenuSurface anchor={anchor} align={align} presence={presence}>
           {children}
         </MenuSurface>
       </DropdownMenuContext>
@@ -153,13 +144,11 @@ export function DropdownMenuContent({
 function MenuSurface({
   anchor,
   align,
-  sideOffset,
   presence,
   children,
 }: {
   anchor: Rect
   align: MenuAlign
-  sideOffset: number
   presence: Presence
   children: ReactNode
 }) {
@@ -175,7 +164,7 @@ function MenuSurface({
         screen,
         insets,
         align,
-        sideOffset,
+        sideOffset: space.xs,
         margin: space.sm,
       })
     : null

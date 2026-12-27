@@ -2,6 +2,7 @@ import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { Button } from '@/components/ui/button'
 import { useColors } from '@/theme/use-theme'
+import { FAVORITE, NOT_FAVORITE } from './favorite-symbols'
 
 export function FavoriteButton({
   label,
@@ -35,11 +36,3 @@ export function FavoriteButton({
     </Button>
   )
 }
-
-const FAVORITE = { ios: 'star.fill', android: 'star', web: 'star' } as const
-
-const NOT_FAVORITE = {
-  ios: 'star',
-  android: 'star_border',
-  web: 'star_border',
-} as const

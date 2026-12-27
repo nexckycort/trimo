@@ -1,5 +1,7 @@
 import {
   missingVoiceWindows,
+  voiceStatus,
+  windowKey,
   setVoiceActivity,
   speechRanges,
 } from '@trimo/core'
@@ -8,23 +10,13 @@ import { create } from 'zustand'
 import { annotate, useEditor } from '../editor-store'
 import { measureEnergy } from '../rough-cut/measure'
 
-type Window = ReturnType<typeof missingVoiceWindows>[number]
-
 const useFailures = create<{ keys: readonly string[] }>()(() => ({ keys: [] }))
-
-const windowKey = (window: Window) =>
-  `${window.assetId}|${window.fromUs}|${window.toUs}`
 
 export const useVoiceStatus = () => {
   const failed = useFailures((state) => state.keys)
-  const waiting = useEditor((state) => {
-    const lost = new Set(failed)
-    return missingVoiceWindows(state.history.present).some(
-      (window) => !lost.has(windowKey(window))
-    )
-  })
-  if (waiting) return 'listening'
-  return failed.length > 0 ? 'failed' : 'ready'
+  return useEditor((state) =>
+    voiceStatus(missingVoiceWindows(state.history.present), failed)
+  )
 }
 
 export function useVoiceActivitySync() {

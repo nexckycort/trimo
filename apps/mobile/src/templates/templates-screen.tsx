@@ -10,6 +10,7 @@ import {
   TabsTrigger,
   TabsTriggerText,
 } from '@/components/ui/tabs'
+import { Toaster } from '@/components/ui/toast'
 import { strings } from '@/i18n/strings'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
 import { createStyles } from '@/theme/use-theme'
@@ -60,6 +61,7 @@ export function TemplatesScreen() {
           <MyTemplates bottomSpace={bottomSpace} onUse={openTemplate} />
         </TabsContent>
       </Tabs>
+      <Toaster />
     </SafeAreaView>
   )
 }

@@ -1,6 +1,5 @@
 import { isNestedTemplate, type Template } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
-import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import {
   Tabs,
@@ -22,9 +21,8 @@ export function TemplateTabs({
   template: Template | null
   onFrame: (clipId: string) => void
 }) {
-  const [tab, setTab] = useState('video')
   return (
-    <Tabs value={tab} onValueChange={setTab}>
+    <Tabs defaultValue='video'>
       <View style={styles.content}>
         <TabsContent value='video'>
           <VideoTab template={template} onFrame={onFrame} />

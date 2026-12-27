@@ -3,8 +3,15 @@ import {
   createHistory,
   createProject,
   type History,
+  HISTORY_LIMIT,
   type Project,
 } from '@trimo/core'
+import {
+  NO_SAVED_STEPS,
+  redoStep,
+  type SavedSteps,
+  undoStep,
+} from '@trimo/core/undo-history'
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { flushSave, scheduleSave } from '@/lib/save-queue'
@@ -17,12 +24,6 @@ import {
   selectionIds,
   selectionOf,
 } from './selection'
-import {
-  NO_SAVED_STEPS,
-  redoStep,
-  type SavedSteps,
-  undoStep,
-} from './session/undo-history'
 import { ensureStabilization } from './stabilize/stabilize-store'
 
 type EditorState = SelectionIds & {
@@ -62,9 +63,11 @@ export const useEditor = create<EditorState>()((set) => ({
         history: commit(state.history, { ...next, updatedAt: Date.now() }),
         draft: null,
         savedSteps:
-          state.savedSteps.future.length === 0
-            ? state.savedSteps
-            : { ...state.savedSteps, future: [] },
+          state.history.past.length >= HISTORY_LIMIT
+            ? NO_SAVED_STEPS
+            : state.savedSteps.future.length === 0
+              ? state.savedSteps
+              : { ...state.savedSteps, future: [] },
       }
     })
   },
@@ -149,8 +152,7 @@ useEditor.subscribe((state, previous) => {
   if (project.assets !== previous.history.present.assets) ensureProxies(project)
   if (project.clips !== previous.history.present.clips)
     ensureStabilization(project)
-  const opened =
-    state.history.past.length === 0 && state.history.future.length === 0
+  const opened = project.id !== previous.history.present.id
   if (opened || !project.id) {
     void flushSave()
     return

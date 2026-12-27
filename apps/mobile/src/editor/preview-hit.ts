@@ -1,16 +1,13 @@
 import {
-  clipDurationUs,
-  type Crop,
+  type ClipTarget,
+  type OverlayTarget,
+  previewMediaTargets,
   isDecoration,
   isInTextBlock,
-  type Keyframe,
-  layoutClips,
-  overlayEndUs,
   settledTextState,
   type Project,
   type TextAnimationState,
   type TextOverlay,
-  type Transform,
   textShape,
 } from '@trimo/core'
 import { fitBox } from './framing/framing-math'
@@ -38,16 +35,6 @@ type TextTarget = {
   measured: Size | null
   block: BlockBox | null
 }
-type OverlayTarget = {
-  id: string
-  startUs: number
-  endUs: number
-  transform: Transform
-  keyframes: readonly Keyframe[]
-  aspect: number
-}
-type ClipTarget = OverlayTarget & { source: Size; crop: Crop }
-
 export type PreviewTargets = {
   texts: TextTarget[]
   overlays: OverlayTarget[]
@@ -80,36 +67,7 @@ export const previewTargets = (project: Project): PreviewTargets => ({
         : null,
     block: blockBoxOf(project, text),
   })),
-  overlays: project.overlays.flatMap((overlay) => {
-    const asset = project.assets[overlay.assetId]
-    if (!asset || asset.width <= 0) return []
-    return [
-      {
-        id: overlay.id,
-        startUs: overlay.startUs,
-        endUs: overlayEndUs(overlay),
-        transform: overlay.transform,
-        keyframes: overlay.keyframes,
-        aspect: asset.height / asset.width,
-      },
-    ]
-  }),
-  clips: layoutClips(project.clips).flatMap((clip) => {
-    const asset = project.assets[clip.assetId]
-    if (!asset || asset.width <= 0 || asset.height <= 0) return []
-    return [
-      {
-        id: clip.id,
-        startUs: clip.startUs,
-        endUs: clip.startUs + clipDurationUs(clip),
-        transform: clip.transform,
-        keyframes: clip.keyframes,
-        aspect: asset.height / asset.width,
-        source: { width: asset.width, height: asset.height },
-        crop: clip.crop,
-      },
-    ]
-  }),
+  ...previewMediaTargets(project),
 })
 
 const contains = (box: Box, point: Point, slop: number) => {

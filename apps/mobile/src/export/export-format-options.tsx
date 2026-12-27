@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
-import { ChoiceRow, Option } from './export-option'
+import { ChoiceRow, ChoiceToggle, Option } from './export-option'
 import { useExportSettings } from './export-settings'
 
 const copy = strings.export
@@ -59,27 +59,13 @@ export function AudioContainerOption() {
       label={copy.audioContainer}
       hint={copy.audioContainerHints[container]}
     >
-      <ToggleGroup
-        type='single'
+      <ChoiceToggle
+        label={copy.audioContainer}
         value={container}
-        accessibilityLabel={copy.audioContainer}
-        onValueChange={(value) => {
-          if (value === 'm4a' || value === 'wav')
-            actions.prefer({ audioContainer: value })
-        }}
-      >
-        {(['m4a', 'wav'] as const).map((item) => (
-          <ToggleGroupItem
-            key={item}
-            value={item}
-            accessibilityLabel={copy.audioContainers[item]}
-          >
-            <ToggleGroupItemText>
-              {copy.audioContainers[item]}
-            </ToggleGroupItemText>
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+        options={['m4a', 'wav'] as const}
+        textOf={(item) => copy.audioContainers[item]}
+        onChange={(audioContainer) => actions.prefer({ audioContainer })}
+      />
     </Option>
   )
 }

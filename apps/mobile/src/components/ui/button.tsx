@@ -23,13 +23,11 @@ export type ButtonSize = 'sm' | 'default' | 'lg' | 'icon'
 type ButtonContextValue = {
   variant: ButtonVariant
   size: ButtonSize
-  disabled: boolean
 }
 
 const ButtonContext = createContext<ButtonContextValue>({
   variant: 'default',
   size: 'default',
-  disabled: false,
 })
 
 export function Button({
@@ -53,7 +51,7 @@ export function Button({
   const pressedStyles = usePressedStyles()
   const colors = useColors()
   return (
-    <ButtonContext value={{ variant, size, disabled }}>
+    <ButtonContext value={{ variant, size }}>
       <Pressable
         ref={ref}
         accessibilityRole='button'

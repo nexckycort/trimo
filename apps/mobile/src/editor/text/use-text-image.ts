@@ -4,6 +4,7 @@ import { File, Paths } from 'expo-file-system'
 import { useEffect, useState } from 'react'
 import { PixelRatio } from 'react-native'
 import { type TextImage, TrimoEngine } from 'trimo-engine'
+import { reportError } from '@/lib/nexo'
 import { useEditor } from '../editor-store'
 
 const STILL = { kind: 'none', durationUs: 0 } as const
@@ -44,7 +45,11 @@ export const useTextImage = (
     const current = { stale: false }
     void rendering.then(
       (rendered) => current.stale || setImage({ ...rendered, scale }),
-      () => current.stale || setImage(null)
+      (error) => {
+        if (current.stale) return
+        reportError(error, { area: 'text-image' })
+        setImage(null)
+      }
     )
     const remove = () => file.exists && file.delete()
     return () => {

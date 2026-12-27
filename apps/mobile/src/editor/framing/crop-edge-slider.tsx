@@ -1,14 +1,14 @@
-import { type Crop, MIN_CROP_SPAN, setClipCrop } from '@trimo/core'
-import { Spacing } from '@trimo/theme'
-import { useEffect } from 'react'
-import { Text, View } from 'react-native'
-import { useSharedValue } from 'react-native-reanimated'
-import { Slider, SliderValue } from '@/components/ui/slider'
+import {
+  type Crop,
+  type CropEdge,
+  MIN_CROP_SPAN,
+  setClipCrop,
+} from '@trimo/core'
 import { formatPercent } from '@/components/ui/slider-math'
 import { strings } from '@/i18n/strings'
-import { createStyles } from '@/theme/use-theme'
+import { ParamSlider } from '../rough-cut/param-slider'
 import { useLiveEdit } from '../tools/use-live-edit'
-import { type CropEdge, setCropEdge } from './framing-math'
+import { setCropEdge } from './framing-math'
 
 export function CropEdgeSlider({
   clipId,
@@ -21,9 +21,7 @@ export function CropEdgeSlider({
   edge: CropEdge
   aspect: number | null
 }) {
-  const styles = useStyles()
   const label = strings.framing.cropEdges[edge]
-  const live = useSharedValue(crop[edge])
   const liveEdit = useLiveEdit((project, value) =>
     setClipCrop(
       project,
@@ -37,37 +35,16 @@ export function CropEdgeSlider({
     )
   )
 
-  useEffect(() => {
-    live.set(crop[edge])
-  }, [live, crop, edge])
-
   return (
-    <View style={styles.row}>
-      <Text style={styles.label} numberOfLines={1} maxFontSizeMultiplier={1.5}>
-        {label}
-      </Text>
-      <Slider
-        value={crop[edge]}
-        min={0}
-        max={1 - MIN_CROP_SPAN}
-        step={0.005}
-        nudge={0.01}
-        liveValue={live}
-        accessibilityLabel={label}
-        accessibilityValueText={formatPercent(crop[edge])}
-        {...liveEdit}
-      />
-      <SliderValue value={live} format={formatPercent} />
-    </View>
+    <ParamSlider
+      label={label}
+      format={formatPercent}
+      value={crop[edge]}
+      min={setCropEdge(crop, edge, 0, aspect)[edge]}
+      max={setCropEdge(crop, edge, 1 - MIN_CROP_SPAN, aspect)[edge]}
+      step={0.005}
+      nudge={0.01}
+      {...liveEdit}
+    />
   )
 }
-
-const useStyles = createStyles((colors) => ({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    minHeight: 44,
-  },
-  label: { width: 96, color: colors.foreground, fontSize: 14 },
-}))

@@ -40,6 +40,6 @@ describe('fitFilterCards', () => {
   })
 
   test('never shrinks a card below a tappable size', () => {
-    expect(fitFilterCards(400, 30).size).toBeGreaterThanOrEqual(44)
+    expect(fitFilterCards(400, 30).size).toBeGreaterThan(52)
   })
 })

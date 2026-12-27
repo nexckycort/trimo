@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import {
@@ -11,14 +10,11 @@ import {
   snapDeltaUs,
   usToPx,
 } from './geometry'
+import { lightTick } from './light-tick'
 
 type Range = { id: string; startUs: number; endUs: number }
 
 type DeltaRange = { minUs: number; maxUs: number }
-
-const snapTick = () => {
-  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-}
 
 export const useRangeDrag = (input: {
   selected: Range | undefined
@@ -99,7 +95,7 @@ export const useRangeDrag = (input: {
           : current.baseEndUs + deltaUs
     const limit = Math.sign(snappedUs - deltaUs)
     if (deltaUs === current.deltaUs && guideUs === current.guideUs) return limit
-    if (guideUs !== null && guideUs !== current.guideUs) scheduleOnRN(snapTick)
+    if (guideUs !== null && guideUs !== current.guideUs) scheduleOnRN(lightTick)
     drag.set({ ...current, deltaUs, guideUs })
     return limit
   }

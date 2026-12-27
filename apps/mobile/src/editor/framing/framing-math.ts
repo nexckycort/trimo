@@ -1,29 +1,15 @@
 import {
-  CLIP_FRAMING,
+  type CropGrab,
+  type CropRatio,
+  type CropEdge,
   type Crop,
   MIN_CROP_SPAN,
-  type Project,
 } from '@trimo/core'
 import { clamp } from '../timeline/geometry'
 
 type Size = { width: number; height: number }
 
 type Rect = { x0: number; y0: number; x1: number; y1: number }
-
-export type CropGrab =
-  | 'move'
-  | 'left'
-  | 'right'
-  | 'top'
-  | 'bottom'
-  | 'topLeft'
-  | 'topRight'
-  | 'bottomLeft'
-  | 'bottomRight'
-
-export type CropRatio = 'free' | '1:1' | '9:16' | '16:9'
-
-export const CROP_RATIOS: readonly CropRatio[] = ['free', '1:1', '9:16', '16:9']
 
 const RATIO_VALUES = { '1:1': 1, '9:16': 9 / 16, '16:9': 16 / 9 } as const
 
@@ -69,10 +55,10 @@ const keepAspect = (
   const vertical = edges.top || edges.bottom
   const freeWidth = free.x1 - free.x0
   const freeHeight = free.y1 - free.y0
-  const grown =
+  const desiredWidth =
     horizontal && (!vertical || freeWidth / freeHeight > aspect)
-      ? { width: freeWidth, height: freeWidth / aspect }
-      : { width: freeHeight * aspect, height: freeHeight }
+      ? freeWidth
+      : freeHeight * aspect
   const anchorX = edges.left
     ? start.x1
     : edges.right
@@ -93,9 +79,12 @@ const keepAspect = (
     : edges.bottom
       ? 1 - anchorY
       : 2 * Math.min(anchorY, 1 - anchorY)
-  const fit = Math.min(1, roomX / grown.width, roomY / grown.height)
-  const width = grown.width * fit
-  const height = grown.height * fit
+  const width = Math.min(
+    roomX,
+    roomY * aspect,
+    Math.max(desiredWidth, MIN_CROP_SPAN, MIN_CROP_SPAN * aspect)
+  )
+  const height = width / aspect
   const x0 = edges.left
     ? anchorX - width
     : edges.right
@@ -185,10 +174,18 @@ export const lockCrop = (crop: Crop, aspect: number | null): Crop => {
   'worklet'
   if (aspect === null) return crop
   const rect = toRect(crop)
-  const width = Math.min(rect.x1 - rect.x0, (rect.y1 - rect.y0) * aspect)
+  const width = Math.min(
+    1,
+    aspect,
+    Math.max(
+      MIN_CROP_SPAN,
+      MIN_CROP_SPAN * aspect,
+      Math.min(rect.x1 - rect.x0, (rect.y1 - rect.y0) * aspect)
+    )
+  )
   const height = width / aspect
-  const centerX = (rect.x0 + rect.x1) / 2
-  const centerY = (rect.y0 + rect.y1) / 2
+  const centerX = clamp((rect.x0 + rect.x1) / 2, width / 2, 1 - width / 2)
+  const centerY = clamp((rect.y0 + rect.y1) / 2, height / 2, 1 - height / 2)
   return toCrop({
     x0: centerX - width / 2,
     y0: centerY - height / 2,
@@ -196,15 +193,6 @@ export const lockCrop = (crop: Crop, aspect: number | null): Crop => {
     y1: centerY + height / 2,
   })
 }
-
-export type CropEdge = 'left' | 'right' | 'top' | 'bottom'
-
-export const CROP_EDGES: readonly CropEdge[] = [
-  'left',
-  'right',
-  'top',
-  'bottom',
-]
 
 const EDGE_SIGN = { left: 1, right: -1, top: 1, bottom: -1 } as const
 
@@ -224,18 +212,3 @@ export const setCropEdge = (
     aspect
   )
 }
-
-export const showUncropped = (
-  project: Project,
-  clipId: string | null
-): Project =>
-  clipId === null
-    ? project
-    : {
-        ...project,
-        clips: project.clips.map((clip) => {
-          if (clip.id !== clipId) return clip
-          const { mask: _, ...unmasked } = clip
-          return { ...unmasked, ...CLIP_FRAMING }
-        }),
-      }

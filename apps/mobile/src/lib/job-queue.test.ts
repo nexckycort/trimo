@@ -1,13 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { createJobQueue } from './job-queue'
 
-const deferred = () => {
-  const handle = { resolve: () => {} }
-  const promise = new Promise<void>((resolve) => {
-    handle.resolve = resolve
-  })
-  return { promise, resolve: () => handle.resolve() }
-}
+const deferred = () => Promise.withResolvers<void>()
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 

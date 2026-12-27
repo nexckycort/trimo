@@ -1,27 +1,12 @@
 import { expect, test } from 'bun:test'
-import { addText, createProject, insertClips } from '@trimo/core'
+import { addText } from '@trimo/core'
+import { projectWithClip } from '../project.test-support'
 import { MAX_PX_PER_SECOND, MIN_PX_PER_SECOND } from '../timeline/geometry'
 import type { Tool } from '../tools/types'
 import { encodeSession, FRESH_VIEW, restoreSession } from './session'
 
 const project = addText(
-  insertClips(
-    createProject({ id: 'p1', name: 'Test', now: 0 }),
-    [
-      {
-        clipId: 'clip-1',
-        asset: {
-          id: 'a1',
-          uri: 'file:///media/a1.mp4',
-          kind: 'video',
-          durationUs: 4_000_000,
-          width: 1920,
-          height: 1080,
-        },
-      },
-    ],
-    0
-  ),
+  projectWithClip({ durationUs: 4_000_000, width: 1920, height: 1080 }),
   'text-1',
   0,
   'Hi'

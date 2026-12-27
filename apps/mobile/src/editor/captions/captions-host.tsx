@@ -28,6 +28,12 @@ export function CaptionsHost() {
       onOpenChange={(problemOpen) => useCaptions.setState({ problemOpen })}
     >
       <AlertDialogContent>
+        {problem === 'timelineChanged' ? (
+          <Notice
+            title={strings.captions.title}
+            description={strings.captions.timelineChanged}
+          />
+        ) : null}
         {problem === 'permission' ? <PermissionProblem /> : null}
         {problem === 'language' ? <LanguageProblem /> : null}
         {problem === 'unavailable' ||

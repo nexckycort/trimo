@@ -1,6 +1,7 @@
 import { type Lut, readHslRecipe, STORED_LUT_SIZE } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
-import { Directory, File, Paths } from 'expo-file-system'
+import { File } from 'expo-file-system'
+import { lutsDir } from '@/lib/library'
 
 const HEADER_BYTES = 512
 
@@ -13,8 +14,7 @@ export const readHslSource = async (uri: string) => {
 }
 
 export const writeHslLut = async (text: string, name: string): Promise<Lut> => {
-  const dir = new Directory(Paths.document, 'luts')
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
+  const dir = lutsDir()
   const id = randomUUID()
   const file = new File(dir, `${id}.cube`)
   await file.write(text)

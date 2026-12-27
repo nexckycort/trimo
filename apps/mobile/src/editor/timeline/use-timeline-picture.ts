@@ -34,6 +34,7 @@ export const useTimelinePicture = (input: {
   size: SharedValue<{ width: number; height: number }>
   playheadUs: SharedValue<number>
   pxPerSecond: SharedValue<number>
+  draggingLane: SharedValue<boolean>
   zooming: SharedValue<boolean>
   fps: number
   track: ReturnType<typeof useDrawnTrack>['info']
@@ -56,6 +57,7 @@ export const useTimelinePicture = (input: {
   const size = input.size
   const playheadUs = input.playheadUs
   const pxPerSecond = input.pxPerSecond
+  const draggingLane = input.draggingLane
   const zooming = input.zooming
   const fps = input.fps
   const track = input.track
@@ -116,10 +118,7 @@ export const useTimelinePicture = (input: {
     () =>
       trimViewUs.get() !== null ||
       reorder.get().index >= 0 ||
-      overlayDrag.get().mode !== null ||
-      audioDrag.get().mode !== null ||
-      textDrag.get().mode !== null ||
-      filterDrag.get().mode !== null ||
+      draggingLane.get() ||
       (drawnClips.get()[track.get().selectedIndex]?.keyframes.length ?? 0) >
         0 ||
       (overlays.get()[selectedOverlayIndex]?.keyframes.length ?? 0) > 0 ||

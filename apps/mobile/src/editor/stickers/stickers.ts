@@ -1,6 +1,5 @@
-import { Asset } from 'expo-asset'
-import { Directory, File, Paths } from 'expo-file-system'
 import { strings } from '@/i18n/strings'
+import { importBundled } from '@/lib/bundled-media'
 
 export const STICKERS = [
   {
@@ -79,17 +78,9 @@ export type Sticker = (typeof STICKERS)[number]
 
 export const stickerMedia = async (sticker: Sticker) => {
   const id = `sticker-${sticker.name}`
-  const dir = new Directory(Paths.document, 'media')
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
-  const target = new File(dir, `${id}.png`)
-  if (!target.exists) {
-    const bundled = await Asset.fromModule(sticker.source).downloadAsync()
-    if (!bundled.localUri) return null
-    await new File(bundled.localUri).copy(target)
-  }
   return {
     id,
-    uri: target.uri,
+    uri: await importBundled(sticker.source, `${id}.png`),
     kind: 'image' as const,
     durationUs: 0,
     width: sticker.width,

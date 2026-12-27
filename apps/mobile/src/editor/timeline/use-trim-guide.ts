@@ -1,11 +1,7 @@
-import * as Haptics from 'expo-haptics'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { pxToUs, SNAP_PX } from './geometry'
-
-const guideTick = () => {
-  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-}
+import { lightTick } from './light-tick'
 
 export const useTrimGuide = (pxPerSecond: SharedValue<number>) => {
   const snapped = useSharedValue(false)
@@ -19,7 +15,7 @@ export const useTrimGuide = (pxPerSecond: SharedValue<number>) => {
     'worklet'
     const isSnapped =
       Math.abs(deltaUs - guideDeltaUs) <= pxToUs(SNAP_PX, pxPerSecond.get())
-    if (isSnapped && !snapped.get()) scheduleOnRN(guideTick)
+    if (isSnapped && !snapped.get()) scheduleOnRN(lightTick)
     snapped.set(isSnapped)
     return isSnapped ? Math.round(guideDeltaUs) : deltaUs
   }

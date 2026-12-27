@@ -1,6 +1,6 @@
 import { createNexo } from '@nexckycort/nexo'
 import Constants from 'expo-constants'
-import { Directory, File, Paths } from 'expo-file-system'
+import { File } from 'expo-file-system'
 import * as Updates from 'expo-updates'
 import { Platform } from 'react-native'
 import { appVersion } from './app-version'
@@ -8,17 +8,12 @@ import { causeFingerprint } from './error-causes'
 import { savedErrorReports, saveErrorReports } from './error-reports'
 import { createFileStorage } from './file-storage'
 import { FLAG_DEFAULTS } from './flag-defaults'
+import { libraryDir } from './library'
 
 declare module '@nexckycort/nexo' {
   interface Register {
     flags: typeof FLAG_DEFAULTS
   }
-}
-
-const storageDir = () => {
-  const dir = new Directory(Paths.document, 'nexo')
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
-  return dir
 }
 
 const deviceModel = () =>
@@ -43,7 +38,7 @@ export const nexo = createNexo({
     channel: Updates.channel,
   },
   device: { osVersion: String(Platform.Version), ...deviceModel() },
-  storage: createFileStorage((name) => new File(storageDir(), name)),
+  storage: createFileStorage((name) => new File(libraryDir('nexo'), name)),
   defaults: FLAG_DEFAULTS,
   reportErrors: savedErrorReports(),
 })

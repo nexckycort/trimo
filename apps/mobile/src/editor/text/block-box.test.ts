@@ -3,9 +3,7 @@ import {
   addKeyframe,
   addText,
   applyTextBlock,
-  createProject,
   designLayers,
-  insertClips,
   type Project,
   placeTextBlockFrame,
   TEXT_DESIGNS,
@@ -13,6 +11,7 @@ import {
   type TextOverlay,
   textRotationOf,
 } from '@trimo/core'
+import { projectWithClip } from '../project.test-support'
 import { textPlacementAt } from '../timeline/keyframes'
 import { blockBoxOf, boxPlacementAt, carriedPlacement } from './block-box'
 
@@ -24,28 +23,7 @@ const found = <T>(item: T | undefined | null): T => {
 }
 
 const block = applyTextBlock(
-  addText(
-    insertClips(
-      createProject({ id: 'p1', name: 'Test', now: 0 }),
-      [
-        {
-          clipId: 'clip-1',
-          asset: {
-            id: 'a1',
-            uri: 'file:///media/a1.mp4',
-            kind: 'video',
-            durationUs: 5_000_000,
-            width: 1080,
-            height: 1920,
-          },
-        },
-      ],
-      0
-    ),
-    't',
-    0,
-    'Your text'
-  ),
+  addText(projectWithClip(), 't', 0, 'Your text'),
   't',
   designLayers(found(TEXT_DESIGNS[0]), ['one', 'two', 'three']),
   { timeUs: 0, placeholder: 'Your text' }

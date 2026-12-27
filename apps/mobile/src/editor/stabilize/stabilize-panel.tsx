@@ -10,12 +10,13 @@ import {
   stabilizeLevelOf,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
-import { StyleSheet, Text, View } from 'react-native'
-import Animated, { useAnimatedStyle } from 'react-native-reanimated'
+import { Text, View } from 'react-native'
+import { useDerivedValue } from 'react-native-reanimated'
 import { Button, ButtonText } from '@/components/ui/button'
 import { SteppedSlider } from '@/components/ui/stepped-slider'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
+import { ProgressTrack } from '../progress-track'
 import { useSelectedClip, useTool, useToolState } from '../tools/tool-context'
 import {
   analyzeStabilization,
@@ -105,15 +106,8 @@ function StabilizeStatus({
 }
 
 function AnalysisProgress({ assetId }: { assetId: string }) {
-  const styles = useStyles()
-  const fill = useAnimatedStyle(() => ({
-    transform: [{ scaleX: motionProgress.get()[assetId] ?? 0 }],
-  }))
-  return (
-    <View style={styles.track}>
-      <Animated.View style={[styles.fill, fill]} />
-    </View>
-  )
+  const progress = useDerivedValue(() => motionProgress.get()[assetId] ?? 0)
+  return <ProgressTrack value={progress} />
 }
 
 const NOTES: Record<StabilizationStatus, string> = {
@@ -138,15 +132,4 @@ const useStyles = createStyles((colors) => ({
   status: { gap: Spacing.xs, minHeight: 28 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   note: { flex: 1, color: colors.mutedForeground, fontSize: 13 },
-  track: {
-    height: 4,
-    borderRadius: 2,
-    overflow: 'hidden',
-    backgroundColor: colors.muted,
-  },
-  fill: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.tint,
-    transformOrigin: 'left',
-  },
 }))

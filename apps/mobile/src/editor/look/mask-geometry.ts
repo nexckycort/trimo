@@ -1,5 +1,5 @@
 import {
-  type MaskPlacement,
+  type LiveMask,
   type MaskShape,
   MAX_MASK_POSITION,
   MAX_MASK_SIZE,
@@ -13,12 +13,10 @@ import {
   squaredAngle,
   type Stage,
 } from '../transform-geometry'
-import { MASK_OUTLINES } from './mask-outlines'
+import { FLAT_OUTLINES } from './mask-outlines'
 
 type Size = { width: number; height: number }
 type Point = { x: number; y: number }
-
-export type LiveMask = MaskPlacement & { feather: number }
 
 export type MaskGrab = 'move' | 'width' | 'height' | 'feather' | 'rotate'
 
@@ -268,7 +266,7 @@ export const traceMask = (path: PathSink, shape: MaskShape, view: MaskView) => {
     }
     return
   }
-  const outline = MASK_OUTLINES[shape]
+  const outline = FLAT_OUTLINES[shape]
   for (let index = 0; index < outline.length; index += 2) {
     const x = outline[index]! * view.unitX
     const y = outline[index + 1]! * view.unitY

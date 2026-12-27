@@ -1,8 +1,9 @@
 import {
-  addText,
   addMotionTitles,
+  addText,
   canSplitText,
   deleteText,
+  FIRST_DESIGN,
   isCaption,
   isDecoration,
   isInTextBlock,
@@ -14,9 +15,10 @@ import {
 import { randomUUID } from 'expo-crypto'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
+import { deleteTool } from '../tools/media-actions'
 import type { Tool, ToolState } from '../tools/types'
 import { TextAnimationPanel } from './animation-panel'
-import { applyDesign, FIRST_DESIGN } from './designs'
+import { applyDesign } from './designs'
 import { FontPanel } from './font-panel'
 import { revealAddedText } from './reveal-added-text'
 import { TextTemplatesPanel } from './templates-panel'
@@ -234,18 +236,5 @@ export const textTools: Tool[] = [
     order: 250,
     panel: TextAnimationPanel,
   },
-  {
-    id: 'text.delete',
-    label: strings.common.delete,
-    symbol: { ios: 'trash', android: 'delete', web: 'delete' },
-    scope: 'text',
-    order: 1000,
-    tone: 'destructive',
-    onPress: (context) => {
-      const id = context.selection?.id
-      if (!id) return
-      context.edit((current) => deleteText(current, id))
-      context.select(null)
-    },
-  },
+  deleteTool('text', 1000, deleteText),
 ]

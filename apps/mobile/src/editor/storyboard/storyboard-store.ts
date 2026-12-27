@@ -7,13 +7,14 @@ import {
 } from '@trimo/core'
 import { create } from 'zustand'
 import { strings } from '@/i18n/strings'
+import { reportError } from '@/lib/nexo'
 import { readStoryboard, writeStoryboard } from '@/lib/storyboard-storage'
 
 type Board = ReturnType<typeof decodeStoryboard>
 
 const initial: {
   projectId: string | null
-  board: 'loading' | Board
+  board: 'loading' | Board | { _tag: 'ReadFailed' }
   filter: 'all' | ShotStatus
   editing: 'new' | Shot | null
   removing: Shot | null
@@ -47,10 +48,13 @@ export const openStoryboard = (projectId: string) => {
   useStoryboard.setState({ ...initial, projectId })
   void writes
     .then(() => readStoryboard(projectId))
-    .then(decodeStoryboard, () => ({ _tag: 'Corrupt' as const }))
+    .then(decodeStoryboard, (error) => {
+      reportError(error, { area: 'storyboard-read' })
+      return { _tag: 'ReadFailed' as const }
+    })
     .then((board) => {
       if (useStoryboard.getState().projectId !== projectId) return
-      saved = board
+      if (board._tag !== 'ReadFailed') saved = board
       useStoryboard.setState({ board })
     })
 }
@@ -63,7 +67,12 @@ export const setFilter = (value: string) =>
 export const commitShots = (next: readonly Shot[]) => {
   const state = useStoryboard.getState()
   const projectId = state.projectId
-  if (!projectId || state.board === 'loading') return
+  if (
+    !projectId ||
+    state.board === 'loading' ||
+    state.board._tag === 'ReadFailed'
+  )
+    return
   useStoryboard.setState({ board: { _tag: 'Ok', shots: next }, error: '' })
   const write: Promise<void> = writes
     .then(() => writeStoryboard(projectId, encodeStoryboard(next)))
@@ -72,7 +81,8 @@ export const commitShots = (next: readonly Shot[]) => {
         if (useStoryboard.getState().projectId === projectId)
           saved = { _tag: 'Ok', shots: next }
       },
-      () => {
+      (error) => {
+        reportError(error, { area: 'storyboard-save' })
         if (writes !== write) return
         if (useStoryboard.getState().projectId !== projectId) return
         useStoryboard.setState({

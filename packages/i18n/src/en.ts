@@ -44,13 +44,6 @@ export const en = {
       'This project was made with a newer version of Trimo. Update the app to import it.',
   },
   ...enTransfer,
-  relativeDate: {
-    justNow: 'Just now',
-    minutesAgo: (minutes: number) => `${minutes} min ago`,
-    hoursAgo: (hours: number) => `${hours} h ago`,
-    yesterday: 'Yesterday',
-    daysAgo: (days: number) => `${days} days ago`,
-  },
   ...enRecorder,
   ...enCompress,
   ...enAudioMix,

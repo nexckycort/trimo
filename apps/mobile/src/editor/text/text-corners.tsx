@@ -15,7 +15,13 @@ const CORNER = 26
 
 type Size = { width: number; height: number }
 
-type DrawnText = {
+export type TextBoxActions = {
+  onDelete: () => void
+  onEdit: () => void
+  onDuplicate: () => void
+}
+
+export type DrawnText = {
   placement: { x: number; y: number }
   motion: { dx: number; dy: number } | null
   rotation: number
@@ -118,10 +124,7 @@ export function TextCorners({
 }: {
   corners: CornerStyles
   resize: PanGesture
-  onDelete: () => void
-  onEdit: () => void
-  onDuplicate: () => void
-}) {
+} & TextBoxActions) {
   return (
     <>
       <CornerButton

@@ -16,7 +16,7 @@ import {
   type RangeDrag,
   type TimelineLayout,
 } from '../timeline/geometry'
-import { nearestKeyframeUs } from '../timeline/keyframes'
+import { clipKeyframeNear } from '../timeline/keyframes'
 import { rowAt } from '../timeline/lane-rows'
 import { useRangeDrag } from '../timeline/use-range-drag'
 
@@ -117,12 +117,7 @@ export const useOverlayLane = ({
   const keyframeNear = (timeUs: number, toleranceUs: number, y: number) => {
     'worklet'
     if (!selected || !onSelectedRow(y)) return null
-    const keyUs = nearestKeyframeUs(selected, timeUs, toleranceUs)
-    return keyUs !== null &&
-      keyUs >= selected.startUs &&
-      keyUs <= selected.endUs
-      ? keyUs
-      : null
+    return clipKeyframeNear(selected, timeUs, toleranceUs)
   }
 
   return {

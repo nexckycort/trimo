@@ -1,11 +1,14 @@
 import {
   chooseTextAnimation,
   editLinkedTexts,
+  IN_KINDS,
   isRevealing,
+  LOOP_KINDS,
   MAX_TEXT_LOOP_SPEED,
   maxTextAnimationUs,
   MIN_TEXT_ANIMATION_US,
   MIN_TEXT_LOOP_SPEED,
+  OUT_KINDS,
   type Project,
   setTextAnimation,
   setTextLoop,
@@ -24,6 +27,7 @@ import { useSharedValue } from 'react-native-reanimated'
 import { Button, ButtonIcon } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Slider, SliderValue } from '@/components/ui/slider'
+import { formatSeconds } from '@/components/ui/slider-math'
 import { Switch } from '@/components/ui/switch'
 import {
   Tabs,
@@ -40,7 +44,7 @@ import {
 import { strings } from '@/i18n/strings'
 import { useSelectedText, useTool } from '../tools/tool-context'
 import { AnimationKinds } from './animation-kinds'
-import { IN_KINDS, kindLabel, LOOP_KINDS, OUT_KINDS } from './animation-labels'
+import { kindLabel } from './animation-labels'
 import { loopSample, phaseSample } from './animation-samples'
 import { useShowAnimatedText } from './engine-text-store'
 import { type AnimationTab, usePreviewAnimation } from './use-preview-animation'
@@ -269,11 +273,6 @@ function AmountRow({
 }
 
 const UNITS: readonly TextAnimationUnit[] = ['letter', 'word']
-
-const formatSeconds = (value: number) => {
-  'worklet'
-  return `${value.toFixed(1)} s`
-}
 
 const formatSpeed = (value: number) => {
   'worklet'

@@ -11,6 +11,7 @@ import {
   DropdownMenuItemText,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Toaster } from '@/components/ui/toast'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { AddColorDialog } from './add-color-dialog'
@@ -40,6 +41,7 @@ export function BrandSectionScreen({ section }: { section: BrandSection }) {
       {section === 'colors' ? <ColorsSection /> : null}
       {section === 'fonts' ? <FontsSection /> : null}
       {isMediaCategory(section) ? <MediaSection category={section} /> : null}
+      <Toaster />
     </SafeAreaView>
   )
 }

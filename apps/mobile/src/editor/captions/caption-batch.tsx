@@ -2,9 +2,11 @@ import {
   captionReplacements,
   captionShiftRangeUs,
   formatCueTime,
+  formatOffsetMs,
   formatTimecode,
   replaceCaptionText,
   shiftCaptions,
+  shiftPreview,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
@@ -17,7 +19,6 @@ import { Switch } from '@/components/ui/switch'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { useTool, useToolState } from '../tools/tool-context'
-import { formatOffsetMs, shiftPreview } from './caption-offset'
 
 const copy = strings.captions.batch
 

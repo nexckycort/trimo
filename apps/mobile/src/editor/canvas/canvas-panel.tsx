@@ -6,7 +6,7 @@ import {
   setBackground,
   setCanvasRatio,
 } from '@trimo/core'
-import { Spacing } from '@trimo/theme'
+import { BACKGROUND_OPTIONS, Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { useEffect, useState } from 'react'
@@ -116,7 +116,7 @@ export function BackgroundPicker() {
       </View>
       <FlatList
         horizontal
-        data={BACKGROUND_OPTIONS}
+        data={OPTIONS}
         extraData={background}
         keyExtractor={optionKey}
         showsHorizontalScrollIndicator={false}
@@ -168,7 +168,12 @@ export function BackgroundPicker() {
               selected={color?.toLowerCase() === option.color}
               onPress={() => choose({ kind: 'color', color: option.color })}
             >
-              <View style={fills[option.name]} />
+              <View
+                style={[
+                  StyleSheet.absoluteFill,
+                  { backgroundColor: option.color },
+                ]}
+              />
             </FilterOption>
           )
         }
@@ -195,36 +200,16 @@ export function BackgroundPicker() {
   )
 }
 
-const BACKGROUND_OPTIONS = [
-  { name: 'blur' },
-  { name: 'black', color: '#000000' },
-  { name: 'white', color: '#ffffff' },
-  { name: 'gray', color: '#808080' },
-  { name: 'blue', color: '#5b8cff' },
-  { name: 'pink', color: '#ff3b5c' },
-] as const
+const OPTIONS = [{ name: 'blur' }, ...BACKGROUND_OPTIONS] as const
 
 const isPreset = (color: string | null) =>
-  BACKGROUND_OPTIONS.some(
+  OPTIONS.some(
     (option) => 'color' in option && option.color === color?.toLowerCase()
   )
 
-const fill = (backgroundColor: string) => ({
-  ...StyleSheet.absoluteFill,
-  backgroundColor,
-})
-
-const fills = StyleSheet.create({
-  black: fill('#000000'),
-  white: fill('#ffffff'),
-  gray: fill('#808080'),
-  blue: fill('#5b8cff'),
-  pink: fill('#ff3b5c'),
-})
-
 const ratioKey = (ratio: CanvasRatio) => ratio
 
-const optionKey = (option: (typeof BACKGROUND_OPTIONS)[number]) => option.name
+const optionKey = (option: (typeof OPTIONS)[number]) => option.name
 
 const shape = (width: number, height: number) => {
   const scale = 22 / Math.max(width, height)

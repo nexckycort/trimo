@@ -4,9 +4,7 @@ import {
   addText,
   applyTextBlock,
   applyTextTemplate,
-  createProject,
   designLayers,
-  insertClips,
   rotateText,
   setTransformAt,
   TEXT_DESIGNS,
@@ -17,26 +15,11 @@ import {
   previewHitAt,
   previewTargets,
 } from './preview-hit'
+import { projectWithClip } from './project.test-support'
 
 const FRAME = { width: 400, height: 800 }
 
-const withClip = insertClips(
-  createProject({ id: 'p1', name: 'Test', now: 0 }),
-  [
-    {
-      clipId: 'clip-1',
-      asset: {
-        id: 'a1',
-        uri: 'file:///media/a1.mp4',
-        kind: 'video',
-        durationUs: 5_000_000,
-        width: 1080,
-        height: 1920,
-      },
-    },
-  ],
-  0
-)
+const withClip = projectWithClip()
 
 const sticker = (id: string) =>
   ({

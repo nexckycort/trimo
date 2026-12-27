@@ -1,6 +1,9 @@
 import { type ProjectSummary, projectEndUs } from '@trimo/core'
 
-export type ProjectRow = ReturnType<typeof toProjectRow>
+export type ProjectRow = ReturnType<typeof toProjectRow> & {
+  unreadable?: string
+  retryable?: boolean
+}
 
 export type ProjectActions = {
   open: (id: string) => void
@@ -24,3 +27,17 @@ export const toProjectRow = (project: ProjectSummary) => {
     coverTimeUs: clip?.inUs ?? 0,
   }
 }
+
+export const unreadableRow = (
+  file: { name: string; modificationTime: number | null },
+  message: string
+): ProjectRow => ({
+  id: file.name.slice(0, -5),
+  name: file.name,
+  updatedAt: file.modificationTime ?? 0,
+  durationUs: 0,
+  clipCount: 0,
+  coverTimeUs: 0,
+  coverUri: undefined,
+  unreadable: message,
+})

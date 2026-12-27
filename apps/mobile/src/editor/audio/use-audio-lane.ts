@@ -9,7 +9,6 @@ import {
   overlayEndUs,
   type TrimEdge,
 } from '@trimo/core'
-import * as Haptics from 'expo-haptics'
 import { useEffect } from 'react'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
@@ -29,6 +28,7 @@ import {
   usToPx,
 } from '../timeline/geometry'
 import { rowAt } from '../timeline/lane-rows'
+import { lightTick } from '../timeline/light-tick'
 import { useAudioWaveforms } from '../waveform/use-waveforms'
 
 type AudioLaneInput = {
@@ -42,10 +42,6 @@ type AudioLaneInput = {
   onSelect: (audioClipId: string | null) => void
   onMove: (audioClipId: string, startUs: number, track: number) => void
   onTrim: (audioClipId: string, edge: TrimEdge, deltaUs: number) => void
-}
-
-const snapTick = () => {
-  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
 }
 
 export const useAudioLane = (input: AudioLaneInput) => {
@@ -162,7 +158,7 @@ export const useAudioLane = (input: AudioLaneInput) => {
       pxToUs(SNAP_PX, pxPerSecond.get())
     )
     const onEdge = toEdgeUs !== rawUs
-    if (onEdge && !edgeSnapped.get()) scheduleOnRN(snapTick)
+    if (onEdge && !edgeSnapped.get()) scheduleOnRN(lightTick)
     edgeSnapped.set(onEdge)
     const snappedUs = onEdge
       ? Math.round(toEdgeUs)

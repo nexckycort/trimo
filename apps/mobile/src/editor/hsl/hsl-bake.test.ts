@@ -4,11 +4,11 @@ import {
   formatCube,
   HSL_PRESETS,
   hslCube,
+  hslLutName,
   hslRecipeHeader,
-  readHslRecipe,
 } from '@trimo/core'
 import { en } from '@trimo/i18n'
-import { bakeHslCube, hslLutName } from './hsl-bake'
+import { bakeHslCube } from './hsl-bake'
 
 const expected = (recipe: Parameters<typeof hslCube>[0]) =>
   `${hslRecipeHeader(recipe)}\n${formatCube(hslCube(recipe))}`
@@ -25,11 +25,6 @@ test('a stale bake stops and returns null', async () => {
   const stale = () => ++calls > 3
   expect(await bakeHslCube(HSL_PRESETS.coast, stale)).toBeNull()
   expect(calls).toBeLessThan(10)
-})
-
-test('the baked header reads back as the same recipe', async () => {
-  const text = await bakeHslCube(HSL_PRESETS.sunset, () => false)
-  expect(readHslRecipe(text?.slice(0, 512) ?? '')).toEqual(HSL_PRESETS.sunset)
 })
 
 test('the LUT name lists the changed colors and is cut to 40 characters', () => {

@@ -1,4 +1,3 @@
-import type { TextPlacement } from '@trimo/core'
 import { media } from '@trimo/theme'
 import type { ReactNode } from 'react'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
@@ -8,23 +7,15 @@ import Animated, {
   useAnimatedStyle,
 } from 'react-native-reanimated'
 import { strings } from '@/i18n/strings'
-import { TextCorners, useTextCornerStyles } from './text-corners'
+import {
+  type DrawnText,
+  type TextBoxActions,
+  TextCorners,
+  useTextCornerStyles,
+} from './text-corners'
 import type { TextGestures } from './use-text-gestures'
 
 type Size = { width: number; height: number }
-
-export type DrawnBox = {
-  placement: TextPlacement
-  motion: { dx: number; dy: number } | null
-  rotation: number
-  scale: number
-}
-
-export type TextBoxActions = {
-  onDelete: () => void
-  onEdit: () => void
-  onDuplicate: () => void
-}
 
 export function TextBox({
   drawn,
@@ -35,7 +26,7 @@ export function TextBox({
   style,
   children,
 }: {
-  drawn: Pick<SharedValue<DrawnBox>, 'get'>
+  drawn: Pick<SharedValue<DrawnText>, 'get'>
   boxSize: SharedValue<Size>
   frameSize: SharedValue<Size>
   gestures: TextGestures

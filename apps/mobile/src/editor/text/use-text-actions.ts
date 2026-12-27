@@ -10,7 +10,7 @@ import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import type { SharedValue } from 'react-native-reanimated'
 import { useEditor } from '../editor-store'
-import type { TextBoxActions } from './text-box'
+import type { TextBoxActions } from './text-corners'
 
 const currentTexts = () => useEditor.getState().history.present.texts
 

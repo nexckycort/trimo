@@ -6,18 +6,14 @@ import {
 import { Spacing } from '@trimo/theme'
 import { useEffect, useMemo } from 'react'
 import { Text, View } from 'react-native'
-import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
+import { Button, ButtonText } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { font } from '@/components/ui/tokens'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
-import {
-  downloadSpeechLocale,
-  loadSpeechLocales,
-  useCaptions,
-} from '../captions/captions-store'
+import { loadSpeechLocales, useCaptions } from '../captions/captions-store'
 import { LanguageMenu } from '../captions/language-menu'
-import { DOWNLOAD } from '../captions/symbols'
+import { SpeechGate } from '../captions/speech-gate'
 import { PanelMessage } from '../rough-cut/panel'
 import { useSelectedClip, useTool, useToolState } from '../tools/tool-context'
 import {
@@ -132,44 +128,28 @@ function TranscribeButton({
   source: TranscriptIdentity
   recognized: boolean
 }) {
-  const styles = useStyles()
   const { pause } = useTool()
-  const available = useCaptions((state) => state.available)
   const captionsRunning = useCaptions((state) => state.running)
-  const locale = useCaptions((state) =>
-    state.options.find((option) => option.tag === state.locale)
-  )
-  if (!available)
-    return (
-      <Text style={styles.note} maxFontSizeMultiplier={1.5}>
-        {strings.captions.unavailable}
-      </Text>
-    )
-  if (locale && !locale.installed)
-    return (
-      <Button
-        variant='secondary'
-        onPress={() => void downloadSpeechLocale(locale.tag)}
-      >
-        <ButtonIcon name={DOWNLOAD} />
-        <ButtonText>{strings.captions.getLanguage}</ButtonText>
-      </Button>
-    )
+  const locale = useCaptions((state) => state.locale)
   return (
-    <Button
-      testID='transcript-start'
-      variant={recognized ? 'outline' : 'default'}
-      disabled={!locale || captionsRunning}
-      onPress={async () => {
-        if (!locale) return
-        await pause()
-        void startTranscript(source, locale.tag)
-      }}
-    >
-      <ButtonText>
-        {recognized ? strings.transcript.again : strings.transcript.transcribe}
-      </ButtonText>
-    </Button>
+    <SpeechGate>
+      <Button
+        testID='transcript-start'
+        variant={recognized ? 'outline' : 'default'}
+        disabled={!locale || captionsRunning}
+        onPress={async () => {
+          if (!locale) return
+          await pause()
+          void startTranscript(source, locale)
+        }}
+      >
+        <ButtonText>
+          {recognized
+            ? strings.transcript.again
+            : strings.transcript.transcribe}
+        </ButtonText>
+      </Button>
+    </SpeechGate>
   )
 }
 

@@ -6,18 +6,8 @@ import { useSelectedClip, useTool } from '../tools/tool-context'
 
 export const usePlacedClip = () => {
   const clip = useSelectedClip()
-  const startUs = useEditor(
-    (state) =>
-      layoutClips(state.history.present.clips).find(
-        (candidate) => candidate.id === state.selectedClipId
-      )?.startUs ?? 0
-  )
-  const source = useEditor(
-    useShallow((state) => {
-      const asset = clip && state.history.present.assets[clip.assetId]
-      return { width: asset?.width ?? 0, height: asset?.height ?? 0 }
-    })
-  )
+  const startUs = useSelectedClipStartUs()
+  const source = useClipSource(clip)
   return clip && source.width > 0 && source.height > 0
     ? { clip: { ...clip, startUs }, source }
     : null
@@ -39,3 +29,19 @@ export const useSeekIntoClip = () => {
     if (timeUs < span.startUs || timeUs >= span.endUs) seek(span.startUs)
   }, [playheadUs, seek, span])
 }
+
+export const useSelectedClipStartUs = () =>
+  useEditor(
+    (state) =>
+      layoutClips(state.history.present.clips).find(
+        (candidate) => candidate.id === state.selectedClipId
+      )?.startUs ?? 0
+  )
+
+export const useClipSource = (clip: ReturnType<typeof useSelectedClip>) =>
+  useEditor(
+    useShallow((state) => {
+      const asset = clip && state.history.present.assets[clip.assetId]
+      return { width: asset?.width ?? 0, height: asset?.height ?? 0 }
+    })
+  )

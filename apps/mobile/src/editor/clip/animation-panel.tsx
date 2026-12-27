@@ -1,6 +1,7 @@
 import {
   type Clip,
-  type ClipAnimationKind,
+  ClipAnimationKind,
+  animationPreviewRange,
   type ClipAnimationPhase,
   clipAnimationWindows,
   DEFAULT_CLIP_ANIMATION_US,
@@ -18,6 +19,7 @@ import { FlatList, StyleSheet, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { Button, ButtonIcon } from '@/components/ui/button'
 import { Slider, SliderValue } from '@/components/ui/slider'
+import { formatSeconds } from '@/components/ui/slider-math'
 import {
   Tabs,
   TabsContent,
@@ -147,8 +149,6 @@ function AnimationControls({
   )
 }
 
-const PREVIEW_LEAD_US = 300_000
-
 const usePreviewAnimation = () => {
   const { playRange } = useTool()
 
@@ -158,34 +158,11 @@ const usePreviewAnimation = () => {
     )
     if (!clip) return
     const windows = clipAnimationWindows(clip, clip.endUs - clip.startUs)
-    const fromUs =
-      phase === 'in'
-        ? clip.startUs
-        : Math.max(clip.startUs, clip.endUs - windows.outUs - PREVIEW_LEAD_US)
-    const toUs =
-      phase === 'in'
-        ? Math.min(clip.endUs, clip.startUs + windows.inUs + PREVIEW_LEAD_US)
-        : clip.endUs
-    void playRange({ fromUs, toUs })
+    void playRange(animationPreviewRange(clip, windows, phase))
   }
 }
 
-const formatSeconds = (value: number) => {
-  'worklet'
-  return `${value.toFixed(1)} s`
-}
-
-const OPTIONS: readonly Option[] = [
-  'none',
-  'fade',
-  'zoomIn',
-  'zoomOut',
-  'slideLeft',
-  'slideRight',
-  'slideUp',
-  'slideDown',
-  'spin',
-]
+const OPTIONS: readonly Option[] = ['none', ...ClipAnimationKind.literals]
 
 const optionKey = (option: Option) => option
 

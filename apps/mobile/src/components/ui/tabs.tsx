@@ -85,11 +85,9 @@ export function TabsList({
 
 export function TabsTrigger({
   value,
-  disabled = false,
   children,
 }: {
   value: string
-  disabled?: boolean
   children: ReactNode
 }) {
   const colors = useColors()
@@ -100,8 +98,7 @@ export function TabsTrigger({
   return (
     <Pressable
       accessibilityRole='tab'
-      accessibilityState={{ selected, disabled }}
-      disabled={disabled}
+      accessibilityState={{ selected }}
       hitSlop={{ top: space.xs, bottom: space.xs }}
       android_ripple={{ color: colors.ripple }}
       onPress={() => onValueChange(value)}
@@ -117,7 +114,6 @@ export function TabsTrigger({
       style={({ pressed }) => [
         styles.trigger,
         pressed && Platform.OS === 'ios' ? styles.pressed : null,
-        disabled ? styles.disabled : null,
       ]}
     >
       <TabsTriggerContext value={{ selected }}>{children}</TabsTriggerContext>
@@ -183,7 +179,6 @@ const usePillStyles = createStyles((colors) => ({
     overflow: 'hidden',
   },
   pressed: { backgroundColor: colors.pressed },
-  disabled: { opacity: 0.4 },
   label: { ...font.label, fontSize: 14, color: colors.foreground },
   selected: { color: colors.primaryForeground },
   indicator: {
@@ -210,7 +205,6 @@ const useUnderlineStyles = createStyles((colors) => ({
     justifyContent: 'center',
   },
   pressed: { opacity: 0.7 },
-  disabled: { opacity: 0.4 },
   label: { ...font.label, fontSize: 16, color: colors.mutedForeground },
   selected: { color: colors.foreground },
   indicator: {

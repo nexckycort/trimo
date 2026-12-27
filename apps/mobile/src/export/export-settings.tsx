@@ -29,6 +29,7 @@ import {
   encodeExportPreference,
   NO_PREFERENCE,
 } from './export-preference'
+import { parseMegabytes } from './size-choice'
 import { useExportCapabilities } from './use-export-capabilities'
 
 type ExportSettingsContextValue = {
@@ -37,9 +38,11 @@ type ExportSettingsContextValue = {
     settings: ExportSettings
     kind: ExportFormat
     open: boolean
+    customSize: string | null
   }
   actions: {
     prefer: (patch: ExportPreference) => void
+    setCustomSize: (text: string | null) => void
     setOpen: (open: boolean) => void
   }
   meta: {
@@ -51,6 +54,8 @@ type ExportSettingsContextValue = {
     canExport: boolean
     subtitlesAvailable: boolean
     sizeTooSmall: boolean
+    invalidSize: boolean
+    durationUs: number
     minimumSizeBytes: number
     gifTooLong: boolean
     gifLimitSeconds: number
@@ -64,6 +69,7 @@ const ExportSettingsContext = createContext<ExportSettingsContextValue | null>(
 export function ExportSettingsProvider({ children }: { children: ReactNode }) {
   const project = useProject()
   const [preference, setPreference] = useState(savedPreference)
+  const [customSize, setCustomSize] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const capabilities = useExportCapabilities(
     project,
@@ -86,12 +92,16 @@ export function ExportSettingsProvider({ children }: { children: ReactNode }) {
   const settings = settingsFor(kind, preferred, codecs, subtitlesAvailable)
   const durationUs = projectEndUs(project) + (settings.outro ? OUTRO_US : 0)
   const gifLimitUs = gifMaxDurationUs(project.canvas, settings.gif)
+  const invalidSize =
+    kind === 'video' &&
+    customSize !== null &&
+    parseMegabytes(customSize) === null
   const gifTooLong = kind === 'gif' && durationUs > gifLimitUs
 
   return (
     <ExportSettingsContext
       value={{
-        state: { project, settings, kind, open },
+        state: { project, settings, kind, open, customSize },
         actions: {
           prefer: (patch) => {
             const next = { ...preference, ...patch }
@@ -99,14 +109,18 @@ export function ExportSettingsProvider({ children }: { children: ReactNode }) {
             void preferenceFile().write(encodeExportPreference(next))
           },
           setOpen,
+          setCustomSize,
         },
         meta: {
           formats,
+          durationUs,
+          invalidSize,
           resolutions: exportResolutions(project),
           frameRates,
           codecs,
           canExportAudio: canExportAudioOnly(project),
-          canExport: projectDurationUs(project) > 0 && !gifTooLong,
+          canExport:
+            projectDurationUs(project) > 0 && !gifTooLong && !invalidSize,
           subtitlesAvailable,
           sizeTooSmall:
             kind === 'video' && !exportSizeBudget(settings, durationUs).fits,

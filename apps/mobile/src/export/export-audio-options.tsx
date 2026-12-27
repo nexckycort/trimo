@@ -5,9 +5,7 @@ import {
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useRef } from 'react'
-import { Text, View } from 'react-native'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
+import { View } from 'react-native'
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -15,7 +13,7 @@ import {
 } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
-import { ChoiceRow, Option } from './export-option'
+import { ChoiceRow, ChoiceToggle, SwitchOption, Option } from './export-option'
 import { useExportSettings } from './export-settings'
 
 const copy = strings.export
@@ -65,55 +63,34 @@ export function SubtitlesOption() {
   const styles = useStyles()
   const { state, actions, meta } = useExportSettings()
   const formats = state.settings.subtitles
-  const remembered = useRef<SubtitleChoice>('srt')
+  const selected = choiceOf(formats)
+  const remembered = useRef(selected)
   return (
     <View style={styles.group}>
-      <View style={styles.switchRow}>
-        <View style={styles.switchText}>
-          <Label>{copy.subtitles}</Label>
-          <Text style={styles.meta}>
-            {meta.subtitlesAvailable ? copy.subtitlesHint : copy.subtitlesNone}
-          </Text>
-        </View>
-        <Switch
-          checked={formats.length > 0}
-          disabled={!meta.subtitlesAvailable}
-          accessibilityLabel={copy.subtitles}
-          onCheckedChange={(checked) =>
-            actions.prefer({
-              subtitles: checked ? SUBTITLE_CHOICES[remembered.current] : [],
-            })
-          }
-        />
-      </View>
+      <SwitchOption
+        label={copy.subtitles}
+        hint={meta.subtitlesAvailable ? copy.subtitlesHint : copy.subtitlesNone}
+        checked={formats.length > 0}
+        disabled={!meta.subtitlesAvailable}
+        onChange={(checked) =>
+          actions.prefer({
+            subtitles: checked ? SUBTITLE_CHOICES[remembered.current] : [],
+          })
+        }
+      />
       {formats.length > 0 ? (
         <Option label={copy.subtitleFormat} hint=''>
           <ChoiceRow>
-            <ToggleGroup
-              type='single'
-              value={choiceOf(formats)}
-              accessibilityLabel={copy.subtitleFormat}
-              onValueChange={(value) => {
-                const choice = (['srt', 'vtt', 'both'] as const).find(
-                  (item) => item === value
-                )
-                if (!choice) return
+            <ChoiceToggle
+              label={copy.subtitleFormat}
+              value={selected}
+              options={['srt', 'vtt', 'both'] as const}
+              textOf={(choice) => copy.subtitleFormats[choice]}
+              onChange={(choice) => {
                 remembered.current = choice
                 actions.prefer({ subtitles: SUBTITLE_CHOICES[choice] })
               }}
-            >
-              {(['srt', 'vtt', 'both'] as const).map((choice) => (
-                <ToggleGroupItem
-                  key={choice}
-                  value={choice}
-                  accessibilityLabel={copy.subtitleFormats[choice]}
-                >
-                  <ToggleGroupItemText>
-                    {copy.subtitleFormats[choice]}
-                  </ToggleGroupItemText>
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+            />
           </ChoiceRow>
         </Option>
       ) : null}
@@ -121,9 +98,6 @@ export function SubtitlesOption() {
   )
 }
 
-const useStyles = createStyles((colors) => ({
+const useStyles = createStyles(() => ({
   group: { gap: Spacing.md },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  switchText: { flex: 1, gap: 2 },
-  meta: { color: colors.mutedForeground, fontSize: 13 },
 }))

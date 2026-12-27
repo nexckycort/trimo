@@ -10,13 +10,7 @@ import {
 import { randomUUID } from 'expo-crypto'
 import { useKeepAwake } from 'expo-keep-awake'
 import { useEffect, useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  BackHandler,
-  Linking,
-  Text,
-  View,
-} from 'react-native'
+import { ActivityIndicator, Linking, Text, View } from 'react-native'
 import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
@@ -27,10 +21,11 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { font, radius } from '@/components/ui/tokens'
+import { useBackPress } from '@/components/ui/use-back-press'
 import { strings } from '@/i18n/strings'
+import { importAudio } from '@/lib/media-import'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { useTool } from '../tools/tool-context'
-import { importRecording } from './import-recording'
 import { VoiceOverScriptEditor } from './voice-over-prompter'
 import {
   closeVoiceOver,
@@ -135,7 +130,7 @@ function VoiceOverBar() {
     await tool.pause()
     const saved = await recorder
       .stop()
-      .then(() => (recorder.uri ? importRecording(recorder.uri) : null))
+      .then(() => (recorder.uri ? importAudio(recorder.uri) : null))
       .catch(() => null)
     if (!saved) {
       setPhase('failed')
@@ -161,16 +156,12 @@ function VoiceOverBar() {
     }
   )
 
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      () => {
-        if (phase === 'recording') void stop()
-        else if (phase !== 'saving') closeVoiceOver()
-        return true
-      }
-    )
-    return () => subscription.remove()
+  useBackPress(() => {
+    if (phase === 'recording') {
+      void stop()
+      return
+    }
+    if (phase !== 'saving') closeVoiceOver()
   })
 
   const toggleMute = (next: boolean) => {

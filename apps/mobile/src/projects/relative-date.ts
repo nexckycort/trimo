@@ -5,7 +5,7 @@ const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
 export const createRelativeDate = (
-  strings: Strings['relativeDate'],
+  strings: Strings['editedDate'],
   locale: string
 ) => {
   const thisYear = new Intl.DateTimeFormat(locale, {

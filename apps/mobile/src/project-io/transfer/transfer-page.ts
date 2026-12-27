@@ -90,6 +90,7 @@ const script = (labels: string) => `
   const progress=document.getElementById('progress');
   const uploadMessage=document.getElementById('upload-message');
   let token='';
+  let offerLabel='';
   const wait=()=>new Promise(resolve=>setTimeout(resolve,700));
   const rpc=async(name,data)=>{
     const response=await fetch('/v1/rpc/'+encodeURIComponent(name),{
@@ -135,7 +136,8 @@ const script = (labels: string) => `
       document.getElementById('connect-card').hidden=true;
       transfer.hidden=false;
       if(info.data.offer){
-        offerName.textContent=info.data.offer.name+' · '+formatBytes(info.data.offer.files.reduce((sum,item)=>sum+item.bytes,0));
+        offerLabel=info.data.offer.name+' · '+formatBytes(info.data.offer.files.reduce((sum,item)=>sum+item.bytes,0));
+        offerName.textContent=offerLabel;
         download.hidden=false;
       }else{
         offerName.textContent=t.noOffer;
@@ -152,10 +154,10 @@ const script = (labels: string) => `
     try{
       let state=await rpc('archive',{});
       while(state.data._tag==='Packing'){await wait();state=await rpc('archive',{});}
-      if(state.data._tag==='Ready'){location.href=fileUrl(state.data.key);return;}
+      if(state.data._tag==='Ready'){offerName.textContent=offerLabel;location.href=fileUrl(state.data.key);return;}
       offerName.textContent=state.data._tag==='None'?t.noOffer:t.failed;
     }catch{offerName.textContent=t.failed;}
-    download.disabled=false;
+    finally{download.disabled=false;}
   });
   uploadForm.addEventListener('submit',async event=>{
     event.preventDefault();

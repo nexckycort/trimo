@@ -1,4 +1,10 @@
-import { isCaption, isLinkedCaption, setCaptionLinked } from '@trimo/core'
+import {
+  projectDurationUs,
+  MIN_TEXT_US,
+  isCaption,
+  isLinkedCaption,
+  setCaptionLinked,
+} from '@trimo/core'
 import { toast } from '@/components/ui/toast-store'
 import { strings } from '@/i18n/strings'
 import type { Tool, ToolPressContext, ToolState } from '../tools/types'
@@ -58,12 +64,7 @@ export const captionTools: Tool[] = [
     },
     scope: 'menu:text',
     order: 200,
-    isEnabled: (state) =>
-      state.project.clips.some(
-        (clip) =>
-          clip.volume > 0 &&
-          state.project.assets[clip.assetId]?.kind === 'video'
-      ),
+    isEnabled: (state) => projectDurationUs(state.project) >= MIN_TEXT_US,
     panel: CaptionsPanel,
     host: CaptionsHost,
   },

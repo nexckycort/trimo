@@ -1,5 +1,12 @@
 import { Canvas, Path, Skia } from '@shopify/react-native-skia'
-import type { LookTarget, Mask } from '@trimo/core'
+import {
+  type LiveMask,
+  liveMask,
+  type LookTarget,
+  type Mask,
+  maskOf,
+  placeMask,
+} from '@trimo/core'
 import { media } from '@trimo/theme'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { use, useEffect, useRef } from 'react'
@@ -29,7 +36,6 @@ import {
   HANDLE,
   handlePoint,
   hasHandle,
-  type LiveMask,
   type MaskGrab,
   type MaskHandleName,
   type MaskView,
@@ -40,7 +46,6 @@ import {
   traceMask,
   turnMask,
 } from './mask-geometry'
-import { liveMask, maskOf, placeMask } from './placed-mask'
 
 type Size = { width: number; height: number }
 

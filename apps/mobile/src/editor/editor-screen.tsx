@@ -1,4 +1,4 @@
-import { projectEndUs } from '@trimo/core'
+import { projectEndUs, showUncropped } from '@trimo/core'
 import { media } from '@trimo/theme'
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -17,7 +17,6 @@ import { EditorTimeline } from './editor-timeline'
 import { ClipHandle } from './framing/clip-handle'
 import { CropHandle } from './framing/crop-handle'
 import { useCroppingClipId } from './framing/crop-store'
-import { showUncropped } from './framing/framing-math'
 import { FullscreenControls } from './fullscreen/fullscreen-controls'
 import {
   setPreviewFullscreen,

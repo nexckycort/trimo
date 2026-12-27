@@ -1,13 +1,14 @@
 import { cutoutFeatherOf, removeCutout, setCutoutFeather } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useEffect } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
-import Animated, { useAnimatedStyle } from 'react-native-reanimated'
+import { Text, View } from 'react-native'
+import { useDerivedValue } from 'react-native-reanimated'
 import { Button, ButtonText } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { LookSlider } from '../look/look-slider'
+import { ProgressTrack } from '../progress-track'
 import { useTool, useToolState } from '../tools/tool-context'
 import {
   cancelCutout,
@@ -91,18 +92,14 @@ function ToggleRow({
 
 function ProgressRow({ overlayId }: { overlayId: string }) {
   const styles = useStyles()
-  const fill = useAnimatedStyle(() => ({
-    transform: [{ scaleX: cutoutProgress.get()[overlayId] ?? 0 }],
-  }))
+  const progress = useDerivedValue(() => cutoutProgress.get()[overlayId] ?? 0)
   return (
     <View style={styles.row}>
       <View style={styles.progress}>
         <Text numberOfLines={1} style={styles.note} maxFontSizeMultiplier={1.5}>
           {strings.cutout.finding}
         </Text>
-        <View style={styles.track}>
-          <Animated.View style={[styles.fill, fill]} />
-        </View>
+        <ProgressTrack value={progress} />
       </View>
       <Button
         variant='outline'
@@ -126,15 +123,4 @@ const useStyles = createStyles((colors) => ({
   label: { flex: 1, color: colors.foreground, fontSize: 15 },
   progress: { flex: 1, gap: Spacing.xs },
   note: { color: colors.mutedForeground, fontSize: 13 },
-  track: {
-    height: 4,
-    borderRadius: 2,
-    overflow: 'hidden',
-    backgroundColor: colors.muted,
-  },
-  fill: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.tint,
-    transformOrigin: 'left',
-  },
 }))

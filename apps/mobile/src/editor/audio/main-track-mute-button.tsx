@@ -6,6 +6,7 @@ import { MIN_TOUCH, space } from '@/components/ui/tokens'
 import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import { TRACK_HEIGHT, TRACK_TOP } from '../timeline/geometry'
+import { MUTED, SOUND } from './volume-symbols'
 
 export function MainTrackMuteButton() {
   const muted = useEditor(
@@ -26,21 +27,7 @@ export function MainTrackMuteButton() {
         edit((current) => setMainTrackMuted(current, !current.mainTrackMuted))
       }}
     >
-      <ButtonIcon
-        name={
-          muted
-            ? {
-                ios: 'speaker.slash.fill',
-                android: 'volume_off',
-                web: 'volume_off',
-              }
-            : {
-                ios: 'speaker.wave.2.fill',
-                android: 'volume_up',
-                web: 'volume_up',
-              }
-        }
-      />
+      <ButtonIcon name={muted ? MUTED : SOUND} />
     </Button>
   )
 }

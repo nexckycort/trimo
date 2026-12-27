@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  addFilterSegment,
-  addText,
-  createProject,
-  insertClips,
-} from '@trimo/core'
+import { addFilterSegment, addText, insertClips } from '@trimo/core'
+import { projectWithClip } from './project.test-support'
 import {
   NOTHING_SELECTED,
   type SelectionIds,
@@ -13,28 +9,7 @@ import {
 } from './selection'
 
 const project = addFilterSegment(
-  addText(
-    insertClips(
-      createProject({ id: 'p1', name: 'Test', now: 0 }),
-      [
-        {
-          clipId: 'clip-1',
-          asset: {
-            id: 'a1',
-            uri: 'file:///media/a1.mp4',
-            kind: 'video',
-            durationUs: 5_000_000,
-            width: 1920,
-            height: 1080,
-          },
-        },
-      ],
-      0
-    ),
-    'text-1',
-    0,
-    'Hello'
-  ),
+  addText(projectWithClip({ width: 1920, height: 1080 }), 'text-1', 0, 'Hello'),
   'filter-1',
   0,
   'warm'

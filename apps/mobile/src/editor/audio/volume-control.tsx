@@ -6,6 +6,7 @@ import { Button, ButtonIcon } from '@/components/ui/button'
 import { Slider, SliderValue } from '@/components/ui/slider'
 import { formatPercent } from '@/components/ui/slider-math'
 import { strings } from '@/i18n/strings'
+import { MUTED, SOUND } from './volume-symbols'
 
 export function VolumeControl({
   label,
@@ -44,18 +45,6 @@ export function VolumeControl({
     </View>
   )
 }
-
-const MUTED = {
-  ios: 'speaker.slash.fill',
-  android: 'volume_off',
-  web: 'volume_off',
-} as const
-
-const SOUND = {
-  ios: 'speaker.wave.2.fill',
-  android: 'volume_up',
-  web: 'volume_up',
-} as const
 
 const styles = StyleSheet.create({
   row: {

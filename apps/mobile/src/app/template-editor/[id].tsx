@@ -1,23 +1,20 @@
 import type { Template } from '@trimo/core'
+import { decodeHistory } from '@trimo/core/undo-history'
 import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Text, View } from 'react-native'
+import { OpenStatus } from '@/components/open-status'
 import { useEditor } from '@/editor/editor-store'
 import { sessionSaved } from '@/editor/session/session-writer'
-import { decodeHistory } from '@/editor/session/undo-history'
 import { useToolStore } from '@/editor/tools/tool-store'
-import { strings } from '@/i18n/strings'
 import { takeFreshProject } from '@/lib/busy'
+import { reportError } from '@/lib/nexo'
 import { loadProject, readHistory } from '@/lib/project-storage'
 import { flushSave } from '@/lib/save-queue'
 import { startEditing, stopEditing } from '@/lib/session-storage'
 import { loadTemplate, templateIdOf } from '@/lib/template-storage'
 import { TemplateEditorScreen } from '@/templates/template-editor-screen'
-import { createStyles, useColors } from '@/theme/use-theme'
 
 export default function TemplateEditorRoute() {
-  const styles = useStyles()
-  const colors = useColors()
   const params = useLocalSearchParams<{ id: string }>()
   const [opened, setOpened] = useState<
     | { status: 'Loading' | 'Missing' | 'Corrupt' | 'FromNewerVersion' }
@@ -44,6 +41,10 @@ export default function TemplateEditorRoute() {
         startEditing(params.id)
         setOpened({ status: 'Ok', template })
       })
+      .catch((error: unknown) => {
+        reportError(error, { area: 'project-load' })
+        if (active) setOpened({ status: 'Corrupt' })
+      })
     return () => {
       active = false
     }
@@ -53,15 +54,7 @@ export default function TemplateEditorRoute() {
 
   if (opened.status === 'Ok')
     return <TemplateEditorScreen template={opened.template} />
-  return (
-    <View style={styles.center}>
-      {opened.status === 'Loading' ? (
-        <ActivityIndicator color={colors.foreground} />
-      ) : (
-        <Text style={styles.message}>{MESSAGES[opened.status]}</Text>
-      )}
-    </View>
-  )
+  return <OpenStatus status={opened.status} />
 }
 
 const readSourceTemplate = async (projectId: string) => {
@@ -70,19 +63,3 @@ const readSourceTemplate = async (projectId: string) => {
   const result = await loadTemplate(id)
   return result._tag === 'Ok' ? result.template : null
 }
-
-const MESSAGES = {
-  Missing: strings.editor.missing,
-  Corrupt: strings.editor.corrupt,
-  FromNewerVersion: strings.editor.fromNewerVersion,
-}
-
-const useStyles = createStyles((colors) => ({
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.background,
-  },
-  message: { color: colors.mutedForeground },
-}))

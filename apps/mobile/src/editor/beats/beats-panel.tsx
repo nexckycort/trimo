@@ -1,21 +1,16 @@
-import { addMarkers, clearMarkers } from '@trimo/core'
+import { addMarkers, audioClipToAnalyze, clearMarkers } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import { Text, View } from 'react-native'
-import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
-import { font, radius } from '@/components/ui/tokens'
+import { font } from '@/components/ui/tokens'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
+import { ProgressTrack } from '../progress-track'
 import { useTool, useToolState } from '../tools/tool-context'
 import { getToolState } from '../tools/tool-store'
-import {
-  audioClipToAnalyze,
-  beatProgress,
-  detectBeats,
-  useBeatDetection,
-} from './beat-detection'
+import { beatProgress, detectBeats, useBeatDetection } from './beat-detection'
 
 export function BeatsPanel() {
   const styles = useStyles()
@@ -84,19 +79,11 @@ function BeatsStatus({
 
 function BeatProgress() {
   const styles = useStyles()
-  const fill = useAnimatedStyle(() => ({
-    transform: [{ scaleX: beatProgress.get() }],
-  }))
+
   return (
-    <View
-      style={styles.progress}
-      accessibilityRole='progressbar'
-      accessibilityLabel={strings.beats.analyzing}
-    >
+    <View style={styles.progress}>
       <Text style={styles.message}>{strings.beats.analyzing}</Text>
-      <View style={styles.track}>
-        <Animated.View style={[styles.fill, fill]} />
-      </View>
+      <ProgressTrack value={beatProgress} label={strings.beats.analyzing} />
     </View>
   )
 }
@@ -123,15 +110,4 @@ const useStyles = createStyles((colors) => ({
   action: { flex: 1 },
   message: { ...font.label, color: colors.mutedForeground },
   progress: { gap: Spacing.xs },
-  track: {
-    height: 4,
-    borderRadius: radius.full,
-    backgroundColor: colors.border,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: 4,
-    backgroundColor: colors.tint,
-    transformOrigin: 'left',
-  },
 }))

@@ -45,13 +45,6 @@ export const es: Strings = {
       'Este proyecto se creó con una versión más reciente de Trimo. Actualiza la app para importarlo.',
   },
   ...esTransfer,
-  relativeDate: {
-    justNow: 'Justo ahora',
-    minutesAgo: (minutes) => `Hace ${minutes} min`,
-    hoursAgo: (hours) => `Hace ${hours} h`,
-    yesterday: 'Ayer',
-    daysAgo: (days) => `Hace ${days} días`,
-  },
   ...esRecorder,
   ...esCompress,
   ...esAudioMix,

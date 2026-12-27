@@ -11,13 +11,13 @@ import {
   unreverseClip,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
-import { Directory, File, Paths } from 'expo-file-system'
+import { File } from 'expo-file-system'
 import { Alert } from 'react-native'
 import { TrimoEngine } from 'trimo-engine'
 import { strings } from '@/i18n/strings'
-import { deleteMediaFiles } from '@/lib/media-cleanup'
-import { pickOneMedia } from '@/lib/media-import'
+import { mediaDir } from '@/lib/library'
 import { reportAndReturn } from '@/lib/nexo'
+import { replaceMedia } from '../tools/media-actions'
 import type { Tool, ToolPressContext, ToolState } from '../tools/types'
 import { reverseJobs, reverseMedia } from './reverse-store'
 import { ClipSpeedPanel } from './speed-panel'
@@ -26,7 +26,7 @@ import { SPEED_SYMBOL } from './speed-symbol'
 const selectedClipOf = (state: ToolState) =>
   state.project.clips.find((clip) => clip.id === state.selection?.id)
 
-const isVideoSelected = (state: ToolState) => {
+export const isVideoSelected = (state: ToolState) => {
   const clip = selectedClipOf(state)
   return (
     clip !== undefined && state.project.assets[clip.assetId]?.kind === 'video'
@@ -91,18 +91,7 @@ export const timingTools: Tool[] = [
     },
     scope: 'clip',
     order: 230,
-    onPress: async (context) => {
-      const id = context.selection?.id
-      if (!id) return
-      await context.pause()
-      const asset = await pickOneMedia()
-      if (!asset) return
-      if (replaceClipMedia(context.project, id, asset) === context.project) {
-        deleteMediaFiles([asset])
-        return
-      }
-      context.edit((current) => replaceClipMedia(current, id, asset))
-    },
+    onPress: replaceMedia(replaceClipMedia),
   },
 ]
 
@@ -139,8 +128,7 @@ const freezeFrame = async (context: ToolPressContext) => {
   if (!clip || !source) return
   const canvas = context.project.canvas
   const longSide = Math.max(canvas.width, canvas.height)
-  const dir = new Directory(Paths.document, 'media')
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
+  const dir = mediaDir()
   const id = randomUUID()
   const offsetUs = Math.min(
     Math.max(timeUs - clip.startUs, 0),

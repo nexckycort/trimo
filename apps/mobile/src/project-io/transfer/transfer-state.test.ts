@@ -3,8 +3,7 @@ import {
   aggregateTransferProgress,
   initialTransferState,
   reduceTransferState,
-  shouldShowTransferHint,
-  TRANSFER_HINT_DELAY_MS,
+  createTransferProgressStore,
   transferProgressId,
 } from './transfer-state'
 
@@ -20,11 +19,10 @@ test('the screen reducer tracks connection, transfer, import, and receipt states
     id: 'incoming/a1',
     direction: 'upload',
     name: 'Summer cut',
-    total: 120,
   })
   expect(transfer).toMatchObject({
     _tag: 'Ready',
-    activity: { _tag: 'Transferring', name: 'Summer cut', total: 120 },
+    activity: { _tag: 'Transferring', name: 'Summer cut' },
   })
   const importing = reduceTransferState(transfer, {
     _tag: 'Host',
@@ -32,7 +30,7 @@ test('the screen reducer tracks connection, transfer, import, and receipt states
   })
   expect(importing).toMatchObject({
     _tag: 'Ready',
-    activity: { _tag: 'Importing', id: 'a1', name: 'Summer cut' },
+    activity: { _tag: 'Importing' },
   })
   expect(
     reduceTransferState(importing, {
@@ -62,8 +60,6 @@ test('the no-contact hint appears only while the screen is idle', () => {
       _tag: 'Hint',
     })
   ).toMatchObject({ _tag: 'Ready', networkHint: false })
-  expect(shouldShowTransferHint(ready, TRANSFER_HINT_DELAY_MS - 1)).toBe(false)
-  expect(shouldShowTransferHint(ready, TRANSFER_HINT_DELAY_MS)).toBe(true)
 })
 
 test('file progress adds each file once and groups files by transfer', () => {
@@ -123,4 +119,41 @@ test('completed download ranges add to one file progress', () => {
     done: true,
   })
   expect(second.progress.bytes).toBe(100)
+})
+
+test('startup failures allow retry before the first code arrives', () => {
+  const failed = reduceTransferState(initialTransferState, {
+    _tag: 'TransferFailed',
+    result: 'Failed',
+  })
+  expect(failed._tag).toBe('StartFailed')
+  expect(reduceTransferState(failed, { _tag: 'Restarting' })).toEqual(
+    initialTransferState
+  )
+})
+
+test('a repeated offer starts with only the first file downloaded', () => {
+  const store = createTransferProgressStore()
+  const group = {
+    direction: 'download' as const,
+    name: 'Draft',
+    bytes: 0,
+    total: 100,
+  }
+  store.begin('offer', group)
+  const receive = (key: string, bytes: number, done = true) =>
+    store.update(
+      {
+        key: 'offer/' + key,
+        bytes,
+        total: bytes,
+        direction: 'download',
+        done,
+      },
+      group
+    ).progress.bytes
+  expect(receive('project.json', 20)).toBe(20)
+  expect(receive('clip.mp4', 80, false)).toBe(100)
+  expect(receive('clip.mp4', 80)).toBe(100)
+  expect(receive('project.json', 20)).toBe(20)
 })

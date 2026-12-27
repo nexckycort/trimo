@@ -1,6 +1,6 @@
 import { media, Spacing } from '@trimo/theme'
-import { useEffect, useState } from 'react'
-import { BackHandler, StatusBar, StyleSheet, View } from 'react-native'
+import { useState } from 'react'
+import { StatusBar, StyleSheet, View } from 'react-native'
 import {
   GestureDetector,
   useExclusiveGestures,
@@ -9,6 +9,7 @@ import {
 } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
+import { useBackPress } from '@/components/ui/use-back-press'
 import { strings } from '@/i18n/strings'
 import { ThemeScope } from '@/theme/theme-scope'
 import { Timecode } from '../timecode'
@@ -35,16 +36,7 @@ export function FullscreenControls({
   const insets = useSafeAreaInsets()
   const toggleShown = () => setShown((current) => !current)
 
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      () => {
-        exitFullscreen()
-        return true
-      }
-    )
-    return () => subscription.remove()
-  }, [])
+  useBackPress(exitFullscreen)
 
   const swipe = usePanGesture({
     activeOffsetY: [-24, 24],

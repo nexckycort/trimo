@@ -1,5 +1,4 @@
 import { BYTES_PER_MEGABYTE, SIZE_LIMIT_PRESETS_MEGABYTES } from '@trimo/core'
-import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import {
   ToggleGroup,
@@ -23,22 +22,23 @@ const formatBytes = createFormatBytes(locale)
 export function SizeLimitOption() {
   const { state, actions, meta } = useExportSettings()
   const limit = state.settings.sizeLimitBytes
-  const [custom, setCustom] = useState(false)
-  const [text, setText] = useState(
+  const text =
+    state.customSize ??
     String(
       limit === null ? DEFAULT_CUSTOM_MEGABYTES : limit / BYTES_PER_MEGABYTE
     )
-  )
-  const choice = sizeChoice(limit, custom)
-  const invalid = choice === 'custom' && parseMegabytes(text) === null
-  const hint = meta.sizeTooSmall
-    ? copy.sizeLimitTooSmall(formatBytes(meta.minimumSizeBytes))
-    : limit === null
-      ? copy.sizeLimitNone
-      : copy.sizeLimitHint
+  const choice = sizeChoice(limit, state.customSize !== null)
+  const invalid = meta.invalidSize
+  const hint = invalid
+    ? copy.sizeLimitInvalid
+    : meta.sizeTooSmall
+      ? copy.sizeLimitTooSmall(formatBytes(meta.minimumSizeBytes))
+      : limit === null
+        ? copy.sizeLimitNone
+        : copy.sizeLimitHint
 
   const choose = (value: string) => {
-    setCustom(value === 'custom')
+    actions.setCustomSize(value === 'custom' ? text : null)
     if (value === 'none') return actions.prefer({ sizeLimitMegabytes: null })
     if (value === 'custom')
       return actions.prefer({
@@ -51,7 +51,7 @@ export function SizeLimitOption() {
     <Option
       label={copy.sizeLimit}
       hint={hint}
-      tone={meta.sizeTooSmall ? 'warning' : 'muted'}
+      tone={invalid || meta.sizeTooSmall ? 'warning' : 'muted'}
     >
       <ChoiceRow>
         <ToggleGroup
@@ -99,7 +99,7 @@ export function SizeLimitOption() {
           value={text}
           aria-invalid={invalid}
           onChangeText={(next) => {
-            setText(next)
+            actions.setCustomSize(next)
             const megabytes = parseMegabytes(next)
             if (megabytes !== null)
               actions.prefer({ sizeLimitMegabytes: megabytes })

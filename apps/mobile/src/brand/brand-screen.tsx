@@ -1,4 +1,4 @@
-import { type MediaCategory, mediaIn } from '@trimo/core'
+import { MAX_BRAND_COLORS, type MediaCategory, mediaIn } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
@@ -6,6 +6,8 @@ import { useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useShallow } from 'zustand/react/shallow'
+import { Toaster } from '@/components/ui/toast'
+import { toast } from '@/components/ui/toast-store'
 import { strings } from '@/i18n/strings'
 import { readable } from '@/shell/layout'
 import { TAB_BAR_CLEARANCE } from '@/shell/tab-bar'
@@ -14,7 +16,7 @@ import { AddColorDialog } from './add-color-dialog'
 import { AddResourceSheet } from './add-resource-sheet'
 import { importBrandMedia } from './brand-media'
 import { BRAND_ACCENT } from './brand-sections'
-import { useBrandKit } from './brand-store'
+import { brandLoadError, useBrandKit } from './brand-store'
 import { KitRow } from './kit-row'
 import {
   ColorStrip,
@@ -32,6 +34,15 @@ export function BrandScreen() {
   const insets = useSafeAreaInsets()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [colorOpen, setColorOpen] = useState(false)
+  const full = useBrandKit((kit) => kit.colors.length >= MAX_BRAND_COLORS)
+  if (brandLoadError)
+    return (
+      <SafeAreaView style={styles.screen}>
+        <Text accessibilityRole='alert' style={styles.kitsTitle}>
+          {brandLoadError}
+        </Text>
+      </SafeAreaView>
+    )
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView
@@ -82,7 +93,10 @@ export function BrandScreen() {
         open={sheetOpen}
         onOpenChange={setSheetOpen}
         onChooseSection={(section) => {
-          if (section === 'colors') setColorOpen(true)
+          if (section === 'colors') {
+            if (full) return toast(strings.brand.full(MAX_BRAND_COLORS))
+            setColorOpen(true)
+          }
           if (section === 'fonts') router.push('/brand/fonts')
         }}
         onChooseSource={async (category, source) => {
@@ -90,6 +104,7 @@ export function BrandScreen() {
             router.push(`/brand/${category}`)
         }}
       />
+      <Toaster />
       <AddColorDialog open={colorOpen} onOpenChange={setColorOpen} />
     </SafeAreaView>
   )

@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { Pressable } from 'react-native'
 import { strings } from '@/i18n/strings'
+import { FAVORITE, NOT_FAVORITE } from '../library/favorite-symbols'
 import { templateBadge } from './template-badge'
 
 export function TemplateFavorite({
@@ -41,11 +42,3 @@ export function TemplateFavorite({
     </Pressable>
   )
 }
-
-const FAVORITE = { ios: 'star.fill', android: 'star', web: 'star' } as const
-
-const NOT_FAVORITE = {
-  ios: 'star',
-  android: 'star_border',
-  web: 'star_border',
-} as const

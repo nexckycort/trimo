@@ -24,6 +24,7 @@ import {
 } from 'react-native-reanimated'
 import { Button, ButtonText } from '@/components/ui/button'
 import { Slider, SliderValue } from '@/components/ui/slider'
+import { formatSeconds } from '@/components/ui/slider-math'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { FilterOption } from '../filters/filter-option'
@@ -169,11 +170,6 @@ const usePreviewProgress = () => {
     return () => cancelAnimation(loop)
   }, [loop])
   return useDerivedValue(() => previewProgress(loop.get()))
-}
-
-const formatSeconds = (value: number) => {
-  'worklet'
-  return `${value.toFixed(1)} s`
 }
 
 const OPTIONS: readonly (TransitionKind | null)[] = [null, ...TRANSITION_KINDS]

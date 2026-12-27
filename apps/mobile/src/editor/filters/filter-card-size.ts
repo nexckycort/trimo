@@ -3,7 +3,7 @@ import { Spacing } from '@trimo/theme'
 export const CARD_COLUMNS = 4
 export const CARD_ROWS = 2
 export const CARD_GAP = Spacing.sm
-const MIN_CARD = 44
+const MIN_CARD = 54
 
 export const fitFilterCards = (width: number, room: number) => {
   const inner = width - Spacing.sm * 2

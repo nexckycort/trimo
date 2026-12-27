@@ -90,6 +90,7 @@ describe('nudgedValue', () => {
   })
 
   test('stops at the ends of the range', () => {
+    expect(nudgedValue(0.97, 210, 200, 0.05, SIGNED, 12)).toBe(1)
     expect(nudgedValue(1, 0, 200, 0.01, SIGNED, 12)).toBe(0.99)
     expect(nudgedValue(-1, 0, 200, 0.01, SIGNED, 12)).toBe(-1)
   })

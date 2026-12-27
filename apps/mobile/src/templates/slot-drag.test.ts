@@ -49,6 +49,6 @@ describe('centerScroll', () => {
   test('centers a slot without going past the ends', () => {
     expect(centerScroll(0, 400, 26)).toBe(0)
     expect(centerScroll(10, 400, 26)).toBe(slotLeft(10) + CHIP_WIDTH / 2 - 200)
-    expect(centerScroll(25, 400, 26)).toBeLessThan(slotLeft(25) - 200)
+    expect(centerScroll(25, 400, 26)).toBe(slotLeft(25) + CHIP_WIDTH + 16 - 400)
   })
 })

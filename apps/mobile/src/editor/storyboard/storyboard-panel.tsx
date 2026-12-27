@@ -102,6 +102,13 @@ export function StoryboardPanel() {
 
   if (board === 'loading') return null
 
+  if (board._tag === 'ReadFailed')
+    return (
+      <Text accessibilityLiveRegion='polite' style={styles.error}>
+        {labels.readFailed}
+      </Text>
+    )
+
   if (board._tag === 'Corrupt') {
     return (
       <View style={styles.body}>

@@ -15,10 +15,12 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { useEditor } from '../editor-store'
 import {
   clamp,
+  edgeScrollPx,
   laneAt,
   pxToUs,
   type TimelineLayout,
 } from '../timeline/geometry'
+import { lightTick } from '../timeline/light-tick'
 import type { Playback } from '../use-playback'
 import {
   type ClipReorder,
@@ -29,15 +31,9 @@ import {
 } from './timing-geometry'
 
 const LIFT_DELAY_MS = 350
-const EDGE_PX = 48
-const MAX_SCROLL_PX_PER_FRAME = 14
 
 const lift = () => {
   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
-}
-
-const drop = () => {
-  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
 }
 
 const passNeighbour = () => {
@@ -94,23 +90,15 @@ export const useClipReorder = ({
     reorder.set({ ...current, toIndex, offsetUs })
   }
 
-  const autoScroll = useFrameCallback(() => {
-    const x = fingerX.get()
-    const width = size.get().width
-    const push =
-      x < EDGE_PX
-        ? (x - EDGE_PX) / EDGE_PX
-        : x > width - EDGE_PX
-          ? (x - width + EDGE_PX) / EDGE_PX
-          : 0
-    if (push === 0) return
+  const autoScroll = useFrameCallback((frame) => {
+    const stepPx = edgeScrollPx(
+      fingerX.get(),
+      size.get().width,
+      frame.timeSincePreviousFrame ?? 0
+    )
+    if (stepPx === 0) return
     playheadUs.set(
-      clamp(
-        playheadUs.get() +
-          pxToUs(push * MAX_SCROLL_PX_PER_FRAME, pxPerSecond.get()),
-        0,
-        durationUs
-      )
+      clamp(playheadUs.get() + pxToUs(stepPx, pxPerSecond.get()), 0, durationUs)
     )
     follow()
   }, false)
@@ -158,7 +146,7 @@ export const useClipReorder = ({
       const current = reorder.get()
       const clip = drawnClips.get()[current.index]
       if (!clip) return
-      scheduleOnRN(drop)
+      scheduleOnRN(lightTick)
       if (current.toIndex === current.index) return
       scheduleOnRN(commit, clip.id, current.toIndex)
     },

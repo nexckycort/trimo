@@ -7,53 +7,50 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
 import { strings } from '@/i18n/strings'
-
-export function ProjectMenuContent({
-  name,
-  onRename,
-  onDuplicate,
-  onShare,
-  onSendToPc,
-  onSaveAsTemplate,
-  onDelete,
+import type { ProjectRow, ProjectActions } from './project-list'
+export function ProjectMenu({
+  project,
+  actions,
 }: {
-  name: string
-  onRename: () => void
-  onDuplicate: () => void
-  onShare: () => void
-  onSendToPc: () => void
-  onSaveAsTemplate: () => void
-  onDelete: () => void
+  project: ProjectRow
+  actions: ProjectActions
 }) {
   return (
     <DropdownMenuContent align='end'>
-      <DropdownMenuLabel>{name}</DropdownMenuLabel>
-      <DropdownMenuItem onSelect={onRename}>
+      <DropdownMenuLabel>{project.name}</DropdownMenuLabel>
+      <DropdownMenuItem
+        onSelect={() => actions.rename(project.id, project.name)}
+      >
         <DropdownMenuItemIcon name={RENAME_ICON} />
         <DropdownMenuItemText>{strings.projects.rename}</DropdownMenuItemText>
       </DropdownMenuItem>
-      <DropdownMenuItem onSelect={onDuplicate}>
+      <DropdownMenuItem
+        onSelect={() => actions.duplicate(project.id, project.name)}
+      >
         <DropdownMenuItemIcon name={DUPLICATE_ICON} />
         <DropdownMenuItemText>
           {strings.projects.duplicate}
         </DropdownMenuItemText>
       </DropdownMenuItem>
-      <DropdownMenuItem onSelect={onShare}>
+      <DropdownMenuItem onSelect={() => actions.share(project.id)}>
         <DropdownMenuItemIcon name={SHARE_ICON} />
         <DropdownMenuItemText>{strings.projects.share}</DropdownMenuItemText>
       </DropdownMenuItem>
-      <DropdownMenuItem onSelect={onSendToPc}>
+      <DropdownMenuItem onSelect={() => actions.sendToPc(project.id)}>
         <DropdownMenuItemIcon name={TRANSFER_ICON} />
         <DropdownMenuItemText>{strings.transfer.sendToPc}</DropdownMenuItemText>
       </DropdownMenuItem>
-      <DropdownMenuItem onSelect={onSaveAsTemplate}>
+      <DropdownMenuItem onSelect={() => actions.saveAsTemplate(project.id)}>
         <DropdownMenuItemIcon name={TEMPLATE_ICON} />
         <DropdownMenuItemText>
           {strings.templates.saveAsTemplate}
         </DropdownMenuItemText>
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem variant='destructive' onSelect={onDelete}>
+      <DropdownMenuItem
+        variant='destructive'
+        onSelect={() => actions.remove(project.id)}
+      >
         <DropdownMenuItemIcon name={DELETE_ICON} />
         <DropdownMenuItemText>{strings.common.delete}</DropdownMenuItemText>
       </DropdownMenuItem>

@@ -1,9 +1,10 @@
 import type { Asset } from '@trimo/core'
-import { Directory, File, Paths } from 'expo-file-system'
+import { File } from 'expo-file-system'
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { backgroundJobs } from '@/lib/job-queue'
-import { reportAndReturn } from '@/lib/nexo'
+import { proxiesDir } from '@/lib/library'
+import { reportError } from '@/lib/nexo'
 import {
   addEnergies,
   chunkRanges,
@@ -23,11 +24,14 @@ export const ensureWaveforms = (assets: readonly Asset[]) =>
     .filter((asset) => !requested.has(asset.id))
     .forEach((asset) => {
       requested.add(asset.id)
-      void load(asset).catch(reportAndReturn('audio-waveform', null))
+      void load(asset).catch((error) => {
+        requested.delete(asset.id)
+        reportError(error, { area: 'audio-waveform' })
+      })
     })
 
 const load = async (asset: Asset) => {
-  const file = new File(Paths.document, 'proxies', `${asset.id}.peaks`)
+  const file = new File(proxiesDir(), `${asset.id}.peaks`)
   const cached =
     file.exists && file.size === peakCount(asset.durationUs)
       ? await file.bytes().catch(() => null)
@@ -38,10 +42,7 @@ const load = async (asset: Asset) => {
     levels: { ...state.levels, [asset.id]: peakLevels(peaks) },
   }))
   if (cached) return
-  new Directory(Paths.document, 'proxies').create({
-    intermediates: true,
-    idempotent: true,
-  })
+
   await file.write(peaks)
 }
 

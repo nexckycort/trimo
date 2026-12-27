@@ -1,15 +1,10 @@
 import { type ReactNode, useEffect } from 'react'
-import {
-  BackHandler,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native'
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native'
 import Animated, {
   type SharedValue,
   useAnimatedStyle,
 } from 'react-native-reanimated'
+import { useBackPress } from '@/components/ui/use-back-press'
 import { createStyles } from '@/theme/use-theme'
 import { Portal } from './portal'
 
@@ -30,16 +25,7 @@ export function Overlay({
 }) {
   const scrimStyles = useScrimStyles()
   const styles = useStyles()
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      () => {
-        onRequestClose()
-        return true
-      }
-    )
-    return () => subscription.remove()
-  }, [onRequestClose])
+  useBackPress(onRequestClose)
 
   useEffect(() => {
     if (!open) Keyboard.dismiss()

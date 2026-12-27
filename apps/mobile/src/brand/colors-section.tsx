@@ -7,6 +7,7 @@ import {
 import { Spacing } from '@trimo/theme'
 import { memo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
+import { NameDialog } from '@/components/name-dialog'
 import {
   DropdownMenu,
   DropdownMenuItem,
@@ -16,7 +17,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
-import { BrandNameDialog } from './brand-name-dialog'
 import { updateBrandKit, useBrandKit } from './brand-store'
 import { ResourceMenuContent } from './resource-menu'
 import { useGridTile } from './use-grid-tile'
@@ -49,7 +49,8 @@ export function ColorsSection() {
           ))}
         </View>
       )}
-      <BrandNameDialog
+      <NameDialog
+        maxLength={40}
         open={open}
         title={strings.brand.renameTitle}
         label={strings.brand.nameLabel}

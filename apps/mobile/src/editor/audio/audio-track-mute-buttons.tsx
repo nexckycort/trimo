@@ -7,6 +7,7 @@ import { strings } from '@/i18n/strings'
 import { useEditor } from '../editor-store'
 import { AUDIO_HEIGHT } from '../timeline/geometry'
 import { rowTop } from '../timeline/lane-rows'
+import { MUTED, SOUND } from './volume-symbols'
 
 export function AudioTrackMuteButtons({ audioTop }: { audioTop: number }) {
   const count = useEditor((state) => audioTrackCount(state.history.present))
@@ -47,21 +48,7 @@ function AudioTrackMuteButton({ track, top }: { track: number; top: number }) {
         )
       }}
     >
-      <ButtonIcon
-        name={
-          muted
-            ? {
-                ios: 'speaker.slash.fill',
-                android: 'volume_off',
-                web: 'volume_off',
-              }
-            : {
-                ios: 'speaker.wave.2.fill',
-                android: 'volume_up',
-                web: 'volume_up',
-              }
-        }
-      />
+      <ButtonIcon name={muted ? MUTED : SOUND} />
     </Button>
   )
 }

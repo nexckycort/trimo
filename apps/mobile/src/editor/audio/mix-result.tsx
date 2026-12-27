@@ -1,4 +1,10 @@
-import { LOUDNESS_TARGETS, type LoudnessTarget } from '@trimo/core'
+import {
+  estimateMix,
+  LOUDNESS_TARGETS,
+  type LoudnessTarget,
+  type MixCheck,
+  mixFormatters,
+} from '@trimo/core'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
@@ -14,7 +20,6 @@ import { locale, strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { PanelMessage } from '../rough-cut/panel'
 import { useTool } from '../tools/tool-context'
-import { estimateMix, type MixCheck } from './mix-measure'
 
 const copy = strings.audioMix
 
@@ -160,23 +165,7 @@ function Reading({
   )
 }
 
-const numberOptions = { minimumFractionDigits: 1, maximumFractionDigits: 1 }
-const plain = new Intl.NumberFormat(locale, numberOptions)
-const signed = new Intl.NumberFormat(locale, {
-  ...numberOptions,
-  signDisplay: 'exceptZero',
-})
-
-const level = (value: number | null, unit: string, sign = false) =>
-  value === null ? '—' : `${(sign ? signed : plain).format(value)} ${unit}`
-
-const timecode = (us: number) => {
-  const centiseconds = Math.floor(us / 10_000)
-  const minutes = Math.floor(centiseconds / 6000)
-  const seconds = Math.floor(centiseconds / 100) % 60
-  return `${minutes}:${String(seconds).padStart(2, '0')}.${String(centiseconds % 100).padStart(2, '0')}`
-}
-
+const { level, timecode } = mixFormatters(locale)
 const useStyles = createStyles((colors) => ({
   section: { gap: space.sm },
   heading: { ...font.label, color: colors.foreground },

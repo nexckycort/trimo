@@ -1,4 +1,4 @@
-import { addText } from '@trimo/core'
+import { addText, EMOJI_CATEGORIES } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import { useState } from 'react'
@@ -19,7 +19,7 @@ import {
 import { strings } from '@/i18n/strings'
 import { revealAddedText } from '../text/reveal-added-text'
 import { useTool } from '../tools/tool-context'
-import { EMOJI_CATEGORIES } from './emoji'
+import { EMOJI_SYMBOLS } from './emoji'
 
 const CELL = 48
 const EMOJI_SIZE = 0.15
@@ -69,7 +69,7 @@ export function EmojiPanel() {
               value={option.key}
               accessibilityLabel={strings.stickers.categories[option.key]}
             >
-              <ToggleGroupItemIcon name={option.symbol} />
+              <ToggleGroupItemIcon name={EMOJI_SYMBOLS[option.key]} />
             </ToggleGroupItem>
           ))}
         </ToggleGroup>

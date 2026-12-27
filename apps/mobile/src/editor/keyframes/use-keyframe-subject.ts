@@ -1,33 +1,16 @@
+import { clipDurationUs, type KeyframeTarget, overlayEndUs } from '@trimo/core'
+import { useSelectedClipStartUs } from '../framing/use-placed-clip'
 import {
-  clipDurationUs,
-  type KeyframeTarget,
-  layoutClips,
-  overlayEndUs,
-} from '@trimo/core'
-import { useEditor } from '../editor-store'
+  useSelectedOverlay,
+  useSelectedText,
+  useSelectedClip,
+} from '../tools/tool-context'
 
 export const useKeyframeSubject = () => {
-  const overlay = useEditor((state) =>
-    state.history.present.overlays.find(
-      (candidate) => candidate.id === state.selectedOverlayId
-    )
-  )
-  const text = useEditor((state) =>
-    state.history.present.texts.find(
-      (candidate) => candidate.id === state.selectedTextId
-    )
-  )
-  const clip = useEditor((state) =>
-    state.history.present.clips.find(
-      (candidate) => candidate.id === state.selectedClipId
-    )
-  )
-  const clipStartUs = useEditor(
-    (state) =>
-      layoutClips(state.history.present.clips).find(
-        (candidate) => candidate.id === state.selectedClipId
-      )?.startUs ?? 0
-  )
+  const overlay = useSelectedOverlay()
+  const text = useSelectedText()
+  const clip = useSelectedClip()
+  const clipStartUs = useSelectedClipStartUs()
   if (overlay)
     return {
       target: { kind: 'overlay', id: overlay.id } satisfies KeyframeTarget,

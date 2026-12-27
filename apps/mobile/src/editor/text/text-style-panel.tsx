@@ -7,7 +7,7 @@ import {
   type TextOverlay,
   type TextStyle,
 } from '@trimo/core'
-import { Spacing } from '@trimo/theme'
+import { Spacing, TEXT_COLORS } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import type { SymbolViewProps } from 'expo-symbols'
 import { Pressable, View } from 'react-native'
@@ -23,7 +23,6 @@ import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { rememberCaptionPlacement } from '../captions/captions-store'
 import { useSelectedText, useTool } from '../tools/tool-context'
-import { swatches, TEXT_COLORS } from './text-colors'
 
 const SIZES = [
   { key: 'small', value: 0.045 },
@@ -105,7 +104,7 @@ export function TextStyleControls({ text }: { text: TextOverlay }) {
             }}
             style={[
               styles.swatch,
-              swatches[color.key],
+              { backgroundColor: color.hex },
               text.color === color.hex ? styles.chosen : null,
             ]}
           />

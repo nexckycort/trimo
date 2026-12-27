@@ -4,6 +4,7 @@ import {
   useBugReport,
   useFeatureRequest,
 } from '@nexckycort/nexo/react'
+import { emailLooksValid, feedbackPayload } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
@@ -23,7 +24,6 @@ import { strings } from '@/i18n/strings'
 import { nexo } from '@/lib/nexo'
 import { readable } from '@/shell/layout'
 import { createStyles, useColors } from '@/theme/use-theme'
-import { emailLooksValid, feedbackPayload } from './feedback-form'
 
 const copy = strings.feedback
 

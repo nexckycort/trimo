@@ -15,12 +15,13 @@ import {
 } from '@trimo/core'
 import { CodedError } from 'expo'
 import { randomUUID } from 'expo-crypto'
-import { Directory, File, Paths } from 'expo-file-system'
+import { File } from 'expo-file-system'
 import { AppState } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { backgroundJobs } from '@/lib/job-queue'
+import { proxiesDir } from '@/lib/library'
 import { proxyOf } from '../proxy-store'
 import { MOTION_ESTIMATOR, PROXY_MAX_FRAME_RATE } from './motion-estimator'
 import { analyzesProxy } from './motion-source'
@@ -246,8 +247,7 @@ const without = (ids: readonly string[], id: string) =>
   ids.includes(id) ? ids.filter((candidate) => candidate !== id) : ids
 
 const cacheDir = () => {
-  const dir = new Directory(Paths.document, 'proxies')
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
+  const dir = proxiesDir()
   return dir
 }
 

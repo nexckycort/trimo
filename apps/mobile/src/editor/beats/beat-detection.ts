@@ -1,10 +1,4 @@
-import {
-  addMarkers,
-  type AudioClip,
-  audioClipEndUs,
-  beatTimesOnTimeline,
-  type Project,
-} from '@trimo/core'
+import { addBeatMarkers, type AudioClip, type Project } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import { makeMutable } from 'react-native-reanimated'
 import { TrimoEngine } from 'trimo-engine'
@@ -18,11 +12,6 @@ export const useBeatDetection = create<BeatDetectionState>()(() => ({
 }))
 
 export const beatProgress = makeMutable(0)
-
-export const audioClipToAnalyze = (project: Project, timeUs: number) =>
-  project.audioClips.findLast(
-    (clip) => timeUs >= clip.startUs && timeUs < audioClipEndUs(clip)
-  ) ?? project.audioClips.at(0)
 
 export const detectBeats = async (
   project: Project,
@@ -44,17 +33,9 @@ export const detectBeats = async (
   subscription.remove()
   useBeatDetection.setState({ status: beatsUs ? 'idle' : 'failed' })
   if (!beatsUs) return
-  edit((current) => {
-    const latest = current.audioClips.find(
-      (candidate) => candidate.id === clip.id
-    )
-    if (!latest) return current
-    return addMarkers(
-      current,
-      beatTimesOnTimeline(latest, beatsUs).map((timeUs) => ({
-        id: randomUUID(),
-        timeUs,
-      }))
-    )
-  })
+  edit((current) =>
+    current.id === project.id
+      ? addBeatMarkers(current, clip.id, beatsUs, randomUUID)
+      : current
+  )
 }

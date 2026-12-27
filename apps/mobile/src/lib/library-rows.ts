@@ -1,5 +1,6 @@
 export const createLibraryRows = <F extends { name: string }, R extends object>(
-  read: (file: F) => Promise<R | null>
+  read: (file: F) => Promise<R | null>,
+  onError?: (error: unknown, file: F) => R | null
 ) => {
   const rows = new Map<string, Promise<R | null>>()
   const load = (file: F) => {
@@ -16,6 +17,7 @@ export const createLibraryRows = <F extends { name: string }, R extends object>(
       },
       (error: unknown) => {
         forget()
+        if (onError) return onError(error, file)
         throw error
       }
     )

@@ -1,6 +1,6 @@
+import { maskOf } from '@trimo/core'
 import { useEditor } from '../editor-store'
 import { useToolStore } from '../tools/tool-store'
-import { maskOf } from './placed-mask'
 
 export const CLIP_MASK_TOOL_ID = 'clip.mask'
 export const OVERLAY_MASK_TOOL_ID = 'overlay.mask'

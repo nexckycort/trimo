@@ -56,3 +56,21 @@ test('a file that failed decoding is read again', async () => {
   valid = true
   expect(await rows.list(files)).toEqual([{ id: 'a' }])
 })
+
+test('an unreadable file does not hide its siblings and is retried', async () => {
+  const files = [{ name: 'a.json' }, { name: 'b.json' }]
+  let failing = true
+  const rows = createLibraryRows(
+    async (file: { name: string }) => {
+      if (failing && file.name === 'a.json') throw new Error('unreadable')
+      return file
+    },
+    (_, file) => ({ name: 'failed ' + file.name })
+  )
+  expect(await rows.list(files)).toEqual([
+    { name: 'failed a.json' },
+    { name: 'b.json' },
+  ])
+  failing = false
+  expect(await rows.list(files)).toEqual(files)
+})

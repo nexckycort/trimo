@@ -10,6 +10,7 @@ import { Platform } from 'react-native'
 import { TrimoEngine } from 'trimo-engine'
 import { adoptFonts } from '@/editor/text/my-fonts-store'
 import { busyWhile } from '@/lib/busy'
+import { fontsDir, mediaDir, lutsDir } from '@/lib/library'
 import { projectExists, saveProject } from '@/lib/project-storage'
 import { deleteReceivedCopy } from '@/lib/received-files'
 import { type ArchiveFailure, archiveFailure } from './archive-errors'
@@ -36,23 +37,26 @@ export const importProjectOnce = (uri: string) => {
   const current = running.get(uri)
   if (current) return current
   TrimoEngine.traceBegin('import')
-  const started = importProject(uri).finally(() => {
-    running.delete(uri)
-    TrimoEngine.traceEnd('import')
-  })
+  const started = importProject(uri)
+    .catch(archiveFailure)
+    .finally(() => {
+      running.delete(uri)
+      TrimoEngine.traceEnd('import')
+    })
   running.set(uri, started)
   return started
 }
 
 const importProject = async (uri: string): Promise<ImportResult> => {
   const staging = new Directory(Paths.cache, 'import-staging')
-  const files = await TrimoEngine.unpackArchive(uri, staging.uri).catch(
-    archiveFailure
-  )
-  if (!Array.isArray(files)) return files
-  const result = await importProjectFromStaging({ staging, files })
-  deleteReceivedCopy(uri)
-  return result
+  try {
+    const files = await TrimoEngine.unpackArchive(uri, staging.uri)
+    const result = await importProjectFromStaging({ staging, files })
+    deleteReceivedCopy(uri)
+    return result
+  } finally {
+    if (staging.exists) staging.delete()
+  }
 }
 
 export const importProjectFromStaging = async (input: {
@@ -66,9 +70,9 @@ export const importProjectFromStaging = async (input: {
     manifest: input.manifest ?? (await read(ARCHIVE_MANIFEST)),
     project: await read(ARCHIVE_PROJECT),
     files: input.files,
-    mediaDirUri: documentDir('media').uri,
-    lutDirUri: documentDir('luts').uri,
-    fontDirUri: documentDir('fonts').uri,
+    mediaDirUri: mediaDir().uri,
+    lutDirUri: lutsDir().uri,
+    fontDirUri: fontsDir().uri,
     isTaken: projectExists,
     newId: randomUUID,
     now: Date.now(),
@@ -84,14 +88,7 @@ export const importProjectFromStaging = async (input: {
     await saveProject(imported.project)
     await adoptFonts(imported.project)
   }
-  input.staging.delete()
   return imported._tag === 'Ok'
     ? { _tag: 'Ok', id: imported.project.id }
     : imported
-}
-
-const documentDir = (name: string) => {
-  const dir = new Directory(Paths.document, name)
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
-  return dir
 }

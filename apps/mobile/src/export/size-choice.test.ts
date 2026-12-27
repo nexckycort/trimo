@@ -30,4 +30,8 @@ test('custom limits outside the supported range are rejected', () => {
   expect(parseMegabytes('5000')).toBeNull()
   expect(parseMegabytes('')).toBeNull()
   expect(parseMegabytes('abc')).toBeNull()
+  expect(parseMegabytes('0x10')).toBeNull()
+  expect(parseMegabytes('1e3')).toBeNull()
+  expect(parseMegabytes('0.25')).toBe(0.25)
+  expect(parseMegabytes('4096')).toBe(4096)
 })

@@ -2,6 +2,7 @@ import {
   TRANSFER_ATTEMPTS,
   TRANSFER_ORIGIN_PATTERNS,
   formatTransferCode,
+  transferBytes,
   transferSecret,
   transferToken,
 } from '@trimo/core'
@@ -29,7 +30,6 @@ import {
   initialTransferState,
   reduceTransferState,
   TRANSFER_HINT_DELAY_MS,
-  shouldShowTransferHint,
   transferProgressId,
   type TransferProgress,
 } from './transfer-state'
@@ -91,10 +91,7 @@ export const useTransferServer = (projectId?: string) => {
             direction: 'upload',
             name: event.manifest.name,
             bytes: 0,
-            total: event.manifest.files.reduce(
-              (sum, file) => sum + file.bytes,
-              0
-            ),
+            total: transferBytes(event.manifest),
           },
           event.received
         )
@@ -126,10 +123,7 @@ export const useTransferServer = (projectId?: string) => {
           direction: 'download',
           name: event.manifest.name,
           bytes: 0,
-          total: event.manifest.files.reduce(
-            (sum, file) => sum + file.bytes,
-            0
-          ),
+          total: transferBytes(event.manifest),
         })
       dispatch({ _tag: 'Host', event })
       if (
@@ -250,17 +244,13 @@ export const useTransferServer = (projectId?: string) => {
           id: result.id,
           direction: result.progress.direction,
           name: result.progress.name,
-          total: result.progress.total,
         })
       if (
         event.direction === 'download' &&
         event.done &&
         result.progress.bytes >= result.progress.total
       )
-        dispatch({
-          _tag: 'TransferFinished',
-          name: result.progress.name,
-        })
+        dispatch({ _tag: 'TransferFinished' })
     })
     const locked = TrimoTransfer.addListener('onLocked', () =>
       dispatch({ _tag: 'Locked' })
@@ -295,8 +285,7 @@ export const useTransferServer = (projectId?: string) => {
     )
       return undefined
     const timeout = setTimeout(() => {
-      if (shouldShowTransferHint(stateRef.current, TRANSFER_HINT_DELAY_MS))
-        dispatch({ _tag: 'Hint' })
+      dispatch({ _tag: 'Hint' })
     }, TRANSFER_HINT_DELAY_MS)
     return () => clearTimeout(timeout)
   }, [state])

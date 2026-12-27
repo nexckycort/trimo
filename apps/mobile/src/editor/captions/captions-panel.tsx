@@ -3,14 +3,14 @@ import {
   CAPTION_STYLE_IDS,
   type CaptionStyle,
   captionStyleOf,
+  captionSources,
   isCaption,
   removeCaptions,
   restyleCaptions,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useEffect } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
-import Animated, { useAnimatedStyle } from 'react-native-reanimated'
+import { Text, View } from 'react-native'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import {
   ToggleGroup,
@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
+import { ProgressTrack } from '../progress-track'
 import { useTool, useToolState } from '../tools/tool-context'
 import { useTranscript } from '../transcript/transcript-store'
 import { CAPTION_LINES_TOOL } from './caption-lines-panel'
@@ -26,14 +27,13 @@ import {
   cancelCaptions,
   captionProgress,
   chooseCaptions,
-  downloadSpeechLocale,
   generateCaptions,
   importSubtitles,
   loadSpeechLocales,
   useCaptions,
 } from './captions-store'
 import { LanguageMenu } from './language-menu'
-import { DOWNLOAD } from './symbols'
+import { SpeechGate } from './speech-gate'
 
 export function CaptionsPanel() {
   const styles = useStyles()
@@ -158,46 +158,33 @@ function StylePicker() {
 }
 
 function GenerateRow() {
-  const styles = useStyles()
   const { edit } = useTool()
   const running = useCaptions((state) => state.running)
+  const hasSources = useToolState(
+    (state) => captionSources(state.project).length > 0
+  )
   const transcribing = useTranscript(
     (state) => state.analysis.status === 'working'
   )
-  const available = useCaptions((state) => state.available)
-  const locale = useCaptions((state) =>
-    state.options.find((option) => option.tag === state.locale)
-  )
+  const locale = useCaptions((state) => state.locale)
   const hasCaptions = useToolState((state) =>
     state.project.texts.some(isCaption)
   )
   if (running) return <ProgressRow />
-  if (!available)
-    return (
-      <Text style={styles.note} maxFontSizeMultiplier={1.5}>
-        {strings.captions.unavailable}
-      </Text>
-    )
-  if (locale && !locale.installed)
-    return (
-      <Button
-        variant='secondary'
-        onPress={() => void downloadSpeechLocale(locale.tag)}
-      >
-        <ButtonIcon name={DOWNLOAD} />
-        <ButtonText>{strings.captions.getLanguage}</ButtonText>
-      </Button>
-    )
   return (
-    <Button
-      disabled={!locale || transcribing}
-      onPress={() => void generateCaptions(edit)}
-    >
-      <ButtonIcon name={CAPTIONS} />
-      <ButtonText>
-        {hasCaptions ? strings.captions.regenerate : strings.captions.generate}
-      </ButtonText>
-    </Button>
+    <SpeechGate>
+      <Button
+        disabled={!locale || !hasSources || transcribing}
+        onPress={() => void generateCaptions(edit)}
+      >
+        <ButtonIcon name={CAPTIONS} />
+        <ButtonText>
+          {hasCaptions
+            ? strings.captions.regenerate
+            : strings.captions.generate}
+        </ButtonText>
+      </Button>
+    </SpeechGate>
   )
 }
 
@@ -221,18 +208,14 @@ function ImportRow() {
 
 function ProgressRow() {
   const styles = useStyles()
-  const fill = useAnimatedStyle(() => ({
-    transform: [{ scaleX: captionProgress.get() }],
-  }))
+
   return (
     <View style={styles.row}>
       <View style={styles.progress}>
         <Text numberOfLines={1} style={styles.note} maxFontSizeMultiplier={1.5}>
           {strings.captions.generating}
         </Text>
-        <View style={styles.track}>
-          <Animated.View style={[styles.fill, fill]} />
-        </View>
+        <ProgressTrack value={captionProgress} />
       </View>
       <Button variant='outline' size='sm' onPress={cancelCaptions}>
         <ButtonText>{strings.common.cancel}</ButtonText>
@@ -268,15 +251,4 @@ const useStyles = createStyles((colors) => ({
   },
   note: { color: colors.mutedForeground, fontSize: 13 },
   progress: { flex: 1, gap: Spacing.xs },
-  track: {
-    height: 4,
-    borderRadius: 2,
-    overflow: 'hidden',
-    backgroundColor: colors.muted,
-  },
-  fill: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.tint,
-    transformOrigin: 'left',
-  },
 }))

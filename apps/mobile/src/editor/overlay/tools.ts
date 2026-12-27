@@ -8,8 +8,8 @@ import {
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import { strings } from '@/i18n/strings'
-import { deleteMediaFiles } from '@/lib/media-cleanup'
 import { pickOneMedia } from '@/lib/media-import'
+import { deleteTool, replaceMedia } from '../tools/media-actions'
 import type { Tool, ToolState } from '../tools/types'
 import { OverlayOpacityPanel, OverlayVolumePanel } from './overlay-panels'
 
@@ -72,18 +72,7 @@ export const overlayTools: Tool[] = [
     },
     scope: 'overlay',
     order: 250,
-    onPress: async (context) => {
-      const id = context.selection?.id
-      if (!id) return
-      await context.pause()
-      const asset = await pickOneMedia()
-      if (!asset) return
-      if (replaceOverlayMedia(context.project, id, asset) === context.project) {
-        deleteMediaFiles([asset])
-        return
-      }
-      context.edit((current) => replaceOverlayMedia(current, id, asset))
-    },
+    onPress: replaceMedia(replaceOverlayMedia),
   },
   {
     id: 'overlay.back',
@@ -120,20 +109,7 @@ export const overlayTools: Tool[] = [
       if (id) context.edit((current) => reorderOverlay(current, id, 1))
     },
   },
-  {
-    id: 'overlay.delete',
-    label: strings.common.delete,
-    symbol: { ios: 'trash', android: 'delete', web: 'delete' },
-    scope: 'overlay',
-    order: 1000,
-    tone: 'destructive',
-    onPress: (context) => {
-      const id = context.selection?.id
-      if (!id) return
-      context.edit((current) => deleteOverlay(current, id))
-      context.select(null)
-    },
-  },
+  deleteTool('overlay', 1000, deleteOverlay),
 ]
 
 const overlayIndex = (state: ToolState) =>

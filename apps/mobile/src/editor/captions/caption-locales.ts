@@ -1,4 +1,5 @@
 import type { SpeechLocales } from 'trimo-engine'
+import { errorCode } from '@/lib/error-code'
 
 export type LocaleOption = { tag: string; installed: boolean }
 
@@ -8,6 +9,7 @@ export type CaptionProblem =
   | 'unavailable'
   | 'noSpeech'
   | 'failed'
+  | 'timelineChanged'
 
 export const localeOptions = (
   locales: SpeechLocales,
@@ -63,10 +65,7 @@ export const localeLabel = (
 }
 
 export const captionProblemOf = (error: unknown): CaptionProblem | null => {
-  const code =
-    typeof error === 'object' && error !== null && 'code' in error
-      ? error.code
-      : null
+  const code = errorCode(error)
   if (code === 'ERR_CAPTIONS_CANCELLED') return null
   if (code === 'ERR_CAPTIONS_PERMISSION') return 'permission'
   if (code === 'ERR_CAPTIONS_LANGUAGE') return 'language'

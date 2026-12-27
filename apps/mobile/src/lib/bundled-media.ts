@@ -1,9 +1,9 @@
 import { Asset } from 'expo-asset'
-import { Directory, File, Paths } from 'expo-file-system'
+import { File } from 'expo-file-system'
+import { mediaDir } from '@/lib/library'
 
 export const importBundled = async (source: number, name: string) => {
-  const library = new Directory(Paths.document, 'media')
-  if (!library.exists) library.create({ intermediates: true, idempotent: true })
+  const library = mediaDir()
   const target = new File(library, name)
   if (!target.exists) {
     const bundled = await Asset.fromModule(source).downloadAsync()

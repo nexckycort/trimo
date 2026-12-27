@@ -14,16 +14,7 @@ import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
 import { memo, useState } from 'react'
 import { FlatList, StyleSheet, View } from 'react-native'
-import { BrandNameDialog } from '@/brand/brand-name-dialog'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { NameDialog } from '@/components/name-dialog'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -36,6 +27,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { toast } from '@/components/ui/toast-store'
 import { strings } from '@/i18n/strings'
+import { DeleteDialog } from '@/projects/delete-dialog'
 import { useColors } from '@/theme/use-theme'
 import { rememberCaptionPlacement } from '../captions/captions-store'
 import { useEditor } from '../editor-store'
@@ -147,7 +139,7 @@ export function SavedTemplates({
           )}
         />
       )}
-      <BrandNameDialog
+      <NameDialog
         open={naming !== null}
         title={
           naming?.mode === 'rename'
@@ -160,39 +152,23 @@ export function SavedTemplates({
             ? naming.template.name
             : strings.textTemplates.defaultName(templates.length + 1)
         }
+        maxLength={40}
         required
         onOpenChange={(open) => {
           if (!open) setNaming(null)
         }}
         onSave={save}
       />
-      <AlertDialog
+      <DeleteDialog
         open={deleting !== null}
+        title={strings.textTemplates.deleteConfirm(deleting?.name ?? '')}
         onOpenChange={(open) => {
           if (!open) setDeleting(null)
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {strings.textTemplates.deleteConfirm(deleting?.name ?? '')}
-            </AlertDialogTitle>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <ButtonText>{strings.common.cancel}</ButtonText>
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant='destructive'
-              onPress={() => {
-                if (deleting) deleteTemplate(deleting.id)
-              }}
-            >
-              <ButtonText>{strings.common.delete}</ButtonText>
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onDelete={() => {
+          if (deleting) deleteTemplate(deleting.id)
+        }}
+      />
     </>
   )
 }

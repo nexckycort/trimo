@@ -87,10 +87,6 @@ describe('wordRows', () => {
   test('returns no rows without words', () => {
     expect(wordRows(0)).toEqual([])
   })
-
-  test('honors a custom row size', () => {
-    expect(wordRows(5, 2)).toEqual([[0, 1], [2, 3], [4]])
-  })
 })
 
 describe('seconds', () => {

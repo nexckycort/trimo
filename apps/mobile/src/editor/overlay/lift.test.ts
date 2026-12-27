@@ -3,34 +3,17 @@ import {
   addFilterSegment,
   addKeyframe,
   addOverlay,
-  createProject,
-  insertClips,
   type Project,
   setOverlayBlend,
   setMask,
   toEngineTimeline,
 } from '@trimo/core'
+import { projectWithClip } from '../project.test-support'
 import { mirrorsExactly, overlaySourceUs, withoutOverlay } from './lift'
 
 const project = addKeyframe(
   addOverlay(
-    insertClips(
-      createProject({ id: 'p1', name: 'Test', now: 0 }),
-      [
-        {
-          clipId: 'clip-1',
-          asset: {
-            id: 'a1',
-            uri: 'file:///media/a1.mp4',
-            kind: 'video',
-            durationUs: 10_000_000,
-            width: 1920,
-            height: 1080,
-          },
-        },
-      ],
-      0
-    ),
+    projectWithClip({ durationUs: 10_000_000, width: 1920, height: 1080 }),
     {
       id: 'a2',
       uri: 'file:///media/a2.mp4',

@@ -47,7 +47,7 @@ export function FilterCard({
         </View>
       </Pressable>
       {selected ? <View pointerEvents='none' style={styles.selected} /> : null}
-      {onToggleFavorite && size / 2 > BOOKMARK_END ? (
+      {onToggleFavorite ? (
         <Pressable
           accessibilityRole='button'
           accessibilityLabel={
@@ -57,7 +57,10 @@ export function FilterCard({
           }
           accessibilityState={{ selected: favorite }}
           testID={testID && `${testID}-favorite`}
-          hitSlop={Math.min(BOOKMARK_SLOP, size / 2 - BOOKMARK_END - 1)}
+          hitSlop={Math.max(
+            0,
+            Math.min(BOOKMARK_SLOP, size / 2 - BOOKMARK_END - 1)
+          )}
           onPress={onToggleFavorite}
           style={styles.bookmark}
         >

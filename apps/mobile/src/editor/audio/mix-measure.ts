@@ -1,41 +1,14 @@
 import {
-  afterGain,
+  MIX_RATE,
+  type MixCheck,
   createLoudRegions,
   type EngineTimeline,
-  loudnessGainDb,
-  loudnessPlan,
-  type LoudnessReading,
-  type LoudnessTarget,
-  type LoudRegion,
   type Project,
   toEngineTimeline,
 } from '@trimo/core'
 import type { LoudnessReading as NativeReading } from 'trimo-engine'
 
-export const MIX_RATE = 48_000
-export const MIX_LIMIT_US = 30 * 60 * 1_000_000
-
 const HOP_FRAMES = MIX_RATE / 10
-
-export type MixCheck = LoudnessReading & {
-  loudRegions: LoudRegion[]
-}
-
-export const estimateMix = (
-  measured: LoudnessReading,
-  target: LoudnessTarget
-) => {
-  const plan = loudnessPlan(target)
-  const gainDb = plan ? loudnessGainDb(measured, plan) : 0
-  return {
-    ...afterGain(measured, gainDb),
-    gainDb,
-    limitedByPeak:
-      plan !== null &&
-      measured.integratedLufs !== null &&
-      plan.targetLufs - measured.integratedLufs - gainDb > 0.05,
-  }
-}
 
 export const toMixCheck = (reading: NativeReading): MixCheck => {
   const regions = createLoudRegions(MIX_RATE)

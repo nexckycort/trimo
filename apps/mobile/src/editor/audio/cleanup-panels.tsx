@@ -17,6 +17,7 @@ import {
 import { Spacing } from '@trimo/theme'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { Label } from '@/components/ui/label'
+import { formatPercent } from '@/components/ui/slider-math'
 import { Switch } from '@/components/ui/switch'
 import { strings } from '@/i18n/strings'
 import { PanelMessage } from '../rough-cut/panel'
@@ -28,11 +29,6 @@ import {
   useToolState,
 } from '../tools/tool-context'
 import { useVoiceStatus } from './use-voice-activity'
-
-const formatPercent = (value: number) => {
-  'worklet'
-  return `${Math.round(value * 100)}%`
-}
 
 const formatDecibels = (value: number) => {
   'worklet'
@@ -119,7 +115,7 @@ function CleanupControls({
         max={1}
         step={0.01}
         format={formatPercent}
-        onCommit={onNoiseReduction}
+        onValueCommit={onNoiseReduction}
       />
     </>
   )
@@ -150,7 +146,7 @@ function Ducking({ clip }: { clip: AudioClip }) {
             max={MAX_DUCK_DB}
             step={1}
             format={formatDecibels}
-            onCommit={(amountDb) => set({ amountDb })}
+            onValueCommit={(amountDb) => set({ amountDb })}
           />
           <ParamSlider
             label={strings.audio.duckAttack}
@@ -159,7 +155,7 @@ function Ducking({ clip }: { clip: AudioClip }) {
             max={MAX_DUCK_ATTACK_US / 1_000_000}
             step={0.05}
             format={formatSeconds}
-            onCommit={(seconds) =>
+            onValueCommit={(seconds) =>
               set({ attackUs: Math.round(seconds * 1_000_000) })
             }
           />
@@ -170,7 +166,7 @@ function Ducking({ clip }: { clip: AudioClip }) {
             max={MAX_DUCK_RELEASE_US / 1_000_000}
             step={0.05}
             format={formatSeconds}
-            onCommit={(seconds) =>
+            onValueCommit={(seconds) =>
               set({ releaseUs: Math.round(seconds * 1_000_000) })
             }
           />

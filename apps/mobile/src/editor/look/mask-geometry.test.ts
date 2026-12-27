@@ -4,23 +4,24 @@ import {
   DEFAULT_MASK,
   engineMask,
   insertClips,
+  type LiveMask,
+  liveMask,
   type Mask,
   MaskShape,
+  placeMask,
   setMask,
+  showUncropped,
 } from '@trimo/core'
-import { showUncropped } from '../framing/framing-math'
 import {
   dragMask,
   handlePoint,
   hasHandle,
-  type LiveMask,
   maskGrabAt,
   maskView,
   pinchMask,
   traceMask,
   turnMask,
 } from './mask-geometry'
-import { liveMask, placeMask } from './placed-mask'
 
 const frame = { width: 360, height: 640 }
 const stage = { frame, inset: { x: 0, y: 0 } }

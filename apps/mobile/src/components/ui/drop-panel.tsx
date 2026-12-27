@@ -1,14 +1,10 @@
-import { type ReactNode, useEffect } from 'react'
-import {
-  BackHandler,
-  KeyboardAvoidingView,
-  Pressable,
-  StyleSheet,
-} from 'react-native'
+import { type ReactNode } from 'react'
+import { KeyboardAvoidingView, Pressable, StyleSheet } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated'
+import { useBackPress } from '@/components/ui/use-back-press'
 import { createStyles } from '@/theme/use-theme'
 import { radius } from './tokens'
 import { type Presence, usePresence } from './use-presence'
@@ -50,16 +46,7 @@ function DropPanelSurface({
   const height = useSharedValue(0)
   const { progress, reduceMotion } = presence
 
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      () => {
-        onRequestClose()
-        return true
-      }
-    )
-    return () => subscription.remove()
-  }, [onRequestClose])
+  useBackPress(onRequestClose)
 
   const scrim = useAnimatedStyle(() => ({ opacity: progress.get() }))
   const panel = useAnimatedStyle(() => ({

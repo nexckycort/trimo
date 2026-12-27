@@ -8,11 +8,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { BackHandler, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TrimoEngine } from 'trimo-engine'
+import { NameDialog } from '@/components/name-dialog'
 import { Toaster } from '@/components/ui/toast'
 import { toast } from '@/components/ui/toast-store'
 import { locale, strings } from '@/i18n/strings'
 import { busyUntilEditorOpens, busyWhile } from '@/lib/busy'
 import { pickMedia } from '@/lib/media-import'
+import { reportError } from '@/lib/nexo'
 import {
   deleteProject,
   duplicateProject,
@@ -41,7 +43,6 @@ import {
 } from './project-list'
 import { ProjectsToolbar } from './projects-toolbar'
 import { RecentsHeader } from './recents-header'
-import { RenameDialog } from './rename-dialog'
 import { useStorageUpkeep } from './use-storage-upkeep'
 
 const RECENTS = 6
@@ -65,17 +66,20 @@ export function ProjectsScreen() {
   const sharing = useShareProject()
   useStorageUpkeep()
 
-  useFocusEffect(
-    useCallback(() => {
-      void flushSave()
-        .then(listProjects)
-        .then((loaded) => {
-          setLoadedAt(Date.now())
-          setProjects(loaded)
-        })
-        .catch(() => void SplashScreen.hideAsync())
-    }, [])
-  )
+  const refresh = useCallback(() => {
+    void flushSave()
+      .then(listProjects)
+      .then((loaded) => {
+        setLoadedAt(Date.now())
+        setProjects(loaded)
+      })
+      .catch((error: unknown) => {
+        reportError(error, { area: 'project-list' })
+        setProjects((current) => current ?? [])
+        toast(strings.projects.listFailed)
+      })
+  }, [])
+  useFocusEffect(refresh)
 
   const listed = projects !== null
   useEffect(() => {
@@ -115,12 +119,12 @@ export function ProjectsScreen() {
 
   const rename = (id: string, name: string) => {
     setRenaming((current) => ({ ...current, open: false }))
-    setProjects((current) =>
-      (current ?? []).map((project) =>
-        project.id === id ? { ...project, name } : project
-      )
-    )
     void renameProject(id, name)
+      .catch((error: unknown) => {
+        reportError(error, { area: 'project-rename' })
+        toast(strings.projects.saveFailed)
+      })
+      .then(refresh)
   }
 
   const duplicate = async (id: string, name: string) => {
@@ -136,10 +140,12 @@ export function ProjectsScreen() {
 
   const remove = (id: string) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    setProjects((current) =>
-      (current ?? []).filter((project) => project.id !== id)
-    )
     void deleteProject(id)
+      .catch((error: unknown) => {
+        reportError(error, { area: 'project-delete' })
+        toast(strings.projects.deleteFailed)
+      })
+      .then(refresh)
   }
 
   const closeAll = () => {
@@ -238,13 +244,16 @@ export function ProjectsScreen() {
           }
         />
       )}
-      <RenameDialog
+      <NameDialog
+        title={strings.projects.renameTitle}
+        required
+        label={strings.projects.nameLabel}
         open={renaming.open}
         name={renaming.name}
         onOpenChange={(open) =>
           setRenaming((current) => ({ ...current, open }))
         }
-        onRename={(name) => rename(renaming.id, name)}
+        onSave={(name) => rename(renaming.id, name)}
       />
       <ShareProjectDialogs sharing={sharing} />
       <DeleteDialog

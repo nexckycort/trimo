@@ -1,11 +1,6 @@
 import { GIF_FRAME_RATES, GIF_WIDTHS } from '@trimo/core'
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-  ToggleGroupItemText,
-} from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
-import { Option } from './export-option'
+import { ChoiceToggle, Option } from './export-option'
 import { useExportSettings } from './export-settings'
 
 const copy = strings.export
@@ -20,27 +15,13 @@ export function GifWidthOption() {
       }
       tone={meta.gifTooLong ? 'warning' : 'muted'}
     >
-      <ToggleGroup
-        type='single'
-        value={String(state.settings.gif.width)}
-        accessibilityLabel={copy.gifWidth}
-        onValueChange={(value) => {
-          const gifWidth = GIF_WIDTHS.find((width) => String(width) === value)
-          if (gifWidth) actions.prefer({ gifWidth })
-        }}
-      >
-        {GIF_WIDTHS.map((width) => (
-          <ToggleGroupItem
-            key={width}
-            value={String(width)}
-            accessibilityLabel={copy.gifWidthOption(width)}
-          >
-            <ToggleGroupItemText>
-              {copy.gifWidthOption(width)}
-            </ToggleGroupItemText>
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      <ChoiceToggle
+        label={copy.gifWidth}
+        value={state.settings.gif.width}
+        options={GIF_WIDTHS}
+        textOf={copy.gifWidthOption}
+        onChange={(gifWidth) => actions.prefer({ gifWidth })}
+      />
     </Option>
   )
 }
@@ -49,25 +30,13 @@ export function GifFrameRateOption() {
   const { state, actions } = useExportSettings()
   return (
     <Option label={copy.frameRate} hint=''>
-      <ToggleGroup
-        type='single'
-        value={String(state.settings.gif.fps)}
-        accessibilityLabel={copy.frameRate}
-        onValueChange={(value) => {
-          const gifFps = GIF_FRAME_RATES.find((fps) => String(fps) === value)
-          if (gifFps) actions.prefer({ gifFps })
-        }}
-      >
-        {GIF_FRAME_RATES.map((fps) => (
-          <ToggleGroupItem
-            key={fps}
-            value={String(fps)}
-            accessibilityLabel={copy.fps(fps)}
-          >
-            <ToggleGroupItemText>{copy.fps(fps)}</ToggleGroupItemText>
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      <ChoiceToggle
+        label={copy.frameRate}
+        value={state.settings.gif.fps}
+        options={GIF_FRAME_RATES}
+        textOf={copy.fps}
+        onChange={(gifFps) => actions.prefer({ gifFps })}
+      />
     </Option>
   )
 }

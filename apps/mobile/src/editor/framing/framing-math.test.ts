@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { fitSize, NO_CROP } from '@trimo/core'
+import { fitSize, NO_CROP, setClipCrop, MIN_CROP_SPAN } from '@trimo/core'
+import { projectWithClip } from '../project.test-support'
 import {
   cropAspect,
   cropGrabAt,
@@ -79,6 +80,8 @@ describe('dragCrop', () => {
     const crop = dragCrop(NO_CROP, 'topLeft', 0.5, 0.1, 1)
 
     expect(spans(crop).width).toBeCloseTo(spans(crop).height, 9)
+    expect(crop.left).toBeCloseTo(0.1, 9)
+    expect(crop.top).toBeCloseTo(0.1, 9)
     expect(crop.right).toBe(0)
     expect(crop.bottom).toBe(0)
   })
@@ -89,8 +92,8 @@ describe('dragCrop', () => {
 
     expect(spans(crop).width / spans(crop).height).toBeCloseTo(0.5, 9)
     expect(crop.left).toBeCloseTo(0.3, 9)
-    expect(crop.top).toBeGreaterThanOrEqual(0)
-    expect(crop.bottom).toBeGreaterThanOrEqual(0)
+    expect(crop.top).toBeCloseTo(0, 9)
+    expect(crop.bottom).toBeCloseTo(0, 9)
   })
 })
 
@@ -141,4 +144,25 @@ describe('setCropEdge', () => {
       (size.width * landscape.width) / (size.height * landscape.height)
     ).toBeCloseTo(1, 6)
   })
+})
+
+test('a square stays square at the minimum on either source orientation after commit', () => {
+  for (const source of [landscape, { width: 1080, height: 1920 }]) {
+    const aspect = cropAspect('1:1', source)
+    const locked = lockCrop(NO_CROP, aspect)
+    const edge = source.width > source.height ? 'top' : 'left'
+    const saved = setClipCrop(
+      projectWithClip(source),
+      'clip-1',
+      setCropEdge(locked, edge, 0.9, aspect)
+    )
+    const clip = saved.clips[0]
+    if (!clip) throw new Error('Missing cropped clip')
+    const size = spans(clip.crop)
+    expect(Math.min(size.width, size.height)).toBeCloseTo(MIN_CROP_SPAN, 9)
+    expect(size.width * source.width).toBeCloseTo(
+      size.height * source.height,
+      6
+    )
+  }
 })

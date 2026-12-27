@@ -5,11 +5,18 @@ import {
   decodeProject,
   decodeProjectSummary,
   encodeProject,
+  orphanedAssets,
   type Project,
+  storedFiles,
   pruneAssets,
 } from '@trimo/core'
 import { File } from 'expo-file-system'
-import { toProjectRow } from '@/projects/project-list'
+import { strings } from '@/i18n/strings'
+import {
+  type ProjectRow,
+  toProjectRow,
+  unreadableRow,
+} from '@/projects/project-list'
 import { copyChapters } from './chapters-storage'
 import {
   deleteUnreferencedMedia,
@@ -19,7 +26,6 @@ import {
 } from './library'
 import { createLibraryRows } from './library-rows'
 import { reportError } from './nexo'
-import { orphanedAssets } from './orphaned-assets'
 import { copyStoryboard } from './storyboard-storage'
 
 const projectFile = (id: string) => new File(projectsDir(), `${id}.json`)
@@ -43,7 +49,7 @@ export const saveProject = async (project: Project) => {
   rows.invalidate(project.id)
 }
 
-export const loadProject = async (
+const readProject = async (
   id: string
 ): Promise<DecodedProject | { _tag: 'Missing' }> => {
   const file = projectFile(id)
@@ -69,9 +75,16 @@ export const loadProject = async (
       projectsDir(),
       `${id}.v${decoded.migratedFrom}.backup`
     ).write(json)
+  return decoded
+}
+
+export const loadProject = async (id: string) => {
+  const decoded = await readProject(id)
+  if (decoded._tag !== 'Ok') return decoded
   const pruned = pruneAssets(decoded.project)
   if (pruned === decoded.project) return decoded
-  const undoable = await readHistory(id)
+  const undoable = await readHistory(id).catch(() => undefined)
+  if (undoable === undefined) return decoded
   const orphaned = orphanedAssets(
     Object.values(decoded.project.assets).filter(
       (asset) => !(asset.id in pruned.assets)
@@ -92,17 +105,37 @@ export const loadProject = async (
   return { ...decoded, project }
 }
 
-const rows = createLibraryRows(async (file: File) => {
-  const result = decodeProjectSummary(await readLibraryFile(file))
-  return result._tag === 'Ok' ? toProjectRow(result.summary) : null
-})
+const rows = createLibraryRows(
+  async (file: File): Promise<ProjectRow> => {
+    const result = decodeProjectSummary(await readLibraryFile(file))
+    if (result._tag === 'Ok' && result.summary.id === file.name.slice(0, -5))
+      return toProjectRow(result.summary)
+    reportError(new Error('Unreadable project summary'), {
+      area: 'project-list',
+      result: result._tag,
+    })
+    return unreadableRow(
+      file,
+      result._tag === 'FromNewerVersion'
+        ? strings.editor.fromNewerVersion
+        : strings.editor.corrupt
+    )
+  },
+  (error, file) => {
+    reportError(error, { area: 'project-list' })
+    return {
+      ...unreadableRow(file, strings.projects.listFailed),
+      retryable: true,
+    }
+  }
+)
 
 export const listProjects = async () =>
   (await rows.list(files())).sort((a, b) => b.updatedAt - a.updatedAt)
 
 export const renameProject = async (id: string, name: string) => {
-  const decoded = decodeProject(await readLibraryFile(projectFile(id)))
-  if (decoded._tag !== 'Ok') return
+  const decoded = await readProject(id)
+  if (decoded._tag !== 'Ok') throw new Error(decoded._tag)
   await saveProject({ ...decoded.project, name })
 }
 
@@ -121,16 +154,12 @@ export const duplicateProject = async (
 
 export const deleteProject = async (id: string) => {
   const decoded = decodeProject(await readLibraryFile(projectFile(id)))
-  if (decoded._tag !== 'Ok') return
+  if (decoded._tag !== 'Ok') throw new Error(decoded._tag)
   files()
     .filter((file) => file.name.startsWith(`${id}.`))
     .forEach((file) => file.delete())
   rows.invalidate(id)
-  await deleteOrphanedMedia(id, [
-    ...Object.values(decoded.project.assets),
-    ...Object.values(decoded.project.luts ?? {}),
-    ...Object.values(decoded.project.fonts ?? {}),
-  ])
+  await deleteOrphanedMedia(id, storedFiles(decoded.project))
 }
 
 const deleteOrphanedMedia = (

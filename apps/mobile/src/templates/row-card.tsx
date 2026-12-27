@@ -21,7 +21,13 @@ import { createStyles } from '@/theme/use-theme'
 
 export type Row = Pick<
   ProjectRow,
-  'id' | 'name' | 'clipCount' | 'durationUs' | 'coverUri' | 'coverTimeUs'
+  | 'unreadable'
+  | 'id'
+  | 'name'
+  | 'clipCount'
+  | 'durationUs'
+  | 'coverUri'
+  | 'coverTimeUs'
 >
 
 export const RowCard = memo(function RowCard({
@@ -54,12 +60,16 @@ export const RowCard = memo(function RowCard({
         testID={testID}
         accessibilityRole='button'
         accessibilityLabel={name}
-        accessibilityHint={hint}
+        accessibilityHint={row.unreadable ?? hint}
         onPress={() => onOpen(row)}
-        onLongPress={() => {
-          void Haptics.selectionAsync()
-          setMenuOpen(true)
-        }}
+        onLongPress={
+          row.unreadable
+            ? undefined
+            : () => {
+                void Haptics.selectionAsync()
+                setMenuOpen(true)
+              }
+        }
         style={({ pressed }) => [
           styles.card,
           { width },
@@ -70,36 +80,40 @@ export const RowCard = memo(function RowCard({
           {row.coverUri ? (
             <Cover uri={row.coverUri} timeUs={row.coverTimeUs} />
           ) : (
-            <CoverPlaceholder />
+            <CoverPlaceholder missing={!!row.unreadable} />
           )}
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>
-              {formatTimecode(row.durationUs)}
-            </Text>
-          </View>
-          <DropdownMenuTrigger
-            accessibilityLabel={strings.projects.moreOptions(name)}
-            hitSlop={Spacing.sm}
-            style={styles.more}
-          >
-            <SymbolView
-              name={{
-                ios: 'ellipsis',
-                android: 'more_horiz',
-                web: 'more_horiz',
-              }}
-              size={16}
-              weight='bold'
-              tintColor={media.foreground}
-            />
-          </DropdownMenuTrigger>
+          {row.unreadable ? null : (
+            <>
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>
+                  {formatTimecode(row.durationUs)}
+                </Text>
+              </View>
+              <DropdownMenuTrigger
+                accessibilityLabel={strings.projects.moreOptions(name)}
+                hitSlop={Spacing.sm}
+                style={styles.more}
+              >
+                <SymbolView
+                  name={{
+                    ios: 'ellipsis',
+                    android: 'more_horiz',
+                    web: 'more_horiz',
+                  }}
+                  size={16}
+                  weight='bold'
+                  tintColor={media.foreground}
+                />
+              </DropdownMenuTrigger>
+            </>
+          )}
         </View>
         <Text numberOfLines={1} style={styles.title}>
           {name}
         </Text>
-        {meta ? (
+        {row.unreadable || meta ? (
           <Text numberOfLines={1} style={styles.meta}>
-            {meta}
+            {row.unreadable ?? meta}
           </Text>
         ) : null}
       </Pressable>

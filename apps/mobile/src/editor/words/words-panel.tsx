@@ -1,12 +1,13 @@
 import {
   type SpanStyle,
   spanStyleAt,
+  sharedWordStyle,
   styleTextRange,
   type TextOverlay,
   type WordRange,
   wordRanges,
 } from '@trimo/core'
-import { Spacing } from '@trimo/theme'
+import { Spacing, TEXT_COLORS } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { FlatList, Pressable, ScrollView, Text, View } from 'react-native'
@@ -21,7 +22,6 @@ import { createStyles } from '@/theme/use-theme'
 import { FilterOption } from '../filters/filter-option'
 import { FontText } from '../text/font-text'
 import { type TextFont, useTextFonts, withFont } from '../text/fonts'
-import { swatches, TEXT_COLORS } from '../text/text-colors'
 import { useSelectedText, useTool } from '../tools/tool-context'
 
 const SIZES = [
@@ -46,8 +46,8 @@ function WordsEditor({ text }: { text: TextOverlay }) {
   const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set())
   const words = wordRanges(text.text)
   const chosen = words.filter((_, index) => picked.has(index))
-  const current = sharedStyle(text, chosen)
-  const size = SIZES.find((option) => option.scale === (current.sizeScale ?? 1))
+  const current = sharedWordStyle(text, chosen)
+  const size = SIZES.find((option) => option.scale === current.sizeScale)
   const apply = (style: SpanStyle) => {
     void Haptics.selectionAsync()
     const ranges =
@@ -103,7 +103,7 @@ function WordsEditor({ text }: { text: TextOverlay }) {
             onPress={() => apply({ color: color.hex })}
             style={[
               styles.swatch,
-              swatches[color.key],
+              { backgroundColor: color.hex },
               current.color === color.hex ? styles.chosen : null,
               disabled ? styles.disabled : null,
             ]}
@@ -152,7 +152,7 @@ function WordsEditor({ text }: { text: TextOverlay }) {
         renderItem={({ item }) => (
           <FilterOption
             label={item.label}
-            selected={!disabled && (current.font ?? null) === item.id}
+            selected={!disabled && current.font === (item.id ?? 'same')}
             onPress={() => {
               if (!disabled) apply({ font: item.id })
             }}
@@ -206,24 +206,6 @@ function WordChip({
       />
     </Pressable>
   )
-}
-
-const sharedStyle = (text: TextOverlay, words: readonly WordRange[]) => {
-  const found = words.map((word) =>
-    spanStyleAt(text.spans ?? [], word.start, word.end)
-  )
-  const first = found[0] ?? {}
-  return {
-    font: found.every((style) => style.font === first.font)
-      ? first.font
-      : undefined,
-    color: found.every((style) => style.color === first.color)
-      ? first.color
-      : undefined,
-    sizeScale: found.every((style) => style.sizeScale === first.sizeScale)
-      ? first.sizeScale
-      : undefined,
-  }
 }
 
 const fontKey = (font: TextFont | typeof SAME_FONT) => font.id ?? 'same'

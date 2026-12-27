@@ -1,10 +1,11 @@
 import type { Asset, Clip } from '@trimo/core'
-import { Directory, File, Paths } from 'expo-file-system'
+import { File } from 'expo-file-system'
 import { useEffect } from 'react'
 import { useSharedValue } from 'react-native-reanimated'
 import { TrimoEngine } from 'trimo-engine'
 import { createStore } from 'zustand/vanilla'
 import { backgroundJobs } from '@/lib/job-queue'
+import { mediaDir } from '@/lib/library'
 import { reportAndReturn } from '@/lib/nexo'
 
 type ReverseState = { progress: Record<string, number> }
@@ -48,8 +49,7 @@ export const useReverseProgress = () => {
 
 const reverse = async (job: Job) => {
   running = job
-  const dir = new Directory(Paths.document, 'media')
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
+  const dir = mediaDir()
   const uri = await TrimoEngine.reverseVideo(
     job.source.uri,
     job.inUs,

@@ -1,3 +1,4 @@
+import { encodeHistory } from '@trimo/core/undo-history'
 import { AppState } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
 import { createLatestWriter } from '@/lib/latest-writer'
@@ -6,7 +7,6 @@ import { writeSession } from '@/lib/session-storage'
 import { currentSelection, useEditor } from '../editor-store'
 import { useToolStore } from '../tools/tool-store'
 import { encodeSession } from './session'
-import { encodeHistory } from './undo-history'
 
 const SAVE_DELAY_MS = 400
 
@@ -17,8 +17,12 @@ export type SessionTimeline = {
 }
 
 const view = createLatestWriter(
-  (timeline: SessionTimeline) => {
-    if (timeline.playing.get() && AppState.currentState === 'active')
+  (timeline: SessionTimeline & { immediate?: boolean }) => {
+    if (
+      !timeline.immediate &&
+      timeline.playing.get() &&
+      AppState.currentState === 'active'
+    )
       return Promise.resolve()
     const editor = useEditor.getState()
     const tools = useToolStore.getState()
@@ -48,7 +52,7 @@ export const saveViewSoon = (timeline: SessionTimeline) =>
   view.schedule(timeline)
 
 export const saveSession = (timeline: SessionTimeline) => {
-  view.schedule(timeline)
+  view.schedule({ ...timeline, immediate: true })
   const editor = useEditor.getState()
   if (editor.history !== written.history) {
     written.history = editor.history

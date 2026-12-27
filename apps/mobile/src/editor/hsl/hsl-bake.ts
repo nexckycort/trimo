@@ -1,8 +1,5 @@
 import {
   gradeHsl,
-  HSL_BANDS,
-  type HslBand,
-  hslBandChanged,
   type HslRecipe,
   hslRecipeHeader,
   STORED_LUT_SIZE,
@@ -43,11 +40,3 @@ const bakePlanes = async (
   await new Promise((resolve) => setTimeout(resolve, 0))
   return bakePlanes(recipe, isStale, text, b + 1)
 }
-
-export const hslLutName = (
-  recipe: HslRecipe,
-  labels: Record<HslBand, string>
-) =>
-  `HSL · ${HSL_BANDS.filter((band) => hslBandChanged(recipe[band.id]))
-    .map((band) => labels[band.id])
-    .join(' + ')}`.slice(0, 40)

@@ -8,11 +8,14 @@ import {
   isBuiltInTemplate,
   type Picks,
   type Project,
+  storedFiles,
   type Template,
   uniqueName,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import { File } from 'expo-file-system'
+import { strings } from '@/i18n/strings'
+import { unreadableRow } from '@/projects/project-list'
 import { toTemplateRow } from '@/templates/template-row'
 import { loadBuiltInTemplate } from './built-in-templates'
 import {
@@ -23,6 +26,7 @@ import {
   templatesDir,
 } from './library'
 import { createLibraryRows } from './library-rows'
+import { reportError } from './nexo'
 
 const templateFile = (id: string) => new File(templatesDir(), `${id}.json`)
 
@@ -67,15 +71,35 @@ export const saveAsTemplate = async (
   return template
 }
 
-const rows = createLibraryRows(async (file: File) => {
-  const result = decodeTemplate(await readLibraryFile(file))
-  return result._tag === 'Ok'
-    ? {
+const unreadableTemplate = (file: File, message: string) => ({
+  ...unreadableRow(file, message),
+  createdAt: file.modificationTime ?? 0,
+})
+
+const rows = createLibraryRows(
+  async (file: File) => {
+    const result = decodeTemplate(await readLibraryFile(file))
+    if (result._tag === 'Ok' && result.template.id === file.name.slice(0, -5))
+      return {
         ...toTemplateRow(result.template),
         createdAt: result.template.createdAt,
       }
-    : null
-})
+    reportError(new Error('Unreadable template'), {
+      area: 'template-list',
+      result: result._tag,
+    })
+    return unreadableTemplate(
+      file,
+      result._tag === 'FromNewerVersion'
+        ? strings.templates.fromNewerVersion
+        : strings.templates.corrupt
+    )
+  },
+  (error, file) => {
+    reportError(error, { area: 'template-list' })
+    return unreadableTemplate(file, strings.templates.corrupt)
+  }
+)
 
 export const listTemplates = async () =>
   (await rows.list(filesIn(templatesDir()))).sort(
@@ -109,9 +133,7 @@ export const deleteTemplate = async (id: string) => {
   await deleteUnreferencedMedia(
     [
       ...picks.filter((pick) => pick !== undefined),
-      ...Object.values(decoded.template.project.assets),
-      ...Object.values(decoded.template.project.luts ?? {}),
-      ...Object.values(decoded.template.project.fonts ?? {}),
+      ...storedFiles(decoded.template.project),
     ],
     [file]
   )

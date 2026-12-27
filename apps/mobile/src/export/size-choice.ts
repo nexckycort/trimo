@@ -19,10 +19,10 @@ export const sizeChoice = (
 }
 
 export const parseMegabytes = (text: string) => {
-  const value = Number(text.trim().replace(',', '.'))
-  return text.trim() !== '' &&
-    value >= MIN_SIZE_LIMIT_MEGABYTES &&
-    value <= MAX_SIZE_LIMIT_MEGABYTES
+  const normalized = text.trim().replace(',', '.')
+  if (!/^(?:\d+\.?\d*|\.\d+)$/.test(normalized)) return null
+  const value = Number(normalized)
+  return value >= MIN_SIZE_LIMIT_MEGABYTES && value <= MAX_SIZE_LIMIT_MEGABYTES
     ? value
     : null
 }

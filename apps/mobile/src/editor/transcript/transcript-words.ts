@@ -17,11 +17,12 @@ export const integerSegments = (
 export const fillerLanguage = (locale: string) =>
   locale.split(/[-_]/)[0]!.toLowerCase()
 
-export const wordRows = (count: number, perRow = 12): number[][] =>
-  Array.from({ length: Math.ceil(count / perRow) }, (_row, row) =>
+const WORDS_PER_ROW = 12
+export const wordRows = (count: number): number[][] =>
+  Array.from({ length: Math.ceil(count / WORDS_PER_ROW) }, (_row, row) =>
     Array.from(
-      { length: Math.min(perRow, count - row * perRow) },
-      (_, at) => row * perRow + at
+      { length: Math.min(WORDS_PER_ROW, count - row * WORDS_PER_ROW) },
+      (_, at) => row * WORDS_PER_ROW + at
     )
   )
 

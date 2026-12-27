@@ -86,7 +86,6 @@ export function SheetContent({
   maxHeight,
   children,
 }: {
-  side?: 'bottom'
   snapPoints?: readonly number[]
   maxHeight?: number
   children: ReactNode
@@ -314,16 +313,6 @@ export function SheetTitle({ children }: { children: ReactNode }) {
   )
 }
 
-export function SheetDescription({ children }: { children: ReactNode }) {
-  const styles = useStyles()
-  return <Text style={styles.description}>{children}</Text>
-}
-
-export function SheetFooter({ children }: { children: ReactNode }) {
-  const styles = useStyles()
-  return <View style={styles.footer}>{children}</View>
-}
-
 export function SheetClose({
   variant = 'ghost',
   size = 'icon',
@@ -384,16 +373,5 @@ const useStyles = createStyles((colors) => ({
     fontWeight: '600',
     lineHeight: 22,
     color: colors.foreground,
-  },
-  description: {
-    fontSize: 15,
-    lineHeight: 21,
-    color: colors.mutedForeground,
-  },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: space.sm,
-    padding: space.lg,
   },
 }))

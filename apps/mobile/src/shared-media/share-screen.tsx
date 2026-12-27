@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { FlatList, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, ButtonIcon } from '@/components/ui/button'
+import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/toast'
 import { toast } from '@/components/ui/toast-store'
 import { strings } from '@/i18n/strings'
@@ -31,14 +31,27 @@ export function ShareScreen({ media }: { media: string }) {
   const [loaded, setLoaded] = useState<{
     projects: ProjectRow[]
     at: number
+    failed: boolean
   } | null>(null)
 
-  useEffect(() => {
+  const load = () => {
     void flushSave()
       .then(listProjects)
-      .catch(reportAndReturn('shared-media', []))
-      .then((projects) => setLoaded({ projects, at: Date.now() }))
-  }, [])
+      .then((projects) =>
+        setLoaded({
+          projects: projects.filter(
+            (project) => !project.unreadable && !isFromTemplate(project.id)
+          ),
+          at: Date.now(),
+          failed: projects.some((project) => project.retryable),
+        })
+      )
+      .catch((error: unknown) => {
+        reportAndReturn('shared-media', null)(error)
+        setLoaded({ projects: [], at: Date.now(), failed: true })
+      })
+  }
+  useEffect(load, [])
 
   useEffect(
     () => () => sharedMediaUris(media).forEach(deleteReceivedCopy),
@@ -78,7 +91,7 @@ export function ShareScreen({ media }: { media: string }) {
   return (
     <SafeAreaView testID='share' edges={EDGES} style={styles.screen}>
       <FlatList
-        data={loaded.projects.filter((project) => !isFromTemplate(project.id))}
+        data={loaded.projects}
         keyExtractor={projectKey}
         contentContainerStyle={[
           styles.content,
@@ -105,6 +118,21 @@ export function ShareScreen({ media }: { media: string }) {
               </View>
             </View>
             <NewProjectButton onPress={() => void addToNew()} />
+            {loaded.failed ? (
+              <>
+                <Text accessibilityRole='alert' style={styles.count}>
+                  {strings.projects.listFailed}
+                </Text>
+                <Button
+                  onPress={() => {
+                    setLoaded(null)
+                    load()
+                  }}
+                >
+                  <ButtonText>{strings.export.tryAgain}</ButtonText>
+                </Button>
+              </>
+            ) : null}
             {loaded.projects.length > 0 ? (
               <Text accessibilityRole='header' style={styles.section}>
                 {strings.sharedMedia.existing}

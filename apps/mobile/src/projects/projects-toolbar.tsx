@@ -1,6 +1,7 @@
 import { PROJECT_SORTS, type ProjectSort } from '@trimo/core'
 import { Radius, Spacing } from '@trimo/theme'
 import { SymbolView } from 'expo-symbols'
+import { use } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Button, ButtonIcon } from '@/components/ui/button'
 import {
@@ -11,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { strings } from '@/i18n/strings'
-import { createStyles, useColors } from '@/theme/use-theme'
+import { createStyles, ThemeContext, useColors } from '@/theme/use-theme'
 
 export function ProjectsToolbar({
   query,
@@ -58,7 +59,7 @@ export function ProjectsToolbar({
             accessibilityLabel={strings.projects.searchLabel}
             cursorColor={colors.tint}
             selectionColor={colors.tint}
-            keyboardAppearance='dark'
+            keyboardAppearance={use(ThemeContext)}
             returnKeyType='search'
             autoCorrect={false}
             style={styles.input}

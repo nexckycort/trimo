@@ -2,11 +2,13 @@ import {
   chooseMaskShape,
   copyClipMaskToAll,
   DEFAULT_MASK,
+  liveMask,
   type LookTarget,
-  MASK_PLACEMENT,
   type Mask,
-  MaskShape,
+  MASK_PLACEMENT,
   maskPlacement,
+  MaskShape,
+  placeMask,
   setMask,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
@@ -29,7 +31,6 @@ import {
 } from '../tools/tool-context'
 import { LookSlider } from './look-slider'
 import { hasHandle } from './mask-geometry'
-import { liveMask, placeMask } from './placed-mask'
 
 const NONE = 'none'
 

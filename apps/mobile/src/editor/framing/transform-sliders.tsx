@@ -1,6 +1,5 @@
 import {
   type Clip,
-  layoutClips,
   MAX_OVERLAY_SCALE,
   MIN_OVERLAY_SCALE,
   type Project,
@@ -17,11 +16,11 @@ import { Slider, SliderValue } from '@/components/ui/slider'
 import { formatPercent } from '@/components/ui/slider-math'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
-import { useEditor } from '../editor-store'
 import { transformAt } from '../timeline/keyframes'
 import { useTool } from '../tools/tool-context'
 import { useLiveEdit } from '../tools/use-live-edit'
 import { formatDegrees, formatOffset } from '../transform-geometry'
+import { useSelectedClipStartUs } from './use-placed-clip'
 
 const ROWS = [
   {
@@ -62,12 +61,7 @@ const ROWS = [
 
 export function TransformSliders({ clip }: { clip: Clip }) {
   const { playheadUs } = useTool()
-  const startUs = useEditor(
-    (state) =>
-      layoutClips(state.history.present.clips).find(
-        (candidate) => candidate.id === clip.id
-      )?.startUs ?? 0
-  )
+  const startUs = useSelectedClipStartUs()
   const placed = { ...clip, startUs }
   const shown = transformAt(placed, playheadUs.get())
   return (

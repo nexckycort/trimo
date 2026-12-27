@@ -1,11 +1,11 @@
 import { Spacing } from '@trimo/theme'
 import { Stack, useRouter } from 'expo-router'
-import * as Sharing from 'expo-sharing'
 import { SymbolView } from 'expo-symbols'
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Progress } from '@/components/ui/progress'
+import { share } from '@/export/share'
 import { strings } from '@/i18n/strings'
 import { readable } from '@/shell/layout'
 import { createStyles, useColors } from '@/theme/use-theme'
@@ -65,21 +65,26 @@ export function CompressScreen() {
         {phase.tag === 'Done' ? (
           <CompressDone results={phase.results} onDone={() => router.back()} />
         ) : null}
-        {phase.tag === 'Failed' ? (
+        {phase.tag === 'Interrupted' ? (
           <View style={styles.body}>
-            <View style={styles.result}>
-              <SymbolView
-                name={{
-                  ios: 'exclamationmark.triangle.fill',
-                  android: 'error',
-                  web: 'error',
-                }}
-                size={40}
-                tintColor={colors.destructive}
-              />
-              <Text style={styles.status}>{strings.compress.failed}</Text>
-              <Text style={styles.hint}>{phase.message}</Text>
-            </View>
+            {phase.results.length > 0 ? (
+              <CompressResults results={phase.results} />
+            ) : null}
+            {phase.message !== null ? (
+              <View style={styles.result}>
+                <SymbolView
+                  name={{
+                    ios: 'exclamationmark.triangle.fill',
+                    android: 'error',
+                    web: 'error',
+                  }}
+                  size={40}
+                  tintColor={colors.destructive}
+                />
+                <Text style={styles.status}>{strings.compress.failed}</Text>
+                <Text style={styles.hint}>{phase.message}</Text>
+              </View>
+            ) : null}
             <View style={styles.actions}>
               <SecondaryButton
                 label={strings.common.close}
@@ -87,7 +92,11 @@ export function CompressScreen() {
               />
               <PrimaryButton
                 label={strings.export.tryAgain}
-                onPress={compressor.reset}
+                onPress={
+                  phase.results.length === 0
+                    ? compressor.reset
+                    : () => void compressor.start(videos, phase.target)
+                }
               />
             </View>
           </View>
@@ -134,35 +143,20 @@ function CompressDone({
   onDone: () => void
 }) {
   const styles = useStyles()
-  const colors = useColors()
   const only = results.length === 1 ? results[0] : undefined
   return (
     <View style={styles.body}>
-      <View style={styles.result}>
-        <SymbolView
-          name={{
-            ios: 'checkmark.circle.fill',
-            android: 'check_circle',
-            web: 'check_circle',
-          }}
-          size={44}
-          tintColor={colors.tint}
-        />
-        <Text style={styles.status}>
-          {strings.compress.saved(results.length)}
-        </Text>
-        <Text style={styles.hint}>
-          {strings.compress.result(
-            formatBytes(totalBytes(results.map((item) => item.beforeBytes))),
-            formatBytes(totalBytes(results.map((item) => item.afterBytes)))
-          )}
-        </Text>
-      </View>
+      <CompressResults results={results} />
       <View style={styles.actions}>
         {only ? (
           <SecondaryButton
             label={strings.export.share}
-            onPress={() => void share(only.fileUri)}
+            onPress={() =>
+              void share(
+                { uri: only.fileUri, type: 'mp4' },
+                strings.export.shareTitle
+              )
+            }
           />
         ) : null}
         <PrimaryButton label={strings.export.done} onPress={onDone} />
@@ -171,17 +165,32 @@ function CompressDone({
   )
 }
 
-const share = (fileUri: string) =>
-  Sharing.shareAsync(fileUri, {
-    mimeType: 'video/mp4',
-    UTI: 'public.mpeg-4',
-    dialogTitle: strings.export.shareTitle,
-  }).catch((error: unknown) =>
-    Alert.alert(
-      strings.export.shareFailed,
-      error instanceof Error ? error.message : String(error)
-    )
+function CompressResults({ results }: { results: readonly CompressResult[] }) {
+  const styles = useStyles()
+  const colors = useColors()
+  return (
+    <View style={styles.result}>
+      <SymbolView
+        name={{
+          ios: 'checkmark.circle.fill',
+          android: 'check_circle',
+          web: 'check_circle',
+        }}
+        size={44}
+        tintColor={colors.tint}
+      />
+      <Text style={styles.status}>
+        {strings.compress.saved(results.length)}
+      </Text>
+      <Text style={styles.hint}>
+        {strings.compress.result(
+          formatBytes(totalBytes(results.map((item) => item.beforeBytes))),
+          formatBytes(totalBytes(results.map((item) => item.afterBytes)))
+        )}
+      </Text>
+    </View>
   )
+}
 
 const useStyles = createStyles((colors) => ({
   sheet: { ...readable, flex: 1, backgroundColor: colors.background },

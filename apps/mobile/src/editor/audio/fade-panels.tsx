@@ -1,5 +1,6 @@
 import {
   audioClipDurationUs,
+  clipDurationUs,
   type Fades,
   MAX_FADE_US,
   setAudioClipFades,
@@ -12,17 +13,13 @@ import { StyleSheet, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { Label } from '@/components/ui/label'
 import { Slider, SliderValue } from '@/components/ui/slider'
+import { formatSeconds } from '@/components/ui/slider-math'
 import { strings } from '@/i18n/strings'
 import {
   useSelectedAudioClip,
   useSelectedClip,
   useTool,
 } from '../tools/tool-context'
-
-const formatSeconds = (seconds: number) => {
-  'worklet'
-  return `${seconds.toFixed(1)} s`
-}
 
 export function ClipFadePanel() {
   const clip = useSelectedClip()
@@ -31,7 +28,7 @@ export function ClipFadePanel() {
   return (
     <FadeControl
       fades={clip}
-      lengthUs={clip.outUs - clip.inUs}
+      lengthUs={Math.min(clip.outUs - clip.inUs, clipDurationUs(clip))}
       onCommit={(fades) =>
         edit((current) => setClipFades(current, clip.id, fades))
       }

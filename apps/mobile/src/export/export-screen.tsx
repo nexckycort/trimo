@@ -2,26 +2,21 @@ import { afterGain } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { Stack, useNavigation, useRouter } from 'expo-router'
 import type { NativeStackNavigationProp } from 'expo-router/native-stack'
-import * as Sharing from 'expo-sharing'
 import { SymbolView } from 'expo-symbols'
 import { useEffect, useState } from 'react'
-import { Alert, Platform, Pressable, Text, View } from 'react-native'
+import { Platform, Pressable, Text, View } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Progress } from '@/components/ui/progress'
 import { locale, strings } from '@/i18n/strings'
 import { readable } from '@/shell/layout'
 import { createStyles, useColors } from '@/theme/use-theme'
-import { type ExportContainer, fileKind } from './export-files'
+import { type ExportContainer } from './export-files'
 import { type ExportJob, useExportJob } from './export-job'
 import { fallbackResolutions } from './fallback-resolutions'
+import { share } from './share'
 import { PrimaryButton, SecondaryButton } from './sheet-button'
-import {
-  type ExportPhase,
-  type OutputFile,
-  type SavedExport,
-  useExport,
-} from './use-export'
+import { type ExportPhase, type SavedExport, useExport } from './use-export'
 
 export function ExportScreen() {
   const job = useExportJob((state) => state.job)
@@ -166,20 +161,6 @@ function ExportSaved({
         <PrimaryButton label={strings.export.done} onPress={onDone} />
       </View>
     </View>
-  )
-}
-
-const share = (file: OutputFile, dialogTitle: string) => {
-  const kind = fileKind(file.type)
-  return Sharing.shareAsync(file.uri, {
-    mimeType: kind.mimeType,
-    UTI: kind.UTI,
-    dialogTitle,
-  }).catch((error: unknown) =>
-    Alert.alert(
-      strings.export.shareFailed,
-      error instanceof Error ? error.message : String(error)
-    )
   )
 }
 

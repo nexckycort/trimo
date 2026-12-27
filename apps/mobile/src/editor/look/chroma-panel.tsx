@@ -4,22 +4,14 @@ import {
   type Project,
   setOverlayChroma,
 } from '@trimo/core'
-import { Spacing } from '@trimo/theme'
+import { KEY_COLORS, Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { SymbolView } from 'expo-symbols'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { useSelectedOverlay, useTool } from '../tools/tool-context'
 import { LookSlider } from './look-slider'
-
-const KEY_COLORS = [
-  { key: 'green', hex: '#00ff00' },
-  { key: 'screenGreen', hex: '#00b140' },
-  { key: 'blue', hex: '#0000ff' },
-  { key: 'screenBlue', hex: '#0047bb' },
-  { key: 'magenta', hex: '#ff00ff' },
-] as const
 
 export function ChromaPanel() {
   const styles = useStyles()
@@ -61,7 +53,7 @@ export function ChromaPanel() {
             }
             style={[
               styles.swatch,
-              swatches[color.key],
+              { backgroundColor: color.hex },
               chroma?.color === color.hex ? styles.chosen : null,
             ]}
           />
@@ -95,14 +87,6 @@ export function ChromaPanel() {
 }
 
 const OFF = { ios: 'circle.slash', android: 'block', web: 'block' } as const
-
-const swatches = StyleSheet.create({
-  green: { backgroundColor: '#00ff00' },
-  screenGreen: { backgroundColor: '#00b140' },
-  blue: { backgroundColor: '#0000ff' },
-  screenBlue: { backgroundColor: '#0047bb' },
-  magenta: { backgroundColor: '#ff00ff' },
-})
 
 const useStyles = createStyles((colors) => ({
   panel: { flex: 1, paddingBottom: Spacing.md },

@@ -4,7 +4,6 @@ import {
   exportVideoBitrate,
   frameRateHint,
   gifSize,
-  projectEndUs,
   resolutionHint,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
@@ -73,14 +72,13 @@ export function FrameRateOption() {
 }
 
 export function QualityOption() {
-  const { state, actions } = useExportSettings()
+  const { state, actions, meta } = useExportSettings()
   return (
     <Option
       label={strings.export.quality}
       hint={strings.export.bitrate(
         megabits.format(
-          exportVideoBitrate(state.settings, projectEndUs(state.project)) /
-            1_000_000
+          exportVideoBitrate(state.settings, meta.durationUs) / 1_000_000
         )
       )}
     >

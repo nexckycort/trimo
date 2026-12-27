@@ -6,20 +6,31 @@ import {
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import * as DocumentPicker from 'expo-document-picker'
-import { Directory, File, Paths } from 'expo-file-system'
+import { File } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
 import { Image } from 'react-native'
+import { toast } from '@/components/ui/toast-store'
+import { strings } from '@/i18n/strings'
 import { busyWhile } from '@/lib/busy'
-import { brandMediaDir, brandMediaUri, updateBrandKit } from './brand-store'
+import { mediaDir } from '@/lib/library'
+import { reportAndReturn } from '@/lib/nexo'
+import { brandMediaDir, brandMediaUri, persistBrandKit } from './brand-store'
 
 export type MediaSource = 'gallery' | 'files'
 
 const pickBrandMedia = async (category: MediaCategory, source: MediaSource) => {
   const picked = source === 'gallery' ? await fromGallery() : await fromFiles()
   const media = await Promise.all(
-    picked.map((image) => moveIntoBrand(image, category))
+    picked.map(async (image) =>
+      image
+        ? moveIntoBrand(image, category).catch(
+            reportAndReturn('brand-import', null)
+          )
+        : null
+    )
   )
-  return media.filter((item) => item !== null)
+  const added = media.filter((item) => item !== null)
+  return { added, failed: picked.length - added.length }
 }
 
 type PickedImage = { uri: string; width: number; height: number }
@@ -35,19 +46,20 @@ const fromGallery = async (): Promise<PickedImage[]> => {
   return result.canceled ? [] : result.assets
 }
 
-const fromFiles = async (): Promise<PickedImage[]> => {
+const fromFiles = async () => {
   const result = await DocumentPicker.getDocumentAsync({
     type: 'image/*',
     multiple: true,
     copyToCacheDirectory: true,
   })
-  const sized = await Promise.all(
+  return Promise.all(
     (result.assets ?? []).map(async (asset) => {
-      const size = await Image.getSize(asset.uri).catch(() => null)
+      const size = await Image.getSize(asset.uri).catch(
+        reportAndReturn('brand-import', null)
+      )
       return size ? { uri: asset.uri, ...size } : null
     })
   )
-  return sized.filter((image) => image !== null)
 }
 
 const moveIntoBrand = async (
@@ -70,8 +82,7 @@ const moveIntoBrand = async (
 
 export const brandMediaAsset = async (media: BrandMedia): Promise<Asset> => {
   const id = `brand-${media.id}`
-  const library = new Directory(Paths.document, 'media')
-  if (!library.exists) library.create({ intermediates: true, idempotent: true })
+  const library = mediaDir()
   const source = new File(brandMediaUri(media))
   const target = new File(library, `${id}${source.extension}`)
   if (!target.exists) await source.copy(target)
@@ -89,7 +100,12 @@ export const importBrandMedia = async (
   category: MediaCategory,
   source: MediaSource
 ) => {
-  const added = await busyWhile(() => pickBrandMedia(category, source))
-  updateBrandKit((kit) => addBrandMedia(kit, added))
-  return added.length
+  const result = await busyWhile(() => pickBrandMedia(category, source)).catch(
+    reportAndReturn('brand-import', { added: [], failed: 1 })
+  )
+  const saved =
+    result.added.length > 0 &&
+    (await persistBrandKit((kit) => addBrandMedia(kit, result.added)))
+  if (result.failed) toast(strings.brand.importFailed(result.failed))
+  return saved ? result.added.length : 0
 }

@@ -1,8 +1,9 @@
 import { insertClips, projectDurationUs } from '@trimo/core'
+import { decodeHistory } from '@trimo/core/undo-history'
 import { randomUUID } from 'expo-crypto'
 import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Text, View } from 'react-native'
+import { OpenStatus } from '@/components/open-status'
 import { EditorScreen } from '@/editor/editor-screen'
 import { useEditor } from '@/editor/editor-store'
 import {
@@ -11,20 +12,16 @@ import {
   restoreSession,
 } from '@/editor/session/session'
 import { sessionSaved } from '@/editor/session/session-writer'
-import { decodeHistory } from '@/editor/session/undo-history'
 import { TOOLS } from '@/editor/tools/registry'
 import { useToolStore } from '@/editor/tools/tool-store'
-import { strings } from '@/i18n/strings'
 import { takeFreshProject } from '@/lib/busy'
+import { reportError } from '@/lib/nexo'
 import { loadProject, readHistory } from '@/lib/project-storage'
 import { flushSave } from '@/lib/save-queue'
 import { readSession, startEditing, stopEditing } from '@/lib/session-storage'
 import { takeInsertion } from '@/shared-media/pending-insertion'
-import { createStyles, useColors } from '@/theme/use-theme'
 
 export default function EditorRoute() {
-  const styles = useStyles()
-  const colors = useColors()
   const params = useLocalSearchParams<{ id: string }>()
   const [opened, setOpened] = useState<
     | { status: 'Loading' | 'Missing' | 'Corrupt' | 'FromNewerVersion' }
@@ -32,15 +29,17 @@ export default function EditorRoute() {
   >({ status: 'Loading' })
 
   useEffect(() => {
+    let active = true
     void Promise.all([flushSave(), sessionSaved()])
       .then(() =>
         Promise.all([
           takeFreshProject(params.id) ?? loadProject(params.id),
-          readSession(params.id),
-          readHistory(params.id),
+          readSession(params.id).catch(() => null),
+          readHistory(params.id).catch(() => null),
         ])
       )
       .then(([result, session, history]) => {
+        if (!active) return
         if (result._tag !== 'Ok') return setOpened({ status: result._tag })
         const added = takeInsertion(params.id)
         const restored = restoreSession(session, result.project, TOOLS)
@@ -67,34 +66,17 @@ export default function EditorRoute() {
         startEditing(params.id)
         setOpened({ status: 'Ok', view })
       })
+      .catch((error: unknown) => {
+        reportError(error, { area: 'project-load' })
+        if (active) setOpened({ status: 'Corrupt' })
+      })
+    return () => {
+      active = false
+    }
   }, [params.id])
 
   useEffect(() => stopEditing, [])
 
   if (opened.status === 'Ok') return <EditorScreen view={opened.view} />
-  return (
-    <View style={styles.center}>
-      {opened.status === 'Loading' ? (
-        <ActivityIndicator color={colors.foreground} />
-      ) : (
-        <Text style={styles.message}>{MESSAGES[opened.status]}</Text>
-      )}
-    </View>
-  )
+  return <OpenStatus status={opened.status} />
 }
-
-const MESSAGES = {
-  Missing: strings.editor.missing,
-  Corrupt: strings.editor.corrupt,
-  FromNewerVersion: strings.editor.fromNewerVersion,
-}
-
-const useStyles = createStyles((colors) => ({
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.background,
-  },
-  message: { color: colors.mutedForeground },
-}))

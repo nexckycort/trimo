@@ -1,7 +1,7 @@
+import type { CropRatio } from '@trimo/core'
 import { create } from 'zustand'
 import { useEditor } from '../editor-store'
 import { useToolStore } from '../tools/tool-store'
-import type { CropRatio } from './framing-math'
 
 export const CROP_TOOL_ID = 'clip.crop'
 

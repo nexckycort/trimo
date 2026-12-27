@@ -1,5 +1,8 @@
 import {
   type Crop,
+  CROP_EDGES,
+  CROP_RATIOS,
+  type CropRatio,
   fillClip,
   fitClip,
   flipClip,
@@ -10,7 +13,6 @@ import {
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
 import { ScrollView, StyleSheet, View } from 'react-native'
-import { useShallow } from 'zustand/react/shallow'
 import { Button, ButtonText } from '@/components/ui/button'
 import {
   ToggleGroup,
@@ -18,20 +20,13 @@ import {
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
-import { useEditor } from '../editor-store'
 import { useSelectedClip, useTool } from '../tools/tool-context'
 import { CropEdgeSlider } from './crop-edge-slider'
 import { setCropRatio, useCropRatio } from './crop-store'
 import { FramingAction } from './framing-action'
-import {
-  CROP_EDGES,
-  CROP_RATIOS,
-  type CropRatio,
-  cropAspect,
-  lockCrop,
-} from './framing-math'
+import { cropAspect, lockCrop } from './framing-math'
 import { TransformSliders } from './transform-sliders'
-import { useSeekIntoClip } from './use-placed-clip'
+import { useClipSource, useSeekIntoClip } from './use-placed-clip'
 
 export function TransformPanel() {
   const clip = useSelectedClip()
@@ -99,12 +94,7 @@ export function CropPanel() {
   const clip = useSelectedClip()
   const { edit } = useTool()
   const ratio = useCropRatio(clip?.id)
-  const source = useEditor(
-    useShallow((state) => {
-      const asset = clip && state.history.present.assets[clip.assetId]
-      return { width: asset?.width ?? 0, height: asset?.height ?? 0 }
-    })
-  )
+  const source = useClipSource(clip)
   useSeekIntoClip()
 
   if (!clip) return null

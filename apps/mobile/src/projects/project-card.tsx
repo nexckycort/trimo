@@ -11,7 +11,7 @@ import {
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import type { ProjectActions, ProjectRow } from './project-list'
-import { ProjectMenuContent } from './project-menu'
+import { ProjectMenu } from './project-menu'
 import { MORE } from './symbols'
 import { COVER_SIZE, useCover } from './use-cover'
 
@@ -36,72 +36,60 @@ export const ProjectCard = memo(function ProjectCard({
         <Pressable
           accessibilityRole='button'
           accessibilityLabel={name}
-          accessibilityHint={strings.projects.openHint}
+          accessibilityHint={project.unreadable ?? strings.projects.openHint}
           onPress={() => actions.open(project.id)}
-          onLongPress={() => {
-            void Haptics.selectionAsync()
-            setMenuOpen(true)
-          }}
+          onLongPress={
+            project.unreadable
+              ? undefined
+              : () => {
+                  void Haptics.selectionAsync()
+                  setMenuOpen(true)
+                }
+          }
           style={({ pressed }) => (pressed ? styles.pressed : null)}
         >
           <View style={styles.cover}>
             {project.coverUri ? (
               <Cover uri={project.coverUri} timeUs={project.coverTimeUs} />
             ) : (
-              <CoverPlaceholder />
+              <CoverPlaceholder missing={!!project.unreadable} />
             )}
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>
-                {formatTimecode(project.durationUs)}
-              </Text>
-            </View>
+            {project.unreadable ? null : (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>
+                  {formatTimecode(project.durationUs)}
+                </Text>
+              </View>
+            )}
           </View>
           <View style={styles.body}>
             <Text numberOfLines={1} style={styles.title}>
               {name}
             </Text>
             <Text numberOfLines={1} style={styles.meta}>
-              {updated}
+              {project.unreadable ?? updated}
             </Text>
           </View>
         </Pressable>
-        <DropdownMenuTrigger
-          accessibilityLabel={strings.projects.moreOptions(name)}
-          hitSlop={Spacing.sm}
-          style={[styles.more, { top: width / COVER_ASPECT + Spacing.sm }]}
-        >
-          <SymbolView
-            name={MORE}
-            size={20}
-            weight='bold'
-            tintColor={colors.foreground}
-          />
-        </DropdownMenuTrigger>
+        {project.unreadable ? null : (
+          <DropdownMenuTrigger
+            accessibilityLabel={strings.projects.moreOptions(name)}
+            hitSlop={Spacing.sm}
+            style={[styles.more, { top: width / COVER_ASPECT + Spacing.sm }]}
+          >
+            <SymbolView
+              name={MORE}
+              size={20}
+              weight='bold'
+              tintColor={colors.foreground}
+            />
+          </DropdownMenuTrigger>
+        )}
       </View>
       <ProjectMenu project={project} actions={actions} />
     </DropdownMenu>
   )
 })
-
-export function ProjectMenu({
-  project,
-  actions,
-}: {
-  project: ProjectRow
-  actions: ProjectActions
-}) {
-  return (
-    <ProjectMenuContent
-      name={project.name}
-      onRename={() => actions.rename(project.id, project.name)}
-      onDuplicate={() => actions.duplicate(project.id, project.name)}
-      onShare={() => actions.share(project.id)}
-      onSendToPc={() => actions.sendToPc(project.id)}
-      onSaveAsTemplate={() => actions.saveAsTemplate(project.id)}
-      onDelete={() => actions.remove(project.id)}
-    />
-  )
-}
 
 export function Cover({
   uri,

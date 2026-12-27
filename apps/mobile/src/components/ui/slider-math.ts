@@ -68,3 +68,8 @@ export const formatPercent = (value: number) => {
   'worklet'
   return `${Math.round(value * 100)}%`
 }
+
+export const formatSeconds = (seconds: number) => {
+  'worklet'
+  return `${seconds.toFixed(1)} s`
+}

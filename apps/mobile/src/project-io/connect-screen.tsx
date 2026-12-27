@@ -40,10 +40,15 @@ export function ConnectScreen() {
       {server.state._tag === 'Starting' ? (
         <Text style={styles.status}>{strings.transfer.connecting}</Text>
       ) : null}
-      {server.state._tag === 'NoNetwork' ? (
+      {server.state._tag === 'NoNetwork' ||
+      server.state._tag === 'StartFailed' ? (
         <View style={styles.block}>
-          <Text style={styles.status}>{strings.transfer.noNetwork}</Text>
-          <Button onPress={() => server.restart()}>
+          <Text style={styles.status}>
+            {server.state._tag === 'NoNetwork'
+              ? strings.transfer.noNetwork
+              : strings.transfer.failed}
+          </Text>
+          <Button onPress={server.restart}>
             <ButtonText>{strings.transfer.retry}</ButtonText>
           </Button>
         </View>
@@ -195,7 +200,6 @@ function ActivityStatus({
     )
   if (activity._tag === 'Failed')
     return <Text style={styles.status}>{failureMessage(activity.result)}</Text>
-  if (activity._tag === 'Locked') return null
   return null
 }
 

@@ -1,11 +1,13 @@
 import { type Clip, type Crop, hasBackdrop, type Project } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
-import { useEffect, useState } from 'react'
-import { BackHandler, StyleSheet, Text, View } from 'react-native'
+import { useState } from 'react'
+import { StyleSheet, Text, View } from 'react-native'
 import { useAnimatedReaction, useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { Slider, SliderValue } from '@/components/ui/slider'
+import { formatPercent } from '@/components/ui/slider-math'
+import { useBackPress } from '@/components/ui/use-back-press'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
 import { FrameStage } from './frame-stage'
@@ -43,16 +45,7 @@ export function FrameScreen({
     }
   )
 
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      () => {
-        onCancel()
-        return true
-      }
-    )
-    return () => subscription.remove()
-  }, [onCancel])
+  useBackPress(onCancel)
 
   const zoomBy = (step: number) =>
     zoom.set(Math.min(Math.max(zoom.get() + step, 1), maxZoom))
@@ -94,7 +87,11 @@ export function FrameScreen({
         <View>
           <View style={styles.labels}>
             <Text style={styles.label}>{strings.templates.zoom}</Text>
-            <SliderValue value={zoom} format={percent} style={styles.value} />
+            <SliderValue
+              value={zoom}
+              format={formatPercent}
+              style={styles.value}
+            />
           </View>
           <View style={styles.zoom}>
             <Button
@@ -108,7 +105,7 @@ export function FrameScreen({
             <Slider
               value={startZoom}
               min={1}
-              max={Math.max(maxZoom, 1 + ZOOM_STEP)}
+              max={maxZoom > 1 ? maxZoom : 1 + ZOOM_STEP}
               liveValue={zoom}
               disabled={maxZoom === 1}
               accessibilityLabel={strings.templates.zoom}
@@ -138,11 +135,6 @@ const titleOf = (project: Project, clip: Clip) => {
   return project.assets[clip.assetId]?.kind === 'image'
     ? strings.templates.photoNumber(index + 1)
     : strings.templates.videoNumber(index + 1)
-}
-
-const percent = (zoom: number) => {
-  'worklet'
-  return `${Math.round(zoom * 100)}%`
 }
 
 const CENTER = { x: 0.5, y: 0.5 }

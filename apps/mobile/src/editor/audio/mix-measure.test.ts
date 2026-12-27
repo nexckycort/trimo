@@ -6,6 +6,7 @@ import {
   createLoudRegions,
   createProject,
   insertClips,
+  MIX_RATE,
   moveText,
   setAudioClipDuck,
   setAudioClipFades,
@@ -17,9 +18,7 @@ import {
   trimAudioClip,
 } from '@trimo/core'
 import {
-  estimateMix,
   hasAudibleSource,
-  MIX_RATE,
   mixKey,
   mixTimeline,
   toMixCheck,
@@ -73,23 +72,6 @@ test('a gated momentary reading makes no region', () => {
     momentary: [0, 0, 0, 0],
   })
   expect(mix.loudRegions).toEqual([])
-})
-
-test('normalization is the export gain with true-peak headroom, not a promise of hitting the target', () => {
-  const mix = { integratedLufs: -20, truePeakDbtp: -3, loudnessRangeLu: null }
-  expect(estimateMix(mix, 'streaming')).toEqual({
-    integratedLufs: -18,
-    truePeakDbtp: -1,
-    gainDb: 2,
-    limitedByPeak: true,
-  })
-  expect(estimateMix(mix, 'broadcast')).toEqual({
-    integratedLufs: -23,
-    truePeakDbtp: -6,
-    gainDb: -3,
-    limitedByPeak: false,
-  })
-  expect(estimateMix(mix, 'off').gainDb).toBe(0)
 })
 
 const secs = 3

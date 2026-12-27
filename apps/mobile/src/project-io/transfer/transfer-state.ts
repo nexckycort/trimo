@@ -1,3 +1,4 @@
+import type { TransferProgressEvent } from 'trimo-transfer'
 import type { TransferHostEvent } from './transfer-host'
 
 export type TransferActivity =
@@ -8,22 +9,21 @@ export type TransferActivity =
       id: string
       direction: 'download' | 'upload'
       name: string
-      bytes: number
-      total: number
     }
-  | { _tag: 'Importing'; id: string; name: string }
+  | { _tag: 'Importing' }
   | {
       _tag: 'Received'
       projectId: string
       name: string
       assetIds?: string[]
     }
-  | { _tag: 'Sent'; name: string }
+  | { _tag: 'Sent' }
   | { _tag: 'Failed'; result: string }
   | { _tag: 'Locked' }
 
 export type TransferScreenState =
   | { _tag: 'Starting' }
+  | { _tag: 'StartFailed' }
   | { _tag: 'NoNetwork' }
   | { _tag: 'Unsupported' }
   | {
@@ -45,13 +45,12 @@ export type TransferStateEvent =
   | { _tag: 'Restarting' }
   | { _tag: 'Contacted' }
   | { _tag: 'Host'; event: TransferHostEvent }
-  | { _tag: 'TransferFinished'; name: string }
+  | { _tag: 'TransferFinished' }
   | {
       _tag: 'TransferStarted'
       id: string
       direction: 'download' | 'upload'
       name: string
-      total: number
     }
   | { _tag: 'TransferFailed'; result: string }
   | {
@@ -63,14 +62,6 @@ export type TransferStateEvent =
 
 export const initialTransferState: TransferScreenState = { _tag: 'Starting' }
 export const TRANSFER_HINT_DELAY_MS = 30_000
-
-export const shouldShowTransferHint = (
-  state: TransferScreenState,
-  elapsedMs: number
-) =>
-  state._tag === 'Ready' &&
-  state.activity._tag === 'Idle' &&
-  elapsedMs >= TRANSFER_HINT_DELAY_MS
 
 export const reduceTransferState = (
   state: TransferScreenState,
@@ -92,7 +83,11 @@ export const reduceTransferState = (
       networkHint: false,
       reconnecting: event.reconnecting ?? false,
     }
-  if (state._tag !== 'Ready') return state
+  if (state._tag !== 'Ready') {
+    if (event._tag === 'Restarting') return initialTransferState
+    if (event._tag === 'TransferFailed') return { _tag: 'StartFailed' }
+    return state
+  }
   if (event._tag === 'Hint')
     return state.activity._tag === 'Idle'
       ? { ...state, networkHint: true }
@@ -115,7 +110,7 @@ export const reduceTransferState = (
       },
     }
   if (event._tag === 'TransferFinished')
-    return { ...state, activity: { _tag: 'Sent', name: event.name } }
+    return { ...state, activity: { _tag: 'Sent' } }
   if (event._tag === 'TransferStarted')
     return {
       ...state,
@@ -125,8 +120,6 @@ export const reduceTransferState = (
         id: event.id,
         direction: event.direction,
         name: event.name,
-        bytes: 0,
-        total: event.total,
       },
     }
   if (event._tag === 'TransferFailed')
@@ -147,11 +140,6 @@ export const reduceTransferState = (
         id: `incoming/${host.id}`,
         direction: 'upload',
         name: host.manifest.name,
-        bytes: Object.values(host.received).reduce(
-          (sum, bytes) => sum + bytes,
-          0
-        ),
-        total: host.manifest.files.reduce((sum, file) => sum + file.bytes, 0),
       },
     }
   if (host._tag === 'UploadAccepted')
@@ -163,35 +151,18 @@ export const reduceTransferState = (
         id: `upload/${host.id}.trimo`,
         direction: 'upload',
         name: host.name,
-        bytes: host.received,
-        total: host.bytes,
       },
     }
   if (host._tag === 'Importing')
     return {
       ...state,
-      activity: {
-        _tag: 'Importing',
-        id: host.id,
-        name: state.activity._tag === 'Transferring' ? state.activity.name : '',
-      },
+      activity: { _tag: 'Importing' },
     }
-  if (host._tag === 'Done') {
-    if (host.result === 'Ok' && host.projectId) return state
-    return {
-      ...state,
-      activity: { _tag: 'Failed', result: host.result },
-    }
+  if (host.result === 'Ok' && host.projectId) return state
+  return {
+    ...state,
+    activity: { _tag: 'Failed', result: host.result },
   }
-  return state
-}
-
-export type TransferProgressEvent = {
-  key: string
-  direction: 'download' | 'upload'
-  bytes: number
-  total: number
-  done: boolean
 }
 
 export type TransferProgress = {
@@ -286,6 +257,12 @@ export const createTransferProgressStore = () => {
       const id = transferProgressId(event.key)
       const group = groups.get(id) ?? { ...fallback, files: new Map() }
       const result = aggregateTransferProgress(group, group.files, event)
+      if (
+        event.direction === 'download' &&
+        event.done &&
+        result.progress.bytes >= result.progress.total
+      )
+        result.files.clear()
       groups.set(id, { ...result.progress, files: result.files })
       notify(id)
       return { id, progress: result.progress }

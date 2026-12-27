@@ -1,8 +1,8 @@
-import { applyHslLut, type HslRecipe, type Lut } from '@trimo/core'
+import { applyHslLut, hslLutName, type HslRecipe, type Lut } from '@trimo/core'
 import { useEffect, useRef, useState } from 'react'
 import { strings } from '@/i18n/strings'
 import { cancelPreview, previewEdit, useEditor } from '../editor-store'
-import { bakeHslCube, hslLutName } from './hsl-bake'
+import { bakeHslCube } from './hsl-bake'
 import { deleteHslLut, writeHslLut } from './hsl-files'
 
 const DEBOUNCE_MS = 140

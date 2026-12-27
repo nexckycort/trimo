@@ -17,7 +17,9 @@ import { strings } from '@/i18n/strings'
 import { pickAudio, pickVideoSound } from '@/lib/media-import'
 import { AudioSpeedPanel } from '../timing/speed-panel'
 import { SPEED_SYMBOL } from '../timing/speed-symbol'
-import type { Tool, ToolState } from '../tools/types'
+import { isVideoSelected } from '../timing/tools'
+import { deleteTool } from '../tools/media-actions'
+import type { Tool } from '../tools/types'
 import { AudioCleanupPanel, ClipCleanupPanel } from './cleanup-panels'
 import { AudioFadePanel, ClipFadePanel } from './fade-panels'
 import { AudioMixPanel } from './mix-panel'
@@ -34,15 +36,6 @@ const CLEANUP_SYMBOL = {
   android: 'mic',
   web: 'mic',
 } as const
-
-const isVideoClipSelected = (state: ToolState) => {
-  const clip = state.project.clips.find(
-    (candidate) => candidate.id === state.selection?.id
-  )
-  return (
-    clip !== undefined && state.project.assets[clip.assetId]?.kind === 'video'
-  )
-}
 
 export const audioTools: Tool[] = [
   {
@@ -117,7 +110,7 @@ export const audioTools: Tool[] = [
     },
     scope: 'clip',
     order: 120,
-    isEnabled: isVideoClipSelected,
+    isEnabled: isVideoSelected,
     panel: ClipVolumePanel,
   },
   {
@@ -126,7 +119,7 @@ export const audioTools: Tool[] = [
     symbol: FADE_SYMBOL,
     scope: 'clip',
     order: 310,
-    isEnabled: isVideoClipSelected,
+    isEnabled: isVideoSelected,
     panel: ClipFadePanel,
   },
   {
@@ -156,7 +149,7 @@ export const audioTools: Tool[] = [
     symbol: CLEANUP_SYMBOL,
     scope: 'clip',
     order: 330,
-    isEnabled: isVideoClipSelected,
+    isEnabled: isVideoSelected,
     panel: ClipCleanupPanel,
     snapPoints: [260],
   },
@@ -226,18 +219,5 @@ export const audioTools: Tool[] = [
     panel: AudioCleanupPanel,
     snapPoints: [420],
   },
-  {
-    id: 'audio.delete',
-    label: strings.common.delete,
-    symbol: { ios: 'trash', android: 'delete', web: 'delete' },
-    scope: 'audio',
-    order: 135,
-    tone: 'destructive',
-    onPress: (context) => {
-      const id = context.selection?.id
-      if (!id) return
-      context.edit((current) => deleteAudioClip(current, id))
-      context.select(null)
-    },
-  },
+  deleteTool('audio', 135, deleteAudioClip),
 ]

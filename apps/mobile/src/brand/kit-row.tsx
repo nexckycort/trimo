@@ -10,19 +10,9 @@ import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import { useState } from 'react'
 import { FlatList, StyleSheet } from 'react-native'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { ButtonText } from '@/components/ui/button'
+import { NameDialog } from '@/components/name-dialog'
 import { strings } from '@/i18n/strings'
-import { BrandNameDialog } from './brand-name-dialog'
+import { DeleteDialog } from '@/projects/delete-dialog'
 import { updateBrandLibrary, useBrandLibrary } from './brand-store'
 import { KitCard, NewKitCard } from './kit-card'
 
@@ -70,7 +60,8 @@ export function KitRow() {
           />
         }
       />
-      <BrandNameDialog
+      <NameDialog
+        maxLength={40}
         open={namingOpen}
         title={
           naming?.kind === 'rename'
@@ -93,32 +84,16 @@ export function KitRow() {
           setNamingOpen(false)
         }}
       />
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{strings.brand.deleteKitTitle}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {strings.brand.deleteKitMessage(deleting?.name ?? '')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <ButtonText>{strings.common.cancel}</ButtonText>
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant='destructive'
-              onPress={() => {
-                if (deleting)
-                  updateBrandLibrary((library) =>
-                    deleteKit(library, deleting.id)
-                  )
-              }}
-            >
-              <ButtonText>{strings.common.delete}</ButtonText>
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={strings.brand.deleteKitTitle}
+        message={strings.brand.deleteKitMessage(deleting?.name ?? '')}
+        onDelete={() => {
+          if (deleting)
+            updateBrandLibrary((library) => deleteKit(library, deleting.id))
+        }}
+      />
     </>
   )
 }

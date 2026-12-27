@@ -4,6 +4,7 @@ import { Button, ButtonIcon } from '@/components/ui/button'
 import { canRedo, canUndo, useEditor } from '@/editor/editor-store'
 import { ScrubBar } from '@/editor/fullscreen/scrub-bar'
 import { Timecode } from '@/editor/timecode'
+import { PlayButton } from '@/editor/transport'
 import type { Playback } from '@/editor/use-playback'
 import { strings } from '@/i18n/strings'
 import { useColors } from '@/theme/use-theme'
@@ -38,16 +39,7 @@ export function TemplateTransport({
         <View style={[styles.side, styles.start]}>
           <Timecode playheadUs={playback.playheadUs} durationUs={durationUs} />
         </View>
-        <Button
-          variant='ghost'
-          size='icon'
-          accessibilityLabel={
-            isPlaying ? strings.editor.pause : strings.editor.play
-          }
-          onPress={playback.toggle}
-        >
-          <ButtonIcon name={isPlaying ? PAUSE : PLAY} />
-        </Button>
+        <PlayButton isPlaying={isPlaying} onToggle={playback.toggle} />
         <View style={[styles.side, styles.end]}>
           <Button
             variant='ghost'
@@ -73,12 +65,6 @@ export function TemplateTransport({
   )
 }
 
-const PLAY = {
-  ios: 'play.fill',
-  android: 'play_arrow',
-  web: 'play_arrow',
-} as const
-const PAUSE = { ios: 'pause.fill', android: 'pause', web: 'pause' } as const
 const UNDO = {
   ios: 'arrow.uturn.backward',
   android: 'undo',

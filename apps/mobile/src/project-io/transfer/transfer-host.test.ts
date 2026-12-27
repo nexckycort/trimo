@@ -18,7 +18,6 @@ import {
   transferId,
   type TransferHostDependencies,
   type TransferHostEvent,
-  type TransferOfferSource,
 } from './transfer-host'
 
 const manifest = (
@@ -40,7 +39,7 @@ const manifest = (
   ...overrides,
 })
 
-const makeOffer = (): TransferOfferSource => {
+const makeOffer = () => {
   const project = createProject({ id: 'project-1', name: 'Draft', now: 1 })
   return {
     name: project.name,
@@ -137,6 +136,14 @@ test('info reports protocol metadata with and without an offered project', async
   const offer = await host.prepareOffer('project-1')
   const offered = await request(host, 'info', {}, decodeTransferInfo)
   expect(offered.offer).toEqual(offer)
+  const uri = 'cache/offer-project-1/project.json'
+  expect(fake.texts.get(uri)).toBe(makeOffer().archive.project)
+  expect(fake.serves).toContainEqual({
+    key: 'offer/project.json',
+    uri,
+    contentType: 'application/json',
+    name: null,
+  })
   expect(fake.events).toContainEqual({ _tag: 'Contacted' })
 })
 
@@ -290,6 +297,14 @@ test('commit moves through importing and done for each import result', async () 
       expect(
         await request(host, 'status', { id }, decodeIncomingStatus)
       ).toEqual({ _tag: 'Done', result: expected })
+      const retry = await request(host, 'incoming', input, decodeIncomingReply)
+      expect(retry).toMatchObject({
+        _tag: 'Accepted',
+        received: {
+          'project.json': result._tag === 'Ok' ? 12 : 0,
+          'media/asset.mp4': result._tag === 'Ok' ? 20 : 0,
+        },
+      })
       expect(fake.removed).toContain(`incoming/${id}/`)
       if (result._tag === 'Ok')
         expect(fake.events).toContainEqual({
@@ -319,7 +334,6 @@ test('the fallback upload path registers, resumes, and imports one archive', asy
   )
   if (accepted._tag !== 'Accepted') throw new Error('Upload was not accepted')
   const uri = fake.deps.stagingUri(accepted.id, 'Family-Movie.trimo')
-  expect(accepted._tag).toBe('Accepted')
   expect(accepted.key).toBe(`upload/${accepted.id}.trimo`)
   expect(fake.accepts).toContainEqual({ key: accepted.key, uri, bytes: 10 })
   fake.files.set(uri, 10)
@@ -356,6 +370,13 @@ test('archive replies with none, packing, ready, and failed states', async () =>
     key: 'archive/Draft.trimo',
     bytes: 500,
   })
+  expect(fake.serves).toContainEqual(
+    expect.objectContaining({
+      key: 'archive/Draft.trimo',
+      name: 'Draft.trimo',
+      uri: 'cache/archive.trimo',
+    })
+  )
   const failed = fakeDeps({
     packArchive: async () => {
       throw new Error('packing failed')
@@ -369,6 +390,9 @@ test('archive replies with none, packing, ready, and failed states', async () =>
   expect(await request(failedHost, 'archive', {}, decodeArchiveReply)).toEqual({
     _tag: 'Failed',
   })
+  expect(
+    await request(failedHost, 'archive', {}, decodeArchiveReply)
+  ).toMatchObject({ _tag: 'Packing' })
 })
 
 test('malformed JSON returns bad request and an unknown RPC returns not found', async () => {
@@ -388,4 +412,25 @@ test('transfer IDs stay stable for the same manifest', () => {
   expect(transferId(manifest())).not.toBe(
     transferId(manifest({ name: 'Other' }))
   )
+})
+
+test('a failed archive upload can be attempted again with the same name and size', async () => {
+  const done = Promise.withResolvers<void>()
+  const fake = fakeDeps({
+    onEvent: (event) => {
+      if (event._tag === 'Done') done.resolve()
+    },
+  })
+  const host = createTransferHost(fake.deps)
+  const input = { name: 'Draft.trimo', bytes: 12 }
+  const reply = await request(host, 'upload', input, decodeUploadReply)
+  if (reply._tag !== 'Accepted') throw new Error('Rejected')
+  fake.files.set(fake.deps.stagingUri(reply.id, input.name), 12)
+  await request(host, 'commit', { id: reply.id }, decodeIncomingStatus)
+  await done.promise
+  await request(host, 'upload', input, decodeUploadReply)
+  expect(
+    await request(host, 'status', { id: reply.id }, decodeIncomingStatus)
+  ).toEqual({ _tag: 'Receiving', received: { archive: 0 } })
+  expect(fake.accepts).toHaveLength(2)
 })

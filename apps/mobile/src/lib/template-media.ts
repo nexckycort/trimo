@@ -8,9 +8,10 @@ import {
   type Project,
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
-import { Directory, File, Paths } from 'expo-file-system'
+import { File } from 'expo-file-system'
 import { Image } from 'react-native'
 import { TrimoEngine } from 'trimo-engine'
+import { mediaDir } from '@/lib/library'
 import { loadTunnelWhites } from './built-in-templates'
 import { busyWhile } from './busy'
 import { deleteMediaFiles } from './media-cleanup'
@@ -67,7 +68,7 @@ const shotsInTurn = async ([first, ...rest]: ReturnType<
   typeof missingShots
 >): Promise<Asset[]> => {
   if (!first) return []
-  const library = mediaLibrary()
+  const library = mediaDir()
   const files = first.shots.map((shot) => ({
     shot,
     uri: new File(library, `${shot.id}.jpg`).uri,
@@ -96,12 +97,6 @@ const shotsInTurn = async ([first, ...rest]: ReturnType<
   return [...stills, ...(await shotsInTurn(rest))]
 }
 
-const mediaLibrary = () => {
-  const library = new Directory(Paths.document, 'media')
-  if (!library.exists) library.create({ intermediates: true, idempotent: true })
-  return library
-}
-
 const smallStillsInTurn = async ([first, ...rest]: ReturnType<
   typeof missingStills
 >): Promise<Asset[]> => {
@@ -125,7 +120,7 @@ const stillAt = async (
   video: Asset,
   { id, timeUs, longSide }: { id: string; timeUs: number; longSide: number }
 ): Promise<Asset | null> => {
-  const library = mediaLibrary()
+  const library = mediaDir()
   const uri = await TrimoEngine.extractFrame(
     video.uri,
     timeUs,

@@ -7,6 +7,7 @@ import {
   captionPlacementOf,
   type CaptionStyle,
   captionSources,
+  sameCaptionSources,
   isCaption,
   isLinkedCaption,
   MAX_SUBTITLE_BYTES,
@@ -194,6 +195,10 @@ const transcribeInto = async (
     })
   )
   if (result.failed) return result.problem
+  const latest = useEditor.getState().history.present
+  if (latest.id !== project.id) return null
+  if (!sameCaptionSources(sources, captionSources(latest)))
+    return 'timelineChanged'
   if (result.segments.length === 0) return 'noSpeech'
   const prefix = randomUUID()
   edit((current) => {
@@ -205,7 +210,8 @@ const transcribeInto = async (
       (index) => `${prefix}-${index}`,
       CAPTION_LAYOUTS[look.layout]
     )
-    return look.placement ? placeCaptions(added, look.placement) : added
+    const placement = captionPlacementOf(current) ?? look.placement
+    return placement ? placeCaptions(added, placement) : added
   })
   return null
 }

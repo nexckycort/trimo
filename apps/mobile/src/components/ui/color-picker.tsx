@@ -54,20 +54,26 @@ export function ColorPicker({
   onValueChange: (hex: string) => void
 }) {
   const styles = useStyles()
-  const hsv = useSharedValue(rgbToHsv(hexToRgb(value)))
+  const initial = rgbToHsv(hexToRgb(value))
+  const hsv = useSharedValue(initial)
+  const [selected, setSelected] = useState({ value, hue: initial.h })
+  if (value !== selected.value)
+    setSelected({ value, hue: initial.s === 0 ? selected.hue : initial.h })
 
   useEffect(() => {
     const current = hsv.get()
     if (hsvToHex(current) === value) return
     const next = rgbToHsv(hexToRgb(value))
-    hsv.set(next.s === 0 || next.v === 0 ? { ...next, h: current.h } : next)
+    const h = next.s === 0 ? current.h : next.h
+    hsv.set({ ...next, h })
   }, [value, hsv])
 
   const live = useDerivedValue(() => hsvToHex(hsv.get()))
   const preview = useAnimatedStyle(() => ({ backgroundColor: live.get() }))
-  const commit = () => {
-    'worklet'
-    scheduleOnRN(onValueChange, live.get())
+  const commit = (next: Hsv) => {
+    const hex = hsvToHex(next)
+    setSelected({ value: hex, hue: next.h })
+    onValueChange(hex)
   }
 
   return (
@@ -75,7 +81,7 @@ export function ColorPicker({
       <SaturationField label={labels.field} hsv={hsv} onCommit={commit} />
       <HueBar
         label={labels.hue}
-        degrees={Math.round(rgbToHsv(hexToRgb(value)).h)}
+        degrees={Math.round(selected.hue)}
         hsv={hsv}
         onCommit={commit}
       />
@@ -112,7 +118,7 @@ function SaturationField({
 }: {
   label: string
   hsv: SharedValue<Hsv>
-  onCommit: () => void
+  onCommit: (next: Hsv) => void
 }) {
   const styles = useStyles()
   const width = useSharedValue(0)
@@ -128,13 +134,12 @@ function SaturationField({
     minDistance: 0,
     onActivate: (event) => pick(event.x, event.y),
     onUpdate: (event) => pick(event.x, event.y),
-    onDeactivate: () => onCommit(),
+    onDeactivate: () => scheduleOnRN(onCommit, hsv.get()),
   })
   const hueColor = useDerivedValue(() =>
     hsvToHex({ h: hsv.get().h, s: 1, v: 1 })
   )
   const end = useDerivedValue(() => vec(width.get(), 0))
-  const fieldWidth = useDerivedValue(() => width.get())
   const thumbX = useDerivedValue(() =>
     Math.min(
       Math.max(hsv.get().s * width.get(), THUMB_REACH),
@@ -160,7 +165,7 @@ function SaturationField({
           <RoundedRect
             x={0}
             y={0}
-            width={fieldWidth}
+            width={width}
             height={FIELD_HEIGHT}
             r={radius.md}
             color={hueColor}
@@ -168,7 +173,7 @@ function SaturationField({
           <RoundedRect
             x={0}
             y={0}
-            width={fieldWidth}
+            width={width}
             height={FIELD_HEIGHT}
             r={radius.md}
           >
@@ -177,7 +182,7 @@ function SaturationField({
           <RoundedRect
             x={0}
             y={0}
-            width={fieldWidth}
+            width={width}
             height={FIELD_HEIGHT}
             r={radius.md}
           >
@@ -203,7 +208,7 @@ function HueBar({
   label: string
   degrees: number
   hsv: SharedValue<Hsv>
-  onCommit: () => void
+  onCommit: (next: Hsv) => void
 }) {
   const styles = useStyles()
   const width = useSharedValue(0)
@@ -215,10 +220,9 @@ function HueBar({
     minDistance: 0,
     onActivate: (event) => pick(event.x),
     onUpdate: (event) => pick(event.x),
-    onDeactivate: () => onCommit(),
+    onDeactivate: () => scheduleOnRN(onCommit, hsv.get()),
   })
   const end = useDerivedValue(() => vec(width.get(), 0))
-  const barWidth = useDerivedValue(() => width.get())
   const thumbX = useDerivedValue(() =>
     Math.min(
       Math.max((hsv.get().h / 360) * width.get(), THUMB_REACH),
@@ -230,9 +234,10 @@ function HueBar({
   )
   const onAccessibilityAction = (event: AccessibilityActionEvent) => {
     const step = event.nativeEvent.actionName === 'increment' ? 10 : -10
-    const h = (hsv.get().h + step + 360) % 360
-    hsv.set({ ...hsv.get(), h })
-    onCommit()
+    const current = hsv.get()
+    const next = { ...current, h: (current.h + step + 360) % 360 }
+    hsv.set(next)
+    onCommit(next)
   }
   return (
     <GestureDetector gesture={pan}>
@@ -250,7 +255,7 @@ function HueBar({
           <RoundedRect
             x={0}
             y={HUE_INSET}
-            width={barWidth}
+            width={width}
             height={HUE_HEIGHT - HUE_INSET * 2}
             r={(HUE_HEIGHT - HUE_INSET * 2) / 2}
           >

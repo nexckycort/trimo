@@ -157,6 +157,7 @@ export function Timeline({
     pxPerSecond,
     markersUs: markerSnap.markersUs,
   })
+  const draggingLane = useSharedValue(false)
   const lanes = [overlay, audio, text, filter]
   const reorder = useClipReorder({
     layout,
@@ -222,6 +223,7 @@ export function Timeline({
     onActivate: (event) => {
       if (playback.playing.get()) scheduleOnRN(playback.pause)
       if (lanes.some(isLaneDragging)) {
+        draggingLane.set(true)
         drag.holdEdge(
           event.x,
           audio.isDragging() ? Number.MAX_SAFE_INTEGER : scrollEndUs
@@ -285,7 +287,10 @@ export function Timeline({
       scheduleOnRN(playback.setScrubbing, false)
       if (deltaUs !== 0) scheduleOnRN(onTrim, grab.clipId, grab.edge, deltaUs)
     },
-    onFinalize: drag.release,
+    onFinalize: () => {
+      draggingLane.set(false)
+      drag.release()
+    },
   })
 
   const pinch = useZoomGesture(zoom, size, scrollEndUs)
@@ -314,6 +319,7 @@ export function Timeline({
   )
 
   const picture = useTimelinePicture({
+    draggingLane,
     layout,
     size,
     playheadUs,

@@ -1,5 +1,4 @@
 import type { PlacedClip, TrimEdge } from '@trimo/core'
-import * as Haptics from 'expo-haptics'
 import {
   type SharedValue,
   useAnimatedReaction,
@@ -8,6 +7,7 @@ import {
 import { scheduleOnRN } from 'react-native-worklets'
 import type { MarkerSnap } from '../beats/use-marker-snap'
 import { clamp, pxToUs, type TrimGrab, usToPx } from './geometry'
+import { lightTick } from './light-tick'
 import { useEdgeAutoscroll } from './use-edge-autoscroll'
 import type { useEdgeSnap } from './use-edge-snap'
 import { useOncePerFrame } from './use-once-per-frame'
@@ -16,10 +16,6 @@ import type { useTrimGuide } from './use-trim-guide'
 type DraggedLane = {
   isDragging: () => boolean
   update: (translationX: number) => number
-}
-
-const tick = () => {
-  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
 }
 
 // React Compiler hoists capture-free arrows out of worklets into plain JS functions.
@@ -100,7 +96,7 @@ export const useTimelineDrag = (input: {
     )
     const deltaUs = clamp(rawUs, range.minUs, range.maxUs)
     const atLimit = deltaUs !== rawUs
-    if (atLimit && !trimAtLimit.get()) scheduleOnRN(tick)
+    if (atLimit && !trimAtLimit.get()) scheduleOnRN(lightTick)
     trimAtLimit.set(atLimit)
     autoscroll.limit.set(Math.sign(rawUs - deltaUs))
     trimDeltaUs.set(deltaUs)
