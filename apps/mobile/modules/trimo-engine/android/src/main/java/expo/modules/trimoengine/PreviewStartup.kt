@@ -57,7 +57,7 @@ internal object PreviewStartup {
 
   private fun build(context: Context, layered: Boolean): Prepared {
     val prepared = Prepared()
-    val builder = PreviewPlayers.builder(context) { prepared.scrubbing() }
+    val builder = PreviewPlayers.builder(context, layered) { prepared.scrubbing() }
       .setLooper(Looper.getMainLooper())
       .setImageDecoderFactory(BitmapFactoryImageDecoder.Factory(context).setMaxOutputSize(2 * MAX_PREVIEW_LONG_SIDE))
       .experimentalSetEnableReplayableCache(true)
