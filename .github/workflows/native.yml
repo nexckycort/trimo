@@ -2,6 +2,8 @@ name: Native
 
 on:
   pull_request:
+    # `closed` starts a run with no jobs whose concurrency group cancels the builds still running for that pull request.
+    types: [opened, synchronize, reopened, closed]
     paths:
       - 'apps/mobile/modules/**'
       - 'apps/mobile/app.config.ts'
@@ -30,8 +32,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A platform is skipped only when every native input that changed belongs to the other one.
+  changes:
+    name: changes
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      android: ${{ steps.diff.outputs.android }}
+      ios: ${{ steps.diff.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        shell: bash
+        run: |
+          android=true ios=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            changed=$(git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA" | grep -E "$INPUTS" || true)
+            if [ -n "$changed" ]; then
+              grep -qvE '^apps/mobile/modules/[^/]+/ios/' <<< "$changed" || android=false
+              grep -qvE '^apps/mobile/modules/[^/]+/android/' <<< "$changed" || ios=false
+            fi
+          fi
+          echo "android=$android" >> "$GITHUB_OUTPUT"
+          echo "ios=$ios" >> "$GITHUB_OUTPUT"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # The same paths as `on.pull_request.paths`.
+          INPUTS: '^(apps/mobile/(modules/|app\.config\.ts$|package\.json$)|packages/core/fixtures/masks/|packages/theme/src/index\.ts$|\.github/(workflows/native\.yml$|actions/build-android/))'
+
   android:
     name: android
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -54,6 +91,8 @@ jobs:
 
   ios:
     name: ios
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
     runs-on: xcode-27
     timeout-minutes: 60
     defaults:
