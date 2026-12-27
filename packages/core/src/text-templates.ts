@@ -5,10 +5,11 @@ import type {
   TextOverlay,
   TextStroke,
 } from './project.ts'
+import { withRoomForStyle } from './text-block-reflow.ts'
 import {
   DEFAULT_TEXT_ANIMATION,
-  styleText,
   SYSTEM_FONT,
+  textWithStyle,
   updateText,
 } from './text.ts'
 
@@ -172,13 +173,23 @@ export const applyTextTemplate = (
   project: Project,
   textId: string,
   templateId: TextTemplateId
-): Project => {
+): Project =>
+  withRoomForStyle(
+    project,
+    updateText(project, textId, (text) => textWithTemplate(text, templateId)),
+    textId
+  )
+
+export const textWithTemplate = (
+  text: TextOverlay,
+  templateId: TextTemplateId
+): TextOverlay => {
   const template: TemplateShape | undefined = TEXT_TEMPLATES.find(
     (option) => option.id === templateId
   )
-  if (!template) return project
-  return updateText(
-    styleText(project, textId, {
+  if (!template) return text
+  return {
+    ...textWithStyle(text, {
       font: template.font,
       color: template.color,
       background: template.background,
@@ -187,17 +198,13 @@ export const applyTextTemplate = (
       shadow: template.shadow,
       align: template.align,
     }),
-    textId,
-    (text) => ({
-      ...text,
-      animIn: sameAnimation(text.animIn, template.animIn)
-        ? text.animIn
-        : template.animIn,
-      animOut: sameAnimation(text.animOut, template.animOut)
-        ? text.animOut
-        : template.animOut,
-    })
-  )
+    animIn: sameAnimation(text.animIn, template.animIn)
+      ? text.animIn
+      : template.animIn,
+    animOut: sameAnimation(text.animOut, template.animOut)
+      ? text.animOut
+      : template.animOut,
+  }
 }
 
 const sameAnimation = (a: TextAnimation, b: TextAnimation) =>

@@ -1,5 +1,4 @@
 import {
-  applyTextTemplate,
   blockLead,
   blockMembers,
   editLinkedTexts,
@@ -15,6 +14,7 @@ import {
   type TextOverlay,
   type TextTemplate,
   textTemplateOf,
+  textWithTemplate,
 } from '@trimo/core'
 import { useState } from 'react'
 import StarIcon from '~icons/material-symbols/star'
@@ -203,8 +203,8 @@ function TemplateGrid({
           return
         }
         edit((current) =>
-          editLinkedTexts(current, text.id, (next, id) =>
-            applyTextTemplate(next, id, look.id)
+          editLinkedTexts(current, text.id, (target) =>
+            textWithTemplate(target, look.id)
           )
         )
       }}

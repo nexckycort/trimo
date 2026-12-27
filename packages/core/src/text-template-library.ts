@@ -23,7 +23,7 @@ import {
   textTemplateLayerOf,
 } from './text-template-layers.ts'
 import { TEXT_TEMPLATES, type TextTemplate } from './text-templates.ts'
-import { styleText, SYSTEM_FONT, textLoopOf, updateText } from './text.ts'
+import { SYSTEM_FONT, textLoopOf, textWithStyle } from './text.ts'
 
 export const TEXT_TEMPLATE_LIBRARY_VERSION = 2
 
@@ -166,8 +166,8 @@ export const applySavedTextTemplate = (
     isImportedFont(layer.font) && !base.fonts?.[layer.font]
       ? SYSTEM_FONT
       : layer.font
-  const styled = editLinkedTexts(base, textId, (next, id) =>
-    applyLayerLook(next, id, { ...layer, font })
+  const styled = editLinkedTexts(base, textId, (target) =>
+    textWithLayerLook(target, { ...layer, font })
   )
   if (isInTextBlock(text)) return styled
   return placeLinkedTexts(styled, textId, options.timeUs, {
@@ -176,35 +176,27 @@ export const applySavedTextTemplate = (
   })
 }
 
-const applyLayerLook = (
-  project: Project,
-  textId: string,
+const textWithLayerLook = (
+  text: TextOverlay,
   layer: PlainTextLayer
-) =>
-  updateText(
-    styleText(project, textId, {
-      font: layer.font,
-      color: layer.color,
-      background: layer.background,
-      box: layer.box ?? null,
-      stroke: layer.stroke,
-      shadow: layer.shadow,
-      align: layer.align,
-    }),
-    textId,
-    (text) => ({
-      ...text,
-      animIn: sameAnimation(text.animIn, layer.animIn)
-        ? text.animIn
-        : layer.animIn,
-      animOut: sameAnimation(text.animOut, layer.animOut)
-        ? text.animOut
-        : layer.animOut,
-      ...(sameLoop(textLoopOf(text), layer.animLoop)
-        ? {}
-        : { animLoop: layer.animLoop }),
-    })
-  )
+): TextOverlay => ({
+  ...textWithStyle(text, {
+    font: layer.font,
+    color: layer.color,
+    background: layer.background,
+    box: layer.box ?? null,
+    stroke: layer.stroke,
+    shadow: layer.shadow,
+    align: layer.align,
+  }),
+  animIn: sameAnimation(text.animIn, layer.animIn) ? text.animIn : layer.animIn,
+  animOut: sameAnimation(text.animOut, layer.animOut)
+    ? text.animOut
+    : layer.animOut,
+  ...(sameLoop(textLoopOf(text), layer.animLoop)
+    ? {}
+    : { animLoop: layer.animLoop }),
+})
 
 const sameAnimation = Schema.toEquivalence(TextAnimation)
 const sameLoop = Schema.toEquivalence(TextLoop)

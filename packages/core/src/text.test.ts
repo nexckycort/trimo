@@ -6,7 +6,6 @@ import { createProject, MAX_TEXT_LOOP_SPEED } from './project.ts'
 import { MAX_TEXT_SIZE, MIN_TEXT_SIZE } from './text-size.ts'
 import {
   addText,
-  chooseTextAnimation,
   DEFAULT_TEXT_ANIMATION,
   deleteText,
   duplicateText,
@@ -25,6 +24,7 @@ import {
   TEXT_DEFAULT_US,
   textRotationOf,
   textTrimRangeUs,
+  textWithAnimationKind,
   trimText,
 } from './text.ts'
 
@@ -327,28 +327,25 @@ describe('setTextAnimation', () => {
   })
 })
 
-describe('chooseTextAnimation', () => {
+describe('textWithAnimationKind', () => {
   test('typing takes longer for a longer text and a fade goes back', () => {
-    const typed = chooseTextAnimation(withTitle(), 'title', 'in', 'typewriter')
-    expect(title(typed).animIn).toEqual({
+    const typed = textWithAnimationKind(title(withTitle()), 'in', 'typewriter')
+    expect(typed.animIn).toEqual({
       kind: 'typewriter',
-      durationUs: title(typed).text.length * 70_000,
+      durationUs: typed.text.length * 70_000,
     })
-    const faded = chooseTextAnimation(typed, 'title', 'in', 'fade')
-    expect(title(faded).animIn.durationUs).toBe(
-      DEFAULT_TEXT_ANIMATION.durationUs
-    )
+    const faded = textWithAnimationKind(typed, 'in', 'fade')
+    expect(faded.animIn.durationUs).toBe(DEFAULT_TEXT_ANIMATION.durationUs)
   })
 
   test('replacing or removing an effect keeps the text', () => {
     const before = title(withTitle())
-    const removed = chooseTextAnimation(
-      chooseTextAnimation(withTitle(), 'title', 'out', 'blur'),
-      'title',
+    const removed = textWithAnimationKind(
+      textWithAnimationKind(before, 'out', 'blur'),
       'out',
       'none'
     )
-    expect(title(removed)).toEqual(before)
+    expect(removed).toEqual(before)
   })
 })
 

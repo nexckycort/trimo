@@ -806,7 +806,6 @@ export {
   DEFAULT_TEXT_BOX,
   DEFAULT_TEXT_LOOP,
   maxTextAnimationUs,
-  chooseTextAnimation,
   setTextLoop,
   textLoopOf,
   MIN_STROKE_WIDTH,
@@ -825,6 +824,9 @@ export {
   type TextStyle,
   textRotationOf,
   textTrimRangeUs,
+  textWithAnimation,
+  textWithAnimationKind,
+  textWithLoop,
   trimText,
   ungroupText,
 } from './text.ts'
@@ -860,6 +862,7 @@ export {
   type TextTemplate,
   type TextTemplateId,
   textTemplateOf,
+  textWithTemplate,
 } from './text-templates.ts'
 export {
   remapSpans,

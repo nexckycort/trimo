@@ -94,7 +94,7 @@ export const addText = (
     ...project,
     texts: [
       ...project.texts,
-      restyle(
+      textWithStyle(
         {
           id: textId,
           text,
@@ -127,7 +127,9 @@ export const styleText = (
 ): Project =>
   withRoomForStyle(
     project,
-    updateText(project, textId, (text) => restyle(text, style, shownSize)),
+    updateText(project, textId, (text) =>
+      textWithStyle(text, style, shownSize)
+    ),
     textId
   )
 
@@ -137,49 +139,52 @@ export const setTextAnimation = (
   phase: TextAnimationPhase,
   patch: Partial<TextAnimation>
 ): Project =>
-  updateText(project, textId, (text) => {
-    const key = phase === 'in' ? 'animIn' : 'animOut'
-    const current = text[key]
-    const kind = patch.kind ?? current.kind
-    const wantedUs = patch.durationUs ?? current.durationUs
-    const durationUs = clamp(
-      Math.round(Number.isFinite(wantedUs) ? wantedUs : current.durationUs),
-      MIN_TEXT_ANIMATION_US,
-      maxTextAnimationUs(kind)
-    )
-    const unit = patch.unit ?? current.unit
-    const cursor = patch.cursor ?? current.cursor
-    if (
-      kind === current.kind &&
-      durationUs === current.durationUs &&
-      unit === current.unit &&
-      cursor === current.cursor
-    )
-      return text
-    return {
-      ...text,
-      [key]: {
-        kind,
-        durationUs,
-        ...(unit !== undefined && { unit }),
-        ...(cursor !== undefined && { cursor }),
-      },
-    }
-  })
+  updateText(project, textId, (text) => textWithAnimation(text, phase, patch))
+
+export const textWithAnimation = (
+  text: TextOverlay,
+  phase: TextAnimationPhase,
+  patch: Partial<TextAnimation>
+): TextOverlay => {
+  const key = phase === 'in' ? 'animIn' : 'animOut'
+  const current = text[key]
+  const kind = patch.kind ?? current.kind
+  const wantedUs = patch.durationUs ?? current.durationUs
+  const durationUs = clamp(
+    Math.round(Number.isFinite(wantedUs) ? wantedUs : current.durationUs),
+    MIN_TEXT_ANIMATION_US,
+    maxTextAnimationUs(kind)
+  )
+  const unit = patch.unit ?? current.unit
+  const cursor = patch.cursor ?? current.cursor
+  if (
+    kind === current.kind &&
+    durationUs === current.durationUs &&
+    unit === current.unit &&
+    cursor === current.cursor
+  )
+    return text
+  return {
+    ...text,
+    [key]: {
+      kind,
+      durationUs,
+      ...(unit !== undefined && { unit }),
+      ...(cursor !== undefined && { cursor }),
+    },
+  }
+}
 
 const LETTER_US = 70_000
 const WORD_US = 250_000
 
-export const chooseTextAnimation = (
-  project: Project,
-  textId: string,
+export const textWithAnimationKind = (
+  text: TextOverlay,
   phase: TextAnimationPhase,
   kind: TextAnimationKind
-): Project => {
-  const text = project.texts.find((candidate) => candidate.id === textId)
-  const current = phase === 'in' ? text?.animIn : text?.animOut
-  if (!text || !current) return project
-  return setTextAnimation(project, textId, phase, {
+): TextOverlay => {
+  const current = phase === 'in' ? text.animIn : text.animOut
+  return textWithAnimation(text, phase, {
     kind,
     durationUs:
       isRevealing(kind) === isRevealing(current.kind)
@@ -201,19 +206,23 @@ export const setTextLoop = (
   project: Project,
   textId: string,
   patch: Partial<TextLoop>
-): Project =>
-  updateText(project, textId, (text) => {
-    const current = textLoopOf(text)
-    const kind = patch.kind ?? current.kind
-    const wanted = patch.speed ?? current.speed
-    const speed = clamp(
-      Number.isFinite(wanted) ? wanted : current.speed,
-      MIN_TEXT_LOOP_SPEED,
-      MAX_TEXT_LOOP_SPEED
-    )
-    if (kind === current.kind && speed === current.speed) return text
-    return { ...text, animLoop: { kind, speed } }
-  })
+): Project => updateText(project, textId, (text) => textWithLoop(text, patch))
+
+export const textWithLoop = (
+  text: TextOverlay,
+  patch: Partial<TextLoop>
+): TextOverlay => {
+  const current = textLoopOf(text)
+  const kind = patch.kind ?? current.kind
+  const wanted = patch.speed ?? current.speed
+  const speed = clamp(
+    Number.isFinite(wanted) ? wanted : current.speed,
+    MIN_TEXT_LOOP_SPEED,
+    MAX_TEXT_LOOP_SPEED
+  )
+  if (kind === current.kind && speed === current.speed) return text
+  return { ...text, animLoop: { kind, speed } }
+}
 
 export const styleTextRange = (
   project: Project,
@@ -229,7 +238,7 @@ export const styleTextRange = (
 const withSpans = (text: TextOverlay, spans: readonly TextSpan[]) =>
   sameSpans(text.spans, spans) ? text : { ...text, spans }
 
-const restyle = (
+export const textWithStyle = (
   text: TextOverlay,
   style: TextStyle,
   shownSize?: number
@@ -529,6 +538,14 @@ const TEXT_FIELDS = [
   'sample',
 ] as const
 
+export const changedText = (
+  text: TextOverlay,
+  change: (text: TextOverlay) => TextOverlay
+): TextOverlay => {
+  const next = change(text)
+  return TEXT_FIELDS.every((field) => next[field] === text[field]) ? text : next
+}
+
 export const updateText = (
   project: Project,
   textId: string,
@@ -536,9 +553,8 @@ export const updateText = (
 ): Project => {
   const target = project.texts.find((text) => text.id === textId)
   if (!target) return project
-  const next = change(target)
-  if (TEXT_FIELDS.every((field) => next[field] === target[field]))
-    return project
+  const next = changedText(target, change)
+  if (next === target) return project
   return {
     ...project,
     texts: project.texts.map((text) => (text === target ? next : text)),

@@ -17,7 +17,7 @@ import {
 import { addKeyframe, removeKeyframe } from './keyframes.ts'
 import { decodeProject, encodeProject } from './project-file.ts'
 import type { Project, TextOverlay } from './project.ts'
-import { setTextAnimation } from './text.ts'
+import { textWithAnimation } from './text.ts'
 
 const caption = (id: string, startUs: number): TextOverlay => ({
   ...textOverlay(id, startUs, startUs + 1_000_000),
@@ -140,8 +140,8 @@ describe('styleLinkedTexts', () => {
 
 describe('editLinkedTexts', () => {
   test('runs any text edit over the linked captions', () => {
-    const after = editLinkedTexts(captioned(), 'c3', (project, id) =>
-      setTextAnimation(project, id, 'in', { kind: 'fade' })
+    const after = editLinkedTexts(captioned(), 'c3', (text) =>
+      textWithAnimation(text, 'in', { kind: 'fade' })
     )
     expect(after.texts.map((text) => text.animIn.kind)).toEqual([
       'none',

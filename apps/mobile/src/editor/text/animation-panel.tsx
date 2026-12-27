@@ -1,5 +1,4 @@
 import {
-  chooseTextAnimation,
   editLinkedTexts,
   IN_KINDS,
   isRevealing,
@@ -9,14 +8,14 @@ import {
   MIN_TEXT_ANIMATION_US,
   MIN_TEXT_LOOP_SPEED,
   OUT_KINDS,
-  type Project,
-  setTextAnimation,
-  setTextLoop,
   type TextAnimation,
   type TextAnimationPhase,
   type TextAnimationUnit,
   textLoopOf,
   type TextOverlay,
+  textWithAnimation,
+  textWithAnimationKind,
+  textWithLoop,
   US_PER_SECOND,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
@@ -90,7 +89,7 @@ const useEditAnimation = (text: TextOverlay, tab: AnimationTab) => {
   const preview = usePreviewAnimation(text.id)
   return {
     preview: () => preview(tab),
-    change: (change: (project: Project, id: string) => Project) => {
+    change: (change: (text: TextOverlay) => TextOverlay) => {
       edit((project) => editLinkedTexts(project, text.id, change))
       preview(tab)
     },
@@ -107,7 +106,7 @@ function PhaseControls({
   const { change, preview } = useEditAnimation(text, phase)
   const animation = phase === 'in' ? text.animIn : text.animOut
   const patch = (next: Partial<TextAnimation>) =>
-    change((project, id) => setTextAnimation(project, id, phase, next))
+    change((current) => textWithAnimation(current, phase, next))
   return (
     <ScrollView contentContainerStyle={styles.body}>
       <AnimationKinds
@@ -119,7 +118,7 @@ function PhaseControls({
         labelOf={(kind) => kindLabel(phase, kind)}
         sampleOf={(kind) => phaseSample(phase, kind)}
         onChoose={(kind) =>
-          change((project, id) => chooseTextAnimation(project, id, phase, kind))
+          change((current) => textWithAnimationKind(current, phase, kind))
         }
       />
       <AmountRow
@@ -153,7 +152,7 @@ function LoopControls({ text }: { text: TextOverlay }) {
         labelOf={(kind) => strings.textStyle.loopKinds[kind]}
         sampleOf={loopSample}
         onChoose={(kind) =>
-          change((project, id) => setTextLoop(project, id, { kind }))
+          change((current) => textWithLoop(current, { kind }))
         }
       />
       <AmountRow
@@ -164,7 +163,7 @@ function LoopControls({ text }: { text: TextOverlay }) {
         format={formatSpeed}
         disabled={loop.kind === 'none'}
         onCommit={(speed) =>
-          change((project, id) => setTextLoop(project, id, { speed }))
+          change((current) => textWithLoop(current, { speed }))
         }
         onPreview={preview}
       />

@@ -1,13 +1,10 @@
 import {
-  chooseTextAnimation,
   editLinkedTexts,
   MAX_TEXT_LOOP_SPEED,
   maxTextAnimationUs,
   MIN_TEXT_ANIMATION_US,
   MIN_TEXT_LOOP_SPEED,
   type Project,
-  setTextAnimation,
-  setTextLoop,
   type TextAnimation,
   type TextAnimationKind,
   type TextAnimationPhase,
@@ -15,6 +12,9 @@ import {
   type TextLoopKind,
   textLoopOf,
   type TextOverlay,
+  textWithAnimation,
+  textWithAnimationKind,
+  textWithLoop,
   US_PER_SECOND,
   IN_KINDS,
   OUT_KINDS,
@@ -78,8 +78,8 @@ function PhaseControls({
       ? strings.textStyle.animationIn
       : strings.textStyle.animationOut
   const patch = (project: Project, next: Partial<TextAnimation>) =>
-    editLinkedTexts(project, text.id, (current, id) =>
-      setTextAnimation(current, id, phase, next)
+    editLinkedTexts(project, text.id, (current) =>
+      textWithAnimation(current, phase, next)
     )
   const apply = (change: (project: Project) => Project) => {
     edit(change)
@@ -96,8 +96,8 @@ function PhaseControls({
         labelOf={(kind) => kindLabel(phase, kind)}
         onChoose={(kind) =>
           apply((project) =>
-            editLinkedTexts(project, text.id, (current, id) =>
-              chooseTextAnimation(current, id, phase, kind)
+            editLinkedTexts(project, text.id, (current) =>
+              textWithAnimationKind(current, phase, kind)
             )
           )
         }
@@ -161,9 +161,7 @@ function LoopControls({ text }: { text: TextOverlay }) {
     project: Project,
     next: { kind?: TextLoopKind; speed?: number }
   ) =>
-    editLinkedTexts(project, text.id, (current, id) =>
-      setTextLoop(current, id, next)
-    )
+    editLinkedTexts(project, text.id, (current) => textWithLoop(current, next))
   return (
     <div className='flex flex-col gap-3'>
       <AnimationTiles

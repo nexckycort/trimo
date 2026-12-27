@@ -1,5 +1,4 @@
 import {
-  applyTextTemplate,
   blockLead,
   editLinkedTexts,
   favoriteTextLooks,
@@ -13,6 +12,7 @@ import {
   type TextOverlay,
   type TextTemplate,
   textTemplateOf,
+  textWithTemplate,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import * as Haptics from 'expo-haptics'
@@ -150,8 +150,8 @@ function TemplateList({
       return
     }
     edit((current) =>
-      editLinkedTexts(current, textId, (next, id) =>
-        applyTextTemplate(next, id, look.id)
+      editLinkedTexts(current, textId, (target) =>
+        textWithTemplate(target, look.id)
       )
     )
   }

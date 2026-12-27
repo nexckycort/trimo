@@ -5,14 +5,17 @@ import {
   textWithPlacementAt,
 } from './keyframes.ts'
 import type { Project, TextOverlay } from './project.ts'
+import { withRoomForStyle } from './text-block-reflow.ts'
 import { isInTextBlock } from './text-block.ts'
 import { placeTextBlock } from './text-placement.ts'
 import {
+  changedText,
   styleText,
   textLoopOf,
   type TextStyle,
   textRotationOf,
   textWithRotation,
+  textWithStyle,
   updateText,
 } from './text.ts'
 
@@ -28,8 +31,16 @@ export const linkedTextIds = (project: Project, textId: string): string[] => {
 export const editLinkedTexts = (
   project: Project,
   textId: string,
-  change: (project: Project, textId: string) => Project
-): Project => linkedTextIds(project, textId).reduce(change, project)
+  change: (text: TextOverlay) => TextOverlay
+): Project => {
+  const ids = new Set(linkedTextIds(project, textId))
+  const texts = project.texts.map((text) =>
+    ids.delete(text.id) ? changedText(text, change) : text
+  )
+  if (texts.every((text, index) => text === project.texts[index]))
+    return project
+  return withRoomForStyle(project, { ...project, texts }, textId)
+}
 
 export const placeLinkedTexts = (
   project: Project,
@@ -58,10 +69,12 @@ export const styleLinkedTexts = (
   project: Project,
   textId: string,
   style: TextStyle
-): Project =>
-  editLinkedTexts(project, textId, (next, id) =>
-    styleText(next, id, id === textId ? style : { ...style, text: '' })
+): Project => {
+  const look = { ...style, text: '' }
+  return editLinkedTexts(project, textId, (text) =>
+    textWithStyle(text, text.id === textId ? style : look)
   )
+}
 
 export const resizeLinkedTexts = (
   project: Project,
