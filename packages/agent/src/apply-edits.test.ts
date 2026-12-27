@@ -224,6 +224,111 @@ test('source range validation rejects inverted, short and out-of-source edits on
   }
 })
 
+const generatedIds = () => {
+  let count = 0
+  return () => `generated-${++count}`
+}
+
+test('reports the ids each edit adds to each lane of a mixed batch', () => {
+  const base = addImported(project, [asset], () => 'c')
+  const ops: Parameters<typeof applyEdits>[1] = [
+    { op: 'add_clip', id: 'k', media: { assetId: 'a' } },
+    { op: 'split_clip', atUs: 1_000_000 },
+    { op: 'duplicate_clip', clipId: 'k', newClipId: 'k2' },
+    { op: 'trim_clip', clipId: 'k2', edge: 'end', deltaUs: -1_000_000 },
+    { op: 'move_clip', clipId: 'k2', toIndex: 0 },
+    { op: 'update_clip', clipId: 'c', volume: 1 },
+    { op: 'add_text', id: 't', text: 'Title', startUs: 0 },
+    { op: 'duplicate_text', textId: 't' },
+    { op: 'delete_item', kind: 'text', id: 't' },
+    { op: 'add_text', id: 't', text: 'Again', startUs: 0 },
+    {
+      op: 'set_captions',
+      cues: [
+        { text: 'One', startUs: 0, endUs: 1_000_000 },
+        { text: 'Two', startUs: 1_000_000, endUs: 2_000_000 },
+      ],
+    },
+    { op: 'add_filter_segment', kind: 'mono', startUs: 0 },
+    { op: 'extract_audio', clipId: 'k', audioId: 'x' },
+    { op: 'clip_to_overlay', clipId: 'k2', overlayId: 'o' },
+  ]
+  const run = (count: number) => {
+    const outcome = applyEdits(base, ops.slice(0, count), {
+      ...context,
+      newId: generatedIds(),
+    })
+    if (outcome._tag !== 'Applied') throw new Error(outcome.message)
+    return outcome
+  }
+  const lanes = (count: number) => {
+    const current = run(count).project
+    return [
+      ...current.clips.map((item) => ({ kind: 'clip', id: item.id })),
+      ...current.overlays.map((item) => ({ kind: 'overlay', id: item.id })),
+      ...current.texts.map((item) => ({ kind: 'text', id: item.id })),
+      ...current.audioClips.map((item) => ({ kind: 'audio', id: item.id })),
+      ...(current.filters ?? []).map((item) => ({
+        kind: 'filter',
+        id: item.id,
+      })),
+    ]
+  }
+  const created = run(ops.length).created
+  expect(created).toEqual(
+    ops.flatMap((_, index) => {
+      const before = lanes(index)
+      return lanes(index + 1)
+        .filter(
+          (item) =>
+            !before.some((old) => old.kind === item.kind && old.id === item.id)
+        )
+        .map((item) => ({ index, ...item }))
+    })
+  )
+  expect(created.map((item) => `${item.index} ${item.kind}`)).toEqual([
+    '0 clip',
+    '1 clip',
+    '2 clip',
+    '6 text',
+    '7 text',
+    '9 text',
+    '10 text',
+    '10 text',
+    '11 filter',
+    '12 audio',
+    '13 overlay',
+  ])
+})
+
+test('rejects an explicit id that an earlier edit generated in any lane', () => {
+  const base = addImported(project, [asset], () => 'c')
+  const media = { assetId: 'a' }
+  for (const first of [
+    { op: 'add_clip', media },
+    { op: 'add_overlay', media, startUs: 0 },
+    { op: 'add_text', text: 'Title', startUs: 0 },
+    { op: 'extract_audio', clipId: 'c' },
+  ] as const) {
+    for (const second of [
+      { op: 'add_clip', media, id: 'generated-1' },
+      { op: 'split_clip', atUs: 1_000_000, newClipId: 'generated-1' },
+    ] as const) {
+      expect(
+        applyEdits(base, [first, second], {
+          ...context,
+          newId: generatedIds(),
+        })
+      ).toEqual({
+        _tag: 'Rejected',
+        index: 1,
+        code: 'duplicate_id',
+        message: 'Id generated-1 already exists',
+      })
+    }
+  }
+})
+
 const visualAdds = [
   { op: 'add_clip', id: 'new-clip', media: { assetId: 'a' } },
   {

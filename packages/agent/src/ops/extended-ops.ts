@@ -66,7 +66,7 @@ export const handleExtendedOp = (
   return duplicateText(project, op.textId, op.newTextId ?? newId())
 }
 
-const idExists = (project: Project, id: string) =>
+export const idExists = (project: Project, id: string) =>
   project.clips.some((item) => item.id === id) ||
   project.overlays.some((item) => item.id === id) ||
   project.texts.some((item) => item.id === id) ||

@@ -5,6 +5,7 @@ import {
   MIN_SPEED,
   type Project,
 } from '@trimo/core'
+import { idExists } from './ops/extended-ops.ts'
 import { type EditOp, handleEditOp } from './ops/index.ts'
 import type { EditContext } from './ops/parts.ts'
 
@@ -164,7 +165,7 @@ const validate = (project: Project, op: EditOp, context: EditContext) => {
       : undefined
   if (op.op === 'add_clip') {
     const id = op.id
-    if (id && allIds(project).has(id))
+    if (id && idExists(project, id))
       return {
         code: 'duplicate_id' as const,
         message: `Id ${id} already exists`,
@@ -255,11 +256,7 @@ const validate = (project: Project, op: EditOp, context: EditContext) => {
       code: 'not_found' as const,
       message: `Clip ${targetId} was not found`,
     }
-  if (
-    op.op === 'split_clip' &&
-    op.newClipId &&
-    allIds(project).has(op.newClipId)
-  )
+  if (op.op === 'split_clip' && op.newClipId && idExists(project, op.newClipId))
     return {
       code: 'duplicate_id' as const,
       message: `Id ${op.newClipId} already exists`,
@@ -267,13 +264,6 @@ const validate = (project: Project, op: EditOp, context: EditContext) => {
   return undefined
 }
 
-const allIds = (project: Project) =>
-  new Set([
-    ...project.clips.map((clip) => clip.id),
-    ...project.overlays.map((item) => item.id),
-    ...project.texts.map((item) => item.id),
-    ...project.audioClips.map((item) => item.id),
-  ])
 const createdIds = (before: Project, after: Project, index: number) =>
   (
     [
@@ -283,11 +273,13 @@ const createdIds = (before: Project, after: Project, index: number) =>
       ['audio', after.audioClips, before.audioClips],
       ['filter', after.filters ?? [], before.filters ?? []],
     ] as const
-  ).flatMap(([kind, items, previous]) =>
-    items
-      .filter((item) => !previous.some((old) => old.id === item.id))
+  ).flatMap(([kind, items, previous]) => {
+    if (items === previous) return []
+    const previousIds = new Set(previous.map((item) => item.id))
+    return items
+      .filter((item) => !previousIds.has(item.id))
       .map((item) => ({ index, kind, id: item.id }))
-  )
+  })
 
 const createdLane = (op: EditOp) =>
   op.op === 'add_clip' || op.op === 'split_clip' || op.op === 'duplicate_clip'
