@@ -22,7 +22,7 @@ export type MediaReply =
 export type MediaSource = {
   kind: 'video' | 'image' | 'audio'
   visual: Blob
-  audio: Blob
+  audio: File
 }
 
 export type MediaSources = Readonly<Record<string, MediaSource | null>>

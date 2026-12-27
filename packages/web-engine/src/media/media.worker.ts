@@ -6,6 +6,7 @@ import {
   VideoSampleSink,
 } from 'mediabunny'
 import { registerHevc } from '../hevc.ts'
+import { cachedPeaks } from './peaks-file.ts'
 import { addPeaks } from './peaks.ts'
 import {
   type MediaCommand,
@@ -100,7 +101,7 @@ const pumpWaveforms = () => {
   const next = nextReady(waveformJobs)
   state.waveforms = next !== null
   if (!next) return
-  void waveform(next.source)
+  void waveform(next.source, next.assetId)
     .catch(() => null)
     .then((result) => {
       next.taken.forEach((port, index) =>
@@ -207,11 +208,21 @@ const videoThumbnails = async (
   }
 }
 
-const waveform = async (source: MediaSource) => {
+const waveform = async (source: MediaSource, assetId: string) => {
   if (source.kind === 'image') return null
+  const peaks = await cachedPeaks(
+    assetId,
+    source.audio,
+    () => measurePeaks(source.audio),
+    () => sources.has(assetId)
+  )
+  return peaks && { peaksPerSecond: PEAKS_PER_SECOND, peaks }
+}
+
+const measurePeaks = async (audio: File) => {
   const input = new Input({
     formats: ALL_FORMATS,
-    source: new BlobSource(source.audio),
+    source: new BlobSource(audio),
   })
   try {
     const track = await input.getPrimaryAudioTrack()
@@ -234,7 +245,7 @@ const waveform = async (source: MediaSource) => {
       )
       sample.close()
     }
-    return { peaksPerSecond: PEAKS_PER_SECOND, peaks }
+    return peaks
   } finally {
     input.dispose()
   }

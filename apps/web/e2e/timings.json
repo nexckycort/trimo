@@ -58,6 +58,7 @@
     "e2e/transcript.e2e.ts": 10630,
     "e2e/video-audio.e2e.ts": 3883,
     "e2e/visual-tools.e2e.ts": 13141,
-    "e2e/voice-over.e2e.ts": 6756
+    "e2e/voice-over.e2e.ts": 6756,
+    "e2e/waveform-cache.e2e.ts": 5000
   }
 }
