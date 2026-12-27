@@ -1,4 +1,4 @@
-import { deflateSync } from 'node:zlib'
+import { crc32, deflateSync } from 'node:zlib'
 
 export type Contour = [number, number][]
 
@@ -203,17 +203,3 @@ const chunk = (type: string, data: Uint8Array) => {
   out.writeUInt32BE(crc32(body), body.length + 4)
   return out
 }
-
-const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
-  let c = n
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
-  return c >>> 0
-})
-
-const crc32 = (bytes: Uint8Array) =>
-  (bytes.reduce(
-    (c, byte) => CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8),
-    0xffffffff
-  ) ^
-    0xffffffff) >>>
-  0

@@ -60,6 +60,9 @@ jobs:
             media3=true
           fi
           echo "media3=$media3" >> "$GITHUB_OUTPUT"
+          if [ "$all" = true ] || grep -qxF '.github/workflows/mobile-release.yml' <<< "$changed"; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -73,11 +76,20 @@ jobs:
               { "name": "web-audio", "dir": "packages/web-audio", "filter": "@trimo/web-audio", "paths": "packages/web-audio|packages/core" },
               { "name": "web-engine", "dir": "packages/web-engine", "filter": "@trimo/web-engine", "paths": "packages/web-engine|packages/web-audio|packages/core" },
               { "name": "theme", "dir": "packages/theme", "filter": "@trimo/theme", "paths": "packages/theme", "test": false },
-              { "name": "i18n", "dir": "packages/i18n", "filter": "@trimo/i18n", "paths": "packages/i18n", "test": false },
-              { "name": "mobile-e2e", "dir": "apps/mobile/e2e", "filter": "@trimo/mobile-e2e", "paths": "apps/mobile/e2e", "test": false },
+              { "name": "i18n", "dir": "packages/i18n", "filter": "@trimo/i18n", "paths": "packages/i18n" },
+              { "name": "mobile-e2e", "dir": "apps/mobile/e2e", "filter": "@trimo/mobile-e2e", "paths": "apps/mobile/e2e|packages/core", "test": false },
               { "name": "web", "dir": "apps/web", "filter": "@trimo/web", "paths": "apps/web|packages/agent|packages/core|packages/web-engine|packages/web-audio|packages/i18n|packages/theme", "build": true },
-              { "name": "landing", "dir": "apps/landing", "filter": "@trimo/landing", "paths": "apps/landing", "build": true, "test": false }
+              { "name": "landing", "dir": "apps/landing", "filter": "@trimo/landing", "paths": "apps/landing|packages/core", "build": true, "test": false }
             ]
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.diff.outputs.release == 'true'
+        with:
+          bun-version: '1.5.0'
+
+      - name: Check mobile release planning
+        if: steps.diff.outputs.release == 'true'
+        run: bun test scripts/release/plan-mobile.test.ts
 
   quality:
     name: ${{ matrix.project.name }}

@@ -48,13 +48,11 @@ jobs:
             ]);
             // Keep this aligned with the repo's test entrypoints and test-only support files.
             const testExcludePathspecs = [
-              ":(glob,exclude)**/__tests__/**",
               ":(glob,exclude)**/test/**",
               ":(glob,exclude)**/tests/**",
               ":(glob,exclude)**/*.test.*",
-              ":(glob,exclude)**/*.spec.*",
-              ":(glob,exclude)**/*.browser.*",
-              ":(glob,exclude)**/*.integration.*",
+              ":(glob,exclude)**/*.e2e.*",
+              ":(glob,exclude)**/*.test-support.*",
             ];
 
             const sumNumstat = (text) =>
@@ -116,10 +114,6 @@ jobs:
                 `Fetched head SHA ${resolvedHeadSha} does not match pull request head SHA ${headSha}; using fetched ref for sizing.`,
               );
             }
-
-            execFileSync("git", ["cat-file", "-e", `${baseSha}^{commit}`], {
-              stdio: "inherit",
-            });
 
             const diffArgs = [
               "diff",

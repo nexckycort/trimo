@@ -40,7 +40,7 @@ runs:
       uses: actions/cache/restore@v4
       with:
         path: ${{ env.ANDROID_BUILD_CACHE }}
-        key: android-${{ inputs.variant }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/package.json', '.github/actions/build-android/action.yml') }}
+        key: android-${{ inputs.variant }}-${{ hashFiles('apps/mobile/pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/package.json', '.github/actions/build-android/action.yml') }}
         restore-keys: android-${{ inputs.variant }}-
 
     # On main the build only fills the cache.

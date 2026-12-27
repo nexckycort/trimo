@@ -95,7 +95,7 @@ case "$command" in
     if [ "$command" = build ]; then
       native build "$platform" "$status" "$code" "$release ($platform build)"
     elif [ "$platform" = android ]; then
-      native store_submission android "$status" "$code" "$release to Play (internal + closed)" play
+      native store_submission android "$status" "$code" "$release to Play" play
     else
       native store_submission ios "$status" "$code" "$release to TestFlight" testflight
     fi

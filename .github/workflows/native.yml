@@ -5,6 +5,7 @@ on:
     # `closed` starts a run with no jobs whose concurrency group cancels the builds still running for that pull request.
     types: [opened, synchronize, reopened, closed]
     paths:
+      - 'apps/mobile/pnpm-lock.yaml'
       - 'apps/mobile/modules/**'
       - 'apps/mobile/app.config.ts'
       - 'apps/mobile/package.json'
@@ -16,7 +17,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'pnpm-lock.yaml'
+      - 'apps/mobile/pnpm-lock.yaml'
       - 'apps/mobile/app.config.ts'
       - 'apps/mobile/package.json'
       - '.github/actions/build-android/**'
@@ -128,7 +129,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/xcode-cas
-          key: ios-compiled-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/package.json') }}
+          key: ios-compiled-${{ hashFiles('apps/mobile/pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/package.json') }}
           restore-keys: ios-compiled-
       # On main the build only fills the cache.
       - name: Prebuild
