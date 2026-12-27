@@ -66,7 +66,7 @@ export const useTransferServer = (projectId?: string) => {
       return
     }
     const assets = Object.values(loaded.project.assets)
-    ensureProxies(assets)
+    ensureProxies(loaded.project)
     dispatch({
       _tag: 'Received',
       projectId: id,

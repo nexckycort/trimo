@@ -3,7 +3,6 @@ import {
   createHistory,
   createProject,
   type History,
-  pictureAssets,
   type Project,
 } from '@trimo/core'
 import { TrimoEngine } from 'trimo-engine'
@@ -147,8 +146,7 @@ export const currentSelection = (state: EditorState) =>
 useEditor.subscribe((state, previous) => {
   const project = state.history.present
   if (project === previous.history.present) return
-  if (project.assets !== previous.history.present.assets)
-    ensureProxies(Object.values(pictureAssets(project)))
+  if (project.assets !== previous.history.present.assets) ensureProxies(project)
   if (project.clips !== previous.history.present.clips)
     ensureStabilization(project)
   const opened =

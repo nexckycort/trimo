@@ -23,14 +23,16 @@ import {
 import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import { useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { TrimoEngine } from 'trimo-engine'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
+import { discardPicks, preparePickedVideo } from '@/editor/proxy-store'
+import { nextWarmupVideo } from '@/editor/proxy-warmup'
 import { strings } from '@/i18n/strings'
 import { busyUntilEditorOpens, busyWhile } from '@/lib/busy'
-import { deleteMediaFiles } from '@/lib/media-cleanup'
 import { saveProject } from '@/lib/project-storage'
 import {
   pickForSlot,
@@ -72,14 +74,29 @@ export function FillTemplateScreen({
     active.set(index)
     setSelected(index)
   }
+  const committed = useRef(false)
 
   const fits = pickFits(source, picks)
   const firstTooShort = fits.indexOf(false)
+  const firstVideo = fits[0] ? picks[0] : undefined
+  useEffect(() => {
+    preparePickedVideo(firstVideo)
+  }, [firstVideo])
+
+  const secondVideo = fits[1]
+    ? nextWarmupVideo(firstVideo, picks[1])
+    : undefined
+  useEffect(() => {
+    const cancel = preparePickedVideo(secondVideo)
+    return () => {
+      if (!committed.current) cancel?.()
+    }
+  }, [secondVideo])
 
   const replacePicks = async (next: Picks) => {
     setPicks(next)
     await savePicks(template.id, next)
-    deleteMediaFiles(droppedPicks(picks, next))
+    discardPicks(droppedPicks(picks, next))
   }
 
   const selectAll = async () => {
@@ -115,16 +132,18 @@ export function FillTemplateScreen({
   const start = async () => {
     const project = startedFrom(template, picks)
     if (!project) return
-    await busyWhile(async () => {
-      await saveProject(
-        builtIn
-          ? syncNestedLayers(await withNestedStills(arrangePicks(project)))
-          : project
-      )
+    committed.current = true
+    const filled = await busyWhile(async () => {
+      const arranged = builtIn
+        ? syncNestedLayers(await withNestedStills(arrangePicks(project)))
+        : project
+      await saveProject(arranged)
       await markFromTemplate(project.id, template.id)
       forgetPicks(template.id)
+      return arranged
     })
-    busyUntilEditorOpens()
+    busyUntilEditorOpens(filled, base)
+    TrimoEngine.traceBegin('open-project')
     replace({
       pathname: '/template-editor/[id]',
       params: { id: project.id },

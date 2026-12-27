@@ -1,10 +1,13 @@
-import type { Asset } from '@trimo/core'
+import { type Asset, isGalleryUri, type Project } from '@trimo/core'
 import { File, Paths } from 'expo-file-system'
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { backgroundJobs } from '@/lib/job-queue'
+import { deleteMediaFiles } from '@/lib/media-cleanup'
 import { reportAndReturn } from '@/lib/nexo'
 import { createProxyLanes } from './proxy-lanes'
+import { proxyOrder } from './proxy-order'
+import { createProxyWarmup } from './proxy-warmup'
 
 export const useProxies = create<{
   uris: Record<string, string>
@@ -24,6 +27,7 @@ export const hurryProxies = lanes.pair
 
 const queued = new Map<string, Promise<string | null>>()
 const finished = new Map<string, string>()
+const sources = new Map<string, string>()
 
 export const proxyOf = async (assetId: string) =>
   useProxies.getState().uris[assetId] ??
@@ -37,7 +41,10 @@ export const skipProxies = () =>
   }))
 
 export const forgetProxies = (assetIds: ReadonlySet<string>) => {
-  assetIds.forEach((id) => finished.delete(id))
+  assetIds.forEach((id) => {
+    finished.delete(id)
+    sources.delete(id)
+  })
   useProxies.setState((state) => ({
     uris: Object.fromEntries(
       Object.entries(state.uris).filter(([id]) => !assetIds.has(id))
@@ -45,54 +52,103 @@ export const forgetProxies = (assetIds: ReadonlySet<string>) => {
   }))
 }
 
-export const ensureProxies = (assets: Iterable<Asset>) => {
+export const ensureProxies = (project: Project) => {
+  const order = proxyOrder(project)
   const state = useProxies.getState()
-  const pending = [...assets].filter(
-    (asset) =>
-      asset.kind === 'video' &&
-      !(asset.id in state.uris) &&
-      !queued.has(asset.id) &&
-      !finished.has(asset.id)
-  )
-  const ready = Object.fromEntries(
-    pending.flatMap((asset) => {
-      const file = new File(Paths.document, 'proxies', `${asset.id}.mp4`)
-      return file.exists && file.size > 0 ? [[asset.id, file.uri]] : []
-    })
-  )
-  if (Object.keys(ready).length > 0)
-    useProxies.setState({ uris: { ...state.uris, ...ready } })
-  const missing = pending.filter((asset) => !(asset.id in ready))
-  if (missing.length === 0) return
-  useProxies.setState((current) => ({
-    progress: {
-      ...current.progress,
-      ...Object.fromEntries(missing.map((asset) => [asset.id, 0])),
-    },
-  }))
-  missing.forEach((asset) => {
-    const job = lanes.run(asset).catch(reportAndReturn('engine-proxy', null))
+  const uris = { ...state.uris }
+  const progress = { ...state.progress }
+  let scheduled = false
+  let stale = false
+  order.videos.forEach((asset) => {
+    const identity = sourceIdentity(asset)
+    if (sources.get(asset.id) === identity) return
+    sources.set(asset.id, identity)
+    stale = stale || asset.id in uris
+    delete uris[asset.id]
+    delete progress[asset.id]
+    finished.delete(asset.id)
+    const cached = cachedProxy(asset)
+    if (cached) {
+      queued.delete(asset.id)
+      uris[asset.id] = cached
+      stale = true
+      return
+    }
+    const early = !scheduled || asset.id === order.earlyId
+    scheduled = true
+    progress[asset.id] = 0
+    const job =
+      warmup.get(asset.id) ??
+      lanes
+        .run(asset)
+        .then((uri) => validProxy(asset, uri))
+        .catch(reportAndReturn('engine-proxy', null))
     queued.set(asset.id, job)
     void job.then((uri) => {
+      if (queued.get(asset.id) !== job) return
       queued.delete(asset.id)
       if (uri) finished.set(asset.id, uri)
-      if (!uri)
+      if (!uri) {
+        sources.delete(asset.id)
         useProxies.setState((current) => ({
           skipped: [...current.skipped, asset.id],
         }))
-      if (queued.size > 0) return setProgress(asset.id, 1)
+      }
+      if (queued.size > 0 && !early) return setProgress(asset.id, 1)
       // Published together: each change rebuilds the preview, and one made as the next proxy starts stalls the player's release.
-      const uris = Object.fromEntries(finished)
+      const ready = Object.fromEntries(finished)
       finished.clear()
       useProxies.setState((current) => ({
-        progress: {},
-        ...(Object.keys(uris).length > 0 && {
-          uris: { ...current.uris, ...uris },
+        progress: queued.size > 0 ? { ...current.progress, [asset.id]: 1 } : {},
+        ...(Object.keys(ready).length > 0 && {
+          uris: { ...current.uris, ...ready },
         }),
       }))
     })
   })
+  useProxies.setState(stale ? { progress, uris } : { progress })
 }
+
+const sourceIdentity = (asset: Asset) => {
+  if (isGalleryUri(asset.uri))
+    return JSON.stringify([asset.id, asset.uri, asset.durationUs])
+  const source = new File(asset.uri)
+  return JSON.stringify([
+    asset.id,
+    asset.uri,
+    source.size,
+    source.modificationTime,
+    asset.durationUs,
+  ])
+}
+
+const cachedProxy = (asset: Asset) => {
+  if (TrimoEngine.cachedProxy)
+    return TrimoEngine.cachedProxy(asset.id, asset.durationUs)
+  const file = new File(Paths.document, 'proxies', `${asset.id}.mp4`)
+  return file.exists && file.size > 0 ? file.uri : null
+}
+
+const validProxy = async (asset: Asset, uri: string) => {
+  const probe = await TrimoEngine.probeVideo(uri)
+  return Math.abs(probe.durationUs - asset.durationUs) <= 50_000 ? uri : null
+}
+
+const generateProxy = (asset: Asset) =>
+  TrimoEngine.createProxy(asset.uri, asset.id)
+    .then((uri) => validProxy(asset, uri))
+    .catch(reportAndReturn('engine-proxy', null))
+
+const warmup = createProxyWarmup(
+  backgroundJobs,
+  generateProxy,
+  deleteMediaFiles
+)
+
+export const preparePickedVideo = (asset: Asset | undefined) =>
+  TrimoEngine.cachedProxy ? warmup.start(asset) : undefined
+
+export const discardPicks = warmup.discard
 
 const setProgress = (assetId: string, progress: number) =>
   useProxies.setState((state) => ({
