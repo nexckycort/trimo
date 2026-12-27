@@ -1,9 +1,13 @@
 import type { ExportOptions } from '@trimo/core'
 
 const US_PER_SECOND = 1_000_000
+const WITHIN_THE_MICROSECOND = 0.999
 
 export const frameTimeUs = (index: number, fps: number) =>
   Math.round((index * US_PER_SECOND) / fps)
+
+export const sampleSeconds = (sourceUs: number) =>
+  (sourceUs + WITHIN_THE_MICROSECOND) / US_PER_SECOND
 
 export const frameCount = (durationUs: number, fps: number) =>
   Math.max(0, Math.ceil(((durationUs - 0.5) * fps) / US_PER_SECOND))

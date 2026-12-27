@@ -1,10 +1,13 @@
 import { expect, test } from 'bun:test'
 import { AUDIO_BITRATE, type ExportOptions } from '@trimo/core'
+import { frameIndexAt, planCuts, sourceTimeAt } from '../scheduling.ts'
 import {
   exportProgress,
   frameCount,
+  frameTimeUs,
   frameTiming,
   resolveOptions,
+  sampleSeconds,
 } from './timing.ts'
 
 const options: ExportOptions = {
@@ -27,6 +30,59 @@ test('frame boundaries round independently and stop at the final microsecond', (
   expect(frameCount(33_334, 30)).toBe(2)
   expect(frameTiming(1, 30, 33_334).duration).toBe(1)
   expect(frameCount(0, 30)).toBe(0)
+})
+
+const sampledFrames = (fps: number, inUs: number, outUs: number) => {
+  const startsUs = Array.from(
+    { length: 400 },
+    (_, index) => (index * 1_000_000) / fps
+  )
+  const previewFrames = startsUs.map((startUs) => ({
+    timestamp: Math.trunc(startUs),
+    duration: null,
+  }))
+  const [cut] = planCuts([
+    { kind: 'video', uri: 'a', startUs: 0, inUs, outUs, speed: 1 },
+  ])
+  return Array.from({ length: frameCount(outUs - inUs, fps) }, (_, index) => {
+    const sourceUs = sourceTimeAt(cut!, frameTimeUs(index, fps))
+    return {
+      exported: startsUs.findLastIndex(
+        (startUs) => startUs / 1_000_000 <= sampleSeconds(sourceUs)
+      ),
+      previewed: frameIndexAt(previewFrames, sourceUs),
+    }
+  })
+}
+
+test.each([
+  24_000 / 1001,
+  24,
+  25,
+  30_000 / 1001,
+  30,
+  50,
+  60_000 / 1001,
+  60,
+  120,
+])('an export at the %d fps of its source shows every frame once', (fps) => {
+  for (const first of [0, 1, 2, 7]) {
+    const inUs = frameTimeUs(first, fps)
+    const outUs = inUs + frameTimeUs(300, fps)
+    expect(
+      sampledFrames(fps, inUs, outUs).map((frame) => frame.exported)
+    ).toEqual(Array.from({ length: 300 }, (_, index) => first + index))
+  }
+})
+
+test('the export picks the frame the preview shows, wherever the clip is cut', () => {
+  for (const inUs of [0, 1, 16_666, 16_667, 33_333, 41_708, 123_457, 999_999])
+    for (const fps of [24_000 / 1001, 25, 30_000 / 1001, 30, 60])
+      expect(
+        sampledFrames(fps, inUs, inUs + 2_000_000).filter(
+          (frame) => frame.exported !== frame.previewed
+        )
+      ).toEqual([])
 })
 
 test('progress is the completed fraction of composition time', () => {

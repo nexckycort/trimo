@@ -1,3 +1,4 @@
+import { ALL_FORMATS, BlobSource, EncodedPacketSink, Input } from 'mediabunny'
 import type { Page } from 'playwright'
 
 export const videoFrame = async (page: Page, path: string, seconds: number) => {
@@ -63,4 +64,98 @@ export const changedPixels = (
       ).length
     },
     { shots: [first, second], side: region }
+  )
+
+const encodedVideo = async (path: string) => {
+  const input = new Input({
+    formats: ALL_FORMATS,
+    source: new BlobSource(Bun.file(path)),
+  })
+  const track = await input.getPrimaryVideoTrack()
+  const config = await track?.getDecoderConfig()
+  const description = config?.description
+  if (!track || !config || !ArrayBuffer.isView(description))
+    throw new Error(`No H.264 video in ${path}`)
+  const chunks: { type: 'key' | 'delta'; timestamp: number; data: string }[] =
+    []
+  for await (const packet of new EncodedPacketSink(track).packets())
+    chunks.push({
+      type: packet.type,
+      timestamp: packet.microsecondTimestamp,
+      data: Buffer.from(packet.data).toString('base64'),
+    })
+  input.dispose()
+  return {
+    codec: config.codec,
+    description: Buffer.from(
+      description.buffer,
+      description.byteOffset,
+      description.byteLength
+    ).toString('base64'),
+    chunks,
+  }
+}
+
+export const closestFrames = async (
+  page: Page,
+  exported: string,
+  source: string
+) =>
+  page.evaluate(
+    async (videos) => {
+      const canvas = new OffscreenCanvas(360, 640)
+      const context = canvas.getContext('2d', { willReadFrequently: true })!
+      const pictures = async (video: typeof videos.source) => {
+        const shots: Uint8ClampedArray[] = []
+        const decoder = new VideoDecoder({
+          output: (frame) => {
+            context.drawImage(frame, 0, 0, canvas.width, canvas.height)
+            frame.close()
+            shots.push(
+              context.getImageData(0, 0, canvas.width, canvas.height).data
+            )
+          },
+          error: (error) => console.error(error),
+        })
+        decoder.configure({
+          codec: video.codec,
+          description: Uint8Array.from(atob(video.description), (letter) =>
+            letter.charCodeAt(0)
+          ),
+        })
+        for (const chunk of video.chunks)
+          decoder.decode(
+            new EncodedVideoChunk({
+              ...chunk,
+              data: Uint8Array.from(atob(chunk.data), (letter) =>
+                letter.charCodeAt(0)
+              ),
+            })
+          )
+        await decoder.flush()
+        decoder.close()
+        return shots
+      }
+      const exportedShots = await pictures(videos.exported)
+      const sourceShots = await pictures(videos.source)
+      return exportedShots.map((shot, at) => {
+        const original = sourceShots[at]
+        if (!original) return -1
+        const closer = [at - 1, at + 1].find((index) => {
+          const score = sourceShots[index]?.reduce((total, value, pixel) => {
+            const own = original[pixel] ?? 0
+            const seen = shot[pixel] ?? 0
+            return Math.abs(value - own) < 40
+              ? total
+              : total + Math.abs(value - seen) - Math.abs(own - seen)
+          }, 0)
+          return score !== undefined && score < 0
+        })
+        return closer ?? at
+      })
+    },
+    {
+      exported: await encodedVideo(exported),
+      source: await encodedVideo(source),
+    }
   )

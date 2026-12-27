@@ -10,6 +10,7 @@ import type { ImageLayer, VideoLayer } from '../compose/layers.ts'
 import { loadMatteImage } from '../cutout/effect.ts'
 import { fetchBlob } from '../images.ts'
 import type { Renderer } from '../renderer.ts'
+import { sampleSeconds } from './timing.ts'
 
 type Media = Blob | string
 
@@ -110,7 +111,7 @@ const videoReader = async (
     samples = new VideoSampleSink(track).samplesAtTimestamps(
       (function* () {
         for (let frame = frames.first; frame < frames.last; frame++)
-          yield frames.sourceUs(frame) / 1_000_000
+          yield sampleSeconds(frames.sourceUs(frame))
       })()
     )
   } catch (error) {

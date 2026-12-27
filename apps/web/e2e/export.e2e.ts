@@ -11,6 +11,7 @@ import {
   media,
 } from './support/app'
 import { exportedFile, withoutPickers } from './support/export'
+import { closestFrames } from './support/frames'
 
 const hintOf = async (select: Locator) =>
   select
@@ -87,6 +88,22 @@ await gpuFlow(
     expect(Math.abs((await input.computeDuration()) - 8)).toBeLessThan(0.1)
     input.dispose()
     console.log('ok: exported 8 s of H.264 with audio')
+  },
+  { timeoutMs: 120_000 }
+)
+
+await gpuFlow(
+  'exporting at the frame rate of the source keeps every frame once',
+  async (page) => {
+    const source = `${media}/trimo-e2e-a.mp4`
+    await withoutPickers(page)
+    await openEditorWith(page, source)
+    await expectProject(page, (p) => p.clips.length === 1, 'imported a clip')
+    const download = await exportedFile(page)
+    expect(await closestFrames(page, await download.path(), source)).toEqual(
+      Array.from({ length: 120 }, (_, index) => index)
+    )
+    console.log('ok: exported the 120 frames of the source in order')
   },
   { timeoutMs: 120_000 }
 )
