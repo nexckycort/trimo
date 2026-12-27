@@ -15,7 +15,7 @@ case $cmd in
       sleep 1
       adb shell am start -W -n $pkg/.MainActivity | awk '/TotalTime/ {print $2}'
       sleep 2
-    done | sort -n | awk '{a[NR]=$1} END {printf "cold start ms: median=%d min=%d max=%d runs=%d\n", a[int((NR+1)/2)], a[1], a[NR], NR}'
+    done | sort -n | awk '{a[NR]=$1} END {printf "cold start ms: median=%g min=%d max=%d runs=%d\n", (a[int((NR+1)/2)] + a[int((NR+2)/2)])/2, a[1], a[NR], NR}'
     ;;
   drag)
     # Timeline row at 83.5% of the screen height; one slow drag each way, 10 s in total.

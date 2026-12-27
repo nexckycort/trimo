@@ -37,16 +37,21 @@ class GestureService : AccessibilityService() {
 
   private fun perform(durationMs: Long, onMoved: () -> Unit, vararg strokes: GestureDescription.StrokeDescription) {
     val done = CountDownLatch(1)
+    var cancelled = false
     val gesture = GestureDescription.Builder().apply { strokes.forEach(::addStroke) }.build()
     val callback = object : GestureResultCallback() {
       override fun onCompleted(gestureDescription: GestureDescription?) = done.countDown()
 
-      override fun onCancelled(gestureDescription: GestureDescription?) = done.countDown()
+      override fun onCancelled(gestureDescription: GestureDescription?) {
+        cancelled = true
+        done.countDown()
+      }
     }
     check(dispatchGesture(gesture, callback, null)) { "The gesture was not dispatched" }
     SystemClock.sleep(durationMs)
     onMoved()
-    done.await(durationMs + TIMEOUT_MS, TimeUnit.MILLISECONDS)
+    check(done.await(durationMs + TIMEOUT_MS, TimeUnit.MILLISECONDS)) { "The gesture timed out" }
+    check(!cancelled) { "The gesture was cancelled" }
   }
 
   private fun line(fromX: Float, toX: Float, y: Float) = Path().apply {

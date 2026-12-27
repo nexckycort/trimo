@@ -88,11 +88,9 @@ class Editor {
     awaitProjects()
   }
 
-  fun tapProject(name: String) = tap(name)
-
   fun openEditor(scope: MacrobenchmarkScope, project: String) {
     showProjects(scope)
-    tapProject(project)
+    tap(project)
     awaitEditor()
     waitIdle(SETTLE_MS)
   }
@@ -154,7 +152,9 @@ class Editor {
 
   fun pssMb(): Double {
     val meminfo = device.executeShellCommand("dumpsys meminfo ${Bench.TARGET}")
-    val kb = TOTAL_PSS.find(meminfo)?.groupValues?.get(1)?.toDoubleOrNull() ?: return 0.0
+    val kb = checkNotNull(TOTAL_PSS.find(meminfo)?.groupValues?.get(1)?.toDoubleOrNull()) {
+      "No total PSS for ${Bench.TARGET}"
+    }
     return kb / 1024
   }
 

@@ -63,10 +63,12 @@ class TrimoBenchmark {
     editor.waitIdle(BACKGROUND_WORK_MS)
   }
 
-  @Test fun t03_coldStart() = benchmark.measureRepeated(
+  @Test fun t03_coldStart() = coldStart(CompilationMode.Ignore())
+
+  private fun coldStart(mode: CompilationMode) = benchmark.measureRepeated(
     packageName = Bench.TARGET,
     metrics = listOf(StartupTimingMetric(), FullyDrawnMetric()),
-    compilationMode = CompilationMode.Ignore(),
+    compilationMode = mode,
     startupMode = StartupMode.COLD,
     iterations = 8,
     setupBlock = {
@@ -81,21 +83,7 @@ class TrimoBenchmark {
 
   @Test fun t13_coldStartCompiled() {
     assumeTrue(InstrumentationRegistry.getArguments().getString("trimo.baselineProfile") == "true")
-    benchmark.measureRepeated(
-      packageName = Bench.TARGET,
-      metrics = listOf(StartupTimingMetric(), FullyDrawnMetric()),
-      compilationMode = CompilationMode.Partial(BaselineProfileMode.Require),
-      startupMode = StartupMode.COLD,
-      iterations = 8,
-      setupBlock = {
-        editor.showProjects(this)
-        editor.home()
-      },
-    ) {
-      startActivityAndWait()
-      editor.awaitProjects()
-      SystemClock.sleep(500)
-    }
+    coldStart(CompilationMode.Partial(BaselineProfileMode.Require))
   }
 
   @Test fun t04_openProjectAfterLaunch() = measure(
@@ -110,7 +98,7 @@ class TrimoBenchmark {
       editor.waitIdle(SETTLE_MS)
     },
   ) {
-    editor.tapProject(Bench.SIMPLE)
+    editor.tap(Bench.SIMPLE)
     editor.awaitEditor()
     SystemClock.sleep(3_000)
   }
@@ -125,7 +113,7 @@ class TrimoBenchmark {
       editor.waitIdle(SETTLE_MS)
     },
   ) {
-    editor.tapProject(Bench.SIMPLE)
+    editor.tap(Bench.SIMPLE)
     editor.awaitEditor()
     SystemClock.sleep(3_000)
   }

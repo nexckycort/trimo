@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises'
+import { mkdir, open } from 'node:fs/promises'
 import path from 'node:path'
 import { $ } from 'bun'
 import {
@@ -11,6 +11,7 @@ import {
   setTransitionForAll,
   toProjectArchive,
 } from '../../packages/core/src/index.ts'
+import { writeZip } from '../../packages/core/src/project-zip/index.ts'
 
 const CLIP_SECONDS = 4
 const CLIPS = 10
@@ -69,113 +70,30 @@ const layered = (project: Project) =>
     'Layered project'
   )
 
-const crcTable = Uint32Array.from({ length: 256 }, (_, index) =>
-  Array.from({ length: 8 }).reduce<number>(
-    (value) => (value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1),
-    index
-  )
-)
-
-const crc32 = (data: Uint8Array) =>
-  ~data.reduce(
-    (crc, byte) => crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8),
-    0xffffffff
-  ) >>> 0
-
-const header = (signature: number, fields: [bytes: 2 | 4, value: number][]) => {
-  const view = new DataView(
-    new ArrayBuffer(4 + fields.reduce((size, [bytes]) => size + bytes, 0))
-  )
-  view.setUint32(0, signature, true)
-  fields.reduce((offset, [bytes, value]) => {
-    if (bytes === 2) view.setUint16(offset, value, true)
-    else view.setUint32(offset, value, true)
-    return offset + bytes
-  }, 4)
-  return new Uint8Array(view.buffer)
-}
-
-const byteLength = (parts: Uint8Array[]) =>
-  parts.reduce((size, part) => size + part.length, 0)
-
-const storedZip = (files: { path: string; data: Uint8Array }[]) => {
-  const named = files.map((file) => ({
-    name: new TextEncoder().encode(file.path),
-    data: file.data,
-    crc: crc32(file.data),
-  }))
-  const entries = named.map((entry, index) => ({
-    ...entry,
-    offset: named
-      .slice(0, index)
-      .reduce(
-        (offset, before) =>
-          offset + 30 + before.name.length + before.data.length,
-        0
-      ),
-  }))
-  const sizes = (entry: (typeof entries)[number]): [2 | 4, number][] => [
-    [2, 0],
-    [2, 0],
-    [2, 0],
-    [2, 0],
-    [4, entry.crc],
-    [4, entry.data.length],
-    [4, entry.data.length],
-    [2, entry.name.length],
-    [2, 0],
-  ]
-  const local = entries.flatMap((entry) => [
-    header(0x04034b50, [[2, 20], ...sizes(entry)]),
-    entry.name,
-    entry.data,
-  ])
-  const central = entries.flatMap((entry) => [
-    header(0x02014b50, [
-      [2, 20],
-      [2, 20],
-      ...sizes(entry),
-      [2, 0],
-      [2, 0],
-      [2, 0],
-      [4, 0],
-      [4, entry.offset],
-    ]),
-    entry.name,
-  ])
-  return new Blob([
-    ...local,
-    ...central,
-    header(0x06054b50, [
-      [2, 0],
-      [2, 0],
-      [2, entries.length],
-      [2, entries.length],
-      [4, byteLength(central)],
-      [4, byteLength(local)],
-      [2, 0],
-    ]),
-  ])
-}
-
 const writeArchive = async (project: Project) => {
   const archive = toProjectArchive(project, { appVersion: 'bench', now: 0 })
-  const media = await Promise.all(
-    archive.media.map(async (entry) => ({
-      path: entry.path,
-      data: await Bun.file(entry.uri).bytes(),
-    }))
-  )
-  const encoder = new TextEncoder()
   const file = path.join(assetsDir, `${project.id}.trimo`)
-  await Bun.write(
-    file,
-    storedZip([
-      { path: 'manifest.json', data: encoder.encode(archive.manifest) },
-      { path: 'project.json', data: encoder.encode(archive.project) },
-      ...media,
-    ])
-  )
+  const output = await open(file, 'w')
+  try {
+    await writeZip(
+      async (position, data) => {
+        const result = await output.write(data, 0, data.length, position)
+        if (result.bytesWritten !== data.length)
+          throw new Error('Incomplete archive write')
+      },
+      [
+        { path: 'manifest.json', blob: new Blob([archive.manifest]) },
+        { path: 'project.json', blob: new Blob([archive.project]) },
+        ...archive.media.map((entry) => ({
+          path: entry.path,
+          blob: Bun.file(entry.uri),
+        })),
+      ],
+      new Date(1980, 0, 1)
+    )
+  } finally {
+    await output.close()
+  }
   console.log(file, Bun.file(file).size)
 }
 

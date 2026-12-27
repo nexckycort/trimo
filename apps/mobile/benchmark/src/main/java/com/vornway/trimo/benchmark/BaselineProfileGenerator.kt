@@ -27,7 +27,7 @@ class BaselineProfileGenerator {
       editor.waitIdle(IMPORT_IDLE_MS)
       editor.showProjects(this)
     }
-    editor.tapProject(Bench.SIMPLE)
+    editor.tap(Bench.SIMPLE)
     editor.awaitEditor()
     SystemClock.sleep(2_000)
     editor.scrub(0.8f, 0.3f, 1_500, 300)

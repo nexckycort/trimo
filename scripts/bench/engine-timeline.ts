@@ -89,7 +89,9 @@ for (const [clips, songs] of [
   [1000, 1000],
 ] as const) {
   const project = roughCut(clips, songs, true)
-  toEngineTimeline(project).audio.forEach((audio, index) =>
+  const timeline = toEngineTimeline(project)
+  deepStrictEqual(timeline.audio.length, songs)
+  timeline.audio.forEach((audio, index) =>
     deepStrictEqual(audio.duck?.ranges, expectedRanges(project, index))
   )
   const ducked = measure(project)

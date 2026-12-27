@@ -27,6 +27,7 @@ for device in $devices; do
 done
 
 mkdir -p "$out"
+status=0
 "$gcloud" firebase test android run --project "$project" --type instrumentation \
   --app "$(find "$apks" -name app-release.apk | head -1)" \
   --test "$(find "$apks" -name benchmark-release.apk | head -1)" \
@@ -35,7 +36,7 @@ mkdir -p "$out"
   --no-record-video --no-performance-metrics --no-auto-google-login \
   --directories-to-pull /sdcard/Android/media/com.vornway.trimo.benchmark \
   --environment-variables '^;^androidx.benchmark.suppressErrors=EMULATOR,LOW-BATTERY;androidx.benchmark.dropShaders.enable=false;trimo.baselineProfile=true' \
-  2>&1 | tee "$out/testlab.log" || true
+  2>&1 | tee "$out/testlab.log" || status=$?
 
 if grep -q TEST_QUOTA_EXCEEDED "$out/testlab.log"; then
   echo >&2 "testlab: today's Test Lab quota is used up, so nothing ran. Try again tomorrow, or use a virtual device: TRIMO_PERF_DEVICES=\"MediumPhone.arm:34\""
@@ -45,3 +46,4 @@ fi
 bucket=$(grep -o 'test-lab-[a-z0-9-]*' "$out/testlab.log" | head -1)
 "$gcloud" storage cp --recursive --project "$project" "gs://$bucket/$run/*" "$out" >/dev/null
 bun "$root/scripts/bench/summarize.ts" "$out" | tee "$out/summary.md"
+exit "$status"

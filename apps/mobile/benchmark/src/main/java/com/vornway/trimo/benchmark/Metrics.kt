@@ -11,10 +11,12 @@ class SectionMetric(private val section: String, private val label: String) : Tr
       .query("SELECT dur FROM slice WHERE name = 'trimo:$section' AND dur >= 0")
       .map { it.long("dur") / 1e6 }
       .toList()
+    val count = Measurement("${label}Count", durations.size.toDouble())
+    if (durations.isEmpty()) return listOf(count)
     return listOf(
-      Measurement("${label}MaxMs", durations.maxOrNull() ?: 0.0),
-      Measurement("${label}AvgMs", durations.average().takeUnless { it.isNaN() } ?: 0.0),
-      Measurement("${label}Count", durations.size.toDouble()),
+      Measurement("${label}MaxMs", durations.max()),
+      Measurement("${label}AvgMs", durations.average()),
+      count,
     )
   }
 }
@@ -49,7 +51,9 @@ class FullyDrawnMetric : TraceMetric() {
     val drawn = traceSession
       .query("SELECT MIN(ts + dur) AS at FROM slice WHERE name GLOB 'reportFullyDrawn() for *'")
       .firstOrNull()?.nullableLong("at")
-    val elapsedMs = if (launched == null || drawn == null) 0.0 else (drawn - launched) / 1e6
+    checkNotNull(launched) { "No activity launch in the trace" }
+    checkNotNull(drawn) { "No reportFullyDrawn in the trace" }
+    val elapsedMs = (drawn - launched) / 1e6
     return listOf(Measurement("projectsListMs", elapsedMs))
   }
 }
@@ -61,7 +65,7 @@ object Recorded {
     values[name] = value
   }
 
-  operator fun get(name: String) = values[name] ?: 0.0
+  operator fun get(name: String) = checkNotNull(values[name]) { "No measurement recorded for $name" }
 }
 
 @OptIn(ExperimentalMetricApi::class)
