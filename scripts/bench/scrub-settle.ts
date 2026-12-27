@@ -1,7 +1,8 @@
 import { basename } from 'node:path'
 
 const cached = Bun.argv[2] === '--cached-matrix'
-const files = Bun.argv.slice(cached ? 3 : 2)
+const uhd = Bun.argv[2] === '--uhd-long'
+const files = Bun.argv.slice(cached || uhd ? 3 : 2)
 if (!files.length) throw new Error('Pass one or more Android atrace files')
 
 const releases = async (path: string) => {
@@ -25,6 +26,21 @@ const releases = async (path: string) => {
       throw new Error(`Expected one timeline and no proxy transcodes: ${path}`)
     timelinePid = start[2]
   }
+  if (uhd) {
+    const processes = new Set(
+      Array.from(
+        text.matchAll(/tracing_mark_write: [SF]\|(\d+)\|trimo:scrub-settle\|/g),
+        (match) => match[1]
+      )
+    )
+    if (processes.size !== 1)
+      throw new Error(`Expected one scrubbing process: ${path}`)
+    timelinePid = [...processes][0]
+  }
+  let proxyStarted = false
+  let proxyFinished = false
+  let earlyTimeouts = 0
+  let settling = false
   const seeks: number[] = []
   const active = new Map<string, number>()
   const timeouts = new Set<string>()
@@ -35,21 +51,31 @@ const releases = async (path: string) => {
     timeout: boolean
   }[] = []
   const events =
-    /(\d+\.\d+): tracing_mark_write: ([SF])\|(\d+)\|trimo:(seek|scrub-settle|seek-timeout)\|(-?\d+)/g
+    /(\d+\.\d+): tracing_mark_write: ([SF])\|(\d+)\|trimo:(seek|scrub-settle|seek-timeout|proxy)\|(-?\d+)/g
   const next = new Map<string, number>()
   for (const match of text.matchAll(events)) {
     const time = Number(match[1]) * 1000
     const pid = match[3]
+    if (uhd && pid !== timelinePid) continue
+    if (match[4] === 'proxy') {
+      if (match[2] === 'S') proxyStarted = true
+      if (match[2] === 'F') proxyFinished = true
+      continue
+    }
     if (cached && pid !== timelinePid)
       throw new Error(`Mixed processes: ${path}`)
     const key = `${pid}:${match[4]}:${match[5]}`
     if (match[2] === 'S') {
       if (active.has(key)) throw new Error(`Duplicate start in ${path}: ${key}`)
       if (match[4] === 'scrub-settle') {
+        settling = true
         next.delete(pid)
-        timeouts.delete(pid)
+        if (!uhd) timeouts.delete(pid)
       }
-      if (match[4] === 'seek-timeout') timeouts.add(pid)
+      if (match[4] === 'seek-timeout') {
+        if (uhd && !settling && results.length < 5) earlyTimeouts += 1
+        timeouts.add(pid)
+      }
       if (match[4] === 'seek' && !next.has(pid)) next.set(pid, time)
       active.set(key, time)
       continue
@@ -60,6 +86,9 @@ const releases = async (path: string) => {
     active.delete(key)
     if (match[4] === 'seek') seeks.push(time - start)
     if (match[4] !== 'scrub-settle') continue
+    settling = false
+    if (uhd && (!proxyStarted || proxyFinished))
+      throw new Error(`Expected an unfinished first proxy: ${path}`)
     const issued = next.get(pid)
     results.push({
       timeout: timeouts.has(pid),
@@ -67,8 +96,10 @@ const releases = async (path: string) => {
       pending: issued === undefined ? null : issued - start,
       followUp: issued === undefined ? 0 : time - issued,
     })
+    timeouts.delete(pid)
   }
   if (
+    (uhd && (results.length !== 5 || active.size !== 0)) ||
     !results.length ||
     (cached && (results.length !== 3 || active.size !== 0)) ||
     [...active.keys()].some((key) => key.includes('scrub-settle'))
@@ -76,6 +107,7 @@ const releases = async (path: string) => {
     throw new Error(`Incomplete release trace: ${path}`)
   return {
     seeks,
+    earlyTimeouts,
     rows: results.map((sample) => ({ file: basename(path), ...sample })),
   }
 }
@@ -105,6 +137,9 @@ console.log({
   seeks: seeks.length,
   seekMedianMs: seeks.length ? median(seeks).toFixed(1) : null,
   releases: rows.length,
+  ...(uhd && {
+    beforeReleaseTimeouts: traces.reduce((sum, t) => sum + t.earlyTimeouts, 0),
+  }),
   timeoutMarkers: rows.filter((row) => row.timeout).length,
   within100: rows.filter((row) => !row.timeout && row.total <= 100).length,
   successfulMedianMs: successful.length
