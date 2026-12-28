@@ -93,7 +93,11 @@ describe('spoken word highlight', () => {
     expect(wordStartsUs).toHaveLength(3)
     const project = { ...captioned(), texts: [text] }
     const pieces = shown(project)
-    expect(pieces.map(([word]) => word)).toEqual(['hoy', 'vamos', 'ya'])
+    expect(pieces.map(([spokenWord]) => spokenWord)).toEqual([
+      'hoy',
+      'vamos',
+      'ya',
+    ])
     expect(pieces[0]?.[1]).toBe(1_000_000)
     expect(pieces.at(-1)?.[2]).toBe(2_500_000)
   })
