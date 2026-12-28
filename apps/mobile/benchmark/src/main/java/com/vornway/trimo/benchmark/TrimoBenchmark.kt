@@ -197,7 +197,7 @@ class TrimoBenchmark {
 
   @Test fun t10_splitDeleteUndo() = measure(
     SectionMetric("edit", "edit"),
-    SectionMetric("timeline", "previewApply"),
+    SectionMetric("timeline", "previewApply", required = true),
     iterations = 4,
     setup = {
       edit(this, Bench.SIMPLE)
@@ -210,7 +210,7 @@ class TrimoBenchmark {
     if (!editor.has(SPLIT)) editor.selectClip()
     listOf(SPLIT, DELETE, UNDO, UNDO).forEach {
       editor.tap(it)
-      SystemClock.sleep(1_000)
+      editor.waitIdle(SETTLE_MS)
     }
   }
 
