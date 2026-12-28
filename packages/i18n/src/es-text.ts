@@ -84,6 +84,7 @@ export const esText: TextStrings = {
     getLanguage: 'Descargar idioma',
     generating: 'Escuchando tu video…',
     importFile: 'Importar .srt o .vtt',
+    importShort: 'Importar',
     imported: (count) =>
       count === 1 ? '1 subtítulo importado' : `${count} subtítulos importados`,
     importFailed: 'Este archivo no tiene subtítulos que Trimo pueda leer.',

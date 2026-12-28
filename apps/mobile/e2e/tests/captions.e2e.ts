@@ -110,11 +110,14 @@ test('a spoken word style colors the word in the video', async ({
   const before = yellowShare(await preview.screenshot('plain-caption'))
 
   await karaoke.tap()
-  await expect(screen.getByText('Spoken word')).toBeVisible()
+  await screen.scrollUntilVisible(screen.getByText('Spoken word'))
   await expect
     .poll(async () => yellowShare(await preview.screenshot('spoken-word')))
     .toBeGreaterThan(before + 0.001)
 
+  await screen.scrollUntilVisible(screen.getByTestId('caption-style-classic'), {
+    direction: 'up',
+  })
   await screen.getByTestId('caption-style-classic').tap()
   await expect(screen.getByText('Spoken word')).toBeHidden()
 })

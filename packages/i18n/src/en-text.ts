@@ -80,6 +80,7 @@ export const enText = {
     getLanguage: 'Download language',
     generating: 'Listening to your video…',
     importFile: 'Import .srt or .vtt',
+    importShort: 'Import',
     imported: (count: number) =>
       count === 1 ? '1 caption imported' : `${count} captions imported`,
     importFailed: 'This file has no captions Trimo can read.',

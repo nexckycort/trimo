@@ -6,7 +6,7 @@ import {
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useEffect } from 'react'
-import { Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import {
   ToggleGroup,
@@ -38,18 +38,20 @@ export function CaptionsPanel() {
     void loadSpeechLocales()
   }, [])
   return (
-    <View style={styles.panel}>
+    <ScrollView contentContainerStyle={styles.panel}>
       <View style={styles.row}>
         <LanguageMenu />
         <EditLinesButton />
         <RemoveCaptionsButton />
       </View>
-      <LayoutPicker />
+      <View style={styles.split}>
+        <LayoutPicker />
+        <ImportButton />
+      </View>
+      <GenerateRow />
       <CaptionStylePicker />
       <CaptionHighlightRow />
-      <GenerateRow />
-      <ImportRow />
-    </View>
+    </ScrollView>
   )
 }
 
@@ -153,12 +155,14 @@ function GenerateRow() {
   )
 }
 
-function ImportRow() {
+function ImportButton() {
   const { edit, pause } = useTool()
   const running = useCaptions((state) => state.running)
   return (
     <Button
       variant='outline'
+      size='sm'
+      accessibilityLabel={strings.captions.importFile}
       disabled={running}
       onPress={async () => {
         await pause()
@@ -166,7 +170,7 @@ function ImportRow() {
       }}
     >
       <ButtonIcon name={IMPORT} />
-      <ButtonText>{strings.captions.importFile}</ButtonText>
+      <ButtonText>{strings.captions.importShort}</ButtonText>
     </Button>
   )
 }
@@ -213,6 +217,12 @@ const useStyles = createStyles((colors) => ({
     alignItems: 'center',
     gap: Spacing.sm,
     minHeight: 44,
+  },
+  split: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
   },
   note: { color: colors.mutedForeground, fontSize: 13 },
   progress: { flex: 1, gap: Spacing.xs },
