@@ -41,6 +41,7 @@ import {
   decodeCaptionSettings,
   encodeCaptionSettings,
 } from './caption-settings'
+import { recognizeStoredSpeech } from './speech-store'
 
 type CaptionsState = {
   running: boolean
@@ -187,7 +188,7 @@ const transcribeInto = async (
   if (!allowed) return 'permission'
   const project = useEditor.getState().history.present
   const sources = captionSources(project)
-  const result = await TrimoEngine.transcribe(sources, locale).then(
+  const result = await recognizeStoredSpeech(sources, locale, 'captions').then(
     (segments) => ({ segments, failed: false as const }),
     (error: unknown) => ({
       failed: true as const,

@@ -2,6 +2,7 @@ import {
   cutTranscript,
   fillerWord,
   planTranscriptCut,
+  sameTranscriptSource,
   timedTranscript,
   toggleTranscriptSelection,
   type TranscriptWord,
@@ -14,9 +15,10 @@ import { toast } from '@/components/ui/toast-store'
 import { strings } from '@/i18n/strings'
 import { captionProblemOf } from '../captions/caption-locales'
 import { useCaptions } from '../captions/captions-store'
+import { recognizeStoredSpeech } from '../captions/speech-store'
 import { getToolState } from '../tools/tool-store'
 import type { ToolContextValue } from '../tools/types'
-import { fillerLanguage, integerSegments } from './transcript-words'
+import { fillerLanguage } from './transcript-words'
 
 export type TranscriptIdentity = Parameters<typeof timedTranscript>[1]
 
@@ -62,6 +64,9 @@ export const startTranscript = async (
     useTranscript.getState().analysis.status === 'working'
   )
     return
+  const shown = useTranscript.getState().analysis
+  const again =
+    shown.status === 'ready' && sameTranscriptSource(shown.source, source)
   const id = ++run
   useTranscript.setState(fresh({ status: 'working' }))
   transcriptProgress.set(0)
@@ -75,9 +80,12 @@ export const startTranscript = async (
   const subscription = TrimoEngine.addListener('onCaptionProgress', (event) =>
     transcriptProgress.set(event.progress)
   )
-  const result = await TrimoEngine.transcribe([source], locale, {
-    exactWordEnds: true,
-  }).then(
+  const result = await recognizeStoredSpeech(
+    [source],
+    locale,
+    'transcript',
+    again
+  ).then(
     (segments) => ({ failed: false as const, segments }),
     (error: unknown) => ({ failed: true as const, error })
   )
@@ -99,7 +107,7 @@ export const startTranscript = async (
     )
     return
   }
-  const words = timedTranscript(integerSegments(result.segments), source)
+  const words = timedTranscript(result.segments, source)
   if (!words.some((word) => word.timed)) {
     useTranscript.setState(fresh({ status: 'empty' }))
     return
