@@ -97,6 +97,10 @@ const renderInChromium = async (
       diagnostics = (diagnostics + chunk.toString()).slice(-4000)
     })
     const exited = once(browser, 'close')
+    // On macOS, Chrome's updater inherits stderr and can hold 'close' back for a minute after Chrome exits.
+    browser.once('exit', () => {
+      setTimeout(() => browser.stderr.destroy(), 1_000).unref()
+    })
     const aborted = new Promise<never>((_resolve, reject) => {
       if (controller.signal.aborted) reject(controller.signal.reason)
       else
