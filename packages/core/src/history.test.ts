@@ -2,6 +2,14 @@ import { describe, expect, test } from 'bun:test'
 import { commit, createHistory, HISTORY_LIMIT, redo, undo } from './history.ts'
 
 describe('history', () => {
+  test('snapshots protect nested data shared across edits', () => {
+    const first = createHistory({ clips: [{ id: 'a' }] })
+    const next = commit(first, { clips: [...first.present.clips, { id: 'b' }] })
+    expect(Object.isFrozen(first.present.clips)).toBe(true)
+    expect(Object.isFrozen(next.present.clips[1])).toBe(true)
+    expect(next.present.clips[0]).toBe(first.present.clips[0])
+  })
+
   test('undo and redo walk back and forth', () => {
     const history = commit(commit(createHistory(1), 2), 3)
 

@@ -173,14 +173,20 @@ const migrateRecord = (record: Readonly<Record<string, unknown>>) => {
     return { _tag: 'Corrupt' } as const
   if (version > PROJECT_VERSION)
     return { _tag: 'FromNewerVersion', version } as const
-  return {
-    _tag: 'Ok',
-    from: version,
-    raw: MIGRATIONS.slice(version - 1).reduce(
-      (current, migrate) => migrate(current),
-      record
-    ),
-  } as const
+  if (MIGRATIONS.length !== PROJECT_VERSION - 1)
+    throw new Error(
+      'Project migration count does not match the current version'
+    )
+  const raw = MIGRATIONS.slice(version - 1).reduce(
+    (current, migrate, index) => {
+      const next = migrate(current)
+      if (next.version !== version + index + 1)
+        throw new Error('Project migration did not advance by one version')
+      return next
+    },
+    record
+  )
+  return { _tag: 'Ok', from: version, raw } as const
 }
 
 export const encodeProject = (project: Project) => JSON.stringify(project)

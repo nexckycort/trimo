@@ -344,3 +344,15 @@ describe('project files', () => {
     ).toBe('Corrupt')
   })
 })
+
+test('voice windows must be ordered and contain every detected range', () => {
+  const project = projectWith(videoAsset('a', 1_000_000))
+  for (const activity of [
+    { fromUs: 20, toUs: 10, ranges: [] },
+    { fromUs: 10, toUs: 20, ranges: [{ startUs: 9, endUs: 15 }] },
+    { fromUs: 10, toUs: 20, ranges: [{ startUs: 15, endUs: 21 }] },
+  ]) {
+    const json = encodeProject({ ...project, voiceActivity: { a: activity } })
+    expect(decodeProject(json)._tag).toBe('Corrupt')
+  }
+})

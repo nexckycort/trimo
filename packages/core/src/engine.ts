@@ -43,6 +43,7 @@ import { textLoopOf } from './text.ts'
 import {
   audioClipDurationUs,
   audioSourceUs,
+  clipDurationUs,
   layoutClips,
   projectEndUs,
 } from './timeline.ts'
@@ -160,14 +161,19 @@ export const toEngineTimeline = (
   stabilizationUris: Readonly<Record<string, string>> = {},
   options: { allowAudioWithoutMain?: boolean; staticTransforms?: boolean } = {}
 ): EngineTimeline => {
-  const { project, runs } = sceneOf(edited)
+  const scene = sceneOf(edited)
+  const runs = scene.runs
+  const project = playableProject(scene.project)
   const placed = layoutClips(project.clips)
   const segments = placed.flatMap((clip, index) => {
     const asset = project.assets[clip.assetId]
     if (!asset) return []
     const reversedAsset = clip.reversed && project.assets[clip.reversed.assetId]
     const media =
-      clip.reversed && reversedAsset
+      clip.reversed &&
+      reversedAsset?.kind === 'video' &&
+      clip.reversed.outUs >= clip.outUs &&
+      clip.reversed.outUs - clip.inUs <= reversedAsset.durationUs
         ? {
             asset: reversedAsset,
             inUs: clip.reversed.outUs - clip.outUs,
@@ -369,4 +375,51 @@ const engineCutout = (
     offsetUs: matte.kind === 'video' ? overlay.inUs - overlay.cutout.inUs : 0,
     feather: cutoutFeatherOf(overlay),
   }
+}
+
+const playableProject = (project: Project): Project => {
+  const playable = (clip: Clip) => {
+    const asset = project.assets[clip.assetId]
+    return (
+      asset &&
+      asset.kind !== 'audio' &&
+      (asset.kind === 'image' || clip.outUs <= asset.durationUs) &&
+      clipDurationUs(clip) > 0
+    )
+  }
+  const clips = project.clips.every(playable)
+    ? project.clips
+    : project.clips.flatMap((clip, index) => {
+        if (!playable(clip)) return []
+        const next = project.clips[index + 1]
+        return [
+          clip.transition && next && !playable(next)
+            ? { ...clip, transition: null }
+            : clip,
+        ]
+      })
+  const fit = <T extends { assetId: string; inUs: number; outUs: number }>(
+    items: readonly T[],
+    excluded: 'audio' | 'image'
+  ) => {
+    const end = (item: T) => {
+      const asset = project.assets[item.assetId]
+      if (!asset || asset.kind === excluded) return 0
+      return asset.kind === 'image'
+        ? item.outUs
+        : Math.min(asset.durationUs, item.outUs)
+    }
+    if (items.every((item) => end(item) === item.outUs)) return items
+    return items.flatMap((item) => {
+      const outUs = end(item)
+      return outUs > item.inUs ? [{ ...item, outUs }] : []
+    })
+  }
+  const audioClips = fit(project.audioClips, 'image')
+  const overlays = fit(project.overlays, 'audio')
+  return clips === project.clips &&
+    audioClips === project.audioClips &&
+    overlays === project.overlays
+    ? project
+    : { ...project, clips, audioClips, overlays }
 }
