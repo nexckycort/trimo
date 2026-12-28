@@ -48,15 +48,16 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
       textLayers.all { it.fits(next.texts) } &&
       next.overlays.indices.all { next.overlays[it].bakedScale <= built.overlays[it].bakedScale }
 
-  // Layered graphs cannot replay a composed frame, so paused edits seek instead.
+  // Layered graphs cannot replay a composed frame and buffered sound keeps its old volume, so those paused edits seek instead.
   fun update(next: EngineTimeline): Boolean {
     val known = entries.associateBy { it.text }
     entries = next.texts.map { known[it] ?: TextEntry(it, fps) }
+    val replays = !layered && AudioMix.sameLevels(timeline, next)
     timeline = next
     showTexts()
     bitmaps.retain(entries.toSet())
     layers?.place(next)
-    return !layered
+    return replays
   }
 
   fun crop(atUs: Long, crop: FloatArray): Boolean {
@@ -86,6 +87,9 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
     fun skeleton(timeline: EngineTimeline) = timeline.copy(
       segments = timeline.segments.map {
         it.copy(
+          volume = 1f,
+          fadeInUs = 0L,
+          fadeOutUs = 0L,
           filter = FILTER.takeIf { _ -> FilterEffects.applies(it.filter) },
           effect = it.effect?.takeIf(ClipEffects::applies)?.copy(intensity = 1f),
           stabilize = null,
@@ -96,8 +100,9 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
       },
       texts = emptyList(),
       hiddenTextIds = emptySet(),
+      audio = timeline.audio.map { it.copy(volume = 1f, fadeInUs = 0L, fadeOutUs = 0L, duck = null) },
       overlays = timeline.overlays.map {
-        it.copy(transform = PLACED, keyframes = SegmentFraming.FIT.keyframes, look = skeleton(it.look))
+        it.copy(volume = 1f, transform = PLACED, keyframes = SegmentFraming.FIT.keyframes, look = skeleton(it.look))
       },
       background = timeline.background.copy(color = Color.BLACK),
       filters = timeline.filters.filter { FilterEffects.knows(it.kind) }.take(1).map { TIMED_FILTER },
