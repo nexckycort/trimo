@@ -17,6 +17,8 @@ import type { useThumbnails } from '../use-thumbnails'
 import { drawTimeline, drawTimelineOverlay } from './draw-timeline'
 import {
   appliedTrimDeltaUs,
+  MAX_PICTURE_STRETCH,
+  pictureMargin,
   pxToUs,
   type TimelineLayout,
   type TrimGrab,
@@ -25,9 +27,6 @@ import {
 import { useTimelinePaints } from './timeline-paints'
 import type { useDrawnTrack } from './use-drawn-track'
 import type { useThumbnailDetail } from './use-thumbnail-detail'
-
-const MAX_STRETCH = 1.1
-const ZOOM_MARGIN = 0.25
 
 export const useTimelinePicture = (input: {
   layout: TimelineLayout
@@ -129,6 +128,7 @@ export const useTimelinePicture = (input: {
   useAnimatedReaction(
     () => ({
       us: playheadUs.get(),
+      width: size.get().width,
       live: live.get(),
       scale: pxPerSecond.get(),
       zooming: zooming.get(),
@@ -140,9 +140,13 @@ export const useTimelinePicture = (input: {
         return
       }
       const stretch = now.scale / drawnPxPerSecond.get()
-      if (!now.zooming || stretch > MAX_STRETCH || stretch < 1 / MAX_STRETCH)
+      if (
+        !now.zooming ||
+        stretch > MAX_PICTURE_STRETCH ||
+        stretch < 1 / MAX_PICTURE_STRETCH
+      )
         drawnPxPerSecond.set(now.scale)
-      const reachUs = now.zooming ? 0 : pxToUs(size.get().width / 2, now.scale)
+      const reachUs = now.zooming ? 0 : pxToUs(now.width / 2, now.scale)
       if (Math.abs(now.us - anchorUs.get()) > reachUs) anchorUs.set(now.us)
     }
   )
@@ -150,7 +154,7 @@ export const useTimelinePicture = (input: {
   const content = useDerivedValue(() => {
     const screen = size.get().width
     const windowed = !live.get()
-    const margin = !windowed ? 0 : zooming.get() ? screen * ZOOM_MARGIN : screen
+    const margin = windowed ? pictureMargin(screen, zooming.get()) : 0
     const scale = drawnPxPerSecond.get()
     const width = screen + margin * 2
     const viewUs = windowed

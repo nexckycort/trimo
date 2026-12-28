@@ -25,6 +25,8 @@ import {
   IDLE_RANGE_DRAG,
   restingEndUs,
   snapDeltaUs,
+  MAX_PICTURE_STRETCH,
+  pictureMargin,
   pxToUs,
   rangeEndUs,
   rangeStartUs,
@@ -375,4 +377,17 @@ test('visible bounds include both sides of overlaps and cuts', () => {
     )
   }
   expect(clipBound([], 0, 'startUs')).toBe(0)
+})
+
+test('the recorded timeline covers the viewport until the next recenter or zoom redraw', () => {
+  for (const width of [0, 359, 412.5, 1024]) {
+    const dragMargin = pictureMargin(width, false)
+    expect(dragMargin).toBeGreaterThanOrEqual(width / 2)
+    expect(dragMargin).toBeLessThan(width / 2 + 1)
+    const zoomMargin = pictureMargin(width, true)
+    expect(
+      (width + 2 * zoomMargin) / MAX_PICTURE_STRETCH
+    ).toBeGreaterThanOrEqual(width)
+    expect(zoomMargin).toBeLessThanOrEqual(dragMargin)
+  }
 })
