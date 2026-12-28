@@ -6,7 +6,12 @@ import {
   insertClips,
   layoutClips,
 } from '@trimo/core'
-import { assetDistances, nearestFirst } from './thumbnail-order'
+import {
+  assetDistances,
+  loadOrder,
+  passKey,
+  type ThumbnailPass,
+} from './thumbnail-order'
 
 const video = (id: string): Asset => ({
   id,
@@ -74,19 +79,65 @@ test('media without a place on the timeline has no distance', () => {
   expect(distancesAt({ ...project, clips: [] }, 0)).toEqual({})
 })
 
-test('distances follow the playhead and are kept while it rests', () => {
-  const project = projectOf('a', 'b', 'c')
+const orderOf = (count: number) => {
+  const ids = Array.from({ length: count }, (_, index) => `v${index}`)
+  const project = projectOf(...ids)
   const playhead = { us: 0 }
-  const distances = nearestFirst(
+  const order = loadOrder(
+    ids,
     layoutClips(project.clips),
     project.overlays,
     () => playhead.us
   )
-  const atStart = distances()
-  expect(distances()).toBe(atStart)
-  expect(atStart.get('c')).toBe(20_000_000)
+  const inOrder = (...passes: ThumbnailPass[]) =>
+    ids
+      .flatMap((id) => passes.map((pass) => passKey(id, pass)))
+      .sort((a, b) => order().get(a)! - order().get(b)!)
+  return { playhead, order, inOrder }
+}
+
+test('the order follows the playhead and is kept while it rests', () => {
+  const { playhead, order, inOrder } = orderOf(3)
+  expect(order()).toBe(order())
+  expect(inOrder('cover')).toEqual(['cover:v0', 'cover:v1', 'cover:v2'])
 
   playhead.us = 29_000_000
-  expect(distances().get('c')).toBe(0)
-  expect(distances().get('a')).toBe(19_000_000)
+  expect(inOrder('cover')).toEqual(['cover:v2', 'cover:v1', 'cover:v0'])
+})
+
+test('a small project loads its strips in turn, every coarse one first', () => {
+  const { playhead, inOrder } = orderOf(3)
+  playhead.us = 29_000_000
+  expect(inOrder('full', 'coarse')).toEqual([
+    'coarse:v0',
+    'coarse:v1',
+    'coarse:v2',
+    'full:v0',
+    'full:v1',
+    'full:v2',
+  ])
+})
+
+test('a larger project loads its strips nearest first', () => {
+  const { playhead, inOrder } = orderOf(21)
+  playhead.us = 209_000_000
+  expect(inOrder('coarse', 'full').slice(0, 4)).toEqual([
+    'coarse:v20',
+    'full:v20',
+    'coarse:v19',
+    'full:v19',
+  ])
+})
+
+test('media without a place loads its cover last', () => {
+  const project = projectOf('a')
+  const order = loadOrder(
+    ['spare', 'other', 'a'],
+    layoutClips(project.clips),
+    project.overlays,
+    () => 0
+  )
+  const cover = (id: string) => order().get(passKey(id, 'cover'))!
+  expect(cover('spare')).toBeGreaterThan(cover('a'))
+  expect(cover('spare') - cover('other')).toBe(0)
 })

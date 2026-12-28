@@ -1,5 +1,6 @@
 import type { Asset } from '@trimo/core'
 import { thumbnailJobs } from '@/lib/job-queue'
+import { passKey } from './thumbnail-order'
 
 const MAX_THUMBS = 60
 const FIRST_PASS_THUMBS = 8
@@ -14,7 +15,7 @@ export const loadThumbnailPasses = async (
     async () => {
       if (wanted()) await load([0], Number.POSITIVE_INFINITY)
     },
-    asset.id
+    passKey(asset.id, 'cover')
   )
   if (!wanted() || asset.kind === 'image') return
   const stepUs = Math.max(1_000_000, Math.ceil(asset.durationUs / MAX_THUMBS))
@@ -31,7 +32,7 @@ export const loadThumbnailPasses = async (
           step
         )
       },
-      asset.id
+      passKey(asset.id, stride > 1 ? 'coarse' : 'full')
     )
   const stride = Math.ceil(count / FIRST_PASS_THUMBS)
   if (stride > 1) await pass(stride)

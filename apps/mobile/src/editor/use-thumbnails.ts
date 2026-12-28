@@ -6,7 +6,7 @@ import { scheduleOnUI } from 'react-native-worklets'
 import { TrimoEngine } from 'trimo-engine'
 import { thumbnailJobs } from '@/lib/job-queue'
 import { useProxies } from './proxy-store'
-import { nearestFirst } from './thumbnail-order'
+import { loadOrder, passKey } from './thumbnail-order'
 import { loadThumbnailPasses } from './thumbnail-passes'
 
 export type AssetThumbnails = { images: SkImage[]; stepUs: number }
@@ -16,7 +16,7 @@ const DECODE_BATCH = 6
 const MAX_ATTEMPTS = 3
 const RETRY_DELAY_MS = 3000
 const DISPOSE_DELAY_MS = 1000
-const NOTHING_PLACED = nearestFirst([], [], () => 0)
+const NOTHING_PLACED = loadOrder([], [], [], () => 0)
 
 export const useThumbnails = (input: {
   assets: Record<string, Asset>
@@ -44,9 +44,11 @@ export const useThumbnails = (input: {
   )
 
   useEffect(() => {
-    order.current = nearestFirst(clips, overlays, () => playheadUs.get())
+    order.current = loadOrder(Object.keys(assets), clips, overlays, () =>
+      playheadUs.get()
+    )
     return thumbnailJobs.sortBy(order.current)
-  }, [clips, overlays, playheadUs])
+  }, [assets, clips, overlays, playheadUs])
 
   useEffect(() => {
     requested.current.forEach((id) => {
@@ -88,9 +90,9 @@ export const useThumbnails = (input: {
           RETRY_DELAY_MS * (attempt + 1)
         )
       })
-    const distances = order.current()
+    const places = order.current()
     const awayUs = (asset: Asset) =>
-      distances.get(asset.id) ?? Number.MAX_SAFE_INTEGER
+      places.get(passKey(asset.id, 'cover')) ?? Number.MAX_SAFE_INTEGER
     Object.values(assets)
       .filter((asset) => asset.kind !== 'audio' && !wanted(asset))
       .sort((a, b) => awayUs(a) - awayUs(b))
