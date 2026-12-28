@@ -18,7 +18,10 @@ export const fitFilterCards = (width: number, room: number) => {
           Math.floor((inner + CARD_GAP) / (MIN_CARD + CARD_GAP))
         )
       : CARD_COLUMNS
-  const size = sizeFor(columns)
+  const size =
+    room > 0
+      ? Math.min(sizeFor(columns), Math.max(MIN_CARD, Math.floor(room)))
+      : full
   const rows = Math.max(1, Math.floor((room + CARD_GAP) / (size + CARD_GAP)))
   return {
     size,

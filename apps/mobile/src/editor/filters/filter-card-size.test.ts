@@ -35,6 +35,15 @@ describe('fitFilterCards', () => {
     expect(fit.visible).toBeLessThanOrEqual(70)
   })
 
+  test('shrinks the cards to the room when one more column would be too small', () => {
+    expect(fitFilterCards(411, 54.9)).toEqual({
+      size: 54,
+      columns: 6,
+      height: 192,
+      visible: 54,
+    })
+  })
+
   test('shows only whole rows, so none is cut at the bottom', () => {
     expect(fitFilterCards(400, 150).visible).toBe(90)
   })

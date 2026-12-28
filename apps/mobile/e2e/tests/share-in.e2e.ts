@@ -86,10 +86,10 @@ test('an app closed by Android after a share comes back to the project', async (
   await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 30_000 })
 
   adb(device, 'shell', 'input keyevent KEYCODE_HOME && sleep 2')
-  adb(device, 'shell', 'am', 'kill', PACKAGE)
-  await expect(() =>
+  await expect(() => {
+    adb(device, 'shell', 'am', 'kill', PACKAGE)
     expect(adb(device, 'shell', `pidof ${PACKAGE} || true`).trim()).toBe('')
-  ).toPass({ timeout: 10_000 })
+  }).toPass({ timeout: 30_000 })
   adb(
     device,
     'shell',
