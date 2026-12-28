@@ -111,10 +111,6 @@ public final class TrimoEngineModule: Module {
       try await AudioProbe.durationUs(uri: uri)
     }
 
-    AsyncFunction("proxyTimestampsMatch") { (source: String, proxy: String) async throws -> Bool in
-      try await VideoProbe.matchingTimestamps(source: source, proxy: proxy)
-    }
-
     AsyncFunction("probeVideo") { (uri: String) async throws -> [String: Double] in
       try await VideoProbe.probe(uri: uri)
     }

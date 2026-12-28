@@ -70,7 +70,7 @@ export const ensureProxies = (project: Project) => {
     delete uris[asset.id]
     delete progress[asset.id]
     finished.delete(asset.id)
-    const cached = cachedProxy(asset, identity)
+    const cached = cachedProxy(asset)
     if (cached) {
       queued.delete(asset.id)
       uris[asset.id] = cached
@@ -126,37 +126,16 @@ const sourceIdentity = (asset: Asset) => {
   ])
 }
 
-const cachedProxy = (asset: Asset, identity: string) => {
+const cachedProxy = (asset: Asset) => {
   if (TrimoEngine.cachedProxy)
-    return TrimoEngine.cachedProxy(asset.id, asset.durationUs, identity)
+    return TrimoEngine.cachedProxy(asset.id, asset.durationUs)
   const file = new File(Paths.document, 'proxies', `${asset.id}.mp4`)
-  const stamp = new File(Paths.document, 'proxies', `${asset.id}.probe`)
-  return file.exists &&
-    file.size > 0 &&
-    stamp.exists &&
-    stamp.textSync() ===
-      JSON.stringify([identity, file.size, file.modificationTime])
-    ? file.uri
-    : null
+  return file.exists && file.size > 0 ? file.uri : null
 }
 
 const validProxy = async (asset: Asset, uri: string) => {
   const probe = await TrimoEngine.probeVideo(uri)
-  if (
-    Math.abs(probe.durationUs - asset.durationUs) > 50_000 ||
-    !(await TrimoEngine.proxyTimestampsMatch(asset.uri, uri))
-  )
-    return null
-  const identity = sourceIdentity(asset)
-  if (TrimoEngine.rememberValidatedProxy) {
-    await TrimoEngine.rememberValidatedProxy(uri, probe.durationUs, identity)
-    return uri
-  }
-  const file = new File(uri)
-  await new File(Paths.document, 'proxies', `${asset.id}.probe`).write(
-    JSON.stringify([identity, file.size, file.modificationTime])
-  )
-  return uri
+  return Math.abs(probe.durationUs - asset.durationUs) <= 50_000 ? uri : null
 }
 
 const generateProxy = (asset: Asset) =>

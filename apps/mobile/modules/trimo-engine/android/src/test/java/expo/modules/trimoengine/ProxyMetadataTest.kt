@@ -19,7 +19,6 @@ class ProxyMetadataTest {
     assertEquals(file, ProxyMetadata(folder.root).cached("clip", 1_050_000))
     assertNull(cache.cached("clip", 1_050_001))
     assertNull(cache.cached("clip", 949_999))
-    assertNull(cache.cached("clip", 1_000_000, "another source"))
     File(folder.root, "clip.probe").writeText("broken")
     assertNull(cache.cached("clip", 1_000_000))
   }
