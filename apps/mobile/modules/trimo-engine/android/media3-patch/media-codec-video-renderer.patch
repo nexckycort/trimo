@@ -49,6 +49,19 @@
      if (videoSink == null) {
        videoFrameReleaseControl.reset();
      }
+@@ -1130,4 +1130,12 @@
+     consecutiveDroppedFrameCount = 0;
+     nextOutputBufferToProcessPresentationTimeUs = C.TIME_UNSET;
++  }
++
++  public boolean isTrimoPreview() {
++    MediaCodecInfo codec = getCodecInfo();
++    return videoSink != null && !tunneling && !hasReadStreamToEnd()
++        && getPlaybackSpeed() == 1f && hasStableOutput()
++        && getLastBufferInStreamPresentationTimeUs() == C.TIME_UNSET
++        && codec != null && codec.name.equals("c2.qti.avc.decoder");
+   }
+
 @@ -1711,7 +1726,18 @@
 +  private boolean isMediaTekAvcPreview() {
 +    MediaCodecInfo codecInfo = getCodecInfo();

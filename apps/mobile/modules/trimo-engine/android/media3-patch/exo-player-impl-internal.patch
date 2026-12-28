@@ -8,6 +8,80 @@
  import androidx.media3.exoplayer.source.BehindLiveWindowException;
  import androidx.media3.exoplayer.source.MediaPeriod;
  import androidx.media3.exoplayer.source.MediaSource.MediaPeriodId;
+@@ -84,4 +84,5 @@
+ import androidx.media3.exoplayer.trackselection.TrackSelectorResult;
+ import androidx.media3.exoplayer.upstream.BandwidthMeter;
++import androidx.media3.exoplayer.video.MediaCodecVideoRenderer;
+ import androidx.media3.exoplayer.video.VideoFrameMetadataListener;
+ import com.google.common.collect.ImmutableList;
+@@ -1890,4 +1891,5 @@
+       queue.removeAfter(newPlayingPeriodHolder);
+       boolean hasResetToKeyFrame = true;
++      int retainedVideo = C.INDEX_UNSET;
+       if (!newPlayingPeriodHolder.prepared) {
+         newPlayingPeriodHolder.info =
+@@ -1900,5 +1902,14 @@
+           hasResetToKeyFrame = false;
+         } else {
++          int video = !forceDisableRenderers && oldPlayingPeriodHolder == newPlayingPeriodHolder
++              ? resumableVideo(newPlayingPeriodHolder, periodPositionUs) : C.INDEX_UNSET;
++          SampleStream stream = video == C.INDEX_UNSET ? null : newPlayingPeriodHolder.sampleStreams[video];
++          int cursor = stream == null ? C.INDEX_UNSET : stream.bufferedVideoCursor();
++          long requestedUs = periodPositionUs;
+           periodPositionUs = newPlayingPeriodHolder.mediaPeriod.seekToUs(periodPositionUs);
++          if (stream != null && cursor != C.INDEX_UNSET && periodPositionUs == requestedUs
++              && stream.resumeBufferedVideo(cursor)) {
++            retainedVideo = video;
++          }
+           newPlayingPeriodHolder.mediaPeriod.discardBuffer(
+               periodPositionUs - backBufferDurationUs, retainBackBufferFromKeyframe);
+@@ -1906,5 +1917,5 @@
+       }
+       resetRendererPosition(
+-          periodPositionUs, /* sampleStreamIsResetToKeyFrame= */ hasResetToKeyFrame);
++          periodPositionUs, /* sampleStreamIsResetToKeyFrame= */ hasResetToKeyFrame, retainedVideo);
+       maybeContinueLoading();
+     } else {
+@@ -1917,4 +1928,18 @@
+     handler.sendEmptyMessage(MSG_DO_SOME_WORK);
+     return periodPositionUs;
++  }
++
++  private int resumableVideo(MediaPeriodHolder period, long targetUs) {
++    if (shouldPlayWhenReady() || targetUs <= playbackInfo.positionUs
++        || !period.info.id.equals(playbackInfo.periodId)) return C.INDEX_UNSET;
++    for (int i = 0; i < renderers.length; i++) {
++      if (!renderers[i].isRendererEnabled()
++          || !(rendererCapabilities[i] instanceof MediaCodecVideoRenderer)) continue;
++      MediaCodecVideoRenderer video = (MediaCodecVideoRenderer) rendererCapabilities[i];
++      if (video.getStream() != period.sampleStreams[i] || !video.isTrimoPreview()
++          || !renderers[i].supportsResetPositionWithoutKeyFrameReset(period, period.toRendererTime(targetUs))) continue;
++      return i;
++    }
++    return C.INDEX_UNSET;
+   }
+
+@@ -1945,4 +1970,9 @@
+   private void resetRendererPosition(long periodPositionUs, boolean sampleStreamIsResetToKeyFrame)
+       throws ExoPlaybackException {
++    resetRendererPosition(periodPositionUs, sampleStreamIsResetToKeyFrame, C.INDEX_UNSET);
++  }
++
++  private void resetRendererPosition(long periodPositionUs, boolean sampleStreamIsResetToKeyFrame, int retainedVideo)
++      throws ExoPlaybackException {
+     MediaPeriodHolder playingMediaPeriod = queue.getPlayingPeriod();
+     rendererPositionUs =
+@@ -1951,7 +1981,7 @@
+             : playingMediaPeriod.toRendererTime(periodPositionUs);
+     mediaClock.resetPosition(rendererPositionUs);
+-    for (RendererHolder rendererHolder : renderers) {
+-      rendererHolder.resetPosition(
+-          playingMediaPeriod, rendererPositionUs, sampleStreamIsResetToKeyFrame);
++    for (int i = 0; i < renderers.length; i++) {
++      renderers[i].resetPosition(
++          playingMediaPeriod, rendererPositionUs, sampleStreamIsResetToKeyFrame && i != retainedVideo);
+     }
+     notifyTrackSelectionDiscontinuity();
 @@ -3098,8 +3099,20 @@
          }
        }

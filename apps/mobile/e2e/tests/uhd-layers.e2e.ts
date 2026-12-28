@@ -20,17 +20,21 @@ import {
 } from './support/project.ts'
 import { scrubBy } from './support/timeline.ts'
 
-const clip = process.env.TRIMO_UHD_CLIP
+const longClip = process.env.TRIMO_UHD_LONG_CLIP
+const clip = longClip || process.env.TRIMO_UHD_CLIP
 
 if (clip) {
   const open =
     process.env.TRIMO_WAIT_FOR_PROXIES === '1'
       ? openProjectArchive
       : openArchiveBeforeOptimization
-  const returning = process.env.TRIMO_UHD_RETURN === '1'
-  const exercise = returning ? checkReturn : checkRelease
-  for (const count of [1, 2, 3]) {
-    test(`UHD ${returning ? 'return' : 'playback and seek'} with ${count} sources`, async ({
+  const scenario = longClip
+    ? { name: 'forward seeks', run: checkForward, counts: [3] }
+    : process.env.TRIMO_UHD_RETURN === '1'
+      ? { name: 'return', run: checkReturn, counts: [1, 2, 3] }
+      : { name: 'playback and seek', run: checkRelease, counts: [1, 2, 3] }
+  for (const count of scenario.counts) {
+    test(`UHD ${scenario.name} with ${count} sources`, async ({
       app,
       device,
       screen,
@@ -41,13 +45,37 @@ if (clip) {
       await writeArchive(local, archive(clip, count))
       await open(device, screen, local, name)
       expect(await screen.getByRole('button', 'Skip').isVisible()).toBe(false)
-      await exercise(screen, device)
+      await scenario.run(screen, device)
       const pid = adb(device, 'shell', 'pidof', PACKAGE).trim()
       expect(
         adb(device, 'logcat', '-d', `--pid=${pid}`, '-s', 'TrimoPreviewView:E')
       ).not.toContain('Playback error')
     })
   }
+}
+
+async function checkForward(screen: Screen, device: Device) {
+  const preview = screen.getByTestId('preview')
+  await expect
+    .poll(async () => centerBrightness(await preview.screenshot('initial')))
+    .toBeGreaterThan(12)
+  await expect(screen.getByTestId('timecode')).toHaveValue(/^00:00 \/ 03:00$/)
+  let previous = await preview.screenshot('zero')
+  for (const index of [1, 2, 3, 4, 5]) {
+    await scrubBy(screen, device, 1.3, 0.05)
+    let next = previous
+    await expect
+      .poll(async () => {
+        next = await preview.screenshot(`step-${index}`)
+        return pixelDifference(previous, next)
+      })
+      .toBeGreaterThan(0.035)
+    previous = next
+  }
+  await tapOnceSettled(screen.getByRole('button', 'Play'))
+  await expect(screen.getByTestId('timecode')).toHaveValue(/^00:0[8-9] /, {
+    timeout: 15000,
+  })
 }
 
 async function checkReturn(screen: Screen, device: Device) {
@@ -106,7 +134,7 @@ const archive = (uri: string, count: number) => {
     kind: 'video',
     width: 3840,
     height: 2160,
-    durationUs: 12_000_000,
+    durationUs: longClip ? 180_000_000 : 12_000_000,
   }
   const main = insertClips(
     createProject({ id: 'uhd', name: 'UHD layers', now: 0 }),
