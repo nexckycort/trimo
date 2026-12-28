@@ -92,7 +92,6 @@ export function Timeline({
   const track = useDrawnTrack()
   const drawnClips = track.clips
   const trimDeltaUs = track.trimDeltaUs
-  const thumbnails = useThumbnails(pictureAssets(project))
   const pxPerSecond = zoom.pxPerSecond
   const zooming = zoom.zooming
   const panStartUs = useSharedValue(0)
@@ -106,6 +105,12 @@ export function Timeline({
   const trimViewUs = useSharedValue<number | null>(null)
   const trimAtLimit = useSharedValue(false)
   const playheadUs = playback.playheadUs
+  const thumbnails = useThumbnails({
+    assets: pictureAssets(project),
+    clips,
+    overlays: project.overlays,
+    playheadUs,
+  })
   const detail = useThumbnailDetail({
     clips,
     assets: project.assets,

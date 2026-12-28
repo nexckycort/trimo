@@ -1,14 +1,14 @@
 import { expect, test } from 'bun:test'
 import { loadThumbnailPasses } from './thumbnail-passes'
 
-const video = { kind: 'video', durationUs: 120_000_000 } as const
+const video = { id: 'v', kind: 'video', durationUs: 120_000_000 } as const
 
 test('each video gets a cover before any detailed strip', async () => {
   const calls: string[] = []
   await Promise.all(
     ['a', 'b', 'c'].map((id) =>
       loadThumbnailPasses(
-        video,
+        { ...video, id },
         () => true,
         async (times, step) => {
           calls.push(id + times.length)

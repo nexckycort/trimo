@@ -7,20 +7,30 @@ const RANKS: Record<JobPriority, number> = {
   proxy: 3,
 }
 
-type Job = { rank: number; run: () => Promise<void> }
+type Job = {
+  rank: number
+  id: string | undefined
+  run: () => Promise<void>
+}
+
+type Distances = () => ReadonlyMap<string, number>
+
+const NO_DISTANCES: Distances = () => new Map()
 
 export const createJobQueue = () => {
   const pending: Job[] = []
-  const state = { running: false, held: false }
+  const state = { running: false, held: false, distances: NO_DISTANCES }
 
-  const next = () =>
-    pending.reduce<Job | undefined>(
-      (best, job) =>
-        (state.held && job.rank > 0) || (best && best.rank <= job.rank)
-          ? best
-          : job,
-      undefined
-    )
+  const next = () => {
+    const ready = state.held ? pending.filter((job) => job.rank === 0) : pending
+    const rank = ready.reduce((best, job) => Math.min(best, job.rank), Infinity)
+    const urgent = ready.filter((job) => job.rank === rank)
+    if (urgent.length < 2) return urgent[0]
+    const distances = state.distances()
+    const away = (job: Job) =>
+      job.id === undefined ? 0 : (distances.get(job.id) ?? Infinity)
+    return urgent.reduce((best, job) => (away(job) < away(best) ? job : best))
+  }
 
   const drain = () => {
     const job = state.running ? undefined : next()
@@ -34,10 +44,11 @@ export const createJobQueue = () => {
   }
 
   return {
-    run: <T>(priority: JobPriority, task: () => Promise<T>) =>
+    run: <T>(priority: JobPriority, task: () => Promise<T>, id?: string) =>
       new Promise<T>((resolve, reject) => {
         pending.push({
           rank: RANKS[priority],
+          id,
           run: () => Promise.resolve().then(task).then(resolve, reject),
         })
         drain()
@@ -45,6 +56,12 @@ export const createJobQueue = () => {
     hold: (held: boolean) => {
       state.held = held
       drain()
+    },
+    sortBy: (distances: Distances) => {
+      state.distances = distances
+      return () => {
+        if (state.distances === distances) state.distances = NO_DISTANCES
+      }
     },
   }
 }

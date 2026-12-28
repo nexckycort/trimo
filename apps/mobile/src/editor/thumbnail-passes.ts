@@ -5,26 +5,34 @@ const MAX_THUMBS = 60
 const FIRST_PASS_THUMBS = 8
 
 export const loadThumbnailPasses = async (
-  asset: Pick<Asset, 'kind' | 'durationUs'>,
+  asset: Pick<Asset, 'id' | 'kind' | 'durationUs'>,
   wanted: () => boolean,
   load: (timesUs: number[], stepUs: number) => Promise<void>
 ) => {
-  await thumbnailJobs.run('preview', async () => {
-    if (wanted()) await load([0], Number.POSITIVE_INFINITY)
-  })
+  await thumbnailJobs.run(
+    'preview',
+    async () => {
+      if (wanted()) await load([0], Number.POSITIVE_INFINITY)
+    },
+    asset.id
+  )
   if (!wanted() || asset.kind === 'image') return
   const stepUs = Math.max(1_000_000, Math.ceil(asset.durationUs / MAX_THUMBS))
   const count = Math.ceil(asset.durationUs / stepUs)
   if (count <= 1) return
   const pass = (stride: number) =>
-    thumbnailJobs.run('detail', async () => {
-      if (!wanted()) return
-      const step = stepUs * stride
-      await load(
-        Array.from({ length: Math.ceil(count / stride) }, (_, i) => i * step),
-        step
-      )
-    })
+    thumbnailJobs.run(
+      'detail',
+      async () => {
+        if (!wanted()) return
+        const step = stepUs * stride
+        await load(
+          Array.from({ length: Math.ceil(count / stride) }, (_, i) => i * step),
+          step
+        )
+      },
+      asset.id
+    )
   const stride = Math.ceil(count / FIRST_PASS_THUMBS)
   if (stride > 1) await pass(stride)
   if (wanted()) await pass(1)

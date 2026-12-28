@@ -1,10 +1,12 @@
 import { Skia, type SkImage } from '@shopify/react-native-skia'
-import type { Asset } from '@trimo/core'
+import type { Asset, Overlay, PlacedClip } from '@trimo/core'
 import { useEffect, useRef } from 'react'
-import { useSharedValue } from 'react-native-reanimated'
+import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnUI } from 'react-native-worklets'
 import { TrimoEngine } from 'trimo-engine'
+import { thumbnailJobs } from '@/lib/job-queue'
 import { useProxies } from './proxy-store'
+import { nearestFirst } from './thumbnail-order'
 import { loadThumbnailPasses } from './thumbnail-passes'
 
 export type AssetThumbnails = { images: SkImage[]; stepUs: number }
@@ -14,20 +16,37 @@ const DECODE_BATCH = 6
 const MAX_ATTEMPTS = 3
 const RETRY_DELAY_MS = 3000
 const DISPOSE_DELAY_MS = 1000
+const NOTHING_PLACED = nearestFirst([], [], () => 0)
 
-export const useThumbnails = (assets: Record<string, Asset>) => {
+export const useThumbnails = (input: {
+  assets: Record<string, Asset>
+  clips: readonly PlacedClip[]
+  overlays: readonly Overlay[]
+  playheadUs: SharedValue<number>
+}) => {
+  const assets = input.assets
+  const clips = input.clips
+  const overlays = input.overlays
+  const playheadUs = input.playheadUs
   const thumbnails = useSharedValue<Record<string, AssetThumbnails>>({})
   const requested = useRef(new Set<string>())
   const loaded = useRef<Record<string, AssetThumbnails>>({})
+  const order = useRef(NOTHING_PLACED)
 
   useEffect(
     () => () => {
       disposeLater(Object.values(loaded.current))
       loaded.current = {}
+      thumbnails.set(loaded.current)
       requested.current.clear()
     },
-    []
+    [thumbnails]
   )
+
+  useEffect(() => {
+    order.current = nearestFirst(clips, overlays, () => playheadUs.get())
+    return thumbnailJobs.sortBy(order.current)
+  }, [clips, overlays, playheadUs])
 
   useEffect(() => {
     requested.current.forEach((id) => {
@@ -44,9 +63,14 @@ export const useThumbnails = (assets: Record<string, Asset>) => {
     const wanted = (asset: Asset) => requested.current.has(asset.id)
     const show = (asset: Asset, result: AssetThumbnails) => {
       if (!wanted(asset)) return disposeLater([result])
-      const previous = loaded.current[asset.id]
-      loaded.current = { ...loaded.current, [asset.id]: result }
-      thumbnails.set(loaded.current)
+      const id = asset.id
+      const previous = loaded.current[id]
+      loaded.current = { ...loaded.current, [id]: result }
+      thumbnails.modify((current) => {
+        'worklet'
+        current[id] = result
+        return current
+      })
       if (previous) disposeLater([previous])
     }
     const load = (asset: Asset, attempt: number) =>
@@ -64,8 +88,12 @@ export const useThumbnails = (assets: Record<string, Asset>) => {
           RETRY_DELAY_MS * (attempt + 1)
         )
       })
+    const distances = order.current()
+    const awayUs = (asset: Asset) =>
+      distances.get(asset.id) ?? Number.MAX_SAFE_INTEGER
     Object.values(assets)
       .filter((asset) => asset.kind !== 'audio' && !wanted(asset))
+      .sort((a, b) => awayUs(a) - awayUs(b))
       .forEach((asset) => {
         requested.current.add(asset.id)
         void load(asset, 0)
