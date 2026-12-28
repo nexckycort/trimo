@@ -61,15 +61,17 @@ export const useFilterLane = (input: {
       start: filterSegmentTrimRangeUs(selected, 'start'),
       end: filterSegmentTrimRangeUs(selected, 'end'),
     },
-    edgesUs: [
-      ...layoutClips(project.clips).flatMap((clip) => [
-        clip.startUs,
-        clip.endUs,
-      ]),
-      ...[...filters, ...project.texts].flatMap((item) =>
-        item.id === selectedId ? [] : [item.startUs, item.endUs]
-      ),
-    ],
+    edgesUs: selected
+      ? [
+          ...layoutClips(project.clips).flatMap((clip) => [
+            clip.startUs,
+            clip.endUs,
+          ]),
+          ...[...filters, ...project.texts].flatMap((item) =>
+            item.id === selectedId ? [] : [item.startUs, item.endUs]
+          ),
+        ]
+      : [],
     size: input.size,
     playheadUs: input.playheadUs,
     pxPerSecond: input.pxPerSecond,

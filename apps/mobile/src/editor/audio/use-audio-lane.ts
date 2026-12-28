@@ -51,19 +51,23 @@ export const useAudioLane = (input: AudioLaneInput) => {
   const waveforms = useAudioWaveforms(input.project)
   const selectedIndex = clips.findIndex((clip) => clip.id === input.selectedId)
   const selected = clips[selectedIndex]
-  const edgesUs = [
-    ...layoutClips(input.project.clips).flatMap((clip) => [
-      clip.startUs,
-      clip.endUs,
-    ]),
-    ...clips.flatMap((clip) =>
-      clip.id === input.selectedId ? [] : [clip.startUs, audioClipEndUs(clip)]
-    ),
-    ...input.project.overlays.flatMap((overlay) => [
-      overlay.startUs,
-      overlayEndUs(overlay),
-    ]),
-  ]
+  const edgesUs = selected
+    ? [
+        ...layoutClips(input.project.clips).flatMap((clip) => [
+          clip.startUs,
+          clip.endUs,
+        ]),
+        ...clips.flatMap((clip) =>
+          clip.id === input.selectedId
+            ? []
+            : [clip.startUs, audioClipEndUs(clip)]
+        ),
+        ...input.project.overlays.flatMap((overlay) => [
+          overlay.startUs,
+          overlayEndUs(overlay),
+        ]),
+      ]
+    : []
   const snapTargets = useSharedValue<number[]>([])
   const edgeSnapped = useSharedValue(false)
   const selectedEndUs = selected ? audioClipEndUs(selected) : 0
