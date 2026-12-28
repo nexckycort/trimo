@@ -1,13 +1,19 @@
 import { resolve } from 'node:path'
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
+import { adb, PACKAGE } from './support/adb.ts'
 import { pixelDifference } from './support/pixels.ts'
 import { openProjectArchive } from './support/project.ts'
 import { scrubBy } from './support/timeline.ts'
 
 if (process.env.TRIMO_LAYER_MATRIX === '1') {
-  const hold = process.env.TRIMO_QUICK_RELEASE === '1' ? 0.05 : undefined
-  for (const scenario of ['plain', 'cuts', 'overlay', 'both', 'photo']) {
+  const restart = process.env.TRIMO_CHECK_RESTART === '1'
+  const hold =
+    restart || process.env.TRIMO_QUICK_RELEASE === '1' ? 0.05 : undefined
+  const scenarios = restart
+    ? ['both']
+    : ['plain', 'cuts', 'overlay', 'both', 'photo']
+  for (const scenario of scenarios) {
     test(`return to the same preview in bench-${scenario}`, async ({
       device,
       screen,
@@ -50,15 +56,42 @@ if (process.env.TRIMO_LAYER_MATRIX === '1') {
         .toBe(true)
       if (scenario === 'both') {
         const play = screen.getByRole('button', /^(Play|Reproducir)$/)
+        const pause = screen.getByRole('button', /^(Pause|Pausar)$/)
+        const pid = restart ? adb(device, 'shell', 'pidof', PACKAGE).trim() : ''
+        const stalls = () =>
+          adb(
+            device,
+            'logcat',
+            '-d',
+            `--pid=${pid}`,
+            '-s',
+            'TrimoPreviewView:W'
+          )
+            .split('\n')
+            .filter((line) => line.includes('Transition stalled')).length
+        const before = restart ? stalls() : 0
         await play.tap()
-        await expect(timecode).toHaveValue(/^00:0[5-9] \/ 00:18$/, {
+        const pastOverlay = restart
+          ? /^00:0[6-9] \/ 00:18$/
+          : /^00:0[5-9] \/ 00:18$/
+        await expect(timecode).toHaveValue(pastOverlay, {
           timeout: 15_000,
         })
-        await screen.getByRole('button', /^(Pause|Pausar)$/).tap()
+        await pause.tap()
         await expect(play).toBeVisible()
         expect(
           pixelDifference(first, await preview.screenshot('past-overlay'))
         ).toBeGreaterThan(0.005)
+        if (restart) {
+          await scrubBy(screen, device, 1.5, hold)
+          await play.tap()
+          await expect(timecode).toHaveValue(/^00:1[2-6] \/ 00:18$/, {
+            timeout: 15_000,
+          })
+          await pause.tap()
+          await expect(play).toBeVisible()
+          expect(stalls()).toBe(before)
+        }
       }
       await screen.getByRole('button', /^(Close|Cerrar)$/).tap()
     })

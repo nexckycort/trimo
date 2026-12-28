@@ -18,12 +18,26 @@ class TransitionProgressTest {
   @Test
   fun `a single millisecond retry cannot trigger a seek loop`() {
     assertFalse(progress.stalled(2000, 100))
-    assertTrue(progress.stalled(2000, 300))
+    assertFalse(progress.stalled(2000, 300))
+    assertFalse(progress.stalled(2000, 399))
+    assertTrue(progress.stalled(2000, 400))
     assertFalse(progress.stalled(2000, 1500))
     assertFalse(progress.stalled(2001, 1600))
     assertFalse(progress.stalled(2001, 3000))
     assertFalse(progress.stalled(2100, 3100))
     assertTrue(progress.stalled(2100, 3700))
+  }
+
+  @Test
+  fun `advancing playback keeps the short recovery threshold until reset`() {
+    assertFalse(progress.stalled(1200, 0))
+    assertFalse(progress.stalled(1300, 100))
+    assertFalse(progress.stalled(1300, 299))
+    assertTrue(progress.stalled(1300, 300))
+    progress.reset()
+    assertFalse(progress.stalled(1300, 400))
+    assertFalse(progress.stalled(1300, 600))
+    assertTrue(progress.stalled(1300, 700))
   }
 
   @Test
