@@ -60,7 +60,7 @@ const noFrameSubscription = () => {}
 
 const isPlaying = () => playbackStore.state.playing
 
-const currentUs = () => link.expectedUs ?? readPlayheadUs(playhead, link.lastUs)
+const currentUs = () => link.expectedUs ?? readPlayheadUs(playhead)
 
 export const playheadUs = currentUs
 
@@ -307,7 +307,7 @@ const watchFrame = () => {
   }
   if (
     link.expectedUs !== null &&
-    (readPlayheadUs(playhead, -1) === link.expectedUs ||
+    (readPlayheadUs(playhead) === link.expectedUs ||
       ++link.expectedFrames > EXPECT_FRAMES)
   )
     link.expectedUs = null

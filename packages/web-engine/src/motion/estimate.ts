@@ -54,8 +54,10 @@ export const createMotionEstimator = (
   height: number
 ) => {
   const estimator = module.motion_create(width, height)
+  let bytesLength = 0
   const bytes = (size: number) => {
     const at = module.motion_bytes(estimator, size)
+    bytesLength = size
     return new Uint8Array(module.memory.buffer, at, size)
   }
   const estimate = (): Estimate => {
@@ -76,11 +78,24 @@ export const createMotionEstimator = (
   return {
     bytes,
     nextPlane(offset: number, stride: number, factor: number) {
+      if (
+        !Number.isSafeInteger(offset) ||
+        offset < 0 ||
+        !Number.isSafeInteger(factor) ||
+        factor < 1 ||
+        factor > 257 ||
+        !Number.isSafeInteger(stride) ||
+        stride < width * factor ||
+        offset + (height * factor - 1) * stride + width * factor > bytesLength
+      )
+        throw new RangeError('Luma plane does not fit the motion estimator')
       module.motion_swap(estimator)
       module.motion_plane_luma(estimator, offset, stride, factor)
       return estimate()
     },
     nextRgba(rgba: Uint8ClampedArray) {
+      if (rgba.length !== width * height * 4)
+        throw new RangeError('RGBA frame does not fit the motion estimator')
       bytes(rgba.length).set(rgba)
       module.motion_swap(estimator)
       module.motion_rgba_luma(estimator)
@@ -93,8 +108,11 @@ export const createMotionEstimator = (
       prior: Similarity | null
     ) {
       const count = weights.length
+      if (from.length !== 2 * count || to.length !== 2 * count)
+        throw new RangeError('Motion fit needs two coordinates per weight')
       const priorOffset = 8 * Math.ceil((20 * count) / 8)
       const at = module.motion_bytes(estimator, priorOffset + 32)
+      bytesLength = 0
       const points = new Float32Array(module.memory.buffer, at, 5 * count)
       points.set(from)
       points.set(to, 2 * count)

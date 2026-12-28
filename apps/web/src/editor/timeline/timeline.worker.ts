@@ -496,11 +496,11 @@ const tick = (nowMs: number) => {
   if (!scene) return
   reportView(nowMs)
   if (state.follow && state.playhead) {
-    const clockUs = readPlayheadUs(state.follow, state.playheadUs)
+    const clockUs = readPlayheadUs(state.follow)
     if (clockUs !== state.playheadUs) writePlayheadUs(state.playhead, clockUs)
   }
   if (state.playhead) {
-    const playheadUs = readPlayheadUs(state.playhead, state.playheadUs)
+    const playheadUs = readPlayheadUs(state.playhead)
     if (playheadUs !== state.playheadUs) {
       state.playheadUs = playheadUs
       if (!state.pressed && !state.scrollHeld)
@@ -558,7 +558,7 @@ addEventListener('message', (event: MessageEvent<TimelineCommand>) => {
     const overlayContext = command.overlay.getContext('2d')
     state.overlay = overlayContext && createOverlay(overlayContext)
     state.playhead = command.playhead
-    state.playheadUs = readPlayheadUs(command.playhead, 0)
+    state.playheadUs = readPlayheadUs(command.playhead)
     state.labels = command.labels
     state.palette = command.palette
     listenForMedia(command.media)

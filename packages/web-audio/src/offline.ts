@@ -2,7 +2,7 @@ import type { EngineTimeline } from '@trimo/core'
 import { createCleanupChain, hasCleanup } from './cleanup/chain.ts'
 import { openSpan } from './decode.ts'
 import { tsMixer } from './mixer.ts'
-import { createRing, READ, writeRing } from './ring.ts'
+import { createRing, READ, WRITTEN, writeRing } from './ring.ts'
 import { audioSchedule } from './schedule.ts'
 import { BLOCK_FRAMES } from './stretch.ts'
 
@@ -56,6 +56,7 @@ export function createOfflineMix(
           // oxlint-disable-next-line eslint/no-await-in-loop -- Reuse the same scratch ring for each span.
           const pcm = await reader.read(first, last - first)
           Atomics.store(ring.state, READ, first)
+          Atomics.store(ring.state, WRITTEN, first)
           writeRing(ring, first, pcm.left, pcm.right)
           const cleanup = span.cleanup
           if (cleanup && hasCleanup(cleanup) && !chains.has(span)) {

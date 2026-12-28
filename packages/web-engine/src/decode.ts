@@ -105,7 +105,11 @@ export class FrameStream {
     this.rotation = track.rotation
     this.decoder = new TrackDecoder(track.codec, {
       onFrame: (frame) => {
-        this.frames.push(frame)
+        const next = this.frames.findIndex(
+          (queued) => queued.timestamp > frame.timestamp
+        )
+        if (next === -1) this.frames.push(frame)
+        else this.frames.splice(next, 0, frame)
         this.discardEarlierFrames()
         this.wake()
       },

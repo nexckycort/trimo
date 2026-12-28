@@ -27,9 +27,4 @@ export const connectTransport = (pause: () => void, playback: Playback) => {
   transport.readClockUs = playback.readClockUs
 }
 
-export const playheadUs = () => {
-  read.us = readPlayheadUs(transport.playhead, read.us)
-  return read.us
-}
-
-const read = { us: 0 }
+export const playheadUs = () => readPlayheadUs(transport.playhead)

@@ -51,6 +51,8 @@ export function audioSchedule(
   ): AudioSpan => {
     const endUs = clip.startUs + Math.round((clip.outUs - clip.inUs) / speed)
     const end = framesAt(Math.min(endUs, timeline.durationUs), rate)
+    if (end > 0x7fffffff)
+      throw new RangeError('Audio exceeds the PCM frame limit')
     const start = framesAt(clip.startUs, rate)
     const edge = Math.min(framesAt(3_000, rate), Math.floor((end - start) / 2))
     const noiseReduction = clip.noiseReduction ?? 0
