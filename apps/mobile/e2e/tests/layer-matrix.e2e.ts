@@ -68,7 +68,7 @@ if (process.env.TRIMO_LAYER_MATRIX === '1') {
             'TrimoPreviewView:W'
           )
             .split('\n')
-            .filter((line) => line.includes('Transition stalled')).length
+            .filter((line) => line.includes('Playback clock stalled')).length
         const before = restart ? stalls() : 0
         await play.tap()
         const pastOverlay = restart
