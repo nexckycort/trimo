@@ -367,6 +367,8 @@ export const TextOverlay = Schema.Struct({
     Schema.Finite.check(Schema.isBetween({ minimum: -180, maximum: 180 }))
   ),
   spans: Schema.optionalKey(Schema.Array(TextSpan)),
+  highlight: Schema.optionalKey(HexColor),
+  wordStartsUs: Schema.optionalKey(Schema.Array(Schema.Int)),
 }).check(
   Schema.makeFilter(
     (text: { startUs: number; endUs: number }) => text.startUs < text.endUs
@@ -488,7 +490,7 @@ export const Background = Schema.Union([
 ])
 export type Background = typeof Background.Type
 
-export const PROJECT_VERSION = 6
+export const PROJECT_VERSION = 7
 
 export const Project = Schema.Struct({
   version: Schema.Literal(PROJECT_VERSION),

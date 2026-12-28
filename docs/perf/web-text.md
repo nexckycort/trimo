@@ -28,7 +28,7 @@ The web follows Android where the two native engines differ:
 | Shadow blur | Skia radius 0.08 × font size | CoreGraphics blur of the same radius | Skia's radius-to-sigma (0.57735 r + 0.5) |
 | Static text origin | Sub-pixel | Rounded to whole pixels | Sub-pixel |
 
-Curved text and per-word (karaoke) caption highlights are not in the project model or the native engines yet; they need an `ENGINE_SCHEMA_VERSION` bump on every platform.
+Curved text is not in the project model or the native engines yet; it needs an `ENGINE_SCHEMA_VERSION` bump on every platform. The highlight of the spoken word is split into one text per word before it reaches the engines ([ADR 22](../adr/0022-spoken-word-captions.md)).
 
 ## Goldens
 

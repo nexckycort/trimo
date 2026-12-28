@@ -76,7 +76,7 @@ export type TextStyle = Partial<
     | 'stroke'
     | 'shadow'
   >
-> & { box?: TextBox | null }
+> & { box?: TextBox | null; highlight?: string | null }
 
 export type TextAnimationPhase = 'in' | 'out'
 
@@ -237,13 +237,16 @@ const restyle = (
   const next =
     style.text?.trim() && !isDecoration(text) ? style.text : text.text
   return withSpans(
-    withBox(
-      restyleBase(
-        resized(written(text, next), style.size, shownSize),
-        style,
-        next
+    withHighlight(
+      withBox(
+        restyleBase(
+          resized(written(text, next), style.size, shownSize),
+          style,
+          next
+        ),
+        style.box
       ),
-      style.box
+      style.highlight
     ),
     remapSpans(text.text, next, text.spans ?? [])
   )
@@ -318,6 +321,19 @@ const withBox = (
   return text.box && sameBox(text.box, box) ? text : { ...text, box }
 }
 
+export const withHighlight = (
+  text: TextOverlay,
+  next: string | null | undefined
+): TextOverlay => {
+  if (next === null) {
+    const { highlight, ...plain } = text
+    return highlight === undefined ? text : plain
+  }
+  return isHexColor(next) && next !== text.highlight
+    ? { ...text, highlight: next }
+    : text
+}
+
 const sameBox = (a: TextBox, b: TextBox) =>
   a.color === b.color && a.radius === b.radius && a.lines === b.lines
 
@@ -371,6 +387,7 @@ export const trimText = (
     if (edge === 'end') return { ...text, endUs: text.endUs + appliedUs }
     return {
       ...text,
+      ...shiftedWordStarts(text, appliedUs),
       startUs: text.startUs + appliedUs,
       keyframes: text.keyframes.map((keyframe) => ({
         ...keyframe,
@@ -378,6 +395,11 @@ export const trimText = (
       })),
     }
   })
+
+const shiftedWordStarts = (text: TextOverlay, byUs: number) =>
+  text.wordStartsUs && {
+    wordStartsUs: text.wordStartsUs.map((startUs) => startUs - byUs),
+  }
 
 export const textRotationOf = (text: TextOverlay) => text.rotation ?? 0
 
@@ -460,6 +482,7 @@ export const splitText = (
   if (!text || !canSplitText(text, cutUs)) return project
   const copied = withCopies(project, text, newTextId, (copy) => ({
     ...copy,
+    ...shiftedWordStarts(copy, cutUs - copy.startUs),
     startUs: cutUs,
     animIn: { ...copy.animIn, kind: 'none' },
     keyframes: copy.keyframes.map((keyframe) => ({
@@ -524,6 +547,8 @@ const TEXT_FIELDS = [
   'animLoop',
   'rotation',
   'spans',
+  'highlight',
+  'wordStartsUs',
   'unlinked',
   'block',
   'sample',

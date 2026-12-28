@@ -1,4 +1,5 @@
 import type { Project, TextOverlay } from './project.ts'
+import { wordRanges } from './text-spans.ts'
 import { addText, MIN_TEXT_US } from './text.ts'
 import { layoutClips, projectEndUs } from './timeline.ts'
 
@@ -11,7 +12,12 @@ export type CaptionSegment = {
   words: readonly CaptionWord[]
 }
 
-export type CaptionCue = { text: string; startUs: number; endUs: number }
+export type CaptionCue = {
+  text: string
+  startUs: number
+  endUs: number
+  wordStartsUs?: readonly number[]
+}
 
 export type CaptionSource = {
   clipId: string
@@ -124,6 +130,9 @@ export const splitCaptions = (
       text: lines(words, options).join('\n'),
       startUs,
       endUs: Math.max(words.at(-1)!.endUs, startUs + options.minDurationUs),
+      wordStartsUs: words.flatMap((word) =>
+        wordRanges(word.text).map(() => Math.round(word.startUs) - startUs)
+      ),
     })
     return cues
   }, [])
@@ -167,6 +176,11 @@ export const addCaptionCues = (
               durationUs
             ),
             group: 'captions',
+            ...(cue.wordStartsUs && {
+              wordStartsUs: cue.wordStartsUs.map(
+                (offsetUs) => cue.startUs + offsetUs - base.startUs
+              ),
+            }),
           },
           style
         ),

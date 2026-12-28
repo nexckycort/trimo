@@ -46,7 +46,7 @@ const lineLengths = (text: string) => text.split('\n').map((l) => l.length)
 
 describe('splitCaptions', () => {
   test('a short phrase becomes one single-line caption timed to its words', () => {
-    expect(splitCaptions([spoken('Hola a todos', 1_000_000)])).toEqual([
+    expect(splitCaptions([spoken('Hola a todos', 1_000_000)])).toMatchObject([
       { text: 'Hola a todos', startUs: 1_000_000, endUs: 1_900_000 },
     ])
   })
@@ -78,7 +78,7 @@ describe('splitCaptions', () => {
       CAPTION_LAYOUTS.multiLine
     )
 
-    expect(cues.map((cue) => cue.text)).toEqual([
+    expect(cues.map((cue) => cue.text)).toMatchObject([
       'one two three four five\nsix seven eight nine ten',
     ])
   })
@@ -88,7 +88,7 @@ describe('splitCaptions', () => {
       spoken('Hoy hace calor, así que vamos a la playa', 0, 100_000),
     ])
 
-    expect(cues.map((cue) => cue.text)).toEqual([
+    expect(cues.map((cue) => cue.text)).toMatchObject([
       'Hoy hace calor,\nasí que vamos a la playa',
     ])
   })
@@ -102,7 +102,7 @@ describe('splitCaptions', () => {
       expect(cue.endUs - cue.startUs).toBeLessThanOrEqual(
         CAPTION_OPTIONS.maxDurationUs
       )
-    expect(cues.map((cue) => cue.text)).toEqual([
+    expect(cues.map((cue) => cue.text)).toMatchObject([
       'uno dos tres',
       'cuatro cinco seis',
       'siete ocho',
@@ -114,7 +114,7 @@ describe('splitCaptions', () => {
       segment([...timedWords('Hola', 0), ...timedWords('adiós', 2_000_000)]),
     ])
 
-    expect(cues).toEqual([
+    expect(cues).toMatchObject([
       { text: 'Hola', startUs: 0, endUs: 500_000 },
       { text: 'adiós', startUs: 2_000_000, endUs: 2_500_000 },
     ])
@@ -129,7 +129,7 @@ describe('splitCaptions', () => {
       ),
     ])
 
-    expect(cues.map((cue) => cue.text)).toEqual([
+    expect(cues.map((cue) => cue.text)).toMatchObject([
       'Hoy vamos a probar la receta.',
       '¿Estáis listos? ¡Empezamos ya!',
     ])
@@ -150,7 +150,7 @@ describe('splitCaptions', () => {
       ),
     ])
 
-    expect(cues.map((cue) => cue.text)).toEqual([
+    expect(cues.map((cue) => cue.text)).toMatchObject([
       'Cuesta 3,5 euros y vendimos\n1.000 unidades en total hoy',
     ])
   })
@@ -168,7 +168,7 @@ describe('splitCaptions', () => {
       { ...CAPTION_OPTIONS, maxWords: 1, minGapUs: 0, minDurationUs: 0 }
     )
 
-    expect(cues).toEqual([
+    expect(cues).toMatchObject([
       { text: 'ab', startUs: 1_000_000, endUs: 1_300_000 },
       { text: 'cdef', startUs: 1_300_000, endUs: 1_800_000 },
     ])
@@ -195,7 +195,7 @@ describe('splitCaptions', () => {
       ]),
     ])
 
-    expect(cues).toEqual([
+    expect(cues).toMatchObject([
       { text: 'Ya.', startUs: 0, endUs: 500_000 },
       { text: 'Vale bien.', startUs: 1_200_000, endUs: 1_700_000 },
       { text: 'Hecho', startUs: 2_500_000, endUs: 3_000_000 },
@@ -213,7 +213,7 @@ describe('splitCaptions', () => {
       { ...CAPTION_OPTIONS, maxWords: 1 }
     )
 
-    expect(cues[0]).toEqual({ text: 'Uno.', startUs: 0, endUs: 500_000 })
+    expect(cues[0]).toMatchObject({ text: 'Uno.', startUs: 0, endUs: 500_000 })
     expect(cues[1]?.startUs).toBe(580_000)
   })
 
@@ -233,7 +233,7 @@ const single = (text: string) =>
 
 describe('single-line captions', () => {
   test('show at most three words on one line, each group timed to its words', () => {
-    expect(single('hoy vamos a la playa con mis amigos')).toEqual([
+    expect(single('hoy vamos a la playa con mis amigos')).toMatchObject([
       { text: 'hoy vamos a', startUs: 0, endUs: 900_000 },
       { text: 'la playa con', startUs: 900_000, endUs: 1_800_000 },
       { text: 'mis amigos', startUs: 1_800_000, endUs: 2_400_000 },
@@ -243,7 +243,7 @@ describe('single-line captions', () => {
   test('a long word stands alone instead of wrapping', () => {
     const cues = single('extraordinariamente bonito día')
 
-    expect(cues.map((cue) => cue.text)).toEqual([
+    expect(cues.map((cue) => cue.text)).toMatchObject([
       'extraordinariamente',
       'bonito día',
     ])
@@ -274,7 +274,7 @@ describe('captionSources', () => {
       0
     )
 
-    expect(captionSources(project)).toEqual([
+    expect(captionSources(project)).toMatchObject([
       {
         clipId: 'clip-a',
         uri: 'file:///media/a.mp4',

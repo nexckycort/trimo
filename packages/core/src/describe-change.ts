@@ -114,6 +114,7 @@ const LOOK_KEYS = new Set([
 const TEXT_KEYS = new Set([
   'text',
   'spans',
+  'highlight',
   'font',
   'color',
   'background',

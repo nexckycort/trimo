@@ -14,6 +14,7 @@ import {
   textRotationOf,
   textWithRotation,
   updateText,
+  withHighlight,
 } from './text.ts'
 
 export type CaptionPlacement = TextPlacement & { rotation: number }
@@ -109,8 +110,13 @@ export const setCaptionLinked = (
     if (!isCaption(text) || isLinkedCaption(text) === linked) return text
     if (!linked) return { ...text, unlinked: true }
     return {
-      ...text,
-      ...(group && { ...placementOf(group), ...lookOf(group) }),
+      ...(group
+        ? {
+            ...withHighlight(text, group.highlight ?? null),
+            ...placementOf(group),
+            ...lookOf(group),
+          }
+        : text),
       keyframes: [],
       unlinked: false,
     }

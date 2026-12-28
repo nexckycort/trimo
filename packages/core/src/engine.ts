@@ -46,6 +46,7 @@ import {
   layoutClips,
   projectEndUs,
 } from './timeline.ts'
+import { spokenWordPieces } from './word-highlight.ts'
 
 export type EngineSegment = {
   clipId: string
@@ -89,7 +90,7 @@ export type EngineFilterSegment = FilterSegment
 
 export type EngineLut = { uri: string; intensity: number }
 
-export type EngineText = TextOverlay & {
+export type EngineText = Omit<TextOverlay, 'highlight' | 'wordStartsUs'> & {
   spans: readonly TextSpan[]
   animLoop: TextLoop
 }
@@ -231,7 +232,8 @@ export const toEngineTimeline = (
         spans: text.spans ?? [],
         animLoop: textLoopOf(text),
       }))
-      .filter((text) => text.endUs > text.startUs),
+      .filter((text) => text.endUs > text.startUs)
+      .flatMap(spokenWordPieces),
     audio: project.audioClips.flatMap((clip) => {
       const asset = project.assets[clip.assetId]
       const outUs = Math.min(

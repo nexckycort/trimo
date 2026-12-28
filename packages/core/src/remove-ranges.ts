@@ -82,7 +82,13 @@ export const removeRanges = (
     texts: project.texts.flatMap((text) => {
       const startUs = map.start(text.startUs)
       const endUs = map.end(text.endUs)
-      return endUs > startUs ? [{ ...text, startUs, endUs }] : []
+      if (endUs <= startUs) return []
+      const wordStartsUs = text.wordStartsUs?.map(
+        (offsetUs) => map.start(text.startUs + offsetUs) - startUs
+      )
+      return [
+        { ...text, startUs, endUs, ...(wordStartsUs && { wordStartsUs }) },
+      ]
     }),
     audioClips: project.audioClips.map((clip) => ({
       ...clip,
