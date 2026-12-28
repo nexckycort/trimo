@@ -75,7 +75,8 @@ const releases = async (path: string) => {
         if (!uhd) timeouts.delete(pid)
       }
       if (match[4] === 'seek-timeout') {
-        if (uhd && !settling && results.length < expectedReleases) earlyTimeouts += 1
+        if (uhd && !settling && results.length < expectedReleases)
+          earlyTimeouts += 1
         timeouts.add(pid)
       }
       if (match[4] === 'seek' && !next.has(pid)) next.set(pid, time)
@@ -138,6 +139,11 @@ console.table(
 )
 console.log({
   seeks: seeks.length,
+  ...(burst && {
+    firstThreeSeekMediansMs: [0, 1, 2].map((index) =>
+      median(traces.map((trace) => trace.seeks[index]!)).toFixed(1)
+    ),
+  }),
   seekMedianMs: seeks.length ? median(seeks).toFixed(1) : null,
   releases: rows.length,
   ...(uhd && {

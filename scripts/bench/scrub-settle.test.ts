@@ -30,6 +30,7 @@ const pair = (name: string, pid = 7) => [
   `F|${pid}|trimo:${name}`,
 ]
 const proxy = 'S|7|trimo:proxy'
+const burst = (rows: string[]) => run([proxy, ...rows], '--uhd-burst')
 const releases = Array.from({ length: 5 }, () => pair('scrub-settle')).flat()
 
 test('counts a timeout before release and excludes the setup process', async () => {
@@ -72,8 +73,15 @@ test('burst traces require 30 seeks and releases before the first proxy finishes
     ...pair('seek'),
     ...pair('scrub-settle'),
   ]).flat()
-  const burst = (rows: string[]) => run([proxy, ...rows], '--uhd-burst')
-  expect((await burst(events)).exitCode).toBe(0)
+  const result = await burst([
+    ...events.slice(0, 1),
+    ...pair('work'),
+    ...events.slice(1),
+  ])
+  expect(result.exitCode).toBe(0)
+  expect(result.stdout.toString()).toMatch(
+    /firstThreeSeekMediansMs: \[\s*"3.0", "1.0", "1.0"\s*\]/
+  )
   expect((await burst(events.slice(2))).exitCode).not.toBe(0)
   expect((await burst(events.slice(4))).exitCode).not.toBe(0)
   expect((await burst([...pair('seek'), ...events])).exitCode).not.toBe(0)

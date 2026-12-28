@@ -76,6 +76,63 @@ async function checkBurst(screen: Screen, device: Device) {
   const from = await timelinePoint(screen, device, 1.15, 4)
   const to = await timelinePoint(screen, device, -1.15, 4)
   const first = await preview.screenshot('zero')
+  const opening = process.env.TRIMO_UHD_OPENING
+  if (opening === 'play' || opening === 'fine') {
+    if (opening === 'fine') {
+      const near = await timelinePoint(screen, device, 0.35, 4)
+      adb(device, 'shell', dragScript(from, near, 0.04, 2) + ' && sleep 0.7')
+      const capture = await preview.screenshot('fine')
+      expect(pixelDifference(first, capture)).toBeGreaterThan(0.02)
+      const reference = process.env.TRIMO_UHD_REFERENCE
+      if (reference) {
+        expect(
+          pixelDifference(resolve(reference, 'fine.png'), capture)
+        ).toBeLessThan(0.02)
+      }
+    }
+    await screen.getByRole('button', 'Play').tap({ timeout: 15_000 })
+    await expect(timecode).toHaveValue(/^00:0[3-9] \/ 03:00$/, {
+      timeout: 15_000,
+    })
+    await screen.getByRole('button', 'Pause').tap({ timeout: 15_000 })
+    expect(
+      pixelDifference(first, await preview.screenshot('playing'))
+    ).toBeGreaterThan(0.02)
+    return
+  }
+  if (process.env.TRIMO_UHD_PREDICT === '1') {
+    const jump = dragScript(from, to, 0.04, 2)
+    const back = dragScript(to, from, 0.04, 2)
+    const fine = dragScript(
+      from,
+      await timelinePoint(screen, device, 0.35, 4),
+      0.04,
+      2
+    )
+    const groups = [
+      [jump, jump, jump],
+      [fine],
+      [jump, jump, jump, back],
+      [jump, jump, jump],
+    ]
+    const reference = process.env.TRIMO_UHD_REFERENCE
+    let previous = first
+    for (const [index, steps] of groups.entries()) {
+      adb(device, 'shell', steps.join(' && sleep 0.25 && ') + ' && sleep 0.7')
+      await expect(timecode).toHaveValue(`00:0${[3, 3, 6, 9][index]} / 03:00`)
+      const capture = await preview.screenshot(`stop-${index}`)
+      expect(pixelDifference(previous, capture)).toBeGreaterThan(0.02)
+      if (reference) {
+        expect(
+          pixelDifference(resolve(reference, `stop-${index}.png`), capture)
+        ).toBeLessThan(0.02)
+      }
+      previous = capture
+    }
+    await screen.getByRole('button', 'Play').tap({ timeout: 15_000 })
+    await expect(timecode).toHaveValue(/^00:(1[2-9]|2\d) /, { timeout: 15_000 })
+    return
+  }
   const gestures = Array.from({ length: 30 }, (_, index) =>
     dragScript(from, to, (index % 6) / 100, 2)
   )
