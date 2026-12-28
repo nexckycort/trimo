@@ -28,6 +28,7 @@ import kotlin.math.max
 class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   val onTimeUpdate by EventDispatcher()
   val onPlaybackEnded by EventDispatcher()
+  val onPlaybackInterrupted by EventDispatcher()
   val onTimelineError by EventDispatcher()
   val onError by EventDispatcher()
   val onTimelineApplied by EventDispatcher()
@@ -225,6 +226,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   fun play() {
+    if (isAttachedToWindow && windowVisibility != View.VISIBLE) return interrupt()
     trace("play")
     EngineTrace.begin("play")
     setScrubbing(false)
@@ -238,6 +240,11 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     EngineTrace.end("play")
     playOnApply = false
     player?.pause()
+  }
+
+  private fun interrupt() {
+    pause()
+    onPlaybackInterrupted(emptyMap<String, Any>())
   }
 
   fun seek(timeUs: Double) {
@@ -332,6 +339,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   override fun onWindowVisibilityChanged(visibility: Int) {
     super.onWindowVisibilityChanged(visibility)
     if (visibility == View.VISIBLE && timelineDirty) handler.post(applyPending)
+    // Detaching also reports the view as hidden, but the window keeps its visibility.
+    if (windowVisibility != View.VISIBLE) interrupt()
   }
 
   override fun onDetachedFromWindow() {
@@ -345,22 +354,19 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       View.MeasureSpec.getSize(heightMeasureSpec),
     )
     val (w, h) = fitToCanvas(timeline?.canvas, measuredWidth, measuredHeight)
-    surfaceView.measure(
-      View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-      View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY),
-    )
+    measureSurface(w, h)
   }
+
+  private fun measureSurface(width: Int, height: Int) = surfaceView.measure(
+    View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
+  )
 
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
     val width = r - l
     val height = b - t
     val (w, h) = fitToCanvas(timeline?.canvas, width, height)
-    if (surfaceView.measuredWidth != w || surfaceView.measuredHeight != h) {
-      surfaceView.measure(
-        View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-        View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY),
-      )
-    }
+    if (surfaceView.measuredWidth != w || surfaceView.measuredHeight != h) measureSurface(w, h)
     val left = (width - w) / 2
     val top = (height - h) / 2
     surfaceView.layout(left, top, left + w, top + h)

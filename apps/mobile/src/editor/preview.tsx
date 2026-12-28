@@ -53,7 +53,7 @@ export function Preview({
   chrome?: ReactNode
   children?: ReactNode
 }) {
-  const { onTimeUpdate, onEnded } = playback
+  const { onTimeUpdate, onEnded, onInterrupted } = playback
   const proxyUris = useProxies((state) => state.uris)
   const stabilizationUris = useStabilization((state) => state.uris)
   const [adoptedUris, setAdoptedUris] = useState(proxyUris)
@@ -109,6 +109,7 @@ export function Preview({
           timelineRevision={revision}
           onTimeUpdate={(event) => onTimeUpdate(event.nativeEvent.timeUs)}
           onPlaybackEnded={onEnded}
+          onPlaybackInterrupted={onInterrupted}
           onTimelineError={(event) => {
             reportError(new Error(event.nativeEvent.message), {
               area: 'engine-timeline',

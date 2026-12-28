@@ -144,6 +144,9 @@ export const usePlayback = (
       if (Math.abs(timeUs - playheadUs.get()) > DRIFT_TOLERANCE_US)
         animateTo(timeUs)
     },
+    onInterrupted: () => {
+      if (playing.get()) void pause()
+    },
     onEnded: () => {
       const restUs = range.current?.restUs
       range.current = null

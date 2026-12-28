@@ -126,6 +126,7 @@ export type PreviewViewProps = ViewProps & {
   timelineRevision?: number
   onTimeUpdate?: (event: { nativeEvent: TimeUpdateEvent }) => void
   onPlaybackEnded?: () => void
+  onPlaybackInterrupted?: () => void
   onTimelineError?: (event: { nativeEvent: TimelineErrorEvent }) => void
   onError?: (event: { nativeEvent: PreviewErrorEvent }) => void
   onTimelineApplied?: (event: { nativeEvent: TimelineAppliedEvent }) => void
