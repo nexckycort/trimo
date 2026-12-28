@@ -1,0 +1,68 @@
+--- libraries/transformer/src/main/java/androidx/media3/transformer/AudioGraphInputAudioSink.java
++++ libraries/transformer/src/main/java/androidx/media3/transformer/AudioGraphInputAudioSink.java
+@@ -46,6 +46,7 @@
+ import androidx.media3.exoplayer.audio.AudioSink;
+ import androidx.media3.exoplayer.source.MediaSource.MediaPeriodId;
+ import java.nio.ByteBuffer;
++import java.util.ArrayDeque;
+ import java.util.Objects;
+ import org.checkerframework.checker.nullness.qual.EnsuresNonNullIf;
+ 
+@@ -116,11 +117,13 @@
+   }
+ 
+   private final Controller controller;
++  private final ArrayDeque<MediaPeriodId> pendingStreams;
+ 
+   @Nullable private AudioGraphInput outputGraphInput;
+   @Nullable private Format currentInputFormat;
+   private boolean inputStreamEnded;
+   private boolean signalledEndOfStream;
++  @Nullable private MediaPeriodId outputStream;
+   @Nullable private EditedMediaItem currentEditedMediaItem;
+   private long offsetToCompositionTimeUs;
+   private long inputPositionUs;
+@@ -131,6 +134,24 @@
+ 
+   public AudioGraphInputAudioSink(Controller controller) {
+     this.controller = controller;
++    pendingStreams = new ArrayDeque<>();
++  }
++
++  // Trimo patch: AudioSinkConfig carries the item the renderer is reading, but outputStreamOffsetUs
++  // belongs to the one it is outputting. Mixing them placed the audio at another item's time.
++
++  /** Adds a stream of the renderer. Its output starts at a {@link #setOutputStreamOffsetUs} call. */
++  public void addStream(MediaPeriodId mediaPeriodId) {
++    pendingStreams.add(mediaPeriodId);
++  }
++
++  /** Skips the output of every stream but the last one, as the renderer does when it's reset. */
++  public void skipToLastStream() {
++    if (pendingStreams.isEmpty()) {
++      return;
++    }
++    outputStream = pendingStreams.getLast();
++    pendingStreams.clear();
+   }
+ 
+   // AudioSink methods
+@@ -153,7 +174,7 @@
+ 
+     currentInputFormat = audioSinkConfig.format;
+ 
+-    MediaPeriodId mediaPeriodId = checkNotNull(audioSinkConfig.mediaPeriodId);
++    MediaPeriodId mediaPeriodId = checkNotNull(outputStream);
+     Timeline timeline = audioSinkConfig.timeline;
+     currentEditedMediaItem = getEditedMediaItem(timeline, mediaPeriodId);
+     this.offsetToCompositionTimeUs =
+@@ -173,6 +194,9 @@
+   @Override
+   public void setOutputStreamOffsetUs(long outputStreamOffsetUs) {
+     this.outputStreamOffsetUs = outputStreamOffsetUs;
++    if (!pendingStreams.isEmpty()) {
++      outputStream = pendingStreams.remove();
++    }
+   }
+ 
+   @Override

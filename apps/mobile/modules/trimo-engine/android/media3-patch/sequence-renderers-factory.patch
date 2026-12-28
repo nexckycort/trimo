@@ -10,9 +10,11 @@
      }
      renderers.add(audioRenderer);
  
-@@ -288,15 +289,25 @@
+@@ -287,20 +288,60 @@
+ 
    private static final class SequenceAudioRenderer extends MediaCodecAudioRenderer {
  
++    private final AudioGraphInputAudioSink audioSink;
      private final PlaybackAudioGraphWrapper playbackAudioGraphWrapper;
 +    private final boolean isSequencePrimary;
  
@@ -25,6 +27,7 @@
 +        PlaybackAudioGraphWrapper playbackAudioGraphWrapper,
 +        boolean isSequencePrimary) {
        super(context, MediaCodecSelector.DEFAULT, eventHandler, eventListener, audioSink);
++      this.audioSink = audioSink;
        this.playbackAudioGraphWrapper = playbackAudioGraphWrapper;
 +      this.isSequencePrimary = isSequencePrimary;
 +    }
@@ -37,7 +40,39 @@
      }
  
      // MediaCodecAudioRenderer methods
-@@ -352,7 +363,7 @@
+ 
++    // Trimo patch: the sink is configured when output starts, and by then this renderer can already be
++    // reading the next item. The sink keeps track of the item that each output stream belongs to.
++    @Override
++    protected void onStreamChanged(
++        Format[] formats,
++        long startPositionUs,
++        long offsetUs,
++        MediaSource.MediaPeriodId mediaPeriodId)
++        throws ExoPlaybackException {
++      audioSink.addStream(mediaPeriodId);
++      super.onStreamChanged(formats, startPositionUs, offsetUs, mediaPeriodId);
++    }
++
++    @Override
++    protected void onPositionReset(
++        long positionUs, boolean joining, boolean sampleStreamIsResetToKeyFrame)
++        throws ExoPlaybackException {
++      super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame);
++      audioSink.skipToLastStream();
++      audioSink.setOutputStreamOffsetUs(getOutputStreamOffsetUs());
++    }
++
++    @Override
++    protected void onDisabled() {
++      super.onDisabled();
++      audioSink.skipToLastStream();
++    }
++
+     @Override
+     public void render(long positionUs, long elapsedRealtimeUs) throws ExoPlaybackException {
+       super.render(positionUs, elapsedRealtimeUs);
+@@ -352,7 +393,7 @@
      @Override
      protected void onEnabled(boolean joining, boolean mayRenderStartOfStream)
          throws ExoPlaybackException {
@@ -46,7 +81,7 @@
          // Activate the BufferingVideoSink before calling super.onEnabled(), so that it points to a
          // VideoSink when executing the super method.
          activateBufferingVideoSink();
-@@ -581,6 +592,7 @@
+@@ -581,6 +622,7 @@
      @Nullable private ImageMetadataListener imageMetadataListener;
      private @MonotonicNonNull Format outputFormat;
      private long streamOffsetUs;
@@ -54,7 +89,7 @@
  
      public SequenceImageRenderer(ImageDecoder.Factory imageDecoderFactory, VideoSink videoSink) {
        super(imageDecoderFactory, ImageOutput.NO_OP);
-@@ -596,6 +608,7 @@
+@@ -596,6 +638,7 @@
          throws ExoPlaybackException {
        super.onEnabled(joining, mayRenderStartOfStream);
        this.mayRenderStartOfStream = mayRenderStartOfStream;
@@ -62,7 +97,7 @@
        nextFirstFrameReleaseInstruction =
            mayRenderStartOfStream
                ? RELEASE_FIRST_FRAME_IMMEDIATELY
-@@ -643,10 +656,13 @@
+@@ -643,10 +686,16 @@
      protected void onPositionReset(
          long positionUs, boolean joining, boolean sampleStreamIsResetToKeyFrame)
          throws ExoPlaybackException {
@@ -72,6 +107,9 @@
 +      if (!joining && !enabledAheadOfItsStream) {
          videoSink.flush(/* resetPosition= */ true);
          timestampIterator = createTimestampIterator(positionUs);
++        // Trimo patch: a renderer enabled ahead of its stream only outputs its first image once
++        // started. After a seek every lane waits for that image before starting, so it never came.
++        super.onEnabled(joining, /* mayRenderStartOfStream= */ true);
        }
 +      enabledAheadOfItsStream = false;
        super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame);
