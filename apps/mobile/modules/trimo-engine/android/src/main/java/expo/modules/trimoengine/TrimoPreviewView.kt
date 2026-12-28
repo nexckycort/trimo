@@ -79,7 +79,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private val playback = PreviewPlayback(
     handler, { player }, { live?.timeline?.durationUs ?: 0L }, ::emitTime,
-    { if (!scrubbing && !seekInFlight) seek((it + 1) * 1000.0) },
+    { !scrubbing && !seekInFlight }, { seek((it + 1) * 1000.0) },
     { onPlaybackEnded(emptyMap<String, Any>()) },
   )
 

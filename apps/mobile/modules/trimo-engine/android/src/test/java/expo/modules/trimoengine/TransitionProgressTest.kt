@@ -21,6 +21,7 @@ class TransitionProgressTest {
     assertFalse(progress.stalled(2000, 300))
     assertFalse(progress.stalled(2000, 399))
     assertTrue(progress.stalled(2000, 400))
+    assertTrue(progress.takeRetry(true))
     assertFalse(progress.stalled(2000, 1500))
     assertFalse(progress.stalled(2001, 1600))
     assertFalse(progress.stalled(2001, 3000))
@@ -28,6 +29,28 @@ class TransitionProgressTest {
     assertFalse(progress.stalled(2100, 3100))
     assertFalse(progress.isStalled)
     assertTrue(progress.stalled(2100, 3700))
+  }
+
+  @Test
+  fun `a seek in flight defers the single retry until the player is ready`() {
+    progress.stalled(2000, 0)
+    assertTrue(progress.stalled(2000, 300))
+    assertFalse(progress.takeRetry(false))
+    assertFalse(progress.stalled(2000, 500))
+    assertTrue(progress.takeRetry(true))
+    assertFalse(progress.takeRetry(true))
+    assertFalse(progress.stalled(2001, 600))
+    assertFalse(progress.takeRetry(true))
+  }
+
+  @Test
+  fun `natural progress cancels a deferred retry even for one millisecond`() {
+    progress.stalled(2000, 0)
+    assertTrue(progress.stalled(2000, 300))
+    assertFalse(progress.takeRetry(false))
+    assertFalse(progress.stalled(2001, 400))
+    assertFalse(progress.isStalled)
+    assertFalse(progress.takeRetry(true))
   }
 
   @Test

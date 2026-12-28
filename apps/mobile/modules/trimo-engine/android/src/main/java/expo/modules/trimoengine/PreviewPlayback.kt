@@ -13,6 +13,7 @@ internal class PreviewPlayback(
   private val player: () -> CompositionPlayer?,
   private val durationUs: () -> Long,
   private val emitTime: (Long, Boolean) -> Unit,
+  private val canRetry: () -> Boolean,
   private val onStall: (Long) -> Unit,
   private val onEnded: () -> Unit,
 ) {
@@ -37,8 +38,8 @@ internal class PreviewPlayback(
           "TrimoPreviewView",
           "Playback clock stalled at $position ms, buffered to ${p.bufferedPosition} ms, state ${p.playbackState}",
         )
-        if (transitions) onStall(position)
       }
+      if (transitions && progress.isStalled && progress.takeRetry(canRetry())) onStall(position)
     }
   }
 
