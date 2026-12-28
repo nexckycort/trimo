@@ -259,7 +259,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ${{ env.CACHE_DIR }}
-          key: mobile-android-build-${{ github.run_id }}
+          key: mobile-android-build-${{ hashFiles('apps/mobile/pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/package.json', 'apps/mobile/plugins/**', 'apps/mobile/modules/**/android/**') }}
           restore-keys: mobile-android-build-
 
       - id: build
@@ -367,6 +367,24 @@ jobs:
             provisioningProfilePath: "\($dir)/trimo.mobileprovision",
             distributionCertificate: { path: "\($dir)/dist.p12", password: env.IOS_DIST_P12_PASSWORD }
           } }' > credentials.json
+
+      # Compiled files are found by content and path, so the build runs in a fixed folder.
+      - name: Configure the build cache
+        run: |
+          cache="$RUNNER_TEMP/ios-build-cache"
+          {
+            echo "CACHE_DIR=$cache"
+            echo "EAS_LOCAL_BUILD_WORKINGDIR=$RUNNER_TEMP/eas-build"
+            echo "XCODE_XCCONFIG_FILE=$RUNNER_TEMP/build-cache.xcconfig"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$cache"
+          printf 'COMPILATION_CACHE_ENABLE_CACHING = YES\nCOMPILATION_CACHE_CAS_PATH = %s\n' "$cache" > "$RUNNER_TEMP/build-cache.xcconfig"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.CACHE_DIR }}
+          key: mobile-ios-build-${{ hashFiles('apps/mobile/pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/package.json', 'apps/mobile/plugins/**', 'apps/mobile/modules/**/ios/**') }}
+          restore-keys: mobile-ios-build-
 
       - id: ipa
         name: Build the IPA

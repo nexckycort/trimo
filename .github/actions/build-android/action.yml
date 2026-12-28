@@ -1,8 +1,8 @@
 name: Build Android
 description: >
   Prebuilds the app and runs Gradle with the compiled C++, the Gradle build cache and the downloaded
-  dependencies of the last build that saved them. Pull requests only read that cache: a copy saved by one
-  is invisible to the others and evicts the shared ones.
+  dependencies of the last build that saved them. Only main saves that cache: a copy saved by another
+  branch is invisible to the rest and evicts the shared ones.
 
 inputs:
   variant:
@@ -65,14 +65,14 @@ runs:
 
     # The unpacked libraries are most of the size and Gradle unpacks them again in seconds.
     - name: Trim the build cache
-      if: github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+      if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: |
         rm -rf "$GRADLE_USER_HOME"/caches/*/transforms "$GRADLE_USER_HOME/daemon"
         du -sh "$ANDROID_BUILD_CACHE"
 
     - uses: actions/cache/save@v4
-      if: github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+      if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
       with:
         path: ${{ env.ANDROID_BUILD_CACHE }}
         key: ${{ steps.cache.outputs.cache-primary-key }}

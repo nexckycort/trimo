@@ -145,7 +145,7 @@ jobs:
           COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$RUNNER_TEMP/xcode-cas"
           CODE_SIGNING_ALLOWED=NO build
       - uses: actions/cache/save@v4
-        if: github.event_name != 'pull_request' && steps.compiled.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.compiled.outputs.cache-hit != 'true'
         with:
           path: ${{ runner.temp }}/xcode-cas
           key: ${{ steps.compiled.outputs.cache-primary-key }}
