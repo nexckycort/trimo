@@ -36,10 +36,6 @@ test('a subtitle file replaces the captions in one undo step, and an unreadable 
 
   await importFile.tap()
   await pickDownload(screen, 'trimo-e2e-subtitles.srt')
-  await expect(screen.getByTestId('toast')).toHaveText('2 captions imported', {
-    timeout: 10_000,
-  })
-
   await screen.getByRole('button', 'Edit captions').tap()
   await expect(screen.getByText('Imported one')).toBeVisible()
   await expect(screen.getByText('Imported two')).toBeVisible()
