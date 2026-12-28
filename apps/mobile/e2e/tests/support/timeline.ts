@@ -65,7 +65,7 @@ export const holdDrag = (
   return { isHeld: () => state.held, released }
 }
 
-const dragScript = (
+export const dragScript = (
   from: Point,
   to: Point,
   holdSeconds: number,

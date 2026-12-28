@@ -123,7 +123,7 @@ class ProxyGenerator(
     return Transformer.Builder(context)
       .setVideoMimeType(MimeTypes.VIDEO_H264)
       .setAudioMimeType(MimeTypes.AUDIO_AAC)
-      .setAssetLoaderFactory(DefaultAssetLoaderFactory(context, decoders, Clock.DEFAULT, null))
+      .setAssetLoaderFactory(DefaultAssetLoaderFactory(context, ProxyDecoders(decoders), Clock.DEFAULT, null))
       .setEncoderFactory(encoders)
       .setLooper(handler.looper)
       .addListener(object : Transformer.Listener {

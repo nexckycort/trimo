@@ -18,7 +18,7 @@ import {
   openArchiveBeforeOptimization,
   openProjectArchive,
 } from './support/project.ts'
-import { scrubBy } from './support/timeline.ts'
+import { dragScript, scrubBy, timelinePoint } from './support/timeline.ts'
 
 const longClip = process.env.TRIMO_UHD_LONG_CLIP
 const clip = longClip || process.env.TRIMO_UHD_CLIP
@@ -29,7 +29,9 @@ if (clip) {
       ? openProjectArchive
       : openArchiveBeforeOptimization
   const scenario = longClip
-    ? { name: 'forward seeks', run: checkForward, counts: [3] }
+    ? process.env.TRIMO_UHD_BURST === '1'
+      ? { name: 'rapid seeks', run: checkBurst, counts: [3] }
+      : { name: 'forward seeks', run: checkForward, counts: [3] }
     : process.env.TRIMO_UHD_RETURN === '1'
       ? { name: 'return', run: checkReturn, counts: [1, 2, 3] }
       : { name: 'playback and seek', run: checkRelease, counts: [1, 2, 3] }
@@ -47,11 +49,50 @@ if (clip) {
       expect(await screen.getByRole('button', 'Skip').isVisible()).toBe(false)
       await scenario.run(screen, device)
       const pid = adb(device, 'shell', 'pidof', PACKAGE).trim()
-      expect(
-        adb(device, 'logcat', '-d', `--pid=${pid}`, '-s', 'TrimoPreviewView:E')
-      ).not.toContain('Playback error')
+      await tapOnceSettled(screen.getByRole('button', 'Close'))
+      await expect(screen.getByTestId('home-hero')).toBeVisible()
+      const errors = adb(
+        device,
+        'logcat',
+        '-d',
+        `--pid=${pid}`,
+        '-s',
+        'TrimoPreviewView:E',
+        'CompPlayerInternal:E'
+      )
+      expect(errors).not.toContain('Playback error')
+      expect(errors).not.toContain('error while releasing the player')
     })
   }
+}
+
+async function checkBurst(screen: Screen, device: Device) {
+  const preview = screen.getByTestId('preview')
+  const timecode = screen.getByTestId('timecode')
+  await expect(timecode).toHaveValue('00:00 / 03:00')
+  await expect
+    .poll(async () => centerBrightness(await preview.screenshot('initial')))
+    .toBeGreaterThan(12)
+  const from = await timelinePoint(screen, device, 1.15, 4)
+  const to = await timelinePoint(screen, device, -1.15, 4)
+  const first = await preview.screenshot('zero')
+  const gestures = Array.from({ length: 30 }, (_, index) =>
+    dragScript(from, to, (index % 6) / 100, 2)
+  )
+  adb(device, 'shell', gestures.join(' && sleep 0.25 && '))
+  await expect(timecode).toHaveValue(/^00:3[45] \/ 03:00$/)
+  const final = await preview.screenshot('final')
+  expect(pixelDifference(first, final)).toBeGreaterThan(0.035)
+  const reference = process.env.TRIMO_UHD_REFERENCE
+  if (reference) {
+    expect(
+      pixelDifference(resolve(reference, 'final.png'), final)
+    ).toBeLessThan(0.02)
+  }
+  await screen.getByRole('button', 'Play').tap({ timeout: 15_000 })
+  await expect(timecode).toHaveValue(/^00:(3[7-9]|[45]\d) /, {
+    timeout: 15_000,
+  })
 }
 
 async function checkForward(screen: Screen, device: Device) {
