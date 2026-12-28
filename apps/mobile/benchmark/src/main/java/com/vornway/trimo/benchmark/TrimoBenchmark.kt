@@ -201,17 +201,16 @@ class TrimoBenchmark {
     iterations = 4,
     setup = {
       edit(this, Bench.SIMPLE)
-      if (editor.has(SPLIT)) editor.tap(BACK)
+      if (editor.has(SPLIT)) editor.device.pressBack()
       editor.rewind()
       editor.scrub(0.6f, 0.4f, 600, HOLD_MS)
       editor.waitIdle(SETTLE_MS)
       if (!editor.has(SPLIT)) editor.selectClip()
       if (!editor.enabled(SPLIT)) {
-        editor.tap(Editor.PLAY)
-        SystemClock.sleep(1_000)
-        editor.tap(Editor.PAUSE)
+        if (editor.has(SPLIT)) editor.device.pressBack()
+        editor.scrub(0.85f, 0.15f, 600, HOLD_MS)
         editor.waitIdle(SETTLE_MS)
-        if (!editor.has(SPLIT)) editor.selectClip()
+        editor.selectClip()
       }
       check(editor.enabled(SPLIT)) { "The playhead must be inside a splittable clip" }
     },
@@ -284,7 +283,6 @@ class TrimoBenchmark {
     const val SPLIT = "Split"
     const val DELETE = "Delete"
     const val UNDO = "Undo"
-    const val BACK = "Back"
     const val EXPORT = "Export"
     const val SAVED = "Saved to gallery"
     const val DONE = "Done"
