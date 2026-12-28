@@ -1,7 +1,7 @@
-• Create a 2026 recap with five new templates for photos, videos and music.
-• Trim, reframe and drag clips to swap their positions.
-• Pick up where you left off with automatic template drafts.
-• Import videos and open projects faster.
-• Enjoy smoother previews and a more responsive timeline.
-• Add an optional watermark or outro to your exports.
-• Includes bug fixes and stability improvements.
+• Five new caption styles highlight each word as it is spoken.
+• Create captions again without waiting for speech recognition.
+• Thumbnails appear first where you are editing.
+• Projects with many captions and cuts respond better.
+• Playback pauses when you leave the app.
+• Exports restart if your phone interrupts them in the background.
+• Fixed previews getting stuck near cuts.

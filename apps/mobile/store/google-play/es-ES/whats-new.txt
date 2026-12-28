@@ -1,7 +1,7 @@
-• Resume tu 2026 con cinco nuevas plantillas para fotos, vídeos y música.
-• Recorta y reencuadra tus clips o arrástralos para intercambiarlos.
-• Retoma tus plantillas con borradores automáticos.
-• Importa vídeos y abre proyectos más rápido.
-• Disfruta de vistas previas más fluidas y una línea de tiempo más ágil.
-• Añade una marca de agua o un cierre opcional a tus exportaciones.
-• Mejoras de estabilidad y corrección de errores.
+• Subtítulos con cinco estilos nuevos que resaltan cada palabra al decirla.
+• Vuelve a crear subtítulos sin esperar a que se reconozca la voz otra vez.
+• Las miniaturas aparecen primero donde estás editando.
+• Los proyectos con muchos subtítulos y cortes responden mejor.
+• La reproducción se pausa al salir de la app.
+• La exportación se reanuda si el teléfono la interrumpe en segundo plano.
+• Corregimos bloqueos de la vista previa cerca de los cortes.
