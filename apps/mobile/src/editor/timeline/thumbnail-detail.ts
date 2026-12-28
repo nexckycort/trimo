@@ -2,14 +2,15 @@ import type { PlacedClip } from '@trimo/core'
 import { clipSourceUs } from '../timing/timing-geometry'
 import { clipBound, TRACK_HEIGHT } from './geometry'
 
-const DETAIL_STEPS_US = [250_000, 500_000]
 const MAX_DETAIL_THUMBS = 48
 
 export type DetailRange = { assetId: string; startUs: number; count: number }
 
 export const detailStepUs = (pxPerSecond: number) => {
+  'worklet'
   const tileUs = (TRACK_HEIGHT * 1_000_000) / pxPerSecond
-  return DETAIL_STEPS_US.find((stepUs) => stepUs >= tileUs) ?? null
+  if (tileUs <= 250_000) return 250_000
+  return tileUs <= 500_000 ? 500_000 : null
 }
 
 export const detailRanges = (
