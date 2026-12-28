@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
+import { setReadingTime } from './support/adb.ts'
 import { pickSeeded, SEEDED } from './support/app.ts'
 import { openSeededProject } from './support/saved-project.ts'
 import {
@@ -11,6 +12,10 @@ import {
 
 test.beforeEach(async ({ app, device, screen }) => {
   await openSeededProject({ app, device, screen })
+})
+
+test.afterEach(({ device }) => {
+  setReadingTime(device, 0)
 })
 
 test('the sound of another video is added as an audio clip at the playhead', async ({
@@ -54,7 +59,11 @@ test('a sound added where playback ended follows the last one on its track', asy
   await selectAudioAt(screen, device, 1)
 })
 
-test('a video without sound adds nothing and says so', async ({ screen }) => {
+test('a video without sound adds nothing and says so', async ({
+  device,
+  screen,
+}) => {
+  setReadingTime(device, 15_000)
   await addSoundOf(screen, SEEDED.silent)
   await expect(screen.getByTestId('toast')).toHaveText(
     'This video has no sound.',
