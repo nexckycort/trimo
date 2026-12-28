@@ -16,7 +16,11 @@ import {
   THUMB_SIZE,
 } from '../use-thumbnails'
 import { pxToUs } from './geometry'
-import { detailRanges, detailStepUs } from './thumbnail-detail'
+import {
+  detailRanges,
+  detailStepUs,
+  loadDetailImages,
+} from './thumbnail-detail'
 
 export type ThumbnailDetail = AssetThumbnails & { startUs: number }
 
@@ -70,7 +74,7 @@ export const useThumbnailDetail = (input: {
     const current = state.current
     const stepUs = detailStepUs(scale)
     if (stepUs === null) return
-    const request = ++current.request
+    const request = current.request
     const ranges = detailRanges(
       current.clips,
       viewUs,
@@ -93,15 +97,18 @@ export const useThumbnailDetail = (input: {
       if (!range || request !== current.request) return
       const asset = current.assets[range.assetId]!
       const images = await thumbnailJobs.run('preview', async () =>
-        decodeInBatches(
-          await TrimoEngine.generateThumbnails(
-            useProxies.getState().uris[asset.id] ?? asset.uri,
-            Array.from(
-              { length: range.count },
-              (_, step) => range.startUs + step * stepUs
+        loadDetailImages(
+          () => current.request === request,
+          () =>
+            TrimoEngine.generateThumbnails(
+              useProxies.getState().uris[asset.id] ?? asset.uri,
+              Array.from(
+                { length: range.count },
+                (_, step) => range.startUs + step * stepUs
+              ),
+              THUMB_SIZE
             ),
-            THUMB_SIZE
-          )
+          decodeInBatches
         )
       )
       const next = { images, stepUs, startUs: range.startUs }
@@ -116,8 +123,13 @@ export const useThumbnailDetail = (input: {
     await loadFrom(0)
   }
 
-  const settle = (viewUs: number, scale: number, width: number) => {
+  const cancel = () => {
     clearTimeout(state.current.timer)
+    state.current.request++
+  }
+
+  const settle = (viewUs: number, scale: number, width: number) => {
+    cancel()
     state.current.timer = setTimeout(
       () => void load(viewUs, scale, width).catch(() => undefined),
       SETTLE_MS
@@ -132,13 +144,14 @@ export const useThumbnailDetail = (input: {
             playheadUs.get() / pxToUs(size.get().width / 2, pxPerSecond.get())
           ),
     (bucket, previous) => {
-      if (bucket >= 0 && bucket !== previous)
-        scheduleOnRN(
-          settle,
-          playheadUs.get(),
-          pxPerSecond.get(),
-          size.get().width
-        )
+      if (bucket === previous) return
+      if (bucket < 0) return scheduleOnRN(cancel)
+      scheduleOnRN(
+        settle,
+        playheadUs.get(),
+        pxPerSecond.get(),
+        size.get().width
+      )
     }
   )
 

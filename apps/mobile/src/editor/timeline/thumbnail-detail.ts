@@ -51,3 +51,13 @@ export const detailRanges = (
     }
   })
 }
+
+export const loadDetailImages = async <T>(
+  current: () => boolean,
+  generate: () => Promise<string[]>,
+  decode: (uris: string[]) => Promise<T[]>
+): Promise<T[]> => {
+  if (!current()) return []
+  const uris = await generate()
+  return current() ? decode(uris) : []
+}
