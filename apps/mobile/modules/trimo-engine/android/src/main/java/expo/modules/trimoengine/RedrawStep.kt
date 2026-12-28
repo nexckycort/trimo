@@ -5,13 +5,14 @@ class RedrawStep {
   private var originMs: Long? = null
 
   fun targetMs(currentMs: Long, durationMs: Long): Long {
+    val position = currentMs.coerceIn(0L, durationMs)
     val origin = originMs
-    if (origin != null && currentMs == away(origin, durationMs)) {
+    if (origin != null && origin <= durationMs && position == away(origin, durationMs)) {
       originMs = null
       return origin
     }
-    originMs = currentMs
-    return away(currentMs, durationMs)
+    originMs = position
+    return away(position, durationMs)
   }
 
   fun reset() {
@@ -19,5 +20,5 @@ class RedrawStep {
   }
 
   // Forward keeps the items that start at the playhead: landing just before an item starts stalls the layered player.
-  private fun away(fromMs: Long, durationMs: Long) = if (fromMs < durationMs) fromMs + 1 else fromMs - 1
+  private fun away(fromMs: Long, durationMs: Long) = if (fromMs < durationMs) fromMs + 1 else (fromMs - 1).coerceAtLeast(0L)
 }
