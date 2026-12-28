@@ -56,12 +56,17 @@ export const useOverlayLane = ({
     start: overlayTrimRangeUs(selected, asset, 'start'),
     end: overlayTrimRangeUs(selected, asset, 'end'),
   }
-  const edgesUs = [
-    ...layoutClips(project.clips).flatMap((clip) => [clip.startUs, clip.endUs]),
-    ...[...overlays, ...project.texts].flatMap((item) =>
-      item.id === selectedId ? [] : [item.startUs, item.endUs]
-    ),
-  ]
+  const edgesUs = selected
+    ? [
+        ...layoutClips(project.clips).flatMap((clip) => [
+          clip.startUs,
+          clip.endUs,
+        ]),
+        ...[...overlays, ...project.texts].flatMap((item) =>
+          item.id === selectedId ? [] : [item.startUs, item.endUs]
+        ),
+      ]
+    : []
 
   useEffect(() => {
     drawn.set(overlays)
