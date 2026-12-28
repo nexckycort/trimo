@@ -60,6 +60,7 @@ async function checkForward(screen: Screen, device: Device) {
     .poll(async () => centerBrightness(await preview.screenshot('initial')))
     .toBeGreaterThan(12)
   await expect(screen.getByTestId('timecode')).toHaveValue(/^00:00 \/ 03:00$/)
+  const captures: string[] = []
   let previous = await preview.screenshot('zero')
   for (const index of [1, 2, 3, 4, 5]) {
     await scrubBy(screen, device, 1.3, 0.05)
@@ -70,12 +71,20 @@ async function checkForward(screen: Screen, device: Device) {
         return pixelDifference(previous, next)
       })
       .toBeGreaterThan(0.035)
+    captures.push(next)
     previous = next
   }
   await tapOnceSettled(screen.getByRole('button', 'Play'))
   await expect(screen.getByTestId('timecode')).toHaveValue(/^00:0[8-9] /, {
     timeout: 15000,
   })
+  const reference = process.env.TRIMO_UHD_REFERENCE
+  if (reference) {
+    captures.forEach((capture, index) => {
+      const wanted = resolve(reference, `step-${index + 1}.png`)
+      expect(pixelDifference(wanted, capture)).toBeLessThan(0.02)
+    })
+  }
 }
 
 async function checkReturn(screen: Screen, device: Device) {
