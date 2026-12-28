@@ -12,7 +12,7 @@ import {
   type TimeUpdateEvent,
   TrimoEngine,
 } from 'trimo-engine'
-import { backgroundJobs, thumbnailJobs } from '@/lib/job-queue'
+import { holdBackgroundWork } from '@/lib/job-queue'
 
 export type PlaybackRange = { fromUs: number; toUs: number; restUs?: number }
 
@@ -46,14 +46,15 @@ export const usePlayback = (
       playheadUs.set(durationUs)
   }, [duration, durationUs, playheadUs, playing])
 
+  const [playOwner] = useState(() => Symbol())
+  const [scrubOwner] = useState(() => Symbol())
+
   useEffect(() => {
-    backgroundJobs.hold(isPlaying)
-    thumbnailJobs.hold(isPlaying)
-    return () => {
-      backgroundJobs.hold(false)
-      thumbnailJobs.hold(false)
-    }
-  }, [isPlaying])
+    holdBackgroundWork(isPlaying, playOwner)
+    return () => holdBackgroundWork(false, playOwner)
+  }, [isPlaying, playOwner])
+
+  useEffect(() => () => holdBackgroundWork(false, scrubOwner), [scrubOwner])
 
   const animateTo = (fromUs: number) => {
     const toUs = duration.get()
@@ -128,6 +129,7 @@ export const usePlayback = (
       previewRef.current?.seek(Math.min(timeUs, duration.get())),
     jump: (timeUs: number) => playheadUs.set(Math.min(timeUs, duration.get())),
     setScrubbing: (enabled: boolean) => {
+      holdBackgroundWork(enabled, scrubOwner)
       if (!enabled) onRest()
       return previewRef.current?.setScrubbing(enabled)
     },
