@@ -250,6 +250,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     val targetMs = ceil(timeUs / 1000.0).toLong().coerceAtLeast(0L)
     if (scrubbing) {
       EngineActivity.proxyWindow.scrub(SystemClock.uptimeMillis())
+      scrubPacing.moved()
       scrubTarget.positionMs = targetMs
     }
     if (isShowing(targetMs)) {
