@@ -138,14 +138,19 @@ export const useThumbnailDetail = (input: {
 
   useAnimatedReaction(
     () =>
-      zooming.get() || size.get().width === 0
+      zooming.get() ||
+      size.get().width === 0 ||
+      detailStepUs(pxPerSecond.get()) === null
         ? -1
         : Math.round(
             playheadUs.get() / pxToUs(size.get().width / 2, pxPerSecond.get())
           ),
     (bucket, previous) => {
       if (bucket === previous) return
-      if (bucket < 0) return scheduleOnRN(cancel)
+      if (bucket < 0) {
+        if (previous !== null) scheduleOnRN(cancel)
+        return
+      }
       scheduleOnRN(
         settle,
         playheadUs.get(),

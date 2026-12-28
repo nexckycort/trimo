@@ -32,6 +32,10 @@ test('a zoomed-out timeline needs no detail thumbnails', () => {
 })
 
 test('the detail step follows the tile width down to a quarter second', () => {
+  expect(detailStepUs(111.99)).toBeNull()
+  expect(detailStepUs(112)).toBe(500_000)
+  expect(detailStepUs(223.99)).toBe(500_000)
+  expect(detailStepUs(224)).toBe(250_000)
   expect(detailStepUs(150)).toBe(500_000)
   expect(detailStepUs(600)).toBe(250_000)
   expect(detailStepUs(1800)).toBe(250_000)
