@@ -188,3 +188,21 @@ describe('createJobQueue', () => {
     expect(await queue.run('preview', async () => 7)).toBe(7)
   })
 })
+
+test('ending playback cannot restart background decoding during a scrub', async () => {
+  const queue = createJobQueue()
+  const playback = Symbol()
+  const scrub = Symbol()
+  const started: string[] = []
+  queue.hold(true, playback)
+  queue.hold(true, scrub)
+  queue.hold(true, scrub)
+  const preview = queue.run('preview', async () => started.push('thumbnail'))
+  queue.hold(false, playback)
+  queue.hold(false)
+  await queue.run('user', async () => started.push('user'))
+  expect(started).toEqual(['user'])
+  queue.hold(false, scrub)
+  await preview
+  expect(started).toEqual(['user', 'thumbnail'])
+})
