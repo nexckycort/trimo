@@ -196,8 +196,8 @@ class TrimoBenchmark {
   }
 
   @Test fun t10_splitDeleteUndo() = measure(
-    SectionMetric("edit", "edit"),
-    SectionMetric("timeline", "previewApply", required = true),
+    SectionMetric("edit", "edit", expectedCount = 4),
+    SectionMetric("timeline", "previewApply", expectedCount = 2),
     iterations = 4,
     setup = {
       edit(this, Bench.SIMPLE)
@@ -205,9 +205,17 @@ class TrimoBenchmark {
       editor.rewind()
       editor.scrub(0.6f, 0.4f, 600, HOLD_MS)
       editor.waitIdle(SETTLE_MS)
+      if (!editor.has(SPLIT)) editor.selectClip()
+      if (!editor.enabled(SPLIT)) {
+        editor.tap(Editor.PLAY)
+        SystemClock.sleep(1_000)
+        editor.tap(Editor.PAUSE)
+        editor.waitIdle(SETTLE_MS)
+        if (!editor.has(SPLIT)) editor.selectClip()
+      }
+      check(editor.enabled(SPLIT)) { "The playhead must be inside a splittable clip" }
     },
   ) {
-    if (!editor.has(SPLIT)) editor.selectClip()
     listOf(SPLIT, DELETE, UNDO, UNDO).forEach {
       editor.tap(it)
       editor.waitIdle(SETTLE_MS)

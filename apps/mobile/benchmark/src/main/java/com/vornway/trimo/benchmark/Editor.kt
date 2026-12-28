@@ -111,6 +111,8 @@ class Editor {
 
   fun has(description: String) = findControl(description) != null
 
+  fun enabled(description: String) = device.wait(Until.hasObject(By.desc(description).enabled(true)), STEP_MS)
+
   fun awaitText(text: String, timeoutMs: Long) = device.wait(Until.hasObject(By.text(text)), timeoutMs)
 
   fun selectClip() {

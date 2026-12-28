@@ -8,14 +8,16 @@ import androidx.benchmark.traceprocessor.TraceProcessor
 class SectionMetric(
   private val section: String,
   private val label: String,
-  private val required: Boolean = false,
+  private val expectedCount: Int? = null,
 ) : TraceMetric() {
   override fun getMeasurements(captureInfo: CaptureInfo, traceSession: TraceProcessor.Session): List<Measurement> {
     val durations = traceSession
       .query("SELECT dur FROM slice WHERE name = 'trimo:$section' AND dur >= 0")
       .map { it.long("dur") / 1e6 }
       .toList()
-    check(!required || durations.isNotEmpty()) { "No completed trimo:$section trace for $label" }
+    check(expectedCount == null || durations.size == expectedCount) {
+      "Expected $expectedCount completed trimo:$section traces for $label, found ${durations.size}"
+    }
     val count = Measurement("${label}Count", durations.size.toDouble())
     if (durations.isEmpty()) return listOf(count)
     return listOf(
