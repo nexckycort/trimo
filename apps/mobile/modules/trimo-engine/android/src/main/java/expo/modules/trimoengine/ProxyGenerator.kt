@@ -64,7 +64,6 @@ class ProxyGenerator(
   fun create(uri: String, assetId: String, promise: Promise) {
     require(ASSET_ID.matches(assetId)) { "Invalid assetId: $assetId" }
     val output = File(dir, "$assetId.mp4")
-    if (output.length() > 0L) return promise.resolve(Uri.fromFile(output).toString())
     val job = ProxyJob(uri, assetId, MediaSize.scaledShortSide(context, Uri.parse(uri), MAX_LONG_SIDE), output)
     job.promises += promise
     handler.post { enqueue(job) }
@@ -86,10 +85,10 @@ class ProxyGenerator(
   private fun enqueue(job: ProxyJob) {
     val existing = running[job.assetId]
     if (existing != null) {
+      if (existing.uri != job.uri) return job.reject(IllegalStateException("Conflicting proxy sources"))
       existing.promises += job.promises
       return
     }
-    if (job.output.length() > 0L) return job.resolve()
     val waitMs = EngineActivity.proxyWindow.remaining(SystemClock.uptimeMillis(), downscaling = job.shortSide != null)
     if (waitMs > 0) {
       handler.postDelayed({ enqueue(job) }, minOf(100L, waitMs))

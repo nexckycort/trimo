@@ -57,7 +57,17 @@ declare class TrimoEngineModule extends NativeModule<TrimoEngineEvents> {
     timesUs: number[],
     maxSize: number
   ): Promise<string[]>
-  cachedProxy?(assetId: string, durationUs: number): string | null
+  proxyTimestampsMatch(source: string, proxy: string): Promise<boolean>
+  rememberValidatedProxy?(
+    uri: string,
+    durationUs: number,
+    identity: string
+  ): Promise<void>
+  cachedProxy?(
+    assetId: string,
+    durationUs: number,
+    identity: string
+  ): string | null
   createProxy(uri: string, assetId: string): Promise<string>
   extractFrame(
     uri: string,
@@ -140,4 +150,5 @@ export type {
   PreviewViewRef,
   SpeechLocales,
   TextImage,
+  TimeUpdateEvent,
 } from './trimo-engine.types'

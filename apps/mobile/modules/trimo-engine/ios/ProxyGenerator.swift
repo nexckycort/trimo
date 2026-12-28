@@ -24,9 +24,6 @@ enum ProxyGenerator {
     guard isSafeFileName(assetId) else { throw ProxyError.invalidAssetId }
     let directory = try proxiesDirectory()
     let target = directory.appendingPathComponent("\(assetId).mp4")
-    if fileSize(target) > 0 {
-      return target.absoluteString
-    }
 
     try await publish(to: target) { temporary in
       try await transcode(from: openMediaURL(uri), to: temporary, onProgress: onProgress)

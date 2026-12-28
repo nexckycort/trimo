@@ -192,16 +192,19 @@ class TrimoEngineModule : Module() {
     }
 
     AsyncFunction("probeVideo") { uri: String ->
-      val probe = VideoProbe.probe(context.applicationContext, uri)
-      val parsed = Uri.parse(uri)
-      if (parsed.scheme == "file") parsed.path?.let {
-        proxyMetadata.remember(File(it), probe.getValue("durationUs").toLong())
-      }
-      probe
+      VideoProbe.probe(context.applicationContext, uri)
     }
 
-    Function("cachedProxy") { id: String, durationUs: Double ->
-      proxyMetadata.cached(id, durationUs.toLong())?.let { Uri.fromFile(it).toString() }
+    AsyncFunction("proxyTimestampsMatch") { source: String, proxy: String ->
+      VideoProbe.matchingTimestamps(context.applicationContext, source, proxy)
+    }
+
+    AsyncFunction("rememberValidatedProxy") { uri: String, durationUs: Double, identity: String ->
+      Uri.parse(uri).path?.let { proxyMetadata.remember(File(it), durationUs.toLong(), identity) }
+    }
+
+    Function("cachedProxy") { id: String, durationUs: Double, identity: String ->
+      proxyMetadata.cached(id, durationUs.toLong(), identity)?.let { Uri.fromFile(it).toString() }
     }
 
     AsyncFunction("createProxy") { uri: String, assetId: String, promise: Promise ->
