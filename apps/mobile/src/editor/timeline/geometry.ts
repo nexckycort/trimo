@@ -77,6 +77,13 @@ export const IDLE_RANGE_DRAG: RangeDrag = {
   guideUs: null,
 }
 
+export const MAX_PICTURE_STRETCH = 1.1
+
+export const pictureMargin = (width: number, zooming: boolean) => {
+  'worklet'
+  return Math.ceil((width / 2) * (zooming ? MAX_PICTURE_STRETCH - 1 : 1))
+}
+
 export const usToPx = (us: number, pxPerSecond: number) => {
   'worklet'
   return (us / 1_000_000) * pxPerSecond
