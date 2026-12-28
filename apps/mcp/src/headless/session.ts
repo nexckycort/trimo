@@ -165,10 +165,12 @@ const projectSession = (
       assertRevision(ifRevision)
       if (!needsMigration && history.present === saved)
         return { path: file.path, revision: currentRevision(), saved: false }
-      const result = await file.save(history.present)
+      const snapshot = history.present
+      const savedRevision = currentRevision()
+      const result = await file.save(snapshot)
       needsMigration = false
-      saved = history.present
-      return { ...result, revision: currentRevision(), saved: true }
+      saved = snapshot
+      return { ...result, revision: savedRevision, saved: true }
     },
     async call(command: string, request: unknown, context?: ToolContext) {
       context?.signal?.throwIfAborted()

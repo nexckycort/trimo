@@ -3,6 +3,11 @@
 use crate::{png::encode_rgba, shapes::rasterize, wire::decode};
 
 #[no_mangle]
+pub extern "C" fn graphics_wire_version() -> u32 {
+    1
+}
+
+#[no_mangle]
 pub extern "C" fn graphics_alloc(count: usize) -> *mut f64 {
     Box::into_raw(vec![0f64; count].into_boxed_slice()) as *mut f64
 }
