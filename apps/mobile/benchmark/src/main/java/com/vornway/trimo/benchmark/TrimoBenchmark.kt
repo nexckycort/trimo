@@ -207,7 +207,8 @@ class TrimoBenchmark {
       editor.waitIdle(SETTLE_MS)
     },
   ) {
-    listOf(EDIT, SPLIT, DELETE, UNDO, UNDO).forEach {
+    if (!editor.has(SPLIT)) editor.selectClip()
+    listOf(SPLIT, DELETE, UNDO, UNDO).forEach {
       editor.tap(it)
       SystemClock.sleep(1_000)
     }
@@ -272,7 +273,6 @@ class TrimoBenchmark {
     const val SETTLE_MS = 10_000L
     const val BACKGROUND_WORK_MS = 120_000L
     const val EXPORT_MS = 600_000L
-    const val EDIT = "Edit"
     const val SPLIT = "Split"
     const val DELETE = "Delete"
     const val UNDO = "Undo"

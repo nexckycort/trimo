@@ -113,6 +113,12 @@ class Editor {
 
   fun awaitText(text: String, timeoutMs: Long) = device.wait(Until.hasObject(By.text(text)), timeoutMs)
 
+  fun selectClip() {
+    val play = checkNotNull(findControl(PLAY)) { "Pause playback before selecting a clip" }
+    val y = play.visibleBounds.bottom + TRACK_CENTER_DP * density
+    check(device.click(device.displayWidth / 2, y.toInt())) { "Could not tap the main track" }
+  }
+
   fun scrub(from: Float, to: Float, durationMs: Long, holdMs: Long = 0, section: String? = null) {
     val play = findControl(PLAY) ?: findControl(PAUSE)
     val y = checkNotNull(play) { "The editor is not open" }.visibleBounds.bottom + TRACK_CENTER_DP * density
