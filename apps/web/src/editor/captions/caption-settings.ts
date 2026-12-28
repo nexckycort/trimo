@@ -1,9 +1,10 @@
+import { CAPTION_STYLE_IDS } from '@trimo/core'
 import { Option, Schema } from 'effect'
 import { CAPTION_LANGUAGES } from './whisper-protocol'
 
 const Saved = Schema.Struct({
   layout: Schema.Literals(['singleLine', 'multiLine']),
-  style: Schema.Literals(['classic', 'bold', 'clean']),
+  style: Schema.Literals(CAPTION_STYLE_IDS),
   language: Schema.Literals(CAPTION_LANGUAGES),
   placement: Schema.NullOr(
     Schema.Struct({

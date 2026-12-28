@@ -133,6 +133,15 @@ export const colorShare = (file: string) => {
   )
 }
 
+export const yellowShare = (file: string) => {
+  const { width, height } = PNG.sync.read(readFileSync(file))
+  return pixelShare(
+    file,
+    { x: 0, y: 0, width, height },
+    ([red, green, blue]) => red! > 220 && green! > 180 && blue! < 80
+  )
+}
+
 type Area = { x: number; y: number; width: number; height: number }
 
 export const whiteShare = (file: string, area: Area) =>

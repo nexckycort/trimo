@@ -5,12 +5,15 @@ import {
   addCaptions,
   CAPTION_LAYOUTS,
   CAPTION_OPTIONS,
+  CAPTION_STYLE_IDS,
   CAPTION_STYLES,
   type CaptionSegment,
+  captionHighlightOf,
   captionSources,
   captionsInOrder,
   captionStyleOf,
   type CaptionWord,
+  highlightCaptions,
   isCaption,
   removeCaptions,
   restyleCaptions,
@@ -521,6 +524,53 @@ describe('restyleCaptions', () => {
     expect(captionStyleOf(project)).toBe('classic')
     expect(captionStyleOf(edited)).toBeNull()
     expect(captionStyleOf(titled())).toBeNull()
+  })
+})
+
+describe('spoken word styles', () => {
+  test('every style is recognized after wearing it', () => {
+    expect(
+      CAPTION_STYLE_IDS.map((style) =>
+        captionStyleOf(restyleCaptions(captioned(), style))
+      )
+    ).toEqual([...CAPTION_STYLE_IDS])
+  })
+
+  test('going back to a plain style drops the highlight, font and outline', () => {
+    const project = captioned()
+    const back = restyleCaptions(restyleCaptions(project, 'impact'), 'classic')
+    expect(back).toEqual(project)
+  })
+
+  test('the chosen color outlives new captions but not another style', () => {
+    const red = highlightCaptions(
+      restyleCaptions(captioned(), 'karaoke'),
+      '#ff453a'
+    )
+    const again = addCaptions(red, [spoken('Otra vez', 0)], 'karaoke', ids)
+    expect(captionHighlightOf(again)).toBe('#ff453a')
+    expect(captionStyleOf(again)).toBe('karaoke')
+    expect(captionHighlightOf(restyleCaptions(again, 'neon'))).toBe(
+      CAPTION_STYLES.neon.highlight
+    )
+    expect(highlightCaptions(red, '#ff453a')).toBe(red)
+  })
+
+  test('a spoken word style stops the loops and reveals that would hide it', () => {
+    const project = captioned()
+    const typed = {
+      ...project,
+      texts: project.texts.map((text) => ({
+        ...text,
+        animIn: { kind: 'typewriter', durationUs: 900_000 } as const,
+        animOut: { kind: 'fade', durationUs: 200_000 } as const,
+        animLoop: { kind: 'pulse', speed: 1 } as const,
+      })),
+    }
+    const caption = restyleCaptions(typed, 'karaoke').texts.find(isCaption)
+    expect(caption?.animIn.kind).toBe('none')
+    expect(caption?.animOut.kind).toBe('fade')
+    expect(caption).not.toHaveProperty('animLoop')
   })
 })
 

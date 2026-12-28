@@ -1,8 +1,9 @@
+import { CAPTION_STYLE_IDS } from '@trimo/core'
 import { Option, Schema } from 'effect'
 
 const Saved = Schema.Struct({
   layout: Schema.Literals(['singleLine', 'multiLine']),
-  style: Schema.Literals(['classic', 'bold', 'clean']),
+  style: Schema.Literals(CAPTION_STYLE_IDS),
   placement: Schema.optionalKey(
     Schema.NullOr(
       Schema.Struct({

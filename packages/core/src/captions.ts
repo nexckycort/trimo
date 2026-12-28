@@ -1,7 +1,15 @@
 import type { Project, TextOverlay } from './project.ts'
+import { isRevealing } from './text-animation.ts'
 import { wordRanges } from './text-spans.ts'
-import { addText, MIN_TEXT_US } from './text.ts'
+import {
+  addText,
+  DEFAULT_TEXT_ANIMATION,
+  MIN_TEXT_US,
+  SYSTEM_FONT,
+  withHighlight,
+} from './text.ts'
 import { layoutClips, projectEndUs } from './timeline.ts'
+import { canHighlightWords } from './word-highlight.ts'
 
 export type CaptionWord = { text: string; startUs: number; endUs: number }
 
@@ -67,19 +75,105 @@ export const CAPTION_LAYOUT_IDS: readonly CaptionLayout[] = [
   'multiLine',
 ]
 
+type CaptionLook = Pick<
+  TextOverlay,
+  | 'color'
+  | 'background'
+  | 'font'
+  | 'stroke'
+  | 'shadow'
+  | 'size'
+  | 'y'
+  | 'highlight'
+>
+
+const PLAIN = { font: SYSTEM_FONT, stroke: null, shadow: false } as const
+
+const outline = (width: number) => ({ color: '#000000', width })
+
 export const CAPTION_STYLES = {
-  classic: { color: '#ffffff', background: true, size: 0.05, y: 0.82 },
-  bold: { color: '#ffd60a', background: false, size: 0.065, y: 0.78 },
-  clean: { color: '#ffffff', background: false, size: 0.045, y: 0.86 },
-} as const
+  classic: {
+    ...PLAIN,
+    color: '#ffffff',
+    background: true,
+    size: 0.05,
+    y: 0.82,
+  },
+  karaoke: {
+    font: 'Poppins-Bold',
+    color: '#ffffff',
+    background: false,
+    stroke: outline(0.12),
+    shadow: false,
+    size: 0.06,
+    y: 0.78,
+    highlight: '#ffd60a',
+  },
+  impact: {
+    font: 'Anton-Regular',
+    color: '#ffffff',
+    background: false,
+    stroke: outline(0.16),
+    shadow: true,
+    size: 0.075,
+    y: 0.76,
+    highlight: '#a3ff12',
+  },
+  punch: {
+    font: 'ArchivoBlack-Regular',
+    color: '#ffffff',
+    background: false,
+    stroke: outline(0.12),
+    shadow: true,
+    size: 0.055,
+    y: 0.78,
+    highlight: '#ff453a',
+  },
+  neon: {
+    font: 'Kanit-Bold',
+    color: '#ffffff',
+    background: false,
+    stroke: null,
+    shadow: true,
+    size: 0.06,
+    y: 0.78,
+    highlight: '#32e6ff',
+  },
+  boxed: {
+    font: 'Poppins-Bold',
+    color: '#ffffff',
+    background: true,
+    stroke: null,
+    shadow: false,
+    size: 0.05,
+    y: 0.8,
+    highlight: '#ffd60a',
+  },
+  bold: { ...PLAIN, color: '#ffd60a', background: false, size: 0.065, y: 0.78 },
+  clean: {
+    ...PLAIN,
+    color: '#ffffff',
+    background: false,
+    size: 0.045,
+    y: 0.86,
+  },
+} as const satisfies Record<string, CaptionLook>
 
 export type CaptionStyle = keyof typeof CAPTION_STYLES
 
-export const CAPTION_STYLE_IDS: readonly CaptionStyle[] = [
+export const CAPTION_STYLE_IDS = [
   'classic',
+  'karaoke',
+  'impact',
+  'punch',
+  'neon',
+  'boxed',
   'bold',
   'clean',
-]
+] as const satisfies readonly CaptionStyle[]
+
+export const captionLookOf = (style: CaptionStyle): CaptionLook =>
+  CAPTION_STYLES[style]
 
 export const isCaption = (text: TextOverlay) => text.group === 'captions'
 
@@ -155,6 +249,7 @@ export const addCaptionCues = (
 ): Project => {
   const durationUs = projectEndUs(project)
   const empty = { ...project, texts: [] }
+  const worn = captionHighlightOf(project)
   const captions = cues
     .filter(
       (cue) =>
@@ -167,23 +262,24 @@ export const addCaptionCues = (
       const base = addText(empty, captionId(index), cue.startUs, cue.text)
         .texts[0]
       if (!base) return []
-      return [
-        styled(
-          {
-            ...base,
-            endUs: Math.min(
-              Math.max(cue.endUs, base.startUs + MIN_TEXT_US),
-              durationUs
+      const caption = styled(
+        {
+          ...base,
+          endUs: Math.min(
+            Math.max(cue.endUs, base.startUs + MIN_TEXT_US),
+            durationUs
+          ),
+          group: 'captions',
+          ...(cue.wordStartsUs && {
+            wordStartsUs: cue.wordStartsUs.map(
+              (offsetUs) => cue.startUs + offsetUs - base.startUs
             ),
-            group: 'captions',
-            ...(cue.wordStartsUs && {
-              wordStartsUs: cue.wordStartsUs.map(
-                (offsetUs) => cue.startUs + offsetUs - base.startUs
-              ),
-            }),
-          },
-          style
-        ),
+          }),
+        },
+        style
+      )
+      return [
+        worn && caption.highlight ? withHighlight(caption, worn) : caption,
       ]
     })
   if (captions.length === 0) return project
@@ -198,13 +294,29 @@ export const restyleCaptions = (
   const texts = project.texts.map((text) => {
     if (!isLinkedCaption(text)) return text
     const next = styled(text, style)
-    return STYLE_FIELDS.every((field) => next[field] === text[field])
+    return next.highlight === text.highlight &&
+      next.animIn === text.animIn &&
+      next.animOut === text.animOut &&
+      next.animLoop === text.animLoop &&
+      wearsStyle(text, style)
       ? text
       : next
   })
   if (texts.every((text, index) => text === project.texts[index]))
     return project
   return { ...project, texts }
+}
+
+export const captionHighlightOf = (project: Project) =>
+  project.texts.find(isLinkedCaption)?.highlight ?? null
+
+export const highlightCaptions = (project: Project, color: string): Project => {
+  const texts = project.texts.map((text) =>
+    isLinkedCaption(text) ? withHighlight(text, color) : text
+  )
+  return texts.every((text, index) => text === project.texts[index])
+    ? project
+    : { ...project, texts }
 }
 
 export const removeCaptions = (project: Project): Project => {
@@ -216,23 +328,46 @@ export const removeCaptions = (project: Project): Project => {
 export const captionStyleOf = (project: Project): CaptionStyle | null => {
   const caption = project.texts.find(isLinkedCaption)
   if (!caption) return null
+  return CAPTION_STYLE_IDS.find((style) => wearsStyle(caption, style)) ?? null
+}
+
+const STYLE_FIELDS = [
+  'color',
+  'background',
+  'font',
+  'shadow',
+  'size',
+  'y',
+] as const
+
+const wearsStyle = (text: TextOverlay, style: CaptionStyle) => {
+  const look = captionLookOf(style)
   return (
-    CAPTION_STYLE_IDS.find((style) =>
-      STYLE_FIELDS.every(
-        (field) => CAPTION_STYLES[style][field] === caption[field]
-      )
-    ) ?? null
+    STYLE_FIELDS.every((field) => look[field] === text[field]) &&
+    look.stroke?.color === text.stroke?.color &&
+    look.stroke?.width === text.stroke?.width &&
+    (look.highlight === undefined) === (text.highlight === undefined)
   )
 }
 
-const STYLE_FIELDS = ['color', 'background', 'size', 'y'] as const
-
-const styled = (text: TextOverlay, style: CaptionStyle): TextOverlay => ({
-  ...text,
-  ...CAPTION_STYLES[style],
-  x: 0.5,
-  keyframes: [],
-})
+const styled = (text: TextOverlay, style: CaptionStyle): TextOverlay => {
+  const { highlight, ...look } = captionLookOf(style)
+  const next = withHighlight(
+    { ...text, ...look, x: 0.5, keyframes: [] },
+    highlight ?? null
+  )
+  if (!highlight || canHighlightWords(next)) return next
+  const { animLoop: _animLoop, ...still } = next
+  return {
+    ...still,
+    animIn: isRevealing(text.animIn.kind)
+      ? DEFAULT_TEXT_ANIMATION
+      : text.animIn,
+    animOut: isRevealing(text.animOut.kind)
+      ? DEFAULT_TEXT_ANIMATION
+      : text.animOut,
+  }
+}
 
 const segmentWords = (segment: CaptionSegment): CaptionWord[] => {
   const timed = segment.words.filter((word) => word.text.trim() !== '')

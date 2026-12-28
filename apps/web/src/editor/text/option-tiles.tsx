@@ -7,10 +7,12 @@ export function OptionTiles({
   value,
   onValueChange,
   className,
+  disabled = false,
   children,
 }: {
   label: string
   value: string
+  disabled?: boolean
   onValueChange: (value: string) => void
   className?: string
   children: ReactNode
@@ -20,6 +22,7 @@ export function OptionTiles({
       type='single'
       aria-label={label}
       value={value}
+      disabled={disabled}
       onValueChange={(next) => {
         if (next) onValueChange(next)
       }}

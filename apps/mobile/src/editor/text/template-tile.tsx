@@ -27,7 +27,7 @@ export function TemplateTile({
   look,
   sample,
   ...props
-}: TileProps & { look: Look; sample: string }) {
+}: TileProps & { look: Look; sample: ReactNode }) {
   const styles = useStyles()
   return (
     <TileFrame {...props}>

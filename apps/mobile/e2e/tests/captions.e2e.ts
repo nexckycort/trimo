@@ -1,7 +1,7 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Locator, type Screen } from 'e2e'
 import { center, at } from './support/app.ts'
-import { colorShare } from './support/pixels.ts'
+import { colorShare, yellowShare } from './support/pixels.ts'
 import { openSavedFixture } from './support/saved-project.ts'
 import { dragWithoutFling, openTool, scrubBy } from './support/timeline.ts'
 
@@ -95,6 +95,28 @@ test('the caption panel keeps text, style and animation in their own tabs', asyn
   await expect(screen.getByTestId('timecode')).toHaveValue(/^00:03 \//)
   await line.tap()
   await expect(screen.getByRole('textbox', 'Edit captions')).toBeVisible()
+})
+
+test('a spoken word style colors the word in the video', async ({
+  device,
+  screen,
+}) => {
+  await openTool(screen, device, screen.getByTestId('tool-text'))
+  await openTool(screen, device, screen.getByTestId('tool-text.captions'))
+  const preview = screen.getByTestId('preview')
+  const karaoke = screen.getByTestId('caption-style-karaoke')
+  await expect(karaoke).toBeVisible()
+  await expect(screen.getByText('Spoken word')).toBeHidden()
+  const before = yellowShare(await preview.screenshot('plain-caption'))
+
+  await karaoke.tap()
+  await expect(screen.getByText('Spoken word')).toBeVisible()
+  await expect
+    .poll(async () => yellowShare(await preview.screenshot('spoken-word')))
+    .toBeGreaterThan(before + 0.001)
+
+  await screen.getByTestId('caption-style-classic').tap()
+  await expect(screen.getByText('Spoken word')).toBeHidden()
 })
 
 const CAPTION_Y = 0.82

@@ -11,3 +11,4 @@ Captions that color each word as it is said need the time of every word, which t
 - **Cost.** Every word is a bitmap of its own, so an engine must draw captions when they are about to show and free them after, never all of them when the project opens.
 - **Animations.** The entrance plays on the first piece and the exit on the last one, and the highlight waits for them. Loops and typewriter-style reveals need the whole text, so a caption that has one is not highlighted.
 - **Project version.** `PROJECT_VERSION` goes to 7 with a migration that changes nothing else. An older app would drop both fields on its next save.
+- **Styles.** The Captions tool offers `CAPTION_STYLES` as tiles. A style sets the whole look, and one with a `highlight` colors the spoken word. A color row changes it for every linked caption, and new captions keep that color.

@@ -23,9 +23,9 @@ test('a damaged file falls back to the defaults', () => {
 })
 
 test('a style this version does not know falls back to the defaults', () => {
-  expect(decodeCaptionSettings('{"layout":"multiLine","style":"neon"}')).toBe(
-    DEFAULT_CAPTION_SETTINGS
-  )
+  expect(
+    decodeCaptionSettings('{"layout":"multiLine","style":"unknown"}')
+  ).toBe(DEFAULT_CAPTION_SETTINGS)
 })
 
 test('the place the captions were left survives a save', () => {

@@ -1,12 +1,8 @@
 import {
   CAPTION_LAYOUT_IDS,
-  CAPTION_STYLE_IDS,
-  type CaptionStyle,
-  captionStyleOf,
   captionSources,
   isCaption,
   removeCaptions,
-  restyleCaptions,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { useEffect } from 'react'
@@ -23,6 +19,7 @@ import { ProgressTrack } from '../progress-track'
 import { useTool, useToolState } from '../tools/tool-context'
 import { useTranscript } from '../transcript/transcript-store'
 import { CAPTION_LINES_TOOL } from './caption-lines-panel'
+import { CaptionHighlightRow, CaptionStylePicker } from './caption-style-picker'
 import {
   cancelCaptions,
   captionProgress,
@@ -48,7 +45,8 @@ export function CaptionsPanel() {
         <RemoveCaptionsButton />
       </View>
       <LayoutPicker />
-      <StylePicker />
+      <CaptionStylePicker />
+      <CaptionHighlightRow />
       <GenerateRow />
       <ImportRow />
     </View>
@@ -117,39 +115,6 @@ function LayoutPicker() {
         >
           <ToggleGroupItemText>
             {strings.captions.layouts[id]}
-          </ToggleGroupItemText>
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
-  )
-}
-
-function StylePicker() {
-  const { edit } = useTool()
-  const applied = useToolState((state) => captionStyleOf(state.project))
-  const chosen = useCaptions((state) => state.style)
-  const choose = (style: CaptionStyle) => {
-    chooseCaptions({ style, placement: null })
-    edit((project) => restyleCaptions(project, style))
-  }
-  return (
-    <ToggleGroup
-      type='single'
-      value={applied ?? chosen}
-      accessibilityLabel={strings.captions.style}
-      onValueChange={(value) => {
-        const style = CAPTION_STYLE_IDS.find((id) => id === value)
-        if (style) choose(style)
-      }}
-    >
-      {CAPTION_STYLE_IDS.map((style) => (
-        <ToggleGroupItem
-          key={style}
-          value={style}
-          accessibilityLabel={strings.captions.styles[style]}
-        >
-          <ToggleGroupItemText>
-            {strings.captions.styles[style]}
           </ToggleGroupItemText>
         </ToggleGroupItem>
       ))}

@@ -1,12 +1,5 @@
 import { useSelector } from '@tanstack/react-store'
-import {
-  CAPTION_LAYOUT_IDS,
-  CAPTION_STYLE_IDS,
-  captionStyleOf,
-  isCaption,
-  removeCaptions,
-  restyleCaptions,
-} from '@trimo/core'
+import { CAPTION_LAYOUT_IDS, isCaption, removeCaptions } from '@trimo/core'
 import { useEffect } from 'react'
 import ClosedCaptionIcon from '~icons/material-symbols/closed-caption-outline'
 import DeleteIcon from '~icons/material-symbols/delete-outline'
@@ -21,6 +14,7 @@ import { PanelField } from '../text/panel-field'
 import { useToolState } from '../tools/tool-hooks'
 import { openPanel } from '../tools/tool-store'
 import { CAPTION_LINES_TOOL } from './caption-lines-panel'
+import { CaptionStylePicker } from './caption-style-picker'
 import {
   cancelCaptions,
   captionsStore,
@@ -53,8 +47,6 @@ export function CaptionsPanel() {
 function Settings() {
   const language = useSelector(captionsStore, (state) => state.language)
   const layout = useSelector(captionsStore, (state) => state.layout)
-  const chosen = useSelector(captionsStore, (state) => state.style)
-  const applied = useToolState((state) => captionStyleOf(state.project))
   const generating = useSelector(
     captionsStore,
     (state) => state.model === 'transcribing'
@@ -101,27 +93,7 @@ function Settings() {
           ))}
         </ToggleGroup>
       </PanelField>
-      <PanelField label={strings.captions.style}>
-        <ToggleGroup
-          type='single'
-          aria-label={strings.captions.style}
-          disabled={generating}
-          value={applied ?? chosen}
-          onValueChange={(value) => {
-            const style = CAPTION_STYLE_IDS.find((id) => id === value)
-            if (!style) return
-            chooseCaptions({ style, placement: null })
-            edit((project) => restyleCaptions(project, style))
-          }}
-          className='w-full'
-        >
-          {CAPTION_STYLE_IDS.map((style) => (
-            <ToggleGroupItem key={style} value={style}>
-              {strings.captions.styles[style]}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </PanelField>
+      <CaptionStylePicker disabled={generating} />
     </>
   )
 }
