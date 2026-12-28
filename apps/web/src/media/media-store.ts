@@ -22,8 +22,9 @@ export const ensureMedia = (
   [...assets]
     .filter((asset) => !requested.has(asset.id))
     .forEach((asset) => {
-      requested.add(asset.id)
+      requested.set(asset.id, asset)
       const load = loadMedia(asset, !withoutProxy.has(asset.id)).catch(() => {
+        if (requested.get(asset.id) !== asset) return
         requested.delete(asset.id)
         mediaStore.setState((state) => ({
           ...state,
@@ -33,7 +34,24 @@ export const ensureMedia = (
       mediaLoads.set(asset.id, load)
     })
 
-const requested = new Set<string>()
+export const forgetMedia = (ids: readonly string[]) => {
+  if (!ids.length) return
+  mediaStore.setState((state) => {
+    const originals = { ...state.originals }
+    const proxies = { ...state.proxies }
+    const missing = { ...state.missing }
+    for (const id of ids) {
+      requested.delete(id)
+      mediaLoads.delete(id)
+      delete originals[id]
+      delete proxies[id]
+      delete missing[id]
+    }
+    return { originals, proxies, missing }
+  })
+}
+
+const requested = new Map<string, Asset>()
 const mediaLoads = new Map<string, Promise<void>>()
 
 const loadMedia = async (asset: Asset, proxied: boolean) => {
@@ -42,12 +60,13 @@ const loadMedia = async (asset: Asset, proxied: boolean) => {
     readFile(asset.uri),
     wantsProxy ? readFile(proxyPath(asset.id)) : null,
   ])
+  if (requested.get(asset.id) !== asset) return
   if (!original) throw new Error(`Missing media ${asset.uri}`)
   mediaStore.setState((state) => withOriginal(state, asset.id, original))
   if (!wantsProxy) return
   const proxy =
     saved && saved.size > 0 ? saved : await queueProxy(asset.id, original)
-  if (proxy)
+  if (proxy && requested.get(asset.id) === asset)
     mediaStore.setState((state) => ({
       ...state,
       proxies: { ...state.proxies, [asset.id]: proxy },

@@ -144,7 +144,7 @@ const report = async (
       context.progress
     )
   return {
-    revision: options.dryRun ? committed.revision : currentRevision(),
+    revision: committed.revision,
     durationUs: projectEndUs(after),
     created: committed.outcome.created,
     unchanged: committed.outcome.unchanged,

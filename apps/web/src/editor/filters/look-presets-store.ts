@@ -12,7 +12,8 @@ import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { strings } from '@/i18n/strings'
 import { LOOK_PRESETS_PATH } from '@/projects/project-storage'
-import { readText, requestPersistence, writeText } from '@/storage/opfs'
+import { writeMediaReferences } from '@/storage/media-references'
+import { readText, requestPersistence } from '@/storage/opfs'
 
 const store = createStore<LookPreset[]>([])
 
@@ -46,7 +47,11 @@ const update = (change: (presets: LookPreset[]) => LookPreset[]) =>
       const presets = await readPresets()
       const next = change(presets)
       void requestPersistence()
-      await writeText(LOOK_PRESETS_PATH, encodeLookPresets(next))
+      await writeMediaReferences(
+        LOOK_PRESETS_PATH,
+        encodeLookPresets(next),
+        next.flatMap((preset) => (preset.lut ? [preset.lut.lut] : []))
+      )
       store.setState(() => next)
     })
     .then(

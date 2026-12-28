@@ -152,3 +152,28 @@ test('a snapshot saved without its metadata takes no name or slot', async () => 
   })
   expect(await listCheckpointMetadata('one')).toHaveLength(20)
 })
+
+test('rejects publishing a checkpoint after cleanup removes its original', async () => {
+  const { withMediaReferences } = await import('@/storage/media-references')
+  const { removeFile, writeText } = await import('@/storage/opfs')
+  const uri = 'media/source.mp4'
+  const snapshot = {
+    ...project,
+    assets: {
+      source: {
+        id: 'source',
+        uri,
+        kind: 'image' as const,
+        durationUs: 1,
+        width: 1,
+        height: 1,
+      },
+    },
+  }
+  await writeText(uri, 'original')
+  await withMediaReferences(() => removeFile(uri))
+  await expect(
+    saveCheckpoint(snapshot, 'After cleanup', 1, signal)
+  ).rejects.toThrow('Media was removed before it could be saved')
+  expect(await listCheckpointMetadata(project.id)).toEqual([])
+})

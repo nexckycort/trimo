@@ -15,6 +15,11 @@ import { copyChapters } from '@/editor/chapters/chapters-storage'
 import { language } from '@/i18n/strings'
 import { cancelProxies } from '@/media/proxy-queue'
 import {
+  projectMedia,
+  withMediaReferences,
+  writeMediaReferences,
+} from '@/storage/media-references'
+import {
   listFiles,
   readFile,
   readText,
@@ -53,7 +58,7 @@ const sessionPath = (id: string) => `${PROJECTS_DIR}/${id}.session`
 
 export const readHistory = (id: string) => readText(historyPath(id))
 export const writeHistory = (id: string, history: string) =>
-  writeText(historyPath(id), history)
+  withMediaReferences(() => writeText(historyPath(id), history))
 
 export const readSession = (id: string) => readText(sessionPath(id))
 export const writeSession = (id: string, session: string) =>
@@ -65,7 +70,11 @@ export const writeStoryboard = (id: string, text: string) =>
 
 export const saveProject = async (project: Project) => {
   void requestPersistence()
-  await writeText(projectPath(project.id), encodeProject(project))
+  await writeMediaReferences(
+    projectPath(project.id),
+    encodeProject(project),
+    projectMedia(project)
+  )
   await updateIndex(project.id, (entry) => indexEntry(project, entry))
 }
 
@@ -110,9 +119,10 @@ export const duplicateProject = async (
     ? await readFile(thumbnailPath(id))
     : null
   if (thumbnail) await writeFile(thumbnailPath(copy.id), thumbnail)
-  await writeText(
+  await writeMediaReferences(
     projectPath(copy.id),
-    encodeProject(copyProject(decoded.project, copy))
+    encodeProject(copyProject(decoded.project, copy)),
+    projectMedia(decoded.project)
   )
   await copyChapters(id, copy.id)
   await updateIndex(copy.id, () => ({
@@ -161,6 +171,8 @@ export const loadProject = async (
   const json = await readText(projectPath(id))
   if (json === null) return { _tag: 'Missing' }
   const decoded = decodeProject(json)
+  if (decoded._tag === 'Ok' && decoded.project.id !== id)
+    return { _tag: 'Corrupt' }
   if (decoded._tag === 'Ok' && decoded.migratedFrom !== null)
     await writeText(
       `${PROJECTS_DIR}/${id}.v${decoded.migratedFrom}.backup`,
@@ -173,37 +185,39 @@ export const deleteUnreferencedMedia = async (
   assets: readonly Pick<Asset, 'id' | 'uri'>[]
 ) => {
   if (assets.length === 0) return
-  const files = [
-    ...(await listFiles(PROJECTS_DIR)),
-    ...(await listFiles(TEMPLATES_DIR)),
-  ]
-  const unused = await unreferenced(
-    assets.map((asset) => asset.id),
-    readAhead([
-      ...files.map((handle) => async () => (await handle.getFile()).text()),
-      ...[LOOK_PRESETS_PATH, FONT_LIBRARY_PATH].map(
-        (path) => async () => (await readText(path)) ?? ''
-      ),
-    ]),
-    timeSlices()
-  )
-  const orphaned = assets.filter((asset) => unused?.has(asset.id))
-  await Promise.all(
-    orphaned
-      .filter((asset) =>
-        [MEDIA_DIR, LUTS_DIR, FONTS_DIR].some((dir) =>
-          asset.uri.startsWith(`${dir}/`)
-        )
-      )
-      .map((asset) => removeFile(asset.uri))
-  )
-  await cancelProxies(new Set(orphaned.map((asset) => asset.id)))
-  const derived = (await listFiles(PROXIES_DIR)).map((handle) => handle.name)
-  await Promise.all(
-    orphaned.flatMap((asset) =>
-      derived
-        .filter((name) => name.startsWith(`${asset.id}.`))
-        .map((name) => removeFile(`${PROXIES_DIR}/${name}`))
+  return withMediaReferences(async () => {
+    const files = [
+      ...(await listFiles(PROJECTS_DIR)),
+      ...(await listFiles(TEMPLATES_DIR)),
+    ]
+    const unused = await unreferenced(
+      assets.map((asset) => asset.id),
+      readAhead([
+        ...files.map((handle) => async () => (await handle.getFile()).text()),
+        ...[LOOK_PRESETS_PATH, FONT_LIBRARY_PATH].map(
+          (path) => async () => (await readText(path)) ?? ''
+        ),
+      ]),
+      timeSlices()
     )
-  )
+    const orphaned = assets.filter((asset) => unused?.has(asset.id))
+    await Promise.all(
+      orphaned
+        .filter((asset) =>
+          [MEDIA_DIR, LUTS_DIR, FONTS_DIR].some((dir) =>
+            asset.uri.startsWith(`${dir}/`)
+          )
+        )
+        .map((asset) => removeFile(asset.uri))
+    )
+    await cancelProxies(new Set(orphaned.map((asset) => asset.id)))
+    const derived = (await listFiles(PROXIES_DIR)).map((handle) => handle.name)
+    await Promise.all(
+      orphaned.flatMap((asset) =>
+        derived
+          .filter((name) => name.startsWith(`${asset.id}.`))
+          .map((name) => removeFile(`${PROXIES_DIR}/${name}`))
+      )
+    )
+  })
 }

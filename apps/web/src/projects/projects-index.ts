@@ -91,16 +91,5 @@ export const reconcile = (
   ])
 }
 
-export const staleIds = (
-  saved: readonly IndexEntry[],
-  files: readonly { id: string; lastModified: number }[],
-  indexedAt: number
-) => {
-  const known = new Set(saved.map((entry) => entry.id))
-  return files
-    .filter((file) => !known.has(file.id) || file.lastModified > indexedAt)
-    .map((file) => file.id)
-}
-
 export const projectIdOf = (fileName: string) =>
   /^([A-Za-z0-9_-]+)\.json$/.exec(fileName)?.[1] ?? null

@@ -6,7 +6,8 @@ import {
   mergeFonts,
   type Project,
 } from '@trimo/core'
-import { readText, writeText } from '@/storage/opfs'
+import { writeMediaReferences } from '@/storage/media-references'
+import { readText } from '@/storage/opfs'
 
 export const FONTS_DIR = 'fonts'
 export const FONT_LIBRARY_PATH = `${FONTS_DIR}/library.json`
@@ -25,7 +26,7 @@ export const withFontLibrary = <T>(
   })
 
 export const saveFontLibrary = async (fonts: readonly ImportedFont[]) => {
-  await writeText(FONT_LIBRARY_PATH, encodeFontLibrary(fonts))
+  await writeMediaReferences(FONT_LIBRARY_PATH, encodeFontLibrary(fonts), fonts)
   fontLibraryStore.setState(() => fonts)
 }
 

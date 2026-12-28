@@ -9,7 +9,6 @@ import {
   projectIdOf,
   PROJECTS_DIR,
   reconcile,
-  staleIds,
   upsert,
 } from './projects-index'
 
@@ -65,29 +64,22 @@ const readIndex = async () => {
       return id ? [handle.getFile().then((file) => ({ id, file }))] : []
     })
   )
-  const stale = new Set(
-    staleIds(
-      saved,
-      files.map((entry) => ({
-        id: entry.id,
-        lastModified: entry.file.lastModified,
-      })),
-      indexFile?.lastModified ?? 0
-    )
-  )
   const summaries = await Promise.all(
-    files
-      .filter((entry) => stale.has(entry.id))
-      .map(async (entry) => decodeProjectSummary(await entry.file.text()))
+    files.map(async (entry) => ({
+      id: entry.id,
+      decoded: decodeProjectSummary(await entry.file.text()),
+    }))
   )
   const projects = reconcile(
     saved,
     files.map((entry) => entry.id),
-    summaries.flatMap((decoded) =>
-      decoded._tag === 'Ok' ? [decoded.summary] : []
+    summaries.flatMap(({ id, decoded }) =>
+      decoded._tag === 'Ok' && decoded.summary.id === id
+        ? [decoded.summary]
+        : []
     )
   )
-  if (stale.size > 0 || projects.length !== saved.length)
+  if (encodeIndex(projects) !== encodeIndex(saved))
     indexWriter.schedule(projects)
   return projects
 }
