@@ -91,6 +91,20 @@ describe('year burst', () => {
     expect(hasBackdrop(project)).toBe(true)
   })
 
+  test('leaves every phrase on screen long enough to read, one at a time', () => {
+    const phrases = template.project.texts
+      .filter(({ id }) => id !== 'small-year')
+      .map(({ startUs, endUs }) => ({ startUs, endUs }))
+    const moments = [
+      ...new Map(phrases.map((phrase) => [phrase.startUs, phrase])).values(),
+    ]
+    expect(moments).toHaveLength(9)
+    moments.forEach(({ startUs, endUs }, index) => {
+      expect(endUs - startUs).toBeGreaterThanOrEqual(900_000)
+      expect(endUs).toBe(moments[index + 1]?.startUs ?? 14_000_000)
+    })
+  })
+
   test('takes twenty picks at most', () => {
     expect(maxPicksOf(template)).toBe(20)
     expect(Schema.is(Project)(template.project)).toBe(true)
