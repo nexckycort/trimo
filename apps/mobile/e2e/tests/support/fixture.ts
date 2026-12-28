@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { writeZip } from '@trimo/core/project-zip'
+import { writeZip, type ZipInput } from '@trimo/core/project-zip'
 
 const FIXTURES = resolve(import.meta.dirname, '../../fixtures')
 
@@ -48,6 +48,10 @@ export const writeFixture = async (local: string, fixture: Fixture) => {
         ]
       : []),
   ]
+  await writeArchive(local, entries)
+}
+
+export const writeArchive = async (local: string, entries: ZipInput[]) => {
   const file = await open(local, 'w')
   try {
     await writeZip(

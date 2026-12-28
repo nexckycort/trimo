@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { Text, View } from 'react-native'
+import { Platform, Text, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
 import { DialogSurface } from '@/components/ui/dialog'
 import { ProgressRing } from '@/components/ui/progress-ring'
@@ -11,12 +11,18 @@ import { usePreviewFullscreen } from './fullscreen/fullscreen-store'
 import { blockingPercent, needsDialog, quietPercent } from './proxy-gate'
 import { hurryProxies, skipProxies, useProxies } from './proxy-store'
 
+const backgroundOnly = Platform.OS === 'android'
+
 const useProxyAssets = () => {
   const assets = useEditor((state) => state.history.present.assets)
   return useMemo(() => Object.values(assets), [assets])
 }
 
 export function OptimizingDialog() {
+  return backgroundOnly ? null : <BlockingDialog />
+}
+
+function BlockingDialog() {
   const styles = useStyles()
   const assets = useProxyAssets()
   const open = useProxies((state) =>
@@ -62,7 +68,11 @@ export function OptimizingIndicator() {
   const styles = useStyles()
   const assets = useProxyAssets()
   const percent = useProxies((state) =>
-    quietPercent(assets, state.progress, state.skipped)
+    quietPercent(
+      assets,
+      state.progress,
+      backgroundOnly ? undefined : state.skipped
+    )
   )
   const fullscreen = usePreviewFullscreen()
   if (percent === null || fullscreen) return null

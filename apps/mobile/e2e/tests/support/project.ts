@@ -25,6 +25,16 @@ export const openProjectArchive = async (
   local: string,
   archive: string
 ) => {
+  await openArchiveBeforeOptimization(device, screen, local, archive)
+  await mediaOptimized(screen)
+}
+
+export const openArchiveBeforeOptimization = (
+  device: Device,
+  screen: Screen,
+  local: string,
+  archive: string
+) => {
   adb(device, 'push', local, `/sdcard/Download/${archive}`)
   scanMedia(device)
   const id = /_id=(\d+)/.exec(
@@ -40,6 +50,5 @@ export const openProjectArchive = async (
     'shell',
     `am start -a android.intent.action.VIEW -d content://media/external/file/${id} -t ${MIME} --grant-read-uri-permission ${PACKAGE}`
   )
-  await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 60_000 })
-  await mediaOptimized(screen)
+  return expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 60_000 })
 }

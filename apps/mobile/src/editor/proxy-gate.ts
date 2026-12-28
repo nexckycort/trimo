@@ -48,9 +48,10 @@ export const blockingPercent = (
 export const quietPercent = (
   assets: readonly GateAsset[],
   progress: ProxyProgress,
-  skipped: readonly string[]
+  skipped?: readonly string[]
 ) =>
-  !needsDialog(assets, progress, skipped) && isBuildingProxies(assets, progress)
+  (!skipped || !needsDialog(assets, progress, skipped)) &&
+  isBuildingProxies(assets, progress)
     ? proxyPercent(assets, progress)
     : null
 
