@@ -107,7 +107,7 @@ export function Preview({
           style={StyleSheet.absoluteFill}
           timeline={timeline}
           timelineRevision={revision}
-          onTimeUpdate={(event) => onTimeUpdate(event.nativeEvent.timeUs)}
+          onTimeUpdate={(event) => onTimeUpdate(event.nativeEvent)}
           onPlaybackEnded={onEnded}
           onPlaybackInterrupted={onInterrupted}
           onTimelineError={(event) => {

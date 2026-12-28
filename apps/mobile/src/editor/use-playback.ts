@@ -7,7 +7,11 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
-import { type PreviewViewRef, TrimoEngine } from 'trimo-engine'
+import {
+  type PreviewViewRef,
+  type TimeUpdateEvent,
+  TrimoEngine,
+} from 'trimo-engine'
 import { backgroundJobs, thumbnailJobs } from '@/lib/job-queue'
 
 export type PlaybackRange = { fromUs: number; toUs: number; restUs?: number }
@@ -127,8 +131,15 @@ export const usePlayback = (
       if (!enabled) onRest()
       return previewRef.current?.setScrubbing(enabled)
     },
-    onTimeUpdate: (timeUs: number) => {
+    onTimeUpdate: (event: TimeUpdateEvent) => {
       if (!playing.get()) return
+      const timeUs = event.timeUs
+      if (event.advancing === false) {
+        cancelAnimation(playheadUs)
+        playheadUs.set(timeUs)
+        starting.current = { fromUs: timeUs, at: performance.now() }
+        return
+      }
       if (starting.current) {
         const playedUs = timeUs - starting.current.fromUs
         const elapsedUs = (performance.now() - starting.current.at) * 1000

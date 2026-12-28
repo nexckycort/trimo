@@ -192,6 +192,7 @@ private struct LoadedVideo {
 
 enum TimelineCompositionError: Error {
   case cannotCreateTrack
+  case overlappingSegments
   case cannotCreateAudioTap(OSStatus)
 }
 
@@ -260,6 +261,7 @@ actor TimelineCompositionBuilder {
     }
 
     var placements: [VideoPlacement] = []
+    var audioIndices = Array(repeating: [Int](), count: laneCount)
     let canvasSize = CGSize(width: evenDimension(timeline.canvas.width), height: evenDimension(timeline.canvas.height))
 
     for (index, segment) in segments.enumerated() {
@@ -271,6 +273,9 @@ actor TimelineCompositionBuilder {
       let duration = ClipSpeed.scaled(sourceDuration, speed: segment.speed)
       guard duration > .zero else { continue }
       let end = start + duration
+      guard start >= videoTrack.timeRange.end, start >= audioTrack.timeRange.end else {
+        throw TimelineCompositionError.overlappingSegments
+      }
 
       switch segment.kind {
       case .image:
@@ -305,20 +310,24 @@ actor TimelineCompositionBuilder {
           Self.pad(audioTrack, to: end)
           continue
         }
-        let range = CMTimeRange(start: cmTime(us: segment.inUs), duration: sourceDuration).intersection(loaded.range)
+        let requested = CMTimeRange(start: cmTime(us: segment.inUs), duration: sourceDuration)
+        let range = requested.intersection(loaded.range)
         guard range.duration > .zero else {
           Self.pad(videoTrack, to: end)
           Self.pad(audioTrack, to: end)
           continue
         }
 
-        Self.pad(videoTrack, to: start)
-        try videoTrack.insertTimeRange(range, of: loaded.track, at: start)
-        ClipSpeed.scale(videoTrack, inserted: range.duration, at: start, speed: segment.speed)
+        let videoStart = start + ClipSpeed.scaled(range.start - requested.start, speed: segment.speed)
+        let videoDuration = ClipSpeed.scaled(range.duration, speed: segment.speed)
+        guard videoDuration > .zero else { continue }
+        Self.pad(videoTrack, to: videoStart)
+        try videoTrack.insertTimeRange(range, of: loaded.track, at: videoStart)
+        ClipSpeed.scale(videoTrack, inserted: range.duration, at: videoStart, speed: segment.speed)
         placements.append(VideoPlacement(
           trackID: videoTrack.trackID,
-          time: start,
-          end: end,
+          time: videoStart,
+          end: videoStart + videoDuration,
           transition: segment.transition,
           naturalSize: loaded.size,
           preferredTransform: loaded.transform,
@@ -332,7 +341,8 @@ actor TimelineCompositionBuilder {
         if let sourceAudio = try await readable(segment.uri, { try await asset.loadTracks(withMediaType: .audio).first }) {
           let audioRange = try await range.intersection(sourceAudio.load(.timeRange))
           if audioRange.duration > .zero {
-            let audioStart = start + ClipSpeed.scaled(audioRange.start - range.start, speed: segment.speed)
+            let audioStart = start + ClipSpeed.scaled(audioRange.start - requested.start, speed: segment.speed)
+            audioIndices[index % laneCount].append(index)
             Self.pad(audioTrack, to: audioStart)
             try audioTrack.insertTimeRange(audioRange, of: sourceAudio, at: audioStart)
             ClipSpeed.scale(audioTrack, inserted: audioRange.duration, at: audioStart, speed: segment.speed)
@@ -347,7 +357,7 @@ actor TimelineCompositionBuilder {
         composition.removeTrack(track)
         return nil
       }
-      return (track as AVCompositionTrack, segments.indices.filter { $0 % laneCount == lane })
+      return (track as AVCompositionTrack, audioIndices[lane])
     }
     let videoTracks = lanes.map(\.video).filter { !$0.segments.isEmpty }
     if let mainVideo = videoTracks.first {

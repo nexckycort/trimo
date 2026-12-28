@@ -34,7 +34,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   val onTimelineApplied by EventDispatcher()
 
   private val timeUpdate by lazy(LazyThreadSafetyMode.NONE) { onTimeUpdate }
-  private val timePayload = HashMap<String, Any>(2)
+  private val timePayload = PreviewTimePayload()
 
   private val surfaceView = SurfaceView(context)
   private val handler = Handler(Looper.getMainLooper())
@@ -207,9 +207,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (!hasComposition) return applyTimeline()
     val shown = live
     val next = parsed.withRealtimeMattes()
-    if (shown != null && !timelineDirty && !building && shown.accepts(next)) {
-      trace("accepted")
-      val replays = shown.update(next)
+    val replays = if (timelineDirty || building) null else shown?.updateIfCompatible(next)
+    if (replays != null) {
       trace("updated")
       return redraw(replays)
     }
@@ -567,10 +566,9 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     onError(mapOf("message" to previewErrorMessage(error), "uris" to emptyList<String>()))
   }
 
-  private fun emitTime(positionMs: Long) {
+  private fun emitTime(positionMs: Long, advancing: Boolean? = null) {
     lastPositionMs = positionMs
-    timePayload["timeUs"] = positionMs * 1000.0
-    timeUpdate(timePayload)
+    timeUpdate(timePayload.at(positionMs, advancing))
   }
 
   private companion object {

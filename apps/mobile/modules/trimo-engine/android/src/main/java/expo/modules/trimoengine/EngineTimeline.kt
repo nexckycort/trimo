@@ -201,10 +201,12 @@ data class EngineTimeline(
         fps = canvasJson.getInt("fps").coerceAtLeast(1),
       )
       val segments = root.getJSONArray("segments").objects().map { s ->
+        val kind = s.getString("kind")
+        require(kind == "image" || kind == "video")
         EngineSegment(
           clipId = s.getString("clipId"),
           uri = s.getString("uri"),
-          isImage = s.getString("kind") == "image",
+          isImage = kind == "image",
           startUs = s.getDouble("startUs").toLong(),
           inUs = s.getDouble("inUs").toLong(),
           outUs = s.getDouble("outUs").toLong(),
@@ -227,7 +229,10 @@ data class EngineTimeline(
           enhanceVoice = s.getBoolean("enhanceVoice"),
           mask = EngineMask.parse(s.optJSONObject("mask")),
         )
-      }.filter { it.durationUs > 0 }
+      }.onEach {
+        require(it.startUs >= 0 && it.inUs >= 0 && it.durationUs > 0)
+        require(it.isImage || it.outUs <= it.sourceDurationUs)
+      }
       TextFonts.register(root.optJSONObject("fonts"), visualExport)
       if (visualExport) segments.mapNotNull { it.look.lut?.uri }.distinct().forEach(CubeLuts::prepareExport)
       val texts = root.getJSONArray("texts").objects().map(EngineText::parse)

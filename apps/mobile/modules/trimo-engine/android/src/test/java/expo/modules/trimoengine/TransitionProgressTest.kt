@@ -24,7 +24,9 @@ class TransitionProgressTest {
     assertFalse(progress.stalled(2000, 1500))
     assertFalse(progress.stalled(2001, 1600))
     assertFalse(progress.stalled(2001, 3000))
+    assertTrue(progress.isStalled)
     assertFalse(progress.stalled(2100, 3100))
+    assertFalse(progress.isStalled)
     assertTrue(progress.stalled(2100, 3700))
   }
 

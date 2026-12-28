@@ -1,7 +1,7 @@
 import type { Ref } from 'react'
 import type { ViewProps } from 'react-native'
 
-export type TimeUpdateEvent = { timeUs: number }
+export type TimeUpdateEvent = { timeUs: number; advancing?: boolean }
 
 export type TimelineErrorEvent = { message: string }
 

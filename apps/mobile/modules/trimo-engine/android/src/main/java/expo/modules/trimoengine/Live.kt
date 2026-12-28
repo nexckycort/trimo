@@ -42,14 +42,17 @@ class LiveTimeline(private val built: EngineTimeline, val fps: Int) {
     showTexts()
   }
 
-  fun accepts(next: EngineTimeline): Boolean =
+  private fun accepts(next: EngineTimeline): Boolean =
     skeleton(next) == skeleton(timeline) &&
       OverlayLayers.isLayered(next) == layered &&
       textLayers.all { it.fits(next.texts) } &&
       next.overlays.indices.all { next.overlays[it].bakedScale <= built.overlays[it].bakedScale }
 
   // Layered graphs cannot replay a composed frame, so paused edits seek instead.
-  fun update(next: EngineTimeline): Boolean {
+  fun updateIfCompatible(next: EngineTimeline): Boolean? =
+    if (accepts(next)) update(next) else null
+
+  private fun update(next: EngineTimeline): Boolean {
     val known = entries.associateBy { it.text }
     entries = next.texts.map { known[it] ?: TextEntry(it, fps) }
     timeline = next
