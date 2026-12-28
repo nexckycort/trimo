@@ -271,7 +271,8 @@ export function Timeline({
         playheadUs.set(
           withDecay(
             {
-              velocity: -pxToUs(event.velocityX, pxPerSecond.get()),
+              velocity: -event.velocityX,
+              velocityFactor: pxToUs(1, pxPerSecond.get()),
               clamp: [0, scrollEndUs],
             },
             () => scheduleOnRN(playback.setScrubbing, false)
