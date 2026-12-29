@@ -1,7 +1,3 @@
-• Subtítulos con cinco estilos nuevos que resaltan cada palabra al decirla.
-• Vuelve a crear subtítulos sin esperar a que se reconozca la voz otra vez.
-• Las miniaturas aparecen primero donde estás editando.
-• Los proyectos con muchos subtítulos y cortes responden mejor.
-• La reproducción se pausa al salir de la app.
-• La exportación se reanuda si el teléfono la interrumpe en segundo plano.
-• Corregimos bloqueos de la vista previa cerca de los cortes.
+• Mejoramos la recuperación de proyectos tras un guardado interrumpido.
+• Si falta un archivo, puedes reemplazarlo desde el editor.
+• Mejoramos la importación de vídeos compartidos desde otras aplicaciones y la recuperación de vistas previas.
