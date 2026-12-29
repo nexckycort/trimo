@@ -1,11 +1,13 @@
 import {
   type Canvas,
+  isGalleryUri,
   type MediaUser,
   type Project,
   toEngineTimeline,
   usersOfMedia,
 } from '@trimo/core'
 import { media, Spacing } from '@trimo/theme'
+import { File } from 'expo-file-system'
 import { type ReactNode, type RefObject, useEffect, useState } from 'react'
 import {
   Platform,
@@ -20,13 +22,13 @@ import { PreviewView, type PreviewViewRef } from 'trimo-engine'
 import { strings } from '@/i18n/strings'
 import { reportError } from '@/lib/nexo'
 import { createStyles } from '@/theme/use-theme'
-import { needsMediaRefresh } from './media-refresh'
+import { missingPreviewProxies, needsMediaRefresh } from './media-refresh'
 import { refreshMissingMedia, useMissingMedia } from './missing-media-store'
 import { StageInsetContext, stageInset } from './preview-stage'
 import { useTimelineRevision } from './preview-sync'
 import { markTimelineApplied } from './preview-sync-store'
 import { previewTimeline } from './preview-timeline'
-import { useProxies } from './proxy-store'
+import { forgetProxies, useProxies } from './proxy-store'
 import { useStabilization } from './stabilize/stabilize-store'
 import type { Playback } from './use-playback'
 import { withoutMissing } from './without-missing'
@@ -118,11 +120,29 @@ export function Preview({
             setFailedTimeline(timeline)
           }}
           onError={(event) => {
-            reportError(new Error(event.nativeEvent.message), {
-              area: 'engine-preview',
-            })
-            if (needsMediaRefresh(event.nativeEvent.message))
-              void refreshMissingMedia(project.assets)
+            const { message, uris } = event.nativeEvent
+            const error = new Error(message)
+            const tags = { area: 'engine-preview' }
+            if (needsMediaRefresh(message)) {
+              const assets = Object.values(project.assets)
+              const gone = missingPreviewProxies(
+                Object.keys(project.assets),
+                adoptedUris,
+                useProxies.getState().uris,
+                (uri) => new File(uri).exists
+              )
+              if (gone.size) forgetProxies(gone)
+              void refreshMissingMedia(project.assets).then((unreadable) =>
+                reportError(error, tags, {
+                  reportedSources: uris.length,
+                  gallerySources: assets.filter((asset) =>
+                    isGalleryUri(asset.uri)
+                  ).length,
+                  unreadableGallerySources: unreadable.length,
+                  missingProxies: gone.size,
+                })
+              )
+            } else reportError(error, tags)
             setProblem({
               timeline,
               detail: event.nativeEvent.message,
