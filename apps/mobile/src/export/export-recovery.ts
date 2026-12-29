@@ -74,13 +74,15 @@ export const recoverInterruptedExport = async <T>(
     const cause = rootCause(error)
     if (cause !== 'Operation Interrupted' && cause !== 'Operación interrumpida')
       throw error
+    const suspended =
+      app.currentState === 'background' || app.currentState === 'inactive'
+    const reached = progress.reached()
     if (
       signal.aborted ||
-      !(progress.reached() > 0 && progress.reached() < 0.99)
+      !(reached < 0.99 && (reached > 0 || (suspended && reached === 0)))
     )
       throw error
-    if (app.currentState === 'background' || app.currentState === 'inactive')
-      await waitForActive(app, signal)
+    if (suspended) await waitForActive(app, signal)
     if (signal.aborted) throw error
     progress.report(0)
     return whenEncoderFree(signal, run)

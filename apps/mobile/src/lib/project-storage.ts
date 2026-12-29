@@ -24,7 +24,7 @@ import {
 } from './library'
 import { createLibraryRows } from './library-rows'
 import { reportError } from './nexo'
-import { recoverSavedProject } from './project-recovery'
+import { recoverSavedProject, verifyProjectSave } from './project-recovery'
 import { filesIn, storedFilesIn } from './stored-files'
 import { copyStoryboard } from './storyboard-storage'
 
@@ -51,6 +51,7 @@ export const writeHistory = (id: string, history: string) =>
 export const saveProject = async (project: Project) => {
   const temp = new File(projectsDir(), `${project.id}.json.tmp`)
   await temp.write(encodeProject(project))
+  verifyProjectSave(await temp.text(), project.id)
   await temp.move(projectFile(project.id), { overwrite: true })
   rows.invalidate(project.id)
 }

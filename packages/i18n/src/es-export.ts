@@ -8,6 +8,9 @@ export const esExport: ExportStrings = {
       'Permite que Trimo añada videos a Fotos desde Ajustes y vuelve a intentarlo.',
     sizeLimitInvalid: 'Ingresa un tamaño entre 0,25 y 4096 MB',
     title: 'Exportar',
+    localMissingTitle: 'Faltan archivos del proyecto',
+    localMissingMessage:
+      'No se encuentra un archivo local. Reemplázalo o quítalo para exportar.',
     missingTitle: 'Falta contenido de tu galería',
     missingMessage: (count) =>
       count === 1

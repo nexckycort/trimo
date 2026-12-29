@@ -27,3 +27,9 @@ export const recoverSavedProject = async (
   }
   return findBackup(PROJECT_VERSION - 1)
 }
+
+export const verifyProjectSave = (json: string, id: string) => {
+  const decoded = decodeProject(json)
+  if (decoded._tag !== 'Ok' || decoded.project.id !== id)
+    throw new Error('Project save failed validation')
+}

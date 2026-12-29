@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { createProject, encodeProject } from '@trimo/core'
-import { recoverSavedProject } from './project-recovery'
+import { recoverSavedProject, verifyProjectSave } from './project-recovery'
 
 const project = (now: number, id = 'p') =>
   createProject({ id, name: 'Draft', now })
@@ -27,4 +27,15 @@ test('skip truncated, foreign and unreadable saves before a valid backup', async
   })
   expect(result?.id).toBe('p')
   expect(await recoverSavedProject('p', null, async () => null)).toBeNull()
+})
+
+test('a truncated, invalid or mismatched save cannot replace the project', () => {
+  const json = encodeProject(project(1))
+  expect(() => verifyProjectSave(json, 'p')).not.toThrow()
+  for (const value of [
+    json.slice(0, -1),
+    '{}',
+    encodeProject(project(1, 'other')),
+  ])
+    expect(() => verifyProjectSave(value, 'p')).toThrow()
 })

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import {
   latestMediaCheck,
+  missingLocalFiles,
   missingPreviewProxies,
   needsMediaRefresh,
 } from './media-refresh'
@@ -46,4 +47,25 @@ test('only discard vanished local proxies still in use by this project', () => {
       (uri) => uri === 'file:///valid'
     )
   ).toEqual(new Set(['gone']))
+})
+
+test('check local originals once and keep files on inconclusive reads', async () => {
+  const checked: string[] = []
+  const missing = await missingLocalFiles(
+    [
+      'file:///lost',
+      'file:///lost',
+      'file:///ok',
+      'file:///locked',
+      'content://gallery',
+      'ph://photo',
+    ],
+    async (uri) => {
+      checked.push(uri)
+      if (uri.endsWith('locked')) throw new Error('locked')
+      return uri.endsWith('ok')
+    }
+  )
+  expect(missing).toEqual(['file:///lost'])
+  expect(checked).toHaveLength(3)
 })

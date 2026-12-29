@@ -40,16 +40,21 @@ export function ExportHeaderActions() {
   }
 
   const startExport = async () => {
-    const missing = usersOfMedia(
-      state.project,
-      await refreshMissingMedia(state.project.assets)
-    )
+    const unavailable = await refreshMissingMedia(state.project.assets, true)
+    const missing = usersOfMedia(state.project, unavailable)
+    const local =
+      usersOfMedia(
+        state.project,
+        unavailable.filter((uri) => uri.startsWith('file://'))
+      ).length > 0
     if (missing.length > 0) {
       Alert.alert(
-        strings.export.missingTitle,
-        Platform.OS === 'ios'
-          ? strings.editor.missingFromPhotos
-          : strings.export.missingMessage(missing.length)
+        local ? strings.export.localMissingTitle : strings.export.missingTitle,
+        local
+          ? strings.export.localMissingMessage
+          : Platform.OS === 'ios'
+            ? strings.editor.missingFromPhotos
+            : strings.export.missingMessage(missing.length)
       )
       return
     }
