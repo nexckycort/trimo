@@ -1,5 +1,9 @@
 import { expect, test } from 'bun:test'
-import { buildInForeground, invalidProxySamples } from './proxy-recovery'
+import {
+  buildInForeground,
+  invalidProxySamples,
+  warmupFailures,
+} from './proxy-recovery'
 
 const lifecycle = () => {
   const listeners = new Set<(state: string) => void>()
@@ -89,4 +93,24 @@ test('only stable sample errors stop rebuilding the same source', () => {
       new Error('Muxer error → Caused by: Abort: no output sample written')
     )
   ).toBe(false)
+})
+
+test('an invalid warmup only suppresses the same source until discarded', () => {
+  const failures = warmupFailures()
+  failures.remember(
+    'a',
+    'first',
+    new Error('createProxy failed → Caused by: Invalid sample cursor')
+  )
+  expect(failures.matches('a', 'first')).toBe(true)
+  expect(failures.matches('a', 'replacement')).toBe(false)
+  expect(failures.matches('b', 'first')).toBe(false)
+  failures.forget('a')
+  expect(failures.matches('a', 'first')).toBe(false)
+  failures.remember(
+    'a',
+    'first',
+    new Error('createProxy failed → Caused by: Operation Interrupted')
+  )
+  expect(failures.matches('a', 'first')).toBe(false)
 })
