@@ -107,7 +107,7 @@ class LiveVolumeTest {
   fun `every volume, fade and duck edit keeps the player`() {
     listOf(plain, layered).forEach { built ->
       levelEdits.forEachIndexed { index, edit ->
-        assertTrue("edit $index", LiveTimeline(built, 30).accepts(built.edit()))
+        assertTrue("edit $index", LiveTimeline(built, 30).updateIfCompatible(built.edit()) != null)
       }
     }
   }
@@ -125,19 +125,19 @@ class LiveVolumeTest {
       layered.overlay { copy(volume = 0.5f, startUs = 100_000) },
       layered.copy(audio = emptyList()),
       layered.copy(segments = listOf(clip, clip.copy(clipId = "second", startUs = 1_000_000))),
-    ).forEachIndexed { index, next -> assertFalse("edit $index", live.accepts(next)) }
+    ).forEachIndexed { index, next -> assertFalse("edit $index", live.updateIfCompatible(next) != null) }
   }
 
   @Test
   fun `only an edit that is heard asks a paused preview to seek`() {
     val live = LiveTimeline(plain, 30)
     val moved = plain.copy(background = EngineBackground.BLACK.copy(color = 7))
-    assertTrue(live.update(moved))
-    assertFalse(live.update(moved.clip { copy(volume = 0.5f) }))
-    assertTrue(live.update(moved.clip { copy(volume = 0.5f) }))
-    assertFalse(live.update(moved.clip { copy(volume = 0.5f) }.music { copy(duck = duck(600_000)) }))
-    assertTrue(live.update(moved.clip { copy(volume = 0.5f) }.music { copy(duck = duck(600_000)) }))
-    assertFalse(live.update(moved))
+    assertTrue(checkNotNull(live.updateIfCompatible(moved)))
+    assertFalse(checkNotNull(live.updateIfCompatible(moved.clip { copy(volume = 0.5f) })))
+    assertTrue(checkNotNull(live.updateIfCompatible(moved.clip { copy(volume = 0.5f) })))
+    assertFalse(checkNotNull(live.updateIfCompatible(moved.clip { copy(volume = 0.5f) }.music { copy(duck = duck(600_000)) })))
+    assertTrue(checkNotNull(live.updateIfCompatible(moved.clip { copy(volume = 0.5f) }.music { copy(duck = duck(600_000)) })))
+    assertFalse(checkNotNull(live.updateIfCompatible(moved)))
   }
 
   @Test
@@ -148,8 +148,7 @@ class LiveVolumeTest {
     val overlaySound = Playing(AudioMix.processorsFor(overlay) { live.timeline.overlays[0] })
     levelEdits.plus({ this }).fold(0) { played, edit ->
       val next = layered.edit()
-      assertTrue(live.accepts(next))
-      live.update(next)
+      assertTrue(live.updateIfCompatible(next) != null)
       val positionUs = played * C.MICROS_PER_SECOND / RATE
       assertSameSound(
         Playing(AudioMix.processorsFor(next.segments[0], CROSSFADE), positionUs).play(CHUNK),
@@ -166,11 +165,11 @@ class LiveVolumeTest {
     val live = LiveTimeline(plain, 30)
     val sound = Playing(AudioMix.processorsFor(clip) { live.timeline.segments[0] })
     assertArrayEquals(ShortArray(200) { LOUD }, sound.play(100))
-    live.update(plain.clip { copy(volume = 0.5f) })
+    live.updateIfCompatible(plain.clip { copy(volume = 0.5f) })
     assertArrayEquals(ShortArray(200) { (LOUD * 0.5f).toInt().toShort() }, sound.play(100))
-    live.update(plain.clip { copy(volume = 0f) })
+    live.updateIfCompatible(plain.clip { copy(volume = 0f) })
     assertArrayEquals(ShortArray(200), sound.play(100))
-    live.update(plain)
+    live.updateIfCompatible(plain)
     assertArrayEquals(ShortArray(200) { LOUD }, sound.play(100))
   }
 
@@ -179,7 +178,7 @@ class LiveVolumeTest {
     val fast = clip.copy(speed = 2f, fadeOutUs = 100_000)
     val live = LiveTimeline(plain.copy(segments = listOf(fast.copy(fadeOutUs = 0))), 30)
     val sound = Playing(AudioMix.processorsFor(live.timeline.segments[0]) { live.timeline.segments[0] })
-    live.update(plain.copy(segments = listOf(fast)))
+    live.updateIfCompatible(plain.copy(segments = listOf(fast)))
     val heard = sound.play(RATE / 2)
     assertEquals(LOUD, heard[RATE * 2 / 5 - 2])
     assertNotEquals(LOUD, heard[RATE - 2])
