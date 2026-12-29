@@ -33,8 +33,10 @@ export const projectExists = (id: string) => projectFile(id).exists
 
 const historyFile = (id: string) => new File(projectsDir(), `${id}.history`)
 
-export const readHistory = async (id: string) =>
-  historyFile(id).exists ? readLibraryFile(historyFile(id)) : null
+export const readHistory = async (id: string) => {
+  const file = historyFile(id)
+  return file.exists ? readLibraryFile(file) : null
+}
 
 export const writeHistory = (id: string, history: string) =>
   historyFile(id).write(history)

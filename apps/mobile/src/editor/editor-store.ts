@@ -50,8 +50,10 @@ export const useEditor = create<EditorState>()((set) => ({
   history: createHistory(createProject({ id: '', name: '', now: 0 })),
   savedSteps: NO_SAVED_STEPS,
   ...CLEARED,
-  open: (project, savedSteps) =>
-    set({ history: createHistory(project), savedSteps, ...CLEARED }),
+  open: (project, savedSteps) => {
+    dropPreview()
+    set({ history: createHistory(project), savedSteps, ...CLEARED })
+  },
   edit: (change) => {
     dropPreview()
     set((state) => {

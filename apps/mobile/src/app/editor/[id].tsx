@@ -43,25 +43,25 @@ export default function EditorRoute() {
         if (result._tag !== 'Ok') return setOpened({ status: result._tag })
         const added = takeInsertion(params.id)
         const restored = restoreSession(session, result.project, TOOLS)
-        const endUs = projectDurationUs(result.project)
         const view =
           added.length === 0
             ? restored
             : {
                 ...FRESH_VIEW,
                 pxPerSecond: restored.pxPerSecond,
-                playheadUs: endUs,
+                playheadUs: projectDurationUs(result.project),
               }
         const editor = useEditor.getState()
         editor.open(result.project, decodeHistory(history, result.project))
-        editor.edit((project) =>
-          insertClips(
-            project,
-            added.map((asset) => ({ clipId: randomUUID(), asset })),
-            endUs
+        if (added.length > 0)
+          editor.edit((project) =>
+            insertClips(
+              project,
+              added.map((asset) => ({ clipId: randomUUID(), asset })),
+              view.playheadUs
+            )
           )
-        )
-        editor.setSelection(view.selection)
+        if (view.selection) editor.setSelection(view.selection)
         useToolStore.setState({ menu: view.menu, panelId: view.panelId })
         startEditing(params.id)
         setOpened({ status: 'Ok', view })
