@@ -1,3 +1,4 @@
+• Add animated messages with the new speech bubble template.
 • Improved project recovery after interrupted saves.
 • You can replace missing files in the editor.
 • Fixed export errors in photo-only projects and projects with overlapping clips.

@@ -1,3 +1,5 @@
+• Add animated messages with the new speech bubble template.
+• Adjust volume and fades without restarting the preview.
 • Improved project recovery after interrupted saves.
 • You can replace missing files in the editor.
 • Improved video imports from other apps and recovery when previews fail.

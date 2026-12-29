@@ -1,3 +1,5 @@
+• Añade mensajes animados con la nueva plantilla de burbuja.
+• Ajusta el volumen y los fundidos sin reiniciar la vista previa.
 • Mejoramos la recuperación de proyectos tras un guardado interrumpido.
 • Si falta un archivo, puedes reemplazarlo desde el editor.
 • Mejoramos la importación de vídeos compartidos desde otras aplicaciones y la recuperación de vistas previas.
