@@ -5,6 +5,7 @@ import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { backgroundJobs } from '@/lib/job-queue'
 import { deleteMediaFiles } from '@/lib/media-cleanup'
+import { proxyTargetLost, retryMedia } from '@/lib/media-retry'
 import { reportAndReturn } from '@/lib/nexo'
 import {
   canPairProxy,
@@ -24,7 +25,9 @@ export const useProxies = create<{
 
 const buildProxy = (asset: Asset) => {
   const build = () => TrimoEngine.createProxy(asset.uri, asset.id)
-  return Platform.OS === 'ios' ? buildInForeground(AppState, build) : build()
+  return Platform.OS === 'ios'
+    ? buildInForeground(AppState, build)
+    : retryMedia(build, proxyTargetLost)
 }
 
 const lanes = createProxyLanes<Asset>({

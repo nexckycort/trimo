@@ -1,0 +1,40 @@
+import { expect, test } from 'bun:test'
+import {
+  frameProcessingFailed,
+  proxyTargetLost,
+  recordingNotReady,
+  retryMedia,
+} from './media-retry'
+
+test('a recording can finish writing its video track before the second probe', async () => {
+  let attempts = 0
+  expect(
+    await retryMedia(async () => {
+      if (++attempts === 1)
+        throw new Error(
+          "probeVideo failed → Caused by: 'clip.mov' has no video track"
+        )
+      return 42
+    }, recordingNotReady)
+  ).toBe(42)
+  expect(attempts).toBe(2)
+})
+
+test('a lost proxy target gets one retry and persistent errors remain visible', async () => {
+  let attempts = 0
+  await expect(
+    retryMedia(async () => {
+      attempts++
+      throw new Error('Cannot move the proxy for abc')
+    }, proxyTargetLost)
+  ).rejects.toThrow('Cannot move')
+  expect(attempts).toBe(2)
+})
+
+test('codec failures do not retry as file races', () => {
+  expect(proxyTargetLost('Invalid Nal units')).toBe(false)
+  expect(recordingNotReady('permission denied')).toBe(false)
+  expect(frameProcessingFailed('Video frame processing error')).toBe(true)
+  expect(frameProcessingFailed('glError: error code: 0x506')).toBe(true)
+  expect(frameProcessingFailed('Disk Full')).toBe(false)
+})

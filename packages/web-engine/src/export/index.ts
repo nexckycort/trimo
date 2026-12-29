@@ -65,56 +65,80 @@ export async function exportVideo(
     ...(callbacks.platformCodecsOnly && { platformCodecsOnly: true }),
   }
 
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./export.worker.ts', import.meta.url), {
-      type: 'module',
-    })
-    const abort = () => worker.postMessage({ type: 'cancel' }, [])
-    const close = () => {
-      callbacks.signal?.removeEventListener('abort', abort)
-      worker.terminate()
-    }
-    let progress = 0
-    worker.addEventListener(
-      'message',
-      ({ data }: MessageEvent<ExportEvent>) => {
-        if (data.type === 'progress') {
-          if (!callbacks.signal?.aborted && data.value > progress) {
-            progress = data.value
-            callbacks.onProgress?.(progress)
-          }
-          return
+  const launch = (retry: boolean): Promise<File> =>
+    new Promise((resolve, reject) => {
+      const worker = new Worker(
+        new URL('./export.worker.ts', import.meta.url),
+        {
+          type: 'module',
         }
-        close()
-        if (callbacks.signal?.aborted) {
-          const cleanup =
-            data.type === 'success'
-              ? releaseExport(data.file)
-              : Promise.resolve()
-          void cleanup.then(() => reject(callbacks.signal?.reason), reject)
-          return
-        }
-        if (data.type === 'error') {
-          reject(new Error(data.message))
-          return
-        }
-        resolve(data.file)
-        callbacks.onFormat?.(data.format)
-        callbacks.onProgress?.(1)
+      )
+      const abort = () => worker.postMessage({ type: 'cancel' }, [])
+      const close = () => {
+        callbacks.signal?.removeEventListener('abort', abort)
+        worker.terminate()
       }
-    )
-    worker.addEventListener('error', (event) => {
-      close()
-      reject(callbacks.signal?.reason ?? new Error(event.message))
+      let progress = 0
+      worker.addEventListener(
+        'message',
+        ({ data }: MessageEvent<ExportEvent>) => {
+          if (data.type === 'progress') {
+            if (!callbacks.signal?.aborted && data.value > progress) {
+              progress = data.value
+              callbacks.onProgress?.(progress)
+            }
+            return
+          }
+          close()
+          if (callbacks.signal?.aborted) {
+            const cleanup =
+              data.type === 'success'
+                ? releaseExport(data.file)
+                : Promise.resolve()
+            void cleanup.then(() => reject(callbacks.signal?.reason), reject)
+            return
+          }
+          if (data.type === 'error') {
+            reject(new Error(data.message))
+            return
+          }
+          resolve(data.file)
+          callbacks.onFormat?.(data.format)
+          callbacks.onProgress?.(1)
+        }
+      )
+      worker.addEventListener('error', (event) => {
+        close()
+        if (
+          retry &&
+          !event.message &&
+          !progress &&
+          !callbacks.signal?.aborted
+        ) {
+          resolve(launch(false))
+          return
+        }
+        reject(
+          callbacks.signal?.reason ??
+            new Error(event.message || 'Export worker stopped unexpectedly')
+        )
+      })
+      worker.addEventListener('messageerror', () => {
+        close()
+        reject(
+          callbacks.signal?.reason ??
+            new Error('Could not read export worker response')
+        )
+      })
+      callbacks.signal?.addEventListener('abort', abort, { once: true })
+      try {
+        worker.postMessage(job, [])
+      } catch (error) {
+        close()
+        reject(error)
+      }
     })
-    callbacks.signal?.addEventListener('abort', abort, { once: true })
-    try {
-      worker.postMessage(job, [])
-    } catch (error) {
-      close()
-      reject(error)
-    }
-  })
+  return launch(true)
 }
 
 export async function releaseExport(file: File) {

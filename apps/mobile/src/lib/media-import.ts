@@ -14,6 +14,7 @@ import { strings } from '@/i18n/strings'
 import { isVideoFile } from '@/lib/media-files'
 import { busyWhile } from './busy'
 import { libraryDir, mediaDir } from './library'
+import { recordingNotReady, retryMedia } from './media-retry'
 import { reportAndReturn, reportError } from './nexo'
 
 export const pickMedia = (selectionLimit = 0) =>
@@ -182,13 +183,14 @@ export const importRecording = async (uri: string): Promise<Asset | null> => {
   const source = new File(uri)
   const target = new File(mediaDir(), `${id}${source.extension}`)
   await source.move(target)
-  const probe = await TrimoEngine.probeVideo(target.uri).catch(
-    async (error: unknown) => {
-      reportError(error, { area: 'media-import' })
-      await keepRecording(target)
-      throw error
-    }
-  )
+  const probe = await retryMedia(
+    () => TrimoEngine.probeVideo(target.uri),
+    recordingNotReady
+  ).catch(async (error: unknown) => {
+    reportError(error, { area: 'media-import' })
+    await keepRecording(target)
+    throw error
+  })
   if (probe.durationUs < MIN_CLIP_US) {
     target.delete()
     return null
