@@ -16,7 +16,7 @@ import { TOOLS } from '@/editor/tools/registry'
 import { useToolStore } from '@/editor/tools/tool-store'
 import { takeFreshProject } from '@/lib/busy'
 import { reportError } from '@/lib/nexo'
-import { loadProject, readHistory } from '@/lib/project-storage'
+import { loadProject, readHistory, recoveryCopy } from '@/lib/project-storage'
 import { flushSave } from '@/lib/save-queue'
 import { readSession, startEditing, stopEditing } from '@/lib/session-storage'
 import { RecoverCopy } from '@/projects/recover-copy'
@@ -43,10 +43,14 @@ export default function EditorRoute() {
           readHistory(params.id).catch(() => null),
         ])
       )
-      .then(([result, session, history]) => {
+      .then(async ([result, session, history]) => {
         if (!active) return
         if (result._tag === 'Corrupt') {
-          const previous = recoverPreviousProject(history, params.id)
+          const previous = await recoveryCopy(
+            params.id,
+            recoverPreviousProject(history, params.id)
+          )
+          if (!active) return
           if (previous) return setOpened({ status: 'Recoverable', previous })
         }
         if (result._tag !== 'Ok') return setOpened({ status: result._tag })

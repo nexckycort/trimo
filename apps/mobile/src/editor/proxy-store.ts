@@ -14,7 +14,7 @@ import {
 } from './proxy-gate'
 import { createProxyLanes } from './proxy-lanes'
 import { proxyOrder } from './proxy-order'
-import { buildInForeground } from './proxy-recovery'
+import { buildInForeground, invalidProxySamples } from './proxy-recovery'
 import { createProxyWarmup } from './proxy-warmup'
 
 export const useProxies = create<{
@@ -90,18 +90,22 @@ export const ensureProxies = (project: Project) => {
     const early = !scheduled || asset.id === order.earlyId
     scheduled = true
     progress[asset.id] = 0
+    let invalidSamples = false
     const job =
       warmup.get(asset.id) ??
       lanes
         .run(asset)
         .then((uri) => validProxy(asset, uri))
-        .catch(reportAndReturn('engine-proxy', null))
+        .catch((error: unknown) => {
+          invalidSamples = invalidProxySamples(error)
+          return reportAndReturn('engine-proxy', null)(error)
+        })
     queued.set(asset.id, job)
     void job.then((uri) => {
       if (queued.get(asset.id) !== job) return
       queued.delete(asset.id)
       if (uri) finished.set(asset.id, uri)
-      if (!uri) sources.delete(asset.id)
+      if (!uri && !invalidSamples) sources.delete(asset.id)
       // Publish together when possible: each change rebuilds the preview and can stall player release.
       const ready = takeReadyProxies(
         finished,
