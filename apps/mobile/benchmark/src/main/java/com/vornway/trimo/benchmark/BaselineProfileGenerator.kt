@@ -22,7 +22,7 @@ class BaselineProfileGenerator {
   ) {
     editor.home()
     startActivityAndWait()
-    if (!editor.device.wait(Until.hasObject(By.desc(Bench.SIMPLE)), PROJECTS_MS)) {
+    if (!editor.device.wait(Until.hasObject(By.pkg(Bench.TARGET).desc(Bench.SIMPLE)), PROJECTS_MS)) {
       editor.import(this, "bench-simple")
       editor.waitIdle(IMPORT_IDLE_MS)
       editor.showProjects(this)

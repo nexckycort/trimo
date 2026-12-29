@@ -37,6 +37,10 @@ class Editor {
 
   private fun automation() = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
 
+  private fun requireTarget() {
+    check(device.currentPackageName == Bench.TARGET) { "Expected ${Bench.TARGET} in the foreground" }
+  }
+
   fun home() {
     automation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
   }
@@ -63,25 +67,26 @@ class Editor {
   }
 
   private fun skipOptimizing() {
-    val skip = SKIP.firstOrNull { device.wait(Until.hasObject(By.text(it)), SKIP_MS) } ?: return
+    val skip = SKIP.firstOrNull { device.wait(Until.hasObject(By.pkg(Bench.TARGET).text(it)), SKIP_MS) } ?: return
     tapText(skip)
   }
 
   fun awaitProjects(timeoutMs: Long = LAUNCH_MS) =
-    check(device.wait(Until.hasObject(By.desc(Bench.SIMPLE)), timeoutMs)) { "The projects list did not show" }
+    check(device.wait(Until.hasObject(By.pkg(Bench.TARGET).desc(Bench.SIMPLE)), timeoutMs)) { "The projects list did not show" }
 
   fun awaitEditor(timeoutMs: Long = OPEN_MS) =
     check(
       findControl(PLAY) != null ||
         findControl(PAUSE) != null ||
-        device.wait(Until.hasObject(By.desc(PLAY)), timeoutMs) ||
-        device.wait(Until.hasObject(By.desc(PLAY_ES)), timeoutMs),
+        device.wait(Until.hasObject(By.pkg(Bench.TARGET).desc(PLAY)), timeoutMs) ||
+        device.wait(Until.hasObject(By.pkg(Bench.TARGET).desc(PLAY_ES)), timeoutMs),
     ) { "The editor did not open" }
 
   fun showProjects(scope: MacrobenchmarkScope) {
     repeat(BACK_ATTEMPTS) {
       if (!device.hasObject(By.pkg(Bench.TARGET))) launch(scope)
-      if (device.wait(Until.hasObject(By.desc(Bench.SIMPLE)), STEP_MS)) return
+      if (device.wait(Until.hasObject(By.pkg(Bench.TARGET).desc(Bench.SIMPLE)), STEP_MS)) return
+      requireTarget()
       automation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
     }
     launch(scope)
@@ -98,31 +103,35 @@ class Editor {
   fun inEditor() = findControl(PLAY) != null || findControl(PAUSE) != null
 
   fun tap(description: String) {
-    val target = findControl(description) ?: device.wait(Until.findObject(By.desc(description)), STEP_MS)
+    val target = findControl(description) ?: device.wait(Until.findObject(By.pkg(Bench.TARGET).desc(description)), STEP_MS)
     if (target == null) snapshot("missing-$description")
     checkNotNull(target) { "Nothing on screen is labelled $description" }
+    requireTarget()
     if (!press { node -> controlLabels(description).any { it == node.contentDescription?.toString() } }) target.click()
   }
 
   fun tapText(text: String, timeoutMs: Long = STEP_MS) {
-    check(device.wait(Until.hasObject(By.text(text)), timeoutMs)) { "No text $text on screen" }
-    if (!press { it.text?.toString() == text }) device.findObjects(By.text(text)).maxBy { it.visibleBounds.top }.click()
+    check(device.wait(Until.hasObject(By.pkg(Bench.TARGET).text(text)), timeoutMs)) { "No text $text on screen" }
+    requireTarget()
+    if (!press { it.text?.toString() == text }) device.findObjects(By.pkg(Bench.TARGET).text(text)).maxBy { it.visibleBounds.top }.click()
   }
 
   fun has(description: String) = findControl(description) != null
 
-  fun enabled(description: String) = device.wait(Until.hasObject(By.desc(description).enabled(true)), STEP_MS)
+  fun enabled(description: String) = device.wait(Until.hasObject(By.pkg(Bench.TARGET).desc(description).enabled(true)), STEP_MS)
 
-  fun awaitText(text: String, timeoutMs: Long) = device.wait(Until.hasObject(By.text(text)), timeoutMs)
+  fun awaitText(text: String, timeoutMs: Long) = device.wait(Until.hasObject(By.pkg(Bench.TARGET).text(text)), timeoutMs)
 
   fun selectClip() {
     val play = checkNotNull(findControl(PLAY)) { "Pause playback before selecting a clip" }
+    requireTarget()
     val y = play.visibleBounds.bottom + TRACK_CENTER_DP * density
     check(device.click(device.displayWidth / 2, y.toInt())) { "Could not tap the main track" }
   }
 
   fun scrub(from: Float, to: Float, durationMs: Long, holdMs: Long = 0, section: String? = null) {
     val play = findControl(PLAY) ?: findControl(PAUSE)
+    requireTarget()
     val y = checkNotNull(play) { "The editor is not open" }.visibleBounds.bottom + TRACK_CENTER_DP * density
     val width = device.displayWidth
     if (section != null) Trace.beginSection(section)
@@ -133,6 +142,7 @@ class Editor {
 
   fun pinch(fromSpan: Float, toSpan: Float, durationMs: Long) {
     val play = findControl(PLAY) ?: findControl(PAUSE)
+    requireTarget()
     val y = checkNotNull(play) { "The editor is not open" }.visibleBounds.bottom + RULER_CENTER_DP * density
     val width = device.displayWidth
     Trace.beginSection(Bench.DRAG)
@@ -145,10 +155,14 @@ class Editor {
     val play = checkNotNull(findControl(PLAY)) { "Pause playback before positioning the playhead" }
     val y = play.visibleBounds.bottom + RULER_CENTER_DP * density
     val width = device.displayWidth
-    repeat(2) { touch.drag(width * 0.1f, width * 0.9f, y, 400, 300) }
+    repeat(2) {
+      requireTarget()
+      touch.drag(width * 0.1f, width * 0.9f, y, 400, 300)
+    }
     pinch(0.2f, 0.8f, 600)
+    requireTarget()
     touch.drag(width * 0.58f, width * 0.42f, y, 600, 300)
-    check(device.wait(Until.hasObject(By.text(Regex("00:0[12] / 00:40").toPattern())), STEP_MS)) {
+    check(device.wait(Until.hasObject(By.pkg(Bench.TARGET).text(Regex("00:0[12] / 00:40").toPattern())), STEP_MS)) {
       "Expected the playhead inside the first four-second clip of Bench simple"
     }
   }
@@ -185,7 +199,7 @@ class Editor {
   private fun press(matches: (AccessibilityNodeInfo) -> Boolean): Boolean {
     val found = mutableListOf<AccessibilityNodeInfo>()
     fun visit(node: AccessibilityNodeInfo?) {
-      if (node == null) return
+      if (node == null || node.packageName?.toString() != Bench.TARGET) return
       if (matches(node)) found += node
       repeat(node.childCount) { visit(node.getChild(it)) }
     }
@@ -199,7 +213,7 @@ class Editor {
     get() = context.resources.displayMetrics.density
 
   private fun findControl(description: String) =
-    controlLabels(description).firstNotNullOfOrNull { device.findObject(By.desc(it)) }
+    controlLabels(description).firstNotNullOfOrNull { device.findObject(By.pkg(Bench.TARGET).desc(it)) }
 
   private fun controlLabels(description: String) = when (description) {
     PLAY -> listOf(PLAY, PLAY_ES)

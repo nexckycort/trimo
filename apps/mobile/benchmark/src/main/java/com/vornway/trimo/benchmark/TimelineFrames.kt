@@ -129,7 +129,8 @@ internal fun TraceProcessor.Session.surfaceLatches() =
     SELECT c.ts AS ts, t.name AS name
     FROM (SELECT track_id, ts, value, LAG(value) OVER (PARTITION BY track_id ORDER BY ts) AS queued FROM counter) c
     JOIN counter_track t ON c.track_id = t.id
-    WHERE t.name GLOB 'BufferTX - *SurfaceView[[]${Bench.TARGET}/*' AND c.value < c.queued
+    WHERE t.name GLOB 'BufferTX - *SurfaceView[[]${Bench.TARGET}/*'
+      AND t.name NOT GLOB '* (Mirror)#*' AND c.value < c.queued
     ORDER BY c.ts
     """.trimIndent(),
   ).map { Latch(it.long("ts"), it.string("name")) }
