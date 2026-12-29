@@ -73,16 +73,21 @@ class GalleryMedia(private val context: Context) {
   fun describe(picked: String, options: PickMediaOptions): Map<String, Any> {
     val source = Uri.parse(picked)
     val mime = resolveMime(source)
-    val uri = if (canReference(source, options.keepAccess)) source else copy(source, mime, options.copyDirectory)
+    val uri = if (canReference(source, options.keepAccess)) source else Uri.fromFile(copy(source, mime, options.copyDirectory))
     return describeOrDiscard(source, uri, mime)
   }
 
   // Access to media shared from another app ends with the activity that received it.
-  fun import(shared: String, copyDirectory: String): Map<String, Any> {
-    val source = Uri.parse(shared)
-    val mime = resolveMime(source)
-    return describeOrDiscard(source, copy(source, mime, copyDirectory), mime)
-  }
+  fun importShared(uris: List<String>, copyDirectory: String): List<Map<String, Any>> =
+    withMediaCopies { copies ->
+      uris.map { shared ->
+        val source = Uri.parse(shared)
+        val mime = resolveMime(source)
+        val target = copy(source, mime, copyDirectory)
+        copies.add(target)
+        describe(Uri.fromFile(target), mime)
+      }
+    }
 
   private fun describeOrDiscard(source: Uri, uri: Uri, mime: String): Map<String, Any> = try {
     describe(uri, mime)
@@ -119,7 +124,7 @@ class GalleryMedia(private val context: Context) {
     }.isSuccess
   }
 
-  private fun copy(source: Uri, mime: String, directory: String): Uri {
+  private fun copy(source: Uri, mime: String, directory: String): File {
     val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: if (mime.startsWith("image/")) "jpg" else "mp4"
     val target = File(MediaSize.fileOf(directory).apply { mkdirs() }, "${UUID.randomUUID()}.$extension")
     try {
@@ -129,7 +134,7 @@ class GalleryMedia(private val context: Context) {
       target.delete()
       throw error
     }
-    return Uri.fromFile(target)
+    return target
   }
 
   private fun imageSize(uri: Uri): Map<String, Double> {
