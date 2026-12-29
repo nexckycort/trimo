@@ -57,6 +57,17 @@ export const encodeHistory = (
   return JSON.stringify(saved)
 }
 
+export const recoverPreviousProject = (json: string | null, id: string) => {
+  if (!json) return null
+  const saved = Option.getOrNull(decode(json))
+  if (!saved) return null
+  for (const step of [...saved.past].reverse()) {
+    const result = decodeProject(step)
+    if (result._tag === 'Ok' && result.project.id === id) return result.project
+  }
+  return null
+}
+
 export const decodeHistory = (
   json: string | null,
   project: Project
