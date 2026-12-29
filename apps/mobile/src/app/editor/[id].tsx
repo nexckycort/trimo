@@ -1,5 +1,5 @@
 import { insertClips, projectDurationUs } from '@trimo/core'
-import { decodeHistory } from '@trimo/core/undo-history'
+import { decodeHistory, recoverPreviousProject } from '@trimo/core/undo-history'
 import { randomUUID } from 'expo-crypto'
 import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -19,6 +19,7 @@ import { reportError } from '@/lib/nexo'
 import { loadProject, readHistory } from '@/lib/project-storage'
 import { flushSave } from '@/lib/save-queue'
 import { readSession, startEditing, stopEditing } from '@/lib/session-storage'
+import { RecoverCopy } from '@/projects/recover-copy'
 import { takeInsertion } from '@/shared-media/pending-insertion'
 
 export default function EditorRoute() {
@@ -26,6 +27,10 @@ export default function EditorRoute() {
   const [opened, setOpened] = useState<
     | { status: 'Loading' | 'Missing' | 'Corrupt' | 'FromNewerVersion' }
     | { status: 'Ok'; view: EditorView }
+    | {
+        status: 'Recoverable'
+        previous: NonNullable<ReturnType<typeof recoverPreviousProject>>
+      }
   >({ status: 'Loading' })
 
   useEffect(() => {
@@ -40,6 +45,10 @@ export default function EditorRoute() {
       )
       .then(([result, session, history]) => {
         if (!active) return
+        if (result._tag === 'Corrupt') {
+          const previous = recoverPreviousProject(history, params.id)
+          if (previous) return setOpened({ status: 'Recoverable', previous })
+        }
         if (result._tag !== 'Ok') return setOpened({ status: result._tag })
         const added = takeInsertion(params.id)
         const restored = restoreSession(session, result.project, TOOLS)
@@ -78,5 +87,11 @@ export default function EditorRoute() {
   useEffect(() => stopEditing, [])
 
   if (opened.status === 'Ok') return <EditorScreen view={opened.view} />
+  if (opened.status === 'Recoverable')
+    return (
+      <OpenStatus status='Corrupt'>
+        <RecoverCopy previous={opened.previous} />
+      </OpenStatus>
+    )
   return <OpenStatus status={opened.status} />
 }

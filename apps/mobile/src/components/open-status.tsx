@@ -4,9 +4,11 @@ import { createStyles, useColors } from '@/theme/use-theme'
 
 export function OpenStatus({
   status,
+  children,
   messages = MESSAGES,
 }: {
   status: 'Loading' | keyof typeof MESSAGES
+  children?: React.ReactNode
   messages?: typeof MESSAGES
 }) {
   const styles = useStyles()
@@ -18,6 +20,7 @@ export function OpenStatus({
       ) : (
         <Text style={styles.message}>{messages[status]}</Text>
       )}
+      {children}
     </View>
   )
 }

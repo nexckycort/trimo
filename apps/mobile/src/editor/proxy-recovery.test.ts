@@ -47,3 +47,26 @@ test('a foreground failure is returned without retry', async () => {
   expect(attempts).toBe(1)
   expect(app.listeners.size).toBe(0)
 })
+
+test('native interruptions retry once even if JS missed the lifecycle change', async () => {
+  const app = lifecycle()
+  let attempts = 0
+  await expect(
+    buildInForeground(app, async () => {
+      attempts++
+      throw new Error('createProxy failed → Caused by: Operación interrumpida')
+    })
+  ).rejects.toThrow('Operación interrumpida')
+  expect(attempts).toBe(2)
+  expect(app.listeners.size).toBe(0)
+})
+
+test('an inactive app does not start the encoder before activation', async () => {
+  const app = lifecycle()
+  app.change('inactive')
+  const result = buildInForeground(app, async () => app.currentState)
+  await Promise.resolve()
+  app.change('active')
+  expect(await result).toBe('active')
+  expect(app.listeners.size).toBe(0)
+})

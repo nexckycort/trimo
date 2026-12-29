@@ -13,6 +13,7 @@ struct ExportOptions: Record {
   @Field var audioOnly: Bool = false
   @Field var audioContainer: String = "m4a"
   @Field var gainDb: Double = 0
+  @Field var allowFileFallback: Bool = false
   @Field var gif: Bool = false
   @Field var gifDelays: [Int] = []
 }
@@ -117,7 +118,17 @@ final class TimelineExporter {
         onProgress: onProgress
       )
       try Task.checkCancellation()
-      let identifier = try await Self.saveToPhotos(output)
+      let identifier: String
+      do {
+        identifier = try await Self.saveToPhotos(output)
+      } catch {
+        try Task.checkCancellation()
+        guard options.allowFileFallback,
+              let tracks = try? await AVURLAsset(url: output).loadTracks(withMediaType: .video),
+              !tracks.isEmpty else { throw error }
+        onProgress(1)
+        return ["uri": output.absoluteString, "fileUri": output.absoluteString, "destination": "temporary"]
+      }
       onProgress(1)
       return ["uri": "ph://\(identifier)", "fileUri": output.absoluteString]
     } catch {

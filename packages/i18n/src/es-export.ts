@@ -2,6 +2,8 @@ import type { ExportStrings } from './en-export.ts'
 
 export const esExport: ExportStrings = {
   export: {
+    temporaryVideo:
+      'No se guardó en Fotos. Usa Compartir para guardar el video en Archivos antes de salir.',
     photosPermission:
       'Permite que Trimo añada videos a Fotos desde Ajustes y vuelve a intentarlo.',
     sizeLimitInvalid: 'Ingresa un tamaño entre 0,25 y 4096 MB',

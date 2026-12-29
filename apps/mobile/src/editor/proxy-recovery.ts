@@ -1,3 +1,5 @@
+import { rootCause } from '@/lib/error-causes'
+
 type Lifecycle = {
   currentState: string | null | undefined
   addEventListener: (
@@ -15,7 +17,8 @@ export const buildInForeground = async <T>(
   let interrupted = false
   const active = () =>
     new Promise<void>((resolve) => {
-      if (app.currentState !== 'background') return resolve()
+      if (app.currentState !== 'background' && app.currentState !== 'inactive')
+        return resolve()
       const listener = app.addEventListener('change', (state) => {
         if (state !== 'active') return
         listener.remove()
@@ -24,12 +27,18 @@ export const buildInForeground = async <T>(
     })
   await active()
   const listener = app.addEventListener('change', (state) => {
-    if (state === 'background') interrupted = true
+    if (state === 'background' || state === 'inactive') interrupted = true
   })
   try {
     return await build()
   } catch (error) {
-    if (!interrupted && app.currentState !== 'background') throw error
+    const cause = rootCause(error)
+    const revoked =
+      cause === 'Operation Interrupted' || cause === 'Operación interrumpida'
+    if (!interrupted && !revoked && app.currentState === 'active') throw error
+    if (!interrupted && !revoked && !app.currentState) throw error
+    if (revoked && app.currentState === 'active')
+      await new Promise((resolve) => setTimeout(resolve, 250))
   } finally {
     listener.remove()
   }

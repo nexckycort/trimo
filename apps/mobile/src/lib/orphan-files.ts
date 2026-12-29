@@ -26,3 +26,6 @@ export const confirmedOrphans = (
   const seen = new Set(seenLastLaunch.split('\n'))
   return orphans.filter((name) => seen.has(name))
 }
+
+export const belongsToFinishedAsset = (name: string, id: string) =>
+  name.startsWith(`${id}.`) && !name.endsWith('.tmp.mp4')
