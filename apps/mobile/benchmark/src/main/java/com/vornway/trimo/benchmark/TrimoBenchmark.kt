@@ -248,7 +248,7 @@ class TrimoBenchmark {
   }
 
   private fun edit(scope: MacrobenchmarkScope, project: String) {
-    if (!editor.inEditor() || !editor.device.hasObject(androidx.test.uiautomator.By.text(project))) {
+    if (!editor.inEditor() || !editor.device.hasObject(androidx.test.uiautomator.By.pkg(Bench.TARGET).text(project))) {
       editor.openEditor(scope, project)
     }
     if (editor.has(Editor.PAUSE)) editor.tap(Editor.PAUSE)
