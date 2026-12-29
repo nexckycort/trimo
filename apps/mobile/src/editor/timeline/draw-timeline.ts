@@ -590,13 +590,15 @@ const drawClip = (
   canvas.restore()
 }
 
-const drawPlayhead = (
+export const drawPlayhead = (
   canvas: SkCanvas,
-  frame: Pick<TimelineFrame, 'width' | 'layout' | 'paints'>
+  width: number,
+  height: number,
+  paints: TimelinePaints
 ) => {
   'worklet'
-  frame.paints.rect.setXYWH(frame.width / 2 - 1, 0, 2, frame.layout.height)
-  canvas.drawRect(frame.paints.rect, frame.paints.playhead)
+  paints.rect.setXYWH(width / 2 - 1, 0, 2, height)
+  canvas.drawRect(paints.rect, paints.playhead)
 }
 
 export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
@@ -690,7 +692,7 @@ export const drawTimeline = (canvas: SkCanvas, frame: TimelineFrame) => {
 
   if (!frame.windowed) {
     if (lifted < 0) drawClipDuration(canvas, frame)
-    drawPlayhead(canvas, frame)
+    drawPlayhead(canvas, frame.width, frame.layout.height, frame.paints)
   }
 }
 
@@ -725,5 +727,5 @@ export const drawTimelineOverlay = (
       index
     )
   )
-  drawPlayhead(canvas, frame)
+  drawPlayhead(canvas, frame.width, frame.layout.height, frame.paints)
 }

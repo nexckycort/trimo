@@ -14,7 +14,11 @@ import type { useTextLane } from '../text/use-text-lane'
 import type { useReverseProgress } from '../timing/reverse-store'
 import type { useClipReorder } from '../timing/use-clip-reorder'
 import type { useThumbnails } from '../use-thumbnails'
-import { drawTimeline, drawTimelineOverlay } from './draw-timeline'
+import {
+  drawPlayhead,
+  drawTimeline,
+  drawTimelineOverlay,
+} from './draw-timeline'
 import {
   appliedTrimDeltaUs,
   MAX_PICTURE_STRETCH,
@@ -209,6 +213,7 @@ export const useTimelinePicture = (input: {
     })
     return {
       picture: paints.recorder.finishRecordingAsPicture(),
+      playheadOnly: info.selectedIndex < 0 && filters.get().length === 0,
       viewUs,
       margin,
       windowed,
@@ -234,33 +239,42 @@ export const useTimelinePicture = (input: {
     paints.frameBounds.setXYWH(0, 0, width, layout.height)
     const canvas = paints.frameRecorder.beginRecording(paints.frameBounds)
     canvas.save()
-    canvas.translate(width / 2 + usToPx(drawn.viewUs - viewUs, scale), 0)
-    canvas.scale(scale / drawn.scale, 1)
-    canvas.translate(-width / 2 - drawn.margin, 0)
+    const stretch = scale / drawn.scale
+    canvas.translate(
+      usToPx(drawn.viewUs - viewUs, scale) +
+        width / 2 -
+        (width / 2 + drawn.margin) * stretch,
+      0
+    )
+    if (stretch !== 1) canvas.scale(stretch, 1)
     canvas.drawPicture(drawn.picture)
     canvas.restore()
-    if (drawn.windowed)
-      drawTimelineOverlay(canvas, {
-        width,
-        layout,
-        viewUs,
-        pxPerSecond: scale,
-        filters: filters.get(),
-        filterLabels: filterLabels.get(),
-        clips: drawnClips.get(),
-        selectedIndex: track.get().selectedIndex,
-        trim: {
-          index: trimGrab.get().index,
-          edge: trimGrab.get().edge,
-          deltaUs: appliedTrimDeltaUs(
-            trimGrab.get(),
-            drawnClips.get(),
-            trimDeltaUs.get()
-          ),
-        },
-        paints,
-        durationLabel: durationLabel.get(),
-      })
+    if (!drawn.windowed) return paints.frameRecorder.finishRecordingAsPicture()
+    if (drawn.playheadOnly) {
+      drawPlayhead(canvas, width, layout.height, paints)
+      return paints.frameRecorder.finishRecordingAsPicture()
+    }
+    drawTimelineOverlay(canvas, {
+      width,
+      layout,
+      viewUs,
+      pxPerSecond: scale,
+      filters: filters.get(),
+      filterLabels: filterLabels.get(),
+      clips: drawnClips.get(),
+      selectedIndex: track.get().selectedIndex,
+      trim: {
+        index: trimGrab.get().index,
+        edge: trimGrab.get().edge,
+        deltaUs: appliedTrimDeltaUs(
+          trimGrab.get(),
+          drawnClips.get(),
+          trimDeltaUs.get()
+        ),
+      },
+      paints,
+      durationLabel: durationLabel.get(),
+    })
     return paints.frameRecorder.finishRecordingAsPicture()
   }, [layout, paints, track])
 }
