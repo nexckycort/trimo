@@ -202,16 +202,9 @@ class TrimoBenchmark {
     setup = {
       edit(this, Bench.SIMPLE)
       if (editor.has(SPLIT)) editor.device.pressBack()
-      editor.rewind()
-      editor.scrub(0.6f, 0.4f, 600, HOLD_MS)
+      editor.positionInsideFirstClip()
       editor.waitIdle(SETTLE_MS)
       if (!editor.has(SPLIT)) editor.selectClip()
-      if (!editor.enabled(SPLIT)) {
-        if (editor.has(SPLIT)) editor.device.pressBack()
-        editor.scrub(0.85f, 0.15f, 600, HOLD_MS)
-        editor.waitIdle(SETTLE_MS)
-        editor.selectClip()
-      }
       check(editor.enabled(SPLIT)) { "The playhead must be inside a splittable clip" }
     },
   ) {

@@ -140,9 +140,17 @@ class Editor {
     Trace.endSection()
   }
 
-  fun rewind() {
-    repeat(REWIND_DRAGS) { scrub(0.1f, 0.9f, 250) }
-    SystemClock.sleep(REWIND_SETTLE_MS)
+  fun positionInsideFirstClip() {
+    repeat(3) { pinch(0.85f, 0.08f, 500) }
+    val play = checkNotNull(findControl(PLAY)) { "Pause playback before positioning the playhead" }
+    val y = play.visibleBounds.bottom + RULER_CENTER_DP * density
+    val width = device.displayWidth
+    repeat(2) { touch.drag(width * 0.1f, width * 0.9f, y, 400, 300) }
+    pinch(0.2f, 0.8f, 600)
+    touch.drag(width * 0.58f, width * 0.42f, y, 600, 300)
+    check(device.wait(Until.hasObject(By.text(Regex("00:0[12] / 00:40").toPattern())), STEP_MS)) {
+      "Expected the playhead inside the first four-second clip of Bench simple"
+    }
   }
 
   fun waitIdle(timeoutMs: Long): Double {
@@ -221,8 +229,6 @@ class Editor {
     private const val STEP_MS = 4_000L
     private const val SETTLE_MS = 15_000L
     private const val BACK_ATTEMPTS = 6
-    private const val REWIND_DRAGS = 12
-    private const val REWIND_SETTLE_MS = 1_500L
     private const val SAMPLE_MS = 500L
     private const val CALM_SAMPLES = 4
     private const val CALM_TICKS = 10L
