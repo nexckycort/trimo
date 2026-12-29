@@ -1,5 +1,9 @@
 import { expect, test } from 'bun:test'
-import { exportIssue, whenEncoderFree } from './export-recovery'
+import {
+  exportIssue,
+  recoverInterruptedExport,
+  whenEncoderFree,
+} from './export-recovery'
 
 const issue = (message: string) =>
   exportIssue(new Error('exportVideo failed\n→ Caused by: ' + message))
@@ -34,4 +38,67 @@ test('closing the sheet prevents a delayed export', async () => {
     whenEncoderFree(controller.signal, async () => ++calls)
   ).rejects.toThrow()
   expect(calls).toBe(0)
+})
+
+const interrupted = new Error(
+  'exportVideo failed → Caused by: Could not export the video → Caused by: Operation Interrupted'
+)
+const active = {
+  currentState: 'active',
+  addEventListener: () => {
+    throw new Error('unexpected subscription')
+  },
+}
+
+test.each([0, 0.194, 0.532, 0.99, 1])(
+  'interruptions at progress %s retry only partial encodes',
+  async (reached) => {
+    let calls = 0
+    const progress = {
+      reached: () => reached,
+      report: (value: number) => expect(value).toBe(0),
+    }
+    await expect(
+      recoverInterruptedExport(
+        active,
+        new AbortController().signal,
+        progress,
+        async () => {
+          calls++
+          throw interrupted
+        }
+      )
+    ).rejects.toThrow('Operation Interrupted')
+    expect(calls).toBe(reached > 0 && reached < 0.99 ? 2 : 1)
+  }
+)
+
+test('closing while suspended releases the subscription and prevents restart', async () => {
+  const controller = new AbortController()
+  let removed = false
+  let calls = 0
+  const app = {
+    currentState: 'background',
+    addEventListener: () => {
+      queueMicrotask(() => controller.abort())
+      return {
+        remove: () => {
+          removed = true
+        },
+      }
+    },
+  }
+  await expect(
+    recoverInterruptedExport(
+      app,
+      controller.signal,
+      { reached: () => 0.5, report: () => {} },
+      async () => {
+        calls++
+        throw interrupted
+      }
+    )
+  ).rejects.toThrow('Operation Interrupted')
+  expect(removed).toBe(true)
+  expect(calls).toBe(1)
 })
