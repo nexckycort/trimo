@@ -75,3 +75,16 @@ describe('textTemplateOf', () => {
     ).toBeUndefined()
   })
 })
+
+test('message keeps the words and pops the whole bubble in together', () => {
+  const project = applyTextTemplate(withTitle(), 'title', 'message')
+  const text = title(project)
+  expect(text.text).toBe('Hello')
+  expect(text.box).toMatchObject({ tail: true, lines: false, radius: 1 })
+  expect(text.animIn).toEqual({ kind: 'pop', durationUs: 350_000 })
+  expect(textTemplateOf(text)).toBe('message')
+  expect(applyTextTemplate(project, 'title', 'message')).toBe(project)
+  expect(
+    title(applyTextTemplate(project, 'title', 'caption')).box
+  ).toBeUndefined()
+})

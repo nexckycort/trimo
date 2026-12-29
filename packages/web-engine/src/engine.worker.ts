@@ -50,7 +50,7 @@ import { createFontStore } from './text/fonts.ts'
 declare const self: DedicatedWorkerGlobalScope
 const CUT_LOOKAHEAD_US = 350_000
 const MAX_RECOVERIES = 3
-const SCHEMA_VERSION = 15 satisfies TimelineVersion
+const SCHEMA_VERSION = 16 satisfies TimelineVersion
 
 let clock: BigInt64Array
 let transport: Int32Array

@@ -326,6 +326,7 @@ const withBox = (
       1
     ),
     lines: next.lines,
+    ...(next.tail && { tail: true }),
   }
   return text.box && sameBox(text.box, box) ? text : { ...text, box }
 }
@@ -343,8 +344,11 @@ export const withHighlight = (
     : text
 }
 
-const sameBox = (a: TextBox, b: TextBox) =>
-  a.color === b.color && a.radius === b.radius && a.lines === b.lines
+export const sameBox = (a: TextBox, b: TextBox) =>
+  a.color === b.color &&
+  a.radius === b.radius &&
+  a.lines === b.lines &&
+  a.tail === b.tail
 
 const stroke = (text: TextOverlay, next: TextStroke | null) => {
   if (next === null) return null

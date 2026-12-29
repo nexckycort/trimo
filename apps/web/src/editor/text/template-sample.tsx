@@ -3,7 +3,7 @@ import { textBoxStyle, textLookStyle, textTileStyle } from './text-look'
 
 type Look = Pick<
   PlainTextLayer,
-  'font' | 'color' | 'background' | 'stroke' | 'shadow'
+  'font' | 'color' | 'background' | 'box' | 'stroke' | 'shadow'
 > & { highlight?: string }
 
 export function TemplateSample({ look, words }: { look: Look; words: string }) {
@@ -19,6 +19,13 @@ export function TemplateSample({ look, words }: { look: Look; words: string }) {
         style={{
           ...textLookStyle(look),
           ...(look.background ? textBoxStyle : null),
+          ...(look.background &&
+            look.box && {
+              backgroundColor: look.box.color,
+              borderRadius: look.box.tail
+                ? '16px 16px 2px 16px'
+                : look.box.radius * 16,
+            }),
         }}
       >
         {line.slice(0, spokenAt)}

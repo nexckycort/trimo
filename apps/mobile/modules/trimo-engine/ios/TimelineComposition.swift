@@ -47,6 +47,7 @@ struct TimelineTextBox: Decodable, Hashable {
   let color: String
   let radius: Double
   let lines: Bool
+  let tail: Bool?
 }
 
 struct TimelineText: Decodable, Equatable {
@@ -116,7 +117,7 @@ struct Timeline: Decodable, Equatable {
   let fonts: [String: String]
   let hiddenTextIds: Set<String>?
 
-  static let schemaVersion = 15
+  static let schemaVersion = 16
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)

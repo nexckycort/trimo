@@ -53,7 +53,20 @@ fun renderText(text: EngineText, frameWidth: Int, frameHeight: Int): RenderedTex
   val canvas = Canvas(bitmap)
   if (text.box != null && !text.box.lines) {
     val radius = fontSize * text.box.radius
-    canvas.drawRoundRect(RectF(margin, margin, width - margin, height - margin), radius, radius, boxPaint(text.box))
+    val paint = boxPaint(text.box)
+    canvas.drawRoundRect(RectF(margin, margin, width - margin, height - margin), radius, radius, paint)
+    if (text.box.tail) {
+      val x = width - margin
+      val y = height - margin
+      val r = minOf(radius, width / 2f - margin, height / 2f - margin)
+      canvas.drawPath(Path().apply {
+        moveTo(x - r, y - r)
+        lineTo(x - r * 0.12f, y - r)
+        quadTo(x - r * 0.16f, y - r * 0.25f, x, y)
+        quadTo(x - r * 0.65f, y, x - r, y - r * 0.35f)
+        close()
+      }, paint)
+    }
   }
   canvas.translate(paddingX - contentLeft, paddingY)
   if (text.box != null && text.box.lines) canvas.drawPath(lineBoxes(layout, fontSize, text.box.radius), boxPaint(text.box))

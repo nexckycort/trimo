@@ -316,6 +316,7 @@ export const TextBox = Schema.Struct({
   color: HexColor,
   radius: Unit,
   lines: Schema.Boolean,
+  tail: Schema.optionalKey(Schema.Boolean),
 })
 export type TextBox = typeof TextBox.Type
 
