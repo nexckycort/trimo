@@ -13,6 +13,7 @@ import androidx.media3.common.util.Clock
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.Presentation
+import androidx.media3.transformer.Codec
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultAssetLoaderFactory
 import androidx.media3.transformer.DefaultDecoderFactory
@@ -115,7 +116,13 @@ class ProxyGenerator(
       .build()
     val transformer = buildTransformer(job, fastest)
     job.transformer = transformer
-    transformer.start(item, temp.absolutePath)
+    try {
+      transformer.start(item, temp.absolutePath)
+    } catch (failure: RuntimeException) {
+      finish(job)
+      temp.delete()
+      job.reject(failure)
+    }
   }
 
   private fun buildTransformer(job: ProxyJob, fastest: Boolean): Transformer {
@@ -124,7 +131,10 @@ class ProxyGenerator(
       .setVideoMimeType(MimeTypes.VIDEO_H264)
       .setAudioMimeType(MimeTypes.AUDIO_AAC)
       .setAssetLoaderFactory(DefaultAssetLoaderFactory(context, ProxyDecoders(decoders), Clock.DEFAULT, null))
-      .setEncoderFactory(encoders)
+      .setMaxDelayBetweenMuxerSamplesMs(if (fastest) 10_000L else 30_000L)
+      .setEncoderFactory(if (fastest) encoders else object : Codec.EncoderFactory by encoders {
+        override fun videoNeedsEncoding() = true
+      })
       .setLooper(handler.looper)
       .addListener(object : Transformer.Listener {
         override fun onCompleted(composition: Composition, exportResult: ExportResult) = completed(job)
@@ -167,9 +177,10 @@ class ProxyGenerator(
     handler.removeCallbacks(poll)
   }
 
-  private fun tempFile(job: ProxyJob) = File(dir, "${job.assetId}.tmp.mp4")
+  private fun tempFile(job: ProxyJob) = job.temporary
 
   private class ProxyJob(val uri: String, val assetId: String, val shortSide: Int?, val output: File) {
+    val temporary = File(output.parentFile, ".${java.util.UUID.randomUUID()}.tmp.mp4")
     val promises = mutableListOf<Promise>()
     var transformer: Transformer? = null
     var lastProgress = -1

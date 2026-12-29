@@ -390,9 +390,14 @@ actor TimelineCompositionBuilder {
       in: composition
     ) { audioAssets[$0] ?? AVURLAsset(url: resolveMediaURL($0)) }
 
+    let hasVisuals = !videoTracks.isEmpty || !placements.isEmpty || !builtOverlays.sources.isEmpty
+    let requestedDuration = cmTime(us: timeline.durationUs)
+    if hasVisuals && composition.duration < requestedDuration {
+      composition.insertEmptyTimeRange(CMTimeRange(start: composition.duration, end: requestedDuration))
+    }
     return BuiltTimeline(
       composition: composition,
-      hasVideo: !videoTracks.isEmpty,
+      hasVideo: hasVisuals,
       placements: placements,
       canvasSize: canvasSize,
       frameDuration: Self.frameDuration(fps: timeline.canvas.fps),
@@ -407,7 +412,7 @@ actor TimelineCompositionBuilder {
         placements: placements,
         overlays: builtOverlays.sources,
         duration: composition.duration,
-        hasVideo: !videoTracks.isEmpty
+        hasVideo: hasVisuals
       ),
       audioLevels: AudioMix.levels(segments: segments, clips: audioClips, overlays: timeline.overlays)
     )

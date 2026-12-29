@@ -135,7 +135,7 @@ extension AVVideoComposition {
 }
 
 extension BuiltTimeline {
-  func videoComposition(renderSize: CGSize) -> AVVideoComposition? {
+  func videoComposition(renderSize: CGSize) -> AVMutableVideoComposition? {
     guard !plan.isEmpty else { return nil }
     let store = SceneStore(canvas: renderSize, scene: TimelineScene(self, canvas: renderSize))
     let videoComposition = AVMutableVideoComposition()
