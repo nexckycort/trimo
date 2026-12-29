@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { hasGpuAdapter, unsupportedReason } from './unsupported-reason'
 
 const chromium = {
+  SharedArrayBuffer,
   crossOriginIsolated: true,
   navigator: { gpu: {} },
   AudioDecoder: {},
@@ -11,6 +12,11 @@ const chromium = {
 }
 
 describe('unsupportedReason', () => {
+  test('isolation alone does not guarantee shared memory', () => {
+    const scope = { ...chromium, SharedArrayBuffer: undefined }
+    expect(unsupportedReason(scope)).toBe('isolation')
+  })
+
   test('an isolated Chromium page is supported', () => {
     expect(unsupportedReason(chromium)).toBeUndefined()
   })

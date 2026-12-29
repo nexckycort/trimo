@@ -55,6 +55,7 @@ export const enHome = {
     daysAgo: (days: number) => `Edited ${days} days ago`,
   },
   settings: {
+    linkFailed: 'Could not open the link',
     title: 'Settings',
     tagline: 'Free, open-source video editor.',
     version: (version: string) => `Version ${version}`,

@@ -1,6 +1,5 @@
 import { NexoErrorBoundary, NexoProvider } from '@nexckycort/nexo/react'
-import { createRouter, RouterProvider } from '@tanstack/react-router'
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { readPairingLink } from '@/agent/pairing-link'
 import { language } from '@/i18n/strings'
@@ -9,18 +8,11 @@ import { CrashScreen } from '@/support/crash-screen'
 import { hasGpuAdapter, unsupportedReason } from '@/support/unsupported-reason'
 import { UnsupportedScreen } from '@/support/unsupported-screen'
 import { followThemePreference } from '@/theme/theme-preference'
-import { routeTree } from './routeTree.gen'
 import './index.css'
 
 readPairingLink()
 
-const router = createRouter({ routeTree })
-
-declare module '@tanstack/react-router' {
-  interface Register {
-    router: typeof router
-  }
-}
+const AppRouter = lazy(() => import('./app-router'))
 
 followThemePreference()
 document.documentElement.lang = language
@@ -40,7 +32,9 @@ const render = (gpu: boolean) =>
       ) : gpu ? (
         <NexoProvider client={nexo}>
           <NexoErrorBoundary fallback={renderCrash}>
-            <RouterProvider router={router} />
+            <Suspense fallback={null}>
+              <AppRouter />
+            </Suspense>
           </NexoErrorBoundary>
         </NexoProvider>
       ) : (
