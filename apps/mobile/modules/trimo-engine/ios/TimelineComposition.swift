@@ -391,9 +391,8 @@ actor TimelineCompositionBuilder {
     ) { audioAssets[$0] ?? AVURLAsset(url: resolveMediaURL($0)) }
 
     let hasVisuals = !videoTracks.isEmpty || !placements.isEmpty || !builtOverlays.sources.isEmpty
-    let requestedDuration = cmTime(us: timeline.durationUs)
-    if hasVisuals && composition.duration < requestedDuration {
-      composition.insertEmptyTimeRange(CMTimeRange(start: composition.duration, end: requestedDuration))
+    if hasVisuals {
+      extendVisualComposition(composition, to: cmTime(us: timeline.durationUs))
     }
     return BuiltTimeline(
       composition: composition,
@@ -449,10 +448,7 @@ actor TimelineCompositionBuilder {
   }
 
   static func pad(_ track: AVMutableCompositionTrack, to time: CMTime) {
-    let end = track.segments.last?.timeMapping.target.end ?? .zero
-    if time > end {
-      track.insertEmptyTimeRange(CMTimeRange(start: end, end: time))
-    }
+    padCompositionTrack(track, to: time)
   }
 
   private static func frameDuration(fps: Double) -> CMTime {
