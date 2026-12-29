@@ -61,6 +61,7 @@ export const decodeHistory = (
   json: string | null,
   project: Project
 ): SavedSteps => {
+  if (json === null) return NO_SAVED_STEPS
   const saved = Option.getOrNull(decode(json))
   if (!saved || saved.updatedAt !== project.updatedAt) return NO_SAVED_STEPS
   return { past: saved.past, future: saved.future }
