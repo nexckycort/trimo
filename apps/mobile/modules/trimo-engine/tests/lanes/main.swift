@@ -1,4 +1,5 @@
 import AVFoundation
+import Darwin
 
 func select(_ ends: [(Int, Int)], preferred: Int = 0) -> Int {
   compositionLane(preferred: preferred, count: ends.count) { index in
@@ -65,3 +66,69 @@ for index in 0..<24 {
   stills.append((start, start + 3000000))
 }
 replay(stills, duration: 76372222)
+
+final class StillInstruction: NSObject, AVVideoCompositionInstructionProtocol, @unchecked Sendable {
+  let timeRange: CMTimeRange
+  let enablePostProcessing = false
+  let containsTweening = true
+  let requiredSourceTrackIDs: [NSValue]? = []
+  let passthroughTrackID = kCMPersistentTrackID_Invalid
+
+  init(duration: CMTime) {
+    timeRange = CMTimeRange(start: .zero, duration: duration)
+  }
+}
+
+final class StillCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
+  var sourcePixelBufferAttributes: [String: any Sendable]? { requiredPixelBufferAttributesForRenderContext }
+  var requiredPixelBufferAttributesForRenderContext: [String: any Sendable] {
+    [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+  }
+
+  func renderContextChanged(_ context: AVVideoCompositionRenderContext) {}
+
+  func startRequest(_ request: AVAsynchronousVideoCompositionRequest) {
+    guard let frame = request.renderContext.newPixelBuffer() else { fatalError("No output frame") }
+    CVPixelBufferLockBaseAddress(frame, [])
+    let value: UInt8 = request.compositionTime.seconds < 1 ? 64 : 192
+    memset(CVPixelBufferGetBaseAddress(frame)!, Int32(value), CVPixelBufferGetBytesPerRow(frame) * CVPixelBufferGetHeight(frame))
+    CVPixelBufferUnlockBaseAddress(frame, [])
+    request.finish(withComposedVideoFrame: frame)
+  }
+}
+
+func readStillFrames() throws {
+  let composition = AVMutableComposition()
+  let track = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)!
+  let duration = fixtureTime(2_000_000)
+  padCompositionTrack(track, to: duration)
+  try extendVisualComposition(composition, to: duration, clockURL: URL(fileURLWithPath: "ios/TrimoStillClock.mp4"))
+  let scene = AVMutableVideoComposition()
+  scene.customVideoCompositorClass = StillCompositor.self
+  scene.renderSize = CGSize(width: 32, height: 32)
+  scene.frameDuration = CMTime(value: 1, timescale: 30)
+  scene.instructions = [StillInstruction(duration: duration)]
+  let reader = try AVAssetReader(asset: composition)
+  let output = AVAssetReaderVideoCompositionOutput(
+    videoTracks: composition.tracks(withMediaType: .video),
+    videoSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+  )
+  output.videoComposition = scene
+  precondition(reader.canAdd(output))
+  reader.add(output)
+  precondition(reader.startReading(), "Could not start reader: \(String(describing: reader.error))")
+  var count = 0
+  while let sample = output.copyNextSampleBuffer() {
+    let pts = CMSampleBufferGetPresentationTimeStamp(sample)
+    precondition(pts == CMTime(value: Int64(count), timescale: 30), "Unexpected frame time at \(count)")
+    let image = CMSampleBufferGetImageBuffer(sample)!
+    CVPixelBufferLockBaseAddress(image, .readOnly)
+    let pixel = CVPixelBufferGetBaseAddress(image)!.load(as: UInt8.self)
+    CVPixelBufferUnlockBaseAddress(image, .readOnly)
+    precondition(pixel == (count < 30 ? 64 : 192), "Unexpected image at \(count)")
+    count += 1
+  }
+  precondition(reader.status == .completed && count == 60, "Got \(count) frames: \(String(describing: reader.error))")
+}
+
+try readStillFrames()
