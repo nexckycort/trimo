@@ -21,7 +21,9 @@ export const cutoutTools: Tool[] = [
       const kind = overlay && state.project.assets[overlay.assetId]?.kind
       return kind === 'video' || kind === 'image'
     },
-    panel: CutoutPanel,
+    get panel() {
+      return CutoutPanel
+    },
     host: CutoutHost,
   },
 ]

@@ -15,7 +15,9 @@ export const chapterTools: Tool[] = [
     scope: 'root',
     order: 675,
     isEnabled: (state) => state.project.clips.length > 0,
-    panel: ChaptersPanel,
+    get panel() {
+      return ChaptersPanel
+    },
     host: ChaptersHost,
     snapPoints: [270, 430],
   },

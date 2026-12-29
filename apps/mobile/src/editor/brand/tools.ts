@@ -11,6 +11,8 @@ export const brandTools: Tool[] = [
     scope: 'menu:text',
     order: 150,
     isEnabled: (state) => projectDurationUs(state.project) >= MIN_CLIP_US,
-    panel: BrandMediaPanel,
+    get panel() {
+      return BrandMediaPanel
+    },
   },
 ]

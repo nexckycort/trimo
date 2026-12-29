@@ -18,7 +18,9 @@ export const wordTools: Tool[] = [
       state.project.texts.some(
         (text) => text.id === state.selection?.id && !isDecoration(text)
       ),
-    panel: WordsPanel,
+    get panel() {
+      return WordsPanel
+    },
     snapPoints: [300, 460],
   },
 ]

@@ -97,7 +97,9 @@ export const audioTools: Tool[] = [
     order: 390,
     isEnabled: (state) =>
       projectEndUs(state.project) > 0 || state.project.audioClips.length > 0,
-    panel: AudioMixPanel,
+    get panel() {
+      return AudioMixPanel
+    },
     snapPoints: [270, 430],
   },
   {
@@ -111,7 +113,9 @@ export const audioTools: Tool[] = [
     scope: 'clip',
     order: 120,
     isEnabled: isVideoSelected,
-    panel: ClipVolumePanel,
+    get panel() {
+      return ClipVolumePanel
+    },
   },
   {
     id: 'clip.fade',
@@ -120,7 +124,9 @@ export const audioTools: Tool[] = [
     scope: 'clip',
     order: 310,
     isEnabled: isVideoSelected,
-    panel: ClipFadePanel,
+    get panel() {
+      return ClipFadePanel
+    },
   },
   {
     id: 'clip.extractAudio',
@@ -150,7 +156,9 @@ export const audioTools: Tool[] = [
     scope: 'clip',
     order: 330,
     isEnabled: isVideoSelected,
-    panel: ClipCleanupPanel,
+    get panel() {
+      return ClipCleanupPanel
+    },
     snapPoints: [260],
   },
   {
@@ -163,7 +171,9 @@ export const audioTools: Tool[] = [
     },
     scope: 'audio',
     order: 110,
-    panel: AudioVolumePanel,
+    get panel() {
+      return AudioVolumePanel
+    },
   },
   {
     id: 'audio.split',
@@ -200,7 +210,9 @@ export const audioTools: Tool[] = [
     symbol: SPEED_SYMBOL,
     scope: 'audio',
     order: 105,
-    panel: AudioSpeedPanel,
+    get panel() {
+      return AudioSpeedPanel
+    },
   },
   {
     id: 'audio.fade',
@@ -208,7 +220,9 @@ export const audioTools: Tool[] = [
     symbol: FADE_SYMBOL,
     scope: 'audio',
     order: 120,
-    panel: AudioFadePanel,
+    get panel() {
+      return AudioFadePanel
+    },
   },
   {
     id: 'audio.cleanup',
@@ -216,7 +230,9 @@ export const audioTools: Tool[] = [
     symbol: CLEANUP_SYMBOL,
     scope: 'audio',
     order: 320,
-    panel: AudioCleanupPanel,
+    get panel() {
+      return AudioCleanupPanel
+    },
     snapPoints: [420],
   },
   deleteTool('audio', 135, deleteAudioClip),
