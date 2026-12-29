@@ -35,7 +35,7 @@ Measured on 2026-12-05 with the suite below. The Galaxy A06 is the reference; th
 | Open a project: under 500 ms | **Fail** on the first open (1015 ms), pass warm (98 ms) | Pass: 167 ms, 70 ms warm |
 | Memory: under 400 MB | Pass: 342 MB (375 MB layered) | Pass: 304 MB (319 MB layered) |
 
-The A06 numbers predate the timeline picture cache, the zoom ruler and the decoder fix, and have not been taken again on current `main`.
+The [29 December A06 measurements](perf/2026-12-29-a06.md) cover the timeline picture cache, virtualized toolbar and deferred panels through `2ed23c8f`. The table above preserves the original baseline.
 
 ## Rules that keep them
 
