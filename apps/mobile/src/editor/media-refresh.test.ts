@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import {
   latestMediaCheck,
+  localMediaChecks,
   missingLocalFiles,
   missingPreviewProxies,
   needsMediaRefresh,
@@ -68,4 +69,19 @@ test('check local originals once and keep files on inconclusive reads', async ()
   )
   expect(missing).toEqual(['file:///lost'])
   expect(checked).toHaveLength(3)
+})
+
+test('foreground checks retain pending originals until the latest check commits', () => {
+  const begin = localMediaChecks()
+  const original = 'file:///lost'
+  const sources = [original, 'file:///removed', 'ph://gallery']
+  const error = begin(sources, [], true)
+  const active = begin([original, 'file:///new'], [], false)
+  expect(active.files).toEqual([original])
+  error.finish()
+  const latest = begin(sources, [], false)
+  expect(latest.files).toEqual([original])
+  latest.finish()
+  expect(begin(sources, [], false).files).toEqual([])
+  expect(begin(sources, [original], false).files).toEqual([original])
 })

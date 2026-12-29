@@ -45,9 +45,7 @@ const interrupted = new Error(
 )
 const active = {
   currentState: 'active',
-  addEventListener: () => {
-    throw new Error('unexpected subscription')
-  },
+  addEventListener: () => ({ remove: () => {} }),
 }
 
 test.each([0, 0.194, 0.532, 0.99, 1])(
@@ -135,3 +133,35 @@ test.each([0, 0.002380814363221348, 0.5326066880027542, 0.99])(
     expect(calls).toBe(reached < 0.99 ? 2 : 1)
   }
 )
+
+test('an interruption delivered after resume retries even before the first frame', async () => {
+  let calls = 0
+  const listeners = new Set<(state: string) => void>()
+  const app = {
+    currentState: 'active',
+    addEventListener: (_: 'change', listener: (state: string) => void) => {
+      listeners.add(listener)
+      return { remove: () => listeners.delete(listener) }
+    },
+  }
+  const result = await recoverInterruptedExport(
+    app,
+    new AbortController().signal,
+    { reached: () => 0, report: () => {} },
+    async () => {
+      if (++calls === 1) {
+        for (const state of ['inactive', 'background', 'active']) {
+          app.currentState = state
+          for (const listener of listeners) listener(state)
+        }
+        throw new Error(
+          'exportVideo failed → Caused by: Operación interrumpida'
+        )
+      }
+      expect(listeners.size).toBe(0)
+      return 'saved'
+    }
+  )
+  expect(result).toBe('saved')
+  expect(calls).toBe(2)
+})
