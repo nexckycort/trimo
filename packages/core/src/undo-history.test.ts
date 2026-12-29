@@ -6,6 +6,7 @@ import {
   decodeHistory,
   encodeHistory,
   NO_SAVED_STEPS,
+  recoverPreviousProject,
   redoStep,
   undoStep,
 } from './undo-history.ts'
@@ -138,4 +139,25 @@ test('the serialized history budget includes escaped characters and UTF-8', () =
   expect(
     decodeHistory(encodeHistory(state, bytes), state.history.present).past
   ).toEqual([encodeProject(old)])
+})
+
+test('recovery selects the closest valid previous edit of the same project', () => {
+  const history = encodeHistory({
+    history: edited(3),
+    savedSteps: NO_SAVED_STEPS,
+  })
+  expect(recoverPreviousProject(history, 'p1')?.updatedAt).toBe(2)
+  expect(recoverPreviousProject(history, 'other')).toBeNull()
+  expect(recoverPreviousProject(null, 'p1')).toBeNull()
+  expect(recoverPreviousProject('broken', 'p1')).toBeNull()
+})
+
+test('recovery skips damaged steps and never restores redo entries', () => {
+  const json = JSON.stringify({
+    version: 1,
+    updatedAt: 4,
+    past: [encodeProject(named('older', 1)), 'bad'],
+    future: [encodeProject(named('future', 5))],
+  })
+  expect(recoverPreviousProject(json, 'p1')?.name).toBe('older')
 })
