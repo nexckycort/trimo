@@ -80,7 +80,7 @@ test('the help rows line up with the other settings rows and open the feedback f
 }) => {
   const themeLabel = await box(screen.getByText('Theme'))
   await screen.scrollUntilVisible(
-    screen.getByText('Send anonymous error reports')
+    screen.getByRole('switch', 'Send anonymous error reports')
   )
   for (const [id, label] of [
     ['settings-suggest', 'Suggest a feature'],
