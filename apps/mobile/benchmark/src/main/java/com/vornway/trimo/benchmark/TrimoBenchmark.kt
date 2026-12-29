@@ -197,6 +197,7 @@ class TrimoBenchmark {
 
   @Test fun t10_splitDeleteUndo() = measure(
     SectionMetric("edit", "edit", expectedCount = 4),
+    EditFramesMetric(),
     SectionMetric("timeline", "previewApply", expectedCount = 2),
     iterations = 4,
     setup = {
@@ -216,8 +217,10 @@ class TrimoBenchmark {
     },
   ) {
     listOf(SPLIT, DELETE, UNDO, UNDO).forEach {
+      android.os.Trace.beginSection(EDIT_WINDOW)
       editor.tap(it)
       editor.waitIdle(SETTLE_MS)
+      android.os.Trace.endSection()
     }
   }
 
