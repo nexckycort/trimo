@@ -62,6 +62,18 @@ export const useTimelineDrag = (input: {
     trimViewUs,
   })
 
+  const scrubTo = (translationX: number) => {
+    'worklet'
+    const nextUs = edgeSnap.snap(
+      clamp(
+        panStartUs.get() - pxToUs(translationX, pxPerSecond.get()),
+        0,
+        durationUs
+      )
+    )
+    if (nextUs !== playheadUs.get()) playheadUs.set(nextUs)
+  }
+
   const dragTo = (translationX: number) => {
     'worklet'
     const draggedPx =
@@ -73,15 +85,7 @@ export const useTimelineDrag = (input: {
     }
     const viewUs = trimViewUs.get()
     if (viewUs === null || !selected || !trimRanges) {
-      const nextUs = edgeSnap.snap(
-        clamp(
-          panStartUs.get() - pxToUs(translationX, pxPerSecond.get()),
-          0,
-          durationUs
-        )
-      )
-      if (nextUs !== playheadUs.get()) playheadUs.set(nextUs)
-      return
+      return scrubTo(translationX)
     }
     const edge = trimGrab.get().edge
     const range = trimRanges[edge]
@@ -119,13 +123,15 @@ export const useTimelineDrag = (input: {
 
   const frame = useOncePerFrame(() => {
     'worklet'
-    autoscroll.track(latestX.get(), latestTranslationX.get())
-    dragTo(latestTranslationX.get())
+    const translation = latestTranslationX.get()
+    if (!autoscroll.active.get()) return scrubTo(translation)
+    autoscroll.track(latestX.get(), translation)
+    dragTo(translation)
   })
 
   const update = (x: number, translationX: number) => {
     'worklet'
-    latestX.set(x)
+    if (autoscroll.active.get()) latestX.set(x)
     latestTranslationX.set(translationX)
     frame.request()
   }
