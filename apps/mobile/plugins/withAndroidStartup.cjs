@@ -14,6 +14,19 @@ const withUncompressedFonts = (config) =>
     return mod
   })
 
+const withWorkspaceBundleInputs = (config) =>
+  withAppBuildGradle(config, (mod) => {
+    const inputs = `tasks.withType(com.facebook.react.tasks.BundleHermesCTask).configureEach {
+    inputs.files(fileTree(rootProject.file('../node_modules/@trimo')) {
+        include '*/src/**', '*/package.json'
+        exclude '**/*.test.ts', '**/*.test-support.ts'
+    })
+}`
+    if (!mod.modResults.contents.includes(inputs))
+      mod.modResults.contents += `\n${inputs}\n`
+    return mod
+  })
+
 const withEarlyReactHostStart = (config) =>
   withMainApplication(config, (mod) => {
     const lifecycle = 'ApplicationLifecycleDispatcher.onApplicationCreate(this)'
@@ -29,4 +42,6 @@ const withEarlyReactHostStart = (config) =>
   })
 
 module.exports = (config) =>
-  withEarlyReactHostStart(withUncompressedFonts(config))
+  withEarlyReactHostStart(
+    withWorkspaceBundleInputs(withUncompressedFonts(config))
+  )
