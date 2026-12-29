@@ -114,7 +114,7 @@ export const useTimelinePicture = (input: {
   }, [paints])
 
   const anchorUs = useSharedValue(0)
-  const liveUs = useSharedValue(0)
+  const reachUs = useSharedValue(0)
   const drawnPxPerSecond = useSharedValue(() => pxPerSecond.get())
 
   const live = useDerivedValue(
@@ -129,30 +129,35 @@ export const useTimelinePicture = (input: {
     [track, selectedOverlayIndex, selectedTextIndex]
   )
 
+  const moveAnchor = (us: number) => {
+    'worklet'
+    if (Math.abs(us - anchorUs.get()) > reachUs.get()) anchorUs.set(us)
+  }
+
   useAnimatedReaction(
-    () => ({
-      us: playheadUs.get(),
-      width: size.get().width,
-      live: live.get(),
-      scale: pxPerSecond.get(),
-      zooming: zooming.get(),
-    }),
-    (now) => {
-      if (now.live) {
-        liveUs.set(now.us)
-        drawnPxPerSecond.set(now.scale)
-        return
-      }
-      const stretch = now.scale / drawnPxPerSecond.get()
+    () => {
+      const scale = pxPerSecond.get()
+      const width = size.get().width
+      return live.get() || zooming.get() ? 0 : pxToUs(width / 2, scale)
+    },
+    (reach) => {
+      const scale = pxPerSecond.get()
+      const stretch = scale / drawnPxPerSecond.get()
       if (
-        !now.zooming ||
+        live.get() ||
+        !zooming.get() ||
         stretch > MAX_PICTURE_STRETCH ||
         stretch < 1 / MAX_PICTURE_STRETCH
       )
-        drawnPxPerSecond.set(now.scale)
-      const reachUs = now.zooming ? 0 : pxToUs(now.width / 2, now.scale)
-      if (Math.abs(now.us - anchorUs.get()) > reachUs) anchorUs.set(now.us)
+        drawnPxPerSecond.set(scale)
+      reachUs.set(reach)
+      moveAnchor(playheadUs.get())
     }
+  )
+
+  useAnimatedReaction(
+    () => playheadUs.get(),
+    (us) => moveAnchor(us)
   )
 
   const content = useDerivedValue(() => {
@@ -161,9 +166,7 @@ export const useTimelinePicture = (input: {
     const margin = windowed ? pictureMargin(screen, zooming.get()) : 0
     const scale = drawnPxPerSecond.get()
     const width = screen + margin * 2
-    const viewUs = windowed
-      ? anchorUs.get()
-      : (trimViewUs.get() ?? liveUs.get())
+    const viewUs = trimViewUs.get() ?? anchorUs.get()
     const grab = trimGrab.get()
     const placed = drawnClips.get()
     const info = track.get()
