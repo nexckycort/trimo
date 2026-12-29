@@ -29,7 +29,20 @@ enum ProxyGenerator {
     }
 
     try await publish(to: target) { temporary in
-      try await transcode(from: openMediaURL(uri), to: temporary, onProgress: onProgress)
+      let source = await openMediaURL(uri)
+      do {
+        try await transcode(from: source, to: temporary, onProgress: onProgress)
+      } catch let failure as AVError where failure.code == .invalidSampleCursor {
+        try Task.checkCancellation()
+        try? FileManager.default.removeItem(at: temporary)
+        guard let session = AVAssetExportSession(asset: AVURLAsset(url: source), presetName: AVAssetExportPreset1280x720),
+              session.supportedFileTypes.contains(.mp4) else { throw failure }
+        session.outputURL = temporary
+        session.outputFileType = .mp4
+        await session.export()
+        try Task.checkCancellation()
+        guard session.status == .completed else { throw session.error ?? failure }
+      }
     }
     onProgress(1)
     return target.absoluteString

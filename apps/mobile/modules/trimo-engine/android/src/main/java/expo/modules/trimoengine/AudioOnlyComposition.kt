@@ -54,7 +54,7 @@ object AudioOnlyComposition {
           overlay.inUs,
           overlay.outUs,
           overlay.sourceDurationUs,
-          Effects(AudioMix.gain(overlay.volume), emptyList()),
+          Effects(AudioMix.processorsFor(overlay), emptyList()),
           removeVideo = true,
         ),
       )

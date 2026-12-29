@@ -47,6 +47,7 @@ struct TimelineTextBox: Decodable, Hashable {
   let color: String
   let radius: Double
   let lines: Bool
+  let tail: Bool?
 }
 
 struct TimelineText: Decodable, Equatable {
@@ -116,7 +117,7 @@ struct Timeline: Decodable, Equatable {
   let fonts: [String: String]
   let hiddenTextIds: Set<String>?
 
-  static let schemaVersion = 15
+  static let schemaVersion = 16
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)
@@ -250,7 +251,7 @@ actor TimelineCompositionBuilder {
     let composition = AVMutableComposition()
     let segments = timeline.segments.sorted { $0.startUs < $1.startUs }
     let laneCount = segments.hasTransitions ? 2 : 1
-    let lanes = try (0..<laneCount).map { _ in
+    func makeLane() throws -> (video: AVMutableCompositionTrack, audio: AVMutableCompositionTrack) {
       guard
         let video = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
         let audio = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
@@ -260,22 +261,28 @@ actor TimelineCompositionBuilder {
       return (video: video, audio: audio)
     }
 
+    var lanes = try (0..<laneCount).map { _ in try makeLane() }
     var placements: [VideoPlacement] = []
     var audioIndices = Array(repeating: [Int](), count: laneCount)
     let canvasSize = CGSize(width: evenDimension(timeline.canvas.width), height: evenDimension(timeline.canvas.height))
 
     for (index, segment) in segments.enumerated() {
       try Task.checkCancellation()
-      let videoTrack = lanes[index % laneCount].video
-      let audioTrack = lanes[index % laneCount].audio
       let start = cmTime(us: segment.startUs)
       let sourceDuration = cmTime(us: max(segment.outUs - segment.inUs, 0))
       let duration = ClipSpeed.scaled(sourceDuration, speed: segment.speed)
       guard duration > .zero else { continue }
       let end = start + duration
-      guard start >= videoTrack.timeRange.end, start >= audioTrack.timeRange.end else {
-        throw TimelineCompositionError.overlappingSegments
+      let lane = compositionLane(preferred: index % laneCount, count: lanes.count) { slot in
+        start >= compositionTrackEnd(lanes[slot].video) && start >= compositionTrackEnd(lanes[slot].audio)
       }
+      if lane == lanes.count {
+        guard lanes.count < 4 else { throw TimelineCompositionError.overlappingSegments }
+        lanes.append(try makeLane())
+        audioIndices.append([])
+      }
+      let videoTrack = lanes[lane].video
+      let audioTrack = lanes[lane].audio
 
       switch segment.kind {
       case .image:
@@ -342,7 +349,7 @@ actor TimelineCompositionBuilder {
           let audioRange = try await range.intersection(sourceAudio.load(.timeRange))
           if audioRange.duration > .zero {
             let audioStart = start + ClipSpeed.scaled(audioRange.start - requested.start, speed: segment.speed)
-            audioIndices[index % laneCount].append(index)
+            audioIndices[lane].append(index)
             Self.pad(audioTrack, to: audioStart)
             try audioTrack.insertTimeRange(audioRange, of: sourceAudio, at: audioStart)
             ClipSpeed.scale(audioTrack, inserted: audioRange.duration, at: audioStart, speed: segment.speed)
@@ -384,9 +391,13 @@ actor TimelineCompositionBuilder {
       in: composition
     ) { audioAssets[$0] ?? AVURLAsset(url: resolveMediaURL($0)) }
 
+    let hasVisuals = !videoTracks.isEmpty || !placements.isEmpty || !builtOverlays.sources.isEmpty
+    if hasVisuals {
+      try extendVisualComposition(composition, to: cmTime(us: timeline.durationUs))
+    }
     return BuiltTimeline(
       composition: composition,
-      hasVideo: !videoTracks.isEmpty,
+      hasVideo: hasVisuals,
       placements: placements,
       canvasSize: canvasSize,
       frameDuration: Self.frameDuration(fps: timeline.canvas.fps),
@@ -401,7 +412,7 @@ actor TimelineCompositionBuilder {
         placements: placements,
         overlays: builtOverlays.sources,
         duration: composition.duration,
-        hasVideo: !videoTracks.isEmpty
+        hasVideo: hasVisuals
       ),
       audioLevels: AudioMix.levels(segments: segments, clips: audioClips, overlays: timeline.overlays)
     )
@@ -438,10 +449,7 @@ actor TimelineCompositionBuilder {
   }
 
   static func pad(_ track: AVMutableCompositionTrack, to time: CMTime) {
-    let end = track.segments.last?.timeMapping.target.end ?? .zero
-    if time > end {
-      track.insertEmptyTimeRange(CMTimeRange(start: end, end: time))
-    }
+    padCompositionTrack(track, to: time)
   }
 
   private static func frameDuration(fps: Double) -> CMTime {

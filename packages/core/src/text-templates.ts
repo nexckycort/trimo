@@ -1,4 +1,6 @@
+import { textPalette } from '@trimo/theme'
 import type {
+  TextBox,
   Project,
   TextAlign,
   TextAnimation,
@@ -8,6 +10,7 @@ import type {
 import { withRoomForStyle } from './text-block-reflow.ts'
 import {
   DEFAULT_TEXT_ANIMATION,
+  sameBox,
   SYSTEM_FONT,
   textWithStyle,
   updateText,
@@ -18,6 +21,7 @@ type TemplateShape = {
   font: string
   color: string
   background: boolean
+  box?: TextBox
   stroke: TextStroke | null
   shadow: boolean
   align: TextAlign
@@ -53,6 +57,18 @@ export const TEXT_TEMPLATES = [
     align: 'center',
     animIn: pop,
     animOut: DEFAULT_TEXT_ANIMATION,
+  },
+  {
+    id: 'message',
+    font: SYSTEM_FONT,
+    color: textPalette.white,
+    background: true,
+    box: { color: textPalette.blue, radius: 1, lines: false, tail: true },
+    stroke: null,
+    shadow: false,
+    align: 'center',
+    animIn: pop,
+    animOut: fade,
   },
   {
     id: 'vlog',
@@ -193,7 +209,7 @@ export const textWithTemplate = (
       font: template.font,
       color: template.color,
       background: template.background,
-      box: null,
+      box: template.box ?? null,
       stroke: template.stroke,
       shadow: template.shadow,
       align: template.align,
@@ -216,7 +232,9 @@ const sameAnimation = (a: TextAnimation, b: TextAnimation) =>
 export const textTemplateOf = (text: TextOverlay) =>
   TEXT_TEMPLATES.find(
     (template: TemplateShape) =>
-      !text.box &&
+      (template.box
+        ? text.box && sameBox(template.box, text.box)
+        : !text.box) &&
       template.font === text.font &&
       template.color === text.color.toLowerCase() &&
       template.background === text.background &&

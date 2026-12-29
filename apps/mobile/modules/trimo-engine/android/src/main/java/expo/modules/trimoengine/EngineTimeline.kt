@@ -38,7 +38,7 @@ data class EngineStabilize(val uri: String, val file: Stabilization? = null)
 
 data class EngineFilterSegment(val startUs: Long, val endUs: Long, val kind: String, val intensity: Float)
 
-data class EngineTextBox(val color: Int, val radius: Float, val lines: Boolean) {
+data class EngineTextBox(val color: Int, val radius: Float, val lines: Boolean, val tail: Boolean = false) {
   companion object {
     val CLASSIC = EngineTextBox(Color.argb(140, 0, 0, 0), 0.25f, false)
 
@@ -46,6 +46,7 @@ data class EngineTextBox(val color: Int, val radius: Float, val lines: Boolean) 
       color = Color.parseColor(b.getString("color")),
       radius = b.getDouble("radius").toFloat(),
       lines = b.getBoolean("lines"),
+      tail = b.optBoolean("tail"),
     )
   }
 }
@@ -106,8 +107,8 @@ data class EngineDuck(
   val amountDb: Double,
   val attackUs: Long,
   val releaseUs: Long,
-  val starts: LongArray,
-  val ends: LongArray,
+  val starts: List<Long>,
+  val ends: List<Long>,
 )
 
 data class EngineAudio(
@@ -188,7 +189,7 @@ data class EngineTimeline(
   )
 
   companion object {
-    const val SCHEMA_VERSION = 15
+    const val SCHEMA_VERSION = 16
 
     fun parse(json: String, visualExport: Boolean = false): EngineTimeline {
       val root = JSONObject(json)
@@ -256,8 +257,8 @@ data class EngineTimeline(
               amountDb = d.getDouble("amountDb"),
               attackUs = d.getDouble("attackUs").toLong(),
               releaseUs = d.getDouble("releaseUs").toLong(),
-              starts = LongArray(ranges.size) { ranges[it].getDouble("startUs").toLong() },
-              ends = LongArray(ranges.size) { ranges[it].getDouble("endUs").toLong() },
+              starts = ranges.map { it.getDouble("startUs").toLong() },
+              ends = ranges.map { it.getDouble("endUs").toLong() },
             )
           },
         )

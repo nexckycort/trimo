@@ -1,8 +1,5 @@
-• Subtítulos con cinco estilos nuevos que resaltan cada palabra al decirla.
-• Resume tu 2026 con cinco nuevas plantillas para fotos, videos y música.
-• Recorta y reencuadra tus clips o arrástralos para intercambiarlos.
-• Retoma tus plantillas con borradores automáticos.
-• Importa videos y abre proyectos más rápido.
-• Disfruta de vistas previas más fluidas y una línea de tiempo más ágil.
-• Añade una marca de agua o un cierre opcional a tus exportaciones.
-• Mejoras de estabilidad y corrección de errores.
+• Añade mensajes animados con la nueva plantilla de burbuja.
+• Mejoramos la recuperación de proyectos tras un guardado interrumpido.
+• Si falta un archivo, puedes reemplazarlo desde el editor.
+• Corregimos errores al exportar proyectos con solo fotos y al combinar clips superpuestos.
+• Si Fotos rechaza un video exportado, puedes compartir el archivo.

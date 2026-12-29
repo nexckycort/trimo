@@ -59,6 +59,16 @@ enum TextRenderer {
       }
       context.setFillColor(text.box.map { color(hex: $0.color) } ?? CGColor(gray: 0, alpha: 0.55))
       context.fillPath()
+      if text.box?.tail == true && text.box?.lines == false {
+        let x = whole.maxX
+        let y = whole.minY
+        let r = min(fontSize * CGFloat(text.box?.radius ?? 0), whole.width / 2, whole.height / 2)
+        context.move(to: CGPoint(x: x - r, y: y + r))
+        context.addLine(to: CGPoint(x: x - r * 0.12, y: y + r))
+        context.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: x - r * 0.16, y: y + r * 0.25))
+        context.addQuadCurve(to: CGPoint(x: x - r, y: y + r * 0.35), control: CGPoint(x: x - r * 0.65, y: y))
+        context.fillPath()
+      }
     }
     context.textMatrix = .identity
     if text.shadow {

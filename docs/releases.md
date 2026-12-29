@@ -7,7 +7,7 @@ Each merge to `main` that touches the app triggers [`mobile-release.yml`](../.gi
 
 Tags record what shipped: `mobile/vM.N.O` numbers releases (builds bump `N`, OTAs bump `O`), and `mobile-android-build/<fingerprint>` / `mobile-ios-build/<fingerprint>` record which fingerprints reached each store.
 
-The stores see the `version` in `apps/mobile/app.config.ts`, not the tag. Builds keep it and only raise the build number (`autoIncrement` in `eas.json`), so TestFlight publishes new builds of an approved version to the beta without another review. Raise it by hand only for a production release; a new version goes back through Apple's review.
+The stores see the `version` in `apps/mobile/app.config.ts`, not the tag. The build number increases automatically (`autoIncrement` in `eas.json`). Once Apple approves a store version, raise the store version before the next TestFlight upload. Increasing the build number alone will fail validation. A new version requires review before it can reach the App Store.
 
 Internal testers get a build at once. Production gets it after Google's review; a newer build replaces one still in review. The release is named after the store version, since the tag is internal.
 

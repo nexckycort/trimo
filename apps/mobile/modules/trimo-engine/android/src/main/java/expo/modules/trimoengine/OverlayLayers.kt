@@ -42,9 +42,9 @@ object OverlayLayers {
       .addGap(timeline.durationUs)
       .build()
     val sequences = listOf(clock) +
-      lanes.map { sequence(live, it, outputSize.width) } +
+      lanes.map { sequence(live, it, outputSize.width, exporting) } +
       main +
-      AudioMix.sequences(timeline)
+      AudioMix.sequences(timeline, live.takeUnless { exporting })
     val settings = LayerSettings(outputSize, timeline, lanes, fps)
     live.layers = settings
     return Composition.Builder(sequences)
@@ -68,7 +68,7 @@ object OverlayLayers {
 
   private fun EngineOverlay.overlaps(other: EngineOverlay) = startUs < other.endUs && other.startUs < endUs
 
-  private fun sequence(live: LiveTimeline, lane: List<Int>, outputWidth: Int): EditedMediaItemSequence {
+  private fun sequence(live: LiveTimeline, lane: List<Int>, outputWidth: Int, exporting: Boolean): EditedMediaItemSequence {
     val overlays = live.timeline.overlays
     val trackTypes =
       if (lane.all { overlays[it].isImage }) setOf(C.TRACK_TYPE_VIDEO) else setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO)
@@ -76,7 +76,7 @@ object OverlayLayers {
     val endUs = lane.fold(0L) { cursorUs, index ->
       val overlay = overlays[index]
       if (overlay.startUs > cursorUs) builder.addGap(overlay.startUs - cursorUs)
-      builder.addItem(item(live, index, outputWidth))
+      builder.addItem(item(live, index, outputWidth, exporting))
       overlay.endUs
     }
     // A finished input keeps its last frame in the compositor, so trailing gap frames are needed to hide it.
@@ -84,7 +84,7 @@ object OverlayLayers {
     return builder.build()
   }
 
-  private fun item(live: LiveTimeline, index: Int, outputWidth: Int): EditedMediaItem {
+  private fun item(live: LiveTimeline, index: Int, outputWidth: Int, exporting: Boolean): EditedMediaItem {
     val overlay = live.timeline.overlays[index]
     val fps = live.fps
     val base = baseSize(overlay, outputWidth)
@@ -102,7 +102,7 @@ object OverlayLayers {
       overlay.inUs,
       overlay.outUs,
       overlay.sourceDurationUs,
-      Effects(AudioMix.gain(overlay.volume), videoEffects),
+      Effects(AudioMix.processorsFor(overlay, { live.timeline.overlays[index] }.takeUnless { exporting }), videoEffects),
     )
   }
 

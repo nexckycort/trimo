@@ -105,7 +105,7 @@
 +    advancedPreview = false;
      reportedVideoSize = null;
      maybeSetupTunnelingForFirstFrame();
-@@ -1709,8 +1774,19 @@
+@@ -1709,8 +1774,24 @@
    }
 
 +  private boolean isMediaTekAvcPreview() {
@@ -115,7 +115,12 @@
 +
 +  @Override
 +  protected boolean shouldFeedInputBuffer(long renderStartTimeMs) {
-+    return getState() == STATE_STARTED || renderStartTimeMs >= nextPreviewInputMs;
++    if (getState() == STATE_STARTED || nextPreviewInputMs == 0) return true;
++    if (renderStartTimeMs < nextPreviewInputMs) return false;
++    return !isMediaTekAvcPreview()
++        || getLastProcessedOutputBufferTimeUs() <= getLastResetPositionUs()
++        || !hasStableOutput()
++        || !isReady();
 +  }
 +
    @Override
@@ -125,7 +130,7 @@
 +        && (!mediaTekAvcSeek || shouldFlushCodec())
          && codecInfo != null
          && (codecInfo.name.equals("c2.mtk.avc.decoder")
-@@ -1740,6 +1816,8 @@
+@@ -1740,6 +1821,8 @@
                > Long.MAX_VALUE - maxPotentialSampleTimestamp;
      }
 -    return scrubbingModeParameters == null
@@ -136,7 +141,7 @@
 +    return !allowSkippingFlush
          || isFlushRequired
          || tunneling
-@@ -1774,4 +1852,13 @@
+@@ -1774,4 +1857,13 @@
    @Override
    protected void onQueueInputBuffer(DecoderInputBuffer buffer) throws ExoPlaybackException {
 +    if (getState() != STATE_STARTED && isMediaTekAvcPreview() && !isBufferBeforeStartTime(buffer)) {
@@ -150,13 +155,13 @@
 +    }
      String mimeType = checkNotNull(getCodecInfo()).mimeType;
      if (mimeType.equals(MimeTypes.VIDEO_AV1) && buffer.data != null) {
-@@ -1814,4 +1901,5 @@
+@@ -1814,4 +1906,5 @@
      if (SDK_INT >= 34
          && (enableMediaCodecBufferDecodeOnlyFlag
 +            || isMediaTekAvcPreview()
              || (scrubbingModeParameters != null && scrubbingModeParameters.useDecodeOnlyFlag)
              || tunneling)
-@@ -2066,4 +2154,26 @@
+@@ -2066,4 +2159,26 @@
          skipOutputBuffer(codec, bufferIndex, presentationTimeUs);
          return true;
 +      }

@@ -22,6 +22,10 @@ catalogs:
 importers:
 
   .:
+    dependencies:
+      '@trimo/theme':
+        specifier: workspace:*
+        version: link:../theme
     devDependencies:
       '@types/bun':
         specifier: 'catalog:'

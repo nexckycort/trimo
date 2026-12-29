@@ -93,7 +93,7 @@ final class TimelineExporter {
     try await builder.prepareVisualExport(timeline)
     let built = try await buildForExport(timeline)
     let renderSize = CGSize(width: evenDimension(CGFloat(options.width)), height: evenDimension(CGFloat(options.height)))
-    guard let videoComposition = built.videoComposition(renderSize: renderSize)?.mutableCopy() as? AVMutableVideoComposition else {
+    guard let videoComposition = built.videoComposition(renderSize: renderSize) else {
       throw TimelineExportError.empty
     }
     videoComposition.frameDuration = CMTime(value: 1, timescale: CMTimeScale(max(options.fps, 1)))

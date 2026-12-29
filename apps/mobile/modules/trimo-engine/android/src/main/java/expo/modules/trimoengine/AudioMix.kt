@@ -12,25 +12,47 @@ import kotlin.math.pow
 
 @OptIn(UnstableApi::class)
 object AudioMix {
-  fun processorsFor(segment: EngineSegment, crossfade: Pair<Long, Long> = 0L to 0L): List<AudioProcessor> =
+  fun processorsFor(
+    segment: EngineSegment,
+    crossfade: Pair<Long, Long> = 0L to 0L,
+    current: (() -> EngineSegment)? = null,
+  ): List<AudioProcessor> =
     if (segment.isImage) emptyList()
-    else cleanup(segment.noiseReduction, segment.enhanceVoice) + gain(
-      segment.volume,
-      maxOf(segment.fadeInUs, crossfade.first),
-      maxOf(segment.fadeOutUs, crossfade.second),
-      segment.durationUs,
-    )
+    else cleanup(segment.noiseReduction, segment.enhanceVoice) + gain(segment, current) {
+      GainLevel(it.volume, maxOf(it.fadeInUs, crossfade.first), maxOf(it.fadeOutUs, crossfade.second), it.durationUs)
+    }
 
-  fun sequences(timeline: EngineTimeline): List<EditedMediaItemSequence> =
+  fun processorsFor(overlay: EngineOverlay, current: (() -> EngineOverlay)? = null): List<AudioProcessor> =
+    gain(overlay, current) { GainLevel(it.volume) }
+
+  fun processorsFor(clip: EngineAudio, current: (() -> EngineAudio)? = null): List<AudioProcessor> =
+    cleanup(clip.noiseReduction, clip.enhanceVoice) + gain(clip, current) {
+      GainLevel(it.volume, it.fadeInUs, it.fadeOutUs, it.durationUs, it.duck, it.startUs)
+    }
+
+  fun sameLevels(a: EngineTimeline, b: EngineTimeline) =
+    a.segments.indices.all { sameLevel(a.segments[it], b.segments[it]) } &&
+      a.overlays.indices.all { a.overlays[it].volume == b.overlays[it].volume } &&
+      a.audio.indices.all { sameLevel(a.audio[it], b.audio[it]) }
+
+  private fun sameLevel(a: EngineSegment, b: EngineSegment) =
+    a.volume == b.volume && a.fadeInUs == b.fadeInUs && a.fadeOutUs == b.fadeOutUs
+
+  private fun sameLevel(a: EngineAudio, b: EngineAudio) =
+    a.volume == b.volume && a.fadeInUs == b.fadeInUs && a.fadeOutUs == b.fadeOutUs && a.duck == b.duck
+
+  fun sequences(timeline: EngineTimeline, live: LiveTimeline? = null): List<EditedMediaItemSequence> =
     lanes(timeline.audio).map { lane ->
       val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
       lane.fold(0L) { endUs, clip ->
         if (clip.startUs > endUs) builder.addGap(clip.startUs - endUs)
-        builder.addItem(buildAudio(clip, timeline.canvas.fps))
+        builder.addItem(buildAudio(clip, timeline.canvas.fps, live?.let { current(it, timeline.audio.indexOf(clip)) }))
         clip.startUs + clip.durationUs
       }
       builder.build()
     }
+
+  private fun current(live: LiveTimeline, index: Int) = { live.timeline.audio[index] }
 
   private fun lanes(clips: List<EngineAudio>): List<List<EngineAudio>> =
     clips.sortedBy { it.startUs }.fold(emptyList<List<EngineAudio>>()) { lanes, clip ->
@@ -39,12 +61,8 @@ object AudioMix {
       else lanes.mapIndexed { index, lane -> if (index == free) lane + clip else lane }
     }
 
-  private fun buildAudio(clip: EngineAudio, fps: Int): EditedMediaItem {
-    val effects = Effects(
-      cleanup(clip.noiseReduction, clip.enhanceVoice) +
-        gain(clip.volume, clip.fadeInUs, clip.fadeOutUs, clip.durationUs, clip.duck, clip.startUs),
-      emptyList(),
-    )
+  private fun buildAudio(clip: EngineAudio, fps: Int, current: (() -> EngineAudio)?): EditedMediaItem {
+    val effects = Effects(processorsFor(clip, current), emptyList())
     val item = CompositionFactory.clippedVideo(
       clip.uri, clip.inUs, clip.outUs, clip.sourceDurationUs, effects, removeVideo = true,
     )
@@ -55,33 +73,51 @@ object AudioMix {
     if (noiseReduction <= 0f && !enhanceVoice) emptyList()
     else listOf(CleanupProcessor(noiseReduction, enhanceVoice))
 
-  fun gain(
-    volume: Float,
-    fadeInUs: Long = 0,
-    fadeOutUs: Long = 0,
-    durationUs: Long = 0,
-    duck: EngineDuck? = null,
-    startUs: Long = 0,
-  ): List<AudioProcessor> {
-    val level = volume.coerceIn(0f, 1f)
-    if (level >= 1f && fadeInUs <= 0 && fadeOutUs <= 0 && duck == null) return emptyList()
-    return listOf(
-      GainProcessor(FadeGain(level, fadeInUs.coerceAtLeast(0), fadeOutUs.coerceAtLeast(0), durationUs, duck, startUs)),
-    )
+  private fun <T : Any> gain(built: T, current: (() -> T)?, levelOf: (T) -> GainLevel): List<AudioProcessor> {
+    if (current != null) return listOf(GainProcessor(LiveGain(current, Cached { FadeGain(levelOf(it)) })))
+    val level = levelOf(built)
+    return if (level.isUnity) emptyList() else listOf(GainProcessor(FadeGain(level)))
+  }
+}
+
+private class GainLevel(
+  volume: Float,
+  fadeInUs: Long = 0,
+  fadeOutUs: Long = 0,
+  val durationUs: Long = 0,
+  val duck: EngineDuck? = null,
+  val startUs: Long = 0,
+) {
+  val volume = volume.coerceIn(0f, 1f)
+  val fadeInUs = fadeInUs.coerceAtLeast(0)
+  val fadeOutUs = fadeOutUs.coerceAtLeast(0)
+  val isUnity get() = volume >= 1f && fadeInUs == 0L && fadeOutUs == 0L && duck == null
+}
+
+@OptIn(UnstableApi::class)
+private class LiveGain<T : Any>(private val current: () -> T, private val gains: Cached<T, FadeGain>) :
+  GainProcessor.GainProvider {
+  private var gain = gains.of(current())
+
+  override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
+    gain = gains.of(current())
+    return gain.getGainFactorAtSamplePosition(samplePosition, sampleRate)
+  }
+
+  // Media3 leaves out a processor that is unity to the end, and then a later edit could not reach it.
+  override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long {
+    val until = gain.isUnityUntil(samplePosition, sampleRate)
+    return if (until == C.TIME_END_OF_SOURCE) samplePosition + sampleRate else until
   }
 }
 
 @OptIn(UnstableApi::class)
-private class FadeGain(
-  private val volume: Float,
-  private val fadeInUs: Long,
-  private val fadeOutUs: Long,
-  durationUs: Long,
-  duck: EngineDuck?,
-  startUs: Long,
-) : GainProcessor.GainProvider {
-  private val fadeOutStartUs = if (fadeOutUs > 0) durationUs - fadeOutUs else Long.MAX_VALUE
-  private val ducking = duck?.let { DuckGain(it, startUs) }
+private class FadeGain(level: GainLevel) : GainProcessor.GainProvider {
+  private val volume = level.volume
+  private val fadeInUs = level.fadeInUs
+  private val fadeOutUs = level.fadeOutUs
+  private val fadeOutStartUs = if (fadeOutUs > 0) level.durationUs - fadeOutUs else Long.MAX_VALUE
+  private val ducking = level.duck?.let { DuckGain(it, level.startUs) }
 
   override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
     val us = samplePosition * C.MICROS_PER_SECOND / sampleRate

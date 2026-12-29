@@ -23,6 +23,9 @@
     "test:coverage": "bun test --coverage-reporter=text --coverage-reporter=lcov",
     "typecheck": "tsrs --noEmit && tsrs --noEmit -p tsconfig.test.json"
   },
+  "dependencies": {
+    "@trimo/theme": "workspace:*"
+  },
   "devDependencies": {
     "@types/bun": "catalog:",
     "effect": "catalog:",
