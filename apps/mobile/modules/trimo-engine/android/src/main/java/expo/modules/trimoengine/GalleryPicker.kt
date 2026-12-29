@@ -5,6 +5,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.activity.result.PickVisualMediaRequest
@@ -51,26 +52,51 @@ class GalleryContract : AppContextActivityResultContract<PickMediaOptions, List<
 class GalleryMedia(private val context: Context) {
   private val resolver: ContentResolver get() = context.contentResolver
 
+  private fun resolveMime(source: Uri): String = mediaMime(
+    resolver.getType(source),
+    image = {
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      resolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+      bounds.outMimeType
+    },
+    video = {
+      val retriever = MediaMetadataRetriever()
+      try {
+        retriever.setDataSource(context, source)
+        retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE)
+      } finally {
+        retriever.release()
+      }
+    }
+  ) ?: throw IOException("Unknown media type")
+
   fun describe(picked: String, options: PickMediaOptions): Map<String, Any> {
     val source = Uri.parse(picked)
-    val mime = resolver.getType(source) ?: throw IOException("Unknown type for $picked")
+    val mime = resolveMime(source)
     val uri = if (canReference(source, options.keepAccess)) source else copy(source, mime, options.copyDirectory)
-    return describe(source, uri, mime)
+    return describeOrDiscard(source, uri, mime)
   }
 
   // Access to media shared from another app ends with the activity that received it.
   fun import(shared: String, copyDirectory: String): Map<String, Any> {
     val source = Uri.parse(shared)
-    val mime = resolver.getType(source) ?: throw IOException("Unknown type for $shared")
-    return describe(source, copy(source, mime, copyDirectory), mime)
+    val mime = resolveMime(source)
+    return describeOrDiscard(source, copy(source, mime, copyDirectory), mime)
   }
 
-  private fun describe(source: Uri, uri: Uri, mime: String): Map<String, Any> {
+  private fun describeOrDiscard(source: Uri, uri: Uri, mime: String): Map<String, Any> = try {
+    describe(uri, mime)
+  } catch (failure: Exception) {
+    if (uri != source && uri.scheme == "file") uri.path?.let { File(it).delete() }
+    throw failure
+  }
+
+  private fun describe(uri: Uri, mime: String): Map<String, Any> {
     val image = mime.startsWith("image/")
     return mapOf(
       "uri" to uri.toString(),
       "kind" to if (image) "image" else "video",
-      "bytes" to (resolver.openAssetFileDescriptor(source, "r")?.use { it.length } ?: 0L).coerceAtLeast(0L).toDouble(),
+      "bytes" to (resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: 0L).coerceAtLeast(0L).toDouble(),
     ) + if (image) imageSize(uri) else VideoProbe.probe(context, uri.toString())
   }
 
