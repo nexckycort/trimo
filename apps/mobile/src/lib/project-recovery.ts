@@ -1,0 +1,29 @@
+import { decodeProject, type Project, PROJECT_VERSION } from '@trimo/core'
+
+export const recoverSavedProject = async (
+  id: string,
+  previous: Project | null,
+  read: (suffix: string) => Promise<string | null>
+) => {
+  const candidate = async (suffix: string) => {
+    try {
+      const json = await read(suffix)
+      if (!json) return null
+      const decoded = decodeProject(json)
+      return decoded._tag === 'Ok' && decoded.project.id === id
+        ? decoded.project
+        : null
+    } catch {
+      return null
+    }
+  }
+  const pending = await candidate('.json.tmp')
+  if (pending && (!previous || pending.updatedAt > previous.updatedAt))
+    return pending
+  if (previous) return previous
+  const findBackup = async (version: number): Promise<Project | null> => {
+    if (version < 1) return null
+    return (await candidate(`.v${version}.backup`)) ?? findBackup(version - 1)
+  }
+  return findBackup(PROJECT_VERSION - 1)
+}

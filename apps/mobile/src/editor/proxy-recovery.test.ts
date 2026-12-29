@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { buildInForeground } from './proxy-recovery'
+import { buildInForeground, invalidProxySamples } from './proxy-recovery'
 
 const lifecycle = () => {
   const listeners = new Set<(state: string) => void>()
@@ -69,4 +69,24 @@ test('an inactive app does not start the encoder before activation', async () =>
   app.change('active')
   expect(await result).toBe('active')
   expect(app.listeners.size).toBe(0)
+})
+
+test('only stable sample errors stop rebuilding the same source', () => {
+  expect(
+    invalidProxySamples(
+      new Error(
+        'Unexpected runtime error → Caused by: Invalid Nal units → Thrown at: decoder'
+      )
+    )
+  ).toBe(true)
+  expect(
+    invalidProxySamples(
+      new Error('createProxy failed\n→ Caused by: Invalid sample cursor')
+    )
+  ).toBe(true)
+  expect(
+    invalidProxySamples(
+      new Error('Muxer error → Caused by: Abort: no output sample written')
+    )
+  ).toBe(false)
 })

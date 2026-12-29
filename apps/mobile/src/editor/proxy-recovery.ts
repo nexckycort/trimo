@@ -45,3 +45,8 @@ export const buildInForeground = async <T>(
   await active()
   return build()
 }
+
+export const invalidProxySamples = (error: unknown) => {
+  const cause = rootCause(error)
+  return cause === 'Invalid Nal units' || cause === 'Invalid sample cursor'
+}

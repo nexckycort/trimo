@@ -24,6 +24,7 @@ import {
 } from './library'
 import { createLibraryRows } from './library-rows'
 import { reportError } from './nexo'
+import { recoverSavedProject } from './project-recovery'
 import { filesIn, storedFilesIn } from './stored-files'
 import { copyStoryboard } from './storyboard-storage'
 
@@ -32,6 +33,12 @@ const projectFile = (id: string) => new File(projectsDir(), `${id}.json`)
 export const projectExists = (id: string) => projectFile(id).exists
 
 const historyFile = (id: string) => new File(projectsDir(), `${id}.history`)
+
+export const recoveryCopy = (id: string, previous: Project | null) =>
+  recoverSavedProject(id, previous, async (suffix) => {
+    const file = new File(projectsDir(), id + suffix)
+    return file.exists ? readLibraryFile(file) : null
+  })
 
 export const readHistory = async (id: string) => {
   const file = historyFile(id)
