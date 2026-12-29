@@ -9,12 +9,13 @@ import {
 } from '@trimo/core'
 import { CodedError } from 'expo'
 import { File, Paths } from 'expo-file-system'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
-import { EXPORT_CANCELLED, TrimoEngine, VIDEO_CODEC_FAILED } from 'trimo-engine'
+import { TrimoEngine, VIDEO_CODEC_FAILED } from 'trimo-engine'
 import { cancelMix } from '@/editor/audio/mix-store'
 import { useStabilization } from '@/editor/stabilize/stabilize-store'
+import { strings } from '@/i18n/strings'
 import { errorSummary, rootCause } from '@/lib/error-causes'
 import { holdBackgroundWork } from '@/lib/job-queue'
 import { reportError } from '@/lib/nexo'
@@ -30,6 +31,7 @@ import {
   type TextFile,
 } from './export-files'
 import type { ExportJob } from './export-job'
+import { exportIssue, whenEncoderFree } from './export-recovery'
 import { gainFor, toNativeOptions } from './native-options'
 import { createProgressWindow, MEASURE_SHARE } from './progress-window'
 
@@ -65,72 +67,101 @@ export const useExport = (job: ExportJob, opened: boolean) => {
     [progress]
   )
 
+  const running = useRef<AbortController | null>(null)
+  const launch = useCallback(() => {
+    if (running.current) return
+    const controller = new AbortController()
+    running.current = controller
+    setPhase(EXPORTING)
+    void runExport(job, window, controller.signal).then((result) => {
+      if (controller.signal.aborted) return
+      running.current = null
+      setPhase(result)
+    })
+  }, [job, window])
+
   useEffect(() => {
     if (!opened) return undefined
     const subscription = TrimoEngine.addListener('onExportProgress', (event) =>
       window.report(event.progress)
     )
-    const start = () => {
-      setPhase(EXPORTING)
-      void runExport(job, window).then(setPhase)
-    }
+    const start = launch
     const stopWaiting = job.waitForStabilization
       ? whenStabilized(job.project, start)
       : (start(), undefined)
     return () => {
       stopWaiting?.()
       subscription.remove()
+      running.current?.abort()
+      running.current = null
       void TrimoEngine.cancelExport()
       holdBackgroundWork(false)
     }
-  }, [job, window, opened])
+  }, [job, window, opened, launch])
 
   return {
     phase,
     progress,
     retry: () => {
       window.use(0, 1)
-      setPhase(EXPORTING)
-      void runExport(job, window).then(setPhase)
+      launch()
     },
   }
 }
 
 type Window = ReturnType<typeof createProgressWindow>
 
-const runExport = async (job: ExportJob, window: Window) => {
-  await cancelMix()
-  holdBackgroundWork(true)
-  window.use(0, 1)
-  const phase = await produce(job, window).then(
+const runExport = async (
+  job: ExportJob,
+  window: Window,
+  signal: AbortSignal
+) => {
+  const execute = async () => {
+    await cancelMix()
+    if (signal.aborted) throw new Error('Export cancelled')
+    holdBackgroundWork(true)
+    window.use(0, 1)
+    return produce(job, window, signal)
+  }
+  const phase = await execute().then(
     (saved): ExportPhase => ({ tag: 'Saved', saved }),
     (error: unknown): ExportPhase => {
-      if (error instanceof CodedError && error.code === EXPORT_CANCELLED)
-        return EXPORTING
-      void exportDetails(job, window.reached()).then((details) =>
-        reportError(
-          error,
-          { area: 'export', format: exportKind(job.settings) },
-          details
+      const issue = exportIssue(error)
+      if (signal.aborted || issue === 'cancelled') return EXPORTING
+      if (issue !== 'permission' && issue !== 'space')
+        void exportDetails(job, window.reached()).then((details) =>
+          reportError(
+            error,
+            { area: 'export', format: exportKind(job.settings) },
+            details
+          )
         )
-      )
       return {
         tag: 'Failed',
-        message: errorSummary(error),
-        cause: rootCause(error),
+        message:
+          issue === 'space'
+            ? strings.projectFile.noSpace
+            : issue === 'permission'
+              ? strings.export.photosPermission
+              : errorSummary(error),
+        cause:
+          issue === 'space' || issue === 'permission' ? null : rootCause(error),
         lowerResolutionMayHelp:
-          Platform.OS === 'ios' ||
+          (Platform.OS === 'ios' &&
+            issue !== 'permission' &&
+            issue !== 'busy') ||
           (error instanceof CodedError && error.code === VIDEO_CODEC_FAILED),
       }
     }
   )
-  holdBackgroundWork(false)
+  if (!signal.aborted) holdBackgroundWork(false)
   return phase
 }
 
 const produce = async (
   job: ExportJob,
-  window: Window
+  window: Window,
+  signal: AbortSignal
 ): Promise<SavedExport> => {
   const container = containerOf(job.settings)
   if (exportKind(job.settings) === 'fcpxml') {
@@ -146,10 +177,12 @@ const produce = async (
     job.settings,
     useStabilization.getState().uris
   )
-  const loudness = await normalize(job, request, window)
-  const result = await TrimoEngine.exportVideo(
-    JSON.stringify(request.timeline),
-    toNativeOptions(request, loudness?.gainDb ?? 0)
+  const loudness = await normalize(job, request, window, signal)
+  const result = await whenEncoderFree(signal, () =>
+    TrimoEngine.exportVideo(
+      JSON.stringify(request.timeline),
+      toNativeOptions(request, loudness?.gainDb ?? 0)
+    )
   )
   const sidecars = await Promise.all(
     subtitleFiles(
@@ -168,7 +201,8 @@ const produce = async (
 const normalize = async (
   job: ExportJob,
   request: ExportRequest,
-  window: Window
+  window: Window,
+  signal: AbortSignal
 ): Promise<SavedExport['loudness']> => {
   if (!request.options.loudness || !projectHasAudio(job.project))
     return undefined
@@ -176,8 +210,8 @@ const normalize = async (
     ? MEASURE_SHARE.audio
     : MEASURE_SHARE.video
   window.use(0, share)
-  const measured = await TrimoEngine.measureLoudness(
-    JSON.stringify(request.timeline)
+  const measured = await whenEncoderFree(signal, () =>
+    TrimoEngine.measureLoudness(JSON.stringify(request.timeline))
   )
   window.use(share, 1 - share)
   return {

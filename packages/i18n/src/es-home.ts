@@ -57,6 +57,7 @@ export const esHome: HomeStrings = {
     daysAgo: (days) => `Editado hace ${days} días`,
   },
   settings: {
+    linkFailed: 'No se pudo abrir el enlace',
     title: 'Ajustes',
     tagline: 'Editor de video gratis y de código abierto.',
     version: (version) => `Versión ${version}`,

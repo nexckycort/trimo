@@ -25,9 +25,18 @@ const swept = { done: false }
 
 export const tidyStorage = async (visit: Visit) => {
   await flushSave()
-  await evictProxies(visit)
-  if (swept.done || !visit.active) return
-  await sweepOrphans(visit)
+  try {
+    await evictProxies(visit)
+    if (swept.done || !visit.active) return
+    await sweepOrphans(visit)
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      /FileSystemFile.text[\s\S]*ENOENT/.test(error.message)
+    )
+      return
+    throw error
+  }
 }
 
 const evictProxies = async (visit: Visit) => {
@@ -97,7 +106,9 @@ const sweepOrphans = async (visit: Visit) => {
   )
   const candidates = new Map<string, StoredFile>(
     stored.flatMap(({ dir, files }) =>
-      files.map((file) => [`${dir}/${file.name}`, file] as const)
+      files
+        .filter((file) => dir !== 'proxies' || !file.name.endsWith('.tmp.mp4'))
+        .map((file) => [`${dir}/${file.name}`, file] as const)
     )
   )
   const kept = (await TrimoEngine.keptMedia?.()) ?? []

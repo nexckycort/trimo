@@ -1,0 +1,49 @@
+import { expect, test } from 'bun:test'
+import { buildInForeground } from './proxy-recovery'
+
+const lifecycle = () => {
+  const listeners = new Set<(state: string) => void>()
+  return {
+    currentState: 'active',
+    listeners,
+    change(state: string) {
+      this.currentState = state
+      listeners.forEach((listener) => listener(state))
+    },
+    addEventListener(_: 'change', listener: (state: string) => void) {
+      listeners.add(listener)
+      return { remove: () => listeners.delete(listener) }
+    },
+  }
+}
+
+test('an interrupted proxy resumes once on return to the foreground', async () => {
+  const app = lifecycle()
+  let attempts = 0
+  const result = buildInForeground(app, async () => {
+    if (++attempts === 1) {
+      app.change('background')
+      throw new Error('interrupted')
+    }
+    return app.currentState
+  })
+  await Bun.sleep(1)
+  expect(attempts).toBe(1)
+  app.change('active')
+  expect(await result).toBe('active')
+  expect(attempts).toBe(2)
+  expect(app.listeners.size).toBe(0)
+})
+
+test('a foreground failure is returned without retry', async () => {
+  const app = lifecycle()
+  let attempts = 0
+  await expect(
+    buildInForeground(app, async () => {
+      attempts++
+      throw new Error('bad source')
+    })
+  ).rejects.toThrow('bad source')
+  expect(attempts).toBe(1)
+  expect(app.listeners.size).toBe(0)
+})

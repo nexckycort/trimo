@@ -1,5 +1,6 @@
 import { type Asset, isGalleryUri, type Project } from '@trimo/core'
 import { File, Paths } from 'expo-file-system'
+import { AppState, Platform } from 'react-native'
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { backgroundJobs } from '@/lib/job-queue'
@@ -12,6 +13,7 @@ import {
 } from './proxy-gate'
 import { createProxyLanes } from './proxy-lanes'
 import { proxyOrder } from './proxy-order'
+import { buildInForeground } from './proxy-recovery'
 import { createProxyWarmup } from './proxy-warmup'
 
 export const useProxies = create<{
@@ -20,9 +22,14 @@ export const useProxies = create<{
   skipped: readonly string[]
 }>()(() => ({ uris: {}, progress: {}, skipped: [] }))
 
+const buildProxy = (asset: Asset) => {
+  const build = () => TrimoEngine.createProxy(asset.uri, asset.id)
+  return Platform.OS === 'ios' ? buildInForeground(AppState, build) : build()
+}
+
 const lanes = createProxyLanes<Asset>({
   runAlone: (task) => backgroundJobs.run('proxy', task),
-  build: (asset) => TrimoEngine.createProxy(asset.uri, asset.id),
+  build: buildProxy,
   canPair: canPairProxy,
 })
 
@@ -139,7 +146,7 @@ const validProxy = async (asset: Asset, uri: string) => {
 }
 
 const generateProxy = (asset: Asset) =>
-  TrimoEngine.createProxy(asset.uri, asset.id)
+  buildProxy(asset)
     .then((uri) => validProxy(asset, uri))
     .catch(reportAndReturn('engine-proxy', null))
 

@@ -2,7 +2,8 @@ import { Spacing } from '@trimo/theme'
 import { type Href, useRouter } from 'expo-router'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import type { ReactNode } from 'react'
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { useSettingsRowStyle } from './settings-row-style'
 
@@ -45,7 +46,11 @@ export function SettingsLink({
     <Pressable
       accessibilityRole='link'
       accessibilityLabel={label}
-      onPress={() => void Linking.openURL(url)}
+      onPress={() => {
+        void Linking.openURL(url).catch(() =>
+          Alert.alert(strings.settings.linkFailed, url)
+        )
+      }}
       android_ripple={row.ripple}
       style={row.style}
     >
