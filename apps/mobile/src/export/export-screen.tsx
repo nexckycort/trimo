@@ -133,7 +133,9 @@ function ExportSaved({
           size={44}
           tintColor={colors.tint}
         />
-        <Text style={styles.status}>{copy.title}</Text>
+        <Text style={styles.status}>
+          {saved.temporary ? strings.export.temporaryVideo : copy.title}
+        </Text>
         {loudness === null ? null : (
           <Text style={styles.hint} testID='export-loudness'>
             {strings.export.loudnessResult(lufs.format(loudness))}

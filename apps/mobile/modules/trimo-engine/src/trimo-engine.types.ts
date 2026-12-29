@@ -30,6 +30,7 @@ export type AudioEnergy = {
 export type BeatProgressEvent = { progress: number }
 
 export type ExportVideoOptions = {
+  allowFileFallback?: boolean
   width: number
   height: number
   fps: number
@@ -76,7 +77,11 @@ export type LoudnessReading = {
   momentary: number[]
 }
 
-export type ExportVideoResult = { uri: string; fileUri: string }
+export type ExportVideoResult = {
+  uri: string
+  fileUri: string
+  destination?: 'temporary'
+}
 
 export type VideoProbe = { durationUs: number; width: number; height: number }
 
