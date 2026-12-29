@@ -38,6 +38,7 @@ import { createProgressWindow, MEASURE_SHARE } from './progress-window'
 export type OutputFile = { uri: string; type: ExportFileType }
 
 export type SavedExport = {
+  temporary?: boolean
   container: ExportContainer
   files: readonly OutputFile[]
   loudness: (LoudnessMeasurement & { gainDb: number }) | undefined
@@ -179,10 +180,11 @@ const produce = async (
   )
   const loudness = await normalize(job, request, window, signal)
   const result = await whenEncoderFree(signal, () =>
-    TrimoEngine.exportVideo(
-      JSON.stringify(request.timeline),
-      toNativeOptions(request, loudness?.gainDb ?? 0)
-    )
+    TrimoEngine.exportVideo(JSON.stringify(request.timeline), {
+      ...toNativeOptions(request, loudness?.gainDb ?? 0),
+      ...(Platform.OS === 'ios' &&
+        container === 'mp4' && { allowFileFallback: true }),
+    })
   )
   const sidecars = await Promise.all(
     subtitleFiles(
@@ -193,6 +195,7 @@ const produce = async (
   )
   return {
     container,
+    temporary: result.destination === 'temporary',
     files: [{ uri: result.fileUri, type: container }, ...sidecars],
     loudness,
   }
