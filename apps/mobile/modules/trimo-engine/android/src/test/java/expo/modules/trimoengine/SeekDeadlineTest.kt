@@ -29,6 +29,30 @@ class SeekDeadlineTest {
   }
 
   @Test
+  fun `regular frame updates shorten the wait after the last movement`() {
+    deadline.moved(100L)
+    deadline.started(100L)
+    deadline.moved(116L)
+    deadline.moved(132L)
+    deadline.moved(148L)
+    assertEquals(172L, deadline.dueAt())
+    deadline.reset()
+    deadline.moved(150L)
+    deadline.started(150L)
+    deadline.moved(166L)
+    assertEquals(216L, deadline.dueAt())
+  }
+
+  @Test
+  fun `a late frame keeps the next fast update from triggering an early seek`() {
+    deadline.moved(100L)
+    deadline.started(100L)
+    deadline.moved(135L)
+    deadline.moved(151L)
+    assertEquals(194L, deadline.dueAt())
+  }
+
+  @Test
   fun `crop updates retain their own interval`() {
     val crop = SeekDeadline(32L)
     crop.started(100L)
