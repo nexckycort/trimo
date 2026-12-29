@@ -7,6 +7,7 @@ import {
 } from '@trimo/core'
 import { useLayoutEffect } from 'react'
 import { useSharedValue } from 'react-native-reanimated'
+import { scheduleOnRuntimeWithId, UIRuntimeId } from 'react-native-worklets'
 import { useEditor } from '../editor-store'
 
 type EditorSnapshot = ReturnType<typeof useEditor.getState>
@@ -42,19 +43,35 @@ export const useDrawnTrack = () => {
     const update = (state: EditorSnapshot, previous?: EditorSnapshot) => {
       const project = state.history.present
       const before = previous?.history.present
-      if (project.clips !== before?.clips) {
-        clips.set(layoutClips(project.clips))
-        trimDeltaUs.set(0)
-      }
+      const placed =
+        project.clips !== before?.clips ? layoutClips(project.clips) : null
       if (
-        project.clips !== before?.clips ||
+        !before ||
+        placed ||
         project.audioClips !== before.audioClips ||
         project.overlays !== before.overlays ||
         project.texts !== before.texts ||
         state.selectedClipId !== previous?.selectedClipId ||
         state.selectedTransitionId !== previous?.selectedTransitionId
-      )
-        info.set(track(state))
+      ) {
+        const next = track(state)
+        const edited = before !== undefined && placed !== null
+        scheduleOnRuntimeWithId(UIRuntimeId, () => {
+          'worklet'
+          if (placed) {
+            clips.set(placed)
+            trimDeltaUs.set(0)
+          }
+          info.set(next)
+          if (edited) {
+            const runtime = globalThis as typeof globalThis & {
+              __mapperRun?: () => void
+            }
+            // oxlint-disable-next-line no-underscore-dangle -- Reanimated uses this hook to flush event updates before the frame finalizer.
+            runtime.__mapperRun?.()
+          }
+        })
+      }
     }
     update(useEditor.getState())
     return useEditor.subscribe(update)
