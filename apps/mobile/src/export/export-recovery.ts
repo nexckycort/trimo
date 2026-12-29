@@ -62,14 +62,15 @@ const waitForActive = (app: Activity, signal: AbortSignal) =>
     signal.addEventListener('abort', finish)
   })
 
+const isSuspended = (state?: string | null) =>
+  state === 'background' || state === 'inactive'
+
 export const recoverInterruptedExport = async <T>(
   app: Activity,
   signal: AbortSignal,
   progress: { reached: () => number; report: (value: number) => void },
   run: () => Promise<T>
 ) => {
-  const isSuspended = (state?: string | null) =>
-    state === 'background' || state === 'inactive'
   let wasSuspended = isSuspended(app.currentState)
   const subscription = wasSuspended
     ? undefined
