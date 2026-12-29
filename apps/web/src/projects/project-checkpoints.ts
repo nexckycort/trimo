@@ -1,5 +1,6 @@
 import { decodeProject, encodeProject, type Project } from '@trimo/core'
 import { Schema } from 'effect'
+import { projectMedia, writeMediaReferences } from '@/storage/media-references'
 import { listFiles, readText, removeFile, writeText } from '@/storage/opfs'
 import { PROJECTS_DIR } from './projects-index'
 
@@ -89,14 +90,15 @@ export const saveCheckpoint = async (
         return { outcome: 'limit' } as const
       signal.throwIfAborted()
       const savedAt = Date.now()
-      await writeText(
+      await writeMediaReferences(
         path,
         JSON.stringify({
           name,
           revision,
           savedAt,
           snapshot: encodeProject(project),
-        })
+        }),
+        projectMedia(project)
       )
       await writeText(
         `${path}${METADATA}`,

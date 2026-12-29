@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url'
 import { GRAPHIC_SIZE, type GraphicShape } from '@trimo/core'
 import wasmFile from './graphics.wasm' with { type: 'file' }
 
+const WIRE_VERSION = 1
+
 const KINDS = { rect: 1, ellipse: 2, ring: 3, polygon: 4, polyline: 5 } as const
 
 const load = async () => {
@@ -19,6 +21,8 @@ const load = async () => {
       throw new Error(`The graphics module has no ${name}`)
     return Number(run(...args)) >>> 0
   }
+  if (call('graphics_wire_version') !== WIRE_VERSION)
+    throw new Error('Unsupported graphics wire version')
   return { memory, call }
 }
 
@@ -52,18 +56,30 @@ export const rasterizeShapes = async (shapes: readonly GraphicShape[]) => {
   const { memory, call } = await graphics
   const input = Float64Array.from(encodeShapes(shapes))
   const pointer = call('graphics_alloc', input.length)
-  new Float64Array(memory.buffer, pointer, input.length).set(input)
-  const block = call(
-    'graphics_render',
-    pointer,
-    input.length,
-    GRAPHIC_SIZE,
-    GRAPHIC_SIZE
-  )
-  call('graphics_free_input', pointer, input.length)
+  let block: number
+  try {
+    new Float64Array(memory.buffer, pointer, input.length).set(input)
+    block = call(
+      'graphics_render',
+      pointer,
+      input.length,
+      GRAPHIC_SIZE,
+      GRAPHIC_SIZE
+    )
+  } finally {
+    call('graphics_free_input', pointer, input.length)
+  }
   if (block === 0) throw new Error('The vector shapes could not be rendered')
   const length = new DataView(memory.buffer).getUint32(block, true)
-  const png = new Uint8Array(memory.buffer, block + 4, length).slice()
-  call('graphics_free', block, length + 4)
-  return png
+  if (length < 8 || block + 4 + length > memory.buffer.byteLength)
+    throw new Error('The graphics module returned an invalid PNG length')
+  try {
+    const png = new Uint8Array(memory.buffer, block + 4, length)
+    const header = new DataView(png.buffer, png.byteOffset, png.byteLength)
+    if (header.getBigUint64(0) !== 0x89504e470d0a1a0an)
+      throw new Error('The graphics module returned an invalid PNG header')
+    return png.slice()
+  } finally {
+    call('graphics_free', block, length + 4)
+  }
 }

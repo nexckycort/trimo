@@ -41,6 +41,8 @@ export const enEditing = {
     media: 'Media',
     edit: 'Edit',
     missing: 'This project no longer exists.',
+    recoverPrevious: 'Save a copy of the previous version',
+    recoveredCopy: 'Recovered copy',
     corrupt: 'This project file is damaged and could not be opened.',
     fromNewerVersion:
       'This project was saved by a newer version of Trimo. Update the app to open it.',

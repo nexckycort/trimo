@@ -12,7 +12,8 @@ internal class PreviewPlayback(
   private val handler: Handler,
   private val player: () -> CompositionPlayer?,
   private val durationUs: () -> Long,
-  private val emitTime: (Long) -> Unit,
+  private val emitTime: (Long, Boolean) -> Unit,
+  private val canRetry: () -> Boolean,
   private val onStall: (Long) -> Unit,
   private val onEnded: () -> Unit,
 ) {
@@ -29,12 +30,16 @@ internal class PreviewPlayback(
       val position = p.currentPosition
       if (position * 1000 >= durationUs()) return ended()
       if (!p.isPlaying) return
-      emitTime(position)
+      val stalled = progress.stalled(position, SystemClock.uptimeMillis())
+      emitTime(position, !progress.isStalled)
       handler.postDelayed(this, TICK_MS)
-      if (transitions && progress.stalled(position, SystemClock.uptimeMillis())) {
-        Log.w("TrimoPreviewView", "Transition stalled at $position ms, state ${p.playbackState}")
-        onStall(position)
+      if (stalled) {
+        Log.w(
+          "TrimoPreviewView",
+          "Playback clock stalled at $position ms, buffered to ${p.bufferedPosition} ms, state ${p.playbackState}",
+        )
       }
+      if (transitions && progress.isStalled && progress.takeRetry(canRetry())) onStall(position)
     }
   }
 
@@ -47,7 +52,7 @@ internal class PreviewPlayback(
       return
     }
     val p = player() ?: return
-    emitTime(p.currentPosition)
+    emitTime(p.currentPosition, false)
     if (!p.playWhenReady) progress.reset()
   }
 
@@ -55,11 +60,22 @@ internal class PreviewPlayback(
     val p = player() ?: return
     if (!p.playWhenReady) return
     p.pause()
-    emitTime(durationUs() / 1000)
+    emitTime(durationUs() / 1000, false)
     onEnded()
   }
 
   private companion object {
     const val TICK_MS = 100L
+  }
+}
+
+internal class PreviewTimePayload {
+  private val values = HashMap<String, Any>(2)
+
+  fun at(positionMs: Long, advancing: Boolean?): HashMap<String, Any> {
+    values["timeUs"] = positionMs * 1000.0
+    if (advancing == null) values.remove("advancing")
+    else values["advancing"] = advancing
+    return values
   }
 }

@@ -14,7 +14,9 @@ export const transcriptTools: Tool[] = [
     order: 245,
     isVisible: () => Platform.OS !== 'android' || Platform.Version >= 34,
     isEnabled: isVideoSelected,
-    panel: TranscriptPanel,
+    get panel() {
+      return TranscriptPanel
+    },
     host: TranscriptHost,
     snapPoints: [320, 520],
   },

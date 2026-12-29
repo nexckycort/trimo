@@ -55,6 +55,7 @@ export const restoreSession = (
   project: Project,
   tools: readonly Tool[]
 ): EditorView => {
+  if (json === null) return FRESH_VIEW
   const saved = Option.getOrNull(decode(json))
   if (!saved) return FRESH_VIEW
   const selection = selectionOf(project, selectionIds(saved.selection))

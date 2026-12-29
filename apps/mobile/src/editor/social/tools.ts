@@ -10,6 +10,8 @@ export const socialTools: Tool[] = [
     scope: 'root',
     order: 650,
     isEnabled: (state) => state.project.clips.length > 0,
-    panel: SocialPreviewPanel,
+    get panel() {
+      return SocialPreviewPanel
+    },
   },
 ]

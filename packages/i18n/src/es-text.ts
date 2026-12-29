@@ -177,6 +177,7 @@ export const esText: TextStrings = {
       'Tus plantillas y favoritas se guardaron con una versión más reciente de Trimo. Actualízalo para usarlas.',
     names: {
       title: 'Título',
+      message: 'Mensaje',
       impact: 'Impacto',
       vlog: 'Vlog',
       pastel: 'Pastel',

@@ -14,6 +14,8 @@ export const transitionTools: Tool[] = [
     },
     scope: 'transition',
     order: 100,
-    panel: TransitionPanel,
+    get panel() {
+      return TransitionPanel
+    },
   },
 ]

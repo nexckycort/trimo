@@ -1,0 +1,116 @@
+import { expect, test } from 'bun:test'
+import {
+  buildInForeground,
+  invalidProxySamples,
+  warmupFailures,
+} from './proxy-recovery'
+
+const lifecycle = () => {
+  const listeners = new Set<(state: string) => void>()
+  return {
+    currentState: 'active',
+    listeners,
+    change(state: string) {
+      this.currentState = state
+      listeners.forEach((listener) => listener(state))
+    },
+    addEventListener(_: 'change', listener: (state: string) => void) {
+      listeners.add(listener)
+      return { remove: () => listeners.delete(listener) }
+    },
+  }
+}
+
+test('an interrupted proxy resumes once on return to the foreground', async () => {
+  const app = lifecycle()
+  let attempts = 0
+  const result = buildInForeground(app, async () => {
+    if (++attempts === 1) {
+      app.change('background')
+      throw new Error('interrupted')
+    }
+    return app.currentState
+  })
+  await Bun.sleep(1)
+  expect(attempts).toBe(1)
+  app.change('active')
+  expect(await result).toBe('active')
+  expect(attempts).toBe(2)
+  expect(app.listeners.size).toBe(0)
+})
+
+test('a foreground failure is returned without retry', async () => {
+  const app = lifecycle()
+  let attempts = 0
+  await expect(
+    buildInForeground(app, async () => {
+      attempts++
+      throw new Error('bad source')
+    })
+  ).rejects.toThrow('bad source')
+  expect(attempts).toBe(1)
+  expect(app.listeners.size).toBe(0)
+})
+
+test('native interruptions retry once even if JS missed the lifecycle change', async () => {
+  const app = lifecycle()
+  let attempts = 0
+  await expect(
+    buildInForeground(app, async () => {
+      attempts++
+      throw new Error('createProxy failed → Caused by: Operación interrumpida')
+    })
+  ).rejects.toThrow('Operación interrumpida')
+  expect(attempts).toBe(2)
+  expect(app.listeners.size).toBe(0)
+})
+
+test('an inactive app does not start the encoder before activation', async () => {
+  const app = lifecycle()
+  app.change('inactive')
+  const result = buildInForeground(app, async () => app.currentState)
+  await Promise.resolve()
+  app.change('active')
+  expect(await result).toBe('active')
+  expect(app.listeners.size).toBe(0)
+})
+
+test('only stable sample errors stop rebuilding the same source', () => {
+  expect(
+    invalidProxySamples(
+      new Error(
+        'Unexpected runtime error → Caused by: Invalid Nal units → Thrown at: decoder'
+      )
+    )
+  ).toBe(true)
+  expect(
+    invalidProxySamples(
+      new Error('createProxy failed\n→ Caused by: Invalid sample cursor')
+    )
+  ).toBe(true)
+  expect(
+    invalidProxySamples(
+      new Error('Muxer error → Caused by: Abort: no output sample written')
+    )
+  ).toBe(false)
+})
+
+test('an invalid warmup only suppresses the same source until discarded', () => {
+  const failures = warmupFailures()
+  failures.remember(
+    'a',
+    'first',
+    new Error('createProxy failed → Caused by: Invalid sample cursor')
+  )
+  expect(failures.matches('a', 'first')).toBe(true)
+  expect(failures.matches('a', 'replacement')).toBe(false)
+  expect(failures.matches('b', 'first')).toBe(false)
+  failures.forget('a')
+  expect(failures.matches('a', 'first')).toBe(false)
+  failures.remember(
+    'a',
+    'first',
+    new Error('createProxy failed → Caused by: Operation Interrupted')
+  )
+  expect(failures.matches('a', 'first')).toBe(false)
+})

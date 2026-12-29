@@ -9,6 +9,8 @@ export function createRing(capacity: number, start: number) {
   ) {
     throw new RangeError('PCM ring capacity must be a power of two')
   }
+  if (!Number.isInteger(start) || start < 0 || start > 0x7fffffff)
+    throw new RangeError('PCM ring start must fit in a signed frame counter')
   const header = 2 * Int32Array.BYTES_PER_ELEMENT
   const shared = new SharedArrayBuffer(
     header + 2 * capacity * Float32Array.BYTES_PER_ELEMENT
@@ -36,8 +38,14 @@ export function writeRing(
   right: Float32Array
 ) {
   const read = Atomics.load(ring.state, READ)
-  const start = Math.max(read, frame)
+  const written = Atomics.load(ring.state, WRITTEN)
+  const start = Math.max(read, written)
+  if (!Number.isInteger(frame) || frame < 0 || left.length !== right.length)
+    throw new RangeError('Invalid stereo PCM block')
+  if (frame > start) throw new RangeError('PCM write skips unread frames')
   const end = Math.min(frame + left.length, read + ring.left.length)
+  if (end > 0x7fffffff)
+    throw new RangeError('PCM write exceeds the signed frame counter')
   for (let i = start; i < end; i++) {
     ring.left[i & ring.mask] = left[i - frame] ?? 0
     ring.right[i & ring.mask] = right[i - frame] ?? 0

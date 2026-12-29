@@ -43,6 +43,8 @@ export const esEditing: EditingStrings = {
     media: 'Medios',
     edit: 'Editar',
     missing: 'Este proyecto ya no existe.',
+    recoverPrevious: 'Guardar una copia de la versión anterior',
+    recoveredCopy: 'Copia recuperada',
     corrupt: 'El archivo de este proyecto está dañado y no se pudo abrir.',
     fromNewerVersion:
       'Este proyecto se guardó con una versión más nueva de Trimo. Actualiza la app para abrirlo.',

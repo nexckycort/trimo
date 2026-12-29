@@ -1,7 +1,5 @@
-• Resume tu 2026 con cinco nuevas plantillas para fotos, vídeos y música.
-• Recorta y reencuadra tus clips o arrástralos para intercambiarlos.
-• Retoma tus plantillas con borradores automáticos.
-• Importa vídeos y abre proyectos más rápido.
-• Disfruta de vistas previas más fluidas y una línea de tiempo más ágil.
-• Añade una marca de agua o un cierre opcional a tus exportaciones.
-• Mejoras de estabilidad y corrección de errores.
+• Añade mensajes animados con la nueva plantilla de burbuja.
+• Ajusta el volumen y los fundidos sin reiniciar la vista previa.
+• Mejoramos la recuperación de proyectos tras un guardado interrumpido.
+• Si falta un archivo, puedes reemplazarlo desde el editor.
+• Mejoramos la importación de vídeos compartidos desde otras aplicaciones y la recuperación de vistas previas.

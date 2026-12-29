@@ -5673,6 +5673,7 @@ snapshots:
 
   '@trimo/core@file:../../packages/core(effect@4.2.1)':
     dependencies:
+      '@trimo/theme': link:../../packages/theme
       effect: 4.2.1
 
   '@trimo/i18n@file:../../packages/i18n': {}

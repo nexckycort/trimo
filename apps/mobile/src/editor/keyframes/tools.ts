@@ -30,7 +30,9 @@ export const keyframeTools: Tool[] = [
     scope: 'clip',
     order: 520,
     isEnabled: hasKeyframes,
-    panel: CurvePanel,
+    get panel() {
+      return CurvePanel
+    },
   },
   {
     id: 'overlay.curve',
@@ -39,7 +41,9 @@ export const keyframeTools: Tool[] = [
     scope: 'overlay',
     order: 450,
     isEnabled: hasKeyframes,
-    panel: CurvePanel,
+    get panel() {
+      return CurvePanel
+    },
   },
   {
     id: 'text.curve',
@@ -48,6 +52,8 @@ export const keyframeTools: Tool[] = [
     scope: 'text',
     order: 260,
     isEnabled: hasKeyframes,
-    panel: CurvePanel,
+    get panel() {
+      return CurvePanel
+    },
   },
 ]

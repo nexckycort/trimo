@@ -1,7 +1,5 @@
-• Create a 2026 recap with five new templates for photos, videos and music.
-• Trim, reframe and drag clips to swap their positions.
-• Pick up where you left off with automatic template drafts.
-• Import videos and open projects faster.
-• Enjoy smoother previews and a more responsive timeline.
-• Add an optional watermark or outro to your exports.
-• Includes bug fixes and stability improvements.
+• Add animated messages with the new speech bubble template.
+• Improved project recovery after interrupted saves.
+• You can replace missing files in the editor.
+• Fixed export errors in photo-only projects and projects with overlapping clips.
+• If Photos cannot save an exported video, you can share the file.

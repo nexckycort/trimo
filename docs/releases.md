@@ -1,13 +1,13 @@
 # Releases
 
-Each merge to `main` that touches the app triggers [`mobile-release.yml`](../.github/workflows/mobile-release.yml). One run holds the release lock through upload and tagging. The latest pending merge replaces earlier pending runs. Android and iOS can ship differently in the same run. In a mixed release, the OTA uses the next patch number of the existing release and the store build uses the next native number. A failed OTA fails its recording job and leaves the other platform’s build free to continue.
+Each merge to `main` that touches the app triggers [`mobile-release.yml`](../.github/workflows/mobile-release.yml). One run holds the release lock through upload and tagging. The latest pending merge replaces earlier pending runs. Android and iOS can ship differently in the same run. In a mixed release, the OTA uses the next patch number of the existing release and the store build uses the next native number. The OTA is published by its own job, `Publish OTA`: if it fails, no OTA is recorded and the other platform’s build still continues.
 
 - **OTA update** when that platform’s store already has a build with the current native fingerprint.
 - **Store build** otherwise: `eas build --local` on a GitHub runner (`ubuntu-latest` for Android, `xcode-27` for iOS), then the upload runs from GitHub too, because `eas submit` waits in Expo's free-tier queue for over an hour: a separate job ([`play-upload.yml`](../.github/workflows/play-upload.yml)), which runs no dependency code, sends the AAB to the Play internal and production tracks in one edit, with short-lived credentials from Google Workload Identity Federation (pool `github-actions` in the `vornway` Google Cloud project, which only trusts listed repositories), and `xcrun altool` sends the IPA to TestFlight.
 
 Tags record what shipped: `mobile/vM.N.O` numbers releases (builds bump `N`, OTAs bump `O`), and `mobile-android-build/<fingerprint>` / `mobile-ios-build/<fingerprint>` record which fingerprints reached each store.
 
-The stores see the `version` in `apps/mobile/app.config.ts`, not the tag. Builds keep it and only raise the build number (`autoIncrement` in `eas.json`), so TestFlight publishes new builds of an approved version to the beta without another review. Raise it by hand only for a production release; a new version goes back through Apple's review.
+The stores see the `version` in `apps/mobile/app.config.ts`, not the tag. The build number increases automatically (`autoIncrement` in `eas.json`). Once Apple approves a store version, raise the store version before the next TestFlight upload. Increasing the build number alone will fail validation. A new version requires review before it can reach the App Store.
 
 Internal testers get a build at once. Production gets it after Google's review; a newer build replaces one still in review. The release is named after the store version, since the tag is internal.
 

@@ -14,9 +14,15 @@ import type { useTextLane } from '../text/use-text-lane'
 import type { useReverseProgress } from '../timing/reverse-store'
 import type { useClipReorder } from '../timing/use-clip-reorder'
 import type { useThumbnails } from '../use-thumbnails'
-import { drawTimeline, drawTimelineOverlay } from './draw-timeline'
+import {
+  drawPlayhead,
+  drawTimeline,
+  drawTimelineOverlay,
+} from './draw-timeline'
 import {
   appliedTrimDeltaUs,
+  MAX_PICTURE_STRETCH,
+  pictureMargin,
   pxToUs,
   type TimelineLayout,
   type TrimGrab,
@@ -25,9 +31,6 @@ import {
 import { useTimelinePaints } from './timeline-paints'
 import type { useDrawnTrack } from './use-drawn-track'
 import type { useThumbnailDetail } from './use-thumbnail-detail'
-
-const MAX_STRETCH = 1.1
-const ZOOM_MARGIN = 0.25
 
 export const useTimelinePicture = (input: {
   layout: TimelineLayout
@@ -111,7 +114,7 @@ export const useTimelinePicture = (input: {
   }, [paints])
 
   const anchorUs = useSharedValue(0)
-  const liveUs = useSharedValue(0)
+  const reachUs = useSharedValue(0)
   const drawnPxPerSecond = useSharedValue(() => pxPerSecond.get())
 
   const live = useDerivedValue(
@@ -126,36 +129,44 @@ export const useTimelinePicture = (input: {
     [track, selectedOverlayIndex, selectedTextIndex]
   )
 
+  const moveAnchor = (us: number) => {
+    'worklet'
+    if (Math.abs(us - anchorUs.get()) > reachUs.get()) anchorUs.set(us)
+  }
+
   useAnimatedReaction(
-    () => ({
-      us: playheadUs.get(),
-      live: live.get(),
-      scale: pxPerSecond.get(),
-      zooming: zooming.get(),
-    }),
-    (now) => {
-      if (now.live) {
-        liveUs.set(now.us)
-        drawnPxPerSecond.set(now.scale)
-        return
-      }
-      const stretch = now.scale / drawnPxPerSecond.get()
-      if (!now.zooming || stretch > MAX_STRETCH || stretch < 1 / MAX_STRETCH)
-        drawnPxPerSecond.set(now.scale)
-      const reachUs = now.zooming ? 0 : pxToUs(size.get().width / 2, now.scale)
-      if (Math.abs(now.us - anchorUs.get()) > reachUs) anchorUs.set(now.us)
+    () => {
+      const scale = pxPerSecond.get()
+      const width = size.get().width
+      return live.get() || zooming.get() ? 0 : pxToUs(width / 2, scale)
+    },
+    (reach) => {
+      const scale = pxPerSecond.get()
+      const stretch = scale / drawnPxPerSecond.get()
+      if (
+        live.get() ||
+        !zooming.get() ||
+        stretch > MAX_PICTURE_STRETCH ||
+        stretch < 1 / MAX_PICTURE_STRETCH
+      )
+        drawnPxPerSecond.set(scale)
+      reachUs.set(reach)
+      moveAnchor(playheadUs.get())
     }
+  )
+
+  useAnimatedReaction(
+    () => playheadUs.get(),
+    (us) => moveAnchor(us)
   )
 
   const content = useDerivedValue(() => {
     const screen = size.get().width
     const windowed = !live.get()
-    const margin = !windowed ? 0 : zooming.get() ? screen * ZOOM_MARGIN : screen
+    const margin = windowed ? pictureMargin(screen, zooming.get()) : 0
     const scale = drawnPxPerSecond.get()
     const width = screen + margin * 2
-    const viewUs = windowed
-      ? anchorUs.get()
-      : (trimViewUs.get() ?? liveUs.get())
+    const viewUs = trimViewUs.get() ?? anchorUs.get()
     const grab = trimGrab.get()
     const placed = drawnClips.get()
     const info = track.get()
@@ -205,6 +216,7 @@ export const useTimelinePicture = (input: {
     })
     return {
       picture: paints.recorder.finishRecordingAsPicture(),
+      playheadOnly: info.selectedIndex < 0 && filters.get().length === 0,
       viewUs,
       margin,
       windowed,
@@ -230,33 +242,42 @@ export const useTimelinePicture = (input: {
     paints.frameBounds.setXYWH(0, 0, width, layout.height)
     const canvas = paints.frameRecorder.beginRecording(paints.frameBounds)
     canvas.save()
-    canvas.translate(width / 2 + usToPx(drawn.viewUs - viewUs, scale), 0)
-    canvas.scale(scale / drawn.scale, 1)
-    canvas.translate(-width / 2 - drawn.margin, 0)
+    const stretch = scale / drawn.scale
+    canvas.translate(
+      usToPx(drawn.viewUs - viewUs, scale) +
+        width / 2 -
+        (width / 2 + drawn.margin) * stretch,
+      0
+    )
+    if (stretch !== 1) canvas.scale(stretch, 1)
     canvas.drawPicture(drawn.picture)
     canvas.restore()
-    if (drawn.windowed)
-      drawTimelineOverlay(canvas, {
-        width,
-        layout,
-        viewUs,
-        pxPerSecond: scale,
-        filters: filters.get(),
-        filterLabels: filterLabels.get(),
-        clips: drawnClips.get(),
-        selectedIndex: track.get().selectedIndex,
-        trim: {
-          index: trimGrab.get().index,
-          edge: trimGrab.get().edge,
-          deltaUs: appliedTrimDeltaUs(
-            trimGrab.get(),
-            drawnClips.get(),
-            trimDeltaUs.get()
-          ),
-        },
-        paints,
-        durationLabel: durationLabel.get(),
-      })
+    if (!drawn.windowed) return paints.frameRecorder.finishRecordingAsPicture()
+    if (drawn.playheadOnly) {
+      drawPlayhead(canvas, width, layout.height, paints)
+      return paints.frameRecorder.finishRecordingAsPicture()
+    }
+    drawTimelineOverlay(canvas, {
+      width,
+      layout,
+      viewUs,
+      pxPerSecond: scale,
+      filters: filters.get(),
+      filterLabels: filterLabels.get(),
+      clips: drawnClips.get(),
+      selectedIndex: track.get().selectedIndex,
+      trim: {
+        index: trimGrab.get().index,
+        edge: trimGrab.get().edge,
+        deltaUs: appliedTrimDeltaUs(
+          trimGrab.get(),
+          drawnClips.get(),
+          trimDeltaUs.get()
+        ),
+      },
+      paints,
+      durationLabel: durationLabel.get(),
+    })
     return paints.frameRecorder.finishRecordingAsPicture()
   }, [layout, paints, track])
 }

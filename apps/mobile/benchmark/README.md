@@ -44,28 +44,12 @@ Nothing is pushed to the phone for the suite: the projects travel inside the ben
 | `t07b_timelinePinch`         | 3          | Four two-finger pinches (zoom in and out)                                                                                                | The timeline frame metrics                                                                                 |
 | `t08_scrubSettle`            | 6          | A 700 ms drag, then letting go                                                                                                           | `scrubSettleMs` (finger stops to the last seek's frame), `scrubSeekAvgMs`                                  |
 | `t09_playAfterTap`           | 5          | Tapping Play, then Pause                                                                                                                 | `playTapMaxMs` + `playStartMaxMs` (tap to the player playing)                                              |
-| `t10_splitDeleteUndo`        | 4          | Edit, Split, Delete, Undo, Undo                                                                                                          | `editMaxMs` (store change to the timeline commit), `previewApplyMaxMs`                                     |
+| `t10_splitDeleteUndo`        | 4          | Select clip, Split, Delete, Undo, Undo                                                                                                   | `editMaxMs`, `editBufferMaxMs`, `editLatchMaxMs`, `editLatchAvgMs`, `previewApplyMaxMs`                    |
 | `t11_layeredScrub`           | 3          | Drags and a settle on Bench layered, then PSS                                                                                            | The drag and settle metrics, `pssMb`                                                                       |
 | `t12_export`                 | 1          | Exporting Bench simple at the default settings, up to 10 min                                                                             | `exportMaxMs`, `exportSaved` (1 when "Saved to gallery" showed)                                            |
 | `t13_coldStartCompiled`      | 8          | Cold start with the baseline profile compiled, as a store install gets it. Skipped unless the run passes `-e trimo.baselineProfile true` | Same as `t03`                                                                                              |
 
-The timeline is a Skia `SurfaceView`, which the platform's frame metrics don't see. `TimelineFramesMetric` counts its frames where they reach the screen: the drops of the `BufferTX` counter SurfaceFlinger writes for the timeline's layer inside each `bench:drag` window. The frame period comes from the `VSYNC-app` counter, not from the refresh rate the display reports (the Xiaomi 11T Pro reports 60 Hz and runs at 57.1).
-
-A gap of more than 1.5 periods between two latched frames is missing frames, and the metric says why:
-
-- `timelineDroppedFrames`: Frames missing while the UI thread was working or had queued a buffer. This is the number the "0 dropped frames" budget is about.
-- `timelineDwellMs`: Time without a frame while the UI thread was idle: the playhead sat snapped on a clip edge, or a pinch was at the zoom limit, so there was nothing to draw.
-- `timelineActivationMs`: From the start of the drag to its first frame: the pan gesture's activation distance.
-- `timelineTailMs`: From the last frame to the end of the window: the playhead clamped at the end of the timeline, or a fling that came to rest.
-- `timelineFps`: `displayHz` scaled by the share of frames that were not dropped. Idle time doesn't lower it.
-- `timelineFrameP99Ms`, `timelineFrameMaxMs`: Frame-to-frame times, without the idle gaps.
-- `timelineDoublePresents`: Choreographer frames in which the UI thread presented the timeline twice.
-- `previewFps`: Frames the video preview's layer showed per second of drag.
-- `traceLostCpus`: CPUs whose kernel trace buffer overflowed. Anything above 0 makes the iteration's frame numbers invalid, and `summarize.ts` says so under its table.
-
-The frame scenarios record with their own Perfetto config (`FRAMES` in `TrimoBenchmark.kt`): scheduling, graphics, input and view events only, with an 8 MB kernel buffer per CPU. Macrobenchmark's default config lost events on the Xiaomi's big cores, which showed up as frame gaps of 190–470 ms that never happened.
-
-`scrubSettleMs` measures from the end of `bench:gesture` to SurfaceFlinger's last preview buffer latch for the final seek. The busiest SurfaceView is the timeline. A frame already shown at the stop costs zero. Holding still for 300 ms only matters if lifting the finger triggers another seek. Missing markers or a missing final frame invalidate the run.
+See [timeline frame metrics](frame-metrics.md) for how to interpret edit latency, dropped frames and scrub settle time.
 
 A full pass takes about 25 minutes on a high-end phone. Test Lab gives it up to 45 minutes.
 

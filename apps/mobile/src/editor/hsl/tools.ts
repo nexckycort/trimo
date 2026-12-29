@@ -9,7 +9,9 @@ export const hslTools: Tool[] = [
     symbol: { ios: 'paintpalette', android: 'palette', web: 'palette' },
     scope: 'clip',
     order: 415,
-    panel: ClipHslPanel,
+    get panel() {
+      return ClipHslPanel
+    },
     snapPoints: [300, 470],
   },
 ]

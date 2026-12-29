@@ -110,3 +110,10 @@ const reopenMine = async (app: App, device: Device, screen: Screen) => {
   await expect(screen.getByTestId('timecode')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('text-template-tab-mine').tap()
 }
+
+test('a message bubble can be applied and replaced', async ({ screen }) => {
+  await screen.getByTestId('text-template-message').tap()
+  await expect(screen.getByTestId('text-template-message')).toBeSelected()
+  await screen.getByTestId('text-template-impact').tap()
+  await expect(screen.getByTestId('text-template-impact')).toBeSelected()
+})

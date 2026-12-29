@@ -38,7 +38,7 @@ data class EngineStabilize(val uri: String, val file: Stabilization? = null)
 
 data class EngineFilterSegment(val startUs: Long, val endUs: Long, val kind: String, val intensity: Float)
 
-data class EngineTextBox(val color: Int, val radius: Float, val lines: Boolean) {
+data class EngineTextBox(val color: Int, val radius: Float, val lines: Boolean, val tail: Boolean = false) {
   companion object {
     val CLASSIC = EngineTextBox(Color.argb(140, 0, 0, 0), 0.25f, false)
 
@@ -46,6 +46,7 @@ data class EngineTextBox(val color: Int, val radius: Float, val lines: Boolean) 
       color = Color.parseColor(b.getString("color")),
       radius = b.getDouble("radius").toFloat(),
       lines = b.getBoolean("lines"),
+      tail = b.optBoolean("tail"),
     )
   }
 }
@@ -188,7 +189,7 @@ data class EngineTimeline(
   )
 
   companion object {
-    const val SCHEMA_VERSION = 15
+    const val SCHEMA_VERSION = 16
 
     fun parse(json: String, visualExport: Boolean = false): EngineTimeline {
       val root = JSONObject(json)
@@ -201,10 +202,12 @@ data class EngineTimeline(
         fps = canvasJson.getInt("fps").coerceAtLeast(1),
       )
       val segments = root.getJSONArray("segments").objects().map { s ->
+        val kind = s.getString("kind")
+        require(kind == "image" || kind == "video")
         EngineSegment(
           clipId = s.getString("clipId"),
           uri = s.getString("uri"),
-          isImage = s.getString("kind") == "image",
+          isImage = kind == "image",
           startUs = s.getDouble("startUs").toLong(),
           inUs = s.getDouble("inUs").toLong(),
           outUs = s.getDouble("outUs").toLong(),
@@ -227,7 +230,10 @@ data class EngineTimeline(
           enhanceVoice = s.getBoolean("enhanceVoice"),
           mask = EngineMask.parse(s.optJSONObject("mask")),
         )
-      }.filter { it.durationUs > 0 }
+      }.onEach {
+        require(it.startUs >= 0 && it.inUs >= 0 && it.durationUs > 0)
+        require(it.isImage || it.outUs <= it.sourceDurationUs)
+      }
       TextFonts.register(root.optJSONObject("fonts"), visualExport)
       if (visualExport) segments.mapNotNull { it.look.lut?.uri }.distinct().forEach(CubeLuts::prepareExport)
       val texts = root.getJSONArray("texts").objects().map(EngineText::parse)

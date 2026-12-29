@@ -231,7 +231,13 @@ export const Clip = Schema.Struct({
   transition: Schema.optionalKey(Schema.NullOr(Transition)),
   animIn: Schema.optionalKey(Schema.NullOr(ClipAnimation)),
   animOut: Schema.optionalKey(Schema.NullOr(ClipAnimation)),
-}).check(ascendingRange)
+}).check(
+  ascendingRange,
+  Schema.makeFilter(
+    (clip: { inUs: number; outUs: number; speed: number }) =>
+      Math.round((clip.outUs - clip.inUs) / clip.speed) > 0
+  )
+)
 export type Clip = typeof Clip.Type
 
 export const TextKeyframe = Schema.Struct({
@@ -310,6 +316,7 @@ export const TextBox = Schema.Struct({
   color: HexColor,
   radius: Unit,
   lines: Schema.Boolean,
+  tail: Schema.optionalKey(Schema.Boolean),
 })
 export type TextBox = typeof TextBox.Type
 
@@ -413,7 +420,20 @@ export const VoiceActivity = Schema.Struct({
       )
     )
   ),
-})
+}).check(
+  Schema.makeFilter(
+    (activity: {
+      fromUs: number
+      toUs: number
+      ranges: readonly { startUs: number; endUs: number }[]
+    }) =>
+      activity.fromUs <= activity.toUs &&
+      activity.ranges.every(
+        (range) =>
+          range.startUs >= activity.fromUs && range.endUs <= activity.toUs
+      )
+  )
+)
 export type VoiceActivity = typeof VoiceActivity.Type
 
 export const AudioClip = Schema.Struct({

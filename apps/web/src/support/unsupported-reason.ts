@@ -12,7 +12,12 @@ export const unsupportedReason = (scope: {
     !('gpu' in scope.navigator)
   )
     return 'browser'
-  if (!scope.crossOriginIsolated) return 'isolation'
+  if (
+    !scope.crossOriginIsolated ||
+    !('SharedArrayBuffer' in scope) ||
+    typeof scope.SharedArrayBuffer !== 'function'
+  )
+    return 'isolation'
   return undefined
 }
 

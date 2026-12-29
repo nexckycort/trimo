@@ -1,11 +1,13 @@
 import {
   type Canvas,
+  isGalleryUri,
   type MediaUser,
   type Project,
   toEngineTimeline,
   usersOfMedia,
 } from '@trimo/core'
 import { media, Spacing } from '@trimo/theme'
+import { File } from 'expo-file-system'
 import { type ReactNode, type RefObject, useEffect, useState } from 'react'
 import {
   Platform,
@@ -20,12 +22,13 @@ import { PreviewView, type PreviewViewRef } from 'trimo-engine'
 import { strings } from '@/i18n/strings'
 import { reportError } from '@/lib/nexo'
 import { createStyles } from '@/theme/use-theme'
-import { useMissingMedia } from './missing-media-store'
+import { missingPreviewProxies, needsMediaRefresh } from './media-refresh'
+import { refreshMissingMedia, useMissingMedia } from './missing-media-store'
 import { StageInsetContext, stageInset } from './preview-stage'
 import { useTimelineRevision } from './preview-sync'
 import { markTimelineApplied } from './preview-sync-store'
 import { previewTimeline } from './preview-timeline'
-import { useProxies } from './proxy-store'
+import { forgetProxies, useProxies } from './proxy-store'
 import { useStabilization } from './stabilize/stabilize-store'
 import type { Playback } from './use-playback'
 import { withoutMissing } from './without-missing'
@@ -53,7 +56,7 @@ export function Preview({
   chrome?: ReactNode
   children?: ReactNode
 }) {
-  const { onTimeUpdate, onEnded } = playback
+  const { onTimeUpdate, onEnded, onInterrupted } = playback
   const proxyUris = useProxies((state) => state.uris)
   const stabilizationUris = useStabilization((state) => state.uris)
   const [adoptedUris, setAdoptedUris] = useState(proxyUris)
@@ -107,8 +110,9 @@ export function Preview({
           style={StyleSheet.absoluteFill}
           timeline={timeline}
           timelineRevision={revision}
-          onTimeUpdate={(event) => onTimeUpdate(event.nativeEvent.timeUs)}
+          onTimeUpdate={(event) => onTimeUpdate(event.nativeEvent)}
           onPlaybackEnded={onEnded}
+          onPlaybackInterrupted={onInterrupted}
           onTimelineError={(event) => {
             reportError(new Error(event.nativeEvent.message), {
               area: 'engine-timeline',
@@ -116,9 +120,34 @@ export function Preview({
             setFailedTimeline(timeline)
           }}
           onError={(event) => {
-            reportError(new Error(event.nativeEvent.message), {
-              area: 'engine-preview',
-            })
+            const { message, uris } = event.nativeEvent
+            const error = new Error(message)
+            const tags = { area: 'engine-preview' }
+            if (needsMediaRefresh(message)) {
+              const assets = Object.values(project.assets)
+              const gone = missingPreviewProxies(
+                Object.keys(project.assets),
+                adoptedUris,
+                useProxies.getState().uris,
+                (uri) => new File(uri).exists
+              )
+              if (gone.size) forgetProxies(gone)
+              void refreshMissingMedia(project.assets, true).then(
+                (unreadable) =>
+                  reportError(error, tags, {
+                    reportedSources: uris.length,
+                    gallerySources: assets.filter((asset) =>
+                      isGalleryUri(asset.uri)
+                    ).length,
+                    unreadableGallerySources:
+                      unreadable.filter(isGalleryUri).length,
+                    missingLocalSources: unreadable.filter((uri) =>
+                      uri.startsWith('file://')
+                    ).length,
+                    missingProxies: gone.size,
+                  })
+              )
+            } else reportError(error, tags)
             setProblem({
               timeline,
               detail: event.nativeEvent.message,
@@ -136,7 +165,11 @@ export function Preview({
         ) : null}
         <StageInsetContext value={inset}>{children}</StageInsetContext>
         {lost ? (
-          <MissingMediaProblem missing={lost} onReplace={onReplaceMissing} />
+          <MissingMediaProblem
+            local={missing.uris.some((uri) => uri.startsWith('file://'))}
+            missing={lost}
+            onReplace={onReplaceMissing}
+          />
         ) : null}
         {!lost && problem.timeline === timeline ? (
           <PreviewProblem
@@ -158,9 +191,11 @@ export function Preview({
 }
 
 function MissingMediaProblem({
+  local,
   missing,
   onReplace,
 }: {
+  local: boolean
   missing: MediaUser
   onReplace: ((user: MediaUser) => void) | undefined
 }) {
@@ -168,9 +203,11 @@ function MissingMediaProblem({
   return (
     <PreviewProblem
       title={
-        Platform.OS === 'ios'
-          ? strings.editor.missingFromPhotos
-          : strings.editor.missingFromGallery
+        local
+          ? strings.export.localMissingTitle
+          : Platform.OS === 'ios'
+            ? strings.editor.missingFromPhotos
+            : strings.editor.missingFromGallery
       }
       detail={
         missing.scope === 'audio'

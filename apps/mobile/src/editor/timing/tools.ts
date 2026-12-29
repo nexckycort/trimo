@@ -41,7 +41,9 @@ export const timingTools: Tool[] = [
     scope: 'clip',
     order: 110,
     isEnabled: isVideoSelected,
-    panel: ClipSpeedPanel,
+    get panel() {
+      return ClipSpeedPanel
+    },
   },
   {
     id: 'clip.reverse',

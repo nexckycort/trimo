@@ -1,7 +1,7 @@
 import type { Ref } from 'react'
 import type { ViewProps } from 'react-native'
 
-export type TimeUpdateEvent = { timeUs: number }
+export type TimeUpdateEvent = { timeUs: number; advancing?: boolean }
 
 export type TimelineErrorEvent = { message: string }
 
@@ -30,6 +30,7 @@ export type AudioEnergy = {
 export type BeatProgressEvent = { progress: number }
 
 export type ExportVideoOptions = {
+  allowFileFallback?: boolean
   width: number
   height: number
   fps: number
@@ -76,7 +77,11 @@ export type LoudnessReading = {
   momentary: number[]
 }
 
-export type ExportVideoResult = { uri: string; fileUri: string }
+export type ExportVideoResult = {
+  uri: string
+  fileUri: string
+  destination?: 'temporary'
+}
 
 export type VideoProbe = { durationUs: number; width: number; height: number }
 
@@ -126,6 +131,7 @@ export type PreviewViewProps = ViewProps & {
   timelineRevision?: number
   onTimeUpdate?: (event: { nativeEvent: TimeUpdateEvent }) => void
   onPlaybackEnded?: () => void
+  onPlaybackInterrupted?: () => void
   onTimelineError?: (event: { nativeEvent: TimelineErrorEvent }) => void
   onError?: (event: { nativeEvent: PreviewErrorEvent }) => void
   onTimelineApplied?: (event: { nativeEvent: TimelineAppliedEvent }) => void

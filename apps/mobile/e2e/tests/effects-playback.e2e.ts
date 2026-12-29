@@ -72,10 +72,20 @@ for (const scenario of [
     await expect(screen.getByRole('button', 'Sparkle')).toBeSelected()
     await screen.getByRole('button', 'Done').tap()
     const preview = screen.getByTestId('preview')
-    const playToEnd = async () => {
+    const toggle = await box(screen.getByRole('button', 'Play'))
+    const playToEnd = async (pauseForSample = false) => {
       await screen.getByRole('button', 'Play').tap()
       await expect(timecode).toHaveValue(/^00:1[89] \/ /, { timeout: 60_000 })
+      if (pauseForSample) {
+        await screen.tapAt({
+          x: toggle.x + toggle.width / 2,
+          y: toggle.y + toggle.height / 2,
+        })
+        await expect(screen.getByRole('button', 'Play')).toBeVisible()
+        await expect(timecode).toHaveValue(/^00:1[89] \/ /)
+      }
       const afterCut = await preview.screenshot('after-cut')
+      if (pauseForSample) await screen.getByRole('button', 'Play').tap()
       await expect(timecode).toHaveValue(/^00:2[01] \/ /)
       await expect(screen.getByRole('button', 'Play')).toBeVisible({
         timeout: 10_000,
@@ -85,7 +95,7 @@ for (const scenario of [
     }
     const { ended, moved } = await playToEnd()
     if (moved <= 0.005) {
-      const again = await playToEnd()
+      const again = await playToEnd(true)
       expect(again.moved).toBeGreaterThan(0.005)
       expect(pixelDifference(ended, again.ended)).toBeLessThan(0.005)
     }

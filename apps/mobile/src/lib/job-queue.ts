@@ -17,12 +17,16 @@ type Distances = () => ReadonlyMap<string, number>
 
 const NO_DISTANCES: Distances = () => new Map()
 
+const DEFAULT_OWNER = Symbol()
+
 export const createJobQueue = () => {
   const pending: Job[] = []
-  const state = { running: false, held: false, distances: NO_DISTANCES }
+  const holds = new Set<symbol>()
+  const state = { running: false, distances: NO_DISTANCES }
 
   const next = () => {
-    const ready = state.held ? pending.filter((job) => job.rank === 0) : pending
+    const ready =
+      holds.size > 0 ? pending.filter((job) => job.rank === 0) : pending
     const rank = ready.reduce((best, job) => Math.min(best, job.rank), Infinity)
     const urgent = ready.filter((job) => job.rank === rank)
     if (urgent.length < 2) return urgent[0]
@@ -53,8 +57,12 @@ export const createJobQueue = () => {
         })
         drain()
       }),
-    hold: (held: boolean) => {
-      state.held = held
+    hold: (held: boolean, owner: symbol = DEFAULT_OWNER) => {
+      if (held) {
+        holds.add(owner)
+        return
+      }
+      if (!holds.delete(owner) || holds.size > 0) return
       drain()
     },
     sortBy: (distances: Distances) => {
@@ -70,7 +78,7 @@ export const backgroundJobs = createJobQueue()
 
 export const thumbnailJobs = createJobQueue()
 
-export const holdBackgroundWork = (held: boolean) => {
-  backgroundJobs.hold(held)
-  thumbnailJobs.hold(held)
+export const holdBackgroundWork = (held: boolean, owner?: symbol) => {
+  backgroundJobs.hold(held, owner)
+  thumbnailJobs.hold(held, owner)
 }

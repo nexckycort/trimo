@@ -1,24 +1,12 @@
-import { useEffect } from 'react'
 import { Text } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { createStyles } from '@/theme/use-theme'
 import { useToast } from './toast-store'
 import { font, motion, radius, space } from './tokens'
 
-const TOAST_MS = 2500
-
 export function Toaster() {
   const styles = useStyles()
   const current = useToast((state) => state.current)
-
-  useEffect(() => {
-    if (!current) return undefined
-    const timer = setTimeout(
-      () => useToast.setState({ current: null }),
-      TOAST_MS
-    )
-    return () => clearTimeout(timer)
-  }, [current])
 
   if (!current) return null
   return (

@@ -77,6 +77,13 @@ export const IDLE_RANGE_DRAG: RangeDrag = {
   guideUs: null,
 }
 
+export const MAX_PICTURE_STRETCH = 1.1
+
+export const pictureMargin = (width: number, zooming: boolean) => {
+  'worklet'
+  return Math.ceil((width / 2) * (zooming ? MAX_PICTURE_STRETCH - 1 : 1))
+}
+
 export const usToPx = (us: number, pxPerSecond: number) => {
   'worklet'
   return (us / 1_000_000) * pxPerSecond
@@ -282,6 +289,17 @@ export const clipEdgeNearUs = (
     if (clip.startUs >= timeUs) break
   }
   return Math.abs(edgeUs - timeUs) <= thresholdUs ? edgeUs : null
+}
+
+export type EdgeSnap = 'free' | 'snapped' | number
+
+export const edgeSnapState = (
+  previous: EdgeSnap,
+  edgeUs: number | null
+): EdgeSnap => {
+  'worklet'
+  if (edgeUs === null) return 'free'
+  return edgeUs === previous ? previous : 'snapped'
 }
 
 const FIT_FRACTION = 0.9

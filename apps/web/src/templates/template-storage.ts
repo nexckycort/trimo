@@ -14,6 +14,7 @@ import {
   TEMPLATES_DIR,
 } from '@/projects/project-storage'
 import { loadProjects, PROJECTS_DIR } from '@/projects/projects-store'
+import { projectMedia, writeMediaReferences } from '@/storage/media-references'
 import {
   listFiles,
   readText,
@@ -31,7 +32,11 @@ const sourcePath = (projectId: string) =>
 
 export const saveTemplate = async (template: Template) => {
   void requestPersistence()
-  await writeText(templatePath(template.id), encodeTemplate(template))
+  await writeMediaReferences(
+    templatePath(template.id),
+    encodeTemplate(template),
+    projectMedia(template.project)
+  )
 }
 
 export const saveAsTemplate = async (

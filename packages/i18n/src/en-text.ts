@@ -173,6 +173,7 @@ export const enText = {
       'Your templates and favorites were saved by a newer version of Trimo. Update it to use them.',
     names: {
       title: 'Title',
+      message: 'Message',
       impact: 'Impact',
       vlog: 'Vlog',
       pastel: 'Pastel',

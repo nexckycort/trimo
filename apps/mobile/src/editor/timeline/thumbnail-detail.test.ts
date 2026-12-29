@@ -1,6 +1,10 @@
 import { expect, test } from 'bun:test'
 import { createProject, insertClips, layoutClips } from '@trimo/core'
-import { detailRanges, detailStepUs } from './thumbnail-detail'
+import {
+  detailRanges,
+  detailStepUs,
+  loadDetailImages,
+} from './thumbnail-detail'
 
 const clipsOf = (...assets: [id: string, durationUs: number][]) =>
   layoutClips(
@@ -28,6 +32,10 @@ test('a zoomed-out timeline needs no detail thumbnails', () => {
 })
 
 test('the detail step follows the tile width down to a quarter second', () => {
+  expect(detailStepUs(111.99)).toBeNull()
+  expect(detailStepUs(112)).toBe(500_000)
+  expect(detailStepUs(223.99)).toBe(500_000)
+  expect(detailStepUs(224)).toBe(250_000)
   expect(detailStepUs(150)).toBe(500_000)
   expect(detailStepUs(600)).toBe(250_000)
   expect(detailStepUs(1800)).toBe(250_000)
@@ -60,4 +68,27 @@ test('detail excludes a clip touching the left boundary but keeps fractional ove
     { assetId: 'a', startUs: 9_500_000, count: 1 },
     { assetId: 'b', startUs: 0, count: 5 },
   ])
+})
+
+test('obsolete zoom requests skip generation and decoding', async () => {
+  const calls: string[] = []
+  const generate = async () => {
+    calls.push('generate')
+    return ['frame']
+  }
+  const decode = async (uris: string[]) => {
+    calls.push('decode')
+    return uris
+  }
+  expect(await loadDetailImages(() => false, generate, decode)).toEqual([])
+  expect(calls).toEqual([])
+  const state = { revision: 1 }
+  const stale = loadDetailImages(() => state.revision === 1, generate, decode)
+  state.revision++
+  expect(await stale).toEqual([])
+  expect(calls).toEqual(['generate'])
+  expect(
+    await loadDetailImages(() => state.revision === 2, generate, decode)
+  ).toEqual(['frame'])
+  expect(calls).toEqual(['generate', 'generate', 'decode'])
 })

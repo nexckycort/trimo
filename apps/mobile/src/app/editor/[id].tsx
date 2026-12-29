@@ -1,5 +1,5 @@
 import { insertClips, projectDurationUs } from '@trimo/core'
-import { decodeHistory } from '@trimo/core/undo-history'
+import { decodeHistory, recoverPreviousProject } from '@trimo/core/undo-history'
 import { randomUUID } from 'expo-crypto'
 import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -16,9 +16,10 @@ import { TOOLS } from '@/editor/tools/registry'
 import { useToolStore } from '@/editor/tools/tool-store'
 import { takeFreshProject } from '@/lib/busy'
 import { reportError } from '@/lib/nexo'
-import { loadProject, readHistory } from '@/lib/project-storage'
+import { loadProject, readHistory, recoveryCopy } from '@/lib/project-storage'
 import { flushSave } from '@/lib/save-queue'
 import { readSession, startEditing, stopEditing } from '@/lib/session-storage'
+import { RecoverCopy } from '@/projects/recover-copy'
 import { takeInsertion } from '@/shared-media/pending-insertion'
 
 export default function EditorRoute() {
@@ -26,6 +27,10 @@ export default function EditorRoute() {
   const [opened, setOpened] = useState<
     | { status: 'Loading' | 'Missing' | 'Corrupt' | 'FromNewerVersion' }
     | { status: 'Ok'; view: EditorView }
+    | {
+        status: 'Recoverable'
+        previous: NonNullable<ReturnType<typeof recoverPreviousProject>>
+      }
   >({ status: 'Loading' })
 
   useEffect(() => {
@@ -38,30 +43,38 @@ export default function EditorRoute() {
           readHistory(params.id).catch(() => null),
         ])
       )
-      .then(([result, session, history]) => {
+      .then(async ([result, session, history]) => {
         if (!active) return
+        if (result._tag === 'Corrupt') {
+          const previous = await recoveryCopy(
+            params.id,
+            recoverPreviousProject(history, params.id)
+          )
+          if (!active) return
+          if (previous) return setOpened({ status: 'Recoverable', previous })
+        }
         if (result._tag !== 'Ok') return setOpened({ status: result._tag })
         const added = takeInsertion(params.id)
         const restored = restoreSession(session, result.project, TOOLS)
-        const endUs = projectDurationUs(result.project)
         const view =
           added.length === 0
             ? restored
             : {
                 ...FRESH_VIEW,
                 pxPerSecond: restored.pxPerSecond,
-                playheadUs: endUs,
+                playheadUs: projectDurationUs(result.project),
               }
         const editor = useEditor.getState()
         editor.open(result.project, decodeHistory(history, result.project))
-        editor.edit((project) =>
-          insertClips(
-            project,
-            added.map((asset) => ({ clipId: randomUUID(), asset })),
-            endUs
+        if (added.length > 0)
+          editor.edit((project) =>
+            insertClips(
+              project,
+              added.map((asset) => ({ clipId: randomUUID(), asset })),
+              view.playheadUs
+            )
           )
-        )
-        editor.setSelection(view.selection)
+        if (view.selection) editor.setSelection(view.selection)
         useToolStore.setState({ menu: view.menu, panelId: view.panelId })
         startEditing(params.id)
         setOpened({ status: 'Ok', view })
@@ -78,5 +91,11 @@ export default function EditorRoute() {
   useEffect(() => stopEditing, [])
 
   if (opened.status === 'Ok') return <EditorScreen view={opened.view} />
+  if (opened.status === 'Recoverable')
+    return (
+      <OpenStatus status='Corrupt'>
+        <RecoverCopy previous={opened.previous} />
+      </OpenStatus>
+    )
   return <OpenStatus status={opened.status} />
 }

@@ -65,7 +65,9 @@ export const filterTools: Tool[] = [
     symbol: SYMBOL,
     scope: 'clip',
     order: 400,
-    panel: FilterPanel,
+    get panel() {
+      return FilterPanel
+    },
   },
   {
     id: 'filter.kind',
@@ -73,7 +75,9 @@ export const filterTools: Tool[] = [
     symbol: SYMBOL,
     scope: 'filter',
     order: 100,
-    panel: FilterSegmentPanel,
+    get panel() {
+      return FilterSegmentPanel
+    },
   },
   deleteTool('filter', 1000, deleteFilterSegment),
 ]

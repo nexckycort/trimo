@@ -12,7 +12,9 @@ export const stickerTools: Tool[] = [
     scope: 'menu:text',
     order: 300,
     isEnabled: (state) => projectDurationUs(state.project) >= MIN_CLIP_US,
-    panel: StickerPanel,
+    get panel() {
+      return StickerPanel
+    },
   },
   {
     id: 'text.emoji',
@@ -21,7 +23,9 @@ export const stickerTools: Tool[] = [
     scope: 'menu:text',
     order: 310,
     isEnabled: (state) => projectDurationUs(state.project) >= MIN_TEXT_US,
-    panel: EmojiPanel,
+    get panel() {
+      return EmojiPanel
+    },
     snapPoints: [340],
   },
 ]

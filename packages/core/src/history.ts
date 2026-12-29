@@ -6,9 +6,26 @@ export type History<T> = {
 
 export const HISTORY_LIMIT = 100
 
+const snapshots = new WeakSet<object>()
+
+const freezeSnapshot = <T>(value: T): T => {
+  if (value === null || typeof value !== 'object' || snapshots.has(value))
+    return value
+  const prototype = Object.getPrototypeOf(value)
+  if (
+    prototype !== Object.prototype &&
+    prototype !== Array.prototype &&
+    prototype !== null
+  )
+    return value
+  snapshots.add(value)
+  Object.values(value).forEach(freezeSnapshot)
+  return Object.freeze(value)
+}
+
 export const createHistory = <T>(present: T): History<T> => ({
   past: [],
-  present,
+  present: freezeSnapshot(present),
   future: [],
 })
 
@@ -16,7 +33,7 @@ export const commit = <T>(history: History<T>, next: T): History<T> => {
   if (next === history.present) return history
   return {
     past: [...history.past, history.present].slice(-HISTORY_LIMIT),
-    present: next,
+    present: freezeSnapshot(next),
     future: [],
   }
 }
@@ -26,7 +43,7 @@ export const undo = <T>(history: History<T>): History<T> => {
   if (previous === undefined) return history
   return {
     past: history.past.slice(0, -1),
-    present: previous,
+    present: freezeSnapshot(previous),
     future: [history.present, ...history.future],
   }
 }
@@ -36,7 +53,7 @@ export const redo = <T>(history: History<T>): History<T> => {
   if (next === undefined) return history
   return {
     past: [...history.past, history.present],
-    present: next,
+    present: freezeSnapshot(next),
     future: history.future.slice(1),
   }
 }

@@ -6,12 +6,13 @@ import type { AudioSpan } from './schedule.ts'
 export function gainAt(span: AudioSpan, frame: number) {
   const fromStart = frame - span.start
   const toEnd = span.end - frame - 1
+  const fadeIn = Math.max(span.fadeIn, span.crossIn)
+  const fadeOut = Math.max(span.fadeOut, span.crossOut)
+  const outgoing = span.crossOut >= span.fadeOut ? toEnd + 1 : toEnd
   return (
     span.gain *
-    (fromStart < span.fadeIn ? fromStart / span.fadeIn : 1) *
-    (toEnd < span.fadeOut ? toEnd / span.fadeOut : 1) *
-    (fromStart < span.crossIn ? fromStart / span.crossIn : 1) *
-    (toEnd < span.crossOut ? (toEnd + 1) / span.crossOut : 1)
+    (fromStart < fadeIn ? fromStart / fadeIn : 1) *
+    (outgoing < fadeOut ? outgoing / fadeOut : 1)
   )
 }
 

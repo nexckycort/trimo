@@ -12,6 +12,13 @@ export const adb = (device: Device, ...args: string[]) =>
 export const density = (device: Device) =>
   Number(/(\d+)\s*$/.exec(adb(device, 'shell', 'wm', 'density'))?.[1]) / 160
 
+export const setReadingTime = (device: Device, ms: number) =>
+  adb(
+    device,
+    'shell',
+    `settings put secure accessibility_interactive_ui_timeout_ms ${ms}`
+  )
+
 export const clearLog = (device: Device) => adb(device, 'logcat', '-c')
 
 export const playbackErrors = (device: Device) =>

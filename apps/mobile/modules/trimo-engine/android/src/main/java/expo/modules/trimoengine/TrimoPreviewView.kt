@@ -28,12 +28,13 @@ import kotlin.math.max
 class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   val onTimeUpdate by EventDispatcher()
   val onPlaybackEnded by EventDispatcher()
+  val onPlaybackInterrupted by EventDispatcher()
   val onTimelineError by EventDispatcher()
   val onError by EventDispatcher()
   val onTimelineApplied by EventDispatcher()
 
   private val timeUpdate by lazy(LazyThreadSafetyMode.NONE) { onTimeUpdate }
-  private val timePayload = HashMap<String, Any>(2)
+  private val timePayload = PreviewTimePayload()
 
   private val surfaceView = SurfaceView(context)
   private val handler = Handler(Looper.getMainLooper())
@@ -78,7 +79,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
 
   private val playback = PreviewPlayback(
     handler, { player }, { live?.timeline?.durationUs ?: 0L }, ::emitTime,
-    { if (!scrubbing && !seekInFlight) seek((it + 1) * 1000.0) },
+    { !scrubbing && !seekInFlight }, { seek((it + 1) * 1000.0) },
     { onPlaybackEnded(emptyMap<String, Any>()) },
   )
 
@@ -206,9 +207,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     if (!hasComposition) return applyTimeline()
     val shown = live
     val next = parsed.withRealtimeMattes()
-    if (shown != null && !timelineDirty && !building && shown.accepts(next)) {
-      trace("accepted")
-      val replays = shown.update(next)
+    val replays = if (timelineDirty || building) null else shown?.updateIfCompatible(next)
+    if (replays != null) {
       trace("updated")
       return redraw(replays)
     }
@@ -225,6 +225,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   fun play() {
+    if (isAttachedToWindow && windowVisibility != View.VISIBLE) return interrupt()
     trace("play")
     EngineTrace.begin("play")
     setScrubbing(false)
@@ -240,10 +241,16 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     player?.pause()
   }
 
+  private fun interrupt() {
+    pause()
+    onPlaybackInterrupted(emptyMap<String, Any>())
+  }
+
   fun seek(timeUs: Double) {
     val targetMs = ceil(timeUs / 1000.0).toLong().coerceAtLeast(0L)
     if (scrubbing) {
       EngineActivity.proxyWindow.scrub(SystemClock.uptimeMillis())
+      scrubPacing.moved()
       scrubTarget.positionMs = targetMs
     }
     if (isShowing(targetMs)) {
@@ -332,6 +339,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   override fun onWindowVisibilityChanged(visibility: Int) {
     super.onWindowVisibilityChanged(visibility)
     if (visibility == View.VISIBLE && timelineDirty) handler.post(applyPending)
+    // Detaching also reports the view as hidden, but the window keeps its visibility.
+    if (windowVisibility != View.VISIBLE) interrupt()
   }
 
   override fun onDetachedFromWindow() {
@@ -345,22 +354,19 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
       View.MeasureSpec.getSize(heightMeasureSpec),
     )
     val (w, h) = fitToCanvas(timeline?.canvas, measuredWidth, measuredHeight)
-    surfaceView.measure(
-      View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-      View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY),
-    )
+    measureSurface(w, h)
   }
+
+  private fun measureSurface(width: Int, height: Int) = surfaceView.measure(
+    View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
+  )
 
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
     val width = r - l
     val height = b - t
     val (w, h) = fitToCanvas(timeline?.canvas, width, height)
-    if (surfaceView.measuredWidth != w || surfaceView.measuredHeight != h) {
-      surfaceView.measure(
-        View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-        View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY),
-      )
-    }
+    if (surfaceView.measuredWidth != w || surfaceView.measuredHeight != h) measureSurface(w, h)
     val left = (width - w) / 2
     val top = (height - h) / 2
     surfaceView.layout(left, top, left + w, top + h)
@@ -561,10 +567,9 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     onError(mapOf("message" to previewErrorMessage(error), "uris" to emptyList<String>()))
   }
 
-  private fun emitTime(positionMs: Long) {
+  private fun emitTime(positionMs: Long, advancing: Boolean? = null) {
     lastPositionMs = positionMs
-    timePayload["timeUs"] = positionMs * 1000.0
-    timeUpdate(timePayload)
+    timeUpdate(timePayload.at(positionMs, advancing))
   }
 
   private companion object {

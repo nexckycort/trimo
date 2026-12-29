@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the Media3 classes the app ships against a fake OpenGL that reuses deleted names, as drivers do.
-# It covers media3-patch/frame-dropping-shader-program.patch and multiple-input-video-graph.patch: on a device both fail as races.
+# It covers frame-dropping-shader-program.patch, multiple-input-video-graph.patch, audio-graph-input-audio-sink.patch
+# and sequence-renderers-factory.patch in media3-patch: on a device they all fail as races.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -16,7 +17,7 @@ version="$(sed -nE "s/^def media3Version = '(.*)'$/\1/p" "$ENGINE/build.gradle")
 android_jar="$(ls "${ANDROID_HOME:-$HOME/Android/Sdk}"/platforms/android-*/android.jar | sort -V | tail -n 1)"
 
 classpath=""
-for module in common effect; do
+for module in common effect exoplayer transformer decoder; do
   revision="$(sed -nE "s/.*\[.*\b$module: ([0-9]+).*\]\.each.*/\1/p" "$ENGINE/build.gradle")"
   aar="$ENGINE/maven/androidx/media3/media3-$module/$version-trimo.$revision/media3-$module-$version-trimo.$revision.aar"
   if [ -z "$revision" ]; then
@@ -36,6 +37,6 @@ done
 classpath="$classpath:$android_jar"
 
 find "$HERE" -name '*.java' -print0 | xargs -0 javac -nowarn -d "$WORK/out" -cp "$classpath"
-for test in FrameDroppingLanesTest LayeredGraphEndTest; do
-  java -cp "$WORK/out$classpath" "androidx.media3.effect.$test"
+for test in effect.FrameDroppingLanesTest effect.LayeredGraphEndTest transformer.ShortTailAudioTest transformer.GapAfterSeekTest; do
+  java -cp "$WORK/out$classpath" "androidx.media3.$test"
 done

@@ -41,11 +41,9 @@ flow('the export dialog adapts to each format', async (page) => {
   await limit.selectOption({ label: 'Custom…' })
   await dialog.getByRole('spinbutton', { name: 'Limit in MB' }).fill('0.25')
   await dialog.getByText(/This limit is too small/).waitFor()
-  expect(
-    await dialog
-      .getByRole('button', { name: 'Export', exact: true })
-      .isEnabled()
-  ).toBe(true)
+  await dialog
+    .getByRole('button', { name: 'Export', exact: true, disabled: false })
+    .waitFor()
   await dialog.getByRole('spinbutton', { name: 'Limit in MB' }).fill('2')
   await dialog.getByText(copy.sizeLimitHint).waitFor()
   expect(await description(dialog).textContent()).not.toBe(before)

@@ -36,6 +36,26 @@ test('late PCM skips frames the consumer already missed', () => {
   expect([...ring.left]).toEqual([0, 0, 3, 0])
 })
 
+test('PCM writes cannot skip or republish unread frames', () => {
+  const ring = createRing(4, 0)
+  const samples = Float32Array.of(1, 2)
+  expect(() => writeRing(ring, 1, samples, samples)).toThrow(RangeError)
+  expect(writeRing(ring, 0, samples, samples)).toBe(2)
+  writeRing(ring, 0, Float32Array.of(3), Float32Array.of(3))
+  expect([...ring.left]).toEqual([1, 2, 0, 0])
+  expect(() => createRing(4, 2 ** 31)).toThrow(RangeError)
+})
+
+test('an overlapping clip fade shares the longer transition ramp', () => {
+  const outgoing = { ...span, end: 30, fadeOut: 2, crossOut: 4 }
+  const incoming = { ...span, start: 26, end: 36, fadeIn: 2, crossIn: 4 }
+  for (let frame = 26; frame < 30; frame++)
+    expect(gainAt(outgoing, frame) + gainAt(incoming, frame)).toBe(1)
+
+  expect(gainAt({ ...incoming, fadeIn: 8 }, 28)).toBe(0.25)
+  expect(gainAt({ ...outgoing, fadeOut: 8 }, 27)).toBe(0.25)
+})
+
 test('gain applies both fades and complementary transition ramps', () => {
   const outgoing = { ...span, gain: 0.5, fadeIn: 4, crossOut: 4 }
   const incoming = { ...span, start: 26, end: 36, crossIn: 4, fadeOut: 2 }

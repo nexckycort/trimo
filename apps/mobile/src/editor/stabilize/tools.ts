@@ -16,6 +16,8 @@ export const stabilizeTools: Tool[] = [
       )
       return clip !== undefined && canStabilize(state.project, clip)
     },
-    panel: StabilizePanel,
+    get panel() {
+      return StabilizePanel
+    },
   },
 ]

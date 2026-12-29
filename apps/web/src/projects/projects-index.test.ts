@@ -9,7 +9,6 @@ import {
   needsThumbnail,
   projectIdOf,
   reconcile,
-  staleIds,
   upsert,
 } from './projects-index'
 
@@ -131,22 +130,7 @@ describe('the index', () => {
     expect(decodeIndex(null)).toEqual([])
   })
 
-  test('re-reads project files that are new or changed since it was written', () => {
-    const saved = [entry('a', 3), entry('b', 2)]
-    expect(
-      staleIds(
-        saved,
-        [
-          { id: 'a', lastModified: 100 },
-          { id: 'b', lastModified: 250 },
-          { id: 'new', lastModified: 50 },
-        ],
-        200
-      )
-    ).toEqual(['b', 'new'])
-  })
-
-  test('reconciles with the project files on disk', () => {
+  test('recovers the latest project summary with a stale saved index', () => {
     const saved = [
       { ...entry('a', 3), thumbnail: 'thumbnails/a.webp' },
       entry('gone', 2),

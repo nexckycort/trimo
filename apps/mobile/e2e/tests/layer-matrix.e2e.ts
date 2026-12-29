@@ -2,7 +2,7 @@ import { resolve } from 'node:path'
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { adb, PACKAGE } from './support/adb.ts'
-import { pixelDifference } from './support/pixels.ts'
+import { pixelDifference, settled } from './support/pixels.ts'
 import { openProjectArchive } from './support/project.ts'
 import { scrubBy } from './support/timeline.ts'
 
@@ -34,12 +34,12 @@ if (process.env.TRIMO_LAYER_MATRIX === '1') {
       const timecode = screen.getByTestId('timecode')
       await scrubBy(screen, device, 1.5, hold)
       const firstTime = await timecode.inputValue()
-      const first = await preview.screenshot('first')
+      const first = await settled(preview, 'first')
       await scrubBy(screen, device, 2.5, hold)
       let second = first
       await expect
         .poll(async () => {
-          second = await preview.screenshot('second')
+          second = await settled(preview, 'second')
           return pixelDifference(first, second)
         })
         .toBeGreaterThan(0.005)
@@ -68,7 +68,7 @@ if (process.env.TRIMO_LAYER_MATRIX === '1') {
             'TrimoPreviewView:W'
           )
             .split('\n')
-            .filter((line) => line.includes('Transition stalled')).length
+            .filter((line) => line.includes('Playback clock stalled')).length
         const before = restart ? stalls() : 0
         await play.tap()
         const pastOverlay = restart

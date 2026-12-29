@@ -11,6 +11,7 @@ import {
   EDGE_SCROLL_PX_PER_SECOND,
   EDGE_SCROLL_ZONE,
   edgePush,
+  edgeSnapState,
   edgeScrollPx,
   spanEndUs,
   spanStartUs,
@@ -25,6 +26,8 @@ import {
   IDLE_RANGE_DRAG,
   restingEndUs,
   snapDeltaUs,
+  MAX_PICTURE_STRETCH,
+  pictureMargin,
   pxToUs,
   rangeEndUs,
   rangeStartUs,
@@ -375,4 +378,35 @@ test('visible bounds include both sides of overlaps and cuts', () => {
     )
   }
   expect(clipBound([], 0, 'startUs')).toBe(0)
+})
+
+test('the recorded timeline covers the viewport until the next recenter or zoom redraw', () => {
+  for (const width of [0, 359, 412.5, 1024]) {
+    const dragMargin = pictureMargin(width, false)
+    expect(dragMargin).toBeGreaterThanOrEqual(width / 2)
+    expect(dragMargin).toBeLessThan(width / 2 + 1)
+    const zoomMargin = pictureMargin(width, true)
+    expect(
+      (width + 2 * zoomMargin) / MAX_PICTURE_STRETCH
+    ).toBeGreaterThanOrEqual(width)
+    expect(zoomMargin).toBeLessThanOrEqual(dragMargin)
+  }
+})
+
+describe('edgeSnapState', () => {
+  test('leaves the starting cut immediately and snaps back after leaving its range', () => {
+    const start = edgeSnapState(0, 0)
+    expect(edgeSnapState(start, 0)).toBe(0)
+    const away = edgeSnapState(start, null)
+    expect(away).toBe('free')
+    expect(edgeSnapState(away, 0)).toBe('snapped')
+  })
+
+  test('only exempts the exact starting edge, including between close cuts', () => {
+    const start = edgeSnapState(1_000_000, 1_000_000)
+    expect(edgeSnapState(start, 1_000_000)).toBe(1_000_000)
+    expect(edgeSnapState(start, 1_020_000)).toBe('snapped')
+    expect(edgeSnapState(999_999, 1_000_000)).toBe('snapped')
+    expect(edgeSnapState('snapped', 1_000_000)).toBe('snapped')
+  })
 })

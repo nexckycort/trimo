@@ -118,6 +118,12 @@ jobs:
           ios/TransferServerDownloads.swift ios/TransferServerUploads.swift
           ios/Tests/main.swift -o "$RUNNER_TEMP/transfer-tests" &&
           "$RUNNER_TEMP/transfer-tests"
+      - name: Test composition lane allocation
+        working-directory: apps/mobile/modules/trimo-engine
+        run: >
+          xcrun swiftc ios/CompositionLane.swift tests/lanes/main.swift
+          -o "$RUNNER_TEMP/lane-tests" &&
+          "$RUNNER_TEMP/lane-tests"
       - name: Test mask kernels
         working-directory: apps/mobile/modules/trimo-engine
         run: >
@@ -144,8 +150,14 @@ jobs:
           ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO
           COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$RUNNER_TEMP/xcode-cas"
           CODE_SIGNING_ALLOWED=NO build
+      - name: Verify still timeline resource in the built app
+        if: steps.compiled.outputs.cache-hit != 'true' || (github.event_name != 'push' && github.event_name != 'schedule')
+        run: |
+          products="$HOME/Library/Developer/Xcode/DerivedData"
+          cmp modules/trimo-engine/ios/TrimoStillClock.mp4 \
+            "$products"/Trimo-*/Build/Products/Debug-iphonesimulator/Trimo.app/TrimoStillClock.mp4
       - uses: actions/cache/save@v4
-        if: github.event_name != 'pull_request' && steps.compiled.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.compiled.outputs.cache-hit != 'true'
         with:
           path: ${{ runner.temp }}/xcode-cas
           key: ${{ steps.compiled.outputs.cache-primary-key }}

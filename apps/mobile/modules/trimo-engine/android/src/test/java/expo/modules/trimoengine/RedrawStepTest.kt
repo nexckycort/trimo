@@ -32,6 +32,21 @@ class RedrawStepTest {
   }
 
   @Test
+  fun `sub-millisecond timelines never seek before zero`() {
+    val step = RedrawStep()
+    assertEquals(0L, step.targetMs(0L, 0L))
+    assertEquals(0L, step.targetMs(0L, 0L))
+  }
+
+  @Test
+  fun `shortening the timeline discards an unreachable redraw origin`() {
+    val step = RedrawStep()
+    assertEquals(7999L, step.targetMs(8000L, 8000L))
+    assertEquals(2999L, step.targetMs(7999L, 3000L))
+    assertEquals(3000L, step.targetMs(2999L, 3000L))
+  }
+
+  @Test
   fun `a reset forgets the step`() {
     val step = RedrawStep()
     step.targetMs(1000L, 8000L)

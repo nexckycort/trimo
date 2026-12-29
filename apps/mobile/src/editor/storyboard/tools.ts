@@ -10,7 +10,9 @@ export const storyboardTools: Tool[] = [
     symbol: { ios: 'checklist', android: 'view_list', web: 'view_list' },
     scope: 'root',
     order: 670,
-    panel: StoryboardPanel,
+    get panel() {
+      return StoryboardPanel
+    },
     host: StoryboardHost,
     snapPoints: [480],
   },

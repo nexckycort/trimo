@@ -320,6 +320,31 @@ const receiveWithStaged = async (
     await openReceive(page, phone.code)
     await page.waitForURL(/\/editor\//)
     expect(await hashProjectMedia(page)).toEqual(hashes)
+    await page.waitForFunction(() => {
+      const current = window.trimo.editorStore.state.history.present
+      return (
+        current.clips.length &&
+        current.clips.every(
+          (clip) => window.trimo.mediaStore.state.originals[clip.assetId]
+        )
+      )
+    })
+    const previewHashes = await page.evaluate(() =>
+      Promise.all(
+        Object.values(
+          window.trimo.editorStore.state.history.present.assets
+        ).map(async (asset) => {
+          const file = window.trimo.mediaStore.state.originals[asset.id]
+          if (!file) throw new Error('Missing preview source')
+          const digest = await crypto.subtle.digest(
+            'SHA-256',
+            await file.arrayBuffer()
+          )
+          return Array.from(new Uint8Array(digest)).join(',')
+        })
+      )
+    )
+    expect(previewHashes).toEqual(hashes)
     const folders = await page.evaluate(async () => {
       const names: string[] = []
       for await (const entry of (await navigator.storage.getDirectory()).keys())

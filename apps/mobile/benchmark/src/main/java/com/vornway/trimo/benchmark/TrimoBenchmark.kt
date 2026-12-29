@@ -150,7 +150,7 @@ class TrimoBenchmark {
   }
 
   @Test fun t07b_timelinePinch() = measure(
-    TimelineFramesMetric(editor.refreshRate),
+    TimelineFramesMetric(editor.refreshRate, pinch = true),
     iterations = 3,
     trace = FRAMES,
     setup = {
@@ -196,20 +196,24 @@ class TrimoBenchmark {
   }
 
   @Test fun t10_splitDeleteUndo() = measure(
-    SectionMetric("edit", "edit"),
-    SectionMetric("timeline", "previewApply"),
+    SectionMetric("edit", "edit", expectedCount = 4),
+    EditFramesMetric(),
+    SectionMetric("timeline", "previewApply", expectedCount = 2),
     iterations = 4,
     setup = {
       edit(this, Bench.SIMPLE)
-      if (editor.has(SPLIT)) editor.tap(BACK)
-      editor.rewind()
-      editor.scrub(0.6f, 0.4f, 600, HOLD_MS)
+      if (editor.has(SPLIT)) editor.device.pressBack()
+      editor.positionInsideFirstClip()
       editor.waitIdle(SETTLE_MS)
+      if (!editor.has(SPLIT)) editor.selectClip()
+      check(editor.enabled(SPLIT)) { "The playhead must be inside a splittable clip" }
     },
   ) {
-    listOf(EDIT, SPLIT, DELETE, UNDO, UNDO).forEach {
+    listOf(SPLIT, DELETE, UNDO, UNDO).forEach {
+      android.os.Trace.beginSection(EDIT_WINDOW)
       editor.tap(it)
-      SystemClock.sleep(1_000)
+      editor.waitIdle(SETTLE_MS)
+      android.os.Trace.endSection()
     }
   }
 
@@ -272,11 +276,9 @@ class TrimoBenchmark {
     const val SETTLE_MS = 10_000L
     const val BACKGROUND_WORK_MS = 120_000L
     const val EXPORT_MS = 600_000L
-    const val EDIT = "Edit"
     const val SPLIT = "Split"
     const val DELETE = "Delete"
     const val UNDO = "Undo"
-    const val BACK = "Back"
     const val EXPORT = "Export"
     const val SAVED = "Saved to gallery"
     const val DONE = "Done"

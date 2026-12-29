@@ -83,50 +83,59 @@ export const yearBurstFor = (template: Template, count: number): Template => {
 const withSlots = (project: Project, assetId: string, count: number) =>
   burstLayers({ ...project, clips: evenSlots(assetId, count, BURST_US) })
 
+const YEAR_ENDS = 110
 const LAST_FRAME = 420
 const none = { kind: 'none', durationUs: 400_000 } as const
 
 const burstTexts = (words: YearBurstWords): TextOverlay[] => [
-  title('year', '2026', [0, FIRST_CUT], { size: 0.052 }),
-  title('season', words.season, [FIRST_CUT, 214], {
+  title('year', '2026', [0, YEAR_ENDS], { size: 0.052 }),
+  title('season', words.season, [YEAR_ENDS, 155], {
     x: 0.25,
     y: 0.48,
     size: 0.1,
   }),
-  title('hours', words.hours, [229, 244], { size: 0.032, y: 0.56 }),
-  title('home-1', words.home[0], [269, 282], { x: 0.2, y: 0.55, size: 0.13 }),
-  title('home-2', words.home[1], [269, 282], { x: 0.78, y: 0.55, size: 0.13 }),
-  title('home-3', words.home[2], [269, 282], { y: 0.86, size: 0.026 }),
-  title('document', words.document, [304, 327], { y: 0.4, size: 0.062 }),
-  title('night-1', words.night[0], [327, 337], { x: 0.26, size: 0.13 }),
-  title('night-2', words.night[1], [327, 337], { x: 0.74, size: 0.13 }),
-  title('night-3', words.night[2], [327, 337], { y: 0.86, size: 0.026 }),
-  title('summit', words.summit, [337, 342], {
-    y: 0.27,
-    size: 0.19,
-    font: 'BebasNeue-Regular',
-  }),
-  title('beauty-1', words.beauty[0], [349, 362], {
-    x: 0.19,
-    y: 0.28,
-    size: 0.05,
-  }),
-  title('beauty-2', words.beauty[1], [349, 362], {
-    x: 0.19,
-    y: 0.35,
-    size: 0.085,
-  }),
-  title('family-1', words.family[0], [382, 387], {
+  title('hours', words.hours, [155, FIRST_CUT], { size: 0.032, y: 0.56 }),
+  title('home-1', words.home[0], [FIRST_CUT, 247], {
     x: 0.2,
     y: 0.55,
     size: 0.13,
   }),
-  title('family-2', words.family[1], [382, 387], {
+  title('home-2', words.home[1], [FIRST_CUT, 247], {
+    x: 0.78,
+    y: 0.55,
+    size: 0.13,
+  }),
+  title('home-3', words.home[2], [FIRST_CUT, 247], { y: 0.86, size: 0.026 }),
+  title('document', words.document, [247, 274], { y: 0.4, size: 0.062 }),
+  title('night-1', words.night[0], [274, 311], { x: 0.26, size: 0.13 }),
+  title('night-2', words.night[1], [274, 311], { x: 0.74, size: 0.13 }),
+  title('night-3', words.night[2], [274, 311], { y: 0.86, size: 0.026 }),
+  title('summit', words.summit, [311, 339], {
+    y: 0.27,
+    size: 0.19,
+    font: 'BebasNeue-Regular',
+  }),
+  title('beauty-1', words.beauty[0], [339, 375], {
+    x: 0.19,
+    y: 0.28,
+    size: 0.05,
+  }),
+  title('beauty-2', words.beauty[1], [339, 375], {
+    x: 0.19,
+    y: 0.35,
+    size: 0.085,
+  }),
+  title('family-1', words.family[0], [375, LAST_FRAME], {
+    x: 0.2,
+    y: 0.55,
+    size: 0.13,
+  }),
+  title('family-2', words.family[1], [375, LAST_FRAME], {
     x: 0.77,
     y: 0.55,
     size: 0.13,
   }),
-  title('small-year', '2026', [FIRST_CUT, LAST_FRAME], { size: 0.026 }),
+  title('small-year', '2026', [YEAR_ENDS, LAST_FRAME], { size: 0.026 }),
 ]
 
 const title = (

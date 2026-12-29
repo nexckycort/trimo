@@ -111,7 +111,7 @@ class TrimoEngineModule : Module() {
     }
 
     AsyncFunction("importMedia") Coroutine { uris: List<String>, copyDirectory: String ->
-      withContext(Dispatchers.IO) { uris.map { gallery.import(it, copyDirectory) } }
+      withContext(Dispatchers.IO) { gallery.importShared(uris, copyDirectory) }
     }
 
     AsyncFunction("unreadableMedia") { uris: List<String> -> gallery.unreadable(uris) }
@@ -272,7 +272,7 @@ class TrimoEngineModule : Module() {
     }
 
     View(TrimoPreviewView::class) {
-      Events("onTimeUpdate", "onPlaybackEnded", "onTimelineError", "onError", "onTimelineApplied")
+      Events("onTimeUpdate", "onPlaybackEnded", "onPlaybackInterrupted", "onTimelineError", "onError", "onTimelineApplied")
 
       Prop("timeline") { view: TrimoPreviewView, timeline: String ->
         view.setTimeline(timeline)

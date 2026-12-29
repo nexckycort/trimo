@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { addAudioClip } from './audio.ts'
 import { reverseClip } from './clip-timing.ts'
 import { setClipEffect, setClipEffectIntensity } from './effects.ts'
-import { toEngineTimeline } from './engine.ts'
+import { ENGINE_SCHEMA_VERSION, toEngineTimeline } from './engine.ts'
 import {
   audioAsset,
   imageAsset,
@@ -49,7 +49,7 @@ describe('toEngineTimeline', () => {
       projectWith(videoAsset('a', 1_000_000), videoAsset('b', 2_000_000))
     )
 
-    expect(timeline.schemaVersion).toBe(15)
+    expect(timeline.schemaVersion).toBe(16)
     expect(timeline.durationUs).toBe(3_000_000)
     expect(timeline.segments).toEqual([
       {
@@ -457,4 +457,88 @@ describe('toEngineTimeline', () => {
       { offsetUs: 500_000, x: 0.5, y: 0.5, size: 0.06, easing: 'linear' },
     ])
   })
+})
+
+test('removing unplayable media does not retarget its incoming transition', () => {
+  const project = projectWith(
+    videoAsset('a', 1_000_000),
+    videoAsset('b', 1_000_000),
+    videoAsset('c', 1_000_000)
+  )
+  const timeline = toEngineTimeline({
+    ...project,
+    assets: { a: videoAsset('a', 1_000_000), c: videoAsset('c', 1_000_000) },
+    clips: project.clips.map((clip) =>
+      clip.assetId === 'a'
+        ? { ...clip, transition: { kind: 'dissolve', durationUs: 300_000 } }
+        : clip
+    ),
+  })
+  expect(timeline.segments.map((segment) => segment.startUs)).toEqual([
+    0, 1_000_000,
+  ])
+  expect(timeline.segments[0]?.transition).toBeNull()
+  expect(timeline.durationUs).toBe(2_000_000)
+})
+
+test('unplayable lane tails do not extend composition duration', () => {
+  const project = projectWith(videoAsset('a', 1_000_000))
+  const sound = audioAsset('sound', 500_000)
+  const timeline = toEngineTimeline({
+    ...project,
+    assets: { ...project.assets, sound, photo: imageAsset('photo') },
+    overlays: [overlayOn('missing', 'gone', 10_000_000, 1_000_000)],
+    audioClips: [
+      {
+        id: 'shortened',
+        assetId: sound.id,
+        startUs: 1_000_000,
+        inUs: 0,
+        outUs: 4_000_000,
+        volume: 1,
+        track: 0,
+        fadeInUs: 0,
+        fadeOutUs: 0,
+      },
+      {
+        id: 'image-audio',
+        assetId: 'photo',
+        startUs: 8_000_000,
+        inUs: 0,
+        outUs: 1_000_000,
+        volume: 1,
+        track: 0,
+        fadeInUs: 0,
+        fadeOutUs: 0,
+      },
+    ],
+  })
+  expect(timeline.durationUs).toBe(1_500_000)
+  expect(timeline.audio.map((clip) => [clip.id, clip.outUs])).toEqual([
+    ['shortened', 500_000],
+  ])
+  expect(timeline.overlays).toEqual([])
+})
+
+test('native timeline readers use the shared schema version', async () => {
+  const [swift, kotlin] = await Promise.all([
+    Bun.file(
+      new URL(
+        '../../../apps/mobile/modules/trimo-engine/ios/TimelineComposition.swift',
+        import.meta.url
+      )
+    ).text(),
+    Bun.file(
+      new URL(
+        '../../../apps/mobile/modules/trimo-engine/android/src/main/java/expo/modules/trimoengine/EngineTimeline.kt',
+        import.meta.url
+      )
+    ).text(),
+  ])
+  expect(Number(swift.match(/static let schemaVersion = (\d+)/)?.[1])).toBe(
+    ENGINE_SCHEMA_VERSION
+  )
+  expect(Number(kotlin.match(/const val SCHEMA_VERSION = (\d+)/)?.[1])).toBe(
+    ENGINE_SCHEMA_VERSION
+  )
 })

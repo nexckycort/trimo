@@ -11,6 +11,8 @@ export const beatTools: Tool[] = [
     scope: 'menu:audio',
     order: 300,
     isEnabled: (state) => projectDurationUs(state.project) > 0,
-    panel: BeatsPanel,
+    get panel() {
+      return BeatsPanel
+    },
   },
 ]

@@ -55,6 +55,7 @@ export const enHome = {
     daysAgo: (days: number) => `Edited ${days} days ago`,
   },
   settings: {
+    linkFailed: 'Could not open the link',
     title: 'Settings',
     tagline: 'Free, open-source video editor.',
     version: (version: string) => `Version ${version}`,
@@ -70,6 +71,19 @@ export const enHome = {
     languageHint: 'Trimo restarts to apply it.',
     theme: 'Theme',
     themes: { system: 'System', light: 'Light', dark: 'Dark' },
+    updates: {
+      active: 'Active OTA',
+      storeVersion: 'Store version',
+      unknown: 'No ID',
+      disabled: 'OTA updates disabled',
+      check: 'Check for updates',
+      checking: 'Checking for updates…',
+      downloading: 'Downloading update…',
+      current: 'Trimo is up to date.',
+      failed: 'Check your connection and try again.',
+      pending: 'Update downloaded',
+      pendingHint: 'Close and reopen Trimo to apply it.',
+    },
   },
 }
 

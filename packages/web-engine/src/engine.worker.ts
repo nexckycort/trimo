@@ -50,9 +50,9 @@ import { createFontStore } from './text/fonts.ts'
 declare const self: DedicatedWorkerGlobalScope
 const CUT_LOOKAHEAD_US = 350_000
 const MAX_RECOVERIES = 3
-const SCHEMA_VERSION = 15 satisfies TimelineVersion
+const SCHEMA_VERSION = 16 satisfies TimelineVersion
 
-let clock: Int32Array
+let clock: BigInt64Array
 let transport: Int32Array
 let decodePriority: Int32Array
 let decodePrioritySet = false
@@ -599,7 +599,7 @@ self.addEventListener('message', (event: MessageEvent<Command>) => {
     command(message)
     return
   }
-  clock = new Int32Array(message.clock)
+  clock = new BigInt64Array(message.clock)
   transport = new Int32Array(message.transport)
   decodePriority = new Int32Array(message.decodePriority)
   rate = message.rate

@@ -111,7 +111,15 @@ class Editor {
 
   fun has(description: String) = findControl(description) != null
 
+  fun enabled(description: String) = device.wait(Until.hasObject(By.desc(description).enabled(true)), STEP_MS)
+
   fun awaitText(text: String, timeoutMs: Long) = device.wait(Until.hasObject(By.text(text)), timeoutMs)
+
+  fun selectClip() {
+    val play = checkNotNull(findControl(PLAY)) { "Pause playback before selecting a clip" }
+    val y = play.visibleBounds.bottom + TRACK_CENTER_DP * density
+    check(device.click(device.displayWidth / 2, y.toInt())) { "Could not tap the main track" }
+  }
 
   fun scrub(from: Float, to: Float, durationMs: Long, holdMs: Long = 0, section: String? = null) {
     val play = findControl(PLAY) ?: findControl(PAUSE)
@@ -125,16 +133,24 @@ class Editor {
 
   fun pinch(fromSpan: Float, toSpan: Float, durationMs: Long) {
     val play = findControl(PLAY) ?: findControl(PAUSE)
-    val y = checkNotNull(play) { "The editor is not open" }.visibleBounds.bottom + TRACK_CENTER_DP * density
+    val y = checkNotNull(play) { "The editor is not open" }.visibleBounds.bottom + RULER_CENTER_DP * density
     val width = device.displayWidth
     Trace.beginSection(Bench.DRAG)
     touch.pinch(width / 2f, y, width * fromSpan, width * toSpan, durationMs)
     Trace.endSection()
   }
 
-  fun rewind() {
-    repeat(REWIND_DRAGS) { scrub(0.1f, 0.9f, 250) }
-    SystemClock.sleep(REWIND_SETTLE_MS)
+  fun positionInsideFirstClip() {
+    repeat(3) { pinch(0.85f, 0.08f, 500) }
+    val play = checkNotNull(findControl(PLAY)) { "Pause playback before positioning the playhead" }
+    val y = play.visibleBounds.bottom + RULER_CENTER_DP * density
+    val width = device.displayWidth
+    repeat(2) { touch.drag(width * 0.1f, width * 0.9f, y, 400, 300) }
+    pinch(0.2f, 0.8f, 600)
+    touch.drag(width * 0.58f, width * 0.42f, y, 600, 300)
+    check(device.wait(Until.hasObject(By.text(Regex("00:0[12] / 00:40").toPattern())), STEP_MS)) {
+      "Expected the playhead inside the first four-second clip of Bench simple"
+    }
   }
 
   fun waitIdle(timeoutMs: Long): Double {
@@ -205,6 +221,7 @@ class Editor {
     private const val PAUSE_ES = "Pausar"
     private val SKIP = listOf("Skip", "Omitir")
     private const val SKIP_MS = 1_500L
+    private const val RULER_CENTER_DP = 15
     private const val TRACK_CENTER_DP = 58
     private const val LAUNCH_MS = 30_000L
     private const val IMPORT_MS = 180_000L
@@ -212,8 +229,6 @@ class Editor {
     private const val STEP_MS = 4_000L
     private const val SETTLE_MS = 15_000L
     private const val BACK_ATTEMPTS = 6
-    private const val REWIND_DRAGS = 12
-    private const val REWIND_SETTLE_MS = 1_500L
     private const val SAMPLE_MS = 500L
     private const val CALM_SAMPLES = 4
     private const val CALM_TICKS = 10L

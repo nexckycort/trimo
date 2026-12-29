@@ -7,6 +7,7 @@ import {
   planArchiveMedia,
 } from '@trimo/core'
 import { entryStream, entryText, readZipEntries } from '@trimo/core/project-zip'
+import { forgetMedia } from '@/media/media-store'
 import { adoptFonts, FONTS_DIR } from '@/projects/font-library-storage'
 import { LUTS_DIR, MEDIA_DIR, saveProject } from '@/projects/project-storage'
 import { projectIdOf } from '@/projects/projects-index'
@@ -116,6 +117,12 @@ const importContents = async (
     await Promise.all(missing.map((media) => removeFile(media.uri)))
     return { _tag: 'Failed' }
   }
+  const replaced = new Set(missing.map((media) => media.uri))
+  forgetMedia(
+    Object.values(project.assets)
+      .filter((asset) => replaced.has(asset.uri))
+      .map((asset) => asset.id)
+  )
   await saveProject(project)
   await adoptFonts(project)
   return { _tag: 'Ok', id: project.id }

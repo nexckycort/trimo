@@ -123,7 +123,6 @@ export const createEngine = (
   let keyCount = 0
   let animation = 0
   let lastTime = -1
-  let lastReadUs = 0
   let durationUs = 0
   let holdToken = 0
   let disposing: Promise<void> | undefined
@@ -163,8 +162,7 @@ export const createEngine = (
     })
 
   const readTime = () => {
-    lastReadUs = readClock(time, lastReadUs)
-    return lastReadUs
+    return readClock(time)
   }
   const sampleClock = () => {
     const timeUs = readTime()

@@ -13,6 +13,8 @@ export const effectTools: Tool[] = [
     },
     scope: 'clip',
     order: 405,
-    panel: EffectPanel,
+    get panel() {
+      return EffectPanel
+    },
   },
 ]

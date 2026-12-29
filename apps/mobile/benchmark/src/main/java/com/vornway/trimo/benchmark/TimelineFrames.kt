@@ -8,12 +8,17 @@ import kotlin.math.min
 import kotlin.math.roundToLong
 
 @OptIn(ExperimentalMetricApi::class)
-class TimelineFramesMetric(private val refreshRate: Float) : TraceMetric() {
+class TimelineFramesMetric(private val refreshRate: Float, private val pinch: Boolean = false) : TraceMetric() {
   override fun getMeasurements(captureInfo: CaptureInfo, traceSession: TraceProcessor.Session): List<Measurement> {
     val windows = traceSession
       .query("SELECT ts, ts + dur AS until FROM slice WHERE name = '${Bench.DRAG}' AND dur > 0 ORDER BY ts")
       .map { Span(it.long("ts"), it.long("until")) }
       .toList()
+    if (pinch) {
+      check(windows.size == 4) { "Expected four pinch gestures" }
+      val seeks = traceSession.query("SELECT ts FROM slice WHERE name = 'trimo:seek'")
+      check(seeks.none { seek -> windows.any { seek.long("ts") in it } }) { "Pinch triggered scrubbing" }
+    }
     val vsyncs = traceSession
       .query("SELECT c.ts AS ts FROM counter c JOIN counter_track t ON c.track_id = t.id WHERE t.name = 'VSYNC-app' ORDER BY c.ts")
       .map { it.long("ts") }
@@ -28,6 +33,7 @@ class TimelineFramesMetric(private val refreshRate: Float) : TraceMetric() {
     val work = traceSession.query(uiThread("s.depth = 0 AND s.dur > 0")).map { Span(it.long("ts"), it.long("until")) }.toList()
     val swaps = traceSession.query(uiThread("s.name GLOB 'eglSwapBuffers*'")).map { it.long("ts") }.toList()
     val drags = windows.map { drag(it, shown, work, swaps, period) }
+    if (pinch) check(drags.all { it.frames >= 2 }) { "Pinch produced no measurable frame interval" }
     val frames = drags.sumOf { it.frames }
     val dropped = drags.sumOf { it.dropped }
     val busyGaps = drags.flatMap { it.busyGapsMs }.sorted()

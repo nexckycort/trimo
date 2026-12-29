@@ -52,16 +52,21 @@ export const useTextLane = ({
   const drawnRows = useSharedValue(rows)
   const selectedIndex = texts.findIndex((text) => text.id === selectedId)
   const selected = texts[selectedIndex]
-  const edgesUs = [
-    ...layoutClips(project.clips).flatMap((clip) => [clip.startUs, clip.endUs]),
-    ...texts.flatMap((text) =>
-      text.id === selectedId ? [] : [text.startUs, text.endUs]
-    ),
-    ...project.overlays.flatMap((overlay) => [
-      overlay.startUs,
-      overlayEndUs(overlay),
-    ]),
-  ]
+  const edgesUs = selected
+    ? [
+        ...layoutClips(project.clips).flatMap((clip) => [
+          clip.startUs,
+          clip.endUs,
+        ]),
+        ...texts.flatMap((text) =>
+          text.id === selectedId ? [] : [text.startUs, text.endUs]
+        ),
+        ...project.overlays.flatMap((overlay) => [
+          overlay.startUs,
+          overlayEndUs(overlay),
+        ]),
+      ]
+    : []
   const ranges = selected && {
     move: { minUs: -selected.startUs, maxUs: Number.MAX_SAFE_INTEGER },
     start: textTrimRangeUs(selected, 'start'),

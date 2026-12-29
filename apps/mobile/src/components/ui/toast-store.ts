@@ -6,6 +6,19 @@ export const useToast = create<{ current: { message: string } | null }>()(
 )
 
 export const toast = (message: string) => {
-  useToast.setState({ current: { message } })
+  const current = { message }
+  useToast.setState({ current })
   AccessibilityInfo.announceForAccessibility(message)
+  void AccessibilityInfo.getRecommendedTimeoutMillis(TOAST_MS).then(
+    (readingMs) =>
+      setTimeout(
+        () => {
+          if (useToast.getState().current === current)
+            useToast.setState({ current: null })
+        },
+        Math.max(TOAST_MS, readingMs)
+      )
+  )
 }
+
+const TOAST_MS = 2500

@@ -140,4 +140,5 @@ export type {
   PreviewViewRef,
   SpeechLocales,
   TextImage,
+  TimeUpdateEvent,
 } from './trimo-engine.types'

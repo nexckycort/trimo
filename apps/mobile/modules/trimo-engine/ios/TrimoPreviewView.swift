@@ -5,6 +5,7 @@ import UIKit
 final class TrimoPreviewView: ExpoView {
   let onTimeUpdate = EventDispatcher()
   let onPlaybackEnded = EventDispatcher()
+  let onPlaybackInterrupted = EventDispatcher()
   let onTimelineError = EventDispatcher()
   let onError = EventDispatcher()
   let onTimelineApplied = EventDispatcher()
@@ -34,6 +35,7 @@ final class TrimoPreviewView: ExpoView {
   private var buildTask: Task<Void, Never>?
   private var timeObserver: Any?
   private var endObserver: NSObjectProtocol?
+  private var backgroundObserver: NSObjectProtocol?
   private var statusObservation: NSKeyValueObservation?
   private var itemGeneration = 0
   private var seekID = 0
@@ -71,6 +73,16 @@ final class TrimoPreviewView: ExpoView {
         self?.handlePeriodicTime(time)
       }
     }
+
+    backgroundObserver = NotificationCenter.default.addObserver(
+      forName: UIApplication.didEnterBackgroundNotification,
+      object: nil,
+      queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated {
+        self?.interrupt()
+      }
+    }
   }
 
   deinit {
@@ -81,6 +93,9 @@ final class TrimoPreviewView: ExpoView {
     }
     if let endObserver {
       NotificationCenter.default.removeObserver(endObserver)
+    }
+    if let backgroundObserver {
+      NotificationCenter.default.removeObserver(backgroundObserver)
     }
     statusObservation?.invalidate()
     player.pause()
@@ -163,6 +178,7 @@ final class TrimoPreviewView: ExpoView {
   // MARK: - Playback
 
   func play() {
+    guard UIApplication.shared.applicationState != .background else { return interrupt() }
     try? AVAudioSession.sharedInstance().setActive(true)
     wantsPlayback = true
     guard let item = player.currentItem else { return }
@@ -180,6 +196,11 @@ final class TrimoPreviewView: ExpoView {
     wantsPlayback = false
     resumeAfterSeek = false
     player.pause()
+  }
+
+  private func interrupt() {
+    pause()
+    onPlaybackInterrupted()
   }
 
   func seek(toUs timeUs: Double) {

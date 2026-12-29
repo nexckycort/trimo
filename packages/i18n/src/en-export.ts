@@ -1,7 +1,14 @@
 export const enExport = {
   export: {
+    temporaryVideo:
+      'Could not save to Photos. Use Share to save the video to Files before leaving.',
+    photosPermission:
+      'Allow Trimo to add videos to Photos in Settings, then try again.',
     sizeLimitInvalid: 'Enter a size between 0.25 and 4096 MB',
     title: 'Export',
+    localMissingTitle: 'Missing project files',
+    localMissingMessage:
+      'A local file is missing. Replace or remove it to export.',
     missingTitle: 'Media missing from your gallery',
     missingMessage: (count: number) =>
       count === 1

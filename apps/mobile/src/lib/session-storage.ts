@@ -6,8 +6,10 @@ const sessionFile = (id: string) => new File(projectsDir(), `${id}.session`)
 
 const editingFile = () => new File(Paths.document, 'editing.txt')
 
-export const readSession = async (id: string) =>
-  sessionFile(id).exists ? sessionFile(id).text() : null
+export const readSession = async (id: string) => {
+  const file = sessionFile(id)
+  return file.exists ? file.text() : null
+}
 
 export const writeSession = (id: string, session: string) =>
   sessionFile(id).write(session)

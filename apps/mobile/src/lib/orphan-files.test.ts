@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  belongsToFinishedAsset,
   confirmedOrphans,
   isPlainFileName,
   referenceOf,
@@ -85,4 +86,10 @@ test('only files already orphaned in the previous launch are confirmed', () => {
     'media/b',
   ])
   expect(confirmedOrphans(['media/a'], '')).toEqual([])
+})
+
+test('media cleanup leaves in-flight proxy files to the encoder', () => {
+  expect(belongsToFinishedAsset('abc.tmp.mp4', 'abc')).toBe(false)
+  expect(belongsToFinishedAsset('abc.mp4', 'abc')).toBe(true)
+  expect(belongsToFinishedAsset('abcd.mp4', 'abc')).toBe(false)
 })
