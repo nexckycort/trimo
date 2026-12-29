@@ -29,17 +29,19 @@ A selection wins over a menu, and a menu over `root`. The back button (and Andro
        symbol: { ios: 'gauge.with.dots.needle.67percent', android: 'speed', web: 'speed' },
        scope: 'clip',
        order: 200,
-       panel: SpeedPanel,
+       get panel() {
+         return SpeedPanel
+       },
      },
    ]
    ```
 
-2. Register the array in `src/editor/tools/registry.ts`: one `import` line and one `...speedTools,` line, both in alphabetical order (not at the end), so parallel branches don't touch the same lines. The bar sorts by `order`, never by position in the file.
+2. In `src/editor/tools/registry.ts`, insert the import and `...speedTools,` alphabetically to reduce merge conflicts. The bar sorts by `order`.
 
 A tool is one of:
 
 - **Action**: `onPress(context)` runs on press (async is fine, e.g. a picker). Use it for one-shot edits like Split or Delete.
-- **Panel**: `panel: Component` opens in the shell's non-modal sheet, titled with `label` and closed with ✓, swipe-down or back. `snapPoints?: number[]` (sheet heights in dp, ascending) for a tall panel; omit it to fit the content.
+- **Panel**: A `panel` getter defers loading until the non-modal sheet opens. Its title is `label`. Close with ✓, swipe down or back. Set `snapPoints?: number[]` (ascending heights in dp) or omit for auto-fit.
 - **Menu**: `menu: 'menu:<name>'` swaps the bar to the tools whose `scope` is that menu.
 
 Optional fields:

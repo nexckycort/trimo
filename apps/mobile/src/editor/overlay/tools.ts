@@ -45,7 +45,9 @@ export const overlayTools: Tool[] = [
     },
     scope: 'overlay',
     order: 100,
-    panel: OverlayOpacityPanel,
+    get panel() {
+      return OverlayOpacityPanel
+    },
   },
   {
     id: 'overlay.volume',
@@ -60,7 +62,9 @@ export const overlayTools: Tool[] = [
         state.project.assets[overlay.assetId]?.kind === 'video'
       )
     },
-    panel: OverlayVolumePanel,
+    get panel() {
+      return OverlayVolumePanel
+    },
   },
   {
     id: 'overlay.replace',

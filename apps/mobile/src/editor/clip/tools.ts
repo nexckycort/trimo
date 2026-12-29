@@ -114,7 +114,9 @@ export const clipTools: Tool[] = [
     symbol: { ios: 'sparkles', android: 'animation', web: 'animation' },
     scope: 'clip',
     order: 125,
-    panel: ClipAnimationPanel,
+    get panel() {
+      return ClipAnimationPanel
+    },
   },
   {
     id: 'clip.delete',

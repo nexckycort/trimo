@@ -149,7 +149,9 @@ export const textTools: Tool[] = [
     scope: 'text',
     order: 50,
     isVisible: (state) => hasWords(state) || isGrouped(state),
-    panel: TextTemplatesPanel,
+    get panel() {
+      return TextTemplatesPanel
+    },
   },
   {
     id: 'text.edit',
@@ -211,7 +213,9 @@ export const textTools: Tool[] = [
     scope: 'text',
     order: 150,
     isVisible: hasWords,
-    panel: FontPanel,
+    get panel() {
+      return FontPanel
+    },
     snapPoints: [340, 560],
     coversTransport: true,
   },
@@ -225,7 +229,9 @@ export const textTools: Tool[] = [
     },
     scope: 'text',
     order: 200,
-    panel: TextStylePanel,
+    get panel() {
+      return TextStylePanel
+    },
     coversTransport: true,
   },
   {
@@ -234,7 +240,9 @@ export const textTools: Tool[] = [
     symbol: { ios: 'sparkles', android: 'animation', web: 'animation' },
     scope: 'text',
     order: 250,
-    panel: TextAnimationPanel,
+    get panel() {
+      return TextAnimationPanel
+    },
   },
   deleteTool('text', 1000, deleteText),
 ]
