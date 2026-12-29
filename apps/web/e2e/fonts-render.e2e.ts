@@ -76,6 +76,11 @@ await gpuFlow(
     const withImported = await exportedFrame(page)
     await page.reload()
     await page.waitForFunction(() => 'trimo' in window)
+    await expectProject(
+      page,
+      (current) => current.texts.length === 1,
+      'the text is restored after export'
+    )
     await page.evaluate(() => {
       const text = window.trimo.editorStore.state.history.present.texts[0]
       if (!text) throw new Error('The text is gone')

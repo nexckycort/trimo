@@ -145,9 +145,7 @@ export const closestFrames = async (
           const score = sourceShots[index]?.reduce((total, value, pixel) => {
             const own = original[pixel] ?? 0
             const seen = shot[pixel] ?? 0
-            return Math.abs(value - own) < 40
-              ? total
-              : total + Math.abs(value - seen) - Math.abs(own - seen)
+            return total + Math.abs(value - seen) - Math.abs(own - seen)
           }, 0)
           return score !== undefined && score < 0
         })
