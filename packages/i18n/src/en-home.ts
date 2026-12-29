@@ -1,4 +1,10 @@
 export const enHome = {
+  storeUpdate: {
+    title: (version: string) => `Trimo ${version} is available`,
+    update: 'Update',
+    later: 'Later',
+    failed: 'Could not open the store. Search for Trimo in your app store.',
+  },
   tabs: {
     videos: 'Videos',
     templates: 'Templates',

@@ -58,3 +58,22 @@ User flows are covered by the end-to-end suite in [`e2e`](e2e/README.md).
 ## Releases
 
 Every merge to `main` that touches the app ships an OTA update or a store build: see [`docs/releases.md`](../../docs/releases.md).
+
+### Store update notice
+
+Ship a native build with this feature first. Earlier binaries lack the notice and the native version reader. An OTA alone cannot add the native module.
+
+1. In the mobile Nexo environment, keep the boolean `store-update` off while preparing a release.
+2. Set the string flags below for each store. Use plain text for notes. Leave the version empty for a store where the release is unavailable.
+
+| Android                        | iOS                        | Example value                               |
+| ------------------------------ | -------------------------- | ------------------------------------------- |
+| `store-update-android-version` | `store-update-ios-version` | `1.29.0`                                    |
+| `store-update-android-en`      | `store-update-ios-en`      | Fixed export crashes.                       |
+| `store-update-android-es`      | `store-update-ios-es`      | Corregimos cierres inesperados al exportar. |
+
+3. Verify the release is available to the intended audience in each configured store before enabling `store-update`. Turn it off to withdraw the notice. Offline clients can retain cached values until Nexo refreshes.
+
+Only older binaries see the notice on the Videos tab. Missing notes in the selected language or invalid versions suppress it. Use three numeric version components. Both actions and Back silence that version for the session and for seven days across launches. A newer target can appear immediately.
+
+For the Android release test, use an English test emulator and a build connected to a dedicated Nexo test environment. Use the example notes with target `99.0.0`, enable the test switch and run `TRIMO_STORE_UPDATE=1 bun run e2e:android tests/store-update.e2e.ts` from the repository root.

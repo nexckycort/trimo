@@ -43,6 +43,7 @@ import {
 } from './project-list'
 import { ProjectsToolbar } from './projects-toolbar'
 import { RecentsHeader } from './recents-header'
+import { StoreUpdateDialog } from './store-update-dialog'
 import { useStorageUpkeep } from './use-storage-upkeep'
 
 const RECENTS = 6
@@ -265,6 +266,13 @@ export function ProjectsScreen() {
         }
         onDelete={() => remove(deleting.id)}
       />
+      {listed &&
+      !showAll &&
+      !renaming.open &&
+      !deleting.open &&
+      sharing.phase.tag === 'Idle' ? (
+        <StoreUpdateDialog />
+      ) : null}
       <Toaster />
     </SafeAreaView>
   )
