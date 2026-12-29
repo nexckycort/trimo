@@ -291,6 +291,17 @@ export const clipEdgeNearUs = (
   return Math.abs(edgeUs - timeUs) <= thresholdUs ? edgeUs : null
 }
 
+export type EdgeSnap = 'free' | 'snapped' | number
+
+export const edgeSnapState = (
+  previous: EdgeSnap,
+  edgeUs: number | null
+): EdgeSnap => {
+  'worklet'
+  if (edgeUs === null) return 'free'
+  return edgeUs === previous ? previous : 'snapped'
+}
+
 const FIT_FRACTION = 0.9
 
 export const fitPxPerSecond = (width: number, durationUs: number) => {
