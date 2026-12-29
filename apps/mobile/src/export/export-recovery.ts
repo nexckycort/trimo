@@ -39,3 +39,50 @@ export const whenEncoderFree = async <T>(
   }
   return attempt(0)
 }
+
+type Activity = {
+  currentState?: string | null
+  addEventListener: (
+    name: 'change',
+    listener: (state: string) => void
+  ) => { remove: () => void }
+}
+
+const waitForActive = (app: Activity, signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    if (signal.aborted || app.currentState === 'active') return resolve()
+    const finish = () => {
+      listener.remove()
+      signal.removeEventListener('abort', finish)
+      resolve()
+    }
+    const listener = app.addEventListener('change', (state) => {
+      if (state === 'active') finish()
+    })
+    signal.addEventListener('abort', finish)
+  })
+
+export const recoverInterruptedExport = async <T>(
+  app: Activity,
+  signal: AbortSignal,
+  progress: { reached: () => number; report: (value: number) => void },
+  run: () => Promise<T>
+) => {
+  try {
+    return await whenEncoderFree(signal, run)
+  } catch (error) {
+    const cause = rootCause(error)
+    if (cause !== 'Operation Interrupted' && cause !== 'Operación interrumpida')
+      throw error
+    if (
+      signal.aborted ||
+      !(progress.reached() > 0 && progress.reached() < 0.99)
+    )
+      throw error
+    if (app.currentState === 'background' || app.currentState === 'inactive')
+      await waitForActive(app, signal)
+    if (signal.aborted) throw error
+    progress.report(0)
+    return whenEncoderFree(signal, run)
+  }
+}

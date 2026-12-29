@@ -10,7 +10,7 @@ import {
 import { CodedError } from 'expo'
 import { File, Paths } from 'expo-file-system'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Platform } from 'react-native'
+import { AppState, Platform } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { TrimoEngine, VIDEO_CODEC_FAILED } from 'trimo-engine'
 import { cancelMix } from '@/editor/audio/mix-store'
@@ -31,7 +31,11 @@ import {
   type TextFile,
 } from './export-files'
 import type { ExportJob } from './export-job'
-import { exportIssue, whenEncoderFree } from './export-recovery'
+import {
+  exportIssue,
+  recoverInterruptedExport,
+  whenEncoderFree,
+} from './export-recovery'
 import { gainFor, toNativeOptions } from './native-options'
 import { createProgressWindow, MEASURE_SHARE } from './progress-window'
 
@@ -179,7 +183,7 @@ const produce = async (
     useStabilization.getState().uris
   )
   const loudness = await normalize(job, request, window, signal)
-  const result = await whenEncoderFree(signal, () =>
+  const result = await recoverInterruptedExport(AppState, signal, window, () =>
     TrimoEngine.exportVideo(JSON.stringify(request.timeline), {
       ...toNativeOptions(request, loudness?.gainDb ?? 0),
       ...(Platform.OS === 'ios' &&
