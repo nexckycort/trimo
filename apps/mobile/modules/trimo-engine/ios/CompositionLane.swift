@@ -26,13 +26,17 @@ func extendVisualComposition(
     track.segments.contains { !$0.isEmpty }
   }
   if !hasFrames {
-    guard let clockURL,
-      let source = AVURLAsset(url: clockURL).tracks(withMediaType: .video).first,
+    guard let clockURL else { throw CocoaError(.fileNoSuchFile) }
+    let asset = AVURLAsset(url: clockURL)
+    guard let source = asset.tracks(withMediaType: .video).first,
       let clock = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
     else { throw CocoaError(.fileReadCorruptFile) }
-    let range = source.timeRange
-    try clock.insertTimeRange(range, of: source, at: .zero)
-    clock.scaleTimeRange(CMTimeRange(start: .zero, duration: range.duration), toDuration: requested)
+    try withExtendedLifetime(asset) {
+      let range = source.timeRange
+      guard range.isValid, range.duration > .zero else { throw CocoaError(.fileReadCorruptFile) }
+      try clock.insertTimeRange(range, of: source, at: .zero)
+      clock.scaleTimeRange(CMTimeRange(start: .zero, duration: range.duration), toDuration: requested)
+    }
   }
   let end = composition.duration
   if end.isNumeric && end < requested {
