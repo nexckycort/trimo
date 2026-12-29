@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { space } from '@/components/ui/tokens'
 import { strings } from '@/i18n/strings'
@@ -15,6 +15,7 @@ export function ToolBar() {
   const window = useWindowDimensions()
   const fontScale = Math.min(window.fontScale, MAX_LABEL_SCALE)
   const closeMenu = useToolStore((state) => state.closeMenu)
+  const tools = toolsIn(scope)
   const inMenu = scope.startsWith('menu:')
   const wide = isWide(window.width)
   const cell =
@@ -40,16 +41,20 @@ export function ToolBar() {
             />
           </View>
         ) : null}
-        <ScrollView
+        <FlatList
           horizontal
+          data={tools}
+          keyExtractor={(tool) => tool.id}
+          renderItem={({ item }) => <ToolButton tool={item} width={cell} />}
+          initialNumToRender={
+            cell !== undefined && (scope === 'root' || scope === 'clip')
+              ? VISIBLE_TOOLS + 1
+              : tools.length
+          }
+          windowSize={3}
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={wide ? styles.wideTools : styles.tools}
-        >
-          {/* oxlint-disable-next-line react-doctor/rn-no-scrollview-mapped-list -- a scope holds a handful of tools */}
-          {toolsIn(scope).map((tool) => (
-            <ToolButton key={tool.id} tool={tool} width={cell} />
-          ))}
-        </ScrollView>
+        />
       </View>
     </View>
   )

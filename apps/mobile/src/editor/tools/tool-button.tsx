@@ -60,15 +60,13 @@ function StateToolButton({
     tool.isVisible ? tool.isVisible(toolStateOf(state)) : true
   )
   const active = useToolStore((state) => state.panelId === tool.id)
-  const openPanel = useToolStore((state) => state.openPanel)
-  const closePanel = useToolStore((state) => state.closePanel)
-  const openMenu = useToolStore((state) => state.openMenu)
   const usable = enabled && !disabled
 
   const press = () => {
+    const actions = useToolStore.getState()
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     if ('menu' in tool) {
-      openMenu(tool.menu)
+      actions.openMenu(tool.menu)
       return
     }
     if (!('panel' in tool)) {
@@ -76,10 +74,10 @@ function StateToolButton({
       return
     }
     if (active) {
-      closePanel()
+      actions.closePanel()
       return
     }
-    openPanel(tool.id)
+    actions.openPanel(tool.id)
   }
 
   if (!visible) return null
