@@ -41,10 +41,15 @@ func replay(_ ranges: [(Int64, Int64)], duration: Int64, alternating: Bool = fal
     padCompositionTrack(tracks[slot], to: fixtureTime(range.1))
   }
   let requested = fixtureTime(duration)
-  extendVisualComposition(composition, to: requested)
+  let url = URL(fileURLWithPath: "ios/TrimoStillClock.mp4")
+  try! extendVisualComposition(composition, to: requested, clockURL: url)
+  let clockTracks = composition.tracks(withMediaType: .video).filter { track in
+    track.segments.contains { !$0.isEmpty }
+  }
+  precondition(clockTracks.count == 1)
   let end = composition.duration
-  precondition(end.isNumeric && abs(end.seconds - requested.seconds) < 0.002)
-  extendVisualComposition(composition, to: fixtureTime(1))
+  precondition(end.isNumeric && abs(end.seconds - requested.seconds) < 0.002, "Expected \(requested.seconds), got \(end.seconds)")
+  try! extendVisualComposition(composition, to: fixtureTime(1), clockURL: nil)
   precondition(composition.duration == end)
 }
 

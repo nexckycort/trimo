@@ -392,7 +392,7 @@ actor TimelineCompositionBuilder {
 
     let hasVisuals = !videoTracks.isEmpty || !placements.isEmpty || !builtOverlays.sources.isEmpty
     if hasVisuals {
-      extendVisualComposition(composition, to: cmTime(us: timeline.durationUs))
+      try extendVisualComposition(composition, to: cmTime(us: timeline.durationUs))
     }
     return BuiltTimeline(
       composition: composition,

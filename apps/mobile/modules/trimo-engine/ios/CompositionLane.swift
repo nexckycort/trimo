@@ -16,9 +16,26 @@ func padCompositionTrack(_ track: AVMutableCompositionTrack, to time: CMTime) {
   }
 }
 
-func extendVisualComposition(_ composition: AVMutableComposition, to requested: CMTime) {
+func extendVisualComposition(
+  _ composition: AVMutableComposition,
+  to requested: CMTime,
+  clockURL: URL? = Bundle.main.url(forResource: "TrimoStillClock", withExtension: "mp4")
+) throws {
+  guard requested > .zero else { return }
+  let hasFrames = composition.tracks(withMediaType: .video).contains { track in
+    track.segments.contains { !$0.isEmpty }
+  }
+  if !hasFrames {
+    guard let clockURL,
+      let source = AVURLAsset(url: clockURL).tracks(withMediaType: .video).first,
+      let clock = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
+    else { throw CocoaError(.fileReadCorruptFile) }
+    let range = source.timeRange
+    try clock.insertTimeRange(range, of: source, at: .zero)
+    clock.scaleTimeRange(CMTimeRange(start: .zero, duration: range.duration), toDuration: requested)
+  }
   let end = composition.duration
-  if end < requested {
+  if end.isNumeric && end < requested {
     composition.insertEmptyTimeRange(CMTimeRange(start: end, end: requested))
   }
 }
