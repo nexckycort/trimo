@@ -107,8 +107,8 @@ data class EngineDuck(
   val amountDb: Double,
   val attackUs: Long,
   val releaseUs: Long,
-  val starts: LongArray,
-  val ends: LongArray,
+  val starts: List<Long>,
+  val ends: List<Long>,
 )
 
 data class EngineAudio(
@@ -257,8 +257,8 @@ data class EngineTimeline(
               amountDb = d.getDouble("amountDb"),
               attackUs = d.getDouble("attackUs").toLong(),
               releaseUs = d.getDouble("releaseUs").toLong(),
-              starts = LongArray(ranges.size) { ranges[it].getDouble("startUs").toLong() },
-              ends = LongArray(ranges.size) { ranges[it].getDouble("endUs").toLong() },
+              starts = ranges.map { it.getDouble("startUs").toLong() },
+              ends = ranges.map { it.getDouble("endUs").toLong() },
             )
           },
         )

@@ -37,7 +37,7 @@ object CompositionFactory {
     val items = timeline.segments.mapIndexed { index, segment ->
       val current = { live.timeline.segments[index] }
       val effects = Effects(
-        AudioMix.processorsFor(segment, MainTrack.crossfadeUs(timeline.segments, index)),
+        AudioMix.processorsFor(segment, MainTrack.crossfadeUs(timeline.segments, index), current.takeIf { exportFps == null }),
         (if (segment.isImage) emptyList() else frameDrop) +
           FilterEffects.forSegment(current) +
           LookEffects.forItem { current().look } +
@@ -61,7 +61,7 @@ object CompositionFactory {
     val builder = if (layered) {
       OverlayLayers.compose(live, main, Size(renderWidth, renderHeight), mixProcessors, exporting = exportFps != null)
     } else {
-      Composition.Builder(main + AudioMix.sequences(timeline)).withMixProcessors(mixProcessors)
+      Composition.Builder(main + AudioMix.sequences(timeline, live.takeIf { exportFps == null })).withMixProcessors(mixProcessors)
     }
     return builder
       .experimentalSetForceAudioTrack(exportFps != null)
