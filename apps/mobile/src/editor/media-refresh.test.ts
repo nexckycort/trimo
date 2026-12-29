@@ -1,5 +1,9 @@
 import { expect, test } from 'bun:test'
-import { latestMediaCheck, needsMediaRefresh } from './media-refresh'
+import {
+  latestMediaCheck,
+  missingPreviewProxies,
+  needsMediaRefresh,
+} from './media-refresh'
 
 test('recheck gallery access after read failures, not codec errors', () => {
   expect(
@@ -24,4 +28,22 @@ test('an older scan cannot publish after a new project or permission change', ()
   const second = begin()
   expect(first()).toBe(false)
   expect(second()).toBe(true)
+})
+
+test('only discard vanished local proxies still in use by this project', () => {
+  const adopted = {
+    gone: 'file:///gone',
+    valid: 'file:///valid',
+    changed: 'file:///old',
+    gallery: 'content://media/1',
+    other: 'file:///other',
+  }
+  expect(
+    missingPreviewProxies(
+      ['gone', 'valid', 'changed', 'gallery', 'original'],
+      adopted,
+      { ...adopted, changed: 'file:///new' },
+      (uri) => uri === 'file:///valid'
+    )
+  ).toEqual(new Set(['gone']))
 })

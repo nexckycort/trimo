@@ -9,3 +9,16 @@ export const latestMediaCheck = () => {
     return () => current === revision
   }
 }
+
+export const missingPreviewProxies = (
+  assetIds: readonly string[],
+  adopted: Record<string, string>,
+  current: Record<string, string>,
+  exists: (uri: string) => boolean
+) =>
+  new Set(
+    assetIds.filter((id) => {
+      const uri = adopted[id]
+      return uri?.startsWith('file://') && current[id] === uri && !exists(uri)
+    })
+  )

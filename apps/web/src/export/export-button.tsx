@@ -97,12 +97,14 @@ export function ExportButton() {
       cancelling: false,
     })
     let lastProgress = 0
+    let reached = 0
     try {
       const result = await runExport(
         project,
         settings,
         current.abort.signal,
         (fraction) => {
+          reached = fraction
           const now = performance.now()
           if (fraction < 1 && now - lastProgress < 100) return
           lastProgress = now
@@ -121,7 +123,15 @@ export function ExportButton() {
     } catch (error) {
       if (job.current !== current) return
       if (!current.abort.signal.aborted) {
-        reportError(error, { area: 'export', format: exportKind(settings) })
+        reportError(
+          error,
+          { area: 'export', format: exportKind(settings) },
+          {
+            reached,
+            durationUs: projectDurationUs(project),
+            clipCount: project.clips.length,
+          }
+        )
         toast.error(strings.export.failed, {
           description: error instanceof Error ? error.message : undefined,
         })
