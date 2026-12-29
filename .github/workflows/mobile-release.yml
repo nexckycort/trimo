@@ -57,7 +57,7 @@ jobs:
     outputs:
       android: ${{ steps.decide.outputs.android }}
       ios: ${{ steps.decide.outputs.ios }}
-      ota: ${{ steps.publish.outcome }}
+      ota: ${{ steps.decide.outputs.ota }}
       build: ${{ steps.version.outputs.build }}
       android-fingerprint: ${{ steps.decide.outputs.android-fingerprint }}
       ios-fingerprint: ${{ steps.decide.outputs.ios-fingerprint }}
@@ -145,39 +145,73 @@ jobs:
           fi
           bash ../../scripts/release/plan-mobile.sh "${android:-}" "${ios:-}" >> "$GITHUB_OUTPUT"
 
-      - id: publish
-        name: Publish the OTA update
-        if: steps.decide.outputs.ota != ''
-        continue-on-error: true
+  publish-update:
+    name: Publish OTA
+    needs: decide
+    if: needs.decide.outputs.ota != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Installs dependencies, so it gets no token that can write: record-update does the tagging.
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/mobile
+    env:
+      MOBILE_VERSION: ${{ needs.decide.outputs.update }}
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      # Before checkout, so the root package.json's devEngines can't reject the eas-cli install.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.5.0'
+
+      - name: Setup EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: 27.5.0
+          token: ${{ secrets.EXPO_TOKEN }}
+          packager: bun
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+          install: false
+
+      - name: Install dependencies
+        working-directory: .
+        run: pnpm install --frozen-lockfile --filter '@trimo/mobile...'
+
+      - name: Publish the OTA update
         env:
-          MOBILE_VERSION: ${{ steps.version.outputs.update }}
-          PLATFORM: ${{ steps.decide.outputs.ota }}
+          PLATFORM: ${{ needs.decide.outputs.ota }}
         # --json keeps stdout to the result (logs go to stderr), so Nexo can record each platform's update.
         run: eas update --channel production --environment production --platform "$PLATFORM" --message "mobile/v$MOBILE_VERSION" --json --non-interactive > "$RUNNER_TEMP/update.json"
 
       # Nexo being down must not fail a published OTA.
       - name: Record the OTA in Nexo
-        if: steps.publish.outcome == 'success'
         continue-on-error: true
         env:
-          MOBILE_VERSION: ${{ steps.version.outputs.update }}
           NEXO_URL: ${{ vars.NEXO_URL }}
           NEXO_SECRET_KEY: ${{ secrets.NEXO_SECRET_KEY }}
         run: ../../scripts/release/nexo.sh ota >> "$GITHUB_STEP_SUMMARY"
 
   record-update:
     name: Record the OTA
-    needs: decide
-    if: needs.decide.outputs.ota != 'skipped'
+    needs: [decide, publish-update]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
-      - name: Report an unsuccessful OTA without blocking native builds
-        if: needs.decide.outputs.ota != 'success'
-        run: exit 1
-
       - uses: actions/github-script@v8
         env:
           TAG: mobile/v${{ needs.decide.outputs.update }}
