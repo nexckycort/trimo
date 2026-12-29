@@ -273,7 +273,7 @@ actor TimelineCompositionBuilder {
       guard duration > .zero else { continue }
       let end = start + duration
       let lane = compositionLane(preferred: index % laneCount, count: lanes.count) { slot in
-        start >= lanes[slot].video.timeRange.end && start >= lanes[slot].audio.timeRange.end
+        start >= compositionTrackEnd(lanes[slot].video) && start >= compositionTrackEnd(lanes[slot].audio)
       }
       if lane == lanes.count {
         guard lanes.count < 4 else { throw TimelineCompositionError.overlappingSegments }

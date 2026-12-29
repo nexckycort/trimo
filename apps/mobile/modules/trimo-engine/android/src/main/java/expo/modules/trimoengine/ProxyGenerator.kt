@@ -107,21 +107,19 @@ class ProxyGenerator(
 
   private fun start(job: ProxyJob, fastest: Boolean) {
     val temp = tempFile(job).apply { delete() }
-    val effects = listOfNotNull<Effect>(
-      FrameDropEffect.createDefaultFrameDropEffect(MAX_FRAME_RATE),
-      job.shortSide?.let { Presentation.createForShortSide(it) },
-    )
-    val item = EditedMediaItem.Builder(MediaItem.fromUri(job.uri))
-      .setEffects(Effects(emptyList(), effects))
-      .build()
-    val transformer = buildTransformer(job, fastest)
-    job.transformer = transformer
     try {
+      val effects = listOfNotNull<Effect>(
+        FrameDropEffect.createDefaultFrameDropEffect(MAX_FRAME_RATE),
+        job.shortSide?.let { Presentation.createForShortSide(it) },
+      )
+      val item = EditedMediaItem.Builder(MediaItem.fromUri(job.uri))
+        .setEffects(Effects(emptyList(), effects))
+        .build()
+      val transformer = buildTransformer(job, fastest)
+      job.transformer = transformer
       transformer.start(item, temp.absolutePath)
     } catch (failure: RuntimeException) {
-      finish(job)
-      temp.delete()
-      job.reject(failure)
+      failed(job, fastest, failure)
     }
   }
 
@@ -137,25 +135,36 @@ class ProxyGenerator(
       })
       .setLooper(handler.looper)
       .addListener(object : Transformer.Listener {
-        override fun onCompleted(composition: Composition, exportResult: ExportResult) = completed(job)
+        override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+          if (job.attempts.accepts(fastest)) completed(job)
+        }
 
         override fun onError(
           composition: Composition,
           exportResult: ExportResult,
           exportException: ExportException,
         ) {
-          if (running[job.assetId] !== job) return
-          // Some decoders reject the operating rate. Transformer clears its running export only after the listener returns.
-          if (fastest) {
-            handler.post { if (running[job.assetId] === job) start(job, fastest = false) }
-            return
-          }
-          finish(job)
-          tempFile(job).delete()
-          job.reject(exportException)
+          failed(job, fastest, exportException)
         }
       })
       .build()
+  }
+
+  private fun failed(job: ProxyJob, fastest: Boolean, failure: Throwable) {
+    if (running[job.assetId] !== job) return
+    when (job.attempts.failed(fastest)) {
+      ProxyAttempts.Action.IGNORE -> return
+      ProxyAttempts.Action.RETRY -> {
+        job.transformer = null
+        job.lastProgress = -1
+        handler.post { if (running[job.assetId] === job) start(job, fastest = false) }
+      }
+      ProxyAttempts.Action.REJECT -> {
+        finish(job)
+        tempFile(job).delete()
+        job.reject(failure)
+      }
+    }
   }
 
   private fun completed(job: ProxyJob) {
@@ -180,6 +189,7 @@ class ProxyGenerator(
   private fun tempFile(job: ProxyJob) = job.temporary
 
   private class ProxyJob(val uri: String, val assetId: String, val shortSide: Int?, val output: File) {
+    val attempts = ProxyAttempts()
     val temporary = File(output.parentFile, ".${java.util.UUID.randomUUID()}.tmp.mp4")
     val promises = mutableListOf<Promise>()
     var transformer: Transformer? = null

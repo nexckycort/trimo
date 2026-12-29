@@ -25,6 +25,7 @@ func replay(_ ranges: [(Int64, Int64)], duration: Int64, alternating: Bool = fal
     guard let track = composition.addMutableTrack(
       withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid
     ) else { fatalError("Cannot allocate a visual track") }
+    precondition(compositionTrackEnd(track) == .zero)
     tracks.append(track)
   }
   addTrack()
@@ -32,11 +33,11 @@ func replay(_ ranges: [(Int64, Int64)], duration: Int64, alternating: Bool = fal
   for (index, range) in ranges.enumerated() {
     let start = fixtureTime(range.0)
     let slot = compositionLane(preferred: alternating ? index % 2 : 0, count: tracks.count) {
-      tracks[$0].timeRange.end <= start
+      compositionTrackEnd(tracks[$0]) <= start
     }
     if slot == tracks.count { addTrack() }
     precondition(tracks.count <= 4)
-    precondition(tracks[slot].timeRange.end <= start)
+    precondition(compositionTrackEnd(tracks[slot]) <= start)
     padCompositionTrack(tracks[slot], to: fixtureTime(range.1))
   }
   let requested = fixtureTime(duration)
