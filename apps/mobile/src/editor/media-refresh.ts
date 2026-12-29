@@ -33,3 +33,21 @@ export const missingLocalFiles = async (
   )
   return local.filter((_, index) => !present[index])
 }
+
+export const localMediaChecks = () => {
+  let pending = new Set<string>()
+  return (sources: string[], known: readonly string[], full: boolean) => {
+    const requested = new Set([...pending, ...known])
+    const files = sources.filter(
+      (uri) => uri.startsWith('file://') && (full || requested.has(uri))
+    )
+    const batch = new Set(files)
+    pending = batch
+    return {
+      files,
+      finish: () => {
+        if (pending === batch) pending.clear()
+      },
+    }
+  }
+}
