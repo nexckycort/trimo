@@ -45,8 +45,13 @@ export const readHistory = async (id: string) => {
   return file.exists ? readLibraryFile(file) : null
 }
 
-export const writeHistory = (id: string, history: string) =>
-  historyFile(id).write(history)
+export const writeHistory = async (id: string, history: string) => {
+  const temp = new File(projectsDir(), `${id}.history.tmp`)
+  await temp.write(history)
+  if ((await temp.text()) !== history)
+    throw new Error('Incomplete history write')
+  await temp.move(historyFile(id), { overwrite: true })
+}
 
 export const saveProject = async (project: Project) => {
   const temp = new File(projectsDir(), `${project.id}.json.tmp`)
@@ -61,7 +66,11 @@ const readProject = async (
 ): Promise<DecodedProject | { _tag: 'Missing' }> => {
   const file = projectFile(id)
   if (!file.exists) return { _tag: 'Missing' }
-  const json = await readLibraryFile(file)
+  const json = await readLibraryFile(file).catch((error: unknown) => {
+    reportError(error, { area: 'project-load', result: 'Unreadable' })
+    return null
+  })
+  if (json === null) return { _tag: 'Corrupt' }
   const decoded = decodeProject(json)
   if (decoded._tag !== 'Ok') {
     reportError(

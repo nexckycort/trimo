@@ -39,3 +39,17 @@ test('a truncated, invalid or mismatched save cannot replace the project', () =>
   ])
     expect(() => verifyProjectSave(value, 'p')).toThrow()
 })
+
+test('a pending history restores only valid undo steps belonging to the project', async () => {
+  const history = JSON.stringify({
+    version: 1,
+    updatedAt: 5,
+    past: [encodeProject(project(2)), encodeProject(project(3, 'other')), '{'],
+    future: [encodeProject(project(6))],
+  })
+  const read = async (suffix: string) =>
+    suffix === '.history.tmp' ? history : null
+  expect((await recoverSavedProject('p', null, read))?.updatedAt).toBe(2)
+  expect(await recoverSavedProject('foreign', null, read)).toBeNull()
+  expect((await recoverSavedProject('p', project(4), read))?.updatedAt).toBe(4)
+})
