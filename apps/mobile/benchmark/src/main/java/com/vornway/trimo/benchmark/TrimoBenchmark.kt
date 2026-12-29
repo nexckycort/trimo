@@ -150,7 +150,7 @@ class TrimoBenchmark {
   }
 
   @Test fun t07b_timelinePinch() = measure(
-    TimelineFramesMetric(editor.refreshRate),
+    TimelineFramesMetric(editor.refreshRate, pinch = true),
     iterations = 3,
     trace = FRAMES,
     setup = {

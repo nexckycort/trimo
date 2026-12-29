@@ -133,7 +133,7 @@ class Editor {
 
   fun pinch(fromSpan: Float, toSpan: Float, durationMs: Long) {
     val play = findControl(PLAY) ?: findControl(PAUSE)
-    val y = checkNotNull(play) { "The editor is not open" }.visibleBounds.bottom + TRACK_CENTER_DP * density
+    val y = checkNotNull(play) { "The editor is not open" }.visibleBounds.bottom + RULER_CENTER_DP * density
     val width = device.displayWidth
     Trace.beginSection(Bench.DRAG)
     touch.pinch(width / 2f, y, width * fromSpan, width * toSpan, durationMs)
@@ -213,6 +213,7 @@ class Editor {
     private const val PAUSE_ES = "Pausar"
     private val SKIP = listOf("Skip", "Omitir")
     private const val SKIP_MS = 1_500L
+    private const val RULER_CENTER_DP = 15
     private const val TRACK_CENTER_DP = 58
     private const val LAUNCH_MS = 30_000L
     private const val IMPORT_MS = 180_000L
