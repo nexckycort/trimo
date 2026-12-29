@@ -24,6 +24,7 @@ import {
   SettingsSeparator,
 } from './settings-rows'
 import { ThemeRow } from './theme-row'
+import { UpdateSection } from './update-section'
 
 const ICON = require('../../assets/images/icon.png')
 
@@ -101,6 +102,7 @@ export function SettingsScreen() {
           <SettingsSeparator />
           <ThemeRow />
         </SettingsSection>
+        <UpdateSection />
         {nexo.enabled ? <HelpSection /> : null}
       </ScrollView>
     </SafeAreaView>
