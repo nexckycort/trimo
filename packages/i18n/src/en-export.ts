@@ -1,5 +1,7 @@
 export const enExport = {
   export: {
+    photosPermission:
+      'Allow Trimo to add videos to Photos in Settings, then try again.',
     sizeLimitInvalid: 'Enter a size between 0.25 and 4096 MB',
     title: 'Export',
     missingTitle: 'Media missing from your gallery',

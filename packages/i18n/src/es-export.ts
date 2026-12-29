@@ -2,6 +2,8 @@ import type { ExportStrings } from './en-export.ts'
 
 export const esExport: ExportStrings = {
   export: {
+    photosPermission:
+      'Permite que Trimo añada videos a Fotos desde Ajustes y vuelve a intentarlo.',
     sizeLimitInvalid: 'Ingresa un tamaño entre 0,25 y 4096 MB',
     title: 'Exportar',
     missingTitle: 'Falta contenido de tu galería',
