@@ -118,6 +118,12 @@ jobs:
           ios/TransferServerDownloads.swift ios/TransferServerUploads.swift
           ios/Tests/main.swift -o "$RUNNER_TEMP/transfer-tests" &&
           "$RUNNER_TEMP/transfer-tests"
+      - name: Test composition lane allocation
+        working-directory: apps/mobile/modules/trimo-engine
+        run: >
+          xcrun swiftc ios/CompositionLane.swift ios/Tests/Lanes/main.swift
+          -o "$RUNNER_TEMP/lane-tests" &&
+          "$RUNNER_TEMP/lane-tests"
       - name: Test mask kernels
         working-directory: apps/mobile/modules/trimo-engine
         run: >

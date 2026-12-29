@@ -250,7 +250,7 @@ actor TimelineCompositionBuilder {
     let composition = AVMutableComposition()
     let segments = timeline.segments.sorted { $0.startUs < $1.startUs }
     let laneCount = segments.hasTransitions ? 2 : 1
-    let lanes = try (0..<laneCount).map { _ in
+    func makeLane() throws -> (video: AVMutableCompositionTrack, audio: AVMutableCompositionTrack) {
       guard
         let video = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
         let audio = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
@@ -260,22 +260,28 @@ actor TimelineCompositionBuilder {
       return (video: video, audio: audio)
     }
 
+    var lanes = try (0..<laneCount).map { _ in try makeLane() }
     var placements: [VideoPlacement] = []
     var audioIndices = Array(repeating: [Int](), count: laneCount)
     let canvasSize = CGSize(width: evenDimension(timeline.canvas.width), height: evenDimension(timeline.canvas.height))
 
     for (index, segment) in segments.enumerated() {
       try Task.checkCancellation()
-      let videoTrack = lanes[index % laneCount].video
-      let audioTrack = lanes[index % laneCount].audio
       let start = cmTime(us: segment.startUs)
       let sourceDuration = cmTime(us: max(segment.outUs - segment.inUs, 0))
       let duration = ClipSpeed.scaled(sourceDuration, speed: segment.speed)
       guard duration > .zero else { continue }
       let end = start + duration
-      guard start >= videoTrack.timeRange.end, start >= audioTrack.timeRange.end else {
-        throw TimelineCompositionError.overlappingSegments
+      let lane = compositionLane(preferred: index % laneCount, count: lanes.count) { slot in
+        start >= lanes[slot].video.timeRange.end && start >= lanes[slot].audio.timeRange.end
       }
+      if lane == lanes.count {
+        guard lanes.count < 4 else { throw TimelineCompositionError.overlappingSegments }
+        lanes.append(try makeLane())
+        audioIndices.append([])
+      }
+      let videoTrack = lanes[lane].video
+      let audioTrack = lanes[lane].audio
 
       switch segment.kind {
       case .image:
@@ -342,7 +348,7 @@ actor TimelineCompositionBuilder {
           let audioRange = try await range.intersection(sourceAudio.load(.timeRange))
           if audioRange.duration > .zero {
             let audioStart = start + ClipSpeed.scaled(audioRange.start - requested.start, speed: segment.speed)
-            audioIndices[index % laneCount].append(index)
+            audioIndices[lane].append(index)
             Self.pad(audioTrack, to: audioStart)
             try audioTrack.insertTimeRange(audioRange, of: sourceAudio, at: audioStart)
             ClipSpeed.scale(audioTrack, inserted: audioRange.duration, at: audioStart, speed: segment.speed)
