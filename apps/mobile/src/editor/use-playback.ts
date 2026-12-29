@@ -33,7 +33,7 @@ export const usePlayback = (
     onRest: () => void
   }
 ) => {
-  const duration = useSharedValue(durationUs)
+  const duration = useRef(durationUs)
   const shownUs = useSharedValue(-1)
   const pausing = useSharedValue(false)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -41,10 +41,10 @@ export const usePlayback = (
   const range = useRef<PlaybackRange | null>(null)
 
   useEffect(() => {
-    duration.set(durationUs)
+    duration.current = durationUs
     if (!playing.get() && playheadUs.get() > durationUs)
       playheadUs.set(durationUs)
-  }, [duration, durationUs, playheadUs, playing])
+  }, [durationUs, playheadUs, playing])
 
   const [playOwner] = useState(() => Symbol())
   const [scrubOwner] = useState(() => Symbol())
@@ -57,7 +57,7 @@ export const usePlayback = (
   useEffect(() => () => holdBackgroundWork(false, scrubOwner), [scrubOwner])
 
   const animateTo = (fromUs: number) => {
-    const toUs = duration.get()
+    const toUs = duration.current
     playheadUs.set(fromUs)
     playheadUs.set(
       withTiming(toUs, {
@@ -69,7 +69,7 @@ export const usePlayback = (
   }
 
   const start = async (fromUs: number) => {
-    if (duration.get() === 0) return
+    if (duration.current === 0) return
     TrimoEngine.traceBegin('play-tap')
     await previewRef.current?.seek(fromUs)
     playing.set(true)
@@ -83,7 +83,7 @@ export const usePlayback = (
   const play = () => {
     range.current = null
     const fromUs = playheadUs.get()
-    return start(fromUs >= duration.get() ? 0 : fromUs)
+    return start(fromUs >= duration.current ? 0 : fromUs)
   }
 
   const pause = async () => {
@@ -126,8 +126,9 @@ export const usePlayback = (
     pause,
     toggle: () => (playing.get() ? pause() : play()),
     seek: (timeUs: number) =>
-      previewRef.current?.seek(Math.min(timeUs, duration.get())),
-    jump: (timeUs: number) => playheadUs.set(Math.min(timeUs, duration.get())),
+      previewRef.current?.seek(Math.min(timeUs, duration.current)),
+    jump: (timeUs: number) =>
+      playheadUs.set(Math.min(timeUs, duration.current)),
     setScrubbing: (enabled: boolean) => {
       holdBackgroundWork(enabled, scrubOwner)
       if (!enabled) onRest()
@@ -167,7 +168,7 @@ export const usePlayback = (
       playing.set(false)
       setIsPlaying(false)
       cancelAnimation(playheadUs)
-      playheadUs.set(restUs ?? duration.get())
+      playheadUs.set(restUs ?? duration.current)
       onRest()
     },
   }
