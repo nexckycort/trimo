@@ -43,6 +43,20 @@ test('the app shows the version that is installed', async ({
   await expect(screen.getByText(`Version ${installed}`)).toBeVisible()
 })
 
+test('a store build says so and offers to look for an update', async ({
+  screen,
+}) => {
+  await screen.scrollUntilVisible(screen.getByTestId('settings-update'))
+  await expect(screen.getByText('Active OTA')).toBeVisible()
+  await expect(screen.getByText('Store version')).toBeVisible()
+  await screen.getByTestId('settings-update').tap()
+  await expect(
+    screen.getByText(
+      /^(Trimo is up to date\.|Check your connection and try again\.)$/
+    )
+  ).toBeVisible({ timeout: 30_000 })
+})
+
 test('switching the language to Spanish translates the app and back', async ({
   screen,
 }) => {
@@ -65,6 +79,9 @@ test('the help rows line up with the other settings rows and open the feedback f
   screen,
 }) => {
   const themeLabel = await box(screen.getByText('Theme'))
+  await screen.scrollUntilVisible(
+    screen.getByRole('switch', 'Send anonymous error reports')
+  )
   for (const [id, label] of [
     ['settings-suggest', 'Suggest a feature'],
     ['settings-report', 'Report a problem'],

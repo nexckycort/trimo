@@ -72,5 +72,18 @@ export const esHome: HomeStrings = {
     languageHint: 'Trimo se reinicia para aplicarlo.',
     theme: 'Tema',
     themes: { system: 'Sistema', light: 'Claro', dark: 'Oscuro' },
+    updates: {
+      active: 'OTA activa',
+      storeVersion: 'Versión de la tienda',
+      unknown: 'Sin identificador',
+      disabled: 'Actualizaciones OTA desactivadas',
+      check: 'Buscar actualizaciones',
+      checking: 'Buscando actualizaciones…',
+      downloading: 'Descargando actualización…',
+      current: 'Trimo está al día.',
+      failed: 'Revisa tu conexión y vuelve a intentarlo.',
+      pending: 'Actualización descargada',
+      pendingHint: 'Cierra y vuelve a abrir Trimo para aplicarla.',
+    },
   },
 }
