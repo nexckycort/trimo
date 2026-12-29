@@ -16,7 +16,9 @@ export const soundTools: Tool[] = [
     scope: 'menu:audio',
     order: 120,
     isEnabled: (state) => projectDurationUs(state.project) > 0,
-    panel: SoundsPanel,
+    get panel() {
+      return SoundsPanel
+    },
     snapPoints: [300, 520],
   },
   {

@@ -65,7 +65,9 @@ export const captionTools: Tool[] = [
     scope: 'menu:text',
     order: 200,
     isEnabled: (state) => projectDurationUs(state.project) >= MIN_TEXT_US,
-    panel: CaptionsPanel,
+    get panel() {
+      return CaptionsPanel
+    },
     host: CaptionsHost,
   },
   {
@@ -75,7 +77,9 @@ export const captionTools: Tool[] = [
     scope: 'menu:text',
     order: 210,
     isEnabled: (state) => state.project.texts.some(isCaption),
-    panel: CaptionLinesPanel,
+    get panel() {
+      return CaptionLinesPanel
+    },
     snapPoints: [520],
   },
 ]

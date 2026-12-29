@@ -24,7 +24,9 @@ export const roughCutTools: Tool[] = [
     scope: 'clip',
     order: 240,
     isEnabled: isVideoSelected,
-    panel: SilencesPanel,
+    get panel() {
+      return SilencesPanel
+    },
     snapPoints: [380],
   },
   {
@@ -39,6 +41,8 @@ export const roughCutTools: Tool[] = [
     order: 250,
     isEnabled: (state) =>
       state.project.clips.length > 1 && state.project.markers.length > 0,
-    panel: SnapPanel,
+    get panel() {
+      return SnapPanel
+    },
   },
 ]
