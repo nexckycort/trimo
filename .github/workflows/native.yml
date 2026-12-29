@@ -150,6 +150,12 @@ jobs:
           ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO
           COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$RUNNER_TEMP/xcode-cas"
           CODE_SIGNING_ALLOWED=NO build
+      - name: Verify still timeline resource in the built app
+        if: steps.compiled.outputs.cache-hit != 'true' || (github.event_name != 'push' && github.event_name != 'schedule')
+        run: |
+          products="$HOME/Library/Developer/Xcode/DerivedData"
+          cmp modules/trimo-engine/ios/TrimoStillClock.mp4 \
+            "$products"/Trimo-*/Build/Products/Debug-iphonesimulator/Trimo.app/TrimoStillClock.mp4
       - uses: actions/cache/save@v4
         if: github.ref == 'refs/heads/main' && steps.compiled.outputs.cache-hit != 'true'
         with:
