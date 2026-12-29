@@ -121,7 +121,7 @@ jobs:
       - name: Test composition lane allocation
         working-directory: apps/mobile/modules/trimo-engine
         run: >
-          xcrun swiftc ios/CompositionLane.swift ios/Tests/Lanes/main.swift
+          xcrun swiftc ios/CompositionLane.swift tests/lanes/main.swift
           -o "$RUNNER_TEMP/lane-tests" &&
           "$RUNNER_TEMP/lane-tests"
       - name: Test mask kernels
