@@ -1,14 +1,24 @@
 export const retryMedia = async <T>(
   operation: () => Promise<T>,
-  transient: (message: string) => boolean
+  transient: (message: string) => boolean,
+  delays: readonly number[] = [250]
 ) => {
-  try {
-    return await operation()
-  } catch (error) {
-    if (!(error instanceof Error) || !transient(error.message)) throw error
-    await new Promise((resolve) => setTimeout(resolve, 250))
-    return operation()
+  const attempt = async (index: number): Promise<T> => {
+    try {
+      return await operation()
+    } catch (error) {
+      const delay = delays[index]
+      if (
+        delay === undefined ||
+        !(error instanceof Error) ||
+        !transient(error.message)
+      )
+        throw error
+      await new Promise((resolve) => setTimeout(resolve, delay))
+      return attempt(index + 1)
+    }
   }
+  return attempt(0)
 }
 
 export const recordingNotReady = (message: string) =>

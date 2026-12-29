@@ -50,3 +50,14 @@ export const invalidProxySamples = (error: unknown) => {
   const cause = rootCause(error)
   return cause === 'Invalid Nal units' || cause === 'Invalid sample cursor'
 }
+
+export const warmupFailures = () => {
+  const failures = new Map<string, string>()
+  return {
+    remember(id: string, identity: string, error: unknown) {
+      if (invalidProxySamples(error)) failures.set(id, identity)
+    },
+    matches: (id: string, identity: string) => failures.get(id) === identity,
+    forget: (id: string) => failures.delete(id),
+  }
+}

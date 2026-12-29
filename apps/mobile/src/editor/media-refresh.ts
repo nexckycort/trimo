@@ -22,3 +22,14 @@ export const missingPreviewProxies = (
       return uri?.startsWith('file://') && current[id] === uri && !exists(uri)
     })
   )
+
+export const missingLocalFiles = async (
+  uris: readonly string[],
+  exists: (uri: string) => Promise<boolean>
+) => {
+  const local = [...new Set(uris.filter((uri) => uri.startsWith('file://')))]
+  const present = await Promise.all(
+    local.map((uri) => exists(uri).catch(() => true))
+  )
+  return local.filter((_, index) => !present[index])
+}

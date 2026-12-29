@@ -132,15 +132,20 @@ export function Preview({
                 (uri) => new File(uri).exists
               )
               if (gone.size) forgetProxies(gone)
-              void refreshMissingMedia(project.assets).then((unreadable) =>
-                reportError(error, tags, {
-                  reportedSources: uris.length,
-                  gallerySources: assets.filter((asset) =>
-                    isGalleryUri(asset.uri)
-                  ).length,
-                  unreadableGallerySources: unreadable.length,
-                  missingProxies: gone.size,
-                })
+              void refreshMissingMedia(project.assets, true).then(
+                (unreadable) =>
+                  reportError(error, tags, {
+                    reportedSources: uris.length,
+                    gallerySources: assets.filter((asset) =>
+                      isGalleryUri(asset.uri)
+                    ).length,
+                    unreadableGallerySources:
+                      unreadable.filter(isGalleryUri).length,
+                    missingLocalSources: unreadable.filter((uri) =>
+                      uri.startsWith('file://')
+                    ).length,
+                    missingProxies: gone.size,
+                  })
               )
             } else reportError(error, tags)
             setProblem({
@@ -160,7 +165,11 @@ export function Preview({
         ) : null}
         <StageInsetContext value={inset}>{children}</StageInsetContext>
         {lost ? (
-          <MissingMediaProblem missing={lost} onReplace={onReplaceMissing} />
+          <MissingMediaProblem
+            local={missing.uris.some((uri) => uri.startsWith('file://'))}
+            missing={lost}
+            onReplace={onReplaceMissing}
+          />
         ) : null}
         {!lost && problem.timeline === timeline ? (
           <PreviewProblem
@@ -182,9 +191,11 @@ export function Preview({
 }
 
 function MissingMediaProblem({
+  local,
   missing,
   onReplace,
 }: {
+  local: boolean
   missing: MediaUser
   onReplace: ((user: MediaUser) => void) | undefined
 }) {
@@ -192,9 +203,11 @@ function MissingMediaProblem({
   return (
     <PreviewProblem
       title={
-        Platform.OS === 'ios'
-          ? strings.editor.missingFromPhotos
-          : strings.editor.missingFromGallery
+        local
+          ? strings.export.localMissingTitle
+          : Platform.OS === 'ios'
+            ? strings.editor.missingFromPhotos
+            : strings.editor.missingFromGallery
       }
       detail={
         missing.scope === 'audio'

@@ -5,7 +5,7 @@ import { AppState } from 'react-native'
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { reportAndReturn } from '@/lib/nexo'
-import { latestMediaCheck } from './media-refresh'
+import { latestMediaCheck, missingLocalFiles } from './media-refresh'
 import { useProxies } from './proxy-store'
 import { unavailableAssets } from './without-missing'
 
@@ -40,17 +40,26 @@ export const useIsMissing = (uri: string | undefined) =>
 
 const beginCheck = latestMediaCheck()
 
-export const refreshMissingMedia = async (assets: Project['assets']) => {
+export const refreshMissingMedia = async (
+  assets: Project['assets'],
+  checkLocal = false
+) => {
   const current = beginCheck()
-  const gallery = Object.values(assets)
-    .map((asset) => asset.uri)
-    .filter(isGalleryUri)
-  const uris =
+  const sources = Object.values(assets).map((asset) => asset.uri)
+  const known = new Set(useMissing.getState().uris)
+  const files = checkLocal ? sources : sources.filter((uri) => known.has(uri))
+  const gallery = sources.filter(isGalleryUri)
+  const unavailable =
     gallery.length === 0
       ? []
       : await TrimoEngine.unreadableMedia(gallery).catch(
           reportAndReturn('missing-media', [])
         )
+  const local = await missingLocalFiles(files, async (uri) => {
+    const { getInfoAsync } = await import('expo-file-system/legacy')
+    return (await getInfoAsync(uri)).exists
+  })
+  const uris = [...unavailable, ...local]
   if (!current()) return uris
   const previous = useMissing.getState()
   const blankUri =

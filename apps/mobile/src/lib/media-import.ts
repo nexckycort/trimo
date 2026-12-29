@@ -185,7 +185,8 @@ export const importRecording = async (uri: string): Promise<Asset | null> => {
   await source.move(target)
   const probe = await retryMedia(
     () => TrimoEngine.probeVideo(target.uri),
-    recordingNotReady
+    recordingNotReady,
+    [250, 500, 1000]
   ).catch(async (error: unknown) => {
     reportError(error, { area: 'media-import' })
     await keepRecording(target)

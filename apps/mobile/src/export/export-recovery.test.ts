@@ -102,3 +102,36 @@ test('closing while suspended releases the subscription and prevents restart', a
   expect(removed).toBe(true)
   expect(calls).toBe(1)
 })
+
+test.each([0, 0.002380814363221348, 0.5326066880027542, 0.99])(
+  'a suspended interruption at %s restarts before finalization only',
+  async (reached) => {
+    let calls = 0
+    const app = {
+      currentState: 'inactive',
+      addEventListener: (_: 'change', listener: (state: string) => void) => {
+        queueMicrotask(() => {
+          app.currentState = 'active'
+          listener('active')
+        })
+        return { remove: () => {} }
+      },
+    }
+    const result = recoverInterruptedExport(
+      app,
+      new AbortController().signal,
+      { reached: () => reached, report: () => {} },
+      async () => {
+        if (++calls === 1)
+          throw new Error(
+            'exportVideo failed → Caused by: Operación interrumpida'
+          )
+        expect(app.currentState).toBe('active')
+        return 'saved'
+      }
+    )
+    if (reached < 0.99) expect(await result).toBe('saved')
+    else await expect(result).rejects.toThrow('Operación interrumpida')
+    expect(calls).toBe(reached < 0.99 ? 2 : 1)
+  }
+)

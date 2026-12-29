@@ -14,7 +14,11 @@ import {
 } from './proxy-gate'
 import { createProxyLanes } from './proxy-lanes'
 import { proxyOrder } from './proxy-order'
-import { buildInForeground, invalidProxySamples } from './proxy-recovery'
+import {
+  buildInForeground,
+  invalidProxySamples,
+  warmupFailures,
+} from './proxy-recovery'
 import { createProxyWarmup } from './proxy-warmup'
 
 export const useProxies = create<{
@@ -40,6 +44,7 @@ export const hurryProxies = lanes.pair
 
 const queued = new Map<string, Promise<string | null>>()
 const finished = new Map<string, string>()
+const failures = warmupFailures()
 const sources = new Map<string, string>()
 
 export const proxyOf = async (assetId: string) =>
@@ -57,6 +62,7 @@ export const forgetProxies = (assetIds: ReadonlySet<string>) => {
   assetIds.forEach((id) => {
     finished.delete(id)
     sources.delete(id)
+    failures.forget(id)
   })
   useProxies.setState((state) => ({
     uris: Object.fromEntries(
@@ -87,6 +93,8 @@ export const ensureProxies = (project: Project) => {
       stale = true
       return
     }
+    if (failures.matches(asset.id, identity)) return
+    failures.forget(asset.id)
     const early = !scheduled || asset.id === order.earlyId
     scheduled = true
     progress[asset.id] = 0
@@ -105,7 +113,8 @@ export const ensureProxies = (project: Project) => {
       if (queued.get(asset.id) !== job) return
       queued.delete(asset.id)
       if (uri) finished.set(asset.id, uri)
-      if (!uri && !invalidSamples) sources.delete(asset.id)
+      if (!uri && !invalidSamples && !failures.matches(asset.id, identity))
+        sources.delete(asset.id)
       // Publish together when possible: each change rebuilds the preview and can stall player release.
       const ready = takeReadyProxies(
         finished,
@@ -152,17 +161,25 @@ const validProxy = async (asset: Asset, uri: string) => {
   return Math.abs(probe.durationUs - asset.durationUs) <= 50_000 ? uri : null
 }
 
-const generateProxy = (asset: Asset) =>
-  buildProxy(asset)
-    .then((uri) => validProxy(asset, uri))
-    .catch(reportAndReturn('engine-proxy', null))
+const generateProxy = async (asset: Asset) => {
+  try {
+    const identity = sourceIdentity(asset)
+    if (failures.matches(asset.id, identity)) return null
+    try {
+      return await validProxy(asset, await buildProxy(asset))
+    } catch (error) {
+      failures.remember(asset.id, identity, error)
+      throw error
+    }
+  } catch (error) {
+    return reportAndReturn('engine-proxy', null)(error)
+  }
+}
 
-const warmup = createProxyWarmup(
-  backgroundJobs,
-  generateProxy,
-  (assets) =>
-    void deleteMediaFiles(assets).catch(reportAndReturn('discard-picks', null))
-)
+const warmup = createProxyWarmup(backgroundJobs, generateProxy, (assets) => {
+  assets.forEach((asset) => failures.forget(asset.id))
+  void deleteMediaFiles(assets).catch(reportAndReturn('discard-picks', null))
+})
 
 export const preparePickedVideo = (asset: Asset | undefined) =>
   TrimoEngine.cachedProxy ? warmup.start(asset) : undefined
