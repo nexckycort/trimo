@@ -49,7 +49,7 @@ describe('toEngineTimeline', () => {
       projectWith(videoAsset('a', 1_000_000), videoAsset('b', 2_000_000))
     )
 
-    expect(timeline.schemaVersion).toBe(15)
+    expect(timeline.schemaVersion).toBe(16)
     expect(timeline.durationUs).toBe(3_000_000)
     expect(timeline.segments).toEqual([
       {

@@ -42,15 +42,19 @@ export const rasterize = (
     const radius = (text.box ?? DEFAULT_TEXT_BOX).radius * layout.fontSize
     context.fillStyle = text.box?.color ?? BOX_COLOR
     context.beginPath()
-    textBoxes(layout, text.box?.lines ?? false).forEach((box) =>
-      context.roundRect(
-        box.x,
-        box.y,
-        box.width,
-        box.height,
-        Math.min(radius, box.width / 2, box.height / 2)
-      )
-    )
+    textBoxes(layout, text.box?.lines ?? false).forEach((box) => {
+      const r = Math.min(radius, box.width / 2, box.height / 2)
+      context.roundRect(box.x, box.y, box.width, box.height, r)
+      if (text.box?.tail && !text.box.lines) {
+        const x = box.x + box.width
+        const y = box.y + box.height
+        context.moveTo(x - r, y - r)
+        context.lineTo(x - r * 0.12, y - r)
+        context.quadraticCurveTo(x - r * 0.16, y - r * 0.25, x, y)
+        context.quadraticCurveTo(x - r * 0.65, y, x - r, y - r * 0.35)
+        context.closePath()
+      }
+    })
     context.fill()
   }
   context.translate(layout.originX, layout.originY)

@@ -7,7 +7,7 @@ import { FontText } from './font-text'
 
 type Look = Pick<
   PlainTextLayer,
-  'font' | 'color' | 'background' | 'stroke' | 'shadow'
+  'font' | 'color' | 'background' | 'box' | 'stroke' | 'shadow'
 >
 
 type TileProps = {
@@ -31,7 +31,22 @@ export function TemplateTile({
   const styles = useStyles()
   return (
     <TileFrame {...props}>
-      <View style={look.background ? styles.box : null}>
+      <View
+        style={
+          look.background
+            ? [
+                styles.box,
+                look.box && {
+                  backgroundColor: look.box.color,
+                  borderRadius: look.box.radius * 18,
+                  borderBottomRightRadius: look.box.tail
+                    ? 2
+                    : look.box.radius * 18,
+                },
+              ]
+            : null
+        }
+      >
         <FontText
           font={look.font}
           style={[styles.sample, lookStyle(look)]}

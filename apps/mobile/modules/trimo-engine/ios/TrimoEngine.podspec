@@ -21,6 +21,7 @@ Pod::Spec.new do |s|
     'DEFINES_MODULE' => 'YES',
   }
 
+  s.resources = 'TrimoStillClock.mp4'
   s.source_files = '**/*.{h,m,mm,swift}'
   s.exclude_files = 'Tests/**'
 end
