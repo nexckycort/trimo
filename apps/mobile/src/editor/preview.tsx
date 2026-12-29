@@ -20,7 +20,8 @@ import { PreviewView, type PreviewViewRef } from 'trimo-engine'
 import { strings } from '@/i18n/strings'
 import { reportError } from '@/lib/nexo'
 import { createStyles } from '@/theme/use-theme'
-import { useMissingMedia } from './missing-media-store'
+import { needsMediaRefresh } from './media-refresh'
+import { refreshMissingMedia, useMissingMedia } from './missing-media-store'
 import { StageInsetContext, stageInset } from './preview-stage'
 import { useTimelineRevision } from './preview-sync'
 import { markTimelineApplied } from './preview-sync-store'
@@ -120,6 +121,8 @@ export function Preview({
             reportError(new Error(event.nativeEvent.message), {
               area: 'engine-preview',
             })
+            if (needsMediaRefresh(event.nativeEvent.message))
+              void refreshMissingMedia(project.assets)
             setProblem({
               timeline,
               detail: event.nativeEvent.message,
