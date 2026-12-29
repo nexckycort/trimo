@@ -16,7 +16,9 @@ export const framingTools: Tool[] = [
     scope: 'clip',
     order: 500,
     isEnabled: clipHasSize,
-    panel: TransformPanel,
+    get panel() {
+      return TransformPanel
+    },
   },
   {
     id: CROP_TOOL_ID,
@@ -25,7 +27,9 @@ export const framingTools: Tool[] = [
     scope: 'clip',
     order: 510,
     isEnabled: clipHasSize,
-    panel: CropPanel,
+    get panel() {
+      return CropPanel
+    },
     snapPoints: [340],
   },
 ]

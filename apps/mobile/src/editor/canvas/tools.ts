@@ -14,7 +14,9 @@ export const canvasTools: Tool[] = [
     scope: 'root',
     order: 600,
     isEnabled: (state) => state.project.clips.length > 0,
-    panel: CanvasPanel,
+    get panel() {
+      return CanvasPanel
+    },
   },
   {
     id: 'background',
@@ -27,6 +29,8 @@ export const canvasTools: Tool[] = [
     scope: 'root',
     order: 520,
     isEnabled: (state) => state.project.clips.length > 0,
-    panel: BackgroundPicker,
+    get panel() {
+      return BackgroundPicker
+    },
   },
 ]

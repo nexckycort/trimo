@@ -32,7 +32,9 @@ const blendTools: Tool[] = engineBlendsOverlays
         },
         scope: 'overlay',
         order: 440,
-        panel: BlendPanel,
+        get panel() {
+          return BlendPanel
+        },
       },
     ]
   : []
@@ -44,7 +46,9 @@ export const lookTools: Tool[] = [
     symbol: ADJUST,
     scope: 'clip',
     order: 410,
-    panel: ClipAdjustPanel,
+    get panel() {
+      return ClipAdjustPanel
+    },
   },
   {
     id: 'overlay.adjust',
@@ -52,7 +56,9 @@ export const lookTools: Tool[] = [
     symbol: ADJUST,
     scope: 'overlay',
     order: 410,
-    panel: OverlayAdjustPanel,
+    get panel() {
+      return OverlayAdjustPanel
+    },
   },
   {
     id: 'overlay.chroma',
@@ -64,7 +70,9 @@ export const lookTools: Tool[] = [
     },
     scope: 'overlay',
     order: 420,
-    panel: ChromaPanel,
+    get panel() {
+      return ChromaPanel
+    },
     snapPoints: [250, 300],
   },
   {
@@ -74,7 +82,9 @@ export const lookTools: Tool[] = [
     scope: 'clip',
     order: 420,
     isEnabled: clipHasSize,
-    panel: ClipMaskPanel,
+    get panel() {
+      return ClipMaskPanel
+    },
     snapPoints: MASK_SNAP_POINTS,
   },
   {
@@ -83,7 +93,9 @@ export const lookTools: Tool[] = [
     symbol: MASK,
     scope: 'overlay',
     order: 430,
-    panel: OverlayMaskPanel,
+    get panel() {
+      return OverlayMaskPanel
+    },
     snapPoints: MASK_SNAP_POINTS,
   },
   ...blendTools,
