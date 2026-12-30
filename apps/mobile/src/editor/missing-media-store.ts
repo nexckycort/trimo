@@ -10,6 +10,7 @@ import {
   localMediaChecks,
   missingLocalFiles,
 } from './media-refresh'
+import { observeMissingPicker } from './picker-access'
 import { useProxies } from './proxy-store'
 import { unavailableAssets } from './without-missing'
 
@@ -27,7 +28,14 @@ export const useMissingMedia = (project: Project) => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') void refreshMissingMedia(assets)
     })
-    return () => subscription.remove()
+    const stop = observeMissingPicker((uri) => {
+      if (Object.values(assets).some((asset) => asset.uri === uri))
+        void refreshMissingMedia(assets, false, uri)
+    })
+    return () => {
+      stop()
+      subscription.remove()
+    }
   }, [assets])
   return useMissing()
 }
@@ -47,7 +55,8 @@ const localChecks = localMediaChecks()
 
 export const refreshMissingMedia = async (
   assets: Project['assets'],
-  checkLocal = false
+  checkLocal = false,
+  failedUri?: string
 ) => {
   const current = beginCheck()
   const sources = Object.values(assets).map((asset) => asset.uri)
@@ -64,6 +73,8 @@ export const refreshMissingMedia = async (
     return (await getInfoAsync(uri)).exists
   })
   const uris = [...unavailable, ...local]
+  if (failedUri && gallery.includes(failedUri) && !uris.includes(failedUri))
+    uris.push(failedUri)
   if (!current()) return uris
   const previous = useMissing.getState()
   const blankUri =

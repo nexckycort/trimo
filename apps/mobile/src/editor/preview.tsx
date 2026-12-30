@@ -24,6 +24,7 @@ import { reportError } from '@/lib/nexo'
 import { createStyles } from '@/theme/use-theme'
 import { missingPreviewProxies, needsMediaRefresh } from './media-refresh'
 import { refreshMissingMedia, useMissingMedia } from './missing-media-store'
+import { failedPickerUri } from './picker-access'
 import { StageInsetContext, stageInset } from './preview-stage'
 import { useTimelineRevision } from './preview-sync'
 import { markTimelineApplied } from './preview-sync-store'
@@ -132,8 +133,13 @@ export function Preview({
                 (uri) => new File(uri).exists
               )
               if (gone.size) forgetProxies(gone)
-              void refreshMissingMedia(project.assets, true).then(
-                (unreadable) =>
+              const failed = failedPickerUri(
+                message,
+                assets.map((asset) => asset.uri)
+              )
+              void refreshMissingMedia(project.assets, true, failed).then(
+                (unreadable) => {
+                  if (failed && unreadable.includes(failed)) return
                   reportError(error, tags, {
                     reportedSources: uris.length,
                     gallerySources: assets.filter((asset) =>
@@ -146,6 +152,7 @@ export function Preview({
                     ).length,
                     missingProxies: gone.size,
                   })
+                }
               )
             } else reportError(error, tags)
             setProblem({

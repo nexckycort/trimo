@@ -124,7 +124,7 @@ class ProxyGenerator(
   }
 
   private fun buildTransformer(job: ProxyJob, fastest: Boolean): Transformer {
-    val decoders = DefaultDecoderFactory.Builder(context).setShouldConfigureOperatingRate(fastest).build()
+    val decoders = DefaultDecoderFactory.Builder(context).setEnableDecoderFallback(true).setShouldConfigureOperatingRate(fastest).build()
     return Transformer.Builder(context)
       .setVideoMimeType(MimeTypes.VIDEO_H264)
       .setAudioMimeType(MimeTypes.AUDIO_AAC)
