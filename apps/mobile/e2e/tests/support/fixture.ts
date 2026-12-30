@@ -14,6 +14,8 @@ export type Fixture =
   | 'mix-long'
   | 'trimmed-cuts'
   | 'short-transitions'
+  | 'short-music'
+  | 'short-music-transitions'
   | 'many-cuts'
   | 'text-animations'
   | 'colored-background'
@@ -36,6 +38,8 @@ export const writeFixture = async (local: string, fixture: Fixture) => {
         ]),
     ...(fixture === 'trimmed-cuts' ||
     fixture === 'short-transitions' ||
+    fixture === 'short-music' ||
+    fixture === 'short-music-transitions' ||
     fixture === 'many-cuts'
       ? [
           entry(
@@ -98,6 +102,20 @@ const shortTransitionsProject = () => {
       id: `clip-${index}`,
       outUs: 2_500_000,
       transition: index < 7 ? { kind: 'fade', durationUs: 300_000 } : null,
+    })),
+  })
+}
+
+const shortMusicProject = (transitions: boolean) => {
+  const project = readProject('trimmed-cuts')
+  return JSON.stringify({
+    ...project,
+    mainTrackMuted: false,
+    audioClips: [{ ...project.audioClips[0], outUs: 2_000_000 }],
+    clips: project.clips.map((clip: object, index: number) => ({
+      ...clip,
+      transition:
+        transitions && index < 3 ? { kind: 'fade', durationUs: 500_000 } : null,
     })),
   })
 }
@@ -239,6 +257,8 @@ const GENERATED: Partial<Record<Fixture, () => string>> = {
   'mix-long': longMixProject,
   'many-cuts': manyCutsProject,
   'short-transitions': shortTransitionsProject,
+  'short-music': () => shortMusicProject(false),
+  'short-music-transitions': () => shortMusicProject(true),
   'text-animations': textAnimationsProject,
   'colored-background': coloredBackgroundProject,
 }
