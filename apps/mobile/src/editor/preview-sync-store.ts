@@ -1,29 +1,28 @@
-import { create } from 'zustand'
+import { createStore } from 'zustand/vanilla'
 
 const HANDOVER_TIMEOUT_MS = 1500
 
 type Sync = { sent: number; applied: number }
 
-const usePreviewSync = create<Sync>()(() => ({ sent: 0, applied: 0 }))
+const previewSync = createStore<Sync>()(() => ({ sent: 0, applied: 0 }))
 
-export const sentTimelineRevision = () => usePreviewSync.getState().sent
+export const sentTimelineRevision = () => previewSync.getState().sent
 
-export const markTimelineSent = (sent: number) =>
-  usePreviewSync.setState({ sent })
+export const markTimelineSent = (sent: number) => previewSync.setState({ sent })
 
 export const markTimelineApplied = (applied: number) =>
-  usePreviewSync.setState({ applied })
+  previewSync.setState({ applied })
 
 export const afterPreviewSync = (
   done: () => void,
   timeoutMs = HANDOVER_TIMEOUT_MS
 ) => {
-  const from = usePreviewSync.getState().sent
+  const from = previewSync.getState().sent
   const finish = () => {
     stop()
     done()
   }
-  const unsubscribe = usePreviewSync.subscribe(
+  const unsubscribe = previewSync.subscribe(
     (state) => state.sent > from && state.applied === state.sent && finish()
   )
   const timer = setTimeout(finish, timeoutMs)

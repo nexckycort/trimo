@@ -11,13 +11,15 @@ import { ProgressTrack } from '../progress-track'
 import { useTool, useToolState } from '../tools/tool-context'
 import { getToolState } from '../tools/tool-store'
 import { beatProgress, detectBeats, useBeatDetection } from './beat-detection'
+import { beatStatus } from './beat-status'
 
 export function BeatsPanel() {
   const styles = useStyles()
   const { edit, playheadUs } = useTool()
   const hasAudio = useToolState((state) => state.project.audioClips.length > 0)
   const hasMarkers = useToolState((state) => state.project.markers.length > 0)
-  const status = useBeatDetection((state) => state.status)
+  const detection = useBeatDetection()
+  const status = useToolState((state) => beatStatus(detection, state.project))
 
   return (
     <View style={styles.body}>
@@ -65,7 +67,7 @@ function BeatsStatus({
   status,
   hasAudio,
 }: {
-  status: ReturnType<typeof useBeatDetection.getState>['status']
+  status: ReturnType<typeof beatStatus>
   hasAudio: boolean
 }) {
   const styles = useStyles()

@@ -1,28 +1,27 @@
 import { createStore, useSelector } from '@tanstack/react-store'
 import {
+  failedVoiceKeys,
   missingVoiceWindows,
+  NO_VOICE_FAILURES,
   setVoiceActivity,
   speechRanges,
-  windowKey,
   voiceStatus,
+  windowKey,
+  withVoiceFailures,
 } from '@trimo/core'
 import { useEffect } from 'react'
 import { annotate, editorStore } from '../editor-store'
 import { measureEnergy } from '../rough-cut/measure'
 
-const failures = createStore<readonly string[]>([])
-
-const pendingWindows = (failed: readonly string[]) => {
-  const lost = new Set(failed)
-  return missingVoiceWindows(editorStore.state.history.present).filter(
-    (window) => !lost.has(windowKey(window))
-  )
-}
+const failures = createStore(NO_VOICE_FAILURES)
 
 export const useVoiceStatus = () => {
   const failed = useSelector(failures)
   return useSelector(editorStore, (state) =>
-    voiceStatus(missingVoiceWindows(state.history.present), failed)
+    voiceStatus(
+      missingVoiceWindows(state.history.present),
+      failedVoiceKeys(failed, state.history.present.id)
+    )
   )
 }
 
@@ -34,13 +33,16 @@ export function useVoiceActivitySync() {
   )
   useEffect(() => {
     if (key === '[]') return undefined
-    const failed = failures.state
-    const windows = pendingWindows(failed)
+    const project = editorStore.state.history.present
+    const failed = new Set(failedVoiceKeys(failures.state, project.id))
+    const windows = missingVoiceWindows(project).filter(
+      (window) => !failed.has(windowKey(window))
+    )
     if (windows.length === 0) return undefined
     const controller = new AbortController()
     void Promise.allSettled(
       windows.map(async (window) => {
-        const asset = editorStore.state.history.present.assets[window.assetId]
+        const asset = project.assets[window.assetId]
         if (!asset) throw new Error('Missing asset')
         const energy = await measureEnergy(
           asset,
@@ -58,19 +60,22 @@ export function useVoiceActivitySync() {
       const done = results.flatMap((result) =>
         result.status === 'fulfilled' ? [result.value] : []
       )
-      const lost = windows
-        .filter((_, index) => results[index]?.status === 'rejected')
-        .map(windowKey)
-      if (lost.length > 0) failures.setState((current) => [...current, ...lost])
-      annotate((project) =>
+      const lost = windows.filter(
+        (_, index) => results[index]?.status === 'rejected'
+      )
+      if (lost.length > 0)
+        failures.setState((current) =>
+          withVoiceFailures(current, project, lost)
+        )
+      annotate((current) =>
         done.reduce(
-          (current, { window, ranges }) =>
-            setVoiceActivity(current, window.assetId, {
+          (next, { window, ranges }) =>
+            setVoiceActivity(next, window.assetId, {
               fromUs: window.fromUs,
               toUs: window.toUs,
               ranges,
             }),
-          project
+          current
         )
       )
     })
