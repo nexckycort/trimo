@@ -25,6 +25,7 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
+import androidx.media3.transformer.exportAssetLoaders
 import expo.modules.interfaces.permissions.Permissions
 import expo.modules.interfaces.permissions.PermissionsStatus
 import expo.modules.kotlin.Promise
@@ -338,6 +339,7 @@ class TimelineExporter(
       .setRequestedAudioEncoderSettings(audio)
       .build()
     return Transformer.Builder(context)
+      .setAssetLoaderFactory(exportAssetLoaders(context))
       .setVideoMimeType(if (videoCodec == "hevc") MimeTypes.VIDEO_H265 else MimeTypes.VIDEO_H264)
       .setAudioMimeType(MimeTypes.AUDIO_AAC)
       .setEncoderFactory(TruthfulColorEncoderFactory(encoders))

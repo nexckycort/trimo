@@ -9,6 +9,18 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 
 class MediaMimeTest {
+  @Test fun redmiJpegAliasWorksForSavedClipsAndNewImports() {
+    for (type in listOf("image/jpg", " IMAGE/JPG; charset=binary", "image/jpeg")) {
+      assertEquals("image/jpeg", canonicalImageMime(type))
+      assertEquals("image/jpeg", mediaMime(type, { error("read") }, { error("read") }))
+    }
+    assertEquals("image/jpeg", mediaMime(null, { "image/jpg" }, { null }))
+    assertEquals("image/png", canonicalImageMime("image/png"))
+    assertNull(canonicalImageMime("video/hevc"))
+    assertNull(canonicalImageMime("image/*"))
+    assertNull(canonicalImageMime(null))
+  }
+
   @Test fun declaredTypesAvoidExtraReads() {
     assertEquals("video/mp4", mediaMime("video/mp4", { error("read") }, { error("read") }))
   }
