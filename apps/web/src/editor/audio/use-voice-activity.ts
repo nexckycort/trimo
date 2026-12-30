@@ -6,6 +6,7 @@ import {
   setVoiceActivity,
   speechRanges,
   voiceStatus,
+  voiceSyncKey,
   windowKey,
   withVoiceFailures,
 } from '@trimo/core'
@@ -27,12 +28,9 @@ export const useVoiceStatus = () => {
 
 export function useVoiceActivitySync() {
   const key = useSelector(editorStore, (state) =>
-    JSON.stringify(
-      missingVoiceWindows(state.history.present).map(windowKey).sort()
-    )
+    voiceSyncKey(state.history.present)
   )
   useEffect(() => {
-    if (key === '[]') return undefined
     const project = editorStore.state.history.present
     const failed = new Set(failedVoiceKeys(failures.state, project.id))
     const windows = missingVoiceWindows(project).filter(
@@ -56,7 +54,11 @@ export function useVoiceActivitySync() {
         }
       })
     ).then((results) => {
-      if (controller.signal.aborted) return
+      if (
+        controller.signal.aborted ||
+        editorStore.state.history.present.id !== project.id
+      )
+        return
       const done = results.flatMap((result) =>
         result.status === 'fulfilled' ? [result.value] : []
       )

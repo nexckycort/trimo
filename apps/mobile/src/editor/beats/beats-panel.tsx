@@ -2,7 +2,10 @@ import { addMarkers, audioClipToAnalyze, clearMarkers } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { randomUUID } from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
+import { useState } from 'react'
 import { Text, View } from 'react-native'
+import { useAnimatedReaction } from 'react-native-reanimated'
+import { scheduleOnRN } from 'react-native-worklets'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { font } from '@/components/ui/tokens'
 import { strings } from '@/i18n/strings'
@@ -11,15 +14,15 @@ import { ProgressTrack } from '../progress-track'
 import { useTool, useToolState } from '../tools/tool-context'
 import { getToolState } from '../tools/tool-store'
 import { beatProgress, detectBeats, useBeatDetection } from './beat-detection'
-import { beatStatus } from './beat-status'
+import { beatStatus, beatTargetEdges, edgesPassed } from './beat-status'
 
 export function BeatsPanel() {
   const styles = useStyles()
   const { edit, playheadUs } = useTool()
   const hasAudio = useToolState((state) => state.project.audioClips.length > 0)
   const hasMarkers = useToolState((state) => state.project.markers.length > 0)
-  const detection = useBeatDetection()
-  const status = useToolState((state) => beatStatus(detection, state.project))
+  const analyzing = useBeatDetection((state) => state.analyzing)
+  const edges = useToolState((state) => beatTargetEdges(state.project))
 
   return (
     <View style={styles.body}>
@@ -40,7 +43,7 @@ export function BeatsPanel() {
         <Button
           variant='secondary'
           style={styles.action}
-          disabled={!hasAudio || status === 'analyzing'}
+          disabled={!hasAudio || analyzing}
           onPress={() => {
             const project = getToolState().project
             const clip = audioClipToAnalyze(project, playheadUs.get())
@@ -58,19 +61,34 @@ export function BeatsPanel() {
           <ButtonText>{strings.beats.clear}</ButtonText>
         </Button>
       </View>
-      <BeatsStatus status={status} hasAudio={hasAudio} />
+      <BeatsStatus key={edges.join()} edges={edges} hasAudio={hasAudio} />
     </View>
   )
 }
 
 function BeatsStatus({
-  status,
+  edges,
   hasAudio,
 }: {
-  status: ReturnType<typeof beatStatus>
+  edges: readonly number[]
   hasAudio: boolean
 }) {
   const styles = useStyles()
+  const { playheadUs } = useTool()
+  const detection = useBeatDetection()
+  const [targetUs, setTargetUs] = useState<number | null>(null)
+  const status = useToolState((state) =>
+    beatStatus(detection, state.project, targetUs)
+  )
+
+  useAnimatedReaction(
+    () => edgesPassed(edges, playheadUs.get()),
+    (passed, previous) => {
+      if (passed !== previous) scheduleOnRN(setTargetUs, playheadUs.get())
+    },
+    [edges]
+  )
+
   if (status === 'analyzing') return <BeatProgress />
   if (status === 'failed')
     return <Text style={styles.message}>{strings.beats.failed}</Text>

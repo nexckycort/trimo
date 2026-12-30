@@ -1,7 +1,13 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
+import { openFixtureProject } from './support/project.ts'
 import { openSeededProject } from './support/saved-project.ts'
-import { openTool, selectClipAt } from './support/timeline.ts'
+import {
+  openTool,
+  scrubBy,
+  selectAudioAt,
+  selectClipAt,
+} from './support/timeline.ts'
 
 test.beforeEach(async ({ app, device, screen }) => {
   await openSeededProject({ app, device, screen })
@@ -44,6 +50,31 @@ test('extracted audio can lower itself under voices and undo the change', async 
   await expect(duck).not.toBeChecked()
   await expect(screen.getByRole('slider', /^Amount/)).toBeHidden()
 })
+
+test('a voice that cannot be read is reported again in a second project with the same audio', async ({
+  device,
+  screen,
+}) => {
+  await expectUnreadableVoice(screen, device, 'voice-failure')
+  await expectUnreadableVoice(screen, device, 'voice-failure-copy')
+})
+
+const expectUnreadableVoice = async (
+  screen: Screen,
+  device: Device,
+  fixture: 'voice-failure' | 'voice-failure-copy'
+) => {
+  await openFixtureProject(device, screen, fixture)
+  await scrubBy(screen, device, 3)
+  await selectAudioAt(screen, device, 0)
+  await openTool(screen, device, screen.getByTestId('tool-audio.cleanup'))
+  await expect(screen.getByRole('switch', 'Lower under voices')).toBeChecked()
+  await expect(() =>
+    screen.scrollUntilVisible(
+      screen.getByText('Could not read the audio of a voice.')
+    )
+  ).toPass({ timeout: 30_000 })
+}
 
 const extractAudio = async (screen: Screen, device: Device) => {
   await selectClipAt(screen, device, 0.5)

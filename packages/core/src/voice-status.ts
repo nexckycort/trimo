@@ -13,6 +13,12 @@ export const NO_VOICE_FAILURES: VoiceFailures = { projectId: null, keys: [] }
 export const windowKey = (window: Window) =>
   `${window.assetId}|${window.fromUs}|${window.toUs}`
 
+export const voiceSyncKey = (project: Project) =>
+  JSON.stringify([
+    project.id,
+    ...missingVoiceWindows(project).map(windowKey).sort(),
+  ])
+
 export const voiceStatus = (
   windows: readonly Window[],
   failed: readonly string[]
