@@ -86,7 +86,7 @@ Tests use `bun:test` and sit next to the code they test; see [`docs/testing.md`]
 - **App end-to-end:** `bun run e2e:android` drives the release build on an emulator ([`apps/mobile/e2e`](apps/mobile/e2e/README.md)).
 - **Web end-to-end:** `bun run e2e` in `apps/web` drives a production build in Google Chrome.
 
-`main` is protected: every change goes through a pull request and is squash-merged. The required checks are `quality-ok` (lint, format, typecheck, build and tests of each touched project) and `web-e2e-ok` (the web end-to-end suite).
+`main` is protected: every change goes through a pull request and is squash-merged. The required checks are `quality-ok` (lint, format, typecheck, build and tests of each touched project), `web-e2e-ok` (the web end-to-end suite) and `Native fingerprint diff` (whether the change ships as a store build or an OTA).
 
 ## Deploys
 
