@@ -9,6 +9,10 @@ export default {
     { name: 'react-doctor', specifier: 'eslint-plugin-react-doctor' },
     { name: 'trimo', specifier: '../../scripts/lint/no-comments.js' },
     {
+      name: 'trimo-storage',
+      specifier: '../../scripts/lint/no-unlocked-media-references.js',
+    },
+    {
       name: 'trimo-colors',
       specifier: '../../scripts/lint/no-hard-coded-colors.js',
     },
@@ -45,6 +49,7 @@ export default {
     'eslint/no-console': 'warn',
     'import/no-cycle': ['error', { ignoreTypes: true }],
     'trimo/no-comments': 'error',
+    'trimo-storage/no-unlocked-media-references': 'error',
     'trimo-colors/no-hard-coded-colors': 'error',
   },
 }
