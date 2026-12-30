@@ -1,3 +1,5 @@
+• Cambia cómo suenan las voces con diez filtros nuevos para clips de video y audio: celular vintage, micrófono de estudio, voz profunda y más.
+• Corregimos la vista previa que se congelaba en algunas transiciones y al cambiar la velocidad.
 • Corregimos la exportación de fotos JPG.
 • Si una foto o un video ya no está disponible, puedes reemplazarlo en el editor.
 • La exportación prueba otro decodificador cuando el primero no arranca.
