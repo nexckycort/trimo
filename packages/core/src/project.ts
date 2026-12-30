@@ -7,6 +7,7 @@ import {
   Lut,
   Mask,
 } from './look-schema.ts'
+import { VoiceFilter } from './voice-filter.ts'
 
 const NonNegativeInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 
@@ -222,6 +223,7 @@ export const Clip = Schema.Struct({
   mask: Schema.optionalKey(Schema.NullOr(Mask)),
   stabilize: Schema.optionalKey(Schema.NullOr(ClipStabilize)),
   noiseReduction: Schema.optionalKey(Unit),
+  voiceFilter: Schema.optionalKey(VoiceFilter),
   enhanceVoice: Schema.optionalKey(Schema.Boolean),
   transform: Transform,
   crop: Crop,
@@ -448,6 +450,7 @@ export const AudioClip = Schema.Struct({
   track: NonNegativeInt,
   speed: Schema.optionalKey(Speed),
   noiseReduction: Schema.optionalKey(Unit),
+  voiceFilter: Schema.optionalKey(VoiceFilter),
   enhanceVoice: Schema.optionalKey(Schema.Boolean),
   voice: Schema.optionalKey(Schema.Boolean),
   duck: Schema.optionalKey(AudioDuck),

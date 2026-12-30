@@ -25,17 +25,18 @@ enum AudioMix {
   static func levels(segments: [TimelineSegment], clips: [TimelineAudio], overlays: [TimelineOverlay]) -> [[Double]] {
     segments.map {
       [$0.startUs, $0.inUs, $0.outUs, $0.speed, $0.volume, $0.fadeInUs, $0.fadeOutUs, $0.transition?.durationUs ?? 0]
-        + cleanupLevels($0.noiseReduction, $0.enhanceVoice, nil)
+        + cleanupLevels($0.noiseReduction, $0.enhanceVoice, $0.voiceProfile, nil)
     }
       + clips.map {
         [$0.startUs, $0.inUs, $0.outUs, $0.speed, $0.volume, $0.fadeInUs, $0.fadeOutUs]
-          + cleanupLevels($0.noiseReduction, $0.enhanceVoice, $0.duck)
+          + cleanupLevels($0.noiseReduction, $0.enhanceVoice, $0.voiceProfile, $0.duck)
       }
       + overlays.map { [$0.startUs, $0.inUs, $0.outUs, $0.volume] }
   }
 
-  private static func cleanupLevels(_ noiseReduction: Double?, _ enhanceVoice: Bool?, _ duck: TimelineDuck?) -> [Double] {
+  private static func cleanupLevels(_ noiseReduction: Double?, _ enhanceVoice: Bool?, _ profile: VoiceProfile?, _ duck: TimelineDuck?) -> [Double] {
     [noiseReduction ?? 0, enhanceVoice == true ? 1 : 0]
+      + (profile.map { [$0.highpass, $0.lowpass, $0.peak, $0.gainDb, $0.drive] } ?? [])
       + (duck.map { [$0.amountDb, $0.attackUs, $0.releaseUs] + $0.ranges.flatMap { [$0.startUs, $0.endUs] } } ?? [])
   }
 
@@ -66,6 +67,7 @@ enum AudioMix {
           endUs: startUs + (segment.outUs - segment.inUs) / segment.speed,
           noiseReduction: segment.noiseReduction ?? 0,
           enhance: segment.enhanceVoice ?? false,
+          profile: segment.voiceProfile,
           duck: nil
         )
       },
@@ -138,6 +140,7 @@ enum AudioMix {
           endUs: clip.startUs + clip.durationUs,
           noiseReduction: clip.noiseReduction ?? 0,
           enhance: clip.enhanceVoice ?? false,
+          profile: clip.voiceProfile,
           duck: clip.duck
         )
       )

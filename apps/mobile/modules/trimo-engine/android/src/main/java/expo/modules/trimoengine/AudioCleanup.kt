@@ -211,8 +211,22 @@ private class EnhanceVoice(rate: Double) {
   }
 }
 
+private class VoiceChannel(rate: Double, profile: VoiceProfile) {
+  private val high = Biquad().highpass(rate, profile.highpass, sqrt(0.5))
+  private val peak = Biquad().peaking(rate, min(rate * 0.42, profile.peak), 0.85, profile.gainDb)
+  private val low = Biquad().lowpass(rate, min(rate * 0.45, profile.lowpass), sqrt(0.5))
+  private val drive = profile.drive
+
+  fun tick(sample: Double): Double {
+    val x = peak.tick(high.tick(sample))
+    return low.tick(if (drive == 0.0) x else x * (1 + drive * 0.35) / (1 + drive * abs(x)))
+  }
+}
+
 @OptIn(UnstableApi::class)
-class CleanupProcessor(private val noiseReduction: Float, private val enhance: Boolean) : BaseAudioProcessor() {
+class CleanupProcessor(private val noiseReduction: Float, private val enhance: Boolean, private val profile: VoiceProfile? = null) : BaseAudioProcessor() {
+  private var leftFilter: VoiceChannel? = null
+  private var rightFilter: VoiceChannel? = null
   private var noise: NoiseReduction? = null
   private var voice: EnhanceVoice? = null
   private var float = false
@@ -230,11 +244,15 @@ class CleanupProcessor(private val noiseReduction: Float, private val enhance: B
   override fun onFlush() {
     val rate = inputAudioFormat.sampleRate.toDouble()
     noise = if (noiseReduction > 0f) NoiseReduction(rate, noiseReduction.toDouble().coerceIn(0.0, 1.0)) else null
+    leftFilter = profile?.let { VoiceChannel(rate, it) }
+    rightFilter = profile?.let { VoiceChannel(rate, it) }
     voice = if (enhance) EnhanceVoice(rate) else null
   }
 
   override fun onReset() {
     noise = null
+    leftFilter = null
+    rightFilter = null
     voice = null
   }
 
@@ -256,8 +274,8 @@ class CleanupProcessor(private val noiseReduction: Float, private val enhance: B
         left = it.outLeft
         right = it.outRight
       }
-      write(output, left)
-      if (stereo) write(output, right)
+      write(output, leftFilter?.tick(left) ?: left)
+      if (stereo) write(output, rightFilter?.tick(right) ?: right)
     }
     output.flip()
   }

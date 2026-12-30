@@ -14,6 +14,7 @@ import {
 import type { TimeRange } from './remove-ranges.ts'
 import { silencesInSource, type MeasuredEnergy } from './silence-detection.ts'
 import { audioClipDurationUs, clamp, layoutClips } from './timeline.ts'
+import type { VoiceFilter } from './voice-filter.ts'
 
 export const DEFAULT_DUCK: AudioDuck = {
   amountDb: 12,
@@ -26,6 +27,16 @@ const VOICE_PAUSE_US = 400_000
 const MIN_VOICE_US = 150_000
 
 export type EngineDuck = AudioDuck & { ranges: TimeRange[] }
+
+export const setVoiceFilter = (
+  project: Project,
+  scope: 'clip' | 'audio',
+  id: string,
+  voiceFilter: VoiceFilter | undefined
+) =>
+  scope === 'clip'
+    ? patchClips(project, id, { voiceFilter })
+    : patchAudio(project, id, { voiceFilter })
 
 export const setClipNoiseReduction = (
   project: Project,

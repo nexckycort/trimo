@@ -1,8 +1,9 @@
-import type { EngineDuck, EngineTimeline } from '@trimo/core'
+import type { EngineDuck, EngineTimeline, VoiceProfile } from '@trimo/core'
 import { duckPlan, type DuckPlan } from './cleanup/duck.ts'
 
 export type SpanCleanup = {
   noiseReduction: number
+  voiceProfile?: VoiceProfile
   enhance: boolean
   duck: DuckPlan | undefined
 }
@@ -41,6 +42,7 @@ export function audioSchedule(
       volume: number
       noiseReduction?: number
       enhanceVoice?: boolean
+      voiceProfile?: VoiceProfile
       duck?: EngineDuck | null
     },
     speed = 1,
@@ -62,8 +64,13 @@ export function audioSchedule(
         ? duckPlan(clip.duck, rate)
         : undefined
     return {
-      ...((noiseReduction > 0 || enhance || duck) && {
-        cleanup: { noiseReduction, enhance, duck },
+      ...((noiseReduction > 0 || enhance || clip.voiceProfile || duck) && {
+        cleanup: {
+          noiseReduction,
+          enhance,
+          duck,
+          ...(clip.voiceProfile && { voiceProfile: clip.voiceProfile }),
+        },
       }),
       uri: clip.uri,
       inUs: clip.inUs,

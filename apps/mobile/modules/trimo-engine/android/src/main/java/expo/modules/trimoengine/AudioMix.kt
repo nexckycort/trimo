@@ -18,7 +18,7 @@ object AudioMix {
     current: (() -> EngineSegment)? = null,
   ): List<AudioProcessor> =
     if (segment.isImage) emptyList()
-    else cleanup(segment.noiseReduction, segment.enhanceVoice) + gain(segment, current) {
+    else cleanup(segment.noiseReduction, segment.enhanceVoice, segment.voiceProfile) + gain(segment, current) {
       GainLevel(it.volume, maxOf(it.fadeInUs, crossfade.first), maxOf(it.fadeOutUs, crossfade.second), it.durationUs)
     }
 
@@ -26,7 +26,7 @@ object AudioMix {
     gain(overlay, current) { GainLevel(it.volume) }
 
   fun processorsFor(clip: EngineAudio, current: (() -> EngineAudio)? = null): List<AudioProcessor> =
-    cleanup(clip.noiseReduction, clip.enhanceVoice) + gain(clip, current) {
+    cleanup(clip.noiseReduction, clip.enhanceVoice, clip.voiceProfile) + gain(clip, current) {
       GainLevel(it.volume, it.fadeInUs, it.fadeOutUs, it.durationUs, it.duck, it.startUs)
     }
 
@@ -69,9 +69,9 @@ object AudioMix {
     return ClipSpeed.apply(item, clip.speed, fps)
   }
 
-  private fun cleanup(noiseReduction: Float, enhanceVoice: Boolean): List<AudioProcessor> =
-    if (noiseReduction <= 0f && !enhanceVoice) emptyList()
-    else listOf(CleanupProcessor(noiseReduction, enhanceVoice))
+  private fun cleanup(noiseReduction: Float, enhanceVoice: Boolean, profile: VoiceProfile?): List<AudioProcessor> =
+    if (noiseReduction <= 0f && !enhanceVoice && profile == null) emptyList()
+    else listOf(CleanupProcessor(noiseReduction, enhanceVoice, profile))
 
   private fun <T : Any> gain(built: T, current: (() -> T)?, levelOf: (T) -> GainLevel): List<AudioProcessor> {
     if (current != null) return listOf(GainProcessor(LiveGain(current, Cached { FadeGain(levelOf(it)) })))

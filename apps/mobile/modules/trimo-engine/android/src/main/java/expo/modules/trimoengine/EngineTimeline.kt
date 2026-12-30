@@ -5,6 +5,21 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.roundToLong
 
+data class VoiceProfile(
+  val highpass: Double,
+  val lowpass: Double,
+  val peak: Double,
+  val gainDb: Double,
+  val drive: Double,
+) {
+  companion object {
+    fun parse(json: JSONObject) = VoiceProfile(
+      json.getDouble("highpass"), json.getDouble("lowpass"), json.getDouble("peak"),
+      json.getDouble("gainDb"), json.getDouble("drive"),
+    )
+  }
+}
+
 data class EngineCanvas(val width: Int, val height: Int, val fps: Int)
 
 data class EngineSegment(
@@ -27,6 +42,7 @@ data class EngineSegment(
   val stabilize: EngineStabilize? = null,
   val noiseReduction: Float = 0f,
   val enhanceVoice: Boolean = false,
+  val voiceProfile: VoiceProfile? = null,
   val mask: EngineMask? = null,
 ) {
   val durationUs: Long get() = ((outUs - inUs) / speed.toDouble()).roundToLong()
@@ -124,6 +140,7 @@ data class EngineAudio(
   val speed: Float = 1f,
   val noiseReduction: Float = 0f,
   val enhanceVoice: Boolean = false,
+  val voiceProfile: VoiceProfile? = null,
   val duck: EngineDuck? = null,
 ) {
   val durationUs: Long get() = (outUs - inUs) * 100 / (speed * 100).roundToLong()
@@ -189,7 +206,7 @@ data class EngineTimeline(
   )
 
   companion object {
-    const val SCHEMA_VERSION = 16
+    const val SCHEMA_VERSION = 17
 
     fun parse(json: String, visualExport: Boolean = false): EngineTimeline {
       val root = JSONObject(json)
@@ -228,6 +245,7 @@ data class EngineTimeline(
           stabilize = s.optJSONObject("stabilize")?.let { EngineStabilize(it.getString("uri")) },
           noiseReduction = s.getDouble("noiseReduction").toFloat().coerceIn(0f, 1f),
           enhanceVoice = s.getBoolean("enhanceVoice"),
+          voiceProfile = s.optJSONObject("voiceProfile")?.let(VoiceProfile::parse),
           mask = EngineMask.parse(s.optJSONObject("mask")),
         )
       }.onEach {
@@ -251,6 +269,7 @@ data class EngineTimeline(
           speed = a.getDouble("speed").toFloat().coerceIn(0.1f, 10f),
           noiseReduction = a.getDouble("noiseReduction").toFloat().coerceIn(0f, 1f),
           enhanceVoice = a.getBoolean("enhanceVoice"),
+          voiceProfile = a.optJSONObject("voiceProfile")?.let(VoiceProfile::parse),
           duck = a.optJSONObject("duck")?.let { d ->
             val ranges = d.getJSONArray("ranges").objects()
             EngineDuck(

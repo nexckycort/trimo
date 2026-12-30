@@ -42,6 +42,7 @@ export const extractClipAudio = (
         ...(clip.noiseReduction !== undefined && {
           noiseReduction: clip.noiseReduction,
         }),
+        ...(clip.voiceFilter && { voiceFilter: clip.voiceFilter }),
         ...(clip.enhanceVoice !== undefined && {
           enhanceVoice: clip.enhanceVoice,
         }),

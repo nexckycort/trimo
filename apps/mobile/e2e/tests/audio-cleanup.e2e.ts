@@ -50,3 +50,27 @@ const extractAudio = async (screen: Screen, device: Device) => {
   await openTool(screen, device, screen.getByTestId('tool-clip.extractAudio'))
   await expect(screen.getByTestId('tool-audio.delete')).toBeVisible()
 }
+
+test('voice filters apply to a video and undo', async ({ device, screen }) => {
+  await selectClipAt(screen, device, 0.5)
+  await openTool(screen, device, screen.getByTestId('tool-clip.voiceFilters'))
+  const phone = screen.getByTestId('voice-filter-phone')
+  await phone.tap()
+  await expect(phone).toBeSelected()
+  await screen.getByRole('button', 'Undo').tap()
+  await expect(screen.getByTestId('voice-filter-original')).toBeSelected()
+})
+
+test('extracted audio can switch back to original', async ({
+  device,
+  screen,
+}) => {
+  await extractAudio(screen, device)
+  await openTool(screen, device, screen.getByTestId('tool-audio.voiceFilters'))
+  const clear = screen.getByTestId('voice-filter-clear')
+  await clear.tap()
+  await expect(clear).toBeSelected()
+  const original = screen.getByTestId('voice-filter-original')
+  await original.tap()
+  await expect(original).toBeSelected()
+})

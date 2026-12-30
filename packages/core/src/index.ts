@@ -325,26 +325,7 @@ export {
   setClipFades,
 } from './fades.ts'
 export { canExtractAudio, extractClipAudio } from './extract-audio.ts'
-export {
-  DEFAULT_DUCK,
-  type EngineDuck,
-  engineDuck,
-  enhanceVoiceOf,
-  mergeRanges,
-  missingVoiceWindows,
-  noiseReductionOf,
-  setAudioClipDuck,
-  setAudioClipEnhanceVoice,
-  setAudioClipNoiseReduction,
-  setAudioClipVoice,
-  setClipEnhanceVoice,
-  setClipNoiseReduction,
-  setVoiceActivity,
-  speechRanges,
-  voiceRangesOf,
-  voiceSources,
-  voiceWindows,
-} from './audio-cleanup.ts'
+export * from './audio-tools.ts'
 export {
   addMarkers,
   beatTimesOnTimeline,
