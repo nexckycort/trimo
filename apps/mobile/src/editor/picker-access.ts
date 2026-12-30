@@ -19,7 +19,7 @@ export const withPickerAccess = async <T>(
   check: (uris: string[]) => Promise<readonly string[]>,
   build: () => Promise<T>
 ) => {
-  if (!uri.startsWith(picker)) return build()
+  if (!uri.startsWith(picker) && !uri.startsWith('ph://')) return build()
   const missing = async () =>
     (await check([uri]).catch((): string[] => [])).includes(uri)
   if (await missing()) throw new MissingPickerSource(uri)

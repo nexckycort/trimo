@@ -1,4 +1,4 @@
-import { rootCause } from '@/lib/error-causes'
+import { errorSummary, rootCause } from '@/lib/error-causes'
 
 type Lifecycle = {
   currentState: string | null | undefined
@@ -12,9 +12,9 @@ type Lifecycle = {
 
 export const buildInForeground = async <T>(
   app: Lifecycle,
-  build: () => Promise<T>
+  build: () => Promise<T>,
+  uri = ''
 ) => {
-  let interrupted = false
   const active = () =>
     new Promise<void>((resolve) => {
       if (app.currentState !== 'background' && app.currentState !== 'inactive')
@@ -25,25 +25,36 @@ export const buildInForeground = async <T>(
         resolve()
       })
     })
-  await active()
-  const listener = app.addEventListener('change', (state) => {
-    if (state === 'background' || state === 'inactive') interrupted = true
-  })
-  try {
-    return await build()
-  } catch (error) {
-    const cause = rootCause(error)
-    const revoked =
-      cause === 'Operation Interrupted' || cause === 'Operación interrumpida'
-    if (!interrupted && !revoked && app.currentState === 'active') throw error
-    if (!interrupted && !revoked && !app.currentState) throw error
-    if (revoked && app.currentState === 'active')
-      await new Promise((resolve) => setTimeout(resolve, 250))
-  } finally {
-    listener.remove()
+  const attempt = async (index: number): Promise<T> => {
+    await active()
+    let interrupted = false
+    const listener = app.addEventListener('change', (state) => {
+      if (state === 'background' || state === 'inactive') interrupted = true
+    })
+    try {
+      return await build()
+    } catch (error) {
+      const cause = rootCause(error) ?? errorSummary(error)
+      const revoked =
+        cause === 'Operation Interrupted' || cause === 'Operación interrumpida'
+      const photos = uri.startsWith('ph://') && cause === 'unsupported URL'
+      const suspended =
+        app.currentState === 'inactive' || app.currentState === 'background'
+      if (
+        index >= 2 ||
+        (!interrupted && !suspended && !revoked && !(photos && index === 0))
+      )
+        throw error
+    } finally {
+      listener.remove()
+    }
+    if (app.currentState === 'active')
+      await new Promise((resolve) =>
+        setTimeout(resolve, index === 0 ? 250 : 750)
+      )
+    return attempt(index + 1)
   }
-  await active()
-  return build()
+  return attempt(0)
 }
 
 export const invalidProxySamples = (error: unknown) => {
