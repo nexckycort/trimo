@@ -1,5 +1,1 @@
-• Añade mensajes animados con la nueva plantilla de burbuja.
-• Mejoramos la recuperación de proyectos tras un guardado interrumpido.
-• Si falta un archivo, puedes reemplazarlo desde el editor.
-• Corregimos errores al exportar proyectos con solo fotos y al combinar clips superpuestos.
-• Si Fotos rechaza un vídeo exportado, puedes compartir el archivo.
+• Cambia cómo suenan las voces con diez filtros nuevos para clips de vídeo y audio: móvil vintage, micrófono de estudio, voz profunda y más.

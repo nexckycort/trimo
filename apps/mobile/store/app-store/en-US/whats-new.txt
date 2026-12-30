@@ -1,5 +1,1 @@
-• Add animated messages with the new speech bubble template.
-• Improved project recovery after interrupted saves.
-• You can replace missing files in the editor.
-• Fixed export errors in photo-only projects and projects with overlapping clips.
-• If Photos cannot save an exported video, you can share the file.
+• Change how voices sound with ten new filters for video and audio clips: vintage phone, studio mic, deep voice and more.
