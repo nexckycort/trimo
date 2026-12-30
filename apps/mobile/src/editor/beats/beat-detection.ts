@@ -4,11 +4,11 @@ import { makeMutable } from 'react-native-reanimated'
 import { TrimoEngine } from 'trimo-engine'
 import { create } from 'zustand'
 import { reportAndReturn } from '@/lib/nexo'
-
-type BeatDetectionState = { status: 'idle' | 'analyzing' | 'failed' }
+import type { BeatDetectionState } from './beat-status'
 
 export const useBeatDetection = create<BeatDetectionState>()(() => ({
-  status: 'idle',
+  analyzing: false,
+  failed: null,
 }))
 
 export const beatProgress = makeMutable(0)
@@ -19,9 +19,9 @@ export const detectBeats = async (
   edit: (change: (project: Project) => Project) => void
 ) => {
   const asset = project.assets[clip.assetId]
-  if (!asset || useBeatDetection.getState().status === 'analyzing') return
+  if (!asset || useBeatDetection.getState().analyzing) return
   beatProgress.set(0)
-  useBeatDetection.setState({ status: 'analyzing' })
+  useBeatDetection.setState({ analyzing: true, failed: null })
   const subscription = TrimoEngine.addListener('onBeatProgress', (event) =>
     beatProgress.set(event.progress)
   )
@@ -31,7 +31,10 @@ export const detectBeats = async (
     clip.outUs
   ).catch(reportAndReturn('engine-beats', null))
   subscription.remove()
-  useBeatDetection.setState({ status: beatsUs ? 'idle' : 'failed' })
+  useBeatDetection.setState({
+    analyzing: false,
+    failed: beatsUs ? null : { projectId: project.id, clipId: clip.id },
+  })
   if (!beatsUs) return
   edit((current) =>
     current.id === project.id
