@@ -40,7 +40,7 @@ jobs:
           fi
 
           # workflow_run.pull_requests is empty for forks. Matching the head commit drops results a newer push has replaced.
-          prs=$(gh api -X GET "$api/pulls" -f state=open -f head="$HEAD" -F per_page=100 \
+          prs=$(gh api -X GET "$api/pulls" -f state=all -f head="$HEAD" -F per_page=100 \
             --jq '.[] | select(.head.sha == env.HEAD_SHA) | "\(.number) \(any(.labels[]; .name == "native change"))"')
           while read -r pr labelled; do
             [ -n "$pr" ] || continue
