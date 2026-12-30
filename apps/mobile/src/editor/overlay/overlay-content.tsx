@@ -11,7 +11,7 @@ import { usePreviewHandover } from '../preview-sync'
 import { transformAt } from '../timeline/keyframes'
 import { useTransformBox } from '../transform-box'
 import { mirrorsExactly } from './lift'
-import { dropOverlay, liftOverlay } from './lift-store'
+import { useLift } from './lift-context'
 import { useOverlayImage } from './use-overlay-image'
 
 export function OverlayContent({
@@ -27,6 +27,7 @@ export function OverlayContent({
   const selected = useEditor((state) => state.selectedOverlayId === overlay.id)
   const box = useTransformBox()
   const handover = usePreviewHandover()
+  const { lift, drop } = useLift()
   const [initialUs] = useState(() => box.playheadUs.get())
   const { image, refresh } = useOverlayImage(
     overlay,
@@ -53,14 +54,14 @@ export function OverlayContent({
       if (next === previous) return
       if (next) {
         handover.lifts.set(handover.lifts.get() + 1)
-        if (selected) scheduleOnRN(liftOverlay, overlay.id)
+        if (selected) scheduleOnRN(lift, overlay.id)
         return
       }
       if (handover.settled.get() !== handover.lifts.get())
         scheduleOnRN(handover.release, handover.lifts.get())
-      scheduleOnRN(dropOverlay, overlay.id)
+      scheduleOnRN(drop, overlay.id)
     },
-    [image, exact, selected]
+    [image, exact, selected, lift, drop]
   )
 
   useAnimatedReaction(
@@ -72,7 +73,7 @@ export function OverlayContent({
     [refresh]
   )
 
-  useEffect(() => () => dropOverlay(overlay.id), [overlay.id])
+  useEffect(() => () => drop(overlay.id), [drop, overlay.id])
 
   const shown = useAnimatedStyle(() => {
     const timeUs = box.playheadUs.get()
