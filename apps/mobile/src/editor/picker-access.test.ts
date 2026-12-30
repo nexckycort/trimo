@@ -45,3 +45,31 @@ test('lost access during conversion is distinguished from codec failure', async 
   notifyMissingPicker(new MissingPickerSource(uri))
   expect(reported).toEqual([uri])
 })
+
+test('Photos access lost before or during conversion requests replacement', async () => {
+  const photo = 'ph://asset/L0/001'
+  let builds = 0
+  const verify = async (initiallyMissing: boolean) => {
+    let missing = initiallyMissing
+    await expect(
+      withPickerAccess(
+        photo,
+        async () => (missing ? [photo] : []),
+        async () => {
+          builds++
+          missing = true
+          throw new Error('unsupported URL')
+        }
+      )
+    ).rejects.toBeInstanceOf(MissingPickerSource)
+  }
+  await Promise.all([verify(true), verify(false)])
+  expect(builds).toBe(1)
+  expect(
+    await withPickerAccess(
+      photo,
+      async () => [],
+      async () => 'ready'
+    )
+  ).toBe('ready')
+})

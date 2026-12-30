@@ -52,7 +52,7 @@ test('a foreground failure is returned without retry', async () => {
   expect(app.listeners.size).toBe(0)
 })
 
-test('native interruptions retry once even if JS missed the lifecycle change', async () => {
+test('persistent native interruptions stop after two retries', async () => {
   const app = lifecycle()
   let attempts = 0
   await expect(
@@ -61,7 +61,7 @@ test('native interruptions retry once even if JS missed the lifecycle change', a
       throw new Error('createProxy failed → Caused by: Operación interrumpida')
     })
   ).rejects.toThrow('Operación interrumpida')
-  expect(attempts).toBe(2)
+  expect(attempts).toBe(3)
   expect(app.listeners.size).toBe(0)
 })
 
@@ -114,3 +114,44 @@ test('an invalid warmup only suppresses the same source until discarded', () => 
   )
   expect(failures.matches('a', 'first')).toBe(false)
 })
+
+test('a second suspension also waits for the foreground before restarting', async () => {
+  const app = lifecycle()
+  let calls = 0
+  const result = buildInForeground(app, async () => {
+    if (++calls < 3) {
+      app.change('background')
+      throw new Error('createProxy failed → Caused by: Operation Interrupted')
+    }
+    return app.currentState
+  })
+  const resume = async (count: number) => {
+    await Bun.sleep(5)
+    expect(calls).toBe(count)
+    app.change('active')
+  }
+  await resume(1)
+  await resume(2)
+  expect(await result).toBe('active')
+  expect(app.listeners.size).toBe(0)
+})
+
+test.each(['ph://video', 'file:///bad'])(
+  'retry unsupported URL only for Photos: %s',
+  async (uri) => {
+    const app = lifecycle()
+    let calls = 0
+    const job = buildInForeground(
+      app,
+      async () => {
+        if (++calls === 1)
+          throw new Error('createProxy failed → Caused by: unsupported URL')
+        return 'ready'
+      },
+      uri
+    )
+    if (uri.startsWith('ph:')) expect(await job).toBe('ready')
+    else await expect(job).rejects.toThrow('unsupported URL')
+    expect(app.listeners.size).toBe(0)
+  }
+)
