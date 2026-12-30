@@ -75,7 +75,12 @@ export default function EditorRoute() {
             )
           )
         if (view.selection) editor.setSelection(view.selection)
-        useToolStore.setState({ menu: view.menu, panelId: view.panelId })
+        useToolStore.setState({
+          menu: view.menu,
+          panelId: view.panelId,
+          crop: useToolStore.getInitialState().crop,
+          voiceOverOpen: false,
+        })
         startEditing(params.id)
         setOpened({ status: 'Ok', view })
       })

@@ -1,20 +1,16 @@
 import type { CropRatio } from '@trimo/core'
-import { create } from 'zustand'
 import { useEditor } from '../editor-store'
 import { useToolStore } from '../tools/tool-store'
 
 export const CROP_TOOL_ID = 'clip.crop'
 
-const useCropStore = create<{
-  clipId: string | null
-  ratio: CropRatio
-}>()(() => ({ clipId: null, ratio: 'free' }))
-
 export const useCropRatio = (clipId: string | undefined): CropRatio =>
-  useCropStore((state) => (state.clipId === clipId ? state.ratio : 'free'))
+  useToolStore((state) =>
+    state.crop.clipId === clipId ? state.crop.ratio : 'free'
+  )
 
 export const setCropRatio = (clipId: string, ratio: CropRatio) =>
-  useCropStore.setState({ clipId, ratio })
+  useToolStore.setState({ crop: { clipId, ratio } })
 
 export const useCroppingClipId = () => {
   const cropping = useToolStore((state) => state.panelId === CROP_TOOL_ID)

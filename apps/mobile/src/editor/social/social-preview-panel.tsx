@@ -6,20 +6,15 @@ import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { FilterOption } from '../filters/filter-option'
 import { useToolState } from '../tools/tool-context'
-import {
-  SOCIAL_LAYOUTS,
-  type SocialLayout,
-  useSocialPreview,
-} from './social-preview-store'
+import { useToolStore } from '../tools/tool-store'
+import { SOCIAL_LAYOUTS, type SocialLayout } from './social-layouts'
 
 type Option = SocialLayout | 'off'
 
 export function SocialPreviewPanel() {
   const styles = useStyles()
   const colors = useColors()
-  const layout = useSocialPreview((state) => state.layout)
-  const setLayout = useSocialPreview((state) => state.setLayout)
-  const selected = layout ?? 'off'
+  const selected = useToolStore((state) => state.socialLayout ?? 'off')
   const vertical = useToolState(
     (state) => state.project.canvas.height > state.project.canvas.width
   )
@@ -38,7 +33,9 @@ export function SocialPreviewPanel() {
             selected={selected === item}
             onPress={() => {
               void Haptics.selectionAsync()
-              setLayout(item === 'off' ? null : item)
+              useToolStore.setState({
+                socialLayout: item === 'off' ? null : item,
+              })
             }}
           >
             <SymbolView

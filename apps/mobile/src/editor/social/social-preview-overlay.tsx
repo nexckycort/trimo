@@ -2,10 +2,11 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { strings } from '@/i18n/strings'
-import { type SocialLayout, useSocialPreview } from './social-preview-store'
+import { useToolStore } from '../tools/tool-store'
+import type { SocialLayout } from './social-layouts'
 
 export function SocialPreviewOverlay() {
-  const layout = useSocialPreview((state) => state.layout)
+  const layout = useToolStore((state) => state.socialLayout)
   const [frame, setFrame] = useState({ width: 0, height: 0 })
   const width = frame.width
   return (

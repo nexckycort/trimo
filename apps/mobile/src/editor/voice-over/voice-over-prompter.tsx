@@ -5,14 +5,14 @@ import { radius } from '@/components/ui/tokens'
 import { strings } from '@/i18n/strings'
 import { ScriptEditor } from '@/recorder/script-editor'
 import { ScrollingScript } from '@/recorder/scrolling-script'
+import { useToolStore } from '../tools/tool-store'
 import { setScriptOpen, updatePrompter, useVoiceOver } from './voice-over-store'
 
 export function VoiceOverPrompter() {
-  const shown = useVoiceOver(
-    (state) => state.open && state.settings.prompter.visible
-  )
+  const open = useToolStore((state) => state.voiceOverOpen)
+  const visible = useVoiceOver((state) => state.settings.prompter.visible)
   const phase = useVoiceOver((state) => state.phase)
-  if (!shown) return null
+  if (!open || !visible) return null
   if (phase === 'recording') return <RecordingScript />
   if (phase === 'ready') return <EditableScript />
   if (phase === 'countdown') return <WaitingScript />

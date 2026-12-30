@@ -18,7 +18,10 @@ export const useSession = (view: EditorView) => {
         ? saveViewSoon(timeline)
         : void saveSession(timeline)
     const unsubscribeEditor = useEditor.subscribe(changed)
-    const unsubscribeTools = useToolStore.subscribe(changed)
+    const unsubscribeTools = useToolStore.subscribe((tools, previous) => {
+      if (tools.menu !== previous.menu || tools.panelId !== previous.panelId)
+        changed()
+    })
     const appState = AppState.addEventListener('change', (state) => {
       if (state !== 'active') void saveSession(timeline)
     })
