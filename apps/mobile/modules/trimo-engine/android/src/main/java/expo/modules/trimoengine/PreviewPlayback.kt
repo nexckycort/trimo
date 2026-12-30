@@ -4,6 +4,7 @@ import android.os.Handler
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.OptIn
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.CompositionPlayer
 
@@ -24,6 +25,13 @@ internal class PreviewPlayback(
       progress.reset()
     }
 
+  fun start() {
+    val p = player() ?: return
+    progress.reset()
+    if (p.playbackState == Player.STATE_ENDED || p.currentPosition * 1000 >= (live()?.timeline?.durationUs ?: 0L)) p.seekTo(0)
+    p.play()
+  }
+
   private val tick = object : Runnable {
     override fun run() {
       val p = player() ?: return
@@ -39,11 +47,12 @@ internal class PreviewPlayback(
           "Playback clock stalled at $position ms, buffered to ${p.bufferedPosition} ms, state ${p.playbackState}",
         )
       }
-      if (!transitions || !canRetry()) return
+      if (!canRetry()) return
       if (progress.isStalled) {
         if (progress.takeRetry(true)) onStall(position)
         return
       }
+      if (!transitions) return
       val layers = live()?.layers ?: return
       if (progress.videoStalled(layers.composedUs, position)) onStall(position)
     }
