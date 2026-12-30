@@ -23,6 +23,7 @@ import type { Tool } from '../tools/types'
 import { AudioCleanupPanel, ClipCleanupPanel } from './cleanup-panels'
 import { AudioFadePanel, ClipFadePanel } from './fade-panels'
 import { AudioMixPanel } from './mix-panel'
+import { ClipVoicePanel, AudioVoicePanel } from './voice-panel'
 import { AudioVolumePanel, ClipVolumePanel } from './volume-panels'
 
 const FADE_SYMBOL = {
@@ -150,6 +151,18 @@ export const audioTools: Tool[] = [
     },
   },
   {
+    id: 'clip.voiceFilters',
+    label: strings.audio.voiceFilters,
+    symbol: { ios: 'slider.horizontal.3', android: 'tune', web: 'tune' },
+    scope: 'clip',
+    order: 329,
+    isEnabled: isVideoSelected,
+    get panel() {
+      return ClipVoicePanel
+    },
+    snapPoints: [360],
+  },
+  {
     id: 'clip.cleanup',
     label: strings.audio.cleanup,
     symbol: CLEANUP_SYMBOL,
@@ -223,6 +236,17 @@ export const audioTools: Tool[] = [
     get panel() {
       return AudioFadePanel
     },
+  },
+  {
+    id: 'audio.voiceFilters',
+    label: strings.audio.voiceFilters,
+    symbol: { ios: 'slider.horizontal.3', android: 'tune', web: 'tune' },
+    scope: 'audio',
+    order: 319,
+    get panel() {
+      return AudioVoicePanel
+    },
+    snapPoints: [360],
   },
   {
     id: 'audio.cleanup',

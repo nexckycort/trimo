@@ -6,17 +6,41 @@ struct CleanupEntry {
   let endUs: Double
   let noiseReduction: Double
   let enhance: Bool
+  let profile: VoiceProfile?
   let duck: TimelineDuck?
 
-  var isActive: Bool { noiseReduction > 0 || enhance || duck != nil }
+  var isActive: Bool { noiseReduction > 0 || enhance || profile != nil || duck != nil }
+}
+
+private final class VoiceChannel {
+  private var high: Biquad
+  private var peak: Biquad
+  private var low: Biquad
+  private let drive: Double
+
+  init(_ profile: VoiceProfile, rate: Double) {
+    high = .highpass(rate: rate, hz: profile.highpass, q: sqrt(0.5))
+    peak = .peaking(rate: rate, hz: min(rate * 0.42, profile.peak), q: 0.85, gainDb: profile.gainDb)
+    low = .lowpass(rate: rate, hz: min(rate * 0.45, profile.lowpass), q: sqrt(0.5))
+    drive = profile.drive
+  }
+
+  func tick(_ sample: Double) -> Double {
+    let x = peak.tick(high.tick(sample))
+    return low.tick(drive == 0 ? x : x * (1 + drive * 0.35) / (1 + drive * abs(x)))
+  }
 }
 
 private final class CleanupChain {
+  let leftFilter: VoiceChannel?
+  let rightFilter: VoiceChannel?
   let noise: NoiseReduction?
   let voice: EnhanceVoice?
   let duck: DuckGain?
 
   init(_ entry: CleanupEntry, rate: Double) {
+    leftFilter = entry.profile.map { VoiceChannel($0, rate: rate) }
+    rightFilter = entry.profile.map { VoiceChannel($0, rate: rate) }
     noise = entry.noiseReduction > 0 ? NoiseReduction(rate: rate, amount: entry.noiseReduction) : nil
     voice = entry.enhance ? EnhanceVoice(rate: rate) : nil
     duck = entry.duck.map { DuckGain($0, rate: rate) }
@@ -145,6 +169,8 @@ final class CleanupTap {
         l = voice.outLeft
         r = voice.outRight
       }
+      l = chain.leftFilter?.tick(l) ?? l
+      r = chain.rightFilter?.tick(r) ?? r
       if let duck = chain.duck {
         let gain = duck.gain(at: firstFrame + Int64(frame))
         l *= gain

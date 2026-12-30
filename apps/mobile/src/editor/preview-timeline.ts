@@ -44,6 +44,7 @@ const plainVideo = (part: EngineSegment) =>
   part.speed === 1 &&
   !part.noiseReduction &&
   !part.enhanceVoice &&
+  !part.voiceProfile &&
   !part.fadeInUs &&
   !part.fadeOutUs &&
   !part.effect &&

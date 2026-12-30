@@ -11,6 +11,7 @@ import {
   setClipEnhanceVoice,
   setClipNoiseReduction,
   setVoiceActivity,
+  setVoiceFilter,
   speechRanges,
   voiceRangesOf,
   voiceSources,
@@ -422,4 +423,18 @@ describe('engine timeline', () => {
     const decoded = decodeProject(encodeProject(project))
     expect(decoded._tag === 'Ok' && decoded.project).toEqual(project)
   })
+})
+
+test('voice filters persist independently and reset without changing timing', () => {
+  const project = base()
+  const id = 'clip-a'
+  const phone = setVoiceFilter(project, 'clip', id, 'phone')
+  expect(setVoiceFilter(phone, 'clip', id, 'phone')).toBe(phone)
+  const mix = setVoiceFilter(phone, 'audio', 'music', 'clear')
+  const decoded = decodeProject(encodeProject(mix))
+  if (decoded._tag !== 'Ok') throw new Error('decode failed')
+  const timeline = toEngineTimeline(decoded.project)
+  expect(timeline.segments[0]?.voiceProfile?.lowpass).toBe(3150)
+  expect(timeline.audio[0]?.voiceProfile?.peak).toBe(3200)
+  expect(setVoiceFilter(phone, 'clip', id, undefined)).toEqual(project)
 })

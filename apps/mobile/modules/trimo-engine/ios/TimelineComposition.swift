@@ -2,6 +2,14 @@ import AVFoundation
 import CoreGraphics
 import CoreImage
 
+struct VoiceProfile: Decodable, Equatable {
+  let highpass: Double
+  let lowpass: Double
+  let peak: Double
+  let gainDb: Double
+  let drive: Double
+}
+
 struct TimelineCanvas: Decodable, Equatable {
   let width: Double
   let height: Double
@@ -37,6 +45,7 @@ struct TimelineSegment: Decodable, Equatable {
   let stabilize: TimelineStabilize?
   let noiseReduction: Double?
   let enhanceVoice: Bool?
+  let voiceProfile: VoiceProfile?
 }
 
 struct TimelineStabilize: Decodable, Equatable {
@@ -96,6 +105,7 @@ struct TimelineAudio: Decodable, Equatable {
   let speed: Double
   let noiseReduction: Double?
   let enhanceVoice: Bool?
+  let voiceProfile: VoiceProfile?
   let duck: TimelineDuck?
 
   var durationUs: Double { timelineUs(outUs - inUs) }
@@ -117,7 +127,7 @@ struct Timeline: Decodable, Equatable {
   let fonts: [String: String]
   let hiddenTextIds: Set<String>?
 
-  static let schemaVersion = 16
+  static let schemaVersion = 17
 
   static func decode(_ json: String) throws -> Timeline {
     let data = Data(json.utf8)

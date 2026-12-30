@@ -47,6 +47,7 @@ import {
   layoutClips,
   projectEndUs,
 } from './timeline.ts'
+import { voiceProfiles, type VoiceProfile } from './voice-filter.ts'
 import { spokenWordPieces } from './word-highlight.ts'
 
 export type EngineSegment = {
@@ -59,6 +60,7 @@ export type EngineSegment = {
   sourceDurationUs: number
   volume: number
   noiseReduction: number
+  voiceProfile?: VoiceProfile
   enhanceVoice: boolean
   filter: EngineFilter | null
   effect: EngineEffect | null
@@ -108,6 +110,7 @@ export type EngineAudio = {
   fadeOutUs: number
   speed: number
   noiseReduction: number
+  voiceProfile?: VoiceProfile
   enhanceVoice: boolean
   duck: EngineDuck | null
 }
@@ -140,7 +143,7 @@ export type EngineCutout = {
   feather: number
 }
 
-export const ENGINE_SCHEMA_VERSION = 16
+export const ENGINE_SCHEMA_VERSION = 17
 
 export type EngineTimeline = {
   schemaVersion: typeof ENGINE_SCHEMA_VERSION
@@ -196,6 +199,9 @@ export const toEngineTimeline = (
         volume: project.mainTrackMuted ? 0 : clip.volume,
         noiseReduction: noiseReductionOf(clip),
         enhanceVoice: enhanceVoiceOf(clip),
+        ...(clip.voiceFilter && {
+          voiceProfile: voiceProfiles[clip.voiceFilter],
+        }),
         filter: engineFilter(clip),
         effect: clip.effect?.intensity ? clip.effect : null,
         stabilize: engineStabilize(clip, media.asset, stabilizationUris),
@@ -260,6 +266,9 @@ export const toEngineTimeline = (
           speed: clip.speed ?? 1,
           noiseReduction: noiseReductionOf(clip),
           enhanceVoice: enhanceVoiceOf(clip),
+          ...(clip.voiceFilter && {
+            voiceProfile: voiceProfiles[clip.voiceFilter],
+          }),
           duck: engineDuck(project, clip, outUs),
         },
       ]

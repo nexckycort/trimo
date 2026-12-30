@@ -69,6 +69,7 @@ export const mixKey = (timeline: EngineTimeline) =>
               segment.transition?.durationUs,
               segment.noiseReduction,
               segment.enhanceVoice,
+              segment.voiceProfile,
             ],
           ]
     ),
@@ -83,6 +84,7 @@ export const mixKey = (timeline: EngineTimeline) =>
       clip.fadeOutUs,
       clip.noiseReduction,
       clip.enhanceVoice,
+      clip.voiceProfile,
       clip.duck,
     ]),
     timeline.overlays.flatMap((clip) =>

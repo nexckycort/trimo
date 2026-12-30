@@ -32,6 +32,7 @@ import { AudioCleanupPanel, ClipCleanupPanel } from './cleanup-panel'
 import { AudioFadePanel, FadePanel } from './fade-panel'
 import { MainTrackMuteButton } from './main-track-mute-button'
 import { AudioMixPanel } from './mix-panel'
+import { ClipVoicePanel, AudioVoicePanel } from './voice-panel'
 import { AudioVolumePanel, VolumePanel } from './volume-panel'
 
 export const audioTools: Tool[] = [
@@ -147,6 +148,15 @@ export const audioTools: Tool[] = [
     },
   },
   {
+    id: 'clip.voiceFilters',
+    label: strings.audio.voiceFilters,
+    icon: GraphicEqIcon,
+    scope: 'clip',
+    order: 329,
+    isEnabled: isVideoSelected,
+    panel: ClipVoicePanel,
+  },
+  {
     id: 'clip.cleanup',
     label: strings.audio.cleanup,
     icon: MicIcon,
@@ -197,6 +207,14 @@ export const audioTools: Tool[] = [
     order: 120,
     shortcut: ['Shift+F'],
     panel: AudioFadePanel,
+  },
+  {
+    id: 'audio.voiceFilters',
+    label: strings.audio.voiceFilters,
+    icon: GraphicEqIcon,
+    scope: 'audio',
+    order: 319,
+    panel: AudioVoicePanel,
   },
   {
     id: 'audio.cleanup',
