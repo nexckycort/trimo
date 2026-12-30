@@ -11,7 +11,7 @@ import androidx.media3.transformer.CompositionPlayer
 internal class PreviewPlayback(
   private val handler: Handler,
   private val player: () -> CompositionPlayer?,
-  private val durationUs: () -> Long,
+  private val live: () -> LiveTimeline?,
   private val emitTime: (Long, Boolean) -> Unit,
   private val canRetry: () -> Boolean,
   private val onStall: (Long) -> Unit,
@@ -28,7 +28,7 @@ internal class PreviewPlayback(
     override fun run() {
       val p = player() ?: return
       val position = p.currentPosition
-      if (position * 1000 >= durationUs()) return ended()
+      if (position * 1000 >= (live()?.timeline?.durationUs ?: 0L)) return ended()
       if (!p.isPlaying) return
       val stalled = progress.stalled(position, SystemClock.uptimeMillis())
       emitTime(position, !progress.isStalled)
@@ -39,7 +39,13 @@ internal class PreviewPlayback(
           "Playback clock stalled at $position ms, buffered to ${p.bufferedPosition} ms, state ${p.playbackState}",
         )
       }
-      if (transitions && progress.isStalled && progress.takeRetry(canRetry())) onStall(position)
+      if (!transitions || !canRetry()) return
+      if (progress.isStalled) {
+        if (progress.takeRetry(true)) onStall(position)
+        return
+      }
+      val layers = live()?.layers ?: return
+      if (progress.videoStalled(layers.composedUs, position)) onStall(position)
     }
   }
 
@@ -60,7 +66,7 @@ internal class PreviewPlayback(
     val p = player() ?: return
     if (!p.playWhenReady) return
     p.pause()
-    emitTime(durationUs() / 1000, false)
+    emitTime((live()?.timeline?.durationUs ?: 0L) / 1000, false)
     onEnded()
   }
 

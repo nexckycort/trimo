@@ -157,6 +157,8 @@ class LayerSettings(
   private val fps: Int,
 ) : VideoCompositorSettings {
   private val main = MainTrack.settings(built, fps)
+  @Volatile var composedUs = -1L
+    private set
 
   @Volatile private var lanes = placed(built)
 
@@ -171,7 +173,10 @@ class LayerSettings(
   override fun getOutputSize(inputSizes: List<Size>): Size = outputSize
 
   override fun getOverlaySettings(inputId: Int, presentationTimeUs: Long): OverlaySettings {
-    if (inputId == 0) return HIDDEN
+    if (inputId == 0) {
+      if (main != null) composedUs = presentationTimeUs
+      return HIDDEN
+    }
     val lane = lanes.getOrNull(inputId - 1)
       ?: return main?.at(inputId - 1 - lanes.size, presentationTimeUs) ?: FULL_FRAME
     for (index in lane.indices) {

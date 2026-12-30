@@ -8,6 +8,25 @@ class TransitionProgressTest {
   private val progress = TransitionProgress()
 
   @Test
+  fun `frozen video with a moving clock retries once until frames resume`() {
+    assertFalse(progress.videoStalled(5000000, 5000))
+    assertFalse(progress.videoStalled(5000000, 5300))
+    assertTrue(progress.videoStalled(5000000, 5400))
+    assertFalse(progress.videoStalled(5000000, 5900))
+    assertFalse(progress.videoStalled(6000000, 6000))
+    assertTrue(progress.videoStalled(6000000, 6400))
+  }
+
+  @Test
+  fun `new frames and replay restart the observation window`() {
+    assertFalse(progress.videoStalled(5000000, 5000))
+    assertFalse(progress.videoStalled(5600000, 5600))
+    assertFalse(progress.videoStalled(5600000, 0))
+    progress.reset()
+    assertFalse(progress.videoStalled(5600000, 9000))
+  }
+
+  @Test
   fun `moving playback and short pauses never trigger a retry`() {
     assertFalse(progress.stalled(1200, 0))
     assertFalse(progress.stalled(1200, 199))
@@ -16,15 +35,15 @@ class TransitionProgressTest {
   }
 
   @Test
-  fun `a single millisecond retry cannot trigger a seek loop`() {
+  fun `a recovery seek cannot trigger a seek loop`() {
     assertFalse(progress.stalled(2000, 100))
     assertFalse(progress.stalled(2000, 300))
     assertFalse(progress.stalled(2000, 399))
     assertTrue(progress.stalled(2000, 400))
     assertTrue(progress.takeRetry(true))
     assertFalse(progress.stalled(2000, 1500))
-    assertFalse(progress.stalled(2001, 1600))
-    assertFalse(progress.stalled(2001, 3000))
+    assertFalse(progress.stalled(2050, 1600))
+    assertFalse(progress.stalled(2050, 3000))
     assertTrue(progress.isStalled)
     assertFalse(progress.stalled(2100, 3100))
     assertFalse(progress.isStalled)
