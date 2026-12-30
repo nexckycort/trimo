@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { MIN_TOUCH } from '@/components/ui/tokens'
-import { useCompressQueue } from '@/compress/use-compress'
+import { useSetCompressVideos } from '@/compress/compress-queue'
 import { strings } from '@/i18n/strings'
 import { pickVideos } from '@/lib/media-import'
 import { pickProjectFile } from '@/project-io/import-project'
@@ -26,11 +26,12 @@ export function HomeHeader({ onRecord }: { onRecord: () => void }) {
   const colors = useColors()
   const styles = useStyles()
   const { push } = useRouter()
+  const setCompressVideos = useSetCompressVideos()
 
   const compress = async () => {
     const videos = await pickVideos()
     if (videos.length === 0) return
-    useCompressQueue.setState({ videos })
+    setCompressVideos(videos)
     push('/compress')
   }
 

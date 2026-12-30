@@ -1,31 +1,39 @@
 import { Spacing } from '@trimo/theme'
 import { Stack, useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
+import { useEffect } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Progress } from '@/components/ui/progress'
 import { share } from '@/export/share'
 import { strings } from '@/i18n/strings'
+import { discardPicked } from '@/lib/media-import'
 import { readable } from '@/shell/layout'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { PrimaryButton, SecondaryButton } from '../export/sheet-button'
 import { formatBytes, totalBytes } from './compress-bytes'
 import { CompressOptions } from './compress-options'
-import {
-  type CompressResult,
-  useCompress,
-  useCompressQueue,
-} from './use-compress'
+import { useCompressVideos, useSetCompressVideos } from './compress-queue'
+import { type CompressResult, useCompress } from './use-compress'
 
 export function CompressScreen() {
   const styles = useStyles()
   const colors = useColors()
   const router = useRouter()
-  const videos = useCompressQueue((state) => state.videos)
+  const videos = useCompressVideos()
+  const setVideos = useSetCompressVideos()
   const compressor = useCompress()
   const phase = compressor.phase
   const busy = phase.tag === 'Compressing'
+
+  useEffect(
+    () => () => {
+      discardPicked(videos)
+      setVideos([])
+    },
+    [videos, setVideos]
+  )
 
   return (
     <SafeAreaView style={styles.sheet} edges={['bottom']}>

@@ -13,6 +13,7 @@ import { useEffect } from 'react'
 import { StatusBar, StyleSheet, useColorScheme } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { PortalProvider } from '@/components/ui/portal'
+import { CompressQueueProvider } from '@/compress/compress-queue'
 import { nexo } from '@/lib/nexo'
 import { BusyOverlay } from '@/shell/busy-overlay'
 import { CrashScreen } from '@/shell/crash-screen'
@@ -85,33 +86,35 @@ export default function RootLayout() {
           <NexoProvider client={nexo}>
             <NexoErrorBoundary fallback={renderCrash}>
               <PortalProvider>
-                <Stack screenOptions={{ headerShown: false }}>
-                  <Stack.Screen name='(tabs)' />
-                  <Stack.Screen
-                    name='editor/[id]'
-                    options={{ gestureEnabled: false, animation: 'fade' }}
-                  />
-                  <Stack.Screen name='editor/export' options={sheet} />
-                  <Stack.Screen name='template/[id]' />
-                  <Stack.Screen
-                    name='template-editor/[id]'
-                    options={{ gestureEnabled: false, animation: 'fade' }}
-                  />
-                  <Stack.Screen name='record' options={CAMERA} />
-                  <Stack.Screen name='import' options={sheet} />
-                  <Stack.Screen
-                    name='share'
-                    options={{ animation: 'slide_from_bottom' }}
-                  />
-                  <Stack.Screen name='connect' />
-                  <Stack.Screen name='settings' />
-                  <Stack.Screen
-                    name='compress'
-                    options={{ ...sheet, sheetAllowedDetents: [0.65] }}
-                  />
-                  <Stack.Screen name='filter' options={sheet} />
-                  <Stack.Screen name='feedback' />
-                </Stack>
+                <CompressQueueProvider>
+                  <Stack screenOptions={{ headerShown: false }}>
+                    <Stack.Screen name='(tabs)' />
+                    <Stack.Screen
+                      name='editor/[id]'
+                      options={{ gestureEnabled: false, animation: 'fade' }}
+                    />
+                    <Stack.Screen name='editor/export' options={sheet} />
+                    <Stack.Screen name='template/[id]' />
+                    <Stack.Screen
+                      name='template-editor/[id]'
+                      options={{ gestureEnabled: false, animation: 'fade' }}
+                    />
+                    <Stack.Screen name='record' options={CAMERA} />
+                    <Stack.Screen name='import' options={sheet} />
+                    <Stack.Screen
+                      name='share'
+                      options={{ animation: 'slide_from_bottom' }}
+                    />
+                    <Stack.Screen name='connect' />
+                    <Stack.Screen name='settings' />
+                    <Stack.Screen
+                      name='compress'
+                      options={{ ...sheet, sheetAllowedDetents: [0.65] }}
+                    />
+                    <Stack.Screen name='filter' options={sheet} />
+                    <Stack.Screen name='feedback' />
+                  </Stack>
+                </CompressQueueProvider>
                 <BusyOverlay />
               </PortalProvider>
             </NexoErrorBoundary>

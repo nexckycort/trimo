@@ -26,7 +26,7 @@ import { MaskHandle } from './look/mask-handle'
 import { replaceMissing, showMissing } from './missing-media-actions'
 import { OptimizingDialog, OptimizingIndicator } from './optimizing-dialog'
 import { withoutOverlay } from './overlay/lift'
-import { useLiftedOverlayId } from './overlay/lift-store'
+import { LiftProvider, useLiftedOverlayId } from './overlay/lift-context'
 import { OverlayHandle } from './overlay/overlay-handle'
 import { Preview } from './preview'
 import { PreviewSelection } from './preview-selection'
@@ -98,28 +98,30 @@ export function EditorScreen({ view }: { view: EditorView }) {
             <EditorHeader />
           </View>
           <View style={styles.body}>
-            <EditorStage
-              previewRef={previewRef}
-              playback={playback}
-              isPlaying={isPlaying}
-              chrome={
-                <FullscreenControls
-                  playback={playback}
-                  isPlaying={isPlaying}
-                  durationUs={durationUs}
-                />
-              }
-            >
-              <SocialPreviewOverlay />
-              <PreviewSelection playheadUs={playheadUs}>
-                <ClipHandle playheadUs={playheadUs} />
-                <CropHandle />
-                <TextHandle playheadUs={playheadUs} isPlaying={isPlaying} />
-                <OverlayHandle playheadUs={playheadUs} />
-                <MaskHandle playheadUs={playheadUs} />
-              </PreviewSelection>
-              <VoiceOverPrompter />
-            </EditorStage>
+            <LiftProvider>
+              <EditorStage
+                previewRef={previewRef}
+                playback={playback}
+                isPlaying={isPlaying}
+                chrome={
+                  <FullscreenControls
+                    playback={playback}
+                    isPlaying={isPlaying}
+                    durationUs={durationUs}
+                  />
+                }
+              >
+                <SocialPreviewOverlay />
+                <PreviewSelection playheadUs={playheadUs}>
+                  <ClipHandle playheadUs={playheadUs} />
+                  <CropHandle />
+                  <TextHandle playheadUs={playheadUs} isPlaying={isPlaying} />
+                  <OverlayHandle playheadUs={playheadUs} />
+                  <MaskHandle playheadUs={playheadUs} />
+                </PreviewSelection>
+                <VoiceOverPrompter />
+              </EditorStage>
+            </LiftProvider>
             <OptimizingIndicator />
             <View style={fullscreen ? styles.hidden : null}>
               <Transport

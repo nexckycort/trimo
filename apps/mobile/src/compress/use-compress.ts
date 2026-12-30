@@ -11,16 +11,11 @@ import { File } from 'expo-file-system'
 import { useEffect, useState } from 'react'
 import { useSharedValue } from 'react-native-reanimated'
 import { EXPORT_CANCELLED, TrimoEngine } from 'trimo-engine'
-import { create } from 'zustand'
 import { errorSummary } from '@/lib/error-causes'
 import { holdBackgroundWork } from '@/lib/job-queue'
-import { discardPicked, type PickedVideo } from '@/lib/media-import'
+import type { PickedVideo } from '@/lib/media-import'
 import { reportError } from '@/lib/nexo'
 import { compressBatch } from './compress-batch'
-
-export const useCompressQueue = create<{ videos: PickedVideo[] }>()(() => ({
-  videos: [],
-}))
 
 export type CompressResult = {
   beforeBytes: number
@@ -51,8 +46,6 @@ export const useCompress = () => {
       subscription.remove()
       void TrimoEngine.cancelExport()
       holdBackgroundWork(false)
-      discardPicked(useCompressQueue.getState().videos)
-      useCompressQueue.setState({ videos: [] })
     }
   }, [progress])
 
