@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
+import { clearLog } from './support/adb.ts'
 import { openSavedFixture } from './support/saved-project.ts'
 import { openTool, scrubBy } from './support/timeline.ts'
 
@@ -20,4 +21,5 @@ test('a failed beat analysis shows only on the audio it ran on', async ({
 
   await scrubBy(screen, device, -2.5)
   await expect(failed).toBeVisible()
+  clearLog(device)
 })
