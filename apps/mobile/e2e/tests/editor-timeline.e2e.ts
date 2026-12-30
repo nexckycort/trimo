@@ -37,6 +37,22 @@ test('plays and pauses the video', async ({ screen }) => {
   await expect(screen.getByTestId('timecode')).not.toHaveValue('00:00 / 00:08')
 })
 
+test('resumes in the second clip after scrubbing and pausing', async ({
+  device,
+  screen,
+}) => {
+  const timecode = screen.getByTestId('timecode')
+  await scrubBy(screen, device, 2.5)
+  await scrubBy(screen, device, 2)
+  await expect(timecode).toHaveValue(/^00:04 \/ 00:08$/)
+  await screen.getByRole('button', 'Play').tap()
+  await expect(timecode).toHaveValue(/^00:0[56] \/ 00:08$/)
+  await screen.getByRole('button', 'Pause').tap()
+  await screen.getByRole('button', 'Play').tap()
+  await expect(timecode).toHaveValue('00:08 / 00:08', { timeout: 30_000 })
+  await expect(screen.getByRole('button', 'Play')).toBeVisible()
+})
+
 test('splitting and deleting shortens the video, and undo and redo replay it', async ({
   device,
   screen,

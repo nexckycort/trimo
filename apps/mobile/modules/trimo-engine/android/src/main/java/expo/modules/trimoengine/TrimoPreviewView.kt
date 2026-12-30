@@ -42,7 +42,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private val heldFrame = HeldFrame(context, surfaceView, handler, completions)
 
   private var player: CompositionPlayer? = null
-  private var playOnApply = false
+  private var playPending = false
   private var live: LiveTimeline? = null
   private var building = false
   private var buildGeneration = 0
@@ -229,15 +229,16 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     trace("play")
     EngineTrace.begin("play")
     setScrubbing(false)
-    if (pendingSeekMs != C.TIME_UNSET) flushSeek()
-    val p = player ?: run { playOnApply = true; return }
-    if (p.playbackState == Player.STATE_ENDED || p.currentPosition * 1000 >= (live?.timeline?.durationUs ?: 0L)) p.seekTo(0)
-    p.play()
+    if (player == null || seekInFlight) {
+      playPending = true
+      return
+    }
+    playback.start()
   }
 
   fun pause() {
     EngineTrace.end("play")
-    playOnApply = false
+    playPending = false
     player?.pause()
   }
 
@@ -434,7 +435,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     }
     // A player fails or stalls on a replaced composition, so each one gets a new player.
     if (previous != null) {
-      playOnApply = playOnApply || previous.playWhenReady
+      playPending = playPending || previous.playWhenReady
       releasePlayer()
     }
     val generation = ++buildGeneration
@@ -471,8 +472,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     hasComposition = true
     renderWidth = width
     lastPositionMs = startMs
-    if (playOnApply) {
-      playOnApply = false
+    if (playPending) {
+      playPending = false
       p.play()
     }
   }
@@ -535,6 +536,10 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     EngineTrace.end("seek")
     if (pendingSeekMs != C.TIME_UNSET || redrawPending) return flushSeek()
     EngineTrace.end("scrub-settle")
+    if (playPending) {
+      playPending = false
+      playback.start()
+    }
     if (!replayPending) return
     replayPending = false
     player?.experimentalRedrawLastFrame()
