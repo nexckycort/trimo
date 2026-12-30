@@ -88,7 +88,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     EngineTrace.end("seek-timeout")
     val showsEdit = seekShowsEdit
     onSeekSettled()
-    if (!showsEdit) markApplied()
+    if (!showsEdit) markApplied() else startIfReady()
   }
 
   private val scrubPacing = ScrubSeekPacing(handler) { if (!seekInFlight) flushSeek() }
@@ -229,10 +229,15 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     trace("play")
     EngineTrace.begin("play")
     setScrubbing(false)
-    if (player == null || seekInFlight) {
-      playPending = true
-      return
-    }
+    playPending = true
+    startIfReady()
+  }
+
+  private val ready get() = !building && !timelineDirty && !awaitingFirstFrame
+
+  private fun startIfReady() {
+    if (!playPending || !hasComposition || !ready || seekInFlight || pendingSeekMs != C.TIME_UNSET) return
+    playPending = false
     playback.start()
   }
 
@@ -472,10 +477,6 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     hasComposition = true
     renderWidth = width
     lastPositionMs = startMs
-    if (playPending) {
-      playPending = false
-      p.play()
-    }
   }
 
   // Media3 and replays redraw a changed surface with the next frame; a seek shows the current one.
@@ -509,7 +510,7 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   private fun flushSeek() {
     val p = player
     val target = pendingSeekMs
-    if (p == null || !hasComposition || awaitingFirstFrame || (target == C.TIME_UNSET && !redrawPending)) return
+    if (p == null || !hasComposition || !ready || (target == C.TIME_UNSET && !redrawPending)) return
     if (scrubbing && !redrawPending && !replayPending && scrubPacing.defer()) return
     val wantedMs = if (target == C.TIME_UNSET) p.currentPosition else target
     val inPlace = redrawPending && wantedMs == p.currentPosition
@@ -536,10 +537,6 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
     EngineTrace.end("seek")
     if (pendingSeekMs != C.TIME_UNSET || redrawPending) return flushSeek()
     EngineTrace.end("scrub-settle")
-    if (playPending) {
-      playPending = false
-      playback.start()
-    }
     if (!replayPending) return
     replayPending = false
     player?.experimentalRedrawLastFrame()
@@ -554,9 +551,8 @@ class TrimoPreviewView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   private fun markApplied() {
-    if (building || timelineDirty || seekInFlight || redrawPending || replayPending) return
-    if (awaitingFirstFrame) return
-    if (pendingSeekMs != C.TIME_UNSET) return
+    startIfReady()
+    if (!ready || seekInFlight || redrawPending || replayPending || pendingSeekMs != C.TIME_UNSET) return
     EngineTrace.end("timeline")
     if (appliedRevision == timelineRevision) return
     appliedRevision = timelineRevision
