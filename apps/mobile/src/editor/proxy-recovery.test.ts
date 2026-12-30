@@ -125,17 +125,20 @@ test('a second suspension also waits for the foreground before restarting', asyn
     }
     return app.currentState
   })
-  for (const count of [1, 2]) {
+  const resume = async (count: number) => {
     await Bun.sleep(5)
     expect(calls).toBe(count)
     app.change('active')
   }
+  await resume(1)
+  await resume(2)
   expect(await result).toBe('active')
   expect(app.listeners.size).toBe(0)
 })
 
-test('only Photos references retry an unsupported URL', async () => {
-  for (const uri of ['ph://video', 'file:///bad']) {
+test.each(['ph://video', 'file:///bad'])(
+  'retry unsupported URL only for Photos: %s',
+  async (uri) => {
     const app = lifecycle()
     let calls = 0
     const job = buildInForeground(
@@ -151,4 +154,4 @@ test('only Photos references retry an unsupported URL', async () => {
     else await expect(job).rejects.toThrow('unsupported URL')
     expect(app.listeners.size).toBe(0)
   }
-})
+)

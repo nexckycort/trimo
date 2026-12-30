@@ -49,7 +49,7 @@ test('lost access during conversion is distinguished from codec failure', async 
 test('Photos access lost before or during conversion requests replacement', async () => {
   const photo = 'ph://asset/L0/001'
   let builds = 0
-  for (const initiallyMissing of [true, false]) {
+  const verify = async (initiallyMissing: boolean) => {
     let missing = initiallyMissing
     await expect(
       withPickerAccess(
@@ -63,6 +63,7 @@ test('Photos access lost before or during conversion requests replacement', asyn
       )
     ).rejects.toBeInstanceOf(MissingPickerSource)
   }
+  await Promise.all([verify(true), verify(false)])
   expect(builds).toBe(1)
   expect(
     await withPickerAccess(

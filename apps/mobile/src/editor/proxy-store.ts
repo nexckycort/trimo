@@ -28,16 +28,17 @@ export const useProxies = create<{
   skipped: readonly string[]
 }>()(() => ({ uris: {}, progress: {}, skipped: [] }))
 
+const checkAccess = (uris: string[]) => TrimoEngine.unreadableMedia(uris)
+
 const buildProxy = (asset: Asset) => {
   const build = () => TrimoEngine.createProxy(asset.uri, asset.id)
-  const check = (uris: string[]) => TrimoEngine.unreadableMedia(uris)
   return Platform.OS === 'ios'
     ? buildInForeground(
         AppState,
-        () => withPickerAccess(asset.uri, check, build),
+        () => withPickerAccess(asset.uri, checkAccess, build),
         asset.uri
       )
-    : withPickerAccess(asset.uri, check, () =>
+    : withPickerAccess(asset.uri, checkAccess, () =>
         retryMedia(build, proxyTargetLost)
       )
 }
