@@ -9,6 +9,10 @@ export default {
   plugins: ['eslint', 'oxc', 'react', 'unicorn', 'typescript', 'import'],
   jsPlugins: [
     { name: 'react-doctor', specifier: 'eslint-plugin-react-doctor' },
+    {
+      name: 'trimo-transitions',
+      specifier: '../../scripts/lint/no-stale-transition-after-await.js',
+    },
     { name: 'trimo', specifier: '../../scripts/lint/no-comments.js' },
     {
       name: 'trimo-colors',
@@ -26,6 +30,7 @@ export default {
     ...reactNative.rules,
     'eslint/no-console': 'warn',
     'import/no-cycle': ['error', { ignoreTypes: true }],
+    'trimo-transitions/no-stale-transition-after-await': 'warn',
     'trimo/no-comments': 'error',
     'trimo-colors/no-hard-coded-colors': 'error',
     'react/jsx-no-constructed-context-values': 'off',
