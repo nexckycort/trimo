@@ -1,5 +1,1 @@
-• Change how voices sound with ten new filters for video and audio clips: vintage phone, studio mic, deep voice and more.
-• Fixed the preview freezing during some transitions and after changing the speed.
-• Fixed exports with JPG photos.
-• Replace missing gallery files in the editor.
-• Exports now try another decoder if the first one fails to start.
+• Fixed the preview not playing after cutting or deleting a clip when the music ended before the video.
