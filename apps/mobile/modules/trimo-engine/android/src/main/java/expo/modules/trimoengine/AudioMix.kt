@@ -44,11 +44,13 @@ object AudioMix {
   fun sequences(timeline: EngineTimeline, live: LiveTimeline? = null): List<EditedMediaItemSequence> =
     lanes(timeline.audio).map { lane ->
       val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
-      lane.fold(0L) { endUs, clip ->
+      val laneEndUs = lane.fold(0L) { endUs, clip ->
         if (clip.startUs > endUs) builder.addGap(clip.startUs - endUs)
         builder.addItem(buildAudio(clip, timeline.canvas.fps, live?.let { current(it, timeline.audio.indexOf(clip)) }))
         clip.startUs + clip.durationUs
       }
+      // Media3 stays silent, with its clock stopped, until every lane sends audio; a player built past this lane's end would wait forever.
+      if (live != null && timeline.durationUs > laneEndUs) builder.addGap(timeline.durationUs - laneEndUs)
       builder.build()
     }
 

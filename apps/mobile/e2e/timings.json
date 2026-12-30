@@ -60,7 +60,7 @@
   "tests/text-templates.e2e.ts": 124,
   "tests/toolbar.e2e.ts": 19,
   "tests/transcript.e2e.ts": 34,
-  "tests/trimmed-cuts.e2e.ts": 73,
+  "tests/trimmed-cuts.e2e.ts": 155,
   "tests/video-audio.e2e.ts": 64,
   "tests/voice-over.e2e.ts": 66,
   "tests/wifi-transfer.e2e.ts": 53,
