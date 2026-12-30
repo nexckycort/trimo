@@ -1,6 +1,13 @@
 import type { HomeStrings } from './en-home.ts'
 
 export const esHome: HomeStrings = {
+  storeUpdate: {
+    title: (version: string) => `Trimo ${version} ya está disponible`,
+    update: 'Actualizar',
+    later: 'Más tarde',
+    failed:
+      'No se pudo abrir la tienda. Busca Trimo en tu tienda de aplicaciones.',
+  },
   tabs: {
     videos: 'Videos',
     templates: 'Plantillas',
