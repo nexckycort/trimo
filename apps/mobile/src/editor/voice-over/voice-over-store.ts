@@ -4,6 +4,7 @@ import {
   type RecorderSettings,
 } from '@/recorder/recorder-settings'
 import { loadSettings, saveSettings } from '@/recorder/recorder-settings-file'
+import { useToolStore } from '../tools/tool-store'
 
 export type VoiceOverPhase =
   | 'starting'
@@ -15,29 +16,30 @@ export type VoiceOverPhase =
   | 'failed'
 
 type VoiceOverState = {
-  open: boolean
   phase: VoiceOverPhase
   settings: RecorderSettings
   scriptOpen: boolean
 }
 
 export const useVoiceOver = create<VoiceOverState>()(() => ({
-  open: false,
   phase: 'starting',
   settings: DEFAULT_SETTINGS,
   scriptOpen: false,
 }))
 
-export const openVoiceOver = () =>
+export const openVoiceOver = () => {
   useVoiceOver.setState({
-    open: true,
     phase: 'starting',
     settings: loadSettings(),
     scriptOpen: false,
   })
+  useToolStore.setState({ voiceOverOpen: true })
+}
 
-export const closeVoiceOver = () =>
-  useVoiceOver.setState({ open: false, scriptOpen: false })
+export const closeVoiceOver = () => {
+  useToolStore.setState({ voiceOverOpen: false })
+  useVoiceOver.setState({ scriptOpen: false })
+}
 
 export const setPhase = (phase: VoiceOverPhase) =>
   useVoiceOver.setState({ phase })

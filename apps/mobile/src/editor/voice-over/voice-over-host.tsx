@@ -26,6 +26,7 @@ import { strings } from '@/i18n/strings'
 import { importAudio } from '@/lib/media-import'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { useTool } from '../tools/tool-context'
+import { useToolStore } from '../tools/tool-store'
 import { VoiceOverScriptEditor } from './voice-over-prompter'
 import {
   closeVoiceOver,
@@ -44,7 +45,7 @@ const METER_INTERVAL_MS = 50
 const METER_FLOOR_DB = -60
 
 export function VoiceOverHost() {
-  const open = useVoiceOver((state) => state.open)
+  const open = useToolStore((state) => state.voiceOverOpen)
   if (!open) return null
   return (
     <>

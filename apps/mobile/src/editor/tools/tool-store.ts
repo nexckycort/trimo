@@ -1,11 +1,16 @@
+import type { CropRatio } from '@trimo/core'
 import { create } from 'zustand'
 import { currentSelection, useEditor } from '../editor-store'
+import type { SocialLayout } from '../social/social-layouts'
 import type { MenuScope, ToolScope, ToolState } from './types'
 
 type ToolUiState = {
   panelId: string | null
   menu: MenuScope | null
   controlsHeight: number
+  crop: { clipId: string | null; ratio: CropRatio }
+  socialLayout: SocialLayout | null
+  voiceOverOpen: boolean
   openPanel: (toolId: string) => void
   closePanel: () => void
   openMenu: (menu: MenuScope) => void
@@ -17,6 +22,9 @@ export const useToolStore = create<ToolUiState>()((set) => ({
   panelId: null,
   menu: null,
   controlsHeight: 0,
+  crop: { clipId: null, ratio: 'free' },
+  socialLayout: null,
+  voiceOverOpen: false,
   openPanel: (panelId) => set({ panelId }),
   closePanel: () => set({ panelId: null }),
   openMenu: (menu) => set({ menu, panelId: null }),

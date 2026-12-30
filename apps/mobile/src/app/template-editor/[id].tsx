@@ -37,7 +37,12 @@ export default function TemplateEditorRoute() {
         if (result._tag !== 'Ok') return setOpened({ status: result._tag })
         const editor = useEditor.getState()
         editor.open(result.project, decodeHistory(history, result.project))
-        useToolStore.setState({ menu: null, panelId: null })
+        useToolStore.setState({
+          menu: null,
+          panelId: null,
+          crop: useToolStore.getInitialState().crop,
+          voiceOverOpen: false,
+        })
         startEditing(params.id)
         setOpened({ status: 'Ok', template })
       })
