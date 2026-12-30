@@ -29,6 +29,7 @@ export const useVoiceStatus = () => {
 export function useVoiceActivitySync() {
   const key = useEditor((state) => voiceSyncKey(state.history.present))
   useEffect(() => {
+    if (key === '') return undefined
     const project = useEditor.getState().history.present
     const lost = new Set(failedVoiceKeys(useFailures.getState(), project.id))
     const windows = missingVoiceWindows(project).filter(

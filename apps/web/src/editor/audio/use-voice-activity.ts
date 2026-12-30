@@ -31,6 +31,7 @@ export function useVoiceActivitySync() {
     voiceSyncKey(state.history.present)
   )
   useEffect(() => {
+    if (key === '') return undefined
     const project = editorStore.state.history.present
     const failed = new Set(failedVoiceKeys(failures.state, project.id))
     const windows = missingVoiceWindows(project).filter(

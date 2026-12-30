@@ -124,3 +124,7 @@ test('the same project with the same windows is not measured twice', () => {
     voiceSyncKey(project)
   )
 })
+
+test('a project with nothing to measure has no sync key', () => {
+  expect(voiceSyncKey(createProject({ id: 'a', name: 'a', now: 0 }))).toBe('')
+})
