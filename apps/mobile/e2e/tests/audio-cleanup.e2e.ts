@@ -1,6 +1,5 @@
 import { type Device, test } from '@e2e-dev/mobile'
 import { expect, type Screen } from 'e2e'
-import { clearLog } from './support/adb.ts'
 import { openFixtureProject } from './support/project.ts'
 import { openSeededProject } from './support/saved-project.ts'
 import {
@@ -58,7 +57,6 @@ test('a voice that cannot be read is reported again in a second project with the
 }) => {
   await expectUnreadableVoice(screen, device, 'voice-failure')
   await expectUnreadableVoice(screen, device, 'voice-failure-copy')
-  clearLog(device)
 })
 
 const expectUnreadableVoice = async (

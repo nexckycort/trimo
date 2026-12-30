@@ -1,6 +1,6 @@
 import type { Device } from '@e2e-dev/mobile'
 import { type App, expect, type Locator, type Screen } from 'e2e'
-import { density, adb, PACKAGE, wipeAppData } from './adb.ts'
+import { density, adb, clearLog, PACKAGE, wipeAppData } from './adb.ts'
 import { seedMedia } from './media.ts'
 
 export const freshApp = async ({
@@ -15,6 +15,7 @@ export const freshApp = async ({
   adb(device, 'shell', 'input keyevent KEYCODE_HOME')
   adb(device, 'shell', 'am', 'force-stop', 'com.google.android.apps.photos')
   wipeAppData(device)
+  clearLog(device)
   adb(
     device,
     'shell',
