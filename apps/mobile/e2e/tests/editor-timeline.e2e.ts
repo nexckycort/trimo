@@ -53,6 +53,25 @@ test('resumes in the second clip after scrubbing and pausing', async ({
   await expect(screen.getByRole('button', 'Play')).toBeVisible()
 })
 
+test('plays the second clip after changing the speed of the first', async ({
+  device,
+  screen,
+}) => {
+  await selectClipAt(screen, device, 0.5)
+  await openTool(screen, device, screen.getByTestId('tool-clip.speed'))
+  await screen.getByText('2×').tap()
+  await screen.getByRole('button', 'Done').tap()
+  await screen.getByRole('button', 'Play').tap()
+  const timecode = screen.getByTestId('timecode')
+  await expect(timecode).toHaveValue(/^00:0[12] \/ 00:06$/)
+  await screen.getByRole('button', 'Pause').tap()
+  await scrubBy(screen, device, 2)
+  await expect(timecode).toHaveValue(/^00:0[345] \/ 00:06$/)
+  await screen.getByRole('button', 'Play').tap()
+  await expect(timecode).toHaveValue('00:06 / 00:06', { timeout: 30_000 })
+  await expect(screen.getByRole('button', 'Play')).toBeVisible()
+})
+
 test('splitting and deleting shortens the video, and undo and redo replay it', async ({
   device,
   screen,
