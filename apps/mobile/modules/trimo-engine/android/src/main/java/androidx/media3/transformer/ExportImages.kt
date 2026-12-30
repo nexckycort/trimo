@@ -9,7 +9,7 @@ import expo.modules.trimoengine.canonicalImageMime
 
 @OptIn(UnstableApi::class)
 internal fun exportAssetLoaders(context: Context): AssetLoader.Factory {
-  val delegate = DefaultAssetLoaderFactory(context, DefaultDecoderFactory.Builder(context).build(), Clock.DEFAULT, null)
+  val delegate = DefaultAssetLoaderFactory(context, DefaultDecoderFactory.Builder(context).setEnableDecoderFallback(true).build(), Clock.DEFAULT, null)
   return AssetLoader.Factory { item, looper, listener, settings ->
     val media = item.mediaItem
     val local = media.localConfiguration

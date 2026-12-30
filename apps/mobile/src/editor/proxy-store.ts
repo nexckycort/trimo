@@ -7,6 +7,7 @@ import { backgroundJobs } from '@/lib/job-queue'
 import { deleteMediaFiles } from '@/lib/media-cleanup'
 import { proxyTargetLost, retryMedia } from '@/lib/media-retry'
 import { reportAndReturn } from '@/lib/nexo'
+import { notifyMissingPicker, withPickerAccess } from './picker-access'
 import {
   canPairProxy,
   prioritizeBlocking,
@@ -31,7 +32,11 @@ const buildProxy = (asset: Asset) => {
   const build = () => TrimoEngine.createProxy(asset.uri, asset.id)
   return Platform.OS === 'ios'
     ? buildInForeground(AppState, build)
-    : retryMedia(build, proxyTargetLost)
+    : withPickerAccess(
+        asset.uri,
+        (uris) => TrimoEngine.unreadableMedia(uris),
+        () => retryMedia(build, proxyTargetLost)
+      )
 }
 
 const lanes = createProxyLanes<Asset>({
@@ -106,6 +111,7 @@ export const ensureProxies = (project: Project) => {
         .then((uri) => validProxy(asset, uri))
         .catch((error: unknown) => {
           invalidSamples = invalidProxySamples(error)
+          if (notifyMissingPicker(error)) return null
           return reportAndReturn('engine-proxy', null)(error)
         })
     queued.set(asset.id, job)
@@ -172,6 +178,7 @@ const generateProxy = async (asset: Asset) => {
       throw error
     }
   } catch (error) {
+    if (notifyMissingPicker(error)) return null
     return reportAndReturn('engine-proxy', null)(error)
   }
 }
