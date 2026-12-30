@@ -75,6 +75,10 @@ test('a transition is added on the cut between two clips and playback runs throu
   const before = await preview.screenshot('before-fade')
   clearLog(device)
   await screen.getByRole('button', 'Play').tap()
+  await expect(screen.getByTestId('timecode')).toHaveValue('00:02 / 00:07', {
+    timeout: 30_000,
+  })
+  const duringFade = await preview.screenshot('during-fade')
   await expect(screen.getByTestId('timecode')).toHaveValue(
     /^00:0[3-7] \/ 00:07$/,
     { timeout: 30_000 }
@@ -88,5 +92,8 @@ test('a transition is added on the cut between two clips and playback runs throu
     timeout: 15_000,
   })
   await expect(screen.getByRole('button', 'Play')).toBeVisible()
+  expect(
+    pixelDifference(duringFade, await preview.screenshot('last-clip'))
+  ).toBeGreaterThan(0.005)
   expect(playbackErrors(device)).toBe(0)
 })
