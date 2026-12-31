@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { DEFAULT_DUCK } from '@trimo/core'
+import { DEFAULT_DUCK, DEFAULT_TRANSFORM } from '@trimo/core'
 import { writeZip, type ZipInput } from '@trimo/core/project-zip'
 
 const FIXTURES = resolve(import.meta.dirname, '../../fixtures')
@@ -10,6 +10,7 @@ export type Fixture =
   | 'captions'
   | 'captions-short'
   | 'audio-tracks'
+  | 'many-overlays'
   | 'rough-cut'
   | 'effects'
   | 'mix-long'
@@ -33,6 +34,9 @@ export const writeFixture = async (local: string, fixture: Fixture) => {
     generate
       ? { path: 'project.json', blob: new Blob([generate()]) }
       : entry('project.json', `projects/${fixture}/project.json`),
+    ...(fixture === 'many-overlays'
+      ? [entry('media/logo.png', 'media/trimo-e2e-logo.png')]
+      : []),
     ...(fixture === 'effects'
       ? EFFECT_ASSETS.map((id) =>
           entry(`media/${id}.mp4`, 'media/trimo-e2e-a.mp4')
@@ -88,6 +92,35 @@ const readProject = (folder: string) =>
   JSON.parse(
     readFileSync(resolve(FIXTURES, `projects/${folder}/project.json`), 'utf8')
   )
+
+const manyOverlaysProject = () => {
+  const project = readProject('audio-tracks')
+  return JSON.stringify({
+    ...project,
+    id: 'many-overlays',
+    assets: {
+      ...project.assets,
+      logo: {
+        id: 'logo',
+        uri: 'media/logo.png',
+        kind: 'image',
+        durationUs: 0,
+        width: 256,
+        height: 256,
+      },
+    },
+    overlays: Array.from({ length: 14 }, (_, index) => ({
+      id: 'layer-' + index,
+      assetId: 'logo',
+      startUs: 0,
+      inUs: 0,
+      outUs: 3000000,
+      transform: DEFAULT_TRANSFORM,
+      keyframes: [],
+      volume: 1,
+    })),
+  })
+}
 
 const longMixProject = () => {
   const project = readProject('audio-tracks')
@@ -293,6 +326,7 @@ const GENERATED: Partial<Record<Fixture, () => string>> = {
   'captions-short': shortCaptionsProject,
   effects: effectsProject,
   'mix-long': longMixProject,
+  'many-overlays': manyOverlaysProject,
   'many-cuts': manyCutsProject,
   'short-transitions': shortTransitionsProject,
   'short-music': () => shortMusicProject(false),

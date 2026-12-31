@@ -6,7 +6,7 @@ import {
   at,
   box,
   killAndRelaunch,
-  pickSeeded,
+  pickSeededMany,
   SEEDED,
 } from './support/app.ts'
 import {
@@ -38,7 +38,7 @@ test('a small overlay dragged from its center moves, and one undo puts it back',
   screen,
 }) => {
   await screen.getByTestId('tool-overlay').tap()
-  await pickSeeded(screen, SEEDED.logo)
+  await pickSeededMany(screen, [SEEDED.logo])
   const overlay = screen.getByLabel(/^Overlay\. Drag to move it/)
   const before = await box(overlay)
   dragWithoutFling(device, center(before), {

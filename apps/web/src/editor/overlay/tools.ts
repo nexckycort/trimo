@@ -1,5 +1,6 @@
 import {
-  addOverlay,
+  addOverlays,
+  canOverlay,
   deleteOverlay,
   MIN_CLIP_US,
   projectDurationUs,
@@ -31,15 +32,17 @@ export const overlayTools: Tool[] = [
     isEnabled: (state) => projectDurationUs(state.project) >= MIN_CLIP_US,
     onPress: async (context) => {
       context.pause()
-      const files = await pickFiles({ multiple: false, accept: VISUAL_ACCEPT })
+      const files = await pickFiles({ multiple: true, accept: VISUAL_ACCEPT })
       if (editorStore.state.history.present.id !== context.project.id) return
-      const asset = (await copyMedia(files))[0]
-      if (!asset) return
-      const overlayId = crypto.randomUUID()
-      context.edit((current) =>
-        addOverlay(current, asset, overlayId, context.playheadUs)
-      )
-      context.select({ scope: 'overlay', id: overlayId })
+      const assets = await copyMedia(files)
+      const items = assets.map((asset) => ({
+        asset,
+        overlayId: crypto.randomUUID(),
+      }))
+      const top = items.findLast((item) => canOverlay(item.asset))
+      if (!top) return
+      context.edit((current) => addOverlays(current, items, context.playheadUs))
+      context.select({ scope: 'overlay', id: top.overlayId })
     },
   },
   {

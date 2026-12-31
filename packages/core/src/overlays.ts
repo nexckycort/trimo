@@ -26,27 +26,37 @@ export const addOverlay = (
   asset: Asset,
   overlayId: string,
   atUs: number
+): Project => addOverlays(project, [{ asset, overlayId }], atUs)
+
+export const canOverlay = (asset: Asset) =>
+  asset.kind === 'image' ||
+  (asset.kind === 'video' && asset.durationUs >= MIN_CLIP_US)
+
+export const addOverlays = (
+  project: Project,
+  items: readonly { asset: Asset; overlayId: string }[],
+  atUs: number
 ): Project => {
   const durationUs = projectEndUs(project)
-  if (asset.kind === 'audio' || durationUs < MIN_CLIP_US) return project
-  if (asset.kind === 'video' && asset.durationUs < MIN_CLIP_US) return project
-  return {
-    ...project,
-    assets: { ...project.assets, [asset.id]: asset },
-    overlays: [
-      ...project.overlays,
-      {
-        id: overlayId,
-        assetId: asset.id,
-        startUs: clamp(Math.round(atUs), 0, durationUs - MIN_CLIP_US),
-        inUs: 0,
-        outUs: asset.kind === 'image' ? IMAGE_CLIP_US : asset.durationUs,
-        transform: DEFAULT_TRANSFORM,
-        keyframes: [],
-        volume: 1,
-      },
-    ],
-  }
+  if (durationUs < MIN_CLIP_US) return project
+  const valid = items.filter((item) => canOverlay(item.asset))
+  if (!valid.length) return project
+  const startUs = clamp(Math.round(atUs), 0, durationUs - MIN_CLIP_US)
+  const assets = { ...project.assets }
+  const overlays = valid.map(({ asset, overlayId }) => {
+    assets[asset.id] = asset
+    return {
+      id: overlayId,
+      assetId: asset.id,
+      startUs,
+      inUs: 0,
+      outUs: asset.kind === 'image' ? IMAGE_CLIP_US : asset.durationUs,
+      transform: DEFAULT_TRANSFORM,
+      keyframes: [],
+      volume: 1,
+    }
+  })
+  return { ...project, assets, overlays: [...project.overlays, ...overlays] }
 }
 
 export const moveOverlay = (

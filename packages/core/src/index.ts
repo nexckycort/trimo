@@ -263,7 +263,6 @@ export {
   laneLayout,
   type LaneMetrics,
   laneRowTop,
-  MAX_OVERLAY_ROWS,
   MAX_TEXT_ROWS,
   overlayRows,
   rowCount,
@@ -362,6 +361,8 @@ export {
 } from './cutout.ts'
 export {
   addOverlay,
+  addOverlays,
+  canOverlay,
   DEFAULT_TRANSFORM,
   deleteOverlay,
   MAX_OVERLAY_SCALE,

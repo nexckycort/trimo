@@ -131,7 +131,7 @@ export function EditorScreen({ view }: { view: EditorView }) {
               />
             </View>
             <View
-              style={fullscreen ? styles.hidden : null}
+              style={fullscreen ? styles.hidden : styles.controls}
               onLayout={(event) => {
                 if (!fullscreen)
                   setControlsHeight(event.nativeEvent.layout.height)
@@ -210,6 +210,7 @@ const useStyles = createStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   dark: { backgroundColor: media.frame },
   body: { flex: 1 },
+  controls: { maxHeight: '50%' },
   hidden: { display: 'none' },
   sheet: { ...StyleSheet.absoluteFill, pointerEvents: 'box-none' },
   fullscreen: { backgroundColor: media.frame },

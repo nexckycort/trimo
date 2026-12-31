@@ -7,6 +7,7 @@ import {
 } from './fixtures.test-support.ts'
 import {
   addOverlay,
+  addOverlays,
   DEFAULT_TRANSFORM,
   deleteOverlay,
   MAX_OVERLAY_SCALE,
@@ -394,4 +395,22 @@ describe('pruneAssets', () => {
       Object.keys(pruneAssets(deleteOverlay(project, 'o1')).assets)
     ).toEqual(['a'])
   })
+})
+
+test('a mixed overlay selection shares one clamped start and edits independently', () => {
+  const project = base()
+  const items = [photo, pip, videoAsset('short', 1)].map((asset) => ({
+    asset,
+    overlayId: asset.id,
+  }))
+  const added = addOverlays(project, items, 10_000_000)
+  expect(order(added)).toEqual(['photo', 'pip'])
+  expect(added.assets.short).toBeUndefined()
+  expect(added.overlays.map((layer) => [layer.startUs, layer.outUs])).toEqual([
+    [10_000_000 - MIN_CLIP_US, IMAGE_CLIP_US],
+    [10_000_000 - MIN_CLIP_US, pip.durationUs],
+  ])
+  expect(moveOverlay(added, 'pip', 0).overlays[0]).toBe(added.overlays[0])
+  expect(addOverlays(project, [], 0)).toBe(project)
+  expect(addOverlays(project, items.slice(2), 0)).toBe(project)
 })

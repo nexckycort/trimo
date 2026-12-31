@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/mobile'
 import { expect } from 'e2e'
 import { clearLog, playbackErrors } from './support/adb.ts'
-import { pickSeeded, SEEDED, tapOnceSettled } from './support/app.ts'
+import { pickSeededMany, SEEDED, tapOnceSettled } from './support/app.ts'
 import { pixelDifference } from './support/pixels.ts'
 import { openSeededProject } from './support/saved-project.ts'
 import { addFadeAtCut, scrubBy } from './support/timeline.ts'
@@ -31,7 +31,7 @@ test('a text gets a template and new words', async ({ screen }) => {
 
 test('a gallery image is added as an overlay', async ({ screen }) => {
   await screen.getByTestId('tool-overlay').tap()
-  await pickSeeded(screen, SEEDED.logo)
+  await pickSeededMany(screen, [SEEDED.logo])
   await expect(screen.getByLabel(/^Overlay\. Drag to move it/)).toBeVisible()
   await expect(screen.getByTestId('tool-overlay.opacity')).toBeVisible()
   await screen.getByRole('button', 'Delete overlay').tap()
@@ -96,4 +96,14 @@ test('a transition is added on the cut between two clips and playback runs throu
     pixelDifference(duringFade, await preview.screenshot('last-clip'))
   ).toBeGreaterThan(0.005)
   expect(playbackErrors(device)).toBe(0)
+})
+
+test('one gallery selection adds a photo and video as separate overlays', async ({
+  screen,
+}) => {
+  await screen.getByTestId('tool-overlay').tap()
+  await pickSeededMany(screen, [SEEDED.logo, SEEDED.b])
+  await expect(screen.getByTestId('tool-overlay.opacity')).toBeVisible()
+  await screen.getByRole('button', 'Undo').tap()
+  await expect(screen.getByTestId('tool-overlay')).toBeVisible()
 })

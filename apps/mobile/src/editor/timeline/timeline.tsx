@@ -44,8 +44,10 @@ import {
 } from './geometry'
 import { LaneBadges } from './lane-badges'
 import { timelineLayout } from './lane-rows'
+import { TimelineViewport } from './timeline-viewport'
 import { scrollEnd, useDrawnTrack } from './use-drawn-track'
 import { useEdgeSnap } from './use-edge-snap'
+import { useLaneScroll } from './use-lane-scroll'
 import { useScrubSeek } from './use-scrub-seek'
 import { useThumbnailDetail } from './use-thumbnail-detail'
 import { isLaneDragging, useTimelineDrag } from './use-timeline-drag'
@@ -86,6 +88,7 @@ export function Timeline({
     overlays: project.overlays,
     texts: project.texts,
   })
+  const { scroll, viewport } = useLaneScroll(layout.height)
   const clips = layoutClips(project.clips)
   const durationUs = clips.at(-1)?.endUs ?? 0
   const scrollEndUs = scrollEnd(project)
@@ -141,27 +144,16 @@ export function Timeline({
     onTrim: onTrimAudio,
     snap: markerSnap.snap,
   })
-  const text = useTextLane({
+  const laneInput = {
     layout,
     size,
     playheadUs,
     pxPerSecond,
     markersUs: markerSnap.markersUs,
-  })
-  const overlay = useOverlayLane({
-    layout,
-    size,
-    playheadUs,
-    pxPerSecond,
-    markersUs: markerSnap.markersUs,
-  })
-  const filter = useFilterLane({
-    layout,
-    size,
-    playheadUs,
-    pxPerSecond,
-    markersUs: markerSnap.markersUs,
-  })
+  }
+  const text = useTextLane(laneInput)
+  const overlay = useOverlayLane(laneInput)
+  const filter = useFilterLane(laneInput)
   const draggingLane = useSharedValue(false)
   const lanes = [overlay, audio, text, filter]
   const reorder = useClipReorder({
@@ -205,6 +197,7 @@ export function Timeline({
   const pan = usePanGesture({
     maxPointers: 1,
     onBegin: (event) => {
+      scroll.begin(event.absoluteX, event.absoluteY)
       if (!playback.playing.get()) cancelAnimation(playheadUs)
       const grabbed = lanes.map((lane) => lane.grab(event.x, event.y))
       if (
@@ -226,6 +219,11 @@ export function Timeline({
       )
     },
     onActivate: (event) => {
+      if (
+        !audio.isDragging() &&
+        scroll.activate(event.absoluteX, event.absoluteY)
+      )
+        return
       if (playback.playing.get()) scheduleOnRN(playback.pause)
       if (lanes.some(isLaneDragging)) {
         draggingLane.set(true)
@@ -256,10 +254,12 @@ export function Timeline({
       edgeSnap.begin(playheadUs.get())
     },
     onUpdate: (event) => {
+      if (scroll.update(event.absoluteY)) return
       audio.aim(event.y)
       drag.update(event.x, event.translationX)
     },
     onDeactivate: (event) => {
+      if (scroll.end(event.velocityY)) return
       drag.settle()
       const dragging = lanes.find(isLaneDragging)
       if (dragging) {
@@ -350,7 +350,7 @@ export function Timeline({
   })
 
   return (
-    <View testID='timeline' style={{ height: layout.height }}>
+    <TimelineViewport height={layout.height} viewport={viewport}>
       <GestureDetector gesture={gesture}>
         <View style={styles.fill}>
           {/* iOS drops a hidden canvas's native view, and the one it creates later comes back blank. */}
@@ -364,7 +364,7 @@ export function Timeline({
       <MainTrackMuteButton />
       <AudioTrackMuteButtons audioTop={layout.audioTop} />
       <LaneBadges layout={layout} />
-    </View>
+    </TimelineViewport>
   )
 }
 

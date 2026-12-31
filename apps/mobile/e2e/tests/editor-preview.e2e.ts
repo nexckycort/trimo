@@ -2,7 +2,13 @@ import { setTimeout } from 'node:timers/promises'
 import { test } from '@e2e-dev/mobile'
 import { expect, type Locator } from 'e2e'
 import { adb, clearLog, playbackErrors } from './support/adb.ts'
-import { expectAboveGestureBar, center, box, SEEDED } from './support/app.ts'
+import {
+  expectAboveGestureBar,
+  center,
+  box,
+  pickSeededMany,
+  SEEDED,
+} from './support/app.ts'
 import {
   settled,
   pictureDifference,
@@ -31,11 +37,8 @@ test('placing, resizing and dragging an image overlay keeps the video frame unde
   const before = await settled(preview, 'before')
   await screen.getByTestId('tool-overlay').tap()
   const overlay = screen.getByLabel(/^Overlay\. Drag to move it/)
-  await expect(async () => {
-    const tile = screen.getByLabel(SEEDED.logo).first()
-    if (await tile.isVisible()) await tile.tap({ timeout: 2_000 })
-    await expect(overlay).toBeVisible({ timeout: 3_000 })
-  }).toPass({ timeout: 40_000 })
+  await pickSeededMany(screen, [SEEDED.logo])
+  await expect(overlay).toBeVisible({ timeout: 40_000 })
   await expectSameVideoFrame(before, preview, 'placed')
 
   const placed = await box(overlay)
@@ -69,11 +72,8 @@ test('an overlay wider than the canvas drags from the stage beside it', async ({
 }) => {
   await screen.getByTestId('tool-overlay').tap()
   const overlay = screen.getByLabel(/^Overlay\. Drag to move it/)
-  await expect(async () => {
-    const tile = screen.getByLabel(SEEDED.logo).first()
-    if (await tile.isVisible()) await tile.tap({ timeout: 2_000 })
-    await expect(overlay).toBeVisible({ timeout: 3_000 })
-  }).toPass({ timeout: 40_000 })
+  await pickSeededMany(screen, [SEEDED.logo])
+  await expect(overlay).toBeVisible({ timeout: 40_000 })
 
   const frame = await box(screen.getByTestId('preview'))
   expect(frame.x).toBeGreaterThan(24)

@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import {
   laneLayout,
   laneRowTop,
-  MAX_OVERLAY_ROWS,
   MAX_TEXT_ROWS,
   overlayRows,
   rowCount,
@@ -88,10 +87,10 @@ describe('overlayRows', () => {
     expect(overlayRows([span(3, 5), span(0, 2), span(1, 4)])).toEqual([0, 0, 1])
   })
 
-  test('stacks overlaps past the last row on the last row', () => {
+  test('keeps every simultaneous overlay on a separate row', () => {
     const rows = overlayRows(Array.from({ length: 6 }, () => span(0, 3)))
-    expect(rows).toEqual([0, 1, 2, 3, 3, 3])
-    expect(rowCount(rows)).toBe(MAX_OVERLAY_ROWS)
+    expect(rows).toEqual([0, 1, 2, 3, 4, 5])
+    expect(rowCount(rows)).toBe(6)
   })
 })
 

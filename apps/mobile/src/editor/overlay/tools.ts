@@ -1,5 +1,6 @@
 import {
-  addOverlay,
+  addOverlays,
+  canOverlay,
   deleteOverlay,
   MIN_CLIP_US,
   projectDurationUs,
@@ -8,7 +9,7 @@ import {
 } from '@trimo/core'
 import { randomUUID } from 'expo-crypto'
 import { strings } from '@/i18n/strings'
-import { pickOneMedia } from '@/lib/media-import'
+import { pickMedia } from '@/lib/media-import'
 import { deleteTool, replaceMedia } from '../tools/media-actions'
 import type { Tool, ToolState } from '../tools/types'
 import { OverlayOpacityPanel, OverlayVolumePanel } from './overlay-panels'
@@ -26,13 +27,14 @@ export const overlayTools: Tool[] = [
     order: 400,
     isEnabled: (state) => projectDurationUs(state.project) >= MIN_CLIP_US,
     onPress: async (context) => {
-      const asset = await pickOneMedia()
-      if (!asset) return
-      const overlayId = randomUUID()
-      context.edit((current) =>
-        addOverlay(current, asset, overlayId, context.playheadUs.get())
-      )
-      context.select({ scope: 'overlay', id: overlayId })
+      await context.pause()
+      const atUs = context.playheadUs.get()
+      const assets = await pickMedia()
+      const items = assets.map((asset) => ({ asset, overlayId: randomUUID() }))
+      const top = items.findLast((item) => canOverlay(item.asset))
+      if (!top) return
+      context.edit((current) => addOverlays(current, items, atUs))
+      context.select({ scope: 'overlay', id: top.overlayId })
     },
   },
   {

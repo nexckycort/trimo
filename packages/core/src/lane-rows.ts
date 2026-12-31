@@ -5,7 +5,6 @@ type Span = { startUs: number; endUs: number }
 type TextSpan = Span & { block?: string | undefined }
 
 export const MAX_TEXT_ROWS = 3
-export const MAX_OVERLAY_ROWS = 4
 
 export type LaneMetrics = {
   overlayTop: number
@@ -63,16 +62,15 @@ export const textRows = (texts: readonly TextSpan[]) => {
 export const overlayRows = (overlays: readonly Span[]) => {
   const rows: number[] = []
   overlays.forEach((overlay, index) => {
-    const below = overlays
-      .slice(0, index)
-      .reduce(
-        (deepest, other, otherIndex) =>
-          other.startUs < overlay.endUs && overlay.startUs < other.endUs
-            ? Math.max(deepest, rows[otherIndex]!)
-            : deepest,
-        -1
-      )
-    rows.push(Math.min(below + 1, MAX_OVERLAY_ROWS - 1))
+    let row = 0
+    for (let prior = index - 1; prior >= 0; prior--) {
+      const other = overlays[prior]!
+      if (other.startUs < overlay.endUs && overlay.startUs < other.endUs) {
+        row = Math.max(row, rows[prior]! + 1)
+        if (row === index) break
+      }
+    }
+    rows.push(row)
   })
   return rows
 }
