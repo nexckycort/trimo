@@ -9,6 +9,7 @@ import {
   storedFiles,
   pruneAssets,
 } from '@trimo/core'
+import { recoverPreviousProject } from '@trimo/core/undo-history'
 import { File } from 'expo-file-system'
 import { strings } from '@/i18n/strings'
 import {
@@ -24,7 +25,7 @@ import {
 } from './library'
 import { createLibraryRows } from './library-rows'
 import { reportError } from './nexo'
-import { recoverSavedProject, verifyProjectSave } from './project-recovery'
+import { recoverSavedProject, stageProject } from './project-recovery'
 import { filesIn, storedFilesIn } from './stored-files'
 import { copyStoryboard } from './storyboard-storage'
 
@@ -55,8 +56,7 @@ export const writeHistory = async (id: string, history: string) => {
 
 export const saveProject = async (project: Project) => {
   const temp = new File(projectsDir(), `${project.id}.json.tmp`)
-  await temp.write(encodeProject(project))
-  verifyProjectSave(await temp.text(), project.id)
+  await stageProject(project.id, encodeProject(project), temp)
   await temp.move(projectFile(project.id), { overwrite: true })
   rows.invalidate(project.id)
 }
@@ -126,6 +126,12 @@ const rows = createLibraryRows(
     const result = decodeProjectSummary(await readLibraryFile(file))
     if (result._tag === 'Ok' && result.summary.id === file.name.slice(0, -5))
       return toProjectRow(result.summary)
+    if (result._tag === 'Corrupt') {
+      const id = file.name.slice(0, -5)
+      const history = await readHistory(id).catch(() => null)
+      const backup = await recoveryCopy(id, recoverPreviousProject(history, id))
+      if (backup) return toProjectRow(backup)
+    }
     reportError(new Error('Unreadable project summary'), {
       area: 'project-list',
       result: result._tag,

@@ -1,6 +1,10 @@
 import { expect, test } from 'bun:test'
 import { createProject, encodeProject } from '@trimo/core'
-import { recoverSavedProject, verifyProjectSave } from './project-recovery'
+import {
+  recoverSavedProject,
+  stageProject,
+  verifyProjectSave,
+} from './project-recovery'
 
 const project = (now: number, id = 'p') =>
   createProject({ id, name: 'Draft', now })
@@ -52,4 +56,24 @@ test('a pending history restores only valid undo steps belonging to the project'
   expect((await recoverSavedProject('p', null, read))?.updatedAt).toBe(2)
   expect(await recoverSavedProject('foreign', null, read)).toBeNull()
   expect((await recoverSavedProject('p', project(4), read))?.updatedAt).toBe(4)
+})
+
+test('rewrite short saves once and never promote persistent corruption', async () => {
+  const json = encodeProject(project(1))
+  let writes = 0
+  const file = {
+    write: () => {
+      writes++
+    },
+    text: async () => (writes === 2 ? json : '{'),
+  }
+  await stageProject('p', json, file)
+  expect(writes).toBe(2)
+  await expect(stageProject('p', json, file)).rejects.toThrow(
+    'Incomplete project write'
+  )
+  expect(writes).toBe(4)
+  await expect(
+    stageProject('p', '{}', { ...file, text: async () => '{}' })
+  ).rejects.toThrow('validation')
 })

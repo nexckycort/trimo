@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test'
+import { MissingPickerSource } from './picker-access'
 import {
   buildInForeground,
+  decoderRevoked,
   invalidProxySamples,
   warmupFailures,
 } from './proxy-recovery'
@@ -155,3 +157,31 @@ test.each(['ph://video', 'file:///bad'])(
     expect(app.listeners.size).toBe(0)
   }
 )
+
+test('retry decoder resource loss and failed starts, excluding encoder and sample failures', () => {
+  const decoder =
+    'Codec exception: CodecInfo{type=VideoDecoder, mime=video/hevc} '
+  expect(decoderRevoked(decoder + 'Released by resource manager')).toBe(true)
+  expect(
+    decoderRevoked(decoder + 'android.media.MediaCodec.native_start')
+  ).toBe(true)
+  expect(decoderRevoked(decoder + 'Invalid Nal units')).toBe(false)
+  expect(decoderRevoked('type=VideoEncoder Released by resource manager')).toBe(
+    false
+  )
+})
+
+test('persistent Photos URL failure offers media recovery after one retry', async () => {
+  let calls = 0
+  await expect(
+    buildInForeground(
+      lifecycle(),
+      async () => {
+        calls++
+        throw new Error('createProxy failed → Caused by: unsupported URL')
+      },
+      'ph://source'
+    )
+  ).rejects.toBeInstanceOf(MissingPickerSource)
+  expect(calls).toBe(2)
+})

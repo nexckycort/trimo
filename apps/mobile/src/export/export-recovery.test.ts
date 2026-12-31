@@ -165,3 +165,50 @@ test('an interruption delivered after resume retries even before the first frame
   expect(result).toBe('saved')
   expect(calls).toBe(2)
 })
+
+test('retry an unavailable iOS exporter once before the first frame', async () => {
+  let calls = 0
+  const app = {
+    currentState: 'active',
+    addEventListener: () => ({ remove: () => {} }),
+  }
+  const result = await recoverInterruptedExport(
+    app,
+    new AbortController().signal,
+    { reached: () => 0, report: () => {} },
+    async () => {
+      if (++calls === 1)
+        throw new Error(
+          'exportVideo failed → Caused by: Cannot Complete Action'
+        )
+      return 'ok'
+    }
+  )
+  expect(result).toBe('ok')
+  expect(calls).toBe(2)
+})
+
+test.each([0, 0.4])(
+  'composition startup retry at progress %s',
+  async (reached) => {
+    let calls = 0
+    const failure = new Error(
+      'exportVideo failed → Caused by: The operation couldn’t be completed. (TrimoEngine.TimelineCompositionError error 2.)'
+    )
+    await expect(
+      recoverInterruptedExport(
+        {
+          currentState: 'active',
+          addEventListener: () => ({ remove: () => {} }),
+        },
+        new AbortController().signal,
+        { reached: () => reached, report: () => {} },
+        async () => {
+          calls++
+          throw failure
+        }
+      )
+    ).rejects.toThrow('TimelineCompositionError')
+    expect(calls).toBe(reached === 0 ? 2 : 1)
+  }
+)

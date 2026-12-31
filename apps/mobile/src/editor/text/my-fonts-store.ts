@@ -73,6 +73,8 @@ const pickFont = async (): Promise<FontImport | null> => {
   const picked = result.assets?.[0]
   if (!picked) return null
   const source = new File(picked.uri)
+  if (!source.exists || /\.(png|jpe?g|gif|webp|heic)$/i.test(picked.name))
+    return { _tag: 'Invalid' }
   if (source.size > MAX_FONT_BYTES) return { _tag: 'Invalid' }
   const bytes = await source.bytes()
   const fonts = useMyFonts.getState().fonts
