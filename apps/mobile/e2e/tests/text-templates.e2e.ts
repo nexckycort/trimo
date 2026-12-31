@@ -117,3 +117,18 @@ test('a message bubble can be applied and replaced', async ({ screen }) => {
   await screen.getByTestId('text-template-impact').tap()
   await expect(screen.getByTestId('text-template-impact')).toBeSelected()
 })
+
+test('the text toolbar selects a duplicate with the same template and words', async ({
+  screen,
+}) => {
+  await screen.getByTestId('text-template-impact').tap()
+  await expect(screen.getByTestId('text-template-impact')).toBeSelected()
+  await screen.getByRole('button', 'Done').tap()
+  await screen.getByTestId('tool-text.duplicate').tap()
+  await expect(screen.getByTestId('timecode')).toHaveValue(/^00:03 \//)
+  await screen.getByTestId('tool-text.templates').tap()
+  await expect(screen.getByTestId('text-template-impact')).toBeSelected()
+  await screen.getByRole('button', 'Done').tap()
+  await screen.getByTestId('tool-text.edit').tap()
+  await expect(screen.getByRole('textbox', 'Text')).toHaveValue('Hola e2e')
+})

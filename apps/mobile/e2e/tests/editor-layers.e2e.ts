@@ -97,3 +97,24 @@ test('a transition is added on the cut between two clips and playback runs throu
   ).toBeGreaterThan(0.005)
   expect(playbackErrors(device)).toBe(0)
 })
+
+test('a filter splits at the playhead and undo restores it', async ({
+  screen,
+  device,
+}) => {
+  await screen.getByTestId('tool-filters').tap()
+  await screen.getByTestId('tool-filters.add').tap()
+  await screen.getByRole('button', 'Done').tap()
+  const split = screen.getByTestId('tool-filter.split')
+  await expect(split).toBeDisabled()
+  await scrubBy(screen, device, 1.5)
+  await expect(split).toBeEnabled()
+  await split.tap()
+  await expect(split).toBeDisabled()
+  await screen.getByRole('button', 'Undo').tap()
+  await expect(
+    screen
+      .getByTestId('tool-filter.kind')
+      .or(screen.getByTestId('tool-filters'))
+  ).toBeVisible()
+})

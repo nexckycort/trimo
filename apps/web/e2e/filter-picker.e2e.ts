@@ -5,6 +5,9 @@ import {
   expectProject,
   flow,
   media,
+  movePlayhead,
+  openEditorWith,
+  toolsHome,
   openEditor,
   until,
 } from './support/app'
@@ -128,3 +131,32 @@ flow(
     await filter('Teal & orange').waitFor()
   }
 )
+
+flow('split a timeline filter and undo the cut', async (page) => {
+  await openEditorWith(page, `${media}/trimo-e2e-a.mp4`)
+  await toolsHome(page)
+  const tools = page.getByRole('region', { name: 'Tools' })
+  await tools.getByRole('button', { name: 'Filters', exact: true }).click()
+  await tools.getByRole('button', { name: 'Add filter' }).click()
+  await expectProject(
+    page,
+    (p) => p.filters?.length === 1,
+    'added a timeline filter'
+  )
+  await movePlayhead(page, 1500000)
+  await tools.getByRole('button', { name: 'Split', exact: true }).click()
+  await expectProject(
+    page,
+    (p) =>
+      p.filters?.length === 2 &&
+      p.filters[0]?.endUs === 1500000 &&
+      p.filters[1]?.startUs === 1500000,
+    'split at the playhead'
+  )
+  await page.keyboard.press('Control+z')
+  await expectProject(
+    page,
+    (p) => p.filters?.length === 1 && p.filters[0]?.endUs === 3000000,
+    'restored original duration'
+  )
+})
