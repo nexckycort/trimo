@@ -18,7 +18,7 @@ import { useStabilization } from '@/editor/stabilize/stabilize-store'
 import { strings } from '@/i18n/strings'
 import { errorSummary, rootCause } from '@/lib/error-causes'
 import { holdBackgroundWork } from '@/lib/job-queue'
-import { frameProcessingFailed } from '@/lib/media-retry'
+import { frameProcessingMayBenefitFromDownscaling } from '@/lib/media-retry'
 import { reportError } from '@/lib/nexo'
 import { exportDetails } from './export-details'
 import {
@@ -156,7 +156,8 @@ const runExport = async (
           (Platform.OS === 'ios' &&
             issue !== 'permission' &&
             issue !== 'busy') ||
-          (error instanceof Error && frameProcessingFailed(error.message)) ||
+          (error instanceof Error &&
+            frameProcessingMayBenefitFromDownscaling(error.message)) ||
           (error instanceof CodedError && error.code === VIDEO_CODEC_FAILED),
       }
     }

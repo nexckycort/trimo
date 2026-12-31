@@ -43,7 +43,7 @@ test('resumes in the second clip after scrubbing and pausing', async ({
 }) => {
   const timecode = screen.getByTestId('timecode')
   await scrubBy(screen, device, 2.5)
-  await scrubBy(screen, device, 2)
+  await scrubBy(screen, device, 2.4)
   await expect(timecode).toHaveValue(/^00:04 \/ 00:08$/)
   await screen.getByRole('button', 'Play').tap()
   await expect(timecode).toHaveValue(/^00:0[56] \/ 00:08$/)
