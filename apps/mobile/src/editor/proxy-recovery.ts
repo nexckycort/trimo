@@ -1,4 +1,5 @@
 import { errorSummary, rootCause } from '@/lib/error-causes'
+import { MissingPickerSource } from './picker-access'
 
 type Lifecycle = {
   currentState: string | null | undefined
@@ -38,6 +39,7 @@ export const buildInForeground = async <T>(
       const revoked =
         cause === 'Operation Interrupted' || cause === 'Operación interrumpida'
       const photos = uri.startsWith('ph://') && cause === 'unsupported URL'
+      if (photos && index > 0) throw new MissingPickerSource(uri)
       const suspended =
         app.currentState === 'inactive' || app.currentState === 'background'
       if (
@@ -72,3 +74,8 @@ export const warmupFailures = () => {
     forget: (id: string) => failures.delete(id),
   }
 }
+
+export const decoderRevoked = (message: string) =>
+  message.includes('type=VideoDecoder') &&
+  (message.includes('Released by resource manager') ||
+    message.includes('android.media.MediaCodec.native_start'))

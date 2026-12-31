@@ -17,6 +17,7 @@ import { createProxyLanes } from './proxy-lanes'
 import { proxyOrder } from './proxy-order'
 import {
   buildInForeground,
+  decoderRevoked,
   invalidProxySamples,
   warmupFailures,
 } from './proxy-recovery'
@@ -39,7 +40,11 @@ const buildProxy = (asset: Asset) => {
         asset.uri
       )
     : withPickerAccess(asset.uri, checkAccess, () =>
-        retryMedia(build, proxyTargetLost)
+        retryMedia(
+          () => retryMedia(build, proxyTargetLost),
+          decoderRevoked,
+          [750]
+        )
       )
 }
 

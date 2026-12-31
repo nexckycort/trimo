@@ -37,3 +37,17 @@ export const verifyProjectSave = (json: string, id: string) => {
   if (decoded._tag !== 'Ok' || decoded.project.id !== id)
     throw new Error('Project save failed validation')
 }
+
+export const stageProject = async (
+  id: string,
+  json: string,
+  file: { write: (value: string) => unknown; text: () => Promise<string> }
+) => {
+  await file.write(json)
+  if ((await file.text()) !== json) {
+    await file.write(json)
+    if ((await file.text()) !== json)
+      throw new Error('Incomplete project write')
+  }
+  verifyProjectSave(json, id)
+}

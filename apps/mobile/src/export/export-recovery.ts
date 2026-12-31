@@ -83,14 +83,24 @@ export const recoverInterruptedExport = async <T>(
     )
   } catch (error) {
     const cause = rootCause(error)
-    if (cause !== 'Operation Interrupted' && cause !== 'Operación interrumpida')
+    const reached = progress.reached()
+    const unavailable =
+      cause === 'Cannot Complete Action' ||
+      (reached === 0 &&
+        cause?.includes('TrimoEngine.TimelineCompositionError error 2.'))
+    if (
+      !unavailable &&
+      cause !== 'Operation Interrupted' &&
+      cause !== 'Operación interrumpida'
+    )
       throw error
     const suspended = isSuspended(app.currentState)
-    const reached = progress.reached()
-    const beforeFirstFrame = reached === 0 && (wasSuspended || suspended)
+    const beforeFirstFrame =
+      reached === 0 && (wasSuspended || suspended || unavailable)
     const partial = reached > 0 && reached < 0.99
     if (signal.aborted || !(partial || beforeFirstFrame)) throw error
-    if (suspended) await waitForActive(app, signal)
+    if (unavailable) await new Promise((resolve) => setTimeout(resolve, 500))
+    if (isSuspended(app.currentState)) await waitForActive(app, signal)
     if (signal.aborted) throw error
     progress.report(0)
     return whenEncoderFree(signal, run)
