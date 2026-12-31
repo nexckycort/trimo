@@ -24,6 +24,7 @@ import { revealAddedText } from './reveal-added-text'
 import { TextTemplatesPanel } from './templates-panel'
 import { TextEditHost } from './text-dialog'
 import { TextStylePanel } from './text-style-panel'
+import { duplicateSelectedText } from './use-text-actions'
 
 const selectedText = (state: ToolState) =>
   state.selection?.scope === 'text'
@@ -162,6 +163,21 @@ export const textTools: Tool[] = [
     isVisible: hasWords,
     onPress: () => useEditor.getState().setEditingText(true),
     host: TextEditHost,
+  },
+  {
+    id: 'text.duplicate',
+    label: strings.timing.duplicate,
+    symbol: {
+      ios: 'plus.square.on.square',
+      android: 'content_copy',
+      web: 'content_copy',
+    },
+    scope: 'text',
+    order: 101,
+    onPress: (context) => {
+      const text = selectedText(context)
+      if (text) duplicateSelectedText(text.id, context.playheadUs)
+    },
   },
   {
     id: 'text.split',

@@ -32,13 +32,19 @@ export const useTextActions = (
       if (isDecoration(text) && lead) selectText(lead.id)
       setEditingText(true)
     },
-    onDuplicate: () => {
-      const copyId = randomUUID()
-      void Haptics.selectionAsync()
-      edit((current) => duplicateText(current, text.id, copyId))
-      selectText(copyId)
-      const copy = currentTexts().find((candidate) => candidate.id === copyId)
-      if (copy) playheadUs.set(copy.startUs)
-    },
+    onDuplicate: () => duplicateSelectedText(text.id, playheadUs),
   }
+}
+
+export const duplicateSelectedText = (
+  textId: string,
+  playheadUs: SharedValue<number>
+) => {
+  const copyId = randomUUID()
+  void Haptics.selectionAsync()
+  useEditor.getState().edit((current) => duplicateText(current, textId, copyId))
+  const copy = currentTexts().find((candidate) => candidate.id === copyId)
+  if (!copy) return
+  useEditor.getState().selectText(copyId)
+  playheadUs.set(copy.startUs)
 }

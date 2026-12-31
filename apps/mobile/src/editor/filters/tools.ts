@@ -1,5 +1,8 @@
 import {
   addFilterSegment,
+  canSplitFilterSegment,
+  filterSegmentsOf,
+  splitFilterSegment,
   deleteFilterSegment,
   MIN_FILTER_SEGMENT_US,
   projectDurationUs,
@@ -8,7 +11,7 @@ import { randomUUID } from 'expo-crypto'
 import { strings } from '@/i18n/strings'
 import { selectClipAtPlayhead } from '../clip/tools'
 import { deleteTool } from '../tools/media-actions'
-import type { Tool } from '../tools/types'
+import type { Tool, ToolState } from '../tools/types'
 import { FilterPanel } from './filter-panel'
 import { FilterSegmentPanel } from './filter-segment-panel'
 
@@ -17,6 +20,11 @@ const SYMBOL = {
   android: 'photo_filter',
   web: 'photo_filter',
 } as const
+
+const selectedFilter = (state: ToolState) =>
+  filterSegmentsOf(state.project).find(
+    (filter) => filter.id === state.selection?.id
+  )
 
 export const filterTools: Tool[] = [
   {
@@ -77,6 +85,32 @@ export const filterTools: Tool[] = [
     order: 100,
     get panel() {
       return FilterSegmentPanel
+    },
+  },
+  {
+    id: 'filter.split',
+    label: strings.editor.split,
+    scope: 'filter',
+    order: 200,
+    symbol: { ios: 'scissors', android: 'content_cut', web: 'content_cut' },
+    playheadRanges: (state) => {
+      const filter = selectedFilter(state)
+      return filter
+        ? [
+            filter.startUs + MIN_FILTER_SEGMENT_US,
+            filter.endUs - MIN_FILTER_SEGMENT_US,
+          ]
+        : []
+    },
+    onPress: (context) => {
+      const filter = selectedFilter(context)
+      const cutUs = Math.round(context.playheadUs.get())
+      if (!filter || !canSplitFilterSegment(filter, cutUs)) return
+      const id = randomUUID()
+      context.edit((project) =>
+        splitFilterSegment(project, filter.id, cutUs, id)
+      )
+      context.select({ scope: 'filter', id })
     },
   },
   deleteTool('filter', 1000, deleteFilterSegment),

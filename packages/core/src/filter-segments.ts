@@ -31,6 +31,32 @@ export const addFilterSegment = (
   }
 }
 
+export const canSplitFilterSegment = (filter: FilterSegment, atUs: number) =>
+  atUs - filter.startUs >= MIN_FILTER_SEGMENT_US &&
+  filter.endUs - atUs >= MIN_FILTER_SEGMENT_US
+
+export const splitFilterSegment = (
+  project: Project,
+  filterId: string,
+  atUs: number,
+  newId: string
+): Project => {
+  const filters = filterSegmentsOf(project)
+  const index = filters.findIndex((filter) => filter.id === filterId)
+  const filter = filters[index]
+  const cutUs = Math.round(atUs)
+  if (!filter || !canSplitFilterSegment(filter, cutUs)) return project
+  return {
+    ...project,
+    filters: [
+      ...filters.slice(0, index),
+      { ...filter, endUs: cutUs },
+      { ...filter, id: newId, startUs: cutUs },
+      ...filters.slice(index + 1),
+    ],
+  }
+}
+
 export const moveFilterSegment = (
   project: Project,
   filterId: string,

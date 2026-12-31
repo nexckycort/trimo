@@ -9,6 +9,7 @@ import {
   moveFilterSegment,
   setFilterSegmentIntensity,
   setFilterSegmentKind,
+  splitFilterSegment,
   trimFilterSegment,
 } from './filter-segments.ts'
 import { projectWith, videoAsset } from './fixtures.test-support.ts'
@@ -131,5 +132,42 @@ describe('deleteFilterSegment', () => {
       )
     ).toEqual(['f2'])
     expect(deleteFilterSegment(project, 'missing')).toBe(project)
+  })
+})
+
+describe('splitFilterSegment', () => {
+  test('keeps intensity and stacking order, with independent halves', () => {
+    const project = addFilterSegment(
+      setFilterSegmentIntensity(withFilter(), 'f1', 0.35),
+      'above',
+      1_000_000,
+      'vivid'
+    )
+    const split = splitFilterSegment(project, 'f1', 2_500_000.2, 'right')
+    const [first, above] = filterSegmentsOf(project)
+    if (!first || !above) throw new Error('Expected two filters')
+    expect(split.filters).toEqual([
+      { ...first, endUs: 2_500_000 },
+      { ...first, id: 'right', startUs: 2_500_000 },
+      above,
+    ])
+    expect(
+      setFilterSegmentIntensity(split, 'right', 0.8).filters?.map(
+        (f) => f.intensity
+      )
+    ).toEqual([0.35, 0.8, 1])
+  })
+
+  test('requires half a second on both sides and a matching segment', () => {
+    const project = withFilter()
+    for (const cut of [1_499_999, 3_500_001])
+      expect(splitFilterSegment(project, 'f1', cut, 'right')).toBe(project)
+    for (const cut of [1_500_000, 3_500_000])
+      expect(
+        splitFilterSegment(project, 'f1', cut, 'right').filters
+      ).toHaveLength(2)
+    expect(splitFilterSegment(project, 'missing', 2_000_000, 'right')).toBe(
+      project
+    )
   })
 })

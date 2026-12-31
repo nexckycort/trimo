@@ -500,6 +500,8 @@ export {
 } from './hsl.ts'
 export {
   addFilterSegment,
+  canSplitFilterSegment,
+  splitFilterSegment,
   deleteFilterSegment,
   FILTER_SEGMENT_DEFAULT_US,
   filterSegmentsOf,
