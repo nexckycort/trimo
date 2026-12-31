@@ -28,7 +28,8 @@ export const recordingNotReady = (message: string) =>
 export const proxyTargetLost = (message: string) =>
   message.includes('Cannot move the proxy for ')
 
-export const frameProcessingFailed = (message: string) =>
+export const frameProcessingMayBenefitFromDownscaling = (message: string) =>
+  !/GL_\w+.*extension is not supported/i.test(message) &&
   /Video frame processing error|ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED|glError:/.test(
     message
   )

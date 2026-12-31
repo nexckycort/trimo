@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import {
-  frameProcessingFailed,
+  frameProcessingMayBenefitFromDownscaling,
   proxyTargetLost,
   recordingNotReady,
   retryMedia,
@@ -34,9 +34,13 @@ test('a lost proxy target gets one retry and persistent errors remain visible', 
 test('codec failures do not retry as file races', () => {
   expect(proxyTargetLost('Invalid Nal units')).toBe(false)
   expect(recordingNotReady('permission denied')).toBe(false)
-  expect(frameProcessingFailed('Video frame processing error')).toBe(true)
-  expect(frameProcessingFailed('glError: error code: 0x506')).toBe(true)
-  expect(frameProcessingFailed('Disk Full')).toBe(false)
+  expect(
+    frameProcessingMayBenefitFromDownscaling('Video frame processing error')
+  ).toBe(true)
+  expect(
+    frameProcessingMayBenefitFromDownscaling('glError: error code: 0x506')
+  ).toBe(true)
+  expect(frameProcessingMayBenefitFromDownscaling('Disk Full')).toBe(false)
 })
 
 test('slow camera finalization can take several probes without retrying unrelated errors', async () => {
@@ -62,4 +66,12 @@ test('slow camera finalization can take several probes without retrying unrelate
     )
   ).rejects.toThrow('permission denied')
   expect(calls).toBe(5)
+})
+
+test('downscaling cannot supply a missing shader extension', () => {
+  expect(
+    frameProcessingMayBenefitFromDownscaling(
+      "Video frame processing error → Caused by: ERROR: 0:35: 'GL_EXT_YUV_target' : extension is not supported"
+    )
+  ).toBe(false)
 })

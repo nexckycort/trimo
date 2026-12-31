@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 import { createProject, freshApp } from './support/app.ts'
 import { seedHdrVideo } from './support/hdr-media.ts'
 
-test('a failed export shows its cause and only blames the resolution for codec errors', async ({
+test('a missing HDR extension shows its cause without suggesting a lower resolution', async ({
   app,
   device,
   screen,
