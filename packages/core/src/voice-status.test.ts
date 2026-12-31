@@ -11,6 +11,7 @@ import {
   NO_VOICE_FAILURES,
   type VoiceFailures,
   voiceStatus,
+  voiceSyncKey,
   withVoiceFailures,
 } from './voice-status.ts'
 
@@ -105,4 +106,25 @@ test('failures from another project are replaced, not kept', () => {
     missingVoiceWindows(next)
   )
   expect(failures).toEqual({ projectId: 'b', keys: ['take|0|4000000'] })
+})
+
+test('a copy with the same windows is measured again', () => {
+  const project = ducking('a', ['take'])
+  const copy = ducking('b', ['take'])
+  expect(missingVoiceWindows(copy)).toEqual(missingVoiceWindows(project))
+  expect(voiceSyncKey(copy)).not.toBe(voiceSyncKey(project))
+})
+
+test('the same project with the same windows is not measured twice', () => {
+  const project = ducking('a', ['take', 'retake'])
+  expect(voiceSyncKey({ ...project, name: 'renamed' })).toBe(
+    voiceSyncKey(project)
+  )
+  expect(voiceSyncKey(deleteAudioClip(project, 'take'))).not.toBe(
+    voiceSyncKey(project)
+  )
+})
+
+test('a project with nothing to measure has no sync key', () => {
+  expect(voiceSyncKey(createProject({ id: 'a', name: 'a', now: 0 }))).toBe('')
 })

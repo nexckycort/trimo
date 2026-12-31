@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { DEFAULT_DUCK } from '@trimo/core'
 import { writeZip, type ZipInput } from '@trimo/core/project-zip'
 
 const FIXTURES = resolve(import.meta.dirname, '../../fixtures')
@@ -19,6 +20,9 @@ export type Fixture =
   | 'many-cuts'
   | 'text-animations'
   | 'colored-background'
+  | 'beat-failure'
+  | 'voice-failure'
+  | 'voice-failure-copy'
 
 const EFFECT_ASSETS = Array.from({ length: 6 }, (_, index) => `a${index}`)
 
@@ -50,6 +54,11 @@ export const writeFixture = async (local: string, fixture: Fixture) => {
           ),
           entry('media/voice.mp4', 'media/trimo-e2e-gaps.mp4'),
         ]
+      : []),
+    ...(fixture === 'beat-failure' ||
+    fixture === 'voice-failure' ||
+    fixture === 'voice-failure-copy'
+      ? [{ path: 'media/broken.m4a', blob: new Blob(['not audio']) }]
       : []),
   ]
   await writeArchive(local, entries)
@@ -190,6 +199,35 @@ const coloredBackgroundProject = () => {
   })
 }
 
+const brokenAudioProject = (id: string, voice: boolean) => {
+  const project = readProject('audio-tracks')
+  const [first, second] = project.audioClips
+  return JSON.stringify({
+    ...project,
+    id,
+    name: id,
+    assets: {
+      ...project.assets,
+      broken: {
+        id: 'broken',
+        uri: 'media/broken.m4a',
+        kind: 'audio',
+        durationUs: 2_000_000,
+        width: 0,
+        height: 0,
+      },
+    },
+    audioClips: [
+      { ...first, assetId: 'broken', ...(voice ? { voice: true } : {}) },
+      {
+        ...second,
+        startUs: 2_000_000,
+        ...(voice ? { duck: DEFAULT_DUCK } : {}),
+      },
+    ],
+  })
+}
+
 const ANIMATIONS = [
   'fade',
   'typewriter',
@@ -261,4 +299,8 @@ const GENERATED: Partial<Record<Fixture, () => string>> = {
   'short-music-transitions': () => shortMusicProject(true),
   'text-animations': textAnimationsProject,
   'colored-background': coloredBackgroundProject,
+  'beat-failure': () => brokenAudioProject('e2e-beat-failure', false),
+  'voice-failure': () => brokenAudioProject('e2e-voice-failure', true),
+  'voice-failure-copy': () =>
+    brokenAudioProject('e2e-voice-failure-copy', true),
 }

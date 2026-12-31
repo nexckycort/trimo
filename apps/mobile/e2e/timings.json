@@ -1,9 +1,10 @@
 {
-  "tests/audio-cleanup.e2e.ts": 132,
+  "tests/audio-cleanup.e2e.ts": 165,
   "tests/audio-tracks.e2e.ts": 63,
   "tests/audio-waveform.e2e.ts": 80,
   "tests/audio.e2e.ts": 279,
   "tests/background-export.e2e.ts": 300,
+  "tests/beats.e2e.ts": 35,
   "tests/brand.e2e.ts": 98,
   "tests/caption-batch.e2e.ts": 108,
   "tests/captions.e2e.ts": 110,
