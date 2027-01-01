@@ -11,6 +11,7 @@ import {
   movePlayhead,
   project,
   savedProject,
+  savedSession,
   toolsHome,
   until,
 } from './support/app'
@@ -280,8 +281,16 @@ flow(
       (p) => p?.clips.length === 3,
       'the cut project is saved'
     )
+    await until(
+      () => savedSession(page),
+      (session) => session?.menu === 'menu:text',
+      'the open menu is saved'
+    )
     await page.reload()
-    await page.waitForFunction(() => 'trimo' in window)
+    await page
+      .getByRole('region', { name: 'Tools' })
+      .getByRole('button', { name: 'Back', exact: true })
+      .waitFor()
     await makeCaptions(page, 'Hi so there friend')
     expect(runs.count).toBe(1)
 
