@@ -338,6 +338,6 @@ flow('captions cover a sped-up clip next to a normal one', async (page) => {
     })
   )
   await makeCaptions(page, 'Hi so um there uh friend')
-  const last = (await project(page)).texts.filter(isCaption).at(-1)!
+  const last = (await project(page)).texts.findLast(isCaption)!
   expect(last.startUs + (last.wordStartsUs?.at(-1) ?? 0)).toBe(2_700_000)
 })
