@@ -1,3 +1,4 @@
+import { audioTrackOf } from './audio.ts'
 import type { Project, TextOverlay } from './project.ts'
 import { isRevealing } from './text-animation.ts'
 import { wordRanges } from './text-spans.ts'
@@ -38,6 +39,7 @@ export type CaptionSource = {
   inUs: number
   outUs: number
   offsetUs: number
+  speed?: number
 }
 
 type CaptionOptions = {
@@ -189,20 +191,30 @@ export const captionsInOrder = (project: Project) =>
   project.texts.filter(isCaption).sort((a, b) => a.startUs - b.startUs)
 
 export const captionSources = (project: Project): CaptionSource[] =>
-  layoutClips(project.clips).flatMap((clip) => {
-    const asset = project.assets[clip.assetId]
-    if (asset?.kind !== 'video' || clip.volume === 0) return []
-    if (clip.speed !== 1 || clip.reversed !== null) return []
-    return [
-      {
-        clipId: clip.id,
-        uri: asset.uri,
-        inUs: clip.inUs,
-        outUs: clip.outUs,
-        offsetUs: clip.startUs,
-      },
-    ]
-  })
+  [
+    ...layoutClips(project.clips).filter(
+      (clip) =>
+        project.assets[clip.assetId]?.kind === 'video' && clip.reversed === null
+    ),
+    ...project.audioClips.filter(
+      (clip) => clip.voice && !audioTrackOf(project, clip.track).muted
+    ),
+  ]
+    .flatMap((clip) => {
+      const asset = project.assets[clip.assetId]
+      if (!asset || clip.volume === 0) return []
+      return [
+        {
+          clipId: clip.id,
+          uri: asset.uri,
+          inUs: clip.inUs,
+          outUs: clip.outUs,
+          offsetUs: clip.startUs,
+          speed: clip.speed ?? 1,
+        },
+      ]
+    })
+    .sort((a, b) => a.offsetUs - b.offsetUs)
 
 export const splitCaptions = (
   segments: readonly CaptionSegment[],

@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { setClipVolume, setMainTrackMuted } from './audio.ts'
+import {
+  setAudioTrackMuted,
+  setClipVolume,
+  setMainTrackMuted,
+} from './audio.ts'
 import {
   addCaptionCues,
   addCaptions,
@@ -19,6 +23,7 @@ import {
   restyleCaptions,
   splitCaptions,
 } from './captions.ts'
+import { extractClipAudio } from './extract-audio.ts'
 import {
   imageAsset,
   projectWith,
@@ -295,7 +300,7 @@ describe('captionSources', () => {
     ])
   })
 
-  test('skips sped-up and reversed clips', () => {
+  test('hears a sped-up clip and skips a reversed one', () => {
     const project = projectWith(
       videoAsset('a', 2_000_000),
       videoAsset('b', 2_000_000)
@@ -309,7 +314,34 @@ describe('captionSources', () => {
       ),
     }
 
-    expect(captionSources(changed)).toEqual([])
+    expect(captionSources(changed)).toMatchObject([
+      { clipId: 'clip-a', inUs: 0, outUs: 2_000_000, offsetUs: 0, speed: 2 },
+    ])
+  })
+
+  test('hears the voice extracted from a clip, in timeline order, and no music', () => {
+    const extracted = extractClipAudio(
+      projectWith(videoAsset('a', 2_000_000), videoAsset('b', 3_000_000)),
+      'clip-a',
+      'voice'
+    )
+    const project = {
+      ...extracted,
+      audioClips: extracted.audioClips.flatMap((voice) => [
+        { ...voice, id: 'music', track: 1, voice: false },
+        voice,
+      ]),
+    }
+
+    expect(captionSources(project).map((source) => source.clipId)).toEqual([
+      'voice',
+      'clip-b',
+    ])
+    expect(
+      captionSources(setAudioTrackMuted(project, 0, true)).map(
+        (source) => source.clipId
+      )
+    ).toEqual(['clip-b'])
   })
 
   test('a muted main track still transcribes its original audio', () => {

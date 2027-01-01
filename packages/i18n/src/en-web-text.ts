@@ -25,7 +25,7 @@ export const enWebText = {
     timelineChanged:
       'The clips changed during transcription. Generate captions again.',
     noSources:
-      'Captions listen to video clips at normal speed with their sound on.',
+      'Captions listen to video clips and voices with their sound on, except reversed clips.',
   },
 }
 

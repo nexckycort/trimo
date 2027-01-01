@@ -20,6 +20,7 @@ test('caption validity follows media and timing across clip identity changes', (
     { inUs: 1 },
     { outUs: 1 },
     { offsetUs: 1 },
+    { speed: 2 },
   ]) {
     expect(sameCaptionSources(sources, [{ ...source, ...change }])).toBe(false)
   }

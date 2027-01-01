@@ -11,7 +11,13 @@ import {
 
 const SECOND = 1_000_000
 
-type Source = { uri: 'a' | 'b'; inUs: number; outUs: number; offsetUs: number }
+type Source = {
+  uri: 'a' | 'b'
+  inUs: number
+  outUs: number
+  offsetUs: number
+  speed?: number
+}
 
 const source = (
   from: number,
@@ -122,6 +128,25 @@ describe('recognizeSpeech', () => {
       ['one two three four', 3 * SECOND],
       ['five', 8 * SECOND],
     ])
+  })
+
+  test('times the words of a sped-up clip where they are heard', async () => {
+    const files = shelf()
+    const heard = recognizer()
+    const run = () =>
+      recognizeSpeech({
+        ...files,
+        listen: heard.listen,
+        settings: 'es',
+        sources: [{ ...source(1, 5, 10), speed: 2 }, source(1, 5, 12)],
+      })
+    const first = await run()
+    expect(first?.map((entry) => entry.words.slice(0, 2))).toEqual([
+      [word('one', 10, 10.25), word('two', 10.5, 10.75)],
+      [word('one', 12, 12.5), word('two', 13, 13.5)],
+    ])
+    expect(await run()).toEqual(first)
+    expect(heard.asked.length).toBe(1)
   })
 
   test('another language, a fresh run and new media are recognized again', async () => {

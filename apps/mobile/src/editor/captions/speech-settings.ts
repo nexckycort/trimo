@@ -9,5 +9,5 @@ export const speechSettings = (
     device.OS,
     device.Version,
     locale,
-    ...(device.OS === 'android' ? [use] : []),
+    ...(device.OS === 'android' ? [use, 'paced'] : []),
   ])
