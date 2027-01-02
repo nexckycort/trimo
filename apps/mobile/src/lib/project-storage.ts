@@ -5,6 +5,7 @@ import {
   decodeProjectSummary,
   encodeProject,
   orphanedAssets,
+  projectProblem,
   type Project,
   storedFiles,
   pruneAssets,
@@ -74,7 +75,11 @@ const readProject = async (
   const decoded = decodeProject(json)
   if (decoded._tag !== 'Ok') {
     reportError(
-      new Error(`Project file is ${decoded._tag}`),
+      new Error(
+        decoded._tag === 'Corrupt'
+          ? `Project file is Corrupt → Caused by: ${projectProblem(json)}`
+          : `Project file is ${decoded._tag}`
+      ),
       {
         area: 'project-load',
         result: decoded._tag,
@@ -91,7 +96,8 @@ const readProject = async (
       projectsDir(),
       `${id}.v${decoded.migratedFrom}.backup`
     ).write(json)
-  return decoded
+  const latest = await recoveryCopy(id, decoded.project)
+  return latest ? { ...decoded, project: latest } : decoded
 }
 
 export const loadProject = async (id: string) => {

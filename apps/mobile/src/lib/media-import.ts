@@ -16,6 +16,7 @@ import { busyWhile } from './busy'
 import { libraryDir, mediaDir } from './library'
 import { recordingNotReady, retryMedia } from './media-retry'
 import { reportAndReturn, reportError } from './nexo'
+import { pickedAsset } from './picked-asset'
 
 export const pickMedia = (selectionLimit = 0) =>
   busyWhile(() => launchPicker(true, selectionLimit))
@@ -37,14 +38,7 @@ const launchPicker = async (
   return picked.map(fromGallery)
 }
 
-const fromGallery = (picked: PickedMedia): Asset => ({
-  id: randomUUID(),
-  uri: picked.uri,
-  kind: picked.kind,
-  durationUs: Math.round(picked.durationUs),
-  width: picked.width,
-  height: picked.height,
-})
+const fromGallery = (picked: PickedMedia) => pickedAsset(picked, randomUUID())
 
 export const importSharedMedia = async (
   uris: readonly string[]
@@ -100,16 +94,10 @@ export const pickVideoSound = () =>
       return 'silent'
     }
     const id = randomUUID()
-    return {
-      id,
-      uri: isGalleryUri(video.uri)
-        ? video.uri
-        : await moveIntoLibrary(video.uri, id),
-      kind: 'video',
-      durationUs: video.durationUs,
-      width: video.width,
-      height: video.height,
-    }
+    const uri = isGalleryUri(video.uri)
+      ? video.uri
+      : await moveIntoLibrary(video.uri, id)
+    return pickedAsset({ ...video, uri, kind: 'video' }, id)
   })
 
 const launchVideoPicker = async (

@@ -17,7 +17,7 @@
   "apps/web/src/main.tsx": 1,
   "apps/web/src/support/unsupported-reason.ts": 1,
   "packages/core/src/decorations.ts": 1,
-  "packages/core/src/project-file.ts": 1,
+  "packages/core/src/project-file.ts": 2,
   "packages/web-engine/src/compose/compositor.ts": 1,
   "packages/web-engine/src/compose/effect.ts": 2,
   "packages/web-engine/src/compose/golden/reference.test-support.ts": 1,

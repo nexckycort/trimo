@@ -78,7 +78,10 @@ export const filterSegmentTrimRangeUs = (
   edge === 'start'
     ? {
         minUs: -filter.startUs,
-        maxUs: filter.endUs - filter.startUs - MIN_FILTER_SEGMENT_US,
+        maxUs: Math.max(
+          0,
+          filter.endUs - filter.startUs - MIN_FILTER_SEGMENT_US
+        ),
       }
     : {
         minUs: MIN_FILTER_SEGMENT_US - (filter.endUs - filter.startUs),

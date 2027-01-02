@@ -1,4 +1,4 @@
-import { Option, Schema } from 'effect'
+import { Option, Result, Schema, SchemaIssue } from 'effect'
 import {
   CLIP_FRAMING,
   DEFAULT_BACKGROUND,
@@ -144,7 +144,7 @@ export const decodeProjectRecord = (
 ): DecodedProject => {
   const migrated = migrateRecord(record)
   if (migrated._tag !== 'Ok') return migrated
-  const project = decodeCurrent(migrated.raw)
+  const project = decodeRepaired(decodeCurrent, migrated.raw)
   if (Option.isNone(project)) return { _tag: 'Corrupt' }
   return {
     _tag: 'Ok',
@@ -156,9 +156,52 @@ export const decodeProjectRecord = (
 export const decodeProjectSummary = (json: string): DecodedProjectSummary => {
   const migrated = migrateProject(json)
   if (migrated._tag !== 'Ok') return migrated
-  const summary = decodeSummary(migrated.raw)
+  const summary = decodeRepaired(decodeSummary, migrated.raw)
   if (Option.isNone(summary)) return { _tag: 'Corrupt' }
   return { _tag: 'Ok', summary: summary.value }
+}
+
+const decodeRepaired = <T>(
+  decode: (raw: unknown) => Option.Option<T>,
+  raw: unknown
+) => Option.orElse(decode(raw), () => decode(withWholeTimes(raw)))
+
+// iOS reported fractional durations and short texts could start before zero, so saved files carry both.
+const withWholeTimes = (value: unknown, key = ''): unknown => {
+  if (Array.isArray(value))
+    return value.map((item) => withWholeTimes(item, key))
+  if (typeof value === 'object' && value !== null)
+    return Object.fromEntries(
+      Object.entries(value).map(([name, item]) => [
+        name,
+        withWholeTimes(item, name),
+      ])
+    )
+  if (typeof value !== 'number' || !key.endsWith('Us')) return value
+  return key === 'startUs' ? Math.max(0, Math.round(value)) : Math.round(value)
+}
+
+const checkCurrent = Schema.decodeUnknownResult(Project)
+const formatIssues = SchemaIssue.makeFormatterStandardSchemaV1()
+
+const ID_KEYED = new Set(['assets', 'luts', 'fonts', 'voiceActivity'])
+
+export const projectProblem = (json: string) => {
+  const migrated = migrateProject(json)
+  if (migrated._tag !== 'Ok') return 'unreadable JSON or version'
+  const checked = checkCurrent(withWholeTimes(migrated.raw))
+  if (Result.isSuccess(checked)) return null
+  const issue = formatIssues(checked.failure.issue).issues[0]
+  if (!issue) return 'unknown field'
+  const keys = (issue.path ?? []).map((part) =>
+    typeof part === 'object' ? part.key : part
+  )
+  const path = keys.map((key, index) => {
+    const parent = keys[index - 1]
+    const isId = typeof parent === 'string' && ID_KEYED.has(parent)
+    return typeof key === 'string' && !isId ? key : '*'
+  })
+  return `${path.join('.')}: ${issue.message}`
 }
 
 const migrateProject = (json: string) => {
