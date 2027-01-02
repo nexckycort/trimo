@@ -29,7 +29,7 @@ export function GifWidthOption() {
 export function GifFrameRateOption() {
   const { state, actions } = useExportSettings()
   return (
-    <Option label={copy.frameRate} hint=''>
+    <Option label={copy.frameRate}>
       <ChoiceToggle
         label={copy.frameRate}
         value={state.settings.gif.fps}

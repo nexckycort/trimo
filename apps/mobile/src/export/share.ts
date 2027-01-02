@@ -2,7 +2,7 @@ import * as Sharing from 'expo-sharing'
 import { Alert } from 'react-native'
 import { strings } from '@/i18n/strings'
 import { fileKind } from './export-files'
-import type { OutputFile } from './use-export'
+import type { OutputFile } from './output-file'
 
 export const share = (file: OutputFile, dialogTitle: string) => {
   const kind = fileKind(file.type)

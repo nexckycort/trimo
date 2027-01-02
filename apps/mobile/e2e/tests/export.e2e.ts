@@ -15,16 +15,19 @@ test('the video exports to the gallery', async ({ screen }) => {
 })
 
 test('export settings are picked from the header and kept for the next project', async ({
+  device,
   screen,
 }) => {
   const chip = screen.getByTestId('export-settings')
   await chip.tap()
-  await expect(screen.getByText('Standard for most videos')).toBeVisible()
+  await expect(
+    screen.getByText('Smooth motion for everyday videos.')
+  ).toBeVisible()
   await expect(screen.getByText('10 Mbps')).toBeVisible()
-  await expect(screen.getByText(/Estimated file size/)).toBeVisible()
-  await screen.getByText('24', { exact: true }).tap()
-  await expect(screen.getByText('Film look')).toBeVisible()
-  await screen.getByText('Higher').tap()
+  await expect(screen.getByText(/Estimated size/)).toBeVisible()
+  await screen.getByText('24 FPS', { exact: true }).tap()
+  await expect(screen.getByText('Film look.')).toBeVisible()
+  await screen.getByText('High', { exact: true }).tap()
   await expect(screen.getByText('16 Mbps')).toBeVisible()
   await chip.tap()
   await expect(screen.getByText('Frame rate')).toBeHidden()
@@ -33,14 +36,9 @@ test('export settings are picked from the header and kept for the next project',
   await screen.getByRole('button', /^\d+\/\d+\/\d+$/).tap()
   await expect(screen.getByTestId('timecode')).toBeVisible()
   await chip.tap()
-  await expect(screen.getByText('Film look')).toBeVisible()
+  await expect(screen.getByText('Film look.')).toBeVisible()
   await expect(screen.getByText('16 Mbps')).toBeVisible()
-  const media = await screen.getByTestId('tool-media').boundingBox()
-  if (!media) throw new Error('The toolbar is not on screen')
-  await screen.tapAt({
-    x: Math.round(media.x + media.width / 2),
-    y: Math.round(media.y + media.height - 8),
-  })
+  await device.back()
   await expect(screen.getByText('Frame rate')).toBeHidden()
 })
 
@@ -49,9 +47,6 @@ test('clips smaller than 1080p still export at 1080p by default', async ({
 }) => {
   await expect(screen.getByLabel('Export settings, 1080p')).toBeVisible()
   await screen.getByTestId('export-settings').tap()
-  await expect(
-    screen.getByText('Sharp on phones and social media')
-  ).toBeVisible()
   await expect(screen.getByText('720p', { exact: true })).toBeVisible()
   await expect(screen.getByText('1080p', { exact: true }).last()).toBeVisible()
 })

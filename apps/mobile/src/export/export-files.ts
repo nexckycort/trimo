@@ -52,28 +52,18 @@ export const containerOf = (settings: ExportSettings): ExportContainer => {
 
 export type TextFile = { name: string; text: string; type: ExportFileType }
 
-export const baseNameOf = (fileUri: string) => {
-  const name = fileUri.slice(fileUri.lastIndexOf('/') + 1)
-  const dot = name.lastIndexOf('.')
-  return dot > 0 ? name.slice(0, dot) : name
-}
-
 export const safeFileName = (name: string, fallback: string) =>
   name.replace(/[\\/:*?"<>|\p{Cc}]+/gu, '-').trim() || fallback
 
-export const subtitleFiles = (
+export const subtitleFile = (
   project: Project,
-  formats: readonly SubtitleFormat[],
+  format: SubtitleFormat,
   base: string
-): TextFile[] => {
-  const cues = subtitleCues(project)
-  if (cues.length === 0) return []
-  return formats.map((format) => ({
-    name: `${base}.${format}`,
-    text: formatSubtitles(cues, format),
-    type: format,
-  }))
-}
+): TextFile => ({
+  name: `${base}.${format}`,
+  text: formatSubtitles(subtitleCues(project), format),
+  type: format,
+})
 
 export const fcpxmlFile = (project: Project, base: string): TextFile => {
   const names = new Map(

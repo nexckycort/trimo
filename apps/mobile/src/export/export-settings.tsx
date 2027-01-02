@@ -21,16 +21,11 @@ import {
   subtitleCues,
   withEnabledFormat,
 } from '@trimo/core'
-import { File, Paths } from 'expo-file-system'
 import { createContext, type ReactNode, use, useState } from 'react'
 import { useProject } from '@/editor/editor-store'
-import {
-  decodeExportPreference,
-  encodeExportPreference,
-  NO_PREFERENCE,
-} from './export-preference'
 import { parseMegabytes } from './size-choice'
 import { useExportCapabilities } from './use-export-capabilities'
+import { useExportPreference } from './use-export-preference'
 
 type ExportSettingsContextValue = {
   state: {
@@ -68,7 +63,7 @@ const ExportSettingsContext = createContext<ExportSettingsContextValue | null>(
 
 export function ExportSettingsProvider({ children }: { children: ReactNode }) {
   const project = useProject()
-  const [preference, setPreference] = useState(savedPreference)
+  const [preference, prefer] = useExportPreference()
   const [customSize, setCustomSize] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const capabilities = useExportCapabilities(
@@ -88,8 +83,7 @@ export function ExportSettingsProvider({ children }: { children: ReactNode }) {
     frameRates
   )
   const kind = exportKind(preferred)
-  const subtitlesAvailable = subtitleCues(project).length > 0
-  const settings = settingsFor(kind, preferred, codecs, subtitlesAvailable)
+  const settings = settingsFor(kind, preferred, codecs)
   const durationUs = projectEndUs(project) + (settings.outro ? OUTRO_US : 0)
   const gifLimitUs = gifMaxDurationUs(project.canvas, settings.gif)
   const invalidSize =
@@ -103,11 +97,7 @@ export function ExportSettingsProvider({ children }: { children: ReactNode }) {
       value={{
         state: { project, settings, kind, open, customSize },
         actions: {
-          prefer: (patch) => {
-            const next = { ...preference, ...patch }
-            setPreference(next)
-            void preferenceFile().write(encodeExportPreference(next))
-          },
+          prefer,
           setOpen,
           setCustomSize,
         },
@@ -121,7 +111,7 @@ export function ExportSettingsProvider({ children }: { children: ReactNode }) {
           canExportAudio: canExportAudioOnly(project),
           canExport:
             projectDurationUs(project) > 0 && !gifTooLong && !invalidSize,
-          subtitlesAvailable,
+          subtitlesAvailable: subtitleCues(project).length > 0,
           sizeTooSmall:
             kind === 'video' && !exportSizeBudget(settings, durationUs).fits,
           minimumSizeBytes: minimumSizeBytes(durationUs, settings.fps),
@@ -147,24 +137,16 @@ export function useExportSettings() {
 const settingsFor = (
   kind: ExportFormat,
   preferred: ExportSettings,
-  codecs: readonly ExportCodec[],
-  subtitlesAvailable: boolean
+  codecs: readonly ExportCodec[]
 ): ExportSettings => {
   const hasSound = kind === 'video' || kind === 'audio'
   return {
     ...preferred,
     codec: codecs.includes(preferred.codec) ? preferred.codec : 'h264',
     loudness: hasSound ? preferred.loudness : 'off',
-    subtitles: hasSound && subtitlesAvailable ? preferred.subtitles : [],
+    subtitles: [],
     sizeLimitBytes: kind === 'video' ? preferred.sizeLimitBytes : null,
     watermark: kind === 'video' && preferred.watermark,
     outro: kind === 'video' && preferred.outro,
   }
-}
-
-const preferenceFile = () => new File(Paths.document, 'export-settings.json')
-
-const savedPreference = () => {
-  const file = preferenceFile()
-  return file.exists ? decodeExportPreference(file.textSync()) : NO_PREFERENCE
 }

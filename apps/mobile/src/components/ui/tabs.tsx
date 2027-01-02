@@ -20,7 +20,7 @@ type TabsContextValue = {
 
 const TabsContext = createContext<TabsContextValue | null>(null)
 
-type TabsVariant = 'pill' | 'underline'
+type TabsVariant = 'pill' | 'underline' | 'accent'
 
 const TabsListContext = createContext<TabsVariant>('pill')
 
@@ -85,9 +85,11 @@ export function TabsList({
 
 export function TabsTrigger({
   value,
+  disabled = false,
   children,
 }: {
   value: string
+  disabled?: boolean
   children: ReactNode
 }) {
   const colors = useColors()
@@ -98,7 +100,8 @@ export function TabsTrigger({
   return (
     <Pressable
       accessibilityRole='tab'
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
       hitSlop={{ top: space.xs, bottom: space.xs }}
       android_ripple={{ color: colors.ripple }}
       onPress={() => onValueChange(value)}
@@ -114,6 +117,7 @@ export function TabsTrigger({
       style={({ pressed }) => [
         styles.trigger,
         pressed && Platform.OS === 'ios' ? styles.pressed : null,
+        disabled ? DISABLED : null,
       ]}
     >
       <TabsTriggerContext value={{ selected }}>{children}</TabsTriggerContext>
@@ -148,6 +152,8 @@ export function TabsContent({
 
 const TRIGGER_HEIGHT = 40
 
+const DISABLED = { opacity: 0.4 }
+
 const TIMING = {
   duration: motion.enterMs,
   easing: Easing.out(Easing.cubic),
@@ -156,7 +162,8 @@ const TIMING = {
 const useVariantStyles = (variant: TabsVariant) => {
   const pill = usePillStyles()
   const underline = useUnderlineStyles()
-  return variant === 'underline' ? underline : pill
+  const accent = useAccentStyles()
+  return { pill, underline, accent }[variant]
 }
 
 const usePillStyles = createStyles((colors) => ({
@@ -211,6 +218,35 @@ const useUnderlineStyles = createStyles((colors) => ({
     position: 'absolute',
     left: 0,
     bottom: -1,
+    height: 3,
+    borderRadius: radius.full,
+    backgroundColor: colors.tint,
+  },
+}))
+
+const useAccentStyles = createStyles((colors) => ({
+  list: {
+    flexDirection: 'row',
+    gap: space.xl,
+    marginHorizontal: space.lg,
+  },
+  trigger: {
+    minHeight: MIN_TOUCH,
+    justifyContent: 'center',
+  },
+  pressed: { opacity: 0.7 },
+  label: {
+    ...font.label,
+    fontSize: 16,
+    fontWeight: '700',
+    lineHeight: 22,
+    color: colors.foreground,
+  },
+  selected: { color: colors.tint },
+  indicator: {
+    position: 'absolute',
+    left: 0,
+    bottom: 0,
     height: 3,
     borderRadius: radius.full,
     backgroundColor: colors.tint,

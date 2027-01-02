@@ -116,8 +116,8 @@ Build panels from `src/components/ui/` (shadcn APIs, implemented for React Nativ
 
 - `Button`, `ButtonText`, `ButtonIcon`: every button, icon buttons with `size='icon'`.
 - `Slider` (`value`, `min`, `max`, `step`, `detent`, `origin`, `nudge`, `liveValue`, `onValueChange`, `onValueCommit`, `onValueCancel`; with `nudge`, a tap beside the thumb steps the value by that much instead of jumping to the tap) and `SliderValue` (`value`, `format`, a worklet like `formatPercent`).
-- `Tabs`, `TabsList`, `TabsTrigger` + `TabsTriggerText`, `TabsContent`: sections inside a panel.
-- `ToggleGroup type='single'`, `ToggleGroupItem`, `ToggleGroupItemText`, `ToggleGroupItemIcon`: one-of-n choices.
+- `Tabs`, `TabsList` (`pill`, `underline`, `accent`), `TabsTrigger` + `TabsTriggerText`, `TabsContent`: sections inside a panel.
+- `ToggleGroup type='single'` (`outline`, `tile`), `ToggleGroupItem`, `ToggleGroupItemText`, `ToggleGroupItemDetail`, `ToggleGroupItemIcon`: one-of-n choices.
 - `Switch`: on/off settings.
 - `toast(message)` from `toast-store`: a short confirmation of a change the picture doesn't show (Linked / Unlinked). The editor mounts the `Toaster`.
 - `Sheet` and its parts: the shell already wraps panels in one; use a modal `Sheet` only for a flow of its own.

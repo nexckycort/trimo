@@ -4,28 +4,39 @@ import {
   type SubtitleFormat,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
-import { useRef } from 'react'
 import { View } from 'react-native'
+import { ButtonIcon } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuButton,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuItemText,
+} from '@/components/ui/dropdown-menu'
 import {
   ToggleGroup,
   ToggleGroupItem,
+  ToggleGroupItemDetail,
   ToggleGroupItemText,
 } from '@/components/ui/toggle-group'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
-import { ChoiceRow, ChoiceToggle, SwitchOption, Option } from './export-option'
+import { safeFileName, subtitleFile } from './export-files'
+import { Option, OptionHeading } from './export-option'
 import { useExportSettings } from './export-settings'
+import { writeText } from './output-file'
+import { share } from './share'
 
 const copy = strings.export
 
 export function LoudnessOption() {
   const { state, actions } = useExportSettings()
-  const loudness = state.settings.loudness
   return (
-    <Option label={copy.loudness} hint={copy.loudnessHints[loudness]}>
+    <Option label={copy.loudness} hint={copy.loudnessHint}>
       <ToggleGroup
         type='single'
-        value={loudness}
+        variant='tile'
+        value={state.settings.loudness}
         accessibilityLabel={copy.loudness}
         onValueChange={(value) => {
           const target = LOUDNESS_TARGETS.find((item) => item === value)
@@ -36,11 +47,14 @@ export function LoudnessOption() {
           <ToggleGroupItem
             key={target}
             value={target}
-            accessibilityLabel={copy.loudnessHints[target]}
+            accessibilityLabel={`${copy.loudnessNames[target]}, ${copy.loudnessDetails[target]}`}
           >
             <ToggleGroupItemText>
-              {copy.loudnessOptions[target]}
+              {copy.loudnessNames[target]}
             </ToggleGroupItemText>
+            <ToggleGroupItemDetail>
+              {copy.loudnessDetails[target]}
+            </ToggleGroupItemDetail>
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -48,56 +62,62 @@ export function LoudnessOption() {
   )
 }
 
-type SubtitleChoice = 'srt' | 'vtt' | 'both'
-
-const SUBTITLE_CHOICES: Record<SubtitleChoice, readonly SubtitleFormat[]> = {
-  srt: ['srt'],
-  vtt: ['vtt'],
-  both: SUBTITLE_FORMATS,
-}
-
-const choiceOf = (formats: readonly SubtitleFormat[]): SubtitleChoice =>
-  formats.length > 1 ? 'both' : formats[0] === 'vtt' ? 'vtt' : 'srt'
-
 export function SubtitlesOption() {
   const styles = useStyles()
-  const { state, actions, meta } = useExportSettings()
-  const formats = state.settings.subtitles
-  const selected = choiceOf(formats)
-  const remembered = useRef(selected)
+  const { state, meta } = useExportSettings()
+  const saveSubtitles = async (format: SubtitleFormat) => {
+    const base = safeFileName(state.project.name, 'Trimo')
+    await share(
+      await writeText(subtitleFile(state.project, format, base)),
+      copy.shareSubtitlesTitle
+    )
+  }
   return (
-    <View style={styles.group}>
-      <SwitchOption
-        label={copy.subtitles}
-        hint={meta.subtitlesAvailable ? copy.subtitlesHint : copy.subtitlesNone}
-        checked={formats.length > 0}
-        disabled={!meta.subtitlesAvailable}
-        onChange={(checked) =>
-          actions.prefer({
-            subtitles: checked ? SUBTITLE_CHOICES[remembered.current] : [],
-          })
-        }
-      />
-      {formats.length > 0 ? (
-        <Option label={copy.subtitleFormat} hint=''>
-          <ChoiceRow>
-            <ChoiceToggle
-              label={copy.subtitleFormat}
-              value={selected}
-              options={['srt', 'vtt', 'both'] as const}
-              textOf={(choice) => copy.subtitleFormats[choice]}
-              onChange={(choice) => {
-                remembered.current = choice
-                actions.prefer({ subtitles: SUBTITLE_CHOICES[choice] })
-              }}
-            />
-          </ChoiceRow>
-        </Option>
-      ) : null}
+    <View style={styles.row}>
+      <View style={styles.text}>
+        <OptionHeading
+          label={copy.subtitles}
+          hint={
+            meta.subtitlesAvailable ? copy.subtitlesHint : copy.subtitlesNone
+          }
+        />
+      </View>
+      <DropdownMenu>
+        <DropdownMenuButton
+          variant='secondary'
+          size='icon'
+          testID='export-subtitles'
+          accessibilityLabel={copy.subtitles}
+          disabled={!meta.subtitlesAvailable}
+          style={styles.download}
+        >
+          <ButtonIcon name={DOWNLOAD} />
+        </DropdownMenuButton>
+        <DropdownMenuContent align='end'>
+          {SUBTITLE_FORMATS.map((format) => (
+            <DropdownMenuItem
+              key={format}
+              onSelect={() => void saveSubtitles(format)}
+            >
+              <DropdownMenuItemText>
+                {copy.subtitleFormats[format]}
+              </DropdownMenuItemText>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </View>
   )
 }
 
-const useStyles = createStyles(() => ({
-  group: { gap: Spacing.md },
+const DOWNLOAD = {
+  ios: 'square.and.arrow.down',
+  android: 'download',
+  web: 'download',
+} as const
+
+const useStyles = createStyles((colors) => ({
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  text: { flex: 1 },
+  download: { borderRadius: 999, backgroundColor: colors.border },
 }))

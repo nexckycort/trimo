@@ -40,7 +40,7 @@ test.describe('without captions', () => {
     await pickFormat(screen, 'Audio')
     await screen.getByLabel(/^WAV$/).tap()
     await expect(screen.getByText(/Uncompressed, 16-bit stereo/)).toBeVisible()
-    await screen.getByLabel(/^Streaming, −14 LUFS/).tap()
+    await screen.getByLabel(/^Social, −14 LUFS/).tap()
     await screen.getByTestId('export-start').tap()
     await expect(screen.getByText(/^(Saved to Downloads)$/)).toBeVisible({
       timeout: EXPORT_TIMEOUT,
@@ -55,14 +55,19 @@ test.describe('without captions', () => {
     device,
     screen,
   }) => {
-    await screen.getByLabel(/^10 MB$/).tap()
-    await expect(screen.getByText('Lowers the quality to fit')).toBeVisible()
-    await screen.getByLabel(/^Custom$/).tap()
+    await expect(screen.getByText('Quality', { exact: true })).toBeVisible()
+    await screen.getByTestId('export-advanced').tap()
+    await expect(screen.getByText('Quality', { exact: true })).toBeHidden()
+    await screen.getByText('10 MB', { exact: true }).tap()
+    await expect(
+      screen.getByText('Limiting the size can lower the quality.')
+    ).toBeVisible()
+    await screen.getByText('Custom', { exact: true }).tap()
     const custom = screen.getByTestId('export-size-custom')
     await custom.fill('')
     await expect(screen.getByTestId('export-start')).toBeDisabled()
     await custom.fill('8')
-    await screen.scrollUntilVisible(screen.getByText(/Estimated file size/))
+    await screen.scrollUntilVisible(screen.getByText(/Estimated size/))
     await exportToGallery(screen, EXPORT_TIMEOUT)
     expect(latestVideoBytes(device)).toBeLessThanOrEqual(8 * 1024 * 1024)
   })
@@ -93,31 +98,26 @@ test.describe('with captions', () => {
     await screen.getByTestId('export-settings').tap()
   })
 
-  test('the video export also hands over the subtitle files', async ({
+  test('the captions are shared as a separate subtitle file', async ({
+    device,
     screen,
   }) => {
-    const subtitles = screen.getByRole('switch', 'Also save subtitles')
+    await screen.getByTestId('export-advanced').tap()
+    const subtitles = screen.getByTestId('export-subtitles')
+    await screen.scrollUntilVisible(subtitles)
     await subtitles.tap()
-    const vtt = screen.getByRole('radio', 'VTT')
-    await vtt.tap()
-    const settings = screen.getByTestId('export-settings')
-    await settings.tap()
-    await expect(vtt).toBeHidden()
-    await settings.tap()
-    await subtitles.tap()
-    await expect(vtt).toBeHidden()
-    await subtitles.tap()
-    await expect(vtt).toBeChecked()
-    await screen.getByLabel(/^Both$/).tap()
-    await exportToGallery(screen, EXPORT_TIMEOUT)
-    await expect(screen.getByRole('button', 'Share .srt')).toBeVisible()
-    await expect(screen.getByRole('button', 'Share .vtt')).toBeVisible()
-    await expect(screen.getByRole('button', 'Share')).toBeVisible()
+    await expect(screen.getByRole('menuitem', 'WebVTT (.vtt)')).toBeVisible()
+    await screen.getByRole('menuitem', 'SRT (.srt)').tap()
+    await expect
+      .poll(() => adb(device, 'shell', 'dumpsys activity activities'))
+      .toMatch(/ResumedActivity.*(Chooser|Resolver)Activity/)
+    await device.back()
+    await expect(subtitles).toBeVisible()
   })
 })
 
 const pickFormat = (screen: Screen, label: 'GIF' | 'Audio' | 'FCPXML') =>
-  screen.getByRole('radio', label).tap()
+  screen.getByRole('tab', label).tap()
 
 const latestGif = (device: Device) =>
   /^Row: 0 _id=(\d+), _display_name=.+\.gif$/im.exec(

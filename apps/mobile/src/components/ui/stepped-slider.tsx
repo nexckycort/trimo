@@ -10,6 +10,7 @@ export function SteppedSlider({
   accessibilityLabel,
   accessibilityValueText,
   labelLines = 1,
+  labelPlacement = 'edges',
   onIndexChange,
   onIndexCommit,
 }: {
@@ -19,6 +20,7 @@ export function SteppedSlider({
   accessibilityLabel: string
   accessibilityValueText?: string
   labelLines?: number
+  labelPlacement?: 'edges' | 'centered'
   onIndexChange?: (index: number) => void
   onIndexCommit?: (index: number) => void
 }) {
@@ -27,11 +29,31 @@ export function SteppedSlider({
   const fixed = disabled || last < 1
   const leftOf = (step: number) =>
     `${(last > 0 ? step / last : 0) * 100}%` as const
+  const centered = labelPlacement === 'centered'
+  const stopStyle = (step: number) => {
+    if (centered) {
+      const width = 100 / Math.max(last, 1)
+      return [
+        styles.stop,
+        { left: `${(step - 0.5) * width}%`, width: `${width}%` } as const,
+      ]
+    }
+    if (step === 0) return styles.first
+    if (step === last) return styles.last
+    return [styles.middle, { left: leftOf(step) }]
+  }
   return (
-    <View>
+    <View style={centered ? styles.inset : null}>
       <View style={styles.track}>
         {labels.map((label, step) => (
-          <View key={label} style={[styles.tick, { left: leftOf(step) }]} />
+          <View
+            key={label}
+            style={[
+              styles.tick,
+              { left: leftOf(step) },
+              step <= index ? styles.reached : null,
+            ]}
+          />
         ))}
         <Slider
           value={index}
@@ -60,19 +82,14 @@ export function SteppedSlider({
               onIndexChange?.(step)
               onIndexCommit?.(step)
             }}
-            style={
-              step === 0
-                ? styles.first
-                : step === last
-                  ? styles.last
-                  : [styles.middle, { left: leftOf(step) }]
-            }
+            style={stopStyle(step)}
           >
             <Text
               numberOfLines={labelLines}
               style={[
                 styles.label,
-                step === 0 ? null : step === last ? styles.end : styles.center,
+                centered || (step > 0 && step < last) ? styles.center : null,
+                !centered && step > 0 && step === last ? styles.end : null,
                 step === index ? styles.selected : null,
               ]}
             >
@@ -91,6 +108,8 @@ const TICK_HEIGHT = 10
 
 const STOP_WIDTH = 96
 
+const INSET = 24
+
 const HIT_SLOP = { top: 8, bottom: 12 }
 
 const useStyles = createStyles((colors) => ({
@@ -105,6 +124,9 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.border,
     pointerEvents: 'none',
   },
+  reached: { backgroundColor: colors.tint },
+  inset: { marginHorizontal: INSET },
+  stop: { position: 'absolute', alignItems: 'center' },
   first: { position: 'absolute', left: 0 },
   last: { position: 'absolute', right: 0 },
   middle: {
