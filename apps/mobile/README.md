@@ -65,7 +65,7 @@ When the store has a newer version than the installed one, the home screen offer
 
 - iOS asks Apple's public lookup. Android asks `https://trimo.evuo.cc/store-version/android`, a Cloudflare Pages function in [`apps/landing/functions`](../landing/functions) that reads the Google Play listing and keeps the answer for an hour. Both only report versions people can already install.
 - The app asks on launch and when returning to the home screen, at most once an hour, and remembers the answer in `store-update.json`.
-- "Later" hides that version for seven days. A newer one appears at once.
+- "Later" hides that version for a day. A newer one appears at once.
 - It takes precedence over the notice that an OTA is ready to restart.
 
 Set `EXPO_PUBLIC_STORE_LOOKUP_URL` at build time to ask another address. The end-to-end build points it nowhere, so a release does not put the notice over other tests.

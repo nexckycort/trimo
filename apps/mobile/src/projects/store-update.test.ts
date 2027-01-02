@@ -6,7 +6,7 @@ import {
   storeFor,
 } from './store-update'
 
-const WEEK = 604_800_000
+const DAY = 86_400_000
 
 test('each platform opens its own listing', () => {
   expect(storeFor('ios')?.listing).toBe(
@@ -41,10 +41,10 @@ test('only a newer numeric version is offered', () => {
   expect(shouldOffer({ version: '2.0.0' }, null, 0)).toBe(false)
 })
 
-test('a postponed version comes back after a week', () => {
+test('a postponed version comes back after a day', () => {
   const release = { version: '2.0.0', postponedAt: 1 }
-  expect(shouldOffer(release, '1.0.0', WEEK)).toBe(false)
-  expect(shouldOffer(release, '1.0.0', WEEK + 1)).toBe(true)
+  expect(shouldOffer(release, '1.0.0', DAY)).toBe(false)
+  expect(shouldOffer(release, '1.0.0', DAY + 1)).toBe(true)
   expect(shouldOffer(release, '1.0.0', 0)).toBe(true)
 })
 

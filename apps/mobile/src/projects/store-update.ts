@@ -48,7 +48,7 @@ const decodeSaved = Schema.decodeUnknownOption(
 export const decodeRelease = (json: string) =>
   Option.getOrNull(decodeSaved(json))
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
 
 export const shouldOffer = (
   release: Release | null,
@@ -59,5 +59,5 @@ export const shouldOffer = (
   const target = versionCode(release?.version ?? null)
   if (current === null || target === null || current >= target) return false
   const elapsed = now - (release?.postponedAt ?? Number.NEGATIVE_INFINITY)
-  return elapsed < 0 || elapsed >= WEEK_MS
+  return elapsed < 0 || elapsed >= DAY_MS
 }
