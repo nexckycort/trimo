@@ -18,8 +18,6 @@ export const esExport: ExportStrings = {
         : `${count} elementos de este proyecto usan videos o fotos que se borraron de tu galería. Reemplázalos para exportar.`,
     settings: (value) => `Ajustes de exportación, ${value}`,
     audioOnlyNoAudio: 'Este proyecto no tiene audio',
-    audioOnlyNeedsNormalSpeed:
-      'No disponible mientras un clip tenga la velocidad cambiada o esté invertido',
     resolution: 'Resolución',
     resolutionHints: {
       smallest: 'El archivo más pequeño, rápido de enviar',

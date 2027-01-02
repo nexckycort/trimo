@@ -14,6 +14,7 @@ object AudioOnlyComposition {
 
   fun build(
     timeline: EngineTimeline,
+    silentUris: Set<String>,
     mixProcessors: List<AudioProcessor> = emptyList(),
     forceAudioTrack: Boolean = false,
   ): Composition? {
@@ -23,7 +24,7 @@ object AudioOnlyComposition {
       timeline.segments.indices.filter { it % laneCount == lane }.fold(0L) { cursorUs, index ->
         val segment = timeline.segments[index]
         if (segment.startUs > cursorUs) builder.addGap(segment.startUs - cursorUs)
-        if (segment.isImage) {
+        if (segment.isImage || segment.uri in silentUris) {
           builder.addGap(segment.durationUs)
         } else {
           builder.addItem(
@@ -45,7 +46,7 @@ object AudioOnlyComposition {
       }
       builder.build()
     }
-    val overlays = timeline.overlays.filter { !it.isImage }.sortedBy { it.startUs }.map { overlay ->
+    val overlays = timeline.overlays.filter { !it.isImage && it.uri !in silentUris }.sortedBy { it.startUs }.map { overlay ->
       val lane = EditedMediaItemSequence.Builder(AUDIO)
       if (overlay.startUs > 0) lane.addGap(overlay.startUs)
       lane.addItem(
@@ -67,6 +68,12 @@ object AudioOnlyComposition {
       .experimentalSetForceAudioTrack(forceAudioTrack)
       .build()
   }
+
+  fun videoUris(timeline: EngineTimeline): Set<String> =
+    (timeline.segments.filter { !it.isImage }.map { it.uri } + timeline.overlays.filter { !it.isImage }.map { it.uri }).toSet()
+
+  fun isSilent(timeline: EngineTimeline, silentUris: Set<String>) =
+    timeline.audio.isEmpty() && silentUris.containsAll(videoUris(timeline))
 
   internal fun mainLaneCount(timeline: EngineTimeline) = when {
     timeline.segments.isEmpty() -> 0

@@ -1,4 +1,3 @@
-import { projectHasAudio } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { ScrollView, Text, View } from 'react-native'
 import {
@@ -47,9 +46,7 @@ export function FormatTabs() {
       </Tabs>
       {meta.canExportAudio || !meta.formats.includes('audio') ? null : (
         <Text style={[styles.note, styles.tabsNote]}>
-          {projectHasAudio(state.project)
-            ? copy.audioOnlyNeedsNormalSpeed
-            : copy.audioOnlyNoAudio}
+          {copy.audioOnlyNoAudio}
         </Text>
       )}
     </View>

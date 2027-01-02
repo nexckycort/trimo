@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { addAudioClip, setMainTrackMuted } from './audio.ts'
-import { reverseClip } from './clip-timing.ts'
+import { reverseClip, setClipSpeed } from './clip-timing.ts'
 import {
   AUDIO_BITRATE,
   defaultExportResolution,
@@ -13,7 +13,6 @@ import {
   exportResolutions,
   exportVideoBitrate,
   frameRateHint,
-  canExportAudioOnly,
   preferredExportSettings,
   projectHasAudio,
   resolutionHint,
@@ -25,7 +24,7 @@ import {
   projectWith,
   videoAsset,
 } from './fixtures.test-support.ts'
-import type { Asset } from './project.ts'
+import type { Asset, Project } from './project.ts'
 import { setClipStabilization } from './stabilize.ts'
 
 const sized = (asset: Asset, width: number, height: number): Asset => ({
@@ -504,24 +503,23 @@ describe('estimateExportBytes', () => {
   })
 })
 
-describe('canExportAudioOnly', () => {
-  test('needs audio and clips at normal speed that are not reversed', () => {
+describe('audio-only format', () => {
+  test('keeps sped-up and reversed clips', () => {
     const project = projectWith(videoAsset('a', 1_000_000))
-    const fast = {
-      ...project,
-      clips: project.clips.map((clip) => ({ ...clip, speed: 2 })),
-    }
 
-    expect(canExportAudioOnly(project)).toBe(true)
-    expect(canExportAudioOnly(fast)).toBe(false)
-    const reversed = reverseClip(
-      project,
-      'clip-a',
-      videoAsset('rev', 1_000_000),
-      { inUs: 0, outUs: 1_000_000 }
-    )
-    expect(canExportAudioOnly(reversed)).toBe(false)
-    expect(canExportAudioOnly(projectWith(imageAsset('a')))).toBe(false)
+    expect(requestAudio(setClipSpeed(project, 'clip-a', 2))).toBe(true)
+    expect(
+      requestAudio(
+        reverseClip(project, 'clip-a', videoAsset('rev', 1_000_000), {
+          inUs: 0,
+          outUs: 1_000_000,
+        })
+      )
+    ).toBe(true)
+  })
+
+  test('falls back to video without audio', () => {
+    expect(requestAudio(projectWith(imageAsset('a')))).toBe(false)
   })
 })
 
@@ -541,3 +539,10 @@ describe('export hints', () => {
     ])
   })
 })
+
+const requestAudio = (project: Project) =>
+  preferredExportSettings(
+    project,
+    { format: 'audio' },
+    exportFrameRates(project, 30)
+  ).audioOnly

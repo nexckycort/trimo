@@ -1,3 +1,4 @@
-• Los subtítulos automáticos ahora incluyen los clips con la velocidad cambiada y las voces extraídas de un vídeo.
-• Trimo te avisa cuando hay una actualización lista y se reinicia para aplicarla.
-• Los proyectos con el sonido de otro vídeo vuelven a guardarse bien.
+• Exporta solo el audio aunque tu proyecto tenga clips acelerados, lentos o invertidos.
+• Nueva pantalla de exportar, con subtítulos que puedes compartir aparte en SRT o WebVTT.
+• La marca de agua opcional ahora es el logo de Trimo, con vista previa en Ajustes.
+• Trimo te avisa cuando hay una versión nueva.

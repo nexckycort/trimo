@@ -1,6 +1,5 @@
 import { useFlag } from '@nexckycort/nexo/react'
 import {
-  canExportAudioOnly,
   enabledExportFormats,
   type ExportCodec,
   type ExportFormat,
@@ -17,6 +16,7 @@ import {
   preferredExportSettings,
   type Project,
   projectDurationUs,
+  projectHasAudio,
   projectEndUs,
   subtitleCues,
   withEnabledFormat,
@@ -108,7 +108,7 @@ export function ExportSettingsProvider({ children }: { children: ReactNode }) {
           resolutions: exportResolutions(project),
           frameRates,
           codecs,
-          canExportAudio: canExportAudioOnly(project),
+          canExportAudio: projectHasAudio(project),
           canExport:
             projectDurationUs(project) > 0 && !gifTooLong && !invalidSize,
           subtitlesAvailable: subtitleCues(project).length > 0,

@@ -713,7 +713,6 @@ export {
   preferredExportSettings,
   projectHasAudio,
   resolutionHint,
-  canExportAudioOnly,
   toExportRequest,
 } from './export.ts'
 export {
