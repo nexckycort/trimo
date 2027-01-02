@@ -1,6 +1,6 @@
 export const enHome = {
   storeUpdate: {
-    title: (version: string) => `Trimo ${version} is available`,
+    title: 'New version',
     update: 'Update',
     later: 'Later',
     failed: 'Could not open the store. Search for Trimo in your app store.',

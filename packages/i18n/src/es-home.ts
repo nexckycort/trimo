@@ -2,7 +2,7 @@ import type { HomeStrings } from './en-home.ts'
 
 export const esHome: HomeStrings = {
   storeUpdate: {
-    title: (version: string) => `Trimo ${version} ya está disponible`,
+    title: 'Nueva versión',
     update: 'Actualizar',
     later: 'Más tarde',
     failed:
