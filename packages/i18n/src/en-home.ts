@@ -5,6 +5,12 @@ export const enHome = {
     later: 'Later',
     failed: 'Could not open the store. Search for Trimo in your app store.',
   },
+  updateReady: {
+    title: 'Update ready',
+    restart: 'Restart',
+    later: 'Later',
+    failed: 'Could not restart. Close Trimo and open it again.',
+  },
   tabs: {
     videos: 'Videos',
     templates: 'Templates',

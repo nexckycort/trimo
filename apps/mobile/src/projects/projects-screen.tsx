@@ -44,6 +44,7 @@ import {
 import { ProjectsToolbar } from './projects-toolbar'
 import { RecentsHeader } from './recents-header'
 import { StoreUpdateDialog } from './store-update-dialog'
+import { UpdateReadyNotice } from './update-ready-notice'
 import { useStorageUpkeep } from './use-storage-upkeep'
 
 const RECENTS = 6
@@ -273,6 +274,7 @@ export function ProjectsScreen() {
       sharing.phase.tag === 'Idle' ? (
         <StoreUpdateDialog />
       ) : null}
+      <UpdateReadyNotice />
       <Toaster />
     </SafeAreaView>
   )
