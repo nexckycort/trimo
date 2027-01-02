@@ -121,6 +121,7 @@ const ProjectSummary = Schema.Struct({
   updatedAt: Project.fields.updatedAt,
   assets: Project.fields.assets,
   clips: Project.fields.clips,
+  canvas: Project.fields.canvas,
   audioClips: Schema.Array(AudioSpan),
   overlays: Schema.Array(Span),
   texts: Schema.Array(Schema.Struct({ endUs: Schema.Number })),

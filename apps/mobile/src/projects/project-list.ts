@@ -1,6 +1,7 @@
 import { type ProjectSummary, projectEndUs } from '@trimo/core'
 
-export type ProjectRow = ReturnType<typeof toProjectRow> & {
+export type ProjectRow = Omit<ReturnType<typeof toProjectRow>, 'canvas'> & {
+  canvas?: ProjectSummary['canvas']
   unreadable?: string
   retryable?: boolean
 }
@@ -25,6 +26,7 @@ export const toProjectRow = (project: ProjectSummary) => {
     updatedAt: project.updatedAt,
     coverUri: clip ? project.assets[clip.assetId]?.uri : undefined,
     coverTimeUs: clip?.inUs ?? 0,
+    canvas: project.canvas,
   }
 }
 

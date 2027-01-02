@@ -34,6 +34,7 @@ test('the watermark and the Trimo ending are off until turned on, and the ending
   await screen.getByRole('button', 'Position, Bottom right').tap()
   await screen.getByRole('menuitem', 'Top left').tap()
   await expect(screen.getByRole('button', 'Position, Top left')).toBeVisible()
+  await expect(screen.getByLabel('Watermark preview, Top left')).toBeVisible()
   await device.back()
   await screen.getByRole('button', /^\d+\/\d+\/\d+$/).tap()
   await expect(screen.getByTestId('timecode')).toBeVisible()

@@ -970,6 +970,8 @@ export {
   OUTRO_US,
   WATERMARK_EDGES,
   WATERMARK_SIDES,
+  watermarkBox,
+  type WatermarkPlace,
   withBranding,
 } from './export-branding.ts'
 export { type EngineRun, unrolled } from './engine-runs.ts'

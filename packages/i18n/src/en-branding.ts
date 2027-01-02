@@ -2,7 +2,8 @@ export const enBranding = {
   branding: {
     section: 'Signature and ending',
     watermark: 'Trimo watermark',
-    watermarkHint: 'The name in a corner of the videos you export',
+    watermarkHint: 'The logo in a corner of the videos you export',
+    preview: 'Watermark preview',
     position: 'Position',
     corners: {
       top: { left: 'Top left', right: 'Top right' },
