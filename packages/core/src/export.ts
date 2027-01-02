@@ -251,7 +251,7 @@ export const preferredExportSettings = (
 }
 
 const formatOf = (project: Project, requested: ExportFormat = 'video') =>
-  requested === 'audio' && canExportAudioOnly(project)
+  requested === 'audio' && projectHasAudio(project)
     ? { format: 'video' as const, audioOnly: true }
     : {
         format: requested === 'audio' ? ('video' as const) : requested,
@@ -292,10 +292,6 @@ export const projectHasAudio = (project: Project) =>
   [...project.clips, ...project.overlays].some(
     (item) => project.assets[item.assetId]?.kind === 'video'
   )
-
-export const canExportAudioOnly = (project: Project) =>
-  projectHasAudio(project) &&
-  project.clips.every((clip) => clip.speed === 1 && clip.reversed === null)
 
 export const toExportRequest = (
   project: Project,

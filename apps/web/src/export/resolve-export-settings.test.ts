@@ -75,11 +75,10 @@ test('rejects a resolution larger than the project can export', async () => {
   ).toMatchObject({ shortSide: 720, width: 720, height: 1280 })
 })
 
-test('rejects audio only for a sped-up clip instead of exporting video', async () => {
-  await expect(
-    resolveExportSettings(setClipSpeed(project, 'a', 2), { audioOnly: true })
-  ).rejects.toMatchObject({ code: 'unsupported_export' })
+test('exports audio only for a sped-up clip', async () => {
   expect(
-    await resolveExportSettings(project, { audioOnly: true })
+    await resolveExportSettings(setClipSpeed(project, 'a', 2), {
+      audioOnly: true,
+    })
   ).toMatchObject({ audioOnly: true })
 })

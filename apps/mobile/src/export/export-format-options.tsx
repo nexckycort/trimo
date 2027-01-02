@@ -1,4 +1,3 @@
-import { projectHasAudio } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import { Text } from 'react-native'
 import {
@@ -41,11 +40,7 @@ export function FormatOption() {
         </ToggleGroup>
       </ChoiceRow>
       {meta.canExportAudio ? null : (
-        <Text style={styles.note}>
-          {projectHasAudio(state.project)
-            ? copy.audioOnlyNeedsNormalSpeed
-            : copy.audioOnlyNoAudio}
-        </Text>
+        <Text style={styles.note}>{copy.audioOnlyNoAudio}</Text>
       )}
     </Option>
   )

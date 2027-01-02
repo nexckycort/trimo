@@ -1,4 +1,5 @@
 import { expect } from 'bun:test'
+import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Schema } from 'effect'
@@ -60,41 +61,54 @@ flow(
   }
 )
 
-flow('an agent export refuses settings it cannot honor', async (page) => {
-  const mcp = startMcp()
-  const outputPath = join(tmpdir(), `trimo-agent-${crypto.randomUUID()}.mp4`)
-  try {
-    await pairAgent(page, mcp)
-    await page.getByRole('checkbox', { name: 'Allow exports' }).check()
-    await mcp.tool('create_project', { name: 'Export settings' })
-    await page.waitForURL(/\/editor\//)
-    await mcp.tool('import_media', { paths: [`${media}/trimo-e2e-a.mp4`] })
-    await expect(
-      mcp.tool('export_video', { outputPath, fps: 25 })
-    ).rejects.toThrow('unsupported_export')
-    await expect(
-      mcp.tool('export_video', { outputPath, resolution: 2160 })
-    ).rejects.toThrow('This project cannot export at 2160p')
-    const clipId = Schema.decodeUnknownSync(
-      Schema.Struct({
-        project: Schema.Struct({
-          clips: Schema.Tuple([Schema.Struct({ id: Schema.String })]),
-        }),
+flow(
+  'an agent export refuses settings it cannot honor and exports the audio of a reversed, sped-up clip',
+  async (page) => {
+    const mcp = startMcp()
+    const outputPath = join(tmpdir(), `trimo-agent-${crypto.randomUUID()}.mp4`)
+    try {
+      await pairAgent(page, mcp)
+      await page.getByRole('checkbox', { name: 'Allow exports' }).check()
+      await mcp.tool('create_project', { name: 'Export settings' })
+      await page.waitForURL(/\/editor\//)
+      await mcp.tool('import_media', { paths: [`${media}/trimo-e2e-a.mp4`] })
+      await expect(
+        mcp.tool('export_video', { outputPath, fps: 25 })
+      ).rejects.toThrow('unsupported_export')
+      await expect(
+        mcp.tool('export_video', { outputPath, resolution: 2160 })
+      ).rejects.toThrow('This project cannot export at 2160p')
+      const clipId = Schema.decodeUnknownSync(
+        Schema.Struct({
+          project: Schema.Struct({
+            clips: Schema.Tuple([Schema.Struct({ id: Schema.String })]),
+          }),
+        })
+      )((await mcp.tool('get_state', { detail: 'summary' })).value).project
+        .clips[0].id
+      expect(await Bun.file(outputPath).exists()).toBe(false)
+      await mcp.tool('reverse_clip', { clipId })
+      await mcp.tool('update_clip', { clipId, speed: 2 })
+      const audioPath = outputPath.replace('.mp4', '.wav')
+      const exported = await mcp.tool('export_video', {
+        outputPath: audioPath,
+        format: 'audio',
+        audioContainer: 'wav',
+        loudness: 'podcast',
       })
-    )((await mcp.tool('get_state', { detail: 'summary' })).value).project
-      .clips[0].id
-    await mcp.tool('update_clip', { clipId, speed: 2 })
-    await expect(
-      mcp.tool('export_video', {
-        outputPath: outputPath.replace('.mp4', '.m4a'),
-        audioOnly: true,
+      expect(exported.value.container).toBe('wav')
+      const clip = (await project(page)).clips[0]
+      if (!clip?.reversed) throw new Error('The clip was not reversed')
+      expect(exported.value.durationSeconds).toBeCloseTo(
+        (clip.outUs - clip.inUs) / 2_000_000,
+        1
+      )
+      expect(exported.value.loudness).toMatchObject({
+        integratedLufs: expect.any(Number),
       })
-    ).rejects.toThrow('unsupported_export')
-    expect(await Bun.file(outputPath).exists()).toBe(false)
-    expect(await Bun.file(outputPath.replace('.mp4', '.m4a')).exists()).toBe(
-      false
-    )
-  } finally {
-    await mcp.stop()
+      await rm(audioPath)
+    } finally {
+      await mcp.stop()
+    }
   }
-})
+)

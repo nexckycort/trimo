@@ -1,6 +1,6 @@
 import { AgentError, type AgentExportOptions } from '@trimo/agent'
 import {
-  canExportAudioOnly,
+  projectHasAudio,
   exportFrameRates,
   exportResolutions,
   exportVideoBitrate,
@@ -77,11 +77,11 @@ export const resolveExportSettings = async (
       `This project cannot export at ${options.resolution}p`,
       `Choose one of ${shortSides.join(', ')}`
     )
-  if (wantsAudio && !canExportAudioOnly(project))
+  if (wantsAudio && !projectHasAudio(project))
     throw new AgentError(
       'unsupported_export',
       'This project cannot export audio only',
-      'Audio-only export needs audio and no sped-up or reversed clips'
+      'Audio-only export needs a clip or track with audio'
     )
   const preferred = preferredExportSettings(project, preference, frameRates)
   const settings = {

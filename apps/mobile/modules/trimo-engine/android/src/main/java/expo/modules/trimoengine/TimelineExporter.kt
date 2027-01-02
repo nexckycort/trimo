@@ -104,7 +104,7 @@ class TimelineExporter(
     if (current != null) return promise.reject("ERR_EXPORT_BUSY", "An export is already running", null)
     val timeline = parse(timelineJson, promise) ?: return
     val sink = LoudnessSink()
-    val composition = AudioOnlyComposition.build(timeline, MixChains.stereo48k() + MixTap(1f, sink), forceAudioTrack = true)
+    val composition = AudioOnlyComposition.build(timeline, silentUrisOf(timeline), MixChains.stereo48k() + MixTap(1f, sink), forceAudioTrack = true)
       ?: return promise.reject("ERR_EXPORT_EMPTY", "The project has no clips to measure", null)
     cleanDirectory()
     val output = File(dir, "measure.m4a")
@@ -134,6 +134,10 @@ class TimelineExporter(
     if (visual) {
       require(options.width > 0 && options.height > 0) { "Invalid export size ${options.width}x${options.height}" }
     }
+    val silentUris = if (visual) emptySet() else silentUrisOf(timeline)
+    if (!visual && AudioOnlyComposition.isSilent(timeline, silentUris)) {
+      return promise.reject("ERR_EXPORT_NO_AUDIO", "The project has no audio to export", null)
+    }
     cleanDirectory()
     val stamp = System.currentTimeMillis()
     val gain = 10.0.pow(options.gainDb / 20).toFloat()
@@ -143,8 +147,8 @@ class TimelineExporter(
     val composition = when (kind) {
       Kind.VIDEO -> CompositionFactory.build(Stabilizations.load(timeline), options.width, options.height, options.fps, gainTap)
       Kind.GIF -> CompositionFactory.build(Stabilizations.load(timeline), options.width, options.height, options.fps)
-      Kind.AUDIO -> AudioOnlyComposition.build(timeline, gainTap)
-      else -> AudioOnlyComposition.build(timeline, MixChains.stereo48k() + MixTap(gain, wavSink))
+      Kind.AUDIO -> AudioOnlyComposition.build(timeline, silentUris, gainTap)
+      else -> AudioOnlyComposition.build(timeline, silentUris, MixChains.stereo48k() + MixTap(gain, wavSink))
     } ?: return promise.reject("ERR_EXPORT_EMPTY", "The project has no clips to export", null).also { wavSink?.close() }
     val encoded = File(dir, "Trimo-$stamp.${if (kind == Kind.VIDEO || kind == Kind.GIF) "mp4" else "m4a"}")
     val files = listOfNotNull(encoded, if (kind == Kind.WAV) wavFile else null, if (kind == Kind.GIF) File(dir, "Trimo-$stamp.gif") else null)
@@ -207,6 +211,9 @@ class TimelineExporter(
       promise.reject("ERR_UNSUPPORTED_TIMELINE", error.message, error)
       null
     }
+
+  private fun silentUrisOf(timeline: EngineTimeline) =
+    ExportCapabilities.silentUris(context, AudioOnlyComposition.videoUris(timeline))
 
   private fun kindOf(options: ExportOptions) = when {
     options.gif -> Kind.GIF

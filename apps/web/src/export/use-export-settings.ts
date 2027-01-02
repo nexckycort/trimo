@@ -1,6 +1,5 @@
 import { useFlag } from '@nexckycort/nexo/react'
 import {
-  canExportAudioOnly,
   enabledExportFormats,
   estimateExportBytes,
   exportFrameRates,
@@ -51,7 +50,7 @@ export function useExportSettings() {
     withEnabledFormat(preference, formats),
     rates
   )
-  const canExportAudio = canExportAudioOnly(project)
+  const canExportAudio = projectHasAudio(project)
   const kind = exportKind(preferred)
   const video = useVideoSupport(preferred, kind !== 'video')
   const codec = chosenCodec(video, preferred.codec)
@@ -87,7 +86,9 @@ export function useExportSettings() {
   }
   return {
     audio,
-    audioHint: audioOnlyHint(project, canExportAudio),
+    audioHint: canExportAudio
+      ? labels.formatHints.audio
+      : labels.audioOnlyNoAudio,
     canExportAudio,
     estimate: formatBytes(estimate),
     formats,
@@ -150,16 +151,6 @@ const encoderSupport = (
     unsupported:
       (needsAudio && audio === null) || (kind === 'video' && video === false),
   }
-}
-
-const audioOnlyHint = (
-  project: ReturnType<typeof useProject>,
-  canExportAudio: boolean
-) => {
-  if (canExportAudio) return labels.formatHints.audio
-  return projectHasAudio(project)
-    ? labels.audioOnlyNeedsNormalSpeed
-    : labels.audioOnlyNoAudio
 }
 
 function useSourceFps(project: ReturnType<typeof useProject>) {

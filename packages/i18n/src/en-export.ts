@@ -16,8 +16,6 @@ export const enExport = {
         : `${count} items in this project use videos or photos that were deleted from your gallery. Replace them to export.`,
     settings: (value: string) => `Export settings, ${value}`,
     audioOnlyNoAudio: 'This project has no audio',
-    audioOnlyNeedsNormalSpeed:
-      'Not available while a clip has a changed speed or plays in reverse',
     resolution: 'Resolution',
     resolutionHints: {
       smallest: 'Smallest file, quick to send',

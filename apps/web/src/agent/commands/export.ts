@@ -1,6 +1,6 @@
 import { AgentError, AgentExportOptions } from '@trimo/agent'
 import {
-  canExportAudioOnly,
+  projectHasAudio,
   exportKind,
   gifSize,
   projectDurationUs,
@@ -34,10 +34,7 @@ export const exportProject: AgentCommandHandler = async (params, context) => {
     throw new AgentError('no_project', 'Open a project before exporting')
   if (
     projectDurationUs(project) === 0 &&
-    !(
-      (input.audioOnly || input.format === 'audio') &&
-      canExportAudioOnly(project)
-    )
+    !((input.audioOnly || input.format === 'audio') && projectHasAudio(project))
   )
     throw new AgentError('invalid', 'The project has no media to export')
   const range = exportRange(project, input)

@@ -32,14 +32,23 @@ object ExportCapabilities {
 
   private fun MediaFormat.intOrNull(key: String) = if (containsKey(key)) getInteger(key) else null
 
-  private fun videoTracks(context: Context, uri: String): List<MediaFormat> {
+  // A file that cannot be read is not silent: the export has to report it.
+  fun silentUris(context: Context, uris: Set<String>): Set<String> =
+    uris.filterTo(mutableSetOf()) { uri ->
+      val tracks = tracks(context, uri)
+      tracks.isNotEmpty() && tracks.none { it.isKind("audio/") }
+    }
+
+  private fun videoTracks(context: Context, uri: String) = tracks(context, uri).filter { it.isKind("video/") }
+
+  private fun MediaFormat.isKind(prefix: String) = getString(MediaFormat.KEY_MIME)?.startsWith(prefix) == true
+
+  private fun tracks(context: Context, uri: String): List<MediaFormat> {
     val extractor = MediaExtractor()
     return try {
       val parsed = Uri.parse(uri)
       extractor.setDataSource(context, parsed, null)
-      (0 until extractor.trackCount)
-        .map { extractor.getTrackFormat(it) }
-        .filter { it.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+      (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
     } catch (error: Exception) {
       emptyList()
     } finally {

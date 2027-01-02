@@ -4,7 +4,7 @@ import {
   SOCIAL_PREVIEW_LAYOUTS,
 } from '@trimo/agent'
 import {
-  canExportAudioOnly,
+  projectHasAudio,
   EXPORT_FORMATS,
   exportFrameRates,
   exportResolutions,
@@ -69,7 +69,7 @@ export const getCapabilities = async (
         ),
         frameRates: exportFrameRates(project, sourceFps),
         codecs: [...CODECS],
-        audioOnly: canExportAudioOnly(project),
+        audioOnly: projectHasAudio(project),
         formats: [...EXPORT_FORMATS],
         audioContainers: ['m4a', 'wav'],
         loudnessTargets: [...LOUDNESS_TARGETS],
