@@ -8,6 +8,12 @@ export const esHome: HomeStrings = {
     failed:
       'No se pudo abrir la tienda. Busca Trimo en tu tienda de aplicaciones.',
   },
+  updateReady: {
+    title: 'Actualización lista',
+    restart: 'Reiniciar',
+    later: 'Más tarde',
+    failed: 'No se pudo reiniciar. Cierra Trimo y vuelve a abrirlo.',
+  },
   tabs: {
     videos: 'Videos',
     templates: 'Plantillas',
